@@ -4,11 +4,9 @@
 
 ---
 
-> **Извор истине:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Последње ажурирање:** 2026-09-02 — v3.8.51
-> **Публика:** Инжењери који одржавају прикривене интеграције специфичне за добављаче.
+> **Извор истине:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** публика:** Инжењери који одржавају стелт интеграције специфичне за провајдера.
 
-OmniRoute се интегрише са добављачима чији рубни системи активно идентификују незваничне клијенте на основу отиска (TLS JA3/JA4, редослед заглавља, облик JSON тела, токени интегритета). Ова страница документује површине за прикривање које OmniRoute излаже и места на којима су имплементиране.
+OmniRoute се интегрише са провајдерима чије ивице активно користе отиске прстију незваничних клијената (TLS JA3/JA4, наручивање заглавља, облик тела JSON, токени интегритета). Ова страница документује скривене површине OmniRoute излаже и где се оне примењују.
 
 ## Правно и етичко обавештење
 
@@ -80,65 +78,68 @@ OmniRoute се интегрише са добављачима чији рубн�
 
 ---
 
-## Claude Code пакет за прикривање
+## Claude Цоде Стеалтх Бундле
 
 Када је `cliCompatMode` укључен, OmniRoute преобликује одлазне Claude захтеве тако да се не могу разликовати од `claude-cli` саобраћаја. Три модула сарађују:
 
 ### `claudeCodeFingerprint.ts`
 
-Израчунава отисак `cc_version` од 3 знака, уграђен у заглавље за наплату:
+Израчунава `cc_version` отисак прста од 3 знака уграђен у заглавље обрачуна:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (чврсто кодирано; подудара се са званичним клијентом)
-- Улази: знакови на индексима 4, 7 и 20 текста прве корисничке поруке + ниска верзије
-- Излаз: хексадекадни префикс од 3 знака
+- `FINGERPRINT_SALT = "59cf53e54c78"` (чврсто кодирано; одговара званичном клијенту)
+- Уноси: знакови на индексу 4, 7, 20 првог текста корисничке поруке стринг верзије +
+- Излаз: хексадецимални префикс од 3 знака
 
 ### `claudeCodeCCH.ts` (хеш садржаја клијента)
 
-Серверска провера интегритета коју званични Claude Code CLI израчунава помоћу Bun/Zig. OmniRoute је поново имплементира помоћу `xxhash-wasm`:
+Провера интегритета на страни сервера званичног Claude кода CLI израчунава преко Bun/Zig. OmniRoute поновне имплементације са `xxhash-wasm`:
 
-1. Серијализуј тело са резервисаним местом `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Хексадекадна вредност од 5 знакова, допуњена нулама, малим словима
-4. Замени `cch=00000;` израчунатим токеном
+1. Сериализујте тело помоћу `cch=00000;` чувара места
+2. Направите хеш приказ са две замене обичног текста, овим редоследом (`hashView()`):
+   - свако подударање `/"model":"[^"]*"/g` постаје `"model":""` — подударање се зауставља на првом `"`, тако да се вредност са изгубљеним наводником (`"model":"a\"b"`) испразни само до тог цитата, као што то чини клијент
+   - свако подударање `/"max_tokens":\d+,|,?"max_tokens":\d+/g` уклања се — само нумеричке вредности, на било којој дубини
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Хек са малим словима са 5 знакова са нулом
+5. Замените `cch=00000;` са израчунатим токеном
 
 Константе:
 
-- Почетна вредност: `0x6e52736ac806831e`
-- Образац: `/\bcch=([0-9a-f]{5});/`
+- Сеед: `0x4d659218e32a3268` (поклапа се са снимањем повратне петље Claude кода 2.1.252 и 2.1.322)
+- Узорак: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Умеће Unicode **спојницу нулте ширине** (`U+200D`) после првог знака „осетљивих“ назива клијената, тако да их узводни филтери не могу пронаћи помоћу grep-а. Подразумевана листа речи:
+Убацује Уницоде** столар нулте ширине** (`U+200D`) после првог знака "осетљивих" имена клијената тако да их филтери узводно не могу ухватити. Подразумевана листа речи:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Примењује се на: `system` блокове, сав `messages[].content` садржај и `tools[].description` / `tools[].function.description`. Оператер може да измени листу помоћу `setSensitiveWords()`.
+Примењено на: `system` блокове, све `messages[].content` и `tools[].description` / `tools[].function.description`. Оператор-заобићи преко `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` добављачи
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` провајдери
 
-За Anthropic посреднике трећих страна који прихватају само саобраћај „правог Claude Code-а“:
+За Anthropic релеје треће стране који прихватају само саобраћај „правог Claude кода“:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` подразумевано
-- Прекидач „Омогући redact-thinking бета-функцију“ за појединачну везу додаје `redact-thinking-2026-02-12` када CC Compatible узводни систем изричито захтева редиговане токове размишљања
-- Прекидач „Омогући приказ сажетог размишљања“ за појединачну везу чува `providerSpecificData.requestDefaults.summarizeThinking` и додаје `display: "summarized"` CC Compatible захтевима за размишљање који већ нису поставили режим приказа
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (породица Opus/Sonnet 4.x)
+- Прекидач „Енабле редацт-тхинкинг бета“ по вези додаје `redact-thinking-2026-02-12` када CC компатибилан узводно захтева редиговане токове размишљања
+- Прекидач „Омогући приказ сажетог размишљања“ по вези чува `providerSpecificData.requestDefaults.summarizeThinking` и додаје `display: "summarized"` у CC Компатибилни захтеви за размишљање који већ нису поставили режим приказа
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.к породица)
 - Подразумевана путања: `/v1/messages?beta=true`
 
-Сродни модули у истом пакету:
+Сестрински модули у истом пакету:
 
-- `claudeCodeConstraints.ts` — правила за температуру + контролу кеша
-- `claudeCodeToolRemapper.ts` — пресликавање назива алата
-- `claudeCodeExtraRemap.ts` — додатна нормализација корисног садржаја
+- `claudeCodeConstraints.ts` — температура + правила контроле кеша
+- `claudeCodeToolRemapper.ts` — пресликавање имена алата
+- `claudeCodeExtraRemap.ts` — додатна нормализација корисног оптерећења
 
 ---
 
@@ -190,7 +191,7 @@ Please submit an appeal to continue using this product.
 | `gemini`     | Gemini (Google AI Студио) | Gemini API кључ из Google AI Студио (доступан бесплатни ниво)                 |
 | `vertex`     | Вертек AI                 | Налог услуге JSON, OAuth приступни токен или Вертек Екпресс API кључ (Gemini) |
 
-Ови провајдери користе Google акредитиве за API приступ, за разлику од Antigravity сесије производа. Они не чине сваку употребу у складу са захтевима нити отклањају ризик од примене: сваки је регулисан сопственим условима, које оператер мора да провери да би се применио. На пример, [Gemini API Додатни услови коришћења услуге](https://ai.google.dev/gemini-api/terms) дозвољавају само плаћене услуге када су API клијенти доступни корисницима у Европском економском простору, Швајцарској или Уједињеном Краљевству, а садржај који се шаље неплаћеним услугама може да се користи за побољшање производа Google-а. Вертек AI уместо тога потпада под Google Цлоуд услове ( [Услови специфичних за услугу](https://cloud.google.com/terms/service-terms) ). Цене и квоте прате те API услове, а не Antigravity претплату.
+Ови провајдери користе Google акредитиве за API приступ, за разлику од сесије Antigravity производа. Они не чине сваку употребу у складу са захтевима нити отклањају ризик од примене: сваки је регулисан сопственим условима, које оператер мора да провери да би се применио. На пример, [Gemini API Додатни услови коришћења услуге](https://ai.google.dev/gemini-api/terms) дозвољавају само плаћене услуге када су API клијенти доступни корисницима у Европском економском простору, Швајцарској или Уједињеном Краљевству, а садржај који се шаље неплаћеним услугама може да се користи за побољшање производа Google-а. Вертек AI уместо тога потпада под Google Цлоуд услове ( [Услови специфичних за услугу](https://cloud.google.com/terms/service-terms) ). Цене и квоте прате те API услове, а не Antigravity претплату.
 
 Оператери који желе да избегну горе описане Antigravity суспензије треба да усмере Gemini саобраћај преко једног од ових провајдера уместо `antigravity` / `agy`, након што провере да ли њихова употреба одговара условима провајдера.
 
@@ -198,7 +199,31 @@ Please submit an appeal to continue using this product.
 
 - `open-sse/executors/antigravity.ts` — чита `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — акредитив водовод
-- Оригинални извештај о инциденту: Дискусија [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Оригинални извештај о инциденту: Дискусија [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Опциона Го TLS приколица за `cli` профил
+
+Ознака функције `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (подразумевано `false`) шаље одлазне HTTP захтеве `cli` клијентског профила `antigravity` и `agy` провајдера преко малог Го помоћника, тако да TLS руковање и HTTP/1.1 уоквиривање долазе из Го-ове стандардне библиотеке, као и за сам Antigravity CLI. Други профили клијената и други провајдери га никада не користе. Испоручује се у #21477 -у као транспорт за избор (преглед подршке: #22565), и не мења горње напомене о ризику налога.
+
+**Подржана окружења**
+
+- Помоћник је засебна бинарна датотека направљена од `open-sse/native/antigravity-go-tls/` са Го 1.22 или новијим, за платформу хоста за изградњу када је то Linux, macOS или Windows на к64 или арм64. `npm run build` га прави када је `go` на PATH и копира га у самостални пакет; без Го-а, градња бележи `Antigravity Go TLS sidecar skipped` и наставља даље. У преузимању извора, `npm run build:native:antigravity-go-tls` га гради на месту.
+- Приликом покретања, OmniRoute тражи `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` на Windows) испод корена апликације: корен пројекта постављен у `next.config.mjs` или директоријум `server.js` у самосталној верзији.
+- Слике направљене из складишта `Dockerfile` не садрже помоћник, јер фаза изградње нема Го алатни ланац. Тамо застава нема ефекта.
+
+**Позната ограничења**
+
+- Помоћник се покреће тек када се сервер покрене, тако да је за укључивање заставице потребно поновно покретање.
+- Ако бинарни фајл недостаје, не пријављује спремност у року од 5 секунди или излази касније, захтеви користе стандардну путању `fetch`. OmniRoute не рестартује помоћник док се сервер поново не покрене.
+- Захтев такође користи стандардну `fetch` путању када пролази кроз релејни прокси или прокси чија шема није `http`, `https`, `socks5` или `socks5h`, када је његово тело ток или `FormData`, или када му је потребан прилагођени диспечер или DNS качење.
+- Захтев се враћа на стандардну `fetch` путању када никада није стигао до помоћника или када помоћник пријави грешку која показује да ништа није послато узводно: веза је одбијена, хост није пронађен, одбијен TLS сертификат, неупотребљива поставка проксија или метаподаци захтева које не може да прочита. Захтев који је позивалац отказао, одредиште које је блокирао одлазни чувар и преусмеравање које захтев не дозвољава не успе. Након било које друге грешке, укључујући временско ограничење, само `GET`, `HEAD` и `OPTIONS` захтеви се поново покушавају; било који други захтев, као што је цхат `POST`, не успева уместо да буде послат двапут.
+- Помоћник слуша само на `127.0.0.1`, на порту који OS додељује и прихвата само захтеве који носе токен који му OmniRoute пролази при покретању.
+
+Тачке додира:
+
+- `open-sse/utils/antigravityGoFetch.ts` — који захтева коришћење помоћника и резервних правила
+- `open-sse/utils/antigravityGoTlsStartup.ts` — бинарно тражење и покретање
+- `scripts/build/build-antigravity-go-tls.mjs` — опциони буилд
 
 ---
 
@@ -269,14 +294,16 @@ interface CliFingerprint {
 
 | Променљива          | Подразумевано                                 |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(неподешено; види напомену испод)_           |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Користи `open-sse/executors/base.ts::buildHeaders()` путем динамичког претраживања.** Повећајте их када провајдери објаве нове CLI верзије** — застарели UA стрингови почињу да се одбијају као застарели клијенти.
+
+Kiro гради свој идентитет у `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId хеш идентификатора налога) и примењује `KIRO_USER_AGENT` у `open-sse/executors/kiro.ts` само када именује Kiro IDE верзију новију од пина. Да бисте пратили Kiro верзију на спрату, поставите `KIRO_IDE_VERSION` уместо тога.
 
 ## Прекидачи режима компатибилности CLI-ја (`.env.example`, одељак 13)
 

@@ -4,17 +4,15 @@
 
 ---
 
-最終更新日: 2026-08-23
+OmniRoute は、3 つの専用ダッシュボードページに分かれた、3 つのカテゴリの CLI ツールと統合します。
 
-OmniRoute 、3 つの専用ダッシュボード ページにまたがる 3 つのカテゴリのCLIツールと統合します。
+| ページ         | ルート                  | 概念                                                                              | 件数             |
+| -------------- | ----------------------- | --------------------------------------------------------------------------------- | ---------------- |
+| **CLI Code's** | `/dashboard/cli-code`   | OmniRoute を指定先にするコーディングツール（Client → CLI → OmniRoute → Provider） | 26               |
+| **CLI Agents** | `/dashboard/cli-agents` | OmniRoute を指定先にする自律エージェント（同じフロー、より広い範囲）              | 11               |
+| **ACP Agents** | `/dashboard/acp-agents` | OmniRoute が stdio/ACP 経由でバックエンドとして起動する CLI（逆方向のフロー）     | レジストリを参照 |
 
-| ページ              | ルート                  | コンセプト                                                                            | カウント         |
-| ------------------- | ----------------------- | ------------------------------------------------------------------------------------- | ---------------- |
-| **CLIコード**       | `/dashboard/cli-code`   | OmniRoute (クライアント→ CLI → OmniRoute →プロバイダー) で指定するコーディング ツール | 26               |
-| **CLIエージェント** | `/dashboard/cli-agents` | OmniRouteを指す自律エージェント (同じフロー、より広い範囲)                            | 11               |
-| **ACPエージェント** | `/dashboard/acp-agents` | stdio/ACP経由でOmniRouteバックエンドとして生成されるCLIs (逆フロー)                   | レジストリを参照 |
-
-レガシー ルートは 308 経由でリダイレクトします: `/dashboard/cli-tools` → `/dashboard/cli-code`、 `/dashboard/agents` → `/dashboard/acp-agents`。
+レガシールートは 308 でリダイレクトされます：`/dashboard/cli-tools` → `/dashboard/cli-code`、`/dashboard/agents` → `/dashboard/acp-agents`。
 
 ---
 
@@ -43,28 +41,52 @@ ACP Agents（逆方向の起動フロー）:
 
 ---
 
-## `setup-*`による自動構成
+## `setup-*` で自動設定
 
-各ツールの構成を手動で記述する必要はありません。 OmniRouteはCLI `setup-*`に、**ライブ**実行中のOmniRoute (ローカルまたはリモート) からモデル カタログを取得し、ツール独自の構成をマシンに書き込みます。
+各ツールの設定を手作業で書く必要はありません。OmniRoute には、サポート対象の CLI ごとに `setup-*`
+コマンドが用意されています。このコマンドは、実行中の OmniRoute（ローカルまたはリモート）から**現在の**
+モデルカタログを読み取り、ツール独自の設定をマシン上に書き込みます。
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-それぞれが`--remote <url> --api-key <key>` (リモートOmniRouteに対してローカル ツールを構成)、 `--dry-run` (書き込みなしでプレビュー)、および`--port`を受け入れます。モデル自動検出のないツール (Cline、 Kilo、Roo、 Goose、Aider、 Qwen、 5dive、 WhyCodes) は`--model <id>` (および非対話型実行の場合は`--yes` ) を使用します。 `setup-5dive`は、 `$HOME`の下に書き込まない 1 つのレシピです。これは、ルート所有の認証プロファイルをフリート ホストに書き込むことによって 5dive エージェント フリートを構成するため、 `sudo`を通じて再実行され、独自のリモート モードはありません。適切な環境が挿入され、構成がまったく書き込まれていない状態でCLI起動するには、汎用の`omniroute run <target>`ランチャー (claude、codex、aider、goose、opencode、qwen、gemini、whycodes — ターゲットとエイリアスは`bin/cli/cli-manifest.mjs`から取得されます) を使用します。従来のツールごとのランチャー`omniroute launch` (Claudeコード) および`omniroute launch-codex` (Codex) は引き続き使用できます。 Gemini CLIは起動専用です。zqv ターゲットですが、 `omniroute run` /`configure`レシピ`setup-*`ありません。
+それぞれが`--remote <url> --api-key <key>` (リモートOmniRouteに対してローカル ツールを構成)、 `--dry-run` (書き込みなしでプレビュー)、および`--port`を受け入れます。 モデル自動検出のないツール (Cline、 Kilo、Roo、Goose、Aider、 Qwen、 5dive、 WhyCodes) は`--model <id>` (非対話型実行の場合は`--yes` ) を使用します。 `setup-5dive`は、 `$HOME`の下に書き込まない 1 つのレシピです。これは、ルート所有の認証プロファイルをフリート ホストに書き込むことによって 5dive エージェント フリートを構成するため、 `sudo`を通じて再実行され、独自のリモート モードはありません。 適切な環境が挿入され、構成がまったく書き込まれていないCLI起動するには、汎用`omniroute run <target>`ランチャー (claude、codex、aider、goose、opencode、qwen、gemini、whycodes、omp —ターゲットとエイリアスは`bin/cli/cli-manifest.mjs`からのもの) を使用します。従来のツールごとのランチャー`omniroute launch` (Claudeコード) および`omniroute launch-codex` (Codex) は引き続き使用できます。 Gemini CLI is launch-only: it is an `omniroute run` target but has no `setup-*`/`configure` recipe.
 
-> **完全な参照:**マスター テーブル — 各コマンドが書き込む内容、すべてのフラグ、ローカルとリモート、および`/v1`サフィックスが必要なツール — が存在します。** [CLI統合](../guides/CLI-INTEGRATIONS.md)**。
+> **完全なリファレンス:** 各コマンドが書き込む内容、すべてのフラグ、ローカルとリモートの違い、
+> `/v1` サフィックスを必要とするツールは、マスターテーブルの
+> **[CLI Integrations](../guides/CLI-INTEGRATIONS.md)** に記載されています。
 
-### これらをコンテナ内で実行する
+### コンテナ内で実行する場合
 
-OmniRouteコンテナ内で実行される`setup-*`コマンドは、コンテナ自体のホームに書き込みます。ホストCLIはホームを読み取らず、コンテナとともに消去されます。 OmniRouteそれを検出し、書き込みではなく命令で`2`終了します。サポートされている 2 つの方法 - ホストにCLIをインストールし、コンテナーに`omniroute connect`をインストールするか、構成ディレクトリをバインドマウントして`CLI_CONFIG_HOME` ( `host`構成プロファイル) を設定します。すべての`setup-*`コマンド、さらに`omniroute configure`および`omniroute config set`、コンテナー独自のCLIsを構成するときに`--allow-container-write`を受け入れます。これが実際の意味です。 `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`サーバーに対して同じことを行います。 [Dockerガイド→ホストCLIツールの構成」を](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)参照してください。
+OmniRoute コンテナ内で実行した `setup-*` コマンドは、コンテナ独自のホームディレクトリに書き込みます。
+この設定を読み取るホスト CLI はなく、コンテナの破棄時に設定も消失します。OmniRoute はこの状況を検出し、
+書き込みを行う代わりに、手順を示して `2` で終了します。サポートされている方法は 2 つあります。
+ホストに CLI をインストールしてコンテナに `omniroute connect` する方法、または設定ディレクトリを
+バインドマウントして `CLI_CONFIG_HOME` を設定する方法（compose の `host` プロファイル）です。
+コンテナ独自の CLI を設定することが本来の目的である場合は、すべての `setup-*` コマンドに加えて
+`omniroute configure` と `omniroute config set` でも `--allow-container-write` を使用できます。
+サーバー側では `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` で同じ動作になります。詳しくは
+[Docker Guide → ホスト CLI ツールの設定](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)を参照してください。
 
-ダッシュボードの**エンドポイントの適用**(`POST /api/cli-tools/apply`) は同じガードを適用します。コンテナ内では、ターゲットがホストからバインドマウントされていない書き込みが応答されます。**`422`** `containerEphemeralTarget: true`、安全なエラー テキスト、およびホスト レシピ (claude、codex、opencode、cline、kilo、Continue) を持つツールの場合 - 代わりにホスト上で実行する`hostSetupCommand` (例`omniroute setup-opencode`)。何も書かれていない。 `dryRun: true`コンテナ モードで動作し続け、ディスクに触れることなく編集されたプレビュー+ターゲット パスを返します。プレビュー コンテンツは、コピーまたはインポートできる資格情報を含む構成ではありません。ホスト上の元のtool/base URL/API key/model入力を使用して適用するか、示されたホスト側のセットアップ コマンドを使用します。プレビュー ヘッダーとリクエスト コントラクトについては、 [CLI構成セキュリティ」](../security/CLI-CONFIGURATION.md)を参照してください。この動作は意図的であり、 `tests/unit/api/cli-tools/apply-container-guard.test.ts`によって回帰保護されています。ガードを削除して 422 を「修正」しないでください。
+ダッシュボードの**適用エンドポイント**（`POST /api/cli-tools/apply`）にも同じガードが適用されます。
+コンテナ内では、書き込み先がホストからバインドマウントされていない場合、書き込みに対して安全な
+エラーテキストとともに **`422`** を返し、`containerEphemeralTarget: true` を示します。また、ホスト用
+レシピがあるツール（claude、codex、opencode、cline、kilo、continue）では、代わりにホスト上で
+実行する `hostSetupCommand`（例: `omniroute setup-opencode`）も返します。何も書き込まれません。
+`dryRun: true` はコンテナモードでも機能し続け、ディスクに触れることなく、秘匿化されたプレビューと
+ターゲットパスを返します。プレビューの内容は、認証情報を含む設定としてコピーまたはインポートする
+ためのものではありません。元のツール、ベース URL、API キー、モデルの入力値を使用してホスト上で適用
+するか、指定されたホスト側のセットアップコマンドを使用してください。プレビューのヘッダーと
+リクエストの仕様については、[CLI configuration security](../security/CLI-CONFIGURATION.md)を参照してください。
+この動作は意図されたものであり、
+`tests/unit/api/cli-tools/apply-container-guard.test.ts` によってリグレッションが防止されています。
+`422` を解消するためにガードを削除するような「修正」は絶対に行わないでください。
 
 ---
 
@@ -330,6 +352,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -359,7 +384,8 @@ export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> のために**リモートサーバー**`localhost:20128`サーバーIPまたはドメイン ( `http://<your-server-ip>:20128`など) に置き換えます。
+> のために**リモートサーバー**`localhost:20128`サーバーIPまたはドメインに置き換えます。
+> e.g. `http://<your-server-ip>:20128`.
 
 ---
 
@@ -435,7 +461,66 @@ EOF
 
 **テスト：** `opencode`
 
-> `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`を使用して思考のバリアントを送信します。
+> `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`を使用する
+> 思考のバリエーションを送信します。
+
+---
+
+#### オー・マイ・パイ (おんぷ)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi)は、 `~/.omp/agent/models.yml`からカスタムの OpenAI 互換プロバイダーを読み取るターミナル コーディング エージェントです。自動化されたレシピは`omniroute setup-omp`です (最初にロールごとのモデル ピッカーを追加する`omniroute configure omp`としてもアクセス可能です)。 `~/.omp/agent/`の下に 2 つのファイルが書き込まれます。
+
+- `models.yml` — `api: openai-completions`を含む`providers.omniroute`ブロック、 `/v1`、 `authHeader: true`、 `apiKey: OMNIROUTE_API_KEY`を含む`baseUrl` (環境変数NAME —キー値はディスクに到達しません)、および構造化された検出構成により、カタログ モデルが自動的に表示されます。既存のプロバイダーは保持され、レガシー`models.json`は`models.yml`に移行され (決して上書きされません)、解析不可能な`models.yml`上書きされずに拒否されます。
+- `config.yml` —オプションの`modelRoles`マージ。選択したロールのみが書き込まれます。選択されていない役割と無関係な設定キーはそのまま残ります。
+
+**インストール**(1 つ選択してください。 [oh-my-pi](https://github.com/can1357/oh-my-pi)の公式メソッド):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+10 の役割とそれぞれを固定する方法 (値は、オプションの`:thinking`サフィックスが付いた`omniroute/<id>`です。 `@alias`参照は受け入れられ、 YAMLで引用されます)。
+
+| 役割      | で固定します                              |
+| --------- | ----------------------------------------- |
+| `default` | `--model <id>` (または`--role default=…`) |
+| `smol`    | `--role smol=<id>`                        |
+| `slow`    | `--role slow=<id>`                        |
+| `vision`  | `--role vision=<id>`                      |
+| `plan`    | `--role plan=<id>`                        |
+| `memory`  | `--role memory=<id>`                      |
+| `commit`  | `--role commit=<id>`                      |
+| `tiny`    | `--role tiny=<id>`                        |
+| `task`    | `--role task=<id>`                        |
+| `advisor` | `--role advisor=<id>`                     |
+
+`--roles-all` 、単一パスで`--model`選択をすべてのロールに割り当てます。 `--dry-run`両方のファイルを書き込みなしでプレビューします。 `models.yml` (およびロールがマージされている場合は`config.yml` ) のタイムスタンプ付きバックアップが、上書きの前に書き込まれます (`--no-backup`オプトアウトします)。
+
+**確認する：**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**テスト：** `omp -p "reply with the single word OK"` (または、使い捨ての分離されたOMPホームに対する書き込みなし起動の場合は`omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` )。
+
+**トラブルシューティング:**
+
+- **サイレントフォールバック:** `models.yml`が無効な場合、 omp はエラーなしで組み込みプロバイダーを維持します。 — run `omp models omniroute`;空のリストは、 OmniRouteプロバイダーがロードされていないことを意味します。 `omniroute setup-omp`を再実行して修復します。
+- `omniroute run omp`永続的なものは何も書き込みません。一時的に分離されたOMPホーム (終了時に削除される) を実体化し、競合する`OPENAI_*` / `ANTHROPIC_*`変数を子環境からスクラブします。
+- **omp が見ているもの:** Discovery はOmniRouteの`/v1/models`を 1 対 1 でミラーリングするため、 `/model`ピッカーは、 image/no-authカタログとコンボ エイリアスを含む、サーバーが—を列挙するすべてのモデルをリストします。カタログで`max_output_tokens`が省略されているコンボとプロバイダー (たとえば、 `grok-cli`) では、最大出力層と思考層の omp のデフォルトが表示されます。 `omp models find <pattern>`を使用してリストを絞り込み、役割を明示的に固定します。プロバイダーごとに厳選された`models:`オーバーライドは、手動で追加した場合でも引き続き適用されます。
 
 ---
 
@@ -709,33 +794,37 @@ omniroute auth export --force --out creds.json           # ファイルに書き
 特に記載がない限り、これらは OmniRoute サーバーが稼働中であることを前提とします。
 
 ```bash
-omniroute status                       # 包括的なランタイムステータス
-omniroute logs                         # リクエストログをストリーミング（--json、--search、--follow）
-omniroute config list                  # 設定済みの CLI ツールを表示
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # 利用可能なプロバイダーを一覧表示（providers list のエイリアス）
-omniroute provider add                 # OmniRoute をツールのプロバイダーとして登録
-omniroute keys add | list | remove     # API キーを管理
-omniroute models [provider]            # モデルを一覧表示（--json、--search）
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # 設定と DB のスナップショットを作成
-omniroute restore                      # 以前のスナップショットから復元
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # 詳細なヘルス情報（ブレーカー、キャッシュ、メモリ）
-omniroute quota                        # プロバイダーのクォータ使用量
-omniroute cache                        # キャッシュのステータス
-omniroute cache clear                  # セマンティックキャッシュとシグネチャキャッシュをクリア
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP サーバーのステータス確認／再起動
-omniroute a2a status | card            # A2A サーバーのステータス／エージェントカード
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # トンネルを管理（cloudflare/tailscale/ngrok）
-omniroute env show | get <k> | set <k> <v>  # 環境変数を確認／設定（一時的）
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # プロバイダー接続のスモークテスト
-omniroute update                       # 更新を確認
-omniroute completion                   # シェル補完を生成
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### 共通フラグ
@@ -767,14 +856,14 @@ omniroute completion                   # シェル補完を生成
 トークンを含む OmniRoute URL の、そのまま貼り付けて使用できる例：
 
 ```txt
-トークンの例: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-標準 OpenAI ベース URL: http://localhost:20128/v1
-VS Code モデル: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code チャット: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code レスポンス: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama タグ: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama チャット: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

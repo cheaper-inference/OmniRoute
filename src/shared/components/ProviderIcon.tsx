@@ -94,6 +94,7 @@ const KNOWN_SVGS = new Set([
   "baidu",
   "bailian",
   "baseten",
+  "bharatcode",
   "bluesminds",
   "bytez",
   "cerebras",
@@ -109,11 +110,11 @@ const KNOWN_SVGS = new Set([
   "continue",
   "copilot",
   "coze",
-  "crof",
   "cursor",
   "deepgram",
   "deepinfra",
   "deepseek",
+  "desearch",
   "dgrid",
   "dify",
   "dit",
@@ -126,10 +127,8 @@ const KNOWN_SVGS = new Set([
   "freeaiapikey",
   "freemodel-dev",
   "friendli",
-  "galadriel",
   "gemini",
   "gitlawb",
-  "gitlawb-gmi",
   "google",
   "grok",
   "groq",
@@ -140,13 +139,13 @@ const KNOWN_SVGS = new Set([
   "hyperbolic",
   "ibm",
   "iflytek",
+  "inf-code",
   "inclusionai",
   "inference",
   "kenari",
   "kimi",
   "kiro",
   "krutrim",
-  "lambda",
   "liquid",
   "llm7",
   "longcat",
@@ -154,6 +153,7 @@ const KNOWN_SVGS = new Set([
   "metaai",
   "minimax",
   "mistral",
+  "modapi",
   "monsterapi",
   "moonshot",
   "morph",
@@ -200,6 +200,7 @@ const KNOWN_SVGS = new Set([
   "tokenrouter",
   "topazlabs",
   "trae",
+  "trustedrouter",
   "udio",
   "uncloseai",
   "upstage",
@@ -224,8 +225,11 @@ const KNOWN_SVGS = new Set([
 const LOCAL_SVG_ALIASES: Record<string, string> = {
   bigmodel: "zhipu",
   "cursor-api": "cursor",
+  "desearch-search": "desearch",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
+  qwenwork: "qwen",
+  "qwenwork-enterprise": "qwen",
 };
 
 // These provider IDs remain fully available, but their former bundled logos are not shipped
@@ -241,7 +245,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "byteplus",
   "cartesia",
   "cheaperinference",
-  "clarifai",
   "command-code",
   "digitalocean",
   "docker-model-runner",
@@ -252,6 +255,7 @@ const GENERIC_PROVIDER_IDS = new Set([
   "gitlab",
   "haiper",
   "ideogram",
+  "infomaniak",
   "inworld",
   "kilo-gateway",
   "kilocode",
@@ -264,7 +268,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "oci",
   "opencode",
   "openference",
-  "playht",
   "qianfan",
   "qiniu",
   "qwencloud",
@@ -294,7 +297,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "linkup-search",
   "llamafile",
   "llamagate",
-  "logfare",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -325,11 +327,21 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
   // externally-referenced SVG document) — it stayed black in dark mode. Asset
   // filenames name the BACKGROUND each mark is designed for (Kimi's own naming),
   // matching the light/dark pairing used elsewhere in this map.
+  // FlexAI's mark ships with fill="currentColor", which a plain <img> never resolves
+  // against the page theme, so it is stored once per background.
+  flexai: {
+    light: "/providers/flexai-logo-black.svg",
+    dark: "/providers/flexai-logo-white.svg",
+  },
   "kimi-coding": {
     light: "/providers/kimi-logomark-light.svg",
     dark: "/providers/kimi-logomark-dark.svg",
   },
   "kimi-web": {
+    light: "/providers/kimi-logomark-light.svg",
+    dark: "/providers/kimi-logomark-dark.svg",
+  },
+  kimi: {
     light: "/providers/kimi-logomark-light.svg",
     dark: "/providers/kimi-logomark-dark.svg",
   },
@@ -340,6 +352,8 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
 };
 
 const PROVIDER_ICON_ALIASES: Record<string, string> = {
+  // Legacy id for Ultra connections that predate the Hermes rename.
+  "google-ai-ultra": "gemini",
   "opencode-go": "opencode",
   "opencode-zen": "opencode",
   "opencode-server": "opencode",

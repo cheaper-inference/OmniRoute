@@ -36,7 +36,14 @@ function leafOf(name: string): string {
   return separator >= 0 ? name.slice(separator + 2) : name;
 }
 
-function toNameSet(values: Iterable<string> | null | undefined): Set<string> {
+// Only yielded names matter. The iterator's return and input values are opaque.
+type ToolNames = Iterable<string, unknown, unknown>;
+
+interface ToolSchemaKeys {
+  keys(): ToolNames;
+}
+
+function toNameSet(values: ToolNames | null | undefined): Set<string> {
   const set = new Set<string>();
   if (!values) return set;
   for (const value of values) {
@@ -56,7 +63,7 @@ function toNameSet(values: Iterable<string> | null | undefined): Set<string> {
 export function appendToolCallNameDelta(
   current: unknown,
   incoming: unknown,
-  declaredNames?: Iterable<string> | null
+  declaredNames?: ToolNames | null
 ): string {
   const previous = typeof current === "string" ? current.trim() : "";
   const delta = typeof incoming === "string" ? incoming.trim() : "";
@@ -90,9 +97,9 @@ export function appendToolCallNameDelta(
  *          bare-leaf match is ambiguous (two namespaces sharing one leaf).
  */
 export function resolveDeclaredToolName(
-  declaredNames: Iterable<string> | null | undefined,
+  declaredNames: ToolNames | null | undefined,
   wireName: unknown,
-  explicitNames?: Iterable<string> | null
+  explicitNames?: ToolNames | null
 ): string | null {
   const name = typeof wireName === "string" ? wireName.trim() : "";
   if (!name) return null;
@@ -130,18 +137,15 @@ export function resolveDeclaredToolName(
  * own identity and is never folded into a namespaced custom sibling.
  */
 export function matchesCustomToolDeclaration(options: {
-  customToolNames?: Iterable<string> | null;
-  declaredFunctionSchemas?: unknown;
+  customToolNames?: ToolNames | null;
+  declaredFunctionSchemas?: ToolSchemaKeys | null;
   toolName: unknown;
 }): boolean {
   const { customToolNames, declaredFunctionSchemas, toolName } = options;
   if (!customToolNames) return false;
-  const explicitNames =
-    declaredFunctionSchemas instanceof Map
+  const explicitNames: ToolNames | null =
+    declaredFunctionSchemas instanceof Map || typeof declaredFunctionSchemas?.keys === "function"
       ? declaredFunctionSchemas.keys()
-      : declaredFunctionSchemas &&
-          typeof (declaredFunctionSchemas as { keys?: unknown }).keys === "function"
-        ? (declaredFunctionSchemas as Map<string, unknown>).keys()
-        : null;
+      : null;
   return resolveDeclaredToolName(customToolNames, toolName, explicitNames) !== null;
 }

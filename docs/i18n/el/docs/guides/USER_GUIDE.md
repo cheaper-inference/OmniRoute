@@ -246,33 +246,41 @@ Combo: "openclaw-free"
 
 ---
 
-## 🎨 Συνδυασμοί
+## 🎨 Combos
 
-Μπορείτε να αναδιατάξετε τις κάρτες συνδυασμών απευθείας στο **Dashboard → Combos** σύροντας τη λαβή κάθε κάρτας. Η σειρά αποθηκεύεται στο SQLite και αποκαθίσταται κατά την επαναφόρτωση.
+Μπορείτε να αναδιατάξετε σύνθετες κάρτες απευθείας** Ταμπλό → Combos** σύροντας τη λαβή σε κάθε φύλλο. Η παραγγελία αποθηκεύεται σε SQLite και αποκαθίσταται κατά την επαναφόρτωση.
 
-### Παράδειγμα 1: Μεγιστοποίηση Συνδρομής → Οικονομικό Εφεδρικό
+### Βρείτε έναν πάροχο, μοντέλο ή λογαριασμό
+
+Στο Create or Edit Combo, τα βήματα επιλογής Πάροχος, Μοντέλο, Λογαριασμός και σύνθετη αναφορά περιλαμβάνουν ένα πεδίο τοπικής αναζήτησης. Κάντε αναζήτηση με βάση ένα εμφανιζόμενο όνομα, αναγνωριστικό, ψευδώνυμο παρόχου ή προέλευση μοντέλου και, στη συνέχεια, κάντε κλικ σε ένα αποτέλεσμα ή χρησιμοποιήστε τα πλήκτρα βέλους και Enter. Όλοι οι όροι αναζήτησης πρέπει να ταιριάζουν με πολλούς όρους. Η διαγραφή της αναζήτησης ή το πάτημα Escape αφήνει την επιλεγμένη τιμή αμετάβλητη.
+
+Η αυτόματη επιλογή λογαριασμού παραμένει ορατή κατά την αναζήτηση. Η προαιρετική λίστα περιορισμών λογαριασμού έχει ξεχωριστό φίλτρο: επιλεγμένοι λογαριασμοί εκτός των ορατών αποτελεσμάτων παραμένουν επιλεγμένοι και η καταμέτρηση τους περιλαμβάνει. Δεν υπάρχει δυνατότητα αναζήτησης κρυφών τμημάτων email ενώ είναι ενεργοποιημένο το απόρρητο email. Προσθέστε το βήμα και αποθηκεύστε τον συνδυασμό ως συνήθως. Η πληκτρολόγηση ενός ερωτήματος δεν αποθηκεύει ή δοκιμάζει τίποτα.
+
+Η ίδια τοπική αναζήτηση είναι διαθέσιμη για μοντέλα δοκιμής σύνδεσης, προσαρμοσμένα μοντέλα προεπιλογής CLI και ψευδώνυμων και επιλογές αποθηκευμένου διακομιστή μεσολάβησης. Οι υπάρχουσες ενέργειες αποθήκευσης, εφαρμογής και δοκιμής παραμένουν ξεχωριστές.
+
+### Παράδειγμα 1: Μεγιστοποίηση συνδρομής → Φτηνό αντίγραφο ασφαλείας
 
 ```
 Dashboard → Combos → Create New
 
 Name: premium-coding
 Models:
-  1. cc/claude-opus-4-7 (Κύριο συνδρομής)
-  2. glm/glm-4.7 (Οικονομικό εφεδρικό, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Φθηνότερη εναλλακτική, $0.3/1M)
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
 Use in CLI: premium-coding
 ```
 
-### Παράδειγμα 2: Μόνο Δωρεάν (Μηδενικό Κόστος)
+### Παράδειγμα 2: Μόνο δωρεάν (μηδενικό κόστος)
 
 ```
 Name: free-combo
 Models:
-  1. if/kimi-k2.7-code (Καταχωρισμένη δωρεάν πρόσβαση· ενδέχεται να ισχύουν όρια παρόχου)
-  2. kr/qwen3-coder-next (Δωρεάν εφεδρικό Kiro)
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-Cost: αναφέρεται ως $0 αυτή τη στιγμή· οι όροι και η διαθεσιμότητα ενδέχεται να αλλάξουν
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -432,7 +440,7 @@ omniroute autostart disable
 ### Ανάπτυξη VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -514,8 +522,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -599,87 +607,105 @@ post_install() {
 
 ### Μεταβλητές Περιβάλλοντος
 
-| Μεταβλητός                              | Αθέτηση                     | Περιγραφή                                                                                                                                                                          |
-| --------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(δημιουργείται αυτόματα)_  | JWT υπογραφή μυστικού — που δημιουργήθηκε αυτόματα κατά την πρώτη εκτέλεση και συνεχίστηκε να `server.env`. ορίστε το ρητά όταν ο κατάλογος δεδομένων είναι εφήμερος               |
-| `INITIAL_PASSWORD`                      | _(unset)_                   | Πρώτος κωδικός σύνδεσης. Οι εγκαταστάσεις npm/source ξεκινούν με `CHANGEME`: αντικαταστήστε το. Unset: inboarding wizard                                                           |
-| `DATA_DIR`                              | `~/.omniroute`              | Κατάλογος δεδομένων (db, χρήση, αρχεία καταγραφής)                                                                                                                                 |
-| `PORT`                                  | προεπιλογή πλαισίου         | Θύρα εξυπηρέτησης (`20128` σε παραδείγματα)                                                                                                                                        |
-| `HOSTNAME`                              | προεπιλογή πλαισίου         | Σύνδεση κεντρικού υπολογιστή (Docker είναι από προεπιλογή `0.0.0.0`)                                                                                                               |
-| `NODE_ENV`                              | προεπιλογή χρόνου εκτέλεσης | Ρυθμίστε `production` για ανάπτυξη                                                                                                                                                 |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`    | Η δημόσια βάση URL εμφανίστηκε στον πίνακα εργαλείων και εκτέθηκε στον διακομιστή (αντικαθιστά `BASE_URL` παλαιού τύπου)                                                           |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`     | Βάση τελικού σημείου συγχρονισμού cloud URL (αντικαθιστά `CLOUD_URL` παλαιού τύπου)                                                                                                |
-| `API_KEY_SECRET`                        | _(δημιουργείται αυτόματα)_  | HMAC μυστικό για δημιουργημένα κλειδιά API — δημιουργήθηκε αυτόματα στην πρώτη εκτέλεση και συνεχίστηκε στο `server.env`                                                           |
-| `REQUIRE_API_KEY`                       | `false`                     | Επιβολή κλειδιού API του φορέα στο `/v1/*`                                                                                                                                         |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                     | Επιτρέψτε στους επαληθευμένους χρήστες του πίνακα εργαλείων να αποκαλύπτουν τις πλήρεις αποθηκευμένες τιμές κλειδιού API κατά παραγγελία                                           |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                        | Ρυθμός ανανέωσης από την πλευρά του διακομιστή για δεδομένα ορίων παρόχου προσωρινής αποθήκευσης. Τα κουμπιά ανανέωσης UI εξακολουθούν να ενεργοποιούν τον μη αυτόματο συγχρονισμό |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                     | Απενεργοποιήστε τα αυτόματα στιγμιότυπα SQLite πριν από writes/import/restore. Τα χειροκίνητα αντίγραφα ασφαλείας εξακολουθούν να λειτουργούν                                      |
-| `APP_LOG_TO_FILE`                       | `true`                      | Ενεργοποιεί την έξοδο του αρχείου καταγραφής εφαρμογής και ελέγχου στο δίσκο                                                                                                       |
-| `AUTH_COOKIE_SECURE`                    | `false`                     | Επιβολή cookie auth `Secure` (πίσω από τον αντίστροφο διακομιστή μεσολάβησης HTTPS )                                                                                               |
-| `CLOUDFLARED_BIN`                       | απενεργοποίηση              | Χρησιμοποιήστε ένα υπάρχον δυαδικό αρχείο `cloudflared` αντί για διαχειριζόμενη λήψη                                                                                               |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                     | Μεταφορά για διαχειριζόμενες γρήγορες σήραγγες (`http2`, `quic` ή `auto`)                                                                                                          |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                       | Όριο σωρού Node.js σε MB                                                                                                                                                           |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                        | Μέγιστες καταχωρήσεις προσωρινής μνήμης                                                                                                                                            |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                       | Μέγιστες καταχωρήσεις σημασιολογικής κρυφής μνήμης                                                                                                                                 |
+| Μεταβλητός                                     | Αθέτηση                                               | Περιγραφή                                                                                                                                                                          |
+| ---------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(αυτόματη δημιουργία)_                               | JWT υπογραφή μυστικού — που δημιουργήθηκε αυτόματα κατά την πρώτη εκτέλεση και συνεχίστηκε να `server.env`. ορίστε το ρητά όταν ο κατάλογος δεδομένων είναι εφήμερος               |
+| `INITIAL_PASSWORD`                             | _(unset)_                                             | Πρώτος κωδικός σύνδεσης. Κενό στο `.env.example`, οπότε οι εγκαταστάσεις npm/source ξεκινούν χωρίς ένα και ο οδηγός ενσωμάτωσης το ζητά                                            |
+| `DATA_DIR`                                     | `~/.omniroute`                                        | Κατάλογος δεδομένων (db, χρήση, αρχεία καταγραφής)                                                                                                                                 |
+| `PORT`                                         | προεπιλογή πλαισίου                                   | Θύρα εξυπηρέτησης (`20128` σε παραδείγματα)                                                                                                                                        |
+| `HOSTNAME`                                     | προεπιλογή πλαισίου                                   | Σύνδεση κεντρικού υπολογιστή (Docker είναι από προεπιλογή `0.0.0.0`)                                                                                                               |
+| `NODE_ENV`                                     | προεπιλογή χρόνου εκτέλεσης                           | Ρυθμίστε `production` για ανάπτυξη                                                                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                              | Η δημόσια βάση URL εμφανίστηκε στον πίνακα εργαλείων και εκτέθηκε στον διακομιστή (αντικαθιστά `BASE_URL` παλαιού τύπου)                                                           |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                               | Βάση τελικού σημείου συγχρονισμού cloud URL (αντικαθιστά `CLOUD_URL` παλαιού τύπου)                                                                                                |
+| `API_KEY_SECRET`                               | _(αυτόματη δημιουργία)_                               | HMAC μυστικό για δημιουργημένα κλειδιά API — δημιουργήθηκε αυτόματα στην πρώτη εκτέλεση και συνεχίστηκε στο `server.env`                                                           |
+| `REQUIRE_API_KEY`                              | `false`                                               | Επιβολή κλειδιού API του φορέα στο `/v1/*`                                                                                                                                         |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                               | Επιτρέψτε στους επαληθευμένους χρήστες του πίνακα εργαλείων να αποκαλύπτουν τις πλήρεις αποθηκευμένες τιμές κλειδιού API κατά παραγγελία                                           |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                  | Ρυθμός ανανέωσης από την πλευρά του διακομιστή για δεδομένα ορίων παρόχου προσωρινής αποθήκευσης. Τα κουμπιά ανανέωσης UI εξακολουθούν να ενεργοποιούν τον μη αυτόματο συγχρονισμό |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(ακολουθεί `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Ρυθμός ανανέωσης από την πλευρά του διακομιστή για αποθηκευμένα δεδομένα ορίων παρόχου σε συνδέσεις κλειδιού API (μη OAuth). unset ακολουθεί το διάστημα OAuth                     |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                               | Απενεργοποιήστε τα αυτόματα στιγμιότυπα SQLite πριν από writes/import/restore. Τα χειροκίνητα αντίγραφα ασφαλείας εξακολουθούν να λειτουργούν                                      |
+| `APP_LOG_TO_FILE`                              | `true`                                                | Ενεργοποιεί την έξοδο του αρχείου καταγραφής εφαρμογής και ελέγχου στο δίσκο                                                                                                       |
+| `AUTH_COOKIE_SECURE`                           | `false`                                               | Επιβολή cookie auth `Secure` (πίσω από τον αντίστροφο διακομιστή μεσολάβησης HTTPS )                                                                                               |
+| `CLOUDFLARED_BIN`                              | απενεργοποίηση                                        | Χρησιμοποιήστε ένα υπάρχον δυαδικό αρχείο `cloudflared` αντί για διαχειριζόμενη λήψη                                                                                               |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                               | Μεταφορά για διαχειριζόμενες γρήγορες σήραγγες (`http2`, `quic` ή `auto`)                                                                                                          |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                 | Όριο σωρού Node.js στο MB                                                                                                                                                          |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                  | Μέγιστες καταχωρήσεις προσωρινής μνήμης                                                                                                                                            |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                 | Μέγιστες καταχωρήσεις σημασιολογικής κρυφής μνήμης                                                                                                                                 |
 
 Για την πλήρη αναφορά της μεταβλητής περιβάλλοντος, δείτε το [README](../README.md).
 
 ---
 
-## 📊 Διαθέσιμα μοντέλα
+## 📊 διαθέσιμα μοντέλα
 
 <details>
-<summary><b>Προβολή όλων των διαθέσιμων μοντέλων</b></summary>
+<summary><b>Δείτε όλα τα διαθέσιμα μοντέλα</b></summary>
 
-> Η παρακάτω λίστα επιμελείται από το `open-sse/config/providerRegistry.ts` για την έκδοση v3.8.0. Οι κατάλογοι cloud (Gemini, OpenRouter κ.λπ.) συγχρονίζονται δυναμικά — για τον πλήρη τρέχοντα κατάλογο ανοίξτε **Πίνακας ελέγχου → Πάροχοι → [πάροχος] → Διαθέσιμα μοντέλα** ή καλέστε το `GET /api/models/catalog`.
+> Η παρακάτω λίστα έχει επιμεληθεί από `open-sse/config/providerRegistry.ts` για την έκδοση 3.8.0. Οι κατάλογοι cloud (Gemini, OpenRouter, κ.λπ.) συγχρονίζονται δυναμικά — για τον πλήρη ζωντανό κατάλογο ανοιχτό** Dashboard → Providers → [provider] → Διαθέσιμα μοντέλα** ή καλέστε `GET /api/models/catalog`.
 >
-> Αν η ενσωματωμένη λίστα ενός παρόχου έχει αποκλίνει, χρησιμοποιήστε την επιλογή **Εισαγωγή από /models** σε αυτήν τη σελίδα (ή ενεργοποιήστε τον **Αυτόματο συγχρονισμό**) για να ανακτήσετε τον τρέχοντα κατάλογο από την upstream υπηρεσία. Αυτό επαληθεύτηκε στην έκδοση v3.8.50 για το LLM7.io (`gemini-3.1-flash-lite`) και το UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)· η ανώνυμη πρόσβαση στο Pollinations παρέμεινε περιορισμένη από την upstream υπηρεσία κατά τον ίδιο κύκλο δοκιμών.
+> Εάν η ενσωματωμένη λίστα ενός παρόχου έχει παρασυρθεί, χρησιμοποιήστε το** Εισαγωγή από /models** σε αυτήν τη σελίδα (ή ενεργοποιήστε** Αυτόματος συγχρονισμός** ) για να τραβήξετε τον ζωντανό κατάλογο ανάντη. Αυτό επαληθεύτηκε στην έκδοση 3.8.50 για LLM7.io (`gemini-3.1-flash-lite`) και UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`). Η ανώνυμη πρόσβαση επικονιασμών παρέμεινε περιορισμένη κατά τη διάρκεια της ίδιας δοκιμαστικής επιτυχίας.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Κωδικός Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ επίπεδα effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ βαθμίδες προσπάθειας: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — ΔΩΡΕΑΝ OAuth: χρησιμοποιήστε τον τρέχοντα κατάλογο που εμφανίζεται στην ενότητα **Πίνακας ελέγχου → Πάροχοι → Kiro → Διαθέσιμα μοντέλα**. Η διαθεσιμότητα εξαρτάται από τον λογαριασμό και το πρόγραμμα.
+**Kiro (`kr/`)** — FREE OAuth: χρησιμοποιήστε τον ζωντανό κατάλογο που εμφανίζεται παρακάτω** Ταμπλό → Providers → Kiro → Διαθέσιμα μοντέλα** . Η διαθεσιμότητα εξαρτάται από τον λογαριασμό και το σχέδιο.
 
-**Qoder (`if/`)** — ΔΩΡΕΑΝ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/μήνα σταθερά ή ανά χρήση: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo επίπεδη ή ανά χρήση: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Κλειδί API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — κλειδί API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — Εξαιρετικά γρήγορο: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Εγγενές Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Φιλοξενείται στην ΕΕ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — Φιλοξενείται στην ΕΕ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (αποσύρεται 30-04-2027; χρήση `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral αποσύρεται από την Codestral στις 31-12-2026. OmniRoute την απορρίπτει με 410 από εκείνη την ημερομηνία)
 
-**Perplexity (`pplx/`)** — Ενισχυμένο με αναζήτηση: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Αμηχανία (`pplx/`)** — Αναζήτηση-αυξημένη: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Ανοιχτού κώδικα: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (δωρεάν), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Γρήγορη εξαγωγή συμπερασμάτων: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Κλίμακα wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Κλίμακα γκοφρέτας: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Εστιασμένο σε RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-focused: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Για επιχειρήσεις: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Συγχρονίζεται ζωντανά ανά κλειδί API από την Google — δεν υπάρχει στατική λίστα. Συνδέστε ένα κλειδί στον **Πίνακα ελέγχου → Πάροχοι** και, στη συνέχεια, χρησιμοποιήστε τα **Διαθέσιμα μοντέλα** για να εισαγάγετε τον τρέχοντα κατάλογο (π.χ. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Συγχρονίστηκε ζωντανά ανά κλειδί API από Google — χωρίς στατική λίστα. Συνδέστε ένα κλειδί** Πίνακας εργαλείων → Providers** στη συνέχεια χρησιμοποιήστε** Διαθέσιμα μοντέλα** για να εισαγάγετε τον τρέχοντα κατάλογο (π.χ. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Άλλοι συμβατοί πάροχοι** (επιλεγμένοι): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (μέσω `aws-bedrock`), `azure-ai`, `openrouter` (κατάλογος passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Ο καθένας διατηρεί τη δική του λίστα μοντέλων στο `providerRegistry.ts` και μπορεί να συγχρονίζεται αυτόματα όταν ο πάροχος εκθέτει ένα endpoint `/models`.
+#### Vertex AI με προεπιλεγμένα διαπιστευτήρια εφαρμογής
 
-**Σημείωση για τα αναγνωριστικά μοντέλων:** Το OmniRoute χρησιμοποιεί εγγενή αναγνωριστικά παρόχων (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ορισμένα αναγνωριστικά περιλαμβάνουν εκδόσεις με τελείες, επειδή έτσι τα αναμένει το upstream API. Αν ένα μοντέλο δεν αναφέρεται παραπάνω, εκτελέστε το `omniroute models --search <term>` ή καλέστε το `GET /api/models/catalog` για να επιβεβαιώσετε τη διαθεσιμότητα.
+ADC είναι απενεργοποιημένο από προεπιλογή. Ρυθμίστε πρώτα `OMNIROUTE_VERTEX_ADC=true` στον διακομιστή: επιτρέπει σε μια σύνδεση Vertex χωρίς κλειδί να χρησιμοποιεί την ταυτότητα Google Cloud του κεντρικού υπολογιστή OmniRoute.
+
+Για έναν τοπικό διακομιστή OmniRoute, εκτελέστε αυτές τις εντολές ως ο χρήστης που εκτελεί τον διακομιστή:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Ξεκινήστε OmniRoute με αυτό το περιβάλλον. Σε** Πίνακας εργαλείων → Providers** , προσθέστε α** Vertex AI** ή** Συνεργάτες Vertex AI** σύνδεση. Αφήστε το πεδίο διαπιστευτηρίων κενό, εισαγάγετε ένα έργο Google Cloud ID εάν θέλετε να παρακάμψετε το έργο του διακομιστή και επιλέξτε μια περιοχή. Η προεπιλεγμένη περιοχή είναι `us-central1`. Χρήση** Ελεγχος** για να επιβεβαιώσετε ότι ο διακομιστής μπορεί να λάβει ένα διακριτικό πριν από την αποθήκευση.
+
+Ένα παρεχόμενο κλειδί API ή διαπιστευτήριο λογαριασμού υπηρεσίας έχει προτεραιότητα. Όταν το πεδίο είναι κενό, OmniRoute ελέγχει `GOOGLE_APPLICATION_CREDENTIALS` για λογαριασμό υπηρεσίας ή αρχείο JSON εξουσιοδοτημένου χρήστη, μετά το τοπικό αρχείο ADC που δημιουργήθηκε από το gcloud και μετά τον συνημμένο λογαριασμό υπηρεσίας στο Google Cloud. Εκτελέστε το gcloud όπου η διαδικασία OmniRoute μπορεί να διαβάσει το αρχείο ADC της. Για έναν απομακρυσμένο διακομιστή ή κοντέινερ, παρέχετε διαπιστευτήρια σε αυτό το περιβάλλον.
+
+Το έργο σύνδεσης έχει προτεραιότητα έναντι `GOOGLE_CLOUD_PROJECT` και `GCLOUD_PROJECT`. Εάν δεν έχει οριστεί κανένα, ένα αρχείο λογαριασμού υπηρεσίας ή ο χρόνος εκτέλεσης Google Cloud μπορεί να παρέχει το έργο του. Ένα αρχείο ADC χρήστη του gcloud μπορεί να ορίσει ένα έργο ορίου χωριστά από το έργο πόρων Vertex. Ανατρέξτε [στον οδηγό ρύθμισης ADC του Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) και [τις απαιτήσεις του έργου ποσόστωσης REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Άλλοι συμβατοί πάροχοι** (επιλεγμένα): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (μέσω `aws-bedrock`), `azure-ai`, `openrouter` (κατάλογος διέλευσης), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai` `reka` `nous-research`, `volcengine`, `ai21` `gigachat` Καθένα διατηρεί τη δική του λίστα μοντέλων στο `providerRegistry.ts` και μπορεί να συγχρονιστεί αυτόματα όταν ο πάροχος εκθέτει ένα τελικό σημείο `/models`.
+
+**Σημείωση για το μοντέλο IDs:** OmniRoute χρησιμοποιεί IDs εγγενή παρόχου (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ορισμένα IDs περιλαμβάνουν εκδόσεις με κουκκίδες επειδή έτσι τις περιμένει το upstream API. Εάν ένα μοντέλο δεν αναφέρεται παραπάνω, εκτελέστε `omniroute models --search <term>` ή πατήστε `GET /api/models/catalog` για να επιβεβαιώσετε τη διαθεσιμότητα.
 
 </details>
 
@@ -705,8 +731,14 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 Σημειώσεις:
 
-- Η διαχείριση των παρόχων OpenRouter και OpenAI/Anthropic-compatible γίνεται από** Διαθέσιμα μοντέλα** μόνο. Μη αυτόματη προσθήκη, εισαγωγή και αυτόματος συγχρονισμός όλων των στοιχείων στην ίδια λίστα διαθέσιμων μοντέλων, επομένως δεν υπάρχει ξεχωριστή ενότητα Προσαρμοσμένων μοντέλων για αυτούς τους παρόχους.
+- Η διαχείριση των παρόχων OpenRouter και OpenAI/Anthropic-compatible γίνεται από** Διαθέσιμα μοντέλα** μόνο. Μη αυτόματη προσθήκη, εισαγωγή και αυτόματος συγχρονισμός όλων των προϊόντων στην ίδια λίστα διαθέσιμων μοντέλων, επομένως δεν υπάρχει ξεχωριστή ενότητα Προσαρμοσμένων μοντέλων για αυτούς τους παρόχους.
 - Ο** Προσαρμοσμένα μοντέλα** Η ενότητα προορίζεται για παρόχους που δεν εκθέτουν τις διαχειριζόμενες εισαγωγές διαθέσιμων μοντέλων.
+
+### Ενσωματωμένο Anthropic με προσαρμοσμένο τελικό σημείο μηνυμάτων
+
+Για αποστολή ενσωματωμένου**Anthropic** Σύνδεση κλειδιού API μέσω πύλης, επεξεργαστείτε τη σύνδεση, επιλέξτε** Για προχωρημένους: παράκαμψη βάσης URL** και εισαγάγετε το πλήρες τελικό σημείο Μηνυμάτων της πύλης, για παράδειγμα `https://gateway.example/v1/messages?deployment=blue`. OmniRoute χρησιμοποιεί αυτό το URL για αιτήματα και για τον έλεγχο σύνδεσης. Προσθέτει `beta=true` μόνο όταν το ερώτημα δεν έχει παράμετρο `beta` και αφήνει το υπόλοιπο ερώτημα όπως είναι γραμμένο, έτσι ένα υπογεγραμμένο URL συνεχίζει να λειτουργεί. Ένα URL που δεν αναλύει ή που δεν είναι `http` ή `https`, αποτυγχάνει το αίτημα αντί να επιστρέψει στο `api.anthropic.com`.
+
+Το τελικό σημείο ισχύει μόνο για τα κλειδιά API. Ένα διακριτικό Claude OAuth (`sk-ant-oat…`) σε αυτήν τη σύνδεση διατηρεί το τελικό σημείο του Anthropic. Τα διακριτικά εγκατάστασης ανήκουν στον πάροχο κώδικα Claude, δείτε [τον κώδικα Claude με διακριτικό `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Προσαρμοσμένοι πάροχοι συμβατοί με OpenAI
 
@@ -733,14 +765,16 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 #### Επιλογές πύλης ανά σύνδεση
 
-Αυτά τα κλειδιά μπαίνουν στο `providerSpecificData` μιας σύνδεσης (για παράδειγμα μέσω `PUT /api/providers/{id}`):
+Αυτά τα πλήκτρα μπαίνουν στο `providerSpecificData` μιας σύνδεσης (για παράδειγμα μέσω `PUT /api/providers/{id}`):
 
 - `toolNameMaxLength` (ακέραιος, 1–1024) — για συνδέσεις συμβατές με μορφή συνομιλίας OpenAI των οποίων η πύλη απορρίπτει μεγάλα ονόματα εργαλείων. Τα μεγαλύτερα ονόματα αποστέλλονται ως σύντομα ψευδώνυμα και επαναφέρονται στην απάντηση. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go και Muse Code έχουν ήδη ψευδώνυμα πάνω από 64 χαρακτήρες χωρίς ρύθμιση. Μια τιμή σύνδεσης αντικαθιστά την προεπιλογή του Azure OpenAI / Azure AI Foundry (μια σύνδεση Azure πίσω από μια πιο αυστηρή πύλη) και ορίζει το όριο για έναν προσαρμοσμένο συμβατό κόμβο. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go και Muse Code διατηρούν το όριο μητρώου τους και το αγνοούν.
-- `quotaEndpoint` — το τελικό σημείο quota/credits της πύλης, διαβάστε για τη λωρίδα ορίου του πίνακα οργάνων και τη δρομολόγηση με επίγνωση ορίων. Λειτουργεί σε συνδέσεις συμβατές με OpenAI και Anthropic. το πλήρες σχήμα τεκμηριώνεται σε `open-sse/services/usage/openaiCompatible.ts`.
+- `quotaEndpoint` — το τελικό σημείο quota/credits της πύλης, διαβάστε για τη λωρίδα ορίου του πίνακα οργάνων και τη δρομολόγηση με επίγνωση ορίων. Λειτουργεί και σε συνδέσεις συμβατές με OpenAI και Anthropic. το πλήρες σχήμα τεκμηριώνεται σε `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: ορίστε το σε `"openai-format"` για να διατηρήσετε τους δείκτες `cache_control` πελάτη σε αιτήματα μορφής OpenAI, για upstream που τους αποδέχονται, όπως LiteLLM ή συμβατούς με Anthropic proxies. Είναι απενεργοποιημένο από προεπιλογή. Οι συνδέσεις συμβατές με OpenAI το έχουν επίσης στο ταμπλό, όπως** Διέλευση ελέγχου προσωρινής μνήμης** στα παράθυρα διαλόγου Προσθήκη και Επεξεργασία σύνδεσης. Αυτή η επιλογή δεν αρκεί από μόνη της. Με** Έλεγχος προσωρινής μνήμης πελάτη** στην αυτόματη (η προεπιλογή), οι δείκτες διατηρούνται μόνο για αιτήματα κωδικού Claude και μόνο όταν η σύνδεση ορίζει επίσης `cache.supportsPromptCaching` σε `true`, όπως στο παρακάτω παράδειγμα. Για να τα διατηρήσετε για κάθε πελάτη, επιλέξτε** Πάντα Διατήρηση** αντί. `PUT` αντικαθιστά ολόκληρο το αντικείμενο `cache`, οπότε στείλτε και τα δύο κλειδιά.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -751,7 +785,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 }
 ```
 
-### Αλυσοδεσία OmniRoute Peers
+### Αλυσιδώνοντας OmniRoute Peers
 
 Μια άλλη πύλη OmniRoute μπορεί να προστεθεί ως α** Προσαρμοσμένο OpenAI-συμβατό** προμηθευτής. Χρησιμοποιήστε τη βάση `/v1` URL του ομότιμου και ένα αποκλειστικό κλειδί API με τα λιγότερα προνόμια που εκδόθηκε από αυτόν τον ομότιμο.
 
@@ -803,7 +837,7 @@ curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**Precedence:** Key-specific → Combo-specific → Provider-specific → Global → Environment.
+**Προβάδισμα:** Zqa Ειδικό για το κλειδί → Ειδικό για σύνθετο → Ειδικό για πάροχο → Παγκόσμιο περιβάλλον →.
 
 ### Κατάλογος μοντέλων API
 
@@ -883,8 +917,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` και `cost-optimized`
 - `auto` — με βάση τη βαθμολογία σε όλους τους υποψηφίους
 - `lkgp` (Τελευταίος γνωστός καλός πάροχος) — καρφιτσώνει στον τελευταίο επιτυχημένο πάροχο και μετά επιστρέφει στους κανόνες
-- `context-optimized` — επιλέγει το μοντέλο με το μεγαλύτερο ελεύθερο παράθυρο περιβάλλοντος
-- `context-relay` αλυσίδες — μοντέλα με μεγάλο πλαίσιο για επακόλουθες στροφές
+- `context-optimized` — δοκιμάζει πρώτα το μοντέλο με το μεγαλύτερο γνωστό παράθυρο περιβάλλοντος
+- Σειρά προτεραιότητας `context-relay` — συν μια σύνοψη μεταβίβασης όταν η συνομιλία μετακινείται σε άλλο λογαριασμό
 
 #### Κεφαλίδα εξωτερικής κολλητικής περιόδου λειτουργίας
 
@@ -1000,14 +1034,13 @@ OmniRoute εφαρμόζει ανθεκτικότητα σε επίπεδο πα
    - **Ψύξη βάσης** — Προεπιλεγμένο παράθυρο ψύξης για αποτυχίες ανοδικής ροής με δυνατότητα επανάληψης δοκιμής
    - **Χρησιμοποιήστε τις συμβουλές για επανάληψη της ροής** — Τιμά έγκυρες συμβουλές `Retry-After` ή επαναφοράς όταν παρέχονται
    - **Max Backoff Steps** — Μέγιστο εκθετικό επίπεδο backoff για επαναλαμβανόμενες αποτυχίες
-
 3. **Διακόπτης κυκλώματος παρόχου** — Παρακολουθεί αποτυχίες παρόχου από άκρο σε άκρο, επισημαίνει έναν πάροχο που έχει υποβαθμιστεί στο διαμορφωμένο όριο προειδοποίησης και ανοίγει τον διακόπτη όταν επιτευχθεί το διαμορφωμένο όριο αποτυχίας:
    - **Όριο υποβάθμισης** — Διαδοχικές αποτυχίες παρόχου πριν από την είσοδο `DEGRADED`
    - **Όριο αποτυχίας** — Διαδοχικές αποτυχίες παρόχου πριν από την είσοδο `OPEN`
-   - **Επαναφορά χρονικού ορίου** — Χρονικό παράθυρο πριν ο πάροχος δοκιμαστεί ξανά
+   - **Επαναφορά χρονικού ορίου** — Χρονικό παράθυρο πριν δοκιμαστεί ξανά ο πάροχος
    - **CLOSED** (Υγιεινή) — Τα αιτήματα ρέουν κανονικά
    - **DEGRADED** — Τα αιτήματα εξακολουθούν να ρέουν ενώ παρακολουθούνται αυξημένες αποτυχίες
-   - **OPEN** Ο πάροχος — είναι προσωρινά αποκλεισμένος μετά από επανειλημμένες αποτυχίες
+   - **OPEN** Ο πάροχος — είναι προσωρινά αποκλεισμένος μετά από επαναλαμβανόμενες αποτυχίες
    - **HALF_OPEN** — Έλεγχος εάν ο πάροχος έχει ανακτήσει
 
    Τα όρια ποσοστού `429` με εμβέλεια σύνδεσης παραμένουν εντός** Ψύξη σύνδεσης** και μην υπολογίζετε στον διακόπτη παρόχου.
@@ -1046,6 +1079,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Επικύρωση εισαγωγής:** Το εισαγόμενο αρχείο έχει επικυρωθεί ως προς την ακεραιότητα (έλεγχος SQLite pragma), τους απαιτούμενους πίνακες (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) και το μέγεθος (μέγιστο 100 MB).
 
+**Κλειδιά API συστήματος:** Και οι δύο λήψεις αφήνουν έξω το μυστικό των κλειδιών API που ανήκουν στο σύστημα (κλειδιά που δημιουργεί και χρησιμοποιεί μια δυνατότητα διακομιστή μόνο μέσα στον διακομιστή). Αντ' αυτού, το αρχείο `.sqlite` και το αρχείο διατηρούν έναν μη απόρρητο δείκτη, επομένως μετά την εισαγωγή ενός ληφθέντος αρχείου, αυτά τα κλειδιά δεν μπορούν πλέον να χρησιμοποιηθούν (`required_api_key_unavailable`) και το χαρακτηριστικό που τα κατέχει πρέπει να δεσμεύσει ένα νέο κλειδί. Η επαναφορά ενός αντιγράφου ασφαλείας διακομιστή με το id (`POST /api/db-backups`) τα διατηρεί. Τα συνηθισμένα κλειδιά API εξάγονται όπως πριν.
+
 **Περιπτώσεις χρήσης:**
 
 - Μεταφορά OmniRoute μεταξύ μηχανών
@@ -1062,7 +1097,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Γενικός**      | Εργαλεία αποθήκευσης συστήματος, προεπιλεγμένη συμπεριφορά, ορατότητα σήραγγας τελικού σημείου                                                                                                               |
 | **Εμφάνιση**     | Χειριστήρια θεμάτων (light/dark/system), ορατότητα πλαϊνής γραμμής, εναλλαγές πίνακα για κάρτες σήραγγας Cloudflare/Tailscale/ngrok                                                                          |
-| **AI**           | Προϋπολογισμός σκέψης (διαβίβαση / αυτόματη λωρίδα / προσαρμοσμένη / προσαρμοστική — βλ. [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), προτροπή καθολικού συστήματος, στατιστικά προσωρινής μνήμης προτροπής |
+| **AI**           | Προϋπολογισμός σκέψης (διαβίβαση / αυτόματη ταινία / προσαρμοσμένη / προσαρμοστική — βλ. [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), προτροπή καθολικού συστήματος, στατιστικά προσωρινής μνήμης προτροπής |
 | **Ασφάλεια**     | Ρυθμίσεις Login/Password, IP Access Control, API auth for `/models`, Provider Blocking, prompt-injection guard                                                                                               |
 | **Δρομολόγηση**  | Παγκόσμια στρατηγική δρομολόγησης (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), ψευδώνυμα μοντέλων μπαλαντέρ, εναλλακτικές αλυσίδες, σύνθετες προεπιλογές                         |
 | **Ελαστικότητα** | Ουρά αιτημάτων, ψύξη σύνδεσης, διαμόρφωση διακόπτη παρόχου και συμπεριφορά αναμονής για ψύξη                                                                                                                 |
@@ -1079,7 +1114,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | Αυτί               | Σκοπός                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | **Προϋπολογισμός** | Ορίστε όρια δαπανών ανά κλειδί API με προϋπολογισμούς daily/weekly/monthly και παρακολούθηση σε πραγματικό χρόνο     |
-| **Τιμολόγηση**     | Προβάλετε και επεξεργαστείτε καταχωρήσεις τιμολόγησης μοντέλου κόστος — ανά 1.000 διακριτικά input/output ανά πάροχο |
+| **Τιμολόγηση**     | Προβάλετε και επεξεργαστείτε καταχωρίσεις τιμολόγησης μοντέλου κόστος — ανά 1.000 διακριτικά input/output ανά πάροχο |
 
 ```bash
 # API: Set a budget
@@ -1097,7 +1132,7 @@ curl http://localhost:20128/api/usage/budget
 
 ### Ηχητική μεταγραφή
 
-OmniRoute υποστηρίζει μεταγραφή ήχου μέσω του τελικού σημείου συμβατό με OpenAI:
+OmniRoute υποστηρίζει μεταγραφή ήχου μέσω του συμβατού με OpenAI τελικό σημείο:
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1125,7 +1160,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Μετατροπή κειμένου σε ομιλία (`POST /v1/audio/speech`)** πάροχοι:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI κλείνει τα μοντέλα ομιλίας του στις 06-01-2027)
 - `hyperbolic/`
 - `deepgram/` (Αύρα)
 - `nvidia/` (Magpie TTS)
@@ -1161,7 +1196,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 Οι συνδυαστικές βελτιστοποιήσεις μηδενικού λανθάνοντος χρόνου είναι επιλέξιμες. Αδεια** Βελτιστοποιήσεις μηδενικής καθυστέρησης** απενεργοποιήθηκε για να αποτρέψει αυτές τις δυνατότητες λανθάνοντος χρόνου από την κούρσα εναλλακτικών στόχων, την παράλειψη στόχων με βάση το ιστορικό TTFT ή τη συμπίεση εναλλακτικών αιτημάτων. Η ενεργοποίησή του επιτρέπει τη διαμορφωμένη αντιστάθμιση, τις προγνωστικές παραλείψεις TTFT και την προληπτική εναλλακτική συμπίεση για την ανταλλαγή της πιστότητας routing/request για χαμηλότερο λανθάνοντα χρόνο.
 
-Καθιστώ ανίκανο** Απομνημόνευση διακριτικού συλλογισμού** όταν οι ανάντη πάροχοι απαιτούν αυστηρά όρια `max_tokens` / `maxOutputTokens`. Όταν είναι ενεργοποιημένη, η συνδυαστική δρομολόγηση προσθέτει μόνο χώρο κεφαλής συλλογιστικού μοντέλου για μοντέλα με γνωστό όριο εξόδου και αφήνει το όριο διακριτικού πελάτη αμετάβλητο όταν η τιμή της ασφαλούς προσωρινής αποθήκευσης υπερβαίνει αυτό το όριο. Εάν το όριο πελάτη είναι ήδη πάνω από ένα γνωστό όριο, OmniRoute το στερεώνει σε αυτό το όριο πριν στείλει το αίτημα ανάντη.
+Καθιστώ ανίκανο** Συλλογισμός διακριτικό buffer** όταν οι ανάντη πάροχοι απαιτούν αυστηρά όρια `max_tokens` / `maxOutputTokens`. Όταν είναι ενεργοποιημένη, η συνδυαστική δρομολόγηση προσθέτει μόνο χώρο κεφαλής συλλογιστικού μοντέλου για μοντέλα με γνωστό όριο εξόδου και αφήνει το όριο διακριτικού πελάτη αμετάβλητο όταν η τιμή της ασφαλούς προσωρινής αποθήκευσης υπερβαίνει αυτό το όριο. Εάν το όριο πελάτη είναι ήδη πάνω από ένα γνωστό όριο, OmniRoute το στερεώνει σε αυτό το όριο πριν στείλει το αίτημα ανάντη.
 
 ---
 
@@ -1182,19 +1217,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ---
 
-## 🤖 Αυτόματη Δρομολόγηση (Χωρίς Ρύθμιση)
+## 🤖 Auto-Routing (Μηδενική διαμόρφωση)
 
-Το OmniRoute διαθέτει έναν **αυτόματο δρομολογητή βαθμολογίας** που επιλέγει το καλύτερο μοντέλο για κάθε αίτημα από όλους τους συνδεδεμένους παρόχους — χωρίς συνδυασμό προς συντήρηση. Απλώς στείλτε το αίτημα με ένα από τα προθέματα `auto/*` και το OmniRoute θα συναρμολογήσει έναν εικονικό συνδυασμό εν κινήσει, βαθμολογώντας τους υποψηφίους βάσει καθυστέρησης, κόστους, ποσοστού επιτυχίας, καταλληλότητας πλαισίου, καταλληλότητας μοντέλου για την εργασία, πρόσφατων αποτυχιών, ορίου χρήσης και κατάστασης διακόπτη κυκλώματος.
+OmniRoute πλοια με α** Αυτόματος δρομολογητής που βασίζεται σε σκορ** που επιλέγει το καλύτερο μοντέλο για κάθε αίτημα σε κάθε συνδεδεμένο πάροχο — δεν υπάρχει συνδυασμός για συντήρηση. Απλώς στείλτε το αίτημα με ένα από τα προθέματα `auto/*` και OmniRoute θα συγκεντρώσει έναν εικονικό συνδυασμό εν κινήσει, βαθμολογώντας τους υποψηφίους για καθυστέρηση, κόστος, ποσοστό επιτυχίας, προσαρμογή περιβάλλοντος, καταλληλότητα μοντέλου για την εργασία, πρόσφατες αποτυχίες, όριο και κατάσταση διακόπτη κυκλώματος.
 
-| Πρόθεμα        | Βελτιστοποιεί για                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `auto`         | Ισορροπημένη προεπιλογή (καθυστέρηση × κόστος × ποσοστό επιτυχίας)                                                 |
-| `auto/coding`  | Εργασίες κώδικα: προτιμά Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                     |
-| `auto/cheap`   | Χαμηλότερο $/token, αποδέχεται υψηλότερη καθυστέρηση                                                               |
-| `auto/fast`    | Χαμηλότερη καθυστέρηση, αγνοεί το κόστος                                                                           |
-| `auto/offline` | Τοπικοί πάροχοι μόνο (Ollama, vLLM, llama.cpp) — χρήσιμο για απομονωμένες εγκαταστάσεις                            |
-| `auto/smart`   | Ποιότητα συλλογισμού πρώτα (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                              |
-| `auto/lkgp`    | "Τελευταίος Γνωστός Καλός Πάροχος" — καρφιτσώνει στον τελευταίο επιτυχή πάροχο, έπειτα εφαρμόζει κανόνες εφεδρείας |
+| Πρόθεμα        | Βελτιστοποιεί για                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Ισορροπημένη προεπιλογή (ποσοστό επιτυχίας × κόστους × με καθυστέρηση)                                                                                           |
+| `auto/coding`  | Εργασίες κωδικοποίησης: προτιμά Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                                            |
+| `auto/cheap`   | Χαμηλότερο $/token, δέχεται υψηλότερη καθυστέρηση                                                                                                                |
+| `auto/fast`    | Χαμηλότερη καθυστέρηση, αγνοεί το κόστος                                                                                                                         |
+| `auto/offline` | Ευνοεί την ποσόστωση και το όριο κεφαλαίου (πακέτο `offline-friendly` ). Όχι μόνο τοπικά: τα αιτήματα εξακολουθούν να πηγαίνουν στους συνδεδεμένους παρόχους σας |
+| `auto/smart`   | Πρώτα η ποιότητα συλλογισμού (συλλογισμός Opus, GPT-5 xhigh, R1, GLM 5.1)                                                                                        |
+| `auto/lkgp`    | Το "Last Known Good Provider" — καρφιτσώνει στον τελευταίο επιτυχημένο πάροχο και μετά επιστρέφει στους κανόνες                                                  |
 
 Παράδειγμα:
 
@@ -1209,7 +1244,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Ο αυτόματος δρομολογητής περιγράφεται πλήρως στο [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — συμπεριλαμβανομένου του τρόπου ρύθμισης βαρών βαθμολόγησης, αποκλεισμού παρόχων και επιθεώρησης αποφάσεων δρομολόγησης στο **Dashboard → Auto Combo**.
+Ο αυτόματος δρομολογητής περιγράφεται πλήρως στο [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — συμπεριλαμβανομένου του τρόπου συντονισμού βαρών βαθμολογίας, παρόχων μαύρης λίστας και επιθεώρησης αποφάσεων δρομολόγησης στο** Ταμπλό → Auto Combo** .
 
 ---
 
@@ -1333,32 +1368,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 Εσωτερικό CLI
 
-Το OmniRoute διαθέτει ένα εσωτερικό CLI (`omniroute …`) για εγκατάσταση, διαγνωστικά και έλεγχο χρόνου εκτέλεσης. Αυτό είναι **ξεχωριστό από τη σελίδα "CLI Tools" στον πίνακα ελέγχου**, η οποία διαμορφώνει CLIs τρίτων (Claude Code, Cursor, Codex, Cline, …) ώστε να επικοινωνούν με το OmniRoute.
+OmniRoute αποστέλλει ένα εσωτερικό CLI (`omniroute …`) για ρύθμιση, διαγνωστικά και έλεγχο χρόνου εκτέλεσης. Αυτό είναι** ξεχωριστά από τη σελίδα "CLI Tools" στον πίνακα εργαλείων** , το οποίο διαμορφώνει CLIs τρίτου μέρους (Claude Code, Cursor, Codex, Cline,…) ώστε να μπορούν να συνομιλούν με OmniRoute.
 
 ```bash
-omniroute setup                    # Διαδραστικός οδηγός (κωδικός πρόσβασης, πάροχοι, combos)
-omniroute setup --non-interactive  # Κατάλληλο για CI
-omniroute doctor                   # Διαγνωστικά υγείας (data dir, DB, πάροχοι, θύρες)
-omniroute providers available      # Λίστα υποστηριζόμενων παρόχων
-omniroute providers list           # Λίστα διαμορφωμένων συνδέσεων
-omniroute providers test <id>      # Δοκιμή σύνδεσης παρόχου σε πραγματικό χρόνο
-omniroute combos list              # Λίστα combos
-omniroute combos switch <name>     # Ορισμός προεπιλεγμένου combo
-omniroute models                   # Λίστα διαθέσιμων μοντέλων (--json, --search)
-omniroute keys add | list | remove # Διαχείριση κλειδιών API από το τερματικό
-omniroute backup                   # Στιγμιότυπο διαμόρφωσης + DB
-omniroute restore [<timestamp>]    # Επαναφορά από στιγμιότυπο
-omniroute health                   # Λεπτομερής υγεία (breakers, cache, μνήμη)
-omniroute quota                    # Χρήση ορίου παρόχου
-omniroute mcp status               # Κατάσταση διακομιστή MCP
-omniroute a2a status               # Κατάσταση διακομιστή A2A
-omniroute tunnel list|create|stop  # Tunnels Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Επαναφορά κωδικού πρόσβασης διαχειριστή
-omniroute --mcp                    # Εκκίνηση διακομιστή MCP μέσω stdio
-omniroute --port 3000              # Εκκίνηση διακομιστή σε προσαρμοσμένη θύρα
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Συμβουλή: συνδυάστε το `omniroute doctor --json` με το εργαλείο παρακολούθησής σας για ειδοποιήσεις σε μη υγιείς συνδέσεις παρόχων.
+Συμβουλή: αντιστοιχίστε `omniroute doctor --json` με το εργαλείο παρακολούθησης για να ειδοποιήσετε για μια κατεστραμμένη τοπική εγκατάσταση. `doctor` δεν ελέγχει τις συνδέσεις παρόχου. χρησιμοποιήστε `omniroute providers test <id>` για αυτό.
 
 ---
 

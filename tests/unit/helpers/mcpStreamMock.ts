@@ -56,6 +56,8 @@ export function rpcSequence(calls: McpFetchCall[]): string[] {
 
 export interface McpStreamFetchOptions {
   toolResult?: unknown;
+  /** The JSON a tool answers with. It is sent as text, as the server does. */
+  toolJson?: unknown;
   sessionMode?: McpStreamSessionMode;
   /** Every request is appended here before it is answered. */
   calls?: McpFetchCall[];
@@ -73,7 +75,10 @@ export interface McpStreamFetchOptions {
  *     for one; DELETE answers 405 like a stateless handler.
  */
 export function makeMcpStreamFetch({
-  toolResult = { content: [{ type: "text", text: "ok" }] },
+  toolJson,
+  toolResult = {
+    content: [{ type: "text", text: toolJson === undefined ? "ok" : JSON.stringify(toolJson) }],
+  },
   sessionMode = "session",
   calls,
   onRequest,

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-mi-test-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -27,6 +28,7 @@ function resetStorage(): void {
     /* EBUSY — ignore */
   }
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
 }
 
 function insertEntry(

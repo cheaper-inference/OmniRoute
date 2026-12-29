@@ -12,7 +12,7 @@ import { FREE_MODEL_BUDGETS } from "@omniroute/open-sse/config/freeModelCatalog.
 
 test("classifies each credential model from the real registries", () => {
   // noAuth: the connect form never asks for a key.
-  assert.equal(getCredentialRequirement("uncloseai"), "none");
+  assert.equal(getCredentialRequirement("cloudflare-playground"), "none");
   // Literal anonymous token: routable with no user credential, key still honoured.
   assert.equal(getCredentialRequirement("aihorde"), "optional");
   assert.equal(getCredentialRequirement("kilocode"), "optional");
@@ -38,7 +38,7 @@ test("worksWithoutCredential excludes oauth — signing in is still a barrier", 
 test("listNoCredentialProviders is derived, not a hand-kept list", () => {
   const ids = listNoCredentialProviders();
   assert.ok(ids.length > 0);
-  assert.ok(ids.includes("uncloseai"));
+  assert.ok(ids.includes("cloudflare-playground"));
   assert.ok(ids.includes("ovhcloud"));
   assert.ok(ids.includes("aihorde"));
   assert.ok(!ids.includes("groq"), "key-gated providers must never be listed");
@@ -60,16 +60,23 @@ test("free catalog's keyless label matches real routing behaviour", () => {
   assert.deepEqual(
     report.stale,
     [],
-    `These now work without a credential — remove them from the recorded list: ${report.stale.join(", ")}`
+    `These no longer have a keyless row that requires a credential — remove them from the recorded list: ${report.stale.join(", ")}`
   );
 });
 
 test("providers that reject anonymous calls are never advertised as key-free", () => {
   // Probed live 2026-07-20 — each returned 401/403 with no credential. They are
-  // freeType: "keyless" in the catalog (meaning "not token-quantifiable"), so a
+  // freeType: "keyless" in the catalog at the time (meaning "not token-quantifiable"), so a
   // UI section built on that field would invite users to call providers that
   // reject them. This is the regression guard for that bug.
-  for (const id of ["blackbox", "friendliai", "iflytek", "sparkdesk", "muse-spark-web"]) {
+  for (const id of [
+    "blackbox",
+    "friendliai",
+    "iflytek",
+    "sparkdesk",
+    "muse-spark-web",
+    "uncloseai",
+  ]) {
     assert.equal(
       worksWithoutCredential(getCredentialRequirement(id)),
       false,
@@ -78,9 +85,9 @@ test("providers that reject anonymous calls are never advertised as key-free", (
   }
 });
 
-test("pollinations is genuinely key-free", () => {
-  // Probed live 2026-07-20: HTTP 200 with real choices and no credential.
-  assert.equal(worksWithoutCredential(getCredentialRequirement("pollinations")), true);
+test("pollinations requires a secret API key", () => {
+  // https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+  assert.equal(worksWithoutCredential(getCredentialRequirement("pollinations")), false);
 });
 
 test("the credentialed-but-unquantifiable list only shrinks", () => {

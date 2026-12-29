@@ -1,7 +1,13 @@
 import { z } from "zod";
 
+// A plain DNS hostname: letters, digits, hyphens and underscores per label, dots between labels, at most
+// 253 characters, no whitespace. Underscores stay allowed: some internal names use them and they cannot
+// start a new hosts-file line.
+export const HOSTNAME_PATTERN =
+  /^(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?)*$/i;
+
 export const InspectorCustomHostSchema = z.object({
-  host: z.string().min(1),
+  host: z.string().regex(HOSTNAME_PATTERN),
   enabled: z.boolean().default(true),
   label: z.string().nullable().optional(),
   kind: z.enum(["llm", "app", "custom"]).default("custom"),

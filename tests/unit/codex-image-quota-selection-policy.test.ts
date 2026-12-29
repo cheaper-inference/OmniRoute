@@ -4,6 +4,7 @@ import { imageQuotaPreflightOptions } from "../../src/sse/services/imageQuotaSel
 
 test("Codex images bypass cached text quota gates", () => {
   assert.deepEqual(imageQuotaPreflightOptions("codex"), {
+    serviceKind: "image",
     bypassQuotaPolicy: true,
     requirePaidCodexPlan: true,
   });
@@ -11,13 +12,13 @@ test("Codex images bypass cached text quota gates", () => {
 
 test("Other image providers retain their normal quota policies", () => {
   for (const provider of ["antigravity", "gemini", "openai", "custom", "agy", ""]) {
-    assert.deepEqual(imageQuotaPreflightOptions(provider), {}, provider);
+    assert.deepEqual(imageQuotaPreflightOptions(provider), { serviceKind: "image" }, provider);
   }
 });
 
 test("Codex image quota override does not change API-key connection scope", () => {
   const opts = imageQuotaPreflightOptions("codex");
-  assert.equal(Object.keys(opts).length, 2);
+  assert.equal(Object.keys(opts).length, 3);
   assert.equal("allowedConnections" in opts, false);
   assert.equal("excludeConnectionIds" in opts, false);
 });

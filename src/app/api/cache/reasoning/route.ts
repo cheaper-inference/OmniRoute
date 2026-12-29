@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { parseIntegerQueryParam } from "@/lib/api/queryIntegerParam";
 import {
   clearReasoningCacheAll,
   deleteReasoningCacheEntry,
@@ -28,13 +29,15 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const provider = searchParams.get("provider") || undefined;
     const model = searchParams.get("model") || undefined;
-    const limit = parseInt(searchParams.get("limit") || "50", 10);
-    const offset = parseInt(searchParams.get("offset") || "0", 10);
+    const limit = parseIntegerQueryParam(searchParams, "limit", 50);
+    if (limit.ok === false) return limit.response;
+    const offset = parseIntegerQueryParam(searchParams, "offset", 0);
+    if (offset.ok === false) return offset.response;
 
     const stats = getReasoningCacheServiceStats();
     const entries = getReasoningCacheServiceEntries({
-      limit: Math.min(Math.max(limit, 1), 200),
-      offset: Math.max(offset, 0),
+      limit: Math.min(Math.max(limit.value, 1), 200),
+      offset: Math.max(offset.value, 0),
       provider,
       model,
     });

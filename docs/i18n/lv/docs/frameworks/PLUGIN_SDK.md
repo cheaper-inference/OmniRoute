@@ -4,7 +4,7 @@
 
 ---
 
-## Ātrā sākšana
+## Ātrais sākums
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -29,32 +29,32 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Rūpnīcas funkcija, kas izveido Plugin objektu ar noklusējuma vērtībām.
+Rūpnīcas funkcija, kas izveido spraudņa objektu ar noklusējuma iestatījumiem.
 
 **Parametri:**
 
-- `name` (string, obligāts) — Spraudņa nosaukums kebab-case formātā
-- `priority` (number, neobligāts, noklusējums: 100) — Mazāka vērtība tiek izpildīta vispirms
-- `enabled` (boolean, neobligāts, noklusējums: true) — Vai sākt iespējotā stāvoklī?
-- `onRequest` (function, neobligāts) — Tiek izpildīta pirms tērzēšanas apstrādātāja
-- `onResponse` (function, neobligāts) — Tiek izpildīta pēc tērzēšanas apstrādātāja
-- `onError` (function, neobligāts) — Tiek izpildīta apstrādātāja kļūdas gadījumā
+- `name` (virkne, obligāta) — Spraudņa nosaukums kebab-case
+- `priority` (numurs, neobligāts, noklusējuma: 100) — Vispirms tiek palaists zemākais
+- `enabled` (būla, neobligāts, noklusējuma: true) — Sākt iespējot?
+- `onRequest` (funkcija, izvēles) — Darbojas pirms tērzēšanas apstrādātāja
+- `onResponse` (funkcija, izvēles) — Darbojas pēc tērzēšanas apstrādātāja
+- `onError` (funkcija, izvēles) — Darbojas apdarinātāja kļūdas gadījumā
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Bloķē pieprasījumu un pēc izvēles atgriež pielāgotu atbildi.
+Bloķējiet pieprasījumu un pēc izvēles atgrieziet pielāgotu atbildi.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Maina pieprasījuma pamattekstu, pirms tas sasniedz nodrošinātāju.
+Mainiet pieprasījuma pamattekstu, pirms tas sasniedz pakalpojumu sniedzēju.
 
 ```ts
 onRequest: (ctx) => {
@@ -62,9 +62,11 @@ onRequest: (ctx) => {
 };
 ```
 
+Āķa rezultāts ir plāksteris ar fiksētu tvērumu. `stream` vienmēr saglabā vērtību, ar kādu pieprasījums tika pieņemts, tāpēc āķis nevar pārslēgt zvanu no straumēšanas uz nestraumēšanu. Āķis, kas maina `model` tiek vēlreiz pārbaudīts pret API atslēgas modeļa noteikumiem: tiek lietots modelis, ko var izmantot atslēga, un modelis, ko atslēga nedrīkst izmantot, bloķē pieprasījumu ar apzīmējumu 403 `plugin_block` (to ieraksta žurnāla līnija `plugin_body_patch_denied` ). Pieprasījums bez API atslēgas vai atslēgas bez modeļa kārtulas nav ierobežots. Ziņojumus un izlases laukus joprojām var mainīt.
+
 ### `addMetadata(metadata): PluginResult`
 
-Pievieno metadatus pieprasījuma kontekstam.
+Pievienojiet metadatus pieprasījuma kontekstam.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +76,18 @@ onRequest: (ctx) => {
 
 ## Spraudņa konteksts (`PluginContext`)
 
-| Lauks       | Tips                      | Apraksts                            |
-| ----------- | ------------------------- | ----------------------------------- |
-| `requestId` | `string`                  | Unikāls pieprasījuma identifikators |
-| `model`     | `string`                  | Pieprasītā modeļa nosaukums         |
-| `provider`  | `string`                  | Mērķa nodrošinātāja ID              |
-| `body`      | `Record<string, unknown>` | Pieprasījuma pamatteksts            |
-| `headers`   | `Record<string, string>`  | Pieprasījuma galvenes               |
-| `metadata`  | `Record<string, unknown>` | Maināmi metadati                    |
-| `timestamp` | `number`                  | Pieprasījuma laikspiedols           |
+| Lauks        | Tips                      | Apraksts                                |
+| ------------ | ------------------------- | --------------------------------------- |
+| `requestId`  | `string`                  | Unikāls pieprasījuma identifikators     |
+| `model`      | `string`                  | Pieprasītā modeļa nosaukums             |
+| `provider`   | `string`                  | Mērķa nodrošinātājs ID                  |
+| `body`       | `Record<string, unknown>` | Pieprasījuma struktūra                  |
+| `headers`    | `Record<string, string>`  | Pieprasījuma galvenes (skatiet piezīmi) |
+| `metadata`   | `Record<string, unknown>` | Maināmi metadati                        |
+| `timestamp`  | `number`                  | Pieprasīt laikspiedolu                  |
+| `apiKeyInfo` | `object` (pēc izvēles)    | API atslēgas metadati (skatiet piezīmi) |
+
+Konteksts nekad nesatur klienta akreditācijas datus: `authorization`, `x-api-key`, `proxy-authorization` un `cookie` galvenes tiek noņemtas (jebkurš korpuss), un `apiKeyInfo` saglabā atslēgas metadatus (piemēram, `id`, `name` un `scopes`), bet ne atslēgas vērtību vai tās pirkstu nospiedumu `src/lib/plugins/hooks.ts` `redactPluginContext()` in). Tas attiecas uz `onRequest`, `onResponse` un `onError`.
 
 ## Manifests (`plugin.json`)
 
@@ -140,26 +145,35 @@ Vai kā vienkāršas Būla vērtības (noklusējuma prioritāte ir 100):
 
 ## Atļauju sistēma
 
-Spraudņi darbojas izolētā VM kontekstā. Piekļuvei ārējiem resursiem ir nepieciešamas nepārprotami piešķirtas atļaujas:
+Pēc noklusējuma spraudņi ir** nav smilškastes** . Katrs aktīvais spraudnis darbojas kā atsevišķs, parasts Node.js pakārtots process (`loadPlugin()` in `src/lib/plugins/loader.ts`) ar to pašu operētājsistēmas lietotāju kā OmniRoute, bez VM konteksta un bez Node.js atļauju karodziņiem. Spraudņa kods var izmantot `node:fs`, `node:child_process`, `fetch` un visus citus Node.js API: tas var lasīt un rakstīt jebkuru failu, ko OmniRoute lietotājs var (ieskaitot datu direktoriju), palaist programmas un sasniegt tīklu.
 
-| Atļauja      | Piešķir piekļuvi                                             |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Tikai lasāms `process.env` starpniekobjekts                  |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+Manifesta `requires.permissions` pieņem `network`, `file-read`, `file-write`, `env` un `exec`. Izmantojot noklusējuma iestatījumus, izpildlaikā darbojas tikai `env`.
 
-Bez attiecīgās atļaujas atbilstošie globālie objekti smilškastē vienkārši nav pieejami.
+### Pieteikšanās atļaujas modelis (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+`PLUGIN_PERMISSION_MODEL_ENABLED` iezīmes karogs (kategorija `security`,** izslēgts pēc noklusējuma** ) sāk katru spraudņa procesu ar [Node.js atļaujas modeli](https://nodejs.org/api/permissions.html) (`--permission`, ko pieņem katra atbalstītā Node.js rinda: 22.22 +, 24 un 26). Karodziņus no manifesta veido `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. Karogs tiek nolasīts, kad spraudnis ir aktivizēts, tāpēc tas attiecas uz spraudņiem, kas aktivizēti pēc izmaiņām; deaktivizējiet un aktivizējiet darbojošos spraudni, lai to lietotu.
+
+Spraudņa datu direktorijs ir `plugin-data/<plugin-name>` blakus spraudņa saknei (pēc noklusējuma `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Ja karodziņš ir ieslēgts, tā ceļš tiek nodots spraudnim kā `PLUGIN_DATA_DIR`.
+
+| Atļauja      | Atzīmēts izslēgts (noklusējums)                                                                                                                                                                                             | Karogs ieslēgts                                                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (nav)        | Pilnas OmniRoute lietotāja privilēģijas.                                                                                                                                                                                    | Fails tiek lasīts tikai spraudņa direktorijā. Netiek rakstīts fails, nav pakārtotu procesu, nav darbinieku pavedienu, nav vietējo papildinājumu, nav WASI.                                                                                               |
+| `env`        | Spraudņa process saņem arī `PORT`, `HOSTNAME`, `TZ` un `TMPDIR`. Bez tā tas saņem tikai `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` un `PLUGIN_NAME` (kā arī `SystemRoot` un `windir` uz Windows). | Tāpat kā ar noņemtu karogu.                                                                                                                                                                                                                              |
+| `file-read`  | Nav (tikai deklarācija).                                                                                                                                                                                                    | Arī spraudņa datu direktorijs kļūst lasāms (tas tiek izveidots, ja trūkst).                                                                                                                                                                              |
+| `file-write` | Nav (tikai deklarācija).                                                                                                                                                                                                    | Spraudņa datu direktorijs kļūst lasāms un rakstāms (`--allow-fs-write`). Nekas cits nav rakstāms.                                                                                                                                                        |
+| `exec`       | Nav (tikai deklarācija).                                                                                                                                                                                                    | Bērna procesi ir atļauti (`--allow-child-process`). Node.js nodod atļauju karogus bērnu Node.js procesiem, izmantojot `NODE_OPTIONS`, taču jebkura cita programma darbojas bez ierobežojumiem, tāpēc `exec` efektīvi atceļ failu sistēmas ierobežojumus. |
+| `network`    | Nav (tikai deklarācija).                                                                                                                                                                                                    | Nav. Node.js atļauju modelis neierobežo piekļuvi izejošajam tīklam, tāpēc `network` paliek deklarācija un nekad netiek izpildīts.                                                                                                                        |
+
+Ieslēdzot karogu, tiek pārtraukti spraudņi, kas nolasa failus ārpus sava direktorija (piemēram, modulis, kas atrisināts no vecāka `node_modules`), raksta jebkur, izņemot to datu direktoriju, vai aktivizē procesus, nedeklarējot `exec`. Pat ar karodziņu uz spraudņa saglabā piekļuvi tīklam un darbojas kā OmniRoute lietotājs, tāpēc instalējiet tikai tos spraudņus, kuru avotam uzticaties.
 
 ## Konfigurācijas shēma
 
-Definējiet konfigurējamos iestatījumus laukā `configSchema`:
+Definējiet konfigurējamus iestatījumus programmā `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Ārējās API atslēga" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -167,11 +181,15 @@ Definējiet konfigurējamos iestatījumus laukā `configSchema`:
 }
 ```
 
-Lauku tipi: `string`, `number`, `boolean`, `select`
+Lauku veidi: `string`, `number`, `boolean`, `select`
 
-Lauku opcijas: `default`, `min`, `max`, `enum`, `description`
+Lauka opcijas: `default`, `min`, `max`, `enum`, `description`
 
-Konfigurācijas vērtības tiek saglabātas datubāzē un ir pieejamas informācijas paneļa konfigurācijas lapā.
+Konfigurācijas vērtības tiek saglabātas datu bāzē, un tām var piekļūt, izmantojot informācijas paneļa konfigurācijas lapu.
+
+Diskā instalēts spraudnis saņem savu konfigurāciju kā `ctx.config` katrā āķī: `configSchema` noklusējuma vērtības tiek ignorētas ar saglabātajām vērtībām, kas tiek nolasītas zvana laikā. `onResponse` sauc par `(ctx, response)` un `onError` kā `(ctx, error)`, ar `error` reducētu uz `{ name, message }`; abas vērtības ir pieejamas arī kā `ctx.response` un `ctx.error`.
+
+Tas, ko `onRequest` raksta uz `ctx.metadata`, atgriezts vai nē, ir redzams viena un tā paša klienta pieprasījuma `onResponse` un `onError`, tostarp kļūmjpārlēces mēģinājums, kas izlaiž `onRequest`. Straumes pabeigšanas notikumam nav metadatu: korelējiet to ar `requestId`.
 
 ## Iebūvētie notikumi
 
@@ -194,7 +212,7 @@ Konfigurācijas vērtības tiek saglabātas datubāzē un ir pieejamas informāc
 
 ## Piemēri
 
-### Pieprasījumu žurnalētājs
+### Pieprasīt reģistrētāju
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +225,7 @@ export default definePlugin({
 });
 ```
 
-### Ātruma ierobežotājs
+### Likmes ierobežotājs
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +236,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minūte
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +252,7 @@ export default definePlugin({
 });
 ```
 
-### Atbildes pārveidotājs
+### Atbildes transformators
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

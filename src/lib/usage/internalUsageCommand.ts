@@ -6,10 +6,17 @@ import {
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { hasManageScope } from "@/shared/constants/managementScopes";
 import { hasSelfAccountQuotaScope } from "@/shared/constants/selfServiceScopes";
+import {
+  requiredApiKeyUnavailable,
+  resolveRequiredApiKey,
+} from "@/shared/utils/requiredApiKeyContext";
+import { extractGoogApiKeyHeader } from "@/sse/services/googApiKeyAuth";
 
 export const INTERNAL_USAGE_COMMAND = "@@om-usage";
 export const USAGE_COMMAND_DISABLED_MESSAGE = "Usage command is disabled for this API key.";
 const USAGE_COMMAND_AUTH_REQUIRED_MESSAGE = "Usage command requires an authenticated API key.";
+const NO_PERSONAL_QUOTA_TEXT =
+  "Personal quota\nNo personal usage limits configured for this API key.";
 const LOCAL_USAGE_MODEL = "omniroute/local-usage";
 const TEXT_PLAIN_HEADERS = { "Content-Type": "text/plain; charset=utf-8" } as const;
 
@@ -170,7 +177,7 @@ function extractUsageCommandApiKey(request: Request): string | null {
     if (xApiKey?.trim()) return xApiKey.trim();
   }
 
-  return readPathScopedToken(request);
+  return extractGoogApiKeyHeader(request.headers)?.trim() || readPathScopedToken(request);
 }
 
 function toNumber(value: unknown, fallback = Number.NaN): number {
@@ -568,6 +575,7 @@ function appendQuotaBlock(
  *   shared accounts ({@link canReadSharedAccountQuota}). Every other key gets
  *   `provider: null` and `providers: []`.
  * - In contrast, text output (`buildUsageCommandText` / terminal `@@om-usage`)
+ *   follows the same access rule (personal quota only for other keys) and
  *   renders cutoff-adjusted remaining percentages (`NN% left`) via
  *   {@link effectiveRemainingPercent}, where the configured cutoff reserve
  *   reads as 0% left.
@@ -635,6 +643,12 @@ export async function buildUsageCommandText(
     });
     const now = resolvedDeps.now();
     sections.push(["Personal quota", buildApiKeyUsageLimitPercentText(status, now)].join("\n"));
+  }
+
+  // Same rule as the JSON form: the shared provider accounts are not read for a
+  // key that may not see them, so the text carries the personal quota only.
+  if (!canReadSharedAccountQuota(metadata.scopes)) {
+    return sections.length > 0 ? sections.join("\n\n") : NO_PERSONAL_QUOTA_TEXT;
   }
 
   const snapshot = selectUsageSnapshot(
@@ -832,6 +846,12 @@ export function createLocalTextResponse(request: Request, body: unknown, text: s
   return stream ? createOpenAIStreamResponse(text, body) : createOpenAITextResponse(text, body);
 }
 
+async function resolveUsageCommandMetadata(request: Request, deps: RequiredDeps) {
+  const apiKey = extractUsageCommandApiKey(request);
+  if (!apiKey || !(await deps.isValidApiKey(apiKey))) return null;
+  return deps.getApiKeyMetadata(apiKey);
+}
+
 export async function handleInternalUsageCommand(
   request: Request,
   body: unknown,
@@ -840,13 +860,13 @@ export async function handleInternalUsageCommand(
   const lastUserText = extractLastUserText(body);
   if (!isInternalUsageCommand(lastUserText)) return null;
 
-  const resolvedDeps = await normalizeDeps(deps);
-  const apiKey = extractUsageCommandApiKey(request);
-  if (!apiKey || !(await resolvedDeps.isValidApiKey(apiKey))) {
-    return createLocalTextResponse(request, body, USAGE_COMMAND_AUTH_REQUIRED_MESSAGE);
-  }
+  const requiredKey = resolveRequiredApiKey();
+  const resolved = await requiredKey;
+  if (requiredKey && !resolved) return requiredApiKeyUnavailable();
 
-  const metadata = await resolvedDeps.getApiKeyMetadata(apiKey);
+  const resolvedDeps = await normalizeDeps(deps);
+  const metadata =
+    resolved?.apiKeyInfo ?? (await resolveUsageCommandMetadata(request, resolvedDeps));
   if (!metadata?.id) {
     return createLocalTextResponse(request, body, USAGE_COMMAND_AUTH_REQUIRED_MESSAGE);
   }

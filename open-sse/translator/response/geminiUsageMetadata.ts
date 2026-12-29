@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * OpenAI usage → Gemini `usageMetadata` mapping, shared by the `/v1beta`
  * streaming converter (openai-to-gemini-sse.ts) and the non-streaming
@@ -19,6 +21,11 @@ export interface OpenAIUsage {
   total_tokens?: number;
   prompt_tokens_details?: { cached_tokens?: number };
   completion_tokens_details?: { reasoning_tokens?: number };
+  // Responses naming: some OpenAI-compatible upstreams report these instead.
+  input_tokens?: number;
+  output_tokens?: number;
+  input_tokens_details?: { cached_tokens?: number };
+  output_tokens_details?: { reasoning_tokens?: number };
 }
 
 /** Per-stream flag: `usageMetadata` already reached the client. */
@@ -44,19 +51,40 @@ export function geminiExtraUsageCounts(
 ): Pick<GeminiUsageMetadata, "thoughtsTokenCount" | "cachedContentTokenCount"> {
   const u = (usage ?? {}) as OpenAIUsage;
   const out: Pick<GeminiUsageMetadata, "thoughtsTokenCount" | "cachedContentTokenCount"> = {};
-  const reasoning = u.completion_tokens_details?.reasoning_tokens;
+  const reasoning =
+    u.completion_tokens_details?.reasoning_tokens ?? u.output_tokens_details?.reasoning_tokens;
   if (reasoning) out.thoughtsTokenCount = reasoning;
-  const cached = u.prompt_tokens_details?.cached_tokens;
+  const cached = u.prompt_tokens_details?.cached_tokens ?? u.input_tokens_details?.cached_tokens;
   if (cached) out.cachedContentTokenCount = cached;
   return out;
 }
 
+/** Gemini `candidatesTokenCount` excludes thoughts; OpenAI `completion_tokens` includes them. */
+export function geminiCandidatesTokenCount(completionTokens: number, thoughtsTokenCount = 0) {
+  return Math.max(0, completionTokens - thoughtsTokenCount);
+}
+
+const tokenCountSchema = z.preprocess(
+  (value) => (typeof value === "string" ? Number(value) : value),
+  z.number().int().nonnegative()
+);
+
+function normalizeTokenCount(value: unknown): number | undefined {
+  return tokenCountSchema.safeParse(value).data;
+}
+
 export function buildGeminiUsageMetadata(usage: OpenAIUsage): GeminiUsageMetadata {
+  const extra = geminiExtraUsageCounts(usage);
+  const promptTokenCount =
+    normalizeTokenCount(usage.prompt_tokens) || normalizeTokenCount(usage.input_tokens) || 0;
+  const completionTokens =
+    normalizeTokenCount(usage.completion_tokens) || normalizeTokenCount(usage.output_tokens) || 0;
   return {
-    promptTokenCount: usage.prompt_tokens || 0,
-    candidatesTokenCount: usage.completion_tokens || 0,
-    totalTokenCount: usage.total_tokens || 0,
-    ...geminiExtraUsageCounts(usage),
+    promptTokenCount,
+    candidatesTokenCount: geminiCandidatesTokenCount(completionTokens, extra.thoughtsTokenCount),
+    // completion_tokens already includes thought tokens.
+    totalTokenCount: normalizeTokenCount(usage.total_tokens) || promptTokenCount + completionTokens,
+    ...extra,
   };
 }
 

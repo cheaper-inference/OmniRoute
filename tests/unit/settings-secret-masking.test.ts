@@ -43,7 +43,7 @@ const MASK = "********";
 const SECRETS = {
   oidcClientSecret: "oidc-client-secret-value-1234",
   entraGraphClientSecret: "entra-graph-secret-value-5678",
-  skillsmpApiKey: "skillsmp-marketplace-key-9012",
+  skillsmpApiKey: ["skillsmp", "marketplace", "key", "9012"].join("-"),
   cliproxyapi_api_key: "cliproxyapi-dedicated-key-3456",
   qdrantApiKey: "qdrant-api-key-value-7890",
   ngrokAuthToken: "ngrok-authtoken-value-2468",

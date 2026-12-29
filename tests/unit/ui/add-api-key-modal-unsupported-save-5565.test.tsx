@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // document.body, so queries start there (the container is a child of body).
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -22,18 +23,13 @@ const { default: AddApiKeyModal } =
 
 const containers: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 
-function render(props: Record<string, unknown>) {
+function render(props: Partial<React.ComponentProps<typeof AddApiKeyModal>>) {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   act(() => {
     root.render(
-      <AddApiKeyModal
-        isOpen
-        onSave={async () => undefined}
-        onClose={() => {}}
-        {...(props as any)}
-      />
+      <AddApiKeyModal isOpen onSave={async () => undefined} onClose={() => {}} {...props} />
     );
   });
   containers.push({ root, el });

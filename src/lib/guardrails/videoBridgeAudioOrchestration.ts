@@ -19,11 +19,12 @@
  */
 import {
   callAudioTranscriptionTimed,
-  selectAudioBridgeModel,
-  type AudioCredentialCheck,
+  chooseTranscribers,
   type AudioPart,
   type AudioTranscriptionConfig,
   type AudioTranscriptionTimedResult,
+  type ChosenTranscribers,
+  type TranscriberSource,
 } from "./audioBridgeHelpers";
 import { bridgeCacheKey, type BridgeCacheStore } from "./modalityBridge/bridgeCache";
 import type { FusionObservation, FusionTrack } from "./videoAudioFusion";
@@ -41,25 +42,21 @@ export type VideoAudioOrchestrationReason =
   | "TIMEOUT"
   | "TRANSCRIPTION_FAILED";
 
-export interface VideoAudioOrchestrationOptions {
+export interface VideoAudioOrchestrationOptions extends TranscriberSource {
   /** Result cache; omit (or omit `cacheKeyRef`) to skip caching entirely. */
   cache?: BridgeCacheStore | null;
   /** Stable identity for the ORIGINAL video part `ref` — never the raw bytes. */
   cacheKeyRef?: string;
   extractAudio?: typeof extractVideoAudioViaBroker;
-  hasUsableCredentials?: AudioCredentialCheck;
   /**
    * GHSA-3w2r: the caller API key's scope, carried on the transcription
    * self-loop (narrowing only). Omit for an unrestricted key.
    */
   keyScope?: AudioTranscriptionConfig["keyScope"];
-  /** Configured STT model — `"auto"` or a fixed `provider/model` string. */
-  model: string;
   /** Operator half of the dual opt-in (settings). */
   operatorOptIn: boolean;
   /** Request half of the dual opt-in (a per-request signal from the caller). */
   requestOptIn: boolean;
-  selectModel?: typeof selectAudioBridgeModel;
   signal?: AbortSignal;
   /** The SAME budget the sibling frame extraction for this video used. */
   timeoutMs: number;
@@ -167,7 +164,7 @@ async function runExtraction(
 
 async function runTranscription(
   options: VideoAudioOrchestrationOptions,
-  sttModel: string,
+  { sttModel, transcribers }: ChosenTranscribers & { sttModel: string },
   extraction: BrokerAudioExtractionResult
 ): Promise<StepOutcome<AudioTranscriptionTimedResult>> {
   const transcribe = options.transcribe ?? callAudioTranscriptionTimed;
@@ -184,6 +181,7 @@ async function runTranscription(
       signal: options.signal,
       timeoutMs: options.timeoutMs,
       ...(options.keyScope ? { keyScope: options.keyScope } : {}),
+      ...(transcribers ? { transcribers } : {}),
     });
     return { ok: true, value };
   } catch (error) {
@@ -268,13 +266,13 @@ async function runVideoAudioSteps(
 ): Promise<VideoAudioOrchestrationResult> {
   const deadline = Date.now() + options.timeoutMs;
 
-  const selectModel = options.selectModel ?? selectAudioBridgeModel;
-  let sttModel: string | null;
+  let chosen: ChosenTranscribers;
   try {
-    sttModel = await selectModel(options.model, options.hasUsableCredentials);
+    chosen = await chooseTranscribers(options);
   } catch {
     return failed("PROVIDER_UNAVAILABLE", null);
   }
+  const { sttModel, transcribers } = chosen;
   if (!sttModel) return failed("PROVIDER_UNAVAILABLE", null);
   if (options.signal?.aborted) return failed("ABORTED", sttModel);
 
@@ -296,7 +294,11 @@ async function runVideoAudioSteps(
 
   if (options.signal?.aborted) return failed("ABORTED", sttModel);
   if (remaining().timeoutMs === 0) return failed("TIMEOUT", sttModel);
-  const transcription = await runTranscription(remaining(), sttModel, extraction.value);
+  const transcription = await runTranscription(
+    remaining(),
+    { sttModel, transcribers },
+    extraction.value
+  );
   if (transcription.ok === false) return transcription.result;
   if (options.signal?.aborted) return failed("ABORTED", sttModel);
 

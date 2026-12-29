@@ -201,9 +201,12 @@ test("empiriolabs is not listed as an aggregator", () => {
   assert.equal(AGGREGATOR_PROVIDER_IDS.has("empiriolabs"), false);
 });
 
-test("empiriolabs advertises no free tier", () => {
-  assert.equal(APIKEY_PROVIDERS.empiriolabs?.hasFree, false);
-  assert.equal(APIKEY_PROVIDERS.empiriolabs?.freeNote, undefined);
+test("empiriolabs advertises free base inference and discloses the optional search charge", () => {
+  assert.equal(APIKEY_PROVIDERS.empiriolabs?.hasFree, true);
+  assert.match(
+    APIKEY_PROVIDERS.empiriolabs?.freeNote ?? "",
+    /free base tokens.*web search costs \$0\.033 per request/i
+  );
 });
 
 test("empiriolabs claims no capability that was not exercised", () => {

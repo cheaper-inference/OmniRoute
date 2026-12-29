@@ -4,6 +4,7 @@ import {
   modelCooldownResponse,
   unavailableResponse,
 } from "@omniroute/open-sse/utils/error.ts";
+import { echoableModelLockStatus } from "../services/modelLockUpstreamStatus.ts";
 import * as log from "../utils/logger";
 
 type CredentialCooldownState = {
@@ -16,6 +17,31 @@ type CredentialCooldownState = {
   retryAfter?: string;
   connectionsCount?: number;
 };
+
+/**
+ * The status and message of an all-cooling-down answer. A model-only lock that kept a billing-class
+ * upstream status (400/402) answers with that status and message, so an earlier
+ * attempt's 429 cannot hide it. A 429 lock, which is also the default when the lock kept no
+ * status, leaves the attempt's own status in front.
+ */
+function cooldownStatusAndMessage(
+  credentials: CredentialCooldownState,
+  lastError: string | null,
+  lastStatus: number | null
+) {
+  const lockStatus = Number(credentials.lastErrorCode) || null;
+  // Only the billing class (400/402) is echoed; getProviderCredentials already clamps, this
+  // keeps a hand-built credentials object from echoing a 401/403/5xx as a local answer.
+  const echoedStatus =
+    credentials.cooldownScope === "model" ? echoableModelLockStatus(lockStatus) : null;
+  if (echoedStatus !== null) {
+    return { status: echoedStatus, errorMsg: credentials.lastError || lastError || "Unavailable" };
+  }
+  return {
+    status: lastStatus || lockStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,
+    errorMsg: lastError || credentials.lastError || "Unavailable",
+  };
+}
 
 /** Preserve the existing cooldown diagnostics, with a specific learned-rejection response. */
 export function credentialCooldownResponse(
@@ -31,8 +57,7 @@ export function credentialCooldownResponse(
       type: "invalid_request_error",
     });
   }
-  const errorMsg = lastError || credentials.lastError || "Unavailable";
-  const status = lastStatus || Number(credentials.lastErrorCode) || HTTP_STATUS.SERVICE_UNAVAILABLE;
+  const { status, errorMsg } = cooldownStatusAndMessage(credentials, lastError, lastStatus);
   const cooldownModel =
     typeof credentials.cooldownModel === "string" && credentials.cooldownModel.trim().length > 0
       ? credentials.cooldownModel.trim()
@@ -61,4 +86,44 @@ export function credentialCooldownResponse(
     credentials.retryAfter,
     credentials.retryAfterHuman
   );
+}
+
+/** Preserve expired credentials and exhausted balances as distinct client-facing results. */
+export function terminalCredentialResponse(
+  credentials: {
+    expiredStatus?: string;
+    expiredCount?: number;
+    closedReason?: "disabled" | "blocked";
+  },
+  provider: string
+) {
+  if (credentials.closedReason) {
+    const reason =
+      credentials.closedReason === "disabled"
+        ? "All eligible connections are switched off in the gateway."
+        : "All eligible connections are unavailable. The gateway has recorded a connection health block.";
+    return errorResponse(
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
+      "[" + provider + "] " + reason + " Check connection status in the dashboard.",
+      {
+        code: "provider_unavailable",
+      }
+    );
+  }
+  const status = credentials.expiredStatus || "expired";
+  const count = credentials.expiredCount || 1;
+  const reason =
+    status === "credits_exhausted"
+      ? "credits exhausted"
+      : status === "banned"
+        ? "banned by upstream"
+        : "authentication expired";
+  const message = `[${provider}] All ${count} connection(s) ${reason} — please reconnect in the dashboard`;
+  log.warn("CHAT", message);
+  // #12441: credits_exhausted is quota, not invalid credentials. Combo
+  // dispatch treats 401 as AUTH_LEVEL skip (#8133). Surface 402 so quota
+  // exhaustion follows the #1731 path instead of "authentication expired".
+  const httpStatus =
+    status === "credits_exhausted" ? HTTP_STATUS.PAYMENT_REQUIRED : HTTP_STATUS.UNAUTHORIZED;
+  return errorResponse(httpStatus, message);
 }

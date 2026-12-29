@@ -359,7 +359,7 @@ test("buildEvalCaseRequest: model resolution, defaults and headers", async () =>
 
   const fallback = runtime.buildEvalCaseRequest({ input: [] }, { type: "suite-default" }, null);
   assert.deepEqual(JSON.parse(await fallback.text()), {
-    model: "gpt-4o",
+    model: "gpt-5.4-mini",
     stream: false,
     max_tokens: 512,
   });
@@ -380,7 +380,7 @@ test("buildEvalTargetOptions: default option, then sorted case models, then comb
       "model:claude-sonnet-4-20250514",
       "model:codex",
       "model:gemini-2.5-flash",
-      "model:gpt-4o",
+      "model:gpt-5.4-mini",
       "model:m-c", // from the persisted custom suite above
     ]
   );

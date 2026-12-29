@@ -1,79 +1,77 @@
----
-title: "Framework Skills"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+# Skills Framework (Polski)
 
-# Framework Skills
-
-> **Source of truth:** `src/lib/skills/` and `src/app/api/skills/`
-> **Last updated:** 2026-06-28 — v3.8.40
-
-OmniRoute udostępnia rozszerzalny framework Skills, który pozwala modelom językowym (oraz operatorom) składać wielokrotnego użytku możliwości — od odczytów systemu plików i żądań HTTP po wykonywanie kodu w sandboxie oraz wyselekcjonowane skille z marketplace.
-
-Skill to wersjonowana, zdefiniowana schematem jednostka pracy. OmniRoute może wstrzykiwać skille jako definicje narzędzi do żądań wychodzących, przechwytywać wywołania narzędzi wracające od modelu, uruchamiać pasujący handler i zwracać wynik do modelu, aby rozmowa mogła być kontynuowana. Model nigdy nie widzi implementacji — tylko interfejs narzędzia.
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/SKILLS.md) · 🇪🇹 [am](../../../am/docs/frameworks/SKILLS.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/SKILLS.md) · 🇦🇿 [az](../../../az/docs/frameworks/SKILLS.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/SKILLS.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/SKILLS.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/SKILLS.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/SKILLS.md) · 🇩🇰 [da](../../../da/docs/frameworks/SKILLS.md) · 🇩🇪 [de](../../../de/docs/frameworks/SKILLS.md) · 🇬🇷 [el](../../../el/docs/frameworks/SKILLS.md) · 🇪🇸 [es](../../../es/docs/frameworks/SKILLS.md) · 🇪🇪 [et](../../../et/docs/frameworks/SKILLS.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/SKILLS.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/SKILLS.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/SKILLS.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/SKILLS.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/SKILLS.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/SKILLS.md) · 🇮🇱 [he](../../../he/docs/frameworks/SKILLS.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/SKILLS.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/SKILLS.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/SKILLS.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/SKILLS.md) · 🇮🇩 [id](../../../id/docs/frameworks/SKILLS.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/SKILLS.md) · 🇮🇹 [it](../../../it/docs/frameworks/SKILLS.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/SKILLS.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/SKILLS.md) · 🇰🇭 [km](../../../km/docs/frameworks/SKILLS.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/SKILLS.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/SKILLS.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/SKILLS.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/SKILLS.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/SKILLS.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/SKILLS.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/SKILLS.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/SKILLS.md) · 🇲🇲 [my](../../../my/docs/frameworks/SKILLS.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/SKILLS.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/SKILLS.md) · 🇳🇴 [no](../../../no/docs/frameworks/SKILLS.md) · 🇮🇳 [or](../../../or/docs/frameworks/SKILLS.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/SKILLS.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/SKILLS.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/SKILLS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/SKILLS.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/SKILLS.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/SKILLS.md) · 🇱🇰 [si](../../../si/docs/frameworks/SKILLS.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/SKILLS.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/SKILLS.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/SKILLS.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/SKILLS.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/SKILLS.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/SKILLS.md) · 🇮🇳 [te](../../../te/docs/frameworks/SKILLS.md) · 🇹🇭 [th](../../../th/docs/frameworks/SKILLS.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/SKILLS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/SKILLS.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/SKILLS.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/SKILLS.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/SKILLS.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/SKILLS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/SKILLS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/SKILLS.md)
 
 ---
 
-## Agent Skills vs Omni Skills
+> **Źródło prawdy:** `src/lib/skills/` i `src/app/api/skills/`
 
-OmniRoute ma dwa odrębne, ale komplementarne systemy skilli:
+OmniRoute udostępnia rozszerzalną platformę Skills, która pozwala modelom językowym (i operatorom) tworzyć możliwości wielokrotnego użytku — począwszy od odczytów systemu plików i żądań HTTP, po wykonanie kodu w piaskownicy i wybrane umiejętności rynkowe.
 
-| Dimension       | **Omni Skills** (ten dokument)                                | **Agent Skills**                                                                                |
-| :-------------- | :------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
-| Purpose         | Wstrzykiwanie narzędzi LLM + wykonanie w sandboxie            | Katalog SKILL.md do odkrywania i konsumowania przez zewnętrznych agentów                        |
-| Source of truth | `src/lib/skills/` + marketplace                               | `src/lib/agentSkills/` + katalog `skills/`                                                      |
-| Runtime mode    | Wstrzykiwane do żądań wychodzących, wykonywane przy tool-call | Statyczny katalog markdown + endpointy discovery REST/MCP/A2A                                   |
-| Who uses it     | Sam OmniRoute (routing combo, przychodzące wywołania LLM)     | Zewnętrzni agenci, klienci MCP, orkiestratory A2A                                               |
-| Count           | Zmienna (napędzana marketplace)                               | 42 kanoniczne wpisy (22 API + 20 CLI)                                                           |
-| Format          | `SkillDefinition` ze schematem narzędzia + handler            | Frontmatter `SKILL.md` + treść markdown                                                         |
-| Discovery       | REST `/api/skills/*` + narzędzia MCP `omniroute_skills_*`     | REST `/api/agent-skills/*` + narzędzia MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
-
-**Omni Skills** to silnik wykonania — definiują, _co OmniRoute potrafi zrobić_, gdy LLM wywoła narzędzie.
-
-**Agent Skills** to katalog dokumentacji — wyjaśniają zewnętrznym agentom, _jak używać_ REST API i CLI OmniRoute, ze ustrukturyzowanymi plikami SKILL.md, które można bezpośrednio wstawić do promptów agenta.
-
-Katalog Agent Skills, generator, narzędzia MCP oraz skill A2A opisano w [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Umiejętność to wersjonowana jednostka pracy zdefiniowana w schemacie. OmniRoute może wstrzykiwać umiejętności jako definicje narzędzi do żądań wychodzących, przechwytywać wywołania narzędzi wracające z modelu, uruchamiać pasującą procedurę obsługi i, w przypadku żądań nie przesyłanych strumieniowo z włączoną pętlą narzędzi należącą do serwera, przekazywać wynik z powrotem do modelu, aby konwersacja mogła być kontynuowana (patrz [Przesyłanie strumieniowe i pętla narzędzi należąca do serwera](#streaming-and-the-server-owned-tool-loop) ). W modelu nigdy nie widać implementacji — jedynie interfejs narzędzia.
 
 ---
 
-## Concepts
+## Umiejętności agenta kontra umiejętności Omni
 
-### Skill Sources
+OmniRoute ma dwa różne, ale uzupełniające się systemy umiejętności:
 
-W tym samym rejestrze współistnieją trzy źródła skilli:
+| Wymiar          | **Umiejętności Omni** (ten dokument)                                             | **Umiejętności agenta**                                                                         |
+| :-------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Zamiar          | Wstrzyknięcie narzędzia LLM Wykonanie w trybie piaskownicy +                     | katalog SKILL.md dla agentów zewnętrznych do odkrywania i korzystania                           |
+| Źródło prawdy   | `src/lib/skills/` + rynek                                                        | `src/lib/agentSkills/` + `skills/` katalog                                                      |
+| Tryb wykonawczy | Wstrzykiwane do żądań wychodzących, wykonywane w zdarzeniach wywołania narzędzia | Statyczny katalog przecen + REST/MCP/A2A punktów końcowych wykrywania                           |
+| Kto tego używa  | samo OmniRoute (trasowanie combo, przychodzące połączenia LLM )                  | Agenci zewnętrzni, klienci MCP, orkiestratorzy A2A                                              |
+| Liczyć          | Zmienna (oparta na rynku)                                                        | 45 wpisów w katalogu (23 API + 21 CLI + 1 config)                                               |
+| Format          | `SkillDefinition` ze schematem narzędzia + handler                               | `SKILL.md` frontmatter + przecena body                                                          |
+| Odkrycie        | `/api/skills/*` REST + `omniroute_skills_*` MCP narzędzia                        | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP narzędzia + A2A `list-capabilities` |
 
-1. **Built-in skills** (`src/lib/skills/builtins.ts`) — dostarczane z OmniRoute. Pokrywają typowe przypadki:
-   - `file_read`, `file_write` — workspace sandboxa per klucz API pod `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+**Umiejętności Omni** są silnikiem wykonawczym — definiują, co OmniRoute _może zrobić_, gdy LLM wywołuje narzędzie.
+
+**Umiejętności agenta** to katalog dokumentacji — wyjaśniają agentom zewnętrznym, jak używać_ OmniRouteREST i API CLI, ze strukturalizowanymi plikami SKILL.md, które można wprowadzić bezpośrednio do poleceń agenta.
+
+Aby zapoznać się z katalogiem umiejętności agenta, generatorem, narzędziami MCP i umiejętnościami A2A, zobacz [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+
+---
+
+## Koncepcje
+
+### Źródła umiejętności
+
+W tym samym rejestrze współistnieją trzy źródła umiejętności:
+
+1. **Wbudowane umiejętności** (`src/lib/skills/builtins.ts`) — dostarczany z OmniRoute. Omów typowe przypadki:
+   - `file_read`, `file_write` — obszar roboczy piaskownicy dla klucza API w obszarze `<DATA_DIR>/skills/workspaces/<hashed-key>/`
    - `http_request` — wychodzące HTTP przez `safeOutboundFetch` z `guard: "public-only"`
-   - `web_search` — podłączany provider wyszukiwania z cache (`executeWebSearch`)
-   - `eval_code` — wykonanie `node` lub `python` w sandboxie Dockera
-   - `execute_command` — polecenie shell w sandboxie Dockera
-   - `browser` — scaffolding oparty o Playwright, domyślnie wyłączony (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute Marketplace) — pobierany z `https://skillsmp.com/api/v1/skills/search`. Wymaga `skillsmpApiKey` w Settings.
-3. **SkillsSH** (katalog społecznościowy `skills.sh`) — pobierany z `https://skills.sh/api/search`. Auth nie jest wymagany; treść SKILL.md ściągana z GitHub raw.
+   - `web_search` — podłączany dostawca wyszukiwania z buforowaniem (`executeWebSearch`)
+   - `eval_code` — Wykonanie `node` lub `python` w piaskownicy Docker
+   - `execute_command` — Polecenie powłoki w trybie piaskownicy Docker
+2. **SkillsMP** (rynek OmniRoute ) — pobrane z `https://skillsmp.com/api/v1/skills/search`. Wymaga `skillsmpApiKey` w Ustawieniach.
+3. **SkillsSH** (katalog społeczności `skills.sh` ) — pobrane z `https://skills.sh/api/search`. Nie jest potrzebne żadne uwierzytelnienie; zawartość SKILL.md pobrana z surowego GitHub.
 
-Jeden „active provider” kontroluje, z którego katalogu dashboard instaluje skille (`src/lib/skills/providerSettings.ts`). Przełączysz go w **Settings → Memory & Skills**. Domyślnie: `skillsmp`.
+Pojedynczy „aktywny dostawca” kontroluje, z którego katalogu instaluje się panel kontrolny (`src/lib/skills/providerSettings.ts`). Przełącz pod** Ustawienia → Pamięć i umiejętności** . Wartość domyślna: `skillsmp`.
 
-### Skill Identity
+### Tożsamość umiejętności
 
-Skille są kluczem `name@version` w rejestrze w pamięci (`src/lib/skills/registry.ts`). Wersja musi być semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` rozumie ograniczenia `^`, `~`, `>`, `>=`, `<`, `<=`, `==` oraz dokładne dopasowanie.
+Umiejętności są wprowadzane przez `name@version` w rejestrze w pamięci (`src/lib/skills/registry.ts`). Wersja musi być semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` rozumie ograniczenia `^`, `~`, `>`, `>=`, `<`, `<=`, `==` i dopasowania dokładnego.
 
-### Skill Mode
+### Tryb umiejętności
 
-Każdy skill ma tryb runtime, który kontroluje, kiedy jest wstrzykiwany:
+Każda umiejętność ma tryb wykonawczy, który kontroluje moment jej wstrzyknięcia:
 
-| Mode   | Behavior                                                                                                    |
-| ------ | ----------------------------------------------------------------------------------------------------------- |
-| `on`   | Zawsze wstrzykiwany jako definicja narzędzia                                                                |
-| `off`  | Nigdy nie wstrzykiwany, nigdy nie wykonywalny                                                               |
-| `auto` | Punktowany względem przychodzącego żądania; wstrzykiwany tylko jeśli score ≥ `AUTO_MIN_SCORE` (domyślnie 3) |
+| Tryb   | Zachowanie                                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `on`   | Zawsze wstrzykiwany jako definicja narzędzia                                                                          |
+| `off`  | Nigdy nie wstrzykiwany, nigdy nie wykonywalny                                                                         |
+| `auto` | Punktowane w stosunku do przychodzącego żądania; wstrzykiwany tylko wtedy, gdy wynik ≥ `AUTO_MIN_SCORE` (domyślnie 3) |
 
-`auto` jest domyślne dla skilli zainstalowanych z marketplace. `enabled=true` i `mode="off"` razem oznaczają „zarejestrowany, ale nieaktywny” — przełączenie `enabled` przez legacy column podbija też `mode`, żeby starsze ścieżki kodu pozostały spójne (`src/app/api/skills/[id]/route.ts`).
+`auto` jest ustawieniem domyślnym dla umiejętności zainstalowanych w witrynie Marketplace. `enabled=true` i `mode="off"` razem oznaczają „zarejestrowany, ale nieaktywny” — przełączanie `enabled` za pośrednictwem starszej kolumny również uderza w `mode` więc starsze ścieżki kodowe pozostają spójne (`src/app/api/skills/[id]/route.ts`).
 
-### Status (executions)
+Umiejętności są wstrzykiwane tylko do żądań, które OmniRoute uruchamia bez przesyłania strumieniowego, więc żądanie z `"stream": true` zwykle nie otrzymuje żadnego, niezależnie od trybu. Zobacz [Przesyłanie strumieniowe i pętlę narzędzi należącą do serwera](#streaming-and-the-server-owned-tool-loop).
 
-Wykonania skilli są śledzone w tabeli `skill_executions` z następującymi statusami (`src/lib/skills/types.ts`):
+### Status (wykonania)
+
+Wykonania umiejętności są śledzone w tabeli `skill_executions` z następującymi statusami (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -85,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Registry Cache
+### Pamięć podręczna rejestru
 
-`SkillRegistry` to singleton z cache TTL 60 sekund (`registry.ts:14`). `loadFromDatabase()` jest idempotentne i deduplikuje równoległe wywołania przez `pendingLoad`. Każdy zapis (`register`/`unregister`/`unregisterById`) unieważnia cache. Wersje wyszukasz przez `getSkillVersions(name)` oraz `resolveVersion(name, constraint)`.
+`SkillRegistry` to singleton z 60-sekundową pamięcią podręczną TTL (`registry.ts:14`). `loadFromDatabase()` jest idempotentny i deduplikuje równoczesne wywołania poprzez `pendingLoad`. Każdy zapis (`register`/`unregister`/`unregisterById`) unieważnia pamięć podręczną. Wyszukaj wersje za pośrednictwem `getSkillVersions(name)` i `resolveVersion(name, constraint)`.
 
-### Provider-Aware Injection
+### Wstrzykiwanie zależne od dostawcy
 
-`injectSkills()` w `src/lib/skills/injection.ts` to punkt wejścia, który zamienia zarejestrowane skille w definicje narzędzi specyficzne dla providera:
+`injectSkills()` w `src/lib/skills/injection.ts` to punkt wejścia, który przekształca zarejestrowane umiejętności w definicje narzędzi specyficzne dla dostawcy:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Nazwa narzędzia jest kodowana jako `name@version`, dzięki czemu handler może wybrać właściwą wersję, gdy model ją wywoła z powrotem.
+Nazwa narzędzia jest zakodowana jako `name@version`, więc osoba obsługująca może wybrać właściwą wersję, gdy model ją oddzwoni.
 
-### AUTO Scoring
+### AUTO Punktacja
 
-Gdy `mode="auto"`, każdy kandydacki skill jest punktowany względem kontekstu żądania (`scoreAutoSkill()` w `injection.ts`):
+Kiedy `mode="auto"`, każda umiejętność kandydata jest oceniana w kontekście żądania (`scoreAutoSkill()` w `injection.ts`):
 
-| Signal                                         | Points       |
-| ---------------------------------------------- | ------------ |
-| Skill name appears verbatim in context         | +6           |
-| Each name token matches a context token        | +2           |
-| Each tag substring matches context             | +3           |
-| Each description token matches context         | +1           |
-| Background reason matches a name token         | +2 per token |
-| Background reason matches a tag                | +2 per token |
-| Provider hint in tags matches request provider | +2 / −2      |
+| Sygnał                                                           | Zwrotnica    |
+| ---------------------------------------------------------------- | ------------ |
+| Nazwa umiejętności pojawia się dosłownie w kontekście            | +6           |
+| Każdy token nazwy odpowiada tokenowi kontekstu                   | +2           |
+| Każdy podciąg tagu pasuje do kontekstu                           | +3           |
+| Każdy token opisu pasuje do kontekstu                            | +1           |
+| Powód tła pasuje do tokenu nazwy                                 | + 2 za żeton |
+| Powód tła pasuje do tagu                                         | + 2 za żeton |
+| Wskazówka dotycząca dostawcy w tagach odpowiada dostawcy żądania | +2 / −2      |
 
-Top `AUTO_MAX_SKILLS = 5` skilli z `score >= AUTO_MIN_SCORE = 3` jest wstrzykiwanych. Remisy rozstrzygane są przez `installCount` (desc), potem alfabetyczną nazwę (`injection.ts:225-235`).
+Najlepsze umiejętności `AUTO_MAX_SKILLS = 5` są wstrzykiwane za pomocą `score >= AUTO_MIN_SCORE = 3`. Remisy są łamane przez `installCount` (desc), a następnie nazwę alfabetyczną (`injection.ts:225-235`).
 
-### Tool Call Interception
+### Przechwytywanie wywołań narzędzi
 
-`handleToolCallExecution()` w `src/lib/skills/interception.ts` jest wywoływane przez chat handler po tym, jak upstream zwróci odpowiedź z tool-calling:
+`handleToolCallExecution()` w `src/lib/skills/interception.ts` jest wywoływane przez moduł obsługi czatu po zwróceniu odpowiedzi na wywołanie narzędzia:
 
-1. `extractToolCalls()` czyta kształty specyficzne dla providera (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Aliasys wbudowanych narzędzi (np. `omniroute_web_search` → `web_search`) są rozwiązywane najpierw. Handlery wbudowane działają inline.
-3. Wszystko inne idzie przez `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Wyniki są wstawiane z powrotem do odpowiedzi — `tool_results`, elementy `function_call_output` albo bloki Anthropic `tool_result` w zależności od formatu.
+1. `extractToolCalls()` odczytuje kształty specyficzne dla dostawcy (OpenAI `tool_calls` / Odpowiedzi `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Wbudowane aliasy narzędzi (np. `omniroute_web_search` → `web_search`) są rozwiązywane w pierwszej kolejności. Wbudowane procedury obsługi działają w trybie inline.
+3. Wszystko inne przechodzi przez `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Wyniki są łączone z powrotem w odpowiedź: tablica `tool_results` w przypadku uzupełnień czatu, elementy `function_call_output` w odpowiedziach API i zwykłe bloki tekstu asystenta w wiadomościach Anthropic, ponieważ Anthropic akceptuje bloki `tool_result` tylko w wiadomościach użytkownika. Wyjątkiem jest `omniroute_web_search`, który staje się parą `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` w kontekście wykonania można ustawić na `false`, aby zezwolić tylko na wbudowaną interception (używane przez ścieżki żądań, które jawnie wyłączają handlery zdefiniowane przez użytkownika).
+`customSkillExecutionEnabled` w kontekście wykonania można ustawić na `false`, aby zezwalać tylko na wbudowane przechwytywanie (używane przez ścieżki żądań, które jawnie wyłączają procedury obsługi zdefiniowane przez użytkownika).
+
+### Przesyłanie strumieniowe i pętla narzędzi należąca do serwera
+
+Umiejętności i narzędzia pamięci wbudowanej są wstrzykiwane tylko do żądań, które OmniRoute uruchamia bez przesyłania strumieniowego (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute przechwytuje wywołania narzędzi tylko na ścieżce niestrumieniowej, a klient strumieniowy sam uruchamia swoje narzędzia, więc żądanie z `"stream": true` nie otrzymuje żadnych wstrzykniętych narzędzi i nigdy nie otrzymuje narzędzia, którego nie zadeklarowało. Wyjątkiem jest klient API odpowiedzi strumieniowych lub klient Claude kierowany do Cursor, który deklaruje, że narzędzie `web_search` zastępuje OmniRoute własnym rozwiązaniem: OmniRoute uruchamia to żądanie bez przesyłania strumieniowego i odtwarza ostateczną odpowiedź jako SSE (`open-sse/handlers/chatCore.ts`), więc przestrzega poniższych zasad nie przesyłania strumieniowego. Agent przesyłania strumieniowego, który potrzebuje umiejętności lub pamięci, może zamiast tego wywołać je przez MCP za pomocą narzędzi `omniroute_skills_*` (zobacz [Narzędzia MCP](#mcp-tools) ) i narzędzi `omniroute_memory_*`.
+
+W przypadku żądania innego niż przesyłanie strumieniowe to, co stanie się po wywołaniu przez model wstrzykniętej umiejętności, zależy od flagi funkcji `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), która jest domyślnie wyłączona:
+
+- **Flaga wyłączona (domyślnie).** OmniRoute uruchamia umiejętność i dodaje wynik do odpowiedzi, jak opisano w [Przechwytywanie wywołań narzędzia](#tool-call-interception), ale nie wywołuje ponownie modelu, więc model nigdy nie widzi wyniku. W przypadku zakończenia czatu odpowiedź nadal kończy się wywołaniem narzędzia modelu (`finish_reason: "tool_calls"`) i przenosi dane wyjściowe w `tool_results`. Aby kontynuować, klient musi sam odesłać wynik.
+- **Flaga włączona.** W przypadku uzupełnień czatu (`/v1/chat/completions`) i wiadomości Anthropic (`/v1/messages`), OmniRoute wysyła wyniki umiejętności z powrotem do modelu i zwraca następną odpowiedź modelu (`src/lib/skills/serverOwnedToolLoop.ts`). Wykonuje maksymalnie 3 połączenia uzupełniające (`MAX_FOLLOW_UPS`) w ramach 120-sekundowego budżetu (`LOOP_BUDGET_MS`). Pętla zatrzymuje się wcześniej, a odpowiedź przenosi zebrane dotychczas wyniki umiejętności, gdy model wywołuje również narzędzie zadeklarowane przez klienta, gdy dane wyjściowe narzędzia osiągną limit rozmiaru lub gdy skończy się liczba kolejnych powtórzeń lub budżet czasu.
+
+Pętla działa tylko dla tych dwóch APIs. Nigdy nie działa w przypadku żądań przesyłania strumieniowego ani odpowiedzi API (`/v1/responses`), niezależnie od flagi (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Uruchamianie go na żądanie przesyłania strumieniowego jest śledzone w [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -186,12 +195,6 @@ Domyślnie dozwolone obrazy: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpin
 
 ---
 
-## Hybrid Executor (preview)
-
-`src/lib/skills/hybrid.ts` definiuje `HybridExecutor`, który decyduje między wykonaniem `direct` (in-process) a `sandbox` per wywołanie, ze ścieżką retry `autoUpgrade` przy błędach timeout/memory. Podpięte implementacje `directExecutor` / `sandboxRunner` to stuby (`executeDirect`, `executeInSandbox` zwracają placeholdery) — traktuj ten moduł jako kontrakt w budowie. Rzeczywiste wykonanie nadal idzie przez `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Storage
 
 Schemat jest w dwóch migracjach:
@@ -205,24 +208,24 @@ Schemat jest w dwóch migracjach:
 
 ## REST API
 
-Wszystkie endpointy żyją pod `src/app/api/skills/`. Endpointy zarządzania (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) wymagają **management auth** przez `requireManagementAuth()`. Przepływy marketplace/install używają lżejszego `isAuthenticated()` (sesja lub klucz API).
+Wszystkie punkty końcowe znajdują się pod `src/app/api/skills/`. Wymagają punkty końcowe zarządzania (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`).** autoryzacja kierownictwa** przez `requireManagementAuth()`. Przepływy marketplace/install korzystają z lżejszego `isAuthenticated()` (klucz sesji lub API ).
 
-| Endpoint | Method | Purpose |
+| Punkt końcowy | Metoda | Zamiar |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | List registered skills. Supports `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
-| `/api/skills/[id]` | PUT | Update `enabled` or `mode` |
-| `/api/skills/[id]` | DELETE | Unregister by id |
-| `/api/skills/install` | POST | Install a custom skill (handler code + schema) |
-| `/api/skills/marketplace` | GET | Search the SkillsMP catalog (returns popular defaults when `q` is empty) |
-| `/api/skills/marketplace/install` | POST | Install a SkillsMP skill (requires active provider = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Search the skills.sh catalog (`?q=&limit=`, capped at 100) |
-| `/api/skills/skillssh/install` | POST | Install a skills.sh skill (requires active provider = `skillssh`) |
-| `/api/skills/executions` | GET | Paginated execution history (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Execute a registered skill ad-hoc |
+| `/api/skills` | GET | Lista zarejestrowanych umiejętności. Obsługuje `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginację |
+| `/api/skills/[id]` | PUT | Zaktualizuj `enabled` lub `mode` |
+| `/api/skills/[id]` | DELETE | Wyrejestruj się według identyfikatora |
+| `/api/skills/install` | POST | Zainstaluj niestandardową umiejętność (schemat + kodu obsługi) |
+| `/api/skills/marketplace` | GET | Przeszukaj katalog SkillsMP (zwraca popularne wartości domyślne, gdy `q` jest pusty) |
+| `/api/skills/marketplace/install` | POST | Zainstaluj umiejętność SkillsMP (wymaga aktywnego dostawcy = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Przeszukaj katalog skills.sh (`?q=&limit=`, z ograniczeniem do 100) |
+| `/api/skills/skillssh/install` | POST | Zainstaluj umiejętność skills.sh (wymaga aktywnego dostawcy = `skillssh`) |
+| `/api/skills/executions` | GET | Paginowana historia wykonania (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Wykonaj zarejestrowaną umiejętność ad hoc |
 
-Endpoint `POST /api/skills/executions` zwraca HTTP `503` z `{ error: "Skills execution is disabled..." }`, gdy `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatorzy mogą przełączyć master switch w **Settings → AI**.
+Punkt końcowy `POST /api/skills/executions` zwraca HTTP `503` z `{ error: "Skills execution is disabled..." }`, gdy `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatorzy mogą przełączyć główny wyłącznik** Ustawienia → AI** .
 
-### Example: install a custom skill
+### Przykład: zainstaluj niestandardową umiejętność
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -241,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-String `handlerCode` to **lookup nazwy handlera** — nie wykonywalny kod. Executor mapuje go przez `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalacje z marketplace zapisują tekst SKILL.md w tym polu jako dokumentację i kierują wykonanie przez wywołania narzędzi generowane przez model. Arbitrary source od użytkownika nie jest ewaluowany.
+Ciąg `handlerCode` to a** wyszukiwanie nazwy handlera** — nie jest kodem wykonywalnym. Executor mapuje to poprzez `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Instalacje z Marketplace przechowują zamiast tego tekst `SKILL.md` w tym polu: kiedy model wywołuje takie narzędzie, OmniRoute zwraca ten tekst jako wynik narzędzia, o długości do 32 000 znaków i powiadomieniu, kiedy został obcięty. Dowolne źródło dostarczone przez użytkownika nie jest sprawdzane i nie jest wykonywany żaden kod z rynku.
 
 ---
 
@@ -260,20 +263,14 @@ Transport i przypisania scope: [MCP-SERVER.md](./MCP-SERVER.md).
 
 ---
 
-## A2A Integration
+## Dodanie nowej wbudowanej umiejętności
 
-`src/lib/skills/a2a.ts` eksportuje deskryptor skilla A2A `memory_aware_routing` oraz helper `registerA2ASkill(registry)`. Własne skille A2A żyją w `src/lib/a2a/skills/` i są dysponowane przez `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Pełny lifecycle tasków: [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
-## Adding a New Built-in Skill
-
-1. **Zdefiniuj handler** w `src/lib/skills/builtins.ts` (albo w pliku-siostrze pod `src/lib/skills/builtin/`). Sygnatura: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Ścieżka kodu w sandboxie?** Wywołaj `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Użyj `normalizeImage()` względem allowlisty.
-3. **Ścieżka filesystem?** Zawsze przepuść przez `resolveWorkspacePath(input, context)` przed dotknięciem dysku.
-4. **Wywołanie sieciowe?** Użyj `safeOutboundFetch` z `guard: "public-only"`; sanityzuj nagłówki przez `sanitizeHeaders()`.
-5. **Zarejestruj**, dodając wpis do `builtinSkills` (albo wywołując w stylu `registerBrowserSkill(executor)` przy boot).
-6. **Podłącz aliasy wbudowanych narzędzi** (opcjonalnie) w `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), jeśli upstream model emituje inną nazwę.
+1. **Zdefiniuj handler** w `src/lib/skills/builtins.ts`. Podpis: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Ścieżka kodu w piaskownicy?** Zadzwoń do `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Użyj `normalizeImage()` przeciwko liście dozwolonych.
+3. **Ścieżka systemu plików?** Zawsze przechodź przez `resolveWorkspacePath(input, context)` przed dotknięciem dysku.
+4. **Połączenie sieciowe?** Użyj `safeOutboundFetch` z `guard: "public-only"`; oczyść nagłówki za pomocą `sanitizeHeaders()`.
+5. **Rejestr** dodając wpis do `builtinSkills`.
+6. **Wbudowane aliasy narzędzi Wire** (opcjonalnie) w `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), jeśli model nadrzędny emituje inną nazwę.
 7. **Testy** w `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -300,11 +297,11 @@ Transport i przypisania scope: [MCP-SERVER.md](./MCP-SERVER.md).
 
 ---
 
-## Execution Lifecycle (v3.8.16+)
+## Cykl życia wykonania (wersja 3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) to **singleton**, który zarządza każdym wywołaniem skilla. Zrozumienie jego lifecycle jest krytyczne przy debugowaniu timeoutów, retry i stanu wykonania.
+`SkillExecutor` (`src/lib/skills/executor.ts`) to a** singel** który zarządza każdym wywołaniem umiejętności. Zrozumienie jego cyklu życia ma kluczowe znaczenie dla debugowania przekroczeń limitu czasu, ponownych prób i stanu wykonania.
 
-### The 5-Stage Lifecycle
+### 5-etapowy cykl życia
 
 ```
    execute() called
@@ -330,16 +327,15 @@ Transport i przypisania scope: [MCP-SERVER.md](./MCP-SERVER.md).
    DB row updated with status, output, durationMs
 ```
 
-### Default Configuration
+### Konfiguracja domyślna
 
-| Setting      | Default       | Configurable via                     |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Ustawienie | Domyślny      | Możliwość konfiguracji poprzez |
+| ---------- | ------------- | ------------------------------ |
+| `timeout`  | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Important**: Executor jest singletonem — wywołanie `setTimeout()` wpływa globalnie na wszystkie kolejne invocacje. Timeouty per-skill nie są obecnie wspierane; jeśli potrzebujesz różnych timeoutów per skill, uruchom osobne procesy albo zforkuj executor.
+> **Ważny** : Executor jest singletonem — wywołującym `setTimeout()` który wpływa na wszystkie kolejne wywołania globalnie. Limity czasu dla umiejętności nie są obecnie obsługiwane; jeśli potrzebujesz różnych limitów czasu dla każdej umiejętności, prześlij osobne procesy lub forkuj executor.
 
-### Status Values
+### Wartości stanu
 
 Z `src/lib/skills/types.ts`:
 
@@ -353,9 +349,9 @@ enum SkillStatus {
 }
 ```
 
-> **Note**: Status `TIMEOUT` jest zdefiniowany w enum, ale **nie jest faktycznie zapisywany do DB** przez obecną implementację executora — timeouty pojawiają się jako `ERROR` z komunikatem `"Skill execution timed out"`. Enum statusu jest zarezerwowany na przyszłość.
+> **Notatka** : Status `TIMEOUT` jest zdefiniowany w wyliczeniu, ale jest** w rzeczywistości nie został zapisany w DB** przez bieżącą implementację modułu wykonawczego — limity czasu pojawiają się jako `ERROR` z komunikatem `"Skill execution timed out"`. Wyliczenie statusu jest zarezerwowane do wykorzystania w przyszłości.
 
-### Inspecting Executions
+### Kontrola egzekucji
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
@@ -376,14 +372,11 @@ for (const e of recent) {
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Retry Behavior
+### Ponów próbę
 
-Ustawienie `maxRetries` jest przechowywane, ale **obecnie nieużywane** przez metodę `execute()` executora — wykonuje tylko jedną próbę. Wartość `maxRetries` jest wystawiona pod przyszłą implementację oraz dla hooków, które chcą ją odczytać.
+Wykonawca nie podejmuje ponownej próby. Jego metoda `execute()` wykonuje jedną próbę. `maxRetries` jest nadal polem konfiguracji umiejętności (`SkillConfigSchema` w `src/lib/skills/schemas.ts`, domyślnie `3`), ale executor go nie czyta.
 
-Na razie retry muszą być zaimplementowane wewnątrz samego handlera skilla. Built-in
-skille są rejestrowane względem executora (np. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` w `src/lib/skills/builtin/`); dowolny handler,
-który zarejestrujesz, może owinąć własną pętlę retry:
+Na razie ponowne próby muszą być realizowane wewnątrz samego modułu obsługi umiejętności. Wbudowane umiejętności są rejestrowane w stosunku do executora (np. `registerBuiltinSkills(executor)`); niezależnie od tego, który program obsługi zarejestrujesz, możesz owinąć własną pętlę ponawiania prób:
 
 ```ts
 // inside a skill handler
@@ -442,38 +435,23 @@ dokumencie; nie ma progu float w stylu `0.6` ani scoringu w `registry.ts`.
 
 ---
 
-## Built-in Skills Catalog
+## Wbudowany katalog umiejętności
 
-OmniRoute dostarcza wyselekcjonowany zestaw wbudowanych skilli w `src/lib/skills/builtin/`. Najczęstsze:
+statki OmniRoute z wybranym zestawem wbudowanych umiejętności (`src/lib/skills/builtins.ts`). Najczęstsze:
 
-### Browser Automation Skill
+### Inne wbudowane kategorie
 
-Skill przeglądarki (`src/lib/skills/builtin/browser.ts`) zapewnia headless browser automation przez Playwright/Puppeteer. **Jest zaimplementowany, ale nie jest w domyślnym katalogu skilli** — aby go użyć, zainstaluj osobno plugin rozszerzenia przeglądarki.
+| Kategoria      | Umiejętności                                           | Tryb   |
+| -------------- | ------------------------------------------------------ | ------ |
+| Plik I/O       | `file_read`, `file_write`                              | AUTO   |
+| HTTP           | `http_request`                                         | AUTO   |
+| Szukaj         | `web_search`                                           | AUTO   |
+| Wykonanie kodu | `eval_code` ( JavaScript/Python w trybie piaskownicy)  | HYBRID |
+| System         | `execute_command` (wykonanie CLI w trybie piaskownicy) | MANUAL |
 
-```ts
-// Enable in your config
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Always require explicit invocation
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s for page loads
-  maxRetries: 1,
-};
-```
+### Dodanie umiejętności niestandardowej
 
-### Other Built-in Categories
-
-| Category  | Skills                                      | Mode   |
-| --------- | ------------------------------------------- | ------ |
-| File I/O  | `file_read`, `file_write`                   | AUTO   |
-| HTTP      | `http_request`                              | AUTO   |
-| Search    | `web_search`                                | AUTO   |
-| Code Exec | `eval_code` (sandboxed JavaScript/Python)   | HYBRID |
-| System    | `execute_command` (sandboxed CLI execution) | MANUAL |
-
-### Adding a Custom Skill
-
-Jak dodać własny skill przez system pluginów: [Plugin SDK & Skills Integration](./PLUGIN_SDK.md).
+Zobacz [Integracja wtyczki SDK i umiejętności](./PLUGIN_SDK.md), aby dowiedzieć się, jak dodać niestandardową umiejętność za pośrednictwem systemu wtyczek.
 
 ---
 

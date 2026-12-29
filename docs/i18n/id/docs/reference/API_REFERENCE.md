@@ -49,7 +49,7 @@ Setiap deployment menyajikan salinan spesifikasinya sendiri di `/openapi.yaml`, 
 
 ---
 
-## Penyelesaian Chat
+## Penyelesaian Obrolan
 
 ```bash
 POST /v1/chat/completions
@@ -65,35 +65,51 @@ Content-Type: application/json
 }
 ```
 
+Ketika resolusi model melaporkan model yang tidak diketahui, OmniRoute mengembalikan HTTP `404` dengan `error.code` diatur ke `model_not_found` sebelum menghubungi penyedia upstream. Ini juga berlaku untuk `/v1/messages` dan `/v1/responses`.
+
 ### Header Kustom
 
-| Header                   | Direction  | Description                                                                                                                                                                                                                    |
-| ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | Permintaan | Atur ke `true` untuk melewati cache                                                                                                                                                                                            |
-| `x-omniroute-no-memory`  | Permintaan | Atur ke `true` untuk melewati injeksi memori + skills pada permintaan ini (mencerminkan no-cache; menghindari overhead token/biaya per panggilan)                                                                              |
-| `X-OmniRoute-Progress`   | Permintaan | Atur ke `true` untuk mengaktifkan event progres                                                                                                                                                                                |
-| `X-Session-Id`           | Permintaan | Kunci sesi tetap untuk afinitas sesi eksternal                                                                                                                                                                                 |
-| `x_session_id`           | Permintaan | Varian garis bawah juga diterima (HTTP langsung)                                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | Permintaan | Tag sesi/percakapan yang disediakan pemanggil (juga diteruskan ke memori). Jika ada, disimpan apa adanya ke `call_logs.session_tag` untuk atribusi biaya per sesi (#8249) — tidak pernah dibuat secara sintetis jika tidak ada |
-| `Idempotency-Key`        | Permintaan | Kunci deduplikasi (jendela 5 detik)                                                                                                                                                                                            |
-| `X-Request-Id`           | Permintaan | Kunci deduplikasi alternatif                                                                                                                                                                                                   |
-| `x-omniroute-connection` | Permintaan | Menetapkan permintaan satu model ke satu koneksi penyedia (akun) berdasarkan ID-nya — lihat [Penetapan akun per permintaan](#account-pinning-per-request)                                                                      |
-| `X-OmniRoute-Cache`      | Respons    | `HIT` atau `MISS` (non-streaming)                                                                                                                                                                                              |
-| `X-OmniRoute-Idempotent` | Respons    | `true` jika dideduplikasi                                                                                                                                                                                                      |
-| `X-OmniRoute-Progress`   | Respons    | `enabled` jika pelacakan progres aktif                                                                                                                                                                                         |
-| `X-OmniRoute-Session-Id` | Respons    | ID sesi efektif yang digunakan oleh OmniRoute                                                                                                                                                                                  |
-| `X-OmniRoute-Request-Id` | Respons    | ID korelasi permintaan (jika diketahui)                                                                                                                                                                                        |
-| `X-OmniRoute-Version`    | Respons    | Versi build OmniRoute (selalu ada)                                                                                                                                                                                             |
-| `X-OmniRoute-Cost-Saved` | Respons    | USD yang dihemat oleh cache pada `HIT` (hanya cache hit)                                                                                                                                                                       |
-| `X-OmniRoute-Decision`   | Respons    | Jejak perutean: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` adalah strategi kombinasi, atau `single` untuk permintaan nonkombinasi) — selalu ada pada respons penyelesaian                                   |
+| Tajuk                    | Arah      | Keterangan                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-No-Cache`   | Meminta   | Setel ke `true` untuk melewati cache                                                                                                                                                                                                                                                                                                                                                             |
+| `x-omniroute-no-memory`  | Meminta   | Setel ke `true` untuk melewati injeksi keterampilan + memori untuk permintaan ini (mencerminkan tanpa cache; menghindari overhead token/cost per panggilan)                                                                                                                                                                                                                                      |
+| `x-omniroute-no-log`     | Meminta   | Setel ke `true` untuk menghilangkan muatan request/response dari log panggilan untuk permintaan inferensi ini (semua rute keluarga obrolan: Penyelesaian Obrolan, Tanggapan, Pesan, Penyelesaian, Gemini). Stempel waktu, model, status, durasi, dan jumlah token masih dicatat. Gabungkan dengan `x-omniroute-no-memory` dan `x-omniroute-no-cache` untuk tidak ikut serta dalam konten lengkap |
+| `X-OmniRoute-Progress`   | Meminta   | Setel ke `true` untuk acara kemajuan                                                                                                                                                                                                                                                                                                                                                             |
+| `X-Session-Id`           | Meminta   | Kunci sesi melekat untuk afinitas sesi eksternal                                                                                                                                                                                                                                                                                                                                                 |
+| `x_session_id`           | Meminta   | Varian garis bawah juga diterima ( HTTP langsung)                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Session-Id` | Meminta   | Tag session/conversation yang disediakan penelepon (juga memberi makan memori). Saat ini, tetap dipertahankan kata demi kata hingga `call_logs.session_tag` untuk atribusi biaya per sesi (#8249) — tidak pernah disintesis saat tidak ada                                                                                                                                                       |
+| `Idempotency-Key`        | Meminta   | Kunci Dedup (jendela 5 detik)                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | Meminta   | Kunci dedup alternatif                                                                                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-connection` | Meminta   | Sematkan permintaan model tunggal ke satu koneksi penyedia (akun) berdasarkan idnya — lihat [Penyematan akun per permintaan](#account-pinning-per-request)                                                                                                                                                                                                                                       |
+| `x-omniroute-priority`   | Meminta   | Atur ke `background` (tidak peka huruf besar/kecil) untuk pekerjaan yang dapat ditunda karena tekanan sumber daya lokal. Header yang dihilangkan atau nilai lainnya menggunakan prioritas interaktif.                                                                                                                                                                                            |
+| `X-OmniRoute-Cache`      | Tanggapan | `HIT` atau `MISS` (non-streaming)                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Idempotent` | Tanggapan | `true` jika dideduplikasi                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Progress`   | Tanggapan | `enabled` jika pelacakan kemajuan aktif                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | Tanggapan | Sesi efektif ID digunakan oleh OmniRoute                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Request-Id` | Tanggapan | Minta ID korelasi (bila diketahui)                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Version`    | Tanggapan | versi build OmniRoute, pada jawaban untuk setiap permintaan API klien yang diotorisasi dengan kredensial yang valid, atau diterima pada instance yang tidak memerlukan kunci API. Permintaan yang ditolak sebelum mencapai rutenya tidak akan diterima. Begitu pula dengan preflight CORS, koneksi WebSocket, atau kesalahan dari jembatan API itu sendiri                                       |
+| `X-OmniRoute-Cost-Saved` | Tanggapan | USD cache dihindari di HIT (hanya cache yang ditemukan)                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Decision`   | Tanggapan | Jejak perutean: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` adalah strategi kombo, atau `single` untuk permintaan non-kombo). Dikirim setelah respons selesai, kecuali respons dibuka sebelum jawaban upstream (lihat catatan di bawah)                                                                                                                                        |
 
-> Catatan Nginx: jika Anda mengandalkan header dengan garis bawah (misalnya `x_session_id`), aktifkan `underscores_in_headers on;`.
+> **Ketika `X-OmniRoute-Decision` hilang:** permintaan streaming yang tidak memiliki jawaban setelah 1 detik (15 detik untuk beberapa penyedia yang lebih lambat, dan untuk kode Claude di `/v1/messages`) mendapatkan frame `200` dan keepalive sebelum jawaban upstream, sehingga header yang menjelaskan rute tidak dapat lagi dikirim. Hal yang sama berlaku untuk permintaan non-streaming yang menunggu lebih lama dari `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, yang dinonaktifkan secara default. `X-OmniRoute-Version` dikirim dalam kedua kasus.
 
-#### Penetapan akun per permintaan
+> **Upaya memetakan ulang:** ketika OmniRoute menurunkan `reasoning_effort` untuk target Claude (`max` atau `xhigh` ke `high` pada model tanpanya, `minimal` ke `none`, artinya tidak perlu berpikir), responsnya membawa `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Sundulannya tidak ada ketika upaya tetap dilakukan seperti yang diminta.
 
-Ketika penyedia memiliki beberapa koneksi (akun atau kunci), OmniRoute biasanya memilih salah satunya
-melalui strategi pemilihan akun. Sebagai gantinya, permintaan dapat menetapkan satu koneksi tertentu
-dengan header `x-omniroute-connection`:
+> Catatan Nginx: jika Anda mengandalkan header garis bawah (misalnya `x_session_id`), aktifkan `underscores_in_headers on;`.
+
+Di bawah tekanan sumber daya yang tinggi, gateway melepaskan permintaan latar belakang dan permintaan interaktif mengikuti aturan penerimaan yang biasa. Di bawah tekanan kritis, permintaan latar belakang ditolak tanpa menunggu kapasitas. Respons tekanan latar belakang mengembalikan HTTP `503` dengan `error.code` disetel ke `resource_pressure`, `error.reason` disetel ke `background_shed`, dan header `Retry-After`.
+
+#### Gemini percobaan ulang aliran Pesan Web
+
+Untuk permintaan streaming `POST /v1/messages` yang diautentikasi yang dirutekan langsung ke Gemini Web, kirimkan `Idempotency-Key` eksplisit dan `x-claude-code-session-id` yang stabil. Sesi Kode Claude biasa ID di `metadata.user_id` juga berfungsi. Ulangi kedua pengidentifikasi, isi permintaan yang sama dan arahan kompresi apa pun untuk percobaan ulang. Kirimkan kunci baru untuk giliran baru yang disengaja.
+
+OmniRoute mem-buffer balasan yang telah selesai sebelum merilis bingkai acara Anthropic -nya. Percobaan ulang di jendela idempotensi yang dikonfigurasi dapat memutar ulang frame yang sama, alat IDs dan menghentikan alasan dengan `X-OmniRoute-Idempotent: true` tanpa pembuatan model lain. Tanda terima dalam memori dicakup ke kunci API, sesi, model, dan permintaan yang diautentikasi, berlangsung selama lima detik secara default (hingga satu menit), dan memiliki batas 1 MiB per balasan. Setiap proses menyimpan hingga 64 balasan terbaru. Total anggaran 8 MiB juga mencakup reservasi aktif dan kwitansi yang disimpan oleh pelayan yang ada setelah jendela berakhir. Balasan yang dibatalkan atau tidak lengkap dapat dicoba lagi. Ketika anggaran tanda terima sudah penuh, giliran masih berjalan dan mengalir secara normal, tetapi OmniRoute tidak menyimpan tanda terima untuk itu, sehingga percobaan ulang menghasilkan balasan baru. Balasan yang melebihi batas ukuran ditutup dengan kesalahan sebelum keluaran alat apa pun dikirim. Transportasi dapat mengirimkan ping keepalive-nya sendiri.
+
+Pemutaran ulang ini berlaku untuk streaming Web Gemini langsung yang memenuhi syarat. Permintaan tanpa log, tanpa cache, tanpa penyimpanan, pelacakan kemajuan, dan penyembunyian respons sensitif mengabaikan pemutaran ulang ini. Klien pemanggil masih memutuskan panggilan alat mana yang akan dieksekusi.
+
+#### Penyematan akun per permintaan
+
+Ketika penyedia memiliki beberapa koneksi (akun atau kunci), OmniRoute biasanya memilih satu melalui strategi pemilihan akunnya. Sebagai gantinya, permintaan dapat menyematkan satu koneksi tertentu dengan header `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,24 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Tempat menemukan id.** Buka halaman provider di dashboard
-  (**Dashboard → Providers → <provider>**) lalu klik chip id `xxxxxxxx…` pada baris koneksi — tindakan ini menyalin connection id lengkap.
-- **Request yang menghormatinya.** Request model tunggal (`provider/model`) pada
-  `/v1/chat/completions`, `/v1/messages`, dan `/v1/responses`. Combo mengabaikan header ini: sematkan
-  satu akun untuk setiap langkah combo melalui koneksi langkah tersebut.
-- **Pin ini bersifat ketat, bukan preferensi.** Koneksi yang disematkan digunakan secara eksklusif. Jika
-  terjadi kegagalan di dalam request, cooldown akun dicatat, tetapi sistem **tidak** beralih ke akun
-  lain dari provider yang sama.
-- **Cooldown dan kuota dapat melepaskan pin.** Saat koneksi yang disematkan sedang dalam cooldown,
-  kuotanya habis, atau diblokir oleh kebijakan kuota, request berikutnya akan beralih ke koneksi provider
-  lainnya, persis seperti traffic yang tidak disematkan.
-- **Id yang tidak dikenal atau dinonaktifkan akan gagal.** Id yang tidak ada di pool aktif provider (dihapus,
-  dinonaktifkan, atau berasal dari provider lain) tidak menyisakan akun yang memenuhi syarat, sehingga request
-  gagal, bukan diam-diam dialihkan ke tempat lain.
+- **Di mana menemukan id.** Buka halaman penyedia di dashboard (** Dasbor Penyedia → → <provider>** ) dan klik chip id `xxxxxxxx…` pada baris koneksi — itu akan menyalin id koneksi lengkap.
+- **Permintaan mana yang menghormatinya.** Permintaan model tunggal (`provider/model`) pada `/v1/chat/completions`, `/v1/messages` dan `/v1/responses`. Kombo mengabaikan header: sematkan akun per langkah kombo melalui koneksi langkah itu sendiri.
+- **Pinnya ketat, bukan preferensi.** Koneksi yang disematkan digunakan secara eksklusif. Kegagalan dalam permintaan mencatat cooldown akun, tetapi tidak** bukan** putar ke akun saudara dari penyedia yang sama.
+- **Cooldown dan pelepasan kuota pin.** Saat koneksi yang dipasangi pin sedang dalam masa pendinginan, kehabisan kuota, atau diblokir oleh kebijakan kuota, permintaan selanjutnya akan dikembalikan ke koneksi penyedia lainnya, persis seperti lalu lintas yang tidak dipasangi pin.
+- **Id yang tidak dikenal atau dinonaktifkan gagal.** Id yang tidak ada dalam kumpulan aktif penyedia (dihapus, dinonaktifkan, atau menjadi milik penyedia lain) tidak meninggalkan akun yang memenuhi syarat, sehingga permintaan gagal alih-alih merutekan secara diam-diam ke tempat lain.
 
-Claude Code mengirimkan header khusus melalui `ANTHROPIC_CUSTOM_HEADERS`. Letakkan di blok `env`
-pada `~/.claude/settings.json`, atau di `.claude/settings.json` tingkat proyek untuk menyematkan akun
-yang berbeda di setiap proyek:
+Claude Code mengirimkan header khusus melalui `ANTHROPIC_CUSTOM_HEADERS`. Letakkan di blok `env` `~/.claude/settings.json`, atau di tingkat proyek `.claude/settings.json` untuk menyematkan akun berbeda per proyek:
 
 ```jsonc
 {
@@ -132,12 +137,13 @@ yang berbeda di setiap proyek:
 }
 ```
 
-Sumber: `src/sse/handlers/chat.ts` (pembacaan header), `src/sse/services/auth.ts` dan
-`src/sse/services/sessionAffinityPin.ts` (pelepasan pin dan pemeriksaan bahwa koneksi tidak ada di pool).
+Sumber: `src/sse/handlers/chat.ts` (pembacaan header), `src/sse/services/auth.ts` dan `src/sse/services/sessionAffinityPin.ts` (pelepasan pin dan pemeriksaan yang hilang dari kumpulan).
 
-> **Header telemetri biaya:** respons sukses non-streaming juga menyertakan kumpulan telemetri biaya `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 desimal tetap; `0.0000000000` untuk layanan gratis/tanpa harga), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, dan `X-OmniRoute-Fallback-Attempts` (hanya jika > 0), serta `X-OmniRoute-Request-Id` dan `X-OmniRoute-Version`. Header ini dihasilkan oleh chat completions, `/v1/responses`, `/v1/messages`, **dan endpoint media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, dan `/v1/moderations` (selalu dengan biaya `0`). Biaya media dihitung berdasarkan modality (per gambar, per detik, per karakter, per unit pencarian) jika harga tersedia, jika tidak maka nilainya `0` (fail-open).
+> **Bidang permintaan yang dibatalkan:** ketika 400/422 upstream menolak bidang permintaan dan OmniRoute mencoba lagi tanpa bidang tersebut, responsnya membawa `X-OmniRoute-Dropped-Fields` dengan nama bidang yang dihilangkan, dipisahkan koma dan diurutkan (misalnya `seed, service_tier`; bidang per pesan dibaca `messages.*.<name>`). Ini hanya mencantumkan nama, tidak pernah nilai, dan tidak ada ketika tidak ada yang dijatuhkan. Respons streaming dan non-streaming keduanya membawa hal tersebut.
 
-> **Semantik biaya cache-hit:** pada HIT cache semantik (`X-OmniRoute-Cache-Hit: true`), tidak ada panggilan upstream yang dilakukan, sehingga `X-OmniRoute-Response-Cost` bernilai `0.0000000000` (biaya **inkremental** untuk menyajikan hit tersebut). Biaya asli/seandainya request dilakukan dilaporkan secara terpisah dalam `X-OmniRoute-Cost-Saved`. Konsumen penagihan harus menjumlahkan `X-OmniRoute-Response-Cost` (hit tidak dikenai biaya); analitik cache dapat mengagregasikan `X-OmniRoute-Cost-Saved`.
+> **Header telemetri biaya:** respons keberhasilan non-streaming juga membawa kumpulan telemetri biaya `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 desimal tetap; `0.0000000000` untuk free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, dan `X-OmniRoute-Fallback-Attempts` (hanya jika > 0), ditambah `X-OmniRoute-Request-Id` dan `X-OmniRoute-Version`. Ini dikeluarkan oleh penyelesaian obrolan, `/v1/responses`, `/v1/messages`,** dan titik akhir media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, dan `/v1/moderations` (selalu dikenakan biaya `0`). Biaya media dihitung per modalitas (per gambar, per detik, per karakter, per unit pencarian) ketika harga tersedia, jika tidak maka `0` (pembukaan gagal).
+
+> **Semantik biaya cache-hit:** pada cache semantik HIT (`X-OmniRoute-Cache-Hit: true`) tidak ada panggilan upstream yang dilakukan, jadi `X-OmniRoute-Response-Cost` adalah `0.0000000000` (the** tambahan** biaya melayani pukulan). Biaya original/would-have-been dilaporkan secara terpisah di `X-OmniRoute-Cost-Saved`. Konsumen yang menagih harus menjumlahkan `X-OmniRoute-Response-Cost` (tidak ada biaya apa pun); analisis cache dapat mengumpulkan `X-OmniRoute-Cost-Saved`.
 
 ## Lease Sesi Terkelola Eksklusif
 
@@ -357,43 +363,32 @@ Content-Type: application/json
 }
 ```
 
-Provider yang tersedia mencakup OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (lokal), ComfyUI (lokal).
+Penyedia yang tersedia antara lain OpenAI (GPT Gambar 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hiperbolik, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (lokal), ComfyUI (lokal).
 
-`n` mengembalikan `n` gambar dalam `data[]`. Provider yang API upstream-nya mengembalikan satu gambar per panggilan
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) mendapatkan `n` panggilan upstream terpisah, dengan maksimal 4 panggilan yang berjalan bersamaan. `seed`
-tetap digeser berdasarkan indeks panggilan (`seed`, `seed + 1`, …), sehingga gambarnya berbeda tetapi tetap dapat direproduksi. `n` dibatasi hingga 10. Permintaan gagal secara keseluruhan jika ada panggilan yang gagal. Daftar format fan-out adalah `SINGLE_IMAGE_FANOUT_FORMATS` dalam
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` mengembalikan gambar `n` di `data[]`. Penyedia yang upstreamnya API mengembalikan satu gambar per panggilan (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) mendapatkan `n` panggilan upstream terpisah, paling banyak 4 dalam penerbangan. `seed` yang tetap diimbangi oleh indeks panggilan (`seed`, `seed + 1`, …), sehingga gambarnya berbeda tetapi tetap dapat direproduksi. `n` dibatasi hingga 10. Permintaan gagal secara keseluruhan jika ada panggilan yang gagal. Daftar format fan-out adalah `SINGLE_IMAGE_FANOUT_FORMATS` di `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-ZenMux menggunakan kembali koneksi kunci API yang ada dan menerima prefiks `zenmux/` atau `zm/`:
+Codex GPT Model gambar (`codex/gpt-image-*`) hanya mengembalikan PNG : upstream menjawab `200` dengan PNG byte bahkan ketika `jpeg` atau `webp` diminta. Permintaan dengan `output_format` lainnya (`webp`, `jpeg`, ...) ditolak dengan HTTP 400 alih-alih diabaikan secara diam-diam; hilangkan atau kirim `png`. `output_compression` tidak diteruskan. Ketika upstream melaporkan penggunaan token untuk alat gambar (`tool_usage.image_gen`), token input dan output dicatat dalam log panggilan. Mereka tidak ditambahkan ke respons gambar atau akuntansi penggunaan.
 
-- `zenmux/openai/gpt-image-2` menggunakan API OpenAI Images milik ZenMux. Opsi mencakup `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, dan `response_format`.
-- Publisher lain, seperti `zm/meta/muse-image-1.0`, menggunakan endpoint Vertex AI `:predict` milik ZenMux. `n` dipetakan ke `sampleCount`, `aspect_ratio` ke `aspectRatio`, dan `image_size`
-  (`1K`, `2K`, `4K`) ke `sampleImageSize`. `size` dalam piksel hanya memberikan rasio aspek,
-  bukan dimensi piksel yang dijamin. Rasio, resolusi, dan jumlah yang didukung berbeda-beda menurut model.
-- `zm/inclusionai/ming-image-0.1-design` menentukan dimensinya sendiri. Hilangkan `size`,
-  `aspect_ratio`, dan `image_size`; nilai eksplisit akan menghasilkan HTTP 400. PNG, JPEG, dan WebP
-  dapat diminta dengan `output_format`.
+ZenMux menggunakan kembali koneksi kunci API yang ada dan menerima awalan `zenmux/` atau `zm/` :
 
-Integrasi ini mendukung pembuatan teks-ke-gambar, bukan pengeditan gambar referensi. Output Vertex dinormalisasi menjadi `data[].b64_json`; `response_format: "url"` mengembalikan URL HTTPS upstream atau URL data base64 jika hanya byte gambar yang tersedia. Output yang kosong/disaring
-menghasilkan error, bukan keberhasilan kosong. Akses model bergantung pada akun ZenMux.
-Lihat [API Vertex ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) dan
-[API OpenAI Images](https://docs.zenmux.ai/api/openai/generate-an-image).
+- `zenmux/openai/gpt-image-2` menggunakan ZenMux Gambar OpenAI API. Opsinya mencakup `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, dan `response_format`.
+- Penerbit lain, seperti `zm/meta/muse-image-1.0`, menggunakan titik akhir ZenMuxAI `:predict`. `n` dipetakan ke `sampleCount`, `aspect_ratio` ke `aspectRatio`, dan `image_size` (`1K`, `2K`, `4K`) ke `sampleImageSize`. `size` piksel hanya menyediakan rasio aspek, bukan jaminan dimensi piksel. Rasio, resolusi, dan jumlah yang didukung bervariasi menurut model.
+- `zm/inclusionai/ming-image-0.1-design` memilih dimensinya sendiri. Hilangkan `size`, `aspect_ratio`, dan `image_size`; nilai eksplisit mengembalikan HTTP 400. PNG, JPEG, dan WebP dapat diminta dengan `output_format`.
 
-Koneksi login Microsoft 365 Copilot menyediakan `copilot-m365-web/m365-copilot-image`
-melalui alat gambar bawaan Copilot: satu giliran Copilot per gambar (`n` 1–4), `size` hanya mengarahkan
-orientasi, dan gambar dikembalikan secara inline (`b64_json`, atau URL data untuk
-`response_format: "url"`). Lihat [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+This integration supports text-to-image generation, not reference-image editing. Vertex output is normalized to `data[].b64_json`; `response_format: "url"` returns an upstream HTTPS URL or a base64 data URL when only image bytes are available. Empty/filtered outputs return an error rather than an empty success. Model access depends on the ZenMux account. See [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) and [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+Koneksi masuk Microsoft 365 Copilot melayani `copilot-m365-web/m365-copilot-image` melalui alat gambar bawaan Copilot: satu putaran Copilot per gambar (`n` 1–4), `size` hanya mengarahkan orientasi, dan gambar dikembalikan sebaris (`b64_json`, atau data URL untuk `response_format: "url"`). Lihat [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Koneksi Qoder PAT melayani `qoder/imagegen` (`if/imagegen`) melalui agen cloud Qoder, dengan hingga 3 gambar referensi masing-masing 5 MiB. Perintah pemanggil diteruskan ke agen tersebut sebagai instruksinya, dan agen berjalan dengan Qoder PAT milik operator. Siapa pun yang kunci API nya dapat mencapai model ini dapat mengarahkan agen pada akun Qoder operator (injeksi cepat). Ekspos hanya pada kunci tepercaya: batasi kunci lainnya dengan `allowedConnections` sehingga tidak dapat menjangkau koneksi Qoder.
 
 ```bash
-# Daftar semua model gambar
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR Dokumen
+## Dokumen OCR
 
 ```bash
 POST /v1/ocr
@@ -409,17 +404,22 @@ Content-Type: application/json
 }
 ```
 
-`model` memilih provider OCR melalui awalan `provider/model`; id model tanpa awalan (misalnya
-`mistral-ocr-latest`) akan diatasi ke provider terdaftarnya, dan jika `model` tidak dicantumkan, nilai bawaannya adalah
-Mistral (`mistral-ocr-latest`). Provider yang terdaftar (`open-sse/config/ocrRegistry.ts`):
+`model` memilih penyedia OCR melalui awalan `provider/model` ; id model kosong (misalnya `mistral-ocr-latest`) ditetapkan ke penyedia terdaftarnya, dan `model` yang dihilangkan ditetapkan secara default ke Mistral (`mistral-ocr-latest`). Penyedia terdaftar (`open-sse/config/ocrRegistry.ts`):
 
-| ID provider                   | ID model             | Nilai `model`                                            | Catatan                                                                                                        |
-| ----------------------------- | -------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (atau `mistral-ocr-latest`) | Sinkron — respons dikembalikan langsung dari satu panggilan upstream.                                          |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`              | Upstream asinkron (`analyze` + polling) — lihat di bawah.                                                      |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                  | Sinkron, melalui endpoint partner `openapi/chat/completions` Vertex AI — lihat di bawah untuk autentikasi/URL. |
+| ID penyedia                   | ID model                                             | nilai `model`                                                      | Catatan                                                                                                                                                                                                                             |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (atau telanjang `mistral-ocr-latest`) | — sinkron, respons dikembalikan langsung dari panggilan upstream tunggal.                                                                                                                                                           |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                        | Hulu asinkron (`analyze` + poll) — lihat di bawah.                                                                                                                                                                                  |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                                 | Sinkronis. Hanya menerima `data:` URLs.                                                                                                                                                                                             |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                             | Sinkron, atau kirimkan jajak pendapat + ketika upstream menjawab `202`. Hanya menerima `data:` URLs.                                                                                                                                |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                               | Hulu asinkron (kirim jajak pendapat + ). Hanya menerima `data:` URLs.                                                                                                                                                               |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                                  | Hulu asinkron (kirim jajak pendapat + ). Hanya menerima `data:` URLs.                                                                                                                                                               |
+| `ocr-space`                   | `1`, `2`, `3` (mesin OCR )                           | `ocr-space/<engine>`                                               | Sinkronis. Menerima `http(s)` dan `data:` URLs.                                                                                                                                                                                     |
+| `vertex-deepseek-ocr`         | diterapkan sendiri (tidak ada model bawaan)          | `vertex-deepseek-ocr/<your-deployed-model-id>`                     | Sinkron, melalui titik akhir Vertex AI Model Garden DeepSeek-OCR Anda sendiri ( bentuk `openapi/chat/completions` ); Google menghentikan `deepseek-ocr-maas` yang dikelola pada 21-10-2026 (#20423), sehingga id mengembalikan 400. |
 
-Ketiga provider merespons dengan isi berbentuk Mistral yang sama:
+Nutrient, Unstructured, LlamaParse, Datalab dan OCR.space masing-masing menggunakan koneksi kunci API. Input dokumen yang tidak diterima penyedia akan menghasilkan 400 sebelum panggilan upstream apa pun.
+
+Setiap penyedia merespons dalam badan berbentuk Mistral yang sama (`usage_info` bergantung pada apa yang dilaporkan oleh hulu):
 
 ```json
 {
@@ -429,25 +429,17 @@ Ketiga provider merespons dengan isi berbentuk Mistral yang sama:
 }
 ```
 
-### Alur polling Azure Document Intelligence
+### Alur jajak pendapat Azure Document Intelligence
 
-API `analyze` Azure Document Intelligence bersifat asinkron: permintaan awal mengembalikan header
-`Operation-Location`, bukan isi respons, dan hasilnya harus di-poll. Handler
-(`open-sse/handlers/ocr.ts`) melakukan polling pada URL tersebut setiap detik hingga 30 percobaan, gagal lebih awal (tidak
-melanjutkan polling) pada respons polling yang tidak `ok` atau status `"failed"`, dan mengembalikan `504` jika operasi masih berjalan setelah anggaran percobaan habis. Respons Azure final
-dinormalisasi ke bentuk `pages`/`markdown` yang sama seperti yang digunakan oleh Mistral sebelum dikembalikan kepada
-pemanggil, sehingga kode klien tidak perlu menangani provider secara khusus.
+`analyze` API Azure Document Intelligence tidak sinkron: permintaan awal mengembalikan header `Operation-Location`, bukan isi, dan hasilnya harus disurvei. Penangan (`open-sse/handlers/ocr.ts`) melakukan polling yang URL setiap detik hingga 30 upaya, gagal dengan cepat (tidak melanjutkan polling) pada respons polling non-`ok` atau status `"failed"`, dan mengembalikan `504` jika operasi masih berjalan setelah anggaran upaya habis. Respons Azure akhir dinormalisasi ke dalam bentuk `pages`/`markdown` yang sama dengan yang digunakan oleh Mistral sebelum dikembalikan ke pemanggil, sehingga kode klien tidak perlu menggunakan kasus khusus pada penyedia.
 
-### Autentikasi dan resolusi endpoint Vertex AI DeepSeek OCR
+### alur jajak pendapat LlamaParse dan Datalab
 
-`vertex-deepseek-ocr` menggunakan kembali autentikasi Vertex AI yang sama yang sudah didukung OmniRoute untuk
-trafik chat/gambar (`open-sse/executors/vertex.ts`): kunci API koneksi berupa kredensial JSON Service Account (ditukar
-dengan token akses OAuth berumur pendek melalui alur JWT-bearer) atau token akses OAuth yang sudah dibuat sebelumnya dan digunakan apa adanya. URL endpoint upstream adalah endpoint partner
-`openapi/chat/completions` generik milik Vertex, yang dibangun dari project dan region koneksi — `providerSpecificData.project`/`providerSpecificData.region` yang eksplisit selalu diutamakan;
-jika tidak, project diturunkan dari `project_id` JSON Service Account dan region secara default adalah
-`us-central1`. Kedua resolusi berlangsung di `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), yang digunakan oleh
-`src/app/api/v1/ocr/route.ts` sebelum meneruskan permintaan ke `handleOcr`.
+LlamaParse dan Datalab juga memproses dokumen secara asinkron, tetapi mengembalikan pekerjaan di isi respons, bukan di header. Penangan melakukan polling LlamaParse setiap 2 detik hingga 30 upaya dan Datalab setiap detik hingga 300 upaya. Pekerjaan yang gagal akan mengembalikan `502`, dan pekerjaan yang masih berjalan setelah upaya terakhir akan mengembalikan `504`. Karena polling membawa kunci penyedia, OmniRoute hanya mengikuti polling dan hasil URLs pada asal yang sama yang menerima dokumen. Asal lainnya akan mengembalikan `502`.
+
+### Vertex AI DeepSeek OCR autentikasi dan resolusi titik akhir
+
+`vertex-deepseek-ocr` menggunakan kembali autentikasi Vertex AI yang sama OmniRoute sudah mendukung lalu lintas chat/image (`open-sse/executors/vertex.ts`): kunci API koneksi dapat berupa kredensial JSON Akun Layanan (dipertukarkan dengan token akses OAuth yang berumur pendek melalui aliran pembawa JWT) atau token akses OAuth yang sudah dicetak digunakan apa adanya. Titik akhir hulu URL adalah titik akhir mitra `openapi/chat/completions` generik Vertex, yang dibangun dari proyek koneksi dan wilayah — `providerSpecificData.project`/`providerSpecificData.region` eksplisit selalu menang; jika tidak, proyek tersebut berasal dari `project_id` Akun Layanan JSON dan default wilayahnya adalah `us-central1`. Kedua resolusi terjadi di `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), digunakan oleh `src/app/api/v1/ocr/route.ts` sebelum dikirim ke `handleOcr`.
 
 ---
 
@@ -457,15 +449,12 @@ jika tidak, project diturunkan dari `project_id` JSON Service Account dan region
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Mengembalikan semua model chat, embedding, dan image + combo dalam format OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
 ### Harga model (`pricing`)
 
-Sebuah entri membawa objek `pricing` ketika OmniRoute mengetahui harga model tersebut. Harga berasal
-dari tabel harga yang digunakan akuntansi biaya: default bawaan, harga yang disinkronkan, dan
-override yang ditetapkan melalui `/api/pricing`. Ini adalah harga daftar, sehingga penyedia
-langganan juga menampilkan harga per token.
+Sebuah entri membawa objek `pricing` ketika OmniRoute mengetahui harga modelnya. Harga berasal dari tabel harga yang digunakan akuntansi biaya: default bawaan, harga yang disinkronkan, dan penggantian yang ditetapkan melalui `/api/pricing`. Ini adalah daftar harga, jadi penyedia langganan juga menampilkan harga per token.
 
 ```json
 "pricing": {
@@ -480,81 +469,62 @@ langganan juga menampilkan harga per token.
 }
 ```
 
-| Fields                                                          | Unit                          | Notes                                                                                                                                                   |
-| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD per token, decimal string | Kompatibel dengan OpenRouter, tidak pernah dalam notasi eksponen. Dua field cache hanya muncul jika terdapat harga cache.                               |
-| `input`, `output`, `cached`, `cache_creation`                   | USD per 1M tokens, number     | Field dari versi katalog sebelumnya, dipertahankan untuk klien yang sudah ada. `reasoning` dan `long_context` juga muncul jika baris harga memilikinya. |
+| bidang                                                          | Satuan                        | Catatan                                                                                                                                               |
+| --------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD per token, string desimal | Kompatibel dengan OpenRouter, tidak pernah dalam notasi eksponen. Kedua bidang cache hanya muncul bila ada harga cache.                               |
+| `input`, `output`, `cached`, `cache_creation`                   | USD per 1 juta token, nomor   | Bidang dari versi katalog sebelumnya, disimpan untuk klien yang sudah ada. `reasoning` dan `long_context` juga muncul ketika baris harga memilikinya. |
 
-- **Combo** membawa harga target terlihat pertamanya. Combo bawaan `auto/*` memilih target saat
-  permintaan dibuat, sehingga tidak memiliki `pricing`.
-- **Model gratis** menampilkan `"0"` (dan `0`) ketika harganya nol. Model tanpa baris harga
-  juga menampilkan `"0"` ketika katalog menandainya sebagai gratis (`free: true`) atau katalog
-  model gratis bawaan mencantumkannya.
+- **kombo** membawa harga target pertama mereka yang terlihat. Kombo `auto/*` bawaan memilih target pada waktu permintaan, sehingga tidak memiliki `pricing`.
+- **Model gratis** tampilkan `"0"` (dan `0`) ketika harganya nol. Model tanpa baris harga juga menampilkan `"0"` ketika katalog menandainya gratis (`free: true`) atau katalog model bebas bawaan mencantumkannya.
 - **Harga tidak diketahui:** entri tidak memiliki kunci `pricing`.
-- **Penyedia yang ditagihkan berdasarkan kredit** (seperti Kiro) menagih per permintaan, bukan per token. Entri mereka
-  mempertahankan field numerik per-1M yang sudah ada sebelumnya dan tidak membawa field string per token.
-- **Varian** (id reasoning-effort, alias no-thinking, serta mirror discovery dan gateway)
-  menyalin harga model yang menjadi rutenya.
-- Field tersebut hanya memuat tarif dasar. Tingkatan konteks panjang (field numerik
-  `long_context`) dan pengali tingkat layanan (misalnya Codex fast atau flex) tidak mengubah
-  `prompt` atau `completion`.
-- Objek tersebut sama untuk setiap gaya autentikasi, termasuk permintaan bergaya Anthropic
-  dengan `x-api-key` dan `anthropic-version` (respons tetap `{ "object": "list",
-"data": [...] }`). Implementasi: `src/app/api/v1/models/catalogPricing.ts`.
+- **Penyedia dengan meteran kredit** (seperti Kiro) tagihan per permintaan, bukan per token. Entri mereka menyimpan bidang numerik per-1M yang mereka miliki sebelumnya dan tidak membawa bidang string per token.
+- **Varian** (id upaya penalaran, alias tanpa berpikir, cermin penemuan dan gateway) menyalin harga model yang mereka tuju.
+- Bidang tersebut hanya memuat tarif dasar. Tingkat konteks panjang (bidang numerik `long_context` ) dan pengganda tingkat layanan (misalnya Codex fast atau flex) tidak mengubah `prompt` atau `completion`.
+- Objeknya sama untuk setiap gaya autentikasi, termasuk permintaan gaya Antropik dengan `x-api-key` dan `anthropic-version` (responsnya tetap `{ "object": "list", "data": [...] }`). Implementasi: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Prefiks id model (`?prefix=`)
+### Awalan id model (`?prefix=`)
 
-Sebagian besar model diiklankan dengan **prefiks penyedia**. Prefiks yang Anda dapatkan dikontrol oleh
-feature flag `MODELS_CATALOG_PREFIX_MODE`, dan dapat diganti **per permintaan** dengan
-parameter kueri — berguna bagi klien yang menginginkan daftar yang bersih tanpa mengubah pengaturan
-seluruh server untuk pengguna lain:
+Kebanyakan model diiklankan di bawah a** awalan penyedia** . Awalan mana yang Anda dapatkan dikontrol oleh tanda fitur `MODELS_CATALOG_PREFIX_MODE`, dan dapat diganti** per permintaan** dengan parameter kueri — berguna untuk klien yang menginginkan daftar bersih tanpa mengubah pengaturan seluruh server untuk orang lain:
 
 ```bash
-GET /v1/models?prefix=alias        # satu id per model — prefiks alias singkat
-GET /v1/models?prefix=dual         # kedua bentuk (default server)
-GET /v1/models?prefix=canonical    # hanya prefiks provider-id lengkap
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Mode        | Emits                                                     | Notes                                                                                                                                                                                             |
-| ----------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **and** `claude/claude-sonnet-4-6` | **Default.** Kedua id merutekan ke model yang sama; dipertahankan agar konfigurasi klien yang meng-hardcode salah satu bentuk tetap berfungsi. Katalog menjadi kira-kira dua kali lebih besar.    |
-| `alias`     | `cc/claude-sonnet-4-6`                                    | Satu entri per model. Penyedia tanpa alias berbeda tetap memancarkan entrinya, sehingga tidak ada yang hilang.                                                                                    |
-| `canonical` | `claude/claude-sonnet-4-6`                                | Satu entri per model di bawah prefiks provider-id lengkap. Penyedia tanpa alias berbeda (misalnya `antigravity/…`, `agy/…`) juga memancarkan satu id-nya di sini, sehingga tidak ada yang hilang. |
+| Mode        | Memancarkan                                               | Catatan                                                                                                                                                                                               |
+| ----------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** Dan** `claude/claude-sonnet-4-6` | **Bawaan.** Kedua id merutekan ke model yang sama; disimpan sehingga konfigurasi klien yang di-hardcode baik dalam bentuk apa pun tetap berfungsi. Kira-kira menggandakan katalog.                    |
+| `alias`     | `cc/claude-sonnet-4-6`                                    | Satu entri per model. Penyedia tanpa alias tertentu tetap mengeluarkan entrinya, jadi tidak ada yang hilang.                                                                                          |
+| `canonical` | `claude/claude-sonnet-4-6`                                | Satu entri per model dengan awalan id penyedia lengkap. Penyedia tanpa alias yang berbeda (misalnya `antigravity/…`, `agy/…`) juga memancarkan id tunggal mereka di sini, jadi tidak ada yang hilang. |
 
-Mirror mode `dual` juga dapat dikenali tanpa parameter kueri: mirror tersebut membawa field `parent`
-yang menunjuk ke id utama.
+Cermin `dual` -mode juga dapat dikenali tanpa parameter kueri: cermin tersebut membawa bidang `parent` yang menunjuk pada id utama. Metadata yang ditentukan operator pada model yang ada (misalnya, nama tampilan atau batas tokennya) berlaku untuk kedua baris saat kedua formulir diiklankan. Itu tidak mengubah id yang dipublikasikan atau aturan visibilitas katalog. Responsnya masih dapat mengawali nama tampilan duplikat untuk membedakan baris-barisnya.
 
-Klien yang merender pemilih model sebaiknya meminta `?prefix=alias` — inilah yang dilakukan oleh
-[ekstensi OmniCopilot VS Code](../guides/VSCODE-COPILOT.md).
+Klien yang merender pemilih model harus meminta `?prefix=alias` — inilah yang dilakukan oleh [ekstensi Kode OmniCopilot VS](../guides/VSCODE-COPILOT.md).
 
-### Filter discovery (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
+### Filter penemuan (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` menerima filter discovery opsional. Tanpa filter apa pun, responsnya
-tidak berubah. Filter tersebut mempersempit katalog yang sudah dapat dilihat pemanggil (izin
-API key diterapkan terlebih dahulu), dan dijalankan sebelum paging `limit` / `after` bergaya OpenAI:
+`GET /v1/models` menerima filter penemuan keikutsertaan. Tanpa salah satu dari mereka, responsnya tidak akan berubah. Mereka mempersempit katalog yang sudah dilihat oleh penelepon (izin kunci API berlaku terlebih dahulu), dan dijalankan sebelum paging `limit` / `after` gaya OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # setiap capability yang tercantum harus bernilai true
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # `type` katalog; baris tanpa nilai tersebut adalah `chat`
-GET /v1/models?q=sonnet&limit=10                           # pencocokan tanpa membedakan huruf besar-kecil pada id atau name
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Parameter     | Nilai                                                                                               |
+| Param         | Nilai-nilai                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
 | `min_context` | bilangan bulat non-negatif, dibandingkan dengan `context_length`                                    |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
 | `q`           | 1–200 karakter                                                                                      |
 
-Nilai yang tidak dikenal, atau `min_context` yang bukan bilangan bulat non-negatif (misalnya `1.5`),
-mengembalikan HTTP `400` dan pesannya mencantumkan nilai yang valid. Implementasi:
-`src/app/api/v1/models/catalogFilters.ts`.
+Nilai yang tidak diketahui, atau `min_context` yang bukan bilangan bulat non-negatif (misalnya `1.5`), mengembalikan HTTP `400` dan pesan mencantumkan nilai yang valid. Implementasi: `src/app/api/v1/models/catalogFilters.ts`.
 
 ### Daftar pilihan model (`POST /v1/models/query`)
 
-`POST /v1/models/query` mengembalikan daftar singkat dan deterministik dari katalog yang sama, dengan
-autentikasi dan visibilitas per kunci yang sama seperti `GET /v1/models`:
+`POST /v1/models/query` mengembalikan daftar pendek dan deterministik dari katalog yang sama, dengan autentikasi dan visibilitas per kunci yang sama seperti `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -567,43 +537,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Setiap kolom bersifat opsional. `capabilities` dan `exclude` menerima array atau string yang dipisahkan
-dengan koma; `max_output` dibandingkan dengan `max_output_tokens`. Hasil diurutkan berdasarkan
-`owned_by`, lalu `id`. `limit` secara default bernilai `20`, dan nilai di atas `100` dibatasi menjadi
-`100`. JSON yang tidak valid, kolom yang tidak dikenal, atau nilai yang tidak valid mengembalikan HTTP
-`400`.
+Setiap bidang bersifat opsional. `capabilities` dan `exclude` mengambil array atau string yang dipisahkan koma; `max_output` dibandingkan dengan `max_output_tokens`. Hasil diurutkan berdasarkan `owned_by`, lalu `id`. `limit` defaultnya adalah `20` dan nilai di atas `100` dibatasi pada `100`. JSON tidak valid, bidang yang tidak diketahui, atau nilai yang tidak valid akan mengembalikan HTTP `400`.
 
-### Model chat yang disembunyikan secara individual
+### Model obrolan yang tersembunyi secara individual
 
-Model yang ditandai **Tersembunyi** pada halaman providernya dikecualikan dari katalog dan ditolak
-dengan HTTP `404` / `model_not_found` ketika diminta secara eksplisit. Pemeriksaan ini menggunakan
-provider dan model yang telah ditentukan, termasuk alias provider, prefiks node compatible-provider,
-dan default koneksi. Combo melewati target yang disembunyikan dan dapat menggunakan sibling yang
-terlihat; jika tidak ada target yang dapat dieksekusi, combo mengembalikan kode kesalahan yang sama.
-Membatalkan penyembunyian berlaku pada permintaan berikutnya. Override visibilitas khusus gambar
-tidak menyembunyikan model chat dengan ID yang sama.
+Sebuah model ditandai** Tersembunyi** pada halaman penyedianya dikecualikan dari katalog dan ditolak dengan HTTP `404` / `model_not_found` bila diminta secara eksplisit. Pemeriksaan ini menggunakan penyedia dan model yang terselesaikan, termasuk alias penyedia, awalan simpul penyedia yang kompatibel, dan default koneksi. Sebuah kombo melewati target tersembunyi dan dapat menggunakan saudara yang terlihat; ketika tidak ada target yang dapat dieksekusi, ia mengembalikan kode kesalahan yang sama. Persembunyian akan berlaku pada permintaan berikutnya. Penggantian visibilitas hanya gambar tidak menyembunyikan model obrolan dengan ID yang sama.
 
-Pengaturan model individual ini terpisah dari
-[daftar allow/deny eksposur model](../routing/MODEL_EXPOSURE_LIST.md), yang memfilter
-pengiklanan katalog dan kandidat auto-routing, tetapi tetap mempertahankan pengiriman eksplisit.
-Izin model API key tetap berlaku secara independen. Mode prefiks katalog default tetap `dual`.
+Pengaturan model individual ini terpisah dari [daftar allow/deny paparan model](../routing/MODEL_EXPOSURE_LIST.md), yang memfilter iklan katalog dan kandidat perutean otomatis sambil mempertahankan pengiriman eksplisit. Izin model kunci API terus berlaku secara independen. Mode awalan katalog default tetap `dual`.
 
-### Varian model tanpa pemikiran
+### Varian model yang tidak perlu dipikirkan lagi
 
-Untuk model Claude yang mendukung pemikiran, `/v1/models` juga mengiklankan varian **tanpa pemikiran**
-yang ID-nya diawali dengan `claude-3-omniroute-no-thinking/`:
+Untuk model Claude yang mampu berpikir, `/v1/models` juga mengiklankan a** tidak berpikir** varian yang idnya diawali dengan `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-Memilih ID ini (misalnya dalam konfigurasi Claude Code yang selalu menyertakan blok `thinking`) akan
-mengarah kembali ke `<provider>/<model>` yang sebenarnya dengan penalaran dinonaktifkan —
-`thinking:{type:"disabled"}` pada jalur `/v1/messages`, atau kolom `reasoning`/`reasoning_effort`
-dihapus pada jalur `/v1/chat/completions`. Varian ini hanya dicantumkan untuk model keluarga Claude
-yang mendukung pemikiran **dan** menghormati `disabled` (sehingga, misalnya, model yang hanya
-mendukung adaptif dan menolak `disabled` dikecualikan). Operator dapat memaksa varian ini aktif atau
-nonaktif per model melalui `ModelSpec.noThinkingAlias`.
+Memilih id ini (misalnya dalam konfigurasi Kode Claude yang selalu melampirkan blok `thinking` ) menyelesaikan kembali ke `<provider>/<model>` nyata dengan alasan ditekan — `thinking:{type:"disabled"}` di jalur `/v1/messages`, atau bidang `reasoning`/`reasoning_effort` dihilangkan di jalur `/v1/chat/completions`. Varian ini hanya terdaftar untuk model keluarga Claude yang mendukung pemikiran** Dan** hormati `disabled` (jadi misalnya model adaptif saja yang menolak `disabled` tidak termasuk). Operator dapat mengaktifkan atau menonaktifkan varian per model melalui `ModelSpec.noThinkingAlias`.
 
 ---
 
@@ -698,97 +648,140 @@ Kontrak upstream: [efek suara](https://elevenlabs.io/docs/api-reference/text-to-
 
 ---
 
-## Endpoint Kompatibilitas
+## Titik Akhir Kompatibilitas
 
-| Method | Path                                      | Format                                |
-| ------ | ----------------------------------------- | ------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                |
-| POST   | `/v1/messages`                            | Anthropic                             |
-| POST   | `/v1/responses`                           | OpenAI Responses                      |
-| POST   | `/v1/embeddings`                          | OpenAI                                |
-| POST   | `/v1/images/generations`                  | OpenAI Images                         |
-| POST   | `/v1/images/edits`                        | OpenAI Images (edit/inpaint)          |
-| POST   | `/v1/videos/generations`                  | Pembuatan video bergaya OpenAI        |
-| POST   | `/v1/music/generations`                   | Pembuatan musik bergaya OpenAI        |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                    |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (mengembalikan body audio) |
-| POST   | `/v1/rerank`                              | Rerank bergaya Cohere/Voyage          |
-| POST   | `/v1/classify`                            | Klasifikasi Jina (`api.jina.ai`)      |
-| POST   | `/v1/segment`                             | Segmenter Jina (`segment.jina.ai`)    |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                    |
-| GET    | `/v1/models`                              | OpenAI                                |
-| POST   | `/v1/models/query`                        | Daftar model terpilih yang difilter   |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                             |
-| GET    | `/v1beta/models`                          | Gemini                                |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                |
-| POST   | `/v1/api/chat`                            | Ollama                                |
-| GET    | `/api/v1/vscode/{token}/`                 | Alias katalog OpenAI                  |
-| GET    | `/api/v1/vscode/{token}/models`           | Alias model OpenAI                    |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias OpenAI bertokenisasi            |
-| POST   | `/api/v1/vscode/{token}/responses`        | Alias OpenAI Responses bertokenisasi  |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias Ollama bertokenisasi            |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias tag Ollama bertokenisasi        |
+| Metode | Jalur                                     | Format                                   |
+| ------ | ----------------------------------------- | ---------------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                                   |
+| POST   | `/v1/messages`                            | Anthropic                                |
+| POST   | `/v1/responses`                           | OpenAI Tanggapan                         |
+| GET    | `/v1/responses/{id}`                      | Status respons latar belakang            |
+| POST   | `/v1/responses/{id}/cancel`               | Batalkan respons latar belakang          |
+| POST   | `/v1/responses/{id}/steer`                | Arahkan giliran server aplikasi Codex    |
+| POST   | `/v1/embeddings`                          | OpenAI                                   |
+| POST   | `/v1/images/generations`                  | Gambar OpenAI                            |
+| POST   | `/v1/images/edits`                        | Gambar OpenAI (edit/inpaint)             |
+| POST   | `/v1/videos/generations`                  | Pembuatan video bergaya OpenAI           |
+| POST   | `/v1/music/generations`                   | Generasi musik bergaya OpenAI            |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (mengembalikan badan audio)   |
+| POST   | `/v1/rerank`                              | Cohere/Voyage-style mengubah peringkat   |
+| POST   | `/v1/classify`                            | Jina mengklasifikasikan (`api.jina.ai`)  |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)       |
+| POST   | `/v1/moderations`                         | OpenAI Moderasi                          |
+| POST   | `/v1/systemone`                           | Keputusan yang diketik Sistem Satu       |
+| POST   | `/v1/decisions`                           | Keputusan OpenAI (asli)                  |
+| GET    | `/v1/systemone/models`                    | Katalog model keputusan                  |
+| GET    | `/v1/models`                              | OpenAI                                   |
+| POST   | `/v1/models/query`                        | Daftar pilihan model yang difilter       |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                                |
+| GET    | `/v1beta/models`                          | Gemini                                   |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                   |
+| POST   | `/v1/api/chat`                            | Ollama                                   |
+| GET    | `/api/v1/vscode/{token}/`                 | alias katalog OpenAI                     |
+| GET    | `/api/v1/vscode/{token}/models`           | alias model OpenAI                       |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | alias tokenisasi OpenAI                  |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Merespons alias yang diberi token |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | alias tokenisasi Ollama                  |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama menandai alias yang diberi token  |
 
-Semua rute POST mengikuti bentuk yang sama: `Bearer your-api-key` + body JSON yang divalidasi oleh Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, dan sebagainya; lihat `src/shared/validation/schemas.ts`). Respons 4xx dikembalikan jika validasi skema gagal.
+Semua rute POST mengikuti bentuk yang sama: `Bearer your-api-key` + Badan JSON yang divalidasi Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, dll., lihat `src/shared/validation/schemas.ts`). 4xx dikembalikan pada kegagalan skema.
 
-Untuk klien yang tidak dapat melampirkan `Authorization: Bearer ...`, OmniRoute juga menerima kunci API di URL melalui kompatibilitas query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) atau endpoint `/api/v1/vscode/{token}/...` khusus yang didokumentasikan di bawah ini.
+Untuk klien yang tidak dapat melampirkan `Authorization: Bearer ...`, OmniRoute juga menerima kunci API di URL melalui kompatibilitas string kueri (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) atau titik akhir `/api/v1/vscode/{token}/...` khusus yang didokumentasikan di bawah.
 
 ```bash
-# Rerank (provider registri cloud, atau node provider yang kompatibel dengan OpenAI sebagai "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Klasifikasi Jina (kredensial API Foundation)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Segmenter Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Pencarian Jina (s.jina.ai; alias provider: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Moderasi
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — mengembalikan body audio/mpeg (atau format yang diminta)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS memerlukan bahasa dan voice: `language` secara default bernilai "en"; jika
-# voice tidak ada atau menggunakan nama voice bawaan OpenAI (alloy, nova, …), nilainya menjadi "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Edit gambar (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Pembuatan video / musik (ID model yang diawali provider)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Node provider rerank:** `POST /v1/rerank` juga merutekan ke node provider yang kompatibel dengan OpenAI
-> (oMLX, vLLM, Infinity, TEI di balik gateway, …) yang dialamatkan sebagai `<node-prefix>/<model>`. Node
-> loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) selalu memenuhi syarat, begitu pula hostname yang
-> dicantumkan operator dalam `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (misalnya nama layanan Docker/Compose seperti
-> `http://reranker:8080/v1`; node ini dipanggil secara langsung, tidak pernah melalui `HTTP(S)_PROXY` atau
-> proxy yang dipasang pada suatu koneksi). Node pada host lain mana pun — komputer di LAN atau peer Tailscale —
-> hanya memenuhi syarat ketika operator mengaktifkan flag fitur `RERANK_REMOTE_PROVIDER_NODES` **dan** URL dasar
-> node lolos dari kebijakan URL outbound provider (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` /
-> `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Mesin memori memanggil rute ini melalui
-> loopback pada langkah rerank, sehingga aturan yang sama berlaku untuk `rerankProviderModel` dalam pengaturan Memori.
+> **Mengubah peringkat node penyedia:** `POST /v1/rerank` juga merutekan ke node penyedia yang kompatibel dengan OpenAI (oMLX, vLLM, Infinity, TEI di belakang gateway, …) yang dialamatkan sebagai `<node-prefix>/<model>`. Node loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) selalu memenuhi syarat, begitu pula nama host yang dicantumkan operator dalam `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (misalnya nama layanan Docker/Compose seperti `http://reranker:8080/v1`; ini dipanggil secara langsung, tidak pernah melalui `HTTP(S)_PROXY` atau proxy yang disematkan pada koneksi). Node pada host lain — a LAN box atau Tailscale peer — hanya memenuhi syarat jika operator mengaktifkan tanda fitur `RERANK_REMOTE_PROVIDER_NODES`** Dan** URL dasar node meneruskan kebijakan URL keluar penyedia (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Langkah pemeringkatan ulang mesin memori memanggil rute ini melalui loopback, sehingga aturan yang sama mengatur `rerankProviderModel` dalam pengaturan Memori.
 >
-> **Bentuk server lokal:** node dipanggil di `<base>/v1/rerank` dan, jika menghasilkan 404, di `<base>/rerank`
-> (Infinity, TEI). Body upstream memuat kedua ejaan Cohere/OpenAI (`documents`,
-> `return_documents`) dan ejaan TEI (`texts`, `return_text`), lalu respons upstream
-> dinormalisasi menjadi envelope Cohere: array TEI tanpa pembungkus `[{index, score, text}]`, `{results: [{index, score}]}`
-> dari gateway tipis, dan `{data: [...]}` bergaya Voyage semuanya dikembalikan ke klien sebagai
-> `{results: [{index, relevance_score, document?}]}`, diurutkan berdasarkan skor dan dibatasi hingga `top_n`.
+> **Bentuk server lokal:** simpul dipanggil di `<base>/v1/rerank` dan, di 404, di `<base>/rerank` (Infinity, TEI). Badan hulu membawa ejaan Cohere/OpenAI (`documents`, `return_documents`) dan ejaan TEI (`texts`, `return_text`), dan respons hulu dinormalisasi ke amplop Cohere : TEI telanjang `[{index, score, text}]`, `{results: [{index, score}]}` dari gerbang tipis, dan gaya Voyage `{data: [...]}` semuanya kembali ke klien sebagai `{results: [{index, relevance_score, document?}]}`, diurutkan berdasarkan skor dan dibatasi pada `top_n`.
 
-> **Penemuan node provider:** model pada node provider yang kompatibel dengan OpenAI muncul dalam `GET /v1/models`
-> di bawah prefiks node. Baris yang tidak memiliki metadata endpoint (umumnya pada daftar `/v1/models` lokal)
-> mewarisi `apiType` node tersebut, sehingga model pada node `embeddings` memiliki
-> `type: "embedding"` dan model pada node `rerank` memiliki `type: "rerank"` alih-alih secara default menjadi chat;
-> `supportedEndpoints` yang eksplisit pada baris yang disinkronkan atau ditambahkan secara manual tetap memiliki prioritas.
+> **Penemuan node penyedia:** model pada node penyedia yang kompatibel dengan OpenAI muncul di `GET /v1/models` di bawah awalan node. Baris yang tidak membawa metadata titik akhir (khas untuk daftar `/v1/models` lokal) mewarisi `apiType` simpul, sehingga model simpul `embeddings` adalah `type: "embedding"` dan model simpul `rerank` adalah `type: "rerank"` alih-alih default ke chat; `supportedEndpoints` eksplisit pada baris yang disinkronkan atau ditambahkan secara manual masih diutamakan.
 
-### Rute Provider Khusus
+### Keputusan yang Diketik
+
+Model keputusan menjawab pertanyaan yang diketik dengan probabilitas yang dikalibrasi alih-alih menghasilkan teks. Mereka tidak pernah menjadi model obrolan, dan kedua format kabel tidak pernah diterjemahkan satu sama lain:
+
+- `POST /v1/systemone` — Sistem Satu `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, keputusan OpenRouter, Cloudflare Pekerja AI, Ollama lokal , Nace, Liquid AI, LunaRoute). Nace melakukan servis `nace/drex-max-v1.2` dan `nace/drex-max-finance`. Model keputusan AI cair menggunakan awalan `liquid/` (misalnya `liquid/d1.2`), dan LunaRoute melayani `lunaroute/clef-flash` dan `lunaroute/djev` (`lr/` juga berfungsi). Masing-masing menggunakan kunci API dari koneksinya sendiri.
+- `POST /v1/decisions` — native OpenAI Keputusan `{ model, input, questions: [...] }`, dilayani oleh koneksi `openai`. Modelnya adalah `openai/gpt-6-luna` ( `gpt-6-luna` telanjang juga berfungsi). Jawaban muncul kembali dalam urutan pertanyaan, tidak tersentuh.
+- `GET /v1/systemone/models` — satu katalog dari kedua jenis; setiap baris memberi nama `api_format` (`systemone` atau `decisions`). `limit` / `after` halaman daftar akhir. Header `X-OmniRoute-Catalog-Status` berbunyi `complete`, `partial` atau `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Pada daftar model kunci `/v1/decisions` API yang diizinkan, kategori titik akhir `decisions`, anggaran, dan cakupan koneksi diperiksa sebelum kredensial apa pun dibaca. Kredensialnya adalah koneksi `openai` yang disimpan di dalam cakupan kunci (bukan kunci lingkungan); basis koneksi URL dihormati hanya jika itu adalah `http(s)` URL tanpa kredensial, kueri, atau fragmen yang tidak menunjuk pada OmniRoute ini. Panggilan keluar melalui transportasi yang dijaga sama dengan router otomatis `decision` ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): penjaga keluar penyedia, tidak ada percobaan ulang, tidak ada pengalihan, batas waktu 5 detik dan batas jawaban 64 KB (jawaban yang lebih besar adalah 502). Badan permintaan dibatasi hingga 4 MiB. Setiap panggilan mengirimkan `Idempotency-Key` baru. Kesalahan hanya membawa status upstream, tidak pernah isi, URL, kunci atau prompt.
+
+### Latar Belakang dan Respons yang Persisten
+
+Mode persisten memungkinkan model yang didukung terus mempertimbangkan satu permintaan Respons hingga 24 jam. Ini tidak aktif kecuali permintaan memintanya, dan itu dapat meningkatkan penggunaan. Ia bekerja pada koneksi `openai` dan pada [penyedia server aplikasi Codex](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+Untuk koneksi OpenAI, OmniRoute mengubah `persistent_mode: true` menjadi `reasoning.experimental.persistent.deadline: "24h"` dan menambahkan alat `clock` jika hilang. Anda juga dapat mengirim `reasoning.experimental.persistent` sendiri. `"24h"` adalah satu-satunya tenggat waktu yang diterima. `reasoning.effort: "persistent"` hanya berfungsi di server aplikasi Codex. `reasoning.effort`, `truncation` atau `conversation` yang diperbaiki dalam permintaan yang sama mengembalikan 400, begitu pula penyedia yang tidak mendukung mode tersebut.
+
+Untuk mengikuti respons berdasarkan idnya, buat dengan `background: true` dan tanpa streaming. Di server aplikasi Codex ini juga memerlukan mode Persisten. Respons yang dialirkan tidak dilacak, sehingga rute ini menghasilkan 404 untuk respons tersebut. Pada OpenAI, gunakan koneksi dengan basis default URL dan model katalog yang mendukung Responses API: permintaan yang harus dikirim OmniRoute melalui Penyelesaian Obrolan akan hilang `background` dan selesai dalam panggilan asli.
+
+- `GET /v1/responses/{id}` mengembalikan statusnya saat ini. Output dari giliran server aplikasi Codex hanya tersedia ketika proses OmniRoute yang memulainya masih menahan giliran tersebut, hingga 24 jam setelah proses tersebut berakhir; setelah restart statusnya kembali dengan output kosong. Jika pencatatan permintaan dinonaktifkan untuk kunci API, `output` selalu kosong.
+- `POST /v1/responses/{id}/cancel` membatalkannya.
+- `POST /v1/responses/{id}/steer` dengan `{ "input": "..." }` mengirimkan instruksi baru ke giliran server aplikasi Codex yang sedang berjalan. koneksi OpenAI menghasilkan 400 (`persistent_steering_unsupported`).
+
+Kunci API hanya dapat membaca, membatalkan, atau mengarahkan respons yang dibuatnya; ID lainnya mengembalikan 404. Panggilan masuk ke koneksi yang membuat respons dan tidak pernah dialihkan ke akun lain. OmniRoute menyimpan metadata perutean untuk respons ini, bukan perintah, keluaran, atau kredensial.
+
+### Rute Penyedia Khusus
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -796,7 +789,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Prefiks provider otomatis ditambahkan jika tidak ada. Model yang tidak cocok mengembalikan `400`.
+Awalan penyedia ditambahkan secara otomatis jika tidak ada. Model yang tidak cocok mengembalikan `400`.
 
 ---
 
@@ -841,32 +834,25 @@ serta pemeriksaan `input_file_id` saat pembuatan). `GET /v1/batches` menolak pem
 
 ---
 
-## API Pencarian
+## Cari API
 
-Abstraksi penyedia web/pencarian (Tavily, Brave, Exa, Serper, dan lainnya).
+abstraksi penyedia Web/search (Tavily, Brave, Exa, Serper, dll.).
 
-| Method | Path                   | Description                                                                                       |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Menampilkan penyedia pencarian yang dikonfigurasi + kapabilitas                                   |
-| POST   | `/v1/search`           | Menjalankan kueri pencarian — body divalidasi oleh `v1SearchSchema`, mendukung caching/coalescing |
-| GET    | `/v1/search/analytics` | Statistik hit/latensi/cache per penyedia                                                          |
+| Metode | Jalur                  | Keterangan                                                                                               |
+| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | Daftar kemampuan + penyedia pencarian yang dikonfigurasi                                                 |
+| POST   | `/v1/search`           | Jalankan permintaan pencarian — body yang divalidasi oleh `v1SearchSchema`, mendukung caching/coalescing |
+| GET    | `/v1/search/analytics` | Statistik hit/latency/cache per penyedia                                                                 |
 
-**Auth:** Kunci API Bearer (`extractApiKey` + `isValidApiKey`). Kebijakan pencarian diberlakukan melalui `enforceApiKeyPolicy`.
+**Otentikasi:** Kunci pembawa API (`extractApiKey` + `isValidApiKey`). Kebijakan pencarian diberlakukan melalui `enforceApiKeyPolicy`.
 
-### Kombinasi pencarian/fetch bernama
+### Dinamakan kombinasi search/fetch
 
-Baik `POST /v1/search` maupun `POST /v1/web/fetch` menerima `model` sebagai nama kombinasi tersimpan.
-Gunakan `model` atau `provider` eksplisit; mengirim keduanya akan menghasilkan `400`.
-Tanpa salah satu field tersebut, pemilihan penyedia otomatis yang ada tetap tidak berubah.
+Baik `POST /v1/search` maupun `POST /v1/web/fetch` menerima `model` sebagai nama kombo yang disimpan. Gunakan `model` atau `provider` eksplisit; mengirim keduanya mengembalikan `400`. Tanpa bidang mana pun, pilihan penyedia otomatis yang ada tetap tidak berubah.
 
-Baik Combo Builder maupun katalog Add Model-nya menampilkan entri operasi web native
-untuk penyedia yang terhubung, meskipun penyedia tersebut tidak memiliki daftar model LLM.
-Serper menampilkan **Web search**;
-Tavily menampilkan **Web search / Page extraction**, dan penyedia yang hanya mendukung fetch menampilkan **Page extraction**.
-Pilih entri dan akun seperti biasa. Satu entri Tavily digunakan oleh kedua endpoint web;
-entri operasi ini tidak ditambahkan ke pemilih klien yang hanya mendukung chat atau probe model chat.
+Baik Combo Builder maupun katalog Add Modelnya menampilkan entri operasi web asli untuk penyedia yang terhubung, bahkan ketika mereka tidak memiliki daftar model LLM. Pertunjukan serper** Pencarian web** ; Pertunjukan Tavily** Pencarian web / Ekstraksi halaman** , dan penyedia yang hanya mengambil saja akan ditampilkan** Ekstraksi halaman** . Pilih entri dan akun seperti biasa. Satu entri Tavily melayani kedua titik akhir web; entri operasi ini tidak ditambahkan ke pemilih klien khusus obrolan atau pemeriksaan model obrolan.
 
-Sebagai contoh, buat kombinasi **priority** bernama `shared-free` dengan target berurutan berikut:
+Misalnya, buat a** prioritas** kombo bernama `shared-free` dengan target yang diurutkan berikut:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
@@ -883,104 +869,46 @@ Kemudian gunakan nama yang sama di setiap permukaan:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Pencarian mempertimbangkan Tavily lalu Serper; fetch mempertimbangkan Tavily lalu Jina Reader;
-chat melewati penyedia pencarian/fetch khusus dan mempertimbangkan OpenAI. Kompatibilitas
-berasal dari registry executor pencarian/fetch, bukan dari kata-kata dalam nama model.
-Pemfilteran dilakukan sebelum pemilihan kredensial dan dispatch, serta tidak pernah mengubah kombinasi tersimpan.
+Pencarian menganggap Tavily lalu Serper; ambil mempertimbangkan Tavily lalu Jina Reader; chat melewatkan penyedia search/fetch khusus dan mempertimbangkan OpenAI. Kompatibilitas berasal dari register pelaksana search/fetch, bukan dari kata-kata dalam nama model. Pemfilteran mendahului pemilihan dan pengiriman kredensial, dan tidak pernah mengedit kombo yang disimpan.
 
-Rute kapabilitas non-chat mendukung `priority`, `fill-first`, `round-robin`, `weighted`,
-`random`, `strict-random`, `least-used`, dan `p2c`. Strategi sintesis yang hanya tersedia untuk chat, seperti
-`fusion`, `pipeline`, dan `context-relay`, ditolak pada rute non-chat, bukan
-diterapkan secara diam-diam pada pencarian atau media yang dihasilkan.
-Mesin kombinasi yang ada menangani fallback berurutan, termasuk kegagalan kuota upstream,
-serta mempertahankan ID langkah, pin akun, allowlist akun per langkah, referensi bertingkat,
-cakupan koneksi/kuota pemanggil, dan kebijakan akses kombinasi. Hasil tetap menggunakan
-skema pencarian/fetch native-nya, termasuk penyedia yang sebenarnya; `X-OmniRoute-Combo-Trace` mengidentifikasi
-keputusan routing. Kombinasi yang tidak dikenal menghasilkan `404`; kombinasi yang tidak aktif dan kombinasi
-tanpa target yang kompatibel menghasilkan `400`.
+Rute kemampuan non-obrolan mendukung `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, dan `p2c`. Strategi sintesis khusus obrolan seperti `fusion`, `pipeline`, dan `context-relay` ditolak pada rute non-obrolan daripada diterapkan secara diam-diam ke penelusuran atau media yang dihasilkan. Mesin kombo yang ada menangani fallback yang dipesan, termasuk kegagalan kuota upstream, dan mempertahankan langkah IDs, pin akun, daftar akun per langkah yang diizinkan, referensi bertingkat, cakupan connection/quota pemanggil, dan kebijakan akses kombo. Hasil mempertahankan skema search/fetch aslinya, termasuk penyedia sebenarnya; `X-OmniRoute-Combo-Trace` mengidentifikasi keputusan perutean. Kombo yang tidak diketahui menghasilkan `404`; kombo yang tidak aktif dan kombinasi tanpa target yang kompatibel akan menghasilkan `400`.
 
-Setiap percobaan kombinasi menggunakan satu penyedia eksplisit.
-Percobaan tersebut tidak dapat memanggil kumpulan penyedia otomatis native di balik kombinasi.
-Permintaan dengan penyedia eksplisit mempertahankan perilaku satu penyedia yang ada. Permintaan chat langsung
-yang menargetkan penyedia pencarian/fetch khusus menghasilkan JSON `400` yang memberikan tindakan yang dapat dilakukan,
-alih-alih diteruskan ke executor bergaya OpenAI.
+Setiap upaya kombo menggunakan satu penyedia eksplisit. Itu tidak dapat memanggil kumpulan penyedia otomatis asli di belakang kombo. Permintaan penyedia eksplisit mempertahankan perilaku penyedia tunggal yang ada. Permintaan obrolan langsung yang menargetkan penyedia search/fetch khusus akan menghasilkan JSON `400` yang dapat ditindaklanjuti alih-alih beralih ke pelaksana gaya OpenAI.
 
-### Rute kombinasi khusus kapabilitas
+### Rute kombo khusus kemampuan
 
-Kombinasi tersimpan dapat berisi objek `routes` yang kuncinya merupakan kapabilitas API. Setiap rute memiliki
-daftar target, strategi, dan konfigurasi runtime sendiri. `models`, `strategy`, dan `config` tingkat teratas
-tetap menjadi rencana Chat yang kompatibel dengan versi lama; kombinasi lama tanpa `routes` terus bekerja tanpa perubahan.
+Kombo yang disimpan mungkin berisi objek `routes` yang kuncinya adalah kemampuan API. Setiap rute memiliki daftar target, strategi, dan konfigurasi runtime. `models`, `strategy`, dan `config` tingkat atas tetap merupakan paket Chat yang kompatibel dengan versi lama; kombo lama tanpa `routes` terus berfungsi tidak berubah.
 
-Kunci rute yang didukung adalah `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
-`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
-`audio-translations`, dan `audio-generation`. Proyeksi endpoint dilakukan sebelum pemilihan kredensial,
-penilaian, atau dispatch. Referensi kombinasi bertingkat memilih rute kombinasi turunan untuk kapabilitas yang sama.
+Kunci rute yang didukung adalah `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations`, dan `audio-generation`. Proyeksi titik akhir terjadi sebelum pemilihan kredensial, penilaian, atau pengiriman. Referensi kombo bertingkat memilih rute kombo anak untuk kemampuan yang sama.
 
-`POST /v1/music/generations` dan `POST /v1/ocr` menerima nama kombinasi dalam `model`. Endpoint
-native yang kompatibel dengan ElevenLabs, `POST /v1/music`, juga menerima nama kombinasi dalam `model_id`, tetapi setiap
-target yang dapat digunakan pada endpoint native tersebut harus berupa model musik ElevenLabs agar kontrak respons biner
-tetap dipertahankan. `POST /v1/sound-generation` menerima kombinasi `audio-generation` dalam `model_id` dengan
-batasan biner native yang sama. Gunakan `/v1/music/generations` untuk penyedia musik yang heterogen.
+`POST /v1/music/generations` dan `POST /v1/ocr` menerima nama kombo di `model`. `POST /v1/music` asli yang kompatibel dengan ElevenLabs juga menerima nama kombo di `model_id`, tetapi setiap target yang dapat digunakan pada titik akhir asli tersebut harus berupa model musik ElevenLabs sehingga kontrak respons binernya dipertahankan. `POST /v1/sound-generation` menerima kombo `audio-generation` di `model_id` di bawah batasan biner asli yang sama. Gunakan `/v1/music/generations` untuk penyedia musik yang heterogen.
 
-**Pemilihan otomatis:** tanpa `provider`, penyedia termurah dengan koneksi yang dikonfigurasi akan dijalankan
-terlebih dahulu dan penyedia termurah berikutnya menjadi failover. Penyedia pilihan terakhir gratis (`duckduckgo-free`)
-hanya digunakan ketika tidak ada hal lain yang dikonfigurasi. SearXNG yang di-host sendiri dianggap telah dikonfigurasi
-setelah koneksinya menyimpan `baseUrl` nyata (bukan default katalog `http://localhost:8888/search`): penyedia tersebut
-kemudian diberi peringkat sebagai penyedia $0 di atas penyedia yang menggunakan kunci, dengan penyedia ber-kunci termurah
-sebagai failover, termasuk ketika SearXNG merespons 400, 401, 403, atau 404. `baseUrl` yang bukan URL `http(s)` valid
-atau yang mengarah ke alamat metadata cloud tidak dihitung. Koneksi SearXNG yang menyimpan token hanya diberi peringkat
-seperti ini untuk `https://` atau `http://` loopback. Untuk `http://` jarak jauh biasa, koneksi tersebut tidak pernah
-menjadi failover dan tetap menjadi pilihan terakhir, digunakan hanya ketika tidak ada penyedia lain yang dikonfigurasi
-atau ketika diminta berdasarkan nama, sehingga token memang dikirim dalam teks biasa dalam kedua kasus tersebut.
+**Pilih otomatis:** tanpa `provider`, penyedia termurah dengan koneksi terkonfigurasi berjalan terlebih dahulu dan yang termurah berikutnya adalah failover. Penyedia pilihan terakhir gratis (`duckduckgo-free`) hanya digunakan ketika tidak ada hal lain yang dikonfigurasi. SearXNG yang dihosting sendiri dihitung sebagai dikonfigurasi setelah koneksinya menyimpan `baseUrl` asli (bukan default katalog `http://localhost:8888/search`): ia kemudian diberi peringkat sebagai penyedia $0 di depan penyedia yang dikunci, dengan penyedia dengan kunci termurah sebagai failover, termasuk ketika SearXNG menjawab 400, 401, 403, atau 404. `baseUrl` yang bukan `http(s)` URL yang valid atau yang menunjuk ke alamat metadata cloud tidak dihitung. Koneksi SearXNG yang menyimpan token diberi peringkat dengan cara ini hanya di atas `https://` atau loopback `http://`. Melalui `http://` biasa jarak jauh, ini tidak pernah merupakan failover dan tetap menjadi pilihan terakhir, hanya digunakan ketika tidak ada penyedia lain yang dikonfigurasi atau ketika diminta berdasarkan nama, sehingga ia mengirimkan token dalam teks jelas dalam dua kasus tersebut.
 
-### `provider_options` Exa dan Tavily
+### Exa dan Tavily `provider_options`
 
-Exa dan Tavily membaca kolom khusus provider dari bag bernamespace:
-`provider_options.exa` (atau `provider_options["exa-search"]`) dan `provider_options.tavily`
-(atau `provider_options["tavily-search"]`). Hanya kunci di bawah yang diteruskan. Masing-masing
-diperiksa terhadap skema Zod-nya sendiri di `open-sse/handlers/search/providerOptionsPassthrough.ts`,
-dan kunci dengan tipe yang salah akan dihapus. Kunci lainnya diabaikan, termasuk auth, base URL,
-`stream`, dan `outputSchema`. Kunci datar yang digunakan provider lain (`cx`, `depth`, ...) tetap
-berfungsi seperti sebelumnya.
+Exa dan Tavily membaca kolom khusus penyedia dari tas dengan namespace: `provider_options.exa` (atau `provider_options["exa-search"]`) dan `provider_options.tavily` (atau `provider_options["tavily-search"]`). Hanya kunci di bawah ini yang diteruskan. Masing-masing diperiksa berdasarkan skema Zod nya sendiri di `open-sse/handlers/search/providerOptionsPassthrough.ts`, dan kunci dengan tipe yang salah akan dihapus. Kunci lainnya diabaikan, termasuk auth, base URL, `stream` dan `outputSchema`. Tombol datar yang digunakan oleh penyedia lain (`cx`, `depth`, ...) berfungsi seperti sebelumnya.
 
-| Provider | Kolom tingkat atas                                                                                                                                                                                                                                                                                                                                                        | Bertingkat                                                                                                                                   |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitif datar), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                               | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` digabungkan di atas default `{ text: true, highlights: true }` |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                            |
+| Penyedia | Bidang tingkat atas                                                                                                                                                                                                                                                                                                                                                       | Bersarang                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contoh   | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitif datar), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                               | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` digabungkan dengan `{ text: true, highlights: true }` default |
+| Tavilly  | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                           |
 
-Kolom generik selalu menang: `query`, `max_results`, `filters` (domain), `country`, dan topik
-yang diturunkan dari `search_type`. Pada Exa, `search_type: "news"` mempertahankan
-`category: "news"`. Tavily juga menerima `search_type: "finance"` (`topic: "finance"`).
+Bidang umum selalu menang: `query`, `max_results`, `filters` (domain), `country` dan topik turunan dari `search_type`. Di Exa, `search_type: "news"` menyimpan `category: "news"`. Tavily juga menerima `search_type: "finance"` (`topic: "finance"`).
 
-Biaya pencarian Firecrawl dicatat per blok 10 hasil yang dikembalikan dan telah dimulai, sebesar $0.002 (2
-kredit) per blok, serta minimal satu blok per panggilan
-([penagihan Firecrawl](https://docs.firecrawl.dev/billing)): 11 hasil dikenai biaya $0.004.
+Biaya pencarian Firecrawl dicatat per blok yang dimulai dari 10 hasil yang dikembalikan, sebesar $0,002 (2 sks) per blok dan setidaknya satu blok per panggilan ( [Penagihan Firecrawl](https://docs.firecrawl.dev/billing) ): 11 hasil berharga $0,004.
 
-`time_range` generik kini diteruskan ke kedua provider: Exa mendapatkan `startPublishedDate` (stempel
-waktu ISO), sedangkan Tavily mendapatkan `start_date` (`YYYY-MM-DD`). Tanggal eksplisit di `provider_options`
-akan menggantikan tanggal yang dipetakan.
+`time_range` generik sekarang menjangkau kedua penyedia: Exa mendapat `startPublishedDate` ( cap waktu ISO ) dan Tavily mendapat `start_date` (`YYYY-MM-DD`). Tanggal eksplisit di `provider_options` menggantikan tanggal yang dipetakan.
 
-Hasil Exa tetap menyimpan `id`, `highlights` (setiap highlight, bukan hanya yang pertama yang digunakan sebagai
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities`, dan `extras` di
-`provider_raw`. Hasil Tavily tetap menyimpan `images` dan `favicon`.
+Hasil ujian tetap `id`, `highlights` (setiap sorotan, tidak hanya yang pertama digunakan sebagai `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` dan `extras` di `provider_raw`. Hasil Tavily tetap `images` dan `favicon`.
 
-Biaya pencarian Linkup dicatat sebesar $0.005 untuk `depth` `fast` dan `standard`, serta $0.05 untuk
-`deep` ([harga Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-baik `depth` berasal dari `provider_options` maupun dari pengaturan koneksi.
+Biaya pencarian linkup dicatat sebesar $0,005 untuk `depth` `fast` dan `standard` dan $0,05 untuk `deep` ( [Harga linkup](https://docs.linkup.so/pages/documentation/development/pricing) ), baik `depth` berasal dari `provider_options` atau pengaturan koneksi.
 
-Exa `type: "lite"` (Exa 3.0) menerima kumpulan kolom yang lebih kecil dan menolak seluruh permintaan
-jika kolom lain disetel. Untuk lite, `additionalQueries`, `systemPrompt`, dan setiap kunci `contents`
-kecuali `text` dan `highlights` dihapus sebelum pemanggilan. `subpages`, `subpageTarget`,
-`highlights.numSentences`, dan `highlights.highlightsPerUrl` yang sudah tidak digunakan lagi tidak lagi
-diteruskan.
+Exa `type: "lite"` (Exa 3.0) menerima kumpulan bidang yang lebih kecil dan menolak seluruh permintaan ketika bidang lainnya disetel. Untuk ringan, `additionalQueries`, `systemPrompt` dan setiap kunci `contents` kecuali `text` dan `highlights` dihilangkan sebelum panggilan. `subpages`, `subpageTarget`, `highlights.numSentences` dan `highlights.highlightsPerUrl` yang tidak digunakan lagi tidak lagi diteruskan.
 
-Penghitungan biaya menggunakan registri datar `costPerQuery`, kecuali Exa, yang mengikuti harga Exa
-sendiri: $0.007 per panggilan untuk `auto` (dan `fast` lama) atau $0.004 untuk `lite` (dan
-`instant` lama), mencakup 10 hasil; $0.001 untuk setiap hasil tambahan; dan $0.001 per
-hasil yang dikembalikan jika `contents.summary` disetel. Tavily dicatat sebesar 1 kredit ($0.008) untuk
-`search_depth` `basic`, `fast`, dan `ultra-fast`, serta 2 kredit ($0.016) untuk `advanced`
-([kredit API Tavily](https://docs.tavily.com/documentation/api-credits)). Panggilan dengan
-`auto_parameters: true` yang ditingkatkan Tavily menjadi advanced tetap dicatat sebagai 1 kredit.
+Keenable membaca satu bidang opsional, `objective`, dari `provider_options.keenable` atau `provider_options["keenable-search"]`. Itu dipangkas, dan dihapus ketika kosong atau lebih dari 1.000 karakter; ketika bidang tidak ada, isi permintaan tidak berubah. Lihat [dokumen API Pencarian Keenable](https://docs.keenable.ai/api-reference/search) untuk mengetahui cara menulisnya.
+
+Akuntansi biaya adalah registri datar `costPerQuery`, kecuali Exa, yang mengikuti harga Exa sendiri: $0,007 per panggilan untuk `auto` (dan warisan `fast`) atau $0,004 untuk `lite` (dan warisan `instant`), mencakup 10 hasil; $0,001 untuk setiap hasil selanjutnya; dan $0,001 per hasil yang dikembalikan ketika `contents.summary` disetel. Tavily dicatat pada 1 kredit ($0,008) untuk `search_depth` `basic`, `fast` dan `ultra-fast`, dan 2 kredit ($0,016) untuk `advanced` ( [Tavily API credits](https://docs.tavily.com/documentation/api-credits) ). Panggilan dengan `auto_parameters: true` yang ditingkatkan Tavily ke tingkat lanjut masih dicatat sebesar 1 kredit.
 
 ---
 
@@ -1312,18 +1240,20 @@ Rute manajemen (`/api/*` kecuali auth/login publik ) adalah** bukan** disahkan o
 
 ### Manajemen Penyedia
 
-| Titik akhir                             | Metode                    | Keterangan                                                                                                                                       |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/providers`                        | GET/POST                  | Daftar / buat penyedia                                                                                                                           |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Kelola penyedia                                                                                                                                  |
-| `/api/providers/[id]/test`              | POST                      | Koneksi penyedia uji                                                                                                                             |
-| `/api/providers/[id]/models`            | GET                       | Daftar model penyedia                                                                                                                            |
-| `/api/providers/validate`               | POST                      | Validasi konfigurasi penyedia                                                                                                                    |
-| `/api/providers/bulk`                   | POST                      | Tambahkan kunci API secara massal untuk penyedia ONE                                                                                             |
-| `/api/providers/import`                 | POST                      | Impor penyedia heterogen LIST dari file CSV/JSON yang diurai (#6836); hasil kegagalan parsial per baris                                          |
-| `/api/provider-nodes*`                  | Bermacam-macam            | Manajemen node penyedia                                                                                                                          |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Model khusus dan penggantian per model (tambah, perbarui, hide/show, hapus)                                                                      |
-| `/api/provider-models/validate-and-add` | POST                      | Validasi koneksi ketat yang diautentikasi oleh manajemen dan registrasi model kustom atom; lihat [Validasi model](../guides/MODEL-VALIDATION.md) |
+| Titik akhir                             | Metode                    | Keterangan                                                                                                                                         |
+| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Daftar / buat penyedia                                                                                                                             |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Kelola penyedia                                                                                                                                    |
+| `/api/providers/[id]/test`              | POST                      | Koneksi penyedia uji                                                                                                                               |
+| `/api/providers/[id]/models`            | GET                       | Daftar model penyedia                                                                                                                              |
+| `/api/providers/validate`               | POST                      | Validasi konfigurasi penyedia                                                                                                                      |
+| `/api/providers/bulk`                   | POST                      | Tambahkan kunci API secara massal untuk penyedia ONE                                                                                               |
+| `/api/providers/import`                 | POST                      | Impor penyedia heterogen LIST dari file CSV/JSON yang diurai (#6836); hasil kegagalan parsial per baris                                            |
+| `/api/provider-nodes*`                  | Bermacam-macam            | Manajemen node penyedia                                                                                                                            |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Model khusus dan penggantian per model (tambah, perbarui, hide/show, hapus)                                                                        |
+| `/api/provider-models/validate-and-add` | POST                      | Validasi koneksi ketat yang diautentikasi oleh manajemen dan registrasi model kustom atomik; lihat [Validasi model](../guides/MODEL-VALIDATION.md) |
+
+Untuk Google AI Studio (`gemini`), nama model kustom manual mengubah label tampilan pada model yang cocok di `GET /v1/models` hanya ketika katalog penemuan aktif sudah mengiklankannya. Menambahkan label tidak memublikasikan model yang hilang atau mengubah titik akhir atau batas token yang tersedia.
 
 Untuk model synced/imported, `PUT /api/provider-models` menerima `provider`, `modelId`, dan `maxOutputTokenOverride`: bilangan bulat positif menyetel batas token keluaran manual, dan `null` menghapusnya untuk mengembalikan default. `GET /api/provider-models?provider=<provider>` mengembalikan nilai-nilai ini dalam `modelOutputOverrides`, termasuk model tanpa baris model khusus. Penggantian ini menggunakan kemampuan `max_output_tokens` waktu proses dan bertahan saat sinkronisasi ulang model. Halaman penyedia yang kompatibel dengan OpenAI menawarkan kontrol edit/clear yang sama dan menandai model dengan dukungan visi eksplisit.
 
@@ -1403,7 +1333,7 @@ Implementasi: `getResolvedModelCapabilitiesWithLimitSources()` di `src/lib/model
 | `expiresAt`                                 | ISO 8601 tanggalwaktu atau `null`                                         | `null` menghapus masa berlakunya                                                                                                                                                                                                                                                   |
 | `modelAccessMode`                           | `all` \| `restricted`                                                     | `allowedModels` harus kosong ketika modenya adalah `all`                                                                                                                                                                                                                           |
 | `allowedModels`, `blockedModels`            | array string, hingga 1000                                                 |                                                                                                                                                                                                                                                                                    |
-| `allowedCombos`                             | array string, hingga 500                                                  | Gerbang yang kombinasi kuncinya dapat dipanggil; model langsung diatur oleh `modelAccessMode` / `allowedModels`                                                                                                                                                                    |
+| `allowedCombos`                             | array string, hingga 500                                                  | Gerbang yang kombinasi kuncinya dapat dipanggil; model langsung diatur oleh `modelAccessMode` / `allowedModels`. Di luar titik akhir obrolan, pemetaan model-ke-kombo tidak mengecualikan model dari `allowedModels`                                                               |
 | `connectionAccessMode`                      | `all` \| `restricted`                                                     | `allowedConnections` harus kosong saat `restricted` dan kosong saat `all`                                                                                                                                                                                                          |
 | `allowedConnections`                        | array UUIDs, hingga 100                                                   |                                                                                                                                                                                                                                                                                    |
 | `allowAutoCombos`                           | boolean                                                                   | `false` menolak permintaan model `auto/*` dengan kunci ini; kunci yang tidak pernah menyetelnya diperbolehkan                                                                                                                                                                      |
@@ -1476,13 +1406,15 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/video/runtime` | GET        | Pemeriksaan loopback tepercaya yang ketat sebelum manajemen auth/probe; ketersediaan dan versi FFmpeg/ffprobe yang sudah disanitasi (tanpa toko)                                                                                                                                                                                                                                                               |
 | `/api/modality-bridge/video/extract` | POST       | Broker byte loopback tepercaya internal yang diautentikasi; 50 masukan MiB, keluaran queue/32 MiB terbatas, kapasitas `503`, pemutusan `499`, batas waktu `504` ; bukan unggahan publik API                                                                                                                                                                                                                    |
 
+Respons kesehatan manajemen mencakup `resourcePressure` dengan tingkat keparahan dan alasan penjaga, rasio memori sampel terbaru dan nilai PSI `avg10`, jumlah sampel berkelanjutan, dan ambang batas efektif.
+
 ### Penelusuran bingkai video
 
 `GET /api/v1/video-bridge/drilldown` membaca pegangan buram terikat penyewa yang dikembalikan di `x-omniroute-video-drilldown` setelah permintaan Video Bridge yang disetujui secara eksplisit. Baik pembacaan maupun `DELETE` selalu memerlukan kunci API yang valid dan izin `modalityBridgeVideoDrilldownRemoteEnabled` independen dari operator. Retensi produksi juga memerlukan `modalityBridgeVideoDrilldownEnabled` dan `drilldown: true` per bagian yang ketat. Jika kunci memiliki daftar titik akhir yang tidak kosong, kunci tersebut harus menyertakan `video` untuk GET dan DELETE, baik pemanggil menggunakan `/v1` atau `/api/v1`.
 
 permintaan GET : diperlukan `handle`; opsional `variant` (`preview`, `standard`, `detail`), `limit` (1–8; warisan `frames` diterima tetapi tidak dapat digabungkan dengan `limit`), `page` berbasis nol, dan `start`/`end` detik. Jika kedua batas fokus diberikan, `end` harus lebih besar dari `start`. kunci kueri Duplicate/unknown ditolak. Respons yang berhasil berisi `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, dan opsional `focusWindow`; JSON no-store dibatasi pada 32 MiB termasuk Base64. Output yang terlalu besar menghasilkan 413; meminta lebih sedikit frame.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` mengembalikan `{ "removed": 0|1 }`. GETs yang tidak diketahui, kadaluwarsa, dan lintas kunci adalah respons 404 yang tidak dapat dibedakan; cross-key DELETE tidak dapat menghapus entri pemilik. Akses yang dinonaktifkan mengembalikan 403, otentikasi missing/invalid 401, kueri tidak valid 400, pembatalan 499 dan kesalahan sementara 503. Penanganan bersifat proses lokal, kedaluwarsa setelah sepuluh menit, dan tidak dapat bertahan jika dimulai ulang. Pegangan baru menggunakan `v1.` ditambah token Base64URL acak 32-byte; hanya hash token yang dipertahankan. Token 64-hex lama tetap dapat dibaca secara sintaksis untuk kompatibilitas. Lihat [pagar pembatas Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) untuk mengetahui detail izin, kuota, dan derivasi varian.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` mengembalikan `{ "removed": 0|1 }`. GETs yang tidak diketahui, kadaluwarsa, dan lintas kunci adalah respons 404 yang tidak dapat dibedakan; cross-key DELETE tidak dapat menghapus entri pemilik. Akses yang dinonaktifkan mengembalikan 403, otentikasi missing/invalid 401, kueri tidak valid 400, pembatalan 499 dan kesalahan sementara 503. Penanganan bersifat proses lokal, kedaluwarsa setelah sepuluh menit, dan tidak dapat bertahan jika dimulai ulang. Pegangan baru menggunakan `v1.` ditambah token Base64URL acak 32-byte; hanya hash token yang dipertahankan. Token 64-hex lama tetap dapat dibaca secara sintaksis untuk kompatibilitas. Lihat [pagar pembatas Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) untuk mengetahui detail persetujuan, kuota, dan derivasi varian.
 
 ### Cadangan & Export/Import
 
@@ -1498,6 +1430,10 @@ permintaan GET : diperlukan `handle`; opsional `variant` (`preview`, `standard`,
 | `/api/db-backups/exportAll` | GET    | Unduh cadangan lengkap sebagai arsip .tar.gz                                     |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` dan `/api/settings/export-json` membagikan setiap kredensial yang disimpan, sehingga memerlukan sesi dasbor atau CLI lokal (atau login dinonaktifkan). kunci API dari cakupan apa pun dan token akses `oma_` dapatkan `403`. Pemulihan memiliki batas yang sama: `POST /api/db-backups/import` (termasuk `dryRun=true` ), `POST /api/db-backups` (pemulihan berdasarkan id) dan `POST /api/settings/import-json` menggantikan database atau pengaturan langsung, sehingga kredensial mesin juga mendapatkan `403` di sana; `omniroute sync import` mengirimkan kredensial CLI lokal. Begitu juga dengan `DELETE /api/db-backups` (memangkas cadangan yang disimpan) dan `PATCH /api/db-backups` (pengaturan retensi: nilai yang dipertahankan mendorong pemangkasan otomatis setelah setiap pencadangan). Mendaftar (`GET`) dan membuat cadangan manual (`PUT`) mempertahankan autentikasi manajemen biasa.
+
+Server menyiapkan satu ekspor database dalam satu waktu. Saat salinan sedang dipersiapkan untuk `/api/db-backups/export` atau `/api/db-backups/exportAll`, permintaan ke salah satu akan mendapat `429` dengan `Retry-After: 60` dan isi `{ "error": "Another database export is already running" }`. Batasnya berakhir saat file siap dikirim, bukan saat pengunduhan selesai. `/api/settings/export-json` tidak memiliki batasan seperti itu.
+
+Satu-satunya pengecualian untuk "setiap kredensial yang disimpan" adalah rahasia kunci API milik sistem (`source = "system"`): dua unduhan basis data menggantikannya dengan penanda non-rahasia, dan pengaturan JSON ekspor tidak menyertakan kunci tersebut. Oleh karena itu, memulihkan file yang diunduh membuat kunci sistem tidak dapat digunakan; memulihkan cadangan server berdasarkan id (`POST /api/db-backups`) menyimpannya.
 
 ### Sinkronisasi Awan
 
@@ -1583,7 +1519,7 @@ Titik akhir ini mencerminkan format GeminiAPI untuk klien yang mengharapkan komp
 | Titik akhir              | Metode | Keterangan                                                        |
 | ------------------------ | ------ | ----------------------------------------------------------------- |
 | `/api/init`              | GET    | Mulai layanan sinkronisasi latar belakang (autentikasi manajemen) |
-| `/api/tags`              | GET    | Tag model yang kompatibel dengan Ollama (untuk klien Ollama )     |
+| `/api/tags`              | GET    | Daftar tag Ollama tetap yang lama; gunakan `/v1/api/tags`         |
 | `/api/restart`           | POST   | Memicu restart server dengan baik                                 |
 | `/api/shutdown`          | POST   | Memicu penutupan server dengan baik                               |
 | `/api/system/env/repair` | POST   | Perbaiki variabel lingkungan penyedia OAuth                       |
@@ -1638,6 +1574,8 @@ Rute manajemen khusus loopback (admin autentikasi). Mengembalikan versi yang ber
 - `releaseChannel` — npm saluran dari build yang sedang berjalan: `nightly` untuk versi `-nightly.*`, `next` untuk pra-rilis lainnya (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` untuk versi stabil dari jurusan yang lebih lama dari `channels.latest`, jika tidak `latest`. Aturan yang sama seperti `scripts/release/dist-tag.mjs`, yang mengambil tag dist npm pada waktu publikasi.
 - `channels` — menerbitkan kepala setiap dist-tag, dari `npm view omniroute dist-tags` (registrasi HTTP fallback), di-cache dengan TTL 10 menit yang sama dengan `latest`. `latest` selalu ada (kembali ke bidang `latest`, lalu `"unavailable"`); `next`, `nightly` dan `lts` hanya muncul jika dist-tag itu ada. Permintaan `Cache-Control: no-cache` menyegarkan kedua pencarian.
 
+Dengan `MANAGED_UPDATE_ROLLBACK_ENABLED` aktif, `GET /api/system/version?operationId=<uuid>` mengembalikan keputusan tahan lama dari pembaruan yang dikelola (auth manajemen, `Cache-Control: no-store`; 400 untuk id yang salah format, 404 untuk yang tidak diketahui). `status` adalah `running`, `updated`, `rolled-back`, `manual-recovery` atau `unsupported`, dengan `phase`, dua versi, `runningVersion`, dan, untuk `manual-recovery`, `snapshotPath` dan `recovery.steps`. `POST` yang cocok menjawab `202` dengan `operationId` tersebut ketika host berada dalam cakupan (instal npm global pada Linux di bawah layanan yang dikelola CLI); jika tidak, ia akan berperilaku seperti sebelumnya. Lihat `docs/guides/CLI-INTEGRATIONS.md` untuk aliran dan batasnya.
+
 Model saluran (`latest` = v3 hingga 4.0 GA, `next` = rc, `nightly` = `develop` build, `lts` = v3 patch setelah 4.0 GA) dijelaskan dalam `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
@@ -1650,10 +1588,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkripsikan file audio menggunakan penyedia STT yang dikonfigurasi. Segmen jalur pertama
-memilih penyedia native (`openai/…`, `deepgram/…`). Gateway yang
-mengekspor ulang model milik vendor lain menggunakan ID berkualifikasi
+Transkripsikan file audio menggunakan penyedia STT yang dikonfigurasi. Segmen path
+pertama memilih penyedia native (`openai/…`, `deepgram/…`). Gateway yang
+mengekspor ulang model dari vendor lain menggunakan id berkualifikasi
 (`openrouter/deepgram/nova-3`).
+
+Pilih **Codex Transcribe (OAuth)** di tab **Speech to Text**, atau kirim
+`model=cx/transcribe` (`codex/transcribe` juga berfungsi). OmniRoute menggunakan
+kembali koneksi OAuth Codex yang sudah ada dan mengirim rekaman ke endpoint
+transkripsi internal ChatGPT.
+
+> **Endpoint tidak resmi.** Ini bukan API OpenAI yang terdokumentasi. Audio dikirim ke
+> OpenAI menggunakan akun OAuth Codex (melalui proksi yang dikonfigurasi untuk koneksi tersebut), dan
+> endpoint ini dapat berubah atau berhenti berfungsi tanpa pemberitahuan. Fitur ini bersifat opsional berdasarkan model saja:
+> `cx/transcribe` tidak pernah dipilih secara otomatis. Gunakan hanya untuk audio yang Anda berwenang
+> kirim ke OpenAI.
+
+Model ini menerima `file` multipart berukuran hingga 25 MiB dan durasi 120 detik. `response_format` opsional
+adalah `json` (default, dengan field `text`) atau `text`. Bahasa,
+prompt, timestamp, dan format subtitle tidak didukung. FFmpeg mengonversi
+audio secara lokal menjadi WAV PCM16 mono 16 kHz. FFmpeg harus tersedia di `PATH`: image Docker
+default tidak menyertakannya, jadi lakukan build dengan `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Tanpa FFmpeg, permintaan akan gagal dengan status 503.
 
 **Permintaan:**
 
@@ -1664,7 +1620,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-**Tanggapan:**
+**Respons:**
 
 ```json
 {
@@ -1675,20 +1631,20 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Contoh ID model:** `openai/whisper-1` (memerlukan kunci OpenAI),
+**Contoh id model:** `openai/whisper-1` (memerlukan kunci OpenAI),
 `openrouter/deepgram/nova-3` (memerlukan kunci OpenRouter),
-`deepgram/nova-3` (memerlukan kunci native Deepgram). Permintaan
-`deepgram/nova-3` tanpa kualifikasi **tidak** menggunakan OpenRouter.
+`deepgram/nova-3` (memerlukan kunci Deepgram native). Permintaan
+`deepgram/nova-3` tanpa prefix tidak menggunakan OpenRouter.
 
 **Format yang didukung:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripsi mode file melalui WebSocket
-Gemini Live (memerlukan kunci API Gemini). Unggahan dikonversi menjadi PCM mono 16 kHz dengan `ffmpeg`
-(`ffmpeg` harus tersedia di `PATH`, kecuali file tersebut sudah berupa WAV PCM mono 16 kHz), dialirkan ke sesi, dan
-teks final dikembalikan sebagai `{ "text": "..." }`. Kolom formulir `language` dan `prompt` opsional
-diteruskan. Batasan: unggahan di atas 25 MiB atau audio yang telah didekode dengan durasi lebih dari 10 menit menghasilkan
-`413`; konversi yang berjalan lebih dari 60 dtk dihentikan dan menghasilkan `504`. Kunci API hanya dikirim
-dalam header `x-goog-api-key`, tidak pernah dalam URL WebSocket.
+Gemini Live (memerlukan kunci API Gemini). Upload dikonversi menjadi PCM mono 16 kHz dengan `ffmpeg`
+(harus tersedia di `PATH`, kecuali file sudah berupa WAV PCM mono 16 kHz), dialirkan ke sesi, dan
+teks final dikembalikan sebagai `{ "text": "..." }`. Field formulir `language` dan `prompt` opsional
+diteruskan. Batasan: upload di atas 25 MiB atau audio hasil dekode yang lebih panjang dari 10 menit akan
+menghasilkan `413`; konversi yang berjalan lebih dari 60 detik akan dihentikan dan menghasilkan `504`. Kunci API
+dikirim hanya di header `x-goog-api-key`, tidak pernah di URL WebSocket.
 
 ---
 
@@ -1697,29 +1653,36 @@ dalam header `x-goog-api-key`, tidak pernah dalam URL WebSocket.
 Untuk klien yang menggunakan format API Ollama:
 
 ```bash
-# Endpoint chat (format Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Pencantuman model (format Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-Permintaan secara otomatis diterjemahkan antara format Ollama dan format internal.
+`GET /api/tags` pada dasarnya adalah warisan. Ia mengembalikan daftar sampel tetap (`open-sse/config/ollamaModels.ts`), bukan katalog model, dan berada di tingkat rute manajemen, sehingga kunci inferensi API tidak mengotorisasinya. klien Ollama harus menggunakan `/v1/api/tags`.
 
-## Alias VS Code Bertoken / Tanpa Header
+Atur basis Ollama URL ke `https://your-host.example/v1` dan kirim `Authorization: Bearer YOUR_API_KEY` ke daftar model dari katalog yang sama dengan `/v1/models`.
 
-Gunakan alias ini ketika integrasi tidak dapat menyisipkan header `Authorization` dan memerlukan kunci API yang disematkan dalam URL dasar.
+Permintaan secara otomatis diterjemahkan antara Ollama dan format internal.
+
+## Kode VS yang diberi token / Alias Tanpa Header
+
+Gunakan alias ini ketika integrasi tidak dapat memasukkan header `Authorization` dan memerlukan kunci API yang tertanam di basis URL.
 
 ```bash
-# Alias katalog bergaya OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# Alias chat bergaya OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Alias bergaya Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
@@ -1735,9 +1698,9 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 Catatan:
 
-- Alias bertoken menggunakan kembali handler yang sama seperti `/v1/*` dan `/api/tags`; bentuk respons tetap identik.
-- Utamakan `Authorization: Bearer ...` jika klien mendukung header khusus.
-- Token berbasis URL dapat muncul dalam log reverse proxy, riwayat browser, dan telemetri di luar OmniRoute. Perlakukan token tersebut sebagai opsi kompatibilitas, bukan mode autentikasi default.
+- Alias tag Ollama dan `/v1/api/tags` yang diberi token menggunakan katalog model yang sama.
+- Lebih suka `Authorization: Bearer ...` setiap kali klien mendukung header khusus.
+- Token berbasis URL mungkin muncul di log proksi terbalik, riwayat browser, dan telemetri di luar OmniRoute. Perlakukan mereka sebagai opsi kompatibilitas, bukan mode otentikasi default.
 
 ---
 
@@ -1764,10 +1727,10 @@ GET /api/telemetry/summary
 ## Anggaran
 
 ```bash
-# Dapatkan status anggaran untuk semua kunci API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Tetapkan atau perbarui anggaran
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1781,7 +1744,9 @@ Content-Type: application/json
 }
 ```
 
-> **Catatan skema** (`setBudgetSchema`): `apiKeyId` wajib diisi; setidaknya salah satu dari `dailyLimitUsd`, `weeklyLimitUsd`, atau `monthlyLimitUsd` harus lebih besar dari nol. Kolom opsional: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk lama `{keyId, limit, period}` mengembalikan `400 Bad Request`.
+> **Catatan skema** (`setBudgetSchema`): `apiKeyId` diperlukan; setidaknya salah satu dari `dailyLimitUsd`, `weeklyLimitUsd`, atau `monthlyLimitUsd` harus lebih besar dari nol. Bidang opsional: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk warisan `{keyId, limit, period}` mengembalikan `400 Bad Request`.
+
+> Setiap batas di atas nol diterapkan pada periodenya masing-masing (hari, minggu mulai Senin, bulan kalender; UTC, digeser `resetTime`). `resetInterval` memilih periode ringkasan dan laporan peringatan. Satu aturan lama masih berlaku di atas: ketika `resetInterval` adalah `weekly` atau `monthly` dan batas periode tersebut adalah nol, `dailyLimitUsd` juga dicocokkan dengan pembelanjaan seluruh periode. `Retry-After` permintaan yang ditolak adalah pengaturan ulang batas penolakannya; ketika beberapa melakukannya, yang terbaru.
 
 ## Batas Token
 
@@ -2386,18 +2351,18 @@ Perbandingan Shadow / A-B penyedia **bukan permukaan REST mandiri** — perbandi
 
 ---
 
-## Guardrail
+## Pagar pembatas
 
-Periksa guardrail runtime (deteksi PII, deteksi injeksi prompt, penghubungan vision). Guardrail berjalan pada setiap permintaan; opt-out per-panggilan dilakukan melalui header permintaan `x-omniroute-disabled-guardrails` — tidak ada permukaan enable/disable yang tersimpan secara persisten.
+Periksa pagar pembatas runtime (deteksi PII, deteksi injeksi cepat, penghubungan penglihatan). Pagar pembatas dijalankan berdasarkan setiap permintaan; penyisihan per panggilan adalah melalui header permintaan `x-omniroute-disabled-guardrails` (tidak mematikan `prompt-injection` dalam mode `block` ) — tidak ada permukaan enable/disable yang bertahan.
 
-| Method | Path                   | Description                                                                                            |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/guardrails`      | Daftar guardrail yang terdaftar beserta statusnya (nama / diaktifkan / prioritas)                      |
-| POST   | `/api/guardrails/test` | Jalankan pipeline prapanggilan secara dry-run pada input contoh — body: `{input, disabledGuardrails?}` |
+| Metode | Jalur                  | Keterangan                                                                                         |
+| ------ | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| GET    | `/api/guardrails`      | Cantumkan pagar pembatas yang terdaftar dan statusnya (nama / diaktifkan / prioritas)              |
+| POST   | `/api/guardrails/test` | Jalankan kering pipeline pra-panggilan melalui contoh input — body: `{input, disabledGuardrails?}` |
 
-**Auth:** Memerlukan sesi manajemen.
+**Otentikasi:** Membutuhkan sesi manajemen.
 
-Lihat [Keamanan > Guardrail](../security/GUARDRAILS.md) untuk detail selengkapnya.
+Lihat [Keamanan > Pagar Pembatas](../security/GUARDRAILS.md) untuk detail selengkapnya.
 
 ---
 

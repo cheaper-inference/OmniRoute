@@ -1,8 +1,7 @@
 "use client";
 
 import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
-import { useEffect, useState } from "react";
-import Input from "@/shared/components/Input";
+import { WebhookUrlField } from "./WebhookUrlField";
 
 export interface SlackConfig {
   webhookUrl: string;
@@ -12,69 +11,21 @@ interface SlackConfigFormProps {
   value: SlackConfig;
   onChange: (v: SlackConfig) => void;
   t: (key: string) => string;
+  /** Set by a refused Next: an untouched form is not flagged for being empty. */
+  showRequired?: boolean;
 }
 
-type UrlState = "idle" | "checking" | "ok" | "blocked" | "invalid";
-
-export function SlackConfigForm({ value, onChange, t }: SlackConfigFormProps) {
-  const [urlState, setUrlState] = useState<UrlState>("idle");
-
-  useEffect(() => {
-    const url = value.webhookUrl.trim();
-    const controller = new AbortController();
-    const delay = url ? 600 : 0;
-    const timer = setTimeout(async () => {
-      if (!url) {
-        setUrlState("idle");
-        return;
-      }
-      setUrlState("checking");
-      try {
-        const res = await fetch("/api/webhooks/validate-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-          signal: controller.signal,
-        });
-        const data = await res.json().catch(() => ({}));
-        setUrlState(data.valid ? "ok" : data.reason === "blocked_private" ? "blocked" : "invalid");
-      } catch {
-        if (!controller.signal.aborted) setUrlState("invalid");
-      }
-    }, delay);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [value.webhookUrl]);
-
-  const urlHint =
-    urlState === "checking"
-      ? t("validateUrl.checking")
-      : urlState === "ok"
-        ? t("validateUrl.ok")
-        : urlState === "blocked"
-          ? t("validateUrl.blockedPrivate")
-          : urlState === "invalid" && value.webhookUrl.trim()
-            ? t("validateUrl.invalidUrl")
-            : "";
-
+export function SlackConfigForm({ value, onChange, t, showRequired }: SlackConfigFormProps) {
   return (
     <div className="space-y-4">
-      <Input
-        label={t("slack.webhookUrl")}
+      <WebhookUrlField
         value={value.webhookUrl}
-        onChange={(e) => onChange({ webhookUrl: e.target.value })}
+        onChange={(webhookUrl) => onChange({ webhookUrl })}
+        label={t("slack.webhookUrl")}
         placeholder={t("slack.webhookUrlPlaceholder")}
-        error={urlHint && urlState !== "ok" && urlState !== "checking" ? urlHint : undefined}
-        hint={
-          <>
-            {urlHint && (urlState === "ok" || urlState === "checking") && (
-              <span className={`block ${urlState === "ok" ? "text-success" : ""}`}>{urlHint}</span>
-            )}
-            <span className="block">{t("slack.webhookUrlHint")}</span>
-          </>
-        }
+        hint={t("slack.webhookUrlHint")}
+        showRequired={showRequired}
+        t={t}
       />
       <Disclosure className="rounded-lg border border-border bg-bg-subtle">
         <DisclosureTrigger>{t("slack.tutorial")}</DisclosureTrigger>

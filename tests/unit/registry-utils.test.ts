@@ -180,6 +180,12 @@ test("buildAuthHeaders: returns x-api-key header", () => {
   assert.deepEqual(headers, { "x-api-key": "custom-key" });
 });
 
+test("buildAuthHeaders: returns x-goog-api-key header", () => {
+  const provider = { ...MOCK_REGISTRY.nvidia, authHeader: "x-goog-api-key", authType: "apikey" };
+  const headers = buildAuthHeaders(provider, "google-key");
+  assert.deepEqual(headers, { "x-goog-api-key": "google-key" });
+});
+
 test("buildAuthHeaders: returns x-gladia-key header for Gladia", () => {
   const provider = { ...MOCK_REGISTRY.nvidia, authHeader: "x-gladia-key", authType: "apikey" };
   const headers = buildAuthHeaders(provider, "gladia-key-123");
