@@ -190,6 +190,8 @@ test("normalizer applies domain filters and rejects malformed envelopes", () => 
     out.results.map((r: { url: string }) => r.url),
     ["https://docs.example.com/c"]
   );
+  // Epochal bills every returned row, including rows the domain filter drops here.
+  assert.equal(out.billedResults, 3);
 
   for (const bad of [{}, { results: null }, { results: "nope" }, null]) {
     assert.throws(() => normalizeEpochalSearchResponse(bad, assert.fail), /invalid response/);

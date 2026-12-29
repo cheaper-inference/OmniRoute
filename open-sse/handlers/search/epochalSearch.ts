@@ -122,6 +122,8 @@ function toEpochalItem(row: unknown): {
 
 /**
  * Normalize an Epochal Live Search payload, keeping `published_at` and filtering domains.
+ * `billedResults` counts every upstream row — what Epochal charges for — so extra-result
+ * pricing still applies when a row is dropped here.
  * @param data - Raw parsed JSON from Epochal.
  * @param makeResult - Shared result factory from handlers/search.ts.
  * @param domainFilter - Optional caller domain include/exclude filter.
@@ -130,17 +132,18 @@ export function normalizeEpochalSearchResponse(
   data: unknown,
   makeResult: MakeResult,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: null } {
+): { results: SearchResult[]; totalResults: null; billedResults: number } {
   const now = new Date().toISOString();
   const results: SearchResult[] = [];
   // A malformed include must still restrict results, as with the other adapters.
   const matchesDomain = createDomainFilter(domainFilter);
+  const rows = epochalResultRows(data);
 
-  for (const row of epochalResultRows(data)) {
+  for (const row of rows) {
     const item = toEpochalItem(row);
     if (!item || !matchesDomain(item.url)) continue;
     results.push(makeResult(EPOCHAL_SEARCH_PROVIDER_ID, item, results.length, now));
   }
 
-  return { results, totalResults: null };
+  return { results, totalResults: null, billedResults: rows.length };
 }
