@@ -155,6 +155,12 @@ export function withSupportedReasoningLevels<T extends Record<string, unknown>>(
   return { ...model, supported_reasoning_levels: [...tiers] };
 }
 
+/** {@link withSupportedReasoningLevels} over the whole catalog, before it is paged. */
+export function withListReasoningLevels<T extends Record<string, unknown>>(models: T[]): T[] {
+  const listedIds = new Set<unknown>(models.map((model) => model.id));
+  return models.map((model) => withSupportedReasoningLevels(model, listedIds));
+}
+
 /**
  * The name a synced row should carry: its own published name, unless the static
  * registry already names the model (the registry name keeps winning, as before).

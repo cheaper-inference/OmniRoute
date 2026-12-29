@@ -54,7 +54,7 @@ import {
 import {
   maybeOmitCatalogModelName,
   withCatalogDisplayName,
-  withSupportedReasoningLevels,
+  withListReasoningLevels,
 } from "./catalogHelpers";
 import { labelCatalogModelNames } from "./catalogProviderLabel";
 import { applyCatalogPage, catalogJsonResponse, parseCatalogPage } from "./catalogPagination";
@@ -583,16 +583,12 @@ export async function finalizeCatalogResponse(
   const capabilityResolutionSnapshot =
     enrichmentSnapshot?.capabilityResolutionSnapshot ?? createModelCapabilityResolutionSnapshot();
   const enriched: Array<Record<string, unknown>> = [];
-  const listedIds = new Set<unknown>(finalModels.map((model) => model.id));
   const catYIELD_EVERY = 5;
   let catEnrichCount = 0;
   for (const model of finalModels) {
     let listedModel: Record<string, unknown>;
     if (model.owned_by === "combo") {
-      listedModel = withSupportedReasoningLevels(
-        maybeOmitCatalogModelName(model, includeModelNames),
-        listedIds
-      );
+      listedModel = maybeOmitCatalogModelName(model, includeModelNames);
     } else {
       const snapshot = { ...enrichmentSnapshot, capabilityResolutionSnapshot };
       const entry = withRoutedModelTokenLimits(
@@ -606,10 +602,7 @@ export async function finalizeCatalogResponse(
         : entry;
       listedModel = normalizeCatalogEntryPricing(listedModel, enrichmentSnapshot);
       listedModel = withCatalogDisplayName(listedModel);
-      listedModel = withSupportedReasoningLevels(
-        maybeOmitCatalogModelName(listedModel, includeModelNames),
-        listedIds
-      );
+      listedModel = maybeOmitCatalogModelName(listedModel, includeModelNames);
     }
     enriched.push(withoutNonPositiveTokenLimits(listedModel));
     catEnrichCount++;
@@ -648,7 +641,7 @@ export async function finalizeCatalogResponse(
   // A launch session whose view has `serve.shape: "codex"` gets this envelope without any
   // codex header; an openai-shape view never gains it from the view.
   const page = parseCatalogPage(request);
-  const paged = applyCatalogPage(orderedModels, page);
+  const paged = applyCatalogPage(withListReasoningLevels(orderedModels), page);
   const responseBody: Record<string, unknown> = {
     object: "list",
     data: paged.models,
