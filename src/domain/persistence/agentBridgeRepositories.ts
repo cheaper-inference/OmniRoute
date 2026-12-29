@@ -60,8 +60,8 @@ export interface AgentBridgeBypassRepository {
   listUserPatterns(): Promise<string[]>;
   /**
    * Atomically replaces every user row with `patterns`, all stamped with one
-   * timestamp. Default rows are untouched; a collision rolls the whole
-   * replacement back and leaves the previous user rows in place.
+   * timestamp. Default rows are untouched; a repeated pattern is stored once
+   * and one that is already a default is skipped.
    */
   replaceUserPatterns(patterns: string[]): Promise<void>;
   /** Inserts missing defaults only; an existing pattern (any source) is kept. */

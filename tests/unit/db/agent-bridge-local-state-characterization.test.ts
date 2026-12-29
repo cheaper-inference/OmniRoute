@@ -242,18 +242,18 @@ test("bypass: replace swaps only user rows and stamps one shared timestamp", () 
   assert.equal(bypass.getAllBypassPatterns().length, 1);
 });
 
-test("bypass: replace is atomic when a pattern collides", () => {
+test("bypass: replace stores a repeated pattern once and skips one that is a default", () => {
   bypass.seedDefaultBypassPatterns(["taken.example"]);
-  bypass.replaceUserBypassPatterns(["kept.example"]);
+  bypass.replaceUserBypassPatterns(["old.example"]);
 
-  assert.throws(() => bypass.replaceUserBypassPatterns(["a.example", "a.example"]));
-  assert.deepEqual(bypass.getUserBypassPatterns(), ["kept.example"]);
+  bypass.replaceUserBypassPatterns(["a.example", "a.example"]);
+  assert.deepEqual(bypass.getUserBypassPatterns(), ["a.example"]);
 
-  assert.throws(() => bypass.replaceUserBypassPatterns(["b.example", "taken.example"]));
-  assert.deepEqual(bypass.getUserBypassPatterns(), ["kept.example"]);
+  bypass.replaceUserBypassPatterns(["b.example", "taken.example"]);
+  assert.deepEqual(bypass.getUserBypassPatterns(), ["b.example"]);
   assert.deepEqual(
     bypass.getAllBypassPatterns().map((row) => `${row.source}:${row.pattern}`),
-    ["default:taken.example", "user:kept.example"]
+    ["default:taken.example", "user:b.example"]
   );
 });
 

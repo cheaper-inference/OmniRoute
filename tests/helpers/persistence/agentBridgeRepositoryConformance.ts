@@ -84,8 +84,8 @@ export function registerAgentBridgeRepositoriesConformance(
     );
     assert.deepEqual(await bypass.listUserPatterns(), ["u1.example", "u2.example"]);
 
-    await assert.rejects(bypass.replaceUserPatterns(["n.example", "z.example"]));
-    assert.deepEqual(await bypass.listUserPatterns(), ["u1.example", "u2.example"]);
+    await bypass.replaceUserPatterns(["n.example", "n.example", "z.example"]);
+    assert.deepEqual(await bypass.listUserPatterns(), ["n.example"]);
 
     await bypass.replaceUserPatterns([]);
     assert.deepEqual(await bypass.listUserPatterns(), []);
