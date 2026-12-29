@@ -2650,6 +2650,7 @@ function ComboFormModal({
   const switchCapability = useCallback(
     (endpoint: ComboEndpoint) => {
       if (endpoint === activeEndpoint) return;
+      ++resetSortGenerationRef.current;
       capabilityDraftsRef.current[activeEndpoint] = {
         models: models as ComboStep[],
         strategy,
@@ -2675,7 +2676,9 @@ function ComboFormModal({
       );
       setSortMethod(nextSort);
       sortMethodRef.current = nextSort;
-      setBuilderStage(next.models.length > 0 ? "strategy" : "steps");
+      setBuilderStage((current) =>
+        current === "steps" || next.models.length === 0 ? "steps" : "strategy"
+      );
       setBuilderError("");
       setManualModelError("");
     },
@@ -2735,7 +2738,11 @@ function ComboFormModal({
           COMBO_ENDPOINTS.filter((endpoint) => (nextDrafts[endpoint]?.models.length ?? 0) > 0)
         )
       );
-      setActiveEndpoint("chat");
+      const initialEndpoint =
+        COMBO_ENDPOINTS.find((endpoint) => nextDrafts[endpoint]?.models.length) ?? "chat";
+      const initialDraft = nextDrafts[initialEndpoint] ?? nextChat;
+      setActiveEndpoint(initialEndpoint);
+      if (nextCombo && initialDraft.models.length > 0) setBuilderStage("steps");
       const nextDefaults =
         nextCombo || comboDefaults
           ? {
@@ -2743,41 +2750,42 @@ function ComboFormModal({
             }
           : {};
       const nextConfig =
-        Object.keys(nextChat.config).length > 0
-          ? sanitizeComboRuntimeConfig(nextChat.config)
+        Object.keys(initialDraft.config).length > 0
+          ? sanitizeComboRuntimeConfig(initialDraft.config)
           : sanitizeComboRuntimeConfig(
               Object.fromEntries(Object.entries(nextDefaults).filter(([key]) => key !== "strategy"))
             );
 
       // Validate persisted enum; tolerate hand-edited DB values.
-      const loadedMethod = normalizeSortMethod(nextChat.config?.modelSort?.method);
+      const loadedMethod = normalizeSortMethod(
+        (initialDraft.config?.modelSort as { method?: unknown } | undefined)?.method
+      );
       // Generation guard so a stale score fetch can't clobber the next combo.
       const myGen = ++resetSortGenerationRef.current;
       setSortMethod(loadedMethod);
       sortMethodRef.current = loadedMethod;
       setName(nextCombo?.name || "");
       setDescription(nextCombo?.description || "");
-      // Branch so only one setModels runs (no raw-then-sorted double set).
-      // Score branch is async; guard with generation + cancelled from the caller's effect.
+      // Show the saved route immediately; an async score sort may only reorder that unchanged draft.
       if (loadedMethod === "manual") {
-        setModels(nextChat.models);
+        setModels(initialDraft.models);
       } else if (loadedMethod === "score") {
-        const base = nextChat.models;
+        const base = initialDraft.models;
+        setModels(base);
         fetchProviderRankings()
           .then((rk) => sortComboStepsByScore(base, rk))
           .then((sorted) => {
             if (resetSortGenerationRef.current !== myGen) return;
-            setModels(sorted as typeof base);
+            setModels((current) => (current === base ? (sorted as typeof base) : current));
           })
           .catch(() => {
-            if (resetSortGenerationRef.current !== myGen) return;
-            setModels(base);
+            // The persisted order is already visible.
           });
       } else {
-        const base = nextChat.models;
+        const base = initialDraft.models;
         setModels(sortComboStepsSync(base, loadedMethod));
       }
-      setStrategy(nextChat.strategy);
+      setStrategy(initialDraft.strategy);
       setConfig(nextConfig);
       setShowAdvanced(isExpertMode);
       setNameError("");
@@ -3551,6 +3559,7 @@ function ComboFormModal({
 
   const handleSortChange = async (next: SortMethod) => {
     if (!isValidSortMethod(next)) return;
+    const myGen = ++resetSortGenerationRef.current;
     setSortMethod(next);
     sortMethodRef.current = next;
     setConfig((prev) => ({ ...prev, modelSort: { method: next } }));
@@ -3564,6 +3573,7 @@ function ComboFormModal({
         // previous models if the rankings fetch fails (mirrors load path).
         const snapshot = (modelsRef.current ?? models) as ComboStep[];
         const sorted = await sortComboStepsByScore(snapshot, rankings);
+        if (resetSortGenerationRef.current !== myGen) return;
         setModels(sorted as typeof models);
       } catch {
         // Keep previous models; same silent-fallback precedent as load path.
