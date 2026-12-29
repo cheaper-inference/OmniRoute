@@ -3,13 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b206",
+    "batchId": "b207",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b206-53f808397829",
-    "candidateSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
-    "baseSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-    "treeSha": "cc914c58ff732fccfdc1caf94982490d2b02ae2e",
+    "candidateRef": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
+    "candidateSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+    "baseSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+    "treeSha": "2cc3e8c2724ed02a3722f97319c98779184bf87c",
     "prs": [
+      {
+        "n": 20189,
+        "head": "c4d87f04fdc3a7def4eb01500b1733d95dfae606",
+        "title": "fix(sse): normalize required counters in final Responses usage",
+        "author": "mauar82",
+        "labeledAt": "2026-12-29T20:29:06Z"
+      },
+      {
+        "n": 24695,
+        "head": "772ec4905fbd0c00ab13f909ff096b8613307db8",
+        "title": "refactor: simplify badge criteria checks and exercise threshold behavior",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:29:22Z"
+      },
+      {
+        "n": 24696,
+        "head": "74a80fdd2c3dfc60caa557ea743e607fe7c3b213",
+        "title": "refactor: narrow log export initialization errors and cover read-only operation and runner failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:29:37Z"
+      },
+      {
+        "n": 24697,
+        "head": "77f3a5aa31624f678a6bd39f689768956f23d377",
+        "title": "refactor: share Obsidian settings handling and test sync failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:29:54Z"
+      },
+      {
+        "n": 24698,
+        "head": "db01d92e1f6eec4c6e1de74041ce40b81cd50ae2",
+        "title": "test: exercise provider display values in call logs and usage analytics",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:30:10Z"
+      },
+      {
+        "n": 24699,
+        "head": "588283b7ec8b7ecbb379b9db2b7b0fe8446e0a25",
+        "title": "refactor: narrow Zai stream termination reasons and cover network failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:30:25Z"
+      },
+      {
+        "n": 24700,
+        "head": "32dc54e5580dd341c7c6b86404f96c69a25fee14",
+        "title": "refactor: simplify output repair in the Devin executor",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:30:42Z"
+      },
+      {
+        "n": 24701,
+        "head": "f6da6a11e3b8acfe99f0ed763b762df635cd8d45",
+        "title": "test: cover chat admission settings and root layout metadata types",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:31:00Z"
+      },
+      {
+        "n": 24702,
+        "head": "eb1e18ca97628f94606b09f7c959de21d391ee2b",
+        "title": "refactor: narrow radar catalog entries and verify tool output",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:31:16Z"
+      },
+      {
+        "n": 24703,
+        "head": "15a0f8cebb48639240ebe12fcffa461db0704fdb",
+        "title": "test: exercise CLI setup previews and catalog and configuration serialization",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:31:32Z"
+      },
+      {
+        "n": 24704,
+        "head": "641ac4abbbfe199403367e45e68b2f48b557e5ba",
+        "title": "refactor: simplify memory engine status rows and type playground state",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:31:49Z"
+      },
+      {
+        "n": 24705,
+        "head": "1e1cb5c693a40b4206a0219692e49d3fab85c5f2",
+        "title": "test: type CLI backup manifests and packaging fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T20:32:10Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T20:39:03.523Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e094a34ad774b8dbddaa95135d756ecea799142b",
+    "chainPrs": [
       {
         "n": 24606,
         "head": "4eca244825b306104ecd96319f7e647b4ae30c91",
@@ -17,14 +108,16 @@
         "author": "drewbitt",
         "labeledAt": "2026-12-29T20:26:19Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T20:28:36.809Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+      "ref": "omni-queue/release-v3.8.57/b206-53f808397829",
+      "status": "green",
+      "startedAt": "2026-12-29T20:28:36.809Z",
+      "signatures": []
+    },
     {
       "baseSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
       "ref": "omni-queue/release-v3.8.57/b205-e094a34ad774",
@@ -87,108 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-29T17:24:37.244Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
-      "ref": "omni-queue/release-v3.8.57/b196-5576882d8fde",
-      "status": "green",
-      "startedAt": "2026-12-29T16:50:27.062Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 207,
-    "ciRuns": 210,
-    "landedPrs": 843,
-    "landedBatches": 169,
+    "batchSeq": 208,
+    "ciRuns": 211,
+    "landedPrs": 844,
+    "landedBatches": 170,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T23:10:43.550Z",
-      "type": "flaky-rerun",
-      "batchId": "b159",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
-      "detail": "re-running the failed jobs of b159 once (Gate / Quality, Fast Quality Gates) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52405740304"
-    },
-    {
-      "at": "2026-12-28T23:22:38.105Z",
-      "type": "checks-red",
-      "batchId": "b159",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "cancelled"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / Quality",
-        "Fast Quality Gates"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680",
-      "suspects": []
-    },
-    {
-      "at": "2026-12-28T23:22:38.106Z",
-      "type": "bisect-split",
-      "batchId": "b159",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
-      "detail": "segment of 11 red: a round of its prefixes next",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
-    },
     {
       "at": "2026-12-28T23:23:30.692Z",
       "type": "batch-started",
@@ -3799,20 +3805,118 @@
       ],
       "sha": "53f8083978299b08c4c59c0fd73769b3eb313587",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52612013149"
+    },
+    {
+      "at": "2026-12-29T20:57:00.549Z",
+      "type": "land-blessed",
+      "batchId": "b206",
+      "prs": [
+        24606
+      ],
+      "sha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52612013149"
+    },
+    {
+      "at": "2026-12-29T20:57:03.626Z",
+      "type": "landed",
+      "batchId": "b206",
+      "prs": [
+        24606
+      ],
+      "sha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52612013149"
+    },
+    {
+      "at": "2026-12-29T20:58:14.986Z",
+      "type": "batch-started",
+      "batchId": "b208",
+      "prs": [
+        24726,
+        23780,
+        24612,
+        24728,
+        24190,
+        24731
+      ],
+      "sha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+      "detail": "6 PR(s) on 568372b2eeb6; window 12; stacked on b207, compared with e094a34ad774",
+      "labeledAt": {
+        "23780": "2026-12-29T20:39:58Z",
+        "24190": "2026-12-29T20:46:04Z",
+        "24612": "2026-12-29T20:41:15Z",
+        "24726": "2026-12-29T20:39:41Z",
+        "24728": "2026-12-29T20:45:06Z",
+        "24731": "2026-12-29T20:52:49Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52612013149"
     }
   ],
-  "updatedAt": "2026-12-29T20:56:58.301Z",
+  "updatedAt": "2026-12-29T20:58:16.649Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T20:38:06.612Z",
+  "lastFullReadAt": "2026-12-29T20:57:09.314Z",
   "stack": [
     {
-      "batchId": "b207",
-      "candidateRef": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
-      "candidateSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
-      "baseSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+      "batchId": "b208",
+      "candidateRef": "omni-queue/release-v3.8.57/b208-d9ef8db3e551",
+      "candidateSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+      "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
       "compareSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-      "treeSha": "2cc3e8c2724ed02a3722f97319c98779184bf87c",
+      "treeSha": "31d90113b3974432e24eb75c09da40a905680de4",
       "prs": [
+        {
+          "n": 24726,
+          "head": "ef21663048f288ce71992bf8467d85da48bc5935",
+          "title": "refactor(sse): move the revoked-refresh and compression outcome blocks out of chatCore",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:39:41Z"
+        },
+        {
+          "n": 23780,
+          "head": "52d0c5fb3731a33b8292feb413d7b1b4943550d1",
+          "title": "fix(sse): auto-recover quota_preflight cooldowns across all providers and record window name",
+          "author": "insoln",
+          "labeledAt": "2026-12-29T20:39:58Z"
+        },
+        {
+          "n": 24612,
+          "head": "fdf424bc38a98dd22b899b7fa3df1fc995b555ab",
+          "title": "fix(combo): keep a conversation in progress on its model in auto combos",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:41:15Z"
+        },
+        {
+          "n": 24728,
+          "head": "2c0ec7fd8efacc2f52772a52d7f63f123bb435b4",
+          "title": "chore(models): derive the catalog permission digest through the shared helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:45:06Z"
+        },
+        {
+          "n": 24190,
+          "head": "91ff8e3b181d7a4cfe4d27345b254c091901596b",
+          "title": "feat(docker): add APK_PROXY build-arg for the apk install steps",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-29T20:46:04Z"
+        },
+        {
+          "n": 24731,
+          "head": "03389e02956a9f7a87691d10533e678c8c2a45f6",
+          "title": "fix(dashboard): show the quota pool status of its fullest window",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:52:49Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24606,
+          "head": "4eca244825b306104ecd96319f7e647b4ae30c91",
+          "title": "feat(search): add Epochal Search and Fetch provider",
+          "author": "drewbitt",
+          "labeledAt": "2026-12-29T20:26:19Z"
+        },
         {
           "n": 20189,
           "head": "c4d87f04fdc3a7def4eb01500b1733d95dfae606",
@@ -3898,21 +4002,8 @@
           "labeledAt": "2026-12-29T20:32:10Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 24606,
-          "head": "4eca244825b306104ecd96319f7e647b4ae30c91",
-          "title": "feat(search): add Epochal Search and Fetch provider",
-          "author": "drewbitt",
-          "labeledAt": "2026-12-29T20:26:19Z"
-        }
-      ],
-      "startedAt": "2026-12-29T20:39:03.523Z",
+      "startedAt": "2026-12-29T20:58:08.836Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T20:56:58.301Z"
-  }
+  ]
 }
