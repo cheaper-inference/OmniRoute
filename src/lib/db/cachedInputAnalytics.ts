@@ -35,8 +35,45 @@ export function getCachedInputAnalytics(
   byModel: Array<CachedInputMeasurement & { model: string }>;
   byProviderModel: Map<string, CachedInputMeasurement>;
 } {
-  const { unifiedSource, unifiedParams } = source;
-  const db = getDbInstance();
+  const measurements = getDbInstance()
+    .prepare<MeasurementRow & { kind: number }>(measurementsSql(source.unifiedSource))
+    .all(source.unifiedParams);
+  const summary = measurements.find((row) => row.kind === 0);
+  const rows = measurements.filter((row) => row.kind === 1);
+  const filteredHistoryMissing = keyFilteredHistoryMissing(options);
+  const modelOf = (row: MeasurementRow) => normalizeModel((row.model ?? "unknown").toLowerCase());
+  const models = new Map<string, MeasurementTotal & { model: string }>();
+  for (const row of rows) {
+    const model = modelOf(row);
+    const existing = models.get(model) ?? {
+      model,
+      ...emptyMeasurement(filteredHistoryMissing),
+    };
+    models.set(model, addMeasurement(existing, row));
+  }
+  const providerRows = measurements.filter((row) => row.kind === 2);
+  const byProviderModel = new Map<string, MeasurementTotal>();
+  for (const row of providerRows) {
+    const key = `${(row.provider ?? "unknown").toLowerCase()}:${modelOf(row)}`;
+    const existing = byProviderModel.get(key) ?? emptyMeasurement(filteredHistoryMissing);
+    byProviderModel.set(key, addMeasurement(existing, row));
+  }
+  return {
+    summary: summaryMeasurement(summary, filteredHistoryMissing),
+    byModel: Array.from(models.values(), boundMeasurement),
+    byProviderModel: new Map(
+      Array.from(byProviderModel, ([key, row]) => [key, boundMeasurement(row)])
+    ),
+  };
+}
+
+/** The column's total, or NULL when any row could not prove its value. */
+function provenTotalSql(column: string): string {
+  return `CASE WHEN COUNT(${column}) = COUNT(*) THEN TOTAL(${column}) END`;
+}
+
+/** The whole window (kind 0), each model (kind 1) and each provider and model (kind 2). */
+function measurementsSql(unifiedSource: string): string {
   const unknownCount = cacheReadUnknownCountSql(
     "cached_input_tokens",
     "COALESCE(SUM(cached_input_unknown_requests), 0)",
@@ -60,9 +97,7 @@ export function getCachedInputAnalytics(
     COALESCE(MIN(cachedInputTokensComplete), 1) = 1
       AND TOTAL(cachedInputTokens) <= ${Number.MAX_SAFE_INTEGER} as cachedInputTokensComplete,
     ${provenTotalSql("unclassifiedInputTokens")} as unclassifiedInputTokens`;
-  const measurements = db
-    .prepare<MeasurementRow & { kind: number }>(
-      `
+  return `
     WITH provider_model AS MATERIALIZED (
       SELECT provider, model, ${columns}
       FROM ${unifiedSource} AS _u
@@ -78,52 +113,23 @@ export function getCachedInputAnalytics(
       unclassifiedInputTokens
     FROM provider_model
     ORDER BY kind, provider, model
-    `
-    )
-    .all(unifiedParams);
-  const summary = measurements.find((row) => row.kind === 0);
-  const rows = measurements.filter((row) => row.kind === 1);
-  const filteredHistoryMissing = keyFilteredHistoryMissing(options);
-  const modelOf = (row: MeasurementRow) => normalizeModel((row.model ?? "unknown").toLowerCase());
-  const models = new Map<string, MeasurementTotal & { model: string }>();
-  for (const row of rows) {
-    const model = modelOf(row);
-    const existing = models.get(model) ?? {
-      model,
-      ...emptyMeasurement(filteredHistoryMissing),
-    };
-    models.set(model, addMeasurement(existing, row));
-  }
-  const providerRows = measurements.filter((row) => row.kind === 2);
-  const byProviderModel = new Map<string, MeasurementTotal>();
-  for (const row of providerRows) {
-    const key = `${(row.provider ?? "unknown").toLowerCase()}:${modelOf(row)}`;
-    const existing = byProviderModel.get(key) ?? emptyMeasurement(filteredHistoryMissing);
-    byProviderModel.set(key, addMeasurement(existing, row));
-  }
+    `;
+}
+
+function summaryMeasurement(
+  row: MeasurementRow | undefined,
+  filteredHistoryMissing: boolean
+): CachedInputMeasurement & { unclassifiedInputTokens?: number } {
+  const unclassified = filteredHistoryMissing ? null : row?.unclassifiedInputTokens;
   return {
-    summary: {
-      ...unclassifiedMeasurement(summary?.unclassifiedInputTokens ?? null, filteredHistoryMissing),
-      cachedInputTokens: summary?.cachedInputTokens ?? null,
-      knownFreshInputTokens: summary?.knownFreshInputTokens ?? 0,
-      cachedInputTokensComplete:
-        !filteredHistoryMissing && Boolean(summary?.cachedInputTokensComplete ?? true),
-    },
-    byModel: Array.from(models.values(), boundMeasurement),
-    byProviderModel: new Map(
-      Array.from(byProviderModel, ([key, row]) => [key, boundMeasurement(row)])
-    ),
+    ...(Number.isSafeInteger(unclassified) && unclassified > 0
+      ? { unclassifiedInputTokens: unclassified }
+      : {}),
+    cachedInputTokens: row?.cachedInputTokens ?? null,
+    knownFreshInputTokens: row?.knownFreshInputTokens ?? 0,
+    cachedInputTokensComplete:
+      !filteredHistoryMissing && Boolean(row?.cachedInputTokensComplete ?? true),
   };
-}
-
-/** The column's total, or NULL when any row could not prove its value. */
-function provenTotalSql(column: string): string {
-  return `CASE WHEN COUNT(${column}) = COUNT(*) THEN TOTAL(${column}) END`;
-}
-
-function unclassifiedMeasurement(value: number | null, historyMissing: boolean) {
-  if (historyMissing || value === null || !Number.isSafeInteger(value) || value <= 0) return {};
-  return { unclassifiedInputTokens: value };
 }
 
 function emptyMeasurement(filteredHistoryMissing: boolean): MeasurementTotal {
