@@ -846,8 +846,11 @@ env > default, read once per request), `handleChat` opens one vault per client
 request (`src/lib/pii/requestTokenVaultScope.ts`) and passes it to the pre-call
 pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
 such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
-validated (GDPR/POPIA) and custom rules alike. The nonce is 8 random uppercase
+validated (GDPR/POPIA) and custom rules alike. By default the nonce is 8 random uppercase
 letters per request, and the same value gets the same token within the request.
+Deterministic mode requires a usable `PII_TOKEN_SECRET`. After trimming, it must
+contain at least 16 characters and two distinct characters. Otherwise the vault
+uses a random nonce. See the caching note below.
 Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
 without a vault and keep the placeholders.
 
@@ -858,19 +861,29 @@ without a vault and keep the placeholders.
   with a recomputed `Content-Length`. Content and reasoning text and tool-call
   arguments are restored. Error bodies (4xx/5xx) keep the tokens.
 - Failures stay private: if minting fails or the vault refuses a value (1000
-  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  entries, 256 UTF-8 bytes per value, 64 KiB in total), the placeholder is written
   instead; a token the vault cannot resolve, or a restore that fails, stays
   literal and only a count is logged. The vault holds no timers and no global
   state; it is cleared when the response stream ends, is cancelled or errors.
-- When a request minted tokens, memory extraction, the idempotency save and both
-  semantic-cache writes are skipped, because no later request could resolve
-  those tokens. In call logs the provider request and response carry tokens; the
+- Requests that mint tokens skip memory extraction, the idempotency save and
+  both semantic-cache writes.
+  In call logs the provider request and response carry tokens; the
   logged client request body is still the raw client input, as with plain
   redaction.
-- Tokens use a per-request random nonce, so the prompt prefix changes on every
-  turn: provider-side prompt caching does not hit for masked turns, and a token
-  that comes back in a later turn (for example via `previous_response_id`)
-  belongs to an old request and stays literal.
+- With the default random nonce, the prompt prefix changes on every turn, so
+  provider-side prompt caching does not hit for masked turns, and a token that
+  comes back in a later turn (for example via `previous_response_id`) belongs to
+  an old request and stays literal.
+- With `PII_TOKEN_MODE=deterministic` and a usable secret, the same value and
+  label can produce the same surrogate across requests. A stable prefix can
+  improve provider-side prompt caching. The trade-off is linkability
+  inside `PII_TOKEN_SCOPE` (default `global`): the upstream can tell that two
+  requests contain the same value, though not what the value is. The secret is a
+  PII key — anyone holding it can confirm a guessed value against logged
+  surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 
