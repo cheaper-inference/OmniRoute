@@ -38,6 +38,7 @@ test("mode:head n:2 returns first 2 lines", async () => {
   const res = await route.POST(makeReq({ hash, mode: "head", n: 2 }));
   assert.equal(res.status, 200);
   const json = blockResponse.parse(await res.json());
+  assert.equal(json.found, true);
   assert.equal(json.block, "x1\nx2 ERR");
 });
 
@@ -46,6 +47,7 @@ test("mode:stats returns correct line count", async () => {
   const res = await route.POST(makeReq({ hash, mode: "stats" }));
   assert.equal(res.status, 200);
   const json = blockResponse.parse(await res.json());
+  assert.equal(json.found, true);
   const stats = blockStats.parse(JSON.parse(json.block));
   assert.equal(stats.lines, 4);
 });
@@ -55,6 +57,7 @@ test("mode:grep with ReDoS pattern is rejected and sanitized", async () => {
   const res = await route.POST(makeReq({ hash, mode: "grep", pattern: "(a+)+$" }));
   assert.equal(res.status, 200);
   const json = errorResponse.parse(await res.json());
+  assert.ok(json.error.trim(), "expected an error for the rejected pattern");
   assert.ok(!json.error.includes("at /"), "error must be sanitized");
 });
 
@@ -63,5 +66,6 @@ test("no mode returns the whole block (backward-compat)", async () => {
   const res = await route.POST(makeReq({ hash }));
   assert.equal(res.status, 200);
   const json = blockResponse.parse(await res.json());
+  assert.equal(json.found, true);
   assert.equal(json.block, BLOCK);
 });
