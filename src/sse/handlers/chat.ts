@@ -32,13 +32,7 @@ import {
 export { buildClientRawRequest, resolveDispatchClientRawRequest };
 import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
-import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
-import {
-  resolvePreviousResponseState,
-  withStoredHistory,
-} from "@/lib/db/responsesContinuationStore";
-import { resolveContinuation } from "@/lib/db/responsesContinuationStoreOwn";
-import { resolveItemReferences } from "@/lib/db/responsesOutputItems";
+import { withStoredHistory } from "@/lib/db/responsesContinuationStore";
 import { normalizeResponsesPreviousResponseIdMode } from "@omniroute/open-sse/utils/responsesStatePolicy.ts";
 import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
 import { resolveRoutingModel, RoutingModelOps } from "./resolveRoutingModel";
@@ -70,9 +64,10 @@ import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo } from "../services/model";
 import {
-  listStoreEnabledConnectionIds,
-  narrowToStoreEnabledConnections,
-  PREVIOUS_RESPONSE_PASSTHROUGH_FIELD,
+  expandItemReferences,
+  findStoredResponse,
+  narrowTargetConnections,
+  passUnresolvedPreviousResponse,
 } from "./chat/previousResponsePassthrough.ts";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
@@ -251,12 +246,7 @@ import { describeCallLimits, readImageRouting } from "./chat/autoRouteImages.ts"
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
 import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
-import {
-  logAdmissionRejection,
-  logHandlerRejection,
-  previousResponseNotFoundRejection,
-  rejectPayload,
-} from "./admissionRejectionLog";
+import { logAdmissionRejection, logHandlerRejection, rejectPayload } from "./admissionRejectionLog";
 
 // Pipeline integration — wired modules
 import { classify429FromError, type FailureKind } from "@/shared/utils/classify429";
@@ -982,29 +972,13 @@ async function handleAdmittedChat(
     typeof (body as { previous_response_id?: unknown }).previous_response_id === "string"
   ) {
     const previousResponseId = (body as { previous_response_id: string }).previous_response_id;
-    const detailedLoggingEnabled = await isDetailedLoggingEnabled();
-    // The own store (RESPONSES_CONTINUATION_STORE_ENABLED) works with call logging off; the
-    // call-log artifact stays the fallback, exactly as before.
-    const stored =
-      resolveContinuation(previousResponseId, apiKeyInfo?.id ?? null) ??
-      (detailedLoggingEnabled
-        ? resolvePreviousResponseState(previousResponseId, apiKeyInfo?.id ?? null)
-        : null);
+    const stored = await findStoredResponse(previousResponseId, apiKeyInfo?.id ?? null);
     // resume flag for the attempt store in handleChatCore (best-effort).
     if (!stored) {
-      // The id may live upstream: keep it for a connection that stores Responses state, and fail
-      // only when no such connection can be selected (checked per target at selection).
-      if (!(await listStoreEnabledConnectionIds(null, apiKeyInfo?.allowedConnections)).length) {
-        return previousResponseNotFoundRejection({
-          path: new URL(request.url).pathname,
-          model: modelStr,
-          requestBody: body ?? null,
-          apiKeyId: apiKeyInfo?.id ?? null,
-          apiKeyName: apiKeyInfo?.name ?? null,
-          correlationId: reqId,
-        });
-      }
-      body = { ...body, [PREVIOUS_RESPONSE_PASSTHROUGH_FIELD]: true };
+      const ctx = { request, model: modelStr, body, apiKeyInfo, correlationId: reqId };
+      const passed = await passUnresolvedPreviousResponse(body, ctx);
+      if ("rejection" in passed) return passed.rejection;
+      body = passed.body;
     } else {
       const deltaInput = Array.isArray((body as { input?: unknown }).input)
         ? (body as { input: unknown[] }).input
@@ -1017,23 +991,7 @@ async function handleAdmittedChat(
     }
   }
 
-  // Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): expand item_reference input items to the output
-  // items this API key was served before. Unknown ids stay and are dropped later, as before.
-  // Skipped in "preserve" mode, like the continuation above: the upstream resolves them itself.
-  if (
-    previousResponseIdMode !== "preserve" &&
-    sourceFormat === FORMATS.OPENAI_RESPONSES &&
-    Array.isArray((body as { input?: unknown }).input)
-  ) {
-    const referenced = resolveItemReferences((body as { input: unknown[] }).input, apiKeyInfo?.id);
-    if (referenced.resolved + referenced.unresolved > 0) {
-      body = { ...body, input: referenced.input };
-      log.info(
-        "CHAT",
-        `item_reference: ${referenced.resolved} expanded, ${referenced.unresolved} not found (dropped)`
-      );
-    }
-  }
+  body = expandItemReferences(body, apiKeyInfo?.id, previousResponseIdMode, sourceFormat);
 
   // KEA-9162: a verified self-hop already passed the outer admission; skip the pressure fuse.
   const internalSelfHop = isInternalAdmissionBypass(request);
@@ -2191,25 +2149,14 @@ async function handleSingleModelChat(
     apiKeyInfo?.allowedQuotas,
     antigravityEffort?.connectionIds
   );
-  const effectiveAllowedConnections = await narrowToStoreEnabledConnections(
-    body,
+  const narrowed = await narrowTargetConnections(
+    { request, model: modelStr, body, apiKeyInfo, correlationId: runtimeOptions.correlationId },
     provider,
     restrictions.allowedConnections,
     runtimeOptions.managedLease?.context.leaseOwnerId
   );
-  if (
-    effectiveAllowedConnections !== restrictions.allowedConnections &&
-    !effectiveAllowedConnections?.length
-  ) {
-    return previousResponseNotFoundRejection({
-      path: new URL(request.url).pathname,
-      model: modelStr,
-      requestBody: body ?? null,
-      apiKeyId: apiKeyInfo?.id ?? null,
-      apiKeyName: apiKeyInfo?.name ?? null,
-      correlationId: runtimeOptions.correlationId,
-    });
-  }
+  if ("rejection" in narrowed) return narrowed.rejection;
+  const effectiveAllowedConnections = narrowed.allowed;
 
   const bypassReason = forceLiveComboTest
     ? "combo live test"

@@ -1,6 +1,13 @@
 import { getActiveExclusiveConnectionLease } from "@/lib/db/exclusiveConnectionLeases";
 import { getProviderConnections } from "@/lib/db/providers";
+import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
+import { resolvePreviousResponseState } from "@/lib/db/responsesContinuationStore";
+import { resolveContinuation } from "@/lib/db/responsesContinuationStoreOwn";
+import { resolveItemReferences } from "@/lib/db/responsesOutputItems";
 import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
+import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
+import * as log from "../../utils/logger";
+import { previousResponseNotFoundRejection } from "../admissionRejectionLog";
 
 /**
  * Server-only marker: the local continuation store could not resolve this `previous_response_id`, so
@@ -42,4 +49,97 @@ export async function narrowToStoreEnabledConnections(
   const ids = await listStoreEnabledConnectionIds(provider, allowedConnections);
   const bound = leaseOwnerId ? getActiveExclusiveConnectionLease(leaseOwnerId)?.connectionId : null;
   return bound ? ids.filter((id) => id === bound) : ids;
+}
+
+type RejectionContext = {
+  request: { url: string };
+  model: string;
+  body: unknown;
+  apiKeyInfo: { id?: string | null; name?: string | null } | null | undefined;
+  correlationId: string | undefined;
+};
+
+/** The 400 answer for a previous_response_id that no store and no connection can serve. */
+export function previousResponseGone(ctx: RejectionContext): Response {
+  return previousResponseNotFoundRejection({
+    path: new URL(ctx.request.url).pathname,
+    model: ctx.model,
+    requestBody: ctx.body ?? null,
+    apiKeyId: ctx.apiKeyInfo?.id ?? null,
+    apiKeyName: ctx.apiKeyInfo?.name ?? null,
+    correlationId: ctx.correlationId,
+  });
+}
+
+/**
+ * The stored turn behind a `previous_response_id`. The own store (RESPONSES_CONTINUATION_STORE_ENABLED)
+ * works with call logging off; the call-log artifact stays the fallback, exactly as before.
+ */
+export async function findStoredResponse(responseId: string, apiKeyId: string | null) {
+  const detailedLoggingEnabled = await isDetailedLoggingEnabled();
+  return (
+    resolveContinuation(responseId, apiKeyId) ??
+    (detailedLoggingEnabled ? resolvePreviousResponseState(responseId, apiKeyId) : null)
+  );
+}
+
+/**
+ * The id is not in any local store. It may live upstream: keep it for a connection that stores
+ * Responses state, and fail only when no such connection can be selected (checked per target at
+ * selection). Returns the marked body, or the 400 answer.
+ */
+export async function passUnresolvedPreviousResponse<T>(
+  body: T,
+  ctx: RejectionContext
+): Promise<{ body: T } | { rejection: Response }> {
+  if (!(await listStoreEnabledConnectionIds(null, ctx.apiKeyInfo?.allowedConnections)).length) {
+    return { rejection: previousResponseGone(ctx) };
+  }
+  return { body: { ...body, [PREVIOUS_RESPONSE_PASSTHROUGH_FIELD]: true } };
+}
+
+/**
+ * Opt-in (RESPONSES_ITEM_REFERENCE_RESOLVE): expand item_reference input items to the output items
+ * this API key was served before. Unknown ids stay and are dropped later, as before. Skipped in
+ * "preserve" mode, like the continuation: the upstream resolves them itself.
+ */
+export function expandItemReferences<T>(
+  body: T,
+  apiKeyId: string | null | undefined,
+  previousResponseIdMode: string,
+  sourceFormat: string
+): T {
+  const input = (body as { input?: unknown } | null)?.input;
+  if (previousResponseIdMode === "preserve" || sourceFormat !== FORMATS.OPENAI_RESPONSES)
+    return body;
+  if (!Array.isArray(input)) return body;
+  const referenced = resolveItemReferences(input, apiKeyId);
+  if (referenced.resolved + referenced.unresolved === 0) return body;
+  log.info(
+    "CHAT",
+    `item_reference: ${referenced.resolved} expanded, ${referenced.unresolved} not found (dropped)`
+  );
+  return { ...body, input: referenced.input };
+}
+
+/**
+ * The routing allowlist of one target, narrowed to store-enabled connections when the request
+ * carries the passthrough marker. `allowed` is null when no connection can serve this target.
+ */
+export async function narrowTargetConnections(
+  ctx: RejectionContext,
+  provider: string,
+  allowedConnections: string[] | null,
+  leaseOwnerId?: string | null
+): Promise<{ allowed: string[] | null } | { rejection: Response }> {
+  const allowed = await narrowToStoreEnabledConnections(
+    ctx.body,
+    provider,
+    allowedConnections,
+    leaseOwnerId
+  );
+  if (allowed !== allowedConnections && !allowed?.length) {
+    return { rejection: previousResponseGone(ctx) };
+  }
+  return { allowed };
 }
