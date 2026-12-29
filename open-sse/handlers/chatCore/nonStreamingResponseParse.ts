@@ -13,6 +13,8 @@
 
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import { extractSSEErrorFrame } from "../sseParser.ts";
+import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
+import { CONNECTION_AUTH_STATUSES } from "../../utils/bareSseError.ts";
 import { readNonStreamingResponseBody } from "./nonStreamingResponseBody.ts";
 import { parseJsonDocumentBehindEventStream } from "./nonStreamingJsonDocument.ts";
 import { isTruncatedStreamBody } from "../sseParser/truncation.ts";
@@ -90,6 +92,12 @@ function logBufferedEventStream(
   }
 }
 
+/** A 401/402/403 after some output is not about the key (the upstream had accepted it): 502. */
+function midStreamStatus(status: number | undefined, body: unknown): number | undefined {
+  const keyAccepted = !isEmptyContentResponse(body);
+  return keyAccepted && CONNECTION_AUTH_STATUSES.has(Number(status)) ? 502 : status;
+}
+
 /**
  * Upstream returned an event stream for a non-streaming client; convert best-effort to JSON.
  * Falls back to a complete JSON document behind the event-stream content type, then to the
@@ -116,7 +124,7 @@ function parseBufferedEventStream(
     return {
       kind: "invalid_sse",
       message: midStreamError.message,
-      status: midStreamError.status,
+      status: midStreamStatus(midStreamError.status, parsedFromSSE?.body),
       looksLikeSSE: true,
       normalizedProviderPayload,
     };
