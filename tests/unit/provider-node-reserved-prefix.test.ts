@@ -317,8 +317,23 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // renderhour is retired at its operator's request. It served media only, so it was never in
   // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
   // Moondream registers id == alias (608 → 609).
-  assert.equal(RESERVED_PREFIX_COUNT, 609);
+  // Clarifai, Lambda AI, Galadriel, CrofAI, PlayHT and the duplicate gitlawb-gmi entry are
+  // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
+  // "clarifai" and "playht" were not reserved before (609 → 611).
+  assert.equal(RESERVED_PREFIX_COUNT, 611);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
+  for (const id of [
+    "clarifai",
+    "lambda-ai",
+    "lambda",
+    "galadriel",
+    "crof",
+    "playht",
+    "gitlawb-gmi",
+    "glb-gmi",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
