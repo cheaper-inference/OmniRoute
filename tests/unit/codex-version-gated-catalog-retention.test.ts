@@ -36,6 +36,7 @@ const GATED = "gpt-9.1-gated";
 const OPEN = "gpt-9.0-open";
 const RETIRED = "gpt-5.4";
 const NEW_LIVE = "gpt-9.2-new";
+const ASTRA = "gpt-6.3-astra";
 
 type ModelsBody = {
   source: string;
@@ -277,4 +278,44 @@ test("model sync reports the removal when only retired rows were stored", async 
   assert.deepEqual(await storedIds(id), []);
   assert.deepEqual(report.removedModelIds, [RETIRED]);
   assert.equal(report.availableModelsCount, 0);
+});
+
+test("a cached read with a pinned old client version does not delete a version-gated model", async () => {
+  process.env.CODEX_CLIENT_VERSION = "0.1.0";
+  resetCodexClientVersionCacheForTests();
+  const id = await seed(catalog());
+  mockUpstreams(() => new Response("down", { status: 503 }));
+
+  assert.deepEqual(ids((await readModels(id)).models), [OPEN]);
+  assert.deepEqual(await storedIds(id), [OPEN, GATED]);
+});
+
+// GPT-6.3 Astra needs recent evidence from the account. Old evidence is hidden, not retired.
+const astraRow = () => storedRow(ASTRA, { discoverySource: "live" });
+
+test("the cleanup of a cached read does not delete stale GPT-6.3 Astra evidence", async () => {
+  const id = await seed([...catalog(), astraRow()]);
+  const before = expireCatalog(id);
+  mockUpstreams(() => new Response("down", { status: 503 }));
+
+  assert.deepEqual(ids((await readModels(id)).models), [OPEN]);
+  assert.deepEqual(await storedIds(id), [ASTRA, OPEN, GATED]);
+  assert.equal(syncedAt(id), before);
+});
+
+test("model sync stores a newly offered GPT-6.3 Astra and keeps the version-gated row", async () => {
+  const id = await seed(catalog());
+  mockUpstreams(() => liveList(OPEN, ASTRA));
+
+  const report = await syncModels(id);
+  assert.deepEqual(await storedIds(id), [ASTRA, OPEN, GATED]);
+  assert.equal(report.storedCatalogKept, true);
+});
+
+test("model sync removes a withdrawn GPT-6.3 Astra and keeps the version-gated row", async () => {
+  const id = await seed([...catalog(), astraRow()]);
+  mockUpstreams(() => liveList(OPEN));
+
+  await syncModels(id);
+  assert.deepEqual(await storedIds(id), [OPEN, GATED]);
 });
