@@ -44,7 +44,7 @@ import {
 
 import { maybeSyncClaudeExtraUsageState } from "../chatCore/telemetryHelpers.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
-import { isEmptyUsage, isEstimatedUsage } from "../../utils/usageTracking.ts";
+import { isEmptyUsage, isEstimatedUsage, routingUsageDetails } from "../../utils/usageTracking.ts";
 
 export {
   shouldUseNativeCodexPassthrough,
@@ -196,6 +196,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     recordNonStreamingUsageStats,
     reportMalformed200,
     reqLogger,
+    routingLabels,
     resolveReportedServiceTier,
     runMemoryExtractionGate,
     runPluginOnResponseHook,
@@ -580,9 +581,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         provider,
         model: billingModel,
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+        ...routingLabels,
         latencyMs: Date.now() - startTime,
         inputTokens: billedUsage?.prompt_tokens,
         outputTokens: billedUsage?.completion_tokens,
+        ...routingUsageDetails(billedUsage),
         cost: failureCost?.costUsd,
         status: err.status,
         connectionId: getCurrentConnectionId(),
@@ -1040,9 +1043,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider,
           model: billingModel,
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          ...routingLabels,
           latencyMs: Date.now() - startTime,
           inputTokens: costUsage?.prompt_tokens,
           outputTokens: costUsage?.completion_tokens,
+          ...routingUsageDetails(costUsage),
           cost: costResult?.costUsd,
           outcome: "guardrail_blocked",
           status: HTTP_STATUS.BAD_REQUEST,
@@ -1174,10 +1179,12 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider: provider || "unknown",
           model: billingModel || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          ...routingLabels,
           latencyMs: Date.now() - startTime,
           ttftMs: null,
           inputTokens: billingModel !== model ? costUsage?.prompt_tokens : null,
           outputTokens: billingModel !== model ? costUsage?.completion_tokens : null,
+          ...routingUsageDetails(billingModel !== model ? costUsage : null),
           cost: billingModel !== model ? costResult?.costUsd : null,
           retries: 0,
           fallbackUsed: false, // combo-level fallback tracked by decisionTrace
@@ -1349,6 +1356,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         provider: provider || "unknown",
         model: billingModel || "unknown",
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+        ...routingLabels,
         latencyMs: Date.now() - startTime,
         ttftMs: null,
         inputTokens:
@@ -1369,6 +1377,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
                   : null;
               })()
             : null,
+        ...routingUsageDetails(usage),
         cost: Number.isFinite(estimatedCost) ? estimatedCost : null,
         retries: 0,
         fallbackUsed: false, // combo-level fallback tracked by decisionTrace
@@ -1468,6 +1477,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider: provider || "unknown",
           model: model || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          ...routingLabels,
           latencyMs: Date.now() - startTime,
           ttftMs: null,
           inputTokens: null,
