@@ -213,6 +213,7 @@ export async function recordNoCredentialsRejection(
     skip.response,
     `No active credentials for provider: ${skip.provider}.`
   );
+  const attribution = chatRejectionAttribution(scope);
   await recordSafely(
     {
       status,
@@ -220,8 +221,8 @@ export async function recordNoCredentialsRejection(
       provider: skip.provider,
       error: errorMsg,
       requestBody: scope.clientRawRequest?.body ?? null,
-      logOnly: !scope.apiKeyInfo?.id,
-      ...chatRejectionAttribution(scope),
+      logOnly: !attribution.apiKeyId,
+      ...attribution,
     },
     "no-credentials rejection"
   );
