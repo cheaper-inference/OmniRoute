@@ -71,6 +71,51 @@ function makeFakeBridge(
   };
 }
 
+/**
+ * POST through the running sidecar with a body that arrives one byte at a time. The connection must
+ * be keep-alive, as in production: with "Connection: close" Go never discards the unread body.
+ */
+function postInPieces(url: string, body: string): Promise<string> {
+  const store = globalThis as Record<symbol, unknown>;
+  const { port, token } = store[Symbol.for("omniroute.antigravityGoTls.endpoint")] as {
+    port: number;
+    token: string;
+  };
+  const agent = new http.Agent({ keepAlive: true });
+  return new Promise<string>((resolve, reject) => {
+    const req = http.request(
+      {
+        agent,
+        hostname: "127.0.0.1",
+        port,
+        path: "/fetch",
+        method: "POST",
+        headers: {
+          "X-Bridge-Token": token,
+          "X-Target-Meta": JSON.stringify({ url, method: "POST", headers: [] }),
+          "Content-Length": String(body.length),
+        },
+      },
+      (res) => {
+        let text = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => (text += chunk));
+        res.on("end", () => resolve(text));
+        res.on("error", reject);
+      }
+    );
+    req.on("error", reject);
+    req.flushHeaders();
+    let sent = 0;
+    const timer = setInterval(() => {
+      req.write(body[sent++]);
+      if (sent < body.length) return;
+      clearInterval(timer);
+      req.end();
+    }, 3);
+  }).finally(() => agent.destroy());
+}
+
 after(async () => {
   setAntigravityGoBridgeForTest(null);
   await stopAntigravityGoBridgeForTest();
@@ -502,6 +547,14 @@ test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streamin
       return;
     }
 
+    if (req.url === "/answers-early") {
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      res.write('data: {"chunk":1}\n\n');
+      req.resume();
+      req.on("end", () => res.end('data: {"chunk":2}\n\n'));
+      return;
+    }
+
     res.writeHead(404);
     res.end("not found");
   });
@@ -543,7 +596,11 @@ test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streamin
       assert.match(sseText, /"chunk":1/);
       assert.match(sseText, /"chunk":2/);
 
-      // 3. connectGuard=public-only blocks loopback target inside Go DialContext
+      // 3. An upstream that answers before it has the whole request: the answer is not cut
+      const earlyText = await postInPieces(`${baseUrl}/answers-early`, "0123456789");
+      assert.match(earlyText, /"chunk":2/);
+
+      // 4. connectGuard=public-only blocks loopback target inside Go DialContext
       await assert.rejects(
         () =>
           cliFetch(`${baseUrl}/gzip-json`, {
@@ -555,7 +612,7 @@ test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streamin
           (err as Error & { code?: string }).code === "ERR_OUTBOUND_HOST_BLOCKED"
       );
 
-      // 4. Pre-aborted AbortSignal rejects cleanly
+      // 5. Pre-aborted AbortSignal rejects cleanly
       const controller = new AbortController();
       controller.abort(new Error("cancelled-by-caller"));
       await assert.rejects(
