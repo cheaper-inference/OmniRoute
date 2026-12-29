@@ -832,6 +832,29 @@ function splitToolCalls(result: ChatGptWebBrowserTurnResult, id: string, tools?:
   return { toolCalls: parsed.toolCalls ?? [], content: parsed.content };
 }
 
+/** Finish a reply that has already started streaming; retries can no longer replace it. */
+function finishStreamedTurn(
+  live: LiveTurn,
+  result: ChatGptWebBrowserTurnResult,
+  tools: unknown[]
+): Promise<Response> {
+  const { toolCalls, content } = splitToolCalls(result, live.id, tools);
+  live.reply.finish(content, toolCalls);
+  return live.reply.opened;
+}
+
+/** Another attempt gets a fresh context on a transient failure, unless the client has text. */
+function canRetryTurn(
+  error: unknown,
+  attempt: number,
+  maxAttempts: number,
+  live: LiveTurn | undefined,
+  signal: AbortSignal | null | undefined
+): boolean {
+  if (attempt >= maxAttempts || live?.reply.started || signal?.aborted) return false;
+  return isRetryableChatGptWebHandshake(error);
+}
+
 export function buildChatGptWebOpenAiResponse(
   model: string,
   result: ChatGptWebBrowserTurnResult,
@@ -1015,11 +1038,7 @@ async function runCleanRoomTurn(
           signal: input.signal,
           onPartial: live && ((partial) => live.reply.push(partial)),
         });
-        if (live?.reply.started) {
-          const { toolCalls, content } = splitToolCalls(result, live.id, prepared.tools);
-          live.reply.finish(content, toolCalls);
-          return live.reply.opened;
-        }
+        if (live?.reply.started) return finishStreamedTurn(live, result, prepared.tools);
         if (
           correctedPrompt === null &&
           attempt < maxAttempts &&
@@ -1035,11 +1054,7 @@ async function runCleanRoomTurn(
         return buildSuccessfulTurnResponse(input, result, prepared.tools, compacted, deps);
       } catch (error) {
         lastError = error;
-        const retryable = isRetryableChatGptWebHandshake(error);
-        // Text that is already with the client cannot be taken back by a retry.
-        if (attempt >= maxAttempts || !retryable || live?.reply.started || input.signal?.aborted) {
-          throw error;
-        }
+        if (!canRetryTurn(error, attempt, maxAttempts, live, input.signal)) throw error;
         // Drop the pooled context so the retry gets a brand-new page and handshake. Safe while
         // this request holds the turn lock: no sibling turn is using the context.
         await releaseBrowserContext(poolKey).catch(() => {});
