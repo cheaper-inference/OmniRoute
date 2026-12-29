@@ -842,13 +842,17 @@ export function createErrorResult(
  * @param {string} message - Error message (without retry info)
  * @param {string} retryAfter - ISO timestamp when earliest account becomes available
  * @param {string} retryAfterHuman - Human-readable retry info e.g. "reset after 30s"
+ * @param {string} [code] - Optional structured code for a SYNTHESIZED answer (e.g.
+ *   credentialCooldownResponse's stored-state echo) so resilience consumers can
+ *   classify it; callers that omit it keep the established bare envelope.
  * @returns {Response}
  */
 export function unavailableResponse(
   statusCode: number,
   message: string,
   retryAfter?: string | number | Date | null,
-  retryAfterHuman?: string
+  retryAfterHuman?: string,
+  code?: string
 ) {
   // #13672 (opt-in): only a concrete future retry time earns a Retry-After header, and the
   // body says whether one existed. Off: legacy header, always present and clamped to >= 1s.
@@ -861,14 +865,20 @@ export function unavailableResponse(
   const msg = safeRetryAfterHuman ? `${safeMessage} (${safeRetryAfterHuman})` : safeMessage;
   // Preserve unavailableResponse's established bare envelope; adding the generic
   // type/code from buildErrorBody would be an unrelated API-shape change. Only a
-  // concrete future hint adds the two structured timing fields.
+  // concrete future hint adds the two structured timing fields, and only an
+  // explicitly passed code adds the code field.
   const retryFields = resolveRetryAfterInstant(retryAfter);
   const error: {
     message: string;
+    code?: string;
     retry_after?: number;
     reset_at?: string;
     retry_after_provenance?: "none" | "signal";
-  } = { message: msg, ...retryFields };
+  } = {
+    message: msg,
+    ...(typeof code === "string" && code.length > 0 ? { code } : {}),
+    ...retryFields,
+  };
   if (provenance) error.retry_after_provenance = retryAfterSec === null ? "none" : "signal";
   const effectiveRetryAfterSec = retryFields?.retry_after ?? retryAfterSec;
   return new Response(JSON.stringify({ error }), {

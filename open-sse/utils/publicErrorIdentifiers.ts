@@ -102,6 +102,12 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "context_length_exceeded",
   "context_window",
   "context_window_exceeded",
+  // credentialCooldownResponse's stored-state echo (all connections cooling →
+  // synthesized 503/502, no upstream dial) carries this code so resilience
+  // consumers classify it request-scoped (REQUEST_SCOPED_UPSTREAM_ERROR_CODES)
+  // instead of re-feeding the model lockout / provider breaker with
+  // synthesized evidence.
+  "credentials_cooldown",
   "credits_exhausted",
   "devin_agentic_error",
   "devin_bridge_not_configured",

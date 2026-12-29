@@ -28,7 +28,11 @@ import {
   isAlibabaModelStudioProvider,
 } from "../alibabaFreeTier.ts";
 import { RateLimitReason } from "../../config/constants.ts";
-import { isProviderCircuitOpenResult, isRequestScopedUpstreamFailure } from "./comboPredicates.ts";
+import {
+  isCredentialsCooldownEcho,
+  isProviderCircuitOpenResult,
+  isRequestScopedUpstreamFailure,
+} from "./comboPredicates.ts";
 import {
   containsModelUnavailableMessage,
   isCloudflareFingerprintRejection,
@@ -56,6 +60,27 @@ import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
 // Connection-level failure statuses: the provider connection itself is likely bad (upstream
 // unreachable, proxy/gateway error), so remaining same-connection targets are skipped.
 const CONNECTION_LEVEL_ERROR_STATUSES = [408, 500, 502, 503, 504, 524];
+
+/**
+ * Whether a failure is excluded from exhaustion marking because it refuses the REQUEST
+ * SHAPE, not the credentials (#14313): every sibling account and model would get the
+ * same verdict, so exhausting the connection/provider would only hide healthy legs.
+ *
+ * One carve-out: the credentials_cooldown echo (the all-credentials-cooling answer
+ * synthesized from stored state, no upstream dial) is request-scoped for the resilience
+ * WRITES — no model lockout, no provider breaker, no connection-cooldown ratchet, the
+ * cooldown already exists — but it IS exhaustion evidence for this walk: every remaining
+ * target of the same provider would hit the same cooldown wall and synthesize the same
+ * echo, so the walk keeps fast-skipping them (exactly what the bare synthesis did before
+ * the echo carried its public code).
+ */
+function excludesExhaustion(
+  requestScopedFailure: boolean,
+  structuredError?: { code?: string | null; type?: string | null }
+): boolean {
+  if (isCredentialsCooldownEcho(structuredError)) return false;
+  return requestScopedFailure || isRequestScopedUpstreamFailure(structuredError);
+}
 
 // Auth-level failure statuses: the provider's credentials are invalid/expired (401) or
 // forbidden (403). When the failing target carries a connectionId, only that connection's
@@ -417,8 +442,7 @@ export function applyComboTargetExhaustion(
     // (`requestScopedFailure || isRequestScopedUpstreamFailure`); without the same guard
     // here a request-scoped 401/403 marked the connection exhausted and skipped every
     // remaining same-connection target of the request.
-    !opts.requestScopedFailure &&
-    !isRequestScopedUpstreamFailure(structuredError) &&
+    !excludesExhaustion(opts.requestScopedFailure, structuredError) &&
     provider &&
     provider !== "unknown"
   ) {
@@ -525,7 +549,7 @@ function isProviderQuotaExhausted(
   return (
     Boolean(provider && provider !== "unknown") &&
     !isLocalCooldown &&
-    !(requestScopedFailure || isRequestScopedUpstreamFailure(structuredError)) &&
+    !excludesExhaustion(requestScopedFailure, structuredError) &&
     !hasPerModelQuota(provider as string, rawModel) &&
     !(canonicalProvider === "claude" && isClaudeMinuteRateLimitText(errorText)) &&
     (isProviderExhaustedReason(fallbackResult) ||
@@ -720,8 +744,7 @@ function markConnectionLevelExhaustion(
     provider === "unknown" ||
     !CONNECTION_LEVEL_ERROR_STATUSES.includes(result.status) ||
     isProviderCircuitOpenResult(result, errorText) ||
-    requestScopedFailure ||
-    isRequestScopedUpstreamFailure(structuredError) ||
+    excludesExhaustion(requestScopedFailure, structuredError) ||
     isExplicitModelCapacityFailure(result.status, errorText, rawModel) ||
     // #5085: empty-content 502 is a healthy connection returning no body — model-level, not
     // connection-level. Don't exhaust the provider; let the remaining legs (incl. same-provider)

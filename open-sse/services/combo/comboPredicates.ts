@@ -465,9 +465,38 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // restricted key then parked the lane for every unrestricted key during a
   // quota-wall window. Request-scoped: the combo only skips this one target.
   blocked_by_key_policy: true,
+  // The all-credentials-cooling echo (handleNoCredentials →
+  // credentialCooldownResponse) is synthesized from STORED cooldown state
+  // (lastStatus || 503): no upstream was dialled, so the answer carries no new
+  // upstream evidence. As a bare 503/502 it landed in
+  // modelLockoutSettings.errorCodes and re-ratcheted the model lockout plus
+  // the provider breaker on every client retry during the cooldown — a
+  // self-excitation loop that stretched the incident well past the cooldown
+  // TTL. Request-scoped: the combo only skips this one target; a REAL upstream
+  // 5xx (no such code) keeps feeding the gates exactly as before.
+  credentials_cooldown: true,
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
+
+/**
+ * The all-credentials-cooling echo carries `credentials_cooldown`. It is
+ * request-scoped for the resilience WRITES (no model lockout, no provider
+ * breaker, no connection-cooldown ratchet — the cooldown already exists and the
+ * answer carries no new upstream facts), but it is still exhaustion evidence for
+ * the in-request walk: every remaining same-provider target would hit the same
+ * cooldown wall and synthesize the same echo, so the walk must keep fast-skipping
+ * them (the bare synthesis used to mark exhaustion before the echo gained its
+ * public code). The exhaustion classifier carves this code out of its
+ * request-scoped exclusions.
+ */
+export function isCredentialsCooldownEcho(error?: {
+  code?: string | null;
+  type?: string | null;
+}): boolean {
+  const code = typeof error?.code === "string" ? error.code.toLowerCase() : "";
+  return code === "credentials_cooldown";
+}
 
 /** Request/model-specific failures must not poison provider-wide resilience state. */
 export function classifyQualityFailure(quality: ResponseQualityResult): {

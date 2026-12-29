@@ -80,11 +80,17 @@ export function credentialCooldownResponse(
   }
 
   log.warn("CHAT", `[${provider}/${model}] ${errorMsg} (${credentials.retryAfterHuman})`);
+  // This answer is synthesized from STORED cooldown state (lastStatus || 503) —
+  // no upstream was dialled, so it is not upstream evidence. Tag it with the
+  // public request-scoped code (REQUEST_SCOPED_UPSTREAM_ERROR_CODES) so the
+  // combo only skips this target instead of re-feeding the model lockout and
+  // the provider breaker with synthesized evidence on every client retry.
   return unavailableResponse(
     status,
     `[${provider}/${model}] ${errorMsg}`,
     credentials.retryAfter,
-    credentials.retryAfterHuman
+    credentials.retryAfterHuman,
+    "credentials_cooldown"
   );
 }
 
