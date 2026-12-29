@@ -244,6 +244,21 @@ test("auto: every provider is excluded, only the others are probing, and the fas
   assert.equal(await turn("away", name, options), MIDDLE);
 });
 
+test("auto: a conversation that leaves a probing provider goes to the model measured as faster", async (t) => {
+  const name = "probing";
+  const options = { modePack: "ship-fast" };
+  t.mock.method(Math, "random", () => 0);
+  assert.equal(await turn("away", name, { ...options, available: [DEAR] }), DEAR);
+
+  const breaker = openBreaker(DEAR);
+  mock.timers.tick(60_000);
+  assert.equal(breaker.getStatus().state, "HALF_OPEN");
+  assert.ok(!isExcluded(DEAR));
+
+  measureOnlyTheOthers(name);
+  assert.equal(await turn("away", name, options), MIDDLE);
+});
+
 for (const state of ["CLOSED", "HALF_OPEN"]) {
   test(`auto: every provider is excluded with its breaker ${state} and the conversation stays`, async (t) => {
     const name = `all-excluded-${state}`;

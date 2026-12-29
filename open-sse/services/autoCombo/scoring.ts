@@ -410,7 +410,7 @@ export function findHeldScore(
  * Pick for a conversation in progress: `held`, unless another candidate clearly wins. A move costs
  * the upstream prompt cache, so a rival's lead does not count what it gains from a lower price, or
  * from a faster latency when either of the two was guessed. Being dearer or slower still counts
- * against it. Among the clear winners a lower price counts again, and a guess still does not.
+ * against it. Among the clear winners a lower price and a measured latency count again.
  */
 export function keepHeldOrBest(
   ranked: ScoredProvider[],
@@ -422,10 +422,10 @@ export function keepHeldOrBest(
   let best = held;
   let bestScore = -Infinity;
   for (const entry of ranked) {
+    const speed = gain(entry, "latencyInv") + gain(entry, "stability");
     const guessed = entry.latencyAssumed || held.latencyAssumed;
-    const score =
-      entry.score - (guessed ? gain(entry, "latencyInv") + gain(entry, "stability") : 0);
-    const lead = score - held.score - gain(entry, "costInv");
+    const lead = entry.score - held.score - gain(entry, "costInv") - (guessed ? speed : 0);
+    const score = entry.score - (entry.latencyAssumed ? speed : 0);
     if (lead >= CLEAR_WINNER_THRESHOLD && score > bestScore) {
       best = entry;
       bestScore = score;
