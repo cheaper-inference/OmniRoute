@@ -139,7 +139,8 @@ export async function epochalFetch(opts: EpochalFetchOptions): Promise<WebFetchR
         Accept: "application/json",
         "x-api-key": credentials.apiKey,
         // Require a live read and no stale-on-error copy: a failed live read comes back
-        // as status:"error" (unbilled upstream, 502 here) so auto-select can fall back.
+        // as status:"error" (unbilled upstream) and maps to a non-retryable 502, so the
+        // pool reports this provider's error instead of falling back.
         "Cache-Control": "max-age=0, stale-if-error=0",
       },
       body: JSON.stringify({ url, max_characters: EPOCHAL_FETCH_MAX_CHARACTERS }),
