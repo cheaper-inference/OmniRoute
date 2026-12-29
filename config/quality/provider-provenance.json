@@ -2376,7 +2376,8 @@
     "mistral-vibe",
     "deepseek-search",
     "epochal-search",
-    "fluence"
+    "fluence",
+    "atlara"
   ],
   "factsByProvider": {
     "nutrient": {
