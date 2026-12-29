@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 
 // What a producer publishes, by kind. "partial": the aggregate each unit shard merges from its
 // own coverage (prepare-v8-coverage.mjs merge-shard), what the Coverage job folds. "raw": the
@@ -502,7 +502,7 @@ export function refusalOutput(error) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main().catch((error) => {
     const { stderr, stdout } = refusalOutput(error);
     console.error(stderr);

@@ -17,6 +17,21 @@ export function readClaudeOutputSchema(body: {
   return jsonOutputFormat.safeParse(format).data?.schema;
 }
 
+/**
+ * The system instruction that asks a Claude model for JSON, for the requests that cannot carry a
+ * native output format. Null when the format asks for no JSON.
+ */
+export function buildClaudeJsonInstruction(type: unknown, schema: unknown): string | null {
+  if (type === "json_schema" && schema) {
+    const schemaJson = JSON.stringify(schema, null, 2);
+    return `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`;
+  }
+  if (type === "json_object") {
+    return "You must respond with valid JSON. Respond ONLY with a JSON object, no other text and no markdown code fences.";
+  }
+  return null;
+}
+
 type SchemaNode = Record<string, unknown>;
 
 function isSchemaNode(value: unknown): value is SchemaNode {

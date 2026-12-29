@@ -247,33 +247,31 @@ function tryUsageSummary(data: Record<string, unknown>): CursorUsageResult | nul
   return { plan: "Cursor Pro", quotas };
 }
 
+function parseRequestBucket(value: unknown) {
+  const bucket = toRecord(value);
+  if (Object.keys(bucket).length === 0) return null;
+  const used = toNumber(bucket.numRequests ?? bucket.used, NaN);
+  const limit = toNumber(bucket.maxRequestUsage ?? bucket.limit ?? bucket.maxRequests, NaN);
+  if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return null;
+  return { used, limit };
+}
+
+function findRequestBucket(data: Record<string, unknown>) {
+  const preferred = parseRequestBucket(data["gpt-4"]);
+  if (preferred) return preferred;
+  for (const [key, value] of Object.entries(data)) {
+    if (key === "startOfMonth" || key === "billingCycleStart") continue;
+    const bucket = parseRequestBucket(value);
+    if (bucket) return bucket;
+  }
+  return null;
+}
+
 function tryAuthUsage(data: Record<string, unknown>): CursorUsageResult | null {
-  let used: number | undefined;
-  let limit: number | undefined;
-  const gpt4 = toRecord(data["gpt-4"]);
-  if (Object.keys(gpt4).length > 0) {
-    used = toNumber(gpt4.numRequests ?? gpt4.used, NaN);
-    limit = toNumber(gpt4.maxRequestUsage ?? gpt4.limit ?? gpt4.maxRequests, NaN);
-  }
-  if (!Number.isFinite(used) || !Number.isFinite(limit) || (limit as number) <= 0) {
-    for (const [key, value] of Object.entries(data)) {
-      if (key === "startOfMonth" || key === "billingCycleStart") continue;
-      const bucket = toRecord(value);
-      if (Object.keys(bucket).length === 0) continue;
-      const bucketUsed = toNumber(bucket.numRequests ?? bucket.used, NaN);
-      const bucketLimit = toNumber(
-        bucket.maxRequestUsage ?? bucket.limit ?? bucket.maxRequests,
-        NaN
-      );
-      if (Number.isFinite(bucketUsed) && Number.isFinite(bucketLimit) && bucketLimit > 0) {
-        used = bucketUsed;
-        limit = bucketLimit;
-        break;
-      }
-    }
-  }
-  if (!Number.isFinite(used) || !Number.isFinite(limit) || (limit as number) <= 0) return null;
-  const percent = clampPercentage(((used as number) / (limit as number)) * 100);
+  const bucket = findRequestBucket(data);
+  if (!bucket) return null;
+  const { used, limit } = bucket;
+  const percent = clampPercentage((used / limit) * 100);
   const startOfMonth = parseResetTime(data.startOfMonth ?? data.billingCycleStart);
   let monthlyResetAt: string | null = null;
   if (startOfMonth) {
@@ -282,15 +280,13 @@ function tryAuthUsage(data: Record<string, unknown>): CursorUsageResult | null {
       Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate())
     ).toISOString();
   }
-  const limitNum = limit as number;
-  const usedNum = used as number;
   return {
     plan: "Cursor Pro",
     quotas: {
       Total: {
-        used: usedNum,
-        total: limitNum,
-        remaining: Math.max(limitNum - usedNum, 0),
+        used,
+        total: limit,
+        remaining: Math.max(limit - used, 0),
         remainingPercentage: clampPercentage(100 - percent),
         resetAt: monthlyResetAt,
         unlimited: false,

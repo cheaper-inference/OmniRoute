@@ -20,6 +20,17 @@ Ilana olupese alailewu gba laaye si awọn igbiyanju olupese mẹta, tun ṣe aw
   - Ibeere ti a fi si asopọ (`x-omniroute-connection`) duro lori rẹ.
   - id (`provider/model`) ti a ti sọ tẹlẹ ko jẹ tun ọna si olupese miiran.
 
+## Bawo ni id awoṣe igboro gbe olupese rẹ
+
+Awoṣe id laisi ìpele `provider/` kan lọ si olutaja ti ara awoṣe nibiti OmniRoute le sọ. Awọn ofin n gbe ni `resolveModelByProviderInference` (`open-sse/services/model.ts`), ati pe wọn lorukọ Codex, OpenAI, OpenCode Zen, koodu Claude, Anthropic ati Gemini. Ko si ofin lorukọ olupese onigbowo; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` kuna ti eniyan ba ṣe.
+
+- id kan ninu katalogi OpenAI, gẹgẹbi `gpt-5.5`, lọ si OpenAI paapaa nigba ti o ko ni asopọ OpenAI. Iyatọ jẹ Codex. Pẹlu asopọ Codex kan ti nṣiṣe lọwọ, awọn awoṣe aiyipada Codex CLI, gẹgẹbi `gpt-5.5`, lọ si Codex paapaa nigba ti OpenAI tun ti sopọ, ati awọn ids miiran mejeeji awọn iwe-ikawe pinpin lọ si Codex nigbati OpenAI ko sopọ.
+- koodu Claude gba awọn ids `claude-*` igboro nikan nigbati o ba tan-an** aiyipada koodu Claude** yipada lori oju-iwe olupese koodu Claude. O wa ni pipa nipasẹ aiyipada.
+- Awọn ids hyphenated Claude Code, gẹgẹ bi `claude-sonnet-4-6`, tun baramu awọn ti sami fọọmu miiran katalogi lilo (`claude-sonnet-4.6`). Ti olupese iṣẹ kan ba ṣe iranṣẹ fọọmu ti sami, o gba ibeere naa. Ti ọpọlọpọ ba ṣe ati pe Anthropic jẹ ọkan ninu wọn, Anthropic gba. Bibẹẹkọ olupese ti o sopọ ni akọkọ gba, ati awọn miiran di awọn ibi-afẹde ikuna. Awọn isopọ ti a ṣẹda ni millisecond kanna tọju aṣẹ katalogi. Pẹlu ko si ọkan ti nṣiṣe lọwọ, id jẹ aibikita ati nilo ìpele kan.
+- Nigbati ko ba si ofin kan, olupese akọkọ ti nṣiṣe lọwọ ni ilana katalogi n ṣe iranṣẹ id: aṣẹ ti katalogi awoṣe ti a ṣe sinu OmniRoute, lẹhinna awọn olupese ti atokọ awoṣe amuṣiṣẹpọ ni id. Awọn olupese ti nṣiṣe lọwọ miiran ti o ṣe iranṣẹ di awọn ibi-afẹde ikuna (wo loke). Pẹlu ọpọlọpọ awọn oludije ati pe ko si ọkan ti nṣiṣe lọwọ, ibeere naa kuna bi aibikita.
+- Awọn olupese ti o ṣe atokọ id nikan ni mimuṣiṣẹpọ wọn tabi atokọ awoṣe aṣa ti paṣẹ nipasẹ asopọ ti nṣiṣe lọwọ atijọ si ọkọọkan, nitorinaa olupese ti o so pọ si ṣaju akọkọ.
+- A `provider/model` ìpele nigbagbogbo AamiEye.
+
 Awọn ipinlẹ ayika jẹ `closed`, `open`, ati `half_open`. A cooldown iṣeto a didi ibere; iwadii aṣeyọri tilekun iyika naa ati pe iwadii ti o kuna yoo tun ṣii.
 
 Olupese failover nṣiṣẹ inu ẹnu-ọna. Wo [Nigba ti OmniRoute funrararẹ ko le de ọdọ](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) fun ihuwasi alabara lakoko ijade ẹnu-ọna kan.

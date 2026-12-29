@@ -18,6 +18,8 @@ import { scopeCodexServiceTierDefault } from "../../config/codexServiceTierModel
 import { FORMATS } from "../../translator/formats.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 
+export { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
+
 type RequestBody = Record<string, unknown>;
 
 export function selectModelServiceTier(
