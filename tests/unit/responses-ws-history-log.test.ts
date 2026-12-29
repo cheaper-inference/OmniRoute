@@ -50,3 +50,55 @@ test("persisted WebSocket history retains independent usage totals", async () =>
   assert.ok(!JSON.stringify(persisted).includes(fixture));
   assert.equal(providerRequest.input, `hello ${fixture}`);
 });
+
+test("a long WebSocket turn keeps its service tier and model names", async () => {
+  const requested = "fixture-long-requested-model";
+  const served = "fixture-long-served-model";
+  const sessionId = "fixture-long-session";
+  await persistResponsesWsCallHistory({
+    sessionId,
+    provider: "codex",
+    clientRequest: {
+      input: Array.from({ length: 20_005 }, () => "sample"),
+      service_tier: "priority",
+      model: requested,
+    },
+    responseBody: {
+      output: Array.from({ length: 20_005 }, () => "sample"),
+      model: served,
+      usage: { input_tokens: 12, output_tokens: 7 },
+    },
+    status: 200,
+  });
+
+  const row = core
+    .getDbInstance()
+    .prepare("SELECT model, service_tier FROM usage_history ORDER BY id DESC LIMIT 1")
+    .get() as { model: string; service_tier: string } | undefined;
+  assert.equal(row?.service_tier, "priority");
+  assert.equal(row?.model, served);
+  const detail = await callLogs.getCallLogById(sessionId, true);
+  assert.equal(detail?.model, served);
+  assert.equal(detail?.requestedModel, requested);
+});
+
+test("the service tier and model names are stored masked", async () => {
+  const fixture = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+  const sessionId = "fixture-masked-fields-session";
+  await persistResponsesWsCallHistory({
+    sessionId,
+    provider: "codex",
+    clientRequest: { model: `requested ${fixture}`, input: "hello", service_tier: fixture },
+    responseBody: { model: `served ${fixture}`, usage: { input_tokens: 1, output_tokens: 1 } },
+    status: 200,
+  });
+
+  const row = core
+    .getDbInstance()
+    .prepare("SELECT model, service_tier FROM usage_history ORDER BY id DESC LIMIT 1")
+    .get() as { model: string; service_tier: string } | undefined;
+  assert.match(row?.model ?? "", /^served /);
+  const detail = await callLogs.getCallLogById(sessionId, true);
+  assert.match(detail?.requestedModel ?? "", /^requested /);
+  assert.ok(!JSON.stringify([row, detail]).toLowerCase().includes(fixture));
+});

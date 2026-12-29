@@ -16,6 +16,11 @@ function toStringOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
+/** For a field read from an original body: it skips the masked log copy, so mask it here. */
+function toMaskedStringOrNull(value: unknown): string | null {
+  return redactCredentialsForLog(toStringOrNull(value));
+}
+
 function toFiniteNumber(value: unknown, fallback = 0): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -70,7 +75,9 @@ function getRequestPath(body: JsonRecord): string {
 }
 
 function getServiceTier(requestBody: JsonRecord): string | null {
-  return toStringOrNull(requestBody.service_tier) || toStringOrNull(requestBody.serviceTier);
+  return (
+    toMaskedStringOrNull(requestBody.service_tier) || toMaskedStringOrNull(requestBody.serviceTier)
+  );
 }
 
 function getAuthRequest(body: JsonRecord): Request {
@@ -106,6 +113,7 @@ type ResponsesWsHistoryContext = {
   provider: string;
   model: string;
   requestedModel: string | null;
+  serviceTier: string | null;
   connectionId: string | null;
   apiKeyId: string | null;
   apiKeyName: string | null;
@@ -142,12 +150,14 @@ function resolveOutcome(
 
 async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
+  const originalRequestBody = getResponseCreateBody(body);
   // These three bodies are persisted; mask credential shapes before they leave the request.
-  const requestBody = redactCredentialsForLog(getResponseCreateBody(body));
+  const requestBody = redactCredentialsForLog(originalRequestBody);
   const terminalMessage = redactCredentialsForLog(getTerminalMessage(body));
   const originalResponseBody = getTerminalResponseBody(body);
   const responseBody = redactCredentialsForLog(originalResponseBody);
-  // Accounting uses the original usage metadata, independently of the log body's budget.
+  // Accounting reads usage, model and service tier from the originals: the log copies are cut
+  // at the redaction budget, and a field after a long input or output would be lost.
   const usage = isRecord(originalResponseBody?.usage)
     ? redactCredentialsForLog(originalResponseBody.usage)
     : {};
@@ -162,12 +172,13 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
       ? Math.max(0, Math.round(rawFirstOutputMs))
       : null;
   const provider = toStringOrNull(body.provider) || "codex";
+  const requestModel = toMaskedStringOrNull(originalRequestBody.model);
   const model =
     toStringOrNull(body.model) ||
-    toStringOrNull(responseBody?.model) ||
-    toStringOrNull(requestBody.model) ||
+    toMaskedStringOrNull(originalResponseBody?.model) ||
+    requestModel ||
     "-";
-  const requestedModel = toStringOrNull(body.requestedModel) || toStringOrNull(requestBody.model);
+  const requestedModel = toStringOrNull(body.requestedModel) || requestModel;
   const connectionId = toStringOrNull(body.connectionId);
   const path = getRequestPath(body);
   return {
@@ -183,6 +194,7 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
     provider,
     model,
     requestedModel,
+    serviceTier: getServiceTier(originalRequestBody),
     connectionId,
     apiKeyId: metadata?.id || null,
     apiKeyName: metadata?.name || null,
@@ -238,7 +250,7 @@ function buildUsageEntry(context: ResponsesWsHistoryContext): JsonRecord {
     apiKeyId: context.apiKeyId,
     apiKeyName: context.apiKeyName,
     tokens: context.usage,
-    serviceTier: getServiceTier(context.requestBody),
+    serviceTier: context.serviceTier,
     status: String(context.status),
     success: context.success,
     latencyMs: context.durationMs,
