@@ -27,6 +27,18 @@ type TranslationCredentials = {
   accessToken?: string;
 };
 
+function translationFields(formData: FormData): Record<string, string> {
+  // Translation always outputs English, so omit the source language.
+  const extraFields: Record<string, string> = {};
+  for (const key of ["prompt", "response_format", "temperature"]) {
+    const val = formData.get(key);
+    if (val !== null && val !== undefined) {
+      extraFields[key] = String(val);
+    }
+  }
+  return extraFields;
+}
+
 /**
  * Handle audio translation request
  *
@@ -79,19 +91,9 @@ export async function handleAudioTranslation({
     return errorResponse(401, `No credentials for translation provider: ${providerConfig.id}`);
   }
 
-  // OpenAI Whisper translate-to-English params — no `language`, output is
-  // always English regardless of the source audio language.
-  const extraFields: Record<string, string> = {};
-  for (const key of ["prompt", "response_format", "temperature"]) {
-    const val = formData.get(key);
-    if (val !== null && val !== undefined) {
-      extraFields[key] = String(val);
-    }
-  }
-
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId as string,
-    ...extraFields,
+    ...translationFields(formData),
   });
 
   try {
