@@ -6,9 +6,9 @@ import path from "node:path";
 import { SignJWT } from "jose";
 
 /**
- * Applying Codex settings writes config.toml and then the key into ~/.codex/.env. If the second
+ * Applying Codex settings writes config.toml and then auth.json. If the second
  * write fails, the first must not stay behind: new routing with old auth is a broken pair. The
- * failure is forced with a dangling .env symlink (it reads as absent, but the write cannot
+ * failure is forced with a dangling auth.json symlink (it reads as absent, but the write cannot
  * create its target). A crash between the two writes is not covered.
  */
 
@@ -16,8 +16,8 @@ const TEST_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "omr-codex-rollback-"));
 const TEST_HOME = path.join(TEST_ROOT, "fake-home");
 const CODEX_DIR = path.join(TEST_HOME, ".codex");
 const CONFIG_PATH = path.join(CODEX_DIR, "config.toml");
-const ENV_PATH = path.join(CODEX_DIR, ".env");
-const DANGLING_TARGET = path.join(TEST_ROOT, "no-such-dir", "target.env");
+const AUTH_PATH = path.join(CODEX_DIR, "auth.json");
+const DANGLING_TARGET = path.join(TEST_ROOT, "no-such-dir", "target.json");
 fs.mkdirSync(CODEX_DIR, { recursive: true });
 
 const originalHome = os.homedir;
@@ -65,21 +65,21 @@ const post = async () => {
 };
 
 const OLD_CONFIG = 'model = "old-model"\n\n[mcp_servers.keep]\ncommand = "keep-me"\n';
-const OLD_ENV = "OMNIROUTE_API_KEY=old-key-value\n";
-const breakEnvWrite = () => {
-  fs.rmSync(ENV_PATH, { force: true });
-  fs.symlinkSync(DANGLING_TARGET, ENV_PATH);
+const OLD_AUTH = JSON.stringify({ OPENAI_API_KEY: "old-key-value" }, null, 2);
+const breakAuthWrite = () => {
+  fs.rmSync(AUTH_PATH, { force: true });
+  fs.symlinkSync(DANGLING_TARGET, AUTH_PATH);
 };
-const canBreakEnvWrite = (t: { skip: (m: string) => void }) => {
+const canBreakAuthWrite = (t: { skip: (m: string) => void }) => {
   if (process.platform !== "win32") return true;
   t.skip("symlinks need privileges on Windows, so the write cannot be made to fail this way");
   return false;
 };
 
-test("a failed .env write puts config.toml back", async (t) => {
-  if (!canBreakEnvWrite(t)) return;
+test("a failed auth.json write puts config.toml back", async (t) => {
+  if (!canBreakAuthWrite(t)) return;
   fs.writeFileSync(CONFIG_PATH, OLD_CONFIG);
-  breakEnvWrite();
+  breakAuthWrite();
 
   const response = await post();
 
@@ -89,21 +89,21 @@ test("a failed .env write puts config.toml back", async (t) => {
 });
 
 test("both files are written when nothing fails", async () => {
-  fs.rmSync(ENV_PATH, { force: true });
+  fs.rmSync(AUTH_PATH, { force: true });
   fs.writeFileSync(CONFIG_PATH, OLD_CONFIG);
-  fs.writeFileSync(ENV_PATH, OLD_ENV);
+  fs.writeFileSync(AUTH_PATH, OLD_AUTH);
 
   const response = await post();
 
   assert.equal(response.status, 200);
   assert.match(fs.readFileSync(CONFIG_PATH, "utf8"), /gpt-5\.6-sol/);
-  assert.equal(fs.readFileSync(ENV_PATH, "utf8"), "OMNIROUTE_API_KEY=new-key-value\n");
+  assert.equal(JSON.parse(fs.readFileSync(AUTH_PATH, "utf8")).OPENAI_API_KEY, "new-key-value");
 });
 
 test("a failed write on a first-time setup removes the config.toml it created", async (t) => {
-  if (!canBreakEnvWrite(t)) return;
+  if (!canBreakAuthWrite(t)) return;
   fs.rmSync(CONFIG_PATH, { force: true });
-  breakEnvWrite();
+  breakAuthWrite();
 
   const response = await post();
 

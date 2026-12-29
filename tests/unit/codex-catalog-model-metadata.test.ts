@@ -56,35 +56,21 @@ const routed = [
   {
     id: "kr/text-only",
     context_length: 64000,
-    capabilities: { effort_tiers: ["low", "high"] },
     input_modalities: ["text"],
   },
   { id: "kr/no-meta", context_length: 64000 },
 ];
 
-describe("Codex catalog model metadata (opt-in)", () => {
-  it("default: unmatched slugs keep the inherited template efforts and modalities", () => {
+describe("Codex catalog model modalities (opt-in)", () => {
+  it("default: unmatched slugs keep the inherited template modalities", () => {
     const entryFor = bySlug(buildCodexModelCatalog(bundled, routed), "kr/text-only");
-    assert.deepEqual(
-      (entryFor.supported_reasoning_levels as { effort: string }[]).map((l) => l.effort),
-      ["low", "medium", "high"]
-    );
     assert.deepEqual(entryFor.input_modalities, ["text", "image"]);
   });
 
-  it("flag on: efforts and modalities come from the routed model, scaffolding is kept", () => {
+  it("flag on: modalities come from the routed model, scaffolding is kept", () => {
     process.env[FLAG] = "1";
     const catalog = buildCodexModelCatalog(bundled, routed);
     const entryFor = bySlug(catalog, "kr/text-only");
-    assert.deepEqual(
-      (entryFor.supported_reasoning_levels as { effort: string }[]).map((l) => l.effort),
-      ["low", "high"]
-    );
-    assert.equal(
-      entryFor.default_reasoning_level,
-      "low",
-      "default must be one of the offered levels"
-    );
     assert.deepEqual(entryFor.input_modalities, ["text"]);
     assert.equal(entryFor.base_instructions, "instructions for gpt-5.5");
     assert.equal(entryFor.shell_type, "unified_exec");
@@ -93,53 +79,28 @@ describe("Codex catalog model metadata (opt-in)", () => {
   it("flag on: a model with no metadata keeps the inherited values", () => {
     process.env[FLAG] = "1";
     const entryFor = bySlug(buildCodexModelCatalog(bundled, routed), "kr/no-meta");
-    assert.equal((entryFor.supported_reasoning_levels as unknown[]).length, 3);
     assert.deepEqual(entryFor.input_modalities, ["text", "image"]);
   });
 
   it("flag on: a bundled-slug match keeps Codex's own metadata", () => {
     process.env[FLAG] = "1";
     const catalog = buildCodexModelCatalog(bundled, [
-      { id: "cx/gpt-5.5", capabilities: { effort_tiers: ["low"] }, input_modalities: ["text"] },
+      { id: "cx/gpt-5.5", input_modalities: ["text"] },
     ]);
-    const entryFor = bySlug(catalog, "cx/gpt-5.5");
-    assert.equal((entryFor.supported_reasoning_levels as unknown[]).length, 3);
-    assert.deepEqual(entryFor.input_modalities, ["text", "image"]);
+    assert.deepEqual(bySlug(catalog, "cx/gpt-5.5").input_modalities, ["text", "image"]);
   });
 
-  it("flag on: unknown effort values and empty lists are ignored", () => {
+  it("flag on: unknown modality values and empty lists are ignored", () => {
     process.env[FLAG] = "1";
     const catalog = buildCodexModelCatalog(bundled, [
-      { id: "kr/odd", capabilities: { effort_tiers: ["bogus"] }, input_modalities: [] },
+      { id: "kr/odd", input_modalities: ["audio"] },
+      { id: "kr/empty", input_modalities: [] },
     ]);
-    const entryFor = bySlug(catalog, "kr/odd");
-    assert.equal((entryFor.supported_reasoning_levels as unknown[]).length, 3);
-    assert.deepEqual(entryFor.input_modalities, ["text", "image"]);
+    assert.deepEqual(bySlug(catalog, "kr/odd").input_modalities, ["text", "image"]);
+    assert.deepEqual(bySlug(catalog, "kr/empty").input_modalities, ["text", "image"]);
   });
 
-  it("flag on: a declared effort the template lacks gets its own level", () => {
-    process.env[FLAG] = "1";
-    const catalog = buildCodexModelCatalog(bundled, [
-      { id: "kr/none-only", capabilities: { effort_tiers: ["none"] } },
-      { id: "kr/low-xhigh", capabilities: { effort_tiers: ["xhigh", "low"] } },
-    ]);
-    const noneOnly = bySlug(catalog, "kr/none-only");
-    assert.deepEqual(
-      (noneOnly.supported_reasoning_levels as { effort: string }[]).map((l) => l.effort),
-      ["none"]
-    );
-    assert.equal(noneOnly.default_reasoning_level, "none");
-    const lowXhigh = bySlug(catalog, "kr/low-xhigh");
-    const levels = lowXhigh.supported_reasoning_levels as { effort: string; description: string }[];
-    assert.deepEqual(
-      levels.map((l) => l.effort),
-      ["low", "xhigh"]
-    );
-    assert.equal(levels[0].description, "Fast", "a template level is reused as is");
-    assert.equal(typeof levels[1].description, "string");
-  });
-
-  it("the listing keeps effort tiers and input modalities from the unified catalog", async () => {
+  it("the listing keeps the input modalities from the unified catalog", async () => {
     const providers = await import("../../src/lib/db/providers.ts");
     await providers.createProviderConnection({
       provider: "claude",
@@ -154,11 +115,9 @@ describe("Codex catalog model metadata (opt-in)", () => {
       new Request("http://localhost/api/cli-tools/codex-settings")
     );
     const opus = listed.find((m) => typeof m === "object" && m?.id === "cc/claude-opus-4-6") as {
-      capabilities?: { effort_tiers?: string[] };
       input_modalities?: string[];
     };
     assert.ok(opus, "cc/claude-opus-4-6 must be listed");
-    assert.deepEqual(opus.capabilities?.effort_tiers, ["low", "medium", "high", "max"]);
     assert.deepEqual(opus.input_modalities, ["text", "image"]);
   });
 });

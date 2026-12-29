@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Užfiksuojama `open-sse/handlers/chatCore.ts` (dviejose vietose, dviejose `cacheReasoningFromAssistantMessage` skambučių vietose). Pakartojimas vyksta `open-sse/translator/index.ts` po schemos prievartos, bet prieš išsiuntimą.
 
-Įrankio iškvietimo įrašai saugomi `buildToolCallCacheKey()`, užklausos apimties santrauka ir įrankio iškvietimo ID, todėl tas pats ID, kurį naudoja kitas API raktas arba sesija, įrašo nepasirenka. Taikymo sritis gaunama iš `buildReasoningCacheScope()`: API rakto ID ir seanso raktas, kai užklausoje toks yra. Todėl stulpelyje `tool_call_id` ir prietaisų skydelyje rodoma ši tų įrašų santrauka.
+Įrankio iškvietimo įrašai saugomi `buildToolCallCacheKey()`, užklausos apimties santrauka, teikėjas ir modelis bei įrankio iškvietimo ID, todėl tas pats ID, naudojamas kito API rakto, seanso ar tikslo, įrašo nepasirenka ir neperrašo. Taikymo sritis gaunama iš `buildReasoningCacheScope()`: API rakto ID ir seanso raktas, kai užklausoje toks yra. Todėl stulpelyje `tool_call_id` ir prietaisų skydelyje rodoma ši tų įrašų santrauka. Užfiksuojant ir atkuriant naudojama prašoma provider/model tapatybė, kol gyvavimo ciklo slapyvardžiai arba pastangos varianto normalizavimas pakeičia ankstesnį modelį, todėl abi pusės įves ir patvirtina tą patį įrašą.
 
-Paprasti (neįrankio iškvietimo) asistento posūkiai įvedami skirtingai: `buildAssistantMessageCacheKey()` apdoroja seanso apimtį ir normalizuotą OpenAI formato nuorašą iki tos eilės, nes DeepSeek reikalauja _kiekvieno_ ankstesnio posūkio argumentavimo, kai yra `tools`. Atsakymų API tikslais (pvz., `opencode-go/deepseek-v4-flash`, nukreiptas į `/responses`) prieš srovę esančiame korpuse yra `input`, o ne `messages`, todėl `translateRequest()` (`open-sse/translator/index.ts`) praneša apie sukimosi nuorašą, suskaidytą per iškvietimo parinktį, o fiksavimo svetainės suvirškina tą patį nuorašą. Atsakymų pakartojimo leidimas veikia OpenAI suvestinėje kiekviename šaltinio formate, todėl Anthropic Messages klientai (Claude → OpenAI → atsakymai) taip pat atkuriami iš naujo.
+Paprasti (ne įrankio iškvietimo) asistento posūkiai įvedami skirtingai: `buildAssistantMessageCacheKey()` apibrėžia seanso apimtį, teikėją ir modelį, taip pat normalizuotą OpenAI formato nuorašą iki to posūkio, nes DeepSeek reikalauja _kiekvieno_ ankstesnio posūkio argumentavimo, kai yra `tools`. Atsakymų API tikslais (pvz., `opencode-go/deepseek-v4-flash`, nukreiptas į `/responses`) prieš srovę esančiame korpuse yra `input`, o ne `messages`, todėl `translateRequest()` (`open-sse/translator/index.ts`) praneša apie sukimosi nuorašą, suskaidytą per iškvietimo parinktį, o fiksavimo svetainės suvirškina tą patį nuorašą. Atsakymų pakartojimo leidimas veikia OpenAI suvestinėje kiekviename šaltinio formate, todėl Anthropic Messages klientai (Claude → OpenAI → atsakymai) taip pat atkuriami iš naujo.
 
 ## Saugykla — hibridinė atmintis + SQLite
 
@@ -158,6 +158,7 @@ Talpykloje rodomi du galutiniai taškai pagal `src/app/api/cache/reasoning/route
 
 - **Valymas:** `cleanupReasoningCache()` išvalo pasibaigusio galiojimo atminties įrašus ir paleidžia `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Periodiškai tai skambina sveikatos tikrintojai.
 - **Avarijos atkūrimas:** Paleidus iš naujo, atmintis tuščia, bet DB vis dar turi nepasibaigusių įrašų. Pirmoji nurodyto `tool_call_id` paieška yra DB smūgis; vėlesnės paieškos yra atminties hitai.
+- **Naujovinimo pastaba:** įrašai išliko prieš provider/model vardų erdvės pakeitimą naudoja ankstesnį santrauką ir nebeatitinka; jie lieka SQLite kol baigiasi 2 h TTL, ir tada išvalomi.
 - **Jokių samprotavimų, jokios talpyklos:** `cacheReasoningFromAssistantMessage` grąžina `0` kai asistento pranešime nėra `reasoning_content` / `reasoning` lauko, todėl nemąstantys atsakymai nieko nekainuoja.
 - **Rašyti taip pat uždaryta:** abi skambučių svetainės `chatCore.ts` (ne srautinio perdavimo ir srautinio perdavimo) skambina `cacheReasoningFromAssistantMessage()` tik tada, kai `requiresReasoningReplay(provider, model)` yra `true` — tas pats predikatas, skaitymo pusės patikrinimai. Įdiegimai, kurie niekada nepaliečia atkūrimo teikėjo, nustoja mokėti už įrašymą, rodyklės atnaujinimą ir try/catch kiekviename argumentuotame atsake.
 - **Negriežti teikėjai:** Kai `requiresReasoningReplay` yra `false`, o tikslinis formatas yra OpenAI, vertėjas** juostelės** bet koks `reasoning_content` laukas iš siunčiamų pranešimų — OpenAI Pokalbių užbaigimai jo nepriima.

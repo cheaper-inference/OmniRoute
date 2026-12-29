@@ -38,6 +38,8 @@
  */
 
 import { checkBudget } from "@/domain/costRules";
+import { checkBudgetRules } from "@/lib/budget/enforce";
+import { describeBudgetVerdict } from "./budgetRuleLimits";
 import { isFlatRateProvider } from "./flatRateProviders";
 import type { CostCalculationResult } from "./costCalculator";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
@@ -105,7 +107,8 @@ const ALLOWED: MeteredBudgetDecision = { allowed: true };
  * single authority over which eligible candidate is used.
  *
  * A key with no budget configured, or with budget remaining, is allowed for
- * every provider. A key whose allowance is spent is allowed only for providers
+ * every provider. A key whose allowance is spent — the key budget or a Budget
+ * Rule (per-person allowance or shared pool) — is allowed only for providers
  * that do not consume it.
  */
 export function checkMeteredBudgetForProvider(
@@ -115,12 +118,15 @@ export function checkMeteredBudgetForProvider(
   if (!apiKeyId) return ALLOWED;
   if (!consumesMeteredBudget(providerId)) return ALLOWED;
   const budget = checkBudget(apiKeyId);
-  if (budget.allowed) return ALLOWED;
-  return {
-    allowed: false,
-    reason: budget.reason || "Budget limit exceeded",
-    blockedUntil: budget.blockedUntil ?? budget.budgetResetAt,
-  };
+  if (!budget.allowed) {
+    return {
+      allowed: false,
+      reason: budget.reason || "Budget limit exceeded",
+      blockedUntil: budget.blockedUntil ?? budget.budgetResetAt,
+    };
+  }
+  const rules = checkBudgetRules(apiKeyId);
+  return rules.allowed ? ALLOWED : { allowed: false, reason: describeBudgetVerdict(rules) };
 }
 
 /**

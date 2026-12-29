@@ -39,7 +39,10 @@ function writerBackupToolIds(): string[] {
     }
   };
   walk(ROUTES_DIR);
-  const piConfig = fs.readFileSync(path.resolve("src/shared/services/piConfig.ts"), "utf8");
+  // A tool id constant can be declared in the writer file, or in the shared config file of the tool.
+  const sharedConfigs = ["piConfig.ts", "mistralVibeConfig.ts"].map((name) =>
+    fs.readFileSync(path.resolve("src/shared/services", name), "utf8")
+  );
 
   const ids = new Set<string>();
   for (const { text } of sources) {
@@ -49,9 +52,9 @@ function writerBackupToolIds(): string[] {
         ids.add(arg.slice(1, -1));
         continue;
       }
-      // The constant is declared in the writer file itself, or imported from piConfig.
       const declaration = new RegExp(`const ${arg}\\s*=\\s*"([^"]+)"`);
-      const decl = text.match(declaration) ?? piConfig.match(declaration);
+      const decl =
+        text.match(declaration) ?? sharedConfigs.map((c) => c.match(declaration)).find(Boolean);
       assert.ok(decl, `cannot resolve backup tool id constant ${arg}`);
       ids.add(decl[1]);
     }

@@ -50,19 +50,26 @@ export function selectChatCredentials({
   });
   return getProviderCredentialsWithQuotaPreflight(provider, null, allowedConnections, model, {
     ...options,
+    reportUnavailableModel: true,
     excludeConnectionIds: Array.from(excluded),
-    ...(ownerConnectionId || effectiveForcedId
-      ? { forcedConnectionId: ownerConnectionId || effectiveForcedId }
+    ...(ownerConnectionId ||
+    effectiveForcedId ||
+    (options.comboPinnedSessionAdmission && !options.lease)
+      ? { forcedConnectionId: ownerConnectionId || effectiveForcedId || forcedConnectionId }
       : {}),
   });
 }
 
 export function canReusePreselectedChatCredentials(
-  credentials: Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] | null | undefined,
+  credentials:
+    | (Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] & { useNotRecorded?: boolean })
+    | null
+    | undefined,
   model: string,
   options: CredentialSelectionOptions
 ) {
-  if (!credentials) return false;
+  // An account chosen by a check has not been counted yet, so the dispatch chooses and counts.
+  if (!credentials || credentials.useNotRecorded) return false;
   if (!credentials.modelAvailabilityConnection) return true;
   return isPreselectedModelAvailabilityCurrent(credentials, model, options);
 }

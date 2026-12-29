@@ -166,36 +166,36 @@ Hal ini membantu OmniRoute mempelajari penyedia mana yang paling sesuai dengan p
 
 ## Pertanyaan Umum
 
-### "Apakah sistem akan selalu memilih model termahal?"
+### "Apakah akan selalu memilih model yang paling mahal?"
 
-**Tidak.** Biaya secara default hanya menyumbang 15% dari skor. Penyedia yang murah, cepat, dan dalam kondisi baik dapat mengungguli penyedia yang mahal. Gunakan `auto/cheap` jika Anda ingin lebih memprioritaskan biaya.
+**TIDAK.** Biaya hanya 15% dari skor secara default. Penyedia yang murah, cepat, dan sehat dapat mengalahkan penyedia yang mahal. Gunakan `auto/cheap` jika Anda ingin lebih memprioritaskan biaya.
 
-### "Bagaimana jika suatu penyedia tidak berfungsi?"
+### "Bagaimana jika penyedia layanan turun?"
 
-OmniRoute secara otomatis melewatinya dan mencoba penyedia berikutnya. Jika suatu penyedia terus mengalami kegagalan, penyedia tersebut akan dikecualikan untuk sementara (5–30 menit). Anda tidak perlu melakukan apa pun.
+OmniRoute secara otomatis melewatkannya dan mencoba yang berikutnya. Jika penyedia terus gagal, penyedia akan dikecualikan untuk sementara (5-30 menit). Anda tidak perlu melakukan apa pun.
 
-### "Dapatkah saya melihat penyedia mana yang digunakan?"
+### "Bolehkah saya melihat penyedia mana yang digunakan?"
 
 Periksa header respons — OmniRoute menyertakan penyedia dan model yang digunakan dalam setiap respons.
 
-### "Apakah sistem belajar dari penggunaan saya?"
+### “Apakah itu belajar dari penggunaanku?”
 
-Ya! Sistem penilaian menggunakan data historis (latensi, tingkat kesalahan, tingkat keberhasilan) untuk membuat keputusan yang lebih baik seiring waktu.
+Ya! Sistem penilaian menggunakan data historis (latensi, tingkat kesalahan, tingkat keberhasilan) untuk membuat keputusan yang lebih baik dari waktu ke waktu.
 
 ### "Apa perbedaan antara `auto` dan `auto/smart`?"
 
-- `auto` — Seimbang, eksplorasi 5%
-- `auto/smart` — Mengutamakan kualitas (bobot yang sama dengan `auto/coding`), eksplorasi 10%
+- `auto` — Seimbang, eksplorasi 5%.
+- `auto/smart` — Kualitas pertama (bobot sama dengan `auto/coding`), eksplorasi 10%.
 
-Gunakan `auto/smart` jika Anda menginginkan kualitas terbaik dan tidak keberatan dengan eksplorasi sesekali.
+Gunakan `auto/smart` bila Anda menginginkan kualitas terbaik dan setuju dengan eksplorasi sesekali.
 
-### "Dapatkah saya menentukan penyedia tertentu?"
+### “Bolehkah saya memaksakan penyedia tertentu?”
 
-Ya! Gunakan kombo dengan strategi `priority`, bukan `auto`, lalu kirim **nama persis** kombo sebagai bidang `model` (misalnya `model: "my-combo"` — bukan `auto`). Lihat [Referensi Teknis](../routing/AUTO-COMBO.md) untuk detailnya.
+Ya! Gunakan kombo dengan strategi `priority` alih-alih `auto`, lalu kirimkan kombo tersebut** nama persisnya** sebagai bidang `model` (misalnya `model: "my-combo"` — bukan `auto`). Urutan yang disimpan adalah titik awal; [kompatibilitas permintaan](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) dapat mengubah target mana yang dicoba terlebih dahulu.
 
-### "Apa perbedaannya dengan round-robin?"
+### "Apa bedanya dengan sistem round-robin?"
 
-Round-robin menggilir penyedia secara berurutan. Auto-combo **memberi skor pada setiap penyedia** dan memilih yang terbaik. Pendekatan ini lebih cerdas — dengan mempertimbangkan kondisi, kecepatan, biaya, dan kualitas.
+Siklus round-robin melalui penyedia secara berurutan. Kombo otomatis** skor setiap penyedia** dan memilih yang terbaik. Ini lebih cerdas — mempertimbangkan kesehatan, kecepatan, biaya, dan kualitas.
 
 ---
 

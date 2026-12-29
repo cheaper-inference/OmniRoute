@@ -1,0 +1,1 @@
+- A non-stream Gemini answer with two or more text parts now reaches the client as one text. Before, a Claude client got a 502, a Gemini API client got `[object Object]`, and a Chat client got an array. ([#24041](https://github.com/cheaper-inference/OmniRoute/pull/24041))

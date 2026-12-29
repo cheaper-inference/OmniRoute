@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Gunakan daftar keluar dengan pokok pergantungan sendiri untuk pemasangan. Untuk memadankan versi npm CI, gunakan pin dalam [config/ci/toolchain.json](config/ci/toolchain.json).
+Gunakan daftar keluar dengan pokok pergantungan sendiri untuk pemasangan. Untuk memadankan versi npm CI, gunakan pin dalam [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` menyediakan Bun boleh laku yang dikunci, mengesahkan masa jalan asli yang dipasang, menyegerakkan `.env` dan memasang cangkuk Husky. Sediakan OpenCode boleh laku sebelum menjalankan suite integrasi secara setempat.
 
@@ -43,13 +43,13 @@ Jalankan `npm run env:sync` untuk mencipta `.env` daripada templat atau tambah e
 
 Pembolehubah utama untuk pembangunan:
 
-| Pembolehubah           | Lalai Pembangunan           | Penerangan                    |
-| ---------------------- | --------------------------- | ----------------------------- |
-| `PORT`                 | `20128`                     | Port pelayan                  |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Base URL untuk frontend       |
-| `JWT_SECRET`           | (dihasilkan pada permulaan) | rahsia tandatangan JWT        |
-| `INITIAL_PASSWORD`     | `CHANGEME`                  | Kata laluan log masuk pertama |
-| `APP_LOG_LEVEL`        | `info`                      | Tahap verbositi log           |
+| Pembolehubah           | Lalai Pembangunan           | Penerangan                                                                                                                        |
+| ---------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                     | Port pelayan                                                                                                                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Base URL untuk frontend                                                                                                           |
+| `JWT_SECRET`           | (dihasilkan pada permulaan) | rahsia tandatangan JWT                                                                                                            |
+| `INITIAL_PASSWORD`     | _(tidak ditetapkan)_        | Kata laluan but pertama pilihan; biarkan tidak ditetapkan untuk wizard onboarding (token bootstrap sekali dalam log off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                      | Tahap verbositi log                                                                                                               |
 
 ### Tetapan Papan Pemuka
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Nota liputan:
 
 - `npm run test:coverage` membersihkan `coverage/` sebelum menjalankan `c8`. Ia mengukur liputan sumber untuk suite ujian unit utama, tidak termasuk `tests/**`, dan termasuk `open-sse/**`.
-- Permintaan tarik mesti memastikan pintu liputan di** 60%+** statements/lines/functions/branches
+- Bendera `--check-coverage` menguatkuasakan 60% statements/lines/functions/branches. Itulah tingkat mutlak Peraturan Keras 9 dalam [`AGENTS.md`](../../../AGENTS.md), bukan bar yang memutuskan permintaan tarik.
+- Bar penyekat ialah ratchet liputan: metrik `coverage.*` dalam [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), dinilai oleh CI** Liputan** semak. Baca nilai semasa daripada fail itu, bukan daripada dokumen: keluaran mengetatkannya dengan `npm run quality:ratchet -- --update`. Larian yang melepasi tingkat 60% masih boleh gagal ratchet.
+- Pada mesin pembangunan biasa `npm run test:coverage` monolitik mungkin tidak selesai. Seluruh suite menulis berpuluh-puluh gigabait liputan V8 mentah, dan `c8` melipat kesemuanya pada penghujung larian. CI tidak menjalankannya dengan cara itu. Setiap serpihan unit melipat liputannya sendiri dan tugas Liputan menggabungkan hasil serpihan ke dalam satu laporan ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), bahagian "Liputan unit: digabungkan setiap serpihan" dan "Ratchet liputan berjalan dalam `test-coverage`").
+- Untuk membaca keputusan yang menentukan permintaan tarik, bukanya** Liputan** semak. Ringkasan kerja membawa laporan liputan dan hasil ratchet, dan artifak `coverage-report` memegang `coverage-summary.json` dan `coverage-report.md`. Kerja berjalan hanya apabila setiap serpihan unit berlari dan lulus. Pada draf permintaan tarik, atas permintaan tarik CI mengklasifikasikan sebagai tidak mempunyai perubahan kod, atau selepas serpihan merah,** Liputan** menunjukkan sebagai dilangkau, tanpa ringkasan atau artifak. Atas permintaan tarik bukan draf yang menukar kod dan dibuka daripada cawangan repositori ini, the** Ulasan Liputan PR** kerja menyiarkan laporan sebagai ulasan. Apabila Liputan tidak dijalankan, ulasan itu mengatakan artifak liputan tidak tersedia.
 - Jika PR menukar kod pengeluaran dalam `src/`, `open-sse/`, `electron/` atau `bin/`, ia mesti menambah atau mengemas kini ujian automatik dalam PR yang sama
 - `npm run coverage:report` mencetak laporan fail demi fail terperinci daripada liputan terkini yang dijalankan
 - `npm run test:coverage:legacy` mengekalkan metrik lama untuk perbandingan sejarah
@@ -219,7 +222,7 @@ Nota liputan:
 
 ### Keperluan Permintaan Tarik
 
-Sebelum membuka PR, gunakan [Laluan Emas Sumbangan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan gelung terfokus untuk perkara yang anda ubah. Suite unit penuh (4 serpihan CI ), Vitest, the** 60%+** gerbang liputan, dan binaan pengeluaran adalah tanggungjawab CI— menjalankannya secara tempatan tidak menambah isyarat semakan PR tidak akan memberi anda, dan pada mesin yang lebih kecil ia boleh mengenyangkan hos (#8084):
+Sebelum membuka PR, gunakan [Laluan Emas Sumbangan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan gelung terfokus untuk perkara yang anda ubah. Suite unit penuh (dipecahkan dalam CI, lihat [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, lantai liputan dan ratchet (lihat "Nota liputan" di atas), dan binaan pengeluaran adalah tanggungjawab CI— menjalankannya secara tempatan tidak menambah isyarat bahawa semakan PR tidak akan memberi anda, dan pada mesin yang lebih kecil ia boleh mengenyangkan hos (#8084):
 
 - Jalankan fail ujian yang merangkumi perubahan anda: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Lari `npm run lint`
@@ -230,7 +233,7 @@ Sebelum membuka PR, gunakan [Laluan Emas Sumbangan](docs/ops/CONTRIBUTION_GOLDEN
 
 Status ujian semasa:** 122 unit fail ujian** meliputi:
 
-- Penterjemah penyedia dan penukaran format
+- Penterjemah pembekal dan penukaran format
 - Pengehadan kadar, pemutus litar dan daya tahan
 - Cache semantik, idempotensi, penjejakan kemajuan
 - Operasi pangkalan data dan skema (21 modul DB )
@@ -419,7 +422,7 @@ Tulis ujian unit dalam `tests/unit/` yang sekurang-kurangnya merangkumi:
 - [ ] Respons ralat disalurkan melalui `buildErrorBody()` / `sanitizeErrorMessage()` — tiada surih tindanan mentah dalam badan respons (lihat [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Perintah shell (`exec` / `spawn`) menghantar nilai masa jalan melalui `env`, bukan melalui interpolasi rentetan
 - [ ] Semua input disahkan dengan skema Zod
-- [ ] **Fragmen** log perubahan ditambahkan di bawah `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` untuk perubahan yang memberi kesan kepada pengguna (lihat [`changelog.d/README.md`](./changelog.d/README.md)) — **jangan** edit `CHANGELOG.md` secara langsung; fragmen digabungkan semasa keluaran dan tidak pernah bercanggah antara PR
+- [ ] **Fragmen** log perubahan ditambahkan di bawah `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` untuk perubahan yang memberi kesan kepada pengguna (lihat [`changelog.d/README.md`](../../../changelog.d/README.md)) — **jangan** edit `CHANGELOG.md` secara langsung; fragmen digabungkan semasa keluaran dan tidak pernah bercanggah antara PR
 - [ ] Dokumentasi dikemas kini (jika berkenaan)
 - [ ] Tiada amaran CodeQL / Secret-Scanning baharu dibuka, atau setiap satunya ditolak dengan justifikasi teknikal yang merujuk dokumen `docs/security/` yang berkaitan
 - [ ] Laluan yang mencetuskan proses anak (`/api/mcp/`, `/api/cli-tools/runtime/`) diklasifikasikan sebagai `isLocalOnlyPath()` dalam `src/server/authz/routeGuard.ts` — lihat [Peraturan Tegas #15](docs/security/ROUTE_GUARD_TIERS.md)

@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Çəkmə `open-sse/handlers/chatCore.ts` -da baş verir (iki sayt, iki `cacheReasoningFromAssistantMessage` zəng saytında). Təkrarlama `open-sse/translator/index.ts` də sxem məcburiyyətindən sonra, lakin göndərilmədən əvvəl baş verir.
 
-Alət-zəng qeydləri `buildToolCallCacheKey()` altında saxlanılır, sorğunun əhatə dairəsi və alət çağırışı id-si, ona görə də başqa API açarı və ya sessiyası tərəfindən istifadə edilən eyni id girişi seçmir. Əhatə dairəsi `buildReasoningCacheScope()` dən gəlir: API açar identifikatoru, üstəgəl sorğuda bir seans açarı. Buna görə də `tool_call_id` sütunu və tablosunda həmin qeydlər üçün bu həzm göstərilir.
+Alət-zəng qeydləri `buildToolCallCacheKey()` altında saxlanılır, sorğunun əhatə dairəsi, provayder və model və alət çağırışı id-si, buna görə də başqa API açarı, sessiya və ya hədəf tərəfindən istifadə edilən eyni id girişi seçmir və ya üzərinə yazmır. Əhatə dairəsi `buildReasoningCacheScope()` dən gəlir: API açar identifikatoru, üstəgəl sorğuda bir seans açarı. Buna görə də `tool_call_id` sütunu və tablosunda həmin qeydlər üçün bu həzm göstərilir. Çəkmə və təkrar oynatma hər ikisi tələb olunan provider/model identifikasiyasından istifadə edir, həyat dövrü ləqəbləri və ya səy-variant normallaşdırma yuxarı axını modeli dəyişdirməzdən əvvəl, hər iki tərəf eyni girişi açar və təsdiqləyir.
 
-Sadə (alətdən istifadə etməyən) köməkçi növbələri fərqli şəkildə düymələnir: `buildAssistantMessageCacheKey()` sessiyanın əhatə dairəsini üstəgəl bu növbəyə qədər normallaşdırılmış OpenAI formatlı transkripti həzm edir, çünki DeepSeek mövcud olduqdan sonra `tools` əvvəlki _her_ növbənin əsaslandırılmasını tələb edir. Responses-API hədəfləri üçün (məsələn, `opencode-go/deepseek-v4-flash`, `/responses`-yə yönləndirilmiş) yuxarı orqan `messages` deyil, `input` daşıyır, ona görə də `translateRequest()` (`open-sse/translator/index.ts`) geri çağırış seçimi vasitəsilə həzm etdiyi pivot transkriptini bildirir və tutma saytları həmin transkripti həzm edir. Cavabları təkrar oxutma keçidi hər mənbə formatı üçün OpenAI pivotu üzərində işləyir, ona görə də Anthropic Mesaj müştəriləri (Claude → OpenAI → Cavabları) da təkrar oxunur.
+Sadə (alət tələb etməyən) köməkçi növbələri fərqli şəkildə açar: `buildAssistantMessageCacheKey()` sessiyanın əhatə dairəsini, provayderi və modeli, üstəgəl bu növbəyə qədər normallaşdırılmış OpenAI formatlı transkripti həzm edir, çünki `tools` mövcud olduqdan sonra DeepSeek _every_ əvvəlki növbənin əsaslandırılmasını tələb edir. Responses-API hədəfləri üçün (məsələn, `opencode-go/deepseek-v4-flash`, `/responses`-yə yönləndirilmiş) yuxarı orqan `messages` deyil, `input` daşıyır, ona görə də `translateRequest()` (`open-sse/translator/index.ts`) geri çağırış seçimi vasitəsilə həzm etdiyi pivot transkriptini bildirir və tutma saytları həmin transkripti həzm edir. Cavabları təkrar oxutma keçidi hər mənbə formatı üçün OpenAI pivotu üzərində işləyir, ona görə də Anthropic Mesaj müştəriləri (Claude → OpenAI → Cavabları) da təkrar oxunur.
 
 ## Saxlama — Hibrid Yaddaş + SQLite
 
@@ -158,6 +158,7 @@ Keş `src/app/api/cache/reasoning/route.ts` altında iki son nöqtəni ifşa edi
 
 - **Təmizləmə:** `cleanupReasoningCache()` vaxtı keçmiş yaddaş qeydlərini təmizləyir və `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` işə salır. Səhiyyə işçiləri bunu vaxtaşırı çağırırlar.
 - **Qəza bərpası:** Yenidən başladıqdan sonra yaddaş boşdur, lakin DB hələ də vaxtı bitməmiş qeydləri saxlayır. Verilmiş `tool_call_id` üçün ilk axtarış DB hitdir; sonrakı axtarışlar yaddaş hitləridir.
+- **Təkmilləşdirmə qeydi:** provider/model ad sahəsi dəyişikliyinə qədər davam edən girişlər əvvəlki həzmdən istifadə edir və artıq uyğun gəlmir; onlar 2 saat TTL müddəti bitənə qədər SQLite də qalırlar və sonra təmizlənirlər.
 - **Heç bir əsaslandırma, keş yoxdur:** `cacheReasoningFromAssistantMessage` köməkçi mesajda `reasoning_content` / `reasoning` sahəsi olmadıqda `0` qaytarır, ona görə də qeyri-düşüncə cavabları heç bir xərc tələb etmir.
 - **Write is gated too:** both call sites in `chatCore.ts` (non-streaming and streaming) only call `cacheReasoningFromAssistantMessage()` when `requiresReasoningReplay(provider, model)` is `true` — the same predicate the read side checks. Installs that never touch a replay provider stop paying for the write, the index update, and the try/catch on every reasoning-bearing response.
 - **Qeyri-ciddi provayderlər:** `requiresReasoningReplay` `false` və hədəf format OpenAI olduqda, tərcüməçi** zolaqlar** gedən mesajlardan hər hansı `reasoning_content` sahəsi — OpenAI Chat Completions onu qəbul etmir.

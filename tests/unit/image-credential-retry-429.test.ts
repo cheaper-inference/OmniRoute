@@ -395,3 +395,24 @@ test("keyless image execution honors an explicit noauth connection scope", async
   assert.equal(denied.result.status, 403);
   assert.equal(dispatched, 1);
 });
+
+test("ambiguous image submissions never rotate credentials even on a 401", async () => {
+  let dispatched = 0;
+  let selected = 0;
+  const { result } = await executeImageWithCredentialFallback({
+    provider: "codex",
+    requestedModel: "gpt-image-2",
+    credentials: { connectionId: "conn-1", accessToken: "unused" },
+    execute: async () => {
+      dispatched++;
+      return { success: false, status: 401, retryable: true, submissionState: "ambiguous" as const };
+    },
+    selectNextCredentials: async () => {
+      selected++;
+      return { connectionId: "conn-2", accessToken: "unused" };
+    },
+  });
+  assert.equal(result.status, 401);
+  assert.equal(dispatched, 1);
+  assert.equal(selected, 0);
+});

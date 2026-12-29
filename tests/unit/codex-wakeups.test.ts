@@ -430,14 +430,14 @@ test("run now starts a manual run and refuses a second one while it is live", as
   assert.equal(store.getCodexWakeupTask(task.id)?.nextRunAt, task.nextRunAt);
 });
 
-test("account validation reports ids that are not active Codex OAuth connections", async () => {
+test("account validation accepts inactive accounts and rejects missing or non-Codex accounts", async () => {
   const { deps } = buildDeps({}, [
     connection("ok"),
     connection("inactive", { isActive: false }),
     connection("claude", { provider: "claude" }),
   ]);
   assert.deepEqual(
-    await service.findUnusableWakeupAccounts(["ok", "inactive", "claude", "missing"], deps),
-    ["inactive", "claude", "missing"]
+    await service.findUnsupportedWakeupAccounts(["ok", "inactive", "claude", "missing"], deps),
+    ["claude", "missing"]
   );
 });

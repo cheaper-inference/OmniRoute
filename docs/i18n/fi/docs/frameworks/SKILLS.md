@@ -8,7 +8,7 @@
 
 OmniRoute paljastaa laajennettavan Skills-kehyksen, jonka avulla kielimallit (ja operaattorit) muodostavat uudelleenkäytettäviä ominaisuuksia — tiedostojärjestelmän lukumääristä ja HTTP -pyynnöistä hiekkalaatikkokoodin suorittamiseen ja kuratoituihin markkinapaikan taitoihin.
 
-Taito on versioitu, kaavamääritelty työyksikkö. OmniRoute voi lisätä taitoja työkalumäärityksinä lähteviin pyyntöihin, siepata mallista tulevat työkalukutsut, suorittaa täsmäytyskäsittelijän ja syöttää tuloksen takaisin malliin, jotta keskustelu voi jatkua. Malli ei koskaan näe toteutusta — vain työkalun käyttöliittymän.
+Taito on versioitu, kaavamääritelty työyksikkö. OmniRoute voi lisätä taitoja työkalumäärityksinä lähteviin pyyntöihin, siepata mallista tulevat työkalukutsut, suorittaa täsmäytyskäsittelijän ja syöttää tuloksen takaisin malliin palvelimen omistaman työkalusilmukan ollessa päällä ei-suoratoistopyynnöissä, jotta keskustelu voi jatkua (katso [Striimaus ja palvelimen omistama työkalusilmukka](#streaming-and-the-server-owned-tool-loop) ). Malli ei koskaan näe toteutusta — vain työkalun käyttöliittymän.
 
 ---
 
@@ -38,39 +38,40 @@ Katso Agent Skills -luettelo, generaattori, MCP työkalut ja A2A -taito [docs/fr
 
 ### Taitojen lähteet
 
-Samassa rekisterissä on rinnakkain kolme taitolähdettä:
+Samassa rekisterissä on kolme taitojen lähdettä:
 
-1. **Sisäänrakennetut taidot** (`src/lib/skills/builtins.ts`) — toimitetaan OmniRouten mukana. Kattavat yleiset käyttötapaukset:
-   - `file_read`, `file_write` — API-avainkohtainen hiekkalaatikkotyötila hakemistossa `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — lähtevä HTTP-yhteys `safeOutboundFetch`-toiminnon kautta käyttäen asetusta `guard: "public-only"`
-   - `web_search` — vaihdettava hakupalveluntarjoaja ja välimuisti (`executeWebSearch`)
-   - `eval_code` — Docker-hiekkalaatikossa suoritettava `node`- tai `python`-koodi
-   - `execute_command` — Docker-hiekkalaatikossa suoritettava komentotulkkikomento
-   - `browser` — Playwright-pohjainen runko, oletusarvoisesti poistettu käytöstä (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRouten markkinapaikka) — haetaan osoitteesta `https://skillsmp.com/api/v1/skills/search`. Edellyttää `skillsmpApiKey`-arvoa asetuksissa.
-3. **SkillsSH** (`skills.sh`-yhteisöluettelo) — haetaan osoitteesta `https://skills.sh/api/search`. Todennusta ei tarvita; SKILL.md-sisältö noudetaan GitHubin raakasisällöstä.
+1. **Sisäänrakennetut taidot** (`src/lib/skills/builtins.ts`) — toimitetaan OmniRoute kanssa. Käsittele yleisiä tapauksia:
+   - `file_read`, `file_write` — API-avaimen mukainen hiekkalaatikkotyötila `<DATA_DIR>/skills/workspaces/<hashed-key>/` alla
+   - `http_request` — lähtevä HTTP kautta `safeOutboundFetch` `guard: "public-only"` llä
+   - `web_search` — liitettävä hakupalvelu välimuistilla (`executeWebSearch`)
+   - `eval_code` — Docker-hiekkalaatikko `node` tai `python` suoritus
+   - `execute_command` — Docker-hiekkalaatikkokomento
+2. **SkillsMP** ( OmniRoute Marketplace) — haettu `https://skillsmp.com/api/v1/skills/search`. Vaatii `skillsmpApiKey` n asetuksissa.
+3. **SkillsSH** (`skills.sh` -yhteisöluettelo) — haettu `https://skills.sh/api/search`. Todennusta ei tarvita; SKILL.md sisältö vedetty GitHub rawista.
 
-Yksi aktiivinen palveluntarjoaja määrittää, mistä luettelosta hallintapaneeli asentaa taidot (`src/lib/skills/providerSettings.ts`). Voit vaihtaa sen kohdassa **Asetukset → Muisti ja taidot**. Oletus: `skillsmp`.
+Yksi "aktiivinen toimittaja" hallitsee, mistä luettelosta kojelauta asentaa (`src/lib/skills/providerSettings.ts`). Vaihda se alle** Asetukset → Muisti ja taidot** . Oletus: `skillsmp`.
 
-### Taidon identiteetti
+### Taitojen identiteetti
 
-Taidot yksilöidään muistissa olevassa rekisterissä avaimella `name@version` (`src/lib/skills/registry.ts`). Version on oltava semver-muotoinen (`^\d+\.\d+\.\d+$`). `resolveVersion()` ymmärtää rajoitteet `^`, `~`, `>`, `>=`, `<`, `<=`, `==` sekä täsmällisen vastaavuuden.
+Taidot näppäilevät `name@version` muistin sisäisessä rekisterissä (`src/lib/skills/registry.ts`). Version on oltava semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` ymmärtää `^`, `~`, `>`, `>=`, `<`, `<=`, `==` ja tarkan haun rajoitukset.
 
 ### Taitotila
 
-Jokaisella taidolla on suoritustila, joka määrittää, milloin taito lisätään:
+Jokaisella taidolla on ajonaikainen tila, joka ohjaa, milloin se lisätään:
 
-| Tila   | Toiminta                                                                                               |
-| ------ | ------------------------------------------------------------------------------------------------------ |
-| `on`   | Lisätään aina työkalumääritelmänä                                                                      |
-| `off`  | Ei koskaan lisätä eikä voida suorittaa                                                                 |
-| `auto` | Pisteytetään saapuvan pyynnön perusteella; lisätään vain, jos pistemäärä ≥ `AUTO_MIN_SCORE` (oletus 3) |
+| tila   | Käyttäytyminen                                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------- |
+| `on`   | Aina ruiskutettu työkalun määritelmänä                                                             |
+| `off`  | Ei koskaan ruiskutettu, ei koskaan suoritettavissa                                                 |
+| `auto` | Saapuvaa pyyntöä vastaan pisteytetty; ruiskutetaan vain, jos pisteet ≥ `AUTO_MIN_SCORE` (oletus 3) |
 
-`auto` on markkinapaikalta asennettujen taitojen oletusarvo. `enabled=true` ja `mode="off"` tarkoittavat yhdessä ”rekisteröity mutta ei aktiivinen” — `enabled`-arvon vaihtaminen vanhan sarakkeen kautta päivittää myös `mode`-arvon, jotta vanhemmat koodipolut pysyvät yhdenmukaisina (`src/app/api/skills/[id]/route.ts`).
+`auto` on oletusarvo marketplace-asennetuille taidoille. `enabled=true` ja `mode="off"` yhdessä tarkoittavat "rekisteröityjä, mutta ei-aktiivisia" — vaihtaminen `enabled` vaihtamiseen legacy-sarakkeen kautta häiritsee myös `mode`, joten vanhemmat koodipolut pysyvät johdonmukaisina (`src/app/api/skills/[id]/route.ts`).
 
-### Tila (suoritukset)
+Taidot lisätään vain pyyntöihin, joissa OmniRoute suorittaa ei-suoratoistoa, joten `"stream": true` -pyyntö ei yleensä saa mitään tilasta riippumatta. Katso [Suoratoisto ja palvelimen omistama työkalusilmukka](#streaming-and-the-server-owned-tool-loop).
 
-Taitojen suorituksia seurataan `skill_executions`-taulussa seuraavilla tiloilla (`src/lib/skills/types.ts`):
+### Tila (teloitukset)
+
+Taitojen suorituksia seurataan `skill_executions` taulukossa seuraavilla tiloilla (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### Rekisterin välimuisti
 
-`SkillRegistry` on singleton, jonka välimuistin elinaika on 60 sekuntia (`registry.ts:14`). `loadFromDatabase()` on idempotentti ja poistaa samanaikaisten kutsujen kaksoiskappaleet `pendingLoad`-toiminnolla. Kaikki kirjoitusoperaatiot (`register`/`unregister`/`unregisterById`) mitätöivät välimuistin. Hae versiot funktiolla `getSkillVersions(name)` ja ratkaise versio funktiolla `resolveVersion(name, constraint)`.
+`SkillRegistry` on singleton, jossa on 60 sekunnin TTL välimuisti (`registry.ts:14`). `loadFromDatabase()` on idempotent ja poistaa samanaikaiset puhelut `pendingLoad` kautta. Mikä tahansa kirjoitus (`register`/`unregister`/`unregisterById`) mitätöi välimuistin. Hae versioita `getSkillVersions(name)` ja `resolveVersion(name, constraint)` kautta.
 
-### Palveluntarjoajakohtainen lisäys
+### Palveluntarjoajan tietoinen injektio
 
-`injectSkills()` tiedostossa `src/lib/skills/injection.ts` on aloituspiste, joka muuntaa rekisteröidyt taidot palveluntarjoajakohtaisiksi työkalumääritelmiksi:
+`injectSkills()` in `src/lib/skills/injection.ts` on aloituskohta, joka muuttaa rekisteröidyt taidot toimittajakohtaisiksi työkalumäärityksiksi:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Työkalun nimi koodataan muodossa `name@version`, jotta käsittelijä voi valita oikean version, kun malli kutsuu sitä.
+Työkalun nimi on koodattu muodossa `name@version`, jotta ohjaaja voi valita oikean version, kun malli kutsuu sitä takaisin.
 
-### AUTO-pisteytys
+### AUTO Pisteet
 
-Kun `mode="auto"`, jokainen ehdolla oleva taito pisteytetään pyyntökontekstia vasten (`scoreAutoSkill()` tiedostossa `injection.ts`):
+Kun `mode="auto"`, jokainen ehdokastaito pisteytetään pyyntökontekstia vasten (`scoreAutoSkill()` in `injection.ts`):
 
-| Signaali                                                            | Pisteet            |
-| ------------------------------------------------------------------- | ------------------ |
-| Taidon nimi esiintyy kontekstissa täsmälleen                        | +6                 |
-| Jokainen nimen tunnus vastaa kontekstin tunnusta                    | +2                 |
-| Jokainen tunnisteen osamerkkijono vastaa kontekstia                 | +3                 |
-| Jokainen kuvauksen tunnus vastaa kontekstia                         | +1                 |
-| Taustasyy vastaa nimen tunnusta                                     | +2 tunnusta kohden |
-| Taustasyy vastaa tunnistetta                                        | +2 tunnusta kohden |
-| Tunnisteiden palveluntarjoajavihje vastaa pyynnön palveluntarjoajaa | +2 / −2            |
+| Signaali                                            | Pisteet        |
+| --------------------------------------------------- | -------------- |
+| Taidon nimi esiintyy sanatarkasti kontekstissa      | +6             |
+| Jokainen nimimerkki vastaa kontekstitunnusta        | +2             |
+| Jokainen tunnisteen alimerkkijono vastaa kontekstia | +3             |
+| Jokainen kuvaustunnus vastaa kontekstia             | +1             |
+| Taustasyy vastaa nimeä                              | + 2 per merkki |
+| Taustasyy vastaa tunnistetta                        | + 2 per merkki |
+| Tagien tarjoajavinkki vastaa pyynnön tarjoajaa      | +2 / −2        |
 
-Enintään `AUTO_MAX_SKILLS = 5` taitoa, joiden `score >= AUTO_MIN_SCORE = 3`, injektoidaan. Tasapisteet ratkaistaan ensin `installCount`-arvon mukaan (laskeva järjestys) ja sitten nimen mukaan aakkosjärjestyksessä (`injection.ts:225-235`).
+Parhaat `AUTO_MAX_SKILLS = 5` -taidot `score >= AUTO_MIN_SCORE = 3` :llä ruiskutetaan. Sidot katkaistaan `installCount` :llä (desc), sitten aakkosellisella nimellä (`injection.ts:225-235`).
 
-### Työkalukutsujen sieppaus
+### Työkalu Puhelun sieppaus
 
-Chat-käsittelijä kutsuu `handleToolCallExecution()`-funktiota tiedostossa `src/lib/skills/interception.ts`, kun ylemmän tason palvelu palauttaa työkalua kutsuvan vastauksen:
+Keskustelun käsittelijä kutsuu `handleToolCallExecution()` n `src/lib/skills/interception.ts` sen jälkeen, kun ylävirta palauttaa työkalukutsuvastauksen:
 
-1. `extractToolCalls()` lukee palveluntarjoajakohtaiset rakenteet (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Sisäisten työkalujen aliakset (esim. `omniroute_web_search` → `web_search`) ratkaistaan ensin. Sisäiset käsittelijät suoritetaan suoraan.
-3. Kaikki muu reititetään kutsun `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` kautta.
-4. Tulokset liitetään takaisin vastaukseen — tilanteen mukaan `tool_results`-kohteina, `function_call_output`-kohteina tai Anthropicin `tool_result`-lohkoina.
+1. `extractToolCalls()` lukee tarjoajakohtaisia muotoja (OpenAI `tool_calls` / Vastaukset `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Sisäänrakennetut työkalualiakset (esim. `omniroute_web_search` → `web_search`) ratkaistaan ensin. Sisäänrakennetut käsittelijät toimivat linjassa.
+3. Kaikki muu kulkee `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` kautta.
+4. Tulokset liitetään takaisin vastaukseen: `tool_results` taulukko Chat Completions -kohdassa, `function_call_output` kohteet vastaukset-kohdassa API ja yksinkertaiset avustajatekstilohkot Anthropic -viesteissä, koska Anthropic hyväksyy `tool_result` -lohkot vain käyttäjän viesteissä. Poikkeuksena on `omniroute_web_search`, josta tulee `server_tool_use` + `web_search_tool_result` -pari.
 
-Suorituskontekstin `customSkillExecutionEnabled`-arvoksi voidaan asettaa `false`, jolloin vain sisäisten työkalujen sieppaus sallitaan (tätä käyttävät pyyntöpolut, jotka poistavat käyttäjän määrittämät käsittelijät nimenomaisesti käytöstä).
+`customSkillExecutionEnabled` suorituskontekstissa voidaan asettaa `false` ksi sallimaan vain sisäänrakennettu sieppaus (käytetään pyyntöpoluilla, jotka poistavat käyttäjän määrittämät käsittelijät).
+
+### Suoratoisto ja palvelimen omistama työkalusilmukka
+
+Taidot ja sisäänrakennetut muistityökalut lisätään vain pyyntöihin, joita OmniRoute suorittaa ei-suoratoistona (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute sieppaa työkalukutsut vain ei-suoratoistopolulla, ja suoratoistoasiakas käyttää työkalujaan itse, joten `"stream": true` -pyyntö ei saa lisättyjä työkaluja eikä sille koskaan anneta työkalua, jota se ei ole ilmoittanut. Poikkeuksena on suoratoistovastausten API -asiakas tai Claude asiakas, joka on reititetty Cursor, joka ilmoittaa `web_search` työkalun, jonka OmniRoute korvaa omalla varalla: OmniRoute suorittaa pyynnön ei-suoratoistosta ja toistaa lopullisen vastauksen muodossa SSE (`open-sse/handlers/chatCore.ts`), joten se noudattaa alla olevia ei-suoratoistosääntöjä. Taitoja tai muistia tarvitseva suoratoistoagentti voi kutsua niitä MCP kautta `omniroute_skills_*` työkaluilla (katso [MCP Tools](#mcp-tools) ) ja `omniroute_memory_*` -työkaluilla.
+
+Ei-suoratoistopyynnössä se, mitä tapahtuu sen jälkeen, kun malli kutsuu lisättyä taitoa, riippuu `SERVER_OWNED_TOOL_LOOP_ENABLED` -ominaisuuslipusta ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), joka on oletuksena pois päältä:
+
+- **Lippu pois päältä (oletus).** OmniRoute suorittaa taidon ja lisää tuloksen vastaukseen, kuten on kuvattu kohdassa [Tool Call Interception](#tool-call-interception), mutta se ei kutsu mallia uudelleen, joten malli ei koskaan näe tulosta. Chat Completions -viestissä vastaus päättyy silti mallin työkalukutsuun (`finish_reason: "tool_calls"`) ja välittää tulosteen muodossa `tool_results`. Jatkaakseen asiakkaan on lähetettävä tulos itse takaisin.
+- **Lippu päällä.** Chat Completions (`/v1/chat/completions`) ja Anthropic Messages (`/v1/messages`) kohdalla OmniRoute lähettää taitotulokset takaisin mallille ja palauttaa mallin seuraavan vastauksen (`src/lib/skills/serverOwnedToolLoop.ts`). Se soittaa enintään 3 jatkopuhelua (`MAX_FOLLOW_UPS`) 120 sekunnin budjetin (`LOOP_BUDGET_MS`) sisällä. Silmukka pysähtyy aikaisin ja vastaus kantaa tähän mennessä kerätyt taitotulokset, kun malli myös kutsuu asiakkaan ilmoittamaa työkalua, kun työkalun tuotos saavuttaa kokorajansa tai kun seurantamäärä tai aikabudjetti loppuu.
+
+Silmukka toimii vain näille kahdelle APIs. Se ei koskaan suorita suoratoistopyyntöjä tai vastauksia API (`/v1/responses`), mitä lippu sanoo (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Sen suorittamista suoratoistopyynnöissä seurataan [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) -muodossa.
 
 ---
 
@@ -183,12 +195,6 @@ Oletusarvoisesti sallitut levykuvat: `alpine:3.20`, `node:22-alpine`, `python:3.
 
 ---
 
-## Hybrid Executor (esikatselu)
-
-`src/lib/skills/hybrid.ts` määrittelee `HybridExecutor`-toteutuksen, joka valitsee jokaiselle kutsulle joko `direct`-suorituksen (prosessin sisäinen) tai `sandbox`-suorituksen. Lisäksi siinä on `autoUpgrade`-uudelleenyrityspolku aikakatkaisu- ja muistivirheiden varalle. Kytketyt `directExecutor`- / `sandboxRunner`-toteutukset ovat runkoja (`executeDirect` ja `executeInSandbox` palauttavat paikkamerkkioliot) — käsittele tätä moduulia rakenteilla olevana sopimuksena. Varsinainen suoritus kulkee edelleen yhdistelmän `skillExecutor` + `SandboxRunner` kautta.
-
----
-
 ## Tallennus
 
 Skeema sijaitsee kahdessa migraatiossa:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` -merkkijono on a** Käsittelijän nimen haku** — ei ole suoritettava koodi. Suoritin kartoittaa sen `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) kautta. Marketplace-asennukset tallentavat SKILL.md tekstin tähän kenttään dokumentaatioksi ja reitittävät suorituksen mallin luomien työkalukutsujen kautta. Mielivaltaista käyttäjän toimittamaa lähdettä ei arvioida.
+`handlerCode` -merkkijono on a** Käsittelijän nimen haku** — ei ole suoritettava koodi. Suoritin kartoittaa sen `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) kautta. Marketplace-asennukset tallentavat `SKILL.md` tekstin tähän kenttään: kun malli kutsuu tällaista työkalua, OmniRoute palauttaa kyseisen tekstin työkalutuloksena, enintään 32 000 merkkiä ja ilmoituksella, kun se katkaistiin. Mielivaltaista käyttäjän toimittamaa lähdettä ei arvioida, eikä markkinapaikan koodia suoriteta.
 
 ---
 
@@ -257,21 +263,15 @@ Katso siirtoyhteyden määritys ja käyttöoikeuksien kohdistukset tiedostosta [
 
 ---
 
-## A2A-integraatio
-
-`src/lib/skills/a2a.ts` vie `memory_aware_routing`-A2A-taitokuvauksen ja `registerA2ASkill(registry)`-apufunktion. Mukautetut A2A-taidot sijaitsevat hakemistossa `src/lib/a2a/skills/`, ja ne välitetään käsiteltäviksi `A2A_SKILL_HANDLERS`-kohteen kautta (`src/lib/a2a/taskExecution.ts`). Katso tehtävän koko elinkaari tiedostosta [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
 ## Uuden sisäänrakennetun taidon lisääminen
 
-1. **Määritä käsittelijä** tiedostossa `src/lib/skills/builtins.ts` (tai rinnakkaistiedostossa hakemiston `src/lib/skills/builtin/` alla). Allekirjoitus: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Hiekkalaatikossa suoritettava koodipolku?** Kutsu `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Tarkista sallittujen luettelo käyttämällä `normalizeImage()`-funktiota.
-3. **Tiedostojärjestelmäpolku?** Välitä se aina `resolveWorkspacePath(input, context)`-funktion kautta ennen levyn käsittelyä.
-4. **Verkkokutsu?** Käytä `safeOutboundFetch`-funktiota asetuksella `guard: "public-only"`; puhdista otsakkeet `sanitizeHeaders()`-funktiolla.
-5. **Rekisteröi** lisäämällä merkintä `builtinSkills`-kohteeseen (tai kutsumalla käynnistyksen yhteydessä esimerkiksi `registerBrowserSkill(executor)`).
-6. **Kytke sisäänrakennettujen työkalujen aliakset** (valinnainen) `BUILTIN_TOOL_ALIASES`-kohteessa (`interception.ts:23`), jos ylemmän tason malli tuottaa eri nimen.
-7. **Testit** hakemistossa `src/lib/skills/__tests__/` (Vitest).
+1. **Määrittele käsittelijä** `src/lib/skills/builtins.ts`. Allekirjoitus: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Sandbox-koodipolku?** Soita `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Käytä `normalizeImage()` kirjainta sallittujen luettelossa.
+3. **Tiedostojärjestelmän polku?** Kulje aina `resolveWorkspacePath(input, context)` läpi ennen kuin kosket levyyn.
+4. **Verkkopuhelu?** Käytä `safeOutboundFetch` `guard: "public-only"` kanssa; desinfioi otsikot `sanitizeHeaders()` kautta.
+5. **Rekisteröidy** lisäämällä merkinnän `builtinSkills`.
+6. **Johda sisäänrakennetut työkalualiakset** (valinnainen) `BUILTIN_TOOL_ALIASES` :ssa (`interception.ts:23`), jos ylävirran malli lähettää eri nimen.
+7. **Testit** in `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Katso siirtoyhteyden määritys ja käyttöoikeuksien kohdistukset tiedostosta [
 
 ---
 
-## Suorituksen elinkaari (v3.8.16+)
+## Suorituksen elinkaari (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) on **singleton**, joka hallitsee jokaista taidon kutsua. Sen elinkaaren ymmärtäminen on ratkaisevan tärkeää aikakatkaisujen, uudelleenyritysten ja suoritustilan virheenkorjauksessa.
+`SkillExecutor` (`src/lib/skills/executor.ts`) on a** singleton** joka hallitsee jokaisen taidon kutsumisen. Sen elinkaaren ymmärtäminen on tärkeää aikakatkaisujen, uudelleenyritysten ja suoritustilan virheenkorjauksen kannalta.
 
-### Viisivaiheinen elinkaari
+### 5-vaiheinen elinkaari
 
 ```
-   execute() kutsuttu
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← jonossa, ei vielä aloitettu (tietokantarivi luotu)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ käynnistä käsittelijä
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← käsittelijä kutsuttu aikakatkaisulla
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (ei muuta polkua — ylätason prosessi lopetti)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Tietokantariville päivitetään tila, tuloste ja durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Oletusmääritykset
+### Oletuskokoonpano
 
-| Asetus       | Oletusarvo     | Määritettävissä komennolla           |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Asetus    | Oletus        | Konfiguroitavissa kautta       |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Tärkeää**: Suorittaja on singleton — `setTimeout()`-kutsu vaikuttaa maailmanlaajuisesti kaikkiin myöhempiin kutsuihin. Taitokohtaisia aikakatkaisuja ei tällä hetkellä tueta. Jos tarvitset eri aikakatkaisuja eri taidoille, käynnistä erilliset prosessit tai haarauta suorittaja.
+> **Tärkeää** : Toteuttaja on yksittäinen —, joka kutsuu `setTimeout()` vaikuttaa kaikkiin myöhempiin kutsuihin maailmanlaajuisesti. Taitokohtaisia aikakatkaisuja ei tällä hetkellä tueta. Jos tarvitset erilaisia aikakatkaisuja taitoa kohden, lähetä erilliset prosessit tai haaroittele suorittaja.
 
-### Tila-arvot
+### Tilan arvot
 
-Tiedostosta `src/lib/skills/types.ts`:
+`src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Jonossa, ei vielä aloitettu
-  RUNNING = "running", // Käsittelijä kutsuttu
-  SUCCESS = "success", // Käsittelijä palautti kelvollisen tulosteen
-  ERROR = "error", // Käsittelijä aiheutti poikkeuksen
-  TIMEOUT = "timeout", // Suorittajan aikakatkaisu ylittyi
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Huomautus**: `TIMEOUT`-tila on määritetty enumeraatiossa, mutta nykyinen suorittajatoteutus **ei tosiasiassa kirjoita sitä tietokantaan** — aikakatkaisut näkyvät `ERROR`-tilana ja viestinä `"Skill execution timed out"`. Tila-enumeraatio on varattu tulevaa käyttöä varten.
+> **Huom** : `TIMEOUT` tila on määritelty luettelossa, mutta se on** ei varsinaisesti kirjoitettu DB:hen** nykyisen suorittimen toteutuksen — aikakatkaisut näkyvät muodossa `ERROR` viestin `"Skill execution timed out"` kanssa. Tilaluettelo on varattu tulevaa käyttöä varten.
 
-### Suoritusten tarkastelu
+### Teloitusten tarkastaminen
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Hae tietty suoritus tunnuksen perusteella
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Luettele API-avaimen viimeaikaiset suoritukset
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Laske suoritusten kokonaismäärä
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Uudelleenyritysten toiminta
+### Yritä uudelleen
 
-`maxRetries`-asetus tallennetaan, mutta suorittajan `execute()`-metodi **ei tällä hetkellä käytä sitä** — metodi tekee vain yhden yrityksen. `maxRetries`-arvo on käytettävissä tulevaa toteutusta ja sitä lukevia koukkuja varten.
+Toimeenpanija ei yritä uudelleen. Sen `execute()` menetelmä tekee yhden yrityksen. `maxRetries` on edelleen taitomäärityksen kenttä (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, oletus `3`), mutta suorittaja ei lue sitä.
 
-Toistaiseksi uudelleenyritykset on toteutettava itse taidon käsittelijässä. Sisäänrakennetut
-taidot rekisteröidään suorittajaan (esimerkiksi `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` hakemistossa `src/lib/skills/builtin/`); rekisteröimäsi käsittelijä
-voi ympäröidä toimintansa omalla uudelleenyrityssilmukallaan:
+Toistaiseksi uudelleenyritykset on toteutettava itse taitojen käsittelijän sisällä. Sisäänrakennetut taidot rekisteröidään toimeenpanijaa vastaan (esim. `registerBuiltinSkills(executor)`); kumpi tahansa rekisteröimäsi käsittelijä voi kääriä oman uudelleenyrityssilmukansa:
 
 ```ts
-// taidon käsittelijän sisällä
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ käytössä ei ole liukulukuista `0.6`-tyyppistä kynnysarvoa eikä `registry.ts
 
 ---
 
-## Sisäänrakennettujen taitojen luettelo
+## Sisäänrakennettu taitoluettelo
 
-OmniRoute sisältää kuratoidun joukon sisäänrakennettuja taitoja hakemistossa `src/lib/skills/builtin/`. Yleisimmät niistä:
-
-### Selaimen automaatiotaito
-
-Selaintaito (`src/lib/skills/builtin/browser.ts`) tarjoaa Playwrightin/Puppeteerin kautta selaimen automaatiota ilman graafista käyttöliittymää. **Se on toteutettu, mutta ei sisälly oletusarvoiseen taitoluetteloon** — käyttääksesi sitä asenna selaimen laajennusliitännäinen erikseen.
-
-```ts
-// Ota käyttöön määrityksissäsi
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Vaadi aina eksplisiittinen kutsu
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s sivujen lataamiseen
-  maxRetries: 1,
-};
-```
+OmniRoute toimittaa sisäänrakennetut taidot (`src/lib/skills/builtins.ts`). Yleisimmät:
 
 ### Muut sisäänrakennetut luokat
 
-| Luokka          | Taidot                                     | Tila   |
-| --------------- | ------------------------------------------ | ------ |
-| Tiedosto-I/O    | `file_read`, `file_write`                  | AUTO   |
-| HTTP            | `http_request`                             | AUTO   |
-| Haku            | `web_search`                               | AUTO   |
-| Koodin suoritus | `eval_code` (eristetty JavaScript/Python)  | HYBRID |
-| Järjestelmä     | `execute_command` (eristetty CLI-suoritus) | MANUAL |
+| Luokka       | Taidot                                            | tila   |
+| ------------ | ------------------------------------------------- | ------ |
+| Tiedosto I/O | `file_read`, `file_write`                         | AUTO   |
+| HTTP         | `http_request`                                    | AUTO   |
+| Haku         | `web_search`                                      | AUTO   |
+| Code Exec    | `eval_code` (hiekkalaatikko JavaScript/Python)    | HYBRID |
+| Järjestelmä  | `execute_command` (hiekkalaatikko- CLI -suoritus) | MANUAL |
 
 ### Mukautetun taidon lisääminen
 
-Katso ohjeet mukautetun taidon lisäämiseen liitännäisjärjestelmän kautta dokumentista [Liitännäis-SDK:n ja taitojen integrointi](./PLUGIN_SDK.md).
+Katso [Plugin SDK & Skills Integration](./PLUGIN_SDK.md), kuinka voit lisätä mukautetun taidon laajennusjärjestelmän kautta.
 
 ---
 

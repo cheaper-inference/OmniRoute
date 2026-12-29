@@ -164,38 +164,38 @@ Dies hilft OmniRoute dabei, zu lernen, welche Anbieter für Ihre Nutzungsmuster 
 
 ---
 
-## Häufig gestellte Fragen
+## Häufige Fragen
 
 ### „Wird immer das teuerste Modell ausgewählt?“
 
-**Nein.** Die Kosten machen standardmäßig nur 15 % des Scores aus. Ein günstiger, schneller und zuverlässiger Anbieter kann einen teuren Anbieter übertreffen. Verwenden Sie `auto/cheap`, wenn Sie die Kosten noch stärker priorisieren möchten.
+**NEIN.** Die Kosten betragen standardmäßig nur 15 % der Punktzahl. Ein günstiger, schneller und gesunder Anbieter kann einen teuren schlagen. Verwenden Sie `auto/cheap`, wenn Sie den Kosten noch mehr Priorität einräumen möchten.
 
-### „Was passiert, wenn ein Anbieter ausfällt?“
+### „Was ist, wenn ein Anbieter ausfällt?“
 
-OmniRoute überspringt ihn automatisch und versucht den nächsten. Wenn ein Anbieter wiederholt ausfällt, wird er vorübergehend ausgeschlossen (5–30 Minuten). Sie müssen nichts tun.
+OmniRoute überspringt es automatisch und versucht es mit dem nächsten. Fällt ein Anbieter weiterhin aus, wird er vorübergehend (5-30 Minuten) ausgeschlossen. Sie müssen nichts tun.
 
-### „Kann ich sehen, welcher Anbieter verwendet wurde?“
+### „Kann ich sehen, welcher Anbieter genutzt wurde?“
 
-Prüfen Sie die Antwort-Header — OmniRoute gibt in jeder Antwort den verwendeten Anbieter und das verwendete Modell an.
+Überprüfen Sie die Antwortheader. — OmniRoute enthält den Anbieter und das Modell, die in jeder Antwort verwendet werden.
 
 ### „Lernt es aus meiner Nutzung?“
 
-Ja! Das Bewertungssystem verwendet historische Daten (Latenz, Fehlerraten, Erfolgsraten), um im Laufe der Zeit bessere Entscheidungen zu treffen.
+Ja! Das Bewertungssystem nutzt historische Daten (Latenz, Fehlerraten, Erfolgsraten), um im Laufe der Zeit bessere Entscheidungen zu treffen.
 
 ### „Was ist der Unterschied zwischen `auto` und `auto/smart`?“
 
 - `auto` — Ausgewogen, 5 % Exploration
-- `auto/smart` — Qualität an erster Stelle (dieselbe Gewichtung wie bei `auto/coding`), 10 % Exploration
+- `auto/smart` — Qualität steht an erster Stelle (gleiche Gewichtungen wie `auto/coding`), 10 % Exploration
 
-Verwenden Sie `auto/smart`, wenn Sie die beste Qualität wünschen und gelegentliche Exploration für Sie in Ordnung ist.
+Verwenden Sie `auto/smart`, wenn Sie die beste Qualität wünschen und mit gelegentlichen Erkundungen einverstanden sind.
 
 ### „Kann ich einen bestimmten Anbieter erzwingen?“
 
-Ja! Verwenden Sie statt `auto` eine Kombination mit der Strategie `priority` und senden Sie dann den **exakten Namen** der Kombination als Feld `model` (z. B. `model: "my-combo"` — nicht `auto`). Weitere Informationen finden Sie in der [Technischen Referenz](../routing/AUTO-COMBO.md).
+Ja! Verwenden Sie eine Combo mit `priority` -Strategie anstelle von `auto` und senden Sie dann die Combos** genauer Name** als `model` Feld (z. B. `model: "my-combo"` — nicht `auto`). Ausgangspunkt ist die gespeicherte Bestellung; [Durch die Anforderungskompatibilität](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) kann sich ändern, welches Ziel zuerst ausprobiert wird.
 
-### „Wie unterscheidet sich das von Round-Robin?“
+### „Wie unterscheidet sich das vom Round-Robin-Verfahren?“
 
-Round-Robin durchläuft die Anbieter der Reihe nach. Auto-Combo **bewertet jeden Anbieter** und wählt den besten aus. Es ist intelligenter — Zustand, Geschwindigkeit, Kosten und Qualität werden berücksichtigt.
+Die Anbieter werden im Round-Robin-Verfahren der Reihe nach durchlaufen. Auto-Combo** punktet jeder Anbieter** und wählt das Beste aus. Es ist intelligenter — es Gesundheit, Geschwindigkeit, Kosten und Qualität berücksichtigt.
 
 ---
 

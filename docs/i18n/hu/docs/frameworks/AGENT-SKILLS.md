@@ -143,60 +143,60 @@ A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
 
 ---
 
-## Katalógus — 45 készségazonosító
+## Katalógus — 45 Skill IDs
 
-### API-készségek (23)
+### API készségek (23)
 
-| Azonosító              | Terület         | Belépési pont                           |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Hitelesítés és munkamenet-kezelés       |
-| `omni-providers`       | providers       | Szolgáltatói kapcsolatok kezelése       |
-| `omni-models`          | models          | Modellkatalógus és képességek           |
-| `omni-combos-routing`  | combos-routing  | Kombinált útválasztási stratégiák       |
-| `omni-api-keys`        | api-keys        | API-kulcsok kezelése                    |
-| `omni-usage-logs`      | usage-logs      | Használati és költségnaplók             |
-| `omni-budget`          | budget          | Költségvetési korlátok                  |
-| `omni-settings`        | settings        | Globális beállítások                    |
-| `omni-proxies`         | proxies         | Proxykészlet kezelése                   |
-| `omni-cache`           | cache           | Szemantikai és prompt-gyorsítótár       |
-| `omni-compression`     | compression     | Kontextustömörítő motorok               |
-| `omni-context-rtk`     | context-rtk     | RTK-tömörítés                           |
-| `omni-resilience`      | resilience      | Megszakítók és várakozási idők          |
-| `omni-cli-tools`       | cli-tools       | CLI-eszközök REST-proxyja               |
-| `omni-tunnels`         | tunnels         | Alagutak kezelése                       |
-| `omni-sync-cloud`      | sync-cloud      | Felhőszinkronizálás                     |
-| `omni-db-backups`      | db-backups      | Adatbázis-biztonsági mentések           |
-| `omni-webhooks`        | webhooks        | Webhook-események elosztója             |
-| `omni-mcp`             | mcp             | MCP-kiszolgáló (110 eszköz, 3 átvitel)  |
-| `omni-agents-a2a`      | agents-a2a      | A2A-ügynökprotokoll                     |
-| `omni-version-manager` | version-manager | Verzió- és frissítéskezelés             |
-| `omni-inference`       | inference       | Közvetlen következtetés / kiegészítések |
+| ID                     | Terület           | Belépési pont                            |
+| :--------------------- | :---------------- | :--------------------------------------- |
+| `omni-auth`            | auth              | Auth + munkamenet-kezelés                |
+| `omni-providers`       | szolgáltatók      | Szolgáltatói kapcsolatkezelés            |
+| `omni-models`          | modellek          | Modellkatalógus és képességek            |
+| `omni-combos-routing`  | combos-routing    | Kombinált útválasztási stratégiák        |
+| `omni-api-keys`        | api-kulcsok       | API kulcskezelés                         |
+| `omni-usage-logs`      | használati naplók | Használati és költségnaplók              |
+| `omni-budget`          | költségvetés      | Költségvetési őrök                       |
+| `omni-settings`        | beállításokat     | Globális beállítások                     |
+| `omni-proxies`         | proxyk            | Proxy pool kezelése                      |
+| `omni-cache`           | gyorsítótár       | Szemantikus + prompt gyorsítótár         |
+| `omni-compression`     | tömörítés         | Kontextus-kompressziós motorok           |
+| `omni-context-rtk`     | kontextus-rtk     | RTK tömörítés                            |
+| `omni-resilience`      | rugalmasság       | Megszakítók + cooldowns                  |
+| `omni-cli-tools`       | kli-szerszámok    | CLI tools REST proxy                     |
+| `omni-tunnels`         | alagutak          | Alagútkezelés                            |
+| `omni-sync-cloud`      | szinkronfelhő     | Felhő szinkronizálás                     |
+| `omni-db-backups`      | db-backups        | Adatbázis biztonsági mentések            |
+| `omni-webhooks`        | webhookok         | Webhook esemény diszpécsere              |
+| `omni-mcp`             | mcp               | MCP szerver (110 szerszám, 3 transzport) |
+| `omni-agents-a2a`      | agents-a2a        | A2A ügynöki protokoll                    |
+| `omni-version-manager` | verziókezelő      | Verzió- és frissítéskezelés              |
+| `omni-inference`       | következtetés     | Közvetlen következtetés / befejezések    |
 
-### CLI-készségek (21)
+### CLI készségek (21)
 
-| Azonosító             | Terület            | CLI-parancs gyökere     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Terület               | CLI Command Root        |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-serve             | `omniroute serve`       |
+| `cli-health`          | kli-egészség          | `omniroute health`      |
+| `cli-providers`       | klipszolgáltatók      | `omniroute providers`   |
+| `cli-keys`            | gombokat              | `omniroute keys`        |
+| `cli-models`          | kli-modellek          | `omniroute models`      |
+| `cli-chat`            | klip-csevegés         | `omniroute chat`        |
+| `cli-routing`         | cli-routing           | `omniroute combo`       |
+| `cli-resilience`      | kli-resiliencia       | `omniroute resilience`  |
+| `cli-compression`     | kli-kompresszió       | `omniroute compression` |
+| `cli-contexts`        | kli-kontextusok       | `omniroute contexts`    |
+| `cli-cost-usage`      | kli-költség-használat | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-alagút            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit      | `omniroute policy`      |
+| `cli-batches`         | klip-kötegek          | `omniroute batches`     |
+| `cli-eval`            | kli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills    | `omniroute plugin`      |
+| `cli-setup`           | klip-beállítás        | `omniroute setup`       |
+| `cli-skill-collector` | klip-beállítás        | `omniroute skills`      |
 
 ### Konfigurációs munkafolyamat (1)
 
