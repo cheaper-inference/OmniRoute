@@ -88,35 +88,25 @@ export function parseTavilyCreditUsage(data: unknown): TavilyQuota | null {
       : "Standard";
 
   const keyLimit = toNumberOrNull(keyObj.limit);
-  const keyUsage = toNumberOrNull(keyObj.usage);
-
-  const planLimit = toNumberOrNull(accountObj.plan_limit);
-  const planUsage = toNumberOrNull(accountObj.plan_usage);
-  const paygoLimit = toNumberOrNull(accountObj.paygo_limit);
-  const paygoUsage = toNumberOrNull(accountObj.paygo_usage);
-
-  // If a key-specific limit is specified, honor the key-specific limit & usage
-  let planCredits: number | null = null;
-  let totalCredits: number | null = null;
-  let used: number | null = null;
+  let planCredits: number;
+  let totalCredits: number;
+  let used: number;
 
   if (keyLimit !== null && keyLimit > 0) {
     planCredits = keyLimit;
     totalCredits = keyLimit;
-    used = keyUsage !== null ? keyUsage : 0;
-  } else if (planLimit !== null && planLimit >= 0) {
-    // Tavily paygo allows overflow usage beyond plan_limit up to paygo_limit.
-    // Total capacity is the base plan plus any paygo allowance (or actual paygo usage if uncapped).
-    const paygoCap = Math.max(
-      paygoLimit !== null && paygoLimit > 0 ? paygoLimit : 0,
-      paygoUsage !== null && paygoUsage > 0 ? paygoUsage : 0
-    );
-    planCredits = planLimit;
-    totalCredits = planLimit + paygoCap;
-    used = (planUsage !== null ? planUsage : 0) + (paygoUsage !== null ? paygoUsage : 0);
-  }
+    used = toNumberOrNull(keyObj.usage) ?? 0;
+  } else {
+    const planLimit = toNumberOrNull(accountObj.plan_limit);
+    if (planLimit === null || planLimit < 0) return null;
 
-  if (planCredits === null || totalCredits === null || used === null) return null;
+    // Include actual paygo usage even when the reported allowance is lower.
+    const paygoLimit = toNumberOrNull(accountObj.paygo_limit) ?? 0;
+    const paygoUsage = toNumberOrNull(accountObj.paygo_usage) ?? 0;
+    planCredits = planLimit;
+    totalCredits = planLimit + Math.max(0, paygoLimit, paygoUsage);
+    used = (toNumberOrNull(accountObj.plan_usage) ?? 0) + paygoUsage;
+  }
 
   const remainingCredits = Math.max(0, totalCredits - used);
   const extraCreditsInferred = Math.max(0, remainingCredits - planCredits);

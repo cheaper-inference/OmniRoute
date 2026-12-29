@@ -318,6 +318,8 @@ Hành vi bộ nhớ trong Docker:
 - Nút sử dụng giá trị `--max-old-space-size` lặp lại lần cuối, do đó, việc đặt `OMNIROUTE_MEMORY_MB` sẽ kiểm soát giới hạn vùng nhớ Docker hiệu quả.
 - Bởi vì hình ảnh luôn đặt nó nên dự phòng hiệu chỉnh RAM của trình khởi chạy không bao giờ áp dụng theo Docker. Tăng nó một cách rõ ràng cho khối lượng công việc (bảng bên dưới). `2048` vẫn còn quá nhỏ đối với tác nhân mã hóa `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Thời gian chạy RAM cho các tác nhân mã hóa
 
 Mặc định 1 GiB Docker là sàn dashboard/light-chat, không phải quy mô sản xuất. Phần thân `POST /v1/responses` dài (hàng trăm tin nhắn, hàng chục công cụ) giữ lại nhiều biểu đồ trong bộ nhớ trong quá trình nén. Hai yêu cầu mã thông báo ~ 3 MiB / ~ 750k chồng chéo đã hủy bỏ V8 tại một** 12 GiB** không gian cũ (`FATAL ERROR: Reached heap limit`) và cũng đạt 16 GiB cgroup OOM. Xem [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Các bảng tunnel endpoint (Cloudflare, Tailscale, ngrok) có thể được hi
 Các hình ảnh tương tự được xuất bản lên ba kho lưu trữ, với cùng một bản tóm tắt cho mỗi kiến trúc: `cheaperinference/omniroute` (Docker Hub, tổ chức Suy luận rẻ hơn, từ 3.8.53 trở đi), `ghcr.io/cheaper-inference/omniroute` và `diegosouzapw/omniroute` kế thừa, lưu giữ lịch sử kéo của nó và vẫn nhận được mọi bản phát hành. Triển khai `diegosouzapw/omniroute` hiện tại tiếp tục cập nhật; chuyển đổi tên hình ảnh là tùy chọn. Kênh phát hành trước `:next` / `:next-web` bên dưới chỉ được xuất bản lên `diegosouzapw/omniroute` và GHCR.
 
 Bảng kê khai đa nền tảng: `linux/amd64` + `linux/arm64` bản địa (Apple Silicon, AWS Graviton, Raspberry Pi). Docker tự động chọn kiến trúc phù hợp; vượt qua `--platform linux/amd64` nếu bạn cần buộc mô phỏng AMD64 trên máy chủ ARM.
+
+<a id="release-channels"></a>
 
 ### Kênh phát hành
 

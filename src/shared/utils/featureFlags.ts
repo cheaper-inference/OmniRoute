@@ -1,4 +1,4 @@
-import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
+import { getFeatureFlagOverrideValue } from "@/shared/utils/featureFlagOverrideBridge";
 import {
   FEATURE_FLAG_DEFINITIONS,
   type FeatureFlagDefinition,
@@ -16,7 +16,7 @@ export function resolveFeatureFlag(key: string): string {
   // so honouring a dashboard override here would report a value the runtime
   // never uses (#20778).
   if (!definition?.envOnly) {
-    const dbOverride = getFeatureFlagOverride(key);
+    const dbOverride = getFeatureFlagOverrideValue(key);
     if (dbOverride !== undefined) return dbOverride;
   }
 
@@ -54,7 +54,7 @@ export function resolveAllFeatureFlags(): Array<{
     if (definition.key === "UNPRICED_USAGE_BUDGET_POLICY") {
       return { key: definition.key, ...resolveUnpricedUsageBudgetPolicy(), definition };
     }
-    const dbOverride = definition.envOnly ? undefined : getFeatureFlagOverride(definition.key);
+    const dbOverride = definition.envOnly ? undefined : getFeatureFlagOverrideValue(definition.key);
     if (dbOverride !== undefined) {
       return { key: definition.key, effectiveValue: dbOverride, source: "db", definition };
     }
@@ -85,7 +85,7 @@ let lastWarnedRequireApiKeyDbOverride: string | null = null;
  */
 export function isRequireApiKeyEnabled(): boolean {
   try {
-    const dbOverride = getFeatureFlagOverride("REQUIRE_API_KEY");
+    const dbOverride = getFeatureFlagOverrideValue("REQUIRE_API_KEY");
     const enabled = isRequireApiKeyValueEnabled(resolveFeatureFlag("REQUIRE_API_KEY"));
     if (
       dbOverride !== undefined &&
@@ -186,7 +186,7 @@ export function resolveUnpricedUsageBudgetPolicy(): {
   sourceKey: string;
 } {
   const key = "UNPRICED_USAGE_BUDGET_POLICY";
-  const dbPolicy = getFeatureFlagOverride(key);
+  const dbPolicy = getFeatureFlagOverrideValue(key);
   const explicitPolicy = dbPolicy ?? (process.env[key] || undefined);
   if (explicitPolicy !== undefined) {
     const source = dbPolicy !== undefined ? "db" : "env";
@@ -200,7 +200,7 @@ export function resolveUnpricedUsageBudgetPolicy(): {
   const sourceKey = "USAGE_LIMIT_IGNORE_UNPRICED";
   const effectiveValue = isFeatureFlagEnabled(sourceKey) ? "count_as_zero" : "fail_closed";
   const source =
-    getFeatureFlagOverride(sourceKey) !== undefined
+    getFeatureFlagOverrideValue(sourceKey) !== undefined
       ? "db"
       : process.env[sourceKey]
         ? "env"

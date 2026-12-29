@@ -565,6 +565,8 @@ Aby odłączyć klienta od OmniRoute, wykonaj polecenie [Przywróć konfiguracj�
 
 Routing pomija potwierdzone cele i nadal może wybrać inne połączenie lub cel kombinowany. Jeśli żaden cel nie kwalifikuje się z powodu potwierdzonej nieobecności, czat bezpośredni zwraca `404 model_not_found`. Wygaśnięcie nigdy nie dostarcza `Retry-After` skierowanego do klienta. Widoczność katalogu i zwykłe czasy odnowienia są zarządzane oddzielnie.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Krótkie informacje o stanie środowiska wykonawczego agenta —
 
 > Dosłownie przeniesiono z `AGENTS.md` → „Stan środowiska wykonawczego odporności” (PR #12743), więc przewodnik agenta pozostaje w budżecie kontekstowym wynoszącym 40 tys. Jest to skondensowany, skierowany do agenta widok powyższych sekcji; ponumerowane sekcje pozostają pełnymi odniesieniami.

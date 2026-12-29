@@ -75,6 +75,8 @@ Từ chối là HTTP `413` với `error.code` được đặt thành `PAYLOAD_TO
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Cảnh báo npm install (ERESOLVE / peer / deprecated)
 
 Khi chạy `npm install -g omniroute`, bạn có thể thấy hàng loạt cảnh báo như `npm warn ERESOLVE`, thông báo về peer dependency và thông báo `deprecated`. **Đây là những cảnh báo bình thường và vô hại.** Quá trình cài đặt đã thành công nếu bạn thấy `added <N> packages` trong đầu ra.
@@ -141,6 +143,8 @@ npm run setup:dev
 Theo mặc định, thanh toán chặn các móc vòng đời. `setup:dev` chuẩn bị các công cụ dành cho nhà phát triển đã được đánh giá, xác thực các phần phụ thuộc gốc, đồng bộ hóa `.env` từ `.env.example` và cài đặt các hook Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web và Playwright Chromium
 

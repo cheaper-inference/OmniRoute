@@ -167,7 +167,6 @@ test("#12844 sticky health sees a banned alias account and drops its pin", async
     connectionId: connection.id,
   }));
   const messages = [{ role: "user", content: "alias sticky fixture" }];
-  sticky.__setStickinessHeadroomFetcherForTests(async () => ({ util5h: 0, util7d: 0 }));
   try {
     const initial = await sticky.applySessionStickiness(targets, messages, "alias-health");
     assert.ok(initial.messageHash);
@@ -175,9 +174,8 @@ test("#12844 sticky health sees a banned alias account and drops its pin", async
     const result = await sticky.applySessionStickiness(targets, messages, "alias-health");
     assert.equal(result.stuck, false);
     assert.equal(result.targets[0].connectionId, healthy.id);
-    assert.equal(sticky.peekStickyConnectionId(initial.messageHash), null);
+    assert.equal(sticky.peekStickyBinding(initial.messageHash)?.connectionId ?? null, null);
   } finally {
     sticky.clearAllStickyBindings();
-    sticky.__setStickinessHeadroomFetcherForTests(null);
   }
 });

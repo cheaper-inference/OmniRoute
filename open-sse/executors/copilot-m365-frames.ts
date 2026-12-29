@@ -315,6 +315,19 @@ export interface M365ParsedToolCall {
 const SHELL_TOOL_NAMES = ["bash", "sh", "shell", "powershell", "cmd"] as const;
 const FENCED_BLOCK = /```([A-Za-z0-9_-]+)[ \t]*\r?\n([\s\S]*?)\r?\n```/g;
 
+function parseFencedArguments(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+}
+
+function shellArguments(parsed: unknown, body: string): JsonRecord {
+  if (parsed && typeof parsed === "object" && "command" in parsed) return parsed as JsonRecord;
+  return { command: body };
+}
+
 /**
  * Parse the model's fenced-block tool calls out of a completed turn
  * (```` ```toolname\n{json args}\n``` ```` — the protocol taught by the prompt).
@@ -334,21 +347,13 @@ export function parseFencedToolCalls(
   for (const m of text.matchAll(FENCED_BLOCK)) {
     const name = m[1]!;
     const body = m[2]!.trim();
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(body);
-    } catch {
-      parsed = undefined;
-    }
+    const parsed = parseFencedArguments(body);
     // Shell-family blocks: keep only for a declared shell tool, normalizing a
     // plain-text body (or {"command": ...}) into the canonical arguments object.
     if ((SHELL_TOOL_NAMES as readonly string[]).includes(name)) {
       const target = allowed.has(name) ? name : declaredShell;
       if (!target || !toolChoiceAllows(toolChoice, target)) continue;
-      const args =
-        parsed && typeof parsed === "object" && "command" in (parsed as JsonRecord)
-          ? (parsed as JsonRecord)
-          : { command: body };
+      const args = shellArguments(parsed, body);
       out.push({
         id: `call_${crypto.randomUUID()}`,
         type: "function",
@@ -429,6 +434,14 @@ export function parseToolRouterDecision(
   if (/^no_tool_needed$/i.test(trimmed) || trimmed.toLowerCase().includes("no_tool_needed")) {
     return { decided: true, calls: [] };
   }
+  return parseRouterEnvelope(trimmed, tools, toolChoice);
+}
+
+function parseRouterEnvelope(
+  trimmed: string,
+  tools: M365ToolDecl[],
+  toolChoice: unknown
+): M365RouterDecision {
   // Fallback: the {"calls":[{"name","arguments"}]} envelope, optionally fenced.
   let probe = trimmed;
   const fence = probe.indexOf("```");
@@ -441,28 +454,26 @@ export function parseToolRouterDecision(
   }
   const start = probe.indexOf("{");
   const end = probe.lastIndexOf("}");
-  if (start >= 0 && end > start) {
-    try {
-      const parsed = JSON.parse(probe.slice(start, end + 1)) as {
-        calls?: Array<{ name?: unknown; arguments?: unknown }>;
-      };
-      if (Array.isArray(parsed.calls)) {
-        for (const c of parsed.calls) {
-          const call = validCall(
-            typeof c?.name === "string" ? c.name : "",
-            c?.arguments,
-            tools,
-            toolChoice
-          );
-          if (call) calls.push(call);
-        }
-        return { decided: true, calls };
-      }
-    } catch {
-      /* not JSON — undecided */
+  if (start < 0 || end <= start) return { decided: false, calls: [] };
+  try {
+    const parsed = JSON.parse(probe.slice(start, end + 1)) as {
+      calls?: Array<{ name?: unknown; arguments?: unknown }>;
+    };
+    if (!Array.isArray(parsed.calls)) return { decided: false, calls: [] };
+    const calls: M365ParsedToolCall[] = [];
+    for (const c of parsed.calls) {
+      const call = validCall(
+        typeof c?.name === "string" ? c.name : "",
+        c?.arguments,
+        tools,
+        toolChoice
+      );
+      if (call) calls.push(call);
     }
+    return { decided: true, calls };
+  } catch {
+    return { decided: false, calls: [] };
   }
-  return { decided: false, calls: [] };
 }
 
 /**

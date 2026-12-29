@@ -212,6 +212,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Lee [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) na [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) maka mgbagwoju anya mbụ akwụkwọ a na-akọwa.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Otu Ọ Si Arụ Ọrụ (Auto-Combo Echekwara)
 
 Injin Auto-Combo na-agbakọ akara ndị na-achọ provider/model n’usoro dị ike site n’iji **ihe iri na isii e kwuru** (a kọwara ha na `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Arọ ndabara na-agbakọta ruo `1.0`; a na-ahazigharị arọ omenala site na `normalizeScoringWeights()`. Ihe atọ nwere arọ efu na ndabara bụ `cacheAffinity`, `resetWindowAffinity` na `reliability`. Ngwugwu ọnọdụ na-enye `reliability` arọ `0.03`, ma ọ bụ `0.04` na `reliability-first`; `quality` nwere `0.03` na ndabara na na `quality-first`, yana `0.02` na ngwugwu ndị ọzọ.
@@ -564,6 +566,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Atụmatụ rawụta akpaaka
 
