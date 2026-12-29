@@ -318,6 +318,8 @@ Tabia ya kumbukumbu katika Docker:
 - Nodi hutumia thamani ya `--max-old-space-size` iliyorudiwa mara ya mwisho, kwa hivyo kuweka `OMNIROUTE_MEMORY_MB` hudhibiti kikomo cha lundo Docker.
 - Kwa sababu taswira huiweka kila wakati, urejeshaji nyuma wa kizindua uliosawazishwa na RAM hautumiki kamwe chini ya Docker. Inua kwa uwazi kwa mzigo wa kazi (jedwali hapa chini). `2048` bado ni ndogo sana kwa wakala wa usimbaji `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM kwa mawakala wa usimbaji
 
 Chaguo-msingi la Docker GiB ni sakafu dashboard/light-chat, si saizi ya uzalishaji. Miili mirefu `POST /v1/responses` (mamia ya ujumbe, makumi ya zana) huhifadhi grafu nyingi za kumbukumbu wakati wa mbano. Maombi mawili yanayopishana ya ~ 3 MiB / ~ 750k-tokeni yamebatilisha V8 kwenye** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) na pia kugonga kikundi cha GiB 16 OOM. Angalia [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Paneli za tunnel za endpoint (Cloudflare, Tailscale, ngrok) zinaweza kuonyeshwa 
 Picha zile zile huchapishwa kwenye hazina tatu, zenye michanganyiko sawa ya kila usanifu: `cheaperinference/omniroute` (Docker Hub, shirika la Maelekezo ya bei nafuu, kuanzia 3.8.53 kuendelea), `ghcr.io/cheaper-inference/omniroute` na legacy `diegosouzapw/omniroute`, ambayo huhifadhi historia yake ya kuvuta na bado inapokea kila toleo. Utekelezaji wa `diegosouzapw/omniroute` uliopo unaendelea kusasishwa; kubadilisha jina la picha ni hiari. Kituo cha awali `:next` / `:next-web` hapa chini kimechapishwa kwa `diegosouzapw/omniroute` na GHCR pekee.
 
 Faili ya maelezo ya majukwaa mengi: `linux/amd64` + `linux/arm64` asili (Apple Silicon, AWS Graviton, Raspberry Pi). Docker huchagua usanifu unaofanana moja kwa moja; pitisha `--platform linux/amd64` ikiwa unahitaji kulazimisha uigaji wa AMD64 kwenye majeshi ARM.
+
+<a id="release-channels"></a>
 
 ### Chaneli za Toa
 

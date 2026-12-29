@@ -34,13 +34,24 @@ export interface PoolCardProps {
   onRemove: () => void;
 }
 
-function computeStatus(usage: PoolUsageSnapshot | null): "green" | "amber" | "red" {
-  const dims = usage?.dimensions ?? [];
-  if (dims.length === 0) return "green";
-  const utilizations = dims.map((d) => (d.limit > 0 ? (d.consumedTotal / d.limit) * 100 : 0));
-  const avg = utilizations.reduce((s, u) => s + u, 0) / utilizations.length;
-  if (avg > 80) return "red";
-  if (avg > 50) return "amber";
+/**
+ * Status of the fullest window: one window at its limit is enough for the quota gate to refuse
+ * requests, however empty the others are. A window without a configured limit never blocks, so it
+ * is skipped here as in enforceQuotaShare. The usage API multiplies each limit by the number of
+ * accounts, the unconfigured placeholder (Number.EPSILON) included.
+ */
+function computeStatus(
+  pool: PoolCardProps["pool"],
+  usage: PoolUsageSnapshot | null
+): "green" | "amber" | "red" {
+  const accountCount = pool.connectionIds?.length || 1;
+  let fullest = 0;
+  for (const { limit, consumedTotal } of usage?.dimensions ?? []) {
+    if (!(limit / accountCount > Number.EPSILON)) continue;
+    fullest = Math.max(fullest, (consumedTotal / limit) * 100);
+  }
+  if (fullest > 80) return "red";
+  if (fullest > 50) return "amber";
   return "green";
 }
 
@@ -63,7 +74,7 @@ export default function PoolCard({
 }: PoolCardProps) {
   const t = useTranslations("quotaShare");
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
-  const status = computeStatus(usage);
+  const status = computeStatus(pool, usage);
   const { icon: statusIcon, cls: statusCls } = STATUS_ICONS[status];
 
   const displayName = emailsVisible ? pool.name : maskEmailLikeValue(pool.name);

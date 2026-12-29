@@ -23,6 +23,7 @@ const {
   reserveGeminiMessagesReplay,
   trackGeminiMessagesReplayTurn,
 } = await import("../../open-sse/handlers/chatCore/geminiMessagesReplay.ts");
+const { ANTHROPIC_PING_FRAME } = await import("../../open-sse/utils/earlyStreamKeepalive.ts");
 const { wrapReadableStreamWithFinalize } =
   await import("../../open-sse/handlers/chatCore/streamFinalize.ts");
 const { acquireTurnExecution, acquireTurnExecutionWithWait } =
@@ -48,6 +49,18 @@ const requestBody = {
     },
   ],
 };
+
+// On a slow machine the cold first request can outlast the early keepalive threshold and the
+// default 5 s receipt window. Neither is what the HTTP test below is about.
+const HTTP_REPLAY_WINDOW_MS = 60_000;
+const earlyPing = new TextDecoder().decode(ANTHROPIC_PING_FRAME);
+
+/** Drop only the pings the route sends while it still waits for the handler's own reply. */
+function withoutEarlyPings(wire: string): string {
+  let start = 0;
+  while (wire.startsWith(earlyPing, start)) start += earlyPing.length;
+  return wire.slice(start);
+}
 
 function readCompletedTool(wire: string): string {
   const events = wire
@@ -132,14 +145,18 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
       body,
     });
     const response = await POST(signal ? new Request(request, { signal }) : request, {});
+    const replayed = response.headers.get("x-omniroute-idempotent");
+    const wire = await response.text();
     return {
       status: response.status,
       type: response.headers.get("content-type"),
-      replayed: response.headers.get("x-omniroute-idempotent"),
-      wire: await response.text(),
+      replayed,
+      // A replay is compared as sent: a stored ping would be a defect.
+      wire: replayed ? wire : withoutEarlyPings(wire),
     };
   }
 
+  await harness.settingsDb.updateSettings({ idempotencyWindowMs: HTTP_REPLAY_WINDOW_MS });
   const first = send();
   await entered.promise;
   const concurrent = send();
@@ -326,7 +343,7 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
         } finally {
           pinnedTurn.release();
         }
-        await harness.settingsDb.updateSettings({ idempotencyWindowMs: 5000 });
+        await harness.settingsDb.updateSettings({ idempotencyWindowMs: HTTP_REPLAY_WINDOW_MS });
         const next = await send(options);
         assert.equal(next.status, 200);
         assert.equal(next.replayed, null);
@@ -338,7 +355,7 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
       } finally {
         for (const waiter of pinned) waiter.release();
         t.mock.timers.reset();
-        await harness.settingsDb.updateSettings({ idempotencyWindowMs: 5000 });
+        await harness.settingsDb.updateSettings({ idempotencyWindowMs: HTTP_REPLAY_WINDOW_MS });
       }
     }
   );

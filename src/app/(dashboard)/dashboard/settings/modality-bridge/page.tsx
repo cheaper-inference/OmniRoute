@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
@@ -9,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs
 import ModalityBridgeAudioTab from "@/app/(dashboard)/dashboard/settings/components/modalityBridge/ModalityBridgeAudioTab";
 import ModalityBridgeVideoTab from "@/app/(dashboard)/dashboard/settings/components/modalityBridge/ModalityBridgeVideoTab";
 import ModalityBridgeVisionTab from "@/app/(dashboard)/dashboard/settings/components/modalityBridge/ModalityBridgeVisionTab";
+
+import { useSettingsTabQuery } from "../useSettingsTabQuery";
 
 type TabId = "vision" | "audio" | "video";
 
@@ -21,20 +22,7 @@ const TABS: ReadonlyArray<{ id: TabId; labelKey: string }> = [
 function ModalityBridgePageContent() {
   const t = useTranslations("settings");
   const tSidebar = useTranslations("sidebar");
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  const activeTab = useMemo<TabId>(() => {
-    const requested = searchParams.get("tab") as TabId | null;
-    return requested && TABS.some((tab) => tab.id === requested) ? requested : "vision";
-  }, [searchParams]);
-
-  const handleTabChange = (tab: TabId) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", tab);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  };
+  const { activeTab, handleTabChange } = useSettingsTabQuery<TabId>(TABS, "vision");
 
   return (
     <div className="flex flex-col gap-4">
@@ -43,11 +31,7 @@ function ModalityBridgePageContent() {
         title={tSidebar("settingsModalityBridge")}
         description={t("modalityBridgeIntro")}
       />
-      <Tabs
-        variant="underline"
-        value={activeTab}
-        onValueChange={(next) => handleTabChange(next as TabId)}
-      >
+      <Tabs variant="underline" value={activeTab} onValueChange={handleTabChange}>
         <TabsList
           aria-label={t("modalityBridgeSubTabsAria")}
           className="max-w-full overflow-x-auto"

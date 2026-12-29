@@ -72,7 +72,7 @@ OmniRoute pune nivelurile gratuite ale zecilor de furnizori AI în spatele unui 
 <div align="center">
   <b>🌐 În 67 de limbi</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleză (en)" title="Engleză (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleză (en)" title="Engleză (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugheză — Brazilia (pt-BR)" title="Portugheză — Brazilia (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugheză (pt)" title="Portugheză (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spaniolă (es)" title="Spaniolă (es)"></a>
@@ -1484,7 +1484,7 @@ Cu ce este construit OmniRoute, conform declarațiilor din [`package.json`](../.
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x de la 22.22.2 și 24.x până la 26.x). Bun 1.4.5 este fixat doar pentru rularea câtorva scripturi de compilare și a unei căi de compatibilitate cu eforturi rezonabile; nu este un runtime acceptat</td></tr>
   <tr><td nowrap><b>Limbaj</b></td><td>TypeScript 6 pentru aplicație și motorul de streaming (<code>src/</code> și <code>open-sse/</code>); CLI-ul <code>omniroute</code> din <code>bin/</code> este JavaScript în module ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, împreună cu Keak CI UI Kit inclus în proiect (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 178 de module în <code>src/lib/db/</code>, 281 de migrări</td></tr>
+  <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 213 de module în <code>src/lib/db/</code>, 281 de migrări</td></tr>
   <tr><td nowrap><b>Memorie</b></td><td>Căutare full-text SQLite FTS5 + reprezentări vectoriale cu cuantizare int8 și degradare tipizată; Qdrant opțional</td></tr>
   <tr><td nowrap><b>Schematizări</b></td><td>Zod 4 — contracte API și validarea intrărilor/ieșirilor instrumentelor MCP</td></tr>
   <tr><td nowrap><b>Protocoale</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 instrumente) + A2A v0.3 (JSON-RPC 2.0 + SSE), cu compatibilitate pentru clienții A2A v1.0</td></tr>

@@ -23,6 +23,11 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import {
+  EPOCHAL_SEARCH_COST_USD,
+  EPOCHAL_SEARCH_PROVIDER_ID,
+  EPOCHAL_SEARCH_URL,
+} from "./epochal.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -112,6 +117,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // It borrows the operator's DeepSeek chat key and refuses country, offset and long
     // queries, so automatic search must not move to it just because a chat key exists.
     explicitOnly: true,
+    fixedBaseUrl: true,
     // DeepSeek bills a search only when it returns results:
     // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
@@ -801,6 +807,56 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  "mojeek-search": {
+    id: "mojeek-search",
+    name: "Mojeek",
+    baseUrl: "https://api.mojeek.com/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "api_key",
+    // https://www.mojeek.com/services/search/web-search-api/: from £2 per 1,000 searches. The
+    // price is in pounds, so no cost is recorded, and explicitOnly keeps the automatic choice
+    // from taking it for a free provider.
+    costPerQuery: 0,
+    explicitOnly: true,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-25",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
+
+  [EPOCHAL_SEARCH_PROVIDER_ID]: {
+    id: EPOCHAL_SEARCH_PROVIDER_ID,
+    name: "Epochal",
+    baseUrl: EPOCHAL_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // $5 per 1k Live Search requests up to 10 results (default 5 keeps typical calls here),
+    // +$1 per 1k for each returned result above 10; `max_results` up to 20 is honored.
+    // Epochal bills every 2xx including zero-result searches. $10/mo trial credit is shared.
+    // https://docs.epochal.com/docs/get-started/pricing
+    costPerQuery: EPOCHAL_SEARCH_COST_USD,
+    includedResults: 10,
+    extraResultCost: 0.001,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-28",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */
@@ -879,6 +935,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  epochal: EPOCHAL_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

@@ -42,6 +42,8 @@ Te številke opisujejo ločene račune tretjih oseb in pogoje za upravičenost v
 
 Največji** dokumentirano** ki danes prispevajo k dejanski številki: `groq` 24M (4 kapice na model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` ne šteje več: njegovi navedeni brezplačni modeli so bili umaknjeni iz kataloga. tudi `longcat` ne šteje več: njegova ponudba LongCat-2.0 je označena kot ukinjena.
 
+<a id="correction-november-2026"></a>
+
 ## Popravek, november 2026
 
 Do te izdaje sta ta stran in README navajala 1,62 milijarde brezplačnih žetonov na mesec. To je bilo narobe. Štirje bazeni so ga nosili 93 % in vsi štirje so se pri ponudniku spremenili, naš katalog pa je ostal enak. Dejanska številka je danes ~ 135 milijonov brezplačnih žetonov na mesec. Tabela prikazuje, kaj se je spremenilo pri posameznem ponudniku poleg tega, kar smo naredili narobe.
@@ -80,6 +82,8 @@ Kaj pomeni vsako javno štetje:
 - **Označeno z brezplačno ponudbo** (140 + danes): vsak ponudnik, katerega vnos v registru vsebuje `hasFree`, vključno z iskalnimi, glasovnimi in medijskimi ponudniki, preizkusi in registracijskimi krediti.
 
 Vsako štetje je katalogizirano, ne preizkušeno na klic: piše, kaj navaja katalog, ne pa, da vsaka pot odgovarja takoj.
+
+<a id="how-we-count"></a>
 
 ## Kako štejemo
 

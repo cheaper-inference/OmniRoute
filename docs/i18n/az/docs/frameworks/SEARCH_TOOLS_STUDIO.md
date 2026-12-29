@@ -99,6 +99,8 @@ qədər eyni query/URL çalışır** Paralel olaraq 4 provayder** (D22):
 
 ## Provayder kataloqu
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Axtarış və Alma
 
 The**DeepSeek Axtar** kart altındadır** Provayderləri axtarın** `/dashboard/providers` da, həm Axtarış, həm də Alma imkanları ilə. O, DeepSeek chat modelindən asılı olmayaraq müstəqil DeepSeek alətlərindən APIs istifadə edir. `deepseek-search`-a DeepSeek API açarı əlavə edin və ya axtarış və gətirmə marşrutlarının aktiv `deepseek` söhbət bağlantısını yenidən istifadə etməsinə icazə verin. API açarı ilə əlaqə məhdudiyyətləri hələ də həmin ehtiyat üçün tətbiq edilir.

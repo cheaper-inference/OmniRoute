@@ -318,6 +318,8 @@ Comportamentul memoriei în Docker:
 - Nodul folosește ultima valoare `--max-old-space-size` repetată, astfel încât setarea `OMNIROUTE_MEMORY_MB` controlează limita efectivă a heap Docker.
 - Deoarece imaginea o stabilește întotdeauna, funcția de rezervă calibrată de RAM propriu al lansatorului nu se aplică niciodată sub Docker. Creșteți-l în mod explicit pentru volumul de muncă (tabelul de mai jos). `2048` este încă prea mic pentru agentul de codificare `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM pentru agenți de codare
 
 Valoarea implicită de 1 GiB Docker este un etaj dashboard/light-chat, nu o dimensiune de producție. Corpurile `POST /v1/responses` lungi (sute de mesaje, zeci de instrumente) rețin mai multe grafice în memorie în timpul compresiei. Două cereri suprapuse ~ 3 MiB / ~ 750k-token au anulat V8 la un** 12 GiB** vechi-spațiu (`FATAL ERROR: Reached heap limit`) și, de asemenea, a lovit un 16 GiB cgroup OOM. Vezi [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Panourile de tunel pentru endpointuri (Cloudflare, Tailscale, ngrok) pot fi afi�
 Aceleași imagini sunt publicate în trei depozite, cu aceleași rezumate pe arhitectură: `cheaperinference/omniroute` (Docker Hub, organizația Cheaper Inference, începând cu 3.8.53), `ghcr.io/cheaper-inference/omniroute` și moștenirea `diegosouzapw/omniroute`, care își păstrează istoricul de extragere și primește în continuare fiecare lansare. Implementările existente `diegosouzapw/omniroute` continuă să se actualizeze; schimbarea numelui imaginii este opțională. Canalul de pre-lansare `:next` / `:next-web` de mai jos este publicat numai pentru `diegosouzapw/omniroute` și GHCR.
 
 Manifest multiplatformă: `linux/amd64` + `linux/arm64` nativ (Apple Silicon, AWS Graviton, Raspberry Pi). Docker selectează automat arhitectura potrivită; treceți `--platform linux/amd64` dacă trebuie să forțați emularea AMD64 pe gazdele ARM.
+
+<a id="release-channels"></a>
 
 ### Lansați canale
 

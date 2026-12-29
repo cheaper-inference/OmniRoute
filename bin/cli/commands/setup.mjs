@@ -143,11 +143,8 @@ async function setupProvider(db, opts, prompt, nonInteractive) {
  *
  * The program declares a global `--api-key` (the OmniRoute *server* key, see
  * bin/cli/program.mjs) and `setup` declares its own `--api-key` (the *provider*
- * key). Commander binds the value to the program-level option, so the
- * subcommand's `opts.apiKey` is always `undefined` and `--add-provider` failed
- * with "Provider API key is required" even when `--api-key` was passed. Falling
- * back to the global value also makes `OMNIROUTE_API_KEY` work, which the error
- * message already told users to use.
+ * key). The global value is what was typed before `setup`, or `OMNIROUTE_API_KEY`,
+ * which the error message tells users to use.
  *
  * @param {Record<string, unknown>} opts Subcommand options.
  * @param {Record<string, unknown>} globalOpts Result of `cmd.optsWithGlobals()`.

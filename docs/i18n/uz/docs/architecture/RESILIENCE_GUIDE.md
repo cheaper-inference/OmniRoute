@@ -647,6 +647,8 @@ Mijozni OmniRoute dan uzish uchun [Mijoz konfiguratsiyasini qaytarishga](../guid
 
 Marshrutlash tasdiqlangan maqsadlarni o'tkazib yuboradi va boshqa ulanish yoki kombinatsiyalangan maqsadni tanlashi mumkin. Tasdiqlangan yo'qligi sababli hech qanday maqsad mos qolmasa, to'g'ridan-to'g'ri chat `404 model_not_found` qaytaradi. Muddati hech qachon mijozga qaragan `Retry-After` ta'minlamaydi. Katalogning ko'rinishi va oddiy sovutish vaqti alohida boshqariladi.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Ish vaqti holati — agenti tezkor ma'lumotnomasi
 
 > `AGENTS.md` → "Resilience Runtime State" (PR #12743) dan so'zma-so'z ko'chirildi, shuning uchun agent qo'llanmasi 40 ming kontekst byudjeti ostida qoladi. Bu yuqoridagi bo'limlarning siqilgan, agentga qaragan ko'rinishi; raqamlangan bo'limlar to'liq ma'lumotnoma bo'lib qoladi.

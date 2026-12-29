@@ -72,7 +72,7 @@ OmniRoute는 수십 개 AI 제공업체의 무료 티어를 단일 `/v1` API 뒤
 <div align="center">
   <b>🌐 67개 언어 지원</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="영어 (en)" title="영어 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="영어 (en)" title="영어 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="포르투갈어 — 브라질 (pt-BR)" title="포르투갈어 — 브라질 (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="포르투갈어 (pt)" title="포르투갈어 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="스페인어 (es)" title="스페인어 (es)"></a>
@@ -1482,7 +1482,7 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
   <tr><td nowrap><b>런타임</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x는 22.22.2부터, 24.x는 26.x까지). Bun 1.4.5는 일부 빌드 스크립트와 최선의 호환성 경로를 실행하는 용도로만 고정되어 있으며, 지원되는 런타임이 아닙니다</td></tr>
   <tr><td nowrap><b>언어</b></td><td>앱과 스트리밍 엔진(<code>src/</code> 및 <code>open-sse/</code>)에는 TypeScript 6을 사용하며, <code>bin/</code>의 <code>omniroute</code> CLI는 ES 모듈 JavaScript입니다</td></tr>
   <tr><td nowrap><b>프레임워크</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, 벤더링된 Keak CI UI Kit(<code>packages/ui-kit</code>) 포함</td></tr>
-  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 178개 모듈, 281개 마이그레이션</td></tr>
+  <tr><td nowrap><b>데이터베이스</b></td><td>better-sqlite3를 통한 WAL 저널링을 사용하는 SQLite이며, 드라이버 대체 체인을 제공합니다 — <code>src/lib/db/</code>에 213개 모듈, 281개 마이그레이션</td></tr>
   <tr><td nowrap><b>메모리</b></td><td>SQLite FTS5 전문 검색 + 타입이 지정된 감쇠 기능을 사용하는 int8 양자화 벡터 임베딩; 선택 사항인 Qdrant</td></tr>
   <tr><td nowrap><b>스키마</b></td><td>Zod 4 — API 계약 및 MCP 도구 입력/출력 검증</td></tr>
   <tr><td nowrap><b>프로토콜</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129개 도구) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 클라이언트 호환성 지원</td></tr>

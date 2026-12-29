@@ -370,11 +370,11 @@ test("configured pin admission uses real combo stickiness even without account a
   const combo = await createPinnedCombo("configured-message", [a, b]);
   const dispatched = stubOpenAI();
   const message = "synthetic continuing conversation with a stable first user message";
-  const first = await chat(combo, "message-first", {}, message);
+  const first = await chat(combo, "message-session", {}, message);
   assert.equal(first.status, 200, await first.text());
   const release = await occupy(a, 2);
   try {
-    const second = await chat(combo, "message-second", {}, message);
+    const second = await chat(combo, "message-session", {}, message);
     assert.equal(second.status, 200, await second.text());
     assert.deepEqual(dispatched, [a.token, a.token]);
     const fresh = await chat(combo, "message-fresh");
@@ -394,12 +394,48 @@ test("weighted eligibility does not discard an existing sticky configured accoun
   const message = "synthetic weighted conversation with a stable first user message";
   const releaseB = await occupy(b, 1);
   try {
-    const first = await chat(combo, "weighted-first", {}, message);
+    const first = await chat(combo, "weighted-session", {}, message);
     assert.equal(first.status, 200, await first.text());
     assert.deepEqual(dispatched, [a.token]);
     const releaseA = await occupy(a, 2);
     try {
-      const second = await chat(combo, "weighted-second", {}, message);
+      const second = await chat(combo, "weighted-session", {}, message);
+      assert.equal(second.status, 200, await second.text());
+      assert.deepEqual(dispatched, [a.token, a.token]);
+    } finally {
+      releaseA();
+    }
+  } finally {
+    releaseB();
+  }
+});
+
+test("authenticated weighted eligibility retains its continuing configured account", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("weighted-configured-a", 1, 1);
+  const b = await seedAccount("weighted-configured-b", 2, 1);
+  const combo = await createPinnedCombo("weighted-configured", [a, b], true, "weighted");
+  const key = await harness.seedApiKey({ name: "weighted-continuation-key" });
+  const dispatched = stubOpenAI();
+  const message = "synthetic weighted conversation with a stable first user message";
+  const releaseB = await occupy(b, 1);
+  try {
+    const first = await chat(
+      combo,
+      "weighted-session",
+      { Authorization: `Bearer ${key.key}` },
+      message
+    );
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(dispatched, [a.token]);
+    const releaseA = await occupy(a, 2);
+    try {
+      const second = await chat(
+        combo,
+        "weighted-session",
+        { Authorization: `Bearer ${key.key}` },
+        message
+      );
       assert.equal(second.status, 200, await second.text());
       assert.deepEqual(dispatched, [a.token, a.token]);
     } finally {
@@ -584,12 +620,12 @@ test("NESTED weighted eligibility does not discard an existing sticky configured
   const message = "synthetic weighted conversation with a stable first user message";
   const releaseB = await occupy(b, 1);
   try {
-    const first = await chat("outer-priority", "weighted-first", {}, message);
+    const first = await chat("outer-priority", "outer-priority-session", {}, message);
     assert.equal(first.status, 200, await first.text());
     assert.deepEqual(dispatched, [a.token]);
     const releaseA = await occupy(a, 2);
     try {
-      const second = await chat("outer-priority", "weighted-second", {}, message);
+      const second = await chat("outer-priority", "outer-priority-session", {}, message);
       assert.equal(second.status, 200, await second.text());
       assert.deepEqual(dispatched, [a.token, a.token]);
     } finally {
@@ -608,7 +644,7 @@ test("review 1: a single Jev configured pin recognizes a continuing conversation
   const legacy = await createPinnedCombo("jev-single-legacy", [a], false, "jev");
   const dispatched = stubOpenAI();
   const message = "synthetic Jev conversation";
-  const first = await chat(combo, "jev-first", {}, message);
+  const first = await chat(combo, "jev-session", {}, message);
   assert.equal(first.status, 200, await first.text());
   const release = await occupy(a, 2);
   try {
@@ -617,7 +653,7 @@ test("review 1: a single Jev configured pin recognizes a continuing conversation
     assert.deepEqual(dispatched, [a.token]);
     const unchanged = await chat(legacy, "jev-legacy");
     assert.equal(unchanged.status, 200, await unchanged.text());
-    const second = await chat(combo, "jev-second", {}, message);
+    const second = await chat(combo, "jev-session", {}, message);
     assert.equal(second.status, 200, await second.text());
     assert.deepEqual(dispatched, [a.token, a.token, a.token]);
   } finally {
@@ -897,4 +933,361 @@ test("review 4: a Muse API-key pin needs no OAuth session id but still respects 
   } finally {
     release();
   }
+});
+
+test("a shorthand combo keeps a session on the account that served it", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("shorthand-a", 1, 1);
+  const b = await seedAccount("shorthand-b", 2, null);
+  await combosDb.createCombo({
+    name: "shorthand-sticky",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  const dispatched = stubOpenAI();
+
+  // A is at its new-session cap, so the first turn is served by B.
+  const release = await occupy(a, 1);
+  try {
+    const first = await chat("shorthand-sticky", "shorthand-session");
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(dispatched, [b.token]);
+  } finally {
+    release();
+  }
+
+  // Same conversation, A has room again: the pin keeps it on B.
+  const second = await chat("shorthand-sticky", "shorthand-session");
+  assert.equal(second.status, 200, await second.text());
+  assert.deepEqual(dispatched, [b.token, b.token]);
+
+  // A different session still distributes.
+  const fresh = await chat("shorthand-sticky", "shorthand-fresh");
+  assert.equal(fresh.status, 200, await fresh.text());
+  assert.deepEqual(dispatched, [b.token, b.token, a.token]);
+});
+
+function stubOpenAIFailing(failingToken: string): string[] {
+  const dispatched: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    dispatched.push(token);
+    if (token === failingToken) {
+      return new Response(JSON.stringify({ error: { message: "upstream unavailable" } }), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return buildOpenAIResponse(`OK-${token}`, "gpt-4.1");
+  };
+  return dispatched;
+}
+
+test("a failing pinned account is released and the session rebinds to the one that served", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("rebind-a", 1, 1);
+  const b = await seedAccount("rebind-b", 2, null);
+  await combosDb.createCombo({
+    name: "rebind-sticky",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 1, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+
+  const firstDispatch = stubOpenAI();
+  const release = await occupy(a, 1);
+  try {
+    const first = await chat("rebind-sticky", "rebind-session");
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(firstDispatch, [b.token], "B serves while A is at its cap");
+  } finally {
+    release();
+  }
+
+  const failingDispatch = stubOpenAIFailing(b.token);
+  const second = await chat("rebind-sticky", "rebind-session");
+  assert.equal(second.status, 200, await second.text());
+  assert.equal(failingDispatch[0], b.token, "the pin is tried first");
+  assert.ok(
+    failingDispatch.includes(a.token),
+    `the failing pin must not block failover, dispatched=${JSON.stringify(failingDispatch)}`
+  );
+
+  const afterDispatch = stubOpenAI();
+  const third = await chat("rebind-sticky", "rebind-session");
+  assert.equal(third.status, 200, await third.text());
+  assert.deepEqual(afterDispatch, [a.token], "the released pin rebinds to the account that served");
+});
+
+function chatWithCacheKey(model: string, session: string, promptCacheKey: string, content: string) {
+  return handleChat(
+    buildRequest({
+      headers: { "x-session-id": session },
+      body: {
+        model,
+        stream: false,
+        prompt_cache_key: promptCacheKey,
+        messages: [{ role: "user", content }],
+      },
+    })
+  );
+}
+
+test("with a cache key, the affinity stage keeps the session on its pinned account", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0, promptCacheAffinityEnabled: true });
+  const a = await seedAccount("affpin-a", 1, null);
+  const b = await seedAccount("affpin-b", 2, null);
+  await combosDb.createCombo({
+    name: "affpin-sticky",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  const system = "Stable system prompt for a long-running review session.";
+  const key = "affpin-key";
+
+  // Which account does the affinity stage prefer for this key? Measure it instead of assuming.
+  const control = stubOpenAI();
+  const controlResponse = await chatWithCacheKey(
+    "affpin-sticky",
+    "affpin-control",
+    key,
+    `${system}\nControl`
+  );
+  assert.equal(controlResponse.status, 200, await controlResponse.text());
+  const winnerToken = control[0];
+  const [winner, loser] = winnerToken === a.token ? [a, b] : [b, a];
+
+  // Pin the session to the account affinity does not prefer.
+  await providersDb.updateProviderConnection(winner.id, { isActive: false });
+  const first = stubOpenAI();
+  const turn1 = await chatWithCacheKey("affpin-sticky", "affpin-session", key, `${system}\nOne`);
+  assert.equal(turn1.status, 200, await turn1.text());
+  assert.deepEqual(
+    first,
+    [loser.token],
+    "the non-preferred account serves while the winner is off"
+  );
+
+  // Both accounts are eligible again: the pin must beat the affinity winner, for every turn.
+  await providersDb.updateProviderConnection(winner.id, { isActive: true });
+  const later = stubOpenAI();
+  for (const turn of ["Two", "Three", "Four"]) {
+    const response = await chatWithCacheKey(
+      "affpin-sticky",
+      "affpin-session",
+      key,
+      `${system}\n${turn}`
+    );
+    assert.equal(response.status, 200, await response.text());
+  }
+  assert.deepEqual(
+    later,
+    [loser.token, loser.token, loser.token],
+    "affinity must not move a continuing session"
+  );
+});
+
+test("a continuing pinned conversation is not pushed off its account by the new-session threshold", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("cont-a", 1, 1);
+  await seedAccount("cont-b", 2, null);
+  await combosDb.createCombo({
+    name: "cont-sticky",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  const dispatched = stubOpenAI();
+
+  // Turn 1 from a fresh session: A takes it (priority, one new-session slot).
+  const first = await chat("cont-sticky", "cont-session");
+  assert.equal(first.status, 200, await first.text());
+  assert.deepEqual(dispatched, [a.token]);
+
+  // A is now at its new-session cap. The same conversation continues on A regardless.
+  const release = await occupy(a, 1);
+  try {
+    const second = await chat("cont-sticky", "cont-session");
+    assert.equal(second.status, 200, await second.text());
+    assert.deepEqual(dispatched, [a.token, a.token], "a continuing conversation keeps its account");
+  } finally {
+    release();
+  }
+});
+
+test("round-robin starts a continuing session at its pinned account", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  await seedAccount("rrpin-a", 1, null);
+  await seedAccount("rrpin-b", 2, null);
+  await combosDb.createCombo({
+    name: "rrpin-sticky",
+    strategy: "round-robin",
+    models: ["openai/gpt-4.1"],
+    config: {
+      maxRetries: 0,
+      retryDelayMs: 0,
+      fallbackDelayMs: 0,
+      connectionAwareExpansion: true,
+      // Rotate every request so the third request would land back on the first account.
+      stickyRoundRobinLimit: 1,
+    },
+  });
+  const dispatched = stubOpenAI();
+
+  // Two sessions consume the two rotation slots, so each one lands on a different account.
+  const first = await chat("rrpin-sticky", "rrpin-session-1");
+  assert.equal(first.status, 200, await first.text());
+  const second = await chat("rrpin-sticky", "rrpin-session-2");
+  assert.equal(second.status, 200, await second.text());
+  const [accountOne, accountTwo] = dispatched;
+  assert.notEqual(accountOne, accountTwo, "the two sessions start on different accounts");
+
+  // The rotation now points back at the first account; session 2 must keep its own.
+  const third = await chat("rrpin-sticky", "rrpin-session-2");
+  assert.equal(third.status, 200, await third.text());
+  assert.equal(
+    dispatched.at(-1),
+    accountTwo,
+    "round-robin must not rotate a continuing session away"
+  );
+});
+
+test("a session pin outranks the API key's preferred connections", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("apipref-a", 1, null);
+  const b = await seedAccount("apipref-b", 2, null);
+  await combosDb.createCombo({
+    name: "apipref-sticky",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  // The API key names A as its preferred account.
+  const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
+  const key = await apiKeysDb.createApiKey("apipref-key", "machine-test", [], {
+    preferredConnections: [a.id],
+  });
+  const call = (session: string) =>
+    handleChat(
+      buildRequest({
+        authKey: key.key,
+        headers: { "x-session-id": session },
+        body: {
+          model: "apipref-sticky",
+          stream: false,
+          messages: [{ role: "user", content: `synthetic ${session}` }],
+        },
+      })
+    );
+
+  // Turn 1: A is off, so the session is served by B and pinned there.
+  await providersDb.updateProviderConnection(a.id, { isActive: false });
+  const first = stubOpenAI();
+  const turn1 = await call("apipref-session");
+  assert.equal(turn1.status, 200, await turn1.text());
+  assert.deepEqual(first, [b.token]);
+
+  // Turn 2: A is eligible and is the key's preferred account, but the session stays on B.
+  await providersDb.updateProviderConnection(a.id, { isActive: true });
+  const second = stubOpenAI();
+  const turn2 = await call("apipref-session");
+  assert.equal(turn2.status, 200, await turn2.text());
+  assert.deepEqual(second, [b.token], "the session's own account outranks the key preference");
+});
+
+test("round-robin adopts a provider-level pin instead of rotating the step away", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("rrcopy-a", 1, null);
+  const b = await seedAccount("rrcopy-b", 2, null);
+  await combosDb.createCombo({
+    name: "rrcopy-sticky",
+    strategy: "round-robin",
+    models: ["openai/gpt-4.1"],
+    config: {
+      maxRetries: 0,
+      retryDelayMs: 0,
+      fallbackDelayMs: 0,
+      // No per-account expansion: the target stays provider-level, so the sticky result is a copy
+      // of that target carrying the pinned account, which the rotation has to adopt by step.
+      stickyRoundRobinLimit: 1,
+    },
+  });
+  const dispatched = stubOpenAI();
+
+  // Turn 1: A is off, so B serves and the session is pinned there.
+  await providersDb.updateProviderConnection(a.id, { isActive: false });
+  const first = await chat("rrcopy-sticky", "rrcopy-session");
+  assert.equal(first.status, 200, await first.text());
+  assert.deepEqual(dispatched, [b.token]);
+
+  // Turn 2: A is eligible and the rotation would start there; the pin keeps the session on B.
+  await providersDb.updateProviderConnection(a.id, { isActive: true });
+  const second = await chat("rrcopy-sticky", "rrcopy-session");
+  assert.equal(second.status, 200, await second.text());
+  assert.deepEqual(dispatched, [b.token, b.token], "the rotation must keep the pinned account");
+});
+
+test("a pinned OAuth session is not spread to a peer account", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("oauthspread-a", 1, null);
+  const b = await seedAccount("oauthspread-b", 2, null);
+  await providersDb.updateProviderConnection(a.id, { authType: "oauth" });
+  await providersDb.updateProviderConnection(b.id, { authType: "oauth" });
+  await combosDb.createCombo({
+    name: "oauthspread-sticky",
+    models: ["openai/gpt-4.1"],
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+
+  // Turn 1 from B (A is off), so the conversation is pinned to B.
+  await providersDb.updateProviderConnection(a.id, { isActive: false });
+  const first = stubOpenAI();
+  const turn1 = await chat("oauthspread-sticky", "oauthspread-session");
+  assert.equal(turn1.status, 200, await turn1.text());
+  assert.deepEqual(first, [b.token]);
+
+  // A is back; book another session on B so the peer-spread (which moves a conversation to the
+  // account with fewer foreign sessions) would want to move this one to A.
+  await providersDb.updateProviderConnection(a.id, { isActive: true });
+  const { reserveOAuthSession } = await import("../../open-sse/services/oauthSessionOccupancy.ts");
+  const releaseForeign = reserveOAuthSession(b.id, "another-session");
+  const second = stubOpenAI();
+  const turn2 = await chat("oauthspread-sticky", "oauthspread-session");
+  assert.equal(turn2.status, 200, await turn2.text());
+  assert.deepEqual(second, [b.token], "the pinned account is not spread away");
+  releaseForeign();
+});
+
+test("multi-target Jev tries the healthy sibling of a previously pinned step before another model", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("jev-preview-a", 1, null);
+  const b = await seedAccount("jev-preview-b", 2, null);
+  const combo = "jev-preview-sibling";
+  const model = "gpt-4.1-mini";
+  await combosDb.createCombo({
+    name: combo,
+    strategy: "jev",
+    models: [`openai/${model}`, "openai/gpt-4.1"],
+    config: { connectionAwareExpansion: false, maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  const attempts: Array<{ token: string; model: string }> = [];
+  let failA = false;
+  globalThis.fetch = async (_input, init) => {
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    const requestedModel = JSON.parse(String(init?.body ?? "{}")).model;
+    attempts.push({ token, model: requestedModel });
+    if (failA && token === a.token) {
+      return Response.json({ error: { message: "upstream unavailable" } }, { status: 500 });
+    }
+    return buildOpenAIResponse("OK", requestedModel);
+  };
+  const content = "synthetic Jev continuation";
+  const first = await chat(combo, "jev-preview-session", {}, content);
+  assert.equal(first.status, 200, await first.text());
+  assert.deepEqual(attempts, [{ token: a.token, model }]);
+  attempts.length = 0;
+  failA = true;
+  const next = await chat(combo, "jev-preview-session", {}, content);
+  assert.equal(next.status, 200, await next.text());
+  assert.deepEqual(attempts, [
+    { token: a.token, model },
+    { token: b.token, model },
+  ]);
 });

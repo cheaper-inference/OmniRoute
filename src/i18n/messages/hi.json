@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} भूमिकाएँ अद्यतन होंगी",
     "ompNoModels": "चुनने के लिए कोई सक्रिय OmniRoute मॉडल नहीं है। पहले एक प्रदाता कनेक्ट करें.",
     "ompNotInstalled": "ओह मेरा Pi कॉन्फिगरेशन {path} पर नहीं मिला।",
-    "ompSaveDescription": "सर्वव्यापी प्रदाता को ~/ पर लिखता है।omp/agent/models.yml और ~/ में केवल ओमनीरूट के स्वामित्व वाले modelRoles मान।omp/agent/config.yml (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; एक अनपार्सेबल फ़ाइल को कभी भी ओवरराइट नहीं किया जाता है)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रह जाती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
+    "ompSaveDescription": "omniroute प्रदाता को ~/.omp/agent/models.yml में लिखता है और ~/.omp/agent/config.yml में केवल OmniRoute के स्वामित्व वाले modelRoles मान लिखता है (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; पार्स न हो सकने वाली फ़ाइल को कभी भी ओवरराइट नहीं किया जाता)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रहती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
     "title": "सीएलआई उपकरण",
     "classifierCompatTitle": "ऑटो-अनुमति क्लासिफायर संगतता",
     "classifierCompatDescription": "Claude Code के <code>--permission-mode auto</code> सुरक्षा क्लासिफायर को सिंथेटिक allow प्रतिक्रिया के साथ शॉर्ट-सर्किट करें ताकि फ़ॉलबैक रूट फ़ेल क्लोज़ न हों। डिफ़ॉल्ट रूप से बंद।",
@@ -3733,26 +3733,26 @@
       "custom": "कस्टम टूल कार्यान्वयन या सामान्य OpenAI-संगत कॉन्फ़िगरेशन के लिए उपयोग करें।"
     },
     "toolDescriptions": {
-      "antigravity": "एमआईटीएम के साथ गूगल एंटीग्रेविटी आईडीई",
-      "claude": "एंथ्रोपिक क्लाउड कोड सीएलआई",
-      "codex": "ओपनएआई कोडेक्स सीएलआई",
+      "antigravity": "MITM के साथ Google Antigravity IDE",
+      "claude": "Anthropic Claude Code CLI",
+      "codex": "OpenAI Codex CLI",
       "grok-build": "कस्टम प्रदाता समर्थन के साथ xAI Grok Build TUI कोडिंग एजेंट",
-      "droid": "फ़ैक्टरी Droid AI सहायक",
-      "openclaw": "क्लॉ एआई असिस्टेंट खोलें",
+      "droid": "Factory Droid AI सहायक",
+      "openclaw": "Open Claw AI सहायक",
       "openclaude": "OpenAI-संगत प्रदाता समर्थन के साथ OpenClaude कोडिंग एजेंट CLI",
-      "cline": "क्लाइन एआई कोडिंग सहायक सीएलआई",
-      "kilo": "किलो कोड एआई असिस्टेंट सीएलआई",
+      "cline": "Cline AI कोडिंग सहायक CLI",
+      "kilo": "Kilo Code AI सहायक CLI",
       "qwen": "Qwen Code CLI",
-      "cursor": "कर्सर एआई कोड संपादक",
-      "continue": "एआई असिस्टेंट जारी रखें",
+      "cursor": "Cursor AI कोड संपादक",
+      "continue": "Continue AI सहायक",
       "opencode": "OpenCode AI कोडिंग एजेंट (टर्मिनल)",
       "kiro": "Amazon Kiro — AI-संचालित IDE",
       "windsurf": "Windsurf AI Code Editor",
       "copilot": "GitHub Copilot AI Assistant",
       "amp": "Sourcegraph Amp कोडिंग सहायक CLI",
-      "hermes": "हर्मीस एआई टर्मिनल सहायक",
+      "hermes": "Hermes AI टर्मिनल सहायक",
       "hermes-agent": "Hermes Agent (Nousresearch द्वारा) - मल्टी-मॉडल समर्थन (डेलिगेशन, विज़न, कम्प्रेशन, आदि) के साथ उन्नत टर्मिनल AI",
-      "custom": "जेनेरिक ओपनएआई-संगत सीएलआई या एसडीके कॉन्फ़िगरेशन जनरेटर",
+      "custom": "OpenAI-संगत CLI या SDK के लिए सामान्य कॉन्फ़िगरेशन जनरेटर",
       "aider": "OpenAI-संगत बेस URL के साथ Aider AI पेयर-प्रोग्रामिंग CLI",
       "forge": "कस्टम प्रदाता के साथ ForgeCode कोडिंग एजेंट CLI",
       "cursor-cli": "हेडलेस एजेंट मोड में Cursor Agent CLI",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck मल्टी-एजेंट ऑर्केस्ट्रेटर",
       "5dive": "5dive — स्व-होस्टेड कोडिंग एजेंट्स का बेड़ा; एक auth प्रोफ़ाइल सभी को OmniRoute की ओर इंगित करती है",
       "whycodes": "OpenAI-संगत base URL के साथ WhyCodes स्वायत्त CLI एजेंट",
-      "mistral-vibe": "Mistral वाइब CLI और वाइब-एसीपी कोडिंग एजेंट — कस्टम प्रदाता ~/ के माध्यम से।vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI और vibe-acp कोडिंग एजेंट — ~/.vibe/config.toml के माध्यम से कस्टम प्रदाता",
       "zed": "Zed कोड एडिटर — OpenAI-संगत प्रदाता के माध्यम से बिल्ट-इन एजेंट"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode इंस्टॉल करें",
-            "desc": "एनपीएम के माध्यम से इंस्टॉल करें: एनपीएम इंस्टॉल -g @opencode/cli@latest"
+            "desc": "एनपीएम के माध्यम से इंस्टॉल करें: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API कुंजी"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ओह माय पाई इंस्टॉल करें",
-            "desc": "कर्ल के माध्यम से इंस्टॉल करें: कर्ल -fsSL https://omp.sh/install | sh (या बन के माध्यम से: बन इंस्टॉल -g @oh-my-pi/pi-coding-agent)"
+            "desc": "कर्ल के माध्यम से इंस्टॉल करें: curl -fsSL https://omp.sh/install | sh (या बन के माध्यम से: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API कुंजी"
           },
           "3": {
             "title": "OmniRoute कॉन्फ़िगर करें",
-            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/ में लिखता है।omp/agent/models.yml और मॉडल भूमिकाएँ ~/ में।omp/agent/config.yml."
+            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/.omp/agent/models.yml में और मॉडल भूमिकाएँ ~/.omp/agent/config.yml में लिखता है।"
           },
           "4": {
             "title": "मॉडल का चयन करें"
@@ -3885,9 +3885,9 @@
           }
         },
         "notes": {
-          "0": "ओह माई पाई ~/ से कस्टम ओपनएआई-संगत प्रदाताओं को पढ़ता है।omp/agent/models.yml. OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल स्वचालित रूप से omp के /मॉडल मेनू में दिखाई देते हैं।",
-          "1": "कॉन्फ़िग पथ: ~/।omp/agent/models.yml (प्रदाता) और ~/।omp/agent/config.yml (मॉडल भूमिकाएँ)।",
-          "2": "omp का /मॉडल पिकर OmniRoute के /v1/मॉडल को एक-से-एक प्रतिबिंबित करता है (कॉम्बो और image/free-tier कैटलॉग शामिल हैं)। इसे `omp models find PATTERN` से संक्षिप्त करें या `omniroute setup-omp --role ROLE=MODEL_ID` से भूमिकाओं को पिन करें।"
+          "0": "Oh My Pi ~/.omp/agent/models.yml से कस्टम OpenAI-संगत प्रदाताओं को पढ़ता है। OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल omp के /model मेनू में स्वचालित रूप से दिखाई देते हैं।",
+          "1": "कॉन्फ़िग पथ: ~/.omp/agent/models.yml (प्रदाता) और ~/.omp/agent/config.yml (मॉडल भूमिकाएँ)।",
+          "2": "omp का /model पिकर OmniRoute के /v1/models को एक-से-एक प्रतिबिंबित करता है (कॉम्बो और image/free-tier कैटलॉग शामिल हैं)। इसे `omp models find PATTERN` से संक्षिप्त करें या `omniroute setup-omp --role ROLE=MODEL_ID` से भूमिकाओं को पिन करें।"
         }
       },
       "kiro": {
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "क्रश स्थापित करें",
-            "desc": "ब्रू इंस्टॉल charmbracelet/tap/crush, या npm इंस्टॉल -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, या npm install -g @charmland/crush"
           },
           "2": {
             "title": "API कुंजी",
@@ -3927,11 +3927,11 @@
           },
           "4": {
             "title": "प्रदाता लिखें",
-            "desc": "ऑम्नीरूट सेटअप-क्रश चलाएँ। यह ~/ में omniroute नाम का एक openai-compat प्रदाता जोड़ता है।config/crush/crush.json और बाकी फ़ाइल रखता है। फिर क्रश शुरू करें और एक OmniRoute मॉडल चुनें।"
+            "desc": "omniroute setup-crush चलाएँ। यह ~/.config/crush/crush.json में omniroute नाम का एक openai-compat प्रदाता जोड़ता है और बाकी फ़ाइल वैसी ही रखता है। फिर crush शुरू करें और एक OmniRoute मॉडल चुनें।"
           }
         },
         "notes": {
-          "0": "एन्थ्रोपिक (या संदेश) प्रकार का एक क्रश प्रदाता अपने बेस_यूआरएल में /v1/संदेश जोड़ता है, इसलिए इसे /v1 के बिना OmniRoute रूट URL दें। एक बेस_यूआरएल जो /v1 पर समाप्त होता है, क्रश अनुरोध /v1/v1/messages बनाता है, जो OmniRoute भी कार्य करता है। openai-compat प्रदाता जो सेटअप-क्रश लिखता है वह /v1 रखता है।"
+          "0": "एन्थ्रोपिक (या संदेश) प्रकार का एक क्रश प्रदाता अपने बेस_यूआरएल में /v1/messages जोड़ता है, इसलिए इसे /v1 के बिना OmniRoute रूट URL दें। एक बेस_यूआरएल जो /v1 पर समाप्त होता है, क्रश अनुरोध /v1/v1/messages बनाता है, जो OmniRoute भी कार्य करता है। openai-compat प्रदाता जो सेटअप-क्रश लिखता है वह /v1 रखता है।"
         }
       },
       "windsurf": {
@@ -4063,8 +4063,8 @@
     "copilotToolCalling": "टूल कॉलिंग",
     "copilotPasteInto": "इसमें चिपकाएँ:",
     "copilotReloadInstruction": "फिर VS Code को पुनः लोड करें और इनपुट प्रॉम्प्ट में API कुंजी सेट करें।",
-    "wireApiChatCompletions": "चैट पूर्णताएँ (/चैट/पूर्णियाँ)",
-    "wireApiResponses": "प्रतिक्रियाएँ एपीआई (/प्रतिक्रियाएँ)",
+    "wireApiChatCompletions": "चैट पूर्णताएँ (/chat/completions)",
+    "wireApiResponses": "प्रतिक्रियाएँ एपीआई (/responses)",
     "codexModelCatalog": "Codex के /model पिकर में OmniRoute मॉडल दिखाएँ",
     "codexModelCatalogHint": "इंस्टॉल किए गए Codex के अपने मॉडल कैटलॉग से ~/.codex/omniroute-models.json लिखता है (प्रति मॉडल लगभग 60 KB)। Codex अपग्रेड करने के बाद फिर से लागू करें।",
     "codexCatalogWarning": "Codex का /model पिकर अपडेट नहीं हुआ: OmniRoute इंस्टॉल किए गए Codex का मॉडल कैटलॉग नहीं पढ़ सका।",
@@ -4972,7 +4972,7 @@
     "agentFeaturesContextCacheProtection": "एजेंट टूल म्यूटेशन से कैश को सुरक्षित रखें",
     "agentFeaturesContextLength": "प्रसंग की लंबाई",
     "agentFeaturesContextLengthPlaceholder": "जैसे 128000",
-    "agentFeaturesContextLengthHint": "/v1/मॉडल में इस कॉम्बो के लिए संदर्भ विंडो को परिभाषित करता है।",
+    "agentFeaturesContextLengthHint": "/v1/models में इस कॉम्बो के लिए संदर्भ विंडो को परिभाषित करता है।",
     "agentFeaturesContextLengthErrorInteger": "संदर्भ लंबाई एक वैध पूर्णांक होनी चाहिए",
     "agentFeaturesContextLengthErrorRange": "प्रसंग की लंबाई 1000 और 2000000 के बीच होनी चाहिए",
     "compressionOverride": "संपीड़न ओवरराइड",
@@ -5633,7 +5633,7 @@
     "offset": "ऑफ़सेट",
     "limit": "सीमा",
     "skill": "कौशल",
-    "rpcEndpoint": "पोस्ट/ए2ए",
+    "rpcEndpoint": "POST /a2a",
     "rpcMethodSend": "संदेश/भेजें",
     "rpcMethodStream": "संदेश/स्ट्रीम",
     "rpcMethodGet": "कार्य/प्राप्त करें",
@@ -5999,7 +5999,7 @@
     "operational": "संचालनात्मक",
     "providers": "प्रदाता",
     "configuredProvidersLabel": "डैशबोर्ड में कॉन्फ़िगर किया गया",
-    "configuredProvidersHint": "रनटाइम स्थिति की परवाह किए बिना, /डैशबोर्ड/प्रदाताओं में सहेजे गए क्रेडेंशियल वाले प्रदाता।",
+    "configuredProvidersHint": "रनटाइम स्थिति की परवाह किए बिना, /dashboard/providers में सहेजे गए क्रेडेंशियल वाले प्रदाता।",
     "activeProviders": "{count} सक्रिय",
     "activeProvidersHint": "कॉन्फ़िगर किए गए प्रदाता वर्तमान में रूटिंग अनुरोधों के लिए सक्षम हैं।",
     "monitoredProviders": "{count} निगरानी में",
@@ -6730,7 +6730,7 @@
     "imagesGenerations": "इमेज जनरेशन",
     "chatCompletions": "चैट समापन",
     "importingModels": "आयात किया जा रहा है...",
-    "importFromModels": "/मॉडल से आयात करें",
+    "importFromModels": "/models से आयात करें",
     "fetchModelsForImport": "मॉडल लायें",
     "importSelectedModels": "आयात चयनित ({count})",
     "alreadyRegisteredModel": "पहले से ही पंजीकृत",
@@ -6833,7 +6833,7 @@
     "compatibleDefaultModelLabel": "डिफ़ॉल्ट मॉडल",
     "compatibleDefaultModelHint": "मॉडल ID ठीक वैसे ही दर्ज करें जैसा आपका संगत एंडपॉइंट अपेक्षा करता है। यह मॉडल कनेक्शन डिफ़ॉल्ट के रूप में सहेजा जाएगा।",
     "failedImportModels": "मॉडल आयात करने में विफल",
-    "noModelsReturnedFromEndpoint": "/मॉडल एंडपॉइंट से कोई मॉडल नहीं लौटा।",
+    "noModelsReturnedFromEndpoint": "/models एंडपॉइंट से कोई मॉडल नहीं लौटा।",
     "importingModelsProgress": "{total} मॉडलों में से {current} आयात किया जा रहा है...",
     "foundModelsStartingImport": "{count} मॉडल मिले। आयात शुरू हो रहा है...",
     "importingModelById": "आयात कर रहा है {modelId}...",
@@ -7088,7 +7088,7 @@
     "failedRemoveModelFromDatabase": "डेटाबेस से मॉडल हटाने में विफल",
     "modelRemovedSuccess": "मॉडल सफलतापूर्वक निकाला गया",
     "failedDeleteModelTryAgain": "मॉडल हटाने में विफल. कृपया पुन: प्रयास करें।",
-    "compatibleModelsDescription": "{type}-संगत मॉडल को मैन्युअल रूप से जोड़ें या उन्हें /मॉडल एंडपॉइंट से आयात करें।",
+    "compatibleModelsDescription": "{type}-संगत मॉडल को मैन्युअल रूप से जोड़ें या उन्हें /models एंडपॉइंट से आयात करें।",
     "anthropicCompatibleModelPlaceholder": "क्लाउड-3-ओपस-20240229",
     "openaiCompatibleModelPlaceholder": "जीपीटी-4o",
     "apiKeyValidationFailed": "एपीआई कुंजी सत्यापन विफल रहा. कृपया अपनी कुंजी जांचें और पुनः प्रयास करें।",
@@ -7100,7 +7100,7 @@
     "localOnly": "केवल स्थानीय",
     "creating": "बनाया जा रहा है...",
     "validationChecksAnthropicCompatible": "सत्यापन एपीआई कुंजी को सत्यापित करके {provider} की जांच करता है।",
-    "validationChecksOpenAiCompatible": "सत्यापन आपके आधार URL पर /मॉडल के माध्यम से {provider} की जाँच करता है।",
+    "validationChecksOpenAiCompatible": "सत्यापन आपके आधार URL पर /models के माध्यम से {provider} की जाँच करता है।",
     "priorityLabel": "प्राथमिकता",
     "saving": "सहेजा जा रहा है...",
     "save": "सहेजें",
@@ -7830,7 +7830,7 @@
       "ant-ling": "Ant Ling API कंसोल (https://chat.ant-ling.com/open) पर रजिस्टर करें और एक API कुंजी बनाएं, फिर इसे यहाँ पेस्ट करें। OmniRoute चैट ट्रैफ़िक को https://api.ant-ling.com/v1/chat/completions पर रूट करता है; प्रदाता OpenAI-संगत है और एक Anthropic-संगत सतह भी प्रदान करता है।",
       "api-airforce": "https://panel.api.airforce से अपनी API कुंजी प्राप्त करें — OpenAI-संगत एंडपॉइंट https://api.airforce/v1 पर है",
       "arcee-ai": "arcee.ai पर API कुंजी प्राप्त करें",
-      "ashna": "https://app.ashna.ai (खाता → API) पर एक API कुंजी बनाएं, फिर इसे यहां पेस्ट करें। OmniRoute चैट ट्रैफ़िक को https://api.ashna.ai/v1/api/chat/completions; पर रूट करता है, होस्ट एंथ्रोपिक संदेश और OpenAI प्रतिक्रियाएँ भी बोलता है, और लाइव /मॉडल कैटलॉग (~ 88 आईडी) को अपस्ट्रीम से खोजा जाता है।",
+      "ashna": "https://app.ashna.ai (खाता → API) पर एक API कुंजी बनाएं, फिर इसे यहां पेस्ट करें। OmniRoute चैट ट्रैफ़िक को https://api.ashna.ai/v1/api/chat/completions; पर रूट करता है, होस्ट एंथ्रोपिक संदेश और OpenAI प्रतिक्रियाएँ भी बोलता है, और लाइव /models कैटलॉग (~ 88 आईडी) को अपस्ट्रीम से खोजा जाता है।",
       "gapgpt": "https://gapgpt.app (फ़ारसी स्टोरफ्रंट; मिनटों में चाबियाँ) पर एक API कुंजी खरीदें, फिर इसे यहां चिपकाएँ। OmniRoute चैट ट्रैफ़िक को https://api.gapgpt.app/v1/chat/completions; पर रूट करता है, ~ 129-आईडी लाइव कैटलॉग अपस्ट्रीम से खोजा जाता है। ईरान द्वारा होस्ट किया गया रिले — ईरान से प्रयोग योग्य है जहां सीधी OpenAI/Anthropic पहुंच अवरुद्ध है।",
       "hooshyar": "ईरानी-होस्टेड ओपनएआई-संगत गेटवे। सेवा ऑपरेटर द्वारा कुंजियाँ जारी की जाती हैं (लिखने के समय कोई सार्वजनिक स्व-सेवा साइनअप दस्तावेज नहीं किया गया है) और जारी किए गए टोकन समाप्त हो जाते हैं, इसलिए जब कॉल 402 पर वापस आती है तो नवीनीकृत करें। OmniRoute चैट ट्रैफ़िक को https://wqai.morvism.ir/v1/chat/completions; पर रूट करता है, 10-आईडी लाइव कैटलॉग को अपस्ट्रीम से खोजा जाता है।",
       "azure-ai": "Foundry मॉडल के रूप में परिनियोजन नामों के साथ OpenAI v1 सरफेस का उपयोग करता है। OmniRoute रूट संसाधन URL को v1 चैट और /models एंडपॉइंट्स पर सामान्य करता है।",
@@ -8020,11 +8020,11 @@
       "codex": "OpenAI Codex को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "qwen": "Qwen Code को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "github-models": "github.com/settings/tokens पर 'models: read' स्कोप के साथ एक GitHub PAT बनाएं",
-      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपना स्थानीय ~/ आयात करें।vibe/.env कुंजी, या वाइब API कुंजी चिपकाएँ।",
+      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपनी स्थानीय ~/.vibe/.env कुंजी आयात करें, या Vibe API कुंजी चिपकाएँ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
-    "passthroughModelsDescription": "{provider} प्रदाता-मूल मॉडल आईडी स्वीकार करता है। /मॉडल से आयात करें या रूटिंग के लिए कस्टम आईडी जोड़ें।",
-    "bedrockModelsDescription": "अमेज़ॅन बेडरॉक मॉडल का दायरा AWS क्षेत्र द्वारा तय किया गया है। /मॉडल से आयात करें या चयनित क्षेत्र में सक्षम बेडरॉक मॉडल आईडी जोड़ें।",
+    "passthroughModelsDescription": "{provider} प्रदाता-मूल मॉडल आईडी स्वीकार करता है। /models से आयात करें या रूटिंग के लिए कस्टम आईडी जोड़ें।",
+    "bedrockModelsDescription": "अमेज़ॅन बेडरॉक मॉडल का दायरा AWS क्षेत्र द्वारा तय किया गया है। /models से आयात करें या चयनित क्षेत्र में सक्षम बेडरॉक मॉडल आईडी जोड़ें।",
     "bedrockModelPlaceholder": "एंथ्रोपिक.क्लाउड-सॉनेट-4-6",
     "addProviderSessionCookieTitle": "{provider} सत्र कुकी जोड़ें",
     "openWebProviderSite": "{host} खोलें",
@@ -8900,11 +8900,11 @@
     "updatePassword": "पासवर्ड अपडेट करें",
     "setPassword": "पासवर्ड सेट करें",
     "apiEndpointProtection": "एपीआई समापन बिंदु सुरक्षा",
-    "requireAuthModels": "/मॉडल के लिए एपीआई कुंजी की आवश्यकता है",
-    "requireAuthModelsDesc": "चालू होने पर, /v1/मॉडल एंडपॉइंट अप्रमाणित अनुरोधों के लिए 404 लौटाता है। अनधिकृत उपयोगकर्ताओं द्वारा मॉडल खोज को रोकता है।",
+    "requireAuthModels": "/models के लिए एपीआई कुंजी की आवश्यकता है",
+    "requireAuthModelsDesc": "चालू होने पर, /v1/models एंडपॉइंट अप्रमाणित अनुरोधों के लिए 404 लौटाता है। अनधिकृत उपयोगकर्ताओं द्वारा मॉडल खोज को रोकता है।",
     "authModelHeading": "सक्रिय प्राधिकरण मॉडल",
     "authModelClient": "क्लाइंट एपीआई एंडपॉइंट्स (/v1/*, /chat/*, /responses/*, /codex/*, /messages/*) को बियरर एपीआई कुंजी की आवश्यकता होती है।",
-    "authModelManagement": "प्रबंधन समापनबिंदु (/डैशबोर्ड, /एपीआई/*) के लिए डैशबोर्ड सत्र या प्रबंधन क्रेडेंशियल की आवश्यकता होती है।",
+    "authModelManagement": "प्रबंधन समापनबिंदु (/dashboard, /api/*) के लिए डैशबोर्ड सत्र या प्रबंधन क्रेडेंशियल की आवश्यकता होती है।",
     "authModelPublic": "केवल लॉगिन, स्वास्थ्य और बूटस्ट्रैप मार्ग सार्वजनिक हैं।",
     "bruteForceProtection": "जानवर-बल सुरक्षा लॉगिन करें",
     "bruteForceProtectionDesc": "एक ही आईपी से बार-बार विफलता के बाद /api/auth/login को थ्रॉटल और लॉक करें।",
@@ -8912,8 +8912,8 @@
     "corsAllowedOriginsDesc": "ब्राउज़र मूल की अल्पविराम से अलग की गई सूची इस सर्वर को कॉल करने की अनुमति देती है। खाली सूची = कोई ब्राउज़र CORS एक्सेस नहीं (सर्वर-टू-सर्वर अभी भी काम करता है)। केवल विकास के लिए CORS_ALLOW_ALL=true env var का उपयोग करें।",
     "corsAllowedOriginsInvalid": "कुल 500 वर्णों तक, अल्पविराम से अलग किए गए अद्वितीय HTTP(S) मूल दर्ज करें। केवल होस्ट और वैकल्पिक पोर्ट का उपयोग करें।",
     "blockedProviders": "अवरुद्ध प्रदाता",
-    "blockedProvidersDesc": "/v1/मॉडल प्रतिक्रिया से विशिष्ट प्रदाताओं को छुपाएं। अवरुद्ध प्रदाता मॉडल सूची में दिखाई नहीं देंगे।",
-    "providersBlocked": "{count} प्रदाता/प्रदाताओं को /मॉडल से अवरोधित किया गया",
+    "blockedProvidersDesc": "/v1/models प्रतिक्रिया से विशिष्ट प्रदाताओं को छुपाएं। अवरुद्ध प्रदाता मॉडल सूची में दिखाई नहीं देंगे।",
+    "providersBlocked": "{count} प्रदाता/प्रदाताओं को /models से अवरोधित किया गया",
     "blockProviderTitle": "ब्लॉक करें {provider}",
     "unblockProviderTitle": "अनब्लॉक करें {provider}",
     "cliFingerprint": "CLI फ़िंगरप्रिंट मिलान",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "छिपे हुए मॉडल ID को उन्हीं पहुँच अनुमतियों के साथ अब भी कॉल किया जा सकता है।",
     "exposeCombosOnly": "/v1/models में केवल कॉम्बो सूचीबद्ध करें",
     "exposeCombosOnlyDesc": "जो क्लाइंट मॉडल अपने-आप खोजते हैं, वे कच्चे प्रोवाइडर मॉडल के बजाय आपके कॉम्बो (और छिपाए न गए हों तो auto/*) देखेंगे। स्पष्ट provider/model ID रूट होते रहेंगे।",
-    "leanCatalog": "/v1/मॉडल में लीन कैटलॉग",
+    "leanCatalog": "/v1/models में लीन कैटलॉग",
     "leanCatalogDesc": "साफ़ सूची के लिए एक स्विच: ऑटो छुपाता है/* , नो-थिंक/* और प्रयास-प्रत्यय आईडी (-low/-medium/-high) और प्रत्येक मॉडल को उसके विहित प्रदाता उपसर्ग के अंतर्गत एक बार सूचीबद्ध करता है। आपका अपना कॉम्बो रहता है। स्पष्ट रूप से भेजे जाने पर छिपी हुई आईडी रूट होती रहती हैं।",
     "catalogProviderInName": "मॉडल नामों में प्रदाता दिखाएं",
-    "catalogProviderInNameDesc": "प्रत्येक मॉडल का नाम /v1/मॉडल में उसे परोसने वाले प्रदाता के साथ समाप्त होता है, उदाहरण के लिए \"क्लाउड हाइकु 5.5 · OpenRouter\"। उन ग्राहकों की सहायता करता है जो केवल नाम दिखाते हैं। आईडी और रूटिंग अपरिवर्तित हैं.",
+    "catalogProviderInNameDesc": "प्रत्येक मॉडल का नाम /v1/models में उसे परोसने वाले प्रदाता के साथ समाप्त होता है, उदाहरण के लिए \"क्लाउड हाइकु 5.5 · OpenRouter\"। उन ग्राहकों की सहायता करता है जो केवल नाम दिखाते हैं। आईडी और रूटिंग अपरिवर्तित हैं.",
     "catalogScopeTitle": "Models API सूचीकरण",
     "catalogScopeDesc": "यह कुंजी GET /v1/models में क्या दिखाती है। सूची को सीमित करने से यह कभी नहीं बदलता कि कुंजी किन्हें कॉल कर सकती है।",
     "catalogScopeAll": "दोनों",
@@ -12592,7 +12592,7 @@
     "type": "प्रकार",
     "troubleshootingModelRouting": "यदि क्लाइंट मॉडल रूटिंग में विफल रहता है, तो स्पष्ट प्रदाता/मॉडल का उपयोग करें (उदाहरण के लिए: gh/gpt-5.1-कोडेक्स)।",
     "troubleshootingAmbiguousModels": "यदि आपको अस्पष्ट मॉडल त्रुटियाँ प्राप्त होती हैं, तो नंगे मॉडल आईडी के बजाय प्रदाता उपसर्ग चुनें।",
-    "troubleshootingCodexFamily": "GitHub कोडेक्स-फ़ैमिली मॉडल के लिए, मॉडल को gh/codex-model के रूप में रखें; राउटर स्वचालित रूप से/प्रतिक्रियाओं का चयन करता है।",
+    "troubleshootingCodexFamily": "GitHub कोडेक्स-फ़ैमिली मॉडल के लिए, मॉडल को gh/codex-model के रूप में रखें; राउटर स्वचालित रूप से /responses का चयन करता है।",
     "troubleshootingTestConnection": "आईडीई या बाहरी क्लाइंट से परीक्षण करने से पहले डैशबोर्ड > प्रदाता > परीक्षण कनेक्शन का उपयोग करें।",
     "troubleshootingCircuitBreaker": "यदि कोई प्रदाता सर्किट ब्रेकर खुला दिखाता है, तो कूलडाउन की प्रतीक्षा करें या विवरण के लिए स्वास्थ्य पृष्ठ देखें।",
     "troubleshootingOAuth": "OAuth प्रदाताओं के लिए, यदि टोकन समाप्त हो जाते हैं तो पुनः प्रमाणित करें। प्रदाता कार्ड स्थिति संकेतक की जाँच करें।",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. आपके अधिकार",
     "privacySection7TextStart": "चूँकि सारा डेटा स्थानीय रूप से संग्रहीत होता है, इसलिए आपका पूरा नियंत्रण होता है। आप किसी भी समय हटाकर अपना डेटा हटा सकते हैं",
     "privacySection7TextEnd": "निर्देशिका या डेटाबेस बैकअप का उपयोग करना और डैशबोर्ड में सुविधाओं को पुनर्स्थापित करना।",
-    "privacyRadarStarForget": "रडार को बंद करने, या <code>ओम्निरूट राडार स्टार --forget</code> चलाने से, आपकी मशीन से उपयोगकर्ता नाम, पास और GitHub प्राधिकरण हटा दिया जाता है। GitHub पर भी प्राधिकरण को रद्द करने के लिए, इसे एप्लिकेशन के अंतर्गत अपनी GitHub सेटिंग्स में हटा दें।",
+    "privacyRadarStarForget": "रडार को बंद करने, या <code>omniroute radar star --forget</code> चलाने से, आपकी मशीन से उपयोगकर्ता नाम, पास और GitHub प्राधिकरण हटा दिया जाता है। GitHub पर भी प्राधिकरण को रद्द करने के लिए, इसे एप्लिकेशन के अंतर्गत अपनी GitHub सेटिंग्स में हटा दें।",
     "termsSection1Title": "1. सिंहावलोकन",
     "termsSection1Text": "ओमनीरूट एक स्थानीय-पहला एआई एपीआई प्रॉक्सी राउटर है जो पूरी तरह से आपकी मशीन पर काम करता है। यह लोड संतुलन, फेलओवर और उपयोग ट्रैकिंग के साथ कई एआई प्रदाताओं के लिए अनुरोधों को रूट करता है।",
     "termsSection2Title": "2. उपयोगकर्ता जिम्मेदारियाँ",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "क्लाउड कोड",
     "onboardingTabShell": "शंख",
     "onboardingTabDesktop": "क्लाउड डेस्कटॉप",
-    "onboardingSettingsHelp": "इस env ब्लॉक को ~/ में जोड़ें।claude/settings.json, फिर क्लाउड कोड पुनः प्रारंभ करें।",
+    "onboardingSettingsHelp": "इस env ब्लॉक को ~/.claude/settings.json में जोड़ें, फिर Claude Code पुनः प्रारंभ करें।",
     "onboardingSettingsBlockLabel": "क्लाउड कोड सेटिंग्स",
     "onboardingShellHelp": "बैश या zsh के लिए. क्लाउड कोड शुरू करने से पहले इन पंक्तियों को चलाएँ, या उन्हें एक फ़ाइल में सहेजें और स्रोत के साथ लोड करें।",
     "onboardingProfilePublic": "सार्वजनिक संबोधन",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "गैर-स्ट्रीमिंग संदेशों पर एंथ्रोपिक अकाउंट हेडर",
-        "description": "स्ट्रीमिंग (फॉरवर्ड, ऑटो या स्ट्रिप) के समान प्रति-कुंजी नीति के तहत गैर-स्ट्रीमिंग /v1/संदेश प्रतिक्रियाओं पर अपस्ट्रीम एंथ्रोपिक-रेटलिमिट-* और एंथ्रोपिक-ऑर्गनाइजेशन-आईडी हेडर को भी अग्रेषित करें। डिफ़ॉल्ट रूप से बंद: गैर-स्ट्रीमिंग प्रतिक्रियाओं में पहले की तरह कोई अपस्ट्रीम एंथ्रोपिक खाता हेडर नहीं होता है।"
+        "description": "स्ट्रीमिंग (फॉरवर्ड, ऑटो या स्ट्रिप) के समान प्रति-कुंजी नीति के तहत गैर-स्ट्रीमिंग /v1/messages प्रतिक्रियाओं पर अपस्ट्रीम एंथ्रोपिक-रेटलिमिट-* और एंथ्रोपिक-ऑर्गनाइजेशन-आईडी हेडर को भी अग्रेषित करें। डिफ़ॉल्ट रूप से बंद: गैर-स्ट्रीमिंग प्रतिक्रियाओं में पहले की तरह कोई अपस्ट्रीम एंथ्रोपिक खाता हेडर नहीं होता है।"
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "एपीआई-कुंजी कोटा रिफ्रेश और Kimi थ्रेशोल्ड इनहेरिटेंस",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "अंतिम अद्यतन तिथि अज्ञात है. अंतिम हस्ताक्षरित प्रति दिखा रहा हूँ.",
       "sourceReleaseNewer": "इस संस्करण का कैटलॉग पिछले रडार अपडेट की तुलना में नया है, इसलिए इसे इसके स्थान पर दिखाया गया है।",
       "refreshNow": "अभी अद्यतन करें",
-      "decideNote": "रूटिंग, /v1/मॉडल और ऑटो केवल इस संस्करण के साथ भेजे गए कैटलॉग का उपयोग करते हैं। राडार अद्यतन यह पृष्ठ जो दिखाता है उसे बदलता है, न कि OmniRoute मार्गों को।",
+      "decideNote": "रूटिंग, /v1/models और ऑटो केवल इस संस्करण के साथ भेजे गए कैटलॉग का उपयोग करते हैं। राडार अद्यतन यह पृष्ठ जो दिखाता है उसे बदलता है, न कि OmniRoute मार्गों को।",
       "promosTitle": "सक्रिय प्रचार (समय-सीमित)",
       "promosExtra": "+{tokens} इस महीने जबकि वे आखिरी ({count, plural, one {# प्रमोशन} other {# प्रमोशन}}) हैं। समय-सीमित और आधिकारिक आंकड़ों का हिस्सा नहीं।",
       "promosOnBig": "सक्रिय प्रमोशन में+{promo} · सक्रिय प्रमोशन के साथ {bigTotal}",

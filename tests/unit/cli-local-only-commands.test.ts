@@ -53,6 +53,8 @@ const COMMANDS = [
   "restore x",
   "update",
   "uninstall",
+  "doctor",
+  "status",
 ];
 
 /** Runs the command line with the command's own action replaced: `acted` says if it was reached. */
@@ -131,6 +133,23 @@ for (const line of ["", ...COMMANDS]) {
     });
   });
 }
+
+test("a typed context that does not exist stops them all", async () => {
+  useContext(there.url, "default");
+  for (const line of COMMANDS) {
+    const { acted, code, err } = await attempt(line, "--context", "nope");
+    assert.equal(acted, false, line);
+    assert.notEqual(code, 0, line);
+    assert.match(err, /No such context: nope/, line);
+  }
+  const { code, out, err } = await capture(() =>
+    runResetEncryptedColumns(["reset-encrypted-columns", "--force", "--context", "nope"])
+  );
+  assert.equal(code, 2);
+  assert.equal(out, "");
+  assert.match(err, /^No such context: nope[^\n]*$/);
+  useContext(null);
+});
 
 test("omniroute setup opencode keeps its own use of --base-url", async () => {
   const { acted, code, err } = await attempt("setup opencode", "--base-url", there.url);

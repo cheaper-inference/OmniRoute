@@ -24,6 +24,10 @@ export type MappingParseResult =
       messageValues?: { key: string };
     };
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /**
  * Parse and validate the raw textarea string.
  * Valid: JSON object whose every key and value is a string.
@@ -32,12 +36,12 @@ export function parseMappingJson(raw: string): MappingParseResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
-  } catch (e) {
+  } catch (e: unknown) {
     const msg = e instanceof SyntaxError ? e.message : "Invalid JSON";
     return { ok: false, error: msg, messageKey: "mappingInvalidJson" };
   }
 
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+  if (!isJsonObject(parsed)) {
     return {
       ok: false,
       error: "Must be a JSON object (not an array or primitive)",
@@ -45,8 +49,8 @@ export function parseMappingJson(raw: string): MappingParseResult {
     };
   }
 
-  const obj = parsed as Record<string, unknown>;
-  for (const [key, val] of Object.entries(obj)) {
+  const entries: [string, string][] = [];
+  for (const [key, val] of Object.entries(parsed)) {
     if (typeof val !== "string") {
       return {
         ok: false,
@@ -55,17 +59,18 @@ export function parseMappingJson(raw: string): MappingParseResult {
         messageValues: { key },
       };
     }
+    entries.push([key, val]);
   }
 
-  return { ok: true, value: obj as Record<string, string> };
+  return { ok: true, value: Object.fromEntries(entries) };
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const EMPTY_MAPPING = "{}";
 
-function formatMapping(value: Record<string, string> | null): string {
-  if (!value || Object.keys(value).length === 0) return EMPTY_MAPPING;
+function formatMapping(value: unknown): string {
+  if (!isJsonObject(value) || Object.keys(value).length === 0) return EMPTY_MAPPING;
   return JSON.stringify(value, null, 2);
 }
 
@@ -90,14 +95,8 @@ export function CliproxyModelMappingEditor() {
   useEffect(() => {
     fetch("/api/settings")
       .then((r) => r.json())
-      .then((data: Record<string, unknown>) => {
-        const mapping =
-          data.cliproxyapi_model_mapping &&
-          typeof data.cliproxyapi_model_mapping === "object" &&
-          !Array.isArray(data.cliproxyapi_model_mapping)
-            ? (data.cliproxyapi_model_mapping as Record<string, string>)
-            : null;
-        const formatted = formatMapping(mapping);
+      .then((data: unknown) => {
+        const formatted = formatMapping(isJsonObject(data) ? data.cliproxyapi_model_mapping : null);
         setRawText(formatted);
         setSavedText(formatted);
       })

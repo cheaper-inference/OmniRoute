@@ -80,6 +80,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
+import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import {
@@ -1123,6 +1124,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
+  /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
+  keepRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1130,6 +1133,12 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * overwrite a credential an operator replaced in the meantime.
    */
   expectedProviderSpecificData?: Record<string, unknown>;
+  /**
+   * Apply the write only while apiKey still holds this exact (decrypted) value. The comparison
+   * runs inside the same transaction as the write, so a login saved by a running turn cannot
+   * replace one an operator saved after the turn read the row.
+   */
+  expectedApiKey?: string | null;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
   mergeApiKey?: (currentApiKey: string | null, incomingApiKey: string) => string;
@@ -1277,6 +1286,37 @@ function storedRefreshTokenDiffers(
   return true;
 }
 
+/** True when either credential the write is fenced on no longer holds the expected value. */
+function storedCredentialFenceDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  return (
+    storedProviderSpecificDataDiffers(existingCamel, opts) ||
+    storedApiKeyDiffers(id, existingCamel, opts)
+  );
+}
+
+/** True when apiKey no longer holds the exact value the write expects. */
+function storedApiKeyDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  if (!opts || opts.expectedApiKey === undefined) return false;
+  const current =
+    typeof existingCamel.apiKey === "string"
+      ? (decryptConnectionFields({ apiKey: existingCamel.apiKey }).apiKey ?? null)
+      : null;
+  if (current === (opts.expectedApiKey ?? null)) return false;
+  console.warn(
+    "[Providers] skipped a connection write: the stored apiKey changed since the write was computed",
+    { connectionId: id }
+  );
+  return true;
+}
+
 /** True when providerSpecificData no longer holds the exact value the write expects. */
 function storedProviderSpecificDataDiffers(
   existingCamel: JsonRecord,
@@ -1342,14 +1382,15 @@ export async function updateProviderConnection(
     if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
-    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
+    const kept = withoutRefusalReset(data, existingCamel, opts);
+    const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (storedProviderSpecificDataDiffers(existingCamel, opts)) return null;
+    if (storedCredentialFenceDiffers(id, existingCamel, opts)) return null;
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
