@@ -297,7 +297,12 @@ export async function PATCH(request) {
     });
     const nextSparse = pruneResilienceSettingsToProvided(
       mergedFull,
-      cooldownWaitDefaultsForSave(resolveResilienceSettings(null), mergedFull, storedResilience)
+      cooldownWaitDefaultsForSave(
+        resolveResilienceSettings(null),
+        sparseBase,
+        mergedFull,
+        storedResilience
+      )
     );
     const nextResilience = resolveResilienceSettings({
       ...currentSettings,

@@ -259,6 +259,59 @@ test("saving a longer wait does not store the env budget it raises", async () =>
   assert.equal(inUse.budgetMs, 45_000);
 });
 
+/** Total env budgets shorter than the wait in use, which therefore raises them. */
+async function installWithRaisedBudgets() {
+  setEnv({ WAIT_FOR_COOLDOWN_BUDGET_MS: "10000", COMBO_COOLDOWN_WAIT_BUDGET_MS: "30000" });
+  await settingsDb.updateSettings({
+    resilienceSettings: {
+      waitForCooldown: { maxRetryWaitSec: 30 },
+      comboCooldownWait: { maxWaitMs: 90_000 },
+    },
+  });
+}
+
+/** What the two cards send: always their four fields. */
+const cards = (directBudgetMs: number, comboBudgetMs: number) => ({
+  waitForCooldown: {
+    enabled: true,
+    maxRetries: 3,
+    maxRetryWaitSec: 10,
+    budgetMs: directBudgetMs,
+  },
+  comboCooldownWait: {
+    enabled: true,
+    maxWaitMs: 20_000,
+    maxAttempts: 5,
+    budgetMs: comboBudgetMs,
+  },
+});
+
+test("lowering the wait does not store the total that the longer wait had raised", async () => {
+  await installWithRaisedBudgets();
+  const stored = await saveCard(cards(30_000, 90_000));
+  assert.deepEqual(
+    [stored.waitForCooldown?.budgetMs, stored.comboCooldownWait?.budgetMs],
+    [undefined, undefined]
+  );
+
+  const inUse = resolveResilienceSettings(await settingsDb.getSettings());
+  assert.equal(inUse.waitForCooldown.budgetMs, 10_000);
+  assert.equal(inUse.comboCooldownWait.budgetMs, 30_000);
+});
+
+test("a total changed on purpose is stored, and stays when another card is saved", async () => {
+  await installWithRaisedBudgets();
+  const stored = await saveCard(cards(60_000, 60_000));
+  assert.equal(stored.waitForCooldown?.budgetMs, 60_000);
+  assert.equal(stored.comboCooldownWait?.budgetMs, 60_000);
+
+  // 300 s is the built-in total. Saved over a shorter env total, it is still a choice.
+  await saveCard(cards(300_000, 300_000));
+  const later = await saveCard(OTHER_CARD);
+  assert.equal(later.waitForCooldown?.budgetMs, 300_000);
+  assert.equal(later.comboCooldownWait?.budgetMs, 300_000);
+});
+
 test("a direct request returns the 20 s cooldown at once under a 12 s cap", async () => {
   await seedConnection("openai", {
     rateLimitedUntil: new Date(Date.now() + 20_000).toISOString(),

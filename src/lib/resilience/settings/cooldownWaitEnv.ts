@@ -89,11 +89,18 @@ export function resolveUnsavedBudgets(): { waitForCooldown: number; comboCooldow
   };
 }
 
-/** Leaves out each default that only the env made equal to a value the operator has saved. */
-function withoutSavedValues<T extends object>(defaults: T, builtIn: T, stored: unknown): T {
-  const saved = asRecord(stored);
+function sectionDefaultsForSave<T extends { budgetMs: number }>(
+  defaults: T,
+  builtIn: T,
+  card: { inUse: T; merged: T; stored: unknown }
+): T {
+  const saved = asRecord(card.stored);
+  // A card always sends the total it shows. Not saved and not changed, nobody chose it.
+  const budgetUntouched = !("budgetMs" in saved) && card.merged.budgetMs === card.inUse.budgetMs;
+  const known = budgetUntouched ? { ...defaults, budgetMs: card.merged.budgetMs } : defaults;
+  // Leave out each default that only the env made equal to a value the operator has saved.
   return Object.fromEntries(
-    Object.entries(defaults).filter(
+    Object.entries(known).filter(
       ([key, value]) => !(key in saved) || value === builtIn[key as keyof T]
     )
   ) as T;
@@ -103,30 +110,40 @@ function withoutSavedValues<T extends object>(defaults: T, builtIn: T, stored: u
  * The defaults a save of Settings → Resilience compares with: it does not store a value that
  * equals its default. Here that default can come from the env, so a value that is already
  * saved keeps its place; dropped, it would be lost the day the env var is removed.
+ * `inUse` holds the settings before the save, `merged` the ones being saved.
  */
 export function cooldownWaitDefaultsForSave(
   defaults: ResilienceSettings,
+  inUse: ResilienceSettings,
   merged: ResilienceSettings,
   stored: Record<string, unknown>
 ): ResilienceSettings {
   const budgets = resolveUnsavedBudgets();
   return {
     ...defaults,
-    waitForCooldown: withoutSavedValues(
+    waitForCooldown: sectionDefaultsForSave(
       {
         ...defaults.waitForCooldown,
         budgetMs: Math.max(budgets.waitForCooldown, merged.waitForCooldown.maxRetryWaitMs),
       },
       BUILT_IN_WAIT_FOR_COOLDOWN,
-      stored.waitForCooldown
+      {
+        inUse: inUse.waitForCooldown,
+        merged: merged.waitForCooldown,
+        stored: stored.waitForCooldown,
+      }
     ),
-    comboCooldownWait: withoutSavedValues(
+    comboCooldownWait: sectionDefaultsForSave(
       {
         ...defaults.comboCooldownWait,
         budgetMs: Math.max(budgets.comboCooldownWait, merged.comboCooldownWait.maxWaitMs),
       },
       BUILT_IN_COMBO_COOLDOWN_WAIT,
-      stored.comboCooldownWait
+      {
+        inUse: inUse.comboCooldownWait,
+        merged: merged.comboCooldownWait,
+        stored: stored.comboCooldownWait,
+      }
     ),
   };
 }
