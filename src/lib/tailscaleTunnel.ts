@@ -723,7 +723,9 @@ export async function startTailscaleDaemon({
   await runSudoShell(command, password);
   await sleep(3000);
 
-  await updateStateFile(await describeStartedDaemon(await readPidFile(), daemonBinary));
+  await updateStateFile(
+    await describeStartedDaemon(await readPidFile(), daemonBinary, readMacProcessLine)
+  );
 
   // Re-probe socket after starting
   invalidateSocketCache();
@@ -997,6 +999,16 @@ export async function stopTailscaleFunnel(): Promise<TailscaleFunnelStop> {
   return before.othersArePublic ? "closed_port" : "closed";
 }
 
+/** The start time and the command line of a process on macOS. Fixed arguments, no shell. */
+async function readMacProcessLine(pid: number): Promise<string> {
+  const { stdout } = await execFileAsync(
+    "/bin/ps",
+    ["-ww", "-o", "lstart=", "-o", "command=", "-p", String(pid)],
+    { timeout: 3000, env: { ...process.env, LC_ALL: "C" } }
+  );
+  return stdout;
+}
+
 /** Looks at the tailscaled OmniRoute wrote down. `none`: there is no such process. */
 async function inspectRecordedDaemon(): Promise<{
   pid: number | null;
@@ -1010,7 +1022,7 @@ async function inspectRecordedDaemon(): Promise<{
   const isOurs =
     pid !== null &&
     pid === record.daemonPid &&
-    isRecordedDaemon(await readProcess(pid), record, options);
+    isRecordedDaemon(await readProcess(pid, readMacProcessLine), record, options);
   return { pid, state: isOurs ? "ours" : "unverified" };
 }
 
@@ -1078,7 +1090,7 @@ export async function stopTailscaleDaemon({
 
   const signal = await signalRecordedDaemon(pid, password);
   if (signal !== "sent") return signal;
-  if (!(await waitForProcessEnd(pid))) return "unverified";
+  if (!(await waitForProcessEnd(pid, readMacProcessLine))) return "unverified";
 
   await forgetRecordedDaemon();
   return "stopped";

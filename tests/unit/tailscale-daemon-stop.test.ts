@@ -29,6 +29,7 @@ import {
 const core = await import("../../src/lib/db/core.ts");
 const mitmManager = await import("../../src/mitm/manager.ts");
 const tunnel = await import("../../src/lib/tailscaleTunnel.ts");
+const { readProcess } = await import("../../src/lib/tailscale/ownership.ts");
 
 /** Above the highest PID Linux gives, so it can never be a real process. */
 const PID = 5_000_001;
@@ -203,6 +204,18 @@ test("on macOS the whole ps line must match the one written at the start", async
   startOwnDaemon(PID, started, { daemonStartTime: undefined, daemonCommandLine: line });
   assert.equal((await tunnel.disableTailscaleTunnel()).daemon, "stopped");
   assert.deepEqual(fake.signals, [`SIGTERM:${PID}`]);
+});
+
+test("on macOS a process that ps cannot read gets no signal", async () => {
+  fake.platform = "darwin";
+  startOwnDaemon(PID);
+  startOwnDaemon(PID, { hidden: true }, { daemonCommandLine: processLine(PID) });
+
+  const result = await tunnel.disableTailscaleTunnel({ sudoPassword: PASSWORD });
+
+  assert.equal(result.daemon, "unverified");
+  assert.deepEqual([fake.signals, fake.sudo], [[], []]);
+  assert.equal(await readProcess(PID, undefined as never), null, "no reader, no proof");
 });
 
 for (const shell of ["bash", "dash"]) {

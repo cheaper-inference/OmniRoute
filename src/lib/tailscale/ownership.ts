@@ -2,13 +2,9 @@
  * Recognizes the tailscaled that OmniRoute started, so that no other one ever gets a signal.
  * Without proof the answer is "not ours".
  */
-import { execFile } from "child_process";
 import fsPromises from "fs/promises";
 import os from "os";
 import path from "path";
-import { promisify } from "util";
-
-const execFileAsync = promisify(execFile);
 
 /** What OmniRoute writes down when it starts tailscaled. */
 export type DaemonRecord = {
@@ -25,6 +21,9 @@ type ProcessEvidence = Pick<DaemonRecord, "daemonStartTime" | "daemonCommandLine
   /** It ended and only waits for its parent to collect it. */
   ended?: boolean;
 };
+
+/** Runs `ps` for one process on macOS. The caller owns the command: this module starts none. */
+export type ReadMacProcessLine = (pid: number) => Promise<string>;
 
 export function isProcessAlive(pid: number | null | undefined) {
   if (!pid || pid <= 0) return false;
@@ -51,20 +50,16 @@ async function readLinuxProcess(pid: number): Promise<ProcessEvidence> {
   };
 }
 
-async function readMacProcess(pid: number): Promise<ProcessEvidence> {
-  const { stdout } = await execFileAsync(
-    "/bin/ps",
-    ["-ww", "-o", "lstart=", "-o", "command=", "-p", String(pid)],
-    { timeout: 3000, env: { ...process.env, LC_ALL: "C" } }
-  );
-  return { daemonCommandLine: stdout.trim() || null };
-}
-
 /** What the system says about a process, or null when it cannot be read. */
-export async function readProcess(pid: number): Promise<ProcessEvidence | null> {
+export async function readProcess(
+  pid: number,
+  readMacLine: ReadMacProcessLine
+): Promise<ProcessEvidence | null> {
   try {
     if (os.platform() === "linux") return await readLinuxProcess(pid);
-    if (os.platform() === "darwin") return await readMacProcess(pid);
+    if (os.platform() === "darwin") {
+      return { daemonCommandLine: (await readMacLine(pid)).trim() || null };
+    }
   } catch {
     // No proof: the caller leaves the process alone.
   }
@@ -74,9 +69,10 @@ export async function readProcess(pid: number): Promise<ProcessEvidence | null> 
 /** What to write down about the tailscaled that has just been started. */
 export async function describeStartedDaemon(
   pid: number | null,
-  daemonBinary: string
+  daemonBinary: string,
+  readMacLine: ReadMacProcessLine
 ): Promise<DaemonRecord> {
-  const evidence = pid ? await readProcess(pid) : null;
+  const evidence = pid ? await readProcess(pid, readMacLine) : null;
   return {
     daemonPid: pid,
     daemonBinary,
@@ -108,10 +104,14 @@ export function isRecordedDaemon(
 }
 
 /** True when the process ended before the time was up. */
-export async function waitForProcessEnd(pid: number, timeoutMs = 5000): Promise<boolean> {
+export async function waitForProcessEnd(
+  pid: number,
+  readMacLine: ReadMacProcessLine,
+  timeoutMs = 5000
+): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    if (!isProcessAlive(pid) || (await readProcess(pid))?.ended) return true;
+    if (!isProcessAlive(pid) || (await readProcess(pid, readMacLine))?.ended) return true;
     if (Date.now() >= deadline) return false;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }

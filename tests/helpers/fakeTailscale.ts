@@ -29,7 +29,7 @@ type FakeProcess = {
   /** Runs as root, so a signal from OmniRoute's own user is refused with EPERM. */
   root?: boolean;
   ignoresTerm?: boolean;
-  /** /proc does not let us read it. */
+  /** Neither /proc nor `ps` lets us read it. */
   hidden?: boolean;
 };
 
@@ -196,7 +196,7 @@ function run(file: string, args: readonly string[] = []): Answer {
 /** What `ps` prints for a fake process on macOS. */
 export function processLine(pid: number) {
   const found = fake.processes.get(pid);
-  return found ? `${found.startTime} ${found.args.join(" ")}` : null;
+  return found && !found.hidden ? `${found.startTime} ${found.args.join(" ")}` : null;
 }
 
 async function execFileAsync(file: string, args?: readonly string[]) {
