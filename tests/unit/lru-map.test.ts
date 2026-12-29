@@ -39,3 +39,19 @@ test("lruMap iterates entries without refreshing recency", () => {
   m.set("c", 3); // a is still the oldest: iteration did not touch it
   assert.equal(m.get("a"), undefined);
 });
+
+test("lruMap evicts an empty string key when it is oldest", () => {
+  const cache = lruMap<number>(1);
+  cache.set("", 1);
+  cache.set("next", 2);
+  assert.deepEqual([...cache], [["next", 2]]);
+});
+
+test("lruMap with zero capacity evicts each insertion immediately", () => {
+  const cache = lruMap<number>(0);
+  for (const key of ["", "next"]) {
+    cache.set(key, 1);
+    assert.equal(cache.size, 0);
+    assert.equal(cache.get(key), undefined);
+  }
+});

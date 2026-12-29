@@ -1,1 +1,0 @@
-- **feat(providers):** Provider connections can be sorted and range-selected with Shift+click. (thanks @flobo3)

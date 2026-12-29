@@ -1,1 +1,0 @@
-- **feat(providers):** HCNSec now offers an embeddings model and a TTS model. (thanks @Jeremi16)

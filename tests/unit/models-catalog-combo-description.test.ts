@@ -84,7 +84,7 @@ test("R6: the combo schemas accept displayName and count it as a real update", a
 test("R4: comboMetadata still spreads after the literal fields", () => {
   // Bound the slice by the block itself rather than a byte count, so adding
   // another field to the row cannot silently make this assertion vacuous.
-  const rowStart = catalog.indexOf("listedIds.add(combo.name);");
+  const rowStart = catalog.indexOf("savedComboNames.add(combo.name);");
   assert.ok(rowStart > -1, "combo row builder must exist");
   const rowEnd = catalog.indexOf("maybeYieldCatalogBuild", rowStart);
   assert.ok(rowEnd > rowStart, "combo row builder must be followed by the yield call");

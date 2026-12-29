@@ -1,0 +1,1 @@
+- **feat(cli-tools):** AtomCode has a setup card on the CLI Code page, with install detection and a status that shows whether its `config.toml` points at OmniRoute ([#24288](https://github.com/cheaper-inference/OmniRoute/pull/24288) — thanks @TheoCui-Saulcy).

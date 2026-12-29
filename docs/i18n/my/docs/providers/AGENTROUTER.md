@@ -58,12 +58,12 @@ docker run -d --name omniroute \
 2. **Add Claude Code Compatible** ကို ရွေးချယ်ပါ (အထက်ပါ flag ကို သတ်မှတ်ထားမှသာ မြင်ရမည်)။
 3. အောက်ပါ field များကို ဖြည့်ပါ-
 
-| Field     | Value                                                                          |
-| --------- | ------------------------------------------------------------------------------ |
-| အမည်      | `AgentRouter` (သို့မဟုတ် မည်သည့် label မဆို)                                   |
+| Field     | Value                                                            |
+| --------- | ---------------------------------------------------------------- |
+| အမည်       | `AgentRouter` (သို့မဟုတ် မည်သည့် label မဆို)                               |
 | Prefix    | `agentrouter` (log များနှင့် dashboard တွင် ဖော်ပြသော ဖတ်ရှုရလွယ်ကူသည့် alias) |
-| Base URL  | `https://agentrouter.org`                                                      |
-| Chat path | `/v1/messages?beta=true` (မူလတန်ဖိုး — မပြောင်းဘဲထားပါ)                        |
+| Base URL  | `https://agentrouter.org`                                        |
+| Chat path | `/v1/messages?beta=true` (မူလတန်ဖိုး — မပြောင်းဘဲထားပါ)                |
 
 > Canonical model identifier သည် provider node ID အပြည့်အစုံ
 > (`anthropic-compatible-cc-{uuid}/{model}`) ကို ဆက်လက်အသုံးပြုသည်။ **Prefix** သည် log output ကို
@@ -97,24 +97,23 @@ Canonical model ID ဖြစ်သည့် `anthropic-compatible-cc-{uuid}/clau
 
 ---
 
-## Wire image အသေးစိတ်များ
+## ကြေးနန်းရုပ်ပုံအသေးစိတ်
 
-ကိုးကားရန်အတွက် cc-compatible bridge သည် upstream request တစ်ခုစီတွင် အောက်ပါတို့ကို
-ပေးပို့သည် (`open-sse/services/claudeCodeCompatible.ts` ကို ကြည့်ပါ)-
+အကိုးအကားအတွက်၊ စီစီ-သဟဇာတတံတားသည် အထက်စီးကြောင်းတောင်းဆိုမှုတစ်ခုစီတွင် အောက်ပါတို့ကို ပေးပို့သည် ( `open-sse/services/claudeCodeCompatible.ts` ကြည့်ပါ)။
 
-| Header                                                    | Value                                                                                                          |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                           | `Bearer <api-key>`                                                                                             |
-| `User-Agent`                                              | `claude-cli/2.1.280 (external, sdk-cli)`                                                                       |
-| `anthropic-version`                                       | `2023-06-01`                                                                                                   |
-| `anthropic-beta`                                          | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                       |
-| Connection တစ်ခုချင်းစီအလိုက် redact-thinking beta toggle | Redacted thinking stream များကို အထူးလိုအပ်သည့် upstream များအတွက် `redact-thinking-2026-02-12` ကို ထည့်ပေးသည် |
-| Connection တစ်ခုချင်းစီအလိုက် summarized thinking toggle  | Display mode မသတ်မှတ်ရသေးသော CC Compatible thinking request များတွင် `display: "summarized"` ကို ထည့်ပေးသည်    |
-| `anthropic-dangerous-direct-browser-access`               | `true`                                                                                                         |
-| `x-app`                                                   | `cli`                                                                                                          |
-| `X-Stainless-*`                                           | Stainless SDK header အမျိုးမျိုး (ဘာသာစကား၊ package version၊ OS၊ architecture စသည်)                            |
+| ခေါင်းစီး                                     | တန်ဖိုး                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                                  |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                            |
+| `anthropic-version`                         | `2023-06-01`                                                                                                        |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                            |
+| ချိတ်ဆက်မှုတစ်ခုစီတွင် ပြန်လည်တုံ့ပြန်-တွေးခေါ်မှု ဘီတာခလုတ်       | အထူးသဖြင့် ပြန်လည်ပြင်ဆင်ထားသော တွေးခေါ်မှုဆိုင်ရာ လမ်းကြောင်းများ လိုအပ်သည့် အထက်စီးကြောင်းများအတွက် `redact-thinking-2026-02-12` ပေါင်းထည့်သည်။ |
+| တစ်ခုချင်းချိတ်ဆက်မှု အကျဉ်းချုပ် တွေးခေါ်ပုံပြောင်း        | ပြသမှုမုဒ်ကို မသတ်မှတ်ရသေးသော CC လိုက်ဖက်သော တွေးခေါ်မှုသို့ `display: "summarized"` ပေါင်းထည့်သည်။                                         |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                              |
+| `x-app`                                     | `cli`                                                                                                               |
+| `X-Stainless-*`                             | အမျိုးမျိုးသော Stainless SDK ခေါင်းစီးများ (lang, package version, OS, arch, etc.)                                        |
 
-ဤအချက်များကြောင့် request များသည် upstream WAF / client whitelist ကို ဖြတ်သန်းနိုင်ခြင်းဖြစ်သည်။
+ဤအရာသည် အထက်စီးကြောင်း WAF / ကလိုင်းယင့်အဖြူရောင်စာရင်းကို ကျော်ဖြတ်ရန် တောင်းဆိုမှုများကို ခွင့်ပြုသည့်အရာဖြစ်သည်။
 
 ---
 

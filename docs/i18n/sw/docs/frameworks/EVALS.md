@@ -4,18 +4,16 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Ilisasishwa mara ya mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute inakuja na mfumo wa jumla wa tathmini unaoweza kutumia kupima utendaji wa usanidi wa uelekezaji, watoa huduma/miundo mahususi, au vifurushi vilivyojumuishwa vya "golden set".
-Utumie kuthibitisha mabadiliko ya uelekezaji, kuhalalisha watoa huduma wapya, na kuweka masharti ya matoleo kabla ya kuyaelekeza kwenye trafiki ya uzalishaji.
+OmniRoute husafirisha mfumo wa jumla wa tathmini unayoweza kutumia kuweka alama za usanidi wa uelekezaji, providers/models moja , au vyumba vilivyounganishwa vya "seti ya dhahabu". Itumie ili kuthibitisha mabadiliko ya uelekezaji, kuthibitisha watoa huduma wapya na matoleo ya lango kabla ya kuwatangaza kwenye trafiki ya uzalishaji.
 
-Mfumo huu umetekelezwa kama:
+Mfumo huo unatekelezwa kama ifuatavyo:
 
-- Kiendeshaji huru (`src/lib/evals/evalRunner.ts`) kinachosajili vifurushi jumuishi kwenye kumbukumbu, kutathmini matokeo dhidi ya vigezo vinavyotarajiwa, na kujumlisha kadi za alama.
-- Safu ya uhifadhi (`src/lib/db/evals.ts`) kwa vifurushi maalum (vilivyofafanuliwa na mtumiaji) na utekelezaji wa kihistoria katika SQLite.
-- Safu ya uratibu (`src/lib/evals/runtime.ts`) inayotekeleza kila kisa kwa kutuma miito halisi kwa `POST /v1/chat/completions`, kunasa muda wa kusubiri na matokeo, na kuhifadhi utekelezaji.
-- Vituo vya REST chini ya `/api/evals/*` (uthibitishaji wa usimamizi pekee).
+- Mkimbiaji halisi (`src/lib/evals/evalRunner.ts`) anayesajili vyumba vilivyojengwa ndani ya kumbukumbu, hutathmini matokeo kulingana na vigezo vinavyotarajiwa na kujumlisha kadi za alama.
+- Safu ya kudumu (`src/lib/db/evals.ts`) kwa vyumba maalum (vilivyofafanuliwa na mtumiaji) na uendeshaji wa kihistoria katika SQLite.
+- Safu ya okestration (`src/lib/evals/runtime.ts`) ambayo hutekeleza kila kesi kwa kutuma simu halisi kwa `POST /v1/chat/completions`, kunasa muda na matokeo, na kuendelea na kukimbia.
+- REST endpoints chini ya `/api/evals/*` (management-auth tu).
 - Sehemu ya dashibodi katika `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Dhana

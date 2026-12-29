@@ -1,1 +1,0 @@
-- **feat(providers):** Support Google Vertex AI through Application Default Credentials. (thanks @asreenu)

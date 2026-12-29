@@ -1,1 +1,0 @@
-- **fix(sse):** Codestral (`codestral-2508`, `codestral-latest`) on the `mistral` and `codestral` providers warns until Mistral retires it on 2026-12-31 and is rejected with 410 from that date, and the Antigravity bridge coding routes move from Codestral to Mistral Large 4 ([#21898](https://github.com/cheaper-inference/OmniRoute/pull/21898) — thanks @yourspraveen)

@@ -106,6 +106,29 @@ describe("useProviderModels upstream auto-fetch", () => {
     );
   });
 
+  it("does not refetch the catalog when unmounted during synchronization", async () => {
+    let finishSync!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finishSync = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(createResponse({ data: [] }))
+      .mockResolvedValueOnce(createResponse({ connections: [connection("active", true)] }))
+      .mockReturnValueOnce(pending);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const mounted = await renderProviderModels();
+    await flushQueuedSync();
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/providers/active/sync-models?mode=sync", {
+      method: "POST",
+    });
+    mounted.unmount();
+    finishSync(createResponse({}));
+    await flushQueuedSync();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("synchronizes upstream models only when autoFetchModels is explicitly true", async () => {
     const fetchMock = vi.fn(async (input: string) => {
       if (input.startsWith("/api/v1/providers/")) {

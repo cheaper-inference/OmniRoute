@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute suteikia **du** būdus naudoti OpenAI Codex:
+OmniRoute atskleidžia** du** OpenAI Codex naudojimo būdai:
 
-| Teikėjas               | Kaip jis palaiko ryšį su OpenAI                                                                                                                                                                | Naudojimo išlyga                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **`codex`**            | Tiesiogiai pakartotinai perduoda jūsų ChatGPT/OpenAI OAuth prieigos raktą Responses API                                                                                                        | **Taip** — oficialus seansas nėra autorizuotas naudoti per tarpinį serverį / maršruto parinktuvą |
-| **`codex-app-server`** | Valdo **Codex CLI nuosavą `codex app-server`** per JSON-RPC/WebSocket; CLI valdo ir automatiškai atnaujina savo OAuth (`~/.codex/auth.json`) lygiai taip pat kaip interaktyvus `codex` seansas | **Ne** — OmniRoute niekada pakartotinai neperduoda prieigos rakto API                            |
+| Teikėjas               | Kaip tai kalba su OpenAI                                                                                                                                                       | Naudojimo įspėjimas                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| **`codex`**            | Atkuria jūsų ChatGPT/OpenAI OAuth prieigos raktą tiesiai į atsakymų API                                                                                                        | **Taip** — oficiali sesija neleidžiama naudoti proxy/router |
+| **`codex-app-server`** | Varo**Codex CLI nuosavas `codex app-server`** per JSON-RPC/WebSocket; CLI valdo ir atnaujina savo OAuth (`~/.codex/auth.json`) lygiai taip pat kaip interaktyvi `codex` sesija | **Nr** — OmniRoute niekada neatkuria žetono į API           |
 
-Kadangi `codex-app-server` niekada pakartotinai neperduoda prieigos rakto, jam
-netaikoma seanso pakartotinio perdavimo naudojimo išlyga. Tačiau būtina, kad
-**Codex CLI būtų pasiekiama sukonfigūruotu app-server URL**, o ta CLI turi būti
-**prisijungusi**.
+Kadangi `codex-app-server` niekada neatkuria žetono, jai netaikomas seanso pakartojimo naudojimo įspėjimas. Tam reikia a**Codex CLI pasiekiamas sukonfigūruotame programos serveryje URL** , ir kad CLI turi buti** prisijungė** .
 
 ---
 
 ## 1. Architektūra
 
 ```
-┌─ OmniRoute programa ─────────────┐        ┌─ codex-app-server pagalbinis konteineris ┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                        │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456              │
-│  (+ galimybių prieigos raktas)   │  JSON  │  --ws-auth capability-token              │
-│                                  │  RPC   │  savarankiškai valdo OpenAI OAuth         │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, autom. atnaujinimas)│
-        │ bendrina (compose tomai)           └───────────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS galimybių prieigos raktas (jį prijungia abu)
-  codex-appserver-home    → ~/.codex (auth.json įrašo valdymo skydelis,
-                             o skaito pagalbinio konteinerio codex app-server)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Pagalbinis konteineris klausosi **tik** vidiniame compose tinkle
-  (`ws://codex-app-server:1456`) ir yra apsaugotas galimybių prieigos raktu. Jis
-  **niekada** nepublikuojamas pagrindiniame kompiuteryje ar internete.
-- Codex CLI yra integruota į `omniroute:base`, todėl paleidžiant pagalbinį
-  konteinerį Codex nereikia diegti pagrindiniame ar naudotojo kompiuteryje.
+- Šoninė priekaba klauso** tik** vidiniame kūrimo tinkle (`ws://codex-app-server:1456`), esančiame už galimybių prieigos rakto. Tai yra** niekada** paskelbta pagrindiniame kompiuteryje arba internete.
+- Šoninėje priekaboje naudojama `omniroute:cli-no-docker`, pagaminta iš `runner-cli-no-docker` taikinio, į kurį įeina ir Codex CLI.
 
 ## 2. Paleidimas
 
@@ -53,39 +47,47 @@ prieigos raktą (bendrinamame `codex-appserver-token` tome), o programa tą pat�
 prieigos raktą nuskaito per `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Nereikia
 rankiniu būdu konfigūruoti prieigos rakto.
 
-## 3. Prisijungimas + autentifikavimas
+## 3. Prisijunkite prie + prisijungimo
 
-1. Valdymo skydelyje pridėkite **OpenAI Codex (App-Server)** ryšį. API rakto ar
-   prieigos rakto nereikia (tai teikėjas be autentifikavimo — autentifikavimą
-   valdo pagalbinis konteineris).
-2. Jei pagalbinio konteinerio Codex CLI **dar neprisijungusi**, ryšio būklės
-   patikra praneša _„veikia, bet neprisijungta“_ (o ne rodo raudoną
-   autentifikavimo klaidą). Naudokite **Prisijungti naudojant ChatGPT**: tai
-   naršyklėje paleidžia standartinį Codex įrenginio OAuth procesą, o tada per
-   **Taikyti autentifikavimo duomenis** įrašo `~/.codex/auth.json` į bendrinamą
-   tomą (tas pats prisijungimas naudojamas ir `codex`, ir `codex-app-server`
-   teikėjams).
-3. Prisijungus būklės patikra tampa žalia (ji patikrina ir `/readyz`, **ir**
-   `account/read` — t. y. ar paslauga veikia _ir_ yra autentifikuota), tada
-   sistema pradeda veikti.
+1. Prietaisų skydelyje pridėkite ryšį, skirtą**OpenAI Codex (programų serveris)** . Nereikalaujama jokio API rakto ar prieigos rakto (tai be autentifikavimo teikėjas — turi šoninės priekabos autentifikavimą).
+2. Jei šoninės priekabos Codex CLI yra** dar neprisijungęs** , ryšio būklės patikrinimas praneša _"veikia, bet neprisijungta"_ (ne raudona autentifikavimo klaida). Naudokite** Prisijunkite naudodami ChatGPT** : tai paleidžia standartinį Codex device-OAuth jūsų naršyklėje ir įrašo `~/.codex/auth.json` į bendrinamą tomą per** Taikyti autentifikavimą** (tas pats prisijungimas aptarnauja ir `codex`, ir `codex-app-server` teikėjus).
+3. Prisijungę paleiskite ryšio testą. Kad `/readyz` grąžintų HTTP 200, reikia, kad būtų pasiekiamas OmniRouteWebSocket transportavimas. Jis tikrina `account/read` ir praneša apie prisijungimo reikalavimą, jei žinoma, kad CLI yra atsijungęs. Negalutinis paskyros tyrimas vis tiek gali palikti žalią testą.
 
-Valdymo skydelis niekada neperrašo tinkamo esamo `~/.codex/auth.json` — jis įrašo
-tik tada, kai failo nėra arba jo prieigos raktas yra pasenęs (visada sukuriama
-atsarginė kopija).
+Prietaisų skydelis niekada neuždengia sveiko esamo `~/.codex/auth.json` — jis rašo tik tada, kai failo nėra arba jo prieigos raktas pasenęs (visada daroma atsarginė kopija).
+
+### Sąskaitos naudojimas ir kreditai
+
+Atidaryti** Naudojimo → teikėjo ribos** norėdami pamatyti prisijungusios Codex App Server“ paskyros naudojimo langus, sumokėto kredito likutį ir banko kreditus iš naujo, kai juos teikia Codex. Tai taip pat tinka Codex ryšiams, aiškiai sukonfigūruotiems naudoti programų serverio transportavimą. Prisijunkite prie prietaisų skydelio, tada kredito parinkiklyje pasirinkite ir patvirtinkite banko kreditą, kad iš naujo nustatytumėte „App Server“ paskyros naudojimo apribojimus. API klientams reikia valdymo kredencialo, kad galėtų įtraukti į sąrašą arba išpirkti banko kreditus. Programų serverio versijose arba paskyrose, kuriose nėra iš naujo nustatytos kredito informacijos, skaičius gali būti rodomas nesiūlant nustatymo iš naujo.
+
+Patvirtinus nustatymą iš naujo pagal numatytuosius nustatymus OmniRoute nepašalina ryšio vietinės kvotos: atšaukimas baigiasi. Įjunkite `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funkcijos vėliavėlę, kad ją išvalytumėte, ir ryšio Codex kvotos šeimos modelio užraktą, kai tik naujas to paties demono ir paskyros rodinys praneš, kad įprastas naudojimas vėl leidžiamas.
+
+### Nuolatinis režimas
+
+Siųskite `persistent_mode: true` (arba `reasoning.effort: "persistent"`) į `POST /v1/responses`, kad posūkis veiktų iki 24 valandų. Programos serveris turi paleisti Codex CLI 0.178.0 arba naujesnę versiją, būti prisijungęs ir nurodyti `persistent` tarp modelio palaikomų pastangų. Priešingu atveju užklausa nepavyksta, nes prieš prasidedant posūkiui pateikiamas `persistent_*` klaidos kodas.
+
+Jei norite gauti ne srautinio perdavimo užklausą, pridėkite `background: true` kad gautumėte atsakymo ID, kol eismas tęsis. Naudokite tą ID norėdami perskaityti būseną, atšaukti posūkį arba jį vairuoti. Žr. [Fonas ir nuolatiniai atsakymai](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Diegimo scenarijai
 
-- **Operatorius, turintis jau autentifikuotą Codex CLI** — prijunkite pagrindinio
-  kompiuterio `~/.codex` prie pagalbinio konteinerio (`codex-appserver-home`) ir
-  praleiskite prisijungimo veiksmą.
-- **Viešas naudotojas, kurio kompiuteryje Codex neįdiegta** — tai nesvarbu:
-  pagalbiniame konteineryje CLI jau yra. Naudotojas autentifikuojasi tik per
-  valdymo skydelį.
-- **Tiesiogiai kompiuteryje veikianti OmniRoute (be pagalbinio konteinerio, su
-  pagrindinio kompiuterio Codex)** — nustatykite
-  `OMNIROUTE_CODEX_APPSERVER_WS`, kad ji nurodytų jūsų `codex app-server`, ir
-  įsitikinkite, kad pagrindinio kompiuterio Codex yra prisijungusi; jei dvejetainio
-  failo nėra, parodoma užuomina „codex neįdiegta“.
+- **Operatorius su jau patvirtintu Codex CLI** — sumontuokite pagrindinį `~/.codex` prie šoninės priekabos (`codex-appserver-home`) ir praleiskite prisijungimo veiksmą.
+- **Viešas vartotojas, joks kodas neįdiegtas vietoje** — nesvarbu: šoninėje priekaboje yra CLI. Vartotojas autentifikuojasi tik per prietaisų skydelį.
+- **Grynas metalas OmniRoute (be šoninės priekabos, pagrindinio kodo)** — nukreipkite `OMNIROUTE_CODEX_APPSERVER_WS` į savo `codex app-server` ir įsitikinkite, kad prieglobos kodas yra prisijungęs; „Kodeksas neįdiegtas“ pasirodo, jei dvejetainio nėra.
+
+### Atkurti, kai sugenda naujesnis modelis
+
+Pirmiausia nustatykite transportavimą paveiktoje jungtyje. Vietinis Codex CLI sukonfigūruotas siųsti užklausas į OmniRoute yra a** klientas** ; patikrinkite jo versiją įrenginyje, kuriame jį paleidžiate. Vietoj to, `codex-app-server` teikėjas (arba `codex` ryšys naudojant programos-serverio transportą) naudoja CLI už sukonfigūruotos programos-serverio URL. Patikrinkite tą vykdymo laiką, o ne kitą `codex` savo darbo vietoje arba OmniRoute programos konteineryje. Paprastas `codex` ryšys naudojant HTTP arba „Responses WebSocket nenaudoja pagrindinio kompiuterio CLI užklausoms prieš srautą.
+
+- **Išsiųsta Compose šoninė priekaba:** iš Compose project katalogo patikrinkite šoninėje priekaboje sumontuotą CLI :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Jūsų programa-serveris:** paleiskite `codex --version` savo pagrindiniame kompiuteryje tame pačiame vartotoje ir aplinkoje, kuri paleidžia paslaugą. Jei paleidimo komanda naudoja aiškų vykdomojo failo kelią, paleiskite tą vykdomąjį failą naudodami `--version`.
+
+Jei patvirtinate, kad vykdymo laikas pasenęs, atnaujinkite jį naudodami esamą diegimo metodą. Pristatoma šoninė priekaba tiksliai `@openai/codex` kaištį paveldi iš [Dockerfile](../../Dockerfile), todėl atkuriant tą patį šaltinį išlieka ta pati CLI versija. Atkurkite šoninę priekabą iš suderinamo vaizdo, kuriame jau yra naujesnis CLI, arba atkurkite iš šaltinio naudodami naujesnį kaištį prieš jį kurdami iš naujo. Jei norite įdiegti pagrindinį kompiuterį, atnaujinę vykdomąjį failą iš naujo paleiskite programos serverio paslaugą. Dar kartą patikrinkite versiją, išbandykite tą patį OmniRoute ryšį ir dar kartą bandykite tą patį modelį.
+
+Žalias ryšio testas patvirtina pasirengimą, nebūtinai prisijungimo ar modelio prieigą. Jei tas pats modelis vis tiek nepavyksta, prieš darydami prielaidą, kad CLI yra pasenęs, patikrinkite, ar CLI yra prisijungęs ir ar modelis pasiekiamas tam ryšiui bei paskyrai.
 
 ## 5. Gyvenamosios vietos / UDP išeinantis ryšys (operatoriaus priedas, netiekiamas)
 

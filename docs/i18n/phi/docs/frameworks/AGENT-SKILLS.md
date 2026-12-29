@@ -4,21 +4,20 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `src/lib/agentSkills/` (catalog, generator, parsers) + direktoryong `skills/` (mga SKILL.md file)
-> **Huling na-update:** 2026-08-02 — v3.8.50
+> **Pinagmulan ng katotohanan:** `src/lib/agentSkills/` (catalog, generator, mga parser) + `skills/` na direktoryo (SKILL.md file)
 
-Ang Agent Skills ay mga nakaayos na SKILL.md file na nagtuturo sa mga external agent, MCP client, at A2A orchestrator kung paano gamitin ang REST API at CLI ng OmniRoute. Hindi tulad ng [Omni Skills](./SKILLS.md) (na mga depinisyon ng LLM tool na isinasagawa sa loob ng OmniRoute), ang Agent Skills ay isang _catalog ng dokumentasyon_ — static na markdown na maaaring direktang ilagay sa context ng agent.
+Ang Agent Skills ay mga structured SKILL.md file na nagtuturo sa mga external na ahente, MCP client, at A2A orkestrator kung paano gamitin OmniRoute's REST API at CLI. Hindi tulad ng [Omni Skills](./SKILLS.md) (na mga kahulugan ng LLM tool na isinagawa sa loob OmniRoute), ang Agent Skills ay isang _documentation catalog_ — static markdown na maaaring direktang ibigay sa konteksto ng ahente.
 
 ---
 
 ## Pangkalahatang-ideya
 
-Naglalaman ang catalog ng **45 Agent Skills** (23 REST API + 21 CLI + 1 workflow ng configuration). Ang bawat skill ay may:
+Ang katalogo ay naglalaman ng** 45 Mga Kasanayan sa Ahente** (23 REST API + 21 CLI + 1 configuration workflow). Ang bawat kasanayan ay may:
 
-- Isang **canonical ID** (`omni-auth`, `cli-serve`, atbp.)
-- Isang **SKILL.md** file sa `skills/{id}/SKILL.md` na may YAML frontmatter (`name`, `description`) + detalyadong markdown body
-- Mga **REST endpoint** (mga API skill) o **CLI subcommand** (mga CLI skill) na nagmula sa OpenAPI spec at CLI registry
-- Isang **GitHub raw URL** para sa live fetch: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonikal ID** (`omni-auth`, `cli-serve`, atbp.)
+- A**SKILL.md** file sa `skills/{id}/SKILL.md` na may YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST mga endpoint** (API kasanayan) o**CLI subcommand** (CLI skills) na nagmula sa OpenAPI spec at CLI registry
+- A**GitHub raw URL** para sa live na pagkuha: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,46 +143,46 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 
 ---
 
-## Catalog — 45 Skill ID
+## Catalog — 45 Kasanayan IDs
 
-### Mga API Skill (23)
+### API Skills (23)
 
-| ID                     | Area            | Entry Point                          |
-| :--------------------- | :-------------- | :----------------------------------- |
-| `omni-auth`            | auth            | Pamamahala ng pagpapatunay + session |
-| `omni-providers`       | providers       | Pamamahala ng koneksyon sa provider  |
-| `omni-models`          | models          | Catalog at mga kakayahan ng model    |
-| `omni-combos-routing`  | combos-routing  | Mga estratehiya sa combo routing     |
-| `omni-api-keys`        | api-keys        | Pamamahala ng API key                |
-| `omni-usage-logs`      | usage-logs      | Mga log ng paggamit at gastos        |
-| `omni-budget`          | budget          | Mga pananggalang sa badyet           |
-| `omni-settings`        | settings        | Mga pangkalahatang setting           |
-| `omni-proxies`         | proxies         | Pamamahala ng proxy pool             |
-| `omni-cache`           | cache           | Semantic + prompt cache              |
-| `omni-compression`     | compression     | Mga engine ng context compression    |
-| `omni-context-rtk`     | context-rtk     | RTK compression                      |
-| `omni-resilience`      | resilience      | Mga circuit breaker + cooldown       |
-| `omni-cli-tools`       | cli-tools       | REST proxy ng mga CLI tool           |
-| `omni-tunnels`         | tunnels         | Pamamahala ng tunnel                 |
-| `omni-sync-cloud`      | sync-cloud      | Cloud sync                           |
-| `omni-db-backups`      | db-backups      | Mga backup ng database               |
-| `omni-webhooks`        | webhooks        | Tagapamahagi ng webhook event        |
-| `omni-mcp`             | mcp             | MCP server (110 tool, 3 transport)   |
-| `omni-agents-a2a`      | agents-a2a      | A2A agent protocol                   |
-| `omni-version-manager` | version-manager | Pamamahala ng bersyon at update      |
-| `omni-inference`       | inference       | Direktang inference / mga completion |
+| ID                     | Lugar                   | Entry Point                            |
+| :--------------------- | :---------------------- | :------------------------------------- |
+| `omni-auth`            | auth                    | Pamamahala ng session ng auth +        |
+| `omni-providers`       | provider                | Pamamahala ng koneksyon ng provider    |
+| `omni-models`          | mga modelo              | Katalogo ng modelo at mga kakayahan    |
+| `omni-combos-routing`  | combos-routing          | Mga diskarte sa pagruruta ng combo     |
+| `omni-api-keys`        | mga api-key             | API key na pamamahala                  |
+| `omni-usage-logs`      | mga log ng paggamit     | Mga log ng paggamit at gastos          |
+| `omni-budget`          | badyet                  | Mga nagbabantay sa badyet              |
+| `omni-settings`        | mga setting             | Mga pandaigdigang setting              |
+| `omni-proxies`         | mga proxy               | Pamamahala ng proxy pool               |
+| `omni-cache`           | cache                   | Semantic + prompt cache                |
+| `omni-compression`     | compression             | Mga makina ng compression ng konteksto |
+| `omni-context-rtk`     | konteksto-rtk           | RTK compression                        |
+| `omni-resilience`      | katatagan               | Ang mga circuit breaker + mga cooldown |
+| `omni-cli-tools`       | cli-tools               | CLI tool REST proxy                    |
+| `omni-tunnels`         | mga lagusan             | Pamamahala ng tunel                    |
+| `omni-sync-cloud`      | sync-cloud              | Cloud sync                             |
+| `omni-db-backups`      | db-backup               | Mga backup ng database                 |
+| `omni-webhooks`        | mga webhook             | Dispatcher ng kaganapan sa Webhook     |
+| `omni-mcp`             | mcp                     | MCP server (110 tool, 3 transports)    |
+| `omni-agents-a2a`      | agents-a2a              | protocol ng ahente A2A                 |
+| `omni-version-manager` | tagapamahala ng bersyon | Pamamahala ng bersyon at pag-update    |
+| `omni-inference`       | hinuha                  | Direktang hinuha / pagkumpleto         |
 
-### Mga CLI Skill (21)
+### CLI Skills (21)
 
-| ID                    | Area               | Pangunahing CLI Command |
+| ID                    | Lugar              | CLI Command Root        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-health`          | cli-kalusugan      | `omniroute health`      |
+| `cli-providers`       | cli-provider       | `omniroute providers`   |
+| `cli-keys`            | mga cli-key        | `omniroute keys`        |
+| `cli-models`          | cli-modelo         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
 | `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
 | `cli-compression`     | cli-compression    | `omniroute compression` |
 | `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
@@ -193,40 +192,38 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-batch          | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
-### Workflow ng configuration (1)
+### Configuration workflow (1)
 
-| ID                 | Saklaw           | Entry Point                       |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Daloy ng pagsasaayos ng Codex CLI |
+| ID                 | Lugar            | Entry Point                      |
+| :----------------- | :--------------- | :------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI configuration workflow |
 
 ---
 
-## Paano Ginagamit ng mga External Agent ang Skills
+## Paano Gumagamit ng Mga Kasanayan ang mga External na Ahente
 
 ### 1. Pagtuklas sa pamamagitan ng REST
 
 ```bash
-# Kunin ang buong catalog
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Kunin ang SKILL.md para sa pag-inject ng context
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Pagtuklas sa pamamagitan ng MCP
 
 ```typescript
-// Sa isang Claude Desktop / Cursor MCP client:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → array ng AgentSkill na may rawUrl para sa bawat isa
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Pagtuklas sa pamamagitan ng A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# ang table ay isang markdown table na naglalaman ng lahat ng 45 skill ID + mga column ng rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Direktang GitHub raw fetch (hindi kailangan ng server)
+### 4. Direktang GitHub raw fetch (walang server na kailangan)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Ang tugon ng generator ay isang `GeneratorReport`:
 
 ---
 
-## Coverage API
+## Saklaw ng API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -16,8 +16,12 @@ type JsonRecord = Record<string, unknown>;
 
 type Leaf = { path: string[]; text: string };
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(value: unknown): value is JsonRecord {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return value !== null && typeof value === "object" && !isUnknownArray(value);
 }
 
 function looksJson(text: string): boolean {
@@ -44,8 +48,8 @@ function collectLeaves(value: unknown, path: string[], depth: number, out: Leaf[
 }
 
 function contentsOf(body: JsonRecord): unknown[] | null {
-  if (Array.isArray(body.contents)) return body.contents;
-  if (isRecord(body.request) && Array.isArray(body.request.contents)) return body.request.contents;
+  if (isUnknownArray(body.contents)) return body.contents;
+  if (isRecord(body.request) && isUnknownArray(body.request.contents)) return body.request.contents;
   return null;
 }
 
@@ -70,7 +74,7 @@ export function projectGeminiToolOutputs(body: JsonRecord): {
 
   const leaves: Array<Leaf & { contentIndex: number; partIndex: number }> = [];
   contents.forEach((content, contentIndex) => {
-    if (!isRecord(content) || !Array.isArray(content.parts)) return;
+    if (!isRecord(content) || !isUnknownArray(content.parts)) return;
     content.parts.forEach((part, partIndex) => {
       if (!isRecord(part) || !isRecord(part.functionResponse)) return;
       const response = part.functionResponse.response;
@@ -91,7 +95,7 @@ export function projectGeminiToolOutputs(body: JsonRecord): {
     body: { ...body, messages },
     adapted: true,
     restore(compressed: JsonRecord): JsonRecord {
-      const rewritten = Array.isArray(compressed.messages) ? compressed.messages : [];
+      const rewritten = isUnknownArray(compressed.messages) ? compressed.messages : [];
       const nextContents = JSON.parse(JSON.stringify(contents)) as unknown[];
       for (const message of rewritten) {
         if (!isRecord(message) || !isRecord(message[PATH])) continue;

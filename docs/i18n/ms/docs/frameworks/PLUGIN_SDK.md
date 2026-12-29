@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Hasil cangkuk ialah tampalan dengan skop tetap. `stream` sentiasa mengekalkan nilai permintaan yang diterima, jadi cangkuk tidak boleh menukar panggilan antara penstriman dan bukan penstriman. Cangkuk yang menukar `model` diperiksa sekali lagi terhadap peraturan model kunci API : model yang mungkin digunakan oleh kunci digunakan, dan model kunci mungkin tidak menggunakan menyekat permintaan dengan berlabel 403 `plugin_block` (garis log `plugin_body_patch_denied` merekodkannya). Permintaan tanpa kunci API, atau kunci tanpa peraturan model, tidak dihadkan. Mesej dan medan pensampelan masih boleh ditukar.
+
 ### `addMetadata(metadata): PluginResult`
 
 Lampirkan metadata pada konteks permintaan.
@@ -143,25 +145,35 @@ Atau sebagai nilai boolean ringkas (keutamaan lalai 100):
 
 ## Sistem Kebenaran
 
-Pemalam adalah** bukan kotak pasir** . Setiap pemalam aktif berjalan sebagai proses anak Node.js biasa yang berasingan (`loadPlugin()` dalam `src/lib/plugins/loader.ts`) di bawah pengguna sistem pengendalian yang sama seperti OmniRoute, tanpa konteks VM dan tiada bendera kebenaran Node.js. Kod pemalam boleh menggunakan `node:fs`, `node:child_process`, `fetch` dan setiap Node.js API yang lain : ia boleh membaca dan menulis sebarang fail yang pengguna OmniRoute boleh (termasuk direktori data), menjalankan program dan mencapai rangkaian.
+Secara lalai pemalam adalah** bukan kotak pasir** . Setiap pemalam aktif berjalan sebagai proses anak Node.js biasa yang berasingan (`loadPlugin()` dalam `src/lib/plugins/loader.ts`) di bawah pengguna sistem pengendalian yang sama seperti OmniRoute, tanpa konteks VM dan tiada bendera kebenaran Node.js. Kod pemalam boleh menggunakan `node:fs`, `node:child_process`, `fetch` dan setiap Node.js API yang lain : ia boleh membaca dan menulis sebarang fail yang pengguna OmniRoute boleh (termasuk direktori data), menjalankan program dan mencapai rangkaian.
 
-`requires.permissions` manifes menerima `network`, `file-read`, `file-write`, `env` dan `exec`, tetapi hari ini hanya `env` mempunyai kesan pada masa jalan:
+`requires.permissions` manifes menerima `network`, `file-read`, `file-write`, `env` dan `exec`. Dengan tetapan lalai hanya `env` mempunyai kesan pada masa jalan.
 
-| kebenaran                                    | Kesan hari ini                                                                                                                                                                                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Proses pemalam juga menerima `PORT`, `HOSTNAME`, `TZ` dan `TMPDIR`. Tanpanya, ia hanya menerima `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` dan `PLUGIN_NAME` (tambah `SystemRoot` dan `windir` pada Windows). |
-| `network`, `file-read`, `file-write`, `exec` | tiada. Ia adalah pengisytiharan sahaja: tiada yang disekat apabila ia tiada.                                                                                                                                                            |
+### Model kebenaran ikut serta (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Memasang pemalam adalah seperti memasang sebarang program lain pada hos. Pasang hanya pemalam yang sumbernya anda percayai.
+Bendera ciri `PLUGIN_PERMISSION_MODEL_ENABLED` (kategori `security`,** dimatikan secara lalai** ) memulakan setiap proses pemalam dengan [model kebenaran Node.js](https://nodejs.org/api/permissions.html) (`--permission`, diterima oleh setiap baris Node.js yang disokong: 22.22 +, 24 dan 26). Bendera dibina daripada manifes oleh `buildPermissionModelArgs()` dalam `src/lib/plugins/permissionModel.ts`. Bendera dibaca apabila pemalam diaktifkan, jadi ia digunakan pada pemalam yang diaktifkan selepas perubahan; nyahaktifkan dan aktifkan pemalam yang sedang berjalan untuk menggunakannya.
+
+Direktori data pemalam ialah `plugin-data/<plugin-name>` di sebelah akar pemalam (`~/.omniroute/plugin-data/<plugin-name>` secara lalai, `getPluginDataDir()`). Dengan bendera dihidupkan, laluannya dihantar ke pemalam sebagai `PLUGIN_DATA_DIR`.
+
+| kebenaran    | Tandakan mati (lalai)                                                                                                                                                                                                                   | Benderakan dihidupkan                                                                                                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (tiada)      | Keistimewaan penuh pengguna OmniRoute.                                                                                                                                                                                                  | Fail dibaca hanya di dalam direktori pemalam. Tiada penulisan fail, tiada proses kanak-kanak, tiada benang pekerja, tiada tambahan asli, tiada WASI.                                                                                                                  |
+| `env`        | Proses pemalam juga menerima `PORT`, `HOSTNAME`, `TZ` dan `TMPDIR`. Tanpanya, ia hanya menerima `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` dan `PLUGIN_NAME` (tambah `SystemRoot` dan `windir` pada Windows). | Sama seperti bendera dimatikan.                                                                                                                                                                                                                                       |
+| `file-read`  | Tiada (pengisytiharan sahaja).                                                                                                                                                                                                          | Direktori data pemalam juga boleh dibaca (ia dibuat jika tiada).                                                                                                                                                                                                      |
+| `file-write` | Tiada (pengisytiharan sahaja).                                                                                                                                                                                                          | Direktori data pemalam menjadi boleh dibaca dan boleh ditulis (`--allow-fs-write`). Tiada apa-apa lagi yang boleh ditulis.                                                                                                                                            |
+| `exec`       | Tiada (pengisytiharan sahaja).                                                                                                                                                                                                          | Proses kanak-kanak dibenarkan (`--allow-child-process`). Node.js menghantar bendera kebenaran kepada proses Node.js kanak-kanak melalui `NODE_OPTIONS`, tetapi mana-mana program lain berjalan tanpa sekatan, jadi `exec` secara berkesan mengangkat had sistem fail. |
+| `network`    | Tiada (pengisytiharan sahaja).                                                                                                                                                                                                          | tiada. Model kebenaran Node.js tidak menyekat akses rangkaian keluar, jadi `network` kekal sebagai pengisytiharan dan tidak pernah dikuatkuasakan.                                                                                                                    |
+
+Menghidupkan bendera mematahkan pemalam yang membaca fail di luar direktori mereka sendiri (contohnya modul diselesaikan daripada induk `node_modules`), tulis di mana-mana kecuali direktori data mereka, atau menghasilkan proses tanpa mengisytiharkan `exec`. Walaupun dengan bendera pada pemalam mengekalkan akses rangkaian dan berjalan sebagai pengguna OmniRoute, jadi pasang hanya pemalam yang sumbernya anda percayai.
 
 ## Skema Konfigurasi
 
-Takrifkan tetapan yang boleh dikonfigurasi dalam `configSchema`:
+Tentukan tetapan boleh dikonfigurasikan dalam `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Kunci API luaran" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -173,7 +185,11 @@ Jenis medan: `string`, `number`, `boolean`, `select`
 
 Pilihan medan: `default`, `min`, `max`, `enum`, `description`
 
-Nilai konfigurasi disimpan secara berterusan dalam pangkalan data dan boleh diakses melalui halaman konfigurasi papan pemuka.
+Nilai konfigurasi dikekalkan dalam pangkalan data dan boleh diakses melalui halaman konfigurasi papan pemuka.
+
+Pemalam yang dipasang cakera menerima konfigurasinya sendiri sebagai `ctx.config` pada setiap cangkuk: lalai `configSchema` ditindih oleh nilai yang disimpan, dibaca pada masa panggilan. `onResponse` dipanggil sebagai `(ctx, response)` dan `onError` sebagai `(ctx, error)`, dengan `error` dikurangkan kepada `{ name, message }`; kedua-dua nilai juga tersedia sebagai `ctx.response` dan `ctx.error`.
+
+Perkara yang `onRequest` tulis kepada `ctx.metadata`, dikembalikan atau tidak, kelihatan kepada `onResponse` dan `onError` permintaan pelanggan yang sama, termasuk percubaan failover yang melangkau `onRequest`. Peristiwa penyiapan strim tidak membawa metadata: hubungkaitkannya dengan `requestId`.
 
 ## Peristiwa Terbina Dalam
 
@@ -196,7 +212,7 @@ Nilai konfigurasi disimpan secara berterusan dalam pangkalan data dan boleh diak
 
 ## Contoh
 
-### Minta Logger
+### Permintaan Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

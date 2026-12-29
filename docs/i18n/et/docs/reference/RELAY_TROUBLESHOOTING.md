@@ -4,11 +4,21 @@
 
 ---
 
-Releed (Vercel, Deno, Cloudflare) katkestavad ülesvooluühenduse
-serverivabas taustsüsteemis, et OmniRoute saaks väljuda stabiilsest piirkonnast,
-hoides samal ajal teenusepakkuja API-võtme serveripoolel. Selles dokumendis
-käsitletakse kaht tõrkerežiimi, millega operaatorid tootmiskeskkonnas kokku
-puutuvad, ja OmniRoute'i pakutavaid taasteteid kummagi jaoks.
+Releed (Vercel, Deno, Cloudflare) lõpetavad ülesvooluühenduse serverita taustaprogrammis, et OmniRoute saaks väljuda stabiilsest piirkonnast, säilitades samal ajal pakkuja API -võtme serveripoolses pooles. See dokument hõlmab kohalike mandaatide kontrollimist, otsest Cloudflare väljakutse diagnoosi ja taasteteid.
+
+## Kõigepealt kontrollige valitud rida
+
+sisse** Seaded → Proxy Pool** , leidke oma ülesandes kasutatud lõpp-punkt ja klõpsake** Test** (`POST /api/settings/proxy/test` koos `proxyId`). Kui `proxyId` on ette nähtud, lahendab sond koos andmebaasist salvestatud hosti, tüübi ja serveripoolse mandaadi, selle asemel, et lubada helistaja antud väljadel sihtkoha alistada.
+
+| Leidmine                         | Tähendus / `authStatus`                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autent puudub või maskeeritud    | Enne releega ühenduse võtmist tühjendage või redigeeritud (`***`) väärtus — `authStatus: "missing"`.                                        |
+| Ei saa lokaalselt dekrüpteerida  | Salvestatud `relayAuthEnc` ei saa `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` -ga dekrüpteerida enne releega ühenduse võtmist. |
+| Relee lükkas oma mandaadi tagasi | Cloudflare Töötaja lükkas otsese, sihtmärgivaba väljakutse (`x-omniroute-relay-check`) tagasi `401` — `authStatus: "rejected"` ga.          |
+| Relee võttis oma mandaadi vastu  | Cloudflare Töötaja läbis otsese väljakutse (`204`) — `authStatus: "accepted"` (401/403 tuli hostimispoliitikast või ülesvoolu).             |
+| 401 või 403 päritolu teadmata    | Vaidetõendit ei tagastatud (nt vanem töötaja, Deno, Vercel) — `authStatus: "unknown"`.                                                      |
+
+Värskendatud Cloudflare töötajad seovad edastussaladuse töötaja `secret_text` siduva `OMNIROUTE_RELAY_AUTH` kaudu, selle asemel, et manustada märgi üleslaaditud skripti kehasse, ja vastavad otsesele sihtmärgivabale `GET` sondile, mis kannab `x-omniroute-relay-check`.
 
 ## Kuidas relee autentimisandmeid talletatakse
 
@@ -22,30 +32,19 @@ talletab juurutusvoog relee autentimistõendi proksi `notes` JSON-väljal:
 Päringu ajal tagastab `extractRelayAuth(notes)` olemasoleva vormi,
 mistõttu jätkab relee tööd ka pärast taaskäivitusi.
 
-## Tõrkerežiim 1 — pärast võtme vahetamist dekrüpteerimatu tõend
+## Tõrkerežiim 1 — dekrüpteerimata luba pärast võtme pööramist
 
-**Sümptom:** varem töötanud releed tagastavad nüüd ülesvoolu `401`/autentimise
-vigu pärast `STORAGE_ENCRYPTION_KEY` vahetamist keskkonnas või
-saladuste halduris. Talletatud `relayAuthEnc` plokki ei saa enam dekrüpteerida,
-mistõttu tagastab `extractRelayAuth` tühja stringi ja relee ei saada
-autentimisandmeid.
+**Sümptom:** varem töötanud releed tagastavad nüüd pärast `STORAGE_ENCRYPTION_KEY` keskkonna või salahalduri pööramist ülesvoolu `401`/auth vead. Salvestatud `relayAuthEnc` blobi ei saa enam dekrüpteerida, seega tagastab `extractRelayAuth` tühja stringi ja relee ei saada autentimist.
 
-**Taastamine — parandamine kohapeal (ilma uuesti juurutamata):**
+**— taastamine on paigas (ümberpaigutamist ei kasutata):**
 
-1. Avage **Settings → Proxy Pool**.
-2. Puuduvate autentimisandmetega releeridadel kuvatakse kollane märk
-   `auth missing` ja nupp **Repair**.
-3. Klõpsake nuppu **Repair**. OmniRoute kutsub välja
-   `POST /api/settings/proxies/[id]/repair-relay`, mis:
-   - dekrüpteerib `relayAuthEnc` **praeguse** võtmega,
-   - kirjutab lihttekstina `relayAuth` tagasi väljale `notes`,
-   - tagastab `{ repaired: true, mode: "recovered" }`.
+1. Avatud** Seaded → Proxy Pool** .
+2. Relee ridadel, mille autentimine puudub, on kollane `auth missing` märk ja a** Remont** nuppu.
+3. Klõpsake** Remont** . OmniRoute helistab `POST /api/settings/proxies/[id]/repair-relay` le, et kontrollida kohalikku loetavust:
+   - kui on olemas loetav lihttekst või krüptitud mandaat, tagastab see `200 { repaired: false, mode: "noop" }` ilma salvestatud märkmeid muteerimata;
+   - kui mandaat puudub või seda ei saa dekrüpteerida (`STORAGE_ENCRYPTION_KEY` ebakõla või kadu), tagastab see `409` koos `error.details.mode: "redeploy"` ja `error.details.authState`, nii et taastamist saab selgesõnaliselt ümber paigutada.
 
-Relee jätkab teenindamist, ilma et juurutamise mandaate peaks uuesti sisestama.
-
-See toimib ainult juhul, kui praegune `STORAGE_ENCRYPTION_KEY` suudab ploki
-endiselt dekrüpteerida. Kui vahetasite võtme **ilma** migreerimiseta, ei ole
-plokki võimalik taastada.
+See toimib ainult siis, kui praegune `STORAGE_ENCRYPTION_KEY` suudab endiselt blobi dekrüpteerida. Kui pöörasite võtit** ilma** ränne, on plekk taastamatu.
 
 ## Tõrkerežiim 2 — taastamatu tõend (võti on välja vahetatud)
 
@@ -82,10 +81,8 @@ vahetama relee taustsüsteemi strateegiaks `ts` (vt `RELAY_BACKEND_STRATEGY.md`)
 
 ## API viide
 
-| Meetod | Tee                                       | Keha                    | Õnnestumine                                                                                                                             | Tõrge                                                                        |
-| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }`, kui tuletati uuesti; `200 { repaired: false, mode: "noop" }`, kui lihttekst on juba olemas | `409 { mode: "redeploy" }` taastamatu; `400` pole releetüüp; `404` ei leitud |
+| meetod | Tee                                       | Keha                    | Edu                                                                                                  | Ebaõnnestumine                                                                                             |
+| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` kui lihttekst või krüptitud autentimine on lokaalselt loetav | `409 { mode: "redeploy", details: { authState } }` taastamatu; `400` ei ole relee tüüp; `404` -d ei leitud |
 
-Loendimarsruut `GET /api/settings/proxies` lisab igale üksusele saladusi
-mittesisaldava `relayInfo: { isRelay, authMissing, repairMode }`, et juhtpaneel
-saaks kuvada parandamisvõimaluse ilma tõendit kordagi avaldamata.
+Loendi marsruut `GET /api/settings/proxies` lisab igale elemendile salajasteta `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }`, nii et armatuurlaud saab teha remondivõimalusi ja redigeerida kasutaja märkmeid ilma märki paljastamata.

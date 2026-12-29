@@ -917,9 +917,9 @@ test("OpenAI -> Kiro serializes non-string role:tool content to non-empty text (
   assert.match(text, /entry A/, "serialized content preserves the structured text blocks");
 });
 
-// Only Claude models support images in Kiro. Non-Claude Kiro models
-// (deepseek-3.2, minimax-m2.5, glm-5, qwen3-coder-next) must NOT
-// receive image attachments — attaching them is wrong for those models.
+// Claude and Kimi K3 accept images in Kiro. The other non-Claude Kiro models
+// (deepseek-3.2, minimax-m2.5, glm-5, qwen3-coder-next) must NOT receive
+// image attachments: Kiro answers 400 IMAGE_FORMAT_UNSUPPORTED for them.
 const PNG_DATA_URL = "data:image/png;base64,aGVsbG8=";
 
 function buildImageRequest(model: string) {
@@ -951,6 +951,14 @@ test("OpenAI -> Kiro attaches images for Claude models", () => {
   assert.equal(images.length, 3, "all three supported image part shapes are attached");
   assert.equal(images[0].format, "png");
   assert.ok(images[0].source.bytes, "image bytes are preserved for Claude");
+});
+
+test("OpenAI -> Kiro attaches images for Kimi K3", () => {
+  const result = buildImageRequest("kimi-k3");
+  const images = result.conversationState.currentMessage.userInputMessage.images;
+  assert.ok(Array.isArray(images), "kimi-k3 accepts images on Kiro and must keep them");
+  assert.equal(images.length, 3, "all three supported image part shapes are attached");
+  assert.equal(images[0].format, "png");
 });
 
 test("OpenAI -> Kiro drops images for non-Claude models (deepseek)", () => {

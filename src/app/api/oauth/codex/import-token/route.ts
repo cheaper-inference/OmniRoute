@@ -79,7 +79,7 @@ async function parseRequestBody(
   }
 
   const parsed = bodySchema.safeParse(rawBody);
-  if (!parsed.success) {
+  if (parsed.success === false) {
     return {
       ok: false,
       response: NextResponse.json(

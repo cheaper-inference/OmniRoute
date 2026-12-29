@@ -42,10 +42,22 @@ interface WizardSession {
 }
 
 async function deleteDraft(id: string): Promise<boolean> {
-  const res = await fetch(`/api/webhooks/${id}`, { method: "DELETE", keepalive: true }).catch(
+  const res = await fetch(`/api/webhooks/${id}`, { method: "DELETE", keepalive: true }).catch<null>(
     () => null
   );
   return res?.ok ?? false;
+}
+
+/**
+ * Deletes the draft of someone who left without Finish; true when there was one. Finish handles
+ * its own outcome, and an in-flight DELETE already uses keepalive.
+ */
+function discardDraft(session: WizardSession): boolean {
+  const { draftId, operation } = session;
+  if (!draftId || operation === "finish" || operation === "delete") return false;
+  session.draftId = null;
+  void deleteDraft(draftId);
+  return true;
 }
 
 function assertWebhookConfigSaved(
@@ -161,12 +173,18 @@ export function AddWebhookWizard({
       setOperation(null);
       setCreatedId(editingWebhook?.id ?? null);
     })();
+    // Closing or reloading the tab unmounts nothing. The browser may bring the page back from its
+    // cache, so the wizard returns to the step that creates the draft.
+    const onPageHide = () => {
+      if (!discardDraft(session)) return;
+      setCreatedId(null);
+      setStep(2);
+    };
+    window.addEventListener("pagehide", onPageHide);
     return () => {
+      window.removeEventListener("pagehide", onPageHide);
       sessionRef.current = null;
-      // Finish handles its own outcome, and an in-flight DELETE already uses keepalive.
-      if (session.draftId && session.operation !== "finish" && session.operation !== "delete") {
-        void deleteDraft(session.draftId);
-      }
+      discardDraft(session);
     };
   }, [editingWebhook, isOpen]);
 
@@ -253,7 +271,7 @@ export function AddWebhookWizard({
         setCreatedId(id);
       }
       if (sessionRef.current === session) setStep(3);
-    } catch (err) {
+    } catch (err: unknown) {
       if (sessionRef.current === session) {
         setError(err instanceof Error ? err.message : t("saveFailed"));
       }
@@ -281,13 +299,13 @@ export function AddWebhookWizard({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(webhookErrorText(data.error, t("saveFailed")));
+        assertWebhookConfigSaved(res, data, t);
       }
       session.draftId = null;
       if (sessionRef.current !== session) return;
       onCreated();
       onClose();
-    } catch (err) {
+    } catch (err: unknown) {
       if (sessionRef.current === session) {
         setError(err instanceof Error ? err.message : t("saveFailed"));
       } else if (session.draftId) {
