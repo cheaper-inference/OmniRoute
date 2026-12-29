@@ -1,0 +1,1 @@
+- **chore(models):** derive the permission digest of the model list cache through `opaqueTokenFingerprint()`, like the other fingerprints; the value is the same
