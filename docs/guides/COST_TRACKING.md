@@ -340,7 +340,6 @@ omniroute pricing get <model>
 omniroute pricing sync   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
 > `pricing list` matches `--provider` by id or alias and `--model` by part of the model id.

@@ -102,27 +102,6 @@ test("pricing defaults show busca /api/pricing/defaults", async () => {
   assert.ok(capturedUrl.includes("/api/pricing/defaults"));
 });
 
-test("pricing defaults set envia body correto", async () => {
-  let capturedBody: any = null;
-  let capturedMethod = "";
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = ((_url: string, opts: any) => {
-    capturedMethod = opts?.method ?? "GET";
-    if (opts?.body) capturedBody = JSON.parse(opts.body);
-    return Promise.resolve(makeResp({ inputPer1M: 1.5, outputPer1M: 5.0 }));
-  }) as any;
-
-  await (globalThis.fetch as any)("/api/pricing/defaults", {
-    method: "PUT",
-    body: JSON.stringify({ inputPer1M: 1.5, outputPer1M: 5.0 }),
-  });
-
-  globalThis.fetch = origFetch;
-  assert.equal(capturedMethod, "PUT");
-  assert.equal(capturedBody.inputPer1M, 1.5);
-  assert.equal(capturedBody.outputPer1M, 5.0);
-});
-
 test("pricing diff passa diff=true na query", async () => {
   let capturedUrl = "";
   const origFetch = globalThis.fetch;

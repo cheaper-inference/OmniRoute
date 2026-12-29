@@ -76,3 +76,8 @@ test("pricing sync has no options, because a sync always replaces every price", 
   await assert.rejects(pricing(t, "sync", "--force"), /unknown option '--force'/);
   await assert.rejects(pricing(t, "sync", "--provider", "acme"), /unknown option '--provider'/);
 });
+
+test("pricing defaults only shows the prices, because the server cannot save them", async (t) => {
+  await assert.rejects(pricing(t, "defaults", "set", "--input", "1"), /unknown command 'set'/);
+  assert.equal((await pricing(t, "defaults", "show")).cc["claude-opus-5"].input, 5);
+});

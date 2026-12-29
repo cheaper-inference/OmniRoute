@@ -946,11 +946,7 @@
       "limit": "Max results"
     },
     "defaults": {
-      "description": "Manage default pricing",
-      "input": "Input cost per 1M tokens (USD)",
-      "output": "Output cost per 1M tokens (USD)",
-      "cacheRead": "Cache read cost per 1M tokens (USD)",
-      "cacheWrite": "Cache write cost per 1M tokens (USD)"
+      "description": "Show the default prices"
     },
     "diff": {
       "description": "Show divergence from upstream prices",
