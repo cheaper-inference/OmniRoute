@@ -34,7 +34,7 @@ const STATS = {
   avgSavingsPct: 42,
   avgDurationMs: 12,
   byMode: { lite: { count: 300, tokensSaved: 30000, avgSavingsPct: 42, skipped: 4 } },
-  byProvider: {},
+  byProvider: { openai: { count: 100, tokensSaved: 10000 } },
   last24h: HOURS,
   totalSkipped: 4,
   validationFallbacks: 2,
@@ -163,6 +163,21 @@ describe("CompressionAnalyticsTab at narrow widths (#18069)", () => {
     expect(values).toContain((304).toLocaleString());
     expect(values).toContain("42%");
     expect(values).toContain("12ms");
+  });
+
+  it("shows each share with a label and keeps skipped runs specific to modes", async () => {
+    await mount();
+    const mode = el.querySelector('[aria-label="lite"][aria-valuetext="100%"]');
+    const provider = el.querySelector('[aria-label="openai"][aria-valuetext="33%"]');
+    expect(mode).toBeTruthy();
+    expect(provider).toBeTruthy();
+    const labels = Array.from(el.querySelectorAll("span"));
+    const modeLabel = labels.find((span) => span.textContent === "lite");
+    const providerLabel = labels.find((span) => span.textContent === "openai");
+    expect(modeLabel?.classList.contains("capitalize")).toBe(true);
+    expect(providerLabel?.classList.contains("capitalize")).toBe(false);
+    expect(modeLabel?.parentElement?.textContent).toContain("compressionAnalyticsSkipped");
+    expect(providerLabel?.parentElement?.textContent).not.toContain("compressionAnalyticsSkipped");
   });
 
   it("keeps the skipped note at full muted contrast", async () => {
