@@ -108,7 +108,12 @@ const P = await import("../../src/shared/constants/providers.ts");
 // LunaRoute (#19800) adds one API-key gateway (395 → 396).
 // Telnyx Inference adds one API-key inference host (396 → 397).
 // fastrun adds its own apikey/fastrun.ts (397 → 398).
-const APIKEY_PROVIDER_COUNT = 398;
+// Pinecone, Contextual AI, Lumenfall and Moondream (apikey/coverage-m3.ts), then Vidu and
+// Varosity (apikey/coverage-m4.ts) (398 → 404).
+// Clarifai, Lambda AI, Galadriel, CrofAI and the duplicate gitlawb-gmi entry are retired
+// (404 → 399).
+// EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML (apikey/coverage-w12.ts) (399 → 404).
+const APIKEY_PROVIDER_COUNT = 404;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -167,12 +172,15 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-c5", "APIKEY_PROVIDERS_COVERAGE_C5"],
     ["coverage-c6", "APIKEY_PROVIDERS_COVERAGE_C6"],
     ["coverage-d1", "APIKEY_PROVIDERS_COVERAGE_D1"],
+    ["coverage-m3", "APIKEY_PROVIDERS_COVERAGE_M3"],
+    ["coverage-m4", "APIKEY_PROVIDERS_COVERAGE_M4"],
     ["coverage-n4", "APIKEY_PROVIDERS_COVERAGE_N4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
     ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
     ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
     ["radar-v2-09-w03", "APIKEY_PROVIDERS_RADAR_V2_09_W03"],
+    ["coverage-w12", "APIKEY_PROVIDERS_COVERAGE_W12"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();

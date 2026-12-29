@@ -348,7 +348,9 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
       const errorText = await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES);
       clearTimeout(timer);
       if (log) {
-        log.error("SEARCH", `${config.id} error ${response.status}: ${errorText.slice(0, 200)}`);
+        // The cleanup keeps one line only, and a JSON body often has several.
+        const reason = sanitizeErrorMessage(errorText.replace(/\s+/g, " ")).slice(0, 200);
+        log.error("SEARCH", `${config.id} error ${response.status}: ${reason}`);
       }
       if (config.honorRetryAfter && KEYLESS_WAIT_STATUSES.has(response.status)) {
         noteRateLimit(config.id, response.headers.get("Retry-After"));

@@ -64,7 +64,6 @@ import { getCodeBuddyIntlUsage } from "./usage/codebuddy-intl.ts";
 import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
-import { getCrofUsage } from "./usage/crof.ts";
 import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
@@ -76,6 +75,7 @@ import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
 // Re-exported para o teste qoder-usage-quota (importa parseQoderUserStatusUsage de services/usage).
 export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
 import { getOpencodeUsage } from "./usage/opencode.ts";
+import { getCheaperInferenceUsage } from "./usage/cheaperInference.ts";
 import { getDeepseekUsage } from "./usage/deepseek.ts";
 import { getStepfunUsage } from "./usage/stepfun.ts";
 import { getInfCodeUsage } from "./usage/infcode.ts";
@@ -247,8 +247,6 @@ export async function getUsageForProvider(
     case "minimax":
     case "minimax-cn":
       return await getMiniMaxUsage(apiKey || "", provider);
-    case "crof":
-      return await getCrofUsage(apiKey || "");
     case "mistral":
       return await getMistralUsage(apiKey || accessToken || "");
     // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections
@@ -275,6 +273,8 @@ export async function getUsageForProvider(
       return await getNanUsage(apiKey || "");
     case "apmix":
       return await getApmixUsage(apiKey || "");
+    case "cheaperinference":
+      return await getCheaperInferenceUsage(apiKey || "");
     case "deepseek":
       return await getDeepseekUsage(id || "", apiKey || "");
     case "stepfun":

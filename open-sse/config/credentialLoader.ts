@@ -56,6 +56,12 @@ function resolveCredentialsPath(): string {
   return join(resolveDataDir(), "provider-credentials.json");
 }
 
+function credentialReadError(err: unknown): string {
+  if (err instanceof SyntaxError) return "Invalid JSON format";
+  if (err && typeof err === "object" && "code" in err && err.code) return String(err.code);
+  return "read error";
+}
+
 export function loadProviderCredentials<T extends Record<string, unknown>>(providers: T): T {
   if (cachedProviders && Date.now() - lastLoadTime < CONFIG_TTL_MS) {
     return cachedProviders as T;
@@ -109,11 +115,8 @@ export function loadProviderCredentials<T extends Record<string, unknown>>(provi
     console.log(
       `[CREDENTIALS] ${isReload ? "Reloaded" : "Loaded"} external credentials: ${overrideCount} field(s) from ${credPath}`
     );
-  } catch (err) {
-    const reason =
-      err instanceof SyntaxError
-        ? "Invalid JSON format"
-        : (err as NodeJS.ErrnoException).code || "read error";
+  } catch (err: unknown) {
+    const reason = credentialReadError(err);
     console.log(`[CREDENTIALS] Error reading credentials file (${reason}). Using defaults.`);
   }
 

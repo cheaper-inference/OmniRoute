@@ -43,7 +43,6 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "ollama-cloud",
   "minimax",
   "minimax-cn",
-  "crof",
   "mistral",
   "mistral-vibe",
   "clinepass",
@@ -55,6 +54,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   // + top-up credits (GET https://api.apmix.ai/v1/usage, Bearer key)
   "apmix",
   "deepseek",
+  "cheaperinference",
   // StepFun account balance (GET /v1/accounts; see usage/stepfun.ts — the
   // base-URL override selects China vs international platform)
   "stepfun",

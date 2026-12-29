@@ -4,6 +4,7 @@ import Card from "@/shared/components/Card";
 import Toggle from "@/shared/components/Toggle";
 import type { useKeyTemplateCreation } from "../useKeyTemplateCreation";
 import McpPermissionControls from "./McpPermissionControls";
+import { toggleMcpToolScope } from "../apiManagerScopes";
 
 /** Edit quick-create management and independent MCP grants, synchronizing both management states. */
 export default function QuickKeyPermissionControls({
@@ -38,6 +39,12 @@ export default function QuickKeyPermissionControls({
         disabled={disabled}
         onChange={(field, enabled) =>
           draft.setCreateKeyFormState((prev) => ({ ...prev, [field]: enabled }))
+        }
+        onToolScopeChange={(scope, enabled) =>
+          draft.setCreateKeyFormState((prev) => ({
+            ...prev,
+            mcpToolScopes: toggleMcpToolScope(prev.mcpToolScopes, scope, enabled),
+          }))
         }
       />
     </>

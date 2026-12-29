@@ -98,7 +98,7 @@ export function notifyProxyTransition(transition: ProxyTransition): void {
   for (const listener of getSharedRefusalStore().listeners) {
     try {
       listener(transition);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("[ProxyTransition] Error in listener:", err);
     }
   }

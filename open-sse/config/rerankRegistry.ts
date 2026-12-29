@@ -178,6 +178,35 @@ export const RERANK_PROVIDERS = {
     authHeader: "bearer",
     models: [{ id: "bge-rr-v2-m3", name: "BGE Reranker v2 M3" }],
   },
+
+  // Not Cohere-compatible: ranks `{ text }` objects and answers `{data:[{index,score}]}`.
+  // open-sse/handlers/pineconeRerank.ts handles both directions.
+  pinecone: {
+    id: "pinecone",
+    baseUrl: "https://api.pinecone.io/rerank",
+    authType: "apikey",
+    authHeader: "api-key",
+    format: "pinecone",
+    redirect: "error",
+    models: [{ id: "bge-reranker-v2-m3", name: "BGE Reranker v2 M3" }],
+  },
+
+  "contextual-ai": {
+    id: "contextual-ai",
+    baseUrl: "https://api.contextual.ai/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "contextual-ai",
+    redirect: "error",
+    models: [
+      { id: "ctxl-rerank-v2-instruct-multilingual", name: "Rerank v2 Instruct Multilingual" },
+      {
+        id: "ctxl-rerank-v2-instruct-multilingual-mini",
+        name: "Rerank v2 Instruct Multilingual Mini",
+      },
+      { id: "ctxl-rerank-v1-instruct", name: "Rerank v1 Instruct" },
+    ],
+  },
 };
 
 const RERANK_PROVIDER_ALIASES = {
