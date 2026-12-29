@@ -5,6 +5,7 @@
     "authRequired": "Authentication required. Set OMNIROUTE_API_KEY or run: omniroute setup",
     "rateLimited": "Rate limit exceeded. Retry after {seconds}s.",
     "timeout": "Request timed out after {ms}ms.",
+    "timeoutWrite": "Request timed out after {ms}ms. The action may already have been done. Check before running the command again.",
     "success": "Done.",
     "yes": "yes",
     "no": "no",
