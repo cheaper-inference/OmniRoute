@@ -3,30 +3,58 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b181",
+    "batchId": "b182",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b181-c1edb3bc7386",
-    "candidateSha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
-    "baseSha": "c3e2a2acdd15474cc62f8e22740ab624d6d18ce7",
-    "treeSha": "8c48b7f70c4c602cd01de527ffd716d8c74b59e6",
+    "candidateRef": "omni-queue/release-v3.8.57/b182-aec30323418f",
+    "candidateSha": "aec30323418ffba886b56ab453d51daf3f72b343",
+    "baseSha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
+    "treeSha": "6ad2adb1ad6929542b40085240adfaf26e6f65b0",
     "prs": [
       {
-        "n": 24604,
-        "head": "190370dc788d69b35b05a4fd2a4075ee6665ca78",
-        "title": "fix(usage): end a Claude extra usage pause when the week is renewed early",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:07:29Z"
+        "n": 24415,
+        "head": "af4f3362bdab7a4d7a5b550e785393e93fa93ea5",
+        "title": "refactor(api): narrow app server health probe errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T05:22:50Z"
       },
       {
-        "n": 24471,
-        "head": "2035b1867e78f37038ad85e86032aac5fd6d6657",
-        "title": "test: validate Docker manifests and build stub exports in tests",
+        "n": 24609,
+        "head": "8852a3bfae9742d596b94bc4d4512ee3219d7daf",
+        "title": "fix(ci): keep finished test files from hanging at exit on Node 24",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T05:24:57Z"
+      },
+      {
+        "n": 24608,
+        "head": "b1c51502d9062457817edc26422914f741b08755",
+        "title": "feat(ci): re-check a PR's title and body when only they change",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T05:28:38Z"
+      },
+      {
+        "n": 24605,
+        "head": "a733ff36d2bffa704d8070039c9988e372897d04",
+        "title": "docs(api): match the reference and openapi.yaml with the routes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T05:34:59Z"
+      },
+      {
+        "n": 24607,
+        "head": "1de36fcb7fdfe3e7ce8f02a825ab87e50a028a32",
+        "title": "docs(compression): match the LLMLingua packages with package.json",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T05:35:07Z"
+      },
+      {
+        "n": 24481,
+        "head": "7a17a2af80b44728a7be4f512d741c9ef94dc8aa",
+        "title": "test: cover compression of test output, tables and JSON",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T05:15:28Z"
+        "labeledAt": "2026-12-29T05:35:14Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T05:21:10.898Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T05:39:17.998Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "475c8d1c20349ebcf92749975077ee9a82cd592b",
@@ -268,11 +296,31 @@
         "title": "refactor(dashboard): narrow stored sidebar pin values",
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T05:02:36Z"
+      },
+      {
+        "n": 24604,
+        "head": "190370dc788d69b35b05a4fd2a4075ee6665ca78",
+        "title": "fix(usage): end a Claude extra usage pause when the week is renewed early",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T05:07:29Z"
+      },
+      {
+        "n": 24471,
+        "head": "2035b1867e78f37038ad85e86032aac5fd6d6657",
+        "title": "test: validate Docker manifests and build stub exports in tests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T05:15:28Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
+      "ref": "omni-queue/release-v3.8.57/b181-c1edb3bc7386",
+      "status": "green",
+      "startedAt": "2026-12-29T05:21:10.898Z",
+      "signatures": []
+    },
     {
       "baseSha": "c3e2a2acdd15474cc62f8e22740ab624d6d18ce7",
       "ref": "omni-queue/release-v3.8.57/b180-c3e2a2acdd15",
@@ -335,59 +383,21 @@
       "status": "green",
       "startedAt": "2026-12-29T02:44:00.829Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
-      "ref": "omni-queue/release-v3.8.57/b171-9003f1ebc6ee",
-      "status": "green",
-      "startedAt": "2026-12-29T02:43:46.350Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 182,
-    "ciRuns": 185,
-    "landedPrs": 717,
-    "landedBatches": 144,
+    "batchSeq": 183,
+    "ciRuns": 186,
+    "landedPrs": 719,
+    "landedBatches": 145,
     "redBatches": 30,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T13:25:29.731Z",
-      "type": "checks-green",
-      "batchId": "b132",
-      "prs": [
-        24313
-      ],
-      "sha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52304372162"
-    },
-    {
-      "at": "2026-12-28T13:25:52.896Z",
-      "type": "land-blessed",
-      "batchId": "b132",
-      "prs": [
-        24313
-      ],
-      "sha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52304372162"
-    },
-    {
-      "at": "2026-12-28T13:25:56.313Z",
-      "type": "landed",
-      "batchId": "b132",
-      "prs": [
-        24313
-      ],
-      "sha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52304372162"
-    },
     {
       "at": "2026-12-28T13:50:42.379Z",
       "type": "checks-green",
@@ -4324,61 +4334,65 @@
       ],
       "sha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52459332613"
+    },
+    {
+      "at": "2026-12-29T05:50:00.302Z",
+      "type": "land-blessed",
+      "batchId": "b181",
+      "prs": [
+        24604,
+        24471
+      ],
+      "sha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52459332613"
+    },
+    {
+      "at": "2026-12-29T05:50:03.474Z",
+      "type": "landed",
+      "batchId": "b181",
+      "prs": [
+        24604,
+        24471
+      ],
+      "sha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52459332613"
+    },
+    {
+      "at": "2026-12-29T05:50:55.645Z",
+      "type": "batch-started",
+      "batchId": "b183",
+      "prs": [
+        24610
+      ],
+      "sha": "87a63718fb2943c0010599ecb46431905a0c552c",
+      "detail": "1 PR(s) on aec30323418f; window 12; stacked on b182, compared with 475c8d1c2034",
+      "labeledAt": {
+        "24610": "2026-12-29T05:48:45Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52459332613"
     }
   ],
-  "updatedAt": "2026-12-29T05:49:58.094Z",
+  "updatedAt": "2026-12-29T05:50:57.520Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T05:38:39.615Z",
+  "lastFullReadAt": "2026-12-29T05:50:10.552Z",
   "stack": [
     {
-      "batchId": "b182",
-      "candidateRef": "omni-queue/release-v3.8.57/b182-aec30323418f",
-      "candidateSha": "aec30323418ffba886b56ab453d51daf3f72b343",
-      "baseSha": "c1edb3bc738650ac6447ea1952aa5b0b6966c1ca",
+      "batchId": "b183",
+      "candidateRef": "omni-queue/release-v3.8.57/b183-87a63718fb29",
+      "candidateSha": "87a63718fb2943c0010599ecb46431905a0c552c",
+      "baseSha": "aec30323418ffba886b56ab453d51daf3f72b343",
       "compareSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-      "treeSha": "6ad2adb1ad6929542b40085240adfaf26e6f65b0",
+      "treeSha": "e2276ebb3e997b9d2e7ab7cddac70a93c0e4a1a0",
       "prs": [
         {
-          "n": 24415,
-          "head": "af4f3362bdab7a4d7a5b550e785393e93fa93ea5",
-          "title": "refactor(api): narrow app server health probe errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T05:22:50Z"
-        },
-        {
-          "n": 24609,
-          "head": "8852a3bfae9742d596b94bc4d4512ee3219d7daf",
-          "title": "fix(ci): keep finished test files from hanging at exit on Node 24",
+          "n": 24610,
+          "head": "352cf78142a69fc57545a156ace9e29cd2f90210",
+          "title": "fix(cli): remove the policy subcommands that the server has no route for",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T05:24:57Z"
-        },
-        {
-          "n": 24608,
-          "head": "b1c51502d9062457817edc26422914f741b08755",
-          "title": "feat(ci): re-check a PR's title and body when only they change",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T05:28:38Z"
-        },
-        {
-          "n": 24605,
-          "head": "a733ff36d2bffa704d8070039c9988e372897d04",
-          "title": "docs(api): match the reference and openapi.yaml with the routes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T05:34:59Z"
-        },
-        {
-          "n": 24607,
-          "head": "1de36fcb7fdfe3e7ce8f02a825ab87e50a028a32",
-          "title": "docs(compression): match the LLMLingua packages with package.json",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T05:35:07Z"
-        },
-        {
-          "n": 24481,
-          "head": "7a17a2af80b44728a7be4f512d741c9ef94dc8aa",
-          "title": "test: cover compression of test output, tables and JSON",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T05:35:14Z"
+          "labeledAt": "2026-12-29T05:48:45Z"
         }
       ],
       "chainPrs": [
@@ -4633,14 +4647,52 @@
           "title": "test: validate Docker manifests and build stub exports in tests",
           "author": "JxnLexn",
           "labeledAt": "2026-12-29T05:15:28Z"
+        },
+        {
+          "n": 24415,
+          "head": "af4f3362bdab7a4d7a5b550e785393e93fa93ea5",
+          "title": "refactor(api): narrow app server health probe errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T05:22:50Z"
+        },
+        {
+          "n": 24609,
+          "head": "8852a3bfae9742d596b94bc4d4512ee3219d7daf",
+          "title": "fix(ci): keep finished test files from hanging at exit on Node 24",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T05:24:57Z"
+        },
+        {
+          "n": 24608,
+          "head": "b1c51502d9062457817edc26422914f741b08755",
+          "title": "feat(ci): re-check a PR's title and body when only they change",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T05:28:38Z"
+        },
+        {
+          "n": 24605,
+          "head": "a733ff36d2bffa704d8070039c9988e372897d04",
+          "title": "docs(api): match the reference and openapi.yaml with the routes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T05:34:59Z"
+        },
+        {
+          "n": 24607,
+          "head": "1de36fcb7fdfe3e7ce8f02a825ab87e50a028a32",
+          "title": "docs(compression): match the LLMLingua packages with package.json",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T05:35:07Z"
+        },
+        {
+          "n": 24481,
+          "head": "7a17a2af80b44728a7be4f512d741c9ef94dc8aa",
+          "title": "test: cover compression of test output, tables and JSON",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T05:35:14Z"
         }
       ],
-      "startedAt": "2026-12-29T05:39:17.998Z",
+      "startedAt": "2026-12-29T05:50:51.266Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T05:49:58.093Z"
-  }
+  ]
 }
