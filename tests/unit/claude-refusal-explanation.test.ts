@@ -24,10 +24,14 @@ function refusalChunks(explanation: string | undefined) {
   if (explanation !== undefined) {
     delta.stop_details = { type: "refusal", category: "cyber", explanation };
   }
-  return (
-    claudeToOpenAIResponse({ type: "message_delta", delta, usage: { output_tokens: 1 } }, state) ??
-    []
-  );
+  // The finish chunk is built at message_stop, so feed both terminal events.
+  return [
+    ...(claudeToOpenAIResponse(
+      { type: "message_delta", delta, usage: { output_tokens: 1 } },
+      state
+    ) ?? []),
+    ...(claudeToOpenAIResponse({ type: "message_stop" }, state) ?? []),
+  ];
 }
 
 function refusalMessage(): Record<string, unknown> {
