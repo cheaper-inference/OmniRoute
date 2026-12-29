@@ -36,11 +36,7 @@ describe("Proxy subscription form: selector-only (feedless) subscription", () =>
     return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const body = url.includes("/api/providers") ? { connections: [] } : { items: [] };
-      return {
-        ok: true,
-        status: init?.method === "POST" ? 201 : 200,
-        json: async () => body,
-      } as Response;
+      return Response.json(body, { status: init?.method === "POST" ? 201 : 200 });
     });
   }
 
@@ -55,19 +51,20 @@ describe("Proxy subscription form: selector-only (feedless) subscription", () =>
     const button = Array.from(document.body.querySelectorAll("button")).find((item) =>
       item.textContent?.includes(text)
     );
-    expect(button).toBeTruthy();
-    await act(async () => button!.click());
+    if (!button) throw new Error(`Missing button: ${text}`);
+    await act(async () => button.click());
   }
 
   async function type(placeholder: string, value: string) {
     const input = document.body.querySelector<HTMLInputElement>(
       `input[placeholder="${placeholder}"]`
     );
-    expect(input).toBeTruthy();
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    if (!input) throw new Error(`Missing input: ${placeholder}`);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    if (!setter) throw new Error("Missing input value setter");
     await act(async () => {
       setter.call(input, value);
-      input!.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     });
   }
 
@@ -85,11 +82,35 @@ describe("Proxy subscription form: selector-only (feedless) subscription", () =>
     const posts = writes(fetchMock);
     expect(posts).toHaveLength(1);
     expect(posts[0][0]).toBe("/api/v1/management/proxy-subscriptions");
-    const payload = JSON.parse(String(posts[0][1]?.body));
-    expect(payload.name).toBe("selector only");
-    expect(payload.url).toBe("");
-    expect(payload.controlUrl).toBe("http://127.0.0.1:9090");
+    const payload: unknown = JSON.parse(String(posts[0][1]?.body));
+    expect(payload).toMatchObject({
+      name: "selector only",
+      url: "",
+      controlUrl: "http://127.0.0.1:9090",
+    });
     expect(document.body.textContent).not.toContain("proxySubscription.urlRequired");
+  });
+
+  it("shows the server reason and field detail when saving fails", async () => {
+    const fetchMock = await mount();
+    await click("proxySubscription.addSubscription");
+    await type("proxySubscription.namePlaceholder", "selector only");
+    await type("proxySubscription.controlUrlPlaceholder", "http://127.0.0.1:9090");
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        {
+          error: {
+            message: "Invalid subscription",
+            details: [{ field: "name", message: "Already in use" }],
+          },
+        },
+        { status: 400 }
+      )
+    );
+    await click("proxySubscription.createSubscription");
+
+    expect(writes(fetchMock)).toHaveLength(1);
+    expect(document.body.textContent).toContain("Invalid subscription: name: Already in use");
   });
 
   it("rejects an empty feed URL when there is no control URL, without posting", async () => {
