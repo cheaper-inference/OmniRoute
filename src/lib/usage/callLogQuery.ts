@@ -1,4 +1,10 @@
 import { getDbInstance } from "../db/core";
+import { resolveCallLogRetentionDays } from "./callLogRetention";
+import {
+  buildExcludeCategoriesSqlCondition,
+  buildHideInternalSqlCondition,
+} from "./callLogs/classification";
+import type { CallLogCategory } from "@/shared/utils/callLogCategories";
 
 export const RESOLVED_ACCOUNT_SQL =
   "COALESCE(NULLIF(pc.name, ''), NULLIF(pc.email, ''), cl.account)";
@@ -33,6 +39,8 @@ export type CallLogFilter = {
   sessionTag?: string;
   combo?: string | boolean;
   excludeTests?: boolean;
+  hideInternal?: boolean;
+  excludeCategories?: CallLogCategory[];
   since?: string | Date;
   until?: string | Date;
   search?: string;
@@ -59,6 +67,22 @@ function appendStatusFilter(
       params.statusCode = statusCode;
     }
   }
+}
+
+/**
+ * /dashboard/logs persistent visibility filters. Both are static NULL-safe predicates
+ * from ./callLogs/classification — no user input reaches SQL.
+ */
+function visibilityConditions(filter: CallLogFilter): string[] {
+  const conditions: string[] = [];
+  if (filter.hideInternal === true) {
+    conditions.push(buildHideInternalSqlCondition());
+  }
+  const excludeCategoriesSql = buildExcludeCategoriesSqlCondition(filter.excludeCategories);
+  if (excludeCategoriesSql) {
+    conditions.push(excludeCategoriesSql);
+  }
+  return conditions;
 }
 
 export function buildCallLogFilterSql(filter: CallLogFilter) {
@@ -100,6 +124,7 @@ export function buildCallLogFilterSql(filter: CallLogFilter) {
     // Apply this before LIMIT so backend rows can never displace real traffic.
     conditions.push(`(cl.path LIKE '/v1/%' OR cl.path LIKE '/api/v1/%')`);
   }
+  conditions.push(...visibilityConditions(filter));
   if (filter.since) {
     conditions.push("cl.timestamp >= @since");
     params.since = filter.since instanceof Date ? filter.since.toISOString() : String(filter.since);
@@ -136,12 +161,14 @@ export type CallLogTotals = {
   averageTtftMs: number | null;
   buyerCostMicro: number;
   buyerCostCount: number;
+  /** Days a request stays in `call_logs`; usage and cost totals elsewhere can go further back. */
+  retentionDays: number;
 };
 
 /** Aggregate persisted summaries across the same filter as the page query. */
 export function getCallLogTotals(filter: CallLogFilter): CallLogTotals {
   const { where, params } = buildCallLogFilterSql(filter);
-  return getDbInstance()
+  const totals = getDbInstance()
     .prepare(
       `SELECT COUNT(*) AS count,
         TOTAL(cl.tokens_in) AS inputTokens,
@@ -157,5 +184,31 @@ export function getCallLogTotals(filter: CallLogFilter): CallLogTotals {
       ${filter.account || filter.search ? CALL_LOG_ACCOUNT_JOIN : ""}
       ${where}`
     )
-    .get(params) as CallLogTotals;
+    .get(params) as Omit<CallLogTotals, "retentionDays">;
+  return { ...totals, retentionDays: resolveCallLogRetentionDays() };
+}
+
+/**
+ * Persisted rows that match every other filter but are hidden by `hideInternal` /
+ * `excludeCategories`. `undefined`, without a query, when neither is active.
+ */
+export function getHiddenCallLogCount(filter: CallLogFilter): number | undefined {
+  const visible = visibilityConditions(filter);
+  if (visible.length === 0) return undefined;
+  const { where, params } = buildCallLogFilterSql({
+    ...filter,
+    hideInternal: false,
+    excludeCategories: undefined,
+  });
+  // The visibility predicates are NULL-safe, so NOT is their exact complement.
+  const hidden = `NOT (${visible.join(" AND ")})`;
+  const row = getDbInstance()
+    .prepare(
+      `SELECT COUNT(*) AS count
+      FROM call_logs cl
+      ${filter.account || filter.search ? CALL_LOG_ACCOUNT_JOIN : ""}
+      ${where ? `${where} AND ${hidden}` : `WHERE ${hidden}`}`
+    )
+    .get(params) as { count: number };
+  return row.count;
 }

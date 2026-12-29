@@ -77,10 +77,11 @@ test("nonstream translation preserves tier usage", () => {
 test("stream translation keeps start tiers through an output-only delta", () => {
   const state = { toolCalls: new Map() };
   claudeToOpenAIResponse({ type: "message_start", message }, state);
-  const chunks = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     { type: "message_delta", usage: { output_tokens: 2 }, delta: { stop_reason: "end_turn" } },
     state
   );
+  const chunks = claudeToOpenAIResponse({ type: "message_stop" }, state);
   const last = chunks?.at(-1) as { usage: { prompt_tokens_details: Record<string, unknown> } };
   assert.deepEqual(last.usage.prompt_tokens_details.cache_creation, tiers);
 });

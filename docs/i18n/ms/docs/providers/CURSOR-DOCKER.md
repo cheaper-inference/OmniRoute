@@ -84,16 +84,9 @@ Tetingkap biasanya merangkumi **Jumlah**, **Auto + Composer**, dan **API**. Jika
 had kelihatan kosong, jalankan semula **Log masuk dengan Cursor** atau import semula token (import IDE
 sahaja tidak lagi diperlukan).
 
-## Giliran kosong / penggunaan habis
+## Belok kosong / keluar dari penggunaan
 
-Apabila Cursor menerima Run tetapi tidak mengembalikan teks pembantu (lazim apabila penggunaan
-premium telah habis), OmniRoute memaparkan **429** yang boleh diambil tindakan (petunjuk kuota) atau
-**502** dengan panduan — bukannya sekadar “Penyedia mengembalikan kandungan kosong”. Kegagalan
-penstriman seperti `not_found: AI Model Not Found` (tetingkap penggunaan telah habis)
-dikelaskan sebagai **had kadar / penggunaan Cursor terlampaui** dan mengekalkan mesej tersebut
-melalui saluran paip SSE (pengawal strim kosong yang dikongsi tidak menulis ganti ralat
-yang telah dipancarkan). Semak Had Penyedia, cuba model **`auto`**, atau tingkatkan
-had pelan Cursor.
+Apabila Cursor menerima Larian tetapi tidak mengembalikan teks pembantu (biasa apabila penggunaan premium telah habis, atau pelan tidak termasuk model), OmniRoute memaparkan yang boleh diambil tindakan** 429** (isyarat kuota) atau a** 404** dengan bimbingan — bukan "Pembekal mengembalikan kandungan kosong". 404 merangkumi sambungan dan model itu (kunci keluar model pendek), jadi model Cursor lain terus menghala dan pemutus litar pembekal tidak tersandung. Kegagalan penstriman seperti `not_found: AI Model Not Found` (tetingkap penggunaan habis) dikelaskan sebagai** had kadar Cursor / penggunaan melebihi** dan simpan mesej itu melalui saluran paip SSE (pengawal strim kosong yang dikongsi tidak menimpa ralat yang telah dipancarkan). Semak Had Penyedia, cuba model**`auto`** , atau naikkan had pelan Cursor.
 
 ## Versi klien (tanpa antaramuka)
 

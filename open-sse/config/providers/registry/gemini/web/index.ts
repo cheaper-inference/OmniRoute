@@ -52,8 +52,29 @@ export const gemini_webProvider: RegistryEntry = {
       supportsVision: true,
       supportsVideo: true,
     },
+    // #22589: the current Gemini interface offers Auto, Helium, Neon and Carbon
+    // (the older interface writes "4 Neon" and "4 Carbon"; the executor's mode
+    // aliases accept both labels). Helium is a different model from the older
+    // interface's Hydrogen. Auto lets Gemini pick.
+    {
+      id: "gemini-auto",
+      name: "Gemini Auto",
+      toolCalling: false,
+      supportsReasoning: false,
+      supportsVision: true,
+      supportsVideo: true,
+    },
+    {
+      id: "gemini-4-helium",
+      name: "Gemini 4 Helium",
+      toolCalling: false,
+      supportsReasoning: false,
+      supportsVision: true,
+      supportsVideo: true,
+    },
     // #21116: Gemini 4 modes picked from the model menu by their sublabel
-    // ("4 Hydrogen", "4 Hydrogen Thinking", "4 Neon", "4 Carbon"); gemini-3.1-pro
+    // ("4 Hydrogen", "4 Hydrogen Thinking", "4 Neon", "4 Carbon") or the
+    // current interface's names ("Helium", "Neon", "Carbon"); gemini-3.1-pro
     // is picked the same way ("3.1 Pro"); see executors/gemini-web/modeSelection.ts.
     // A mode the account's menu lacks or locks fails closed with a 400.
     {

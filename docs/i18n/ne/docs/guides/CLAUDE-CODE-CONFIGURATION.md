@@ -132,7 +132,7 @@ Claude Code मा यीमध्ये कुनै छान्दा, OmniRo
 
 ## ड्यासबोर्डमा अनबोर्डिङ ब्लक
 
-Claude उपकरण कार्ड (**ड्यासबोर्ड → CLI Code**) ले यस इन्स्टेन्सका लागि ठ्याक्कै मिल्ने `settings.json` खण्डलाई डिस्कभरी-अलायस जानकारी बटनको छेउमा, प्रतिलिपि बटनसहित देखाउँछ:
+Claude उपकरण कार्ड (** ड्यासबोर्ड → CLI कोड** ) यस उदाहरणको लागि सही `settings.json` टुक्रा रेन्डर गर्दछ, खोज-उपनाम जानकारी बटनको छेउमा, प्रतिलिपि बटनको साथ:
 
 ```jsonc
 {
@@ -144,21 +144,21 @@ Claude उपकरण कार्ड (**ड्यासबोर्ड → CLI
 }
 ```
 
-आधार URL कार्डले निर्धारण गरेको URL हो (तपाईंले टाइप गर्नुभएको अनुकूलन ओभरराइडसहित), जुन पहिले नै सामान्यीकृत गरिएको हुन्छ — `/v1` प्रत्यय र अन्तिम स्ल्याश हुँदैन। **कुञ्जी कहिल्यै देखाइँदैन**: ब्लकमा प्लेसहोल्डर हुन्छ, त्यसैले स्क्रिनसट वा टाँसिएको स्निपेटबाट कुञ्जी बाहिरिन सक्दैन। त्यसमाथि आफ्नो कुञ्जी टाँस्नुहोस्।
+आधार URL कार्डद्वारा समाधान गरिएको हो (तपाईले टाइप गर्नुभएको अनुकूलन ओभरराइड सहित), पहिले नै सामान्यीकृत — नो `/v1` प्रत्यय, कुनै ट्रेलिंग स्ल्याश छैन।** कुञ्जी कहिल्यै रेन्डर हुँदैन** : ब्लकले प्लेसहोल्डर पठाउँछ, त्यसैले स्क्रिनसट वा टाँसिएको स्निपेटले चुहावट गर्न सक्दैन। यसमा आफ्नो कुञ्जी टाँस्नुहोस्।
 
-वास्तविक कन्टेक्स्ट विन्डो 200K नभएको कुनै पनि मोडेलका लागि सोही `env` ब्लकअन्तर्गत `CLAUDE_CODE_AUTO_COMPACT_WINDOW` थप्नुहोस् — Claude Code ले आफूले नचिनेको प्रत्येक id का लागि 200K मान्छ, त्यसैले अन्यथा स्वतः-कम्प्याक्सन गलत बिन्दुमा सुरु हुन्छ (अघिल्लो खण्डमा दिइएको चेतावनी हेर्नुहोस्)। स्निपेट बिल्डरले पनि उक्त मान स्वीकार गर्छ, त्यसैले लक्षित मोडेलको विन्डो थाहा भएको कलरले यसलाई सिधै उत्सर्जन गर्न सक्छ।
+कुनै पनि मोडेलको लागि एउटै `env` ब्लक अन्तर्गत `CLAUDE_CODE_AUTO_COMPACT_WINDOW` थप्नुहोस् जसको वास्तविक सन्दर्भ विन्डो 200K — Claude कोडले चिन्न नसक्ने प्रत्येक id को लागि 200K मान्छ, त्यसैले स्वत: कम्पेक्शन अन्यथा गलत बिन्दुमा फायर हुन्छ (अघिल्लो खण्डमा चेतावनी हेर्नुहोस्)। ब्लक तपाईंको लागि लेख्नको लागि, भर्नुहोस्** स्वत: कम्प्याक्ट विन्डो (टोकन, वैकल्पिक)** ० माथिको पूर्ण संख्याको साथ; प्रतिलिपि गरिएको स्निपेटले चर समावेश गर्दछ। फिल्ड खाली सुरु हुन्छ र अंक मात्र लिन्छ; ० फ्ल्याग गरिएको छ र स्निपेट बाहिर छोडिएको छ।
 
-स्रोत: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (`ClaudeGatewayOnboardingBlock` द्वारा रेन्डर गरिएको शुद्ध बिल्डर, एकाइ-परीक्षण गरिएको)।
+स्रोत: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (शुद्ध निर्माणकर्ता, एकाइ-परीक्षण) `ClaudeGatewayOnboardingBlock` द्वारा रेन्डर गरिएको।
 
 ### एउटा खाता पिन गर्नुहोस् (वैकल्पिक)
 
-Claude Code का प्रत्येक अनुरोधलाई कुनै एक निश्चित प्रदायक खातामार्फत पठाउन, सोही `env` ब्लकमा `ANTHROPIC_CUSTOM_HEADERS` मार्फत `x-omniroute-connection` हेडर थप्नुहोस्:
+प्रत्येक Claude कोड अनुरोध एक विशेष प्रदायक खाता मार्फत पठाउन, `x-omniroute-connection` हेडर `ANTHROPIC_CUSTOM_HEADERS` मार्फत एउटै `env` ब्लकमा थप्नुहोस्:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-प्रदायक पृष्ठको जडान पङ्क्तिमा रहेको `xxxxxxxx…` चिपबाट id प्रतिलिपि गर्नुहोस्। पिन केवल एकल-मोडेल id (`provider/model`) मा लागू हुन्छ, कम्बोहरूमा होइन। ठ्याक्कै फल्ब्याक व्यवहारका लागि [प्रत्येक अनुरोधअनुसार खाता पिनिङ](../reference/API_REFERENCE.md#account-pinning-per-request) हेर्नुहोस्।
+प्रदायक पृष्ठको जडान पङ्क्तिमा रहेको `xxxxxxxx…` चिपबाट आईडी प्रतिलिपि गर्नुहोस्। पिन केवल एकल-मोडेल आईडी (`provider/model`) मा लागू हुन्छ, कम्बोहरूमा होइन। सटीक फलब्याक व्यवहारको लागि [प्रति अनुरोध खाता पिनिङ](../reference/API_REFERENCE.md#account-pinning-per-request) हेर्नुहोस्।
 
 ---
 
@@ -252,13 +252,19 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## समस्या निवारण
 
+### स्थगित उपकरण परिभाषाहरू Anthropic द्वारा अस्वीकार गरियो
+
+एक मध्य-वार्तालाप `tool_addition` जसले पूर्ण उपकरण परिभाषा बोक्छ Anthropic को `inline-tools-2026-09-15` बिटा आवश्यक छ। जब OmniRoute त्यो ब्लक आधिकारिक Anthropic सन्देश अन्त्य बिन्दुमा पठाउँछ, यसले आवश्यक बीटालाई अन्तिम अनुरोधमा राख्छ जब अपरेटरले अन्य बिटा टोकनहरू कन्फिगर गर्दछ। यो मिल्दो जडानहरूमा पनि लागू हुन्छ जुन सीधा Anthropic को आधिकारिक अन्त्य बिन्दुमा देखाउँछ। अनुरोधमा पहिले नै घोषणा गरिएको उपकरणको सन्दर्भले ग्राहक-वार्तालाप गरिएको `mid-conversation-tool-changes-2026-07-01` बिटालाई राख्न सक्छ, जुन OmniRoute आधिकारिक Anthropic सन्देश अन्त्य बिन्दुमा मात्र फर्वार्ड गर्दछ।
+
+तेस्रो-पक्ष एन्थ्रोपिक-कम्प्याटिबल एन्डपोइन्टहरूको लागि, OmniRoute फर्वार्डहरूले `mid-conversation-tool-changes-2026-07-01` बाहेक क्लाइन्ट-नेगोसिएटेड बेटाहरूलाई समर्थन गर्दछ, र अनुरोधबाट इनलाइन-उपकरणहरूको समर्थन अनुमान गर्दैन। उपलब्धता र समर्थित ढाँचाहरूको लागि [Anthropic को मध्य-वार्तालाप उपकरण परिवर्तन गाइड](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) हेर्नुहोस्।
+
 **Claude कोडले गेटवेलाई बेवास्ता गर्छ** — पुष्टि `ANTHROPIC_BASE_URL` छ** कुनै `/v1`** र `claude` पुन: सुरु गर्नुहोस् (env स्टार्टअपमा एक पटक पढिन्छ)। `omniroute launch` ले तपाईंको लागि यो ह्यान्डल गर्छ।
 
 **`/model` पिकर खाली छ / गेटवे मोडेलहरू छुटेका छन्** — Claude कोड v2.1.219 + र `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` चाहिन्छ। पिकरमा `claude*` / `anthropic*` मोडेल IDs मात्र देखिन्छ; `ANTHROPIC_MODEL=<id>` सँग कुनै पनि अन्य मोडेललाई जबरजस्ती गर्नुहोस् (प्रोफाइलहरूले यो के गर्छ)।
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code always sends **unprefixed** model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and Claude (`claude/…`) providers are connected the bare id matches two routes and OmniRoute refuses to guess. Fix it either way: pin a prefixed id with `ANTHROPIC_MODEL=cc/claude-opus-4-8`, or enable **Prefer Claude Code for unprefixed Claude models** — the toggle on the Claude provider page, or `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*` IDs to Claude Code instead. Explicit provider prefixes always win.
+**`400 Ambiguous model 'claude-…'`** — Claude कोड सधैं पठाउँछ** unprefixed** मोडेल IDs (जस्तै `claude-opus-4-8`), त्यसैले जब दुबै Claude कोड (`cc/…`) र Claude (`claude/…`) प्रदायकहरू जडान हुन्छन्, बेयर आईडीले दुईवटा मार्गहरू मिल्छ र OmniRoute अनुमान गर्न अस्वीकार गर्दछ। यसलाई कुनै पनि तरिकाले ठीक गर्नुहोस्: `ANTHROPIC_MODEL=cc/claude-opus-4-8` को साथ एक उपसर्ग आईडी पिन गर्नुहोस्, वा खोल्नुहोस्**Claude कोड पूर्वनिर्धारित** Claude कोड प्रदायक पृष्ठमा — टगल गर्नुहोस्, वा `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (पूर्वनिर्धारित बन्द; [वातावरण](../reference/ENVIRONMENT.md) हेर्नुहोस्) — जुन `claude-*` IDs लाई Claude कोडमा जान्छ। स्पष्ट प्रदायक उपसर्गहरू सधैं जित्छन्। कुनै पनि जडान नभएकोमा, `claude-sonnet-4-6` जस्ता हाइफनेटेड आईडी पनि डटेड फारम अन्य प्रदायकहरूको सूचीसँग मेल खान्छ (`claude-sonnet-4.6`): यसलाई सेवा गर्ने एक सक्रिय प्रदायकले अनुरोध प्राप्त गर्दछ। जब धेरैले गर्छ, Anthropic ले यो प्राप्त गर्दछ यदि यो तिनीहरू मध्ये एक हो भने, र अन्यथा तपाईंले पहिले जडान गर्नुभएको प्रदायकले यसलाई फेलओभर लक्ष्यहरूको रूपमा प्राप्त गर्दछ ( [कसरी एउटा नग्न मोडेल आईडीले यसको प्रदायकलाई छान्छ](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) )। समान मिलिसेकेन्डमा सिर्जना गरिएका जडानहरूले क्याटलग क्रम राख्छ।
 
-**"स्वत: मोड ... यो सत्र योग्य छैन" (वर्गीकरण अनुरोधहरू बिल गरियो)** — in auto mode Claude कोडले सर्भरलाई आफ्नै मोडेल अनुरोधहरू ( [Anthropic कागजातहरू](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) भित्रका कार्यहरू समीक्षा गर्न सोध्छ। यसलाई जोडीको रूपमा Anthropic पुग्न `anthropic-beta` मान `dangerous-tool-use-2026-09-03` र `safeguards` बडी फिल्ड चाहिन्छ, र `safeguard_results` प्लस अपस्ट्रीम उपकरण-अपरिवर्तित फिर्ता आउन IDs प्रयोग गर्नुहोस्। OmniRoute ले यो गर्छ जब अनुरोध नेटिभ `claude` प्रदायक वा `anthropic-compatible-*` नोडमा पठाइन्छ, स्ट्रिम गरिएको वा छैन (रिग्रेसन गार्ड: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)। अन्य लक्ष्यहरूले समीक्षा फिर्ता गर्न सक्दैनन्, त्यसैले Claude कोड आफ्नै वर्गीकरणकर्ता अनुरोधहरूमा फर्कन्छ र सूचना देखाउँदछ:
+**"स्वत: मोड ... यो सत्र योग्य छैन" (वर्गीकरण अनुरोधहरू बिल गरियो)** — in auto mode Claude कोडले सर्भरलाई आफ्नै मोडेल अनुरोधहरू ( [Anthropic कागजातहरू](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) भित्रका कार्यहरू समीक्षा गर्न सोध्छ। यसलाई जोडीको रूपमा Anthropic पुग्न `anthropic-beta` मान `dangerous-tool-use-2026-09-03` र `safeguards` बडी फिल्ड चाहिन्छ, र `safeguard_results` प्लस अपस्ट्रीम उपकरण-अपरिवर्तित फिर्ता आउन IDs प्रयोग गर्नुहोस्। OmniRoute ले यो गर्छ जब अनुरोध नेटिभ `claude` प्रदायक वा `anthropic-compatible-*` नोडमा पठाइन्छ, स्ट्रिम गरिएको वा छैन (रिग्रेसन गार्ड: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)। अन्य लक्ष्यहरूले समीक्षा फिर्ता गर्न सक्दैनन्, त्यसैले Claude कोड आफ्नै वर्गीकरणकर्ता अनुरोधहरूमा फर्कन्छ र सूचना देखाउँछ:
 
 - एक गैर-एन्थ्रोपिक प्रदायक मा एक मोडेल, वा एक मा अवतरण एक कम्बो;
 - क्लाउड-कोड-कम्प्याटिबल रिले नोड (`anthropic-compatible-cc-*`), जसले अनुरोधको मुख्य भागलाई पुन: निर्माण गर्छ र `safeguards` बोक्दैन;

@@ -4,10 +4,12 @@ import pino from "pino";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
 import { getProviderMetrics, type ProviderMetricRow } from "@/lib/db/callLogStats";
+import { createSharedRead } from "@/lib/db/readQueryOffThread";
 import { foldMetricRowsByFamily } from "@/lib/providerFamilyAgg";
 import { toNumber, toNumberOrNull } from "@/shared/utils/numeric";
 
 const logger = pino({ name: "provider-metrics-api" });
+const sharedProviderMetrics = createSharedRead<ProviderMetricRow[]>();
 
 interface ProviderMetric {
   totalRequests: number;
@@ -42,7 +44,12 @@ function toProviderMetric(row: ProviderMetricRow): ProviderMetric {
  */
 export async function GET() {
   try {
-    const rows = getProviderMetrics();
+    // The home page polls this. Behind a run slower than 1 s it keeps showing the previous result,
+    // up to a minute old; a caller that comes back later waits for the new one.
+    const rows = await sharedProviderMetrics.read(getProviderMetrics, {
+      staleAfterMs: 1_000,
+      maxAgeMs: 60_000,
+    });
 
     const metrics: Record<string, ProviderMetric> = {};
     let lastProvider = "";

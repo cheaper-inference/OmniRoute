@@ -5,7 +5,7 @@
  * monthly credits + 5h/weekly rolling windows (Bearer /alpha APIs).
  */
 
-import { describe, it, afterEach } from "node:test";
+import { describe, it, afterEach, after } from "node:test";
 import assert from "node:assert/strict";
 
 const { __testing, USAGE_FETCHER_PROVIDERS, getUsageForProvider } =
@@ -14,6 +14,11 @@ const { USAGE_SUPPORTED_PROVIDERS } = await import("../../src/shared/constants/p
 const { isSupportedUsageConnection } = await import("../../src/lib/usage/providerLimits.ts");
 const { convertUsageToQuotaInfo } = await import("../../open-sse/services/genericQuotaFetcher.ts");
 const { getCommandCodeUsage } = __testing;
+
+after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
 
 const originalFetch = globalThis.fetch;
 
@@ -200,6 +205,23 @@ describe("Command Code usage dispatch", () => {
 
     const r = (await getCommandCodeUsage("bad-key")) as { message?: string; quotas?: unknown };
     assert.ok(r.message && !r.quotas);
+  });
+
+  it("uses monthly spend when the total cost is invalid and the plan is unknown", async () => {
+    installMockFetch({
+      "/alpha/whoami": () => jsonResponse(WHOAMI_PERSONAL),
+      "/alpha/billing/credits": () =>
+        jsonResponse({ credits: { monthlyCredits: 5, freeCredits: 2 } }),
+      "/alpha/billing/subscriptions": () => jsonResponse({ data: { planId: "unknown-plan" } }),
+      "/alpha/usage/summary": () => jsonResponse({ totalCost: -1, totalMonthlyCredits: 3 }),
+    });
+
+    const result = await getCommandCodeUsage("cc-key");
+    const credits = result.quotas?.credits;
+    assert.ok(credits);
+    assert.equal(credits.used, 3);
+    assert.equal(credits.total, 10);
+    assert.equal(credits.remainingPercentage, 70);
   });
 
   it("getCommandCodeUsage soft-fails when subscription/summary unavailable", async () => {

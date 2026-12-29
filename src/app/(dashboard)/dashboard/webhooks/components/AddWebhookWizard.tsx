@@ -48,6 +48,18 @@ async function deleteDraft(id: string): Promise<boolean> {
   return res?.ok ?? false;
 }
 
+/**
+ * Deletes the draft of someone who left without Finish; true when there was one. Finish handles
+ * its own outcome, and an in-flight DELETE already uses keepalive.
+ */
+function discardDraft(session: WizardSession): boolean {
+  const { draftId, operation } = session;
+  if (!draftId || operation === "finish" || operation === "delete") return false;
+  session.draftId = null;
+  void deleteDraft(draftId);
+  return true;
+}
+
 function assertWebhookConfigSaved(
   res: Response,
   data: { error?: unknown },
@@ -161,12 +173,18 @@ export function AddWebhookWizard({
       setOperation(null);
       setCreatedId(editingWebhook?.id ?? null);
     })();
+    // Closing or reloading the tab unmounts nothing. The browser may bring the page back from its
+    // cache, so the wizard returns to the step that creates the draft.
+    const onPageHide = () => {
+      if (!discardDraft(session)) return;
+      setCreatedId(null);
+      setStep(2);
+    };
+    window.addEventListener("pagehide", onPageHide);
     return () => {
+      window.removeEventListener("pagehide", onPageHide);
       sessionRef.current = null;
-      // Finish handles its own outcome, and an in-flight DELETE already uses keepalive.
-      if (session.draftId && session.operation !== "finish" && session.operation !== "delete") {
-        void deleteDraft(session.draftId);
-      }
+      discardDraft(session);
     };
   }, [editingWebhook, isOpen]);
 

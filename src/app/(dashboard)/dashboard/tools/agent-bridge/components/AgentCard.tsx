@@ -206,11 +206,17 @@ export function AgentCard({
                 <p className="text-xs font-medium text-text-muted mb-2">
                   {t("modelMappingsLabel") || "Model mappings"}
                 </p>
-                <ModelMappingTable
-                  agentId={target.id}
-                  mappings={mappings}
-                  onSave={onMappingsSave}
-                />
+                {target.captureOnly ? (
+                  <Card.Section>
+                    <p className="text-xs text-text-muted">{t("captureOnlyNotice")}</p>
+                  </Card.Section>
+                ) : (
+                  <ModelMappingTable
+                    agentId={target.id}
+                    mappings={mappings}
+                    onSave={onMappingsSave}
+                  />
+                )}
               </div>
             )}
 
@@ -219,10 +225,7 @@ export function AgentCard({
               <Alert
                 variant="success"
                 icon={<Icon name="check_circle" size={16} />}
-                description={(
-                  t("resetDone") ||
-                  "Default DNS restored for {agent}. Fully quit the app (not just minimize) and reopen it for the change to take effect."
-                ).replace("{agent}", target.name)}
+                description={t("resetDone", { agent: target.name })}
                 dismissLabel={tc("close")}
                 onDismiss={() => setResetDone(false)}
               />

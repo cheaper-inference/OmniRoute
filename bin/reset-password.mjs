@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Password Reset CLI — T-38
+ * Resets the admin password for OmniRoute.
  *
  * Usage:
  *   node bin/reset-password.mjs
@@ -10,17 +10,14 @@
  * Non-interactive / scripted usage (piped stdin, e.g. CI or Docker):
  *   printf 'NewPass123\nNewPass123\n' | omniroute reset-password
  *   printf 'NewPass123' | omniroute reset-password --password-stdin
- *
- * Resets the admin password for OmniRoute.
- * Prompts for a new password (interactive TTY) or reads it from stdin
- * (non-TTY) and updates the database directly.
- *
- * @module bin/reset-password
  */
 
 import { createInterface } from "node:readline";
 import { resolveDataDir, resolveStoragePath } from "./cli/data-dir.mjs";
 import { readManagementPasswordState, resetManagementPassword } from "./cli/sqlite.mjs";
+import { refusesServerInArgv } from "./cli/local-only.mjs";
+
+if (refusesServerInArgv("reset-password")) process.exit(2);
 
 // Resolve data directory — same logic as the server
 const DATA_DIR = resolveDataDir();

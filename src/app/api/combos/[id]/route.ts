@@ -89,6 +89,12 @@ export async function GET(request, { params }) {
   }
 }
 
+/** True while the Chat plan or a capability route still has a target (#22406). */
+function hasAnyComboTarget(combo: Record<string, unknown>): boolean {
+  const steps = comboWithCapabilityRouteSteps(combo).models;
+  return Array.isArray(steps) && steps.length > 0;
+}
+
 // PUT /api/combos/[id] - Update combo
 export async function PUT(request, { params }) {
   const authError = await requireManagementAuth(request);
@@ -226,7 +232,11 @@ export async function PUT(request, { params }) {
           : null;
       const updatesChatPlan =
         body.models !== undefined || body.strategy !== undefined || body.config !== undefined;
-      if (storedChat && updatesChatPlan) {
+      // #22406: an empty Chat plan leaves a capability-only combo. Keep the routes this update
+      // sends: merging the stored ones back would revive the tabs it cleared and store an
+      // empty Chat mirror.
+      const clearsChatPlan = Array.isArray(body.models) && body.models.length === 0;
+      if (storedChat && updatesChatPlan && !clearsChatPlan) {
         body.routes = {
           ...currentRoutes,
           ...bodyRoutes,
@@ -284,6 +294,23 @@ export async function PUT(request, { params }) {
       ...body,
       name: comboName,
     };
+    // #22406: a combo with no Chat plan keeps its targets in routes. The schema sees only the
+    // body, so an update that clears them (routes: null or {}) is refused here, where the
+    // stored Chat plan is known.
+    if (
+      (validation.data.models !== undefined || validation.data.routes !== undefined) &&
+      !hasAnyComboTarget(nextComboState)
+    ) {
+      return comboErrorResponse(
+        "COMBO_002",
+        400,
+        {
+          firstField: "routes",
+          firstMessage: "an update cannot remove every target from a combo",
+        },
+        request
+      );
+    }
     if (requiresQuotaOnlyComboRefExecute(nextComboState as never)) {
       return comboErrorResponse(
         "COMBO_002",

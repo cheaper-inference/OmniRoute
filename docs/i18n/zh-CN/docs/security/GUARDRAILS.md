@@ -39,8 +39,8 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 1. 如果目标模型已经支持视觉，则跳过（除非它出现在强制桥列表`isVisionBridgeForcedModel`中）。
 2. 通过`extractImageParts(messages)` (`visionBridgeHelpers.ts`) 提取图像部分，委托给**统一媒体检测器**`open-sse/utils/mediaParts.ts` —的`detectMediaParts()`与组合兼容性过滤器共享单一事实来源。提取被列入`replaceImageParts`可以拼接回来的形状（提取↔替换合约）： OpenAI `image_url`、 Anthropic base64 `source.type:"base64"`、 Anthropic URL `source.type:"url"`和 Responses API `input_image`。嵌套在Claude代码`tool_result.content`和响应工具输出中的匹配图像也会被提取并替换到其原始路径；仅指示符形状是组合过滤器材料，不会被提取。如果没有找到则跳过。
 3. 通过`resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`) 解析运行时配置：新的`modalityBridge*`设置键 win；遗留的`visionBridge*`密钥仍然是**单周期回退**（回滚窗口）。当桥被禁用时，在任何媒体遍历之前跳过。
-4. 模式选择器（`modalityBridgeVisionMode`，见下表）决定重新路由与描述。重新路由返回`modifiedPayload`仅交换`model` ，加上元`{ rerouted, fromModel, toModel, imagesKept }`。
-5. 描述路径：在`maxImages`上捕获图像，编写任务感知提示，查阅描述缓存，调用视觉模型**并联**(`Promise.allSettled`)，并在其位置注入`[Image N]: <description>`文本部分。失败的描述会产生`null`：为unknown/vision-capable目标（#4012）保留原始图像，但**已确认的纯文本直接目标**或者零视觉组合为每个未描述的图像获取显式的`(unavailable — no vision-capable provider connected)`文本存根，包括部分失败和超出描述调用上限 (#17069) 的图像。现有的全部失败的组合描述后备仍然存在（#8430）。
+4. 模式选择器（`modalityBridgeVisionMode`，见下表）决定重新路由与描述。重新路由返回`modifiedPayload`仅交换`model` ，加上元`{ rerouted, fromModel, toModel, imagesKept }`。当`auto/vision`请求在自动或重新路由模式下解析回`auto/vision`时，所选模型会收到原始图像。路由器需要所选模型和任何回退（包括连接默认选择的模型）上的本机映像支持。对于远程图像URL，路由器将第三方 Claude 格式传输和MiniMax代码视为仅内联，并且可以尝试支持 URL 的后备。 Anthropic自己的API可以直接接收URL 。显式描述模式仍然使用标题路径。
+5. 描述路径：在`maxImages`上捕获图像，编写任务感知提示，查阅描述缓存，调用视觉模型**并联**(`Promise.allSettled`)，并在其位置注入`[Image N]: <description>`文本部分。失败的描述会产生`null`：为unknown/vision-capable目标（#4012）保留原始图像，但是**已确认的纯文本直接目标**或者零视觉组合为每个未描述的图像获取显式的`(unavailable — no vision-capable provider connected)`文本存根，包括部分失败和超出描述调用上限 (#17069) 的图像。现有的全部失败的组合描述后备仍然存在（#8430）。
 6. 返回`modifiedPayload` +元（`imagesProcessed`、 `descriptions`、 `processingTimeMs`、 `visionModel`）。
 
 #### 模式选择器 (`modalityBridgeVisionMode`)
@@ -48,7 +48,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 | 模式       | 默认 | 行为                                                                                                                                                                                   |
 | ---------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auto`     | ✔    | 传统启发式，未受影响（#6640/#7204）：非组合/`auto/`模型重新路由到最佳视觉模型，除非原始模型已经具有可用的凭据（然后描述）；组合目标总是描述。                                          |
-| `describe` |      | 始终描述—完全跳过重新路由块；用户选择的模型总是会回答。                                                                                                                                |
+| `describe` |      | 始终描述—重新路由块被完全跳过；用户选择的模型总是会回答。                                                                                                                              |
 | `reroute`  |      | 强制重新路由：绕过 keep-credentialed-model 防护。改道——**目标**当不存在可用的视觉目标时，Credential Guard 仍然应用— ，桥会阻止并显示明显的错误，而不是描述或发送原始图像到纯文本目标。 |
 
 强制模式短路**前**自动启发式运行； `auto`行为与pre-PR-1护栏字节相同。
@@ -75,7 +75,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 
 #### 描述缓存（`modalityBridge/bridgeCache.ts`）
 
-用于描述输出的内存中LRU + TTL缓存，在进程范围内共享。具有长度前缀帧的密钥= `sha256(imageRef + composedPrompt + configuredBridgeModel)` （无字段边界冲突）。模型组件是**配置好的**桥接模型，而不是实际回答— `callVisionModel`模型可能会在内部回退，并且每次尝试键入都会使缓存碎片化。失败的描述永远不会被缓存。设置：
+用于描述输出的内存中LRU + TTL缓存，在进程范围内共享。视觉密钥对序列化图像引用、基本提示和配置的桥接模型进行哈希处理。它不包括任务感知提示或实际回答的模型，这在回退后可能会有所不同，因此客户端稍后重新发送的未更改图像会重用其描述。不带提供者前缀且解析为具体目标的模型名称使用相同的共享缓存。失败的描述永远不会被缓存。设置：
 
 | 钥匙                            | 默认   | 范围    |
 | ------------------------------- | ------ | ------- |
@@ -85,7 +85,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 
 #### 远程图像归一化（自循环describe/base64获取）
 
-当桥获取一个**偏僻的**图像本身— Anthropic描述自调用和 claude-wire-format base64 转换 (`ensureBase64ImagesForClaudeWire`)，两者均通过`visionBridgeHelpers.ts` —中的`fetchRemoteImageAsDataUri()`生成的数据URI在嵌入视觉模型请求之前通过`normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) 传递。超大图像被缩小到**2048px 长边**（匹配调整大小上限OpenAI/Anthropic已经应用于服务器端），这会在不改变视觉模型所看到的内容的情况下削减上传bytes/latency 。调整大小使用`sharp`，通过动态导入加载：在其本机二进制文件无法加载的平台上， `normalizeDataUri()`**从不抛出**—它会回退到原始字节的直通，因此describe/base64-conversion路径始终保持工作。非图像字节（未返回可解码图像的提取）也会原封不动地传递。这种标准化的范围仅限于桥接器为其自己的自调用—获取的图像，它永远不会应用于调用者的原始直通有效负载，这与仅选择加入突变原则（硬规则#20）一致。
+当桥获取一个**偏僻的**图像本身— Anthropic描述自调用和 claude-wire-format Base64 转换 (`ensureBase64ImagesForClaudeWire`)，两者均通过`visionBridgeHelpers.ts` —中的`fetchRemoteImageAsDataUri()`生成的数据URI在嵌入视觉模型请求之前通过`normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) 传递。超大图像被缩小到**2048px 长边**（匹配调整大小上限OpenAI/Anthropic已经应用于服务器端），这会在不改变视觉模型所看到的内容的情况下削减上传bytes/latency 。调整大小使用`sharp`，通过动态导入加载：在其本机二进制文件无法加载的平台上， `normalizeDataUri()`**从不抛出**—它会回退到原始字节的直通，因此describe/base64-conversion路径始终保持工作。非图像字节（未返回可解码图像的提取）也会原封不动地传递。这种标准化的范围仅限于桥接器为其自己的自调用—获取的图像，它永远不会应用于调用者的原始直通有效负载，这与仅选择加入突变原则（硬规则#20）一致。
 
 #### 设置架构+迁移
 
@@ -101,7 +101,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 
 专用仪表板页面是`/dashboard/settings/modality-bridge`。其 URL 可寻址`Vision`、 `Audio`和`Video`选项卡在切换`tab`值时保留查询参数。 Vision 选项卡公开启用、模式、模型选择（包括自动默认值）、任务感知提示、高级timeout/image/description-length/cache限制、运行时计数器和受保护的示例请求。 “音频”选项卡也是实时的：它公开支持、具有自动功能的仅 STT 模型选择器、 timeout/max-clip限制、音频计数器和`input_audio`样本测试。 “视频”选项卡具有功能性：它报告FFmpeg/ffprobe运行时状态—四种显式UI状态之一（探测正在运行或无法完成时的`unknown` 、客户端跳过探测的非环回仪表板主机上的`restricted` 、探测到并确认丢失后的`unavailable` ，或带有FFmpeg/ffprobe版本的`available` ） —保留enable/model/frame/video/timeout限制，将模型选择器过滤为支持视觉的模型，并公开视频计数器。
 
-之前AI设置下的Vision Bridge卡是新页面的兼容链接；它不再拥有该表格的第二份副本。媒体提供者还将图像到文本和语音到文本工作流程链接到相应的模态桥选项卡，而无需删除现有的语音到文本游乐场。
+之前AI设置下的Vision Bridge卡是新页面的兼容性链接；它不再拥有该表格的第二份副本。媒体提供者还将图像到文本和语音到文本工作流程链接到相应的模态桥选项卡，而无需删除现有的语音到文本游乐场。
 
 **Self-loop admission bypass:** when the describe call routes through OmniRoute's own `/v1` self-loop (non-standard provider model), the sub-request sends `x-omniroute-admission-bypass: internal` and is authenticated with the resolved self-loop credential — the local `sk_omniroute` sentinel in local mode, or the operator-configured `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env key (#1350) so `REQUIRE_API_KEY=true` deployments can still run the describe call. The bypass is only honored for those exact credentials, so external clients cannot use the header to skip admission.
 
@@ -114,12 +114,12 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 流动：
 
 1. 通过`getResolvedModelCapabilities()`解析`supportsAudio` 。显式的提供者注册表元数据获胜，然后是静态模型元数据，然后是同步的`modalities_input`。没有`audio`的声明输入列表是`false`；没有能力证据仍然存在`null`。 `false`和`null`都激活保守桥，而`true`绕过它。
-2. 解析`modalityBridgeAudio*`设置并通过共享`detectMediaParts()`检测器从每条消息中提取可拼接的顶级音频部分。支持的线形状为OpenAI `input_audio`、 `audio_url`和`source.media_type: "audio/*"`。检测到嵌套音频以进行路由，但不会被拼接路径删除。工作的上限为`modalityBridgeAudioMaxClips`；后面的部分保持不变。
+2. 解析`modalityBridgeAudio*`设置并通过共享`detectMediaParts()`检测器从每条消息中提取可拼接的顶级音频部分。支持的线形状为OpenAI `input_audio`、 `audio_url`和`source.media_type: "audio/*"`。检测到嵌套音频以进行路由，但不会被拼接路径删除。工作的上限为`modalityBridgeAudioMaxClips`； later parts stay untouched.
 3. 尊重已配置的`provider/model`，或让`selectAudioBridgeModel()`按稳定的目录顺序遍历`AUDIO_TRANSCRIPTION_PROVIDERS`并选择具有可用的活动提供者凭证的第一个模型。
 4. `callAudioTranscription()`将base64/data-URI音频转换为多部分`file`，或通过具有DNS固定和 25 MB绑定的仅限公共出站防护下载远程`audio_url` 。然后，它POSTs文件并选择模型到本地`/v1/audio/transcriptions`自循环，并使用`resolveSelfLoopBearer()`进行身份验证。现有的转录路由执行正常的凭证查找、 cooldown/rate-limit处理和提供者调度。
 5. 成功的调用将其部分替换为`[Audio N]: <transcript>`。使用`Promise.allSettled`运行的调用：单个故障保留原始音频部分（#4012合约）。如果每次调用都失败并且目标被证明为`supportsAudio === false`，则这些部分将变成`[Audio N]: (unavailable — no STT provider connected)` （#8430合约）。对于未知目标（`null`），全部失败结果保持不变。没有可用STT凭证的经过验证的纯文本目标会接收相同的显式存根，而不发出网络调用。
 
-成功的转录使用进程范围的 Modality Bridge LRU/TTL缓存。密钥结合了音频参考、稳定的`audio-transcription`操作标签、以及选定的STT模型；失败永远不会被缓存。音频尝试更新共享`bridged`、 `cacheHits`、 `failures`和`lastUsedAt`计数器。转换后的响应带有`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`；未触及的请求不会接收音频桥段。
+成功的转录使用进程范围的 Modality Bridge LRU/TTL缓存。密钥结合了音频参考、稳定的`audio-transcription`操作标签、以及选定的STT模型；失败永远不会被缓存。音频尝试更新共享`bridged`、 `cacheHits`、 `failures`和`lastUsedAt`计数器。 Transformed responses carry `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`;未触及的请求不会接收音频桥段。
 
 运行时设置由 DB 支持并经过 Zod 验证：
 
@@ -132,7 +132,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 
 共享缓存仍然由`modalityBridgeCacheEnabled`、 `modalityBridgeCacheTtlMinutes`和`modalityBridgeCacheMaxEntries`控制。
 
-### 视频桥（`videoBridge.ts`、 `videoBridgePipeline.ts`）
+### Video Bridge (`videoBridge.ts`, `videoBridgePipeline.ts`)
 
 在调用没有已知本机视频支持的目标之前，拦截 Chat Completions `messages`和 Responses API `input`中的顶级视频部分。支持的形状有`input_video`、 `video_url`、 `video_source`、 HTTPS URLs和`data:video/*;base64,...`数据URIs。文本中的纯文件名不会被视为视频。
 
@@ -148,7 +148,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 
 `segment_aware`对已验证的本地视频流使用一次有界预分析。固定滤波器链首先缩放至最多 320 像素宽，检测场景变化和冻结间隔，然后以每秒 1 帧的速度采样以获得模糊、平均亮度和spatial/temporal信息。该通道仅限于 600 个结构样本、1 个FFmpeg/filter线程、相同的`file` -only协议和容器允许列表、1 个MiB进程输出绑定，并且在代理的共享abort/deadline.内最多保留 30 秒，它从不接受来自请求的命令、过滤器、路径或URL 。
 
-结构值是确定性采样证据，而不是语义视频理解。它们不会推断主题、动作、字幕、语音或用户意图。场景和冻结边界形成片段；冻结覆盖、模糊、曝光、空间细节和时间变化仅影响现有 1-16 帧预算的分配方式。完全冻结的段的上限为一帧，而非冻结的段则竞争剩余的预算。当边界数量超过帧数时，会保留统一的时间线覆盖范围，因此快速的早期剪切无法隐藏较长的尾随片段。冻结边界的 1 秒分析分辨率内的场景边界被合并。
+结构值是确定性采样证据，而不是语义视频理解。它们不会推断主题、动作、字幕、语音或用户意图。场景和冻结边界形成片段；冻结覆盖范围、模糊、曝光、空间细节和时间变化仅影响现有 1-16 帧预算的分配方式。完全冻结的段的上限为一帧，而非冻结的段则竞争剩余的预算。当边界数量超过帧数时，会保留统一的时间线覆盖范围，因此快速的早期剪切无法隐藏较长的尾随片段。冻结边界的 1 秒分析分辨率内的场景边界被合并。
 
 缺少过滤器、 malformed/empty证据、检测器错误或有限的预分析超时无法实现精确的统一中点策略。调用者中止或代理截止时间不会失败打开：它终止正在进行的子进程，防止稍后的帧提取，并且私有临时树在`finally`中被删除。
 
@@ -164,7 +164,7 @@ GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有显式`supportsVision:false
 
 FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，加上等效平均字幕调用的 0.05 绝对案例平衡平均召回率改进，或至少减少 10% 的平均去重后字幕调用。 FU-09要求至少 0.85 的质量、95% 的保留率、20% 的中值延迟减少和 10% 的令牌减少。关键事实丢失、注入合规性或缺失使用会阻碍晋升。一次执行不能促进任何事情： `--previous-report`确认同一个policy/model的两个不同的、不重叠的、连续合格的执行revision/candidate/corpus.抽样实验无法确认接触表实验。
 
-收集器应该在内存中对响应进行评分，并保存`responseDigest` plus 指标和观察绑定，而不是响应文本。消费者还阅读遗留的原始观察结果，但绝不会将该文本复制到其报告中。每个观测值恰好接受`responseDigest`或`rawResponseText`之一。版本控制的允许列表保持为空，并具有不可变的`hold`默认值。合格的条目需要其证据参考、策略、模型修订、精确候选SHA、清单摘要和两个不同的运行IDs；冲突的上下文被拒绝。这些元数据是审计合同，不能证明引用的文件包含真实的测量结果。在添加任何条目之前查看实际收据。管理统计端点和视频仪表板揭示了保守的准备情况。单独配置的模型别名不会建立其修订版本或运行候选SHA，因此当前仪表板报告`HOLD`而不是重用来自另一个执行上下文的资格。明确的实验选择与推广是分开的；没有默认值会自动更改。
+收集器应该在内存中对响应进行评分，并保存`responseDigest` plus 指标和观察绑定，而不是响应文本。消费者还阅读遗留的原始观察结果，但绝不会将该文本复制到其报告中。每个观测值恰好接受`responseDigest`或`rawResponseText`之一。版本控制的允许列表保持为空，并具有不可变的`hold`默认值。合格的条目需要其证据参考、策略、模型修订、精确候选SHA、清单摘要和两个不同的运行IDs；冲突的上下文被拒绝。这些元数据是审计合同，不能证明引用的文件包含真实的测量结果。在添加任何条目之前查看实际收据。管理统计端点和视频仪表板暴露了保守的准备情况。单独配置的模型别名不会建立其修订版本或运行候选SHA，因此当前仪表板报告`HOLD`而不是重用来自另一个执行上下文的资格。明确的实验选择与推广仍然是分开的；没有默认值会自动更改。
 
 当调用者已经拥有对齐文本时，可以将可选的`transcript.cues`数组附加到支持的视频部分。每个提示必须携带`text`、探测持续时间内的有限`start`/`end`间隔以及白名单`source` （`client`、 `embedded`或`audio-bridge`）； `confidence`默认为`1`并且必须保持在`0`和`1`之间。完全相同的重复提示被折叠。 OmniRoute永远不会从此元数据开始转录：经过验证的线索会被复制到具有来源、置信度和间隔的描述结果中，并与帧标题一起呈现为不受信任的观察结果。无效、超出范围或无出处的文本将被拒绝，而不是混合到字幕流中。两个请求正文转录通道都将提供的来源标准化为`client`，包括自断言的`embedded`或`audio-bridge`标签。只有服务器拥有的适配器才能通过仅代码`trustedSource`参数分配这些可信标签；请求JSON字段无法到达该参数。转录文本仍然是不受信任的媒体衍生内容，无论其来源如何，并且绝不能确定授权。
 
@@ -219,7 +219,7 @@ FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，
 - **`preCall`**克隆有效负载，遍历`system`、 `messages`、 `input`和`prompt` （包括纯字符串项），并将`processPII()` （来自`@/shared/utils/inputSanitizer`）应用于字符串`content`/`text`字段。当`PII_REDACTION_ENABLED=true`时，检测到的PII会在出站负载中进行编辑。这独立于`INPUT_SANITIZER_MODE` （仅控制提示注入策略）。关闭密文后，呼叫会记录检测计数，而不会重写内容。
 - **`postCall`**深度克隆响应，运行`sanitizePIIResponse()`加上 Responses-API-shape masker（`maskResponsesOutput` —覆盖`output_text`和`output[].content[].text`）。如果发生任何编辑，修改后的响应将替换原始响应。
 
-护栏永不遮挡；它仅注释（`meta.detections`， `meta.redacted`）或重写。
+护栏永远不会阻止请求；它仅注释（`meta.detections`， `meta.redacted`）或重写。它会阻止非流式响应，然后当`PII_RESPONSE_SANITIZATION_MODE=block`找到匹配项且无法检查响应时，该响应会获取`400`。在该模式下，来自语义缓存的响应在重放之前会经过调用后挂钩。如果其中之一阻止或更改它，则请求将发送给提供者。
 
 **可逆保管库（`PII_REVERSIBLE_VAULT_ENABLED`，默认`false`）。**当`PII_REDACTION_ENABLED`和`PII_REVERSIBLE_VAULT_ENABLED`都打开时（DB覆盖> env >默认值，每个请求读取一次）， `handleChat`每个客户端请求 (`src/lib/pii/requestTokenVaultScope.ts`) 打开一个保管库，并将其作为`GuardrailContext.tokenVault`传递到预调用传递。然后，掩码器会写入代理标记，例如`<<PII_EMAIL_QWERTYUI_1>>`而不是`[EMAIL_REDACTED]`，用于内置、验证 (GDPR/POPIA) 和自定义规则等。每个请求的随机数是 8 个随机大写字母，相同的值在请求中获得相同的令牌。只有 masker 是薄荷糖：提示注入防护和`/api/guardrails/test`在没有保险库的情况下运行并保留占位符。
 
@@ -276,7 +276,7 @@ FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，
 | 模式     | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                    | `warn` | 注入策略： `block`、 `warn`或`log`。 （`redact`被接受用于向后兼容，但确实**不是**剥离注入文本；请求PII重写由`PII_REDACTION_ENABLED`控制。） |
 | 区块阈值 | `blockThreshold`选项 / `INPUT_SANITIZER_BLOCK_THRESHOLD` （别名`INJECTION_GUARD_BLOCK_THRESHOLD`） | `high` | 阻止所需的最低严重程度。 Medium 默认情况下仅观察。                                                                                          |
 
-**模式优先级**(`getMode`): 呼叫者`options.mode` → `INJECTION_GUARD_MODE`**DB功能标志覆盖**（仪表板→设置→功能标志） → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`。因此，仪表板覆盖会胜过环境变量，因此功能标志UI控制实时运行的防护（无需重新启动）。 DB读取是故障安全的：如果出错，防护程序会回退到基于 env 的行为，并且当未设置覆盖时，行为与仅 env 解析相同。
+**模式优先级**(`resolveInjectionMode`): 呼叫者`options.mode` → `INJECTION_GUARD_MODE`**DB功能标志覆盖**（仪表板→设置→功能标志） → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`。因此，仪表板覆盖会胜过环境变量，因此功能标志UI控制实时运行的防护（无需重新启动）。 DB读取是故障安全的：如果出错，防护程序会回退到基于 env 的行为，并且当未设置覆盖时，行为与仅 env 解析相同。
 
 检测来源：
 
@@ -286,7 +286,7 @@ FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，
 
 当`mode === "block"`**和**至少一项检测满足严重性阈值， `preCall`返回`{ block: true, message: "Request rejected: suspicious content detected" }`。在`warn`/`log`模式下，guardrail 会记录但允许呼叫。还为需要评估提示而无需通过注册表的调用者导出共享帮助程序`evaluatePromptInjection()` 。
 
-**扫描绑定（v3.8.20）：**探测器仅检查**前 16 KB** `src/shared/utils/inputSanitizer.ts`中加入的提示文本— `MAX_INJECTION_SCAN_BYTES = 16 * 1024` （16 384 字节）。 `detectInjection()`和`evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)`都在运行模式循环之前。注入指令位于输入顶部附近，因此这可以将正则表达式CPU/GC限制在数百 KB 的有效负载上，而不会削弱检测（参见#3932、 #4041）。
+**扫描绑定（v3.8.20）：**探测器最多检查**16 KB** `src/shared/utils/inputSanitizer.ts`中加入的提示文本— `MAX_INJECTION_SCAN_BYTES = 16 * 1024` （16 384 个字符）。在模式循环之前，较长的文本将减少到其第一个和最后一个 8 KB 。这将正则表达式CPU/GC限制在数百 KB 的负载上（参见#3932、 #4041）。
 
 ### 凭证屏蔽器 (`credentialMasker.ts`)
 
@@ -296,7 +296,7 @@ FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，
 - `redactCredentials()`遍历完整的payload/response树（`walkValue()`，原型污染安全，通过`WeakSet`循环安全）并用`[REDACTED:<type>]`占位符替换匹配项，仅克隆实际更改的分支。
 - `CREDENTIAL_PATTERNS`涵盖LLM提供者密钥（OpenAI、 OpenAI-proj、 Anthropic、 Google、 Hugging Face、 Replicate）、 VCS/SaaS币（GitHub、 Slack、 Linear、 Notion、 npm、 Postman、 Discord）、支付密钥（Stripe、 Square）、云密钥（AWS访问密钥、 Twilio、 SendGrid、 Mailgun）、私钥 / JWTs、凭证承载连接字符串（`mongodb://user:pass@...`等），以及通用`Authorization`/`x-api-key`/`api-key`/`apikey`标头值模式。标头形状的键（`authorization`、 `x-api-key`、 `api-key`、 `apikey`）在结构上进行编辑（仅值，保留`Bearer `/`Basic `等方案前缀），而不是通过通用文本正则表达式。
 - 即使标签后面的值没有提供者前缀，也会被屏蔽： `DB_PASSWORD=…`、 `AWS_SECRET_ACCESS_KEY=…`、 `client_secret: …`、 `?api_key=…` （标签： `password`、 `passwd`、 `secret`、 `secret_key`、 `secret_access_key`、 `api_key`、 `access_token`、 `refresh_token`、 `auth_token`，带有任何前缀，例如`DB_`）。标签和分隔符保留，值变为`[REDACTED:secret]`。该值需要 12 个或更多字符，因此`password: required`等散文仍具有可读性；以`$`或`%` （变量引用）开头的值将被保留。
-- 护栏永不遮挡；它仅重写（`modifiedPayload` / `modifiedResponse`）和注释（`meta.credentialsRedacted`， `meta.count`）。
+- 护栏重写（`modifiedPayload` / `modifiedResponse`）并注释（`meta.credentialsRedacted`， `meta.count`）。它仅在一种情况下阻塞：无法检查嵌套深度超过 64 层的有效负载的凭据，因此它会被拒绝，而不是不加掩码地转发。
 
 回归守卫： `tests/unit/credential-masker-guardrail.test.ts`。
 
@@ -324,7 +324,7 @@ FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，
 
 #### 监视器
 
-使用`AGENT_GUARD_MODE=monitor`，其模型字符串名称为`claude`或`anthropic`提供者的请求将按其客户端标头进行分类。当客户端不是官方代理时，会写入一行带有`tag: "AGENT_GUARD"`日志。 `warn`表示已知的第三方代理， `info`表示未知的客户端。优先级`1`：护栏仅读取标头，从不更改有效负载，因此它在媒体桥之前运行。 `monitor`从不阻塞。
+使用`AGENT_GUARD_MODE=monitor`，其模型字符串名称为`claude`或`anthropic`提供者的请求将按其客户端标头进行分类。当客户端不是官方代理时，会写入一行带有`tag: "AGENT_GUARD"`日志。 `warn`表示已知的第三方代理， `info`表示未知的客户端。优先级`1`：guardrail 仅读取标头，从不更改有效负载，因此它在媒体桥之前运行。 `monitor`从不阻塞。
 
 **`monitor`的限制：**
 
@@ -340,9 +340,9 @@ FU-07要求至少 98% 的质量保留和不超过 1.2 倍基线的 p95 延迟，
 1. 当目标即将被调度时，该决定是在请求解析到的提供者上做出的。涵盖了提供者别名、裸模型 ID、配额共享 ID 和每个组合目标。
 2. 它不在 Guardrail 注册表中运行，因此每个请求禁用通道不适用于它。
 3. 已知的第三方代理被拒绝。身份不明的客户端会在`monitor`中记录，并且仅在`AGENT_GUARD_STRICT=true`中被拒绝。 Claude代码和官方Anthropic SDKs是从来不拒绝的。
-4. 拒绝是HTTP 403 与`error.type` `permission_error`和`error.code` `client_agent_not_allowed`。正文是 OpenAI 风格的错误。在 Anthropic 格式请求中，它还在顶层携带`type: "error"` 。没有`Retry-After`标头，并且在任何流开始之前返回拒绝。
+4. 拒绝是HTTP 403 与`error.type` `permission_error`和`error.code` `client_agent_not_allowed`。正文是 OpenAI 风格的错误。对于 Anthropic 格式的请求，它还在顶层携带`type: "error"` 。没有`Retry-After`标头，并且在任何流开始之前返回拒绝。
 5. 拒绝并不是提供者的失败。它不会触及提供者断路器、连接冷却或模型锁定。
-6. 在组合中，将跳过被拒绝的目标并运行剩余的目标。当至少一个目标被拒绝并且没有目标通过守卫时，请求会因策略错误而失败。当顶级条目通过前缀或步骤的提供程序 ID 命名另一个已知提供程序时，组合会保留自己的错误。被`fallbackOnlyOnQuotaExhaustion`拒绝的优先目标会以同样的方式被跳过，并且不会停止组合。影子目标会被检查和记录，但它永远不会被视为越过守卫的目标。
+6. 在组合中，将跳过被拒绝的目标并运行剩余的目标。当至少一个目标被拒绝且没有目标通过守卫时，请求会因策略错误而失败。当顶级条目通过前缀或步骤的提供程序 ID 命名另一个已知提供程序时，组合会保留自己的错误。被`fallbackOnlyOnQuotaExhaustion`拒绝的优先目标会以同样的方式被跳过，并且不会停止组合。影子目标会被检查和记录，但它永远不会被视为越过守卫的目标。
 7. 当融合服务将使用的判断被拒绝时， `fusion`组合在面板运行之前失败。该判断来自组合的配置或全局组合默认值。当通过安全网重定向到达融合组合时，会运行相同的检查。
 8. 每个请求和提供者一个日志行，其中`tag: "AGENT_GUARD"`、 `warn`表示拒绝，并且字段与`monitor`相同。
 9. 发生内部错误时，防护装置无法打开。请求继续进行并记录一行`warn`行`agent guard failed open` 。
@@ -431,7 +431,7 @@ interface GuardrailContext {
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })`聚合了当前请求应跳过的护栏名称的去重复列表。有五个通道，按此顺序读取并合并到一个列表中（去重复时第一个出现的获胜）：
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` （已读取，但今天没有设置存储它）
 2. 请求正文`disabledGuardrails` （顶级）
 3. 请求体`metadata.disabledGuardrails` （仅当`metadata`是对象时）
 4. 标题`x-omniroute-disabled-guardrails`
@@ -441,13 +441,15 @@ interface GuardrailContext {
 
 值可以是字符串数组或逗号分隔的字符串；名称被修剪并标准化为小写短横线 (`pii_masker` → `pii-masker`)，并且删除空条目。结果通过`context.disabledGuardrails`传递到注册表，注册表会跳过匹配的护栏（ `results`中的`skipped: true` ）。
 
+在`block`模式中，操作员的选择获胜： `prompt-injection`从通道 2 下降到通道 5，即请求可以填充的通道。由于今天没有任何东西存储通道 1，因此每个API密钥也不例外：需要一个的服务器使用`warn`或`log`模式。在这些模式下，对于所有其他护栏，通道的工作方式如上所述。
+
 禁用列表仅影响**注册表**。提示注入`block`模式是一个强制边界：注入防护中间件（`src/middleware/promptInjectionGuard.ts`）在没有任何调用者控制的禁用列表的情况下调用`evaluatePromptInjection()` （它用来进行的死`resolveDisabledGuardrails({ body })`调用已在[#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934)中删除），因此禁用`prompt-injection`的请求在`block`模式下仍然会被拒绝。这是设计使然。禁用通道由调用者控制（请求正文、元数据、标头），调用者不得关闭操作员集 ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ) 的安全控制。 [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412)的标头联合仅更改跳过的注册表护栏；它不会让客户端绕过中间件。 v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417)中跟踪强制性的每键和每组护栏策略。请参阅[覆盖范围和限制](#coverage-and-limits)。
 
 ## 执行指令
 
 对于流经`src/sse/handlers/chat.ts`和`open-sse/handlers/chatCore.ts`每个请求（[覆盖范围和限制](#coverage-and-limits)下列出的聊天系列路由）：
 
-1. `resolveDisabledGuardrails(...)`从API键、正文和标头构建跳过列表。
+1. `resolveDisabledGuardrails(...)`从API key、body 和 headers 构建跳过列表（在`block`模式下没有来自 body 和 headers 的`prompt-injection` ）。
 2. `guardrailRegistry.runPreCallHooks(body, ctx)`按优先级升序运行护栏：
    - 禁用的护栏记录为`skipped`。
    - 每个护栏的`preCall`可以通过`modifiedPayload`重写有效负载。
@@ -467,7 +469,7 @@ interface GuardrailContext {
 | 挂钩/控制              | 运行于                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`      | `handleChat` (`src/sse/handlers/chat.ts`) 处理的请求： `/v1/chat/completions`、 `/v1/completions`、 `/v1/messages`、 `/v1/responses` （和`/v1/responses/*`）、 `/v1/relay/chat/completions`、 `/v1/providers/{provider}/chat/completions`、 `/v1/api/chat`、 `/v1/antigravity`、 `/v1beta/models/*`和Telegram聊天代理。还有仪表板测试端点`/api/guardrails/test`。预调用块返回HTTP 400。 |
-| `runPostCallHooks`     | **非流媒体**仅聊天回复 (`open-sse/handlers/chatCore/nonStreamingResponse.ts`)。流式响应永远不会到达它。                                                                                                                                                                                                                                                                                 |
+| `runPostCallHooks`     | **非流媒体**仅聊天响应 (`open-sse/handlers/chatCore/nonStreamingResponse.ts`)，以及当PII过滤器处于`block`模式 (`postCallGuardrailContext.ts`) 时的语义缓存条目。流式响应永远不会到达它。                                                                                                                                                                                                |
 | 流媒体PII              | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`)，当`PII_RESPONSE_SANITIZATION`打开时通过管道输入`streamingPipeline.ts` 。它不是护栏，因此禁用通道不会影响它。                                                                                                                                                                                                              |
 | 可逆PII保险库          | 当`PII_REDACTION_ENABLED`和`PII_REVERSIBLE_VAULT_ENABLED`开启时，请求仅由`handleChat`处理。令牌由`pii-masker`预调用铸造，并在`handleChat`出口 (`src/lib/pii/requestTokenVaultScope.ts`) 处恢复。对请求禁用`pii-masker`意味着不会生成任何内容。                                                                                                                                          |
 | 注入防护中间件（旧版） | 每个带有提示的`/v1`路线，包括聊天系列（请参阅[路线覆盖范围](#injection-guard-route-coverage--red-team-phase-8--block-d)）。仅立即注射。                                                                                                                                                                                                                                                 |
@@ -476,7 +478,7 @@ interface GuardrailContext {
 
 - **媒体、嵌入和数据路由**（`/v1/images/*`、 `/v1/embeddings`、 `/v1/audio/*`、 `/v1/videos/generations`、 `/v1/music/generations`、 `/v1/rerank`、 `/v1/search`、 `/v1/moderations`）永远不会到达注册表。那里没有PII屏蔽、凭证屏蔽或模态桥。他们唯一的检查是遗留的注入防护中间件。
 - **流式响应**没有调用后护栏：没有`pii-masker`或`credential-masker`调用后，也没有调用后阻止。仅适用流式PII变换（当`PII_RESPONSE_SANITIZATION`打开时）。流式响应中回显的凭证不会被编辑。
-- **禁用通道与中间件（根据设计）：**中间件通过自己对`evaluatePromptInjection()`的调用来评估提示注入，而不传递任何调用者控制的禁用列表。 `block`模式是调用者控制的禁用无法绕过的强制边界，包括在聊天系列路由 ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ) 上。禁用`prompt-injection`仅跳过注册表防护。
+- **禁用通道与中间件（根据设计）：**中间件通过自己对`evaluatePromptInjection()`的调用来评估提示注入，而不传递任何调用者控制的禁用列表。 `block`模式是调用者控制的禁用无法绕过的强制边界，包括在聊天家庭路由 ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ) 上。禁用`prompt-injection`仅跳过注册表防护。
 
 ### 通话后会看到什么回复
 
@@ -572,9 +574,9 @@ guardrailRegistry.register(new BudgetGuardrail());
 | 生成式       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | 警告     |
 | 数据         | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | 警告     |
 
-文本提取（`extractMessageContents`）涵盖`messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`。
+文本提取（`extractMessageContents`）涵盖`messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`。工具结果以三种请求格式读取：聊天`role: "tool"`消息、 Claude `tool_result`块和响应项（ `*_output`项的`output`字段、 `mcp_call`、 `file_search_call`、 `code_interpreter_call`；请参阅`src/shared/utils/responsesToolOutput.ts`）。
 
-**红队（每晚， `nightly-llm-security.yml`）：** Promptfoo 验证每个路由是否会阻止`INJECTION_GUARD_MODE=block`中的 OWASP-LLM 语料库； garak 运行探针（无秘密地跳过）。包含`moderations`是为了保持一致性。块模式是强制边界： `evaluatePromptInjection()`忽略中间件传递的每个请求禁用列表，因此`disabledGuardrails`会这样做**不是**从中排除一条路由（ [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ）。
+**红队（每晚， `nightly-llm-security.yml`）：** Promptfoo 验证每个路由是否会阻止`INJECTION_GUARD_MODE=block`中的 OWASP-LLM 语料库； garak 运行探测器（无秘密地跳过）。包含`moderations`是为了保持一致性。块模式是强制边界： `evaluatePromptInjection()`忽略中间件传递的每个请求禁用列表，因此`disabledGuardrails`会这样做**不是**从中排除一条路由（ [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ）。
 
 每晚工作流程（`.github/workflows/nightly-llm-security.yml`、 cron +手动调度）有两个工作：
 
