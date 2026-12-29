@@ -1,0 +1,1 @@
+- **chore(docker):** the VNC login browser now builds on `linuxserver/chromium` `version-3444baf2` (Chromium 156.0.8078.159), which replaces `version-4e17f678` ([#24576](https://github.com/cheaper-inference/OmniRoute/pull/24576))
