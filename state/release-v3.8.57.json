@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-29T22:35:52Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T22:42:46.458Z",
     "attempts": 0,
     "bisect": null,
@@ -269,7 +269,8 @@
         "author": "KeakReleaseBot",
         "labeledAt": "2026-12-29T22:05:06Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -356,17 +357,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T00:47:25.728Z",
-      "type": "land-blessed",
-      "batchId": "b166",
-      "prs": [
-        24572
-      ],
-      "sha": "cbd4170c82572bf3967c65f4693313359d122bdb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52419645561"
-    },
     {
       "at": "2026-12-29T00:47:28.175Z",
       "type": "landed",
@@ -4207,9 +4197,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52629683281"
+    },
+    {
+      "at": "2026-12-29T23:11:36.070Z",
+      "type": "checks-green",
+      "batchId": "b214",
+      "prs": [
+        24753,
+        24761,
+        24769,
+        24722,
+        24767,
+        22343,
+        24771,
+        24772,
+        24670,
+        24765,
+        23946,
+        24774
+      ],
+      "sha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52634284705"
     }
   ],
-  "updatedAt": "2026-12-29T22:45:31.968Z",
+  "updatedAt": "2026-12-29T23:12:32.095Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T22:44:43.787Z",
   "stack": [
@@ -4486,5 +4497,9 @@
       "startedAt": "2026-12-29T22:45:25.460Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T23:12:32.095Z"
+  }
 }
