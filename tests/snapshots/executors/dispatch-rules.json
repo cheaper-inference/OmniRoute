@@ -97,6 +97,11 @@
       "status": 400,
       "throws": true
     },
+    "mojeek-search": {
+      "message": "Provider \"mojeek-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "nimble-search": {
       "message": "Provider \"nimble-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,

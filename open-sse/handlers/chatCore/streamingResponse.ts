@@ -120,6 +120,7 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   markBlocked as markAccountSemaphoreBlocked,
   PIPELINE_ACCOUNT_BLOCK_MS,
@@ -180,6 +181,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
   if (result?.carry?.providerResponse && result.response?.response) {
     inheritCodexResponseFence(result.carry.providerResponse, result.response.response);
     inheritApiKeyFailureFence(result.carry.providerResponse, result.response.response);
+    inheritNoSameConnectionReplayResponse(result.carry.providerResponse, result.response.response);
   }
   return result;
 }

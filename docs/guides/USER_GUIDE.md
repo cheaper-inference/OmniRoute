@@ -1256,6 +1256,7 @@ through OpenRouter if only OpenRouter has a key.
 - `qwen/`
 - `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
 - `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (every model except `tts-ai/kokoro` needs a `voice` in the request)
 
 Supported audio formats for transcription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS output formats depend on the provider (mp3, wav, opus, pcm, mulaw).
 

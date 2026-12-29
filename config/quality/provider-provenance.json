@@ -2220,6 +2220,110 @@
         "url": "https://cloud.google.com/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "eu-jev",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://eu-jev.com",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Admitted new accounts get a single promotional credit of 5 euros.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://eu-jev.com/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "aisenseapi",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.aisense.no/free-public-api-decide-api-endpoint",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Model mode needs no key and takes 60 requests a minute and 1,000 a day from each IP address.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.aisense.no/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "laya",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://github.com/NandhaKishorM/laya",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Laya is an Apache-2.0 decisions server that each person runs on their own machine.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/NandhaKishorM/laya",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "fastgpt-cloud",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://fastgpt.io/price",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The free plan includes 100 AI credits and allows 30 requests a minute.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://doc.fastgpt.io/guide/version/cloud/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "mojeek-search",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.mojeek.com/services/search/web-search-api/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts need a bank card, and the size of the starting credit is not published.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.mojeek.com/about/legal/api-terms.html",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "iask",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://iask.ai/api",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The API is paid, from 1.20 US dollars per 1,000 answers, and no free credit is published.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://iask.ai/terms_of_use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "tts-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://tts.ai/pricing/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free accounts get 10,000 characters a month, for personal and non-commercial use only.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://tts.ai/terms/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "akashml",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://akashml.com/docs/getting-started/introduction.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The free credit is for the Playground, and an API key needs paid credit first.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://akashml.com/terms",
+        "checkedAt": "2026-12-25"
+      }
     }
   ],
   "contributorPending": [
@@ -13882,6 +13986,228 @@
         }
       ],
       "historicalGaps": []
+    },
+    "eu-jev": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://eu-jev.com/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://eu-jev.com/docs",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://eu-jev.com/docs",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "aisenseapi": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aisense.no/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aisense.no/free-public-api-decide-api-endpoint",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aisense.no/custom-apis",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "laya": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/NandhaKishorM/laya",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://nandhakishorm.github.io/laya/http-api/",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "fastgpt-cloud": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/guide/version/cloud/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/openapi/reference/chat-controller/v2-chat-completions.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/openapi/reference/chat-controller/v2-chat-completions.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "fastgpt-app", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://doc.fastgpt.io/openapi/reference/chat-controller/v2-chat-completions.md",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "mojeek-search": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.mojeek.com/about/legal/api-terms.html",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "iask": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://iask.ai/terms_of_use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.iask.ai/reference",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.iask.ai/reference",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "question", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.iask.ai/reference",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "tts-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://tts.ai/terms/",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "akashml": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/getting-started/introduction.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/api-reference/models/get-v1-models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/getting-started/introduction.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "zai-org/GLM-5.3", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moonshotai/Kimi-K3.1-Pro", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "openai/gpt-oss-120b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "openai/gpt-oss-20b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "meta-llama/Llama-3.3-70B-Instruct",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Qwen/Qwen3.6-35B-A3B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Qwen/Qwen3.8-27B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Qwen/Qwen4-35B-A3B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "Amazon-FMR/Ergo", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://akashml.com/docs/platform/models.md",
+          "checkedAt": "2026-12-25"
+        }
+      ]
     }
   }
 }
