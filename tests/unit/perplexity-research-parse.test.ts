@@ -19,6 +19,19 @@ test("a final research report is the only success", () => {
   assert.deepEqual(out.warnings, []);
 });
 
+test("the report is the same whatever line end the stream uses", () => {
+  const expected = parseResearchFrames(fixture);
+  assert.equal(expected.outcome, "success");
+  const lines = fixture.split(/\r?\n/);
+  assert.deepEqual(parseResearchFrames(lines.join("\r\n")), expected);
+  // The event name line that comes before each data line, and an end marker without data.
+  const events = lines.filter(Boolean).map((line) => `event: message\r\n${line}\r\n\r\n`);
+  const stream = `${events.join("")}event: end_of_stream\r\n\r\n`;
+  assert.deepEqual(parseResearchFrames(stream), expected);
+  // Only the line of the event itself ends with a carriage return.
+  assert.deepEqual(parseResearchFrames(stream.replaceAll("\r\n\r\n", "\r\n\n")), expected);
+});
+
 test("an ask_text answer without a final report is not a success", () => {
   const frames = [
     'data: {"status":"PENDING","final_sse_message":false,"blocks":[{"intended_usage":"ask_text","markdown_block":{"chunks":["draft only"]}}]}',
