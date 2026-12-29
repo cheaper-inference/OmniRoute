@@ -406,4 +406,17 @@ export const SEARCH_PROVIDERS = {
       "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
     serviceKinds: ["webSearch"],
   },
+  "epochal-search": {
+    id: "epochal-search",
+    alias: "epochal-search",
+    name: "Epochal",
+    icon: "travel_explore",
+    color: "#0F172A",
+    textIcon: "EP",
+    website: "https://epochal.com",
+    freeNote:
+      "$10 free credit every month on the Free Trial plan. Live Search $5/1k, Live Fetch $1/1k.",
+    authHint: "API key from https://console.epochal.com/keys (sent as x-api-key)",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
 };

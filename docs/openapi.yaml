@@ -18786,6 +18786,7 @@ paths:
                       aimlapi,
                       outcrawl,
                       fastcrw,
+                      epochal-search,
                     ]
                 format:
                   type: string

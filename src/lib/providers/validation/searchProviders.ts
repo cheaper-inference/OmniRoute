@@ -4,6 +4,7 @@
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { FetchTimeoutError } from "@/shared/utils/fetchTimeout";
 import { DEEPSEEK_SEARCH_URL } from "@omniroute/open-sse/config/deepseekSearch.ts";
+import { EPOCHAL_SEARCH_URL } from "@omniroute/open-sse/config/epochal.ts";
 import {
   dataforseoAuthorization,
   dataforseoEnvelopeStatus,
@@ -126,6 +127,16 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       redirect: "error",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ query: "DeepSeek", count: 1 }),
+    },
+  }),
+  // One-result search so a wrong key cannot pass on an unexpected empty-query answer.
+  "epochal-search": (apiKey) => ({
+    url: EPOCHAL_SEARCH_URL,
+    init: {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+      body: JSON.stringify({ query: "Epochal", num_results: 1 }),
     },
   }),
   // This endpoint checks the connection's key without running a billable tool.

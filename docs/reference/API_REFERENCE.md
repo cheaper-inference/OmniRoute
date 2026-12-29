@@ -1228,6 +1228,12 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 (per-IP rate limits). A configured key only lifts those limits; auto-select uses Keenable
 only when a key is configured.
 
+Epochal Fetch (`epochal-search`, same API key as Epochal Search) returns Markdown only (any
+other `format` is a `400`) and caps content at 100,000 characters. It sends `Cache-Control:
+max-age=0` for a fresh read and reports the final URL after redirects as `url`. A payload
+with `status: "error"` is a `502` failure. Its `402` responses fall through to the next
+fetch provider in auto-select.
+
 | Method | Path            | Description                                               |
 | ------ | --------------- | --------------------------------------------------------- |
 | POST   | `/v1/web/fetch` | Fetch/scrape a URL — body validated by `v1WebFetchSchema` |
