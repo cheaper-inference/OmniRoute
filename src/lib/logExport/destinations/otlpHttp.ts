@@ -507,6 +507,7 @@ export const otlpHttpDestination: LogExportDestinationType<OtlpHttpConfig> = {
   labelFallback: "OTLP/HTTP traces",
   descriptionFallback: "Call logs to an OpenTelemetry backend, optionally mapped to Langfuse.",
   secretFields: ["headers", "identitySalt"],
+  delivery: { addressField: "endpoint", secretFields: ["headers"] },
   configSchema: otlpHttpConfigSchema,
   initializeConfig: (config) => ({
     ...config,
