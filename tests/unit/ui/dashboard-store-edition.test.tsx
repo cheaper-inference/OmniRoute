@@ -238,7 +238,6 @@ describe.each([true, false])("dashboard with Store edition = %s", (storeEdition)
       <AntigravityToolCard
         tool={{ id: "antigravity", name: "Antigravity" }}
         isExpanded
-        baseUrl="http://localhost:20128"
         apiKeys={[]}
         activeProviders={[]}
         hasActiveProviders

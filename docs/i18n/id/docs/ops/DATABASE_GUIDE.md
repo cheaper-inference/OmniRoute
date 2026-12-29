@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Enkripsi Data Tersimpan
+## Enkripsi Saat Istirahat
 
-Kolom sensitif (kunci API, token OAuth, string koneksi) dienkripsi saat disimpan menggunakan **AES-256-GCM**.
+Bidang sensitif (kunci API, token OAuth, string koneksi) dienkripsi saat tidak aktif menggunakan**AES-256-GCM** .
 
 ### Cara Kerjanya
 
 ```ts
-// src/lib/db/encryption.ts (disederhanakan)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Tempat Penggunaannya
+### Dimana Ini Digunakan
 
 - `provider_connections.api_key` — dienkripsi pada tingkat aplikasi
 - `provider_connections.access_token`, `refresh_token`, `id_token` — dienkripsi pada tingkat aplikasi
-- Entri `key_value` dengan `namespace = "secrets"` — dienkripsi pada tingkat aplikasi
-- `proxy_registry.auth` — dienkripsi pada tingkat aplikasi (jika ada)
+- entri `key_value` dengan `namespace = "secrets"` — dienkripsi pada tingkat aplikasi
+- `proxy_registry.password` — dienkripsi pada tingkat aplikasi
+- `webhooks.secret` — dienkripsi pada tingkat aplikasi (kunci yang digunakan untuk membuat tanda tangan webhook)
+
+Kata sandi proxy dan rahasia webhook dienkripsi ketika disimpan dengan `STORAGE_ENCRYPTION_KEY` set. Baris yang disimpan sebelum kunci disetel tidak ditulis ulang saat startup: baris tersebut tetap berupa teks biasa sampai diedit dan disimpan lagi, dan sementara itu tetap berfungsi. Untuk mengenkripsi baris lama, buka proxy atau webhook di dasbor dan simpan lagi.
 
 ### Kunci Enkripsi
 
-Kunci enkripsi diturunkan dari sebuah **frasa sandi** (ditetapkan melalui variabel lingkungan `STORAGE_ENCRYPTION_KEY`) dan sebuah **salt** (disimpan di DB). Keduanya diperlukan untuk mendekripsi data.
+Kunci enkripsi berasal dari a** frasa sandi** (diatur melalui `STORAGE_ENCRYPTION_KEY` env var) dan a** garam** (disimpan di DB). Keduanya diperlukan untuk mendekripsi data.
 
 ```bash
-# Buat frasa sandi yang aman
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Tetapkan di .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Penting**: Kehilangan kunci enkripsi berarti kehilangan akses ke seluruh data terenkripsi. **Cadangkan kunci secara terpisah dari basis data**.
+> **Kritis** : Kehilangan kunci enkripsi berarti kehilangan akses ke semua data terenkripsi.** Cadangkan kunci secara terpisah dari database** .
 
-### Data yang TIDAK Dienkripsi
+### Apa itu NOT Terenkripsi
 
-Demi alasan performa, data berikut disimpan dalam bentuk teks biasa:
+Untuk alasan kinerja, berikut ini disimpan dalam teks biasa:
 
 - Nama tampilan penyedia
-- Definisi model (sudah tersedia untuk publik)
+- Definisi model (sudah bersifat publik)
 - Aturan perutean
-- Catatan penggunaan (tanpa PII)
+- Catatan penggunaan (tidak ada PII)
 
 ---
 

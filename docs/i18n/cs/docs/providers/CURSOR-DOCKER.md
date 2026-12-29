@@ -85,16 +85,9 @@ Okna obvykle obsahují položky **Total**, **Auto + Composer** a **API**. Pokud
 se limity zobrazují jako prázdné, znovu spusťte **Login with Cursor** nebo znovu importujte tokeny
 (samotný import z IDE již není vyžadován).
 
-## Prázdné odpovědi / vyčerpaný limit
+## Prázdné otáčky / mimo provoz
 
-Když Cursor přijme požadavek Run, ale nevrátí žádný text asistenta (což je běžné při
-vyčerpání limitu prémiového využití), OmniRoute zobrazí použitelnou chybu **429** (s informacemi
-o kvótě) nebo **502** s pokyny — nikoli pouze „Poskytovatel vrátil prázdný obsah“. Selhání
-streamování, například `not_found: AI Model Not Found` (vyčerpané okno využití), jsou
-klasifikována jako **překročení limitu požadavků / využití Cursoru** a tato zpráva zůstane
-zachována v celé SSE pipeline (sdílená ochrana proti prázdnému streamu nepřepíše již
-odeslanou chybu). Zkontrolujte Provider Limits, vyzkoušejte model **`auto`** nebo zvyšte
-limity plánu Cursoru.
+Když Cursor přijme běh, ale nevrátí žádný text asistenta (běžné, když je vyčerpáno prémiové využití nebo plán neobsahuje model), OmniRoute zobrazí akci** 429** (kvóty) nebo a** 404** s naváděním — není holé „Poskytovatel vrátil prázdný obsah“. 404 je určeno pro toto připojení a model (krátké uzamčení modelu), takže ostatní modely Cursor pokračují ve směrování a jistič poskytovatele se nevypne. Selhání streamování, jako je `not_found: AI Model Not Found` (vyčerpané okno použití), jsou klasifikovány jako** Překročen limit rychlosti/použití Cursor** a ponechat tuto zprávu v kanálu SSE (sdílená ochrana prázdného toku nepřepíše již vyslanou chybu). Zkontrolujte limity poskytovatele, vyzkoušejte model**`auto`** nebo zvýšit limity plánu Cursor.
 
 ## Verze klienta (bez grafického rozhraní)
 

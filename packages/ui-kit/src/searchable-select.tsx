@@ -42,6 +42,8 @@ export interface SearchableSelectProps {
   options: SearchableSelectOption[];
   label?: string;
   placeholder?: string;
+  /** Decorative icon before the trigger text. The icon of the selected option replaces it. */
+  leadingIcon?: ReactNode;
   searchPlaceholder?: string;
   emptyMessage?: string;
   disabled?: boolean;
@@ -66,7 +68,7 @@ export interface SearchableSelectProps {
 /** Single selection with searchable labels, descriptions, and aliases. */
 export function SearchableSelect({
   id, value, onValueChange, options, label = "Choose an option",
-  placeholder = "Select…", searchPlaceholder = "Search options…",
+  placeholder = "Select…", leadingIcon, searchPlaceholder = "Search options…",
   emptyMessage = "No matching options", disabled, className,
   variant = "capsule", align = "start", modal = false, optionLayout = "default", action, filter = matchesEveryWord,
 }: SearchableSelectProps) {
@@ -79,6 +81,7 @@ export function SearchableSelect({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const selected = options.find((option) => option.value === value);
+  const triggerIcon = selected?.icon ?? leadingIcon;
   const matches = query.trim() === "" ? options : options.filter((option) => filter(query, option));
   const actionOption: SearchableSelectOption | undefined = action ? {
     value: `${listId}-action`, label: action.label, icon: action.icon, disabled: action.disabled,
@@ -157,7 +160,7 @@ export function SearchableSelect({
             event.preventDefault(); changeOpen(true);
           }
         }}>
-        {selected?.icon && <span className="ci-searchable-select__icon" aria-hidden="true">{selected.icon}</span>}
+        {triggerIcon && <span className="ci-searchable-select__icon" aria-hidden="true">{triggerIcon}</span>}
         <span className="ci-searchable-select__label">{selected?.label ?? placeholder}</span>
         {optionLayout === "model" && selected?.trailingLabel && <small className="ci-searchable-select__trailing">{selected.trailingLabel}</small>}
         <ChevronDown aria-hidden="true" size={16} />

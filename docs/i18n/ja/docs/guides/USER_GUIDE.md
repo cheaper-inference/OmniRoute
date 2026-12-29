@@ -593,28 +593,29 @@ post_install() {
 
 ### 環境変数
 
-| 変数                                    | デフォルト                 | 説明                                                                                                                              |
-| --------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(自動生成)_               | JWT署名シークレット—最初の実行時に自動生成され、 `server.env`に保持されます。データディレクトリが一時的な場合は明示的に設定します |
-| `INITIAL_PASSWORD`                      | _(未設定)_                 | 初回ログインパスワード。 npm/sourceインストールは`CHANGEME`で始まります。それを置き換えます。未設定: オンボーディング ウィザード  |
-| `DATA_DIR`                              | `~/.omniroute`             | データディレクトリ (データベース、使用状況、ログ)                                                                                 |
-| `PORT`                                  | フレームワークのデフォルト | サービスポート (例では`20128` )                                                                                                   |
-| `HOSTNAME`                              | フレームワークのデフォルト | バインドホスト (Dockerデフォルトは`0.0.0.0`)                                                                                      |
-| `NODE_ENV`                              | 実行時のデフォルト         | デプロイ用に`production`を設定する                                                                                                |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`   | パブリックベースURLダッシュボードに表示され、サーバーに公開されます (従来の`BASE_URL`を置き換えます)                              |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`    | クラウド同期エンドポイント ベースURL (従来の`CLOUD_URL`を置き換える)                                                              |
-| `API_KEY_SECRET`                        | _(自動生成)_               | 生成されたAPIキーのHMACシークレット—最初の実行時に自動生成され、 `server.env`に保持されます                                       |
-| `REQUIRE_API_KEY`                       | `false`                    | `/v1/*`に Bearer APIキーを強制する                                                                                                |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                    | 認証されたダッシュボード ユーザーが、保存されている完全なAPIキー値をオンデマンドで公開できるようにする                            |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                       | キャッシュされたプロバイダー制限データのサーバー側の更新頻度。 UI更新ボタンは依然として手動同期をトリガーします                   |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                    | writes/import/restoreの前に自動SQLiteスナップショットを無効にします。手動バックアップは引き続き機能します                         |
-| `APP_LOG_TO_FILE`                       | `true`                     | アプリケーションと監査ログのディスクへの出力を有効にします。                                                                      |
-| `AUTH_COOKIE_SECURE`                    | `false`                    | `Secure`認証 Cookie を強制する ( HTTPSリバース プロキシの背後)                                                                    |
-| `CLOUDFLARED_BIN`                       | 設定を解除する             | 管理されたダウンロードの代わりに既存の`cloudflared`バイナリを使用する                                                             |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                    | 管理されたクイック トンネルのトランスポート (`http2`、 `quic`、または`auto`)                                                      |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                      | MBのNode.jsヒープ制限                                                                                                             |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                       | プロンプト キャッシュ エントリの最大数                                                                                            |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                      | セマンティック キャッシュ エントリの最大数                                                                                        |
+| 変数                                           | デフォルト                                             | 説明                                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                   | _(自動生成)_                                           | JWT署名シークレット—最初の実行時に自動生成され、 `server.env`に保持されます。データディレクトリが一時的な場合は明示的に設定します    |
+| `INITIAL_PASSWORD`                             | _(未設定)_                                             | 初回ログインパスワード。 Empty in `.env.example`, so npm/source installs start without one and the onboarding wizard asks for it     |
+| `DATA_DIR`                                     | `~/.omniroute`                                         | データディレクトリ (データベース、使用状況、ログ)                                                                                    |
+| `PORT`                                         | フレームワークのデフォルト                             | サービスポート (例では`20128` )                                                                                                      |
+| `HOSTNAME`                                     | フレームワークのデフォルト                             | バインドホスト (Dockerデフォルトは`0.0.0.0`)                                                                                         |
+| `NODE_ENV`                                     | 実行時のデフォルト                                     | デプロイ用に`production`を設定する                                                                                                   |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                               | パブリックベースURLダッシュボードに表示され、サーバーに公開されます (従来の`BASE_URL`を置き換えます)                                 |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                | クラウド同期エンドポイント ベースURL (従来の`CLOUD_URL`を置き換える)                                                                 |
+| `API_KEY_SECRET`                               | _(自動生成)_                                           | 生成されたAPIキーのHMACシークレット—最初の実行時に自動生成され、 `server.env`に保持されます                                          |
+| `REQUIRE_API_KEY`                              | `false`                                                | `/v1/*`に Bearer APIキーを強制する                                                                                                   |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                | 認証されたダッシュボード ユーザーが、保存されている完全なAPIキー値をオンデマンドで公開できるようにする                               |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                   | キャッシュされたプロバイダー制限データのサーバー側の更新頻度。 UI更新ボタンは依然として手動同期をトリガーします                      |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`に続きます)_ | キャッシュされたプロバイダーのサーバー側の更新頻度は、API キー (非 OAuth) 接続のデータを制限します。 unset はOAuth間隔の後に続きます |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                | writes/import/restoreの前に自動SQLiteスナップショットを無効にします。手動バックアップは引き続き機能します                            |
+| `APP_LOG_TO_FILE`                              | `true`                                                 | アプリケーションと監査ログのディスクへの出力を有効にします。                                                                         |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                | `Secure`認証 Cookie を強制する ( HTTPSリバース プロキシの背後)                                                                       |
+| `CLOUDFLARED_BIN`                              | 設定を解除する                                         | 管理されたダウンロードの代わりに既存の`cloudflared`バイナリを使用する                                                                |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                | 管理されたクイック トンネルのトランスポート (`http2`、 `quic`、または`auto`)                                                         |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                  | MBのNode.jsヒープ制限                                                                                                                |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                   | プロンプト キャッシュ エントリの最大数                                                                                               |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                  | セマンティック キャッシュ エントリの最大数                                                                                           |
 
 環境変数の完全なリファレンスについては、 [README](../README.md)参照してください。
 
@@ -651,7 +652,7 @@ post_install() {
 
 **xAI (`xai/`)** — Grokネイティブ: `xai/grok-4.3`、 `xai/grok-4.20-multi-agent-0309`、 `xai/grok-4.20-0309-reasoning`、 `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
+**Mistral (`mistral/`)** — EU ホスト: `mistral/mistral-large-latest`、 `mistral/mistral-medium-3-5` (2027-04-30 に廃止; `mistral/mistral-large-4`を使用)、 `mistral/mistral-small-latest`、 `mistral/codestral-latest` (Mistral 2026-12-31 に Codestral を廃止; OmniRouteその日から 410 で拒否)
 
 **パープレキシティ (`pplx/`)** —検索拡張: `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
 
@@ -719,6 +720,12 @@ curl -X POST http://localhost:20128/api/provider-models \
 - OpenRouterおよびOpenAI/Anthropic-compatibleプロバイダーはから管理されます**利用可能なモデル**のみ。手動による追加、インポート、および自動同期はすべて同じ利用可能なモデルのリストに含まれるため、これらのプロバイダー用の個別のカスタム モデル セクションはありません。
 - の**カスタムモデル**このセクションは、管理された利用可能なモデルのインポートを公開しないプロバイダーを対象としています。
 
+### カスタムメッセージエンドポイントを備えた組み込みのAnthropic
+
+組み込みのメッセージを送信するには**Anthropic**ゲートウェイを介した API キー接続、接続を編集し、選択します**詳細: ベースURLをオーバーライドします。**をクリックし、ゲートウェイの完全なメッセージ エンドポイント (例: `https://gateway.example/v1/messages?deployment=blue`を入力します。 OmniRouteそのURLリクエストと接続チェックに使用します。 クエリに`beta`パラメータがない場合にのみ`beta=true`を追加し、クエリの残りの部分は記述されたままにするため、署名付きURL機能し続けます。 A URL that does not parse, or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+
+エンドポイントはAPIキーのみに適用されます。この接続上のClaude OAuthトークン (`sk-ant-oat…`) は、 Anthropic独自のエンドポイントを保持します。セットアップ トークンはClaudeコード プロバイダーに属します。 [`claude setup-token`トークンを使用したClaudeコード」を](../providers/CLAUDE_CODE_SETUP_TOKEN.md)参照してください。
+
 ### カスタム OpenAI 互換プロバイダー
 
 OpenAI API (セルフホスト型プロキシ、 vLLM、サードパーティ アグリゲータ) を話すゲートウェイは、独自のプロバイダー ノードとして追加できます。
@@ -748,10 +755,12 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (整数、1 ～ 1024) —ゲートウェイが長いツール名を拒否するOpenAIチャット形式と互換性のある接続の場合。長い名前は短いエイリアスとして送信され、応答で復元されます。 OpenAI、 Azure OpenAI、 Azure AI Foundry、 Mistral、 NVIDIA、 OpenCode Zen/Goおよび Muse Code は、設定なしで 64 文字を超えるエイリアス名をすでに使用しています。接続値は、Azure OpenAI / Azure AI Foundry のデフォルト (より厳格なゲートウェイの背後にある Azure 接続) を置き換え、カスタム互換ノードの制限を設定します。 OpenAI、 Mistral、 NVIDIA、 OpenCode Zen/Goおよび Muse コードはレジストリ制限を維持し、無視します。
 - `quotaEndpoint` —ゲートウェイのquota/creditsエンドポイント。ダッシュボード クォータ ストリップおよびクォータ対応ルーティング用に読み取ります。 OpenAI と Anthropic 互換の接続の両方で動作します。完全な形状は`open-sse/services/usage/openaiCompatible.ts`に文書化されています。
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control` markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or Anthropic-compatible proxies. デフォルトではオフになっています。 OpenAI 互換の接続では、ダッシュボードにもそれが表示されます。**キャッシュ制御パススルー**[接続の追加] ダイアログと [接続の編集] ダイアログで。 このオプションだけでは十分ではありません。 と**クライアントキャッシュ制御**自動 (デフォルト) の場合、マーカーはClaudeコード要求に対してのみ保持され、以下の例のように接続で`cache.supportsPromptCaching` `true`に設定された場合にのみ保持されます。 すべてのクライアントに対してそれらを保持するには、選択します**常に保存する**その代わり。 `PUT` `cache`オブジェクト全体を置き換えるので、両方のキーを送信します。
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -1138,7 +1147,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **テキスト読み上げ (`POST /v1/audio/speech`)**プロバイダー:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI 2027 年 1 月 6 日に音声モデルを停止します)
 - `hyperbolic/`
 - `deepgram/` (オーラ)
 - `nvidia/` (カササギTTS)
@@ -1199,15 +1208,15 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 OmniRoute には、接続されたすべてのプロバイダーから各リクエストに最適なモデルを選択する、**スコア駆動型の自動ルーター**が搭載されています。管理が必要なコンボはありません。`auto/*` プレフィックスのいずれかを指定してリクエストを送信するだけで、OmniRoute がその場で仮想コンボを構築し、レイテンシ、コスト、成功率、コンテキスト適合度、タスクに対するモデルの適性、直近の失敗、クォータ、サーキットブレーカーの状態に基づいて候補をスコアリングします。
 
-| プレフィックス | 最適化対象                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| `auto`         | バランスの取れたデフォルト（レイテンシ × コスト × 成功率）                                           |
-| `auto/coding`  | コーディングタスク：Claude、GPT-5、GLM、Kimi、Qwen Coder、DeepSeek のコーディングモデルを優先        |
-| `auto/cheap`   | 最低の $/token。レイテンシの増加を許容                                                               |
-| `auto/fast`    | 最低レイテンシ。コストは無視                                                                         |
-| `auto/offline` | ローカル専用プロバイダー（Ollama、vLLM、llama.cpp）。エアギャップ環境に有用                          |
-| `auto/smart`   | 推論品質を最優先（Opus、GPT-5 xhigh、R1、GLM 5.1 reasoning）                                         |
-| `auto/lkgp`    | 「最後に正常動作したプロバイダー」— 最後に成功したプロバイダーに固定し、その後ルールへフォールバック |
+| プレフィックス | 最適化                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | バランスの取れたデフォルト (レイテンシ×コスト×成功率)                                                                                                          |
+| `auto/coding`  | コーディングタスク: Claude、 GPT-5、 GLM、 Kimi、 Qwen Coder、 DeepSeek coder を優先します。                                                                   |
+| `auto/cheap`   | トークンあたりの最低額、より高いレイテンシーを許容                                                                                                             |
+| `auto/fast`    | コストを無視した最小のレイテンシ                                                                                                                               |
+| `auto/offline` | クォータとレート制限のヘッドルーム (`offline-friendly`パック) を優先します。ローカルのみではありません: リクエストは接続されているプロバイダーに送信されます。 |
+| `auto/smart`   | 品質優先の推論 (Opus、 GPT-5 xhigh、R1、 GLM 5.1 推論)                                                                                                         |
+| `auto/lkgp`    | 「最後に正常に動作したプロバイダー」 —最後に成功したプロバイダーにピン留めし、ルールにフォールバックします。                                                   |
 
 例：
 

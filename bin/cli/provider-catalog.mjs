@@ -2,13 +2,21 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const CLI_DIR = dirname(fileURLToPath(import.meta.url));
+function safeModuleDir(moduleUrl) {
+  try {
+    return dirname(fileURLToPath(moduleUrl));
+  } catch {
+    return process.argv[1] ? dirname(resolve(process.argv[1])) : process.cwd();
+  }
+}
+
+const CLI_DIR = safeModuleDir(import.meta.url);
 const DEFAULT_ROOT_DIR = join(CLI_DIR, "..", "..");
 
 export const COMMON_PROVIDERS = [
   { id: "openai", name: "OpenAI" },
   { id: "anthropic", name: "Anthropic" },
-  { id: "google", name: "Google AI" },
+  { id: "gemini", name: "Google AI" },
   { id: "openrouter", name: "OpenRouter" },
   { id: "groq", name: "Groq" },
   { id: "mistral", name: "Mistral" },

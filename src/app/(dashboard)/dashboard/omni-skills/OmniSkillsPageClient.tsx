@@ -12,6 +12,7 @@ import Modal from "@/shared/components/Modal";
 import Textarea from "@/shared/components/Textarea";
 import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
 import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import type { SkillsProvider } from "@/lib/skills/providerSettings";
 import { OmniSkillsList } from "./components/OmniSkillsList";
@@ -188,10 +189,10 @@ export function OmniSkillsPageClient(): JSX.Element {
       } else {
         setInstallStatus({
           type: "error",
-          message:
-            (data as { error?: string; message?: string }).error ||
-            (data as { error?: string; message?: string }).message ||
-            t("installError"),
+          message: extractApiErrorMessage(
+            data,
+            (data as { message?: string }).message || t("installError")
+          ),
         });
       }
     } catch (err) {
@@ -241,7 +242,7 @@ export function OmniSkillsPageClient(): JSX.Element {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Page title (lote 7 pendência 12): the shell title hides when a PageHeader is present. */}
+      {/* Page title (batch 7, pending item 12): the shell title hides when a PageHeader is present. */}
       <PageHeader
         compact
         title={tSidebar("omniSkills")}

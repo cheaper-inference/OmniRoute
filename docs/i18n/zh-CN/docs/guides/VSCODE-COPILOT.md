@@ -12,13 +12,13 @@
 | **安装（打开VSX）** | [开放VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) —需要兼容的语言模型提供者和聊天APIs           |
 | **来源/问题**       | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)               |
 | **需要**            | VS代码 1.104 + （1.122 +无需GitHub登录或Copilot计划即可使用）                                                    |
-| **当前版本**        | 两家商店均发布OmniCopilot v1.5.3（2026-11-29 发布）                                                              |
+| **当前版本**        | 两家商店均发布OmniCopilot v1.5.5（2026-12-13 发布）                                                              |
 
 将快照存储在**2026-12-02 ( UTC)** ，当前版本：** 54,469 市场安装**和**23,856 次开放式VSX下载**。这些是不同的商店指标，而不是合并的用户数量。来源： [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)和[Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) 。
 
 Open VSX可用性本身并不与使用该注册表的每个编辑器建立兼容性。检查编辑器的聊天和语言模型API支持。
 
-> **VS代码 1.122 +中的BYOK聊天不需要Copilot订阅。**配置提供者后， Microsoft支持聊天、工具和MCP无需GitHub登录。在VS Code 1.104–1.121 上，扩展仍然有效，但VS Code 需要已登录的Copilot计划。内联建议和基于嵌入的功能位于提供者API之外，但仍然需要Copilot； Copilot Business/Enterprise管理员可以通过策略禁用第三方模型提供者；分叉仅在实现了 chat-provider API时才显示模型。上游提供者的使用仍然会产生费用。请参阅[VS Code 1.122 发行说明](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in)和[语言模型指南](https://code.visualstudio.com/docs/agent-customization/language-models)。
+> **VS代码 1.122 +中的BYOK聊天不需要Copilot订阅。**配置提供者后， Microsoft支持聊天、工具和MCP无需GitHub登录。在VS Code 1.104–1.121 上，扩展仍然有效，但VS Code 需要已登录的Copilot计划。内联建议和基于嵌入的功能位于提供者API之外，但仍然需要Copilot； Copilot Business/Enterprise管理员可以通过策略禁用第三方模型提供者；仅当 fork 实现了 chat-provider API时，它才会显示模型。上游提供者的使用仍然会产生费用。请参阅[VS Code 1.122 发行说明](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in)和[语言模型指南](https://code.visualstudio.com/docs/agent-customization/language-models)。
 
 ---
 

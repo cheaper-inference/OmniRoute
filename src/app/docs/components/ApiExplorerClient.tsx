@@ -36,7 +36,7 @@ const METHOD_TONES: Record<string, "success" | "info" | "warning" | "error" | "d
 const EXAMPLE_BODIES: Record<string, string> = {
   "/api/v1/chat/completions": JSON.stringify(
     {
-      model: "openai/gpt-4o-mini",
+      model: "openai/gpt-6-luna",
       messages: [{ role: "user", content: "Hello!" }],
       stream: true,
     },
@@ -54,7 +54,7 @@ const EXAMPLE_BODIES: Record<string, string> = {
     2
   ),
   "/api/v1/responses": JSON.stringify(
-    { model: "openai/gpt-4o-mini", input: "What is OmniRoute?" },
+    { model: "openai/gpt-6-luna", input: "What is OmniRoute?" },
     null,
     2
   ),
@@ -91,7 +91,7 @@ const EXAMPLE_BODIES: Record<string, string> = {
   ),
   "/api/v1/audio/transcriptions": "",
   "/api/v1/audio/speech": JSON.stringify(
-    { model: "openai/tts-1", input: "Hello world", voice: "alloy" },
+    { model: "<provider>/<tts-model>", input: "Hello world", voice: "alloy" },
     null,
     2
   ),

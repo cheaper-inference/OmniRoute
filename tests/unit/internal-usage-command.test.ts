@@ -529,3 +529,33 @@ test("handleInternalUsageCommand ignores normal prompts", async () => {
 
   assert.equal(response, null);
 });
+
+test("handleInternalUsageCommand reads the key of a path-token endpoint", async () => {
+  const { withPathTokenApiKey } = await import("../../src/lib/vscode/tokenizedRequest.ts");
+  for (const authorization of [undefined, "token client-session-token"]) {
+    const seen: string[] = [];
+    const response = await handleInternalUsageCommand(
+      withPathTokenApiKey(
+        new Request("http://localhost/api/v1/vscode/sk-path/chat/completions", {
+          method: "POST",
+          headers: authorization ? { Authorization: authorization } : {},
+        })
+      ),
+      { model: "claude-opus-4-8", messages: [{ role: "user", content: "@@om-usage" }] },
+      {
+        isValidApiKey: async (key: string) => {
+          seen.push(key);
+          return true;
+        },
+        getApiKeyMetadata: async () => ({ id: "key-path", allowUsageCommand: false }),
+        now: () => NOW,
+        getProviderConnectionById: async () => null,
+        getProviderConnections: async () => [],
+        getProviderLimitsCache: () => null,
+        getAllProviderLimitsCache: () => ({}),
+      }
+    );
+    assert.equal(response?.status, 200);
+    assert.deepEqual(seen, ["sk-path"]);
+  }
+});

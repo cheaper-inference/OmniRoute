@@ -1,9 +1,7 @@
 "use client";
 
-import Card from "@/shared/components/Card";
-import Toggle from "@/shared/components/Toggle";
-
 import { useTranslations } from "next-intl";
+import { ApiKeyPermissionToggle } from "./ApiKeyPermissionToggle";
 
 /**
  * Per-key access to the built-in `auto/*` combos, used by the API key
@@ -23,18 +21,11 @@ export function ApiKeyAutoCombosToggle({
   const tSettings = useTranslations("settings");
 
   return (
-    <Card.Section className="flex items-start justify-between gap-3">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-text-main">{tSettings("autoCombosTitle")}</p>
-        <p className="text-xs text-text-muted">{tSettings("autoCombosDesc")}</p>
-      </div>
-      <Toggle
-        size="sm"
-        className="shrink-0"
-        checked={enabled}
-        onChange={() => onToggle()}
-        ariaLabel={tSettings("autoCombosTitle")}
-      />
-    </Card.Section>
+    <ApiKeyPermissionToggle
+      title={tSettings("autoCombosTitle")}
+      description={tSettings("autoCombosDesc")}
+      enabled={enabled}
+      onToggle={onToggle}
+    />
   );
 }

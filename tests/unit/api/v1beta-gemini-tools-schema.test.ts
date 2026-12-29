@@ -71,11 +71,14 @@ test("falls back to an empty object schema when neither is present", () => {
 
 test("converts multiple declarations across entries and skips entries without any", () => {
   const schemaB = { type: "object", properties: { x: { type: "integer" } }, required: ["x"] };
-  const tools = convert([
+  const all = convert([
     { functionDeclarations: [{ name: "one" }, { name: "two", parametersJsonSchema: schemaB }] },
     { googleSearch: {} },
     { functionDeclarations: [{ name: "three", parameters: schemaB }] },
   ]);
+  // googleSearch is not a function declaration: it becomes the internal web_search tool.
+  const tools = all.filter((t) => t.type === "function");
+  assert.equal(all.length - tools.length, 1);
   assert.deepEqual(
     tools.map((t) => t.function.name),
     ["one", "two", "three"]

@@ -344,7 +344,7 @@ export function sortProviderEntriesByName<TProvider>(
   return [...entries].sort((a, b) => {
     const nameCompare = compareTr(getProviderSortLabel(a), getProviderSortLabel(b));
     if (nameCompare !== 0) return nameCompare;
-    return a.providerId.localeCompare(b.providerId); // teknik sıralama: ASCII kasıtlı
+    return a.providerId.localeCompare(b.providerId); // technical sort: ASCII is intentional
   });
 }
 
@@ -355,6 +355,10 @@ export function sortProviderEntriesByName<TProvider>(
  * alphabetical order established above. Presentation-only: this must never
  * influence routing/fallback order, only how the dashboard's provider category
  * grids are sorted.
+ *
+ * Within the unranked partition, configured providers (stats.total > 0) are shown
+ * before unconfigured ones so the operator's active connections stay near the top
+ * of each category grid. The featured group keeps its fixed rank order unchanged.
  */
 export function sortProviderEntriesFeaturedFirst<TProvider>(
   entries: ProviderEntry<TProvider>[]
@@ -374,7 +378,17 @@ export function sortProviderEntriesFeaturedFirst<TProvider>(
       (getFeaturedProviderRank(a.providerId) as number) -
       (getFeaturedProviderRank(b.providerId) as number)
   );
-  return [...ranked, ...rest];
+
+  const pinConfiguredFirst = <T>(arr: ProviderEntry<T>[]): ProviderEntry<T>[] => {
+    const configured: ProviderEntry<T>[] = [];
+    const unconfigured: ProviderEntry<T>[] = [];
+    for (const entry of arr) {
+      (Number(entry.stats?.total || 0) > 0 ? configured : unconfigured).push(entry);
+    }
+    return [...configured, ...unconfigured];
+  };
+
+  return [...ranked, ...pinConfiguredFirst(rest)];
 }
 
 export function buildProviderEntries<TProvider = Record<string, unknown>>(

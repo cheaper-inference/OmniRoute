@@ -4,11 +4,21 @@
 
 ---
 
-Relays (Vercel, Deno, Cloudflare) beëindigen de upstreamverbinding op een
-serverloze backend, zodat OmniRoute uitgaand verkeer vanuit een stabiele regio kan verzenden terwijl
-de API-sleutel van de provider aan de serverzijde blijft. Dit document behandelt de twee foutmodi
-waarmee beheerders in productie te maken krijgen en de herstelprocedures die OmniRoute
-voor elk daarvan biedt.
+Relays (Vercel, Deno, Cloudflare) beëindigen de upstream-verbinding op een serverloze backend, zodat OmniRoute kan uitgaan van een stabiele regio terwijl de API -sleutel van de provider aan de serverzijde behouden blijft. Dit document behandelt lokale referentieverificatie, directe Cloudflare challengediagnose en herstelpaden.
+
+## Controleer eerst de geselecteerde rij
+
+In** Instellingen → Proxypool** , zoek het eindpunt dat door uw toewijzing wordt gebruikt en klik op** Test** (`POST /api/settings/proxy/test` met `proxyId`). Wanneer `proxyId` wordt opgegeven, worden de opgeslagen host-, type- en server-side referenties samen uit de database omgezet in plaats van dat door de beller opgegeven velden de bestemming overschrijven.
+
+| Vinden                                   | Betekenis / `authStatus`                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Verificatie ontbreekt of is gemaskeerd   | Lege of geredigeerde (`***`) waarde — `authStatus: "missing"` voordat contact wordt opgenomen met het relais.                                                      |
+| Kan niet lokaal decoderen                | Opgeslagen `relayAuthEnc` kan niet worden gedecodeerd met `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` voordat contact wordt opgenomen met het relais. |
+| Relay heeft zijn inloggegevens afgewezen | Cloudflare Werknemer verwierp de directe, doelvrije uitdaging (`x-omniroute-relay-check`) met `401` — `authStatus: "rejected"`.                                    |
+| Relay accepteerde zijn geloofsbrieven    | Cloudflare Worker slaagde voor de directe uitdaging (`204`) — `authStatus: "accepted"` (401/403 kwam van hostingbeleid of upstream).                               |
+| Onbekende herkomst van een 401 of 403    | Er is geen uitdagingsbewijs geretourneerd (bijvoorbeeld oudere werknemer, Deno, Vercel) — `authStatus: "unknown"`.                                                 |
+
+Bijgewerkte Cloudflare Workers binden het relay-geheim via de Worker `secret_text` die `OMNIROUTE_RELAY_AUTH` bindt in plaats van het token in de geüploade scripttekst in te sluiten, en beantwoorden een directe doelvrije `GET` sonde met `x-omniroute-relay-check`.
 
 ## Hoe relay-authenticatie wordt opgeslagen
 
@@ -24,28 +34,17 @@ zodat de relay ook na herstarts blijft werken.
 
 ## Foutmodus 1 — niet-ontsleutelbaar token na sleutelrotatie
 
-**Symptoom:** relays die eerder werkten, retourneren nu upstream `401`-/
-authenticatiefouten nadat `STORAGE_ENCRYPTION_KEY` is geroteerd in een omgeving
-of secretmanager. De opgeslagen `relayAuthEnc`-blob kan niet meer worden
-ontsleuteld, waardoor `extractRelayAuth` een lege tekenreeks retourneert en de relay
-geen authenticatie meestuurt.
+**Symptoom:** relais die voorheen werkten, retourneren nu upstream `401`/auth-fouten na een omgevings- of geheimmanagerrotatie van `STORAGE_ENCRYPTION_KEY`. De opgeslagen `relayAuthEnc` blob kan niet langer worden ontsleuteld, dus `extractRelayAuth` retourneert de lege tekenreeks en het relais verzendt geen auth.
 
-**Herstel — ter plaatse repareren (zonder herimplementatie):**
+**Herstel — reparatie aanwezig (geen herimplementatie):**
 
-1. Open **Settings → Proxy Pool**.
-2. Relayrijen waarvan de authenticatie ontbreekt, tonen een gele badge `auth missing` en de
-   knop **Repair**.
-3. Klik op **Repair**. OmniRoute roept
-   `POST /api/settings/proxies/[id]/repair-relay` aan, waarmee:
-   - `relayAuthEnc` wordt ontsleuteld met de **huidige** sleutel;
-   - de platte tekst `relayAuth` wordt teruggeschreven naar `notes`;
-   - `{ repaired: true, mode: "recovered" }` wordt geretourneerd.
+1. Open** Instellingen → Proxypool** .
+2. Aflossingsrijen waarvan de auth ontbreekt, tonen een gele `auth missing` badge en een** Reparatie** knop.
+3. Klik** Reparatie** . OmniRoute roept `POST /api/settings/proxies/[id]/repair-relay` aan om de lokale leesbaarheid te controleren:
+   - als er een leesbare platte tekst of gecodeerde referentie bestaat, retourneert het `200 { repaired: false, mode: "noop" }` zonder opgeslagen notities te muteren;
+   - als de referentie ontbreekt of niet kan worden gedecodeerd (`STORAGE_ENCRYPTION_KEY` komt niet overeen of is verloren), retourneert het `409` met `error.details.mode: "redeploy"` en `error.details.authState` zodat het herstel expliciet opnieuw kan worden geïmplementeerd.
 
-De relay hervat de dienstverlening zonder dat implementatiegegevens opnieuw hoeven te worden ingevoerd.
-
-Dit werkt alleen als de huidige `STORAGE_ENCRYPTION_KEY` de blob nog kan
-ontsleutelen. Als u de sleutel **zonder** migratie hebt geroteerd, kan de blob
-niet worden hersteld.
+Dit werkt alleen als de huidige `STORAGE_ENCRYPTION_KEY` de blob nog steeds kan ontsleutelen. Als je de sleutel hebt omgedraaid** zonder** een migratie, kan de blob niet worden hersteld.
 
 ## Foutmodus 2 — onherstelbaar token (oude sleutel niet meer beschikbaar)
 
@@ -80,12 +79,10 @@ Een hoog percentage `x-relay-fallback` in combinatie met een lage `relayAlive` b
 backend niet gezond is. U moet deze herstellen of de backendstrategie van de relay
 instellen op `ts` (zie `RELAY_BACKEND_STRATEGY.md`).
 
-## API-referentie
+## API -referentie
 
-| Methode | Pad                                       | Body                    | Succes                                                                                                                                    | Fout                                                                                |
-| ------- | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` bij opnieuw afleiden; `200 { repaired: false, mode: "noop" }` als platte tekst al aanwezig is | `409 { mode: "redeploy" }` onherstelbaar; `400` geen relaytype; `404` niet gevonden |
+| Methode | Pad                                       | Lichaam                 | Succes                                                                                                    | Mislukking                                                                                                      |
+| ------- | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` wanneer leesbare of gecodeerde authentificatie lokaal leesbaar is | `409 { mode: "redeploy", details: { authState } }` onherstelbaar; `400` is geen relaistype; `404` niet gevonden |
 
-De lijstroute `GET /api/settings/proxies` voegt aan elk item een geheimvrije
-`relayInfo: { isRelay, authMissing, repairMode }` toe, zodat het dashboard
-de reparatieoptie kan weergeven zonder ooit het token bloot te leggen.
+De lijstroute `GET /api/settings/proxies` koppelt een geheimvrije `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` aan elk item, zodat het dashboard reparatiemogelijkheden kan weergeven en gebruikersnotities kan bewerken zonder ooit het token bloot te leggen.

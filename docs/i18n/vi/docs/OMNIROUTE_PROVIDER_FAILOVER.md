@@ -20,6 +20,17 @@ Chính sách nhà cung cấp chéo mặc định cho phép tối đa ba lần th
   - Yêu cầu được ghim vào kết nối (`x-omniroute-connection`) vẫn ở trên đó.
   - Id có tiền tố (`provider/model`) không bao giờ được định tuyến lại đến nhà cung cấp khác.
 
+## Cách id mô hình trần chọn nhà cung cấp của nó
+
+Id mô hình không có tiền tố `provider/` sẽ được chuyển đến nhà cung cấp riêng của mô hình nơi OmniRoute có thể biết. Các quy tắc tồn tại trong `resolveModelByProviderInference` (`open-sse/services/model.ts`) và chúng chỉ đặt tên Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic và Gemini. Không có quy tắc nào nêu tên nhà cung cấp tài trợ; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` không thành công nếu có.
+
+- Một id trong danh mục của OpenAI, chẳng hạn như `gpt-5.5`, sẽ chuyển tới OpenAI ngay cả khi bạn không có kết nối OpenAI. Ngoại lệ là Codex. Khi kết nối Codex đang hoạt động, các mô hình mặc định của Codex CLI, chẳng hạn như `gpt-5.5`, sẽ chuyển đến Codex ngay cả khi OpenAI cũng được kết nối và các id khác mà cả hai danh mục chia sẻ sẽ chuyển đến Codex khi OpenAI không được kết nối.
+- Mã Claude chỉ nhận được id `claude-*` trần khi bạn bật** mã Claude mặc định** chuyển đổi trên trang nhà cung cấp mã Claude. Nó được tắt theo mặc định.
+- Các id có dấu gạch nối của Mã Claude, chẳng hạn như `claude-sonnet-4-6`, cũng khớp với dạng chấm mà các danh mục khác sử dụng (`claude-sonnet-4.6`). Nếu một nhà cung cấp đang hoạt động phân phát biểu mẫu có dấu chấm thì nhà cung cấp đó sẽ nhận được yêu cầu. Nếu một số làm và Anthropic là một trong số đó, Anthropic sẽ hiểu. Nếu không, nhà cung cấp mà bạn kết nối đầu tiên sẽ nhận được nó và những nhà cung cấp khác sẽ trở thành mục tiêu chuyển đổi dự phòng. Các kết nối được tạo trong cùng một phần nghìn giây sẽ giữ nguyên thứ tự danh mục. Nếu không có hoạt động nào, id không rõ ràng và cần có tiền tố.
+- Khi không áp dụng quy tắc nào, nhà cung cấp hoạt động đầu tiên theo thứ tự danh mục sẽ phân phát id: thứ tự của danh mục mô hình tích hợp của OmniRoute, sau đó các nhà cung cấp có danh sách mô hình được đồng bộ hóa sẽ có id. Các nhà cung cấp đang hoạt động khác phục vụ nó sẽ trở thành mục tiêu chuyển đổi dự phòng (xem ở trên). Với một số ứng cử viên và không có ứng cử viên nào hoạt động, yêu cầu không thành công vì không rõ ràng.
+- Các nhà cung cấp chỉ liệt kê id trong danh sách mô hình tùy chỉnh hoặc được đồng bộ hóa của họ được sắp xếp theo kết nối hoạt động lâu đời nhất của bạn với từng nhà cung cấp, do đó, nhà cung cấp mà bạn kết nối đầu tiên sẽ dẫn đầu.
+- Tiền tố `provider/model` luôn thắng.
+
 Các trạng thái của mạch là `closed`, `open` và `half_open`. Thời gian hồi chiêu lên lịch cho một cuộc thăm dò có giới hạn; đầu dò thành công sẽ đóng mạch và đầu dò không thành công sẽ mở lại mạch.
 
 Chuyển đổi dự phòng của nhà cung cấp chạy bên trong cổng. Xem [Khi nào bản thân OmniRoute không thể truy cập được](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) đối với hành vi của khách hàng trong thời gian cổng ngừng hoạt động.

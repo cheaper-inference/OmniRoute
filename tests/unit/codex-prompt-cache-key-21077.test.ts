@@ -130,7 +130,7 @@ test("header-only session propagates to prompt_cache_key in all fingerprint mode
   assert.equal(apiKeyBody.prompt_cache_key, sessionUuid);
 });
 
-test("codexPromptCacheKeyScope=thread aligns header-only session prompt_cache_key with converged thread-id", async () => {
+test("codexPromptCacheKeyScope=thread aligns header-only session prompt_cache_key with the converged thread id", async () => {
   const sessionUuid = "019a0000-1111-4222-8333-666666666666";
   const { headers, body } = await captureCodexHttp({
     body: { model: "gpt-5.6-terra", input: [{ role: "user", content: "hi" }] },
@@ -147,8 +147,14 @@ test("codexPromptCacheKeyScope=thread aligns header-only session prompt_cache_ke
   const metadata = (body.client_metadata as Record<string, unknown>) || {};
   assert.notEqual(body.prompt_cache_key, sessionUuid);
   assert.notEqual(body.prompt_cache_key, WORKSPACE_ID);
-  assert.equal(body.prompt_cache_key, headers.get("thread-id"));
-  assert.equal(body.prompt_cache_key, metadata.thread_id);
+  assert.equal(
+    body.prompt_cache_key,
+    getCodexConvergedThreadId(sessionUuid, { workspaceId: WORKSPACE_ID }, "conn-thread-scope")
+  );
+  assert.equal(body.prompt_cache_key, headers.get("session-id"));
+  // #22910: the thread id is the cache key only, not a Codex thread.
+  assert.equal(headers.get("thread-id"), null);
+  assert.equal(metadata.thread_id, undefined);
 });
 
 test("direct withCodexFingerprintCredentials + transformRequest honors header session without body.prompt_cache_key", () => {
@@ -212,6 +218,52 @@ test("WebSocket transport uses header session for prompt_cache_key instead of wo
   assert.ok(sentPayload);
   const parsed = JSON.parse(sentPayload as string) as Record<string, unknown>;
   assert.equal(parsed.prompt_cache_key, sessionUuid);
+});
+
+test("WebSocket transport sends the derived key as session_id when the client has no session", async () => {
+  let sentPayload = "{}";
+  let handshakeHeaders = new Headers();
+  __setCodexWebSocketTransportForTesting(async (_url, options) => {
+    handshakeHeaders = new Headers((options as { headers: Record<string, string> }).headers);
+    return {
+      send(data: string) {
+        sentPayload = data;
+        queueMicrotask(() => {
+          this.onmessage?.({
+            data: JSON.stringify({ type: "response.completed", response: { status: "completed" } }),
+          });
+        });
+      },
+      close() {},
+      onmessage: null,
+      onerror: null,
+      onclose: null,
+    };
+  });
+
+  try {
+    const result = await new CodexExecutor().execute({
+      model: "gpt-5.5",
+      body: {
+        model: "gpt-5.5",
+        instructions: "You are a repository agent.",
+        input: [{ role: "user", content: "hello ws" }],
+      },
+      stream: true,
+      credentials: {
+        accessToken: "synthetic-codex-token",
+        connectionId: "conn-ws",
+        providerSpecificData: { workspaceId: WORKSPACE_ID, codexTransport: "websocket" },
+      },
+    });
+    await result.response.text();
+    const key = JSON.parse(sentPayload).prompt_cache_key;
+    assert.match(String(key), UUID_V4_RE);
+    assert.equal(handshakeHeaders.get("session_id"), key);
+    assertNoCodexEnvelope(handshakeHeaders);
+  } finally {
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
 });
 
 test("buildExecutorClientHeaders preserves Anthropic metadata.user_id.session_id for Codex without spoofing or fabricating identity headers", async () => {
@@ -361,7 +413,7 @@ for (const mode of ["session", "device"] as const) {
   });
 }
 
-test("#21317: an explicit client session header still emits Codex session/thread headers", async () => {
+test("#21317: an explicit client session header still emits session headers, but no Codex thread (#22910)", async () => {
   const sessionId = "019a0000-1111-4222-8333-213170000002";
   const model = "gpt-5.6-terra";
   const rawHeaders = { "x-claude-code-session-id": sessionId };
@@ -384,15 +436,17 @@ test("#21317: an explicit client session header still emits Codex session/thread
   });
 
   assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
-  assert.ok(headers.get("session_id"), "explicit session header must still produce session_id");
-  assert.ok(headers.get("thread-id"), "explicit session header must still produce thread-id");
-  assert.equal(
-    headers.get("thread-id"),
-    getCodexConvergedThreadId(sessionId, credentials.providerSpecificData, credentials.connectionId)
+  const perAccount = getCodexConvergedThreadId(
+    sessionId,
+    credentials.providerSpecificData,
+    credentials.connectionId
   );
+  assert.equal(headers.get("session_id"), perAccount);
+  assert.equal(headers.get("session-id"), perAccount);
+  assert.equal(headers.get("thread-id"), null);
 });
 
-test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key === thread-id", async () => {
+test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key on the converged thread id", async () => {
   const sessionId = "019a0000-1111-4222-8333-213170000003";
   const model = "gpt-5.6-terra";
   const rawHeaders = { "x-claude-code-session-id": sessionId };
@@ -414,13 +468,14 @@ test("#21317: authenticated prepare + Codex thread scope keeps prompt_cache_key 
     credentials,
   });
 
-  const threadId = headers.get("thread-id");
   assert.equal(
-    threadId,
+    body.prompt_cache_key,
     getCodexConvergedThreadId(sessionId, credentials.providerSpecificData, credentials.connectionId)
   );
-  assert.equal(body.prompt_cache_key, threadId);
-  assert.equal(body.prompt_cache_key, (body.client_metadata as Record<string, unknown>)?.thread_id);
+  assert.equal(headers.get("session-id"), body.prompt_cache_key);
+  // #22910: the thread id is the cache key only, not a Codex thread.
+  assert.equal(headers.get("thread-id"), null);
+  assert.equal((body.client_metadata as Record<string, unknown>)?.thread_id, undefined);
 });
 
 test("extractClaudeMetadataSessionId rejects malformed, oversized, or account-only values", () => {
@@ -520,10 +575,47 @@ test("non-header Chat Completions conversations get stable per-conversation UUID
     "derived cache key must be scoped per account"
   );
 
-  // Safety guard: no fabricated Codex CLI session/thread/turn headers for non-Codex clients
-  assert.equal(turn1.headers.get("session_id"), null);
-  assert.equal(turn1.headers.get("thread-id"), null);
-  assert.equal(turn1.headers.get("x-codex-turn-metadata"), null);
+  // The backend needs a stable session_id to hit its prompt cache: it repeats the derived key.
+  for (const { headers, body } of [turn1, turn2, convB, convAOtherAccount]) {
+    assert.equal(headers.get("session_id"), body.prompt_cache_key);
+  }
+  // Safety guard: no fabricated Codex CLI session/thread/turn envelope for non-Codex clients
+  assertNoCodexEnvelope(turn1.headers);
+});
+
+function assertNoCodexEnvelope(headers: Headers) {
+  for (const name of [
+    "session-id",
+    "thread-id",
+    "x-client-request-id",
+    "x-codex-window-id",
+    "x-codex-turn-metadata",
+  ]) {
+    assert.equal(headers.get(name), null, name);
+  }
+}
+
+test("a translated Responses body sends the derived key as session_id and nothing else of the Codex envelope", async () => {
+  // Chat system prompts arrive hoisted in `instructions` and move back to `input` on transform,
+  // so the key must be read from the outbound body, not derived from the inbound one.
+  const firstTurn = [{ role: "user", content: "Investigate cache misses in repo A" }];
+  for (const input of [
+    firstTurn,
+    [...firstTurn, { role: "assistant", content: "Done." }, { role: "user", content: "Next" }],
+  ]) {
+    const { headers, body } = await captureCodexHttp({
+      body: { model: "gpt-5.6-terra", instructions: "You are a repository agent.", input },
+    });
+    assert.match(String(body.prompt_cache_key), UUID_V4_RE);
+    assert.equal(headers.get("session_id"), body.prompt_cache_key);
+    assertNoCodexEnvelope(headers);
+  }
+});
+
+test("a stateless request never sends the account-wide workspaceId as session_id", async () => {
+  const { headers, body } = await captureCodexHttp({ body: { model: "gpt-5.6-terra", input: [] } });
+  assert.equal(body.prompt_cache_key, WORKSPACE_ID);
+  assert.equal(headers.get("session_id"), null);
 });
 
 test("empty/stateless bodies still fall back to workspaceId as a last resort", () => {

@@ -127,47 +127,46 @@ Hoặc qua bảng điều khiển: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` sử dụng **SDK `@ngrok/ngrok`** (chạy trong tiến trình, không có tiến trình con CLI). Mô-đun gốc được nhập theo cơ chế lazy khi khởi động lần đầu để các nền tảng không có tệp nhị phân dựng sẵn không làm ứng dụng gặp lỗi khi khởi động.
+`src/lib/ngrokTunnel.ts` sử dụng**`@ngrok/ngrok` SDK** (đang xử lý, không có quy trình con CLI ). Mô-đun gốc được nhập một cách lười biếng trong lần khởi động đầu tiên để các nền tảng không có tệp nhị phân dựng sẵn sẽ không làm hỏng ứng dụng khi khởi động.
 
 ### Điều kiện tiên quyết
 
 1. Đăng ký tại <https://ngrok.com>.
-2. Sao chép authtoken của bạn từ bảng điều khiển ngrok.
-3. Cung cấp token theo một trong các cách sau:
+2. Sao chép mã thông báo xác thực của bạn từ bảng điều khiển ngrok.
+3. Cung cấp nó thông qua:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, hoặc
-   - Bảng điều khiển: **Settings → Tunnels → ngrok**, hoặc
-   - Nội dung REST (dùng một lần): `{"action":"enable","authToken":"<token>"}`.
+   - Bảng điều khiển:** Cài đặt → Đường hầm → ngrok** , hoặc
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, chỉ được chấp nhận từ máy này hoặc mạng cục bộ của nó (loopback hoặc LAN riêng tư, không bao giờ thông qua proxy ngược). Bảng điều khiển từ xa sẽ kích hoạt đường hầm với `NGROK_AUTHTOKEN` của máy chủ.
 
-Nếu không có cách nào được cấu hình, trạng thái sẽ trả về `phase: "needs_auth"`.
+Nếu cả hai đều không được định cấu hình, trạng thái sẽ trả về `phase: "needs_auth"`.
 
-### Bật / tắt qua REST
+### Bật/tắt qua REST
 
 ```bash
-# Bật (sử dụng NGROK_AUTHTOKEN từ biến môi trường)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Bật bằng token nội tuyến
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Trạng thái
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Tắt
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Phản hồi bao gồm `publicUrl` được chỉ định (ví dụ:
-`https://abcd-1234.ngrok-free.app`). Các miền tùy chỉnh, khu vực và quy tắc chính sách phải được cấu hình trong bảng điều khiển ngrok — bản thân OmniRoute chỉ chuyển tiếp URL đích cục bộ đến SDK.
+Phản hồi bao gồm `publicUrl` được chỉ định (ví dụ `https://abcd-1234.ngrok-free.app`). Các miền, vùng và quy tắc chính sách tùy chỉnh phải được định cấu hình trong bảng điều khiển ngrok — OmniRoute chỉ chuyển tiếp URL mục tiêu cục bộ tới SDK.
 
 ## 3. Tailscale Funnel
 
@@ -218,24 +217,25 @@ Nếu Funnel chưa được bật trong bảng điều khiển quản trị, ph�
 | --------------- | ----------------------------------------- |
 | `TAILSCALE_BIN` | Ghi đè đường dẫn tệp nhị phân `tailscale` |
 
-## Tóm tắt endpoint
+## Tóm tắt điểm cuối
 
-| Endpoint                              | Phương thức | Nội dung yêu cầu                    | Xác thực |
-| ------------------------------------- | ----------- | ----------------------------------- | -------- |
-| `/api/tunnels/cloudflared`            | `GET`       | —                                   | quản trị |
-| `/api/tunnels/cloudflared`            | `POST`      | `{action: "enable" \| "disable"}`   | quản trị |
-| `/api/tunnels/ngrok`                  | `GET`       | —                                   | quản trị |
-| `/api/tunnels/ngrok`                  | `POST`      | `{action, authToken?}`              | quản trị |
-| `/api/tunnels/tailscale`              | `GET`       | —                                   | quản trị |
-| `/api/tunnels/tailscale/check`        | `GET`       | —                                   | quản trị |
-| `/api/tunnels/tailscale/install`      | `POST`      | `{sudoPassword?}` (SSE)             | quản trị |
-| `/api/tunnels/tailscale/start-daemon` | `POST`      | `{sudoPassword?}`                   | quản trị |
-| `/api/tunnels/tailscale/login`        | `POST`      | `{hostname?}`                       | quản trị |
-| `/api/tunnels/tailscale/enable`       | `POST`      | `{sudoPassword?, hostname?, port?}` | quản trị |
-| `/api/tunnels/tailscale/disable`      | `POST`      | `{sudoPassword?}`                   | quản trị |
+| Điểm cuối                             | Phương pháp | Thân hình                           | xác thực   |
+| ------------------------------------- | ----------- | ----------------------------------- | ---------- |
+| `/api/tunnels/cloudflared`            | `GET`       | —                                   | sự quản lý |
+| `/api/tunnels/cloudflared`            | `POST`      | `{action: "enable" \| "disable"}`   | sự quản lý |
+| `/api/tunnels/ngrok`                  | `GET`       | —                                   | sự quản lý |
+| `/api/tunnels/ngrok`                  | `POST`      | `{action, authToken?}`              | sự quản lý |
+| `/api/tunnels/tailscale`              | `GET`       | —                                   | sự quản lý |
+| `/api/tunnels/tailscale/check`        | `GET`       | —                                   | sự quản lý |
+| `/api/tunnels/tailscale/install`      | `POST`      | `{sudoPassword?}` (SSE)             | sự quản lý |
+| `/api/tunnels/tailscale/start-daemon` | `POST`      | `{sudoPassword?}`                   | sự quản lý |
+| `/api/tunnels/tailscale/login`        | `POST`      | `{hostname?}`                       | sự quản lý |
+| `/api/tunnels/tailscale/enable`       | `POST`      | `{sudoPassword?, hostname?, port?}` | sự quản lý |
+| `/api/tunnels/tailscale/disable`      | `POST`      | `{sudoPassword?}`                   | sự quản lý |
 
-Không có endpoint `/api/settings/tunnels` trung tâm — mỗi backend hoạt động
-độc lập.
+Không có điểm cuối `/api/settings/tunnels` trung tâm — mỗi phần phụ trợ đều độc lập.
+
+ngrok `POST` chỉ chấp nhận `authToken` trong nội dung từ loopback hoặc LAN riêng tư; người gọi từ xa nhận được `403` và kích hoạt đường hầm bằng `NGROK_AUTHTOKEN` của máy chủ.
 
 ## Những điều cần lưu ý về callback OAuth
 
@@ -275,35 +275,27 @@ một cách độc lập.
 
 ## Khắc phục sự cố
 
-### "Không tìm thấy tệp nhị phân cloudflared"
+### "không tìm thấy nhị phân cloudflared"
 
-OmniRoute sẽ cố gắng tự động cài đặt trong lần sử dụng đầu tiên. Nếu quá trình cài đặt bị chặn
-(mạng bị hạn chế, không thể truy cập GitHub), hãy tải xuống `cloudflared` theo cách thủ công từ
-<https://github.com/cloudflare/cloudflared/releases> và đặt
+OmniRoute cố gắng tự động cài đặt trong lần sử dụng đầu tiên. Nếu quá trình cài đặt bị chặn (mạng bị hạn chế, không có quyền truy cập GitHub ), hãy tải xuống `cloudflared` theo cách thủ công từ
+<https://github.com/cloudflare/cloudflared/releases> và thiết lập
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: yêu cầu authtoken"
+### "ngrok: yêu cầu mã thông báo xác thực"
 
-`phase: "needs_auth"` có nghĩa là không tìm thấy authtoken. Đặt `NGROK_AUTHTOKEN` trong
-`.env`, cấu hình thông qua bảng điều khiển hoặc truyền `authToken` trong nội dung yêu cầu POST
-kích hoạt.
+`phase: "needs_auth"` có nghĩa là không tìm thấy mã thông báo xác thực. Đặt `NGROK_AUTHTOKEN` trong `.env`, định cấu hình nó thông qua bảng điều khiển hoặc từ máy này hoặc mạng cục bộ của nó, chuyển `authToken` trong phần nội dung kích hoạt POST.
 
-### "tailscale: funnel chưa được bật"
+### "tailscale: kênh chưa được bật"
 
-Khi phản hồi kích hoạt bao gồm `funnelNotEnabled: true`, Funnel đang bị tắt
-cho tailnet của bạn. Mở `enableUrl` được trả về (hoặc trang tính năng trong bảng điều khiển quản trị)
-và bật Funnel.
+Khi phản hồi bật bao gồm `funnelNotEnabled: true`, Kênh sẽ bị tắt cho tailnet của bạn. Mở `enableUrl` được trả về (hoặc trang tính năng của bảng điều khiển dành cho quản trị viên) và bật Kênh.
 
-### URL đường hầm thay đổi làm hỏng OAuth
+### Đường hầm URL thay đổi phá vỡ OAuth
 
-Sử dụng ngrok với tên miền dành riêng hoặc Tailscale Funnel (cả hai đều ổn định theo từng node).
-Cloudflare Quick Tunnel được thiết kế để hoạt động tạm thời và không được khuyến nghị sử dụng cho
-callback OAuth dài hạn.
+Sử dụng ngrok với miền dành riêng hoặc Kênh Tailscale (cả hai đều ổn định trên mỗi nút). Đường hầm nhanh Cloudflare theo thiết kế là phù du và không được khuyến nghị cho các lệnh gọi lại OAuth tồn tại lâu dài.
 
-### Quyền bị từ chối trên Linux/macOS đối với Tailscale
+### Quyền bị từ chối trên Linux/macOS cho Tailscale
 
-`tailscaled` cần quyền root. Cung cấp `sudoPassword` cho endpoint POST tương ứng
-hoặc tự chạy daemon (`sudo systemctl start tailscaled`).
+`tailscaled` cần root. Cung cấp `sudoPassword` cho điểm cuối POST có liên quan hoặc tự chạy daemon (`sudo systemctl start tailscaled`).
 
 ## Xem thêm
 

@@ -57,11 +57,21 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **قواعد اللعب الخاصة بالقطعة الأثرية المكسورة (بدون تغيير):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` باعتباره المنعكس الافتراضي (الدقائق، قابلة للعكس)؛ `npm unpublish` فقط داخل نافذة 72h/no-dependents وليس كخطوة أولى أبدًا. Docker: لا تقم أبدًا بإعادة كتابة علامة الإصدار، حيث يقوم التراجع عن — بإعادة تعيين `latest` إلى آخر ملخص جيد.
 
-**Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z` ، وعندما يوافق `should-promote-latest.sh` يكون هذا هو أعلى مستوى مستقر SemVer، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
+**Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z` ، وعندما يوافق `should-promote-latest.sh` على أن هذا هو أعلى SemVer مستقر، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
 
-**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، دون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة.
+**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، بدون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة. قم بلصق محتويات `deploy/dockerhub/README.md`، وهو نفس الملف الذي يرسله سير عمل النشر إلى `diegosouzapw/omniroute`.
 
 ينسخ سير العمل نفسه أيضًا كل إصدار لحزمة GHCR القديمة `ghcr.io/diegosouzapw/omniroute` حتى 30/06/2027، لذلك تستمر عمليات التثبيت المثبتة به في التحديث؛ يحمل فهرسه وصفًا "تم النقل إلى `ghcr.io/cheaper-inference/omniroute`". إنه يحتاج إلى سر `GHCR_LEGACY_TOKEN` (رمز وصول شخصي كلاسيكي لـ `diegosouzapw` مع `write:packages`) ؛ بدونها، يتم تخطي هذه المهمة مع ظهور تحذير "تم تخطي مرآة GHCR القديمة".
+
+### الصورة المرشحة للإصدار المجمد
+
+يتخطى `docker-publish` عمليات الدفع إلى فرع الإصدار بمجرد أن يتوقف عن كونه الفرع الافتراضي. قبل وضع العلامات، قم بالتشغيل يدويًا** صورة المرشح Docker** مع تعيين `ref` على فرع الإصدار المجمد أو الالتزام الكامل SHA. ينشئ سير العمل الصورة، ويختبر تسجيل الدخول ومفاتيح المرور، ويحتفظ بالصورة بشكل افتراضي كقطعة أثرية يتم تشغيلها لمدة 3 أيام دون نشرها.
+
+### صورة ‏سوق DigitalOcean
+
+بمجرد وصول سير العمل إلى الفرع الافتراضي، يمكن أن يتبع [سير عمل صورة DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) نجاحًا** النشر على Docker Hub** تشغيل للحصول على علامة مستقرة. يتم تعيين متغير المستودع `DO_MARKETPLACE_AUTO` افتراضيًا على الإرسال اليدوي فقط عند إلغاء التعيين أو `off`. استخدم `build` لللقطة واختبار الدخان HTTPS أو `submit` لإرسال اللقطة التي تم اختبارها للمراجعة أيضًا. تعمل عمليات التشغيل التلقائية على تخطي الإصدارات التي تحتوي على لقطة موجودة.
+
+إرسال يدويا مع نسخة الإصدار لإعادة البناء. يبني `submit=false` الافتراضي ويختبر الدخان؛ يقدم `submit=true` أيضًا. يتطلب كلا المشغلين ملخصات متطابقة لعلامة الإصدار و `cheaperinference/omniroute:latest`. راجع [مجموعة الصور](../../deploy/digitalocean/README.md) للحصول على بيانات الاعتماد والتحقق من القائمة.
 
 ## المسار السريع للإصلاحات العاجلة (التسمية `hotfix`)
 
@@ -93,7 +103,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 - [ ] تم إغلاق كافة عناصر Linear/issue المفتوحة لهذا الإصدار أو دفعها إلى المرحلة التالية
 - [ ] CI الخضراء على فرع `release/vX.Y.0`
 - [ ] لا توجد علامات `TODO(release)` في الكود: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] الصورة الأساسية Docker محدثة (حاليًا `node:24.15.0-trixie-slim`)
+- [ ] الصورة الأساسية Docker `runtime-os` محدثة (حاليًا `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### الإصدار وسجل التغيير
 
@@ -110,7 +120,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 - [ ] أخطاء `npm run lint` — 0 (التحذيرات موجودة مسبقًا)
 - [ ] `npm run typecheck:core` — نظيف
-- [ ] `npm run typecheck:noimplicit:core` — نظيف (صارم)
+- [ ] `npm run typecheck:noimplicit:core` — نظيفة (صارمة)
 - [ ] `npm run check:cycles:ratchet` — داخل سقف `metrics.cycles` المجمد (مخارج `check:cycles` العارية 1 في أي دورة، #15281)
 - [ ] `npm run check:any-budget:t11` — ضمن الميزانية
 - [ ] `npm run check:route-validation:t06` — نظيف
@@ -190,7 +200,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 - [ ] إذا تمت إضافة موفر جديد: المنفذ المقابل في `open-sse/executors/`
 - [ ] إذا كان التنسيق غير OpenAI: مترجم بتنسيق `open-sse/translator/`
 - [ ] الموديلات المسجلة في `open-sse/config/providerRegistry.ts`
-- [ ] اختبارات الوحدة في `tests/unit/` تغطي تصنيف مقدم الخدمة والتوجيه
+- [ ] اختبارات الوحدة في تصنيف مزود تغطية `tests/unit/` والتوجيه
 
 ### سطح المكتب (Electron)
 

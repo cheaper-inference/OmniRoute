@@ -51,9 +51,11 @@ for (const transport of ["bearer", "path-token"] as const) {
                 `http://localhost/api/v1/vscode/${encodeURIComponent(key.key)}/chat/completions`
               )
             ).headers;
+      // Chat routes combos and passes comboRouting "full" (src/sse/handlers/chat.ts).
       const admitted = await enforceApiKeyPolicy(
         new Request("http://localhost/v1/chat/completions", { headers }),
-        name
+        name,
+        { comboRouting: "full" }
       );
       assert.equal(admitted.rejection, null, "the stored combo itself is permitted");
       assert.equal(await keys.isModelAllowedForKey(key.key, max, max), mode === "directly-allowed");
