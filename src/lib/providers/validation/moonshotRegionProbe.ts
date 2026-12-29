@@ -22,7 +22,10 @@ export async function probeMoonshotRegions<R extends ValidationResult>(
   first: R,
   validate: (providerSpecificData: Record<string, unknown>) => Promise<R>
 ): Promise<R> {
-  if (!isMoonshotRegionProbeEnabled() || provider !== "moonshot") return first;
+  // The Moonshot API is the `kimi` provider since the ids were merged; `moonshot` is its alias.
+  if (!isMoonshotRegionProbeEnabled() || (provider !== "kimi" && provider !== "moonshot")) {
+    return first;
+  }
   if (
     first.valid ||
     (typeof providerSpecificData?.baseUrl === "string" && providerSpecificData.baseUrl)
