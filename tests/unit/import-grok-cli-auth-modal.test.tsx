@@ -102,7 +102,7 @@ function stubImportFetch(failMarker?: string) {
     const body = JSON.parse(String(init?.body)) as { token: Record<string, unknown> };
     const json = JSON.stringify(body.token);
     const ok = !(failMarker && json.includes(failMarker));
-    return { ok, status: ok ? 200 : 500, json: async () => ({}) };
+    return { ok, status: ok ? 200 : 500, json: async () => (ok ? {} : { error: "refused: b" }) };
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -241,6 +241,7 @@ describe("ImportGrokCliAuthModal bulk import", () => {
     expect(fetchMock.mock.calls.length).toBe(2);
     expect(onSuccess).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('grokBulkPartial{"ok":1,"failed":1}');
+    expect(document.body.textContent).toContain("refused: b");
     expect(document.body.textContent).toContain("b@x.ai");
 
     fetchMock = stubImportFetch();
