@@ -348,6 +348,34 @@ describe("DoubaoWebExecutor", () => {
       await assert.rejects(response.text(), /cut off/);
     });
 
+    it("streaming: text already read from Dola reaches the client before a later error", async () => {
+      const lateError = sse("STREAM_ERROR", { message: "cut off" });
+      for (const chunks of [
+        [textEvent("partial"), lateError],
+        [textEvent("partial") + lateError],
+      ]) {
+        const { response } = await run(chunks, true);
+        assert.equal(response.status, 200);
+        const reader = response.body!.getReader();
+        const first = await reader.read();
+        assert.match(new TextDecoder().decode(first.value), /"content":"partial"/);
+        await assert.rejects(reader.read(), /cut off/);
+      }
+    });
+
+    it("non-streaming: an error after text keeps the text", async () => {
+      const { response } = await run(
+        [textEvent("partial"), sse("STREAM_ERROR", { message: "cut off" })],
+        false
+      );
+      assert.equal(response.status, 200);
+      const body = (await response.json()) as {
+        choices: { message: { content: string }; finish_reason: string }[];
+      };
+      assert.equal(body.choices[0].message.content, "partial");
+      assert.equal(body.choices[0].finish_reason, "stop");
+    });
+
     it("streaming: a silent upstream does not hold the response back", async (t) => {
       t.mock.timers.enable({ apis: ["setTimeout"] });
       const originalFetch = globalThis.fetch;

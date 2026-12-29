@@ -505,17 +505,19 @@ export class DoubaoWebExecutor extends BaseExecutor {
     const raw = await upstream.text();
     const state = createDolaTextExtractionState(modelId);
     const deltas: string[] = [];
+    let streamError: string | null = null;
 
     for (const block of raw.split(/\r?\n\r?\n/)) {
       const event = parseSseBlock(block);
       if (!event) continue;
-      if (event.event === "STREAM_ERROR") return { text: "", error: extractDolaError(event.data) };
-      deltas.push(...extractDolaTextDeltas(event.data, state));
+      if (event.event === "STREAM_ERROR") streamError ??= extractDolaError(event.data);
+      else deltas.push(...extractDolaTextDeltas(event.data, state));
     }
     deltas.push(...flushDolaTextExtractionState(state));
 
     const text = deltas.join("");
-    return { text, error: isDolaBusyMessage(text) ? text : null };
+    if (isDolaBusyMessage(text)) return { text, error: text };
+    return { text, error: text ? null : streamError };
   }
 
   /**
@@ -527,6 +529,7 @@ export class DoubaoWebExecutor extends BaseExecutor {
     const decoder = new TextDecoder();
     const state = createDolaTextExtractionState(modelId);
     let sentDone = false;
+    let failure: unknown = null;
     let settleOpening: (error: string | null) => void = () => {};
     const openingError = new Promise<string | null>((resolve) => {
       settleOpening = resolve;
@@ -542,7 +545,6 @@ export class DoubaoWebExecutor extends BaseExecutor {
           return;
         }
         let buffer = "";
-        let errored = false;
         try {
           while (true) {
             const { done, value } = await reader.read();
@@ -556,9 +558,8 @@ export class DoubaoWebExecutor extends BaseExecutor {
               if (!event) continue;
               if (event.event === "STREAM_ERROR") {
                 const message = extractDolaError(event.data);
-                errored = true;
+                failure = new Error(message);
                 settleOpening(message);
-                controller.error(new Error(message));
                 void reader.cancel().catch(() => {});
                 return;
               }
@@ -577,14 +578,11 @@ export class DoubaoWebExecutor extends BaseExecutor {
             }
           }
         } catch (err) {
-          if (!signal?.aborted) {
-            errored = true;
-            controller.error(err);
-          }
+          if (!signal?.aborted) failure = err;
           return;
         } finally {
           settleOpening(null);
-          if (errored) return;
+          if (failure) return;
           for (const text of flushDolaTextExtractionState(state)) {
             controller.enqueue(
               encoder.encode(`data: ${JSON.stringify(openAiChunk(modelId, text))}\n\n`)
@@ -593,6 +591,11 @@ export class DoubaoWebExecutor extends BaseExecutor {
           if (!sentDone) controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
         }
+      },
+      // Runs once start() has ended and the queue is empty, so text already read from Dola
+      // reaches the client before the error does.
+      pull(controller) {
+        if (failure) controller.error(failure);
       },
     });
     return { stream, openingError };
