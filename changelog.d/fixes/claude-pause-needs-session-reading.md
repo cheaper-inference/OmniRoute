@@ -1,1 +1,0 @@
-- **fix(usage):** a Claude login paused after "You're out of extra usage" stays paused when the reading that shows its renewed week says nothing about the 5-hour session. Before, the login came back, and if the session was still spent the client got the 400 instead of an answer from another login.
