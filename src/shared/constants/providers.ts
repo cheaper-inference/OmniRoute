@@ -276,6 +276,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "llmtr",
   "martllm",
   "cheapaimodel",
+  "hengpan",
   "iteracompute",
   "modapi",
   "trustedrouter",
