@@ -16,6 +16,8 @@ test("buildClineGlobalState sets the openai provider for Plan + Act, root base U
   assert.equal(gs.planModeApiProvider, "openai");
   assert.equal(gs.openAiBaseUrl, "http://vps:20128");
   assert.equal(gs.openAiModelId, "glm/glm-5.2");
+  // Cline reads the model per mode, and act is its default mode.
+  assert.equal(gs.actModeOpenAiModelId, "glm/glm-5.2");
   assert.equal(gs.planModeOpenAiModelId, "glm/glm-5.2");
 });
 

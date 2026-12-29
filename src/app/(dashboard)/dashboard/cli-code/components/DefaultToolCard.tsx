@@ -22,6 +22,12 @@ import Notice from "@/shared/components/Notice";
 
 const DIRECT_SETTINGS_TOOLS = ["jcode", "qwen", "whycodes"];
 
+/** The installed CLI version the runtime check or the batch status already read (`--version` text), or null. */
+function detectedCliVersion(runtimeStatus, batchStatus): string | null {
+  const version = runtimeStatus?.version ?? batchStatus?.detection?.version;
+  return typeof version === "string" ? version : null;
+}
+
 export default function DefaultToolCard({
   toolId,
   tool,
@@ -62,6 +68,9 @@ export default function DefaultToolCard({
   );
   const isMultiModelTool = tool.modelSelectionMode === "multiple";
   const usesOpenCodePreview = tool.previewConfigMode === "opencode";
+  const opencodeVersion = usesOpenCodePreview
+    ? detectedCliVersion(runtimeStatus, batchStatus)
+    : null;
   const usesQwenCodePreview = tool.previewConfigMode === "qwen";
   const selectedKeyObj = apiKeys?.find((k) => k.id === selectedApiKeyId);
 
@@ -247,6 +256,7 @@ export default function DefaultToolCard({
         model: getSelectedModels()[0],
         modelLabels: getSelectedModelLabelMap(),
         catalog,
+        opencodeVersion,
       }),
       null,
       2
@@ -254,6 +264,7 @@ export default function DefaultToolCard({
   }, [
     baseUrlWithV1,
     catalog,
+    opencodeVersion,
     getSelectedModels,
     getSelectedModelLabelMap,
     replaceVars,
@@ -306,7 +317,7 @@ export default function DefaultToolCard({
           model: modelValue,
           models: isMultiModelTool ? getSelectedModels() : undefined,
           modelLabels: getSelectedModelLabelMap(),
-          ...(usesOpenCodePreview ? { catalog } : {}),
+          ...(usesOpenCodePreview ? { catalog, opencodeVersion } : {}),
         }),
       });
       const data = await res.json();

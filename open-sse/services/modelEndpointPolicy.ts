@@ -7,7 +7,7 @@
  * provider knowledge here so discovery, import, and catalog projection agree.
  */
 
-import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
+import { isDecisionsOnlyModel, isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
 
 export type ModelEndpointKind =
@@ -110,9 +110,49 @@ function classifyOpenRouterModel(modelId: string): ModelEndpointDecision | null 
     : null;
 }
 
+// An imported EVREN specialty row can carry a synthetic ["chat"] endpoint.
+const EVREN_SPECIALTY_KINDS = new Map<string, ModelEndpointKind>([
+  ["qwen3-embedding-8b", "embedding"],
+  ["qwen3-reranker-8b", "rerank"],
+  ["qwen3-asr-1.7b", "non-chat"],
+  ["voxcpm2", "non-chat"],
+  ["dots-ocr", "non-chat"],
+  ["deepseek-ocr-2", "non-chat"],
+  ["qwen3-guard-4b", "non-chat"],
+]);
+
+function classifyEvrenModel(
+  provider: string | undefined,
+  modelId: string
+): ModelEndpointDecision | null {
+  if (provider !== "evren") return null;
+  const kind = EVREN_SPECIALTY_KINDS.get(modelId);
+  return kind ? { kind, chatSelectable: false, reason: "provider-policy" } : null;
+}
+
 function isMartllmImageModel(provider: string | undefined, modelId: string): boolean {
   const { id, alias, models } = MARTLLM_IMAGE_PROVIDER;
   return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
+}
+
+function classifyOpenAiModelDecision(
+  modelId: string,
+  supportedEndpoints: readonly string[] | undefined,
+  explicit: ModelEndpointDecision | null
+): ModelEndpointDecision | null {
+  const openAiDecision = classifyOpenAiModel(modelId);
+  if (!openAiDecision) return null;
+  // Old imported rows were persisted with `["chat"]` as a synthetic default
+  // even when upstream `/models` supplied no endpoint metadata. Do not let
+  // that default reclassify a known specialty model. A genuinely
+  // multi-endpoint model can opt in by explicitly naming both its specialty
+  // endpoint and a chat/Responses endpoint.
+  const normalizedEndpoints = supportedEndpoints?.map(normalizeEndpoint) ?? [];
+  const hasSpecialtyEndpoint =
+    openAiDecision.kind === "image"
+      ? normalizedEndpoints.some((endpoint) => IMAGE_ENDPOINTS.has(endpoint))
+      : normalizedEndpoints.some((endpoint) => VIDEO_ENDPOINTS.has(endpoint));
+  return explicit?.chatSelectable && hasSpecialtyEndpoint ? explicit : openAiDecision;
 }
 
 export function getModelEndpointDecision(
@@ -127,6 +167,11 @@ export function getModelEndpointDecision(
   if (isDecisionsOnlyProvider(provider)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
+  if (providerId && isDecisionsOnlyModel(`${providerId}/${modelId}`)) {
+    return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
+  }
+  const evrenDecision = classifyEvrenModel(providerId, modelId);
+  if (evrenDecision) return evrenDecision;
   if (isMartllmImageModel(providerId, modelId)) {
     return { kind: "image", chatSelectable: false, reason: "provider-policy" };
   }
@@ -139,21 +184,8 @@ export function getModelEndpointDecision(
     if (openRouterDecision) return openRouterDecision;
   }
   if (providerId === "openai") {
-    const openAiDecision = classifyOpenAiModel(modelId);
-    if (openAiDecision) {
-      // Old imported rows were persisted with `["chat"]` as a synthetic default
-      // even when upstream `/models` supplied no endpoint metadata. Do not let
-      // that default reclassify a known specialty model. A genuinely
-      // multi-endpoint model can opt in by explicitly naming both its specialty
-      // endpoint and a chat/Responses endpoint.
-      const normalizedEndpoints = supportedEndpoints?.map(normalizeEndpoint) ?? [];
-      const hasSpecialtyEndpoint =
-        openAiDecision.kind === "image"
-          ? normalizedEndpoints.some((endpoint) => IMAGE_ENDPOINTS.has(endpoint))
-          : normalizedEndpoints.some((endpoint) => VIDEO_ENDPOINTS.has(endpoint));
-      if (explicit?.chatSelectable && hasSpecialtyEndpoint) return explicit;
-      return openAiDecision;
-    }
+    const openAiDecision = classifyOpenAiModelDecision(modelId, supportedEndpoints, explicit);
+    if (openAiDecision) return openAiDecision;
   }
 
   return explicit ?? { kind: "unknown", chatSelectable: true, reason: "unclassified" };

@@ -74,14 +74,15 @@ function toComboStep(m: unknown): ComboCatalogStep | null {
   return null;
 }
 
-function flattenComboSteps(rawModels: unknown): ComboCatalogStep[] {
-  const modelsList: ComboCatalogStep[] = [];
-  if (!Array.isArray(rawModels)) return modelsList;
-  for (const m of rawModels) {
-    const step = toComboStep(m);
-    if (step) modelsList.push(step);
+function parseCatalogList<T>(value: unknown, parse: (entry: unknown) => T | null): T[] {
+  if (!Array.isArray(value)) return [];
+  const entries: readonly unknown[] = value;
+  const parsed: T[] = [];
+  for (const entry of entries) {
+    const item = parse(entry);
+    if (item !== null) parsed.push(item);
   }
-  return modelsList;
+  return parsed;
 }
 
 function comboDisplayName(item: Record<string, unknown>, name: string): string {
@@ -109,7 +110,7 @@ function toComboRow(item: unknown): ComboCatalogRow | null {
   const name = typeof item.name === "string" ? item.name : "";
   if (!name) return null;
 
-  const modelsList = flattenComboSteps(item.models);
+  const modelsList = parseCatalogList(item.models, toComboStep);
   return {
     id,
     name,
@@ -124,15 +125,7 @@ function toComboRow(item: unknown): ComboCatalogRow | null {
 }
 
 export function flattenCombos(rawCombos: unknown): ComboCatalogRow[] {
-  if (!Array.isArray(rawCombos)) return [];
-
-  const rows: ComboCatalogRow[] = [];
-  for (const item of rawCombos) {
-    const row = toComboRow(item);
-    if (row) rows.push(row);
-  }
-
-  return rows;
+  return parseCatalogList(rawCombos, toComboRow);
 }
 
 function searchableComboText(combo: ComboCatalogRow): string {

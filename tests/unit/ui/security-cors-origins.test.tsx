@@ -3,7 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, expect, it, vi } from "vitest";
 import SecurityTab from "@/app/(dashboard)/dashboard/settings/components/SecurityTab";
 
-vi.mock("@/shared/constants/providers", () => ({ AI_PROVIDERS: {} }));
+// SecurityTab's blocked-provider toggle imports the no-auth helpers, which read these maps at load.
+vi.mock("@/shared/constants/providers", () => ({
+  AI_PROVIDERS: {},
+  NOAUTH_PROVIDERS: {},
+  WEB_COOKIE_PROVIDERS: {},
+}));
 vi.mock("@/shared/components/Icon", () => ({ default: () => null }));
 vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
 

@@ -4,53 +4,27 @@
 
 ---
 
-`devin-cli-agentic` real Claude Code icra mühitinə OmniRoute-un lokal Anthropic
-Messages son nöqtəsindən istifadə etməyə imkan verir, rəsmi Devin CLI isə ACP stdio üzərindən model cavablarını təmin edir. O,
-mövcud Anthropic, Claude OAuth, Claude Web və ya `devin-cli` provayderlərini dəyişdirmir.
+`devin-cli-agentic` real Claude Kodunun işləmə müddətinə OmniRoute-nin yerli Anthropic Mesajlarının son nöqtəsindən istifadə etməyə imkan verir, rəsmi Devin CLI isə ACP stdio üzərindən model cavabları təqdim edir. O, mövcud Anthropic, Claude OAuth, Claude Web və ya `devin-cli` provayderlərini dəyişdirmir.
 
-Müştəri tərəfindən idarə olunan alət çağırışları üçün Claude formatında, alət dəstəkli provayder olan
-`devin-cli-agentic` (ləqəbi `dva`) vasitəsilə yönləndirin. Köhnə `devin-cli` (`dv`) ACP icraçısı
-yalnız mətn üçündür: o, Devin-in alətsiz xülasələyicisini işə salır və alət çağırışlarını qaytara bilmir. Onun model
-metadatası müvafiq şəkildə işarələnib ki, alət tələb edən kombinasiya yönləndirməsi ondan yayınsın.
+Müştəriyə məxsus alət zəngləri üçün `devin-cli-agentic` (ləqəb `dva`) vasitəsilə Claude formatlı alətə qadir provayderdən keçin. Köhnə `devin-cli` (`dv`) ACP icraçısı yalnız mətndir: o, Devin-nin alətsiz xülasəsini işlədir və alət çağırışlarını qaytara bilmir. Onun model metadatası müvafiq olaraq işarələnmişdir ki, alətlə tələb olunan kombo marşrutlaşdırma bundan qaçınsın.
 
-> **Cari vəziyyət: Claude Code `2.1.258` versiyasına sabitlənib; oflayn və canlı yoxlama sonuncu dəfə
-> `2.1.220` versiyasında qeydə alınıb.** `2.1.220` sabitləməsi Devin CLI
-> `3000.2.17` və `swe-1-7-lightning` modeli vasitəsilə üç təcrid olunmuş ssenarini tamamladı; həmin son canlı icra müştəri tərəfindən idarə olunan `Read`,
-> `Edit` və `Bash` gedişlərini, uğurlu `npm test` nəticələrini, layihə əmrlərinin və bacarıqlarının
-> aşkarlanmasını, yalnız Devin üzərindən yönləndirməni və Claude-a sıfır çıxış trafikini təsdiqlədi. Daha sonra versiya `2.1.258`-ə
-> qaldırıldı (OmniRoute-un Claude kimliyinin təqlid etdiyi CLI nəsli və
-> Fable 5.1 səviyyəsini yerli olaraq təqdim edən ilk versiya). Yeni sabitləmədə quraşdırma qatı və `claude --version`
-> sabitlənmiş baza təsvirində yoxlanıldı, körpünün modul testləri, `compose config` və
-> statik təcridetmə sübutu uğurla keçir — lakin oflayn maket ssenarisi və üç ssenaridən ibarət canlı
-> test dəsti hələ yenidən işə salınmayıb. Bu sabitləmə ilə körpüyə etibar etməzdən əvvəl onları yenidən işə salın
-> (“Sabitlənmiş alətlərin yenilənməsi” bölməsinə baxın).
+> **Cari status: bərkidilmiş Claude Kodu `2.1.337` və Devin CLI `3000.16.16`; oflayn və canlı doğrulama sonuncu dəfə `2.1.220`-də qeydə alınıb.** `2.1.220` pin Devin CLI `3000.2.17` və model `swe-1-7-lightning` vasitəsilə üç təcrid olunmuş ssenarini tamamladı; bu son canlı qaçış müştəriyə məxsus `Read`, `Edit` və `Bash` növbələrini, uğurlu `npm test` nəticələrini, layihə əmri və bacarıq kəşfini, yalnız Devin üçün marşrutlaşdırmanı və sıfır Claude çıxışını sübut etdi. Sonra sancaqlar `2.1.258`, daha sonra Devin CLI `3000.16.16` və Node `26.15.1` ilə `2.1.337` a qaldırıldı. Saxlanmış əsas təsvirdə (linux/arm64) əvvəlki yerli yoxlama alət quraşdırma qatlarını, Devin arxiv yoxlama cəmini, `claude --version` / `devin --version` və `compose config` əhatə edirdi; Node `26.15.1` -də doğrulama hələ də gözlənilir. Oflayn istehza ssenarisi və canlı üç ssenari dəsti `2.1.220` dən bəri yenidən işə salınmayıb. Bu sancaqlar ilə körpüyə etibar etməzdən əvvəl onları yenidən işə salın (bax: "Saxlanmış alətlərin yenilənməsi").
 
-## Arxitektura
+## Memarlıq
 
 ```text
-Claude Code 2.1.258 (təcrid olunmuş, root olmayan Linux konteyneri)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude formatında, autentifikasiyasız provayder)
-  -> devin acp --agent-type summarizer (rəsmi ACP stdio, Devin alətləri olmadan)
-  -> ayrılmış devin-auth həcmindəki Devin hesabı
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Rəsmi CLI-ın standart ACP agenti öz alətlərini icra edə bildiyinə görə bu körpü ondan istifadə etmir.
-O, rəsmi CLI rejimində heç bir aləti olmayan sabit `summarizer` ACP agentini başladır və
-seriyalaşdırılmış Anthropic sorğusunu icra izi kimi çərçivələyir. Claude tərəfindən idarə olunan başqa
-əməl tələb olunduqda cavabda dəqiq bir müştəri aləti zərfi olmalıdır. İstənilən ACP
-`tool_call` və ya `tool_call_update`, cavab uğurlu kimi bildirilə bilməzdən əvvəl rədd edilir.
+Rəsmi CLI-nın standart ACP agenti öz alətlərini icra edə bilər, ona görə də bu körpü ondan istifadə etmir. O, rəsmi CLI rejimində alətlərə malik olmayan sabit `summarizer` ACP agentini işə salır və seriallaşdırılmış Anthropic sorğusunu icra izi kimi çərçivəyə salır. Kloda məxsus başqa bir əməliyyat tələb olunduqda, cavabda tam olaraq bir müştəri aləti zərfi olmalıdır. Hər hansı ACP `tool_call` və ya `tool_call_update` cavabın uğurlu olduğu bildirilməmişdən əvvəl rədd edilir.
 
-`open-sse/executors/devin-agentic/serializer.ts` daxilindəki serializator `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` və
-Claude Code tərəfindən təqdim edilən alətləri qoruyur. Şəkillər və naməlum bloklar aşkar şəkildə xəta ilə nəticələnir. Böyük alət nəticələri
-görünən ixtisar işarəsindən istifadə edir.
+`open-sse/executors/devin-agentic/serializer.ts` -da serializator `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` və Claude Code tərəfindən təmin edilən alətləri qoruyur. Şəkillər və naməlum bloklar açıq şəkildə uğursuz olur. Böyük alət nəticələri görünən kəsmə markerindən istifadə edir.
 
-Parser hər model gedişində bir müstəqil `<tool>{...}</tool>` zərfini qəbul edir. O,
-adı sorğunun alətlər siyahısı ilə yoxlayır, arqumentləri həmin alətin JSON
-Schema-sına əsasən doğrulayır, qarışıq nəqli/əməlləri rədd edir və bir məhdud düzəlişə icazə verir. Daha sonra Claude Code
-nəticədə yaranan Anthropic `tool_use` çağırışını lokal olaraq icra edir və `tool_result` nəticəsini OmniRoute vasitəsilə
-geri göndərir.
+Ayrışdırıcı hər model dönüşü üçün bir müstəqil `<tool>{...}</tool>` zərfini qəbul edir. O, adı sorğunun alətlər siyahısına qarşı yoxlayır, həmin alətin JSON sxeminə qarşı arqumentləri təsdiqləyir, qarışıq narrative/actions rədd edir və bir məhdud təmirə icazə verir. Claude Kodu daha sonra nəticədə Anthropic `tool_use` lokal olaraq icra edir və `tool_result` ni OmniRoute vasitəsilə geri göndərir.
 
 ## Avtomatik yönləndirmə
 
@@ -186,17 +160,11 @@ Adlandırılmış volumlar da daxil olmaqla körpüyə aid bütün mühiti silin
 ./scripts/devin-bridge/clean --all
 ```
 
-## Məhdudiyyətlər
+## Limitlər
 
-- Körpü sabit, alətsiz `summarizer` roluna əsaslanır, çünki Devin CLI `3000.2.17`
-  neytral, alətsiz ACP agenti təqdim etmir. Adapter xülasə formasındakı aralıq
-  cavabları kompensasiya edir, lakin bir məhdud təmir cəhdi yenə də açıq şəkildə uğursuz ola bilər.
-- Canlı ACP çağırışları keçici `502`/`504` cavabları qaytara bilər. Test sistemi ssenariyalar
-  arasında fasilə verir; davamlı nasazlıq halında sistem qapalı uğursuzluq rejimində qalır və heç vaxt başqa provayder seçmir.
-- ACP konteksti hər Anthropic sorğusundan yenidən qurulur; proses/sessiya
-  bağlılığı yoxdur.
-- Hər model cavabı üçün bir alət çağırışı dəstəklənir; paralel çağırışlar rədd edilir.
-- İmajlar açıq şəkildə dəstəklənmir. Görüntü emalı, düşünmə çıxışı, səy idarəetmələri və 1M
-  kontekst pəncərəsi elan edilmir.
-- SSE etibarlı Anthropic həyat dövrü hadisələrindən istifadə edir, lakin məhdud ACP gedişi
-  toplandıqdan sonra ötürülür; ACP fraqmentləri mərhələli şəkildə yönləndirilmir.
+- Körpü sabit alətsiz `summarizer` roluna əsaslanır, çünki Devin CLI ( `3000.2.17` üzərində yoxlanılır) neytral alətsiz ACP agentini ifşa etmir. Adapter xülasə formalı ara cavabları kompensasiya edir, lakin bir məhdud təmir hələ də açıq şəkildə uğursuz ola bilər.
+- Canlı ACP zəngləri keçici `502`/`504` cavablarını qaytara bilər. Qoşqu boşluqları ssenariləri; davamlı uğursuzluq uğursuz qapalı qalır və heç vaxt başqa provayder seçmir.
+- ACP konteksti hər Anthropic sorğusundan yenidən qurulur; process/session yaxınlığı yoxdur.
+- Hər bir model cavabı üçün bir alət çağırışı dəstəklənir; paralel zənglər rədd edilir.
+- Şəkillər açıq şəkildə dəstəklənmir. Vizyon, düşüncə nəticəsi, səylərə nəzarət və 1M kontekst pəncərəsi reklam edilmir.
+- SSE etibarlı Anthropic həyat dövrü hadisələrindən istifadə edir, lakin məhdud ACP növbəsi toplandıqdan sonra yayılır; ACP parçaları addım-addım ötürülmür.

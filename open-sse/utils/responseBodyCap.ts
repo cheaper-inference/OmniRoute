@@ -104,7 +104,7 @@ export async function readResponseTextWithinCap(
       text += decoder.decode(value, { stream: true });
     }
     throwIfSignalAborted(signal);
-  } catch (error) {
+  } catch (error: unknown) {
     cancelNonStreamingReader(reader, error);
     throw error;
   } finally {

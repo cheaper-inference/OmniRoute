@@ -4,39 +4,30 @@
 
 ---
 
-`devin-cli-agentic` jippermetti lir-runtime reali ta’ Claude Code juża l-endpoint lokali ta’
-Anthropic Messages ta’ OmniRoute filwaqt li l-CLI uffiċjali ta’ Devin jipprovdi t-tweġibiet
-tal-mudell permezz ta’ ACP stdio. Dan ma jimmodifikax il-fornituri eżistenti Anthropic,
-Claude OAuth, Claude Web, jew `devin-cli`.
+`devin-cli-agentic` iħalli lir-runtime tal-Kodiċi Claude reali juża l-endpoint lokali tal-Messaġġi Anthropic ta' OmniRoute filwaqt li l- Devin CLI uffiċjali jipprovdi tweġibiet mudell fuq ACP stdio. Ma jimmodifikax il-fornituri eżistenti Anthropic, Claude OAuth, Claude Web, jew `devin-cli`.
 
-Għal sejħiet tal-għodod ikkontrollati mill-klijent, idderieġi permezz ta’
-`devin-cli-agentic` (alias `dva`), il-fornitur bil-format Claude li jappoġġja l-għodod.
-L-eżekutur ACP preċedenti `devin-cli` (`dv`) jaħdem bit-test biss: iħaddem is-sommarizzatur
-ta’ Devin mingħajr għodod u ma jistax jirritorna sejħiet tal-għodod. Il-metadata tal-mudell
-tiegħu hija mmarkata skont dan sabiex id-direzzjonament ikkombinat li jeħtieġ l-għodod jevitah.
+Għas-sejħiet tal-għodda li huma proprjetà tal-klijent, rotta permezz ta' `devin-cli-agentic` (magħruf ukoll bħala `dva`), il-fornitur li kapaċi juża l-għodda bil-format Claude. The legacy `devin-cli` (`dv`) ACP executor is text-only: it runs Devin's no-tools summarizer and cannot return tool calls. Il-metadata tal-mudell tagħha hija mmarkata kif xieraq sabiex ir-routing kombinat meħtieġ mill-għodda jevitaha.
 
-> **Status attwali: Claude Code ffissat fuq `2.1.258`; il-validazzjoni offline u live ġiet
-> irreġistrata l-aħħar fuq `2.1.220`.** Il-verżjoni ffissata `2.1.220` lestiet tliet xenarji
-> iżolati permezz ta’ Devin CLI `3000.2.17` u l-mudell `swe-1-7-lightning`; dik l-aħħar
-> eżekuzzjoni live ppruvat ċikli ta’ `Read`, `Edit`, u `Bash` ikkontrollati mill-klijent,
-> riżultati ta’ `npm test` li rnexxew, is-sejbien tal-kmandi u l-ħiliet tal-proġett,
-> direzzjonament permezz ta’ Devin biss, u ebda traffiku ħiereġ lejn Claude. Imbagħad
-> il-verżjoni ffissata żdiedet għal `2.1.258` (il-ġenerazzjoni tal-CLI li tissimula l-identità
-> Claude ta’ OmniRoute, u l-ewwel linja li tinkludi b’mod nattiv il-livell Fable 5.1). Fuq
-> il-verżjoni l-ġdida ġew ivverifikati s-saff tal-installazzjoni u `claude --version` fuq
-> l-immaġni bażi ffissata, u jgħaddu s-sett ta’ testijiet unitarji tal-bridge, `compose config`
-> u l-prova statika tal-iżolament — iżda x-xenarju mock offline u s-sett live ta’ tliet
-> xenarji għadhom ma reġgħux ġew eżegwiti. Erġa’ eżegwihom (ara "Aġġornament tal-għodod
-> iffissati") qabel ma tiddependi fuq il-bridge b’din il-verżjoni ffissata.
+> **Status kurrenti: pinned Claude Code `2.1.337` u Devin CLI `3000.16.16`; offline u live
+> validazzjoni l-aħħar reġistrata fuq `2.1.220`.** Il-pin `2.1.220` temm tliet xenarji iżolati
+> permezz ta Devin CLI `3000.2.17` u mudell `swe-1-7-lightning`; dik il-ġirja live finali ppruvata
+> dawriet `Read`, `Edit`, u `Bash` tal-klijent, riżultati `npm test` b'suċċess, kmand tal-proġett
+> u l-iskoperta tal-ħiliet, routing Devin biss, u żero Claude egress. Il-brilli mbagħad tqajmu
+> għal `2.1.258` u wara għal `2.1.337` bi Devin CLI `3000.16.16` u Node `26.15.1`. Aktar kmieni
+> validazzjoni lokali fuq l-immaġini bażi ippinnjati (linux/arm64) kopriet is-saffi tal-installazzjoni tal-għodda, il
+> Devin archive checksum, `claude --version` / `devin --version`, and `compose config`;
+> validazzjoni fuq Node `26.15.1` għadha pendenti. Ix-xenarju mock offline u l-live
+> suite ta' tliet xenarji ma reġgħux tħaddmu minn `2.1.220`. Erġa' mexxihom (ara "Aġġornament ippinjat
+> għodod") qabel ma tistrieħ fuq il-pont b'dawn il-brilli.
 
 ## Arkitettura
 
 ```text
-Claude Code 2.1.258 (kontenitur Linux iżolat mhux root)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (format Claude, fornitur mingħajr awtentikazzjoni)
-  -> devin acp --agent-type summarizer (ACP stdio uffiċjali, mingħajr għodod Devin)
-  -> Kont Devin fil-volum iddedikat devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
 L-aġent ACP default tal-CLI uffiċjali jista’ jeżegwixxi l-għodod tiegħu stess, għalhekk dan
@@ -195,9 +186,7 @@ Neħħi l-ambjent kollu proprjetà tal-bridge, inklużi l-volumes imsemmija:
 
 ## Limitazzjonijiet
 
-- Il-bridge jiddependi fuq ir-rwol fiss `summarizer` mingħajr għodod minħabba li Devin CLI `3000.2.17`
-  ma jesponix aġent ACP newtrali mingħajr għodod. L-adapter jikkumpensa għal risposti intermedji
-  f’forma ta’ sommarju, iżda tentattiv wieħed limitat ta’ tiswija xorta jista’ jfalli b’mod espliċitu.
+- Il-pont jiddependi fuq ir-rwol fiss ta 'l-ebda għodda `summarizer` minħabba Devin CLI (iċċekkjat fuq `3000.2.17`) ma jesponix aġent ACP newtrali mingħajr għodda. L-adapter jikkumpensa għal tweġibiet intermedji f'forma ta 'sommarju, iżda tiswija waħda limitata xorta tista' tfalli b'mod espliċitu.
 - Sejħiet ACP live jistgħu jirritornaw risposti tranżitorji `502`/`504`. Il-harness iħalli intervall bejn ix-xenarji;
   falliment persistenti jibqa’ magħluq f’każ ta’ falliment u qatt ma jagħżel provider ieħor.
 - Il-kuntest ACP jiġi rikostruwit minn kull talba Anthropic; ma hemm l-ebda affinità

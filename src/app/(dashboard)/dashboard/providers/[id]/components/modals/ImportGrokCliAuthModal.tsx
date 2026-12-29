@@ -12,6 +12,7 @@ import {
   Textarea,
 } from "@/shared/components";
 import { parseGrokAccounts, type GrokAuthAccount } from "./parseGrokAccounts";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface ImportGrokCliAuthModalProps {
   onClose: () => void;
@@ -113,6 +114,7 @@ export default function ImportGrokCliAuthModal({
     setLoading(true);
     setError(null);
     let ok = 0;
+    let reason = "";
     const failedAccounts: GrokAuthAccount[] = [];
     for (const account of accounts) {
       try {
@@ -122,7 +124,10 @@ export default function ImportGrokCliAuthModal({
           body: JSON.stringify({ token: account.doc }),
         });
         if (res.ok) ok += 1;
-        else failedAccounts.push(account);
+        else {
+          failedAccounts.push(account);
+          reason = extractApiErrorMessage(await res.json().catch(() => null), reason);
+        }
       } catch {
         failedAccounts.push(account);
       }
@@ -135,7 +140,7 @@ export default function ImportGrokCliAuthModal({
       return;
     }
     if (ok === 0) {
-      setError(t("grokImportFailed"));
+      setError(reason || t("grokImportFailed"));
       return;
     }
     // Partial import: keep the modal open with only the failed accounts, ready to retry.
@@ -143,7 +148,7 @@ export default function ImportGrokCliAuthModal({
     setImportedSome(true);
     setAccounts(failedAccounts);
     setRejectedCount(0);
-    setError(t("grokBulkPartial", { ok, failed }));
+    setError(`${t("grokBulkPartial", { ok, failed })} ${reason}`.trim());
   }
 
   const first = accounts[0];

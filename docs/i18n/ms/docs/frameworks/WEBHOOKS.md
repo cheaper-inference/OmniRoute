@@ -14,7 +14,7 @@ Penghantar menandatangani setiap penghantaran dengan HMAC-SHA256, mencuba semula
 
 Jenis `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) mentakrifkan peristiwa yang disokong:
 
-| Peristiwa                 | Kebakaran apabila                                                                                                         |
+| Peristiwa                 | Terbakar apabila                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `request.completed`       | Permintaan proksi berjaya diselesaikan                                                                                    |
 | `request.failed`          | Permintaan proksi gagal selepas semua retries/fallback                                                                    |
@@ -23,12 +23,36 @@ Jenis `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) mentakrifkan peri
 | `proxy.pool.exhausted`    | Setiap ahli skop kumpulan proksi diketepikan                                                                              |
 | `provider.reset_redeemed` | Gunakan tetapan semula bank secara automatik telah menebus kredit tetapan semula atau tetapan semula sesi mingguan Claude |
 | `provider.exhausted`      | Setiap akaun penyedia sedang menyejukkan diri (paling banyak sekali bagi setiap pembekal setiap 10 minit)                 |
+| `connection.auth_failed`  | Satu akaun gagal pengesahan atau memerlukan pengesahan semula (langganan eksplisit diperlukan)                            |
 | `token.refresh_failed`    | Muat semula token OAuth gagal untuk sambungan pembekal (langganan eksplisit diperlukan)                                   |
 | `test.ping`               | Peristiwa sintetik yang digunakan oleh titik akhir ujian                                                                  |
 
 Langganan menerima `"*"` untuk acara standard. Tambahkan `"token.refresh_failed"` secara eksplisit untuk menerima makluman muat semula OAuth, termasuk semasa melanggan `"*"`. Makluman segar semula membawa pembekal, sambungan ID dan klasifikasi `refresh_failed` tetap. Bukti kelayakan dan butiran ralat huluan dikecualikan.
 
 > Nota: API penghantar berwayar, tetapi tapak panggilan pengeluaran untuk beberapa acara bukan `test.ping` masih mendarat. Semak `grep dispatchEvent` untuk melihat laluan yang sedang menggunakan penghantar dalam keluaran anda.
+
+### `connection.auth_failed`
+
+Menamakan satu akaun (sambungan) kumpulan pembekal yang gagal pengesahan, jadi pengendali mengetahui tentang log masuk yang dibatalkan sementara penghala terus melayani pelanggan daripada akaun lain. Dua sumber menghantarnya:
+
+- `stage: "request"`: permintaan langsung mendapat keputusan pengesahan 401/403 untuk akaun ini dan penghala telah diteruskan. Paling banyak sekali setiap akaun setiap 10 minit. Permintaan yang tokennya telah dimuat semula dalam masa dan percubaan semula berjaya tidak menghantar apa-apa.
+- `needsReauth: true`: status akaun dipindahkan ke `expired` (token muat semula yang ditolak, token muat semula yang hilang, log masuk yang dibatalkan). Dihantar sekali setiap episod, tidak pernah ditolak; `stage` ialah `"request"` apabila permintaan langsung meletakkan akaun dan `"refresh"` untuk muat semula latar belakang dan pemeriksaan kesihatan. Pembekal bersara tidak dilaporkan.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` ialah nama paparan sambungan, atau e-mel bertopengnya. `code` ialah kod mesin pendek (kod ralat huluan atau kelas ralat OmniRoute); teks percuma digugurkan. Muatan tidak pernah membawa token, token muat semula atau badan tindak balas huluan.
+
+Seperti `token.refresh_failed`, acara ini tidak dilindungi oleh langganan `*` : webhook menerimanya hanya apabila senarai acaranya menamakan `connection.auth_failed`.
 
 ## Seni bina
 

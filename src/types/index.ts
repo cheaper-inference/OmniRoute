@@ -6,5 +6,4 @@
  */
 
 export type { ModelCooldownErrorPayload } from "./provider";
-export type { DatabaseSettings } from "./databaseSettings";
 export { DEFAULT_DATABASE_SETTINGS } from "./databaseSettings";
