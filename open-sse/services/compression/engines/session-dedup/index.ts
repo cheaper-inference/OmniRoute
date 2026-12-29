@@ -242,7 +242,7 @@ function replaceLongestSharedSuffix(
  * Returns the replaced texts for duplicate messages, a reverse map, and a count.
  */
 function dedupMessageTexts(
-  msgTexts: Array<{ msgIdx: number; messageIndex: number; text: string }>,
+  msgTexts: IndexedTextSlot[],
   minBlockChars: number,
   currentTurnStart: number,
   protectedIndices: ReadonlySet<number>
@@ -252,13 +252,15 @@ function dedupMessageTexts(
 } {
   const deduped = new Map<number, string>();
   let dedupCount = 0;
+  // A protected user message can also carry tool results (a client may add a reminder
+  // next to them). Only its own text is protected; an older result is still deduped.
+  const isLive = ({ messageIndex, fromToolResult }: IndexedTextSlot): boolean =>
+    messageIndex >= currentTurnStart || (protectedIndices.has(messageIndex) && !fromToolResult);
 
   // Single-message case: apply intra-message dedup.
   if (msgTexts.length === 1) {
-    const { text, msgIdx, messageIndex } = msgTexts[0];
-    if (messageIndex >= currentTurnStart || protectedIndices.has(messageIndex)) {
-      return { deduped, dedupCount };
-    }
+    if (isLive(msgTexts[0])) return { deduped, dedupCount };
+    const { text, msgIdx } = msgTexts[0];
     const { deduped: dedupedText, changed } = dedupeWithinMessage(text, minBlockChars);
     if (changed) {
       deduped.set(msgIdx, dedupedText);
@@ -273,8 +275,9 @@ function dedupMessageTexts(
   // reads to the model as a lost read, and it reads the file again another way.
   // Likewise, the active user message stays intact while the assistant is still
   // acting on it through intermediate tool calls.
-  for (const { msgIdx, messageIndex, text } of msgTexts) {
-    if (messageIndex >= currentTurnStart || protectedIndices.has(messageIndex)) continue;
+  for (const slot of msgTexts) {
+    if (isLive(slot)) continue;
+    const { msgIdx, text } = slot;
     const result = replaceLongestSharedSuffix(text, msgIdx, minBlockChars, firstSeen);
     if (result !== null) {
       deduped.set(msgIdx, result);
@@ -293,32 +296,35 @@ type MessageLike = {
   [key: string]: unknown;
 };
 
+type TextSlot = { text: string; fromToolResult: boolean };
+type IndexedTextSlot = TextSlot & { msgIdx: number; messageIndex: number };
+
 /**
  * Text-bearing slots in a message: string content, top-level text parts, and
  * Anthropic `tool_result` content (a string or inner text blocks).
  */
-function collectTextSlots(msg: MessageLike): string[] {
-  if (typeof msg.content === "string") return [msg.content];
+function collectTextSlots(msg: MessageLike): TextSlot[] {
+  if (typeof msg.content === "string") return [{ text: msg.content, fromToolResult: false }];
   if (!Array.isArray(msg.content)) return [];
-  const texts: string[] = [];
+  const slots: TextSlot[] = [];
   for (const part of msg.content) {
     if (part["type"] === "text" && typeof part["text"] === "string") {
-      texts.push(part["text"]);
+      slots.push({ text: part["text"], fromToolResult: false });
       continue;
     }
     if (part["type"] !== "tool_result") continue;
     const inner = part["content"];
     if (typeof inner === "string") {
-      texts.push(inner);
+      slots.push({ text: inner, fromToolResult: true });
     } else if (Array.isArray(inner)) {
       for (const block of inner) {
         if (block["type"] === "text" && typeof block["text"] === "string") {
-          texts.push(block["text"]);
+          slots.push({ text: block["text"], fromToolResult: true });
         }
       }
     }
   }
-  return texts;
+  return slots;
 }
 
 /**
@@ -439,8 +445,8 @@ function calculateCurrentTurnStart(messages: MessageLike[]): number {
 /**
  * Returns indices of user-authored messages that belong to an in-progress turn
  * (i.e., after the last completed assistant message without tool calls) even when
- * intermediate assistant tool calls follow them. These messages must stay intact
- * until a final assistant reply closes the turn.
+ * intermediate assistant tool calls follow them. Their text must stay intact until a
+ * final assistant reply closes the turn; a `tool_result` in the same message need not.
  */
 function calculateProtectedUserIndices(
   messages: MessageLike[],
@@ -471,7 +477,7 @@ function processMessages(
 ): { messages: MessageLike[]; dedupCount: number } {
   // Collect (msgIdx, text) for non-system messages, including Anthropic tool_result text.
   // For multipart, index each text-bearing slot separately.
-  const msgTexts: Array<{ msgIdx: number; messageIndex: number; text: string }> = [];
+  const msgTexts: IndexedTextSlot[] = [];
 
   for (let i = 0; i < messages.length; i++) {
     const msg = messages[i];
@@ -479,7 +485,7 @@ function processMessages(
     const slots = collectTextSlots(msg);
     for (let s = 0; s < slots.length; s++) {
       // Composite key: i * 100000 + s + 1 (stride leaves room for 100k slots).
-      msgTexts.push({ msgIdx: i * 100000 + s + 1, messageIndex: i, text: slots[s] });
+      msgTexts.push({ ...slots[s], msgIdx: i * 100000 + s + 1, messageIndex: i });
     }
   }
 

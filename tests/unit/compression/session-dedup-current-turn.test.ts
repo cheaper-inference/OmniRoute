@@ -308,4 +308,46 @@ describe("session-dedup current turn", () => {
     assert.equal(result.compressed, false);
     assert.equal(messages[0].content, content);
   });
+
+  it("protects only the text of a user message that also carries a tool_result", () => {
+    const reminder = [
+      "<system-reminder>",
+      "The task list has not been updated for a while.",
+      "Update it if that helps, and ignore this note otherwise.",
+      "</system-reminder>",
+    ].join("\n");
+    const toolUse = (id: string): BlockMsg => ({
+      role: "assistant",
+      content: [{ type: "tool_use", id, name: "Read", input: { path: "cart.dart" } }],
+    });
+    const readWithReminder = (id: string): BlockMsg => ({
+      role: "user",
+      content: [
+        { type: "tool_result", tool_use_id: id, content: FILE },
+        { type: "text", text: reminder },
+      ],
+    });
+    const { body } = sessionDedupEngine.apply({
+      model: "claude-sonnet-4-20250514",
+      messages: [
+        { role: "user", content: [{ type: "text", text: APPROVAL }] },
+        { role: "assistant", content: [{ type: "text", text: "Do you want me to proceed?" }] },
+        { role: "user", content: [{ type: "text", text: APPROVAL }] },
+        toolUse("tu_1"),
+        readWithReminder("tu_1"),
+        toolUse("tu_2"),
+        readWithReminder("tu_2"),
+        toolUse("tu_3"),
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "tu_3", content: "ok" }] },
+      ],
+    });
+    const parts = (body.messages as BlockMsg[]).map(
+      (message) => message.content as Array<Record<string, unknown>>
+    );
+    assert.equal(parts[2][0]["text"], APPROVAL);
+    assert.equal(parts[4][0]["content"], FILE);
+    assert.equal(parts[4][1]["text"], reminder);
+    assert.match(String(parts[6][0]["content"]), MARKER);
+    assert.equal(parts[6][1]["text"], reminder);
+  });
 });
