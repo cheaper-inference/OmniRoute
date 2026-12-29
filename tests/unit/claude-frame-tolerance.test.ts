@@ -369,7 +369,8 @@ const LOST_CONTENT = [
   'event: message_delta\ndata: {"text":"lost"}',
   'loose line\ndata: {"usage":{"output_tokens":2}}',
 ];
-for (const frame of LOST_CONTENT) REJECTED[frame.replace("\n", " / ")] = midStream(`${frame}\n\n`);
+for (const frame of LOST_CONTENT)
+  REJECTED[frame.replaceAll("\n", " / ")] = midStream(`${frame}\n\n`);
 
 for (const [name, wire] of Object.entries(REJECTED)) {
   for (const client of CLIENT_NAMES) {
