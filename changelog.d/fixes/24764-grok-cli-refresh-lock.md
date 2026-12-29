@@ -1,0 +1,1 @@
+- Grok Build (grok-cli): one login now refreshes its token once. Parallel requests and the token health check could send the same single-use refresh token several times. Every refresh path now also sends the team or principal fields; only the request path sent them before. ([#24764](https://github.com/cheaper-inference/OmniRoute/pull/24764))
