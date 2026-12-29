@@ -1140,6 +1140,10 @@ export async function ensureStreamReadiness(
     };
   };
 
+  /** No other account can take the turn of a client that left, so its refusal is a 499, not a 429. */
+  const failRefused = (refusal: StreamFailurePayload) =>
+    clientLeft() ? failDisconnected() : failClassified(refusal);
+
   /**
    * Hands the probed stream over. A client that left during the plan-refusal wait gets the 499
    * instead: the stream finalizer, which logs a disconnect, is only installed after the gate.
@@ -1234,7 +1238,7 @@ export async function ensureStreamReadiness(
         contentWatcher?.finish();
         planRefusal?.finish();
         const refusedAtEnd = planRefusal?.refusal();
-        if (refusedAtEnd) return failClassified(refusedAtEnd);
+        if (refusedAtEnd) return failRefused(refusedAtEnd);
         if (
           contentProbeDeadline &&
           contentWatcher?.sawSseFrame() &&
@@ -1348,7 +1352,7 @@ export async function ensureStreamReadiness(
       contentWatcher?.note(decodedChunk);
       planRefusal?.note(decodedChunk);
       const refused = planRefusal?.refusal();
-      if (refused) return failClassified(refused);
+      if (refused) return failRefused(refused);
       if (contentProbeDeadline) {
         if (
           planRefusal?.released() ||

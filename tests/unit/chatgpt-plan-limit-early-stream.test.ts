@@ -144,6 +144,27 @@ test("a client that left before the wait ran out ends the request as disconnecte
   assert.equal(result.response.status, 499);
 });
 
+for (const [name, chunk, ends] of [
+  ["in a chunk", refusal, false],
+  ["at the end of the stream", refusal.trimEnd(), true],
+] as Array<[string, string, boolean]>) {
+  test(`a refusal read ${name} after the client left ends the request as disconnected`, async () => {
+    const source = upstream([created], true);
+    const client = new AbortController();
+    const pending = ensureStreamReadiness(source.response, { ...OPTIONS, signal: client.signal });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    client.abort();
+    source.send(chunk);
+    if (ends) source.end();
+    const result = await pending;
+
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.code, "client_disconnected");
+    assert.equal(result.response.status, 499);
+  });
+}
+
 test("an upstream that drops during the wait is handed over with its error", async () => {
   const source = upstream([created], true);
   const pending = ensureStreamReadiness(source.response, OPTIONS);
