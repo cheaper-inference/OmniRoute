@@ -1,6 +1,6 @@
 /**
- * The memory page offers a retention of up to 365 days. The clean-up job deleted memories after
- * `retention.memoryEntries` (180 days) whatever the page said.
+ * The memory settings API accepts a retention of up to 365 days. The clean-up job deleted memories
+ * after `retention.memoryEntries` (180 days) whatever that value was.
  */
 
 import test from "node:test";
@@ -83,6 +83,37 @@ test("a longer database retention still wins", async () => {
   insertMemory("aged-400", 400);
 
   assert.deepEqual(await survivors(), ["aged-400"]);
+});
+
+function insertOldProxyLog() {
+  core
+    .getDbInstance()
+    .prepare("INSERT INTO proxy_logs (id, timestamp) VALUES ('old', '2000-01-01T00:00:00.000Z')")
+    .run();
+}
+
+// A backup import writes settings with no range check.
+test("a very large page value is limited to 365 and the pass runs to the end", async () => {
+  await updateSettings({ memoryRetentionDays: 1e15 });
+  insertMemory("aged-200", 200);
+  insertMemory("aged-400", 400);
+  insertOldProxyLog();
+
+  const { results } = await cleanup.runAutoCleanup();
+
+  assert.equal(results.memoryEntries.errors, 0);
+  assert.equal(results.proxyLogs.deleted, 1); // the proxy log step comes after the memory step
+  assert.deepEqual(await survivors(), ["aged-200"]);
+});
+
+test("a database retention that gives no valid date does not stop the pass", async () => {
+  updateDatabaseSettings({ retention: { memoryEntries: 1e15 } });
+  insertOldProxyLog();
+
+  const { results } = await cleanup.runAutoCleanup();
+
+  assert.equal(results.memoryEntries.errors, 1);
+  assert.equal(results.proxyLogs.deleted, 1);
 });
 
 test("without a saved page value the database retention applies alone", async () => {

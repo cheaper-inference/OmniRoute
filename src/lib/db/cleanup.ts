@@ -16,8 +16,8 @@ import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
-import { getSettings } from "./settings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
+import { getSettings } from "./settings";
 import {
   describeReclaim,
   reclaimFreedPages,
@@ -374,16 +374,19 @@ export async function cleanupMemoryEntries(): Promise<CleanupResult> {
   const db = getDbInstance();
   const retention = getRetentionSettings();
 
-  // The memory page has its own retention value. Never delete inside the longer of the two.
-  const { memoryRetentionDays } = await getSettings();
-  const retentionDays = Math.max(retention.memoryEntries, Number(memoryRetentionDays) || 0);
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoffISO = cutoffDate.toISOString();
-
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
+    // The memory page has its own retention value. Never delete inside the longer of the two.
+    // A backup import can bring any number. Cap it at the 365 days that the API accepts; a
+    // value below 1 never wins over memoryEntries.
+    const { memoryRetentionDays } = await getSettings();
+    const pageDays = Math.min(Number(memoryRetentionDays) || 0, 365);
+    const retentionDays = Math.max(retention.memoryEntries, pageDays);
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+    const cutoffISO = cutoffDate.toISOString();
+
     await deleteFromTableBeforeInBatches(
       { table: "memories", column: "created_at", cutoff: "iso" },
       cutoffISO,
