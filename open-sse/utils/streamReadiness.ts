@@ -3,6 +3,7 @@ import {
   hasTrustedEmptyTurnWithoutBlocks,
   inheritEmptyTurnPolicy,
 } from "./emptyTurnPolicy.ts";
+import { hasPartValue } from "./streamHelpers.ts";
 import { normalizeStreamFailurePayload, type StreamFailurePayload } from "./streamErrorFormat.ts";
 import { HTTP_STATUS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
@@ -131,6 +132,15 @@ function isUsefulToolSearchOrCompaction(
   return contentProbe && (value.type === "function_call" || value.type === "tool_use");
 }
 
+// Image output has no text key to walk into. An empty image is not output.
+function hasImageOutput(value: Record<string, unknown>): boolean {
+  if (hasPartValue(value.images)) return true;
+  const inline = value.inlineData ?? value.inline_data;
+  if (isRecord(inline) && hasNonEmptyString(inline.data)) return true;
+  const item = isRecord(value.item) ? value.item : value;
+  return item.type === "image_generation_call" && hasNonEmptyString(item.result);
+}
+
 function hasUsefulValue(value: unknown, contentProbe = false): boolean {
   if (hasNonEmptyString(value)) return true;
   if (Array.isArray(value)) return value.some((item) => hasUsefulValue(item, contentProbe));
@@ -138,6 +148,7 @@ function hasUsefulValue(value: unknown, contentProbe = false): boolean {
 
   // A Responses compaction item or native tool_search_call IS the turn's output.
   if (isUsefulToolSearchOrCompaction(value, contentProbe)) return true;
+  if (hasImageOutput(value)) return true;
   if (!contentProbe && hasThinkingLiveness(value)) {
     return true;
   }
@@ -154,6 +165,7 @@ function hasUsefulValue(value: unknown, contentProbe = false): boolean {
     "thinking",
     "reasoning_details",
     "partial_json",
+    "refusal",
     "arguments",
     "name",
     "thought",
