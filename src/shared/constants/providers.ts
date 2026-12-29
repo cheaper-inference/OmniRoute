@@ -267,6 +267,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "tokenmarket",
   "tokenharbor",
   "jembatanai",
+  "gutsverse",
   "aigrow",
   "dagon",
   "demonroute",

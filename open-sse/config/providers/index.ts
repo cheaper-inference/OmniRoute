@@ -413,6 +413,7 @@ import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
 import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
+import { gutsverseProvider } from "./registry/gutsverse/index.ts";
 import { aigrowProvider } from "./registry/aigrow/index.ts";
 import { dagonProvider } from "./registry/dagon/index.ts";
 import { telnyxProvider } from "./registry/telnyx/index.ts";
@@ -856,6 +857,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
   jembatanai: jembatanaiProvider,
+  gutsverse: gutsverseProvider,
   aigrow: aigrowProvider,
   dagon: dagonProvider,
   telnyx: telnyxProvider,

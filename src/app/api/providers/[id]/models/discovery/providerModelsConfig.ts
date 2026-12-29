@@ -257,6 +257,18 @@ export function parseTrustedRouterChatModels(data: unknown): Array<Record<string
   return results;
 }
 
+// Guts Verse's public /v1/models uses the same row shape. It also lists image generation
+// models, and marks inactive models offline: keep the active ones that answer in text.
+export function parseGutsVerseChatModels(data: unknown): Array<Record<string, unknown>> {
+  const rows = asRecord(data).data;
+  return (Array.isArray(rows) ? rows : []).map(asRecord).flatMap((row) => {
+    const outputs = asRecord(row.architecture).output_modalities;
+    if (typeof row.id !== "string" || !row.id || row.status === "offline") return [];
+    if (!Array.isArray(outputs) || !outputs.includes("text")) return [];
+    return [{ ...trustedRouterRowToModel(row.id, row), pricing: row.pricing }];
+  });
+}
+
 function parseLlmtrChatModels(data: unknown): Record<string, unknown>[] {
   const { data: rows } = asRecord(data);
   if (!Array.isArray(rows)) return [];
@@ -1154,6 +1166,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
+  },
+  gutsverse: {
+    url: "https://api.gutsverse.com/v1/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseGutsVerseChatModels,
   },
   telnyx: {
     url: "https://api.telnyx.com/v2/ai/openai/models",

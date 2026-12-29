@@ -317,7 +317,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // renderhour is retired at its operator's request. It served media only, so it was never in
   // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
   // Moondream registers id == alias (608 → 609).
-  assert.equal(RESERVED_PREFIX_COUNT, 609);
+  // Guts Verse registers id == alias "gutsverse" (609 → 610).
+  assert.equal(RESERVED_PREFIX_COUNT, 610);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
@@ -379,6 +380,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dagon"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("gutsverse"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("telnyx"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
