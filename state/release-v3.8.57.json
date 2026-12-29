@@ -3,23 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b209",
+    "batchId": "b210",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b209-241d1200c9c8",
-    "candidateSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
-    "baseSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
-    "treeSha": "cb716d4bfc3f54ba55698edf072fe8114db481d5",
+    "candidateRef": "omni-queue/release-v3.8.57/b210-1a9cfafdce76",
+    "candidateSha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
+    "baseSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+    "treeSha": "2f86259b7043a331b595986b3e24419e687edc16",
     "prs": [
       {
-        "n": 24721,
-        "head": "996ed981737f70531ec554dd6b514e0468269324",
-        "title": "fix(sse): keep a Cline connection when one model is refused",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T20:58:06Z"
+        "n": 24739,
+        "head": "fb27a8192c931e2329ab0959c7c527e9eaaaa979",
+        "title": "ci(coverage): feed both Vitest suites to the SonarQube scan",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T21:08:45Z"
+      },
+      {
+        "n": 24706,
+        "head": "74d30e2e2061f1a84c44f3098d3a1bffaeeb6cc2",
+        "title": "refactor: simplify model catalog selection and narrow readonly entries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:09:11Z"
+      },
+      {
+        "n": 24707,
+        "head": "1b201ae15d2dea39f600e0c0386eeacd32b732de",
+        "title": "refactor: simplify Kimi delta decoding and narrow tool names",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:09:35Z"
+      },
+      {
+        "n": 24708,
+        "head": "f6e39fbe32a3f0ec49a1ec28fbd4f4fe744bd417",
+        "title": "test: exercise CLI health output and terminal formatting",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:10:01Z"
+      },
+      {
+        "n": 24709,
+        "head": "e29bd53cbc5d588a118a3514778eeb526744312b",
+        "title": "test: type Letta and Smelt settings test fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:10:23Z"
+      },
+      {
+        "n": 24710,
+        "head": "3aabcba5e089bfa6d422926749cbce8a91b7ca39",
+        "title": "test: narrow cache metrics and telemetry test payloads",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:10:39Z"
+      },
+      {
+        "n": 24711,
+        "head": "d3278ca091414cb864f96857be384796a5be41e8",
+        "title": "refactor: narrow pricing requests and test pricing sources",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:10:56Z"
+      },
+      {
+        "n": 24712,
+        "head": "1cee1b44e1403c57456a8e490ad01df9636b6989",
+        "title": "refactor: narrow headroom process and route failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:11:13Z"
+      },
+      {
+        "n": 24713,
+        "head": "af1afba6a31437d74367c70ed8bdfe5f1c4b5e13",
+        "title": "refactor: share compression statistics and type eviction handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:11:28Z"
+      },
+      {
+        "n": 24714,
+        "head": "316acbf976c8c1dfc3bcfd76740decf0d2d653f0",
+        "title": "refactor: exercise cache refresh and LRU byte accounting",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:11:42Z"
+      },
+      {
+        "n": 24715,
+        "head": "51d30eb3c804eb588e292475513f61d2791a4ebe",
+        "title": "refactor: share banked reset history queries and narrow auto-disable form inputs",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:11:56Z"
+      },
+      {
+        "n": 24716,
+        "head": "005c968cea938a3f9fdc46fc8f68db7156d5be1f",
+        "title": "refactor: narrow call log filter and detail values",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:12:08Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T21:09:00.824Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T21:28:32.526Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e094a34ad774b8dbddaa95135d756ecea799142b",
@@ -156,11 +233,24 @@
         "title": "fix(dashboard): show the quota pool status of its fullest window",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-29T20:52:49Z"
+      },
+      {
+        "n": 24721,
+        "head": "996ed981737f70531ec554dd6b514e0468269324",
+        "title": "fix(sse): keep a Cline connection when one model is refused",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T20:58:06Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+      "ref": "omni-queue/release-v3.8.57/b209-241d1200c9c8",
+      "status": "green",
+      "startedAt": "2026-12-29T21:09:00.824Z",
+      "signatures": []
+    },
     {
       "baseSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
       "ref": "omni-queue/release-v3.8.57/b208-d9ef8db3e551",
@@ -223,68 +313,21 @@
       "status": "green",
       "startedAt": "2026-12-29T18:14:02.447Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3d58f720e2ccda55d8b83cf8f0fd2a22d1b43bf0",
-      "ref": "omni-queue/release-v3.8.57/b199-3d58f720e2cc",
-      "status": "green",
-      "startedAt": "2026-12-29T17:54:21.857Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 210,
-    "ciRuns": 213,
-    "landedPrs": 862,
-    "landedBatches": 172,
+    "batchSeq": 211,
+    "ciRuns": 214,
+    "landedPrs": 863,
+    "landedBatches": 173,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T23:41:02.619Z",
-      "type": "checks-red",
-      "batchId": "b163",
-      "prs": [
-        24463
-      ],
-      "sha": "5565c47e18de235499ecefe0ca0e949dda8caac3",
-      "detail": "prefix 1 of 3 (parallel round); failed: Gate / Quality,Fast Quality Gates",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52410221212"
-    },
-    {
-      "at": "2026-12-28T23:41:05.493Z",
-      "type": "bisect-split",
-      "batchId": "b163",
-      "prs": [
-        24463,
-        24464,
-        24465
-      ],
-      "sha": "5565c47e18de235499ecefe0ca0e949dda8caac3",
-      "detail": "no prefix green; the culprit is within #24463; abandoned b164",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52410221212"
-    },
-    {
-      "at": "2026-12-28T23:41:30.834Z",
-      "type": "batch-started",
-      "batchId": "b165",
-      "prs": [
-        24463
-      ],
-      "sha": "fc2b2d5126d72737ad7eb11e09f7a42e71854e3f",
-      "detail": "bisect of b151: 1 PR(s) on 7825a70efbe1",
-      "labeledAt": {
-        "24463": "2026-12-28T20:25:14Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52410221212"
-    },
     {
       "at": "2026-12-29T00:09:59.171Z",
       "type": "checks-red",
@@ -3898,103 +3941,162 @@
       ],
       "sha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52619168275"
+    },
+    {
+      "at": "2026-12-29T21:38:14.139Z",
+      "type": "land-blessed",
+      "batchId": "b209",
+      "prs": [
+        24721
+      ],
+      "sha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52619168275"
+    },
+    {
+      "at": "2026-12-29T21:38:17.299Z",
+      "type": "landed",
+      "batchId": "b209",
+      "prs": [
+        24721
+      ],
+      "sha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52619168275"
+    },
+    {
+      "at": "2026-12-29T21:39:38.617Z",
+      "type": "batch-started",
+      "batchId": "b211",
+      "prs": [
+        24717,
+        24718,
+        24719,
+        24720,
+        24732,
+        24733,
+        24734,
+        24735,
+        24736,
+        24737,
+        24738,
+        24740
+      ],
+      "sha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
+      "detail": "12 PR(s) on 1a9cfafdce76; window 12; stacked on b210, compared with e094a34ad774",
+      "labeledAt": {
+        "24717": "2026-12-29T21:12:21Z",
+        "24718": "2026-12-29T21:12:35Z",
+        "24719": "2026-12-29T21:12:50Z",
+        "24720": "2026-12-29T21:13:05Z",
+        "24732": "2026-12-29T21:13:20Z",
+        "24733": "2026-12-29T21:13:35Z",
+        "24734": "2026-12-29T21:13:50Z",
+        "24735": "2026-12-29T21:14:05Z",
+        "24736": "2026-12-29T21:14:21Z",
+        "24737": "2026-12-29T21:14:38Z",
+        "24738": "2026-12-29T21:14:54Z",
+        "24740": "2026-12-29T21:15:07Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52619168275"
     }
   ],
-  "updatedAt": "2026-12-29T21:38:11.799Z",
+  "updatedAt": "2026-12-29T21:39:40.055Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T21:27:14.307Z",
+  "lastFullReadAt": "2026-12-29T21:38:22.230Z",
   "stack": [
     {
-      "batchId": "b210",
-      "candidateRef": "omni-queue/release-v3.8.57/b210-1a9cfafdce76",
-      "candidateSha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
-      "baseSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+      "batchId": "b211",
+      "candidateRef": "omni-queue/release-v3.8.57/b211-cbbc450ded22",
+      "candidateSha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
+      "baseSha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
       "compareSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-      "treeSha": "2f86259b7043a331b595986b3e24419e687edc16",
+      "treeSha": "5012342c9bf82b7ce1cd4142a8786205b125c249",
       "prs": [
         {
-          "n": 24739,
-          "head": "fb27a8192c931e2329ab0959c7c527e9eaaaa979",
-          "title": "ci(coverage): feed both Vitest suites to the SonarQube scan",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T21:08:45Z"
+          "n": 24717,
+          "head": "1e3bb2d5d60c1f20417ca3563c4f1dd03416aa2f",
+          "title": "refactor: share profile synchronization and type catalog responses",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:12:21Z"
         },
         {
-          "n": 24706,
-          "head": "74d30e2e2061f1a84c44f3098d3a1bffaeeb6cc2",
-          "title": "refactor: simplify model catalog selection and narrow readonly entries",
+          "n": 24718,
+          "head": "ec7c08327e997ab42666a1da373b59b96ad3d01c",
+          "title": "refactor: share stable identifier hashing and narrow radar cache values",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:09:11Z"
+          "labeledAt": "2026-12-29T21:12:35Z"
         },
         {
-          "n": 24707,
-          "head": "1b201ae15d2dea39f600e0c0386eeacd32b732de",
-          "title": "refactor: simplify Kimi delta decoding and narrow tool names",
+          "n": 24719,
+          "head": "b003e79ed423cd81c2ff4102465285772c2cf5fc",
+          "title": "refactor: narrow console history responses and interceptor failures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:09:35Z"
+          "labeledAt": "2026-12-29T21:12:50Z"
         },
         {
-          "n": 24708,
-          "head": "f6e39fbe32a3f0ec49a1ec28fbd4f4fe744bd417",
-          "title": "test: exercise CLI health output and terminal formatting",
+          "n": 24720,
+          "head": "71c5338b884fea5ae4979b3e3099852693685e06",
+          "title": "test: exercise provider filter navigation when storage is unavailable",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:10:01Z"
+          "labeledAt": "2026-12-29T21:13:05Z"
         },
         {
-          "n": 24709,
-          "head": "e29bd53cbc5d588a118a3514778eeb526744312b",
-          "title": "test: type Letta and Smelt settings test fixtures",
+          "n": 24732,
+          "head": "6036497a143fc4a8be1e597d4775ed52283df86e",
+          "title": "test: narrow proxy subscription fixtures and log responses",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:10:23Z"
+          "labeledAt": "2026-12-29T21:13:20Z"
         },
         {
-          "n": 24710,
-          "head": "3aabcba5e089bfa6d422926749cbce8a91b7ca39",
-          "title": "test: narrow cache metrics and telemetry test payloads",
+          "n": 24733,
+          "head": "2cb413b2f7c302961616d934f190bca35d1ce258",
+          "title": "test: type radar feed responses and promotion fixtures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:10:39Z"
+          "labeledAt": "2026-12-29T21:13:35Z"
         },
         {
-          "n": 24711,
-          "head": "d3278ca091414cb864f96857be384796a5be41e8",
-          "title": "refactor: narrow pricing requests and test pricing sources",
+          "n": 24734,
+          "head": "fb335f4f138def98317e58f9eaa30c05d48d260c",
+          "title": "test: exercise quota legend toggles and storage recovery",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:10:56Z"
+          "labeledAt": "2026-12-29T21:13:50Z"
         },
         {
-          "n": 24712,
-          "head": "1cee1b44e1403c57456a8e490ad01df9636b6989",
-          "title": "refactor: narrow headroom process and route failures",
+          "n": 24735,
+          "head": "df06e7228338837aecc4beeb005488ce87764a9c",
+          "title": "refactor: exercise Muse retry behavior and provider response fields",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:11:13Z"
+          "labeledAt": "2026-12-29T21:14:05Z"
         },
         {
-          "n": 24713,
-          "head": "af1afba6a31437d74367c70ed8bdfe5f1c4b5e13",
-          "title": "refactor: share compression statistics and type eviction handling",
+          "n": 24736,
+          "head": "d5f5c1cfc4a71738a428544bd974ba3b5ef04323",
+          "title": "test: narrow quota plan and preview response fixtures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:11:28Z"
+          "labeledAt": "2026-12-29T21:14:21Z"
         },
         {
-          "n": 24714,
-          "head": "316acbf976c8c1dfc3bcfd76740decf0d2d653f0",
-          "title": "refactor: exercise cache refresh and LRU byte accounting",
+          "n": 24737,
+          "head": "c9cab2bf8338b4762a6ccb3ce6a03287cb5243b9",
+          "title": "refactor: simplify Cursor tool result handling and frame scans",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:11:42Z"
+          "labeledAt": "2026-12-29T21:14:38Z"
         },
         {
-          "n": 24715,
-          "head": "51d30eb3c804eb588e292475513f61d2791a4ebe",
-          "title": "refactor: share banked reset history queries and narrow auto-disable form inputs",
+          "n": 24738,
+          "head": "1ce663b5c0ad6490206fa7c189dfc381a8b32459",
+          "title": "test: exercise live WebSocket URL fallback handling",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:11:56Z"
+          "labeledAt": "2026-12-29T21:14:54Z"
         },
         {
-          "n": 24716,
-          "head": "005c968cea938a3f9fdc46fc8f68db7156d5be1f",
-          "title": "refactor: narrow call log filter and detail values",
+          "n": 24740,
+          "head": "1d71aad5b163e02847837549830680ae24235f37",
+          "title": "refactor: simplify PromptQL event traversal and tool message parsing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T21:12:08Z"
+          "labeledAt": "2026-12-29T21:15:07Z"
         }
       ],
       "chainPrs": [
@@ -4137,14 +4239,94 @@
           "title": "fix(sse): keep a Cline connection when one model is refused",
           "author": "serenity-X",
           "labeledAt": "2026-12-29T20:58:06Z"
+        },
+        {
+          "n": 24739,
+          "head": "fb27a8192c931e2329ab0959c7c527e9eaaaa979",
+          "title": "ci(coverage): feed both Vitest suites to the SonarQube scan",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T21:08:45Z"
+        },
+        {
+          "n": 24706,
+          "head": "74d30e2e2061f1a84c44f3098d3a1bffaeeb6cc2",
+          "title": "refactor: simplify model catalog selection and narrow readonly entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:09:11Z"
+        },
+        {
+          "n": 24707,
+          "head": "1b201ae15d2dea39f600e0c0386eeacd32b732de",
+          "title": "refactor: simplify Kimi delta decoding and narrow tool names",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:09:35Z"
+        },
+        {
+          "n": 24708,
+          "head": "f6e39fbe32a3f0ec49a1ec28fbd4f4fe744bd417",
+          "title": "test: exercise CLI health output and terminal formatting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:01Z"
+        },
+        {
+          "n": 24709,
+          "head": "e29bd53cbc5d588a118a3514778eeb526744312b",
+          "title": "test: type Letta and Smelt settings test fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:23Z"
+        },
+        {
+          "n": 24710,
+          "head": "3aabcba5e089bfa6d422926749cbce8a91b7ca39",
+          "title": "test: narrow cache metrics and telemetry test payloads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:39Z"
+        },
+        {
+          "n": 24711,
+          "head": "d3278ca091414cb864f96857be384796a5be41e8",
+          "title": "refactor: narrow pricing requests and test pricing sources",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:56Z"
+        },
+        {
+          "n": 24712,
+          "head": "1cee1b44e1403c57456a8e490ad01df9636b6989",
+          "title": "refactor: narrow headroom process and route failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:13Z"
+        },
+        {
+          "n": 24713,
+          "head": "af1afba6a31437d74367c70ed8bdfe5f1c4b5e13",
+          "title": "refactor: share compression statistics and type eviction handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:28Z"
+        },
+        {
+          "n": 24714,
+          "head": "316acbf976c8c1dfc3bcfd76740decf0d2d653f0",
+          "title": "refactor: exercise cache refresh and LRU byte accounting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:42Z"
+        },
+        {
+          "n": 24715,
+          "head": "51d30eb3c804eb588e292475513f61d2791a4ebe",
+          "title": "refactor: share banked reset history queries and narrow auto-disable form inputs",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:56Z"
+        },
+        {
+          "n": 24716,
+          "head": "005c968cea938a3f9fdc46fc8f68db7156d5be1f",
+          "title": "refactor: narrow call log filter and detail values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:12:08Z"
         }
       ],
-      "startedAt": "2026-12-29T21:28:32.526Z",
+      "startedAt": "2026-12-29T21:39:33.254Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T21:38:11.798Z"
-  }
+  ]
 }
