@@ -36,6 +36,7 @@ const chatCombo = {
 let combos: Array<Record<string, unknown>>;
 let rankings: Promise<Response> | undefined;
 let saved: Record<string, unknown>[];
+let connections: Array<{ provider: string; id: string }>;
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -49,6 +50,7 @@ beforeEach(() => {
   combos = [routesOnly];
   rankings = undefined;
   saved = [];
+  connections = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -61,14 +63,14 @@ beforeEach(() => {
         throw new Error(`Unexpected non-read-only fixture request: ${url}`);
       }
       let payload: unknown = {};
-      if (url === "/api/free-provider-rankings" && rankings) return rankings;
+      if (url === "/api/free-provider-rankings") return rankings ?? Response.json({ rankings: [] });
       if (url.startsWith("/api/combos/metrics")) payload = { metrics: {} };
       else if (url.startsWith("/api/combos/builder/options")) {
         payload = { providers: [], comboRefs: [] };
       } else if (url.startsWith("/api/combos")) payload = { combos };
       else if (url.startsWith("/api/settings/combo-defaults")) payload = { comboDefaults: {} };
       else if (url.startsWith("/api/settings")) payload = { comboConfigMode: "guided" };
-      else if (url.startsWith("/api/providers")) payload = { connections: [] };
+      else if (url.startsWith("/api/providers")) payload = { connections };
       else if (url.startsWith("/api/provider-nodes")) payload = { nodes: [] };
       else if (url.startsWith("/api/models/alias")) payload = { aliases: {} };
       return Response.json(payload);
@@ -134,7 +136,7 @@ describe("routes-only combo target visibility (#24594)", { timeout: 90_000 }, ()
       ...routesOnly,
       routes: {
         ...routesOnly.routes,
-        search: { ...routesOnly.routes.search, config: { modelSort: { method: "score" } } },
+        search: { ...routesOnly.routes.search, config: { modelSort: { method: "manual" } } },
       },
     };
     combos = [scoreSorted];
@@ -145,6 +147,11 @@ describe("routes-only combo target visibility (#24594)", { timeout: 90_000 }, ()
         "true"
       );
       expect(within(dialog).getByText(/keenable-search/i)).toBeVisible();
+      await act(async () =>
+        fireEvent.change(within(dialog).getByRole("combobox", { name: /sort by/i }), {
+          target: { value: "score" },
+        })
+      );
       await act(async () => fireEvent.click(within(dialog).getByRole("tab", { name: /^fetch/i })));
       await act(async () => result.resolve(Response.json({ rankings: [] })));
       expect(within(dialog).getByText(/parallel-fetch/i)).toBeVisible();
@@ -178,7 +185,7 @@ describe("routes-only combo target visibility (#24594)", { timeout: 90_000 }, ()
             search: {
               models: scoreModels,
               strategy: "priority",
-              config: { modelSort: { method: "score" } },
+              config: { modelSort: { method: "manual" } },
             },
           },
         },
@@ -194,6 +201,7 @@ describe("routes-only combo target visibility (#24594)", { timeout: 90_000 }, ()
       try {
         expect(isFirstBeforeSecond()).toBe(true);
         const sort = within(dialog).getByRole("combobox", { name: /sort by/i });
+        await act(async () => fireEvent.change(sort, { target: { value: "score" } }));
         expect(sort).toHaveValue("score");
         if (manual) {
           await act(async () => fireEvent.change(sort, { target: { value: "manual" } }));
@@ -224,6 +232,149 @@ describe("routes-only combo target visibility (#24594)", { timeout: 90_000 }, ()
             },
           });
         }
+      } finally {
+        await act(async () => result.resolve(Response.json({ rankings: [] })));
+      }
+    }
+  );
+
+  it.each(["name", "provider", "score"])(
+    "retains saved non-Chat priority with persisted %s sort on Edit",
+    async (method) => {
+      const ordered = [
+        {
+          kind: "model",
+          model: "keenable-search/fixture-z",
+          providerId: "keenable-search",
+          weight: 0,
+        },
+        {
+          kind: "model",
+          model: "exa-search/fixture-a",
+          providerId: "exa-search",
+          weight: 0,
+        },
+      ];
+      rankings = Promise.resolve(
+        Response.json({
+          rankings: [
+            { id: "exa-search", averageScore: 1 },
+            { id: "keenable-search", averageScore: 99 },
+          ],
+        })
+      );
+      combos = [
+        {
+          ...routesOnly,
+          routes: {
+            ...routesOnly.routes,
+            search: { models: ordered, strategy: "priority", config: { modelSort: { method } } },
+          },
+        },
+      ];
+      const dialog = await openEdit();
+      expect(within(dialog).getByRole("combobox", { name: /sort by/i })).toHaveValue(method);
+      expect(
+        vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/free-provider-rankings")
+      ).toHaveLength(0);
+      await act(async () =>
+        fireEvent.click(within(dialog).getByTestId("combo-builder-stage-review"))
+      );
+      await act(async () =>
+        fireEvent.click(within(dialog).getByRole("button", { name: /^save$/i }))
+      );
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved[0]).toMatchObject({
+        routes: { search: { models: ordered, config: { modelSort: { method } } } },
+      });
+    }
+  );
+
+  it.each([
+    { batch: false, failure: false },
+    { batch: false, failure: true },
+    { batch: true, failure: false },
+    { batch: true, failure: true },
+  ])(
+    "keeps legacy score additions in their originating route ($batch, $failure)",
+    async ({ batch, failure }) => {
+      connections = [
+        { provider: "serper-search", id: "a" },
+        { provider: "tavily-search", id: "b" },
+      ];
+      combos = [
+        {
+          ...routesOnly,
+          routes: {
+            ...routesOnly.routes,
+            search: { ...routesOnly.routes.search, config: { modelSort: { method: "score" } } },
+          },
+        },
+      ];
+      const dialog = await openEdit();
+      const result = Promise.withResolvers<Response>();
+      rankings = result.promise;
+      await act(async () => fireEvent.click(within(dialog).getByTestId("combo-browse-catalog")));
+      const picker = await screen.findByRole("dialog", { name: /add model to combo/i });
+      try {
+        const first = (await within(picker).findByText("Web search", { exact: true })).closest(
+          "button"
+        )!;
+        const callsBefore = vi
+          .mocked(fetch)
+          .mock.calls.filter(([url]) => url === "/api/free-provider-rankings").length;
+        await act(async () =>
+          fireEvent.click(
+            batch ? within(picker).getByTestId("model-select-toggle-all-visible") : first
+          )
+        );
+        await waitFor(() =>
+          expect(
+            vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/free-provider-rankings")
+              .length
+          ).toBe(callsBefore + 1)
+        );
+        await act(async () =>
+          fireEvent.click(within(picker).getByRole("button", { name: /^done$/i }))
+        );
+        await act(async () =>
+          fireEvent.click(within(dialog).getByRole("tab", { name: /^fetch/i }))
+        );
+        await act(async () =>
+          result.resolve(
+            failure
+              ? new Response(null, { status: 503 })
+              : Response.json({
+                  rankings: [
+                    { id: "serper-search", averageScore: 99 },
+                    { id: "tavily-search", averageScore: 100 },
+                  ],
+                })
+          )
+        );
+        expect(within(dialog).getByText(/parallel-fetch/i)).toBeVisible();
+        expect(within(dialog).queryByText(/keenable-search/i)).not.toBeInTheDocument();
+        await act(async () =>
+          fireEvent.click(within(dialog).getByRole("tab", { name: /^search/i }))
+        );
+        await act(async () =>
+          fireEvent.click(within(dialog).getByTestId("combo-builder-stage-review"))
+        );
+        await act(async () =>
+          fireEvent.click(within(dialog).getByRole("button", { name: /^save$/i }))
+        );
+        await waitFor(() => expect(saved).toHaveLength(1));
+        const additions = batch
+          ? ["serper-search/web", "tavily-search/web"]
+          : ["serper-search/web"];
+        const routes = saved[0].routes as {
+          search: { models: Array<{ model: string }> };
+          "web-fetch": { models: Array<{ model: string }> };
+        };
+        expect(routes.search.models.map((entry) => entry.model).sort()).toEqual(
+          [...searchModels, ...additions].sort()
+        );
+        expect(routes["web-fetch"].models.map((entry) => entry.model)).toEqual(fetchModels);
       } finally {
         await act(async () => result.resolve(Response.json({ rankings: [] })));
       }

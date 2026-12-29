@@ -2360,11 +2360,6 @@
       "count": 16
     }
   },
-  "tests/unit/cli-eval-commands.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 22
-    }
-  },
   "tests/unit/cli-expanded-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
