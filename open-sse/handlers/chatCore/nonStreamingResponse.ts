@@ -830,7 +830,6 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     const responsePayloadFormat = okLeg.responsePayloadFormat;
     const looksLikeSSE = okLeg.looksLikeSSE;
     let translatedResponse = okLeg.response;
-    const memoryExtractionResponse = okLeg.responseForMemoryExtraction;
     reqLogger.logProviderResponse(
       200,
       "OK",
@@ -1255,7 +1254,8 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       piiTokensMinted,
       pipelineSessionId,
       requestBody: body as Record<string, unknown>,
-      responseBody: memoryExtractionResponse as Record<string, unknown> | null,
+      // The reply as the client gets it: after the post-call guardrails masked it.
+      responseBody: translatedResponse as Record<string, unknown> | null,
       extractFacts,
       log,
     });

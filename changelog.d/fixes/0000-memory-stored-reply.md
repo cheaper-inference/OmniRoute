@@ -1,0 +1,1 @@
+- **Memory:** Memory stores the reply as the client gets it.
