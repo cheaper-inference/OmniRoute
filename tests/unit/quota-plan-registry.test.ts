@@ -64,9 +64,9 @@ test("getKnownPlan('') returns null", () => {
   assert.equal(getKnownPlan(""), null);
 });
 
-// 13th entry: muse-code (#14329, weekly subscription with no balance API).
-test("knownProviders() returns exactly 13 entries", () => {
-  assert.equal(knownProviders().length, 13);
+// 14th entry: google-ai-ultra-hermes.
+test("knownProviders() returns exactly 14 entries", () => {
+  assert.equal(knownProviders().length, 14);
 });
 
 test("knownProviders() includes the full registry set", () => {

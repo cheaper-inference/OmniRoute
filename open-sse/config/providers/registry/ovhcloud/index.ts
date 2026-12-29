@@ -5,8 +5,8 @@ import { CHAT_OPENAI_COMPAT_MODELS } from "../../shared.ts";
  * OVHcloud AI Endpoints.
  *
  * The key is genuinely optional: the anonymous tier answers /chat/completions
- * with no Authorization header at all (2 req/min per IP per model, verified
- * live 2026-07-20), while an OVHcloud key raises that to 400 req/min. Sending a
+ * with no Authorization header at all (1 request per model, per IP, per year,
+ * measured on 2026-12-10). Usage with an OVHcloud key is billed. Sending a
  * BAD key is worse than sending none — upstream replies 403 instead of falling
  * back — so authType stays "optional" and the executor only attaches the header
  * when a real credential exists.

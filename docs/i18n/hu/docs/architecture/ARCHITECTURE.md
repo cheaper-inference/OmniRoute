@@ -13,7 +13,7 @@ Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat tö
 
 Fő képességek:
 
-- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (423 szolgáltató, 159 végrehajtómodul)
+- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (541 szolgáltató, 159 végrehajtómodul)
 - Kérés- és válaszátfordítás a szolgáltatói formátumok között
 - Modellkombinációs tartalékmegoldás (többmodellből álló sorozat)
 - Strukturált kombinációs lépések (`provider + model + connection`), futásidejű sorrendezéssel a `compositeTiers` alapján
@@ -33,7 +33,7 @@ Fő képességek:
 - Válaszok tisztítása a szigorú OpenAI SDK-kompatibilitás érdekében
 - Szerepnormalizálás (developer→system, system→user) a szolgáltatók közötti kompatibilitás érdekében
 - Strukturált kimenet konvertálása (json_schema → Gemini responseSchema)
-- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (122 DB-modul)
+- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (213 DB-modul)
 - Használat- és költségkövetés, valamint kérések naplózása
 - Opcionális felhőszinkronizálás több eszköz és állapot szinkronizálásához
 - IP-engedélyezési és -tiltási lista az API-hozzáférés szabályozásához

@@ -1,0 +1,1 @@
+- **fix(api):** The VS Code compatibility endpoints that take the API key in the path (`/api/v1/vscode/<key>/…`) now store the path in the request log, the usage history and the API-key audit rows with `[redacted]` in place of the key ([#24001](https://github.com/cheaper-inference/OmniRoute/pull/24001)).

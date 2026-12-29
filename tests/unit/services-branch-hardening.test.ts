@@ -447,7 +447,12 @@ test("error classifier covers empty-content helpers, context overflow and remain
   assert.equal(
     errorClassifier.classifyProviderError(
       429,
-      JSON.stringify({ error: { message: "insufficient_quota: exceeded your current quota" } })
+      JSON.stringify({
+        error: {
+          message: "insufficient_quota: exceeded your current quota",
+          code: "insufficient_quota",
+        },
+      })
     ),
     errorClassifier.PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED
   );

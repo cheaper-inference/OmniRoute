@@ -75,12 +75,15 @@ export type QwenCodeConfigInput = {
   baseUrl: string;
   model: string;
   modelName?: string;
+  /** Catalog context window; written as generationConfig.contextWindowSize when positive. */
+  contextWindow?: number | null;
 };
 
 export const buildQwenCodeModel = ({
   baseUrl,
   model,
   modelName,
+  contextWindow,
 }: QwenCodeConfigInput): JsonRecord => {
   const normalizedBaseUrl = normalizeQwenCodeBaseUrl(baseUrl);
   const normalizedModel = String(model || "").trim();
@@ -93,6 +96,9 @@ export const buildQwenCodeModel = ({
     name: `${String(modelName || normalizedModel).trim()} (OmniRoute)`,
     envKey: QWEN_CODE_ENV_KEY,
     baseUrl: normalizedBaseUrl,
+    ...(Number.isInteger(contextWindow) && Number(contextWindow) > 0
+      ? { generationConfig: { contextWindowSize: contextWindow } }
+      : {}),
   };
 };
 

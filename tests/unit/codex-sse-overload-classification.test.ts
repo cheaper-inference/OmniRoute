@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { peekCodexSseTransientError } from "../../open-sse/executors/codex.ts";
+import { inspectCodexSsePeek } from "../../open-sse/executors/codex/ssePeekFailure.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 // Only local synthetic streams; no account/quota/admission or fork-private harness.
@@ -143,4 +144,46 @@ test("open quoted-output stream is handed off immediately and cancelled exactly 
     await result.replacementBody?.cancel();
   }
   assert.equal(cancels, 1);
+});
+
+test("client status takes precedence over overload text at each error level", () => {
+  const error = { message: "Currently overloaded" };
+  for (const payload of [
+    { type: "error", error: { ...error, status_code: 400 }, status: 503 },
+    { type: "error", error: { ...error, status: 422 } },
+    { type: "response.failed", response: { status_code: 429, error } },
+    { type: "error", status_code: 409, error },
+    { type: "error", status: 499, error },
+  ]) {
+    assert.deepEqual(inspectCodexSsePeek(codexFrame(payload)), { kind: "handoff" });
+  }
+});
+
+test("capacity errors use the event message or the normalized error type when details are missing", () => {
+  const message = "Selected model is at capacity. Try later.";
+  assert.deepEqual(inspectCodexSsePeek(codexFrame({ type: "error", message })), {
+    kind: "failure",
+    matched: "selected model is at capacity",
+    message,
+  });
+  const error = { type: "SERVICE_UNAVAILABLE_ERROR" };
+  assert.deepEqual(inspectCodexSsePeek(codexFrame({ error })), {
+    kind: "failure",
+    matched: "service_unavailable_error",
+    message: "service_unavailable_error",
+  });
+});
+
+test("a partial overload sentence remains output when a separate error follows", () => {
+  const prefix = codexFrame({ type: "response.output_text.delta", delta: "Our servers are" });
+  const failure = codexFrame({ type: "error", error: { code: "server_is_overloaded" } });
+  assert.equal(inspectCodexSsePeek(prefix), null);
+  assert.deepEqual(inspectCodexSsePeek(prefix + failure), { kind: "handoff" });
+});
+
+test("a generic server error without a capacity marker stays with the downstream handler", () => {
+  const error = { code: "server_error", message: "Failed to decode response" };
+  assert.deepEqual(inspectCodexSsePeek(codexFrame({ type: "error", error })), {
+    kind: "handoff",
+  });
 });

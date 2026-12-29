@@ -64,6 +64,13 @@ onRequest: (ctx) => {
 };
 ```
 
+A hook result is a patch with a fixed scope. `stream` always keeps the value the request was
+admitted with, so a hook cannot switch a call between streaming and non-streaming. A hook that
+changes `model` is checked again against the API key's model rules: a model the key may use is
+applied, and a model the key may not use blocks the request with the labelled 403 `plugin_block`
+(the log line `plugin_body_patch_denied` records it). A request with no API key, or a key with no
+model rule, is not restricted. Messages and sampling fields can still be changed.
+
 ### `addMetadata(metadata): PluginResult`
 
 Attach metadata to the request context.
@@ -203,6 +210,15 @@ Field types: `string`, `number`, `boolean`, `select`
 Field options: `default`, `min`, `max`, `enum`, `description`
 
 Config values are persisted in the database and accessible via the dashboard config page.
+
+A disk-installed plugin receives its own config as `ctx.config` on every hook: the `configSchema`
+defaults overridden by the saved values, read at call time. `onResponse` is called as
+`(ctx, response)` and `onError` as `(ctx, error)`, with `error` reduced to `{ name, message }`;
+both values are also available as `ctx.response` and `ctx.error`.
+
+What `onRequest` writes to `ctx.metadata`, returned or not, is visible to `onResponse` and
+`onError` of the same client request, including a failover attempt that skips `onRequest`.
+The stream-completion event carries no metadata: correlate it by `requestId`.
 
 ## Built-in Events
 

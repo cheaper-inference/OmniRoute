@@ -391,8 +391,10 @@ async function finishCodexSearchSuccess(
 ): Promise<ProviderFetchResult> {
   const now = new Date().toISOString();
   const results = parsed.results.map((row, index) => makeResult(config.id, row, index, now));
+  const usage = { queries_used: parsed.searches, search_cost_usd: 0 };
   await logCall({
     status: 200,
+    costUsd: usage.search_cost_usd,
     tokens: {
       prompt_tokens: parsed.usage.input_tokens || 0,
       completion_tokens: parsed.usage.output_tokens || 0,
@@ -409,7 +411,7 @@ async function finishCodexSearchSuccess(
       query: params.query,
       results,
       answer: null,
-      usage: { queries_used: parsed.searches, search_cost_usd: 0 },
+      usage,
       metrics: {
         response_time_ms: duration,
         upstream_latency_ms: duration,

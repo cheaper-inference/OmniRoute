@@ -166,36 +166,36 @@ Bu, OmniRoute'un kullanım örüntüleriniz için hangi sağlayıcıların en iy
 
 ## Sık Sorulan Sorular
 
-### "Her zaman en pahalı modeli mi seçer?"
+### "Her zaman en pahalı modeli mi seçecek?"
 
-**Hayır.** Maliyet, varsayılan olarak puanın yalnızca %15'ini oluşturur. Ucuz, hızlı ve sağlıklı bir sağlayıcı pahalı bir sağlayıcıyı geride bırakabilir. Maliyete daha fazla öncelik vermek istiyorsanız `auto/cheap` kullanın.
+**HAYIR.** Maliyet, varsayılan olarak puanın yalnızca %15'idir. Ucuz, hızlı ve sağlıklı bir sağlayıcı pahalı olanı yenebilir. Maliyete daha fazla öncelik vermek istiyorsanız `auto/cheap` kullanın.
 
-### "Bir sağlayıcı devre dışı kalırsa ne olur?"
+### "Ya bir sağlayıcı çökerse?"
 
-OmniRoute onu otomatik olarak atlar ve bir sonraki sağlayıcıyı dener. Bir sağlayıcı sürekli başarısız olursa geçici olarak (5-30 dakika) hariç tutulur. Herhangi bir şey yapmanız gerekmez.
+OmniRoute bunu otomatik olarak atlar ve bir sonrakini dener. Bir sağlayıcı başarısız olmaya devam ederse geçici olarak (5-30 dakika) hariç tutulur. Hiçbir şey yapmanıza gerek yok.
 
 ### "Hangi sağlayıcının kullanıldığını görebilir miyim?"
 
-Yanıt üstbilgilerini kontrol edin — OmniRoute, her yanıtta kullanılan sağlayıcıyı ve modeli belirtir.
+Yanıt başlıklarını kontrol edin — OmniRoute her yanıtta kullanılan sağlayıcıyı ve modeli içerir.
 
-### "Kullanımımdan öğrenir mi?"
+### "Benim kullanımımdan bir şeyler öğreniyor mu?"
 
-Evet! Puanlama sistemi, zaman içinde daha iyi kararlar vermek için geçmiş verileri (gecikme, hata oranları ve başarı oranları) kullanır.
+Evet! Puanlama sistemi, zaman içinde daha iyi kararlar vermek için geçmiş verileri (gecikme, hata oranları, başarı oranları) kullanır.
 
-### "`auto` ile `auto/smart` arasındaki fark nedir?"
+### " `auto` ve `auto/smart` arasındaki fark nedir?"
 
 - `auto` — Dengeli, %5 keşif
-- `auto/smart` — Önce kalite (`auto/coding` ile aynı ağırlıklar), %10 keşif
+- `auto/smart` — Önce kalite ( `auto/coding` ile aynı ağırlıklar), %10 keşif
 
-En iyi kaliteyi istediğinizde ve ara sıra keşif yapılmasını sorun etmediğinizde `auto/smart` kullanın.
+En iyi kaliteyi istediğinizde ve ara sıra keşfetmeye uygun olduğunuzda `auto/smart` kullanın.
 
-### "Belirli bir sağlayıcının kullanılmasını zorunlu kılabilir miyim?"
+### "Belirli bir sağlayıcıyı zorlayabilir miyim?"
 
-Evet! `auto` yerine `priority` stratejisine sahip bir kombinasyon kullanın, ardından kombinasyonun **tam adını** `model` alanı olarak gönderin (ör. `model: "my-combo"` — `auto` değil). Ayrıntılar için [Teknik Referans](../routing/AUTO-COMBO.md) bölümüne bakın.
+Evet! `auto` yerine `priority` stratejisiyle bir kombo kullanın, ardından komboları gönderin** tam ad** `model` alanı olarak (örn. `model: "my-combo"` — `auto` değil). Kaydedilen sipariş başlangıç noktasıdır; [istek uyumluluğu](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) hangi hedefin önce deneneceğini değiştirebilir.
 
-### "Bunun round-robin yönteminden farkı nedir?"
+### "Bunun round-robin'den farkı nedir?"
 
-Round-robin, sağlayıcılar arasında sırayla geçiş yapar. Auto-combo ise **her sağlayıcıyı puanlar** ve en iyisini seçer. Daha akıllıdır — sağlık durumunu, hızı, maliyeti ve kaliteyi dikkate alır.
+Round-robin, sağlayıcılar arasında sırayla geçiş yapar. Otomatik açılan** her sağlayıcıya puan verir** ve en iyisini seçer. Sağlığı, hızı, maliyeti ve kaliteyi göz önünde bulundurarak daha akıllı —.
 
 ---
 

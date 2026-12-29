@@ -19,7 +19,8 @@ process.env.CALL_LOG_RETENTION_DAYS = "3650";
 
 const core = await import("../../src/lib/db/core.ts");
 const callLogs = await import("../../src/lib/usage/callLogFilterOptions.ts");
-const { mergeLogFilterOptions } = await import("../../src/shared/utils/logFilterOptions.ts");
+const { getLogAccountOptions, mergeLogFilterOptions } =
+  await import("../../src/shared/utils/logFilterOptions.ts");
 
 type SeedRow = {
   id: string;
@@ -184,4 +185,59 @@ test("mergeLogFilterOptions falls back to the loaded rows when the options fetch
     merged.apiKeys.map((k) => k.value),
     ["key-a"]
   );
+});
+
+test("account filters keep current labels and scope both sources to the selected provider", () => {
+  const options = getLogAccountOptions(
+    {
+      accountConnections: [
+        { id: "shared", provider: "beta", name: "Other provider" },
+        { id: "shared", provider: "alpha", name: "Current" },
+      ],
+    },
+    [
+      { provider: "alpha", connectionId: "shared", account: "Old label" },
+      { provider: "beta", account: "Unrelated" },
+      { provider: "alpha", connectionId: "recent", account: "Added later" },
+      { account: "Missing provider" },
+    ],
+    "alpha"
+  );
+  assert.deepEqual(options, [
+    { value: "id:recent", name: "Added later", id: "recent" },
+    { value: "id:shared", name: "Current", id: "shared" },
+  ]);
+});
+
+test("without server options, legacy names remain distinct from matching connection IDs", () => {
+  const options = getLogAccountOptions(
+    null,
+    [
+      { connectionId: "primary", account: "Current" },
+      { account: "primary" },
+      { account: "primary" },
+      { connectionId: "backup", account: "-" },
+      { account: "-" },
+      {},
+    ],
+    ""
+  );
+  assert.deepEqual(options, [
+    { value: "id:backup", name: "backup", id: "backup" },
+    { value: "id:primary", name: "Current", id: "primary" },
+    { value: "name:primary", name: "primary", id: null },
+  ]);
+});
+
+test("unnamed filter entries sort by ID alongside named entries", () => {
+  const { apiKeys } = mergeLogFilterOptions(
+    null,
+    [{ id: "zulu" }, { id: "second", name: "middle" }, { id: "alpha" }],
+    []
+  );
+  assert.deepEqual(apiKeys, [
+    { value: "alpha", id: "alpha", name: null },
+    { value: "second", id: "second", name: "middle" },
+    { value: "zulu", id: "zulu", name: null },
+  ]);
 });

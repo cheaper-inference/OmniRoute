@@ -4,9 +4,9 @@
 
 ---
 
-> 模型上下文协议服务器具有 110 个工具，涵盖路由、缓存、压缩、内存、技能、代理、池、雷达和上下文源操作。
+> 模型上下文协议服务器具有 129 个工具，涵盖路由、缓存、压缩、内存、技能、代理、池、雷达和上下文源操作。
 >
-> 事实来源： `open-sse/mcp-server/server.ts`计算**110 个独特的工具**使用`countUniqueMcpTools()`：45 个规范定义（包括 6 个CCR生命周期工具、代理技能三重奏、 `omniroute_radar_catalog`和`omniroute_x_search`），加上内存 (3)、技能 (4)、 GitHub技能 (3)、池 (6)、游戏化 (8)、插件 (8)、 Notion (6)、 Obsidian (22)、本地语料库 (3) 和两个仅 RTK 的压缩工具。
+> 事实来源： `open-sse/mcp-server/server.ts`与`countUniqueMcpTools()`计算不同的工具名称。它将`schemas/tools.ts`中的规范定义与内存、技能、代理技能、 GitHub技能、池、游戏化、插件、 Notion、 Obsidian、本地语料库、压缩和 Rosebud 模块结合起来。在多个模块中定义的工具算一次。对于当前数量，请从源结帐运行`npm run facts -- --key=code.mcpTools` 。
 
 ## 安装
 
@@ -50,6 +50,8 @@ MCP服务器公开三种传输，全部由同一个`createMcpServer()`工厂支�
 活动HTTP传输（`sse`或`streamable-http`）由`mcpTransport`设置选择。切换传输会关闭其他传输上的现有会话。
 
 ### 远程访问（管理范围旁路）
+
+[Rosebud 资产和游戏工具](../providers/ROSEBUD.md)需要管理凭证和本地或LAN调用者。 API键连接限制也适用。
 
 `/api/mcp/*`位于LOCAL_ONLY层 (`src/server/authz/routeGuard.ts`)。路由防护可识别环回和受信任的专用 LAN 对等体。当启用配置的`/api/mcp/`旁路并提供带有`mcp:connect`、 `manage`或`admin` `Authorization: Bearer <api-key>`时，其他客户端可以到达传输。经过身份验证的仪表板会话也可以满足此绕过要求。
 
@@ -237,7 +239,7 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ## 相关框架（v3.8.0）
 
-上面的MCP工具清单（110 个独特的工具，由`countUniqueMcpTools()`计算）有意限定为运行时routing/cache/compression/memory/skills/proxy/context-source操作。在 v3.8.0 中，两个相邻的框架与MCP服务器一起提供，并单独记录：
+上面的MCP工具清单（按`countUniqueMcpTools()`计数）有意限定为运行时routing/cache/compression/memory/skills/proxy/context-source操作。在 v3.8.0 中，两个相邻的框架与MCP服务器一起提供，并单独记录：
 
 ### 云代理
 
@@ -424,7 +426,7 @@ MCP工具、提示和资源注册表可以在registration/list时压缩描述，
 
 描述压缩缩小了每个工具的元数据；**工具基数约简**更进一步，减少了发布的工具数量。在`tools/list`清单中宣传较少的工具可以减少客户端模型为工具目录支付的每个请求令牌成本（“第 5 层”压缩）。该实现是`open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`) 中的纯无状态过滤器，连接到`createMcpServer()` (`open-sse/mcp-server/server.ts`) 中的注册循环。
 
-**选择加入，默认关闭。**仅当设置了两个环境变量中的至少一个时，过滤器才会运行；两者均未设置，所有 110 个工具均宣布不变。
+**选择加入，默认关闭。**仅当设置了两个环境变量中的至少一个时，过滤器才会运行；两者均未设置，所有 129 个工具均宣布不变。
 
 | 多变的           | 模式                                                                  |
 | :--------------- | :-------------------------------------------------------------------- |

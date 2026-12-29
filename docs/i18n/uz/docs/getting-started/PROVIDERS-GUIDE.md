@@ -26,6 +26,23 @@ Provayderni **mobil aloqa operatori** kabi tasavvur qiling. Qoʻngʻiroq qilish 
 Umumiy sozlash koʻrsatmalari, cheklovlar, muammolarni bartaraf etish va provayderga xos autentifikatsiya boʻyicha yoʻriqnomalar uchun **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** fayliga qarang.
 ---
 
+## Kimi API mosligi
+
+Moonshot Open Platform API provayder ID va model prefiksi `kimi` foydalanadi, masalan `kimi/k3`. Mavjud `moonshot/...` so'rovlari hali ham ishlaydi. Kimi Code, Kimi Code API-kalit va Kimi Web alohida integratsiya bo'lib qoladi.
+
+Kimi Code va Kimi Code API-kalit ulanishlari Kimi ning Responses so‘nggi nuqtasidan ham foydalanishi mumkin. Ulanishni tahrirlang va sozlang**API protokoli** uchun** Javoblarga mos** . Bunday tanlovsiz ulanishlar joriy protokolini saqlaydi.
+
+Yangilanganda, migratsiya `20261115232030_canonical_kimi_provider` IDs ulanishini, hisobga olish ma'lumotlarini va URLs maxsus bazasini saqlab qoladi, shu bilan birga saqlangan API provayder sozlamalari, marshrutlash maqsadlari, kirish qoidalari va provayder byudjetlarini birlashtiradi. Tarixiy foydalanish va qo'ng'iroqlar jurnallari o'zlarining qayd etilgan nomlarini saqlaydi. Aniq Kimi sozlamalari oddiy ziddiyatlarni yutadi; qo'lda modelni bekor qilish ustuvorlikni saqlab qoladi. Provayder tokenlari budjetlarida sarflangan foydalanish va qattiqroq ruxsat etilgan cheklov saqlanadi. Model token siyosatlari aniq qamrov satrlarini, IDs, bosh harflarni, jadvallarni, hisoblagichlarni va jurnallarni mustaqil ravishda saqlaydi. Mos kelmaydigan yoqilgan provayderni tiklash jadvallari, ziddiyatli faol Kimi kvota oynalari yoki hisob tanlashni kengaytiradigan Chaos selektor ziddiyatlari migratsiyani atomik tarzda to'xtatadi; yangilashni qayta urinishdan oldin ushbu ziddiyatlarni hal qiling. O'qib bo'lmaydigan JSON merosi saqlanib qolgan. `kimi` yoki `moonshot` nomli saqlangan Chaos bekor qilish, shuningdek, ID ulanishi ushbu nomga mos kelganda va boshqa yangilashdan oldingi ulanish bir xil xom provayder nomidan, jumladan, o‘chirilgan bekor qilish va faol bo‘lmagan ulanishlardan foydalanganda migratsiyani to‘xtatadi; to'qnashuvchi ulanish nomini o'zgartiring yoki qayta urinishdan oldin bekor qilishni hal qiling.
+
+Modelni aniqlash tanlangan ulanishning URL bazasidan, jumladan CN so‘nggi nuqtalaridan foydalanadi. Oqimli va oqimsiz mijozlar yuqori oqim SSE foydalanadilar; oqimdan tashqari mijozlar buferlangan JSON oladi.
+
+## Prefiks tomonidan ishlatiladigan provayderlar
+
+Ushbu provayderlar API kalit ulanishidan foydalanadilar va ularning chat modellarida provayder prefiksi kerak:
+
+- **LunaRoute** (`lunaroute/` yoki `lr/`) chat, Javoblar, Xabarlar, joylashtirish, qayta tartiblash, audio transkripsiya, tasvir yaratish va tasvirni bir tugma bilan tahrirlashni qamrab oladi. Masalan, `lunaroute/glm-5.3-flash` `/v1/chat/completions` da ishlaydi. Rasmni tahrirlash 4 tagacha mos yozuvlar tasvirini qabul qiladi. Uning qaror modellari ["Yozilgan qarorlar"](../reference/API_REFERENCE.md#typed-decisions) ostida keltirilgan.
+- **ScaleDown** (`scaledown/`) `/v1/chat/completions` bo'yicha `scaledown/summarize` va `scaledown/extract` taklif qiladi.
+
 ## Tezkor boshlash: birinchi provayderingizni ulang
 
 ### Birinchi ishga tushirishda bepul provayderlarni ixtiyoriy sozlash

@@ -6,9 +6,9 @@
 
 ## Apžvalga
 
-Visi „OmniRoute“ valdymo API maršrutai priskiriami vienam iš trijų apsaugos
-lygių. Klasifikacija yra statinė, apibrėžta faile `src/server/authz/routeGuard.ts`
-ir įvertinama prieš vykdant bet kurią kitą autentifikavimo šaką.
+Visi OmniRoute valdymo API maršrutai klasifikuojami į vieną iš trijų apsaugos lygių. Klasifikacija yra statinė, apibrėžta `src/server/authz/routeGuard.ts` ir įvertinama prieš paleidžiant bet kokią kitą autentifikavimo šaką.
+
+Microsoft Store“ leidime valdymo politika pirmiausia taiko `LOCAL_ONLY`, tada grąžina `403 STORE_EDITION_DISABLED` apribotiems maršrutams. Jis blokuoja kiekvieną metodą įterptosiose paslaugų tvarkyklėse, esančiose `/api/services`, įskaitant būsenos ir modelio nuskaitymą, ir CLIProxyAPI naujinimo peržvalgą, esančią `/api/version-manager/check-update`. Jis taip pat blokuoja mutacijas pagal `/api/local` (vietinių paslaugų paleidimo priemonės), `/api/vnc-session`, `/api/system/version` (prietaisų skydelio naujinimus) ir `/api/plugins/marketplace/install` kartu su apribotomis MITM, eismo tikrinimo, tunelio dvejetainėmis ir versijų tvarkyklės operacijomis. Įgaliojimo konvejeris tiesiogiai atsako į CORS išankstinius patikrinimus. Įdiegti įgūdžiai `eval_code` ir `execute_command` įgyvendina leidimo apribojimą prieš iškviečiant smėlio dėžės bėgiką.
 
 ## Pakopos
 
@@ -18,9 +18,9 @@ ir įvertinama prieš vykdant bet kurią kitą autentifikavimo šaką.
 
 Šie maršrutai sukuria antrinius procesus arba vykdo vykdymo kodą. Atskleidus juos necikliniam srautui, užpuolikas, gavęs galiojantį JWT (pvz., per Cloudflared/Ngrok tunelį), galėtų suaktyvinti procesą, sukuriantį — žinomą CVE klasę ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Kas yra GHSA-fhh6-4qxv-rpqj (puolimo klasė):** management/agent serveris atskleidžia galinį tašką, kuris paleidžia subprocesą (`npm install`, `node`, naršyklę, tarpinį serverį, `git`, `tar`, ...). Jei šis galutinis taškas pasiekiamas iš išorinio pagrindinio kompiuterio — nes operatorius įdėjo OmniRoute už nginx/Cloudflare/Tailscale tunelio ir JWT nutekėjo arba autentifikavimas buvo neteisingai sukonfigūruotas — užpuolikas paverčia „skambinti API“ į „paleisti komandą pagrindiniame kompiuteryje“ (nuotolinis kodo vykdymas). OmniRoute tai uždaro vykdydama a** „loopback“ prieglobos tikrinimas besąlygiškai, prieš bet kokį autentifikavimo patikrinimą** , kiekviename maršrute, kuriame galima neršti: nutekėjęs žetonas virš tunelio vis tiek negali pasiekti neršto.
+**Kas yra GHSA-fhh6-4qxv-rpqj (puolimo klasė):** management/agent serveris atskleidžia galinį tašką, kuris paleidžia subprocesą (`npm install`, `node`, naršyklę, tarpinį serverį, `git`, `tar`, ...). Jei šis galutinis taškas pasiekiamas iš išorinio pagrindinio kompiuterio — nes operatorius įdėjo OmniRoute už nginx/Cloudflare/Tailscale tunelio ir JWT nutekėjo arba autentifikavimas buvo neteisingai sukonfigūruotas — užpuolikas paverčia „skambinti API“ į „paleisti komandą pagrindiniame kompiuteryje“ (nuotolinis kodo vykdymas). OmniRoute tai uždaro, vykdydama a** „loopback“ prieglobos tikrinimas besąlygiškai, prieš bet kokį autentifikavimo patikrinimą** , kiekviename maršrute, kuriame galima neršti: nutekėjęs žetonas virš tunelio vis tiek negali pasiekti neršto.
 
-**Pilnas LOCAL_ONLY komplektas.** Autoritetingas šaltinis yra `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; žemiau esanti lentelė atspindi dabartinę būseną. `check-route-guard-membership` vartai išvardija kiekvieną `route.ts` po mezgimo priešdėliais ir neveikia CI, jei toks nėra klasifikuojamas kaip tik vietinis.
+**Pilnas LOCAL_ONLY komplektas.** Autoritetingas šaltinis yra `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; toliau pateikta lentelė atspindi dabartinę būseną. `check-route-guard-membership` vartai išvardija kiekvieną `route.ts` po mezgimo priešdėliais ir neveikia CI, jei toks nėra klasifikuojamas kaip tik vietinis.
 
 | Priešdėlis / raštas                                                                                      | Kodėl tai tik vietinė                                                                                               |
 | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -49,6 +49,7 @@ ir įvertinama prieš vykdant bet kurią kitą autentifikavimo šaką.
 | `/api/jobs`, `/api/jobs/`                                                                                | Job Runner Control — atlieka suplanuotą pagrindinio kompiuterio darbą                                               |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` prieš importuodami kreditus                                                         |
 | `/api/oauth/kiro/auto-import`                                                                            | Nuskaito Kiro CLI kredencialų failus iš pagrindinio kompiuterio                                                     |
+| `/api/oauth/cliproxy-import`                                                                             | Skaito CLIProxyAPI auth failus iš pagrindinio kompiuterio ir importuoja juos kaip ryšius                            |
 | `/api/skills/collect/`                                                                                   | Įgūdžių rinkimas — detects/installs vietinis įrankis                                                                |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Įgūdžių prižiūrėtojo registracija + vykdymas — pasiekti smėlio dėžės konteinerį (GHSA-jx89)                         |
 | `/api/discovery/`                                                                                        | Vietiniai network/provider atradimų zondai                                                                          |
@@ -73,24 +74,25 @@ Numatytieji apeinami priešdėliai yra `/api/mcp/` ir `/api/resilience/connectio
 
 Keli LOCAL_ONLY keliai atleidžiami tik `GET`/`HEAD`/`OPTIONS`, tiksliai nurodant kelią (`LOCAL_ONLY_API_GET_EXEMPTIONS`): skaitymas neatlieka jokio pakeitimo, o rašymo metodai atlieka. `GET /api/skills/executions` yra vienas iš jų — jame pateikiamos saugomos vykdymo eilutės (dvi SQLite skaitymai), todėl Skills > Executions įkeliamas nuotoliniame prietaisų skydelyje, o `POST /api/skills/executions`, kuris vykdo įgūdžius ir pasiekia smėlio dėžės konteinerio pradžią, lieka tik grįžtamasis ryšys. Atleistas skaitymas patenka į MANAGEMENT pakopą.
 
-**#7895 — `mcp:connect` siaura taikymo sritis:** `/api/mcp/` carve-out ALSO priima nešiklio raktą, turintį siaurą `mcp:connect` sritį (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), patikrintą per `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Tai taikoma `/api/mcp/` ONLY — `mcp:connect` nesuteikia nieko jokiame kitame valdymo maršrute (įskaitant kiekvieną kitą LOCAL_ONLY apėjimo priešdėlį, jei jis kada nors būtų pridėtas), ir jis sąmoningai neįtraukiamas į `MANAGEMENT_API_KEY_SCOPES`. Raktas, laikantis `manage`/`admin` vis tiek perduoda iškirpimą lygiai taip pat, kaip anksčiau; `mcp:connect` yra žemesnių privilegijų alternatyva tik nuotoliniams MCP skambintojams, kuriems neturėtų reikėti plačios valdymo prieigos.
+**#7895 — `mcp:connect` siaura taikymo sritis:** `/api/mcp/` carve-out ALSO priima nešiklio raktą, turintį siaurą `mcp:connect` sritį (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), patikrintą per `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Tai taikoma MCP transporto maršrutams ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` politikoje) — kiekvienam kitam `/api/mcp/*` maršrutui, įskaitant `/api/mcp/restart`, reikia `manage`/`admin`. `mcp:connect` nesuteikia nieko jokiame kitame valdymo maršrute (įskaitant kiekvieną kitą LOCAL_ONLY apėjimo priešdėlį, jei jis kada nors būtų pridėtas), ir jis sąmoningai neįtraukiamas į `MANAGEMENT_API_KEY_SCOPES`. Raktas, laikantis `manage`/`admin` vis tiek perduoda iškirpimą lygiai taip pat, kaip anksčiau; `mcp:connect` yra žemesnių privilegijų alternatyva tik nuotoliniams MCP skambintojams, kuriems neturėtų reikėti plačios valdymo prieigos.
 
-| Prašymas                                       | Kelias                     | Rezultatas              |
-| ---------------------------------------------- | -------------------------- | ----------------------- |
-| Be kilpos, be nešiklio                         | `/api/mcp/*`               | 403 LOCAL_ONLY          |
-| Be kilpos, nešiklis su `manage` taikikliu      | `/api/mcp/*`               | Leisti                  |
-| Be kilpos, nešiklis su `mcp:connect` taikikliu | `/api/mcp/*`               | Leisti                  |
-| Be kilpos, nešiklis be `manage`/`mcp:connect`  | `/api/mcp/*`               | 403 LOCAL_ONLY          |
-| Be kilpos, nešiklis su `mcp:connect` taikikliu | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY          |
-| Be kilpos, nešiklis su `manage` taikikliu      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY          |
-| Loopback, any/no Bearer                        | bet koks LOCAL_ONLY        | Leisti (praeina vartai) |
+| Prašymas                                       | Kelias                               | Rezultatas              |
+| ---------------------------------------------- | ------------------------------------ | ----------------------- |
+| Be kilpos, be nešiklio                         | `/api/mcp/*`                         | 403 LOCAL_ONLY          |
+| Be kilpos, nešiklis su `manage` taikikliu      | `/api/mcp/*`                         | Leisti                  |
+| Be kilpos, nešiklis su `mcp:connect` taikikliu | `/api/mcp/{stream,sse,status,tools}` | Leisti                  |
+| Be kilpos, nešiklis su `mcp:connect` taikikliu | kita `/api/mcp/*` (pvz., `restart`)  | 403 LOCAL_ONLY          |
+| Be kilpos, nešiklis be `manage`/`mcp:connect`  | `/api/mcp/*`                         | 403 LOCAL_ONLY          |
+| Be kilpos, nešiklis su `mcp:connect` taikikliu | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY          |
+| Be kilpos, nešiklis su `manage` taikikliu      | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY          |
+| Loopback, any/no Bearer                        | bet koks LOCAL_ONLY                  | Leisti (praeina vartai) |
 
 #### Operatoriaus nurodymai ir auditas
 
 Jei paleidžiate OmniRoute už atvirkštinio tarpinio serverio arba tunelio (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), grįžtamojo ryšio patikra vis tiek apsaugo kūrimą galinčius maršrutus virš — Užklausa, kurios kliento adresas yra neciklinis, atmetama naudojant `403 LOCAL_ONLY`** prieš paleidžiant autentifikavimą** , todėl nutekėjęs JWT negali pasiekti neršto. Lieka dvi operatoriaus pareigos:
 
 - **„Netaisykite“ 403 suklastodami kliento IP kaip atgalinį ryšį.** Nustačius `X-Forwarded-For: 127.0.0.1` arba tarpinį serverį, kuris perrašo šaltinio adresą į grįžtamąjį ryšį, iš naujo atidaroma būtent ta RCE klasė, kurią ši pakopa uždaro. Atskleiskite dashboard/API per proxy — niekada neršti galinčių maršrutų.
-- **Valdymo apimties apėjimas turi būti minimalus.** Pagal numatytuosius nustatymus galima apeiti tik `/api/mcp/` ir tik skaitymo `/api/resilience/connections` ir tik naudojant `manage` -scoped API raktą arba autentifikuotą prietaisų skydelio seansą. `SPAWN_CAPABLE_PREFIXES` niekada negali būti įtrauktas į apėjimo sąrašą — zod schema juos atmeta, o `isLocalOnlyBypassableByManageScope` juos atmeta vykdymo metu (gynybė giliai), o tai prietaisų skydelis reiškia „negali būti apeinamas“. Tame pačiame uždraudimo sąraše taip pat yra keletas LOCAL_ONLY maršrutų, kurie nėra sukurti, bet niekada neturi būti nuotoliniu būdu pasiekiami arba — `/api/oauth/kiro/auto-import` (skaito pagrindinio kompiuterio vietinius Kiro kredencialų failus), `/api/discovery/` ir `/api/issue-agent/`. Vykdymo laiko momentinių nuotraukų įkėlimo programa taip pat išmeta tokius įrašus iš saugomų nustatymų eilutės, o senasis JSON importavimas (`/api/settings/import-json`) niekada neįrašo apėjimo raktų. Kiekvienas `LOCAL_ONLY_API_PREFIXES` įrašas turi būti atmetimo sąraše arba peržiūrėtas kaip tinkamas apeiti (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dinaminio segmento ir statinio kelio kūrimo galimus maršrutus pagal `/api/providers/` (pvz., `/login`, `/refresh-cursor`) apima reguliariuoju reiškiniu pagrįstas `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` kompanionas `src/shared/constants/spawnCapablePrefixes.ts`, o ne plokščias `SPAWN_CAPABLE_PREFIXES` masyvas — plokščias masyvas turėtų apimti visą juos sugauti `/api/providers/` maršruto priešdėlis-bro. teisėtai naudoti teikėjui CRUD.
+- **Valdymo apimties apėjimas turi būti minimalus.** Pagal numatytuosius nustatymus galima apeiti tik `/api/mcp/` ir tik skaitymo `/api/resilience/connections` ir tik naudojant `manage` -scoped API raktą arba autentifikuotą prietaisų skydelio seansą. `SPAWN_CAPABLE_PREFIXES` niekada negali būti įtrauktas į apėjimo sąrašą — zod schema juos atmeta, o `isLocalOnlyBypassableByManageScope` juos atmeta vykdymo metu (gynybė giliai), o tai prietaisų skydelis reiškia „negali būti apeinamas“. Tame pačiame uždraudimo sąraše taip pat yra keletas LOCAL_ONLY maršrutų, kurie nėra sukurti, bet niekada neturi būti pasiekiami nuotoliniu būdu: — `/api/oauth/kiro/auto-import` (skaito pagrindinio kompiuterio vietinius Kiro kredencialų failus), `/api/oauth/cliproxy-import` (skaito pagrindinio kompiuterio CLIProxyAPI auth katalogą), `/api/discovery/` ir `/api/issue-agent/`. Vykdymo laiko momentinių nuotraukų įkėlimo programa taip pat pašalina tokius įrašus iš saugomų nustatymų eilutės, o senasis JSON importavimas (`/api/settings/import-json`) niekada neįrašo apėjimo raktų. Kiekvienas `LOCAL_ONLY_API_PREFIXES` įrašas turi būti atmetimo sąraše arba peržiūrėtas kaip tinkamas apeiti (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dinaminio segmento ir statinio kelio atsiradimo galimus maršrutus pagal `/api/providers/` (pvz., `/login`, `/refresh-cursor`) apima reguliariuoju reiškiniu pagrįstas `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` kompanionas `src/shared/constants/spawnCapablePrefixes.ts`, o ne plokščias `SPAWN_CAPABLE_PREFIXES` masyvas — plokščias masyvas turėtų apimti visą maršrutą, kad būtų užfiksuotas `/api/providers/` nuotolinis prefiksas-br teisėtai naudoti teikėjui CRUD.
 
 **Prieiga prie audito** —, kad patikrintų, ar niekas iš išorės nepasiekia šiais maršrutais:
 
@@ -102,12 +104,14 @@ Jei paleidžiate OmniRoute už atvirkštinio tarpinio serverio arba tunelio (ngi
 
 Kai kurie maršrutai turi likti pasiekiami iš nuotolinio prietaisų skydelio, tačiau turi būti vykdomas pagrindinio kompiuterio zondas (`which <binary>`, `<binary> --version`, `tailscale status --json`) vietiniams skambintojams. Jie nėra LOCAL_ONLY už `GET`; Vietoj to tvarkytojas nuskaito patikimo partnerio verdiktą su `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ir paleidžia tik `loopback` / `lan` skambintojų tyrimą. `remote` skambinantysis gauna tą pačią atsako formą, sukurtą iš nesusijusių šaltinių (išlikusios būsenos, nustatymai, fs patikros), pažymėta `probed: false`.
 
-| Maršrutas                                                        | Nutolusių skambintojų zondas praleistas                                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI vykdymo zondas (`allowLocalRuntimeProbe`) ir CLI atsarginis atkūrimas |
-| `GET /api/headroom/status`                                       | `which headroom` ir python `--version` zondai                             |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`         |
-| `GET /api/tunnels/cloudflared` (GET atleista nuo LOCAL_ONLY)     | `which cloudflared` PATH paieška                                          |
+| Maršrutas                                                        | Nutolusių skambintojų zondas praleistas                                          |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI vykdymo zondas (`allowLocalRuntimeProbe`) ir CLI atsarginis atkūrimas        |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalogo atradimas; nuotoliniu būdu skambinantysis gauna 403         |
+| `POST /api/v1/images/generations`                                | Rosebud CLI karta; nuotoliniu būdu skambinantysis gauna 403 prieš bet kokį darbą |
+| `GET /api/headroom/status`                                       | `which headroom` ir python `--version` zondai                                    |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                |
+| `GET /api/tunnels/cloudflared` (GET atleista nuo LOCAL_ONLY)     | `which cloudflared` PATH paieška                                                 |
 
 Naujas skaitymo maršrutas, tiriantis pagrindinį kompiuterį, atitinka tą patį modelį arba yra visiškai klasifikuojamas LOCAL_ONLY.
 
@@ -207,34 +211,32 @@ nebegaliojanti DB nepastebimai nesumažintų apsaugos iki „atmesti“.
 | `tests/unit/authz/routeGuard.test.ts`        | Lygių pagalbinių funkcijų vienetų testai |
 | `tests/unit/authz/management-policy.test.ts` | evaluate() vienetų testai                |
 
-## Saugumo lygių dokumentavimas OpenAPI
+## Saugos lygių dokumentavimas OpenAPI
 
-Pridėdami naują maršrutą į `docs/openapi.yaml`, pritaikykite atitinkamą
-tiekėjo plėtinį, jei maršrutą klasifikuoja `routeGuard.ts`:
+Pridėdami naują maršrutą prie `docs/openapi.yaml`, pritaikykite atitinkamą tiekėjo plėtinį, jei maršrutas klasifikuojamas pagal `routeGuard.ts`:
 
-| routeGuard.ts klasifikacija                    | YAML anotacija             | Vykdymo užtikrinimas                                         |
-| ---------------------------------------------- | -------------------------- | ------------------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`                      | `x-loopback-only: true`    | Besąlygiškai blokuojama, jei užklausa gauta ne per loopback  |
-| `ALWAYS_PROTECTED_API_PATHS`                   | `x-always-protected: true` | Autentifikavimas būtinas net kai `requireLogin=false`        |
-| Vidinis administravimo / derinimo maršrutas    | `x-internal: true`         | Pagal numatytąją nuostatą nerodomas /dashboard/api-endpoints |
-| Nė viena (vieša / standartinė autentifikacija) | (anotacija nereikalinga)   | Standartinė `requireLogin` valdoma prieiga                   |
+| routeGuard.ts klasifikacija                   | YAML anotacija                                | Vykdymas                                                            |
+| --------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                     | `x-loopback-only: true`                       | Vietovės pakopa taikoma nebent išimtis                              |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`               | jokios dėl operacijos, kuriai taikoma išimtis | Saugūs metodai (GET/HEAD/OPTIONS) lieka pasiekiami tuose keliuose   |
+| `ALWAYS_PROTECTED_API_PATHS`                  | `x-always-protected: true`                    | Auth reikalingas net su `requireLogin=false`                        |
+| Vidinis admin/debug maršrutas                 | `x-internal: true`                            | Pagal numatytuosius nustatymus paslėpta iš /dashboard/api-endpoints |
+| Nėra (viešas / standartinis autentifikavimas) | (nereikia anotacijos)                         | Standartinė `requireLogin` -controlled prieiga                      |
 
-### Patikra
+### Patvirtinimas
 
-Du scenarijai užtikrina YAML anotacijų ir `routeGuard.ts` nuoseklumą:
+Du scenarijai užtikrina nuoseklumą tarp YAML anotacijų ir `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — nepavyksta, jei aprėptis < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — nepavyksta, jei `x-loopback-only` arba
-  `x-always-protected` anotacijos nesutampa su kompiliavimo metu naudojamomis konstantomis
+- `scripts/check/check-openapi-coverage.mjs` — nepavyksta, jei aprėptis < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — nepavyksta, jei `x-loopback-only` arba `x-always-protected` anotacijos skiriasi nuo kompiliavimo laiko konstantų
 
-Abu scenarijai vykdomi prieš patvirtinant pakeitimus ir CI aplinkoje.
+Abu scenarijai vykdomi išankstinio patvirtinimo kabliu ir CI.
 
-### Klaidingai teigiamų rezultatų taisyklė
+### Klaidingai teigiama taisyklė
 
-Jei `x-always-protected` arba `x-loopback-only` anotacija priskirta maršrutui, kurio NĖRA
-`routeGuard.ts` konstantoje, aprėpties scenarijus baigiasi nesėkme. Taisymas visada turi suderinti
-YAML su tuo, ką iš tikrųjų užtikrina `routeGuard.ts`, o ne pridėti maršrutus į `routeGuard.ts`
-kartu neįgyvendinus vykdymo užtikrinimo logikos.
+Kelias, nurodytas `LOCAL_ONLY_API_GET_EXEMPTIONS` neturi atlikti `x-loopback-only` saugaus metodo operacijose: vykdymo laikas leidžia juos pasiekti tikslingai (tunelyje aptarnaujamas prietaisų skydelis juos apklausia), todėl anotacija būtų per didelė. Tikriklis taip pat įgyvendina šią kryptį.
+
+Jei `x-always-protected` arba `x-loopback-only` anotuojamas maršrute, kurio `routeGuard.ts` konstantoje yra NOT, aprėpties scenarijus nepavyksta. Pataisymas visada yra suderinti YAML su tuo, ką `routeGuard.ts` iš tikrųjų užtikrina — nepridėti maršrutų prie `routeGuard.ts`, neįdiegus vykdymo logikos.
 
 ---
 

@@ -2,6 +2,7 @@ import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { HOSTNAME_PATTERN } from "../../shared/schemas/inspector.ts";
 import {
   execFileWithPassword,
   isRoot,
@@ -159,6 +160,11 @@ export async function addDNSEntries(
   const missingEntries: string[] = [];
 
   for (const hostname of hosts) {
+    // Last check before the write: a row stored before hostnames were validated must not add lines.
+    if (!HOSTNAME_PATTERN.test(hostname)) {
+      console.warn("[DNS] Skipping an entry that is not a valid hostname");
+      continue;
+    }
     const lines = dnsLines(hostname);
     const missing = lines.filter((entry) => {
       const [ip, host] = entry.split(/\s+/);

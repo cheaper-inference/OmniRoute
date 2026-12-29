@@ -21,6 +21,8 @@ export interface PlaygroundParams {
   // model supports thinking. `effort: ""` means "not set" (left off the request body).
   effort: string;
   thinking: boolean;
+  /** Opt-in Persistent mode (24h). Mutually exclusive with fixed `effort`. */
+  persistent: boolean;
 }
 
 export const DEFAULT_PARAMS: PlaygroundParams = {
@@ -34,6 +36,7 @@ export const DEFAULT_PARAMS: PlaygroundParams = {
   jsonMode: false,
   effort: "",
   thinking: false,
+  persistent: false,
 };
 
 interface ParamSlidersProps {

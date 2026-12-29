@@ -491,6 +491,8 @@ Verwandte Diskussionen: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 
 > Umbenannt in #7274 vom reinen Codex `codexSessionAffinityTtlMs`. Der Legacy-Schlüssel wird weiterhin als schreibgeschützter Alias akzeptiert; Neue Konfigurationen sollten `sessionAffinityTtlMs` verwenden. Affinität gilt jetzt für** beliebig** Sobald der Anbieter TTL über `0` liegt, wird nicht nur Codex — auch [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sitzungsaffinität angezeigt.
 
+> **Qoder und andere Anbieter.** Die Einstellung ist global und die PIN wird pro Anbieter beibehalten, sodass ein TTL über `0` auch ein Qoder Konto für eine Sitzung behält. OmniRoute entnimmt den Sitzungsschlüssel einem Sitzungsheader (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), dem Hauptteil (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) oder einem Hash der ersten Benutzernachricht. Mit dem TTL bei `0` (Standardeinstellung) kann eine Combo jede Runde an ein anderes Qoder -Konto senden, und eine Runde, die zu einem anderen Konto wechselt, verliert den Prompt-Cache des ersten Kontos. Beim PAT -Transport startet OmniRoute für jede Anfrage einen neuen `qodercli` -Prozess, sodass Affinity das Konto behält, jedoch keine Qoder Client-Sitzung. Siehe [Qoder im Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Was kaputt geht, wenn es bei 0 bleibt**
 
 Jede Runde eines Codex -Gesprächs mit mehreren Runden wird durch die aktive Combo-Strategie unabhängig weitergeleitet und kann auf einem landen** unterschiedliches Konto pro Spielzug** . Dadurch wird die Kontinuität der Upstream-Sitzung/Eingabeaufforderungs-Cache unterbrochen. OmniRoute konsultiert nur Codex -Sitzungsheader (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) und Körperfelder wie `prompt_cache_key` / `session_id` wenn TTL größer als `0` (`extractSessionAffinityKey` in `src/sse/services/auth.ts`) ist.
@@ -507,7 +509,7 @@ Legen Sie die TTL fest** über der erwarteten Gesamtlänge der Aufgabe liegen** 
 
 Das Opt-in ist bewusst: Das Deaktivieren der Affinität begünstigt den Lastenausgleich zwischen Konten. Durch die Aktivierung wird die Kontinuität für eine lange Agentensitzung begünstigt. Dieser Leitfaden tut es** nicht** Ändern Sie die Standard- — Operatoren, die lange Codex Aufgaben ausführen, müssen sich dafür anmelden.
 
-### 2. Stream-Leerlauf-Timeout — beendet keine ruhigen Argumentationsrunden
+### 2. Stream-Leerlauf-Timeout — beendet keine stillen Argumentationsrunden
 
 **Standard:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 Minuten). Es erbt von `REQUEST_TIMEOUT_MS`, wenn es nicht gesetzt ist; Die gemeinsame Basislinie ist ebenfalls 600000. Siehe [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 
@@ -556,7 +558,7 @@ FETCH_BODY_TIMEOUT_MS=0
 
 | Knopf                    | Standardversand    | Änderung in diesem Leitfaden?                                                                                 |
 | ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (aus)          | **NEIN** — bleibt Opt-in (Lastenausgleich vs. Kontinuität; siehe Diskussion #5718)                            |
+| `sessionAffinityTtlMs`   | `0` (aus)          | **NEIN** — bleibt Opt-in (Lastausgleich vs. Kontinuität; siehe Diskussion #5718)                              |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 Min.) | **NEIN** — bleibt 10 Minuten für den allgemeinen Verkehr; lange Codex Operatoren erhöhen oder deaktivieren es |
 
 Das globale Umdrehen einer der beiden Standardeinstellungen würde das Verhalten für jeden Client einer Instanz ändern, nicht nur für Codex. Dokumentieren Sie die Knöpfe; Lassen Sie die Standardeinstellungen unverändert, bis eine ausdrückliche Entscheidung des Bedieners etwas anderes besagt.

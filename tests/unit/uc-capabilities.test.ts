@@ -55,6 +55,19 @@ test("parseCodestyleCalls parses positional and keyword python-style calls", () 
   assert.deepEqual(JSON.parse(kw[0].function.arguments), { city: "Lisbon" });
 });
 
+test("parseCodestyleCalls splits only top-level commas and preserves positional order", () => {
+  const calls = parseCodestyleCalls(
+    'get_weather("Paris, France", options={"days":[1,2],"units":"C"}, false,)',
+    WEATHER_TOOL
+  );
+  assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(calls[0].function.arguments), {
+    city: "Paris, France",
+    options: { days: [1, 2], units: "C" },
+    arg1: false,
+  });
+});
+
 test("parseCodestyleCalls only fires on DECLARED tool names (no prose false-positive)", () => {
   // A sentence that looks like a call but isn't a declared tool → ignored.
   assert.equal(parseCodestyleCalls("I think about this (deeply)", WEATHER_TOOL).length, 0);

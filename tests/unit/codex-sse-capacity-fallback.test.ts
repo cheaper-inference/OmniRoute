@@ -8,8 +8,12 @@
 // routing rotates to another account.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { shouldRetrySameAccountTransport } from "../../src/sse/services/sameAccountTransportRetry.ts";
 
-import { CodexExecutor, __setCodexWebSocketTransportForTesting } from "../../open-sse/executors/codex.ts";
+import {
+  CodexExecutor,
+  __setCodexWebSocketTransportForTesting,
+} from "../../open-sse/executors/codex.ts";
 
 test.afterEach(() => {
   __setCodexWebSocketTransportForTesting(undefined);
@@ -88,6 +92,19 @@ test("CodexExecutor.execute converts server_is_overloaded / service_unavailable_
     });
 
     assert.equal(result.response.status, 503);
+    const body = await result.response.json();
+    assert.equal(body.error.code, "server_is_overloaded");
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "codex",
+        status: result.response.status,
+        errorText: body.error.message,
+        errorCode: body.error.code,
+        errorType: body.error.type,
+        attempt: 0,
+      }),
+      false
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { getRequestPeerLocality, isAuthenticated } from "@/shared/utils/apiAuth";
 import {
   formatValidationMessage,
   isValidationFailure,
@@ -18,6 +18,23 @@ const actionSchema = z.object({
 
 function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+}
+
+/**
+ * An authToken in the body opens the tunnel on whatever ngrok account owns that token, and
+ * this route stays reachable remotely. So a body token is accepted only from the callers the
+ * LOCAL_ONLY routes accept (loopback or private LAN, never through a reverse proxy); a remote
+ * caller enables the tunnel with the server's NGROK_AUTHTOKEN.
+ */
+function refuseRemoteBodyToken(request: NextRequest, authToken: string | undefined) {
+  if (!authToken?.trim() || getRequestPeerLocality(request) !== "remote") return null;
+  return NextResponse.json(
+    {
+      error:
+        "An ngrok authtoken in the request body is accepted only from this machine or its local network. Set NGROK_AUTHTOKEN on the server to enable the tunnel remotely.",
+    },
+    { status: 403 }
+  );
 }
 
 export async function GET(request: NextRequest) {
@@ -61,6 +78,11 @@ export async function POST(request: NextRequest) {
   }
 
   const parsed = validation.data;
+
+  if (parsed.action === "enable") {
+    const refusal = refuseRemoteBodyToken(request, parsed.authToken);
+    if (refusal) return refusal;
+  }
 
   try {
     const status =

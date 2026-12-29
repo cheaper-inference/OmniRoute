@@ -11,7 +11,7 @@ const childProcess = require("node:child_process");
 const modulePath = path.join(process.cwd(), "src/shared/services/cliRuntime.ts");
 
 const originalSpawn = childProcess.spawn;
-const originalExecFileSync = childProcess.execFileSync;
+const originalExecFile = childProcess.execFile;
 const originalEnv = { ...process.env };
 
 const tempDirs = new Set<string>();
@@ -45,7 +45,7 @@ function writeScript(dir, name, content, executable = true) {
 
 test.afterEach(() => {
   childProcess.spawn = originalSpawn;
-  childProcess.execFileSync = originalExecFileSync;
+  childProcess.execFile = originalExecFile;
   syncBuiltinESMExports();
   restoreEnv();
 
@@ -236,11 +236,21 @@ test("getCliRuntimeStatus still healthchecks Windows .cmd wrappers through shell
   assert.equal(status.installed, true);
   assert.equal(status.runnable, true);
   assert.equal(status.reason, null);
-  // The command is passed to spawn unquoted — Node quotes it for cmd.exe when
-  // shell:true. We must NOT manually interpolate quotes (hard rule #13).
-  assert.equal(spawnCalls[0].command, scriptPath);
-  assert.deepEqual(spawnCalls[0].args, ["--version"]);
-  assert.equal(spawnCalls[0].options.shell, true);
+  // #20514: Node does NOT quote the command for cmd.exe under shell:true, so a
+  // shim path with a space was split. The shim now runs through ComSpec, and its
+  // path reaches cmd.exe in the environment, never in the command line (Hard Rule 13).
+  assert.match(spawnCalls[0].command, /cmd\.exe$/i);
+  assert.deepEqual(spawnCalls[0].args, [
+    "/d",
+    "/s",
+    "/v:on",
+    "/c",
+    '""!OMNIROUTE_CLI_SHIM!" --version"',
+  ]);
+  assert.equal(spawnCalls[0].args.join(" ").includes(scriptPath), false);
+  assert.equal(spawnCalls[0].options.env.OMNIROUTE_CLI_SHIM, scriptPath);
+  assert.equal(spawnCalls[0].options.windowsVerbatimArguments, true);
+  assert.equal(spawnCalls[0].options.shell, undefined);
 });
 
 test("shouldUseShellForCommand never uses the shell on non-Windows platforms", async () => {
@@ -294,10 +304,11 @@ test("getCliRuntimeStatus resolves known binaries from npm global prefix discove
 
   delete process.env.npm_config_prefix;
   process.env.PATH = process.platform === "win32" ? process.env.PATH || "" : "/bin:/usr/bin";
-  childProcess.execFileSync = (command, args) => {
+  childProcess.execFile = (command, args, _options, done) => {
     assert.equal(command, "npm");
     assert.deepEqual(args, ["config", "get", "prefix"]);
-    return `${prefixDir}\n`;
+    done(null, `${prefixDir}\n`, "");
+    return new childProcess.ChildProcess();
   };
   syncBuiltinESMExports();
 

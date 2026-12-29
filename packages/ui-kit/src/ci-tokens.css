@@ -1,5 +1,3 @@
-@import "./ci-fonts.css";
-
 /* ========================================================================== */
 /* Cheaper Inference design tokens                                             */
 /*                                                                            */
@@ -214,7 +212,7 @@
 
   /* --- typography ---------------------------------------------------------- */
   /* All text, including technical content, uses the same self-hosted family. */
-  --ci-font-ui: "Switzer", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --ci-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --ci-font-display: var(--ci-font-ui);
   --ci-font-mono: var(--ci-font-ui);
   --ci-font-code: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
@@ -578,15 +576,9 @@
   --destructive-foreground: var(--ci-color-danger-foreground);
 }
 
-/* Script coverage: the bundled Switzer covers Latin only (no Cyrillic, Greek,
-   Vietnamese tone marks, Azerbaijani ə, Armenian or Georgian). Text in those
-   languages uses the system part of --ci-font-ui as one whole face instead of
-   mixing Switzer and a fallback glyph by glyph inside a word. Matches lang on
-   the document, on a .ci-theme root and on any inner element carrying lang.
-   Specificity is a single pseudo-class, so it outranks the token block above
-   by source order only; a host rule such as `:lang(ru) { --ci-font-ui: ... }`
-   loaded after the kit plugs its own matching webfont. Serbian Latin stays on
-   Switzer, and the Editions landing variant keeps its host-supplied Inter. */
+/* Use one system font family for these locales to avoid mixing glyphs within a
+   word. The rule applies to the document, .ci-theme roots and inner elements
+   with lang attributes. Hosts can override the token with a matching webfont. */
 :where(:root, .ci-theme, [lang]):is(:lang(ru), :lang(uk), :lang(be), :lang(bg), :lang(sr), :lang(mk), :lang(kk), :lang(ky), :lang(mn), :lang(tg), :lang(tt), :lang(ba), :lang(cv), :lang(el), :lang(vi), :lang(az), :lang(hy), :lang(ka)):where(:not(:lang(sr-Latn), :root:has([data-ci-appearance="editions"][data-ci-editions-variant="landing"]) *, [data-ci-appearance="editions"][data-ci-editions-variant="landing"] *)) {
   --ci-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --ci-font-display: var(--ci-font-ui);

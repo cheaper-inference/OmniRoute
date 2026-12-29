@@ -21,16 +21,19 @@ export function isChatGptWebBridgeFailure(
           typeof (error as { message?: unknown }).message === "string"
         ? (error as { message: string }).message
         : "";
-  // A missing/unlaunchable browser binary is a local install problem, not a dead
-  // account: Playwright reports `browserType.launch: Executable doesn't exist at …`.
+  // A disabled browser pool or an unlaunchable browser is a local setup problem.
+  // Playwright reports `browserType.launch: Executable doesn't exist at …`.
   if (
     /browserType\.launch|Executable doesn't exist|browser launch (?:timed out|failed)/i.test(
+      message
+    ) ||
+    /browserPool: OMNIROUTE_BROWSER_POOL=off — context requested but pool is disabled/i.test(
       message
     )
   ) {
     return true;
   }
-  return /ChatGPT Web (?:first-party )?(?:request client is unavailable|challenge bridge is incomplete|conversation request scope is unavailable|request cancellation scope is unavailable|request scope is unavailable|bridge did not initialize|bridge module failed to load|request module was not loaded|module contract (?:was not found|exports were not found)|conversation returned (?:an invalid response|an empty stream|a non-SSE response)|browser turn timed out|browser launch timed out|sentinel headers are unavailable|session check is unavailable)/i.test(
+  return /ChatGPT Web (?:first-party )?(?:request client is unavailable|challenge bridge is incomplete|conversation request scope is unavailable|request cancellation scope is unavailable|request scope is unavailable|bridge did not initialize|bridge module failed to load|request module was not loaded|module contract (?:was not found|exports were not found)|conversation returned (?:an invalid response|an empty stream|a non-SSE response)|browser turn timed out|browser launch timed out|sentinel headers are unavailable|session check is unavailable|composer did not accept the prompt|browser turn requires a non-empty prompt|direct request requires a model selection|prompt submission failed)/i.test(
     message
   );
 }

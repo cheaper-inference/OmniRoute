@@ -91,8 +91,9 @@ async function readCommittedVersion(): Promise<string | null> {
 }
 
 /**
- * downloadRelease() creates cliproxyapi-<version>/ before the download, so a failed
- * update leaves an empty directory behind: only count directories with a binary.
+ * downloadRelease() used to create cliproxyapi-<version>/ before the download, so an
+ * update that failed back then may have left an empty directory: only count
+ * directories with a binary.
  */
 async function newestExtractedVersion(dataDir: string): Promise<string | null> {
   const binDir = path.join(dataDir, "bin");

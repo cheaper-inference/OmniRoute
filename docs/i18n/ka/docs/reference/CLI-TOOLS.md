@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-თითოეული იღებს `--remote <url> --api-key <key>` (ლოკალური ხელსაწყოს კონფიგურაცია დისტანციური OmniRoute წინააღმდეგ), `--dry-run` (გადახედვა ჩაწერის გარეშე) და `--port`. ინსტრუმენტები მოდელის ავტომატური აღმოჩენის გარეშე (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) იღებს `--model <id>` (და `--yes` არაინტერაქტიული გაშვებებისთვის). `setup-5dive` არის ერთი რეცეპტი, რომელიც არ იწერება `$HOME` ქვეშ: ის აკონფიგურირებს 5 dive აგენტის ფლოტს ფლოტის ჰოსტზე root საკუთრებაში არსებული ავტორიზაციის პროფილის დაწერით, ასე რომ, ის ხელახლა მოქმედებს `sudo` მეშვეობით და არ აქვს საკუთარი დისტანციური რეჟიმი. CLI გასაშვებად სწორი env ინექციით და საერთოდ არ არის დაწერილი კონფიგურაცია, გამოიყენეთ generic `omniroute run <target>` launcher (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — სამიზნეები და მეტსახელები მოდის `bin/cli/cli-manifest.mjs` დან); ძველი თითო ხელსაწყოს გამშვები `omniroute launch` (Claude კოდი) და `omniroute launch-codex` (Codex) რჩება ხელმისაწვდომი. Gemini CLI არის მხოლოდ გაშვებისთვის: ეს არის `omniroute run` სამიზნე, მაგრამ არ აქვს `setup-*`/`configure` რეცეპტი.
+თითოეული იღებს `--remote <url> --api-key <key>` (ლოკალური ხელსაწყოს კონფიგურაცია დისტანციური OmniRoute წინააღმდეგ), `--dry-run` (გადახედვა ჩაწერის გარეშე) და `--port`. ინსტრუმენტები მოდელის ავტომატური აღმოჩენის გარეშე (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) იღებს `--model <id>` (და `--yes` არაინტერაქტიული გაშვებებისთვის). `setup-5dive` არის ერთი რეცეპტი, რომელიც არ იწერება `$HOME` ქვეშ: ის აკონფიგურირებს 5 dive აგენტის ფლოტს ფლოტის ჰოსტზე root საკუთრებაში არსებული ავტორიზაციის პროფილის დაწერით, ასე რომ, ის ხელახლა მოქმედებს `sudo` მეშვეობით და არ აქვს საკუთარი დისტანციური რეჟიმი. CLI გასაშვებად სწორი env ინექციით და საერთოდ არ არის დაწერილი კონფიგურაცია, გამოიყენეთ generic `omniroute run <target>` launcher (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — სამიზნეები და მეტსახელები მოდის `bin/cli/cli-manifest.mjs` დან); თითო ხელსაწყოს გამშვები ძველი `omniroute launch` (Claude კოდი) და `omniroute launch-codex` (Codex) ხელმისაწვდომი რჩება. Gemini CLI არის მხოლოდ გაშვებისთვის: ეს არის `omniroute run` სამიზნე, მაგრამ არ აქვს `setup-*`/`configure` რეცეპტი.
 
-> **სრული მითითება:** სამაგისტრო ცხრილი - რას წერს თითოეული ბრძანება, ყველა დროშა, ლოკალური vs დისტანციური და რომელ ინსტრუმენტებს სურთ `/v1` სუფიქსი - ცხოვრობს** [CLI ინტეგრაციები](../guides/CLI-INTEGRATIONS.md)** .
+> **სრული მითითება:** ძირითადი ცხრილი — რას წერს თითოეული ბრძანება, ყველა დროშა, ლოკალური vs დისტანციური და რომელ ინსტრუმენტებს სურთ `/v1` სუფიქსი — ცხოვრობს** [CLI ინტეგრაციები](../guides/CLI-INTEGRATIONS.md)** .
 
 ### ჩაატარეთ ისინი კონტეინერში
 
-`setup-*` ბრძანება, რომელიც შესრულებულია OmniRoute კონტეინერში, იწერება კონტეინერის საკუთარ სახლში, რომელსაც არცერთი host CLI არ კითხულობს და რომელიც ქრება კონტეინერთან ერთად. OmniRoute ამოიცნობს ამას და გადის `2` ინსტრუქციებით და არა წერით. ორი მხარდაჭერილი გზა - დააინსტალირეთ CLI ჰოსტზე და `omniroute connect` კონტეინერში, ან დაამაგრეთ კონფიგურაციის dir-ები და დააყენეთ `CLI_CONFIG_HOME` ( `host` პროფილის შედგენა). ყველა `setup-*` ბრძანება, პლუს `omniroute configure` და `omniroute config set`, იღებს `--allow-container-write` კონტეინერის საკუთარი CLIs კონფიგურაციისას, არის ის, რასაც თქვენ სინამდვილეში გულისხმობდით; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` იგივეს აკეთებს სერვერზე. იხილეთ [Docker სახელმძღვანელო → ჰოსტის CLI ინსტრუმენტების კონფიგურაცია](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+`setup-*` ბრძანება, რომელიც შესრულებულია OmniRoute კონტეინერში, იწერება კონტეინერის საკუთარ სახლში, რომელსაც არცერთი host CLI არ კითხულობს და რომელიც ქრება კონტეინერთან ერთად. OmniRoute ამოიცნობს ამას და გადის `2` ინსტრუქციებით და არა წერით. ორი მხარდაჭერილი გზა — დააინსტალირეთ CLI ჰოსტზე და `omniroute connect` კონტეინერში, ან დაამაგრეთ კონფიგურაციის dirs და დააყენეთ `CLI_CONFIG_HOME` ( `host` პროფილის შედგენა). ყველა `setup-*` ბრძანება, პლუს `omniroute configure` და `omniroute config set`, იღებს `--allow-container-write` კონტეინერის საკუთარი CLIs კონფიგურაციისას, არის ის, რასაც თქვენ სინამდვილეში გულისხმობდით; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` იგივეს აკეთებს სერვერისთვის. იხილეთ [Docker სახელმძღვანელო → ჰოსტის CLI ინსტრუმენტების კონფიგურაცია](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-დაფის** გამოიყენე საბოლოო წერტილი** (`POST /api/cli-tools/apply`) ახორციელებს იგივე დაცვას: კონტეინერში პასუხობს ჩანაწერი, რომლის სამიზნე არ არის დამაგრებული მასპინძლისგან.**`422`** `containerEphemeralTarget: true` ით, უსაფრთხო შეცდომის ტექსტით და — ჰოსტის რეცეპტის მქონე ხელსაწყოებისთვის (claude, codex, opencode, cline, kilo, გაგრძელება) — `hostSetupCommand` (მაგ. `omniroute setup-opencode`) ჰოსტზე გასაშვებად; არაფერი წერია. `dryRun: true` აგრძელებს მუშაობას კონტეინერის რეჟიმში და აბრუნებს გადახედვის რედაქტირებულ + სამიზნე გზას დისკზე შეხების გარეშე. კონტენტის გადახედვა არ არის რწმუნებათა სიგელების შემცველი კონფიგურაცია კოპირებისთვის ან იმპორტისთვის. გამოიყენეთ ორიგინალური tool/base URL/API key/model შენატანებით ჰოსტზე, ან გამოიყენეთ მითითებული ჰოსტის მხარის დაყენების ბრძანება. იხილეთ [CLI კონფიგურაციის უსაფრთხოება](../security/CLI-CONFIGURATION.md) წინასწარი გადახედვის სათაურის და მოთხოვნის ხელშეკრულებისთვის. ეს ქცევა არის მიზანმიმართული და რეგრესია დაცული `tests/unit/api/cli-tools/apply-container-guard.test.ts` ით — არასოდეს „შეასწოროთ“ 422 მცველის მოხსნით.
+დაფის** გამოიყენე საბოლოო წერტილი** (`POST /api/cli-tools/apply`) ახორციელებს იგივე დაცვას: კონტეინერში პასუხობს ჩანაწერი, რომლის სამიზნე არ არის დამაგრებული მასპინძლისგან.**`422`** `containerEphemeralTarget: true` ით, შეცდომის უსაფრთხო ტექსტით და — ინსტრუმენტებისთვის ჰოსტის რეცეპტით (claude, codex, opencode, cline, kilo, გაგრძელება) — a `hostSetupCommand` (მაგ. `omniroute setup-opencode`) ჰოსტზე გასაშვებად; არაფერი წერია. `dryRun: true` აგრძელებს მუშაობას კონტეინერის რეჟიმში და აბრუნებს გადახედვის რედაქტირებულ + სამიზნე გზას დისკზე შეხების გარეშე. კონტენტის გადახედვა არ არის რწმუნებათა სიგელების შემცველი კონფიგურაცია კოპირებისთვის ან იმპორტისთვის. გამოიყენეთ ორიგინალური tool/base URL/API key/model შენატანებით ჰოსტზე, ან გამოიყენეთ მითითებული ბრძანება ჰოსტის მხრიდან. იხილეთ [CLI კონფიგურაციის უსაფრთხოება](../security/CLI-CONFIGURATION.md) წინასწარი გადახედვის სათაურის და მოთხოვნის ხელშეკრულებისთვის. ეს ქცევა არის მიზანმიმართული და რეგრესია დაცული `tests/unit/api/cli-tools/apply-container-guard.test.ts` — მიერ არასოდეს "გამოასწორო" 422 მცველის მოხსნით.
 
 ---
 
@@ -330,6 +330,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -439,11 +442,69 @@ EOF
 
 ---
 
+#### Oh My Pi (Omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) არის ტერმინალის კოდირების აგენტი, რომელიც კითხულობს პერსონალურად OpenAI-თან თავსებად პროვაიდერებს `~/.omp/agent/models.yml` დან. ავტომატური რეცეპტი არის `omniroute setup-omp` (ასევე ხელმისაწვდომია როგორც `omniroute configure omp`, რომელიც ჯერ ამატებს თითო როლური მოდელის ამომრჩეველს). ის წერს ორ ფაილს `~/.omp/agent/` ქვეშ:
+
+- `models.yml` — `providers.omniroute` ბლოკი `api: openai-completions`, `baseUrl` ჩათვლით `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (გარემოს ცვლადი NAME — საკვანძო მნიშვნელობა არასოდეს ხვდება დისკზე) და სტრუქტურირებული აღმოჩენის კონფიგურაცია, ამიტომ კატალოგის მოდელები ავტომატურად გამოჩნდება. არსებული პროვაიდერები შენახულია, მემკვიდრეობითი `models.json` მიგრაცია ხდება `models.yml` ზე (არასდროს clobbered) და გაუანალიზებელი `models.yml` უარყოფილია, ვიდრე გადაწერილი.
+- `config.yml` — სურვილისამებრ `modelRoles` შერწყმა. იწერება მხოლოდ თქვენ მიერ შერჩეული როლები; არჩეული როლები და დაუკავშირებელი პარამეტრების ღილაკები ხელუხლებელი რჩება.
+
+**დააინსტალირეთ** (აირჩიეთ ერთი; ოფიციალური მეთოდები [oh-my-pi-](https://github.com/can1357/oh-my-pi) დან):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+ათი როლი და თითოეული როლის დამაგრება (მნიშვნელობები არის `omniroute/<id>` არჩევითი `:thinking` სუფიქსით; `@alias` მითითებები მიიღება და ციტირებულია YAML ში):
+
+| როლი      | მიამაგრეთ იგი                          |
+| --------- | -------------------------------------- |
+| `default` | `--model <id>` (ან `--role default=…`) |
+| `smol`    | `--role smol=<id>`                     |
+| `slow`    | `--role slow=<id>`                     |
+| `vision`  | `--role vision=<id>`                   |
+| `plan`    | `--role plan=<id>`                     |
+| `memory`  | `--role memory=<id>`                   |
+| `commit`  | `--role commit=<id>`                   |
+| `tiny`    | `--role tiny=<id>`                     |
+| `task`    | `--role task=<id>`                     |
+| `advisor` | `--role advisor=<id>`                  |
+
+`--roles-all` ანიჭებს `--model` შერჩევას ყველა როლს ერთი პასით. `--dry-run` ათვალიერებს ორივე ფაილს ჩაწერის გარეშე; `models.yml` ის დროის შტამპიანი სარეზერვო ასლი (და `config.yml`, როდესაც მასში როლები გაერთიანებულია) იწერება ყოველი გადაწერის წინ (`--no-backup` თავს იკავებს).
+
+**გადაამოწმეთ:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**ტესტი:** `omp -p "reply with the single word OK"` (ან `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ჩაწერის გარეშე გაშვებისთვის გადაგდებული იზოლირებული OMP სახლის წინააღმდეგ).
+
+**პრობლემების მოგვარება:**
+
+- **ჩუმი სარეზერვო:** თუ `models.yml` არასწორია, omp ინახავს ჩაშენებულ პროვაიდერებს შეცდომის გარეშე — run `omp models omniroute`; ცარიელი სია ნიშნავს, რომ OmniRoute პროვაიდერი არ იყო ჩატვირთული. ხელახლა გაუშვით `omniroute setup-omp` შესაკეთებლად.
+- `omniroute run omp` არაფერს წერს გამძლე: ის ახდენს დროებით იზოლირებულ OMP სახლს (ამოღებულია გასასვლელში) და ასუფთავებს კონფლიქტურ `OPENAI_*` / `ANTHROPIC_*` ცვლადებს ბავშვის გარემოდან.
+- **რას ხედავს ომპი:** აღმოჩენა ასახავს OmniRoute ს `/v1/models` ს ერთი-ერთზე, ამიტომ `/model` ამომრჩევი ჩამოთვლის ყველა მოდელს, რომელსაც სერვერი ჩამოთვლის —, image/no-auth კატალოგებს და კომბინირებულ მეტსახელებს. კომბინაციები და პროვაიდერები, რომელთა კატალოგში გამოტოვებულია `max_output_tokens` (მაგალითად `grok-cli`) აჩვენებს omp-ის ნაგულისხმევს მაქსიმალურ და სააზროვნო დონეებს. შეზღუდეთ სია `omp models find <pattern>` და pin როლებით აშკარად; კურირებულ `models:` უგულებელყოფა თითო პროვაიდერზე მაინც დაჯილდოვდება, თუ ერთს ხელით დაამატებთ.
+
+---
+
 #### Pi კოდირების აგენტი
 
 დააინსტალირეთ Pi Coding Agent-ის ოფიციალური პაკეტი `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` სთან ერთად. Pi კითხულობს საბაჟო პროვაიდერებს `~/.pi/agent/models.json` დან; დააყენეთ `PI_CODING_AGENT_DIR` აგენტის მთელი კატალოგის გადასატანად. დაფა მიჰყვება ამ უგულებელყოფას. Pi არ აღმოაჩენს მოდელებს მორგებული ბოლო წერტილებიდან, ამიტომ OmniRoute წერს შერჩეულ მოდელს `models[]` ში Pi's `openai-completions` API და OmniRoute OpenAI-თან თავსებადი `/v1` ბოლო წერტილის გამოყენებით.
 
-In**CLI Tools → Pi** აირჩიეთ ბოლო წერტილი, API გასაღები და მოდელი, გადახედეთ პროვაიდერის გადახედვას და შემდეგ მიმართეთ. გადახედვა არის პროვაიდერის ფრაგმენტი: შეუერთეთ `providers.omniroute` თქვენს არსებულ `models.json` ში Pi-ს ხელით კონფიგურაციისას, რათა სხვა პროვაიდერები და პარამეტრები ხელუხლებელი დარჩეს.
+In**CLI Tools → Pi** აირჩიეთ საბოლოო წერტილი, API კლავიში და მოდელი, გადახედეთ პროვაიდერის გადახედვას და შემდეგ მიმართეთ. გადახედვა არის პროვაიდერის ფრაგმენტი: შეუერთეთ `providers.omniroute` თქვენს არსებულ `models.json` ში Pi-ს ხელით კონფიგურაციისას, რათა სხვა პროვაიდერები და პარამეტრები ხელუხლებელი დარჩეს.
 
 ```json
 {
@@ -587,194 +648,176 @@ kiro-cli status
 
 ## 10. შიდა OmniRoute CLI
 
-`omniroute` ორობითი ფაილი უზრუნველყოფს ბრძანებებს სერვერის სასიცოცხლო ციკლის, საწყისი გამართვის, დიაგნოსტიკისა და პროვაიდერების მართვისთვის. შესვლის წერტილი: `bin/omniroute.mjs`.
+`omniroute` ორობითი უზრუნველყოფს ბრძანებებს სერვერის სასიცოცხლო ციკლის, დაყენების, დიაგნოსტიკისა და პროვაიდერის მენეჯმენტისთვის. შესვლის წერტილი: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # სერვერის გაშვება (ნაგულისხმევი პორტი 20128)
-omniroute setup                        # ინტერაქტიული გამართვის ოსტატი
-omniroute doctor                       # კონფიგურაციის, DB-ის, პორტებისა და შესრულების გარემოს შემოწმება
-omniroute providers list               # კონფიგურირებული პროვაიდერის კავშირები
-omniroute providers test-all           # ყველა აქტიური კავშირის შემოწმება
-omniroute reset-password               # ადმინისტრატორის პაროლის განულება
-omniroute logs                         # მოთხოვნების ჟურნალის ნაკადურ რეჟიმში ჩვენება
-omniroute health                       # ჯანმრთელობის დეტალური სტატუსი (ამომრთველები, კეში, მეხსიერება)
-omniroute --version                    # ვერსიის გამოტანა
-omniroute --help                       # ყველა ბრძანების ჩვენება
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### გამართვა და ინიციალიზაცია
+### დაყენება და ინიციალიზაცია
 
 ```bash
-omniroute setup                        # ინტერაქტიული გამართვის ოსტატი
-omniroute setup --non-interactive      # CI/ავტომატიზაციის რეჟიმი (კითხულობს გარემოს ცვლადებსა და ალმებს)
-omniroute setup --password '<value>'   # ადმინისტრატორის პაროლის პირდაპირ დაყენება
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # პროვაიდერის ერთი მოქმედებით დამატება და შემოწმება
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-არაინტერაქტიული გამართვისთვის ამოცნობილი გარემოს ცვლადები:
+გარემოს აღიარებული ცვლადები არაინტერაქტიული დაყენებისთვის:
 
-| ცვლადი              | დანიშნულება                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | პროვაიდერის API გასაღები (დაკავშირებულია `--api-key`-თან Commander-ის `.env()`-ის მეშვეობით) |
-| `DATA_DIR`          | OmniRoute-ის მონაცემთა დირექტორიის ჩანაცვლება                                                |
+| ვარ                 | მიზანი                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | პროვაიდერის API გასაღები (დაკავშირებულია `--api-key` ზე Commander `.env()` მეშვეობით) |
+| `DATA_DIR`          | გადააჭარბეთ OmniRoute მონაცემთა დირექტორიას                                           |
 
-ყველა სხვა არაინტერაქტიული შესატანი პარამეტრი გადაიცემა ალმების სახით და არა გარემოს ცვლადებად:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(იხილეთ `omniroute setup`-ის პარამეტრები ზემოთ).
+ყველა სხვა არაინტერაქტიული შენატანი გადაეცემა დროშებად და არა გარემოს ცვლადებად: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (იხილეთ `omniroute setup` პარამეტრები ზემოთ).
 
 ### დიაგნოსტიკა
 
 ```bash
-omniroute doctor                       # კონფიგურაციის, DB-ის, პორტების, შესრულების გარემოს, მეხსიერებისა და სიცოცხლისუნარიანობის შემოწმება
-omniroute doctor --json                # მანქანის მიერ წაკითხვადი JSON
-omniroute doctor --no-liveness         # HTTP ჯანმრთელობის შემოწმების გამოტოვება
-omniroute doctor --host 0.0.0.0        # სიცოცხლისუნარიანობის ჰოსტის ჩანაცვლება
-omniroute doctor --liveness-url <url>  # ჯანმრთელობის საბოლოო წერტილის სრული URL-ის ჩანაცვლება
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor ასრულებს შემდეგ შემოწმებებს: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` და `Server liveness`. თუ რომელიმე შემოწმების შედეგია `fail`, ის ასრულებს მუშაობას ნულისგან განსხვავებული კოდით.
+ექიმი ატარებს ამ შემოწმებებს: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` და `Server liveness`. ის გამოდის არა ნულოვანი, თუ რაიმე შემოწმება არის `fail`.
 
-### პროვაიდერების მართვა
+### პროვაიდერის მენეჯმენტი
 
 ```bash
-omniroute providers available                       # OmniRoute-ის პროვაიდერების კატალოგი
-omniroute providers available --search openai       # კატალოგის გაფილტვრა id/სახელის/ფსევდონიმის/კატეგორიის მიხედვით
-omniroute providers available --category api-key    # კატეგორიის მიხედვით გაფილტვრა (api-key, oauth, free, ...)
-omniroute providers available --json                # მანქანის მიერ წაკითხვადი JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # კონფიგურირებული პროვაიდერის კავშირები
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # ერთი კონფიგურირებული კავშირის შემოწმება
-omniroute providers test-all                        # ყველა აქტიური კავშირის შემოწმება
-omniroute providers validate                        # მხოლოდ ლოკალური სტრუქტურული ვალიდაცია
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # არსებული OAuth ნაკადი
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` პირველ რიგში API-ზეა დაფუძნებული და, შესაბამისად, მუშაობს
-აქტიური ლოკალური ან დისტანციური კონტექსტის მიმართ. ავტორიზაციის მონაცემების შესაყვანად გამოიყენეთ
-`--credential-stdin` ან `--credential-env`; `--dry-run --json` აჩვენებს მხოლოდ
-შენიღბულ ინფორმაციას მონაცემების არსებობისა და ფორმის შესახებ. `providers available` კითხულობს OmniRoute-ის კატალოგს;
-`providers list/test/test-all/validate` ინარჩუნებს ლოკალურ SQLite ქცევას და
-არ მოითხოვს სერვერის გაშვებულ მდგომარეობაში ყოფნას.
+`providers add/import/auth/edit/remove` არის API-პირველი და, შესაბამისად, მუშაობს აქტიური ლოკალური ან დისტანციური კონტექსტის წინააღმდეგ. რწმუნებათა სიგელის შეყვანა უნდა გამოიყენოს `--credential-stdin` ან `--credential-env`; `--dry-run --json` იუწყება მხოლოდ რედაქტირებულ presence/shape. `providers available` კითხულობს OmniRoute კატალოგს; `providers list/test/test-all/validate` ინარჩუნებს ადგილობრივ SQLite ქცევას და არ საჭიროებს სერვერის გაშვებას.
 
-OpenAI-სთან ან Anthropic-თან თავსებადი მორგებული კვანძისთვის ავტორიზაციის მონაცემები მიაბით
-`omniroute nodes add`-ის მიერ დაბრუნებულ კვანძის ID-ს, `omniroute keys add "$NODE_ID" --stdin`-ის გამოყენებით.
-ამისთვის საჭიროა გაშვებული სერვერი და მართვის ავტორიზაცია აქტიური კონტექსტისთვის.
-CLI იყენებს `POST /api/providers`-ს, რომელიც ამოწმებს კვანძს და მისი საბოლოო წერტილის
-პარამეტრებს კავშირში აკოპირებს. კვანძის არარსებობა, ავტორიზაციის შეცდომა ან მიუწვდომელი
-სერვერი აბრუნებს შეცდომას ლოკალური სარეზერვო ავტორიზაციის მონაცემის შექმნის გარეშე.
+მორგებული OpenAI-თავსებადი ან Anthropic-თან თავსებადი კვანძისთვის, მიამაგრეთ რწმუნებათა სიგელები `omniroute nodes add` მიერ დაბრუნებულ ID კვანძს, `omniroute keys add "$NODE_ID" --stdin` გამოყენებით. ეს მოითხოვს გაშვებულ სერვერს და მართვის ავთენტიფიკაციას აქტიური კონტექსტისთვის. CLI იყენებს `POST /api/providers`, რომელიც ამოწმებს კვანძს და აკოპირებს მის ბოლო წერტილის პარამეტრებს კავშირში. დაკარგული კვანძი, ავტორიზაციის წარუმატებლობა ან მიუწვდომელი სერვერი აბრუნებს შეცდომას ადგილობრივი სარეზერვო სერთიფიკატის შექმნის გარეშე.
 
-`nodes add --base-url` ადგენს კვანძის საბოლოო წერტილს; ის განსხვავდება
-`OMNIROUTE_BASE_URL`-ში მითითებული სერვერის მისამართისგან. OpenAPI ფაილებისთვის გამოიყენეთ
-`omniroute openapi dump --format json --out ./openapi.json`; გლობალური `--output`
-ირჩევს CLI-ის ჩვენების ფორმატს და არა დანიშნულების ფაილის სახელს.
+`nodes add --base-url` ადგენს კვანძის ბოლო წერტილს; ის განსხვავდება სერვერის მისამართისგან `OMNIROUTE_BASE_URL` ში. OpenAPI ფაილებისთვის გამოიყენეთ `omniroute openapi dump --format json --out ./openapi.json`; გლობალური `--output` ირჩევს CLI ეკრანის ფორმატირებას და არა დანიშნულების ფაილის სახელს.
 
-### აღდგენა და განულება
+### აღდგენა და გადატვირთვა
 
 ```bash
-omniroute reset-password                # ადმინისტრატორის პაროლის განულება (ასევე: omniroute-reset-password)
-omniroute reset-encrypted-columns       # დაშიფრული ავტორიზაციის მონაცემების განულებისთვის გაფრთხილებისა და საცდელი გაშვების ჩვენება
-omniroute reset-encrypted-columns --force  # SQLite-ში დაშიფრული ავტორიზაციის მონაცემების რეალურად null-ით ჩანაცვლება
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### ავტორიზაციის მონაცემების ექსპორტი (⚠ გამოიჩინეთ სიფრთხილე)
+### სერთიფიკატის ექსპორტი (⚠ სახელური სიფრთხილით)
 
 ```bash
-omniroute auth export                                 # გაფრთხილებისა და დადასტურების მოთხოვნის ჩვენება — DB-ზე წვდომის გარეშე
-omniroute auth export --force                          # ყველა კავშირის გაშიფრული ავტორიზაციის მონაცემების stdout-ში JSON-ის სახით ექსპორტი
-omniroute auth export --force --id <id>                 # მხოლოდ შესაბამისი კავშირის ექსპორტი
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> სტრიქონების გამოტანა
-omniroute auth export --force --out creds.json           # ფაილში ჩაწერა (იქმნება 0600 ნებართვებით)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` არის **მხოლოდ ლოკალური** (SQLite-ის პირდაპირი წაკითხვა, HTTP მარშრუტის გარეშე) და მიზანმიმართულად ბეჭდავს/წერს
-**ღია ტექსტის სახით** `apiKey`/`accessToken`/`refreshToken`/`idToken` მნიშვნელობებს — ეს ფუნქციაა და არა
-შეცდომა. `--force`-ის გარეშე მონაცემთა ბაზიდან არაფერი იკითხება და არც არაფერი იშიფრება. stderr-ში
-გამაფრთხილებელი ბანერი ყოველთვის იბეჭდება ნებისმიერი ღია ტექსტის გამოტანამდე. აუცილებელია
-`STORAGE_ENCRYPTION_KEY`-ის დაყენება. ველი, რომლის გაშიფვრაც ვერ ხერხდება (მოძველებული გასაღები, დაზიანებული შიფროტექსტი), მთელი ექსპორტის შეწყვეტის ან ძირითადი შეცდომის გამჟღავნების ნაცვლად წარმოდგენილია როგორც
-`<field>DecryptFailed: true`.
+`auth export` არის** მხოლოდ ადგილობრივი** (პირდაპირი SQLite წაკითხვა, HTTP მარშრუტი არ არის) და განზრახ prints/writes** ღია ტექსტი** `apiKey`/`accessToken`/`refreshToken`/`idToken` აფასებს —, რაც არის ფუნქცია და არა შეცდომა. არაფერი იკითხება მონაცემთა ბაზიდან და არაფერი არ არის გაშიფრული, `--force` გარეშე. stderr გამაფრთხილებელი ბანერი ყოველთვის იბეჭდება რაიმე ჩვეულებრივი ტექსტის გამოშვებამდე. მოითხოვს `STORAGE_ENCRYPTION_KEY` დაყენებას. ველი, რომლის გაშიფვრა ვერ ხერხდება (მოძველებული გასაღები, დაზიანებული შიფრული ტექსტი) მოხსენებულია როგორც `<field>DecryptFailed: true` მთელი ექსპორტის შეწყვეტის ან ძირითადი შეცდომის გაჟონვის ნაცვლად.
 
 ### სხვა ქვებრძანებები
 
-თუ სხვაგვარად არ არის მითითებული, ეს ბრძანებები მოითხოვს გაშვებულ OmniRoute სერვერს:
+ისინი ითვალისწინებენ გაშვებულ OmniRoute სერვერს, თუ სხვაგვარად არ არის აღნიშნული:
 
 ```bash
-omniroute status                       # შესრულების გარემოს სრული სტატუსი
-omniroute logs                         # მოთხოვნების ჟურნალების ნაკადური ჩვენება (--json, --search, --follow)
-omniroute config list                  # კონფიგურირებული CLI ხელსაწყოების ჩვენება
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # ხელმისაწვდომი პროვაიდერების სია (providers list-ის ფსევდონიმი)
-omniroute provider add                 # OmniRoute-ის პროვაიდერად რეგისტრაცია ხელსაწყოში
-omniroute keys add | list | remove     # API გასაღებების მართვა
-omniroute models [provider]            # მოდელების სია (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # კონფიგურაციისა და DB-ის სარეზერვო ასლის შექმნა
-omniroute restore                      # წინა სარეზერვო ასლიდან აღდგენა
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # ჯანმრთელობის დეტალური სტატუსი (ამომრთველები, კეში, მეხსიერება)
-omniroute quota                        # პროვაიდერის კვოტის გამოყენება
-omniroute cache                        # კეშის სტატუსი
-omniroute cache clear                  # სემანტიკური და ხელმოწერის კეშების გასუფთავება
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP სერვერის სტატუსი / ხელახლა გაშვება
-omniroute a2a status | card            # A2A სერვერის სტატუსი / აგენტის ბარათი
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # გვირაბების მართვა (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # გარემოს ცვლადების შემოწმება / დაყენება (დროებითი)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # პროვაიდერთან კავშირის საბაზისო ტესტი
-omniroute update                       # განახლებების შემოწმება
-omniroute completion                   # გარსის ავტომატური შევსების გენერირება
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### საერთო ალმები
+### საერთო დროშები
 
-| ალამი               | აღწერა                                                            |
+| დროშა               | აღწერა                                                            |
 | ------------------- | ----------------------------------------------------------------- |
-| `--no-open`         | გაშვებისას ბრაუზერი ავტომატურად არ გაიხსნას                       |
-| `--port <n>`        | API პორტის შეცვლა (ნაგულისხმევია 20128)                           |
-| `--mcp`             | MCP სერვერად გაშვება stdio-ს მეშვეობით (IDE-ებისთვის)             |
-| `--non-interactive` | CI რეჟიმი (მოთხოვნების გარეშე; კითხულობს env/ალმებიდან)           |
-| `--json`            | მანქანისთვის წაკითხვადი JSON გამოტანა (doctor, providers და სხვ.) |
-| `--help`, `-h`      | კონკრეტული ბრძანების დახმარების ჩვენება                           |
-| `--version`, `-v`   | დაყენებული ვერსიის დაბეჭდვა                                       |
+| `--no-open`         | არ გახსნათ ბრაუზერი დაწყებისას ავტომატურად                        |
+| `--port <n>`        | API პორტის გადალახვა (ნაგულისხმევი 20128)                         |
+| `--mcp`             | გაუშვით MCP სერვერზე stdio-ზე ( IDEs სთვის)                       |
+| `--non-interactive` | CI რეჟიმი (მოთხოვნის გარეშე; იკითხება env/flags დან)              |
+| `--json`            | მანქანით წაკითხვადი JSON გამომავალი (ექიმი, პროვაიდერები და ა.შ.) |
+| `--help`, `-h`      | ბრძანების სპეციფიკური დახმარების ჩვენება                          |
+| `--version`, `-v`   | დაბეჭდეთ დაინსტალირებული ვერსია                                   |
 
 ---
 
-## ხელმისაწვდომი API ბოლო წერტილები
+## ხელმისაწვდომი API საბოლოო წერტილები
 
-| ბოლო წერტილი               | აღწერა                              | გამოყენება                                       |
-| -------------------------- | ----------------------------------- | ------------------------------------------------ |
-| `/v1/chat/completions`     | სტანდარტული ჩატი (ყველა პროვაიდერი) | ყველა თანამედროვე ხელსაწყო                       |
-| `/v1/responses`            | Responses API (OpenAI-ის ფორმატი)   | Codex, აგენტური სამუშაო პროცესები                |
-| `/v1/completions`          | მოძველებული ტექსტური შევსებები      | ძველი ხელსაწყოები, რომლებიც იყენებენ `prompt:`-ს |
-| `/v1/embeddings`           | ტექსტური ვექტორული წარმოდგენები     | RAG, ძიება                                       |
-| `/v1/images/generations`   | სურათების გენერაცია                 | GPT-Image, Flux და სხვ.                          |
-| `/v1/audio/speech`         | ტექსტიდან მეტყველების სინთეზი       | ElevenLabs, OpenAI TTS                           |
-| `/v1/audio/transcriptions` | მეტყველებიდან ტექსტად გარდაქმნა     | Deepgram, AssemblyAI                             |
+| ბოლო წერტილი               | აღწერა                              | გამოიყენეთ For                          |
+| -------------------------- | ----------------------------------- | --------------------------------------- |
+| `/v1/chat/completions`     | სტანდარტული ჩატი (ყველა პროვაიდერი) | ყველა თანამედროვე ხელსაწყო              |
+| `/v1/responses`            | პასუხები API (OpenAI ფორმატი)       | Codex, აგენტური სამუშაო ნაკადები        |
+| `/v1/completions`          | მემკვიდრეობითი ტექსტის დასრულებები  | ძველი ხელსაწყოები `prompt:` გამოყენებით |
+| `/v1/embeddings`           | ტექსტის ჩასმა                       | RAG, ძებნა                              |
+| `/v1/images/generations`   | გამოსახულების გენერაცია             | GPT-Image, Flux და ა.შ.                 |
+| `/v1/audio/speech`         | ტექსტის გამოსვლა                    | ElevenLabs, OpenAI TTS                  |
+| `/v1/audio/transcriptions` | მეტყველება ტექსტში                  | Deepgram, AssemblyAI                    |
 
-ჩასასმელად გამზადებული მაგალითები ტოკენიზებული OmniRoute URL-ით:
+მზა მაგალითები ჩასვით ტოკენიზებული OmniRoute URL ით:
 
 ```txt
-ტოკენის მაგალითი: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-სტანდარტული OpenAI-ის საბაზისო მისამართი: http://localhost:20128/v1
-VS Code-ის მოდელები: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code-ის ჩატი: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code-ის პასუხები: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama-ს ტეგები: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama-ს ჩატი: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

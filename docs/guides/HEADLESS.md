@@ -132,9 +132,11 @@ That inline variable uses POSIX shell syntax. On Docker or under another process
   (`openssl rand -hex 32`).
 - `STORAGE_ENCRYPTION_KEY`: optional, encrypts the SQLite database at rest
   (`openssl rand -hex 32`). Empty disables it. Back up the key: losing it means losing the data.
-- `INITIAL_PASSWORD`: sets the management password at startup while none is saved. The `CHANGEME`
-  value in `.env.example` is publicly known, so replace it. The management API stays reachable in
-  headless mode (see [Limits](#limits)).
+- `INITIAL_PASSWORD`: sets the management password at startup while none is saved. `.env.example`
+  leaves it empty, and an empty value counts as unset. The onboarding wizard that would ask for the
+  password is a dashboard page, which headless mode closes, so set a generated secret before the
+  first boot (`openssl rand -base64 24`). The management API stays reachable in headless mode (see
+  [Limits](#limits)).
 
 Never commit real secrets or provider credentials. Keep API keys private and send them from your
 backend in the `Authorization: Bearer` header.

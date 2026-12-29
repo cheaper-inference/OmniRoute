@@ -1,0 +1,1 @@
+- **fix(i18n):** the CLI tools page keeps product names such as Claude Code, Cursor, Continue, Factory Droid and Open Claw as written in 29 languages, instead of translating them into common words. The Mistral Vibe config path is in one piece again in 25 languages. ([#24111](https://github.com/cheaper-inference/OmniRoute/pull/24111))

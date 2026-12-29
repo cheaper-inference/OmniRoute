@@ -1,0 +1,1 @@
+- A provider that answers `x-should-retry: false` is no longer asked again after the account cooldown or through another proxy pool member. The client gets the provider status. ([#24066](https://github.com/cheaper-inference/OmniRoute/pull/24066))

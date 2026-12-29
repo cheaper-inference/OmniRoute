@@ -56,6 +56,7 @@ export async function handleAdobeFireflyVideoGeneration({
   }
 
   try {
+    const { id: videoModelId } = resolveAdobeVideoModel(model);
     const session = await ensureAdobeFireflySession({
       credentials,
       fetchImpl,
@@ -73,7 +74,6 @@ export async function handleAdobeFireflyVideoGeneration({
           : undefined;
 
     // Kling i2v / Veo ref / Sora frame: upload reference images first.
-    const { id: videoModelId } = resolveAdobeVideoModel(String(model));
     const maxFrames = videoModelId.includes("kling") || videoModelId.includes("sora") ? 2 : 3;
     const sourceImageIds = await resolveAdobeSourceImageIds({
       accessToken,

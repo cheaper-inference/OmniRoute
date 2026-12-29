@@ -87,7 +87,7 @@ test("OpenAI -> Gemini helper converts text, images and files into Gemini parts"
     { inlineData: { mimeType: "image/png", data: "abc" } },
     { inlineData: { mimeType: "application/pdf", data: "Zm9v" } },
     { inlineData: { mimeType: "text/plain", data: "YmFy" } },
-    { fileData: { fileUri: "https://example.com/skip.png", mimeType: "image/*" } },
+    { fileData: { fileUri: "https://example.com/skip.png", mimeType: "image/png" } },
   ]);
   assert.deepEqual(convertOpenAIContentToParts("raw text"), [{ text: "raw text" }]);
 });
@@ -208,8 +208,9 @@ test("OpenAI -> Gemini helper inlines local refs and preserves only additionalPr
 });
 
 test("OpenAI -> Gemini request maps messages, merged system instructions, tools and response schema", () => {
+  // Gemini 3 model: pre-Gemini-3 models get no JSON mode next to function tools.
   const result = openaiToGeminiRequest(
-    "gemini-2.5-pro",
+    "gemini-3-pro-preview",
     {
       messages: [
         { role: "system", content: "Rule A" },
@@ -1281,7 +1282,7 @@ test("convertOpenAIContentToParts passes remote http(s) image_url URLs through a
     "remote URL is not base64-inlined (sync function)"
   );
   assert.deepEqual(parts, [
-    { fileData: { fileUri: "https://example.com/cat.png", mimeType: "image/*" } },
+    { fileData: { fileUri: "https://example.com/cat.png", mimeType: "image/png" } },
   ]);
 });
 
@@ -1298,7 +1299,7 @@ test("convertOpenAIContentToParts passes remote rec.image http(s) URLs through a
     "rec.image remote URL is not base64-inlined (sync function cannot fetch)"
   );
   assert.deepEqual(parts, [
-    { fileData: { fileUri: "https://example.com/remote.png", mimeType: "image/*" } },
+    { fileData: { fileUri: "https://example.com/remote.png", mimeType: "image/png" } },
   ]);
 });
 

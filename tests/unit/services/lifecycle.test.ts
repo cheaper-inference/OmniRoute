@@ -94,7 +94,7 @@ test("POST /start returns 409 when not_installed", async () => {
   const resp = await POST();
   assert.equal(resp.status, 409);
   const body = await resp.json();
-  assert.ok(body.error?.message?.includes("instalado"), "should explain not installed");
+  assert.equal(body.error?.message, "9router is not installed.");
 
   // restore
   await updateVersionManagerTool("9router", { status: "stopped", installedVersion: "0.4.59" });

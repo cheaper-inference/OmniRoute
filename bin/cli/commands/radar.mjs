@@ -2,6 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
 
 import { apiFetch } from "../api.mjs";
+import { UnknownContextError } from "../contexts.mjs";
 import { t } from "../i18n.mjs";
 import { emit } from "../output.mjs";
 import { maybePrintStarHint } from "../starHint.mjs";
@@ -184,7 +185,8 @@ export async function runRadarStarCommand(opts = {}, deps = {}) {
     result = await runStarAction(opts, api, () =>
       authorizeStar(api, deps.sleep ?? wait, showPrompt)
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof UnknownContextError) throw error;
     // The API's error text can contain request or response data.
     result = { state: "error" };
   }

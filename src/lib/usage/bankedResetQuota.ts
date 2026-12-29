@@ -22,6 +22,8 @@ export interface BankedResetQuotaWindowStatus {
   usedPercentage: number;
   resetAt: string | null;
   reachedThreshold: boolean;
+  /** Reset time already passed: the usage is stale, so the window reads as unknown. */
+  windowExpired?: boolean;
 }
 
 export type BankedResetQuotaReader = (
@@ -36,7 +38,7 @@ export interface BankedResetAccountWindows {
 }
 
 function toWindowState(status: BankedResetQuotaWindowStatus | null): BankedResetWindowState | null {
-  if (!status) return null;
+  if (!status || status.windowExpired) return null;
   return { usedPercentage: status.usedPercentage, resetAt: status.resetAt };
 }
 

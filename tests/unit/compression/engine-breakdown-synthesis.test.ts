@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ensureEngineBreakdown } from "../../../open-sse/services/compression/engineBreakdown.ts";
+import {
+  ensureEngineBreakdown,
+  reconcileSingleEngineTokens,
+} from "../../../open-sse/services/compression/engineBreakdown.ts";
 import type { CompressionStats } from "../../../open-sse/services/compression/types.ts";
 
 function stats(over: Partial<CompressionStats>): CompressionStats {
@@ -62,5 +65,48 @@ describe("ensureEngineBreakdown", () => {
     assert.equal(out.length, 1);
     assert.equal(out[0].engine, "standard");
     assert.deepEqual(out[0].techniquesUsed, []);
+  });
+});
+describe("reconcileSingleEngineTokens", () => {
+  it("uses the response totals for one engine while retaining its timing and techniques", () => {
+    const entry = {
+      engine: "rtk",
+      originalTokens: 120,
+      compressedTokens: 90,
+      savingsPercent: 25,
+      techniquesUsed: ["dedup"],
+      durationMs: 0,
+    };
+    const before = structuredClone(entry);
+    const result = reconcileSingleEngineTokens([entry], 10, 6, 40);
+    assert.deepEqual(result, [
+      { ...before, originalTokens: 10, compressedTokens: 6, savingsPercent: 40 },
+    ]);
+    assert.deepEqual(entry, before);
+  });
+
+  it("preserves intermediate token counts in a stacked pipeline", () => {
+    const steps = [
+      {
+        engine: "rtk",
+        originalTokens: 100,
+        compressedTokens: 80,
+        savingsPercent: 20,
+        techniquesUsed: [],
+      },
+      {
+        engine: "lite",
+        originalTokens: 80,
+        compressedTokens: 40,
+        savingsPercent: 50,
+        techniquesUsed: [],
+      },
+    ];
+    const before = structuredClone(steps);
+    assert.deepEqual(reconcileSingleEngineTokens(steps, 100, 40, 60), before);
+  });
+
+  it("does not invent an engine when no breakdown was recorded", () => {
+    assert.deepEqual(reconcileSingleEngineTokens([], 100, 40, 60), []);
   });
 });

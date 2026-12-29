@@ -170,3 +170,54 @@ test("the compare view keeps the providers the Auth and Configured filters keep"
   assert.deepEqual(pick("all", "configured", ["dva"]), ["openrouter", "cx"]);
   assert.deepEqual(pick("unknown", "all"), ["dva"]);
 });
+
+test("partial and nonfinite offers use output price and alias to break ties", () => {
+  const providers = ["zulu", "bravo", "alpha", "delta", "charlie"].map((alias) => ({
+    id: alias,
+    alias,
+    models: [{ id: "sample", name: "" }],
+  }));
+  const [group] = buildModelComparison(
+    providers,
+    {
+      zulu: { sample: { input: Infinity, output: NaN } },
+      bravo: { sample: { output: 1 } },
+      alpha: { sample: { output: 1 } },
+      delta: { sample: { output: 2 } },
+      charlie: { sample: { input: 0 } },
+    },
+    { searchQuery: "" }
+  );
+  assert.equal(group.name, "sample");
+  assert.deepEqual(
+    group.offers.map(({ providerAlias, input, output, priced }) => [
+      providerAlias,
+      input,
+      output,
+      priced,
+    ]),
+    [
+      ["charlie", 0, null, true],
+      ["alpha", null, 1, true],
+      ["bravo", null, 1, true],
+      ["delta", null, 2, true],
+      ["zulu", null, null, false],
+    ]
+  );
+});
+
+test("comparison ranks distinct providers before breaking ties by normalized model key", () => {
+  const models = (ids: string[]) => ids.map((id) => ({ id, name: id }));
+  const providers = [
+    { id: "one", alias: "first", models: models(["beta", "vendor/beta", "alpha", "zeta"]) },
+    { id: "two", alias: "second", models: models(["beta", "alpha", "zeta"]) },
+    { id: "three", alias: "third", models: models(["zeta"]) },
+  ];
+  const groups = buildModelComparison(providers, {}, { searchQuery: "" });
+  assert.deepEqual(
+    groups.map((group) => group.key),
+    ["zeta", "alpha", "beta"]
+  );
+  const filtered = buildModelComparison(providers, {}, { searchQuery: " THIRD " });
+  assert.deepEqual(filtered, [groups[0]]);
+});

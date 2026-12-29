@@ -151,68 +151,68 @@ Kwa modeli zisizo na data ya bei, OmniRoute hutumia **makadirio ya gharama** kwa
 
 ---
 
-## Ujumlishaji kwa Kipindi cha Tarehe
+## Mkusanyiko wa Masafa ya Tarehe
 
-Moduli ya `usageAnalytics.ts` hukokotoa wijeti za dashibodi kutoka kwenye data ghafi ya matumizi. Inaauni vipindi 7 vya muda:
+Moduli `usageAnalytics.ts` inakokotoa wijeti za dashibodi kutoka kwa data ghafi ya matumizi. Inasaidia safu 7 za wakati:
 
-| Kipindi  | Muda                                    | Matumizi                                       |
-| -------- | --------------------------------------- | ---------------------------------------------- |
-| `1d`     | Saa 24 zilizopita                       | Kugundua ongezeko la ghafla la gharama kwa saa |
-| `7d`     | Siku 7 zilizopita                       | Mapitio ya kila wiki                           |
-| `30d`    | Siku 30 zilizopita                      | Utozaji wa kila mwezi                          |
-| `90d`    | Siku 90 zilizopita                      | Uchanganuzi wa kila robo mwaka                 |
-| `ytd`    | Tangu Januari 1 ya mwaka huu            | Ufuatiliaji wa bajeti ya mwaka                 |
-| `all`    | Muda wote                               | Takwimu za muda wote                           |
-| `custom` | Mwanzo/mwisho uliobainishwa na mtumiaji | Ukaguzi, hoja za uchunguzi za papo hapo        |
+| Masafa   | Dirisha                               | Tumia kesi                              |
+| -------- | ------------------------------------- | --------------------------------------- |
+| `1d`     | Saa 24 zilizopita                     | Utambuzi wa ongezeko la gharama kwa saa |
+| `7d`     | Siku 7 zilizopita                     | Ukaguzi wa kila wiki                    |
+| `30d`    | Siku 30 zilizopita                    | Malipo ya kila mwezi                    |
+| `90d`    | Siku 90 zilizopita                    | Uchambuzi wa kila robo                  |
+| `ytd`    | Tangu Januari 1 ya mwaka huu          | Ufuatiliaji wa bajeti ya kila mwaka     |
+| `all`    | Wakati wote                           | Takwimu za maisha                       |
+| `custom` | start/end iliyofafanuliwa na mtumiaji | Ukaguzi, maswali ya dharula             |
 
-### Wijeti za Dashibodi Zinazokokotolewa
+### Wijeti za Dashibodi Zimekokotwa
 
-Kwa kipindi chochote cha tarehe, safu ya uchanganuzi hukokotoa:
+Kwa safu yoyote ya tarehe, safu ya uchanganuzi hujumuisha:
 
-| Wijeti                             | Maelezo                                                                     |
-| ---------------------------------- | --------------------------------------------------------------------------- |
-| **Kadi za muhtasari**              | Jumla ya maombi, jumla ya gharama, jumla ya tokeni, kiwango cha mafanikio   |
-| **Chati ya mwenendo wa kila siku** | Gharama + tokeni kwa siku, zikiwa zimepangwa kwa tabaka kulingana na modeli |
-| **Ramani ya joto ya shughuli**     | Gridi ya saa ya siku × siku ya wiki, rangi = idadi ya maombi                |
-| **Mgawanyo kwa modeli**            | Chati ya duara ya gharama kwa modeli                                        |
-| **Mgawanyo kwa mtoa huduma**       | Chati ya pau ya maombi kwa mtoa huduma                                      |
-| **Funguo kuu za API**              | Jedwali la funguo 10 zinazoongoza kwa gharama                               |
-| **Uchanganuzi wa hitilafu**        | Kiwango cha hitilafu kwa muda, makundi makuu ya hitilafu                    |
+| Wijeti                             | Maelezo                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| **Kadi za muhtasari**              | Jumla ya maombi, jumla ya gharama, tokeni jumla, kiwango cha mafanikio |
+| **Chati ya mwenendo wa kila siku** | Tokeni za gharama + kwa siku, zikiwa zimepangwa kulingana na muundo    |
+| **Ramani ya joto ya shughuli**     | Saa ya siku ya gridi ya × siku ya wiki, hesabu ya ombi la = ya rangi   |
+| **Uchanganuzi wa mfano**           | Chati ya pai ya gharama kwa modeli                                     |
+| **Uchanganuzi wa mtoaji**          | Chati ya miraba ya maombi na mtoaji                                    |
+| **Vifunguo vya juu API**           | Jedwali la funguo 10 bora kwa gharama                                  |
+| **Uchambuzi wa makosa**            | Kiwango cha makosa kwa muda, madarasa ya makosa ya juu                 |
 
-### Ufikiaji Kupitia Programu
+### Ufikiaji wa Programu
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // rekodi za historia ya matumizi
-  "7d",                 // kipindi cha muda: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // ramani ya miunganisho ya watoa huduma (connectionId → jina la akaunti)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // si lazima: kwa kipindi cha "custom"
-    endDate: "2025-06-01",   // si lazima: kwa kipindi cha "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (senti)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Utekelezaji wa Vikomo vya Matumizi
+## Quota Enforcement
 
-Kikomo cha matumizi kwa kila ufunguo wa API hutekelezwa katika sehemu mbili:
+Per-API-key quota is enforced in two places:
 
-1. **Kikomo cha onyo** (`quotaWarnAt`): onyo kwenye dashibodi matumizi yanapozidi kizingiti
-2. **Kikomo cha lazima** (`quotaLimit`): ombi hukataliwa kwa HTTP 429 kinapozidiwa
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Usanidi
+### Configuration
 
 ```ts
-// Kwa kila ufunguo wa API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — onyesha onyo
-  quotaLimit: 10_00,    // $10.00 — simamisha kabisa
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -228,30 +228,61 @@ Request ──▶ quotaCheck()
                                    with Retry-After header
 ```
 
-### Picha za Hali ya Kikomo cha Matumizi
+### Nunua Snapshots
 
-Jedwali la `quotaSnapshots` huhifadhi **historia ya hali ya kikomo cha matumizi** kwa ajili ya uchanganuzi wa mwenendo:
+maduka ya meza `quotaSnapshots`** hali ya upendeleo wa kihistoria** kwa uchambuzi wa mwenendo:
 
-| Sehemu | Maelezo |
+| Shamba | Maelezo |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Ufunguo unaofuatiliwa |
-| `window` | "day" | "week" | "month" |
-| `used` | Gharama iliyotumika katika kipindi hiki (senti) |
+| `apiKeyId` | Ufunguo unafuatiliwa |
+| `window` | "siku" | "wiki" | "mwezi" |
+| `used` | Gharama inayotumika kwenye dirisha hili (senti) |
 | `limit` | Kikomo (senti) |
-| `resetAt` | Wakati kipindi kinapoanza upya |
-| `createdAt` | Wakati picha ya hali ilipochukuliwa |
+| `resetAt` | Wakati dirisha upya |
+| `createdAt` | Wakati snapshot ilichukuliwa |
 
-Picha za hali huchukuliwa **kwa kila ombi** linalotumia gharama > 0, na hutumika:
+Vijipicha vinachukuliwa** kwa kila ombi** ambayo hutumia gharama > 0, na kutumika kwa:
 
-- Kuonyesha upau wa maendeleo ya matumizi dhidi ya kikomo kwenye dashibodi
-- Kuonyesha chati za mwenendo wa kikomo cha matumizi kwa siku 30
-- Kuanzisha arifa matumizi yanapokaribia kikomo
+- Toa upau wa maendeleo ya mgawo kwenye dashibodi
+- Onyesha chati za mitindo ya siku 30
+- Anzisha arifa wakati matumizi yanakaribia kikomo
 
 ---
 
-## API ya REST
+## SenseNova Token Plan upendeleo
 
-### Orodhesha Rekodi za Matumizi
+Salio la Mpango wa Tokeni ya SenseNova hufichuliwa tu na kiweko cha SenseNova, ambacho kinakataa ufunguo wa API makisio. Ili kuisoma, OmniRoute inahitaji ishara ya kuonyesha upya kutoka kwa kuingia kwa kiweko (`signin.sensecore.cn`) iliyohifadhiwa kwenye muunganisho. Bila moja, hakuna kiasi kinachoonyeshwa kwa muunganisho.
+
+**Viunganisho gani:** mtoa huduma wa `sensenova` aliyejengewa ndani, na miunganisho maalum ya OpenAI- au Anthropic-ambayo mwenyeji wake `providerSpecificData.baseUrl` ni `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Kuhifadhi ishara:** hakuna uga wa dashibodi kwa ajili yake. Iandike kupitia muunganisho wa mtoa huduma API, ambayo inahitaji usimamizi auth ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) na uunganishe `providerSpecificData` na vitufe vilivyohifadhiwa tayari:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` na `sensenovaAccessToken` zimeorodheshwa katika `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), kwa hivyo zimesimbwa kwa njia fiche zikiwa zimepumzika na kuondolewa kwenye majibu ya API ya mtoaji.
+
+**Nini kitatokea baadaye** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kisomaji cha mgao hubadilisha tokeni ya kuonyesha upya kwenye `https://signin.sensecore.cn/oauth2/token` kwa tokeni ya ufikiaji wa kiweko (takriban saa 3, au `expires_in` dashibodi inarudi) na kuandika `sensenovaRefreshToken`, `sensenovaAccessToken` na `sensenovaAccessTokenExpiresAt` zilizozungushwa kurudi kwenye muunganisho.
+- Dashibodi huzungusha tokeni ya kuonyesha upya kwenye kila ubadilishaji na kubatilisha ya awali, kwa hivyo usihifadhi tokeni sawa kwenye miunganisho miwili au matukio mawili OmniRoute.
+- Mizani inatoka kwa `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; dimbwi chaguo-msingi la akaunti limeripotiwa kama madirisha mawili, `5h` na `7d`.
+
+---
+
+## OpenAdapter mpango upendeleo
+
+miunganisho OpenAdapter inaonyesha kiwango chao cha mpango ndani** Vikomo vya Mtoa Huduma →** , soma kutoka `https://api.openadapter.in/v1/usage` kwa ufunguo wa API sawa na gumzo (`open-sse/services/usage/openadapter.ts`). OpenAdapter inaripoti asilimia, si hesabu za ombi, kwa madirisha manne: saa 5, kila siku, kila wiki na kila mwezi. Dirisha la kila siku linaonyeshwa pekee na halichukui akaunti nje ya uelekezaji. Muunganisho na msingi maalum URL kwenye seva pangishi nyingine hauonyeshi nafasi yoyote, kwa sababu ufunguo wake hautumwi kwa OpenAdapter.
+
+---
+
+## REST API
+
+### Orodha ya Rekodi za Matumizi
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -311,26 +342,26 @@ Jibu:
 }
 ```
 
-### Ulizia Uchanganuzi wa Matumizi
+### Uchanganuzi wa Matumizi ya Hoja
 
-Data ya matumizi hufikiwa kupitia dashibodi au zana za MCP, si kupitia sehemu za mwisho za REST za kuhamisha data moja kwa moja. Uchanganuzi unaopatikana:
+Data ya utumiaji inafikiwa kupitia dashibodi au zana za MCP, sio sehemu za mwisho za usafirishaji REST. Uchanganuzi unaopatikana:
 
-- **`/api/usage/analytics`** — vipimo vya matumizi vilivyojumlishwa (panga kwa makundi kulingana na modeli, mtoa huduma, ufunguo)
-- **`/api/usage/quota`** — hali ya sasa ya mgao kwa kila ufunguo wa API
-- **`/api/usage/history`** — kumbukumbu za historia ya maombi
+- **`/api/usage/analytics`** vipimo vya matumizi vilivyojumlishwa vya — (kikundi kwa modeli, mtoaji, ufunguo)
+- **`/api/usage/quota`** — hali ya sasa ya mgao kwa kila kitufe cha API
+- **`/api/usage/history`** — kumbukumbu za historia ya ombi
 
 ---
 
-## Zana za MCP
+## MCP
 
-Zana mbili za MCP huwapa mawakala ufikiaji wa data ya matumizi (angalia `open-sse/mcp-server/tools/`):
+Zana mbili MCP hufichua data ya utumiaji kwa mawakala (tazama `open-sse/mcp-server/tools/`):
 
-| Zana                    | Maelezo                                                                     |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `omniroute_cost_report` | Hutengeneza ripoti ya gharama kwa kila ufunguo kwa kipindi kilichobainishwa |
-| `omniroute_check_quota` | Hurejesha hali ya sasa ya mgao kwa ufunguo wa API                           |
+| Zana                    | Maelezo                                                    |
+| ----------------------- | ---------------------------------------------------------- |
+| `omniroute_cost_report` | Hutoa ripoti ya gharama ya kila ufunguo kwa kipindi fulani |
+| `omniroute_check_quota` | Hurejesha hali ya sasa ya mgao kwa ufunguo wa API          |
 
-Mfano wa mwito wa wakala:
+Mfano wa ombi la wakala:
 
 ```json
 {
@@ -343,65 +374,68 @@ Mfano wa mwito wa wakala:
 
 ## Uhifadhi na Usafishaji
 
-Data ya matumizi huongezeka kwa ~1-10KB kwa kila ombi. Kwa kiwango kikubwa, hii inaweza kuwa kiasi kikubwa.
+Data ya matumizi hukua ~ 1-10KB kwa kila ombi. Kwa kiwango, hii inaweza kuwa muhimu.
 
 ### Mipangilio ya Uhifadhi
 
-Uhifadhi wa historia ya matumizi husanidiwa kupitia Mipangilio ya Hifadhidata katika kiolesura cha mtumiaji au kupitia `/api/settings/database`.
+Uhifadhi wa historia ya matumizi husanidiwa kupitia Mipangilio ya Hifadhidata katika UI au kupitia `/api/settings/database`.
 
-Kwa chaguomsingi, historia ya matumizi huhifadhiwa kwa **siku 90**.
+Kwa chaguo-msingi, historia ya matumizi huhifadhiwa kwa** siku 90** .
 
-### Usafishaji
+Vijipicha vya sehemu ya watoa huduma hufagiwa tofauti, na kukatwa kwa ndani kwa siku 90. Thamani iliyohifadhiwa inachukua nafasi yake:** Vifupisho vya Kiasi (siku)** katika Mipangilio ya Hifadhidata inakubali 1 hadi 365, na `retention.quotaSnapshots` katika API inakubali 1 hadi 3650. Hifadhi yoyote kwenye ukurasa huo wa dashibodi pia huhifadhi thamani iliyoonyeshwa kwenye sehemu.
 
-Rekodi za zamani husafishwa na `src/lib/db/cleanup.ts`:
+### Kusafisha
 
-- Huchochewa na mchakato wa cron unaoendeshwa chinichini
-- Hufuta rekodi kutoka `usage_history` ambazo ni za zamani kuliko muda uliosanidiwa katika mpangilio wa uhifadhi wa `usageHistory`
+Rekodi za zamani zinasafishwa na `src/lib/db/cleanup.ts`:
 
-### Makadirio ya Nafasi ya Kuhifadhi
+- Imechochewa na mchakato wa cron wa usuli
+- Hufuta rekodi kutoka kwa `usage_history` za zamani kuliko mpangilio wa uhifadhi wa `usageHistory` uliosanidiwa
+- Huweka safu mlalo kuwa kikomo cha USD kwa kila ufunguo wa kila wiki au kikomo cha tokeni cha input/output bado huhesabiwa, hata wakati mpangilio wa kubaki ni mfupi kuliko kidirisha cha kikomo hicho.
 
-| Kiwango cha maombi  | Nafasi ya siku 30 | Nafasi ya siku 90 |
-| ------------------- | ----------------- | ----------------- |
-| Maombi 100/siku     | ~3MB              | ~9MB              |
-| Maombi 1,000/siku   | ~30MB             | ~90MB             |
-| Maombi 10,000/siku  | ~300MB            | ~900MB            |
-| Maombi 100,000/siku | ~3GB              | ~9GB              |
+### Ukadiriaji wa Hifadhi
 
-Kwa kiwango cha juu sana cha maombi, zingatia:
+| Kiwango cha ombi | Hifadhi ya siku 30 | Hifadhi ya siku 90 |
+| ---------------- | ------------------ | ------------------ |
+| 100 req/day      | ~ 3MB              | ~ 9MB              |
+| 1,000 req/day    | ~ 30MB             | ~ 90MB             |
+| 10,000 req/day   | ~ 300MB            | ~ 900MB            |
+| 100,000 req/day  | ~ 3GB              | ~ 9GB              |
 
-- Kupunguza muda wa uhifadhi kupitia Mipangilio ya Hifadhidata
-- Kutumia `aggregated_metrics` badala ya rekodi ghafi (kwa uchanganuzi pekee)
+Kwa trafiki kubwa sana, fikiria:
+
+- Kupunguza muda wa kuhifadhi kupitia Mipangilio ya Hifadhidata
+- Kutumia `aggregated_metrics` badala ya rekodi mbichi (kwa uchanganuzi pekee)
 
 ---
 
-## Vidokezo vya Kupunguza Gharama
+## Vidokezo vya Kuboresha Gharama
 
-### 1. Tumia Modeli Inayofaa
+### 1. Tumia Mfano Sahihi
 
 ```bash
-# Jibu la haraka — tumia ya bei nafuu na yenye kasi
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Kazi changamano — tumia yenye ubora
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Wezesha Uhifadhi kwenye Kache
+### 2. Wezesha Uhifadhi
 
-Uhifadhi wa maelekezo kwenye kache wa Anthropic huokoa **90% ya gharama za muktadha unaorudiwa**:
+Anthropic huhifadhi akiba ya haraka** 90% kwa muktadha unaorudiwa** :
 
 ```ts
-// Uhifadhi kwenye kache ni wa kiotomatiki — jumuisha tu maelekezo yale yale marefu ya mfumo
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Yatahifadhiwa kwenye kache kiotomatiki
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Tumia Ukandamizaji
 
-Ukandamizaji wa RTK + Caveman huokoa **15-95% ya gharama katika vipindi vyenye matumizi mengi ya zana**:
+RTK + Caveman compression anaokoa** 15-95% kwenye vikao vizito vya zana** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Weka Vikomo kwa Kila Ufunguo
+### 4. Weka Viwango vya Ufunguo kwa Kila Kitu
 
-Weka `quotaLimit` kila wakati ili kuzuia gharama zisizodhibitika:
+Weka `quotaLimit` kila wakati kuzuia gharama za kukimbia:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Kikomo cha $10/mwezi
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Kagua Watumiaji Wanaotumia Zaidi
+### 5. Ukaguzi Wateja Juu
 
-Tumia dashibodi au **`/api/usage/analytics`** kupanga katika vikundi kulingana na ufunguo wa API na kupanga kwa gharama:
+Tumia dashibodi au**`/api/usage/analytics`** kupanga kikundi kwa ufunguo wa API na kupanga kwa gharama:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Utatuzi wa Matatizo
+## Kutatua matatizo
 
-### "Gharama ni kubwa kuliko ilivyotarajiwa"
+### "Gharama ni kubwa kuliko inavyotarajiwa"
 
-1. Kagua **`/api/usage/analytics?groupBy=model`** — tambua modeli yenye gharama kubwa
-2. Kagua **`/api/usage/analytics?groupBy=apiKey`** — tambua mtumiaji mwenye matumizi makubwa
-3. Hakikisha data ya bei imesasishwa: `POST /api/pricing/sync`
+1. Angalia**`/api/usage/analytics?groupBy=model`** — pata mfano wa gharama kubwa
+2. Angalia**`/api/usage/analytics?groupBy=apiKey`** — pata mtumiaji mzito
+3. Thibitisha data ya bei imesasishwa: `POST /api/pricing/sync`
 
 ### "Rekodi hazipo"
 
-- Kagua mipangilio ya uhifadhi wa DB chini ya Dashibodi → Hifadhidata → Usafishaji — rekodi za zamani hufutwa na kazi ya usafishaji wa mara kwa mara (`src/lib/db/cleanup.ts`)
-- Kagua hitilafu katika `src/lib/db/usage*.ts` — kushindwa kuandika kwenye DB huandikwa kwenye kumbukumbu lakini hakuonyeshwi
-- Hakikisha ombi lilifika kwenye `chatCore` — kagua uelekezaji wa combo
+- Angalia mipangilio ya uhifadhi wa DB chini ya Dashibodi → Hifadhidata → Kusafisha — rekodi za zamani zinafutwa na kazi ya kusafisha mara kwa mara (`src/lib/db/cleanup.ts`)
+- Angalia makosa katika `src/lib/db/usage*.ts` — DB kushindwa kuandika kumeingia lakini haijajitokeza
+- Thibitisha kwamba ombi limefika `chatCore` — angalia uelekezaji wa mchanganyiko
 
-### "Kikomo hakitekelezwi"
+### "Kiwango hakitekelezeki"
 
-- Kagua mpangilio wa `quotaLimit` wa ufunguo
-- Hakikisha `quotaWindow` imewekwa ipasavyo
+- Angalia mpangilio wa `quotaLimit` wa ufunguo
+- Thibitisha `quotaWindow` imewekwa kwa usahihi
 - Tafuta rekodi za `quotaSnapshots` — zinapaswa kuundwa kwa kila ombi
 
 ---
 
 ## Tazama Pia
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Skima ya majedwali ya matumizi
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — vigeu vya mazingira vya usawazishaji wa bei
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Jinsi `auto/fast`, `auto/cheap` zinavyopunguza gharama
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Marejeleo kamili ya `/api/usage/*`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema ya majedwali ya matumizi
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — bei ya kusawazisha env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Jinsi `auto/fast`, `auto/cheap` kupunguza gharama
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Rejeleo kamili `/api/usage/*`
 - Chanzo: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

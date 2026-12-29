@@ -21,7 +21,6 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 // A SHA-1 or SHA-256 object name.
 const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
@@ -105,8 +104,7 @@ function main(argv) {
   return 0;
 }
 
-const isMain =
-  process.argv[1] && path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename;
 
 if (isMain) {
   process.exitCode = main(process.argv.slice(2));

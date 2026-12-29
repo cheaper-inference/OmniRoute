@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
@@ -10,12 +11,19 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { CLAUDE_GATEWAY_ENV_KEYS } from "@/shared/constants/claudeGatewayEnv";
 import { normalizeClaudeBaseUrl } from "@/shared/services/claudeCliConfig";
+import {
+  isClaudeSettingsConnectedToOmniRoute,
+  recordClaudeGatewayUrl,
+} from "@/shared/services/claudeGatewayUrls";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/db/apiKeys";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
+import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
@@ -54,7 +62,12 @@ export async function GET(request: Request) {
     }
 
     const settings = await readSettings();
-    const hasOmniRoute = !!settings?.env?.ANTHROPIC_BASE_URL;
+    const parsedSettings = z
+      .object({ env: z.record(z.string(), z.unknown()).optional() })
+      .safeParse(settings);
+    // Not just any base URL: the user's own provider URL is not OmniRoute (#22815).
+    const hasOmniRoute =
+      parsedSettings.success && isClaudeSettingsConnectedToOmniRoute(parsedSettings.data);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -63,7 +76,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      settings: settings,
+      settings: maskCliConfigSecrets(settings),
       hasOmniRoute: hasOmniRoute,
       settingsPath: getClaudeSettingsPath(),
     });
@@ -158,7 +171,15 @@ export async function POST(request: Request) {
     };
 
     // Write new settings
-    await fs.writeFile(settingsPath, JSON.stringify(newSettings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(newSettings, null, 2));
+
+    // Record the URL written here so every reader recognizes it as OmniRoute's (#22815).
+    // The settings are already written: a failure here costs only that recognition.
+    try {
+      recordClaudeGatewayUrl(env.ANTHROPIC_BASE_URL);
+    } catch (error) {
+      console.warn("Could not record the Claude gateway URL:", error);
+    }
 
     // Persist last-configured timestamp
     try {
@@ -176,17 +197,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Failed to update claude settings" }, { status: 500 });
   }
 }
-
-// Fields to remove when resetting
-const RESET_ENV_KEYS = [
-  "ANTHROPIC_BASE_URL",
-  "ANTHROPIC_AUTH_TOKEN",
-  "ANTHROPIC_API_KEY",
-  "ANTHROPIC_DEFAULT_OPUS_MODEL",
-  "ANTHROPIC_DEFAULT_SONNET_MODEL",
-  "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-  "API_TIMEOUT_MS",
-];
 
 // DELETE - Reset settings (remove env fields)
 export async function DELETE(request: Request) {
@@ -221,7 +231,7 @@ export async function DELETE(request: Request) {
 
     // Remove specified env fields
     if (currentSettings.env) {
-      RESET_ENV_KEYS.forEach((key) => {
+      CLAUDE_GATEWAY_ENV_KEYS.forEach((key) => {
         delete currentSettings.env[key];
       });
 
@@ -232,7 +242,7 @@ export async function DELETE(request: Request) {
     }
 
     // Write updated settings
-    await fs.writeFile(settingsPath, JSON.stringify(currentSettings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(currentSettings, null, 2));
 
     // Clear last-configured timestamp
     try {

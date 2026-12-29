@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { resolveDataDir } from "@/lib/dataPaths";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 
 const BACKUP_DIR = path.join(resolveDataDir(), "backups");
 const MAX_BACKUPS_PER_TOOL = 5;
@@ -30,25 +31,41 @@ function getToolBackupDir(toolId: string) {
  */
 async function ensureBackupDir(toolId: string) {
   const dir = getToolBackupDir(toolId);
-  await fs.mkdir(dir, { recursive: true });
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  // mkdir's mode only applies to a directory it creates: tighten one an older version made 0755.
+  for (const existing of [BACKUP_DIR, dir]) {
+    try {
+      await fs.chmod(existing, 0o700);
+    } catch {
+      // Best effort: a directory owned by another user must not fail the backup.
+    }
+  }
   return dir;
 }
 
 /**
  * Generate a backup filename with timestamp
  */
-function makeBackupName(originalPath: string) {
+function makeBackupName(originalPath: string, at: Date) {
   const ext = path.extname(originalPath);
   const base = path.basename(originalPath, ext);
-  const ts = new Date().toISOString().replace(/[:.]/g, "-");
+  const ts = at.toISOString().replace(/[:.]/g, "-");
   return `${base}_${ts}${ext}`;
 }
 
 /**
  * Create a backup of a file before modifying it.
  * Returns the backup path, or null if the source doesn't exist.
+ *
+ * `at` sets the backup's timestamp (its name and `createdAt`) and defaults to now.
+ * bin/cli/commands/config-connection.mjs passes one so a new backup still sorts first after
+ * the system clock was set back.
  */
-export async function createBackup(toolId: string, filePath: string) {
+export async function createBackup(
+  toolId: string,
+  filePath: string,
+  { at = new Date() }: { at?: Date } = {}
+) {
   try {
     await fs.access(filePath);
   } catch {
@@ -57,7 +74,7 @@ export async function createBackup(toolId: string, filePath: string) {
   }
 
   const dir = await ensureBackupDir(toolId);
-  const backupName = makeBackupName(filePath);
+  const backupName = makeBackupName(filePath, at);
   const backupPath = path.join(dir, backupName);
 
   await fs.copyFile(filePath, backupPath);
@@ -70,7 +87,7 @@ export async function createBackup(toolId: string, filePath: string) {
       originalPath: filePath,
       backupName,
       toolId,
-      createdAt: new Date().toISOString(),
+      createdAt: at.toISOString(),
     })
   );
 
@@ -83,11 +100,16 @@ export async function createBackup(toolId: string, filePath: string) {
 /**
  * Create backups for multiple files in one operation (e.g. Codex config.toml + auth.json).
  * Returns an array of backup paths.
+ *
+ * All the backups share one timestamp: `config reconnect codex`
+ * (bin/cli/commands/config-connection.mjs) uses an auth.json backup only with the config.toml
+ * backup that has the same timestamp.
  */
 export async function createMultiBackup(toolId: string, filePaths: string[]) {
+  const at = new Date();
   const results: (string | null)[] = [];
   for (const filePath of filePaths) {
-    const result = await createBackup(toolId, filePath);
+    const result = await createBackup(toolId, filePath, { at });
     results.push(result);
   }
   return results;
@@ -145,6 +167,14 @@ export async function listBackups(toolId: string) {
 }
 
 /**
+ * Raw content of a backup, for callers that merge some keys back instead of restoring the
+ * whole file (bin/cli/commands/config-connection.mjs).
+ */
+export async function readBackupContent(toolId: string, backupId: string) {
+  return fs.readFile(safePath(toolId, backupId), "utf-8");
+}
+
+/**
  * Restore a backup by its id (filename).
  */
 export async function restoreBackup(toolId: string, backupId: string) {
@@ -175,7 +205,8 @@ export async function restoreBackup(toolId: string, backupId: string) {
   // Copy backup over the original
   const targetDir = path.dirname(meta.originalPath);
   await fs.mkdir(targetDir, { recursive: true });
-  await fs.copyFile(backupPath, meta.originalPath);
+  // Not copyFile: it keeps the backup's mode, and backups taken by older versions are 0644.
+  await writeOwnerOnlyFile(meta.originalPath, await fs.readFile(backupPath, "utf-8"));
 
   return {
     restored: true,

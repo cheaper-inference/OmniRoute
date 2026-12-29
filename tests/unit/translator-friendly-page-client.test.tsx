@@ -115,19 +115,24 @@ vi.mock("@/shared/components", () => ({
 }));
 
 // ── useTranslateSession stub (now lifted to shell) ────────────────────────────
+const sessionMock = vi.hoisted(() => ({
+  idle: {
+    detected: null,
+    target: "openai",
+    status: "idle",
+    responsePreview: null,
+    translatedJson: null,
+    pipelinePath: null,
+    intermediateJson: null,
+    errorMessage: null,
+    latencyMs: null,
+  } as Record<string, unknown>,
+  result: null as Record<string, unknown> | null,
+}));
+
 vi.mock("@/app/(dashboard)/dashboard/translator/hooks/useTranslateSession", () => ({
   useTranslateSession: () => ({
-    result: {
-      detected: null,
-      target: "openai",
-      status: "idle",
-      responsePreview: null,
-      translatedJson: null,
-      pipelinePath: null,
-      intermediateJson: null,
-      errorMessage: null,
-      latencyMs: null,
-    },
+    result: sessionMock.result ?? sessionMock.idle,
     run: vi.fn(),
     reset: vi.fn(),
   }),
@@ -142,9 +147,12 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/TranslateTab", () => 
   default: ({
     forceOpenAdvancedSlug,
     onAdvancedSlugChange,
+    onSeeTranslatedJson,
+    onInputChange,
   }: {
     forceOpenAdvancedSlug?: string | null;
     onAdvancedSlugChange?: (slug: string | null) => void;
+    onSeeTranslatedJson?: () => void;
     session?: unknown;
     onInputChange?: (text: string) => void;
   }) => (
@@ -152,7 +160,18 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/TranslateTab", () => 
       data-testid="translate-tab"
       data-force-open={forceOpenAdvancedSlug ?? "none"}
       onClick={() => onAdvancedSlugChange?.("rawjson")}
-    />
+    >
+      <button
+        type="button"
+        data-testid="see-translated-json"
+        onClick={() => onSeeTranslatedJson?.()}
+      />
+      <button
+        type="button"
+        data-testid="edit-draft"
+        onClick={() => onInputChange?.("edited after the run")}
+      />
+    </div>
   ),
 }));
 
@@ -177,8 +196,20 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/advanced/AdvancedSect
 }));
 
 vi.mock("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel", () => ({
-  default: ({ forceOpen }: { forceOpen?: boolean }) => (
-    <div data-testid="raw-json-panel" data-force-open={String(forceOpen ?? false)} />
+  default: ({
+    forceOpen,
+    seed,
+  }: {
+    forceOpen?: boolean;
+    seed?: { input: string; output: string; sourceFormat: string } | null;
+  }) => (
+    <div
+      data-testid="raw-json-panel"
+      data-force-open={String(forceOpen ?? false)}
+      data-seed-input={seed?.input ?? ""}
+      data-seed-output={seed?.output ?? ""}
+      data-seed-source={seed?.sourceFormat ?? ""}
+    />
   ),
 }));
 
@@ -254,6 +285,40 @@ describe("TranslatorPageClient", () => {
   afterEach(() => {
     cleanupCallbacks.forEach((fn) => fn());
     cleanupCallbacks.length = 0;
+    sessionMock.result = null;
+  });
+
+  it("KEA-10222: see translated JSON hands the kept translation to the Raw JSON panel", async () => {
+    // A send that failed keeps the translated request; the panel must open on it, not empty.
+    // Detection failed (detected: null) and the draft was edited after the run: the panel still
+    // gets the request the run translated, with the source the user selected.
+    const request =
+      '{\n  "messages": [\n    {\n      "role": "user",\n      "content": "hi"\n    }\n  ]\n}';
+    sessionMock.result = {
+      ...sessionMock.idle,
+      detected: null,
+      target: "openai",
+      status: "error",
+      translatedJson: '{"messages":[]}',
+      pipelinePath: "passthrough",
+      errorMessage: "No active connection found for provider: openai. Available connections: 0",
+      request: { source: "openai", json: request },
+    };
+    const container = makeContainer();
+    await mount(<TranslatorPageClient />, container);
+    const panel = () => container.querySelector('[data-testid="raw-json-panel"]');
+    expect(panel()?.getAttribute("data-seed-output")).toBe("");
+
+    await act(async () => {
+      (container.querySelector('[data-testid="edit-draft"]') as HTMLElement).click();
+    });
+    await act(async () => {
+      (container.querySelector('[data-testid="see-translated-json"]') as HTMLElement).click();
+    });
+
+    expect(panel()?.getAttribute("data-seed-output")).toBe('{"messages":[]}');
+    expect(panel()?.getAttribute("data-seed-input")).toBe(request);
+    expect(panel()?.getAttribute("data-seed-source")).toBe("openai");
   });
 
   it("renders smoke — default tab=translate shows TranslateTab and AdvancedSection", async () => {

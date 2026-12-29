@@ -93,17 +93,9 @@ edir. Limitlər boş görünürsə, **Cursor ilə daxil ol** əməliyyatını ye
 yerinə yetirin və ya tokenləri təkrar idxal edin (artıq yalnız IDE idxalı tələb
 olunmur).
 
-## Boş cavablar / istifadə limitinin bitməsi
+## Boş döngələr / istifadədən çıxdı
 
-Cursor Run sorğusunu qəbul edib köməkçi mətni qaytarmadıqda (premium istifadə
-limiti bitdikdə bu hal geniş yayılıb), OmniRoute sadə “Provayder boş məzmun
-qaytardı” mesajı əvəzinə əməliyyat aparmağa imkan verən **429** (kvota
-göstəriciləri) və ya təlimatla birlikdə **502** xətası göstərir.
-`not_found: AI Model Not Found` (istifadə pəncərəsi bitib) kimi axın xətaları
-**Cursor sürət limiti / istifadə limiti aşılıb** kimi təsnif edilir və həmin
-mesaj SSE konveyeri boyunca qorunur (ortaq boş axın qoruyucusu artıq göndərilmiş
-xətanın üzərinə yazmır). Provayder Limitlərini yoxlayın, **`auto`** modelini
-sınayın və ya Cursor planının limitlərini artırın.
+Cursor Run-u qəbul etdikdə, lakin heç bir köməkçi mətni qaytarmadıqda (mükafat istifadəsi tükəndikdə və ya plana model daxil olmadıqda ümumidir), OmniRoute icra edilə bilən bir şeyi üzə çıxarır.** 429** (kvota işarələri) və ya a** 404** rəhbərliyi ilə — çılpaq deyil “Provayder boş məzmunu qaytardı”. 404 bu əlaqə və model üçün əhatə olunub (qısa model kilidi), buna görə də digər Cursor modelləri marşrutlaşdırmağa davam edir və provayderin dövrə açarı bağlanmır. `not_found: AI Model Not Found` (istifadə pəncərəsi tükəndi) kimi axın uğursuzluqları kimi təsnif edilir**Cursor dərəcəsi limiti / istifadə aşıldı** və həmin mesajı SSE boru kəməri vasitəsilə saxlayın (paylaşılan boş axın qoruyucusu artıq buraxılmış xətanın üzərinə yazmır). Provayder Limitlərini yoxlayın, modeli sınayın**`auto`** , və ya Cursor plan limitlərini artırın.
 
 ## Müştəri versiyası (başsız rejim)
 

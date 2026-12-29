@@ -5,19 +5,25 @@ import IconButton from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Notice from "@/shared/components/Notice";
 import { Spinner } from "@/shared/components/Loading";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { cn } from "@/shared/utils/cn";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Collapsible from "@/shared/components/Collapsible";
 import Editor from "@/shared/components/MonacoEditor";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
-import type { AdvancedAccordionProps } from "../../types";
+import type { AdvancedAccordionProps, RawJsonSeed } from "../../types";
 
 /** Props specific to RawJsonPanel (extends shared accordion props). */
 export interface RawJsonPanelProps extends Omit<AdvancedAccordionProps, "slug"> {
   slug?: AdvancedAccordionProps["slug"];
+  /**
+   * KEA-10222: the simple tab's request and translation to open the editors on. Read once, on
+   * mount: the shell remounts the panel (new `key`) for each "see translated JSON".
+   */
+  seed?: RawJsonSeed | null;
 }
 
 /**
@@ -47,6 +53,7 @@ export default function RawJsonPanel({
   forceOpen = false,
   onOpenChange,
   defaultOpen = false,
+  seed = null,
 }: RawJsonPanelProps) {
   const t = useTranslations("translator");
   const tc = useTranslations("common");
@@ -84,17 +91,19 @@ export default function RawJsonPanel({
   );
 
   // ── Translator state (copied from PlaygroundMode.tsx) ──────────────────────
-  const [sourceFormat, setSourceFormat] = useState("claude");
-  const [targetFormat, setTargetFormat] = useState("openai");
-  const [inputContent, setInputContent] = useState("");
-  const [outputContent, setOutputContent] = useState("");
-  const [intermediateContent, setIntermediateContent] = useState("");
-  const [translationPath, setTranslationPath] = useState("");
+  const [sourceFormat, setSourceFormat] = useState<string>(seed?.sourceFormat ?? "claude");
+  const [targetFormat, setTargetFormat] = useState<string>(seed?.targetFormat ?? "openai");
+  const [inputContent, setInputContent] = useState(seed?.input ?? "");
+  const [outputContent, setOutputContent] = useState(seed?.output ?? "");
+  const [intermediateContent, setIntermediateContent] = useState(seed?.intermediate ?? "");
+  const [translationPath, setTranslationPath] = useState<string>(seed?.path ?? "");
   const [detectedFormat, setDetectedFormat] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // KEA-10222: true while the input is still the untouched seeded request (see auto-detect below).
+  const seedUntouched = useRef(seed != null);
 
   const templates = useMemo(() => getExampleTemplates(t), [t]);
 
@@ -125,11 +134,18 @@ export default function RawJsonPanel({
   }, []);
 
   useEffect(() => {
+    // KEA-10222: the seeded request keeps the source format of the run that translated it (wrapped
+    // free text would detect as OpenAI). Detection resumes once the user edits the input, and stays
+    // on even if the edit later returns to the seed text.
+    if (seedUntouched.current) {
+      if (seed && inputContent === seed.input) return;
+      seedUntouched.current = false;
+    }
     const timer = setTimeout(() => {
       detectFormatFromInput(inputContent);
     }, 600);
     return () => clearTimeout(timer);
-  }, [inputContent, detectFormatFromInput]);
+  }, [inputContent, detectFormatFromInput, seed]);
 
   // ── Translate handler ──────────────────────────────────────────────────────
   const handleTranslate = async () => {
@@ -168,9 +184,7 @@ export default function RawJsonPanel({
         const step1Data: { success: boolean; result?: Record<string, unknown>; error?: string } =
           await step1.json();
         if (!step1Data.success) {
-          setOutputContent(JSON.stringify({ error: step1Data.error }, null, 2));
-          setTranslating(false);
-          return;
+          throw new Error(extractApiErrorMessage(step1Data, "Translation failed"));
         }
         intermediate = step1Data.result ?? {};
         setIntermediateContent(JSON.stringify(intermediate, null, 2));
@@ -194,7 +208,7 @@ export default function RawJsonPanel({
         setTranslationPath(hasIntermediate ? "hub-and-spoke" : "direct");
       } else {
         // Display a sanitized error — never expose raw stack traces (#12).
-        const sanitized = sanitizeError(data.error);
+        const sanitized = sanitizeError(extractApiErrorMessage(data, "Translation failed"));
         setOutputContent(JSON.stringify({ error: sanitized }, null, 2));
         setErrorMessage(sanitized);
       }
@@ -258,10 +272,10 @@ export default function RawJsonPanel({
 
   return (
     <Collapsible
-      title={tr("advancedRawJsonTitle", "Raw JSON (auto-detecção + Monaco)")}
+      title={tr("advancedRawJsonTitle", "Raw JSON (auto-detection + Monaco)")}
       subtitle={tr(
         "advancedRawJsonSubtitle",
-        "Cole um request JSON; o formato é detectado automaticamente."
+        "Paste a JSON request; the format is detected automatically."
       )}
       icon="code"
       defaultOpen={defaultOpen || forceOpen}
@@ -506,21 +520,7 @@ export default function RawJsonPanel({
                       </IconButton>
                     </div>
                     <div className="border border-border rounded-lg overflow-hidden">
-                      <Editor
-                        height="400px"
-                        defaultLanguage="json"
-                        value={intermediateContent}
-                        theme="vs-dark"
-                        options={{
-                          minimap: { enabled: false },
-                          fontSize: 12,
-                          lineNumbers: "on",
-                          scrollBeyondLastLine: false,
-                          wordWrap: "on",
-                          automaticLayout: true,
-                          readOnly: true,
-                        }}
-                      />
+                      <ReadOnlyJsonEditor value={intermediateContent} />
                     </div>
                   </div>
                 </Card>
@@ -552,21 +552,7 @@ export default function RawJsonPanel({
                     </IconButton>
                   </div>
                   <div className="border border-border rounded-lg overflow-hidden">
-                    <Editor
-                      height="400px"
-                      defaultLanguage="json"
-                      value={outputContent}
-                      theme="vs-dark"
-                      options={{
-                        minimap: { enabled: false },
-                        fontSize: 12,
-                        lineNumbers: "on",
-                        scrollBeyondLastLine: false,
-                        wordWrap: "on",
-                        automaticLayout: true,
-                        readOnly: true,
-                      }}
-                    />
+                    <ReadOnlyJsonEditor value={outputContent} />
                   </div>
                 </div>
               </Card>
@@ -641,4 +627,24 @@ function sanitizeError(msg: string | undefined | null): string {
     .join("\n")
     .trim()
     .slice(0, 500);
+}
+
+function ReadOnlyJsonEditor({ value }: { value: string }) {
+  return (
+    <Editor
+      height="400px"
+      defaultLanguage="json"
+      value={value}
+      theme="vs-dark"
+      options={{
+        minimap: { enabled: false },
+        fontSize: 12,
+        lineNumbers: "on",
+        scrollBeyondLastLine: false,
+        wordWrap: "on",
+        automaticLayout: true,
+        readOnly: true,
+      }}
+    />
+  );
 }

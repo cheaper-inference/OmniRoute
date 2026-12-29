@@ -22,7 +22,7 @@ import { OpencodeExecutor } from "../../open-sse/executors/opencode.ts";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SESSION_HASH_RE = /^ses_[0-9a-f]{12}[0-9A-Za-z]{14}$/;
 
-const CLI_DEFAULTS = { userAgent: "opencode/1.18.31", client: "desktop", project: "global" };
+const CLI_DEFAULTS = { userAgent: "opencode/1.19.6", client: "desktop", project: "global" };
 
 const CONVERSATION_A = {
   model: "big-pickle",

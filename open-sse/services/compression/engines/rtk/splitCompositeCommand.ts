@@ -12,100 +12,45 @@
 export function lastCommandSegment(command: string): string {
   if (!command) return command;
 
-  const segments: string[] = [];
-  let current = 0; // start index of the current segment
-  let depth = 0; // nesting depth for $(...) / (...)
-  let inSingle = false;
-  let inDouble = false;
-  let inBacktick = false;
-
-  const push = (end: number): void => {
-    segments.push(command.slice(current, end));
-  };
-
+  const state = { quote: "", depth: 0 };
+  let start = 0;
+  let last = "";
   for (let i = 0; i < command.length; i++) {
-    const ch = command[i];
-
-    // ── quote / subshell state tracking ──────────────────────────────────
-    if (inSingle) {
-      if (ch === "'") inSingle = false;
-      continue;
-    }
-    if (inBacktick) {
-      if (ch === "`") inBacktick = false;
-      continue;
-    }
-    if (inDouble) {
-      if (ch === '"') inDouble = false;
-      // $( inside double-quotes still opens a subshell
-      if (ch === "$" && command[i + 1] === "(") {
-        depth++;
-        i++; // skip the '('
-      }
-      continue;
-    }
-    if (depth > 0) {
-      if (ch === "(") depth++;
-      else if (ch === ")") depth--;
-      continue;
-    }
-
-    // ── open new quote / subshell context ────────────────────────────────
-    if (ch === "'") {
-      inSingle = true;
-      continue;
-    }
-    if (ch === '"') {
-      inDouble = true;
-      continue;
-    }
-    if (ch === "`") {
-      inBacktick = true;
-      continue;
-    }
-    if (ch === "$" && command[i + 1] === "(") {
-      depth++;
-      i++; // skip the '('
-      continue;
-    }
-    if (ch === "(") {
-      depth++;
-      continue;
-    }
-
-    // ── top-level separator detection ─────────────────────────────────────
-    if (ch === "&" && command[i + 1] === "&") {
-      push(i);
-      i += 1; // skip second '&'
-      current = i + 1;
-      continue;
-    }
-    if (ch === "|" && command[i + 1] === "|") {
-      push(i);
-      i += 1; // skip second '|'
-      current = i + 1;
-      continue;
-    }
-    if (ch === ";") {
-      push(i);
-      current = i + 1;
-      continue;
-    }
+    const width = scanSeparator(command, i, state);
+    if (!width) continue;
+    last = command.slice(start, i).trim() || last;
+    start = i + width;
+    i = start - 1;
   }
+  if (start === 0) return command;
+  return command.slice(start).trim() || last || command;
+}
 
-  // push the remainder
-  push(command.length);
+const QUOTE_CHARS = ["'", '"', "`"];
 
-  if (segments.length === 1) {
-    // no top-level separator found → return unchanged
-    return command;
+/** Advance quote and parenthesis state and return the width of a top-level separator. */
+function scanSeparator(
+  command: string,
+  i: number,
+  state: { quote: string; depth: number }
+): number {
+  const ch = command[i];
+  if (state.quote) {
+    if (ch === state.quote) state.quote = "";
+    // Preserve the existing treatment of substitutions inside double quotes.
+    else if (state.quote === '"' && ch === "$" && command[i + 1] === "(") state.depth++;
+    return 0;
   }
-
-  // find the last non-empty (after trim) segment
-  for (let i = segments.length - 1; i >= 0; i--) {
-    const trimmed = segments[i].trim();
-    if (trimmed) return trimmed;
+  if (ch === "(") {
+    state.depth++;
+    return 0;
   }
-
-  return command;
+  if (state.depth > 0) {
+    if (ch === ")") state.depth--;
+    return 0;
+  }
+  if (QUOTE_CHARS.includes(ch)) state.quote = ch;
+  if (ch === ";") return 1;
+  if ((ch === "&" || ch === "|") && command[i + 1] === ch) return 2;
+  return 0;
 }

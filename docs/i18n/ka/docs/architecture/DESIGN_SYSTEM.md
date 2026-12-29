@@ -9,24 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md`-ში და მოწმდება `npm run check:ui-kit-snapshot`-ით). ნათელი თემა კანონიკურია,
 > ხოლო ნაგულისხმევი პარამეტრია `system`. ნაგულისხმევი პალიტრა არის ნაკრების **Editions** იერსახე
 > (თბილი, ქაღალდის მსგავსი ნეიტრალური ფერები და სპილენძისფერი აქცენტი `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); პარამეტრები →
-> იერსახე → ფერთა პალიტრა გთავაზობთ **Classic** ვარიანტს — ნაკრების საბაზისო ტოკენებს ლაიმისფერი აქცენტით. Switzer
-> ერთადერთი შრიფტის ოჯახია ინტერფეისის, სათაურებისა და კოდის ტექსტისთვის (`--ci-font-ui`; `--ci-font-display` და
-> `--ci-font-mono` მასზე მიუთითებს) და ლოკალურად თავად ნაკრების მიერ არის განთავსებული (`packages/ui-kit/src/ci-fonts.css`,
-> რომელიც იმპორტირებულია `ci-tokens.css`-ის მიერ). დამწერლობები, რომლებსაც Switzer არ მოიცავს, გლიფების დონეზე გადადის სათადარიგო შრიფტებზე (`src/app/globals.css`):
-> Inter — კირილიცის, ბერძნულისა და ვიეტნამურისთვის, ხოლო Vazirmatn — არაბული დამწერლობისთვის, მხოლოდ `html[dir="rtl"]`-ის პირობებში.
-> ყველა ხატულა Lucide-ის გლიფია.
+> გარეგნობა → ფერების პალიტრა გთავაზობთ** კლასიკური** , ნაკრების საბაზისო ნიშნები ცაცხვის აქცენტით.
+> UI და საჩვენებელი ტექსტი იყენებს თვითმასპინძელ ინტერს, მისი კირილიცის, ბერძნული და ვიეტნამური ქვეჯგუფების ჩათვლით.
+> არაბული დამწერლობა არის Vazirmatn `html[dir="rtl"]` in `src/app/globals.css` ში.
+> კოდი იყენებს `--ci-font-code` monospace სტეკს. ყველა ხატი არის ლუციდის გლიფი.
 
 ## 1. სად არის განთავსებული ყველაფერი
 
-- **Kit.** `packages/ui-kit/src` არის upstream `src/`-ის ბაიტ-ბაიტზე იდენტური ასლი იმ commit-ზე, რომელიც მითითებულია
-  `packages/ui-kit/UPSTREAM.md`-ში (ფაილში ასევე ჩაწერილია ლიცენზიის ავტორიზაცია); `PATCHES.md` ჩამოთვლის ლოკალურ
-  patch-ებს (არცერთი). ის გამოიყენება როგორც source, build-ის გარეშე: `next.config.mjs` ახდენს მის transpile-ს, ხოლო
-  `tsconfig.json` ასახავს `@omniroute/ui-kit` → `packages/ui-kit/src` და `@omniroute/ui-kit/*` →
-  `packages/ui-kit/src/*` (`vitest.config.ts` და `vitest.mcp.config.ts` იმავე alias-ს იყენებს). Kit-ის
-  კომპონენტი შემოიტანეთ მისი subpath-ით (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), არასოდეს
-  `@omniroute/ui-kit` barrel-ის გავლით: barrel თითოეულ importer-ში ყველა კომპონენტს (მათ შორის date picker-ს)
-  შემოიტანს. Kit-ის stylesheet ერთვება `src/app/globals.css`-ის გავლით
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, სრული stylesheet: core `ci-ui.css` და თითოეული pattern family).
+- **ნაკრები.** `packages/ui-kit/src` იყიდება `packages/ui-kit/UPSTREAM.md` ში ჩამაგრებული ვალდებულებიდან, რომელიც აღრიცხავს ლიცენზიის ავტორიზაციას და სინქრონიზაციის დროს გამოყენებულ ტიპოგრაფიულ ცვლილებებს. ნაკრები მოიხმარება როგორც წყარო, კონსტრუქციის გარეშე: `next.config.mjs` ანაწილებს მას და `tsconfig.json` ასახავს `@omniroute/ui-kit` → `packages/ui-kit/src` და `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` და `vitest.mcp.config.ts` ატარებენ იგივე მეტსახელებს). ნაკრების კომპონენტის იმპორტი მისი ქვებილიკით (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`...), არასოდეს `@omniroute/ui-kit` ლულის მეშვეობით: ლულა იზიდავს ყველა კომპონენტს (თარიღის ამომრჩევლის ჩათვლით) თითოეულ იმპორტიორში. ნაკრების სტილის ფურცელი შედის `src/app/globals.css` ით (`@import "../../packages/ui-kit/src/ci-styles.css"`, სრული ფურცელი: ძირითადი `ci-ui.css` პლუს ყველა ნიმუშის ოჯახი).
 - **Tokens.** `packages/ui-kit/src/ci-tokens.css` აცხადებს `--ci-*` tokens-ს; `src/app/globals.css`
   მათ აკავშირებს legacy OmniRoute სახელებთან (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
   `--table-*`, `--orch-status-*`, `--color-fd-*`), რის შედეგადაც არსებული `var(--color-*)` წაკითხვები და Tailwind-ის
@@ -164,8 +154,7 @@
      მას არ აყენებს: მისი დაყენება იწვევს, რომ მის ქვეშ არსებული წონის, tracking-ისა და leading-ის
      ყველა უტილიტა ერთდროულად ამოქმედდეს, ამიტომ იგივე ცვლილებაში საჭიროა ამ წესისა და შემმოწმებლის
      გადახედვა (შემმოწმებელი ჩავარდება, როდესაც ატრიბუტი `src/`-ში გამოჩნდება).
-5. სათაურები: გვერდისა და სექციის სათაურებისთვის გამოიყენეთ `.ci-heading`; `.ci-dashboard-display` — მხოლოდ
-   დიდი, იშვიათი display-ტექსტისთვის, მაგალითად, შეცდომის გვერდზე სტატუსის კოდისთვის. ორივე Switzer-ს იყენებს.
+5. სათაურები: `.ci-heading` გვერდებისა და განყოფილებების სათაურებისთვის; `.ci-dashboard-display` მხოლოდ დიდი, მწირი ჩვენების ტექსტისთვის, როგორიცაა შეცდომის გვერდის სტატუსის კოდი. ორივე იყენებს ინტერს.
 6. `tests/unit/dashboard-kit-sweep.test.ts` აკონტროლებს კიტის გამოყენებას: `src/app`-ის ან
    `src/shared/components`-ის ქვეშ არ უნდა იყოს Material-ის ligature span; dashboard-ის ხეში
    (`src/app/(dashboard)` და `src/shared/components`) არ უნდა იყოს დაუმუშავებელი `<select>`, `<textarea>` ან `<table>`
@@ -246,23 +235,8 @@
 `tests/unit/docs/readme-*-svg.test.ts`-ში, თითო დიაგრამაზე თითო, რომელთაგან თითოეული ბაიტების დონეზე ადარებს commit-ში შენახულ ფაილს მისი
 გენერატორის შედეგს (`test-unit` job).
 
-- **Tokens.** `scripts/docs/readme-diagram-theme.mjs` აკოპირებს Editions-ის პალიტრას (ნაგულისხმევ იერს)
-  `packages/ui-kit/src/ci-editions.css`-დან (ამ ფაილთან შესაბამისობას ამოწმებს
-  `tests/unit/docs/readme-diagram-theme.test.ts`, რომელიც ასევე ამოწმებს WCAG AA-ს ორივე სქემაში ყველა ზედაპირზე ტექსტის
-  თითოეული ფერისთვის; ერთადერთი გამონაკლისია ღია `warn`, რომელიც kit-ის warning-ს 10 %-ით ამუქებს, რადგან kit-ის მნიშვნელობა canvas-ზე 4.46:1-ს იძლევა) და განსაზღვრავს ტექსტის როლებს kit-ის ტიპოგრაფიულ
-  სკალაზე (`ci-tokens.css`): Switzer kit-ის წონებით (400/500/600, display — 500) და tracking-ით
-  ყველაფრისთვის, გარდა კოდის როლებისა (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), რომლებიც
-  IBM Plex Mono-ს იყენებს და განკუთვნილია მხოლოდ ბრძანებებისთვის, URL-ებისთვის, იდენტიფიკატორებისა და ტერმინალის ეკრანებისთვის.
-  ღია მნიშვნელობები განთავსებულია `:root`-ზე, მუქი მნიშვნელობები კი — `prefers-color-scheme: dark`-ის მიღმა,
-  თავად ფაილში, ამიტომ GitHub-ზე თითოეული გამოსახულება მაყურებლის სქემას მიჰყვება.
-- **Fonts.** GitHub Markdown CSS-ს არ ავრცელებს, ხოლო camo-ს პროქსი ყველა გარე მოთხოვნას ბლოკავს, ამიტომ kit-ის ტიპოგრაფია
-  ფაილშივე უნდა იყოს ჩაშენებული. `scripts/docs/readme-outline.mjs`, თითოეული გენერატორის ბოლო ნაბიჯი,
-  Switzer-ის როლებს HarfBuzz-ით აყალიბებს და ვექტორულ outline-ებად ხატავს (`<defs>` paths და `<use>`),
-  ხოლო ისრებიც და გეომეტრიული სიმბოლოებიც, რომლებიც Switzer-ს აკლია, მისი საკუთარი მეტრიკებით იხატება. Outline-ები და არა ჩაშენებული ფონტი:
-  Switzer-ის ლიცენზია (`packages/ui-kit/src/fonts/FFL.txt`) კრძალავს subset-ის შექმნასა და ფორმატის გარდაქმნას წერილობითი
-  თანხმობის გარეშე და ნებას რთავს ვექტორულ ნახატებს, ამიტომ არ უნდა დააბრუნოთ Switzer-ის `@font-face` ან `data:` URI. ერთადერთი
-  ფონტი, რომელიც ფაილში რჩება, არის OFL IBM Plex Mono-ს subset იმ ტექსტისთვის, რომელიც ნამდვილ კოდად
-  რჩება (`scripts/docs/readme-fonts.mjs`), და ის ამ სიმბოლოებიდან იქმნება; ნებისმიერი glyph, რომლის ჩაშენებაც მას არ შეუძლია, შეცდომას იწვევს.
+- **ჟეტონები.** `scripts/docs/readme-diagram-theme.mjs` აკოპირებს Editions პალიტრას (ნაგულისხმევი სახე) `packages/ui-kit/src/ci-editions.css` დან (ამ ფაილთან მიმაგრებულია `tests/unit/docs/readme-diagram-theme.test.ts` ით, რომელიც ასევე ამოწმებს WCAG AA ტექსტის ყველა ფერს ყველა ზედაპირზე ორივე სქემაში; ერთი გამონაკლისი, ღია `warn`, არის ნაკრების გაფრთხილება ჩაბნელებული 10%-ით, რადგან ნაკრების მნიშვნელობა არის 4.46:1 და განსაზღვრავს ტილოზე სკალის როლს)`ci-tokens.css`). ინტერი იყენებს ნაკრების წონებს (400/500/600, ჩვენება 500-ზე) და თვალყურს ადევნებს ყველაფერს, გარდა კოდის როლებისა (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), რომლებიც IBM Plex Mono არიან და განკუთვნილია მხოლოდ ბრძანებებისთვის, URLs, იდენტიფიკატორებისა და ტერმინალის ეკრანებისთვის. სინათლის მნიშვნელობები განთავსებულია `:root` ზე, მუქი მნიშვნელობები `prefers-color-scheme: dark` უკან, ფაილის შიგნით, ამიტომ თითოეული სურათი მიჰყვება მაყურებლის სქემას GitHub ზე.
+- **შრიფტები.** GitHub's image proxy ბლოკავს გარე შრიფტის მოთხოვნას. თითოეული გენერატორი იყენებს `scripts/docs/readme-outline.mjs` ინტერს HarfBuzz ით ფორმირებისთვის და ვექტორული მონახაზების სახით (`<defs>` ბილიკები და `<use>`). რენდერი ხატავს ისრებს და სიმბოლოებს, რომლებიც აკლია ინტერის ლათინურ ქვეჯგუფს. კოდი რჩება ტექსტად, ჩაშენებული OFL IBM Plex Mono ქვეჯგუფის გამოყენებით, რომელიც აგებულია დიაგრამის სიმბოლოებიდან (`scripts/docs/readme-fonts.mjs`). გენერატორი ვერ ხერხდება, თუ მას არ შეუძლია კოდის გლიფის ჩასმა.
 - **Regenerate.** `npm run docs:readme-diagrams` ხელახლა წერს თორმეტივეს README-ის მიმდევრობით და თითო
   ფაილისთვის ზომის შემცველ ერთ სტრიქონს ბეჭდავს. ცალკე გენერატორიც შეიძლება გაეშვას
   (`node scripts/docs/gen-readme-<name>.mjs`;
@@ -287,7 +261,8 @@
 ## 7. საცნობარო ინდექსი
 
 - `src/app/globals.css` — ტოკენების ხიდი, `.dark` გადაფარვები, OmniRoute-ის `@layer components` გაფართოებები
-- `packages/ui-kit/UPSTREAM.md` — დაფიქსირებული upstream commit და ლიცენზიის ავტორიზაცია; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — ჩამაგრებულია ზემო დინებაში, ლიცენზიის ავტორიზაცია და ტრანსფორმაციების სინქრონიზაცია
+- `packages/ui-kit/PATCHES.md` — განსაკუთრებული ადგილობრივი პატჩები
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` და მის გვერდით განთავსებული ადაპტერები; `src/shared/components/layouts/DashboardShell.tsx`,

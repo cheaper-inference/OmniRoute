@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Oluşturma Ayarları
 
-Prod compose (`docker-compose.prod.yml`) `redis:8.6.2-alpine` kullanır. Eklemek:
+Prod compose (`docker-compose.prod.yml`) `redis:8.8.5-alpine` kullanır. Eklemek:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -141,7 +141,7 @@ redis:
 
 ### 4. Çoklu Örnek / Ölçeklendirmeyle İlgili Hususlar
 
-**Tüm kopyalar için tek Redis** — hız sınırlayıcı Lua betiği tek bir yetkili anahtar alanına bağlıdır. Replikaların arkasındaki birden fazla Redis örneği atomikliği kaybeder ve bütçeyi ikiye katlar. Tüm uygulama replikaları için tek bir Redis (veya yük devretme özelliğine sahip Redis Sentinel kümesi) kullanın.
+**Tüm kopyalar için tek Redis** — hız sınırlayıcı Lua betiği tek bir yetkili anahtar alanına bağlıdır. Replikaların arkasındaki birden fazla Redis örneği atomikliği kaybedecek ve bütçeyi iki katına çıkaracaktır. Tüm uygulama replikaları için tek bir Redis (veya yük devretme özelliğine sahip Redis Sentinel kümesi) kullanın.
 
 **Bağlantı sayısı:** Her uygulama kopyası açılır** 2 TCP bağlantısı** Redis (hız sınırlayıcı istemcisi + kota depolama istemcisi). 10 kopya → 20 bağlantıda, varsayılan Redis bulut sunucusunun 10.000 bağlantı tavanı dahilindedir.
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Kimlik doğrulama önbelleği — Redis→SQLite geri dönüşü                         |
 | `src/lib/quota/redisQuotaStore.ts` | İsteğe bağlı kota deposu için ayrı Redis istemcisi                            |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` ve `redis` kota sürücüleri arasında geçiş yapar                      |
-| `docker-compose.prod.yml`          | Prod Redis kapsayıcısı (görüntü `redis:8.6.2-alpine`)                         |
+| `docker-compose.prod.yml`          | Prod Redis kapsayıcısı (görüntü `redis:8.8.5-alpine`)                         |
 | `.env.example`                     | Redis env değişken belgeleri                                                  |
 | `src/app/api/local/redis/`         | dev konteyner orkestrasyonu için API rotaları                                 |
 | `bin/cli/commands/redis.mjs`       | dev konteyner orkestrasyonu için CLI komutları                                |

@@ -55,6 +55,19 @@ export type ConnectionBillingClass = "subscription" | "metered" | "keyless" | "u
  */
 export type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
+/**
+ * Which per-account billing switch in a provider's live usage payload can
+ * positively prove this connection hard-stops at plan exhaustion. The value
+ * names the payload field `extractOverageState` (`freeAccessQuota.ts`) reads:
+ *
+ * - `autoTopUp` — `billing.autoTopUp { available, enabled }`; only
+ *   `available + enabled=false` counts, and only with no prepaid balance.
+ * - `extraUsageStatus` — `billing.extraUsageStatus`; only `"disabled"` counts.
+ *
+ * Absent = no live proof exists; consumers stay `unknown` (fail-closed).
+ */
+export type LiveOverageSwitch = "autoTopUp" | "extraUsageStatus";
+
 export interface ConnectionBillingEntry {
   /** Provider id as registered in `open-sse/config/providers/registry/`. */
   provider: string;
@@ -67,6 +80,8 @@ export interface ConnectionBillingEntry {
   authType?: string;
   billing: ConnectionBillingClass;
   overage: ConnectionOverageBehavior;
+  /** Live payload switch that can prove hard-stop per account. See {@link LiveOverageSwitch}. */
+  liveOverageSwitch?: LiveOverageSwitch;
   /** Operator-visible justification for the classification. */
   reason: string;
 }
@@ -139,5 +154,27 @@ export const CONNECTION_BILLING_CATALOG: readonly ConnectionBillingEntry[] = [
     reason:
       "Devin Desktop draws on the plan's included ACUs and continues billing past them, " +
       "so it is plan-included while quota remains but never overage-safe.",
+  },
+  {
+    provider: "grok-cli",
+    authType: "oauth",
+    billing: "subscription",
+    overage: "unknown",
+    liveOverageSwitch: "autoTopUp",
+    reason:
+      "Grok Build OAuth serves the Grok Build plan's included quota. Auto top-up can be " +
+      "enabled per account and OmniRoute cannot verify that setting for subscription routing. " +
+      "Recorded as unknown overage so the strict grouping excludes it.",
+  },
+  {
+    provider: "kimi-coding",
+    authType: "oauth",
+    billing: "subscription",
+    overage: "unknown",
+    liveOverageSwitch: "extraUsageStatus",
+    reason:
+      "Kimi Code OAuth serves the Kimi Coding plan's included quota. Extra Usage can be " +
+      "enabled per account and OmniRoute cannot verify that setting for subscription routing. " +
+      "Recorded as unknown overage so the strict grouping excludes it.",
   },
 ];

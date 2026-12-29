@@ -80,10 +80,10 @@ test("github + default (non-responses) targetFormat does NOT inject a targetForm
   assert.deepEqual(out.providerSpecificData, { foo: "bar" });
 });
 
-test("unrelated provider (openai) with targetFormat=openai-responses is untouched by the github branch", () => {
+test("unrelated provider (openrouter) with targetFormat=openai-responses is untouched by the github branch", () => {
   const out = resolveExecutionCredentials({
     ...base,
-    provider: "openai",
+    provider: "openrouter",
     targetFormat: "openai-responses",
   }) as Record<string, unknown>;
   assert.deepEqual(out.providerSpecificData, { foo: "bar" });

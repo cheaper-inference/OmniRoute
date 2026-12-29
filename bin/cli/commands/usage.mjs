@@ -1,6 +1,11 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { Option } from "commander";
 import { apiFetch } from "../api.mjs";
-import { emit, maskSecret } from "../output.mjs";
+import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
+import { confirm } from "./contexts.mjs";
+import { emit, EXIT_CODES, maskSecret } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
 const fmtTs = (v) => (v ? new Date(v).toISOString().replace("T", " ").slice(0, 19) : "-");
@@ -30,6 +35,13 @@ const budgetSchema = [
   { key: "pct", header: "%", formatter: (v) => `${(Number(v) * 100).toFixed(1)}%` },
 ];
 
+/** The limit each `--period` value sets, by its name in the budget API. */
+const BUDGET_LIMIT_FIELDS = {
+  daily: "dailyLimitUsd",
+  weekly: "weeklyLimitUsd",
+  monthly: "monthlyLimitUsd",
+};
+
 const quotaSchema = [
   { key: "provider", header: "Provider", width: 20 },
   { key: "limit", header: "Limit", formatter: fmtTokens },
@@ -38,6 +50,23 @@ const quotaSchema = [
   { key: "resetAt", header: "Reset At", formatter: fmtTs },
   { key: "state", header: "State" },
 ];
+
+const OPENCODE_GO_WINDOWS = ["session", "weekly", "mcp_monthly"];
+
+function subscriptionQuotaColumn() {
+  return {
+    key: "subscriptionWindows",
+    header: t("usage.quota.subscriptionWindows"),
+    formatter: (windows) =>
+      windows
+        .map(({ window, percentRemaining, resetAt }) =>
+          resetAt
+            ? t("usage.quota.subscriptionWindowReset", { window, percentRemaining, resetAt })
+            : `${window}: ${percentRemaining}%`
+        )
+        .join("; "),
+  };
+}
 
 const logsSchema = [
   { key: "timestamp", header: "Time", width: 20, formatter: fmtTs },
@@ -51,7 +80,53 @@ const logsSchema = [
   { key: "status", header: "Status" },
 ];
 
-export function registerUsage(program) {
+async function runNativeAgyUsage(opts, cmd, operatorAgyEnv) {
+  const { output, timeout } = cmd.optsWithGlobals();
+  if (!["table", "json"].includes(output)) {
+    process.stderr.write(`${t("usage.agy.error.output")}\n`);
+    process.exitCode = EXIT_CODES.INVALID_ARG;
+    return;
+  }
+
+  const timeoutMs = Number(timeout);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
+    process.stderr.write(`${t("usage.agy.error.timeout_value")}\n`);
+    process.exitCode = EXIT_CODES.INVALID_ARG;
+    return;
+  }
+
+  const { findOnPath } = await import("../launch/core/resolve-bin.mjs");
+  const env = { ...buildSafeCliLaunchEnv(), ...operatorAgyEnv };
+  const executableName = process.platform === "win32" ? "agy.exe" : "agy";
+  const binary = findOnPath(executableName, env.PATH ?? env.Path);
+  if (!binary) {
+    process.stderr.write(`${t("usage.agy.error.not_found")}\n`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const args = opts.json || output === "json" ? ["usage", "--json"] : ["usage"];
+  const { status, signal, error } = spawnSync(resolve(binary), args, {
+    env,
+    shell: false,
+    stdio: ["ignore", "inherit", "inherit"],
+    windowsHide: true,
+    timeout: timeoutMs,
+    killSignal: "SIGKILL",
+  });
+  if (error?.code === "ETIMEDOUT") {
+    process.stderr.write(`${t("usage.agy.error.timeout")}\n`);
+    process.exitCode = EXIT_CODES.TIMEOUT;
+    return;
+  } else if (error) {
+    process.stderr.write(`${t("usage.agy.error.execution", { message: error.message })}\n`);
+  } else if (signal) {
+    process.stderr.write(`${t("usage.agy.error.signal", { signal })}\n`);
+  }
+  process.exitCode = status ?? 1;
+}
+
+export function registerUsage(program, { operatorAgyEnv } = {}) {
   const usage = program.command("usage").description(t("usage.description"));
 
   // analytics
@@ -65,13 +140,17 @@ export function registerUsage(program) {
   // budget
   const budget = usage.command("budget").description(t("usage.budget.description"));
   budget.command("list").action(runBudgetList);
-  budget.command("get [scope]").action(runBudgetGet);
+  budget.command("get [key]").action(runBudgetGet);
   budget
     .command("set <amount>")
-    .option("--scope <s>", t("usage.budget.set.scope"), "global")
-    .option("--period <p>", t("usage.budget.set.period"), "monthly")
+    .requiredOption("--scope <key>", t("usage.budget.set.key"))
+    .addOption(
+      new Option("--period <p>", t("usage.budget.set.period"))
+        .choices(Object.keys(BUDGET_LIMIT_FIELDS))
+        .default("monthly")
+    )
     .action(runBudgetSet);
-  budget.command("reset [scope]").action(runBudgetReset);
+  budget.command("reset <key>").option("--yes", t("common.yesOpt")).action(runBudgetReset);
 
   // quota
   usage
@@ -80,6 +159,12 @@ export function registerUsage(program) {
     .option("--provider <id>", t("usage.quota.provider"))
     .option("--check", t("usage.quota.check"))
     .action(runUsageQuota);
+
+  usage
+    .command("agy")
+    .description(t("usage.agy.description"))
+    .option("--json", t("usage.agy.json"))
+    .action((opts, cmd) => runNativeAgyUsage(opts, cmd, operatorAgyEnv));
 
   // logs
   usage
@@ -96,7 +181,6 @@ export function registerUsage(program) {
   usage
     .command("utilization")
     .description(t("usage.utilization.description"))
-    .option("--api-key <k>", t("usage.utilization.api_key"))
     .action(runUsageUtilization);
 
   // history
@@ -131,61 +215,145 @@ export async function runUsageAnalytics(opts, cmd) {
   emit(rows, globalOpts, analyticsSchema);
 }
 
+/** Lists every enforced limit of every API key. */
 export async function runBudgetList(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await fetchOrExit("/api/usage/budget", globalOpts);
-  const data = await res.json();
-  const rows = normalizeBudgetRows(data);
+  const keys = await fetchApiKeys(globalOpts);
+  const res = await fetchOrExit("/api/usage/budget/bulk", globalOpts);
+  const { budgets } = await res.json();
+  const rows = keys.flatMap((key) => toBudgetRows(key, budgets[key.id]));
   emit(rows, globalOpts, budgetSchema);
 }
 
 export async function runBudgetGet(scope, opts, cmd) {
+  if (!scope) return runBudgetList(opts, cmd);
   const globalOpts = cmd.optsWithGlobals();
-  const p = new URLSearchParams();
-  if (scope) p.set("scope", scope);
-  const res = await fetchOrExit(`/api/usage/budget?${p}`, globalOpts);
-  const data = await res.json();
-  const rows = normalizeBudgetRows(data);
-  emit(rows, globalOpts, budgetSchema);
+  const key = await findBudgetKey(scope, globalOpts);
+  if (!key) return;
+  emit(toBudgetRows(key, await fetchBudget(key.id, globalOpts)), globalOpts, budgetSchema);
 }
 
 export async function runBudgetSet(amount, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await apiFetch("/api/usage/budget", {
-    method: "POST",
-    body: {
-      amount: Number(amount),
-      scope: opts.scope ?? "global",
-      period: opts.period ?? "monthly",
-    },
-    timeout: globalOpts.timeout,
-    acceptNotOk: true,
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    process.stderr.write(`[error] HTTP ${res.status}: ${txt.slice(0, 200)}\n`);
-    process.exit(res.exitCode ?? 1);
+  const limitUsd = Number(amount);
+  // The server reads 0 as "no limit", which is what `reset` is for.
+  if (!Number.isFinite(limitUsd) || limitUsd <= 0) {
+    failInvalidArg(t("usage.budget.set.invalidAmount", { amount }));
+    return;
   }
+  const key = await findBudgetKey(opts.scope, globalOpts);
+  if (!key) return;
+
+  // A save replaces the whole budget, so send back the settings this command does not change.
+  const summary = await fetchBudget(key.id, globalOpts);
+  const { budget } = summary;
+  await saveBudget(
+    {
+      apiKeyId: key.id,
+      dailyLimitUsd: budget?.dailyLimitUsd,
+      weeklyLimitUsd: budget?.weeklyLimitUsd,
+      monthlyLimitUsd: budget?.monthlyLimitUsd,
+      warningThreshold: budget?.warningThreshold,
+      resetTime: budget?.resetTime,
+      resetInterval: opts.period,
+      [BUDGET_LIMIT_FIELDS[opts.period]]: limitUsd,
+    },
+    globalOpts
+  );
   if (!globalOpts.quiet)
-    process.stdout.write(
-      `Budget set: $${Number(amount).toFixed(2)} / ${opts.scope ?? "global"} / ${opts.period ?? "monthly"}\n`
-    );
+    process.stdout.write(`Budget set: $${limitUsd.toFixed(2)} / ${key.name} / ${opts.period}\n`);
+  for (const { period, limitUsd: limit } of findEndedLimits(summary, opts.period)) {
+    const vars = { period, limit, name: key.name, id: key.id };
+    process.stderr.write(`${t("usage.budget.set.limitEnded", vars)}\n`);
+  }
 }
 
+/**
+ * The limits that end when `period` becomes the main one. The main period borrows the daily
+ * limit while it has none of its own, and loses it when another period takes its place.
+ */
+function findEndedLimits({ budget, budgetCheck }, period) {
+  return toArray(budgetCheck?.limits).filter(
+    (limit) => limit.period !== period && !(budget?.[BUDGET_LIMIT_FIELDS[limit.period]] > 0)
+  );
+}
+
+/**
+ * Sets every limit of an API key to 0 (no limit). Its recorded spend stays. Its warning
+ * threshold and reset time go back to the defaults.
+ */
 export async function runBudgetReset(scope, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await apiFetch("/api/usage/budget", {
-    method: "DELETE",
-    body: { scope: scope ?? "global" },
-    timeout: globalOpts.timeout,
-    acceptNotOk: true,
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    process.stderr.write(`[error] HTTP ${res.status}: ${txt.slice(0, 200)}\n`);
-    process.exit(res.exitCode ?? 1);
+  const key = await findBudgetKey(scope, globalOpts);
+  if (!key) return;
+  if (!opts.yes && !(await confirm(t("usage.budget.reset.confirm", { name: key.name })))) return;
+  await saveBudget(
+    { apiKeyId: key.id, dailyLimitUsd: 0, weeklyLimitUsd: 0, monthlyLimitUsd: 0 },
+    globalOpts
+  );
+  if (!globalOpts.quiet) process.stdout.write(`Budget reset: ${key.name}\n`);
+}
+
+function isOpenCodeGoQuotaRow(row) {
+  return (row.provider ?? row.providerId) === "opencode-go" && typeof row.connectionId === "string";
+}
+
+function readOpenCodeGoWindow(window, quota, now) {
+  if (quota?.unlimited !== false || quota.fractionReported === false) return [];
+  const { remainingPercentage, resetAt } = quota;
+  if (
+    typeof remainingPercentage !== "number" ||
+    !Number.isFinite(remainingPercentage) ||
+    remainingPercentage < 0 ||
+    remainingPercentage > 100
+  )
+    return [];
+
+  const resetTime = typeof resetAt === "string" ? Date.parse(resetAt) : NaN;
+  // A recorded observation no longer describes this window after its reset.
+  if (Number.isFinite(resetTime) && resetTime <= now) return [];
+  return [
+    {
+      window,
+      percentRemaining: Math.round(remainingPercentage * 10) / 10,
+      resetAt: Number.isFinite(resetTime) ? new Date(resetTime).toISOString() : null,
+    },
+  ];
+}
+
+async function readSubscriptionWindowsByConnection(rows, globalOpts) {
+  const eligible = rows.filter(isOpenCodeGoQuotaRow);
+  if (eligible.length === 0) return new Map();
+
+  try {
+    // An older/unreachable server may not serve this cache endpoint. Keep the
+    // original rate-limit report in that case and never trigger a live refresh.
+    const timeout = Math.max(1, Math.trunc(Math.min(Number(globalOpts.timeout) || 2_000, 2_000)));
+    const response = await apiFetch("/api/usage/provider-limits", {
+      // Unlike apiFetch's header timeout, this signal also covers response.json().
+      signal: AbortSignal.timeout(timeout),
+      timeout: 0, // Disable only the redundant header timer; apiFetch keeps the caller signal.
+      retry: false,
+      redirect: "error",
+      acceptNotOk: true,
+    });
+    if (!response.ok) return new Map();
+    const caches = (await response.json())?.caches;
+    if (!caches || typeof caches !== "object" || Array.isArray(caches)) return new Map();
+    const now = Date.now();
+    return new Map(
+      eligible.flatMap(({ connectionId }) => {
+        if (!Object.hasOwn(caches, connectionId)) return [];
+        const quotas = caches[connectionId]?.quotas;
+        const windows = OPENCODE_GO_WINDOWS.flatMap((window) =>
+          readOpenCodeGoWindow(window, quotas?.[window], now)
+        );
+        return windows.length > 0 ? [[connectionId, windows]] : [];
+      })
+    );
+  } catch {
+    return new Map();
   }
-  if (!globalOpts.quiet) process.stdout.write(`Budget reset: ${scope ?? "global"}\n`);
 }
 
 export async function runUsageQuota(opts, cmd) {
@@ -195,23 +363,24 @@ export async function runUsageQuota(opts, cmd) {
   if (opts.check) p.set("check", "true");
   const res = await fetchOrExit(`/api/usage/quota?${p}`, globalOpts);
   const data = await res.json();
-  const rows = toArray(data.providers ?? data.data ?? (Array.isArray(data) ? data : [])).map(
-    (r) => ({
-      provider: r.provider ?? r.providerId ?? "",
-      limit: r.limit ?? r.quota ?? r.maxTokens ?? null,
-      used: r.used ?? r.tokensUsed ?? null,
-      remaining: r.remaining ?? r.percentRemaining ?? null,
-      resetAt: r.resetAt ?? r.nextReset ?? null,
-      state:
-        r.state ??
-        (r.percentRemaining == null
-          ? "unknown"
-          : r.percentRemaining > 0
-            ? "available"
-            : "exhausted"),
-    })
-  );
-  emit(rows, globalOpts, quotaSchema);
+  const quotaRows = toArray(data.providers ?? data.data ?? (Array.isArray(data) ? data : []));
+  const subscriptionWindows = await readSubscriptionWindowsByConnection(quotaRows, globalOpts);
+  const rows = quotaRows.map((r) => ({
+    provider: r.provider ?? r.providerId ?? "",
+    limit: r.limit ?? r.quota ?? r.maxTokens ?? null,
+    used: r.used ?? r.tokensUsed ?? null,
+    remaining: r.remaining ?? r.percentRemaining ?? null,
+    resetAt: r.resetAt ?? r.nextReset ?? null,
+    state:
+      r.state ??
+      (r.percentRemaining == null ? "unknown" : r.percentRemaining > 0 ? "available" : "exhausted"),
+    ...(subscriptionWindows.has(r.connectionId)
+      ? { subscriptionWindows: subscriptionWindows.get(r.connectionId) }
+      : {}),
+  }));
+  const columns =
+    subscriptionWindows.size > 0 ? [...quotaSchema, subscriptionQuotaColumn()] : quotaSchema;
+  emit(rows, globalOpts, columns);
 }
 
 export async function runUsageLogs(opts, cmd) {
@@ -231,9 +400,7 @@ export async function runUsageLogs(opts, cmd) {
 
 export async function runUsageUtilization(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const p = new URLSearchParams();
-  if (opts.apiKey) p.set("apiKey", opts.apiKey);
-  const res = await fetchOrExit(`/api/usage/utilization?${p}`, globalOpts);
+  const res = await fetchOrExit("/api/usage/utilization", globalOpts);
   const data = await res.json();
   const rows = Array.isArray(data) ? data : toArray(data.data ?? data.items ?? [data]);
   emit(rows, globalOpts, null);
@@ -308,16 +475,64 @@ function toLogRows(items) {
   }));
 }
 
-function normalizeBudgetRows(data) {
-  const items = toArray(data.budgets ?? data.items ?? (Array.isArray(data) ? data : [data]));
-  return items.map((r) => ({
-    scope: r.scope ?? r.scopeId ?? "global",
-    period: r.period ?? "monthly",
-    limit: r.limit ?? r.amount ?? 0,
-    used: r.used ?? r.spent ?? 0,
-    remaining: r.remaining ?? Math.max(0, (r.limit ?? 0) - (r.used ?? 0)),
-    pct: r.pct ?? (r.limit > 0 ? (r.used ?? 0) / r.limit : 0),
+function toBudgetRows(key, summary) {
+  return toArray(summary?.budgetCheck?.limits).map(({ period, limitUsd, usedUsd }) => ({
+    scope: key.name,
+    apiKeyId: key.id,
+    period,
+    limit: limitUsd,
+    used: usedUsd,
+    remaining: Math.max(0, limitUsd - usedUsd),
+    pct: usedUsd / limitUsd,
   }));
+}
+
+function failInvalidArg(message) {
+  process.stderr.write(`${message}\n`);
+  process.exitCode = EXIT_CODES.INVALID_ARG;
+}
+
+async function fetchApiKeys(globalOpts) {
+  const res = await fetchOrExit("/api/keys", globalOpts);
+  return (await res.json()).keys;
+}
+
+/**
+ * Finds the API key a budget command names, by ID or by name. The server saves a budget
+ * for any ID, so an unknown one has to be refused here: its limit would never apply.
+ */
+async function findBudgetKey(scope, globalOpts) {
+  const keys = await fetchApiKeys(globalOpts);
+  const byId = keys.find((key) => key.id === scope);
+  if (byId) return byId;
+  const byName = keys.filter((key) => key.name === scope);
+  if (byName.length === 1) return byName[0];
+  failInvalidArg(
+    byName.length === 0
+      ? t("usage.budget.unknownKey", { scope })
+      : t("usage.budget.ambiguousKey", { scope, ids: byName.map((key) => key.id).join(", ") })
+  );
+  return null;
+}
+
+async function fetchBudget(apiKeyId, globalOpts) {
+  const params = new URLSearchParams({ apiKeyId });
+  const res = await fetchOrExit(`/api/usage/budget?${params}`, globalOpts);
+  return res.json();
+}
+
+async function saveBudget(body, globalOpts) {
+  const res = await apiFetch("/api/usage/budget", {
+    method: "POST",
+    body,
+    timeout: globalOpts.timeout,
+    acceptNotOk: true,
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    process.stderr.write(`[error] HTTP ${res.status}: ${txt.slice(0, 200)}\n`);
+    process.exit(res.exitCode ?? 1);
+  }
 }
 
 async function fetchOrExit(path, globalOpts) {

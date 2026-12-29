@@ -2,6 +2,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getWebComboTargets } from "@/shared/utils/webComboTargets";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => {
@@ -120,4 +121,20 @@ it("honors hidden operation entries from provider-model settings", async () => {
   const dialog = await render(true);
   expect(dialog.textContent).not.toContain("Serper Search");
   expect(dialog.textContent).toContain("Tavily Search");
+});
+
+it("offers only page extraction for a fetch-only provider", () => {
+  expect(getWebComboTargets("jina-reader")).toEqual([
+    {
+      id: "fetch",
+      name: "Page extraction",
+      apiFormat: "web-fetch",
+      supportedEndpoints: ["web-fetch"],
+    },
+  ]);
+});
+
+it("offers no operation for unknown or inherited registry keys", () => {
+  expect(getWebComboTargets("missing-provider")).toEqual([]);
+  expect(getWebComboTargets("constructor")).toEqual([]);
 });

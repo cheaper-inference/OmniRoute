@@ -58,6 +58,8 @@ const metricsTableEmpty = ({ shadow, now, runUrl = null }) => [
   "| Approval → merge, median | — |",
   "| Approval → merge, p90 | — |",
   "",
+  "Root hint (shadow): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed",
+  "",
   FOOTER_NOTE,
   `<sub>Last change: ${now}${runUrl ? ` · [run](${runUrl})` : ""}</sub>`,
   "",
@@ -1406,14 +1408,12 @@ test("off: the dashboard prints no preflight line, whatever the state still hold
 
 test("Metrics: one Preflight line from preflightStats, marked (shadow) in shadow", () => {
   const counts = "37 run · 35 green · 1 red · 1 infra · 0 false red · 1 caught · 0 missed";
-  assert.equal(
-    sectionOf(render(pfState(), withPreflight("shadow")), "Metrics").at(-3),
-    `Preflight (shadow) since 2026-12-08: ${counts}`
-  );
-  assert.equal(
-    sectionOf(render(pfState(), withPreflight(true)), "Metrics").at(-3),
-    `Preflight since 2026-12-08: ${counts}`
-  );
+  const preflightLines = (enabled) =>
+    sectionOf(render(pfState(), withPreflight(enabled)), "Metrics").filter((line) =>
+      line.startsWith("Preflight")
+    );
+  assert.deepEqual(preflightLines("shadow"), [`Preflight (shadow) since 2026-12-08: ${counts}`]);
+  assert.deepEqual(preflightLines(true), [`Preflight since 2026-12-08: ${counts}`]);
   // Nothing counted yet: no line, and the section is today's.
   assert.deepEqual(
     sectionOf(render(state(), withPreflight(true)), "Metrics"),
@@ -1529,4 +1529,58 @@ test("a queue whose labeled PRs all wait on a preflight is not stalled", () => {
     ),
     body
   );
+});
+
+test("the shipped config prints the root hint metrics line in shadow", () => {
+  const metrics = sectionOf(render(state(), config), "Metrics");
+  assert.deepEqual(
+    metrics.filter((line) => line.startsWith("Root hint")),
+    ["Root hint (shadow): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed"]
+  );
+});
+
+test("Metrics: root hint counts are shown only with rootHint enabled", () => {
+  const st = state({
+    rootHintStats: {
+      since: "2026-12-10T00:00:00.000Z",
+      reds: 4,
+      hinted: 3,
+      culpritNamed: 4,
+      culpritUnnamed: 0,
+      namedLanded: 1,
+    },
+  });
+  const metrics = (rootHint) =>
+    sectionOf(render(st, { ...live, parallel: { prefixes: 3, rootHint } }), "Metrics");
+  const counts = "4 red · 3 hinted · 4 culprits named · 0 not named · 1 named landed";
+  assert.ok(metrics("shadow").includes(`Root hint (shadow) since 2026-12-10: ${counts}`));
+  assert.ok(metrics(true).includes(`Root hint since 2026-12-10: ${counts}`));
+  for (const mode of [false, undefined])
+    assert.ok(!metrics(mode).some((line) => line.startsWith("Root hint")));
+});
+
+test("In flight shows which PRs the applied root hint named", () => {
+  const input = inFlightInput();
+  const { inFlight: flight } = input.state;
+  const bisect = {
+    rootBatchId: "b6",
+    segments: [flight.prs],
+    rootHint: { named: [13, 14], checks: ["Static"], applied: true },
+  };
+  input.config = { ...live, parallel: { prefixes: 3, rootHint: true } };
+  flight.bisect = bisect;
+  const hintLine = "- Root hint: #13, #14 named";
+  const inFlightSection = () => sectionOf(renderDashboard(input), "In flight");
+  assert.ok(inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = false;
+  assert.ok(!inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = true;
+  input.state.inFlight = null;
+  input.state.round = { startedAt: NOW, segment: flight.prs, probes: [], bisect };
+  assert.ok(inFlightSection().includes(hintLine));
+  delete input.config.parallel.rootHint;
+  assert.ok(!inFlightSection().includes(hintLine));
+  input.config.parallel.rootHint = true;
+  bisect.rootHint.applied = false;
+  assert.ok(!inFlightSection().includes(hintLine));
 });

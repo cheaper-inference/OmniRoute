@@ -192,7 +192,18 @@ function stubCardFetch(mode: "live" | "failing") {
   };
 }
 
-async function renderCardNote(): Promise<{ note: Element | null; cleanup: () => void }> {
+// Unmount inside act, then let React's scheduler run the callback it queued with
+// setImmediate (it reads window.event) before the JSDOM globals are removed.
+// Without this the callback fires after restoreDom() and throws
+// "window is not defined" once the test has ended.
+async function unmountAndDrain(root: ReturnType<typeof createRoot>): Promise<void> {
+  await act(async () => {
+    root.unmount();
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
+async function renderCardNote(): Promise<{ note: Element | null; cleanup: () => Promise<void> }> {
   const restoreDom = installDom();
   const restoreFetch = stubCardFetch("live");
   (globalThis as Record<string, unknown>)["IS_REACT_ACT_ENVIRONMENT"] = true;
@@ -228,9 +239,9 @@ async function renderCardNote(): Promise<{ note: Element | null; cleanup: () => 
   const note = el.querySelector('[data-testid="noauth-free-tier-pause"]');
   return {
     note,
-    cleanup: () => {
+    cleanup: async () => {
       try {
-        root.unmount();
+        await unmountAndDrain(root);
       } finally {
         el.remove();
         restoreFetch();
@@ -258,7 +269,7 @@ test("card renders the pause note for a model pause", async () => {
       "note shows the pause end date"
     );
   } finally {
-    cleanup();
+    await cleanup();
     clearOpencodeFreeTierSkips();
   }
 });
@@ -270,7 +281,7 @@ test("card renders the note for a provider-wide pause", async () => {
     assert.ok(note, "pause note is rendered for a provider-wide pause");
     assert.ok((note?.textContent ?? "").includes("429"), "note shows the refusal motive");
   } finally {
-    cleanup();
+    await cleanup();
     clearOpencodeFreeTierSkips();
   }
 });
@@ -280,7 +291,7 @@ test("card renders no note without a pause", async () => {
   try {
     assert.equal(note, null);
   } finally {
-    cleanup();
+    await cleanup();
     clearOpencodeFreeTierSkips();
   }
 });
@@ -315,7 +326,7 @@ test("card renders no note when the visibility fetch fails", async () => {
     assert.equal(el.querySelector('[data-testid="noauth-free-tier-pause"]'), null);
   } finally {
     try {
-      root.unmount();
+      await unmountAndDrain(root);
     } finally {
       el.remove();
       restoreFetch();

@@ -35,14 +35,15 @@ function timedBlocker(
 /** Independent saved-state gates used by credential selection, never a quota fetch. */
 export function savedRouterBlockers(
   connection: ProviderConnectionView,
-  model: string | null
+  model: string | null,
+  precomputedPeak?: ReturnType<typeof evaluatePeakHourProtection>
 ): QuotaAvailabilityWindow[] {
   const blockers: QuotaAvailabilityWindow[] = [];
   if (connection.provider === "codex" && isCodexChildUnavailable(connection, model))
     blockers.push(
       timedBlocker(model || "codex", getCodexChildCooldown(connection, model), "scopeCooldown")
     );
-  const peak = evaluatePeakHourProtection(connection.providerSpecificData);
+  const peak = precomputedPeak ?? evaluatePeakHourProtection(connection.providerSpecificData);
   if (peak.active) blockers.push(timedBlocker("peakHour", peak.retryAfter, "peakHour"));
   if (isAlibabaModelFreeDrained(connection.provider, connection.providerSpecificData, model))
     blockers.push(timedBlocker(model!, null, "modelLockout"));

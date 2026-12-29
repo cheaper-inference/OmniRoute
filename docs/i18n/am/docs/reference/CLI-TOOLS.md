@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-እያንዳንዱ `--remote <url> --api-key <key>` (የአካባቢውን መሳሪያ ከርቀት OmniRoute ጋር ያዋቅሩ)፣ `--dry-run` (ሳይፃፍ ቅድመ እይታ) እና `--port` ይቀበላል። ያለ ሞዴል ራስ-ግኝት (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) መሳሪያዎች `--model <id>` (እና `--yes` መስተጋብራዊ ላልሆኑ ሩጫዎች) ይወስዳሉ. `setup-5dive` በ `$HOME` ስር የማይጽፈው አንዱ የምግብ አዘገጃጀት መመሪያ ነው፡ የስርወ-ባለቤትነት ማረጋገጫን በ የበረራ አስተናጋጁ ላይ በመፃፍ 5dive agent መርከቦችን ያዋቅራል፣ ስለዚህ በ `sudo` እንደገና ይሰራል እና የራሱ የርቀት ሁነታ የለውም። CLI ለማስጀመር ትክክለኛው ኢንቪ የተከተተ እና ምንም አይነት ውቅረት ያልተጻፈበት፣ አጠቃላይ የሆነውን `omniroute run <target>` ማስጀመሪያን ተጠቀም (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — ኢላማዎች እና ተለዋጭ ስሞች ከ `bin/cli/cli-manifest.mjs` የመጡ ናቸው); የቅርስ በመሳሪያ አስጀማሪዎች `omniroute launch` (Claude Code) እና `omniroute launch-codex` (Codex) ይገኛሉ። Gemini CLI ማስጀመሪያ-ብቻ ነው `omniroute run` ኢላማ ነው ነገር ግን `setup-*`/`configure` የምግብ አሰራር የለውም።
+እያንዳንዱ `--remote <url> --api-key <key>` (የአካባቢውን መሳሪያ ከርቀት OmniRoute ጋር ያዋቅሩ)፣ `--dry-run` (ሳይፃፍ ቅድመ እይታ) እና `--port` ይቀበላል። ያለ ሞዴል ራስ-ግኝት (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) መሳሪያዎች `--model <id>` (እና `--yes` መስተጋብራዊ ላልሆኑ ሩጫዎች) ይወስዳሉ. `setup-5dive` በ `$HOME` ስር የማይጽፈው አንዱ የምግብ አዘገጃጀት መመሪያ ነው፡ የስርወ-ባለቤትነት ማረጋገጫን በ የበረራ አስተናጋጁ ላይ በመፃፍ 5dive agent መርከቦችን ያዋቅራል፣ ስለዚህ በ `sudo` እንደገና ይሰራል እና የራሱ የርቀት ሁነታ የለውም። CLI ለማስጀመር ትክክለኛው ኢንቪ የተከተተ እና ምንም አይነት ውቅረት የሌለበት ውቅር ለመጀመር፣ አጠቃላይ `omniroute run <target>` ማስጀመሪያን ይጠቀሙ (claude ፣ codex ፣ aider ፣ goose ፣ opencode ፣ qwen ፣ gemini ፣ whycodes ፣ omp — ኢላማዎች እና ተለዋጭ ስሞች ከ `bin/cli/cli-manifest.mjs` የመጡ ናቸው)። የቅርስ በመሳሪያ አስጀማሪ `omniroute launch` (Claude ኮድ) እና `omniroute launch-codex` (Codex) ይገኛሉ። Gemini CLI ማስጀመሪያ-ብቻ ነው `omniroute run` ኢላማ ነው ነገር ግን `setup-*`/`configure` የምግብ አሰራር የለውም።
 
-> **ሙሉ ማጣቀሻ፡** ዋናው ጠረጴዛ - እያንዳንዱ ትዕዛዝ የሚጽፈውን, እያንዳንዱን ባንዲራ, አካባቢያዊ vs የርቀት መቆጣጠሪያ እና የትኞቹ መሳሪያዎች `/v1` ቅጥያ ይፈልጋሉ - ይኖራል.** [CLI ውህደቶች](../guides/CLI-INTEGRATIONS.md)** .
+> **ሙሉ ማጣቀሻ፡** ዋናው ሠንጠረዥ — እያንዳንዱ ትዕዛዝ የሚጽፈውን፣ እያንዳንዱ ባንዲራ፣ አካባቢያዊ vs የርቀት መቆጣጠሪያ፣ እና በየትኞቹ መሳሪያዎች የ `/v1` ቅጥያ — ይኖራል** [CLI ውህደቶች](../guides/CLI-INTEGRATIONS.md)** .
 
 ### እነዚህን በእቃ ማጠራቀሚያ ውስጥ ማስኬድ
 
-በ OmniRoute ኮንቴይነር ውስጥ የተተገበረ `setup-*` ትእዛዝ በእቃ መያዣው ቤት ውስጥ ይጽፋል፣ ማንም አስተናጋጅ CLI የማያነብ እና ከእቃ መያዣው ጋር ይጠፋል። OmniRoute ያንን አግኝቶ ከመጻፍ ይልቅ በመመሪያው ከ `2` ይወጣል። ሁለት የሚደገፉ መንገዶች ወደፊት - CLI በአስተናጋጁ ላይ እና `omniroute connect` ወደ መያዣው ላይ ይጫኑት ወይም ኮንግረስ ዲርስን ያስሩ እና `CLI_CONFIG_HOME` ያዘጋጁ (የ `host` ፕሮፋይል ያዘጋጁ)። እያንዳንዱ `setup-*` ትእዛዝ፣ እንዲሁም `omniroute configure` እና `omniroute config set`፣ የመያዣውን የራሱ CLIs ሲያዋቅሩ `--allow-container-write` ይቀበላል እርስዎ በትክክል ለማለት የፈለጉት ነው። `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ለአገልጋዩም እንዲሁ ያደርጋል። [Docker መመሪያን ይመልከቱ → አስተናጋጅ CLI መሳሪያዎችን በማዋቀር ላይ](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ።
+በ OmniRoute ኮንቴይነር ውስጥ የተተገበረ `setup-*` ትእዛዝ በእቃ መያዣው ቤት ውስጥ ይጽፋል፣ ማንም አስተናጋጅ CLI የማያነብ እና ከእቃ መያዣው ጋር ይጠፋል። OmniRoute ያንን አግኝቶ ከመጻፍ ይልቅ በመመሪያው ከ `2` ይወጣል። ሁለት የሚደገፉ መንገዶች ወደፊት — CLI በአስተናጋጁ ላይ እና `omniroute connect` ወደ መያዣው ላይ ይጫኑት ወይም config dirsን ያስሩ እና `CLI_CONFIG_HOME` (የ `host` ፕሮፋይሉን ያዘጋጁ)። እያንዳንዱ `setup-*` ትዕዛዝ፣ እንዲሁም `omniroute configure` እና `omniroute config set`፣ የመያዣውን የራሱ CLIs ሲያዋቅሩ `--allow-container-write` ይቀበላል፣ እርስዎ በትክክል ለማለት የፈለጉት ነው። `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ለአገልጋዩም እንዲሁ ያደርጋል። [Docker መመሪያን ይመልከቱ → አስተናጋጅ CLI መሳሪያዎችን በማዋቀር ላይ](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ።
 
-ዳሽቦርዱ** የመጨረሻ ነጥብ ተግብር** (`POST /api/cli-tools/apply`) ተመሳሳይ ጥበቃን ያስፈጽማል፡ በኮንቴይነር ውስጥ ኢላማው ያልተያያዘ ጽሁፍ ከአስተናጋጁ መልስ ይሰጣል**`422`** ከ `containerEphemeralTarget: true` ጋር, ደህንነቱ የተጠበቀ የስህተት ጽሑፍ እና - ለመሳሪያዎች በአስተናጋጅ የምግብ አዘገጃጀት መመሪያ (ክላውድ, ኮዴክስ, ክፍት ኮድ, ክላይን, ኪሎ, ቀጥል) - `hostSetupCommand` (ለምሳሌ `omniroute setup-opencode`) በምትኩ በአስተናጋጁ ላይ እንዲሰራ; ምንም አልተጻፈም. `dryRun: true` በመያዣ ሞድ ውስጥ መስራቱን ይቀጥላል እና ዲስክን ሳይነካ የተቀየረ ቅድመ እይታ + ኢላማ መንገድን ይመልሳል። ቅድመ-ዕይታ ይዘት ለመቅዳት ወይም ለማስመጣት ምስክርነት ያለው ውቅር አይደለም። በአስተናጋጁ ላይ ከመጀመሪያው tool/base URL/API key/model ግብዓቶች ጋር ያመልክቱ ወይም የተጠቆመውን የአስተናጋጅ-ጎን ማዋቀር ትዕዛዙን ይጠቀሙ። ለቅድመ እይታ ራስጌ [CLI ውቅር ደህንነትን](../security/CLI-CONFIGURATION.md) ይመልከቱ እና ውል ይጠይቁ። ይህ ባህሪ ሆን ተብሎ እና በድግግሞሽ የሚጠበቀው በ `tests/unit/api/cli-tools/apply-container-guard.test.ts` - ጠባቂውን በማንሳት 422 ን በጭራሽ "ማስተካከል".
+ዳሽቦርዱ** የመጨረሻ ነጥብ ተግብር** (`POST /api/cli-tools/apply`) ተመሳሳይ ጥበቃን ያስፈጽማል፡ በኮንቴይነር ውስጥ ኢላማው ያልተያያዘ ጽሁፍ ከአስተናጋጁ መልስ ይሰጣል**`422`** ከ `containerEphemeralTarget: true` ጋር ፣ ደህንነቱ የተጠበቀ የስህተት ጽሑፍ እና — ለመሳሪያዎቹ በአስተናጋጅ የምግብ አዘገጃጀት (claude ፣ codex ፣ opencode ፣ cline ፣ kilo ፣ continue) — a `hostSetupCommand` (ለምሳሌ `omniroute setup-opencode`) በምትኩ በአስተናጋጁ ላይ እንዲሰራ; ምንም አልተጻፈም. `dryRun: true` በኮንቴይነር ሞድ ውስጥ መስራቱን ይቀጥላል እና ዲስኩን ሳይነካ የተቀየረ ቅድመ እይታ + ኢላማ መንገድን ይመልሳል። ቅድመ-ዕይታ ይዘት ለመቅዳት ወይም ለማስመጣት ምስክርነት ያለው ውቅር አይደለም። በአስተናጋጁ ላይ ከመጀመሪያው tool/base URL/API key/model ግብዓቶች ጋር ያመልክቱ ወይም የተጠቆመውን የአስተናጋጅ-ጎን ማዋቀር ትዕዛዙን ይጠቀሙ። ለቅድመ እይታ ራስጌ [CLI ውቅር ደህንነትን](../security/CLI-CONFIGURATION.md) ይመልከቱ እና ውል ይጠይቁ። ይህ ባህሪ ሆን ተብሎ እና በድግግሞሽ የሚጠበቀው በ `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ጠባቂውን በማንሳት 422 ፈጽሞ "ማስተካከል" ነው.
 
 ---
 
@@ -328,6 +328,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -437,11 +440,69 @@ EOF
 
 ---
 
+#### ኦ የእኔ ፒ (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ `~/.omp/agent/models.yml` የሚያነብ ተርሚናል ኮድ ማድረጊያ ወኪል ነው። አውቶሜትድ የምግብ አዘገጃጀቱ `omniroute setup-omp` ነው (እንዲሁም እንደ `omniroute configure omp` ሊደረስ ይችላል፣ ይህም በመጀመሪያ ደረጃ ሞዴል መራጭን ይጨምራል)። በ `~/.omp/agent/` ስር ሁለት ፋይሎችን ይጽፋል፡-
+
+- `models.yml` — a `providers.omniroute` block with `api: openai-completions`, `baseUrl` ጨምሮ `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (አካባቢ-ተለዋዋጭ NAME — ቁልፍ እሴቱ በዲስክ ላይ ፈጽሞ አያርፍም) እና የተዋቀረ የግኝት ውቅር ነው፣ ስለዚህ ካታሎግ ሞዴሎች በራስ-ሰር ይታያሉ። ነባር አቅራቢዎች ተጠብቀዋል፣ ቅርስ `models.json` ወደ `models.yml` ይሰደዳል (በፍፁም አልተሸፈነም)፣ እና ሊተነተን የማይችል `models.yml` ከመፃፍ ይልቅ ውድቅ ተደርጓል።
+- `config.yml` — አማራጭ `modelRoles` ውህደት። የሚመርጡት ሚናዎች ብቻ ተጽፈዋል; ያልተመረጡ ሚናዎች እና የማይዛመዱ የቅንጅቶች ቁልፎች ሳይነኩ ይቆያሉ.
+
+**ጫን** (አንድ ምረጥ፤ [ከኦ-my-pi](https://github.com/can1357/oh-my-pi) ኦፊሴላዊ ዘዴዎች)
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+አሥሩ ሚናዎች እና እያንዳንዳቸውን እንዴት እንደሚሰኩ (እሴቶቹ `omniroute/<id>` ከአማራጭ `:thinking` ቅጥያ ጋር፣ `@alias` ማጣቀሻዎች በ YAML ውስጥ ተቀባይነት እና ተጠቅሰዋል)
+
+| ሚና        | ጋር ይሰኩት                                 |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (ወይም `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` የ `--model` ምርጫን በአንድ ማለፊያ ውስጥ ለእያንዳንዱ ሚና ይመድባል። `--dry-run` ሁለቱንም ፋይሎች ሳይጽፍ አስቀድሞ ያሳያል; በጊዜ ማህተም የተደረገ የ `models.yml` (እና ሚናዎች ወደ እሱ ሲዋሃዱ የ `config.yml` ) ምትኬ ይፃፋል (`--no-backup` መርጦ ወጣ)።
+
+**አረጋግጥ፡**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**ሙከራ፡-** `omp -p "reply with the single word OK"` (ወይም `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` በገለልተኛ OMP ቤት ላይ ላለመፃፍ ጅምር)።
+
+**መላ መፈለግ፡-**
+
+- **ጸጥ ያለ ውድቀት;** `models.yml` ልክ ያልሆነ ከሆነ፣ omp አብሮገነብ አቅራቢዎቹን ያለምንም ስህተት ያቆያል — አሂድ `omp models omniroute`; ባዶ ዝርዝር ማለት የ OmniRoute አቅራቢው አልተጫነም ማለት ነው። ለመጠገን `omniroute setup-omp` እንደገና ያሂዱ።
+- `omniroute run omp` የሚበረክት ምንም ነገር አይጽፍም፡ ጊዜያዊ ገለልተኛ OMP ቤትን ይሠራል (በመውጫ ጊዜ ተወግዷል) እና ከልጁ አካባቢ የሚጋጩ `OPENAI_*` / `ANTHROPIC_*` ተለዋዋጮችን ያጸዳል።
+- **ኦምፕ የሚያየው፡-** የግኝት መስተዋቶች OmniRoute's `/v1/models` አንድ ለአንድ፣ስለዚህ `/model` መራጩ እያንዳንዱን ሞዴል አገልጋዩ — ይዘረዝራል image/no-auth ካታሎጎች እና ጥምር ተለዋጭ ስሞችን ይዘረዝራል። ካታሎግ `max_output_tokens` (ለምሳሌ `grok-cli`) የዘለለ ኮምቦዎች እና አቅራቢዎች የኦምፕን ከፍተኛ ውጤት እና የአስተሳሰብ ደረጃዎች ያሳያሉ። ዝርዝሩን በ `omp models find <pattern>` እና በፒን ሚናዎች ማጥበብ; በአቅራቢው የተወሰነ `models:` መሻር አሁንም አንድ በእጅ ካከሉ ይከበራል።
+
+---
+
 #### ፒ ኮድ ማድረጊያ ወኪል
 
-ይፋዊውን የ Pi ኮድ ወኪል ጥቅል በ `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` ይጫኑ። Pi ብጁ አቅራቢዎችን ከ `~/.pi/agent/models.json` ያነባል; አጠቃላይ የወኪሉን ማውጫ ለማንቀሳቀስ `PI_CODING_AGENT_DIR` ያዘጋጁ። ዳሽቦርዱ ያንን መሻር ይከተላል። ፒ ከተበጁ የመጨረሻ ነጥቦች ላይ ሞዴሎችን አያገኝም፣ ስለዚህ OmniRoute የተመረጠውን ሞዴል በ `models[]` ውስጥ Pi's `openai-completions` API እና OmniRoute OpenAI-ተኳሃኝ የሆነውን `/v1` የመጨረሻ ነጥብን በመጠቀም ይጽፋል።
+ይፋዊውን የ Pi ኮድ ወኪል ጥቅል በ `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` ይጫኑ። Pi ብጁ አቅራቢዎችን ከ `~/.pi/agent/models.json` ያነባል; አጠቃላይ የወኪሉን ማውጫ ለማንቀሳቀስ `PI_CODING_AGENT_DIR` ያዘጋጁ። ዳሽቦርዱ ያንን መሻር ይከተላል። Pi ከብጁ የመጨረሻ ነጥቦች ላይ ሞዴሎችን አያገኝም፣ ስለዚህ OmniRoute የተመረጠውን ሞዴል በ `models[]` ውስጥ Pi's `openai-completions` API እና OmniRoute OpenAI-ተኳሃኝ የሆነውን `/v1` የመጨረሻ ነጥብን በመጠቀም ይጽፋል።
 
-ውስጥ**CLI መሳሪያዎች → Pi** ፣ የመጨረሻ ነጥብ ፣ API ቁልፍ እና ሞዴል ይምረጡ ፣ የአቅራቢውን ቅድመ እይታ ይገምግሙ እና ያመልክቱ። ቅድመ እይታው የአቅራቢ ቁራጭ ነው፡ ሌሎች አቅራቢዎች እና ቅንጅቶች ሳይበላሹ እንዲቀጥሉ `providers.omniroute` ወደ ነባሩ `models.json` ያዋህዱ።
+ውስጥ**CLI መሳሪያዎች → Pi** ፣ የመጨረሻ ነጥብ ፣ API ቁልፍ እና ሞዴል ይምረጡ ፣ የአቅራቢውን ቅድመ እይታ ይገምግሙ እና ያመልክቱ። ቅድመ እይታው የአቅራቢ ቁራጭ ነው፡ ሌሎች አቅራቢዎች እና መቼቶች ሳይበላሹ እንዲቀጥሉ `providers.omniroute` ወደ ነባሩ `models.json` ያዋህዱ።
 
 ```json
 {
@@ -464,7 +525,7 @@ EOF
 pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
 ```
 
-ማጣቀሻዎች [፡ የፒ ሞዴሎች እና ብጁ አቅራቢዎች](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md) ፣ [የፒ አካባቢ ተለዋዋጮች](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) ፣ [የፒ ጫን መመሪያዎች](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md) ።
+ማጣቀሻዎች [፡ የ Pi ሞዴሎች እና ብጁ አቅራቢዎች](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md) ፣ [የፒ አካባቢ ተለዋዋጮች](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) ፣ [የ Pi መጫኛ መመሪያዎች](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md) ።
 
 ---
 
@@ -583,196 +644,178 @@ kiro-cli status
 
 ---
 
-## 10. ውስጣዊ OmniRoute CLI
+## 10. የውስጥ OmniRoute CLI
 
-የ`omniroute` ባይነሪ ለሰርቨር የሕይወት ዑደት፣ ማዋቀር፣ ምርመራዎች እና የአቅራቢ አስተዳደር ትዕዛዞችን ይሰጣል። መግቢያ ነጥብ፦ `bin/omniroute.mjs`።
+የ `omniroute` ሁለትዮሽ ለአገልጋይ የህይወት ዑደት፣ ማዋቀር፣ ምርመራ እና የአቅራቢ አስተዳደር ትዕዛዞችን ይሰጣል። የመግቢያ ነጥብ: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # ሰርቨሩን አስጀምር (ነባሪ ፖርት 20128)
-omniroute setup                        # መስተጋብራዊ የማዋቀር አዋቂ
-omniroute doctor                       # ውቅርን፣ DBን፣ ፖርቶችን እና runtimeን ፈትሽ
-omniroute providers list               # የተዋቀሩ የአቅራቢ ግንኙነቶች
-omniroute providers test-all           # እያንዳንዱን ንቁ ግንኙነት ፈትሽ
-omniroute reset-password               # የአስተዳዳሪውን የይለፍ ቃል ዳግም አስጀምር
-omniroute logs                         # የጥያቄ ሎጎችን በቀጥታ አሰራጭ
-omniroute health                       # ዝርዝር የጤና ሁኔታ (breakers፣ cache፣ memory)
-omniroute --version                    # ስሪቱን አትም
-omniroute --help                       # ሁሉንም ትዕዛዞች አሳይ
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### ማዋቀር እና ማስጀመር
 
 ```bash
-omniroute setup                        # መስተጋብራዊ የማዋቀር አዋቂ
-omniroute setup --non-interactive      # የCI/አውቶሜሽን ሁነታ (የአካባቢ ተለዋዋጮችን + flagsን ያነባል)
-omniroute setup --password '<value>'   # የአስተዳዳሪ የይለፍ ቃልን በቀጥታ አዘጋጅ
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # አቅራቢን በአንድ ጊዜ ጨምር እና ፈትሽ
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-ለመስተጋብራዊ ላልሆነ ማዋቀር የሚታወቁ የአካባቢ ተለዋዋጮች፦
+በይነተገናኝ ላልሆነ ማዋቀር የሚታወቁ የአካባቢ ተለዋዋጮች፡-
 
-| ተለዋዋጭ               | ዓላማ                                                           |
-| ------------------- | ------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | የአቅራቢ API ቁልፍ (በCommander `.env()` በኩል ከ`--api-key` ጋር የተያያዘ) |
-| `DATA_DIR`          | የOmniRoute ውሂብ ማውጫን ተካ                                        |
+| ቫር                  | ዓላማ                                                 |
+| ------------------- | --------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | አቅራቢ API ቁልፍ (ከ `--api-key` ጋር የተያያዘ በአዛዥ `.env()`) |
+| `DATA_DIR`          | የ OmniRoute ውሂብ ማውጫውን ይሽሩት                          |
 
-ሁሉም ሌሎች መስተጋብራዊ ያልሆኑ ግብዓቶች እንደ flags ይተላለፋሉ፣ እንደ የአካባቢ ተለዋዋጮች አይደለም፦
-`--password`፣ `--provider`፣ `--provider-name`፣ `--provider-base-url`፣ `--default-model`
-(ከላይ ያሉትን የ`omniroute setup` አማራጮች ይመልከቱ)።
+ሁሉም ሌሎች መስተጋብራዊ ያልሆኑ ግብዓቶች እንደ ባንዲራ ነው የሚተላለፉት እንጂ የአካባቢ ተለዋዋጮች አይደሉም `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (ከላይ ያለውን `omniroute setup` አማራጮችን ይመልከቱ)።
 
 ### ምርመራዎች
 
 ```bash
-omniroute doctor                       # ውቅርን፣ DBን፣ ፖርቶችን፣ runtimeን፣ memoryን እና livenessን ፈትሽ
-omniroute doctor --json                # በማሽን ሊነበብ የሚችል JSON
-omniroute doctor --no-liveness         # የHTTP ጤና መመርመሪያን ዝለል
-omniroute doctor --host 0.0.0.0        # የliveness hostን ተካ
-omniroute doctor --liveness-url <url>  # ሙሉውን የጤና endpoint URL ተካ
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor እነዚህን ፍተሻዎች ያካሂዳል፦ `Config`፣ `Database`፣ `Storage/encryption`፣
-`Port availability`፣ `Node runtime`፣ `Native binary` (better-sqlite3)፣
-`Memory` እና `Server liveness`። ማንኛውም ፍተሻ `fail` ከሆነ ዜሮ ባልሆነ ኮድ ይወጣል።
+ዶክተሩ እነዚህን ቼኮች ያካሂዳል `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3) `Memory`, `Server liveness`. የትኛውም ቼክ `fail` ከሆነ ዜሮ ካልሆነ ይወጣል።
 
 ### የአቅራቢ አስተዳደር
 
 ```bash
-omniroute providers available                       # የOmniRoute አቅራቢ ካታሎግ
-omniroute providers available --search openai       # ካታሎጉን በid/name/alias/category አጣራ
-omniroute providers available --category api-key    # በምድብ አጣራ (api-key፣ oauth፣ free፣ ...)
-omniroute providers available --json                # በማሽን ሊነበብ የሚችል JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # የተዋቀሩ የአቅራቢ ግንኙነቶች
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # አንድ የተዋቀረ ግንኙነትን ፈትሽ
-omniroute providers test-all                        # እያንዳንዱን ንቁ ግንኙነት ፈትሽ
-omniroute providers validate                        # አካባቢያዊ-ብቻ መዋቅራዊ ማረጋገጫ
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # ነባር OAuth ፍሰት
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API-ቀዳሚ ናቸው፤ ስለዚህም
-በንቁው አካባቢያዊ ወይም የርቀት context ላይ ይሰራሉ። የማረጋገጫ መረጃ ግብዓት
-`--credential-stdin` ወይም `--credential-env`ን መጠቀም አለበት፤ `--dry-run --json`
-የተደበቀ መኖር/ቅርጽን ብቻ ሪፖርት ያደርጋል። `providers available` የOmniRoute ካታሎግን ያነባል፤
-`providers list/test/test-all/validate` አካባቢያዊ የSQLite ባህሪያቸውን ይዘው ይቆያሉ እና
-ሰርቨሩ እየሰራ እንዲሆን አይጠይቁም።
+`providers add/import/auth/edit/remove` ኤፒአይ-መጀመሪያ ናቸው እና ስለዚህ ከንቁ አካባቢያዊ ወይም የርቀት አውድ ጋር ይሰራሉ። የምስክር ወረቀት `--credential-stdin` ወይም `--credential-env` መጠቀም አለበት; `--dry-run --json` ሪፖርቶች ብቻ ቀይረዋል presence/shape. `providers available` OmniRoute ካታሎግ ያነባል; `providers list/test/test-all/validate` የአካባቢያቸውን SQLite ባህሪ ይዘው ይቆያሉ እና አገልጋዩ እንዲሰራ አይፈልጉም።
 
-ለብጁ OpenAI-compatible ወይም Anthropic-compatible node፣
-በ`omniroute nodes add` የተመለሰውን node ID በመጠቀም በ`omniroute keys add "$NODE_ID" --stdin`
-የማረጋገጫ መረጃን ከnodeው ጋር ያያይዙ።
-ይህ ለንቁው context የሚሰራ ሰርቨር እና የአስተዳደር ማረጋገጫ ይፈልጋል።
-CLIው `POST /api/providers`ን ይጠቀማል፤ ይህም nodeውን ያረጋግጣል እና የendpoint
-ቅንብሮቹን ወደ ግንኙነቱ ይቀዳል። የጠፋ node፣ የፍቃድ ውድቀት ወይም የማይገኝ
-ሰርቨር አካባቢያዊ fallback የማረጋገጫ መረጃ ሳይፈጥር ስህተት ይመልሳል።
+ለብጁ OpenAI-ተኳሃኝ ወይም አንትሮፖክ-ተኳሃኝ መስቀለኛ መንገድ፣ `omniroute keys add "$NODE_ID" --stdin` በመጠቀም ወደ መስቀለኛ `omniroute nodes add` ከተመለሰው ID ጋር ያያይዙ። ይህ ለገቢር አውድ አሂድ አገልጋይ እና የአስተዳደር ማረጋገጫ ያስፈልገዋል። CLI `POST /api/providers` ይጠቀማል፣ እሱም መስቀለኛ መንገድን የሚያረጋግጥ እና የማለቂያ ነጥብ ቅንብሮቹን ወደ ግንኙነቱ ይቀዳል። የጎደለ መስቀለኛ መንገድ፣ የፈቃድ አለመሳካት ወይም የማይገኝ አገልጋይ የአካባቢ የውድቀት ማረጋገጫ ሳይፈጥር ስሕተቱን ይመልሳል።
 
-`nodes add --base-url` የnode endpointን ያዘጋጃል፤ ይህም በ`OMNIROUTE_BASE_URL`
-ውስጥ ካለው የሰርቨር አድራሻ የተለየ ነው። ለOpenAPI ፋይሎች
-`omniroute openapi dump --format json --out ./openapi.json`ን ይጠቀሙ፤ ዓለም አቀፉ `--output`
-የCLI ማሳያ ቅርጸትን ይመርጣል እንጂ የመድረሻ ፋይል ስምን አይደለም።
+`nodes add --base-url` የመስቀለኛ ጫፍን ያዘጋጃል; `OMNIROUTE_BASE_URL` ውስጥ ካለው የአገልጋይ አድራሻ የተለየ ነው። ለ OpenAPI ፋይሎች, `omniroute openapi dump --format json --out ./openapi.json` ይጠቀሙ; ዓለም አቀፋዊው `--output` የ CLI ማሳያ ቅርጸትን ይመርጣል እንጂ የመድረሻ ፋይል ስም አይደለም።
 
 ### መልሶ ማግኘት እና ዳግም ማስጀመር
 
 ```bash
-omniroute reset-password                # የአስተዳዳሪውን የይለፍ ቃል ዳግም አስጀምር (እንዲሁም፦ omniroute-reset-password)
-omniroute reset-encrypted-columns       # ለተመሰጠሩ የማረጋገጫ መረጃዎች ዳግም ማስጀመሪያ ማስጠንቀቂያ + dry-run አሳይ
-omniroute reset-encrypted-columns --force  # በSQLite ውስጥ ያሉ የተመሰጠሩ የማረጋገጫ መረጃዎችን በእርግጥ null አድርግ
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### የማረጋገጫ መረጃ ወደ ውጭ መላክ (⚠ በጥንቃቄ ይያዙ)
+### ምስክርነት ወደ ውጭ መላክ (⚠ እጀታ በጥንቃቄ)
 
 ```bash
-omniroute auth export                                 # ማስጠንቀቂያ + የማረጋገጫ ደረጃ አሳይ — የDB መዳረሻ የለም
-omniroute auth export --force                          # የሁሉንም ግንኙነቶች ዲክሪፕት የተደረጉ የማረጋገጫ መረጃዎች እንደ JSON ወደ stdout ላክ
-omniroute auth export --force --id <id>                 # የሚዛመደውን ግንኙነት ብቻ ወደ ውጭ ላክ
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> መስመሮችን አውጣ
-omniroute auth export --force --out creds.json           # ወደ ፋይል ጻፍ (በ0600 ፈቃዶች የሚፈጠር)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **በአካባቢያዊ ማሽን ብቻ** የሚሰራ ነው (SQLiteን በቀጥታ ያነባል፤ የHTTP መስመር የለውም)፣ እንዲሁም
-የ**ግልጽ ጽሑፍ** `apiKey`/`accessToken`/`refreshToken`/`idToken` እሴቶችን ሆን ብሎ ያትማል/ይጽፋል — ይህ ባህሪው እንጂ
-ስህተት አይደለም። `--force` ከሌለ ከውሂብ ጎታው ምንም አይነበብም፣ እንዲሁም ምንም ዲክሪፕት አይደረግም። ማንኛውም ግልጽ ጽሑፍ ከመውጣቱ በፊት የማስጠንቀቂያ ሰንደቅ ሁልጊዜ ወደ stderr
-ይታተማል። `STORAGE_ENCRYPTION_KEY` መዋቀር አለበት። ዲክሪፕት ማድረግ ያልተሳካለት መስክ (ጊዜው ያለፈበት ቁልፍ፣ የተበላሸ ciphertext) ሙሉውን export ከማቋረጥ ወይም ዋናውን ስህተት ከማጋለጥ ይልቅ
-`<field>DecryptFailed: true` ተብሎ ሪፖርት ይደረጋል።
+`auth export` ነው።** የአካባቢ-ብቻ** (ቀጥታ SQLite ማንበብ፣ ምንም HTTP መንገድ የለም) እና ሆን ተብሎ prints/writes** ግልጽ ጽሑፍ** `apiKey`/`accessToken`/`refreshToken`/`idToken` እሴቶች — ባህሪው እንጂ ስህተት አይደለም። ከመረጃ ቋቱ ውስጥ ምንም ነገር አይነበብም, እና ምንም ነገር አይፈታም, ያለ `--force`. ማንኛውም ግልጽ ጽሑፍ ከመውጣቱ በፊት የ stderr ማስጠንቀቂያ ባነር ሁልጊዜ ያትማል። ለማቀናበር `STORAGE_ENCRYPTION_KEY` ያስፈልገዋል። ዲክሪፕት ማድረግ የተሳነው መስክ (የቆየ ቁልፍ፣ የተበላሸ የምስጢር ጽሑፍ) ሙሉውን ወደ ውጭ ከመላክ ወይም ዋናውን ስህተት ከማስወገድ ይልቅ `<field>DecryptFailed: true` ተብሎ ሪፖርት ተደርጓል።
 
 ### ሌሎች ንዑስ ትዕዛዞች
 
-በተለየ ሁኔታ ካልተገለጸ በስተቀር፣ እነዚህ እየሰራ ያለ OmniRoute አገልጋይ እንዳለ ይገምታሉ፦
+እነዚህ አሂድ OmniRoute አገልጋይ ያስባሉ፣ በሌላ መልኩ ካልተገለጸ በስተቀር፡-
 
 ```bash
-omniroute status                       # አጠቃላይ የአሂድ ጊዜ ሁኔታ
-omniroute logs                         # የጥያቄ ምዝግቦችን በቀጥታ ያስተላልፉ (--json, --search, --follow)
-omniroute config list                  # የተዋቀሩ CLI መሣሪያዎችን ያሳዩ
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # የሚገኙ አቅራቢዎችን ይዘርዝሩ (የ providers list ተለዋጭ ስም)
-omniroute provider add                 # OmniRouteን በአንድ መሣሪያ ላይ እንደ አቅራቢ ይመዝግቡ
-omniroute keys add | list | remove     # የAPI ቁልፎችን ያስተዳድሩ
-omniroute models [provider]            # ሞዴሎችን ይዘርዝሩ (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # የውቅረት + DB ቅጽበታዊ ቅጂ
-omniroute restore                      # ከቀድሞ ቅጽበታዊ ቅጂ ወደነበረበት ይመልሱ
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # ዝርዝር የጤና ሁኔታ (breakers፣ cache፣ memory)
-omniroute quota                        # የአቅራቢ ኮታ አጠቃቀም
-omniroute cache                        # የcache ሁኔታ
-omniroute cache clear                  # semantic + signature cachesን ያጽዱ
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # የMCP አገልጋይ ሁኔታ / ዳግም ማስጀመር
-omniroute a2a status | card            # የA2A አገልጋይ ሁኔታ / የወኪል ካርድ
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # tunnelsን ያስተዳድሩ (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # የአካባቢ ተለዋዋጮችን ይመርምሩ / ያዋቅሩ (ጊዜያዊ)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # የአቅራቢ ግንኙነት መሠረታዊ ሙከራ
-omniroute update                       # ዝማኔዎችን ይፈትሹ
-omniroute completion                   # የshell completionን ያመንጩ
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### የተለመዱ ፍላጎች
+### የተለመዱ ባንዲራዎች
 
-| ፍላግ                 | መግለጫ                                         |
-| ------------------- | -------------------------------------------- |
-| `--no-open`         | ሲጀመር አሳሹን በራስ-ሰር አይክፈቱ                       |
-| `--port <n>`        | የAPI ወደብን ይቀይሩ (ነባሪ 20128)                   |
-| `--mcp`             | በstdio ላይ እንደ MCP አገልጋይ ያሂዱ (ለIDEዎች)         |
-| `--non-interactive` | የCI ሁነታ (ምንም ጥያቄዎች የሉም፤ ከenv/flags ያነባል)     |
-| `--json`            | በማሽን የሚነበብ JSON ውጤት (doctor፣ providers፣ ወዘተ) |
-| `--help`, `-h`      | ለትዕዛዙ የተወሰነ እገዛ ያሳዩ                          |
-| `--version`, `-v`   | የተጫነውን ስሪት ያትሙ                               |
+| ባንዲራ                | መግለጫ                                    |
+| ------------------- | --------------------------------------- |
+| `--no-open`         | በመነሻ ጊዜ አሳሹን በራስ-ሰር አይክፈቱ               |
+| `--port <n>`        | የ API ወደብን ይሽሩ (ነባሪ 20128)              |
+| `--mcp`             | እንደ MCP አገልጋይ በ stdio (ለ IDEs) ያሂዱ      |
+| `--non-interactive` | CI ሁነታ (ጥያቄዎች የሉም፣ ከ env/flags ይነበባል)   |
+| `--json`            | በማሽን የሚነበብ JSON ውጤት (ዶክተር፣ አቅራቢዎች፣ ወዘተ) |
+| `--help`, `-h`      | ትእዛዝ-ተኮር እገዛን አሳይ                       |
+| `--version`, `-v`   | የተጫነውን ስሪት ያትሙ                          |
 
 ---
 
-## ያሉ API መዳረሻዎች
+## የሚገኙ API የመጨረሻ ነጥቦች
 
-| መዳረሻ                       | መግለጫ                        | የሚያገለግለው                   |
-| -------------------------- | --------------------------- | -------------------------- |
-| `/v1/chat/completions`     | መደበኛ ውይይት (ሁሉም አቅራቢዎች)      | ሁሉም ዘመናዊ መሣሪያዎች            |
-| `/v1/responses`            | Responses API (OpenAI ቅርጸት) | Codex፣ ወኪል-ተኮር የሥራ ፍሰቶች    |
-| `/v1/completions`          | የቆዩ የጽሑፍ ማጠናቀቂያዎች           | `prompt:` የሚጠቀሙ የቆዩ መሣሪያዎች |
-| `/v1/embeddings`           | የጽሑፍ ውክልናዎች                 | RAG፣ ፍለጋ                   |
-| `/v1/images/generations`   | ምስል ማመንጨት                   | GPT-Image፣ Flux፣ ወዘተ.      |
-| `/v1/audio/speech`         | ጽሑፍን ወደ ንግግር መቀየር           | ElevenLabs፣ OpenAI TTS     |
-| `/v1/audio/transcriptions` | ንግግርን ወደ ጽሑፍ መቀየር           | Deepgram፣ AssemblyAI       |
+| የመጨረሻ ነጥብ                  | መግለጫ                   | ተጠቀም ለ                     |
+| -------------------------- | ---------------------- | -------------------------- |
+| `/v1/chat/completions`     | መደበኛ ውይይት (ሁሉም አቅራቢዎች) | ሁሉም ዘመናዊ መሣሪያዎች            |
+| `/v1/responses`            | ምላሾች API (OpenAI ቅርጸት) | Codex, ወኪል የስራ ፍሰቶች        |
+| `/v1/completions`          | የቆየ ጽሑፍ ማጠናቀቅ          | `prompt:` በመጠቀም የቆዩ መሳሪያዎች |
+| `/v1/embeddings`           | የጽሑፍ መክተቻዎች            | RAG, ፍለጋ                   |
+| `/v1/images/generations`   | ምስል ማመንጨት              | GPT-ምስል፣ ፍሉክስ፣ ወዘተ.        |
+| `/v1/audio/speech`         | ጽሑፍ-ወደ-ንግግር            | ElevenLabs, OpenAI TTS     |
+| `/v1/audio/transcriptions` | ንግግር-ወደ-ጽሑፍ            | Deepgram, AssemblyAI       |
 
-ቶከን የተካተተበት OmniRoute URL ያላቸው፣ በቀጥታ ለመለጠፍ ዝግጁ የሆኑ ምሳሌዎች፦
+ለመለጠፍ ዝግጁ የሆኑ ምሳሌዎችን URLOmniRoute
 
 ```txt
-የቶከን ምሳሌ፦ sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-መደበኛ OpenAI መሠረት፦ http://localhost:20128/v1
-የVS Code ሞዴሎች፦ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-የVS Code ውይይት፦ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-የVS Code ምላሾች፦ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-የOllama መለያዎች፦ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-የOllama ውይይት፦ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

@@ -64,6 +64,15 @@ rules:
     # artifacts. workflow_dispatch and DEPLOY_ENABLED remain operator controls.
     # Keep this one event-specific exception under release review.
     #
+    # digitalocean-marketplace.yml runs automatically only after a successful
+    # Publish to Docker Hub run from this repository on push or release with
+    # head_branch v*. It checks out the default branch with persist-credentials:
+    # false and neither checks out the triggering run's code nor downloads its
+    # artifacts. Scripts receive event data only through env. Automatic runs
+    # require the repository variable DO_MARKETPLACE_AUTO to be build or submit.
+    # The token lives in the digitalocean-marketplace environment.
+    # Accepted risk, re-review at the next release cycle (added 2026-12-09).
+    #
     # omni-queue.yml (the omni-queue merge queue) uses `pull_request_target`
     # (labeled/unlabeled/synchronize/closed) and `workflow_run` (CI / Quality Gates
     # completed on omni-queue/**) only to bind label approvals and to wake its tick.
@@ -88,4 +97,5 @@ rules:
     # Accepted risk, re-review at the next release cycle (added 2026-11-13).
     ignore:
       - deploy-vps.yml
+      - digitalocean-marketplace.yml
       - omni-queue.yml

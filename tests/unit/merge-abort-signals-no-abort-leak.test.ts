@@ -63,3 +63,35 @@ test("unpinned merge of an already aborted input is aborted with its reason and 
   assert.equal(merged.reason, reason);
   assert.equal(listenerCount(secondary.signal), 0);
 });
+
+test("unpinned merge keeps the first reason when an abort listener cancels the other input", () => {
+  const primary = new AbortController();
+  const secondary = new AbortController();
+  const merged = mergeAbortSignalsUnpinned(primary.signal, secondary.signal);
+  const reason = new Error("client disconnected");
+  const cleanup = new Error("stop deadline timer");
+  let events = 0;
+  merged.addEventListener("abort", () => {
+    events++;
+    secondary.abort(cleanup);
+  });
+
+  primary.abort(reason);
+
+  assert.equal(events, 1);
+  assert.equal(secondary.signal.reason, cleanup);
+  assert.equal(merged.reason, reason);
+  assert.equal(listenerCount(primary.signal), 0);
+  assert.equal(listenerCount(secondary.signal), 0);
+});
+
+test("unpinned merge observes an expired secondary deadline without subscribing to the client", () => {
+  const client = new AbortController();
+  const reason = new Error("deadline expired");
+  const merged = mergeAbortSignalsUnpinned(client.signal, AbortSignal.abort(reason));
+
+  assert.equal(merged.aborted, true);
+  assert.equal(merged.reason, reason);
+  assert.equal(listenerCount(client.signal), 0);
+  assert.equal(client.signal.aborted, false);
+});

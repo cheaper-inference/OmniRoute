@@ -124,47 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts`-ն օգտագործում է **`@ngrok/ngrok` SDK**-ն (գործընթացի ներսում՝ առանց CLI ենթագործընթացի)։ Բնիկ մոդուլը հետաձգված կերպով ներմուծվում է առաջին գործարկման ժամանակ, որպեսզի նախապես կառուցված երկուական ֆայլեր չունեցող հարթակներում հավելվածը մեկնարկի պահին չխափանվի։
+`src/lib/ngrokTunnel.ts` օգտագործում է**`@ngrok/ngrok` SDK** (ընթացքում, ոչ CLI ենթագործընթաց): Մայրենի մոդուլը ծուլորեն ներմուծվում է առաջին իսկ մեկնարկից, այնպես որ պլատֆորմները առանց նախապես կառուցված երկուականների չեն խախտում հավելվածը բեռնման ժամանակ:
 
-### Նախապայմաններ
+### Նախադրյալներ
 
-1. Գրանցվեք <https://ngrok.com> կայքում։
-2. Պատճենեք ձեր authtoken-ը ngrok-ի կառավարման վահանակից։
-3. Տրամադրեք այն հետևյալ եղանակներից որևէ մեկով՝
+1. Գրանցվեք <https://ngrok.com> ում:
+2. Պատճենեք ձեր ինքնորոշումը ngrok վահանակից:
+3. Տրամադրել այն կամ միջոցով՝
    - `.env`՝ `NGROK_AUTHTOKEN=<token>`, կամ
-   - կառավարման վահանակ՝ **Settings → Tunnels → ngrok**, կամ
-   - REST հարցման մարմին (մեկանգամյա)՝ `{"action":"enable","authToken":"<token>"}`։
+   - Վահանակ.** Կարգավորումներ → Թունելներ → ngrok** , կամ
+   - REST մարմին (մեկ կրակոց). `{"action":"enable","authToken":"<token>"}`, ընդունվում է միայն այս մեքենայից կամ նրա տեղական ցանցից (loopback կամ մասնավոր LAN, երբեք հակադարձ պրոքսիի միջոցով): Հեռավոր վահանակը թույլ է տալիս թունելը սերվերի `NGROK_AUTHTOKEN` ով:
 
-Եթե ոչ մեկը կարգավորված չէ, կարգավիճակը վերադարձնում է `phase: "needs_auth"`։
+Եթե ոչ մեկը կազմաձևված չէ, ապա կարգավիճակը վերադարձնում է `phase: "needs_auth"`:
 
-### Միացում / անջատում REST-ի միջոցով
+### Միացնել / անջատել REST միջոցով
 
 ```bash
-# Միացնել (օգտագործում է միջավայրի NGROK_AUTHTOKEN-ը)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Միացնել՝ նշելով թոքենը հարցման մեջ
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Կարգավիճակ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Անջատել
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Պատասխանը ներառում է հատկացված `publicUrl`-ը (օրինակ՝
-`https://abcd-1234.ngrok-free.app`)։ Հատուկ դոմենները, տարածաշրջանները և քաղաքականության կանոնները պետք է կարգավորվեն ngrok-ի կառավարման վահանակում․ OmniRoute-ն ինքնին միայն տեղային թիրախային URL-ն է փոխանցում SDK-ին։
+Պատասխանը ներառում է նշանակված `publicUrl` (օրինակ՝ `https://abcd-1234.ngrok-free.app`): Հատուկ տիրույթները, տարածաշրջանները և քաղաքականության կանոնները պետք է կազմաձևվեն ngrok վահանակի վրա — OmniRoute ն միայն տեղական թիրախը URL է փոխանցում SDK ին:
 
 ## 3. Tailscale Funnel
 
@@ -217,24 +216,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ---------------------------------------------- |
 | `TAILSCALE_BIN` | Վերասահմանել `tailscale` երկուական ֆայլի ուղին |
 
-## Վերջնակետերի ամփոփում
+## Վերջնակետի ամփոփում
 
-| Վերջնակետ                             | Մեթոդ  | Մարմին                              | Նույնականացում |
-| ------------------------------------- | ------ | ----------------------------------- | -------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | կառավարում     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | կառավարում     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | կառավարում     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | կառավարում     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | կառավարում     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | կառավարում     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | կառավարում     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | կառավարում     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | կառավարում     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | կառավարում     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | կառավարում     |
+| Վերջնակետ                             | Մեթոդ  | Մարմին                              | Հաստատություն |
+| ------------------------------------- | ------ | ----------------------------------- | ------------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | կառավարում    |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | կառավարում    |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | կառավարում    |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | կառավարում    |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | կառավարում    |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | կառավարում    |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | կառավարում    |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | կառավարում    |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | կառավարում    |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | կառավարում    |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | կառավարում    |
 
-Կենտրոնական `/api/settings/tunnels` վերջնակետ չկա. յուրաքանչյուր հետին համակարգ
-անկախ է։
+Չկա կենտրոնական `/api/settings/tunnels` վերջնակետ — յուրաքանչյուր հետնամաս անկախ է:
+
+ngrok `POST` ն մարմնի մեջ `authToken` է ընդունում միայն loopback-ից կամ մասնավոր LAN ից; հեռավոր զանգահարողը ստանում է `403` և միացնում է թունելը սերվերի `NGROK_AUTHTOKEN` ով:
 
 ## OAuth-ի հետադարձ կանչի նկատառումներ
 
@@ -272,37 +272,29 @@ NEXT_PUBLIC_BASE_URL=https://<ձեր-թունելի-հոսթը>
 հետին համակարգի գործարկումը թույլատրված է. OmniRoute-ը յուրաքանչյուրին կհետևի
 անկախորեն։
 
-## Խնդիրների վերացում
+## Անսարքությունների վերացում
 
-### «cloudflared-ի երկուական ֆայլը չի գտնվել»
+### «ամպային երկուականը չի գտնվել»
 
-OmniRoute-ն առաջին օգտագործման ժամանակ փորձում է այն ավտոմատ տեղադրել։ Եթե տեղադրումն արգելափակված է
-(սահմանափակ ցանց, GitHub-ի հասանելիության բացակայություն), ձեռքով ներբեռնեք `cloudflared`-ը
-<https://github.com/cloudflare/cloudflared/releases> հասցեից և սահմանեք
-`CLOUDFLARED_BIN=/path/to/cloudflared`։
+OmniRoute փորձում է ինքնատեղադրվել առաջին իսկ օգտագործման ժամանակ: Եթե տեղադրումն արգելափակված է (սահմանափակված ցանց, GitHub մուտք չկա), ներբեռնեք `cloudflared` ձեռքով
+<https://github.com/cloudflare/cloudflared/releases> եւ set
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### «ngrok. պահանջվում է authtoken»
+### «ngrok. պահանջվում է ինքնորոշում»
 
-`phase: "needs_auth"`-ը նշանակում է, որ authtoken չի գտնվել։ Սահմանեք `NGROK_AUTHTOKEN`-ը
-`.env`-ում, կազմաձևեք այն կառավարման վահանակի միջոցով կամ փոխանցեք `authToken`-ը ակտիվացման POST
-հարցման մարմնում։
+`phase: "needs_auth"` նշանակում է, որ ոչ մի ինքնորոշում չի գտնվել: Սահմանեք `NGROK_AUTHTOKEN` `.env` ում, կարգավորեք այն վահանակի միջոցով կամ այս մեքենայից կամ նրա տեղական ցանցից փոխանցեք `authToken` enable POST մարմնի մեջ:
 
-### «tailscale. funnel-ը միացված չէ»
+### «պոչի սանդղակ. ձագարը միացված չէ»
 
-Երբ ակտիվացման պատասխանը պարունակում է `funnelNotEnabled: true`, Funnel-ն անջատված է
-ձեր tailnet-ի համար։ Բացեք վերադարձված `enableUrl`-ը (կամ ադմինիստրատորի վահանակի հնարավորությունների
-էջը) և միացրեք Funnel-ը։
+Երբ միացման պատասխանը ներառում է `funnelNotEnabled: true`, Funnel-ն անջատված է ձեր tailnet-ի համար: Բացեք վերադարձված `enableUrl` (կամ ադմինիստրատորի վահանակի առանձնահատկությունների էջը) և միացրեք Funnel-ը:
 
-### Թունելի URL-ի փոփոխությունները խափանում են OAuth-ը
+### Թունելի URL փոփոխությունները կոտրել OAuth
 
-Օգտագործեք ամրագրված տիրույթով ngrok-ը կամ Tailscale Funnel-ը (երկուսն էլ կայուն են յուրաքանչյուր հանգույցի համար)։
-Cloudflare Quick Tunnel-ի թունելներն իրենց կառուցվածքով ժամանակավոր են և խորհուրդ չեն տրվում
-երկարաժամկետ OAuth հետադարձ կանչերի համար։
+Օգտագործեք ngrok վերապահված տիրույթով կամ Tailscale ձագարով (երկուսն էլ կայուն յուրաքանչյուր հանգույցի համար): Cloudflare Արագ թունելները նախագծով անցողիկ են և խորհուրդ չեն տրվում երկարատև OAuth հետ կանչերի համար:
 
-### Linux/macOS-ում Tailscale-ի թույլտվության մերժում
+### Linux/macOS Tailscale թույլտվությունը մերժվել է
 
-`tailscaled`-ին անհրաժեշտ են root-ի իրավունքներ։ Համապատասխան POST վերջնակետին փոխանցեք `sudoPassword`-ը,
-կամ ինքներդ գործարկեք դեյմոնը (`sudo systemctl start tailscaled`)։
+`tailscaled` արմատ է պետք: Տրամադրեք `sudoPassword` համապատասխան POST վերջնակետին կամ գործարկեք դեյմոնը ինքներդ (`sudo systemctl start tailscaled`):
 
 ## Տես նաև
 

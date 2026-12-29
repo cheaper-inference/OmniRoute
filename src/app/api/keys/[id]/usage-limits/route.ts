@@ -15,9 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Key not found" }, { status: 404 });
     }
 
-    const status = await getApiKeyUsageLimitStatus({
-      id: key.id,
-      allowedConnections: Array.isArray(key.allowedConnections) ? key.allowedConnections : [],
+    const limits = {
       usageLimitEnabled: key.usageLimitEnabled === true,
       dailyUsageLimitUsd:
         typeof key.dailyUsageLimitUsd === "number" ? key.dailyUsageLimitUsd : null,
@@ -25,19 +23,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         typeof key.weeklyUsageLimitUsd === "number" ? key.weeklyUsageLimitUsd : null,
       fiveHourUsageLimitUsd:
         typeof key.fiveHourUsageLimitUsd === "number" ? key.fiveHourUsageLimitUsd : null,
+    };
+
+    const status = await getApiKeyUsageLimitStatus({
+      id: key.id,
+      allowedConnections: Array.isArray(key.allowedConnections) ? key.allowedConnections : [],
+      ...limits,
     });
 
     return NextResponse.json({
       key: {
         id: key.id,
         name: typeof key.name === "string" ? key.name : "",
-        usageLimitEnabled: key.usageLimitEnabled === true,
-        dailyUsageLimitUsd:
-          typeof key.dailyUsageLimitUsd === "number" ? key.dailyUsageLimitUsd : null,
-        weeklyUsageLimitUsd:
-          typeof key.weeklyUsageLimitUsd === "number" ? key.weeklyUsageLimitUsd : null,
-        fiveHourUsageLimitUsd:
-          typeof key.fiveHourUsageLimitUsd === "number" ? key.fiveHourUsageLimitUsd : null,
+        ...limits,
       },
       status,
     });

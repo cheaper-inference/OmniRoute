@@ -415,61 +415,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensitätsstufen (v3.8.16+)
+## Intensitätsstufen (v3.8.16 +)
 
-RTK unterstützt **3 Intensitätsstufen**, die einen Kompromiss zwischen **Kompressionsaggressivität** und **Sicherheit** eingehen. Die Stufe wird über `config.intensity` in der Engine-Konfiguration festgelegt.
+RTK unterstützt** 3 Intensitätsstufen** dieser Kompromiss zwischen** Kompressionsaggressivität** Und** Sicherheit** . Der Level wird über `config.intensity` in der Engine-Konfiguration eingestellt.
 
-### Die 3 Stufen
+### Die 3 Ebenen
 
-| Stufe                 | Kürzungsschwelle        | Token-Einsparung | Risiko       | Am besten für                        |
-| --------------------- | ----------------------- | ---------------- | ------------ | ------------------------------------ |
-| `minimal`             | 24 Zeilen pro Abschnitt | ~20-40%          | Sehr niedrig | Produktion mit kritischem Kontext    |
-| `standard` (Standard) | 24 Zeilen pro Abschnitt | ~50-70%          | Niedrig      | Tägliche Coding-Sitzungen            |
-| `aggressive`          | 16 Zeilen pro Abschnitt | ~70-90%          | Mittel       | Lange Sitzungen, maximale Einsparung |
+| Ebene                 | Linienbudget (`maxLinesPerResult` x)              | Kopf/Schwanz behalten | Token-Einsparungen | Risiko       | Am besten für                       |
+| --------------------- | ------------------------------------------------- | --------------------- | ------------------ | ------------ | ----------------------------------- |
+| `minimal`             | x1,5 (180 Zeilen bei der Standardeinstellung 120) | 24 / 24               | ~20-40%            | Sehr niedrig | Produktion mit kritischem Kontext   |
+| `standard` (Standard) | x1 (120 Zeilen)                                   | 24 / 24               | ~50-70%            | Niedrig      | Tägliche Codierungssitzungen        |
+| `aggressive`          | x0,5 (60 Zeilen)                                  | 16 / 16               | ~70-90%            | Medium       | Lange Sitzungen, maximale Ersparnis |
+
+Die Intensität skaliert nur die**line/char Budget** . Es handelt sich nicht um einen Sicherheitsschalter: Jede Filterstufe läuft auf jeder Ebene, sodass `minimal` immer noch die Zeilen mit `dropPatterns` Übereinstimmung eines Filters löscht und weiterhin seinen `includePatterns` anwendet.
 
 ### Wo die Kürzung stattfindet
 
-Die Kürzungsschwelle wirkt sich auf `lineFilter.ts` aus:
+Das Budget wird in `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) berechnet, am Anrufstandort auf `maxLinesPerResult` / `maxCharsPerResult` skaliert (`index.ts:369-374`) und durch `smartTruncate()` (`engines/rtk/smartTruncate.ts`) durchgesetzt:
 
 ```ts
-// Aus open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Sowohl der **Anfang** als auch das **Ende** jedes Abschnitts bleiben erhalten; der mittlere Inhalt wird verworfen, sobald die Kürzung greift.
+Sowohl die** Kopf** Und** Schwanz** jedes Abschnitts bleiben erhalten; Der mittlere Inhalt wird gelöscht, wenn die Kürzung einsetzt. Schweregradzeilen und Zeilen, die mit der `preserve.*Patterns` eines Filters übereinstimmen, werden außerhalb dieser Slices gehalten, und die `[rtk:truncated N lines]` Markierung wird nach der char-Übergabe neu gezählt, sodass die Zahl im Text immer mit dem übereinstimmt, was fehlt.
 
-### Was erhalten bleibt und was entfernt wird
+### Was bleibt vs. was gestrichen wird
 
-| Inhalt                         | minimal            | standard           | aggressive         |
-| ------------------------------ | ------------------ | ------------------ | ------------------ |
-| Fehler / Stacktraces           | ✅ erhalten        | ✅ erhalten        | ✅ erhalten        |
-| Testfehlschläge                | ✅ erhalten        | ✅ erhalten        | ✅ erhalten        |
-| Build-Fehler                   | ✅ erhalten        | ✅ erhalten        | ✅ erhalten        |
-| Bestandene Tests (ausführlich) | ✅ erhalten        | 🟡 zusammengefasst | 🟡 zusammengefasst |
-| Routineausgaben (Info-Logs)    | 🟡 zusammengefasst | 🟡 zusammengefasst | ❌ verworfen       |
-| Fortschrittsbalken             | 🟡 zusammengefasst | ❌ verworfen       | ❌ verworfen       |
-| Banner / ASCII-Art             | 🟡 zusammengefasst | ❌ verworfen       | ❌ verworfen       |
+| Inhalt                          | minimal                  | Standard                 | aggressiv                |
+| ------------------------------- | ------------------------ | ------------------------ | ------------------------ |
+| Fehler/Stacktraces              | ✅ erhalten              | ✅ erhalten              | ✅ erhalten              |
+| Testfehler                      | ✅ erhalten              | ✅ erhalten              | ✅ erhalten              |
+| Build-Fehler                    | ✅ erhalten              | ✅ erhalten              | ✅ erhalten              |
+| Test besteht (ausführlich)      | ✅ erhalten              | 🟡 ist zusammengebrochen | 🟡 ist zusammengebrochen |
+| Routineausgabe (Infoprotokolle) | 🟡 ist zusammengebrochen | 🟡 ist zusammengebrochen | ❌ ist gefallen          |
+| Fortschrittsbalken              | 🟡 ist zusammengebrochen | ❌ ist gefallen          | ❌ ist gefallen          |
+| Banner / ASCII -Kunst           | 🟡 ist zusammengebrochen | ❌ ist gefallen          | ❌ ist gefallen          |
+
+### Garantien der Linienstufen
+
+- **Ergebnislinien überleben.** Eine Exit-Status-Zeile (`exit code 0` / `exit code 1`), ein Status-Token in Großbuchstaben wie diejenigen, die Skripte bei einer bestandenen Prüfung ausgeben, und die eigenen `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` -Marker der Pipeline sind von `dropPatterns` ausgenommen, werden immer von `includePatterns` aufbewahrt und niemals reduziert (`severityVocabulary.ts:isOutcomeLine`, aufgerufen von `lineFilter.ts`). Ausführliche pro-Test-Zeilen (eine pro-Test-Zeile, die mit `ok` endet, oder eine `PASS` -Zeile, die eine Testdatei benennt) können weiterhin gelöscht werden: Dafür sind die jest/cargo -Include-Listen gedacht.
+- **Ein Filter kann Zeilen nur löschen, wenn sein Befehl bestätigt wird.** Die Filterauswahl greift auch auf das eigene `match.patterns` des Filters zurück, und ein Inhaltstreffer ist das Vertrauen `0.25`. Die Zeilenlöschstufen (`includePatterns` / `dropPatterns` / `collapsePatterns`) erfordern daher die Detektorkonfidenz `>= 0.5` oder das filtereigene `commands` Muster, das mit dem erkannten Befehl (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`) übereinstimmt. Bei schwächeren Beweisen trägt der Filter immer noch seine preserve/priority Muster bei, er kann einfach nichts löschen.
+- **Ergebnisse aus mehreren Dateien werden pro Datei eliminiert.** Ein Tool-Ergebnis, das mehrere Dateien (`--- path ---`, `=== path ===`, `<file path=...>`) verkettet, wird in Segmente aufgeteilt und jedes behält seinen eigenen Header sowie einen Teil seines eigenen Inhalts, jedes mit seiner eigenen Drop-Anzahl (`smartTruncate.ts:splitFileSegments`). Weniger als zwei Header bedeuten, dass keine Aufteilung erfolgt, sodass der Lesevorgang einer einzelnen Datei nie umgestaltet wird.
+- **Ein Nicht-Shell-Lesevorgang ist nicht auf einen Content-Detector-Treffer begrenzt.** Für Tools `read`/`glob`/`grep` -Stil benötigt eine Klassifizierung zwei ausgerichtete Inhaltsmuster, bevor die generische line/char Obergrenze angewendet wird (`index.ts:isDocumentLikeRead`).
 
 ### Die richtige Intensität wählen
 
 ```
-                  Ist ein Kontextverlust katastrophal?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     JA         NEIN       UNSICHER
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │    Wie kritisch ist  Zuerst `standard`
-      │    der Durchsatz?    testen (funktioniert
-      │           │          in 80 % der Fälle)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │   NIEDRIG    HOCH
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -492,11 +502,9 @@ Sowohl der **Anfang** als auch das **Ende** jedes Abschnitts bleiben erhalten; d
 }
 ```
 
-**Programmgesteuert**:
+**Programmatisch** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ist eine
-`CompressionEngine` und besitzt keine `updateConfig`-Methode. Aktualisieren Sie
-die Konfiguration einer Engine stattdessen über den Registry-Helper:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ist ein `CompressionEngine` und hat keine `updateConfig` Methode. Aktualisieren Sie stattdessen die Konfiguration einer Engine über den Registrierungsassistenten:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -504,9 +512,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Die Wirkung überprüfen
+### Überprüfung der Wirkung
 
-Verwenden Sie das **Verify Gate** (siehe unten), um zu bestätigen, dass Ihr Filter bei der gewählten Intensität sicher ist:
+Benutzen Sie die** Tor überprüfen** (siehe unten), um zu bestätigen, dass Ihr Filter bei der von Ihnen gewählten Intensität sicher ist:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -519,57 +527,57 @@ if (!result.passed) {
 
 ---
 
-## Entwicklung benutzerdefinierter Filter (v3.8.16+)
+## Benutzerdefinierte Filterentwicklung (v3.8.16 +)
 
-Das Verzeichnis `engines/rtk/filters/` enthält **49+ integrierte Filter-JSON-Dateien**. Sie können eigene Filter hinzufügen, um die Ausgabe benutzerdefinierter Tools zu komprimieren, die von den Standardfiltern nicht abgedeckt werden.
+Das `engines/rtk/filters/` Verzeichnis enthält** 49 integrierte + -Filter für JSON Dateien** . Sie können Ihre eigenen hinzufügen, um die Ausgabe von benutzerdefinierten Tools zu komprimieren, die nicht durch die Standardeinstellungen abgedeckt sind.
 
 ### Filterschema (Zod)
 
 ```ts
 {
-  "id": "string",                      // Erforderlich. Filterkennung (Kebab-Case, z. B. "python-traceback")
-  "label": "string",                   // Erforderlich. Benutzerfreundlicher Filtername
-  "description": "string",             // Optional (Standard: ""). Kurzbeschreibung der Filterfunktion
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Optional (0–100, Standard: 50). Ausführungsreihenfolge (höher = zuerst)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Abzugleichende Befehlsnamen (z. B. "python", "pytest")
-    "patterns": ["string"],            // Reguläre Ausdrücke zum Abgleichen der Ausgabe
-    "outputTypes": ["string"]          // Erkannte Ausgabeklassen (z. B. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Optional (Standard: false). ANSI-Farbcodes entfernen
-    "replace": [                       // Such-und-Ersetzungs-Regeln (Standard: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Bei Musterübereinstimmung vorzeitig beenden (Standard: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Überspringen, wenn dieses Muster übereinstimmt
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Beizubehaltende Zeilen (reguläre Ausdrücke, Standard: [])
-    "dropPatterns": ["string"],        // Zu verwerfende Zeilen (reguläre Ausdrücke, Standard: [])
-    "collapsePatterns": ["string"],    // Auf ein einzelnes Vorkommen zu reduzierende Zeilen (Standard: [])
-    "deduplicate": boolean,            // Optional (Standard: false). Doppelte Zeilen entfernen
-    "truncateLineAt": number,          // Optional (Standard: 0). Zeilen auf die maximale Zeichenanzahl kürzen
-    "maxLines": number,                // Optional (Standard: 0). Harte Obergrenze für die Gesamtzahl der Zeilen
-    "headLines": number,               // Optional (Standard: 20). Die ersten N Zeilen der übereinstimmenden Ausgabe beibehalten
-    "tailLines": number,               // Optional (Standard: 20). Die letzten N Zeilen der übereinstimmenden Ausgabe beibehalten
-    "onEmpty": "string",               // Optional (Standard: ""). Ersatzmeldung, falls alle Zeilen herausgefiltert wurden
-    "filterStderr": boolean            // Optional (Standard: false). Auch die stderr-Ausgabe filtern
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Muster, die immer beibehalten werden müssen (Standard: [])
-    "summaryPatterns": ["string"]      // Muster für die abschließende Zusammenfassungszeile (Standard: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Inline-Tests zur Überprüfung (Standard: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Erforderlich. Testname
-      "input": "sample output",        // Erforderlich. Beispiel-Eingabetext
-      "expected": "expected output",   // Erforderlich. Erwartete komprimierte Ausgabe
-      "command": "optional command"    // Optional. Befehlskontext
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
@@ -620,16 +628,16 @@ Das Verzeichnis `engines/rtk/filters/` enthält **49+ integrierte Filter-JSON-Da
 
 ### Laden benutzerdefinierter Filter
 
-Legen Sie die Datei an einem der erkannten Speicherorte ab:
+Platzieren Sie die Datei an einem anerkannten Speicherort:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Benutzerebene
-<project>/.rtk/filters/my-filter.json      # Projektebene
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filter werden beim Start automatisch über `loadRtkFilters()` in `open-sse/services/compression/engines/rtk/filterLoader.ts` geladen. Der Loader erkennt Filter aus folgenden Quellen:
+Filter werden beim Start automatisch über `loadRtkFilters()` in `open-sse/services/compression/engines/rtk/filterLoader.ts` geladen. Der Loader erkennt Filter von:
 
-- Integrierter Katalog: `open-sse/services/compression/engines/rtk/filters/`
+- Eingebauter Katalog: `open-sse/services/compression/engines/rtk/filters/`
 - Benutzerverzeichnis: `~/.omniroute/rtk/filters/`
 - Projektverzeichnis: `<project>/.rtk/filters/`
 
@@ -638,14 +646,14 @@ So laden Sie Filter programmgesteuert:
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Optionen: customFiltersEnabled (Benutzer-/Projektfilter laden, standardmäßig aktiviert),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validierung
 
-Filter werden beim Laden anhand des Zod-Schemas validiert. Ein Filter mit einer ungültigen Struktur kann nicht geladen werden und erzeugt einen protokollierten Fehler:
+Filter werden beim Laden anhand des Zod Schemas validiert. Ein Filter mit fehlerhafter Struktur kann nicht geladen werden und meldet einen Fehler:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -655,37 +663,37 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
 
 Um alle installierten Filter zu validieren, rufen Sie `runRtkFilterTests()` auf, das aus `open-sse/services/compression/engines/rtk/verify.ts` exportiert wird.
 
-### Bewährte Verfahren
+### Best Practices
 
-1. **Immer `tests[]` einschließen** — sie belegen, dass Ihr Filter funktioniert, und verhindern Regressionen
-2. **`matchOutput` für Kurzschlussauswertungen verwenden** — wenn eine einzelne Zeile alles Wesentliche aussagt, ersetzen Sie den gesamten Block
-3. **`keep` gegenüber `strip` bevorzugen** — explizite Regeln nach dem Prinzip „immer beibehalten“ sind sicherer als „immer entfernen“
-4. **Auf allen 3 Intensitätsstufen testen** — `minimal` sollte keine Änderungen bewirken, `aggressive` sollte Fehler weiterhin beibehalten
-5. **Das Feld `unless` verwenden** — sichern Sie Kurzschlussauswertungen mit „nicht auslösen, wenn X vorhanden ist“ ab
+1. **Geben Sie immer `tests[]`** — sie beweisen, dass Ihr Filter funktioniert und verhindern Regressionen
+2. **Bei Kurzschlüssen `matchOutput` verwenden** — Wenn eine einzelne Zeile die Geschichte erzählt, ersetzen Sie den gesamten Block
+3. **Bevorzugen Sie `keep` gegenüber `strip`** Die expliziten — Regeln „Immer beibehalten“ sind sicherer als „Immer entfernen“.
+4. **Testen Sie auf allen 3 Intensitätsstufen** — `minimal` erweitert nur das Zeilenbudget, sodass ein Filter, der zu viel löscht, dort ebenfalls sichtbar ist; `aggressive` sollte weiterhin Fehler bewahren
+5. **Verwenden Sie das `unless` Feld** — Guard-Kurzschlüsse mit „Nicht auslösen, wenn X vorhanden ist“
 
 ---
 
-## Wiederherstellung der Rohausgabe & Verifizierungs-Gate
+## Wiederherstellung der Rohausgabe und Überprüfung des Gates
 
-Wenn RTK die Ausgabe aggressiv komprimiert, können Sie den **ursprünglichen Text wiederherstellen**, um ihn zu debuggen, zu prüfen oder erneut wiederzugeben.
+Wenn RTK die Ausgabe aggressiv komprimiert, können Sie dies tun** den Originaltext wiederherstellen** zum Debuggen, Prüfen oder Wiedergeben.
 
-### Funktionsweise der Wiederherstellung der Rohausgabe
+### So funktioniert die Wiederherstellung der Rohausgabe
 
 ```
-Ursprüngliche Ausgabe (10K Token)
+Original output (10K tokens)
         │
         ▼
-RTK-Komprimierung (mit rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Komprimierte Ausgabe (2K Token)  ──▶ an das LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Ursprüngliche Ausgabe (10K Token) ──▶ in der DB gespeichert
-                                                   (über request_id verknüpft)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Aktivieren der Speicherung von Rohausgaben
+### Aktivieren der Rohausgabespeicherung
 
-**Pro Anfrage** (in der Combo-Konfiguration):
+**Auf Anfrage** (in der Combo-Konfiguration):
 
 ```json
 {
@@ -694,43 +702,42 @@ RTK-Komprimierung (mit rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Begrenzung auf 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Standard**: `rawOutput.enabled: false` (spart Speicherplatz).
+**Standard** : `rawOutput.enabled: false` (spart Speicherplatz).
 
-### Speicherkosten
+### Lagerkosten
 
-| Pro Anfrage                           | Begrenzung auf 1 MB | Begrenzung auf 10 MB |
-| ------------------------------------- | ------------------- | -------------------- |
-| Durchschnittlich komprimierte Ausgabe | ~5KB                | ~5KB                 |
-| Gespeicherte Rohausgabe               | ~50-500KB           | ~500KB-5MB           |
-| Bei 1000 Anfragen/Tag                 | 50-500MB/Tag        | 500MB-5GB/Tag        |
+| Auf Anfrage                            | Maximal 1 MB | Maximal 10 MB |
+| -------------------------------------- | ------------ | ------------- |
+| Durchschnittliche komprimierte Ausgabe | ~ 5 KB       | ~ 5 KB        |
+| Rohausgabe gespeichert                 | ~ 50-500 KB  | ~ 500 KB-5 MB |
+| Mit 1000 requests/day                  | 50-500MB/day | 500MB-5GB/day |
 
-> **Empfehlung**: Aktivieren Sie Rohausgaben nur für **Debugging-Sitzungen** oder **stichprobenartige Audits**, nicht dauerhaft.
+> **Empfehlung** : Nur Rohausgabe aktivieren für** Debugging-Sitzungen** oder** Stichprobenprüfung** , nicht immer eingeschaltet.
 
-### Wiederherstellen des Originals
+### Das Original wiederherstellen
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId aus den Komprimierungsstatistiken
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-Die `pointerId` wird nach der Komprimierung in `CompressionStats.rtkRawOutputPointers[]` zurückgegeben.
-Die Funktionssignatur finden Sie unter `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+Das `pointerId` wird nach der Komprimierung in `CompressionStats.rtkRawOutputPointers[]` zurückgegeben. Siehe `open-sse/services/compression/engines/rtk/rawOutput.ts:102` für die Funktionssignatur.
 
-### Das Verifizierungs-Gate
+### Das Verify Gate
 
-Die **RTK-Filterverifizierung** (`open-sse/services/compression/engines/rtk/verify.ts`) validiert alle Filter anhand ihrer `tests[]` und stellt sicher, dass sie bei allen 3 Intensitätsstufen korrekt funktionieren.
+Der**RTK -Filterüberprüfung** (`open-sse/services/compression/engines/rtk/verify.ts`) validiert alle Filter anhand ihres `tests[]` und stellt sicher, dass das Verhalten auf allen drei Intensitätsstufen korrekt ist.
 
-**Rufen Sie `runRtkFilterTests()` auf**, um die Verifizierung auszuführen:
+**Rufen Sie `runRtkFilterTests()`** So führen Sie die Überprüfung durch:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -750,26 +757,26 @@ if (!result.passed) {
 }
 ```
 
-**Was validiert wird**:
+**Was es bestätigt** :
 
 1. Jeder Filter wird geladen und besteht die Schemavalidierung
-2. Jeder `tests[]`-Eintrag erzeugt die erwartete Ausgabe
-3. Die Intensität `minimal` ist eine No-op-Operation (behält das Original bei und wendet nur strukturelle Filter an)
-4. Die Intensität `aggressive` bewahrt Fehler, fehlgeschlagene Tests und Stacktraces
+2. Jeder `tests[]` Eintrag erzeugt die erwartete Ausgabe
+3. `minimal` Intensität erweitert das Leitungsbudget (x1,5), wendet aber dennoch jede Filterstufe an
+4. `aggressive` Intensität bewahrt Fehler, Testfehler und Stack-Traces
 5. Die komprimierte Ausgabe ist niemals größer als die ursprüngliche Eingabe
 
-- Quelle: `open-sse/services/compression/engines/rtk/` (63 Dateien, ~70KB)
+- Quelle: `open-sse/services/compression/engines/rtk/` (Motormodule plus `filters/`)
 
-- **Vor dem Zusammenführen einer Filteränderung** — stellen Sie stets sicher, dass die Tests erfolgreich sind
-- **Nach einem Upgrade der RTK-Engine** — das Schema könnte sich geändert haben
-- **Regelmäßig im Monitoring** — schützt vor Abweichungen in den Test-Fixtures
-- **Beim Hinzufügen einer neuen Tool-/Befehlsfamilie** — belegt, dass der neue Filter funktioniert
+- **Vor dem Zusammenführen einen Filterwechsel durchführen** — stellt immer sicher, dass die Tests bestanden werden
+- **Nach dem Upgrade RTK Engine** — Schema hat sich möglicherweise geändert
+- **Regelmäßig im Monitoring** — schützt vor Drift in Prüfvorrichtungen
+- **Beim Hinzufügen einer neuen tool/command Familie** — beweist, dass der neue Filter funktioniert
 
 ---
 
 ## Siehe auch
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Vollständiger Überblick über die Komprimierungspipeline
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engine-Registry und integrierte Engines
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Vollständige Übersicht über die Komprimierungspipeline
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engine-Registrierung und integrierte Engines
 - [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Benutzerdefinierte Engines, Sprachpakete, gestapelte Pipelines
-- Quelle: `open-sse/services/compression/engines/rtk/` (63 Dateien, ~70 KB)
+- Quelle: `open-sse/services/compression/engines/rtk/` (Motormodule plus `filters/`)

@@ -265,11 +265,11 @@ Moduły z najwyższej półki, które warto poznać:
 | Ścieżka               | Zamiar                                                                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (dziennikowanie WAL )                                                                                         |
-| `db/migrations/`      | Numerowane, idempotentne migracje `.sql` (236 plików w chwili pisania tego tekstu; numeracja strażników `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Numerowane, idempotentne migracje `.sql` (281 plików w chwili pisania tego tekstu; numeracja strażników `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Biegacz migracji                                                                                                                          |
 | `db/adapters/`        | adaptery sterowników SQLite (better-sqlite3, węzeł:sqlite, bun:sqlite, sql.js)                                                            |
 | `db/repositories/`    | Implementacje repozytorium SQLite (kombinacje, ustawienia wstępne placu zabaw, konfiguracja routingu)                                     |
-| `db/<domain>.ts`      | Około 175 modułów domeny (dostawcy, kombinacje, apiKeys, ustawienia, użycie,…) — zawsze importuje je bezpośrednio                         |
+| `db/<domain>.ts`      | Około 213 modułów domeny (dostawcy, kombinacje, apiKeys, ustawienia, użycie,…) — zawsze importuje je bezpośrednio                         |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inwentarz i zasady bramy: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Zamrożone tłumienia ESLint zastosowane przez `npm run lint`                                                                            |
 | `quality/gate-manifest.json`             | Manifest bramy sprawdzony przez `scripts/quality/gate-manifest.mjs`                                                                    |
 | `quality/vitest-exclusions.json`         | Zapasy kwarantanny dla `vitest.quarantine.config.ts`                                                                                   |
-| `quality/skill-templates/`               | Kanoniczne szablony SKILL.md sprawdzone przez `scripts/quality/check-skill-contract.mjs`                                               |
 | `quality/release-acceptance.schema.json` | Schemat dowodów akceptacji wydania — patrz [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                |
 | `release/`                               | Uzgodnienia dziennika zmian i natywny manifest wreq-js, spis licencji i powiadomienia                                                  |
 

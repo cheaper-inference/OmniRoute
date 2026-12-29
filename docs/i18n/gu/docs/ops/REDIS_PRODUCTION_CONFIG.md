@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker કંપોઝ સેટિંગ્સ
 
-પ્રોડ કંપોઝ (`docker-compose.prod.yml`) `redis:8.6.2-alpine` ઉપયોગ કરે છે. ઉમેરો:
+પ્રોડ કંપોઝ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ઉપયોગ કરે છે. ઉમેરો:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite ફોલબેક                                 |
 | `src/lib/quota/redisQuotaStore.ts` | વૈકલ્પિક ક્વોટા સ્ટોર માટે અલગ Redis ક્લાયંટ                     |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` અને `redis` ક્વોટા ડ્રાઇવરો વચ્ચે સ્વિચ કરે છે          |
-| `docker-compose.prod.yml`          | Prod Redis કન્ટેનર (ઇમેજ `redis:8.6.2-alpine`)                   |
+| `docker-compose.prod.yml`          | Prod Redis કન્ટેનર (ઇમેજ `redis:8.8.5-alpine`)                   |
 | `.env.example`                     | Redis env vars દસ્તાવેજીકરણ                                      |
 | `src/app/api/local/redis/`         | દેવ કન્ટેનર ઓર્કેસ્ટ્રેશન માટેAPI રૂટ્સ                          |
 | `bin/cli/commands/redis.mjs`       | ડેવ કન્ટેનર ઓર્કેસ્ટ્રેશન માટેCLI આદેશો                          |

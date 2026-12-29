@@ -773,6 +773,7 @@ test("Batch processor recovers orphaned finalizing batches during startup recove
 });
 
 test("Files upload route stores multipart content", async () => {
+  const apiKey = await createApiKey("Upload Test Key", "test-machine-upload");
   const fileContent = '{"custom_id":"req-1"}\n';
   const formData = new FormData();
   formData.set("purpose", "batch");
@@ -784,6 +785,7 @@ test("Files upload route stores multipart content", async () => {
   const response = await filesRoute.POST(
     new Request("http://localhost/api/v1/files", {
       method: "POST",
+      headers: { Authorization: `Bearer ${apiKey.key}` },
       body: formData,
     })
   );

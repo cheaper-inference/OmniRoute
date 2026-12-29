@@ -63,7 +63,8 @@ it.each(["official", "referral"] as const)(
     expect(screen.getAllByRole("link")[0]).toBe(primary === "official" ? official : signup);
     expect(official.classList.contains("ci-button--default")).toBe(primary === "official");
     expect(signup.classList.contains("ci-button--default")).toBe(primary === "referral");
-    for (const link of [official, signup, terms]) {
+    expect(signup.getAttribute("rel")).toBe("sponsored noopener noreferrer");
+    for (const link of [official, terms]) {
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     }
     expect(container.textContent).not.toMatch(/receives usage credits|You get|\$|\d/);

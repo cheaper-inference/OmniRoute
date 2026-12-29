@@ -2,16 +2,24 @@ import { NextResponse } from "next/server";
 import { getTranslationEvents } from "@/lib/translatorEvents";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
+type HistoryEvent = {
+  connectionId?: unknown;
+  comboName?: unknown;
+  provider?: unknown;
+  endpoint?: unknown;
+};
+
 /**
  * GET /api/translator/history
  * Returns recent translation events for the Live Monitor.
  */
 
-export async function GET(request) {
+export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const limit = searchParams.get("limit");
-    const { events, total } = getTranslationEvents(limit ? Number(limit) : undefined);
+    const { events, total }: { events: readonly HistoryEvent[]; total: number } =
+      getTranslationEvents(limit ? Number(limit) : undefined);
     const normalizedEvents = events.map((event) => {
       const connectionId =
         typeof event.connectionId === "string" && event.connectionId.trim().length > 0
@@ -42,7 +50,7 @@ export async function GET(request) {
     });
 
     return NextResponse.json({ success: true, events: normalizedEvents, total });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error fetching history:", error);
     return NextResponse.json(
       { success: false, error: sanitizeErrorMessage(error) },

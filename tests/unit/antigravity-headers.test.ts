@@ -25,12 +25,12 @@ test.afterEach(() => {
 
 test("official IDE, IDE Node, and CLI User-Agent grammars match the native clients", () => {
   // The IDE sends through its hub (the CLI's Go binary in `--hub` mode). Captured live from
-  // Antigravity IDE 2.9.0 on macOS arm64, hub 2.38.0.
+  // Antigravity IDE 2.10.0 on macOS arm64, hub 2.41.0.
   assert.equal(
-    antigravityIdeUserAgent("2.38.0"),
-    "antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)"
+    antigravityIdeUserAgent("2.41.0"),
+    "antigravity/hub/2.41.0 (aidev_client; os_type=darwin; arch=arm64; cl=1044351596)"
   );
-  assert.equal(resolveAntigravityHubChangelist("2.38.0"), "1036773067");
+  assert.equal(resolveAntigravityHubChangelist("2.41.0"), "1044351596");
   assert.equal(resolveAntigravityHubChangelist("2.1.1"), null);
   // A hub version with no recorded build drops `cl=` instead of borrowing another build's.
   assert.equal(
@@ -60,7 +60,7 @@ test("CLI User-Agent omits cl= instead of borrowing another version's changelist
     "antigravity/cli/1.4.5 (aidev_client; os_type=windows; arch=amd64; auth_method=consumer)"
   );
   // Known builds resolve their changelists from the table.
-  assert.equal(resolveAntigravityCliChangelist("1.5.25"), "1036773067");
+  assert.equal(resolveAntigravityCliChangelist("1.5.31"), "1044443475");
   assert.equal(resolveAntigravityCliChangelist("1.4.4"), "1003595037");
   assert.equal(resolveAntigravityCliChangelist("1.4.5"), null);
 });
@@ -108,7 +108,7 @@ test("IDE and CLI content headers use independent cached versions", () => {
 });
 
 test("IDE Node OAuth and onboarding headers stay pinned to the IDE app version, not the hub version", () => {
-  seedAntigravityIdeVersionCache("2.38.0");
+  seedAntigravityIdeVersionCache("2.41.0");
   const headers = new Headers(getAntigravityIdeNodeHeaders("token"));
 
   assert.equal(
@@ -121,14 +121,14 @@ test("IDE Node OAuth and onboarding headers stay pinned to the IDE app version, 
 });
 
 test("the OAuth User-Agent of the IDE profile reports the IDE application, not the hub", () => {
-  seedAntigravityIdeVersionCache("2.38.0");
-  seedAntigravityCliVersionCache("1.5.25");
+  seedAntigravityIdeVersionCache("2.41.0");
+  seedAntigravityCliVersionCache("1.5.31");
 
   assert.equal(
     getAntigravityOAuthUserAgent("ide"),
     `antigravity/${ANTIGRAVITY_IDE_APP_VERSION} darwin/arm64 google-api-nodejs-client/10.3.0`
   );
-  assert.match(getAntigravityOAuthUserAgent("cli"), /^antigravity\/cli\/1\.5\.25 /);
+  assert.match(getAntigravityOAuthUserAgent("cli"), /^antigravity\/cli\/1\.5\.31 /);
 });
 
 test("loadCodeAssist body metadata sends numeric protobuf-JSON enums, not a bare ideType string", () => {
@@ -155,18 +155,18 @@ function withEnv(name: string, value: string, run: () => void): void {
 
 test("ANTIGRAVITY_CLI_CL changes the CLI changelist only, and ANTIGRAVITY_HUB_CL the hub one", () => {
   withEnv("ANTIGRAVITY_CLI_CL", "1111111111", () => {
-    assert.equal(resolveAntigravityCliChangelist("1.5.25"), "1111111111");
+    assert.equal(resolveAntigravityCliChangelist("1.5.31"), "1111111111");
     assert.equal(resolveAntigravityCliChangelist("9.9.9"), "1111111111");
     // The hub User-Agent keeps the changelist of its own build.
-    assert.equal(resolveAntigravityHubChangelist("2.38.0"), "1036773067");
+    assert.equal(resolveAntigravityHubChangelist("2.41.0"), "1044351596");
     assert.equal(
-      antigravityIdeUserAgent("2.38.0"),
-      "antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)"
+      antigravityIdeUserAgent("2.41.0"),
+      "antigravity/hub/2.41.0 (aidev_client; os_type=darwin; arch=arm64; cl=1044351596)"
     );
   });
   withEnv("ANTIGRAVITY_HUB_CL", "2222222222", () => {
     assert.equal(resolveAntigravityHubChangelist("2.99.0"), "2222222222");
-    assert.equal(resolveAntigravityCliChangelist("1.5.25"), "1036773067");
+    assert.equal(resolveAntigravityCliChangelist("1.5.31"), "1044443475");
   });
 });
 
@@ -175,9 +175,9 @@ test("a changelist override that is not digits is ignored with one warning", (t)
   t.mock.method(console, "warn", (...args: unknown[]) => {
     warnings.push(args);
   });
-  for (const malformed of ["12a45", "1036773067; auth_method=gcp", "cl=1036773067", "1.5"]) {
+  for (const malformed of ["12a45", "1044351596; auth_method=gcp", "cl=1044351596", "1.5"]) {
     withEnv("ANTIGRAVITY_HUB_CL", malformed, () => {
-      assert.equal(resolveAntigravityHubChangelist("2.38.0"), "1036773067", malformed);
+      assert.equal(resolveAntigravityHubChangelist("2.41.0"), "1044351596", malformed);
       assert.equal(resolveAntigravityHubChangelist("2.99.0"), null, malformed);
     });
   }

@@ -7,14 +7,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const routing = require("../../src/mitm/_internal/standaloneRouting.cjs");
+const aliasConfigShim = require("../../src/mitm/_internal/aliasConfig.cjs");
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-agentbridge-config-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const portability = await import("../../src/lib/inspector/configPortability.ts");
+const configRoute = await import("../../src/app/api/tools/agent-bridge/config/route.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -97,4 +103,54 @@ test("import then export roundtrips bypass + custom hosts + mappings", () => {
     config.agentMappings.cursor,
     "agent mappings must roundtrip"
   );
+});
+
+test("imported mappings are the ones the MITM proxy resolves", () => {
+  portability.importConfig({
+    version: 1,
+    bypassPatterns: [],
+    customHosts: [],
+    agentMappings: { antigravity: [{ source: "gemini-3-pro", target: "openai/gpt-5.5" }] },
+  });
+
+  // The proxy's own resolver on the same database: it reads the mitmAlias rows,
+  // never agent_bridge_mappings.
+  const resolved = routing.resolveMappedOverride("gemini-3-pro", "antigravity", {
+    fs: { existsSync: () => false },
+    dbFile: "/unused/db.json",
+    getSqliteDb: () => core.getDbInstance(),
+    aliasConfigShim,
+  });
+  assert.deepEqual(resolved, { model: "openai/gpt-5.5" });
+});
+
+test("a file that maps a model twice for one agent is refused before anything is stored", async () => {
+  const importFile = (kiro: Array<{ source: string; target: string }>) =>
+    configRoute.POST(
+      new Request("http://localhost/api/tools/agent-bridge/config", {
+        method: "POST",
+        body: JSON.stringify({
+          version: 1,
+          bypassPatterns: ["*.bank.test"],
+          customHosts: [],
+          agentMappings: { antigravity: [{ source: "m1", target: "openai/gpt-5.5" }], kiro },
+        }),
+      })
+    );
+  const kiro = [
+    { source: "m1", target: "openai/gpt-5.5" },
+    { source: "m1", target: "openai/gpt-5.4" },
+  ];
+  const before = portability.exportConfig();
+
+  const refused = await importFile(kiro);
+  assert.deepEqual(portability.exportConfig(), before);
+  assert.equal(refused.status, 400);
+  const { error } = (await refused.json()) as { error: { message: string } };
+  assert.match(error.message, /"m1".*"kiro"/);
+
+  // The same model under two agents is fine, so the corrected file goes through.
+  const accepted = await importFile(kiro.slice(0, 1));
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(portability.exportConfig().agentMappings.kiro, kiro.slice(0, 1));
 });

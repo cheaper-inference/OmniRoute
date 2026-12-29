@@ -48,28 +48,33 @@ in this order of precedence (**highest first**):
 
 1. **User overrides** — prices set in the dashboard or via `PATCH /api/pricing`
    (the `pricing` namespace).
-2. **models.dev sync** — pricing fetched from `https://models.dev/api.json`
+2. **Provider catalog** — the price a provider publishes for its own model in
+   `/v1/models`, stored with the model list when it is imported or synced. Only
+   for providers whose registry entry sets `catalogPricing`, because catalogs do
+   not agree on the unit. Today that is FreeTheAi. When accounts see different
+   prices for a model, the highest rate of each kind is used.
+3. **models.dev sync** — pricing fetched from `https://models.dev/api.json`
    (the `models_dev_pricing` namespace).
-3. **LiteLLM sync** — prices fetched from LiteLLM's public
+4. **LiteLLM sync** — prices fetched from LiteLLM's public
    `model_prices_and_context_window.json` (the `pricing_synced` namespace).
-4. **Hardcoded defaults** — rates shipped in
+5. **Hardcoded defaults** — rates shipped in
    [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
 For the same provider/model, values from higher-priority layers overwrite
 matching fields in lower layers; fields absent from an upper layer can still
 come from a lower layer. The order is fixed even when both independent sync
 jobs run at the same time. `GET /api/pricing?includeSources=1` returns
-`pricing` and `sourceMap`, whose per-model labels (`user`, `modelsDev`,
-`litellm`, `default`) identify the highest-priority layer containing that model.
+`pricing` and `sourceMap`, whose per-model labels (`user`, `catalog`,
+`modelsDev`, `litellm`, `default`) identify the highest-priority layer containing that model.
 
 **LiteLLM sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
-| Env var                 | Default   | Purpose                                                                     |
-| ----------------------- | --------- | --------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                     |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                           |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| Env var                 | Default   | Purpose                                                                       |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                             |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; `litellm` and `freetheai` are supported. |
 
 **models.dev sync** is separate from the LiteLLM sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:
@@ -203,7 +208,8 @@ What it shows:
   cost/request, and share-of-total %.
 - **Token usage** — total / input / output tokens and input:output ratio.
 - **Routing efficiency** — fallback count, fallback rate, and requested-model coverage.
-- **Monthly forecast** — projects month-end spend from the recent daily average.
+- **Monthly forecast** — the spend of this month so far, plus the recent daily average for
+  each day left in the month.
 - **Period comparison** — % change between the first and second half of the window.
 - **Charts** — daily cost trend, provider share (pie), top providers, top models, cost
   by API key, cost by account, weekly usage pattern, and an activity heatmap.
@@ -256,16 +262,16 @@ noted.
 
 ### Pricing
 
-| Method   | Endpoint                | Purpose                                                                                                                        |
-| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/pricing`          | Merged four-layer pricing (user, models.dev, LiteLLM, defaults). `?includeSources=1` returns `pricing` + `sourceMap`.          |
-| `PATCH`  | `/api/pricing`          | Override pricing for `{ provider: { model: { input, output, cached, … } } }`.                                                  |
-| `DELETE` | `/api/pricing`          | Remove user price overrides (optionally scoped by `?provider=&model=`); synced rates or built-in defaults remain as fallbacks. |
-| `GET`    | `/api/pricing/defaults` | Show default per-1M fallback rates.                                                                                            |
-| `GET`    | `/api/pricing/models`   | Pricing keyed by model.                                                                                                        |
-| `POST`   | `/api/pricing/sync`     | Trigger a manual sync from external sources (LiteLLM).                                                                         |
-| `GET`    | `/api/pricing/sync`     | Current sync status.                                                                                                           |
-| `DELETE` | `/api/pricing/sync`     | Clear LiteLLM-synced pricing only (`pricing_synced`); models.dev data is separate.                                             |
+| Method   | Endpoint                | Purpose                                                                                                                                 |
+| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | Merged five-layer pricing (user, provider catalog, models.dev, LiteLLM, defaults). `?includeSources=1` returns `pricing` + `sourceMap`. |
+| `PATCH`  | `/api/pricing`          | Override pricing for `{ provider: { model: { input, output, cached, … } } }`.                                                           |
+| `DELETE` | `/api/pricing`          | Remove user price overrides (optionally scoped by `?provider=&model=`); synced rates or built-in defaults remain as fallbacks.          |
+| `GET`    | `/api/pricing/defaults` | Show default per-1M fallback rates.                                                                                                     |
+| `GET`    | `/api/pricing/models`   | Pricing keyed by model.                                                                                                                 |
+| `POST`   | `/api/pricing/sync`     | Trigger a manual sync from external sources (LiteLLM).                                                                                  |
+| `GET`    | `/api/pricing/sync`     | Current sync status.                                                                                                                    |
+| `DELETE` | `/api/pricing/sync`     | Clear LiteLLM-synced pricing only (`pricing_synced`); models.dev data is separate.                                                      |
 
 ### Other cost-relevant endpoints
 
@@ -290,7 +296,7 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
 Columns: group, requests, tokens in/out, cost (USD), and % of total. A grand total line
@@ -300,18 +306,28 @@ is printed at the end (suppressed with `--quiet` or `--output json`).
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
-omniroute usage utilization [--api-key <k>]
+omniroute usage agy [--json]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
+
+Run `omniroute usage agy` on the machine where you sign in to Antigravity CLI.
+It forwards [the native quota report](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)
+from `agy usage`. Both `--json` and `--output json` return the native JSON
+response. The report belongs to the account signed in to that local CLI.
+For purchased credit balances, open the native
+[`/credits` panel](https://antigravity.google/docs/cli/commands/credits/).
+Credit use is opt-in. Enable [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration)
+in the Antigravity CLI settings for an eligible personal account to spend credits after your plan quota runs out.
 
 ### `omniroute pricing`
 
@@ -321,7 +337,7 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
 > `pricing defaults show` reads `GET /api/pricing/defaults`. To edit individual model

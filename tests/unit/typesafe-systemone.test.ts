@@ -287,3 +287,22 @@ test("evaluateSystemOneChoice leaves through the guarded decision transport, nev
   assert.match(source, /from "\.\.\/decision\/transport\.ts"/);
   assert.doesNotMatch(source, /\?\?\s*fetch\b/);
 });
+
+test("System One trims option names and uses the last matching criterion", async () => {
+  let payload = "";
+  await evaluateSystemOneChoice({
+    apiKey: "test",
+    state: "pick",
+    model: "  example  ",
+    instructions: "  choose one  ",
+    criteria: { "  ": "ignored", " a ": "first", a: "last", b: null },
+    fetchImpl: async (_url, init) => {
+      payload = String(init?.body);
+      return Response.json({});
+    },
+  });
+  const body = JSON.parse(payload);
+  assert.equal(body.model, "example");
+  assert.equal(body.questions.route.instructions, "choose one");
+  assert.deepEqual(body.questions.route.criteria, { a: "last", b: null });
+});

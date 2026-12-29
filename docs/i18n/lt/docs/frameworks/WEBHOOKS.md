@@ -23,12 +23,36 @@ Dispečeris kiekvieną pristatymą pasirašo su HMAC-SHA256, bando dar kartą d�
 | `proxy.pool.exhausted`    | Kiekvienas įgaliotojo serverio grupės narys yra atskirtas                                                                 |
 | `provider.reset_redeemed` | Automatiškai taikykite banko nustatymų atkūrimą, išpirktą iš naujo kreditą arba Claude savaitės seanso nustatymą iš naujo |
 | `provider.exhausted`      | Kiekviena paslaugų teikėjo paskyra vėsta (daugiausiai vieną kartą kas 10 minučių)                                         |
+| `connection.auth_failed`  | Nepavyko autentifikuoti vienos paskyros arba ją reikia autentifikuoti iš naujo (reikalinga prenumerata)                   |
 | `token.refresh_failed`    | Nepavyko atnaujinti OAuth prieigos rakto prisijungus prie teikėjo (reikalinga prenumerata)                                |
 | `test.ping`               | Sintetinis įvykis, naudojamas bandymo galutiniame taške                                                                   |
 
 Prenumeratos priima `"*"` standartiniams renginiams. Aiškiai pridėkite `"token.refresh_failed"`, kad gautumėte OAuth atnaujinimo įspėjimus, įskaitant prenumeruojant su `"*"`. Atnaujinimo įspėjimuose pateikiama teikėjo, ryšio ID ir fiksuota `refresh_failed` klasifikacija. Kredencialai ir išsami informacija apie klaidas neįtraukiami.
 
 > Pastaba: dispečerinis API yra prijungtas, bet kai kurių ne `test.ping` įvykių gamybos iškvietimo vietos vis dar nusileidžia. Patikrinkite `grep dispatchEvent` kad sužinotumėte, kurie keliai šiuo metu iškviečia dispečerį jūsų leidime.
+
+### `connection.auth_failed`
+
+Pavadina vieną teikėjo telkinio paskyrą (ryšį), kurios autentifikavimas nepavyko, todėl operatorius sužino apie atšauktą prisijungimą, o maršrutizatorius toliau aptarnauja klientus iš kitų paskyrų. Jį siunčia du šaltiniai:
+
+- `stage: "request"`: tiesioginė užklausa gavo 401/403 autentifikavimo verdiktą šiai paskyrai ir maršrutizatorius pajudėjo. Daugiausiai vieną kartą paskyroje kas 10 minučių. Užklausa, kurios prieigos raktas buvo atnaujintas laiku ir kurios pakartotinis bandymas pavyko, nieko nesiunčia.
+- `needsReauth: true`: paskyros būsena perkelta į `expired` (atmestas atnaujinimo prieigos raktas, trūksta atnaujinimo prieigos rakto, atšauktas prisijungimas). Išsiųsta vieną kartą per seriją, niekada nebuvo pašalinta; `stage` yra `"request"` kai tiesioginė užklausa užblokavo paskyrą ir `"refresh"` fono atnaujinimui ir sveikatos patikrinimams. Apie išėjusį į pensiją paslaugų teikėjas nepranešamas.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` yra rodomas ryšio pavadinimas arba užmaskuotas el. pašto adresas. `code` yra trumpas mašinos kodas (prieš srauto klaidos kodas arba OmniRoute klaidos klasė); laisvas tekstas atmetamas. Naudingasis krovinys niekada neneša žetonų, atnaujinimo žetonų ar atsakomųjų elementų.
+
+Kaip ir `token.refresh_failed`, šis įvykis neapima `*` prenumeratos: „Webhook“ jį gauna tik tada, kai įvykių sąraše yra `connection.auth_failed`.
 
 ## Architektūra
 

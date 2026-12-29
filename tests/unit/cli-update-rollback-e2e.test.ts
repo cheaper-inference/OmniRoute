@@ -14,6 +14,7 @@ import {
   setup,
   startOldServer,
   teardown,
+  waitForLockRelease,
   waitForPing,
   type Env,
 } from "../helpers/managedUpdateFixture.ts";
@@ -67,6 +68,7 @@ test(
       const opDir = tx.operationDir(env.dataDir, plan.operationId);
       assert.equal(fs.existsSync(path.join(opDir, "data-snapshot")), false);
       assert.equal(fs.existsSync(path.join(opDir, "previous-package")), false);
+      assert.equal(await waitForLockRelease(env.dataDir), true, "lock released");
       assert.equal(tx.isLockHeld(env.dataDir), false, "lock released");
     } finally {
       teardown(env);
@@ -103,7 +105,8 @@ test(
         fs.readFileSync(path.join(opDir, "candidate-data", "storage.sqlite"), "utf8"),
         "MIGRATED-BY-3.8.56"
       );
-      assert.equal(tx.isLockHeld(env.dataDir), false);
+      assert.equal(await waitForLockRelease(env.dataDir), true, "lock released");
+      assert.equal(tx.isLockHeld(env.dataDir), false, "lock released");
     } finally {
       teardown(env);
     }

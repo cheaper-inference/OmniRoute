@@ -23,12 +23,36 @@ Tipe `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) mendefinisikan per
 | `proxy.pool.exhausted`    | Setiap anggota ruang lingkup kumpulan proksi disisihkan                                                                    |
 | `provider.reset_redeemed` | Terapkan otomatis penyetelan ulang bank yang menukarkan kredit penyetelan ulang atau penyetelan ulang sesi mingguan Claude |
 | `provider.exhausted`      | Setiap akun penyedia mengalami masa pendinginan (paling banyak satu kali per penyedia setiap 10 menit)                     |
+| `connection.auth_failed`  | Satu akun gagal autentikasi atau memerlukan autentikasi ulang (diperlukan langganan eksplisit)                             |
 | `token.refresh_failed`    | Penyegaran token OAuth gagal untuk koneksi penyedia (diperlukan langganan eksplisit)                                       |
 | `test.ping`               | Peristiwa sintetik yang digunakan oleh titik akhir pengujian                                                               |
 
 Langganan menerima `"*"` untuk acara standar. Tambahkan `"token.refresh_failed"` secara eksplisit untuk menerima peringatan penyegaran OAuth, termasuk saat berlangganan `"*"`. Peringatan penyegaran membawa penyedia, koneksi ID dan klasifikasi `refresh_failed` tetap. Detail kredensial dan kesalahan upstream dikecualikan.
 
 > Catatan: operator API terhubung dengan kabel, tetapi situs panggilan produksi untuk beberapa peristiwa non-`test.ping` masih terhubung. Periksa `grep dispatchEvent` untuk melihat jalur mana yang saat ini memanggil petugas operator dalam rilis Anda.
+
+### `connection.auth_failed`
+
+Memberi nama satu akun (koneksi) dari kumpulan penyedia yang gagal otentikasi, sehingga operator mengetahui tentang login yang dicabut sementara router terus melayani klien dari akun lain. Dua sumber mengirimkannya:
+
+- `stage: "request"`: permintaan langsung mendapat keputusan autentikasi 401/403 untuk akun ini dan router melanjutkan. Maksimal satu kali per akun setiap 10 menit. Permintaan yang tokennya disegarkan tepat waktu dan percobaan ulangnya berhasil tidak mengirimkan apa pun.
+- `needsReauth: true`: status akun dipindahkan ke `expired` (token penyegaran ditolak, token penyegaran hilang, login dicabut). Dikirim sekali per episode, tidak pernah dideduplikasi; `stage` adalah `"request"` ketika permintaan langsung memarkir akun dan `"refresh"` untuk penyegaran latar belakang dan pemeriksaan kesehatan. Penyedia pensiunan tidak dilaporkan.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` adalah nama tampilan koneksi, atau email terselubungnya. `code` adalah kode mesin pendek (kode kesalahan hulu atau kelas kesalahan OmniRoute); teks bebas dihilangkan. Payload tidak pernah membawa token, token penyegaran, atau badan respons hulu.
+
+Seperti `token.refresh_failed`, acara ini tidak tercakup dalam langganan `*` : webhook menerimanya hanya jika daftar acaranya bernama `connection.auth_failed`.
 
 ## Arsitektur
 

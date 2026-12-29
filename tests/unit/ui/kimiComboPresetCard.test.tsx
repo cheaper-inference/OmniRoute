@@ -9,6 +9,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import KimiComboPresetCard from "@/app/(dashboard)/dashboard/combos/KimiComboPresetCard";
+import { StoreEditionProvider } from "@/shared/hooks/useStoreEdition";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 
@@ -22,12 +23,18 @@ describe("KimiComboPresetCard", () => {
     }
   });
 
-  function renderCard(props: { alreadyCreated: boolean; creating: boolean; onCreate: () => void }) {
+  function renderCard(
+    props: { alreadyCreated: boolean; creating: boolean; onCreate: () => void },
+    storeEdition = false
+  ) {
     container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
     act(() => {
-      root.render(<KimiComboPresetCard {...props} />);
+      const card = <KimiComboPresetCard {...props} />;
+      root.render(
+        storeEdition ? <StoreEditionProvider value={true}>{card}</StoreEditionProvider> : card
+      );
     });
     return container;
   }
@@ -53,6 +60,11 @@ describe("KimiComboPresetCard", () => {
       button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders nothing in the Microsoft Store edition", () => {
+    const el = renderCard({ alreadyCreated: false, creating: false, onCreate: vi.fn() }, true);
+    expect(el.innerHTML).toBe("");
   });
 
   it("renders nothing once the preset already exists", () => {

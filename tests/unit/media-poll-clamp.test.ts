@@ -87,14 +87,6 @@ const NEVER_FINISHING_UPSTREAMS: Record<string, { model: string; fetch: typeof f
       return json({ id: "1", polling_url: "https://api.bfl.ai/result/1" });
     }) as typeof fetch,
   },
-  renderhour: {
-    model: "renderhour/z-image",
-    fetch: (async (input: string | URL) => {
-      const url = String(input);
-      if (url.endsWith("/v1/generations")) return json({ id: "job-1", status: "queued" }, 201);
-      return json({ id: "job-1", status: "running" });
-    }) as typeof fetch,
-  },
 };
 
 async function runNeverFinishing(provider: string, extraBody: Record<string, unknown>) {
@@ -149,7 +141,6 @@ test("default poll intervals are unchanged when the caller sends none", async ()
     nanobanana: 2_500,
     magnific: 4_000,
     "black-forest-labs": 1_500,
-    renderhour: 2_000,
   };
   for (const [provider, interval] of Object.entries(expected)) {
     const { trace } = await runNeverFinishing(provider, {});
@@ -165,22 +156,19 @@ test("timeout error messages report the clamped value", async () => {
   assert.match(String(nano.result.error), /timeout after 600000ms/);
   const bfl = await runNeverFinishing("black-forest-labs", huge);
   assert.match(String(bfl.result.error), /timed out after 600000ms/);
-  const rh = await runNeverFinishing("renderhour", huge);
-  assert.match(String(rh.result.error), /within 600 s/);
 });
 
-test("renderhour: aborting the request ends the wait between polls", async () => {
+test("black-forest-labs: aborting the request ends the wait between polls", async () => {
+  const upstream = NEVER_FINISHING_UPSTREAMS["black-forest-labs"];
   globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
     init.signal?.throwIfAborted();
-    const url = String(input);
-    if (url.endsWith("/v1/generations")) return json({ id: "job-1", status: "queued" }, 201);
-    return json({ id: "job-1", status: "running" });
+    return upstream.fetch(input, init);
   }) as typeof fetch;
   const controller = new AbortController();
   const timer = originalSetTimeout(() => controller.abort(), 50);
   const startedAt = originalDateNow();
   const result = await handleImageGeneration({
-    body: { model: "renderhour/z-image", prompt: "a lighthouse", poll_interval_ms: 30_000 },
+    body: { model: upstream.model, prompt: "a lighthouse", poll_interval_ms: 30_000 },
     credentials: { apiKey: "test-key" },
     log: null,
     signal: controller.signal,

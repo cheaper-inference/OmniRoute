@@ -121,9 +121,9 @@ Diterapkan pada: blok `system`, semua `messages[].content`, dan `tools[].descrip
 
 Untuk relai Anthropic pihak ketiga yang hanya menerima lalu lintas "Kode Claude asli":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` secara default
 - Tombol "Aktifkan redact-thinking beta" per koneksi menambahkan `redact-thinking-2026-02-12` ketika upstream yang kompatibel dengan CC secara khusus memerlukan aliran pemikiran yang disunting
 - Tombol per koneksi "Aktifkan tampilan pemikiran yang diringkas" menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` ke CC Permintaan pemikiran yang kompatibel yang belum menyetel mode tampilan
@@ -160,7 +160,7 @@ Penegakan hukum di hulu sudah aktif** sisi Google** , tidak ada yang bisa dicega
 
 **Postur yang disarankan:**
 
-1. Pertahankan `ANTIGRAVITY_CREDITS=off` default kecuali operator secara eksplisit menerima risiko kredit berbayar dan penegakan akun. `retry` mengirimkan permintaan normal terlebih dahulu dan menyuntikkan kredit paling banyak satu kali setelah kuota yang memenuhi syarat 429; `always` menyuntikkan kredit pada permintaan pertama.
+1. Pertahankan `ANTIGRAVITY_CREDITS=off` default kecuali operator secara eksplisit menerima kredit berbayar dan risiko penegakan akun. `retry` mengirimkan permintaan normal terlebih dahulu dan menyuntikkan kredit paling banyak satu kali setelah kuota yang memenuhi syarat 429; `always` menyuntikkan kredit pada permintaan pertama.
 2. **Sebarkan beban ke seluruh penyedia melalui Auto-Combo** (`model: "auto"` atau `kr/glm/etc` -combo) alih-alih memenuhi satu akun Antigravity.
 3. **Tetapkan batas RPM per koneksi** di halaman edit penyedia Antigravity (Dasbor Penyedia → → Antigravity koneksi → batas kecepatan → ). 30–60 RPM adalah batas atas yang dapat dipertahankan untuk penggunaan berkelanjutan.
 4. **Gunakan jaringan upstream yang stabil dan dikendalikan oleh operator** dan hindari berbagi satu akun dengan pengguna atau beban kerja yang tidak terkait.
@@ -192,9 +192,33 @@ Operator yang ingin menghindari penangguhan Antigravity yang dijelaskan di atas 
 
 Titik sentuh:
 
-- `open-sse/executors/antigravity.ts` — membaca `process.env.ANTIGRAVITY_CREDITS`
+- `open-sse/executors/antigravity.ts` — dibaca `process.env.ANTIGRAVITY_CREDITS`
 - pipa kredensial `src/lib/oauth/providers/antigravity.ts` —
 - Laporan kejadian asli: Diskusi [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Sespan Go TLS opsional untuk profil `cli`
+
+Flag fitur `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (default `false`) mengirimkan permintaan HTTP keluar dari profil klien `cli` dari penyedia `antigravity` dan `agy` melalui helper Go kecil, sehingga jabat tangan TLS dan framing HTTP/1.1 berasal dari pustaka standar Go, seperti yang dilakukan untuk Antigravity CLI itu sendiri. Profil klien lain dan penyedia lain tidak pernah menggunakannya. Ini dikirimkan dalam #21477 sebagai transportasi keikutsertaan (ulasan dukungan: #22565), dan tidak mengubah catatan risiko akun di atas.
+
+**Lingkungan yang didukung**
+
+- Helper adalah biner terpisah yang dibuat dari `open-sse/native/antigravity-go-tls/` dengan Go 1.22 atau lebih baru, untuk platform host build jika itu adalah Linux, macOS atau Windows pada x64 atau arm64. `npm run build` membangunnya ketika `go` ada di PATH dan menyalinnya ke dalam bundel mandiri; tanpa Go, build log `Antigravity Go TLS sidecar skipped` dan melanjutkan. Di checkout sumber, `npm run build:native:antigravity-go-tls` membangunnya di tempatnya.
+- Saat startup, OmniRoute mencari `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` di Windows) di bawah root aplikasi: root proyek diatur di `next.config.mjs`, atau direktori `server.js` di build mandiri.
+- Gambar yang dibangun dari repositori `Dockerfile` tidak berisi pembantu, karena tahap pembangunan tidak memiliki rantai alat Go. Di sana bendera tidak berpengaruh.
+
+**Keterbatasan yang diketahui**
+
+- Helper hanya memulai ketika server melakukan booting, jadi menyalakan flag memerlukan restart.
+- Jika biner hilang, tidak melaporkan siap dalam waktu 5 detik, atau keluar kemudian, permintaan menggunakan jalur `fetch` standar. OmniRoute tidak me-restart helper sampai server restart.
+- Permintaan juga menggunakan jalur `fetch` standar ketika melewati proksi relai atau proksi yang skemanya bukan `http`, `https`, `socks5` atau `socks5h`, ketika badannya berupa aliran atau `FormData`, atau ketika memerlukan operator khusus atau penyematan DNS.
+- Permintaan kembali ke jalur `fetch` standar ketika tidak pernah mencapai helper, atau ketika helper melaporkan kesalahan yang menunjukkan tidak ada yang dikirim ke hulu: koneksi ditolak, host tidak ditemukan, sertifikat TLS ditolak, pengaturan proxy tidak dapat digunakan, atau permintaan metadata tidak dapat dibaca. Permintaan yang dibatalkan oleh penelepon, tujuan diblokir oleh penjaga keluar, dan pengalihan yang tidak diizinkan oleh permintaan tersebut malah gagal. Setelah kesalahan lainnya, termasuk waktu tunggu, hanya permintaan `GET`, `HEAD` dan `OPTIONS` yang dicoba ulang; permintaan lainnya, seperti obrolan `POST`, gagal dan bukannya dikirim dua kali.
+- Helper hanya mendengarkan `127.0.0.1`, pada port yang ditetapkan OS, dan hanya menerima permintaan yang membawa token OmniRoute yang diteruskan ke port tersebut saat startup.
+
+Titik sentuh:
+
+- `open-sse/utils/antigravityGoFetch.ts` — yang meminta menggunakan helper, dan aturan fallback
+- `open-sse/utils/antigravityGoTlsStartup.ts` — pencarian biner dan startup
+- `scripts/build/build-antigravity-go-tls.mjs` — build opsional
 
 ---
 
@@ -265,14 +289,16 @@ Semua endpoint MITM memerlukan autentikasi manajemen (`requireCliToolsAuth`). Ka
 
 | Variabel            | Bawaan                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(tidak disetel; lihat catatan di bawah)_     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Dikonsumsi oleh `open-sse/executors/base.ts::buildHeaders()` melalui pencarian dinamis.** Buang ini ketika penyedia merilis versi CLI baru** — string UA basi mulai ditolak karena klien sudah ketinggalan zaman.
+
+Kiro membangun identitasnya di `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId adalah hash dari pengidentifikasi akun) dan menerapkan `KIRO_USER_AGENT` di `open-sse/executors/kiro.ts` hanya ketika ia menyebutkan versi Kiro IDE yang lebih baru dari pin. Untuk mengikuti perubahan lantai versi Kiro, setel `KIRO_IDE_VERSION` sebagai gantinya.
 
 ## Sakelar Mode Kompatibilitas CLI (`.env.example` bagian 13)
 

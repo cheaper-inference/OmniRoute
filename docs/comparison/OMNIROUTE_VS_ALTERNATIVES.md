@@ -14,7 +14,7 @@ Objective feature comparison vs popular open-source AI routers.
 | Feature                                            |                OmniRoute 3.8                |  LiteLLM 1.x   | OpenRouter (SaaS) |   Portkey   |
 | -------------------------------------------------- | :-----------------------------------------: | :------------: | :---------------: | :---------: |
 | **Providers**                                      |                   **329**                   |      ~100      |        ~50        |     ~30     |
-| **Providers with free access**                     |           **66 with free access**           |      n/a       |    passthrough    |     n/a     |
+| **Providers with free access**                     |           **78 with free access**           |      n/a       |    passthrough    |     n/a     |
 | **Self-hostable**                                  |                     ✅                      |       ✅       |        ❌         |   ⚠ paid    |
 | **OAuth catalog entries**                          |                   **23**                    |    partial     |        ❌         |     ❌      |
 | **Auto-fallback combos**                           |              **22 strategies**              | priority-based |    tier-based     |  weighted   |
@@ -22,7 +22,7 @@ Objective feature comparison vs popular open-source AI routers.
 | **Tier 1/2/3 fallback (subscription→cheap→free)**  |                   ✅ + UI                   |     manual     |        n/a        |   manual    |
 | **Token compression**                              | 12-engine stack (RTK + Caveman + LLMLingua) |      none      |       none        |    none     |
 | **Multimodal generation (speech/music/video)**     |                     ✅                      |       ❌       |    passthrough    |     ❌      |
-| **Built-in MCP server**                            |           ✅ 110 tools, 33 scopes           |       ❌       |        ❌         |     ❌      |
+| **Built-in MCP server**                            |           ✅ with per-key scopes            |       ❌       |        ❌         |     ❌      |
 | **A2A protocol**                                   |                 ✅ 6 skills                 |       ❌       |        ❌         |     ❌      |
 | **Memory (FTS5 + vector)**                         |                     ✅                      |       ❌       |        ❌         |     ❌      |
 | **Guardrails (PII, injection, vision)**            |                     ✅                      |    partial     |        ❌         |   ✅ paid   |
@@ -41,7 +41,7 @@ Objective feature comparison vs popular open-source AI routers.
 
 ## When to choose OmniRoute
 
-- You self-host and want **maximum provider coverage** (423 providers, 66 with free access)
+- You self-host and want **maximum provider coverage** (541 providers, 78 with free access)
 - You need a **built-in MCP server** (LLM tools, memory, skills exposed as tools)
 - You need **A2A protocol** for agent-to-agent workflows
 - You want **fingerprint stealth** (JA3/JA4) to avoid detection by upstream CAPTCHAs

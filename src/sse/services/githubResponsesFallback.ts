@@ -1,7 +1,8 @@
 /**
  * Last-resort wire format for GitHub Copilot ids that no catalog tags as Responses-only.
  *
- * Copilot serves its newest GPT models (gpt-6-*, gpt-5.5+) and the codex ids on /responses only.
+ * Copilot serves its newest GPT models (gpt-6-*, gpt-5.5+), the MAI Code models (mai-code-*,
+ * #18825) and the codex ids on /responses only.
  * When such an id has no explicit format source, nothing tags it as "openai-responses": the body
  * is built for Chat Completions, the request lands on /chat/completions, and Copilot rejects it
  * with 400 ("... use /v1/responses").
@@ -19,7 +20,7 @@
  * them.
  */
 
-const GITHUB_RESPONSES_ONLY_GPT_PREFIX = /^gpt-(?:[6-9]|5\.[5-9])/i;
+const GITHUB_RESPONSES_ONLY_ID_PREFIX = /^(?:gpt-(?:[6-9]|5\.[5-9])|mai-code-)/i;
 const NON_RESPONSES_FAMILY = /claude|gemini/i;
 
 export function inferGithubUnsyncedTargetFormat(
@@ -35,7 +36,7 @@ export function inferGithubUnsyncedTargetFormat(
   }
   if (
     bareModelId.toLowerCase().includes("codex") ||
-    GITHUB_RESPONSES_ONLY_GPT_PREFIX.test(bareModelId)
+    GITHUB_RESPONSES_ONLY_ID_PREFIX.test(bareModelId)
   ) {
     return "openai-responses";
   }
