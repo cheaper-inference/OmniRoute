@@ -84,16 +84,9 @@ As janelas normalmente incluem **Total**, **Auto + Composer** e **API**. Se
 os limites aparecerem vazios, execute novamente **Entrar com o Cursor** ou reimporte os tokens (a importação
 apenas do IDE não é mais necessária).
 
-## Turnos vazios / uso esgotado
+## Voltas vazias/fora de uso
 
-Quando o Cursor aceita uma execução, mas não retorna texto do assistente (algo comum quando o
-uso premium está esgotado), o OmniRoute apresenta um erro **429** acionável (indicando a cota) ou
-**502** com orientações — não apenas “O provedor retornou conteúdo vazio”. Falhas de streaming,
-como `not_found: AI Model Not Found` (janela de uso esgotada), são
-classificadas como **limite de taxa / uso do Cursor excedido** e mantêm essa mensagem
-durante todo o pipeline SSE (a proteção compartilhada contra streams vazios não substitui um
-erro já emitido). Verifique os Limites do provedor, experimente o modelo **`auto`** ou aumente
-os limites do plano do Cursor.
+Quando Cursor aceita uma execução, mas não retorna nenhum texto do assistente (comum quando o uso premium se esgota ou o plano não inclui o modelo), OmniRoute apresenta uma ação acionável** 429** (sugestões de cota) ou um** 404** com orientação — não é um simples “Provedor retornou conteúdo vazio”. O 404 tem como escopo essa conexão e modelo (um bloqueio de modelo curto), para que outros modelos Cursor continuem o roteamento e o disjuntor do provedor não seja desarmado. Falhas de streaming como `not_found: AI Model Not Found` (janela de uso esgotada) são classificadas como** limite de taxa Cursor /uso excedido** e mantenha essa mensagem por meio do pipeline SSE (o protetor de fluxo vazio compartilhado não substitui um erro já emitido). Verifique os limites do provedor, experimente o modelo**`auto`** ou aumentar os limites do plano Cursor.
 
 ## Versão do cliente (headless)
 

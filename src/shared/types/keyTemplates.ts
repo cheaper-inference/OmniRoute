@@ -217,6 +217,7 @@ export type TemplateWarningCode =
   | "WEIGHTED_ALLOCATION_EXCLUDED"
   | "CONTEXT_SOURCES_EXCLUDED"
   | "BILLING_TEAM_EXCLUDED"
+  | "BUDGET_OVERRIDE_EXCLUDED"
   | "GROUP_POLICY_SHARED";
 
 export interface TemplateWarning {

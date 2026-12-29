@@ -8,6 +8,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-env-model
 const testEnv = {
   DATA_DIR: TEST_DATA_DIR,
   GROQ_API_KEY: "groq-model-lockout-test-key",
+  CLOUDFLARE_AI_API_KEY: "cloudflare-model-lockout-test-key",
   OMNIROUTE_PROVIDER_ENV_KEYS: "true",
 };
 const previousEnv = new Map(Object.keys(testEnv).map((name) => [name, process.env[name]]));
@@ -16,8 +17,12 @@ Object.assign(process.env, testEnv);
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { getProviderCredentials, markAccountUnavailable } =
   await import("../../src/sse/services/auth.ts");
-const { clearModelLock, recordModelLockoutFailure } =
+const { clearModelLock, getModelLockoutInfo, recordModelLockoutFailure } =
   await import("../../open-sse/services/accountFallback.ts");
+const { bindDispatchedApiKeyFailure, captureApiKeyDispatch, markApiKeyDispatch } =
+  await import("../../open-sse/handlers/chatCore/keyHealth.ts");
+const { runWithApiKeyFailureFence } =
+  await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
 
 const provider = "groq";
 const connectionId = "env:GROQ_API_KEY";
@@ -87,3 +92,29 @@ test("an env key skips a Groq model rejected upstream", async (t) => {
   assert.equal(selectedConnectionId(await selectModel(model)), null);
   assert.equal(selectedConnectionId(await selectModel(sibling)), connectionId);
 });
+
+for (const id of ["env:CLOUDFLARE_AI_API_KEY", "deleted-connection"]) {
+  const locks = id.startsWith("env:");
+  test(`a dispatched 403 from ${locks ? "an env key locks its model" : "a deleted connection locks nothing"}`, async () => {
+    const paid = "@cf/zai-org/glm-5.3";
+    const selected = await getProviderCredentials("cloudflare-ai", null, null, paid);
+    assert.equal(selectedConnectionId(selected), "env:CLOUDFLARE_AI_API_KEY");
+    const creds = { ...(selected as Record<string, unknown>), connectionId: id };
+    const dispatch = captureApiKeyDispatch(creds);
+    assert.ok(dispatch);
+    markApiKeyDispatch(dispatch);
+    const body = JSON.stringify({
+      errors: [{ code: 5035, message: `Model ${paid} is not available on the Workers Free plan` }],
+    });
+    const response = new Response(body, { status: 403 });
+    bindDispatchedApiKeyFailure(response, dispatch, creds, undefined, undefined, body);
+    try {
+      await runWithApiKeyFailureFence(response, () =>
+        markAccountUnavailable(id, 403, body, "cloudflare-ai", paid)
+      );
+      assert.equal(getModelLockoutInfo("cloudflare-ai", id, paid) !== null, locks);
+    } finally {
+      clearModelLock("cloudflare-ai", id, paid);
+    }
+  });
+}

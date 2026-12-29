@@ -20,6 +20,17 @@ A política padrão entre fornecedores permite até três tentativas de forneced
   - Uma solicitação fixada numa ligação (`x-omniroute-connection`) permanece nela.
   - Um id prefixado (`provider/model`) nunca é redireccionado para outro fornecedor.
 
+## Como um ID de modelo básico escolhe o seu fornecedor
+
+Um ID de modelo sem o prefixo `provider/` vai para o próprio fornecedor do modelo, onde OmniRoute pode saber. As regras residem em `resolveModelByProviderInference` (`open-sse/services/model.ts`) e apenas nomeiam Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic e Gemini. Nenhuma regra nomeia um fornecedor patrocinador; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` falha se isso acontecer.
+
+- Um id no catálogo do OpenAI, como `gpt-5.5`, vai para OpenAI mesmo quando não se tem ligação OpenAI. A exceção é Codex. Com uma ligação Codex ativa, os modelos padrão de Codex CLI, como `gpt-5.5`, vão para Codex mesmo quando OpenAI também está ligado, e outros ids que ambos os catálogos partilham vão para Codex quando OpenAI não está ligado.
+- O código Claude obtém ids `claude-*` vazios apenas quando liga o** Código Claude padrão** ative a página do fornecedor de código Claude. Está desativado por defeito.
+- Os IDs hifenizados do código Claude, como `claude-sonnet-4-6`, correspondem também à forma pontilhada que outros catálogos utilizam (`claude-sonnet-4.6`). Se um prestador ativo atender o formulário pontilhado, receberá o pedido. Se vários o fizerem e Anthropic for um deles, Anthropic consegue. Caso contrário, o fornecedor que ligou primeiro irá recebê-lo e os outros tornar-se-ão alvos de failover. As ligações criadas no mesmo milissegundo mantêm a ordem do catálogo. Sem qualquer ativo, o id é ambíguo e necessita de um prefixo.
+- Quando não se aplica nenhuma regra, o primeiro fornecedor ativo na ordem do catálogo atende o id: a ordem do catálogo de modelos integrado de OmniRoute e, em seguida, os fornecedores cuja lista de modelos sincronizados possui o id. Os outros fornecedores ativos que o servem tornam-se alvos de failover (ver acima). Com vários candidatos e sem ativos, o pedido falha por ser ambíguo.
+- Os fornecedores que listam o ID apenas na sua lista de modelos sincronizados ou personalizados são ordenados pela ligação ativa mais antiga para cada um, pelo que o fornecedor que ligou primeiro lidera.
+- Um prefixo `provider/model` ganha sempre.
+
 Os estados do circuito são `closed`, `open` e `half_open`. Um arrefecimento agenda uma investigação limitada; uma sonda bem-sucedida fecha o circuito e uma sonda com falha reabre-o.
 
 O failover do fornecedor é executado dentro do gateway. Consulte [Quando o próprio OmniRoute está inacessível](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para o comportamento do cliente durante uma interrupção do gateway.

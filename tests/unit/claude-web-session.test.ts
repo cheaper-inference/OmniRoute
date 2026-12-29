@@ -20,7 +20,7 @@ function input(
 ): PrepareClaudeWebTurnInput {
   return {
     body,
-    model: "claude-sonnet-5",
+    model: "claude-haiku-5-5",
     credentials: { connectionId: "connection-a" },
     organizationId: "organization-a",
     normalizedCookie: "sessionKey=cookie-a",
@@ -106,7 +106,8 @@ describe("Claude Web conversation sessions", () => {
     const isolatedInputs = [
       input(followUpBody(), { credentials: { connectionId: "connection-b" } }),
       input(followUpBody(), { organizationId: "organization-b" }),
-      input(followUpBody(), { model: "claude-opus-4-8" }),
+      // A different listed model, so the cache key changes only by model.
+      input(followUpBody(), { model: "claude-sonnet-5-5" }),
     ];
     for (const isolated of isolatedInputs) {
       assert.notEqual(prepareClaudeWebTurn(isolated).conversationId, first.conversationId);

@@ -10,8 +10,8 @@ OmniRoute აქვეყნებს npm + Docker არტეფაქტე�
 | ---------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------ |
 | SLSA წარმოშობა (npm)               | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                                | მხოლოდ იმ შემთხვევაში, თუ გამოქვეყნება ვერ მოხერხდა | სამკერდე ნიშანი npmjs / `npm audit signatures`         |
 | SBOM npm                           | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                                | მხოლოდ იმ შემთხვევაში, თუ თაობა ვერ მოხერხდება      | აქტივის + არტეფაქტის გამოშვება                         |
-| SBOM სურათი                        | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (შერწყმა)                   | საკონსულტაციო                                       | CycloneDX არტეფაქტი                                    |
-| SBOM გამოსახულების ატესტაცია       | BuildKit `docker/build-push-action` ით (`sbom: generator=…`, ჩამაგრებული syft სკანერი) | `docker-publish.yml` (ნაგებობა, ოთხივე ვარიანტი) | მხოლოდ იმ შემთხვევაში, თუ მშენებლობა ვერ მოხერხდა   | SPDX SBOM მიმაგრებულია რეესტრში გამოსახულების ინდექსზე |
+| SBOM სურათი                        | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (შერწყმა)                   | საკონსულტაციო                                       | CycloneDX workflow run artifact                        |
+| SBOM გამოსახულების ატესტაცია       | BuildKit `docker/build-push-action` ით (`sbom: generator=…`, ჩამაგრებული syft სკანერი) | `docker-publish.yml` (ნაგებობა, ოთხივე ვარიანტი) | მხოლოდ იმ შემთხვევაში, თუ მშენებლობა ვერ მოხერხდა   | SPDX SBOM მიმაგრებულია გამოსახულების ინდექსზე რეესტრში |
 | წარმოშობის გამოსახულების ატესტაცია | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (ნაგებობა, ოთხივე ვარიანტი) | მხოლოდ იმ შემთხვევაში, თუ მშენებლობა ვერ მოხერხდა   | SLSA წარმოშობის ერთვის სურათის ინდექსს რეესტრში        |
 | ტრივი CVE (SARIF)                  | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (შერწყმა)                   | საკონსულტაციო                                       | SARIF (HIGH+CRITICAL) → უსაფრთხოების ჩანართი           |
 | წვრილმანი CRITICAL კარი            | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (შერწყმა)                   | **ბლოკირება**                                       | `exit-code: '1'` შესწორებადი CRITICAL ზე               |
@@ -20,13 +20,13 @@ OmniRoute აქვეყნებს npm + Docker არტეფაქტე�
 
 ორივე `audit:deps` და `check:vuln-ratchet` გამოტოვებენ რჩევებს, რომლებიც დაფარულია განხილული, ვადაგასული ჩანაწერით `config/quality/dependency-audit-exceptions.json` ში (მხოლოდ dev-ის ბილიკები, ჩამოთვლილი და არაკრიტიკული რჩევები). იხილეთ `docs/architecture/QUALITY_GATES.md` → "დამოკიდებულების საკონსულტაციო გამონაკლისები".
 
-გამოსახულება CVE ratchet იყენებს** ორი ნაბიჯი** `docker-publish.yml` ში: SARIF ნაბიჯი (`HIGH,CRITICAL`, `exit-code: 0`) ინახავს HIGH+CRITICAL ხილულს უსაფრთხოების ჩანართში დაბლოკვის გარეშე; საფეხური _კრიტიკული კარიბჭე (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ვერ გათავისუფლდება CRITICAL CVE ზე** ხელმისაწვდომი შესწორებით** . `ignore-unfixed` ხელს უშლის საბაზისო გამოსახულების CVE ს გამოშვების დაბლოკვას ზემო დინების პაჩის გარეშე.
+გამოსახულება CVE ratchet იყენებს** ორი ნაბიჯი** `docker-publish.yml` ში: SARIF ნაბიჯი (`HIGH,CRITICAL`, `exit-code: 0`) ინახავს HIGH+CRITICAL ხილულს უსაფრთხოების ჩანართში დაბლოკვის გარეშე; _კრიტიკული კარიბჭე_ ნაბიჯი (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ვერ ათავისუფლებს CRITICAL CVE ზე** ხელმისაწვდომი შესწორებით** . `ignore-unfixed` ხელს უშლის საბაზისო გამოსახულების CVE ს გამოშვების დაბლოკვას ზემო დინების პაჩის გარეშე.
 
 ## სურათის ატესტაციის გადამოწმება
 
-დამოწმებული SPDX SBOM მოიცავს გამოსახულების საბოლოო ეტაპს, რომელიც არის BuildKit ნაგულისხმევი. `merge` სამუშაო კვლავ იყენებს `anchore/sbom-action` დამატებითი CycloneDX SBOM გამოსაქვეყნებლად, როგორც სამუშაო პროცესის გაშვებული არტეფაქტი `main` გარდა სხვა ვერსიებისთვის.
+დამოწმებული SPDX SBOM მოიცავს გამოსახულების საბოლოო ეტაპს, რომელიც არის BuildKit ნაგულისხმევი. `merge` სამუშაო კვლავ იყენებს `anchore/sbom-action` დამატებითი CycloneDX SBOM გამოსაქვეყნებლად, როგორც სამუშაო პროცესის გაშვებული არტეფაქტი `main` გარდა სხვა ვერსიებისთვის. ის არ არის მიმაგრებული GitHub გამოშვებაზე: სამუშაოს აქვს მხოლოდ `contents: read`, ამიტომ მოქმედების გამოშვების ატვირთვა გამორთულია.
 
-შეცვალეთ `<version>` გამოქვეყნებული ვერსიით, რომელიც შეიცავს ატესტებს და გაუშვით ეს ბრძანებები.
+შეცვალეთ `<version>` გამოქვეყნებული ვერსიით, რომელიც შეიცავს ატესტაციას და გაუშვით ეს ბრძანებები.
 
 ```sh
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'

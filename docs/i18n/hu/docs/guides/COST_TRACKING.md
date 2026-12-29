@@ -207,40 +207,41 @@ Ezek mindegyike kezelési hitelesítést igényel (loopback/JWT, via `requireMan
 
 ## CLI
 
-Az OmniRoute CLI-ja költség-, használati és árképzési parancsokat tesz elérhetővé (regisztrálva a
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) fájlban).
+OmniRouteCLI megjeleníti a költség-, használati- és árképzési parancsokat ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ben regisztrálva).
 
 ### `omniroute cost`
 
-A `/api/usage/analytics` végpontról származó összesített költségjelentés.
+A `/api/usage/analytics` összesített költségjelentése.
 
 ```bash
-omniroute cost                          # az utolsó 30 nap, szolgáltató szerint csoportosítva
-omniroute cost --period 7d              # az utolsó 7 nap
-omniroute cost --group-by model         # csoportosítás: provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Oszlopok: csoport, kérések, bemeneti/kimeneti tokenek, költség (USD) és a teljes összeg százaléka. A végén
-megjelenik egy mindösszesen sor (a `--quiet` vagy az `--output json` használatával elrejthető).
+Oszlopok: csoport, kérelmek, tokenek in/out, költség (USD) és az összes %-a. A végére egy végösszeg sor kerül kinyomtatásra (elnyomva `--quiet` vagy `--output json` billentyűkkel).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # szolgáltatónkénti költségösszesítés
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Költségkeretek
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Futtassa `omniroute usage agy` azon a gépen, amelyen bejelentkezik a Antigravity CLI. Továbbítja [a natív kvótajelentést](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` ből. `--json` és `--output json` is a natív JSON választ adja vissza. A jelentés ahhoz a fiókhoz tartozik, amelybe bejelentkezett a helyi CLI. A vásárolt hitelegyenlegekhez nyissa meg a natív [`/credits` panelt](https://antigravity.google/docs/cli/commands/credits/). A hitelfelhasználás önkéntes. Engedélyezze [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) a Antigravity CLI beállításaiban egy jogosult személyes fiókhoz, hogy jóváírást költhessen el, miután a terv kvótája kifogy.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> A `pricing defaults show` a `GET /api/pricing/defaults` végpontot olvassa. Az egyes modellek
-> árainak módosításához inkább az irányítópult **Pricing** oldalát vagy a `PATCH /api/pricing` végpontot használja.
+> `pricing defaults show` `GET /api/pricing/defaults` olvas. Ehelyett az egyes modellek árának szerkesztéséhez használja a** Árképzés** irányítópult oldal vagy `PATCH /api/pricing`.
 
 ---
 

@@ -11,8 +11,10 @@ import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
+import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
-import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
 
@@ -118,8 +120,21 @@ const SCAN_GAP = "\n[GAP]\n";
 
 // ─── PII Patterns ────────────────────────────────────────────────────
 
-/** @type {Array<{name: string, pattern: RegExp, replacement: string, validate?: (match: string, context: string) => boolean}>} */
-const PII_PATTERNS = [
+interface InputPiiPattern {
+  name: string;
+  pattern: RegExp;
+  replacement: string;
+  validate?: (match: string, context: string) => boolean;
+  optIn?: boolean;
+}
+
+/** A pattern the response sanitizer shares (piiCommonPatterns.ts), in the request rule shape. */
+function sharedRequestRule(name: SharedPiiPatternName): InputPiiPattern {
+  const rule = buildSharedPiiRule(name);
+  return { name: rule.name, pattern: rule.regex, replacement: rule.replacement };
+}
+
+const PII_PATTERNS: InputPiiPattern[] = [
   {
     name: "email",
     // The same matches as `\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b`, in linear
@@ -163,6 +178,16 @@ const PII_PATTERNS = [
     replacement: rule.replacement,
     validate: rule.validate,
   })),
+  // Russia (RU) identifiers, strict opt-in: absent unless the operator selects them. They sit
+  // ahead of the generic phones for the same reason.
+  ...buildRuPiiRules().map((rule) => ({
+    name: rule.name,
+    pattern: rule.regex,
+    replacement: rule.replacement,
+    validate: rule.validate,
+    optIn: rule.optIn,
+  })),
+  sharedRequestRule("phone_us"),
   {
     name: "phone_br",
     pattern: /\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b/g,
@@ -173,6 +198,10 @@ const PII_PATTERNS = [
     pattern: /\b\d{3}-\d{2}-\d{4}\b/g,
     replacement: "[SSN_REDACTED]",
   },
+  sharedRequestRule("ip_address"),
+  sharedRequestRule("ipv6_address"),
+  sharedRequestRule("aws_key"),
+  sharedRequestRule("api_key_generic"),
 ];
 
 // ─── Configuration ────────────────────────────────────────────────────
@@ -181,7 +210,7 @@ const PII_PATTERNS = [
  * Get sanitizer configuration. Dashboard-set DB overrides win over the env vars
  * so the Feature Flags UI actually controls these flags (DB > ENV > default,
  * matching resolveFeatureFlag and the INJECTION_GUARD_MODE reader in
- * promptInjection.ts). DB-only reads here preserve the env fallback chain and
+ * guardrails/injectionMode.ts). DB-only reads here preserve the env fallback chain and
  * defaults when no override is stored; an unavailable flag store falls back to
  * the env-based behavior.
  * @returns {{ enabled: boolean, mode: string, piiRedaction: boolean }}
@@ -276,6 +305,8 @@ function extractMessageContents(body) {
           collectPartText(part, contents);
         }
       }
+      // A Responses tool result carries its payload on the item, not on `content`.
+      collectResponsesToolOutput(msg, contents);
     }
   }
 
@@ -470,7 +501,7 @@ function resolvePiiRules(options) {
   const enabled = options?.enabledTypes ?? null;
   const builtins = enabled
     ? PII_PATTERNS.filter((rule) => enabled.has(PII_REQUEST_TYPE_ALIASES[rule.name] ?? rule.name))
-    : PII_PATTERNS;
+    : PII_PATTERNS.filter((rule) => !rule.optIn);
   const custom = (options?.customRules ?? []).map((rule) => ({
     name: rule.name,
     pattern: rule.regex,

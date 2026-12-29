@@ -13,12 +13,23 @@ Dasar rentas pembekal lalai membenarkan sehingga tiga percubaan penyedia, mencub
 ## Di mana ia terpakai
 
 - **Kombo** gagal di antara sasaran mereka mengikut strategi dan tetapan kombo itu sendiri.
-- **Id model kosong** (tiada awalan `provider/` ) yang disediakan oleh beberapa penyedia aktif, tanpa kombo nama tepat itu, mula-mula dihantar kepada pilihan inferens penyedia. Jika percubaan itu gagal dengan cara dasar gagal diteruskan, permintaan yang sama dihantar kepada penyedia aktif seterusnya yang menyediakan id. Tanggapan membawa `x-omniroute-fallback-attempts` dengan bilangan penyedia cuba sebelum yang menjawab.
+- **Id model kosong** (tiada awalan `provider/` ) yang dihidangkan oleh beberapa penyedia aktif, tanpa kombo nama tepat itu, mula-mula dihantar kepada pilihan inferens pembekal. Jika percubaan itu gagal dengan cara dasar gagal diteruskan, permintaan yang sama dihantar kepada penyedia aktif seterusnya yang menyediakan id. Tanggapan membawa `x-omniroute-fallback-attempts` dengan bilangan penyedia cuba sebelum yang menjawab.
   - Setiap ganti diberi kuasa tepat seolah-olah inferens telah memilihnya. Sasaran yang disekat atau tidak diakui oleh kunci API dilangkau tanpa panggilan huluan, dan pelanggan mendapat ralat huluan sebenar, bukan penolakan dasar untuk sasaran yang tidak dinamakannya.
   - Hanya respons yang gagal diteruskan: tiada yang gagal selepas bait pertama yang distrim.
   - Pertukaran model sandaran kecemasan hanya digunakan selepas setiap pembekal model yang diminta telah gagal.
   - Permintaan yang disematkan pada sambungan (`x-omniroute-connection`) kekal padanya.
   - Id awalan (`provider/model`) tidak sekali-kali dihalakan semula ke pembekal lain.
+
+## Cara id model kosong memilih pembekalnya
+
+Id model tanpa awalan `provider/` pergi ke vendor model itu sendiri yang boleh diketahui OmniRoute. Peraturan hidup dalam `resolveModelByProviderInference` (`open-sse/services/model.ts`), dan ia hanya menamakan Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic dan Gemini. Tiada peraturan menamakan penyedia penaja; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` gagal jika seseorang melakukannya.
+
+- Id dalam katalog OpenAI, seperti `gpt-5.5`, pergi ke OpenAI walaupun anda tidak mempunyai sambungan OpenAI. Pengecualian ialah Codex. Dengan sambungan Codex aktif, model lalai Codex CLI, seperti `gpt-5.5`, pergi ke Codex walaupun apabila OpenAI turut disambungkan, dan id lain yang dikongsi oleh kedua-dua katalog pergi ke Codex apabila OpenAI tidak disambungkan.
+- Kod Claude mendapat id `claude-*` yang terdedah hanya apabila anda menghidupkan** lalai kod Claude** togol pada halaman pembekal Kod Claude. Ia dimatikan secara lalai.
+- Id sempang Kod Claude, seperti `claude-sonnet-4-6`, juga sepadan dengan bentuk bertitik yang digunakan katalog lain (`claude-sonnet-4.6`). Jika satu pembekal aktif menyediakan borang bertitik, ia mendapat permintaan. Jika beberapa melakukan dan Anthropic adalah salah satu daripadanya, Anthropic mendapatnya. Jika tidak, pembekal yang anda sambungkan dahulu mendapatnya, dan yang lain menjadi sasaran failover. Sambungan yang dibuat dalam milisaat yang sama mengekalkan susunan katalog. Dengan tiada yang aktif, id adalah samar-samar dan memerlukan awalan.
+- Apabila tiada peraturan digunakan, penyedia aktif pertama dalam susunan katalog menyajikan id: susunan katalog model terbina dalam OmniRoute, kemudian penyedia yang senarai model disegerakkan mempunyai id. Pembekal aktif lain yang menyediakannya menjadi sasaran failover (lihat di atas). Dengan beberapa calon dan tiada seorang pun yang aktif, permintaan itu gagal sebagai samar-samar.
+- Penyedia yang menyenaraikan id hanya dalam senarai model yang disegerakkan atau tersuai mereka dipesan mengikut sambungan aktif tertua anda kepada setiap satu, jadi pembekal yang anda sambungkan terlebih dahulu memimpin.
+- Awalan `provider/model` sentiasa menang.
 
 Keadaan litar ialah `closed`, `open` dan `half_open`. Cooldown menjadualkan siasatan terhad; probe yang berjaya menutup litar dan probe yang gagal membukanya semula.
 
