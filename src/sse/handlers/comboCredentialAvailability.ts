@@ -9,6 +9,10 @@ function parseRetryAfterMs(credentials: object, now: number): number | null {
   return Number.isFinite(retryAfterMs) && retryAfterMs > 0 ? retryAfterMs : null;
 }
 
+function hasFlag(credentials: object, name: string): boolean {
+  return (credentials as Record<string, unknown>)[name] === true;
+}
+
 /** Preserve an account timer without leaking credentials or weakening caller policy. */
 export function getComboCredentialAvailability(
   credentials: object | null | undefined,
@@ -29,12 +33,10 @@ export function getComboCredentialAvailability(
   // Only an explicit cached-quota verdict may enroll the target for the combo's
   // bounded recovery attempt; every other verdict keeps its plain shape.
   const cached =
-    retryAfterMs !== null &&
-    "cachedQuotaExhausted" in credentials &&
-    credentials.cachedQuotaExhausted === true
+    retryAfterMs !== null && hasFlag(credentials, "cachedQuotaExhausted")
       ? { cachedQuotaExhausted: true as const }
       : {};
-  if ("quotaExhausted" in credentials && credentials.quotaExhausted === true) {
+  if (hasFlag(credentials, "quotaExhausted")) {
     return {
       available: false,
       reason: "quota_exhausted",
