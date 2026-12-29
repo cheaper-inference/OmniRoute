@@ -9,6 +9,7 @@ import { parseModelFromRegistry } from "./registryUtils.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuild.ts";
 import { RUNWAYML_SUPPORTED_VIDEO_MODELS } from "./runway.ts";
 import { SEGMIND_VIDEO_MODELS } from "./providers/registry/segmind/videoModels.ts";
+import { CHEAPERINFERENCE_VIDEO_PROVIDER } from "./providers/registry/cheaperinference/videoModels.ts";
 import { toRegistryVideoModels } from "../services/adobeFireflyModels.ts";
 import { toRegistryVideoModels as toSyntxVideoModels } from "../services/syntxMediaCatalog.ts";
 
@@ -252,6 +253,22 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/video_generation",
+    statusUrl: "https://api.minimax.cn/v1/query/video_generation",
+    authType: "apikey",
+    authHeader: "bearer",
+    filesUrl: "https://api.minimax.cn/v1/files/retrieve",
+    format: "minimax-video",
+    models: [
+      { id: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3" },
+      { id: "MiniMax-Hailuo-02", name: "Hailuo 02" },
+      { id: "T2V-01-Director", name: "T2V 01 Director" },
+      { id: "T2V-01", name: "T2V 01" },
+    ],
+  },
+
   together: {
     id: "together",
     baseUrl: "https://api.together.xyz/videos",
@@ -438,7 +455,6 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
     ],
   },
-
   // ImagineArt async generation API, handled by the "imagineart-video-job" preset:
   // POST /v1/video/generate { model, input }, polled from /v1/generations/<id>/status.
   imagineart: {
@@ -641,6 +657,10 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "minimax-h3", name: "MiniMax H3" },
     ],
   },
+  // Registered LAST so shared bare ids (grok-imagine-video, seedance-2.0,
+  // cosmos-predict, veo-3.1-*-generate-001) keep resolving to
+  // the providers above; `cheaperinference/<id>` and `cinf/<id>` reach these.
+  cheaperinference: CHEAPERINFERENCE_VIDEO_PROVIDER,
 };
 
 /**

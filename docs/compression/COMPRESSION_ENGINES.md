@@ -195,32 +195,36 @@ override points it at a local copy instead (offline / air-gapped installs).
 
 ### Optional dependencies & on-demand install
 
-The prunable LLMLingua runtime peer stack is **optional**. Two packages are declared as
+The LLMLingua runtime stack is **optional**. Three packages are declared as
 `optionalDependencies` in `package.json` and kept **external** by the production build
 (`scripts/build/prepublish.ts` does not bundle them):
 
-| Package              | Version (pin) | Notes                                       |
-| -------------------- | ------------- | ------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; declares the others as peers |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                   |
+| Package                     | Version   | Notes                                       |
+| --------------------------- | --------- | ------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Entry package; declares the others as peers |
+| `@huggingface/transformers` | `^4.3.2`  | Loads and runs the ONNX model               |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                   |
 
-`@huggingface/transformers` is pinned at `^4.2.0` (shared with the local embeddings path and
-also traced into the standalone bundle); `@atjsh/llmlingua-2@2.0.5` peers on it with
-`"^3.5.2 || ^4.0.0"`, so both Transformers.js v3 and v4 are supported. Since 2.0.4,
-`@atjsh/llmlingua-2` no longer requires `@tensorflow/tfjs`, which removed the largest single
-contributor (TensorFlow.js) from the SLM stack. Only the two packages above are prunable SLM
-peers. A standard `npm install` (dev) installs the optional stack automatically unless optional
+`@huggingface/transformers` is shared with the local embeddings path and also traced into the
+standalone bundle. `@atjsh/llmlingua-2@3.0.0` peers on it with `^4.2.0`, so it no longer
+supports Transformers.js v3. Since 2.0.4, `@atjsh/llmlingua-2` no longer requires
+`@tensorflow/tfjs`, which removed the largest single contributor (TensorFlow.js) from the SLM
+stack. A standard `npm install` (dev) installs the optional stack automatically unless optional
 dependencies are omitted.
 
-**Why on-demand:** the npm-published package, the standalone bundle, and the Docker image
-ship **without** these deps to stay slim. When they are absent, the worker's dependency
-gate (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) fails and the engine
-**fail-opens silently** — selecting LLMLingua becomes a no-op (text returned unchanged, no
-error logged). To activate it in a pruned environment, install the optional stack:
+**Where they come from:** the published Docker image includes these packages. The npm package
+does not carry them inside: npm installs them next to OmniRoute, unless optional dependencies
+are omitted. A standalone build copies them from the root `node_modules` when they are
+installed there.
+
+When they are absent, the worker's dependency gate (a `@atjsh/llmlingua-2` resolve probe in
+`worker.ts`) fails and the engine **fail-opens silently** — selecting LLMLingua becomes a no-op
+(text returned unchanged, no error logged). To activate it in a pruned environment, install the
+optional stack:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 The `@tensorflow/tfjs` removal (2.0.4+) eliminates the previously dominant ~800 MB
@@ -233,8 +237,9 @@ Per environment:
   (or `--no-optional`). No action needed.
 - **Global npm (`npm i -g omniroute`) / standalone** — run the install command above inside
   the installed package directory, or reinstall without omitting optional deps.
-- **Docker** — add the install command in a derived image layer; the published image
-  ships slim by design.
+- **Docker** — the published image includes the packages, so there is nothing to install. The
+  model is still downloaded from the HuggingFace Hub on first use, unless `modelPath` points
+  at a local copy.
 - **VPS (PM2)** — install into the app's `node_modules`, then restart the process so the
   worker re-probes the gate.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)**. The command
