@@ -24,6 +24,18 @@ export function resolveDevinBin(): string {
 
 let cached: { key: string; until: number; ready: boolean } | undefined;
 
+/**
+ * The names to look for. On Windows the executor starts the CLI through cmd.exe, which accepts a
+ * quoted path and completes a name without extension: "devin" can start devin.exe or devin.cmd.
+ */
+function executableNames(bin: string): string[] {
+  if (process.platform !== "win32") return [bin];
+  const name = bin.replace(/^"(.*)"$/, "$1");
+  if (path.extname(name)) return [name];
+  const extensions = (process.env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+  return [name, ...extensions.map((extension) => name + extension)];
+}
+
 /** Advisory only: this cannot guarantee a subsequent spawn succeeds. */
 export function isDevinBinAvailable(): boolean {
   const bin = resolveDevinBin();
@@ -32,11 +44,14 @@ export function isDevinBinAvailable(): boolean {
   const now = performance.now();
   if (cached?.key === key && now < cached.until) return cached.ready;
   const hasDirectory = bin.includes("/") || (process.platform === "win32" && bin.includes("\\"));
+  const names = executableNames(bin);
+  // The executor invokes cmd.exe on Windows; look for an existing file rather than
+  // interpreting shell operators.
   const candidates = hasDirectory
-    ? [bin]
-    : searchPath.split(path.delimiter).map((dir) => path.join(dir || ".", bin));
-  // The executor invokes cmd.exe on Windows; limit admission to a literal executable
-  // rather than interpreting shell operators or promising .cmd/.bat semantics.
+    ? names
+    : searchPath
+        .split(path.delimiter)
+        .flatMap((dir) => names.map((name) => path.join(dir || ".", name)));
   const ready = candidates.some((candidate) => {
     try {
       return fs.statSync(candidate).isFile() && (fs.accessSync(candidate, fs.constants.X_OK), true);
