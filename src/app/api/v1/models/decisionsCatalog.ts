@@ -1,8 +1,8 @@
 /**
  * System One decisions catalog projection & Gemini per-connection eligibility helpers.
  *
- * Advertises native System One decisions models (SubQ, Nace, TypeSafe) and
- * Google Gemini Decisions (`gemini-decision-1`, `gemini-decision-2`) in the
+ * Advertises native System One decisions models (SubQ, Nace, EU-Jev, AI SENSE,
+ * Laya, TypeSafe) and Google Gemini Decisions (`gemini-decision-1`, `gemini-decision-2`) in the
  * unified catalog. Gemini Decisions models require an eligible stored `gemini`
  * API-key connection (never OAuth or ambient `env:*` stubs), enforced both
  * deployment-wide and within an API key's `allowedConnections` scope.
@@ -11,16 +11,15 @@
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
 import { isSystemOneGeminiBackendEnabled } from "@/shared/utils/featureFlags";
 import {
-  NACE_SYSTEMONE_MODELS,
-  NACE_SYSTEMONE_PROVIDER_ID,
-} from "@omniroute/open-sse/config/providers/registry/nace/index.ts";
-import {
   SUBQ_SYSTEMONE_MODEL,
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  FIXED_SYSTEMONE_PROVIDERS,
   GEMINI_SYSTEMONE_MODELS,
   GEMINI_SYSTEMONE_PROVIDER_ID,
+  LAYA_SYSTEMONE_MODELS,
+  LAYA_SYSTEMONE_PROVIDER_ID,
   TYPESAFE_SYSTEMONE_MODELS,
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/systemOneRegistry.ts";
@@ -63,7 +62,10 @@ function isStoredGeminiApiKeyConnection(conn: DecisionCatalogConnection): boolea
 
 const NATIVE_DECISIONS_MODELS = [
   { provider: SUBQ_SYSTEMONE_PROVIDER_ID, ...SUBQ_SYSTEMONE_MODEL },
-  ...NACE_SYSTEMONE_MODELS.map((model) => ({ provider: NACE_SYSTEMONE_PROVIDER_ID, ...model })),
+  ...FIXED_SYSTEMONE_PROVIDERS.flatMap(({ provider, models }) =>
+    models.map((model) => ({ provider, ...model }))
+  ),
+  ...LAYA_SYSTEMONE_MODELS.map((model) => ({ provider: LAYA_SYSTEMONE_PROVIDER_ID, ...model })),
   // #22901: TypeSafe has no models endpoint, so its Jev list is advertised here.
   ...TYPESAFE_SYSTEMONE_MODELS.map((model) => ({
     provider: TYPESAFE_SYSTEMONE_PROVIDER_ID,

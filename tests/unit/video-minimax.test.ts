@@ -302,7 +302,7 @@ test("dispatcher: Fail status ends polling with an error", async () => {
     }
   );
   assert.equal(result.success, false);
-  assert.equal(result.status, 502);
+  assert.equal(result.status, 400);
   assert.match(result.error, /failed/i);
   assert.equal(polls, 1);
   assert.equal(calls.length, 2);

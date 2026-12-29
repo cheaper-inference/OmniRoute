@@ -435,6 +435,11 @@ import { modapiProvider } from "./registry/modapi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
+import { euJevProvider } from "./registry/eu-jev/index.ts";
+import { aisenseapiProvider } from "./registry/aisenseapi/index.ts";
+import { fastgptCloudProvider } from "./registry/fastgpt-cloud/index.ts";
+import { akashmlProvider } from "./registry/akashml/index.ts";
+import { iaskProvider } from "./registry/iask/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -874,4 +879,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
   bf16: bf16Provider,
+  "eu-jev": euJevProvider,
+  aisenseapi: aisenseapiProvider,
+  "fastgpt-cloud": fastgptCloudProvider,
+  akashml: akashmlProvider,
+  iask: iaskProvider,
 };

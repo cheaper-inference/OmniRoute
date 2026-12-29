@@ -12,7 +12,12 @@ import {
   buildRekaHeaders,
   buildTokenHeaders,
 } from "./headers";
-import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
+import {
+  toValidationErrorResult,
+  validationRead,
+  validationReadJson,
+  validationWrite,
+} from "./transport";
 import { validateDirectChatProvider } from "./directChatProbe";
 import {
   buildRunwayApiUrl,
@@ -25,8 +30,6 @@ import {
 } from "@omniroute/open-sse/config/maritalk.ts";
 import { signAwsRequest } from "@omniroute/open-sse/utils/awsSigV4.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
-import { SAFE_OUTBOUND_FETCH_PRESETS } from "@/shared/network/safeOutboundFetch";
-import { FetchTimeoutError } from "@/shared/utils/fetchTimeout";
 import { resolveAzureSpeechVoicesUrl } from "@omniroute/open-sse/executors/azureSpeechTts.ts";
 import { serviceAccountHeaders } from "@omniroute/open-sse/executors/googleCloudTts.ts";
 import { speechflowHeaders } from "@omniroute/open-sse/executors/speechflowStt.ts";
@@ -139,29 +142,12 @@ interface VoiceKey {
 
 /** SpeechFlow has no account route, so the key is checked by asking for a task nobody created. */
 async function validateSpeechflowKey({ apiKey }: VoiceKey) {
-  const url = "https://api.speechflow.io/asr/file/v1/query?taskId=key-check&resultType=4";
-  const { timeoutMs } = SAFE_OUTBOUND_FETCH_PRESETS.validationRead;
-  const body = new AbortController();
-  const response = await validationRead(url, {
-    method: "GET",
-    headers: speechflowHeaders(apiKey),
-    signal: body.signal,
-  });
-  // The preset times each attempt up to its headers, so the body needs a limit of its own.
-  const bodyTimer = setTimeout(() => body.abort(), timeoutMs);
-  const reply = await response
-    .json()
-    .catch((error: Error) => {
-      // A body that is not JSON has no code, so the HTTP status speaks for it.
-      if (error.name !== "AbortError") return null;
-      throw new FetchTimeoutError(
-        `Request to ${url} timed out after ${timeoutMs}ms`,
-        timeoutMs,
-        url
-      );
-    })
-    .finally(() => clearTimeout(bodyTimer));
-  const code = typeof reply?.code === "number" ? reply.code : response.status;
+  const { status, data } = await validationReadJson(
+    "https://api.speechflow.io/asr/file/v1/query?taskId=key-check&resultType=4",
+    { method: "GET", headers: speechflowHeaders(apiKey) }
+  );
+  // A body that is not JSON has no code, so the HTTP status speaks for it.
+  const code = typeof data?.code === "number" ? data.code : status;
   // 11401 is an unknown task, which only a valid key gets to hear.
   if (code === 11401) return { valid: true, error: null };
   if (code === 1000) return { valid: false, error: "Invalid API key" };
@@ -192,6 +178,7 @@ export const VOICE_KEY_VALIDATORS = {
     "https://texttospeech.googleapis.com/v1/voices",
     async (key) => (await serviceAccountHeaders(key)) ?? { "x-goog-api-key": key }
   ),
+  "tts-ai": voiceListCheck("https://api.tts.ai/v1/voices/", bearerAuth),
 };
 
 export async function validateElevenLabsProvider({ apiKey, providerSpecificData = {} }: any) {

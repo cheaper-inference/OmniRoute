@@ -14,6 +14,9 @@
  *   subq/subq-snap-preview       → api.subq.ai /v1/systemone
  *   liquid/d1.2                  → native api.liquid.ai decisions (model d1.2)
  *   nace/drex-max-v1.2 or nace/drex-max-finance → console.nace.ai /v1/systemone
+ *   eu-jev/eu-jeff-latest        → eu-jev.com /v1/systemone
+ *   aisenseapi/clef              → aisenseapi.com /services/v1/decide (no key needed)
+ *   laya/<model>                 → the laya connection's /v1/systemone
  *   gemini/gemini-decision-1|2   → generativelanguage.googleapis.com /v1beta/decisions
  *
  * The route can also resolve a registered custom System One node.
@@ -24,6 +27,16 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
   SUBQ_SYSTEMONE_URL,
 } from "./providers/registry/subq/index.ts";
+import {
+  AISENSE_MODELS,
+  AISENSE_PROVIDER_ID,
+  AISENSE_URL,
+} from "./providers/registry/aisenseapi/index.ts";
+import {
+  EU_JEV_MODELS,
+  EU_JEV_PROVIDER_ID,
+  EU_JEV_URL,
+} from "./providers/registry/eu-jev/index.ts";
 import {
   NACE_SYSTEMONE_MODELS,
   NACE_SYSTEMONE_PROVIDER_ID,
@@ -205,13 +218,36 @@ export const LIQUID_SYSTEMONE_URL = "https://api.liquid.ai/decisions/v1/systemon
 const LIQUID_SYSTEMONE_PREFIX = "liquid/";
 const LIQUID_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
 
+/**
+ * Laya, a local decisions server. The URL comes from the `laya` connection. These are the
+ * models it documents; it also takes Hugging Face ids.
+ */
+export const LAYA_SYSTEMONE_PROVIDER_ID = "laya";
+export const LAYA_SYSTEMONE_MODELS = [
+  { id: "english", name: "Laya English" },
+  { id: "multilingual", name: "Laya Multilingual" },
+  { id: "typed-decisions", name: "Laya Typed Decisions" },
+] as const;
+
+/** Providers with one fixed route and a closed model list. */
+export const FIXED_SYSTEMONE_PROVIDERS: readonly {
+  provider: "nace" | "eu-jev" | "aisenseapi";
+  url: string;
+  models: readonly { id: string; name: string }[];
+}[] = [
+  { provider: NACE_SYSTEMONE_PROVIDER_ID, url: NACE_SYSTEMONE_URL, models: NACE_SYSTEMONE_MODELS },
+  { provider: EU_JEV_PROVIDER_ID, url: EU_JEV_URL, models: EU_JEV_MODELS },
+  { provider: AISENSE_PROVIDER_ID, url: AISENSE_URL, models: AISENSE_MODELS },
+];
+
 const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
   OPENROUTER_DECISIONS_PROVIDER_ID,
   OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
   SUBQ_SYSTEMONE_PROVIDER_ID,
   LIQUID_SYSTEMONE_PROVIDER_ID,
-  NACE_SYSTEMONE_PROVIDER_ID,
+  ...FIXED_SYSTEMONE_PROVIDERS.map(({ provider }) => provider),
+  LAYA_SYSTEMONE_PROVIDER_ID,
   ...LUNAROUTE_SYSTEM_ONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   GEMINI_SYSTEMONE_PROVIDER_ID,
   EVREN_SYSTEM_ONE_PROVIDER_ID,
@@ -233,6 +269,9 @@ export type SystemOneBackend =
   | "subq"
   | "liquid"
   | "nace"
+  | "eu-jev"
+  | "aisenseapi"
+  | "laya"
   | "gemini"
   | "custom"
   | "alibaba"
@@ -247,7 +286,7 @@ export interface SystemOneTarget {
   upstreamModel: string;
   /**
    * Empty for "cloudflare" (the URL needs the connection's account id) and for
-   * "ollama-local" (the URL is the connection's base URL).
+   * "ollama-local" and "laya" (the URL is the connection's base URL).
    */
   upstreamUrl: string;
 }
@@ -288,6 +327,19 @@ function resolveOllamaLocalTarget(model: string): SystemOneTarget | null | undef
   return {
     backend: "ollama-local",
     provider: OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
+    upstreamModel: id,
+    upstreamUrl: "",
+  };
+}
+
+function resolveLayaTarget(model: string): SystemOneTarget | null | undefined {
+  const prefix = `${LAYA_SYSTEMONE_PROVIDER_ID}/`;
+  if (!model.startsWith(prefix)) return undefined;
+  const id = model.slice(prefix.length);
+  if (!OLLAMA_LOCAL_MODEL_ID.test(id) || id.includes("..")) return null;
+  return {
+    backend: "laya",
+    provider: LAYA_SYSTEMONE_PROVIDER_ID,
     upstreamModel: id,
     upstreamUrl: "",
   };
@@ -336,6 +388,16 @@ function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined 
   return hasPrefix ? null : undefined;
 }
 
+function resolveFixedTarget(trimmed: string): SystemOneTarget | undefined {
+  for (const { provider, url, models } of FIXED_SYSTEMONE_PROVIDERS) {
+    const model = models.find(({ id }) => trimmed === `${provider}/${id}`);
+    if (model) {
+      return { backend: provider, provider, upstreamModel: model.id, upstreamUrl: url };
+    }
+  }
+  return undefined;
+}
+
 function resolveReservedPrefixTarget(trimmed: string): SystemOneTarget | null | undefined {
   const evrenPrefix = `${EVREN_SYSTEM_ONE_PROVIDER_ID}/`;
   if (trimmed.startsWith(evrenPrefix)) {
@@ -349,7 +411,10 @@ function resolveReservedPrefixTarget(trimmed: string): SystemOneTarget | null | 
     };
   }
   const lunaroute = resolveLunaRouteTarget(trimmed);
-  return lunaroute !== undefined ? lunaroute : resolveGeminiTarget(trimmed);
+  if (lunaroute !== undefined) return lunaroute;
+  const laya = resolveLayaTarget(trimmed);
+  if (laya !== undefined) return laya;
+  return resolveFixedTarget(trimmed) ?? resolveGeminiTarget(trimmed);
 }
 
 /**
@@ -406,17 +471,6 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   }
   const liquid = resolveLiquidTarget(trimmed);
   if (liquid !== undefined) return liquid;
-  const naceModel = NACE_SYSTEMONE_MODELS.find(
-    ({ id }) => trimmed === `${NACE_SYSTEMONE_PROVIDER_ID}/${id}`
-  );
-  if (naceModel) {
-    return {
-      backend: NACE_SYSTEMONE_PROVIDER_ID,
-      provider: NACE_SYSTEMONE_PROVIDER_ID,
-      upstreamModel: naceModel.id,
-      upstreamUrl: NACE_SYSTEMONE_URL,
-    };
-  }
   if (/^jev[-/]/i.test(trimmed)) {
     return {
       backend: "typesafe",

@@ -433,4 +433,26 @@ export const AUDIO_ONLY_PROVIDERS = {
     authHint:
       "The whole JSON key file of a Google Cloud service account. Billing must be enabled in the project.",
   },
+
+  "tts-ai": {
+    id: "tts-ai",
+    serviceKinds: [],
+    alias: "tts-ai",
+    name: "TTS.ai",
+    icon: "record_voice_over",
+    color: "#7E22CE",
+    textIcon: "TA",
+    website: "https://tts.ai",
+    hasFree: true,
+    freeQuota: {
+      amount: 10_000,
+      unit: "characters",
+      period: "month",
+      checkedAt: "2026-12-25",
+    } satisfies AudioFreeQuota,
+    freeNote:
+      "10,000 characters per month. Audio made on the free plan is for personal, non-commercial use only, and some Piper voices are non-commercial on every plan.",
+    authHint:
+      "API key (sk-tts-...) from your TTS.ai account. Kokoro has a default voice, and the other models need one in the request.",
+  },
 };

@@ -17,6 +17,10 @@
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../utils/proxyFetchTransportSupport.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { generateRequestId } from "@/shared/utils/requestId";
@@ -28,6 +32,7 @@ import {
   unwrapCloudflareDecision,
 } from "./systemOneCloudflare.ts";
 import { buildOllamaSystemOneBody, validateOllamaSystemOneBody } from "./systemOneOllama.ts";
+import { aisenseLimitError } from "./systemOneAisense.ts";
 import {
   buildGeminiDecisionRequest,
   extractGeminiBlockReason,
@@ -41,8 +46,8 @@ export interface SystemOneCredentials {
   accessToken?: string | null;
   connectionId?: string | null;
   /**
-   * `cloudflare-ai` connections keep the Workers AI account id here; `ollama-local`
-   * connections keep their base URL (resolved by the route).
+   * `cloudflare-ai` connections keep the Workers AI account id here; `ollama-local` and
+   * `laya` connections keep their base URL (resolved by the route).
    */
   providerSpecificData?: { accountId?: unknown; baseUrl?: unknown } | null;
 }
@@ -81,6 +86,8 @@ interface SystemOneUpstreamResponse {
   };
   error?: { message?: string } | string;
   message?: string;
+  /** Laya names the limit that a request passed here. */
+  detail?: unknown;
 }
 
 function usesOpenRouterRouting(target: SystemOneTarget): boolean {
@@ -96,8 +103,9 @@ function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
 }
 
 function upstreamErrorMessage(parsed: SystemOneUpstreamResponse | null): string | undefined {
-  const { message, error } = parsed ?? {};
-  return message || (typeof error === "string" ? error : error?.message);
+  const { message, error, detail } = parsed ?? {};
+  const reason = message || (typeof error === "string" ? error : error?.message);
+  return reason || (typeof detail === "string" ? detail : undefined);
 }
 
 function buildSuccessResponse(
@@ -117,17 +125,34 @@ function buildSuccessResponse(
   return new Response(JSON.stringify(parsed), { status: 200, headers });
 }
 
+type Backend = SystemOneTarget["backend"];
+
+const KEYLESS_BACKENDS: ReadonlySet<Backend> = new Set(["ollama-local", "aisenseapi", "laya"]);
+
+/** Time limits for the whole answer. A local server may load the model on the first request. */
+const TIMEOUT_MS: Partial<Record<Backend, number>> = {
+  gemini: GEMINI_DECISIONS_TIMEOUT_MS,
+  "eu-jev": GEMINI_DECISIONS_TIMEOUT_MS,
+  aisenseapi: GEMINI_DECISIONS_TIMEOUT_MS,
+  laya: 120_000,
+};
+
+const SECRET_REDACTION_BACKENDS: ReadonlySet<Backend> = new Set([
+  "cloudflare",
+  "custom",
+  "gemini",
+  "openrouter-eu",
+  "eu-jev",
+  "aisenseapi",
+  "laya",
+  "evren",
+]);
+
 /** Shortest run of a secret's characters that is treated as that secret. */
 const SECRET_FRAGMENT_LEN = 8;
 
 function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
-  return (
-    target.backend === "cloudflare" ||
-    target.backend === "custom" ||
-    target.backend === "gemini" ||
-    target.backend === "openrouter-eu" ||
-    target.backend === "evren"
-  );
+  return SECRET_REDACTION_BACKENDS.has(target.backend);
 }
 
 /**
@@ -318,17 +343,20 @@ function buildDecisionRequest(
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
   if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
   if (target.backend === "evren") return buildEvrenDecisionRequest(options);
-  // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
-  // dispatch URL guard before anything is sent.
-  const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
+  // A connection-configured URL (a custom node, the alibaba DashScope host, a laya server)
+  // passes the dispatch URL guard before anything is sent.
+  const configuredUrl = isConfiguredUrlBackend(target);
   const url = configuredUrl ? resolveConfiguredDecisionUrl(target) : target.upstreamUrl;
   if (!url && configuredUrl) {
     return { status: 400, message: "Invalid or blocked System One base URL" };
   }
-  return {
-    url,
-    body: { model: target.upstreamModel, state: body.state, questions: body.questions },
-  };
+  const request = { model: target.upstreamModel, state: body.state, questions: body.questions };
+  const limitError = target.backend === "aisenseapi" ? aisenseLimitError(request) : null;
+  return limitError ? { status: 400, message: limitError } : { url, body: request };
+}
+
+function isConfiguredUrlBackend({ backend }: SystemOneTarget): boolean {
+  return backend === "custom" || backend === "alibaba" || backend === "laya";
 }
 
 function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
@@ -345,39 +373,44 @@ function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
   }
 }
 
+/** Fixed hosts that take the key in a header of their own. */
+const KEY_HEADERS: Partial<Record<Backend, string>> = {
+  gemini: "x-goog-api-key",
+  aisenseapi: "X-AISENSE-Key",
+};
+
+function buildKeyHeader(backend: Backend, token?: string | null): Record<string, string> {
+  if (!token) return {};
+  const name = KEY_HEADERS[backend];
+  return name ? { [name]: token } : { Authorization: `Bearer ${token}` };
+}
+
 function postDecision(
   options: SystemOneProxyOptions,
   request: DecisionRequest,
   token: string | null | undefined,
   signal?: AbortSignal
 ): Promise<Response> {
-  const authHeader: Record<string, string> = !token
-    ? {}
-    : options.target.backend === "gemini"
-      ? { "x-goog-api-key": token }
-      : { Authorization: `Bearer ${token}` };
-  const init: RequestInit = {
+  const init: FetchWithDispatcherOptions = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      // A local Ollama needs no key; send one only when the connection has it.
-      ...authHeader,
+      // Some backends need no key; send one only when the connection has it.
+      ...buildKeyHeader(options.target.backend, token),
     },
     body: JSON.stringify(request.body),
     ...(signal ? { signal } : {}),
+    // Billed by the token: a request that may have arrived is not sent again.
+    ...(options.target.backend === "eu-jev" ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
   };
   const { target, fetchImpl } = options;
-  if (target.backend === "gemini") {
-    // Fixed Google host: redirects are never expected and must not forward x-goog-api-key.
+  if (["gemini", "eu-jev", "aisenseapi"].includes(target.backend)) {
+    // Fixed hosts: redirects are never expected and must not forward the key.
     init.redirect = "error";
     return (fetchImpl ?? fetch)(request.url, init);
   }
-  if (
-    target.backend !== "custom" &&
-    target.backend !== "alibaba" &&
-    target.backend !== "openrouter-eu"
-  ) {
+  if (!isConfiguredUrlBackend(target) && target.backend !== "openrouter-eu") {
     return (fetchImpl ?? fetch)(request.url, init);
   }
 
@@ -630,9 +663,8 @@ function resolveSystemOneTimeoutSignal(options: SystemOneProxyOptions): AbortSig
   ) {
     return AbortSignal.timeout(options.timeoutMs);
   }
-  return options.target.backend === "gemini"
-    ? AbortSignal.timeout(GEMINI_DECISIONS_TIMEOUT_MS)
-    : undefined;
+  const timeoutMs = TIMEOUT_MS[options.target.backend];
+  return timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
 }
 
 function handleSystemOneTransportError(
@@ -663,7 +695,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   const provider = options.target.provider;
   const token = resolveSystemOneToken(options);
 
-  if (!token && options.target.backend !== "ollama-local") {
+  if (!token && !KEYLESS_BACKENDS.has(options.target.backend)) {
     return errorResponse(401, `No active credentials for provider: ${provider}`);
   }
 

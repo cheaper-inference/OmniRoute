@@ -1155,6 +1155,22 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     defaultVoice: "en-US-Wavenet-D",
     models: [{ id: "cloud-text-to-speech", name: "Cloud Text-to-Speech" }],
   },
+  "tts-ai": {
+    id: "tts-ai",
+    baseUrl: "https://api.tts.ai/v1/tts/",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "tts-ai-tts",
+    supportedFormats: ["mp3", "wav", "flac", "ogg"],
+    // A Kokoro voice. The other models have voices of their own.
+    defaultVoice: "af_bella",
+    models: [
+      { id: "kokoro", name: "Kokoro" },
+      { id: "piper", name: "Piper" },
+      { id: "vits", name: "VITS" },
+      { id: "melotts", name: "MeloTTS" },
+    ],
+  },
 };
 
 /**
