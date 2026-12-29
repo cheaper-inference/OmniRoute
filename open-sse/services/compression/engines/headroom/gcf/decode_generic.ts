@@ -227,7 +227,7 @@ function parseArrayFromHeader(
   headerLine: number,
   depth: number,
   bracketPart: string
-): [any, number] {
+): [any, number, string[]?] {
   const bp = bracketPart.trimStart();
   if (!bp.startsWith("[")) throw new Error("invalid_count");
   const closeIdx = bp.indexOf("]");
@@ -257,13 +257,11 @@ function parseArrayFromHeader(
 
   // Tabular.
   if (afterBracket.startsWith("{")) {
-    const braceEnd = findClosingBrace(afterBracket);
-    if (braceEnd < 0) throw new Error("invalid field declaration");
-    const fields = splitFieldDecl(afterBracket.slice(0, braceEnd + 1));
+    const fields = splitFieldDecl(afterBracket);
     const [rows, consumed] = parseTabularBody(lines, headerLine + 1, depth, fields, count);
     if (count >= 0 && rows.length !== count)
       throw new Error(`count_mismatch: declared ${count}, got ${rows.length}`);
-    return [rows, consumed + 1];
+    return [rows, consumed + 1, fields];
   }
 
   // Expanded.
@@ -271,27 +269,6 @@ function parseArrayFromHeader(
   if (count >= 0 && items.length !== count)
     throw new Error(`count_mismatch: declared ${count}, got ${items.length}`);
   return [items, consumed + 1];
-}
-
-function findClosingBrace(s: string): number {
-  let inQuote = false,
-    escaped = false;
-  for (let i = 0; i < s.length; i++) {
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (s[i] === "\\" && inQuote) {
-      escaped = true;
-      continue;
-    }
-    if (s[i] === '"') {
-      inQuote = !inQuote;
-      continue;
-    }
-    if (s[i] === "}" && !inQuote) return i;
-  }
-  return -1;
 }
 
 // A path segment that would pollute Object.prototype if written through.
@@ -706,15 +683,8 @@ function parseAttachment(
 
     // [N]{fields}: has its own schema.
     if (afterClose.startsWith("{")) {
-      const endBrace = findClosingBrace(afterClose);
-      let parsedFields: string[] | null = null;
-      if (endBrace >= 0) {
-        try {
-          parsedFields = splitFieldDecl(afterClose.slice(0, endBrace + 1));
-        } catch {}
-      }
-      const [arr, consumed] = parseArrayFromHeader(lines, lineIdx, depth, afterName);
-      return [name, arr, consumed, parsedFields];
+      const [arr, consumed, fields] = parseArrayFromHeader(lines, lineIdx, depth, afterName);
+      return [name, arr, consumed, fields ?? null];
     }
 
     // [N]: values or [N] (check for inline primitive array first).
