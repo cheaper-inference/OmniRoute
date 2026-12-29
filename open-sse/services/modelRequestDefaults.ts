@@ -6,6 +6,7 @@ import {
   type ModelRequestParameter,
   type ModelThinkingMode,
 } from "../config/modelRequestDefaults.ts";
+import { acceptsThinkingDisabled } from "../config/thinkingDisabledProviders.ts";
 import { FORMATS } from "../translator/formats.ts";
 import {
   getRegistryModelThinkingEfforts,
@@ -23,6 +24,7 @@ import { normalizeThinkingConfig } from "./provider.ts";
 import { stripGpt5SamplingWhenReasoning } from "./gpt5SamplingGuard.ts";
 
 type Body = Record<string, unknown>;
+type Target = { provider: string; format: string; outputLimit: number };
 
 const PARAMETER_NAMES = {
   [FORMATS.OPENAI]: {
@@ -296,9 +298,10 @@ function applyThinkingMode(
  * A saved output limit covers the thinking and the answer. The thinking budget was sized for the
  * larger translated limit, so it shrinks until half of the saved limit is left for the answer.
  * Anthropic refuses a budget below 1024: when half of the limit is less than that, the request
- * goes out without thinking.
+ * goes out with thinking off. Without the disabled object the Claude executor would turn adaptive
+ * thinking on for a Claude Code client; a provider not known to accept it gets no field.
  */
-function fitThinkingToSavedLimit(wire: Body, maxTokens: number): void {
+function fitThinkingToSavedLimit(wire: Body, maxTokens: number, provider: string): void {
   const thinking = asRecord(wire.thinking);
   const budget = Math.floor(maxTokens / 2);
   if (!(Number(thinking.budget_tokens) > budget)) return;
@@ -306,8 +309,19 @@ function fitThinkingToSavedLimit(wire: Body, maxTokens: number): void {
     wire.thinking = { ...thinking, budget_tokens: budget };
     return;
   }
-  delete wire.thinking;
+  if (acceptsThinkingDisabled(provider)) wire.thinking = { type: "disabled" };
+  else delete wire.thinking;
   dropClearThinkingEdits(wire as Parameters<typeof dropClearThinkingEdits>[0]);
+}
+
+function setSavedOutputLimit(wire: Body, key: string, value: number, target: Target): void {
+  const maxTokens = Math.min(value, target.outputLimit);
+  if (target.format === FORMATS.CLAUDE) {
+    wire[key] = maxTokens;
+    fitThinkingToSavedLimit(wire, maxTokens, target.provider);
+  } else if (!(Number(asRecord(wire.thinking).budget_tokens) >= maxTokens)) {
+    wire[key] = maxTokens;
+  }
 }
 
 function setWireDefault(
@@ -315,12 +329,10 @@ function setWireDefault(
   key: string,
   parameter: ModelRequestParameter,
   value: number | string[],
-  outputLimit: number
+  target: Target
 ): void {
   if (parameter === "maxTokens" && typeof value === "number") {
-    const maxTokens = Math.min(value, outputLimit);
-    wire[key] = maxTokens;
-    fitThinkingToSavedLimit(wire, maxTokens);
+    setSavedOutputLimit(wire, key, value, target);
   } else if (wire[key] === undefined) {
     wire[key] = Array.isArray(value) ? [...value] : value;
   }
@@ -330,9 +342,9 @@ function applyParameters(
   body: Body,
   source: Body,
   profile: ModelRequestDefaultsProfile,
-  format: string,
-  outputLimit: number
+  target: Target
 ): void {
+  const { format } = target;
   const names: Partial<Record<ModelRequestParameter, string>> = PARAMETER_NAMES[format] ?? {};
   const isGemini = format === FORMATS.GEMINI;
   const wire = isGemini ? { ...asRecord(body.generationConfig) } : body;
@@ -342,7 +354,7 @@ function applyParameters(
     const aliases = CLIENT_NAMES[parameter];
     if (value === undefined || aliases.some((key) => explicit[key] !== undefined)) continue;
     const key = aliases.find((name) => wire[name] !== undefined) ?? names[parameter];
-    setWireDefault(wire, key, parameter, value, outputLimit);
+    setWireDefault(wire, key, parameter, value, target);
   }
   if (isGemini && Object.keys(wire).length > 0) body.generationConfig = wire;
 }
@@ -386,13 +398,11 @@ export function applyModelRequestDefaults(
   const profile = describeModelRequestDefaults(provider, model, format, spec, defaults);
   const next = { ...body };
   const catalogLimit = getProviderModel(provider, model)?.maxOutputTokens ?? spec?.maxOutputTokens;
-  applyParameters(
-    next,
-    source,
-    profile,
+  applyParameters(next, source, profile, {
+    provider,
     format,
-    Math.min(outputLimit ?? Infinity, catalogLimit ?? Infinity)
-  );
+    outputLimit: Math.min(outputLimit ?? Infinity, catalogLimit ?? Infinity),
+  });
   if (
     defaults.thinking &&
     profile.thinkingModes.includes(defaults.thinking) &&
