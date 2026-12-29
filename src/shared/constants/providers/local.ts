@@ -303,4 +303,18 @@ export const LOCAL_PROVIDERS = {
       "No API key required. Configure the local ComfyUI base URL (default: http://localhost:8188).",
     localDefault: "http://localhost:8188",
   },
+  remotion: {
+    id: "remotion",
+    serviceKinds: [],
+    alias: "remotion",
+    name: "Remotion",
+    icon: "movie",
+    color: "#0B84F3",
+    textIcon: "RM",
+    website: "https://www.remotion.dev",
+    hasFree: true,
+    authHint:
+      "No API key required. Run the local render server from packages/remotion-renderer and set its base URL (default: http://localhost:3123). Remotion's own license applies: companies over 3 people need a Remotion company license.",
+    localDefault: "http://localhost:3123",
+  },
 };
