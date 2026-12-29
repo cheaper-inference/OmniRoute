@@ -302,8 +302,9 @@ async function findHeldCandidate(
 }
 
 /**
- * Whether the Rules engine will leave this candidate out of its choice. It keeps an excluded
- * provider only when no other candidate remains.
+ * Whether the Rules engine will leave the model in use out of its choice. The engine picks among
+ * the providers that self-healing has not excluded. With none left, it picks among the excluded
+ * ones in HALF_OPEN, and with none of those either, among all of them.
  */
 function isDroppedBySelfHealing(
   held: AutoProviderCandidate,
@@ -314,7 +315,10 @@ function isDroppedBySelfHealing(
     healer.isExcluded(held.provider) &&
     candidates.some(
       (candidate) =>
-        candidate.circuitBreakerState !== "OPEN" && !healer.isExcluded(candidate.provider)
+        candidate.circuitBreakerState !== "OPEN" &&
+        (!healer.isExcluded(candidate.provider) ||
+          (candidate.circuitBreakerState === "HALF_OPEN" &&
+            held.circuitBreakerState !== "HALF_OPEN"))
     )
   );
 }

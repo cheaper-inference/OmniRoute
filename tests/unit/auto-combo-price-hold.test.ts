@@ -37,7 +37,8 @@ const PRICES: Record<string, number> = { [CHEAP]: 0.1, [DEAR]: 10, [MIDDLE]: 5 }
 const MODELS = Object.keys(PRICES);
 const log = { info() {}, warn() {}, error() {}, debug() {} };
 const accounts: Record<string, string> = {};
-const accountOf = (modelStr: string) => accounts[modelStr.split("/", 1)[0]];
+const providerOf = (modelStr: string) => modelStr.split("/", 1)[0];
+const accountOf = (modelStr: string) => accounts[providerOf(modelStr)];
 
 test.before(async () => {
   const pricing: Parameters<typeof updatePricing>[0] = {};
@@ -68,7 +69,14 @@ test.beforeEach(() => {
   resetAllCircuitBreakers();
 });
 
-test.afterEach(() => mock.timers.reset());
+test.afterEach(() => {
+  // Self-healing exclusions live in memory for up to 30 minutes; end them between tests.
+  mock.timers.tick(31 * 60_000);
+  for (const modelStr of MODELS) {
+    getSelfHealingManager().evaluate(providerOf(modelStr), 1, "CLOSED");
+  }
+  mock.timers.reset();
+});
 
 test.after(() => {
   resetAllComboMetrics();
@@ -178,34 +186,79 @@ test("auto: a conversation on a dear model leaves at once when its account refus
   assert.equal(new Set(served).size, 1, "the conversation settles on the next model");
 });
 
+function openBreaker(modelStr: string) {
+  const breaker = getCircuitBreaker(providerOf(modelStr));
+  for (let i = 0; i < breaker.failureThreshold; i += 1) breaker._onFailure();
+  assert.equal(breaker.getStatus().state, "OPEN");
+  return breaker;
+}
+
+/** What the engine does when it scores a provider whose breaker is open: five minutes out. */
+const exclude = (modelStr: string) =>
+  getSelfHealingManager().evaluate(providerOf(modelStr), 0.5, "OPEN");
+const isExcluded = (modelStr: string) => getSelfHealingManager().isExcluded(providerOf(modelStr));
+
+/** The model in use loses its measured latency; of the other two, the dearer one is faster. */
+function measureOnlyTheOthers(name: string): void {
+  resetAllComboMetrics();
+  measure(name, CHEAP, 1.4);
+  measure(name, MIDDLE, 0.1);
+}
+
 for (const recovery of ["probing", "recovered"]) {
   test(`auto: self-healing takes the model in use out (provider ${recovery}) and the faster model takes over`, async (t) => {
     const name = `dropped-${recovery}`;
     const options = { modePack: "ship-fast" };
-    const provider = DEAR.split("/", 1)[0];
-    const breaker = getCircuitBreaker(provider);
     // Close scores are drawn; this draw always lands on the best one.
     t.mock.method(Math, "random", () => 0);
     assert.equal(await turn("away", name, { ...options, available: [DEAR] }), DEAR);
 
-    for (let i = 0; i < breaker.failureThreshold; i += 1) breaker._onFailure();
-    assert.equal(breaker.getStatus().state, "OPEN");
-    // A request that finds the breaker open excludes the provider for five minutes.
+    const breaker = openBreaker(DEAR);
+    // A request that finds the breaker open excludes the provider.
     assert.notEqual(await turn("other", name, options), DEAR);
     mock.timers.tick(60_000);
     if (recovery === "recovered") breaker.reset();
     assert.notEqual(breaker.getStatus().state, "OPEN");
-    assert.ok(getSelfHealingManager().isExcluded(provider));
+    assert.ok(isExcluded(DEAR));
 
-    // The model in use has no measured latency left; the other two do.
-    resetAllComboMetrics();
-    measure(name, CHEAP, 1.4);
-    measure(name, MIDDLE, 0.1);
+    measureOnlyTheOthers(name);
     assert.equal(await turn("away", name, options), MIDDLE);
+  });
+}
 
-    mock.timers.tick(30 * 60_000);
-    getSelfHealingManager().evaluate(provider, 1, "CLOSED");
-    assert.ok(!getSelfHealingManager().isExcluded(provider));
+test("auto: every provider is excluded, only the others are probing, and the faster one takes over", async (t) => {
+  const name = "dropped-others-probing";
+  const options = { modePack: "ship-fast" };
+  t.mock.method(Math, "random", () => 0);
+  assert.equal(await turn("away", name, { ...options, available: [DEAR] }), DEAR);
+
+  const breakers = [CHEAP, MIDDLE].map(openBreaker);
+  MODELS.forEach(exclude);
+  mock.timers.tick(60_000);
+  for (const breaker of breakers) assert.equal(breaker.getStatus().state, "HALF_OPEN");
+  assert.ok(MODELS.every(isExcluded));
+
+  measureOnlyTheOthers(name);
+  assert.equal(await turn("away", name, options), MIDDLE);
+});
+
+for (const state of ["CLOSED", "HALF_OPEN"]) {
+  test(`auto: every provider is excluded with its breaker ${state} and the conversation stays`, async (t) => {
+    const name = `all-excluded-${state}`;
+    const options = { modePack: "ship-fast" };
+    t.mock.method(Math, "random", () => 0);
+    assert.equal(await turn("away", name, { ...options, available: [DEAR] }), DEAR);
+
+    if (state === "HALF_OPEN") MODELS.forEach(openBreaker);
+    MODELS.forEach(exclude);
+    mock.timers.tick(60_000);
+    for (const modelStr of MODELS) {
+      assert.equal(getCircuitBreaker(providerOf(modelStr)).getStatus().state, state);
+    }
+    assert.ok(MODELS.every(isExcluded));
+
+    measureOnlyTheOthers(name);
+    assert.equal(await turn("away", name, options), DEAR);
   });
 }
 
