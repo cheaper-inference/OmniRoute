@@ -22,8 +22,10 @@
  *   - Never touch multipart content parts other than `type: "text"`.
  *   - Only dedup blocks ≥ minBlockChars (default 80 chars) AND ≥ MIN_BLOCK_LINES lines.
  *   - First occurrence is ALWAYS kept intact; only later identical occurrences are replaced.
- *   - Never rewrite the current turn (messages after the last assistant message): the
- *     model must see what it just read or was just sent. It is deduped on a later turn.
+ *   - Never rewrite the current turn (messages after the last assistant message, plus
+ *     any active user message whose turn is still in progress across intermediate
+ *     assistant tool calls): the model must see what it just read or was just sent.
+ *     Completed history and earlier tool results are still deduped on later steps.
  *
  * Reconstruction:
  *   Replace every `[dedup:ref sha=XXXXXXXX]` marker with the original block text
@@ -242,7 +244,8 @@ function replaceLongestSharedSuffix(
 function dedupMessageTexts(
   msgTexts: Array<{ msgIdx: number; messageIndex: number; text: string }>,
   minBlockChars: number,
-  currentTurnStart: number
+  currentTurnStart: number,
+  protectedIndices: ReadonlySet<number>
 ): {
   deduped: Map<number, string>;
   dedupCount: number;
@@ -253,7 +256,7 @@ function dedupMessageTexts(
   // Single-message case: apply intra-message dedup.
   if (msgTexts.length === 1) {
     const { text, msgIdx, messageIndex } = msgTexts[0];
-    if (messageIndex >= currentTurnStart) {
+    if (messageIndex >= currentTurnStart || protectedIndices.has(messageIndex)) {
       return { deduped, dedupCount };
     }
     const { deduped: dedupedText, changed } = dedupeWithinMessage(text, minBlockChars);
@@ -268,8 +271,10 @@ function dedupMessageTexts(
 
   // The current turn is never rewritten: a re-read tool result replaced by a marker
   // reads to the model as a lost read, and it reads the file again another way.
+  // Likewise, the active user message stays intact while the assistant is still
+  // acting on it through intermediate tool calls.
   for (const { msgIdx, messageIndex, text } of msgTexts) {
-    if (messageIndex >= currentTurnStart) continue;
+    if (messageIndex >= currentTurnStart || protectedIndices.has(messageIndex)) continue;
     const result = replaceLongestSharedSuffix(text, msgIdx, minBlockChars, firstSeen);
     if (result !== null) {
       deduped.set(msgIdx, result);
@@ -374,8 +379,53 @@ function applyTextSlots(
 }
 
 /**
- * Calculates the start index of the current turn (messages after the last assistant message).
- * If no assistant message is present, returns 0 (the entire conversation is the current turn).
+ * Returns true when an assistant message carries tool/function calls, meaning
+ * the assistant is still mid-turn rather than closing the turn with a final reply:
+ * - OpenAI Chat Completions: non-empty `tool_calls` array
+ * - Legacy OpenAI: non-null object `function_call`
+ * - Anthropic Messages: `content` array containing a `tool_use` or `server_tool_use` block
+ */
+function hasAssistantToolCalls(msg: MessageLike): boolean {
+  if (Array.isArray(msg["tool_calls"]) && msg["tool_calls"].length > 0) {
+    return true;
+  }
+  const fnCall = msg["function_call"];
+  if (typeof fnCall === "object" && fnCall !== null) {
+    return true;
+  }
+  if (Array.isArray(msg.content)) {
+    for (const part of msg.content) {
+      if (
+        part !== null &&
+        typeof part === "object" &&
+        (part["type"] === "tool_use" || part["type"] === "server_tool_use")
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns true when a message is a user-authored turn message rather than a
+ * pure Anthropic `tool_result` wrapper (`role: "user"` containing only
+ * `tool_result` blocks).
+ */
+function isUserTurnMessage(msg: MessageLike): boolean {
+  if (msg.role !== "user") return false;
+  if (!Array.isArray(msg.content)) return true;
+  if (msg.content.length === 0) return false;
+  return msg.content.some(
+    (part) => part === null || typeof part !== "object" || part["type"] !== "tool_result"
+  );
+}
+
+/**
+ * Calculates the start index of the current step (messages after the last assistant
+ * message). Completed tool results before a subsequent assistant tool call remain
+ * eligible for deduplication while the latest observations stay intact.
+ * If no assistant message is present, returns 0 (the entire conversation is live).
  */
 function calculateCurrentTurnStart(messages: MessageLike[]): number {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -387,12 +437,37 @@ function calculateCurrentTurnStart(messages: MessageLike[]): number {
 }
 
 /**
+ * Returns indices of user-authored messages that belong to an in-progress turn
+ * (i.e., after the last completed assistant message without tool calls) even when
+ * intermediate assistant tool calls follow them. These messages must stay intact
+ * until a final assistant reply closes the turn.
+ */
+function calculateProtectedUserIndices(
+  messages: MessageLike[],
+  currentTurnStart: number
+): ReadonlySet<number> {
+  const protectedIndices = new Set<number>();
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (!msg) continue;
+    if (msg.role === "assistant" && !hasAssistantToolCalls(msg)) {
+      break;
+    }
+    if (i < currentTurnStart && isUserTurnMessage(msg)) {
+      protectedIndices.add(i);
+    }
+  }
+  return protectedIndices;
+}
+
+/**
  * Process messages: collect text content, run two-pass dedup, apply results.
  */
 function processMessages(
   messages: MessageLike[],
   minBlockChars: number,
-  currentTurnStart: number
+  currentTurnStart: number,
+  protectedIndices: ReadonlySet<number>
 ): { messages: MessageLike[]; dedupCount: number } {
   // Collect (msgIdx, text) for non-system messages, including Anthropic tool_result text.
   // For multipart, index each text-bearing slot separately.
@@ -412,7 +487,12 @@ function processMessages(
     return { messages, dedupCount: 0 };
   }
 
-  const { deduped, dedupCount } = dedupMessageTexts(msgTexts, minBlockChars, currentTurnStart);
+  const { deduped, dedupCount } = dedupMessageTexts(
+    msgTexts,
+    minBlockChars,
+    currentTurnStart,
+    protectedIndices
+  );
 
   if (dedupCount === 0) {
     return { messages, dedupCount: 0 };
@@ -522,12 +602,17 @@ export const sessionDedupEngine: CompressionEngine = {
     }
 
     const currentTurnStart = calculateCurrentTurnStart(messages as MessageLike[]);
+    const protectedUserIndices = calculateProtectedUserIndices(
+      messages as MessageLike[],
+      currentTurnStart
+    );
 
     const start = performance.now();
     const { messages: exactMessages, dedupCount } = processMessages(
       messages as MessageLike[],
       minBlockChars,
-      currentTurnStart
+      currentTurnStart,
+      protectedUserIndices
     );
 
     const { messages: finalMessages, fuzzyCount } = runFuzzyPass(
@@ -536,7 +621,8 @@ export const sessionDedupEngine: CompressionEngine = {
       minBlockChars,
       options?.principalId,
       callerSupportsCcrRetrieve(body),
-      currentTurnStart
+      currentTurnStart,
+      protectedUserIndices
     );
 
     if (dedupCount + fuzzyCount === 0) {
