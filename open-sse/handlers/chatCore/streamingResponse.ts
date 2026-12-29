@@ -973,6 +973,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               skipUpstreamRetry: isCombo,
               contextEditing: { enabled: contextEditingEnabled },
               correlationId,
+              apiKeyId: cachePrincipalId,
             })
           )
         );

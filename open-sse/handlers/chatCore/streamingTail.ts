@@ -41,6 +41,7 @@ import {
 } from "../../utils/stream.ts";
 import * as streamFailure from "../../utils/streamFailureFinalization.ts";
 import { isCustomJsonProviderData } from "../../utils/customJson.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
 import { resolveStreamReadinessTimeout } from "../../utils/streamReadinessPolicy.ts";
 import { maybeFallbackAfterReadiness } from "./streamReadinessFallback.ts";
@@ -392,10 +393,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // continuation silently breaks an agentic loop, and the probe cost only
       // lands on turns that already carry submitted tool results.
       // A custom JSON business call may already have taken effect: an empty reply is final.
+      // So is the reply of a provider that marked the call as not to be repeated.
       flushEmptyRetryArmed =
         (isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") ||
           requestFollowsToolCalls(body)) &&
-        !isCustomJsonProviderData(credentials?.providerSpecificData);
+        !isCustomJsonProviderData(credentials?.providerSpecificData) &&
+        !isNoSameConnectionReplayResponse(deps.providerResponse);
     } catch {
       flushEmptyRetryArmed = false;
     }

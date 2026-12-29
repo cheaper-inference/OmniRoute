@@ -187,6 +187,7 @@ export const PROVIDER_ENDPOINTS = {
   "fal-openrouter": "https://fal.run/openrouter/router/openai/v1/chat/completions",
   trustedrouter: "https://api.trustedrouter.com/v1/chat/completions",
   akashml: "https://api.akashml.com/v1/chat/completions",
+  "coze-cn": "https://api.coze.cn/v3/chat",
   "fastgpt-cloud": "https://cloud.fastgpt.io/api/v2/chat/completions",
   iask: "https://api.iask.ai/v1/query",
   openai: "https://api.openai.com/v1/chat/completions",

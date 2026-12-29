@@ -2513,6 +2513,29 @@
       "stream": "https://api.coze.com/v1/chat/completions"
     }
   },
+  "coze-cn": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.coze.cn/v3/chat",
+      "stream": "https://api.coze.cn/v3/chat"
+    }
+  },
   "crazyrouter": {
     "format": "openai",
     "headers": {

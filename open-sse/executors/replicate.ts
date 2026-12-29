@@ -320,7 +320,7 @@ function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
 
 // Minimal SSE reader: yields {event, data} per event. Only one leading space is stripped
 // from each data line (per the SSE spec) so token whitespace is preserved.
-async function* readSseEvents(
+export async function* readSseEvents(
   body: ReadableStream<Uint8Array>
 ): AsyncGenerator<{ event: string; data: string }> {
   const reader = body.getReader();
