@@ -38,7 +38,8 @@
 
 import { spawn } from "node:child_process";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
-import { resolveActiveContext } from "../contexts.mjs";
+import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 
 const DEFAULT_PROFILE = "omniroute";
 
@@ -67,7 +68,7 @@ export function resolveFivediveTarget(opts = {}) {
   if (!apiKey) {
     try {
       const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = c?.accessToken || c?.apiKey;
+      apiKey = contextCredentialFor(c, baseUrl);
     } catch {
       /* no context configured */
     }
@@ -308,8 +309,8 @@ export function registerSetup5dive(program) {
     .option("--no-sudo", "Do not re-exec through sudo when not running as root")
     .option("--yes", "Non-interactive: do not prompt (requires --model)")
     .option("--dry-run", "Print the commands without running them")
-    .action(async (opts) => {
-      const code = await runSetup5diveCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetup5diveCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

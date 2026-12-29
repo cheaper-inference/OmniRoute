@@ -7,9 +7,14 @@
  */
 
 import {
+  isAntigravityGeminiCacheTarget,
+  isImplicitGeminiCacheTarget,
+  isOpenCodeLane,
+  normalizeGeminiPromptCacheMode,
   providerSupportsCaching,
   providerUsesAutomaticPrefixCaching,
   type ConnectionCacheOverride,
+  type GeminiPromptCacheMode,
 } from "../../utils/cacheControlPolicy.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -18,7 +23,7 @@ export interface CachingDetectionContext {
   provider?: string | null;
   targetFormat?: string | null;
   model?: string | null;
-  geminiPromptCacheMode?: "off" | "implicit" | null;
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
   connectionCacheOverride?: ConnectionCacheOverride | null;
 }
 
@@ -27,7 +32,7 @@ export interface CachingContext {
   provider: string | null;
   targetFormat: string | null;
   isCachingProvider: boolean;
-  /** True when the provider caches a prefix without cache_control markers (OpenAI, Codex, Azure).
+  /** True when the provider caches a prefix without cache_control markers.
    * It describes cache ELIGIBILITY only; it says nothing about an observed cache hit. */
   usesAutomaticPrefixCaching: boolean;
 }
@@ -98,27 +103,67 @@ export function detectCachingContext(
     inferProviderFromModel(context.model) ??
     inferProviderFromModel(bodyRecord.model);
   const targetFormat = normalizeString(context.targetFormat)?.toLowerCase() ?? null;
-  const isAntigravityTarget = provider === "antigravity" || provider === "agy";
-  const geminiPromptCacheMode = context.geminiPromptCacheMode === "implicit" ? "implicit" : "off";
+  const resolvedModel = context.model ?? normalizeString(bodyRecord.model);
+  const { connectionCacheOverride } = context;
+  const geminiPromptCacheMode = normalizeGeminiPromptCacheMode(context.geminiPromptCacheMode);
+  const usesAutomaticPrefixCaching = providerUsesAutomaticPrefixCaching(
+    provider,
+    connectionCacheOverride,
+    resolvedModel,
+    geminiPromptCacheMode,
+    targetFormat
+  );
 
   return {
     hasCacheControl: hasCacheControl(body),
     provider,
     targetFormat,
     isCachingProvider:
-      isAntigravityTarget && geminiPromptCacheMode === "off"
-        ? false
-        : providerSupportsCaching(
-            provider,
-            targetFormat,
-            context.connectionCacheOverride,
-            context.model
-          ),
-    usesAutomaticPrefixCaching: providerUsesAutomaticPrefixCaching(
-      provider,
-      context.connectionCacheOverride
-    ),
+      (geminiPromptCacheMode === "implicit" ||
+        !isAntigravityGeminiCacheTarget(provider, resolvedModel)) &&
+      providerSupportsCaching(
+        provider,
+        targetFormat,
+        connectionCacheOverride,
+        resolvedModel,
+        geminiPromptCacheMode
+      ),
+    usesAutomaticPrefixCaching,
   };
+}
+
+/**
+ * Automatic-prefix caches rely on earlier turns staying intact. On a live-zone miss,
+ * preserve the submitted history so later turns can reuse it and compress new tool outputs.
+ * Scope (#22254): the OpenCode lane, plus the Gemini lanes while the operator opted into
+ * implicit Gemini caching. Other automatic-prefix providers keep the generic live-zone rules.
+ */
+export function mustKeepAutomaticPrefixHistoryVerbatim(
+  body: unknown,
+  context: CachingDetectionContext = {}
+): boolean {
+  const caching = detectCachingContext(body, context);
+  if (!caching.usesAutomaticPrefixCaching) return false;
+  if (isOpenCodeLane(caching.provider)) return true;
+  const model = context.model ?? normalizeString(isRecord(body) ? body.model : null);
+  return (
+    normalizeGeminiPromptCacheMode(context.geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(caching.provider, model, caching.targetFormat)
+  );
+}
+
+export { mustKeepAutomaticPrefixHistoryVerbatim as mustKeepOpenCodeHistoryVerbatim };
+
+/**
+ * Reactive compaction rewrites old messages on every turn above its proactive
+ * threshold. Protect a cacheable upstream prefix independently of the operator's
+ * prompt-compression mode; the last-resort pass still enforces the hard budget.
+ */
+export function shouldPreserveCachedHistory(
+  body: unknown,
+  context: CachingDetectionContext = {}
+): boolean {
+  return detectCachingContext(body, context).isCachingProvider;
 }
 
 /**

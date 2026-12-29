@@ -24,7 +24,11 @@ import { boundedMap } from "../../../src/lib/quota/boundedMap.ts";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { fetchWithConnectionProxy } from "../connectionProxyFetch.ts";
 import { toRecord } from "./scalars.ts";
-import { normalizeClaudeUsageQuotas, type NormalizedClaudeUsageQuotas } from "./claudeQuota.ts";
+import {
+  claudeUsageWindowsComplete,
+  normalizeClaudeUsageQuotas,
+  type NormalizedClaudeUsageQuotas,
+} from "./claudeQuota.ts";
 
 /** Run one usage request through the proxy when an id is present, else directly. */
 async function proxiedOrDirect(
@@ -44,8 +48,20 @@ const CLAUDE_CONFIG = {
   apiVersion: "2023-06-01",
 };
 
-/** A successful OAuth usage read is reused for this long before polling again. */
-export const CLAUDE_USAGE_SUCCESS_TTL_MS = 65_000;
+/**
+ * A successful OAuth usage read is reused for this long before polling again.
+ * Background pollers (quota cache, provider-limits sync, saturation signals) all
+ * go through here, so this is the effective polling interval per credential;
+ * a manual refresh (`forceRefresh`) skips it. Anthropic rate-limits this
+ * endpoint to a few calls per credential per hour.
+ */
+export const CLAUDE_USAGE_SUCCESS_TTL_MS = 15 * 60_000;
+/**
+ * Floor for a manual refresh: the dashboard sends one per open limits card (at most
+ * every 30 s, plus optional auto-refresh), so `forceRefresh` reuses a success younger
+ * than this instead of polling Anthropic again.
+ */
+export const CLAUDE_USAGE_FORCED_MIN_INTERVAL_MS = 5 * 60_000;
 /** Cap on remembered credentials and on concurrent distinct polls. */
 const CLAUDE_USAGE_CACHE_MAX = 128;
 
@@ -61,15 +77,22 @@ export interface ClaudeUsageResult {
   extraUsage?: unknown;
   message?: string;
   bootstrap: ClaudeBootstrap | null;
+  /** The payload listed every window the account has (see isCompleteUsageReading). */
+  quotasComplete?: boolean;
   /** Set when the quota is the last known value served during a 429 cooldown. */
   _stale?: boolean;
   _staleSince?: string;
   _staleReason?: string;
+  /** Set when the plan windows come from a live response's rate-limit headers. */
+  _source?: "response-headers";
+  _observedAt?: string;
 }
 
 interface CachedClaudeUsage {
   value: ClaudeUsageResult;
   fetchedAt: number;
+  /** Set when the quota changed upstream (a reset claim): never reused, still the stale fallback. */
+  expired?: boolean;
 }
 
 // Keyed by sha256(accessToken) — raw tokens never sit as map keys.
@@ -79,6 +102,154 @@ const lastSuccessfulUsage = boundedMap<CachedClaudeUsage>(
   "lru"
 );
 const inFlightUsage = new Map<string, Promise<ClaudeUsageResult>>();
+
+interface ObservedClaudeUsage {
+  /** A `/api/oauth/usage`-shaped body (`five_hour` / `seven_day`) built from the headers. */
+  body: Record<string, unknown>;
+  observedAt: number;
+  windowObservedAt: Record<string, number>;
+}
+
+const observedUsage = boundedMap<ObservedClaudeUsage>(
+  "claude-oauth-usage-headers",
+  CLAUDE_USAGE_CACHE_MAX,
+  "lru"
+);
+
+const UNIFIED_WINDOWS = [
+  ["5h", "five_hour"],
+  ["7d", "seven_day"],
+  ["7d_oi", "seven_day_overage_included"],
+] as const;
+
+function retainOmittedWindows(current: ObservedClaudeUsage, previous: ObservedClaudeUsage): void {
+  for (const [field, value] of Object.entries(previous.body)) {
+    const timestamp = previous.windowObservedAt[field];
+    if (field in current.body || current.observedAt - timestamp >= CLAUDE_USAGE_SUCCESS_TTL_MS) {
+      continue;
+    }
+    current.body[field] = value;
+    current.windowObservedAt[field] = timestamp;
+  }
+}
+
+/**
+ * Remember the plan-window utilization Anthropic reports on every OAuth response
+ * (`anthropic-ratelimit-unified-{5h,7d,7d_oi}-utilization` 0..1 and `-reset` epoch seconds).
+ * `/api/oauth/usage` allows only a few calls per credential per hour and a refused call
+ * restarts its hour, so these headers are the reliable, free source of the same numbers.
+ */
+export function observeClaudeUsageHeaders(
+  accessToken: string | undefined,
+  headers: Headers | null | undefined,
+  now: number = Date.now()
+): void {
+  if (!accessToken || !headers || typeof headers.get !== "function") return;
+  const body: Record<string, unknown> = {};
+  const windowObservedAt: Record<string, number> = {};
+  for (const [suffix, field] of UNIFIED_WINDOWS) {
+    const raw = headers.get(`anthropic-ratelimit-unified-${suffix}-utilization`);
+    const utilization = raw === null || raw.trim() === "" ? Number.NaN : Number(raw);
+    if (!Number.isFinite(utilization) || utilization < 0) continue;
+    const reset = Number(headers.get(`anthropic-ratelimit-unified-${suffix}-reset`));
+    body[field] = {
+      utilization: Math.min(100, Math.round(utilization * 10_000) / 100),
+      resets_at: Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toISOString() : null,
+    };
+    windowObservedAt[field] = now;
+  }
+  if (Object.keys(body).length === 0) return;
+  const key = hashClaudeCredential(accessToken);
+  const current = { body, observedAt: now, windowObservedAt };
+  const previous = observedUsage.get(key);
+  // Responses from other models omit Fable's window; omission is not a quota reset.
+  if (previous) retainOmittedWindows(current, previous);
+  observedUsage.set(key, current);
+}
+
+/** When the endpoint read behind `usage` was taken (NaN when unknown, 0 when there is none). */
+function endpointReadAt(usage: ClaudeUsageResult, cached: CachedClaudeUsage | undefined): number {
+  if (usage._stale) return Date.parse(String(usage._staleSince));
+  return usage.quotas ? (cached?.fetchedAt ?? 0) : 0;
+}
+
+/** The windows of `body` that a header reported after `since` (an endpoint read time). */
+function observedAfter(
+  observed: ObservedClaudeUsage,
+  body: Record<string, unknown>,
+  since: number
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(body).filter(([field]) => observed.windowObservedAt[field] > since)
+  );
+}
+
+/** Keep endpoint-only windows while that read is recent. */
+function recentEndpointRead(
+  cached: CachedClaudeUsage | undefined,
+  observedAt: number
+): ClaudeUsageResult | null {
+  if (!cached) return null;
+  return observedAt - cached.fetchedAt < CLAUDE_USAGE_SUCCESS_TTL_MS ? cached.value : null;
+}
+
+/**
+ * Serve the plan windows from the latest response headers when they are newer than what
+ * the usage endpoint gave (a cached read, a stale read during a 429 cooldown, or only the
+ * rate-limit message). Other failures (expired auth, transport) stay visible.
+ */
+function preferNewerObservedUsage(key: string, usage: ClaudeUsageResult): ClaudeUsageResult {
+  const observed = observedUsage.get(key);
+  if (!observed) return usage;
+  if (!usage.quotas && usage.message !== RATE_LIMITED_MESSAGE) return usage;
+  const cached = lastSuccessfulUsage.get(key);
+  const readAt = endpointReadAt(usage, cached);
+  const observedBody = Object.fromEntries(
+    Object.entries(observed.body).filter(
+      ([field]) => Date.now() - observed.windowObservedAt[field] < CLAUDE_USAGE_SUCCESS_TTL_MS
+    )
+  );
+  const normalized = normalizeClaudeUsageQuotas(observedBody);
+  const newerBody = Object.fromEntries(
+    Object.entries(observedBody).filter(
+      ([field]) => !Number.isFinite(readAt) || observed.windowObservedAt[field] > readAt
+    )
+  );
+  if (!Object.keys(newerBody).length) {
+    // A successful usage poll may still omit the response-only Fable window.
+    if (!Object.keys(normalized.modelQuotas).length) return usage;
+    return { ...usage, modelQuotas: { ...normalized.modelQuotas, ...usage.modelQuotas } };
+  }
+
+  const recentRead = recentEndpointRead(cached, observed.observedAt);
+  // A plan window the latest full read left out comes back only from a header seen after it.
+  const headerQuotas =
+    cached && recentRead
+      ? normalizeClaudeUsageQuotas(observedAfter(observed, observedBody, cached.fetchedAt)).quotas
+      : normalized.quotas;
+  const newer = normalizeClaudeUsageQuotas(newerBody);
+  const modelQuotas = {
+    ...normalized.modelQuotas,
+    ...recentRead?.modelQuotas,
+    ...newer.modelQuotas,
+  };
+  const fresh: ClaudeUsageResult = {
+    ...usage,
+    quotas: { ...headerQuotas, ...recentRead?.quotas, ...newer.quotas },
+    modelQuotas: Object.keys(modelQuotas).length ? modelQuotas : undefined,
+    extraUsage: recentRead?.extraUsage ?? null,
+    bootstrap: usage.bootstrap ?? null,
+    _source: "response-headers",
+    _observedAt: new Date(observed.observedAt).toISOString(),
+  };
+  // Headers only list the windows relevant to that response, not the complete account.
+  if (!recentRead) delete fresh.quotasComplete;
+  delete fresh._stale;
+  delete fresh._staleSince;
+  delete fresh._staleReason;
+  delete fresh.message;
+  return fresh;
+}
 
 export function getClaudePlanLabel(...candidates: Array<string | null | undefined>): string | null {
   for (const candidate of candidates) {
@@ -116,13 +287,41 @@ function staleFromCache(cached: CachedClaudeUsage): ClaudeUsageResult {
  *
  * Polling policy per credential:
  *  - concurrent callers share one in-flight request;
- *  - a success is reused for CLAUDE_USAGE_SUCCESS_TTL_MS (`forceRefresh` skips this);
+ *  - a success is reused for CLAUDE_USAGE_SUCCESS_TTL_MS; `forceRefresh` shortens that
+ *    to CLAUDE_USAGE_FORCED_MIN_INTERVAL_MS;
  *  - a 429 starts a Retry-After-aware cooldown during which the last known quota is
  *    served flagged `_stale` (or a rate-limit message when nothing is cached yet);
  *  - 401 reports expired authentication; only 404/405 fall back to the legacy
- *    settings/org endpoints.
+ *    settings/org endpoints;
+ *  - plan windows seen in a newer response's rate-limit headers replace an older read
+ *    (see observeClaudeUsageHeaders).
  */
 export function getClaudeUsage(
+  accessToken?: string,
+  connectionIdOrOptions?: string | { forceRefresh?: boolean },
+  maybeOptions: { forceRefresh?: boolean } = {}
+): Promise<ClaudeUsageResult> {
+  const usage = getClaudeUsageFromEndpoint(accessToken, connectionIdOrOptions, maybeOptions);
+  if (!accessToken) return usage;
+  const key = hashClaudeCredential(accessToken);
+  return usage.then((value) => preferNewerObservedUsage(key, value));
+}
+
+/**
+ * Epoch-ms time of the last successful `/api/oauth/usage` read kept for a credential, or
+ * null when none is kept. Read-only: it never fetches, and it scans the cache instead of
+ * calling `get`, which would refresh the entry's LRU recency.
+ */
+export function getClaudeUsageEndpointReadAt(accessToken?: string): number | null {
+  if (!accessToken) return null;
+  const key = hashClaudeCredential(accessToken);
+  for (const [cachedKey, cached] of lastSuccessfulUsage) {
+    if (cachedKey === key) return cached.fetchedAt;
+  }
+  return null;
+}
+
+function getClaudeUsageFromEndpoint(
   accessToken?: string,
   connectionIdOrOptions?: string | { forceRefresh?: boolean },
   maybeOptions: { forceRefresh?: boolean } = {}
@@ -140,11 +339,10 @@ export function getClaudeUsage(
 
   const key = hashClaudeCredential(accessToken);
   const cached = lastSuccessfulUsage.get(key);
-  if (
-    cached &&
-    !options.forceRefresh &&
-    Date.now() - cached.fetchedAt < CLAUDE_USAGE_SUCCESS_TTL_MS
-  ) {
+  const reuseForMs = options.forceRefresh
+    ? CLAUDE_USAGE_FORCED_MIN_INTERVAL_MS
+    : CLAUDE_USAGE_SUCCESS_TTL_MS;
+  if (cached && !cached.expired && Date.now() - cached.fetchedAt < reuseForMs) {
     return Promise.resolve(cached.value);
   }
 
@@ -234,6 +432,8 @@ async function fetchClaudeUsage(
         ...(plan ? { plan } : {}),
         quotas,
         modelQuotas,
+        // The adapter alone knows the wire format: see isCompleteUsageReading.
+        ...(claudeUsageWindowsComplete(data) ? { quotasComplete: true } : {}),
         extraUsage: data.extra_usage ?? null,
         bootstrap,
       };
@@ -297,9 +497,20 @@ async function fetchClaudeUsage(
   }
 }
 
-/** Test-only: clear the success cache and in-flight polls. */
+/**
+ * Mark the last successful read as outdated, e.g. after a reset claim changed the quota, so
+ * the next read polls Anthropic instead of reusing it. It still backs a stale answer on 429.
+ */
+export function expireClaudeUsageCache(accessToken?: string): void {
+  if (!accessToken) return;
+  const cached = lastSuccessfulUsage.get(hashClaudeCredential(accessToken));
+  if (cached) cached.expired = true;
+}
+
+/** Test-only: clear the success cache, observed headers and in-flight polls. */
 export function _resetClaudeUsagePollingState(): void {
   lastSuccessfulUsage.clear();
+  observedUsage.clear();
   inFlightUsage.clear();
 }
 

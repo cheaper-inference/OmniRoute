@@ -6,10 +6,12 @@ import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import Input from "@/shared/components/Input";
 import Toggle from "@/shared/components/Toggle";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { EventChecklist } from "../shared/EventChecklist";
 import { PayloadPreview } from "../shared/PayloadPreview";
 
 interface Step3Props {
+  isCustom?: boolean;
   webhookId?: string;
   events: string[];
   enabled: boolean;
@@ -30,6 +32,7 @@ interface TestResult {
 }
 
 export function Step3EventsAndTest({
+  isCustom,
   webhookId,
   events,
   enabled,
@@ -50,7 +53,7 @@ export function Step3EventsAndTest({
       const res = await fetch(`/api/webhooks/${webhookId}/test`, { method: "POST" });
       const data: TestResult & { error?: string } = await res.json().catch(() => ({}));
       if (!res.ok || data.delivered === false) {
-        throw new Error(data.error || t("testFailed"));
+        throw new Error(extractApiErrorMessage(data, t("testFailed")));
       }
       setTestResult(data);
       setTestState("ok");
@@ -78,10 +81,14 @@ export function Step3EventsAndTest({
   return (
     <div className="space-y-5">
       <Input
-        label={t("name")}
+        label={t(isCustom ? "custom.name" : "name")}
         value={description}
         onChange={(e) => onChangeDescription(e.target.value)}
-        placeholder={t("namePlaceholder")}
+        placeholder={
+          isCustom
+            ? t("custom.namePlaceholder", { defaultName: t("unnamedWebhook") })
+            : t("namePlaceholder")
+        }
       />
 
       <EventChecklist

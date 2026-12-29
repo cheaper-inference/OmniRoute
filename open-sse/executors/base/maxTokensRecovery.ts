@@ -7,6 +7,7 @@
  * requests pre-clamp, and retry the same URL once. Mirrors
  * applyReasoningEffortRecovery's contract.
  */
+import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import {
   clampTopLevelMaxTokens,
@@ -25,6 +26,8 @@ export interface MaxTokensRecoveryParams {
   url: string;
   provider: string;
   model: string | undefined;
+  /** The connection that sent the request: a learned ceiling belongs to its plan. */
+  connectionId?: string | null;
   /** The request body that was sent (and, on clamp, the body to retry with). */
   body: unknown;
   /** Base fetch options; `body` is overwritten with the clamped, serialized body. */
@@ -75,16 +78,13 @@ export async function applyMaxTokensRecovery(
     return notRecoverable;
   }
 
-  const errText = await response
-    .clone()
-    .text()
-    .catch(() => "");
+  const errText = await readResponseTextWithinCap(response.clone()).catch(() => "");
   const ceiling = parseMaxTokensCeiling(errText);
   if (ceiling === null) {
     return notRecoverable;
   }
 
-  const learned = recordLearnedMaxTokensCap(provider, model, ceiling);
+  const learned = recordLearnedMaxTokensCap(provider, model, ceiling, params.connectionId);
   if (!clampTopLevelMaxTokens(body, learned)) {
     // The body is already at/below the advertised ceiling yet was still
     // rejected — surface the original response rather than masking it.

@@ -2,7 +2,11 @@
 
 import { NextResponse } from "next/server";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
-import { getCliRuntimeStatus, CLI_TOOL_IDS } from "@/shared/services/cliRuntime";
+import {
+  ensureCliLookupPaths,
+  getCliRuntimeStatus,
+  CLI_TOOL_IDS,
+} from "@/shared/services/cliRuntime";
 import { getAllCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { checkToolConfigStatus } from "@/lib/cliTools/checkToolConfigStatus";
 
@@ -17,6 +21,7 @@ export async function GET(request: Request) {
 
   try {
     const statuses = {};
+    await ensureCliLookupPaths();
 
     // Run all runtime checks in parallel with individual timeouts
     const RUNTIME_CHECK_TIMEOUT = 5000; // 5s per tool max

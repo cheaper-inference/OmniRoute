@@ -17,13 +17,11 @@
 //    `audioTranscript` with the sampled visual frame captions
 //    (videoBridgeHelpers.ts::describeVideoPart already does the fusion
 //    internally; this port names that boundary explicitly and is where a
-//    real audio-transcription backend would be substituted).
+//    server STT is composed here by `createVideoSttAdapter`).
 //  - `VideoDrilldownPort` — the frame-zoom persistence boundary
-//    (videoBridgeDrilldown.ts::VideoDrilldownCache.put). NOT wired into
-//    `processVideoPart` yet: today only the separate
-//    `/api/modality-bridge/video/drilldown` route writes drill-down entries.
-//    The type lives here so a future extraction step can seed drill-down
-//    candidates from a processed part without re-deriving the port shape.
+//    (videoBridgeDrilldown.ts::VideoDrilldownCache.put). The production adapter
+//    is composed around the describing port by `createVideoDrilldownAdapter`;
+//    it publishes already-derived frames via the shared tenant-bound lifecycle.
 import { createHash } from "node:crypto";
 
 import { fetch as undiciFetch } from "undici";
@@ -97,8 +95,8 @@ export interface VideoAudioTranscriptionPort {
   describePart: typeof defaultDescribeVideoPart;
 }
 
-/** Frame drill-down persistence boundary (videoBridgeDrilldown.ts). Not yet
- * wired into `processVideoPart` — see the module header note above. */
+/** Legacy raw-store port; the production describing adapter uses the shared
+ * opaque-handle lifecycle rather than exposing raw session/ref keys. */
 export interface VideoDrilldownPort {
   put: VideoDrilldownCache["put"];
 }
@@ -431,6 +429,8 @@ interface DescribeWithVisionModelDeps {
     config: VisionModelConfig,
     apiKey?: string
   ) => Promise<string>;
+  /** Who sent the video, for every frame describe. */
+  visionCaller?: VisionModelConfig["caller"];
   /** GHSA-3w2r: the caller API key's scope, applied to every frame describe. */
   visionKeyScope?: VisionModelConfig["keyScope"];
 }
@@ -489,6 +489,7 @@ async function describeWithVisionModel(
         signal,
         timeoutMs: runtime.timeoutMs,
         fetchImpl: undiciFetch as unknown as typeof fetch,
+        caller: deps.visionCaller,
         ...(deps.visionKeyScope ? { keyScope: deps.visionKeyScope } : {}),
       });
       successfulModels.add(producerModel);
@@ -524,6 +525,8 @@ export interface ProcessVideoPartDeps {
     config: VisionModelConfig,
     apiKey?: string
   ) => Promise<string>;
+  /** Who sent the video, for every frame describe. */
+  visionCaller?: VisionModelConfig["caller"];
   /** GHSA-3w2r: the caller API key's scope, applied to every frame describe. */
   visionKeyScope?: VisionModelConfig["keyScope"];
 }
@@ -548,6 +551,7 @@ export type ProcessVideoPartResult =
       description: string;
       /** Log-safe redacted shadow (see `DescribedVideo.descriptionRedacted`); undefined when no transcript cue was rendered. */
       descriptionRedacted?: string;
+      drilldown?: DescribedVideo["drilldown"];
       durationSeconds: number;
       framesExtracted: number;
       framesRequested: number;
@@ -684,6 +688,7 @@ export async function processVideoPart(
               broker: deps.broker,
               transcription: deps.transcription,
               callVisionModel: deps.callVisionModel,
+              visionCaller: deps.visionCaller,
               visionKeyScope: deps.visionKeyScope,
             }
           );
@@ -755,6 +760,7 @@ export async function processVideoPart(
       dedupDropped: described.dedupDropped ?? 0,
       description: described.description,
       descriptionRedacted: described.descriptionRedacted,
+      drilldown: described.drilldown,
       durationSeconds: described.durationSeconds,
       framesExtracted: described.framesExtracted ?? described.framesUsed,
       framesRequested: described.framesRequested,

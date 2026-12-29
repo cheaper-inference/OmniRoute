@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { buttonVariants } from "@omniroute/ui-kit/button";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
@@ -24,6 +25,7 @@ import {
   type ComboControlCenterTarget,
   type ComboControlCenterTargetHealth,
 } from "@/lib/combos/controlCenter";
+import { runtimeConfigLabel } from "@/lib/combos/runtimeConfigLabels";
 import { getProviderDisplayName } from "@/lib/display/names";
 
 type TimeRange = "1h" | "24h" | "7d" | "30d";
@@ -67,17 +69,22 @@ function toArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isConfigList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
-  const json = await res.json().catch(() => ({}));
+  const json: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const message =
-      typeof json?.error === "string"
-        ? json.error
-        : typeof json?.error?.message === "string"
-          ? json.error.message
-          : `HTTP ${res.status}`;
-    throw new Error(message);
+    const error = isRecord(json) ? json.error : undefined;
+    if (typeof error === "string") throw new Error(error);
+    if (isRecord(error) && typeof error.message === "string") throw new Error(error.message);
+    throw new Error(`HTTP ${res.status}`);
   }
   return json as T;
 }
@@ -107,7 +114,7 @@ function shortId(value: string | null | undefined, fallback: string, max = 10): 
 function metricValue(label: string, value: string, hint?: string) {
   return (
     <div className="rounded-xl border border-border bg-bg-subtle p-3">
-      <p className="text-xs uppercase tracking-wide text-text-muted">{label}</p>
+      <p className="ci-eyebrow">{label}</p>
       <p className="mt-1 text-xl font-semibold text-text-main">{value}</p>
       {hint && <p className="mt-1 text-xs text-text-muted">{hint}</p>}
     </div>
@@ -265,32 +272,30 @@ function RuntimeConfigValue({ value }: { value: unknown }) {
   // Records and arrays render as wrapped chips — a single truncated
   // JSON.stringify turns settings like the auto-combo weights/candidatePool
   // into an unreadable blob.
-  if (Array.isArray(value)) {
+  if (isConfigList(value)) {
     if (value.length === 0) return <code className="text-xs text-text-muted">—</code>;
     const visible = value.slice(0, 12);
     return (
       <div className="flex max-w-md flex-wrap justify-end gap-1">
         {visible.map((item, i) => (
-          <code key={i} className="rounded bg-bg-subtle px-1.5 py-0.5 text-[11px] text-text-main">
+          <InlineCode key={i}>
             {item !== null && typeof item === "object" ? JSON.stringify(item) : String(item)}
-          </code>
+          </InlineCode>
         ))}
         {value.length > visible.length && (
-          <code className="rounded bg-bg-subtle px-1.5 py-0.5 text-[11px] text-text-muted">
-            +{value.length - visible.length}
-          </code>
+          <InlineCode className="text-text-muted">+{value.length - visible.length}</InlineCode>
         )}
       </div>
     );
   }
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>);
+  if (isRecord(value)) {
+    const entries = Object.entries(value);
     return (
       <div className="flex max-w-md flex-wrap justify-end gap-1">
         {entries.map(([k, v]) => (
-          <code key={k} className="rounded bg-bg-subtle px-1.5 py-0.5 text-[11px] text-text-main">
+          <InlineCode key={k}>
             {k}={v !== null && typeof v === "object" ? JSON.stringify(v) : String(v)}
-          </code>
+          </InlineCode>
         ))}
       </div>
     );
@@ -325,14 +330,14 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       const [metricsData, healthData, logsData] = await Promise.all([
         fetchJson<ComboMetricsResponse>(
           `/api/combos/metrics?combo=${encodeURIComponent(comboData.name || "")}`
-        ).catch(() => ({ metrics: null })),
+        ).catch((): ComboMetricsResponse => ({ metrics: null })),
         isVirtualAutoCombo
-          ? Promise.resolve(null)
+          ? Promise.resolve<ComboControlCenterHealth | null>(null)
           : fetchJson<ComboHealthResponse>(
               `/api/usage/combo-health?range=${range}&comboId=${comboId}`
             )
               .then((data) => data.combos?.[0] || null)
-              .catch(() => null),
+              .catch((): null => null),
         fetchJson<CallLogEntry[]>(
           `/api/usage/call-logs?combo=1&search=${encodeURIComponent(comboData.name || "")}&limit=8`
         ).catch(() => []),
@@ -343,7 +348,7 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       setHealth(healthData);
       setLogs(toArray<CallLogEntry>(logsData));
       setError(null);
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("loadFailed"));
     } finally {
       setLoading(false);
@@ -394,7 +399,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
           ← {t("backToCombos")}
         </Link>
         <Card className="border border-error/20 bg-error/10 p-6">
-          <h1 className="text-lg font-semibold text-error">{t("unavailable")}</h1>
+          <h1 className="ci-heading text-error" data-size="lg">
+            {t("unavailable")}
+          </h1>
           <p className="mt-2 text-sm text-error">{error}</p>
         </Card>
       </div>
@@ -454,10 +461,13 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       <Card className="p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-text-main">{t("overview")}</h2>
+            <h2 className="ci-heading" data-size="lg">
+              {t("overview")}
+            </h2>
             <p className="mt-1 text-sm text-text-muted">{t("overviewDescription")}</p>
           </div>
           <SegmentedControl
+            semantics="radio"
             size="sm"
             aria-label={t("timeRange")}
             value={range}
@@ -468,11 +478,11 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
 
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           <div className="rounded-xl border border-border bg-bg-subtle p-3">
-            <p className="text-xs uppercase tracking-wide text-text-muted">{t("strategy")}</p>
+            <p className="ci-eyebrow">{t("strategy")}</p>
             <p className="mt-1 font-semibold text-text-main">{summary.strategy}</p>
           </div>
           <div className="rounded-xl border border-border bg-bg-subtle p-3">
-            <p className="text-xs uppercase tracking-wide text-text-muted">{t("targets")}</p>
+            <p className="ci-eyebrow">{t("targets")}</p>
             <p className="mt-1 font-semibold text-text-main">
               {t("targetCounts", {
                 configured: summary.targetCount,
@@ -481,7 +491,7 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
             </p>
           </div>
           <div className="rounded-xl border border-border bg-bg-subtle p-3">
-            <p className="text-xs uppercase tracking-wide text-text-muted">{t("providers")}</p>
+            <p className="ci-eyebrow">{t("providers")}</p>
             <p className="mt-1 font-semibold text-text-main">{summary.providerCount}</p>
           </div>
         </div>
@@ -500,7 +510,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-text-main">{t("configuredTargets")}</h2>
+              <h2 className="ci-heading" data-size="lg">
+                {t("configuredTargets")}
+              </h2>
               <p className="mt-1 text-sm text-text-muted">{t("configuredTargetsDescription")}</p>
             </div>
           </div>
@@ -516,7 +528,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-lg font-semibold text-text-main">{t("runtimeConfig")}</h2>
+          <h2 className="ci-heading" data-size="lg">
+            {t("runtimeConfig")}
+          </h2>
           <p className="mt-1 text-sm text-text-muted">{t("runtimeConfigDescription")}</p>
           <div className="mt-4 space-y-2">
             {Object.keys(runtimeConfig).length === 0 ? (
@@ -527,7 +541,7 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
                   key={key}
                   className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2"
                 >
-                  <span className="text-sm text-text-muted">{key}</span>
+                  <span className="text-sm text-text-muted">{runtimeConfigLabel(key, t)}</span>
                   <RuntimeConfigValue value={value} />
                 </div>
               ))
@@ -537,7 +551,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       </div>
 
       <Card className="p-5">
-        <h2 className="text-lg font-semibold text-text-main">{t("resolvedTargets")}</h2>
+        <h2 className="ci-heading" data-size="lg">
+          {t("resolvedTargets")}
+        </h2>
         <p className="mt-1 text-sm text-text-muted">{t("resolvedTargetsDescription")}</p>
         <div className="mt-4 space-y-3">
           {resolvedTargets.length === 0 ? (
@@ -555,7 +571,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">
-          <h2 className="text-lg font-semibold text-text-main">{t("quotaDistribution")}</h2>
+          <h2 className="ci-heading" data-size="lg">
+            {t("quotaDistribution")}
+          </h2>
           <div className="mt-4 space-y-3">
             {(health?.quotaHealth?.providers || []).length === 0 ? (
               <p className="text-sm text-text-muted">{t("noQuotaSnapshots")}</p>
@@ -584,7 +602,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-lg font-semibold text-text-main">{t("recentDecisions")}</h2>
+          <h2 className="ci-heading" data-size="lg">
+            {t("recentDecisions")}
+          </h2>
           <p className="mt-1 text-sm text-text-muted">{t("recentDecisionsDescription")}</p>
           <div className="mt-4 space-y-2">
             {logs.length === 0 ? (
@@ -599,7 +619,9 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       </div>
 
       <Card className="p-5">
-        <h2 className="text-lg font-semibold text-text-main">{t("quickLinks")}</h2>
+        <h2 className="ci-heading" data-size="lg">
+          {t("quickLinks")}
+        </h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {[
             [t("comboHealth"), "/dashboard/analytics/combo-health"],

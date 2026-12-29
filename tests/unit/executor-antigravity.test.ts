@@ -10,6 +10,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = "test-antigravity-executor";
 
 const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
+const { translateRequest } = await import("../../open-sse/translator/index.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { setCliCompatProviders } = await import("../../open-sse/config/cliFingerprints.ts");
 const { scrubProxyAndFingerprintHeaders } =
   await import("../../open-sse/services/antigravityHeaderScrub.ts");
@@ -105,7 +107,7 @@ test("AntigravityExecutor.buildHeaders includes native headers without OmniRoute
   const headers = executor.buildHeaders({ accessToken: "ag-token" }, false);
 
   assert.equal(headers.Authorization, "Bearer ag-token");
-  assert.equal(headers.Accept, "text/event-stream");
+  assert.equal(headers.Accept, undefined);
   assert.equal(headers["User-Agent"], antigravityIdeUserAgent("2.1.1"));
   assert.equal(headers["X-OmniRoute-Source"], undefined);
 });
@@ -124,9 +126,9 @@ test("AntigravityExecutor.buildHeaders omits Accept and x-goog-user-project on t
   assert.equal(headers.Accept, undefined);
   assert.equal(headers["x-goog-user-project"], undefined);
   assert.match(headers["User-Agent"], /^antigravity\/cli\/1\.4\.4 \(aidev_client; os_type=/);
-  // The IDE profile keeps sending Accept.
+  // The IDE sends through the same Go binary (hub mode), so it omits Accept as well.
   const ideHeaders = executor.buildHeaders({ accessToken: "ag-token" }, true);
-  assert.equal(ideHeaders.Accept, "text/event-stream");
+  assert.equal(ideHeaders.Accept, undefined);
 });
 
 test("Antigravity header scrub removes OmniRoute internal headers", () => {
@@ -141,7 +143,7 @@ test("Antigravity header scrub removes OmniRoute internal headers", () => {
   assert.equal(headers["X-OmniRoute-Source"], undefined);
   assert.equal(headers["X-OmniRoute-No-Cache"], undefined);
   assert.equal(headers["X-Forwarded-For"], undefined);
-  assert.equal(headers["Accept-Encoding"], "gzip, deflate, br");
+  assert.equal(headers["Accept-Encoding"], "gzip");
 });
 
 test("AntigravityExecutor.transformRequest normalizes model, project and contents", async () => {
@@ -870,6 +872,56 @@ test("AntigravityExecutor.refreshCredentials skips discovery when access_token i
 // collects SSE for non-stream clients") lives in
 // tests/unit/antigravity-streaming-passthrough.test.ts with the other passthrough tests.
 
+for (const [model, effort] of [
+  ["claude-opus-5-5-high", "high"],
+  ["claude-opus-5-5-medium", "medium"],
+]) {
+  test(`AntigravityExecutor sends ${model} without an implicit output cap or thinkingConfig`, async (t) => {
+    seedAntigravityIdeVersionCache("2.1.1");
+    const credentials = { accessToken: "test-token", projectId: "test-project" };
+    const body = translateRequest(
+      FORMATS.OPENAI,
+      FORMATS.ANTIGRAVITY,
+      model,
+      { messages: [{ role: "user", content: "Hello" }], reasoning_effort: effort },
+      true,
+      credentials,
+      "antigravity"
+    );
+    const sends: Array<{
+      project: string;
+      model: string;
+      request: { generationConfig: Record<string, unknown> };
+    }> = [];
+    t.mock.method(globalThis, "fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      assert.match(String(url), /\/v1internal:streamGenerateContent\?alt=sse$/);
+      assert.equal(typeof init?.body, "string");
+      sends.push(JSON.parse(init.body as string));
+      return new Response(
+        'data: {"response":{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}}\n\n',
+        { status: 200, headers: { "Content-Type": "text/event-stream" } }
+      );
+    });
+
+    const result = await new AntigravityExecutor().execute({
+      model,
+      body,
+      stream: true,
+      credentials,
+      log: { debug() {}, warn() {} },
+    });
+    assert.equal(result.response.status, 200);
+    await result.response.text();
+    assert.equal(sends.length, 1);
+    assert.equal(sends[0].project, credentials.projectId);
+    assert.equal(sends[0].model, model);
+    const generationConfig = sends[0].request.generationConfig;
+    assert.ok(generationConfig);
+    assert.equal(Object.hasOwn(generationConfig, "maxOutputTokens"), false);
+    assert.equal(Object.hasOwn(generationConfig, "thinkingConfig"), false);
+  });
+}
+
 test("AntigravityExecutor.execute embeds retryAfterMs when the upstream asks for a long wait", async () => {
   const executor = new AntigravityExecutor();
   const originalFetch = globalThis.fetch;
@@ -1138,7 +1190,7 @@ test("AntigravityExecutor.execute applies CLI fingerprint when enabled", async (
     assert.equal(headers["User-Agent"], antigravityIdeUserAgent("2.1.1"));
     assert.equal(headers["x-client-name"], undefined);
     assert.equal(headers["x-client-version"], undefined);
-    assert.equal(headers["x-goog-user-project"], "project-1");
+    assert.equal(headers["x-goog-user-project"], undefined);
     assert.deepEqual(Object.keys(parsedBody), [
       "project",
       "requestId",

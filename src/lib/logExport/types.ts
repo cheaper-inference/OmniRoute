@@ -1,3 +1,4 @@
+import type { UsageEvidence } from "../usage/usageEvidence";
 /**
  * Log export — the destination contract.
  *
@@ -19,10 +20,16 @@ import type { ZodType } from "zod";
  * Payload bodies (the `*Body` / `pipeline*` fields) are only populated when the
  * destination opts in with `includeBodies`. They carry prompt and completion content,
  * so they are off by default. When on, they are read through `getCallLogById` — the
- * same path the Logs detail pane uses — which means they arrive already PII-sanitized
- * and secret-redacted, and rows written under a `noLog` API key carry none.
+ * same path the Logs detail pane uses — which means they carry what was stored when the
+ * call was logged: credential fields redacted, personal data masked only if
+ * `PII_RESPONSE_SANITIZATION` was on (it is off by default), and nothing for rows written
+ * under a `noLog` API key.
  */
 export interface LogExportRecord {
+  usageEvidence?: UsageEvidence | null;
+  usageProvenance?: string | null;
+  estimated?: boolean;
+  costEstimated?: boolean;
   id: string;
   timestamp: string | null;
   method: string | null;

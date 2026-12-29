@@ -40,29 +40,29 @@ Talba ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 ## X’Jiġi Rreġistrat
 
-Is-servizz `usage.ts` jiġbor **avveniment tal-użu** għal kull talba:
+Is-servizz `usage.ts` jaqbad **avveniment ta’ użu** għal kull talba:
 
-| Kamp               | Tip     | Sors                                                            |
-| ------------------ | ------- | --------------------------------------------------------------- |
-| `id`               | string  | UUID iġġenerat waqt ir-reġistrazzjoni                           |
-| `apiKeyId`         | string  | Iċ-ċavetta API li bdiet it-talba                                |
-| `provider`         | string  | ID tal-fornitur (openai, anthropic, eċċ.)                       |
-| `model`            | string  | ID tal-mudell (gpt-5, claude-opus-4-6, eċċ.)                    |
-| `comboId`          | string? | ID tal-kombinazzjoni jekk ir-rotta għaddiet minn waħda          |
-| `promptTokens`     | number  | Mir-rispons upstream                                            |
-| `completionTokens` | number  | Mir-rispons upstream                                            |
-| `cachedTokens`     | number  | Tokens milħuqa fil-cache (cache tal-prompt ta’ Anthropic, eċċ.) |
-| `totalTokens`      | number  | prompt + tlestija                                               |
-| `costUsd`          | number  | Ikkalkulat mid-data tal-prezzijiet                              |
-| `latencyMs`        | number  | Tul tat-talba mill-bidu sat-tmiem                               |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`      |
-| `errorClass`       | string? | Klassi tal-iżball jekk status != success                        |
-| `timestamp`        | string  | ISO 8601 UTC                                                    |
-| `metadata`         | object  | Data personalizzata injettata minn plugin                       |
+| Qasam              | Tip     | Sors                                                               |
+| ------------------ | ------- | ------------------------------------------------------------------ |
+| `id`               | string  | UUID iġġenerat waqt ir-reġistrazzjoni                              |
+| `apiKeyId`         | string  | Iċ-ċavetta API li bdiet it-talba                                   |
+| `provider`         | string  | ID tal-fornitur (openai, anthropic, eċċ.)                          |
+| `model`            | string  | ID tal-mudell (gpt-5, claude-opus-4-6, eċċ.)                       |
+| `comboId`          | string? | ID tal-combo jekk it-talba tgħaddi minn combo                      |
+| `promptTokens`     | number  | Mit-tweġiba tal-fornitur upstream                                  |
+| `completionTokens` | number  | Mit-tweġiba tal-fornitur upstream                                  |
+| `cachedTokens`     | number  | Tokens misjuba fil-cache (caching tal-prompts ta’ Anthropic, eċċ.) |
+| `totalTokens`      | number  | prompt + tlestija                                                  |
+| `costUsd`          | number  | Ikkalkulat mid-data tal-prezzijiet                                 |
+| `latencyMs`        | number  | Tul tat-talba mill-bidu sat-tmiem                                  |
+| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`         |
+| `errorClass`       | string? | Klassi tal-iżball jekk l-istatus != success                        |
+| `timestamp`        | string  | ISO 8601 UTC                                                       |
+| `metadata`         | object  | Data personalizzata injettata minn plugin                          |
 
 ### Minn Fejn Jiġu t-Tokens
 
-It-tokens jiġu estratti mir-rispons tal-fornitur upstream fil-**handler tar-rispons**:
+It-tokens jiġu estratti mit-tweġiba tal-fornitur upstream fil-**handler tat-tweġiba**:
 
 ```ts
 // Minn open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Għall-fornituri li ma jirritornawx l-użu (xi fornituri li jużaw cookies tal-web), OmniRoute **jistma** t-tokens permezz tal-euristika `~4 chars per token` (ara `open-sse/services/autoCombo/pipelineRouter.ts`).
+Għall-fornituri li ma jirritornawx data dwar l-użu (xi fornituri web-cookie), OmniRoute **jistma** t-tokens permezz tal-ewristika `~4 chars per token` (ara `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Tokens fil-Cache
 
 OmniRoute jsegwi `cached_tokens` separatament minn `prompt_tokens` għaliex:
 
-- Il-cache tal-prompt ta’ Anthropic jitlob rata mnaqqsa għat-tokens fil-cache (10% tar-rata normali)
+- Il-caching tal-prompts ta’ Anthropic jiġi ċċarġjat b’rata mnaqqsa għat-tokens fil-cache (10% tar-rata normali)
 - Xi fornituri jirritornaw `cache_read_input_tokens` li għandhom jiġu pprezzati b’mod differenti
 - L-analitika tista’ turi r-**rata ta’ suċċess tal-cache** = `cached_tokens / prompt_tokens`
+
+### Dijanjostika tal-livelli tal-kitbiet fil-cache
+
+Il-pannell tas-saħħa tal-cache tal-prompts fid-dashboard tal-Analitika jiddistingwi bejn
+kitbiet fil-cache ta’ 5 minuti u ta’ siegħa rrapportati mill-fornitur. Il-valuri ta’ Anthropic
+`usage.cache_creation.ephemeral_5m_input_tokens` u
+`usage.cache_creation.ephemeral_1h_input_tokens` jinżammu matul it-traduzzjoni tad-data tal-użu bi streaming u
+mingħajr streaming u jinħażnu mas-sommarji tar-reġistru tas-sejħiet. It-total ikkombinat
+tal-kitbiet fil-cache ma jiżdiedx ma’ dawk il-kategoriji għat-tieni darba.
+
+Sejħiet li għandhom biss kontatur ikkombinat tal-kitbiet, inklużi rekords eqdem, għandhom livell
+mhux magħruf. Tqassim parzjali jżomm il-bqija mhux assenjat bħala mhux magħruf; kontaturi invalidi jew
+konfliġġenti jiġu mmarkati minflok ma jiġu assenjati TTL mingħajr avviż. Markaturi tat-TTL min-naħa tat-talba
+mhumiex evidenza ta’ livell fatturat.
+
+L-istima tal-kitbiet ekwivalenti għall-API fil-pannell tkopri biss livelli rrapportati u pprezzati, mhux
+it-talba kollha. Għall-ipprezzar nattiv tal-mudelli Claude/Anthropic, tuża 1.25 darbiet
+ir-rata tal-input għal kitbiet ta’ 5 minuti u d-doppju tar-rata tal-input għal kitbiet ta’ siegħa. Prezzijiet
+neqsin jitqiesu bħala mhux disponibbli, mhux żero. Il-prezzijiet jinqabdu meta tiġi rreġistrata kull sejħa ġdida;
+ir-rekords storiċi ma jerġgħux jiġu pprezzati. Għalhekk, kontijiet b’abbonament jista’ jkollhom
+stima ekwivalenti għall-API mingħajr ma jġarrbu dak l-ammont bħala spiża fi flus jew bħala kwota
+tal-abbonament. Il-kalkoli eżistenti tal-kwota, tal-baġit u tal-ispejjeż eżatti tal-fornitur jibqgħu l-istess.
+
+Din id-dijanjostika tuża s-sommarju eżistenti tas-saħħa tal-cache b’limiti definiti u ż-żamma
+tar-reġistru tas-sejħiet. Ma tbiddilx il-valuri prestabbiliti tat-TTL tat-talbiet, ir-routing jew l-għażla tal-kont.
+Il-qbid tat-TTL mitlub mill-klijent meta mqabbel mat-TTL effettiv li joħroġ fil-punt
+fejn tintbagħat it-talba lill-fornitur huwa pospost; dan il-pannell jirrapporta l-livelli skont l-irċevuti, mhux it-TTL effettiv li joħroġ.
+
+Implimentazzjoni: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts`, u `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,107 +151,138 @@ Għal mudelli mingħajr data tal-ipprezzar, OmniRoute jirrikorri għal **stima t
 
 ---
 
-## Aggregazzjoni tal-Medda tad-Data
+## Aggregazzjoni ta' Medda ta' Dati
 
-Il-modulu `usageAnalytics.ts` jikkalkola l-widgets tad-dashboard minn data mhux ipproċessata dwar l-użu. Huwa jappoġġja 7 meded ta’ żmien:
+Il-modulu `usageAnalytics.ts` jikkalkula l-widgets tad-dashboard minn dejta tal-użu mhux ipproċessata. Jappoġġja 7 firxiet ta 'ħin:
 
-| Medda    | Perjodu                             | Każ ta’ użu                              |
-| -------- | ----------------------------------- | ---------------------------------------- |
-| `1d`     | L-aħħar 24 siegħa                   | Sejbien ta’ żidiet fl-ispiża kull siegħa |
-| `7d`     | L-aħħar 7 ijiem                     | Rieżami ta’ kull ġimgħa                  |
-| `30d`    | L-aħħar 30 jum                      | Fatturazzjoni ta’ kull xahar             |
-| `90d`    | L-aħħar 90 jum                      | Analiżi trimestrali                      |
-| `ytd`    | Mill-1 ta’ Jannar tas-sena kurrenti | Traċċar tal-baġit annwali                |
-| `all`    | Il-perjodu kollu                    | Statistika tul il-ħajja kollha           |
-| `custom` | Bidu/tmiem definit mill-utent       | Awditi, mistoqsijiet ad hoc              |
+| Firxa    | Tieqa                               | Każ ta' użu                                 |
+| -------- | ----------------------------------- | ------------------------------------------- |
+| `1d`     | L-aħħar 24 siegħa                   | L-iskoperta ta' spike tal-ispiża fis-siegħa |
+| `7d`     | L-aħħar 7 ijiem                     | Reviżjoni ta' kull ġimgħa                   |
+| `30d`    | L-aħħar 30 jum                      | Kont ta' kull xahar                         |
+| `90d`    | L-aħħar 90 jum                      | Analiżi kull tliet xhur                     |
+| `ytd`    | Mill-1 ta' Jannar tas-sena kurrenti | Traċċar tal-baġit annwali                   |
+| `all`    | Il-ħin kollu                        | Stats tal-ħajja                             |
+| `custom` | start/end definit mill-utent        | Verifiki, mistoqsijiet ad hoc               |
 
-### Widgets tad-Dashboard Ikkalkolati
+### Widgets Dashboard Kompjutati
 
-Għal kwalunkwe medda ta’ data, is-saff analitiku jikkalkola:
+Għal kwalunkwe medda ta' data, is-saff analitiku jikkalkula:
 
-| Widget                           | Deskrizzjoni                                                          |
-| -------------------------------- | --------------------------------------------------------------------- |
-| **Kards ta’ sommarju**           | Talbiet totali, spiża totali, tokens totali, rata ta’ suċċess         |
-| **Ċart tax-xejra ta’ kuljum**    | Spiża + tokens kuljum, f’munzelli skont il-mudell                     |
-| **Mappa tas-sħana tal-attività** | Grilja tas-siegħa tal-jum × jum tal-ġimgħa, kulur = għadd ta’ talbiet |
-| **Analiżi skont il-mudell**      | Ċart ċirkolari tal-ispiża skont il-mudell                             |
-| **Analiżi skont il-fornitur**    | Ċart bil-vireg tat-talbiet skont il-fornitur                          |
-| **L-aqwa API keys**              | Tabella tal-aqwa 10 keys skont l-ispiża                               |
-| **Analiżi tal-iżbalji**          | Rata tal-iżbalji matul iż-żmien, l-aktar klassijiet ta’ żbalji komuni |
+| Widget                            | Deskrizzjoni                                                  |
+| --------------------------------- | ------------------------------------------------------------- |
+| **Karti sommarji**                | Talbiet totali, spiża totali, tokens totali, rata ta 'suċċess |
+| **Chart tat-tendenza ta 'kuljum** | Spejjeż + tokens kuljum, f'munzelli skont il-mudell           |
+| **Mappa tas-sħana tal-attività**  | Siegha tal-gurnata × jum tal-gimgha grid, kulur = talba count |
+| **Tqassim tal-mudell**            | Pie chart tal-ispiża skond il-mudell                          |
+| **Tqassim tal-fornitur**          | Bar chart tat-talbiet mill-fornitur                           |
+| **Top API keys**                  | Tabella tal-aqwa 10 ċwievet skont l-ispiża                    |
+| **Analiżi tal-iżbalji**           | Rata ta' żball maż-żmien, l-ogħla klassijiet ta' żball        |
 
-### Aċċess Programmatiku
+### Aċċess programmatiku
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // rekords tal-istorja tal-użu
-  "7d",                 // medda ta’ żmien: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // mappa tal-konnessjonijiet tal-fornituri (connectionId → isem tal-kont)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // fakultattiv: għall-medda "custom"
-    endDate: "2025-06-01",   // fakultattiv: għall-medda "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (ċenteżmi)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Infurzar tal-Kwota
+## Quota Enforcement
 
-Il-kwota għal kull ċavetta API tiġi infurzata f’żewġ postijiet:
+Per-API-key quota is enforced in two places:
 
-1. **Limitu mhux strett** (`quotaWarnAt`): twissija fid-dashboard meta l-użu jaqbeż il-livell limitu
-2. **Limitu strett** (`quotaLimit`): it-talba tiġi miċħuda b’HTTP 429 meta jinqabeż
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfigurazzjoni
+### Configuration
 
 ```ts
-// Għal kull ċavetta API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — uri twissija
-  quotaLimit: 10_00,    // $10.00 — waqfien strett
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Fluss tal-Infurzar
+### Fluss ta' Infurzar
 
 ```
-Talba ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Fil-limitu?  ──▶ ippermetti
+              ├── Within limit?  ──▶ allow
               │
-              └── Fuq il-limitu?  ──▶ 429 Too Many Requests
-                                      bl-intestazzjoni Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Snapshots tal-Kwota
+### Snapshots tal-Kwoti
 
-It-tabella `quotaSnapshots` taħżen **l-istat storiku tal-kwota** għall-analiżi tax-xejriet:
+`quotaSnapshots` table stores** stat storiku tal-kwota** għall-analiżi tat-tendenza:
 
 | Qasam | Deskrizzjoni |
-| ----------- | ------------------------------------ | ------ | ------- |
-| `apiKeyId` | Iċ-ċavetta li qed tiġi intraċċata |
-| `window` | "day" | "week" | "month" |
-| `used` | L-ispiża użata f’din it-tieqa (ċenteżmi) |
+| ----------- | -------------------------------- | ------ | ------- |
+| `apiKeyId` | Iċ-ċavetta qed tiġi ssorveljata |
+| `window` | "jum" | "ġimgħa" | "xahar" |
+| `used` | Spiża użata f'din it-tieqa (ċenteżmi) |
 | `limit` | Il-limitu (ċenteżmi) |
-| `resetAt` | Meta tiġi rrisettjata t-tieqa |
-| `createdAt` | Meta ttieħed l-isnapshot |
+| `resetAt` | Meta t-tieqa reset |
+| `createdAt` | Meta ttieħdet l-istampa |
 
-L-isnapshots jittieħdu **ma’ kull talba** li tuża spiża > 0, u jintużaw biex:
+Snapshots jittieħdu** fuq kull talba** li juża > 0 spiża, u użat biex:
 
-- Jirrendu l-istrixxa tal-progress tal-kwota fid-dashboard
-- Juru ċarts tax-xejriet tal-kwota fuq 30 jum
-- Jiskattaw allerti meta l-użu joqrob lejn il-limitu
+- Agħti l-istrixxa tal-progress tal-kwota fid-dashboard
+- Uri charts tat-tendenza tal-kwota ta' 30 jum
+- Trigger twissijiet meta l-użu joqrob lejn il-limitu
 
 ---
 
-## API REST
+## SenseNova Token Plan quota
 
-### Elenka r-Rekords tal-Użu
+Il-bilanċ SenseNova Token Plan huwa espost biss mill-console SenseNova, li tirrifjuta ċ-ċavetta API 'inferenza. Biex taqrah, OmniRoute jeħtieġ token ta' aġġornament mill-login tal-console (`signin.sensecore.cn`) maħżun fil-konnessjoni. Mingħajr waħda, ma tintwera l-ebda kwota għall-konnessjoni.
+
+**Liema konnessjonijiet:** il-fornitur `sensenova` inkorporat, u konnessjonijiet tad-dwana kompatibbli ma' OpenAI jew Antropiċi li l-host `providerSpecificData.baseUrl` tagħhom huwa `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Il-ħażna tat-token:** m'hemm l-ebda qasam tad-dashboard għaliha. Iktebha permezz tal-konnessjoni tal-fornitur API, li teħtieġ l-awtifikazzjoni tal-ġestjoni ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) u tgħaqqad `providerSpecificData` maċ-ċwievet diġà maħżuna:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` u `sensenovaAccessToken` huma elenkati `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), għalhekk huma encrypted waqt il-mistrieħ u mqaxxra mir-risponsi API tal-fornitur.
+
+**X'jiġri wara** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Il-qarrej tal-kwota jiskambja t-token tal-aġġornament `https://signin.sensecore.cn/oauth2/token` għal token tal-aċċess għall-console (madwar 3 sigħat, jew iż- `expires_in` il-console jirritorna) u jikteb il- `sensenovaRefreshToken` imdawwar , `sensenovaAccessToken` u `sensenovaAccessTokenExpiresAt` lura fil-konnessjoni.
+- Il-console idawwar it-token tal-aġġornament fuq kull skambju u jinvalida dak preċedenti, għalhekk taħżinx l-istess token fuq żewġ konnessjonijiet jew żewġ istanzi OmniRoute.
+- Il-bilanc jigi minn `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; il-pool default tal-kont huwa rrappurtat bħala żewġ twieqi, `5h` u `7d`.
+
+---
+
+## OpenAdapter plan quota
+
+OpenAdapter connections show their plan quota in** Użu → Limiti tal-Fornitur** , aqra minn `https://api.openadapter.in/v1/usage` bl-istess ċavetta API bħaċ-chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter jirrapporta perċentwali, mhux għadd ta’ talbiet, għal erba’ twieqi: 5 sigħat, kuljum, kull ġimgħa u kull xahar. It-tieqa ta' kuljum hija display biss u qatt ma tieħu kont mir-rotta. Konnessjoni ma' bażi tad-dwana URL fuq host ieħor ma turi l-ebda kwota, minħabba li ċ-ċavetta tagħha qatt ma tintbagħat lil OpenAdapter.
+
+---
+
+## REST API
+
+### Lista Rekords tal-Użu
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -229,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Rispons:
+Risposta:
 
 ```json
 {
@@ -253,13 +314,13 @@ Rispons:
 }
 ```
 
-### Ikseb Sommarju tal-Analitika
+### Ikseb Sommarju Analitiku
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Rispons:
+Risposta:
 
 ```json
 {
@@ -272,12 +333,7 @@ Rispons:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Rispons:
 }
 ```
 
-### Interroga l-Analitika tal-Użu
+### Mistoqsija Analitika tal-Użu
 
-Id-data tal-użu tiġi aċċessata permezz tad-dashboard jew tal-għodod MCP, mhux permezz ta’ endpoints diretti ta’ esportazzjoni REST. Analitika disponibbli:
+Id-dejta dwar l-użu hija aċċessata permezz tad-dashboard jew l-għodda MCP, mhux l-endpoints diretti tal-esportazzjoni REST. Analitiċi disponibbli:
 
-- **`/api/usage/analytics`** — metriċi aggregati tal-użu (iggruppati skont il-mudell, il-fornitur, iċ-ċavetta)
-- **`/api/usage/quota`** — l-istat attwali tal-kwota għal kull ċavetta API
-- **`/api/usage/history`** — reġistri tal-istorja tat-talbiet
+- **`/api/usage/analytics`** metriċi ta' użu aggregati — (grupp b'mudell, fornitur, ċavetta)
+- **`/api/usage/quota`** — status tal-kwota kurrenti għal kull ċavetta API
+- **`/api/usage/history`** — rikki tal-istorja
 
 ---
 
-## Għodod MCP
+## MCP Għodda
 
-Żewġ għodod MCP jesponu d-data tal-użu lill-aġenti (ara `open-sse/mcp-server/tools/`):
+Żewġ għodod MCP jesponu d-dejta tal-użu lill-aġenti (ara `open-sse/mcp-server/tools/`):
 
-| Għodda                  | Deskrizzjoni                                                              |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `omniroute_cost_report` | Tiġġenera rapport tal-ispejjeż għal kull ċavetta għal perjodu partikolari |
-| `omniroute_check_quota` | Tirritorna l-istat attwali tal-kwota għal ċavetta API                     |
+| Għodda                  | Deskrizzjoni                                                            |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `omniroute_cost_report` | Jiġġenera rapport tal-ispiża għal kull ċavetta għal perjodu partikolari |
+| `omniroute_check_quota` | Jirritorna l-istatus tal-kwota attwali għal ċavetta API                 |
 
-Eżempju ta’ invokazzjoni minn aġent:
+Eżempju ta' invokazzjoni ta' aġent:
 
 ```json
 {
@@ -318,65 +374,68 @@ Eżempju ta’ invokazzjoni minn aġent:
 
 ## Żamma u Tindif
 
-Id-data dwar l-użu tikber b'~1-10KB għal kull talba. Fuq skala kbira, dan jista' jkun sinifikanti.
+Id-dejta tal-użu tikber ~ 1-10KB għal kull talba. Fuq skala, dan jista 'jkun sinifikanti.
 
 ### Settings taż-Żamma
 
-Iż-żamma tal-istorja tal-użu tiġi kkonfigurata permezz tas-Settings tad-Database fl-interfaċċa tal-utent jew permezz ta' `/api/settings/database`.
+Iż-żamma tal-istorja tal-użu hija kkonfigurata permezz tas-Settings tad-Database fiż UI jew permezz ta `/api/settings/database`.
 
-B'mod awtomatiku, l-istorja tal-użu tinżamm għal **90 jum**.
+B'mod awtomatiku, l-istorja tal-użu tinżamm għal** 90 jum** .
+
+Snapshots tal-kwota tal-fornitur huma miknusa separatament, b'limitu inkorporat ta' 90 jum. Valur issejvjat jissostitwih:** Snapshots tal-Kwoti (jiem)** fis-Settings tad-Database jaċċetta 1 sa 365, u `retention.quotaSnapshots` fiż- API jaċċetta 1 sa 3650. Kwalunkwe ħlief fuq dik il-paġna tad-dashboard jaħżen ukoll il-valur muri fil-field.
 
 ### Tindif
 
-Ir-rekords qodma jitnaddfu minn `src/lib/db/cleanup.ts`:
+Rekords qodma jitnaddfu minn `src/lib/db/cleanup.ts`:
 
-- Jitħaddem mill-proċess cron fl-isfond
-- Iħassar rekords minn `usage_history` li jkunu eqdem mill-perjodu taż-żamma kkonfigurat fl-issettjar `usageHistory`
+- Triggered mill-proċess cron fl-isfond
+- Iħassar ir-rekords minn `usage_history` eqdem mill-issettjar konfigurat taż-żamma `usageHistory`
+- Iżomm ir-ringieli limitu USD ta' kull ġimgħa li jaħdem għal kull ċavetta jew limitu ta' token input/output għadu jgħodd, anke meta l-issettjar ta' żamma huwa iqsar mit-tieqa ta' dak il-limitu
 
 ### Stima tal-Ħażna
 
-| Rata tat-talbiet  | Ħażna għal 30 jum | Ħażna għal 90 jum |
-| ----------------- | ----------------- | ----------------- |
-| 100 talba/jum     | ~3MB              | ~9MB              |
-| 1,000 talba/jum   | ~30MB             | ~90MB             |
-| 10,000 talba/jum  | ~300MB            | ~900MB            |
-| 100,000 talba/jum | ~3GB              | ~9GB              |
+| Rata talba      | Ħażna ta '30 jum | Ħażna ta '90 jum |
+| --------------- | ---------------- | ---------------- |
+| 100 req/day     | ~ 3MB            | ~ 9MB            |
+| 1,000 req/day   | ~ 30MB           | ~ 90MB           |
+| 10,000 req/day  | ~ 300MB          | ~ 900MB          |
+| 100,000 req/day | ~ 3GB            | ~ 9GB            |
 
 Għal traffiku għoli ħafna, ikkunsidra:
 
-- Li tnaqqas il-perjodu taż-żamma permezz tas-Settings tad-Database
-- Li tuża `aggregated_metrics` minflok rekords mhux ipproċessati (għall-analitika biss)
+- Tnaqqis tal-perjodu ta 'żamma permezz ta' Settings tad-Database
+- L-użu ta `aggregated_metrics` minflok rekords mhux maħduma (għall-analiżi biss)
 
 ---
 
-## Suġġerimenti għall-Ottimizzazzjoni tal-Ispejjeż
+## Għajnuniet għall-Ottimizzazzjoni tal-Ispejjeż
 
 ### 1. Uża l-Mudell it-Tajjeb
 
 ```bash
-# Tweġiba ta' malajr — uża mudell irħis u veloċi
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Kompitu kumpless — uża kwalità għolja
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Attiva l-Caching
+### 2. Ippermetti l-Caching
 
-Il-caching tal-prompt ta' Anthropic jiffranka **90% fuq kuntest ripetut**:
+Anthropic pront caching jiffranka** 90% fuq kuntest ripetut** :
 
 ```ts
-// Il-caching huwa awtomatiku — inkludi biss l-istess prompt tas-sistema twil
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Se jinħażen fil-cache awtomatikament
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Uża l-Kompressjoni
+### 3. Uża Kompressjoni
 
-Il-kompressjoni RTK + Caveman tiffranka **15-95% f'sessjonijiet b'użu intensiv tal-għodod**:
+RTK + Il-kompressjoni ta' Caveman tissejvja** 15-95% fuq sessjonijiet tqal bl-għodda** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Issettja Kwoti għal Kull Ċavetta
+### 4. Issettja Kwoti Per-Key
 
-Dejjem issettja `quotaLimit` biex tevita spejjeż bla kontroll:
+Dejjem issettja `quotaLimit` biex tipprevjeni l-ispejjeż runaway:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Limitu ta' $10/xahar
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Awditja l-Akbar Konsumaturi
+### 5. Awditja lill-Konsumaturi ta' Fuq
 
-Uża d-dashboard jew **`/api/usage/analytics`** biex tiġbor skont iċ-ċavetta tal-API u tissortja skont l-ispiża:
+Uża d-dashboard jew**`/api/usage/analytics`** biex tiggruppa skond iċ-ċavetta API u issortja skond l-ispiża:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -405,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Soluzzjoni tal-Problemi
+## Issolvi l-problemi
 
 ### "L-ispiża hija ogħla milli mistenni"
 
-1. Iċċekkja **`/api/usage/analytics?groupBy=model`** — sib il-mudell għali
-2. Iċċekkja **`/api/usage/analytics?groupBy=apiKey`** — sib il-konsumatur ewlieni
-3. Ivverifika li d-data tal-ipprezzar hija aġġornata: `POST /api/pricing/sync`
+1. Iċċekkja**`/api/usage/analytics?groupBy=model`** — issib il-mudell ghali
+2. Iċċekkja**`/api/usage/analytics?groupBy=apiKey`** — issib il-konsumatur tqil
+3. Ivverifika li d-dejta tal-prezzijiet hija aġġornata: `POST /api/pricing/sync`
 
-### "Rekords neqsin"
+### "Rekords nieqsa"
 
-- Iċċekkja s-settings taż-żamma tad-DB taħt Dashboard → Database → Cleanup — ir-rekords qodma jitħassru mill-kompitu perjodiku tat-tindif (`src/lib/db/cleanup.ts`)
-- Iċċekkja għal żbalji f'`src/lib/db/usage*.ts` — il-fallimenti fil-kitba fid-DB jiġu rreġistrati fil-logs iżda ma jintwerewx
-- Ivverifika li t-talba fil-fatt waslet għand `chatCore` — iċċekkja r-routing combo
+- Iċċekkja s-settings taż-żamma DB taħt Dashboard → Database → Cleanup — ir-rekords qodma jitħassru mill-kompitu ta’ tindif perjodiku (`src/lib/db/cleanup.ts`)
+- Iċċekkja għal żbalji fil-fallimenti tal-kitba `src/lib/db/usage*.ts` — DB huma illoggjati iżda mhux wiċċ
+- Ivverifika t-talba fil-fatt laħqet `chatCore` — check combo routing
 
-### "Il-kwota mhix qed tiġi infurzata"
+### "Kwota mhux infurzata"
 
 - Iċċekkja l-issettjar `quotaLimit` taċ-ċavetta
-- Ivverifika li `quotaWindow` huwa ssettjat sew
-- Fittex rekords `quotaSnapshots` — dawn għandhom jinħolqu ma' kull talba
+- Ivverifika li `quotaWindow` huwa ssettjat b'mod korrett
+- Fittex `quotaSnapshots` records — dawn għandhom jinħolqu fuq kull talba
 
 ---
 
-## Ara Wkoll
+## Ara wkoll
 
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Skema għat-tabelli tal-użu
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — varjabbli tal-ambjent għas-sinkronizzazzjoni tal-ipprezzar
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kif `auto/fast`, `auto/cheap` inaqqsu l-ispiża
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Referenza sħiħa għal `/api/usage/*`
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kif `auto/fast`, `auto/cheap` tnaqqas l-ispiża
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Referenza sħiħa `/api/usage/*`
 - Sors: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

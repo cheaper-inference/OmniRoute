@@ -12,6 +12,7 @@ import type { ResilienceSettings } from "../../../src/lib/resilience/settings";
 import type { ContextRelayConfig, UniversalHandoffConfig } from "../contextHandoff.ts";
 import type { ComboErrorEntry } from "./comboErrorAggregation.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
+import type { ReasoningCheckpoint } from "./reasoningCheckpoint.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import type { ApplyStickinessResult } from "./sessionStickiness.ts";
 import type {
@@ -27,7 +28,16 @@ export type ExecuteTargetResult = { ok: boolean; response?: Response } | null;
 
 export type AttemptLoopState = {
   orderedTargets: ResolvedComboTarget[];
+  /** Occupied queue-declaring accounts skipped this pass, by execution key, with their cap. */
+  accountQueueSkips?: Map<string, number>;
+  accountQueueCapacityStop?: Response;
+  accountQueueTarget?: string;
+  accountQueueTurn?: import("./accountQueueTurn.ts").AccountQueueTurn;
   fallbackCount: number;
+  /** Readiness-deadline failures seen this run (sub-budget counter for
+   *  OMNIROUTE_COMBO_MAX_DEADLINE_FAILURES; only consulted when the env is
+   *  set — see clampDeadlineFailureBudget). */
+  deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
   lastError: string | null;
@@ -43,6 +53,8 @@ export type AttemptLoopState = {
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
+  quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;
   dispatchedTargets: Set<string>;
   targetFailureTrust: Map<string, { observedFailure: boolean; allObservedFailuresQuota: boolean }>;
@@ -51,10 +63,16 @@ export type AttemptLoopState = {
   earliestCircuitOpenRetryMs: number;
   /** Mutable attempt budget shared with dispatchWithCooldownRetry (Task 4). */
   globalAttempts: number;
+  /** Target indices skipped only because of cached quota exhaustion in this set try. */
+  cachedQuotaFallbackCandidates?: Set<number>;
+  /** The single bounded cached-quota recovery attempt has been dispatched. */
+  cachedQuotaFallbackUsed?: boolean;
   /** Quota-trust accumulators; persist across set retries and cooldown re-dispatch. */
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
   requestScopedFailureSeen: boolean;
+  /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
+  failoverOnlyFailureSeen?: boolean;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
@@ -64,6 +82,11 @@ export type AttemptLoopState = {
    * an agentic stall (#13954, `agenticStallFailover.ts`).
    */
   heldTruncatedResponse?: Response | null;
+  /**
+   * Reasoning a target produced before the combo abandoned it (reasoning holdback). Request
+   * scoped, never logged; offered to the next attempt only if its provider is listed.
+   */
+  reasoningCheckpoint?: ReasoningCheckpoint | null;
 };
 
 export type AttemptLoopDeps = {
@@ -74,6 +97,7 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;
@@ -110,7 +134,9 @@ export type AttemptLoopDeps = {
   };
   releaseStickyPinOnFailure: (
     messageHash: string | null | undefined,
-    failedConnectionId: string | null | undefined
+    failedConnectionId: string | null | undefined,
+    failedModelStr?: string | null,
+    failedStepKey?: string | null
   ) => void;
   clearStaleLKGP: (
     comboName: string,
@@ -133,7 +159,7 @@ export type AttemptLoopDeps = {
   getWeightedStepKeyForTarget?: (target: ResolvedComboTarget) => string | null;
   universalHandoffConfig?: UniversalHandoffConfig;
   sourceFormat?: string | null;
-  relayOptions?: { sessionId?: string | null } | null;
+  relayOptions?: { sessionId?: string | null; apiKeyId?: string | null } | null;
   relayConfig?: ContextRelayConfig | null;
 };
 

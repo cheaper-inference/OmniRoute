@@ -21,15 +21,15 @@ npm install -g omniroute
 ### ตัวเลือก B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` คือ SemVer เวอร์ชันเสถียรที่ **เผยแพร่แล้ว** และมีหมายเลขสูงสุด โดยจะ **ไม่** ติดตาม git `main` สำหรับ GitOps ให้ตรึงเวอร์ชันเป็น `diegosouzapw/omniroute:X.Y.Z` ดูข้อมูลเพิ่มเติมที่ [แท็กอิมเมจ / ช่องทางการเผยแพร่](../guides/DOCKER_GUIDE.md#release-channels)
+`:latest` นั้นสูงที่สุด** ที่ตีพิมพ์** SemVer ที่มั่นคง มันทำ** ไม่** ติดตาม git `main` ปักหมุด `cheaperinference/omniroute:X.Y.Z` สำหรับ GitOps ดู [แท็กรูปภาพ / ช่องทางการเผยแพร่](../guides/DOCKER_GUIDE.md#release-channels)
 
-### ตัวเลือก C: จากซอร์สโค้ด
+### ตัวเลือก C: จากแหล่งที่มา
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## ขั้นตอนที่ 5: ตั้งค่า IDE หรือ CLI ให้ชี้ไปที่ OmniRoute
+## ขั้นตอนที่ 5: ชี้ IDE หรือ CLI ของคุณไปที่ OmniRoute
 
-ตั้งค่าต่อไปนี้ใน IDE หรือเครื่องมือ CLI ของคุณ:
+ในเครื่องมือ IDE หรือ CLI ให้ตั้งค่า:
 
 ```
-URL พื้นฐาน: http://localhost:20128/v1
-API Key:     [คัดลอกจากแดชบอร์ด → เอนด์พอยต์]
-โมเดล:       auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-เท่านี้ก็เรียบร้อย! ตอนนี้ IDE ของคุณจะใช้ OmniRoute พร้อมการเลือกผู้ให้บริการโดยอัตโนมัติ
+แค่นั้นแหละ! ตอนนี้ IDE ของคุณใช้ OmniRoute พร้อมการเลือกผู้ให้บริการอัตโนมัติ
 
-### ตัวอย่าง IDE: VSCode/Continue.dev
+### IDE ตัวอย่าง: VSCode/Continue.dev
 
-1. ติดตั้งส่วนขยาย [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ใน VSCode
-2. อัปเดต `~/.continue/config.yaml` โดยเพิ่มบรรทัดต่อไปนี้:
+1. ใน VSCode ให้ติดตั้งส่วนขยาย [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue)
+2. อัปเดต `~/.continue/config.yaml` ของคุณเพื่อเพิ่มบรรทัดต่อไปนี้:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ API Key:     [คัดลอกจากแดชบอร์ด → เอน�
     apiKey: <YOUR_KEY>
 ```
 
-3. ในหน้าต่างแชตของ Continue.dev ให้เลือก `OmniRoute - Auto` แล้วคำขอของคุณจะถูกส่งไปยัง OmniRoute
-4. (ไม่บังคับ) แบบฝึกหัดสำหรับผู้อ่าน — ให้ IDE ของคุณอัปเดต `config.yaml` ด้วยการกำหนดค่าสำเร็จรูปอื่นๆ ทั้งหมด 😊
+3. ในช่องแชท Continue.dev ให้เลือก `OmniRoute - Auto` แล้วคุณจะส่งคำขอไปที่ OmniRoute
+4. (ไม่บังคับ) แบบฝึกหัดสำหรับผู้อ่าน - ให้ IDE ของคุณอัปเดต `config.yaml` ด้วยการกำหนดค่าที่สร้างไว้ล่วงหน้าอื่น ๆ ทั้งหมด 😊
 
-### ตัวอย่าง CLI: Codex CLI
+### CLI ตัวอย่าง: Codex CLI
 
-1. ตั้งค่าตัวแปรสภาพแวดล้อมแบบถาวรในระบบปฏิบัติการของคุณ
-   สำหรับ macOS/Linux (เพิ่มลงใน `~/.bashrc` หรือ `~/.zshrc`):
+1. ในระบบปฏิบัติการของคุณ ให้ตั้งค่าตัวแปรสภาพแวดล้อมอย่างต่อเนื่อง สำหรับ macOS/Linux (เพิ่มใน `~/.bashrc` หรือ `~/.zshrc` ของคุณ):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-สำหรับ Windows (Command Prompt):
+สำหรับ Windows (พรอมต์คำสั่ง):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. ตอนนี้มาเปิดใช้งาน Codex โดยกำหนดค่าให้ใช้ OmniRoute กัน เรียกใช้:
+2. ตอนนี้มาเปิด Codex แต่กำหนดค่าไว้สำหรับ OmniRoute วิ่ง:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-คุณสามารถทำสิ่งนี้ด้วยตนเองผ่าน `codex` และพารามิเตอร์บรรทัดคำสั่งเพื่อระบุเอนด์พอยต์และ API key ได้ แต่เมื่อใช้คำสั่งข้างต้น OmniRoute จะจัดการทุกอย่างให้คุณ
+คุณสามารถทำได้ด้วยตนเองผ่านพารามิเตอร์ `codex` และบรรทัดคำสั่งเพื่อระบุจุดสิ้นสุดและคีย์ API แต่ด้วยคำสั่งข้างต้น OmniRoute จะดูแลทุกอย่างให้คุณ
 
-การเปิดใช้งานด้วยคำสั่งเดียวแบบเดียวกันนี้รองรับ CLI อื่นๆ ผ่านตัวเรียกใช้งานทั่วไปด้วย — `omniroute run <target>` รองรับ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` และ `gemini` (ดู [การผสานรวม CLI](../guides/CLI-INTEGRATIONS.md))
+การเรียกใช้คำสั่งเดียวเดียวกันนี้ใช้ได้กับ CLIs อื่นๆ ผ่านตัวเรียกใช้งานทั่วไป — `omniroute run <target>` รองรับ `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` และ `gemini` (ดู [CLI Integrations](../guides/CLI-INTEGRATIONS.md) )
 
-3. ตอนนี้ CLI ควรส่งคำขอไปยัง OmniRoute แล้ว
+3. CLI ควรส่งคำขอไปที่ OmniRoute ทันที
 
-### ยืนยันว่าเครื่องมือของคุณกำลังกำหนดเส้นทางไปยัง OmniRoute
+### ยืนยันว่าเครื่องมือของคุณกำลังกำหนดเส้นทางไปที่ OmniRoute
 
-คุณสามารถดูรายละเอียดคำขอได้โดยคลิก [การตรวจสอบ/บันทึก](http://localhost:20128/dashboard/logs) จากแถบด้านซ้าย เมื่อคลิกเข้าไปแล้ว คุณจะเห็นรายละเอียดเพิ่มเติม นอกจากนี้ คุณยังสามารถดูได้ว่าเครื่องมือที่คุณชื่นชอบส่งข้อมูลใดออกไปบ้าง ซึ่งมีประโยชน์ทั้งในด้านการเรียนรู้และการแก้ไขข้อบกพร่อง
+คุณสามารถดูรายละเอียดของคำขอได้โดยคลิก [Monitoring/Logs](http://localhost:20128/dashboard/logs) จากแถบด้านข้างด้านซ้าย การคลิกผ่านจะแสดงรายละเอียดเพิ่มเติม โปรดทราบว่าคุณสามารถดูข้อมูลใดบ้างที่ถูกส่งมาจากสายรัดที่คุณชื่นชอบ สิ่งนี้มีประโยชน์จากมุมมองด้านการศึกษาและการดีบัก
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute จะข้ามผู้ให้บริการที่ล้�
 
 ---
 
-## ต้องการความช่วยเหลือหรือไม่?
+## ต้องการความช่วยเหลือ?
 
-- **[การแก้ไขปัญหา](../guides/TROUBLESHOOTING.md)** — ปัญหาที่พบบ่อยและวิธีแก้ไข
-- **[Discord](https://discord.gg/U47eFqAXCn)** — การสนับสนุนจากชุมชน
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — รายงานข้อบกพร่อง
+- **[การแก้ไขปัญหา](../guides/TROUBLESHOOTING.md)** — ปัญหาทั่วไปและการแก้ไข
+- **[Discord](https://discord.gg/U47eFqAXCn)** การสนับสนุนชุมชน —
+- **[ปัญหา GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — รายงานข้อบกพร่อง

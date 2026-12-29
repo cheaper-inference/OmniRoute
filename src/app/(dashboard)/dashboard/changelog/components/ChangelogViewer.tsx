@@ -25,6 +25,9 @@ function resolveChangelogHref(href: string | undefined): string | null {
   }
 }
 
+/** A machine-readable release date ("2026-10-19"), marked up as <time dateTime> like NewsViewer. */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 /** "[3.8.52] — 2026-10-19" → { version: "3.8.52", date: "2026-10-19" } (date is optional). */
 export function splitReleaseHeading(text: string): { version: string; date: string | null } {
   const match = /^\[?([^\]]+?)\]?(?:\s+[—–-]\s+(.+))?$/.exec(text.trim());
@@ -32,9 +35,13 @@ export function splitReleaseHeading(text: string): { version: string; date: stri
   return { version: match[1].trim(), date: match[2]?.trim() || null };
 }
 
+function isNodeArray(node: React.ReactNode): node is React.ReactNode[] {
+  return Array.isArray(node);
+}
+
 function textOf(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isNodeArray(node)) return node.map(textOf).join("");
   return "";
 }
 
@@ -58,7 +65,14 @@ const markdownComponents: Components = {
           <Icon name="sell" size={20} className="text-text-muted" />
           {version}
         </h2>
-        {date && <span className="ci-eyebrow">{date}</span>}
+        {date &&
+          (ISO_DATE.test(date) ? (
+            <time className="ci-eyebrow" dateTime={date}>
+              {date}
+            </time>
+          ) : (
+            <span className="ci-eyebrow">{date}</span>
+          ))}
       </header>
     );
   },
@@ -109,8 +123,7 @@ const markdownComponents: Components = {
 export default function ChangelogViewer() {
   const t = useTranslations("changelogPage");
   const [markdown, setMarkdown] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
     async function fetchChangelog() {
@@ -120,22 +133,21 @@ export default function ChangelogViewer() {
 
         const text = await res.text();
         setMarkdown(getLatestChangelogMarkdown(text, 10));
-      } catch (err) {
+        setStatus((current) => (current === "loading" ? "ready" : current));
+      } catch (err: unknown) {
         console.error(err);
-        setError(true);
-      } finally {
-        setLoading(false);
+        setStatus("error");
       }
     }
 
     fetchChangelog();
   }, []);
 
-  if (loading) {
+  if (status === "loading") {
     return <ViewerStatus busy icon="sync" message={t("loading")} />;
   }
 
-  if (error) {
+  if (status === "error") {
     return (
       <ViewerStatus tone="error" icon="error_outline" message={t("changelogLoadFailed")}>
         <Button variant="secondary" onClick={() => globalThis.location.reload()}>

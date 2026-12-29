@@ -42,27 +42,27 @@ Arịrịọ ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 Ọrụ `usage.ts` na-edekọ **ihe omume ojiji** maka arịrịọ ọ bụla:
 
-| Ubi                | Ụdị     | Ebe o si bịa                                               |
-| ------------------ | ------- | ---------------------------------------------------------- |
-| `id`               | string  | UUID e mepụtara mgbe a na-edekọ ya                         |
-| `apiKeyId`         | string  | API key malitere arịrịọ ahụ                                |
-| `provider`         | string  | NJ provider (openai, anthropic, dgz.)                      |
-| `model`            | string  | NJ model (gpt-5, claude-opus-4-6, dgz.)                    |
-| `comboId`          | string? | NJ combo ma ọ bụrụ na e zigara ya site na combo            |
-| `promptTokens`     | number  | Site na nzaghachi upstream                                 |
-| `completionTokens` | number  | Site na nzaghachi upstream                                 |
-| `cachedTokens`     | number  | Token ndị cache chọtara (cache prompt Anthropic, dgz.)     |
-| `totalTokens`      | number  | prompt + mmecha                                            |
-| `costUsd`          | number  | Nke a gbakọrọ site na data ọnụahịa                         |
-| `latencyMs`        | number  | Ogologo oge arịrịọ ahụ niile were                          |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
-| `errorClass`       | string? | Klas njehie ma ọ bụrụ na status != success                 |
-| `timestamp`        | string  | ISO 8601 UTC                                               |
-| `metadata`         | object  | Data ahaziri nke plugin tinyere                            |
+| Oghere             | Ụdị            | Isi iyi                                                             |
+| ------------------ | -------------- | ------------------------------------------------------------------- |
+| `id`               | eriri ederede  | UUID e mepụtara mgbe a na-edekọ                                     |
+| `apiKeyId`         | eriri ederede  | Igodo API malitere arịrịọ ahụ                                       |
+| `provider`         | eriri ederede  | ID onye na-eweta ọrụ (openai, anthropic, wdg.)                      |
+| `model`            | eriri ederede  | ID ụdị (gpt-5, claude-opus-4-6, wdg.)                               |
+| `comboId`          | eriri ederede? | ID combo ma ọ bụrụ na e si na combo duzie ya                        |
+| `promptTokens`     | ọnụọgụ         | Site na nzaghachi onye na-eweta ọrụ                                 |
+| `completionTokens` | ọnụọgụ         | Site na nzaghachi onye na-eweta ọrụ                                 |
+| `cachedTokens`     | ọnụọgụ         | Token ndị a hụrụ na cache (nchekwa prompt Anthropic na cache, wdg.) |
+| `totalTokens`      | ọnụọgụ         | prompt + mmecha                                                     |
+| `costUsd`          | ọnụọgụ         | A gbakọrọ site na data ọnụahịa                                      |
+| `latencyMs`        | ọnụọgụ         | Ogologo oge arịrịọ site na mmalite ruo na njedebe                   |
+| `status`           | enum           | `success`, `error`, `rate_limited`, `timeout`, `cancelled`          |
+| `errorClass`       | eriri ederede? | Klas njehie ma ọ bụrụ na ọnọdụ abụghị ihe ịga nke ọma               |
+| `timestamp`        | eriri ederede  | ISO 8601 UTC                                                        |
+| `metadata`         | ihe            | Data ahaziri iche nke plugin tinyere                                |
 
 ### Ebe Token Si Abịa
 
-A na-ewepụta token site na nzaghachi provider upstream n'ime **response handler**:
+A na-ewepụta token site na nzaghachi onye na-eweta ọrụ na **onye na-ahụ maka nzaghachi**:
 
 ```ts
 // Site na open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Maka provider ndị na-adịghị eweghachi ozi ojiji (ụfọdụ provider web-cookie), OmniRoute na-eji atụmatụ `~4 chars per token` **atụ ọnụ ọgụgụ** token (lee `open-sse/services/autoCombo/pipelineRouter.ts`).
+Maka ndị na-eweta ọrụ na-anaghị eweghachi data ojiji (ụfọdụ ndị na-eweta ọrụ web-cookie), OmniRoute na-**eme atụmatụ** token site na iji usoro ntụle `~4 chars per token` (lee `open-sse/services/autoCombo/pipelineRouter.ts`).
 
-### Token Ndị E Debere na Cache
+### Token E Chekwara na Cache
 
-OmniRoute na-enyocha `cached_tokens` iche na `prompt_tokens` n'ihi na:
+OmniRoute na-esochi `cached_tokens` iche na `prompt_tokens` n'ihi na:
 
-- Cache prompt Anthropic na-ana ọnụego dị ala maka token ndị dị na cache (10% nke ọnụego nkịtị)
-- Ụfọdụ provider na-eweghachi `cache_read_input_tokens` nke e kwesịrị ịgbakọ ọnụahịa ya n'ụzọ dị iche
-- Nnyocha data nwere ike igosi **ọnụego cache hit** = `cached_tokens / prompt_tokens`
+- Nchekwa prompt Anthropic na cache na-ana ọnụahịa dị ala maka token echekwara na cache (10% nke ọnụahịa nkịtị)
+- Ụfọdụ ndị na-eweta ọrụ na-eweghachi `cache_read_input_tokens` nke kwesịrị inwe ọnụahịa dị iche
+- Nyocha nwere ike igosi **oke nchọta na cache** = `cached_tokens / prompt_tokens`
+
+### Nchọpụta ọkwa ide na cache
+
+Ogwe ahụike prompt-cache dị na dashboard Nyocha na-ekewa ide na cache
+nke nkeji 5 na nke elekere 1 ndị na-eweta ọrụ kọọrọ. A na-edobe
+`usage.cache_creation.ephemeral_5m_input_tokens` na
+`usage.cache_creation.ephemeral_1h_input_tokens` nke Anthropic n'oge ntụgharị data ojiji nke nkwanye na
+nke na-abụghị nkwanye, ma chekwaa ha na nchịkọta ndekọ oku. A naghị etinye ngụkọta
+ide na cache agbakwunyere n'ime otu ndị ahụ nke ugboro abụọ.
+
+Oku ndị nwere naanị ihe ngụkọ ide agbakwunyere, gụnyere ndekọ ochie, nwere ọkwa
+a na-amaghị. Nkewa na-ezughị ezu na-ahapụ ihe fọdụrụ nke ekenyeghị ka ihe a na-amaghị; a na-akanye ihe ngụkọ na-adịghị mma ma ọ bụ
+ndị na-emegiderịta ibe ha akara kama ikenye ha TTL na nzuzo. Ihe nrịbama TTL n'akụkụ arịrịọ
+abụghị ihe akaebe nke ọkwa a kwụrụ ụgwọ maka ya.
+
+Atụmatụ ide nke ogwe ahụ nke kwekọrọ na API na-ekpuchi naanị ọkwa a kọọrọ nke nwere ọnụahịa, ọ bụghị
+arịrịọ ahụ dum. Maka ọnụahịa ụdị Claude/Anthropic nke ala ya, ọ na-eji okpukpu 1.25 nke
+ọnụahịa ntinye maka ide nke nkeji 5 na okpukpu abụọ nke ọnụahịa ntinye maka ide nke elekere 1. Ọnụahịa
+na-efu adịghị, ọ bụghị efu. A na-edekọ ọnụahịa mgbe a na-edekọ oku ọhụrụ ọ bụla;
+a naghị agbanwe ọnụahịa ndekọ akụkọ ihe mere eme. N'ihi ya, akaụntụ ndenye aha nwere ike inwe
+atụmatụ kwekọrọ na API na-ejighị ego ahụ dịka mmefu ego ma ọ bụ oke
+nden ye aha. Ngụkọta oke ojiji, mmefu ego na ọnụ ahịa ziri ezi nke onye na-eweta ọrụ dị adị anaghị agbanwe.
+
+Nchọpụta ndị a na-eji nchịkọta ahụike cache nwere oke na oge idobe ndekọ oku
+dị adị. Ha anaghị agbanwe ntọala TTL arịrịọ, nduzi ma ọ bụ nhọrọ akaụntụ.
+E yigharịrị idekọ TTL onye ahịa rịọrọ ma e jiri ya tụnyere TTL ọpụpụ na-arụ ọrụ n'ebe a
+na-ezigara onye na-eweta ọrụ; ogwe a na-akọ ọkwa nnata, ọ bụghị TTL ọpụpụ na-arụ ọrụ.
+
+Mmejuputa: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts`, na `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,107 +151,138 @@ Maka model ndị na-enweghị data ọnụahịa, OmniRoute na-eji **atụmatụ
 
 ---
 
-## Nchịkọta Oke Ụbọchị
+## Nchịkọta oke ụbọchị
 
-Modul `usageAnalytics.ts` na-eji data ojiji mbụ agbakọ wijet dashboard. Ọ na-akwado oke oge 7:
+Modul `usageAnalytics.ts` na-agbakọ wijetị dashboard site na data ojiji raw. Ọ na-akwado ogologo oge 7:
 
-| Oke      | N'agbata oge                    | Ihe eji ya eme                  |
-| -------- | ------------------------------- | ------------------------------- |
-| `1d`     | Awa 24 gara aga                 | Ịchọpụta nrịgo ụgwọ kwa elekere |
-| `7d`     | Ụbọchị 7 gara aga               | Ntụle kwa izu                   |
-| `30d`    | Ụbọchị 30 gara aga              | Ịgba ụgwọ kwa ọnwa              |
-| `90d`    | Ụbọchị 90 gara aga              | Nyocha kwa nkeji afọ            |
-| `ytd`    | Kemgbe Jenụwarị 1 nke afọ a     | Nsochi mmefu ego kwa afọ        |
-| `all`    | Oge niile                       | Ọnụọgụ oge niile                |
-| `custom` | Mmalite/ngwụcha onye ọrụ kọwara | Nnyocha ndekọ, ajụjụ pụrụ iche  |
+| Oke      | Ohere                          | Jiri akpa                      |
+| -------- | ------------------------------ | ------------------------------ |
+| `1d`     | Awa 24 gara aga                | Nchọpụta ngụkọ ọnụ ọnụ elekere |
+| `7d`     | Ụbọchị 7 gara aga              | Nyocha kwa izu                 |
+| `30d`    | Ụbọchị 30 gara aga             | Ịgba ụgwọ kwa ọnwa             |
+| `90d`    | Ụbọchị 90 gara aga             | Nyocha nke nkeji anọ           |
+| `ytd`    | Kemgbe Jan 1 nke afọ ugbu a    | Nyocha mmefu ego kwa afọ       |
+| `all`    | Oge niile                      | Ndụ stats                      |
+| `custom` | Akọwapụtara onye ọrụ start/end | Nyocha, ajụjụ ad-hoc           |
 
-### Wijet Dashboard A Na-agbakọ
+### Agbakọrọ wijetị dashboard
 
 Maka oke ụbọchị ọ bụla, oyi akwa nyocha na-agbakọ:
 
-| Wijet                       | Nkọwa                                                               |
-| --------------------------- | ------------------------------------------------------------------- |
-| **Kaadị nchịkọta**          | Ngụkọta arịrịọ, ngụkọta ụgwọ, ngụkọta token, ọnụego ihe ịga nke ọma |
-| **Chaatị usoro kwa ụbọchị** | Ụgwọ + token kwa ụbọchị, ekpokọtara dịka model si dị                |
-| **Maapụ okpomọkụ mmemme**   | Grid awa-n'ime-ụbọchị × ụbọchị-n'ime-izu, agba = ọnụọgụ arịrịọ      |
-| **Nkewa model**             | Chaatị paị nke ụgwọ dịka model si dị                                |
-| **Nkewa provider**          | Chaatị ogwe nke arịrịọ dịka provider si dị                          |
-| **API key kacha elu**       | Tebụl key 10 kachasị elu dịka ụgwọ si dị                            |
-| **Nyocha njehie**           | Ọnụego njehie ka oge na-aga, klaasị njehie kachasị elu              |
+| Ngwa wijetị                    | Nkọwa                                                             |
+| ------------------------------ | ----------------------------------------------------------------- |
+| **Kaadị nchịkọta**             | Mkpokọta arịrịọ, ngụkọta ọnụ ahịa, ngụkọta akara, ọnụego ọganiihu |
+| **chaatị omume kwa ụbọchị**    | Ihe akara + na-efu kwa ụbọchị, nke ejiri ụdị chịkọbara            |
+| **Map okpomọkụ ọrụ**           | Oge awa nke ụbọchị × grid ụbọchị nke izu, akara arịrịọ = agba     |
+| **Ndakpọ ụdị**                 | Mpempe akwụkwọ nke ọnụ ahịa site na ụdị                           |
+| **Nkwụsị nke ndị na-eweta ya** | Akwụkwọ arịrịọ nke ndị na-eweta ya                                |
+| **Igodo API kacha elu**        | Tebụl igodo 10 kacha elu site na ọnụ ahịa                         |
+| **Nyocha mperi**               | Ọnụego mperi ka oge na-aga, klaasị njehie kacha                   |
 
-### Ịnweta Site na Mmemme
+### Ịnweta mmemme
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // ndekọ akụkọ ojiji
-  "7d",                 // oke oge: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // maapụ njikọ provider (connectionId → aha akaụntụ)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // nhọrọ: maka oke "custom"
-    endDate: "2025-06-01",   // nhọrọ: maka oke "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (sent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Mmanye Oke Ojiji
+## Quota Enforcement
 
-A na-amanye oke ojiji nke API key ọ bụla n’ebe abụọ:
+Per-API-key quota is enforced in two places:
 
-1. **Oke dị nro** (`quotaWarnAt`): ịdọ aka ná ntị na dashboard mgbe ojiji gafere oke a kara aka
-2. **Oke siri ike** (`quotaLimit`): a na-ajụ arịrịọ site na HTTP 429 mgbe ọ gafere oke
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Nhazi
+### Configuration
 
 ```ts
-// Maka API key ọ bụla
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — gosi ịdọ aka ná ntị
-  quotaLimit: 10_00,    // $10.00 — kwụsị kpamkpam
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Usoro Mmanye
+### Usoro mmanye
 
 ```
-Arịrịọ ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Ọ dị n'ime oke?  ──▶ kwe
+              ├── Within limit?  ──▶ allow
               │
-              └── Ọ gafere oke?  ──▶ 429 Arịrịọ Karịrị Akarị
-                                   ya na nkụnyeisi Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Ndetu Ọnọdụ Oke Ojiji
+### Kpọta Snapshots
 
-Tebụl `quotaSnapshots` na-echekwa **ọnọdụ oke ojiji nke akụkọ gara aga** maka nyocha usoro mgbanwe:
+`quotaSnapshots` tebụl ụlọ ahịa** steeti oke akụkọ ihe mere eme** maka nyocha ọnọdụ:
 
-| Oghere | Nkọwa |
+| Ubi | Nkọwa |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Key a na-enyocha |
-| `window` | "day" | "week" | "month" |
-| `used` | Ọnụ ahịa e jiri na window a (cents) |
-| `limit` | Oke ahụ (cents) |
-| `resetAt` | Mgbe window ahụ ga-amalitegharị |
-| `createdAt` | Mgbe e mere ndetu ọnọdụ ahụ |
+| `apiKeyId` | A na-enyocha igodo ahụ |
+| `window` | "ụbọchị" | "izu" | "ọnwa" |
+| `used` | Ọnụ ego eji na mpio a (cents) |
+| `limit` | Oke (cents) |
+| `resetAt` | Mgbe windo tọgharịa |
+| `createdAt` | Mgbe ewere foto ahụ |
 
-A na-eme ndetu ọnọdụ **na arịrịọ ọ bụla** nke na-eji ụgwọ > 0, a na-ejikwa ya:
+A na-ese foto** na arịrịọ ọ bụla** nke na-eji ego > 0, ma jiri:
 
-- Igosipụta ogwe ọganihu oke ojiji na dashboard
-- Igosipụta eserese usoro mgbanwe oke ojiji nke ụbọchị 30
-- Ịkpalite ọkwa mgbe ojiji na-eru nso n’oke ahụ
+- Nyegharịa ogwe ọganihu oke na dashboard
+- Gosi chaatị na-emekarị oke nke ụbọchị 30
+- Na-akpali akpali mgbe ojiji na-eru nso oke
+
+---
+
+## SenseNova Token Atụmatụ oke
+
+A na-ekpughe nguzozi nke atụmatụ SenseNova Token naanị site na njikwa SenseNova, nke na-ajụ igodo API ntụnye. Iji gụọ ya, OmniRoute chọrọ akara ume ọhụrụ sitere na nbanye njikwa (`signin.sensecore.cn`) echekwara na njikọ ahụ. Enweghị otu, ọ nweghị oke egosiri maka njikọ ahụ.
+
+**Kedu njikọ:** onye na-eweta `sensenova` wuru, yana OpenAI- ma ọ bụ njikọ omenala dakọtara nke `providerSpecificData.baseUrl` onye ọbịa bụ `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Na-echekwa akara:** enweghị oghere dashboard maka ya. Dee ya site na njikọ onye na-eweta API, nke chọrọ njikwa auth ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) wee jikọta `providerSpecificData` na igodo echekwaralarị:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` na `sensenovaAccessToken` ka edepụtara na `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), ya mere a na-ezobe ha na izu ike ma wepụ ya na nzaghachi API na-eweta.
+
+**Gịnị ga-eme ọzọ** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Onye na-agụ oke na-agbanwe akara ngosi ume ọhụrụ na `https://signin.sensecore.cn/oauth2/token` maka akara ohere njikwa (ihe dị ka awa 3, ma ọ bụ `expires_in` console na-alọghachi) wee dee `sensenovaRefreshToken`, `sensenovaAccessToken` na `sensenovaAccessTokenExpiresAt` tụgharịa na njikọ ahụ.
+- Ihe njikwa ahụ na-atụgharị akara ngosi ume ọhụrụ na mgbanwe ọ bụla wee mebie nke gara aga, yabụ echekwala otu akara ahụ na njikọ abụọ ma ọ bụ ugboro abụọ OmniRoute.
+- Ntuzi si na `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; A na-akọ ọdọ mmiri ndabara akaụntụ ahụ dị ka windo abụọ, `5h` na `7d`.
+
+---
+
+## OpenAdapter atụmatụ oke
+
+njikọ OpenAdapter na-egosi oke atụmatụ ha na** Oke ndị na-eweta → ojiji** , gụọ site na `https://api.openadapter.in/v1/usage` jiri otu igodo API dị ka nkata (`open-sse/services/usage/openadapter.ts`). OpenAdapter na-akọ pasentị, ọ bụghị ọnụ ọgụgụ arịrịọ, maka windo anọ: awa 5, kwa ụbọchị, kwa izu na kwa ọnwa. A na-egosipụta naanị mpio ụbọchị ọ bụla ma ọ dịghị mgbe ọ ga-ewepụ akaụntụ ọ bụla. Njikọ na ntọala URL omenala na onye ọbịa ọzọ na-egosi enweghị oke, n'ihi na ezigaghị igodo ya na OpenAdapter.
 
 ---
 
 ## REST API
 
-### Depụta Ndekọ Ojiji
+### Ndekọ ojiji ndepụta
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -229,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Nzaghachi:
+Azịza ya:
 
 ```json
 {
@@ -253,13 +314,13 @@ Nzaghachi:
 }
 ```
 
-### Nweta Nchịkọta Nyocha
+### Nweta nchịkọta nchịkọta
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Nzaghachi:
+Azịza ya:
 
 ```json
 {
@@ -272,12 +333,7 @@ Nzaghachi:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Nzaghachi:
 }
 ```
 
-### Jụọ Ajụjụ Nyocha Ojiji
+### Nchịkọta ojiji ajụjụ
 
-A na-enweta data ojiji site na dashboard ma ọ bụ ngwaọrụ MCP, ọ bụghị site na endpoint mbupụ REST ozugbo. Nyocha ndị dị:
+A na-enweta data ojiji site na dashboard ma ọ bụ ngwaọrụ MCP, ọ bụghị njedebe mbupụ REST kpọmkwem. Ntụle dị:
 
-- **`/api/usage/analytics`** — metrik ojiji agbakọtara ọnụ (hazie site na model, provider, key)
-- **`/api/usage/quota`** — ọnọdụ oke ojiji ugbu a maka API key ọ bụla
-- **`/api/usage/history`** — ndekọ akụkọ arịrịọ
+- **`/api/usage/analytics`** metrik ojiji chịkọtara — (otu site n'ụdị, onye na-eweta, igodo)
+- **`/api/usage/quota`** — ọkwa ugbu a kwa igodo API
+- **`/api/usage/history`** — arịrịọ ndekọ akụkọ ihe mere eme
 
 ---
 
-## Ngwaọrụ MCP
+## MCP Ngwa
 
-Ngwaọrụ MCP abụọ na-eme ka ndị agent nweta data ojiji (lee `open-sse/mcp-server/tools/`):
+Ngwa MCP abụọ na-ekpughere ndị ọrụ data ojiji (lee `open-sse/mcp-server/tools/`):
 
-| Ngwaọrụ                 | Nkọwa                                                    |
-| ----------------------- | -------------------------------------------------------- |
-| `omniroute_cost_report` | Na-emepụta akụkọ ọnụ ahịa nke key ọ bụla maka oge enyere |
-| `omniroute_check_quota` | Na-eweghachi ọnọdụ oke ojiji ugbu a maka API key         |
+| Ngwá ọrụ                | Nkọwa                                              |
+| ----------------------- | -------------------------------------------------- |
+| `omniroute_cost_report` | Na-ewepụta mkpesa ọnụ ahịa otu isi maka oge enyere |
+| `omniroute_check_quota` | weghachite ọkwa oke ugbu a maka igodo API          |
 
-Ọmụmaatụ ọkpụkpọ agent:
+Akpọku ndị nnọchite ihe atụ:
 
 ```json
 {
@@ -316,67 +372,70 @@ Ngwaọrụ MCP abụọ na-eme ka ndị agent nweta data ojiji (lee `open-sse/m
 
 ---
 
-## Ndogide na Nhicha
+## Ndobe na nhichapụ
 
-Data ojiji na-eto ihe dịka ~1-10KB kwa arịrịọ. N'ọ̀tụ̀tụ̀ buru ibu, nke a nwere ike ịdị oke mkpa.
+Data ojiji na-eto ~ 1-10KB kwa arịrịọ. Na ọnụ ọgụgụ, nke a nwere ike ịdị mkpa.
 
-### Ntọala Ndogide
+### Ntọala njide
 
-A na-ahazi ndogide akụkọ ojiji site na Database Settings dị na UI ma ọ bụ site na `/api/settings/database`.
+A na-ahazi njide akụkọ ihe mere eme site na Ntọala nchekwa data dị na UI ma ọ bụ site na `/api/settings/database`.
 
-Na ndabara, a na-edobe akụkọ ojiji ruo **ụbọchị 90**.
+Site na ndabara, a na-edobe akụkọ ihe mere eme maka ya** Ụbọchị 90** .
 
-### Nhicha
+A na-ekpochapụ snapshot ndị na-enye ndị na-eweta ya iche, yana mbelata arụnyere n'ime ụbọchị 90. Ọnụ ahịa echekwara dochie ya:** Kpọtụrụ Snapshots (ụbọchị)** na Ntọala nchekwa data na-anabata 1 ruo 365, `retention.quotaSnapshots` na API na-anabata 1 ruo 3650. Nkwakọ ọ bụla na ibe dashboard ahụ na-echekwa uru egosiri n'ọhịa.
 
-`src/lib/db/cleanup.ts` na-ehichapụ ndekọ ochie:
+### Hichapụ
 
-- Usoro cron nke na-arụ n'azụ na-akpalite ya
-- Ọ na-ehichapụ ndekọ dị na `usage_history` ndị karịrị oge ndogide `usageHistory` ahaziri
+A na-ehichapụ ndekọ ochie site na `src/lib/db/cleanup.ts`:
 
-### Atụmatụ Ebe Nchekwa
+- Usoro cron ndabere kpalitere
+- Na-ehichapụ ndekọ sitere na `usage_history` toro karịa ntọala njide `usageHistory` ahaziri
+- Na-edobe ahịrị ndị ahụ ka ọ bụrụ njedebe USD kwa izu ma ọ bụ akara akara input/output ka dị, ọbụlagodi mgbe ntọala njide dị mkpụmkpụ karịa windo oke ahụ.
 
-| Ọ̀tụ̀tụ̀ arịrịọ          | Nchekwa ụbọchị 30 | Nchekwa ụbọchị 90 |
-| --------------------- | ----------------- | ----------------- |
-| Arịrịọ 100/ụbọchị     | ~3MB              | ~9MB              |
-| Arịrịọ 1,000/ụbọchị   | ~30MB             | ~90MB             |
-| Arịrịọ 10,000/ụbọchị  | ~300MB            | ~900MB            |
-| Arịrịọ 100,000/ụbọchị | ~3GB              | ~9GB              |
+### Atụmatụ nchekwa
 
-Maka okporoụzọ dị oke elu, tụlee:
+| Ọnụọgụ arịrịọ   | Nchekwa ụbọchị 30 | Nchekwa ụbọchị 90 |
+| --------------- | ----------------- | ----------------- |
+| 100 req/day     | ~ 3MB             | ~ 9MB             |
+| 1,000 req/day   | ~ 30MB            | ~ 90MB            |
+| 10,000 req/day  | ~ 300MB           | ~ 900MB           |
+| 100,000 req/day | ~ 3GB             | ~ 9GB             |
 
-- Ibelata oge ndogide site na Database Settings
-- Iji `aggregated_metrics` kama ndekọ ndị mbụ (naanị maka nyocha data)
+Maka okporo ụzọ dị oke elu, tụlee:
+
+- Ibelata oge njide site na Ntọala nchekwa data
+- Iji `aggregated_metrics` kama idekọ raw (naanị maka nyocha)
 
 ---
 
-## Ndụmọdụ Maka Ibelata Ọnụ Ahịa
+## Atụmatụ nkwalite ọnụ ahịa
 
-### 1. Jiri Model Kwesịrị Ekwesị
+### 1. Jiri Ezi Nlereanya
 
 ```bash
-# Azịza ngwa ngwa — jiri nke dị ọnụ ala ma dịkwa ngwa
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Ọrụ dị mgbagwoju anya — jiri nke dị mma
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Kwado Caching
+### 2. Kwado caching
 
-Caching prompt nke Anthropic na-echekwa **90% na context a na-emegharị ugboro ugboro**:
+Anthropic ngwa ngwa caching na-echekwa** 90% na ọnọdụ ugboro ugboro** :
 
 ```ts
-// Caching na-eme na-akpaghị aka — naanị tinye otu nnukwu system prompt ahụ
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // A ga-etinye ya na cache na-akpaghị aka
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Jiri Mkpakọ
+### 3. Jiri mkpakọ
 
-Mkpakọ RTK + Caveman na-echekwa **15-95% na session ndị na-eji ngwáọrụ nke ukwuu**:
+RTK + Caveman mkpakọ na-azọpụta** 15-95% na nnọkọ-oke ngwaọrụ** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Tọọ Oke Maka Igodo Ọ Bụla
+### 4. Tọọ ọnụ ọgụgụ isi-ọkwa
 
-Na-edobe `quotaLimit` mgbe niile iji gbochie ụgwọ ịrị elu na-enweghị njikwa:
+Tọọ `quotaLimit` mgbe niile iji gbochie ụgwọ ịgbapụ:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Oke $10/ọnwa
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Nyochaa Ndị Na-eji Akụrụngwa Kachasị Elu
+### 5. Nyochaa Top Consumers
 
-Jiri dashboard ma ọ bụ **`/api/usage/analytics`** iji chịkọta dịka API key ma hazie dịka ọnụ ahịa:
+Jiri dashboard ma ọ bụ**`/api/usage/analytics`** ichikota site na igodo API wee hazie site na onu ahia:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -405,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Nchọpụta na Ndozi Nsogbu
+## Nchọpụta nsogbu
 
-### "Ọnụ ahịa dị elu karịa ka a tụrụ anya"
+### "Ụgwọ dị elu karịa ka a tụrụ anya"
 
-1. Lelee **`/api/usage/analytics?groupBy=model`** — chọta model dị oke ọnụ
-2. Lelee **`/api/usage/analytics?groupBy=apiKey`** — chọta onye na-eji akụrụngwa nke ukwuu
-3. Nyochaa na data ọnụ ahịa bụ nke ọhụrụ: `POST /api/pricing/sync`
+1. Lelee**`/api/usage/analytics?groupBy=model`** — chọta ihe nlereanya dị oke ọnụ
+2. Lelee**`/api/usage/analytics?groupBy=apiKey`** — chọta onye na-eri ihe dị arọ
+3. Chọpụta data ọnụahịa ka emelitere: `POST /api/pricing/sync`
 
-### "Ndekọ efuola"
+### "Ihe ndekọ na-efu"
 
-- Lelee ntọala ndogide DB n'okpuru Dashboard → Database → Cleanup — ọrụ nhicha nke na-arụ mgbe ụfọdụ na-ehichapụ ndekọ ochie (`src/lib/db/cleanup.ts`)
-- Lelee njehie na `src/lib/db/usage*.ts` — a na-edekọ ọdịda ide na DB mana anaghị egosipụta ha
-- Nyochaa na arịrịọ ahụ rutere `chatCore` n'ezie — lelee combo routing
+- Lelee ntọala njide DB n'okpuru Dashboard → Database → Cleanup — ndekọ ochie na-ehichapụ site na ọrụ nhicha oge (`src/lib/db/cleanup.ts`)
+- Lelee maka mperi na `src/lib/db/usage*.ts` — DB dee ọdịda abanyela mana ọ pụtaghị
+- Nyochaa arịrịọ a ruru `chatCore` — n'ezie ụzọ mgbagharị combo
 
-### "A naghị amanye oke"
+### "Nkwado adịghị mma"
 
-- Lelee ntọala `quotaLimit` nke igodo ahụ
+- Lelee ntọala `quotaLimit` igodo
 - Nyochaa na edobere `quotaWindow` nke ọma
-- Chọọ ndekọ `quotaSnapshots` — ekwesịrị ịmepụta ha na arịrịọ ọ bụla
+- Chọọ maka ndekọ `quotaSnapshots` — ha kwesịrị ịmepụta na arịrịọ ọ bụla
 
 ---
 
 ## Hụkwa
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema maka tebụl ojiji
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — env vars maka mmekọrịta ọnụ ahịa
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Otu `auto/fast`, `auto/cheap` si ebelata ọnụ ahịa
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Ntụaka `/api/usage/*` zuru ezu
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Atụmatụ maka tebụl ojiji
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — ịnye ọnụahịa mmekọrịta env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kedu ka `auto/fast`, `auto/cheap` belata ọnụ ahịa
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — `/api/usage/*` zuru oke
 - Isi mmalite: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

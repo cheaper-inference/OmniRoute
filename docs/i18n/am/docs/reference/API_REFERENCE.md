@@ -49,7 +49,7 @@
 
 ---
 
-## የውይይት ማጠናቀቂያዎች
+## የውይይት ማጠናቀቅ
 
 ```bash
 POST /v1/chat/completions
@@ -65,35 +65,51 @@ Content-Type: application/json
 }
 ```
 
+የሞዴል ጥራት ያልታወቀ ሞዴልን ሲዘግብ፣ OmniRoute ወደ `error.code` ተቀናብሮ `model_not_found` ላይ ያለውን አቅራቢ ከማግኘቱ በፊት HTTP `404` ይመልሳል። ይህ በ `/v1/messages` እና `/v1/responses` ላይም ይሠራል።
+
 ### ብጁ ራስጌዎች
 
-| Header                   | Direction | Description                                                                                                                                                   |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | ጥያቄ       | መሸጎጫን ለማለፍ `true` ያድርጉ                                                                                                                                        |
-| `x-omniroute-no-memory`  | ጥያቄ       | ለዚህ ጥያቄ የማስታወሻ + ክህሎቶች መጨመርን ለመዝለል `true` ያድርጉ (ከno-cache ጋር ተመሳሳይ ነው፤ በእያንዳንዱ ጥሪ የሚከሰተውን የቶከን/ወጪ ተጨማሪ ጫና ያስወግዳል)                                             |
-| `X-OmniRoute-Progress`   | ጥያቄ       | የእድገት ክስተቶችን ለማንቃት `true` ያድርጉ                                                                                                                                |
-| `X-Session-Id`           | ጥያቄ       | ለውጫዊ የክፍለ ጊዜ ተያያዥነት የሚጠቅም ቋሚ የክፍለ ጊዜ ቁልፍ                                                                                                                      |
-| `x_session_id`           | ጥያቄ       | የአስረጎድ ልዩነቱም ይቀበላል (ቀጥተኛ HTTP)                                                                                                                                |
-| `X-OmniRoute-Session-Id` | ጥያቄ       | በጠሪው የሚቀርብ የክፍለ ጊዜ/ውይይት መለያ (እንዲሁም ለማስታወሻ ይላካል)። በሚኖርበት ጊዜ ለእያንዳንዱ ክፍለ ጊዜ የወጪ መመደብ በቀጥታ ወደ `call_logs.session_tag` ይቀመጣል (#8249) — በሌለበት ጊዜ ፈጽሞ በራስ-ሰር አይፈጠርም |
-| `Idempotency-Key`        | ጥያቄ       | የድግግሞሽ መከላከያ ቁልፍ (የ5 ሰከንድ ጊዜ መስኮት)                                                                                                                            |
-| `X-Request-Id`           | ጥያቄ       | አማራጭ የድግግሞሽ መከላከያ ቁልፍ                                                                                                                                         |
-| `x-omniroute-connection` | ጥያቄ       | አንድ-ሞዴል ጥያቄን በመለያው ለአንድ አቅራቢ ግንኙነት (መለያ) ላይ ያስቀምጡ — [በእያንዳንዱ ጥያቄ የመለያ ማስቀመጥ](#account-pinning-per-request) ይመልከቱ                                              |
-| `X-OmniRoute-Cache`      | ምላሽ       | `HIT` ወይም `MISS` (ዥረት በማይጠቀምበት)                                                                                                                               |
-| `X-OmniRoute-Idempotent` | ምላሽ       | ድግግሞሽ መከላከያ ከተፈጸመ `true`                                                                                                                                      |
-| `X-OmniRoute-Progress`   | ምላሽ       | የእድገት ክትትል እየሰራ ከሆነ `enabled`                                                                                                                                 |
-| `X-OmniRoute-Session-Id` | ምላሽ       | በOmniRoute የተጠቀመበት ውጤታማ የክፍለ ጊዜ መለያ                                                                                                                           |
-| `X-OmniRoute-Request-Id` | ምላሽ       | የጥያቄ ተዛማጅነት መለያ (በሚታወቅበት ጊዜ)                                                                                                                                  |
-| `X-OmniRoute-Version`    | ምላሽ       | የOmniRoute ግንባታ ስሪት (ሁልጊዜ ይኖራል)                                                                                                                               |
-| `X-OmniRoute-Cost-Saved` | ምላሽ       | በ`HIT` ላይ መሸጎጫው ያስቀረው በUSD የተገለጸ ወጪ (የመሸጎጫ ግጥሚያዎች ብቻ)                                                                                                         |
-| `X-OmniRoute-Decision`   | ምላሽ       | የማዘዋወሪያ ዱካ፦ `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` የጥምር ስትራቴጂ ነው፣ ወይም ጥምር ላልሆነ ጥያቄ `single` ነው) — በማጠናቀቂያ ምላሾች ላይ ሁልጊዜ ይኖራል            |
+| ራስጌ                      | አቅጣጫ | መግለጫ                                                                                                                                                                                                                                                                      |
+| ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | ጥያቄ  | መሸጎጫውን ለማለፍ ወደ `true` አቀናብር                                                                                                                                                                                                                                               |
+| `x-omniroute-no-memory`  | ጥያቄ  | ለዚህ ጥያቄ የማህደረ ትውስታ + ችሎታ መርፌን ለመዝለል ወደ `true` አቀናብር (መሸጎጫ የሌለው መሸጎጫ፤ በየጥሪው token/cost ላይ ያለውን ነገር ያስወግዳል)                                                                                                                                                                 |
+| `x-omniroute-no-log`     | ጥያቄ  | ለዚህ የአስተያየት ጥያቄ (ሁሉም የውይይት-ቤተሰብ መንገዶች፡ የውይይት ማጠናቀቂያ፣ ምላሾች፣ መልእክቶች፣ ማጠናቀቂያዎች፣ Gemini) ከጥሪ request/response ማስታወሻዎች ለመተው ወደ `true` አቀናብር። የጊዜ ማህተም፣ ሞዴል፣ ሁኔታ፣ ቆይታ እና የማስመሰያ ቆጠራዎች አሁንም ተመዝግበዋል። ለሙሉ ይዘት መርጦ ለመውጣት `x-omniroute-no-memory` እና `x-omniroute-no-cache` ጋር ያዋህዱ |
+| `X-OmniRoute-Progress`   | ጥያቄ  | ለሂደት ክስተቶች ወደ `true` አቀናብር                                                                                                                                                                                                                                                |
+| `X-Session-Id`           | ጥያቄ  | ተለጣፊ የክፍለ-ጊዜ ቁልፍ ለውጫዊ ክፍለ-ጊዜ ቅርበት                                                                                                                                                                                                                                         |
+| `x_session_id`           | ጥያቄ  | የስር ነጥብ ልዩነት እንዲሁ ተቀባይነት አለው (ቀጥታ HTTP)                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | ጥያቄ  | በጠሪው የቀረበ session/conversation መለያ (እንዲሁም ማህደረ ትውስታን ይመገባል)። በሚገኝበት ጊዜ፣ ለክፍለ-ጊዜ ወጪ መለያ (#8249) — በቃል በቃል እስከ `call_logs.session_tag` በሌለበት ጊዜ ፈጽሞ አልተሰራም።                                                                                                                 |
+| `Idempotency-Key`        | ጥያቄ  | የተቀነሰ ቁልፍ (5 ሰ መስኮት)                                                                                                                                                                                                                                                      |
+| `X-Request-Id`           | ጥያቄ  | ተለዋጭ የማስወገጃ ቁልፍ                                                                                                                                                                                                                                                           |
+| `x-omniroute-connection` | ጥያቄ  | የነጠላ ሞዴል ጥያቄን ከአንድ አቅራቢ ግንኙነት (መለያ) ጋር በመታወቂያ — ይሰኩት [በጥያቄ መለያ መሰካትን](#account-pinning-per-request) ይመልከቱ                                                                                                                                                                 |
+| `x-omniroute-priority`   | ጥያቄ  | በአካባቢው የሃብት ግፊት ሊዘገይ ለሚችል ስራ ወደ `background` (ጉዳይ የማይሰማ) አዘጋጅ። የተተወ ራስጌ ወይም ሌላ ማንኛውም እሴት በይነተገናኝ ቅድሚያ ይጠቀማል።                                                                                                                                                              |
+| `X-OmniRoute-Cache`      | ምላሽ  | `HIT` ወይም `MISS` (የማይተላለፍ)                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Idempotent` | ምላሽ  | `true` ከተቀነሰ                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Progress`   | ምላሽ  | `enabled` የሂደት ክትትል በርቶ ከሆነ                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | ምላሽ  | በ OmniRoute ጥቅም ላይ የዋለው ውጤታማ ክፍለ ጊዜ ID                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Request-Id` | ምላሽ  | የግንኙነት መታወቂያ ይጠይቁ (ሲታወቅ)                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Version`    | ምላሽ  | OmniRoute ግንባታ ሥሪት፣ በትክክለኛ ምስክርነት ለተፈቀደው ለእያንዳንዱ ደንበኛ API ጥያቄ፣ ወይም የ API ቁልፍ በማይፈልግ አጋጣሚ የተቀበለ። ጥያቄው ወደ መንገዱ ከመድረሱ በፊት ውድቅ ተደርጓል። CORS ቅድመ በረራዎች፣ WebSocket ግንኙነቶች ወይም ስህተቶች ከ API ድልድይ እራሱ አያደርጉም።                                                                       |
+| `X-OmniRoute-Cost-Saved` | ምላሽ  | USD መሸጎጫው በ HIT ላይ ተወግዷል (መሸጎጫ ብቻ ነው)                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Decision`   | ምላሽ  | የማዞሪያ ዱካ `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ጥምር ስትራቴጂ ነው፣ ወይም ኮምቦ ላልሆነ ጥያቄ `single` )። የማጠናቀቂያ ምላሾች ተልኳል፣ ምላሹ ወደላይ ከመመለሷ በፊት ካልተከፈተ በስተቀር (ከዚህ በታች ያለውን ማስታወሻ ይመልከቱ)                                                                           |
 
-> Nginx ማስታወሻ፦ በአስረጎድ የተጻፉ ራስጌዎችን (ለምሳሌ `x_session_id`) የሚጠቀሙ ከሆነ፣ `underscores_in_headers on;` ያንቁ።
+> **`X-OmniRoute-Decision` ሲጎድል፡-** ከ 1 ሰከንድ በኋላ መልስ የሌለው የዥረት ጥያቄ (ለአንዳንድ ቀርፋፋ አቅራቢዎች 15 ሴኮንድ እና ለ Claude ኮድ በ `/v1/messages` ላይ) `200` እና keepalive ፍሬሞችን ከወራጅ ምላሾች በፊት ያገኛል፣ ስለዚህ መንገዱን የሚገልጹ ራስጌዎች መላክ አይችሉም። ከ `OMNIROUTE_NONSTREAM_KEEPALIVE_MS` በላይ ለሚጠብቀው የዥረት ያልሆነ ጥያቄም ተመሳሳይ ነው፣ ይህም በነባሪ ጠፍቷል። `X-OmniRoute-Version` በሁለቱም ሁኔታዎች ይላካል.
 
-#### በእያንዳንዱ ጥያቄ የመለያ ማስቀመጥ
+> **የጥረት ማሻሻያ፡-** OmniRoute ለ Claude ኢላማ አንድ `reasoning_effort` ሲቀንስ (`max` ወይም `xhigh` ወደ `high` በአምሳያው ላይ ያለ እሱ፣ `minimal` ወደ `none`፣ ማለትም ምንም ማሰብ የለም)፣ ምላሹ `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>` ይይዛል። ጥረቱ እንደተጠየቀው ሲቀመጥ ራስጌው የለም።
 
-አንድ አቅራቢ ብዙ ግንኙነቶች (መለያዎች ወይም ቁልፎች) ሲኖሩት፣ OmniRoute በመደበኛነት አንዱን የሚመርጠው
-በመለያ ምርጫ ስትራቴጂው ነው። ነገር ግን አንድ ጥያቄ በ`x-omniroute-connection` ራስጌ
-አማካኝነት አንድ የተወሰነ ግንኙነት ላይ ሊቆልፍ ይችላል፦
+> Nginx ማስታወሻ፡ ከስር ራስጌዎች (ለምሳሌ `x_session_id`) ላይ የምትተማመን ከሆነ `underscores_in_headers on;` አንቃ።
+
+በከፍተኛ የሀብት ግፊት፣ መግቢያው የበስተጀርባ ጥያቄዎችን ያስወግዳል እና በይነተገናኝ ጥያቄዎች የተለመዱ የመግቢያ ህጎችን ይከተላሉ። በአስጊ ሁኔታ ውስጥ, የጀርባ ጥያቄዎች አቅምን ሳይጠብቁ ውድቅ ይደረጋሉ. የዳራ ግፊት ምላሾች HTTP `503` ከ `error.code` ወደ `resource_pressure`፣ `error.reason` ወደ `background_shed` ተቀናብሯል እና `Retry-After` ራስጌ ይመለሳሉ።
+
+#### Gemini የድር መልዕክቶች ዥረት እንደገና ይሞክራል።
+
+ለተረጋገጠ የዥረት `POST /v1/messages` ጥያቄ በቀጥታ ወደ Gemini ድር ተላልፏል፣ ግልጽ `Idempotency-Key` እና የተረጋጋ `x-claude-code-session-id` ይላኩ። በ `metadata.user_id` ውስጥ የተለመደው Claude Code ክፍለ ጊዜ ID እንዲሁ ይሰራል። ሁለቱንም ለዪዎች፣ ተመሳሳይ የጥያቄ አካል እና ለድጋሚ ሙከራ ማንኛውንም የማመቂያ መመሪያ ይድገሙ። ሆን ተብሎ አዲስ ለመታጠፍ አዲስ ቁልፍ ይላኩ።
+
+OmniRoute Anthropic ክስተት ፍሬሞችን ከመልቀቁ በፊት የተጠናቀቀ ምላሽን ያቋቋማል። በተዋቀረው idempotency መስኮት ውስጥ እንደገና መሞከር ተመሳሳዩን ፍሬሞችን፣ መሳሪያ IDs እና በ `X-OmniRoute-Idempotent: true` ያለ ሌላ ሞዴል ትውልድ ማስቆም ይችላል። የማህደረ ትውስታ ደረሰኙ ለተረጋገጠው API ቁልፍ፣ ክፍለ ጊዜ፣ ሞዴል እና ጥያቄ የተገደበ ነው፣ በነባሪ ለአምስት ሰከንድ የሚቆይ (እስከ አንድ ደቂቃ) እና ለአንድ ምላሽ 1 MiB ገደብ አለው። እያንዳንዱ ሂደት እስከ 64 የቅርብ ጊዜ ምላሾችን ይይዛል። የ8 MiB አጠቃላይ በጀት መስኮቱ ካለቀ በኋላ በነባር አስተናጋጆች የተያዙ ቦታዎችን እና ደረሰኞችን ይሸፍናል። የተሰረዘ ወይም ያልተሟላ ምላሽ እንደገና መሞከር ይችላል። ደረሰኙ ባጀት ሲሞላ፣ ተራው አሁንም ይሰራል እና እንደተለመደው ይለቀቃል፣ ነገር ግን OmniRoute ምንም ደረሰኝ አያከማችም፣ ስለዚህ እንደገና መሞከር አዲስ ምላሽ ይፈጥራል። ማንኛውም የመሳሪያ ውፅዓት ከመላኩ በፊት በመጠን ገደቡ ላይ ያለው ምላሽ በስህተት ይዘጋል። መጓጓዣው የራሱን የፒንግ ፒንግ መላክ ይችላል።
+
+ይህ ድጋሚ ማጫወት ብቁ ለሆኑ ቀጥተኛ Gemini ድር ዥረቶች ተፈጻሚ ይሆናል። ምንም መዝገብ የለም፣ መሸጎጫ የለም፣ ምንም ማከማቻ የለም፣ የሂደት ክትትል እና ሚስጥራዊነት-ምላሽ ጭንብል ጥያቄዎች ይህንን ዳግም ማጫወትን ማለፍ። የጥሪው ደንበኛው የትኛውን መሳሪያ እንደሚሠራ አሁንም ይወስናል።
+
+#### የመለያ መሰካት በጥያቄ
+
+አቅራቢው ብዙ ግንኙነቶች (መለያዎች ወይም ቁልፎች) ሲኖረው፣ OmniRoute በመደበኛነት አንዱን በአካውንት ምርጫ ስልት ይመርጣል። ጥያቄ በምትኩ አንድ የተወሰነ ግንኙነት ከ `x-omniroute-connection` ራስጌ ጋር መሰካት ይችላል፡-
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,20 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **መታወቂያውን የት ማግኘት እንደሚችሉ።** በዳሽቦርዱ ውስጥ የአቅራቢውን ገጽ
-  (**ዳሽቦርድ → አቅራቢዎች → <provider>**) ይክፈቱ እና በግንኙነት
-  ረድፍ ላይ ያለውን `xxxxxxxx…` የመታወቂያ ቺፕ ይጫኑ — ይህም ሙሉውን የግንኙነት መታወቂያ ይቀዳል።
-- **የትኞቹ ጥያቄዎች እንደሚያከብሩት።** በ`/v1/chat/completions`፣ `/v1/messages` እና
-  `/v1/responses` ላይ የሚቀርቡ የነጠላ-ሞዴል ጥያቄዎች (`provider/model`) ብቻ ናቸው። ኮምቦዎች ራስጌውን ችላ ይላሉ፤
-  በምትኩ ለእያንዳንዱ የኮምቦ ደረጃ መለያ በደረጃው የራሱ ግንኙነት በኩል ይወስኑ።
-- **መለያው ጥብቅ ነው፣ ምርጫ ብቻ አይደለም።** የተመረጠው ግንኙነት ብቻ ጥቅም ላይ ይውላል። በጥያቄው ውስጥ የሚከሰት አለመሳካት የመለያውን የማቀዝቀዣ ጊዜ ይመዘግባል፣ ነገር ግን
-  ወደ ከተመሳሳይ አቅራቢ የሚገኝ ሌላ መለያ አይቀይርም።
-- **የማቀዝቀዣ ጊዜ እና ኮታ መለቀቅ መለያውን ያስለቅቃሉ።** የተመረጠው ግንኙነት በማቀዝቀዣ ጊዜ ላይ እያለ፣
-  ኮታው ሲሞላ ወይም በኮታ ፖሊሲ ሲከለከል፣ ቀጣይ ጥያቄዎች ወደ ሌሎች የአቅራቢው ግንኙነቶች ይመለሳሉ፤ ይህም መለያ ሳይመረጥ ከሚላክ ትራፊክ ጋር በትክክል ተመሳሳይ ነው።
-- **የማይታወቁ ወይም የተሰናከሉ መለያዎች አይሳካላቸውም።** በአቅራቢው ንቁ ስብስብ ውስጥ የሌለ መለያ (የተሰረዘ፣
-  የተቦዘነ ወይም የሌላ አቅራቢ ንብረት የሆነ) ብቁ መለያ እንዳይኖር ያደርጋል፤ ስለዚህ ጥያቄው በዝምታ ወደ ሌላ ቦታ ከመላክ ይልቅ ይሳካል።
+- **መታወቂያውን የት ማግኘት እንደሚቻል።** በዳሽቦርዱ ውስጥ የአቅራቢውን ገጽ ይክፈቱ (** ዳሽቦርድ → አቅራቢዎች → <provider>** ) እና በግንኙነት ረድፍ ላይ የ `xxxxxxxx…` id ቺፕን ጠቅ ያድርጉ — ሙሉ የግንኙነት መታወቂያውን ይቀዳል።
+- **የትኞቹ ጥያቄዎች ያከብራሉ.** ነጠላ ሞዴል ጥያቄዎች (`provider/model`) በ `/v1/chat/completions`፣ `/v1/messages` እና `/v1/responses` ላይ። ኮምቦዎች ራስጌውን ችላ ይሉታል፡ መለያ በእያንዳንዱ ጥምር ደረጃ በምትኩ በደረጃው ግንኙነት በኩል ይሰኩት።
+- **ፒኑ ጥብቅ ነው, ምርጫ አይደለም.** የተሰካው ግንኙነት ብቻ ጥቅም ላይ ይውላል። በጥያቄው ውስጥ አለመሳካት የመለያውን መቀዝቀዝ ይመዘግባል ነገር ግን ያደርጋል** አይደለም** ወደ ተመሳሳዩ አቅራቢ ወደ ወንድም እህት መለያ አሽከርክር።
+- **ማቀዝቀዝ እና ኮታ ፒኑን ይለቃሉ።** የተሰካው ግንኙነት እየቀዘቀዘ፣ በኮታ ተሟጦ ወይም በኮታ ፖሊሲ ሲታገድ፣ በኋላ ጥያቄዎች ልክ እንደ ያልተሰካ ትራፊክ ወደ ሌሎች የአቅራቢው ግንኙነቶች ይመለሳሉ።
+- **ያልታወቁ ወይም የተሰናከሉ መታወቂያዎች አልተሳኩም።** በአቅራቢው ንቁ ገንዳ ውስጥ ያልሆነ መታወቂያ (ተሰርዟል፣ ቦዝኗል፣ ወይም የሌላ አቅራቢ አባል መሆን) ምንም ብቁ መለያ አይተዉም፣ ስለዚህ በጸጥታ ወደ ሌላ ቦታ ከማዞር ይልቅ ጥያቄው አልተሳካም።
 
-Claude Code ብጁ ራስጌዎችን በ`ANTHROPIC_CUSTOM_HEADERS` ይልካል። ይህን በ`~/.claude/settings.json` ውስጥ ባለው የ`env` እገዳ ውስጥ ያስቀምጡ፣ ወይም ለእያንዳንዱ ፕሮጀክት የተለየ መለያ ለመመደብ በፕሮጀክት-ደረጃ `.claude/settings.json` ውስጥ ያስቀምጡ፦
+Claude ኮድ ብጁ ራስጌዎችን በ `ANTHROPIC_CUSTOM_HEADERS` ይልካል። በ `~/.claude/settings.json` የ `env` ብሎክ ወይም በፕሮጀክት-ደረጃ `.claude/settings.json` ውስጥ በፕሮጀክት የተለየ መለያ ላይ ያስቀምጡት
 
 ```jsonc
 {
@@ -128,12 +137,13 @@ Claude Code ብጁ ራስጌዎችን በ`ANTHROPIC_CUSTOM_HEADERS` ይልካል
 }
 ```
 
-ምንጭ፦ `src/sse/handlers/chat.ts` (የራስጌ ንባብ)፣ `src/sse/services/auth.ts` እና
-`src/sse/services/sessionAffinityPin.ts` (መለያውን መልቀቅ እና ከስብስቡ የጎደለውን መለያ መፈተሽ)።
+ምንጭ `src/sse/handlers/chat.ts` (ራስጌ ይነበባል)፣ `src/sse/services/auth.ts` እና `src/sse/services/sessionAffinityPin.ts` (የፒን መለቀቅ እና ከገንዳ የጠፋው ቼክ)።
 
-> **የወጪ ቴሌሜትሪ ራስጌዎች፦** የማይሰራጩ የስኬት ምላሾች የ`X-OmniRoute-*` የወጪ ቴሌሜትሪ ስብስብንም ይይዛሉ — `X-OmniRoute-Response-Cost` (በUSD፣ በቋሚ 10 ዲሲማል አሃዞች፤ ለነፃ/ዋጋ ላልተመደበ `0.0000000000`)፣ `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`፣ `X-OmniRoute-Model`፣ `X-OmniRoute-Provider`፣ `X-OmniRoute-Latency-Ms`፣ `X-OmniRoute-Cache-Hit` እና `X-OmniRoute-Fallback-Attempts` (ከ0 በላይ ሲሆን ብቻ)፣ እንዲሁም `X-OmniRoute-Request-Id` እና `X-OmniRoute-Version`። እነዚህ የሚመነጩት በቻት ማጠናቀቂያዎች፣ `/v1/responses`፣ `/v1/messages` **እና በሚዲያ ኤንድፖይንቶች** — `/v1/embeddings`፣ `/v1/images/generations`፣ `/v1/audio/speech`፣ `/v1/audio/transcriptions`፣ `/v1/rerank`፣ `/v1/videos/generations`፣ `/v1/music/generations` እና `/v1/moderations` (ሁልጊዜ ወጪው `0`) — ነው። የሚዲያ ወጪ ዋጋ ሲኖር በእያንዳንዱ ሞዳሊቲ (በእያንዳንዱ ምስል፣ በእያንዳንዱ ሰከንድ፣ በእያንዳንዱ ቁምፊ፣ በእያንዳንዱ የፍለጋ ክፍል) ይሰላል፤ ካልሆነ ግን `0` ይሆናል (fail-open)።
+> **የተጣሉ የጥያቄ መስኮች፡-** ወደ ላይ ያለ 400/422 የጥያቄ መስኮችን ውድቅ ሲያደርግ እና OmniRoute ያለ እነሱ ሲሞክር፣ ምላሹ `X-OmniRoute-Dropped-Fields` በተጣሉ የመስክ ስሞች፣ በነጠላ ሰረዝ የተለዩ እና የተደረደሩ (ለምሳሌ `seed, service_tier`፣ የመልዕክት መስኮች `messages.*.<name>` ያንብቡ) ይይዛል። እሱ ስሞችን ብቻ ይዘረዝራል፣ በጭራሽ ዋጋ የለውም፣ እና ምንም ነገር በማይጣልበት ጊዜ የለም። በዥረት የሚለቀቁ እና የማይለቀቁ ምላሾች ሁለቱም ይሸከማሉ።
 
-> **የካሽ-መምታት የወጪ ትርጉም፦** በሴማንቲክ-ካሽ HIT (`X-OmniRoute-Cache-Hit: true`) ላይ ወደ ላይኛው አገልጋይ ጥሪ አይደረግም፤ ስለዚህ `X-OmniRoute-Response-Cost` `0.0000000000` ነው (የተመታውን ውጤት ለማቅረብ የሚያስፈልገው **ተጨማሪ** ወጪ)። ዋናው/ሊከሰት የነበረው ወጪ በ`X-OmniRoute-Cost-Saved` ውስጥ በተለየ ይመዘገባል። የክፍያ ስርዓት ተጠቃሚዎች `X-OmniRoute-Response-Cost` ን መደመር አለባቸው (መምታቶች ምንም ወጪ የላቸውም)፤ የካሽ ትንታኔዎች ደግሞ `X-OmniRoute-Cost-Saved` ን በመደመር ማጠቃለል ይችላሉ።
+> **ወጪ ቴሌሜትሪ ራስጌዎች፡-** ያልተለቀቁ የስኬት ምላሾች `X-OmniRoute-*` ወጪ-ቴሌሜትሪ ስብስብ — `X-OmniRoute-Response-Cost` (USD፣ ቋሚ 10 አስርዮሽ፣ `0.0000000000` ለ free/unpriced)፣ `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`፣ `X-OmniRoute-Model`፣ `X-OmniRoute-Provider`፣ `X-OmniRoute-Latency-Ms`፣ `X-OmniRoute-Cache-Hit`፣ እና `X-OmniRoute-Fallback-Attempts` ( > 0 ብቻ) እንዲሁም `X-OmniRoute-Request-Id` እና `X-OmniRoute-Version` ይይዛሉ። እነዚህ በቻት ማጠናቀቂያዎች፣ `/v1/responses`፣ `/v1/messages`፣** እና የመገናኛ ብዙሃን የመጨረሻ ነጥቦች** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, እና `/v1/moderations` (ሁልጊዜ `0` ወጪ). የሚዲያ ወጪ የሚሰላው በአንድ ሞዳሊቲ (በምስል፣ በሰከንድ፣ በቁምፊ፣ በፍለጋ ክፍል) ዋጋ ሲገኝ ነው፣ ካልሆነ `0` (ክፍት-ክፍት)።
+
+> **መሸጎጫ-የተመታ ወጪ ትርጉም፡** በትርጓሜ-መሸጎጫ HIT (`X-OmniRoute-Cache-Hit: true`) ላይ ምንም የወዲያ ጥሪ አይደረግም፣ ስለዚህ `X-OmniRoute-Response-Cost` `0.0000000000` ነው (የ** ጭማሪ** ድብደባውን የማገልገል ዋጋ)። የ original/would-have-been ወጪ በ `X-OmniRoute-Cost-Saved` ውስጥ በተናጠል ሪፖርት ተደርጓል። የሂሳብ አከፋፈል ሸማቾች `X-OmniRoute-Response-Cost` መደመር አለባቸው (ምቶች ምንም ዋጋ አይከፍሉም); የመሸጎጫ ትንታኔዎች ድምር `X-OmniRoute-Cost-Saved`.
 
 ## ልዩ የሚተዳደሩ የክፍለ-ጊዜ ሊዝዎች
 
@@ -315,7 +325,7 @@ GET /v1/embeddings
 
 ---
 
-## የምስል ማመንጨት
+## ምስል ማመንጨት
 
 ```bash
 POST /v1/images/generations
@@ -329,36 +339,32 @@ Content-Type: application/json
 }
 ```
 
-የሚገኙ አቅራቢዎች OpenAI (GPT Image 2)፣ xAI (Grok Image)፣ Together AI (FLUX)፣ Fireworks AI፣ Nebius (FLUX)፣ Hyperbolic፣ NanoBanana፣ **OpenRouter**፣ **ZenMux**፣ SD WebUI (አካባቢያዊ) እና ComfyUI (አካባቢያዊ) ያካትታሉ።
+የሚገኙ አቅራቢዎች OpenAI (GPT ምስል 2)፣ xAI (Grok ምስል)፣ Together AI (FLUX)፣ Fireworks AI፣ ኔቢየስ (FLUX)፣ ሃይፐርቦሊክ፣ NanoBanana፣**OpenRouter** ,**ZenMux** , SD WebUI (አካባቢያዊ)፣ ComfyUI (አካባቢያዊ)።
 
-`n` በ`data[]` ውስጥ `n` ምስሎችን ይመልሳል። የአቅራቢዎች upstream API በእያንዳንዱ ጥሪ አንድ ምስል የሚመልሱ
-(Black Forest Labs፣ Stability AI፣ Leonardo፣ Ideogram፣ Haiper፣ Hyperbolic፣ Magnific/Freepik፣
-NVIDIA NIM፣ Cloudflare Workers AI) እስከ 4 በተመሳሳይ ጊዜ በሂደት ላይ ሆነው `n` የተለያዩ upstream ጥሪዎችን ያደርጋሉ። ቋሚ
-`seed` በጥሪ ኢንዴክስ (`seed`፣ `seed + 1`፣ …) ይጨምራል፤ ስለዚህ ምስሎቹ የተለያዩ ቢሆኑም እንደገና ሊመነጩ ይችላሉ። `n` ከ10 አይበልጥም። ማንኛውም ጥሪ ካልተሳካ ጥያቄው በአጠቃላይ አይሳካም። የfan-out ቅርጸቶች ዝርዝር በ
-`open-sse/handlers/imageGeneration/fanOut.ts` ውስጥ `SINGLE_IMAGE_FANOUT_FORMATS` ነው።
+`n` `n` ምስሎችን በ `data[]` ይመልሳል። የላይኛው API በጥሪ አንድ ምስል የሚመልስላቸው አቅራቢዎች (ጥቁር የደን ላብስ፣ መረጋጋት AI፣ ሊዮናርዶ፣ አይዲዮግራም፣ ሃይፐር፣ ሃይፐርቦሊክ፣ Magnific/Freepik፣ NVIDIA NIM፣ Cloudflare Workers AI) `n` በቀጥታ የሚተላለፉ ጥሪዎችን ያግኙ፣ ቢበዛ 4 በረራ። ቋሚ `seed` በጥሪ መረጃ ጠቋሚ (`seed`፣ `seed + 1`፣…) ተሽጧል፣ ስለዚህ ምስሎቹ ይለያያሉ ነገር ግን መባዛት የሚችሉ ሆነው ይቆያሉ። `n` በ 10 ተይዟል. ማንኛውም ጥሪ ካልተሳካ ጥያቄው በአጠቃላይ አይሳካም. የደጋፊ-ውጭ ቅርጸቶች ዝርዝር `SINGLE_IMAGE_FANOUT_FORMATS` በ `open-sse/handlers/imageGeneration/fanOut.ts` ነው።
 
-ZenMux ነባሩን የAPI-ቁልፍ ግንኙነት እንደገና ይጠቀማል፤ እንዲሁም `zenmux/` ወይም `zm/` ቅድመ-ቅጥያዎችን ይቀበላል፦
+Codex GPT ምስል ሞዴሎች (`codex/gpt-image-*`) PNG ብቻ ይመለሳሉ፡ የላይኛው ተፋሰስ `jpeg` ወይም `webp` በተጠየቀ ጊዜም በ PNG ባይት `200` ። ከማንኛውም ሌላ `output_format` (`webp`, `jpeg`, ...) ጋር የቀረበ ጥያቄ በዝምታ ችላ ከመባል ይልቅ በ HTTP 400 ውድቅ ይደረጋል; ተወው ወይም `png` ላክ . `output_compression` አይተላለፍም። ወደላይ ያለው የምስሉ መሳሪያ (`tool_usage.image_gen`) አጠቃቀምን ሲዘግብ የግቤት እና የውጤት ምልክቶች በጥሪ ምዝግብ ማስታወሻ ውስጥ ይመዘገባሉ። በምስሉ ምላሽ ወይም በአጠቃቀም ሒሳብ ላይ አይታከሉም።
 
-- `zenmux/openai/gpt-image-2` የZenMux OpenAI Images APIን ይጠቀማል። አማራጮቹ `size`፣
-  `quality`፣ `n`፣ `output_format`፣ `output_compression`፣ `background` እና `response_format` ያካትታሉ።
-- እንደ `zm/meta/muse-image-1.0` ያሉ ሌሎች አታሚዎች የZenMux Vertex AI `:predict`
-  ኤንድፖይንትን ይጠቀማሉ። `n` ወደ `sampleCount`፣ `aspect_ratio` ወደ `aspectRatio` እና `image_size`
-  (`1K`፣ `2K`፣ `4K`) ወደ `sampleImageSize` ይተረጎማሉ። የፒክሰል `size` የሚያቀርበው የምስል ገጽታ ሬሾ ብቻ ነው፤ የተወሰነ የፒክሰል መጠን እንደሚሰጥ ዋስትና የለም። የሚደገፉ ሬሾዎች፣ ጥራቶች እና ብዛቶች እንደ ሞዴሉ ይለያያሉ።
-- `zm/inclusionai/ming-image-0.1-design` የራሱን መጠኖች ይመርጣል። `size`፣
-  `aspect_ratio` እና `image_size` ይተዉ፤ ግልጽ እሴቶች ከተሰጡ HTTP 400 ይመልሳሉ። PNG፣ JPEG እና WebP
-  በ`output_format` ሊጠየቁ ይችላሉ።
+ZenMux ያለውን የኤፒአይ-ቁልፍ ግንኙነት እንደገና ይጠቀማል እና `zenmux/` ወይም `zm/` ቅድመ ቅጥያዎችን ይቀበላል
 
-ይህ ውህደት ከጽሑፍ ወደ ምስል ማመንጨትን ይደግፋል፤ የማጣቀሻ ምስል ማርትዕን አይደግፍም። የVertex ውጤት ወደ `data[].b64_json` መደበኛ ይደረጋል፤ `response_format: "url"` የupstream HTTPS URL ወይም የምስል ባይቶች ብቻ በሚገኙበት ጊዜ base64 data URL ይመልሳል። ባዶ ወይም የተጣሩ ውጤቶች ባዶ ስኬት ከመመለስ ይልቅ ስህተት ያስከትላሉ። የሞዴል መዳረሻ በZenMux መለያ ላይ ይመሰረታል። [የZenMux Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) እና
-[የOpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) ይመልከቱ።
+- `zenmux/openai/gpt-image-2` ZenMux's OpenAI ምስሎችን ይጠቀማል API. አማራጮች `size`, `quality`, `n`, `output_format`, `output_compression`, `background` እና `response_format` ያካትታሉ።
+- እንደ `zm/meta/muse-image-1.0` ያሉ ሌሎች አታሚዎች የ ZenMux's Vertex AI `:predict` የመጨረሻ ነጥብን ይጠቀማሉ። `n` ካርታዎች ወደ `sampleCount`, `aspect_ratio` ወደ `aspectRatio`, እና `image_size` (`1K`, `2K`, `4K`) ወደ `sampleImageSize`. አንድ ፒክሰል `size` ምጥጥን ብቻ ነው የሚያቀርበው እንጂ ዋስትና ያለው የፒክሰል ልኬቶች አይደለም። የሚደገፉ ሬሾዎች፣ ጥራቶች እና ቆጠራዎች እንደ ሞዴል ይለያያሉ።
+- `zm/inclusionai/ming-image-0.1-design` የራሱን ልኬቶች ይመርጣል. `size`፣ `aspect_ratio` እና `image_size`; ግልጽ የሆኑ እሴቶችን መመለስ HTTP 400. PNG, JPEG, እና WebP በ `output_format` ሊጠየቁ ይችላሉ.
+
+ይህ ውህደት የጽሑፍ-ወደ-ምስል ማመንጨትን ይደግፋል እንጂ የማጣቀሻ-ምስል ማስተካከያ አይደለም። የቬርቴክስ ውፅዓት ወደ `data[].b64_json` የተለመደ ነው; የምስል ባይት ብቻ ሲገኝ `response_format: "url"` የላይኛውን HTTPS URL ወይም ቤዝ64 ዳታ URL ይመልሳል። Empty/filtered ውጤቶች ከባዶ ስኬት ይልቅ ስህተትን ይመልሳሉ። የሞዴል መዳረሻ በ ZenMux መለያ ይወሰናል። [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) እና [OpenAI ምስሎች API](https://docs.zenmux.ai/api/openai/generate-an-image) ይመልከቱ።
+
+የ Microsoft 365 Copilot መግቢያ ግንኙነት `copilot-m365-web/m365-copilot-image` በ Copilot አብሮ በተሰራው የምስል መሳሪያ በኩል ያገለግላል፡ በአንድ ምስል አንድ Copilot መታጠፊያ (`n` 1–4)፣ `size` አቅጣጫውን ብቻ በመምራት እና ምስሎች ወደ ውስጥ ተመልሰዋል (`b64_json`፣ ወይም የውሂብ URL ለ `response_format: "url"`)። [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ይመልከቱ።
+
+የ Qoder PAT ግንኙነት `qoder/imagegen` (`if/imagegen`) በ Qoder ደመና ወኪል በኩል ያገለግላል፣ እያንዳንዳቸው እስከ 3 ማጣቀሻ ምስሎች 5 MiB ። የደዋዩ ጥያቄ እንደ መመሪያው ለዛ ወኪል ይተላለፋል፣ እና ተወካዩ ከዋኙ Qoder PAT ጋር ይሰራል። API ቁልፉ እዚህ ሞዴል ላይ መድረስ የሚችል ማንኛውም ሰው ወኪሉን በኦፕሬተሩ Qoder አካውንት (በፈጣን መርፌ) መምራት ይችላል። ለታመኑ ቁልፎች ብቻ ያጋልጡ፡ ሌሎች ቁልፎችን በ `allowedConnections` ይገድቡ ስለዚህ የ Qoder ግንኙነት ላይ መድረስ አይችሉም።
 
 ```bash
-# ሁሉንም የምስል ሞዴሎች ይዘርዝሩ
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## የሰነድ OCR
+## ሰነድ OCR
 
 ```bash
 POST /v1/ocr
@@ -374,17 +380,22 @@ Content-Type: application/json
 }
 ```
 
-`model` የOCR አቅራቢውን በ`provider/model` ቅድመ-ቅጥያ ይመርጣል፤ ቅድመ-ቅጥያ የሌለው የሞዴል መለያ (ለምሳሌ
-`mistral-ocr-latest`) ወደ የተመዘገበው አቅራቢ ይመራል፤ `model` ካልተሰጠ ደግሞ
-Mistral (`mistral-ocr-latest`) ነባሪ ይሆናል። የተመዘገቡ አቅራቢዎች (`open-sse/config/ocrRegistry.ts`)፦
+`model` የ OCR አቅራቢውን በ `provider/model` ቅድመ ቅጥያ ይመርጣል; ባዶ የሞዴል መታወቂያ (ለምሳሌ `mistral-ocr-latest`) ለተመዘገበው አቅራቢው መፍትሄ ይሰጣል፣ እና የተተወ `model` ወደ Mistral (`mistral-ocr-latest`) ነባሪ ይሆናል። የተመዘገቡ አቅራቢዎች (`open-sse/config/ocrRegistry.ts`):
 
-| የአቅራቢ መለያ                     | የሞዴል መለያ             | የ`model` እሴት                                                         | ማስታወሻ                                                                                     |
-| ----------------------------- | -------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (ወይም ቅድመ-ቅጥያ የሌለው `mistral-ocr-latest`) | ተመሳሳይ — ምላሹ በቀጥታ ከአንድ upstream ጥሪ ይመለሳል።                                                  |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                          | ያልተመሳሰለ upstream (`analyze` + poll) — ከዚህ በታች ይመልከቱ።                                      |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                              | ተመሳሳይ፣ በVertex AI `openapi/chat/completions` አጋር ኤንድፖይንት በኩል — ስለማረጋገጫ/URL ከዚህ በታች ይመልከቱ። |
+| የአቅራቢ መታወቂያ                   | የሞዴል መታወቂያ                                           | `model` ዋጋ                                                 | ማስታወሻዎች                                                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (ወይም ባዶ `mistral-ocr-latest`) | የተመሳሰለ — ምላሹ በቀጥታ ከአንድ በላይኛው ጥሪ በቀጥታ ይመለሳል።                                                                                                                                                 |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                | ያልተመሳሰለ ወደላይ (`analyze` + poll) — ከታች ይመልከቱ።                                                                                                                                                |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                         | የተመሳሰለ። `data:` URLs ብቻ ይቀበላል።                                                                                                                                                              |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                     | የተመሳሰለ፣ ወይም የላይኛው ዥረቱ `202` ሲመልስ + ምርጫን አስገባ። `data:` URLs ብቻ ይቀበላል።                                                                                                                        |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                       | ያልተመሳሰለ የላይ ዥረት ( + ምርጫን አስገባ)። `data:` URLs ብቻ ይቀበላል።                                                                                                                                      |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                          | ያልተመሳሰለ የላይ ዥረት ( + ምርጫን አስገባ)። `data:` URLs ብቻ ይቀበላል።                                                                                                                                      |
+| `ocr-space`                   | `1`, `2`, `3` (OCR ሞተር)                              | `ocr-space/<engine>`                                       | የተመሳሰለ። `http(s)` እና `data:` URLs ን ይቀበላል።                                                                                                                                                  |
+| `vertex-deepseek-ocr`         | በራሱ የሚሰራ (ምንም አብሮ የተሰራ ሞዴል የለም)                      | `vertex-deepseek-ocr/<your-deployed-model-id>`             | የተመሳሰለ፣ በራስዎ Vertex AI ሞዴል የአትክልት ቦታ DeepSeek-OCR የመጨረሻ ነጥብ (`openapi/chat/completions` ቅርጽ) በኩል; Google የሚተዳደረውን `deepseek-ocr-maas` በ2026-10-21 (#20423) ጡረታ ወጥቷል፣ ስለዚህም መታወቂያ 400 ይመልሳል። |
 
-ሦስቱም አቅራቢዎች ተመሳሳይ የMistral ቅርጽ ያለው አካል ይመልሳሉ፦
+ንጥረ ነገር፣ ያልተደራጀ፣ LlamaParse፣ Datalab እና OCR.space እያንዳንዳቸው የ API ቁልፍ ግንኙነት ይጠቀማሉ። የሰነድ ግብዓት አቅራቢው ከየትኛውም የወራጅ ጥሪ በፊት 400 መመለሻዎችን አይቀበልም።
+
+እያንዳንዱ አገልግሎት አቅራቢ በተመሳሳይ ሚስትራል ቅርጽ ያለው አካል ምላሽ ይሰጣል (`usage_info` ወደላይ በሚዘግበው ዘገባ ላይ የተመሰረተ ነው)
 
 ```json
 {
@@ -394,33 +405,32 @@ Mistral (`mistral-ocr-latest`) ነባሪ ይሆናል። የተመዘገቡ አ�
 }
 ```
 
-### የAzure Document Intelligence የpoll ፍሰት
+### Azure ሰነድ ኢንተለጀንስ የሕዝብ አስተያየት መስጫ ፍሰት
 
-የAzure Document Intelligence `analyze` API ያልተመሳሰለ ነው፦ የመጀመሪያው ጥያቄ አካል ከመመለስ ይልቅ `Operation-Location` ራስጌ ይመልሳል፤ ውጤቱም ለማግኘት በተደጋጋሚ መጠየቅ አለበት። አስተናጋጁ
-(`open-sse/handlers/ocr.ts`) ያንን URL በየሰከንዱ እስከ 30 ሙከራዎች ድረስ ይጠይቃል፤ ከ`ok` ያልሆነ የpoll ምላሽ ወይም `"failed"` ሁኔታ ሲገኝ ወዲያውኑ ይሳካል (መጠየቁን አይቀጥልም)፤ እና የሙከራ ገደቡ ካለቀ በኋላ ክዋኔው አሁንም በሂደት ላይ ከሆነ `504` ይመልሳል። የመጨረሻው የAzure ምላሽ ወደ Mistral ከሚጠቀምበት ተመሳሳይ `pages`/`markdown` ቅርጽ ይቀየራል፤ ስለዚህ የደንበኛ ኮድ አቅራቢውን በተለየ ሁኔታ ማስተናገድ አያስፈልገውም።
+Azure Document Intelligence's `analyze` API አልተመሳሰለም፡የመጀመሪያው ጥያቄ ከሰውነት ይልቅ የ `Operation-Location` ራስጌን ይመልሳል እና ውጤቱም መጠይቅ አለበት። ተቆጣጣሪው (`open-sse/handlers/ocr.ts`) በየሰከንዱ እስከ 30 ሙከራዎች ድረስ URL የሚከፍለው፣ በፍጥነት የሚወድቀው (ምርጫውን አይቀጥልም)`ok` ባልሆነ የሕዝብ አስተያየት ምላሽ ወይም የ `"failed"` ሁኔታ፣ እና የሙከራው በጀት ካለቀ በኋላ ክዋኔው እየሄደ ከሆነ `504` ይመልሳል። የመጨረሻው የ Azure ምላሽ ወደ ደዋዩ ከመመለሱ በፊት Mistral በሚጠቀምበት ተመሳሳይ `pages`/`markdown` ቅርፅ ተስተካክሏል፣ ስለዚህ የደንበኛ ኮድ አቅራቢውን ልዩ ጉዳይ ማድረግ አያስፈልገውም።
 
-### የVertex AI DeepSeek OCR ማረጋገጫ እና የኤንድፖይንት መፍትሄ
+### LlamaParse እና Datalab የሕዝብ አስተያየት ፍሰት
 
-`vertex-deepseek-ocr` OmniRoute አስቀድሞ ለውይይት/ምስል ትራፊክ የሚደግፈውን የVertex AI ማረጋገጫ (`open-sse/executors/vertex.ts`) እንደገና ይጠቀማል፦ የግንኙነቱ API ቁልፍ የService Account JSON ማረጋገጫ ሊሆን ይችላል (በJWT-bearer
-ፍሰት አማካይነት ለአጭር ጊዜ የሚሰራ OAuth የመዳረሻ ቶከን ይለዋወጣል) ወይም አስቀድሞ የተፈጠረ OAuth የመዳረሻ ቶከን ሆኖ እንዳለ ይጠቀማል። የupstream ኤንድፖይንት URL ከግንኙነቱ ፕሮጀክት እና ክልል ተነስቶ ከVertex አጠቃላይ
-`openapi/chat/completions` አጋር ኤንድፖይንት ይገነባል፦ ግልጽ `providerSpecificData.project`/`providerSpecificData.region` ሁልጊዜ ቅድሚያ ያገኛሉ፤ ካልሆነ ፕሮጀክቱ ከService Account JSON `project_id` ይወጣል፤ ክልሉም ነባሪ ወደ `us-central1` ይሆናል። ሁለቱም መፍትሄዎች በ`open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`፣ `resolveVertexOcrBaseUrl`) ውስጥ ይከናወናሉ፤ ከዚያም ወደ `handleOcr` ከመላኩ በፊት በ
-`src/app/api/v1/ocr/route.ts` ይጠቀማሉ።
+LlamaParse እና Datalab ሰነዶችን በተመሳሳይ መልኩ ያዘጋጃሉ፣ ነገር ግን ስራውን ከራስጌ ይልቅ በምላሽ አካል ውስጥ ይመልሱ። ተቆጣጣሪው LlamaParse በየ 2 ሰከንድ እስከ 30 ሙከራዎች እና ዳታላብ በየሰከንዱ እስከ 300 ሙከራዎችን ያደርጋል። ያልተሳካ ስራ ወደ `502` ይመልሳል፣ እና ከመጨረሻው ሙከራ በኋላ የሚሰራ ስራ `504` ይመለሳል። ምርጫ የአቅራቢውን ቁልፍ ስለሚይዝ፣ OmniRoute የሚከተላቸው የሕዝብ አስተያየት እና ሰነዱ በተቀበለው ተመሳሳይ መነሻ ላይ URLs ። ሌላ ማንኛውም አመጣጥ `502` ይመልሳል።
+
+### Vertex AI DeepSeek OCR ማረጋገጫ እና የመጨረሻ ነጥብ ጥራት
+
+`vertex-deepseek-ocr` ተመሳሳዩን የVertex AI ማረጋገጫ OmniRoute ቀድሞውንም ለ chat/image ትራፊክ ይደግፋል (`open-sse/executors/vertex.ts`)፡ የግንኙነቱ API ቁልፍ ወይ የአገልግሎት መለያ JSON ምስክርነት ነው (ለአጭር ጊዜ የዘለቀው OAuth መዳረሻ ማስመሰያ በJWT ተሸካሚ ፍሰት ተለውጧል) ወይም አስቀድሞ ጥቅም ላይ የዋለው OAuth መዳረሻ ማስመሰያ ነው። ወደ ላይ ያለው የመጨረሻ ነጥብ URL ከግንኙነቱ ፕሮጀክት እና ክልል — የተገነባው የቬርቴክስ አጠቃላይ `openapi/chat/completions` አጋር መጨረሻ ነጥብ ነው ግልጽ `providerSpecificData.project`/`providerSpecificData.region` ሁልጊዜ ያሸንፋል። አለበለዚያ ፕሮጀክቱ ከአገልግሎት መለያ JSON's `project_id` የተገኘ ሲሆን ክልሉ ደግሞ ወደ `us-central1` ተበላሽቷል። ሁለቱም ጥራቶች የሚከሰቱት በ `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`፣ `resolveVertexOcrBaseUrl`) ነው፣ ወደ `handleOcr` ከመላክዎ በፊት በ `src/app/api/v1/ocr/route.ts` ፍጆታ።
 
 ---
 
-## ሞዴሎችን ዘርዝር
+## የዝርዝር ሞዴሎች
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ ሁሉንም የውይይት፣ የማስገቢያ እና የምስል ሞዴሎች + ጥምረቶችን በOpenAI ቅርጸት ይመልሳል
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
 ### የሞዴል ዋጋዎች (`pricing`)
 
-OmniRoute የሞዴሉን ዋጋ ሲያውቅ አንድ ግቤት `pricing` ነገርን ይይዛል። ዋጋው የሚመጣው የወጪ ሂሳብ አሰራሩ ከሚጠቀምበት የዋጋ ሠንጠረዥ ነው፤ ይህም አብሮ የተሰሩ ነባሪዎችን፣ የተመሳሰሉ ዋጋዎችን እና በ`/api/pricing` በኩል የተቀናበሩ ማስተካከያዎችን ያካትታል። እነዚህ የዝርዝር ዋጋዎች ስለሆኑ፣ የምዝገባ አቅራቢዎችም በአንድ ቶከን ዋጋ ያሳያሉ።
+OmniRoute የሞዴሉን ዋጋ ሲያውቅ መግቢያ `pricing` ዕቃ ይይዛል። ዋጋው የሚመጣው የሂሳብ አያያዝ ከሚጠቀምበት የዋጋ ሰንጠረዥ ነው፡ አብሮገነብ ነባሪዎች፣ የተመሳሰለ ዋጋዎች እና በ `/api/pricing` በኩል የተቀመጡ መሻሮች። እነዚህ የዝርዝሮች ዋጋዎች ናቸው፣ ስለዚህ የደንበኝነት ምዝገባ አቅራቢዎች እንዲሁ በአንድ-ቶከን ዋጋ ያሳያሉ።
 
 ```json
 "pricing": {
@@ -435,65 +445,62 @@ OmniRoute የሞዴሉን ዋጋ ሲያውቅ አንድ ግቤት `pricing` ነ�
 }
 ```
 
-| መስኮች                                                            | አሃድ                         | ማስታወሻ                                                                                                 |
-| --------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | በአንድ ቶከን USD፣ የአስርዮሽ ሕብረቁምፊ | ከOpenRouter ጋር ተኳሃኝ፣ በፍጹም በኤክስፖኔንት አጻጻፍ አይቀርብም። ሁለቱ የመሸጎጫ መስኮች የሚታዩት የመሸጎጫ ዋጋ ሲኖር ብቻ ነው።              |
-| `input`, `output`, `cached`, `cache_creation`                   | በ1M ቶከኖች USD፣ ቁጥር           | ከቀድሞ የካታሎግ ስሪቶች የተወሰዱ መስኮች፣ ለነባር ደንበኞች ተጠብቀዋል። የዋጋ ረድፉ ሲኖራቸው `reasoning` እና `long_context` እንዲሁ ይታያሉ። |
+| መስኮች                                                            | ክፍል                     | ማስታወሻዎች                                                                                        |
+| --------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD በቶከን፣ የአስርዮሽ ሕብረቁምፊ | OpenRouter-ተኳሃኝ፣ በፍፁም ገላጭ መግለጫ ውስጥ የለም። ሁለቱ የመሸጎጫ መስኮች የሚታዩት የመሸጎጫ ዋጋ ሲኖር ብቻ ነው።               |
+| `input`, `output`, `cached`, `cache_creation`                   | USD በ 1M ቶከኖች፣ ቁጥር      | መስኮች ከቀደምት ካታሎግ ስሪቶች፣ ለነባር ደንበኞች የተቀመጡ። `reasoning` እና `long_context` እንዲሁ የዋጋ ረድፉ ሲኖራቸው ይታያሉ። |
 
-- **ጥምረቶች** የመጀመሪያው የሚታይ ዒላማቸውን ዋጋ ይይዛሉ። አብሮ የተሰሩ `auto/*` ጥምረቶች በጥያቄ ጊዜ ዒላማ ስለሚመርጡ `pricing` የላቸውም።
-- **ነጻ ሞዴሎች** ዋጋቸው ዜሮ ሲሆን `"0"` (እና `0`) ያሳያሉ። የዋጋ ረድፍ የሌለው ሞዴል ካታሎጉ ነጻ መሆኑን (`free: true`) ካመለከተ ወይም አብሮ የተሰራው የነጻ ሞዴሎች ካታሎግ ካካተተው `"0"` ያሳያል።
-- **ያልታወቀ ዋጋ፦** ግቤቱ `pricing` ቁልፍ የለውም።
-- **በክሬዲት የሚለኩ አቅራቢዎች** (እንደ Kiro) በቶከን ሳይሆን በጥያቄ ይከፍላሉ። ግቤቶቻቸው ከዚህ በፊት የነበሯቸውን በ1M ቶከን የሚለኩ የቁጥር መስኮች ይጠብቃሉ፣ ነገር ግን በአንድ ቶከን የሚለኩ የሕብረቁምፊ መስኮች አይኖሯቸውም።
-- **ተለዋዋጮች** (የማመዛዘን-ጥረት መለያዎች፣ የማሰብ-አልባ ተለዋጭ ስሞች፣ የግኝት እና የጌትዌይ መስታወቶች) የሚያዞሩበትን ሞዴል ዋጋ ይቀዳሉ።
-- መስኮቹ መሠረታዊ ዋጋዎችን ብቻ ይይዛሉ። የረጅም-አውድ ደረጃዎች (የቁጥር `long_context` መስክ) እና የአገልግሎት-ደረጃ ብዜቶች (ለምሳሌ Codex fast ወይም flex) `prompt` ወይም `completion` አይለውጡም።
-- ነገሩ ለእያንዳንዱ የማረጋገጫ ዘይቤ አንድ ነው፤ ይህም `x-api-key` እና `anthropic-version` የሚጠቀም የAnthropic-ዘይቤ ጥያቄን ያካትታል (ምላሹ እንደ `{ "object": "list", "data": [...] }` ይቀጥላል)። አተገባበሩ፦ `src/app/api/v1/models/catalogPricing.ts`።
+- **ጥንብሮች** የመጀመሪያውን የሚታየውን ኢላማቸውን ዋጋ ይሸከማሉ. አብሮገነብ `auto/*` ጥንብሮች በጥያቄ ጊዜ ኢላማን ይመርጣሉ፣ ስለዚህ ምንም `pricing` የላቸውም።
+- **ነፃ ሞዴሎች** ዋጋቸው ዜሮ በሚሆንበት ጊዜ `"0"` (እና `0`) አሳይ። ምንም የዋጋ አወጣጥ ረድፍ የሌለው ሞዴል ካታሎግ ነጻ (`free: true`) ሲያደርግ ወይም አብሮ የተሰራው የነጻ ሞዴል ካታሎግ ሲዘረዝረው `"0"` ያሳያል።
+- **ያልታወቀ ዋጋ፡-** መግቢያው `pricing` ቁልፍ የለውም።
+- **ክሬዲት ሜትር አቅራቢዎች** (እንደ Kiro ያሉ) የክፍያ መጠየቂያ ከቶከን ይልቅ በጥያቄ። የእነርሱ ምዝግቦች ከዚህ በፊት የነበራቸውን የቁጥር per-1M መስኮች ያስቀምጣሉ እና ምንም አይነት ቶከን የሕብረቁምፊ መስኮችን አይያዙም።
+- **ተለዋጮች** (ምክንያታዊ - ጥረት መታወቂያዎች፣ ምንም ማሰብ የማይችሉ ተለዋጭ ስሞች፣ ግኝቶች እና መግቢያ መስተዋቶች) የሚሄዱበትን ሞዴል ዋጋ ይቅዱ።
+- መስኮቹ የመሠረት ተመኖችን ብቻ ይይዛሉ። የረጅም አውድ ደረጃዎች (የቁጥር `long_context` መስክ) እና የአገልግሎት ደረጃ ማባዣዎች (ለምሳሌ Codex ፈጣን ወይም ተጣጣፊ) `prompt` ወይም `completion` አይለውጡም።
+- ነገሩ ለእያንዳንዱ የማረጋገጫ ዘይቤ ተመሳሳይ ነው፣ የአንትሮፖኒክ አይነት ጥያቄን በ `x-api-key` እና `anthropic-version` (ምላሹ `{ "object": "list", "data": [...] }` ይቆያል)። ትግበራ `src/app/api/v1/models/catalogPricing.ts`.
 
-### የሞዴል መለያ ቅድመ ቅጥያዎች (`?prefix=`)
+### የሞዴል መታወቂያ ቅድመ ቅጥያዎች (`?prefix=`)
 
-አብዛኛዎቹ ሞዴሎች በ**አቅራቢ ቅድመ ቅጥያ** ይታወቃሉ። የሚያገኙት ቅድመ ቅጥያ በ`MODELS_CATALOG_PREFIX_MODE` የባህሪ ባንዲራ ይቆጣጠራል፣ እና በጥያቄ የመጠይቅ መለኪያ በ**እያንዳንዱ ጥያቄ** ሊተካ ይችላል — ይህም ለሁሉም ሰዎች የአገልጋዩን አቀፍ ቅንብር ሳይቀይር ንጹህ ዝርዝር ለሚፈልግ ደንበኛ ጠቃሚ ነው፦
+አብዛኛዎቹ ሞዴሎች የሚተዋወቁት በ a** የአቅራቢ ቅድመ ቅጥያ** . ያገኙት ቅድመ ቅጥያ በ `MODELS_CATALOG_PREFIX_MODE` ባህሪ ባንዲራ ነው የሚቆጣጠረው እና ሊሻር ይችላል።** በጥያቄ** በጥያቄ ልኬት — ለሁሉም ሰው የአገልጋይ-ሰፊ መቼቱን ሳይቀይር ንጹህ ዝርዝር ለሚፈልግ ደንበኛ ይጠቅማል
 
 ```bash
-GET /v1/models?prefix=alias        # በአንድ ሞዴል አንድ መለያ — አጭሩ የተለዋጭ ስም ቅድመ ቅጥያ
-GET /v1/models?prefix=dual         # ሁለቱንም ቅርጾች (የአገልጋዩ ነባሪ)
-GET /v1/models?prefix=canonical    # ሙሉውን የአቅራቢ-መለያ ቅድመ ቅጥያ ብቻ
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| ሁነታ         | የሚያወጣው                                                   | ማስታወሻ                                                                                                                                      |
-| ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dual`      | `cc/claude-sonnet-4-6` **እና** `claude/claude-sonnet-4-6` | **ነባሪ።** ሁለቱም መለያዎች ወደ አንድ ሞዴል ያዞራሉ፤ ይህም ከሁለቱ ቅርጾች አንዱን በቀጥታ የጻፉ የደንበኛ ውቅሮች እንዲቀጥሉ ተጠብቆ ነው። የካታሎጉን መጠን በግምት በእጥፍ ያደርገዋል።                   |
-| `alias`     | `cc/claude-sonnet-4-6`                                   | በአንድ ሞዴል አንድ ግቤት። የተለየ ተለዋጭ ስም የሌላቸው አቅራቢዎችም ግቤታቸውን ያሳያሉ፣ ስለዚህ ምንም አይጠፋም።                                                                  |
-| `canonical` | `claude/claude-sonnet-4-6`                               | በሙሉ የአቅራቢ-መለያ ቅድመ ቅጥያ ስር በአንድ ሞዴል አንድ ግቤት። የተለየ ተለዋጭ ስም የሌላቸው አቅራቢዎች (ለምሳሌ `antigravity/…`፣ `agy/…`) እዚህም አንድ መለያቸውን ያሳያሉ፣ ስለዚህ ምንም አይጠፋም። |
+| ሁነታ         | ያወጣል።                                                    | ማስታወሻዎች                                                                                                                                        |
+| ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** እና** `claude/claude-sonnet-4-6` | **ነባሪ** ሁለቱም መታወቂያዎች ወደ ተመሳሳይ ሞዴል መንገድ; ሃርድ ኮድ የተደረገባቸው የደንበኛ ማዋቀሪያዎቹ ሁለቱም ቅጾች መስራታቸውን ቀጥለዋል። ካታሎግ በግምት በእጥፍ ይጨምራል።                            |
+| `alias`     | `cc/claude-sonnet-4-6`                                   | በአንድ ሞዴል አንድ ግቤት። የተለየ ተለዋጭ ስም የሌላቸው አቅራቢዎች አሁንም መግባታቸውን ያሰራጫሉ, ስለዚህ ምንም ነገር አይጠፋም.                                                            |
+| `canonical` | `claude/claude-sonnet-4-6`                               | በአንድ ሞዴል አንድ ግቤት በሙሉ አቅራቢ-መታወቂያ ቅድመ ቅጥያ። አቅራቢዎች የተለየ ተለዋጭ ስም የሌላቸው (ለምሳሌ `antigravity/…`፣ `agy/…`) ነጠላ መታወቂያቸውን እዚህም ይለቃሉ፣ ስለዚህ ምንም ነገር አይጠፋም። |
 
-የ`dual`-ሁነታ መስታወት የጥያቄ መለኪያው ሳይኖርም ሊታወቅ ይችላል፤ ይህም ወደ ዋናው መለያ የሚያመለክት `parent` መስክ ይይዛል።
+የ `dual` -mode መስታወት ያለ መጠይቁ ልኬትም ሊታወቅ ይችላል፡ ወደ ዋናው መታወቂያ የሚያመለክት የ `parent` መስክ ይይዛል። በነባር ሞዴል ላይ በኦፕሬተር የተገለጸ ዲበ ዳታ (ለምሳሌ፣ የማሳያ ስሙ ወይም የማስመሰያ ገደቦች) ሁለቱም ቅጾች ሲተዋወቁ በሁለቱም ረድፎች ላይ ተፈጻሚ ይሆናሉ። የታተሙትን መታወቂያዎች ወይም የካታሎግ የታይነት ደንቦችን አይቀይርም። ረድፎቹን ለመለየት ምላሹ አሁንም የተባዙ የማሳያ ስሞችን ቅድመ ቅጥያ ማድረግ ይችላል።
 
-የሞዴል መምረጫ የሚያሳዩ ደንበኞች `?prefix=alias` መጠየቅ አለባቸው — [OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) የሚያደርገውም ይህንኑ ነው።
+ሞዴል መራጭ የሚያቀርቡ ደንበኞች `?prefix=alias` — መጠየቅ አለባቸው ይህ የ [OmniCopilot VS ኮድ ቅጥያ](../guides/VSCODE-COPILOT.md) የሚያደርገው ነው።
 
 ### የግኝት ማጣሪያዎች (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` በራስ ፈቃድ የሚነቁ የግኝት ማጣሪያዎችን ይቀበላል። ከእነዚህ ውስጥ አንዳቸውም ከሌሉ ምላሹ አይለወጥም። እነሱ ጠሪው ቀድሞ የሚያየውን ካታሎግ ያጠባሉ (የAPI-ቁልፍ ፈቃዶች መጀመሪያ ይተገበራሉ)፣ እና ከOpenAI-ዘይቤ `limit` / `after` ገጽ መክፈያ በፊት ይሰራሉ፦
+`GET /v1/models` መርጦ የመግባት ማጣሪያዎችን ይቀበላል። ያለ አንዳቸውም ምላሹ አልተለወጠም. ደዋዩ አስቀድሞ ያየውን ካታሎግ ያጠባሉ (የኤፒአይ-ቁልፍ ፈቃዶች መጀመሪያ ይተገበራሉ) እና ከOpenAI-style `limit` / `after` ገጽ በፊት ይሮጣሉ
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # ሁሉም የተዘረዘሩ ችሎታዎች እውነት መሆን አለባቸው
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # የካታሎግ `type`፤ ይህ የሌላቸው ረድፎች `chat` ናቸው
-GET /v1/models?q=sonnet&limit=10                           # በመለያ ወይም በስም ላይ የሚደረግ የፊደል ጉዳይን የማይለይ ማዛመድ
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| መለኪያ          | እሴቶች                                                                                                |
+| ፓራም           | እሴቶች                                                                                                |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | ከአሉታዊ ያልሆነ ኢንቲጀር፣ ከ `context_length` ጋር ይነጻጸራል                                                      |
+| `min_context` | ከ `context_length` ጋር ሲነጻጸር አሉታዊ ያልሆነ ኢንቲጀር                                                         |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
-| `q`           | 1–200 ቁምፊዎች                                                                                         |
+| `q`           | 1-200 ቁምፊዎች                                                                                         |
 
-የማይታወቅ እሴት፣ ወይም ከአሉታዊ ያልሆነ ኢንቲጀር ያልሆነ `min_context` (ለምሳሌ `1.5`)፣
-HTTP `400` ይመልሳል፤ መልዕክቱም ልክ የሆኑ እሴቶችን ይዘረዝራል። አተገባበሩ በ:
-`src/app/api/v1/models/catalogFilters.ts` ይገኛል።
+ያልታወቀ እሴት ወይም `min_context` አሉታዊ ያልሆነ ኢንቲጀር (ለምሳሌ `1.5`) HTTP `400` ይመልሳል እና መልዕክቱ ትክክለኛ እሴቶችን ይዘረዝራል። አተገባበር `src/app/api/v1/models/catalogFilters.ts`.
 
-### የሞዴል አጭር ዝርዝር (`POST /v1/models/query`)
+### የሞዴል እጩዎች ዝርዝር (`POST /v1/models/query`)
 
-`POST /v1/models/query` ከተመሳሳይ ካታሎግ አጭር፣ በተወሰነ ሁኔታ የሚወሰን ዝርዝር ይመልሳል፤ እንዲሁም
-ከ `GET /v1/models` ጋር ተመሳሳይ ማረጋገጫ እና በእያንዳንዱ ቁልፍ የሚወሰን ታይነት አለው፦
+`POST /v1/models/query` አጭር፣ የሚወስን ዝርዝር ከተመሳሳይ ካታሎግ ይመልሳል፣ እንደ `GET /v1/models` በተመሳሳዩ የተረጋገጠ እና በእያንዳንዱ ቁልፍ ታይነት፡-
 
 ```bash
 POST /v1/models/query
@@ -506,34 +513,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-እያንዳንዱ መስክ አማራጭ ነው። `capabilities` እና `exclude` አረድ ወይም በኮማ የተለዩ ሕብረቁምፊዎችን ይቀበላሉ፤
-`max_output` ከ `max_output_tokens` ጋር ይነጻጸራል። ውጤቶቹ በ `owned_by` ከዚያም በ `id` ይደረደራሉ።
-`limit` ነባሪው `20` ሲሆን ከ `100` በላይ የሆኑ እሴቶች ወደ `100` ይገደባሉ። ልክ ያልሆነ JSON፣ የማይታወቅ
-መስክ ወይም ልክ ያልሆነ እሴት HTTP `400` ይመልሳል።
+እያንዳንዱ መስክ አማራጭ ነው። `capabilities` እና `exclude` ድርድር ወይም በነጠላ ሰረዝ የተለየ ሕብረቁምፊ መውሰድ; `max_output` ከ `max_output_tokens` ጋር ያወዳድራል። ውጤቶቹ በ `owned_by`፣ ከዚያ `id` ይደረደራሉ። `limit` ወደ `20` ነባሪዎች እና ከ `100` በላይ የሆኑ እሴቶች በ `100` ተያይዘዋል። ልክ ያልሆነ JSON፣ ያልታወቀ መስክ ወይም ልክ ያልሆነ እሴት HTTP `400` ይመልሳል።
 
 ### በግል የተደበቁ የውይይት ሞዴሎች
 
-በአቅራቢው ገጽ **Hidden** ተብሎ የተሰየመ ሞዴል ከካታሎግ ይወገዳል፤ በግልጽ ሲጠየቅም
-HTTP `404` / `model_not_found` ይመልሳል። ማረጋገጫው የተፈታውን አቅራቢ እና ሞዴል ይጠቀማል፤ ይህም የአቅራቢ ተለዋጭ ስሞችን፣
-ከተኳሃኝ አቅራቢ ጋር የሚሰሩ የኖድ ቅድመ-ቅጥያዎችን እና የግንኙነት ነባሪዎችን ያካትታል። ኮምቦ የተደበቁ ዒላማዎችን
-ያልፋል እና የሚታይ ተመሳሳይ ሞዴልን ሊጠቀም ይችላል፤ ሊፈጸም የሚችል ዒላማ ካልቀረ ግን ተመሳሳይ የስህተት ኮድ ይመልሳል።
-እንደገና የሚታይ ማድረግ በሚቀጥለው ጥያቄ ላይ ተግባራዊ ይሆናል። ለምስል ብቻ የሚደረጉ የታይነት መተካቶች ተመሳሳይ ID ያለውን የውይይት ሞዴል አይደብቁም።
+ምልክት የተደረገበት ሞዴል** ተደብቋል** በአቅራቢው ገጽ ላይ ከካታሎግ የተገለለ እና በ HTTP `404` / `model_not_found` በግልጽ ሲጠየቅ ውድቅ ተደርጓል። ቼኩ የአቅራቢውን ተለዋጭ ስም፣ ተኳዃኝ-አቅራቢ መስቀለኛ መንገድ ቅድመ ቅጥያዎችን እና የግንኙነት ነባሪዎችን ጨምሮ የተፈታውን አቅራቢ እና ሞዴል ይጠቀማል። ጥምር የተደበቁ ኢላማዎችን ያልፋል እና የሚታይ ወንድም ወይም እህት መጠቀም ይችላል። ምንም ሊተገበር የሚችል ኢላማ ሳይቀር ሲቀር ተመሳሳይ የስህተት ኮድ ይመልሳል። መደበቅ በሚቀጥለው ጥያቄ ላይ ተግባራዊ ይሆናል. ምስል-ብቻ ታይነት መሻር የውይይት ሞዴሉን ከተመሳሳይ ID ጋር አይደብቀውም።
 
-ይህ የግለሰብ ሞዴል ቅንብር ከ
-[የሞዴል መጋለጥ የመፍቀድ/የመከልከል ዝርዝሮች](../routing/MODEL_EXPOSURE_LIST.md) የተለየ ነው፤ እነዚህ ዝርዝሮች የካታሎግ
-ማስታወቂያን እና የራስ-ሰር ማዞሪያ እጩዎችን ያጣራሉ፣ ነገር ግን በግልጽ ማስኬድን ያስቀራሉ። የ API ቁልፍ የሞዴል
-ፈቃዶች ራሳቸውን ችለው መተግበራቸውን ይቀጥላሉ። ነባሪው የካታሎግ ቅድመ-ቅጥያ ሁነታ `dual` ሆኖ ይቆያል።
+ይህ የግለሰብ ሞዴል ቅንብር [ከሞዴል መጋለጥ allow/deny ዝርዝሮች](../routing/MODEL_EXPOSURE_LIST.md) የተለየ ነው፣ እሱም የካታሎግ ማስታወቂያን እና እጩዎችን ግልጽ መላክን በማቆየት በራስ-ሰር መስመር ላይ ያጣራል። የኤፒአይ ቁልፍ ሞዴል ፈቃዶች በተናጥል መተግበራቸውን ቀጥለዋል። ነባሪው የካታሎግ ቅድመ ቅጥያ ሁነታ `dual` ይቀራል።
 
-### የማያስቡ የሞዴል ልዩ ልዩ ቅጂዎች
+### የማያስቡ የሞዴል ልዩነቶች
 
-ማሰብን ለሚደግፉ የ Claude ሞዴሎች፣ `/v1/models` ቅድመ-ቅጥያው `claude-3-omniroute-no-thinking/` የሆነ
-**no-thinking** ቅጂንም ያስተዋውቃል፦
+ማሰብ ለሚችሉ Claude ሞዴሎች፣ `/v1/models` እንዲሁ ያስተዋውቃል ሀ** ምንም ማሰብ** መታወቂያው በ `no-think/` ቅድመ ቅጥያ ያለው ልዩነት፡-
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-ይህንን ID መምረጥ (ለምሳሌ ሁልጊዜ `thinking` ብሎክን በሚያክል የ Claude Code ውቅር ውስጥ) ወደ እውነተኛው `<provider>/<model>` ይመለሳል፤ ማሰብም ይታገዳል — በ `/v1/messages` መንገድ `thinking:{type:"disabled"}`፣ ወይም በ `/v1/chat/completions` መንገድ የ `reasoning`/`reasoning_effort` መስኮች ይወገዳሉ። ይህ ቅጂ ማሰብን **እና** `disabled` እሴትን ለሚደግፉ የ Claude ቤተሰብ ሞዴሎች ብቻ ይዘረዘራል (ለምሳሌ `disabled` ን የማይቀበሉ በ adaptive ብቻ የሚሰሩ ሞዴሎች አይካተቱም)። ኦፕሬተሮች በ `ModelSpec.noThinkingAlias` በኩል ይህንን ቅጂ ለእያንዳንዱ ሞዴል ማስገደድ ወይም ማጥፋት ይችላሉ።
+ይህንን መታወቂያ መምረጥ (ለምሳሌ በ Claude Code ውቅር ሁል ጊዜ የ `thinking` ብሎክን በሚያያይዘው) ወደ ትክክለኛው `<provider>/<model>` በምክንያት የታፈነ — `thinking:{type:"disabled"}` በ `/v1/messages` ዱካ ላይ ወይም የ `reasoning`/`reasoning_effort` መስኮች በ `/v1/chat/completions` መንገድ ላይ ይወድቃሉ። ልዩነቱ የተዘረዘረው አስተሳሰብን ለሚደግፉ ለክላውድ-ቤተሰብ ሞዴሎች ብቻ ነው።** እና** ክብር `disabled` (ስለዚህ ለምሳሌ አስማሚ-ብቻ `disabled` የማይቀበሉ ሞዴሎች አይካተቱም)። ኦፕሬተሮች ተለዋጩን በአንድ ሞዴል በ `ModelSpec.noThinkingAlias` በኩል ማስገደድ ይችላሉ።
 
 ---
 
@@ -605,79 +601,140 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ---
 
-## የተኳኋኝነት መጨረሻ ነጥቦች
+## የተኳኋኝነት የመጨረሻ ነጥቦች
 
-| Method | Path                                      | Format                                |
-| ------ | ----------------------------------------- | ------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                |
-| POST   | `/v1/messages`                            | Anthropic                             |
-| POST   | `/v1/responses`                           | OpenAI Responses                      |
-| POST   | `/v1/embeddings`                          | OpenAI                                |
-| POST   | `/v1/images/generations`                  | OpenAI Images                         |
-| POST   | `/v1/images/edits`                        | OpenAI Images (edit/inpaint)          |
-| POST   | `/v1/videos/generations`                  | የOpenAI ዓይነት የቪዲዮ ማመንጨት               |
-| POST   | `/v1/music/generations`                   | የOpenAI ዓይነት የሙዚቃ ማመንጨት               |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                    |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (የድምጽ አካል ይመልሳል)           |
-| POST   | `/v1/rerank`                              | የCohere/Voyage ዓይነት ዳግም ደረጃ መስጠት      |
-| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)         |
-| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)    |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                    |
-| GET    | `/v1/models`                              | OpenAI                                |
-| POST   | `/v1/models/query`                        | በማጣሪያ የተመረጠ አጭር የሞዴሎች ዝርዝር            |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                             |
-| GET    | `/v1beta/models`                          | Gemini                                |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                |
-| POST   | `/v1/api/chat`                            | Ollama                                |
-| GET    | `/api/v1/vscode/{token}/`                 | የOpenAI ካታሎግ ተለዋጭ አድራሻ                |
-| GET    | `/api/v1/vscode/{token}/models`           | የOpenAI ሞዴሎች ተለዋጭ አድራሻ                |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | በOpenAI ቶከን የተደረገ ተለዋጭ አድራሻ           |
-| POST   | `/api/v1/vscode/{token}/responses`        | በOpenAI Responses ቶከን የተደረገ ተለዋጭ አድራሻ |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | በOllama ቶከን የተደረገ ተለዋጭ አድራሻ           |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | በOllama ቶከን የተደረገ የመለያዎች ተለዋጭ አድራሻ    |
+| ዘዴ   | መንገድ                                      | ቅርጸት                          |
+| ---- | ----------------------------------------- | ----------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                        |
+| POST | `/v1/messages`                            | Anthropic                     |
+| POST | `/v1/responses`                           | OpenAI ምላሾች                   |
+| GET  | `/v1/responses/{id}`                      | የበስተጀርባ ምላሽ ሁኔታ               |
+| POST | `/v1/responses/{id}/cancel`               | የበስተጀርባ ምላሽ ሰርዝ               |
+| POST | `/v1/responses/{id}/steer`                | የ Codex መተግበሪያ-አገልጋይ መዞርን ያዙሩ |
+| POST | `/v1/embeddings`                          | OpenAI                        |
+| POST | `/v1/images/generations`                  | OpenAI ምስሎች                   |
+| POST | `/v1/images/edits`                        | OpenAI ምስሎች (edit/inpaint)    |
+| POST | `/v1/videos/generations`                  | ክፍት AI-ቅጥ የቪዲዮ ማመንጨት          |
+| POST | `/v1/music/generations`                   | ክፍት AI-ቅጥ የሙዚቃ ትውልድ           |
+| POST | `/v1/audio/transcriptions`                | OpenAI ኦዲዮ (STT)              |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (የድምጽ አካልን ይመልሳል)  |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style rerank    |
+| POST | `/v1/classify`                            | ጂና ምደባ (`api.jina.ai`)        |
+| POST | `/v1/segment`                             | ጂና ክፍል (`segment.jina.ai`)    |
+| POST | `/v1/moderations`                         | OpenAI አወያዮች                  |
+| POST | `/v1/systemone`                           | ስርዓት አንድ የተተየቡ ውሳኔዎች          |
+| POST | `/v1/decisions`                           | OpenAI ውሳኔዎች (ቤተኛ)            |
+| GET  | `/v1/systemone/models`                    | የውሳኔ-ሞዴል ካታሎግ                 |
+| GET  | `/v1/models`                              | OpenAI                        |
+| POST | `/v1/models/query`                        | የተጣራ ሞዴል እጩዎች ዝርዝር            |
+| POST | `/v1/messages/count_tokens`               | Anthropic                     |
+| GET  | `/v1beta/models`                          | Gemini                        |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent        |
+| POST | `/v1/api/chat`                            | Ollama                        |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI ካታሎግ ተለዋጭ ስም           |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI ሞዴሎች ተለዋጭ ስም           |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized ተለዋጭ ስም      |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI ምላሽ ተለዋጭ ስም            |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized ተለዋጭ ስም      |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama tags ተለዋጭ ስም           |
 
-ሁሉም POST መንገዶች ተመሳሳይ ቅርጽን ይከተላሉ፦ `Bearer your-api-key` + በZod የተረጋገጠ JSON አካል (`v1RerankSchema`፣ `v1ModerationSchema`፣ `v1AudioSpeechSchema` እና ሌሎችም፣ `src/shared/validation/schemas.ts` ይመልከቱ)። ስኪማው ካልተሳካ 4xx ይመለሳል።
+ሁሉም POST መንገዶች አንድ አይነት ቅርፅ ይከተላሉ `Bearer your-api-key` + በዞድ የተረጋገጠ JSON አካል (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, ወዘተ., `src/shared/validation/schemas.ts` ይመልከቱ). 4xx በሼማ ውድቀት ላይ ተመልሷል።
 
-`Authorization: Bearer ...` ማያያዝ ለማይችሉ ደንበኞች፣ OmniRoute በURL ውስጥ API ቁልፎችን በሁለት መንገዶች ይቀበላል፦ በጥያቄ ሕብረቁምፊ ተኳኋኝነት (`?token=...`፣ `?apiKey=...`፣ `?api_key=...`፣ `?key=...`) ወይም ከዚህ በታች በተገለጹት ልዩ `/api/v1/vscode/{token}/...` መጨረሻ ነጥቦች።
+`Authorization: Bearer ...` ማያያዝ ለማይችሉ ደንበኞች፣ OmniRoute በ URL ውስጥ API ቁልፎችን በሁለቱም መጠይቅ-ሕብረቁምፊ ተኳሃኝነት (`?token=...`፣ `?apiKey=...`፣ `?api_key=...`፣ `?key=...`) ወይም ከዚህ በታች በተመዘገቡት `/api/v1/vscode/{token}/...` የመጨረሻ ነጥቦችን ይቀበላል።
 
 ```bash
-# ዳግም ደረጃ መስጠት (የደመና መዝገብ አቅራቢ ወይም "<prefix>/<model>" በሚል ቅርጽ ያለ የOpenAI-ተኳኋኝ አቅራቢ ኖድ)
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (የFoundation API ማረጋገጫ መረጃ)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai፤ የአቅራቢ ተለዋጭ ስሞች፦ jina-search፣ jina-ai፣ jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# የይዘት አወያይነት
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (ወይም የተጠየቀውን ቅርጸት) አካል ይመልሳል
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS ቋንቋና ድምጽ ይፈልጋል፦ `language` በነባሪነት "en" ነው፤ ድምጽ ካልተሰጠ
-# ወይም የOpenAI መደበኛ የድምጽ ስም (alloy፣ nova፣ …) ከተሰጠ "Adrian" ይሆናል
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# የምስል ማስተካከያ (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# የቪዲዮ / ሙዚቃ ማመንጨት (በአቅራቢ ቅድመ ቅጥያ የተደረገ የሞዴል መለያ)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **የRerank አቅራቢ ኖዶች፦** `POST /v1/rerank` ወደ OpenAI-ተኳሃኝ አቅራቢ ኖዶችም (oMLX፣ vLLM፣ Infinity፣ ከጌትዌይ በስተጀርባ ያሉ TEI፣ …) ይመራል፤ እነዚህም እንደ `<node-prefix>/<model>` ይጠቀሳሉ። የሉፕባክ ኖዶች (`localhost`፣ `127.0.0.1`፣ `172.16.0.0/12`) ሁልጊዜ ብቁ ናቸው፤ እንዲሁም ኦፕሬተሩ በ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ውስጥ የዘረዘራቸው የአስተናጋጅ ስሞችም ብቁ ናቸው (ለምሳሌ እንደ `http://reranker:8080/v1` ያለ የDocker/Compose አገልግሎት ስም፤ እነዚህ በቀጥታ ይጠራሉ፣ በ `HTTP(S)_PROXY` ወይም በግንኙነት የተመደበ ፕሮክሲ በኩል አይደለም)። በሌላ አስተናጋጅ ላይ ያሉ ኖዶች — በLAN ላይ ያለ ኮምፒውተር ወይም የTailscale አቻ — ኦፕሬተሩ `RERANK_REMOTE_PROVIDER_NODES` የባህሪ ፍላግን **ካነቃ** እና የኖዱ መነሻ URL የአቅራቢውን የወጪ URL ፖሊሲ (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) **ካለፈ** ብቻ ብቁ ናቸው። የማህደረ ትውስታ ሞተሩ የድጋሚ ደረጃ አሰጣጥ ደረጃውን በሉፕባክ በኩል ይህን መንገድ በመጠቀም ይጠራዋል፤ ስለዚህ በMemory ቅንብሮች ውስጥ ላለው `rerankProviderModel` ተመሳሳይ ደንብ ይሠራል።
+> **የአቅራቢ አንጓዎችን ደረጃ ይስጡ፡** `POST /v1/rerank` ወደ OpenAI-ተኳሃኝ የአቅራቢ አንጓዎች (oMLX፣ vLLM፣ Infinity፣ TEI ከጌትዌይ ጀርባ፣…) እንደ `<node-prefix>/<model>` ይመራሉ። Loopback nodes (`localhost`፣ `127.0.0.1`፣ `172.16.0.0/12`) ሁል ጊዜ ብቁ ናቸው፣ እና የአስተናጋጅ ስሞችም እንዲሁ ኦፕሬተሩ በ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ውስጥ ይዘረዝራል (ለምሳሌ Docker/Compose አገልግሎት ስም እንደ `http://reranker:8080/v1`፣ እነዚህ በቀጥታ በ `HTTP(S)_PROXY` ወይም በግንኙነት በተሰካ ፕሮክሲ በኩል አይጠሩም)። አንጓዎች በማንኛውም ሌላ አስተናጋጅ — a LAN box ወይም Tailscale peer — ብቁ የሚሆኑት ኦፕሬተሩ የ `RERANK_REMOTE_PROVIDER_NODES` ባህሪ ባንዲራ ሲያነቃ ብቻ ነው።** እና** የመስቀለኛ መንገድ URL አቅራቢውን ወደ ውጪ URL ፖሊሲ (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ያልፋል። የማህደረ ትውስታ ኢንጂን ሪራንክ እርምጃ ይህን መንገድ በ loopback ላይ ይጠራዋል፣ ስለዚህ በማስታወሻ ቅንጅቶች ውስጥ `rerankProviderModel` የሚገዛው ተመሳሳይ ህግ ነው።
 >
-> **የአካባቢያዊ አገልጋይ ቅርጾች፦** ኖዱ በ `<base>/v1/rerank` ይጠራል፤ 404 ከተመለሰ ደግሞ በ `<base>/rerank` ይጠራል (Infinity፣ TEI)። የአፕስትሪም አካሉ ሁለቱንም የCohere/OpenAI አጻጻፍ (`documents`፣ `return_documents`) እና የTEI አጻጻፍ (`texts`፣ `return_text`) ይይዛል፤ የአፕስትሪም ምላሹም ወደ Cohere ኤንቨሎፕ መደበኛ ይደረጋል፦ የTEI እርቃን `[{index, score, text}]`፣ ከቀጭን ጌትዌዮች የሚመጣ `{results: [{index, score}]}` እና የVoyage-ቅርጽ `{data: [...]}` ሁሉም ለደንበኛው እንደ `{results: [{index, relevance_score, document?}]}` ይመለሳሉ፤ ውጤቶቹም በነጥብ ደረጃቸው ተሰርተው ወደ `top_n` ቁጥር ይገደባሉ።
+> **የአካባቢ አገልጋይ ቅርጾች፡-** መስቀለኛ መንገድ በ `<base>/v1/rerank` እና በ 404, በ `<base>/rerank` (Infinity, TEI) ይባላል. ወደ ላይ ያለው አካል ሁለቱንም የ Cohere/OpenAI ሆሄያት (`documents`, `return_documents`) እና TEI ሆሄ (`texts`, `return_text`) ይሸከማል, እና የላይኛው ምላሽ ወደ Cohere ኤንቨሎፕ የተለመደ ነው: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` ከቀጭን መግቢያ መንገዶች, እና Voyage-style `{data: [...]}` ሁሉም በ `{results: [{index, relevance_score, document?}]}` እና በ `top_n` ተደርድረው ወደ ደንበኛ ይመለሳሉ።
 
-> **የአቅራቢ-ኖድ ግኝት፦** በOpenAI-ተኳሃኝ አቅራቢ ኖድ ላይ ያሉ ሞዴሎች በ `GET /v1/models` ውስጥ በኖዱ ቅድመ ቅጥያ ስር ይታያሉ። ምንም የኤንድፖይንት ሜታዳታ የሌላቸው ረድፎች (በአካባቢያዊ `/v1/models` ዝርዝሮች ውስጥ የተለመዱ) የኖዱን `apiType` ይወርሳሉ፤ ስለዚህ የ`embeddings` ኖድ ሞዴሎች `type: "embedding"`፣ የ`rerank` ኖድ ሞዴሎች ደግሞ በነባሪነት ወደ chat ከመመደብ ይልቅ `type: "rerank"` ይሆናሉ። በማመሳሰል ላይ ባለ ወይም በእጅ በተጨመረ ረድፍ ላይ ያለ ግልጽ `supportedEndpoints` ግን አሁንም ቅድሚያ ይኖረዋል።
+> **የአቅራቢ-መስቀለኛ መንገድ ግኝት፡-** በOpenAI-ተኳሃኝ የአቅራቢ መስቀለኛ መንገድ ላይ ያሉ ሞዴሎች በ `GET /v1/models` ውስጥ በመስቀለኛ ቅድመ ቅጥያ ስር ይታያሉ። ምንም የማለቂያ ነጥብ ሜታዳታ የሌላቸው ረድፎች (ለአካባቢው `/v1/models` ዝርዝሮች የተለመደ) የመስቀለኛ መንገድን `apiType` ይወርሳሉ፣ ስለዚህ የ `embeddings` node ሞዴሎች `type: "embedding"` ናቸው እና የ `rerank` መስቀለኛ መንገድ ሞዴሎች ለመወያየት ከመፍታት ይልቅ `type: "rerank"` ናቸው። በተመሳሰለ ወይም በእጅ በተጨመረው ረድፍ ላይ ግልጽ የሆነ `supportedEndpoints` አሁንም ቅድሚያ ይሰጣል።
 
-### የተለዩ የአቅራቢ መንገዶች
+### የተተየቡ ውሳኔዎች
+
+የውሳኔ ሞዴሎች ጽሑፍ ከማመንጨት ይልቅ የተተየቡ ጥያቄዎችን በተስተካከሉ ፕሮባቢሊቲዎች ይመልሳሉ። እነሱ በጭራሽ የውይይት ሞዴሎች አይደሉም ፣ እና ሁለቱ የሽቦ ቅርጸቶች በጭራሽ ወደ አንዱ አይተረጎሙም
+
+- `POST /v1/systemone` — ስርዓት አንድ `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter ውሳኔዎች, Cloudflare ሠራተኞች AI, የአካባቢ Ollama, Nace, ፈሳሽ AI, LunaRoute). ናስ `nace/drex-max-v1.2` እና `nace/drex-max-finance` ያገለግላል. ፈሳሽ AI ውሳኔ ሞዴሎች `liquid/` ቅድመ ቅጥያ (ለምሳሌ `liquid/d1.2`) ይጠቀማሉ፣ እና LunaRoute `lunaroute/clef-flash` እና `lunaroute/djev` ያገለግላሉ (`lr/` እንዲሁ ይሰራል)። እያንዳንዱ የራሱን ግንኙነት API ቁልፍ ይጠቀማል።
+- `POST /v1/decisions` — ቤተኛ OpenAI ውሳኔዎች `{ model, input, questions: [...] }`፣ በ `openai` ግንኙነት አገልግሏል። ሞዴሉ `openai/gpt-6-luna` ነው (ባዶ `gpt-6-luna` እንዲሁ ይሰራል)። ምላሾች በጥያቄ ቅደም ተከተል ይመለሳሉ፣ ያልተነኩ ናቸው።
+- `GET /v1/systemone/models` — ከሁለቱም ዓይነቶች አንድ ካታሎግ; እያንዳንዱ ረድፍ `api_format` (`systemone` ወይም `decisions`) ይሰየማል። `limit` / `after` ገጽ የመጨረሻው ዝርዝር። የ `X-OmniRoute-Catalog-Status` ራስጌ `complete`፣ `partial` ወይም `unavailable` (503) ያነባል።
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+በ `/v1/decisions` የ API ቁልፍ የሞዴል ፍቃድ ዝርዝር፣ የ `decisions` የመጨረሻ ነጥብ ምድብ፣ በጀት እና የግንኙነት ወሰን ማንኛውም ምስክርነት ከመነበቡ በፊት ተረጋግጧል። ማረጋገጫው የተከማቸ `openai` ግንኙነት በቁልፍ ወሰን ውስጥ ነው (በፍፁም የአካባቢ ቁልፍ አይደለም)። የግንኙነት መሠረት URL የሚከበረው እዚህ OmniRoute ላይ የማይጠቁም ማስረጃዎች ፣ጥያቄ ወይም ቁርጥራጮች ሳይኖር `http(s)` URL ሲሆን ብቻ ነው። ጥሪው የሚሄደው ልክ እንደ `decision` አውቶ ራውተር ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ) ባለበት ተመሳሳይ የጥበቃ ትራንስፖርት ነው፡ አቅራቢው ወደ ውጭ የሚሄድ ጠባቂ፣ ዳግም ሙከራዎች የሉም፣ አቅጣጫ መቀየር የለም፣ የ 5 ሰአታት ጊዜ ማብቂያ እና 64 KB የመልስ ካፕ (ትልቁ መልስ 502 ነው)። የጥያቄ አካላት በ 4 MiB የተገደቡ ናቸው። እያንዳንዱ ጥሪ አዲስ `Idempotency-Key` ይልካል። ስህተቶቹ የሚሸከሙት ወደ ላይ ያለውን ሁኔታ ብቻ ነው፣ በጭራሽ አካሉ፣ URL፣ ቁልፉ ወይም መጠየቂያው።
+
+### ዳራ እና የማያቋርጥ ምላሾች
+
+የማያቋርጥ ሁነታ የሚደገፍ ሞዴል በአንድ የምላሾች ጥያቄ ላይ እስከ 24 ሰአታት ድረስ ማመዛዘን እንዲቀጥል ያስችለዋል። ጥያቄው ካልጠየቀ በስተቀር ጠፍቷል፣ እና አጠቃቀሙን ከፍ ሊያደርግ ይችላል። በ `openai` ግንኙነቶች እና በ [Codex መተግበሪያ-አገልጋይ አቅራቢ](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode) ላይ ይሰራል።
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+ለ OpenAI ግንኙነት፣ OmniRoute `persistent_mode: true` ወደ `reasoning.experimental.persistent.deadline: "24h"` ይቀይራል እና በሚጠፋበት ጊዜ የ `clock` መሣሪያን ይጨምራል። እንዲሁም `reasoning.experimental.persistent` እራስዎ መላክ ይችላሉ። `"24h"` ብቸኛው ተቀባይነት ያለው የጊዜ ገደብ ነው። `reasoning.effort: "persistent"` የሚሰራው በ Codex መተግበሪያ-አገልጋይ ላይ ብቻ ነው። ቋሚ `reasoning.effort`, `truncation` ወይም `conversation` በተመሳሳይ ጥያቄ 400 ይመልሳል, እና ሁነታውን የማይደግፍ አቅራቢም እንዲሁ.
+
+ምላሹን በመታወቂያው ለመከተል በ `background: true` እና ያለዥረት ይፍጠሩት። በ Codex መተግበሪያ-አገልጋይ ላይ ይህ ቀጣይነት ያለው ሁነታንም ይፈልጋል። የተለቀቁ ምላሾች ክትትል አይደረግባቸውም፣ ስለዚህ እነዚህ መንገዶች ለእነሱ 404 ይመልሱላቸዋል። በ OpenAI ላይ፣ ከነባሪው ቤዝ URL ጋር ግንኙነት እና ምላሾችን የሚደግፍ ካታሎግ ሞዴል ይጠቀሙ API: OmniRoute በውይይት መላክ ያለበት ጥያቄ `background` አጥቶ በዋናው ጥሪ ይጠናቀቃል።
+
+- `GET /v1/responses/{id}` አሁን ያለበትን ሁኔታ ይመልሳል። የ Codex መተግበሪያ-አገልጋይ ማዞሪያ ውፅዓት የሚገኘው የጀመረው OmniRoute ሂደት አሁንም ተራውን ሲይዝ ብቻ ነው፣ ካለቀ በኋላ እስከ 24 ሰዓታት ድረስ; እንደገና ከተጀመረ በኋላ ሁኔታው በባዶ ውፅዓት ይመለሳል። ለ API ቁልፍ ጥያቄ መግባቱ ከጠፋ፣ `output` ሁልጊዜ ባዶ ነው።
+- `POST /v1/responses/{id}/cancel` ይሰርዘዋል።
+- `POST /v1/responses/{id}/steer` ከ `{ "input": "..." }` ጋር አዲስ መመሪያዎችን ወደ Codex መተግበሪያ-አገልጋይ ተራ ይልካል። OpenAI ግንኙነቶች 400 (`persistent_steering_unsupported`) ይመለሳሉ.
+
+የ API ቁልፍ የፈጠረውን ምላሾች ማንበብ፣ መሰረዝ ወይም መምራት ብቻ ነው የሚቻለው። ማንኛውም ሌላ መታወቂያ ይመለሳል 404. ጥሪዎች ምላሹን ወደፈጠረው ግንኙነት ይሄዳሉ እና ወደ ሌላ መለያ ፈጽሞ አይወድቁም. OmniRoute ለእነዚህ ምላሾች ማዘዋወር ሜታዳታን ያከማቻል እንጂ መጠየቂያውን፣ ውጤቱን ወይም ምስክርነቱን አይደለም።
+
+### የወሰኑ አቅራቢ መንገዶች
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -685,7 +742,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-የአቅራቢው ቅድመ ቅጥያ ከጎደለ በራስ-ሰር ይጨመራል። የማይዛመዱ ሞዴሎች `400` ይመልሳሉ።
+የአቅራቢው ቅድመ ቅጥያ ከጠፋ በራስ-ሰር ታክሏል። የማይዛመዱ ሞዴሎች `400` ይመለሳሉ.
 
 ---
 
@@ -729,79 +786,106 @@ POST /v1/providers/{provider}/images/generations
 
 ---
 
-## የፍለጋ API
+## API ፈልግ
 
-የድር/የፍለጋ አቅራቢዎች አብስትራክሽን (Tavily፣ Brave፣ Exa፣ Serper እና ሌሎች)።
+Web/search አቅራቢ ማጠቃለያ (Tavily, Brave, Exa, Serper, ወዘተ.)
 
-| Method | Path                   | Description                                                     |
-| ------ | ---------------------- | --------------------------------------------------------------- |
-| GET    | `/v1/search`           | የተዋቀሩ የፍለጋ አቅራቢዎችን እና ችሎታዎቻቸውን ይዘርዝሩ                            |
-| POST   | `/v1/search`           | የፍለጋ ጥያቄን ያስኬዱ — አካሉ በ`v1SearchSchema` ይረጋገጣል፣ መሸጎጥ/ማጣመርን ይደግፋል |
-| GET    | `/v1/search/analytics` | በአቅራቢ ደረጃ የሚገኙ የውጤት/መዘግየት/መሸጎጫ ስታቲስቲክስ                          |
+| ዘዴ   | መንገድ                   | መግለጫ                                                                    |
+| ---- | ---------------------- | ----------------------------------------------------------------------- |
+| GET  | `/v1/search`           | የተዋቀሩ የፍለጋ አቅራቢዎች + ችሎታዎችን ይዘርዝሩ                                        |
+| POST | `/v1/search`           | የፍለጋ ጥያቄን ያሂዱ — አካል በ `v1SearchSchema` የተረጋገጠ፣ caching/coalescing ይደግፋል |
+| GET  | `/v1/search/analytics` | በአንድ አቅራቢ hit/latency/cache ስታቲስቲክስ                                     |
 
-**ማረጋገጫ:** Bearer API ቁልፍ (`extractApiKey` + `isValidApiKey`)። የፍለጋ ፖሊሲ በ`enforceApiKeyPolicy` ይተገበራል።
+**ማረጋገጫ፡** ተሸካሚ API ቁልፍ (`extractApiKey` + `isValidApiKey`)። የፍለጋ መመሪያ በ `enforceApiKeyPolicy` ተፈጻሚ ነው።
+
+### search/fetch ጥምረት የሚል ስያሜ ተሰጥቶታል።
+
+ሁለቱም `POST /v1/search` እና `POST /v1/web/fetch` `model` እንደ የተቀመጠ ጥምር ስም ይቀበላሉ። `model` ወይም ግልጽ `provider` ይጠቀሙ; ሁለቱንም መልሶች መላክ `400`. ከሁለቱም መስክ ውጭ፣ ያለው አውቶማቲክ አገልግሎት ሰጪ ምርጫ ሳይለወጥ ይቆያል።
+
+የኮምቦ ገንቢው እና የእሱ አክል ሞዴል ካታሎግ ለተገናኙ አቅራቢዎች ቤተኛ የድር-ኦፕሬሽን ግቤቶችን ያጋልጣሉ፣ ምንም እንኳን LLM ሞዴል ዝርዝር ባይኖራቸውም። Serper ያሳያል** የድር ፍለጋ** ; በቴቪ ያሳያል** የድር ፍለጋ / ገጽ ማውጣት** ፣ እና አምጣ-ብቻ አቅራቢዎች ያሳያሉ** ገጽ ማውጣት** . እንደተለመደው መግቢያውን እና መለያውን ይምረጡ። አንድ ነጠላ Tavily ግቤት ሁለቱንም የድር የመጨረሻ ነጥቦችን ያገለግላል; እነዚህ የክዋኔ ግቤቶች ወደ ቻት-ብቻ ደንበኛ መራጮች ወይም የውይይት ሞዴል መመርመሪያዎች አይታከሉም።
+
+ለምሳሌ ሀ ፍጠር** ቅድሚያ የሚሰጡዋቸውን** `shared-free` የሚል ስም ያለው ጥምር ከእነዚህ የታዘዙ ኢላማዎች ጋር፡-
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+ከዚያ በእያንዳንዱ ገጽ ላይ ተመሳሳይ ስም ይጠቀሙ-
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+ፍለጋ Tavily ከዚያም Serper ይመለከታል; fetch ከግምት Tavily ከዚያም Jina Reader; ቻት ራሳቸውን የወሰኑ search/fetch አቅራቢዎችን በመዝለል OpenAI ይመለከታል። ተኳኋኝነት የሚመጣው ከ search/fetch ፈጻሚ መዝገቦች ነው እንጂ በሞዴል ስም ካሉ ቃላት አይደለም። ማጣራት ከምስክርነት ምርጫ እና መላክ ይቀድማል፣ እና የተቀመጠ ጥምርን በጭራሽ አያርትዕም።
+
+የውይይት ያልሆኑ የችሎታ መንገዶች `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, እና `p2c` ይደግፋሉ። እንደ `fusion`፣ `pipeline` እና `context-relay` ያሉ የውይይት-ብቻ ውህደት ስልቶች በጸጥታ ወደ ፍለጋ ወይም የመነጨ ሚዲያ ከመተግበር ይልቅ ቻት ባልሆኑ መንገዶች ውድቅ ይደረጋሉ። ነባሩ ጥምር ሞተር የወራጅ ኮታ ውድቀቶችን ጨምሮ የታዘዘ መልሶ መመለስን ያስተናግዳል፣ እና ደረጃ IDs፣ የመለያ ፒንን፣ በየደረጃው የመለያ ፍቃድ ዝርዝሮችን፣ የጎጆ ማጣቀሻዎችን፣ የደዋይ connection/quota ወሰኖችን እና ጥምር መዳረሻ ፖሊሲን ይይዛል። ውጤቶቹ ትክክለኛውን አቅራቢን ጨምሮ ቤተኛቸውን search/fetch እቅድ ይዘው ይቆያሉ፤ `X-OmniRoute-Combo-Trace` የማዞሪያ ውሳኔውን ይለያል። ያልታወቁ ጥንብሮች `404` ይመለሳሉ; የቦዘኑ ጥንብሮች እና ተኳዃኝ ያልሆኑ ኢላማዎች የሌላቸው ጥንብሮች `400` ይመለሳሉ።
+
+እያንዳንዱ ጥምር ሙከራ አንድ ግልጽ አቅራቢን ይጠቀማል። ከኮምቦው ጀርባ ያለውን ቤተኛ አውቶማቲክ አቅራቢ ገንዳ ሊጠራ አይችልም። ግልጽ-የአቅራቢዎች ጥያቄዎች የነጠላ አቅራቢ ባህሪያቸውን ይዘው ይቆያሉ። የወሰኑ search/fetch አቅራቢዎችን ያነጣጠሩ የቀጥታ የውይይት ጥያቄዎች በOpenAI-style ፈጻሚ ውስጥ ከመውደቅ ይልቅ ሊተገበር የሚችል JSON `400` ይመለሳሉ።
+
+### አቅም-ተኮር ጥምር መንገዶች
+
+የተቀመጡ ጥንብሮች ቁልፎቹ API ችሎታዎች የሆኑ `routes` ነገር ሊይዝ ይችላል። እያንዳንዱ መንገድ የዒላማ ዝርዝር፣ ስትራቴጂ እና የሩጫ ጊዜ ውቅረት አለው። ከፍተኛ ደረጃ `models`፣ `strategy` እና `config` ከውርስ ጋር የሚስማማ የውይይት እቅድ ሆነው ይቆያሉ። የድሮ ጥንብሮች ያለ `routes` ሳይቀየሩ መስራታቸውን ቀጥለዋል።
+
+የሚደገፉ የመንገድ ቁልፎች `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations` እና `audio-generation` ናቸው። የማብቂያ ነጥብ ትንበያ የሚከናወነው ከማረጋገጫ ምርጫ፣ ውጤት ወይም ከመላክ በፊት ነው። የጎጆ ጥምር ማጣቀሻዎች ለተመሳሳይ ችሎታ የልጁን ጥምር መንገድ ይመርጣሉ።
+
+`POST /v1/music/generations` እና `POST /v1/ocr` በ `model` ውስጥ ጥምር ስም ይቀበላሉ። ተወላጁ ElevenLabs-ተኳሃኝ `POST /v1/music` እንዲሁ በ `model_id` ውስጥ ጥምር ስም ይቀበላል፣ ነገር ግን በዚያ ቤተኛ የመጨረሻ ነጥብ ላይ ያለው እያንዳንዱ ኢላማ የ ElevenLabs ሙዚቃ ሞዴል መሆን አለበት ስለዚህ የሁለትዮሽ ምላሽ ኮንትራቱ ተጠብቆ ይቆያል። `POST /v1/sound-generation` በተመሳሳይ ቤተኛ-ሁለትዮሽ ገደብ ስር `audio-generation` ጥምርን በ `model_id` ይቀበላል። ለተለያዩ የሙዚቃ አቅራቢዎች `/v1/music/generations` ተጠቀም።
+
+**ራስ-ሰር ይምረጡ፡** ያለ `provider`፣ የተዋቀረው ግንኙነት ያለው በጣም ርካሹ አቅራቢ በመጀመሪያ ይሰራል እና ቀጣዩ ርካሽ የሆነው ውድቀት ነው። ነጻ የመጨረሻ ሪዞርት አቅራቢዎች (`duckduckgo-free`) ጥቅም ላይ የሚውሉት ምንም ነገር ካልተዋቀረ ብቻ ነው። በራሱ የሚስተናገድ SearXNG አንዴ እንደተዋቀረ ይቆጥራል ግንኙነቱ ትክክለኛ `baseUrl` (ካታሎግ ነባሪ `http://localhost:8888/search` አይደለም) `baseUrl` ፡ ከዛ እንደ $0 አቅራቢ ከቁልፍ ቀድመው ያስቀምጣል፣ በጣም ርካሹ የቁልፍ አቅራቢው URL `http(s)` SearXNG 400፣ 401፣ 403 ወይም 404 ሲመልስ ጨምሮ። መቁጠር. ማስመሰያ የሚያከማች የ SearXNG ግንኙነት በዚህ መንገድ ደረጃ የሚሰጠው `https://` ወይም loopback `http://` ብቻ ነው። ከርቀት `http://` በላይ በጭራሽ አይሳካም እና የመጨረሻ አማራጭ ሆኖ ይቆያል ፣ ሌላ አቅራቢ ካልተዋቀረ ወይም በስም ሲጠየቅ ብቻ ጥቅም ላይ ይውላል ፣ ስለዚህ በእነዚያ ሁለት ጉዳዮች ላይ ቶክን በንፁህ ጽሑፍ ውስጥ ይልካል ።
 
 ### Exa እና Tavily `provider_options`
 
-Exa እና Tavily ከስም በተሰጠው ቦርሳ ውስጥ ያሉ ለአቅራቢው የተወሰኑ መስኮችን ያነባሉ፦
-`provider_options.exa` (ወይም `provider_options["exa-search"]`) እና `provider_options.tavily`
-(ወይም `provider_options["tavily-search"]`)። ከታች የተዘረዘሩት ቁልፎች ብቻ ወደ ፊት ይተላለፋሉ። እያንዳንዱ በ
-`open-sse/handlers/search/providerOptionsPassthrough.ts` ውስጥ ካለው የራሱ Zod ስኪማ ጋር
-ይመረመራል፣ እና የተሳሳተ ዓይነት ያለው ቁልፍ ይወገዳል። ሌላ ማንኛውም ቁልፍ፣ የማረጋገጫ፣ የመሠረት URL፣
-`stream` እና `outputSchema` ጨምሮ፣ ችላ ይባላል። ሌሎች አቅራቢዎች የሚጠቀሙባቸው ጠፍጣፋ ቁልፎች (`cx`፣ `depth` ...) እንደበፊቱ ይሰራሉ።
+Exa እና Tavily አቅራቢ-ተኮር መስኮችን በስም ከተሰየመ ቦርሳ ያንብቡ `provider_options.exa` (ወይም `provider_options["exa-search"]`) እና `provider_options.tavily` (ወይም `provider_options["tavily-search"]`)። ከታች ያሉት ቁልፎች ብቻ ተላልፈዋል. እያንዳንዱ በራሱ Zod schema በ `open-sse/handlers/search/providerOptionsPassthrough.ts` ላይ ምልክት ይደረግበታል፣ እና የተሳሳተ አይነት ያለው ቁልፍ ይጣላል። ማንኛውም ሌላ ቁልፍ ችላ ተብሏል፣ auth፣ ቤዝ URL፣ `stream` እና `outputSchema`. በሌሎች አቅራቢዎች (`cx`, `depth`, ...) የሚጠቀሙት ጠፍጣፋ ቁልፎች እንደበፊቱ ይሰራሉ.
 
-| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ጠፍጣፋ ፕሪሚቲቮች)፣ `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                                  | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` ከነባሪው `{ text: true, highlights: true }` ጋር ተዋህዶ ይተገበራል |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                     |
+| አቅራቢ | ከፍተኛ-ደረጃ መስኮች                                                                                                                                                                                                                                                                                                                                                             | ጎጆ                                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| ምሳሌ  | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives)፣ `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` በነባሪ `{ text: true, highlights: true }` ላይ ተዋህዷል |
+| ታቪሊ  | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                              |
 
-አጠቃላይ መስኮች ሁልጊዜ ቅድሚያ ያገኛሉ፦ `query`፣ `max_results`፣ `filters` (ጎራዎች)፣ `country` እና
-ከ`search_type` የሚመነጨው ርዕስ። በExa ላይ `search_type: "news"` `category: "news"` እንዲቆይ ያደርጋል።
-Tavily ደግሞ `search_type: "finance"` (`topic: "finance"`) ይቀበላል።
+አጠቃላይ መስኮች ሁል ጊዜ ያሸንፋሉ `query`፣ `max_results`፣ `filters` (ጎራዎች)፣ `country` እና ከ `search_type` የተወሰደ ርዕስ። በ Exa፣ `search_type: "news"` `category: "news"` ን ይይዛል። ታቪሊ ደግሞ `search_type: "finance"` (`topic: "finance"`) ይቀበላል።
 
-የFirecrawl የፍለጋ ወጪ የሚመዘገበው በተመለሱ ውጤቶች 10 በ10 በተጀመረ ብሎክ ነው፤ በእያንዳንዱ ብሎክ $0.002 (2
-ክሬዲት) ነው፣ እና በእያንዳንዱ ጥሪ ቢያንስ አንድ ብሎክ ይኖራል
-([የFirecrawl ክፍያ](https://docs.firecrawl.dev/billing))፦ 11 ውጤቶች $0.004 ያስከፍላሉ።
+የFirecrawl ፍለጋ ዋጋ በተጀመረ 10 የተመለሱ ውጤቶች፣ በ$0.002 (2 ክሬዲት) ብሎክ እና ቢያንስ አንድ ብሎክ በጥሪ ( [Firecrawl ክፍያ](https://docs.firecrawl.dev/billing) ) ይመዘገባል፡ 11 ውጤቶች ዋጋ $0.004 ነው።
 
-አጠቃላይ `time_range` አሁን ሁለቱም አቅራቢዎች ዘንድ ይደርሳል፦ Exa `startPublishedDate` (የISO የጊዜ ማህተም) ያገኛል፣ እና Tavily `start_date` (`YYYY-MM-DD`) ያገኛል። በ`provider_options` ውስጥ በግልጽ የተሰጠ ቀን የተመደበውን ይተካል።
+አጠቃላይ `time_range` አሁን ሁለቱንም አቅራቢዎች ይደርሳል፡ Exa `startPublishedDate` (ISO timestamp) እና Tavily `start_date` (`YYYY-MM-DD`) ያገኛል። በ `provider_options` ውስጥ ግልጽ የሆነ ቀን ካርታ የተሰራውን ይሽራል።
 
-የExa ውጤቶች `id`፣ `highlights` (ሁሉንም ማድመቂያዎች፣ `snippet` ሆኖ የሚጠቀመውን የመጀመሪያውን ብቻ ሳይሆን)፣
-`highlight_scores`፣ `summary`፣ `subpages`፣ `entities` እና `extras` በ`provider_raw` ውስጥ ይጠብቃሉ። የTavily ውጤቶች
-`images` እና `favicon` ይጠብቃሉ።
+የፈተና ውጤቶች `id`፣ `highlights` (እያንዳንዱ ማድመቂያ፣ የመጀመሪያው እንደ `snippet` ብቻ ሳይሆን)፣ `highlight_scores`፣ `summary`፣ `subpages`፣ `entities` እና `extras` በ `provider_raw` ውስጥ ያስቀምጣል። ትክክለኛ ውጤቶች `images` እና `favicon` ይጠብቃሉ።
 
-የLinkup የፍለጋ ወጪ `depth` `fast` እና `standard` ሲሆን $0.005፣ `deep` ሲሆን $0.05 ነው
-([የLinkup ዋጋ አሰጣጥ](https://docs.linkup.so/pages/documentation/development/pricing))፤ `depth` ከ`provider_options` ቢመጣም ሆነ ከግንኙነቱ ቅንብሮች ቢመጣም ተመሳሳይ ነው።
+የማገናኘት ፍለጋ ዋጋ በ$0.005 ለ `depth` `fast` እና `standard` እና $0.05 ለ `deep` ( [Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing) )፣ `depth` ከ `provider_options` ወይም የግንኙነት መቼቶች ይመዘገባል።
 
-Exa `type: "lite"` (Exa 3.0) አነስተኛ የመስኮች ስብስብን ይቀበላል፣ እና ሌላ ማንኛውም መስክ ከተዘጋጀ ጥያቄውን በሙሉ ውድቅ ያደርጋል። ለlite፣
-`additionalQueries`፣ `systemPrompt` እና ከ`contents` ውስጥ `text` እና `highlights` በስተቀር ያሉ ቁልፎች በጥሪው በፊት ይወገዳሉ። ጊዜ ያለፈባቸው
-`subpages`፣ `subpageTarget`፣ `highlights.numSentences` እና `highlights.highlightsPerUrl` ከአሁን በኋላ ወደ ፊት አይተላለፉም።
+Exa `type: "lite"` (Exa 3.0) አነስተኛ የመስኮች ስብስብ ይቀበላል እና ሌላ ማንኛውም መስክ ሲዘጋጅ ሙሉውን ጥያቄ ውድቅ ያደርጋል። ለሊት፣ `additionalQueries`፣ `systemPrompt` እና `text` እና `highlights` በስተቀር ሁሉም `contents` ቁልፍ ከጥሪው በፊት ይጣላሉ። የተቋረጠው `subpages`፣ `subpageTarget`፣ `highlights.numSentences` እና `highlights.highlightsPerUrl` ከአሁን በኋላ አይተላለፉም።
 
-የወጪ ሂሳብ አያያዝ ጠፍጣፋው `costPerQuery` መዝገብ ነው፤ ከExa በስተቀር፣ እሱም የExaን የራሱን የዋጋ አሰጣጥ ይከተላል፦ ለ`auto` (እና ለቆየው
-`fast`) በጥሪ $0.007 ወይም ለ`lite` (እና ለቆየው `instant`) $0.004፣ ይህም 10 ውጤቶችን ይሸፍናል፤ ለእያንዳንዱ ተጨማሪ ውጤት $0.001፤ እና
-`contents.summary` ሲዘጋጅ ለእያንዳንዱ የተመለሰ ውጤት $0.001። Tavily ለ`search_depth` `basic`፣ `fast` እና `ultra-fast` 1 ክሬዲት ($0.008)፣ እና ለ`advanced`
-2 ክሬዲት ($0.016) ተብሎ ይመዘገባል
-([የTavily API ክሬዲቶች](https://docs.tavily.com/documentation/api-credits))። `auto_parameters: true` ያለው ጥሪ Tavily ወደ advanced ቢያሳድገውም እንኳ አሁንም በ1 ክሬዲት ይመዘገባል።
+Keenable አንድ አማራጭ መስክ `objective` ን ከ `provider_options.keenable` ወይም `provider_options["keenable-search"]` ያነባል። ባዶ ወይም ከ1,000 ቁምፊዎች በላይ ሲረዝም ተቆርጦ ይወድቃል፤ መስኩ በማይኖርበት ጊዜ የጥያቄው አካል አይቀየርም። እንዴት እንደሚፃፍ የ [Keenable Search API ሰነዶችን](https://docs.keenable.ai/api-reference/search) ይመልከቱ።
+
+ወጪ ሒሳብ ጠፍጣፋ መዝገብ `costPerQuery` ነው, Exa በስተቀር, Exa የራሱን ዋጋ ተከትሎ: $0.007 በአንድ ጥሪ `auto` (እና ቅርስ `fast`) ወይም $0.004 `lite` (እና ቅርስ `instant`), 10 ውጤቶች የሚሸፍን; ለእያንዳንዱ ተጨማሪ ውጤት $ 0.001; እና `contents.summary` ሲዘጋጅ በአንድ የተመለሰ ውጤት $0.001። ታቪሊ በ1 ክሬዲት ($0.008) ለ `search_depth` `basic`፣ `fast` እና `ultra-fast`፣ እና 2 ክሬዲት ($0.016) ለ `advanced` ( [Tavily API credits](https://docs.tavily.com/documentation/api-credits) ) ተመዝግቧል። Tavily ወደ የላቀ የሚያሻሽለው `auto_parameters: true` ያለው ጥሪ አሁንም በ1 ክሬዲት ተመዝግቧል።
 
 ---
 
-## Web Fetch API
+## የድር ማምጫ API
 
-የተዋቀረ የድር-ማምጫ አቅራቢን (Firecrawl፣ Jina
-Reader፣ Tavily Extract፣ TinyFish Fetch፣ Nimble Extract፣ Parallel Extract) በመጠቀም ይዘትን ከURL ያውጡ።
+በተዋቀረ የድር-ማምጫ አቅራቢ (Firecrawl፣ Jina
+Reader፣ Tavily Extract፣ TinyFish Fetch፣ Nimble Extract፣ Parallel Extract፣ Keenable Fetch) አማካኝነት ይዘትን ከURL ያውጡ።
 
-Parallel Extract (`parallel-search`፣ ከParallel Search ጋር ተመሳሳይ API key) Markdown
-ብቻ ይመልሳል — ማንኛውም ሌላ `format` የ`400` ምላሽ ያስከትላል — እና ይዘቱን በ100,000 ቁምፊዎች ይገድባል። የታለመው ገጽ ራሱ ሊወጣ በማይችልበት ጊዜ፣ upstream ይህንን በHTTP 200 ውስጥ ያሳውቃል፤ OmniRoute ደግሞ ይህንን በቋሚ መልዕክት `422` ሆኖ ያስተላልፋል።
+Parallel Extract (`parallel-search`፣ ከParallel Search ጋር ተመሳሳይ API ቁልፍ) Markdown
+ብቻ ይመልሳል — ሌላ `format` ማንኛውም ቢሆን `400` ያስከትላል — እና ይዘቱን በ100,000 ቁምፊዎች ይገድባል። ዒላማው ገጽ ራሱ ሊወጣ በማይችልበት ጊዜ፣ upstream ይህንን በHTTP 200 ውስጥ ያሳውቃል፤ OmniRoute ደግሞ ይህንን በቋሚ መልዕክት እንደ `422` ያቀርበዋል።
 
-| Method | Path            | Description                                        |
-| ------ | --------------- | -------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL ያምጡ/ይቃኙ — የሰውነት ይዘት በ`v1WebFetchSchema` ይረጋገጣል |
+Keenable Fetch (`keenable-search`) እንዲሁም Markdown ብቻ ይመልሳል (ሌላ `format` ማንኛውም ቢሆን `400` ያስከትላል) እና ይዘቱን በ100,000 ቁምፊዎች ይገድባል። ያለ ቁልፍ ይሰራል፦ ግልጽ `provider: "keenable-search"` ጥያቄ ያለ connection ሲላክ የKeenable ያለ-ቁልፍ መዳረሻ (በIP የሚወሰኑ የጥያቄ መጠን ገደቦች) ይጠቀማል። የተዋቀረ ቁልፍ እነዚህን ገደቦች ብቻ ያስወግዳል፤ auto-select ደግሞ Keenableን የሚጠቀመው ቁልፍ ሲዋቀር ብቻ ነው።
 
-**Auth:** Bearer API key (`extractApiKey` + `isValidApiKey`)። ፖሊሲው በ`enforceApiKeyPolicy` ይተገበራል።
+| ዘዴ   | መንገድ            | መግለጫ                                         |
+| ---- | --------------- | -------------------------------------------- |
+| POST | `/v1/web/fetch` | URL ያምጡ/ይቃኙ — አካሉ በ`v1WebFetchSchema` ይረጋገጣል |
 
-**Quota-aware fallback (#8297):** ግልጽ `provider` ካልተሰጠ፣ ገንዳው
+**ማረጋገጫ:** Bearer API ቁልፍ (`extractApiKey` + `isValidApiKey`)። መመሪያው በ`enforceApiKeyPolicy` ይተገበራል።
+
+የተሰየሙ ጥምረቶች የ[`model` የማዞሪያ ውል](#named-searchfetch-combinations)
+ከላይ ያለውን ይጠቀማሉ፤ ለማምጫ የተለዩ አማራጮችንና ምላሾችን ይጠብቃሉ።
+
+**ኮታን የሚያገናዝብ የመተካት ሂደት (#8297):** `provider` ወይም `model` ካልተሰጠ፣ ገንዳው
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) በቋሚ
-የቅድሚያ ቅደም ተከተል (fill-first) ይፈተሻል — የጥድፊያ ገደብ የደረሰበት ነገር ግን የተዋቀረ አቅራቢ ጥያቄውን ከማቋረጥ ይልቅ ይዘለላል፤ እንዲሁም እንደገና ሊሞከር የሚችል/የኮታ upstream አለመሳካት (HTTP 429 ሁልጊዜ፤ 402/403 ለFirecrawl/Tavily/TinyFish የኮታ አይነት ነፃ ደረጃዎች — ለJina Reader አይደለም፣ እና ቀላል የ400 መጥፎ ጥያቄ በፍጹም አይደለም) በጥያቄው ጊዜ ወደሚቀጥለው ገና ያልተሞከረ ምስክርነት ያለው አቅራቢ ይተላለፋል። በገንዳው ውስጥ ያሉ ሁሉም አቅራቢዎች ሲያልቁ፣ መጨረሻ ላይ ከነበረው አጠቃላይ `400` ይልቅ መጨረሻ አንድ `429` (ከ`Retry-After` ራስጌ ጋር) ይመለሳል። ግልጽ `provider` ሲጠየቅ ግን ምንም ዝምተኛ መተካት የለም — የጥድፊያ ገደብ የደረሰበት ወይም ያልተሳካ ግልጽ አቅራቢ የራሱን ስህተት ያሳያል (የጥድፊያ ገደብ ከደረሰ `429`፣ ካልሆነ ደግሞ upstream ሁኔታውን)።
+`parallel-search` → `keenable-search`) በቋሚ የቅድሚያ ቅደም ተከተል (fill-first) ይመረመራል — በመጠን ገደብ የተገደበ ነገር ግን የተዋቀረ አቅራቢ ጥያቄውን ከማቋረጥ ይልቅ ይዘለላል፤ እንዲሁም እንደገና ሊሞከር የሚችል/የኮታ upstream ስህተት (HTTP 429 ሁልጊዜ፤ 402/403 ለFirecrawl/Tavily/TinyFish የኮታ ዓይነት ነፃ ደረጃዎች — ለJina Reader አይደለም፣ እንዲሁም ለመደበኛ 400 መጥፎ ጥያቄ በፍጹም አይደለም) በጥያቄው ጊዜ ወደ ቀጣዩ እስካሁን ያልተሞከረ ምስክርነት ያለው አቅራቢ ይተላለፋል። በገንዳው ውስጥ ያሉ ሁሉም አቅራቢዎች ሲጠናቀቁ፣ endpoint ከቀድሞው አጠቃላይ `400` ይልቅ አንድ `429` (ከ`Retry-After` header ጋር) ይመልሳል። ግልጽ `provider` ሲጠየቅ ግን **ምንም ዝምተኛ መተካት የለም** — በመጠን ገደብ የተገደበ ወይም ያልተሳካ ግልጽ አቅራቢ የራሱን ስህተት ያሳያል (`429` በመጠን ገደብ ሲኖር፣ ካልሆነ የupstream ሁኔታ)።
 
 ---
 
@@ -862,62 +946,51 @@ CLIው `base_url + /responses`ን ወደ WebSocket ያሳድጋል፣ OmniRoute�
 
 ---
 
-## ኮታዎች እና የጉዳዮች ሪፖርት
+## የኮታዎች እና የችግሮች ሪፖርት
 
 | ዘዴ   | መንገድ                | መግለጫ                                                                         |
 | ---- | ------------------- | ---------------------------------------------------------------------------- |
-| GET  | `/v1/quotas/check`  | የተመዘገበ ቁልፍ ከመስጠት በፊት ለ`provider` + `accountId` ኮታን ቀድሞ ማረጋገጥ                 |
+| GET  | `/v1/quotas/check`  | የተመዘገበ ቁልፍ ከመስጠት በፊት ለ`provider` + `accountId` ኮታን ቅድመ-ማረጋገጥ                 |
 | POST | `/v1/issues/report` | የኮታ/ቁልፍ አሰጣጥ አለመሳካትን ለGitHub ሪፖርት ማድረግ (`GITHUB_ISSUES_REPO` + token ያስፈልጋል) |
 
-**ማረጋገጫ:** Bearer API key (`isAuthenticated`)።
+**ማረጋገጫ:** `/v1/quotas/check` የ Bearer API ቁልፍ (`isAuthenticated`) ይቀበላል። `/v1/issues/report` ለአስተዳደር ብቻ ነው (`requireManagementAuth`)፤ እንደ `/api/v1/registered-keys`፣ የዳሽቦርድ ክፍለ-ጊዜ፣ የአካባቢ CLI token ወይም `manage`/`admin` scope ያለው API ቁልፍ ይፈልጋል፤ ለግምት ብቻ የሚያገለግሉ API ቁልፎች `403` ያገኛሉ።
 
-### የኮታ ክፍለ ጊዜ መልሶ ማግኘት (አማራጭ)
+### የኮታ ክፍለ-ጊዜ መልሶ ማግኛ (አማራጭ)
 
-የstream ያልሆነ `POST /v1/chat/completions` ወይም `POST /v1/responses` ጥያቄ በ
-የመጨረሻ ኮታ ስህተት (`402`/`429`/`503` አካሉ ኮታው ወይም ክሬዲቶቹ እንደተጠናቀቁ
-የሚገልጽ ከሆነ) ሲሳካ ስህተቱን ከመመለስ ይልቅ ቆሞ በኋላ እንደገና ሊላክ ይችላል። ጠሪው በእያንዳንዱ
-ጥያቄ ላይ በሚከተሉት ሶስት ራስጌዎች አማራጩን ያነቃል፦
+የማይለቀቅ `POST /v1/chat/completions` ወይም `POST /v1/responses` በተርሚናል የኮታ ስህተት (`402`/`429`/`503` ሰውነቱ ኮታው ወይም ክሬዲቶቹ እንደተሟጠጡ ሲገልጽ) ካልተሳካ፣ ስህተቱን ከመመለስ ይልቅ ቆይቶ እንዲደገም ሊቀመጥ ይችላል። ጠሪው በእያንዳንዱ ጥያቄ ላይ በሦስት ራስጌዎች ይህን አማራጭ ያነቃል፦
 
-| ራስጌ                          | ዋጋ                                      |
+| ራስጌ                          | እሴት                                     |
 | ---------------------------- | --------------------------------------- |
 | `x-omniroute-quota-recovery` | `auto`                                  |
-| `x-omniroute-session`        | የክፍለ ጊዜ መለያ፣ `[A-Za-z0-9._:-]{1,128}`   |
-| `x-omniroute-recovery-turn`  | በክፍለ ጊዜው ውስጥ ልዩ የሆነ የዙር መለያ (ተመሳሳይ ደንብ) |
+| `x-omniroute-session`        | የክፍለ-ጊዜ መለያ፣ `[A-Za-z0-9._:-]{1,128}`   |
+| `x-omniroute-recovery-turn`  | በክፍለ-ጊዜው ውስጥ ልዩ የሆነ የዙር መለያ (ተመሳሳይ ደንብ) |
 
-`stream: false` የሆኑ እና tools፣ tool history ወይም `previous_response_id` የሌላቸው፣ እንዲሁም
-`x-omniroute-connection` pin የሌላቸው ዙሮች ብቻ ብቁ ናቸው፣ እና
-`STORAGE_ENCRYPTION_KEY` መዘጋጀት አለበት (ጥያቄው እስከ 24 ሰዓት ድረስ በምስጠራ ይቀመጣል)። ምላሹ
-ከዚያ `202` ከ`recovery.poll` ጋር ይሆናል፤ `GET /v1/quota-recoveries/{id}` በመጠየቅ ይከታተሉ (`202`
-በሂደት ላይ ሲሆን፣ ሲጠናቀቅ ከተመለሰው አካል ጋር `200`) ወይም `DELETE` በመጠቀም ይሰርዙ። ትኬቶች እነሱን
-በፈጠረው API key ብቻ ይታያሉ። ውጤቱ እርግጠኛ ያልሆነበት እንደገና ላክ ከሁለት ጊዜ እንዳይላክ
-ከመላኩ ይልቅ በ`needs_confirmation` ይጠናቀቃል። ምንጭ፦ `src/lib/quota/quotaSessionRecovery.ts`።
+`stream: false` የሆኑ፣ tools፣ tool history ወይም `previous_response_id` የሌላቸው እና `x-omniroute-connection` pin የሌላቸው ዙሮች ብቻ ብቁ ናቸው፤ እንዲሁም `STORAGE_ENCRYPTION_KEY` መዘጋጀት አለበት (ጥያቄው እስከ 24 ሰዓት ድረስ በምስጠራ ይቀመጣል)። ከዚያ ምላሹ `202` ከ`recovery.poll` ጋር ይሆናል፤ በpoll `GET /v1/quota-recoveries/{id}` (`202` በሂደት ላይ ሲሆን፣ ሲጠናቀቅ ከተመለሰው ሰውነት ጋር `200`) ይጠቀሙ ወይም በ`DELETE` ይሰርዙ። ቲኬቶች የሚታዩት እነሱን ለፈጠረው API ቁልፍ ብቻ ነው። ውጤቱ እርግጠኛ ያልሆነበት መልሶ ማስኬድ ሁለት ጊዜ ከመላክ ይልቅ በ`needs_confirmation` ይጠናቀቃል። ምንጭ፦ `src/lib/quota/quotaSessionRecovery.ts`።
 
 ---
 
-## ራስ-አገልግሎት አጠቃቀም (`/api/usage/om-usage`)
+## የራስ አገልግሎት አጠቃቀም (`/api/usage/om-usage`)
 
-ማንኛውም API key የራሱን አጠቃቀም እና ኮታዎች ማንበብ ይችላል — የአስተዳደር ማረጋገጫ አያስፈልግም። ይህ የደንበኛ
-(CLI፣ የOmniCopilot ፓነል) ቁልፍ ባለቤቱ ያወጣውን ወጪ ለማሳየት የሚጠቀምበት የመጨረሻ ነጥብ ነው።
+ማንኛውም API ቁልፍ ማንበብ ይችላል።** የራሱ ነው።** አጠቃቀም እና ኮታዎች — ምንም አስተዳደር auth. ይህ ደንበኛው (CLI፣ OmniCopilot panel) ለቁልፍ ያዥ ወጪያቸውን ለማሳየት የሚጠቀመው የመጨረሻ ነጥብ ነው።
 
 ```bash
-# የጽሑፍ ቅርጽ (ታሪካዊው ውል — ለተርሚናል የሚሆን ግልጽ ጽሑፍ)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# የተዋቀረ ቅርጽ — UI የሚጠቀምበት
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-ቁልፉ **`allowUsageCommand`** የነቃለት መሆን አለበት (በነባሪ ዝግ ነው — የዳሽቦርዱ API-key
-አስተዳዳሪ ይህን በእያንዳንዱ ቁልፍ ላይ ያቀያይራል)። ይህ ካልሆነ የመጨረሻ ነጥቡ `403` ይመልሳል።
+ቁልፉ ሊኖረው ይገባል**`allowUsageCommand`** ነቅቷል (በነባሪ — የዳሽቦርዱ ኤፒአይ-ቁልፍ አስተዳዳሪ በቁልፍ ይቀይረዋል)። ያለ እሱ የመጨረሻ ነጥብ መልሶች `403`.
 
-`?format=json` ጠሪው ከእምቢታ ምላሽ ላይ የውሂብ መስክ እንዳያነብ የሚያደርግ የተለየ ቅርጽ ይመልሳል። በስኬት፦
+`?format=json` አድልዎ የተደረገበትን ቅርጽ ይመልሳል ስለዚህ ደዋዩ በእምቢታ ላይ የውሂብ መስክን በጭራሽ አያነብም። በስኬት ላይ፡-
 
 ```jsonc
 {
   "allowed": true,
-  // ቁልፉ በእያንዳንዱ ቁልፍ የአጠቃቀም ገደቦችን (ዕለታዊ/ሳምንታዊ USD) ለመጠቀም ሲመርጥ ብቻ ይኖራል፦
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -926,9 +999,9 @@ curl -H "Authorization: Bearer <your-api-key>" \
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // የተመረጠው የአቅራቢ ኮታ ቅጽበታዊ መረጃ፣ እስካሁን ምንም ካልተሸመጠ ነው፦
+  // the selected provider quota snapshot, or null when nothing is cached yet:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // UI በርካታ አቅራቢዎችን ጎን ለጎን ማሳየት እንዲችል የእያንዳንዱ ግንኙነት ቅጽበታዊ መረጃ፦
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -936,57 +1009,49 @@ curl -H "Authorization: Bearer <your-api-key>" \
 }
 ```
 
-በእምቢታ (`401` የተሳሳተ ቁልፍ / `403` ያልተፈቀደ) ተመሳሳይ መንገድ
-`{ "allowed": false, "error": { "message": "…" } }` ይመልሳል — የተገኘ ነገር ግን ባዶ `personal`/`provider`
-(ቁልፉ የተፈቀደ ሲሆን እስካሁን ምንም ያልተገኘ) ከእምቢታ የተለየ ሁኔታ ነው፣ እና ይህንን ልዩነት
-የሚያሳየው የJSON ቅርጽ ብቻ ነው።
+በእምቢታ (`401` መጥፎ ቁልፍ / `403` አይፈቀድም) ተመሳሳዩ መንገድ `{ "allowed": false, "error": { "message": "…" } }` — ይመልሳል የአሁን ግን ባዶ `personal`/`provider` (ቁልፍ የተፈቀደ፣ እስካሁን ምንም ያልተማረ) ከእምቢተኝነት የተለየ ሁኔታ ነው፣ እና የ JSON ቅጽ ብቻ ይለያቸዋል።
 
-**ማረጋገጫ:** የጠሪው የራሱ Bearer API key፣ በ`isValidApiKey` የተረጋገጠ — ይህ
-የአስተዳደር ገጽ (`/api/keys/…`) አይደለም፣ ይህም ከ`requireManagementAuth` ጥበቃ ስር ይቆያል።
+**ማረጋገጫ፡** የደዋዩ የራሱ Bearer API ቁልፍ፣ በ `isValidApiKey` — የተረጋገጠ ይህ _ሳይሆን_የአስተዳደር ወለል (`/api/keys/…`) ነው፣ እሱም ከ `requireManagementAuth` በኋላ የሚቆይ።
 
-### ጥሬ እና በመቁረጫ የተስተካከሉ የኮታ መቶኛዎች
+### በጥሬው ከተቆረጠ-የተስተካከለ የኮታ መቶኛ
 
-`/api/usage/om-usage` ሲጠቀሙ ጠሪዎች በ**ግልጽ-ጽሑፍ ውጤት** እና በተዋቀረው **JSON ውጤት** መካከል የሚታዩትን
-መቶኛዎች ልዩነት ልብ ሊሉ ይገባል፦
+`/api/usage/om-usage` በሚጠቀሙበት ጊዜ ጠሪዎች በቀረቡት መቶኛዎች መካከል ያለውን ልዩነት ልብ ይበሉ** ግልጽ-ጽሑፍ ውፅዓት** እና የተዋቀረው**JSON ውፅዓት** :
 
-| ገጽታ           | የግልጽ-ጽሑፍ ቅርጽ (`/api/usage/om-usage` / `@@om-usage`)                        | የJSON ቅርጽ (`?format=json`)                                      |
-| :------------ | :------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **የውጤት መስክ**  | `NN% left` (ለምሳሌ፣ `20% left`)                                              | `provider.quotas` / `providers[].quotas`                        |
-| **መለኪያ**      | **በመቁረጫ የተስተካከለ ሊጠቀሙበት የሚችሉ አበል**፦ ከመቁረጫ ገደቡ በላይ ያለው ቀሪ አቅም                | **ጥሬ የላይኛው አቅራቢ ኮታ**፦ ያልተስተካከለ የአቅራቢ መለኪያ                       |
-| **የመቁረጫ ልኬት** | የተጠበቀው ተጠባባቂ እንደ `0% left` እንዲታይ `effectiveRemainingPercent()` በመጠቀም ይመጠናል | የለም (በአቅራቢው እንደተመዘገቡ ጥሬ ቅጽበታዊ እሴቶች)                             |
-| **የገደብ ውሂብ**  | በሚታየው መቶኛ ውስጥ ተካትቷል                                                        | በእያንዳንዱ ግንኙነት በ`quotaWindowThresholds` (ወይም በአገልጋይ ነባሪዎች) ይቀመጣል |
-| **ዋና ተጠቃሚ**   | በይነተገናኝ CLIs፣ የተርሚናል ጥያቄዎች፣ የሰው ኦፕሬተሮች                                     | ፕሮግራማዊ ውህደቶች፣ ዳሽቦርዶች፣ ትንታኔዎች፣ የክፍያ መከታተያዎች                      |
+| ገጽታ           | ግልጽ-ጽሑፍ ቅርጸት (`/api/usage/om-usage` / `@@om-usage`)                         | JSON ቅርጸት (`?format=json`)                                        |
+| :------------ | :-------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| **የውጤት መስክ**  | `NN% left` (ለምሳሌ፣ `20% left`)                                               | `provider.quotas` / `providers[].quotas`                          |
+| **መለኪያ**      | **ተቆርጦ የተስተካከለ ጥቅም ላይ ሊውል የሚችል አበል** : የተቀረው አቅም ከተቆረጠ ጣራ በላይ               | **ጥሬ የወራጅ ኮታ** : ያልተስተካከለ የአቅራቢዎች መለኪያ                            |
+| **የተቆረጠ ልኬት** | የተጠበቀው መጠባበቂያ `0% left` ተብሎ እንዲነበብ `effectiveRemainingPercent()` በኩል የተመጣጠነ | ምንም (በአቅራቢው እንደተዘገበው ጥሬ ቅጽበታዊ ዋጋዎች)                               |
+| **ገደብ ውሂብ**   | በሚታየው መቶኛ ውስጥ ተካቷል።                                                         | በ `quotaWindowThresholds` በእያንዳንዱ ግንኙነት (ወይም በአገልጋይ ነባሪዎች) ተከማችቷል |
+| **ዋና ተጠቃሚ**   | በይነተገናኝ CLIs፣ ተርሚናል መጠየቂያዎች፣ የሰው ኦፕሬተሮች                                     | ፕሮግራማዊ ውህደቶች፣ ዳሽቦርዶች፣ ትንታኔዎች፣ የሂሳብ አከፋፈል መከታተያዎች                  |
 
-#### የመቁረጫ ማስተካከያ ቀመር
+#### የ Cutoff ማስተካከያ ቀመር
 
-OmniRoute የላይኛው አቅራቢ መሟጠጥን ለመከላከል ንቁ የኮታ መቁረጫዎችን ይደግፋል (በግንኙነት
-`quotaWindowThresholds`፣ በአቅራቢ ነባሪዎች ወይም በአለም አቀፍ የጽናት ቅንብሮች የሚዋቀሩ)። በኮታ መስኮት ላይ
-የመቁረጫ ገደብ (ለምሳሌ፣ `cutoff = 25%`) ንቁ ሲሆን፣ የጽሑፍ አቀራረቡ ቀሪውን አበል እንደሚከተለው ያሰላል፦
+OmniRoute ወደ ላይ የሚወጣውን ድካም ለመከላከል (በግንኙነት `quotaWindowThresholds`፣ የአቅራቢ ነባሪዎች ወይም አለምአቀፍ የመቋቋም ቅንጅቶች የተዋቀረ) ንቁ የኮታ መቆራረጥን ይደግፋል። የተቆረጠ ገደብ (ለምሳሌ፣ `cutoff = 25%`) በኮታ መስኮት ላይ ገቢር ሲሆን የጽሑፍ አድራጊው የቀረውን አበል እንደሚከተለው ያሰላል፡-
 
-- `remaining <= cutoff` ከሆነ፦ `0%` ይመልሳል።
-- `remaining > cutoff` ከሆነ፦ `((remaining - cutoff) / (100 - cutoff)) * 100` ይመልሳል።
+- `remaining <= cutoff` ከሆነ `0%` ይመልሳል።
+- `remaining > cutoff` ከሆነ `((remaining - cutoff) / (100 - cutoff)) * 100` ይመልሳል።
 
-የተቀረጸው የጽሑፍ ውጤት ይህንን ወደ ቅርብ ሙሉ ቁጥር (`Math.round(...)`) ያጠጋዋል።
+የተቀረፀው የጽሑፍ ውፅዓት ይህንን ወደ ቅርብ ኢንቲጀር (`Math.round(...)`) ያዞራል።
 
-#### ምሳሌ ለማብራራት
+#### ገላጭ ምሳሌ
 
-የአቅራቢ መስኮት **60% ጥሬ አጠቃቀም** (ስለዚህ **40% ጥሬ የቀረ ኮታ**) እና የተዋቀረ
-**25% የቀረ-ኮታ መቁረጫ** መጠን እንዳለው ያስቡ፦
+የአቅራቢውን መስኮት አስቡበት** 60% ጥሬ አጠቃቀም** (ስለዚህ** 40% ጥሬ ቀሪ ኮታ** ) እና የተዋቀረ** 25% የቀረው-ኮታ መቋረጥ** ገደብ፡
 
-| ውክልና                         | ስሌት                                                |  የቀረው   |            በተዘዋዋሪ የተጠቀመው             |
-| :--------------------------- | :------------------------------------------------- | :-----: | :----------------------------------: |
-| **ጥሬ JSON (`?format=json`)** | የላይኛው አቅራቢ ቅጽበታዊ ሁኔታ (`quotas[window]`)            | **40%** |               **60%**                |
-| **የጽሑፍ ቅርጸት (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (እንደ `100 - remaining` ከተሰላ) |
+| ውክልና                         | ስሌት                                                |  የቀረው   |               ጥቅም ላይ የዋለ               |
+| :--------------------------- | :------------------------------------------------- | :-----: | :------------------------------------: |
+| **ጥሬ JSON (`?format=json`)** | የላይ ዥረት ፎቶ (`quotas[window]`)                      | **40%** |                **60%**                 |
+| **የጽሑፍ ቅርጸት (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** ( `100 - remaining` በማስላት ከሆነ) |
 
-- **ጽሑፉ 20% የቀረ ለምን እንደሚያሳይ፦** በመለያው ላይ ከቀረው 40% አካላዊ ኮታ ውስጥ 25% በመቁረጫ ፖሊሲው የተያዘ ነው። ጠሪው ራውተሩ ወደዚህ ግንኙነት ማዞር ከማቆሙ በፊት ከ75% ጥቅም ላይ ሊውል ከሚችለው የቦታ ራስጌ ውስጥ 15% ብቻ ይቀረዋል። ማመጣጠን ግንኙነቱ የመጠናቀቅ ምልክት (`0% left`) በትክክል ማዞር በሚቆምበት ጊዜ እንዲሰጥ ያረጋግጣል።
-- **JSON ጥሬ እሴቶችን ለምን እንደሚጠብቅ፦** የJSON ጭነቱ ትክክለኛውን የአቅራቢ ቅጽበታዊ ሁኔታ (`UsageSnapshot`) ይመልሳል፤ ስለዚህ ውጫዊ መሣሪያዎች ከአገልጋዩ ወገን የሚደረግ ኪሳራ ያለው ማመጣጠን ሳይኖር ከእውነተኛው የላይኛው አቅራቢ አጠቃቀም እና ከግንኙነት-ደረጃ `quotaWindowThresholds` ትክክለኛ መነሻ መረጃ ማግኘት ይችላሉ።
+- **ለምን ጽሁፍ 20% ይቀራል፡** በመለያው ላይ ከቀረው 40% አካላዊ ኮታ 25% የሚሆነው በመቁረጥ ፖሊሲ የተጠበቀ ነው። ራውተር ወደዚህ ግኑኝነት ማዘዋወሩን ከማቆሙ በፊት ደዋዩ ከ75% ጥቅም ላይ ሊውል ከሚችል ዋና ክፍል 15% ብቻ ነው የቀረው። ማመዛዘን የግንኙነት ምልክቶች መሟጠጥ (`0% left`) ማዞሪያው ሲቆም በትክክል ያረጋግጣል።
+- **ለምን JSON ጥሬ እሴቶችን ይጠብቃል፡-** የ JSON ክፍያ ጭነት ትክክለኛውን የአቅራቢውን ቅጽበታዊ ገጽ እይታ (`UsageSnapshot`) ይመልሳል ስለዚህ ውጫዊ መሳሪያዎች ከመሬት-እውነት ወደላይ ጥቅም ላይ ማዋል እና የግንኙነት ደረጃ `quotaWindowThresholds` ከአገልጋይ-ጎን ኪሳራ ማመጣጠን ውጭ ማግኘት ይችላሉ።
 
-#### የተጠቃሚ ፍልሰት መመሪያ
+#### የሸማቾች ፍልሰት መመሪያ
 
-አንድ ውጫዊ ውህደት (እንደ አርታዒ ተሰኪ ወይም የኤጀንት ቅጥያ) ቀደም ሲል የጽሑፍ መዳረሻ ነጥቡን (`NN% left`) በመተንተን የተጠቀመውን መቶኛ እንደ `100 - NN` ያሰላ ከነበረ፣ ወደ `?format=json` መሸጋገር ማለት፦
+የውጪ ውህደት (እንደ አርታዒ ተሰኪ ወይም ወኪል ቅጥያ) ከዚህ ቀደም የጽሑፍ መጨረሻ ነጥብን (`NN% left`) ከሰረዘ እና ጥቅም ላይ የዋለው መቶኛ እንደ `100 - NN` ከተሰላ ወደ `?format=json` መሰደድ ማለት ነው፡-
 
-- ጥሬ የJSON እሴቶችን ማንበብ **ትክክለኛውን የላይኛው አቅራቢ ፍጆታ** (ከላይ ባለው ምሳሌ 60% የተጠቀመ) ያሳያል።
-- ውህደቱ የጽሑፍ መዳረሻ ነጥቡ ያለውን የጥቅም ላይ ሊውል የሚችል የፍቃድ ትርጉም ማስቀጠል ከፈለገ፣ ለግንኙነት-ደረጃ ማስተካከያዎች `quotaWindowThresholds`ን በመጠቀም ውጤታማውን የቀረ መጠን ቀመር በደንበኛው በኩል ማስላት ይችላል።
+- ጥሬ JSON እሴቶችን ማንበብ ያንፀባርቃል** ትክክለኛው የወጪ ፍጆታ** (60% ከላይ ባለው ምሳሌ ውስጥ ጥቅም ላይ ውሏል).
+- ውህደቱ የጽሑፍ መጨረሻ ነጥብ ጥቅም ላይ የሚውል-አበል ትርጉምን ለመጠበቅ ከፈለገ ለግንኙነት ደረጃ መሻሮች `quotaWindowThresholds` በመጠቀም የቀረውን የቀመር ደንበኛ-ጎን መገምገም ይችላል።
 
 ---
 
@@ -1091,45 +1156,40 @@ https://api.anthropic.com/api/oauth/usage` እና የCodex `GET https://chatgpt.
 
 ## ዳሽቦርድ እና አስተዳደር
 
-የአስተዳደር መንገዶች (`/api/*` ከሕዝብ አገልግሎት ማረጋገጫ/መግቢያ በስተቀር) በመደበኛ የinference API ቁልፎች **አይፈቀዱም**። የማረጋገጫ ምስክርነት ቤተሰቦች፣ ወሰኖች እና የcurl ምሳሌዎች፦
-[የአስተዳደር ማረጋገጫ](../guides/MANAGEMENT-AUTH.md)።
+የአስተዳደር መንገዶች (`/api/*` ከህዝብ auth/login በስተቀር) ናቸው።** አይደለም** በመደበኛ ግምታዊ API ቁልፎች የተፈቀደ። የማረጋገጫ ቤተሰቦች፣ ወሰኖች እና የክርክር ምሳሌዎች [፡ የአስተዳደር ማረጋገጫ](../guides/MANAGEMENT-AUTH.md) ።
 
 ### ማረጋገጫ
 
-| የመጨረሻ ነጥብ                     | ዘዴ       | መግለጫ                                                                                                                                                                                                                                    |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | መግቢያ                                                                                                                                                                                                                                    |
-| `/api/auth/logout`            | POST     | መውጫ                                                                                                                                                                                                                                     |
-| `/api/settings/require-login` | GET/POST | የመግቢያ ሁኔታ (GET፣ ለሕዝብ ክፍት)። POST የይለፍ ቃል ያዘጋጃል / መግቢያን ያበራል ወይም ያጠፋል፦ የይለፍ ቃል ከተኖረ በኋላ ለኦፕሬተር ብቻ (የዳሽቦርድ ክፍለ ጊዜ፣ የአካባቢ CLI ወይም መግቢያ ተሰናክሎ ከሆነ — API ቁልፎች እና `oma_` ቶከኖች `403` ያገኛሉ)፤ የዳሽቦርድ ክፍለ ጊዜ የይለፍ ቃሉን ለመተካት `currentPassword` ይልካል |
+| የመጨረሻ ነጥብ                     | ዘዴ       | መግለጫ                                                                                                                                                                                                                   |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | ግባ                                                                                                                                                                                                                     |
+| `/api/auth/logout`            | POST     | ውጣ                                                                                                                                                                                                                     |
+| `/api/settings/require-login` | GET/POST | የመግባት ሁኔታ (GET፣ ይፋዊ)። POST የይለፍ ቃሉን ያዘጋጃል / መግቢያን ይቀይራል፡ ከዋኝ - አንዴ የይለፍ ቃል ካለ ብቻ (ዳሽቦርድ ክፍለ ጊዜ፣ አካባቢያዊ CLI፣ ወይም መግባት ተሰናክሏል — API ቁልፎች እና `oma_` ቶከኖች `403` ያገኛሉ)። የዳሽቦርድ ክፍለ ጊዜ የይለፍ ቃሉን ለመተካት `currentPassword` ይልካል |
 
 ### የአቅራቢ አስተዳደር
 
-| የመጨረሻ ነጥብ                               | ዘዴ                        | መግለጫ                                                                                                                       |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | አቅራቢዎችን ይዘርዝሩ / ይፍጠሩ                                                                                                       |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | አንድ አቅራቢን ያስተዳድሩ                                                                                                           |
-| `/api/providers/[id]/test`              | POST                      | የአቅራቢውን ግንኙነት ይፈትሹ                                                                                                         |
-| `/api/providers/[id]/models`            | GET                       | የአቅራቢ ሞዴሎችን ይዘርዝሩ                                                                                                          |
-| `/api/providers/validate`               | POST                      | የአቅራቢ ውቅረትን ያረጋግጡ                                                                                                          |
-| `/api/providers/bulk`                   | POST                      | ለአንድ አቅራቢ የAPI ቁልፎችን በጅምላ ያክሉ                                                                                              |
-| `/api/providers/import`                 | POST                      | ከተተነተነ CSV/JSON ፋይል የተለያዩ አቅራቢዎችን ዝርዝር ያስመጡ (#6836)፤ በእያንዳንዱ ረድፍ የከፊል-አለመሳካት ውጤቶች                                          |
-| `/api/provider-nodes*`                  | Various                   | የአቅራቢ ኖዶች አስተዳደር                                                                                                           |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | ብጁ ሞዴሎች እና በእያንዳንዱ ሞዴል ላይ የሚደረጉ መተካቶች (መጨመር፣ ማዘመን፣ መደበቅ/ማሳየት፣ መሰረዝ)                                                        |
-| `/api/provider-models/validate-and-add` | POST                      | በአስተዳደር ማረጋገጫ የሚሰራ፣ በፈቃደኝነት የሚነቃ ጥብቅ የግንኙነት ማረጋገጫ እና አቶሚክ የብጁ ሞዴል ምዝገባ፤ [የሞዴል ማረጋገጫ](../guides/MODEL-VALIDATION.md)ን ይመልከቱ |
+| የመጨረሻ ነጥብ                               | ዘዴ                        | መግለጫ                                                                                                             |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | አቅራቢዎችን ይዘርዝሩ/ፍጠር                                                                                                |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | አቅራቢን ያስተዳድሩ                                                                                                     |
+| `/api/providers/[id]/test`              | POST                      | የሙከራ አቅራቢ ግንኙነት                                                                                                  |
+| `/api/providers/[id]/models`            | GET                       | የዝርዝር አቅራቢ ሞዴሎች                                                                                                  |
+| `/api/providers/validate`               | POST                      | የአቅራቢውን ውቅረት ያረጋግጡ                                                                                               |
+| `/api/providers/bulk`                   | POST                      | ለ ONE አቅራቢ የጅምላ አክል API ቁልፎች                                                                                     |
+| `/api/providers/import`                 | POST                      | የተለያየ አቅራቢ LIST ከተተነተነ CSV/JSON ፋይል (#6836) አስመጣ; በየረድፉ ከፊል-ውድቀት ውጤቶች                                            |
+| `/api/provider-nodes*`                  | የተለያዩ                     | የአቅራቢ መስቀለኛ መንገድ አስተዳደር                                                                                          |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | ብጁ ሞዴሎች እና በአንድ ሞዴል መሻር (ማከል፣ ማዘመን፣ hide/show፣ ሰርዝ)                                                              |
+| `/api/provider-models/validate-and-add` | POST                      | አስተዳደር-የተረጋገጠ፣ መርጠው ይግቡ ጥብቅ-ግንኙነት ማረጋገጫ እና የአቶሚክ ብጁ-ሞዴል ምዝገባ; [የሞዴል ማረጋገጫን](../guides/MODEL-VALIDATION.md) ይመልከቱ |
 
-ለተመሳሰሉ/ከውጭ ለመጡ ሞዴሎች፣ `PUT /api/provider-models` `provider`፣ `modelId` እና
-`maxOutputTokenOverride` ይቀበላል፦ አዎንታዊ ኢንቲጀር ከተዘጋጀ በእጅ የውጤት-ቶከን ገደብን ያስቀምጣል፣ `null`
-ደግሞ ነባሪውን ለመመለስ ያጸዳዋል። `GET /api/provider-models?provider=<provider>` እነዚህን እሴቶች
-በ`modelOutputOverrides` ውስጥ ይመልሳል፤ ይህም ብጁ-ሞዴል ረድፍ የሌላቸውን ሞዴሎችም ያካትታል። መተካቱ
-የruntime `max_output_tokens` አቅምን ይጠቀማል እና አንድ ሞዴል እንደገና ሲመሳሰል ይጠበቃል። የOpenAI-compatible
-አቅራቢ ገጽ ተመሳሳይ የማስተካከያ/የማጽዳት መቆጣጠሪያዎችን ያቀርባል እና ግልጽ የvision ድጋፍ ያላቸውን ሞዴሎች ምልክት ያደርጋል።
+ለ Google AI ስቱዲዮ (`gemini`)፣ በእጅ የሚሰራ ብጁ የሞዴል ስም በ `GET /v1/models` ውስጥ ባለው ተዛማጅ ሞዴል ላይ የማሳያ መለያውን የሚለውጠው የነቃ የግኝት ካታሎግ አስቀድሞ ሲያስተዋውቅ ነው። መለያ ማከል የጎደለውን ሞዴል አያትምም ወይም ያሉትን የመጨረሻ ነጥቦቹን ወይም የማስመሰያ ገደቦችን አይቀይርም።
 
-ተኳሃኝ በሆነ የአቅራቢ ኖድ ላይ፣ የመጻፊያ መንገዶቹ (`POST`፣ `PUT`፣ `PATCH`፣ `DELETE` እና
-`/api/provider-models/validate-and-add`) የሞዴል መታወቂያውን እንደ ንጹህ የupstream መታወቂያ ያስቀምጣሉ፦ ከቅድመ-ቅጥያ ያለው ዝርዝር የተለጠፈ መታወቂያ ከሆነ፣ ከኖዱ የራሱ ቅድመ-ቅጥያ የሚጀምሩ ተደራራቢ ቅድመ-ቅጥያዎች ይዋሃዳሉ፣ እና ምላሾች የተቀመጠውን መታወቂያ ይመልሳሉ። የቀኖናዊ አቅራቢዎች የስላሽ ያላቸው መታወቂያዎች (ለምሳሌ `nvidia/nemotron-…`) ሳይቀየሩ ይቀመጣሉ። `/v1/models` በፍጹም ተደራራቢ `<prefix>/<prefix>/<model>` መታወቂያ አያወጣም።
+ለ synced/imported ሞዴሎች፣ `PUT /api/provider-models` `provider`፣ `modelId` እና `maxOutputTokenOverride` ይቀበላል፡ አዎንታዊ ኢንቲጀር በእጅ የውጤት ማስመሰያ ካፕ ያዘጋጃል እና `null` ነባሪውን ወደነበረበት ለመመለስ ያጸዳዋል። `GET /api/provider-models?provider=<provider>` እነዚህን እሴቶች በ `modelOutputOverrides` ይመልሳል፣ ያለ ብጁ-ሞዴል ረድፍ ሞዴሎችን ጨምሮ። መሻሩ የሩጫ ጊዜ `max_output_tokens` ችሎታን ይጠቀማል እና ከሞዴል ዳግም ማመሳሰል ተርፏል። ከOpenAI ጋር ተኳሃኝ የሆነው የአቅራቢ ገጽ ተመሳሳይ edit/clear መቆጣጠሪያዎችን ያቀርባል እና ሞዴሎችን በግልፅ የእይታ ድጋፍ ምልክት ያደርጋል።
 
-ብጁ Chat Completions ኖዶች ግልጽ የማመዛዘን መተው ምርጫዎችን ከላይኛው backend ጋር እንዲስማሙ ያደርጋሉ። የግንኙነት ሙከራ በተሳካ ሁኔታ ሲጠናቀቅ፣ የ`/models` መዝገባቸው ከሚከተሉት የታወቁ `owned_by` እሴቶች አንዱን ላረጋገጠ እያንዳንዱ ትክክለኛ የሞዴል ID የውይይት-አብነት መቆጣጠሪያዎችን በራስ-ሰር ይመርጣል፦ `vllm`፣ `sglang` ወይም `llamacpp`። ግልጽ የOpenAI-ተኳሃኝ ማሸጊያዎች ዋናውን የሞዴል መዝገብ በተከታታይ በተደራረበ `openai` ነገር ውስጥ ሊጠብቁ ይችላሉ፤ ማወቂያው እስከ ሦስት እንዲህ ያሉ ሽፋኖችን ይከተላል። የባለቤትነት መረጃቸው የጎደለ፣ ያልታወቀ ወይም የሚጋጭ ሞዴሎች መደበኛውን የOpenAI ባህሪ ይጠብቃሉ። ማወቂያው አስቀድሞ ያለውን የካታሎግ ጥያቄ እንደገና ይጠቀማል፣ ምንም የማጠናቀቂያ ቶከኖችን አያመነጭም፣ እና የግንኙነት መድረሻው ሲቀየር ውድቅ ይደረጋል።
+በተኳሃኝ የአቅራቢ መስቀለኛ መንገድ፣ የመፃፍ ዱካዎች (`POST`፣ `PUT`፣ `PATCH`፣ `DELETE` እና `/api/provider-models/validate-and-add`) የሞዴል መታወቂያውን እንደ ባዶ ወደላይ መታወቂያ ያከማቻል፡ ከቅድመ ቅጥያ ዝርዝር ውስጥ የተለጠፈ መታወቂያ የራሱ የመስቀለኛ መንገድ ቅድመ ቅጥያ ማንኛውም መሪ ቁልል ወድቋል፣ እና ምላሾች የተከማቸ መታወቂያውን ያስተጋባሉ። ቀኖናዊ አቅራቢዎች የተቆራረጡ መታወቂያዎች (ለምሳሌ `nvidia/nemotron-…`) በቃላት ተቀምጠዋል። `/v1/models` የተቆለለ `<prefix>/<prefix>/<model>` መታወቂያ በጭራሽ አያወጣም።
 
-ይህን ባህሪ ያንን ሜታዳታ ለማያቀርብ backend ላይ ለመወሰን፣ አስቀድሞ ያለውን ከፊል የአቅራቢ ማዘመኛ API ይጠቀሙ፦
+Custom Chat Completions nodes adapt explicit reasoning opt-outs to the upstream backend. A successful connection test automatically selects chat-template controls for each exact model ID whose `/models` entry proves a recognized `owned_by` value: `vllm`, `sglang`, or `llamacpp`. Transparent OpenAI-compatible wrappers may preserve the original model entry inside a nested `openai` object; detection follows up to three such envelopes. Models with missing, unknown, or conflicting ownership keep ordinary OpenAI behavior. Detection reuses the existing catalog request, generates no completion tokens, and is invalidated when the connection endpoint changes.
+
+ያንን ሜታዳታ ለማያጋልጥ የጀርባውን ባህሪ ለመሰካት ነባሩን ከፊል አቅራቢ ማዘመን API ይጠቀሙ
 
 ```json
 {
@@ -1139,91 +1199,91 @@ https://api.anthropic.com/api/oauth/usage` እና የCodex `GET https://chatgpt.
 }
 ```
 
-ይህን አካል ከ`PUT /api/providers/<connection-id>` ጋር ይላኩ። በዚያ ግንኙነት ላይ፣ `none` የሆነ ግልጽ የማመዛዘን ጥረት እንደ `chat_template_kwargs.thinking=false` እና `chat_template_kwargs.enable_thinking=false` ይላካል። ግልጽ የአገር-በቀል አብነት እሴቶች ሥልጣናቸውን ይጠብቃሉ፣ ከአገልጋይ በኩል ያለ የማመዛዘን ደንብ የተወሰነ ጥረትን ካስገደደ በስተቀር። ይህ ቅንብር የሚተገበረው ብጁ የOpenAI-ተኳሃኝ ግንኙነት የChat Completions አካልን ሲያስተላልፍ ብቻ ነው፤ የResponses ጥያቄዎች እና መደበኛ አቅራቢዎች የአገር-በቀል የጥያቄ ቅርጻቸውን ይጠብቃሉ። መደበኛውን የOpenAI `reasoning_effort` ማስተላለፍ በግድ ለመጠቀም `reasoningControl`ን ወደ `openai` ያቀናብሩ፣ ወይም ራስ-ሰር ማወቂያን ለመጠቀም ያስወግዱት/ወደ `null` ያቀናብሩት።
+ያንን አካል `PUT /api/providers/<connection-id>` ላክ። በዚያ ግንኙነት ላይ፣ `none` ግልጽ የማመዛዘን ጥረት እንደ `chat_template_kwargs.thinking=false` እና `chat_template_kwargs.enable_thinking=false` ይላካል። የአገልጋይ-ጎን የማመዛዘን ህግ ጥረት ካላስገደደ በስተቀር ግልጽ የሆኑ ቤተኛ አብነት እሴቶች ስልጣን ይቆያሉ። ቅንብሩ ተግባራዊ የሚሆነው ብጁ የOpenAI ተኳሃኝ ግንኙነት የውይይት ማጠናቀቂያ አካልን ሲልክ ብቻ ነው። የምላሾች ጥያቄዎች እና ተራ አቅራቢዎች ቤተኛ ጥያቄያቸውን ቅርፅ ይይዛሉ። ተራውን OpenAI `reasoning_effort` ማለፊያን ለማስገደድ `reasoningControl` ወደ `openai` ያቀናብሩ፣ ወይም አውቶማቲክ ማወቂያን ለመጠቀም it/set ወደ `null` ያስወግዱት።
 
-የClaude Code ራስ-ሰር ሁነታ ክላሲፋየር ጥያቄዎች ግልጽ የማመዛዘን መቆጣጠሪያዎች ከሌሏቸው የአገር-በቀል ማሰብን በነባሪ እንደተሰናከለ ይወስናሉ። ማወቂያው የሚጠቀመው በClaude-ቅርጽ ጥያቄዎች ውስጥ ያለውን የክላሲፋየሩን የስርዓት ምልክት ነው፤ የሞዴል ስሞችን ወይም የማጠናቀቂያ ገደቦችን አይጠቀምም። ግልጽ የአካል መቆጣጠሪያዎች፣ የሚደገፉ የጥረት/የማሰብ ራስጌዎች፣ የማዞሪያ ደንቦች እና የተፈታ የሞዴል ጥረት ያላቸውን ነባር ቅድሚያዎች ይጠብቃሉ። ሁለቱም የክላሲፋየር ደረጃዎች ጥያቄዎቻቸውን፣ የማጠናቀቂያ ገደቦቻቸውን፣ የማቆሚያ ቅደም ተከተሎቻቸውን እና እውነተኛ የላይኛው upstream የፈቃድ ውሳኔዎቻቸውን ይጠብቃሉ፤ ሁለተኛው ደረጃ አሁንም የጠየቀውን የሚታይ ማመዛዘን እንደ መደበኛ ጽሑፍ ሊያመነጭ ይችላል።
+Claude ኮድ ራስ-ሞድ ክላሲፋየር ምንም ግልጽ የማመዛዘን ቁጥጥር በማይኖርበት ጊዜ ነባሪ ቤተኛ አስተሳሰብ እንዲሰናከል ይጠይቃል። ማወቂያ የክላዉድ-ቅርጸት ጥያቄዎች ላይ የክላሲፋየር ሲስተም ማርከርን እንጂ የሞዴል ስሞችን ወይም የማጠናቀቂያ ገደቦችን አይጠቀምም። ግልጽ የሰውነት ቁጥጥሮች፣ የሚደገፉ effort/thinking ራስጌዎች፣ የማዞሪያ ህጎች እና የተፈቱ የሞዴል ጥረቶች የነባር ቅድሚያቸውን ይጠብቃሉ። ሁለቱም የክላሲፋየር ደረጃዎች ጥያቄዎቻቸውን፣ የማጠናቀቂያ ገደቦቻቸውን፣ የማቆሚያ ቅደም ተከተሎችን እና እውነተኛ የወራጅ ፈቃዶችን ውሳኔዎች ያቆያሉ። ሁለተኛው ደረጃ አሁንም የተጠየቀውን የሚታይ ምክንያት እንደ ተራ ጽሑፍ ሊያቀርብ ይችላል።
 
-### የOAuth ፍሰቶች
+### OAuth ፍሰቶች
 
-| Endpoint                         | Method  | Description           |
-| -------------------------------- | ------- | --------------------- |
-| `/api/oauth/[provider]/[action]` | Various | ከአቅራቢው ጋር የተያያዘ OAuth |
+| የመጨረሻ ነጥብ                        | ዘዴ    | መግለጫ           |
+| -------------------------------- | ----- | -------------- |
+| `/api/oauth/[provider]/[action]` | የተለያዩ | አቅራቢ-ተኮር OAuth |
 
-### ማዞሪያ እና ውቅር
+### ማዘዋወር እና ማዋቀር
 
-| Endpoint              | Method   | Description                |
-| --------------------- | -------- | -------------------------- |
-| `/api/models`         | GET/PUT  | የሞዴሎች ዝርዝር / የተለዋጭ ስም ማዘመኛ |
-| `/api/models/alias`   | GET/POST | የሞዴል ተለዋጭ ስሞች              |
-| `/api/models/catalog` | GET      | ሁሉም ሞዴሎች በአቅራቢ + ዓይነት      |
-| `/api/combos*`        | Various  | የኮምቦ አስተዳደር                |
-| `/api/keys*`          | Various  | የAPI ቁልፍ አስተዳደር            |
-| `/api/pricing`        | GET      | የሞዴል ዋጋ                    |
+| የመጨረሻ ነጥብ             | ዘዴ       | መግለጫ                     |
+| --------------------- | -------- | ------------------------ |
+| `/api/models`         | GET/PUT  | የሞዴል ዝርዝር / ተለዋጭ ስም ማዘመን |
+| `/api/models/alias`   | GET/POST | የሞዴል ቅጽል ስሞች             |
+| `/api/models/catalog` | GET      | ሁሉም ሞዴሎች በአቅራቢ + አይነት    |
+| `/api/combos*`        | የተለያዩ    | ጥምር አስተዳደር               |
+| `/api/keys*`          | የተለያዩ    | API ቁልፍ አስተዳደር           |
+| `/api/pricing`        | GET      | የሞዴል ዋጋ                  |
 
-#### የሞዴል ገደብ ምንጭ
+#### ሞዴል ገደብ provenance
 
-`GET /api/models?withLimits=1` (እንዲሁም `true`፤ `0`/`false` ወይም እሱን መተው ነባሪውን የpayload ቅርጽ እንዳለ ያስቀራል) በእያንዳንዱ የሞዴል ረድፍ ላይ `contextWindow`፣ `maxInputTokens`፣ `maxOutputTokens` እና `capsSource` ነገርን ይጨምራል። `capsSource` እያንዳንዱን ገደብ ያቀረበውን ደንብ ይጠቁማል፤ ስለዚህ ያልተጠበቀ ገደብ (ለምሳሌ በ1M ሞዴል ላይ 128k) ወደ ምንጩ ሊከተል ይችላል። የተፈቱት እሴቶች ማዞሪያው የሚጠቀምባቸው እነዚያው እሴቶች ናቸው፤ ባንዲራው መስኮችን ብቻ ይጨምራል እንጂ ምንም እሴት አይቀይርም። ሌላ ማንኛውም `withLimits` እሴት በ`400` ውድቅ ይደረጋል።
+`GET /api/models?withLimits=1` (እንዲሁም `true`፤ `0`/`false` ወይም መተው ነባሪው የክፍያ ጭነት እንዳይቀየር ያደርገዋል) `contextWindow`, `maxInputTokens`, `maxOutputTokens` እና `capsSource` ነገር በእያንዳንዱ ሞዴል ረድፍ ላይ ይጨምራል። `capsSource` እያንዳንዱን ገደብ የሚያቀርበውን ህግ ይሰይማል፣ ስለዚህ የሚገርም ገደብ (ለምሳሌ 128k በ 1M ሞዴል) ወደ አመጣጡ ሊመጣ ይችላል። የተፈቱት ዋጋዎች የማዞሪያ አጠቃቀሞች ተመሳሳይ ናቸው; ባንዲራ መስኮችን ብቻ ይጨምራል እና ምንም እሴት አይለውጥም. ሌላ ማንኛውም `withLimits` ዋጋ በ `400` ውድቅ ተደርጓል።
 
-| `capsSource` value                           | Origin                                                  |
-| -------------------------------------------- | ------------------------------------------------------- |
-| `override:context`                           | የተቀመጠ የአውድ-መስኮት መሻር (`model_context_overrides`)         |
-| `override:max_input` / `override:max_output` | የተቀመጠ `max_input_tokens` / `max_output_tokens` የችሎታ መሻር |
-| `static-authoritative:<provider>/<model>`    | የማይለዋወጥ ባለሥልጣን የአውድ-መስኮት ሰንጠረዥ                          |
-| `synced:<provider>/<model>`                  | ከmodels.dev የተመሳሰለ የችሎታ ረድፍ                             |
-| `registry:<provider>/<model>`                | የአቅራቢ መዝገብ ግቤት                                          |
-| `spec:<model>`                               | የማይለዋወጥ የሞዴል ዝርዝር                                       |
-| `effort-base:` prefix                        | ከጥረት-ቅጥያ ያለው ተለዋጭ የመሠረት ሞዴል የተወሰደ ረድፍ                   |
-| `none`                                       | ምንም ምንጭ ገደቡን አያውጅም (እሴቱ `null` ነው)                      |
+| `capsSource` ዋጋ                              | መነሻ                                                   |
+| -------------------------------------------- | ----------------------------------------------------- |
+| `override:context`                           | የቀጠለ አውድ-መስኮት መሻር (`model_context_overrides`)         |
+| `override:max_input` / `override:max_output` | የቀጠለ `max_input_tokens` / `max_output_tokens` ችሎታ መሻር |
+| `static-authoritative:<provider>/<model>`    | የማይንቀሳቀስ ባለሥልጣን አውድ-የመስኮት ሠንጠረዥ                       |
+| `synced:<provider>/<model>`                  | model.dev የተመሳሰለ ችሎታ ረድፍ                              |
+| `registry:<provider>/<model>`                | የአቅራቢ መዝገብ ቤት መግቢያ                                    |
+| `spec:<model>`                               | የማይንቀሳቀስ ሞዴል ዝርዝር                                     |
+| `effort-base:` ቅድመ ቅጥያ                       | ረድፍ በጥረት ቅጥያ ከተለዋዋጭ መሰረታዊ ሞዴል ተበድሯል።                  |
+| `none`                                       | ገደቡን የሚገልጽ ምንጭ የለም (እሴቱ `null` ነው)                    |
 
-ትግበራ፦ `src/lib/modelCapabilities.ts` ውስጥ `getResolvedModelCapabilitiesWithLimitSources()`
-እና በ`src/lib/modelCapabilityLimits.ts` ውስጥ ያሉት የቅድሚያ ሰንሰለቶች።
+አተገባበር `getResolvedModelCapabilitiesWithLimitSources()` በ `src/lib/modelCapabilities.ts` እና የቅድሚያ ሰንሰለቶች በ `src/lib/modelCapabilityLimits.ts`.
 
 ### አጠቃቀም እና ትንታኔ
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                |
-| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | የአጠቃቀም ታሪክ                                                                                                                                                                                                                                                 |
-| `/api/usage/logs`                | GET             | የአጠቃቀም ሎጎች                                                                                                                                                                                                                                                 |
-| `/api/usage/request-logs`        | GET             | በጥያቄ ደረጃ ያሉ ሎጎች                                                                                                                                                                                                                                            |
-| `/api/usage/[connectionId]`      | GET             | በግንኙነት የተለየ አጠቃቀም                                                                                                                                                                                                                                          |
-| `/api/usage/token-limits`        | GET/POST/DELETE | ለእያንዳንዱ API ቁልፍ የቶከን ገደብ በጀቶች                                                                                                                                                                                                                              |
-| `/api/usage/model-latency-stats` | GET             | በአቅራቢ/ሞዴል የተለያየ በተከታታይ የሚሰበሰብ የመዘግየት አጠቃላይ መረጃ (አማካይ/p50/p95/p99፣ የስኬት መጠን)፤ ማጣሪያዎች፦ `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                       |
-| `/api/usage/cache-health`        | GET             | በ`call_logs` ላይ የተመሠረተ የፕሮምፕት መሸጎጫ ጤና ማጠቃለያ — የመጻፍ/የማንበብ ሬሾ፣ የp50/p90/p99 የመጻፍ መጠን ስርጭት፣ የከባድ መጻፍ ትኩረት፣ በሞዴል የተከፋፈለ መረጃ እና `healthy`/`degraded`/`thrash`/`no-data` ውሳኔ፤ የጥያቄ መለኪያዎች `range` (`1h`\|`24h`\|`7d`\|`30d`፣ ነባሪው `24h`) እና አማራጭ `model` (#8827) |
+| የመጨረሻ ነጥብ                        | ዘዴ              | መግለጫ                                                                                                                                                                                                                                              |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | የአጠቃቀም ታሪክ                                                                                                                                                                                                                                        |
+| `/api/usage/logs`                | GET             | የአጠቃቀም ምዝግብ ማስታወሻዎች                                                                                                                                                                                                                               |
+| `/api/usage/request-logs`        | GET             | የጥያቄ ደረጃ ምዝግብ ማስታወሻዎች                                                                                                                                                                                                                             |
+| `/api/usage/[connectionId]`      | GET             | በግንኙነት አጠቃቀም                                                                                                                                                                                                                                      |
+| `/api/usage/token-limits`        | GET/POST/DELETE | በኤፒአይ-ቁልፍ ማስመሰያ ገደብ በጀቶች                                                                                                                                                                                                                          |
+| `/api/usage/model-latency-stats` | GET             | ሮሊንግ per-provider/model መዘግየት ድምር (avg/p50/p95/p99, የስኬት መጠን); ማጣሪያዎች: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                            |
+| `/api/usage/cache-health`        | GET             | ፈጣን-መሸጎጫ የጤና ማጠቃለያ በ `call_logs` — write/read ሬሾ፣ p50/p90/p99 የመፃፍ መጠን ስርጭት፣ የከባድ ፅሁፍ ትኩረት፣ በአንድ ሞዴል መከፋፈል እና የ `healthy`/`degraded`/`thrash`/`no-data` ፍርድ; መጠይቅ params `range` (`1h`\| `24h`\| `7d`\| `30d`፣ ነባሪ `24h`) እና አማራጭ `model` (#8827) |
 
-### የAPI ቁልፍ ፈቃዶች
+### API ቁልፍ ፍቃዶች
 
-`PATCH /api/keys/{id}` የነባር ቁልፍ ፈቃዶችን ያዘምናል። እንደማንኛውም `/api/keys*` መንገድ፣ የአስተዳደር ፈቃድ ያስፈልገዋል ( [የአስተዳደር ማረጋገጫ](../guides/MANAGEMENT-AUTH.md)ን ይመልከቱ)፤ የመገመቻ ቁልፍ አይደለም። ሊቀይሯቸው የሚፈልጓቸውን መስኮች ብቻ ይላኩ፤ ከእነዚህ ውስጥ አንዳቸውም የሌሉበት ጥያቄ `No valid fields to update` በሚል ውድቅ ይደረጋል። የሚቀበላቸው መስኮች በ`src/shared/validation/schemas/keys.ts` ውስጥ ባለው `updateKeyPermissionsSchema` ይገለጻሉ።
+`PATCH /api/keys/{id}` ነባር የቁልፍ ፈቃዶችን ያዘምናል። እንደ እያንዳንዱ `/api/keys*` መንገድ የአስተዳደር ፈቃድ ያስፈልገዋል ( [የአስተዳደር ማረጋገጫን](../guides/MANAGEMENT-AUTH.md) ይመልከቱ) እንጂ የማጣቀሻ ቁልፍ አይደለም። መለወጥ የሚፈልጉትን መስኮች ብቻ ይላኩ; ከአንዳቸውም ጋር የቀረበ ጥያቄ በ `No valid fields to update` ውድቅ ይደረጋል. ተቀባይነት ያላቸው መስኮች በ `updateKeyPermissionsSchema` በ `src/shared/validation/schemas/keys.ts` ውስጥ ይገለፃሉ.
 
-| መስክ                                         | አይነት                                                        | ማስታወሻ                                                                                                      |
-| ------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `name`                                      | ሕብረቁምፊ፣ 1-200 ቁምፊዎች                                         |                                                                                                            |
-| `isActive`                                  | ቡሊያን                                                        |                                                                                                            |
-| `isBanned`                                  | ቡሊያን                                                        |                                                                                                            |
-| `expiresAt`                                 | ISO 8601 የቀን እና ሰዓት ወይም `null`                              | `null` የማብቂያ ጊዜውን ያጠፋል                                                                                     |
-| `modelAccessMode`                           | `all` \| `restricted`                                       | ሁነታው `all` ሲሆን `allowedModels` ባዶ መሆን አለበት                                                                 |
-| `allowedModels`, `blockedModels`            | እስከ 1000 የሚደርሱ የሕብረቁምፊዎች ድርድር                               |                                                                                                            |
-| `allowedCombos`                             | እስከ 500 የሚደርሱ የሕብረቁምፊዎች ድርድር                                | ቁልፉ ሊጠራቸው የሚችላቸውን combos ይወስናል፤ ቀጥተኛ ሞዴሎች በ`modelAccessMode` / `allowedModels` ይተዳደራሉ                      |
-| `connectionAccessMode`                      | `all` \| `restricted`                                       | `restricted` ሲሆን `allowedConnections` ባዶ መሆን የለበትም፣ `all` ሲሆን ግን ባዶ መሆን አለበት                               |
-| `allowedConnections`                        | እስከ 100 የሚደርሱ UUIDዎች ድርድር                                   |                                                                                                            |
-| `allowAutoCombos`                           | ቡሊያን                                                        | `false` በዚህ ቁልፍ `auto/*` ሞዴሎች የሚጠይቁ ጥያቄዎችን ውድቅ ያደርጋል፤ ይህን ቅንብር በጭራሽ ያላስቀመጡ ቁልፎች ይፈቀድላቸዋል                   |
-| `catalogScope`                              | `all` \| `combos` \| `models`                               | `GET /v1/models` ለዚህ ቁልፍ ምን እንደሚዘረዝር ይወስናል (combos ብቻ፣ models ብቻ ወይም ሁለቱም)፤ ቁልፉ ሊጠራው የሚችለውን ነገር አይቀይርም     |
-| `forcedModel`                               | እስከ 300 ቁምፊዎች የሚሆን ሕብረቁምፊ ወይም `null`                        | የውይይት ጥያቄዎችን ወደዚህ ሞዴል/combo ይመራል፣ ከ`X-Route-Model` እና `body.model` በላይ ቅድሚያ ይኖረዋል፤ የቁልፉ ገደቦች አሁንም ተፈጻሚ ናቸው |
-| `noLog`, `autoResolve`                      | ቡሊያን                                                        |                                                                                                            |
-| `throttleDelayMs`                           | ኢንቲጀር፣ 0-300000                                             |                                                                                                            |
-| `maxSessions`                               | ኢንቲጀር፣ 0-10000                                              |                                                                                                            |
-| `rateLimits`                                | የ`{ limit, window }` ድርድር (አዎንታዊ ኢንቲጀሮች፣ እስከ 50) ወይም `null` | `null` ገደቦቹን ያጠፋል                                                                                          |
-| `accessSchedule`                            | የጊዜ ሰሌዳ ነገር ወይም `null`                                      | `null` የጊዜ ሰሌዳውን ያጠፋል                                                                                      |
-| `scopes`                                    | እስከ 32 የሚደርሱ የሕብረቁምፊዎች ድርድር                                 |                                                                                                            |
-| `allowedEndpoints`                          | እስከ 20 የሚደርሱ የሕብረቁምፊዎች ድርድር                                 |                                                                                                            |
-| `streamDefaultMode`                         | `legacy` \| `json`                                          |                                                                                                            |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                        | [በእያንዳንዱ ቁልፍ የመሸጎጫ ማለፊያ](#per-key-cache-bypass) ይመልከቱ                                                      |
-| `compressionEnabled`                        | ቡሊያን                                                        |                                                                                                            |
-| `codexServiceMode`                          | ከCodex የአገልግሎት ሁነታዎች አንዱ                                    |                                                                                                            |
-| `disableNonPublicModels`                    | boolean                                                     |                                                                                                            |
-| `allowUsageCommand`                         | boolean                                                     |                                                                                                            |
-| `usageLimitEnabled`                         | boolean                                                     |                                                                                                            |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                       |                                                                                                            |
-| `chaosModeEnabled`                          | boolean                                                     |                                                                                                            |
+| መስክ                                         | ዓይነት                                                      | ማስታወሻዎች                                                                                                                                                                                                  |
+| ------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | ሕብረቁምፊ, 1-200 ቻርልስ                                        |                                                                                                                                                                                                          |
+| `isActive`                                  | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `isBanned`                                  | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `expiresAt`                                 | ISO 8601 የቀን ወይም `null`                                   | `null` ጊዜው የሚያበቃበትን ጊዜ ያጸዳል።                                                                                                                                                                             |
+| `modelAccessMode`                           | `all` \| `restricted`                                     | ሞዱ `all` ሲሆን `allowedModels` ባዶ መሆን አለበት።                                                                                                                                                                |
+| `allowedModels`, `blockedModels`            | የሕብረቁምፊዎች ድርድር፣ እስከ 1000                                  |                                                                                                                                                                                                          |
+| `allowedCombos`                             | የሕብረቁምፊዎች ድርድር፣ እስከ 500                                   | ቁልፉ የሚጠራው በሮች የትኞቹ ናቸው; ቀጥተኛ ሞዴሎች የሚተዳደሩት በ `modelAccessMode` / `allowedModels` ነው። ከውይይት መጨረሻ ነጥቦች ውጪ፣ ከሞዴል ወደ ጥምር ካርታ ስራ ሞዴልን ከ `allowedModels` ነፃ አያደርገውም።                                            |
+| `connectionAccessMode`                      | `all` \| `restricted`                                     | `allowedConnections` በ `restricted` ጊዜ ባዶ ያልሆነ እና `all` በሚሆንበት ጊዜ ባዶ መሆን አለበት።                                                                                                                           |
+| `allowedConnections`                        | UUIDs ድርድር፣ እስከ 100                                       |                                                                                                                                                                                                          |
+| `allowAutoCombos`                           | ቡሊያን                                                      | `false` በዚህ ቁልፍ ለ `auto/*` ሞዴሎች ጥያቄዎችን ውድቅ ያደርጋል; በጭራሽ የማያስቀምጡት ቁልፎች ተፈቅደዋል                                                                                                                              |
+| `catalogScope`                              | `all` \| `combos` \| `models`                             | `GET /v1/models` ለዚህ ቁልፍ ምን ይዘረዝራል (ኮምቦስ ብቻ፣ ሞዴሎች ብቻ ወይም ሁለቱም)። ቁልፉ የሚጠራውን አይለውጥም                                                                                                                        |
+| `forcedModel`                               | ሕብረቁምፊ እስከ 300 ቻርች፣ ወይም `null`                            | ወደዚህ model/combo፣ ከ `X-Route-Model` እና `body.model` በላይ የውይይት ጥያቄዎችን መንገዶች ; የቁልፉ ገደቦች አሁንም ተፈጻሚ ይሆናሉ                                                                                                    |
+| `noLog`, `autoResolve`                      | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `throttleDelayMs`                           | ኢንቲጀር, 0-300000                                           |                                                                                                                                                                                                          |
+| `maxSessions`                               | ኢንቲጀር, 0-10000                                            |                                                                                                                                                                                                          |
+| `rateLimits`                                | `{ limit, window }` ድርድር (አዎንታዊ ኢንቲጀር፣ እስከ 50) ወይም `null` | `null` ገደቦችን ያጸዳል።                                                                                                                                                                                       |
+| `accessSchedule`                            | ነገር ወይም `null` መርሐግብር                                     | `null` የጊዜ ሰሌዳውን ያጸዳል                                                                                                                                                                                    |
+| `scopes`                                    | የሕብረቁምፊዎች ድርድር፣ እስከ 32 ድረስ                                |                                                                                                                                                                                                          |
+| `allowedEndpoints`                          | የሕብረቁምፊዎች ድርድር፣ እስከ 20 ድረስ                                |                                                                                                                                                                                                          |
+| `streamDefaultMode`                         | `legacy` \| `json`                                        |                                                                                                                                                                                                          |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                      | [የፐር-ቁልፍ መሸጎጫ ማለፊያ](#per-key-cache-bypass) ይመልከቱ                                                                                                                                                         |
+| `compressionEnabled`                        | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `codexServiceMode`                          | ከ Codex አገልግሎት ሁነታዎች አንዱ                                  |                                                                                                                                                                                                          |
+| `disableNonPublicModels`                    | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `allowUsageCommand`                         | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `usageLimitEnabled`                         | ቡሊያን                                                      |                                                                                                                                                                                                          |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | ቁጥር >= 0 ወይም `null`                                       |                                                                                                                                                                                                          |
+| `fiveHourUsageLimitUsd`                     | ቁጥር >= 0 ወይም `null`                                       | የ5-ሰዓት USD በጀት ማሽከርከር፣ እንደ ዕለታዊ እና ሳምንታዊ ገደቦች (`usageLimitEnabled`፣ `UNPRICED_USAGE_BUDGET_POLICY`) ተፈጻሚ ነው። `retry-after` በመስኮቱ ውስጥ በጣም የቆየው ወጪ የሚያረጅበት ሲሆን ይህም ቁልፉን ከገደቡ በላይ ሊተው የሚችለው አሁንም እንደታገደ ነው። |
+| `chaosModeEnabled`                          | ቡሊያን                                                      |                                                                                                                                                                                                          |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1234,164 +1294,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### ቅንብሮች
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                              |
-| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | አጠቃላይ ቅንብሮች። የደህንነት-መመሪያ ቁልፎች (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` እና የኦፕሬተር ማረጋገጫ ይፈልጋሉ — API ቁልፎች እና `oma_` ቶከኖች `403` ያገኛሉ፤ እያንዳንዱ ለውጥ የ`admin` access-token scope ይፈልጋል |
-| `/api/settings/proxy`                 | GET/PUT       | የኔትወርክ ፕሮክሲ ውቅር                                                                                                                                                                                                                          |
-| `/api/settings/proxy/test`            | POST          | የፕሮክሲ ግንኙነትን ይፈትሹ                                                                                                                                                                                                                        |
-| `/api/settings/ip-filter`             | GET/PUT       | የIP የመፍቀጃ ዝርዝር/የማገጃ ዝርዝር                                                                                                                                                                                                                 |
-| `/api/settings/thinking-budget`       | GET/PUT       | የአስተሳሰብ/ምክንያታዊነት **request** እንደገና መጻፊያ ሁነታ (passthrough / auto-strip / custom / adaptive)። ከcompression ነፃ ነው። [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ይመልከቱ።                                                                |
-| `/api/settings/system-prompt`         | GET/PUT       | አለም አቀፍ የስርዓት ጥያቄ                                                                                                                                                                                                                        |
-| `/api/settings/compression`           | GET/PUT       | አለም አቀፍ የመጭመቂያ ውቅር                                                                                                                                                                                                                       |
-| `/api/settings/purge-request-history` | POST          | የጥያቄ መዝገብ ረድፎችን እና የአካባቢ የጥሪ-መዝገብ ቅርሶችን ያጽዱ                                                                                                                                                                                              |
+| የመጨረሻ ነጥብ                             | ዘዴ            | መግለጫ                                                                                                                                                                                                                                          |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | አጠቃላይ ቅንብሮች. የደህንነት ፖሊሲ ቁልፎች (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` እና የኦፕሬተር ምስክርነት — API ቁልፎች እና `oma_` ማስመሰያዎች `403` ማግኘት ያስፈልጋቸዋል; እያንዳንዱ ሚውቴሽን የ `admin` መዳረሻ-ቶከን ስፋት ያስፈልገዋል |
+| `/api/settings/proxy`                 | GET/PUT       | የአውታረ መረብ ተኪ ውቅር                                                                                                                                                                                                                              |
+| `/api/settings/proxy/test`            | POST          | የተኪ ግንኙነትን ይሞክሩ                                                                                                                                                                                                                               |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                        |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** ጥያቄ** ሁነታን እንደገና መፃፍ (ማለፊያ / ራስ-ሰርፕ / ብጁ / አስማሚ)። ከጨመቅ ነጻ. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ተመልከት.                                                                                                     |
+| `/api/settings/system-prompt`         | GET/PUT       | የአለምአቀፍ ስርዓት ጥያቄ                                                                                                                                                                                                                              |
+| `/api/settings/compression`           | GET/PUT       | ግሎባል መጭመቂያ ውቅር                                                                                                                                                                                                                                |
+| `/api/settings/purge-request-history` | POST          | የጥያቄ ምዝግብ ማስታወሻ ረድፎችን እና የአካባቢ የጥሪ መዝገብ ቅርሶችን ያጽዱ                                                                                                                                                                                             |
 
-### አውድ እና መጭመቅ
+### አውድ እና መጨናነቅ
 
-| Endpoint                               | Method         | Description                                                        |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------ |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked መጭመቂያን ቅድመ ዕይታ ማሳየት |
-| `/api/compression/language-packs`      | GET            | የሚገኙ የCaveman ቋንቋ ጥቅሎችን መዘርዘር                                      |
-| `/api/compression/rules`               | GET            | የCaveman ደንብ ሜታዳታን መዘርዘር                                           |
-| `/api/context/caveman/config`          | GET/PUT        | ለCaveman የተወሰኑ ቅንብሮች ተለዋጭ                                          |
-| `/api/context/rtk/config`              | GET/PUT        | ለRTK የተወሰኑ ቅንብሮች፣ ብጁ ማጣሪያዎችን እና ጥሬ ውጤት ማቆየትን ጨምሮ                   |
-| `/api/context/rtk/filters`             | GET            | የRTK ማጣሪያ ካታሎግ እና የብጁ ማጣሪያ ምርመራዎች                                  |
-| `/api/context/rtk/test`                | POST           | በጽሑፍ payload ላይ የRTK ቅድመ ዕይታ/ሙከራ ማስኬድ                              |
-| `/api/context/rtk/raw-output/[id]`     | GET            | በpointer id የተቀመጠ እና ማንነት የተደበቀ ጥሬ ውጤት ማንበብ                        |
-| `/api/context/combos`                  | GET/POST       | የመጭመቂያ combo ዝርዝር/መፍጠር                                             |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | የመጭመቂያ combo ዝርዝር/ማዘመን/መሰረዝ                                        |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | የመጭመቂያ comboዎችን ለrouting comboዎች መመደብ                              |
-| `/api/context/analytics`               | GET            | የመጭመቂያ ትንታኔ ተለዋጭ                                                   |
+| የመጨረሻ ነጥብ                              | ዘዴ             | መግለጫ                                                         |
+| -------------------------------------- | -------------- | ------------------------------------------------------------ |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked መጭመቂያ ቅድመ እይታ |
+| `/api/compression/language-packs`      | GET            | የሚገኙትን የ Caveman ቋንቋ ጥቅል ይዘርዝሩ                               |
+| `/api/compression/rules`               | GET            | የ Caveman ደንብ ሜታዳታ ይዘርዝሩ                                     |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman-ተኮር ቅንብሮች ተለዋጭ ስም                                    |
+| `/api/context/rtk/config`              | GET/PUT        | ብጁ ማጣሪያዎችን እና ጥሬ-ውፅዓት ማቆየትን ጨምሮ RTK-ተኮር ቅንብሮች                |
+| `/api/context/rtk/filters`             | GET            | RTK ማጣሪያ ካታሎግ እና ብጁ ማጣሪያ ምርመራዎች                              |
+| `/api/context/rtk/test`                | POST           | RTK preview/test ከጽሑፍ ጭነት ጋር ያሂዱ                             |
+| `/api/context/rtk/raw-output/[id]`     | GET            | የተሻሻለ ጥሬ ውፅዓት በጠቋሚ መታወቂያ አንብብ                                |
+| `/api/context/combos`                  | GET/POST       | መጭመቂያ ጥምር list/create                                        |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | መጭመቂያ ጥምር detail/update/delete                               |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | የማመቂያ ጥንብሮችን ወደ ማዞሪያ ኮምቦዎች መድብ                               |
+| `/api/context/analytics`               | GET            | የጭመቅ ትንታኔ ተለዋጭ ስም                                            |
 
 ### ክትትል
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | ንቁ ክፍለ ጊዜዎችን መከታተል                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/rate-limits`                   | GET        | በመለያ የተከፋፈሉ የፍጥነት ገደቦች                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/monitoring/health`             | GET        | የጤና ምርመራ + የአቅራቢ ማጠቃለያ (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`)። የአስተዳደር እይታ `credentialHealth`ን ያካትታል፦ የprobe-cache ስኬላር እሴቶች፣ `failed>0` ሲሆን `failedConnections`፣ እና `staleDbNonOkCount` (የSQLite sticky `test_status`፣ ጌጁ አይደለም)። [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)ን ይመልከቱ። |
-| `/api/cache/stats`                   | GET/DELETE | የመሸጎጫ ስታቲስቲክስ / ማጽዳት                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/modality-bridge/stats`         | GET        | በማስታወሻ ውስጥ ያሉ `attempts`፣ ስኬቶች/`bridged`፣ ውድቀቶች፣ የመሸጎጫ ግኝቶች፣ `totalLatencyMs`፣ `latencySamples`፣ በናሙና የተመዘነ `averageLatencyMs`፣ እና የመጨረሻ አጠቃቀም ጊዜ (እንደገና ሲጀመር ይቀናበራል፤ የአስተዳደር ማረጋገጫ)                                                                                                                                                                                          |
-| `/api/modality-bridge/video/runtime` | GET        | ከአስተዳደር ማረጋገጫ/ምርመራ በፊት ጥብቅ የታመነ loopback ምርመራ፤ የተጣራ የFFmpeg/ffprobe መኖር እና ስሪቶች (no-store)                                                                                                                                                                                                                                                                                    |
-| `/api/modality-bridge/video/extract` | POST       | የውስጥ ማረጋገጫ ያለው የታመነ loopback ባይት አስተላላፊ፤ 50 MiB ግብዓት፣ የተገደበ ወረፋ/32 MiB ውጤት፣ `503` አቅም፣ `499` ግንኙነት መቋረጥ፣ `504` የጊዜ ገደብ፤ ይህ ይፋዊ የሰቀላ API አይደለም                                                                                                                                                                                                                                 |
+| የመጨረሻ ነጥብ                            | ዘዴ         | መግለጫ                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | ንቁ ክፍለ ጊዜ ክትትል                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/rate-limits`                   | GET        | በእያንዳንዱ መለያ ተመን ገደቦች                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/monitoring/health`             | GET        | የጤና ማረጋገጫ + አቅራቢ ማጠቃለያ (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). የአስተዳደር እይታ `credentialHealth` ያካትታል፡ መመርመሪያ መሸጎጫ scalars፣ `failedConnections` when `failed>0`, እና `staleDbNonOkCount` (SQLite sticky `test_status`፣ መለኪያውን አይደለም)። [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) ተመልከት. |
+| `/api/cache/stats`                   | GET/DELETE | መሸጎጫ ስታስቲክስ/አጽዳ                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/modality-bridge/stats`         | GET        | የማህደረ ትውስታ `attempts`, ስኬቶች/`bridged`, አለመሳካቶች, መሸጎጫ hits, `totalLatencyMs`, `latencySamples`, ናሙና-የተመሰከረለት `averageLatencyMs`, እና ለመጨረሻ ጊዜ ጥቅም ላይ የሚውል ጊዜ (እንደገና ሲጀመር እንደገና ይጀመራል፤ የአስተዳደር ማረጋገጫ)                                                                                                                                                                           |
+| `/api/modality-bridge/video/runtime` | GET        | ከአስተዳደር auth/probe በፊት ጥብቅ የታመነ-loopback ፍተሻ; የጸዳ FFmpeg/ffprobe መገኘት እና ስሪቶች (ማከማቻ የለም)                                                                                                                                                                                                                                                                                     |
+| `/api/modality-bridge/video/extract` | POST       | የውስጥ የተረጋገጠ የታመነ-loopback ባይት ደላላ; 50 MiB ግብዓት፣ የታሰረ queue/32 MiB ውፅዓት፣ `503` አቅም፣ `499` ግንኙነት አቋርጥ፣ `504` የጊዜ ገደብ; የህዝብ ሰቀላ API አይደለም።                                                                                                                                                                                                                                      |
 
-### ምትኬ እና ወደ ውጭ መላክ/ከውጭ ማስገባት
+የአስተዳደር ጤና ምላሹ `resourcePressure` ከጠባቂው ክብደት እና ምክንያት፣ የቅርብ ጊዜ ናሙና የማስታወሻ ምጥጥነቶችን እና PSI `avg10` እሴቶችን፣ የዘላቂ-ናሙና ቆጠራዎችን እና ውጤታማ ደረጃዎችን ያካትታል።
 
-| Endpoint                    | Method | Description                                                  |
-| --------------------------- | ------ | ------------------------------------------------------------ |
-| `/api/db-backups`           | GET    | ያሉ ምትኬዎችን ይዘርዝሩ                                              |
-| `/api/db-backups`           | PUT    | በእጅ ምትኬ ይፍጠሩ                                                 |
-| `/api/db-backups`           | POST   | ከተወሰነ ምትኬ ይመልሱ                                               |
-| `/api/db-backups`           | PATCH  | የምትኬ ማቆያ ቅንብሮችን ያስቀምጡ (ለኦፕሬተሮች ብቻ)                           |
-| `/api/db-backups`           | DELETE | የተቀመጡ ምትኬዎችን በማቆያ ቅንብሮች መሠረት ያጽዱ (ለኦፕሬተሮች ብቻ)                |
-| `/api/db-backups/export`    | GET    | ዳታቤዙን እንደ .sqlite ፋይል ያውርዱ                                   |
-| `/api/db-backups/import`    | POST   | ዳታቤዙን ለመተካት .sqlite ፋይል ይጫኑ (`?dryRun=true` ማረጋገጫ ብቻ ያከናውናል) |
-| `/api/db-backups/exportAll` | GET    | ሙሉ ምትኬን እንደ .tar.gz ማህደር ያውርዱ                                |
+### የቪዲዮ ፍሬም መሰርሰሪያ
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` እና `/api/settings/export-json` የተቀመጡ ሁሉንም
-የማረጋገጫ መረጃዎች ይሰጣሉ፤ ስለዚህ የዳሽቦርድ ክፍለ ጊዜ ወይም የአካባቢያዊ CLI (ወይም መግባት
-ከተሰናከለ) ያስፈልጋቸዋል። የማንኛውም ወሰን API ቁልፎች እና `oma_` የመዳረሻ ቶከኖች `403` ያገኛሉ። የመመለሻ
-ክዋኔዎችም ተመሳሳይ ገደብ አላቸው፦ `POST /api/db-backups/import` (`dryRun=true` እንኳን ቢካተት)፣
-`POST /api/db-backups` (በid መሠረት መመለስ) እና `POST /api/settings/import-json` በቀጥታ የሚሰራውን
-ዳታቤዝ ወይም ቅንብሮች ይተካሉ፤ ስለዚህ የማሽን ማረጋገጫ በዚያም `403` ያገኛል፤
-`omniroute sync import` የአካባቢያዊ CLI ማረጋገጫን ይልካል። እንዲሁም `DELETE /api/db-backups` (የተቀመጡ
-ምትኬዎችን ማጽዳት) እና `PATCH /api/db-backups` (የማቆያ ቅንብሮች፦ የተቀመጡት እሴቶች ከእያንዳንዱ
-ምትኬ በኋላ የሚከናወነውን ራስ-ሰር ማጽዳት ይቆጣጠራሉ) ይጠቀሙ። ዝርዝር ማሳየት (`GET`) እና
-በእጅ ምትኬ መፍጠር (`PUT`) መደበኛ የአስተዳደር ማረጋገጫን ይጠብቃሉ።
+`GET /api/v1/video-bridge/drilldown` በግልጽ ከተስማማ የቪዲዮ ድልድይ ጥያቄ በኋላ በ `x-omniroute-video-drilldown` የተመለሰ በተከራይ የታሰረ ግልጽ ያልሆነ እጀታ ያነባል። ሁለቱም ንባብ እና `DELETE` ሁል ጊዜ የሚሰራ API ቁልፍ እና ከዋኝ ነፃ `modalityBridgeVideoDrilldownRemoteEnabled` ፍቃድ ያስፈልጋቸዋል። የምርት ማቆየት በተጨማሪ `modalityBridgeVideoDrilldownEnabled` እና ጥብቅ በክፍል `drilldown: true` ያስፈልገዋል። ቁልፉ ባዶ ያልሆነ የመጨረሻ ነጥብ ፍቃድ ዝርዝር ካለው፣ ጠሪው `/v1` ወይም DELETE ቢጠቀም ለሁለቱም GET እና `video` ማካተት አለበት `/api/v1`
+
+GET መጠይቅ: ያስፈልጋል `handle`; አማራጭ `variant` (`preview`፣ `standard`፣ `detail`)፣ `limit` (1–8፣ ቅርስ `frames` ተቀባይነት አለው ግን ከ `limit` ጋር ሊጣመር አይችልም)፣ ዜሮ ላይ የተመሰረተ `page` እና `start`/`end` ሰከንዶች። ሁለቱም የትኩረት ወሰኖች ሲቀርቡ፣ `end` ከ `start` የበለጠ መሆን አለበት። Duplicate/unknown የመጠይቅ ቁልፎች ውድቅ ሆነዋል። የተሳካላቸው ምላሾች `derivation`፣ `durationSeconds`፣ `frames`፣ `hasMore`፣ `page`፣ `variant` እና አማራጭ `focusWindow` ይይዛሉ። ምንም መደብር JSON Base64ን ጨምሮ በ32 MiB ተሸፍኗል። ከመጠን በላይ የሆነ ምርት 413 ይመለሳል. ያነሱ ፍሬሞችን ይጠይቁ።
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` ይመልሳል `{ "removed": 0|1 }`. ያልታወቀ፣ ጊዜው ያለፈበት እና ተሻጋሪ ቁልፍ GETs የማይለዩ 404 ምላሾች ናቸው። መስቀለኛ ቁልፍ DELETE የባለቤቱን ግቤት ማስወገድ አይችልም። የተሰናከለ መዳረሻ 403፣ missing/invalid ማረጋገጫ 401፣ ልክ ያልሆኑ መጠይቆች 400፣ ስረዛ 499 እና ጊዜያዊ ስህተቶች 503. እጀታዎች ሂደት-አካባቢያዊ ናቸው፣ ከአስር ደቂቃዎች በኋላ ጊዜው ያልፍባቸዋል፣ እና እንደገና ሲጀመር አይተርፉም። አዲስ እጀታዎች `v1.` እና ባለ 32-ባይት የዘፈቀደ Base64URL ማስመሰያ ይጠቀማሉ። ማስመሰያ hashes ብቻ ነው የሚቆዩት። የቆዩ ባለ 64-ሄክስ ቶከኖች ለተኳኋኝነት በአገባብ ሊነበቡ እንደሚችሉ ይቆያሉ። ለፈቃድ፣ ለኮታዎች እና ለተለዋዋጭ የመነሻ ዝርዝሮች [የቪዲዮ ድልድይ መከላከያ መንገዶችን](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) ይመልከቱ።
+
+### ምትኬ እና Export/Import
+
+| የመጨረሻ ነጥብ                   | ዘዴ     | መግለጫ                                                             |
+| --------------------------- | ------ | ---------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | የሚገኙ ምትኬዎችን ይዘርዝሩ                                                |
+| `/api/db-backups`           | PUT    | በእጅ ምትኬ ይፍጠሩ                                                     |
+| `/api/db-backups`           | POST   | ከተወሰነ ምትኬ ወደነበረበት ይመልሱ                                           |
+| `/api/db-backups`           | PATCH  | የምትኬ ማቆየት ቅንብሮችን አስቀምጥ (ከዋኝ-ብቻ)                                  |
+| `/api/db-backups`           | DELETE | የተከማቹ መጠባበቂያዎችን ወደ ማቆያ ቅንጅቶች (ከዋኝ-ብቻ) ይከርክሙ                      |
+| `/api/db-backups/export`    | GET    | ዳታቤዝ እንደ .sqlite ፋይል ያውርዱ                                        |
+| `/api/db-backups/import`    | POST   | የውሂብ ጎታውን ለመተካት .sqlite ፋይልን ይስቀሉ (`?dryRun=true` የሚያጸድቀው ብቻ ነው) |
+| `/api/db-backups/exportAll` | GET    | ሙሉ ምትኬን እንደ .tar.gz መዝገብ ያውርዱ                                    |
+
+`/api/db-backups/export`፣ `/api/db-backups/exportAll` እና `/api/settings/export-json` እያንዳንዱን የተከማቸ ምስክርነት ይሰጣሉ፣ ስለዚህ የዳሽቦርድ ክፍለ ጊዜ ወይም የአካባቢ CLI (ወይም መግባት ተሰናክሏል) ያስፈልጋቸዋል። የማንኛውም ወሰን API ቁልፎች እና `oma_` መዳረሻ ቶከኖች `403` ያገኛሉ። ማገገሚያዎቹ ተመሳሳይ ድንበር ይይዛሉ፡- `POST /api/db-backups/import` (`dryRun=true` ተካቷል)፣ `POST /api/db-backups` (በመታወቂያ መመለስ) እና `POST /api/settings/import-json` የቀጥታ ዳታቤዙን ወይም መቼቶችን ይተካዋል፣ ስለዚህ የማሽን ምስክርነት እዚያም `403` ያገኛል። `omniroute sync import` የአካባቢውን CLI ምስክርነት ይልካል። ስለዚህ `DELETE /api/db-backups` (የተከማቹ መጠባበቂያዎችን ይከርክሙ) እና `PATCH /api/db-backups` (የማቆያ ቅንጅቶች-ቋሚ እሴቶች ከእያንዳንዱ ምትኬ በኋላ አውቶማቲክ መቁረጥን ያንቀሳቅሳሉ)። መዘርዘር (`GET`) እና በእጅ ምትኬ መፍጠር (`PUT`) ተራ የአስተዳደር ማረጋገጫን ያስቀምጣል።
+
+አገልጋዩ በአንድ ጊዜ አንድ የውሂብ ጎታ ወደ ውጪ መላክ ያዘጋጃል። አንድ ቅጂ `/api/db-backups/export` ወይም `/api/db-backups/exportAll` እየተዘጋጀ ሳለ ለአንዱ የሚቀርበው ጥያቄ `429` በ `Retry-After: 60` እና በሰውነት `{ "error": "Another database export is already running" }` ያገኛል። ገደቡ የሚያበቃው ፋይሉ ለመላክ ሲዘጋጅ እንጂ ማውረዱ ሲጠናቀቅ አይደለም። `/api/settings/export-json` እንደዚህ አይነት ገደብ የለውም.
+
+ከ"እያንዳንዱ የተከማቸ ምስክርነት" ልዩ የሆነው የስርአት ባለቤትነት ያለው API ቁልፍ (`source = "system"`) ሚስጥር ነው፡ ሁለቱ የውሂብ ጎታ ማውረዶች ሚስጥራዊ ባልሆነ ምልክት ይተኩታል፣ እና ቅንጅቶቹ JSON ወደ ውጪ መላክ ቁልፉን ትቶታል። የወረደውን ፋይል ወደነበረበት መመለስ ስለዚህ የስርዓት ቁልፎችን መጠቀም አይችሉም; የአገልጋይ ምትኬን በመታወቂያ (`POST /api/db-backups`) ወደነበረበት መመለስ ያቆያቸዋል።
 
 ### የደመና ማመሳሰል
 
-| Endpoint               | Method  | Description      |
-| ---------------------- | ------- | ---------------- |
-| `/api/sync/cloud`      | Various | የደመና ማመሳሰያ ክዋኔዎች |
-| `/api/sync/initialize` | POST    | ማመሳሰልን አስጀምር     |
-| `/api/cloud/*`         | Various | የደመና አስተዳደር      |
+| የመጨረሻ ነጥብ              | ዘዴ    | መግለጫ            |
+| ---------------------- | ----- | --------------- |
+| `/api/sync/cloud`      | የተለያዩ | የደመና ማመሳሰል ስራዎች |
+| `/api/sync/initialize` | POST  | ማመሳሰልን አስጀምር    |
+| `/api/cloud/*`         | የተለያዩ | የደመና አስተዳደር     |
 
 ### ዋሻዎች
 
-| Endpoint                   | Method | Description                                                       |
-| -------------------------- | ------ | ----------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | ለዳሽቦርዱ የCloudflare Quick Tunnel መጫኛ/የሩጫ ሁኔታን ያንብቡ                 |
-| `/api/tunnels/cloudflared` | POST   | የCloudflare Quick Tunnelን ያንቁ ወይም ያሰናክሉ (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | ለዳሽቦርዱ የngrok Tunnel የሩጫ ሁኔታን ያንብቡ                                |
-| `/api/tunnels/ngrok`       | POST   | የngrok Tunnelን ያንቁ ወይም ያሰናክሉ (`action=enable/disable`)            |
+| የመጨረሻ ነጥብ                  | ዘዴ   | መግለጫ                                                            |
+| -------------------------- | ---- | --------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET  | ለዳሽቦርዱ Cloudflare Quick Tunnel install/runtime ሁኔታን ያንብቡ        |
+| `/api/tunnels/cloudflared` | POST | የ Cloudflare ፈጣን መሿለኪያን አንቃ ወይም አሰናክል (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET  | ለዳሽቦርዱ ngrok Tunnel Runtime ሁኔታን ያንብቡ                           |
+| `/api/tunnels/ngrok`       | POST | የ ngrok Tunnel (`action=enable/disable`)ን አንቃ ወይም አሰናክል         |
 
-### CLI መሣሪያዎች
+### CLI መሳሪያዎች
 
-| Endpoint                           | Method | Description       |
-| ---------------------------------- | ------ | ----------------- |
-| `/api/cli-tools/claude-settings`   | GET    | የClaude CLI ሁኔታ   |
-| `/api/cli-tools/codex-settings`    | GET    | የCodex CLI ሁኔታ    |
-| `/api/cli-tools/droid-settings`    | GET    | የDroid CLI ሁኔታ    |
-| `/api/cli-tools/openclaw-settings` | GET    | የOpenClaw CLI ሁኔታ |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | አጠቃላይ የCLI ሩጫ ጊዜ  |
+| የመጨረሻ ነጥብ                          | ዘዴ  | መግለጫ              |
+| ---------------------------------- | --- | ----------------- |
+| `/api/cli-tools/claude-settings`   | GET | Claude CLI ሁኔታ    |
+| `/api/cli-tools/codex-settings`    | GET | Codex CLI ሁኔታ     |
+| `/api/cli-tools/droid-settings`    | GET | የድሮይድ CLI ሁኔታ     |
+| `/api/cli-tools/openclaw-settings` | GET | OpenClaw CLI ሁኔታ  |
+| `/api/cli-tools/runtime/[toolId]`  | GET | አጠቃላይ CLI የአሂድ ጊዜ |
 
-የCLI ምላሾች የሚከተሉትን ያካትታሉ፦ `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+CLI ምላሾች የሚከተሉትን ያካትታሉ `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### ACP ወኪሎች
 
-| Endpoint          | Method | Description                                    |
-| ----------------- | ------ | ---------------------------------------------- |
-| `/api/acp/agents` | GET    | ሁሉንም የተገኙ ወኪሎች (አብሮ የተሰሩ + ብጁ) ከሁኔታቸው ጋር ይዘርዝሩ |
-| `/api/acp/agents` | POST   | ብጁ ወኪል ያክሉ ወይም የመለየት መሸጎጫን ያድሱ                 |
-| `/api/acp/agents` | DELETE | በ`id` የጥያቄ መለኪያ ብጁ ወኪልን ያስወግዱ                  |
+| የመጨረሻ ነጥብ         | ዘዴ     | መግለጫ                                    |
+| ----------------- | ------ | --------------------------------------- |
+| `/api/acp/agents` | GET    | ሁሉንም የተገኙ ወኪሎች (አብሮገነብ + ብጁ) በሁኔታ ይዘርዝሩ |
+| `/api/acp/agents` | POST   | ብጁ ወኪል ያክሉ ወይም ማወቂያ መሸጎጫ ያድሱ            |
+| `/api/acp/agents` | DELETE | ብጁ ወኪል በ `id` መጠይቅ param ያስወግዱ          |
 
-የGET ምላሹ `agents[]` (id, name, binary, version, installed, protocol, isCustom) እና `summary` (total, installed, notFound, builtIn, custom) ያካትታል።
+GET ምላሽ `agents[]` (መታወቂያ፣ ስም፣ ሁለትዮሽ፣ ስሪት፣ ተጭኗል፣ ፕሮቶኮል፣ isCustom) እና `summary` (ጠቅላላ፣ የተጫነ፣ notFound፣ builtIn፣ ብጁ) ያካትታል።
 
-### የመቋቋም አቅም እና የጥያቄ መጠን ገደቦች
+### የመቋቋም እና የዋጋ ገደቦች
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                         |
-| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | የጥያቄ ወረፋን፣ የግንኙነት ማቀዝቀዣን፣ የአቅራቢ ሰርኪት መቆራረጫን እና የመጠበቂያ ቅንብሮችን ማግኘት/ማዘመን                                                                                                                                                                                                                                                                              |
-| `/api/resilience/reset`           | POST      | የአቅራቢ ሰርኪት መቆራረጫዎችን ዳግም ማስጀመር                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | GET       | ንቁ በአቅራቢ፣ በግንኙነት እና በሞዴል የተለዩ መቆለፊያዎችን በቀሪ ጊዜ ተሰርተው መዘርዘር                                                                                                                                                                                                                                                                                           |
-| `/api/resilience/model-cooldowns` | DELETE    | የሞዴል መቆለፊያን ማጽዳት — አካል `{provider, model}` ወይም ሁሉንም ነገር ለማጥፋት `{all: true}`                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                | GET/POST  | በመለያ ደረጃ ያለውን የፍጥነት ገደብ ሁኔታ ማግኘት (GET) ወይም ለግንኙነት የፍጥነት ገደብ ጥበቃን ማብራት/ማጥፋት (POST `{connectionId, enabled}`). ለ`rateLimitProtection` የሚደገፍ የመጻፊያ መንገድ (በ`PUT /api/providers/[id]` በኩል በፍጹም አይሻሻልም)። ማስታወሻ፦ `enabled: false` ግልጽ የሆነውን ጥበቃ ያሰናክላል፣ ነገር ግን ንቁ የAPI-ቁልፍ ግንኙነት ከአለም-አቀፉ የራስ-ማብራት የደህንነት መረብ (`autoEnableApiKeyProviders`) እንዲወጣ አያደርገውም። |
-| `/api/rate-limit`                 | GET       | አለም-አቀፍ የፍጥነት ገደብ ውቅር (ጊዜው ያለፈበት፤ ወደ `/api/rate-limits` የሚያመለክት ስም)                                                                                                                                                                                                                                                                                 |
+| የመጨረሻ ነጥብ                         | ዘዴ        | መግለጫ                                                                                                                                                                                                                                                                                                        |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Get/update የጥያቄ ወረፋ፣ የግንኙነቶች ማቀዝቀዝ፣ አቅራቢ ሰባሪ እና የመጠባበቂያ ቅንጅቶች                                                                                                                                                                                                                                               |
+| `/api/resilience/reset`           | POST      | የአቅራቢው የወረዳ የሚላተም ዳግም አስጀምር                                                                                                                                                                                                                                                                                 |
+| `/api/resilience/model-cooldowns` | GET       | ገባሪ በ(አቅራቢ፣ግንኙነት፣ሞዴል) መቆለፊያዎች፣ በቀሪው ጊዜ የተደረደሩ ይዘርዝሩ                                                                                                                                                                                                                                                         |
+| `/api/resilience/model-cooldowns` | DELETE    | ሁሉንም ነገር ለማጥፋት የሞዴል መቆለፊያ — አካል `{provider, model}` ወይም `{all: true}` ያጽዱ                                                                                                                                                                                                                                   |
+| `/api/rate-limits`                | GET/POST  | በየመለያ መጠን ገደብ ሁኔታ (GET) ወይም የግንኙነቱን መጠን-ገደብ ጥበቃን (POST `{connectionId, enabled}`) ቀይር። ለ `rateLimitProtection` የሚደገፍ የመጻፍ መንገድ (በ `PUT /api/providers/[id]` በኩል ፈጽሞ አልተለወጠም)። ማሳሰቢያ `enabled: false` ግልጽ ጥበቃን ያሰናክላል ነገርግን ከአለምአቀፍ ራስ-ማንቃት ሴፍቲኔት (`autoEnableApiKeyProviders`) ገባሪ የኤፒአይ-ቁልፍ ግንኙነትን አይመርጥም። |
+| `/api/rate-limit`                 | GET       | የአለምአቀፍ የዋጋ ገደብ ውቅር (የተቋረጠ፣ ስም እስከ `/api/rate-limits`)                                                                                                                                                                                                                                                      |
 
-> አራቱም `/api/resilience/*` መንገዶች **የአስተዳደር ማረጋገጫ** (`requireManagementAuth`) ይፈልጋሉ። የአቅራቢ ሰርኪት መቆራረጫ፣ የግንኙነት ማቀዝቀዣ እና የሞዴል መቆለፊያ ሙሉ ዝርዝር ለማግኘት [Resilience (extended)](#resilience-extended) ይመልከቱ።
+> አራቱም `/api/resilience/*` መንገዶች ያስፈልጋሉ።** አስተዳደር auth** (`requireManagementAuth`) ለአገልግሎት ሰጪ ተላላፊ ሙሉ በሙሉ የግንኙነት ማቀዝቀዣ እና የሞዴል መቆለፊያን በተመለከተ [Resilience (የተራዘመ)](#resilience-extended) ይመልከቱ።
 
-### ግምገማዎች
+### ኢቫልስ
 
-| Endpoint     | Method   | Description                     |
-| ------------ | -------- | ------------------------------- |
-| `/api/evals` | GET/POST | የግምገማ ስብስቦችን መዘርዘር / ግምገማን ማስኬድ |
+| የመጨረሻ ነጥብ    | ዘዴ       | መግለጫ                          |
+| ------------ | -------- | ----------------------------- |
+| `/api/evals` | GET/POST | የኢቫል ስብስቦችን ይዘርዝሩ / ግምገማን ያሂዱ |
 
-### መመሪያዎች
+### ፖሊሲዎች
 
-| Endpoint        | Method          | Description          |
-| --------------- | --------------- | -------------------- |
-| `/api/policies` | GET/POST/DELETE | የማዞሪያ መመሪያዎችን ማስተዳደር |
+| የመጨረሻ ነጥብ       | ዘዴ              | መግለጫ                |
+| --------------- | --------------- | ------------------- |
+| `/api/policies` | GET/POST/DELETE | የማዞሪያ ፖሊሲዎችን ያስተዳድሩ |
 
 ### ተገዢነት
 
-| Endpoint                    | Method | Description                 |
-| --------------------------- | ------ | --------------------------- |
-| `/api/compliance/audit-log` | GET    | የተገዢነት ኦዲት መዝገብ (የመጨረሻዎቹ N) |
+| የመጨረሻ ነጥብ                   | ዘዴ  | መግለጫ                       |
+| --------------------------- | --- | -------------------------- |
+| `/api/compliance/audit-log` | GET | የታዛዥነት ኦዲት መዝገብ (የመጨረሻው N) |
 
-### v1beta (Gemini-ተኳሃኝ)
+### v1beta (ጀሚኒ-ተኳሃኝ)
 
-| Endpoint                   | Method | Description                        |
-| -------------------------- | ------ | ---------------------------------- |
-| `/v1beta/models`           | GET    | ሞዴሎችን በGemini ቅርጸት መዘርዘር           |
-| `/v1beta/models/{...path}` | POST   | የGemini `generateContent` መጨረሻ ነጥብ |
+| የመጨረሻ ነጥብ                  | ዘዴ   | መግለጫ                              |
+| -------------------------- | ---- | --------------------------------- |
+| `/v1beta/models`           | GET  | ሞዴሎችን በ Gemini ቅርጸት ይዘርዝሩ         |
+| `/v1beta/models/{...path}` | POST | Gemini `generateContent` መጨረሻ ነጥብ |
 
-እነዚህ መጨረሻ ነጥቦች ቤተኛ የGemini SDK ተኳሃኝነትን ለሚጠብቁ ደንበኞች የGemini የAPI ቅርጸትን ይከተላሉ።
+እነዚህ የመጨረሻ ነጥቦች የቤተኛ Gemini SDK ተኳኋኝነትን ለሚጠብቁ ደንበኞች የ Gemini's API ቅርጸትን ያንፀባርቃሉ።
 
-### ውስጣዊ / የስርዓት APIs
+### የውስጥ / የስርዓት APIs
 
-| Endpoint                 | Method | Description                                    |
-| ------------------------ | ------ | ---------------------------------------------- |
-| `/api/init`              | GET    | የመተግበሪያ ማስነሻ ምርመራ (በመጀመሪያ አጠቃቀም ላይ የሚውል)       |
-| `/api/tags`              | GET    | ከOllama ጋር ተኳሃኝ የሆኑ የሞዴል መለያዎች (ለOllama ደንበኞች) |
-| `/api/restart`           | POST   | በሥርዓት የተሟላ የአገልጋይ ዳግም ማስጀመርን ማስነሳት             |
-| `/api/shutdown`          | POST   | በሥርዓት የተሟላ የአገልጋይ መዝጋትን ማስነሳት                  |
-| `/api/system/env/repair` | POST   | የOAuth አቅራቢ የአካባቢ ተለዋዋጮችን መጠገን                 |
-| `/api/system/version`    | GET    | የአሁኑ/የቅርብ ጊዜ ስሪት፣ የማዘመኛ ሁኔታ፣ የልቀት ቻናል          |
-| `/api/system/version`    | POST   | ከማሰማራት ጋር የተያያዘ ወደ የቅርብ ጊዜ ስሪት ማዘመንን ማስጀመር     |
+| የመጨረሻ ነጥብ                | ዘዴ   | መግለጫ                                        |
+| ------------------------ | ---- | ------------------------------------------- |
+| `/api/init`              | GET  | የጀርባ ማመሳሰል አገልግሎቶችን ይጀምሩ (የአስተዳደር ማረጋገጫ)    |
+| `/api/tags`              | GET  | የቆየ Ollama መለያዎች ዝርዝር; `/v1/api/tags` ይጠቀሙ  |
+| `/api/restart`           | POST | ግርማ ሞገስ ያለው አገልጋይ እንደገና እንዲጀምር አስነሳ         |
+| `/api/shutdown`          | POST | ግርማ ሞገስ ያለው የአገልጋይ መዘጋት ቀስቅሰው               |
+| `/api/system/env/repair` | POST | የ OAuth አቅራቢ አካባቢ ተለዋዋጮችን መጠገን              |
+| `/api/system/version`    | GET  | Current/latest እትም ፣ ሁኔታን አዘምን ፣ የተለቀቀው ጣቢያ |
+| `/api/system/version`    | POST | ወደ የቅርብ ጊዜው ስሪት ማሰማራትን የሚያውቅ ዝማኔ ይጀምሩ       |
 
-> **ማስታወሻ፦** እነዚህ መጨረሻ ነጥቦች በስርዓቱ ውስጥ ወይም ከOllama ደንበኛ ጋር ለመኳሃኘት ይጠቅማሉ። በአብዛኛው በዋና ተጠቃሚዎች አይጠሩም።
+> **ማስታወሻ፡-** እነዚህ የመጨረሻ ነጥቦች በሲስተሙ ወይም ለ Ollama ደንበኛ ተኳሃኝነት ከውስጥ ጥቅም ላይ ይውላሉ። በተለምዶ በዋና ተጠቃሚዎች አይጠሩም።
 
-### OAuth የአካባቢ ጥገና _(v3.6.1+)_
+### OAuth የአካባቢ ጥገና _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1402,7 +1467,7 @@ Content-Type: application/json
 }
 ```
 
-ለተወሰነ አቅራቢ የጎደሉ ወይም የተበላሹ የOAuth የአካባቢ ተለዋዋጮችን ይጠግናል። የሚመልሰው፦
+ለአንድ የተወሰነ አገልግሎት አቅራቢ የጠፉ ወይም የተበላሹ OAuth አካባቢ ተለዋዋጮችን ይጠግናል። ይመልሳል፡
 
 ```json
 {
@@ -1412,13 +1477,13 @@ Content-Type: application/json
 }
 ```
 
-### ስሪት እና የልቀት ቻናል
+### ስሪት እና የተለቀቀው ቻናል
 
 ```bash
 GET /api/system/version
 ```
 
-ለloopback ብቻ የሚሰራ የአስተዳደር መንገድ (የአስተዳዳሪ ማረጋገጫ)። የሚሰራውን ስሪት፣ በቅርብ ጊዜ የታተመውን ስሪት እና የራስ-ሰር ዝመና ሁኔታን ይመልሳል። `releaseChannel` እና `channels` የተጨመሩ መስኮች ናቸው (rail 3.8.54)፤ `channel` ግን ትርጉሙን ይጠብቃል — የዳሽቦርዱ አዘምን መሣሪያ የሚጠቀምበት የማሰማሪያ ሁነታ (`npm`፣ `source` ወይም `docker-compose`)።
+Loopback-ብቻ አስተዳደር መንገድ (አስተዳዳሪ auth)። የሩጫውን ስሪት፣ የቅርብ ጊዜውን የታተመ እትም እና የራስ-አዘምን ሁኔታን ይመልሳል። `releaseChannel` እና `channels` ተጨማሪ መስኮች ናቸው (ባቡር 3.8.54); `channel` ትርጉሙን ያስቀምጣል — የዳሽቦርድ ማዘመኛ የሚጠቀመውን የማሰማራት ሁነታ (`npm`፣ `source` ወይም `docker-compose`)።
 
 ```json
 {
@@ -1434,14 +1499,16 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — የሚሰራው ግንባታ የnpm ቻናል፦ የ`-nightly.*` ስሪቶች `nightly`፣ ሌሎች ቅድመ-ልቀቶች (`-rc.*`፣ `-beta.*`፣ `-alpha.*`) `next`፣ ከ`channels.latest` የበለጠ የቆየ ዋና ስሪት ያለው የተረጋጋ ስሪት `lts`፣ ካልሆነ ደግሞ `latest`። በማተም ጊዜ የnpm dist-tagን ከሚመርጠው `scripts/release/dist-tag.mjs` ጋር ተመሳሳይ ደንቦችን ይከተላል።
-- `channels` — ከ`npm view omniroute dist-tags` የሚገኘው የእያንዳንዱ dist-tag የታተመ የቅርብ ጊዜ ስሪት (የregistry HTTP መጠባበቂያ አማራጭ ጋር)፣ እንደ `latest` ተመሳሳይ የ10 ደቂቃ TTL ውስጥ የሚቀመጥ። `latest` ሁልጊዜ ይኖራል (`latest` መስክን ይጠቀማል፣ ካልተገኘም `"unavailable"` ይጠቀማል)፤ `next`፣ `nightly` እና `lts` ግን ያ የdist-tag ካለ ብቻ ይታያሉ። `Cache-Control: no-cache` ያለው ጥያቄ ሁለቱንም ፍለጋዎች ያድሳል።
+- የሩጫ ግንባታ `releaseChannel` — npm ቻናል `nightly` ለ `-nightly.*` ስሪቶች፣ `next` ለሌሎች ቅድመ ልቀቶች (`-rc.*`፣ `-beta.*`፣ `-alpha.*`)፣ `lts` ከ `channels.latest` በላይ የቆየ ዋና ዋና ቅጂ፣ ካልሆነ `latest`። እንደ `scripts/release/dist-tag.mjs` ተመሳሳይ ደንቦች፣ እሱም በህትመት ጊዜ የ npm dist-tagን ይመርጣል።
+- `channels` — የእያንዳንዱ dist-tag ራስ ታትሟል፣ ከ `npm view omniroute dist-tags` (መዝገብ HTTP fallback)፣ ከ `latest` ጋር በተመሳሳይ የ10 ደቂቃ TTL ተሸፍኗል። `latest` ሁል ጊዜ አለ (ወደ `latest` መስክ ተመልሶ ይወድቃል, ከዚያም `"unavailable"`); `next`፣ `nightly` እና `lts` የሚታዩት ያ የዲስት መለያ ሲኖር ነው። የ `Cache-Control: no-cache` ጥያቄ ሁለቱንም ፍለጋዎች ያድሳል።
 
-የቻናል ሞዴሉ (`latest` = v3 እስከ 4.0 GA ድረስ፣ `next` = rc፣ `nightly` = `develop` ግንባታዎች፣ `lts` = ከ4.0 GA በኋላ የሚለቀቁ የv3 ጥገና ስሪቶች) በ`docs/ops/RELEASE_STRATEGY.md` ውስጥ ተገልጿል።
+`MANAGED_UPDATE_ROLLBACK_ENABLED` በርቶ፣ `GET /api/system/version?operationId=<uuid>` በምትኩ የሚተዳደር ማሻሻያ ዘላቂ ፍርድ ይመልሳል (አስተዳደር auth፣ `Cache-Control: no-store`፣ 400 ለተበላሸ መታወቂያ፣ 404 ለማይታወቅ)። `status` `running`, `updated`, `rolled-back`, `manual-recovery` ወይም `unsupported`, `phase` ጋር ሁለቱ ስሪቶች `runningVersion`, እና, `manual-recovery`, `snapshotPath` እና `recovery.steps`. ተዛማጅ `POST` አስተናጋጁ ወሰን ላይ በሚሆንበት ጊዜ `202` ከዛ `operationId` ጋር ይመልሳል (በCLI የሚተዳደር አገልግሎት በ Linux ላይ የግሎባል npm መጫን)። አለበለዚያ እንደ ቀድሞው ይሠራል. ለፍሰቱ እና ገደቦቹ `docs/guides/CLI-INTEGRATIONS.md` ይመልከቱ።
+
+የሰርጡ ሞዴል (`latest` = v3 እስከ 4.0 GA, `next` = rc, `nightly` = `develop` ይገነባል, `lts` = v3 ጥገናዎች ከ 4.0 GA በኋላ) በ `docs/ops/RELEASE_STRATEGY.md` ውስጥ ተገልጿል.
 
 ---
 
-## የድምጽ ጽሑፍ መቀየር
+## የድምጽ ቅጂ ወደ ጽሑፍ መቀየር
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1450,9 +1517,27 @@ Content-Type: multipart/form-data
 ```
 
 የተዋቀረ ማንኛውንም STT አቅራቢ በመጠቀም የድምጽ ፋይሎችን ወደ ጽሑፍ ይቀይሩ። የመጀመሪያው የመንገድ
-ክፍል ቤተኛውን አቅራቢ ይመርጣል (`openai/…`, `deepgram/…`)። የሌላ አቅራቢን
-ሞዴል እንደገና የሚያቀርቡ ጌትዌዮች ብቁ መለያ ይጠቀማሉ
+ክፍል ቤተኛውን አቅራቢ ይመርጣል (`openai/…`, `deepgram/…`)። የሌላ አቅራቢን ሞዴል
+እንደገና የሚያቀርቡ ጌትዌዮች ብቁ መለያ ይጠቀማሉ
 (`openrouter/deepgram/nova-3`)።
+
+በ**Speech to Text** ትር ውስጥ **Codex Transcribe (OAuth)** ይምረጡ፣ ወይም
+`model=cx/transcribe` ይላኩ (`codex/transcribe` እንዲሁ ይሰራል)። OmniRoute
+ነባር የCodex OAuth ግንኙነትን እንደገና ይጠቀማል እና ቀረጻውን ወደ ChatGPT የውስጥ
+የቅጂ መቀየሪያ መጨረሻ ነጥብ ይልካል።
+
+> **ይፋዊ ያልሆነ መጨረሻ ነጥብ።** ይህ በOpenAI የተመዘገበ API አይደለም። ድምጹ ወደ
+> OpenAI የሚላከው በCodex OAuth መለያ ስር ነው (በግንኙነቱ በተዋቀረው ፕሮክሲ በኩል)፣ እና
+> መጨረሻ ነጥቡ ያለ ማስታወቂያ ሊቀየር ወይም መስራቱን ሊያቆም ይችላል። ይህ በሞዴል ብቻ
+> የሚነቃ አማራጭ ነው፦ `cx/transcribe` በራስ-ሰር በጭራሽ አይመረጥም። ወደ OpenAI
+> ለመላክ ፈቃድ ላላችሁባቸው ድምጾች ብቻ ይጠቀሙበት።
+
+ይህ ሞዴል እስከ 25 MiB እና 120 ሰከንድ የሚደርስ multipart `file` ይቀበላል። አማራጩ
+`response_format` `json` (ነባሪ፣ `text` መስክ ያለው) ወይም `text` ነው። ቋንቋ፣
+ጥያቄዎች፣ የጊዜ ማህተሞች እና የንዑስ ርዕስ ቅርጸቶች አይደገፉም። FFmpeg ድምጹን
+በአካባቢው ወደ mono 16 kHz PCM16 WAV ይቀይራል። FFmpeg በ`PATH` ላይ መኖር አለበት፦ ነባሪው Docker
+ምስል ይህን አያካትትም፣ ስለዚህ በ`--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ይገንቡ።
+FFmpeg ከሌለ ጥያቄው በ503 ይከሽፋል።
 
 **ጥያቄ፦**
 
@@ -1474,57 +1559,64 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**የሞዴል መለያዎች ምሳሌዎች፦** `openai/whisper-1` (የOpenAI ቁልፍ ያስፈልገዋል)፣
-`openrouter/deepgram/nova-3` (የOpenRouter ቁልፍ ያስፈልገዋል)፣
-`deepgram/nova-3` (ቤተኛ የDeepgram ቁልፍ ያስፈልገዋል)። ባዶ
-`deepgram/nova-3` ጥያቄ OpenRouterን **አይጠቀምም**።
+**የሞዴል መለያ ምሳሌዎች፦** `openai/whisper-1` (የOpenAI ቁልፍ ያስፈልጋል)፣
+`openrouter/deepgram/nova-3` (የOpenRouter ቁልፍ ያስፈልጋል)፣
+`deepgram/nova-3` (ቤተኛ የDeepgram ቁልፍ ያስፈልጋል)። ብቻውን የሚጠቀም
+`deepgram/nova-3` ጥያቄ **OpenRouterን አይጠቀምም**።
 
 **የሚደገፉ ቅርጸቶች፦** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`)፦** በGemini Live
-WebSocket በኩል በፋይል ሁነታ የሚከናወን የድምጽ ጽሑፍ መቀየር ነው
-(የGemini API ቁልፍ ያስፈልገዋል)። ስቀሉ በ
-`ffmpeg` ወደ 16 kHz ሞኖ PCM ይቀየራል (`PATH` ላይ መኖር አለበት፣ ፋይሉ አስቀድሞ 16 kHz ሞኖ PCM WAV ካልሆነ በስተቀር)፣ ወደ ክፍለ ጊዜው ይላካል እና
-የመጨረሻ ጽሑፉ እንደ `{ "text": "..." }` ይመለሳል። እንደ አማራጭ የሚቀርቡት
-`language` እና `prompt` የቅጽ መስኮች ወደ አገልግሎቱ ይተላለፋሉ። ገደቦች፦ ከ25 MiB በላይ የሆኑ ስቀላዎች ወይም ከ10 ደቂቃ በላይ የሚረዝሙ ከተፈቱ የድምጽ ፋይሎች
-`413` ምላሽ ያገኛሉ፤ ከ60 ሰከንድ በላይ የሚፈጅ ለውጥ ይቋረጣል እና `504` ምላሽ ይሰጣል። የAPI ቁልፉ የሚላከው በ
-`x-goog-api-key` ራስጌ ብቻ ነው፤ በWebSocket URL ውስጥ በፍጹም አይላክም።
+WebSocket ላይ የፋይል-ሁነታ የቅጂ መቀየር (የGemini API ቁልፍ ያስፈልጋል)። ሰቀላው በ`ffmpeg`
+ወደ 16 kHz mono PCM ይቀየራል (`PATH` ላይ መኖር አለበት፣ ፋይሉ ቀድሞውኑ 16 kHz mono PCM WAV ካልሆነ በስተቀር)፣
+ወደ ክፍለ ጊዜው ይለቀቃል እና የመጨረሻው ጽሑፍ እንደ `{ "text": "..." }` ይመለሳል። አማራጭ
+`language` እና `prompt` የቅጽ መስኮች ወደ ፊት ይተላለፋሉ። ገደቦች፦ ከ25 MiB በላይ የሆኑ ሰቀላዎች ወይም
+ከ10 ደቂቃ በላይ የሚረዝም የተፈታ ድምጽ በ`413` ምላሽ ይሰጣሉ፤ ከ60 ሰከንድ በላይ የሚሰራ
+ልወጣ ይቋረጣል እና በ`504` ምላሽ ይሰጣል። የAPI ቁልፉ የሚላከው በ`x-goog-api-key` ራስጌ
+ብቻ ነው፣ በWebSocket URL ውስጥ በጭራሽ አይላክም።
 
 ---
 
-## የOllama ተኳሃኝነት
+## Ollama ተኳሃኝነት
 
-የOllama API ቅርጸትን ለሚጠቀሙ ደንበኞች፦
+Ollama's API ቅርጸት ለሚጠቀሙ ደንበኞች፡-
 
 ```bash
-# የውይይት መድረሻ (የOllama ቅርጸት)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# የሞዴሎች ዝርዝር (የOllama ቅርጸት)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-ጥያቄዎች በOllama እና በውስጣዊ ቅርጸቶች መካከል በራስ-ሰር ይተረጎማሉ።
+`GET /api/tags` ከሥሩ ውርስ ነው። ቋሚ የናሙና ዝርዝር (`open-sse/config/ollamaModels.ts`) ይመልሳል እንጂ የሞዴል ካታሎግ አይደለም፣ እና በአስተዳደር መስመር ደረጃ ላይ ተቀምጧል፣ ስለዚህ API ቁልፍ አይፈቅድም። Ollama ደንበኞች `/v1/api/tags` መጠቀም አለባቸው።
 
-## በቶከን የተደረጉ የVS Code / ያለ ራስጌ ተለዋጭ መድረሻዎች
+Ollama መሠረት URL ወደ `https://your-host.example/v1` ያቀናብሩ እና `Authorization: Bearer YOUR_API_KEY` ከተመሳሳይ ካታሎግ ወደ `/v1/models` ሞዴሎች ይላኩ።
 
-አንድ ውህደት `Authorization` ራስጌ ማስገባት በማይችልበት እና የAPI ቁልፉን በመነሻ URL ውስጥ ማካተት በሚያስፈልገው ጊዜ እነዚህን ተለዋጭ መድረሻዎች ይጠቀሙ።
+ጥያቄዎች በራስ-ሰር በ Ollama እና በውስጣዊ ቅርጸቶች መካከል ይተረጎማሉ።
+
+## Tokenized VS ኮድ / ራስጌ አልባ ተለዋጭ ስሞች
+
+ውህደቱ `Authorization` ራስጌን ማስገባት በማይችልበት ጊዜ እና በመሠረት URL ውስጥ የተካተተ የ API ቁልፍ ሲያስፈልግ እነዚህን ተለዋጭ ስሞች ተጠቀም።
 
 ```bash
-# የOpenAI-ቅርጽ ካታሎግ ተለዋጭ መድረሻ
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# የOpenAI-ቅርጽ የውይይት ተለዋጭ መድረሻዎች
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# የOllama-ቅርጽ ተለዋጭ መድረሻዎች
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
 
-ምሳሌ፦
+ለምሳሌ፥
 
 ```bash
 curl https://your-host.example/api/v1/vscode/YOUR_API_KEY/models
@@ -1533,11 +1625,11 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
   -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-ማስታወሻዎች፦
+ማስታወሻዎች፡-
 
-- በቶከን የተደረጉ ተለዋጭ መድረሻዎች ከ`/v1/*` እና `/api/tags` ጋር ተመሳሳይ ሃንድለሮችን እንደገና ይጠቀማሉ፤ የምላሽ ቅርጾች ተመሳሳይ ሆነው ይቀራሉ።
-- ደንበኛው ብጁ ራስጌዎችን የሚደግፍ ከሆነ ሁልጊዜ `Authorization: Bearer ...` መጠቀምን ይመርጡ።
-- በURL ላይ የተመሠረቱ ቶከኖች ከOmniRoute ውጭ ባሉ የተገላቢጦሽ-ፕሮክሲ ምዝግቦች፣ በአሳሽ ታሪክ እና በቴሌሜትሪ ሊታዩ ይችላሉ። እነሱን እንደ የተኳሃኝነት አማራጭ እንጂ እንደ ነባሪ የማረጋገጫ ዘዴ አይቆጥሯቸው።
+- ማስመሰያ የተደረገው Ollama መለያዎች ተለዋጭ ስም እና `/v1/api/tags` ተመሳሳይ የሞዴል ካታሎግ ይጠቀማሉ።
+- ደንበኛው ብጁ ራስጌዎችን በሚደግፍበት ጊዜ `Authorization: Bearer ...` ይምረጡ።
+- በዩአርኤል ላይ የተመሰረቱ ማስመሰያዎች በግልባጭ የተኪ ምዝግብ ማስታወሻዎች፣ የአሳሽ ታሪክ እና ቴሌሜትሪ ከ OmniRoute ውጪ ሊታዩ ይችላሉ። እንደ ተኳኋኝነት አማራጭ አድርገው ይያዙዋቸው እንጂ እንደ ነባሪ የማረጋገጫ ሁነታ አይደሉም።
 
 ---
 
@@ -1564,10 +1656,10 @@ GET /api/telemetry/summary
 ## በጀት
 
 ```bash
-# ለሁሉም API ቁልፎች የበጀት ሁኔታን ያግኙ
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# በጀት ያዘጋጁ ወይም ያዘምኑ
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1581,7 +1673,9 @@ Content-Type: application/json
 }
 ```
 
-> **የስኪማ ማስታወሻዎች** (`setBudgetSchema`): `apiKeyId` ያስፈልጋል፤ ከ `dailyLimitUsd`፣ `weeklyLimitUsd` ወይም `monthlyLimitUsd` ውስጥ ቢያንስ አንዱ ከዜሮ በላይ መሆን አለበት። አማራጭ መስኮች፦ `warningThreshold` (0–1)፣ `resetInterval` (`daily` | `weekly` | `monthly`)፣ `resetTime` (`HH:MM`)። የቆየው `{keyId, limit, period}` ቅርጽ `400 Bad Request` ይመልሳል።
+> **የመርሃግብር ማስታወሻዎች** (`setBudgetSchema`): `apiKeyId` ያስፈልጋል; ቢያንስ አንዱ `dailyLimitUsd`፣ `weeklyLimitUsd` ወይም `monthlyLimitUsd` ከዜሮ በላይ መሆን አለበት። አማራጭ መስኮች `warningThreshold` (0–1)፣ `resetInterval` (`daily` | `weekly` | `monthly`)፣ `resetTime` (`HH:MM`)። የቅርስ `{keyId, limit, period}` ቅርፅ `400 Bad Request` ይመልሳል።
+
+> ከዜሮ በላይ ያለው እያንዳንዱ ገደብ በራሱ ጊዜ (ቀን፣ ሳምንት ከሰኞ ጀምሮ፣ የቀን መቁጠሪያ ወር፣ UTC፣ በ `resetTime` የተለወጠ) ተፈጻሚ ይሆናል። `resetInterval` ማጠቃለያው እና የማስጠንቀቂያው ሪፖርት የተደረገበትን ጊዜ ይመርጣል። አንድ የቆየ ህግ አሁንም ከላይ ይተገበራል `resetInterval` `weekly` ወይም `monthly` ሲሆን እና የወቅቱ ገደብ ዜሮ ሲሆን `dailyLimitUsd` እንዲሁ ከጠቅላላው የወር አበባ ወጪ ጋር ይጣራል። ውድቅ የተደረገ ጥያቄ `Retry-After` እምቢ ያለውን ገደብ ዳግም ማስጀመር ነው። ብዙ ሲያደርጉ, የቅርብ ጊዜ.
 
 ## የቶከን ገደቦች
 
@@ -1660,19 +1754,23 @@ DELETE /api/usage/token-limits?id=tl-abc
 
 ---
 
-## የተመዘገቡ ቁልፎች (በራስ-ሰር አስተዳደር)
+## የተመዘገቡ ቁልፎች (ራስ-ሰር አስተዳደር)
 
-በመሠረት አቅራቢ/መለያ ላይ የAPI ቁልፎችን ለማውጣትና ለማሽከርከር፣ እንዲሁም ዕለታዊ/የሰዓት ኮታዎችን ለመቆጣጠር በራስ-ሰር በሚሰራው የቁልፍ አስተዳደር ንዑስ ስርዓት ይጠቀማል።
+በድጋፍ ሰጪ አቅራቢ/መለያ ላይ የAPI ቁልፎችን ለማውጣትና ለማዞር፣ ከዕለታዊ/ሰዓታዊ ገደቦች ጋር በመጠቀም በራስ-ሰር ቁልፍ ማስተዳደሪያ ንዑስ ስርዓት ይጠቀማል።
 
-| Method | Path                                  | Description                                                                                                                                                              |
-| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/v1/registered-keys`             | የተመዘገቡ ቁልፎችን ይዘርዝሩ (የተሸፈነው ቅድመ ቅጥያ ብቻ)                                                                                                                                   |
-| POST   | `/api/v1/registered-keys`             | አዲስ የተመዘገበ ቁልፍ ያውጡ — አካል፦ `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`። ጥሬው ቁልፍ **አንድ ጊዜ ብቻ** ይመለሳል። ኮታ ከተከለከለ `429` ይመልሳል። |
-| GET    | `/api/v1/registered-keys/[id]`        | የተመዘገበ ቁልፍ ሜታዳታን ያስመልሱ (ጥሬ ይዘት አይካተትም)                                                                                                                                   |
-| DELETE | `/api/v1/registered-keys/[id]`        | የተመዘገበ ቁልፍን ይሰርዙ                                                                                                                                                         |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | ግልጽ የስረዛ ኤንድፖይንት (ከDELETE ጋር ተመሳሳይ ውጤት)                                                                                                                                  |
+| ዘዴ     | መንገድ                                  | መግለጫ                                                                                                                                                                               |
+| ------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | የተመዘገቡ ቁልፎችን ይዘርዝራል (የተሸፈነው ቅድመ-ቅጥያ ብቻ)                                                                                                                                            |
+| POST   | `/api/v1/registered-keys`             | አዲስ የተመዘገበ ቁልፍ ያወጣል — አካል፦ `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`። ጥሬውን ቁልፍ **አንድ ጊዜ ብቻ** ይመልሳል። የኮታ ጥያቄ ውድቅ ከተደረገ `429` ይመልሳል። |
+| GET    | `/api/v1/registered-keys/[id]`        | የተመዘገበ ቁልፍን ሜታዳታ ያወጣል (ጥሬ ይዘት የለም)                                                                                                                                                 |
+| DELETE | `/api/v1/registered-keys/[id]`        | የተመዘገበ ቁልፍን ይሰርዛል                                                                                                                                                                  |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | ግልጽ የመሻር መዳረሻ ነጥብ (ከDELETE ጋር ተመሳሳይ ውጤት)                                                                                                                                           |
+| GET    | `/api/v1/providers/[provider]/limits` | የአቅራቢውን የማውጣት ገደቦች ያነባል                                                                                                                                                            |
+| PUT    | `/api/v1/providers/[provider]/limits` | የአቅራቢውን የማውጣት ገደቦች ያዘጋጃል — አካል፦ `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                            |
+| GET    | `/api/v1/accounts/[id]/limits`        | የመለያውን የማውጣት ገደቦች ያነባል                                                                                                                                                             |
+| PUT    | `/api/v1/accounts/[id]/limits`        | የመለያውን የማውጣት ገደቦች ያዘጋጃል — ከአቅራቢው መንገድ ጋር ተመሳሳይ አካል                                                                                                                                 |
 
-**ማረጋገጫ፦** የአስተዳደር ክፍለ ጊዜ/API ቁልፍ (`requireManagementAuth`) — ከ`/api/keys` ጋር ተመሳሳይ ጥበቃ፦ የዳሽቦርድ ክፍለ ጊዜ፣ የአካባቢ CLI ቶከን፣ ወይም `manage`/`admin` ስኮፕ ያለው API ቁልፍ፤ ለግምት ብቻ የሚያገለግሉ API ቁልፎች `403` ያገኛሉ። እንዲሁም `/v1/quotas/check` እና `/v1/issues/report` ይመልከቱ።
+**ማረጋገጫ፦** የአስተዳደር ክፍለ ጊዜ/API ቁልፍ (`requireManagementAuth`) — ከ`/api/keys` ጋር ተመሳሳይ ጥበቃ፦ የዳሽቦርድ ክፍለ ጊዜ፣ የአካባቢ CLI ማስመሰያ፣ ወይም `manage`/`admin` ወሰን ያለው API ቁልፍ፤ ለግምት ብቻ የሚያገለግሉ API ቁልፎች `403` ያገኛሉ። እንዲሁም `/v1/quotas/check` እና `/v1/issues/report` ይመልከቱ።
 
 ---
 
@@ -2179,18 +2277,18 @@ devin-cli፣ ወዘተ) ያስተዳድሩ። ሙሉውን ዝርዝር ለማ�
 
 ---
 
-## የመከላከያ መመሪያዎች
+## የጥበቃ መንገዶች
 
-የሩጫ ጊዜ መከላከያ መመሪያዎችን (PII ማወቂያ፣ የጥያቄ መግቢያ ጥቃት ማወቂያ፣ የራዕይ ድልድይ) ይመርምሩ። መከላከያ መመሪያዎች በእያንዳንዱ ጥያቄ ላይ ይሰራሉ፤ በጥሪ ደረጃ መሰናከል የሚችለው በ`x-omniroute-disabled-guardrails` የጥያቄ ራስጌ በኩል ነው — ቋሚ የማንቃት/የማሰናከል በይነገጽ የለም።
+የሩጫ ጊዜ መከላከያ መንገዶችን ይመርምሩ (PII ፈልጎ ማግኘት፣ ፈጣን መርፌ ማግኘት፣ የእይታ ድልድይ)። የጥበቃ መስመሮች በእያንዳንዱ ጥያቄ ላይ ይሰራሉ; በአንድ ጥሪ መርጦ መውጣት በ `x-omniroute-disabled-guardrails` ጥያቄ ራስጌ በኩል ነው (በ `block` ሁነታ ላይ `prompt-injection` አያጠፋውም) — ቀጣይነት ያለው enable/disable ወለል የለም።
 
-| ዘዴ   | መንገድ                   | መግለጫ                                                                              |
-| ---- | ---------------------- | --------------------------------------------------------------------------------- |
-| GET  | `/api/guardrails`      | የተመዘገቡ መከላከያ መመሪያዎችን እና ሁኔታቸውን ይዘርዝሩ (ስም / የነቃ / ቅድሚያ)                            |
-| POST | `/api/guardrails/test` | የቅድመ-ጥሪ ሂደቱን በናሙና ግብዓት ላይ ያለ ተግባራዊ ሙከራ ያድርጉ — አካል: `{input, disabledGuardrails?}` |
+| ዘዴ   | መንገድ                   | መግለጫ                                                               |
+| ---- | ---------------------- | ------------------------------------------------------------------ |
+| GET  | `/api/guardrails`      | የተመዘገቡትን የጥበቃ መስመሮች እና ደረጃቸውን ይዘርዝሩ (ስም / የነቃ / ቅድሚያ)              |
+| POST | `/api/guardrails/test` | የቅድመ-ጥሪ ቧንቧን በናሙና ግብዓት — አካል ላይ ያሂዱ `{input, disabledGuardrails?}` |
 
-**ማረጋገጫ:** የአስተዳደር ክፍለ ጊዜ ያስፈልጋል።
+**ማረጋገጫ፡** የአስተዳደር ክፍለ ጊዜ ያስፈልገዋል።
 
-ሙሉ ዝርዝሮችን በ[ደህንነት > የመከላከያ መመሪያዎች](../security/GUARDRAILS.md) ይመልከቱ።
+ለሙሉ ዝርዝሮች [የሴኪዩሪቲ > Guardrails](../security/GUARDRAILS.md) ን ይመልከቱ።
 
 ---
 

@@ -96,6 +96,47 @@ function emptyRule(apiKeyId?: string): FormState {
   };
 }
 
+function DraftSummary({
+  form,
+  sourceKind,
+  comboName,
+  currentTargetEffort,
+}: {
+  form: FormState;
+  sourceKind: string;
+  comboName: (id: string | null) => string;
+  currentTargetEffort: string;
+}) {
+  const e = useTranslations("reasoningRouting.editor");
+  const t = useTranslations("reasoningRouting");
+
+  function sourceLabel() {
+    if (form.scope === "combo") return comboName(form.comboId);
+    if (form.modelPattern) return form.modelPattern;
+    return sourceKind === "all" ? e("sourceAll") : "—";
+  }
+
+  function targetLabel() {
+    if (form.targetKind === "keep") return t("keepModel");
+    if (form.targetKind === "combo") return comboName(form.targetComboId);
+    return form.targetModel || "—";
+  }
+
+  return (
+    <div className="rounded-xl bg-primary/5 p-4 text-sm">
+      <p className="font-medium text-text-main">{e("draftSummary")}</p>
+      <p className="mt-2 break-all text-text-muted">
+        {sourceLabel()} → {targetLabel()}
+      </p>
+      <p className="mt-1 text-text-muted">
+        {e("effort." + form.effortMode)}
+        {form.effortMode !== "inherit" ? ": " + currentTargetEffort : ""}
+      </p>
+      <p className="mt-2 text-xs text-text-muted">{e("draftNotice")}</p>
+    </div>
+  );
+}
+
 export default function ReasoningRoutingRules({
   initialApiKeyId = "",
 }: {
@@ -464,7 +505,7 @@ export default function ReasoningRoutingRules({
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0 flex-1 space-y-2">
-            <h2 className="text-lg font-semibold text-text-main">{e("workspace")}</h2>
+            <h2 className="text-lg text-text-main">{e("workspace")}</h2>
             <p className="text-sm text-text-muted">{e("scopeHint")}</p>
           </div>
           <Button
@@ -477,6 +518,7 @@ export default function ReasoningRoutingRules({
         </div>
         <div className="mt-5 max-w-xl">
           <Select
+            native
             label={t("apiKey")}
             value={apiKeyId || "all"}
             disabled={loading || saving}
@@ -525,6 +567,7 @@ export default function ReasoningRoutingRules({
             onChange={(event) => setSearch(event.target.value)}
           />
           <Select
+            native
             label={t("filterStatus")}
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
@@ -536,6 +579,7 @@ export default function ReasoningRoutingRules({
           />
           {!apiKeyId && (
             <Select
+              native
               label={t("filterScope")}
               value={scopeFilter}
               onChange={(event) => setScopeFilter(event.target.value)}
@@ -560,7 +604,7 @@ export default function ReasoningRoutingRules({
                     size="sm"
                     ariaLabel={t("toggleAria", { name: rule.name })}
                   />
-                  <h3 className="break-words font-semibold text-text-main">{rule.name}</h3>
+                  <h3 className="break-words text-text-main">{rule.name}</h3>
                   <span className="rounded-full bg-surface px-2 py-1 text-xs text-text-muted">
                     {t(rule.enabled ? "enabled" : "disabled")}
                   </span>
@@ -659,7 +703,7 @@ export default function ReasoningRoutingRules({
                   />
                 </div>
                 <section className="space-y-4 border-t border-border pt-6">
-                  <h3 className="font-semibold text-text-main">1 · {e("when")}</h3>
+                  <h3 className="text-text-main">1 · {e("when")}</h3>
                   {!apiKeyId && (
                     <div className={grid}>
                       <Select
@@ -787,7 +831,7 @@ export default function ReasoningRoutingRules({
                   </div>
                 </section>
                 <section className="space-y-4 border-t border-border pt-6">
-                  <h3 className="font-semibold text-text-main">2 · {e("then")}</h3>
+                  <h3 className="text-text-main">2 · {e("then")}</h3>
                   <div className={grid}>
                     <Select
                       label={t("routingTarget")}
@@ -914,25 +958,12 @@ export default function ReasoningRoutingRules({
                     )}
                   </div>
                 </details>
-                <div className="rounded-xl bg-primary/5 p-4 text-sm">
-                  <p className="font-medium text-text-main">{e("draftSummary")}</p>
-                  <p className="mt-2 break-all text-text-muted">
-                    {form.scope === "combo"
-                      ? comboName(form.comboId)
-                      : form.modelPattern || (sourceKind === "all" ? e("sourceAll") : "—")}{" "}
-                    →{" "}
-                    {form.targetKind === "keep"
-                      ? t("keepModel")
-                      : form.targetKind === "combo"
-                        ? comboName(form.targetComboId)
-                        : form.targetModel || "—"}
-                  </p>
-                  <p className="mt-1 text-text-muted">
-                    {e("effort." + form.effortMode)}
-                    {form.effortMode !== "inherit" ? ": " + currentTargetEffort : ""}
-                  </p>
-                  <p className="mt-2 text-xs text-text-muted">{e("draftNotice")}</p>
-                </div>
+                <DraftSummary
+                  form={form}
+                  sourceKind={sourceKind}
+                  comboName={comboName}
+                  currentTargetEffort={currentTargetEffort}
+                />
                 <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
                   <Button type="submit" loading={saving}>
                     {editingId ? t("saveChanges") : t("add")}

@@ -1,8 +1,8 @@
-import { apiFetch, isServerUp } from "../api.mjs";
+import { apiFetch, isServerUp, localServerUrl } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { printHeading } from "../io.mjs";
 import { getAvailableProviderCategories, loadAvailableProviders } from "../provider-catalog.mjs";
-import { testProviderApiKey } from "../provider-test.mjs";
+import { prefersServerTest, testProviderApiKey } from "../provider-test.mjs";
 import {
   findProviderConnection,
   getProviderApiKey,
@@ -13,6 +13,9 @@ import {
 import { encryptCredential } from "../encryption.mjs";
 import { openOmniRouteDb } from "../sqlite.mjs";
 import { t } from "../i18n.mjs";
+import { refusesOtherServer } from "../local-only.mjs";
+import { askServer } from "../runtime.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 import { registerProviderCrud } from "./provider-crud.mjs";
 
 function publicConnection(connection) {
@@ -132,6 +135,7 @@ function buildTestInput(connection, apiKey) {
 async function testProviderConnectionThroughServer(connection) {
   try {
     const res = await apiFetch(`/api/providers/${encodeURIComponent(connection.id)}/test`, {
+      baseUrl: localServerUrl(),
       method: "POST",
       body: {},
       retry: false,
@@ -173,6 +177,9 @@ async function runProviderTest(db, connection, { serverUp = false } = {}) {
 
   try {
     const apiKey = getProviderApiKey(connection);
+    if (serverUp && prefersServerTest(connection.provider)) {
+      return testProviderConnectionThroughServer(connection);
+    }
     const result = await testProviderApiKey(buildTestInput(connection, apiKey));
     // PROVIDER_TEST_CONFIGS only knows a handful of providers; "unsupported"
     // means the CLI has no probe recipe, not that the provider is unhealthy.
@@ -282,7 +289,8 @@ export async function runTestCommand(selector, opts = {}) {
       return 1;
     }
 
-    const result = await runProviderTest(db, connection, { serverUp: await isServerUp() });
+    const serverUp = await isServerUp({ baseUrl: localServerUrl() });
+    const result = await runProviderTest(db, connection, { serverUp });
     if (opts.json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.skipped) {
@@ -299,7 +307,7 @@ export async function runTestCommand(selector, opts = {}) {
 }
 
 export async function runTestAllCommand(opts = {}) {
-  const serverUp = await isServerUp();
+  const serverUp = await isServerUp({ baseUrl: localServerUrl() });
   const { db } = await openOmniRouteDb();
   try {
     const connections = listProviderConnections(db);
@@ -362,11 +370,67 @@ export async function runValidateCommand(opts = {}) {
   }
 }
 
+// The quota cache hydrates from `quota_snapshots` on a cold start, so a rotated
+// key would inherit the old key's exhausted pause. Retire the latest row of every
+// window the same way src/domain/quotaSnapshotPersistence.ts does: append a
+// retirement record, keep the history. A CLI-only database has no such table.
+const RETIRED_QUOTA_WINDOW_RAW_DATA = JSON.stringify({ retired: true });
+
+function retireQuotaSnapshots(db, connectionId) {
+  try {
+    db.prepare(
+      `INSERT INTO quota_snapshots
+         (provider, connection_id, window_key, remaining_percentage, is_exhausted,
+          next_reset_at, window_duration_ms, raw_data, created_at)
+       SELECT provider, connection_id, window_key, NULL, 0, NULL, NULL, @raw, @now
+         FROM quota_snapshots
+        WHERE connection_id = @id
+          AND id IN (SELECT MAX(id) FROM quota_snapshots WHERE connection_id = @id GROUP BY window_key)
+          AND COALESCE(raw_data, '') != @raw`
+    ).run({
+      id: connectionId,
+      raw: RETIRED_QUOTA_WINDOW_RAW_DATA,
+      now: new Date().toISOString(),
+    });
+  } catch (error) {
+    if (!/no such table/i.test(String(error?.message))) throw error;
+  }
+}
+
+// The key is already written when this runs, so a failure here (locked or read-only database)
+// is a warning: it must not turn a finished rotation into a failed command.
+async function retireQuotaSnapshotsAfterRotate(connectionId) {
+  try {
+    const { db } = await openOmniRouteDb();
+    try {
+      retireQuotaSnapshots(db, connectionId);
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    console.warn(
+      `Warning: the key was rotated, but the old quota snapshots were not cleared (${error?.message ?? error}).`
+    );
+  }
+}
+
+/**
+ * A translated prompt can show its own yes letter (`[s/N]` in pt-BR, `[o/N]` in fr), so that
+ * letter and the language's word for yes count as well as y / yes.
+ */
+function isYesAnswer(prompt, answer) {
+  if (/^y(es|s)?$/i.test(answer)) return true;
+  const shownLetter = /\[([^[\]/]+)\/[^[\]/]+\]\s*$/.exec(prompt)?.[1];
+  return [shownLetter, t("common.yes")].some((yes) => yes?.toLowerCase() === answer.toLowerCase());
+}
+
 export async function runProvidersRotateCommand(selector, opts = {}) {
   if (!selector) {
     console.error("Provider connection id or name is required.");
     return 2;
   }
+  const alternative = "providers edit <connection> --credential-stdin";
+  if (refusesOtherServer("providers rotate", opts, alternative)) return 2;
 
   // --- Resolve connection ---
   const { db } = await openOmniRouteDb();
@@ -426,52 +490,30 @@ export async function runProvidersRotateCommand(selector, opts = {}) {
   if (!opts.yes) {
     const readline = await import("node:readline");
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await new Promise((resolve) =>
-      rl.question(
-        t("providers.rotate.confirmPrompt", {
-          name: connection.name,
-          id: connection.id.slice(0, 8),
-        }),
-        resolve
-      )
-    );
+    const prompt = t("providers.rotate.confirmPrompt", {
+      name: connection.name,
+      id: connection.id.slice(0, 8),
+    });
+    const answer = await new Promise((resolve) => rl.question(prompt, resolve));
     rl.close();
-    if (!/^y(es|s)?$/i.test(answer)) {
+    if (!isYesAnswer(prompt, answer)) {
       console.log(t("common.cancelled"));
       return 0;
     }
   }
 
   // --- Write ---
-  const serverUp = await isServerUp();
-  if (serverUp) {
-    try {
-      const res = await apiFetch(`/api/providers/${encodeURIComponent(connection.id)}`, {
-        method: "PATCH",
-        body: {
-          apiKey: newKey,
-          testStatus: "unknown",
-          lastError: null,
-          rateLimitedUntil: null,
-          backoffLevel: 0,
-        },
-        retry: false,
-        acceptNotOk: true,
-      });
-      if (!res.ok) {
-        console.error(t("common.error", { message: `HTTP ${res.status}` }));
-        return 1;
-      }
-    } catch {
-      // Fall through to direct DB write
-      const { db: db2 } = await openOmniRouteDb();
-      try {
-        updateProviderApiKey(db2, connection.id, encryptCredential(newKey));
-      } finally {
-        db2.close();
-      }
-    }
-  } else {
+  const request = {
+    method: "PATCH",
+    body: {
+      apiKey: newKey,
+      testStatus: "unknown",
+      lastError: null,
+      rateLimitedUntil: null,
+      backoffLevel: 0,
+    },
+  };
+  if (!(await askServer(`/api/providers/${encodeURIComponent(connection.id)}`, request, opts))) {
     const { db: db2 } = await openOmniRouteDb();
     try {
       updateProviderApiKey(db2, connection.id, encryptCredential(newKey));
@@ -479,6 +521,8 @@ export async function runProvidersRotateCommand(selector, opts = {}) {
       db2.close();
     }
   }
+
+  await retireQuotaSnapshotsAfterRotate(connection.id);
 
   console.log(
     t("providers.rotate.success", { name: connection.name, id: connection.id.slice(0, 8) })
@@ -586,7 +630,7 @@ export function registerProviders(program) {
     .description("Show available providers in the OmniRoute catalog")
     .option("--json", "Print machine-readable JSON")
     .option("--search <query>", "Filter by id, name, alias, or category")
-    .option("-q, --q <query>", "Alias for --search")
+    .option("--q <query>", "Alias for --search")
     .option("--category <category>", "Filter by category (api-key, oauth, free)")
     .action(async (opts, cmd) => {
       const globalOpts = cmd.parent.optsWithGlobals();
@@ -645,10 +689,7 @@ export function registerProviders(program) {
     .option("--dry-run", t("providers.rotate.dryRunOpt"))
     .action(async (idOrName, opts, cmd) => {
       const globalOpts = cmd.parent.optsWithGlobals();
-      const exitCode = await runProvidersRotateCommand(idOrName, {
-        ...opts,
-        output: globalOpts.output,
-      });
+      const exitCode = await runProvidersRotateCommand(idOrName, { ...opts, ...globalOpts });
       if (exitCode !== 0) process.exit(exitCode);
     });
 
@@ -778,7 +819,7 @@ export function extendProvidersMetrics(providers) {
     .option("--period <p>", t("providers.metrics.period"), "24h")
     .option("--metric <m>", t("providers.metrics.metric"))
     .option("--sort-by <field>", t("providers.metrics.sort"))
-    .option("--limit <n>", t("providers.metrics.limit"), parseInt, 50)
+    .option("--limit <n>", t("providers.metrics.limit"), parsePositiveInt, 50)
     .option("--watch", t("providers.metrics.watch"))
     .option("--compare <list>", t("providers.metrics.compare"))
     .action(runProvidersMetrics);

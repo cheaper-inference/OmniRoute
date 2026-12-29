@@ -12,7 +12,8 @@
  */
 
 import { normalizePayloadForLog } from "@/lib/logPayloads";
-import { extractSSEErrorMessage } from "../sseParser.ts";
+import { extractSSEErrorFrame } from "../sseParser.ts";
+import { FORMATS } from "../../translator/formats.ts";
 import { readNonStreamingResponseBody } from "./nonStreamingResponseBody.ts";
 import { parseJsonDocumentBehindEventStream } from "./nonStreamingJsonDocument.ts";
 import { isTruncatedStreamBody } from "../sseParser/truncation.ts";
@@ -48,6 +49,8 @@ export type NonStreamingParseResult =
   | {
       kind: "invalid_sse";
       message: string;
+      /** HTTP status (400-599) the upstream error frame carried; absent means 502. */
+      status?: number;
       looksLikeSSE: true;
       normalizedProviderPayload: unknown;
     }
@@ -105,6 +108,21 @@ function parseBufferedEventStream(
   logBufferedEventStream(opts, streamKind);
   const parsedFromSSE = parseNonStreamingSSEPayload(streamPayload, targetFormat, model);
 
+  // A choice-less error frame after streamed text fails the call too: the text that came before
+  // it must not turn the failure into a partial success. Only an OpenAI Chat body is checked: the
+  // Claude, Responses and Gemini parsers carry their own failure frames into their bodies.
+  const midStreamError =
+    parsedFromSSE?.format === FORMATS.OPENAI ? extractSSEErrorFrame(streamPayload) : null;
+  if (midStreamError) {
+    return {
+      kind: "invalid_sse",
+      message: midStreamError.message,
+      status: midStreamError.status,
+      looksLikeSSE: true,
+      normalizedProviderPayload,
+    };
+  }
+
   if (!parsedFromSSE) {
     // A forced-streaming upstream may answer with one complete JSON response document under
     // an event-stream content type: use it as the non-stream response instead of a 502.
@@ -123,11 +141,13 @@ function parseBufferedEventStream(
     // failure with an error-only chunk (`data: {"error":{"message":"Devin CLI not found..."}}`)
     // that carries no `choices`. Surface that real, sanitized message instead of the generic 502
     // so the actionable error is not swallowed (#3324).
-    const surfacedSseError = extractSSEErrorMessage(streamPayload);
-    const invalidSseMessage = surfacedSseError || "Invalid SSE response for non-streaming request";
+    const surfacedSseError = extractSSEErrorFrame(streamPayload);
+    const invalidSseMessage =
+      surfacedSseError?.message || "Invalid SSE response for non-streaming request";
     return {
       kind: "invalid_sse",
       message: invalidSseMessage,
+      status: surfacedSseError?.status,
       looksLikeSSE: true,
       normalizedProviderPayload,
     };

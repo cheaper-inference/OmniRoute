@@ -4,14 +4,13 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **መጨረሻ የተዘመነው:** 2026-09-22 — የወሰን ስም-ክልሎች ወደ MCP-SERVER.md ያመለክታሉ
+> **የእውነት ምንጭ፡-** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
 
-OmniRoute እያንዳንዱን የAPI ጥያቄ የሚቆጣጠር፣ መንገድን የሚያውቅ የፈቃድ መስጫ ሂደት አለው። ምደባው **ቁርጥ ያለ** እና **ሲሳነው-ዝግ** ነው — ሊመደብ የማይችል ማንኛውም ነገር `MANAGEMENT` ሆኖ ይመደባል፣ እንዲሁም ክፍለ-ጊዜ ወይም የአስተዳደር-ደረጃ ቶከን ይጠይቃል። ይህ ገጽ መንገዶችን ለሚንከባከቡ ወይም አዳዲስ የመዳረሻ ነጥቦችን ለሚነድፉ መሐንዲሶች ሞዴሉን ያብራራል።
+OmniRoute እያንዳንዱን API ጥያቄ የሚዘጋ የመንገዱን የሚያውቅ የፍቃድ መስመር አለው። ምደባ ነው።** የሚወስን** እና** አልተሳካም - ተዘግቷል** — የማይመደብ ማንኛውም ነገር እንደ `MANAGEMENT` ያበቃል እና ክፍለ ጊዜ ወይም የአስተዳደር ደረጃ ማስመሰያ ይጠይቃል። ይህ ገጽ መስመሮችን ለሚጠብቁ መሐንዲሶች ወይም አዲስ የመጨረሻ ነጥቦችን ለመንደፍ ሞዴሉን ያብራራል።
 
-![የAuthZ ሂደት (3 የመንገድ ምድቦች + የፖሊሲ ግምገማ)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
-> ምንጭ፦ [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
+> ምንጭ [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
 ## ሁለት የማረጋገጫ ሁነታዎች
 
@@ -142,15 +141,15 @@ Cookie: auth_token=<JWT signed with JWT_SECRET>
 
 ## የመንገድ ክፍሎች
 
-`src/server/authz/types.ts` ሶስት ክፍሎችን ይገልጻል፤ በቁርጥ ሊመደብ የማይችል ማንኛውም መንገድ ወደ `MANAGEMENT` ይወድቃል።
+`src/server/authz/types.ts` ሶስት ክፍሎችን ይገልጻል; በቆራጥነት ሊመደብ የማይችል ማንኛውም መንገድ ወደ `MANAGEMENT` ይመለሳል።
 
-| ክፍል          | መግለጫ                                                                                                                                               | የሚያስፈልግ ማረጋገጫ                               |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `PUBLIC`     | ግልጽ ደህንነታቸው የተጠበቀ መንገዶች — መግቢያ፣ መውጫ፣ ሁኔታ፣ init፣ ጤና፣ የonboarding bootstrap።                                                                         | የለም                                         |
-| `CLIENT_API` | ሞዴል የሚያገለግሉ የመጨረሻ ነጥቦች — `/api/v1/*`፣ `/api/v1beta/*`፣ እና ተለዋጭ ስሞቹ `/v1/*`፣ `/v1beta/*`፣ `/chat/completions`፣ `/responses`፣ `/models`፣ `/codex/*`። | ውጤታማው `REQUIRE_API_KEY` ባንዲራ ሲነቃ Bearer ቁልፍ |
-| `MANAGEMENT` | የዳሽቦርድ ገጾች፣ ቅንብሮች፣ አቅራቢዎች፣ ቁልፎች፣ የአስተዳዳሪና የምርመራ መጨረሻ ነጥቦች።                                                                                         | የዳሽቦርድ ክፍለ-ጊዜ ወይም `manage` ወሰን ያለው Bearer   |
+| ክፍል          | መግለጫ                                                                                                                                               | ማረጋገጫ ያስፈልጋል                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `PUBLIC`     | በግልጽ ደህንነታቸው የተጠበቁ መንገዶች — መግባት፣ መውጣት፣ ሁኔታ፣ ጤና፣ ተሳፍሮ ቡት ማንጠልጠያ።                                                                                    | ምንም                                           |
+| `CLIENT_API` | ሞዴል የሚያገለግሉ የመጨረሻ ነጥቦች — `/api/v1/*`, `/api/v1beta/*`, እና ተለዋጭ ስሞች `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | ውጤታማው `REQUIRE_API_KEY` ባህሪ ባንዲራ ሲነቃ ተሸካሚ ቁልፍ |
+| `MANAGEMENT` | ዳሽቦርድ ገጾች፣ መቼቶች፣ አቅራቢዎች፣ ቁልፎች፣ አስተዳዳሪ እና የምርመራ የመጨረሻ ነጥቦች።                                                                                         | ዳሽቦርድ ክፍለ ጊዜ OR Bearer ከ `manage` ወሰን ጋር      |
 
-ጥቂት `MANAGEMENT` ድርጊቶች **ለኦፕሬተር ብቻ** ናቸው፦ `manage` ቁልፍ በቂ አይደለም። የተቀመጡ ምስክርነቶችን ወደ ውጭ ማውጣት (`GET /api/settings/export-json`፣ `GET /api/db-backups/export`፣ `GET /api/db-backups/exportAll`)፣ ምትኬን በቀጥታ ዳታ ላይ መመለስ (`dryRun=true`ን ጨምሮ `POST /api/db-backups/import`፣ በID መመለስ `POST /api/db-backups`፣ `POST /api/settings/import-json`)፣ እና የመመለሻ ነጥቦችን ማጥፋት (`DELETE /api/db-backups` ማጽዳት፣ እንዲሁም `PATCH /api/db-backups` ምክንያቱም የሚያስቀምጠው የማቆያ ፖሊሲ ከእያንዳንዱ ምትኬ በኋላ ራስ-ሰር መቁረጥን ስለሚመራ) የዳሽቦርድ ክፍለ-ጊዜ፣ የአካባቢው CLI ርዕሰ-ጉዳይ ወይም መግቢያ የተሰናከለ መሆን ይፈልጋሉ። የማመሳሰያ ቶከን ማውጣት (`POST /api/sync/tokens`) እና `admin` የCLI መዳረሻ ቶከን መፍጠር (`POST /api/cli/tokens`) በማንኛውም የመግቢያ ሁነታ የዳሽቦርድ ክፍለ-ጊዜ ወይም የአካባቢው CLI ርዕሰ-ጉዳይ ይፈልጋሉ። የማንኛውም ወሰን የAPI ቁልፎችና `oma_` የመዳረሻ ቶከኖች የኦፕሬተር ምስክርነቶች አይደሉም፦ ኦፕሬተር ሲፈለግ `403` ያገኛሉ። ምርመራው በ`src/lib/api/operatorCredential.ts` ውስጥ ነው (`resolveOperatorCredential()` / `requireOperatorCredential()`)። የመግቢያ ቅንብሮችን መቀየርም ለኦፕሬተር ብቻ ነው፦ `POST /api/settings/require-login` (የአስተዳዳሪ የይለፍ ቃል ማዘጋጀት / `requireLogin`ን መቀያየር) የይለፍ ቃል ካለ በኋላ እነዚህን ምስክርነቶች ብቻ ይቀበላል — የመጀመሪያ-ሩጫ bootstrap መስኮት (ገና የይለፍ ቃል ከሌለ) ግን አይለወጥም — እና የዳሽቦርድ ክፍለ-ጊዜ የይለፍ ቃሉን ለመተካት `currentPassword` መላክ አለበት (ከጎደለ ወይም ትክክል ካልሆነ `403`፣ እንደ `settings.update_failed` ኦዲት ይደረጋል)። የአካባቢው CLI እና መግቢያው የተሰናከለበት ምሳሌ የማገገሚያ መንገዱን ይዘው ይቆያሉ እና ያለ እሱ የይለፍ ቃል ማዘጋጀት ይችላሉ፤ ሁለቱም የዳታ ማውጫውን ከያዘው አስተናጋጅ ጋር የተሳሰሩ ናቸው።
+ጥቂት `MANAGEMENT` ድርጊቶች ናቸው።** ኦፕሬተር-ብቻ** : የ `manage` ቁልፍ በቂ አይደለም. የተከማቹ ምስክርነቶችን ወደ ውጪ መላክ (`GET /api/settings/export-json`፣ `GET /api/db-backups/export`፣ `GET /api/db-backups/exportAll`)፣ ምትኬን በቀጥታ ወደነበረበት መመለስ (`POST /api/db-backups/import` ጨምሮ `dryRun=true`፣ `POST /api/db-backups` restore by id፣ `POST /api/settings/import-json`)፣ የመልሶ ማግኛ ነጥቦችን ማጥፋት (`DELETE /api/db-backups` ጽዳት እና `PATCH /api/db-backups` ከእያንዳንዱ ምትኬ በኋላ አውቶማቲክ መቁረጥን ስለሚገፋፋው) የዳሽቦርድ ክፍለ ጊዜ፣ ወይም ሊገባ የሚችል CLI ጉዳይ ያስፈልገዋል። የማመሳሰል ማስመሰያ (`POST /api/sync/tokens`) መስጠት እና የ `admin` CLI መዳረሻ ማስመሰያ (`POST /api/cli/tokens`) መፍጠር የዳሽቦርድ ክፍለ ጊዜ ወይም የአካባቢያዊ CLI ርዕሰ ጉዳይ በእያንዳንዱ የመግቢያ ሁነታ ያስፈልገዋል። የማንኛውም ወሰን API ቁልፎች እና `oma_` የመዳረሻ ቶከኖች የኦፕሬተር ምስክርነቶች አይደሉም፡ አንድ በሚያስፈልግበት ጊዜ `403` ያገኛሉ። ቼኩ በ `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`) ይኖራል። የመግቢያ ቅንብሮችን መቀየር ኦፕሬተር-ብቻ ነው `POST /api/settings/require-login` (የአስተዳደር የይለፍ ቃል አዘጋጅ/ዝቅይ `requireLogin`) እነዚያን ምስክርነቶች ብቻ የሚቀበል የይለፍ ቃል አንዴ ካለ — የመጀመሪያው-አሂድ ቡትስትራፕ መስኮት (እስካሁን የይለፍ ቃል የለም) ያልተለወጠ — እና የዳሽቦርድ ክፍለ ጊዜ የይለፍ ቃሉን ለመተካት `currentPassword` መላክ አለበት (`403` ሲጠፋ ወይም ሲሳሳት፣ `settings.update_failed` እንደ ኦዲት ተደርጓል)። አካባቢያዊው CLI እና መግባት የተሰናከለ ምሳሌ የመልሶ ማግኛ መንገዱን ያቆዩታል እና ያለሱ የይለፍ ቃል ሊያዘጋጁ ይችላሉ፣ ምክንያቱም ሁለቱም የውሂብ ማውጫው ባለቤት ከሆነው አስተናጋጅ ጋር የተሳሰሩ ናቸው።
 
 ## የቧንቧ መስመር
 
@@ -177,57 +176,53 @@ Incoming request → src/proxy.ts
 
 - **`publicPolicy`** (`policies/public.ts`) — ሁልጊዜ `allow({ kind: "anonymous", id: "anonymous" })` ይመልሳል።
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — ተዋጽኦዎች Bearer፣ በ `validateApiKey()` በኩል ያረጋግጣል። ውጤታማው `REQUIRE_API_KEY` ባህሪ ባንዲራ ሲሰናከል ብቻ ወደ ማንነቱ ያልታወቀ ይሆናል። ውጤታማው ባንዲራ በ `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) ነው የሚፈታው ስለዚህ የዳሽቦርድ ባህሪ ባንዲራዎች እና የአካባቢ ተለዋዋጮች `/api/v1/*`, `/api/v1beta/*`, እና ቅጽል ስሞች በወጥነት ይገዛሉ; የመፍትሄው አለመሳካቶች ተዘግተዋል. የዳሽቦርድ-ክፍለ-ጊዜ ጥያቄዎችን በደንበኛ API መንገዶች ( `/api/v1/models` ጨምሮ፣ በዳሽቦርድ ሞዴል ካታሎግ ጥቅም ላይ እንደሚውል) ይፈቅዳል። Entra ID SSO ሲነቃ፣ መዋቅራዊ የኢንትራ ቶከን የሆነ ተሸካሚ (ሦስት base64url ክፍሎች፣ `RS*` alg፣ `kid`) በ SSO ቅርንጫፍ ይካሄዳል።** ከዚህ በፊት** `validateApiKey()` እና ፍርዱ የመጨረሻ ነው — በጭራሽ ወደ ኤፒአይ-ቁልፍ መንገድ ወይም ወደ ስም-አልባ ቅርንጫፉ አይወድቅም፣ ስለዚህ የማንነት አቅራቢው መቋረጥ ክፍት መዳረሻ ሊሆን አይችልም። የማይለዋወጡ API ቁልፎች አልተነኩም። [Entra ID SSO](../security/ENTRA_SSO.md) ይመልከቱ።
-- **`managementPolicy`** (`policies/management.ts`) — የዳሽቦርድ ክፍለ ጊዜን፣ የውስጥ ሞዴል-አመሳስል ጥያቄዎችን ( `/api/providers/[name]/(sync-models|models)` ጋር የሚዛመድ) ይቀበላል ወይም `isAuthRequired()` በውሸት ከተመለሰ ሙሉ በሙሉ ይዘላል። የተሸካሚ ማስመሰያ ሲኖር ግን ልክ ያልሆነ 403 (`AUTH_001`) ይመልሳል፣ ካልሆነ 401። እንዲሁም የመንገድ ጠባቂ ደረጃዎችን (LOCAL_ONLY / ALWAYS_PROTECTED) ከማንኛውም የድጋፍ ቅርንጫፍ በፊት ያስፈጽማል — [የመንገድ ጠባቂ ደረጃዎችን](../security/ROUTE_GUARD_TIERS.md) ይመልከቱ። በ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ውስጥ LOCAL_ONLY ዱካዎች (ዛሬ: `/api/mcp/`) የተሸካሚው ቁልፍ `manage` ወሰን ሲይዝ ከloopback ሊደረስበት ይችላል; ሁሉም ሌሎች LOCAL_ONLY ዱካዎች ምንም ያህል ስፋት ቢኖራቸውም ጥብቅ-loopback ይቆያሉ።
+- **`managementPolicy`** (`policies/management.ts`) — የዳሽቦርድ ክፍለ ጊዜን፣ የውስጥ ሞዴል-አመሳስል ጥያቄዎችን ( `/api/providers/[name]/(sync-models|models)` ጋር የሚዛመድ) ይቀበላል ወይም `isAuthRequired()` በውሸት ከተመለሰ ሙሉ በሙሉ ይዘላል። የተሸካሚ ማስመሰያ ሲኖር ግን ልክ ያልሆነ 403 (`AUTH_001`) ይመልሳል፣ ካልሆነ 401። እንዲሁም የመንገድ ጠባቂ ደረጃዎችን (LOCAL_ONLY / ALWAYS_PROTECTED) ከማንኛውም የድጋፍ ቅርንጫፍ በፊት ያስፈጽማል — [የመንገድ ጠባቂ ደረጃዎችን](../security/ROUTE_GUARD_TIERS.md) ይመልከቱ። LOCAL_ONLY ዱካዎች በ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ውስጥ (ዛሬ: `/api/mcp/`) የተሸከመ ቁልፉ የ `manage`/`admin` ወሰን ወይም ጠባብ `mcp:connect` ወሰን (`hasMcpConnectOrManageScope`) ሲይዝ ወይም ከተረጋገጠ የዳሽቦርድ ክፍለ ጊዜ ጋር ካልተመለሰ ሊደረስበት ይችላል። ሁሉም ሌሎች LOCAL_ONLY ዱካዎች ምንም ያህል ስፋት ቢኖራቸውም ጥብቅ-loopback ይቀራሉ።
 
 የተሳካ ፖሊሲ `AuthSubject` በ `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }` ይመልሳል። የታች ተፋሰስ ተቆጣጣሪዎች የድጋሚ የቃል አመክንዮ ከማሄድ ይልቅ በ `assertAuth(request, "CLIENT_API")` በ `src/server/authz/assertAuth.ts` በኩል ሊያነቡት ይችላሉ።
 
-## የሕዝባዊ መንገዶች ዝርዝር
+## የህዝብ መንገዶች ዝርዝር
 
-`src/shared/constants/publicApiRoutes.ts` ግልጽ የፈቀዳ ዝርዝር ነው፦
+`src/shared/constants/publicApiRoutes.ts` ግልጽ የተፈቀደ ዝርዝር ነው፡-
 
-ዝርዝሩ በ**ቅርጽ** ተከፍሏል፣ እና ይህ ክፍፍል ወሳኝ ነው (GHSA-74g9-q8f6-793h)፦ ቅድመ-ቅጥያው ከ`startsWith()` ጋር
-ይመሳሰላል፣ ስለዚህ ተመሳሳይ መነሻ ቁምፊዎችን የሚጋሩ እያንዳንዳቸውን ተያያዥ ዱካዎችም ይመሳሰላል።
-`/api/usage/om-usage` እንደ ቅድመ-ቅጥያ ሆኖ `/api/usage/om-usage<anything>` PUBLIC ተብሎ ምልክት ተደርጎበታል፣ እና Next ይህንን ወደ
-`/api/usage/[connectionId]` ይፈታዋል — የራሱ የማረጋገጫ መስፈርት የሌለው አስተናጋጅ።
+ዝርዝሩ የተከፋፈለው በ** ቅርጽ** , and the split is load-bearing (GHSA-74g9-q8f6-793h): a prefix is matched with `startsWith()`, so it also matches every adjacent path sharing its leading characters. `/api/usage/om-usage` እንደ ቅድመ ቅጥያ `/api/usage/om-usage<anything>` PUBLIC ምልክት ተደርጎበታል፣ እና በመቀጠል ያንን በራሱ ማረጋገጫ የሌለውን ተቆጣጣሪ `/api/usage/[connectionId]` — ለማድረግ ይፈታል።
 
 ```ts
-// እውነተኛ ንዑስ-ዛፎች። እያንዳንዱ ግቤት MUST በ"/" መጨረስ አለበት (በአንድ የክፍል ሙከራ ይረጋገጣል)።
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // በ classify ውስጥ CLIENT_API እንደሆነ ይቆጠራል፣ እንደ "no-auth public" አይደለም
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// ነጠላ መንገዶች፣ በትክክል ይመሳሰላሉ (የመጨረሻ ስላሽ ቢኖርም ባይኖርም)።
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // ለመምረጥ የሚቻል TOTP የመግቢያ ደረጃ 2፤ MFA-pending cookie ያስፈልገዋል
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// የCORS መነሻ ልቅነትንም የሚቀበሉ ንባብ-ብቻ ነጠላ መንገዶች።
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// የCORS መነሻ ልቅነትን የማይቀበል ንባብ-ብቻ ነጠላ መንገድ።
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-ንባብ-ብቻ መንገዶች ለደህንነታቸው በተረጋገጡ ዘዴዎች ብቻ ሕዝባዊ ናቸው። ማስታወሻ፦ `classifyRoute()` `/api/v1/*` እና `/api/v1beta/*` ን ከPUBLIC መውደቂያ ያስወግዳል — እነዚህ ሁልጊዜ `CLIENT_API` ናቸው፣ ስለዚህ የBearer-key መመሪያው አሁንም ይሠራባቸዋል።
+ተነባቢ-ብቻ መንገዶች ይፋዊ ናቸው።** ብቻ** ለአስተማማኝ ዘዴዎች. ማሳሰቢያ `classifyRoute()` `/api/v1/*` እና `/api/v1beta/*` ከ PUBLIC ውድቀት-በ — አያካትትም እነዚያ ሁልጊዜ `CLIENT_API` ናቸው ስለዚህ የ Bearer-key ፖሊሲ አሁንም ይሠራል።
 
 ## አዲስ መስመር ማከል
 
@@ -272,45 +267,34 @@ export async function POST(request: Request) {
 
 setን በቅርጹ መሠረት ይምረጡ፣ በአመቺነት መሠረት አይደለም። አንድ መስመር ወደ `PUBLIC_API_ROUTES_EXACT` ይገባል (ወይም GET-only ከሆነ ወደ `PUBLIC_READONLY_CORS_API_ROUTES`)፤ ወደ `PUBLIC_API_ROUTE_PREFIXES` የሚገባው እውነተኛ ንዑስ ዛፍ ብቻ ነው፣ እና **በ`/` መጨረስ አለበት**። ነጠላ መስመርን በprefix ዝርዝሩ ውስጥ ማስቀመጥ፣ ተመሳሳይ መሪ ቁምፊዎችን የሚጋሩ ሁሉንም አጎራባች paths ይፋዊ ያደርጋል — ይህም በኋላ የሚታከሉ dynamic-segment siblingsን ይጨምራል (GHSA-74g9-q8f6-793h)። በ`tests/unit/public-api-routes.test.ts`፣ `tests/unit/authz/public-route-exact-match.test.ts` እና `tests/unit/authz/classify.test.ts` ያሉ unit testsን ያዘምኑ።
 
-## የፈቃድ ወሰኖች
+## ወሰኖች
 
-ሦስት namespace-ዎች አሉ። እያንዳንዱ checker የሚያነበው የራሱን string-ዎች ብቻ ነው። `manage` ለ`read:compression` በ`scopeMatches` ለምን እንደማይዛመድ እና የ`read` access token ለምን `PATCH /api/keys/{id}` ማድረግ እንደማይችል ጨምሮ፣ የጎን-ለጎን ንጽጽሩ
-[ሦስቱ የፈቃድ ወሰን namespace-ዎች](../frameworks/MCP-SERVER.md#three-scope-namespaces) ላይ ይገኛል።
+ሶስት የስም ቦታዎች። እያንዳንዱ አረጋጋጭ የራሱን ሕብረቁምፊዎች ብቻ ያነባል። ጎን ለጎን፣ ለምን `manage` ለ `read:compression` `scopeMatches` እና የ `read` መዳረሻ ቶከን ለምን `PATCH /api/keys/{id}` እንደማይችል ጨምሮ፣ [ሶስት ወሰን የስም ቦታዎች](../frameworks/MCP-SERVER.md#three-scope-namespaces) ነው።
 
-API key-ዎች የ`scopes` array ይይዛሉ (በ`api_keys.scopes` ውስጥ እንደ JSON ይከማቻል፤ `src/lib/db/apiKeys.ts`ን ይመልከቱ)።
+API ቁልፎች የ `scopes` ድርድር ይይዛሉ (በ `api_keys.scopes` ውስጥ እንደ JSON ተከማችቷል፣ `src/lib/db/apiKeys.ts` ይመልከቱ)።
 
-### የአስተዳደር ፈቃድ ወሰን
+### የአስተዳደር ወሰን
 
-- `manage` / `admin` — `hasManageScope`። ወደ የአስተዳደር API route-ዎች የBearer መዳረሻ።
-- `mcp:connect`፣ `self:usage`፣ `self:account-quota` እና
-  `policy:bypass-provider-quota` በትክክል የሚዛመዱ ተጨማሪ የፈቃድ ወሰኖች ናቸው። እነዚህ
-  ከ`MANAGEMENT_API_KEY_SCOPES` ውጭ ይገኛሉ። `mcp:connect` የሚከፍተው
-  የ`/api/mcp/` non-loopback ልዩ ፈቃድን ብቻ ነው።
+- `manage` / `admin` — `hasManageScope`. የአስተዳደር API መንገዶች ተሸካሚ መዳረሻ።
+- `mcp:connect`፣ `self:usage`፣ `self:account-quota` እና `policy:bypass-provider-quota` ተጨማሪ ትክክለኛ-ተዛማጅ ወሰኖች ናቸው። ከ `MANAGEMENT_API_KEY_SCOPES` ውጪ ተቀምጠዋል። `mcp:connect` የሚከፍተው `/api/mcp/` -loopback-out ብቻ ነው።
 
-### የMCP tool ፈቃድ ወሰኖች
+### MCP የመሳሪያ ወሰኖች
 
-Catalog እና የማዛመድ ደንቦች (ተመሳሳይ string፣ ወይም በ`*` የሚያበቃ የተፈቀደ ወሰን)፦
-[የMCP tool ፈቃድ ወሰኖች](../frameworks/MCP-SERVER.md#mcp-tool-scopes)።
-በ`src/shared/constants/mcpScopes.ts` ውስጥ ያለው `MCP_SCOPE_LIST` ያ ሙሉ catalog ሳይሆን የመጀመሪያው typed
-subset ነው። `resolveCallerScopeContext()` ከMCP auth info፣ ከrequest metadata ወይም ከ`OMNIROUTE_MCP_SCOPES`
-የፈቃድ ወሰኖችን ከወሰነ በኋላ፣ ማስፈጸሙ በ`open-sse/mcp-server/scopeEnforcement.ts`
-ውስጥ ይከናወናል። `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ካልሆነ በስተቀር እንደጠፋ ይቆያል።
+ካታሎግ እና ተዛማጅ ሕጎች (ተመሳሳይ ሕብረቁምፊ፣ ወይም የተሰጠው ወሰን በ `*` ያበቃል) [MCP የመሳሪያ ወሰን](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ። `MCP_SCOPE_LIST` በ `src/shared/constants/mcpScopes.ts` የመጀመሪያው የተተየበው ንዑስ ስብስብ እንጂ ያ ሙሉ ካታሎግ አይደለም። ማስፈጸሚያ በ `open-sse/mcp-server/scopeEnforcement.ts` ውስጥ ይሰራል `resolveCallerScopeContext()` ወሰኖችን ከ MCP auth መረጃ ከፈታ፣ ዲበ ዳታ ወይም `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` በአለምአቀፍ ደረጃ ያበራል (ነባሪ `false`)፣ ነገር ግን `open-sse/mcp-server/scopeEnforcement.ts` ምንም ይሁን `shouldForceScopeEnforcement()` API ቁልፉ `manage`/`admin` ለሌለው ለ HTTP/SSE ደዋይ ሁልጊዜ ተፈጻሚ ይሆናል።
 
-### የAccess-token ፈቃድ ወሰኖች
+### የመዳረሻ-ቶከን ወሰኖች
 
-በ`oma_live_…` token-ዎች ላይ `read` / `write` / `admin`፣ በ`scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`) ደረጃ የተሰጣቸው። ይህ ደረጃ የሚሠራው ለaccess-token
-credential ብቻ ነው። [የአስተዳደር ማረጋገጫ](../guides/MANAGEMENT-AUTH.md)ን ይመልከቱ።
+`read` / `write` / `admin` በ `oma_live_…` ቶከኖች ላይ፣ በ `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`) ደረጃ የተሰጠው። ይህ ደረጃ የሚመለከተው የመዳረሻ-ቶከን ምስክርነት ብቻ ነው። [የአስተዳደር ማረጋገጫን](../guides/MANAGEMENT-AUTH.md) ይመልከቱ።
 
-## የማረጋገጫ-ያስፈልጋል መቀያየሪያ
+## ማረጋገጫ ያስፈልጋል መቀያየር
 
-`src/shared/utils/apiAuth.ts` ውስጥ ያለው `isAuthRequired()` ለጥያቄ **ማንኛውም** ማረጋገጫ መተግበሩን ይወስናል፦
+`isAuthRequired()` በ `src/shared/utils/apiAuth.ts` ይወስናል** ማንኛውም** auth ለጥያቄ ተፈጻሚ ነው፡-
 
-- `settings.requireLogin === false` → ማረጋገጫ በአለም አቀፍ ደረጃ ተሰናክሏል፣ ሁልጊዜ-የተጠበቀው ደረጃ ([የመንገድ ጠባቂ ደረጃዎች](../security/ROUTE_GUARD_TIERS.md)) እና ተቀባይ ምስክርነት የሚሰጡ ጥሪዎች ሲቀሩ — እነዚህ መግቢያ በርቶ እንዳለ ያው ምስክርነት ይፈልጋሉ፦ የማመሳሰያ ቶከኖችን ማውጣት፣ በማንኛውም ወሰን የCLI መዳረሻ ቶከኖች መፍጠር፣ እና `manage`/`admin` ወሰን ያለው የAPI ቁልፍ መፍጠር፣ ያንን ወሰን ለቁልፍ መስጠት፣ ወይም እንዲህ ያለውን ቁልፍ ማደስ ወይም ማሳየት (`src/lib/api/requireManagementAuth.ts` ውስጥ `requireCredentialForManagementScopedKey()`)። የኢንፈረንስ-ብቻ ቁልፎች ክፍት ሆነው ይቀጥላሉ።
-- የይለፍ ቃል ካልተዋቀረ **እና** `INITIAL_PASSWORD` የአካባቢ ተለዋዋጭ ከሌለ → የbootstrap ሁነታ የመጀመሪያ-ጊዜ ዝግጅት አዋቂውንና loopback ጥያቄዎችን ይፈቅዳል፣ ነገር ግን ለአውታረ መረብ የተጋለጡ ጥያቄዎች አሁንም ምስክርነት ያስፈልጋቸዋል።
-- ማንኛውም የDB ስህተት → ዝግ ይሆናል (በነባሪ ደህንነቱ የተጠበቀ)።
+- `settings.requireLogin === false` → auth በአለምአቀፍ ደረጃ የአካል ጉዳተኛ ነው፣ ሁልጊዜ ከሚጠበቀው ደረጃ ( [የመስመሩን ደረጃ](../security/ROUTE_GUARD_TIERS.md) ይመልከቱ) እና የሚቀበላቸው የምስክር ወረቀት ከሚሰጡ ጥሪዎች በስተቀር፣ ከመግባት ጋር አንድ አይነት ምስክርነት የሚያስፈልጋቸው፡ የማመሳሰል ቶከኖችን መስጠት፣ በማንኛውም ወሰን CLI መዳረሻ ማስመሰያዎችን ማውጣት እና API ቁልፍን መፍጠር፣ `manage`/`admin` scope ማድረግ ወይም scope/zq ቁልፍ መፍጠር እንደዚህ አይነት ቁልፍ እንደገና ማመንጨት ወይም መግለጥ (`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`). የማጣቀሻ-ብቻ ቁልፎች ክፍት እንደሆኑ ይቆያሉ። የተጠበቀ የባህሪ ባንዲራ (`REQUIRE_API_KEY`፣ ሌሎች የደህንነት ባንዲራዎች፣ እና SSRF / TLS /MCP-scope/ Sandbox ባንዲራዎችን [በባህሪ ባንዲራዎች](../reference/FEATURE_FLAGS.md#rest-api) ) መፃፍ እና የ PII መሸፈኛ መቼቶችን ማስቀመጥ (`PUT /api/settings/pii`) እንዲሁም ምስክርነት እንደሚያስፈልገው ይቀጥላል።
+- ምንም የይለፍ ቃል አልተዋቀረም።** እና** no `INITIAL_PASSWORD` env var → bootstrap ሁነታ የመሳፈሪያ አዋቂውን እና የመልስ ጥያቄዎችን ይፈቅዳል፣ነገር ግን የተጋለጡ የአውታረ መረብ ጥያቄዎች አሁንም ምስክርነቶች ያስፈልጋቸዋል። ልዩ፡ የተጠበቀ የባህሪ ባንዲራ መጻፍ እና የ PII መሸፈኛ ቅንጅቶችን ማስቀመጥ (`PUT /api/settings/pii`) ከ loopback እንኳን ማረጋገጫ ያስፈልገዋል፣ ስለዚህ loopback በራሱ በቂ አይደለም።
+- ማንኛውም DB ስህተት → አልተሳካም ተዘግቷል (ደህንነቱ የተጠበቀ በነባሪ)።
 
-የደንበኛ API ቁልፍ ማስገደድ `src/shared/utils/featureFlags.ts` ውስጥ ያለውን `isRequireApiKeyEnabled()` ይጠቀማል፣ በቀጥታ `process.env.REQUIRE_API_KEY` ን ከማንበብ ይልቅ። ይህ ለተሰማሩ ምሳሌዎች ይጠቅማል፦ `REQUIRE_API_KEY`ን በዳሽቦርድ → Feature Flags ውስጥ መቀያየር DB መሻሪያ ያስቀምጣል እና ይህንን ረዳት የሚጋሩ `/v1/*`፣ `/v1beta/*`፣ `/models`፣ `/responses`፣ `/chat/completions`፣ `/codex/*` እና ሌሎች የደንበኛ-API ማረጋገጫ ፍተሻዎችን ወዲያውኑ ይነካል። የባንዲራ ማከማቻው ማንበብ ካልተቻለ የደንበኛ-API ማረጋገጫ ዝግ ይሆናል እና ቁልፍ ይፈልጋል።
+የደንበኛ API ቁልፍ ማስፈጸሚያ `isRequireApiKeyEnabled()` በ `src/shared/utils/featureFlags.ts` ይጠቀማል እንጂ በቀጥታ `process.env.REQUIRE_API_KEY` ንባብ አይደለም። ይህ ለተሰማሩ ጉዳዮች አስፈላጊ ነው፡ በዳሽቦርድ → ባህሪ ባንዲራዎች `REQUIRE_API_KEY` DB መሻርን ያከማቻል እና ወዲያውኑ `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` እና ሌሎች ይህን ረዳት የሚጋሩ የደንበኛ-ኤፒአይ ማረጋገጫ ፍተሻዎችን ይነካል። የባህሪ ባንዲራ ማከማቻው ማንበብ ካልተቻለ ደንበኛ API auth ተዘግቷል እና ቁልፍ ያስፈልገዋል።
 
 ## ተኳሃኝነትን የሚያፈርስ ለውጥ — v3.8.0
 

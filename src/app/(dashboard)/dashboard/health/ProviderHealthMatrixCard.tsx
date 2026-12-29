@@ -4,12 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Icon from "@/shared/components/Icon";
+import IconChip from "@/shared/components/IconChip";
+
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
-import { Card } from "@/shared/components";
+import Card from "@/shared/components/Card";
 import { getProviderDisplayName } from "@/lib/display/names";
+import { startVisiblePolling } from "@/shared/utils/visiblePolling";
 import { cn } from "@/shared/utils/cn";
 
 type HealthState = "healthy" | "degraded" | "down";
@@ -146,10 +149,10 @@ function modelVariant(status: ModelStatus) {
 
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-border bg-surface/50 p-3">
-      <p className="text-xs uppercase tracking-wide text-text-muted">{label}</p>
+    <Card.Section>
+      <p className="ci-eyebrow">{label}</p>
       <p className="mt-1 text-sm font-semibold text-text-main">{value}</p>
-    </div>
+    </Card.Section>
   );
 }
 
@@ -212,7 +215,7 @@ function AccountRow({ account }: { account: HealthMatrixAccount }) {
     : `+${hiddenCount} more models`;
 
   return (
-    <div className="rounded-xl border border-border bg-bg p-4">
+    <Card.Section>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -268,7 +271,7 @@ function AccountRow({ account }: { account: HealthMatrixAccount }) {
           {healthText(t, "noSyncedModelsOrTraffic", "No synced models or recent traffic yet.")}
         </p>
       )}
-    </div>
+    </Card.Section>
   );
 }
 
@@ -282,35 +285,39 @@ export default function ProviderHealthMatrixCard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMatrix = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        range,
-        includeHealthy: onlyIssues ? "false" : "true",
-      });
-      if (providerFilter.trim()) params.set("provider", providerFilter.trim());
-      const response = await fetch(`/api/providers/health-matrix?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const next = (await response.json()) as HealthMatrixResponse;
-      setData(next);
-      setExpanded((current) => current || next.providers[0]?.provider || null);
-      setError(null);
-    } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : "Failed to load matrix");
-    } finally {
-      setLoading(false);
-    }
-  }, [onlyIssues, providerFilter, range]);
+  const fetchMatrix = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({
+          range,
+          includeHealthy: onlyIssues ? "false" : "true",
+        });
+        if (providerFilter.trim()) params.set("provider", providerFilter.trim());
+        const response = await fetch(`/api/providers/health-matrix?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const next = (await response.json()) as HealthMatrixResponse;
+        if (signal?.aborted) return;
+        setData(next);
+        setExpanded((current) => current || next.providers[0]?.provider || null);
+        setError(null);
+      } catch (fetchError) {
+        if (signal?.aborted) return;
+        setError(fetchError instanceof Error ? fetchError.message : "Failed to load matrix");
+      } finally {
+        // An aborted read established nothing; the next completed read clears loading.
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [onlyIssues, providerFilter, range]
+  );
 
   useEffect(() => {
-    void (async () => {
-      await fetchMatrix();
-    })();
-    const id = setInterval(fetchMatrix, 30000);
-    return () => clearInterval(id);
+    // Skips ticks while the tab is hidden and catches up on return.
+    return startVisiblePolling(fetchMatrix, 30000);
   }, [fetchMatrix]);
 
   const providers = useMemo(() => data?.providers ?? [], [data?.providers]);
@@ -321,11 +328,11 @@ export default function ProviderHealthMatrixCard() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <IconChip tone="accent">
               <Icon name="grid_view" size={18} />
-            </div>
+            </IconChip>
             <div>
-              <h2 className="text-lg font-semibold text-text-main">
+              <h2 className="ci-heading" data-size="lg">
                 {healthText(t, "providerHealthMatrixTitle", "Provider Health Matrix")}
               </h2>
               <p className="text-sm text-text-muted">
@@ -377,7 +384,7 @@ export default function ProviderHealthMatrixCard() {
           >
             {healthText(t, "onlyIssues", "Only issues")}
           </Button>
-          <Button variant="secondary" onClick={fetchMatrix} disabled={loading}>
+          <Button variant="secondary" onClick={() => void fetchMatrix()} disabled={loading}>
             {healthText(t, "refresh", "Refresh")}
           </Button>
         </div>
@@ -437,7 +444,7 @@ export default function ProviderHealthMatrixCard() {
                 variant="ghost"
                 aria-expanded={isExpanded}
                 onClick={() => setExpanded(isExpanded ? null : provider.provider)}
-                className="h-auto min-h-0 w-full flex-col items-stretch justify-start gap-3 whitespace-normal p-4 text-left font-normal lg:flex-row lg:items-center lg:justify-between"
+                className="h-auto min-h-0 w-full flex-col items-stretch justify-start gap-3 whitespace-normal p-4 text-left lg:flex-row lg:items-center lg:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

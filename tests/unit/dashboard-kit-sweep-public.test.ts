@@ -246,10 +246,14 @@ const CONSTANTS_HEX_ALLOWED: Allow = {
     reason: `parallel hex palette of the log/status badges (block 1: kit tones) — ${TRACKED}`,
   },
   "src/shared/constants/cliTools.ts": {
-    max: 38,
+    max: 39,
     reason: `CLI tool brand colours (catalog identity data), drawn as a tint, never as text — ${TRACKED}`,
   },
   "src/shared/constants/cliToolsGrokBuild.ts": {
+    max: 1,
+    reason: `CLI tool brand colour (catalog identity data) — ${TRACKED}`,
+  },
+  "src/shared/constants/cliToolsMistralVibe.ts": {
     max: 1,
     reason: `CLI tool brand colour (catalog identity data) — ${TRACKED}`,
   },
@@ -260,33 +264,8 @@ const CONSTANTS_HEX_ALLOWED: Allow = {
   },
 };
 
-const STALE_KIT_EXCEPTION_ALLOWED: Allow = Object.fromEntries(
-  [
-    ["src/app/(dashboard)/dashboard/batch/components/UploadFileModal.tsx", 1],
-    ["src/app/(dashboard)/dashboard/batch/components/wizard/InputStep.tsx", 1],
-    ["src/app/(dashboard)/dashboard/combos/AutoComboCatalog.tsx", 1],
-    ["src/app/(dashboard)/dashboard/combos/ComboHeaderActions.tsx", 1],
-    ["src/app/(dashboard)/dashboard/combos/page.tsx", 2],
-    ["src/app/(dashboard)/dashboard/context/rtk/RtkTomlImportCard.tsx", 1],
-    ["src/app/(dashboard)/dashboard/memory/components/tabs/MemoriesTab.tsx", 1],
-    ["src/app/(dashboard)/dashboard/omni-skills/OmniSkillsPageClient.tsx", 1],
-    ["src/app/(dashboard)/dashboard/orchestration/tabs/OverviewTab.tsx", 1],
-    ["src/app/(dashboard)/dashboard/profile/page.tsx", 1],
-    ["src/app/(dashboard)/dashboard/runtime/RuntimePageClient.tsx", 1],
-    ["src/app/(dashboard)/dashboard/search-tools/components/SearchConceptCard.tsx", 1],
-    ["src/app/(dashboard)/dashboard/settings/components/CompressionSettingsTab.tsx", 1],
-    ["src/app/(dashboard)/dashboard/settings/components/ProviderTransferPanel.tsx", 1],
-    ["src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx", 1],
-    ["src/app/(dashboard)/dashboard/webhooks/components/shared/IntegrationCard.tsx", 1],
-    ["src/shared/components/Sidebar.tsx", 1],
-  ].map(([file, max]) => [
-    file,
-    {
-      max: max as number,
-      reason: `reason predates kit FileInput/FileDropZone, Tile and Disclosure (block 4) — ${TRACKED}`,
-    },
-  ])
-);
+// Every stale reason is gone (#19066): a new one must use the kit component or name why it does not fit.
+const STALE_KIT_EXCEPTION_ALLOWED: Allow = {};
 
 function overBudget(list: string[], scan: (src: string) => number, allow: Allow): string[] {
   const out: string[] = [];

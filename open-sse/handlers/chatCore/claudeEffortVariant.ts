@@ -12,7 +12,12 @@
  * optional log line are returned for the handler to apply.
  */
 
-import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
+import {
+  getModelsByProviderId,
+  splitClaudeEffortSuffix,
+  supportsClaudeMaxEffort,
+  supportsXHighEffort,
+} from "../../config/providerModels.ts";
 import { resolveProviderModelAlias } from "../../services/modelCanonicalization.ts";
 import { isClaudeCodeCompatibleProvider } from "../../services/claudeCodeCompatible.ts";
 import { FORMATS } from "../../translator/formats.ts";
@@ -23,14 +28,154 @@ import { isDevinLiteralModelIdProvider } from "../../utils/devinLiteralModelIds.
 /**
  * True when the client already supplied an explicit reasoning effort (top-level reasoning_effort,
  * reasoning.effort, or output_config.effort) — in which case the stripped suffix must not overwrite
- * it. A blank string counts as "not supplied".
+ * it. A blank string counts as "not supplied". Each field is checked on its own, so a blank
+ * reasoning_effort does not hide an explicit output_config.effort.
  */
+function isExplicitEffortValue(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== "";
+}
+
 function hasExplicitClaudeEffort(claudeBody: Record<string, unknown>): boolean {
-  const explicitEffort =
-    claudeBody.reasoning_effort ??
-    (claudeBody.reasoning as Record<string, unknown> | undefined)?.effort ??
-    (claudeBody.output_config as Record<string, unknown> | undefined)?.effort;
-  return !(explicitEffort === undefined || explicitEffort === null || explicitEffort === "");
+  return [
+    claudeBody.reasoning_effort,
+    (claudeBody.reasoning as Record<string, unknown> | undefined)?.effort,
+    (claudeBody.output_config as Record<string, unknown> | undefined)?.effort,
+  ].some(isExplicitEffortValue);
+}
+
+function isCursorProvider(provider: string | null | undefined): boolean {
+  return (
+    provider === "cursor" || provider === "cu" || provider === "cursor-api" || provider === "cua"
+  );
+}
+
+function isAdaptiveClaudeThinking(body: Record<string, unknown>): boolean {
+  const thinking = body.thinking;
+  return (
+    !!thinking &&
+    typeof thinking === "object" &&
+    !Array.isArray(thinking) &&
+    (thinking as Record<string, unknown>).type === "adaptive"
+  );
+}
+
+/**
+ * True when a catalog entry says which efforts the model accepts. An entry without this metadata
+ * (for example a Vertex listing of a Claude model) cannot decide, so the lookup goes on to the
+ * claude and anthropic catalogs.
+ */
+function hasEffortMetadata(entry: {
+  supportedThinkingEfforts?: unknown;
+  supportsXHighEffort?: unknown;
+}): boolean {
+  return (
+    (Array.isArray(entry.supportedThinkingEfforts) && entry.supportedThinkingEfforts.length > 0) ||
+    typeof entry.supportsXHighEffort === "boolean"
+  );
+}
+
+function isEffortSupportedForClaudeModel(
+  provider: string | null | undefined,
+  model: string,
+  effort: string
+): boolean {
+  for (const candidate of [provider, "claude", "anthropic"]) {
+    if (!candidate) continue;
+    const entry = getModelsByProviderId(candidate).find((item) => item.id === model);
+    if (!entry || !hasEffortMetadata(entry)) continue;
+    if (Array.isArray(entry.supportedThinkingEfforts) && entry.supportedThinkingEfforts.length) {
+      return entry.supportedThinkingEfforts.some(
+        (supported) => String(supported).toLowerCase() === effort
+      );
+    }
+    if (effort === "xhigh" && entry.supportsXHighEffort === false) return false;
+    if (effort === "max") return supportsClaudeMaxEffort(model);
+    return true;
+  }
+  if (effort === "xhigh") return supportsXHighEffort(provider ?? "claude", model);
+  if (effort === "max") return supportsClaudeMaxEffort(model);
+  return true;
+}
+
+/**
+ * The base model id that {@link applyClaudeEffortVariant} dispatches for a Claude
+ * effort-variant id (`claude-opus-5-5-high` → `claude-opus-5-5`), or `null` when the
+ * id is sent upstream as-is (no effort suffix, not a Claude effort base, or a lane
+ * that keeps tier ids literal: Cursor, Devin CLI, Antigravity Claude 5.x tiers).
+ * Cost accounting uses it to price a variant like the model that actually served it.
+ */
+export function resolveClaudeEffortVariantBase(
+  provider: string | null | undefined,
+  model: string
+): { baseModel: string; effort: string } | null {
+  // Cursor advertises native effort-suffixed ids. Its executor resolves exact
+  // live-catalog ids before applying its own suffix fallback; stripping here
+  // destroys that information before the executor can see it.
+  if (isCursorProvider(provider)) return null;
+  // Devin CLI catalogs embed the effort tier in the model id itself
+  // (`claude-opus-5-low` is a distinct upstream model). Stripping the suffix
+  // would dispatch a base id that does not exist upstream, so keep the id
+  // literal for these providers regardless of the Claude-family name.
+  if (isDevinLiteralModelIdProvider(provider)) return null;
+  // Antigravity Claude 5.x tiers are distinct upstream ids (`claude-opus-5-5-high`);
+  // the bare base id does not exist on the Cloud Code backend.
+  if (isAntigravityLiteralTierModelId(provider, model)) return null;
+  if (typeof model !== "string") return null;
+
+  const { baseModel, effort } = splitClaudeEffortSuffix(model);
+  if (!effort) return null;
+  const isDirectClaudeLane = provider === "claude" || isClaudeCodeCompatibleProvider(provider);
+  // Anthropic's dotted catalog aliases must resolve before checking the known base.
+  const knownBase =
+    provider === "anthropic"
+      ? (resolveProviderModelAlias(provider, baseModel) ?? baseModel)
+      : baseModel;
+  if (!isDirectClaudeLane && !isKnownClaudeEffortBaseModel(knownBase)) return null;
+  // The suffixed id was resolved before it was split, so the provider alias (for example the
+  // dotted `claude-haiku-4.5` that Anthropic only accepts as `claude-haiku-4-5`) has to be
+  // applied to the base id here too.
+  return { baseModel: resolveProviderModelAlias(provider, baseModel) ?? baseModel, effort };
+}
+
+function withAdaptiveOutputConfigEffort(
+  claudeBody: Record<string, unknown>,
+  provider: string | null | undefined,
+  model: string,
+  effort: string
+): boolean {
+  if (
+    !isAdaptiveClaudeThinking(claudeBody) ||
+    !isEffortSupportedForClaudeModel(provider, model, effort)
+  ) {
+    return false;
+  }
+  const existing = claudeBody.output_config;
+  const existingOutputConfig =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? (existing as Record<string, unknown>)
+      : {};
+  claudeBody.output_config = { ...existingOutputConfig, effort };
+  return true;
+}
+
+function applyClaudeEffortBody(
+  body: unknown,
+  sourceFormat: string,
+  provider: string | null | undefined,
+  resolvedBase: string,
+  effort: string
+): "reasoning_effort" | "output_config.effort" | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const claudeBody = body as Record<string, unknown>;
+  claudeBody.model = resolvedBase;
+  if (hasExplicitClaudeEffort(claudeBody)) return null;
+  if (sourceFormat !== FORMATS.CLAUDE) {
+    claudeBody.reasoning_effort = effort;
+    return "reasoning_effort";
+  }
+  return withAdaptiveOutputConfigEffort(claudeBody, provider, resolvedBase, effort)
+    ? "output_config.effort"
+    : null;
 }
 
 export function applyClaudeEffortVariant(opts: {
@@ -41,56 +186,15 @@ export function applyClaudeEffortVariant(opts: {
   sourceFormat: string;
 }): { effectiveModel: string; log: string | null } {
   const { provider, body, sourceFormat } = opts;
-  // Cursor advertises native effort-suffixed ids. Its executor resolves exact
-  // live-catalog ids before applying its own suffix fallback; stripping here
-  // destroys that information before the executor can see it.
-  if (
-    provider === "cursor" ||
-    provider === "cu" ||
-    provider === "cursor-api" ||
-    provider === "cua"
-  ) {
-    return { effectiveModel: opts.effectiveModel, log: null };
-  }
-  let effectiveModel = opts.effectiveModel;
-  let log: string | null = null;
+  const variant = resolveClaudeEffortVariantBase(provider, opts.effectiveModel);
+  if (!variant) return { effectiveModel: opts.effectiveModel, log: null };
 
-  // Devin CLI catalogs embed the effort tier in the model id itself
-  // (`claude-opus-5-low` is a distinct upstream model). Stripping the suffix
-  // would dispatch a base id that does not exist upstream, so keep the id
-  // literal for these providers regardless of the Claude-family name.
-  if (isDevinLiteralModelIdProvider(provider)) {
-    return { effectiveModel, log: null };
-  }
-
-  // Antigravity Claude 5.x tiers are distinct upstream ids (`claude-opus-5-5-high`);
-  // the bare base id does not exist on the Cloud Code backend.
-  if (isAntigravityLiteralTierModelId(provider, effectiveModel)) {
-    return { effectiveModel, log: null };
-  }
-
-  if (typeof effectiveModel === "string") {
-    const { baseModel, effort } = splitClaudeEffortSuffix(effectiveModel);
-    const isDirectClaudeLane = provider === "claude" || isClaudeCodeCompatibleProvider(provider);
-    // Anthropic's dotted catalog aliases must resolve before checking the known base.
-    const knownBase =
-      provider === "anthropic" ? resolveProviderModelAlias(provider, baseModel) : baseModel;
-    if (effort && (isDirectClaudeLane || isKnownClaudeEffortBaseModel(knownBase))) {
-      // The suffixed id was resolved before it was split, so the provider alias (for example the
-      // dotted `claude-haiku-4.5` that Anthropic only accepts as `claude-haiku-4-5`) has to be
-      // applied to the base id here too.
-      const resolvedBase = resolveProviderModelAlias(provider, baseModel);
-      effectiveModel = resolvedBase;
-      if (body && typeof body === "object" && !Array.isArray(body)) {
-        const claudeBody = body as Record<string, unknown>;
-        claudeBody.model = resolvedBase;
-        if (sourceFormat !== FORMATS.CLAUDE && !hasExplicitClaudeEffort(claudeBody)) {
-          claudeBody.reasoning_effort = effort;
-        }
-      }
-      log = `Claude effort variant: stripped "-${effort}" → ${resolvedBase} (reasoning_effort=${effort})`;
-    }
-  }
-
-  return { effectiveModel, log };
+  const { baseModel: resolvedBase, effort } = variant;
+  const appliedVia = applyClaudeEffortBody(body, sourceFormat, provider, resolvedBase, effort);
+  return {
+    effectiveModel: resolvedBase,
+    log: `Claude effort variant: stripped "-${effort}" → ${resolvedBase}${
+      appliedVia ? ` (${appliedVia}=${effort})` : ""
+    }`,
+  };
 }

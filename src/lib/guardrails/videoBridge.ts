@@ -10,6 +10,7 @@ import {
 } from "@/shared/constants/modalityBridgeDefaults";
 
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
+import { resolveAutoRouteMedia } from "./modalityBridge/autoRouteMedia";
 import type { BridgeCacheStore } from "./modalityBridge/bridgeCache";
 import {
   extractVideoFocusHint,
@@ -29,10 +30,17 @@ import {
 } from "./videoBridgePipeline";
 import { getSharedVideoResultCacheFor } from "./videoBridgeResultCache";
 import { appendVideoFallbackTranscripts } from "./videoBridgeFallbackTranscript";
-import { type VisionModelConfig } from "./visionBridgeHelpers";
+import {
+  callVisionModel,
+  type VisionDescriber,
+  type VisionModelConfig,
+} from "./visionBridgeHelpers";
 import { getBestVisionModel } from "./visionBridgeRouter";
 import { createVideoSttAdapter, type VideoSttAdapterDependencies } from "./videoBridgeSttAdapter";
+import { createVideoDrilldownAdapter } from "./videoBridgeDrilldownAdapter";
+import { isVideoDrilldownRequestEnabled } from "./videoBridgeDrilldownStore";
 import {
+  resolveDescribeCaller,
   resolveVisionBridgeKeyScope,
   scopedCredentialCheck,
   type VisionBridgeKeyScope,
@@ -146,7 +154,7 @@ function selectScopedVideoVisionModel(
   const concrete =
     fixedModel === "auto" || fixedModel?.startsWith("auto/") ? undefined : fixedModel;
   return getBestVisionModel(
-    { fixedModel: concrete, cacheScope: keyScope.cacheScope },
+    { fixedModel: concrete, purpose: "describe", cacheScope: keyScope.cacheScope },
     { hasUsableCredentials }
   );
 }
@@ -223,19 +231,22 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
     const scopedCheck = keyScope
       ? scopedCredentialCheck(this.deps.hasUsableCredentials, keyScope)
       : undefined;
-    let selectedModelPromise: Promise<string | null> | null = null;
-    const selectVideoModel = (): Promise<string | null> => {
-      if (!selectedModelPromise) {
-        const select =
-          this.deps.selectVisionModel ??
-          ((fixedModel?: string) =>
-            keyScope && scopedCheck
-              ? selectScopedVideoVisionModel(fixedModel, keyScope, scopedCheck)
-              : getBestVisionModel({ fixedModel }));
-        selectedModelPromise = select(configuredModel || undefined);
-      }
-      return selectedModelPromise;
+    const autoRoute = await resolveAutoRouteMedia(model, context, keyScope);
+    let describers: VisionDescriber[] | undefined;
+    const findDescriber = async (preferredModel?: string): Promise<string | null> => {
+      describers = await autoRoute?.findDescribers(preferredModel);
+      return describers?.[0]?.model ?? null;
     };
+    const select =
+      (autoRoute ? findDescriber : this.deps.selectVisionModel) ??
+      ((fixedModel?: string) =>
+        keyScope && scopedCheck
+          ? selectScopedVideoVisionModel(fixedModel, keyScope, scopedCheck)
+          : getBestVisionModel({ fixedModel, purpose: "describe" }));
+    let selectedModelPromise: Promise<string | null> | null = null;
+    const selectVideoModel = (): Promise<string | null> =>
+      (selectedModelPromise ??= select(configuredModel || undefined));
+    const describeFrame = this.deps.callVisionModel ?? callVisionModel;
     const pipelineDeps: ProcessVideoPartDeps = {
       broker: {
         loadVideoPartBytes,
@@ -243,21 +254,29 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
         fetchRemote: this.deps.fetchRemote,
       },
       transcription: {
-        describePart: createVideoSttAdapter({
-          cache,
-          dependencies: this.deps,
-          keyScope:
-            keyScope && scopedCheck ? { scope: keyScope, hasUsableCredentials: scopedCheck } : null,
-          principalId: context.apiKeyInfo?.id,
-          settings: persisted,
-        }),
+        describePart: createVideoDrilldownAdapter(
+          { principalId: context.apiKeyInfo?.id, settings: persisted },
+          createVideoSttAdapter({
+            cache,
+            dependencies: this.deps,
+            findTranscribers: autoRoute?.findTranscribers,
+            keyScope:
+              keyScope && scopedCheck
+                ? { scope: keyScope, hasUsableCredentials: scopedCheck }
+                : null,
+            principalId: context.apiKeyInfo?.id,
+            settings: persisted,
+          })
+        ),
       },
       // Whole-result cache predates STT consent/model identity. Do not let a visual-only
       // entry satisfy a consented request or an STT entry satisfy an opted-out request.
       cache: resolveVideoAudioTranscriptionRuntimeSettings(persisted).enabled ? null : cache,
       selectVideoModel,
       overrideDescribePart: this.deps.describePart,
-      callVisionModel: this.deps.callVisionModel,
+      callVisionModel: (frame, config, apiKey) =>
+        describeFrame(frame, { ...config, ...(describers ? { describers } : {}) }, apiKey),
+      visionCaller: await resolveDescribeCaller(context),
       ...(keyScope ? { visionKeyScope: keyScope } : {}),
     };
 
@@ -289,6 +308,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
     let samplingPolicyEffective: "uniform" | "scene_aware" | "segment_aware" = "uniform";
     let failures = 0;
     const logRedactionEntries: VideoBridgeLogRedactionEntry[] = [];
+    const videoDrilldownHandles: Array<{ handle: string; expiresAt: number }> = [];
 
     const attemptedParts = parts.slice(0, runtime.maxVideos);
     for (let index = 0; index < attemptedParts.length; index++) {
@@ -296,7 +316,9 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
       const result = await processVideoPart({
         analysis,
         context,
-        deps: pipelineDeps,
+        deps: isVideoDrilldownRequestEnabled(part, persisted, context.apiKeyInfo?.id)
+          ? { ...pipelineDeps, cache: null }
+          : pipelineDeps,
         part,
         partIndex: index,
         runtime,
@@ -318,6 +340,8 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
       }
 
       descriptions.push(result.description);
+      if (result.drilldown && videoDrilldownHandles.length < 4)
+        videoDrilldownHandles.push(result.drilldown);
       if (result.descriptionRedacted !== undefined) {
         logRedactionEntries.push({
           container: part.container,
@@ -399,6 +423,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
         videoModel: combineModelIdentities(successfulModels, routingPlanModel),
         videosProcessed,
         videosReplaced,
+        ...(videoDrilldownHandles.length ? { videoDrilldownHandles } : {}),
       },
     };
   }

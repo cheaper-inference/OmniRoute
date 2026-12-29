@@ -1,5 +1,12 @@
 import { FREE_MODEL_BUDGETS, grantsFreeAccess } from "@omniroute/open-sse/config/freeModelCatalog";
-import { getProviderById, resolveProviderId } from "@/shared/constants/providers";
+import {
+  getProviderAlias,
+  getProviderById,
+  isAnthropicCompatibleProvider,
+  isClaudeCodeCompatibleProvider,
+  isOpenAICompatibleProvider,
+  resolveProviderId,
+} from "@/shared/constants/providers";
 import { globToRegex } from "@/shared/utils/globPattern";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { AI_MODELS } from "@/shared/constants/models";
@@ -51,6 +58,30 @@ const FREE_BUDGETS = FREE_MODEL_BUDGETS.filter((m) => grantsFreeAccess(m.freeTyp
 // SiliconFlow has a live free-labelled catalog but the shipped ten-flagship list
 // was actually billable (#17028). Accept only verified per-model live evidence.
 const LIVE_EVIDENCE_ONLY_PROVIDERS = ["siliconflow"] as const;
+
+// Nous Portal marks its free models in its own /models list (`isFree`, `:free` ids), but
+// the shipped Hermes-4 rows had no evidence and were removed (#16781/#16791), so it has no
+// catalog rows either. Only the free-only import reads that live evidence (#19562); Nous stays
+// out of PROVIDERS_WITH_FREE_MODELS, so isPaidModelTarget, the hide-paid filters and the
+// Auto-Combo free tier do not treat it as a free-tier provider.
+const LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS: readonly string[] = ["nous-research"];
+
+function isLiveEvidenceImportOnlyProvider(provider: string | undefined | null): boolean {
+  if (typeof provider !== "string") return false;
+  return (
+    LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS.includes(provider) ||
+    LIVE_EVIDENCE_IMPORT_ONLY_PROVIDERS.includes(resolveProviderId(provider))
+  );
+}
+
+/** Whether discovery must keep the per-model free evidence (no catalog rows to fall back on). */
+export function requiresLiveFreeEvidence(provider: string): boolean {
+  return (
+    (LIVE_EVIDENCE_ONLY_PROVIDERS as readonly string[]).includes(provider) ||
+    isLiveEvidenceImportOnlyProvider(provider)
+  );
+}
+
 export const PROVIDERS_WITH_FREE_MODELS: Set<string> = new Set([
   ...FREE_BUDGETS.map((m) => m.provider),
   ...LIVE_EVIDENCE_ONLY_PROVIDERS,
@@ -86,6 +117,8 @@ export interface FreeModelCandidate {
   is_free?: unknown;
   free?: unknown;
   tags?: unknown;
+  /** Some aggregators label a model with `tier: "free" | "paid"`; only `paid` is read (a veto). */
+  tier?: unknown;
 }
 
 /** Shipped-catalog entry for this provider (id or alias): trusted on its own. */
@@ -102,14 +135,39 @@ export function isCatalogFreeModel(provider: string, modelId: unknown): boolean 
  * shipped-catalog entry, or a payload signal on a provider with a documented free tier.
  */
 export function isFreeModel(provider: string, model: FreeModelCandidate): boolean {
-  // SiliconFlow's old unconditional free entries were pay-as-you-go (#17028).
-  // With an active price or explicit paid flag, do not trust even an isFree=true
-  // marker or :free suffix: a wrong verdict here can trigger a real charge.
+  // Live paid evidence overrides catalog entries and optimistic free markers (#17028).
+  if (hasPayloadPaidEvidence(model)) return false;
+  // SiliconFlow requires affirmative live evidence; catalog membership is insufficient.
   if (resolveProviderId(provider) === "siliconflow") {
-    return !hasPayloadPaidEvidence(model) && hasPayloadFreeEvidence(model);
+    return hasPayloadFreeEvidence(model);
   }
   if (isCatalogFreeModel(provider, model.id)) return true;
   return providerHasFreeModels(provider) && hasPayloadFreeEvidence(model);
+}
+
+/**
+ * Drop a leading `<provider id>/` or `<provider alias>/` qualifier from a model id, as the
+ * dashboard's Test buttons send it (e.g. `horde/google/gemma-4-31b`). Only the provider's own
+ * id or alias is stripped, so a model whose first path segment is an upstream vendor
+ * (`google/gemma-4-31b`) is left as is.
+ */
+export function stripProviderQualifier(provider: string, modelId: string): string {
+  const prefix = [provider, getProviderAlias(provider)].find(
+    (p) => p && modelId.startsWith(`${p}/`)
+  );
+  return prefix ? modelId.slice(prefix.length + 1) : modelId;
+}
+
+/**
+ * hidePaidModels gate for single-model Test dispatches. Accepts the model id bare or
+ * qualified with the provider's id or alias. Stripping cannot make a paid model free: the
+ * unqualified id must still be a free entry for this same provider.
+ */
+export function isFreeTestTarget(provider: string, modelId: string): boolean {
+  return (
+    providerHasFreeModels(provider) &&
+    isFreeModel(provider, { id: stripProviderQualifier(provider, modelId) })
+  );
 }
 
 /** Reusable free predicate for fetched payloads — provider must have a documented free tier. */
@@ -128,14 +186,27 @@ export interface FreeBadgeCandidate {
   tags?: unknown;
 }
 
+function toFreeModelCandidate(model: FreeBadgeCandidate): FreeModelCandidate {
+  return {
+    ...model,
+    isFree: typeof model.isFree === "boolean" ? model.isFree : undefined,
+  };
+}
+
+/** Public client-restricted offers and paid payloads cannot justify a Free badge. */
+function hasFreeBadgeVeto(provider: string, model: FreeBadgeCandidate): boolean {
+  return resolveProviderId(provider) === "opencode-zen" || hasPayloadPaidEvidence(model);
+}
+
 /** Feature flag that turns on the stricter badge rule (default off). */
 export const FREE_BADGE_STRICT_FLAG = "FREE_BADGE_REQUIRES_PROVIDER_FREE_TIER";
 
 /**
  * Whether the provider-page model list shows the "Free" badge for a model row.
+ * OpenCode Zen public hints are excluded in both modes: its free offers require its client.
  *
  * Default (`strict: false`) is the historical rule: any truthy `free` field, an explicit
- * `isFree === true` (live discovery evidence, honored on every provider as in strict mode),
+ * `isFree === true` (discovery evidence, subject to the eligibility veto in both modes),
  * a `:free` id suffix, "free"/"grátis" in the display name, or `isFreeModel`.
  *
  * With `strict: true` (feature flag FREE_BADGE_REQUIRES_PROVIDER_FREE_TIER) only badges
@@ -153,17 +224,11 @@ export function isModelFreeBadge(
   model: FreeBadgeCandidate,
   options: { strict?: boolean } = {}
 ): boolean {
-  // A display name, truthy string or cached Free badge is not proof against
-  // SiliconFlow billing. Apply the same live-evidence gate as free-only import.
+  // Both badge modes honor client eligibility and the free-only import paid veto.
+  if (hasFreeBadgeVeto(provider, model)) return false;
+  const candidate = toFreeModelCandidate(model);
   if (resolveProviderId(provider) === "siliconflow") {
-    return isFreeModel(provider, {
-      id: model.id,
-      pricing: model.pricing,
-      free: model.free,
-      isFree: typeof model.isFree === "boolean" ? model.isFree : undefined,
-      is_free: model.is_free,
-      tags: model.tags,
-    });
+    return isFreeModel(provider, candidate);
   }
   if (!options.strict) {
     return (
@@ -171,11 +236,11 @@ export function isModelFreeBadge(
       model.isFree === true ||
       model.id.endsWith(":free") ||
       /\bgr[aá]tis\b|\bfree\b/i.test(model.name || "") ||
-      isFreeModel(provider, { id: model.id, isFree: model.isFree as boolean | undefined })
+      isFreeModel(provider, candidate)
     );
   }
   const explicit = model.isFree === true || model.free === true;
-  if (explicit || isFreeModel(provider, { id: model.id })) return true;
+  if (explicit || isFreeModel(provider, candidate)) return true;
   if (!model.id.endsWith(":free")) return false;
   const registered = getProviderById(resolveProviderId(provider)) != null;
   return !registered || providerHasFreeModels(provider);
@@ -209,8 +274,50 @@ export function sortModelsFreeFirst<T>(
 }
 
 /**
+ * OpenAI-/Anthropic-compatible custom nodes have no documented free tier, but the
+ * endpoint behind them (an OpenRouter-like aggregator) may list free models in its own
+ * `/models` payload. Claude Code-compatible nodes are excluded: they expose no listing.
+ */
+export function isCompatibleFreeImportProvider(provider: string | undefined | null): boolean {
+  return (
+    (isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)) &&
+    !isClaudeCodeCompatibleProvider(provider)
+  );
+}
+
+/** Whether the "import only free models" connection option applies to this provider. */
+export function providerSupportsFreeOnlyImport(provider: string | undefined | null): boolean {
+  return (
+    providerHasFreeModels(provider) ||
+    isCompatibleFreeImportProvider(provider) ||
+    isLiveEvidenceImportOnlyProvider(provider)
+  );
+}
+
+/** `providers.*` i18n key for the toggle hint: compatible nodes explain the payload rule. */
+export function freeOnlyImportHintKey(
+  provider: string | undefined | null
+): "importFreeModelsOnlyHint" | "importFreeModelsOnlyCompatibleHint" {
+  return isCompatibleFreeImportProvider(provider)
+    ? "importFreeModelsOnlyCompatibleHint"
+    : "importFreeModelsOnlyHint";
+}
+
+/**
+ * Import-time free verdict for a compatible node, read from the payload alone. Conservative
+ * on purpose: free evidence is required AND any paid signal (positive price, explicit
+ * `free: false`, `tier: "paid"`) vetoes it, so unknown pricing is never imported as free.
+ */
+export function isFreeForCompatibleImport(model: FreeModelCandidate): boolean {
+  if (typeof model.tier === "string" && model.tier.trim().toLowerCase() === "paid") return false;
+  return hasPayloadFreeEvidence(model) && !hasPayloadPaidEvidence(model);
+}
+
+/**
  * Decide which fetched models to import. When `importFreeOnly` is false the list
- * passes through unchanged. When true, only free models are kept.
+ * passes through unchanged. When true, only free models are kept. Compatible nodes are
+ * judged by their payload evidence only; enabling their import option does not grant
+ * them a documented provider free tier for routing.
  */
 export function selectModelsForImport<T extends FreeModelCandidate>(
   provider: string,
@@ -220,7 +327,11 @@ export function selectModelsForImport<T extends FreeModelCandidate>(
   if (!importFreeOnly) {
     return { models: fetchedModels, freeFilterEmpty: false };
   }
-  const models = fetchedModels.filter((m) => isFreeModel(provider, m));
+  const isFree =
+    isCompatibleFreeImportProvider(provider) || isLiveEvidenceImportOnlyProvider(provider)
+      ? isFreeForCompatibleImport
+      : (m: T) => isFreeModel(provider, m);
+  const models = fetchedModels.filter((m) => isFree(m));
   const freeFilterEmpty = fetchedModels.length > 0 && models.length === 0;
   return { models, freeFilterEmpty };
 }
@@ -270,6 +381,8 @@ export function matchesOnlyPaidModels(pattern: string): boolean {
   for (const m of AI_MODELS) {
     const fullId = `${m.provider}/${m.model}`;
     if (!regex.test(fullId)) continue;
+    // Client-restricted OpenCode offers are unknown here, not proven paid.
+    if (resolveProviderId(m.provider) === "opencode-zen") return false;
     matched = true;
     if (isFreeForProvider(m.provider, { id: m.model })) return false;
   }

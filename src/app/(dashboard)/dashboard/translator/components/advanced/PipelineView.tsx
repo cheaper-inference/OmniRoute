@@ -3,13 +3,13 @@
 import Icon from "@/shared/components/Icon";
 
 import { useState, useEffect, useCallback } from "react";
-import { useTranslations } from "next-intl";
 import { Card, Badge } from "@/shared/components";
 import Collapsible from "@/shared/components/Collapsible";
 // Direct module import: tests stub the barrel (Card/Badge) only.
 import StepButton from "@/shared/components/Button";
 import { FORMAT_META } from "../../exampleTemplates";
 import type { AdvancedAccordionProps, FormatId } from "../../types";
+import { useTranslatorLabels } from "../useTranslatorLabels";
 
 export interface PipelineStep {
   id: string;
@@ -117,7 +117,7 @@ export default function PipelineView({
   defaultOpen = false,
   pipelineSteps,
 }: PipelineViewProps) {
-  const t = useTranslations("translator");
+  const { t, tr } = useTranslatorLabels();
 
   /** D7 lazy-render guard: true only after the first open (or when forceOpen/defaultOpen). */
   const [hasOpened, setHasOpened] = useState(Boolean(defaultOpen) || Boolean(forceOpen));
@@ -160,20 +160,13 @@ export default function PipelineView({
       description: t(`${step.translationKey}Desc` as Parameters<typeof t>[0]),
     }));
 
-  const tr = (key: string, fallback: string): string => {
-    try {
-      const v = t(key as Parameters<typeof t>[0]);
-      if (v === key || v === `translator.${key}`) return fallback;
-      return v as string;
-    } catch {
-      return fallback;
-    }
-  };
-
   return (
     <Collapsible
-      title={tr("advancedPipelineTitle", "Pipeline OpenAI intermediário")}
-      subtitle={tr("advancedPipelineSubtitle", "Visualize cada passo da tradução (hub-and-spoke).")}
+      title={tr("advancedPipelineTitle", "Intermediate OpenAI pipeline")}
+      subtitle={tr(
+        "advancedPipelineSubtitle",
+        "Visualize each step of the translation (hub-and-spoke)."
+      )}
       icon="route"
       defaultOpen={defaultOpen || forceOpen}
       className="border-border"
@@ -198,7 +191,7 @@ export default function PipelineView({
                 <span>
                   {tr(
                     "pipelineVisualizationHint",
-                    "Envie um request pelo Chat Tester para ver o pipeline em tempo real. Abaixo: exemplo estático."
+                    "Send a message to see how your request flows through detection → translation → provider call."
                   )}
                 </span>
               </div>
@@ -247,7 +240,7 @@ export default function PipelineView({
                       >
                         {/* Step number circle */}
                         <div
-                          className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 ${statusNumberClass(step.status)}`}
+                          className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold shrink-0 ${statusNumberClass(step.status)}`}
                           aria-hidden="true"
                         >
                           {step.status === "error" ? "!" : i + 1}
@@ -257,9 +250,7 @@ export default function PipelineView({
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-text-main">{step.name}</p>
                           {step.description && (
-                            <p className="text-[10px] text-text-muted truncate">
-                              {step.description}
-                            </p>
+                            <p className="text-xs text-text-muted truncate">{step.description}</p>
                           )}
                         </div>
 

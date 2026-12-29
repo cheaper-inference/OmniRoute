@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { availableParallelism } from "node:os";
 import path from "path";
+import { isolatedDataDirEnv } from "./tests/_setup/vitestDataDir";
 
 export default defineConfig({
   test: {
@@ -10,8 +12,12 @@ export default defineConfig({
     testTimeout: 20000,
     globals: true,
     setupFiles: ["./tests/_setup/vitestUiPolyfills.ts"],
+    // A throwaway DATA_DIR for the run, so no suite can reach the developer's ~/.omniroute.
+    env: isolatedDataDirEnv(),
+    globalSetup: ["./tests/_setup/vitestDataDir.ts"],
     pool: "threads",
-    maxWorkers: 20,
+    // Bound jsdom worker fan-out to the CPU capacity of the CI runner.
+    maxWorkers: process.env.CI === "true" ? Math.min(availableParallelism(), 4) : 20,
     fileParallelism: true,
     maxConcurrency: 20,
     include: [
@@ -23,7 +29,6 @@ export default defineConfig({
       "src/shared/hooks/__tests__/**/*.test.tsx",
       "src/lib/memory/__tests__/**/*.test.ts",
       "src/lib/skills/__tests__/**/*.test.ts",
-      "tests/unit/encryption.test.ts",
       "tests/unit/**/*.test.tsx",
       "open-sse/**/__tests__/**/*.test.ts",
       "open-sse/services/**/__tests__/**/*.test.ts",
@@ -59,6 +64,19 @@ export default defineConfig({
       // resolves to undefined instead of failing loudly — which silently made
       // every provider look credentialed in the free-tier card tests.
       "@omniroute/open-sse": path.resolve(__dirname, "./open-sse"),
+      // Package exports whose file name differs from the subpath (packages/ui-kit/package.json
+      // "exports"). They must precede the prefix entry below: the first matching alias wins,
+      // and the prefix would send `@omniroute/ui-kit/styles.css` to a src/styles.css that does
+      // not exist (#18079).
+      "@omniroute/ui-kit/styles.css": path.resolve(
+        __dirname,
+        "./packages/ui-kit/src/ci-styles.css"
+      ),
+      "@omniroute/ui-kit/tokens.css": path.resolve(
+        __dirname,
+        "./packages/ui-kit/src/ci-tokens.css"
+      ),
+      "@omniroute/ui-kit/brand": path.resolve(__dirname, "./packages/ui-kit/src/keak-brand.tsx"),
       "@omniroute/ui-kit": path.resolve(__dirname, "./packages/ui-kit/src"),
     },
   },

@@ -5,11 +5,10 @@
 ---
 
 > **מקור האמת:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **עודכן לאחרונה:** 2026-09-22 — מרחבי שמות של סקופים מצביעים על MCP-SERVER.md
 
-ל-OmniRoute יש צינור הרשאות מודע-לנתיבים שחוסם כל בקשת API. הסיווג הוא **דטרמיניסטי** ו**סגור-בכישלון** — כל דבר שלא ניתן לסווגו מסתיים כ-`MANAGEMENT` ודורש סשן או אסימון ברמת ניהול. עמוד זה מסביר את המודל למהנדסים המתחזקים נתיבים או מתכננים נקודות קצה חדשות.
+OmniRoute יש צינור הרשאות מודע למסלול שמסגר כל בקשת API. סיווג הוא** דטרמיניסטית** ו** כשל-סגור** — כל דבר שלא ניתן לסווג מסתיים כ- `MANAGEMENT` ודורש סשן או אסימון בדרגת ניהול. עמוד זה מסביר את המודל למהנדסים ששומרים על מסלולים או מתכננים נקודות קצה חדשות.
 
-![צינור AuthZ (3 מחלקות נתיבים + הערכת מדיניות)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > מקור: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -149,15 +148,33 @@ Cookie: auth_token=<JWT signed with JWT_SECRET>
 
 ## מחלקות נתיבים
 
-`src/server/authz/types.ts` מגדיר שלוש מחלקות; כל נתיב שאי אפשר לסווג באופן דטרמיניסטי נופל ל-`MANAGEMENT`.
+`src/server/authz/types.ts` מגדיר שלוש מחלקות; כל נתיב שלא ניתן לסווג באופן דטרמיניסטי חוזר כברירת מחדל ל־`MANAGEMENT`.
 
-| Class        | Description                                                                                                                                          | Auth required                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `PUBLIC`     | נתיבים בטוחים במפורש — כניסה, יציאה, סטטוס, אתחול, בריאות ואתחול ההטמעה הראשוני.                                                                     | אין                                                       |
-| `CLIENT_API` | נקודות קצה להגשת מודלים — `/api/v1/*`, `/api/v1beta/*`, וכן הכינויים `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | מפתח Bearer כאשר דגל התכונה `REQUIRE_API_KEY` הפעיל מופעל |
-| `MANAGEMENT` | דפי לוח הבקרה, הגדרות, ספקים, מפתחות, נקודות קצה של ניהול ואבחון.                                                                                    | סשן לוח הבקרה **או** Bearer עם היקף `manage`              |
+| מחלקה        | תיאור                                                                                                                                                  | נדרשת הרשאה                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `PUBLIC`     | נתיבים שבטוחים במפורש — התחברות, התנתקות, סטטוס, תקינות ואתחול תהליך ההצטרפות.                                                                         | ללא                                                           |
+| `CLIENT_API` | נקודות קצה שמגישות מודלים — `/api/v1/*`, `/api/v1beta/*`, וכן הכינויים `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | מפתח Bearer כאשר דגל התכונות האפקטיבי `REQUIRE_API_KEY` מופעל |
+| `MANAGEMENT` | דפי לוח הבקרה, הגדרות, ספקים, מפתחות, נקודות קצה לניהול ולאדמיניסטרציה ולאבחון.                                                                        | סשן של לוח הבקרה או Bearer עם ההרשאה `manage`                 |
 
-כמה פעולות של `MANAGEMENT` הן **למפעיל בלבד**: מפתח `manage` אינו מספיק. ייצוא של אישורים שמורים (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), שחזור גיבוי על גבי הנתונים החיים (`POST /api/db-backups/import` כולל `dryRun=true`, `POST /api/db-backups` לשחזור לפי מזהה, `POST /api/settings/import-json`), והשמדת נקודות שחזור (ניקוי `DELETE /api/db-backups`, וגם `PATCH /api/db-backups` מכיוון שהשמירה שהוא מתמיד בה מניעה את הגיזום האוטומטי אחרי כל גיבוי) — כולן דורשות סשן לוח הבקרה, נושא ה-CLI המקומי, או כניסה מושבתת. הנפקת טוקן סנכרון (`POST /api/sync/tokens`) וטביעת טוקן גישה CLI מסוג `admin` (`POST /api/cli/tokens`) דורשים סשן לוח הבקרה או נושא ה-CLI המקומי בכל מצב כניסה. מפתחות API מכל היקף וטוקני גישה `oma_` אינם אישורי מפעיל: הם מקבלים `403` בכל פעם שנדרש אחד מהם. הבדיקה נמצאת ב-`src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). שינוי הגדרות הכניסה מוגבל למפעיל אף הוא: `POST /api/settings/require-login` (הגדרת סיסמת הניהול / החלפת `requireLogin`) מקבל רק את האישורים האלה לאחר שקיימת סיסמה — חלון האתחול הראשוני בהפעלה הראשונה (עוד אין סיסמה) נשאר כפי שהוא, וסשן לוח הבקרה חייב לשלוח `currentPassword` כדי להחליף את הסיסמה (`403` כשהוא חסר או שגוי, ונרשם כ-`settings.update_failed`). ה-CLI המקומי ומופע עם כניסה מושבתת שומרים על מסלול ההתאוששות, ויכולים להגדיר סיסמה בלעדיו, מכיוון ששניהם קשורים למארח שבבעלותו תיקיית הנתונים.
+כמה פעולות מסוג `MANAGEMENT` הן **למפעילים בלבד**: מפתח עם הרשאת `manage` אינו מספיק. ייצוא
+פרטי גישה שמורים (`GET /api/settings/export-json`, `GET /api/db-backups/export`,
+`GET /api/db-backups/exportAll`), שחזור גיבוי על גבי הנתונים הפעילים
+(`POST /api/db-backups/import` כולל `dryRun=true`,‏ `POST /api/db-backups` לשחזור לפי מזהה,
+`POST /api/settings/import-json`), והשמדת נקודות שחזור (`DELETE /api/db-backups` לניקוי,
+ו־`PATCH /api/db-backups`, משום שמדיניות השמירה שהיא שומרת מניעה את הניקוי האוטומטי
+לאחר כל גיבוי) דורשים סשן של לוח הבקרה, את נושא ה־CLI המקומי, או מצב שבו ההתחברות מושבתת. הנפקת
+אסימון סנכרון (`POST /api/sync/tokens`) והפקת אסימון גישה מסוג `admin` ל־CLI
+(`POST /api/cli/tokens`) דורשות סשן של לוח הבקרה או את נושא ה־CLI המקומי בכל מצב התחברות.
+מפתחות API בכל היקף שהוא ואסימוני גישה מסוג `oma_` אינם פרטי גישה של מפעיל: הם מקבלים `403`
+בכל פעם שנדרש פרט גישה כזה. הבדיקה
+מבוצעת ב־`src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` /
+`requireOperatorCredential()`). שינוי הגדרות ההתחברות הוא גם פעולה למפעילים בלבד:
+`POST /api/settings/require-login` (הגדרת סיסמת הניהול / החלפת `requireLogin`) מקבל
+רק את פרטי הגישה הללו לאחר שקיימת סיסמה — חלון האתחול הראשוני (כאשר עדיין אין סיסמה)
+נותר ללא שינוי — וסשן של לוח הבקרה חייב לשלוח את `currentPassword` כדי להחליף את הסיסמה
+(`403` כאשר הוא חסר או שגוי, ומתועד כביקורת בשם `settings.update_failed`). ה־CLI המקומי ומופע
+שההתחברות בו מושבתת שומרים על נתיב השחזור ויכולים להגדיר סיסמה בלעדיו, משום ששניהם קשורים
+למארח שבבעלותו נמצאת תיקיית הנתונים.
 
 ## צינור
 
@@ -182,59 +199,58 @@ Incoming request → src/proxy.ts
 
 לכל כיתת מסלול יש מדיניות ב- `src/server/authz/policies/`:
 
-- **`publicPolicy`** (`policies/public.ts`) — תמיד מחזיר `allow({ kind: "anonymous", id: "anonymous" })`.
+- **`publicPolicy`** (`policies/public.ts`) — תמיד מחזיר את `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — מחלץ Bearer, מאמת באמצעות `validateApiKey()`. עובר לאנונימי רק כאשר דגל התכונה היעיל `REQUIRE_API_KEY` מושבת. הדגל האפקטיבי נפתר באמצעות `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) כך שדגמי תכונות של לוח המחוונים ומשתני סביבה שולטים `/api/v1/*`, `/api/v1beta/*` וכינויים באופן עקבי; כשלי פותר נכשל סגור. מאפשר בקשות הפעלה של לוח המחוונים במסלולי API של הלקוח (כולל `/api/v1/models`, המשמש את קטלוג הדגמים של לוח המחוונים). כאשר Entra ID SSO מופעלת, Bearer שהוא מבחינה מבנית אסימון Entra (שלושה מקטעי base64url, `RS*` alg, `kid`) מטופל על ידי ענף SSO** לִפנֵי** `validateApiKey()` ופסק הדין שלו הוא סופי — הוא לעולם לא נופל לנתיב מפתח ה-API או לסניף השפל לאנונימי, כך שהפסקת ספק זהות לא יכולה להפוך לגישה פתוחה. מפתחות API סטטיים אינם מושפעים. ראה [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — מקבל הפעלה של לוח המחוונים, בקשות פנימיות לסנכרון מודל (מתואמות ל- `/api/providers/[name]/(sync-models|models)`), או מדלג לחלוטין אם `isAuthRequired()` מחזיר false. מחזירה 403 (`AUTH_001`) כאשר אסימון נושא קיים אך לא חוקי, 401 אחרת. אוכפת גם את שכבות השמירה על המסלול (LOCAL_ONLY / ALWAYS_PROTECTED) לפני כל סניף סמכות — ראה [שכבות משמר המסלולים](../security/ROUTE_GUARD_TIERS.md). ניתן לגשת לנתיבי LOCAL_ONLY ב- `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (היום: `/api/mcp/`) ללא-loopback כאשר מפתח ה-Bearer נושא את היקף `manage` ; כל שאר הנתיבים LOCAL_ONLY נשארים strict-loopback ללא קשר להיקף.
+- **`managementPolicy`** (`policies/management.ts`) — מקבל הפעלה של לוח המחוונים, בקשות פנימיות לסנכרון מודל (מתואמות ל- `/api/providers/[name]/(sync-models|models)`), או מדלג לחלוטין אם `isAuthRequired()` מחזיר false. מחזירה 403 (`AUTH_001`) כאשר אסימון נושא קיים אך לא חוקי, 401 אחרת. אוכפת גם את שכבות השמירה על המסלול (LOCAL_ONLY / ALWAYS_PROTECTED) לפני כל סניף סמכות — ראה [שכבות משמר המסלולים](../security/ROUTE_GUARD_TIERS.md). ניתן לגשת לנתיבי LOCAL_ONLY ב- `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (היום: `/api/mcp/`) ללא-loopback כאשר מקש ה-Bearer נושא את היקף `manage`/`admin` או טווח `mcp:connect` הצר (`hasMcpConnectOrManageScope`), או עם הפעלה של לוח מחוונים מאומת; כל שאר הנתיבים LOCAL_ONLY נשארים ללא קשר להיקף.
 
 פוליסה מוצלחת מחזירה `AuthSubject` עם `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. מטפלים במורד הזרם יכולים לקרוא אותו באמצעות `assertAuth(request, "CLIENT_API")` ב- `src/server/authz/assertAuth.ts` במקום להפעיל מחדש את לוגיקה של אישור.
 
-## רשימת הנתיבים הציבוריים
+## רשימת נתיבים ציבוריים
 
 `src/shared/constants/publicApiRoutes.ts` היא רשימת ההיתרים המפורשת:
 
-הרשימה מחולקת לפי **תבנית**, והחלוקה הזו קריטית (GHSA-74g9-q8f6-793h): קידומת נבדקת באמצעות
-`startsWith()`, ולכן היא מתאימה גם לכל נתיב סמוך שחולק איתה את התווים ההתחלתיים.
-`/api/usage/om-usage` כקידומת מסומנת כ־`/api/usage/om-usage<anything>` PUBLIC, ו־Next פותר זאת
-ל־`/api/usage/[connectionId]` — מטפל ללא אימות משלו.
+הרשימה מחולקת לפי **תבנית**, והחלוקה הזו קריטית (GHSA-74g9-q8f6-793h): קידומת מותאמת באמצעות
+`startsWith()`, ולכן היא תואמת גם לכל נתיב סמוך שחולק איתה את התווים הפותחים.
+`/api/usage/om-usage` כקידומת שסומנה `/api/usage/om-usage<anything>` כ־PUBLIC, ו-Next מפענח
+זאת אל `/api/usage/[connectionId]` — מטפל ללא אימות משלו.
 
 ```ts
-// תתי־עצים אמיתיים. כל רשומה MUST להסתיים ב־"/" (נבדק באמצעות בדיקת יחידה).
+// תתי־עצים אמיתיים. כל רשומה חייבת להסתיים ב־"/" (נבדק באמצעות בדיקת יחידה).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // מטופל כ־CLIENT_API ב־classify, ולא כ־"no-auth public"
+  "/api/v1/", // מטופל כ־CLIENT_API ב־classify, ולא כ"ציבורי ללא אימות"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// נתיבים יחידים, בהתאמה EXACTLY (עם או בלי לוכסן בסוף).
+// נתיבים יחידים, מותאמים באופן מדויק (עם או בלי לוכסן בסוף).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // שלב 2 של ההתחברות עבור TOTP אופציונלי; דורש את קובץ ה־cookie של המתנה ל־MFA
-  "/api/init",
+  "/api/auth/mfa/verify", // שלב 2 של ההתחברות עבור TOTP בהצטרפות מרצון; דורש את קובץ ה־cookie של המתנה ל־MFA
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// נתיבים יחידים לקריאה בלבד, שגם מקבלים הקלה במקור CORS.
+// נתיבים יחידים לקריאה בלבד שמקבלים גם את ההקלה במקור CORS.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// נתיב יחיד לקריאה בלבד, ללא הקלה במקור CORS.
+// נתיב יחיד לקריאה בלבד ללא ההקלה במקור CORS.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-נתיבים לקריאה בלבד הם ציבוריים **רק** עבור שיטות בטוחות. שימו לב: `classifyRoute()` מוציאה את `/api/v1/*` ואת `/api/v1beta/*` ממסלול ה־PUBLIC החלופי — אלה תמיד `CLIENT_API`, ולכן מדיניות מפתח ה־Bearer עדיין חלה עליהם.
+נתיבים לקריאה בלבד הם ציבוריים **רק** עבור שיטות בטוחות. הערה: `classifyRoute()` מוציא את `/api/v1/*` ואת `/api/v1beta/*` ממסלול ה־PUBLIC החלופי — אלה תמיד `CLIENT_API`, ולכן מדיניות מפתח ה־Bearer עדיין חלה.
 
 ## הוספת נתיב חדש
 
@@ -281,45 +297,49 @@ export async function POST(request: Request) {
 
 ## היקפים
 
-שלושה מרחבי שמות. כל בודק קורא רק את המחרוזות שלו. ההשוואה זה לצד זה,
-כולל מדוע `manage` נכשל ב-`scopeMatches` עבור `read:compression` ומדוע אסימון גישה מסוג
-`read` אינו יכול לבצע `PATCH /api/keys/{id}`, נמצאת ב-[שלושה מרחבי שמות של היקפים](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+שלושה מרחבי שמות. כל בודק קורא רק את המחרוזות שלו. זה לצד זה, כולל מדוע `manage` נכשל `scopeMatches` עבור `read:compression` ומדוע אסימון גישה של `read` אינו יכול `PATCH /api/keys/{id}`, הוא [Three scope namespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-מפתחות API נושאים מערך `scopes` (המאוחסן כ-JSON ב-`api_keys.scopes`, ראה `src/lib/db/apiKeys.ts`).
+מקשי API נושאים מערך `scopes` (מאוחסן כ- JSON ב- `api_keys.scopes`, ראה `src/lib/db/apiKeys.ts`).
 
 ### היקף ניהול
 
-- `manage` / `admin` — `hasManageScope`. גישת Bearer לניתובים של API הניהול.
-- `mcp:connect`, `self:usage`, `self:account-quota`, ו-
-  `policy:bypass-provider-quota` הם היקפים תוספתיים של התאמה מדויקת. הם נמצאים
-  מחוץ ל-`MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` פותח רק את
-  החריץ הלא-לולאתי `/api/mcp/`.
+- `manage` / `admin` — `hasManageScope`. גישה נושאת למסלולי ניהול API.
+- `mcp:connect`, `self:usage`, `self:account-quota` ו- `policy:bypass-provider-quota` הם היקפי התאמה מדויקת מתווספים. הם יושבים מחוץ `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` פותח רק את ה- `/api/mcp/` non-loopback carve-out.
 
 ### היקפי כלי MCP
 
-קטלוג וכללי התאמה (מחרוזת זהה, או היקף מוענק המסיים ב-`*`):
-[היקפי כלי MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` ב-`src/shared/constants/mcpScopes.ts` הוא תת-הקבוצה המקלידה המקורית,
-לא הקטלוג המלא הזה. האכיפה מתבצעת ב-
-`open-sse/mcp-server/scopeEnforcement.ts` לאחר ש-`resolveCallerScopeContext()`
-פותר היקפים מפרטי אימות MCP, מטא-נתונים של בקשה, או `OMNIROUTE_MCP_SCOPES`.
-הוא נשאר כבוי אלא אם כן `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+כללי קטלוג והתאמה (מחרוזת זהה, או היקף מוענק המסתיים ב- `*`): [MCP tool scopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` ב- `src/shared/constants/mcpScopes.ts` הוא קבוצת המשנה המקורית שהוקלדה, לא הקטלוג המלא הזה. האכיפה פועלת ב- `open-sse/mcp-server/scopeEnforcement.ts` לאחר ש- `resolveCallerScopeContext()` פותר היקפים מ- MCP auth info, request metadata או `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` מפעיל אותו באופן גלובלי (ברירת מחדל `false`), אבל הוא תמיד נאכף עבור מתקשר HTTP/SSE שמפתח API שלו חסר `manage`/`admin` (ראה `shouldForceScopeEnforcement()` ב- `open-sse/mcp-server/scopeEnforcement.ts`), ללא קשר לדגל.
 
-### היקפי אסימוני גישה
+### היקפי אסימון גישה
 
-`read` / `write` / `admin` על אסימוני `oma_live_…`, מדורגים לפי `scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`). דירוג זה חל על אישור אסימון הגישה בלבד.
-ראה [אימות ניהול](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` על אסימוני `oma_live_…`, מדורג לפי `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). דירוג זה חל על האישורים של אסימון הגישה בלבד. ראה [אימות ניהול](../guides/MANAGEMENT-AUTH.md).
 
 ## מתג דרישת אימות
 
-`isAuthRequired()` ב-`src/shared/utils/apiAuth.ts` קובעת אם נאכף **כל** אימות על בקשה:
+`isAuthRequired()` ב־`src/shared/utils/apiAuth.ts` קובע אם נאכף אימות כלשהו עבור בקשה:
 
-- `settings.requireLogin === false` ← האימות מושבת גלובלית, למעט הרמה המוגנת תמיד (ראו [שכבות מגן המסלולים](../security/ROUTE_GUARD_TIERS.md)) והקריאות שמנפיקות אישור שהמערכת מקבלת, והן דורשות את אותו אישור כמו כשהכניסה פעילה: הנפקת טוקני סנכרון, טביעת טוקני גישה CLI בכל היקף, יצירת מפתח API בהיקף `manage`/`admin`, מתן ההיקף הזה למפתח, או יצירה מחדש או חשיפה של מפתח כזה (`requireCredentialForManagementScopedKey()` ב-`src/lib/api/requireManagementAuth.ts`). מפתחות לצורכי הסקה בלבד נשארים פתוחים.
-- לא הוגדרה סיסמה **וגם** אין משתנה הסביבה `INITIAL_PASSWORD` ← מצב האתחול מאפשר את אשף ההטמעה ובקשות מקומיות (loopback), אך בקשות רשת חשופות עדיין דורשות אישורים.
-- כל שגיאה במסד הנתונים ← נכשל בסגירה (secure-by-default).
+- `settings.requireLogin === false` → האימות מושבת באופן גלובלי, למעט רמת ההגנה שתמיד מופעלת
+  (ראו [רמות שומרי הנתיבים](../security/ROUTE_GUARD_TIERS.md)) ולמעט הקריאות שמנפיקות פרטי
+  זיהוי שהוא מקבל, אשר דורשות את אותם פרטי זיהוי כמו כאשר הכניסה מופעלת: הנפקת אסימוני סנכרון,
+  יצירת אסימוני גישה של CLI בכל היקף, ויצירת מפתח API עם היקף `manage`/`admin`,
+  הענקת היקף זה למפתח, או יצירה מחדש או חשיפה של מפתח כזה
+  (`requireCredentialForManagementScopedKey()` ב־`src/lib/api/requireManagementAuth.ts`).
+  מפתחות המיועדים להסיק בלבד נשארים פתוחים. כתיבה של דגל תכונה מוגן (`REQUIRE_API_KEY`, דגלי
+  האבטחה האחרים ודגלי SSRF / TLS / היקף MCP / ארגז חול המפורטים ב־
+  [דגלי תכונות](../reference/FEATURE_FLAGS.md#rest-api)) ושמירת הגדרות מיסוך ה־PII
+  (`PUT /api/settings/pii`) עדיין דורשות פרטי זיהוי.
+- לא הוגדרה סיסמה **וגם** אין משתנה סביבה `INITIAL_PASSWORD` → מצב האתחול מאפשר את אשף
+  ההצטרפות ואת הבקשות דרך loopback, אך בקשות מרשת חשופה עדיין דורשות פרטי זיהוי. חריגה: כתיבה
+  של דגל תכונה מוגן ושמירת הגדרות מיסוך ה־PII (`PUT /api/settings/pii`) דורשות פרטי זיהוי גם
+  דרך loopback, ולכן loopback לבדו אינו מספיק במקרים אלה.
+- כל שגיאת DB → הבקשה נכשלת באופן סגור כברירת מחדל (מאובטח כברירת מחדל).
 
-אכיפת מפתח API של הלקוח משתמשת ב-`isRequireApiKeyEnabled()` ב-`src/shared/utils/featureFlags.ts`, ולא בקריאה ישירה של `process.env.REQUIRE_API_KEY`. זה חשוב לפריסות: החלפת `REQUIRE_API_KEY` בלוח הבקרה ← דגלי תכונות שומרת עקיפה במסד הנתונים ומשפיעה מיד על `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` ועל בדיקות האימות האחרות של ה-API ללקוח שחולקות את העזר הזה. אם לא ניתן לקרוא את מאגר דגלי התכונות, אימות ה-API של הלקוח נכשל בסגירה ודורש מפתח.
+אכיפת מפתחות API של הלקוח משתמשת ב־`isRequireApiKeyEnabled()` ב־`src/shared/utils/featureFlags.ts`,
+ולא בקריאה ישירה אל `process.env.REQUIRE_API_KEY`. הדבר חשוב למופעים שנפרסו: שינוי
+`REQUIRE_API_KEY` ב־Dashboard → Feature Flags מאחסן עקיפה ב־DB ומשפיע מיד על
+`/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` ועל בדיקות
+אימות API אחרות של הלקוח המשתמשות באותו עוזר. אם לא ניתן לקרוא את מאגר דגלי התכונות,
+אימות ה־API של הלקוח נכשל באופן סגור ודורש מפתח.
 
 ## שינוי שובר תאימות — v3.8.0
 

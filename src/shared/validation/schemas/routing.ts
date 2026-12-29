@@ -41,6 +41,26 @@ export const updateModelAliasSchema = z.object({
 export const intelligenceSyncRequestSchema = z
   .object({
     dryRun: z.boolean().optional(),
+    rebuildTier: z.boolean().optional().default(false),
+    syncArenaElo: z.boolean().optional().default(false),
+  })
+  .strict();
+
+export const INTELLIGENCE_CATEGORIES = [
+  "coding",
+  "review",
+  "planning",
+  "analysis",
+  "debugging",
+  "documentation",
+  "default",
+] as const;
+
+export const intelligenceOverrideRequestSchema = z
+  .object({
+    model: z.string().trim().min(1, "model is required"),
+    category: z.enum(INTELLIGENCE_CATEGORIES),
+    score: z.number().min(0, "score must be >= 0").max(1, "score must be <= 1"),
   })
   .strict();
 
@@ -81,12 +101,35 @@ export const taskPatternOverridesSchema = z
   })
   .strict();
 
+// Replaced as a whole on update (no deep merge), so every field is required; `model` may only
+// be empty while the block is disabled.
+export const taskComplexityRoutingSchema = z
+  .object({
+    enabled: z.boolean(),
+    minScore: z.number().int().min(0).max(100),
+    model: z.string().trim().max(200),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.enabled && value.model.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "model is required when complexityRouting is enabled",
+        path: ["model"],
+      });
+    }
+  });
+
 export const updateTaskRoutingSchema = z
   .object({
     enabled: z.boolean().optional(),
     taskModelMap: taskRoutingModelMapSchema.optional(),
     detectionEnabled: z.boolean().optional(),
     patternOverrides: taskPatternOverridesSchema.optional(),
+    targetModels: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
+    excludedModels: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
+    detectionAnchor: z.enum(["latest-user", "first-user"]).optional(),
+    complexityRouting: taskComplexityRoutingSchema.optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -94,7 +137,11 @@ export const updateTaskRoutingSchema = z
       value.enabled === undefined &&
       value.taskModelMap === undefined &&
       value.detectionEnabled === undefined &&
-      value.patternOverrides === undefined
+      value.patternOverrides === undefined &&
+      value.targetModels === undefined &&
+      value.excludedModels === undefined &&
+      value.detectionAnchor === undefined &&
+      value.complexityRouting === undefined
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

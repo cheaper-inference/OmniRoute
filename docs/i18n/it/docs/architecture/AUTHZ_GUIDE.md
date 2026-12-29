@@ -4,12 +4,11 @@
 
 ---
 
-> **Fonte di verità:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Ultimo aggiornamento:** 2026-09-22 — gli spazi dei nomi degli scope puntano a MCP-SERVER.md
+> **Fonte della verità:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
 
-OmniRoute dispone di una pipeline di autorizzazione consapevole del percorso che filtra ogni richiesta API. La classificazione è **deterministica** e **fail-closed** — tutto ciò che non può essere classificato finisce come `MANAGEMENT` e richiede una sessione o un token di livello management. Questa pagina spiega il modello per gli ingegneri che mantengono i percorsi o progettano nuovi endpoint.
+OmniRoute dispone di una pipeline di autorizzazione in grado di riconoscere il percorso che controlla ogni richiesta API. La classificazione è** deterministico** E** fail-chiuso** — tutto ciò che non può essere classificato finisce come `MANAGEMENT` e richiede un token di sessione o di livello gestionale. Questa pagina spiega il modello per gli ingegneri che gestiscono percorsi o progettano nuovi endpoint.
 
-![Pipeline AuthZ (3 classi di percorso + valutazione delle policy)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > Fonte: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -154,17 +153,17 @@ l'operatore non la abilita
   4. Rimuovi l'impostazione di `OMNIROUTE_DISABLE_MFA`, riavvia e, se necessario,
      esegui nuovamente la registrazione.
 
-## Classi di route
+## Classi di percorso
 
-`src/server/authz/types.ts` definisce tre classi; qualsiasi route che non può essere classificata in modo deterministico ricade in `MANAGEMENT`.
+`src/server/authz/types.ts` definisce tre classi; qualsiasi percorso che non può essere classificato deterministicamente ricade su `MANAGEMENT`.
 
-| Classe       | Descrizione                                                                                                                                                     | Autenticazione richiesta                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `PUBLIC`     | Route esplicitamente sicure: login, logout, stato, inizializzazione, health check e bootstrap dell'onboarding.                                                  | Nessuna                                                                      |
-| `CLIENT_API` | Endpoint di erogazione dei modelli: `/api/v1/*`, `/api/v1beta/*`, più gli alias `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Chiave Bearer quando il feature flag effettivo `REQUIRE_API_KEY` è abilitato |
-| `MANAGEMENT` | Pagine della dashboard, impostazioni, provider, chiavi, endpoint amministrativi e di diagnostica.                                                               | Sessione della dashboard OPPURE Bearer con scope `manage`                    |
+| Classe       | Descrizione                                                                                                                                                | Autenticazione richiesta                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `PUBLIC`     | Percorsi esplicitamente sicuri — login, logout, stato, integrità, bootstrap di onboarding.                                                                 | Nessuno                                                                                   |
+| `CLIENT_API` | Endpoint di gestione del modello — `/api/v1/*`, `/api/v1beta/*`, più alias `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Chiave di trasporto quando è abilitato il flag della funzione `REQUIRE_API_KEY` effettiva |
+| `MANAGEMENT` | Pagine della dashboard, impostazioni, provider, chiavi, endpoint di amministrazione e diagnostica.                                                         | Sessione dashboard OR Bearer con ambito `manage`                                          |
 
-Alcune azioni di `MANAGEMENT` sono **riservate all'operatore**: una chiave `manage` non basta. Esportare le credenziali memorizzate (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), ripristinare un backup sopra i dati attivi (`POST /api/db-backups/import` incluso `dryRun=true`, `POST /api/db-backups` con ripristino per id, `POST /api/settings/import-json`) ed eliminare i punti di ripristino (la pulizia con `DELETE /api/db-backups` e `PATCH /api/db-backups`, perché la retention che salva guida la potatura automatica dopo ogni backup) richiedono una sessione della dashboard, l'identità della CLI locale o il login disabilitato. Emettere un token di sincronizzazione (`POST /api/sync/tokens`) e creare un token di accesso CLI con scope `admin` (`POST /api/cli/tokens`) richiedono, in ogni modalità di login, una sessione della dashboard o l'identità della CLI locale. Le chiavi API di qualunque scope e i token di accesso `oma_` non sono credenziali operatore: ricevono `403` ogni volta che ne è richiesta una. Il controllo si trova in `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Anche la modifica delle impostazioni di login è riservata all'operatore: `POST /api/settings/require-login` (impostare la password di gestione / attivare o disattivare `requireLogin`) accetta solo queste credenziali una volta che esiste una password. La finestra di bootstrap del primo avvio (nessuna password ancora) resta invariata, e una sessione della dashboard deve inviare `currentPassword` per sostituire la password (`403` se manca o è errata, registrato come `settings.update_failed`). La CLI locale e un'istanza con login disabilitato mantengono il percorso di recupero e possono impostare una password senza questo passaggio, poiché entrambi sono vincolati all'host che possiede la directory dei dati.
+Alcune azioni `MANAGEMENT` lo sono** solo operatore** : una chiave `manage` non è sufficiente. L'esportazione delle credenziali archiviate (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), il ripristino di un backup sui dati live (`POST /api/db-backups/import` incluso `dryRun=true`, `POST /api/db-backups` ripristino tramite id, `POST /api/settings/import-json`), la distruzione dei punti di ripristino (`DELETE /api/db-backups` cleanup e `PATCH /api/db-backups` perché la conservazione persiste guida l'eliminazione automatica dopo ogni backup) richiedono una sessione del dashboard, l'oggetto CLI locale o l'accesso disabilitato. L'emissione di un token di sincronizzazione (`POST /api/sync/tokens`) e il conio di un token di accesso `admin` CLI (`POST /api/cli/tokens`) richiedono una sessione del dashboard o l'oggetto CLI locale in ogni modalità di accesso. Le chiavi API di qualsiasi ambito e i token di accesso `oma_` non sono credenziali dell'operatore: ottengono `403` ogni volta che ne viene richiesto uno. L'assegno risiede in `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Anche la modifica delle impostazioni di accesso è riservata solo all'operatore: `POST /api/settings/require-login` (imposta la password di gestione / attiva/disattiva `requireLogin`) accetta solo quelle credenziali una volta che esiste una password — la finestra di bootstrap di prima esecuzione (ancora nessuna password) è invariata — e una sessione del dashboard deve inviare `currentPassword` per sostituire la password (`403` quando manca o è errata, controllata come `settings.update_failed`). Lo CLI locale e un'istanza con login disabilitato mantengono il percorso di ripristino e possono impostare una password senza di esso, poiché entrambi sono vincolati all'host che possiede la directory dei dati.
 
 ## Conduttura
 
@@ -191,57 +190,53 @@ Ogni classe di percorso ha una politica in `src/server/authz/policies/`:
 
 - **`publicPolicy`** (`policies/public.ts`) — restituisce sempre `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — estrae Bearer, convalida tramite `validateApiKey()`. Diventa anonimo solo quando il flag della funzione `REQUIRE_API_KEY` effettiva è disabilitato. Il flag effettivo viene risolto tramite `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) in modo che i flag delle funzionalità del dashboard e le variabili di ambiente governino `/api/v1/*`, `/api/v1beta/*` e gli alias in modo coerente; i guasti del risolutore falliscono la chiusura. Consente richieste di sessione del dashboard sulle rotte API del client (incluso `/api/v1/models`, utilizzato dal catalogo dei modelli del dashboard). Quando Entra ID SSO è abilitato, un Bearer che è strutturalmente un token Entra (tre segmenti base64url, `RS*` alg, `kid`) viene gestito dal ramo SSO** Prima** `validateApiKey()` e il suo verdetto è definitivo — non cade mai nel percorso della chiave API o nel ramo degradato in anonimo, quindi un'interruzione del provider di identità non può diventare accesso aperto. Le chiavi statiche API non sono interessate. Vedi [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — accetta la sessione del dashboard, le richieste di sincronizzazione del modello interno (abbinate a `/api/providers/[name]/(sync-models|models)`) o salta completamente se `isAuthRequired()` restituisce false. Restituisce 403 (`AUTH_001`) quando un token Portatore è presente ma non valido, 401 altrimenti. Applica anche i livelli di protezione del percorso (LOCAL_ONLY / ALWAYS_PROTECTED) prima di qualsiasi ramo di autenticazione — vedere [Livelli di protezione del percorso](../security/ROUTE_GUARD_TIERS.md). È possibile accedere ai percorsi LOCAL_ONLY in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (oggi: `/api/mcp/`) da non-loopback quando la chiave Bearer ha l'ambito `manage` ; tutti gli altri percorsi LOCAL_ONLY rimangono di loopback rigoroso indipendentemente dall'ambito.
+- **`managementPolicy`** (`policies/management.ts`) — accetta la sessione del dashboard, le richieste di sincronizzazione del modello interno (abbinate a `/api/providers/[name]/(sync-models|models)`) o salta completamente se `isAuthRequired()` restituisce false. Restituisce 403 (`AUTH_001`) quando un token Portatore è presente ma non valido, 401 altrimenti. Applica anche i livelli di protezione del percorso (LOCAL_ONLY / ALWAYS_PROTECTED) prima di qualsiasi ramo di autenticazione — vedere [Livelli di protezione del percorso](../security/ROUTE_GUARD_TIERS.md). È possibile accedere ai percorsi LOCAL_ONLY in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (oggi: `/api/mcp/`) da non-loopback quando la chiave Bearer trasporta l'ambito `manage`/`admin` o l'ambito `mcp:connect` ristretto (`hasMcpConnectOrManageScope`), o con una sessione dashboard autenticata; tutti gli altri percorsi LOCAL_ONLY rimangono di loopback rigoroso indipendentemente dall'ambito.
 
 Una policy di successo restituisce `AuthSubject` con `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. I gestori downstream possono leggerlo tramite `assertAuth(request, "CLIENT_API")` in `src/server/authz/assertAuth.ts` invece di rieseguire la logica di autenticazione.
 
-## Elenco delle route pubbliche
+## Elenco percorsi pubblici
 
-`src/shared/constants/publicApiRoutes.ts` è la allowlist esplicita:
+`src/shared/constants/publicApiRoutes.ts` è la lista consentita esplicita:
 
-L'elenco è suddiviso per **forma** e la suddivisione è fondamentale (GHSA-74g9-q8f6-793h): un prefisso viene
-verificato con `startsWith()`, quindi corrisponde anche a ogni percorso adiacente che condivide i caratteri iniziali.
-`/api/usage/om-usage` come prefisso contrassegna `/api/usage/om-usage<anything>` come PUBLIC e Next lo risolve
-in `/api/usage/[connectionId]` — un handler privo di autenticazione propria.
+L'elenco è suddiviso per** forma** , e la suddivisione è portante (GHSA-74g9-q8f6-793h): un prefisso viene abbinato a `startsWith()`, quindi corrisponde anche a ogni percorso adiacente che condivide i suoi caratteri iniziali. `/api/usage/om-usage` come prefisso contrassegnato `/api/usage/om-usage<anything>` PUBLIC e Next lo risolve in `/api/usage/[connectionId]` — un gestore senza autenticazione propria.
 
 ```ts
-// Sottoalberi autentici. Ogni voce DEVE terminare con "/" (verificato da un unit test).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // trattato come CLIENT_API in classify, non come "no-auth public"
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// Route singole, verificate in modo ESATTO (con o senza slash finale).
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // passaggio 2 del login per TOTP con attivazione facoltativa; richiede il cookie MFA-pending
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// Route singole di sola lettura che ricevono anche l'allentamento relativo all'origine CORS.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// Route singola di sola lettura SENZA l'allentamento relativo a CORS.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Le route di sola lettura sono pubbliche **solo** per i metodi sicuri. Nota: `classifyRoute()` esclude `/api/v1/*` e `/api/v1beta/*` dal fall-through PUBLIC — sono sempre `CLIENT_API`, quindi si applica comunque la policy della chiave Bearer.
+I percorsi di sola lettura sono pubblici** soltanto** per metodi sicuri. Nota: `classifyRoute()` esclude `/api/v1/*` e `/api/v1beta/*` dal fall-through PUBLIC — quelli sono sempre `CLIENT_API` quindi si applica ancora la politica della chiave al portatore.
 
 ## Aggiunta di una nuova route
 
@@ -288,46 +283,32 @@ Scegli l'insieme in base alla forma, non alla comodità. Una singola route va in
 
 ## Ambiti
 
-Tre namespace. Ogni checker legge solo le proprie stringhe. Il confronto affiancato,
-inclusi i motivi per cui `manage` fallisce `scopeMatches` per `read:compression` e perché un
-token di accesso `read` non può `PATCH /api/keys/{id}`, è
-[Tre namespace di scope](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Tre spazi dei nomi. Ogni pedina legge solo le proprie stringhe. Il lato a fianco, incluso il motivo per cui `manage` fallisce `scopeMatches` per `read:compression` e perché un token di accesso `read` non può `PATCH /api/keys/{id}`, è [Three scope namespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-Le chiavi API contengono un array `scopes` (memorizzato come JSON in `api_keys.scopes`, vedi `src/lib/db/apiKeys.ts`).
+Le chiavi API trasportano un array `scopes` (memorizzato come JSON in `api_keys.scopes`, vedere `src/lib/db/apiKeys.ts`).
 
-### Scope di gestione
+### Ambito gestionale
 
-- `manage` / `admin` — `hasManageScope`. Accesso bearer alle route API di gestione.
-- `mcp:connect`, `self:usage`, `self:account-quota` e
-  `policy:bypass-provider-quota` sono scope additivi a corrispondenza esatta. Si trovano
-  al di fuori di `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` apre solo la
-  sezione non-loopback `/api/mcp/`.
+- `manage` / `admin` — `hasManageScope`. Accesso portatore alle rotte di gestione API.
+- `mcp:connect`, `self:usage`, `self:account-quota` e `policy:bypass-provider-quota` sono ambiti di corrispondenza esatta additivi. Si siedono fuori `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` apre solo il carve-out `/api/mcp/` non-loopback.
 
-### Scope degli strumenti MCP
+### ambiti dello strumento MCP
 
-Catalogo e regole di corrispondenza (stringa identica, o uno scope concesso che termina con `*`):
-[Scope degli strumenti MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` è il sottoinsieme tipizzato
-originale, non il catalogo completo. L'applicazione viene eseguita in
-`open-sse/mcp-server/scopeEnforcement.ts` dopo che `resolveCallerScopeContext()`
-risolve gli scope dalle informazioni di autenticazione MCP, dai metadati della richiesta o da `OMNIROUTE_MCP_SCOPES`.
-Rimane disattivato a meno che `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+Catalogo e regole di corrispondenza (stringa identica o ambito concesso che termina con `*`): [ambiti dello strumento MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` è il sottoinsieme digitato originale, non il catalogo completo. L'applicazione viene eseguita in `open-sse/mcp-server/scopeEnforcement.ts` dopo che `resolveCallerScopeContext()` ha risolto gli ambiti da MCP auth info, request metadata o `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` lo attiva globalmente (default `false`), ma viene sempre applicato per un chiamante HTTP/SSE la cui chiave API non ha `manage`/`admin` (vedere `shouldForceScopeEnforcement()` in `open-sse/mcp-server/scopeEnforcement.ts`), indipendentemente dal flag.
 
-### Scope dei token di accesso
+### Ambiti del token di accesso
 
-`read` / `write` / `admin` sui token `oma_live_…`, classificati da `scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`). Questa classificazione si applica solo alla
-credenziale del token di accesso. Vedi [Autenticazione di gestione](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` sui token `oma_live_…`, classificati in base a `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). Questo rango si applica solo alla credenziale del token di accesso. Vedere [Autenticazione di gestione](../guides/MANAGEMENT-AUTH.md).
 
-## Interruttore «autenticazione richiesta»
+## Attiva/disattiva autenticazione richiesta
 
-`isAuthRequired()` in `src/shared/utils/apiAuth.ts` decide se viene imposta **una qualsiasi** autenticazione per una richiesta:
+`isAuthRequired()` in `src/shared/utils/apiAuth.ts` decide se** Qualunque** l'autenticazione viene applicata per una richiesta:
 
-- `settings.requireLogin === false` → l'autenticazione è disabilitata a livello globale, eccetto per il livello sempre protetto (vedi [Livelli del Route Guard](../security/ROUTE_GUARD_TIERS.md)) e per le chiamate che rilasciano una credenziale che esso accetta; queste richiedono la stessa credenziale che con il login attivo: emettere token di sincronizzazione, creare token di accesso CLI di qualunque scope, creare una chiave API con scope `manage`/`admin`, concedere quello scope a una chiave, oppure rigenerare o rivelare una chiave del genere (`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`). Le chiavi solo per l'inferenza restano aperte.
-- Nessuna password configurata **e** nessuna variabile d'ambiente `INITIAL_PASSWORD` → la modalità di bootstrap consente la procedura guidata di onboarding e le richieste loopback, ma le richieste di rete esposte richiedono comunque credenziali.
-- Qualsiasi errore del database → fallisce in modo chiuso (sicuro per impostazione predefinita).
+- `settings.requireLogin === false` → auth è disabilitato a livello globale, ad eccezione del livello sempre protetto (vedi [Livelli Route Guard](../security/ROUTE_GUARD_TIERS.md) ) e delle chiamate che distribuiscono una credenziale accettata, che richiedono le stesse credenziali dell'accesso attivo: emissione di token di sincronizzazione, conio di token di accesso CLI in qualsiasi ambito e creazione di una chiave API con l'ambito `manage`/`admin`, concessione di tale ambito a una chiave o rigenerazione o rivelazione di tale chiave (`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`). Le chiavi di sola inferenza rimangono aperte. Anche la scrittura di un flag di funzionalità protetta (`REQUIRE_API_KEY`, gli altri flag di sicurezza e i flag SSRF / TLS / ambito MCP / sandbox elencati in [Flag di funzionalità](../reference/FEATURE_FLAGS.md#rest-api) ) e il salvataggio delle impostazioni di mascheramento PII (`PUT /api/settings/pii`) continuano a richiedere una credenziale.
+- Nessuna password configurata** E** no `INITIAL_PASSWORD` env var → la modalità bootstrap consente la procedura guidata di onboarding e le richieste di loopback, ma le richieste di rete esposte necessitano comunque di credenziali. Eccezione: la scrittura di un flag di funzionalità protetta e il salvataggio delle impostazioni di mascheramento PII (`PUT /api/settings/pii`) richiedono una credenziale anche dal loopback, quindi il loopback da solo non è sufficiente in questo caso.
+- Qualsiasi errore DB → non riesce a chiudersi (sicuro per impostazione predefinita).
 
-L'applicazione delle chiavi API client usa `isRequireApiKeyEnabled()` in `src/shared/utils/featureFlags.ts`, non una lettura diretta di `process.env.REQUIRE_API_KEY`. Questo conta per le istanze distribuite: attivare o disattivare `REQUIRE_API_KEY` in Dashboard → Feature Flags salva un override nel database e incide subito su `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` e sugli altri controlli di autenticazione dell'API client che condividono questo helper. Se l'archivio dei feature flag non può essere letto, l'autenticazione dell'API client fallisce in modo chiuso e richiede una chiave.
+L'imposizione della chiave API del client utilizza `isRequireApiKeyEnabled()` in `src/shared/utils/featureFlags.ts`, non una lettura `process.env.REQUIRE_API_KEY` diretta. Questo è importante per le istanze distribuite: l'attivazione `REQUIRE_API_KEY` nel dashboard → Feature Flags memorizza un override DB e influisce immediatamente su `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` e altri controlli di autenticazione dell'API client che condividono questo helper. Se l'archivio flag di funzionalità non può essere letto, il client API auth non viene chiuso e richiede una chiave.
 
 ## Modifica incompatibile — v3.8.0
 

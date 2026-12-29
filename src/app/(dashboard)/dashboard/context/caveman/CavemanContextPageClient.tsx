@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { PageHeader, SectionHeader } from "@omniroute/ui-kit/page-header";
-import { SegmentedControl } from "@/shared/components";
+import ContextViewMode from "../ContextViewMode";
 import Card from "@/shared/components/Card";
 import Checkbox from "@/shared/components/Checkbox";
 import Select from "@/shared/components/Select";
@@ -177,30 +177,16 @@ export default function CavemanContextPageClient() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <PageHeader
         compact
-        title={
-          <span className="flex items-center gap-3">
-            <Icon name="compress" size={30} className="text-primary" />
-            {t("title")}
-          </span>
-        }
+        icon={<Icon name="compress" className="text-primary" />}
+        title={t("title")}
         description={t("description")}
-        actions={
-          <SegmentedControl
-            aria-label={t("viewMode")}
-            value={viewMode}
-            onChange={(v) => setViewMode(v as "simple" | "advanced")}
-            options={[
-              { value: "simple", label: t("simpleMode") || "Simple" },
-              { value: "advanced", label: t("advancedMode") || "Advanced" },
-            ]}
-          />
-        }
+        actions={<ContextViewMode t={t} value={viewMode} onChange={setViewMode} />}
       />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         {statCards.map(([label, value]) => (
           <Card key={label} padding="sm">
-            <p className="text-xs uppercase text-text-muted">{label}</p>
+            <p className="ci-eyebrow">{label}</p>
             <p className="mt-1 text-xl font-semibold text-text-main">{value}</p>
           </Card>
         ))}

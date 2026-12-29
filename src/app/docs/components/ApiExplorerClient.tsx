@@ -36,7 +36,7 @@ const METHOD_TONES: Record<string, "success" | "info" | "warning" | "error" | "d
 const EXAMPLE_BODIES: Record<string, string> = {
   "/api/v1/chat/completions": JSON.stringify(
     {
-      model: "openai/gpt-4o-mini",
+      model: "openai/gpt-6-luna",
       messages: [{ role: "user", content: "Hello!" }],
       stream: true,
     },
@@ -54,7 +54,7 @@ const EXAMPLE_BODIES: Record<string, string> = {
     2
   ),
   "/api/v1/responses": JSON.stringify(
-    { model: "openai/gpt-4o-mini", input: "What is OmniRoute?" },
+    { model: "openai/gpt-6-luna", input: "What is OmniRoute?" },
     null,
     2
   ),
@@ -91,7 +91,7 @@ const EXAMPLE_BODIES: Record<string, string> = {
   ),
   "/api/v1/audio/transcriptions": "",
   "/api/v1/audio/speech": JSON.stringify(
-    { model: "openai/tts-1", input: "Hello world", voice: "alloy" },
+    { model: "<provider>/<tts-model>", input: "Hello world", voice: "alloy" },
     null,
     2
   ),
@@ -209,7 +209,7 @@ export function ApiExplorerClient() {
                   <Badge
                     size="sm"
                     variant={METHOD_TONES[endpoint.method] ?? "default"}
-                    className="font-mono font-bold"
+                    className="font-mono font-semibold"
                   >
                     {endpoint.method}
                   </Badge>
@@ -229,7 +229,7 @@ export function ApiExplorerClient() {
             <div className="flex items-center gap-3 flex-wrap">
               <Badge
                 variant={METHOD_TONES[selected.method] ?? "default"}
-                className="font-mono font-bold"
+                className="font-mono font-semibold"
               >
                 {selected.method}
               </Badge>

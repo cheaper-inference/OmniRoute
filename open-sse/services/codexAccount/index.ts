@@ -12,6 +12,7 @@ import type {
   CodexParentAccount,
   CodexAccountPoolProjection,
   CodexQuotaWindowSnapshot,
+  CodexPersistedQuotaState,
 } from "./types.ts";
 
 function createParentAccount(connection: CodexAccountConnection): CodexParentAccount {
@@ -49,6 +50,26 @@ export function createCodexAccountPool(connection: CodexAccountConnection): Code
   };
 }
 
+function projectPersistedWindow(
+  quota: CodexPersistedQuotaState | null,
+  window: "5h" | "7d"
+): CodexQuotaWindowSnapshot | null {
+  if (!quota) return null;
+  const usage = quota[window === "5h" ? "usage5h" : "usage7d"];
+  const limit = quota[window === "5h" ? "limit5h" : "limit7d"];
+  const resetAt = quota[window === "5h" ? "resetAt5h" : "resetAt7d"] ?? null;
+  if (typeof usage !== "number" && typeof limit !== "number" && !resetAt) return null;
+  return {
+    usage: typeof usage === "number" ? usage : null,
+    limit: typeof limit === "number" ? limit : null,
+    resetAt,
+    usedPercentage:
+      typeof usage === "number" && typeof limit === "number" && limit > 0
+        ? (usage / limit) * 100
+        : null,
+  };
+}
+
 /** Project one persisted connection into the safe parent/child account read model. */
 export function projectCodexAccountPool(
   connection: CodexAccountConnection,
@@ -80,21 +101,7 @@ export function projectCodexAccountPool(
           usedPercentage: (cached.used / cached.total) * 100,
         };
       }
-      const quota = hydration.quotaState;
-      if (!quota) return null;
-      const usage = quota[window === "5h" ? "usage5h" : "usage7d"];
-      const limit = quota[window === "5h" ? "limit5h" : "limit7d"];
-      const resetAt = quota[window === "5h" ? "resetAt5h" : "resetAt7d"] ?? null;
-      if (typeof usage !== "number" && typeof limit !== "number" && !resetAt) return null;
-      return {
-        usage: typeof usage === "number" ? usage : null,
-        limit: typeof limit === "number" ? limit : null,
-        resetAt,
-        usedPercentage:
-          typeof usage === "number" && typeof limit === "number" && limit > 0
-            ? (usage / limit) * 100
-            : null,
-      };
+      return projectPersistedWindow(hydration.quotaState, window);
     };
     const cooldownActive = Boolean(
       state.rateLimitedUntil && new Date(state.rateLimitedUntil).getTime() > now
@@ -167,6 +174,25 @@ export function isCodexChildUnavailable(
   now = Date.now()
 ): boolean {
   return inspectResolvedCodexChild(connection, model, now)?.unavailable ?? false;
+}
+
+/**
+ * Distinguish a text-only quota preflight from actual upstream 429, quota reset
+ * and legacy/unknown cooldown origins. Only image selection may ignore this.
+ */
+export function isCodexTextQuotaPreflightCooldown(
+  connection: CodexAccountConnection,
+  model: string | null | undefined
+): boolean {
+  if (typeof model !== "string" || !model.trim()) return false;
+  const scope = getCodexModelScope(model);
+  const sources = connection.providerSpecificData.codexScopeRateLimitSource;
+  return (
+    !!sources &&
+    typeof sources === "object" &&
+    !Array.isArray(sources) &&
+    (sources as Record<string, unknown>)[scope] === "quota_preflight"
+  );
 }
 
 /** Return the active cooldown for the requested model's virtual child. */

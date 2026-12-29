@@ -26,8 +26,15 @@ const TEST_DATA_DIR = fs.mkdtempSync(
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
-const { lookupReasoning, clearReasoningCacheAll } =
+const { buildReasoningCacheScope, buildToolCallCacheKey, lookupReasoning, clearReasoningCacheAll } =
   await import("../../open-sse/services/reasoningCache.ts");
+// These requests carry no API key or session, so entries belong to the local scope.
+const lookupLocal = (id: string, provider: string, model: string) =>
+  lookupReasoning(
+    buildToolCallCacheKey(buildReasoningCacheScope(undefined, null), id, provider, model),
+    provider,
+    model
+  );
 const core = await import("../../src/lib/db/core.ts");
 
 function noopLog() {
@@ -162,6 +169,154 @@ async function invokeChatCoreStreaming(provider: string, model: string, toolCall
   }
 }
 
+async function invokeTwoTurnNonStreamingToolReplay(input: {
+  provider: string;
+  model: string;
+  toolCallId: string;
+  reasoning: string;
+  providerSpecificData?: Record<string, unknown>;
+  expectedUpstreamModel?: string;
+}): Promise<Array<Record<string, unknown>>> {
+  const originalFetch = globalThis.fetch;
+  const upstreamBodies: Array<Record<string, unknown>> = [];
+  let callIndex = 0;
+  globalThis.fetch = async (_requestUrl, init = {}) => {
+    upstreamBodies.push(JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>);
+    callIndex += 1;
+    const message =
+      callIndex === 1
+        ? {
+            role: "assistant",
+            content: null,
+            reasoning_content: input.reasoning,
+            tool_calls: [
+              {
+                id: input.toolCallId,
+                type: "function",
+                function: { name: "ls", arguments: "{}" },
+              },
+            ],
+          }
+        : { role: "assistant", content: "done" };
+    return new Response(
+      JSON.stringify({
+        id: `chatcmpl-two-turn-${callIndex}`,
+        object: "chat.completion",
+        created: 0,
+        model: input.model,
+        choices: [
+          {
+            index: 0,
+            message,
+            finish_reason: callIndex === 1 ? "tool_calls" : "stop",
+          },
+        ],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  };
+  try {
+    const tools = [
+      {
+        type: "function",
+        function: { name: "ls", parameters: { type: "object", properties: {} } },
+      },
+    ];
+    const turnOneBody = {
+      model: input.model,
+      stream: false,
+      max_tokens: 64,
+      tools,
+      messages: [{ role: "user", content: "list files" }],
+    };
+    const first = await handleChatCore({
+      body: structuredClone(turnOneBody),
+      modelInfo: {
+        provider: input.provider,
+        model: input.model,
+        extendedContext: false,
+        targetFormat: "openai",
+      },
+      credentials: {
+        apiKey: "sk-test",
+        providerSpecificData: input.providerSpecificData ?? {},
+      },
+      log: noopLog(),
+      clientRawRequest: {
+        endpoint: "/v1/chat/completions",
+        body: structuredClone(turnOneBody),
+        headers: new Headers({ "content-type": "application/json" }),
+      },
+      userAgent: "unit-test",
+    } as never);
+    assert.equal(first.success, true, "turn 1 must dispatch");
+    await first.response?.body?.cancel?.().catch(() => {});
+
+    if (input.expectedUpstreamModel) {
+      assert.equal(
+        upstreamBodies[0]?.model,
+        input.expectedUpstreamModel,
+        "the request must exercise the effective upstream model"
+      );
+    }
+
+    const turnTwoBody = {
+      model: input.model,
+      stream: false,
+      max_tokens: 64,
+      tools,
+      messages: [
+        { role: "user", content: "list files" },
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: input.toolCallId,
+              type: "function",
+              function: { name: "ls", arguments: "{}" },
+            },
+          ],
+        },
+        { role: "tool", tool_call_id: input.toolCallId, content: "ok" },
+      ],
+    };
+    const second = await handleChatCore({
+      body: structuredClone(turnTwoBody),
+      modelInfo: {
+        provider: input.provider,
+        model: input.model,
+        extendedContext: false,
+        targetFormat: "openai",
+      },
+      credentials: {
+        apiKey: "sk-test",
+        providerSpecificData: input.providerSpecificData ?? {},
+      },
+      log: noopLog(),
+      clientRawRequest: {
+        endpoint: "/v1/chat/completions",
+        body: structuredClone(turnTwoBody),
+        headers: new Headers({ "content-type": "application/json" }),
+      },
+      userAgent: "unit-test",
+    } as never);
+    assert.equal(second.success, true, "turn 2 must dispatch");
+    await second.response?.body?.cancel?.().catch(() => {});
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  return upstreamBodies;
+}
+
+function assistantFromUpstreamBody(body: Record<string, unknown> | undefined) {
+  const messages = Array.isArray(body?.messages)
+    ? (body!.messages as Array<Record<string, unknown>>)
+    : [];
+  return messages.find((message) => message.role === "assistant");
+}
+
 test.after(async () => {
   try {
     core.resetDbInstance();
@@ -174,28 +329,76 @@ test.after(async () => {
 
 test("non-streaming: a replay provider (xiaomi-mimo) populates the reasoning cache", async () => {
   const id = "tc-reasoning-cache-nonstream-mimo";
-  assert.equal(lookupReasoning(id), null);
+  assert.equal(lookupLocal(id, "xiaomi-mimo", "mimo-v1"), null);
   await invokeChatCoreNonStreaming("xiaomi-mimo", "mimo-v1", id);
-  assert.equal(lookupReasoning(id), "because the guard test says so");
+  assert.equal(lookupLocal(id, "xiaomi-mimo", "mimo-v1"), "because the guard test says so");
 });
 
 test("non-streaming: a non-replay provider (openai) does NOT populate the reasoning cache", async () => {
   const id = "tc-reasoning-cache-nonstream-openai";
-  assert.equal(lookupReasoning(id), null);
+  assert.equal(lookupLocal(id, "openai", "gpt-5.1"), null);
   await invokeChatCoreNonStreaming("openai", "gpt-5.1", id);
-  assert.equal(lookupReasoning(id), null);
+  assert.equal(lookupLocal(id, "openai", "gpt-5.1"), null);
 });
 
 test("streaming: a replay provider (xiaomi-mimo) populates the reasoning cache", async () => {
   const id = "tc-reasoning-cache-stream-mimo";
-  assert.equal(lookupReasoning(id), null);
+  assert.equal(lookupLocal(id, "xiaomi-mimo", "mimo-v1"), null);
   await invokeChatCoreStreaming("xiaomi-mimo", "mimo-v1", id);
-  assert.equal(lookupReasoning(id), "because the guard test says so");
+  assert.equal(lookupLocal(id, "xiaomi-mimo", "mimo-v1"), "because the guard test says so");
 });
 
 test("streaming: a non-replay provider (openai) does NOT populate the reasoning cache", async () => {
   const id = "tc-reasoning-cache-stream-openai";
-  assert.equal(lookupReasoning(id), null);
+  assert.equal(lookupLocal(id, "openai", "gpt-5.1"), null);
   await invokeChatCoreStreaming("openai", "gpt-5.1", id);
-  assert.equal(lookupReasoning(id), null);
+  assert.equal(lookupLocal(id, "openai", "gpt-5.1"), null);
+});
+
+test("non-streaming: an effort-variant model replays reasoning captured under the requested model", async () => {
+  clearReasoningCacheAll();
+  const provider = "kimi-coding-apikey";
+  const model = "kimi-k3-high";
+  const toolCallId = "call_effort_variant_replay";
+  const reasoning = "reasoning captured before the effort suffix is normalized";
+  const upstreamBodies = await invokeTwoTurnNonStreamingToolReplay({
+    provider,
+    model,
+    toolCallId,
+    reasoning,
+    providerSpecificData: { _omnirouteKimiTargetFormat: "openai" },
+    expectedUpstreamModel: "k3",
+  });
+
+  assert.equal(lookupLocal(toolCallId, provider, model), reasoning);
+  assert.equal(lookupLocal(toolCallId, provider, "k3"), null);
+  assert.equal(
+    assistantFromUpstreamBody(upstreamBodies[1])?.reasoning_content,
+    reasoning,
+    "turn 2 must replay the reasoning captured on turn 1"
+  );
+});
+
+test("non-streaming: a lifecycle alias replays reasoning captured under the requested alias", async () => {
+  clearReasoningCacheAll();
+  const provider = "moonshot";
+  const model = "kimi-k2";
+  const toolCallId = "call_lifecycle_alias_replay";
+  const reasoning = "reasoning captured before the lifecycle alias is resolved";
+  const upstreamModel = "moonshotai/Kimi-K" + "2";
+  const upstreamBodies = await invokeTwoTurnNonStreamingToolReplay({
+    provider,
+    model,
+    toolCallId,
+    reasoning,
+    expectedUpstreamModel: upstreamModel,
+  });
+
+  assert.equal(lookupLocal(toolCallId, provider, model), reasoning);
+  assert.equal(lookupLocal(toolCallId, provider, upstreamModel), null);
+  assert.equal(
+    assistantFromUpstreamBody(upstreamBodies[1])?.reasoning_content,
+    reasoning,
+    "turn 2 must replay the reasoning captured on turn 1"
+  );
 });

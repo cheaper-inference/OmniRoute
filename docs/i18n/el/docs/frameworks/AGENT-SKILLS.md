@@ -4,21 +4,20 @@
 
 ---
 
-> **Πηγή αλήθειας:** `src/lib/agentSkills/` (κατάλογος, γεννήτρια, αναλυτές) + κατάλογος `skills/` (αρχεία SKILL.md)
-> **Τελευταία ενημέρωση:** 2026-08-02 — v3.8.50
+> **Πηγή αλήθειας:** `src/lib/agentSkills/` (κατάλογος, γεννήτρια, αναλυτές) κατάλογος + `skills/` (αρχεία SKILL.md )
 
-Τα Agent Skills είναι δομημένα αρχεία SKILL.md που διδάσκουν σε εξωτερικούς agents, πελάτες MCP και ενορχηστρωτές A2A πώς να χρησιμοποιούν το REST API και το CLI του OmniRoute. Σε αντίθεση με τα [Omni Skills](./SKILLS.md) (τα οποία είναι ορισμοί εργαλείων LLM που εκτελούνται εντός του OmniRoute), τα Agent Skills αποτελούν έναν _κατάλογο τεκμηρίωσης_ — στατικό markdown που μπορεί να τροφοδοτηθεί απευθείας στο context ενός agent.
+Τα Agent Skills είναι δομημένα αρχεία SKILL.md που διδάσκουν εξωτερικούς πράκτορες, πελάτες MCP και ενορχηστρωτές A2A πώς να χρησιμοποιούν τα REST API και CLI του OmniRoute. Σε αντίθεση με [το Omni Skills](./SKILLS.md) (που είναι ορισμοί εργαλείου LLM που εκτελούνται μέσα OmniRoute), το Agent Skills είναι μια στατική σήμανση _documentation catalog_ — που μπορεί να τροφοδοτηθεί απευθείας στο περιβάλλον του πράκτορα.
 
 ---
 
 ## Επισκόπηση
 
-Ο κατάλογος περιέχει **45 Agent Skills** (23 REST API + 21 CLI + 1 ροή εργασίας διαμόρφωσης). Κάθε skill διαθέτει:
+Ο κατάλογος περιέχει** 45 Δεξιότητες πράκτορα** (Ροή εργασιών διαμόρφωσης 23 REST API + 21 CLI + 1). Κάθε δεξιότητα έχει:
 
-- Ένα **κανονικό ID** (`omni-auth`, `cli-serve` κ.λπ.)
-- Ένα αρχείο **SKILL.md** στο `skills/{id}/SKILL.md` με YAML frontmatter (`name`, `description`) + εμπλουτισμένο σώμα markdown
-- **Τερματικά σημεία REST** (API skills) ή **υποεντολές CLI** (CLI skills) που προκύπτουν από την προδιαγραφή OpenAPI και το μητρώο CLI
-- Ένα **ακατέργαστο URL του GitHub** για δυναμική ανάκτηση: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ΕΝΑ** κανονική ID** (`omni-auth`, `cli-serve`, κ.λπ.)
+- ΕΝΑ**SKILL.md** αρχείο σε `skills/{id}/SKILL.md` με YAML frontmatter (`name`, `description`) + rich markdown body
+- **τελικά σημεία REST** ( δεξιότητες API ) ή** υποεντολές CLI** (CLI skills) που προέρχονται από το μητρώο OpenAPI spec και CLI
+- ΕΝΑ**GitHub raw URL** για ζωντανή ανάκτηση: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## Κατάλογος — 45 αναγνωριστικά δεξιοτήτων
+## Κατάλογος — 45 Skill IDs
 
-### Δεξιότητες API (23)
+### API Skills (23)
 
-| ID                     | Περιοχή         | Σημείο εισόδου                                    |
-| :--------------------- | :-------------- | :------------------------------------------------ |
-| `omni-auth`            | auth            | Διαχείριση ελέγχου ταυτότητας + συνεδριών         |
-| `omni-providers`       | providers       | Διαχείριση συνδέσεων παρόχων                      |
-| `omni-models`          | models          | Κατάλογος και δυνατότητες μοντέλων                |
-| `omni-combos-routing`  | combos-routing  | Στρατηγικές συνδυαστικής δρομολόγησης             |
-| `omni-api-keys`        | api-keys        | Διαχείριση κλειδιών API                           |
-| `omni-usage-logs`      | usage-logs      | Αρχεία καταγραφής χρήσης και κόστους              |
-| `omni-budget`          | budget          | Μηχανισμοί προστασίας προϋπολογισμού              |
-| `omni-settings`        | settings        | Καθολικές ρυθμίσεις                               |
-| `omni-proxies`         | proxies         | Διαχείριση ομάδας διακομιστών μεσολάβησης         |
-| `omni-cache`           | cache           | Σημασιολογική κρυφή μνήμη + κρυφή μνήμη προτροπών |
-| `omni-compression`     | compression     | Μηχανές συμπίεσης περιβάλλοντος                   |
-| `omni-context-rtk`     | context-rtk     | Συμπίεση RTK                                      |
-| `omni-resilience`      | resilience      | Αυτόματοι διακόπτες + περίοδοι αναμονής           |
-| `omni-cli-tools`       | cli-tools       | Διακομιστής μεσολάβησης REST για εργαλεία CLI     |
-| `omni-tunnels`         | tunnels         | Διαχείριση σηράγγων                               |
-| `omni-sync-cloud`      | sync-cloud      | Συγχρονισμός με το cloud                          |
-| `omni-db-backups`      | db-backups      | Αντίγραφα ασφαλείας βάσης δεδομένων               |
-| `omni-webhooks`        | webhooks        | Διεκπεραιωτής συμβάντων webhook                   |
-| `omni-mcp`             | mcp             | Διακομιστής MCP (110 εργαλεία, 3 μέσα μεταφοράς)  |
-| `omni-agents-a2a`      | agents-a2a      | Πρωτόκολλο πρακτόρων A2A                          |
-| `omni-version-manager` | version-manager | Διαχείριση εκδόσεων και ενημερώσεων               |
-| `omni-inference`       | inference       | Άμεση εξαγωγή συμπερασμάτων / ολοκληρώσεις        |
+| ID                     | Εκταση               | Σημείο εισόδου                              |
+| :--------------------- | :------------------- | :------------------------------------------ |
+| `omni-auth`            | auth                 | Auth + διαχείριση συνεδρίας                 |
+| `omni-providers`       | παρόχους             | Διαχείριση σύνδεσης παρόχου                 |
+| `omni-models`          | μοντέλα              | Κατάλογος μοντέλων και δυνατότητες          |
+| `omni-combos-routing`  | combos-routing       | Συνδυαστικές στρατηγικές δρομολόγησης       |
+| `omni-api-keys`        | πλήκτρα api          | διαχείριση κλειδιών API                     |
+| `omni-usage-logs`      | καταγραφής χρήσης    | Καταγραφή χρήσης και κόστους                |
+| `omni-budget`          | προϋπολογισμός       | Φύλακες του προϋπολογισμού                  |
+| `omni-settings`        | ρυθμίσεις            | Καθολικές ρυθμίσεις                         |
+| `omni-proxies`         | πληρεξούσιοι         | Διαχείριση πισίνας μεσολάβησης              |
+| `omni-cache`           | κρύπτη               | Σημασιολογική κρυφή μνήμη προτροπής +       |
+| `omni-compression`     | συμπίεση             | Μηχανές συμπίεσης περιβάλλοντος             |
+| `omni-context-rtk`     | context-rtk          | συμπίεση RTK                                |
+| `omni-resilience`      | ελαστικότητα         | Αυτόματοι διακόπτες + cooldowns             |
+| `omni-cli-tools`       | cli-εργαλεία         | CLI tools REST proxy                        |
+| `omni-tunnels`         | σήραγγες             | Διαχείριση σήραγγας                         |
+| `omni-sync-cloud`      | συγχρονισμός-σύννεφο | Cloud sync                                  |
+| `omni-db-backups`      | db-backup            | Αντίγραφα ασφαλείας βάσεων δεδομένων        |
+| `omni-webhooks`        | webhooks             | Διεκπεραιωτής εκδηλώσεων Webhook            |
+| `omni-mcp`             | mcp                  | Διακομιστής MCP (110 εργαλεία, 3 μεταφορές) |
+| `omni-agents-a2a`      | agents-a2a           | πρωτόκολλο πράκτορα A2A                     |
+| `omni-version-manager` | έκδοση-διαχειριστής  | Διαχείριση έκδοσης και ενημέρωσης           |
+| `omni-inference`       | συμπέρασμα           | Άμεσο συμπέρασμα / συμπληρώσεις             |
 
-### Δεξιότητες CLI (21)
+### CLI Skills (21)
 
-| ID                    | Περιοχή            | Ριζική εντολή CLI       |
+| ID                    | Εκταση             | CLI Command Root        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
+| `cli-health`          | cli-υγεία          | `omniroute health`      |
 | `cli-providers`       | cli-providers      | `omniroute providers`   |
 | `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-models`          | cli-μοντέλα        | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
 | `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
 | `cli-compression`     | cli-compression    | `omniroute compression` |
 | `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-τούνελ         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-batches        | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
-### Ροή εργασίας διαμόρφωσης (1)
+### Ροή εργασιών διαμόρφωσης (1)
 
-| ID                 | Περιοχή          | Σημείο εισόδου                         |
-| :----------------- | :--------------- | :------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Ροή εργασίας διαμόρφωσης του Codex CLI |
+| ID                 | Εκταση           | Σημείο εισόδου                     |
+| :----------------- | :--------------- | :--------------------------------- |
+| `config-codex-cli` | config-codex-cli | Ροή εργασιών διαμόρφωσης Codex CLI |
 
 ---
 
-## Πώς οι εξωτερικοί πράκτορες χρησιμοποιούν δεξιότητες
+## Πώς οι εξωτερικοί πράκτορες καταναλώνουν τις δεξιότητες
 
-### 1. Εντοπισμός μέσω REST
+### 1. Ανακάλυψη μέσω REST
 
 ```bash
-# Λήψη του πλήρους καταλόγου
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Λήψη του SKILL.md για εισαγωγή στο περιβάλλον
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Εντοπισμός μέσω MCP
+### 2. Ανακάλυψη μέσω MCP
 
 ```typescript
-// Σε έναν πελάτη MCP του Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → πίνακας αντικειμένων AgentSkill, καθένα με rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Εντοπισμός μέσω A2A
+### 3. Ανακάλυψη μέσω A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# το table είναι ένας πίνακας markdown με όλα τα 45 αναγνωριστικά δεξιοτήτων και τις στήλες rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Απευθείας ανάκτηση raw αρχείου από το GitHub (δεν απαιτείται διακομιστής)
+### 4. Άμεση λήψη GitHub raw (δεν απαιτείται διακομιστής)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API κάλυψης
+## Κάλυψη API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

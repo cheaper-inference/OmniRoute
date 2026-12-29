@@ -38,31 +38,31 @@ Anfrage ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 ---
 
-## Was erfasst wird
+## Was aufgezeichnet wird
 
 Der Dienst `usage.ts` erfasst für jede Anfrage ein **Nutzungsereignis**:
 
-| Feld               | Typ     | Quelle                                                      |
-| ------------------ | ------- | ----------------------------------------------------------- |
-| `id`               | string  | Beim Erfassen generierte UUID                               |
-| `apiKeyId`         | string  | Der API-Schlüssel, der die Anfrage initiiert hat            |
-| `provider`         | string  | Anbieter-ID (openai, anthropic usw.)                        |
-| `model`            | string  | Modell-ID (gpt-5, claude-opus-4-6 usw.)                     |
-| `comboId`          | string? | Kombinations-ID, falls über eine Kombination weitergeleitet |
-| `promptTokens`     | number  | Aus der Antwort des Upstream-Anbieters                      |
-| `completionTokens` | number  | Aus der Antwort des Upstream-Anbieters                      |
-| `cachedTokens`     | number  | Tokens aus Cache-Treffern (Anthropic-Prompt-Caching usw.)   |
-| `totalTokens`      | number  | Prompt + Vervollständigung                                  |
-| `costUsd`          | number  | Anhand von Preisdaten berechnet                             |
-| `latencyMs`        | number  | Gesamtdauer der Anfrage                                     |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`  |
-| `errorClass`       | string? | Fehlerklasse, falls Status != Erfolg                        |
-| `timestamp`        | string  | ISO 8601 UTC                                                |
-| `metadata`         | object  | Benutzerdefinierte, durch Plugins eingefügte Daten          |
+| Feld               | Typ     | Quelle                                                     |
+| ------------------ | ------- | ---------------------------------------------------------- |
+| `id`               | string  | Bei der Aufzeichnung generierte UUID                       |
+| `apiKeyId`         | string  | Der API-Schlüssel, der die Anfrage ausgelöst hat           |
+| `provider`         | string  | Anbieter-ID (openai, anthropic usw.)                       |
+| `model`            | string  | Modell-ID (gpt-5, claude-opus-4-6 usw.)                    |
+| `comboId`          | string? | Combo-ID bei Weiterleitung über eine Combo                 |
+| `promptTokens`     | number  | Aus der Antwort des vorgelagerten Anbieters                |
+| `completionTokens` | number  | Aus der Antwort des vorgelagerten Anbieters                |
+| `cachedTokens`     | number  | Tokens aus Cache-Treffern (Anthropic-Prompt-Caching usw.)  |
+| `totalTokens`      | number  | Prompt + Vervollständigung                                 |
+| `costUsd`          | number  | Aus Preisdaten berechnet                                   |
+| `latencyMs`        | number  | Gesamtdauer der Anfrage                                    |
+| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
+| `errorClass`       | string? | Fehlerklasse, wenn der Status nicht success ist            |
+| `timestamp`        | string  | ISO 8601 UTC                                               |
+| `metadata`         | object  | Benutzerdefinierte, von Plugins eingefügte Daten           |
 
 ### Woher die Tokens stammen
 
-Tokens werden im **Antwort-Handler** aus der Antwort des Upstream-Anbieters extrahiert:
+Tokens werden im **Antwort-Handler** aus der Antwort des vorgelagerten Anbieters extrahiert:
 
 ```ts
 // Aus open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Für Anbieter, die keine Nutzungsdaten zurückgeben (einige Web-Cookie-Anbieter), **schätzt** OmniRoute die Token-Anzahl anhand der Heuristik `~4 Zeichen pro Token` (siehe `open-sse/services/autoCombo/pipelineRouter.ts`).
+Bei Anbietern, die keine Nutzungsdaten zurückgeben (einige Web-Cookie-Anbieter), **schätzt** OmniRoute die Tokens anhand der Heuristik `~4 chars per token` (siehe `open-sse/services/autoCombo/pipelineRouter.ts`).
 
-### Zwischengespeicherte Tokens
+### Gecachte Tokens
 
 OmniRoute erfasst `cached_tokens` getrennt von `prompt_tokens`, weil:
 
-- Anthropic-Prompt-Caching für zwischengespeicherte Tokens einen reduzierten Preis berechnet (10 % des normalen Preises)
-- Einige Anbieter `cache_read_input_tokens` zurückgeben, die anders abgerechnet werden sollten
-- Analysen die **Cache-Trefferrate** anzeigen können = `cached_tokens / prompt_tokens`
+- Beim Prompt-Caching von Anthropic für gecachte Tokens ein reduzierter Tarif berechnet wird (10 % des regulären Tarifs)
+- Einige Anbieter `cache_read_input_tokens` zurückgeben, für die ein anderer Preis angesetzt werden sollte
+- Analysen die **Cache-Trefferquote** = `cached_tokens / prompt_tokens` anzeigen können
+
+### Diagnose der Cache-Schreibstufen
+
+Das Panel zum Zustand des Prompt-Caches im Analytics-Dashboard unterscheidet zwischen vom Anbieter gemeldeten
+Cache-Schreibvorgängen mit 5 Minuten und 1 Stunde Gültigkeit. Die Anthropic-Felder
+`usage.cache_creation.ephemeral_5m_input_tokens` und
+`usage.cache_creation.ephemeral_1h_input_tokens` bleiben bei der Umwandlung von Nutzungsdaten im Streaming- und
+Nicht-Streaming-Modus erhalten und werden mit den Aufrufprotokoll-Zusammenfassungen gespeichert. Die Gesamtsumme
+der Cache-Schreibvorgänge wird diesen Kategorien nicht ein zweites Mal hinzugefügt.
+
+Aufrufe mit lediglich einem Gesamtzähler für Schreibvorgänge, einschließlich älterer Datensätze, haben eine unbekannte
+Stufe. Bei einer teilweisen Aufschlüsselung bleibt der nicht zugeordnete Rest unbekannt; ungültige oder
+widersprüchliche Zähler werden markiert, statt ihnen stillschweigend eine TTL zuzuweisen. TTL-Markierungen auf
+Anfrageseite sind kein Nachweis für eine abgerechnete Stufe.
+
+Die API-äquivalente Kostenschätzung für Schreibvorgänge im Panel deckt nur gemeldete Stufen mit bekannten Preisen ab, nicht
+die gesamte Anfrage. Bei nativen Claude/Anthropic-Modellpreisen verwendet sie für
+Schreibvorgänge mit 5 Minuten Gültigkeit das 1,25-Fache des Eingabetarifs und für Schreibvorgänge mit 1 Stunde Gültigkeit das Doppelte des Eingabetarifs. Fehlende
+Preise gelten als nicht verfügbar, nicht als null. Preise werden bei der Protokollierung jedes neuen Aufrufs erfasst;
+historische Datensätze werden nicht neu bepreist. Für Abonnementkonten kann daher eine
+API-äquivalente Schätzung vorliegen, ohne dass dieser Betrag als tatsächliche Ausgabe anfällt oder auf das Abonnementkontingent
+angerechnet wird. Bestehende Berechnungen für Kontingente, Budgets und anbietergenaue Kosten bleiben unverändert.
+
+Diese Diagnosen verwenden die vorhandene größenbegrenzte Zusammenfassung zum Cache-Zustand und die bestehende
+Aufbewahrung der Aufrufprotokolle. Sie ändern weder die TTL-Standardwerte für Anfragen noch das Routing oder die Kontoauswahl.
+Die Erfassung der vom Client angeforderten TTL im Vergleich zur effektiv ausgehenden TTL unmittelbar beim Senden
+an den Anbieter wird auf später verschoben; dieses Panel zeigt die Stufen laut Abrechnungsbeleg, nicht die effektiv ausgehende TTL.
+
+Implementierung: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts` und `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,33 +151,33 @@ Bei Modellen ohne Preisdaten greift OmniRoute auf eine **Kostenschätzung** anha
 
 ---
 
-## Aggregation nach Datumsbereich
+## Datumsbereichsaggregation
 
-Das Modul `usageAnalytics.ts` berechnet Dashboard-Widgets aus Rohdaten zur Nutzung. Es unterstützt 7 Zeiträume:
+Das `usageAnalytics.ts` Modul berechnet Dashboard-Widgets aus Rohnutzungsdaten. Es unterstützt 7 Zeitbereiche:
 
-| Zeitraum | Zeitfenster                             | Anwendungsfall                      |
-| -------- | --------------------------------------- | ----------------------------------- |
-| `1d`     | Letzte 24 Stunden                       | Erkennung stündlicher Kostenspitzen |
-| `7d`     | Letzte 7 Tage                           | Wöchentliche Auswertung             |
-| `30d`    | Letzte 30 Tage                          | Monatliche Abrechnung               |
-| `90d`    | Letzte 90 Tage                          | Quartalsanalyse                     |
-| `ytd`    | Seit dem 1. Januar des aktuellen Jahres | Überwachung des Jahresbudgets       |
-| `all`    | Gesamter Zeitraum                       | Gesamtstatistiken                   |
-| `custom` | Benutzerdefinierter Start-/Endpunkt     | Audits, Ad-hoc-Abfragen             |
+| Reichweite | Fenster                                 | Anwendungsfall                      |
+| ---------- | --------------------------------------- | ----------------------------------- |
+| `1d`       | Letzte 24 Stunden                       | Erkennung stündlicher Kostenspitzen |
+| `7d`       | Letzte 7 Tage                           | Wöchentlicher Rückblick             |
+| `30d`      | Letzte 30 Tage                          | Monatliche Abrechnung               |
+| `90d`      | Letzte 90 Tage                          | Vierteljährliche Analyse            |
+| `ytd`      | Seit dem 1. Januar des laufenden Jahres | Jährliche Budgetverfolgung          |
+| `all`      | Alle Zeiten                             | Lebensstatistiken                   |
+| `custom`   | Benutzerdefiniertes start/end           | Audits, Ad-hoc-Abfragen             |
 
 ### Berechnete Dashboard-Widgets
 
-Für jeden Datumsbereich berechnet die Analyseschicht Folgendes:
+Für jeden Datumsbereich berechnet die Analyseebene Folgendes:
 
-| Widget                       | Beschreibung                                                              |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| **Übersichtskarten**         | Gesamtzahl der Anfragen, Gesamtkosten, Gesamtzahl der Token, Erfolgsquote |
-| **Tägliches Trenddiagramm**  | Kosten und Token pro Tag, nach Modell gestapelt                           |
-| **Aktivitäts-Heatmap**       | Raster aus Tageszeit × Wochentag, Farbe = Anzahl der Anfragen             |
-| **Modellaufschlüsselung**    | Kreisdiagramm der Kosten nach Modell                                      |
-| **Anbieteraufschlüsselung**  | Balkendiagramm der Anfragen nach Anbieter                                 |
-| **Wichtigste API-Schlüssel** | Tabelle der 10 Schlüssel mit den höchsten Kosten                          |
-| **Fehleranalyse**            | Fehlerrate im Zeitverlauf, häufigste Fehlerklassen                        |
+| Widget                      | Beschreibung                                                        |
+| --------------------------- | ------------------------------------------------------------------- |
+| **Zusammenfassungskarten**  | Gesamtanzahl der Anfragen, Gesamtkosten, Gesamttokens, Erfolgsquote |
+| **Tägliches Trenddiagramm** | Kosten für + -Token pro Tag, gestapelt nach Modell                  |
+| **Aktivitäts-Heatmap**      | Tagesstunden- × -Wochentagsraster, Anzahl der Farb- = -Anfragen     |
+| **Modellaufschlüsselung**   | Kreisdiagramm der Kosten nach Modell                                |
+| **Anbieteraufschlüsselung** | Balkendiagramm der Anfragen nach Anbieter                           |
+| **Top- API -Schlüssel**     | Tabelle der Top-10-Schlüssel nach Kosten                            |
+| **Fehleranalyse**           | Fehlerquote im Zeitverlauf, Top-Fehlerklassen                       |
 
 ### Programmatischer Zugriff
 
@@ -155,34 +185,34 @@ Für jeden Datumsbereich berechnet die Analyseschicht Folgendes:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // Datensätze des Nutzungsverlaufs
-  "7d",                 // Zeitraum: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // Zuordnung der Anbieter-Verbindungen (connectionId → Kontoname)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // optional: für den Zeitraum "custom"
-    endDate: "2025-06-01",   // optional: für den Zeitraum "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (Cent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kontingentdurchsetzung
+## Quota Enforcement
 
-Das Kontingent pro API-Schlüssel wird an zwei Stellen durchgesetzt:
+Per-API-key quota is enforced in two places:
 
-1. **Weiches Limit** (`quotaWarnAt`): Warnung im Dashboard, wenn die Nutzung den Schwellenwert überschreitet
-2. **Hartes Limit** (`quotaLimit`): Anfrage wird bei Überschreitung mit HTTP 429 abgelehnt
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiguration
+### Configuration
 
 ```ts
-// Pro API-Schlüssel
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — Warnung anzeigen
-  quotaLimit: 10_00,    // $10.00 — harte Begrenzung
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -190,36 +220,67 @@ await updateApiKey(keyId, {
 ### Durchsetzungsablauf
 
 ```
-Anfrage ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Innerhalb des Limits?  ──▶ zulassen
+              ├── Within limit?  ──▶ allow
               │
-              └── Limit überschritten?  ──▶ 429 Too Many Requests
-                                            mit Retry-After-Header
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
 ### Kontingent-Snapshots
 
-Die Tabelle `quotaSnapshots` speichert den **historischen Kontingentstatus** für Trendanalysen:
+`quotaSnapshots` -Tischläden** historischer Quotenzustand** zur Trendanalyse:
 
 | Feld | Beschreibung |
-| ----------- | ------------------------------------------ | ------ | ------- |
-| `apiKeyId` | Der verfolgte Schlüssel |
-| `window` | "day" | "week" | "month" |
-| `used` | In diesem Zeitfenster verbrauchte Kosten (Cent) |
+| ----------- | -------------------------------- | ------ | ------- |
+| `apiKeyId` | Der Schlüssel, der verfolgt wird |
+| `window` | "Tag" | "Woche" | "Monat" |
+| `used` | In diesem Fenster verwendete Kosten (Cent) |
 | `limit` | Das Limit (Cent) |
-| `resetAt` | Zeitpunkt, zu dem das Zeitfenster zurückgesetzt wird |
-| `createdAt` | Zeitpunkt, zu dem der Snapshot erstellt wurde |
+| `resetAt` | Wenn das Fenster zurückgesetzt wird |
+| `createdAt` | Als der Schnappschuss aufgenommen wurde |
 
-Snapshots werden **bei jeder Anfrage** erstellt, deren Kosten > 0 sind, und für Folgendes verwendet:
+Es werden Schnappschüsse gemacht** auf jede Anfrage** Das verwendet > Kosten von 0 und dient dazu:
 
-- Darstellung des Kontingent-Fortschrittsbalkens im Dashboard
-- Anzeige von Diagrammen zum Kontingenttrend der letzten 30 Tage
-- Auslösung von Warnungen, wenn sich die Nutzung dem Limit nähert
+- Rendern Sie den Kontingentfortschrittsbalken im Dashboard
+- Zeigen Sie 30-Tage-Quotentrenddiagramme an
+- Lösen Sie Warnungen aus, wenn sich die Nutzung dem Limit nähert
 
 ---
 
-## REST-API
+## SenseNova Token-Plan-Kontingent
+
+Der Kontostand SenseNova -Token-Plans wird nur von der SenseNova Konsole angezeigt, die den Inferenz- API -Schlüssel ablehnt. Zum Lesen benötigt OmniRoute ein Aktualisierungstoken vom Konsolen-Login (`signin.sensecore.cn`), das auf der Verbindung gespeichert ist. Ohne ein solches wird kein Kontingent für die Verbindung angezeigt.
+
+**Welche Verbindungen:** der integrierte `sensenova` Anbieter und OpenAI- oder Anthropic-kompatible benutzerdefinierte Verbindungen, deren `providerSpecificData.baseUrl` Host `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) ist.
+
+**Aufbewahrung des Tokens:** Es gibt kein Dashboard-Feld dafür. Schreiben Sie es über die Anbieterverbindung API, die eine Verwaltungsauthentifizierung ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) erfordert und `providerSpecificData` mit den bereits gespeicherten Schlüsseln zusammenführt:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` und `sensenovaAccessToken` sind in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) aufgeführt, daher werden sie im Ruhezustand verschlüsselt und aus den API -Antworten des Anbieters entfernt.
+
+**Was passiert als nächstes?** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Der Kontingentleser tauscht das Aktualisierungstoken bei `https://signin.sensecore.cn/oauth2/token` gegen ein Konsolenzugriffstoken aus (ca. 3 Stunden oder das `expires_in`, das die Konsole zurückgibt) und schreibt die rotierten `sensenovaRefreshToken`, `sensenovaAccessToken` und `sensenovaAccessTokenExpiresAt` zurück in die Verbindung.
+- Die Konsole rotiert das Aktualisierungstoken bei jedem Austausch und macht das vorherige ungültig. Speichern Sie daher nicht dasselbe Token auf zwei Verbindungen oder zwei OmniRoute Instanzen.
+- Der Rest kommt von `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; Der Standardpool des Kontos wird als zwei Fenster gemeldet, `5h` und `7d`.
+
+---
+
+## OpenAdapter -Plan-Kontingent
+
+OpenAdapter -Verbindungen zeigen ihr Plankontingent in an** Nutzungsbeschränkungen → Anbieters** , aus `https://api.openadapter.in/v1/usage` mit demselben API Schlüssel wie chat (`open-sse/services/usage/openadapter.ts`) lesen. OpenAdapter meldet Prozentsätze, nicht die Anzahl der Anfragen, für vier Fenster: 5 Stunden, täglich, wöchentlich und monatlich. Das Tagesfenster dient nur der Anzeige und nimmt niemals ein Konto aus dem Routing heraus. Bei einer Verbindung mit einem benutzerdefinierten Basis- URL auf einem anderen Host wird kein Kontingent angezeigt, da der Schlüssel niemals an OpenAdapter gesendet wird.
+
+---
+
+## REST API
 
 ### Nutzungsdatensätze auflisten
 
@@ -253,7 +314,7 @@ Antwort:
 }
 ```
 
-### Analysezusammenfassung abrufen
+### Holen Sie sich eine Analytics-Zusammenfassung
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -272,12 +333,7 @@ Antwort:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,24 +342,24 @@ Antwort:
 }
 ```
 
-### Nutzungsanalysen abfragen
+### Abfragenutzungsanalyse
 
-Auf Nutzungsdaten wird über das Dashboard oder MCP-Tools zugegriffen, nicht über direkte REST-Export-Endpunkte. Verfügbare Analysen:
+Der Zugriff auf Nutzungsdaten erfolgt über das Dashboard oder MCP Tools, nicht über direkte REST Exportendpunkte. Verfügbare Analysen:
 
-- **`/api/usage/analytics`** — aggregierte Nutzungsmetriken (gruppiert nach Modell, Anbieter, Schlüssel)
-- **`/api/usage/quota`** — aktueller Kontingentstatus pro API-Schlüssel
-- **`/api/usage/history`** — Protokolle des Anfrageverlaufs
+- **`/api/usage/analytics`** aggregierte — -Nutzungsmetriken (Gruppierung nach Modell, Anbieter, Schlüssel)
+- **`/api/usage/quota`** aktueller — Kontingentstatus pro API Schlüssel
+- **`/api/usage/history`** — -Anforderungsverlaufsprotokolle
 
 ---
 
-## MCP-Tools
+## MCP Tools
 
-Zwei MCP-Tools stellen Agenten Nutzungsdaten zur Verfügung (siehe `open-sse/mcp-server/tools/`):
+Zwei MCP Tools stellen den Agenten Nutzungsdaten zur Verfügung (siehe `open-sse/mcp-server/tools/`):
 
-| Tool                    | Beschreibung                                                             |
+| Werkzeug                | Beschreibung                                                             |
 | ----------------------- | ------------------------------------------------------------------------ |
 | `omniroute_cost_report` | Erstellt einen Kostenbericht pro Schlüssel für einen bestimmten Zeitraum |
-| `omniroute_check_quota` | Gibt den aktuellen Kontingentstatus für einen API-Schlüssel zurück       |
+| `omniroute_check_quota` | Gibt den aktuellen Kontingentstatus für einen API -Schlüssel zurück      |
 
 Beispiel für einen Agentenaufruf:
 
@@ -318,65 +374,68 @@ Beispiel für einen Agentenaufruf:
 
 ## Aufbewahrung und Bereinigung
 
-Nutzungsdaten wachsen um ca. 1–10 KB pro Anfrage. Bei entsprechender Skalierung kann dies erheblich sein.
+Die Nutzungsdaten wachsen pro Anfrage ~ 1–10 KB. Im Maßstab kann dies von Bedeutung sein.
 
 ### Aufbewahrungseinstellungen
 
-Die Aufbewahrung des Nutzungsverlaufs wird über die Datenbankeinstellungen in der Benutzeroberfläche oder über `/api/settings/database` konfiguriert.
+Die Aufbewahrung des Nutzungsverlaufs wird über die Datenbankeinstellungen im UI oder über `/api/settings/database` konfiguriert.
 
-Standardmäßig wird der Nutzungsverlauf **90 Tage** lang aufbewahrt.
+Standardmäßig wird der Nutzungsverlauf für gespeichert** 90 Tage** .
 
-### Bereinigung
+Snapshots von Anbieterkontingenten werden separat gelöscht, mit einer integrierten Frist von 90 Tagen. Ein gespeicherter Wert ersetzt ihn:** Kontingent-Snapshots (Tage)** in den Datenbankeinstellungen akzeptiert 1 bis 365 und `retention.quotaSnapshots` in der API akzeptiert 1 bis 3650. Bei jedem Speichern auf dieser Dashboard-Seite wird auch der im Feld angezeigte Wert gespeichert.
 
-Alte Datensätze werden durch `src/lib/db/cleanup.ts` bereinigt:
+### Aufräumen
 
-- Wird durch den Cron-Hintergrundprozess ausgelöst
-- Löscht Datensätze aus `usage_history`, die älter als die konfigurierte Aufbewahrungseinstellung `usageHistory` sind
+Alte Datensätze werden von `src/lib/db/cleanup.ts` bereinigt:
 
-### Speicherplatzschätzung
+- Ausgelöst durch den Hintergrund-Cron-Prozess
+- Löscht Datensätze aus `usage_history` die älter sind als die konfigurierte `usageHistory` Aufbewahrungseinstellung
+- Hält die Zeilen aufrecht. Ein wöchentliches USD Limit oder input/output -Token-Limit pro Schlüssel zählt weiterhin, auch wenn die Aufbewahrungseinstellung kürzer als das Fenster dieses Limits ist
 
-| Anfragerate          | Speicherbedarf für 30 Tage | Speicherbedarf für 90 Tage |
-| -------------------- | -------------------------- | -------------------------- |
-| 100 Anfragen/Tag     | ~3 MB                      | ~9 MB                      |
-| 1.000 Anfragen/Tag   | ~30 MB                     | ~90 MB                     |
-| 10.000 Anfragen/Tag  | ~300 MB                    | ~900 MB                    |
-| 100.000 Anfragen/Tag | ~3 GB                      | ~9 GB                      |
+### Speicherschätzung
 
-Bei sehr hohem Datenverkehr sollten Sie Folgendes erwägen:
+| Anfragepreis    | 30 Tage Lagerung | 90-tägige Lagerung |
+| --------------- | ---------------- | ------------------ |
+| 100 req/day     | ~ 3MB            | ~ 9MB              |
+| 1,000 req/day   | ~ 30 MB          | ~ 90 MB            |
+| 10,000 req/day  | ~ 300 MB         | ~ 900 MB           |
+| 100,000 req/day | ~ 3GB            | ~ 9GB              |
 
-- Verkürzen des Aufbewahrungszeitraums über die Datenbankeinstellungen
-- Verwenden von `aggregated_metrics` anstelle von Rohdatensätzen (nur für Analysen)
+Berücksichtigen Sie bei sehr hohem Datenverkehr Folgendes:
+
+- Verkürzung der Aufbewahrungsfrist über Datenbankeinstellungen
+- Verwendung von `aggregated_metrics` anstelle von Rohdatensätzen (nur für Analysen)
 
 ---
 
 ## Tipps zur Kostenoptimierung
 
-### 1. Das richtige Modell verwenden
+### 1. Verwenden Sie das richtige Modell
 
 ```bash
-# Schnelle Antwort — günstig und schnell verwenden
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Komplexe Aufgabe — hohe Qualität verwenden
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Caching aktivieren
+### 2. Aktivieren Sie Caching
 
-Das Prompt-Caching von Anthropic spart bei wiederholtem Kontext **90 %**:
+Anthropic -Eingabeaufforderungs-Caching speichert** 90 % bei wiederholtem Kontext** :
 
 ```ts
-// Das Caching erfolgt automatisch — fügen Sie einfach denselben umfangreichen System-Prompt ein
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Wird automatisch im Cache gespeichert
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Komprimierung verwenden
+### 3. Verwenden Sie Komprimierung
 
-Die RTK- und Caveman-Komprimierung spart bei Sitzungen mit intensiver Tool-Nutzung **15–95 %**:
+RTK + Caveman-Komprimierung speichert** 15–95 % bei werkzeugintensiven Sitzungen** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Kontingente pro Schlüssel festlegen
+### 4. Legen Sie Kontingente pro Schlüssel fest
 
 Legen Sie immer `quotaLimit` fest, um unkontrollierte Kosten zu vermeiden:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Obergrenze von 10 $/Monat
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Größte Verbraucher prüfen
+### 5. Prüfen Sie Top-Verbraucher
 
-Verwenden Sie das Dashboard oder **`/api/usage/analytics`**, um nach API-Schlüssel zu gruppieren und nach Kosten zu sortieren:
+Nutzen Sie das Dashboard bzw**`/api/usage/analytics`** um nach API -Schlüssel zu gruppieren und nach Kosten zu sortieren:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -409,28 +468,28 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### „Kosten sind höher als erwartet“
 
-1. Prüfen Sie **`/api/usage/analytics?groupBy=model`** — ermitteln Sie das teure Modell
-2. Prüfen Sie **`/api/usage/analytics?groupBy=apiKey`** — ermitteln Sie den größten Verbraucher
-3. Vergewissern Sie sich, dass die Preisdaten aktuell sind: `POST /api/pricing/sync`
+1. Überprüfen**`/api/usage/analytics?groupBy=model`** — findet das teure Modell
+2. Überprüfen**`/api/usage/analytics?groupBy=apiKey`** — findet den Großverbraucher
+3. Überprüfen Sie, ob die Preisdaten aktuell sind: `POST /api/pricing/sync`
 
 ### „Datensätze fehlen“
 
-- Prüfen Sie die Einstellungen zur Datenbankaufbewahrung unter Dashboard → Database → Cleanup — alte Datensätze werden durch die regelmäßige Bereinigungsaufgabe (`src/lib/db/cleanup.ts`) gelöscht
-- Prüfen Sie `src/lib/db/usage*.ts` auf Fehler — Fehler beim Schreiben in die Datenbank werden protokolliert, aber nicht angezeigt
-- Vergewissern Sie sich, dass die Anfrage tatsächlich `chatCore` erreicht hat — prüfen Sie das Combo-Routing
+- Überprüfen Sie DB Aufbewahrungseinstellungen im Dashboard. → Datenbank → -Bereinigung — Alte Datensätze werden durch die regelmäßige Bereinigungsaufgabe (`src/lib/db/cleanup.ts`) gelöscht.
+- Auf Fehler in `src/lib/db/usage*.ts` — DB prüfen. Schreibfehler werden protokolliert, aber nicht angezeigt
+- Überprüfen Sie, ob die Anforderung tatsächlich angekommen ist `chatCore` — -Überprüfung des Combo-Routings
 
-### „Kontingent wird nicht durchgesetzt“
+### „Quote wird nicht durchgesetzt“
 
-- Prüfen Sie die Einstellung `quotaLimit` des Schlüssels
-- Vergewissern Sie sich, dass `quotaWindow` korrekt festgelegt ist
-- Suchen Sie nach `quotaSnapshots`-Datensätzen — sie sollten bei jeder Anfrage erstellt werden
+- Überprüfen Sie die `quotaLimit` Einstellung des Schlüssels
+- Stellen Sie sicher, dass `quotaWindow` richtig eingestellt ist
+- Suchen Sie nach `quotaSnapshots` -Datensätzen — Diese sollten bei jeder Anfrage erstellt werden
 
 ---
 
 ## Siehe auch
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema für Nutzungstabellen
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Umgebungsvariablen für die Preissynchronisierung
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema für Verwendungstabellen
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Preise, Synchronisierung, Umgebungsvariablen
 - [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Wie `auto/fast` und `auto/cheap` die Kosten senken
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Vollständige Referenz zu `/api/usage/*`
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Vollständige `/api/usage/*` Referenz
 - Quelle: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

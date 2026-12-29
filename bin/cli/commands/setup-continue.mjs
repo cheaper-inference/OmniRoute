@@ -12,8 +12,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
-import { resolveActiveContext } from "../contexts.mjs";
+import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { categoriseModel } from "./setup-codex.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 const SECRET_REF = "${{ secrets.OMNIROUTE_API_KEY }}";
@@ -39,7 +40,7 @@ export function resolveContinueTarget(opts = {}) {
   if (!apiKey) {
     try {
       const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = c?.accessToken || c?.apiKey;
+      apiKey = contextCredentialFor(c, root);
     } catch {
       /* none */
     }
@@ -185,8 +186,8 @@ export function registerSetupContinue(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupContinueCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupContinueCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

@@ -18,7 +18,9 @@
 
 ---
 
-## ಇನ್ಸ್ಟಾಲ್ ಮಾಡುವ ವಿಧಾನಗಳು
+<a id="install-methods"></a>
+
+## ವಿಧಾನಗಳನ್ನು ಸ್ಥಾಪಿಸಿ
 
 ### npm (ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ)
 
@@ -27,7 +29,9 @@ npm install -g omniroute
 omniroute
 ```
 
-ಡ್ಯಾಶ್ಬೋರ್ಡ್ `http://localhost:20128`ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ ಮತ್ತು API ಮೂಲ URL `http://localhost:20128/v1` ಆಗಿರುತ್ತದೆ.
+ಡ್ಯಾಶ್ಬೋರ್ಡ್ `http://localhost:20128` ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ ಮತ್ತು API ಬೇಸ್ URL `http://localhost:20128/v1` ಆಗಿದೆ.
+
+> **npm ಬಳಕೆದಾರರು:** ಇನ್ಸ್ಟಾಲ್ ಸ್ಕ್ರಿಪ್ಟ್ಗಳನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ ಎಂದು npm ಎಚ್ಚರಿಸಿದರೆ (ಉದಾ, `omniroute`, `better-sqlite3`), [— npm ಸ್ಥಾಪನೆ-ಸ್ಕ್ರಿಪ್ಟ್ಗಳನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ ಟ್ರಬಲ್ಶೂಟಿಂಗ್ ಅನ್ನು](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) ನೋಡಿ.
 
 ### pnpm
 
@@ -36,16 +40,16 @@ pnpm add -g omniroute@latest --allow-build=better-sqlite3 --allow-build=@swc/cor
 omniroute
 ```
 
-> **pnpm ಬಳಕೆದಾರರು:** `better-sqlite3` ಮತ್ತು `@swc/core`ಗಾಗಿ ಸ್ಥಳೀಯ ಬಿಲ್ಡ್ ಸ್ಕ್ರಿಪ್ಟ್ಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು `--allow-build` ಫ್ಲ್ಯಾಗ್ ಅಗತ್ಯವಿದೆ. pnpm v11ನಲ್ಲಿ ಜಾಗತಿಕ ಇನ್ಸ್ಟಾಲ್ಗಳಿಗೆ `pnpm approve-builds -g` ಕಮಾಂಡ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.
+> **pnpm ಬಳಕೆದಾರರು:** `better-sqlite3` ಮತ್ತು `@swc/core` ಗಾಗಿ ಸ್ಥಳೀಯ ನಿರ್ಮಾಣ ಸ್ಕ್ರಿಪ್ಟ್ಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು `--allow-build` ಫ್ಲ್ಯಾಗ್ ಅಗತ್ಯವಿದೆ. pnpm v11 ನಲ್ಲಿ ಜಾಗತಿಕ ಸ್ಥಾಪನೆಗಳಿಗೆ `pnpm approve-builds -g` ಆಜ್ಞೆಯನ್ನು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ.
 
-### Arch Linux (AUR)
+### ಆರ್ಚ್ Linux (AUR)
 
 ```bash
 yay -S omniroute-bin
 systemctl --user enable --now omniroute.service
 ```
 
-[AUR ಪ್ಯಾಕೇಜ್](https://aur.archlinux.org/packages/omniroute-bin) OmniRoute ಅನ್ನು ಇನ್ಸ್ಟಾಲ್ ಮಾಡುತ್ತದೆ ಮತ್ತು systemd ಬಳಕೆದಾರ ಸೇವೆಯನ್ನು ಒದಗಿಸುತ್ತದೆ.
+[AUR ಪ್ಯಾಕೇಜ್](https://aur.archlinux.org/packages/omniroute-bin) OmniRoute ಸ್ಥಾಪಿಸುತ್ತದೆ ಮತ್ತು systemd ಬಳಕೆದಾರ ಸೇವೆಯನ್ನು ಒದಗಿಸುತ್ತದೆ.
 
 ### ಮೂಲದಿಂದ
 
@@ -54,59 +58,59 @@ npm install
 PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm run dev
 ```
 
-> **Windows ಸೂಚನೆ:** ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ, ಹಳೆಯ `%USERPROFILE%\.omniroute` ಡೈರೆಕ್ಟರಿ ಇಲ್ಲದಿದ್ದಾಗ OmniRoute `%APPDATA%\omniroute` ಅನ್ನು ಬಳಸುತ್ತದೆ. ಬೇರೆ ಡೇಟಾ-ಡೈರೆಕ್ಟರಿ ಸ್ಥಳವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು `DATA_DIR` ಅನ್ನು ಹೊಂದಿಸಿ.
+> **Windows ಟಿಪ್ಪಣಿ:** ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ, ಲೆಗಸಿ `%USERPROFILE%\.omniroute` ಡೈರೆಕ್ಟರಿ ಇಲ್ಲದಿದ್ದಾಗ OmniRoute `%APPDATA%\omniroute` ಬಳಸುತ್ತದೆ. ಬೇರೆ ಡೇಟಾ-ಡೈರೆಕ್ಟರಿ ಸ್ಥಳವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು `DATA_DIR` ಹೊಂದಿಸಿ.
 
-> **ಸೂಚನೆ:** ಮೊದಲ ಚಾಲನೆಯಲ್ಲಿ `npm install`, `.env.example`ನಿಂದ `.env` ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರಚಿಸುತ್ತದೆ. ನಂತರದ ಇನ್ಸ್ಟಾಲ್ಗಳು ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ `.env` ಅನ್ನು ಓವರ್ರೈಟ್ ಮಾಡುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಕಸ್ಟಮೈಸೇಶನ್ಗಳು ಉಳಿಯುತ್ತವೆ. ಪುನಃ ಪ್ರಾರಂಭಿಕ ಮೌಲ್ಯಗಳನ್ನು ತುಂಬಲು, ಮತ್ತೊಮ್ಮೆ ಚಾಲನೆ ಮಾಡುವ ಮೊದಲು `.env` ಅನ್ನು ಅಳಿಸಿ.
+> **ಗಮನಿಸಿ:** `npm install` ಮೊದಲ ರನ್ನಲ್ಲಿ `.env.example` ನಿಂದ `.env` ಸ್ವಯಂ-ಉತ್ಪಾದಿಸುತ್ತದೆ. ನಂತರದ ಇನ್ಸ್ಟಾಲ್ಗಳು ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ `.env` ಅನ್ನು ಓವರ್ರೈಟ್ ಮಾಡುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಗ್ರಾಹಕೀಕರಣಗಳನ್ನು ಸಂರಕ್ಷಿಸಲಾಗಿದೆ. ಮರು-ಬೀಜ ಮಾಡಲು, ಮರು-ಚಾಲನೆ ಮಾಡುವ ಮೊದಲು `.env` ಅಳಿಸಿ.
 
 ### Docker
 
-Compose ಪ್ರೊಫೈಲ್ಗಳು ಮತ್ತು Caddy HTTPS ಸೇರಿದಂತೆ ಸಂಪೂರ್ಣ Docker ಸೆಟಪ್ಗಾಗಿ [Docker ಮಾರ್ಗದರ್ಶಿ](./DOCKER_GUIDE.md) ನೋಡಿ.
+ಕಂಪೋಸ್ ಪ್ರೊಫೈಲ್ಗಳು ಮತ್ತು ಕ್ಯಾಡಿ HTTPS ಸೇರಿದಂತೆ ಸಂಪೂರ್ಣ Docker ಸೆಟಪ್ಗಾಗಿ [Docker ಮಾರ್ಗದರ್ಶಿಯನ್ನು](./DOCKER_GUIDE.md) ನೋಡಿ.
 
-### ಡೆಸ್ಕ್ಟಾಪ್ ಆ್ಯಪ್ (Electron)
+### ಡೆಸ್ಕ್ಟಾಪ್ ಅಪ್ಲಿಕೇಶನ್ (Electron)
 
-OmniRoute, Electron 41 + electron-builder 26.10 ಆಧಾರದಲ್ಲಿ ನಿರ್ಮಿಸಲಾದ ಡೆಸ್ಕ್ಟಾಪ್ ರ್ಯಾಪರ್ನೊಂದಿಗೆ ಬರುತ್ತದೆ. ಲಭ್ಯವಿರುವ ಸ್ಕ್ರಿಪ್ಟ್ಗಳು (ಕಾರ್ಯಸ್ಥಳದ ರೂಟ್):
+OmniRoute Electron 41 + ಎಲೆಕ್ಟ್ರಾನ್-ಬಿಲ್ಡರ್ 26.10 ನಲ್ಲಿ ನಿರ್ಮಿಸಲಾದ ಡೆಸ್ಕ್ಟಾಪ್ ಹೊದಿಕೆಯನ್ನು ರವಾನಿಸುತ್ತದೆ. ಲಭ್ಯವಿರುವ ಸ್ಕ್ರಿಪ್ಟ್ಗಳು (ಕಾರ್ಯಸ್ಥಳದ ಮೂಲ):
 
 ```bash
-npm run electron:dev          # ಹಾಟ್-ರೀಲೋಡ್ನೊಂದಿಗೆ ಡೆಸ್ಕ್ಟಾಪ್ ಅನ್ನು ಚಲಾಯಿಸಿ
-npm run electron:build        # ಪ್ರಸ್ತುತ OSಗಾಗಿ ಬಿಲ್ಡ್ ಮಾಡಿ (ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತದೆ)
-npm run electron:build:win    # Windows ಇನ್ಸ್ಟಾಲರ್ (NSIS + ಪೋರ್ಟಬಲ್)
+npm run electron:dev          # Run desktop with hot-reload
+npm run electron:build        # Build for current OS (auto-detected)
+npm run electron:build:win    # Windows installer (NSIS + portable)
 npm run electron:build:mac    # macOS (dmg + zip, arm64+x64)
 npm run electron:build:linux  # Linux (AppImage + deb + rpm)
-npm run electron:smoke:packaged  # ಪ್ಯಾಕೇಜ್ ಮಾಡಿದ ಬಿಲ್ಡ್ನ ಸ್ಮೋಕ್-ಟೆಸ್ಟ್
+npm run electron:smoke:packaged  # Smoke-test packaged build
 ```
 
-ಡೆಸ್ಕ್ಟಾಪ್ ಇನ್ಸ್ಟಾಲರ್ಗಳ ಬಿಡುಗಡೆಗಳನ್ನು GitHub Releasesಗೆ ಲಗತ್ತಿಸಲಾಗಿದೆ. Electron ಕುರಿತು ಸಂಪೂರ್ಣ ಆಳವಾದ ಮಾಹಿತಿಗಾಗಿ (ಸಹಿ ಮಾಡುವುದು, IPC ಬ್ರಿಡ್ಜ್, ವಿತರಣೆಗಳು), [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) ನೋಡಿ _(ನಂತರದ ಹಂತದಲ್ಲಿ ರಚಿಸಲಾಗಿದೆ)_.
+ಡೆಸ್ಕ್ಟಾಪ್ ಸ್ಥಾಪಕಗಳ ಬಿಡುಗಡೆಗಳು GitHub ಬಿಡುಗಡೆಗಳಿಗೆ ಲಗತ್ತಿಸಲಾಗಿದೆ. ಪೂರ್ಣ Electron ಡೀಪ್-ಡೈವ್ಗಾಗಿ (ಸಹಿ ಮಾಡುವಿಕೆ, IPC ಸೇತುವೆ, ಡಿಸ್ಟ್ರೋಸ್), [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(criado em fase posterior)_ ನೋಡಿ.
 
-### ಹೆಡ್ಲೆಸ್ ಸರ್ವರ್ (CI/ಸ್ವಯಂಚಾಲನೆ)
+### ಹೆಡ್ಲೆಸ್ ಸರ್ವರ್ (CI/automation)
 
-ಮಾನವ ಹಸ್ತಕ್ಷೇಪವಿಲ್ಲದ ಸೆಟಪ್ಗಳಿಗಾಗಿ (Docker, Kubernetes, CI), ಇದನ್ನು ಬಳಸಿ:
+ಗಮನಿಸದ ಸೆಟಪ್ಗಳಿಗಾಗಿ (Docker, Kubernetes, CI), ಬಳಸಿ:
 
 ```bash
 omniroute setup --non-interactive
 omniroute providers test-batch
 ```
 
-ಎನ್ವಿರಾನ್ಮೆಂಟ್ ವೇರಿಯಬಲ್ಗಳೊಂದಿಗೆ (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, ಇತ್ಯಾದಿ) ಸಂಯೋಜಿಸಿದಾಗ, ಇದು ಸಂಪೂರ್ಣವಾಗಿ ಸ್ಕ್ರಿಪ್ಟ್ ಮಾಡಬಹುದಾದ OmniRoute ಇನ್ಸ್ಟನ್ಸ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಲು ನಿಮಗೆ ಅನುಮತಿಸುತ್ತದೆ.
+env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, ಇತ್ಯಾದಿ) ನೊಂದಿಗೆ ಸಂಯೋಜಿಸಲಾಗಿದೆ, ಇದು OmniRoute ನಿದರ್ಶನವನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಸ್ಕ್ರಿಪ್ಟ್ ಮಾಡಲು ನಿಮಗೆ ಅನುಮತಿಸುತ್ತದೆ.
 
 ### CLI ಆಯ್ಕೆಗಳು
 
-| ಕಮಾಂಡ್                  | ವಿವರಣೆ                                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| `omniroute`             | ಸರ್ವರ್ ಪ್ರಾರಂಭಿಸಿ (`PORT=20128`, API ಮತ್ತು ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಒಂದೇ ಪೋರ್ಟ್ನಲ್ಲಿ)                      |
-| `omniroute setup`       | ಪಾಸ್ವರ್ಡ್ ಮತ್ತು ಮೊದಲ ಪ್ರೊವೈಡರ್ಗಾಗಿ ಮಾರ್ಗದರ್ಶಿತ CLI ಆನ್ಬೋರ್ಡಿಂಗ್                                |
-| `omniroute doctor`      | ಸರ್ವರ್ ಪ್ರಾರಂಭಿಸದೆ ಸ್ಥಳೀಯ ಆರೋಗ್ಯ ತಪಾಸಣೆಗಳನ್ನು ಚಲಾಯಿಸಿ                                          |
-| `omniroute providers`   | CLIಯಿಂದ ಪ್ರೊವೈಡರ್ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ, ಪಟ್ಟಿ ಮಾಡಿ, ಮೌಲ್ಯೀಕರಿಸಿ ಮತ್ತು ಪರೀಕ್ಷಿಸಿ                     |
-| `omniroute config`      | CLI ಪರಿಕರ ಸಂರಚನೆ — ಸಂರಚನೆಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ, ಪಡೆಯಿರಿ, ಹೊಂದಿಸಿ ಮತ್ತು ಮೌಲ್ಯೀಕರಿಸಿ                 |
-| `omniroute status`      | ಆಫ್ಲೈನ್ ಸ್ಥಿತಿ ಡ್ಯಾಶ್ಬೋರ್ಡ್ — ಆವೃತ್ತಿ, DB, ಪರಿಕರಗಳು, ಸಂರಚನೆ                                    |
-| `omniroute logs`        | APIಯಿಂದ ಬಳಕೆಯ ಲಾಗ್ಗಳನ್ನು ಸ್ಟ್ರೀಮ್ ಮಾಡಿ (`--follow` ಬೆಂಬಲಿಸುತ್ತದೆ)                              |
-| `omniroute update`      | OmniRoute ಅಪ್ಡೇಟ್ಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಅವುಗಳನ್ನು ಅನ್ವಯಿಸಿ                                     |
-| `omniroute provider`    | ಪ್ರೊವೈಡರ್ ಸಂಪರ್ಕಗಳನ್ನು ನಿರ್ವಹಿಸಿ — ಸೇರಿಸಿ, ಪಟ್ಟಿ ಮಾಡಿ, ತೆಗೆದುಹಾಕಿ, ಪರೀಕ್ಷಿಸಿ, ಡೀಫಾಲ್ಟ್ ಹೊಂದಿಸಿ |
-| `omniroute --port 3000` | ಕ್ಯಾನಾನಿಕಲ್/API ಪೋರ್ಟ್ ಅನ್ನು 3000ಗೆ ಹೊಂದಿಸಿ                                                    |
-| `omniroute --mcp`       | MCP ಸರ್ವರ್ ಪ್ರಾರಂಭಿಸಿ (stdio ಸಾರಿಗೆ)                                                           |
-| `omniroute --no-open`   | ಬ್ರೌಸರ್ ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತೆರೆಯಬೇಡಿ                                                         |
-| `omniroute --help`      | ಸಹಾಯವನ್ನು ತೋರಿಸಿ                                                                               |
+| ಆಜ್ಞೆ                     | ವಿವರಣೆ                                                              |
+| ----------------------- | ----------------------------------------------------------------- |
+| `omniroute`             | ಸರ್ವರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ (`PORT=20128`, API ಮತ್ತು ಅದೇ ಪೋರ್ಟ್ನಲ್ಲಿ ಡ್ಯಾಶ್ಬೋರ್ಡ್)   |
+| `omniroute setup`       | ಪಾಸ್ವರ್ಡ್ ಮತ್ತು ಮೊದಲ ಪೂರೈಕೆದಾರರಿಗೆ ಮಾರ್ಗದರ್ಶಿ CLI ಆನ್ಬೋರ್ಡಿಂಗ್                  |
+| `omniroute doctor`      | ಸರ್ವರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸದೆಯೇ ಸ್ಥಳೀಯ ಆರೋಗ್ಯ ತಪಾಸಣೆಗಳನ್ನು ರನ್ ಮಾಡಿ                |
+| `omniroute providers`   | CLI ನಿಂದ ಪೂರೈಕೆದಾರರನ್ನು ಅನ್ವೇಷಿಸಿ, ಪಟ್ಟಿ ಮಾಡಿ, ಮೌಲ್ಯೀಕರಿಸಿ ಮತ್ತು ಪರೀಕ್ಷಿಸಿ         |
+| `omniroute config`      | CLI ಟೂಲ್ ಕಾನ್ಫಿಗರೇಶನ್ — ಪಟ್ಟಿ, ಪಡೆಯಿರಿ, ಹೊಂದಿಸಿ, ಸಂರಚನೆಗಳನ್ನು ಮೌಲ್ಯೀಕರಿಸಿ          |
+| `omniroute status`      | ಆಫ್ಲೈನ್ ಸ್ಥಿತಿ ಡ್ಯಾಶ್ಬೋರ್ಡ್ — ಆವೃತ್ತಿ, DB, ಪರಿಕರಗಳು, ಸಂರಚನೆ                    |
+| `omniroute logs`        | API ನಿಂದ ಸ್ಟ್ರೀಮ್ ಬಳಕೆಯ ಲಾಗ್ಗಳು ( `--follow` ಬೆಂಬಲಿಸುತ್ತದೆ)                 |
+| `omniroute update`      | OmniRoute ನವೀಕರಣಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಅನ್ವಯಿಸಿ                           |
+| `omniroute provider`    | ಒದಗಿಸುವವರ ಸಂಪರ್ಕಗಳನ್ನು ನಿರ್ವಹಿಸಿ — ಸೇರಿಸಿ, ಪಟ್ಟಿ ಮಾಡಿ, ತೆಗೆದುಹಾಕಿ, ಪರೀಕ್ಷೆ, ಡೀಫಾಲ್ಟ್ |
+| `omniroute --port 3000` | canonical/API ಪೋರ್ಟ್ ಅನ್ನು 3000 ಗೆ ಹೊಂದಿಸಿ                              |
+| `omniroute --mcp`       | MCP ಸರ್ವರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ (stdio ಸಾರಿಗೆ)                                |
+| `omniroute --no-open`   | ಬ್ರೌಸರ್ ಅನ್ನು ಸ್ವಯಂ-ತೆರೆಯಬೇಡಿ                                             |
+| `omniroute --help`      | ಸಹಾಯವನ್ನು ತೋರಿಸಿ                                                     |
 
-ಹೆಡ್ಲೆಸ್ ಸೆಟಪ್ ಅನ್ನು ಫ್ಲ್ಯಾಗ್ಗಳು ಅಥವಾ ಎನ್ವಿರಾನ್ಮೆಂಟ್ ವೇರಿಯಬಲ್ಗಳೊಂದಿಗೆ ಸ್ಕ್ರಿಪ್ಟ್ ಮಾಡಬಹುದು:
+ಹೆಡ್ಲೆಸ್ ಸೆಟಪ್ ಅನ್ನು ಫ್ಲ್ಯಾಗ್ಗಳು ಅಥವಾ ಪರಿಸರ ವೇರಿಯಬಲ್ಗಳೊಂದಿಗೆ ಸ್ಕ್ರಿಪ್ಟ್ ಮಾಡಬಹುದು:
 
 ```bash
 omniroute setup --non-interactive --password "$OMNIROUTE_PASSWORD"
@@ -114,7 +118,7 @@ omniroute setup --non-interactive --add-provider --provider openai --api-key "$O
 omniroute setup --non-interactive --add-provider --provider openai --api-key "$OPENAI_API_KEY" --test-provider
 ```
 
-ಡ್ಯಾಶ್ಬೋರ್ಡ್ ತೆರೆಯದೆ ಸ್ಥಳೀಯ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್ ಅನ್ನು ಚಲಾಯಿಸಿ:
+ಡ್ಯಾಶ್ಬೋರ್ಡ್ ತೆರೆಯದೆಯೇ ಸ್ಥಳೀಯ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್ ಅನ್ನು ರನ್ ಮಾಡಿ:
 
 ```bash
 omniroute doctor
@@ -122,7 +126,7 @@ omniroute doctor --json
 omniroute doctor --no-liveness
 ```
 
-ಡ್ಯಾಶ್ಬೋರ್ಡ್ ತೆರೆಯದೆ SSH ಅಥವಾ ಸ್ಕ್ರಿಪ್ಟ್ಗಳಿಂದ ಪ್ರೊವೈಡರ್ಗಳನ್ನು ನಿರ್ವಹಿಸಿ:
+ಡ್ಯಾಶ್ಬೋರ್ಡ್ ತೆರೆಯದೆಯೇ SSH ಅಥವಾ ಸ್ಕ್ರಿಪ್ಟ್ಗಳಿಂದ ಪೂರೈಕೆದಾರರನ್ನು ನಿರ್ವಹಿಸಿ:
 
 ```bash
 omniroute providers available
@@ -207,31 +211,35 @@ stdio ಮೋಡ್ನಲ್ಲಿ MCP ಸಾರಿಗೆಯನ್ನು ಪ್�
 omniroute --mcp
 ```
 
-ಶಿಫಾರಸು ಮಾಡಿದ ಮೌಲ್ಯೀಕರಣ ಪ್ರಕ್ರಿಯೆ:
+ಶಿಫಾರಸು ಮಾಡಲಾದ ಮೌಲ್ಯೀಕರಣದ ಹರಿವು:
 
 ```bash
-# 1. MCP ಸರ್ವರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ
+# 1. Start MCP server
 omniroute --mcp
 
-# 2. ನಿಮ್ಮ MCP ಕ್ಲೈಂಟ್ನಿಂದ, ಇವುಗಳನ್ನು ಕರೆ ಮಾಡಿ:
-omniroute_get_health        # ಸಿಸ್ಟಮ್ ಆರೋಗ್ಯವನ್ನು ಹಿಂದಿರುಗಿಸಬೇಕು
-omniroute_list_combos       # ಸಕ್ರಿಯ ಕಾಂಬೊಗಳನ್ನು ಹಿಂದಿರುಗಿಸಬೇಕು
+# 2. From your MCP client, call:
+omniroute_get_health        # Should return system health
+omniroute_list_combos       # Should return active combos
 
-# 3. ಅಥವಾ ಸಂಪೂರ್ಣ E2E ಸೂಟ್ ಅನ್ನು ಚಲಾಯಿಸಿ:
+# 3. Or run the full E2E suite:
 npm run test:protocols:e2e
 ```
 
-#### MCP ಕ್ಲೈಂಟ್ ಸಂರಚನೆ
+#### MCP ಕ್ಲೈಂಟ್ ಕಾನ್ಫಿಗರೇಶನ್
 
-**Claude Code:**
+**Claude ಕೋಡ್:**
+
+Claude ಕೋಡ್ HTTP ಮೂಲಕ ಸಂಪರ್ಕಿಸುತ್ತದೆ, ಇದು `omniroute --mcp` (stdio) ಪ್ರಾರಂಭವಾಗುವುದಿಲ್ಲ. HTTP ಸಾರಿಗೆಯು ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಆಫ್ ಆಗಿದೆ: ಮೊದಲು ಚಾಲನೆಯಲ್ಲಿರುವ ಸರ್ವರ್ನಲ್ಲಿ ಅದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ. ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಲಾಗಿನ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ, ರುಜುವಾತು ಇಲ್ಲದ ವಿನಂತಿಯು `401` ಪಡೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ `mcp:connect` (ಅಥವಾ `manage`) ಅನ್ನು ಹೊಂದಿರುವ API ಕೀಲಿಯನ್ನು ರವಾನಿಸಿ; `manage`/`admin` ಇಲ್ಲದ ಕೀಗೆ ಪ್ರತಿ ಉಪಕರಣದ ವ್ಯಾಪ್ತಿ ಕೂಡ ಅಗತ್ಯವಿದೆ ( [MCP ಸರ್ವರ್ → MCP ಟೂಲ್ ಸ್ಕೋಪ್ಗಳನ್ನು](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ನೋಡಿ).
 
 ```bash
-claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp/stream
+omniroute mcp enable --transport streamable-http
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
+  --header "Authorization: Bearer your-key"
 ```
 
 **Cursor / Cline:**
 
-ನಿಮ್ಮ MCP ಸೆಟ್ಟಿಂಗ್ಗಳಿಗೆ ಸೇರಿಸಿ:
+ನಿಮ್ಮ MCP ಸೆಟ್ಟಿಂಗ್ಗಳಿಗೆ ಸೇರಿಸಿ (stdio, ಕೀಲಿಯೊಂದಿಗೆ ಕರೆ ಮಾಡುವವರು ಪ್ರಮುಖರನ್ನು ಹೊಂದಿರುತ್ತಾರೆ):
 
 ```json
 {
@@ -239,15 +247,22 @@ claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp
     "omniroute": {
       "command": "omniroute",
       "args": ["--mcp"],
-      "env": {}
+      "env": {
+        "OMNIROUTE_API_KEY": "your-key",
+        "OMNIROUTE_BASE_URL": "http://localhost:20128"
+      }
     }
   }
 }
 ```
 
-**ಸಂಪೂರ್ಣ MCP ದಸ್ತಾವೇಜು:** [MCP ಸರ್ವರ್ README](../../open-sse/mcp-server/README.md) — 110 ಪರಿಕರಗಳು, IDE ಸಂರಚನೆಗಳು, Python/TS/Go ಕ್ಲೈಂಟ್ಗಳು.
+ಅಥವಾ, `mcpTransport` `streamable-http` ಆಗಿರುವಾಗ (ಅದನ್ನು `/dashboard/mcp` ಅಥವಾ `omniroute mcp enable --transport streamable-http` ನೊಂದಿಗೆ ಹೊಂದಿಸಿ), ಕ್ಲೈಂಟ್ನ ರಿಮೋಟ್ MCP ಸರ್ವರ್ ಪ್ರವೇಶವನ್ನು `http://localhost:20128/api/mcp/stream` ನಲ್ಲಿ ಪಾಯಿಂಟ್ ಮಾಡಿ.
 
-### A2A ಸೆಟಪ್ (ಏಜೆಂಟ್-ನಿಂದ-ಏಜೆಂಟ್ ಪ್ರೋಟೋಕಾಲ್)
+ಕೀಲಿಯು `Authorization: Bearer <api-key>` ಆಗಿ ಚಲಿಸುತ್ತದೆ (ರಿಮೋಟ್ ಹೋಸ್ಟ್ಗಳಿಗಾಗಿ [MCP ಸರ್ವರ್ → ರಿಮೋಟ್ ಪ್ರವೇಶವನ್ನು](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) ನೋಡಿ; ರಿಮೋಟ್ ಕೀಗೆ `mcp:connect` ಜೊತೆಗೆ ಅದರ read/write ಸ್ಕೋಪ್ಗಳು ಬೇಕಾಗುತ್ತವೆ).
+
+**ಪೂರ್ಣ MCP ದಸ್ತಾವೇಜನ್ನು:** [MCP ಸರ್ವರ್ README](../../open-sse/mcp-server/README.md) — 110 ಉಪಕರಣಗಳು, IDE ಸಂರಚನೆಗಳು, Python/TS/Go ಕ್ಲೈಂಟ್ಗಳು. ಕಂಪ್ರೆಷನ್ CCR/dedup ಪರಿಕರಗಳಿಗಾಗಿ ಆಪರೇಟರ್ ಉಲ್ಲೇಖ (ಮಾರ್ಕರ್ಗಳು, ಪೂರ್ವಾಪೇಕ್ಷಿತಗಳು, ಪ್ರತಿ-ಟೂಲ್ ಸ್ಕೋಪ್ಗಳು, ಮರುಪಡೆಯುವಿಕೆ ಪುಟೀಕರಣ, ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್): [ಕಂಪ್ರೆಷನ್ ಇಂಜಿನ್ಗಳು → ಪೂರ್ವಾಪೇಕ್ಷಿತಗಳು / ಆಪರೇಟರ್ ಮಾರ್ಗದರ್ಶಿ](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+### A2A ಸೆಟಪ್ (ಏಜೆಂಟ್-ಟು-ಏಜೆಂಟ್ ಪ್ರೋಟೋಕಾಲ್)
 
 ಏಜೆಂಟ್ ಕಾರ್ಡ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ:
 
@@ -255,7 +270,7 @@ claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp
 curl http://localhost:20128/.well-known/agent.json
 ```
 
-ಕಾರ್ಯವೊಂದನ್ನು ಕಳುಹಿಸಿ:
+ಕಾರ್ಯವನ್ನು ಕಳುಹಿಸಿ:
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -263,7 +278,7 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
 ```
 
-**ಸಂಪೂರ್ಣ A2A ದಸ್ತಾವೇಜು:** [A2A ಸರ್ವರ್ README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, ಕೌಶಲ್ಯಗಳು, ಸ್ಟ್ರೀಮಿಂಗ್, ಕಾರ್ಯದ ಜೀವನಚಕ್ರ.
+**ಪೂರ್ಣ A2A ದಸ್ತಾವೇಜನ್ನು:** [A2A ಸರ್ವರ್ README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, ಕೌಶಲ್ಯಗಳು, ಸ್ಟ್ರೀಮಿಂಗ್, ಕಾರ್ಯ ಜೀವನಚಕ್ರ.
 
 ---
 
@@ -273,10 +288,10 @@ curl -X POST http://localhost:20128/a2a \
 
 ಹೆಚ್ಚಿನ ನಿಯೋಜನೆಗಳಿಗೆ, ನಿಮಗೆ ಈ ಎರಡು ವೇರಿಯೇಬಲ್ಗಳು ಮಾತ್ರ ಅಗತ್ಯವಿರುತ್ತವೆ:
 
-| ವೇರಿಯೇಬಲ್                | ಡೀಫಾಲ್ಟ್                                           | ಉದ್ದೇಶ                                                                                                                                                                                |
-| ------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                                           | ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆ ಪ್ರಾರಂಭದ ಕಾಲಾವಧಿ ಮೀರಿಕೆ, ಅಡಗಿರುವ Undici ಕಾಲಾವಧಿ ಮೀರಿಕೆಗಳು, TLS ಫಿಂಗರ್ಪ್ರಿಂಟ್ ವಿನಂತಿಗಳು ಮತ್ತು API ಬ್ರಿಡ್ಜ್ ವಿನಂತಿ/ಪ್ರಾಕ್ಸಿ ಕಾಲಾವಧಿ ಮೀರಿಕೆಗಳಿಗೆ ಹಂಚಿಕೆಯ ಮೂಲಮಟ್ಟ |
-| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ | OmniRoute SSE ಸ್ಟ್ರೀಮ್ ಅನ್ನು ಸ್ಥಗಿತಗೊಳಿಸುವ ಮೊದಲು ಸ್ಟ್ರೀಮಿಂಗ್ ಚಂಕ್ಗಳ ನಡುವಿನ ಗರಿಷ್ಠ ಅಂತರ                                                                                                |
+| ವೇರಿಯೇಬಲ್                  | ಡೀಫಾಲ್ಟ್                                       | ಉದ್ದೇಶ                                                                                                                                       |
+| ------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                                     | ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆ ಪ್ರಾರಂಭದ ಕಾಲಾವಧಿ ಮೀರಿಕೆ, ಅಡಗಿರುವ Undici ಕಾಲಾವಧಿ ಮೀರಿಕೆಗಳು, TLS ಫಿಂಗರ್ಪ್ರಿಂಟ್ ವಿನಂತಿಗಳು ಮತ್ತು API ಬ್ರಿಡ್ಜ್ ವಿನಂತಿ/ಪ್ರಾಕ್ಸಿ ಕಾಲಾವಧಿ ಮೀರಿಕೆಗಳಿಗೆ ಹಂಚಿಕೆಯ ಮೂಲಮಟ್ಟ |
+| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ | OmniRoute SSE ಸ್ಟ್ರೀಮ್ ಅನ್ನು ಸ್ಥಗಿತಗೊಳಿಸುವ ಮೊದಲು ಸ್ಟ್ರೀಮಿಂಗ್ ಚಂಕ್ಗಳ ನಡುವಿನ ಗರಿಷ್ಠ ಅಂತರ                                                                     |
 
 ಹಿಂದಿನ ಆವೃತ್ತಿಗಳೊಂದಿಗಿನ ಹೊಂದಾಣಿಕೆಯನ್ನು ಉಳಿಸಲಾಗಿದೆ: ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` ಮತ್ತು ಇತರ ಪ್ರತಿ-ಲೇಯರ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ ವೇರಿಯೇಬಲ್ಗಳು ಈಗಲೂ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ ಹಾಗೂ ಹಂಚಿಕೆಯ ಮೂಲಮಟ್ಟವನ್ನು ಅತಿಕ್ರಮಿಸುತ್ತವೆ.
 
@@ -288,19 +303,19 @@ Claude Code-ಹೊಂದಾಣಿಕೆಯ ಅಪ್ಸ್ಟ್ರೀಮ್ಗ�
 
 ### ಸುಧಾರಿತ ಕಾಲಾವಧಿ ಮೀರಿಕೆ ಅತಿಕ್ರಮಣಗಳು
 
-| ವೇರಿಯೇಬಲ್                                | ಡೀಫಾಲ್ಟ್                                                         | ಉದ್ದೇಶ                                                                                   |
-| ---------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ               | ಪ್ರತಿಕ್ರಿಯೆ ಹೆಡರ್ಗಳು ಬರುವವರೆಗೆ ಬಳಸಲಾಗುವ ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆ ಪ್ರಾರಂಭದ ಕಾಲಾವಧಿ ಮೀರಿಕೆ  |
-| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ                 | ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆ ಹೆಡರ್ಗಳನ್ನು ಸ್ವೀಕರಿಸಲು Undici ಸಮಯ ಮಿತಿ                           |
-| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ                 | ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಾಡಿ ಚಂಕ್ಗಳ ನಡುವಿನ Undici ಸಮಯ ಮಿತಿ (`0` ಅದನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ)         |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                                          | Undici TCP ಸಂಪರ್ಕ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                                                         |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                                           | Undici ನಿಷ್ಕ್ರಿಯ ಕೀಪ್-ಅಲೈವ್ ಸಾಕೆಟ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                                        |
-| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ                 | `wreq-js` ಮೂಲಕ ಮಾಡಲಾದ TLS ಫಿಂಗರ್ಪ್ರಿಂಟ್ ವಿನಂತಿಗಳ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                          |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` ಅಥವಾ `600000` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ | API ಪೋರ್ಟ್ನಿಂದ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಪೋರ್ಟ್ಗೆ `/v1` ಪ್ರಾಕ್ಸಿ ಫಾರ್ವರ್ಡಿಂಗ್ನ ಕಾಲಾವಧಿ ಮೀರಿಕೆ         |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`                       | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಒಳಬರುವ ವಿನಂತಿಯ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                                       |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                                          | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಒಳಬರುವ ಹೆಡರ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                                         |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                                           | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಕೀಪ್-ಅಲೈವ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                                           |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                                              | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಸಾಕೆಟ್ ನಿಷ್ಕ್ರಿಯತೆ ಕಾಲಾವಧಿ ಮೀರಿಕೆ (`0` ಅದನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ) |
+| ವೇರಿಯೇಬಲ್                                  | ಡೀಫಾಲ್ಟ್                                                     | ಉದ್ದೇಶ                                                             |
+| ---------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ               | ಪ್ರತಿಕ್ರಿಯೆ ಹೆಡರ್ಗಳು ಬರುವವರೆಗೆ ಬಳಸಲಾಗುವ ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆ ಪ್ರಾರಂಭದ ಕಾಲಾವಧಿ ಮೀರಿಕೆ |
+| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ                 | ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆ ಹೆಡರ್ಗಳನ್ನು ಸ್ವೀಕರಿಸಲು Undici ಸಮಯ ಮಿತಿ                    |
+| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ                 | ಅಪ್ಸ್ಟ್ರೀಮ್ ಬಾಡಿ ಚಂಕ್ಗಳ ನಡುವಿನ Undici ಸಮಯ ಮಿತಿ (`0` ಅದನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ)   |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                                    | Undici TCP ಸಂಪರ್ಕ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                                      |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                                     | Undici ನಿಷ್ಕ್ರಿಯ ಕೀಪ್-ಅಲೈವ್ ಸಾಕೆಟ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                            |
+| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ                 | `wreq-js` ಮೂಲಕ ಮಾಡಲಾದ TLS ಫಿಂಗರ್ಪ್ರಿಂಟ್ ವಿನಂತಿಗಳ ಕಾಲಾವಧಿ ಮೀರಿಕೆ             |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` ಅಥವಾ `600000` ಅನ್ನು ಆನುವಂಶಿಕವಾಗಿ ಪಡೆಯುತ್ತದೆ | API ಪೋರ್ಟ್ನಿಂದ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಪೋರ್ಟ್ಗೆ `/v1` ಪ್ರಾಕ್ಸಿ ಫಾರ್ವರ್ಡಿಂಗ್ನ ಕಾಲಾವಧಿ ಮೀರಿಕೆ      |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`                 | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಒಳಬರುವ ವಿನಂತಿಯ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                           |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                                    | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಒಳಬರುವ ಹೆಡರ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                             |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                                     | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಕೀಪ್-ಅಲೈವ್ ಕಾಲಾವಧಿ ಮೀರಿಕೆ                               |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                                        | API ಬ್ರಿಡ್ಜ್ ಸರ್ವರ್ನ ಸಾಕೆಟ್ ನಿಷ್ಕ್ರಿಯತೆ ಕಾಲಾವಧಿ ಮೀರಿಕೆ (`0` ಅದನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ)  |
 
 > **ಟಿಪ್ಪಣಿ:** ಸ್ಟ್ರೀಮಿಂಗ್ ವಿನಂತಿಗಳಿಗಾಗಿ, `FETCH_TIMEOUT_MS` ಸಂಪರ್ಕ ಸ್ಥಾಪನೆ / ಮೊದಲ ಅಪ್ಸ್ಟ್ರೀಮ್ ಪ್ರತಿಕ್ರಿಯೆಗಾಗಿ ಕಾಯುವುದನ್ನು ಮಾತ್ರ ಒಳಗೊಳ್ಳುತ್ತದೆ. ಸ್ಟ್ರೀಮ್ ಸಕ್ರಿಯವಾದ ನಂತರ, ನೈಜ ಸ್ಥಗಿತ (`STREAM_IDLE_TIMEOUT_MS`) ಅಥವಾ Undici ಬಾಡಿ ನಿಷ್ಕ್ರಿಯತೆ (`FETCH_BODY_TIMEOUT_MS`) ಸಂಭವಿಸಿದಾಗ ಮಾತ್ರ OmniRoute ಅದನ್ನು ಸ್ಥಗಿತಗೊಳಿಸುತ್ತದೆ.
 
@@ -322,24 +337,24 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ---
 
-## Void Linux (`xbps-src`) ಟೆಂಪ್ಲೇಟ್
+## ಶೂನ್ಯ Linux (xbps-src) ಟೆಂಪ್ಲೇಟ್
 
-Void Linux ಬಳಕೆದಾರರು `xbps-src` ಬಳಸಿ ಸ್ಥಳೀಯ ಪ್ಯಾಕೇಜ್ ಅನ್ನು ನಿರ್ಮಿಸಬಹುದು. ಈ ಬ್ಲಾಕ್ ಅನ್ನು `srcpkgs/omniroute/template` ಆಗಿ ಉಳಿಸಿ:
+ಶೂನ್ಯ Linux ಬಳಕೆದಾರರಿಗೆ, ನೀವು `xbps-src` ಬಳಸಿಕೊಂಡು ಸ್ಥಳೀಯ ಪ್ಯಾಕೇಜ್ ಅನ್ನು ನಿರ್ಮಿಸಬಹುದು. ಈ ಬ್ಲಾಕ್ ಅನ್ನು `srcpkgs/omniroute/template` ಎಂದು ಉಳಿಸಿ:
 
 ```bash
-# 'omniroute' ಗಾಗಿ ಟೆಂಪ್ಲೇಟ್ ಫೈಲ್
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
 hostmakedepends="nodejs python3 make"
 depends="openssl"
-short_desc="ಬಹು LLM ಪೂರೈಕೆದಾರಗಳಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ರೂಟಿಂಗ್ ಹೊಂದಿರುವ ಸಾರ್ವತ್ರಿಕ AI ಗೇಟ್ವೇ"
+short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
-# ಪ್ರತಿ ಬಿಡುಗಡೆಯ checksum ಅನ್ನು ಈ ಕೆಳಗಿನದರೊಂದಿಗೆ ಮರುರಚಿಸಿ:
-#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+# Regenerate the checksum for each release with:
+#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
 checksum=PLACEHOLDER_REGENERATE_PER_RELEASE
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -412,9 +427,9 @@ post_install() {
 
 ## ಅನ್ಇನ್ಸ್ಟಾಲ್ ಮಾಡುವುದು
 
-| ಕಮಾಂಡ್                   | ಕ್ರಿಯೆ                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| ಕಮಾಂಡ್                    | ಕ್ರಿಯೆ                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
 | `npm run uninstall`      | ಸಿಸ್ಟಮ್ ಆ್ಯಪ್ ಅನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ, ಆದರೆ `~/.omniroute` ನಲ್ಲಿರುವ **ನಿಮ್ಮ DB ಮತ್ತು ಕಾನ್ಫಿಗರೇಶನ್ಗಳನ್ನು ಉಳಿಸುತ್ತದೆ**. |
-| `npm run uninstall:full` | ಆ್ಯಪ್ ಅನ್ನು ತೆಗೆದುಹಾಕುವುದರ ಜೊತೆಗೆ **ಎಲ್ಲಾ ಕಾನ್ಫಿಗರೇಶನ್ಗಳು, ಕೀಗಳು ಮತ್ತು ಡೇಟಾಬೇಸ್ಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ**.      |
+| `npm run uninstall:full` | ಆ್ಯಪ್ ಅನ್ನು ತೆಗೆದುಹಾಕುವುದರ ಜೊತೆಗೆ **ಎಲ್ಲಾ ಕಾನ್ಫಿಗರೇಶನ್ಗಳು, ಕೀಗಳು ಮತ್ತು ಡೇಟಾಬೇಸ್ಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ**.  |
 
 > ಎಲ್ಲಾ ವಿಧಾನಗಳ ವಿವರವಾದ ಅನ್ಇನ್ಸ್ಟಾಲ್ ಸೂಚನೆಗಳಿಗಾಗಿ, [UNINSTALL.md](./UNINSTALL.md) ನೋಡಿ.

@@ -94,71 +94,69 @@
 
 ---
 
-## Apá 3 — Àkójọ Kíkún ti Àwọn Ojú-Ìṣàyẹ̀wò Didára (tó ṣeé gbé kiri)
+## Apakan 3 — Pari Katalogi ti Awọn aaye Ṣiṣayẹwo Didara (ṣe agbewọle)
 
-Àwọn ẹ̀ka 12 tó wà nísàlẹ̀ ni “ètò didára” ní ìrísí tí a lè tún lò. Ọ̀kọ̀ọ̀kan ṣàkọsílẹ̀
-**ìdí pàtàkì** (ohun tí a fẹ́ dáàbò bo), **àwọn irinṣẹ́ tí a ń lò** àti **ọ̀nà àfidípò tí kò sinmi lé irinṣẹ́ kan pàtó**
-láti tún un ṣe lórí àkójọpọ̀ ìmọ̀-ẹ̀rọ èyíkéyìí.
+Awọn ẹka 12 ti o wa ni isalẹ jẹ “eto didara” ni fọọmu atunlo. Kọọkan awọn akojọ awọn** afojusun** (kini lati dabobo), awọn** irinṣẹ ti a lo** ati awọn** ọpa-agnostic deede** lati tun ṣe lori eyikeyi akopọ.
 
-### 1. Ara ìkọ̀wé & ìṣètò (tó ní àbájáde kan náà ní gbogbo ìgbà, tó sì yára)
+### 1. Ara & kika (deterministic, fast)
 
-- **OmniRoute:** Prettier + ESLint nípasẹ̀ lint-staged (pre-commit), àyè méjì/àmì-àyọlò méjì/100col.
-- **Gbogbogbò:** formatter kan tó lè ṣàtúnṣe fúnra rẹ̀ + linter kan, tí ń ṣiṣẹ́ ní pre-commit lórí àwọn fáìlì staged.
+- **OmniRoute:** Prettier + ESLint nipasẹ lint-ipele (tẹlẹ-ifaramo), 2-spaces/double-quotes/100col.
+- **Gbogboogbo:** ọkan auto-fixable formatter + ọkan linter, nṣiṣẹ ni ami-ifaramo lori ipele awọn faili.
 
-### 2. Àwọn type
+### 2. Awọn oriṣi
 
-- **OmniRoute:** `typecheck:core` (tó ń dí iṣẹ́ dúró) + `typecheck:noimplicit:core` (ìmọ̀ràn) + `type-coverage` ratchet 92.17% + ìwọ̀n any fún fáìlì kọ̀ọ̀kan.
-- **Gbogbogbò:** strict typecheck nínú CI + òṣùwọ̀n type-coverage tí a fi ratchet sí + ìwọ̀n `any`/ọ̀nà-àbáyọ fún fáìlì kọ̀ọ̀kan.
+- **OmniRoute:** `typecheck:core` (ìdènà) + `typecheck:noimplicit:core` (imọran) + `type-coverage` ratchet 92.17% + fun-faili eyikeyi-isuna.
+- **Gbogboogbo:** titeche ti o muna ni CI + ratcheted iru-bo metric + fun-faili `any`/escape-hatch budget.
 
-### 3. Àwọn ìdánwò (ìgbóná rẹ̀)
+### 3. Awọn idanwo (kikankikan)
 
-- **OmniRoute:** runners 2 tí kò bo ara wọn (Node native + vitest), shards 8, àpapọ̀ coverage 60/60/60/60 + ratchet ~76% + **ìwọ̀n-kéré-jù 8 fún module kọ̀ọ̀kan lára àwọn module tó ṣe pàtàkì** + àwọn property tests alẹ́ + **mutation testing** alẹ́.
-- **Gbogbogbò:** test runner(s) + ìwọ̀n-kéré-jù coverage tó jẹ́ **ojúlówó iye** (òdì sí òdo) + **ratchet** coverage (òdì sí ìfàsẹ́yìn) + **ìwọ̀n-kéré-jù fún module kọ̀ọ̀kan fún kóòdù tó ní ewu gíga** (òdì sí Goodhart) + ìdánwò tó dá lórí property fún pure logic + **mutation testing** alẹ́ gẹ́gẹ́ bí òṣùwọ̀n gidi fún didára ìdánwò.
+- **OmniRoute:** 2 asare ti kii ṣe agbekọja (Node abinibi + vitest), awọn shards 16, agbegbe agbaye 60/60/60/60 + ratchet ~ 76% +** 8 fun-module ipakà fun lominu ni modulu** + nightly ohun ini igbeyewo +** iyipada iyipada** alẹ.
+- **Gbogboogbo:** olusare(s) +** pipe** pakà agbegbe (egboogi-odo) + agbegbe** ratchet** (egboogi-padasẹhin) +** fun-module ipakà fun ga-ewu koodu** (egboogi-Goodhart) ohun-ini + ti o da fun imọ-jinlẹ mimọ +** iyipada iyipada** nightly bi awọn gidi odiwon ti igbeyewo didara.
 
-### 4. Ìlànà ìdánwò (òdì sí yíyí ètò ṣeré)
+### 4. Ilana idanwo (egboogi-ere)
 
-- **OmniRoute:** `pr-test-policy` (kóòdù prod nílò ìdánwò), `check-test-masking` (ń dènà asserts tí a sọ di aláìlágbára), `pr-evidence` (ìkéde àṣeyọrí nílò evidence block), `test-discovery` (runner kan gbọ́dọ̀ kó gbogbo ìdánwò jọ).
-- **Gbogbogbò:** ibodè “kóòdù tuntun ⇒ ìdánwò tuntun” + aṣàwárí assert tí a yọ/tautology + àìní-ẹni-kò evidence (TDD tàbí living test) + ìdánilójú pé kò sí ìdánwò tí a fi sílẹ̀ ní òde àwọn globs.
+- **OmniRoute:** `pr-test-policy` (koodu prod nilo idanwo kan), `check-test-masking` (awọn bulọọki awọn alaye ailagbara), `pr-evidence` (ipeere aṣeyọri nilo idinamọ ẹri), `test-discovery` (gbogbo idanwo ti a gba nipasẹ olusare).
+- **Gbogboogbo:** “koodu tuntun ⇒ idanwo tuntun” ẹnu-ọna + assert-removed/tautology aṣawari + ibeere ẹri (TDD tabi idanwo igbe) + ṣe iṣeduro pe ko si idanwo ti o jẹ alainibaba ni ita awọn globs.
 
-### 5. Ìdíjú & ìlera kóòdù (àwọn ratchet)
+### 5. Idiju & ilera koodu (ratchets)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), ìwọ̀n fáìlì fún fáìlì kọ̀ọ̀kan (tí a ti dì mú, ó lè dín kù nìkan), circular-deps (Tarjan àdáni, tó ń dí iṣẹ́ dúró).
-- **Gbogbogbò:** fi ratchet sí gbogbo òṣùwọ̀n ìlera (àwọn ìkìlọ̀, àtúnsọ, ìdíjú cyclomatic **àti** cognitive, dead code, ìwọ̀n fáìlì, import cycles). Ìtọ́sọ́nà náà jẹ́ “má ṣe fà sẹ́yìn” ní gbogbo ìgbà.
+- **OmniRoute:** ESLint-ikilo (3769 ↓), jscpd pidánpidán (5.72%↓), cyclomatic + max-lines complexity (1800 ↓), cognitive complexity sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), fun-faili, ipin-frozen-size (size-file-frozen) Tarjan, ìdènà).
+- **Gbogboogbo:** ratchet gbogbo metiriki ilera (awọn ikilọ, išẹpo, cyclomatic** ati** idiju imọ, koodu ti o ku, iwọn faili, awọn iyipo agbewọle). Itọsọna nigbagbogbo "maṣe pada sẹhin".
 
-### 6. Ààbò statiki (SAST + àwọn àṣírí)
+### 6. Aabo aimi (awọn asiri SAST + )
 
-- **OmniRoute:** CodeQL (àwọn alert ratchet = 0), gitleaks (`[extend] useDefault=true` — ó ṣe pàtàkì gan-an!), SonarQube, àwọn òfin ààbò àdáni (public-creds, error-helper, route-guard-membership, route-validation).
-- **Gbogbogbò:** SAST (CodeQL/Sonar/semgrep) pẹ̀lú alert ratchet + scanner àṣírí pẹ̀lú **ruleset àìyẹsẹ̀ tí a jogún** (àtòpọ̀ àdáni tó rọ́pò èyí àìyẹsẹ̀ = ìfọ́jú) + àwọn ibodè ààbò Òfin Tó Múná Doko tó jẹ́ ti iṣẹ́ náà pàtó.
+- **OmniRoute:** CodeQL (awọn titaniji ratchet = 0), gitleaks (`[extend] useDefault=true` — lominu ni!), SonarQube, awọn ofin aabo aṣa (awọn iwe-kirẹditi gbogbo eniyan, oluranlọwọ aṣiṣe, ọmọ ẹgbẹ-ọna-ọna, ipa ọna-ifọwọsi).
+- **Gbogboogbo:** SAST (CodeQL/Sonar/semgrep) pẹlu gbigbọn ratchet + asiri scanner pẹlu** jogun aiyipada ruleset** (iṣeto aṣa ti o dojukọ afọju = aiyipada) + awọn ibode aabo Ofin Lile kan pato.
 
-### 7. Ẹ̀wọ̀n ìpèsè (àwọn dependency)
+### 7. Ẹwọn-ipese (awọn igbẹkẹle)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + ọjọ́-orí ≥72h).
-- **Gbogbogbò:** SCA láti ọ̀pọ̀ orísun + allowlist ìwé-àṣẹ + àyẹ̀wò ìdúróṣinṣin lockfile + allowlist dependency pẹ̀lú àyẹ̀wò ọjọ́-orí/typosquatting + bot ìmúdójúìwọ̀n tó ń pín wọn sí ẹgbẹ́.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), oluṣayẹwo iwe-aṣẹ (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + iforukọsilẹ), `check-deps` egboogi-slopsquatting (allowlist + ori ≥ 72h).
+- **Gbogboogbo:** olona-orisun SCA + iwe-ašẹ laaye akojọ + lockfile iyege ayẹwo + gbára akojọ laaye pẹlu age/typosquatting ayẹwo + akojọpọ bot.
 
-### 8. Ẹ̀wọ̀n ìpèsè (build & release)
+### 8. Ẹwọn Ipese (kọ & Tu silẹ)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), ìjérìí orísun SLSA (`--provenance`), OpenSSF Scorecard (ọ̀sẹ̀ kọ̀ọ̀kan), fífún workflow lókun (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Gbogbogbò:** ṣe SBOM nígbà publish + ìjérìí orísun tí a fọwọ́ sí (SLSA L2+) + Scorecard tí a ṣètò sí àsìkò + fún gbogbo workflow lókun (àwọn token tó ní àṣẹ tó kéré jù, kò gbọdọ̀ sí credentials tí a pa mọ́ lórí checkout tí kì í ṣe ti pusher, actions tí a so mọ́ SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (ọsẹ-ọsẹ), ṣiṣiṣẹsẹhin lile (zizmor: artipacked → `persist-credentials:false`, cache-majele, awọn igbanilaaye ami).
+- **Gbogboogbo:** ṣe ina SBOM lori titẹjade + ti o fowo si provenance (SLSA L2 +) + eto Scorecard + lile gbogbo awọn ṣiṣan iṣẹ (awọn ami anfani ti o kere ju, ko si awọn iwe-ẹri ti o duro lori isanwo ti kii ṣe titari, awọn iṣe pin nipasẹ SHA).
 
-### 9. Àwọn àdéhùn & API
+### 9. Awọn adehun & API
 
-- **OmniRoute:** oasdiff (ìyípadà OpenAPI tó ń fọ́ nǹkan), schemathesis (contract fuzz alẹ́), openapi-coverage (% àwọn route tí a ṣàkọsílẹ̀, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
-- **Gbogbogbò:** ìfiwéra àdéhùn fún ìyípadà tó ń fọ́ nǹkan (oasdiff/buf) + fuzz tó dá lórí property lòdì sí spec (schemathesis) + coverage ìwé-àkọsílẹ̀ tí a fi ratchet sí + ìbámu spec↔kóòdù.
+- **OmniRoute:** oasdiff (fifọ-ayipada OpenAPI), sikematiki (adehun fuzz nightly), openapi-ibora (% awọn ipa ọna iwe, ratchet 38.3%), openapi-aabo-tiers (spec vs ipa-oluso).
+- **Gbogboogbo:** bíbo-ayipada guide diff (oasdiff/buf) + orisun-ini fuzz lodi si awọn alaye lẹkunrẹrẹ (ero) + ratcheted iwe agbegbe + spec ↔ koodu aitasera.
 
-### 10. Àwọn ìwé-àkọsílẹ̀ & i18n (òdì sí jíjẹrà)
+### 10. Awọn iwe aṣẹ & i18n (egboogi-rot)
 
-- **OmniRoute:** docs-sync (àwọn ẹ̀yà tó ń ṣe àwòkọ́ṣe ara wọn), docs-counts-sync (àwọn nọ́ńbà nínú ìwé-àkọsílẹ̀ vs kóòdù), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Gbogbogbò:** mú àwọn ẹ̀yà/nọ́ńbà/env-vars nínú ìwé-àkọsílẹ̀ àti kóòdù bá ara wọn mu (ibodè, kì í ṣe ìgbẹ́kẹ̀lé) + fìdí àwọn link inú rẹ̀ múlẹ̀ + coverage i18n tí a fi ratchet sí.
+- **OmniRoute:** docs-sync (awọn ẹya digi), docs-counts-sync (awọn nọmba ni docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **Gbogboogbo:** muṣiṣẹpọ versions/counts/env-vars laarin awọn docs ati koodu (bode, kii ṣe igbẹkẹle) + ṣe ifọwọsi awọn ọna asopọ inu + ratcheted i18n agbegbe.
 
-### 11. Òdì sí ìrò-àròsọ / ìbámu (ẹ̀ka tí kò wọ́pọ̀)
+### 11. Anti-hallucination / aitasera (awọn toje ẹka)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ living symbol), provider-consistency, fetch-targets (client fetch ⇒ route gidi), docs-symbols, db-rules (Àwọn Òfin Tó Múná Doko #2/#5), migration-numbering.
-- **Gbogbogbò:** fún gbogbo “orísun òtítọ́ tí a ṣe àdáwòkọ” (registry, string dispatch, àwọn ìtọ́kasí tó ré kọjá layer), ibodè kan tó jẹ́rìí pé ẹ̀gbẹ́ méjèèjì bára mu. Ó ń mú jíjẹrà tí typecheck/test kò rí.
+- **OmniRoute:** awọn aami-mọ (okun disipashi ⇒ aami alãye), olupese-aitasera, fa-afojusun (onibara bu ⇒ ipa ọna gidi), docs-aami, db-ofin (Lile Ofin #2/#5), ijira-nọmba.
+- **Gbogboogbo:** fun gbogbo "orisun ti otitọ" (iforukọsilẹ, fifiranṣẹ okun, awọn itọkasi Layer-Layer), ẹnu-ọna ti o fihan pe ẹgbẹ mejeeji baramu. Mu rot ti typecheck/test ko ṣe.
 
-### 12. Ìfaradà & àgbègbè iṣẹ́ (tó jẹ́ ti ọjà náà pàtó)
+### 12. Resilience & domain (ọja-pato)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), àwọn òfin ìfaradà 3 (circuit-breaker/cooldown/lockout).
-- **Gbogbogbò:** ṣe ìdánimọ̀ àwọn ọ̀nà tí nǹkan lè kùnà nínú àgbègbè iṣẹ́ **tirẹ**, kí o sì ní ibodè kan (kódà bí ó bá jẹ́ ti alẹ́) fún ọ̀kọ̀ọ̀kan. Fún àwọn app AI: injection red-team. Fún àwọn distributed systems: chaos + leak + soak.
+- **OmniRoute:** rudurudu (abẹrẹ-ẹbi), okiti-idagbasoke (jo), k6 (Rẹ), promptfoo + garak (LLM pupa-ẹgbẹ OWASP LLM Top 10), awọn 3 resilience ofin (circuit-breaker/cooldown/lockout).
+- **Gbogboogbo:** da awọn ọna ikuna ti** tirẹ** ašẹ ati ki o ni a ẹnu-bode (paapa ti o ba nightly) fun kọọkan. Fun AI apps: abẹrẹ pupa-egbe. Fun awọn ọna ṣiṣe pinpin: rudurudu + jo + Rẹ.
 
 ---
 

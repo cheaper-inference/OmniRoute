@@ -9,7 +9,8 @@
  */
 
 import { printHeading, printInfo, printSuccess } from "../io.mjs";
-import { resolveActiveContext } from "../contexts.mjs";
+import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { isContainerRuntime } from "../utils/config-home-guard.mjs";
 
 function ensureV1(url) {
@@ -33,7 +34,7 @@ export function resolveCursorTarget(opts = {}) {
   if (!apiKey) {
     try {
       const c = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      apiKey = c?.accessToken || c?.apiKey;
+      apiKey = contextCredentialFor(c, root);
     } catch {
       /* none */
     }
@@ -115,8 +116,8 @@ export function registerSetupCursor(program) {
     .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.0.15:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
     .option("--only <patterns>", "Comma-separated substrings — suggest only matching model IDs")
-    .action(async (opts) => {
-      const code = await runSetupCursorCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupCursorCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

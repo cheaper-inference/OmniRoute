@@ -9,6 +9,7 @@
  */
 
 import { classifyPromptIntent, type IntentType } from "../intentClassifier.ts";
+import { stripHarnessWrappers } from "../specificityRules.ts";
 import {
   executePipeline,
   buildPipelineConfig,
@@ -214,6 +215,31 @@ function estimateTokens(messages: Array<{ role: string; content: unknown }>): nu
 // Main pipeline handler
 // ---------------------------------------------------------------------------
 
+function resolvePipelineModels(
+  rawComboModels: unknown,
+  routedModels?: readonly string[]
+): readonly string[] {
+  if (routedModels !== undefined) {
+    if (routedModels.length === 0) throw new Error("PIPELINE_NO_MODELS");
+    return routedModels;
+  }
+
+  // `combo.models` is an array of model-config entries (objects with a `.model`
+  // field), not plain strings — older code cast it to `string[]` and passed the
+  // raw objects to `getTaskFitness`, which then string-matched `"[object Object]"`
+  // and always fell back to the default model. Normalize to model-name strings.
+  const comboModels = Array.isArray(rawComboModels)
+    ? rawComboModels
+        .map((entry) => {
+          if (typeof entry === "string") return entry;
+          const model = (entry as Record<string, unknown> | null)?.model;
+          return typeof model === "string" ? model : null;
+        })
+        .filter((model): model is string => typeof model === "string" && model.length > 0)
+    : [];
+  return comboModels.length ? comboModels : ["deepseek-chat"];
+}
+
 /**
  * Handle a combo request through the multi-stage pipeline.
  *
@@ -276,7 +302,8 @@ export async function handlePipelineCombo({
   const systemMsg = messages.find((m) => m.role === "system");
   const systemText = typeof systemMsg?.content === "string" ? systemMsg.content : undefined;
 
-  const intent = classifyPromptIntent(promptText, systemText);
+  // Classify the user's own words; the stages still get the full promptText.
+  const intent = classifyPromptIntent(stripHarnessWrappers(promptText), systemText);
   const taskType = INTENT_TO_TASK[intent] ?? "simple";
 
   log.info("PIPELINE", `Intent: ${intent} → task: ${taskType}`);
@@ -284,28 +311,7 @@ export async function handlePipelineCombo({
   // ── Build pipeline config ─────────────────────────────────────────────────
   const pipelineConfig = buildPipelineConfig(promptText, taskType);
 
-  // ── Extract available models from combo ────────────────────────────────────
-  // `combo.models` is an array of model-config entries (objects with a `.model`
-  // field), not plain strings — older code cast it to `string[]` and passed the
-  // raw objects to `getTaskFitness`, which then string-matched `"[object Object]"`
-  // and always fell back to the default model. Normalize to model-name strings.
-  const rawComboModels = (combo as Record<string, unknown>).models;
-  const comboModels = Array.isArray(rawComboModels)
-    ? rawComboModels
-        .map((entry) => {
-          if (typeof entry === "string") return entry;
-          const model = (entry as Record<string, unknown> | null)?.model;
-          return typeof model === "string" ? model : null;
-        })
-        .filter((model): model is string => typeof model === "string" && model.length > 0)
-    : [];
-  const availableModels =
-    routedModels === undefined
-      ? comboModels.length
-        ? comboModels
-        : ["deepseek-chat"]
-      : routedModels;
-  if (availableModels.length === 0) throw new Error("PIPELINE_NO_MODELS");
+  const availableModels = resolvePipelineModels(combo.models, routedModels);
 
   // ── Create stage executor ─────────────────────────────────────────────────
   const stageExecutor = createStageExecutor(body, handleChatCore, log, availableModels, taskType);

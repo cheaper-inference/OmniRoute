@@ -5,9 +5,8 @@
 ---
 
 > **Tõe allikas:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Viimati uuendatud:** 2026-09-22 — skoobi nimeruumid viitavad MCP-SERVER.md
 
-OmniRoute'il on marsruuditundlik autoriseerimistorustik, mis valvab iga API päringut. Klassifikatsioon on **deterministlik** ja **fail-closed** — kõik, mida ei saa klassifitseerida, lõpeb `MANAGEMENT`ina ja nõuab seanssi või haldustaseme tokenit. See leht selgitab mudelit inseneridele, kes hooldavad marsruute või kujundavad uusi lõpp-punkte.
+OmniRoute'il on marsruuditeadlik autoriseerimistorustik, mis kontrollib iga API-päringut. Klassifitseerimine on **deterministlik** ja **tõrke korral ligipääsu keelav** — kõik, mida ei saa klassifitseerida, liigitatakse kui `MANAGEMENT` ning nõuab sessiooni või haldustaseme tunnust. See leht selgitab mudelit marsruutide hooldajatele või uute lõpp-punktide kavandajatele.
 
 ![AuthZ torustik (3 marsruudiklassi + poliitika hindamine)](../diagrams/exported/authz-pipeline.svg)
 
@@ -145,61 +144,78 @@ selle sisse lülitab (`src/server/auth/dashboardMfa.ts`).
 
 ## Marsruudiklassid
 
-`src/server/authz/types.ts` määratleb kolm klassi. Iga marsruut, mida ei saa deterministlikult klassifitseerida, langeb vaikimisi klassi `MANAGEMENT`.
+`src/server/authz/types.ts` määratleb kolm klassi; iga marsruut, mida ei saa deterministlikult klassifitseerida, liigitatakse vaikimisi klassi `MANAGEMENT`.
 
-| Klass        | Kirjeldus                                                                                                                                             | Nõutav autentimine                                            |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `PUBLIC`     | Selgesõnaliselt ohutud marsruudid: sisselogimine, väljalogimine, olek, lähtestamine, tervisekontroll ja onboarding-bootstrap.                         | Puudub                                                        |
-| `CLIENT_API` | Mudeliteenuse lõpp-punktid: `/api/v1/*`, `/api/v1beta/*` ning aliased `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Bearer-võti, kui funktsioonilipp `REQUIRE_API_KEY` on lubatud |
-| `MANAGEMENT` | Armatuurlaua lehed, seaded, pakkujad, võtmed, admin- ja diagnostikalõpp-punktid.                                                                      | Armatuurlaua seanss VÕI Bearer `manage`-ulatusega             |
+| Klass        | Kirjeldus                                                                                                                                                      | Nõutav autentimine                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `PUBLIC`     | Selgesõnaliselt turvalised marsruudid — sisselogimine, väljalogimine, olek, tervisekontroll, esmase seadistuse alglaadimine.                                   | Puudub                                                                 |
+| `CLIENT_API` | Mudelite teenindamise lõpp-punktid — `/api/v1/*`, `/api/v1beta/*` ning aliased `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Beareri võti, kui jõustuv `REQUIRE_API_KEY` funktsioonilipp on lubatud |
+| `MANAGEMENT` | Juhtpaneeli lehed, sätted, teenusepakkujad, võtmed, administraatori- ja diagnostika-lõpp-punktid.                                                              | Juhtpaneeli seanss VÕI Bearer võtmega `manage` ulatus                  |
 
-Mõned `MANAGEMENT` toimingud on **ainult operaatorile**: `manage`-võti ei ole piisav. Salvestatud mandaatide eksportimine (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), varukoopia taastamine praegusete andmete peale (`POST /api/db-backups/import`, sh `dryRun=true`, `POST /api/db-backups` taastamine ID järgi, `POST /api/settings/import-json`) ning taastepunktide hävitamine (`DELETE /api/db-backups` puhastus ja `PATCH /api/db-backups`, sest salvestatud säilitusaeg juhib automaatset puhastamist iga varukoopia järel) nõuavad armatuurlaua seanssi, kohalikku CLI-identiteeti või seda, et sisselogimine on keelatud. Sünkroonimistokeni väljastamine (`POST /api/sync/tokens`) ja `admin`-ulatusega CLI juurdepääsutokeni loomine (`POST /api/cli/tokens`) nõuavad armatuurlaua seanssi või kohalikku CLI-identiteeti igas sisselogimisrežiimis. API-võtmed igas ulatuses ja `oma_` juurdepääsutokenid ei ole operaatori mandaadid: need saavad vastuseks `403`, kui see on nõutav. Kontroll asub failis `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Sisselogimisseadete muutmine on samuti ainult operaatorile: `POST /api/settings/require-login` (haldusparooli määramine / `requireLogin` lülitamine) aktsepteerib neid mandaate pärast seda, kui parool on olemas. Esmase käivituse bootstrap-aken (parooli veel pole) on muutumatu ning armatuurlaua seanss peab parooli asendamiseks saatma `currentPassword`-i (`403`, kui see puudub või on vale, logitud kui `settings.update_failed`). Kohalik CLI ja instants, kus sisselogimine on keelatud, säilitavad taastamistee ning võivad parooli seada ilma selleta, sest mõlemad on seotud andmekataloogi omava hostiga.
+Mõned `MANAGEMENT`-i toimingud on **ainult operaatorile**: `manage`-võtmest ei piisa. Salvestatud
+mandaatide eksportimine (`GET /api/settings/export-json`, `GET /api/db-backups/export`,
+`GET /api/db-backups/exportAll`), varukoopia taastamine aktiivsete andmete peale
+(`POST /api/db-backups/import`, sealhulgas `dryRun=true`, `POST /api/db-backups` taastamine ID järgi,
+`POST /api/settings/import-json`), taastepunktide kustutamine (`DELETE /api/db-backups` puhastus
+ja `PATCH /api/db-backups`, sest selle salvestatav säilitusperiood juhib automaatset kärpimist
+pärast iga varukoopiat) nõuavad juhtpaneeli seanssi, kohaliku CLI subjekti või sisselogimise keelamist.
+Sünkroonimislubamärgi väljastamine (`POST /api/sync/tokens`) ja `admin` CLI-pääsutokeni vermimine
+(`POST /api/cli/tokens`) nõuavad igas sisselogimisrežiimis juhtpaneeli seanssi või kohalikku CLI subjekti.
+Mis tahes ulatusega API-võtmed ja `oma_`-pääsutokenid ei ole operaatori mandaadid: need saavad
+oleku `403` alati, kui operaatori mandaati nõutakse. Kontroll asub failis
+`src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` /
+`requireOperatorCredential()`). Sisselogimisseadete muutmine on samuti ainult operaatori õigus:
+`POST /api/settings/require-login` (haldussalasõna määramine / `requireLogin` lülitamine) lubab
+pärast salasõna olemasolu ainult neid mandaate — esmase käivituse aken (salasõna puudub)
+jääb muutmata — ning salasõna asendamiseks peab juhtpaneeli seanss saatma `currentPassword`-i
+(`403`, kui see puudub või on vale; auditeeritakse sündmusena `settings.update_failed`). Kohalik CLI
+ja sisselogimisega keelatud eksemplar säilitavad taastetee ning võivad määrata salasõna ka ilma selleta,
+sest mõlemad on seotud hostiga, millele andmekataloog kuulub.
 
 ## Konveier
 
 ```
 Saabuv päring → src/proxy.ts
   → runAuthzPipeline() failis src/server/authz/pipeline.ts
-    1. Usaldusväärsete sisemiste päiste eemaldamine (x-omniroute-auth-*, x-omniroute-route-class)
-    2. Päringu ID genereerimine, marsruudi klassifitseerimine funktsiooni classifyRoute() kaudu
-    3. Kui pathname == "/" → suuna ümber aadressile /dashboard
-    4. Kui toimub tühjendus (sujuv sulgemine) ja tegemist on /api/* päringuga → 503
-    5. Kui /api/* päring ei ole GET → kontrolli checkBodySize() kaitset
+    1. Eemalda usaldusväärsed sisemised päised (x-omniroute-auth-*, x-omniroute-route-class)
+    2. Loo päringu ID, liigenda marsruut classifyRoute() abil
+    3. Kui pathname == "/" → suuna ümber /dashboard
+    4. Kui toimub tühjendamine (sujuv sulgemine) ja /api/* → 503
+    5. Kui /api/* ei ole GET-päring → rakenda checkBodySize() kaitse
     6. Kui OPTIONS → CORS-i eelkontroll 204
-    7. Kui options.enforce == false → edasta koos route-class päistega
-    8. Muul juhul: POLICIES[routeClass].evaluate(ctx)
+    7. Kui options.enforce == false → edasta muutmata koos marsruudi-klassi päistega
+    8. Vastasel juhul: POLICIES[routeClass].evaluate(ctx)
        - allow  → lisa x-omniroute-auth-{kind,id,label,scopes} → NextResponse.next()
-       - reject → JSON-i viga koos correlation_id-ga (juhtpaneeli lehed → 302 /login)
+       - reject → JSON-i viga koos väljaga correlation_id (töölaua lehed → 302 /login)
 ```
 
-Usaldusväärsed sisemised päised (määratletud failis `src/server/authz/headers.ts`) **eemaldatakse sissetulevatest päringutest** enne klassifitseerimist — kliendid ei saa subjekti kehastamiseks eeltäita päiseid `x-omniroute-auth-*`.
+Usaldusväärsed sisemised päised (määratletud failis `src/server/authz/headers.ts`) **eemaldatakse saabuvatest päringutest** enne klassifitseerimist — kliendid ei saa subjekti kehastamiseks väärtustada eelnevalt `x-omniroute-auth-*` päiseid.
 
-### Poliitikalepped
+### Poliitikate lepingud
 
-Igal marsruudiklassil on poliitika asukohas `src/server/authz/policies/`:
+Igal marsruudiklassil on poliitika kataloogis `src/server/authz/policies/`:
 
 - **`publicPolicy`** (`policies/public.ts`) — tagastab alati `allow({ kind: "anonymous", id: "anonymous" })`.
-- **`clientApiPolicy`** (`policies/clientApi.ts`) — eraldab Beareri, valideerib selle funktsiooni `validateApiKey()` kaudu. Läheb anonüümseks üle ainult siis, kui tegelik `REQUIRE_API_KEY` funktsioonilipp on keelatud. Tegelik lipp lahendatakse funktsiooni `isRequireApiKeyEnabled()` kaudu (`DB feature flag override > process.env.REQUIRE_API_KEY > default`), mistõttu juhtpaneeli funktsioonilipud ja keskkonnamuutujad juhivad järjepidevalt marsruute `/api/v1/*`, `/api/v1beta/*` ja nende aliaseid; lahendaja tõrked sulgevad juurdepääsu. Lubab juhtpaneeli seansi päringud kliendi API marsruutidel, sealhulgas marsruudil `/api/v1/models`, mida kasutatakse juhtpaneeli mudelikataloogis.
-  Kui Entra ID SSO on lubatud, käsitletakse struktuurilt Entra tokenina olevat Bearerit (kolm base64url-segmenti, `RS*` algoritm, `kid`) SSO-harus **enne** funktsiooni `validateApiKey()` ning selle otsus on lõplik — see ei lähe kunagi üle API-võtme teele ega anonüümseks taandumise harusse, mistõttu identiteedipakkuja katkestus ei saa muutuda avatud juurdepääsuks. Staatilisi API-võtmeid see ei mõjuta. Vt [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — aktsepteerib juhtpaneeli seansi, sisemisi mudelite sünkroonimise päringuid (sobitatud mustriga `/api/providers/[name]/(sync-models|models)`) või jätab kontrolli täielikult vahele, kui `isAuthRequired()` tagastab väärtuse `false`. Tagastab väärtuse 403 (`AUTH_001`), kui Beareri token on olemas, kuid kehtetu, muul juhul 401. Samuti jõustab marsruudivalve tasemed (LOCAL_ONLY / ALWAYS_PROTECTED) enne mis tahes autentimisharu — vt [Marsruudivalve tasemed](../security/ROUTE_GUARD_TIERS.md). `LOCAL_ONLY`-i teed prefiksis `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (praegu: `/api/mcp/`) võivad olla mitte-loopback-aadressilt juurdepääsetavad, kui Beareri võti sisaldab ulatust `manage`; kõik muud `LOCAL_ONLY`-i teed jäävad ulatusest olenemata rangelt loopback-põhiseks.
+- **`clientApiPolicy`** (`policies/clientApi.ts`) — eraldab Beareri, valideerib selle `validateApiKey()` abil. Läheb anonüümse kasutaja juurde tagasi ainult siis, kui tegelik `REQUIRE_API_KEY`-i funktsioonilipp on keelatud. Tegelik lipp lahendatakse `isRequireApiKeyEnabled()` kaudu (`DB feature flag override > process.env.REQUIRE_API_KEY > default`), nii et töölaua funktsioonilipud ja keskkonnamuutujad juhivad järjepidevalt marsruute `/api/v1/*`, `/api/v1beta/*` ja nende aliaseid; lahendi tõrked sulgevad juurdepääsu. Lubab töölaua seansiga päringuid kliendi API marsruutidel (sealhulgas `/api/v1/models`, mida kasutatakse töölaua mudelikataloogis).
+  Kui Entra ID SSO on lubatud, käsitletakse Bearerit, mis on struktuurilt Entra token (kolm base64url-segmenti, `RS*` algoritm, `kid`), SSO-harus **enne** `validateApiKey()`-d ning selle otsus on lõplik — see ei lähe kunagi tagasi API-võtme teele ega anonüümseks muutmise harusse, mistõttu identiteedipakkuja katkestus ei saa muutuda avatud juurdepääsuks. Staatilisi API-võtmeid see ei mõjuta. Vt [Entra ID SSO](../security/ENTRA_SSO.md).
+- **`managementPolicy`** (`policies/management.ts`) — aktsepteerib töölaua seansi, sisemised mudelite sünkroonimise päringud (sobitatud mustriga `/api/providers/[name]/(sync-models|models)`) või jätab kontrolli täielikult vahele, kui `isAuthRequired()` tagastab väärtuse false. Kui Beareri token on olemas, kuid kehtetu, tagastab 403 (`AUTH_001`), muul juhul 401. Samuti rakendab enne mis tahes autentimisharu marsruudikaitse tasemeid (LOCAL_ONLY / ALWAYS_PROTECTED) — vt [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`-is olevatele LOCAL_ONLY-teedele (praegu: `/api/mcp/`) võib mitte-loopback-aadressilt juurde pääseda, kui Beareri võti sisaldab `manage`/`admin` ulatust või kitsast `mcp:connect` ulatust (`hasMcpConnectOrManageScope`), või autentitud töölaua seansiga; kõik muud LOCAL_ONLY-teed jäävad ulatusest olenemata rangelt loopback-piiratuks.
 
-Edukalt lõpetanud poliitika tagastab `AuthSubject`-i, mille `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Alamjärgu töötlejad saavad seda lugeda funktsiooni `assertAuth(request, "CLIENT_API")` kaudu failis `src/server/authz/assertAuth.ts`, selle asemel et autentimisloogikat uuesti käivitada.
+Edukas poliitika tagastab `AuthSubject`-i, mille `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Alamvood saavad seda lugeda `assertAuth(request, "CLIENT_API")` abil failis `src/server/authz/assertAuth.ts`, selle asemel et autentimisloogikat uuesti käivitada.
 
 ## Avalike marsruutide loend
 
 `src/shared/constants/publicApiRoutes.ts` on selgesõnaline lubatud loend:
 
-Loend on jagatud **kuju** järgi ja see jaotus on kriitilise tähtsusega (GHSA-74g9-q8f6-793h): eesliidet
-võrreldakse funktsiooniga `startsWith()`, mistõttu vastab see ka igale külgnevale teele, mille algus
-on sama.
-`/api/usage/om-usage` eesliitena märgib `/api/usage/om-usage<anything>` PUBLIC-iks ning Next lahendab
-selle marsruudiks `/api/usage/[connectionId]` — töötleja, millel puudub oma autentimine.
+Loend on jaotatud **kuju** järgi ning jaotus on kriitilise tähtsusega (GHSA-74g9-q8f6-793h): prefiksit
+võrreldakse funktsiooniga `startsWith()`, seega vastab see ka kõigile külgnevatele teedele, mille algusmärgid on samad.
+`/api/usage/om-usage` prefiksina märgib `/api/usage/om-usage<anything>` PUBLIC-iks ning Next lahendab
+selle marsruudiks `/api/usage/[connectionId]` — töötlejaks, millel puudub oma autentimine.
 
 ```ts
-// Tõelised alampuud. Iga kirje PEAB lõppema märgiga "/" (kontrollitakse ühiktestiga).
+// Tegelikud alampuud. IGA kirje PEAB lõppema märgiga "/" (üksuse test kontrollib seda).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // classify käsitleb seda CLIENT_API-na, mitte "autentimiseta avalikuna"
+  "/api/v1/", // käsitletakse classify-funktsioonis kui CLIENT_API-d, mitte kui "autentimiseta avalikku"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
@@ -211,28 +227,27 @@ PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // sisselogimise 2. samm valikuliselt lubatud TOTP korral; vajab MFA-pending küpsist
-  "/api/init",
+  "/api/auth/mfa/verify", // sisselogimise 2. samm valikulise TOTP jaoks; vajab MFA-pending-küpsist
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// Ainult lugemiseks mõeldud üksikud marsruudid, millele rakendub ka CORS-i päritolu leevendus.
+// Kirjutuskaitstud üksikud marsruudid, millele rakendatakse samuti CORS-i päritolu leevendust.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// Ainult lugemiseks mõeldud üksik marsruut, millele CORS-i leevendust EI rakendata.
+// Kirjutuskaitstud üksik marsruut, millele CORS-i leevendust EI rakendata.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Ainult turvaliste meetodite korral on kirjutuskaitstud marsruudid avalikud. Märkus: `classifyRoute()` jätab `/api/v1/*` ja `/api/v1beta/*` PUBLIC-i varuläbimise alt välja — need on alati `CLIENT_API`, mistõttu rakendub Bearer-võtme poliitika endiselt.
+Kirjutuskaitstud marsruudid on avalikud **ainult** turvaliste meetodite korral. Märkus: `classifyRoute()` jätab `/api/v1/*` ja `/api/v1beta/*` avalikust varuvariandist välja — need on alati `CLIENT_API`, seega kehtib nende puhul endiselt Bearer-võtme poliitika.
 
 ## Uue marsruudi lisamine
 
@@ -277,48 +292,65 @@ export async function POST(request: Request) {
 
 Valige kogum kuju, mitte mugavuse järgi. Üks marsruut lisatakse kogumisse `PUBLIC_API_ROUTES_EXACT` (või ainult GET-i jaoks kogumisse `PUBLIC_READONLY_CORS_API_ROUTES`); kogumisse `PUBLIC_API_ROUTE_PREFIXES` lisatakse üksnes tegelik alampuu ning see **peab lõppema märgiga `/`**. Üksiku marsruudi lisamine prefiksiloendisse avalikustab ka kõik külgnevad teed, mille algusmärgid on samad — sealhulgas hiljem lisatud dünaamilise segmendiga sõsarmarsruudid (GHSA-74g9-q8f6-793h). Uuendage ühikteste failides `tests/unit/public-api-routes.test.ts`, `tests/unit/authz/public-route-exact-match.test.ts` ja `tests/unit/authz/classify.test.ts`.
 
-## Skoobid
+## Ulatused
 
-Kolm nimeruumi. Iga kontrollija loeb ainult oma stringe. Kõrvuti võrdlus,
-sealhulgas miks `manage` ebaõnnestub `scopeMatches` puhul `read:compression` jaoks ja miks `read`
-ligipääsutoken ei saa `PATCH /api/keys/{id}`, on
-[Kolm skoobi nimeruumi](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Kolm nimeruumi. Iga kontrollija loeb ainult oma stringe. Kõrvutivõrdlus,
+sealhulgas selgitus, miks `manage` nurjub `scopeMatches`-i puhul `read:compression` jaoks ja miks
+`read`-i juurdepääsutoken ei saa teha `PATCH /api/keys/{id}`, on jaotises
+[Kolm ulatuse nimeruumi](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-API võtmed sisaldavad `scopes` massiivi (salvestatud JSON-ina `api_keys.scopes` all, vt `src/lib/db/apiKeys.ts`).
+API-võtmed sisaldavad massiivi `scopes` (salvestatakse JSON-ina väljal `api_keys.scopes`, vt `src/lib/db/apiKeys.ts`).
 
-### Halduse skoop
+### Haldusulatus
 
-- `manage` / `admin` — `hasManageScope`. Kandja ligipääs halduse API marsruutidele.
+- `manage` / `admin` — `hasManageScope`. Kandja juurdepääs halduse API-marsruutidele.
 - `mcp:connect`, `self:usage`, `self:account-quota` ja
-  `policy:bypass-provider-quota` on aditiivsed täpselt vastavad skoobid. Need
-  asuvad väljaspool `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` avab ainult
-  `/api/mcp/` mitte-tagasiside erandi.
+  `policy:bypass-provider-quota` on täiendavad täpse vaste ulatused. Need asuvad väljaspool `MANAGEMENT_API_KEY_SCOPES`-i. `mcp:connect` avab ainult
+  `/api/mcp/` mitte-loopback-erandi.
 
-### MCP tööriista skoobid
+### MCP-tööriistade ulatused
 
-Kataloog ja vastavusreeglid (identne string või antud skoop, mis lõpeb `*`-ga):
-[MCP tööriista skoobid](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` failis `src/shared/constants/mcpScopes.ts` on algne tüübitud
-alamhulk, mitte see täielik kataloog. Jõustamine toimub
+Kataloog ja sobitamisreeglid (identne string või antud ulatus, mis lõpeb märgiga `*`):
+[MCP-tööriistade ulatused](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
+`MCP_SCOPE_LIST` failis `src/shared/constants/mcpScopes.ts` on algne tüübistatud
+alamhulk, mitte kogu kataloog. Jõustamine toimub failis
 `open-sse/mcp-server/scopeEnforcement.ts` pärast seda, kui `resolveCallerScopeContext()`
-lahendab skoobid MCP autentimisteabest, päringu metaandmetest või `OMNIROUTE_MCP_SCOPES`-ist.
-See jääb välja lülitatuks, välja arvatud juhul, kui `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+on lahendanud ulatused MCP autentimisteabest, päringu metaandmetest või `OMNIROUTE_MCP_SCOPES`-ist.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` lülitab selle globaalselt sisse (vaikimisi `false`), kuid seda
+jõustatakse alati HTTP/SSE helistaja puhul, kelle API-võtmel puudub `manage`/`admin` (vt `shouldForceScopeEnforcement()` failis `open-sse/mcp-server/scopeEnforcement.ts`),
+olenemata lipu väärtusest.
 
-### Ligipääsutokeni skoobid
+### Juurdepääsutokeni ulatused
 
-`read` / `write` / `admin` `oma_live_…` tokenitel, järjestatud `scopeSatisfies`
-järgi (`src/lib/accessTokens/scopes.ts`). See järjestus kehtib ainult
-ligipääsutokeni mandaadile. Vt [Halduse autentimine](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` `oma_live_…` tokenitel, järjestatud `scopeSatisfies`-i järgi
+(`src/lib/accessTokens/scopes.ts`). See järjestus kehtib ainult juurdepääsutokeni mandaadi puhul. Vt [Halduse autentimine](../guides/MANAGEMENT-AUTH.md).
 
-## Autentimise nõudmise lüliti
+## Autentimise nõude lüliti
 
-`isAuthRequired()` failis `src/shared/utils/apiAuth.ts` otsustab, kas päringu puhul rakendatakse **üldse** mingit autentimist:
+`isAuthRequired()` failis `src/shared/utils/apiAuth.ts` otsustab, kas päringule rakendatakse **mis tahes** autentimist:
 
-- `settings.requireLogin === false` → autentimine on globaalselt välja lülitatud, välja arvatud alati kaitstud tase (vt [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)) ja kutsed, mis väljastavad mandaadi, mida see aktsepteerib. Need nõuavad sama mandaati, mis sisselogimise sisselülitamisel: sünkroonimistokenite väljastamine, CLI juurdepääsutokenite väljastamine mis tahes ulatuses ning `manage`/`admin`-ulatusega API-võtme loomine, selle ulatuse andmine võtmele või sellise võtme taasgenereerimine või kuvamine (`requireCredentialForManagementScopedKey()` failis `src/lib/api/requireManagementAuth.ts`). Ainult järeldamise võtmed jäävad avatuks.
-- Parooli pole seadistatud **ja** keskkonnamuutujat `INITIAL_PASSWORD` pole → bootstrap-režiim lubab seadistusviisardi ja loopback-päringud, kuid avalikud võrgupäringud nõuavad endiselt mandaate.
-- Mis tahes andmebaasi viga → keeldub ligipääsust (vaikimisi turvaline).
+- `settings.requireLogin === false` → autentimine on globaalselt keelatud, välja arvatud alati kaitstud
+  taseme puhul (vt [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)) ja nende päringute puhul, mis väljastavad
+  aktsepteeritava mandaadi ning vajavad sama mandaati nagu sisselogimise korral: sünkroonimislubade väljastamine,
+  CLI juurdepääsutõendite loomine mis tahes ulatuses ja API-võtme loomine ulatusega `manage`/`admin`,
+  selle ulatuse andmine võtmele või sellise võtme uuesti genereerimine või kuvamine
+  (`requireCredentialForManagementScopedKey()` failis `src/lib/api/requireManagementAuth.ts`).
+  Ainult järeldamiseks mõeldud võtmed jäävad avatuks. Kaitstud funktsioonilipu kirjutamiseks
+  (`REQUIRE_API_KEY`, muud Security-lipud ning [Feature Flags](../reference/FEATURE_FLAGS.md#rest-api) loetletud
+  SSRF-i / TLS-i / MCP ulatuse / liivakasti lipud) ja PII maskeerimise sätete salvestamiseks
+  (`PUT /api/settings/pii`) on samuti endiselt vaja mandaati.
+- Parooli pole konfigureeritud **ja** keskkonnamuutujat `INITIAL_PASSWORD` pole → alglaadimisrežiim lubab
+  onboarding-viisardi ja loopback-päringud, kuid väljastpoolt pärinevad võrgupäringud vajavad endiselt mandaati.
+  Erand: kaitstud funktsioonilipu kirjutamiseks ja PII maskeerimise sätete salvestamiseks
+  (`PUT /api/settings/pii`) on mandaat vajalik isegi loopback-päringute korral, seega loopbackist üksi ei piisa.
+- Mis tahes andmebaasiviga → päring lükatakse tagasi (turvalisus vaikimisi).
 
-Kliendi API-võtme jõustamine kasutab funktsiooni `isRequireApiKeyEnabled()` failis `src/shared/utils/featureFlags.ts`, mitte otsest lugemist `process.env.REQUIRE_API_KEY`-st. See on juurutatud instantsside puhul oluline: `REQUIRE_API_KEY` lülitamine menüüs Dashboard → Feature Flags salvestab andmebaasi alistuse ning mõjutab kohe marsruute `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` ja teisi kliendi API autentimiskontrolle, mis jagavad seda abifunktsiooni. Kui funktsioonilippude salvestust ei saa lugeda, keeldub kliendi API autentimine ligipääsust ja nõuab võtit.
+Kliendi API-võtme jõustamine kasutab funktsiooni `isRequireApiKeyEnabled()` failis `src/shared/utils/featureFlags.ts`,
+mitte otsest `process.env.REQUIRE_API_KEY` lugemist. See on juurutatud eksemplaride puhul oluline:
+`REQUIRE_API_KEY` muutmine jaotises Juhtpaneel → Funktsioonilipud salvestab andmebaasi alistuse ja mõjutab kohe
+marsruute `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` ning muid kliendi API
+autentimiskontrolle, mis kasutavad seda abifunktsiooni. Kui funktsioonilippude hoidlast ei saa lugeda, siis kliendi
+API autentimine ebaõnnestub turvaliselt ja nõuab võtit.
 
 ## Ühilduvust katkestav muudatus — v3.8.0
 

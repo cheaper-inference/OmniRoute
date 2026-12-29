@@ -26,21 +26,19 @@ Jälgimine      ← ÜMBER KORRALDATUD (rühm B, plaan 16)
 
 ---
 
-## Kulude jaotis (uus, 1. tase)
+## Kulude jaotis (uus, tase 1)
 
-Tee prefiks: `/dashboard/costs/`
+Tee eesliide: `/dashboard/costs/`
 
-| Üksus            | URL                                  | Kirjeldus                                              |
-| ---------------- | ------------------------------------ | ------------------------------------------------------ |
-| Ülevaade         | `/dashboard/costs`                   | Koondatud kulude juhtpaneel (teisaldatud analüütikast) |
-| Hinnastamine     | `/dashboard/costs/pricing`           | Mudelipõhine hinnatabel                                |
-| Eelarve          | `/dashboard/costs/budget`            | Eelarve piirmäärad + hoiatused                         |
-| Kvoodi jagamine  | `/dashboard/costs/quota-share`       | Kvoodijagamise kogumid + kasutus                       |
-| Plaani seadistus | `/dashboard/costs/quota-share/plans` | Teenusepakkujapõhised plaani alistused                 |
+| Üksus                  | URL                                  | Kirjeldus                                           |
+| ---------------------- | ------------------------------------ | --------------------------------------------------- |
+| Ülevaade               | `/dashboard/costs`                   | Koondkulude armatuurlaud (Analyticsist teisaldatud) |
+| Hinnakujundus          | `/dashboard/costs/pricing`           | Mudelipõhine hinnatabel                             |
+| Eelarve                | `/dashboard/costs/budget`            | Eelarve künnised + hoiatused                        |
+| Kvoodi jagamine        | `/dashboard/costs/quota-share`       | Kvoot Share pools + kasutamine                      |
+| Plaani konfiguratsioon | `/dashboard/costs/quota-share/plans` | Pakkujapõhine plaan alistab                         |
 
-**Põhjendus**: hinnastamine, eelarve ja kvoodi jagamine asusid varem jaotises
-`Jälgimine > Kulude parameetrid`. Nende teisaldamine eraldi ülataseme jaotisse
-muudab need leitavaks, ilma et peaks navigeerima jälgitavuse tööriistade kaudu.
+**Põhjendus** : hinnakujundus, eelarve ja kvoodijagamine olid varem `Monitoring > Costs Parameters` all. Nende teisaldamine spetsiaalsesse tipptaseme jaotisesse muudab need leitavaks ilma vaatlemistööriistades navigeerimata.
 
 ---
 
@@ -74,44 +72,38 @@ Jälgimine
 
 ---
 
-## Tegevused vs. auditilogi
+## Tegevus vs auditi logi
 
-Need kaks on nüüd eraldiseisvad:
+Need kaks on nüüd erinevad:
 
-| Mõõde                 | Tegevused (`/dashboard/activity`)                               | Auditilogi (`/dashboard/audit`)                 |
-| --------------------- | --------------------------------------------------------------- | ----------------------------------------------- |
-| **Eesmärk**           | Kasutajale suunatud sündmuste voog („mis hiljuti juhtus“)       | Vastavus- / turvalogi                           |
-| **Andmeallikas**      | `GET /api/compliance/audit-log?level=high`                      | `GET /api/compliance/audit-log?level=all`       |
-| **Vorming**           | Ajajoon, päevade kaupa rühmitatud, loetavad tegusõnad + ikoonid | Tihe lehekülgedeks jaotatud tabel, 50/lehekülg  |
-| **Filtrid**           | Sündmuse tüübi kategooria                                       | Toiming, raskusaste, tegutseja, kuupäevavahemik |
-| **Eksport**           | Pole saadaval                                                   | JSON-eksport                                    |
-| **Tegutseja filter**  | Ei kohaldu                                                      | Filtreeritav tegutseja järgi                    |
-| **Kuvatud sündmused** | Ainult kõrgtaseme toimingud (lubatud loend)                     | Kõik auditisündmused                            |
+| Mõõtmed                | Tegevus (`/dashboard/activity`)                                   | Auditi logi (`/dashboard/audit`)            |
+| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------- |
+| **Eesmärk**            | Kasutajale suunatud sündmuste voog ("mis hiljuti juhtus")         | Vastavuse / turvalisuse logi                |
+| **Andmeallikas**       | `GET /api/compliance/audit-log?level=high`                        | `GET /api/compliance/audit-log?level=all`   |
+| **Vorming**            | Päevade kaupa rühmitatud ajaskaala, inimloetavad verbid + ikoonid | Tihe lehekülgedega tabel, 50/page           |
+| **Filtrid**            | Sündmuse tüübi kategooria                                         | Tegevus, tõsidus, näitleja, kuupäevavahemik |
+| **Ekspordi**           | Ei ole saadaval                                                   | JSON eksport                                |
+| **Näitleja filter**    | Ei kohaldata                                                      | Filtreeritav näitleja järgi                 |
+| **Näidatud sündmused** | Ainult kõrgetasemelised toimingud (lubade loend)                  | Kõik auditi sündmused                       |
 
-### Kõrgtaseme toimingute lubatud loend
+### Kõrgetasemeliste toimingute lubatud loend
 
-Määratletud failis `src/lib/audit/highLevelActions.ts`. Juhib seda, millised sündmused
-tegevuste voos kuvatakse. Lubatud loend sisaldab järgmist:
+Määratletud keeles `src/lib/audit/highLevelActions.ts`. Juhib, millised sündmused kuvatakse tegevuste voos. Lubatud loend sisaldab:
 
-- Teenusepakkuja lisamise/eemaldamise/testimise sündmused
-- Kombo loomine/uuendamine/kustutamine
-- API võtme elutsükkel (loomine, tühistamine, roteerimine)
-- Eelarve piirmäära saavutamine
-- Autentimisel sisse-/väljalogimine
-- Pilveagendi seansi loomine
-- MCP tööriista registreerimine
-- Veebihaagi loomine/kustutamine
-- Kvoodikogumi/-plaani muudatused (`quota.*` toimingud, rühm B)
-- Platvormisündmused (uuendamine, juurutamine)
-- Oskuse installimine/eemaldamine
+- Pakkuja mandaadid on loodud, rakendatud, värskendatud, tühistatud, imporditud või eksporditud ja blokeeritud SSRF katsed
+- API võtmed loodud, uuesti genereeritud, kustutatud, keelatud, deblokeeritud, aktiveeritud või deaktiveeritud ja ulatuse muudatused
+- Mudeli sünkroonimise abil leitud kombinatsioonid, mis kaotasid pakkuja kataloogist lahkunud mudeli või kasutavad seda endiselt. Kombo loomine, redigeerimine ja kustutamine ei salvesta sündmusi
+- Parooliga sisselogimine, enamik ebaõnnestunud katseid ja väljalogimine. Sündmused `auth.passkey.*`, `auth.mfa.*` ja `cli.connect.*` on ainult auditilogis
+- Seadete värskendused, sealhulgas need, mis ebaõnnestusid
+- Veebihaak create/update/delete
+- Kvoodikogum, plaan ja poe muudatused (`quota.*` toimingud, rühm B)
+- Loodud või tühistatud sünkroonimismärgid ja teenuse API võtme paljastamine
 
-Sündmused, mida selles loendis pole, kuvatakse ainult auditilogis.
+Selles loendis mitteolevad sündmused kuvatakse ainult auditilogis.
 
-### Uue kõrgtaseme toimingu lisamine
+### Uue kõrgetasemelise toimingu lisamine
 
-Muutke faili `src/lib/audit/highLevelActions.ts` ja lisage toimingu string muutujasse
-`HIGH_LEVEL_ACTIONS`. See nõuab PR-i (loend asub koodis ega ole andmebaasi kaudu seadistatav).
-Vastava ikooni saab lisada faili `src/lib/audit/activityIcons.ts`.
+Redigeerige `src/lib/audit/highLevelActions.ts` ja lisage toimingustring `HIGH_LEVEL_ACTIONS`-le. Selleks on vaja PR (loend on kood, mitte DB-ga konfigureeritav). Vastava ikooni saab lisada `src/lib/audit/activityIcons.ts`.
 
 ---
 

@@ -3,12 +3,12 @@
 import Icon from "@/shared/components/Icon";
 
 import { useCallback } from "react";
-import { useTranslations } from "next-intl";
 import { Button, Select, SegmentedControl } from "@/shared/components";
 import { InfoTooltip } from "@/shared/components";
 import Textarea from "@/shared/components/Textarea";
 import { FORMAT_OPTIONS, FORMAT_META, getExampleTemplates } from "../exampleTemplates";
 import type { FormatId, TranslateMode } from "../types";
+import { useTranslatorLabels } from "./useTranslatorLabels";
 
 interface SimpleControlsProps {
   source: FormatId;
@@ -45,19 +45,7 @@ export default function SimpleControls({
   providerOptions,
   loading = false,
 }: SimpleControlsProps) {
-  const t = useTranslations("translator");
-
-  const tr = useCallback(
-    (key: string, fallback: string): string => {
-      try {
-        const translated = t(key as Parameters<typeof t>[0]);
-        return translated === key || translated === `translator.${key}` ? fallback : translated;
-      } catch {
-        return fallback;
-      }
-    },
-    [t]
-  );
+  const { t, tr } = useTranslatorLabels();
 
   const examples = getExampleTemplates(t as (key: string) => string);
 
@@ -105,6 +93,11 @@ export default function SimpleControls({
     },
     [examples, source, onInputChange, onOpenAdvanced]
   );
+
+  // The button names the action with its own verb; repeating the active Mode option's label
+  // made the filled segment and the button read as two copies of one action (KEA-9803).
+  const submitLabel =
+    mode === "preview" ? tr("simpleSubmitPreview", "Preview") : tr("send", "Send");
 
   const modeOptions = [
     { value: "preview", label: tr("simpleModePreview", "Preview translation only") },
@@ -188,13 +181,15 @@ export default function SimpleControls({
       </div>
 
       {/* Row 3: mode segmented control */}
-      <div className="flex flex-col gap-1">
+      <div className="flex w-full min-w-0 flex-col gap-1">
         <span className="text-sm font-medium text-text-main">{tr("simpleModeLabel", "Mode")}</span>
         <SegmentedControl
+          semantics="radio"
           options={modeOptions}
           value={mode}
           onChange={(v) => onModeChange(v as TranslateMode)}
           aria-label={tr("simpleModeLabel", "Mode")}
+          className="min-w-0 max-sm:grid max-sm:grid-cols-1 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:wrap-anywhere"
         />
       </div>
 
@@ -209,7 +204,8 @@ export default function SimpleControls({
           value={inputText}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder={tr("simpleInputPanelHint", "Free-text message or ready-made example")}
-          className="w-full resize-y font-mono text-sm"
+          mono
+          className="w-full resize-y text-sm"
         />
       </div>
 
@@ -220,11 +216,9 @@ export default function SimpleControls({
           onClick={onSubmit}
           disabled={!inputText.trim() || isLoading}
           loading={isLoading}
-          aria-label={tr("simpleModeSend", "Send and see response")}
+          aria-label={submitLabel}
         >
-          {mode === "preview"
-            ? tr("simpleModePreview", "Preview translation only")
-            : tr("simpleModeSend", "Send and see response")}
+          {submitLabel}
         </Button>
 
         <Button

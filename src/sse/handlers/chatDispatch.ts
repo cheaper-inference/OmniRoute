@@ -2,20 +2,29 @@
  * Dispatch seam between chat.ts and executeChatWithBreaker, extracted so the
  * frozen god-file `chat.ts` does not grow (check:file-size).
  *
- * Its only job beyond forwarding the call is the #6219 follow-up: when a combo
- * per-model timeout abandons the account this session is pinned to, drop the
- * pin. See `evictSessionAffinityOnComboTimeout` for why the existing #6219
- * eviction never covers this path.
+ * Beyond forwarding the call it reacts to a combo per-model timeout that
+ * abandons the dispatched account: the #6219 follow-up drops the session pin on
+ * it (see `evictSessionAffinityOnComboTimeout` for why the existing #6219
+ * eviction never covers this path), and the combo request's remaining targets
+ * prefer another account (see chat/comboStalledConnections.ts).
  */
 
 import { executeChatWithBreaker } from "./chatHelpers";
 import { resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
+import { failoverOnlyConnectionIdsForRequest } from "./chat/failoverOnlyResponse.ts";
+import type { ComboFirstOutputHook } from "@omniroute/open-sse/services/combo/nonStreamFirstOutput.ts";
+import {
+  watchComboTargetStall,
+  type ComboStalledConnections,
+} from "./chat/comboStalledConnections.ts";
 import { evictSessionAffinityOnComboTimeoutAsync as evictSessionAffinityOnComboTimeout } from "../services/sessionAffinityPin";
 
 /** The dispatch arguments chat.ts already assembles, plus what the eviction reads. */
 type DispatchArgs = {
   provider: string;
   credentials: { connectionId: string };
+  /** What the target's name resolved to; account selection ran with this model id. */
+  runtimeModelInfo?: { model?: string | null } | null;
   clientRawRequest: any;
   [key: string]: unknown;
 };
@@ -24,6 +33,11 @@ type DispatchArgs = {
 type DispatchRuntimeOptions = {
   sessionAffinityKey?: string | null;
   modelAbortSignal?: AbortSignal | null;
+  /** The per-target timer's first-output hook (nonStreamFirstOutput.ts). */
+  comboFirstOutput?: ComboFirstOutputHook | null;
+  comboStalledConnections?: ComboStalledConnections | null;
+  /** Request-scoped key for the shared failover-only connection list (#23766). */
+  revokedCredentialFailoverGuard?: object | null;
 };
 
 /**
@@ -36,6 +50,11 @@ type DispatchRuntimeOptions = {
  * synthetic 524), or as a failed result when an executor catches the abort
  * itself. Both are covered. The eviction is a no-op unless this dispatch was
  * aborted by the per-model timeout specifically.
+ *
+ * The same timeout also marks the account in the combo request's
+ * `comboStalledConnections`, so its remaining targets prefer another account.
+ * A successful dispatch keeps that watch until the combo has the stream's first
+ * output; any other outcome ends it.
  */
 export async function dispatchChatWithAffinityEviction(
   args: DispatchArgs,
@@ -48,17 +67,34 @@ export async function dispatchChatWithAffinityEviction(
       connectionId: args.credentials?.connectionId,
       modelAbortSignal: runtimeOptions.modelAbortSignal,
     });
+  const stopStallWatch = watchComboTargetStall(
+    runtimeOptions.comboStalledConnections,
+    runtimeOptions.modelAbortSignal,
+    args.provider,
+    args.credentials?.connectionId
+  );
+  // Attribute a local per-target timeout (504 combo_target_timeout) to this connection
+  // so model lockout isolates the stalled account instead of locking every unpinned one.
+  runtimeOptions.comboFirstOutput?.onConnectionSelected?.(
+    args.credentials?.connectionId,
+    args.runtimeModelInfo?.model
+  );
 
   let dispatched: Awaited<ReturnType<typeof executeChatWithBreaker>>;
   try {
     dispatched = await executeChatWithBreaker({
       ...args,
+      usedConnectionIds: failoverOnlyConnectionIdsForRequest(
+        runtimeOptions.revokedCredentialFailoverGuard
+      ),
       clientRawRequest: resolveDispatchClientRawRequest(
         args.clientRawRequest,
-        runtimeOptions.modelAbortSignal
+        runtimeOptions.modelAbortSignal,
+        runtimeOptions.comboFirstOutput
       ),
     });
   } catch (dispatchErr) {
+    stopStallWatch();
     const evicted = evict();
     if (evicted instanceof Promise) await evicted;
     throw dispatchErr;
@@ -66,9 +102,13 @@ export async function dispatchChatWithAffinityEviction(
 
   // A resource-pressure short-circuit (no upstream dispatch happened) is not a
   // combo per-model timeout — never treat it as one.
-  if ("localResourcePressureResult" in dispatched) return dispatched;
+  if ("localResourcePressureResult" in dispatched) {
+    stopStallWatch();
+    return dispatched;
+  }
 
   if (!dispatched.result?.success) {
+    stopStallWatch();
     const evicted = evict();
     if (evicted instanceof Promise) await evicted;
   }

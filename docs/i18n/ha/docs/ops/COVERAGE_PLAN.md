@@ -4,9 +4,7 @@
 
 ---
 
-Sabuntawa na ƙarshe: 2026-06-28
-
-> An auna matsayi a 2026-05-13: layuka 82.58%, jimloli 82.58%, ayyuka 84.23%, rassa 75.22%. An kammala Matakai na 1-5. A halin yanzu ana mai da hankali kan Mataki na 6 (>=85%) da Mataki na 7 (>=90%).
+> Matsayin da aka auna akan 2026-05-13: Lines 82.58%, kalamai 82.58%, ayyuka 84.23%, rassan 75.22%. Mataki na 1-5 sun cika. Mayar da hankali na yanzu shine Mataki na 6 (>= 85%) da Mataki na 7 (>= 90%).
 
 ## Ma'aunin asali
 

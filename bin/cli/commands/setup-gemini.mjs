@@ -4,9 +4,10 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { resolveActiveContext } from "../contexts.mjs";
+import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { createPrompt, printError, printHeading, printInfo, printSuccess } from "../io.mjs";
 import { writePrivateFileAtomic } from "../private-file.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 const MANAGED_ENV_KEYS = new Set([
@@ -83,8 +84,7 @@ export function resolveGeminiTarget(opts = {}) {
   const apiKey =
     opts.apiKey ??
     opts["api-key"] ??
-    context?.accessToken ??
-    context?.apiKey ??
+    contextCredentialFor(context, baseUrl) ??
     process.env.OMNIROUTE_API_KEY ??
     "omniroute-no-auth";
   return { baseUrl: validateGeminiEndpoint(baseUrl), apiKey };
@@ -206,8 +206,8 @@ export function registerSetupGemini(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupGeminiCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupGeminiCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exitCode = code;
     });
 }

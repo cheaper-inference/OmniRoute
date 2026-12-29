@@ -5,7 +5,7 @@ import { logger } from "../../../open-sse/utils/logger.ts";
 import { sanitizeErrorMessage } from "../../../open-sse/utils/error.ts";
 import { resolveEmbeddingSource, embed } from "./embedding";
 import { getVectorStore } from "./vectorStore";
-import { getMemorySettings } from "./settings";
+import { getMemorySettings, type MemorySettings } from "./settings";
 import { recordMemoryAccess } from "./store";
 import { stats as embeddingCacheStats } from "./embedding/cache";
 import { getQdrantConfig, checkQdrantHealth, searchSemanticMemory } from "./qdrant";
@@ -22,6 +22,7 @@ import {
   sanitizeFts5Query,
 } from "./retrieval/scoring";
 import type { MemoryRow } from "./retrieval/scoring";
+import { isRerankCoolingDown, recordRerankFailure, recordRerankSuccess } from "./rerankBreaker";
 
 const log = logger("MEMORY_RETRIEVAL");
 
@@ -176,6 +177,7 @@ async function applyRerank<T extends { memory: Memory; score: number }>(
   rerankProviderModel: string
 ): Promise<T[]> {
   if (items.length === 0) return items;
+  if (isRerankCoolingDown(rerankProviderModel)) return items;
 
   try {
     const documents = items.map((item) => item.memory.content);
@@ -199,12 +201,15 @@ async function applyRerank<T extends { memory: Memory; score: number }>(
     });
 
     if (!res.ok) {
+      const cooldownMs = recordRerankFailure(rerankProviderModel);
       log.warn("memory.rerank.http_fail", {
         status: res.status,
         model: rerankProviderModel,
+        cooldownMs,
       });
       return items;
     }
+    recordRerankSuccess(rerankProviderModel);
 
     const data = (await res.json()) as {
       results?: Array<{ index: number; relevance_score: number }>;
@@ -233,9 +238,11 @@ async function applyRerank<T extends { memory: Memory; score: number }>(
     }
     return reordered;
   } catch (err: unknown) {
+    const cooldownMs = recordRerankFailure(rerankProviderModel);
     log.warn("memory.rerank.error", {
       error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)),
       model: rerankProviderModel,
+      cooldownMs,
     });
     return items;
   }
@@ -1017,6 +1024,34 @@ export function keywordEngineStatus(db: SqliteAdapter): KeywordEngineStatus {
 
 // ──────────────── engineStatus (§3.2) ────────────────
 
+function rerankStatus(
+  settings: Pick<MemorySettings, "rerankEnabled" | "rerankProviderModel">
+): MemoryEngineStatus["rerank"] {
+  let rerankAvailable = false;
+  let rerankReason = "rerank disabled";
+  if (settings.rerankEnabled && settings.rerankProviderModel) {
+    rerankAvailable = true;
+    rerankReason = `rerank active: ${settings.rerankProviderModel}`;
+  } else if (settings.rerankEnabled && !settings.rerankProviderModel) {
+    rerankReason = "rerank enabled but provider not configured";
+  }
+
+  const rerankParts = settings.rerankProviderModel?.split("/") ?? [];
+  const rerankProvider = rerankParts.length >= 2 ? (rerankParts[0] ?? null) : null;
+  const rerankModel =
+    rerankParts.length >= 2
+      ? rerankParts.slice(1).join("/")
+      : (settings.rerankProviderModel ?? null);
+
+  return {
+    enabled: settings.rerankEnabled,
+    provider: rerankProvider,
+    model: rerankModel,
+    available: rerankAvailable,
+    reason: rerankReason,
+  };
+}
+
 /**
  * Returns the current status of the memory engine (for the Engine tab in the UI).
  * Matches MemoryEngineStatusSchema from @/shared/schemas/memory.
@@ -1078,22 +1113,7 @@ export async function engineStatus(): Promise<MemoryEngineStatus> {
     qdrantError = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
   }
 
-  // Rerank
-  let rerankAvailable = false;
-  let rerankReason = "rerank disabled";
-  if (settings.rerankEnabled && settings.rerankProviderModel) {
-    rerankAvailable = true;
-    rerankReason = `rerank active: ${settings.rerankProviderModel}`;
-  } else if (settings.rerankEnabled && !settings.rerankProviderModel) {
-    rerankReason = "rerank enabled but provider not configured";
-  }
-
-  const rerankParts = settings.rerankProviderModel?.split("/") ?? [];
-  const rerankProvider = rerankParts.length >= 2 ? (rerankParts[0] ?? null) : null;
-  const rerankModel =
-    rerankParts.length >= 2
-      ? rerankParts.slice(1).join("/")
-      : (settings.rerankProviderModel ?? null);
+  const rerank = rerankStatus(settings);
 
   return {
     keyword: keywordEngineStatus(getDbInstance()),
@@ -1118,12 +1138,6 @@ export async function engineStatus(): Promise<MemoryEngineStatus> {
       latencyMs: qdrantLatencyMs,
       error: qdrantError,
     },
-    rerank: {
-      enabled: settings.rerankEnabled,
-      provider: rerankProvider,
-      model: rerankModel,
-      available: rerankAvailable,
-      reason: rerankReason,
-    },
+    rerank,
   };
 }

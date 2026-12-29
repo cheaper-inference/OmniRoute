@@ -31,6 +31,7 @@ export type StrategyOrderingKind =
   | "cost-optimized"
   | "reset-aware"
   | "reset-window"
+  | "expiry-first"
   | "context-optimized"
   | "cache-optimized"
   | "headroom"
@@ -59,6 +60,11 @@ export interface StrategyTraits {
   honorsFallbackOnlyTargets: boolean;
   /** Session stickiness must not reorder the operator-declared failover order (#15241). */
   stickinessRespectsDeclaredOrder: boolean;
+  /**
+   * The strategy promises that consecutive requests use different models (a deck). A session pin
+   * must not undo that promise, so it may only reorder accounts inside the model the deck chose.
+   */
+  stickinessRespectsModelDeck: boolean;
   /** Parallel provider-profile / availability pre-screen before the attempt loop. */
   preScreensTargets: boolean;
   /** Prompt-cache affinity scope: `model` preserves operator model order (#8370). */
@@ -96,6 +102,7 @@ export const DEFAULT_STRATEGY_TRAITS: Readonly<StrategyTraits> = Object.freeze({
   unitExecutionOrder: "declared",
   honorsFallbackOnlyTargets: false,
   stickinessRespectsDeclaredOrder: false,
+  stickinessRespectsModelDeck: false,
   preScreensTargets: false,
   promptCacheAffinityScope: "global",
   protectsFirstTargetFromAffinity: false,
@@ -138,35 +145,60 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
     usesRoundRobinLoop: true,
     stickyPin: "round-robin",
     runtimeUnitOrder: "declared",
+    promptCacheAffinityScope: "model",
   },
   "context-relay": { ordering: "declared", contextRelay: true },
   "fill-first": {
     ordering: "fill-first",
     runtimeUnitOrder: "declared",
+    stickinessRespectsDeclaredOrder: true,
     promptCacheAffinityScope: "model",
     protectsFirstTargetFromAffinity: true,
   },
   p2c: { ordering: "p2c" },
   random: { ordering: "random", runtimeUnitOrder: "shuffle", unitExecutionOrder: "shuffle" },
   "least-used": { ordering: "least-used" },
-  "cost-optimized": { ordering: "cost-optimized" },
-  "reset-aware": { ordering: "reset-aware" },
-  "reset-window": { ordering: "reset-window" },
-  headroom: { ordering: "headroom" },
+  "cost-optimized": {
+    ordering: "cost-optimized",
+    stickinessRespectsDeclaredOrder: true,
+  },
+  // Quota-scored orderings are the operator's fallback ladder: prompt-cache affinity
+  // may only reorder accounts inside a model, never lift a fallback model ahead of a
+  // quota-backed one.
+  "reset-aware": { ordering: "reset-aware", promptCacheAffinityScope: "model" },
+  "reset-window": { ordering: "reset-window", promptCacheAffinityScope: "model" },
+  "expiry-first": {
+    ordering: "expiry-first",
+    promptCacheAffinityScope: "model",
+    protectsFirstTargetFromAffinity: true,
+  },
+  headroom: { ordering: "headroom", promptCacheAffinityScope: "model" },
   "quota-weighted": {
     ordering: "quota-weighted",
+    promptCacheAffinityScope: "model",
     protectsFirstTargetFromAffinity: true,
     inflightReservation: "quota-weighted",
   },
-  "strict-random": { ordering: "strict-random", runtimeUnitOrder: "deck" },
+  "strict-random": {
+    ordering: "strict-random",
+    runtimeUnitOrder: "deck",
+    stickinessRespectsModelDeck: true,
+  },
   auto: {
     ordering: "auto",
+    stickinessRespectsModelDeck: true,
     protectsFirstTargetFromAffinity: true,
     smartPipeline: true,
     autoWeightsCacheAffinity: true,
     appliesQuotaCutoffGate: false,
   },
   lkgp: { ordering: "lkgp", protectsFirstTargetFromAffinity: true },
+  jev: {
+    ordering: "declared",
+    runtimeUnitOrder: "declared",
+    promptCacheAffinityScope: "model",
+    protectsFirstTargetFromAffinity: true,
+  },
   "context-optimized": { ordering: "context-optimized" },
   "cache-optimized": { ordering: "cache-optimized", cacheAffinityOwnsOrdering: true },
   fusion: { ordering: "declared", dispatchPrelude: "fusion" },

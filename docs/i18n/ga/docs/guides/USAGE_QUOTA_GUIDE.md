@@ -42,27 +42,27 @@ Iarratas ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 Gabhann an tseirbhís `usage.ts` **teagmhas úsáide** do gach iarratas:
 
-| Réimse             | Cineál  | Foinse                                                     |
-| ------------------ | ------- | ---------------------------------------------------------- |
-| `id`               | string  | UUID a ghintear tráth an taifeadta                         |
-| `apiKeyId`         | string  | An eochair API a thionscain an t-iarratas                  |
-| `provider`         | string  | Aitheantas an tsoláthraí (openai, anthropic, etc.)         |
-| `model`            | string  | Aitheantas na samhla (gpt-5, claude-opus-4-6, etc.)        |
-| `comboId`          | string? | Aitheantas na teaglaime má seoladh trí theaglaim é         |
-| `promptTokens`     | number  | Ón bhfreagra réamhtheachtach                               |
-| `completionTokens` | number  | Ón bhfreagra réamhtheachtach                               |
-| `cachedTokens`     | number  | Comharthaí amas taisce (taisceáil leid Anthropic, etc.)    |
-| `totalTokens`      | number  | leid + comhlánú                                            |
-| `costUsd`          | number  | Ríofa ó shonraí praghsála                                  |
-| `latencyMs`        | number  | Fad an iarratais ó cheann ceann                            |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
-| `errorClass`       | string? | Aicme earráide más status != success                       |
-| `timestamp`        | string  | ISO 8601 UTC                                               |
-| `metadata`         | object  | Sonraí saincheaptha arna n-instealladh ag breiseán         |
+| Réimse             | Cineál    | Foinse                                                                |
+| ------------------ | --------- | --------------------------------------------------------------------- |
+| `id`               | teaghrán  | UUID a ghintear tráth an taifeadta                                    |
+| `apiKeyId`         | teaghrán  | An eochair API a thionscain an t-iarratas                             |
+| `provider`         | teaghrán  | Aitheantas an tsoláthraí (openai, anthropic, etc.)                    |
+| `model`            | teaghrán  | Aitheantas na samhla (gpt-5, claude-opus-4-6, etc.)                   |
+| `comboId`          | teaghrán? | Aitheantas an teaglaim má ródaíodh trí theaglaim é                    |
+| `promptTokens`     | uimhir    | Ón bhfreagra in aghaidh srutha                                        |
+| `completionTokens` | uimhir    | Ón bhfreagra in aghaidh srutha                                        |
+| `cachedTokens`     | uimhir    | Comharthaí a aimsíodh sa taisce (taisceadh leideanna Anthropic, etc.) |
+| `totalTokens`      | uimhir    | leid + comhlánú                                                       |
+| `costUsd`          | uimhir    | Ríofa ó shonraí praghsála                                             |
+| `latencyMs`        | uimhir    | Fad an iarratais ó cheann ceann                                       |
+| `status`           | áireamhán | `success`, `error`, `rate_limited`, `timeout`, `cancelled`            |
+| `errorClass`       | teaghrán? | Aicme na hearráide mura n-éiríonn leis an iarratas                    |
+| `timestamp`        | teaghrán  | ISO 8601 UTC                                                          |
+| `metadata`         | oibiacht  | Sonraí saincheaptha a insteallann breiseán                            |
 
 ### Cá As a dTagann na Comharthaí
 
-Baintear comharthaí as freagra an tsoláthraí réamhtheachtaigh sa **láimhseálaí freagartha**:
+Baintear comharthaí as freagra an tsoláthraí in aghaidh srutha sa **láimhseálaí freagraí**:
 
 ```ts
 // Ó open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-I gcás soláthraithe nach dtugann sonraí úsáide ar ais (roinnt soláthraithe fianán gréasáin), déanann OmniRoute **meastachán** ar chomharthaí trí heorastúil `~4 charachtar in aghaidh an chomhartha` a úsáid (féach `open-sse/services/autoCombo/pipelineRouter.ts`).
+I gcás soláthraithe nach dtugann sonraí úsáide ar ais (roinnt soláthraithe a úsáideann fianáin ghréasáin), déanann OmniRoute **meastachán** ar chomharthaí trí heorastach `~4 chars per token` a úsáid (féach `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Comharthaí Taiscthe
 
-Rianaíonn OmniRoute `cached_tokens` ar leithligh ó `prompt_tokens` mar:
+Rianaíonn OmniRoute `cached_tokens` ar leithligh ó `prompt_tokens` mar gheall ar na cúiseanna seo:
 
-- Gearrann taisceáil leid Anthropic ráta laghdaithe ar chomharthaí taiscthe (10% den ghnáthráta)
-- Tugann roinnt soláthraithe `cache_read_input_tokens` ar ais agus ba cheart praghas difriúil a chur orthu
-- Is féidir leis an anailísíocht an **ráta amas taisce** = `cached_tokens / prompt_tokens` a thaispeáint
+- Gearrann taisceadh leideanna Anthropic ráta laghdaithe ar chomharthaí taiscthe (10% den ghnáthráta)
+- Tugann roinnt soláthraithe `cache_read_input_tokens` ar ais ar cheart praghas difriúil a chur orthu
+- Is féidir leis an anailísíocht an **ráta aimsiúcháin sa taisce** = `cached_tokens / prompt_tokens` a thaispeáint
+
+### Diagnóisic sraitheanna scríofa taisce
+
+Déanann painéal sláinte thaisce na leideanna ar an deais Anailísíochta idirdhealú idir
+scríobhanna taisce 5 nóiméad agus 1 uair an chloig a thuairiscíonn an soláthraí. Coinnítear
+`usage.cache_creation.ephemeral_5m_input_tokens` agus
+`usage.cache_creation.ephemeral_1h_input_tokens` de chuid Anthropic le linn aistriú sonraí úsáide sruthaithe agus
+neamhshruthaithe agus stóráiltear iad le hachoimrí loga glaonna. Ní chuirtear an t-iomlán
+comhcheangailte scríofa taisce leis na buicéid sin an dara huair.
+
+Tá sraith anaithnid ag glaonna nach bhfuil acu ach cuntar scríofa comhcheangailte, lena n-áirítear taifid níos sine.
+I gcás miondealú páirteach, fanann an fuílleach neamhshannta anaithnid; cuirtear bratach ar chuntair neamhbhailí nó
+chontrártha seachas TTL a shannadh dóibh go ciúin. Ní fianaise ar shraith bhilleáilte iad
+marcóirí TTL ar thaobh an iarratais.
+
+Ní chlúdaíonn meastachán scríofa coibhéiseach API an phainéil ach sraitheanna tuairiscithe a bhfuil praghas orthu, ní
+an t-iarratas iomlán. I gcás praghsáil dhúchasach samhlacha Claude/Anthropic, úsáideann sé 1.25 oiread an
+ráta ionchuir do scríobhanna 5 nóiméad agus dhá oiread an ráta ionchuir do scríobhanna 1 uair an chloig. Tá praghsáil
+atá ar iarraidh gan fáil, ní nialas í. Gabhtar praghsanna nuair a logáiltear gach glao nua;
+ní dhéantar athphraghsáil ar thaifid stairiúla. Dá bhrí sin, is féidir le cuntais síntiúis
+meastachán coibhéiseach API a bheith acu gan an méid sin a thabhú mar chaiteachas airgid ná mar úsáid
+cuóta síntiúis. Ní athraítear na ríomhanna reatha maidir le cuóta, buiséad ná costas beacht an tsoláthraí.
+
+Úsáideann an diagnóisic seo an achoimre theoranta sláinte taisce agus coinneáil logaí glaonna
+atá ann cheana. Ní athraíonn sí réamhshocruithe TTL iarratas, ródú ná roghnú cuntas.
+Tá gabháil an TTL a iarrann an cliant i gcomparáid leis an TTL éifeachtach amach ag teorainn seolta
+an tsoláthraí curtha siar; tuairiscíonn an painéal seo sraitheanna admhála, ní an TTL éifeachtach amach.
+
+Cur chun feidhme: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts`, agus `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,68 +151,68 @@ I gcás samhlacha nach bhfuil sonraí praghsála ar fáil dóibh, úsáideann Om
 
 ---
 
-## Comhiomlánú Raon Dátaí
+## Comhiomlánú Raon Dáta
 
-Ríomhann an modúl `usageAnalytics.ts` giuirléidí an deais ó amhshonraí úsáide. Tacaíonn sé le 7 raon ama:
+Ríomhann an modúl `usageAnalytics.ts` giuirléidí deais ó shonraí úsáide amh. Tacaíonn sé le 7 raonta ama:
 
-| Raon     | Tréimhse                              | Cás úsáide                         |
-| -------- | ------------------------------------- | ---------------------------------- |
-| `1d`     | Na 24 uair an chloig is déanaí        | Spící costais in aghaidh na huaire |
-| `7d`     | Na 7 lá is déanaí                     | Athbhreithniú seachtainiúil        |
-| `30d`    | Na 30 lá is déanaí                    | Billeáil mhíosúil                  |
-| `90d`    | Na 90 lá is déanaí                    | Anailís ráithiúil                  |
-| `ytd`    | Ón 1 Eanáir den bhliain reatha        | Rianú buiséid bhliantúil           |
-| `all`    | An tréimhse iomlán                    | Staitisticí saoilré                |
-| `custom` | Tús/deireadh arna sainiú ag úsáideoir | Iniúchtaí, fiosruithe ad hoc       |
+| Raon     | Fuinneog                               | Bain úsáid as cás                       |
+| -------- | -------------------------------------- | --------------------------------------- |
+| `1d`     | 24 uair an chloig caite                | Brath spike costas in aghaidh na huaire |
+| `7d`     | 7 lá seo caite                         | Léirmheas seachtainiúil                 |
+| `30d`    | 30 lá anuas                            | Billeáil mhíosúil                       |
+| `90d`    | 90 lá seo caite                        | Anailís ráithiúil                       |
+| `ytd`    | Ó 1 Eanáir den bhliain reatha          | Rianú buiséid bhliantúil                |
+| `all`    | An t-am ar fad                         | Staitisticí saoil                       |
+| `custom` | start/end atá sainithe ag an úsáideoir | Iniúchtaí, ceisteanna ad-hoc            |
 
-### Giuirléidí Deaise a Ríomhtar
+### Giuirléidí Deais Ríomhaithe
 
-I gcás aon raoin dátaí, ríomhann an tsraith anailísíochta:
+I gcás aon raon dátaí, ríomhann an ciseal anailíse:
 
-| Giuirléid                        | Cur síos                                                           |
-| -------------------------------- | ------------------------------------------------------------------ |
-| **Cártaí achoimre**              | Iarratais iomlána, costas iomlán, comharthaí iomlána, ráta ratha   |
-| **Cairt treochta laethúla**      | Costas + comharthaí in aghaidh an lae, cruachta de réir samhla     |
-| **Teasléarscáil ghníomhaíochta** | Greille uair den lá × lá den tseachtain, dath = líon na n-iarratas |
-| **Miondealú de réir samhla**     | Píchairt costais de réir samhla                                    |
-| **Miondealú de réir soláthraí**  | Barrachairt iarratas de réir soláthraí                             |
-| **Eochracha API is airde**       | Tábla de na 10 n-eochair is airde de réir costais                  |
-| **Anailís earráidí**             | Ráta earráidí le himeacht ama, na haicmí earráide is coitianta     |
+| Giuirléid                         | Cur síos                                                             |
+| --------------------------------- | -------------------------------------------------------------------- |
+| **Cártaí achoimre**               | Iarratais iomlána, costas iomlán, comharthaí iomlána, ráta ratha     |
+| **Cairt treocht laethúil**        | Costas comharthaí + in aghaidh an lae, cruachta de réir samhail      |
+| **Léarscáil teasa gníomhaíochta** | Greille uair an lae × lá na seachtaine, comhaireamh iarratais dath = |
+| **Miondealú múnla**               | Píchairt costas de réir samhail                                      |
+| **Miondealú soláthraí**           | Barrachairt d'iarratais ó sholáthraí                                 |
+| **Eochracha API barr**            | Tábla de na 10 eochracha is fearr de réir costais                    |
+| **Anailís earráide**              | Ráta earráide le himeacht ama, na hardranganna earráide              |
 
-### Rochtain Ríomhchláraithe
+### Rochtain Cláir
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // taifid staire úsáide
-  "7d",                 // raon ama: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // léarscáil naisc soláthraithe (connectionId → ainm cuntais)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // roghnach: don raon "custom"
-    endDate: "2025-06-01",   // roghnach: don raon "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (cent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Forfheidhmiú Cuótaí
+## Quota Enforcement
 
-Cuirtear cuóta in aghaidh na heochrach API i bhfeidhm in dhá áit:
+Per-API-key quota is enforced in two places:
 
-1. **Teorainn bhog** (`quotaWarnAt`): rabhadh ar an deais nuair a sháraíonn an úsáid an tairseach
-2. **Teorainn chrua** (`quotaLimit`): diúltaítear don iarratas le HTTP 429 nuair a sháraítear í
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Cumraíocht
+### Configuration
 
 ```ts
-// In aghaidh na heochrach API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — taispeáin rabhadh
-  quotaLimit: 10_00,    // $10.00 — stad crua
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -190,38 +220,69 @@ await updateApiKey(keyId, {
 ### Sreabhadh Forfheidhmithe
 
 ```
-Iarratas ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Laistigh den teorainn?  ──▶ ceadaigh
+              ├── Within limit?  ──▶ allow
               │
-              └── Thar an teorainn?  ──▶ 429 An Iomarca Iarratas
-                                          le ceanntásc Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Achoimrí Cuóta
+### Snapshots Cuóta
 
-Stórálann an tábla `quotaSnapshots` **staid stairiúil an chuóta** le haghaidh anailís treochtaí:
+siopaí tábla `quotaSnapshots`** stát cuóta stairiúil** le haghaidh anailíse treochtaí:
 
 | Réimse | Cur síos |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | An eochair atá á rianú |
-| `window` | "day" | "week" | "month" |
-| `used` | Costas a úsáideadh sa tréimhse seo (centanna) |
-| `limit` | An teorainn (centanna) |
-| `resetAt` | Cathain a athshocraítear an tréimhse |
-| `createdAt` | Cathain a tógadh an t-achoimre |
+| `apiKeyId` | An eochair á rianú |
+| `window` | "lá" | "seachtain" | "mí" |
+| `used` | Costas a úsáidtear san fhuinneog seo (cent) |
+| `limit` | An teorainn (cent) |
+| `resetAt` | Nuair a athshocraíonn an fhuinneog |
+| `createdAt` | Nuair a tógadh an sceal |
 
-Tógtar achoimrí **ar gach iarratas** a mbaineann costas > 0 leis, agus úsáidtear iad chun:
+Glactar snapshots** ar gach iarratas** a úsáideann costas > 0, agus a úsáidtear chun:
 
-- Barra dul chun cinn an chuóta a léiriú ar an deais
-- Cairteacha treochta cuóta 30 lá a thaispeáint
-- Foláirimh a ghníomhachtú nuair a bhíonn an úsáid ag druidim leis an teorainn
+- Rindreáil barra dul chun cinn an chuóta sa deais
+- Taispeáin cairteacha treochtaí cuóta 30 lá
+- Foláirimh truicear nuair a bhíonn úsáid ag druidim leis an teorainn
 
 ---
 
-## API REST
+## cuóta Plean Comhartha SenseNova
 
-### Liostaigh Taifid Úsáide
+Níl an t-iarmhéid SenseNova Token Plan nochta ach amháin ag an gconsól SenseNova, rud a dhiúltóidh an eochair API inference. Chun é a léamh, tá comhartha athnuachana ag teastáil ó OmniRoute ó logáil isteach an chonsóil (`signin.sensecore.cn`) atá stóráilte ar an nasc. Gan ceann, ní thaispeántar cuóta don nasc.
+
+**Cé na naisc:** an soláthraí `sensenova` ionsuite, agus naisc saincheaptha OpenAI nó Antraipeacha-comhoiriúnach a bhfuil `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) mar óstach `providerSpecificData.baseUrl` acu.
+
+**An comhartha a stóráil:** níl aon réimse deais chun é. Scríobh tríd an nasc soláthraí API, a éilíonn údarás bainistíochta ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) agus cumasc `providerSpecificData` leis na heochracha atá stóráilte cheana féin:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+Tá `sensenovaRefreshToken` agus `sensenovaAccessToken` liostaithe i `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), mar sin déantar iad a chriptiú agus iad a bhaint de fhreagraí API an tsoláthraí.
+
+**Cad a tharlóidh ina dhiaidh sin** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Malartaíonn an léitheoir cuóta an comhartha athnuachana ag `https://signin.sensecore.cn/oauth2/token` le haghaidh comhartha rochtana consól (thart ar 3 uair an chloig, nó filleann an `expires_in` an consól) agus scríobhann sé an `sensenovaRefreshToken`, `sensenovaAccessToken` agus `sensenovaAccessTokenExpiresAt` rothlaithe ar ais chuig an nasc.
+- Rothlaíonn an consól an comhartha athnuachana ar gach malartú agus déanann sé an ceann roimhe sin a neamhbhailíochtú, mar sin ná stóráil an comhartha céanna ar dhá nasc nó dhá chás OmniRoute.
+- Tagann an t-iarmhéid ó `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; tuairiscítear comhthiomsú réamhshocraithe an chuntais mar dhá fhuinneog, `5h` agus `7d`.
+
+---
+
+## cuóta plean OpenAdapter
+
+Léiríonn naisc OpenAdapter a gcuóta plean i** Teorainneacha Úsáide Soláthraí →** , léigh ó `https://api.openadapter.in/v1/usage` leis an eochair API chéanna le comhrá (`open-sse/services/usage/openadapter.ts`). Tuairiscíonn OpenAdapter céatadáin, ní comhaireamh iarratais, ar feadh ceithre fhuinneog: 5 uaire, laethúil, seachtainiúil agus míosúil. Tá an fhuinneog laethúil taispeáint amháin agus ní thógann sé cuntas as ródú. Ní léiríonn nasc le bonn saincheaptha URL ar óstach eile aon chuóta, mar ní sheoltar a eochair chuig OpenAdapter.
+
+---
+
+## REST API
+
+### Liosta Taifid Úsáide
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -253,7 +314,7 @@ Freagra:
 }
 ```
 
-### Faigh Achoimre Anailísíochta
+### Faigh Anailísíocht Achoimre
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -272,12 +333,7 @@ Freagra:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Freagra:
 }
 ```
 
-### Iarr Anailísíocht Úsáide
+### Ceist Anailíseach Úsáide
 
-Faightear rochtain ar shonraí úsáide tríd an deais nó trí uirlisí MCP, seachas trí chríochphointí díreacha easpórtála REST. Anailísíocht atá ar fáil:
+Faightear rochtain ar shonraí úsáide tríd an deais nó trí uirlisí MCP, ní trí chríochphointí onnmhairithe REST díreach. Anailísíocht ar fáil:
 
-- **`/api/usage/analytics`** — méadrachtaí comhiomlánaithe úsáide (grúpáil de réir samhla, soláthraí, eochrach)
-- **`/api/usage/quota`** — stádas reatha cuóta in aghaidh na heochrach API
-- **`/api/usage/history`** — logaí stair na n-iarratas
+- **`/api/usage/analytics`** méadracht úsáide comhiomlán — (grúpa de réir múnla, soláthraí, eochair)
+- **`/api/usage/quota`** — stádas cuóta reatha in aghaidh an eochair API
+- **`/api/usage/history`** loga stair iarratais —
 
 ---
 
-## Uirlisí MCP
+## MCP
 
 Nochtann dhá uirlis MCP sonraí úsáide do ghníomhairí (féach `open-sse/mcp-server/tools/`):
 
-| Uirlis                  | Cur síos                                                                    |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `omniroute_cost_report` | Gineann sí tuarascáil costais in aghaidh na heochrach do thréimhse ar leith |
-| `omniroute_check_quota` | Tugann sí stádas reatha cuóta le haghaidh eochair API                       |
+| Uirlis                  | Cur síos                                                                  |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `omniroute_cost_report` | Gineann sé tuarascáil costais in aghaidh an eochair do thréimhse ar leith |
+| `omniroute_check_quota` | Seoltar ar ais an stádas cuóta reatha d'eochair API                       |
 
-Sampla d'agairt gníomhaire:
+Sampla agairt gníomhaire:
 
 ```json
 {
@@ -316,67 +372,70 @@ Sampla d'agairt gníomhaire:
 
 ---
 
-## Coinneáil agus Glanadh
+## Coinneáil agus Glanta
 
-Fásann sonraí úsáide de ~1-10KB in aghaidh gach iarratais. Ar scála mór, féadfaidh sé seo a bheith suntasach.
+Fásann sonraí úsáide ~ 1-10KB in aghaidh an iarratais. Ar scála, is féidir é seo a bheith suntasach.
 
 ### Socruithe Coinneála
 
-Cumraítear coinneáil stair na húsáide trí na Socruithe Bunachair Sonraí sa Chomhéadan Úsáideora nó trí `/api/settings/database`.
+Tá coinneáil staire úsáide cumraithe trí na Socruithe Bunachar Sonraí sa UI nó trí `/api/settings/database`.
 
-De réir réamhshocraithe, coinnítear stair na húsáide ar feadh **90 lá**.
+De réir réamhshocraithe, coinnítear stair úsáide le haghaidh** 90 lá** .
 
-### Glanadh
+Scuabtar grianghraif chuóta an tsoláthraí ar leithligh, le scoith ionsuite de 90 lá. Cuirtear luach sábháilte ina ionad:** Grianghraif Cuóta (laethanta)** sna Socruithe Bunachar Sonraí glacann sé 1 go 365, agus glacann `retention.quotaSnapshots` sa API 1 go 3650. Stórálann aon shábháil ar an leathanach painéal sin an luach a thaispeántar sa réimse freisin.
 
-Glanann `src/lib/db/cleanup.ts` seantaifid:
+### Glanta
 
-- Spreagann an próiseas cron sa chúlra é
-- Scriosann sé taifid ó `usage_history` atá níos sine ná an socrú coinneála cumraithe `usageHistory`
+Glantar seantaifid ag `src/lib/db/cleanup.ts`:
+
+- Spreagtha ag an bpróiseas cron cúlra
+- Scriostar taifid ó `usage_history` níos sine ná an socrú coinneála `usageHistory` cumraithe
+- Coinníonn teorainn sheachtainiúil USD in aghaidh na heochrach nó teorainn chomharthaí input/output san áireamh fós sna rónna, fiú nuair atá an socrú coinneála níos giorra ná fuinneog na teorann sin
 
 ### Meastachán Stórála
 
-| Ráta iarratas       | Stóráil 30 lá | Stóráil 90 lá |
-| ------------------- | ------------- | ------------- |
-| 100 iarratas/lá     | ~3MB          | ~9MB          |
-| 1,000 iarratas/lá   | ~30MB         | ~90MB         |
-| 10,000 iarratas/lá  | ~300MB        | ~900MB        |
-| 100,000 iarratas/lá | ~3GB          | ~9GB          |
+| Ráta iarratais  | Stóráil 30-lá | Stóráil 90-lá |
+| --------------- | ------------- | ------------- |
+| 100 req/day     | ~3MB          | ~ 9MB         |
+| 1,000 req/day   | ~             | ~             |
+| 10,000 req/day  | ~             | ~             |
+| 100,000 req/day | 3 ~           | ~ 9GB         |
 
-I gcás tráchta an-ard, smaoinigh ar:
+Maidir le trácht an-ard, smaoinigh ar:
 
-- An tréimhse choinneála a laghdú trí na Socruithe Bunachair Sonraí
-- `aggregated_metrics` a úsáid in ionad taifead amh (le haghaidh anailísíochta amháin)
+- An tréimhse choinneála a laghdú trí Shocruithe Bunachar Sonraí
+- Úsáid `aggregated_metrics` in ionad taifid amha (le haghaidh anailíse amháin)
 
 ---
 
-## Leideanna chun Costais a Bharrfheabhsú
+## Leideanna Costas Optamú
 
-### 1. Úsáid an tSamhail Cheart
+### 1. Úsáid an Múnla Ceart
 
 ```bash
-# Freagra tapa — úsáid rogha shaor + thapa
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Tasc casta — úsáid rogha ardchaighdeáin
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Cumasaigh Taisceadh
+### 2. Cumasaigh Caching
 
-Sábhálann taisceadh leideanna Anthropic **90% ar chomhthéacs athdhéanta**:
+Sábhálann taisce pras Anthropic** 90% ar chomhthéacs arís agus arís eile** :
 
 ```ts
-// Tá an taisceadh uathoibríoch — níl le déanamh ach an leid mhór chéanna don chóras a chur san áireamh
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Cuirfear i dtaisce go huathoibríoch é
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Úsáid Comhbhrú
 
-Sábhálann comhbhrú RTK + Caveman **15-95% ar sheisiúin a bhaineann úsáid mhór as uirlisí**:
+RTK + Sábhálann comhbhrú Caveman** 15-95% ar sheisiúin uirlis-trom** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Socraigh Cuótaí do Gach Eochair
+### 4. Socraigh Per-Eochair Cuótaí
 
-Socraigh `quotaLimit` i gcónaí chun costais neamhrialaithe a chosc:
+Socraigh `quotaLimit` i gcónaí chun costais ruaigthe a chosc:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Uasteorainn $10/mí
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Iniúch na Tomhaltóirí is Mó
+### 5. Iniúchadh Tomhaltóirí Barr
 
-Úsáid an deais nó **`/api/usage/analytics`** chun grúpáil de réir eochair API agus sórtáil de réir costais:
+Bain úsáid as an deais nó**`/api/usage/analytics`** a ghrúpáil de réir eochair API agus sórtáil de réir costais:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -407,30 +466,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Fabhtcheartú
 
-### "Tá an costas níos airde ná mar a bhíothas ag súil leis"
+### "Tá an costas níos airde ná mar a ceapadh"
 
-1. Seiceáil **`/api/usage/analytics?groupBy=model`** — aimsigh an tsamhail chostasach
-2. Seiceáil **`/api/usage/analytics?groupBy=apiKey`** — aimsigh an tomhaltóir mór
-3. Deimhnigh go bhfuil na sonraí praghsála cothrom le dáta: `POST /api/pricing/sync`
+1. Seiceáil**`/api/usage/analytics?groupBy=model`** — teacht ar an tsamhail daor
+2. Seiceáil**`/api/usage/analytics?groupBy=apiKey`** — teacht ar an tomhaltóir trom
+3. Fíoraigh go bhfuil sonraí praghsála cothrom le dáta: `POST /api/pricing/sync`
 
-### "Taifid ar iarraidh"
+### "Taifid in easnamh"
 
-- Seiceáil socruithe coinneála an bhunachair sonraí faoi Deais → Bunachar Sonraí → Glanadh — scriosann an tasc glanta tréimhsiúil (`src/lib/db/cleanup.ts`) seantaifid
-- Seiceáil le haghaidh earráidí in `src/lib/db/usage*.ts` — logáiltear teipeanna scríofa sa bhunachar sonraí ach ní thaispeántar iad
-- Deimhnigh gur shroich an t-iarratas `chatCore` i ndáiríre — seiceáil an ródú teaglama
+- Seiceáil socruithe coinneála DB faoin Deais Bunachar Sonraí → → — seantaifid ag an tasc glanta tréimhsiúil (`src/lib/db/cleanup.ts`)
+- Seiceáil DB bhfuil earráidí i dteipeanna scríobh `src/lib/db/usage*.ts` — logáilte ach ní thugtar dromchla orthu
+- Fíoraigh gur shroich an t-iarratas iarbhír `chatCore` — check tea routing
 
-### "Níl an cuóta á fhorfheidhmiú"
+### "Cuóta gan fhorfheidhmiú"
 
 - Seiceáil socrú `quotaLimit` na heochrach
-- Deimhnigh go bhfuil `quotaWindow` socraithe i gceart
-- Cuardaigh taifid `quotaSnapshots` — ba cheart iad a chruthú le gach iarratas
+- Fíoraigh go bhfuil `quotaWindow` socraithe i gceart
+- Cuardaigh taifid `quotaSnapshots` — ba chóir iad a chruthú ar gach iarratas
 
 ---
 
-## Féach Freisin
+## Féach Chomh maith leis sin
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Scéimre do tháblaí úsáide
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — athróga timpeallachta do shioncronú praghsála
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — An chaoi a laghdaíonn `auto/fast`, `auto/cheap` costais
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Scéimre le haghaidh táblaí úsáide
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — sync praghsáil env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Conas `auto/fast`, `auto/cheap` costas a laghdú
 - [API_REFERENCE.md](../reference/API_REFERENCE.md) — Tagairt iomlán `/api/usage/*`
 - Foinse: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

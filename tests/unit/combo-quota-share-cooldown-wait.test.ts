@@ -32,6 +32,8 @@ process.env.API_KEY_SECRET = "test-combo-cooldown-wait-secret";
 
 const core = await import("../../src/lib/db/core.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const { COMBO_COOLDOWN_WAIT_MARGIN_MS } =
+  await import("../../open-sse/services/combo/comboCooldownRetry.ts");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
 
 function createLog() {
@@ -206,15 +208,27 @@ test("quota-share with comboCooldownWait disabled → 429 propagated, NO wait", 
 // TWO distinct model targets and two DIFFERENT retry-after hints, to prove the
 // combo (a) extends the wait to the "auto" strategy and (b) picks the target with
 // the SMALLER remaining cooldown to retry, not just the first one in the list.
-test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cooldown, then succeeds", async () => {
+test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cooldown, then succeeds", async (t) => {
   const SHORT_RETRY_AFTER_MS = 200;
   const LONG_RETRY_AFTER_MS = 3000;
   const MODEL_A = "gemini/gemma-4-31b-it";
   const MODEL_B = "gemini/gemma-4-26b-a4b-it";
   const calls: string[] = [];
+  const callTimes: number[] = [];
+
+  // Measure the wait the combo asks for, not the wall clock around the whole request:
+  // the first handleComboChat() of a cold process alone can take about 3 s.
+  // The target watchdogs armed for the retry last minutes and are not a wait.
+  let requestedWaitMs = 0;
+  const realSetTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", ((fn: () => void, ms = 0, ...args: []) => {
+    if (calls.length === 2 && ms < 60_000) requestedWaitMs += ms;
+    return realSetTimeout(fn, ms, ...args);
+  }) as typeof setTimeout);
 
   const handleSingleModel = async (_body: unknown, modelStr: string) => {
     calls.push(modelStr);
+    callTimes.push(Date.now());
     const timesSeen = calls.filter((m) => m === modelStr).length;
     if (modelStr === MODEL_A && timesSeen === 1)
       return rateLimitResponseWithRetryAfter(429, SHORT_RETRY_AFTER_MS);
@@ -223,7 +237,6 @@ test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cool
     return okResponse();
   };
 
-  const startedAt = Date.now();
   const res = await handleComboChat({
     body: { model: "default" },
     combo: {
@@ -244,7 +257,6 @@ test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cool
     settings: shortModelLockoutSettings(),
     allCombos: null,
   });
-  const elapsed = Date.now() - startedAt;
 
   assert.equal(res.status, 200, "expected the combo to wait out the shorter cooldown and succeed");
   assert.equal(calls.length, 3, `expected A, B, A again — got ${JSON.stringify(calls)}`);
@@ -255,13 +267,14 @@ test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cool
     MODEL_A,
     "should retry the LOWER-cooldown model (A), not wait for B's longer cooldown"
   );
+  const elapsed = callTimes[2] - callTimes[0];
   assert.ok(
     elapsed >= SHORT_RETRY_AFTER_MS,
     `expected to have waited out the shorter cooldown, only ${elapsed}ms elapsed`
   );
   assert.ok(
-    elapsed < LONG_RETRY_AFTER_MS,
-    `should NOT wait for the longer cooldown (waited ${elapsed}ms, B's cooldown was ${LONG_RETRY_AFTER_MS}ms)`
+    requestedWaitMs <= SHORT_RETRY_AFTER_MS + COMBO_COOLDOWN_WAIT_MARGIN_MS,
+    `should NOT wait for the longer cooldown (asked to wait ${requestedWaitMs}ms, B's cooldown was ${LONG_RETRY_AFTER_MS}ms)`
   );
 });
 

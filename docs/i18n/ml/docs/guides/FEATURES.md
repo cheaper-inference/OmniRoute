@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **ഭാഷകൾ:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute ഡാഷ്ബോർഡിലെ ഓരോ വിഭാഗത്തിനുമുള്ള ദൃശ്യ മാർഗ്ഗനിർദ്ദേശം.
-
-> 📅 **അവസാനം പുതുക്കിയത്:** 2026-06-28 — **v3.8.40**
+OmniRoute ഡാഷ്ബോർഡിലെ ഓരോ വിഭാഗത്തിന്റെയും ദൃശ്യ മാർഗ്ഗനിർദ്ദേശം.
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter കണക്ഷനുകൾക്ക് Advanced Settings-ൽ ഓര�
 
 ---
 
-## 🎨 കോംബോകൾ
+## 🎨 കോമ്പോസ്
 
-19 പൊതു സ്ട്രാറ്റജികൾ ഉപയോഗിച്ച് മോഡൽ റൂട്ടിംഗ് കോംബോകൾ സൃഷ്ടിക്കുക: priority, weighted, round-robin, context-relay, fill-first, p2c (power-of-two choices), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (last-known-good-provider), context-optimized, cache-optimized, **fusion** (മോഡലുകളുടെ ഒരു പാനലിലേക്ക് സമാന്തരമായി അഭ്യർത്ഥനകൾ അയച്ച്, തുടർന്ന് ഒരു ജഡ്ജ് വഴി ഒറ്റ ഉത്തരം സമന്വയിപ്പിക്കുന്നു), കൂടാതെ **pipeline**. ഓരോ കോംബോയും സ്വയമേവയുള്ള fallback ഉപയോഗിച്ച് ഒന്നിലധികം മോഡലുകളെ ശൃംഖലയാക്കുകയും ദ്രുത ടെംപ്ലേറ്റുകളും സന്നദ്ധതാ പരിശോധനകളും ഉൾപ്പെടുത്തുകയും ചെയ്യുന്നു.
+22 പൊതു തന്ത്രങ്ങൾ ഉപയോഗിച്ച് മോഡൽ റൂട്ടിംഗ് കോമ്പോകൾ സൃഷ്ടിക്കുക: മുൻഗണന, വെയ്റ്റഡ്, റൗണ്ട്-റോബിൻ, സന്ദർഭ-റിലേ, ഫിൽ-ഫസ്റ്റ്, p2c (പവർ-ഓഫ്-രണ്ട് ചോയ്സുകൾ), ക്രമരഹിതമായ, ഏറ്റവും കുറവ് ഉപയോഗിച്ചത്, ചെലവ്-ഒപ്റ്റിമൈസ് ചെയ്തത്, പുനഃസജ്ജമാക്കൽ-അറിയുക, റീസെറ്റ്-വിൻഡോ, കാലഹരണപ്പെടൽ-ആദ്യം, ഹെഡ്റൂം, സ്ട്രിക്റ്റ്-വെയ്റ്റ്റൂം, (അവസാനം അറിയപ്പെടുന്ന-നല്ല ദാതാവ്), സന്ദർഭം-ഒപ്റ്റിമൈസ് ചെയ്ത, കാഷെ-ഒപ്റ്റിമൈസ് ചെയ്ത,** സംയോജനം** (സമാന്തരമായി മോഡലുകളുടെ ഒരു പാനലിലേക്ക് ഫാൻ ചെയ്യുക, തുടർന്ന് ഒരു ജഡ്ജി വഴി ഒരു ഉത്തരം സമന്വയിപ്പിക്കുക)** പൈപ്പ്ലൈൻ** , ഒപ്പം** jev** (നിങ്ങളുടെ റാങ്ക് ലിസ്റ്റിന് മുകളിലുള്ള ഒരു ഓപ്റ്റ്-ഇൻ TypeSafe Jev പ്രവേശനം). ഓരോ കോമ്പോയും സ്വയമേവയുള്ള ഫാൾബാക്ക് ഉപയോഗിച്ച് ഒന്നിലധികം മോഡലുകളെ ശൃംഖലയാക്കുന്നു, കൂടാതെ ദ്രുത ടെംപ്ലേറ്റുകളും റെഡിനെസ് പരിശോധനകളും ഉൾപ്പെടുന്നു.
 
-സമീപകാല കോംബോ മെച്ചപ്പെടുത്തലുകൾ:
+സമീപകാല കോമ്പോ മെച്ചപ്പെടുത്തലുകൾ:
 
-- **ഘടനാപരമായ കോംബോ ബിൽഡർ** — പ്രൊവൈഡർ, മോഡൽ, കൃത്യമായ അക്കൗണ്ട്/കണക്ഷൻ എന്നിവ തിരഞ്ഞെടുത്ത് ഓരോ ഘട്ടവും സൃഷ്ടിക്കുക
-- **ആവർത്തിച്ചുള്ള പ്രൊവൈഡർ പിന്തുണ** — `(provider, model, connection)` ട്യൂപ്പിൾ സവിശേഷമായിരിക്കുന്നിടത്തോളം, ഒരേ പ്രൊവൈഡറെ ഒരു കോംബോയിൽ പലതവണ വീണ്ടും ഉപയോഗിക്കുക
-- **കോംബോ ടാർഗറ്റ് ഹെൽത്ത്** — എല്ലാം മോഡൽ സ്ട്രിങ്ങുകളായി ഒന്നിപ്പിക്കുന്നതിനുപകരം, അനലിറ്റിക്സും ഹെൽത്ത് പ്രതലങ്ങളും ഇപ്പോൾ ഓരോ കോംബോ ടാർഗറ്റിനെയും/ഘട്ടത്തെയും വേർതിരിച്ചറിയുന്നു
-- **കോംപോസിറ്റ് ടയർ ക്രമീകരണം** — ടോപ്പ്-ലെവൽ കോംബോ ഘട്ടങ്ങളുടെ റൺടൈം നിർവഹണ/fallback ക്രമത്തെ ഇപ്പോൾ `defaultTier -> fallbackTier` സ്വാധീനിക്കുന്നു
-- **സിസ്റ്റം പ്രോംപ്റ്റ് ടെംപ്ലേറ്റുകൾ** — കോംബോ `system_message`, സെർവർ-സൈഡ്
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}`, `{{FINGERPRINT}}`
-  പ്ലേസ്ഹോൾഡറുകളെ പിന്തുണയ്ക്കുന്നു; ഡിസ്പാച്ചിന് തൊട്ടുമുമ്പ് യഥാർത്ഥത്തിൽ റൂട്ട് ചെയ്ത ടാർഗറ്റിൽനിന്ന് ഇവ വികസിപ്പിക്കപ്പെടുന്നു.
-  അനുവദനീയ പട്ടികയിലുള്ളവ മാത്രം, കൂടാതെ റിക്കർഷൻ ഇല്ല; അജ്ഞാത പ്ലേസ്ഹോൾഡറുകൾ മാറ്റമില്ലാതെ നിലനിൽക്കും; ശൂന്യമായ മൂല്യങ്ങൾ
-  ശൂന്യമായി വികസിക്കും; ക്ലയന്റ് സിസ്റ്റം പ്രോംപ്റ്റുകൾ ഒരിക്കലും മാറ്റിയെഴുതില്ല. `{{FINGERPRINT}}`
-  എന്നത് പിൻ ചെയ്തതോ സ്വയം റൊട്ടേറ്റ് ചെയ്യുന്നതോ ആയ fingerprint ഉള്ള fingerprint-അധിഷ്ഠിത സൗജന്യ പ്രൊവൈഡറുകൾക്ക് മാത്രമേ
-  പരിഹരിക്കപ്പെടുകയുള്ളൂ — മറ്റിടങ്ങളിൽ ഇത് ശൂന്യമായി വികസിക്കും (ഉദാ.
-  single-fingerprint കണക്ഷനുകൾ, non-fp പ്രൊവൈഡറുകൾ). വികസനം
-  സ്റ്റാൻഡേർഡ് ഡിസ്പാച്ച് ലൂപ്പ്, round-robin, പിൻ ചെയ്ത context-cache സെഷനുകൾ എന്നിവ ഉൾക്കൊള്ളുന്നു;
-  fusion, chaos, pipeline, nested-execute സ്ട്രാറ്റജികൾ ഇതുവരെ
-  പ്ലേസ്ഹോൾഡറുകൾ വികസിപ്പിക്കുന്നില്ല.
+- **ഘടനാപരമായ കോംബോ ബിൽഡർ** ദാതാവ്, മോഡൽ, കൃത്യമായ account/connection എന്നിവ തിരഞ്ഞെടുത്ത് — ഓരോ ഘട്ടവും സൃഷ്ടിക്കുന്നു
+- **ആവർത്തിച്ചുള്ള ദാതാവിൻ്റെ പിന്തുണ** `(provider, model, connection)` tuple അദ്വിതീയമായിരിക്കുന്നിടത്തോളം ഒരേ ദാതാവിനെ ഒരു കോമ്പോയിൽ പലതവണ — വീണ്ടും ഉപയോഗിക്കുക
+- **കോംബോ ടാർഗെറ്റ് ആരോഗ്യം** — അനലിറ്റിക്സും ആരോഗ്യ പ്രതലങ്ങളും എല്ലാം മോഡൽ സ്ട്രിംഗുകളായി ചുരുക്കുന്നതിനുപകരം വ്യക്തിഗത കോംബോ targets/steps യെ വേർതിരിക്കുന്നു
+- **കോമ്പോസിറ്റ് ടയർ ഓർഡർ ചെയ്യൽ** — `defaultTier -> fallbackTier` ഇപ്പോൾ ടോപ്പ് ലെവൽ കോംബോ സ്റ്റെപ്പുകൾക്കുള്ള റൺടൈം execution/fallback ഓർഡറിനെ സ്വാധീനിക്കുന്നു
+- **സിസ്റ്റം പ്രോംപ്റ്റ് ടെംപ്ലേറ്റുകൾ** — കോംബോ `system_message` സെർവർ സൈഡ് `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}`, `{{FINGERPRINT}}` പ്ലെയ്സ്ഹോൾഡറുകൾ പിന്തുണയ്ക്കുന്നു, അയയ്ക്കുന്നതിന് തൊട്ടുമുമ്പ് യഥാർത്ഥത്തിൽ റൂട്ട് ചെയ്ത ലക്ഷ്യത്തിൽ നിന്ന് വികസിപ്പിച്ചിരിക്കുന്നു. അനുവദനീയമായതും ആവർത്തിക്കാത്തതും; അജ്ഞാത പ്ലെയ്സ്ഹോൾഡറുകൾ അക്ഷരാർത്ഥത്തിൽ തുടരുന്നു; ശൂന്യമായ മൂല്യങ്ങൾ ശൂന്യമായി വികസിക്കുന്നു; ക്ലയൻ്റ് സിസ്റ്റം നിർദ്ദേശങ്ങൾ ഒരിക്കലും മാറ്റിയെഴുതില്ല. `{{FINGERPRINT}}` ഫിംഗർപ്രിൻ്റ് അധിഷ്ഠിത സൗജന്യ ദാതാക്കൾക്ക് മാത്രമേ പരിഹരിക്കാനാകൂ, പിൻ ചെയ്തതോ സ്വയമേ തിരിയുന്നതോ ആയ ഫിംഗർപ്രിൻ്റ് — അത് മറ്റെവിടെയെങ്കിലും ശൂന്യമാക്കും (ഉദാ. സിംഗിൾ ഫിംഗർപ്രിൻ്റ് കണക്ഷനുകൾ, നോൺ-എഫ്പി ദാതാക്കൾ). വിപുലീകരണം സാധാരണ ഡിസ്പാച്ച് ലൂപ്പ്, റൗണ്ട് റോബിൻ, പിൻ ചെയ്ത സന്ദർഭ-കാഷെ സെഷനുകൾ എന്നിവ ഉൾക്കൊള്ളുന്നു; ഫ്യൂഷൻ, അരാജകത്വം, പൈപ്പ്ലൈൻ, നെസ്റ്റഡ് എക്സിക്യൂട്ട് സ്ട്രാറ്റജികൾ എന്നിവ ഇതുവരെ പ്ലെയ്സ്ഹോൾഡറുകൾ വികസിപ്പിക്കുന്നില്ല.
 
-![കോംബോകളുടെ ഡാഷ്ബോർഡ്](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,13 +188,13 @@ CLI ഏജന്റുകളെ കണ്ടെത്തുന്നതിനു
 
 ---
 
-## 👁️ മോഡൽ ദൃശ്യതാ ടോഗിൾ _(v3.5.6+)_
+## 👁️ മോഡൽ വിസിബിലിറ്റി ടോഗിൾ _(v3.5.6 +)_
 
-പ്രൊവൈഡർ പേജിലെ മോഡൽ പട്ടികയിൽ ഇപ്പോൾ ഇവ ഉൾപ്പെടുന്നു:
+ദാതാവിൻ്റെ പേജ് മോഡൽ ലിസ്റ്റിൽ ഇപ്പോൾ ഉൾപ്പെടുന്നു:
 
-- **തത്സമയ തിരയൽ/ഫിൽട്ടർ ബാർ** — നിർദ്ദിഷ്ട മോഡലുകൾ വേഗത്തിൽ കണ്ടെത്തുക
-- **ഓരോ മോഡലിനുമുള്ള ദൃശ്യതാ ടോഗിൾ** (👁 ഐക്കൺ) — മറച്ച മോഡലുകൾ ചാരനിറത്തിലാക്കുകയും `/v1/models` കാറ്റലോഗിൽ നിന്ന് ഒഴിവാക്കുകയും ചെയ്യുന്നു
-- **സജീവ-എണ്ണ ബാഡ്ജ്** (`N/M സജീവം`) — മൊത്തം മോഡലുകളിൽ എത്ര എണ്ണം പ്രവർത്തനക്ഷമമാക്കിയിട്ടുണ്ടെന്ന് ഒറ്റനോട്ടത്തിൽ കാണിക്കുന്നു
+- **തത്സമയ search/filter ബാർ** — നിർദ്ദിഷ്ട മോഡലുകൾ വേഗത്തിൽ കണ്ടെത്തുക
+- **ഓരോ മോഡലിനും ദൃശ്യപരത ടോഗിൾ ചെയ്യുക** (👁 ഐക്കൺ) — മറഞ്ഞിരിക്കുന്ന മോഡലുകൾ ചാരനിറത്തിലാക്കുകയും `/v1/models` കാറ്റലോഗിൽ നിന്ന് ഒഴിവാക്കുകയും ചെയ്യുന്നു
+- **സജീവ-എണ്ണം ബാഡ്ജ്** (`N/M active`) — മൊത്തത്തിൽ എത്ര മോഡലുകൾ പ്രവർത്തനക്ഷമമാക്കിയിട്ടുണ്ടെന്ന് ഒറ്റനോട്ടത്തിൽ കാണിക്കുന്നു
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute ഇപ്പോൾ `/v1/ws` അപ്ഗ്രേഡ് എൻഡ്�
 
 ---
 
-## 🛡️ സുരക്ഷിത ഔട്ട്ബൗണ്ട് ഫെച്ചും SSRF ഗാർഡും _(v3.6.6+)_
+## 🛡️ സേഫ് ഔട്ട്ബൗണ്ട് ഫെച്ച് & SSRF ഗാർഡ് _(v3.6.6 +)_
 
-എല്ലാ പ്രൊവൈഡർ സാധൂകരണവും മോഡൽ കണ്ടെത്തൽ കോളുകളും ഇപ്പോൾ രണ്ട്-തല ഔട്ട്ബൗണ്ട് ഗാർഡിലൂടെയാണ് കടന്നുപോകുന്നത്:
+എല്ലാ ദാതാക്കളുടെ മൂല്യനിർണ്ണയവും മോഡൽ കണ്ടെത്തൽ കോളുകളും ഇപ്പോൾ രണ്ട്-ലെയർ ഔട്ട്ബൗണ്ട് ഗാർഡിലൂടെ കടന്നുപോകുന്നു:
 
-1. **URL ഗാർഡ്** (`src/shared/network/outboundUrlGuard.ts`) — സോക്കറ്റ് തുറക്കുന്നതിന് മുമ്പ് സ്വകാര്യ/ലൂപ്പ്ബാക്ക്/ലിങ്ക്-ലോക്കൽ IP ശ്രേണികളെ തടയുന്നു.
-2. **സുരക്ഷിത ഫെച്ച് റാപ്പർ** (`src/shared/network/safeOutboundFetch.ts`) — URL ഗാർഡ് പ്രയോഗിക്കുകയും ടൈംഔട്ടുകൾ ഏകീകരിക്കുകയും താൽക്കാലിക പിശകുകൾക്ക് എക്സ്പോണൻഷ്യൽ ബാക്ക്ഓഫോടെ വീണ്ടും ശ്രമിക്കുകയും ചെയ്യുന്നു.
+1. **URL ഗാർഡ്** (`src/shared/network/outboundUrlGuard.ts`) — ടാർഗെറ്റിൻ്റെ ഹോസ്റ്റ്നാമം അല്ലെങ്കിൽ IP അക്ഷരാർത്ഥത്തിൽ ആദ്യം എഴുതിയത് പരിശോധിക്കുന്നു; പബ്ലിക്-ഒൺലി മോഡിൽ, സേഫ്-ഫെച്ച് റാപ്പറും പേര് പരിഹരിക്കുകയും സ്വകാര്യ ഉത്തരങ്ങൾ നിരസിക്കുകയും ചെയ്യുന്നു. സ്ഥിരസ്ഥിതിയായി ഇത് ക്ലൗഡ്-മെറ്റാഡാറ്റ എൻഡ്പോയിൻ്റുകളെയും — എല്ലാ 169.254.0.0/16 ഉം അറിയപ്പെടുന്ന മെറ്റാഡാറ്റ ഹോസ്റ്റ്നാമങ്ങളും തടയുന്നു; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` സ്വകാര്യ, ലൂപ്പ്ബാക്ക് ഹോസ്റ്റുകളെയും തടയുന്നു; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (അല്ലെങ്കിൽ ലെഗസി `OUTBOUND_SSRF_GUARD_ENABLED=false`) ചെക്കുകൾ ഓഫ് ചെയ്യുന്നു. ഒരു ഫ്ലാഗിൻ്റെ ഡാഷ്ബോർഡ് ടോഗിളിൽ നിന്ന് സംരക്ഷിച്ച ഒരു മൂല്യം അതിൻ്റെ വേരിയബിളിനേക്കാൾ മുൻഗണന നൽകുന്നു, കൂടാതെ ബിൽറ്റ്-ഇൻ പ്രാദേശിക ദാതാക്കൾ കീ മൂല്യനിർണ്ണയ സമയത്ത് ഗാർഡ് ഒഴിവാക്കുന്നു. `docs/reference/ENVIRONMENT.md` കാണുക.
+2. **സുരക്ഷിതമായി കൊണ്ടുവരുന്ന റാപ്പർ** (`src/shared/network/safeOutboundFetch.ts`) — URL ഗാർഡ് പ്രയോഗിക്കുന്നു, ടൈംഔട്ടുകൾ നോർമലൈസ് ചെയ്യുന്നു, എക്സ്പോണൻഷ്യൽ ബാക്ക്ഓഫ് ഉപയോഗിച്ച് താൽക്കാലിക പിശകുകൾ വീണ്ടും ശ്രമിക്കുന്നു.
 
-ഗാർഡ് ലംഘനങ്ങൾ HTTP 422 (`URL_GUARD_BLOCKED`) ആയി ദൃശ്യമാകുകയും `providerAudit.ts` വഴി കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗിൽ രേഖപ്പെടുത്തുകയും ചെയ്യുന്നു.
+ഗാർഡ് ലംഘനങ്ങൾ `getSafeOutboundFetchErrorStatus` വഴി `URL_GUARD_BLOCKED` — HTTP 503 (മോഡൽ-കണ്ടെത്തൽ റൂട്ടിൽ 400) —, മൂല്യനിർണ്ണയ സമയത്ത് യഥാർത്ഥ SSRF ബ്ലോക്കുകൾ എന്നിവ ഓഡിറ്റ് ലോഗിൽ `provider.validation.ssrf_blocked` ഇവൻ്റുകളായി എഴുതുന്നു.
 
 ---
 

@@ -4,12 +4,11 @@
 
 ---
 
-> **신뢰할 수 있는 출처:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **최종 업데이트:** 2026-09-22 — 스코프 네임스페이스는 MCP-SERVER.md를 가리킵니다.
+> **진실의 출처:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
 
-OmniRoute는 모든 API 요청을 제어하는 경로 인식 권한 부여 파이프라인을 가지고 있습니다. 분류는 **결정론적**이며 **실패 시 닫힘(fail-closed)**입니다. 분류할 수 없는 모든 것은 `MANAGEMENT`로 처리되어 세션 또는 관리 등급 토큰을 요구합니다. 이 페이지는 경로를 유지 관리하거나 새로운 엔드포인트를 설계하는 엔지니어를 위한 모델을 설명합니다.
+OmniRoute 에는 모든 API 요청을 제어하는 경로 인식 인증 파이프라인이 있습니다. 분류는** 결정론적인** 그리고** 페일클로즈** — 분류할 수 없는 모든 것은 `MANAGEMENT` 로 끝나고 세션 또는 관리 등급 토큰을 요구합니다. 이 페이지에서는 경로를 유지 관리하거나 새 끝점을 설계하는 엔지니어를 위한 모델을 설명합니다.
 
-![AuthZ 파이프라인 (3가지 경로 클래스 + 정책 평가)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > 출처: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -139,17 +138,17 @@ JWT가 검증되고 **`authenticated: true`**를 포함하는 경우에만 쿠�
      `secondFactor: "recovery_switch"`로 감사 기록을 남깁니다.
   4. `OMNIROUTE_DISABLE_MFA`를 설정 해제하고 서버를 다시 시작한 다음, 필요한 경우 다시 등록합니다.
 
-## 라우트 클래스
+## 경로 클래스
 
-`src/server/authz/types.ts`는 세 가지 클래스를 정의합니다. 결정론적으로 분류할 수 없는 라우트는 모두 `MANAGEMENT`로 대체됩니다.
+`src/server/authz/types.ts` 세 가지 클래스를 정의합니다. 결정적으로 분류될 수 없는 모든 경로는 `MANAGEMENT` 로 대체됩니다.
 
-| Class        | Description                                                                                                                                      | Auth required                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `PUBLIC`     | 명시적으로 안전한 라우트 — 로그인, 로그아웃, 상태, 초기화, 헬스 체크, 온보딩 부트스트랩.                                                         | 없음                                                           |
-| `CLIENT_API` | 모델 서빙 엔드포인트 — `/api/v1/*`, `/api/v1beta/*`, 그리고 별칭 `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | 유효한 `REQUIRE_API_KEY` 기능 플래그가 활성화된 경우 Bearer 키 |
-| `MANAGEMENT` | 대시보드 페이지, 설정, 프로바이더, 키, 관리 및 진단 엔드포인트.                                                                                  | 대시보드 세션 또는 `manage` 스코프의 Bearer                    |
+| 수업         | 설명                                                                                                                                        | 인증이 필요합니다                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `PUBLIC`     | 명시적으로 안전한 경로는 — 로그인, 로그아웃, 상태, 상태, 온보딩 부트스트랩입니다.                                                           | 없음                                                           |
+| `CLIENT_API` | 모델 제공 엔드포인트 — `/api/v1/*`, `/api/v1beta/*` 와 별칭 `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | 유효한 `REQUIRE_API_KEY` 기능 플래그가 활성화된 경우 베어러 키 |
+| `MANAGEMENT` | 대시보드 페이지, 설정, 공급자, 키, 관리 및 진단 엔드포인트.                                                                                 | `manage` 범위를 사용하는 대시보드 세션 OR Bearer               |
 
-일부 `MANAGEMENT` 작업은 **운영자 전용**입니다. `manage` 키만으로는 충분하지 않습니다. 저장된 자격 증명 내보내기(`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), 라이브 데이터 위에 백업 복원(`dryRun=true`를 포함한 `POST /api/db-backups/import`, ID 기준 `POST /api/db-backups` 복원, `POST /api/settings/import-json`), 복원 지점 삭제(`DELETE /api/db-backups` 정리, 그리고 `PATCH /api/db-backups` — 여기서 저장되는 보존 설정이 백업 후 자동 정리를 결정하기 때문입니다)에는 대시보드 세션, 로컬 CLI 주체, 또는 로그인 비활성화 상태가 필요합니다. 동기화 토큰 발급(`POST /api/sync/tokens`)과 `admin` CLI 액세스 토큰 발급(`POST /api/cli/tokens`)은 모든 로그인 모드에서 대시보드 세션 또는 로컬 CLI 주체가 필요합니다. 어떤 스코프의 API 키와 `oma_` 액세스 토큰도 운영자 자격 증명이 아니므로, 이런 자격 증명이 요구되는 곳에서는 항상 `403`을 받습니다. 이 검사는 `src/lib/api/operatorCredential.ts`(`resolveOperatorCredential()` / `requireOperatorCredential()`)에 있습니다. 로그인 설정 변경도 운영자 전용입니다. `POST /api/settings/require-login`(관리 비밀번호 설정, `requireLogin` 토글)은 비밀번호가 한 번 만들어진 뒤에는 이 자격 증명만 받아들입니다. 최초 실행 부트스트랩 기간(아직 비밀번호가 없는 상태)은 그대로 유지됩니다. 대시보드 세션으로 비밀번호를 교체하려면 `currentPassword`를 보내야 하며(누락되거나 틀리면 `403`, `settings.update_failed`로 감사 기록), 로컬 CLI와 로그인이 비활성화된 인스턴스는 복구 경로를 유지하여 이것 없이도 비밀번호를 설정할 수 있습니다. 둘 다 데이터 디렉터리를 소유한 호스트에 묶여 있기 때문입니다.
+몇 가지 `MANAGEMENT` 작업은 다음과 같습니다.** 운영자 전용** : `manage` 키로는 충분하지 않습니다. 저장된 자격 증명(`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`) 내보내기, 라이브 데이터에 대한 백업 복원(`POST /api/db-backups/import` 포함 `dryRun=true`, ID별 `POST /api/db-backups` 복원, `POST /api/settings/import-json`), 복원 지점 삭제(`DELETE /api/db-backups` 정리 및 `PATCH /api/db-backups` 지속되는 보존으로 인해 모든 백업 후 자동 정리가 이루어지기 때문에) 대시보드 세션, 로컬 CLI 주제 또는 로그인 비활성화가 필요합니다. 동기화 토큰(`POST /api/sync/tokens`)을 발행하고 `admin` CLI 액세스 토큰(`POST /api/cli/tokens`)을 발행하려면 모든 로그인 모드에서 대시보드 세션 또는 로컬 CLI 제목이 필요합니다. 모든 범위의 API 키와 `oma_` 액세스 토큰은 운영자 자격 증명이 아닙니다. 필요할 때마다 `403` 얻습니다. 수표는 `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`)에 있습니다. 로그인 설정 변경은 운영자 전용입니다. `POST /api/settings/require-login` (관리 비밀번호 설정/ `requireLogin` 전환)는 비밀번호가 존재하는 경우에만 해당 자격 증명을 허용합니다. — 첫 번째 실행 부트스트랩 창(아직 비밀번호 없음)은 변경되지 않습니다. — 및 대시보드 세션은 비밀번호를 대체하기 위해 `currentPassword` 보내야 합니다(누락되었거나 잘못된 경우 `403`, `settings.update_failed` 로 감사됨). 로컬 CLI 와 로그인이 비활성화된 인스턴스는 복구 경로를 유지하고 복구 경로 없이 비밀번호를 설정할 수 있습니다. 둘 다 데이터 디렉토리를 소유한 호스트에 바인딩되어 있기 때문입니다.
 
 ## 관로
 
@@ -176,57 +175,53 @@ Incoming request → src/proxy.ts
 
 - **`publicPolicy`** (`policies/public.ts`) — 항상 `allow({ kind: "anonymous", id: "anonymous" })` 반환합니다.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — Bearer를 추출하고 `validateApiKey()` 통해 유효성을 검사합니다. 유효한 `REQUIRE_API_KEY` 기능 플래그가 비활성화된 경우에만 익명으로 전환됩니다. 유효 플래그는 `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`)를 통해 확인되므로 대시보드 기능 플래그와 환경 변수는 `/api/v1/*`, `/api/v1beta/*` 및 별칭을 일관되게 관리합니다. 해결 프로그램 오류가 실패로 종료되었습니다. 클라이언트 API 경로(대시보드 모델 카탈로그에서 사용되는 `/api/v1/models` 포함)에 대한 대시보드 세션 요청을 허용합니다. Entra ID SSO 활성화되면 구조적으로 Entra 토큰(3개의 base64url 세그먼트, `RS*` alg, `kid`)인 Bearer가 SSO 분기에 의해 처리됩니다.** ~ 전에** `validateApiKey()` 및 해당 평결은 최종 — 입니다. 이는 API 키 경로 또는 익명으로 저하 분기를 통과하지 않으므로 ID 제공자 중단은 공개 액세스가 될 수 없습니다. 정적 API 키는 영향을 받지 않습니다. [Entra ID SSO](../security/ENTRA_SSO.md) 참조하세요.
-- **`managementPolicy`** (`policies/management.ts`) — 대시보드 세션, 내부 모델 동기화 요청( `/api/providers/[name]/(sync-models|models)` 와 일치)을 수락하거나 `isAuthRequired()` false를 반환하는 경우 완전히 건너뜁니다. Bearer 토큰이 있지만 유효하지 않은 경우 403(`AUTH_001`)을 반환하고, 그렇지 않으면 401을 반환합니다. 또한 인증 분기 — 이전에 경로 보호 계층(LOCAL_ONLY / ALWAYS_PROTECTED)을 적용합니다. [경로 보호 계층을](../security/ROUTE_GUARD_TIERS.md) 참조하세요. Bearer 키가 `manage` 범위를 전달하는 경우 `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (현재: `/api/mcp/`)의 LOCAL_ONLY 경로는 비루프백에서 액세스할 수 있습니다. 다른 모든 LOCAL_ONLY 경로는 범위에 관계없이 엄격한 루프백을 유지합니다.
+- **`managementPolicy`** (`policies/management.ts`) — 대시보드 세션, 내부 모델 동기화 요청( `/api/providers/[name]/(sync-models|models)` 와 일치)을 수락하거나 `isAuthRequired()` false를 반환하는 경우 완전히 건너뜁니다. Bearer 토큰이 있지만 유효하지 않은 경우 403(`AUTH_001`)을 반환하고, 그렇지 않으면 401을 반환합니다. 또한 인증 분기 — 이전에 경로 보호 계층(LOCAL_ONLY / ALWAYS_PROTECTED)을 적용합니다. [경로 보호 계층을](../security/ROUTE_GUARD_TIERS.md) 참조하세요. `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (현재: `/api/mcp/`)의 LOCAL_ONLY 경로는 Bearer 키가 `manage`/`admin` 범위 또는 좁은 `mcp:connect` 범위(`hasMcpConnectOrManageScope`)를 전달하는 경우 비루프백에서 액세스하거나 인증된 대시보드 세션을 통해 액세스할 수 있습니다. 다른 모든 LOCAL_ONLY 경로는 범위에 관계없이 엄격한 루프백을 유지합니다.
 
 성공적인 정책은 `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }` 와 함께 `AuthSubject` 반환합니다. 다운스트림 핸들러는 인증 로직을 다시 실행하는 대신 `src/server/authz/assertAuth.ts` 의 `assertAuth(request, "CLIENT_API")` 통해 이를 읽을 수 있습니다.
 
-## 공개 라우트 목록
+## 공용 경로 목록
 
-`src/shared/constants/publicApiRoutes.ts`는 명시적인 허용 목록입니다.
+`src/shared/constants/publicApiRoutes.ts` 는 명시적인 허용 목록입니다.
 
-목록은 **형태**별로 나뉘며, 이 구분은 보안상 중요합니다(GHSA-74g9-q8f6-793h). 접두사는
-`startsWith()`로 매칭되므로, 선행 문자를 공유하는 모든 인접 경로에도 매칭됩니다.
-`/api/usage/om-usage`가 접두사로 표시되어 `/api/usage/om-usage<anything>`을 PUBLIC으로 만들고, Next는
-이를 자체 인증이 없는 핸들러인 `/api/usage/[connectionId]`로 확인합니다.
+목록은 다음과 같이 나뉩니다.** 모양** , 분할은 로드 베어링(GHSA-74g9-q8f6-793h)입니다. 접두사는 `startsWith()` 와 일치하므로 선행 문자를 공유하는 모든 인접한 경로와도 일치합니다. `/api/usage/om-usage` `/api/usage/om-usage<anything>` PUBLIC 로 표시된 접두사로 사용되며 Next는 이를 자체 인증이 없는 처리기인 `/api/usage/[connectionId]` — 로 확인합니다.
 
 ```ts
-// 실제 하위 트리입니다. 모든 항목은 반드시 "/"로 끝나야 합니다(단위 테스트에서 검증).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // classify에서 CLIENT_API로 처리되며, "인증 없는 공개"로 처리되지 않음
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// 단일 라우트이며, 뒤에 슬래시가 있거나 없어도 정확히 매칭됩니다.
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // 선택적 TOTP를 사용하는 로그인 2단계이며, MFA 대기 쿠키가 필요함
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// CORS origin 완화도 적용되는 읽기 전용 단일 라우트입니다.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// CORS 완화가 적용되지 않는 읽기 전용 단일 라우트입니다.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-읽기 전용 라우트는 안전한 메서드에 대해서만 공개됩니다. 참고: `classifyRoute()`는 PUBLIC 폴스루에서 `/api/v1/*` 및 `/api/v1beta/*`를 제외합니다. 이러한 라우트는 항상 `CLIENT_API`이므로 Bearer 키 정책이 계속 적용됩니다.
+읽기 전용 경로는 공개입니다.** 오직** 안전한 방법을 위해. 참고: `classifyRoute()` PUBLIC fall-through — 에서 `/api/v1/*` 및 `/api/v1beta/*` 제외합니다. 이들은 항상 `CLIENT_API` 이므로 Bearer-key 정책이 계속 적용됩니다.
 
 ## 새 라우트 추가하기
 
@@ -271,34 +266,34 @@ export async function POST(request: Request) {
 
 편의성이 아니라 형태에 따라 세트를 선택하세요. 단일 라우트는 `PUBLIC_API_ROUTES_EXACT`에 추가하고(GET 전용인 경우 `PUBLIC_READONLY_CORS_API_ROUTES`), 실제 하위 트리만 `PUBLIC_API_ROUTE_PREFIXES`에 추가해야 하며 반드시 `/`로 끝나야 합니다. 단일 라우트를 접두사 목록에 넣으면 선행 문자가 같은 모든 인접 경로도 공개됩니다. 여기에는 나중에 추가되는 동적 세그먼트 형제 라우트도 포함됩니다(GHSA-74g9-q8f6-793h). `tests/unit/public-api-routes.test.ts`, `tests/unit/authz/public-route-exact-match.test.ts`, `tests/unit/authz/classify.test.ts`의 단위 테스트를 업데이트하세요.
 
-## 스코프
+## 범위
 
-세 가지 네임스페이스. 각 검사기는 자체 문자열만 읽습니다. `manage`가 `read:compression`에 대해 `scopeMatches`에 실패하는 이유와 `read` 액세스 토큰이 `PATCH /api/keys/{id}`를 수행할 수 없는 이유를 포함한 비교 설명은 [세 가지 스코프 네임스페이스](../frameworks/MCP-SERVER.md#three-scope-namespaces)를 참조하십시오.
+3개의 네임스페이스. 각 검사기는 자체 문자열만 읽습니다. `manage` `read:compression` 에 대해 `scopeMatches` 에 실패하는 이유와 `read` 액세스 토큰이 `PATCH /api/keys/{id}` 할 수 없는 이유를 포함하는 나란히 설명된 내용은 [Three range 네임스페이스](../frameworks/MCP-SERVER.md#three-scope-namespaces) 입니다.
 
-API 키는 `scopes` 배열을 가집니다 (`api_keys.scopes`에 JSON으로 저장되며, `src/lib/db/apiKeys.ts` 참조).
+API 키는 `scopes` 배열을 전달합니다( `api_keys.scopes` 에 JSON 로 저장됨, `src/lib/db/apiKeys.ts` 참조).
 
-### 관리 스코프
+### 관리 범위
 
-- `manage` / `admin` — `hasManageScope`. 관리 API 경로에 대한 베어러 액세스.
-- `mcp:connect`, `self:usage`, `self:account-quota`, 및 `policy:bypass-provider-quota`는 추가적인 정확 일치 스코프입니다. 이들은 `MANAGEMENT_API_KEY_SCOPES` 외부에 있습니다. `mcp:connect`는 `/api/mcp/` 비-루프백 carve-out만 엽니다.
+- `manage` / `admin` — `hasManageScope`. 관리 API 경로에 대한 베어러 액세스입니다.
+- `mcp:connect`, `self:usage`, `self:account-quota` 및 `policy:bypass-provider-quota` 는 추가 완전 일치 범위입니다. 그들은 `MANAGEMENT_API_KEY_SCOPES` 밖에 앉아 있습니다. `mcp:connect` `/api/mcp/` 비루프백 분할만 엽니다.
 
-### MCP 도구 스코프
+### MCP 도구 범위
 
-카탈로그 및 일치 규칙(동일한 문자열 또는 `*`로 끝나는 부여된 스코프): [MCP 도구 스코프](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `src/shared/constants/mcpScopes.ts`의 `MCP_SCOPE_LIST`는 전체 카탈로그가 아닌 원래의 타입 지정된 서브셋입니다. `resolveCallerScopeContext()`가 MCP 인증 정보, 요청 메타데이터 또는 `OMNIROUTE_MCP_SCOPES`에서 스코프를 해결한 후 `open-sse/mcp-server/scopeEnforcement.ts`에서 강제가 실행됩니다. `OMNIROUTE_MCP_ENFORCE_SCOPES=true`가 아닌 한 비활성화됩니다.
+카탈로그 및 일치 규칙(동일한 문자열 또는 `*` 로 끝나는 부여된 범위): [MCP 도구 범위](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `src/shared/constants/mcpScopes.ts` 의 `MCP_SCOPE_LIST` 는 전체 카탈로그가 아닌 원래 유형의 하위 집합입니다. `resolveCallerScopeContext()` MCP 인증 정보, 요청 메타데이터 또는 `OMNIROUTE_MCP_SCOPES` 에서 범위를 확인한 후 `open-sse/mcp-server/scopeEnforcement.ts` 에서 시행이 실행됩니다. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` 이를 전역적으로 활성화하지만(기본값 `false`), 플래그에 관계없이 API 키에 `manage`/`admin` 없는 HTTP/SSE 호출자( `open-sse/mcp-server/scopeEnforcement.ts` 의 `shouldForceScopeEnforcement()` 참조)에 대해서는 항상 적용됩니다.
 
-### 액세스 토큰 스코프
+### 액세스 토큰 범위
 
-`oma_live_…` 토큰에 대한 `read` / `write` / `admin`은 `scopeSatisfies`(`src/lib/accessTokens/scopes.ts`)에 의해 순위가 매겨집니다. 이 순위는 액세스 토큰 자격 증명에만 적용됩니다. [관리 인증](../guides/MANAGEMENT-AUTH.md)을 참조하십시오.
+`scopeSatisfies` (`src/lib/accessTokens/scopes.ts`)로 순위가 매겨진 `oma_live_…` 토큰의 `read` / `write` / `admin`. 이 순위는 액세스 토큰 자격 증명에만 적용됩니다. [관리 인증을](../guides/MANAGEMENT-AUTH.md) 참조하십시오.
 
 ## 인증 필요 토글
 
-`src/shared/utils/apiAuth.ts`의 `isAuthRequired()`는 요청에 대해 **어떤** 인증이라도 강제할지 결정합니다:
+`src/shared/utils/apiAuth.ts` 의 `isAuthRequired()` 여부를 결정합니다.** 어느** 요청에 대해 인증이 시행됩니다.
 
-- `settings.requireLogin === false` → 인증이 전역적으로 비활성화됩니다. 단, 항상 보호되는 계층([Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) 참조)과, 로그인이 켜져 있을 때와 같은 자격 증명이 필요한 자격 증명 발급 호출은 예외입니다. 동기화 토큰 발급, 모든 스코프의 CLI 액세스 토큰 발급, `manage`/`admin` 스코프 API 키 생성, 해당 스코프를 키에 부여하기, 그런 키를 재생성하거나 표시하기가 여기에 해당합니다(`src/lib/api/requireManagementAuth.ts`의 `requireCredentialForManagementScopedKey()`). 추론 전용 키는 계속 열려 있습니다.
-- 비밀번호가 설정되어 있지 않고 **동시에** `INITIAL_PASSWORD` 환경 변수도 없으면 → 부트스트랩 모드에서는 온보딩 마법사와 루프백 요청을 허용하지만, 외부 네트워크 요청은 여전히 자격 증명이 필요합니다.
-- 모든 DB 오류 → 닫힘(fail closed, 보안 기본값).
+- `settings.requireLogin === false` → 인증은 항상 보호되는 계층( [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) 참조)과 허용되는 자격 증명을 전달하는 호출을 제외하고 전역적으로 비활성화됩니다. 여기에는 로그인과 동일한 자격 증명이 필요합니다. 즉, 동기화 토큰 발급, 모든 범위에서 CLI 액세스 토큰 생성, `manage`/`admin` 범위로 API 키 생성, 해당 범위를 키에 부여 또는 이러한 키 재생성 또는 공개(`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`). 추론 전용 키는 열려 있습니다. 보호된 기능 플래그(`REQUIRE_API_KEY`, 기타 보안 플래그 및 [기능 플래그](../reference/FEATURE_FLAGS.md#rest-api) 에 나열된 SSRF / TLS / MCP 범위 / 샌드박스 플래그)를 작성하고 PII 마스킹 설정(`PUT /api/settings/pii`)을 저장하려면 계속 자격 증명이 필요합니다.
+- 비밀번호가 구성되지 않았습니다.** 그리고** no `INITIAL_PASSWORD` env var → bootstrap 모드는 온보딩 마법사 및 루프백 요청을 허용하지만 노출된 네트워크 요청에는 여전히 자격 증명이 필요합니다. 예외: 보호된 기능 플래그를 작성하고 PII 마스킹 설정(`PUT /api/settings/pii`)을 저장하려면 루프백에서도 자격 증명이 필요하므로 루프백 자체로는 충분하지 않습니다.
+- 모든 DB 오류 → 실패하여 닫히지 않습니다(기본적으로 보안).
 
-클라이언트 API 키 강제는 `process.env.REQUIRE_API_KEY`를 직접 읽는 대신 `src/shared/utils/featureFlags.ts`의 `isRequireApiKeyEnabled()`를 사용합니다. 이는 배포된 인스턴스에서 중요합니다. 대시보드 → Feature Flags에서 `REQUIRE_API_KEY`를 전환하면 DB 오버라이드가 저장되어 즉시 `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` 및 이 헬퍼를 공유하는 다른 클라이언트 API 인증 검사에 영향을 줍니다. 기능 플래그 저장소를 읽을 수 없으면 클라이언트 API 인증은 닫힘 상태가 되어 키를 요구합니다.
+클라이언트 API 키 적용은 직접 `process.env.REQUIRE_API_KEY` 읽기가 아닌 `src/shared/utils/featureFlags.ts` 의 `isRequireApiKeyEnabled()` 사용합니다. 이는 배포된 인스턴스에 중요합니다. 대시보드 → 기능 플래그에서 `REQUIRE_API_KEY` 전환하면 DB 재정의가 저장되고 `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` 및 이 도우미를 공유하는 기타 클라이언트 API 인증 검사에 즉시 영향을 미칩니다. 기능 플래그 저장소를 읽을 수 없는 경우 클라이언트 API 인증이 실패하고 키가 필요합니다.
 
 ## 호환성을 깨는 변경 사항 — v3.8.0
 

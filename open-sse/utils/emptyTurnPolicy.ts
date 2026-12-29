@@ -1,4 +1,5 @@
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { inheritDroppedRequestFields } from "./droppedRequestFields.ts";
 import { inheritTruncatedStreamPolicy } from "./truncatedStreamPolicy.ts";
 
 type NativeProtocol = "openai" | "claude" | "openai-responses";
@@ -7,7 +8,10 @@ type EmptyTurnExecution = {
   protocol: NativeProtocol;
   normalStop: boolean;
   messageStop: boolean;
+  /** Any content block was opened, thinking blocks included. */
   openedBlock: boolean;
+  /** A content block that is not a thinking block was opened. */
+  openedNonThinkingBlock: boolean;
   failed: boolean;
   eventCount: number;
   terminalType: string | null;
@@ -30,6 +34,10 @@ type EmptyTurnExecution = {
 // Internal response identities only: no header can grant this policy. The
 // execution boundary establishes origin; native bytes establish termination.
 const executions = new WeakMap<Response, EmptyTurnExecution>();
+// Locally synthesized complete replies (CLI bypass) never passed through a provider
+// execution, but OmniRoute itself produced the whole turn. Keep their trust keyed by
+// response identity so wrappers can carry it the same way as execution records.
+const syntheticTurnTrust = new WeakSet<Response>();
 const MAX_FRAME_CHARS = 1_048_576;
 
 // Azure resource endpoints documented by the official Foundry API.
@@ -51,12 +59,19 @@ function azureProtocol(actual: URL): NativeProtocol | null {
 function executionProtocol(response: Response, requestUrl: string): NativeProtocol | null {
   try {
     const actual = new URL(response.url || requestUrl);
+    // #19009: Codex's Responses-over-WebSocket transport reports the wss twin
+    // of its https endpoint (same host, path and native events). Only Codex
+    // has that transport, so only its entry accepts the wss form.
+    const websocket = actual.protocol === "wss:";
+    if (websocket) actual.protocol = "https:";
     if (actual.protocol !== "https:" || actual.username || actual.password) return null;
-    const azure = azureProtocol(actual);
+    const azure = websocket ? null : azureProtocol(actual);
     if (azure) return azure;
     // These are protocol-native endpoints already used by the executors. A
     // compatible node or overridden base URL does not inherit their policy.
-    for (const id of ["openai", "anthropic", "codex", "openrouter"]) {
+    for (const id of websocket
+      ? ["codex"]
+      : ["openai", "anthropic", "codex", "openrouter", "mistral"]) {
       const entry = getRegistryEntry(id);
       if (!entry?.baseUrl) continue;
       const expected = new URL(entry.baseUrl);
@@ -70,15 +85,58 @@ function executionProtocol(response: Response, requestUrl: string): NativeProtoc
   return null;
 }
 
-function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, unknown>) {
-  if (
-    data.type === "content_block_start" ||
-    (Array.isArray(data.content) && data.content.length > 0)
-  )
+// Anthropic reasons for "the turn ended on purpose", as opposed to "the turn was
+// cut off". `refusal` belongs here: the model declined to answer and closed the
+// stream itself, so the absence of output is intended rather than truncated. It is
+// not a successful completion, and nothing here hides that -- the response
+// translator turns the reason into `finish_reason: "content_filter"`, which is the
+// signal a caller acts on. Counting it as a failed attempt instead turned a
+// deliberate refusal into a 502, and a caller that retries a 502 retries a refusal
+// forever.
+//
+// `max_tokens` and `model_context_window_exceeded` are deliberately absent. Those
+// mean output was cut short, so the caller is owed a retry or a narrower request;
+// treating them as a normal end would silently hand back a truncated answer.
+const NORMAL_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
+
+function isThinkingClaudeBlock(block: unknown): boolean {
+  if (!block || typeof block !== "object") return false;
+  const type = (block as Record<string, unknown>).type;
+  return type === "thinking" || type === "redacted_thinking";
+}
+
+function isThinkingClaudeDelta(data: Record<string, unknown>): boolean {
+  const delta = data.delta as Record<string, unknown> | undefined;
+  const type = delta?.type;
+  return type === "thinking_delta" || type === "signature_delta";
+}
+
+/** Record which kinds of content block a Claude payload opened. */
+function observeClaudeBlocks(state: EmptyTurnExecution, data: Record<string, unknown>) {
+  const openedStreamBlock = data.type === "content_block_start";
+  const openedNonThinkingStreamBlock =
+    openedStreamBlock && !isThinkingClaudeBlock(data.content_block);
+  // A non-thinking delta proves a non-thinking block is streaming even when its
+  // payload is empty (e.g. an empty text_delta after a thinking block start),
+  // matching validateQuality.ts's content_block_delta tracking.
+  const openedNonThinkingDelta =
+    data.type === "content_block_delta" && !isThinkingClaudeDelta(data);
+  const openedMessageBlock = Array.isArray(data.content) && data.content.length > 0;
+  const openedNonThinkingMessageBlock =
+    Array.isArray(data.content) && data.content.some((block) => !isThinkingClaudeBlock(block));
+  if (openedStreamBlock || openedNonThinkingDelta || openedMessageBlock) {
     state.openedBlock = true;
+  }
+  if (openedNonThinkingStreamBlock || openedNonThinkingDelta || openedNonThinkingMessageBlock) {
+    state.openedNonThinkingBlock = true;
+  }
+}
+
+function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, unknown>) {
+  observeClaudeBlocks(state, data);
   const delta = data.delta as Record<string, unknown> | undefined;
   const reason = data.stop_reason ?? delta?.stop_reason;
-  if (reason === "end_turn" || reason === "stop_sequence") state.normalStop = true;
+  if (NORMAL_CLAUDE_STOP_REASONS.has(reason as string)) state.normalStop = true;
   if (typeof reason === "string") state.terminalStatus = safeStopReason(reason);
   if (data.type === "message_stop" || data.type === "message") {
     state.messageStop = true;
@@ -270,6 +328,7 @@ export function markEmptyTurnExecution(
     normalStop: false,
     messageStop: false,
     openedBlock: false,
+    openedNonThinkingBlock: false,
     failed: false,
     eventCount: 0,
     terminalType: null,
@@ -330,8 +389,32 @@ export function markEmptyTurnExecution(
   return observed;
 }
 
+/** Mark a locally synthesized, intentionally empty reply as a trusted turn. */
+export function markSyntheticEmptyTurnTrusted(response: Response): Response {
+  syntheticTurnTrust.add(response);
+  return response;
+}
+
 /** True only after an executed native protocol supplied its ordinary terminal. */
 export function hasTrustedEmptyTurn(response: Response): boolean {
+  if (syntheticTurnTrust.has(response)) return true;
+  const state = executions.get(response);
+  return (
+    !!state &&
+    !state.failed &&
+    state.normalStop &&
+    (state.protocol !== "claude" || (state.messageStop && !state.openedNonThinkingBlock))
+  );
+}
+
+/**
+ * Stricter than {@link hasTrustedEmptyTurn}: a native Claude turn may not have
+ * opened any content block, thinking blocks included. The stream readiness
+ * content probe uses this check so an opaque, text-less thinking block stays
+ * an empty_content failure (#16438) even while combo validation accepts an
+ * omitted thinking block that ends the turn normally (#24257).
+ */
+export function hasTrustedEmptyTurnWithoutBlocks(response: Response): boolean {
   const state = executions.get(response);
   return (
     !!state &&
@@ -369,7 +452,9 @@ export function getEmptyTurnDiagnostics(response: Response) {
  * chat.ts wrapper already routes through here, so both travel the same path to the combo.
  */
 export function inheritEmptyTurnPolicy(source: Response, target: Response): Response {
+  if (syntheticTurnTrust.has(source)) syntheticTurnTrust.add(target);
   const execution = executions.get(source);
   if (execution) executions.set(target, execution);
-  return inheritTruncatedStreamPolicy(source, target);
+  // The fields the executor dropped before a retry ride the same path to the response headers.
+  return inheritDroppedRequestFields(source, inheritTruncatedStreamPolicy(source, target));
 }

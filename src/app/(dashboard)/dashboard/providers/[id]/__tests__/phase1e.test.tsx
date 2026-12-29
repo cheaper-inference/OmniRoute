@@ -35,6 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     if (values) {
       return Object.entries(values).reduce((acc, [k, v]) => acc.replace(`{${k}}`, String(v)), key);
@@ -55,7 +56,7 @@ vi.mock("@/store/notificationStore", () => ({
 vi.mock("@/shared/components", async () => ({
   // KEA-7886: form adapters (Button/Input/Checkbox/Select/FilterPills) as DOM-faithful stubs
   ...(await import("../../../../../../../tests/helpers/sharedComponentStubs")).formStubs,
-  Badge: ({ children }: any) => <span>{children}</span>,
+  Badge: ({ children }: React.PropsWithChildren) => <span>{children}</span>,
 }));
 
 // ---------------------------------------------------------------------------
@@ -70,7 +71,7 @@ describe("providerPageHelpers — model-compat pure functions", () => {
     isHidden: true,
   };
   const customModels = [customRow];
-  const overrideModels: any[] = [];
+  const overrideModels: Parameters<typeof buildCompatMap>[0] = [];
 
   it("buildCompatMap produces a Map keyed by id", () => {
     const map = buildCompatMap(customModels);
@@ -102,6 +103,24 @@ describe("providerPageHelpers — model-compat pure functions", () => {
     const overrideMap = buildCompatMap(overrideModels);
     expect(effectiveNormalizeForProtocol("gpt-4o", "openai", customMap, overrideMap)).toBe(true);
     expect(effectiveNormalizeForProtocol("unknown", "openai", customMap, overrideMap)).toBe(false);
+  });
+
+  it("effectiveNormalizeForProtocol mirrors the mistral runtime default (#19338)", () => {
+    const empty = buildCompatMap([]);
+    // No flag anywhere: mistral normalizes by default, other providers do not.
+    expect(
+      effectiveNormalizeForProtocol("mistral-large-4", "openai", empty, empty, "mistral")
+    ).toBe(true);
+    expect(effectiveNormalizeForProtocol("gpt-4o", "openai", empty, empty, "openai")).toBe(false);
+    expect(effectiveNormalizeForProtocol("gpt-4o", "openai", empty, empty)).toBe(false);
+    // An explicit false (override or custom row) wins over the provider default.
+    const explicitOff = buildCompatMap([{ id: "mistral-large-4", normalizeToolCallId: false }]);
+    expect(
+      effectiveNormalizeForProtocol("mistral-large-4", "openai", empty, explicitOff, "mistral")
+    ).toBe(false);
+    expect(
+      effectiveNormalizeForProtocol("mistral-large-4", "openai", explicitOff, empty, "mistral")
+    ).toBe(false);
   });
 
   it("effectivePreserveForProtocol returns correct flag", () => {
@@ -190,6 +209,7 @@ describe("ModelRow — render smoke test", () => {
           model={{ id: "gpt-4o", name: "GPT-4o", source: "system", isHidden: false }}
           fullModel="openai/gpt-4o"
           provider="openai"
+          onCopy={vi.fn()}
           t={(k) => k}
           effectiveModelNormalize={() => false}
           effectiveModelPreserveDeveloper={() => true}
@@ -228,6 +248,7 @@ describe("PassthroughModelRow — render smoke test", () => {
         <PassthroughModelRow
           modelId="some-model"
           fullModel="openrouter/some-model"
+          provider="openrouter"
           t={(k) => k}
           onCopy={vi.fn()}
           effectiveModelNormalize={() => false}
@@ -371,7 +392,7 @@ describe("useModelCompatState — hook unit test via component wrapper", () => {
         isHidden: true,
       },
     ];
-    const modelCompatOverrides: any[] = [];
+    const modelCompatOverrides: Parameters<typeof useModelCompatState>[1] = [];
 
     // Capture results via a data-testid attribute on a span to avoid hook-mutation rules
     function TestWrapper() {

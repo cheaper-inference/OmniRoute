@@ -1,5 +1,5 @@
 "use client";
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import {
   DndContext,
   closestCenter,
@@ -75,6 +75,30 @@ export function ProviderSortContext({
     </DndContext>
   );
 }
+function useProviderDrag(id: string) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+  const style: CSSProperties = {
+    transform: CSS.Transform.toString(transform ? { ...transform, scaleX: 1, scaleY: 1 } : null),
+    transition,
+    position: "relative",
+    zIndex: isDragging ? 10 : undefined,
+  };
+  return {
+    setNodeRef,
+    isDragging,
+    style,
+    grip: { ref: setActivatorNodeRef, ...attributes, ...listeners },
+  };
+}
+
 export function SortableProviderRow({
   id,
   label,
@@ -87,38 +111,21 @@ export function SortableProviderRow({
   children: ReactNode;
 }) {
   const t = useTranslations("usage");
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id });
+  const { setNodeRef, isDragging, style, grip } = useProviderDrag(id);
   return (
     <section
       ref={setNodeRef}
       data-provider={id}
       data-dragging={isDragging || undefined}
       aria-label={label}
-      style={{
-        transform: CSS.Transform.toString(
-          transform ? { ...transform, scaleX: 1, scaleY: 1 } : null
-        ),
-        transition,
-        position: "relative",
-        zIndex: isDragging ? 10 : undefined,
-      }}
+      style={style}
       className={`min-w-0 border-b border-border/70 bg-surface px-[18px] py-[14px] last:border-b-0 ${isDragging ? "cursor-grabbing rounded-xl shadow-xl ring-1 ring-border" : ""}`}
     >
       <div className="mb-[10px] flex min-w-0 flex-wrap items-center gap-2">
         <Button
-          ref={setActivatorNodeRef}
           variant="ghost"
           size="icon-sm"
-          {...attributes}
-          {...listeners}
+          {...grip}
           data-drag-handle
           aria-label={t("healthDrag")}
           className="-ms-[6px] shrink-0 touch-none cursor-grab active:cursor-grabbing"
@@ -129,5 +136,49 @@ export function SortableProviderRow({
       </div>
       {children}
     </section>
+  );
+}
+/**
+ * Sortable wrapper for the Full layout's collapsible provider sections. The
+ * caller places `handle` inside its own header (a `<summary>`); clicks on the
+ * grip are swallowed so grabbing it never toggles the section.
+ */
+export function SortableProviderBlock({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: (handle: ReactNode) => ReactNode;
+}) {
+  const t = useTranslations("usage");
+  const { setNodeRef, isDragging, style, grip } = useProviderDrag(id);
+  const handle = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      {...grip}
+      data-drag-handle
+      aria-label={`${t("healthDrag")}: ${label}`}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      className="-ms-[6px] shrink-0 touch-none cursor-grab active:cursor-grabbing"
+    >
+      <Icon name="drag_indicator" size={15} />
+    </Button>
+  );
+  return (
+    <div
+      ref={setNodeRef}
+      data-provider={id}
+      data-dragging={isDragging || undefined}
+      style={style}
+      className={isDragging ? "rounded-lg shadow-xl" : undefined}
+    >
+      {children(handle)}
+    </div>
   );
 }

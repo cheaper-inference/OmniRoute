@@ -41,29 +41,29 @@ Zahtjev ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 ## Šta se bilježi
 
-Servis `usage.ts` bilježi **događaj potrošnje** za svaki zahtjev:
+Servis `usage.ts` bilježi **događaj korištenja** za svaki zahtjev:
 
 | Polje              | Tip     | Izvor                                                      |
 | ------------------ | ------- | ---------------------------------------------------------- |
-| `id`               | string  | UUID generisan prilikom bilježenja                         |
-| `apiKeyId`         | string  | API ključ koji je pokrenuo zahtjev                         |
+| `id`               | string  | UUID generisan pri bilježenju                              |
+| `apiKeyId`         | string  | API ključ kojim je pokrenut zahtjev                        |
 | `provider`         | string  | ID pružaoca (openai, anthropic itd.)                       |
 | `model`            | string  | ID modela (gpt-5, claude-opus-4-6 itd.)                    |
 | `comboId`          | string? | ID kombinacije ako je zahtjev usmjeren kroz kombinaciju    |
-| `promptTokens`     | number  | Iz odgovora nadređenog pružaoca                            |
-| `completionTokens` | number  | Iz odgovora nadređenog pružaoca                            |
+| `promptTokens`     | number  | Iz odgovora izvornog pružaoca                              |
+| `completionTokens` | number  | Iz odgovora izvornog pružaoca                              |
 | `cachedTokens`     | number  | Tokeni pronađeni u kešu (Anthropic keširanje upita itd.)   |
-| `totalTokens`      | number  | upit + odgovor                                             |
+| `totalTokens`      | number  | upit + dovršetak                                           |
 | `costUsd`          | number  | Izračunato na osnovu podataka o cijenama                   |
 | `latencyMs`        | number  | Ukupno trajanje zahtjeva                                   |
 | `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
-| `errorClass`       | string? | Klasa greške ako status != success                         |
+| `errorClass`       | string? | Klasa greške ako status nije success                       |
 | `timestamp`        | string  | ISO 8601 UTC                                               |
-| `metadata`         | object  | Prilagođeni podaci koje je dodao dodatak                   |
+| `metadata`         | object  | Prilagođeni podaci koje ubacuje dodatak                    |
 
 ### Odakle dolaze tokeni
 
-Tokeni se izdvajaju iz odgovora nadređenog pružaoca u **rukovaocu odgovora**:
+Tokeni se izdvajaju iz odgovora izvornog pružaoca u **obrađivaču odgovora**:
 
 ```ts
 // Iz open-sse/handlers/chatCore.ts
@@ -75,15 +75,45 @@ const usage = response.usage || {
 };
 ```
 
-Za pružaoce koji ne vraćaju podatke o potrošnji (neki pružaoci koji koriste web-kolačiće), OmniRoute **procjenjuje** broj tokena koristeći heuristiku `~4 znaka po tokenu` (pogledajte `open-sse/services/autoCombo/pipelineRouter.ts`).
+Za pružaoce koji ne vraćaju podatke o korištenju (neki pružaoci koji koriste web kolačiće), OmniRoute **procjenjuje** tokene koristeći heuristiku `~4 chars per token` (pogledajte `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Keširani tokeni
 
-OmniRoute prati `cached_tokens` odvojeno od `prompt_tokens` zato što:
+OmniRoute prati `cached_tokens` odvojeno od `prompt_tokens` jer:
 
-- Anthropic keširanje upita naplaćuje keširane tokene po sniženoj cijeni (10% normalne cijene)
-- Neki pružaoci vraćaju `cache_read_input_tokens`, čiju cijenu treba obračunavati drugačije
+- Anthropic keširanje upita naplaćuje keširane tokene po sniženoj cijeni (10% uobičajene)
+- Neki pružaoci vraćaju `cache_read_input_tokens`, za koje treba obračunati drugačiju cijenu
 - Analitika može prikazati **stopu pogodaka keša** = `cached_tokens / prompt_tokens`
+
+### Dijagnostika kategorija upisa u keš
+
+Panel stanja keša upita na kontrolnoj ploči analitike razlikuje upise u keš
+s trajanjem od 5 minuta i 1 sata koje prijavljuje pružalac. Anthropicovi podaci
+`usage.cache_creation.ephemeral_5m_input_tokens` i
+`usage.cache_creation.ephemeral_1h_input_tokens` zadržavaju se tokom pretvaranja podataka o korištenju
+za odgovore sa strimingom i bez njega te se pohranjuju sa sažecima dnevnika poziva. Ukupan
+zbir upisa u keš ne dodaje se tim kategorijama drugi put.
+
+Pozivi koji imaju samo zbirni brojač upisa, uključujući starije zapise, imaju nepoznatu
+kategoriju. Kod djelimične raspodjele neraspoređeni ostatak ostaje nepoznat; nevažeći ili
+proturječni brojači se označavaju umjesto da im se prešutno dodijeli TTL. Oznake
+TTL-a na strani zahtjeva nisu dokaz naplaćene kategorije.
+
+Procjena upisa na panelu, izražena kao ekvivalent API troška, obuhvata samo prijavljene kategorije s poznatim cijenama, a ne
+cijeli zahtjev. Za izvorne cijene modela Claude/Anthropic koristi 1,25 puta
+ulaznu cijenu za upise s trajanjem od 5 minuta i dvostruku ulaznu cijenu za upise s trajanjem od 1 sata. Ako cijena
+nedostaje, označava se kao nedostupna, a ne kao nula. Cijene se bilježe pri evidentiranju svakog novog poziva;
+cijene historijskih zapisa ne obračunavaju se ponovo. Pretplatnički računi stoga mogu imati
+procjenu ekvivalentnog API troška bez nastanka tog iznosa kao novčanog troška ili potrošnje
+pretplatničke kvote. Postojeći obračuni kvota, budžeta i troškova prema tačnim podacima pružaoca ostaju nepromijenjeni.
+
+Ova dijagnostika koristi postojeći sažetak stanja keša s ograničenim obuhvatom i postojeća pravila
+čuvanja dnevnika poziva. Ne mijenja zadane TTL vrijednosti zahtjeva, usmjeravanje ni odabir računa.
+Bilježenje TTL-a koji je klijent zatražio naspram efektivnog izlaznog TTL-a na tački slanja
+pružaocu odgođeno je; ovaj panel prikazuje kategorije iz potvrda, a ne efektivni izlazni TTL.
+
+Implementacija: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts` i `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -122,33 +152,33 @@ Za modele bez podataka o cijenama, OmniRoute koristi **procjenu troškova** na o
 
 ---
 
-## Agregiranje prema rasponu datuma
+## Agregacija datumskog raspona
 
-Modul `usageAnalytics.ts` izračunava kontrolne elemente nadzorne ploče iz neobrađenih podataka o korištenju. Podržava 7 vremenskih raspona:
+Modul `usageAnalytics.ts` izračunava widgete kontrolne table iz sirovih podataka o upotrebi. Podržava 7 vremenskih raspona:
 
-| Raspon   | Period                            | Slučaj upotrebe                            |
-| -------- | --------------------------------- | ------------------------------------------ |
-| `1d`     | Posljednja 24 sata                | Otkrivanje naglih satnih porasta troškova  |
-| `7d`     | Posljednjih 7 dana                | Sedmični pregled                           |
-| `30d`    | Posljednjih 30 dana               | Mjesečni obračun                           |
-| `90d`    | Posljednjih 90 dana               | Tromjesečna analiza                        |
-| `ytd`    | Od 1. januara tekuće godine       | Praćenje godišnjeg budžeta                 |
-| `all`    | Cjelokupni period                 | Statistika za cjelokupni period korištenja |
-| `custom` | Korisnički definiran početak/kraj | Revizije, ad hoc upiti                     |
+| Domet    | Prozor                          | Slučaj upotrebe                  |
+| -------- | ------------------------------- | -------------------------------- |
+| `1d`     | Zadnja 24 sata                  | Detekcija skoka troškova po satu |
+| `7d`     | Poslednjih 7 dana               | Sedmični pregled                 |
+| `30d`    | Poslednjih 30 dana              | Mjesečni obračun                 |
+| `90d`    | Poslednjih 90 dana              | Kvartalna analiza                |
+| `ytd`    | Od 1. januara tekuće godine     | Praćenje godišnjeg budžeta       |
+| `all`    | Sve vreme                       | Životna statistika               |
+| `custom` | Korisnički definirana start/end | Revizije, ad-hoc upiti           |
 
-### Izračunati kontrolni elementi nadzorne ploče
+### Izračunati widgeti na kontrolnoj tabli
 
-Za bilo koji raspon datuma, analitički sloj izračunava:
+Za bilo koji raspon datuma, sloj analize izračunava:
 
-| Kontrolni element               | Opis                                                                  |
-| ------------------------------- | --------------------------------------------------------------------- |
-| **Kartice sa sažetkom**         | Ukupan broj zahtjeva, ukupni trošak, ukupni tokeni, stopa uspješnosti |
-| **Grafikon dnevnog trenda**     | Trošak + tokeni po danu, složeno prema modelu                         |
-| **Toplotna mapa aktivnosti**    | Mreža sat-u-danu × dan-u-sedmici, boja = broj zahtjeva                |
-| **Pregled po modelima**         | Kružni grafikon troškova po modelu                                    |
-| **Pregled po pružaocima**       | Stubičasti grafikon zahtjeva po pružaocu                              |
-| **Najkorišteniji API ključevi** | Tabela 10 najkorištenijih ključeva prema trošku                       |
-| **Analiza grešaka**             | Stopa grešaka tokom vremena, najčešće klase grešaka                   |
+| Widget                       | Opis                                                               |
+| ---------------------------- | ------------------------------------------------------------------ |
+| **Kartice sa sažetkom**      | Ukupni zahtjevi, ukupni troškovi, ukupni tokeni, stopa uspješnosti |
+| **Dnevni grafikon trenda**   | Cijena + tokena po danu, složena po modelu                         |
+| **Toplotna mapa aktivnosti** | Sat u danu × mreža dana u sedmici, boja = broja zahtjeva           |
+| **Raspad modela**            | Tortni grafikon troškova po modelu                                 |
+| **Slom provajdera**          | Bar grafikon zahtjeva po provajderu                                |
+| **Vrhunski API ključevi**    | Tabela top 10 ključeva po cijeni                                   |
+| **Analiza grešaka**          | Stopa grešaka tokom vremena, najveće klase grešaka                 |
 
 ### Programski pristup
 
@@ -156,73 +186,104 @@ Za bilo koji raspon datuma, analitički sloj izračunava:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // zapisi historije korištenja
-  "7d",                 // vremenski raspon: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // mapa veza pružalaca (connectionId → naziv računa)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // opcionalno: za raspon "custom"
-    endDate: "2025-06-01",   // opcionalno: za raspon "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centi)
-console.log(analytics.byModel[0]);           // { model, trošak, zahtjevi, tokeni upita, tokeni završetka }
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
+console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Primjena kvota
+## Quota Enforcement
 
-Kvota po API ključu primjenjuje se na dva mjesta:
+Per-API-key quota is enforced in two places:
 
-1. **Meko ograničenje** (`quotaWarnAt`): upozorenje na kontrolnoj ploči kada korištenje premaši prag
-2. **Čvrsto ograničenje** (`quotaLimit`): zahtjev se odbija s HTTP statusom 429 kada se ograničenje premaši
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiguracija
+### Configuration
 
 ```ts
-// Po API ključu
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — prikaži upozorenje
-  quotaLimit: 10_00,    // $10.00 — potpuno zaustavljanje
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Tok primjene
+### Tok izvršenja
 
 ```
-Zahtjev ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Unutar ograničenja?  ──▶ dozvoli
+              ├── Within limit?  ──▶ allow
               │
-              └── Prekoračeno ograničenje?  ──▶ 429 Previše zahtjeva
-                                                 sa zaglavljem Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Snimci kvota
+### Quota Snapshots
 
-Tabela `quotaSnapshots` pohranjuje **historijsko stanje kvota** za analizu trendova:
+`quotaSnapshots` stone prodavnice** istorijsko stanje kvote** za analizu trenda:
 
 | Polje | Opis |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Ključ koji se prati |
-| `window` | "day" | "week" | "month" |
-| `used` | Trošak iskorišten u ovom periodu (centi) |
+| `apiKeyId` | Ključ se prati |
+| `window` | "dan" | "sedmica" | "mjesec" |
+| `used` | Trošak korišten u ovom prozoru (centi) |
 | `limit` | Ograničenje (centi) |
-| `resetAt` | Vrijeme resetovanja perioda |
-| `createdAt` | Vrijeme pravljenja snimka |
+| `resetAt` | Kada se prozor resetira |
+| `createdAt` | Kada je snimak napravljen |
 
-Snimci se prave **pri svakom zahtjevu** čiji je trošak > 0 i koriste se za:
+Snimci su napravljeni** na svaki zahtev** koji koristi > 0 trošak, a koristi se za:
 
-- Prikaz trake napretka kvote na kontrolnoj ploči
-- Prikaz grafikona trendova kvote za 30 dana
-- Aktiviranje upozorenja kada se korištenje približi ograničenju
+- Renderirajte traku napretka kvote na kontrolnoj tabli
+- Prikažite 30-dnevne grafikone trenda kvote
+- Aktivirajte upozorenja kada se upotreba približi granici
+
+---
+
+## SenseNova Token Plan kvota
+
+Stanje plana SenseNova tokena je izloženo samo od strane SenseNova konzole, koja odbija ključ za zaključivanje API. Da bi ga pročitao, OmniRoute treba token za osvježavanje iz prijave na konzolu (`signin.sensecore.cn`) pohranjenog na vezi. Bez njega se ne prikazuje kvota za vezu.
+
+**Koje veze:** ugrađeni `sensenova` provajder i prilagođene veze kompatibilne sa OpenAI ili Anthropic čiji je `providerSpecificData.baseUrl` host `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Pohranjivanje tokena:** ne postoji polje za kontrolnu tablu. Zapišite ga preko provajderske veze API, koja zahtijeva auth upravljanja ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) i spaja `providerSpecificData` s već pohranjenim ključevima:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` i `sensenovaAccessToken` su navedeni u `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), tako da su šifrirani u mirovanju i uklonjeni iz API odgovora dobavljača.
+
+**Šta se dalje dešava** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Čitač kvote mijenja token za osvježavanje na `https://signin.sensecore.cn/oauth2/token` za token za pristup konzoli (oko 3 sata, ili `expires_in` koji konzola vraća) i upisuje rotirane `sensenovaRefreshToken`, `sensenovaAccessToken` i `sensenovaAccessTokenExpiresAt` natrag u vezu.
+- Konzola rotira token za osvježavanje na svakoj razmjeni i poništava prethodni, tako da nemojte pohranjivati isti token na dvije veze ili dvije OmniRoute instance.
+- Ravnoteža dolazi od `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; podrazumevani skup naloga je prijavljen kao dva prozora, `5h` i `7d`.
+
+---
+
+## OpenAdapter plan kvota
+
+OpenAdapter veze pokazuju svoju kvotu plana u** Ograničenja za korištenje → dobavljača** , čitati iz `https://api.openadapter.in/v1/usage` sa istim API ključem kao chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter prijavljuje procente, a ne brojanje zahtjeva, za četiri prozora: 5-satni, dnevni, sedmični i mjesečni. Dnevni prozor je samo prikazan i nikada ne uzima u obzir rutiranje. Veza sa prilagođenom bazom URL na drugom hostu ne pokazuje kvotu, jer se njen ključ nikada ne šalje OpenAdapter.
 
 ---
 
 ## REST API
 
-### Prikaz zapisa o korištenju
+### Navedite evidenciju upotrebe
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -254,7 +315,7 @@ Odgovor:
 }
 ```
 
-### Dohvatanje sažetka analitike
+### Preuzmite sažetak analitike
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -273,12 +334,7 @@ Odgovor:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -287,26 +343,26 @@ Odgovor:
 }
 ```
 
-### Upit analitike korištenja
+### Analiza upotrebe upita
 
-Podacima o korištenju pristupa se putem kontrolne ploče ili MCP alata, a ne putem direktnih REST krajnjih tačaka za izvoz. Dostupna analitika:
+Podacima o upotrebi pristupa se preko kontrolne table ili MCP alata, a ne direktnih krajnjih tačaka za izvoz REST. Dostupna analitika:
 
-- **`/api/usage/analytics`** — agregirane metrike korištenja (grupisanje prema modelu, pružaocu usluge, ključu)
-- **`/api/usage/quota`** — trenutno stanje kvote po API ključu
-- **`/api/usage/history`** — zapisnici historije zahtjeva
+- **`/api/usage/analytics`** — agregirana metrika upotrebe (grupa po modelu, provajderu, ključu)
+- **`/api/usage/quota`** — trenutni status kvote po API ključu
+- **`/api/usage/history`** — evidencije historije zahtjeva
 
 ---
 
-## MCP alati
+## MCP Tools
 
-Dva MCP alata izlažu podatke o korištenju agentima (pogledajte `open-sse/mcp-server/tools/`):
+Dva MCP alata izlažu podatke o upotrebi agentima (pogledajte `open-sse/mcp-server/tools/`):
 
-| Alat                    | Opis                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `omniroute_cost_report` | Generiše izvještaj o troškovima po ključu za zadani period |
-| `omniroute_check_quota` | Vraća trenutno stanje kvote za API ključ                   |
+| Alat                    | Opis                                                     |
+| ----------------------- | -------------------------------------------------------- |
+| `omniroute_cost_report` | Generira izvještaj o troškovima po ključu za dati period |
+| `omniroute_check_quota` | Vraća trenutni status kvote za API ključ                 |
 
-Primjer pozivanja od strane agenta:
+Primjer pozivanja agenta:
 
 ```json
 {
@@ -319,31 +375,34 @@ Primjer pozivanja od strane agenta:
 
 ## Zadržavanje i čišćenje
 
-Podaci o korištenju rastu za ~1-10KB po zahtjevu. Pri velikom obimu to može biti značajno.
+Podaci o upotrebi rastu ~ 1-10 KB po zahtjevu. U skali, to može biti značajno.
 
 ### Postavke zadržavanja
 
-Zadržavanje historije korištenja konfigurira se putem postavki baze podataka u korisničkom interfejsu ili putem `/api/settings/database`.
+Zadržavanje historije korištenja se konfigurira putem postavki baze podataka u UI ili putem `/api/settings/database`.
 
-Historija korištenja se prema zadanim postavkama čuva **90 dana**.
+Podrazumevano, historija korištenja se zadržava za** 90 dana** .
+
+Snimci kvote provajdera se zasebno pregledavaju, sa ugrađenim prekidom od 90 dana. Sačuvana vrijednost ga zamjenjuje:** Snimci kvote (dani)** u postavkama baze podataka prihvata od 1 do 365, a `retention.quotaSnapshots` u API prihvata od 1 do 3650. Svako spremanje na toj kontrolnoj stranici također pohranjuje vrijednost prikazanu u polju.
 
 ### Čišćenje
 
-Stare zapise čisti `src/lib/db/cleanup.ts`:
+`src/lib/db/cleanup.ts` čisti stare zapise:
 
-- Pokreće ih pozadinski cron proces
-- Briše zapise iz `usage_history` koji su stariji od konfigurirane postavke zadržavanja `usageHistory`
+- Pokreće pozadinski cron proces
+- Briše zapise iz `usage_history` starije od konfigurirane postavke zadržavanja `usageHistory`
+- Održava redove. Nedjeljno ograničenje USD ili input/output token ograničenje se i dalje računa, čak i kada je postavka zadržavanja kraća od prozora tog ograničenja
 
-### Procjena prostora za pohranu
+### Storage Estimation
 
-| Stopa zahtjeva       | Pohrana za 30 dana | Pohrana za 90 dana |
-| -------------------- | ------------------ | ------------------ |
-| 100 zahtjeva/dan     | ~3MB               | ~9MB               |
-| 1,000 zahtjeva/dan   | ~30MB              | ~90MB              |
-| 10,000 zahtjeva/dan  | ~300MB             | ~900MB             |
-| 100,000 zahtjeva/dan | ~3GB               | ~9GB               |
+| Stopa zahtjeva  | 30-dnevno skladištenje | 90-dnevno skladištenje |
+| --------------- | ---------------------- | ---------------------- |
+| 100 req/day     | ~ 3MB                  | ~ 9MB                  |
+| 1,000 req/day   | ~ 30MB                 | ~ 90MB                 |
+| 10,000 req/day  | ~ 300MB                | ~ 900MB                |
+| 100,000 req/day | ~ 3GB                  | ~ 9GB                  |
 
-Za veoma veliki promet razmotrite:
+Za veoma visok promet, uzmite u obzir:
 
 - Smanjenje perioda zadržavanja putem postavki baze podataka
 - Korištenje `aggregated_metrics` umjesto neobrađenih zapisa (samo za analitiku)
@@ -352,32 +411,32 @@ Za veoma veliki promet razmotrite:
 
 ## Savjeti za optimizaciju troškova
 
-### 1. Koristite odgovarajući model
+### 1. Koristite pravi model
 
 ```bash
-# Brzi odgovor — koristite jeftin + brz model
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Složen zadatak — koristite kvalitetan model
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Omogućite keširanje
 
-Anthropic keširanje promptova omogućava uštedu od **90% za ponovljeni kontekst**:
+Anthropic prompt keširanje spremanja** 90% u ponovljenom kontekstu** :
 
 ```ts
-// Keširanje je automatsko — samo uključite isti veliki sistemski prompt
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Automatski će biti keširano
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Koristite kompresiju
 
-RTK + Caveman kompresija omogućava uštedu od **15-95% u sesijama s intenzivnim korištenjem alata**:
+RTK + Caveman kompresija čuva** 15-95% na sesije s teškim alatima** :
 
 ```ts
 const config = {
@@ -390,15 +449,15 @@ const config = {
 
 ### 4. Postavite kvote po ključu
 
-Uvijek postavite `quotaLimit` kako biste spriječili nekontrolirane troškove:
+Uvijek postavite `quotaLimit` kako biste spriječili nepotrebne troškove:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Ograničenje od $10 mjesečno
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Provjerite najveće potrošače
+### 5. Revizija najvećih potrošača
 
-Koristite kontrolnu ploču ili **`/api/usage/analytics`** za grupiranje prema API ključu i sortiranje prema trošku:
+Koristite kontrolnu tablu ili**`/api/usage/analytics`** grupirati po API ključu i sortirati po cijeni:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -408,30 +467,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Rješavanje problema
 
-### "Trošak je veći od očekivanog"
+### "Cijena je veća od očekivane"
 
-1. Provjerite **`/api/usage/analytics?groupBy=model`** — pronađite skupi model
-2. Provjerite **`/api/usage/analytics?groupBy=apiKey`** — pronađite velikog potrošača
+1. Provjeri**`/api/usage/analytics?groupBy=model`** — pronađite skupi model
+2. Provjeri**`/api/usage/analytics?groupBy=apiKey`** — pronaći teškog potrošača
 3. Provjerite jesu li podaci o cijenama ažurirani: `POST /api/pricing/sync`
 
-### "Zapisi nedostaju"
+### "Nedostaju zapisi"
 
-- Provjerite postavke zadržavanja baze podataka u Kontrolna ploča → Baza podataka → Čišćenje — periodični zadatak čišćenja briše stare zapise (`src/lib/db/cleanup.ts`)
-- Provjerite postoje li greške u `src/lib/db/usage*.ts` — greške pri upisu u bazu podataka se bilježe, ali se ne prikazuju
-- Provjerite je li zahtjev zaista stigao do `chatCore` — provjerite kombinirano usmjeravanje
+- Provjerite postavke zadržavanja DB pod Nadzorna ploča → Database → Cleanup — stari zapisi se brišu periodičnim zadatkom čišćenja (`src/lib/db/cleanup.ts`)
+- Provjerite ima li grešaka u `src/lib/db/usage*.ts` — DB neuspjesi pisanja se evidentiraju, ali se ne pojavljuju
+- Potvrdite da je zahtjev stvarno stigao `chatCore` — provjerite kombinirano rutiranje
 
 ### "Kvota se ne primjenjuje"
 
-- Provjerite postavku `quotaLimit` ključa
+- Provjerite `quotaLimit` postavku ključa
 - Provjerite je li `quotaWindow` ispravno postavljen
-- Potražite zapise `quotaSnapshots` — trebali bi se kreirati pri svakom zahtjevu
+- Potražite `quotaSnapshots` zapise — oni bi trebali biti kreirani na svaki zahtjev
 
 ---
 
-## Također pogledajte
+## Vidi također
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Shema tabela korištenja
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — varijable okruženja za sinhronizaciju cijena
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Shema za tablice upotrebe
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
 - [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kako `auto/fast`, `auto/cheap` smanjuju troškove
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Potpuna referenca za `/api/usage/*`
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Puna `/api/usage/*` referenca
 - Izvor: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

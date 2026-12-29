@@ -1,10 +1,12 @@
 import type { LegacyModel as ModelV2 } from "../legacy-model.js";
-import { normaliseFreeLabel } from "./naming.js";
+import { buildModelDisplayName } from "./naming.js";
 
 export interface OmniRouteRawModelEntry {
   id: string;
   object?: string;
   owned_by?: string;
+  /** Human-readable combo name from `/v1/models` (display-only). */
+  display_name?: string;
   root?: string | null;
   parent?: string | null;
   context_length?: number;
@@ -259,6 +261,10 @@ export function resolveApiBlockV2(
  *  11. `limit.input` is OPTIONAL on ModelV2 (the `?` modifier). We only
  *      emit it when OmniRoute supplies `max_input_tokens` — keeps the
  *      shape clean for combo entries that only carry context_length.
+ *  12. `limit.output` is REQUIRED by the host Model.Info contract. When
+ *      OmniRoute omits `max_output_tokens`, publish `0` (the v1 plugin
+ *      did the same) instead of dropping the key: the host rejects the
+ *      whole `/api/model` payload when the key is missing.
  */
 export function mapRawModelToModelV2(
   raw: OmniRouteRawModelEntry,
@@ -292,11 +298,13 @@ export function mapRawModelToModelV2(
     // `providerId` so credentials resolve as `(omniroute, model)`.
     id: raw.id.includes("/") || raw.owned_by === "combo" ? raw.id : `${ctx.providerId}/${raw.id}`,
     /**
-     * Display name. Falls back to raw.id when no enrichment is available;
-     * the caller overlays `/api/pricing/models` data via enrichment when
-     * the enrichment feature is enabled.
+     * Display name. Falls back to the raw gateway id through the compact
+     * naming rule when no enrichment is available.
      */
-    name: normaliseFreeLabel(raw.id),
+    name: buildModelDisplayName({
+      rawId: raw.id,
+      providerDisplayName: raw.id.includes("/") ? undefined : ctx.providerId,
+    }),
     capabilities: {
       temperature: caps.temperature ?? true,
       reasoning: Boolean(caps.reasoning || caps.thinking),

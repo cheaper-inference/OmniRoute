@@ -14,9 +14,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { hasQoderToken } from "../../src/app/api/providers/[id]/test/cliRuntimeProviderMap.ts";
 
 const ROUTE_FILE = path.resolve("src/app/api/providers/[id]/test/route.ts");
-
 test("#2247 — route.ts exposes Qoder PAT disambiguation message", () => {
   const source = fs.readFileSync(ROUTE_FILE, "utf8");
 
@@ -29,13 +29,22 @@ test("#2247 — route.ts exposes Qoder PAT disambiguation message", () => {
 });
 
 test("#2247 — hasQoderToken helper detects connection-level apiKey", () => {
-  const source = fs.readFileSync(ROUTE_FILE, "utf8");
-  // Helper must be exported as a function so the dis-ambiguation branch
-  // resolves the token presence correctly.
-  assert.match(source, /function hasQoderToken\(connection: any\): boolean/);
-  // It checks both apiKey and providerSpecificData.{personalAccessToken,pat,accessToken}
-  assert.match(source, /connection\?\.apiKey/);
-  assert.match(source, /personalAccessToken/);
+  assert.equal(hasQoderToken({ apiKey: "fixture" }), true);
+  assert.equal(hasQoderToken({ apiKey: "  " }), false);
+  assert.equal(hasQoderToken(null), false);
+  assert.equal(hasQoderToken(undefined), false);
+  assert.match(
+    fs.readFileSync(ROUTE_FILE, "utf8"),
+    /import \{[^}]*hasQoderToken[^}]*\} from "\.\/cliRuntimeProviderMap"/
+  );
+});
+
+test("Qoder metadata accepts only nonblank strings in the supported fields", () => {
+  for (const field of ["personalAccessToken", "pat", "accessToken"]) {
+    assert.equal(hasQoderToken({ providerSpecificData: { [field]: "fixture" } }), true);
+    assert.equal(hasQoderToken({ providerSpecificData: { [field]: " " } }), false);
+    assert.equal(hasQoderToken({ providerSpecificData: { [field]: 42 } }), false);
+  }
 });
 
 test("#2247 — disambiguated branch is gated on Qoder + non-apikey + token present", () => {

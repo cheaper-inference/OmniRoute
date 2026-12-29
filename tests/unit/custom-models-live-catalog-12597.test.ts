@@ -81,6 +81,20 @@ test("#12597 reconcile must not exclude a provider for a picker-only model", asy
   assert.deepEqual(excludedProviders, []);
 });
 
+test("reconcile preserves literal slash IDs and recognizes this provider's explicit prefix", async () => {
+  await addCustomModel(PROVIDER, PICKER_MODEL, "DeepSeek R1 via picker");
+  for (const requested of [PICKER_MODEL, `github/${PICKER_MODEL}`, `gh/${PICKER_MODEL}`]) {
+    const result = await reconcileProvidersWithActiveSyncedCatalog([PROVIDER], requested);
+    assert.deepEqual(result.providers, [PROVIDER], requested);
+    assert.deepEqual(result.excludedProviders, [], requested);
+  }
+  const unrelated = await reconcileProvidersWithActiveSyncedCatalog(
+    [PROVIDER],
+    `cursor/${PICKER_MODEL}`
+  );
+  assert.deepEqual(unrelated.excludedProviders, [PROVIDER]);
+});
+
 test("#12597 getActiveProvidersWithSyncedModel finds a picker-only model", async () => {
   await addCustomModel(PROVIDER, PICKER_MODEL, "DeepSeek R1 via picker");
 
@@ -133,4 +147,22 @@ test("#12597 without a custom row the picker id is still absent (lock the old co
   );
   assert.deepEqual(excludedProviders, [PROVIDER]);
   assert.deepEqual(await getActiveProvidersWithSyncedModel(PICKER_MODEL), []);
+});
+
+test("reconcile reads each provider catalog once through a shared cache", async () => {
+  type Catalog = Awaited<ReturnType<typeof getActiveSyncedCatalog>>;
+  const cache = new Map<string, Promise<Catalog>>([
+    ["openai", Promise.resolve({ authoritative: true, models: [{ id: "gpt-4o" }] } as Catalog)],
+  ]);
+
+  const first = await reconcileProvidersWithActiveSyncedCatalog(["openai"], "gpt-retired-9", cache);
+  const second = await reconcileProvidersWithActiveSyncedCatalog(
+    ["openai"],
+    "gpt-retired-9",
+    cache
+  );
+
+  assert.deepEqual(first.excludedProviders, ["openai"]);
+  assert.deepEqual(second.excludedProviders, ["openai"]);
+  assert.equal(cache.size, 1);
 });

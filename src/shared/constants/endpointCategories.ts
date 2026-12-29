@@ -19,6 +19,12 @@ export interface EndpointCategory {
 
 export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
   {
+    id: "fal",
+    label: "Fal Native",
+    description: "Schema-validated fal model execution and job management",
+    prefixes: ["/v1/fal"],
+  },
+  {
     id: "chat",
     label: "Chat / Messages",
     description: "Chat completions, text completions, messages, and responses",
@@ -57,8 +63,8 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
   {
     id: "video",
     label: "Video",
-    description: "Video generation",
-    prefixes: ["/v1/videos"],
+    description: "Video generation and retained Video Bridge frame access",
+    prefixes: ["/v1/videos", "/v1/video-bridge/drilldown"],
   },
   {
     id: "music",
@@ -75,8 +81,8 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
   {
     id: "decisions",
     label: "Decisions",
-    description: "System One typed decisions (Jev)",
-    prefixes: ["/v1/systemone"],
+    description: "Typed decisions: System One (Jev) and native OpenAI Decisions",
+    prefixes: ["/v1/systemone", "/v1/decisions"],
   },
   {
     id: "models",
@@ -136,6 +142,9 @@ const SORTED_PREFIXES: readonly { prefix: string; categoryId: string }[] =
  * Returns `null` if the path doesn't match any category (e.g. management routes).
  */
 export function resolveEndpointCategory(pathname: string): string | null {
+  // Voice management. `[provider]` is a dynamic segment, so match any spelling of it.
+  if (/^\/v1\/providers\/[^/]+\/voices(\/|$)/.test(pathname)) return "audio";
+
   for (const { prefix, categoryId } of SORTED_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(prefix + "/")) {
       return categoryId;

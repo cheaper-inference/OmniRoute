@@ -16,6 +16,12 @@ export type WebSessionCredentialRequirement =
        */
       hintKey?: string;
       hintFallback?: string;
+      /**
+       * Optional setup prerequisite surfaced before the credential steps, e.g. a
+       * browser that must run on the OmniRoute host rather than the user's machine.
+       */
+      prerequisiteKey?: string;
+      prerequisiteFallback?: string;
       /** Provider-specific replacement for the generic four-step DevTools guide. */
       guideSteps?: readonly string[];
       guideNote?: string;
@@ -46,10 +52,16 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   },
   "chatgpt-web-codex": {
     kind: "cookie",
-    credentialName: "ChatGPT Cookie header (full)",
+    credentialName: "__Secure-next-auth.session-token",
     placeholder: "__Secure-next-auth.session-token=...; cf_clearance=...",
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie", "sessionToken", "session-token", "__Secure-next-auth.session-token"],
+    prerequisiteKey: "chatgptWebCodexBrowserPrerequisite",
+    prerequisiteFallback:
+      "ChatGPT Web (Codex) verifies the connection in Chrome or Chromium running on the machine that hosts OmniRoute. On a local install, sign in on the same machine and validate from the local dashboard. On a remotely hosted server, being signed in to ChatGPT in your local browser does not give the server a browser, and a remote dashboard session cannot launch a host browser: either validate from the local dashboard on the OmniRoute machine using its Chrome/Chromium (with a display or Xvfb), or configure a private CDP endpoint with CHATGPT_WEB_CODEX_CDP_URL (for example the bundled Docker browser sidecar) so remote validation can attach to that browser. Keep CDP on loopback or a private network and never expose a debugging port publicly. This is a setup prerequisite: re-copying cookies will not fix a missing browser or CDP endpoint.",
+    hintKey: "chatgptWebCodexCookieHint",
+    hintFallback:
+      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the __Secure-next-auth.session-token cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification runs on the OmniRoute host: remote dashboard validation requires a private CHATGPT_WEB_CODEX_CDP_URL endpoint, while validation with the host's own Chrome/Chromium must be started from the local dashboard on that host.",
   },
   "zenmux-free": {
     kind: "cookie",
@@ -57,20 +69,6 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
     placeholder: "paste the full Cookie header from zenmux.ai",
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie"],
-  },
-  "tencent-aistudio-web": {
-    kind: "cookie",
-    credentialName: "Cookie header (full)",
-    placeholder: "paste the full Cookie header from aistudio.tencent.ai",
-    acceptsFullCookieHeader: true,
-    storageKeys: ["cookie"],
-  },
-  "tinycms-web": {
-    kind: "token",
-    credentialName: "app-config-uuid",
-    placeholder: "R...",
-    acceptsFullCookieHeader: false,
-    storageKeys: ["apiKey", "token", "uuid", "app-config-uuid"],
   },
   "grok-web": {
     kind: "cookie",
@@ -106,10 +104,17 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   },
   "perplexity-web": {
     kind: "cookie",
-    credentialName: "__Secure-next-auth.session-token",
-    placeholder: "__Secure-next-auth.session-token=...",
+    credentialName:
+      "__Secure-pplx.session.<UUID> and pplx.session-id (legacy: __Secure-next-auth.session-token)",
+    placeholder: "__Secure-pplx.session.<UUID>=...; pplx.session-id=...",
     acceptsFullCookieHeader: true,
-    storageKeys: ["cookie", "sessionToken", "session-token", "__Secure-next-auth.session-token"],
+    storageKeys: [
+      "cookie",
+      "sessionToken",
+      "session-token",
+      "pplx.session-id",
+      "__Secure-next-auth.session-token",
+    ],
   },
   hyperagent: {
     kind: "cookie",
@@ -154,9 +159,18 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   "deepseek-web": {
     kind: "token",
     credentialName: "userToken",
-    placeholder: "userToken=... or paste raw userToken",
+    placeholder: 'Paste userToken from Local Storage (raw value or {"value":"…"} JSON)',
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "userToken"],
+    hintKey: "deepseekWebCredentialHint",
+    hintFallback:
+      'Copy the "userToken" value from chat.deepseek.com Local Storage (raw value or the {"value":"…"} JSON). Do not copy a Cookie header.',
+    guideSteps: [
+      "Open chat.deepseek.com and sign in.",
+      "Open DevTools → Application → Local Storage → https://chat.deepseek.com.",
+      'Find the row named "userToken" and copy its value (either the whole {"value":"…"} JSON or only the inner value). Do not copy a Cookie header.',
+      "Paste it below and check the connection. If it stops working, sign in again and paste a fresh userToken.",
+    ],
   },
   "copilot-web": {
     kind: "token",

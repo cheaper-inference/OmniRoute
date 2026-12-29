@@ -26,8 +26,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Card, Input, ItemList, Item } from "@/shared/components";
 import Tooltip from "@/shared/components/Tooltip";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface DarioAccount {
   alias: string;
@@ -77,7 +78,7 @@ async function fetchDarioAccounts(): Promise<{ accounts: DarioAccount[] } | { er
       error?: string;
     } | null;
     if (!res.ok) {
-      throw new Error(json?.error || `HTTP ${res.status}`);
+      throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
     }
     return { accounts: Array.isArray(json?.accounts) ? json!.accounts : [] };
   } catch (err) {
@@ -172,7 +173,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok || !json?.imported) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       setNotice(t("noticeImported", { alias: json.alias }));
       await refreshAccounts();
@@ -200,7 +201,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok || !json?.authorize_url || !json?.alias) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       setPending({
         alias: json.alias,
@@ -232,7 +233,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       setNotice(t("noticeAdded", { alias: json?.alias ?? pending.alias }));
       setPending(null);
@@ -262,7 +263,7 @@ export function DarioAccountPanel() {
         error?: string;
       } | null;
       if (!res.ok) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
+        throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       }
       await refreshAccounts();
     } catch (err) {
@@ -285,30 +286,29 @@ export function DarioAccountPanel() {
           ) : accounts.length === 0 ? (
             <p className="text-xs text-text-muted">{t("noAccounts")}</p>
           ) : (
-            accounts.map((acc) => (
-              <div
-                key={acc.alias}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-mono truncate">{acc.alias}</p>
-                  <p className="text-xs text-text-muted truncate">
-                    {[
-                      formatExpiry(acc, t),
-                      acc.status,
-                      Array.isArray(acc.scopes) && acc.scopes.length
-                        ? t("scopes", { count: acc.scopes.length })
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => removeAccount(acc.alias)}>
-                  {t("btnRemove")}
-                </Button>
-              </div>
-            ))
+            <ItemList>
+              {accounts.map((acc) => (
+                <Item
+                  key={acc.alias}
+                  truncate
+                  title={<span className="font-mono">{acc.alias}</span>}
+                  description={[
+                    formatExpiry(acc, t),
+                    acc.status,
+                    Array.isArray(acc.scopes) && acc.scopes.length
+                      ? t("scopes", { count: acc.scopes.length })
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  actions={
+                    <Button size="sm" variant="outline" onClick={() => removeAccount(acc.alias)}>
+                      {t("btnRemove")}
+                    </Button>
+                  }
+                />
+              ))}
+            </ItemList>
           )}
         </div>
 
@@ -330,26 +330,27 @@ export function DarioAccountPanel() {
               </Tooltip>
             </div>
           ) : (
-            omniConnections.map((c) => (
-              <div
-                key={c.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm truncate">{c.name}</p>
-                  <p className="text-xs text-text-muted truncate">
-                    {[c.organizationType, c.organizationRateLimitTier].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  disabled={importBusyId !== null}
-                  onClick={() => void importFromOmniroute(c.id)}
-                >
-                  {importBusyId === c.id ? t("btnImporting") : t("btnImport")}
-                </Button>
-              </div>
-            ))
+            <ItemList>
+              {omniConnections.map((c) => (
+                <Item
+                  key={c.id}
+                  truncate
+                  title={c.name}
+                  description={[c.organizationType, c.organizationRateLimitTier]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  actions={
+                    <Button
+                      size="sm"
+                      disabled={importBusyId !== null}
+                      onClick={() => void importFromOmniroute(c.id)}
+                    >
+                      {importBusyId === c.id ? t("btnImporting") : t("btnImport")}
+                    </Button>
+                  }
+                />
+              ))}
+            </ItemList>
           )}
         </div>
 
@@ -392,7 +393,7 @@ export function DarioAccountPanel() {
               {pending.authorizeUrl}
             </a>
             {pending.expiresAt && (
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-muted">
                 {t("pendingExpires", {
                   time: new Date(pending.expiresAt).toLocaleTimeString(),
                 })}
@@ -401,12 +402,12 @@ export function DarioAccountPanel() {
             <p className="text-xs text-text-muted">{t("loginStep2")}</p>
             <div className="flex flex-wrap items-center gap-2">
               <Input
+                mono
                 placeholder={t("codePlaceholder")}
                 aria-label={t("codePlaceholder")}
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
                 className="min-w-[180px] flex-1"
-                inputClassName="font-mono"
               />
               <Button
                 size="sm"

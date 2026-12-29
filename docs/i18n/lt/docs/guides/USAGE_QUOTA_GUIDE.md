@@ -38,31 +38,31 @@ Užklausa ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 ---
 
-## Kas įrašoma
+## Kas registruojama
 
-`usage.ts` paslauga kiekvienai užklausai užfiksuoja **naudojimo įvykį**:
+Paslauga `usage.ts` užfiksuoja kiekvienos užklausos **naudojimo įvykį**:
 
-| Laukas             | Tipas   | Šaltinis                                                       |
-| ------------------ | ------- | -------------------------------------------------------------- |
-| `id`               | string  | Įrašymo metu sugeneruotas UUID                                 |
-| `apiKeyId`         | string  | Užklausą inicijavęs API raktas                                 |
-| `provider`         | string  | Teikėjo ID (openai, anthropic ir kt.)                          |
-| `model`            | string  | Modelio ID (gpt-5, claude-opus-4-6 ir kt.)                     |
-| `comboId`          | string? | Derinio ID, jei užklausa nukreipta per derinį                  |
-| `promptTokens`     | number  | Iš pirminio teikėjo atsako                                     |
-| `completionTokens` | number  | Iš pirminio teikėjo atsako                                     |
-| `cachedTokens`     | number  | Podėlio atitikties žetonai (Anthropic užklausų podėlis ir kt.) |
-| `totalTokens`      | number  | užklausa + užbaigimas                                          |
-| `costUsd`          | number  | Apskaičiuota pagal kainodaros duomenis                         |
-| `latencyMs`        | number  | Bendra užklausos trukmė nuo pradžios iki pabaigos              |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`     |
-| `errorClass`       | string? | Klaidos klasė, jei būsena != success                           |
-| `timestamp`        | string  | ISO 8601 UTC                                                   |
-| `metadata`         | object  | Papildinio įterpti pasirinktiniai duomenys                     |
+| Laukas             | Tipas   | Šaltinis                                                   |
+| ------------------ | ------- | ---------------------------------------------------------- |
+| `id`               | string  | Registruojant sugeneruotas UUID                            |
+| `apiKeyId`         | string  | API raktas, kuriuo inicijuota užklausa                     |
+| `provider`         | string  | Teikėjo ID (openai, anthropic ir kt.)                      |
+| `model`            | string  | Modelio ID (gpt-5, claude-opus-4-6 ir kt.)                 |
+| `comboId`          | string? | Derinio ID, jei užklausa nukreipta per derinį              |
+| `promptTokens`     | number  | Iš teikėjo atsakymo                                        |
+| `completionTokens` | number  | Iš teikėjo atsakymo                                        |
+| `cachedTokens`     | number  | Podėlyje rasti žetonai (Anthropic užklausų podėlis ir kt.) |
+| `totalTokens`      | number  | Užklausos ir atsakymo žetonų suma                          |
+| `costUsd`          | number  | Apskaičiuota pagal kainodaros duomenis                     |
+| `latencyMs`        | number  | Visa užklausos vykdymo trukmė                              |
+| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
+| `errorClass`       | string? | Klaidos klasė, jei būsena nėra sėkminga                    |
+| `timestamp`        | string  | ISO 8601 UTC                                               |
+| `metadata`         | object  | Pasirinktiniai įskiepio įterpti duomenys                   |
 
 ### Iš kur gaunami žetonai
 
-Žetonai išgaunami iš pirminio teikėjo atsako **atsako apdorojimo programoje**:
+Žetonai išgaunami iš teikėjo atsakymo **atsakymo apdorojimo modulyje**:
 
 ```ts
 // Iš open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Kai teikėjai naudojimo duomenų negrąžina (kai kurie žiniatinklio slapukais pagrįsti teikėjai), OmniRoute **apytiksliai apskaičiuoja** žetonų skaičių taikydama `~4 chars per token` euristiką (žr. `open-sse/services/autoCombo/pipelineRouter.ts`).
+Teikėjams, kurie negrąžina naudojimo duomenų (kai kuriems slapukais pagrįstiems žiniatinklio teikėjams), OmniRoute **apytiksliai apskaičiuoja** žetonų skaičių pagal `~4 chars per token` euristiką (žr. `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Podėlyje esantys žetonai
 
 OmniRoute seka `cached_tokens` atskirai nuo `prompt_tokens`, nes:
 
-- Taikant Anthropic užklausų podėlį, už podėlyje esančius žetonus taikomas mažesnis tarifas (10 % įprasto tarifo)
+- Anthropic užklausų podėlyje esantiems žetonams taiko mažesnį tarifą (10 % įprasto tarifo)
 - Kai kurie teikėjai grąžina `cache_read_input_tokens`, kuriems turėtų būti taikoma kitokia kaina
-- Analizėje galima parodyti **podėlio atitikties rodiklį** = `cached_tokens / prompt_tokens`
+- Analitikoje galima rodyti **radimo podėlyje rodiklį** = `cached_tokens / prompt_tokens`
+
+### Įrašymo į podėlį pakopų diagnostika
+
+Analitikos suvestinės užklausų podėlio būklės skydelyje atskiriami teikėjo nurodyti
+5 minučių ir 1 valandos įrašymai į podėlį. Anthropic laukai
+`usage.cache_creation.ephemeral_5m_input_tokens` ir
+`usage.cache_creation.ephemeral_1h_input_tokens` išsaugomi konvertuojant srautinių ir
+nesrautinių atsakymų naudojimo duomenis ir saugomi su iškvietimų žurnalo suvestinėmis. Bendras
+įrašymo į podėlį kiekis į šias kategorijas antrą kartą neįtraukiamas.
+
+Iškvietimų, kuriuose yra tik bendras įrašymo skaitiklis, įskaitant senesnius įrašus, pakopa
+laikoma nežinoma. Jei suskirstymas dalinis, nepriskirtas likutis lieka nežinomas; netinkami ar
+prieštaringi skaitikliai pažymimi, užuot jiems tyliai priskyrus TTL. Užklausos pusėje esantys
+TTL žymekliai nėra apmokestintos pakopos įrodymas.
+
+Skydelyje pateikiamas API ekvivalento įrašymo kainos įvertis apima tik nurodytas pakopas, kurių kainos žinomos, o ne
+visą užklausą. Taikant savąją Claude/Anthropic modelių kainodarą, 5 minučių įrašymams naudojamas 1,25 karto
+didesnis įvesties tarifas, o 1 valandos įrašymams – dvigubas įvesties tarifas. Jei
+kainodaros nėra, kaina laikoma neprieinama, o ne nuline. Kainos užfiksuojamos registruojant kiekvieną naują iškvietimą;
+istorinių įrašų kainos neperskaičiuojamos. Todėl prenumeratos paskyroms gali būti pateiktas
+API ekvivalento įvertis, nors tokia suma nėra išleidžiama pinigais ir neatimama iš prenumeratos
+kvotos. Esami kvotų, biudžeto ir tikslių teikėjo sąnaudų skaičiavimai nesikeičia.
+
+Ši diagnostika naudoja esamą ribotos apimties podėlio būklės suvestinę ir iškvietimų žurnalo
+saugojimo mechanizmą. Ji nekeičia numatytųjų užklausų TTL reikšmių, maršruto parinkimo ar paskyros pasirinkimo.
+Kliento prašomo TTL ir faktiškai siunčiamo TTL fiksavimas siuntimo teikėjui
+taške atidėtas; šis skydelis rodo apskaitos pakopas, o ne faktiškai siunčiamą TTL.
+
+Įgyvendinimas: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts` ir `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,33 +151,33 @@ Modeliams, kurių kainodaros duomenų nėra, OmniRoute **apytiksliai apskaičiuo
 
 ---
 
-## Agregavimas pagal datų intervalą
+## Datų diapazono apibendrinimas
 
-`usageAnalytics.ts` modulis apskaičiuoja suvestinės valdiklių duomenis iš neapdorotų naudojimo duomenų. Jis palaiko 7 laikotarpius:
+`usageAnalytics.ts` modulis apskaičiuoja prietaisų skydelio valdiklius iš neapdorotų naudojimo duomenų. Jis palaiko 7 laiko intervalus:
 
-| Intervalas | Laikotarpis                           | Naudojimo paskirtis                 |
-| ---------- | ------------------------------------- | ----------------------------------- |
-| `1d`       | Pastarosios 24 valandos               | Valandinių išlaidų šuolių aptikimas |
-| `7d`       | Pastarosios 7 dienos                  | Savaitinė apžvalga                  |
-| `30d`      | Pastarosios 30 dienų                  | Mėnesinis atsiskaitymas             |
-| `90d`      | Pastarosios 90 dienų                  | Ketvirtinė analizė                  |
-| `ytd`      | Nuo einamųjų metų sausio 1 d.         | Metinio biudžeto stebėjimas         |
-| `all`      | Visas laikotarpis                     | Viso laikotarpio statistika         |
-| `custom`   | Naudotojo nurodyta pradžia ir pabaiga | Auditai, vienkartinės užklausos     |
+| Diapazonas | Langas                         | Naudojimo atvejis                  |
+| ---------- | ------------------------------ | ---------------------------------- |
+| `1d`       | Paskutines 24 valandas         | Valandinės kainos šuolio aptikimas |
+| `7d`       | Paskutines 7 dienas            | Savaitės apžvalga                  |
+| `30d`      | Paskutines 30 dienų            | Mėnesio atsiskaitymas              |
+| `90d`      | Paskutines 90 dienų            | Ketvirčio analizė                  |
+| `ytd`      | Nuo einamųjų metų sausio 1 d   | Metinio biudžeto stebėjimas        |
+| `all`      | Visą laiką                     | Viso gyvenimo statistika           |
+| `custom`   | Vartotojo nustatytas start/end | Auditai, ad hoc užklausos          |
 
-### Apskaičiuojami suvestinės valdikliai
+### Apskaičiuoti prietaisų skydelio valdikliai
 
-Bet kuriam datų intervalui analizės sluoksnis apskaičiuoja:
+Bet kuriai dienų sekai analizės sluoksnis apskaičiuoja:
 
-| Valdiklis                      | Aprašymas                                                                           |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| **Suvestinės kortelės**        | Bendras užklausų skaičius, visos išlaidos, bendras žetonų skaičius, sėkmės rodiklis |
-| **Dienos tendencijų diagrama** | Išlaidos ir žetonai per dieną, sugrupuoti pagal modelį                              |
-| **Aktyvumo šilumos žemėlapis** | Paros valandos × savaitės dienos tinklelis, spalva = užklausų skaičius              |
-| **Suskirstymas pagal modelį**  | Skritulinė išlaidų pagal modelį diagrama                                            |
-| **Suskirstymas pagal teikėją** | Stulpelinė užklausų pagal teikėją diagrama                                          |
-| **Populiariausi API raktai**   | 10 didžiausių išlaidų raktų lentelė                                                 |
-| **Klaidų analizė**             | Klaidų dažnis per laiką, dažniausios klaidų klasės                                  |
+| Valdiklis                      | Aprašymas                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| **Suvestinės kortelės**        | Bendras užklausų skaičius, bendra kaina, bendras žetonų skaičius, sėkmės rodiklis |
+| **Dienos tendencijų diagrama** | Kainuoja + žetonai per dieną, sudėti pagal modelį                                 |
+| **Veiklos šilumos žemėlapis**  | Dienos valandų × savaitės dienų tinklelis, spalvų = užklausų skaičius             |
+| **Modelio suskirstymas**       | Skritulinė išlaidų diagrama pagal modelį                                          |
+| **Teikėjo suskirstymas**       | Juostinė užklausų diagrama pagal teikėją                                          |
+| **Populiariausi API raktai**   | 10 geriausių raktų lentelė pagal kainą                                            |
+| **Klaidų analizė**             | Klaidų dažnis laikui bėgant, aukščiausios klaidų klasės                           |
 
 ### Programinė prieiga
 
@@ -155,67 +185,98 @@ Bet kuriam datų intervalui analizės sluoksnis apskaičiuoja:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // naudojimo istorijos įrašai
-  "7d",                 // laikotarpis: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // teikėjų ryšių žemėlapis (connectionId → paskyros pavadinimas)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // neprivaloma: intervalui "custom"
-    endDate: "2025-06-01",   // neprivaloma: intervalui "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centai)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kvotų taikymas
+## Quota Enforcement
 
-Kiekvieno API rakto kvota taikoma dviejose vietose:
+Per-API-key quota is enforced in two places:
 
-1. **Minkštoji riba** (`quotaWarnAt`): valdymo skydelyje rodomas įspėjimas, kai naudojimas viršija ribinę vertę
-2. **Griežtoji riba** (`quotaLimit`): ją viršijus užklausa atmetama su HTTP 429
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfigūracija
+### Configuration
 
 ```ts
-// Kiekvienam API raktui
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — rodyti įspėjimą
-  quotaLimit: 10_00,    // $10.00 — griežtai sustabdyti
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Kvotos taikymo eiga
+### Vykdymo srautas
 
 ```
-Užklausa ──▶ quotaCheck()
-               │
-               ├── Neviršija ribos?  ──▶ leisti
-               │
-               └── Viršija ribą?  ──▶ 429 Per daug užklausų
-                                      su Retry-After antrašte
+Request ──▶ quotaCheck()
+              │
+              ├── Within limit?  ──▶ allow
+              │
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Kvotų momentinės kopijos
+### Kvotos momentinės nuotraukos
 
-Lentelėje `quotaSnapshots` saugoma **istorinė kvotų būsena**, skirta tendencijų analizei:
+`quotaSnapshots` staliukų parduotuvės** istorinės kvotos valstybės** tendencijų analizei:
 
 | Laukas | Aprašymas |
-| ----------- | ---------------------------------------- | ------ | ------- |
-| `apiKeyId` | Stebimas raktas |
-| `window` | "day" | "week" | "month" |
-| `used` | Per šį laikotarpį panaudota suma (centais) |
-| `limit` | Riba (centais) |
-| `resetAt` | Kada laikotarpis nustatomas iš naujo |
-| `createdAt` | Kada buvo sukurta momentinė kopija |
+| ----------- | -------------------------------- | ------ | ------- |
+| `apiKeyId` | Raktas sekamas |
+| `window` | "diena" | "savaitė" | "mėnuo" |
+| `used` | Šiame lange panaudota kaina (centais) |
+| `limit` | Limitas (centais) |
+| `resetAt` | Kai langas atsistato iš naujo |
+| `createdAt` | Kai buvo padaryta momentinė nuotrauka |
 
-Momentinės kopijos sukuriamos **su kiekviena užklausa**, kurios kaina yra > 0, ir naudojamos:
+Daromos momentinės nuotraukos** pagal kiekvieną prašymą** kuris naudoja > 0 kainą ir naudojamas:
 
-- Kvotos eigos juostai valdymo skydelyje pateikti
-- 30 dienų kvotos tendencijų diagramoms rodyti
-- Įspėjimams suaktyvinti, kai naudojimas artėja prie ribos
+- Pateikite kvotos eigos juostą prietaisų skydelyje
+- Rodyti 30 dienų kvotų tendencijų diagramas
+- Suaktyvinkite įspėjimus, kai naudojimas artėja prie ribos
+
+---
+
+## SenseNova Token Plan kvota
+
+SenseNova Token Plan“ balansą rodo tik SenseNova konsolė, kuri atmeta išvados API raktą. Norint jį perskaityti, OmniRoute reikia atnaujinimo prieigos rakto iš konsolės prisijungimo (`signin.sensecore.cn`), saugomo jungtyje. Be jo, ryšio kvota nerodoma.
+
+**Kokios jungtys:** įtaisytasis `sensenova` teikėjas ir su OpenAI arba Anthropic suderinami pasirinktiniai ryšiai, kurių `providerSpecificData.baseUrl` priegloba yra `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Žetono saugojimas:** jai nėra prietaisų skydelio lauko. Parašykite jį per teikėjo ryšį API, kuriam reikia valdymo autentifikavimo ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) ir sujungia `providerSpecificData` su jau išsaugotais raktais:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` ir `sensenovaAccessToken` yra išvardyti `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), todėl ramybės būsenoje jie yra užšifruoti ir pašalinami iš teikėjo API atsakymų.
+
+**Kas bus toliau** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kvotos skaitytuvas pakeičia atnaujinimo prieigos raktą `https://signin.sensecore.cn/oauth2/token` į konsolės prieigos raktą (apie 3 valandas arba `expires_in` konsolė grąžina) ir įrašo pasuktus `sensenovaRefreshToken`, `sensenovaAccessToken` ir `sensenovaAccessTokenExpiresAt` atgal į ryšį.
+- Konsolė sukasi atnaujinimo prieigos raktą kiekvieno mainų metu ir anuliuoja ankstesnį, todėl nelaikykite to paties prieigos rakto dviejuose jungtyse arba dviejuose OmniRoute egzemplioriuose.
+- Balansas kyla iš `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; paskyros numatytasis telkinys yra du langai: `5h` ir `7d`.
+
+---
+
+## OpenAdapter plano kvota
+
+OpenAdapter jungtys rodo jų plano kvotą** Naudojimo → teikėjo ribos** , skaitykite iš `https://api.openadapter.in/v1/usage` su tuo pačiu API klavišu kaip ir pokalbis (`open-sse/services/usage/openadapter.ts`). OpenAdapter praneša procentus, o ne užklausų skaičių keturiems langams: 5 valandų, dienos, savaitės ir mėnesio. Kasdieninis langas rodomas tik ir niekada neatsižvelgiama į maršruto parinkimą. Ryšys su pasirinkta baze URL kitame pagrindiniame kompiuteryje nerodo kvotos, nes jo raktas niekada nesiunčiamas į OpenAdapter.
 
 ---
 
@@ -253,7 +314,7 @@ Atsakymas:
 }
 ```
 
-### Analitikos suvestinės gavimas
+### Gaukite „Analytics“ suvestinę
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -272,12 +333,7 @@ Atsakymas:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,24 +342,24 @@ Atsakymas:
 }
 ```
 
-### Naudojimo analitikos užklausos
+### Užklausų naudojimo analizė
 
-Naudojimo duomenys pasiekiami per valdymo skydelį arba MCP įrankius, o ne per tiesioginio REST eksportavimo galinius taškus. Pasiekiama analitika:
+Naudojimo duomenys pasiekiami naudojant prietaisų skydelį arba MCP įrankius, o ne tiesioginius REST eksporto galutinius taškus. Galima analizė:
 
-- **`/api/usage/analytics`** — apibendrinti naudojimo rodikliai (grupuojami pagal modelį, teikėją arba raktą)
-- **`/api/usage/quota`** — dabartinė kiekvieno API rakto kvotos būsena
+- **`/api/usage/analytics`** — apibendrinta naudojimo metrika (grupuoti pagal modelį, teikėją, raktą)
+- **`/api/usage/quota`** — dabartinė kvotos būsena vienam API raktui
 - **`/api/usage/history`** — užklausų istorijos žurnalai
 
 ---
 
 ## MCP įrankiai
 
-Du MCP įrankiai suteikia agentams prieigą prie naudojimo duomenų (žr. `open-sse/mcp-server/tools/`):
+Du MCP įrankiai pateikia agentams naudojimo duomenis (žr. `open-sse/mcp-server/tools/`):
 
-| Įrankis                 | Aprašymas                                                          |
-| ----------------------- | ------------------------------------------------------------------ |
-| `omniroute_cost_report` | Sugeneruoja kiekvieno rakto nurodyto laikotarpio išlaidų ataskaitą |
-| `omniroute_check_quota` | Grąžina dabartinę API rakto kvotos būseną                          |
+| Įrankis                 | Aprašymas                                                    |
+| ----------------------- | ------------------------------------------------------------ |
+| `omniroute_cost_report` | Sugeneruoja tam tikro laikotarpio išlaidų ataskaitą už raktą |
+| `omniroute_check_quota` | Grąžina dabartinę API rakto kvotos būseną                    |
 
 Agento iškvietimo pavyzdys:
 
@@ -316,67 +372,70 @@ Agento iškvietimo pavyzdys:
 
 ---
 
-## Saugojimas ir valymas
+## Išlaikymas ir valymas
 
-Naudojimo duomenų apimtis padidėja maždaug 1–10 KB su kiekviena užklausa. Dideliu mastu tai gali būti reikšminga.
+Naudojimo duomenys auga 1–10 ~ pagal užklausą. Kalbant apie mastą, tai gali būti reikšminga.
 
-### Saugojimo nustatymai
+### Išlaikymo nustatymai
 
-Naudojimo istorijos saugojimas konfigūruojamas naudotojo sąsajos duomenų bazės nustatymuose arba per `/api/settings/database`.
+Naudojimo istorijos saugojimas sukonfigūruojamas naudojant duomenų bazės nustatymus UI arba per `/api/settings/database`.
 
-Pagal numatytuosius nustatymus naudojimo istorija saugoma **90 dienų**.
+Pagal numatytuosius nustatymus naudojimo istorija išsaugoma** 90 dienų** .
+
+Teikėjo kvotos momentinės nuotraukos išvalomos atskirai, o įtaisytasis 90 dienų apribojimas. Išsaugota vertė ją pakeičia:** Kvotos momentinės nuotraukos (dienos)** duomenų bazės nustatymuose priima nuo 1 iki 365, o `retention.quotaSnapshots` API – nuo 1 iki 3650. Bet koks įrašymas tame prietaisų skydelio puslapyje taip pat išsaugo lauke rodomą reikšmę.
 
 ### Valymas
 
 Senus įrašus išvalo `src/lib/db/cleanup.ts`:
 
-- Paleidžiama foninio cron proceso
-- Iš `usage_history` pašalinami įrašai, senesni nei sukonfigūruotas `usageHistory` saugojimo laikotarpis
+- Suaktyvina fono cron procesas
+- Ištrina `usage_history` įrašus, senesnius nei sukonfigūruotas `usageHistory` saugojimo nustatymas
+- Išlaiko eilutes pagal eilutes pagal raktą savaitės USD limitas arba input/output prieigos rakto limitas vis tiek skaičiuojamas, net kai saugojimo nustatymas yra trumpesnis nei to limito langas
 
-### Saugyklos apimties įvertinimas
+### Sandėliavimo įvertinimas
 
-| Užklausų dažnis            | Saugykla per 30 dienų | Saugykla per 90 dienų |
-| -------------------------- | --------------------- | --------------------- |
-| 100 užklausų per dieną     | ~3 MB                 | ~9 MB                 |
-| 1 000 užklausų per dieną   | ~30 MB                | ~90 MB                |
-| 10 000 užklausų per dieną  | ~300 MB               | ~900 MB               |
-| 100 000 užklausų per dieną | ~3 GB                 | ~9 GB                 |
+| Prašymo norma   | 30 dienų saugojimas | 90 dienų saugojimas |
+| --------------- | ------------------- | ------------------- |
+| 100 req/day     | ~ 3MB               | ~ 9MB               |
+| 1,000 req/day   | ~ 30 MB             | ~ 90 MB             |
+| 10,000 req/day  | ~ 300 MB            | ~ 900 MB            |
+| 100,000 req/day | ~ 3GB               | ~ 9GB               |
 
-Esant labai dideliam srautui, apsvarstykite galimybę:
+Jei srautas labai didelis, apsvarstykite:
 
-- Sutrumpinti saugojimo laikotarpį duomenų bazės nustatymuose
-- Vietoje neapdorotų įrašų naudoti `aggregated_metrics` (tik analitikai)
+- Sutrumpinkite saugojimo laikotarpį per duomenų bazės nustatymus
+- `aggregated_metrics` naudojimas vietoj neapdorotų įrašų (tik analizei)
 
 ---
 
-## Išlaidų optimizavimo patarimai
+## Sąnaudų optimizavimo patarimai
 
 ### 1. Naudokite tinkamą modelį
 
 ```bash
-# Greitas atsakymas — naudokite pigų ir spartų modelį
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Sudėtinga užduotis — rinkitės kokybę
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Įjunkite podėliavimą
+### 2. Įgalinkite kaupimą talpykloje
 
-„Anthropic“ raginimų podėliavimas leidžia sutaupyti **90 % pasikartojančio konteksto išlaidų**:
+Anthropic greitas talpyklos išsaugojimas** 90 % pasikartojančiame kontekste** :
 
 ```ts
-// Podėliavimas vyksta automatiškai — tiesiog įtraukite tą patį didelį sistemos raginimą
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Bus automatiškai įrašyta į podėlį
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Naudokite glaudinimą
+### 3. Naudokite suspaudimą
 
-RTK ir „Caveman“ glaudinimas leidžia sutaupyti **15–95 % daug įrankių naudojančiose sesijose**:
+RTK + Caveman suspaudimas taupo** 15–95 % seansų, kuriems reikia daug įrankių** :
 
 ```ts
 const config = {
@@ -389,15 +448,15 @@ const config = {
 
 ### 4. Nustatykite kiekvieno rakto kvotas
 
-Visada nustatykite `quotaLimit`, kad išvengtumėte nekontroliuojamų išlaidų:
+Visada nustatykite `quotaLimit`, kad išvengtumėte didelių išlaidų:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // 10 USD per mėnesį riba
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Audituokite didžiausius vartotojus
+### 5. Audituoti geriausius vartotojus
 
-Naudokite skydelį arba **`/api/usage/analytics`**, kad sugrupuotumėte pagal API raktą ir surikiuotumėte pagal išlaidas:
+Naudokite prietaisų skydelį arba**`/api/usage/analytics`** grupuoti pagal API raktą ir rūšiuoti pagal kainą:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -407,30 +466,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Trikčių šalinimas
 
-### „Išlaidos didesnės nei tikėtasi“
+### „Kaina didesnė nei tikėtasi“
 
-1. Patikrinkite **`/api/usage/analytics?groupBy=model`** — raskite brangų modelį
-2. Patikrinkite **`/api/usage/analytics?groupBy=apiKey`** — raskite daugiausia išteklių naudojantį vartotoją
+1. Patikrinkite**`/api/usage/analytics?groupBy=model`** — rasti brangų modelį
+2. Patikrinkite**`/api/usage/analytics?groupBy=apiKey`** — rasti sunkų vartotoją
 3. Patikrinkite, ar kainodaros duomenys yra atnaujinti: `POST /api/pricing/sync`
 
-### „Trūksta įrašų“
+### "Trūksta įrašų"
 
-- Skiltyje Skydelis → Duomenų bazė → Valymas patikrinkite DB saugojimo nustatymus — senus įrašus pašalina periodinė valymo užduotis (`src/lib/db/cleanup.ts`)
-- Patikrinkite, ar `src/lib/db/usage*.ts` nėra klaidų — DB rašymo triktys registruojamos žurnale, tačiau nėra pateikiamos naudotojui
-- Patikrinkite, ar užklausa iš tikrųjų pasiekė `chatCore` — patikrinkite kombinuotąjį maršruto parinkimą
+- Patikrinkite DB saugojimo nustatymus skiltyje Dashboard → Database → Cleanup — seni įrašai ištrinami atliekant periodinio valymo užduotį (`src/lib/db/cleanup.ts`)
+- Patikrinkite, ar nėra klaidų `src/lib/db/usage*.ts` — DB rašymo gedimai registruojami, bet nerodomi
+- Patikrinkite, ar užklausa iš tikrųjų pasiekė `chatCore` — check combo routing
 
-### „Kvota netaikoma“
+### „Kvota nevykdoma“
 
 - Patikrinkite rakto `quotaLimit` nustatymą
-- Patikrinkite, ar `quotaWindow` nustatytas tinkamai
-- Ieškokite `quotaSnapshots` įrašų — jie turėtų būti sukuriami kiekvienai užklausai
+- Patikrinkite, ar `quotaWindow` nustatytas teisingai
+- Ieškokite `quotaSnapshots` įrašų — jie turėtų būti sukurti pagal kiekvieną užklausą
 
 ---
 
-## Taip pat žr.
+## Taip pat žr
 
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Naudojimo lentelių schema
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — kainodaros sinchronizavimo aplinkos kintamieji
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kaip `auto/fast`, `auto/cheap` sumažina išlaidas
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Išsamus `/api/usage/*` žinynas
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kaip `auto/fast`, `auto/cheap` sumažinti išlaidas
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Visa `/api/usage/*` nuoroda
 - Šaltinis: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

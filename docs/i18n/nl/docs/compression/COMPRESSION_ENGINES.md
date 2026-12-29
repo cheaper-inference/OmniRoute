@@ -47,178 +47,120 @@ OmniRoute delegeert de beslissing nooit: de adapter koppelt de modelpoort aan he
 restrictieve bereik van het pakket, zodat hostomgevingsinstellingen de allowlist alleen kunnen
 verkleinen, nooit verbreden voorbij de gemeten ontvangsten van OmniRoute.
 
-## Engineregister
+## Motorregister
 
-Het register bevindt zich in `open-sse/services/compression/engines/registry.ts`. Engines bieden een gedeeld contract:
+Het register bevindt zich in `open-sse/services/compression/engines/registry.ts`. Motoren leggen een gedeeld contract bloot:
 
-- `id`: stabiele engine-id, zoals `caveman` of `rtk`
-- `apply(text, config)`: verouderd uitvoeringspad dat door gestapelde pipelines wordt gebruikt
+- `id`: stabiele engine-ID zoals `caveman` of `rtk`
+- `apply(text, config)`: verouderd uitvoeringspad dat wordt gebruikt door gestapelde pijplijnen
 - `compress(input, config)`: primair uitvoeringspad dat tekst + statistieken retourneert
-- `getConfigSchema()`: retourneert de JSON-Schema-achtige structuur van een geldige configuratie
+- `getConfigSchema()`: retourneert de JSON-Schema-achtige vorm van een geldige configuratie
 - `validateConfig(config)`: retourneert `{ valid, errors[] }`
 
-Registratie maakt gebruik van `registerCompressionEngine(engine)` (of `registerEngine` voor geavanceerde gevallen), waarbij `assertValidEngine()` en `validateConfig(defaultConfig)` worden aangeroepen voordat de engine wordt geaccepteerd.
-Gebruik `unregisterCompressionEngine(id)` om tijdens runtime een engine te verwijderen.
+Registratie maakt gebruik van `registerCompressionEngine(engine)` (of `registerEngine` voor geavanceerde gevallen), die `assertValidEngine()` en `validateConfig(defaultConfig)` aanroept voordat deze wordt geaccepteerd. Gebruik `unregisterCompressionEngine(id)` om een engine tijdens runtime te verwijderen.
 
-`strategySelector.ts` registreert de ingebouwde engines voordat compressie wordt uitgevoerd. Hierdoor kunnen voorbeelden, runtimecompressie, gestapelde modus, tests en toekomstige engines hetzelfde uitvoeringspad gebruiken.
+`strategySelector.ts` registreert de ingebouwde motoren voordat de compressie wordt uitgevoerd. Hierdoor kunnen previews, runtime-compressie, gestapelde modus, tests en toekomstige engine hetzelfde uitvoeringspad gebruiken.
 
-### Compressie van MCP-beschrijvingen (gerelateerd)
+### MCP beschrijving compressie (gerelateerd)
 
-Een afzonderlijk register comprimeert de beschrijvende metadata van MCP-tools op registerniveau — zie
-`open-sse/mcp-server/descriptionCompressor.ts` en [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Het hergebruikt
-Caveman-regels, maar past deze toe op toolmetadata en niet op requestpayloads.
+Een afzonderlijk register comprimeert de metagegevens MCP -toolbeschrijving op registerniveau — zie `open-sse/mcp-server/descriptionCompressor.ts` en [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Het hergebruikt de Caveman-regels, maar werkt op basis van tool-metagegevens en niet op verzoek-payloads.
 
-### Aanvullende ingebouwde engines
+### Extra ingebouwde motoren
 
-Naast Caveman, RTK en LLMLingua-2 bevat het register verschillende gespecialiseerde verliesvrije /
-structurele engines (gebruikt door gestapelde pipelines, de playground en tests):
+Naast Caveman, RTK en LLMLingua-2 verzendt het register verschillende gespecialiseerde verliesvrije / structurele motoren (gebruikt door gestapelde pijpleidingen, de speeltuin en tests):
 
-| Engine        | Id              | Wat deze doet                                                                                                                                                                                                         |
-| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): vervangt grote aaneengesloten tekstblokken door inhoudsgeadresseerde verwijzingen, zodat herhaalde/grote blokken eenmaal worden verzonden en daarna via verwijzingen worden gebruikt. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): verliesvrije tabulaire compactie van homogene JSON-arraypayloads naar een kolomgebaseerde vorm `[N rows]`.                                                                                    |
-| ionizer       | `ionizer`       | Bemonstering van rijen aan het begin, in het midden en aan het einde voor zeer grote homogene blokken, waarbij het weggelaten middendeel als een inhoudsgeadresseerde CCR-verwijzing wordt opgeslagen.                |
-| session-dedup | `session-dedup` | Inhoudsgeadresseerde ontdubbeling over beurten heen (geïnspireerd door TokenMizer): laat tekst weg die al in eerdere beurten van dezelfde sessie is gezien.                                                           |
+| Motor            | Identiteitskaart | Wat het doet                                                                                                                                                                                                                          |
+| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR              | `ccr`            | Content-Compress-Retrieve (H4): vervangt grote aaneengesloten tekstblokken door inhoudsgerichte referenties, zodat repeated/large blokken één keer worden verzonden en daarna worden verwezen.                                        |
+| hoofdruimte      | `headroom`       | SmartCrusher (H3 + N5): verliesloze tabellarische compactie van homogene JSON-array-payloads in een kolomvormige `[N rows]` vorm.                                                                                                     |
+| ionisator        | `ionizer`        | Head/middle/tail -rijbemonstering voor zeer grote homogene blokken, waarbij het weggelaten midden wordt opgeslagen als een CCR -inhoudsgerichte referentie.                                                                           |
+| sessie-dedup     | `session-dedup`  | Op inhoud geadresseerde cross-turn deduplicatie (op TokenMizer geïnspireerd): verwijdert tekst die al in eerdere beurten van dezelfde sessie te zien was.                                                                             |
+| leeslevenscyclus | `read-lifecycle` | Opt-in, standaard uitgeschakeld. Vouwt het resultaat van een Read-tool samen tot een korte stomp zodra een strikt latere Read/Write hetzelfde pad raakt. Lossy en semantisch: het herschrijft een bericht dat al eerder is verzonden. |
 
-**CCR-instructie voor het retrieve-protocol (#8033):** de eerste keer dat CCR ≥1 blok in een
-request vervangt, voegt de engine één idempotent `system`-bericht vooraan toe (beginnend met de
-`[CCR protocol]`-sentinel) dat de aanroeper het contract tussen marker en tool uitlegt: wat een
-`[CCR retrieve hash=<24hex> chars=N]`-marker betekent, dat de hash letterlijk moet worden gekopieerd
-(alle 24 hexadecimale tekens — verkeerd gekopieerde hashes zijn de waarschijnlijke oorzaak van
-meldingen dat het blok niet is gevonden), en dat een `[dedup:ref sha=...]`-marker betekent
-"zoek terug in de geschiedenis", niet "roep de tool aan". De opmerking wordt **alleen toegevoegd
-wanneer de geadverteerde `tools[]` van de aanroeper aantonen dat deze daadwerkelijk toegang heeft
-tot `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — een gewone
-OpenAI-compatibele aanroeper zonder die tool ontvangt nooit een instructie om iets aan te roepen
-waartoe deze geen toegang heeft. Idempotentie wordt afgedwongen door de berichtgeschiedenis op de
-sentinel te controleren voordat de instructie wordt toegevoegd, zodat requests met meerdere beurten
-(die eerdere berichten opnieuw afspelen) de opmerking niet bij elke beurt opnieuw toevoegen.
+**CCR ophaalprotocolinstructie (#8033):** de eerste keer dat CCR ≥ 1-blok in een verzoek vervangt, plaatst de engine een enkel, idempotent `system` -bericht (leidend met de `[CCR protocol]` schildwacht) en leert de beller het marker → toolcontract: wat een `[CCR retrieve hash=<24hex> chars=N]` marker betekent, dat de hash woordelijk moet worden gekopieerd (alle 24 hexadecimale karakters — verkeerd gekopieerde hashes zijn de waarschijnlijke oorzaak van "blok niet gevonden" -missers), en dat een `[dedup:ref sha=...]` marker "terugkijken" betekent in de geschiedenis", en niet "roep de tool". Het briefje wordt geïnjecteerd** alleen wanneer de door de beller geadverteerde `tools[]` bewijst dat hij `omniroute_ccr_retrieve` daadwerkelijk kan bereiken** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — een eenvoudige OpenAI-compatibele aanroeper zonder dat hulpmiddel ontvangt nooit een instructie om iets aan te roepen dat het niet kan bereiken. Idempotentie wordt afgedwongen door de berichtgeschiedenis van de schildwacht te scannen voordat deze wordt geïnjecteerd, zodat verzoeken voor meerdere beurten (die eerdere berichten herhalen) het briefje niet één keer per beurt stapelen.
 
-## Caveman
+### Relevantie
 
-De Caveman-modus richt zich op semantische condensatie van normale proza:
+De `compressToolResults` -stapinstelling is standaard uitgeschakeld. Deze lossy opt-in scoort alleen-tekst- OpenAI chat en Anthropic toolresultaten van minimaal 1.000 tekens ten opzichte van de laatste gebruikersbeurt met tekst. Het houdt de resultaten gemarkeerd als fouten en de uitvoer die op de broncode lijkt intact. Lege regels, Markdown-koppen, inlinecode, omheinde codeblokken en regels met getallen, paden, URLs, foutvoorvoegsels, stapelframes of `key=value` -paren worden behouden buiten het tekenbudget.
 
-- behoudt codeblokken, URL's, JSON, paden en gestructureerde gegevens
-- verwijdert opvulling, afzwakkingen, herhaalde context en omslachtige verbindingsfrasen
-- ondersteunt taalbewuste regelpakketten voor bestanden in `open-sse/services/compression/rules/`
-- blijft beschikbaar via de verouderde modi `standard`, `aggressive` en `ultra`
+## Holbewoner
 
-Het dashboardonderdeel is `Dashboard -> Context & Cache -> Caveman`.
+Caveman-modus richt zich op semantische condensatie van normaal proza:
 
-Caveman upstream rapporteert `~75%` minder uitvoertokens, gemiddeld `65%` besparing op uitvoer in benchmarks
-met een bereik van `22-87%`, en een hulpmiddel voor invoercompressie van `~46%`. OmniRoute gebruikt het Caveman-cijfer voor invoer
-bij het documenteren van gecombineerde besparingen op prompts/context; de Caveman-uitvoermodus blijft een afzonderlijke
-functie voor responsgedrag.
+- bewaart omheinde codeblokken, URLs, JSON, paden en gestructureerde gegevens; niet-afgeschermde code met meerdere regels wordt alleen beschermd als een grote meerderheid van de regels op code lijkt (`caveman.ts:241`)
+- verwijdert opvulling, hedging, herhaalde context en uitgebreide verbindende frasering
+- ondersteunt taalbewuste bestandsregelpakketten in `open-sse/services/compression/rules/`
+- blijft beschikbaar via de oude `standard`, `aggressive` en `ultra` modi
+
+Het dashboardoppervlak is `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream rapporteert `~75%` minder outputtokens, `65%` gemiddelde outputbesparingen in benchmarks met een `22-87%` bereik en een `~46%` input-compressietool. OmniRoute gebruikt het invoernummer van Caveman bij het documenteren van gestapelde prompt/context besparingen; De Caveman-uitvoermodus blijft een aparte reactie-gedragsfunctie.
 
 ## RTK
 
-De RTK-modus richt zich op uitvoer van opdrachten en hulpmiddelen:
+RTK modus richt zich op opdracht- en gereedschapsuitvoer:
 
-- detecteert uitvoerklassen zoals `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go-tests, TypeScript/Vite/Webpack-builds, ESLint, npm-audits/installaties, Docker-logboeken,
-  shell-`find`/`grep`, stacktraces en algemene logboeken
-- past 49 JSON-filters toe uit `open-sse/services/compression/engines/rtk/filters/`
-- ondersteunt de declaratieve pipeline in RTK-stijl: ANSI-verwijdering, vervangen, kortsluiting bij overeenkomende uitvoer,
-  regels verwijderen/behouden, afkapping per regel, afkapping op basis van begin/einde/maximaal aantal regels en terugval bij lege uitvoer
-- ondersteunt op vertrouwen gebaseerde projectfilters in `.rtk/filters.json` en globale filters in
-  `DATA_DIR/rtk/filters.json`
-- verwijdert ANSI-reeksen, voortgangsruis, herhaalde regels en nutteloze standaardtekst
-- behoudt fouten waarop actie kan worden ondernomen, waarschuwingen, samenvattingen, gewijzigde bestanden en context aan het einde
-- kan optioneel geredigeerde onbewerkte uitvoer bewaren voor herstel/foutopsporing via geauthenticeerde beheer-
-  routes
+- detecteert uitvoerklassen zoals `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tests, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stacktraces en generieke logs
+- past de ingebouwde JSON -filters van `open-sse/services/compression/engines/rtk/filters/` toe (voer `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` uit voor de telling)
+- ondersteunt de declaratieve pijplijn in RTK-stijl: ANSI strippen, vervangen, match-output kortsluiting, strip/keep lijnen, afkapping per regel, head/tail/max-line afkapping en on-lege fallback
+- ondersteunt trust-gated projectfilters in `.rtk/filters.json` en globale filters in `DATA_DIR/rtk/filters.json`
+- strips ANSI reeksen, voortgangsruis, herhaalde regels en nutteloze standaardtekst
+- bewaart bruikbare fouten, waarschuwingen, samenvattingen, gewijzigde bestanden en staartcontext
+- behoudt run-uitkomstlijnen (`VET_OK`, `exit code 0`, `SUCCESS`, zijn eigen `[rtk:...]` markeringen) via de lijnfasen: voorheen waren alleen `error`/`fail` -stijldiagnostiek beschermd, dus een include-lijst die overeenkwam met één `warning:` regel verwijderde het enige bewijs dat de run geslaagd was
+- voert de lijnverwijderingsfasen van een filter (`includePatterns` / `dropPatterns` / `collapsePatterns`) alleen uit wanneer de opdracht wordt bevestigd (detectorvertrouwen `>= 0.5`, of het eigen opdrachtpatroon van het filter komt overeen), omdat de filterselectie ook terugvalt op inhoudsregexes en één inhoudshit is vertrouwen `0.25`: `cat README.md` kwam terug als de twee `* bullet` regels die overeenkwamen met het `git-branch` filter
+- elimineert een toolresultaat dat meerdere bestanden per bestand samenvoegt (`--- path ---`, `=== path ===`, `<file path=...>`), zodat bestanden in het midden hun koptekst en inhoud behouden in plaats van te verdwijnen achter één head/tail snede met een hele blob
+- kan optioneel geredigeerde onbewerkte uitvoer voor recovery/debugging behouden via geverifieerde beheerroutes
 
-Het dashboardonderdeel is `Dashboard -> Context & Cache -> RTK`.
+Het dashboardoppervlak is `Dashboard -> Context & Cache -> RTK`.
 
-Operationele details over aangepaste filters, vertrouwen, verificatie en herstel van onbewerkte uitvoer staan in
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Operationele details voor aangepaste filters, vertrouwen, verificatie en herstel van onbewerkte uitvoer zijn live in [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK upstream rapporteert een besparing van `60-90%` voor compressie van opdrachtuitvoer. Het voorbeeld in de README toont een
-Claude Code-sessie van 30 minuten die van `~118,000` tokens naar `~23,900` gaat, oftewel een besparing van `79.7%`.
+RTK upstream rapporteert `60-90%` besparingen voor compressie van opdrachtuitvoer. Het README voorbeeld toont een Claude codesessie van 30 minuten, gaande van `~118,000` tokens naar `~23,900`, of `79.7%` opgeslagen.
 
-## LLMLingua-2 (Semantisch snoeien)
+## LLMLingua-2 (semantisch snoeien)
 
-De LLMLingua-2-modus voert **semantisch snoeien van tokens** uit op proza met behulp van een kleine ONNX-token-
-classifier, als aanvulling op de op regels gebaseerde Caveman- en RTK-engines:
+LLMLingua-2 modus wordt uitgevoerd** semantische token-snoei** over proza met behulp van een kleine ONNX tokenclassificator, als aanvulling op de op regels gebaseerde Caveman- en RTK engines:
 
-- comprimeert alleen proza in niet-systeemberichten; omheinde codeblokken en andere behouden
-  constructies worden nooit gewijzigd
-- voert de `@atjsh/llmlingua-2`-backend (ONNX via `@huggingface/transformers`) uit in een
-  worker-thread, zodat modelinferentie de eventloop van aanvragen nooit blokkeert
-- is **stapelbaar** (`stackPriority` 35): in een gestapelde pipeline wordt deze uitgevoerd na de
-  structurele engines (CCR, session-dedup, headroom, Caveman), maar vóór `ultra`, omdat
-  semantisch snoeien het effectiefst is op tekst die al structureel is gecomprimeerd — bijvoorbeeld
-  `rtk -> caveman -> llmlingua`
-- **valt bij elke fout terug zonder te blokkeren** (ontbrekende optionele afhankelijkheden, starten van de worker, laden van het model, inferentie
-  of time-out) → de oorspronkelijke tekst wordt ongewijzigd geretourneerd, nooit een fout
+- comprimeert proza alleen in niet-systeemberichten; omheinde codeblokken en andere bewaarde constructies worden nooit gewijzigd
+- voert de `@atjsh/llmlingua-2` backend uit (ONNX via `@huggingface/transformers`) in een werkthread, zodat modelinferentie nooit de verzoekgebeurtenislus blokkeert
+- is** stapelbaar** (`stackPriority` 35): in een gestapelde pijplijn loopt het na de structurele motoren (CCR, session-dedup, headroom, Caveman) maar vóór `ultra`, omdat semantisch snoeien het meest effectief is op reeds structureel gecomprimeerde tekst — bijv. `rtk -> caveman -> llmlingua`
+- **fail-open bij elke fout** (ontbrekende optionele deps, worker spawn, model laden, gevolgtrekking of time-out) → de originele tekst wordt ongewijzigd geretourneerd, nooit een fout
 
-Locatie van de engine: `open-sse/services/compression/engines/llmlingua/`. Het dashboardonderdeel
-is `Dashboard -> Context & Cache -> LLMLingua`.
+Motorlocatie: `open-sse/services/compression/engines/llmlingua/`. Het dashboardoppervlak is `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modellen
 
-Het standaardmodel is **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-snel). Een nauwkeuriger **BERT-base**-model (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) is beschikbaar via het veld `model` in de engineconfiguratie. `@huggingface/transformers`
-downloadt het geselecteerde model bij de eerste aanroep naar
-`${DATA_DIR}/models/llmlingua` vanuit de HuggingFace Hub (`modelStore.ts`); met een `modelPath`-configuratie-
-overschrijving kan in plaats daarvan naar een lokale kopie worden verwezen (offline / air-gapped installaties).
+Het standaardmodel is**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, snel). Een hogere nauwkeurigheid** BERT-basis** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) is beschikbaar via het veld engine config `model`. `@huggingface/transformers` downloadt het geselecteerde model lui van de HuggingFace Hub naar `${DATA_DIR}/models/llmlingua` bij de eerste oproep (`modelStore.ts`); een `modelPath` -configuratieoverschrijving verwijst het in plaats daarvan naar een lokale kopie (offline / air-gapped installaties).
 
 ### Optionele afhankelijkheden en installatie op aanvraag
 
-De verwijderbare LLMLingua-runtimepeerstack is **optioneel**. Twee pakketten zijn gedeclareerd als
-`optionalDependencies` in `package.json` en worden door de productiebuild **extern** gehouden
-(`scripts/build/prepublish.ts` bundelt ze niet):
+De snoeibare LLMLingua runtime peer-stack is** optioneel** . Twee pakketten worden in `package.json` gedeclareerd als `optionalDependencies` en bewaard** extern** door de productiebuild (`scripts/build/prepublish.ts` bundelt ze niet):
 
-| Pakket               | Versie (vastgezet) | Opmerkingen                                    |
-| -------------------- | ------------------ | ---------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`            | Ingangspakket; declareert de overige als peers |
-| `js-tiktoken`        | `^1.0.20`          | Tokenizer                                      |
+| Pakket               | Versie (pin) | Opmerkingen                                       |
+| -------------------- | ------------ | ------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`      | Toegangspakket; verklaart de anderen als gelijken |
+| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                         |
 
-`@huggingface/transformers` is vastgezet op `^4.2.0` (gedeeld met het lokale embeddingspad en
-ook opgenomen in de zelfstandige bundel); `@atjsh/llmlingua-2@2.0.5` gebruikt hiervoor
-`"^3.5.2 || ^4.0.0"` als peerbereik, zodat zowel Transformers.js v3 als v4 worden ondersteund. Sinds 2.0.4
-vereist `@atjsh/llmlingua-2` niet langer `@tensorflow/tfjs`, waardoor de grootste afzonderlijke
-bijdrage (TensorFlow.js) uit de SLM-stack is verwijderd. Alleen de twee bovenstaande pakketten zijn verwijderbare SLM-
-peers. Een standaard `npm install` (ontwikkeling) installeert de optionele stack automatisch, tenzij optionele
-afhankelijkheden worden weggelaten.
+`@huggingface/transformers` is vastgezet op `^4.2.0` (gedeeld met het lokale inbeddingspad en ook getraceerd in de zelfstandige bundel); `@atjsh/llmlingua-2@2.0.5` peert erop met `"^3.5.2 || ^4.0.0"`, dus zowel Transformers.js v3 als v4 worden ondersteund. Sinds 2.0.4 heeft `@atjsh/llmlingua-2` niet langer `@tensorflow/tfjs` nodig, waardoor de grootste bijdrager (TensorFlow.js) uit de SLM stack is verwijderd. Alleen de twee bovenstaande pakketten zijn snoeibare SLM peers. Een standaard `npm install` (dev) installeert de optionele stapel automatisch, tenzij optionele afhankelijkheden worden weggelaten.
 
-**Waarom op aanvraag:** het via npm gepubliceerde pakket, de zelfstandige bundel en de Docker-image
-worden **zonder** deze afhankelijkheden geleverd om compact te blijven. Wanneer ze ontbreken, mislukt de afhankelijkheids-
-controle van de worker (een probe in `worker.ts` om `@atjsh/llmlingua-2` op te lossen) en valt de engine
-**stilzwijgend terug zonder te blokkeren** — LLMLingua selecteren heeft dan geen effect (tekst wordt ongewijzigd geretourneerd, er wordt geen
-fout gelogd). Installeer de optionele stack om deze in een opgeschoonde omgeving te activeren:
+**Waarom op aanvraag:** het door npm gepubliceerde pakket, de zelfstandige bundel en het Docker imageschip** zonder** deze afdelingen om slank te blijven. Als ze afwezig zijn, mislukt de afhankelijkheidspoort van de werknemer (een `@atjsh/llmlingua-2` oplossingssonde in `worker.ts`) en de motor** gaat geruisloos open** — selecteren LLMLingua wordt een no-op (tekst wordt ongewijzigd geretourneerd, geen fout geregistreerd). Om het in een gesnoeide omgeving te activeren, installeert u de optionele stapel:
 
 ```bash
-# zet vast op de versies die in package.json optionalDependencies zijn gedeclareerd
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-De verwijdering van `@tensorflow/tfjs` (2.0.4+) elimineert de voorheen dominante bijdrage van ~800 MB
-— de resterende omvang bestaat uit de transformers.js- en onnxruntime-node-runtimes,
-plus het TinyBERT-model (~57 MB) dat bij het eerste gebruik wordt gedownload (niet via npm).
+De `@tensorflow/tfjs` verwijdering (2.0.4 +) elimineert de voorheen dominante ~ 800 MB bijdrager — De resterende footprint is de transformers.js + onnxruntime-node runtimes, plus het TinyBERT model (~ 57 MB) gedownload bij het eerste gebruik (niet via npm).
 
 Per omgeving:
 
-- **Dev / `npm install`** — automatisch geïnstalleerd, tenzij je `--omit=optional`
-  (of `--no-optional`) hebt opgegeven. Geen actie nodig.
-- **Globale npm (`npm i -g omniroute`) / standalone** — voer de bovenstaande installatieopdracht uit in
-  de map van het geïnstalleerde pakket, of installeer het opnieuw zonder optionele afhankelijkheden weg te laten.
-- **Docker** — voeg de installatieopdracht toe in een afgeleide imagelaag; de gepubliceerde image
-  wordt bewust in minimale vorm geleverd.
-- **VPS (PM2)** — installeer in de `node_modules` van de app en herstart vervolgens het proces, zodat de
-  worker de gate opnieuw controleert.
-- **Raw Next-standalone (`npm run build` → `.build/next/standalone/server.js`)** — de
-  standalone-trace bevat NOCH de worker, NOCH de optionele afhankelijkheden, waardoor de engine ongemerkt
-  fail-open wordt uitgevoerd. `scripts/build/colocate-standalone.mjs` voegt beide opnieuw toe (worker-esbuild +
-  de sluiting van optionele afhankelijkheden in de standalone-structuur); dit wordt na elke build automatisch uitgevoerd via de
-  `postbuild`-npm-hook. Idempotent en faalt zonder gevolgen wanneer afhankelijkheden ontbreken.
+- **Ontwikkelaar / `npm install`** — automatisch geïnstalleerd, tenzij je `--omit=optional` (of `--no-optional`) hebt doorgegeven. Geen actie nodig.
+- **Globaal npm (`npm i -g omniroute`) / standalone** — voer de install-opdracht hierboven uit in de geïnstalleerde pakketmap, of installeer opnieuw zonder optionele deps.
+- **Docker** — voeg de install-opdracht toe aan een afgeleide afbeeldingslaag; de gepubliceerde afbeelding wordt slank van ontwerp geleverd.
+- **VPS (PM2)** — installeert u in `node_modules` van de app en start u het proces opnieuw zodat de medewerker de poort opnieuw onderzoekt.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . De opdracht controleert de eigen afhankelijkheden, bouwt Next.js en voert vervolgens `scripts/build/colocate-standalone.mjs` uit nadat de build is gelukt. Het colocatiescript bundelt de worker met esbuild en kopieert de optionele afhankelijkheden ervan naar de standalone boom, omdat de Next.js trace deze weglaat. Colocatie is idempotent en de engine valt uit als de afhankelijkheden ontbreken.
 
-**Controleer of het actief is:** als LLMLingua is geselecteerd, wordt echte prozatekst daadwerkelijk ingekort (de engine
-stopt met fail-open uitvoeren) en activeert het eerste verzoek het downloaden van het model naar
-`${DATA_DIR}/models/llmlingua`. De gate controleert bewust alleen `@atjsh/llmlingua-2` —
-de andere peers zijn uitsluitend ESM en `require.resolve` genereert hiervoor een fout, zelfs wanneer ze aanwezig zijn — waardoor
-de worker nog steeds fail-open wordt uitgevoerd als een peer daadwerkelijk ontbreekt tijdens `import()`.
+**Controleer of het actief is:** als LLMLingua is geselecteerd, wordt het echte proza feitelijk kleiner (de engine stopt met het fail-openen), en het eerste verzoek activeert het downloaden van het model naar `${DATA_DIR}/models/llmlingua`. De poort onderzoekt opzettelijk alleen `@atjsh/llmlingua-2` — de andere peers zijn alleen ESM en `require.resolve` gooit erop, zelfs als — aanwezig is, zodat de werker nog steeds faalt als een peer echt ontbreekt op `import()` tijd.
 
 ## Gestapelde pipelines
 
@@ -303,6 +245,95 @@ Compressiecombinaties zijn benoemde compressieprofielen die aan routeringscombin
 
 Dashboardlocatie: `Dashboard -> Context & Cache -> Compression Combos`.
 
+## Vereisten / operatorhandleiding (CCR & sessie-dedup)
+
+CCR (`ccr`) en `session-dedup` vervangen of verwijderen tekst en laten a achter** markering** achter. Dit gedeelte is de referentie voor de operator voor het aansluiten van een client, het lezen van de twee markeringen en het ophalen of diagnosticeren van de weggelaten inhoud. De mechanica van elke motor wordt hierboven besproken; dit is de laag "hoe voer ik het uit".
+
+### Transporten en eindpunten
+
+De MCP server waarop de CCR tools beschikbaar zijn, kan op drie manieren worden bereikt. De standaardbasis URL is `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
+
+| Vervoer                              | URL / commando                          | Opmerkingen                                                                                                                     |
+| ------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Streambare HTTP (client, aanbevolen) | `http://localhost:20128/api/mcp/stream` | Het eindpunt waarmee huidige MCP clients praten.                                                                                |
+| Legacy SSE singleton                 | `http://localhost:20128/api/mcp/sse`    | Ouder singletonvervoer. Het** sluit** streambare sessies; gebruik `streamable-http` clients tegen `/api/mcp/stream`, niet deze. |
+| stdio                                | `omniroute --mcp`                       | Voor IDE MCP configuratie die het proces voortbrengt. Er is geen `--dev` vlag; `omniroute --mcp` is het stdio-ingangspunt.      |
+
+### Opslaglagen (wat een herstart overleeft)
+
+CCR is een** tweeledig** opslaan, niet alleen in het geheugen:
+
+- **Hot in-memory-laag** — per blok cap 2 MiB, per hoofdsom 16 MiB, globaal 64 MiB. Inzendingen hebben standaard een periode van 24 TTL (maximaal 7 dagen). Het volledige ophalen MCP uit het geheugen is beperkt tot 256 KiB; alles wat groter is, is nog steeds bereikbaar via de ranged / grep-modi.
+- **Duurzame SQLite -laag** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, standaard aan) — ondersteunt de laag in het geheugen, zodat een blok LRU uitzetting, een herstart of een herstellanding op een andere instantie overleeft. De rij behoudt de TTL van het blok, dus een blok voorbij zijn TTL is van beide niveaus verdwenen.
+
+Drie bewakers houden de duurzame laag begrensd — een blok blijft alleen geheugen wanneer:
+
+1. het blok is voorbij** 512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
+2. de runtime is een cloudruntime (geen lokale schijf);
+3. `COMPRESSION_CCR_DURABLE_STORE=false`.
+
+Dus "het blok is verdwenen" is geen algemeen herstartverhaal: een sub-512 KB blok op een lokale, niet-cloud-runtime overleeft een herstart via de duurzame laag totdat de TTL opraakt, op voorwaarde dat het duurzame schrijven is gelukt. Dat schrijven is de beste inspanning en loopt buiten het verzoekpad: het wordt verwijderd terwijl er al 1.000 duurzame schrijfbewerkingen in behandeling zijn, een SQLite -schrijffout wordt geregistreerd (`[ccr] durable persist failed`) en niet opnieuw geprobeerd, en een crash voordat het uitgestelde schrijven wordt uitgevoerd, verliest deze ook. Zo'n blok blijft alleen geheugen en is na een herstart verdwenen. Zie [Omgevingsreferentie](../reference/ENVIRONMENT.md) voor de variabele.
+
+### De twee markeringen
+
+| Markering                             | Betekenis                                                                                                                                                          | Wat het model zou moeten doen                                                                                                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[CCR retrieve hash=<24hex> chars=N]` | Een groot blok werd inhoudelijk geadresseerd opgeslagen.                                                                                                           | Bel `omniroute_ccr_retrieve` met de** 24-hexade hash letterlijk gekopieerd** om de originele tekst terug te krijgen.                                                                                                                               |
+| `[dedup:ref sha=…]`                   | `session-dedup` heeft tekst weggelaten die al in een eerdere beurt van dezelfde sessie was verzonden. Dit is een** doelbewuste terugblik** , geen verlies of fout. | Doen** niet** bel een willekeurig hulpmiddel en doe het** niet** probeer het te ‘reconstrueren’. De eerste keer dat de tekst voorkomt is de canonieke kopie; de huidige beurt wordt nooit herschreven, maar wordt bij een latere beurt ontdubbeld. |
+
+De `[dedup:ref]` -terugblik is een bewuste protocolbeslissing — Er is geen pre-send-reconstructie. Behandel het als "deze exacte tekst was al eerder in deze sessie aan de orde."
+
+### Vereisten voor klanten
+
+- **Toets (stdio):** een stdio-beller heeft geen identiteit per verzoek, dus authenticeert deze met `OMNIROUTE_API_KEY` (ingesteld in de `env` van de MCP server). Zonder dit is de beller anoniem en kunnen tools waarvoor een opdrachtgever nodig is, verslechteren.
+- **`tools[]` is de injectievoorwaarde.** De CCR retrieve-protocol instructie (#8033) wordt geïnjecteerd** alleen** wanneer de geadverteerde `tools[]` van het verzoek bewijst dat de client daadwerkelijk `omniroute_ccr_retrieve` kan bereiken. De overeenkomst is een overeenkomst met een volgsegment, begrensd door een scheidingsteken (`__`, `.`, `/`, `:`) — nooit een kale subtekenreeks —, dus een naamruimtenaam zoals `mcp__gateway__omniroute_ccr_retrieve` telt nog steeds. Een afwezige of niet-overeenkomende `tools[]` betekent dat de instructie _niet_ is geïnjecteerd, door het ontwerp.
+- **`codemode:false` (OpenCode clients).** OpenCode gebruikt standaard de Codemodus, die alleen de eigen tools aan het model adverteert en** niet** plaats MCP tools op de native `tools[]` lijst. Stel `codemode: false` in op de MCP serveringang zodat de `omniroute_ccr_*` tools worden geadverteerd. Dit is een** cliënt** instelling, niet een OmniRoute instelling. OpenCode noemt een tool `<server>_<tool>`, dus een server met de naam `omniroute` stelt `omniroute_omniroute_ccr_retrieve` bloot; `_` is een van de overeenkomende scheidingstekens, dus de CCR instructie wordt onder die naam geïnjecteerd wanneer een verzoek een CCR markering draagt.
+- **opdrachtgevers.** Het opslaan en ophalen gebeurt geïsoleerd per geauthenticeerde opdrachtgever (per API sleutel). Een sleutel ziet alleen zijn eigen blokken.
+
+### Scopes per gereedschap
+
+Het afdwingen van het bereik is altijd ingeschakeld voor HTTP/SSE bellers met een beperkt bereik. De `omniroute_` CCR tools vereisen:
+
+| Hulpmiddel               | Domein              |
+| ------------------------ | ------------------- |
+| `omniroute_ccr_store`    | `write:compression` |
+| `omniroute_ccr_delete`   | `write:compression` |
+| `omniroute_ccr_retrieve` | `read:compression`  |
+| `omniroute_ccr_inspect`  | `read:compression`  |
+| `omniroute_ccr_list`     | `read:compression`  |
+| `omniroute_ccr_stats`    | `read:compression`  |
+
+Een ontbrekend bereik retourneert een**MCP toolfoutresultaat** (`isError: true`, niet een HTTP 403 — de `403 LOCAL_ONLY` is de afzonderlijke loopback route-guard auth): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Een minimale externe sleutel kan `mcp:connect` bevatten (autoriseert de `/api/mcp/` alleen lokale carve-out) plus de specifieke read/write scope die het nodig heeft.
+
+### Klantenmatrix
+
+| Cliënt            | Vervoer                                     | Configuratie om te gebruiken                                                                                                                                                                                                                             | `tools[]` geadverteerd? (→ CCR instructie geïnjecteerd)                                                                                                                              |
+| ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude -code      | streambaar-http                             | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                        | Ja — MCP-compatibel; geïnjecteerd.                                                                                                                                                   |
+| Cursor / Cline    | `stdio`** of** `streamable-http`            | stdio: `omniroute --mcp` met `OMNIROUTE_API_KEY` in `env`; of een externe MCP -invoer die naar `http://localhost:20128/api/mcp/stream` wijst (zie [Installatiehandleiding → MCP Clientconfiguratie](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ja — maakt reclame voor de `omniroute_ccr_*` tools.                                                                                                                                  |
+| OpenCode          | streambaar-http                             | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                         | Tools die alleen worden geadverteerd met `codemode: false`; vervolgens geïnjecteerd, met de naam `omniroute_omniroute_ccr_retrieve` (zie [Clientvereisten](#client-prerequisites) ). |
+| OpenAI-compatibel | OpenAI-compatibele HTTP (chat-voltooiingen) | standaard chat-voltooiingsclient tegen het OpenAI-compatibele eindpunt                                                                                                                                                                                   | **Nooit** — een gewone OpenAI-compatibele beller krijgt nooit te horen dat hij de tool moet aanroepen, en de instructie wordt niet geïnjecteerd.                                     |
+
+### Ophaallimieten en paginering
+
+MCP tooltekstresultaten worden rond `mcpAccessibility.maxTextChars` geknipt (standaard `50000`). Het ophalen van een `full` blok is beperkt tot 256 KiB —** er is geen onbegrensd volledig ophalen** . Wanneer de `chars=N` van een blok groot is, kunt u deze pagina's maken in plaats van het hele ding te trekken:
+
+- Vuistregel:**`chars > 40000` → gebruik een `mode`** , nooit een kaal vol.
+- `mode:"grep"` — regex `pattern` komt regel voor regel overeen, tot 1.000 overeenkomende regels (`unique: true` laat herhalingen vallen), het goedkoopst voor "vind de enige regel die ik nodig heb."
+- `mode:"lines"` — een 1-geïndexeerd lijnbereik; heeft zowel `start` als `end` nodig.
+- `mode:"head"` / `mode:"tail"` — first/last `n` lijnen.
+- `mode:"stats"` — lijn-, teken- en bytetellingen zonder de hoofdtekst.
+
+Gebruik `mode:"lines"` met `start`/`end` om een lang blok in pagina's te doorlopen in plaats van het hele ding in één keer op te vragen.
+
+### Naamgeving van gereedschap
+
+De ophaaltool heet momenteel `omniroute_ccr_retrieve` (het voorvoegsel `omniroute_` is een verouderde oplossing voor botsingen tussen servernamen). Een schonere toolnaam met een begrensd achtervoegsel en een oplossing voor MCP JSON resultaten die midden in de tekenreeks worden afgekapt, worden bijgehouden als upstream-follow-ups; deze pagina documenteert alleen het huidige, verzonden gedrag.
+
+### Sessielevenscyclus
+
+Streamable-HTTP-sessies vallen uit en de server plukt ze; het inactieve venster wordt ingesteld door `OMNIROUTE_MCP_SESSION_IDLE_MS` (standaard 5 minuten; er wordt verwezen met de naam, geen hardgecodeerde waarde, dus deze pagina wijkt niet af als deze verandert). Het symptoom van een inactieve sessie is een HTTP 404 met `Unknown Mcp-Session-Id` — De remedie is om opnieuw verbinding te maken of de sessie opnieuw te starten,** niet** om een sleutel te draaien, een bereik te wijzigen of een gereedschap te hernoemen.
+
 ## API-oppervlak
 
 | Route                                  | Doel                                                                         |
@@ -384,7 +415,7 @@ en in het algemeen nuttig is voor elk model waarbij de exacte byte-voor-byte-pro
   `engineBreakdown` — niet te onderscheiden van een overgeslagen stap. Om onderscheid te maken tussen
   „uitgevoerd, 0%” en „overgeslagen” is een wijziging van het uitsplitsingsmodel nodig; dit is uitgesteld.
 
-## Validatie
+## Geldigmaking
 
 De gerichte poorten voor dit gebied zijn:
 

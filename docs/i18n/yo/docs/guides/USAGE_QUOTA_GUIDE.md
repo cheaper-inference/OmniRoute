@@ -38,31 +38,31 @@ A máa ń kó àwọn àkọsílẹ̀ wọ̀nyí jọ sí **àtúpalẹ̀**, a m
 
 ---
 
-## Ohun Tí A Ń Ṣàkọsílẹ̀
+## Ohun Tí A Ń Ṣe Àkọsílẹ̀ Rẹ̀
 
-Iṣẹ́ `usage.ts` ń ṣàkọsílẹ̀ **ìṣẹ̀lẹ̀ lílo** kan fún gbogbo ìbéèrè:
+Iṣẹ́ `usage.ts` ń gba **ìṣẹ̀lẹ̀ lílò** sílẹ̀ fún ìbéèrè kọ̀ọ̀kan:
 
-| Ààyè               | Irú     | Orísun                                                                         |
-| ------------------ | ------- | ------------------------------------------------------------------------------ |
-| `id`               | string  | UUID tí a ṣẹ̀dá nígbà ṣíṣe àkọsílẹ̀                                              |
-| `apiKeyId`         | string  | Kọ́kọ́rọ́ API tó bẹ̀rẹ̀ ìbéèrè náà                                                  |
-| `provider`         | string  | ID olùpèsè (openai, anthropic, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                                 |
-| `model`            | string  | ID àwòṣe (gpt-5, claude-opus-4-6, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                              |
-| `comboId`          | string? | ID àkójọpọ̀ bí a bá darí ìbéèrè náà gba inú àkójọpọ̀                             |
-| `promptTokens`     | number  | Láti inú èsì olùpèsè ìṣàkóso                                                   |
-| `completionTokens` | number  | Láti inú èsì olùpèsè ìṣàkóso                                                   |
-| `cachedTokens`     | number  | Àwọn tókìnì tí cache rí (fífi ìtọ́ni Anthropic pamọ́ sínú cache, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) |
-| `totalTokens`      | number  | ìtọ́ni + ìparí                                                                  |
-| `costUsd`          | number  | Tí a ṣírò láti inú dátà iye owó                                                |
-| `latencyMs`        | number  | Gígùn àkókò ìbéèrè láti ìbẹ̀rẹ̀ dé òpin                                          |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`                     |
-| `errorClass`       | string? | Ẹ̀ka àṣìṣe bí status != success                                                 |
-| `timestamp`        | string  | ISO 8601 UTC                                                                   |
-| `metadata`         | object  | Dátà àdáni tí plugin fi kún un                                                 |
+| Ààyè               | Irú       | Orísun                                                                                  |
+| ------------------ | --------- | --------------------------------------------------------------------------------------- |
+| `id`               | ọ̀rọ̀       | UUID tí a dá nígbà ṣíṣe àkọsílẹ̀                                                         |
+| `apiKeyId`         | ọ̀rọ̀       | Kọ́kọ́rọ́ API tí ó bẹ̀rẹ̀ ìbéèrè náà                                                         |
+| `provider`         | ọ̀rọ̀       | ID olùpèsè (openai, anthropic, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                                          |
+| `model`            | ọ̀rọ̀       | ID àwòṣe (gpt-5, claude-opus-4-6, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                                       |
+| `comboId`          | ọ̀rọ̀?      | ID àkópọ̀ bí a bá darí rẹ̀ gba àkópọ̀ kan                                                  |
+| `promptTokens`     | nọ́ńbà     | Láti inú ìdáhùn olùpèsè òkè                                                             |
+| `completionTokens` | nọ́ńbà     | Láti inú ìdáhùn olùpèsè òkè                                                             |
+| `cachedTokens`     | nọ́ńbà     | Àwọn tókìn tí a rí nínú káàṣì (fífipamọ́ àṣẹ ìwọlé Anthropic sínú káàṣì, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) |
+| `totalTokens`      | nọ́ńbà     | àṣẹ ìwọlé + ìparí                                                                       |
+| `costUsd`          | nọ́ńbà     | Tí a ṣírò láti inú dátà ìdíyelé                                                         |
+| `latencyMs`        | nọ́ńbà     | Àkókò ìbéèrè láti ìbẹ̀rẹ̀ dé òpin                                                         |
+| `status`           | àkójọ iye | `success`, `error`, `rate_limited`, `timeout`, `cancelled`                              |
+| `errorClass`       | ọ̀rọ̀?      | Ẹ̀ka àṣìṣe bí ipò kò bá jẹ́ àṣeyọrí                                                       |
+| `timestamp`        | ọ̀rọ̀       | ISO 8601 UTC                                                                            |
+| `metadata`         | ohun      | Dátà àkànṣe tí àfikún fi sínú rẹ̀                                                        |
 
-### Ibi Tí Àwọn Tókìnì Ti Wá
+### Ibi Tí Àwọn Tókìn Ti Ń Wá
 
-A máa ń yọ àwọn tókìnì jáde láti inú èsì olùpèsè ìṣàkóso nínú **olùmójútó èsì**:
+A ń yọ àwọn tókìn jáde láti inú ìdáhùn olùpèsè òkè nínú **olùṣàkóso ìdáhùn**:
 
 ```ts
 // Láti open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Fún àwọn olùpèsè tí kò dá dátà lílo padà (àwọn olùpèsè web-cookie kan), OmniRoute máa ń **ṣírò ìfojúsùn** iye tókìnì nípa lílo òfin àròsọ `~4 chars per token` (wo `open-sse/services/autoCombo/pipelineRouter.ts`).
+Fún àwọn olùpèsè tí kì í dá ìlò padà (àwọn olùpèsè kúkì wẹ́ẹ̀bù kan), OmniRoute ń **ṣe ìṣírò àfojúsùn** àwọn tókìn nípa lílo ìlànà àfojúsùn `~4 chars per token` (wo `open-sse/services/autoCombo/pipelineRouter.ts`).
 
-### Àwọn Tókìnì Inú Cache
+### Àwọn Tókìn Tí A Fi Pamọ́ Sínú Káàṣì
 
-OmniRoute ń tọpa `cached_tokens` lọ́tọ̀ sí `prompt_tokens` nítorí:
+OmniRoute ń tọpinpin `cached_tokens` lọ́tọ̀ sí `prompt_tokens` nítorí pé:
 
-- Fífi ìtọ́ni Anthropic pamọ́ sínú cache ń gba owó tó dín kù fún àwọn tókìnì inú cache (10% ti iye owó déédéé)
-- Àwọn olùpèsè kan máa ń dá `cache_read_input_tokens` padà, èyí tó yẹ kí a fi iye owó tó yàtọ̀ kàn
-- Àtúpalẹ̀ lè ṣàfihàn **ìwọ̀n àṣeyọrí cache** = `cached_tokens / prompt_tokens`
+- Fífipamọ́ àṣẹ ìwọlé Anthropic sínú káàṣì ń gba owó ní òṣùwọ̀n tí ó dín kù fún àwọn tókìn inú káàṣì (10% ti déédéé)
+- Àwọn olùpèsè kan ń dá `cache_read_input_tokens` padà tí ó yẹ kí ìdíyelé wọn yàtọ̀
+- Ìtúpalẹ̀ lè fi **òṣùwọ̀n rírí nínú káàṣì** hàn = `cached_tokens / prompt_tokens`
+
+### Àyẹ̀wò àwọn ìpele kíkọ sínú káàṣì
+
+Pánẹ́ẹ̀lì ìlera káàṣì àṣẹ ìwọlé lórí pátákó Ìtúpalẹ̀ ń ṣe ìyàtọ̀ láàárín kíkọ sínú káàṣì
+ìṣẹ́jú 5 àti wákàtí 1 tí olùpèsè ròyìn. A ń pa
+`usage.cache_creation.ephemeral_5m_input_tokens` àti
+`usage.cache_creation.ephemeral_1h_input_tokens` ti Anthropic mọ́ nípasẹ̀ ìyípadà ìlò tí ń ṣàn àti
+èyí tí kì í ṣàn, a sì ń fi wọ́n pamọ́ pẹ̀lú àwọn àkótán àkọsílẹ̀ ìpè. A kì í fi àpapọ̀
+kíkọ sínú káàṣì kún àwọn ẹ̀ka wọ̀nyẹn lẹ́ẹ̀kejì.
+
+Àwọn ìpè tí ó ní kìkì òǹkà àpapọ̀ kíkọ, títí kan àwọn àkọsílẹ̀ àtijọ́, ní ìpele
+tí a kò mọ̀. Ìpín tí kò pé ń fi ìyókù tí a kò pín sílẹ̀ gẹ́gẹ́ bí ohun tí a kò mọ̀; a ń sàmì sí àwọn òǹkà tí kò bófin mu tàbí
+tí ó tako ara wọn dípò fífi TTL yàn wọ́n láìsọ. Àwọn àmì TTL ní ẹ̀gbẹ́ ìbéèrè
+kì í ṣe ẹ̀rí ìpele tí a gba owó fún.
+
+Ìṣírò àfojúsùn kíkọ tí ó dọ́gba pẹ̀lú API lórí pánẹ́ẹ̀lì náà kan àwọn ìpele tí a ròyìn tí wọ́n sì ní ìdíyelé nìkan, kì í ṣe
+gbogbo ìbéèrè náà. Fún ìdíyelé àwòṣe Claude/Anthropic ìbílẹ̀, ó ń lo ìlọ́po 1.25 ti
+òṣùwọ̀n ìwọlé fún kíkọ ìṣẹ́jú 5 àti ìlọ́po méjì òṣùwọ̀n ìwọlé fún kíkọ wákàtí 1. Ìdíyelé
+tí kò sí kò wà lárọ̀ọ́wọ́tó, kì í ṣe òdo. A ń gba iye owó sílẹ̀ nígbà tí a bá ń ṣe àkọsílẹ̀ ìpè tuntun kọ̀ọ̀kan;
+a kì í tún ṣètò iye owó fún àwọn àkọsílẹ̀ àtijọ́. Nítorí náà, àwọn àkáǹtì ìforúkọsílẹ̀ lè ní
+ìṣírò àfojúsùn tí ó dọ́gba pẹ̀lú API láìná iye náà gẹ́gẹ́ bí owó tàbí
+ìpín ìforúkọsílẹ̀. Àwọn ìṣírò ìpín, ìnáwó tí a yàn àti iye owó pàtó ti olùpèsè tí ó ti wà kò yí padà.
+
+Àwọn àyẹ̀wò wọ̀nyí ń lo àkótán ìlera káàṣì tí ó ní ààlà àti ìpamọ́ àkọsílẹ̀ ìpè
+tí ó ti wà. Wọn kì í yí àwọn iye àiyípadà TTL ìbéèrè, ìdarí tàbí yíyan àkáǹtì padà.
+A ti sún gbígba TTL tí oníbàárà béèrè ní ìfiwéra pẹ̀lú TTL tó ń jáde ní tòótọ́ ní ààlà
+fífiranṣẹ́ sí olùpèsè síwájú; pánẹ́ẹ̀lì yìí ń ròyìn àwọn ìpele ìwé ẹ̀rí, kì í ṣe TTL tó ń jáde ní tòótọ́.
+
+Ìmúṣẹ: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts`, àti `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,107 +151,138 @@ Fún àwọn módẹ́lì tí kò ní dátà ìdíyelé, OmniRoute máa ń padà
 
 ---
 
-## Àkójọpọ̀ Àárín Ọjọ́
+## Ọjọ Range Aggregation
 
-Module `usageAnalytics.ts` máa ń ṣírò àwọn ẹrọ kéékèèké dashboard láti inú dátà lílò tí kò tíì ṣe àtúnṣe. Ó ṣe àtìlẹ́yìn fún àárín àkókò méje:
+Module `usageAnalytics.ts` ṣe iṣiro awọn ẹrọ ailorukọ dasibodu lati inu data lilo aise. O ṣe atilẹyin awọn sakani akoko 7:
 
-| Àárín    | Àkókò                         | Ohun tí a fi ń lò ó               |
-| -------- | ----------------------------- | --------------------------------- |
-| `1d`     | Wákàtí 24 tó kọjá             | Ìṣàwárí ìfojúrí iye owó ní wákàtí |
-| `7d`     | Ọjọ́ méje tó kọjá              | Àyẹ̀wò ọ̀sọ̀ọ̀sẹ̀                      |
-| `30d`    | Ọjọ́ 30 tó kọjá                | Ìdíyelé oṣooṣù                    |
-| `90d`    | Ọjọ́ 90 tó kọjá                | Ìtúpalẹ̀ oṣù mẹ́ta-mẹ́ta             |
-| `ytd`    | Láti Jan 1 ti ọdún tó wà lọ́wọ́ | Ìtọ́pinpin ìnáwó ọdọọdún           |
-| `all`    | Gbogbo àkókò                  | Àwọn ìṣirò gbogbo ìgbà            |
-| `custom` | Ìbẹ̀rẹ̀/òpin tí olumulo pinnu   | Àyẹ̀wò, àwọn ìbéèrè àkànṣe         |
+| Ibiti o  | Ferese                      | Lo irú                      |
+| -------- | --------------------------- | --------------------------- |
+| `1d`     | Awọn wakati 24 to kọja      | Wiwa iwasoke iye owo wakati |
+| `7d`     | Awọn ọjọ 7 kẹhin            | osẹ awotẹlẹ                 |
+| `30d`    | Awọn ọjọ 30 kẹhin           | Sisanwo oṣooṣu              |
+| `90d`    | Awọn ọjọ 90 kẹhin           | Ayẹwo idamẹrin              |
+| `ytd`    | Lati Jan 1 ti ọdun lọwọlọwọ | Lododun isuna titele        |
+| `all`    | Ni gbogbo igba              | Awọn iṣiro igbesi aye       |
+| `custom` | Olumulo-telẹ start/end      | Audits, ad-hoc ibeere       |
 
-### Àwọn Ẹrọ Kéékèèké Dashboard Tí A Ṣírò
+### Awọn ẹrọ ailorukọ Dasibodu Iṣiro
 
-Fún àárín ọjọ́ èyíkéyìí, ìpele ìtúpalẹ̀ máa ń ṣírò:
+Fun eyikeyi sakani ọjọ, Layer atupale ṣe iṣiro:
 
-| Ẹrọ kéékèèké                 | Àpèjúwe                                                     |
-| ---------------------------- | ----------------------------------------------------------- |
-| **Àwọn káàdì àkótán**        | Àpapọ̀ àwọn ìbéèrè, àpapọ̀ iye owó, àpapọ̀ token, ìwọ̀n àṣeyọrí |
-| **Àtẹ ìṣàn ojoojúmọ́**        | Iye owó + àwọn token fún ọjọ́ kọ̀ọ̀kan, tí a tò nípa módẹ́lì    |
-| **Máàpù ooru ìṣe**           | Àkójọpọ̀ wákàtí-ọjọ́ × ọjọ́-ọ̀sẹ̀, àwọ̀ = iye àwọn ìbéèrè         |
-| **Pípín módẹ́lì**             | Àtẹ pái ti iye owó nípa módẹ́lì                              |
-| **Pípín olùpèsè**            | Àtẹ ọ̀pá ti àwọn ìbéèrè nípa olùpèsè                         |
-| **Àwọn kọ́kọ́rọ́ API tó ga jù** | Tábìlì àwọn kọ́kọ́rọ́ mẹ́wàá tó ga jù nípa iye owó              |
-| **Ìtúpalẹ̀ àṣìṣe**            | Ìwọ̀n àṣìṣe bí àkókò ṣe ń lọ, àwọn ẹ̀ka àṣìṣe tó ga jù        |
+| Ailorukọ                     | Apejuwe                                                        |
+| ---------------------------- | -------------------------------------------------------------- |
+| **Awọn kaadi akopọ**         | Lapapọ awọn ibeere, lapapọ iye owo, lapapọ àmi, aseyori oṣuwọn |
+| **Apẹrẹ aṣa ojoojumọ**       | Iye owo awọn ami + fun ọjọ kan, tolera nipasẹ awoṣe            |
+| **Map ooru aṣayan iṣẹ-ṣiṣe** | Wakati-ti-ọjọ × akoj ọjọ-ti-ọsẹ, awọ = ìbéèrè kika             |
+| **Awoṣe didenukole**         | Paii chart ti iye owo nipa awoṣe                               |
+| **Iyatọ ti olupese**         | Bar chart ti awọn ibeere nipasẹ olupese                        |
+| **Awọn bọtini API oke**      | Tabili ti oke 10 bọtini nipa iye owo                           |
+| **Aṣiṣe onínọmbà**           | Oṣuwọn aṣiṣe lori akoko, awọn kilasi aṣiṣe oke                 |
 
-### Ìráyè Sí Nípasẹ̀ Ètò
+### Wiwọle ti eto
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // àwọn àkọsílẹ̀ ìtàn lílò
-  "7d",                 // àárín àkókò: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // máàpù àsopọ̀ olùpèsè (connectionId → orúkọ àkọọ́lẹ̀)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // àṣàyàn: fún àárín "custom"
-    endDate: "2025-06-01",   // àṣàyàn: fún àárín "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (sẹ́ǹtì)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Ìmúṣẹ Ìpín
+## Quota Enforcement
 
-A ń mú ìpín fún kọ́kọ́rọ́ API kọ̀ọ̀kan ṣiṣẹ́ ní ibi méjì:
+Per-API-key quota is enforced in two places:
 
-1. **Ààlà rírọ̀** (`quotaWarnAt`): ìkìlọ̀ lórí pátákó ìṣàkóso nígbà tí lílò bá kọjá ààlà
-2. **Ààlà líle** (`quotaLimit`): a ó kọ ìbéèrè pẹ̀lú HTTP 429 nígbà tí ó bá kọjá ààlà
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Ìṣètò
+### Configuration
 
 ```ts
-// Fún kọ́kọ́rọ́ API kọ̀ọ̀kan
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — fi ìkìlọ̀ hàn
-  quotaLimit: 10_00,    // $10.00 — dá dúró pátápátá
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Ìṣàn Ìmúṣẹ
+### Sisan Imudaniloju
 
 ```
-Ìbéèrè ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Ó wà láàárín ààlà?  ──▶ gbà á láàyè
+              ├── Within limit?  ──▶ allow
               │
-              └── Ó kọjá ààlà?  ──▶ 429 Àwọn Ìbéèrè Pọ̀ Jù
-                                   pẹ̀lú àkọlé Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Àwọn Àwòrán Ìpín Ní Àkókò Kan
+### Quota Snapshots
 
-Tábìlì `quotaSnapshots` ń tọ́jú **ipò ìpín ìtàn** fún ìtúpalẹ̀ àṣà ìyípadà:
+`quotaSnapshots` tabili oja** ipinle ipin itan** fun itupalẹ aṣa:
 
-| Ààyè | Àpèjúwe |
+| Aaye | Apejuwe |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Kọ́kọ́rọ́ tí a ń tọpinpin |
-| `window` | "day" | "week" | "month" |
-| `used` | Iye owó tí a lò nínú fèrèsé yìí (senti) |
-| `limit` | Ààlà náà (senti) |
-| `resetAt` | Ìgbà tí fèrèsé náà yóò padà sí ìbẹ̀rẹ̀ |
-| `createdAt` | Ìgbà tí a ya àwòrán ipò náà |
+| `apiKeyId` | Bọtini ti n tọpa |
+| `window` | "ọjọ" | "ọsẹ" | "osu" |
+| `used` | Iye owo ti a lo ninu ferese yii (awọn senti) |
+| `limit` | Opin (senti) |
+| `resetAt` | Nigbati window ba tunto |
+| `createdAt` | Nigba ti o ti ya aworan |
 
-A máa ń ya àwọn àwòrán ipò **ní gbogbo ìbéèrè** tí ó bá lo iye owó > 0, a sì ń lò wọ́n láti:
+Awọn fọto fọto ti wa ni ya** lori gbogbo ìbéèrè** ti o nlo iye owo > 0, ti o si lo lati:
 
-- Ṣàfihàn ọ̀pá ìlọsíwájú ìpín lórí pátákó ìṣàkóso
-- Ṣàfihàn àwọn àtẹ ìyípadà ìpín ọjọ́ 30
-- Fa àwọn ìkìlọ̀ nígbà tí lílò bá ń sún mọ́ ààlà
+- Ṣe ọpa ilọsiwaju ipin ninu dasibodu naa
+- Ṣafihan awọn shatti aṣa ipin ipin 30-ọjọ
+- Awọn itaniji ti nfa nigbati lilo ba sunmọ opin
+
+---
+
+## SenseNova Tokini Eto ipin
+
+Iwontunwonsi Eto Token SenseNova jẹ ifihan nikan nipasẹ console SenseNova, eyiti o kọ bọtini API itọkasi. Lati ka, OmniRoute nilo ami isọdọtun lati iwọle console (`signin.sensecore.cn`) ti o fipamọ sori asopọ. Laisi ọkan, ko si ipin ti o han fun asopọ.
+
+**Kini awọn asopọ:** olupese `sensenova` ti a ṣe sinu rẹ, ati OpenAI- tabi awọn asopọ aṣa ibaramu Anthropic ti ogun `providerSpecificData.baseUrl` jẹ `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Titoju ami naa:** ko si aaye dasibodu fun o. Kọ nipasẹ API asopọ olupese, eyiti o nilo auth iṣakoso ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) ati dapọ `providerSpecificData` pẹlu awọn bọtini ti o ti fipamọ tẹlẹ:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` ati `sensenovaAccessToken` ti wa ni akojọ ni `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), nitorina wọn jẹ fifipamọ ni isinmi ati yọ kuro lati awọn idahun API olupese.
+
+**Ohun ti o ṣẹlẹ tókàn** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Oluka ipin naa paarọ ami isọdọtun ni `https://signin.sensecore.cn/oauth2/token` fun ami iraye si console (nipa awọn wakati 3, tabi `expires_in` console naa pada) ati kọ `sensenovaRefreshToken` ti o yiyi, `sensenovaAccessToken` ati `sensenovaAccessTokenExpiresAt` pada si asopọ.
+- console n yi ami isọdọtun lori gbogbo paṣipaarọ ati sọ ti iṣaaju jẹ asan, nitorinaa ma ṣe fi ami kan naa pamọ sori awọn asopọ meji tabi awọn apẹẹrẹ OmniRoute meji.
+- Dọgbadọgba wa lati `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; Adágún omi àìpé àpamọ́ náà jẹ́ ìròyìn bí fèrèsé méjì, `5h` àti `7d`.
+
+---
+
+## OpenAdapter ètò ipin
+
+awọn asopọ OpenAdapter ṣe afihan ipin ipin wọn ninu** Lilo → Awọn opin Olupese** , ka lati `https://api.openadapter.in/v1/usage` pẹlu bọtini API kanna bi iwiregbe (`open-sse/services/usage/openadapter.ts`). OpenAdapter ṣe ijabọ awọn ipin ogorun, kii ṣe awọn iṣiro ibeere, fun awọn window mẹrin: wakati 5, lojoojumọ, ọsẹ ati oṣooṣu. Ferese ojoojumọ jẹ ifihan nikan ati pe ko gba akọọlẹ kan kuro ni afisona. Isopọ pẹlu URL ipilẹ aṣa lori agbalejo miiran ko fihan ipin kankan, nitori bọtini rẹ ko firanṣẹ si OpenAdapter rara.
 
 ---
 
 ## REST API
 
-### Ṣàkójọ Àwọn Àkọsílẹ̀ Lílò
+### Akojọ Awọn igbasilẹ Lilo
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -229,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Ìdáhùn:
+Idahun:
 
 ```json
 {
@@ -253,13 +314,13 @@ GET /api/usage?provider=openai&range=1d
 }
 ```
 
-### Gba Àkópọ̀ Ìtúpalẹ̀
+### Gba Akopọ Itupalẹ
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Ìdáhùn:
+Idahun:
 
 ```json
 {
@@ -272,12 +333,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ GET /api/usage/analytics?range=7d&groupBy=model
 }
 ```
 
-### Ṣèwádìí Ìtúpalẹ̀ Lílò
+### Awọn atupale Lilo ibeere
 
-A ń ráyè sí dátà lílò nípasẹ̀ pátákó ìṣàkóso tàbí àwọn irinṣẹ́ MCP, kì í ṣe àwọn òpin-ọ̀nà ìkójáde REST tààrà. Àwọn ìtúpalẹ̀ tó wà:
+Wiwọle data lilo nipasẹ dasibodu tabi awọn irinṣẹ MCP, kii ṣe awọn aaye ipari okeere REST taara. Awọn atupale ti o wa:
 
-- **`/api/usage/analytics`** — àwọn ìwọ̀n lílò tí a ṣàkópọ̀ (pín gẹ́gẹ́ bí model, provider, key)
-- **`/api/usage/quota`** — ipò ìpín lọ́wọ́lọ́wọ́ fún kọ́kọ́rọ́ API kọ̀ọ̀kan
-- **`/api/usage/history`** — àwọn àkọsílẹ̀ ìtàn ìbéèrè
+- **`/api/usage/analytics`** awọn metiriki lilo akojọpọ — (ẹgbẹ nipasẹ awoṣe, olupese, bọtini)
+- **`/api/usage/quota`** ipo ipin lọwọlọwọ — fun bọtini API
+- **`/api/usage/history`** — ìbéèrè awọn akọọlẹ itan
 
 ---
 
-## Àwọn Irinṣẹ́ MCP
+## MCP Awọn irinṣẹ
 
-Àwọn irinṣẹ́ MCP méjì ń ṣí dátà lílò sílẹ̀ fún àwọn aṣojú (wo `open-sse/mcp-server/tools/`):
+Awọn irinṣẹ MCP meji ṣe afihan data lilo si awọn aṣoju (wo `open-sse/mcp-server/tools/`):
 
-| Irinṣẹ́                  | Àpèjúwe                                                              |
-| ----------------------- | -------------------------------------------------------------------- |
-| `omniroute_cost_report` | Ń ṣe àgbéjáde ìròyìn iye owó fún kọ́kọ́rọ́ kọ̀ọ̀kan ní àkókò kan tí a yàn |
-| `omniroute_check_quota` | Ń dá ipò ìpín lọ́wọ́lọ́wọ́ padà fún kọ́kọ́rọ́ API kan                       |
+| Irinṣẹ                  | Apejuwe                                        |
+| ----------------------- | ---------------------------------------------- |
+| `omniroute_cost_report` | Ṣe agbekalẹ ijabọ idiyele-bọtini fun akoko kan |
+| `omniroute_check_quota` | Pada ipo ipin lọwọlọwọ pada fun bọtini API     |
 
-Àpẹẹrẹ ìpè aṣojú:
+Ipe aṣoju apẹẹrẹ:
 
 ```json
 {
@@ -316,67 +372,70 @@ A ń ráyè sí dátà lílò nípasẹ̀ pátákó ìṣàkóso tàbí àwọn 
 
 ---
 
-## Ìmúdúródé àti Ìfọ̀mọ́
+## Idaduro ati afọmọ
 
-Dátà ìlò máa ń pọ̀ sí i ní ~1-10KB fún ìbéèrè kọ̀ọ̀kan. Ní ìwọ̀n ńlá, èyí lè pọ̀ gan-an.
+Awọn data lilo dagba ~ 1-10KB fun ibeere. Ni iwọn, eyi le jẹ pataki.
 
-### Àwọn Ààtò Ìmúdúródé
+### Awọn Eto idaduro
 
-A máa ń ṣètò bí a ṣe máa pa ìtàn ìlò mọ́ nípasẹ̀ Àwọn Ààtò Database nínú UI tàbí nípasẹ̀ `/api/settings/database`.
+Idaduro itan lilo jẹ tunto nipasẹ Awọn Eto aaye data ni UI tabi nipasẹ `/api/settings/database`.
 
-Ní àìyípadà, a máa ń pa ìtàn ìlò mọ́ fún **ọjọ́ 90**.
+Nipa aiyipada, itan lilo wa ni idaduro fun** 90 ọjọ** .
 
-### Ìfọ̀mọ́
+Awọn aworan ifaworanhan ipin olupese jẹ gbigba lọtọ, pẹlu gige ti a ṣe sinu rẹ ti awọn ọjọ 90. Iye ti o fipamọ ni rọpo rẹ:** Awọn ifaworanhan Quota (awọn ọjọ)** ninu awọn Eto aaye data gba 1 si 365, ati `retention.quotaSnapshots` ninu API gba 1 si 3650. Eyikeyi fifipamọ lori oju-iwe dasibodu yẹn tun tọju iye ti o han ni aaye naa.
 
-`src/lib/db/cleanup.ts` máa ń yọ àwọn àkọsílẹ̀ àtijọ́ kúrò:
+### Nu kuro
 
-- Ìlànà cron abẹ́lẹ̀ ló máa ń mú un ṣiṣẹ́
-- Ó máa ń pa àwọn àkọsílẹ̀ inú `usage_history` tí ó ti ju àkókò ìmúdúródé `usageHistory` tí a ṣètò lọ
+Awọn igbasilẹ atijọ ti di mimọ nipasẹ `src/lib/db/cleanup.ts`:
 
-### Ìṣírò Ibi Ìpamọ́
+- Ti nfa nipasẹ ilana cron abẹlẹ
+- Npa awọn igbasilẹ kuro lati `usage_history` ti o dagba ju eto idaduro `usageHistory` ti a tunto
+- Ṣe itọju awọn ori ila ni ṣiṣiṣẹ fun bọtini-bọtini ọsẹ ọsẹ USD tabi opin ami input/output ṣi ka, paapaa nigba ti eto idaduro kuru ju ferese opin yẹn lọ.
 
-| Ìwọ̀n ìbéèrè        | Ibi ìpamọ́ ọjọ́ 30 | Ibi ìpamọ́ ọjọ́ 90 |
-| ------------------ | ---------------- | ---------------- |
-| 100 ìbéèrè/ọjọ́     | ~3MB             | ~9MB             |
-| 1,000 ìbéèrè/ọjọ́   | ~30MB            | ~90MB            |
-| 10,000 ìbéèrè/ọjọ́  | ~300MB           | ~900MB           |
-| 100,000 ìbéèrè/ọjọ́ | ~3GB             | ~9GB             |
+### Ifoju ipamọ
 
-Fún ìṣàn olùlò tó ga gan-an, ronú nípa:
+| Iwọn ibeere     | 30-ọjọ ipamọ | 90-ọjọ ipamọ |
+| --------------- | ------------ | ------------ |
+| 100 req/day     | ~ 3MB        | ~ 9MB        |
+| 1,000 req/day   | ~ 30MB       | ~ 90MB       |
+| 10,000 req/day  | ~ 300MB      | ~ 900MB      |
+| 100,000 req/day | ~ 3GB        | ~ 9GB        |
 
-- Dídín àkókò ìmúdúródé kù nípasẹ̀ Àwọn Ààtò Database
-- Lílo `aggregated_metrics` dípò àwọn àkọsílẹ̀ aláìṣàkójọ (fún ìtúpalẹ̀ nìkan)
+Fun ijabọ giga pupọ, ronu:
+
+- Idinku akoko idaduro nipasẹ Awọn Eto aaye data
+- Lilo `aggregated_metrics` dipo awọn igbasilẹ aise (fun awọn atupale nikan)
 
 ---
 
-## Àwọn Ìmọ̀ràn Fún Ìdínkù Iye Owó
+## Iye owo Ti o dara ju Italolobo
 
-### 1. Lo Àwòṣe Tó Yẹ
+### 1. Lo awọn ọtun awoṣe
 
 ```bash
-# Ìdáhùn kíákíá — lo èyí tí kò gbówó lórí + tí ó yára
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Iṣẹ́ tó díjú — lo èyí tó ní dídára
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Mú Ìfipamọ́ Sílẹ̀
+### 2. Mu caching ṣiṣẹ
 
-Ìfipamọ́ prompt Anthropic máa ń dín iye owó kù ní **90% lórí àyíká-ọ̀rọ̀ tí a tún lò**:
+Anthropic kiakia caching fipamọ** 90% lori tun àrà** :
 
 ```ts
-// Ìfipamọ́ máa ń ṣẹlẹ̀ fúnra rẹ̀ — kàn fi system prompt ńlá kan náà sí i
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // A ó fi pamọ́ fúnra rẹ̀
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Lo Ìfúnpọ̀
+### 3. Lo funmorawon
 
-Ìfúnpọ̀ RTK + Caveman máa ń dín ìlò kù ní **15-95% nínú àwọn àkókò iṣẹ́ tí irinṣẹ́ pọ̀ nínú wọn**:
+RTK + Caveman funmorawon fipamọ** 15-95% lori awọn akoko ọpa-eru** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Ṣètò Ìpín Fún Kọ́kọ́rọ́ Kọ̀ọ̀kan
+### 4. Ṣeto Per-Key Quotas
 
-Ṣètò `quotaLimit` ní gbogbo ìgbà láti dènà iye owó tó lè pòjù:
+Ṣeto nigbagbogbo `quotaLimit` lati ṣe idiwọ awọn idiyele salọ:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Òpin $10/oṣù
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Ṣàyẹ̀wò Àwọn Olùlò Tó Ga Jù
+### 5. Ayẹwo Top onibara
 
-Lo dashboard tàbí **`/api/usage/analytics`** láti ṣe àkójọpọ̀ gẹ́gẹ́ bí kọ́kọ́rọ́ API, kí o sì tò ó gẹ́gẹ́ bí iye owó:
+Lo Dasibodu tabi**`/api/usage/analytics`** lati ṣe akojọpọ nipasẹ bọtini API ati lẹsẹsẹ nipasẹ idiyele:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -405,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Yíyanjú Ìṣòro
+## Laasigbotitusita
 
-### "Iye owó ga ju bí a ṣe retí lọ"
+### "Iye owo ga ju ti a reti lọ"
 
-1. Ṣàyẹ̀wò **`/api/usage/analytics?groupBy=model`** — wá àwòṣe tó gbówó lórí
-2. Ṣàyẹ̀wò **`/api/usage/analytics?groupBy=apiKey`** — wá olùlò tó ń lò ó jù
-3. Jẹ́rìí pé dátà iye owó jẹ́ tuntun: `POST /api/pricing/sync`
+1. Ṣayẹwo**`/api/usage/analytics?groupBy=model`** — ri awọn gbowolori awoṣe
+2. Ṣayẹwo**`/api/usage/analytics?groupBy=apiKey`** — wa eru olumulo
+3. Rii daju pe data idiyele ti wa ni imudojuiwọn: `POST /api/pricing/sync`
 
-### "Àwọn àkọsílẹ̀ kan kò sí"
+### "Awọn igbasilẹ sonu"
 
-- Ṣàyẹ̀wò àwọn ààtò ìmúdúródé DB lábẹ́ Dashboard → Database → Cleanup — iṣẹ́ ìfọ̀mọ́ tí ń ṣiṣẹ́ lẹ́ẹ̀kọ̀ọ̀kan máa ń pa àwọn àkọsílẹ̀ àtijọ́ rẹ́ (`src/lib/db/cleanup.ts`)
-- Ṣàyẹ̀wò àwọn àṣìṣe nínú `src/lib/db/usage*.ts` — a máa ń kọ àwọn ìkùnà kíkọ sínú DB sí àkọsílẹ̀, ṣùgbọ́n a kì í fi wọ́n hàn
-- Jẹ́rìí pé ìbéèrè náà dé `chatCore` ní tòótọ́ — ṣàyẹ̀wò ìdarí combo
+- Ṣayẹwo awọn eto idaduro DB labẹ Dashboard → Database → Cleanup — awọn igbasilẹ atijọ ti paarẹ nipasẹ iṣẹ ṣiṣe nu igbakọọkan (`src/lib/db/cleanup.ts`)
+- Ṣayẹwo fun awọn aṣiṣe ni `src/lib/db/usage*.ts` — DB kikọ awọn ikuna ti wa ni ibuwolu sugbon ko jade
+- Jẹrisi ibeere gangan ti de `chatCore` — ṣayẹwo ipa ọna konbo
 
-### "Ìpín kò ṣiṣẹ́"
+### "Kọọti ko fi agbara mu"
 
-- Ṣàyẹ̀wò ààtò `quotaLimit` ti kọ́kọ́rọ́ náà
-- Jẹ́rìí pé a ṣètò `quotaWindow` lọ́nà tó tọ́
-- Wá àwọn àkọsílẹ̀ `quotaSnapshots` — ó yẹ kí a ṣẹ̀dá wọn ní gbogbo ìbéèrè
+- Ṣayẹwo eto `quotaLimit` bọtini
+- Rii daju pe `quotaWindow` ti ṣeto ni deede
+- Wa awọn igbasilẹ `quotaSnapshots` — wọn yẹ ki o ṣẹda lori gbogbo ibeere
 
 ---
 
-## Tún Wo
+## Wo Tun
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Ètò àwọn tábìlì ìlò
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — àwọn env vars fún ìṣiṣẹ́pọ̀ iye owó
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Bí `auto/fast`, `auto/cheap` ṣe ń dín iye owó kù
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Àlàyé `/api/usage/*` kíkún
-- Orísun: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Eto fun awọn tabili lilo
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — ifowoleri ìsiṣẹpọ env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Bawo ni `auto/fast`, `auto/cheap` din iye owo
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Full `/api/usage/*` itọkasi
+- Orisun: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

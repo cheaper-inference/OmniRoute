@@ -6,70 +6,8 @@
 
 @AGENTS.md
 
-**Alle prosjektregler finnes i [`AGENTS.md`](AGENTS.md)** — den eneste autoritative kilden for alle
-AI-assistenter (arkitektur, konvensjoner, testing, kvalitetsporter, git-arbeidsflyt, de 23 harde reglene,
-lærdom om PII). Les hele filen; ikke legg til prosjektreglene her på nytt. Alt nedenfor gjelder KUN
-for Claude Code — operasjonelle presiseringer av regler som allerede er definert i `AGENTS.md`.
+Reglene som deles av alle bidragsytere er i [AGENTS.md](../../../AGENTS.md). Importen ovenfor laster dem.
 
-## Worktree-isolering — spesifikt for Claude Code
+## Subagenter og git
 
-Hele den obligatoriske worktree-protokollen (bekreftelse av basisgren, `.claude/worktrees/` som
-kanonisk sti, `cp -al` node_modules, regler for opprydding) finnes i
-[`docs/ops/WORKTREE_ISOLATION.md`](docs/ops/WORKTREE_ISOLATION.md) (oppsummert i `AGENTS.md` →
-Git-arbeidsflyt → "Worktree-isolering"). Punkter spesifikke for Claude Code:
-
-- Bekreft basisgrenen med operatøren via `AskUserQuestion` (hard regel nr. 19), med mindre de
-  allerede har fortalt deg det.
-- Foretrekk det innebygde `EnterWorktree`-verktøyet — det oppretter allerede worktrees under
-  `.claude/worktrees/` (den kanoniske stien). Opprett worktree-en med den dokumenterte `git
-worktree add`-kommandoen, og kall deretter `EnterWorktree` med tilhørende `path`.
-
-## Sikkerhet på tvers av økter — spesifikt for Claude Code
-
-Harde regler nr. 19/21/22 (i `AGENTS.md`) regulerer parallelle økter. Operasjonelle påminnelser for dette
-kjøremiljøet:
-
-- **Gjengi forbudet mot `git stash` ordrett i ledeteksten til hver underagent som berører git**
-  (Agent-verktøy / arbeidsflytskript) — underagenter arver ikke denne filen, og den registrerte
-  gjentakelsen av stash-hendelsen skjedde via en underagent.
-- Før du fletter eller pusher til en PR du ikke opprettet _i denne økten_, kjør `git worktree list`
-  og kontroller `gh pr view <N> --json state,headRefOid` på nytt (hard regel nr. 22b).
-- Avslutt hver økt med hovedutsjekkingen på grenen den startet på.
-
-## Superpowers-/planleggingsartefakter — overstyring av stier
-
-Konvensjonen for `_tasks/` er definert i `AGENTS.md` → «Planleggings- og forskningsartefakter».
-Superpowers-ferdighetene leveres med standardverdier som peker til `docs/…` — disse standardverdiene er **overstyrt
-her**. Når en Superpowers-ferdighet oppgir en sti som «lagret i `docs/superpowers/plans/…`»,
-skal den skrives om til tilsvarende sti under `_tasks/…` før lagring:
-
-| Artefakt (ferdighet)                       | Standard (skal IKKE brukes) | Lagre her i stedet                                            |
-| ------------------------------------------ | --------------------------- | ------------------------------------------------------------- |
-| Planer (`writing-plans`)                   | `docs/superpowers/plans/`   | `_tasks/superpowers/plans/YYYY-MM-DD-<feature>.md`            |
-| Spesifikasjoner / design (`brainstorming`) | `docs/superpowers/specs/`   | `_tasks/superpowers/specs/YYYY-MM-DD-<topic>-design.md`       |
-| Forskning (`deep-research`, ad hoc)        | `docs/research/`            | `_tasks/research/…`                                           |
-| Overleveringer (`/handoff`)                | —                           | `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<versão>_sess-<id>/` |
-
-Commit disse artefaktene i `_tasks/`-repoet (`git -C _tasks …`), aldri i hovedrepoet.
-
-## Kladdfiler / midlertidige filer — bruk `_artifacts/`, ikke `/tmp`
-
-Dette prosjektet overstyrer kjøremiljøets standardområde for midlertidige øktfiler (`/tmp/claude-*/…`). Skriv
-midlertidige filer og arbeidsfiler — eksporter, genererte zip-filer, midlertidige mellomresultater, alt du
-ellers ville lagt i `/tmp` — til `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/` i stedet.
-
-- `_artifacts/` er en `_*`-sti i roten: den er allerede ignorert av git (`AGENTS.md` → «`_*`-stier i roten»), finnes
-  kun på disken og spores aldri.
-- Begrunnelse: Når midlertidige resultater oppbevares i prosjektet (i stedet for `/tmp`), er det enkelt for operatøren
-  å finne og slette alt midlertidig på ett sted, i stedet for å lete gjennom flyktige,
-  øktsspesifikke `/tmp`-kataloger som forsvinner eller samler opp usporede filer.
-- Ikke forveksle dette med `_tasks/` (hard regel nr. 23, dets eget private git-repo for varige
-  planer/spesifikasjoner/forskning/overleveringer) — `_artifacts/` er kun for midlertidige arbeidsfiler; ingenting
-  her trenger å bevares eller versjoneres.
-
-## Grønn basis før åpning av PR-er
-
-Før du oppretter en gren eller åpner en PR, kjør kontrollen for grønn basis (`AGENTS.md` → Git-arbeidsflyt →
-«Kontroll av grønn basis»; prosjektferdighetene refererer til den som `.agents/skills/_shared/base-green.md`). En PR
-som åpnes mens spissen av basisgrenen er rød, må inneholde `⚠️ base-red inherited: #<issue>` i beskrivelsen. For å
-rydde opp i en oppsamlet rød tilstand (spissen av basisgrenen + røde PR-er), bruk ferdigheten `/sweep-reds`.
+Når du gir Git-arbeid til en underagent, inkluderer i instruksjonene forbudet mot `git stash` fra hard regel #22a.

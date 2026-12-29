@@ -10,7 +10,6 @@ import {
 } from "./perplexityResearchLock.ts";
 import { parseResearchFrames } from "./perplexityResearchParse.ts";
 import { clampResearchResult } from "./perplexityResearchLimits.ts";
-import { markStreamableSessionBusy } from "../sessionActivity.ts";
 import {
   getRegisteredConnectionStore,
   type RegisteredConnectionStore,
@@ -153,7 +152,9 @@ async function runResearch(input: {
     warn(`research request answered HTTP ${res.status}`);
     input.progress.settled = true;
   }
-  const parsedFrames = clampResearchResult(parseResearchFrames(res.text ?? ""));
+  const raw = res.body ? await new Response(res.body).text() : (res.text ?? "");
+  if (input.signal.aborted) return failure("research_aborted");
+  const parsedFrames = clampResearchResult(parseResearchFrames(raw));
   if (parsedFrames.outcome === "report_unconfirmed") input.progress.settled = true;
   if (res.status !== 200 || parsedFrames.outcome !== "success") {
     return failure(parsedFrames.outcome);
@@ -192,7 +193,6 @@ async function runWithLock(input: {
     maxTotalMinutes: input.minutes,
   });
   if (lock === "research_busy") return failure("research_busy");
-  markStreamableSessionBusy(extra?.sessionId, true);
 
   const controller = new AbortController();
   const progress: RunProgress = { sent: false, finished: false, settled: false };
@@ -213,7 +213,6 @@ async function runWithLock(input: {
     return failure(controller.signal.aborted ? "research_aborted" : "research_failed");
   } finally {
     clearTimeout(timer);
-    markStreamableSessionBusy(extra?.sessionId, false);
     if (progress.finished || progress.settled || !progress.sent)
       releaseResearchLock(connectionId, invocationId);
     else markUpstreamUnconfirmed(connectionId, invocationId);

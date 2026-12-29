@@ -1,5 +1,9 @@
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as terminalTestStatuses } from "@/shared/utils/parkedStatus";
 import { setCredentialHealth } from "@/lib/credentialHealth/cache";
-import { recoverKeyHealth } from "@omniroute/open-sse/services/apiKeyRotator.ts";
+import {
+  prepareKeyHealthRecovery,
+  syncHealthFromDB,
+} from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { applyDetectedControlUpdate, type ApiKeyValidationResult } from "./apiKeyTestResult";
 
@@ -52,12 +56,18 @@ export async function persistConnectionTestHealth({
   now,
   persist,
 }: HealthUpdateOptions): Promise<void> {
-  const terminalTestStatuses = new Set(["banned", "expired", "credits_exhausted"]);
   const isTerminalFailure =
     !result.valid &&
     terminalTestStatuses.has(String(diagnosis.code ?? diagnosis.type ?? "").toLowerCase());
   const updateData: Record<string, unknown> = {
-    testStatus: clearErrorState ? "active" : result.valid ? connection.testStatus : "error",
+    testStatus:
+      provider === "chatgpt" && !result.valid && diagnosis.code === "expired"
+        ? "expired"
+        : clearErrorState
+          ? "active"
+          : result.valid
+            ? connection.testStatus
+            : "error",
     ...(result.valid && !operatorDisabled ? { isActive: true } : {}),
     lastError: clearErrorState ? null : result.valid ? connection.lastError : result.error,
     lastErrorAt: clearErrorState ? null : result.valid ? connection.lastErrorAt : now,
@@ -77,17 +87,19 @@ export async function persistConnectionTestHealth({
       : result.valid
         ? connection.errorCode
         : diagnosis.code || result.statusCode || null,
-    rateLimitedUntil: clearErrorState
-      ? null
-      : isTerminalFailure || result.valid
-        ? connection.rateLimitedUntil || null
-        : new Date(Date.now() + 30_000).toISOString(),
+    rateLimitedUntil:
+      clearErrorState || (provider === "chatgpt" && !result.valid && diagnosis.code === "expired")
+        ? null
+        : isTerminalFailure || result.valid
+          ? connection.rateLimitedUntil || null
+          : new Date(Date.now() + 30_000).toISOString(),
   };
   if (clearErrorState) updateData.backoffLevel = 0;
-  if (result.valid && (connection.apiKey || connection.accessToken)) {
-    const recovered = recoverKeyHealth(connectionId, "primary", latest.providerSpecificData);
-    if (recovered) updateData.providerSpecificData = recovered;
-  }
+  const recovered =
+    result.valid && (connection.apiKey || connection.accessToken)
+      ? prepareKeyHealthRecovery("primary", latest.providerSpecificData, now)
+      : undefined;
+  if (recovered) updateData.providerSpecificData = recovered;
   applyDetectedControlUpdate(updateData, latest.providerSpecificData, result);
   // A passive Codex standby only adopts tokens from the active instance; it must never persist
   // tokens a connection test carries back, or it would overwrite the replicated credentials.
@@ -101,5 +113,6 @@ export async function persistConnectionTestHealth({
   // A connection deleted mid-test (persist → null) keeps the release flow (no throw), but it
   // must not advertise recovered credentials.
   if (saved === null) return;
+  if (recovered) syncHealthFromDB(connectionId, recovered.apiKeyHealth);
   if (result.valid) setCredentialHealth(connectionId, provider, "active");
 }

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.12.01.1",
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "promotions": [
+    {
+      "id": "example-a",
+      "provider": "example-a",
+      "category": "signup_credit",
+      "scope": "api",
+      "title": {
+        "en": "Example A offer"
+      },
+      "conditions": {
+        "en": "Available within the stated period."
+      },
+      "amount": {
+        "kind": "credit",
+        "amountMinor": 200,
+        "currency": "USD",
+        "period": "one-time"
+      },
+      "models": [],
+      "gates": [
+        "new-accounts-only"
+      ],
+      "startsAt": null,
+      "validUntil": null,
+      "verified": true,
+      "evidence": {
+        "url": "https://example-a.example.com/evidence",
+        "observedAt": "2026-12-01T00:00:00.000Z",
+        "quote": {
+          "en": "The offer is available."
+        },
+        "method": "page-quote"
+      },
+      "links": {
+        "official": "https://example-a.example.com/offers",
+        "referral": {
+          "url": "https://example-a.example.com/signup?ref=example",
+          "userBenefit": {
+            "en": "Welcome credit"
+          },
+          "termsUrl": "https://example-a.example.com/terms"
+        }
+      },
+      "lastVerifiedAt": "2026-12-01T00:00:00.000Z",
+      "discovery": "manual"
+    },
+    {
+      "id": "example-b",
+      "provider": "example-b",
+      "category": "free_model_window",
+      "scope": "api",
+      "title": {
+        "en": "Example B offer"
+      },
+      "conditions": {
+        "en": "Available within the stated period."
+      },
+      "amount": {
+        "kind": "tokens",
+        "count": 1000000,
+        "period": "monthly"
+      },
+      "models": [],
+      "gates": [],
+      "startsAt": null,
+      "validUntil": "2026-12-31T00:00:00.000Z",
+      "verified": true,
+      "evidence": {
+        "url": "https://example-b.example.com/evidence",
+        "observedAt": "2026-12-01T00:00:00.000Z",
+        "quote": {
+          "en": "The offer is available."
+        },
+        "method": "manual"
+      },
+      "links": {
+        "official": "https://example-b.example.com/offers"
+      },
+      "lastVerifiedAt": "2026-12-01T00:00:00.000Z",
+      "discovery": "manual"
+    },
+    {
+      "id": "example-c",
+      "provider": "example-c",
+      "category": "time_limited_promo",
+      "scope": "api",
+      "title": {
+        "en": "Example C offer"
+      },
+      "conditions": {
+        "en": "Available within the stated period."
+      },
+      "amount": {
+        "kind": "requests",
+        "count": 500,
+        "period": "daily"
+      },
+      "models": [],
+      "gates": [],
+      "startsAt": null,
+      "validUntil": "2026-12-31T00:00:00.000Z",
+      "verified": false,
+      "evidence": {
+        "url": "https://community.example.com/evidence",
+        "observedAt": "2026-12-01T00:00:00.000Z",
+        "quote": {
+          "en": "The offer is available."
+        },
+        "method": "public-json"
+      },
+      "links": {
+        "official": "https://example-c.example.com/offers"
+      },
+      "lastVerifiedAt": "2026-12-01T00:00:00.000Z",
+      "discovery": "manual"
+    }
+  ]
+}

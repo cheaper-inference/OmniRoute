@@ -1,0 +1,1 @@
+- **fix(logs):** the detail of a proxy log event writes its date in the language of the dashboard. It used the Brazilian day/month order for everyone, so 3 November read `03/11/2026` in English. ([#23921](https://github.com/cheaper-inference/OmniRoute/pull/23921))

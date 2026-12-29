@@ -1,3 +1,4 @@
+import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 import type { default as BaseExecutorType } from "./base.ts";
 import {
   configuredPlaceholderToolNames,
@@ -7,7 +8,7 @@ import {
 } from "./opencodeFreeTierContract.ts";
 import { resolvePlaceholderNames } from "./opencodeToolObservation.ts";
 import { isOpencodeFreeTierRefusal, isOpencodeQuotaShapeRefusal } from "./opencodeGeoBlock.ts";
-import { resolveOpencodeTargetFormat } from "./opencode.ts";
+import { getModelTargetFormat } from "../config/providerModels.ts";
 
 type ExecutorInput = Parameters<BaseExecutorType["execute"]>[0];
 type ExecutorLog = ExecutorInput["log"];
@@ -66,7 +67,7 @@ async function readRefusalBody(
   log: ExecutorLog
 ): Promise<string | null> {
   try {
-    const text = await first.response.clone().text();
+    const text = await readResponseTextWithinCap(first.response.clone());
     return isOwnToolsRetryableRefusal(status, text) ? text : null;
   } catch {
     log?.debug?.("OPENCODE", "body read failed on free-tier retry check");
@@ -119,7 +120,9 @@ export async function retryFreeTierRefusalWithObservedTools(
   const configured = configuredPlaceholderToolNames();
   const merged = mergeClientToolsWithObserved(
     input.body,
-    ctx.requestFormat ?? resolveOpencodeTargetFormat(ctx.provider, model),
+    // Same fallback as resolveOpencodeTargetFormat in opencode.ts, inlined so
+    // this leaf module never imports back into the executor (import cycle).
+    ctx.requestFormat ?? getModelTargetFormat(ctx.provider, model) ?? "openai",
     ctx.provider,
     model,
     ctx.clientSession,

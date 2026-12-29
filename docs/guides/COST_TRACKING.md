@@ -1,7 +1,7 @@
 ---
 title: "Cost & Spend Tracking"
-version: 3.8.40
-lastUpdated: 2026-06-28
+version: 3.8.54
+lastUpdated: 2026-11-09
 ---
 
 # Cost & Spend Tracking
@@ -48,36 +48,41 @@ in this order of precedence (**highest first**):
 
 1. **User overrides** — prices set in the dashboard or via `PATCH /api/pricing`
    (the `pricing` namespace).
-2. **models.dev sync** — pricing fetched from `https://models.dev/api.json`
+2. **Provider catalog** — the price a provider publishes for its own model in
+   `/v1/models`, stored with the model list when it is imported or synced. Only
+   for providers whose registry entry sets `catalogPricing`, because catalogs do
+   not agree on the unit. Today that is FreeTheAi. When accounts see different
+   prices for a model, the highest rate of each kind is used.
+3. **models.dev sync** — pricing fetched from `https://models.dev/api.json`
    (the `models_dev_pricing` namespace).
-3. **LiteLLM sync** — prices fetched from LiteLLM's public
+4. **LiteLLM sync** — prices fetched from LiteLLM's public
    `model_prices_and_context_window.json` (the `pricing_synced` namespace).
-4. **Hardcoded defaults** — rates shipped in
+5. **Hardcoded defaults** — rates shipped in
    [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
 For the same provider/model, values from higher-priority layers overwrite
 matching fields in lower layers; fields absent from an upper layer can still
 come from a lower layer. The order is fixed even when both independent sync
 jobs run at the same time. `GET /api/pricing?includeSources=1` returns
-`pricing` and `sourceMap`, whose per-model labels (`user`, `modelsDev`,
-`litellm`, `default`) identify the highest-priority layer containing that model.
+`pricing` and `sourceMap`, whose per-model labels (`user`, `catalog`,
+`modelsDev`, `litellm`, `default`) identify the highest-priority layer containing that model.
 
 **LiteLLM sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `PRICING_SYNC_ENABLED` | `false` | Enable background LiteLLM pricing sync. |
-| `PRICING_SYNC_INTERVAL` | `86400` | Sync interval in seconds (daily). |
-| `PRICING_SYNC_SOURCES` | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| Env var                 | Default   | Purpose                                                                       |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                             |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; `litellm` and `freetheai` are supported. |
 
 **models.dev sync** is separate from the LiteLLM sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:
 
-| Env var | Default | Purpose |
-| --- | --- | --- |
-| `MODELS_DEV_SYNC_ENABLED` | _(unset)_ | Unset follows the Settings toggle; `1/true/on/yes` forces on and `0/false/off/no` forces off (even if Settings enables it). |
-| `MODELS_DEV_SYNC_INTERVAL` | `86400` | Default models.dev sync interval in seconds (daily). |
+| Env var                    | Default   | Purpose                                                                                                                     |
+| -------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `MODELS_DEV_SYNC_ENABLED`  | _(unset)_ | Unset follows the Settings toggle; `1/true/on/yes` forces on and `0/false/off/no` forces off (even if Settings enables it). |
+| `MODELS_DEV_SYNC_INTERVAL` | `86400`   | Default models.dev sync interval in seconds (daily).                                                                        |
 
 `PRICING_SYNC_SOURCES` does **not** enable models.dev; it controls only
 the LiteLLM sync. Deleting a user override does not clear either synced namespace; the next
@@ -105,8 +110,8 @@ Model names are normalized first (provider-path prefixes such as `openai/` or
 
 ### How spend is recorded
 
-- The per-request cost is computed after the response and recorded fire-and-forget so it
-  never adds latency to the client. Shared-quota consumption is scheduled on the next
+- The per-request cost is computed at request completion. Shared-quota consumption
+  is scheduled on the next
   event-loop tick via [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - API-key spend is buffered and flushed in batches by the
   [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (default 60s flush interval,
@@ -117,10 +122,70 @@ Model names are normalized first (provider-path prefixes such as `openai/` or
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | Flush interval in milliseconds.    |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | Max buffered entries before flush. |
 
-The dashboard's cost figures are **not** read from a stored per-row dollar amount — they
-are recomputed on the fly from token counts and the current pricing table each time the
-analytics endpoint runs. That means correcting a wrong price (and re-syncing) updates
-historical cost estimates retroactively.
+Costs prefer an exact provider-reported charge (`provider_cost_usd`), then a
+catalogue-priced request snapshot (`calculated_cost_usd`), then token repricing
+from the current catalogue. Stored costs are not charged again through their
+token counts. Legacy token-only rows still change when their catalogue price changes.
+
+### OCR and embeddings
+
+- Successful `/v1/ocr` requests use upstream `usage_info.pages_processed`, not
+  the requested page range or the number of returned page objects. The estimate
+  is pages × `ocr_cost_per_page` (absolute USD/page, **not** USD/million).
+- Requests with document or bounding-box annotations require a separate
+  `ocr_cost_per_annotated_page` tariff. Without it, the cost remains unknown;
+  the ordinary OCR tariff is not silently substituted.
+- LiteLLM sync maps its upstream `annotation_cost_per_page` field into
+  `ocr_cost_per_annotated_page`, retaining the absolute USD/page value and
+  annotation-only entries, including explicit zero. A supplied canonical field
+  takes precedence; invalid alias values are ignored. User pricing overrides
+  retain their normal priority. See [LiteLLM's OCR pricing keys](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
+- OCR usage stores the page count, unit price, calculated USD cost, API key
+  and selected connection. Pages are never represented as tokens. Call logs
+  contain billing metadata, not document URLs, PDF bytes or extracted text.
+- Successful `/v1/embeddings` requests record one usage row per physical batch,
+  including separate batches completed in the same millisecond. Provider-reported
+  charges take precedence over token estimates; combo wrappers do not add a charge.
+- Usage history, the Costs analytics, provider/account windows, API-key spending
+  limits, the request-cost ledger and daily usage rollups include these charges.
+  No-log keys retain numerical accounting without retaining source text.
+- Missing usage or tariffs are **unknown**, not free: the response-cost header is
+  omitted, and the existing unpriced-usage policy applies to limited API keys.
+  Explicitly configured zero rates remain valid zero-cost usage.
+
+This is forward-only accounting. Old OCR/embedding calls that never wrote usage
+history cannot be reconstructed from this migration. Catalogue estimates are USD
+estimates, not an invoice, and do not include currency conversion, tax or discounts.
+
+### Speech and images
+
+- Successful `/v1/audio/transcriptions`, `/v1/audio/speech` and image-generation
+  attempts share numerical accounting. Direct and combo calls carry the caller's
+  API key and the selected connection; a combo wrapper never adds a second debit.
+- Provider-reported USD wins over a catalogue estimate, including an explicit
+  zero charge. OpenRouter's JSON `usage.cost` is normalized to `cost_usd`.
+  Otherwise, measured tokens use token prices, transcription seconds use
+  per-second prices, speech input uses Unicode character counts, and flat-price
+  images use the number actually returned, not the requested `n`.
+- Binary OpenRouter TTS has no JSON usage body. After the audio completes or the
+  caller cancels, OmniRoute queries its generation ID on the **same** configured
+  OpenRouter origin. An EU request never falls back to the global origin. This is
+  a bounded, read-only lookup; synthesis is not retried for accounting.
+  Billing records can appear after the audio has finished: lookup retries run
+  in the background for up to about 52 seconds, including network deadlines.
+- During that lookup, the audio response has `X-OmniRoute-Cost-Status: pending`
+  and no response-cost header. Its final charge appears in usage history,
+  analytics and the key ledger after reconciliation. If metadata is unavailable,
+  a configured tariff snapshot is used; otherwise the cost stays unknown.
+- Seconds, characters and image counts have separate billing-unit fields, never
+  fake token counts. Accounting retains only numerical usage, not speech text,
+  transcripts or image bytes. Existing unpriced-image exemptions are unchanged:
+  a genuinely missing image tariff does not newly lock a limited key, and the
+  response omits the cost header rather than declaring the call free. A pricing
+  store failure still retains usage evidence for fail-closed enforcement.
+
+No historical speech/image charge is invented or backfilled. Provider billing
+remains the reference for invoices and for calls whose charge was not reported.
 
 ---
 
@@ -143,7 +208,8 @@ What it shows:
   cost/request, and share-of-total %.
 - **Token usage** — total / input / output tokens and input:output ratio.
 - **Routing efficiency** — fallback count, fallback rate, and requested-model coverage.
-- **Monthly forecast** — projects month-end spend from the recent daily average.
+- **Monthly forecast** — the spend of this month so far, plus the recent daily average for
+  each day left in the month.
 - **Period comparison** — % change between the first and second half of the window.
 - **Charts** — daily cost trend, provider share (pie), top providers, top models, cost
   by API key, cost by account, weekly usage pattern, and an activity heatmap.
@@ -196,16 +262,16 @@ noted.
 
 ### Pricing
 
-| Method   | Endpoint                | Purpose                                                                                         |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Merged four-layer pricing (user, models.dev, LiteLLM, defaults). `?includeSources=1` returns `pricing` + `sourceMap`. |
-| `PATCH`  | `/api/pricing`          | Override pricing for `{ provider: { model: { input, output, cached, … } } }`.                   |
-| `DELETE` | `/api/pricing`          | Remove user price overrides (optionally scoped by `?provider=&model=`); synced rates or built-in defaults remain as fallbacks.                           |
-| `GET`    | `/api/pricing/defaults` | Show default per-1M fallback rates.                                                             |
-| `GET`    | `/api/pricing/models`   | Pricing keyed by model.                                                                         |
-| `POST`   | `/api/pricing/sync`     | Trigger a manual sync from external sources (LiteLLM).                                          |
-| `GET`    | `/api/pricing/sync`     | Current sync status.                                                                            |
-| `DELETE` | `/api/pricing/sync`     | Clear LiteLLM-synced pricing only (`pricing_synced`); models.dev data is separate.                                                                  |
+| Method   | Endpoint                | Purpose                                                                                                                                 |
+| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | Merged five-layer pricing (user, provider catalog, models.dev, LiteLLM, defaults). `?includeSources=1` returns `pricing` + `sourceMap`. |
+| `PATCH`  | `/api/pricing`          | Override pricing for `{ provider: { model: { input, output, cached, … } } }`.                                                           |
+| `DELETE` | `/api/pricing`          | Remove user price overrides (optionally scoped by `?provider=&model=`); synced rates or built-in defaults remain as fallbacks.          |
+| `GET`    | `/api/pricing/defaults` | Show default per-1M fallback rates.                                                                                                     |
+| `GET`    | `/api/pricing/models`   | Pricing keyed by model.                                                                                                                 |
+| `POST`   | `/api/pricing/sync`     | Trigger a manual sync from external sources (LiteLLM).                                                                                  |
+| `GET`    | `/api/pricing/sync`     | Current sync status.                                                                                                                    |
+| `DELETE` | `/api/pricing/sync`     | Clear LiteLLM-synced pricing only (`pricing_synced`); models.dev data is separate.                                                      |
 
 ### Other cost-relevant endpoints
 
@@ -230,7 +296,7 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
 Columns: group, requests, tokens in/out, cost (USD), and % of total. A grand total line
@@ -240,18 +306,28 @@ is printed at the end (suppressed with `--quiet` or `--output json`).
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
-omniroute usage utilization [--api-key <k>]
+omniroute usage agy [--json]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
+
+Run `omniroute usage agy` on the machine where you sign in to Antigravity CLI.
+It forwards [the native quota report](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)
+from `agy usage`. Both `--json` and `--output json` return the native JSON
+response. The report belongs to the account signed in to that local CLI.
+For purchased credit balances, open the native
+[`/credits` panel](https://antigravity.google/docs/cli/commands/credits/).
+Credit use is opt-in. Enable [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration)
+in the Antigravity CLI settings for an eligible personal account to spend credits after your plan quota runs out.
 
 ### `omniroute pricing`
 
@@ -261,7 +337,7 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
 > `pricing defaults show` reads `GET /api/pricing/defaults`. To edit individual model
@@ -283,3 +359,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 For where this fits in the broader dashboard, see the [User Guide](./USER_GUIDE.md) and
 the [Features Gallery](./FEATURES.md).
+
+## Cheaper Inference PAYG balance
+
+Provider Limits can show the Cheaper Inference account's available and reserved USD amounts.
+
+1. Open [Cheaper Inference API Keys](https://api.cheaperinference.com/dashboard/keys) and edit the existing key used by OmniRoute.
+2. Enable **Read account data** (`account:read`) and save. Keep **Run inference** enabled if this key also serves model requests.
+3. In OmniRoute, open **Provider Quota → Provider Limits** and refresh **Cheaper Inference**. If the provider issued a replacement key value, update the saved provider connection before refreshing.
+
+The card uses spendable `available_usd` for **Available** and shows any in-flight holds under **Reserved**.

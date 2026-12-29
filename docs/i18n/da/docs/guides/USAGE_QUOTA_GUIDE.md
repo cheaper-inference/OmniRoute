@@ -42,27 +42,27 @@ Anmodning ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 Tjenesten `usage.ts` registrerer en **forbrugshændelse** for hver anmodning:
 
-| Felt               | Type    | Kilde                                                      |
-| ------------------ | ------- | ---------------------------------------------------------- |
-| `id`               | string  | UUID genereret ved registrering                            |
-| `apiKeyId`         | string  | API-nøglen, der initierede anmodningen                     |
-| `provider`         | string  | Udbyder-id (openai, anthropic osv.)                        |
-| `model`            | string  | Model-id (gpt-5, claude-opus-4-6 osv.)                     |
-| `comboId`          | string? | Combo-id, hvis anmodningen blev dirigeret gennem en combo  |
-| `promptTokens`     | number  | Fra svaret fra upstream                                    |
-| `completionTokens` | number  | Fra svaret fra upstream                                    |
-| `cachedTokens`     | number  | Tokens fra cachetræffere (Anthropic-promptcache osv.)      |
-| `totalTokens`      | number  | prompt + fuldførelse                                       |
-| `costUsd`          | number  | Beregnet ud fra prisdata                                   |
-| `latencyMs`        | number  | Anmodningens samlede varighed                              |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
-| `errorClass`       | string? | Fejlklasse, hvis status != success                         |
-| `timestamp`        | string  | ISO 8601 UTC                                               |
-| `metadata`         | object  | Brugerdefinerede data indsat af plugins                    |
+| Felt               | Type    | Kilde                                                       |
+| ------------------ | ------- | ----------------------------------------------------------- |
+| `id`               | string  | UUID genereret ved registrering                             |
+| `apiKeyId`         | string  | API-nøglen, der igangsatte anmodningen                      |
+| `provider`         | string  | Udbyder-ID (openai, anthropic osv.)                         |
+| `model`            | string  | Model-ID (gpt-5, claude-opus-4-6 osv.)                      |
+| `comboId`          | string? | Kombinations-ID, hvis anmodningen routes via en kombination |
+| `promptTokens`     | number  | Fra upstream-svaret                                         |
+| `completionTokens` | number  | Fra upstream-svaret                                         |
+| `cachedTokens`     | number  | Tokens med cachetræf (Anthropic-promptcaching osv.)         |
+| `totalTokens`      | number  | Prompt + fuldførelse                                        |
+| `costUsd`          | number  | Beregnet ud fra prisdata                                    |
+| `latencyMs`        | number  | Anmodningens samlede varighed                               |
+| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`  |
+| `errorClass`       | string? | Fejlklasse, hvis status != success                          |
+| `timestamp`        | string  | ISO 8601 UTC                                                |
+| `metadata`         | object  | Brugerdefinerede data indsat af plugins                     |
 
 ### Hvor tokens kommer fra
 
-Tokens udtrækkes fra upstream-udbyderens svar i **svarhandleren**:
+Tokens udtrækkes fra upstream-udbyderens svar i **svarhåndteringen**:
 
 ```ts
 // Fra open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-For udbydere, der ikke returnerer forbrugsdata (visse udbydere, som bruger webcookies), **estimerer** OmniRoute antallet af tokens ved hjælp af en heuristik på `~4 tegn pr. token` (se `open-sse/services/autoCombo/pipelineRouter.ts`).
+For udbydere, der ikke returnerer forbrugsdata (visse web-cookie-udbydere), **estimerer** OmniRoute antallet af tokens ved hjælp af heuristikken `~4 chars per token` (se `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Cachelagrede tokens
 
-OmniRoute registrerer `cached_tokens` separat fra `prompt_tokens`, fordi:
+OmniRoute sporer `cached_tokens` separat fra `prompt_tokens`, fordi:
 
-- Anthropics promptcache opkræver en reduceret pris for cachelagrede tokens (10 % af normalprisen)
+- Anthropic-promptcaching opkræver en reduceret takst for cachelagrede tokens (10% af normaltaksten)
 - Nogle udbydere returnerer `cache_read_input_tokens`, som skal prissættes anderledes
 - Analyser kan vise **cachetræfraten** = `cached_tokens / prompt_tokens`
+
+### Diagnosticering af niveauer for cacheskrivning
+
+Panelet for promptcachens tilstand i analysedashboardet skelner mellem udbyderrapporterede
+cacheskrivninger med 5 minutters og 1 times levetid. Anthropics
+`usage.cache_creation.ephemeral_5m_input_tokens` og
+`usage.cache_creation.ephemeral_1h_input_tokens` bevares ved oversættelse af forbrugsdata både med og uden
+streaming og gemmes sammen med opsummeringer af kaldslogge. Det samlede antal
+cacheskrivninger føjes ikke til disse kategorier en ekstra gang.
+
+Kald med kun en samlet skrivetæller, herunder ældre registreringer, har et ukendt
+niveau. En delvis opdeling lader den ikke-tildelte rest forblive ukendt; ugyldige eller
+modstridende tællere markeres i stedet for stiltiende at få tildelt en TTL. TTL-markører på
+anmodningssiden er ikke dokumentation for et faktureret niveau.
+
+Panelets API-ækvivalente estimat for skrivninger omfatter kun rapporterede, prissatte niveauer, ikke
+hele anmodningen. Ved modelspecifik prissætning for Claude/Anthropic bruges 1,25 gange
+inputtaksten for skrivninger med 5 minutters levetid og det dobbelte af inputtaksten for skrivninger med 1 times levetid. Manglende
+priser angives som utilgængelige, ikke som nul. Priser registreres, når hvert nyt kald logges;
+historiske registreringer prissættes ikke på ny. Abonnementskonti kan derfor have et
+API-ækvivalent estimat, uden at beløbet medfører en kontant udgift eller forbrug af
+abonnementskvoten. Eksisterende beregninger af kvoter, budgetter og udbyderspecifikke faktiske omkostninger er uændrede.
+
+Denne diagnosticering bruger den eksisterende afgrænsede opsummering af cachens tilstand og opbevaring af
+kaldslogge. Den ændrer ikke standardværdier for anmodningers TTL, routing eller kontovalg.
+Registrering af klientanmodet TTL sammenholdt med den effektive udgående TTL på det tidspunkt, hvor anmodningen sendes til
+udbyderen, er udskudt; dette panel rapporterer niveauer fra kvitteringer, ikke den effektive udgående TTL.
+
+Implementering: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts` og `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,33 +151,33 @@ For modeller uden prisdata falder OmniRoute tilbage til at **estimere omkostning
 
 ---
 
-## Aggregering efter datointerval
+## Datointerval aggregation
 
-Modulet `usageAnalytics.ts` beregner dashboard-widgets ud fra rå brugsdata. Det understøtter 7 tidsintervaller:
+`usageAnalytics.ts` modulet beregner dashboard-widgets ud fra rå brugsdata. Det understøtter 7 tidsintervaller:
 
-| Interval | Tidsrum                        | Anvendelse                              |
-| -------- | ------------------------------ | --------------------------------------- |
-| `1d`     | Seneste 24 timer               | Registrering af timevise prisstigninger |
-| `7d`     | Seneste 7 dage                 | Ugentlig gennemgang                     |
-| `30d`    | Seneste 30 dage                | Månedlig fakturering                    |
-| `90d`    | Seneste 90 dage                | Kvartalsanalyse                         |
-| `ytd`    | Siden 1. jan. i indeværende år | Sporing af årsbudget                    |
-| `all`    | Hele perioden                  | Samlet statistik                        |
-| `custom` | Brugerdefineret start/slut     | Revisioner, ad hoc-forespørgsler        |
+| Rækkevidde | Vindue                           | Use case                         |
+| ---------- | -------------------------------- | -------------------------------- |
+| `1d`       | Sidste 24 timer                  | Detektion af stigninger pr. time |
+| `7d`       | Sidste 7 dage                    | Ugentlig gennemgang              |
+| `30d`      | Sidste 30 dage                   | Månedlig fakturering             |
+| `90d`      | Sidste 90 dage                   | Kvartalsanalyse                  |
+| `ytd`      | Siden 1. januar i indeværende år | Årlig budgetopfølgning           |
+| `all`      | Hele tiden                       | Levetidsstatistikker             |
+| `custom`   | Brugerdefineret start/end        | Revisioner, ad hoc forespørgsler |
 
-### Beregnede dashboard-widgets
+### Dashboard-widgets beregnet
 
 For ethvert datointerval beregner analyselaget:
 
-| Widget                     | Beskrivelse                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| **Oversigtskort**          | Samlet antal anmodninger, samlet omkostning, samlet antal tokens, succesrate |
-| **Dagligt tendensdiagram** | Omkostning + tokens pr. dag, stablet efter model                             |
-| **Aktivitets-heatmap**     | Gitter med tidspunkt på dagen × ugedag, farve = antal anmodninger            |
-| **Modelopdeling**          | Cirkeldiagram over omkostninger efter model                                  |
-| **Udbyderopdeling**        | Søjlediagram over anmodninger efter udbyder                                  |
-| **Vigtigste API-nøgler**   | Tabel over de 10 nøgler med de højeste omkostninger                          |
-| **Fejlanalyse**            | Fejlrate over tid, hyppigste fejlklasser                                     |
+| Widget                   | Beskrivelse                                                           |
+| ------------------------ | --------------------------------------------------------------------- |
+| **Oversigtskort**        | Samlede anmodninger, samlede omkostninger, samlede tokens, succesrate |
+| **Dagligt trenddiagram** | Koster + tokens pr. dag, stablet efter model                          |
+| **Aktivitets varmekort** | Time-of-day × dag-i-uge gitter, farve = anmodning optælling           |
+| **Modelnedbrud**         | Cirkeldiagram over omkostninger efter model                           |
+| **Udbyder opdeling**     | Søjlediagram over anmodninger efter udbyder                           |
+| **Top API nøgler**       | Tabel over top 10 nøgler efter pris                                   |
+| **Fejlanalyse**          | Fejlrate over tid, top fejlklasser                                    |
 
 ### Programmatisk adgang
 
@@ -155,34 +185,34 @@ For ethvert datointerval beregner analyselaget:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // historikposter for brug
-  "7d",                 // tidsinterval: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // kort over udbyderforbindelser (connectionId → kontonavn)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // valgfrit: for intervallet "custom"
-    endDate: "2025-06-01",   // valgfrit: for intervallet "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (cent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Håndhævelse af kvoter
+## Quota Enforcement
 
-Kvoten pr. API-nøgle håndhæves to steder:
+Per-API-key quota is enforced in two places:
 
-1. **Blød grænse** (`quotaWarnAt`): advarsel i dashboardet, når forbruget overstiger tærsklen
-2. **Hård grænse** (`quotaLimit`): anmodningen afvises med HTTP 429, når grænsen overskrides
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiguration
+### Configuration
 
 ```ts
-// Pr. API-nøgle
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — vis advarsel
-  quotaLimit: 10_00,    // $10.00 — hårdt stop
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -190,38 +220,69 @@ await updateApiKey(keyId, {
 ### Håndhævelsesflow
 
 ```
-Anmodning ──▶ quotaCheck()
-                │
-                ├── Inden for grænsen?  ──▶ tillad
-                │
-                └── Over grænsen?  ──▶ 429 Too Many Requests
-                                      med Retry-After-header
+Request ──▶ quotaCheck()
+              │
+              ├── Within limit?  ──▶ allow
+              │
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Kvotesnapshots
+### Kvote Snapshots
 
-Tabellen `quotaSnapshots` gemmer **historisk kvotestatus** til trendanalyse:
+`quotaSnapshots` bordbutikker** historisk kvotetilstand** til trendanalyse:
 
 | Felt | Beskrivelse |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Nøglen, der spores |
-| `window` | "day" | "week" | "month" |
-| `used` | Omkostning brugt i dette vindue (cent) |
+| `apiKeyId` | Nøglen bliver sporet |
+| `window` | "dag" | "uge" | "måned" |
+| `used` | Omkostninger brugt i dette vindue (cent) |
 | `limit` | Grænsen (cent) |
-| `resetAt` | Tidspunktet, hvor vinduet nulstilles |
-| `createdAt` | Tidspunktet, hvor snapshottet blev taget |
+| `resetAt` | Når vinduet nulstilles |
+| `createdAt` | Da øjebliksbilledet blev taget |
 
-Snapshots tages **ved hver anmodning**, der har en omkostning på > 0, og bruges til at:
+Snapshots tages** på hver anmodning** der bruger > 0 omkostninger og bruges til at:
 
-- Vise kvotestatuslinjen i dashboardet
-- Vise trendgrafer for kvoter over 30 dage
-- Udløse advarsler, når forbruget nærmer sig grænsen
+- Gengiv kvotestatuslinjen i dashboardet
+- Vis 30-dages kvotetrenddiagrammer
+- Udløs advarsler, når brugen nærmer sig grænsen
 
 ---
 
-## REST-API
+## SenseNova Token Plan-kvote
 
-### Vis forbrugsregistreringer
+SenseNova Token Plan-balancen er kun eksponeret af SenseNova konsollen, som afviser slutningen API -nøglen. For at læse den skal OmniRoute have et opdateringstoken fra konsollogonet (`signin.sensecore.cn`), der er gemt på forbindelsen. Uden en sådan vises ingen kvote for forbindelsen.
+
+**Hvilke forbindelser:** den indbyggede `sensenova` udbyder og OpenAI- eller Anthropic-kompatible brugerdefinerede forbindelser, hvis `providerSpecificData.baseUrl` vært er `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Opbevaring af token:** der er ikke noget dashboardfelt til det. Skriv det gennem udbyderforbindelsen API, som kræver administrationsgodkendelse ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) og flettes `providerSpecificData` med de nøgler, der allerede er gemt:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` og `sensenovaAccessToken` er angivet i `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), så de krypteres i hvile og fjernes fra udbyderens API -svar.
+
+**Hvad sker der så** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kvotelæseren udveksler opdateringstokenet ved `https://signin.sensecore.cn/oauth2/token` med et konsoladgangstoken (ca. 3 timer, eller den `expires_in` konsollen returnerer) og skriver de roterede `sensenovaRefreshToken`, `sensenovaAccessToken` og `sensenovaAccessTokenExpiresAt` tilbage til forbindelsen.
+- Konsollen roterer opdateringstokenet på hver udveksling og ugyldiggør den forrige, så gem ikke det samme token på to forbindelser eller to OmniRoute instanser.
+- Balancen kommer fra `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; kontoens standardpulje rapporteres som to vinduer, `5h` og `7d`.
+
+---
+
+## OpenAdapter plan kvote
+
+OpenAdapter -forbindelser viser deres plankvote i** Brug → udbydergrænser** , læs fra `https://api.openadapter.in/v1/usage` med den samme API nøgle som chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporterer procenter, ikke antal anmodninger, for fire vinduer: 5-timers, dagligt, ugentligt og månedligt. Det daglige vindue vises kun og tager aldrig hensyn til routing. En forbindelse med en brugerdefineret base URL på en anden vært viser ingen kvote, fordi dens nøgle aldrig sendes til OpenAdapter.
+
+---
+
+## REST API
+
+### Liste over brugsregistre
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -253,7 +314,7 @@ Svar:
 }
 ```
 
-### Hent analyseoversigt
+### Få analyseoversigt
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -272,12 +333,7 @@ Svar:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Svar:
 }
 ```
 
-### Forespørg på forbrugsanalyse
+### Forespørgselsbrugsanalyse
 
-Forbrugsdata tilgås via dashboardet eller MCP-værktøjer, ikke via direkte REST-eksportendpoints. Tilgængelige analyser:
+Brugsdata tilgås via dashboardet eller MCP -værktøjerne, ikke direkte REST eksportslutpunkter. Tilgængelige analyser:
 
-- **`/api/usage/analytics`** — aggregerede forbrugsmålinger (grupper efter model, udbyder eller nøgle)
-- **`/api/usage/quota`** — aktuel kvotestatus pr. API-nøgle
-- **`/api/usage/history`** — logfiler over anmodningshistorik
+- **`/api/usage/analytics`** — aggregerede brugsmetrics (grupper efter model, udbyder, nøgle)
+- **`/api/usage/quota`** — nuværende kvotestatus pr. API nøgle
+- **`/api/usage/history`** — -anmodningshistoriklogfiler
 
 ---
 
-## MCP-værktøjer
+## MCP værktøj
 
-To MCP-værktøjer gør forbrugsdata tilgængelige for agenter (se `open-sse/mcp-server/tools/`):
+To MCP -værktøjer afslører brugsdata for agenter (se `open-sse/mcp-server/tools/`):
 
 | Værktøj                 | Beskrivelse                                                    |
 | ----------------------- | -------------------------------------------------------------- |
 | `omniroute_cost_report` | Genererer en omkostningsrapport pr. nøgle for en given periode |
-| `omniroute_check_quota` | Returnerer den aktuelle kvotestatus for en API-nøgle           |
+| `omniroute_check_quota` | Returnerer den aktuelle kvotestatus for en API nøgle           |
 
-Eksempel på agentkald:
+Eksempel på påkaldelse af agent:
 
 ```json
 {
@@ -316,67 +372,70 @@ Eksempel på agentkald:
 
 ---
 
-## Opbevaring og oprydning
+## Fastholdelse og oprydning
 
-Brugsdata vokser med ~1-10KB pr. anmodning. I stor skala kan dette være betydeligt.
+Brugsdata vokser ~ 1-10KB pr. anmodning. I skala kan dette være væsentligt.
 
-### Indstillinger for opbevaring
+### Opbevaringsindstillinger
 
-Opbevaring af brugshistorik konfigureres via databaseindstillingerne i brugergrænsefladen eller via `/api/settings/database`.
+Opbevaring af brugshistorik konfigureres via databaseindstillingerne i UI eller via `/api/settings/database`.
 
-Som standard opbevares brugshistorikken i **90 dage**.
+Som standard bevares brugshistorik for** 90 dage** .
+
+Udbyderkvote-øjebliksbilleder fejes separat med en indbygget cut-off på 90 dage. En gemt værdi erstatter den:** Kvote-øjebliksbilleder (dage)** i Databaseindstillinger accepterer 1 til 365, og `retention.quotaSnapshots` i API accepterer 1 til 3650. Enhver lagring på denne dashboard-side gemmer også værdien vist i feltet.
 
 ### Oprydning
 
 Gamle poster ryddes op af `src/lib/db/cleanup.ts`:
 
-- Udløses af cron-processen i baggrunden
-- Sletter poster fra `usage_history`, der er ældre end den konfigurerede opbevaringsindstilling `usageHistory`
+- Udløst af baggrunds cron-processen
+- Sletter poster fra `usage_history` ældre end den konfigurerede `usageHistory` retentionsindstilling
+- Holder rækkerne en kørende ugentlig USD grænse eller input/output -token-grænse, der stadig tæller, selv når tilbageholdelsesindstillingen er kortere end den pågældende grænses vindue
 
-### Estimering af lagerforbrug
+### Opbevaringsvurdering
 
-| Anmodningsfrekvens      | Lagerforbrug i 30 dage | Lagerforbrug i 90 dage |
-| ----------------------- | ---------------------- | ---------------------- |
-| 100 anmodninger/dag     | ~3MB                   | ~9MB                   |
-| 1.000 anmodninger/dag   | ~30MB                  | ~90MB                  |
-| 10.000 anmodninger/dag  | ~300MB                 | ~900MB                 |
-| 100.000 anmodninger/dag | ~3GB                   | ~9GB                   |
+| Anmodningssats  | 30 dages opbevaring | 90 dages opbevaring |
+| --------------- | ------------------- | ------------------- |
+| 100 req/day     | ~ 3MB               | ~ 9MB               |
+| 1,000 req/day   | ~ 30 MB             | ~ 90 MB             |
+| 10,000 req/day  | ~ 300 MB            | ~ 900 MB            |
+| 100,000 req/day | ~ 3 GB              | ~ 9 GB              |
 
-Ved meget høj trafik bør du overveje:
+For meget høj trafik skal du overveje:
 
-- At reducere opbevaringsperioden via databaseindstillingerne
-- At bruge `aggregated_metrics` i stedet for rå poster (kun til analyse)
+- Reduktion af opbevaringsperioden via databaseindstillinger
+- Brug af `aggregated_metrics` i stedet for rå registreringer (kun til analyser)
 
 ---
 
-## Tips til omkostningsoptimering
+## Omkostningsoptimeringstips
 
-### 1. Brug den rette model
+### 1. Brug den rigtige model
 
 ```bash
-# Hurtigt svar — brug en billig og hurtig model
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Kompleks opgave — brug høj kvalitet
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Aktivér caching
+### 2. Aktiver cachelagring
 
-Anthropic-promptcaching sparer **90 % ved gentaget kontekst**:
+Anthropic prompt caching gemmer** 90 % ved gentagen kontekst** :
 
 ```ts
-// Caching sker automatisk — medtag blot den samme store systemprompt
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Cachelagres automatisk
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Brug komprimering
+### 3. Brug Kompression
 
-RTK + Caveman-komprimering sparer **15-95 % på sessioner med omfattende brug af værktøjer**:
+RTK + Caveman komprimering gemmer** 15-95 % på værktøjstunge sessioner** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Angiv kvoter pr. nøgle
+### 4. Indstil kvoter pr. nøgle
 
-Angiv altid `quotaLimit` for at forhindre løbske omkostninger:
+Indstil altid `quotaLimit` for at forhindre løbske omkostninger:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Loft på $10/måned
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Gennemgå de største forbrugere
+### 5. Revision Topforbrugere
 
-Brug dashboardet eller **`/api/usage/analytics`** til at gruppere efter API-nøgle og sortere efter omkostninger:
+Brug instrumentbrættet eller**`/api/usage/analytics`** at gruppere efter API nøgle og sortere efter pris:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -409,28 +468,28 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "Omkostningerne er højere end forventet"
 
-1. Kontrollér **`/api/usage/analytics?groupBy=model`** — find den dyre model
-2. Kontrollér **`/api/usage/analytics?groupBy=apiKey`** — find storforbrugeren
-3. Kontrollér, at prisdataene er opdaterede: `POST /api/pricing/sync`
+1. Check**`/api/usage/analytics?groupBy=model`** — find den dyre model
+2. Check**`/api/usage/analytics?groupBy=apiKey`** — finde storforbrugeren
+3. Bekræft, at prisdata er opdateret: `POST /api/pricing/sync`
 
-### "Poster mangler"
+### "Optegnelser mangler"
 
-- Kontrollér indstillingerne for databaseopbevaring under Dashboard → Database → Cleanup — gamle poster slettes af den periodiske oprydningsopgave (`src/lib/db/cleanup.ts`)
-- Kontrollér, om der er fejl i `src/lib/db/usage*.ts` — fejl ved skrivning til databasen logføres, men vises ikke
-- Kontrollér, at anmodningen faktisk nåede `chatCore` — kontrollér combo-routing
+- Tjek DB -opbevaringsindstillinger under Dashboard → Database → -oprydning — gamle poster slettes af den periodiske oprydningsopgave (`src/lib/db/cleanup.ts`)
+- Tjek for fejl i `src/lib/db/usage*.ts` — DB skrivefejl er logget, men dukker ikke op
+- Bekræft, at anmodningen faktisk nåede `chatCore` — check combo routing
 
 ### "Kvoten håndhæves ikke"
 
-- Kontrollér nøglens `quotaLimit`-indstilling
-- Kontrollér, at `quotaWindow` er angivet korrekt
-- Se efter `quotaSnapshots`-poster — de bør oprettes ved hver anmodning
+- Tjek nøglens `quotaLimit` indstilling
+- Kontroller, `quotaWindow` er indstillet korrekt
+- Se efter `quotaSnapshots` -poster — de skal oprettes ved hver anmodning
 
 ---
 
 ## Se også
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Skema for brugstabeller
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — miljøvariabler til prissynkronisering
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Sådan reducerer `auto/fast` og `auto/cheap` omkostningerne
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Komplet reference til `/api/usage/*`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Skema til brugstabeller
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — prissætning sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Hvordan `auto/fast`, `auto/cheap` reducere omkostningerne
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Fuld `/api/usage/*` reference
 - Kilde: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

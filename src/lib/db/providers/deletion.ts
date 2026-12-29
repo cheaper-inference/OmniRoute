@@ -10,6 +10,7 @@
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
+import { deleteCodexAutospendCount } from "../codexResetCreditAutospend";
 import { cleanupComboConnectionRefs } from "../combos";
 import { deleteLKGPByConnectionIds } from "../settings/lkgp";
 import { deleteProviderLimitsCache } from "../providerLimits";
@@ -17,15 +18,26 @@ import {
   removeConnectionHealth,
   removeConnectionIndex,
 } from "@omniroute/open-sse/services/apiKeyRotator.ts";
-import { invalidateDbCache } from "../readCache";
+import { invalidateConnectionSpeedCache } from "../cacheInvalidation";
+import { getNativeCodexPinRevoker } from "@omniroute/open-sse/services/combo/nativeCodexPinBridge.ts";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { invalidateReasoningRoutingRuleCache } from "../reasoningRoutingRules";
-import { bumpProxyConfigGeneration } from "../settings";
+import { bumpProxyConfigGeneration } from "../settings/proxyResolutionState";
 import { deleteSyncedAvailableModelsForProvider } from "../models/syncedAvailableModelPersistence";
 import {
   deleteDiscoveryStatesForConnections,
   deleteDiscoveryStatesForProvider,
 } from "../discoveryState";
 import { toRecord } from "./columns";
+
+async function revokeNativeCodexPins(connectionId: string): Promise<void> {
+  let revoke = getNativeCodexPinRevoker();
+  if (!revoke) {
+    const loaded = await import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts");
+    revoke = loaded.revokeNativeCodexTurnPinsForConnection;
+  }
+  revoke(connectionId);
+}
 
 interface StatementLike<TRow = unknown> {
   all: (...params: unknown[]) => TRow[];
@@ -95,9 +107,15 @@ function _purgeProviderLimitsCacheForConnections(ids: string[]) {
   if (ids.length === 0) return;
   for (const id of ids) {
     try {
+      invalidateConnectionSpeedCache(id);
       deleteProviderLimitsCache(id);
     } catch (error) {
       console.error("Failed to purge provider limits cache for deleted connection:", error);
+    }
+    try {
+      deleteCodexAutospendCount(id);
+    } catch (error) {
+      console.error("Failed to purge reset-credit auto-spend state of deleted connection:", error);
     }
   }
 }
@@ -118,9 +136,7 @@ export async function deleteProviderConnection(id: string) {
     _cleanupDeletedComboConnectionRefs(id),
     _cleanupDeletedLKGPConnectionRefs(id),
   ]);
-  void import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts")
-    .then((module) => module.revokeNativeCodexTurnPinsForConnection(id))
-    .catch(() => {});
+  void revokeNativeCodexPins(id).catch(() => {});
 
   removeConnectionHealth(id);
   removeConnectionIndex(id);
@@ -185,9 +201,7 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
   for (const id of ids) {
     removeConnectionHealth(id);
     removeConnectionIndex(id);
-    void import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts")
-      .then((module) => module.revokeNativeCodexTurnPinsForConnection(id))
-      .catch(() => {});
+    void revokeNativeCodexPins(id).catch(() => {});
   }
 
   backupDbFile("pre-write");
@@ -228,9 +242,7 @@ export async function deleteProviderConnectionsByProvider(providerId: string) {
   for (const connectionId of connectionIds) {
     removeConnectionHealth(connectionId);
     removeConnectionIndex(connectionId);
-    void import("@omniroute/open-sse/services/combo/nativeCodexTurnPin.ts")
-      .then((module) => module.revokeNativeCodexTurnPinsForConnection(connectionId))
-      .catch(() => {});
+    void revokeNativeCodexPins(connectionId).catch(() => {});
   }
   backupDbFile("pre-write");
   invalidateDbCache("connections");
@@ -266,6 +278,8 @@ export function reorderConnections(db: DbLike, providerId: string) {
   const update = db.prepare("UPDATE provider_connections SET priority = ? WHERE id = ?");
   rows.forEach((row, index) => {
     const current = toRecord(row);
+    // Skip rows already at their rank: each UPDATE outside a transaction is its own commit.
+    if (current.priority === index + 1) return;
     update.run(index + 1, current.id);
   });
 }

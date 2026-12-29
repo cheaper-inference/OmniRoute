@@ -28,7 +28,7 @@ import {
 import Button from "@/shared/components/Button";
 import { OrchestrationDrawer } from "../drawer/OrchestrationDrawer";
 import { CompareRunsPanel } from "./CompareRunsPanel";
-import { orchStateColor, type OrchNode, type OrchState } from "../model/orchestrationTypes";
+import { orchStateColor, type OrchNode, ORCH_STATE_KEY } from "../model/orchestrationTypes";
 import {
   buildHistoryGrid,
   historyItemFromA2A,
@@ -50,21 +50,10 @@ const PRESET_KEY: Record<Preset, string> = {
 };
 // Column count per preset — hourly slices for the 1-day view, daily slices otherwise.
 const BUCKET_COUNT: Record<Preset, number> = { "1d": 24, "7d": 7, "30d": 30 };
-// i18n key per source/state — resolved through `t()` inside the component (never at module
-// scope, where no translator exists). `SOURCE_KEY` mirrors `OrchestrationToolbar.tsx:25`
-// (minus `conductor`, which this tab never lists) and `STATE_KEY` mirrors
-// `drawer/OrchestrationDrawer.tsx:35` / `tabs/OverviewTab.tsx:14`.
+// This tab lists only the A2A and cloud agent sources.
 const SOURCE_KEY: Record<SourceKind, string> = {
   a2a: "sourceA2A",
   "cloud-agent": "sourceCloudAgent",
-};
-const STATE_KEY: Record<OrchState, string> = {
-  queued: "stateQueued",
-  running: "stateRunning",
-  waiting_approval: "stateWaitingApproval",
-  succeeded: "stateSucceeded",
-  failed: "stateFailed",
-  cancelled: "stateCancelled",
 };
 
 interface A2AHistoryRow {
@@ -284,20 +273,12 @@ function HistoryGridTable({
     // Kept mounted (with the previous range's rows) while `isLoading` is true for a refetch —
     // only the very first load (no rows yet) falls through to the loading line above instead of
     // an empty bordered table.
-    <Table
-      className="text-xs"
-      containerClassName="flex-1 min-h-0 overflow-y-auto"
-      scrollbarLabel={t("tabHistory")}
-    >
+    <Table fill density="compact" scrollbarLabel={t("tabHistory")} scrollLabel={t("tabHistory")}>
       <TableHeader>
         <TableRow>
-          <TableHead scope="col" className="px-2 py-1 sticky left-0 z-10 bg-surface" />
+          <TableHead scope="col" sticky="start" />
           {grid.buckets.map((bucket, i) => (
-            <TableHead
-              key={i}
-              scope="col"
-              className="px-0.5 py-1 text-[9px] font-normal whitespace-nowrap"
-            >
+            <TableHead key={i} scope="col" className="px-0.5 py-1 text-3xs whitespace-nowrap">
               {formatBucketLabel(bucket.start, preset)}
             </TableHead>
           ))}
@@ -306,12 +287,9 @@ function HistoryGridTable({
       <TableBody>
         {grid.rows.map((row) => (
           <TableRow key={`${row.source}:${row.identity}`}>
-            <TableHead
-              scope="row"
-              className="text-left px-2 py-1 sticky left-0 z-10 bg-surface whitespace-nowrap font-normal"
-            >
+            <TableHead scope="row" sticky="start" className="whitespace-nowrap">
               <span className="font-medium">{row.identity}</span>{" "}
-              <span className="text-[9px] uppercase text-text-muted">
+              <span className="ci-eyebrow" data-size="3xs">
                 {t(SOURCE_KEY[row.source])}
               </span>
             </TableHead>
@@ -320,7 +298,7 @@ function HistoryGridTable({
                 <div className="flex flex-wrap gap-0.5">
                   {cell.map((item) => {
                     const meta = `${item.label} · ${formatDuration(item.durationMs)} · ${t(
-                      STATE_KEY[item.state]
+                      ORCH_STATE_KEY[item.state]
                     )}`;
                     const isSelected = compareMode && selectedIds.has(item.id);
                     return (
@@ -456,8 +434,8 @@ export function HistoryTab() {
       <div className="flex items-center gap-2 flex-wrap">
         <PresetButtons preset={preset} t={t} onSelect={onSelectPreset} />
         <CompareToggle compareMode={compareMode} t={t} onToggle={onToggleCompareMode} />
-        {compareMode && <span className="text-[10px] text-text-muted">{t("compareHint")}</span>}
-        <span className="text-[10px] text-text-muted">{t("historyConductorNote")}</span>
+        {compareMode && <span className="text-xs text-text-muted">{t("compareHint")}</span>}
+        <span className="text-xs text-text-muted">{t("historyConductorNote")}</span>
       </div>
 
       <FailedSourcesList failedSources={failedSources} t={t} />

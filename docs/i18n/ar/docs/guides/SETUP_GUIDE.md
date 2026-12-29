@@ -18,34 +18,38 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## طرق التثبيت
 
-### npm (موصى به)
+### نبم (مستحسن)
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
 
-تُفتح لوحة المعلومات على `http://localhost:20128`، ويكون عنوان URL الأساسي لواجهة API هو `http://localhost:20128/v1`.
+تفتح لوحة المعلومات عند `http://localhost:20128` و API وقاعدة URL هي `http://localhost:20128/v1`.
 
-### pnpm
+> **مستخدمو npm:** إذا حذر npm من حظر البرامج النصية للتثبيت (على سبيل المثال، `omniroute` و `better-sqlite3`) ، فراجع استكشاف [أخطاء تثبيت البرامج النصية — npm وإصلاحها](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+
+### com.pnpm
 
 ```bash
 pnpm add -g omniroute@latest --allow-build=better-sqlite3 --allow-build=@swc/core
 omniroute
 ```
 
-> **مستخدمو pnpm:** يلزم استخدام الخيار `--allow-build` لتمكين نصوص البناء الأصلية الخاصة بـ `better-sqlite3` و`@swc/core`. الأمر `pnpm approve-builds -g` غير مدعوم لعمليات التثبيت العامة على pnpm v11.
+> **مستخدمو pnpm:** علامة `--allow-build` مطلوبة لتمكين البرامج النصية للبناء الأصلي لـ `better-sqlite3` و `@swc/core`. الأمر `pnpm approve-builds -g` غير مدعوم لعمليات التثبيت العامة على pnpm v11.
 
-### Arch Linux ‏(AUR)
+### قوس Linux (AUR)
 
 ```bash
 yay -S omniroute-bin
 systemctl --user enable --now omniroute.service
 ```
 
-تُثبّت [حزمة AUR](https://aur.archlinux.org/packages/omniroute-bin) برنامج OmniRoute وتوفّر خدمة مستخدم systemd.
+تقوم [حزمة AUR](https://aur.archlinux.org/packages/omniroute-bin) بتثبيت OmniRoute وتوفر خدمة مستخدم systemd.
 
 ### من المصدر
 
@@ -54,59 +58,59 @@ npm install
 PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm run dev
 ```
 
-> **ملاحظة خاصة بـ Windows:** يستخدم OmniRoute افتراضيًا `%APPDATA%\omniroute` عندما لا يكون الدليل القديم `%USERPROFILE%\.omniroute` موجودًا. عيّن `DATA_DIR` لاختيار موقع مختلف لدليل البيانات.
+> **ملاحظة Windows :** بشكل افتراضي، يستخدم OmniRoute `%APPDATA%\omniroute` عندما لا يكون دليل `%USERPROFILE%\.omniroute` القديم موجودًا. قم بتعيين `DATA_DIR` لاختيار موقع مختلف لدليل البيانات.
 
-> **ملاحظة:** ينشئ `npm install` ملف `.env` تلقائيًا من `.env.example` عند التشغيل الأول. لن تستبدل عمليات التثبيت اللاحقة ملف `.env` موجودًا، ولذلك تُحفظ التخصيصات. لإعادة إنشائه من القالب، احذف `.env` قبل إعادة التشغيل.
+> **ملحوظة:** يقوم `npm install` بإنشاء `.env` تلقائيًا من `.env.example` عند التشغيل لأول مرة. لن تحل عمليات التثبيت اللاحقة محل `.env` الموجود، لذلك يتم الحفاظ على التخصيصات. لإعادة زرع البذور، قم بحذف `.env` قبل إعادة التشغيل.
 
 ### Docker
 
-راجع [دليل Docker](./DOCKER_GUIDE.md) للحصول على إعداد Docker الكامل، بما في ذلك ملفات تعريف Compose وHTTPS باستخدام Caddy.
+راجع [دليل Docker](./DOCKER_GUIDE.md) لإعداد Docker الكامل بما في ذلك ملفات تعريف الإنشاء وCaddy HTTPS.
 
 ### تطبيق سطح المكتب (Electron)
 
-يتضمن OmniRoute غلافًا لسطح المكتب مبنيًا باستخدام Electron 41 وelectron-builder 26.10. النصوص البرمجية المتاحة (في جذر مساحة العمل):
+تقوم OmniRoute بشحن غلاف سطح المكتب المبني على Electron 41 + Electro-Builder 26.10. البرامج النصية المتاحة (جذر مساحة العمل):
 
 ```bash
-npm run electron:dev          # تشغيل تطبيق سطح المكتب مع إعادة التحميل الفوري
-npm run electron:build        # البناء لنظام التشغيل الحالي (يُكتشف تلقائيًا)
-npm run electron:build:win    # مثبّت Windows ‏(NSIS + نسخة محمولة)
-npm run electron:build:mac    # macOS ‏(dmg + zip، ‏arm64+x64)
-npm run electron:build:linux  # Linux ‏(AppImage + deb + rpm)
-npm run electron:smoke:packaged  # اختبار تمهيدي سريع للحزمة المبنية
+npm run electron:dev          # Run desktop with hot-reload
+npm run electron:build        # Build for current OS (auto-detected)
+npm run electron:build:win    # Windows installer (NSIS + portable)
+npm run electron:build:mac    # macOS (dmg + zip, arm64+x64)
+npm run electron:build:linux  # Linux (AppImage + deb + rpm)
+npm run electron:smoke:packaged  # Smoke-test packaged build
 ```
 
-تُرفق إصدارات مثبّتات سطح المكتب بإصدارات GitHub. للاطلاع على شرح متعمق وكامل لـ Electron (التوقيع وجسر IPC والتوزيعات)، راجع [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(أُنشئ في مرحلة لاحقة)_.
+إصدارات مثبتات سطح المكتب مرفقة بإصدارات GitHub. للحصول على التعمق الكامل Electron (التوقيع، جسر IPC ، التوزيعات)، راجع [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(criado em fase posterior)_.
 
-### خادم دون واجهة رسومية (CI/الأتمتة)
+### خادم بدون رأس (CI/automation)
 
-للإعدادات غير الخاضعة للإشراف (Docker وKubernetes وCI)، استخدم:
+بالنسبة للإعدادات غير المراقبة (Docker، Kubernetes، CI)، استخدم:
 
 ```bash
 omniroute setup --non-interactive
 omniroute providers test-batch
 ```
 
-عند دمج ذلك مع متغيرات البيئة (`INITIAL_PASSWORD` و`OMNIROUTE_WS_BRIDGE_SECRET` وغيرها)، يمكنك تشغيل نسخة OmniRoute قابلة للبرمجة بالكامل.
+بالدمج مع env vars (`INITIAL_PASSWORD`، `OMNIROUTE_WS_BRIDGE_SECRET`، وما إلى ذلك)، يتيح لك ذلك تدوير مثيل OmniRoute قابل للبرمجة بالكامل.
 
 ### خيارات CLI
 
-| الأمر                   | الوصف                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `omniroute`             | بدء الخادم (`PORT=20128`، وAPI ولوحة المعلومات على المنفذ نفسه)                |
-| `omniroute setup`       | إعداد موجّه عبر CLI لكلمة المرور ومزوّد الخدمة الأول                           |
-| `omniroute doctor`      | تشغيل فحوصات السلامة المحلية دون بدء الخادم                                    |
-| `omniroute providers`   | اكتشاف المزوّدين وعرضهم والتحقق منهم واختبارهم من CLI                          |
-| `omniroute config`      | تهيئة أداة CLI — عرض الإعدادات والحصول عليها وتعيينها والتحقق منها             |
-| `omniroute status`      | لوحة حالة دون اتصال — الإصدار وقاعدة البيانات والأدوات والتهيئة                |
-| `omniroute logs`        | بث سجلات الاستخدام من API (يدعم `--follow`)                                    |
-| `omniroute update`      | التحقق من تحديثات OmniRoute أو تطبيقها                                         |
-| `omniroute provider`    | إدارة اتصالات المزوّدين — الإضافة والعرض والإزالة والاختبار والتعيين الافتراضي |
-| `omniroute --port 3000` | تعيين المنفذ الأساسي/منفذ API إلى 3000                                         |
-| `omniroute --mcp`       | بدء خادم MCP ‏(نقل stdio)                                                      |
-| `omniroute --no-open`   | عدم فتح المتصفح تلقائيًا                                                       |
-| `omniroute --help`      | عرض المساعدة                                                                   |
+| يأمر                    | وصف                                                                       |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `omniroute`             | بدء تشغيل الخادم (`PORT=20128` و API ولوحة المعلومات على نفس المنفذ)      |
+| `omniroute setup`       | إعداد CLI الموجه لكلمة المرور والمزود الأول                               |
+| `omniroute doctor`      | قم بإجراء فحوصات السلامة المحلية دون بدء تشغيل الخادم                     |
+| `omniroute providers`   | اكتشاف مقدمي الخدمات وإدراجهم والتحقق من صحتهم واختبارهم من CLI           |
+| `omniroute config`      | تكوين أداة CLI ، قائمة — ، الحصول على التكوينات وتعيينها والتحقق من صحتها |
+| `omniroute status`      | لوحة معلومات الحالة غير المتصلة بالإنترنت، إصدار — ، DB، الأدوات، التكوين |
+| `omniroute logs`        | دفق سجلات الاستخدام من API (يدعم `--follow`)                              |
+| `omniroute update`      | التحقق من وجود تحديثات OmniRoute أو تطبيقها                               |
+| `omniroute provider`    | إدارة اتصالات الموفر — إضافة، قائمة، إزالة، اختبار، افتراضي               |
+| `omniroute --port 3000` | اضبط منفذ canonical/API على 3000                                          |
+| `omniroute --mcp`       | بدء تشغيل خادم MCP (نقل stdio)                                            |
+| `omniroute --no-open`   | لا تفتح المتصفح تلقائيًا                                                   |
+| `omniroute --help`      | إظهار المساعدة                                                            |
 
-يمكن برمجة الإعداد دون واجهة رسومية باستخدام الخيارات أو متغيرات البيئة:
+يمكن كتابة الإعداد بدون رأس باستخدام العلامات أو متغيرات البيئة:
 
 ```bash
 omniroute setup --non-interactive --password "$OMNIROUTE_PASSWORD"
@@ -114,7 +118,7 @@ omniroute setup --non-interactive --add-provider --provider openai --api-key "$O
 omniroute setup --non-interactive --add-provider --provider openai --api-key "$OPENAI_API_KEY" --test-provider
 ```
 
-شغّل عمليات التشخيص المحلية دون فتح لوحة المعلومات:
+قم بتشغيل التشخيصات المحلية دون فتح لوحة المعلومات:
 
 ```bash
 omniroute doctor
@@ -122,7 +126,7 @@ omniroute doctor --json
 omniroute doctor --no-liveness
 ```
 
-أدِر المزوّدين عبر SSH أو النصوص البرمجية دون فتح لوحة المعلومات:
+إدارة الموفرين من SSH أو البرامج النصية دون فتح لوحة المعلومات:
 
 ```bash
 omniroute providers available
@@ -198,41 +202,45 @@ omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 
 ---
 
-## إعداد البروتوكولات (MCP + A2A)
+## إعداد البروتوكول (MCP + A2A)
 
-### إعداد MCP (بروتوكول سياق النموذج)
+### إعداد MCP (بروتوكول السياق النموذجي)
 
-ابدأ نقل MCP في وضع stdio:
+بدء نقل MCP في وضع stdio:
 
 ```bash
 omniroute --mcp
 ```
 
-مسار التحقق الموصى به:
+تدفق التحقق الموصى به:
 
 ```bash
-# 1. ابدأ خادم MCP
+# 1. Start MCP server
 omniroute --mcp
 
-# 2. من عميل MCP الخاص بك، استدعِ:
-omniroute_get_health        # يجب أن يعيد حالة النظام
-omniroute_list_combos       # يجب أن يعيد التركيبات النشطة
+# 2. From your MCP client, call:
+omniroute_get_health        # Should return system health
+omniroute_list_combos       # Should return active combos
 
-# 3. أو شغّل حزمة اختبارات E2E الكاملة:
+# 3. Or run the full E2E suite:
 npm run test:protocols:e2e
 ```
 
-#### تهيئة عميل MCP
+#### تكوين العميل MCP
 
-**Claude Code:**
+**كود Claude :**
+
+يتصل رمز Claude عبر HTTP، والذي لا يبدأ تشغيله `omniroute --mcp` (stdio). يتم إيقاف تشغيل نقل HTTP بشكل افتراضي: قم بتمكينه على الخادم قيد التشغيل أولاً. عند تمكين تسجيل الدخول إلى لوحة المعلومات، يحصل الطلب الذي لا يحتوي على بيانات اعتماد على `401`، لذا قم بتمرير مفتاح API الذي يحمل `mcp:connect` (أو `manage`) ؛ يحتاج المفتاح الذي لا يحتوي على `manage`/`admin` أيضًا إلى نطاق كل أداة (راجع [نطاقات أداة MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
-claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp/stream
+omniroute mcp enable --transport streamable-http
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
+  --header "Authorization: Bearer your-key"
 ```
 
 **Cursor / Cline:**
 
-أضف ما يلي إلى إعدادات MCP الخاصة بك:
+أضف إلى إعدادات MCP الخاصة بك (stdio، مع المفتاح بحيث يكون لدى المتصل مدير):
 
 ```json
 {
@@ -240,23 +248,30 @@ claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp
     "omniroute": {
       "command": "omniroute",
       "args": ["--mcp"],
-      "env": {}
+      "env": {
+        "OMNIROUTE_API_KEY": "your-key",
+        "OMNIROUTE_BASE_URL": "http://localhost:20128"
+      }
     }
   }
 }
 ```
 
-**وثائق MCP الكاملة:** [README لخادم MCP](../../open-sse/mcp-server/README.md) — ‏110 أداة، وإعدادات IDE، وعملاء Python/TS/Go.
+أو، عندما يكون `mcpTransport` هو `streamable-http` (اضبطه على `/dashboard/mcp` أو مع `omniroute mcp enable --transport streamable-http`) ، قم بتوجيه إدخال خادم MCP البعيد الخاص بالعميل إلى `http://localhost:20128/api/mcp/stream`.
+
+ينتقل المفتاح كـ `Authorization: Bearer <api-key>` (راجع [MCP Server → الوصول عن بعد](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) للمضيفين البعيدين؛ يحتاج المفتاح البعيد `mcp:connect` بالإضافة إلى نطاقات read/write الخاصة به).
+
+**وثائق MCP الكاملة:** أدوات [MCP Server README](../../open-sse/mcp-server/README.md) — 110 وتكوينات IDE وعملاء Python/TS/Go. مرجع عامل التشغيل لأدوات CCR/dedup للضغط (العلامات، المتطلبات الأساسية، نطاقات كل أداة، ترقيم صفحات الاسترجاع، التشخيصات): [محركات الضغط → المتطلبات الأساسية / دليل المشغل](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### إعداد A2A (بروتوكول وكيل إلى وكيل)
 
-تحقق من بطاقة الوكيل:
+التحقق من بطاقة الوكيل:
 
 ```bash
 curl http://localhost:20128/.well-known/agent.json
 ```
 
-أرسل مهمة:
+إرسال مهمة:
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -264,7 +279,7 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
 ```
 
-**وثائق A2A الكاملة:** [README لخادم A2A](../../src/lib/a2a/README.md) — ‏JSON-RPC 2.0، والمهارات، والبث، ودورة حياة المهمة.
+**وثائق A2A الكاملة:** [A2A Server README](../../src/lib/a2a/README.md) — JSON-RPC 2.0، المهارات، التدفق، دورة حياة المهمة.
 
 ---
 
@@ -291,17 +306,17 @@ curl -X POST http://localhost:20128/a2a \
 
 | المتغير                                  | القيمة الافتراضية                          | الغرض                                                                    |
 | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
-| `FETCH_TIMEOUT_MS`                       | يرث `REQUEST_TIMEOUT_MS`                   | مهلة بدء استجابة المصدر، وتُستخدم حتى وصول ترويسات الاستجابة             |
+| `FETCH_TIMEOUT_MS`                       | يرث `REQUEST_TIMEOUT_MS`                   | مهلة بدء استجابة المصدر، وتُستخدم حتى وصول ترويسات الاستجابة              |
 | `FETCH_HEADERS_TIMEOUT_MS`               | يرث `FETCH_TIMEOUT_MS`                     | الحد الزمني لـ Undici لتلقي ترويسات استجابة المصدر                       |
-| `FETCH_BODY_TIMEOUT_MS`                  | يرث `FETCH_TIMEOUT_MS`                     | الحد الزمني لـ Undici بين أجزاء نص استجابة المصدر (`0` يعطّله)           |
+| `FETCH_BODY_TIMEOUT_MS`                  | يرث `FETCH_TIMEOUT_MS`                     | الحد الزمني لـ Undici بين أجزاء نص استجابة المصدر (`0` يعطّله)            |
 | `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | مهلة اتصال TCP في Undici                                                 |
 | `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | مهلة مقبس الاتصال المستمر الخامل في Undici                               |
-| `TLS_CLIENT_TIMEOUT_MS`                  | يرث `FETCH_TIMEOUT_MS`                     | مهلة طلبات بصمة TLS المُرسلة عبر `wreq-js`                               |
+| `TLS_CLIENT_TIMEOUT_MS`                  | يرث `FETCH_TIMEOUT_MS`                     | مهلة طلبات بصمة TLS المُرسلة عبر `wreq-js`                                |
 | `API_BRIDGE_PROXY_TIMEOUT_MS`            | يرث `REQUEST_TIMEOUT_MS` أو `600000`       | مهلة إعادة توجيه الوكيل للمسار `/v1` من منفذ API إلى منفذ لوحة المعلومات |
 | `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | مهلة الطلبات الواردة على خادم جسر API                                    |
 | `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | مهلة الترويسات الواردة على خادم جسر API                                  |
 | `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | مهلة الاتصال المستمر على خادم جسر API                                    |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | مهلة خمول المقبس على خادم جسر API (`0` يعطّلها)                          |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | مهلة خمول المقبس على خادم جسر API (`0` يعطّلها)                           |
 
 > **ملاحظة:** بالنسبة إلى طلبات البث، لا يغطي `FETCH_TIMEOUT_MS` سوى إعداد الاتصال / انتظار أول استجابة من المصدر. بعد تنشيط البث، لن يوقفه OmniRoute إلا عند حدوث توقف فعلي (`STREAM_IDLE_TIMEOUT_MS`) أو خمول نص الاستجابة في Undici (`FETCH_BODY_TIMEOUT_MS`).
 
@@ -323,12 +338,12 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ---
 
-## قالب Void Linux‏ (`xbps-src`)
+## قالب Linux (xbps-src) باطل
 
-لمستخدمي Void Linux، يمكنك بناء حزمة أصلية باستخدام `xbps-src`. احفظ هذه الكتلة باسم `srcpkgs/omniroute/template`:
+بالنسبة لمستخدمي Void Linux ، يمكنك إنشاء حزمة أصلية باستخدام `xbps-src`. احفظ هذه الكتلة باسم `srcpkgs/omniroute/template`:
 
 ```bash
-# ملف القالب لـ 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -337,10 +352,10 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
-# أعِد إنشاء المجموع الاختباري لكل إصدار باستخدام:
-#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+# Regenerate the checksum for each release with:
+#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
 checksum=PLACEHOLDER_REGENERATE_PER_RELEASE
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -416,6 +431,6 @@ post_install() {
 | الأمر                    | الإجراء                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------- |
 | `npm run uninstall`      | يزيل تطبيق النظام، لكنه **يحتفظ بقاعدة بياناتك وإعداداتك** في `~/.omniroute`. |
-| `npm run uninstall:full` | يزيل التطبيق **ويمحو نهائيًا جميع الإعدادات والمفاتيح وقواعد البيانات**.      |
+| `npm run uninstall:full` | يزيل التطبيق **ويمحو نهائيًا جميع الإعدادات والمفاتيح وقواعد البيانات**.       |
 
 > للحصول على تعليمات مفصّلة لإلغاء التثبيت عبر جميع الطرق، راجع [UNINSTALL.md](./UNINSTALL.md).

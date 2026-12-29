@@ -16,6 +16,30 @@ const LEGACY_OPENAI_MAAS_PUBLISHERS = [
 
 export type VertexModelTransport = "gemini" | "anthropic" | "mistral" | "openai";
 
+/**
+ * Resolve the endpoint host for a project-scoped Vertex call.
+ *
+ * Multi-region endpoints use the representative-endpoint (`.rep.`) hostname form and MUST be
+ * paired with their own location in the path (`aiplatform.eu.rep.googleapis.com` +
+ * `locations/eu`); the host and location cannot be mixed. All other regions (and the `global`
+ * location) keep the legacy global host, which is what this executor used before the EU routing
+ * fix and is still correct for them. Model discovery uses the same host so an org policy that
+ * pins the regional endpoint (`constraints/gcp.restrictEndpointUsage`) can also sync (#18790).
+ */
+export function getVertexHost(region: string | null | undefined): string {
+  if (region === "eu") return "aiplatform.eu.rep.googleapis.com";
+  return "aiplatform.googleapis.com";
+}
+
+// Google serves Gemini 4 Argon only from these locations; any other region, including the
+// us-central1 default the dashboard stores, answers 404.
+// shortcut: the cyber variant is not listed (not in the registry), add it when it is.
+const ARGON_LOCATIONS = new Set(["global", "us", "eu", "europe-west2", "asia-southeast1"]);
+
+export function resolveVertexLocation(model: string, region: string): string {
+  return model === "gemini-4-argon" && !ARGON_LOCATIONS.has(region) ? "global" : region;
+}
+
 function normalizePublisherModel(publisher: string, model: string): string {
   const normalizedPublisher = publisher.toLowerCase();
   if (NATIVE_PUBLISHERS.has(normalizedPublisher)) return model;
@@ -28,7 +52,10 @@ function normalizePublisherModel(publisher: string, model: string): string {
  * model id. OpenAI-compatible MaaS requests keep the publisher namespace in the request body.
  */
 export function normalizeVertexModelId(model: string): string {
-  const trimmed = model.trim().replace(/^(?:vertex|vp)\//i, "");
+  const trimmed = model
+    .trim()
+    .replace(/^(?:vertex|vp)\//i, "")
+    .replace(/^models\/(gemini-[^/]+)$/i, "$1");
   const resourceMatch = trimmed.match(VERTEX_PUBLISHER_RESOURCE_PATTERN);
   if (resourceMatch) {
     const publisher = resourceMatch[1] || resourceMatch[2];

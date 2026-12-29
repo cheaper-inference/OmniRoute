@@ -5,10 +5,9 @@
  *
  * Some providers bill by request rather than by token, so operators need a
  * plain per-provider, per-date request count (not just token aggregates).
- * Self-contained: fetches its own data (via useProviderDailyUsage) from a
- * dedicated endpoint so the main analytics route (frozen at the file-size
- * baseline) stays untouched. Header + table markup are split into
- * RequestCountDateFilter / RequestCountTable to keep this container under
+ * Reuses matching unfiltered report rows when available; independent date
+ * filters or older API responses use the existing dedicated endpoint.
+ * Header + table markup are split into RequestCountDateFilter / RequestCountTable to stay under
  * the max-lines-per-function complexity gate.
  */
 
@@ -16,16 +15,21 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Card from "../Card";
 import RequestCountDateFilter from "./RequestCountDateFilter";
-import RequestCountTable, { type RequestCountSortField } from "./RequestCountTable";
+import RequestCountTable, {
+  type ProviderDailyUsageRow,
+  type RequestCountSortField,
+} from "./RequestCountTable";
 import { useProviderDailyUsage } from "./useProviderDailyUsage";
 import { sortProviderDailyUsageRows } from "./requestCountSort";
 
 export default function RequestCountByProviderDateTable({
   range,
   displayMode = "compact",
+  sharedRows,
 }: {
   range: string;
   displayMode?: "compact" | "exact";
+  sharedRows?: ProviderDailyUsageRow[];
 }) {
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
@@ -33,7 +37,7 @@ export default function RequestCountByProviderDateTable({
   const [sortBy, setSortBy] = useState<RequestCountSortField>("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
-  const { rows, loading, error } = useProviderDailyUsage(range, dateFilter);
+  const { rows, loading, error } = useProviderDailyUsage(range, dateFilter, sharedRows);
 
   const toggleSort = useCallback(
     (field: RequestCountSortField) => {
@@ -75,6 +79,7 @@ export default function RequestCountByProviderDateTable({
           sortBy={sortBy}
           sortOrder={sortOrder}
           onToggleSort={toggleSort}
+          tableLabel={t("chartRequestsByProviderDate")}
           dateLabel={t("chartDate")}
           providerLabel={t("chartProvider")}
           requestsLabel={t("chartRequests")}

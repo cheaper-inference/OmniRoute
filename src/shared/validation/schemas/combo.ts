@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { comboTargetScheduleSchema } from "@omniroute/open-sse/services/combo/targetSchedule";
+import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
   ROUTING_STRATEGY_VALUES,
@@ -13,7 +15,13 @@ import {
   isForbiddenCustomHeaderName,
 } from "@/shared/constants/upstreamHeaders";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
+import {
+  COMBO_ENDPOINTS,
+  COMBO_NON_CHAT_STRATEGIES,
+} from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
+import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
+import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
 
 // ──── Combo Schemas ────
 
@@ -22,6 +30,7 @@ export const comboStepMetaSchema = {
   weight: z.number().min(0).max(100).optional().default(0),
   label: z.string().trim().min(1).max(200).optional(),
   fallbackOnlyOnQuotaExhaustion: z.boolean().optional(),
+  schedule: comboTargetScheduleSchema.optional(),
 };
 
 export const comboModelStepInputSchema = z.object({
@@ -30,7 +39,7 @@ export const comboModelStepInputSchema = z.object({
   providerId: z.string().trim().min(1).max(120).optional(),
   model: z.string().trim().min(1).max(300),
   connectionId: z.string().trim().min(1).max(200).nullable().optional(),
-  allowedConnectionIds: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
+  allowedConnectionIds: z.array(z.string().trim().min(1).max(200)).max(250).optional(),
   tags: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
   // Pipeline strategy (open-sse/services/pipeline.ts): an optional per-step
   // instruction. Steps run in `models` order — each step's output feeds the next
@@ -178,6 +187,7 @@ export const comboRuntimeConfigSchema = z
   .object({
     responseValidation: responseValidationSchema.optional(),
     strategy: comboStrategySchema.optional(),
+    jevInstructions: jevInstructionsSchema.optional(),
     maxRetries: z.coerce.number().int().min(0).max(10).optional(),
     retryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     fallbackDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
@@ -195,9 +205,9 @@ export const comboRuntimeConfigSchema = z
     // falls back to the global `settings.stickyRoundRobinLimit` so the existing
     // knob still controls the default. 0 clamps to 1 (no batching) upstream.
     stickyRoundRobinLimit: z.coerce.number().int().min(0).max(1000).optional(),
-    // #6168: opt-out for per-conversation session stickiness. When true, round-robin
-    // and random/weighted/priority combos rotate freely instead of pinning a whole
-    // conversation to one connection by the first-message hash. Per-combo `config`
+    // #6168: opt-out for per-conversation session stickiness. When true, a combo does
+    // not pin a conversation to the account that served it (keyed by the request's session
+    // identity, or the first message when there is none). Per-combo `config`
     // wins over the global `settings.disableSessionStickiness` fallback. Default false
     // preserves the #3825 prompt-cache/504 fix.
     disableSessionStickiness: z.boolean().optional(),
@@ -215,12 +225,23 @@ export const comboRuntimeConfigSchema = z
     nestedComboMode: z.enum(["flatten", "execute"]).optional(),
     trackMetrics: z.boolean().optional(),
     reasoningTokenBufferEnabled: z.boolean().optional(),
+    // COMBO_REASONING_HOLDBACK_ENABLED: hold a streaming target back until its first answer, and
+    // list the providers that may receive the reasoning draft of a target that was cut.
+    retainReasoningBeforeAnswer: z.boolean().optional(),
+    reasoningCheckpointProviders: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+    // COMBO_STREAM_CHECKPOINT_ENABLED: resume a stream cut after output at the next target,
+    // among the providers listed in `reasoningCheckpointProviders`.
+    resumeStreamFromCheckpoint: z.boolean().optional(),
     // Keep (not drop) targets whose known output ceiling is below max_tokens.
     outputLimitAdvisory: z.boolean().optional(),
+    // #23630: on a reasoning request, try targets with a larger known output ceiling before
+    // one whose ceiling equals max_tokens. Per combo only: updateComboDefaultsSchema refuses it.
+    demoteZeroOutputHeadroom: z.boolean().optional(),
     reasoningTransportFallback: z.enum(["skip", "drop"]).optional(),
     compressionMode: compressionModeSchema.optional(),
     comboCooldownWaitEnabled: z.boolean().optional(),
     failoverBeforeRetry: z.boolean().optional(),
+    trackStreamReadinessInCircuitBreaker: z.boolean().optional(),
     maxSetRetries: z.coerce.number().int().min(0).max(10).optional(),
     setRetryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     zeroLatencyOptimizationsEnabled: z.boolean().optional(),
@@ -232,6 +253,13 @@ export const comboRuntimeConfigSchema = z
     relayMode: z.enum(["schema-locked", "standard"]).optional(),
     // Auto-Combo / LKGP Extensions
     candidatePool: z.array(z.string().min(1)).optional(),
+    accountPreferences: z
+      .record(
+        z.string().trim().min(1).max(200),
+        z.enum(["preferred", "normal", "reserve", "excluded"])
+      )
+      .refine((entries) => Object.keys(entries).length <= 500, "At most 500 account preferences")
+      .optional(),
     weights: scoringWeightsSchema.optional(),
     modePack: z.string().max(100).optional(),
     budgetCap: z.number().positive().optional(),
@@ -251,11 +279,22 @@ export const comboRuntimeConfigSchema = z
       })
       .strict()
       .optional(),
+    // `decision` auto-router strategy (open-sse/services/autoCombo/decisionStrategy.ts).
+    // Strict: the credential is a connectionId reference, never a stored apiKey.
+    decision: decisionRoutingConfigSchema.optional(),
+    // Virtual/auto combos keep their router knobs under `config.auto`; only its decision
+    // block is validated here, the rest stays as free-form as before.
+    auto: z
+      .object({ decision: decisionRoutingConfigSchema.optional() })
+      .passthrough()
+      .nullable()
+      .optional(),
     compositeTiers: compositeTiersSchema.optional(),
     resetAwareSessionWeight: z.coerce.number().min(0).max(100).optional(),
     resetAwareWeeklyWeight: z.coerce.number().min(0).max(100).optional(),
     resetAwareTieBandPercent: z.coerce.number().min(0).max(100).optional(),
     resetAwareExhaustionGuardPercent: z.coerce.number().min(0).max(100).optional(),
+    resetAwareNoQuotaFloor: z.coerce.number().min(0).max(1).optional(),
     quotaWeightedFloorPercent: z.coerce.number().min(0).max(100).optional(),
     quotaWeightedScoring: z.enum(["leftover", "pace"]).optional(),
     resetAwareQuotaCacheTtlMs: z.coerce.number().int().min(0).max(300_000).optional(),
@@ -268,6 +307,8 @@ export const comboRuntimeConfigSchema = z
     // Connection-aware expansion for group-B combo strategies is opt-in.
     connectionAwareExpansion: z.boolean().optional(),
     connectionAwareExpansionMaxPerTarget: z.coerce.number().int().min(1).max(64).optional(),
+    // Apply account fresh-session thresholds to explicitly configured combo pins.
+    respectPinnedSessionAdmission: z.boolean().optional(),
     shadowRouting: shadowRoutingSchema.optional(),
     evalRouting: evalRoutingSchema.optional(),
     // Fusion strategy (open-sse/services/fusion.ts): the panel is the combo's
@@ -293,9 +334,27 @@ export const comboRuntimeConfigSchema = z
       .object({
         enabled: z.boolean().optional(),
         maxToolRounds: z.coerce.number().int().min(1).max(32).optional(),
+        contextCompaction: z
+          .object({
+            enabled: z.boolean().optional(),
+            defaultMaxChars: z.coerce.number().int().min(10_000).max(4_000_000).optional(),
+            targetRatio: z.coerce.number().min(0.25).max(0.95).optional(),
+            toolResultMaxChars: z.coerce.number().int().min(1_000).max(500_000).optional(),
+            modelMaxChars: z
+              .record(
+                z.string().trim().min(1).max(200),
+                z.coerce.number().int().min(10_000).max(4_000_000)
+              )
+              .optional(),
+          })
+          .strict()
+          .optional(),
       })
       .strict()
       .optional(),
+    // Withhold request/response message content from call logs for this combo.
+    // Absent or false preserves the current logging behaviour.
+    noLog: z.boolean().optional(),
     // Context window requirements for combo target filtering and sorting.
     // minContextWindow: filters out models with context windows below this threshold.
     // maxContextWindow: filters out models with context windows above this threshold.
@@ -343,7 +402,10 @@ export const comboRuntimeConfigSchema = z
     return config;
   });
 
-export const comboNameSchema = z
+export const RESERVED_COMBO_NAME_MESSAGE =
+  "auto and names starting with auto/ are reserved for the built-in automatic routes";
+
+const comboNameBaseSchema = z
   .string()
   .trim()
   .min(1, "Name is required")
@@ -352,6 +414,62 @@ export const comboNameSchema = z
     /^[a-zA-Z0-9_/.\-\[\] ]+$/,
     "Name can only contain letters, numbers, spaces, -, _, /, ., [ and ]."
   );
+
+export const comboNameSchema = comboNameBaseSchema.refine(
+  (name) => !isReservedComboName(name),
+  RESERVED_COMBO_NAME_MESSAGE
+);
+
+export const comboCapabilityRouteSchema = z
+  .object({
+    models: z.array(comboModelEntry).min(1, "a capability route requires at least one model"),
+    strategy: comboStrategySchema.optional().default("priority"),
+    config: comboRuntimeConfigSchema.optional(),
+  })
+  .strict()
+  .superRefine(validateQuotaOnlyComboRefs);
+
+export const comboCapabilityRoutesSchema = z
+  .object({
+    chat: comboCapabilityRouteSchema.optional(),
+    search: comboCapabilityRouteSchema.optional(),
+    "web-fetch": comboCapabilityRouteSchema.optional(),
+    embeddings: comboCapabilityRouteSchema.optional(),
+    rerank: comboCapabilityRouteSchema.optional(),
+    images: comboCapabilityRouteSchema.optional(),
+    "image-edits": comboCapabilityRouteSchema.optional(),
+    videos: comboCapabilityRouteSchema.optional(),
+    music: comboCapabilityRouteSchema.optional(),
+    ocr: comboCapabilityRouteSchema.optional(),
+    "audio-speech": comboCapabilityRouteSchema.optional(),
+    "audio-transcriptions": comboCapabilityRouteSchema.optional(),
+    "audio-translations": comboCapabilityRouteSchema.optional(),
+    "audio-generation": comboCapabilityRouteSchema.optional(),
+  })
+  .strict()
+  .superRefine((routes, ctx) => {
+    const supported = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
+    for (const endpoint of COMBO_ENDPOINTS) {
+      if (endpoint === "chat") continue;
+      const route = routes[endpoint];
+      if (route && !supported.has(route.strategy)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Strategy ${route.strategy} is not supported for ${endpoint}`,
+          path: [endpoint, "strategy"],
+        });
+      }
+    }
+  });
+
+function hasConfiguredCapabilityRoute(routes: unknown): boolean {
+  if (!routes || typeof routes !== "object" || Array.isArray(routes)) return false;
+  return Object.values(routes as Record<string, unknown>).some((route) => {
+    if (!route || typeof route !== "object" || Array.isArray(route)) return false;
+    const models = (route as { models?: unknown }).models;
+    return Array.isArray(models) && models.length > 0;
+  });
+}
 
 type QuotaOnlyComboRefState = {
   models?: Array<z.infer<typeof comboModelEntry>>;
@@ -409,9 +527,13 @@ export const createComboSchema = z
     // Optional label advertised as `display_name` in /v1/models. Lets a combo
     // carry a machine-oriented name while clients show something readable.
     displayName: z.string().trim().max(200).optional(),
-    models: z.array(comboModelEntry).min(1, "a combo requires at least one model"),
+    // A combo may target only a capability route (for example embeddings-only),
+    // in which case the top-level chat plan stays empty. At least one target
+    // must exist across the top-level plan or the capability routes.
+    models: z.array(comboModelEntry).default([]),
     strategy: comboStrategySchema.optional().default("priority"),
     config: comboRuntimeConfigSchema.optional(),
+    routes: comboCapabilityRoutesSchema.optional(),
     universal_handoff: universalHandoffSchema.optional(),
     universalHandoff: universalHandoffSchema.optional(),
     allowedProviders: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
@@ -433,7 +555,30 @@ export const createComboSchema = z
       .optional()
       .nullable(),
   })
-  .superRefine(validateQuotaOnlyComboRefs);
+  .superRefine((value, ctx) => {
+    if (value.models.length === 0 && !hasConfiguredCapabilityRoute(value.routes)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "a combo requires at least one model",
+        path: ["models"],
+      });
+    }
+    validateQuotaOnlyComboRefs(value, ctx);
+  });
+
+/** Refuse a per-combo option where it would be stored without any effect. */
+function rejectZeroOutputHeadroomDefault(
+  config: { demoteZeroOutputHeadroom?: boolean } | undefined,
+  path: string[],
+  ctx: z.RefinementCtx
+) {
+  if (config?.demoteZeroOutputHeadroom === undefined) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "demoteZeroOutputHeadroom is only supported in a combo's own config",
+    path: [...path, "demoteZeroOutputHeadroom"],
+  });
+}
 
 export const updateComboDefaultsSchema = z
   .object({
@@ -456,6 +601,7 @@ export const updateComboDefaultsSchema = z
         path: ["comboDefaults", "compositeTiers"],
       });
     }
+    rejectZeroOutputHeadroomDefault(value.comboDefaults, ["comboDefaults"], ctx);
 
     for (const [providerId, config] of Object.entries(value.providerOverrides || {})) {
       if (config?.compositeTiers) {
@@ -465,23 +611,24 @@ export const updateComboDefaultsSchema = z
           path: ["providerOverrides", providerId, "compositeTiers"],
         });
       }
+      rejectZeroOutputHeadroomDefault(config, ["providerOverrides", providerId], ctx);
     }
   });
 
 export const updateComboSchema = z
   .object({
-    name: comboNameSchema.optional(),
+    name: comboNameBaseSchema.optional(),
     description: z.string().max(2000).optional().nullable(),
     displayName: z.string().trim().max(200).optional().nullable(),
     // An update may not remove every model from a combo, or a working combo
     // loses every target. Creation refuses an empty list too: since the CLI
     // gained --models (#10954), an empty draft has no remaining legitimate path.
-    models: z
-      .array(comboModelEntry)
-      .min(1, "an update cannot remove every model from a combo")
-      .optional(),
+    // A capability route (e.g. embeddings-only) still counts as a target, so the
+    // check below allows clearing the chat plan when a route remains configured.
+    models: z.array(comboModelEntry).optional(),
     strategy: comboStrategySchema.optional(),
     config: comboRuntimeConfigSchema.optional(),
+    routes: comboCapabilityRoutesSchema.optional().nullable(),
     isActive: z.boolean().optional(),
     // Stored on the combo record and honoured by the readers — the builder's
     // option list and the dashboard grid both filter on it — but omitted here,
@@ -512,12 +659,24 @@ export const updateComboSchema = z
   })
   .superRefine((value, ctx) => {
     if (
+      value.models !== undefined &&
+      value.models.length === 0 &&
+      !hasConfiguredCapabilityRoute(value.routes)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "an update cannot remove every model from a combo",
+        path: ["models"],
+      });
+    }
+    if (
       value.name === undefined &&
       value.description === undefined &&
       value.displayName === undefined &&
       value.models === undefined &&
       value.strategy === undefined &&
       value.config === undefined &&
+      value.routes === undefined &&
       value.isActive === undefined &&
       value.isHidden === undefined &&
       value.allowedProviders === undefined &&
@@ -556,6 +715,17 @@ export const reorderCombosSchema = z
 export const testComboSchema = z.object({
   comboName: z.string().trim().min(1, "comboName is required"),
 });
+
+// POST /api/combos/decision-preview - Menu descriptions and an optional test decision for an
+// unsaved `decision` auto-router combo (dashboard combo builder).
+export const decisionPreviewSchema = z
+  .object({
+    decision: decisionRoutingConfigSchema.optional(),
+    // Combo step model strings (`provider/model`); combo refs and wildcards are not sent.
+    models: z.array(z.string().trim().min(1).max(300)).max(200),
+    prompt: z.string().trim().min(1).max(8_000).optional(),
+  })
+  .strict();
 
 // POST /api/combos/duplicate - Resolve an auto-combo template (e.g. "auto/best-coding")
 // into a static, editable combo snapshot.

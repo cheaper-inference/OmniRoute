@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 /**
@@ -13,14 +14,19 @@ import { Spinner } from "@/shared/components/Loading";
  */
 import React, { useState, useRef, useEffect } from "react";
 import { Input as KitInput } from "@omniroute/ui-kit/input";
-import { Badge, Button, CapabilityBadge } from "@/shared/components";
-import { parseContextWindowOverrideInput, providerText } from "../providerPageHelpers";
+import { Badge, Button } from "@/shared/components";
+import { providerText } from "../providerPageHelpers";
 import ModelCompatPopover from "./ModelCompatPopover";
 import ModelVisionOverrideEditor from "./ModelVisionOverrideEditor";
 import ModelEndpointTagsEditor, { type ModelEndpointEditorInfo } from "./ModelEndpointTagsEditor";
 import ModelComboBadge from "./ModelComboBadge";
 import ModelOutputTokenEditor from "./ModelOutputTokenEditor";
 import { ModelSourceBadge, type ModelCompatSavePatch } from "./ModelRow";
+import {
+  ContextWindowOverrideEditButton,
+  ContextWindowOverrideField,
+  useContextWindowOverrideEditor,
+} from "./ContextWindowOverrideEditor";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -118,9 +124,11 @@ export default function PassthroughModelRow({
   const [editing, setEditing] = useState(false);
   const [aliasValue, setAliasValue] = useState(alias || "");
   const inputRef = useRef<HTMLInputElement>(null);
-  const [editingContext, setEditingContext] = useState(false);
-  const [contextValue, setContextValue] = useState("");
-  const contextInputRef = useRef<HTMLInputElement>(null);
+  const contextEditor = useContextWindowOverrideEditor({
+    modelId,
+    override: contextWindowOverride,
+    onSave: onSaveContextWindowOverride,
+  });
 
   // Only useful when it actually differs from the id — otherwise we would just print
   // the opaque id twice.
@@ -134,44 +142,9 @@ export default function PassthroughModelRow({
     }
   }, [editing]);
 
-  useEffect(() => {
-    if (editingContext && contextInputRef.current) {
-      contextInputRef.current.focus();
-      contextInputRef.current.select();
-    }
-  }, [editingContext]);
-
   const startEditing = () => {
     setAliasValue(alias || "");
     setEditing(true);
-  };
-
-  const startEditingContext = () => {
-    setContextValue(typeof contextWindowOverride === "number" ? String(contextWindowOverride) : "");
-    setEditingContext(true);
-  };
-
-  const submitContextOverride = async () => {
-    if (!onSaveContextWindowOverride) return;
-    const parsed = parseContextWindowOverrideInput(contextValue);
-    // Invalid input keeps the editor open rather than silently discarding the
-    // value or writing a wrong one; the section surfaces the message.
-    if (parsed.invalid) {
-      await onSaveContextWindowOverride(modelId, Number.NaN);
-      return;
-    }
-    await onSaveContextWindowOverride(modelId, parsed.value);
-    setEditingContext(false);
-  };
-
-  const handleContextKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      void submitContextOverride();
-    }
-    if (e.key === "Escape") {
-      setEditingContext(false);
-    }
   };
 
   const handleAliasSubmit = () => {
@@ -203,14 +176,11 @@ export default function PassthroughModelRow({
     >
       <div className="flex min-w-0 items-center gap-2">
         <Icon name="smart_toy" size={16} className="text-text-muted" />
-        <code
-          className="min-w-0 truncate rounded bg-sidebar px-1.5 py-0.5 font-mono text-xs text-text-muted"
-          title={fullModel}
-        >
+        <InlineCode className="min-w-0 truncate text-text-muted" title={fullModel}>
           {fullModel}
-        </code>
+        </InlineCode>
         {onSetAlias && (
-          <span className="flex min-w-0 items-center text-[9px] gap-1">
+          <span className="flex min-w-0 items-center text-3xs gap-1">
             {editing ? (
               <KitInput
                 ref={inputRef}
@@ -222,11 +192,11 @@ export default function PassthroughModelRow({
                 onKeyDown={handleKeyDown}
                 placeholder={providerText(t, "aliasInputPlaceholder", "alias name")}
                 aria-label={providerText(t, "aliasInputPlaceholder", "alias name")}
-                className="h-5 min-h-0 w-24 px-1 text-[9px]"
+                className="h-5 min-h-0 w-24 px-1 text-3xs"
               />
             ) : (
               <span
-                className={`truncate text-[9px] italic cursor-pointer hover:text-primary transition-colors ${alias ? "text-primary/80" : "text-text-muted/70"}`}
+                className={`truncate text-3xs italic cursor-pointer hover:text-primary transition-colors ${alias ? "text-primary/80" : "text-text-muted/70"}`}
                 onClick={startEditing}
                 title={
                   alias
@@ -257,7 +227,7 @@ export default function PassthroughModelRow({
           )}
           {combos && combos.length > 0 && <ModelComboBadge combos={combos} t={t} />}
           {supportsVision === true && (
-            <Badge variant="success" className="shrink-0 px-1.5 py-0 text-[10px]">
+            <Badge variant="success" size="sm" className="shrink-0">
               {t("visionCapableLabel")}
             </Badge>
           )}
@@ -276,70 +246,29 @@ export default function PassthroughModelRow({
             t={t}
           />
           {isFree && (
-            <Badge variant="success" className="shrink-0 px-1.5 py-0 text-[10px]">
+            <Badge variant="success" size="sm" className="shrink-0">
               {providerText(t, "freeBadge", "Free")}
             </Badge>
           )}
           {/* #14337: the same context-window badge custom rows carry, so an override set
               here is visible after reload instead of being write-only. */}
-          {typeof contextWindowOverride === "number" && !editingContext && (
-            <CapabilityBadge
-              icon="width_normal"
-              className="shrink-0 bg-warning/15 text-warning"
-              title={t("contextWindowOverrideHint")}
-            >
-              {contextWindowOverride.toLocaleString()}
-            </CapabilityBadge>
-          )}
-          {editingContext && (
-            <span className="flex items-center gap-1">
-              <KitInput
-                ref={contextInputRef}
-                type="text"
-                size="sm"
-                inputMode="numeric"
-                value={contextValue}
-                onChange={(e) => setContextValue(e.target.value)}
-                onKeyDown={handleContextKeyDown}
-                disabled={savingContextOverride}
-                placeholder={t("contextWindowOverridePlaceholder")}
-                title={t("contextWindowOverrideHint")}
-                aria-label={t("contextWindowOverrideLabel")}
-                className="h-6 min-h-0 w-28 px-1.5 text-[11px]"
-              />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                icon="check"
-                onClick={() => void submitContextOverride()}
-                disabled={savingContextOverride}
-                className="size-6 min-h-6 rounded text-text-muted disabled:opacity-40"
-                title={providerText(t, "save", "Save")}
-                aria-label={providerText(t, "save", "Save")}
-              />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                icon="close"
-                onClick={() => setEditingContext(false)}
-                disabled={savingContextOverride}
-                className="size-6 min-h-6 rounded text-text-muted disabled:opacity-40"
-                title={providerText(t, "cancel", "Cancel")}
-                aria-label={providerText(t, "cancel", "Cancel")}
-              />
-            </span>
-          )}
+          <ContextWindowOverrideField
+            editor={contextEditor}
+            override={contextWindowOverride}
+            saving={savingContextOverride}
+            t={t}
+          />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {onToggleHidden && testStatus === "error" && (
             <Button
               variant="ghost"
-              size="sm"
+              size="2xs"
               icon="block"
               loading={!!togglingHidden}
               onClick={() => onToggleHidden(modelId, true)}
               disabled={togglingHidden}
-              className="h-6 min-h-0 gap-1 rounded px-1 text-[11px] text-error"
+              className="text-error"
               title={providerText(
                 t,
                 "blacklistModelTooltip",
@@ -352,22 +281,14 @@ export default function PassthroughModelRow({
           {/* #14337: the affordance itself. Rendered only when the section
               supplies a handler, so rows that cannot take an override are
               unchanged. */}
-          {onSaveContextWindowOverride && !editingContext && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              icon="edit"
-              onClick={startEditingContext}
-              className="size-6 min-h-6 rounded text-text-muted"
-              title={t("contextWindowOverrideLabel")}
-              aria-label={t("contextWindowOverrideLabel")}
-            />
+          {onSaveContextWindowOverride && (
+            <ContextWindowOverrideEditButton editor={contextEditor} t={t} />
           )}
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-2xs"
+            tone="muted"
             onClick={() => onCopy(fullModel, `model-${modelId}`)}
-            className="size-6 min-h-6 rounded text-text-muted"
             title={t("copyModel")}
             aria-label={t("copyModel")}
           >
@@ -376,10 +297,19 @@ export default function PassthroughModelRow({
           {onTestModel && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-2xs"
+              tone="muted"
               onClick={() => onTestModel(modelId, fullModel)}
               disabled={testingModel}
-              className={`size-6 min-h-6 rounded ${testStatus === "ok" ? "text-success" : testStatus === "quota" ? "text-warning" : testStatus === "error" ? "text-error" : "text-text-muted"}`}
+              className={
+                testStatus === "ok"
+                  ? "text-success"
+                  : testStatus === "quota"
+                    ? "text-warning"
+                    : testStatus === "error"
+                      ? "text-error"
+                      : undefined
+              }
               title={
                 testingModel
                   ? t("testingModel")
@@ -388,7 +318,7 @@ export default function PassthroughModelRow({
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
                       : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
+                        ? `${t("testModel")} (${providerText(t, "modelTestFailed", "Model test failed")})`
                         : t("testModel")
               }
               aria-label={
@@ -398,9 +328,7 @@ export default function PassthroughModelRow({
                     ? "OK"
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
-                      : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
-                        : t("testModel")
+                      : t("testModel")
               }
             >
               {testingModel ? (
@@ -409,8 +337,6 @@ export default function PassthroughModelRow({
                 <Icon name="check_circle" size={14} />
               ) : testStatus === "quota" ? (
                 <Icon name="warning" size={14} />
-              ) : testStatus === "error" ? (
-                <Icon name="error" size={14} />
               ) : (
                 <Icon name="play_circle" size={14} />
               )}
@@ -419,11 +345,12 @@ export default function PassthroughModelRow({
           {onToggleHidden && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon-2xs"
+              tone="muted"
               icon={isHidden ? "visibility_off" : "visibility"}
               onClick={() => onToggleHidden(modelId, !isHidden)}
               disabled={togglingHidden}
-              className="size-6 min-h-6 rounded text-text-muted disabled:cursor-not-allowed disabled:opacity-40"
+              className="aria-disabled:opacity-40"
               title={
                 isHidden
                   ? providerText(t, "showModel", "Show model")
@@ -452,11 +379,10 @@ export default function PassthroughModelRow({
           />
           {onDeleteAlias && (
             <Button
-              variant="ghost"
-              size="icon-sm"
+              variant="destructive-ghost"
+              size="icon-2xs"
               icon="delete"
               onClick={onDeleteAlias}
-              className="size-6 min-h-6 rounded text-error hover:bg-error-bg"
               title={t("removeModel")}
               aria-label={t("removeModel")}
             />

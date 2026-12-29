@@ -5,11 +5,10 @@
 ---
 
 > **Totuuden lähde:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Viimeksi päivitetty:** 2026-09-22 — laajuuden nimiavaruudet osoittavat tiedostoon MCP-SERVER.md
 
-OmniRoutessa on reittitietoinen valtuutusputki, joka valvoo jokaista API-pyyntöä. Luokittelu on **deterministinen** ja **fail-closed** — kaikki, mitä ei voida luokitella, päätyy `MANAGEMENT`-luokkaan ja vaatii istunnon tai hallintatason tunnuksen. Tämä sivu selittää mallin insinööreille, jotka ylläpitävät reittejä tai suunnittelevat uusia päätepisteitä.
+OmniRoute on reittitietoinen valtuutusputki, joka portit jokaisen API pyynnön. Luokittelu on** deterministinen** ja** vika-suljettu** — kaikki, mitä ei voida luokitella, päätyy `MANAGEMENT` :ksi ja vaatii istunnon tai hallintatason tunnuksen. Tämä sivu selittää mallin reittejä ylläpitäville tai uusia päätepisteitä suunnitteleville insinööreille.
 
-![Valtuutusputki (3 reittiluokkaa + käytäntöjen arviointi)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
 > Lähde: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
@@ -168,15 +167,15 @@ se on poissa käytöstä, kunnes operaattori ottaa sen käyttöön
 
 ## Reittiluokat
 
-`src/server/authz/types.ts` määrittelee kolme luokkaa. Jokainen reitti, jota ei voi luokitella deterministisesti, palautuu oletuksena luokkaan `MANAGEMENT`.
+`src/server/authz/types.ts` määrittelee kolme luokkaa; mikä tahansa reitti, jota ei voida luokitella deterministisesti, kuuluu takaisin `MANAGEMENT`.
 
-| Luokka       | Kuvaus                                                                                                                                                 | Todennus vaaditaan                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `PUBLIC`     | Nimenomaisesti turvalliset reitit: kirjautuminen, uloskirjautuminen, tila, alustus, terveystarkistus ja onboarding-bootstrap.                          | Ei mitään                                                         |
-| `CLIENT_API` | Mallipalvelun päätepisteet: `/api/v1/*`, `/api/v1beta/*` sekä aliakset `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Bearer-avain, kun `REQUIRE_API_KEY`-ominaisuusliput ovat käytössä |
-| `MANAGEMENT` | Dashboard-sivut, asetukset, palveluntarjoajat, avaimet, ylläpito- ja diagnostiikkapäätepisteet.                                                        | Dashboard-istunto TAI Bearer, jolla on `manage`-laajuus           |
+| Luokka       | Kuvaus                                                                                                                                                      | Todennus vaaditaan                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `PUBLIC`     | Erityisen turvalliset reitit — kirjautuminen, uloskirjautuminen, tila, kunto, aloituskäynnistys.                                                            | Ei mitään                                                                     |
+| `CLIENT_API` | Mallia palvelevat päätepisteet — `/api/v1/*`, `/api/v1beta/*` sekä aliakset `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Siirtotieavain, kun tehokas `REQUIRE_API_KEY` -ominaisuuden lippu on käytössä |
+| `MANAGEMENT` | Kojelautasivut, asetukset, palveluntarjoajat, avaimet, järjestelmänvalvojan ja diagnostiikan päätepisteet.                                                  | Dashboard-istunto OR Bearer `manage` -säteellä                                |
 
-Osa `MANAGEMENT`-toiminnoista on **vain operaattorille**: `manage`-avain ei riitä. Tallennettujen tunnistetietojen vieminen (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), varmuuskopion palauttaminen nykyisen datan päälle (`POST /api/db-backups/import` mukaan lukien `dryRun=true`, `POST /api/db-backups` palautus tunnuksella, `POST /api/settings/import-json`) ja palautuspisteiden tuhoaminen (`DELETE /api/db-backups` siivous sekä `PATCH /api/db-backups`, koska tallennettu säilytysaika ohjaa jokaisen varmuuskopioinnin jälkeisen automaattisen siivouksen) vaativat dashboard-istunnon, paikallisen CLI-identiteetin tai sen, että kirjautuminen on poistettu käytöstä. Synkronointitunnuksen myöntäminen (`POST /api/sync/tokens`) ja `admin`-laajuuden CLI-käyttötunnuksen luominen (`POST /api/cli/tokens`) vaativat dashboard-istunnon tai paikallisen CLI-identiteetin kaikissa kirjautumistiloissa. API-avaimet millä tahansa laajuudella ja `oma_`-käyttötunnukset eivät ole operaattorin tunnistetietoja: ne saavat `403`-virheen aina, kun sellainen vaaditaan. Tarkistus on tiedostossa `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Kirjautumisasetusten muuttaminen on myös vain operaattorille: `POST /api/settings/require-login` (aseta hallintasalasana / vaihda `requireLogin`) hyväksyy nämä tunnistetiedot vain, kun salasana on jo olemassa. Ensimmäisen käynnistyksen bootstrap-ikkuna (ei vielä salasanaa) on ennallaan, ja dashboard-istunnon on lähetettävä `currentPassword`, jotta salasana voidaan korvata (`403`, kun se puuttuu tai on väärä, kirjattu tilaan `settings.update_failed`). Paikallinen CLI ja instanssi, jossa kirjautuminen on pois käytöstä, säilyttävät palautusreitin ja saavat asettaa salasanan ilman sitä, koska molemmat on sidottu isäntään, joka omistaa datahakemiston.
+A few `MANAGEMENT` actions are **operator-only**: a `manage` key is not enough. Exporting stored credentials (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), restoring a backup over the live data (`POST /api/db-backups/import` including `dryRun=true`, `POST /api/db-backups` restore by id, `POST /api/settings/import-json`), destroying restore points (`DELETE /api/db-backups` cleanup, and `PATCH /api/db-backups` because the retention it persists drives the automatic pruning after every backup) require a dashboard session, the local CLI subject, or login disabled. Issuing a sync token (`POST /api/sync/tokens`) and minting an `admin` CLI access token (`POST /api/cli/tokens`) require a dashboard session or the local CLI subject in every login mode. API keys of any scope and `oma_` access tokens are not operator credentials: they get `403` whenever one is required. The check lives in `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Changing the login settings is operator-only too: `POST /api/settings/require-login` (set the management password / toggle `requireLogin`) accepts only those credentials once a password exists — the first-run bootstrap window (no password yet) is unchanged — and a dashboard session must send `currentPassword` to replace the password (`403` when it is missing or wrong, audited as `settings.update_failed`). The local CLI and an instance with login disabled keep the recovery path and may set a password without it, since both are bound to the host that owns the data directory.
 
 ## Putkilinja
 
@@ -203,57 +202,53 @@ Jokaisella reittiluokalla on käytäntö `src/server/authz/policies/`:ssa:
 
 - **`publicPolicy`** (`policies/public.ts`) — palauttaa aina `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — poimii siirtotiestä, vahvistaa `validateApiKey()` kautta. Menee nimettömäksi vain, kun tehokas `REQUIRE_API_KEY` -ominaisuuden lippu on poistettu käytöstä. Tehokas lippu ratkaistaan `isRequireApiKeyEnabled()` :n (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) avulla, joten hallintapaneelin ominaisuusliput ja ympäristömuuttujat hallitsevat `/api/v1/*`, `/api/v1beta/*` ja aliaksia johdonmukaisesti. Ratkaisijavika epäonnistuu suljettu. Sallii kojelauta-istuntopyynnöt asiakkaan API reiteillä (mukaan lukien `/api/v1/models`, jota käytetään kojelautamalliluettelossa). Kun Entra ID SSO on käytössä, SSO -haara käsittelee siirtotietä, joka on rakenteellisesti Entra-tunnus (kolme base64url-segmenttiä, `RS*` alg, `kid`).** ennen** `validateApiKey()` ja sen tuomio on lopullinen — se ei koskaan putoa API-avaimen polulle tai degrade-anonyymiksi haaralle, joten identiteetintarjoajan katkosta ei voi tulla avointa pääsyä. Staattiset API -näppäimet eivät muutu. Katso [Entra ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — hyväksyy kojelautaistunnon, sisäiset mallisynkronointipyynnöt (verrataan `/api/providers/[name]/(sync-models|models)`) tai ohittaa kokonaan, jos `isAuthRequired()` palauttaa epätosi. Palauttaa 403 (`AUTH_001`), kun siirtotie on olemassa, mutta virheellinen, 401 muussa tapauksessa. Pakottaa myös reittivartijatasot (LOCAL_ONLY / ALWAYS_PROTECTED) ennen todennushaaraa — katso [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` :n LOCAL_ONLY polkuja (tänään: `/api/mcp/`) voidaan käyttää ei-paluupalkin kautta, kun siirtotieavain kantaa `manage` aluetta; kaikki muut LOCAL_ONLY polut pysyvät tiukkana takaisinkytkentäisinä laajuudesta riippumatta.
+- **`managementPolicy`** (`policies/management.ts`) — hyväksyy kojelautaistunnon, sisäiset mallisynkronointipyynnöt (verrataan `/api/providers/[name]/(sync-models|models)`) tai ohittaa kokonaan, jos `isAuthRequired()` palauttaa epätosi. Palauttaa 403 (`AUTH_001`), kun siirtotie on olemassa, mutta virheellinen, 401 muussa tapauksessa. Pakottaa myös reittivartijatasot (LOCAL_ONLY / ALWAYS_PROTECTED) ennen todennushaaraa — katso [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md). `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (tänään: `/api/mcp/`) LOCAL_ONLY polkuja voidaan käyttää ei-paluupalkin kautta, kun siirtotieavaimessa on `manage`/`admin` -alue tai kapea `mcp:connect` -alue (`hasMcpConnectOrManageScope`), tai todennettu kojelautaistunto; kaikki muut LOCAL_ONLY polut pysyvät tiukkana takaisinkytkentäisinä laajuudesta riippumatta.
 
 Onnistunut käytäntö palauttaa `AuthSubject` ja `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Alavirran käsittelijät voivat lukea sen `assertAuth(request, "CLIENT_API")` kautta `src/server/authz/assertAuth.ts` ssä sen sijaan, että he suorittaisivat todennuslogiikkaa uudelleen.
 
 ## Julkisten reittien luettelo
 
-`src/shared/constants/publicApiRoutes.ts` on eksplisiittinen sallittujen reittien luettelo:
+`src/shared/constants/publicApiRoutes.ts` on selkeä sallittu luettelo:
 
-Luettelo on jaettu **muodon** mukaan, ja jaolla on merkitystä (GHSA-74g9-q8f6-793h): etuliite
-täsmäytetään `startsWith()`-funktion avulla, joten se täsmää myös kaikkiin viereisiin polkuihin, joilla on samat alkumerkit.
-`/api/usage/om-usage` etuliitteenä merkitsee `/api/usage/om-usage<anything>`-reitin JULKISEKSI, ja Next ratkaisee
-sen reitiksi `/api/usage/[connectionId]` — käsittelijäksi, jolla ei ole omaa todennusta.
+Lista on jaettu** muoto** , ja jako on kantava (GHSA-74g9-q8f6-793h): etuliite yhdistetään `startsWith()` lle, joten se vastaa myös kaikkia viereisiä polkuja, jotka jakavat johtavat merkit. `/api/usage/om-usage` etuliitteenä merkitty `/api/usage/om-usage<anything>` PUBLIC, ja Next ratkaisee sen `/api/usage/[connectionId]` — -käsittelijäksi, jolla ei ole omaa todennusta.
 
 ```ts
-// Aidot alireitistöt. Jokaisen merkinnän TÄYTYY päättyä merkkiin "/" (yksikkötesti varmistaa tämän).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // käsitellään classify-funktiossa CLIENT_API-reittinä, ei "no-auth public" -reittinä
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// Yksittäiset reitit, täsmäytetään TÄSMÄLLEEN (sekä lopettavan kauttaviivan kanssa että ilman sitä).
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // kirjautumisen vaihe 2 valinnaiselle TOTP:lle; tarvitsee MFA-pending-evästeen
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// Vain luku -tilassa olevat yksittäiset reitit, joihin sovelletaan myös CORS-alkuperän rajoituksen lievennystä.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// Vain luku -tilassa oleva yksittäinen reitti, johon EI sovelleta CORS-rajoituksen lievennystä.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Vain turvallisia menetelmiä käyttävät vain luku -tilan reitit ovat julkisia. Huomautus: `classifyRoute()` jättää `/api/v1/*`- ja `/api/v1beta/*`-reitit PUBLIC-käsittelyn ulkopuolelle — ne ovat aina `CLIENT_API`-reittejä, joten Bearer-avaimen käytäntöä sovelletaan edelleen.
+Vain luku -reitit ovat julkisia** vain** turvallisia menetelmiä varten. Huomautus: `classifyRoute()` sulkee pois `/api/v1/*` ja `/api/v1beta/*` PUBLIC fall-through —, ne ovat aina `CLIENT_API` joten siirtoavaimen käytäntö on edelleen voimassa.
 
 ## Uuden reitin lisääminen
 
@@ -298,47 +293,34 @@ export async function POST(request: Request) {
 
 Valitse joukko muodon, älä helppouden perusteella. Yksittäinen reitti lisätään joukkoon `PUBLIC_API_ROUTES_EXACT` (tai vain GET-pyynnöille joukkoon `PUBLIC_READONLY_CORS_API_ROUTES`); vain aito alipuu lisätään joukkoon `PUBLIC_API_ROUTE_PREFIXES`, ja sen **täytyy päättyä merkkiin `/`**. Yksittäisen reitin lisääminen etuliiteluetteloon julkaisee myös kaikki viereiset polut, joilla on samat alkumerkit — mukaan lukien myöhemmin lisättävät dynaamisten segmenttien sisarreitit (GHSA-74g9-q8f6-793h). Päivitä yksikkötestit tiedostoissa `tests/unit/public-api-routes.test.ts`, `tests/unit/authz/public-route-exact-match.test.ts` ja `tests/unit/authz/classify.test.ts`.
 
-## Laajuudet
+## Soveltamisalat
 
-Kolme nimiavaruutta. Jokainen tarkistaja lukee vain omat merkkijononsa. Vertailu,
-mukaan lukien miksi `manage` epäonnistuu `scopeMatches`-tarkistuksessa `read:compression`-kohdalla ja miksi `read`-käyttöoikeustunnus ei voi `PATCH /api/keys/{id}`, löytyy
-[Kolme laajuuden nimiavaruutta](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Kolme nimiavaruutta. Jokainen nappula lukee vain omat merkkijonansa. Vierekkäin, mukaan lukien miksi `manage` epäonnistuu `scopeMatches` :ssä `read:compression` ssä ja miksi `read` käyttöoikeustunnus ei voi `PATCH /api/keys/{id}`, on [kolme soveltamisalan nimiavaruutta](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-API-avaimet sisältävät `scopes`-taulukon (tallennetaan JSON-muodossa `api_keys.scopes`-kenttään, katso `src/lib/db/apiKeys.ts`).
+API -näppäimet sisältävät `scopes` taulukon (tallennettu nimellä JSON `api_keys.scopes`:ssä, katso `src/lib/db/apiKeys.ts`).
 
-### Hallintalaajuus
+### Hallinnon laajuus
 
-- `manage` / `admin` — `hasManageScope`. Bearer-pääsy hallinnan API-reitteihin.
-- `mcp:connect`, `self:usage`, `self:account-quota` ja
-  `policy:bypass-provider-quota` ovat additiivisia tarkkoja vastaavuuslaajuuksia. Ne ovat
-  `MANAGEMENT_API_KEY_SCOPES`-ulkopuolella. `mcp:connect` avaa vain
-  `/api/mcp/`-reitin, joka on ei-loopback-poikkeus.
+- `manage` / `admin` — `hasManageScope`. Kuljettajan pääsy hallinta- API -reiteille.
+- `mcp:connect`, `self:usage`, `self:account-quota` ja `policy:bypass-provider-quota` ovat additiivisia tarkan haun skooppeja. He istuvat `MANAGEMENT_API_KEY_SCOPES` ulkopuolella. `mcp:connect` avaa vain `/api/mcp/` non-loopback carve-out.
 
-### MCP-työkalun laajuudet
+### MCP työkalutähtäimet
 
-Luettelo ja vastaavuussäännöt (identtinen merkkijono tai myönnetty laajuus, joka päättyy `*`):
-[MCP-työkalun laajuudet](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` tiedostossa `src/shared/constants/mcpScopes.ts` on alkuperäinen tyypitetty
-osajoukko, ei koko luettelo. Täytäntöönpano tapahtuu
-`open-sse/mcp-server/scopeEnforcement.ts`-tiedostossa sen jälkeen, kun `resolveCallerScopeContext()`
-ratkaisee laajuudet MCP-todennustiedoista, pyynnön metatiedoista tai `OMNIROUTE_MCP_SCOPES`-muuttujasta.
-Se pysyy poissa käytöstä, ellei `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+Katalogi- ja täsmäyssäännöt (identtinen merkkijono tai myönnetty laajuus, joka päättyy `*` aan): [MCP -työkalualueet](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` on alkuperäinen kirjoitettu osajoukko, ei koko luettelo. Täytäntöönpano suoritetaan `open-sse/mcp-server/scopeEnforcement.ts` ssä sen jälkeen, kun `resolveCallerScopeContext()` on selvittänyt laajuudet MCP -todennustiedoista, pyynnön metadatasta tai `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ottaa sen käyttöön maailmanlaajuisesti (oletus `false`), mutta se on aina pakotettu HTTP/SSE soittajalle, jonka API näppäimestä puuttuu `manage`/`admin` (katso `shouldForceScopeEnforcement()` in `open-sse/mcp-server/scopeEnforcement.ts`), lipusta riippumatta.
 
-### Käyttöoikeustunnuksen laajuudet
+### Käyttöoikeusvaltuudet
 
-`read` / `write` / `admin` `oma_live_…`-tunnuksissa, järjestetty `scopeSatisfies`-funktion mukaan
-(`src/lib/accessTokens/scopes.ts`). Tämä järjestys koskee vain käyttöoikeustunnuksen
-tunnistetietoja. Katso [Hallinnan todennus](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` `oma_live_…` tokeneilla, `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`) järjestys. Tämä sijoitus koskee vain käyttöoikeustunnusta. Katso [Hallintatodennus](../guides/MANAGEMENT-AUTH.md).
 
-## Todennuksen pakollisuuden kytkin
+## Todennus vaaditaan -kytkin
 
-`isAuthRequired()` tiedostossa `src/shared/utils/apiAuth.ts` ratkaisee, pakotetaanko pyynnölle **mitään** todennusta:
+`isAuthRequired()` in `src/shared/utils/apiAuth.ts` päättää, onko** mikä tahansa** todennus pakotetaan pyynnölle:
 
-- `settings.requireLogin === false` → todennus on kytketty globaalisti pois päältä, lukuun ottamatta aina suojattua tasoa (ks. [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md)) ja kutsuja, jotka antavat ulos tunnistetiedon, jonka se hyväksyy. Nämä vaativat saman tunnistetiedon kuin kirjautumisen ollessa päällä: synkronointitunnusten myöntäminen, CLI-käyttötunnusten myöntäminen millä tahansa laajuudella sekä `manage`/`admin`-laajuuden API-avaimen luominen, tuon laajuuden myöntäminen avaimelle tai sellaisen avaimen uudelleengenerointi tai näyttäminen (`requireCredentialForManagementScopedKey()` tiedostossa `src/lib/api/requireManagementAuth.ts`). Pelkkiä päättelyavaimia varten jäävät avoimiksi.
-- Salasanaa ei ole määritetty **eikä** `INITIAL_PASSWORD`-ympäristömuuttujaa ole → bootstrap-tila sallii käyttöönottotoimet ja loopback-pyynnöt, mutta verkkoon avatut pyynnöt vaativat edelleen tunnistetiedot.
-- Mikä tahansa tietokantavirhe → estää pääsyn (oletusarvoisesti turvallinen).
+- `settings.requireLogin === false` → auth on maailmanlaajuisesti poistettu käytöstä, lukuun ottamatta aina suojattua tasoa (katso [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) ) ja kutsuja, jotka jakavat sen hyväksymän valtuustiedot, jotka tarvitsevat samat valtuustiedot kuin sisäänkirjautumisen yhteydessä: synkronointitunnisteiden myöntäminen, CLI käyttötunnisteiden lyöminen missä tahansa laajuudessa, API avaimen luominen `manage`-`admin` -avaimella. avain tai sellaisen avaimen uudelleen luominen tai paljastaminen (`requireCredentialForManagementScopedKey()` in `src/lib/api/requireManagementAuth.ts`). Vain päättelyavaimet pysyvät auki. Suojatun ominaisuuden lipun kirjoittaminen (`REQUIRE_API_KEY`, muut suojausliput ja [Ominaisuusliput](../reference/FEATURE_FLAGS.md#rest-api) -osiossa luetellut SSRF / TLS / MCP-scope / sandbox -liput) ja PII peiteasetusten (`PUT /api/settings/pii`) tallentaminen edellyttävät myös valtuustietoja.
+- Salasanaa ei ole määritetty** ja** no `INITIAL_PASSWORD` env var → bootstrap -tila mahdollistaa ohjatun aloitustoiminnon ja takaisinkytkentäpyynnöt, mutta avoimet verkkopyynnöt tarvitsevat silti kirjautumistiedot. Poikkeus: suojatun ominaisuuden lipun kirjoittaminen ja PII peittoasetusten (`PUT /api/settings/pii`) tallentaminen vaativat valtuustiedot jopa silmukasta, joten silmukka itsessään ei riitä.
+- Kaikki DB -virheet → epäonnistuu sulkeutumaan (oletussuojattu).
 
-Asiakas-API:n avainten pakottaminen käyttää `isRequireApiKeyEnabled()`-funktiota tiedostossa `src/shared/utils/featureFlags.ts`, ei suoraan `process.env.REQUIRE_API_KEY`-lukua. Tällä on merkitystä käyttöönotetuille instansseille: `REQUIRE_API_KEY`-arvon vaihtaminen kohdassa Dashboard → Feature Flags tallentaa tietokantaan ohituksen ja vaikuttaa välittömästi reitteihin `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` ja muihin asiakas-API:n todennustarkistuksiin, jotka jakavat tämän apufunktion. Jos feature flag -varastoa ei voi lukea, asiakas-API:n todennus estää pääsyn ja vaatii avaimen.
+Asiakkaan API -avaimen valvonta käyttää `isRequireApiKeyEnabled()` `src/shared/utils/featureFlags.ts` ssä, ei suoraa `process.env.REQUIRE_API_KEY` lukua. Tällä on merkitystä käyttöönotetuissa tapauksissa: `REQUIRE_API_KEY` vaihtaminen Dashboardissa → Feature Flags tallentaa DB -korjauksen ja vaikuttaa välittömästi `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` ja muihin asiakassovellusliittymän todennustarkistuksiin, jotka jakavat tämän apuohjelman. Jos ominaisuuden lippuvarastoa ei voida lukea, asiakkaan API -todennus epäonnistuu ja vaatii avaimen.
 
 ## Rikkova muutos — v3.8.0
 

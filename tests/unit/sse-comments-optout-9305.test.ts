@@ -22,6 +22,12 @@ const EXPECTED_USAGE = {
 const EXPECTED_RESPONSE_USAGE = {
   ...EXPECTED_USAGE,
   total_tokens: 3,
+  usage_evidence: {
+    input: { source: "reported" },
+    output: { source: "reported" },
+    cacheRead: { source: "unknown" },
+    cacheCreation: { source: "unknown" },
+  },
 };
 
 type CompletionPayload = {
@@ -46,6 +52,16 @@ function contentChunk(): string {
       },
     ],
     usage: EXPECTED_USAGE,
+  })}\n\n`;
+}
+
+function finishChunk(): string {
+  return `data: ${JSON.stringify({
+    id: "chatcmpl-sse-comments-9305",
+    object: "chat.completion.chunk",
+    created: 1700000000,
+    model: "test-model",
+    choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
   })}\n\n`;
 }
 
@@ -79,6 +95,8 @@ async function runFinalizationCase({
       start(controller) {
         controller.enqueue(encoder.encode(contentChunk()));
         if (upstreamDone) controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        // A natural EOF without [DONE] is a clean end only when the upstream sent its finish chunk.
+        else controller.enqueue(encoder.encode(finishChunk()));
         controller.close();
       },
     });
@@ -143,7 +161,7 @@ for (const upstreamDone of [true, false]) {
       assert.equal(countOccurrences(result.output, finishMarker), 1);
       assert.equal(countOccurrences(result.output, doneMarker), 1);
       assert.equal(result.completion?.status, 200);
-      assert.deepEqual(result.completion?.usage, EXPECTED_USAGE);
+      assert.deepEqual(result.completion?.usage, EXPECTED_RESPONSE_USAGE);
       assert.deepEqual(result.completion?.responseBody?.usage, EXPECTED_RESPONSE_USAGE);
       assert.equal(result.finalized, true, "onComplete should finalize usage accounting");
       assert.equal(

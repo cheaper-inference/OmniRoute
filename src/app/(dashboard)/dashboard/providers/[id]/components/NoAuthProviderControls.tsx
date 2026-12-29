@@ -6,6 +6,7 @@ import { Button, NoAuthAccountCard, NoAuthProviderCard } from "@/shared/componen
 import { getProviderAlias, supportsNoAuthProviderProxy } from "@/shared/constants/providers";
 import { useNotificationStore } from "@/store/notificationStore";
 import { providerText } from "../providerPageHelpers";
+import { saveBlockedProviders } from "../../saveBlockedProviders";
 
 const ACCOUNT_PROVIDER_NAMES: Record<string, string> = {
   dahl: "Dahl",
@@ -67,16 +68,9 @@ export default function NoAuthProviderControls({
       setBlockedProviders(next);
       setSavingEnabled(true);
       try {
-        const response = await fetch("/api/settings", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ blockedProviders: next }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data?.error?.message || data?.error || noAuthT("updateProviderFailed"));
-        }
-        setBlockedProviders(Array.isArray(data.blockedProviders) ? data.blockedProviders : next);
+        setBlockedProviders(
+          await saveBlockedProviders(next, () => noAuthT("updateProviderFailed"))
+        );
         notify.success(
           nextEnabled
             ? noAuthT("providerEnabled", { provider: providerName })
@@ -127,14 +121,14 @@ export default function NoAuthProviderControls({
   const providerProxyControl = supportsNoAuthProviderProxy(providerId) ? (
     <Button
       variant="ghost"
-      size="sm"
+      size="2xs"
       icon="vpn_lock"
       onClick={onConfigureProviderProxy}
-      className={`h-auto min-h-0 gap-1 rounded px-2 py-1 text-xs font-medium ${
+      className={
         host
           ? "bg-warning/15 text-warning hover:bg-warning/25"
           : "bg-bg-subtle text-text-muted/50 hover:bg-bg-subtle hover:text-text-muted"
-      }`}
+      }
       title={host ? t("providerProxyTitleConfigured", { host }) : t("providerProxyConfigureHint")}
     >
       <span className="max-w-30 truncate">{host || t("providerProxy")}</span>

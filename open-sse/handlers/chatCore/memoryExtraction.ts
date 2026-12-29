@@ -1,4 +1,4 @@
-import { sanitizePII } from "@/lib/piiSanitizer";
+import { PII_STORED, sanitizePII } from "@/lib/piiSanitizer";
 import { isClaudeCodeClassifierRequest } from "./claudeClassifierCompat.ts";
 import { isNoMemoryRequested } from "./headers.ts";
 import { capMemoryExtractionText, MEMORY_EXTRACTION_TEXT_LIMIT } from "./logTruncation.ts";
@@ -199,6 +199,8 @@ export function runMemoryExtractionGate(input: {
   memoryOwnerId: string | null | undefined;
   memorySettings: { enabled?: boolean | null; maxTokens?: number | null } | null | undefined;
   videoBridgeObserved: boolean;
+  /** Reversible PII vault minted tokens for this request: they would be stored dead. */
+  piiTokensMinted?: boolean;
   pipelineSessionId: string;
   requestBody: Record<string, unknown> | null | undefined;
   responseBody: Record<string, unknown> | null | undefined;
@@ -209,13 +211,14 @@ export function runMemoryExtractionGate(input: {
     memoryOwnerId,
     memorySettings,
     videoBridgeObserved,
+    piiTokensMinted,
     pipelineSessionId,
     requestBody,
     responseBody,
     extractFacts,
     log,
   } = input;
-  if (!memoryOwnerId) return;
+  if (!memoryOwnerId || piiTokensMinted) return;
 
   const allowed = shouldExtractMemory({
     enabled: memorySettings?.enabled,
@@ -244,7 +247,10 @@ export function runMemoryExtractionGate(input: {
   // ahead of the post-call guardrails; streaming: upstream of the PII SSE transform), so
   // apply the same sanitizer here. It is a no-op while PII_RESPONSE_SANITIZATION is off,
   // and it works on the extracted text so the caller's response object stays untouched.
-  const responseMemoryText = sanitizePII(extractMemoryTextFromResponse(responseBody ?? null)).text;
+  const responseMemoryText = sanitizePII(
+    extractMemoryTextFromResponse(responseBody ?? null),
+    PII_STORED
+  ).text;
   if (responseMemoryText) {
     extractFacts(responseMemoryText, memoryOwnerId, pipelineSessionId);
   }

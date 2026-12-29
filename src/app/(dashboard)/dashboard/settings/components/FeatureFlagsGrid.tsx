@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Button, EmptyState, Input, SegmentedControl, Select, Skeleton } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import SidebarPinButton from "@/shared/components/SidebarPinButton";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import FeatureFlagCard from "./FeatureFlagCard";
 
@@ -21,6 +22,7 @@ interface FlagData {
   source: "db" | "env" | "default";
   configuredSource?: "db" | "env" | "default";
   sourceKey?: string;
+  envOnly?: boolean;
   requiresRestart: boolean;
   warningLevel?: "info" | "caution" | "danger";
 }
@@ -179,47 +181,15 @@ export default function FeatureFlagsGrid() {
       );
   }, [flags, debouncedSearch, category, t]);
 
-  const handleToggle = useCallback(
-    async (key: string, newValue: string) => {
+  const saveFlag = useCallback(
+    async (key: string, value?: string) => {
       setSavingKeys((prev) => new Set(prev).add(key));
       try {
         const res = await fetch("/api/settings/feature-flags", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key, value: newValue }),
-        });
-        if (!res.ok) {
-          setError(t("updateFailedHttp", { status: res.status }));
-          return;
-        }
-        const result = (await res.json()) as FlagUpdateResult;
-        // Refresh both controls and summary from the runtime projection, not enum defaults.
-        if (UNPRICED_POLICY_KEYS.has(key)) await loadFlags();
-        else applyFlagResult(key, result);
-        if (result.requiresRestart) {
-          setPendingRestartKeys((prev) => new Set(prev).add(key));
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t("updateFailed"));
-      } finally {
-        setSavingKeys((prev) => {
-          const next = new Set(prev);
-          next.delete(key);
-          return next;
-        });
-      }
-    },
-    [applyFlagResult, loadFlags, t]
-  );
-
-  const handleReset = useCallback(
-    async (key: string) => {
-      setSavingKeys((prev) => new Set(prev).add(key));
-      try {
-        const res = await fetch("/api/settings/feature-flags", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key }), // no value = remove override
+          // Reset omits value so the server removes the override.
+          body: JSON.stringify({ key, value }),
         });
         if (!res.ok) {
           setError(t("updateFailedHttp", { status: res.status }));
@@ -323,10 +293,12 @@ export default function FeatureFlagsGrid() {
           ) : undefined
         }
         actions={
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <SidebarPinButton itemId="settings-feature-flags" />
             {/* Description view: compact with hover tooltip vs always full text */}
             <div title={t("descriptionModeHint")}>
               <SegmentedControl
+                semantics="radio"
                 size="sm"
                 aria-label={t("descriptionModeLabel")}
                 value={descriptionMode}
@@ -349,6 +321,7 @@ export default function FeatureFlagsGrid() {
             />
 
             <Select
+              native
               compact
               aria-label={t("categoryLabel", {
                 category: t(
@@ -466,8 +439,8 @@ export default function FeatureFlagsGrid() {
                       ? t(`definitions.${flag.key}.description`)
                       : flag.description,
                   }}
-                  onToggle={handleToggle}
-                  onReset={handleReset}
+                  onToggle={saveFlag}
+                  onReset={saveFlag}
                   saving={savingKeys.has(flag.key)}
                   descriptionMode={descriptionMode}
                 />

@@ -4,21 +4,15 @@
 
 ---
 
-> **Tushen gaskiya:** `src/lib/cloudAgent/` da `src/app/api/v1/agents/tasks/`
-> **Sabuntawa ta ƙarshe:** 2026-06-28 — v3.8.40 (sabunta frontmatter; wakilai 4 ciki har da cursor-cloud)
+> **Tushen gaskiya:** `src/lib/cloudAgent/` a `src/app/api/v1/agents/tasks/`
 
-OmniRoute yana tsara wakilan rubuta lamba da wasu kamfanoni ke masaukinsu a cloud (Codex Cloud, Cursor,
-Devin, Jules) a matsayin ayyuka masu ɗaukar dogon lokaci. Ana naɗe kowane wakili a bayan haɗaɗɗiyar mahanga guda domin
-abokan hulɗa su iya aika prompt + URL na ma'ajiyar lamba sannan su karɓi sakamako ba tare da hulɗa da
-API na musamman ga kowane mai samarwa ba.
+OmniRoute tana tsara wakilai masu rikodin girgije na ɓangare na uku (Codex Cloud, Cursor, Devin, Jules) azaman ayyuka masu tsayi. Kowane wakili an naɗe shi a bayan ƙayyadaddun keɓancewa ta yadda abokan ciniki za su iya ƙaddamar da saurin + repo URL kuma su karɓi sakamako ba tare da mu'amala da takamaiman APIs na mai bayarwa ba.
 
-Aikin Cloud Agent **ba** kammala tattaunawa na yau da kullum ba ne. Rukuni ne mai ɗorewa, mai matakai da yawa
-na aiki wanda zai iya ɗaukar mintuna zuwa awanni, zai iya samar da Pull Request a matsayin
-artifact ɗinsa, kuma yana goyon bayan saƙonnin bibiya da kuma (ga wasu masu samarwa) ƙofofin amincewa da tsari.
+Aikin Cloud Agent shine** ba** kammala hira akai-akai. Naúrar aiki ce mai ɗorewa, mataki-mataki da yawa wanda zai iya ɗaukar mintuna zuwa sa'o'i, zai iya samar da Buƙatun Buga azaman kayan aikin sa, kuma yana goyan bayan saƙon biyowa da (a wasu masu samarwa) tsara ƙofofin yarda.
 
-![Zagayowar rayuwar aikin Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> Tushe: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> Source: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## Wakilan da ake Goyon Baya
 
@@ -329,19 +323,16 @@ mayar da ɓoyayyen samfoti (`maskedApiKey`: har zuwa haruffa 4 a kowane ƙarshen
 key, babu komai idan haruffa 8 ne ko ƙasa da haka) da kuma `projectId` na haɗin. Ba a saka waɗannan fields biyu
 a cikin response ga kowane key dabam.
 
-## Warware Credentials
+## Ƙaddamar Ƙarfafawa
 
-`getCloudAgentCredentials(providerId)` a cikin `src/lib/cloudAgent/api.ts`:
+`getCloudAgentCredentials(providerId)` in `src/lib/cloudAgent/api.ts`:
 
-1. Yana loda haɗe-haɗen provider masu aiki ta hanyar `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Ga kowane haɗi, yana fifita `apiKey` (bayan cire sararin gefuna). Idan babu, yana komawa ga `accessToken`.
-3. Yana dawo da token na farko da ba fanko ba a matsayin `{ apiKey: token }`.
-4. Yana dawo da `null` idan ba a sami token mai amfani ba — API yana amsawa da `400` tare da
-   `"Ba a saita credentials masu aiki ba don cloud agent provider: <id>"`.
+1. Yana loda hanyoyin sadarwa masu aiki ta hanyar `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Ga kowane haɗin gwiwa, ya fi son `apiKey` (datsa). Faɗuwa zuwa `accessToken`.
+3. Yana dawo da alamar mara komai na farko a nannade azaman `{ apiKey: token }`.
+4. Yana dawo da `null` idan ba'a sami alamar mai amfani ba — API yana amsa `400` da `"No active credentials configured for cloud agent provider: <id>"`.
 
-Wannan yana nufin Cloud Agents suna sake amfani da teburin Provider Connection iri ɗaya da providers na LLM
-na yau da kullum. Don kunna Jules, ƙirƙiri haɗi mai aiki mai `provider: "jules"`
-da `apiKey` da aka cika.
+Wannan yana nufin Ma'aikatan Cloud suna sake amfani da tebur Haɗin Mai Ba da Shafi iri ɗaya kamar masu samar da LLM na yau da kullun. Don kunna Jules, ƙirƙirar haɗin kai mai aiki tare da `provider: "jules"` da `apiKey` mai yawan jama'a.
 
 ## Dashboard
 

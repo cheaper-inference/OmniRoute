@@ -11,6 +11,11 @@
  *   - per-event xAI SSE → Gemini streamGenerateContent chunks
  */
 
+import {
+  geminiFunctionParameters,
+  geminiResponseSchema,
+} from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface GeminiInlineData {
@@ -51,6 +56,7 @@ interface GeminiFunctionDeclaration {
   name: string;
   description?: string;
   parameters?: unknown;
+  parametersJsonSchema?: unknown;
 }
 
 interface GeminiTool {
@@ -69,6 +75,7 @@ interface GeminiGenerationConfig {
   maxOutputTokens?: number;
   stopSequences?: string[];
   responseSchema?: unknown;
+  responseJsonSchema?: unknown;
   thinkingConfig?: GeminiThinkingConfig;
 }
 
@@ -131,13 +138,6 @@ interface XaiOutputContent {
   type: string;
   text?: string;
   refusal?: string;
-}
-
-interface XaiFunctionCallItem {
-  type: "function_call";
-  name: string;
-  arguments?: string;
-  [key: string]: unknown;
 }
 
 interface XaiOutputItem {
@@ -227,7 +227,7 @@ function extractFunctionItems(parts: GeminiPart[]): XaiInputItem[] {
 
 /**
  * Convert Gemini tools[] into xAI tools[].
- * Gemini: [{ functionDeclarations: [{ name, description, parameters }] }, ...]
+ * Gemini: [{ functionDeclarations: [{ name, description, parameters | parametersJsonSchema }] }, ...]
  * xAI:    [{ type: "function", function: { name, description, parameters } }, ...]
  */
 function toolsGeminiToXai(tools: GeminiTool[]): XaiTool[] | undefined {
@@ -242,7 +242,7 @@ function toolsGeminiToXai(tools: GeminiTool[]): XaiTool[] | undefined {
           function: {
             name: fn.name,
             description: fn.description,
-            parameters: fn.parameters ?? { type: "object" },
+            parameters: geminiFunctionParameters(fn) ?? { type: "object" },
           },
         });
       }
@@ -255,6 +255,41 @@ function toolsGeminiToXai(tools: GeminiTool[]): XaiTool[] | undefined {
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
+function translateContents(contents: GeminiContent[]): XaiInputItem[] {
+  const input: XaiInputItem[] = [];
+  for (const c of contents) {
+    if (!c) continue;
+    const role = c.role === "model" ? "assistant" : (c.role ?? "user");
+    // Pull function items first (they become standalone)
+    const fnItems = extractFunctionItems(c.parts ?? []);
+    if (!fnItems.length) {
+      input.push({ role, content: partsToXaiBlocks(c.parts ?? []) });
+      continue;
+    }
+    for (const it of fnItems) input.push(it);
+    // Filter remaining text/image parts
+    const remaining = (c.parts ?? []).filter((p) => !p?.functionCall && !p?.functionResponse);
+    if (remaining.length) input.push({ role, content: partsToXaiBlocks(remaining) });
+  }
+
+  return input;
+}
+
+function applyGenerationConfig(out: XaiResponsesRequest, cfg: GeminiGenerationConfig): void {
+  if (cfg.temperature != null) out.temperature = cfg.temperature;
+  if (cfg.topP != null) out.top_p = cfg.topP;
+  if (cfg.maxOutputTokens != null) out.max_output_tokens = cfg.maxOutputTokens;
+  if (cfg.stopSequences) out.stop = cfg.stopSequences;
+  const responseSchema = geminiResponseSchema(cfg);
+  if (responseSchema) out.text = { format: { type: "json_schema", schema: responseSchema } };
+  if (cfg.thinkingConfig?.thinkingBudget != null) {
+    const b = cfg.thinkingConfig.thinkingBudget;
+    if (b >= 16000) out.reasoning = { effort: "high" };
+    else if (b >= 4000) out.reasoning = { effort: "medium" };
+    else if (b > 0) out.reasoning = { effort: "low" };
+  }
+}
+
 /**
  * Translate a Gemini generateContent request body into an xAI Responses body.
  *
@@ -266,22 +301,7 @@ export function geminiRequestToXaiResponses(
   model: string | null = null
 ): XaiResponsesRequest {
   if (!req || typeof req !== "object") return req as unknown as XaiResponsesRequest;
-  const input: XaiInputItem[] = [];
-  for (const c of req.contents ?? []) {
-    if (!c) continue;
-    const role = c.role === "model" ? "assistant" : (c.role ?? "user");
-    // Pull function items first (they become standalone)
-    const fnItems = extractFunctionItems(c.parts ?? []);
-    if (fnItems.length) {
-      for (const it of fnItems) input.push(it);
-      // Filter remaining text/image parts
-      const remaining = (c.parts ?? []).filter((p) => !p?.functionCall && !p?.functionResponse);
-      if (remaining.length) input.push({ role, content: partsToXaiBlocks(remaining) });
-    } else {
-      input.push({ role, content: partsToXaiBlocks(c.parts ?? []) });
-    }
-  }
-
+  const input = translateContents(req.contents ?? []);
   const out: XaiResponsesRequest = { model: model ?? req.model, input };
 
   if (req.systemInstruction) {
@@ -296,25 +316,53 @@ export function geminiRequestToXaiResponses(
     }
   }
 
-  const cfg: GeminiGenerationConfig = req.generationConfig ?? {};
-  if (cfg.temperature != null) out.temperature = cfg.temperature;
-  if (cfg.topP != null) out.top_p = cfg.topP;
-  if (cfg.maxOutputTokens != null) out.max_output_tokens = cfg.maxOutputTokens;
-  if (cfg.stopSequences) out.stop = cfg.stopSequences;
-  if (cfg.responseSchema)
-    out.text = { format: { type: "json_schema", schema: cfg.responseSchema } };
-  if (cfg.thinkingConfig?.thinkingBudget != null) {
-    const b = cfg.thinkingConfig.thinkingBudget;
-    if (b >= 16000) out.reasoning = { effort: "high" };
-    else if (b >= 4000) out.reasoning = { effort: "medium" };
-    else if (b > 0) out.reasoning = { effort: "low" };
-  }
+  applyGenerationConfig(out, req.generationConfig ?? {});
 
   const tools = req.tools ? toolsGeminiToXai(req.tools) : undefined;
   if (tools) out.tools = tools;
 
   if (req.toolConfig?.functionCallingConfig?.mode === "ANY") out.tool_choice = "required";
   return out;
+}
+
+function parseFunctionArguments(args: string | undefined): unknown {
+  if (!args) return {};
+  try {
+    return JSON.parse(args);
+  } catch {
+    return { _raw: args };
+  }
+}
+
+function appendMessageParts(parts: unknown[], content: XaiOutputContent[]): void {
+  for (const c of content) {
+    if (c?.type === "output_text") parts.push({ text: c.text ?? "" });
+    if (c?.type === "refusal") parts.push({ text: c.refusal ?? "" });
+  }
+}
+
+function completedParts(output: XaiOutputItem[]): unknown[] {
+  const parts: unknown[] = [];
+  for (const item of output) {
+    if (!item) continue;
+    if (item.type === "message" && Array.isArray(item.content)) {
+      appendMessageParts(parts, item.content);
+    } else if (item.type === "function_call") {
+      const args = parseFunctionArguments(item.arguments);
+      parts.push({ functionCall: { name: item.name, args } });
+    }
+  }
+  return parts;
+}
+
+function geminiUsage(usage: XaiUsage) {
+  const promptTokenCount = usage.input_tokens ?? usage.prompt_tokens ?? 0;
+  const candidatesTokenCount = usage.output_tokens ?? usage.completion_tokens ?? 0;
+  return {
+    promptTokenCount,
+    candidatesTokenCount,
+    totalTokenCount: usage.total_tokens ?? promptTokenCount + candidatesTokenCount,
+  };
 }
 
 /**
@@ -324,29 +372,8 @@ export function xaiCompletedToGeminiJson(
   completed: XaiCompleted,
   origReq: GeminiRequest | null = null
 ): object {
-  const parts: unknown[] = [];
+  const parts = completedParts(completed?.output ?? []);
   const finishReason = "STOP";
-  for (const item of completed?.output ?? []) {
-    if (!item) continue;
-    if (item.type === "message" && Array.isArray(item.content)) {
-      for (const c of item.content) {
-        if (c?.type === "output_text") parts.push({ text: c.text ?? "" });
-        if (c?.type === "refusal") parts.push({ text: c.refusal ?? "" });
-      }
-    } else if (item.type === "function_call") {
-      let args: unknown = {};
-      try {
-        args = (item as XaiFunctionCallItem).arguments
-          ? JSON.parse((item as XaiFunctionCallItem).arguments ?? "")
-          : {};
-      } catch {
-        args = { _raw: (item as XaiFunctionCallItem).arguments };
-      }
-      parts.push({
-        functionCall: { name: item.name, args },
-      });
-    }
-  }
   const candidate = {
     content: { role: "model", parts },
     finishReason,
@@ -356,15 +383,6 @@ export function xaiCompletedToGeminiJson(
     candidates: [candidate],
     modelVersion: completed?.model ?? origReq?.model ?? null,
   };
-  if (completed?.usage) {
-    const u = completed.usage;
-    out.usageMetadata = {
-      promptTokenCount: u.input_tokens ?? u.prompt_tokens ?? 0,
-      candidatesTokenCount: u.output_tokens ?? u.completion_tokens ?? 0,
-      totalTokenCount:
-        u.total_tokens ??
-        (u.input_tokens ?? u.prompt_tokens ?? 0) + (u.output_tokens ?? u.completion_tokens ?? 0),
-    };
-  }
+  if (completed?.usage) out.usageMetadata = geminiUsage(completed.usage);
   return out;
 }

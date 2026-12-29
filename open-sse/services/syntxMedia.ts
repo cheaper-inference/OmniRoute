@@ -1,3 +1,4 @@
+import { rememberImageDispatchFallbackClassification } from "../handlers/imageGeneration/fallbackClassification.ts";
 /**
  * SYNTX.ai media generation — design / video / audio / transcribe / upscale.
  *
@@ -17,6 +18,7 @@ import {
   type SyntxMediaKind,
 } from "./syntxMediaCatalog.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { openUpstreamMedia, upstreamMediaErrorText } from "../utils/remoteMediaFetch.ts";
 
 export { looksLikeJwt, resolveSyntxToken };
 
@@ -24,6 +26,7 @@ export const SYNTX_MEDIA_POLL_TIMEOUT_MS = 600_000;
 export const SYNTX_MEDIA_POLL_INTERVAL_MS = 5_000;
 export const SYNTX_TRANSCRIBE_MAX_BYTES = 52_428_800;
 export const SYNTX_MEDIA_MAX_BYTES = 50 * 1024 * 1024;
+export const SYNTX_MEDIA_DOWNLOAD_TIMEOUT_MS = 300_000;
 
 const MEDIA_OBJECT_TYPES = new Set(["image", "video", "audio", "file"]);
 
@@ -170,8 +173,10 @@ export function applySyntxProviderRules(
   settings: JsonRecord,
   ctx: { modelType: string; fileCount?: number }
 ): void {
+  // aiName comes from the caller's model id: only the table's own entries may run, never a
+  // member inherited from Object.prototype ("constructor", "__proto__", ...). CodeQL #1392.
+  if (!Object.hasOwn(PROVIDER_RULES, aiName)) return;
   const handler = PROVIDER_RULES[aiName];
-  if (!handler) return;
   handler(ctx.modelType || "", ctx.fileCount ?? 0, settings);
 }
 
@@ -393,10 +398,14 @@ export async function createSyntxMediaChat(options: {
     { title: chatTitleFromText(options.title), scope: options.scope }
   );
   if (status < 200 || status >= 300) {
-    throw new SyntxMediaError(
+    const failure = new SyntxMediaError(
       `SYNTX create chat HTTP ${status}: ${sanitizeErrorMessage(text)}`,
       status
     );
+    // Only a rejection before image acceptance can establish a safe quota fallback.
+    if (options.scope === "image" && status === 429)
+      rememberImageDispatchFallbackClassification(failure, text);
+    throw failure;
   }
   const uuid = asString(asRecord(json).uuid);
   if (!uuid) throw new SyntxMediaError("SYNTX create chat returned no uuid", 502);
@@ -565,10 +574,13 @@ async function generateDesignWithChat(options: {
     settings,
   });
   if (status < 200 || status >= 300) {
-    throw new SyntxMediaError(
+    const failure = new SyntxMediaError(
       `SYNTX image generate HTTP ${status}: ${sanitizeErrorMessage(text)}`,
       status
     );
+    // Only a rejection before image acceptance can establish a safe quota fallback.
+    if (status === 429) rememberImageDispatchFallbackClassification(failure, text);
+    throw failure;
   }
   const immediate: SyntxMediaItem[] = [];
   extractUrlsDeep(json, immediate, "image");
@@ -792,10 +804,15 @@ export async function transcribeSyntxAudio(options: {
   return asString(rec.text) || asString(nested.text) || "";
 }
 
+/**
+ * Download a finished SYNTX result. The URL comes from SYNTX's chat messages, so it goes through
+ * the upstream-media policy (HTTPS, public addresses at every hop, at most three redirects,
+ * direct connections pinned). `transport` is a test seam that replaces the connection; the
+ * policy checks still run. Production callers leave it unset.
+ */
 export async function fetchSyntxMediaBytes(
   url: string,
-  fetchImpl: FetchImpl = fetch,
-  options: { maxBytes?: number; signal?: AbortSignal | null } = {}
+  options: { maxBytes?: number; signal?: AbortSignal | null; transport?: FetchImpl } = {}
 ): Promise<{ bytes: Buffer; contentType: string }> {
   const maxBytes = options.maxBytes ?? SYNTX_MEDIA_MAX_BYTES;
   const signal = options.signal ?? null;
@@ -804,11 +821,20 @@ export async function fetchSyntxMediaBytes(
   }
   let response: Response;
   try {
-    response = await fetchImpl(url, signal ? { signal } : undefined);
+    response = await openUpstreamMedia(url, {
+      timeoutMs: SYNTX_MEDIA_DOWNLOAD_TIMEOUT_MS,
+      signal,
+      fetchImpl: options.transport,
+    });
   } catch (error) {
-    mapAbortOrRethrow(error, signal);
+    if (signal?.aborted) throw new SyntxMediaError("SYNTX media download cancelled", 499);
+    throw new SyntxMediaError(
+      `Failed to download SYNTX media: ${sanitizeErrorMessage(upstreamMediaErrorText(error))}`,
+      502
+    );
   }
   if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
     throw new SyntxMediaError(
       `Failed to download SYNTX media HTTP ${response.status}`,
       response.status

@@ -29,7 +29,7 @@ const MAX_GEMINI_TOOL_NAME_LENGTH = 64;
 const GEMINI_TOOL_HASH_LENGTH = 8;
 
 // JSON Schema keywords whose value is an object — never mistaken for a property name.
-const OBJECT_VALUED_SCHEMA_KEYWORDS = new Set([
+export const OBJECT_VALUED_SCHEMA_KEYWORDS = new Set([
   "$defs",
   "additionalItems",
   "additionalProperties",
@@ -68,7 +68,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * schema becomes an empty object schema. Only the top level is touched — nested property
  * schemas are left to cleanJSONSchemaForAntigravity.
  */
-function toGeminiParametersSchema(raw: unknown): Record<string, unknown> {
+export function toGeminiParametersSchema(raw: unknown): Record<string, unknown> {
   if (!isRecord(raw)) {
     return { type: "object", properties: {} };
   }

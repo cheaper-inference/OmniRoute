@@ -1,10 +1,21 @@
 import { z } from "zod";
+import {
+  parseImageEditControls,
+  type ImageEditControls,
+} from "@omniroute/open-sse/handlers/imageGeneration/editControls.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
-import { extractImageEditInputFromJson } from "@/lib/images/imageRouteModel";
+import { getImageModelEntry } from "@omniroute/open-sse/config/imageRegistry.ts";
+import {
+  MAX_CODEX_IMAGE_EDIT_REFERENCES,
+  extractImageEditInputFromJson,
+  resolveRemoteImageEditReferences,
+} from "@/lib/images/imageRouteModel";
 import { getBodySizeLimit, readRequestBodyWithLimit } from "@/shared/middleware/bodySizeGuard";
 import * as log from "@/sse/utils/logger";
 
 export interface EditInput {
+  controls: ImageEditControls;
+  options?: Record<string, unknown>;
   prompt: string;
   model: string | null;
   size: string | null;
@@ -27,7 +38,58 @@ const ImageEditJsonSchema = z
   })
   .passthrough();
 
+/** Keep larger prefetch only for a registered hosted Codex model, never GPT Image. */
+function hostedCodexReferenceLimit(model: string | undefined): number | undefined {
+  if (!model) return undefined;
+  const entry = getImageModelEntry(model);
+  return entry?.provider === "codex" && !/^gpt-image-/i.test(entry.model)
+    ? MAX_CODEX_IMAGE_EDIT_REFERENCES
+    : undefined;
+}
+
+async function readMultipartOptions(formData: FormData): Promise<Record<string, unknown>> {
+  const options: Record<string, unknown> = {};
+  for (const [key, value] of formData.entries()) {
+    if (key === "image" || key === "image[]") continue;
+    if (typeof value === "string") {
+      if (
+        [
+          "n",
+          "num_images",
+          "seed",
+          "sync_mode",
+          "enable_thinking",
+          "enable_safety_checker",
+          "output_compression",
+          "frame_count",
+          "frame_duration_ms",
+          "fal_input",
+          "provider",
+          "image_size",
+        ].includes(key)
+      ) {
+        try {
+          options[key] = JSON.parse(value);
+        } catch {
+          options[key] = value;
+        }
+      } else options[key] = value;
+    } else if (key === "mask") {
+      options.mask = `data:${value.type || "image/png"};base64,${Buffer.from(await value.arrayBuffer()).toString("base64")}`;
+    }
+  }
+  return options;
+}
+
+function readMultipartControls(formData: FormData): ImageEditControls {
+  return parseImageEditControls({
+    quality: formData.get("quality") ?? undefined,
+    background: formData.get("background") ?? undefined,
+  });
+}
+
 async function readMultipartImage(formData: FormData): Promise<EditInput> {
+  const options = await readMultipartOptions(formData);
   const promptRaw = formData.get("prompt");
   const prompt = typeof promptRaw === "string" ? promptRaw.trim() : "";
   const modelRaw = formData.get("model");
@@ -50,6 +112,8 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
   }
   const firstImage = images[0] ?? null;
   return {
+    options,
+    controls: readMultipartControls(formData),
     prompt,
     model,
     size,
@@ -93,10 +157,23 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
         log.warn("IMAGE", "Invalid JSON edit body shape");
         return null;
       }
-      return {
-        ...extractImageEditInputFromJson(parsed.data),
-        hasMask: Object.hasOwn(parsed.data, "mask") || Object.hasOwn(parsed.data, "mask_url"),
-      };
+      // Before model routing, only registered hosted Codex models opt in to
+      // 128 remote references. GPT Image and unresolved combos keep the
+      // conservative 16-reference prefetch guard.
+      const hostedMaxReferences = hostedCodexReferenceLimit(parsed.data.model);
+      const resolved = await resolveRemoteImageEditReferences(parsed.data, {
+        signal: request.signal,
+        maxReferences: hostedMaxReferences,
+      });
+      const extracted = extractImageEditInputFromJson(resolved);
+      return extracted
+        ? {
+            ...extracted,
+            options: parsed.data,
+            controls: parseImageEditControls(parsed.data),
+            hasMask: Object.hasOwn(parsed.data, "mask") || Object.hasOwn(parsed.data, "mask_url"),
+          }
+        : null;
     } catch {
       log.warn("IMAGE", "Invalid JSON edit body");
       return null;

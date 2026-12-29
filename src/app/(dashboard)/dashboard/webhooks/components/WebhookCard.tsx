@@ -6,6 +6,7 @@ import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { WebhookDeliveriesPanel } from "./WebhookDeliveriesPanel";
+import { webhookDisplayStatus } from "../webhookDisplayStatus";
 
 export type WebhookKind = "slack" | "telegram" | "discord" | "custom";
 
@@ -38,12 +39,6 @@ const KIND_COLORS: Record<WebhookKind, string> = {
   custom: "text-chart-4",
 };
 
-function getStatus(wh: WebhookItem): "active" | "inactive" | "errored" {
-  if (!wh.enabled) return "inactive";
-  if (wh.failure_count > 0 || (wh.last_status !== null && wh.last_status >= 400)) return "errored";
-  return "active";
-}
-
 interface WebhookCardProps {
   webhook: WebhookItem;
   t: (key: string, opts?: Record<string, unknown>) => string;
@@ -64,7 +59,7 @@ export function WebhookCard({
   onDelete,
 }: WebhookCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const status = getStatus(webhook);
+  const status = webhookDisplayStatus(webhook);
   const isTesting = testingId === webhook.id;
 
   return (
@@ -118,10 +113,9 @@ export function WebhookCard({
             aria-label={t("edit")}
           />
           <Button
-            variant="ghost"
+            variant="destructive-ghost"
             size="icon"
             icon="delete"
-            className="text-error"
             onClick={() => onDelete(webhook)}
             title={t("delete")}
             aria-label={t("delete")}
@@ -147,7 +141,7 @@ export function WebhookCard({
               </Badge>
             ))}
           </div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-muted">
+          <p className="ci-eyebrow mb-2" data-weight="medium">
             {t("deliveries.title")}
           </p>
           <WebhookDeliveriesPanel webhookId={webhook.id} t={t} />

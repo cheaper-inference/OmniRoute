@@ -5,18 +5,16 @@
 ---
 
 > **Source de vérité :** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Dernière mise à jour :** 2026-06-28 — v3.8.40
 
-OmniRoute fournit un framework d’évaluation générique que vous pouvez utiliser pour comparer les performances de configurations de routage, de fournisseurs/modèles individuels ou des suites « golden set » intégrées.
-Utilisez-le pour vérifier les modifications de routage, valider de nouveaux fournisseurs et conditionner les mises en production avant de les appliquer au trafic de production.
+OmniRoute fournit un cadre d'évaluation générique que vous pouvez utiliser pour comparer les configurations de routage, un seul providers/models ou les suites groupées « golden set ». Utilisez-le pour vérifier les modifications de routage, valider les nouveaux fournisseurs et valider les versions avant de les promouvoir dans le trafic de production.
 
-Le framework est implémenté comme suit :
+Le cadre est mis en œuvre comme suit :
 
-- Un exécuteur pur (`src/lib/evals/evalRunner.ts`) qui enregistre en mémoire les suites intégrées, évalue les résultats selon les critères attendus et agrège les fiches de scores.
-- Une couche de persistance (`src/lib/db/evals.ts`) pour les suites personnalisées (définies par l’utilisateur) et l’historique des exécutions dans SQLite.
-- Une couche d’orchestration (`src/lib/evals/runtime.ts`) qui exécute chaque cas en envoyant des appels réels à `POST /v1/chat/completions`, mesure la latence, collecte les résultats et conserve l’exécution.
-- Des endpoints REST sous `/api/evals/*` (authentification de gestion uniquement).
-- Une interface de tableau de bord accessible via `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Un pur runner (`src/lib/evals/evalRunner.ts`) qui enregistre les suites intégrées en mémoire, évalue les sorties par rapport aux critères attendus et regroupe les cartes de score.
+- Une couche de persistance (`src/lib/db/evals.ts`) pour les suites personnalisées (définies par l'utilisateur) et les exécutions historiques dans SQLite.
+- Une couche d'orchestration (`src/lib/evals/runtime.ts`) qui exécute chaque cas en envoyant de vrais appels à `POST /v1/chat/completions`, capture la latence et les sorties, et conserve l'exécution.
+- Points de terminaison REST sous `/api/evals/*` (authentification de gestion uniquement).
+- Une surface de tableau de bord sur `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Concepts
 

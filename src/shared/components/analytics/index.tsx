@@ -6,17 +6,14 @@
  *   - AccountDonut.js, ApiKeyDonut.js, ProviderCostDonut.js
  *   - ApiKeyTable.js, ModelTable.js
  *   - WeeklyPattern.js, MostActiveDay7d.js, WeeklySquares7d.js
- *   - UsageDetail.js, SortIndicator.js
  */
 export {
-  SortIndicator,
   StatCard,
   CompactStatGrid,
   ActivityHeatmap,
   ApiKeyTable,
   MostActiveDay7d,
   WeeklySquares7d,
-  UsageDetail,
   ProviderTable,
   ServiceTierBreakdown,
 } from "./charts";

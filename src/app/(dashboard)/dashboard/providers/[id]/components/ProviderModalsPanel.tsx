@@ -16,10 +16,11 @@ import {
 // that owns it.
 import type { ProxyConfigLevel } from "@/shared/components/ProxyConfigModal";
 import RiskNoticeModal from "../../components/RiskNoticeModal";
+import ChatGptOAuthModal from "@/shared/components/ChatGptOAuthModal";
 import CodexCliGuideModal from "../../components/CodexCliGuideModal";
 import SiliconFlowEndpointModal from "./SiliconFlowEndpointModal";
 import KimiCodeAuthMethodModal from "./KimiCodeAuthMethodModal";
-import AddApiKeyModal from "./modals/AddApiKeyModal";
+import AddApiKeyModal, { type AddApiKeyModalProps } from "./modals/AddApiKeyModal";
 import EditConnectionModal from "./modals/EditConnectionModal";
 import EditCompatibleNodeModal from "./modals/EditCompatibleNodeModal";
 import ExternalLinkModal from "./ExternalLinkModal";
@@ -29,6 +30,8 @@ import { AdaptaTutorialModal } from "./AdaptaTutorialModal";
 import { ImportCodexAuthModal, ApplyCodexAuthModal } from "./modals/ImportCodexAuthModal";
 import { ImportClaudeAuthModal, ApplyClaudeAuthModal } from "./modals/ImportClaudeAuthModal";
 import ImportGrokCliAuthModal from "./modals/ImportGrokCliAuthModal";
+import { ImportAgyAuthModal } from "./modals/ImportAgyAuthModal";
+import ImportMistralVibeAuthModal from "./modals/ImportMistralVibeAuthModal";
 import { type ConnectionRowConnection } from "./ConnectionRow";
 import { type BatchTestResults } from "../hooks/useProviderConnections";
 import { type ConnectionDeleteConfirmState } from "../hooks/useConnectionDeleteConfirm";
@@ -82,7 +85,8 @@ interface ProviderModalsPanelProps {
   siliconFlowInitialBaseUrl: string | undefined;
   commandCodeAuthState: import("../providerPageHelpers").CommandCodeAuthFlowState;
   handleStartCommandCodeAuth: () => void;
-  handleSaveApiKey: (data: any) => Promise<void>;
+  handleSaveApiKey: AddApiKeyModalProps["onSave"];
+  beginConnectionSave: AddApiKeyModalProps["onBulkSaveStart"];
   handleCloseAddApiKeyModal: () => void;
   // Batch delete confirm
   batchDeleteConfirmOpen: boolean;
@@ -99,7 +103,7 @@ interface ProviderModalsPanelProps {
   handleApplyCodexAuthLocal: (id: string) => Promise<void>;
   importCodexModalOpen: boolean;
   setImportCodexModalOpen: (open: boolean) => void;
-  fetchConnections: () => Promise<void>;
+  fetchConnections: (created?: readonly unknown[]) => Promise<void>;
   // External link
   externalLinkModalOpen: boolean;
   setExternalLinkModalOpen: (open: boolean) => void;
@@ -132,9 +136,15 @@ interface ProviderModalsPanelProps {
   handleApplyClaudeAuthLocal: (id: string) => Promise<void>;
   importClaudeModalOpen: boolean;
   setImportClaudeModalOpen: (open: boolean) => void;
+  // Antigravity auth
+  importAgyModalOpen?: boolean;
+  setImportAgyModalOpen?: (open: boolean) => void;
   // Grok Build auth
   importGrokCliModalOpen: boolean;
   setImportGrokCliModalOpen: (open: boolean) => void;
+  // Mistral Vibe auth
+  importMistralVibeModalOpen?: boolean;
+  setImportMistralVibeModalOpen?: (open: boolean) => void;
   // Batch test results
   batchTestResults: BatchTestResults | null;
   setBatchTestResults: (r: BatchTestResults | null) => void;
@@ -180,6 +190,7 @@ export default function ProviderModalsPanel({
   commandCodeAuthState,
   handleStartCommandCodeAuth,
   handleSaveApiKey,
+  beginConnectionSave,
   handleCloseAddApiKeyModal,
   isCommandCode,
   batchDeleteConfirmOpen,
@@ -219,8 +230,12 @@ export default function ProviderModalsPanel({
   handleApplyClaudeAuthLocal,
   importClaudeModalOpen,
   setImportClaudeModalOpen,
+  importAgyModalOpen,
+  setImportAgyModalOpen,
   importGrokCliModalOpen,
   setImportGrokCliModalOpen,
+  importMistralVibeModalOpen,
+  setImportMistralVibeModalOpen,
   batchTestResults,
   setBatchTestResults,
   emailsVisible,
@@ -271,6 +286,13 @@ export default function ProviderModalsPanel({
             onSuccess={handleOAuthSuccess}
             onClose={() => setShowOAuthModal(false)}
           />
+        ) : providerId === "chatgpt" ? (
+          <ChatGptOAuthModal
+            isOpen={showOAuthModal}
+            reauthConnection={reauthConnection}
+            onSuccess={handleOAuthSuccess}
+            onClose={() => setShowOAuthModal(false)}
+          />
         ) : providerId === "cursor" ? (
           <CursorAuthModal
             isOpen={showOAuthModal}
@@ -313,6 +335,7 @@ export default function ProviderModalsPanel({
           modal never shows the previous credentials. */}
       {!isUpstreamProxyProvider && showAddApiKeyModal && (
         <AddApiKeyModal
+          key={providerId}
           isOpen={showAddApiKeyModal}
           provider={providerId}
           providerName={providerInfo.name}
@@ -326,6 +349,7 @@ export default function ProviderModalsPanel({
           commandCodeAuthState={commandCodeAuthState}
           onStartCommandCodeAuth={handleStartCommandCodeAuth}
           onSave={handleSaveApiKey}
+          onBulkSaveStart={beginConnectionSave}
           onClose={handleCloseAddApiKeyModal}
         />
       )}
@@ -431,6 +455,26 @@ export default function ProviderModalsPanel({
           onClose={() => setImportGrokCliModalOpen(false)}
           onSuccess={() => {
             setImportGrokCliModalOpen(false);
+            void fetchConnections();
+          }}
+        />
+      )}
+      {providerId === "agy" && importAgyModalOpen && (
+        <ImportAgyAuthModal
+          key="import-agy-modal"
+          onClose={() => setImportAgyModalOpen?.(false)}
+          onSuccess={() => {
+            setImportAgyModalOpen?.(false);
+            void fetchConnections();
+          }}
+        />
+      )}
+      {providerId === "mistral-vibe" && importMistralVibeModalOpen && (
+        <ImportMistralVibeAuthModal
+          key="import-mistral-vibe-modal"
+          onClose={() => setImportMistralVibeModalOpen?.(false)}
+          onSuccess={() => {
+            setImportMistralVibeModalOpen?.(false);
             void fetchConnections();
           }}
         />

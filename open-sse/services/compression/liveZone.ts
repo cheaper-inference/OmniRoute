@@ -1,21 +1,39 @@
+import { jsonSha256 } from "../../utils/jsonHash.ts";
+import { logger } from "../../utils/logger.ts";
+import {
+  UNMAPPED_CACHE_MARKERS,
+  formatItemTextContent,
+  hasHourlyRequestCacheMarker,
+  itemTextBlockOrder,
+  withCurrentItemCacheMarkers,
+  withCurrentStableFieldCacheMarkers,
+  withoutItemCacheMarkers,
+  withoutStableFieldCacheMarkers,
+  withoutVariantCacheMarkers,
+} from "./liveZoneMarkers.ts";
+import type { TextBlockOrder } from "./liveZoneMarkers.ts";
 import { estimateCompressionTokens } from "./stats.ts";
 import type { CompressionResult, CompressionStats } from "./types.ts";
-import { jsonSha256 } from "../../utils/jsonHash.ts";
 
 export interface LiveZoneOptions {
   principalId?: string;
   sessionId?: string;
   variant: unknown;
   ttlMinutes?: number;
+  /** Protect upstream implicit caches: a cold/mismatched prefix is sent unchanged. */
+  preserveRawPrefixOnMiss?: boolean;
 }
+
+type PrefixPatch =
+  { index: number; value: unknown } | { index: number; textBlockOrder: TextBlockOrder };
 
 interface LiveZoneEntry {
   rawItemDigests: string[];
   rawStableFieldsDigest: string;
-  transformedPrefix: unknown[];
-  transformedStableFields: Record<string, unknown>;
+  /** Null when the raw-prefix policy keeps stable fields from the current request. */
+  transformedStableFields: Record<string, unknown> | null;
   stats: CompressionStats | null;
-  lastAccess: number;
+  patches: PrefixPatch[];
   expiresAt: number;
   bytes: number;
 }
@@ -31,9 +49,11 @@ interface LiveZoneContext {
 }
 
 const MAX_ENTRIES = 100;
-const MAX_ENTRY_BYTES = 2 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 32 * 1024 * 1024;
+const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
+const DIGEST_BYTES = 64;
 const DEFAULT_TTL_MINUTES = 5;
+const MAX_TTL_MINUTES = 60;
 const STABLE_PREFIX_FIELDS = [
   "system",
   "systemInstruction",
@@ -44,6 +64,7 @@ const STABLE_PREFIX_FIELDS = [
 ] as const;
 
 const entries = new Map<string, LiveZoneEntry>();
+const log = logger("LIVE_ZONE");
 let totalBytes = 0;
 
 function serialize(value: unknown): string | null {
@@ -65,6 +86,10 @@ function digest(value: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+function digestItem(value: unknown): string | null {
+  return digest(formatItemTextContent(withoutItemCacheMarkers(value)));
 }
 
 function cloneItems(items: unknown[]): unknown[] | null {
@@ -95,12 +120,12 @@ function cloneValue<T>(value: T): T | null {
   }
 }
 
-function pickStableFields(body: Record<string, unknown>): Record<string, unknown> | null {
+function pickStableFields(body: Record<string, unknown>): Record<string, unknown> {
   const fields: Record<string, unknown> = {};
   for (const field of STABLE_PREFIX_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(body, field)) fields[field] = body[field];
   }
-  return cloneValue(fields);
+  return fields;
 }
 
 function sequenceField(body: Record<string, unknown>): "messages" | "input" | null {
@@ -129,7 +154,9 @@ function itemIdentity(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return digest(
     Object.fromEntries(
-      Object.entries(value).filter(([key]) => key !== "content" && key !== "output")
+      Object.entries(value).filter(
+        ([key]) => key !== "content" && key !== "output" && key !== "cache_control"
+      )
     )
   );
 }
@@ -148,9 +175,10 @@ function toolLinkage(value: unknown): string | null {
 function makeKey(options: LiveZoneOptions, field: string): string | null {
   const principal = options.principalId?.trim();
   const session = options.sessionId?.trim();
-  const variant = digest(options.variant);
+  const variant = digest(withoutVariantCacheMarkers(options.variant));
   if (!principal || !session || !variant) return null;
-  return `${principal}:${session}:${field}:${variant}`;
+  // A raw-prefix baseline must never reuse an older entry that transformed its prefix.
+  return `${principal}:${session}:${field}:${variant}${options.preserveRawPrefixOnMiss ? ":raw-prefix" : ""}`;
 }
 
 function deleteEntry(key: string): void {
@@ -171,40 +199,87 @@ function prune(now: number): void {
   }
 }
 
-function store(
-  key: string,
-  rawItemDigests: string[],
-  rawStableFieldsDigest: string,
-  result: CompressionResult,
-  field: "messages" | "input",
-  now: number,
-  ttlMs: number
-): void {
-  const transformedItems = result.body[field];
-  // Reuse maps raw positions to transformed positions; a shape-changing pass is not reusable.
-  if (!Array.isArray(transformedItems) || transformedItems.length !== rawItemDigests.length) return;
-  const transformedPrefix = cloneItems(transformedItems);
-  const transformedStableFields = pickStableFields(result.body);
-  const stats = cloneValue(result.stats);
-  if (!transformedPrefix || !transformedStableFields) return;
-  const serialized = serialize({ transformedPrefix, transformedStableFields, stats });
-  if (serialized === null) return;
-  const bytes = Buffer.byteLength(serialized, "utf8") + rawItemDigests.length * 64;
-  if (bytes > MAX_ENTRY_BYTES) return;
+function exceedsEntryBudget(bytes: number): boolean {
+  if (bytes <= MAX_ENTRY_BYTES) return false;
+  log.debug("Skipped oversized LiveZone prefix", { bytes, limitBytes: MAX_ENTRY_BYTES });
+  return true;
+}
 
-  deleteEntry(key);
-  entries.set(key, {
-    rawItemDigests,
-    rawStableFieldsDigest,
-    transformedPrefix,
-    transformedStableFields,
-    stats,
-    lastAccess: now,
-    expiresAt: now + ttlMs,
-    bytes,
+function makePrefixPatch(index: number, value: unknown, changed: boolean): PrefixPatch | undefined {
+  if (changed) return { index, value };
+  const textBlockOrder = itemTextBlockOrder(value);
+  return textBlockOrder ? { index, textBlockOrder } : undefined;
+}
+
+function collectPatches(
+  items: unknown[],
+  rawItemDigests: string[],
+  baseBytes: number
+): { patches: PrefixPatch[]; bytes: number } | null {
+  let bytes = baseBytes;
+  const patches: PrefixPatch[] = [];
+  for (let index = 0; index < items.length; index++) {
+    const value = withoutItemCacheMarkers(items[index]);
+    const itemDigest = digest(formatItemTextContent(value));
+    if (!itemDigest) return null;
+    const patch = makePrefixPatch(index, value, itemDigest !== rawItemDigests[index]);
+    if (!patch) continue;
+    const encoded = serialize(patch);
+    if (encoded === null) return null;
+    bytes += Buffer.byteLength(encoded, "utf8") + (patches.length === 0 ? 0 : 1);
+    if (exceedsEntryBudget(bytes)) return null;
+    const snapshot = cloneValue(patch);
+    if (!snapshot) return null;
+    patches.push(snapshot);
+  }
+  return { patches, bytes };
+}
+
+/**
+ * Keep only transformed items. The rest can be replayed from the next request once its
+ * prefix digests match. Account per patch so oversized entries never copy the whole history.
+ */
+function store(
+  ctx: LiveZoneContext,
+  result: CompressionResult,
+  preserveRawPrefixOnMiss: boolean
+): boolean {
+  const items = result.body[ctx.field];
+  // A pass that inserts or drops messages has no positional correspondence to replay.
+  if (!Array.isArray(items) || items.length !== ctx.rawItemDigests.length) return false;
+  const stableFields = preserveRawPrefixOnMiss
+    ? null
+    : withoutStableFieldCacheMarkers(pickStableFields(result.body));
+  const metadata = { transformedStableFields: stableFields, stats: result.stats };
+  const serialized = serialize({ ...metadata, patches: [] });
+  if (serialized === null) return false;
+  const baseBytes =
+    Buffer.byteLength(serialized, "utf8") + (ctx.rawItemDigests.length + 1) * DIGEST_BYTES;
+  if (exceedsEntryBudget(baseBytes)) return false;
+  const retained = collectPatches(items, ctx.rawItemDigests, baseBytes);
+  if (!retained) return false;
+  const snapshot = cloneValue(metadata);
+  if (!snapshot) return false;
+
+  deleteEntry(ctx.key);
+  entries.set(ctx.key, {
+    ...snapshot,
+    ...retained,
+    rawItemDigests: ctx.rawItemDigests,
+    rawStableFieldsDigest: ctx.rawStableFieldsDigest,
+    expiresAt: ctx.now + ctx.ttlMs,
   });
-  totalBytes += bytes;
-  prune(now);
+  totalBytes += retained.bytes;
+  prune(ctx.now);
+  return true;
+}
+
+/** Store an unmodified first-seen prefix so later turns can compress only newly appended tools. */
+function storeRawPrefix(body: Record<string, unknown>, ctx: LiveZoneContext): CompressionResult {
+  const result: CompressionResult = { body, compressed: false, stats: null };
+  // If even the digest/patch metadata exceeds the cap, still send the raw body.
+  store(ctx, result, true);
+  return result;
 }
 
 function hasExactRawPrefix(rawItemDigests: string[], entry: LiveZoneEntry): boolean {
@@ -213,14 +288,6 @@ function hasExactRawPrefix(rawItemDigests: string[], entry: LiveZoneEntry): bool
     if (rawItemDigests[index] !== entry.rawItemDigests[index]) return false;
   }
   return true;
-}
-
-function restoreStableFields(
-  body: Record<string, unknown>,
-  stableFields: Record<string, unknown>
-): Record<string, unknown> | null {
-  const restored = cloneValue(stableFields);
-  return restored ? { ...body, ...restored } : null;
 }
 
 function withLiveZoneStats(
@@ -279,11 +346,13 @@ function resolveLiveZoneContext(
   if (!field || !key) return null;
 
   const rawItems = body[field] as unknown[];
-  const rawItemDigests = rawItems.map(digest);
+  const rawItemDigests = rawItems.map(digestItem);
   if (rawItemDigests.some((value) => value === null)) return null;
-  const rawStableFieldsDigest = digest(pickStableFields(body));
+  const rawStableFieldsDigest = digest(withoutStableFieldCacheMarkers(pickStableFields(body)));
   if (!rawStableFieldsDigest) return null;
-  const ttlMinutes = Math.min(60, Math.max(1, options.ttlMinutes ?? DEFAULT_TTL_MINUTES));
+  const ttlMinutes = hasHourlyRequestCacheMarker(body, rawItems)
+    ? MAX_TTL_MINUTES
+    : Math.min(MAX_TTL_MINUTES, Math.max(1, options.ttlMinutes ?? DEFAULT_TTL_MINUTES));
   const now = Date.now();
   return {
     field,
@@ -302,16 +371,65 @@ async function compressAndStore(
   compress: (body: Record<string, unknown>) => Promise<CompressionResult>
 ): Promise<CompressionResult> {
   const result = await compress(body);
-  store(
-    context.key,
-    context.rawItemDigests,
-    context.rawStableFieldsDigest,
-    result,
-    context.field,
-    context.now,
-    context.ttlMs
-  );
+  // Start the TTL when the entry is stored, not when the request arrived: a slow
+  // compression would otherwise store an entry that is already near expiry (#20621).
+  store({ ...context, now: Date.now() }, result, false);
   return result;
+}
+
+/**
+ * A stacked-pipeline post-pass (e.g. the CCR marker-protocol instruction) may
+ * prepend a single leading `system` note. That note is per-request protocol
+ * state, not part of the frozen/live history, so it must NOT be carried into
+ * the live copy-back (which is spliced into the final body after the frozen
+ * prefix). When present, the rest of the sequence still aligns 1:1 with the
+ * context, shifted by one. Returns that shift (0 or 1).
+ */
+function leadingNoteOffset(transformed: unknown[], contextItems: unknown[]): number {
+  if (transformed.length !== contextItems.length + 1) return 0;
+  const leading = transformed[0];
+  if (
+    leading &&
+    typeof leading === "object" &&
+    (leading as Record<string, unknown>).role === "system"
+  ) {
+    return 1;
+  }
+  return 0;
+}
+
+/**
+ * True when the transformed sequence lines up 1:1 with the context (up to the
+ * leading-note shift) and every live tool slot was actually rewritten with a
+ * resolvable linkage. Any mismatch means the copy-back must fail open to the
+ * raw live items.
+ */
+function transformedMatchesContext(
+  transformed: unknown[],
+  noteOffset: number,
+  liveOffset: number,
+  contextItems: unknown[],
+  identities: Array<string | null>,
+  liveToolIndexes: number[],
+  originalToolDigests: Array<string | null>,
+  liveToolLinks: Array<string | null>,
+  toolLinkCounts: Map<string, number>
+): boolean {
+  if (transformed.length !== contextItems.length + noteOffset) return false;
+  for (let index = 0; index < contextItems.length; index++) {
+    const identity = identities[index];
+    if (identity === null || identity !== itemIdentity(transformed[noteOffset + index])) {
+      return false;
+    }
+  }
+  // An unchanged live tool is fine; a rewritten one needs a resolvable,
+  // unambiguous linkage to copy it back.
+  return !liveToolIndexes.some((liveIndex, index) => {
+    const ti = noteOffset + liveOffset + liveIndex;
+    if (digestItem(transformed[ti]) === originalToolDigests[index]) return false;
+    const link = liveToolLinks[index];
+    return link === null || toolLinkCounts.get(link) !== 1;
+  });
 }
 
 async function compressLiveToolOutputs(
@@ -343,59 +461,145 @@ async function compressLiveToolOutputs(
     const link = isToolOutputItem(item) ? toolLinkage(item) : null;
     if (link !== null) toolLinkCounts.set(link, (toolLinkCounts.get(link) ?? 0) + 1);
   }
-  const originalToolDigests = liveToolIndexes.map((index) => digest(transformedLive[index]));
+  const originalToolDigests = liveToolIndexes.map((index) => digestItem(transformedLive[index]));
   const liveToolLinks = liveToolIndexes.map((index) => toolLinkage(transformedLive[index]));
   const liveResult = await compress({ ...body, [field]: compressionItems });
   const transformed = liveResult.body[field];
+  if (!Array.isArray(transformed)) {
+    return { liveResult: { body, compressed: false, stats: null }, transformedLive };
+  }
+
+  const noteOffset = leadingNoteOffset(transformed, contextItems);
   if (
-    !Array.isArray(transformed) ||
-    transformed.length !== contextItems.length ||
-    identities.some(
-      (identity, index) => identity === null || identity !== itemIdentity(transformed[index])
-    ) ||
-    liveToolIndexes.some((liveIndex, index) => {
-      if (digest(transformed[liveOffset + liveIndex]) === originalToolDigests[index]) return false;
-      const link = liveToolLinks[index];
-      return link === null || toolLinkCounts.get(link) !== 1;
-    })
+    !transformedMatchesContext(
+      transformed,
+      noteOffset,
+      liveOffset,
+      contextItems,
+      identities,
+      liveToolIndexes,
+      originalToolDigests,
+      liveToolLinks,
+      toolLinkCounts
+    )
   ) {
     return { liveResult: { body, compressed: false, stats: null }, transformedLive };
   }
   for (let index = 0; index < liveToolIndexes.length; index++) {
     const liveIndex = liveToolIndexes[index];
-    transformedLive[liveIndex] = transformed[liveOffset + liveIndex];
+    const restored = withCurrentItemCacheMarkers(
+      transformed[noteOffset + liveOffset + liveIndex],
+      transformedLive[liveIndex]
+    );
+    if (restored !== UNMAPPED_CACHE_MARKERS) transformedLive[liveIndex] = restored;
   }
   return { liveResult, transformedLive };
+}
+
+/** Rebuild only changed slots; unchanged source items retain their verified bytes. */
+function restoreFrozenItem(
+  raw: unknown,
+  patch: PrefixPatch | undefined,
+  preserveRaw: boolean
+): unknown {
+  if (patch && "value" in patch) {
+    const snapshot = preserveRaw ? cloneValue(patch) : patch;
+    return snapshot ? withCurrentItemCacheMarkers(snapshot.value, raw) : UNMAPPED_CACHE_MARKERS;
+  }
+  const order = patch && "textBlockOrder" in patch ? patch.textBlockOrder : undefined;
+  const shaped = formatItemTextContent(raw, order);
+  return shaped === raw ? raw : withCurrentItemCacheMarkers(shaped, raw);
+}
+
+function restoreFrozenPrefix(
+  rawItems: unknown[],
+  previous: LiveZoneEntry
+): { items: unknown[]; changed: boolean } | null {
+  if (rawItems.length < previous.rawItemDigests.length) return null;
+  const frozenPrefix = rawItems.slice(0, previous.rawItemDigests.length);
+  const preserveRaw = previous.transformedStableFields === null;
+  let patchIndex = 0;
+  let changed = false;
+  for (let index = 0; index < frozenPrefix.length; index++) {
+    const nextPatch = previous.patches[patchIndex];
+    const patch = nextPatch?.index === index ? nextPatch : undefined;
+    if (patch) patchIndex++;
+    const raw = frozenPrefix[index];
+    const restored = restoreFrozenItem(raw, patch, preserveRaw);
+    if (restored === UNMAPPED_CACHE_MARKERS) return null;
+    changed ||= restored !== raw && digest(restored) !== digest(raw);
+    frozenPrefix[index] = restored;
+  }
+  const items = preserveRaw ? frozenPrefix : cloneItems(frozenPrefix);
+  return items ? { items, changed } : null;
+}
+
+/** Keep the last assistant turn as read-only context for new tool outputs. */
+function findLiveContextStart(rawItems: unknown[], frozenItems: number): number {
+  for (let index = frozenItems - 1; index >= 0; index--) {
+    const item = rawItems[index];
+    if (
+      item &&
+      typeof item === "object" &&
+      (item as Record<string, unknown>).role === "assistant"
+    ) {
+      return index;
+    }
+  }
+  return frozenItems;
+}
+
+/** Freeze the raw tail if its transformed patches cannot be retained. */
+function retainReusedLivePrefix(
+  context: LiveZoneContext,
+  previous: LiveZoneEntry,
+  result: CompressionResult,
+  preserveRawPrefixOnMiss: boolean,
+  rawTailFallback: () => CompressionResult
+): CompressionResult {
+  if (entries.get(context.key) !== previous) return rawTailFallback();
+  const now = Date.now();
+  // An unmarked replay must not cut short a lifetime established by an earlier request.
+  const ttlMs = Math.max(context.ttlMs, previous.expiresAt - now);
+  const updatedContext = { ...context, now, ttlMs };
+  if (store(updatedContext, result, preserveRawPrefixOnMiss)) return result;
+
+  const fallback = rawTailFallback();
+  if (!store(updatedContext, fallback, preserveRawPrefixOnMiss)) deleteEntry(context.key);
+  return fallback;
 }
 
 async function reuseLiveZoneEntry(
   body: Record<string, unknown>,
   context: LiveZoneContext,
   previous: LiveZoneEntry,
-  compress: (body: Record<string, unknown>) => Promise<CompressionResult>
+  compress: (body: Record<string, unknown>) => Promise<CompressionResult>,
+  preserveRawPrefixOnMiss = false
 ): Promise<CompressionResult> {
+  const fallback = () => (preserveRawPrefixOnMiss ? storeRawPrefix(body, context) : compress(body));
   entries.delete(context.key);
-  previous.lastAccess = context.now;
   entries.set(context.key, previous);
 
   const frozenItems = previous.rawItemDigests.length;
   const liveItems = context.rawItems.slice(frozenItems);
-  const frozenPrefix = cloneItems(previous.transformedPrefix);
-  if (!frozenPrefix) return compress(body);
+  const restoredPrefix = restoreFrozenPrefix(context.rawItems, previous);
+  if (!restoredPrefix) return fallback();
+  const { items: frozenPrefix } = restoredPrefix;
+  const rawStableFields = pickStableFields(body);
+  const stableFields = cloneValue(
+    withCurrentStableFieldCacheMarkers(
+      previous.transformedStableFields ?? rawStableFields,
+      rawStableFields
+    )
+  );
+  if (!stableFields) return fallback();
+  // Dispatchers use compressed to decide whether to send the restored wire body.
+  const prefixChanged =
+    restoredPrefix.changed ||
+    (previous.transformedStableFields !== null && digest(stableFields) !== digest(rawStableFields));
   // The latest assistant may already be frozen (including on consecutive/parallel results).
   // Carry its raw tail as engine context, but never replace its cached transformation.
-  let contextStart = frozenItems;
-  for (let index = frozenItems - 1; index >= 0; index--) {
-    const item = context.rawItems[index];
-    if (
-      item &&
-      typeof item === "object" &&
-      (item as Record<string, unknown>).role === "assistant"
-    ) {
-      contextStart = index;
-      break;
-    }
-  }
+  const contextStart = findLiveContextStart(context.rawItems, frozenItems);
   const live = await compressLiveToolOutputs(
     body,
     context.field,
@@ -404,38 +608,42 @@ async function reuseLiveZoneEntry(
     previous.stats,
     compress
   );
-  if (!live) return compress(body);
-  const restoredBody = restoreStableFields(live.liveResult.body, previous.transformedStableFields);
-  if (!restoredBody) return compress(body);
+  if (!live) return fallback();
   const combinedBody = {
-    ...restoredBody,
+    ...live.liveResult.body,
+    ...stableFields,
     [context.field]: [...frozenPrefix, ...live.transformedLive],
   };
   const combinedResult = withLiveZoneStats(
     body,
-    { ...live.liveResult, body: combinedBody },
+    {
+      ...live.liveResult,
+      body: combinedBody,
+      compressed: live.liveResult.compressed || prefixChanged,
+    },
     frozenItems,
     liveItems.length
   );
-  if (entries.get(context.key) === previous) {
-    store(
-      context.key,
-      context.rawItemDigests,
-      context.rawStableFieldsDigest,
-      combinedResult,
-      context.field,
-      Date.now(),
-      context.ttlMs
+  return retainReusedLivePrefix(context, previous, combinedResult, preserveRawPrefixOnMiss, () => {
+    const replayBody = prefixChanged
+      ? { ...body, ...stableFields, [context.field]: [...frozenPrefix, ...liveItems] }
+      : body;
+    return withLiveZoneStats(
+      body,
+      { body: replayBody, compressed: prefixChanged, stats: previous.stats },
+      frozenItems,
+      liveItems.length
     );
-  }
-  return combinedResult;
+  });
 }
 
 /**
  * Reuses the byte-identical transformed prefix from the previous request in a session. Engines
  * receive the ordered live suffix with frozen turn context; only appended tool outputs are rewritten.
- * Any changed prefix, missing identity,
- * unsupported body shape, serialization failure, or oversized entry fails open to full compression.
+ * For regular live-zone mode, a cold/mismatched prefix falls back to full compression.
+ * With preserveRawPrefixOnMiss enabled, it instead sends the original history unchanged
+ * and uses it as the next stable baseline; only new tool outputs are eligible on a hit.
+ * An explicitly configured global hard budget still takes precedence.
  */
 export async function applyLiveZoneCompression(
   body: Record<string, unknown>,
@@ -445,7 +653,11 @@ export async function applyLiveZoneCompression(
   // A global hard budget needs the complete history to make correct keep/drop decisions.
   if (hasGlobalHardBudget(options.variant)) return compress(body);
   const context = resolveLiveZoneContext(body, options);
-  if (!context) return compress(body);
+  if (!context) {
+    return options.preserveRawPrefixOnMiss
+      ? { body, compressed: false, stats: null }
+      : compress(body);
+  }
   prune(context.now);
   const previous = entries.get(context.key);
 
@@ -454,9 +666,11 @@ export async function applyLiveZoneCompression(
     previous.rawStableFieldsDigest !== context.rawStableFieldsDigest ||
     !hasExactRawPrefix(context.rawItemDigests, previous)
   ) {
-    return compressAndStore(body, context, compress);
+    return options.preserveRawPrefixOnMiss
+      ? storeRawPrefix(body, context)
+      : compressAndStore(body, context, compress);
   }
-  return reuseLiveZoneEntry(body, context, previous, compress);
+  return reuseLiveZoneEntry(body, context, previous, compress, options.preserveRawPrefixOnMiss);
 }
 
 export function resetLiveZoneCache(): void {

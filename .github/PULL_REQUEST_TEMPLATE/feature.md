@@ -13,8 +13,8 @@
 See the [Release Strategy](../../docs/ops/RELEASE_STRATEGY.md) and the [ROADMAP](../../ROADMAP.md):
 
 - [ ] Base is the active `release/v3.8.x` branch (the highest open `release/v*`), not `main`
-- [ ] I understand that from 3.8.55 on, feature PRs are held with the `v4-feature` label and
-      re-targeted to the v4 channel (`develop`) when it opens — they are not closed
+- [ ] I understand that a maintainer can hold a feature PR with the `v4-feature` label and
+      re-target it to the v4 channel (`develop`) when it opens. A held PR is not closed
 
 ## Design
 
@@ -33,7 +33,7 @@ Vitest, the 60% coverage gate, and the production build all run in CI on this PR
 - [ ] `npm run lint`
 - [ ] New production code ships with new automated tests in this PR
 - [ ] Docs updated for every new endpoint, env var, CLI command, or setting
-- [ ] New UI strings added to the i18n catalogs
+- [ ] New UI/CLI strings added to `en.json` only (other locales are completed at release)
 
 ## Tests Added Or Updated
 

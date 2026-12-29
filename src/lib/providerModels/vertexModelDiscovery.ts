@@ -1,5 +1,6 @@
 import { parseGeminiModelsList } from "@/lib/providerModels/geminiModelsParser";
 import { parseVertexPublisherModels } from "@/lib/providerModels/vertexPublisherModelsParser";
+import { getVertexHost } from "@omniroute/open-sse/config/vertexModels.ts";
 
 const GOOGLE_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000";
 const VERTEX_PUBLISHER_PAGE_SIZE = 300;
@@ -57,10 +58,16 @@ interface DiscoveryAuth {
   headers: Record<string, string>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asObject(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return isRecord(value) ? value : null;
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
 }
 
 function mergeDiscoveryModelsById(models: unknown[]): unknown[] {
@@ -101,7 +108,7 @@ function readConsumerProjectId(consumer: unknown): string | null {
 
 function readApiKeyConsumerProjectId(data: unknown): string | null {
   const details = asObject(asObject(data)?.error)?.details;
-  if (!Array.isArray(details)) return null;
+  if (!isList(details)) return null;
   for (const detail of details) {
     const projectId = readConsumerProjectId(asObject(asObject(detail)?.metadata)?.consumer);
     if (projectId) return projectId;
@@ -112,10 +119,13 @@ function readApiKeyConsumerProjectId(data: unknown): string | null {
 async function discoverVertexModels(options: {
   auth: DiscoveryAuth;
   fetchImpl: VertexModelDiscoveryFetch;
+  region?: string | null;
 }): Promise<VertexModelDiscoveryResult> {
   const { auth, fetchImpl } = options;
+  const publisherHost = getVertexHost(options.region);
   const models: unknown[] = [];
   let publisherFailureCount = 0;
+  let publisherFailureStatus: number | undefined;
 
   try {
     let pageUrl = GOOGLE_MODELS_URL;
@@ -129,7 +139,7 @@ async function discoverVertexModels(options: {
         break;
       }
 
-      const data = await response.json();
+      const data: unknown = await response.json();
       models.push(...parseGeminiModelsList(data));
       const nextPageToken = readNextPageToken(data);
       if (!nextPageToken || seenTokens.has(nextPageToken)) break;
@@ -145,7 +155,7 @@ async function discoverVertexModels(options: {
     VERTEX_MODEL_GARDEN_PUBLISHERS.map(async (publisher) => {
       const publisherModels: unknown[] = [];
       let pageUrl =
-        `https://aiplatform.googleapis.com/v1beta1/publishers/${publisher}/models` +
+        `https://${publisherHost}/v1beta1/publishers/${publisher}/models` +
         `?pageSize=${VERTEX_PUBLISHER_PAGE_SIZE}`;
       let pageCount = 0;
       const seenTokens = new Set<string>();
@@ -156,16 +166,17 @@ async function discoverVertexModels(options: {
           const response = await fetchImpl(pageUrl, { method: "GET", headers: auth.headers });
           if (!response.ok) {
             publisherFailureCount += 1;
+            publisherFailureStatus ??= response.status;
             break;
           }
 
-          const data = await response.json();
+          const data: unknown = await response.json();
           publisherModels.push(...parseVertexPublisherModels(data, publisher));
           const nextPageToken = readNextPageToken(data);
           if (!nextPageToken || seenTokens.has(nextPageToken)) break;
           seenTokens.add(nextPageToken);
           pageUrl =
-            `https://aiplatform.googleapis.com/v1beta1/publishers/${publisher}/models` +
+            `https://${publisherHost}/v1beta1/publishers/${publisher}/models` +
             `?pageSize=${VERTEX_PUBLISHER_PAGE_SIZE}&pageToken=${encodeURIComponent(nextPageToken)}`;
         }
       } catch {
@@ -182,6 +193,11 @@ async function discoverVertexModels(options: {
     ...(publisherFailureCount > 0 && models.length > 0
       ? { warning: "Some Vertex catalogs were unavailable — imported available models" }
       : {}),
+    // Nothing was discovered and a publisher list answered with an HTTP error (for example a 403
+    // from an endpoint-pinning org policy): report that status instead of an empty catalog.
+    ...(models.length === 0 && publisherFailureStatus !== undefined
+      ? { failureStatus: publisherFailureStatus }
+      : {}),
   };
 }
 
@@ -189,8 +205,11 @@ async function discoverVertexModels(options: {
 export function discoverVertexModelsWithBearer(options: {
   bearerToken: string;
   fetchImpl: VertexModelDiscoveryFetch;
+  /** Connection region; `eu` lists publishers on the EU regional host (#18790). */
+  region?: string | null;
 }): Promise<VertexModelDiscoveryResult> {
   return discoverVertexModels({
+    region: options.region,
     auth: {
       headers: {
         "Content-Type": "application/json",
@@ -224,7 +243,7 @@ export async function discoverVertexModelsWithApiKey(options: {
       headers,
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => null);
+      const data: unknown = await response.json().catch(() => null);
       const projectId = readApiKeyConsumerProjectId(data);
       return {
         models: [],

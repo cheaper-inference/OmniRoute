@@ -6,13 +6,27 @@
  * - [2026-07-24] [Composer] - Skip execute-mode units at concurrency cap before dispatch
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { resolveResilienceSettings } from "../../../src/lib/resilience/settings";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { buildContextBudgetResponse, readBudgetFailure } from "./budgetExhaustion.ts";
 import type { ComboDiagnostics } from "../../utils/error.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
-import { resolveDelayMs, requestScopedReplayKey } from "./comboPredicates.ts";
+import {
+  resolveDelayMs,
+  requestScopedReplayKey,
+  isLocalProcessPressureResponse,
+  classifyQualityFailure,
+} from "./comboPredicates.ts";
+import { readAttemptFailure } from "./attemptFailure.ts";
+import {
+  createRuntimeUnitOutcomes,
+  markSkippedUnitResponse,
+  recordRuntimeUnitFailure,
+  withRuntimeUnitOutcomes,
+} from "./runtimeUnitOutcomes.ts";
+import type { ComboErrorEntry } from "./comboErrorAggregation.ts";
 import {
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
@@ -28,6 +42,7 @@ import {
 import { isTrustedEmptyTurn } from "./emptyTurnTrust.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
+import { secureRandomFloat, secureRandomInt } from "../../../src/shared/utils/secureRandom.ts";
 import type {
   ComboCollectionLike,
   ComboLike,
@@ -70,7 +85,7 @@ function unitDisplayName(unit: ResolvedComboUnit): string {
 function shuffleUnits(units: ResolvedComboUnit[]): ResolvedComboUnit[] {
   const result = [...units];
   for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
+    const swapIndex = secureRandomInt(index + 1);
     [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
   }
   return result;
@@ -78,8 +93,9 @@ function shuffleUnits(units: ResolvedComboUnit[]): ResolvedComboUnit[] {
 
 function selectWeightedUnit(units: ResolvedComboUnit[]): ResolvedComboUnit | null {
   const total = units.reduce((sum, unit) => sum + Math.max(0, Number(unit.weight) || 0), 0);
-  if (total <= 0) return units[0] || null;
-  let draw = Math.random() * total;
+  // Zero total weight: every unit counts the same, so spread requests instead of pinning the first.
+  if (total <= 0) return units[secureRandomInt(units.length)] || null;
+  let draw = secureRandomFloat() * total;
   for (const unit of units) {
     draw -= Math.max(0, Number(unit.weight) || 0);
     if (draw <= 0) return unit;
@@ -98,7 +114,11 @@ async function executeModelUnit(args: {
 }): Promise<Response> {
   if (args.isModelAvailable) {
     const available = await args.isModelAvailable(args.unit.modelStr, args.unit);
-    if (available !== true) return errorResponse(503, `Model ${args.unit.modelStr} is unavailable`);
+    if (available !== true) {
+      return markSkippedUnitResponse(
+        errorResponse(503, `Model ${args.unit.modelStr} is unavailable`)
+      );
+    }
   }
   return args.handleSingleModel(args.body, args.unit.modelStr, {
     ...args.unit,
@@ -140,10 +160,15 @@ export async function executeComboRefUnit(args: {
     childComboName: childCombo.name,
   });
   if (childNesting instanceof Response) return childNesting;
+  const checkAvailability = args.baseOptions.isModelAvailable;
   return args.runCombo({
     ...args.baseOptions,
     body: args.body,
     combo: childCombo,
+    // Deeper execute-mode children may supply their own scope; forward it unchanged.
+    isModelAvailable:
+      checkAvailability &&
+      ((model, target, scope = childCombo) => checkAvailability(model, target, scope)),
     nesting: childNesting,
   });
 }
@@ -193,6 +218,10 @@ function orderUnitsForStrategy(strategy: string, units: ResolvedComboUnit[]): Re
   return units;
 }
 
+/**
+ * Runs strategy-ordered model and nested-combo units within the shared attempt budget.
+ * Returns the serving or terminal unit and response, or a final failure with no unit.
+ */
 export async function executeRuntimeUnitCombo(args: {
   body: Record<string, unknown>;
   combo: ComboLike;
@@ -229,6 +258,9 @@ export async function executeRuntimeUnitCombo(args: {
     : args.handleSingleModel;
   let encounteredTransportReadFailure = false;
   const startTime = Date.now();
+  const comboTimeoutMs =
+    Number(args.config.comboTimeoutMs) > 0 ? Number(args.config.comboTimeoutMs) : 0;
+  const isComboTimedOut = () => comboTimeoutMs > 0 && Date.now() - startTime >= comboTimeoutMs;
   const effectiveStrategy = args.effectiveComboStrategy ?? args.strategy;
   const { honorsFallbackOnlyTargets } = getStrategyTraits(effectiveStrategy);
   let lastResponse: Response | null = null;
@@ -253,6 +285,8 @@ export async function executeRuntimeUnitCombo(args: {
   };
   const finalFailure = (response: Response): Response =>
     withQuotaExhaustionClassification(response, observedFailure ? allObservedFailuresQuota : null);
+  // Every failed unit's reason, so the all-units-failed message is not only the last unit's.
+  const unitOutcomes = createRuntimeUnitOutcomes();
   // #11462: attempts already made this loop, tracked for the attempt-budget-exceeded
   // diagnostics trace below (mirrors the poolSize/attemptOrder shape combo.ts already
   // attaches for the priority/round-robin strategies).
@@ -268,7 +302,11 @@ export async function executeRuntimeUnitCombo(args: {
   for (const unit of orderedUnits) {
     const protectedPriorityUnit =
       honorsFallbackOnlyTargets && unit.fallbackOnlyOnQuotaExhaustion === true;
-    if (unit.kind === "model" && rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))) {
+    if (
+      !protectedPriorityUnit &&
+      unit.kind === "model" &&
+      rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))
+    ) {
       args.log.info(
         "COMBO",
         `Skipping model ${unit.modelStr} — same request already refused as request-scoped`
@@ -289,14 +327,31 @@ export async function executeRuntimeUnitCombo(args: {
         "COMBO",
         `Skipping ${unit.kind} ${unitDisplayName(unit)} — concurrency cap reached`
       );
-      lastResponse = errorResponse(503, `${unitDisplayName(unit)} is at concurrency capacity`);
+      lastResponse = markSkippedUnitResponse(
+        errorResponse(503, `${unitDisplayName(unit)} is at concurrency capacity`)
+      );
       await observeFailure(lastResponse, unit);
+      await recordRuntimeUnitFailure(
+        unitOutcomes,
+        unit.executionKey,
+        unitDisplayName(unit),
+        lastResponse,
+        null
+      );
       if (protectedPriorityUnit) return { response: finalFailure(lastResponse), unit };
       fallbackCount += 1;
       continue;
     }
 
     for (let retry = 0; retry <= maxRetries; retry += 1) {
+      if (isComboTimedOut()) {
+        args.log.warn(
+          "COMBO",
+          `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) before ${unitDisplayName(unit)}`
+        );
+        const timeoutRes = lastResponse || errorResponse(504, "Combo timeout exceeded");
+        return { response: finalFailure(timeoutRes), unit };
+      }
       if (args.signal?.aborted) {
         if (preContentTransportRecovery)
           return { response: errorResponse(499, "Client disconnected"), unit };
@@ -320,6 +375,17 @@ export async function executeRuntimeUnitCombo(args: {
           if (args.signal?.aborted)
             return { response: errorResponse(499, "Client disconnected"), unit };
         } else await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        // The retry wait can outlast the parent budget: re-check it before dispatching (#23109).
+        if (isComboTimedOut()) {
+          // The retry is not dispatched, so it gives back the attempt counted above.
+          args.nesting.attemptBudget.count -= 1;
+          args.log.warn(
+            "COMBO",
+            `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) while waiting to retry ${unitDisplayName(unit)}`
+          );
+          const timeoutRes = lastResponse || errorResponse(504, "Combo timeout exceeded");
+          return { response: finalFailure(timeoutRes), unit };
+        }
       }
       attemptedUnits.push({
         provider: unit.kind === "model" ? unit.provider : "combo-ref",
@@ -330,6 +396,7 @@ export async function executeRuntimeUnitCombo(args: {
         `Trying ${unit.kind} ${unitDisplayName(unit)}${retry > 0 ? ` (retry ${retry})` : ""}`
       );
       let qualityRetryable: boolean | null = null;
+      let qualityOutcome: ComboErrorEntry | null = null;
       const response = await executeRuntimeUnit({
         body: args.body,
         unit,
@@ -357,6 +424,13 @@ export async function executeRuntimeUnitCombo(args: {
           strategy: effectiveStrategy,
           target: { executionKey: unit.executionKey, stepId: unit.stepId, label: unit.label },
         });
+        return { response, unit };
+      }
+      if (
+        response.status === 503 &&
+        isLocalProcessPressureResponse(response, (await readAttemptFailure(response)).errorBody)
+      ) {
+        // Do not replay a shed child or replace its response with an aggregate.
         return { response, unit };
       }
       lastResponse = response;
@@ -412,12 +486,26 @@ export async function executeRuntimeUnitCombo(args: {
           return { response: qualityValidationFailure(quality).response, unit };
         }
         qualityRetryable = quality.upstreamFailure?.retryable ?? false;
-        if (quality.upstreamFailure?.requestScoped)
+        const qualityFailure = classifyQualityFailure(quality);
+        if (qualityFailure.requestScoped)
           rejectedModelKeys.add(requestScopedReplayKey(unit.modelStr));
         lastResponse = qualityValidationFailure(quality).response;
+        qualityOutcome = {
+          model: unitDisplayName(unit),
+          status: qualityFailure.status,
+          error: quality.reason || "upstream response failed quality validation",
+          kind: qualityFailure.kind,
+        };
       }
       if (lastResponse) {
         const quotaExhausted = await observeFailure(lastResponse, unit);
+        await recordRuntimeUnitFailure(
+          unitOutcomes,
+          unit.executionKey,
+          unitDisplayName(unit),
+          lastResponse,
+          qualityOutcome
+        );
         if (protectedPriorityUnit) {
           const trust = targetFailureTrust.get(unit.executionKey) ?? {
             observedFailure: false,
@@ -430,7 +518,8 @@ export async function executeRuntimeUnitCombo(args: {
       }
       if (
         ![408, 429, 500, 502, 503, 504].includes(lastResponse.status) ||
-        qualityRetryable === false
+        qualityRetryable === false ||
+        isNoSameConnectionReplayResponse(lastResponse)
       ) {
         break;
       }
@@ -454,7 +543,10 @@ export async function executeRuntimeUnitCombo(args: {
   });
   return {
     response: finalFailure(
-      lastResponse || errorResponse(503, "All nested combo units unavailable")
+      await withRuntimeUnitOutcomes(
+        lastResponse || errorResponse(503, "All nested combo units unavailable"),
+        unitOutcomes
+      )
     ),
     unit: null,
   };

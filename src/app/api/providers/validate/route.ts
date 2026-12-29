@@ -58,9 +58,11 @@ export async function POST(request) {
       provider,
       apiKey,
       validationModelId,
+      endpointMode,
       customUserAgent,
       baseUrl: bodyBaseUrl,
       region,
+      projectId,
       accessKeyId,
       sessionToken,
       cx,
@@ -68,12 +70,14 @@ export async function POST(request) {
       tunnelId,
       connectorName,
       zdrEnabled,
+      accountId,
     } = validation.data;
 
     const retirementResponse = rejectRetiredCommonChatGptWebProvider(provider);
     if (retirementResponse) return retirementResponse;
 
     let providerSpecificData: any = { validationModelId };
+    if (endpointMode) providerSpecificData.endpointMode = endpointMode;
     if (customUserAgent) {
       providerSpecificData.customUserAgent = customUserAgent;
     }
@@ -83,6 +87,7 @@ export async function POST(request) {
     if (region) {
       providerSpecificData.region = region;
     }
+    if (projectId) providerSpecificData.projectId = projectId;
     if (accessKeyId) {
       providerSpecificData.accessKeyId = accessKeyId;
     }
@@ -96,6 +101,7 @@ export async function POST(request) {
     if (tunnelId) providerSpecificData.tunnelId = tunnelId;
     if (connectorName) providerSpecificData.connectorName = connectorName;
     if (zdrEnabled === true) providerSpecificData.zdrEnabled = true;
+    if (accountId) providerSpecificData.accountId = accountId;
 
     if (isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)) {
       const node: any = await getProviderNodeById(provider);
@@ -116,11 +122,13 @@ export async function POST(request) {
         apiType: node.apiType,
         chatPath: node.chatPath,
         modelsPath: node.modelsPath,
+        ...(node.customJsonConfig ? { customJson: node.customJsonConfig } : {}),
       };
     }
 
     const registryProxy = await resolveProxyForProvider(provider);
-    let proxyToUse = registryProxy;
+    let proxyToUse: Awaited<ReturnType<typeof getProxyForLevel>> | typeof registryProxy =
+      registryProxy;
 
     if (!proxyToUse) {
       const providerProxy = await getProxyForLevel("provider", provider);
@@ -152,7 +160,7 @@ export async function POST(request) {
       );
     }
 
-    if (!result.valid && typeof result.statusCode === "number") {
+    if (result.valid === false && typeof result.statusCode === "number") {
       if (result.securityBlocked) {
         logAuditEvent({
           action: "provider.validation.ssrf_blocked",
@@ -179,6 +187,9 @@ export async function POST(request) {
     return NextResponse.json({
       valid: !!result.valid,
       error: result.valid ? null : result.error || "Invalid API key",
+      // #22573: a refusal that never reached the token check (Qoder PAT from a remote
+      // caller). Omitted from the JSON for every other result.
+      localOnly: result.localOnly,
       warning: result.warning || null,
       method: result.method || null,
       capabilities: result.capabilities || null,

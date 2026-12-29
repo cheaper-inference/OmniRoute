@@ -1,3 +1,5 @@
+import { readAttemptFailure } from "./attemptFailure.ts";
+import { isLocalProcessPressureResponse } from "./comboPredicates.ts";
 import type {
   ComboLogger,
   HandleSingleModel,
@@ -30,6 +32,14 @@ export interface CompatFallbackContext {
   log: ComboLogger;
   /** Effective combo strategy, threaded into the single-model dispatch for telemetry. */
   strategy: string;
+  /** Called with the target about to be dispatched, so the caller can record the decision. */
+  onDispatch?: (target: ResolvedComboTarget, modelStr: string) => void;
+  /** Called when a target is dropped here, with the same reason vocabulary as the main loop. */
+  onSkip?: (
+    target: ResolvedComboTarget,
+    modelStr: string,
+    reason: "availability" | "provider_cooldown"
+  ) => void;
 }
 
 /**
@@ -37,6 +47,7 @@ export interface CompatFallbackContext {
  * upstream `Response`. Targets that are unavailable, in cooldown, or return a non-ok
  * response are skipped. Returns `null` when no rejected target yields a success, so the
  * caller can fall through to its existing error/503 path with an unchanged error surface.
+ * Process-wide pressure instead returns its original terminal response, never a success.
  */
 export async function attemptCompatRejectedFallback(
   rejectedTargets: ResolvedComboTarget[],
@@ -50,6 +61,7 @@ export async function attemptCompatRejectedFallback(
     if (ctx.isModelAvailable) {
       const available = await ctx.isModelAvailable(target.modelStr, target);
       if (available !== true) {
+        ctx.onSkip?.(target, target.modelStr, "availability");
         ctx.log.debug(
           "COMBO",
           `Last-resort compat fallback: ${target.modelStr} still unavailable — skipping`
@@ -59,6 +71,7 @@ export async function attemptCompatRejectedFallback(
     }
 
     if (ctx.isProviderInCooldown?.(target)) {
+      ctx.onSkip?.(target, target.modelStr, "provider_cooldown");
       ctx.log.debug(
         "COMBO",
         `Last-resort compat fallback: ${target.modelStr} provider in cooldown — skipping`
@@ -70,11 +83,17 @@ export async function attemptCompatRejectedFallback(
       "COMBO",
       `Last-resort compat fallback → ${target.modelStr} (all compat-kept targets were unavailable)`
     );
+    ctx.onDispatch?.(target, target.modelStr);
     const result = await ctx.handleSingleModel(body, target.modelStr, {
       ...target,
       effectiveComboStrategy: ctx.strategy,
       fallbackAttempts: i,
     });
+    if (
+      result.status === 503 &&
+      isLocalProcessPressureResponse(result, (await readAttemptFailure(result)).errorBody)
+    )
+      return result;
     if (result.ok) {
       ctx.log.info("COMBO", `Last-resort compat fallback succeeded via ${target.modelStr}`);
       return result;

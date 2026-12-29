@@ -19,6 +19,7 @@ const { storeSemanticCacheResponse } =
 const { generateSignature, setCachedResponse, getCachedResponse, clearCache } =
   await import("../../src/lib/semanticCache.ts");
 const { OMNIROUTE_RESPONSE_HEADERS } = await import("../../src/shared/constants/headers.ts");
+const { resolveSemanticCacheConfig } = await import("../../open-sse/config/semanticCacheConfig.ts");
 const { calculateCost } = await import("../../src/lib/usage/costCalculator.ts");
 const { formatOmniRouteCost } = await import("../../src/domain/omnirouteResponseMeta.ts");
 const { translateNonStreamingResponse } =
@@ -255,7 +256,10 @@ function seedHit(args: ReturnType<typeof makeHitArgs>["args"], response: unknown
     args.body.temperature,
     body.top_p,
     args.apiKeyId ?? undefined,
-    { toolChoice: body.tool_choice, tools: body.tools, responseFormat: body.response_format }
+    { toolChoice: body.tool_choice, tools: body.tools, responseFormat: body.response_format },
+    // #22632: mirror the production write path, which scopes the legacy signature
+    // by provider the same way the SemanticCacheManager's direct hash does.
+    { provider: args.provider, cacheByProvider: resolveSemanticCacheConfig().cacheByProvider }
   );
   setCachedResponse(signature, args.model, response);
   return signature;
@@ -495,6 +499,8 @@ test("checkSemanticCache replays the full prompt total of an OpenAI answer cache
       messages: [{ role: "user", content: "hit query claude client" }],
       temperature: 0,
     },
+    // A Claude-shaped entry is only replayed to a Claude (/v1/messages) client.
+    clientRawRequest: { headers: {}, endpoint: "/v1/messages" },
     stream: false,
   });
   seedHit(args, cached);
@@ -810,6 +816,9 @@ test("read path isolates response controls written by either cache store", async
       body,
       headers: undefined,
       apiKeyId: "synthetic-key",
+      // #22632: the legacy signature is provider-scoped like the manager's hash;
+      // the read below resolves provider "openai", so seed under the same one.
+      provider: "openai",
     };
     if (streaming)
       storeStreamingSemanticCacheResponse({
@@ -823,6 +832,8 @@ test("read path isolates response controls written by either cache store", async
         semanticCacheEnabled: true,
         model: common.model,
         body: requestBody,
+        // Chat endpoint: without it `max_tokens` makes the body read as Claude format.
+        clientRawRequest: { headers: {}, endpoint: "/v1/chat/completions" },
         apiKeyId: common.apiKeyId,
         reqLogger: { logConvertedResponse: () => {} },
         log: null,

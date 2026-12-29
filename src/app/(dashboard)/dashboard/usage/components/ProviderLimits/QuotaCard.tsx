@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Card from "@/shared/components/Card";
+import ChatGptLocalUsage from "@/shared/components/ChatGptLocalUsage";
+import { hasChatGptUsageLimit } from "@/shared/utils/chatgptPlanUi";
 import {
   isProviderBillingProvider,
   type ProviderBillingStatus,
@@ -22,6 +24,7 @@ import QuotaCardHeader from "./parts/QuotaCardHeader";
 import QuotaCardExpanded from "./parts/QuotaCardExpanded";
 import ProviderUsdCostModal from "./ProviderUsdCostModal";
 import type { CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 
 const STATUS_BORDER: Record<CardStatus, string> = {
   critical: "var(--color-error)",
@@ -46,6 +49,7 @@ interface QuotaCardProps {
           quotaGroups?: Array<Record<string, unknown>>;
           paidCredits?: CodexPaidCredits;
           speed?: unknown;
+          modelUsage?: unknown;
         };
         stale?: { since?: string; reason?: string } | null;
       }
@@ -55,6 +59,8 @@ interface QuotaCardProps {
   refreshedAt?: string;
   emailsVisible: boolean;
   providerLabel: string;
+  /** Shared page clock (epoch ms); the page advances it on every manual refresh. */
+  now: number;
   onRefresh: () => void;
   onOpenCutoff: () => void;
   onOpenResetCredits?: () => void;
@@ -76,6 +82,7 @@ export default function QuotaCard({
   refreshedAt,
   emailsVisible,
   providerLabel,
+  now,
   onRefresh,
   onOpenCutoff,
   onOpenResetCredits,
@@ -138,9 +145,13 @@ export default function QuotaCard({
   );
 
   const hasOverrides = hasQuotaCutoffOverrides(connection);
+  const quotaOptOut = useMemo(
+    () => getQuotaCheckOptOutState(connection.providerSpecificData),
+    [connection.providerSpecificData]
+  );
   const hasStaleData = !!quota?.stale;
   const displayRefreshedAt = quota?.stale?.since || refreshedAt;
-  const canEditCutoff = computeCanEditCutoff(quotas);
+  const canEditCutoff = computeCanEditCutoff(quotas) || quotaOptOut.hasAnyOptOut;
   const canRedeemResetCredit = computeCanRedeemResetCredit(connection.provider, quotas, {
     raw: quota?.raw,
     authType: connection.authType,
@@ -163,36 +174,50 @@ export default function QuotaCard({
         onToggleActive={onToggleActive}
         togglingActive={togglingActive}
         onTestSent={onRefresh}
+        now={now}
       />
-      <QuotaCardExpanded
-        quotas={quotas}
-        quotaGroups={quota?.raw?.quotaGroups}
-        providerId={connection.provider}
-        loading={loading}
-        error={error}
-        message={quota?.message ?? null}
-        paidCredits={connection.provider === "codex" ? quota?.raw?.paidCredits : undefined}
-        billing={
-          isProviderBillingProvider(connection.provider)
-            ? (quota?.billing ?? quota?.raw?.billing)
-            : null
-        }
-        refreshedAt={displayRefreshedAt}
-        hasStaleData={hasStaleData}
-        onRefresh={onRefresh}
-        onOpenCutoff={onOpenCutoff}
-        onOpenCost={() => setCostModalOpen(true)}
-        onOpenResetCredits={onOpenResetCredits}
-        hiddenQuotaRows={hiddenQuotaRows}
-        onHideQuota={onHideQuota}
-        onShowQuota={onShowQuota}
-        speed={quota?.raw?.speed}
-        canEditCutoff={canEditCutoff}
-        hasCutoffOverrides={hasOverrides}
-        canRedeemResetCredit={canRedeemResetCredit}
-        redeemingResetCredit={redeemingResetCredit}
-        loadingResetCredits={loadingResetCredits}
-      />
+      {connection.provider === "chatgpt" && (
+        <ChatGptLocalUsage
+          connectionId={connection.id}
+          limitReached={hasChatGptUsageLimit(connection)}
+        />
+      )}
+      {connection.provider !== "chatgpt" && (
+        <QuotaCardExpanded
+          quotas={quotas}
+          quotaGroups={quota?.raw?.quotaGroups}
+          paidCredits={quota?.raw?.paidCredits}
+          speed={quota?.raw?.speed}
+          now={now}
+          cursorModelUsage={connection.provider === "cursor" ? quota?.raw?.modelUsage : undefined}
+          providerId={connection.provider}
+          authType={connection.authType}
+          loading={loading}
+          error={error}
+          message={quota?.message ?? null}
+          billing={
+            isProviderBillingProvider(connection.provider)
+              ? (quota?.billing ?? quota?.raw?.billing)
+              : null
+          }
+          refreshedAt={displayRefreshedAt}
+          hasStaleData={hasStaleData}
+          onRefresh={onRefresh}
+          onOpenCutoff={onOpenCutoff}
+          onOpenCost={() => setCostModalOpen(true)}
+          onOpenResetCredits={canRedeemResetCredit ? onOpenResetCredits : undefined}
+          hiddenQuotaRows={hiddenQuotaRows}
+          onHideQuota={onHideQuota}
+          onShowQuota={onShowQuota}
+          canEditCutoff={canEditCutoff}
+          hasCutoffOverrides={hasOverrides}
+          quotaPreflightDisabled={quotaOptOut.quotaPreflightDisabled}
+          limitPolicyDisabled={quotaOptOut.limitPolicyDisabled}
+          canRedeemResetCredit={canRedeemResetCredit}
+          redeemingResetCredit={redeemingResetCredit}
+          loadingResetCredits={loadingResetCredits}
+        />
+      )}
       <ProviderUsdCostModal
         isOpen={costModalOpen}
         onClose={() => setCostModalOpen(false)}

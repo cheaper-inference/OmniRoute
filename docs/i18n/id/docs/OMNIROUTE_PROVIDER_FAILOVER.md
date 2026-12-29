@@ -6,8 +6,31 @@
 
 Kegagalan diklasifikasikan sebelum keputusan percobaan ulang dibuat.
 
-Kegagalan sementara seperti batas waktu, kesalahan jaringan, batas laju, dan respons 5xx dari penyedia dapat dialihkan ke penyedia lain. Kesalahan autentikasi, kesalahan izin, permintaan tidak valid, model yang tidak tersedia, dan kegagalan yang tidak diketahui tidak dicoba ulang secara membabi buta.
+Kegagalan sementara seperti waktu habis, kesalahan jaringan, batas kecepatan, dan respons penyedia 5xx mungkin gagal. Kuota atau pulsa yang habis (Kuota 429, atau Pembayaran 402 Diperlukan) tidak pernah dicoba lagi pada penyedia yang sama tetapi dialihkan ke penyedia lain, yang kuotanya terpisah. Kesalahan autentikasi, kesalahan izin, permintaan tidak valid, model tidak tersedia, dan kegagalan yang tidak diketahui tidak dicoba ulang secara membabi buta.
 
-Kebijakan lintas penyedia bawaan mengizinkan hingga tiga percobaan ke penyedia, mencoba ulang saat terjadi batas laju dan batas waktu, serta memisahkan penonaktifan administratif dari status sirkuit sementara.
+Kebijakan lintas penyedia default mengizinkan hingga tiga upaya penyedia, mencoba ulang batas laju dan batas waktu, melakukan failover pada kuota yang telah habis, dan memisahkan penonaktifan administratif dari status sirkuit sementara.
 
-Status sirkuit adalah `closed`, `open`, dan `half_open`. Periode tunggu menjadwalkan pemeriksaan terbatas; pemeriksaan yang berhasil menutup sirkuit, sedangkan pemeriksaan yang gagal membukanya kembali.
+## Dimana penerapannya
+
+- **kombo** gagal di antara target mereka sesuai dengan strategi dan pengaturan kombo itu sendiri.
+- **ID model telanjang** (tanpa awalan `provider/` ) yang dilayani oleh beberapa penyedia aktif, tanpa kombinasi nama persis tersebut, pertama kali dikirim ke pilihan inferensi penyedia. Jika upaya tersebut gagal sehingga kebijakan gagal, permintaan yang sama dikirim ke penyedia aktif berikutnya yang menyajikan id. Responsnya membawa `x-omniroute-fallback-attempts` dengan jumlah penyedia yang mencoba sebelum yang menjawab.
+  - Setiap alternatif diotorisasi persis seolah-olah inferensi telah memilihnya. Target yang diblokir atau tidak diakui oleh kunci API dilewati tanpa panggilan upstream, dan klien mendapatkan kesalahan upstream yang sebenarnya, bukan penolakan kebijakan untuk target yang tidak pernah disebutkan namanya.
+  - Hanya respons gagal yang berlanjut: tidak ada yang gagal setelah byte streaming pertama.
+  - Pertukaran model fallback darurat hanya berlaku setelah setiap penyedia model yang diminta gagal.
+  - Permintaan yang disematkan ke koneksi (`x-omniroute-connection`) tetap ada di sana.
+  - Id awalan (`provider/model`) tidak pernah dialihkan ke penyedia lain.
+
+## Bagaimana id model telanjang memilih penyedianya
+
+Id model tanpa awalan `provider/` dikirim ke vendor model itu sendiri di mana OmniRoute dapat mengetahuinya. Aturannya ada di `resolveModelByProviderInference` (`open-sse/services/model.ts`), dan hanya menyebutkan Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic dan Gemini. Tidak ada aturan yang menyebutkan penyedia sponsor; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` gagal jika ada yang melakukannya.
+
+- Id dalam katalog OpenAI, seperti `gpt-5.5`, masuk ke OpenAI bahkan ketika Anda tidak memiliki koneksi OpenAI. Pengecualian adalah Codex. Dengan koneksi Codex aktif, model default Codex CLI, seperti `gpt-5.5`, masuk ke Codex bahkan ketika OpenAI juga terhubung, dan id lain yang dibagikan kedua katalog masuk ke Codex ketika OpenAI tidak terhubung.
+- Kode Claude mendapatkan id `claude-*` kosong hanya saat Anda menghidupkan**Claude Kode bawaan** aktifkan halaman penyedia Kode Claude. Ini dinonaktifkan secara default.
+- Id yang diberi tanda penghubung Claude Code, seperti `claude-sonnet-4-6`, juga cocok dengan bentuk titik-titik yang digunakan katalog lain (`claude-sonnet-4.6`). Jika salah satu penyedia aktif menyajikan formulir bertitik, ia akan menerima permintaan tersebut. Jika beberapa melakukan dan Anthropic adalah salah satunya, Anthropic mendapatkannya. Jika tidak, penyedia yang Anda sambungkan terlebih dahulu akan mendapatkannya, dan penyedia lainnya menjadi target failover. Koneksi yang dibuat dalam milidetik yang sama menjaga urutan katalog. Jika tidak ada yang aktif, id menjadi ambigu dan memerlukan awalan.
+- Jika tidak ada aturan yang berlaku, penyedia aktif pertama dalam pesanan katalog akan menyajikan id: urutan katalog model bawaan OmniRoute, kemudian penyedia yang daftar model tersinkronisasinya memiliki id. Penyedia aktif lainnya yang melayaninya menjadi target failover (lihat di atas). Dengan beberapa kandidat dan tidak ada yang aktif, permintaan tersebut gagal karena bersifat ambigu.
+- Penyedia yang mencantumkan id hanya dalam daftar model tersinkronisasi atau kustomnya diurutkan berdasarkan koneksi aktif terlama Anda ke masing-masing penyedia, sehingga penyedia yang Anda sambungkan pertama kali akan memimpin.
+- Awalan `provider/model` selalu menang.
+
+Status sirkuit adalah `closed`, `open`, dan `half_open`. Cooldown menjadwalkan penyelidikan terbatas; probe yang berhasil menutup sirkuit dan probe yang gagal membukanya kembali.
+
+Failover penyedia berjalan di dalam gateway. Lihat [Ketika OmniRoute sendiri tidak dapat dijangkau](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) untuk mengetahui perilaku klien selama pemadaman gateway.

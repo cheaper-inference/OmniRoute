@@ -21,11 +21,46 @@ export interface CredentialRedactionResult {
   modified: boolean;
 }
 
-export function redactCredentials(text: string): CredentialRedactionResult {
+/** Credential redaction switch shared by the pre/post-call hooks and stored session turns. */
+export async function isCredentialRedactionEnabled(): Promise<boolean> {
+  const settings = await getSettings();
+  return (
+    settings.credentialRedactionEnabled === true ||
+    process.env.CREDENTIAL_REDACTION_ENABLED === "true"
+  );
+}
+
+// Signed or encrypted fields and long base64 blobs must replay byte for byte. Only patterns with a
+// long distinctive prefix may rewrite them: the short-prefix ones (hf_, r8_, sk-, gh*_, npm_, AIza)
+// hit random base64url about once in 30 blobs of 8 KB and would break the signature.
+const OPAQUE_PATTERN_NAMES = new Set([
+  "private_key",
+  "jwt",
+  "aws_access_key",
+  "anthropic",
+  "anthropic_alt",
+  "openai_proj",
+  "stripe",
+  "sendgrid",
+  "slack",
+  "connection_string",
+]);
+const OPAQUE_FIELD_KEYS = new Set([
+  "signature",
+  "thoughtSignature",
+  "thought_signature",
+  "encrypted_content",
+  "reasoning_encrypted_content",
+  "encrypted_index",
+]);
+const BASE64_BLOB = /^[A-Za-z0-9+/_-]{256,}={0,2}$/;
+
+export function redactCredentials(text: string, opaque = false): CredentialRedactionResult {
   if (typeof text !== "string" || !text) return { text, detections: [], modified: false };
   let result = text;
   const detections: Array<{ type: string; count: number }> = [];
   for (const p of CREDENTIAL_PATTERNS) {
+    if (opaque && !OPAQUE_PATTERN_NAMES.has(p.name)) continue;
     p.regex.lastIndex = 0;
     const matches = result.match(p.regex);
     if (matches && matches.length > 0) {
@@ -37,6 +72,13 @@ export function redactCredentials(text: string): CredentialRedactionResult {
 }
 
 type JsonRecord = Record<string, unknown>;
+
+// Real chat bodies and tool schemas stay far below this. A payload nested deeper cannot
+// be checked for credentials, and the registry fails open on a thrown error, so the
+// masker refuses it instead (preCall/postCall below).
+const MAX_WALK_DEPTH = 64;
+
+class CredentialWalkDepthError extends Error {}
 
 function isSensitiveHeaderKey(key: string): boolean {
   return ["authorization", "x-api-key", "api-key", "apikey"].includes(key.toLowerCase());
@@ -51,22 +93,25 @@ function redactHeaderValue(value: string): string {
 function walkValue(
   value: unknown,
   detections: Array<{ type: string; count: number }>,
-  seen = new WeakSet<object>()
+  seen = new WeakSet<object>(),
+  opaque = false,
+  depth = 0
 ): { modified: boolean; value: unknown } {
   if (typeof value === "string") {
     // #13462: Skip redaction for base64-encoded image data URLs — applying
     // credential regexes to binary transport data corrupts valid base64.
     if (isImageDataUrl(value)) return { modified: false, value };
-    const r = redactCredentials(value);
+    const r = redactCredentials(value, opaque || BASE64_BLOB.test(value));
     if (r.detections.length) detections.push(...r.detections);
     return { modified: r.modified, value: r.text };
   }
   if (Array.isArray(value)) {
+    if (depth > MAX_WALK_DEPTH) throw new CredentialWalkDepthError();
     if (seen.has(value)) return { modified: false, value };
     seen.add(value);
     let next: unknown[] | null = null;
     for (let index = 0; index < value.length; index++) {
-      const r = walkValue(value[index], detections, seen);
+      const r = walkValue(value[index], detections, seen, false, depth + 1);
       if (r.modified && !next) next = value.slice(0, index);
       if (next) next[index] = r.value;
     }
@@ -74,6 +119,7 @@ function walkValue(
     return { modified: next !== null, value: next ?? value };
   }
   if (value && typeof value === "object") {
+    if (depth > MAX_WALK_DEPTH) throw new CredentialWalkDepthError();
     if (seen.has(value)) return { modified: false, value };
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== null && prototype !== Object.prototype) return { modified: false, value };
@@ -86,7 +132,7 @@ function walkValue(
       const redactedHeader = structuredHeader ? redactHeaderValue(entryValue) : null;
       const r = structuredHeader
         ? { modified: redactedHeader !== entryValue, value: redactedHeader }
-        : walkValue(entryValue, detections, seen);
+        : walkValue(entryValue, detections, seen, OPAQUE_FIELD_KEYS.has(key), depth + 1);
       if (structuredHeader && r.modified) detections.push({ type: "auth_header", count: 1 });
       if (r.modified && !next) {
         next = Object.create(prototype) as JsonRecord;
@@ -130,22 +176,32 @@ function redactResponse(
   const r = walkValue(response, detections);
   return { modified: r.modified, response: r.value };
 }
+const TOO_DEEP_BLOCK = {
+  block: true,
+  message: "Request rejected: nesting too deep to check for credentials",
+};
+
 export class CredentialMaskerGuardrail extends BaseGuardrail {
   constructor(options: { enabled?: boolean; priority?: number } = {}) {
-    super("credential-masker", { enabled: options.enabled, priority: options.priority ?? 95 });
+    // Below the PII masker (10): its broad phone/card rules rewrite the digit middle of a
+    // token and leave the prefix and tail in clear. Above the media bridges (5-7).
+    super("credential-masker", { enabled: options.enabled, priority: options.priority ?? 9 });
   }
 
   async preCall(
     payload: unknown,
     _context: GuardrailContext
   ): Promise<GuardrailResult<unknown> | void> {
-    const _s = await getSettings();
-    if (!(
-      _s.credentialRedactionEnabled === true || process.env.CREDENTIAL_REDACTION_ENABLED === "true"
-    ))
-      return { block: false };
+    if (!(await isCredentialRedactionEnabled())) return { block: false };
     const detections: Array<{ type: string; count: number }> = [];
-    const { modified, payload: next } = redactPayload(payload, detections);
+    let redacted: ReturnType<typeof redactPayload>;
+    try {
+      redacted = redactPayload(payload, detections);
+    } catch (error) {
+      if (error instanceof CredentialWalkDepthError) return TOO_DEEP_BLOCK;
+      throw error;
+    }
+    const { modified, payload: next } = redacted;
     if (!modified) return { block: false };
     return {
       block: false,
@@ -158,13 +214,16 @@ export class CredentialMaskerGuardrail extends BaseGuardrail {
     response: unknown,
     _context: GuardrailContext
   ): Promise<GuardrailResult<unknown> | void> {
-    const _s = await getSettings();
-    if (!(
-      _s.credentialRedactionEnabled === true || process.env.CREDENTIAL_REDACTION_ENABLED === "true"
-    ))
-      return { block: false };
+    if (!(await isCredentialRedactionEnabled())) return { block: false };
     const detections: Array<{ type: string; count: number }> = [];
-    const { modified, response: next } = redactResponse(response, detections);
+    let redacted: ReturnType<typeof redactResponse>;
+    try {
+      redacted = redactResponse(response, detections);
+    } catch (error) {
+      if (error instanceof CredentialWalkDepthError) return TOO_DEEP_BLOCK;
+      throw error;
+    }
+    const { modified, response: next } = redacted;
     if (!modified) return { block: false };
     return {
       block: false,

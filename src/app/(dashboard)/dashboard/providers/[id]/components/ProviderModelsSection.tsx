@@ -13,18 +13,22 @@ import Icon from "@/shared/components/Icon";
  * Cycle-safe: no import from ProviderDetailPageClient.
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActionBar, AutoGrid, Button } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
-import { isFreeModel, sortModelsFreeFirst } from "@/shared/utils/freeModels";
+import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
+import { isModelFreeForProviderPage } from "../providerModelFreeFilter";
 import {
   getDisplayModelAlias,
   providerText,
   type ProviderMessageTranslator,
 } from "../providerPageHelpers";
 import ModelRow, { ModelVisibilityToolbar } from "./ModelRow";
+import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
+import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
+import { parseVisionOverrides, useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import type { ModelCompatSavePatch } from "../hooks/useModelVisibilityHandlers";
 
 export interface ProviderModelsSectionProps {
@@ -195,6 +199,31 @@ export default function ProviderModelsSection({
 }: ProviderModelsSectionProps) {
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
   const [sortFreeFirst, setSortFreeFirst] = useState(false);
+  // #22041: the Free filter/sort/badge use the same display rule as the badge
+  // elsewhere (isModelFreeBadge + the strict flag), not the routing decider.
+  const strictFreeBadge = useStrictFreeBadge();
+  // Catalog rows only: the compatible/passthrough branches mount their own copy of
+  // the hook, so skip the duplicate fetch here. The key is the CANONICAL provider
+  // id — the one the capability resolver reads model_context_overrides by and the
+  // PUT guard validates — not the storage alias.
+  const isCatalogBranch = !isManagedAvailableModelsProvider && !providerInfo?.passthroughModels;
+  const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
+    useProviderContextOverrides(providerId, t, { enabled: isCatalogBranch });
+  // #23363: same "Vision capable" control as compatible rows, under the same
+  // canonical provider id the Custom Models form and the runtime lookup use.
+  // The checked state comes from modelMeta (same GET, refreshed after every
+  // model edit, including Custom Models), so the hook is only used to save.
+  const visionOverrides = useModelVisionOverrides(providerId, t, fetchProviderModelMeta, {
+    enabled: false,
+  });
+  const catalogVisionOverrides = useMemo(
+    () =>
+      parseVisionOverrides({
+        models: modelMeta.customModels,
+        modelCompatOverrides: modelMeta.modelCompatOverrides,
+      }),
+    [modelMeta.customModels, modelMeta.modelCompatOverrides]
+  );
   const canConfigureAutoFetchModels = connections.some(
     (connection) => connection.isActive !== false && typeof connection.id === "string"
   );
@@ -205,7 +234,7 @@ export default function ProviderModelsSection({
       onClick={handleToggleAutoFetchModels}
       disabled={togglingAutoFetchModels}
       aria-pressed={isAutoFetchModelsEnabled}
-      className="text-[12px]"
+      className="text-xs"
       title={providerText(
         t,
         "autoFetchModelsTooltip",
@@ -229,7 +258,7 @@ export default function ProviderModelsSection({
       onClick={handleToggleAutoSync}
       disabled={togglingAutoSync}
       aria-pressed={isAutoSyncEnabled}
-      className="text-[12px]"
+      className="text-xs"
       title={t("autoSyncTooltip")}
     >
       <Icon
@@ -258,7 +287,7 @@ export default function ProviderModelsSection({
       onClick={handleClearAllModels}
       disabled={clearingModels}
       title={t("clearAllModels")}
-      className="text-[12px]"
+      className="text-xs"
     >
       <span>{t("clearAllModels")}</span>
     </Button>
@@ -463,7 +492,11 @@ export default function ProviderModelsSection({
   const modelsWithVisibility = models.map((model) => ({
     ...model,
     isHidden: effectiveModelHidden(model.id),
-    isFree: isFreeModel(providerId, { id: model.id, isFree: (model as any).isFree }),
+    isFree: isModelFreeForProviderPage(
+      providerId,
+      { id: model.id, name: model.name, isFree: (model as any).isFree },
+      strictFreeBadge
+    ),
   }));
   const filteredModels = modelsWithVisibility.filter((model) => {
     const matchesQuery = matchesModelCatalogQuery(modelFilter, {
@@ -539,15 +572,21 @@ export default function ProviderModelsSection({
               endpointInfo={(() => {
                 const discovered = syncedAvailableModels.find((row) => row.id === model.id);
                 const operator = modelMeta.customModels.find((row) => row.id === model.id);
+                // Endpoint metadata and its provenance travel together: taking them
+                // from different rows reports a discovered list under a registry
+                // row's (absent) provenance, which is how a declared Mistral card
+                // still rendered as "Assumed". The operator row wins outright; then
+                // the discovered row; the registry row only when it declares a list.
+                const endpointSource = operator?.supportedEndpoints?.length
+                  ? operator
+                  : discovered?.supportedEndpoints?.length
+                    ? discovered
+                    : model.supportedEndpoints?.length
+                      ? model
+                      : undefined;
                 return {
-                  supportedEndpoints:
-                    operator?.supportedEndpoints ??
-                    model.supportedEndpoints ??
-                    discovered?.supportedEndpoints,
-                  endpointCapabilitySource:
-                    operator?.endpointCapabilitySource ??
-                    model.endpointCapabilitySource ??
-                    discovered?.endpointCapabilitySource,
+                  supportedEndpoints: endpointSource?.supportedEndpoints,
+                  endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
                   discoveredEndpoints: discovered?.supportedEndpoints,
                   resettable: Boolean(
                     discovered && operator?.endpointCapabilitySource === "operator"
@@ -580,6 +619,12 @@ export default function ProviderModelsSection({
               onTestModel={onTestModel}
               testStatus={modelTestStatus[model.id] || null}
               testingModel={testingModelId === model.id}
+              contextWindowOverride={contextOverrides[model.id] ?? null}
+              onSaveContextWindowOverride={saveContextWindowOverride}
+              savingContextOverride={savingContextModelId === model.id}
+              visionOverride={catalogVisionOverrides[model.id]}
+              onSaveVisionOverride={visionOverrides.save}
+              savingVisionOverride={visionOverrides.savingModelId !== null}
             />
           );
         })}

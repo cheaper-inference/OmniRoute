@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { providerText } from "../providerPageHelpers";
 
 type UseExternalLinkFlowParams = {
@@ -42,8 +43,10 @@ export function useExternalLinkFlow({
         setExternalLinkToken(data.token || null);
       } else {
         setExternalLinkError(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             providerText(t, "codexExternalLinkCreateFailed", "Failed to generate the link.")
+          )
         );
       }
     } catch {

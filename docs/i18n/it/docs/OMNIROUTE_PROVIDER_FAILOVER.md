@@ -4,10 +4,33 @@
 
 ---
 
-Gli errori vengono classificati prima di decidere se effettuare nuovi tentativi.
+Gli errori vengono classificati prima che venga presa la decisione di riprovare.
 
-Gli errori transitori, come timeout, errori di rete, limiti di frequenza e risposte 5xx del provider, possono attivare il failover. Gli errori di autenticazione, gli errori di autorizzazione, le richieste non valide, i modelli non disponibili e gli errori sconosciuti non vengono ritentati indiscriminatamente.
+Errori temporanei come timeout, errori di rete, limiti di velocità e risposte 5xx del provider potrebbero eseguire il failover. La quota o il credito esaurito (una quota 429 o 402 Pagamento richiesto) non viene mai riprovato sullo stesso fornitore ma esegue il failover su un altro, la cui quota è separata. Gli errori di autenticazione, gli errori di autorizzazione, le richieste non valide, i modelli non disponibili e gli errori sconosciuti non vengono ripetuti alla cieca.
 
-La policy predefinita tra provider consente fino a tre tentativi complessivi, riprova in caso di limiti di frequenza e timeout e mantiene la disabilitazione amministrativa separata dallo stato temporaneo del circuito.
+La policy predefinita tra provider consente fino a tre tentativi del provider, limiti di velocità e timeout dei tentativi, failover in caso di quota esaurita e mantiene la disabilitazione amministrativa separata dallo stato temporaneo del circuito.
 
-Gli stati del circuito sono `closed`, `open` e `half_open`. Un periodo di cooldown pianifica un controllo limitato; se il controllo ha esito positivo, il circuito viene chiuso, mentre se ha esito negativo, viene riaperto.
+## Dove si applica
+
+- **Combinazioni** failover tra i loro obiettivi in base alla strategia e alle impostazioni della combo.
+- **Un modello identificativo nudo** (nessun prefisso `provider/` ) servito da diversi provider attivi, senza alcuna combinazione di quel nome esatto, viene prima inviato alle scelte di inferenza del provider. Se il tentativo fallisce in un modo in cui viene eseguito il failover della policy, la stessa richiesta viene inviata al successivo provider attivo che serve l'ID. La risposta riporta `x-omniroute-fallback-attempts` con il numero di fornitori provati prima di quello che ha risposto.
+  - Ogni supplente è autorizzato esattamente come se l'inferenza lo avesse scelto. Un target bloccato o non ammesso dalla chiave API viene ignorato senza una chiamata upstream e il client riceve il vero errore upstream, non un rifiuto della policy per un target a cui non è mai stato assegnato un nome.
+  - Solo una risposta fallita va avanti: non viene eseguito alcun failover dopo il primo byte trasmesso in streaming.
+  - Lo scambio di modello di fallback di emergenza si applica solo dopo che ogni fornitore del modello richiesto ha fallito.
+  - Una richiesta bloccata su una connessione (`x-omniroute-connection`) rimane su di essa.
+  - Un ID con prefisso (`provider/model`) non viene mai reindirizzato a un altro provider.
+
+## Come un ID modello semplice sceglie il proprio fornitore
+
+Un ID modello senza prefisso `provider/` va al fornitore del modello dove OmniRoute può dirlo. Le regole risiedono in `resolveModelByProviderInference` (`open-sse/services/model.ts`) e nominano solo Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic e Gemini. Nessuna regola nomina un fornitore sponsor; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` fallisce se lo fa.
+
+- Un ID nel catalogo di OpenAI, come `gpt-5.5`, va a OpenAI anche quando non hai una connessione OpenAI. L'eccezione è Codex. Con una connessione Codex attiva, i modelli predefiniti di Codex CLI, come `gpt-5.5`, vanno a Codex anche quando anche OpenAI è connesso e gli altri ID condivisi da entrambi i cataloghi vanno a Codex quando OpenAI non è connesso.
+- Claude Code ottiene gli ID `claude-*` nudi solo quando accendi il file** Codice Claude predefinito** attivare/disattivare la pagina del provider del codice Claude. È disattivato per impostazione predefinita.
+- Gli ID con trattino di Claude Code, come `claude-sonnet-4-6`, corrispondono anche alla forma punteggiata utilizzata da altri cataloghi (`claude-sonnet-4.6`). Se un fornitore attivo serve il modulo punteggiato, riceve la richiesta. Se diversi lo fanno e Anthropic è uno di questi, Anthropic lo ottiene. In caso contrario, il provider connesso per primo lo riceve e gli altri diventano obiettivi di failover. Le connessioni create nello stesso millisecondo mantengono l'ordine del catalogo. Se nessuno è attivo, l'ID è ambiguo e necessita di un prefisso.
+- Quando non si applica alcuna regola, il primo fornitore attivo nell'ordine del catalogo serve l'id: l'ordine del catalogo di modelli integrato di OmniRoute, quindi i fornitori il cui elenco di modelli sincronizzati ha l'id. Gli altri fornitori attivi che lo servono diventano obiettivi di failover (vedi sopra). Con diversi candidati e nessuno attivo, la richiesta fallisce in quanto ambigua.
+- I fornitori che elencano l'ID solo nell'elenco dei modelli sincronizzati o personalizzati vengono ordinati in base alla connessione attiva più vecchia a ciascuno, quindi il fornitore che hai collegato per primo è il primo.
+- Un prefisso `provider/model` vince sempre.
+
+Gli stati del circuito sono `closed`, `open` e `half_open`. Un tempo di recupero programma un'indagine delimitata; una sonda riuscita chiude il circuito e una sonda guasta lo riapre.
+
+Il failover del provider viene eseguito all'interno del gateway. Vedere [Quando OmniRoute stesso non è raggiungibile](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) per il comportamento del client durante un'interruzione del gateway.

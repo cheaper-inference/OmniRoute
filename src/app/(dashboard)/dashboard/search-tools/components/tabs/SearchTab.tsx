@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ConfigState } from "../SearchToolsConfigPane";
 import type { SearchFormData } from "../SearchForm";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
+import type { SearchToolsCombo } from "../../comboRoutingOptions";
 
 const SearchForm = dynamic(() => import("../SearchForm"), { ssr: false });
 const ResultsPanel = dynamic(() => import("../ResultsPanel"), { ssr: false });
@@ -44,6 +45,8 @@ interface SearchTabProps {
   providers: SearchProvider[];
   /** Catalog providers for metadata badges in SearchForm */
   catalogProviders?: SearchProviderCatalogItem[];
+  /** Saved combos eligible for search routing */
+  combos?: SearchToolsCombo[];
   /** Callback to report latency/cost to parent Studio */
   onMetrics?: (latencyMs: number | null, costUsd: number | null) => void;
 }
@@ -51,11 +54,13 @@ interface SearchTabProps {
 import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import { combosForCapabilityRoute } from "../../comboRoutingOptions";
 
 export default function SearchTab({
   configState,
   providers,
   catalogProviders,
+  combos,
   onMetrics,
 }: SearchTabProps) {
   const t = useTranslations("search");
@@ -84,6 +89,8 @@ export default function SearchTab({
 
     try {
       const body: Record<string, unknown> = { ...formData };
+      if (body.model) delete body.provider;
+      else delete body.model;
       if (!body.provider) delete body.provider;
       // Override with configState if set
       if (configState.searchType) body.search_type = configState.searchType;
@@ -143,21 +150,22 @@ export default function SearchTab({
   };
 
   return (
-    <div className="flex h-full" data-testid="search-tab">
+    <div className="flex flex-col lg:flex-row h-full" data-testid="search-tab">
       {/* Left: form + history */}
-      <div className="w-[300px] shrink-0 border-r border-border overflow-y-auto flex flex-col bg-bg-alt">
+      <div className="w-full lg:w-[300px] shrink-0 border-b lg:border-b-0 lg:border-r border-border lg:overflow-y-auto flex flex-col bg-bg-alt">
         <SearchForm
           onSearch={handleSearch}
           loading={loading}
           onCancel={handleCancel}
           providers={providers}
           catalogProviders={catalogProviders}
+          combos={combos}
         />
         <SearchHistory onReplay={handleHistoryReplay} />
       </div>
 
       {/* Right: results + rerank */}
-      <div className="flex-1 overflow-y-auto p-1">
+      <div className="lg:flex-1 lg:overflow-y-auto p-1">
         <ResultsPanel
           response={response}
           rawJson={rawJson}
@@ -165,7 +173,10 @@ export default function SearchTab({
           error={error}
           statusCode={statusCode}
           duration={duration}
-          noProvidersConfigured={providers.filter((p) => p.status === "active").length === 0}
+          noProvidersConfigured={
+            providers.filter((p) => p.status === "active").length === 0 &&
+            combosForCapabilityRoute(combos, "search").length === 0
+          }
         />
 
         {response && (

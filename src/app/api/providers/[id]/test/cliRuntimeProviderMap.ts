@@ -9,3 +9,21 @@ export const CLI_RUNTIME_PROVIDER_MAP: Record<string, string> = {
   cline: "cline",
   qoder: "qoder",
 };
+
+interface QoderConnection {
+  apiKey?: unknown;
+  providerSpecificData?: unknown;
+}
+
+export function hasQoderToken(connection: QoderConnection | null | undefined): boolean {
+  if (typeof connection?.apiKey === "string" && connection.apiKey.trim().length > 0) return true;
+  const psd = connection?.providerSpecificData;
+  if (psd && typeof psd === "object") {
+    const pat =
+      (psd as Record<string, unknown>).personalAccessToken ??
+      (psd as Record<string, unknown>).pat ??
+      (psd as Record<string, unknown>).accessToken;
+    if (typeof pat === "string" && pat.trim().length > 0) return true;
+  }
+  return false;
+}

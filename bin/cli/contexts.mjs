@@ -275,6 +275,15 @@ export async function setContextKeychainBackendForTests(backend) {
   await hydrateCredentialCache(readConfigFile());
 }
 
+/** A context that was asked for by name (--context, OMNIROUTE_CONTEXT) but is not saved. */
+export class UnknownContextError extends Error {
+  constructor(name) {
+    const source = name === process.env.OMNIROUTE_CONTEXT ? " (from OMNIROUTE_CONTEXT)" : "";
+    super(`No such context: ${name}${source}. See the saved ones with: omniroute contexts list`);
+    this.name = "UnknownContextError";
+  }
+}
+
 /**
  * Resolve the active context for a CLI invocation.
  *
@@ -282,7 +291,9 @@ export async function setContextKeychainBackendForTests(backend) {
  * `omniroute contexts ...`). For backward compatibility we also read the legacy
  * `{ activeProfile, profiles }` shape and a bare top-level `baseUrl` — older
  * configs and `api.mjs::getBaseUrl` used those before remote-mode unified the
- * store. `overrideName` (from `--context`/`OMNIROUTE_CONTEXT`) wins when set.
+ * store. `overrideName` (from `--context`/`OMNIROUTE_CONTEXT`) wins when set, and throws
+ * UnknownContextError when it is not saved: the command was meant for one server and must not
+ * reach another. `default` always exists.
  *
  * A context may carry `{ baseUrl, accessToken?, apiKey?, scope?, description? }`.
  * `accessToken` is the scoped CLI access token (preferred); `apiKey` is the
@@ -291,11 +302,68 @@ export async function setContextKeychainBackendForTests(backend) {
 export function resolveActiveContext(overrideName) {
   const cfg = loadContexts();
   const contexts = cfg.contexts || cfg.profiles || {};
+  if (overrideName && overrideName !== "default" && !Object.hasOwn(contexts, overrideName)) {
+    throw new UnknownContextError(overrideName);
+  }
   const name = overrideName || cfg.currentContext || cfg.activeProfile || "default";
   const found = contexts[name] || contexts.default;
   if (found) return applyCachedCredential(found);
   if (cfg.baseUrl) return { baseUrl: cfg.baseUrl };
   return { baseUrl: `http://localhost:${process.env.PORT || "20128"}` };
+}
+
+function originOf(value) {
+  const raw = String(value ?? "");
+  // URL parsers disagree on backslashes, tabs and newlines: WHATWG reads a
+  // backslash as "/" and drops tabs and newlines, Python's urllib and httpx
+  // (used by tools such as aider) do not. A URL with any of them, or with
+  // userinfo, does not name a single server.
+  if (/[\\\s\x00-\x1f\x7f]/.test(raw)) return null;
+  try {
+    const url = new URL(raw);
+    if (url.username || url.password) return null;
+    // Opaque origins (file:, data:, ...) serialize as "null" and would all
+    // compare equal; they never identify a server.
+    return url.origin === "null" ? null : url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when `destinationUrl` is on the same origin (scheme, host, port) as the
+ * context's baseUrl. A context without a baseUrl targets the local default, as
+ * in api.mjs getBaseUrl().
+ */
+export function isContextOrigin(ctx, destinationUrl) {
+  if (!ctx) return false;
+  const contextBase = ctx.baseUrl || `http://localhost:${process.env.PORT || "20128"}`;
+  const contextOrigin = originOf(contextBase);
+  return contextOrigin !== null && contextOrigin === originOf(destinationUrl);
+}
+
+/**
+ * The context's stored credential (scoped accessToken, else legacy apiKey), or
+ * undefined when `destinationUrl` is not on the context's own origin. A token
+ * belongs to the server that issued it; callers that send it or write it into
+ * a tool config next to some other URL must go through this.
+ */
+export function contextCredentialFor(ctx, destinationUrl) {
+  if (!isContextOrigin(ctx, destinationUrl)) return undefined;
+  return ctx.accessToken || ctx.apiKey || undefined;
+}
+
+/**
+ * contextCredentialFor() for a request the CLI sends itself. Only the scheme
+ * and authority are checked: they decide which server gets the request, and
+ * commands put ids in the path and query unencoded, so a space or backslash
+ * there must not cost the token. A URL written into another tool's config goes
+ * through contextCredentialFor() on the whole string, because that tool's URL
+ * parser is not ours.
+ */
+export function contextCredentialForRequest(ctx, requestUrl) {
+  const authority = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i.exec(String(requestUrl ?? ""));
+  return authority ? contextCredentialFor(ctx, authority[0]) : undefined;
 }
 
 /** Async variant for callers that need to observe a just-created keychain entry. */

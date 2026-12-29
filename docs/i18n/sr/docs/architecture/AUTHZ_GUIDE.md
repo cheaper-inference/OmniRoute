@@ -4,14 +4,13 @@
 
 ---
 
-> **Izvor istine:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
-> **Poslednje ažurirano:** 2026-09-22 — prostori imena opsega ukazuju na MCP-SERVER.md
+> **Извор истине:** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
 
-OmniRoute ima autorizacionu cevovodnu liniju svesnu ruta koja kontroliše svaki API zahtev. Klasifikacija je **deterministička** i **fail-closed** — sve što se ne može klasifikovati završava kao `MANAGEMENT` i zahteva sesiju ili token menadžerskog nivoa. Ova stranica objašnjava model za inženjere koji održavaju rute ili dizajniraju nove krajnje tačke.
+OmniRoute има цевовод за ауторизацију који је свестан руте који затвара сваки API захтев. Класификација је** детерминистички** и** неуспешно затворено** — све што се не може класификовати завршава као `MANAGEMENT` и захтева сесију или токен нивоа управљања. Ова страница објашњава модел за инжењере који одржавају руте или дизајнирају нове крајње тачке.
 
-![AuthZ cevovodna linija (3 klase ruta + evaluacija politike)](../diagrams/exported/authz-pipeline.svg)
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
 
-> Izvor: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
+> Извор: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
 ## Dva režima autentifikacije
 
@@ -152,34 +151,17 @@ samo dopunjuje:
   4. Uklonite podešavanje `OMNIROUTE_DISABLE_MFA`, ponovo pokrenite server i ponovo
      se registrujte ako je potrebno.
 
-## Класе рута
+## Руте Цлассес
 
-`src/server/authz/types.ts` дефинише три класе; свака рута која не може да се класификује детерминистички подразумевано припада класи `MANAGEMENT`.
+`src/server/authz/types.ts` дефинише три класе; свака рута која се не може детерминистички класификовати враћа се на `MANAGEMENT`.
 
-| Класа        | Опис                                                                                                                                                           | Потребна аутентификација                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `PUBLIC`     | Изричито безбедне руте: пријава, одјава, статус, иницијализација, провера здравља, почетно подешавање при уводу.                                               | Није потребна                                                                   |
-| `CLIENT_API` | Крајње тачке за услуживање модела: `/api/v1/*`, `/api/v1beta/*`, као и алијаси `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Bearer кључ када је укључена ефективна функционална заставица `REQUIRE_API_KEY` |
-| `MANAGEMENT` | Странице контролне табле, подешавања, провајдери, кључеви, административне и дијагностичке крајње тачке.                                                       | Сесија контролне табле ИЛИ Bearer са опсегом `manage`                           |
+| Класа        | Опис                                                                                                                                                       | Потребан је ауторитет                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `PUBLIC`     | Експлицитно безбедне руте — логин, логоут, статус, хеалтх, инбоардинг боотстрап.                                                                           | Ниједан                                                                       |
+| `CLIENT_API` | Крајње тачке које служе моделу — `/api/v1/*`, `/api/v1beta/*`, плус алиаси `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Кључ носиоца када је омогућена ефективна заставица `REQUIRE_API_KEY` функције |
+| `MANAGEMENT` | Странице контролне табле, подешавања, добављачи, кључеви, администраторске и дијагностичке крајње тачке.                                                   | Сесија контролне табле OR Беарер са `manage` опсегом                          |
 
-Неке радње `MANAGEMENT` су **само за оператора**: кључ са опсегом `manage` није довољан.
-Извоз сачуваних акредитива (`GET /api/settings/export-json`, `GET /api/db-backups/export`,
-`GET /api/db-backups/exportAll`), враћање резервне копије преко актуелних података
-(`POST /api/db-backups/import`, укључујући `dryRun=true`, `POST /api/db-backups` враћање по id-ју,
-`POST /api/settings/import-json`), као и уклањање тачака за враћање (чишћење преко `DELETE /api/db-backups`
-и `PATCH /api/db-backups`, јер задржавање које овај метод чува покреће аутоматско брисање после
-сваке резервне копије) захтевају сесију контролне табле, локални CLI субјект или искључену пријаву.
-Издавање токена за синхронизацију (`POST /api/sync/tokens`) и прављење CLI токена за приступ са опсегом `admin`
-(`POST /api/cli/tokens`) захтевају сесију контролне табле или локални CLI субјект у сваком режиму пријаве.
-API кључеви било ког опсега и токени за приступ `oma_` нису операторски акредитиви: кад се захтева оператор,
-добијају `403`. Провера се налази у `src/lib/api/operatorCredential.ts`
-(`resolveOperatorCredential()` / `requireOperatorCredential()`). Промена подешавања пријаве такође је само за оператора:
-`POST /api/settings/require-login` (постављање лозинке за управљање / укључивање или искључивање `requireLogin`)
-прихвата само те акредитиве када лозинка већ постоји. Прозор почетног подешавања (лозинка још не постоји)
-не мења се, а сесија контролне табле мора да пошаље `currentPassword` да би заменила лозинку (`403` ако недостаје
-или је погрешна; бележи се у ревизији као `settings.update_failed`). Локални CLI и инстанца са искљученом пријавом
-задржавају путању за опоравак и могу да поставе лозинку без ње, јер су обе везане за хост који поседује
-директоријум са подацима.
+Неколико `MANAGEMENT` радњи су** само за оператера** : `manage` кључ није довољан. Извоз сачуваних акредитива (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), враћање резервне копије преко живих података (`POST /api/db-backups/import` укључујући `dryRun=true`, `POST /api/db-backups` рестаурација по ид-у, `POST /api/settings/import-json`), уништавање тачака враћања (`DELETE /api/db-backups` цлеануп и `PATCH /api/db-backups` јер задржавање које траје покреће аутоматско одсецање субјекта након сваке резервне копије), захтевају дасхкл сесију локалног CLI диска. Издавање токена за синхронизацију (`POST /api/sync/tokens`) и ковање `admin` CLI приступног токена (`POST /api/cli/tokens`) захтевају сесију контролне табле или локални CLI субјект у сваком режиму пријављивања. API кључеви било ког обима и `oma_` приступни токени нису акредитиви оператера: они добијају `403` кад год је потребан. Чек живи у `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` / `requireOperatorCredential()`). Промена подешавања за пријаву је такође само за оператера: `POST /api/settings/require-login` (подесите лозинку за управљање / пребаци `requireLogin`) прихвата само оне акредитиве када лозинка постоји — прозор за покретање система (још нема лозинке) је непромењен — и сесија контролне табле мора да пошаље `currentPassword` да замени лозинку (`403` када недостаје као `settings.update_failed`, аудит). Локални CLI и инстанца са онемогућеном пријавом задржавају путању за опоравак и могу поставити лозинку без ње, пошто су оба везана за хост који поседује директоријум података.
 
 ## Цевовод
 
@@ -206,57 +188,53 @@ Incoming request → src/proxy.ts
 
 - **`publicPolicy`** (`policies/public.ts`) — увек враћа `allow({ kind: "anonymous", id: "anonymous" })`.
 - **`clientApiPolicy`** (`policies/clientApi.ts`) — издваја носиоца, проверава преко `validateApiKey()`. Прелази на анонимно само када је деактивирана заставица `REQUIRE_API_KEY` функције онемогућена. Ефективна заставица се решава преко `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) тако да заставице карактеристика контролне табле и променљиве окружења доследно управљају `/api/v1/*`, `/api/v1beta/*` и алиасима; неуспех разрешивача затворен. Дозвољава захтеве за сесијом контролне табле на клијентским API рутама (укључујући `/api/v1/models`, који користи каталог модела контролне табле). Када је Ентра ID SSO омогућен, носилац који је структурно Ентра токен (три басе64урл сегмента, `RS*` алг, `kid`) управља SSO грана** пре** `validateApiKey()` и његова пресуда је коначна — никада не пада на путању АПИ кључа или грану деградирања у анонимну, тако да прекид провајдера идентитета не може постати отворен приступ. Статични API кључеви нису погођени. Погледајте [Ентра ID SSO](../security/ENTRA_SSO.md).
-- **`managementPolicy`** (`policies/management.ts`) — прихвата сесију контролне табле, интерне захтеве за синхронизацију модела (усклађене са `/api/providers/[name]/(sync-models|models)`) или у потпуности прескаче ако `isAuthRequired()` врати нетачно. Враћа 403 (`AUTH_001`) када је токен носиоца присутан, али неважећи, 401 у супротном. Такође примењује нивое чувања руте (LOCAL_ONLY / ALWAYS_PROTECTED) пре било које гране аутх — види [Нивое чувања руте](../security/ROUTE_GUARD_TIERS.md). LOCAL_ONLY путањама у `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (данас: `/api/mcp/`) може се приступити из без повратне петље када кључ носиоца носи `manage` опсег; све остале LOCAL_ONLY путање остају стриктне петље без обзира на опсег.
+- **`managementPolicy`** (`policies/management.ts`) — прихвата сесију контролне табле, интерне захтеве за синхронизацију модела (усклађене са `/api/providers/[name]/(sync-models|models)`) или у потпуности прескаче ако `isAuthRequired()` врати нетачно. Враћа 403 (`AUTH_001`) када је токен носиоца присутан, али неважећи, 401 у супротном. Такође примењује нивое чувања руте (LOCAL_ONLY / ALWAYS_PROTECTED) пре било које гране аутх — види [Нивое чувања руте](../security/ROUTE_GUARD_TIERS.md). LOCAL_ONLY путањама у `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` (данас: `/api/mcp/`) може се приступити из без повратне петље када кључ носиоца носи `manage`/`admin` опсег или уски `mcp:connect` опсег (`hasMcpConnectOrManageScope`), или са сесијом контролне табле са аутентификацијом; све остале LOCAL_ONLY путање остају стриктне петље без обзира на опсег.
 
 Успешна политика враћа `AuthSubject` са `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }`. Низводни руковаоци могу да га прочитају преко `assertAuth(request, "CLIENT_API")` у `src/server/authz/assertAuth.ts` уместо да поново покрећу аутх логику.
 
 ## Листа јавних рута
 
-`src/shared/constants/publicApiRoutes.ts` је експлицитна листа дозвољених рута:
+`src/shared/constants/publicApiRoutes.ts` је експлицитна листа дозвољених:
 
-Листа је подељена према **облику**, а та подела је кључна за исправно функционисање (GHSA-74g9-q8f6-793h): префикс се
-упоређује помоћу `startsWith()`, па се тиме подудара и са сваком суседном путањом која дели његове почетне знакове.
-`/api/usage/om-usage` као префикс означава `/api/usage/om-usage<anything>` као PUBLIC, а Next то разрешава
-на `/api/usage/[connectionId]` — обрађивач који нема сопствену аутентификацију.
+Листа је подељена по** облик** , а подела је носива (GHSA-74g9-q8f6-793h): префикс се поклапа са `startsWith()`, тако да такође одговара свакој суседној путањи која дели своје водеће знакове. `/api/usage/om-usage` као префикс означен `/api/usage/om-usage<anything>` PUBLIC, а Нект то решава у `/api/usage/[connectionId]` — руковалац без сопствене аутентификације.
 
 ```ts
-// Праве подстабла. Сваки унос МОРА да се завршава знаком "/" (што потврђује unit тест).
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
 PUBLIC_API_ROUTE_PREFIXES = [
   "/api/auth/oidc/",
-  "/api/v1/", // у classify се третира као CLIENT_API, а не као „no-auth public“
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
   "/api/oauth/",
   "/api/codex/connect/",
   "/api/telegram/",
   "/api/cursor-cli/",
 ];
 
-// Појединачне руте, упоређују се ТАЧНО (са завршном косом цртом или без ње).
+// Single routes, matched EXACTLY (with or without a trailing slash).
 PUBLIC_API_ROUTES_EXACT = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/auth/mfa/verify", // корак 2 при пријављивању за опциони TOTP; потребан је MFA-pending колачић
-  "/api/init",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
   "/api/sync/bundle",
   "/api/cli/connect",
   "/api/usage/om-usage",
   "/api/skills/collect/chaos",
 ]);
 
-// Појединачне руте само за читање које такође добијају ублажавање ограничења CORS origin-а.
+// Read-only single routes that also take the CORS origin relaxation.
 PUBLIC_READONLY_CORS_API_ROUTES = [
   "/api/health/ping",
   "/api/monitoring/health",
   "/api/settings/require-login",
 ];
 
-// Појединачна рута само за читање БЕЗ ублажавања ограничења CORS-а.
+// Read-only single route WITHOUT the CORS relaxation.
 PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
 
 PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 ```
 
-Руте само за читање су јавне **само** за безбедне методе. Напомена: `classifyRoute()` изузима `/api/v1/*` и `/api/v1beta/*` из PUBLIC пропуштања — оне су увек `CLIENT_API`, па се смернице за Bearer кључ и даље примењују.
+Руте само за читање су јавне** само** за безбедне методе. Напомена: `classifyRoute()` искључује `/api/v1/*` и `/api/v1beta/*` из PUBLIC падајућег — они су увек `CLIENT_API` тако да политика носиоца кључа и даље важи.
 
 ## Додавање нове руте
 
@@ -301,58 +279,34 @@ export async function POST(request: Request) {
 
 Изаберите скуп према облику, а не према погодности. Једна рута иде у `PUBLIC_API_ROUTES_EXACT` (или у `PUBLIC_READONLY_CORS_API_ROUTES` ако је намењена само за GET); само стварно подстабло иде у `PUBLIC_API_ROUTE_PREFIXES` и оно **мора да се завршава са `/`**. Стављање једне руте на листу префикса такође објављује сваку суседну путању која дели њене почетне знакове — укључујући сродне руте са динамичким сегментима које се додају касније (GHSA-74g9-q8f6-793h). Ажурирајте јединичне тестове у `tests/unit/public-api-routes.test.ts`, `tests/unit/authz/public-route-exact-match.test.ts` и `tests/unit/authz/classify.test.ts`.
 
-## Opsezi
+## Сцопес
 
-Tri imenska prostora. Svaki proveravač čita samo sopstvene stringove. Uporedni prikaz,
-uključujući zašto `manage` ne uspeva `scopeMatches` za `read:compression` i zašto
-`read` pristupni token ne može `PATCH /api/keys/{id}`, nalazi se u
-[Tri imenska prostora opsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Три именска простора. Сваки чеккер чита само своје низове. Упоредо, укључујући зашто `manage` не успева `scopeMatches` за `read:compression` и зашто `read` приступни токен не може `PATCH /api/keys/{id}`, је [простор имена три опсега](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-API ključevi sadrže niz `scopes` (sačuvan kao JSON u `api_keys.scopes`, pogledajte `src/lib/db/apiKeys.ts`).
+API кључеви носе `scopes` низ (чуван као JSON у `api_keys.scopes`, погледајте `src/lib/db/apiKeys.ts`).
 
-### Opseg upravljanja
+### Обим управљања
 
-- `manage` / `admin` — `hasManageScope`. Pristup upravljačkim API rutama putem Bearer tokena.
-- `mcp:connect`, `self:usage`, `self:account-quota` i
-  `policy:bypass-provider-quota` su aditivni opsezi sa tačnim podudaranjem. Oni se nalaze
-  izvan `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` otvara samo
-  `/api/mcp/` ne-povratni izuzetak.
+- `manage` / `admin` — `hasManageScope`. Приступ носиоцу рутама управљања API.
+- `mcp:connect`, `self:usage`, `self:account-quota` и `policy:bypass-provider-quota` су адитивни опсеги тачног подударања. Они седе испред `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` отвара само `/api/mcp/` изрезивање без петље.
 
-### MCP alatni opsezi
+### MCP опсег алата
 
-Katalog i pravila podudaranja (identičan string, ili dodeljeni opseg koji se završava sa `*`):
-[MCP alatni opsezi](../frameworks/MCP-SERVER.md#mcp-tool-scopes).
-`MCP_SCOPE_LIST` u `src/shared/constants/mcpScopes.ts` je originalni tipizirani
-podskup, a ne taj puni katalog. Sprovođenje se vrši u
-`open-sse/mcp-server/scopeEnforcement.ts` nakon što `resolveCallerScopeContext()`
-razreši opsege iz MCP informacija o autentifikaciji, metapodataka zahteva ili `OMNIROUTE_MCP_SCOPES`.
-Ostaje isključeno osim ako `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
+Каталог и правила подударања (идентичан низ или одобрени опсег који се завршава на `*`): [MCP опсег алата](../frameworks/MCP-SERVER.md#mcp-tool-scopes). `MCP_SCOPE_LIST` у `src/shared/constants/mcpScopes.ts` је оригинални откуцани подскуп, а не онај пуни каталог. Спровођење се покреће у `open-sse/mcp-server/scopeEnforcement.ts` након што `resolveCallerScopeContext()` разреши опсеге из информација MCP аутх, захтева метаподатака или `OMNIROUTE_MCP_SCOPES`. `OMNIROUTE_MCP_ENFORCE_SCOPES=true` га укључује глобално (подразумевано `false`), али се увек примењује за HTTP/SSE позиваоца чијем API кључу недостаје `manage`/`admin` (погледајте `shouldForceScopeEnforcement()` у `open-sse/mcp-server/scopeEnforcement.ts`), без обзира на заставу.
 
-### Opsezi pristupnog tokena
+### Опсези токена приступа
 
-`read` / `write` / `admin` na `oma_live_…` tokenima, rangirani po `scopeSatisfies`
-(`src/lib/accessTokens/scopes.ts`). Ovaj rang se primenjuje samo na akreditive
-pristupnog tokena. Pogledajte [Autentifikacija upravljanja](../guides/MANAGEMENT-AUTH.md).
+`read` / `write` / `admin` на `oma_live_…` токенима, рангирани по `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`). Овај ранг се односи само на акредитиве токена за приступ. Погледајте [Аутентификација управљања](../guides/MANAGEMENT-AUTH.md).
 
-## Прекидач обавезне аутентификације
+## Пребацивање захтева за аутентификацију
 
-`isAuthRequired()` у `src/shared/utils/apiAuth.ts` одлучује да ли се за захтев примењује **било каква** аутентификација:
+`isAuthRequired()` у `src/shared/utils/apiAuth.ts` одлучује да ли** било који** аутх се примењује за захтев:
 
-- `settings.requireLogin === false` → аутентификација је глобално искључена, осим за увек заштићени ниво
-  (видети [Нивои заштите рута](../security/ROUTE_GUARD_TIERS.md)) и позиве који издају акредитив који систем прихвата.
-  За њих важе исти акредитиви као и при укљученој пријави: издавање токена за синхронизацију, издавање CLI токена за приступ
-  са било којим опсегом, као и прављење API кључа са опсегом `manage`/`admin`, додељивање таквог опсега кључу,
-  регенерисање или приказивање таквог кључа (`requireCredentialForManagementScopedKey()` у
-  `src/lib/api/requireManagementAuth.ts`). Кључеви само за инференцију остају отворени.
-- Лозинка није подешена **и** не постоји променљива окружења `INITIAL_PASSWORD` → режим почетног подешавања дозвољава
-  чаробњака за увод и захтеве са loopback адресе, али захтеви из мреже и даље захтевају акредитиве.
-- Било каква грешка у бази → одбијање (безбедно подразумевано, fail closed).
+- `settings.requireLogin === false` → аутх је глобално онемогућен, осим за увек заштићени ниво (погледајте [Нивои чувања руте](../security/ROUTE_GUARD_TIERS.md) ) и позиве који дају акредитиве које прихвата, а за које су потребни исти акредитиви као код пријављивања: издавање токена за синхронизацију, ковање CLI приступних токена у било ком опсегу и креирање API `admin` `manage` додељује зке кључ, или регенерисање или откривање таквог кључа (`requireCredentialForManagementScopedKey()` у `src/lib/api/requireManagementAuth.ts`). Кључеви само за закључивање остају отворени. Писање заштићене заставице функције (`REQUIRE_API_KEY`, друге безбедносне заставице и SSRF / TLS / МЦП-сцопе / сандбок заставице наведене у [заставицама функција](../reference/FEATURE_FLAGS.md#rest-api) ) и чување поставки PII маскирања (`PUT /api/settings/pii`) такође захтевају акредитив.
+- Није конфигурисана лозинка** и** но `INITIAL_PASSWORD` енв вар → режим покретања дозвољава чаробњака за укључивање и захтеве за повратну петљу, али за изложене мрежне захтеве и даље су потребни акредитиви. Изузетак: писање заштићене заставице функције и чување поставки PII маскирања (`PUT /api/settings/pii`) захтевају акредитив чак и из повратне петље, тако да повратна петља сама по себи није довољна.
+- Било која DB грешка → не успева да се затвори (безбедно по подразумеваној вредности).
 
-Провера клијентских API кључева користи `isRequireApiKeyEnabled()` у `src/shared/utils/featureFlags.ts`,
-а не директно читање `process.env.REQUIRE_API_KEY`. То је важно за распоређене инстанце: укључивање или искључивање
-`REQUIRE_API_KEY` у Dashboard → Feature Flags чува перегазивање у бази и одмах утиче на `/v1/*`, `/v1beta/*`, `/models`,
-`/responses`, `/chat/completions`, `/codex/*` и друге провере клијентског API-ја које користе ову помоћну функцију.
-Ако складиште заставица не може да се прочита, аутентификација клијентског API-ја одбија захтев и тражи кључ.
+Спровођење API кључа клијента користи `isRequireApiKeyEnabled()` у `src/shared/utils/featureFlags.ts`, а не директно `process.env.REQUIRE_API_KEY` читање. Ово је важно за примењене инстанце: пребацивање `REQUIRE_API_KEY` на контролну таблу → Феатуре Флагс чува DB надјачавање и одмах утиче на `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` и друге провере аутентификације клијентског АПИ-ја које деле овај помоћник. Ако складиште обележја не може да се прочита, клијент API аутх се не затвара и захтева кључ.
 
 ## Promena koja narušava kompatibilnost — v3.8.0
 

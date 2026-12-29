@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Badge, Button, Card } from "@/shared/components";
+import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import type {
   CliproxyAccountHealth,
   CliproxyAccountHealthResult,
@@ -53,11 +56,16 @@ function AccountRow({ account }: { account: CliproxyAccountHealth }) {
   );
 }
 
+const ACCOUNTS_API_PATH = "/api/services/cliproxy/accounts";
+
 // Network + parse concerns live outside the component so the load callback only
 // sets state after the await (no synchronous setState reachable from the effect).
-async function fetchAccountHealth(): Promise<CliproxyAccountHealthResult> {
+// `null` means the route guard refused the request as local-only (KEA-9385): the rejection is
+// recorded, so `useLocalOnlyBlocked` flips and the card shows the local-only notice instead.
+async function fetchAccountHealth(): Promise<CliproxyAccountHealthResult | null> {
   try {
-    const response = await fetch("/api/services/cliproxy/accounts", { cache: "no-store" });
+    const response = await fetch(ACCOUNTS_API_PATH, { cache: "no-store" });
+    if (await detectLocalOnlyRejection(response, ACCOUNTS_API_PATH)) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.json();
   } catch {
@@ -66,6 +74,11 @@ async function fetchAccountHealth(): Promise<CliproxyAccountHealthResult> {
 }
 
 export function CliproxyAccountHealthCard() {
+  const localOnly = useLocalOnlyBlocked(ACCOUNTS_API_PATH);
+  return localOnly ? <LocalOnlyNotice /> : <CliproxyAccountHealthPoller />;
+}
+
+function CliproxyAccountHealthPoller() {
   const t = useTranslations("cliproxyHealth");
   const [result, setResult] = useState<CliproxyAccountHealthResult | null>(null);
   const [loading, setLoading] = useState(true);

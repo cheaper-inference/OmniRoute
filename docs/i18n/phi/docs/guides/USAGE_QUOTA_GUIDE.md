@@ -40,29 +40,29 @@ Request ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 ## Ano ang Itinatala
 
-Kumukuha ang service na `usage.ts` ng **usage event** para sa bawat request:
+Nagtatala ang serbisyong `usage.ts` ng isang **kaganapan ng paggamit** para sa bawat kahilingan:
 
-| Field              | Uri     | Source                                                        |
-| ------------------ | ------- | ------------------------------------------------------------- |
-| `id`               | string  | UUID na binubuo sa pagtatala                                  |
-| `apiKeyId`         | string  | Ang API key na nagpasimula sa request                         |
-| `provider`         | string  | Provider ID (openai, anthropic, atbp.)                        |
-| `model`            | string  | Model ID (gpt-5, claude-opus-4-6, atbp.)                      |
-| `comboId`          | string? | Combo ID kung idinaan sa isang combo                          |
-| `promptTokens`     | number  | Mula sa upstream response                                     |
-| `completionTokens` | number  | Mula sa upstream response                                     |
-| `cachedTokens`     | number  | Mga token mula sa cache hit (Anthropic prompt caching, atbp.) |
-| `totalTokens`      | number  | prompt + completion                                           |
-| `costUsd`          | number  | Kinakalkula mula sa data ng presyo                            |
-| `latencyMs`        | number  | Kabuuang tagal ng request mula simula hanggang pagtatapos     |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`    |
-| `errorClass`       | string? | Error class kung status != success                            |
-| `timestamp`        | string  | ISO 8601 UTC                                                  |
-| `metadata`         | object  | Custom na data na inilagay ng plugin                          |
+| Field              | Uri     | Pinagmulan                                                     |
+| ------------------ | ------- | -------------------------------------------------------------- |
+| `id`               | string  | UUID na binubuo sa pagtatala                                   |
+| `apiKeyId`         | string  | Ang API key na nagpasimula ng kahilingan                       |
+| `provider`         | string  | ID ng provider (openai, anthropic, atbp.)                      |
+| `model`            | string  | ID ng modelo (gpt-5, claude-opus-4-6, atbp.)                   |
+| `comboId`          | string? | ID ng combo kung idinaan sa isang combo                        |
+| `promptTokens`     | number  | Mula sa tugon ng upstream                                      |
+| `completionTokens` | number  | Mula sa tugon ng upstream                                      |
+| `cachedTokens`     | number  | Mga token na tumama sa cache (Anthropic prompt caching, atbp.) |
+| `totalTokens`      | number  | prompt + completion                                            |
+| `costUsd`          | number  | Kinakalkula mula sa datos ng pagpepresyo                       |
+| `latencyMs`        | number  | Kabuuang tagal ng kahilingan mula simula hanggang wakas        |
+| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`     |
+| `errorClass`       | string? | Klase ng error kung ang status != success                      |
+| `timestamp`        | string  | ISO 8601 UTC                                                   |
+| `metadata`         | object  | Pasadyang datos na ipinapasok ng plugin                        |
 
 ### Saan Nagmumula ang mga Token
 
-Kinukuha ang mga token mula sa response ng upstream provider sa **response handler**:
+Kinukuha ang mga token mula sa tugon ng upstream provider sa **tagapangasiwa ng tugon**:
 
 ```ts
 // Mula sa open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Para sa mga provider na hindi nagbabalik ng usage (ilang web-cookie provider), **tinatantya** ng OmniRoute ang mga token gamit ang heuristic na `~4 chars per token` (tingnan ang `open-sse/services/autoCombo/pipelineRouter.ts`).
+Para sa mga provider na hindi nagbabalik ng datos ng paggamit (ilang web-cookie provider), **tinatantya** ng OmniRoute ang mga token gamit ang heuristic na `~4 chars per token` (tingnan ang `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Mga Naka-cache na Token
 
 Hiwalay na sinusubaybayan ng OmniRoute ang `cached_tokens` mula sa `prompt_tokens` dahil:
 
-- Naniningil ang Anthropic prompt caching ng mas mababang rate para sa mga naka-cache na token (10% ng karaniwang halaga)
-- Nagbabalik ang ilang provider ng `cache_read_input_tokens` na dapat magkaroon ng ibang presyo
-- Maaaring ipakita ng analytics ang **cache hit rate** = `cached_tokens / prompt_tokens`
+- Mas mababa ang singil ng Anthropic prompt caching para sa mga naka-cache na token (10% ng karaniwang singil)
+- Nagbabalik ang ilang provider ng `cache_read_input_tokens` na dapat presyuhan nang iba
+- Maaaring ipakita ng analytics ang **proporsyon ng pagtama sa cache** = `cached_tokens / prompt_tokens`
+
+### Mga diagnostic ng antas ng pagsulat sa cache
+
+Tinutukoy nang magkahiwalay ng panel ng kalagayan ng prompt-cache sa Analytics dashboard ang mga pagsulat sa cache na may tagal na
+5 minuto at 1 oras na iniulat ng provider. Ang
+`usage.cache_creation.ephemeral_5m_input_tokens` at
+`usage.cache_creation.ephemeral_1h_input_tokens` ng Anthropic ay pinananatili sa pagsasalin ng datos ng paggamit para sa streaming at
+non-streaming at iniimbak kasama ng mga buod ng talaan ng tawag. Hindi idinaragdag sa mga pangkat na iyon
+sa ikalawang pagkakataon ang pinagsamang kabuuan ng mga pagsulat sa cache.
+
+Hindi alam ang antas ng mga tawag na may pinagsamang bilang lamang ng pagsulat, kabilang ang mga mas lumang tala.
+Sa bahagyang pagkakahati-hati, nananatiling hindi alam ang hindi naitalagang natitira; minamarkahan ang mga hindi wasto o
+magkasalungat na bilang sa halip na tahimik na italaga sa isang TTL. Ang mga marker ng
+TTL sa panig ng kahilingan ay hindi katibayan ng isang antas na siningil.
+
+Saklaw lamang ng katumbas-sa-API na pagtatantya ng pagsulat sa panel ang mga antas na iniulat at may presyo, hindi
+ang buong kahilingan. Para sa katutubong pagpepresyo ng modelo ng Claude/Anthropic, gumagamit ito ng 1.25 beses ng
+singil sa input para sa mga pagsulat na may tagal na 5 minuto at dalawang beses ng singil sa input para sa mga pagsulat na may tagal na 1 oras. Ang nawawalang
+presyo ay hindi available, hindi sero. Itinatala ang mga presyo kapag inilolog ang bawat bagong tawag;
+hindi muling pinepresyuhan ang mga makasaysayang tala. Samakatuwid, maaaring magkaroon ang mga subscription account ng
+katumbas-sa-API na pagtatantya nang hindi nagagastos ang halagang iyon bilang aktuwal na salapi o nababawas sa quota ng
+subscription. Hindi nagbabago ang mga kasalukuyang kalkulasyon ng quota, badyet, at eksaktong gastos ayon sa provider.
+
+Ginagamit ng mga diagnostic na ito ang kasalukuyang buod ng kalagayan ng cache na may takdang saklaw at ang pagpapanatili
+ng talaan ng tawag. Hindi nila binabago ang mga default na TTL ng kahilingan, pagruruta, o pagpili ng account.
+Ipinagpaliban ang pagtatala ng TTL na hiniling ng kliyente kumpara sa aktuwal na papalabas na TTL sa hangganan
+ng pagpapadala sa provider; iniuulat ng panel na ito ang mga antas sa resibo, hindi ang aktuwal na papalabas na TTL.
+
+Implementasyon: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts`, at `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,68 +151,68 @@ Para sa mga modelong walang datos ng pagpepresyo, gumagamit ang OmniRoute ng **p
 
 ---
 
-## Pagsasama-sama ayon sa Saklaw ng Petsa
+## Pagsasama-sama ng Hanay ng Petsa
 
-Kinakalkula ng `usageAnalytics.ts` module ang mga widget ng dashboard mula sa raw na datos ng paggamit. Sinusuportahan nito ang 7 saklaw ng oras:
+Kinakalkula ng `usageAnalytics.ts` module ang mga widget ng dashboard mula sa raw na data ng paggamit. Sinusuportahan nito ang 7 mga saklaw ng oras:
 
-| Saklaw   | Panahon                           | Gamit                                               |
-| -------- | --------------------------------- | --------------------------------------------------- |
-| `1d`     | Nakaraang 24 na oras              | Pagtukoy ng biglaang oras-oras na pagtaas ng gastos |
-| `7d`     | Nakaraang 7 araw                  | Lingguhang pagsusuri                                |
-| `30d`    | Nakaraang 30 araw                 | Buwanang pagsingil                                  |
-| `90d`    | Nakaraang 90 araw                 | Kuwarterlyong pagsusuri                             |
-| `ytd`    | Mula Enero 1 ng kasalukuyang taon | Taunang pagsubaybay sa badyet                       |
-| `all`    | Lahat ng panahon                  | Panghabambuhay na mga estadistika                   |
-| `custom` | Simula/wakas na tinukoy ng user   | Mga audit, ad-hoc na query                          |
+| Saklaw   | Bintana                                 | Use case                           |
+| -------- | --------------------------------------- | ---------------------------------- |
+| `1d`     | Huling 24 na oras                       | Oras-oras na cost spike detection  |
+| `7d`     | Huling 7 araw                           | Lingguhang pagsusuri               |
+| `30d`    | Huling 30 araw                          | Buwanang pagsingil                 |
+| `90d`    | Huling 90 araw                          | Quarterly analysis                 |
+| `ytd`    | Mula noong Enero 1 ng kasalukuyang taon | Taunang pagsubaybay sa badyet      |
+| `all`    | Sa lahat ng oras                        | Panghabambuhay na istatistika      |
+| `custom` | start/end na tinukoy ng user            | Mga pag-audit, mga ad-hoc na query |
 
-### Mga Kinakalkulang Widget ng Dashboard
+### Na-compute ang Mga Widget ng Dashboard
 
-Para sa anumang saklaw ng petsa, kinakalkula ng analytics layer ang:
+Para sa anumang hanay ng petsa, kino-compute ng analytics layer ang:
 
-| Widget                               | Paglalarawan                                                       |
-| ------------------------------------ | ------------------------------------------------------------------ |
-| **Mga summary card**                 | Kabuuang request, kabuuang gastos, kabuuang token, success rate    |
-| **Chart ng pang-araw-araw na trend** | Gastos + mga token bawat araw, naka-stack ayon sa modelo           |
-| **Heatmap ng aktibidad**             | Grid ng oras ng araw × araw ng linggo, kulay = bilang ng request   |
-| **Breakdown ayon sa modelo**         | Pie chart ng gastos ayon sa modelo                                 |
-| **Breakdown ayon sa provider**       | Bar chart ng mga request ayon sa provider                          |
-| **Mga nangungunang API key**         | Talahanayan ng nangungunang 10 key ayon sa gastos                  |
-| **Pagsusuri ng error**               | Error rate sa paglipas ng panahon, mga nangungunang klase ng error |
+| Widget                               | Paglalarawan                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| **Mga kard ng buod**                 | Kabuuang mga kahilingan, kabuuang gastos, kabuuang mga token, rate ng tagumpay |
+| **Pang-araw-araw na tsart ng trend** | Gastusin ang mga + token bawat araw, na nakasalansan ayon sa modelo            |
+| **Heatmap ng aktibidad**             | Hour-of-day × day-of-week grid, color = request count                          |
+| **Pagkasira ng modelo**              | Pie chart ng gastos ayon sa modelo                                             |
+| **Pagkasira ng provider**            | Bar chart ng mga kahilingan ng provider                                        |
+| **Nangungunang API key**             | Talaan ng nangungunang 10 key ayon sa halaga                                   |
+| **Pagsusuri ng error**               | Rate ng error sa paglipas ng panahon, nangungunang mga klase ng error          |
 
-### Programmatic na Pag-access
+### Programmatic Access
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // mga tala ng kasaysayan ng paggamit
-  "7d",                 // saklaw ng oras: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // mapa ng koneksyon ng provider (connectionId → pangalan ng account)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // opsyonal: para sa saklaw na "custom"
-    endDate: "2025-06-01",   // opsyonal: para sa saklaw na "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (sentimo)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Pagpapatupad ng Quota
+## Quota Enforcement
 
-Ipinapatupad ang quota para sa bawat API key sa dalawang lugar:
+Per-API-key quota is enforced in two places:
 
-1. **Soft limit** (`quotaWarnAt`): babala sa dashboard kapag lumampas ang paggamit sa threshold
-2. **Hard limit** (`quotaLimit`): tinatanggihan ang request gamit ang HTTP 429 kapag lumampas sa limitasyon
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
 ### Configuration
 
 ```ts
-// Para sa bawat API key
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — magpakita ng babala
-  quotaLimit: 10_00,    // $10.00 — ganap na paghinto
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -192,36 +222,67 @@ await updateApiKey(keyId, {
 ```
 Request ──▶ quotaCheck()
               │
-              ├── Nasa loob ng limitasyon?  ──▶ payagan
+              ├── Within limit?  ──▶ allow
               │
-              └── Lumampas sa limitasyon?  ──▶ 429 Too Many Requests
-                                               na may Retry-After header
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Mga Snapshot ng Quota
+### Quota Snapshots
 
-Iniimbak ng table na `quotaSnapshots` ang **dating estado ng quota** para sa pagsusuri ng trend:
+`quotaSnapshots` mga tindahan ng mesa** makasaysayang estado ng quota** para sa pagsusuri ng trend:
 
-| Field | Paglalarawan |
+| Patlang | Paglalarawan |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Ang key na sinusubaybayan |
-| `window` | "day" | "week" | "month" |
-| `used` | Gastos na nagamit sa window na ito (sentimo) |
-| `limit` | Ang limitasyon (sentimo) |
-| `resetAt` | Kung kailan mare-reset ang window |
-| `createdAt` | Kung kailan ginawa ang snapshot |
+| `apiKeyId` | Sinusubaybayan ang susi |
+| `window` | "araw" | "linggo" | "buwan" |
+| `used` | Gastos na ginamit sa window na ito (cents) |
+| `limit` | Ang limitasyon (cents) |
+| `resetAt` | Kapag nag-reset ang window |
+| `createdAt` | Kapag kinuha ang snapshot |
 
-Kinukuha ang mga snapshot **sa bawat request** na gumagamit ng > 0 na halaga, at ginagamit ang mga ito upang:
+Kinuha ang mga snapshot** sa bawat kahilingan** na gumagamit ng > 0 na gastos, at ginamit upang:
 
 - I-render ang progress bar ng quota sa dashboard
-- Magpakita ng mga chart ng trend ng quota sa loob ng 30 araw
-- Mag-trigger ng mga alert kapag papalapit na sa limitasyon ang paggamit
+- Ipakita ang 30-araw na quota trend chart
+- Mag-trigger ng mga alerto kapag lumalapit sa limitasyon ang paggamit
+
+---
+
+## SenseNova Token Plan quota
+
+Ang balanse ng SenseNova Token Plan ay inilalantad lamang ng SenseNova console, na tinatanggihan ang inference API key. Para mabasa ito, kailangan ng OmniRoute ng refresh token mula sa console login (`signin.sensecore.cn`) na nakaimbak sa koneksyon. Kung walang isa, walang ipapakitang quota para sa koneksyon.
+
+**Aling mga koneksyon:** ang built-in na `sensenova` provider, at ang OpenAI- o Anthropic-compatible na custom na koneksyon na ang `providerSpecificData.baseUrl` host ay `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Pag-iimbak ng token:** walang field ng dashboard para dito. Isulat ito sa pamamagitan ng koneksyon ng provider API, na nangangailangan ng management auth ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) at pinagsasama ang `providerSpecificData` sa mga key na nakaimbak na:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` at `sensenovaAccessToken` ay nakalista sa `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), kaya naka-encrypt ang mga ito sa pahinga at natanggal sa mga tugon ng provider API.
+
+**Ano ang susunod na mangyayari** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Pinapalitan ng quota reader ang refresh token sa `https://signin.sensecore.cn/oauth2/token` para sa isang console access token (mga 3 oras, o ang `expires_in` na ibabalik ng console) at isusulat ang rotated `sensenovaRefreshToken`, `sensenovaAccessToken` at `sensenovaAccessTokenExpiresAt` pabalik sa koneksyon.
+- Pinaikot ng console ang refresh token sa bawat exchange at pinapawalang-bisa ang nauna, kaya huwag iimbak ang parehong token sa dalawang koneksyon o dalawang OmniRoute instance.
+- Ang balanse ay nagmumula sa `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; ang default pool ng account ay iniulat bilang dalawang window, `5h` at `7d`.
+
+---
+
+## OpenAdapter plan quota
+
+Ipinapakita ng mga koneksyon OpenAdapter ang kanilang quota sa plano** Paggamit ng → Provider Limits** , basahin mula sa `https://api.openadapter.in/v1/usage` na may parehong API key bilang chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter ay nag-uulat ng mga porsyento, hindi bilang ng mga kahilingan, para sa apat na window: 5 oras, araw-araw, lingguhan at buwanan. Ang pang-araw-araw na window ay ipinapakita lamang at hindi kailanman inaalis ang isang account mula sa pagruruta. Ang isang koneksyon sa isang custom na base URL sa isa pang host ay nagpapakita ng walang quota, dahil ang susi nito ay hindi kailanman ipinadala sa OpenAdapter.
 
 ---
 
 ## REST API
 
-### Ilista ang mga Record ng Paggamit
+### Listahan ng Mga Tala ng Paggamit
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -272,12 +333,7 @@ Tugon:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Tugon:
 }
 ```
 
-### I-query ang Analytics ng Paggamit
+### Analytics sa Paggamit ng Query
 
-Ina-access ang data ng paggamit sa pamamagitan ng dashboard o mga MCP tool, hindi sa pamamagitan ng mga direktang REST export endpoint. Mga available na analytics:
+Ang data ng paggamit ay ina-access sa pamamagitan ng dashboard o MCP tool, hindi direktang REST export endpoint. Magagamit na analytics:
 
-- **`/api/usage/analytics`** — pinagsama-samang mga metric ng paggamit (ipangkat ayon sa model, provider, key)
-- **`/api/usage/quota`** — kasalukuyang estado ng quota para sa bawat API key
-- **`/api/usage/history`** — mga log ng history ng request
+- **`/api/usage/analytics`** — pinagsama-samang sukatan ng paggamit (pangkat ayon sa modelo, provider, key)
+- **`/api/usage/quota`** — kasalukuyang katayuan ng quota sa bawat API key
+- **`/api/usage/history`** — request history logs
 
 ---
 
-## Mga MCP Tool
+## MCP Tools
 
-Inilalantad ng dalawang MCP tool ang data ng paggamit sa mga agent (tingnan ang `open-sse/mcp-server/tools/`):
+Dalawang MCP tool ang naglalantad ng data ng paggamit sa mga ahente (tingnan `open-sse/mcp-server/tools/`):
 
-| Tool                    | Paglalarawan                                                               |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `omniroute_cost_report` | Bumubuo ng ulat ng gastos para sa bawat key sa isang partikular na panahon |
-| `omniroute_check_quota` | Ibinabalik ang kasalukuyang estado ng quota para sa isang API key          |
+| Tool                    | Paglalarawan                                                             |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `omniroute_cost_report` | Bumubuo ng per-key na ulat sa gastos para sa isang partikular na panahon |
+| `omniroute_check_quota` | Ibinabalik ang kasalukuyang katayuan ng quota para sa isang API key      |
 
-Halimbawa ng invocation ng agent:
+Halimbawa ng panawagan ng ahente:
 
 ```json
 {
@@ -318,34 +374,37 @@ Halimbawa ng invocation ng agent:
 
 ## Pagpapanatili at Paglilinis
 
-Lumalaki ang data ng paggamit nang ~1-10KB bawat kahilingan. Sa malaking saklaw, maaari itong maging makabuluhan.
+Ang data ng paggamit ay lumalaki ~ 1-10KB bawat kahilingan. Sa sukat, ito ay maaaring maging makabuluhan.
 
 ### Mga Setting ng Pagpapanatili
 
-Kino-configure ang pagpapanatili ng kasaysayan ng paggamit sa pamamagitan ng Database Settings sa UI o sa pamamagitan ng `/api/settings/database`.
+Ang pagpapanatili ng kasaysayan ng paggamit ay na-configure sa pamamagitan ng Mga Setting ng Database sa UI o sa pamamagitan ng `/api/settings/database`.
 
-Bilang default, pinapanatili ang kasaysayan ng paggamit sa loob ng **90 araw**.
+Bilang default, ang kasaysayan ng paggamit ay pinapanatili para sa** 90 araw** .
+
+Ang mga snapshot ng quota ng provider ay hiwalay na winalis, na may built-in na cutoff na 90 araw. Pinapalitan ito ng naka-save na halaga:** Quota Snapshots (mga araw)** sa Mga Setting ng Database ay tumatanggap ng 1 hanggang 365, at `retention.quotaSnapshots` sa API ay tumatanggap ng 1 hanggang 3650. Ang anumang pag-save sa pahina ng dashboard na iyon ay nag-iimbak din ng halaga na ipinapakita sa field.
 
 ### Paglilinis
 
-Nililinis ng `src/lib/db/cleanup.ts` ang mga lumang tala:
+Ang mga lumang tala ay nililinis ng `src/lib/db/cleanup.ts`:
 
-- Pinasisimulan ng proseso ng cron sa background
-- Binubura ang mga tala mula sa `usage_history` na mas luma kaysa sa naka-configure na setting ng pagpapanatiling `usageHistory`
+- Na-trigger ng proseso ng background cron
+- Tinatanggal ang mga tala mula sa `usage_history` na mas luma kaysa sa naka-configure na setting ng pagpapanatili `usageHistory`
+- Pinapanatili ang mga hilera ng isang tumatakbong per-key na lingguhang USD na limitasyon o input/output token na limitasyon ay binibilang pa rin, kahit na ang setting ng pagpapanatili ay mas maikli kaysa sa window ng limitasyong iyon
 
-### Pagtatantya ng Storage
+### Pagtatantya ng Imbakan
 
-| Bilis ng kahilingan     | Storage sa 30 araw | Storage sa 90 araw |
-| ----------------------- | ------------------ | ------------------ |
-| 100 kahilingan/araw     | ~3MB               | ~9MB               |
-| 1,000 kahilingan/araw   | ~30MB              | ~90MB              |
-| 10,000 kahilingan/araw  | ~300MB             | ~900MB             |
-| 100,000 kahilingan/araw | ~3GB               | ~9GB               |
+| Rate ng kahilingan | 30-araw na imbakan | 90-araw na imbakan |
+| ------------------ | ------------------ | ------------------ |
+| 100 req/day        | ~ 3MB              | ~ 9MB              |
+| 1,000 req/day      | ~ 30MB             | ~ 90MB             |
+| 10,000 req/day     | ~ 300MB            | ~ 900MB            |
+| 100,000 req/day    | ~ 3GB              | ~ 9GB              |
 
 Para sa napakataas na trapiko, isaalang-alang ang:
 
-- Pagbabawas ng panahon ng pagpapanatili sa pamamagitan ng Database Settings
-- Paggamit ng `aggregated_metrics` sa halip na mga raw na tala (para lamang sa analytics)
+- Pagbabawas ng panahon ng pagpapanatili sa pamamagitan ng Mga Setting ng Database
+- Paggamit ng `aggregated_metrics` sa halip na mga hilaw na talaan (para lang sa analytics)
 
 ---
 
@@ -354,29 +413,29 @@ Para sa napakataas na trapiko, isaalang-alang ang:
 ### 1. Gamitin ang Tamang Modelo
 
 ```bash
-# Mabilisang sagot — gumamit ng mura + mabilis
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Komplikadong gawain — gumamit ng kalidad
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. I-enable ang Caching
+### 2. Paganahin ang Caching
 
-Nakakatipid ang Anthropic prompt caching ng **90% sa paulit-ulit na konteksto**:
+Sine-save ng Anthropic prompt caching** 90% sa paulit-ulit na konteksto** :
 
 ```ts
-// Awtomatiko ang caching — isama lamang ang parehong malaking system prompt
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Awtomatikong ika-cache
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Gumamit ng Compression
 
-Nakakatipid ang RTK + Caveman compression ng **15-95% sa mga session na maraming tool**:
+RTK + Caveman compression nakakatipid** 15-95% sa mga session na mabigat sa tool** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Magtakda ng Quota Bawat Key
+### 4. Itakda ang Bawat-Susing Quota
 
-Palaging itakda ang `quotaLimit` upang maiwasan ang hindi makontrol na gastos:
+Palaging itakda `quotaLimit` upang maiwasan ang mga gastos sa pagtakbo:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/buwan na limitasyon
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. I-audit ang mga Nangungunang Gumagamit
+### 5. I-audit ang Mga Nangungunang Konsyumer
 
-Gamitin ang dashboard o ang **`/api/usage/analytics`** upang pagpangkatin ayon sa API key at pagsunud-sunurin ayon sa gastos:
+Gamitin ang dashboard o**`/api/usage/analytics`** sa pangkat ayon sa API key at pagbukud-bukurin ayon sa gastos:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -409,28 +468,28 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "Mas mataas ang gastos kaysa sa inaasahan"
 
-1. Tingnan ang **`/api/usage/analytics?groupBy=model`** — hanapin ang mahal na modelo
-2. Tingnan ang **`/api/usage/analytics?groupBy=apiKey`** — hanapin ang malakas gumamit
-3. Tiyaking napapanahon ang data ng pagpepresyo: `POST /api/pricing/sync`
+1. Suriin**`/api/usage/analytics?groupBy=model`** — hanapin ang mamahaling modelo
+2. Suriin**`/api/usage/analytics?groupBy=apiKey`** — hanapin ang mabigat na mamimili
+3. I-verify na napapanahon ang data ng pagpepresyo: `POST /api/pricing/sync`
 
-### "May mga nawawalang tala"
+### "Nawawala ang mga rekord"
 
-- Tingnan ang mga setting ng pagpapanatili ng DB sa Dashboard → Database → Cleanup — binubura ng pana-panahong gawain sa paglilinis ang mga lumang tala (`src/lib/db/cleanup.ts`)
-- Suriin kung may mga error sa `src/lib/db/usage*.ts` — nila-log ang mga pagkabigo sa pagsusulat sa DB ngunit hindi ipinapakita
-- Tiyaking talagang nakarating ang kahilingan sa `chatCore` — suriin ang combo routing
+- Suriin ang mga setting ng pagpapanatili DB sa ilalim ng Dashboard → Database → Cleanup — lumang mga tala ay tinatanggal ng panaka-nakang gawain sa paglilinis (`src/lib/db/cleanup.ts`)
+- Suriin kung may mga error sa `src/lib/db/usage*.ts` — DB write failures ay naka-log ngunit hindi lumalabas
+- I-verify na aktwal na naabot ng kahilingan ang `chatCore` — check combo routing
 
-### "Hindi naipapatupad ang quota"
+### "Hindi nagpapatupad ng quota"
 
-- Tingnan ang setting na `quotaLimit` ng key
-- Tiyaking tama ang pagkakatakda sa `quotaWindow`
-- Hanapin ang mga tala ng `quotaSnapshots` — dapat malikha ang mga ito sa bawat kahilingan
+- Suriin ang setting ng `quotaLimit` ng susi
+- I-verify na tama `quotaWindow`
+- Maghanap ng mga tala ng `quotaSnapshots` — na dapat nilang gawin sa bawat kahilingan
 
 ---
 
-## Tingnan Din
+## Tingnan din
 
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema para sa mga talahanayan ng paggamit
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — mga env var para sa pag-sync ng pagpepresyo
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Paano binabawasan ng `auto/fast`, `auto/cheap` ang gastos
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Kumpletong sanggunian para sa `/api/usage/*`
-- Source: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Paano `auto/fast`, `auto/cheap` bawasan ang gastos
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Buong `/api/usage/*` reference
+- Pinagmulan: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

@@ -4,11 +4,9 @@
 
 ---
 
-> **Patiesības avots:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Pēdējoreiz atjaunināts:** 2026-09-02 — v3.8.51
-> **Mērķauditorija:** Inženieri, kuri uztur pakalpojumu sniedzējiem specifiskas maskēšanās integrācijas.
+> **Patiesības avots:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Auditorija:** Inženieri, kas uztur pakalpojumu sniedzējam specifiskas slepenas integrācijas.
 
-OmniRoute integrējas ar pakalpojumu sniedzējiem, kuru perifērijas sistēmas aktīvi veido neoficiālo klientu pirkstu nospiedumus (TLS JA3/JA4, galveņu secība, JSON pamatteksta forma, integritātes marķieri). Šajā lapā ir dokumentētas OmniRoute nodrošinātās maskēšanās saskarnes un to ieviešanas vietas.
+OmniRoute integrējas ar pakalpojumu sniedzējiem, kuru malas aktīvi ņem pirkstu nospiedumus no neoficiāliem klientiem (TLS JA3/JA4, galvenes pasūtīšana, JSON ķermeņa forma, integritātes marķieri). Šajā lapā ir dokumentētas OmniRoute atklātās slepenās virsmas un to ieviešanas vieta.
 
 ## Juridisks un ētisks paziņojums
 
@@ -73,103 +71,152 @@ izmantojot nepārprotami autorizētu reālu kontu.
 
 ---
 
-## Claude Code maskēšanās komplekts
+## Claude Code Stealth Bundle
 
-Kad `cliCompatMode` ir ieslēgts, OmniRoute pārveido izejošos Claude pieprasījumus tā, lai tie nebūtu atšķirami no `claude-cli` datplūsmas. Kopā darbojas trīs moduļi:
+Kad `cliCompatMode` ir ieslēgts, OmniRoute pārveido izejošos Claude pieprasījumus, lai tos nevarētu atšķirt no `claude-cli` trafika. Trīs moduļi sadarbojas:
 
 ### `claudeCodeFingerprint.ts`
 
-Aprēķina 3 rakstzīmju `cc_version` digitālnospiedumu, kas iegults norēķinu galvenē:
+Aprēķina 3 rakstzīmju `cc_version` pirksta nospiedumu, kas iegults norēķinu galvenē:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (iekodēts; atbilst oficiālajam klientam)
-- Ievaddati: pirmā lietotāja ziņojuma teksta rakstzīmes ar indeksu 4, 7 un 20 + versijas virkne
-- Izvaddati: 3 rakstzīmju heksadecimāls prefikss
+- `FINGERPRINT_SALT = "59cf53e54c78"` (cietais kods; atbilst oficiālajam klientam)
+- Ievades: rakstzīmes indeksā 4, 7, 20 no pirmā lietotāja ziņojuma teksta + versijas virknes
+- Izvade: 3 zīmju hex prefikss
 
-### `claudeCodeCCH.ts` (klienta satura jaucējvērtība)
+### `claudeCodeCCH.ts` (klienta satura jaukšana)
 
-Servera puses integritātes pārbaude, ko oficiālais Claude Code CLI aprēķina, izmantojot Bun/Zig. OmniRoute to atkārtoti implementē ar `xxhash-wasm`:
+Servera puses integritātes pārbaude oficiālā Claude koda CLI aprēķina, izmantojot Bun/Zig. OmniRoute reimplements ar `xxhash-wasm`:
 
-1. Serializē pamattekstu ar `cch=00000;` vietturi
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Ar nullēm papildināta 5 rakstzīmju heksadecimāla vērtība ar mazajiem burtiem
-4. Aizstāj `cch=00000;` ar aprēķināto marķieri
+1. Serializēt korpusu ar `cch=00000;` vietturi
+2. Izveidojiet jaucējskatu, izmantojot divus vienkārša teksta aizstāšanas veidus šādā secībā (`hashView()`):
+   - katra `/"model":"[^"]*"/g` atbilstība kļūst `"model":""` — atbilstība apstājas pie pirmā `"`, tāpēc vērtība ar atslēgtu pēdiņu (`"model":"a\"b"`) tiek iztukšota tikai līdz šim pēdiņai, kā to dara klients.
+   - katra `/"max_tokens":\d+,|,?"max_tokens":\d+/g` atbilstība tiek noņemta — tikai skaitliskās vērtības jebkurā dziļumā
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulle polsterēts 5 rakstzīmju mazie sešstūra burti
+5. Aizstāt `cch=00000;` ar aprēķināto marķieri
 
 Konstantes:
 
-- Sēkla: `0x6e52736ac806831e`
-- Šablons: `/\bcch=([0-9a-f]{5});/`
+- Sēkla: `0x4d659218e32a3268` (atbilst Claude koda 2.1.252 un 2.1.322 cilpas tvērumiem)
+- Raksts: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Ievieto Unicode **nulles platuma savienotāju** (`U+200D`) pēc „sensitīvu” klientu nosaukumu pirmās rakstzīmes, lai augšupstraumes filtri nevarētu tos atrast ar grep. Noklusējuma vārdu saraksts:
+Ievieto unikodu** nulles platuma galdnieks** (`U+200D`) pēc "sensitīvo" klientu nosaukumu pirmās rakstzīmes, tāpēc augšupējie filtri nevar tos atpazīt. Noklusējuma vārdu saraksts:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Tiek lietots: `system` blokiem, visam `messages[].content` saturam un `tools[].description` / `tools[].function.description`. Operators var to mainīt, izmantojot `setSensitiveWords()`.
+Attiecas uz: `system` blokiem, visiem `messages[].content` un `tools[].description` / `tools[].function.description`. Operatora ignorējams, izmantojot `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` nodrošinātāji
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` pakalpojumu sniedzēji
 
-Trešo pušu Anthropic relejiem, kas pieņem tikai „īstu Claude Code” datplūsmu:
+Trešās puses Anthropic relejiem, kas pieņem tikai "īstu Claude koda" trafiku:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pēc noklusējuma
-- Katram savienojumam paredzētais slēdzis „Iespējot redact-thinking beta versiju” pievieno `redact-thinking-2026-02-12`, ja CC Compatible augšupstraumei ir īpaši nepieciešamas rediģētas domāšanas plūsmas
-- Katram savienojumam paredzētais slēdzis „Iespējot apkopotās domāšanas attēlošanu” saglabā `providerSpecificData.requestDefaults.summarizeThinking` un pievieno `display: "summarized"` CC Compatible domāšanas pieprasījumiem, kuriem vēl nav iestatīts attēlošanas režīms
+- Katram savienojumam paredzētais pārslēgs “Iespējot rediģēšanas domāšanas beta versiju” pievieno `redact-thinking-2026-02-12`, ja CC saderīgam augšpus ir īpaši nepieciešamas rediģētas domāšanas straumes.
+- Katram savienojumam paredzētais pārslēgs "Iespējot apkopoto domāšanas displeju" saglabā `providerSpecificData.requestDefaults.summarizeThinking` un pievieno `display: "summarized"` CC Saderīgi domāšanas pieprasījumi, kuriem vēl nav iestatīts displeja režīms.
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x saime)
 - Noklusējuma ceļš: `/v1/messages?beta=true`
 
-Saistītie moduļi tajā pašā komplektā:
+Māsas moduļi tajā pašā komplektā:
 
-- `claudeCodeConstraints.ts` — temperatūras un kešatmiņas kontroles noteikumi
-- `claudeCodeToolRemapper.ts` — rīku nosaukumu pārkartēšana
-- `claudeCodeExtraRemap.ts` — papildu lietderīgās slodzes normalizēšana
+- `claudeCodeConstraints.ts` — temperatūra + kešatmiņas kontroles noteikumi
+- `claudeCodeToolRemapper.ts` — rīka nosaukuma pārkartošana
+- `claudeCodeExtraRemap.ts` — papildu kravnesības normalizācija
 
 ---
 
-## Antigravity maskēšanās
+## Antigravity Stealth
 
-Antigravity pieprasījumi saglabā izsaucēja tekstu baitu pa baitam. OmniRoute uzvednēs neievieto nulles platuma rakstzīmes un nepārdēvē/neievieto rīkus, lai atdarinātu IDE klientu.
+Antigravity pieprasījumi saglabāt zvanītāja tekstu pa baitam. OmniRoute neievieto nulles platuma rakstzīmes uzvednēs vai rename/inject rīkos, lai atdarinātu IDE klientu.
 
 ### `antigravityHeaderScrub.ts`
 
-Pirms pārsūtīšanas noņem Stainless SDK marķierus (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Sloksnes nerūsējošā tērauda SDK marķierus (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) pirms pārsūtīšanas.
 
-### ⚠️ Risks: `ANTIGRAVITY_CREDITS=always` (īpaši augsts konta bloķēšanas risks)
+### ⚠️ risks: `ANTIGRAVITY_CREDITS=always` (konta aizlieguma karstais punkts)
 
-`ANTIGRAVITY_CREDITS=always` (to izmanto `open-sse/executors/antigravity.ts`) novirza **katru** pieprasījumu caur Antigravity AI Credit Overage mehānismu (maksas Google kredīti), nevis ļauj Google bezmaksas līmeņa kvotai ierobežot pieprasījumus. Tas ir dokumentēts kā funkcija, taču tas ir **visbiežākais mūsu redzētais ziņojumu iemesls par pakalpojuma noteikumu pārkāpumiem** — vairāki Google Ultra konti pēc dažu stundu darbības ar `=always` ir bloķēti ar `403 / "service disabled for ToS violation" / insufficient_quota`.
+`ANTIGRAVITY_CREDITS=always` (patērē `open-sse/executors/antigravity.ts`) maršruti** katru** pieprasiet, izmantojot Antigravity AI Credit Overages (apmaksātos Google kredītus), nevis ļaujiet Google brīvā līmeņa kvotu vārtiem. Tas ir dokumentēts kā iezīme, bet tā ir** vienīgais izplatītākais pakalpojumu sniegšanas noteikumu pārkāpumu ziņojums, ko mēs redzam** — vairāki Google Ultra konti ir aizliegti lietotnē `403 / "service disabled for ToS violation" / insufficient_quota` pēc tam, kad dažas stundas tika darbinātas ar `=always`.
 
-Ierobežojumus piemēro **Google pusē**, un OmniRoute to nevar novērst. Vides mainīgā nosaukums un esošā dokumentācija rada iespaidu, ka šo iestatījumu var droši ieslēgt; tā nav.
+Ir ieslēgta izpilde**Google pusē** , nekas OmniRoute nevar novērst. env var nosaukums un esošie dokumenti liek tam izklausīties kā drošai pārslēgšanai; tā nav.
 
-**Kāpēc tas aktivizē ļaunprātīgas izmantošanas noteikšanu agresīvāk nekā tikai bezmaksas līmeņa izmantošana:**
+**Kāpēc tādējādi ļaunprātīgas izmantošanas noteikšana tiek veikta daudz agresīvāk nekā tikai brīvā līmeņa lietojums:**
 
-- Ilgstoši automatizēti tēriņi vienā Google kontā tiek atzīmēti citādi nekā bezmaksas līmeņa izmantošana, kas sasniedz kvotu un apstājas.
-- Kredītu pārtēriņam nav ātruma ierobežojuma, tādēļ nepareizi konfigurēts klients dažu minūšu laikā var iztērēt vairākus simtus USD un izskatīties pēc API atslēgu tālākpārdošanas vai robotizētas datplūsmas.
-- Ja vairāki OmniRoute lietotāji paralēli izmanto pārtēriņa kredītus no vienas ārējās IP adreses, tas pastiprina signālu.
+- Ilgstoši automatizēti tēriņi vienā Google kontā tiek atzīmēti citādi nekā bezmaksas trāpījumi-kvota un apstāšanās.
+- Kredīta pārsniegumam nav likmes griestu, tāpēc nepareizi konfigurēts klients dažu minūšu laikā var sadedzināt vairākus simtus USD un izskatīties kā API atslēgas tālākpārdošana vai robotprogrammatūra.
+- Vairāki OmniRoute lietotāji, kas paralēli saņem pārsnieguma kredītus no viena un tā paša ārējā IP savieno signālu.
 
-**Ieteicamā pieeja:**
+**Ieteicamā poza:**
 
-1. Saglabājiet noklusējuma iestatījumu `ANTIGRAVITY_CREDITS=off`, ja vien operators nepārprotami nepiekrīt maksas kredītu un konta ierobežošanas riskam. `retry` vispirms nosūta parasto pieprasījumu un pēc atbilstošas kvotas kļūdas 429 ievieto kredītus ne vairāk kā vienu reizi; `always` ievieto kredītus jau pirmajā pieprasījumā.
-2. **Sadaliet slodzi starp nodrošinātājiem, izmantojot Auto-Combo** (`model: "auto"` vai `kr/glm/etc`-combo), nevis pārslogojiet vienu Antigravity kontu.
-3. **Iestatiet katram savienojumam RPM ierobežojumus** Antigravity nodrošinātāja rediģēšanas lapā (Informācijas panelis → Nodrošinātāji → Antigravity → savienojums → ātruma ierobežojums). 30–60 RPM ir pamatota ilgstošas lietošanas augšējā robeža.
-4. **Izmantojiet stabilu, operatora kontrolētu augšupstraumes tīklu** un izvairieties no viena konta koplietošanas starp savstarpēji nesaistītiem lietotājiem vai darba slodzēm.
-5. **Ja konts ir bloķēts**: iesniedziet apelāciju vietnē `support.google.com` → „Atjaunot piekļuvi Workspace/kontam”, pievienojot precīzu Google nosūtīto `quota_exceeded` / `service disabled` atbildes pamattekstu. Atjaunošana netiek garantēta.
+1. Saglabājiet noklusējuma `ANTIGRAVITY_CREDITS=off` ja vien operators nepārprotami neuzņemas apmaksāta kredīta un konta izpildes risku. `retry` vispirms nosūta parasto pieprasījumu un ievada kredītus ne vairāk kā vienu reizi pēc atbilstošās kvotas 429; `always` ievada kredītus pēc pirmā pieprasījuma.
+2. **Izplatiet slodzi starp pakalpojumu sniedzējiem, izmantojot automātisko kombināciju** (`model: "auto"` vai `kr/glm/etc` -combo), tā vietā, lai piesātinātu vienu Antigravity kontu.
+3. **Iestatiet katra savienojuma RPM ierobežojumus** Antigravity nodrošinātāja rediģēšanas lapā (Informācijas panelis → Providers → Antigravity → savienojuma → ātruma ierobežojums). 30–60 RPM ir aizsargājama augšējā robeža ilgstošai lietošanai.
+4. **Izmantojiet stabilu, operatora kontrolētu augšupējo tīklu** un izvairieties no viena konta koplietošanas ar nesaistītiem lietotājiem vai darba slodzēm.
+5. **Ja aizliegts** : apelācija, izmantojot `support.google.com` → “Atjaunot Workspace/Account piekļuvi”, norādot precīzu nosūtīto `quota_exceeded` / `service disabled` atbildes pamattekstu Google. Atjaunošana netiek garantēta.
 
-Vides atsauces dokumentācijā ir aprakstīta katra kredītu režīma ietekme uz kontu un izdevumiem.
+Vides atsauce dokumentē katra kredītu režīma konta un tēriņu ietekmi.
 
-Saskares punkti:
+#### Ne tikai `=always`: Antigravity OAuth maršrutēšana kopumā
 
-- `open-sse/executors/antigravity.ts` — nolasa `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — akreditācijas datu savienošana
-- Sākotnējais incidenta ziņojums: diskusija [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Apturēšana attiecas ne tikai uz kredīta pārsniegšanu. 2026. gada novembra pārskatos (#19223, #19266) ir aprakstīti vairāki Google konti, kuru darbība ir apturēta maršrutēšanas laikā, izmantojot `antigravity` un `agy` (Antigravity CLI) pakalpojumu sniedzējus ar:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Abi pakalpojumu sniedzēji veic autentifikāciju, izmantojot Antigravity produkta OAuth sesiju, par ko pirms savienojuma pievienošanas brīdina informācijas paneļa riska paziņojums (“Šis pakalpojumu sniedzējs izmanto jūsu oficiālo produktu session/OAuth, kas nav autorizēts proxy/router lietošanai”). Neviens no iepriekš minētajiem ieteikumiem nepadara šo lietošanu atļautu; tie tikai samazina viena konta datplūsmu.
+
+**Autorizētas API saskarnes Gemini modeļiem.** Google piedāvā programmatisku piekļuvi Gemini, izmantojot savu APIs, ko OmniRoute atbalsta kā parastu API atslēgas nodrošinātāju:
+
+| Pakalpojumu sniedzēja ID | Informācijas paneļa nosaukums | Akreditācijas dati                                                                       |
+| ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `gemini`                 | Gemini (Google AI Studio)     | Gemini API atslēga no Google AI Studio (pieejams bezmaksas līmenis)                      |
+| `vertex`                 | Virsotne AI                   | Pakalpojuma konts JSON, OAuth piekļuves pilnvara vai Vertex Express API atslēga (Gemini) |
+
+Šie pakalpojumu sniedzēji izmanto akreditācijas datu Google problēmas, lai piekļūtu API, atšķirībā no Antigravity produkta sesijas. Tie nepadara katru lietošanas veidu atbilstošu vai nenovērš izpildes risku: uz katru attiecas savi noteikumi, kas operatoram ir jāpārbauda, lai tos izmantotu. Piemēram, [Gemini API papildu pakalpojumu sniegšanas noteikumi](https://ai.google.dev/gemini-api/terms) atļauj tikai maksas pakalpojumus, ja API klienti ir pieejami lietotājiem Eiropas Ekonomikas zonā, Šveicē vai Apvienotajā Karalistē, un saturu, kas nosūtīts uz Bezmaksas pakalpojumiem, var izmantot, lai uzlabotu Google produktus. Tā vietā uz Vertex AI attiecas Google Cloud noteikumi ( [Pakalpojuma specifiskie noteikumi](https://cloud.google.com/terms/service-terms) ). Cenu noteikšana un kvotas atbilst šiem API noteikumiem, nevis Antigravity abonementam.
+
+Operatoriem, kuri vēlas izvairīties no iepriekš aprakstītās Antigravity apturēšanas, Gemini datplūsma ir jānovirza caur kādu no šiem pakalpojumu sniedzējiem, nevis `antigravity` / `agy`, pēc tam, kad ir pārbaudīts, vai to lietojums atbilst pakalpojumu sniedzēja noteikumiem.
+
+Pieskāriena punkti:
+
+- `open-sse/executors/antigravity.ts` — skan `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — akreditācijas santehnika
+- Sākotnējais incidenta ziņojums: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Papildaprīkojums Go TLS blakusvāģis `cli` profilam
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` līdzekļa karodziņš (noklusējuma `false`) nosūta `antigravity` un `agy` nodrošinātāju `cli` klienta profila izejošos HTTP pieprasījumus, izmantojot nelielu Go palīgu, tāpēc TLS rokasspiediens un HTTP/1.1 ietvars nāk no Go standarta bibliotēkas, tāpat kā pašam Antigravity CLI. Citi klientu profili un citi pakalpojumu sniedzēji to nekad neizmanto. Tas tiek piegādāts #21477 kā izvēles transports (atbalsta pārskats: #22565), un tas nemaina iepriekš norādītās konta riska piezīmes.
+
+**Atbalstītās vides**
+
+- Palīgs ir atsevišķs binārs, kas izveidots no `open-sse/native/antigravity-go-tls/` ar Go 1.22 vai jaunāku versiju, kas paredzēts būvēšanas saimniekdatora platformai, ja tas ir Linux, macOS vai Windows uz x64 vai arm64. `npm run build` to izveido, kad `go` ir PATH, un kopē to atsevišķā komplektā; bez Go, būve reģistrē `Antigravity Go TLS sidecar skipped` un turpinās. Avota kasē `npm run build:native:antigravity-go-tls` to izveido vietā.
+- Startēšanas laikā OmniRoute meklē `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` uz Windows) zem lietotnes saknes: projekta saknes, kas iestatīta `next.config.mjs`, vai `server.js` direktoriju atsevišķajā būvniecībā.
+- Attēli, kas izveidoti no krātuves `Dockerfile` nesatur palīgu, jo veidošanas posmā nav Go rīkķēdes. Tur karogam nav nekādas ietekmes.
+
+**Zināmi ierobežojumi**
+
+- Palīgs tiek palaists tikai tad, kad tiek palaists serveris, tāpēc karoga ieslēgšanai ir nepieciešama restartēšana.
+- Ja trūkst binārā faila, tas netiek ziņots par gatavību 5 sekunžu laikā vai tiek iziets vēlāk, pieprasījumi izmanto standarta `fetch` ceļu. OmniRoute nerestartē palīgu, kamēr nav restartēts serveris.
+- Pieprasījumā tiek izmantots arī standarta `fetch` ceļš, ja tas iet caur releja starpniekserveri vai starpniekserveri, kura shēma nav `http`, `https`, `socks5` vai `socks5h`, ja tā pamatteksts ir straume vai `FormData` vai ja tam ir nepieciešams pielāgots dispečers vai DNS piespraušana.
+- Pieprasījums tiek atgriezts uz standarta `fetch` ceļu, ja tas nekad nav sasniedzis palīgu vai kad palīgs ziņo par kļūdu, kas liecina, ka nekas nav nosūtīts augšup: savienojums atteikts, resursdators nav atrasts, noraidīts TLS sertifikāts, nederīgs starpniekservera iestatījums vai pieprasījuma metadati, kurus tas nevar nolasīt. Pieprasījums, ko zvanītājs ir atcēlis, galamērķis ir bloķēts izejošo aizsargu, un pieprasījuma pāradresācija nepieļauj, ka tā vietā neizdodas. Pēc jebkuras citas kļūdas, ieskaitot taimautu, tiek atkārtoti mēģināts veikt tikai `GET`, `HEAD` un `OPTIONS` pieprasījumus; jebkurš cits pieprasījums, piemēram, tērzēšana `POST`, neizdodas, nevis tiek nosūtīts divreiz.
+- Palīgs klausās tikai `127.0.0.1`, portā, ko OS piešķir, un pieņem tikai pieprasījumus, kas satur OmniRoute marķieri, kas tam tiek nosūtīts startēšanas laikā.
+
+Pieskāriena punkti:
+
+- `open-sse/utils/antigravityGoFetch.ts` — kuri pieprasījumi izmanto palīgu un atkāpšanās noteikumus
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binārā uzmeklēšana un palaišana
+- `scripts/build/build-antigravity-go-tls.mjs` — izvēles būvējums
 
 ---
 
@@ -242,14 +289,16 @@ Visiem MITM galapunktiem ir nepieciešama pārvaldības autentifikācija (`requi
 
 | Mainīgs             | Noklusējums                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(atiestatīts; skatiet piezīmi zemāk)_        |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Patērē `open-sse/executors/base.ts::buildHeaders()`, izmantojot dinamisko meklēšanu.** Sasitiet tos, kad pakalpojumu sniedzēji izlaiž jaunas CLI versijas** — novecojušas UA virknes tiek noraidītas kā novecojuši klienti.
+
+Kiro veido savu identitāti `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId ir konta identifikatora jaucējvārds) un lieto `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` tikai tad, ja tā nosauc Kiro IDE versiju, kas ir jaunāka par tapu. Lai ievērotu Kiro versijas grīdas nelīdzenumu, tā vietā iestatiet `KIRO_IDE_VERSION`.
 
 ## CLI saderības režīma slēdži (`.env.example` 13. sadaļa)
 

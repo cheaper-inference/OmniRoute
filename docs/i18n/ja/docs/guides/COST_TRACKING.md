@@ -57,7 +57,7 @@ OmniRoute は、トークン数にモデルの料金レートを掛けること�
 | `PRICING_SYNC_INTERVAL` | `86400`    | 同期間隔 (秒単位) (毎日)。                                             |
 | `PRICING_SYNC_SOURCES`  | `litellm`  | この同期のみのソース選択。現在、 `litellm`のみがサポートされています。 |
 
-**models.dev の同期**LiteLLM同期とは別のものであり、デフォルトでも無効になっています。設定 (models.dev 同期) で有効にするか、次の変数を使用します。
+**models.dev の同期**LiteLLM同期とは別のものであり、これもデフォルトでは無効になっています。設定 (models.dev 同期) で有効にするか、次の変数を使用します。
 
 | 環境変数                   | デフォルト | 目的                                                                                                                                                   |
 | -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -82,7 +82,7 @@ OmniRoute は、トークン数にモデルの料金レートを掛けること�
 
 ### 支出の記録方法
 
-- リクエストごとのコストは応答後に計算され、ファイア アンド フォーゲットが記録されるため、クライアントに遅延が追加されることはありません。共有クォータの消費は、 [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts)を介して次のイベント ループ ティックでスケジュールされます。
+- リクエストごとのコストはリクエストの完了時に計算されます。共有クォータの消費は、 [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts)を介して次のイベント ループ ティックでスケジュールされます。
 - API キーの使用量は、 [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts)によってバッチでバッファリングおよびフラッシュされます (デフォルトのフラッシュ間隔は 60 秒、エントリ バッファーは 1,000 件)。以下を介して調整可能:
 
   | 環境変数                            | デフォルト | 目的                                                     |
@@ -90,7 +90,29 @@ OmniRoute は、トークン数にモデルの料金レートを掛けること�
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`    | フラッシュ間隔 (ミリ秒単位)。                            |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`     | フラッシュする前にバッファリングされるエントリの最大数。 |
 
-ダッシュボードのコストの数値は次のとおりです。**ない**保存されている行ごとの金額—から読み取り、分析エンドポイントが実行されるたびに、トークン数と現在の価格表からオンザフライで再計算されます。つまり、間違った価格を修正 (および再同期) すると、過去のコスト見積もりが遡って更新されます。
+コストでは、プロバイダーが報告した正確な料金 (`provider_cost_usd`)、次にカタログ価格のリクエスト スナップショット (`calculated_cost_usd`)、そして現在のカタログからのトークンの再価格が優先されます。保存されたコストは、トークン数によって再度請求されることはありません。従来のトークンのみの行は、カタログ価格が変更されると引き続き変更されます。
+
+### OCRと埋め込み
+
+- 成功した`/v1/ocr`リクエストは、リクエストされたページ範囲や返されたページ オブジェクトの数ではなく、アップストリーム`usage_info.pages_processed`を使用します。推定値はページ× `ocr_cost_per_page` (絶対USD/page、**ない**USD/million)。
+- ドキュメントまたは境界ボックスの注釈を含むリクエストには、別の`ocr_cost_per_annotated_page`料金が必要です。それがなければコストは不明のままです。通常のOCR料金は黙って置き換えられるわけではありません。
+- LiteLLM sync は、そのアップストリーム`annotation_cost_per_page`フィールドを`ocr_cost_per_annotated_page`にマップし、絶対USD/page値と注釈のみのエントリ (明示的なゼロを含む) を保持します。指定された正規フィールドが優先されます。無効なエイリアス値は無視されます。ユーザー価格の上書きは、通常の優先順位を維持します。 [LiteLLMのOCR価格設定キーを](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking)参照してください。
+- OCR使用量には、ページ数、単価、計算されたUSDコスト、 APIキー、および選択された接続が保存されます。ページがトークンとして表現されることはありません。通話ログには、ドキュメントURLs、 PDFバイト、または抽出されたテキストではなく、請求メタデータが含まれます。
+- 成功した`/v1/embeddings`リクエストは、同じミリ秒内に完了した個別のバッチを含む、物理バッチごとに 1 つの使用量行を記録します。プロバイダーが報告した料金は、トークンの見積もりよりも優先されます。コンボ ラッパーには料金はかかりません。
+- 使用履歴、コスト分析、 provider/accountウィンドウ、API キーの使用制限、リクエストコスト台帳、および毎日の使用量ロールアップには、これらの料金が含まれます。ログなしキーは、ソース テキストを保持せずに数値アカウンティングを保持します。
+- 使用量や料金が不足している場合は、**未知**無料ではありません: 応答コスト ヘッダーが省略され、既存の価格未定の使用ポリシーが限定されたAPIキーに適用されます。明示的に設定されたゼロ レートは、有効なゼロコスト使用法のままです。
+
+これはフォワードのみの会計です。使用履歴が書き込まれなかった古いOCR/embeddingコールは、この移行から再構築できません。カタログの見積もりはUSD見積もりであり、請求書ではなく、通貨換算、税金、割引は含まれません。
+
+### スピーチと画像
+
+- `/v1/audio/transcriptions`、 `/v1/audio/speech`およびイメージ生成の試みが成功すると、数値計算が共有されます。直接呼び出しとコンボ呼び出しでは、呼び出し元のAPIキーと選択された接続が伝えられます。コンボ ラッパーは 2 番目の借方を追加することはありません。
+- プロバイダーが報告したUSD 、明示的なゼロ料金を含むカタログ見積もりよりも有利です。 OpenRouterのJSON `usage.cost`は`cost_usd`に正規化されます。それ以外の場合、測定されたトークンはトークン価格を使用し、トランスクリプション秒数は秒あたりの価格を使用し、音声入力は Unicode 文字数を使用し、定額イメージは要求された`n`ではなく実際に返された数値を使用します。
+- バイナリOpenRouter TTSはJSON使用法本体がありません。音声が完了するか、発信者がキャンセルした後、 OmniRouteはその生成IDを**同じ**設定されたOpenRouterオリジン。 EUリクエストがグローバル オリジンにフォールバックすることはありません。これは、制限された読み取り専用の検索です。アカウンティングのために合成は再試行されません。音声の終了後に請求レコードが表示される場合があります。検索の再試行は、ネットワークの期限を含めて最大約 52 秒間バックグラウンドで実行されます。
+- その検索中、音声応答には`X-OmniRoute-Cost-Status: pending`が含まれますが、応答コスト ヘッダーはありません。最終的な料金は、調整後に使用履歴、分析、およびキー台帳に表示されます。メタデータが利用できない場合は、設定された料金表スナップショットが使用されます。それ以外の場合、コストは不明のままです。
+- 秒数、文字数、画像数には個別の請求単位フィールドがあり、トークン数を偽ることはありません。アカウンティングには数値の使用のみが保持され、音声テキスト、トランスクリプト、または画像バイトは保持されません。既存の価格のないイメージの免除は変更されていません。本当に欠落しているイメージの料金表は、限定されたキーを新たにロックすることはなく、応答では通話が無料であると宣言するのではなく、コスト ヘッダーが省略されます。価格設定ストアの障害が発生した場合でも、フェールクローズ適用の使用状況の証拠が保持されます。
+
+過去のspeech/imageチャージが発明されたり埋め戻されたりすることはありません。プロバイダーへの請求は、請求書および料金が報告されていない通話の参照として残ります。
 
 ---
 
@@ -137,7 +159,7 @@ Costs エリアには、以下のページもあります（すべて `/dashboar
 | `GET` | `/api/usage/analytics`   | 完全なcost/usage分析: provider/model/API key/account/tier.による概要、毎日の傾向 クエリ: `range`、 `startDate`、 `endDate`、 `apiKeyIds`、 `presets`。 |
 | `GET` | `/api/usage/utilization` | プロバイダーごとのクォータ使用率の経時変化。クエリ: `range` (`1h`/`24h`/`7d`/`30d`)、 `provider`。                                                     |
 | `GET` | `/api/usage/history`     | 生の使用履歴行。                                                                                                                                       |
-| `GET` | `/api/usage/call-logs`   | リクエストごとの通話ログ (モデル、トークン、コスト、レイテンシ、ステータス)。                                                                          |
+| `GET` | `/api/usage/call-logs`   | リクエストごとの通話ログ (モデル、トークン、コスト、レイテンシー、ステータス)。                                                                        |
 | `GET` | `/api/usage/quota`       | プロバイダーの割り当てステータス。                                                                                                                     |
 | `GET` | `/api/usage/proxy-logs`  | プロキシリクエストのログ。                                                                                                                             |
 
@@ -175,38 +197,41 @@ Costs エリアには、以下のページもあります（すべて `/dashboar
 
 ## CLI
 
-OmniRoute の CLI は、コスト、使用状況、料金に関するコマンドを提供します（[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) で登録されています）。
+OmniRouteのCLI 、コスト、使用量、および価格設定コマンド ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)に登録されている) を公開します。
 
 ### `omniroute cost`
 
-`/api/usage/analytics` から集計されたコストレポートです。
+`/api/usage/analytics`から集計されたコスト レポート。
 
 ```bash
-omniroute cost                          # 過去 30 日間、プロバイダー別にグループ化
-omniroute cost --period 7d              # 過去 7 日間
-omniroute cost --group-by model         # provider | model | combo | api-key | day でグループ化
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-列：グループ、リクエスト数、入出力トークン数、コスト（USD）、合計に占める割合（%）。末尾には総合計行が出力されます（`--quiet` または `--output json` を指定すると省略されます）。
+列: グループ、リクエスト、トークンin/out、コスト (USD)、および合計の %。総計行は最後に出力されます ( `--quiet`または`--output json`で抑制されます)。
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # プロバイダー別のコスト概要
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# 予算
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Antigravity CLIにサインインするマシンで`omniroute usage agy`実行します。 `agy usage`から[ネイティブ クォータ レポート](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)を転送します。 `--json`と`--output json`どちらもネイティブのJSON応答を返します。レポートは、ローカルCLIにサインインしたアカウントに属します。購入したクレジット残高については、ネイティブ[`/credits`パネル](https://antigravity.google/docs/cli/commands/credits/)を開きます。クレジットの使用はオプトインです。対象となる個人アカウントのAntigravity CLI設定で[`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration)を有効にし、プランの割り当てがなくなった後にクレジットを使用できるようにします。
 
 ### `omniroute pricing`
 
@@ -219,7 +244,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` は `GET /api/pricing/defaults` を読み取ります。代わりに個々のモデルの料金を編集するには、ダッシュボードの **Pricing** ページまたは `PATCH /api/pricing` を使用してください。
+> `pricing defaults show` `GET /api/pricing/defaults`読みます。個々のモデルの価格を編集するには、代わりに**価格設定**ダッシュボード ページまたは`PATCH /api/pricing`。
 
 ---
 

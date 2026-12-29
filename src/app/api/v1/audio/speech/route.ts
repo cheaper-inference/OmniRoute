@@ -7,6 +7,7 @@ import {
 } from "@/sse/services/auth";
 import { parseSpeechModel, getSpeechProvider } from "@omniroute/open-sse/config/audioRegistry.ts";
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
+import { rejectRetiredModelProvider } from "@/app/api/v1/_shared/retiredProvider";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -23,9 +24,7 @@ import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
-import { attachOmniRouteMetaToResponse } from "@/domain/omnirouteResponseMeta";
-import { calculateModalCost } from "@/lib/usage/costCalculator";
-import { recordModalCallCost } from "@/domain/costRules";
+import { accountSpeechResponse } from "@/lib/usage/speechRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 
@@ -61,8 +60,10 @@ async function postHandler(request, context) {
   const startTime = Date.now();
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
+  const retired = rejectRetiredModelProvider(body.model);
+  if (retired) return retired;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
@@ -76,15 +77,21 @@ async function postHandler(request, context) {
   // the images route. Checks before parseSpeechModel so a combo name is never
   // rejected as an invalid `provider/model` id — /v1/models advertises these
   // names, so refusing them here made the catalogue dishonest.
-  if (body.model && typeof body.model === "string" && !body.model.includes("/")) {
+  if (body.model && typeof body.model === "string") {
     const { getComboByName } = await import("@/lib/db/combos");
     const combo = await getComboByName(body.model);
     if (combo) {
       const { executeSpeechCombo } = await import("@omniroute/open-sse/services/speechCombo");
-      return executeSpeechCombo(body.model, body, startTime, {
-        allowedConnections,
-        isTargetAllowed: createComboTargetKeyGate(policy, body.model),
-      });
+      return executeSpeechCombo(
+        body.model,
+        body,
+        startTime,
+        {
+          allowedConnections,
+          isTargetAllowed: createComboTargetKeyGate(policy, body.model),
+        },
+        policy.apiKeyInfo
+      );
     }
   }
 
@@ -111,7 +118,9 @@ async function postHandler(request, context) {
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "tts" }
     );
     if (!credentials) {
       return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
@@ -128,7 +137,13 @@ async function postHandler(request, context) {
     // keyless providers or an in-scope connection serves it (chat's #9057).
     const keylessCredentialKey = providerConfig.credentialProviderId || provider;
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(keylessCredentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(
+        keylessCredentialKey,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "tts" }
+      )
     );
     if (keylessRejection) return keylessRejection;
   }
@@ -147,31 +162,17 @@ async function postHandler(request, context) {
 
   if (response?.ok) {
     await clearRecoveredProviderState(credentials);
-    // TTS is billed per input character; attach cost telemetry without
-    // touching the audio Content-Type / body (ADD-only headers).
-    const characters = typeof body.input === "string" ? body.input.length : 0;
-    const costUsd = await calculateModalCost("audio", provider, resolvedModel || body.model, {
-      characters,
-    });
-    recordModalCallCost(apiKeyId, { provider, model: resolvedModel || body.model, costUsd });
-    response = attachOmniRouteMetaToResponse(response, {
+    response = await accountSpeechResponse(response, {
       provider,
       model: resolvedModel || body.model,
-      costUsd,
-      latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
-    });
-    saveCallLog({
-      method: "POST",
-      path: "/v1/audio/speech",
-      status: 200,
-      model: logModel,
-      provider,
       connectionId,
-      duration: Date.now() - startTime,
       apiKeyId,
       apiKeyName,
-    }).catch(() => {});
+      startTime,
+      requestId: generateRequestId(),
+      endpoint: "/v1/audio/speech",
+      characters: typeof body.input === "string" ? [...body.input].length : 0,
+    });
   } else if (response) {
     const errorText = await response
       .clone()

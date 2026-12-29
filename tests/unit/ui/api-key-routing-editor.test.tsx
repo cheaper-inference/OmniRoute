@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../src/i18n/messages/en.json";
 import ReasoningRoutingRules from "../../../src/shared/components/ReasoningRoutingRules";
@@ -96,6 +96,19 @@ describe("isolated routing editor", () => {
     expect(classes.some((name) => name.startsWith("max-w-") || name === "mx-auto")).toBe(false);
   });
 
+  it("previews unsaved pattern changes with the current target and effort", async () => {
+    const writes = setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const summary = within(screen.getByText("Rule summary").parentElement!);
+    expect(summary.getByText("gpt-5.6-luna → Keep model")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Exact request ID or pattern" }), {
+      target: { value: "draft-*" },
+    });
+    expect(summary.getByText("draft-* → Keep model")).toBeTruthy();
+    expect(summary.getByText("Force effort: low")).toBeTruthy();
+    expect(writes).toHaveLength(0);
+  });
+
   it("round-trips existing patterns and advanced values without changing routing semantics", async () => {
     const writes = setup();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
@@ -124,12 +137,17 @@ describe("isolated routing editor", () => {
   it("stores a selected source combo NAME while keeping the key scope", async () => {
     const writes = setup();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-    chooseKitSelectValue(screen.getByRole("combobox", { name: "Match requests for" }), "combo");
+    // Keep accessible-role/name assertions scoped to the form being edited.
+    // Scanning unrelated picker controls repeatedly is expensive in jsdom.
+    const editor = within(
+      screen.getByRole("textbox", { name: "Name", exact: true }).closest("form")!
+    );
+    chooseKitSelectValue(editor.getByRole("combobox", { name: "Match requests for" }), "combo");
     chooseKitSelectValue(
-      screen.getByRole("combobox", { name: "Source combo" }),
+      editor.getByRole("combobox", { name: "Source combo" }),
       "gpt-5.6-luna-combo"
     );
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(editor.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({
       modelPattern: "gpt-5.6-luna-combo",

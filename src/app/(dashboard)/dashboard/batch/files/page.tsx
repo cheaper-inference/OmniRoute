@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
 import Button from "@/shared/components/Button";
 import FilesListTab from "../FilesListTab";
 import FilesConceptCard from "../components/FilesConceptCard";
@@ -10,8 +11,15 @@ import { mapFileApiToRecord, mapBatchApiToRecord } from "../batch-utils";
 import type { FileRecord } from "@/lib/db/files";
 import type { BatchRecord } from "@/lib/db/batches";
 
+function listItems(value: unknown): unknown[] | null {
+  if (!value) return [];
+  return Array.isArray(value) ? value : null;
+}
+
 export default function BatchFilesPage() {
   const t = useTranslations("common");
+  const tSidebar = useTranslations("sidebar");
+  const tHeader = useTranslations("header");
   const [files, setFiles] = useState<FileRecord[]>([]);
   const [filesTotal, setFilesTotal] = useState(0);
   const [batches, setBatches] = useState<BatchRecord[]>([]);
@@ -26,13 +34,17 @@ export default function BatchFilesPage() {
         fetch("/api/v1/batches?limit=20"),
       ]);
       if (filesRes.ok) {
-        const data = await filesRes.json();
-        setFiles((data.data || []).map(mapFileApiToRecord));
+        const data: { data?: unknown; total_count?: number } = await filesRes.json();
+        const items = listItems(data.data);
+        if (!items) return;
+        setFiles(items.map(mapFileApiToRecord));
         setFilesTotal(data.total_count || 0);
       }
       if (batchesRes.ok) {
-        const data = await batchesRes.json();
-        setBatches((data.data || []).map(mapBatchApiToRecord));
+        const data: { data?: unknown } = await batchesRes.json();
+        const items = listItems(data.data);
+        if (!items) return;
+        setBatches(items.map(mapBatchApiToRecord));
       }
     } catch {
       // ignore
@@ -49,6 +61,11 @@ export default function BatchFilesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <PageHeader
+        compact
+        title={tSidebar("batchFiles")}
+        description={tHeader("batchFilesDescription")}
+      />
       <FilesConceptCard />
       <div className="flex justify-end">
         <Button icon="upload" onClick={() => setShowUpload(true)}>

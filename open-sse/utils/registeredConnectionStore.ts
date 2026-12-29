@@ -2,13 +2,25 @@
 // read and patch one connection without importing src/ (boundary ratchet,
 // scripts/quality/measure-boundary.mjs). The store sits on a process-wide
 // symbol so every module instance in the process sees the same registration.
+import type { CodexFenceStore } from "../services/codexAccount/fenceTypes.ts";
+
 const CONNECTION_STORE_KEY = Symbol.for("omniroute.providerConnectionStore");
 
+type MetadataPatch = (current: Record<string, unknown>) => Record<string, unknown> | null;
+export type DispatchHealthMerge = "stale" | "unchanged" | "written";
+
 export type RegisteredConnectionStore = {
+  mergeDispatchedApiKeyHealth?: (
+    id: string,
+    slot: { keyId: string; material: string; provider: unknown },
+    patch: MetadataPatch
+  ) => DispatchHealthMerge;
+  codexFences?: CodexFenceStore;
   getProviderConnectionById: (id: string) => Promise<unknown>;
+  updateProviderConnection?: (id: string, data: Record<string, unknown>) => Promise<unknown>;
   mergeConnectionProviderSpecificData: (
     id: string,
-    patch: Record<string, unknown>
+    patch: Record<string, unknown> | MetadataPatch
   ) => Promise<void>;
 };
 
