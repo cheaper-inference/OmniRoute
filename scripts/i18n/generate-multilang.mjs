@@ -416,7 +416,6 @@ const LOCALE_SPECS = [
 ];
 
 const EXISTING_README_CODES = new Set(["pt-BR", "es", "fr", "it", "ru", "zh-CN", "zh-TW", "de"]);
-const RTL_LOCALES = new Set(["ar", "fa", "he", "ur"]);
 
 const URL_MAX_TEXT_LENGTH = 1800;
 const DELIMITER = "\n__OMNIROUTE_I18N_SEPARATOR__\n";
@@ -637,7 +636,7 @@ async function translateProtectedUnits(units, targetLanguage) {
 
       try {
         translatedJoined = await translateTextRaw(joined, targetLanguage);
-      } catch (error) {
+      } catch {
         translatedJoined = null;
       }
 
@@ -888,7 +887,7 @@ async function generateMessageTranslations() {
       const targetRaw = await fs.readFile(targetPath, "utf8");
       try {
         targetJson = JSON.parse(targetRaw);
-      } catch (e) {
+      } catch {
         console.warn(`[messages] Failed to parse ${spec.code}.json`);
       }
     }

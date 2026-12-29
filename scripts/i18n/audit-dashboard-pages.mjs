@@ -9,7 +9,7 @@
  * Scope: src/app/(dashboard)/**\/*.tsx
  */
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
-import { join, dirname, relative, basename } from "node:path";
+import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

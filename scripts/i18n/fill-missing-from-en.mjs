@@ -11,7 +11,6 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const ROOT = new URL("../../src/i18n/messages/", import.meta.url).pathname;
 const EN = JSON.parse(readFileSync(join(ROOT, "en.json"), "utf-8"));
