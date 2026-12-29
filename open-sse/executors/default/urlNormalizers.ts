@@ -52,7 +52,8 @@ export function normalizeOpenAIChatUrl(baseUrl: string | null | undefined) {
   ) {
     return normalized;
   }
-  if (normalized.endsWith("/v1")) {
+  // A base URL that ends in an API version (/v1, /v3, ...) already names the version.
+  if (/\/v\d+$/.test(normalized)) {
     return `${normalized}/chat/completions`;
   }
   // Assume OpenAI-compatible /v1/chat/completions path structure
