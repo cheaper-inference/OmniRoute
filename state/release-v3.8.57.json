@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b190",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b190-671862aa35d2",
+    "candidateSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+    "baseSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
+    "treeSha": "11d51d51127f07f38a207a6e06c547e08c20ee96",
+    "prs": [
+      {
+        "n": 24598,
+        "head": "820b44116b684b43377d1b2d911b415a5537e351",
+        "title": "feat(providers): add eight services that document their API",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T15:13:43Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T15:14:55.588Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 189,
-    "ciRuns": 192,
+    "batchSeq": 190,
+    "ciRuns": 193,
     "landedPrs": 733,
     "landedBatches": 153,
     "redBatches": 31,
@@ -88,31 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T17:44:06.618Z",
-      "type": "checks-green",
-      "batchId": "b140",
-      "prs": [
-        19703,
-        19762,
-        20365,
-        21288,
-        23170,
-        24286,
-        21019,
-        21045,
-        21455,
-        21457
-      ],
-      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
-      "detail": "green after re-running Gate / CI, Package Artifact (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Package Artifact"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
-    },
     {
       "at": "2026-12-28T17:44:57.001Z",
       "type": "land-blessed",
@@ -3944,8 +3939,24 @@
       ],
       "sha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52549341965"
+    },
+    {
+      "at": "2026-12-29T15:14:58.554Z",
+      "type": "batch-started",
+      "batchId": "b190",
+      "prs": [
+        24598
+      ],
+      "sha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+      "detail": "1 PR(s) on 1dfd7663af34; window 12",
+      "labeledAt": {
+        "24598": "2026-12-29T15:13:43Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52549801939"
     }
   ],
-  "updatedAt": "2026-12-29T15:12:17.852Z",
+  "updatedAt": "2026-12-29T15:15:00.470Z",
   "batchWindow": 12
 }
