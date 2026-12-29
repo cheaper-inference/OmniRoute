@@ -139,7 +139,10 @@ test("#24145: deleting a node leaves shared-prefix and built-in-prefix aliases u
 
   const removed = await deleteModelAliasesForProvider(nodeA, [sharedPrefix, "xiaomi"]);
   assert.ok(removed.includes("node-a-id-alias"), "node A id alias must be removed");
-  assert.ok(!removed.includes("shared-prefix-alias"), "shared prefix alias must stay while node B exists");
+  assert.ok(
+    !removed.includes("shared-prefix-alias"),
+    "shared prefix alias must stay while node B exists"
+  );
   assert.ok(!removed.includes("builtin-xiaomi-alias"), "built-in alias prefix must never be swept");
 
   const aliases = await import("../../src/lib/db/models.ts");

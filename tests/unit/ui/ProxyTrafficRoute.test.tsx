@@ -32,7 +32,7 @@ beforeEach(() => {
 it("real management guard denies a request before reading payload metrics", async () => {
   const response = await GET(new Request("http://localhost/api/settings/proxies/traffic"));
   expect(response.status).toBe(401);
-  expect((await response.json()).error.message).toBe("Authentication required");
+  expect(await response.json()).toMatchObject({ error: { message: "Authentication required" } });
   expect(state.read).not.toHaveBeenCalled();
 }, 2000);
 
@@ -54,10 +54,25 @@ it("metrics failure follows the existing sanitized error response contract", asy
   });
   const response = await GET(new Request("http://localhost/api/settings/proxies/traffic"));
   expect(response.status).toBe(500);
-  const body = await response.json();
-  expect(body.error.type).toBe("server_error");
-  expect(body.error.message).toBe("Synthetic metrics failure");
-  expect(body.error.message).not.toContain("at /");
-  expect(body.error.stack).toBeUndefined();
-  expect(body.requestId).toEqual(expect.any(String));
+  const body: unknown = await response.json();
+  expect(body).toMatchObject({
+    error: { type: "server_error", message: "Synthetic metrics failure" },
+  });
+  if (body === null || typeof body !== "object" || !("requestId" in body)) {
+    throw new Error("Missing request ID in proxy traffic error");
+  }
+  expect(body.requestId).toBeTypeOf("string");
+  expect(body).not.toHaveProperty("error.stack");
+}, 2000);
+
+it("uses the traffic fallback when the metrics read throws without a message", async () => {
+  state.authenticated = true;
+  state.read.mockImplementation(() => {
+    throw null;
+  });
+  const response = await GET(new Request("http://localhost/api/settings/proxies/traffic"));
+  expect(response.status).toBe(500);
+  expect(await response.json()).toMatchObject({
+    error: { message: "Failed to load proxy payload traffic" },
+  });
 }, 2000);

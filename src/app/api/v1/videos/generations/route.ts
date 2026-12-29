@@ -8,6 +8,7 @@ import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { clearErrorAfterMediaSuccess } from "@omniroute/open-sse/services/mediaRecovery.ts";
 import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
+import { rejectRetiredModelProvider } from "@/app/api/v1/_shared/retiredProvider";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
@@ -28,6 +29,7 @@ import {
   mediaGenerationOptionsResponse,
   promptRequiredResponse,
   readMediaGenerationBody,
+  resolveMediaBillingDuration,
   successfulMediaGenerationResponse,
 } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
@@ -72,6 +74,8 @@ async function postHandler(request, context) {
   // Enforce API key policies (model restrictions + budget limits)
   const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
+  const retired = rejectRetiredModelProvider(body.model);
+  if (retired) return retired;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
@@ -226,7 +230,7 @@ async function postHandler(request, context) {
     provider,
     model: body.model,
     startTime,
-    duration: body.duration,
+    duration: resolveMediaBillingDuration(result, body.duration),
     apiKeyId: policy.apiKeyInfo?.id,
   });
 }

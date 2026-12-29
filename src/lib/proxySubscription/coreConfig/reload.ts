@@ -187,13 +187,13 @@ export function parseReloadCommand(raw: string | string[] | null | undefined): C
 function checkArgv(argv: unknown[]): CommandDecl {
   const ok =
     argv.length > 0 &&
-    argv.every((a) => typeof a === "string" && a.length > 0) &&
-    (argv[0] as string).startsWith("/");
+    argv.every((a): a is string => typeof a === "string" && a.length > 0) &&
+    argv[0].startsWith("/");
   if (!ok) {
     warnOnceInvalidCommand("invalid-argv");
     return { kind: "absent" };
   }
-  return { kind: "command", argv: argv as string[] };
+  return { kind: "command", argv };
 }
 
 /** Read the operator declaration from the environment (env only, never DB/API). */
@@ -222,22 +222,25 @@ async function defaultExecFn(
   try {
     await execFileAsync(file, args, { shell: false, timeout: opts.timeout });
     return { code: 0 };
-  } catch (error) {
-    const err = error as { code?: unknown; killed?: boolean };
-    if (err?.killed) {
-      const timeoutError = new Error("reload command timed out") as Error & { code: string };
-      timeoutError.code = "ETIMEDOUT";
-      throw timeoutError;
+  } catch (error: unknown) {
+    if (error !== null && typeof error === "object") {
+      if ("killed" in error && error.killed) {
+        throw Object.assign(new Error("reload command timed out"), { code: "ETIMEDOUT" });
+      }
+      if ("code" in error && typeof error.code === "number") return { code: error.code };
     }
-    if (typeof err?.code === "number") return { code: err.code };
     throw error;
   }
 }
 
 function isTimeoutError(error: unknown): boolean {
-  const err = error as { code?: unknown; message?: unknown };
-  if (err?.code === "ETIMEDOUT" || err?.code === "TIMEOUT") return true;
-  return /timeout|timed out|abort/i.test(typeof err?.message === "string" ? err.message : "");
+  if (error === null || typeof error !== "object") return false;
+  if ("code" in error && (error.code === "ETIMEDOUT" || error.code === "TIMEOUT")) return true;
+  return (
+    "message" in error &&
+    typeof error.message === "string" &&
+    /timeout|timed out|abort/i.test(error.message)
+  );
 }
 
 async function runApiReload(
@@ -265,7 +268,7 @@ async function runApiReload(
     if (res.status === 401 || res.status === 403) return { kind: "failed", reason: "auth-failed" };
     if (res.status < 200 || res.status >= 300) return { kind: "failed", reason: "http-error" };
     return { kind: "api" };
-  } catch (error) {
+  } catch (error: unknown) {
     return { kind: "failed", reason: isTimeoutError(error) ? "timeout" : "network-error" };
   }
 }
@@ -275,7 +278,7 @@ async function runCommandReload(argv: string[], execFn: ExecFn): Promise<ReloadO
     const result = await execFn(argv[0], argv.slice(1), { shell: false, timeout: EXEC_TIMEOUT_MS });
     if (result.code !== 0) return { kind: "failed", reason: "exit-code" };
     return { kind: "command" };
-  } catch (error) {
+  } catch (error: unknown) {
     return { kind: "failed", reason: isTimeoutError(error) ? "timeout" : "exit-code" };
   }
 }
