@@ -46,6 +46,8 @@ const { CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE } =
 const { buildErrorBody } = await import("../../open-sse/utils/error.ts");
 const { shouldSkipIntraRetryFor429 } =
   await import("../../open-sse/executors/rateLimitIntraRetry.ts");
+const { ChatGptExecutor } = await import("../../open-sse/executors/chatgpt.ts");
+const { CHATGPT_PLAN_SCOPE } = await import("../../open-sse/config/chatgpt.ts");
 
 const MESSAGE =
   "The ChatGPT user has reached their Subscription Sharing usage limit. Ask the user to try again after their usage limit resets or use an API key instead.";
@@ -716,6 +718,70 @@ for (const [name, retryAfter, code, provider, skips, reads] of [
     const clone = t.mock.method(response, "clone");
     assert.equal(await shouldSkipIntraRetryFor429(response, provider), skips);
     assert.equal(clone.mock.callCount(), reads);
+  });
+}
+
+/** A 429 with "Retry-After: 1" whose body ends after `endsAfterMs`, or never. */
+function slowRefusal(code: string, endsAfterMs: number | null): Response {
+  const text = JSON.stringify({
+    error: { type: "invalid_request_error", code, message: "refused" },
+  });
+  const [head, tail] = [text.slice(0, 20), text.slice(20)].map((part) =>
+    new TextEncoder().encode(part)
+  );
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(head);
+      if (endsAfterMs === null) return;
+      setTimeout(() => {
+        controller.enqueue(tail);
+        controller.close();
+      }, endsAfterMs);
+    },
+  });
+  return new Response(body, { status: 429, headers: { "retry-after": "1" } });
+}
+
+for (const [name, code, endsAfterMs, sentAt] of [
+  ["a body that never ends", "slow_down", null, [0, 1000]],
+  ["a spent plan in a body that never ends", CODE, null, [0, 1000]],
+  ["a common limit read in 600 ms", "slow_down", 600, [0, 1000]],
+  ["a spent plan read in 600 ms", CODE, 600, [0]],
+] as const) {
+  test(`#23854 the wait of the header includes the body: ${name}`, async (t) => {
+    const sends: number[] = [];
+    t.mock.method(globalThis, "fetch", async () => {
+      sends.push(Date.now());
+      return sends.length === 1 ? slowRefusal(code, endsAfterMs) : new Response("ok");
+    });
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+    let done = false;
+    const execution = new ChatGptExecutor()
+      .execute({
+        model: MODEL,
+        body: { input: "hi" },
+        stream: true,
+        credentials: {
+          accessToken: "test-access",
+          connectionId: "conn-a",
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          providerSpecificData: { scopes: [CHATGPT_PLAN_SCOPE] },
+        },
+        signal: null,
+        log: null,
+      })
+      .finally(() => (done = true));
+    // The clock moves only after everything the last step released has run.
+    for (let step = 0; step < 1000 && !done; step++) {
+      for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve));
+      if (sends.length > 0) t.mock.timers.tick(10);
+    }
+    await execution;
+    // To the nearest 100 ms: a timer of 0 ms fires on the next 10 ms step.
+    assert.deepEqual(
+      sends.map((at) => Math.round((at - sends[0]) / 100) * 100),
+      sentAt
+    );
   });
 }
 
