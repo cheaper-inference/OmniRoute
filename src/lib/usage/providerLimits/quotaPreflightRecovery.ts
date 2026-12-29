@@ -21,6 +21,8 @@ type JsonRecord = Record<string, unknown>;
 
 const PREFLIGHT_ERROR_RE =
   /^Quota preflight blocked(?:\s+for\s+(.+?))?(?:\s+\[([^\]]+)\])?:\s+(?:\d+%|exhausted)\s*$/i;
+/** Longer than any message this check writes for a real model name. */
+const MAX_PREFLIGHT_ERROR_LENGTH = 512;
 const WEEKLY_ALIASES = new Set(["weekly (7d)", "weekly", "7d", "seven_day", "seven day"]);
 const SESSION_ALIASES = new Set(["session (5h)", "session", "5h", "five_hour", "five hour"]);
 
@@ -28,7 +30,8 @@ export function extractQuotaPreflightErrorContext(lastError: string | null | und
   requestedModel: string | null;
   windowName: string | null;
 } {
-  const m = typeof lastError === "string" ? PREFLIGHT_ERROR_RE.exec(lastError.trim()) : null;
+  const text = typeof lastError === "string" ? lastError.trim() : "";
+  const m = text.length <= MAX_PREFLIGHT_ERROR_LENGTH ? PREFLIGHT_ERROR_RE.exec(text) : null;
   return { requestedModel: m?.[1]?.trim() || null, windowName: m?.[2]?.trim() || null };
 }
 

@@ -126,6 +126,17 @@ test("markQuotaPreflightAccountUnavailable records windowName and parses model/w
   );
 });
 
+test("extractQuotaPreflightErrorContext does not parse a message longer than the ones we write", () => {
+  const none = { requestedModel: null, windowName: null };
+  const longModel = `Quota preflight blocked for ${"m".repeat(600)} [weekly]: 91%`;
+  assert.deepEqual(extractQuotaPreflightErrorContext(longModel), none);
+  assert.deepEqual(extractQuotaPreflightErrorContext(`${" ".repeat(600)}${longModel}`), none);
+  assert.deepEqual(
+    extractQuotaPreflightErrorContext(`  Quota preflight blocked for glm-5 [weekly]: 91%  `),
+    { requestedModel: "glm-5", windowName: "weekly" }
+  );
+});
+
 test("universal quota_preflight recovery clears early-recovered locks across providers, unblocks gate, and invalidates preflight cache", async () => {
   const resetAt = futureIso(3 * DAY_MS);
   const cases = [
