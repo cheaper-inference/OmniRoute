@@ -270,6 +270,7 @@ type StreamOptions = {
 
 type TranslateState = ReturnType<typeof initState> & {
   provider?: string | null;
+  sessionKey?: string | null;
   toolNameMap?: unknown;
   signatureNamespace?: string | null;
   usage?: unknown;
@@ -1193,12 +1194,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   const state: TranslateState | null =
     mode === STREAM_MODE.TRANSLATE
       ? {
-          ...(initTranslateStreamState(
-            sourceFormat,
-            connectionId,
-            model,
-            sessionKey
-          ) as TranslateState),
+          ...(initTranslateStreamState(sourceFormat, connectionId, model) as TranslateState),
+          sessionKey,
           provider,
           toolNameMap,
           copilotCompatibleReasoning,
