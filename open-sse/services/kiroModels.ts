@@ -183,13 +183,20 @@ export function isObsoleteKiroModelAlias(modelId: unknown): boolean {
   return !supportsKiroAdaptiveThinking(upstream);
 }
 
-function expandKiroModels(data: unknown): KiroModel[] {
-  const payload = asRecord(data);
-  const items = Array.isArray(payload.models)
-    ? (payload.models as unknown[])
-    : Array.isArray(payload.availableModels)
-      ? (payload.availableModels as unknown[])
-      : [];
+function readKiroTokenLimits(
+  value: unknown
+): Pick<KiroModel, "contextLength" | "outputTokenLimit"> {
+  const limits = asRecord(value);
+  // A default would be persisted as a discovery override over the registry window.
+  const input = Number(limits.maxInputTokens);
+  const output = Number(limits.maxOutputTokens);
+  return {
+    ...(Number.isFinite(input) && input > 0 ? { contextLength: input } : {}),
+    ...(Number.isFinite(output) && output > 0 ? { outputTokenLimit: output } : {}),
+  };
+}
+
+function expandKiroModels(items: unknown[]): KiroModel[] {
   const expanded: KiroModel[] = [];
   const seen = new Set<string>();
 
@@ -198,16 +205,7 @@ function expandKiroModels(data: unknown): KiroModel[] {
     const upstreamId = toNonEmptyString(item.modelId) || toNonEmptyString(item.id);
     if (!upstreamId) continue;
     const display = formatDisplayName(item.modelName || item.name, upstreamId, item.rateMultiplier);
-    const tokenLimits = asRecord(item.tokenLimits);
-    // Only the upstream number. Stamping a 200k default here would be persisted as the
-    // discovered window and pinned as an auto:discovery override over the registry /
-    // models.dev window (claude-sonnet-5 is 1M).
-    const maxInputTokens = Number(tokenLimits.maxInputTokens);
-    const contextLength =
-      Number.isFinite(maxInputTokens) && maxInputTokens > 0 ? maxInputTokens : undefined;
-    const maxOutputTokens = Number(tokenLimits.maxOutputTokens);
-    const outputTokenLimit =
-      Number.isFinite(maxOutputTokens) && maxOutputTokens > 0 ? maxOutputTokens : undefined;
+    const tokenLimits = readKiroTokenLimits(item.tokenLimits);
     const rateMultiplier = Number(item.rateMultiplier);
     const promptCaching = parsePromptCaching(item.promptCaching);
 
@@ -216,8 +214,7 @@ function expandKiroModels(data: unknown): KiroModel[] {
       seen.add(variant.id);
       expanded.push({
         ...variant,
-        ...(contextLength ? { contextLength } : {}),
-        ...(outputTokenLimit ? { outputTokenLimit } : {}),
+        ...tokenLimits,
         rateMultiplier: Number.isFinite(rateMultiplier) ? rateMultiplier : 1.0,
         upstreamModelId: upstreamId,
         description: toNonEmptyString(item.description) || "",
@@ -273,6 +270,12 @@ export type FetchKiroModelsOptions = {
   fetchImpl?: typeof fetch;
   /** Static catalog to fall back to when live discovery is unavailable. */
   fallbackModels?: Array<{ id: string; name?: string }>;
+  /**
+   * Read the catalog from Kiro even when a cached copy is still fresh (an explicit
+   * `?refresh=true` model sync). A plan change alters the catalog within the cache lifetime.
+   * The fresh result is cached as usual.
+   */
+  forceRefresh?: boolean;
 };
 
 function toFallbackResult(
@@ -375,9 +378,16 @@ async function tryFetchModels(
   } catch {
     return { models: [], failure: {} };
   }
-  const models = expandKiroModels({ models: items });
+  const models = expandKiroModels(items);
   if (models.length === 0) return { models: [], failure: { code: "EMPTY_CATALOG" } };
   return { models };
+}
+
+/** The cached catalog for this key, unless it expired or the caller asked for a fresh read. */
+function freshCachedModels(key: string, forceRefresh: boolean | undefined): KiroModel[] | null {
+  if (forceRefresh) return null;
+  const cached = catalogCache.get(key);
+  return cached && cached.expiresAt > Date.now() ? cached.models : null;
 }
 
 /**
@@ -415,9 +425,9 @@ export async function fetchKiroAvailableModels(
   }
 
   const key = cacheKey(token, providerSpecificData, connectionId, egressKey);
-  const cached = catalogCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) {
-    return { models: cached.models, source: "api" };
+  const cachedModels = freshCachedModels(key, options.forceRefresh);
+  if (cachedModels) {
+    return { models: cachedModels, source: "api" };
   }
 
   const psd = asRecord(providerSpecificData);

@@ -27,12 +27,14 @@ export const PROVIDER_LABEL: Record<string, string> = {
   nan: "NaN.Builders",
   apmix: "Apmix",
   deepseek: "DeepSeek",
+  cheaperinference: "Cheaper Inference",
   "xai-oauth": "xAI OAuth (Grok)",
   "grok-cli": "Grok Build",
   llmgateway: "LLM Gateway",
   lyceum: "Lyceum",
   clinepass: "ClinePass",
   "inf-code": "InfCode",
+  "mistral-vibe": "Mistral Vibe CLI",
 };
 
 export function buildQuotaProviderLabels(
@@ -73,6 +75,7 @@ export const PROVIDER_ORDER: Record<string, number> = {
   lyceum: 19,
   clinepass: 20,
   "inf-code": 21,
+  "mistral-vibe": 22,
 };
 
 export const TIER_FILTERS = [

@@ -710,6 +710,10 @@ test("enforceApiKeyPolicy enforces custom multi-window rate limits", async () =>
   assert.equal(second.rejection.headers.get("Retry-After"), String(rateBody.error?.retry_after));
 });
 
+// These requests model the chat pipeline, which routes combos (glob mappings included)
+// and passes comboRouting "full" (src/sse/handlers/chat.ts).
+const CHAT_COMBO_ROUTING = { comboRouting: "full" } as const;
+
 test("enforceApiKeyPolicy enforces combo allowlists separately from model allowlists", async () => {
   const allowedKey = await createKeyWithPolicy({
     allowedModels: ["openai/*"],
@@ -738,20 +742,23 @@ test("enforceApiKeyPolicy enforces combo allowlists separately from model allowl
 
   const allowed = await policy.enforceApiKeyPolicy(
     makePolicyRequest(allowedKey.key),
-    "combo/fast-chat"
+    "combo/fast-chat",
+    CHAT_COMBO_ROUTING
   );
   assert.equal(allowed.rejection, null);
 
   const blocked = await policy.enforceApiKeyPolicy(
     makePolicyRequest(blockedKey.key),
-    "combo/fast-chat"
+    "combo/fast-chat",
+    CHAT_COMBO_ROUTING
   );
   assert.equal(blocked.rejection.status, 403);
   assert.match(await readErrorMessage(blocked.rejection), /Combo "fast-chat" is not allowed/);
 
   const mapped = await policy.enforceApiKeyPolicy(
     makePolicyRequest(allowedKey.key),
-    "mapped-model-1"
+    "mapped-model-1",
+    CHAT_COMBO_ROUTING
   );
   assert.equal(mapped.rejection, null);
 });

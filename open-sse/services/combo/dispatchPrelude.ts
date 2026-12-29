@@ -12,6 +12,7 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
 import { isModelLocked } from "../accountFallback.ts";
@@ -54,7 +55,7 @@ import {
   recordStickyRoundRobinSuccess,
   recordStickyWeightedSuccess,
   resolveComboStickyRoundRobinLimit,
-  rrCounters,
+  advanceRrCounter,
 } from "./rrState.ts";
 import { executeRuntimeUnitCombo } from "./runtimeUnits.ts";
 import { resolveOccupancySessionKey } from "./promptCacheAffinity.ts";
@@ -141,8 +142,6 @@ function buildBaseOptions(a: PreludeBaseOptionArgs): HandleComboChatOptions {
     requestHeaders: a.requestHeaders,
   };
 }
-
-const TERMINAL_PIN_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * Pure decision: should a context-cache pin be DROPPED because its provider has
@@ -1040,6 +1039,7 @@ type RuntimeUnitOrdering = {
   /** Non-null only for round-robin — drives the post-success sticky recording. */
   stickyLimit: number | null;
   stickyTargets: ResolvedComboUnit[];
+  rotationCounter?: number;
 };
 
 /**
@@ -1089,6 +1089,7 @@ async function orderRuntimeUnits(args: {
   }
   let runtimeStickyLimit: number | null = null;
   let runtimeStickyTargets: ResolvedComboUnit[] = runtimeUnits;
+  let rotationCounter: number | undefined;
   if (stickyPin === "round-robin") {
     const perComboStickyLimit = (config as Record<string, unknown>).stickyRoundRobinLimit;
     runtimeStickyLimit = resolveComboStickyRoundRobinLimit(
@@ -1100,7 +1101,8 @@ async function orderRuntimeUnits(args: {
       runtimeUnits,
       runtimeStickyLimit
     );
-    if (runtimeStickyLimit <= 1) rrCounters.set(combo.name, counter + 1);
+    rotationCounter = counter;
+    if (runtimeStickyLimit <= 1) advanceRrCounter(combo.name, counter + 1);
     runtimeUnits = runtimeUnits.map(
       (_, offset) => runtimeUnits[(startIndex + offset) % runtimeUnits.length]
     );
@@ -1111,6 +1113,7 @@ async function orderRuntimeUnits(args: {
     executionStrategy: unitExecutionStrategy,
     stickyLimit: runtimeStickyLimit,
     stickyTargets: runtimeStickyTargets,
+    rotationCounter,
   };
 }
 
@@ -1166,6 +1169,8 @@ async function orderRuntimeUnitsForStrategy(
   const jevOrdering = await orderJevRuntimeUnits({
     units: executeModeUnits,
     occupancySessionKey: resolveOccupancySessionKey(args.relayOptions),
+    stickySessionKey: args.relayOptions?.occupancySessionKey ?? null,
+    callerScope: args.relayOptions?.apiKeyId ?? null,
     body,
     comboName: combo.name,
     config,
@@ -1225,6 +1230,7 @@ export async function tryRuntimeUnitDispatch(
     executionStrategy: unitExecutionStrategy,
     stickyLimit: runtimeStickyLimit,
     stickyTargets: runtimeStickyTargets,
+    rotationCounter,
   } = ordering;
 
   const execution = await executeRuntimeUnitCombo({
@@ -1252,6 +1258,7 @@ export async function tryRuntimeUnitDispatch(
     execution,
     stickyLimit: runtimeStickyLimit,
     stickyTargets: runtimeStickyTargets,
+    rotationCounter,
   });
   return execution.response;
 }
@@ -1267,6 +1274,7 @@ function recordRuntimeUnitStickySuccess(args: {
   execution: { response: Response; unit: ResolvedComboUnit | null };
   stickyLimit: number | null;
   stickyTargets: ResolvedComboUnit[];
+  rotationCounter?: number;
 }): void {
   const { strategy, combo, config, execution, stickyLimit, stickyTargets } = args;
   const { stickyPin } = getStrategyTraits(strategy);
@@ -1284,6 +1292,12 @@ function recordRuntimeUnitStickySuccess(args: {
     stickyLimit &&
     stickyLimit > 1
   ) {
-    recordStickyRoundRobinSuccess(combo.name, execution.unit, stickyLimit, stickyTargets);
+    recordStickyRoundRobinSuccess(
+      combo.name,
+      execution.unit,
+      stickyLimit,
+      stickyTargets,
+      args.rotationCounter
+    );
   }
 }

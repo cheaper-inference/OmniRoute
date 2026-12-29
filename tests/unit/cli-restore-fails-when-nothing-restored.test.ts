@@ -14,11 +14,13 @@ const { runBackupCommand, runRestoreCommand } = await import("../../bin/cli/comm
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const ORIGINAL_BASE_URL = process.env.OMNIROUTE_BASE_URL;
+const ORIGINAL_PORT = process.env.PORT;
 
 async function withDataDir(fn: (dataDir: string) => Promise<void>) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-restore-"));
   process.env.DATA_DIR = dataDir;
   process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:9"; // nothing listens: restore needs the server down
+  process.env.PORT = "9";
   const { log, error } = console;
   console.log = () => {};
   console.error = () => {};
@@ -32,6 +34,8 @@ async function withDataDir(fn: (dataDir: string) => Promise<void>) {
     else process.env.DATA_DIR = ORIGINAL_DATA_DIR;
     if (ORIGINAL_BASE_URL === undefined) delete process.env.OMNIROUTE_BASE_URL;
     else process.env.OMNIROUTE_BASE_URL = ORIGINAL_BASE_URL;
+    if (ORIGINAL_PORT === undefined) delete process.env.PORT;
+    else process.env.PORT = ORIGINAL_PORT;
   }
 }
 

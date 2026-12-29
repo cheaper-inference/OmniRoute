@@ -11,6 +11,9 @@ vi.mock("next-intl", () => ({
   useLocale: () => "en",
 }));
 
+const notices = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn() }));
+vi.mock("@/store/notificationStore", () => ({ useNotificationStore: () => notices }));
+
 import ComboHeaderActions from "@/app/(dashboard)/dashboard/combos/ComboHeaderActions";
 
 const roots: Array<{ unmount: () => void }> = [];
@@ -48,12 +51,15 @@ const importFile = {
   ],
 };
 
-function installFetch() {
+function installFetch(
+  combos: Array<{ name: string; isHidden?: unknown }> = [
+    { name: "existing" },
+    { name: "quota", isHidden: true },
+  ]
+) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/combos") {
-      return new Response(
-        JSON.stringify({ combos: [{ name: "existing" }, { name: "quota", isHidden: true }] })
-      );
+      return Response.json({ combos });
     }
     if (url === "/api/combos/import") {
       const body = JSON.parse(String(init?.body));
@@ -73,9 +79,9 @@ function installFetch() {
   return fetchMock;
 }
 
-async function selectImportFile() {
+async function selectImportFile(name = "combos.json") {
   const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-  const file = new File([JSON.stringify(importFile)], "combos.json", {
+  const file = new File([JSON.stringify(importFile)], name, {
     type: "application/json",
   });
   Object.defineProperty(file, "text", { value: async () => JSON.stringify(importFile) });
@@ -86,6 +92,7 @@ async function selectImportFile() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   (
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -101,6 +108,63 @@ afterEach(async () => {
 });
 
 describe("ComboHeaderActions import flow", () => {
+  it.each([
+    ["HTTP failure", () => Promise.resolve(new Response(null, { status: 503 }))],
+    ["invalid response", () => Promise.resolve(Response.json({ error: "invalid listing" }))],
+    ["network failure", () => Promise.reject(new Error("temporary network error"))],
+  ])("does not offer replacement after combo listing returns %s", async (_name, fetchList) => {
+    const fetchMock = vi.fn(fetchList);
+    vi.stubGlobal("fetch", fetchMock);
+    mount(<ComboHeaderActions onCreate={() => {}} onImported={() => {}} />);
+
+    await selectImportFile();
+
+    expect(fetchMock.mock.calls).toEqual([["/api/combos"]]);
+    expect(document.body.textContent).not.toContain("importCombosReplace");
+    expect(notices.error).toHaveBeenCalledWith("importCombosFailed");
+  });
+
+  it("does not show an earlier file after the latest combo preview fails", async () => {
+    const first = Promise.withResolvers<Response>();
+    const fetchMock = vi
+      .fn<() => Promise<Response>>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    mount(<ComboHeaderActions onCreate={() => {}} onImported={() => {}} />);
+
+    await selectImportFile("first.json");
+    await selectImportFile("second.json");
+    expect(notices.error).toHaveBeenCalledWith("importCombosFailed");
+
+    first.resolve(Response.json({ combos: [] }));
+    await flush();
+
+    expect(fetchMock.mock.calls).toEqual([["/api/combos"], ["/api/combos"]]);
+    expect(document.body.textContent).not.toContain("importCombosReplace");
+  });
+
+  it("counts restored visibility values the same way Replace all does", async () => {
+    installFetch([
+      { name: "existing", isHidden: 0 },
+      { name: "legacy-one", isHidden: 1 },
+      { name: "legacy-string", isHidden: "true" },
+      { name: "legacy-null", isHidden: null },
+      { name: "visible", isHidden: false },
+      { name: "omitted-flag" },
+      { name: "quota", isHidden: true },
+    ]);
+    mount(<ComboHeaderActions onCreate={() => {}} onImported={() => {}} />);
+
+    await selectImportFile();
+
+    expect(document.body.textContent).toContain("importCombosSummary 2 1 1");
+    expect(document.body.textContent).toContain("importCombosReplaceHint 6");
+    expect(buttonByText("importCombosMerge").disabled).toBe(false);
+    expect(buttonByText("importCombosReplace").disabled).toBe(false);
+    expect(notices.error).not.toHaveBeenCalled();
+  });
+
   it("shows new/conflicting counts against visible combos and merges by default", async () => {
     const fetchMock = installFetch();
     const onImported = vi.fn();

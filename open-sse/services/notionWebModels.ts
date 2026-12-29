@@ -104,14 +104,31 @@ function rowSupportsReasoning(row: Record<string, unknown>): boolean {
   return Array.isArray(efforts) && efforts.length > 0;
 }
 
+/** Manufacturer label: `modelFamily` is "mystery" for open models, so use `modelProvider` there. */
+function rowOwnedBy(row: Record<string, unknown>): string {
+  const family = trimmedOrFallback(row.modelFamily, "");
+  const provider = trimmedOrFallback(row.modelProvider, "");
+  if (family && family !== "mystery") return family;
+  return provider || family || "notion";
+}
+
 /**
- * Slugify Notion's human picker label ("GPT-5.6 Sol" → "gpt-5.6-sol") so
+ * Chat-picker rows expose workflow/customAgent/agentService metadata. Rows that
+ * only carry `externalAgent` (e.g. Opus 4.8 / Opus 5) are not selectable in the
+ * full-page AI picker and must not be listed as chat models.
+ */
+function rowIsChatPickerModel(row: Record<string, unknown>): boolean {
+  return Boolean(row.workflow || row.customAgent || row.agentService);
+}
+
+/**
+ * Slugify Notion's human picker label ("GPT-6.3 Astra" → "gpt-6.3-astra") so
  * OpenAI-compatible clients can request a readable id as well as the food
  * codename the runInferenceTranscript API actually needs.
  */
 export function slugifyNotionDisplayName(name: string): string {
-  // Keep dots so versioned labels stay readable ("GPT-5.6 Sol" → "gpt-5.6-sol",
-  // not "gpt-5-6-sol"). Collapse other punctuation/spaces to single hyphens.
+  // Keep dots so versioned labels stay readable ("GPT-6.3 Astra" → "gpt-6.3-astra",
+  // not "gpt-6-3-astra"). Collapse other punctuation/spaces to single hyphens.
   return String(name || "")
     .trim()
     .toLowerCase()
@@ -122,7 +139,7 @@ export function slugifyNotionDisplayName(name: string): string {
 
 /**
  * Resolve the catalog id for a Notion model: prefer the web-picker label slug
- * (`fable-5`) over the internal food codename (`acai-budino-high`).
+ * (`fable-5.2`) over the internal food codename (`ahipa-pickle`).
  */
 export function catalogIdForNotionModel(codename: string, displayName: string): string {
   const slug = slugifyNotionDisplayName(displayName);
@@ -185,7 +202,7 @@ export function formatNotionDisabledModelsWarning(
     `Notion hid ${disabled.length} model(s) as unavailable for this account/workspace: ` +
     `${parts.join("; ")}. ` +
     `They appear in the web picker only when your plan unlocks them ` +
-    `(e.g. Fable 5 requires a Notion Business or Enterprise plan).`
+    `(e.g. Fable 5.x models require a Notion Business or Enterprise plan).`
   );
 }
 
@@ -206,6 +223,7 @@ function parseNotionModelEntry(entry: unknown, seen: Set<string>): NotionDiscove
   // Notion still returns plan-locked models (Fable 5) with isDisabled=true.
   // Listing them in /v1/models would invite failed chat requests.
   if (row.isDisabled === true) return null;
+  if (!rowIsChatPickerModel(row)) return null;
 
   const codename = typeof row.model === "string" ? row.model.trim() : "";
   if (!codename) return null;
@@ -222,7 +240,7 @@ function parseNotionModelEntry(entry: unknown, seen: Set<string>): NotionDiscove
   return {
     id: catalogId,
     name,
-    owned_by: trimmedOrFallback(row.modelFamily, "notion"),
+    owned_by: rowOwnedBy(row),
     ...(catalogId !== codename ? { notionCodename: codename } : {}),
     ...(rowSupportsReasoning(row) ? { supportsReasoning: true } : {}),
   };
@@ -231,13 +249,31 @@ function parseNotionModelEntry(entry: unknown, seen: Set<string>): NotionDiscove
 /**
  * Identity helper kept for call-site stability. Catalog entries are already
  * primary-friendly (real labels); food codenames are NOT dual-listed so
- * `/v1/models` and the UI show "fable-5" / "Fable 5" instead of "acai-budino-high".
+ * `/v1/models` and the UI show "fable-5.2" / "Fable 5.2" instead of "ahipa-pickle".
  * Inference still accepts codenames via `resolveNotionCodename`.
  */
 export function withFriendlyNotionAliases(
   models: NotionDiscoveredModel[]
 ): NotionDiscoveredModel[] {
   return models;
+}
+
+/** Sort discovered models into the same product-facing order as the fallback catalog. */
+function orderNotionModelsForCatalog(models: NotionDiscoveredModel[]): NotionDiscoveredModel[] {
+  const canonicalOrder = new Map(
+    NOTION_WEB_FALLBACK_MODELS.filter((m) => m.id !== "notion-ai").map((m, index) => [m.id, index])
+  );
+  return models
+    .map((model, index) => ({ model, index }))
+    .sort((a, b) => {
+      const aOrder = canonicalOrder.get(a.model.id);
+      const bOrder = canonicalOrder.get(b.model.id);
+      if (aOrder === undefined && bOrder === undefined) return a.index - b.index;
+      if (aOrder === undefined) return 1;
+      if (bOrder === undefined) return -1;
+      return aOrder - bOrder;
+    })
+    .map(({ model }) => model);
 }
 
 /** Ensure a stable default id always exists for clients that still request notion-ai. */
@@ -266,7 +302,7 @@ export function parseNotionAvailableModels(data: unknown): NotionDiscoveredModel
     if (model) out.push(model);
   }
 
-  return withFriendlyNotionAliases(withDefaultNotionModel(out, seen));
+  return withFriendlyNotionAliases(withDefaultNotionModel(orderNotionModelsForCatalog(out), seen));
 }
 
 export function buildNotionModelsDiscoveryHeaders(token: string): Record<string, string> {
@@ -439,8 +475,14 @@ export async function resolveNotionSpaceIdFromGetSpaces(
  *
  * IMPORTANT: do NOT early-exit on the first "good enough" workspace. Real accounts
  * often have a personal space (many models, Fable plan-locked) and a Business/
- * AI space (Fable enabled). Exiting early permanently hides Fable 5.
+ * AI space (Fable enabled). Exiting early permanently hides Fable models.
  */
+function isNotionFableModel(model: { id?: string; notionCodename?: string }): boolean {
+  const id = typeof model.id === "string" ? model.id : "";
+  const codename = typeof model.notionCodename === "string" ? model.notionCodename : "";
+  return id.startsWith("fable-") || codename === "ahipa-pickle" || codename === "assam-chai";
+}
+
 export async function selectBestNotionSpaceId(opts: {
   cookie: string;
   spaceIds: string[];
@@ -474,14 +516,10 @@ export async function selectBestNotionSpaceId(opts: {
       const raw = await res.json();
       const models = parseNotionAvailableModels(raw);
       const enabled = models.filter((m) => m.id !== "notion-ai").length;
-      // Prefer workspaces where plan-locked models (e.g. Fable 5) are actually enabled.
+      // Prefer workspaces where plan-locked models (e.g. Fable 5.x) are actually enabled.
       const disabled = listNotionDisabledModels(raw);
-      const fableLocked = disabled.some(
-        (d) => d.id === "fable-5" || d.notionCodename === "acai-budino-high"
-      );
-      const fableEnabled = models.some(
-        (m) => m.id === "fable-5" || m.notionCodename === "acai-budino-high"
-      );
+      const fableLocked = disabled.some(isNotionFableModel);
+      const fableEnabled = models.some(isNotionFableModel);
       // Score: enabled models, plus a large bonus for unlocked Fable (or no Fable lock).
       let score = enabled * 10;
       if (fableEnabled) score += 1000;
@@ -716,7 +754,7 @@ export function buildNotionFriendlyToCodenameMap(
     // Food codename itself (power users / cached clients).
     map.set(codename, codename);
     map.set(codename.toLowerCase(), codename);
-    // Display label + slug (e.g. "Fable 5" / "fable-5").
+    // Display label + slug (e.g. "Fable 5.2" / "fable-5.2").
     if (m.name) {
       map.set(m.name.toLowerCase(), codename);
       const slug = slugifyNotionDisplayName(m.name);
@@ -729,7 +767,7 @@ export function buildNotionFriendlyToCodenameMap(
 /**
  * Normalize a client model id to the codename Notion's transcript API expects.
  * Accepts provider prefixes (notion-web/, nw/), food codenames, display names,
- * and slugified labels (fable-5, gpt-5.6-sol).
+ * and slugified labels (fable-5.2, gpt-6.3-astra).
  */
 export function resolveNotionCodename(
   model: string | undefined | null,

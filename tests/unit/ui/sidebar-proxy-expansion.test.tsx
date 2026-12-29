@@ -28,6 +28,26 @@ describe("sidebar proxy expansion", () => {
     expect([...next]).toEqual(["configuration"]);
   });
 
+  it("collapsing an open section preserves siblings and leaves the previous state intact", () => {
+    const pinned = new Set<SidebarSectionId>(["monitoring"]);
+    const expanded = hydrateExpandedSections(["analytics", "configuration"], pinned);
+
+    const next = toggleExpandedSection(expanded, pinned, "analytics");
+
+    expect(next).toEqual(new Set(["configuration", "monitoring"]));
+    expect(expanded).toEqual(new Set(["analytics", "configuration", "monitoring"]));
+    expect(pinned).toEqual(new Set(["monitoring"]));
+  });
+
+  it("collapsing the last open section round-trips through stored preferences", () => {
+    const pinned = new Set<SidebarSectionId>();
+    const expanded = hydrateExpandedSections(["analytics"], pinned);
+    const collapsed = toggleExpandedSection(expanded, pinned, "analytics");
+
+    expect([...collapsed]).toEqual([]);
+    expect(hydrateExpandedSections([...collapsed], pinned).size).toBe(0);
+  });
+
   it("hydration preserves a stored all-collapsed state", () => {
     const expanded = hydrateExpandedSections([], new Set());
     expect([...expanded]).toEqual([]);

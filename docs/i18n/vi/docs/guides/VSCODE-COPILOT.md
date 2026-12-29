@@ -12,9 +12,9 @@
 | **Cài đặt (Mở VSX)**       | [Mở VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — yêu cầu nhà cung cấp mô hình ngôn ngữ tương thích và trò chuyện APIs |
 | **Nguồn/vấn đề**           | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                       |
 | **Yêu cầu**                | Mã VS 1.104 + (1.122 + để sử dụng mà không cần đăng nhập GitHub hoặc gói Copilot )                                                       |
-| **Bản phát hành hiện tại** | OmniCopilot v1.5.3 trên cả hai cửa hàng (phát hành 29-11-2026)                                                                           |
+| **Bản phát hành hiện tại** | OmniCopilot v1.5.5 trên cả hai cửa hàng (phát hành 13-12-2026)                                                                           |
 
-Lưu trữ ảnh chụp nhanh trên** 2026-12-02 (13:25 UTC)** , bản phát hành hiện tại:** 54.469 lượt cài đặt trên Marketplace** Và** 23.856 lượt tải VSX mở** . Đây là các số liệu khác nhau của cửa hàng chứ không phải số lượng người dùng kết hợp. Nguồn: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) và [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+Lưu trữ ảnh chụp nhanh trên** 2026-12-02 (13:25 UTC)** , bản phát hành hiện tại:** 54.469 lượt cài đặt trên Marketplace** Và** 23.856 lượt tải VSX mở** . Đây là các số liệu khác nhau của cửa hàng, không phải là số lượng người dùng kết hợp. Nguồn: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) và [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Tính khả dụng VSX mở tự nó không thiết lập khả năng tương thích với mọi trình soạn thảo sử dụng sổ đăng ký đó. Kiểm tra phần trò chuyện của người chỉnh sửa và hỗ trợ API mô hình ngôn ngữ.
 

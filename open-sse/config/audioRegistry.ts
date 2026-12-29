@@ -11,7 +11,6 @@ import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
 import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
-import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {
   toRegistrySpeechModels as toSyntxSpeechModels,
   toRegistryTranscriptionModels as toSyntxTranscriptionModels,
@@ -20,6 +19,8 @@ import {
 interface AudioModel {
   id: string;
   name: string;
+  /** Keeps a bare id with the next provider that lists the model. */
+  requireProviderPrefix?: boolean;
 }
 
 export interface AudioProvider {
@@ -88,9 +89,12 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     baseUrl: "https://api.openai.com/v1/audio/transcriptions",
     authType: "apikey",
     authHeader: "bearer",
+    // whisper-1 stays first until OpenAI retires it on 2027-02-26: the Audio Bridge's "auto" takes
+    // the first model, and the Video Bridge needs its timestamps, which gpt-transcribe lacks.
     models: [
       { id: "whisper-1", name: "Whisper 1" },
-      { id: "gpt-4o-transcription", name: "GPT-4o Transcription" },
+      // A bare "gpt-transcribe" keeps going to Cheaper Inference.
+      { id: "gpt-transcribe", name: "GPT Transcribe", requireProviderPrefix: true },
     ],
   },
 
@@ -128,6 +132,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "openai/whisper-large-v3-turbo", name: "OpenAI Whisper Large v3 Turbo" },
       { id: "openai/whisper-1", name: "OpenAI Whisper 1" },
       { id: "openai/gpt-4o-transcribe", name: "OpenAI GPT-4o Transcribe" },
+      { id: "openai/gpt-transcribe", name: "OpenAI GPT Transcribe" },
     ],
   },
 
@@ -359,6 +364,24 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "bearer",
     models: [{ id: "whisper", name: "Whisper" }],
   },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Keep the established bare model ID routed to CheaperInference.
+    models: [{ id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B", requireProviderPrefix: true }],
+  },
+  lunaroute: {
+    id: "lunaroute",
+    alias: "lr",
+    baseUrl: "https://gw.lunaroute.com/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "whisper-large-v3", name: "Whisper Large v3" }],
+  },
   syntx: {
     id: "syntx",
     alias: "stx",
@@ -400,6 +423,91 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     modelScoped: true,
     autoSelect: false,
     models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
+  },
+  cheaperinference: {
+    id: "cheaperinference",
+    baseUrl: "https://api.cheaperinference.com/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Transcription models advertised by the gateway; ids verified against GET /v1/models.
+    models: [
+      { id: "gemini-3.5-transcribe", name: "gemini-3.5-transcribe" },
+      { id: "gemini-3.5-transcribe-live", name: "gemini-3.5-transcribe-live" },
+      { id: "gpt-4o-mini-transcribe", name: "gpt-4o-mini-transcribe" },
+      { id: "gpt-4o-transcribe", name: "gpt-4o-transcribe" },
+      { id: "gpt-live-transcribe", name: "gpt-live-transcribe" },
+      { id: "gpt-realtime-whisper", name: "gpt-realtime-whisper" },
+      { id: "gpt-transcribe", name: "gpt-transcribe" },
+      { id: "grok-stt", name: "grok-stt" },
+      { id: "mai-transcribe-2", name: "mai-transcribe-2" },
+      { id: "mai-transcribe-2-streaming", name: "mai-transcribe-2-streaming" },
+      { id: "mai-transcribe-2.5", name: "mai-transcribe-2.5" },
+      { id: "nemotron-3-diarization", name: "nemotron-3-diarization" },
+      {
+        id: "nemotron-3.5-asr-streaming-multilingual-0.6b",
+        name: "nemotron-3.5-asr-streaming-multilingual-0.6b",
+      },
+      { id: "qwen3-asr-0.6b", name: "qwen3-asr-0.6b" },
+      { id: "qwen3-asr-1.7b", name: "qwen3-asr-1.7b" },
+      { id: "scribe-v2", name: "scribe-v2" },
+      { id: "scribe-v2-realtime", name: "scribe-v2-realtime" },
+      { id: "stt-3.7", name: "stt-3.7" },
+      { id: "transcribe-1", name: "transcribe-1" },
+      { id: "transcribe-2-pro", name: "transcribe-2-pro" },
+      { id: "universal-2", name: "universal-2" },
+      { id: "venice-parakeet-asr", name: "venice-parakeet-asr" },
+      { id: "venice-whisper-1", name: "venice-whisper-1" },
+      { id: "venice-whisper-large-v3", name: "venice-whisper-large-v3" },
+      { id: "venice-xai-stt-v1", name: "venice-xai-stt-v1" },
+      { id: "voxtral-mini-transcribe-3", name: "voxtral-mini-transcribe-3" },
+      { id: "voxtral-small-transcribe-3", name: "voxtral-small-transcribe-3" },
+      { id: "whisper-1", name: "whisper-1" },
+      { id: "whisper-large-v3", name: "whisper-large-v3" },
+      { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo" },
+    ],
+  },
+  speechflow: {
+    id: "speechflow",
+    baseUrl: "https://api.speechflow.io/asr/file/v1/create",
+    authType: "apikey",
+    // The key is stored as keyId:keySecret and goes out as two headers.
+    authHeader: "speechflow",
+    format: "speechflow-stt",
+    async: true,
+    // It does not detect the language, so an automatic pick could transcribe the wrong one.
+    autoSelect: false,
+    models: [{ id: "speechflow-asr", name: "SpeechFlow ASR" }],
+  },
+  lemonfox: {
+    id: "lemonfox",
+    baseUrl: "https://api.lemonfox.ai/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "lemonfox-stt",
+    models: [{ id: "whisper-large-v3", name: "Whisper large-v3" }],
+  },
+  voicegain: {
+    id: "voicegain",
+    baseUrl: "https://api.voicegain.ai/v1/asr/transcribe",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "voicegain-stt",
+    // Takes up to 60 seconds of audio, so it has to be chosen on purpose.
+    autoSelect: false,
+    models: [{ id: "VoiceGain-omega", name: "VoiceGain Omega" }],
+  },
+  "google-cloud-speech": {
+    id: "google-cloud-speech",
+    baseUrl: "https://speech.googleapis.com/v1/speech:recognize",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "google-cloud-stt",
+    // What it takes, not what it returns: v1 does not read MP3.
+    supportedFormats: ["wav", "flac", "ogg", "opus", "webm", "amr", "awb"],
+    // Takes about one minute of audio and does not detect the language.
+    autoSelect: false,
+    models: [{ id: "cloud-speech-to-text-v1", name: "Cloud Speech-to-Text v1" }],
   },
 };
 
@@ -579,7 +687,9 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     id: "huggingface",
     // HF retired api-inference.huggingface.co; TTS now routes through
     // router.huggingface.co with the hf-inference provider pinned in the path
-    // (same convention as the image entry in imageRegistryData.ts).
+    // (same convention as the image entry in imageRegistryData.ts). hf-inference serves no
+    // TTS model, so the models listed below go to the deepinfra route on the same router
+    // (see handleHuggingFaceTtsSpeech); only a custom model id uses the hf-inference path.
     baseUrl: "https://router.huggingface.co/hf-inference/models",
     authType: "apikey",
     authHeader: "bearer",
@@ -876,6 +986,15 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    defaultVoice: "deniz",
+    models: [{ id: "voxcpm2", name: "VoxCPM2" }],
+  },
+
   // Kokoro has no OpenAI stock voices, so a request without `voice` must not fall
   // back to "alloy" — defaultVoice supplies a Kokoro voice id instead.
   nan: {
@@ -909,7 +1028,148 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     format: "syntx-audio",
     models: toSyntxSpeechModels(),
   },
-  renderhour: RENDERHOUR_SPEECH_PROVIDER,
+  cheaperinference: {
+    id: "cheaperinference",
+    baseUrl: "https://api.cheaperinference.com/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Speech models advertised by the gateway; ids verified against GET /v1/models.
+    models: [
+      { id: "assemblyai-tts-1", name: "assemblyai-tts-1" },
+      { id: "drama-3", name: "drama-3" },
+      { id: "eleven-flash-v2", name: "eleven-flash-v2" },
+      { id: "eleven-flash-v2.5", name: "eleven-flash-v2.5" },
+      { id: "eleven-multilingual-v2", name: "eleven-multilingual-v2" },
+      { id: "eleven-v3", name: "eleven-v3" },
+      { id: "eleven-v3-conversational", name: "eleven-v3-conversational" },
+      { id: "eleven-v4", name: "eleven-v4" },
+      { id: "eleven-v4-turbo", name: "eleven-v4-turbo" },
+      { id: "gemini-3.8-flash-lite-tts", name: "gemini-3.8-flash-lite-tts" },
+      { id: "gemini-3.8-flash-tts", name: "gemini-3.8-flash-tts" },
+      { id: "grok-tts", name: "grok-tts" },
+      { id: "mai-voice-2", name: "mai-voice-2" },
+      { id: "mai-voice-2-flash", name: "mai-voice-2-flash" },
+      { id: "mai-voice-2.1", name: "mai-voice-2.1" },
+      { id: "mai-voice-2.1-flash", name: "mai-voice-2.1-flash" },
+      { id: "music-v2", name: "music-v2" },
+      { id: "music-v2.5", name: "music-v2.5" },
+      { id: "s1", name: "s1" },
+      { id: "s2-pro", name: "s2-pro" },
+      { id: "s2.1-pro", name: "s2.1-pro" },
+      { id: "s3-pro", name: "s3-pro" },
+      { id: "s3-pro-free", name: "s3-pro-free" },
+      { id: "sound-effects-v2", name: "sound-effects-v2" },
+      { id: "tts-1", name: "tts-1" },
+      { id: "tts-1-hd", name: "tts-1-hd" },
+      { id: "tts-chatterbox-hd", name: "tts-chatterbox-hd" },
+      { id: "tts-gemini-3-1-flash", name: "tts-gemini-3-1-flash" },
+      { id: "tts-inworld-1-5-max", name: "tts-inworld-1-5-max" },
+      { id: "tts-minimax-speech-02-hd", name: "tts-minimax-speech-02-hd" },
+      { id: "tts-orpheus", name: "tts-orpheus" },
+      { id: "tts-qwen3-0-6b", name: "tts-qwen3-0-6b" },
+      { id: "tts-qwen3-1-7b", name: "tts-qwen3-1-7b" },
+      { id: "venice-tts-1", name: "venice-tts-1" },
+      { id: "voxtral-mini-tts-3", name: "voxtral-mini-tts-3" },
+    ],
+  },
+  speechify: {
+    id: "speechify",
+    baseUrl: "https://api.speechify.ai/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "speechify-tts",
+    supportedFormats: ["mp3", "wav", "ogg", "aac", "pcm"],
+    defaultVoice: "harper_32",
+    models: [
+      { id: "simba-3.0", name: "Simba 3.0" },
+      { id: "simba-3.5", name: "Simba 3.5" },
+      { id: "simba-3.2", name: "Simba 3.2 (English)" },
+    ],
+  },
+  lemonfox: {
+    id: "lemonfox",
+    baseUrl: "https://api.lemonfox.ai/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "lemonfox-tts",
+    supportedFormats: ["mp3", "opus", "aac", "flac", "pcm", "ogg", "wav"],
+    defaultVoice: "heart",
+    models: [{ id: "lemonfox-tts", name: "Lemonfox TTS" }],
+  },
+  "unreal-speech": {
+    id: "unreal-speech",
+    baseUrl: "https://api.v8.unrealspeech.com/stream",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "unreal-speech-tts",
+    supportedFormats: ["mp3", "pcm", "mulaw"],
+    defaultVoice: "Sierra",
+    models: [{ id: "unreal-speech-v8", name: "Unreal Speech V8" }],
+  },
+  rime: {
+    id: "rime",
+    // Each model has its own host; this is Coda's.
+    baseUrl: "https://coda.api.rime.ai/",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "rime-tts",
+    supportedFormats: ["mp3", "wav", "opus", "ogg", "webm", "pcm", "mulaw"],
+    defaultVoice: "astra",
+    models: [
+      { id: "coda", name: "Coda" },
+      { id: "mist-v3", name: "Mist v3" },
+    ],
+  },
+  typecast: {
+    id: "typecast",
+    baseUrl: "https://api.typecast.ai/v1/text-to-speech",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    format: "typecast-tts",
+    supportedFormats: ["mp3", "wav"],
+    defaultVoice: "tc_60e5426de8b95f1d3000d7b5",
+    models: [
+      { id: "ssfm-v31", name: "SSFM v3.1" },
+      { id: "ssfm-v30", name: "SSFM v3.0" },
+      { id: "ssfm-v21", name: "SSFM v2.1" },
+    ],
+  },
+  "camb-ai": {
+    id: "camb-ai",
+    baseUrl: "https://client.camb.ai/apis/tts-stream",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    format: "camb-ai-tts",
+    supportedFormats: ["mp3", "wav", "flac", "aac", "pcm"],
+    defaultVoice: "147320",
+    models: [
+      { id: "mars-x-instruct", name: "MARS X Instruct" },
+      { id: "mars-8.1-flash", name: "MARS 8.1 Flash" },
+      { id: "mars-8.1-pro", name: "MARS 8.1 Pro" },
+    ],
+  },
+  "smallest-ai": {
+    id: "smallest-ai",
+    baseUrl: "https://api.smallest.ai/waves/v1/tts",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "smallest-ai-tts",
+    supportedFormats: ["mp3", "wav", "pcm", "ulaw", "alaw"],
+    defaultVoice: "meher",
+    models: [{ id: "lightning_v3.1_pro", name: "Lightning V3.1 Pro" }],
+  },
+  "google-cloud-tts": {
+    id: "google-cloud-tts",
+    baseUrl: "https://texttospeech.googleapis.com/v1/text:synthesize",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "google-cloud-tts",
+    supportedFormats: ["mp3", "opus", "wav", "pcm"],
+    // The voice picks the model, and WaveNet has the largest free quota.
+    defaultVoice: "en-US-Wavenet-D",
+    models: [{ id: "cloud-text-to-speech", name: "Cloud Text-to-Speech" }],
+  },
 };
 
 /**
@@ -1009,7 +1269,7 @@ function parseAudioModel(
   // Phase 2: bare model lookup in hardcoded registry
   for (const [providerId, config] of Object.entries(registry)) {
     if (config.requireProviderPrefix) continue;
-    if (config.models.some((m) => m.id === modelStr)) {
+    if (config.models.some((m) => m.id === modelStr && !m.requireProviderPrefix)) {
       return { provider: providerId, model: modelStr };
     }
   }
@@ -1066,27 +1326,25 @@ export function audioModelAliasCandidates(
 }
 
 /**
- * Find another registry provider that lists one of the candidate model ids.
+ * Find the other registry providers that list one of the candidate model ids.
  * Used when `deepgram/nova-3` prefix-matches native Deepgram but only a
  * gateway such as OpenRouter has credentials for that model id.
  */
-export function findAlternateAudioProvider(
+export function findAlternateAudioProviders(
   registry: Record<string, AudioProvider>,
   failedProvider: string,
   candidates: string[]
-): AudioProviderMatch | null {
-  const seen = new Set<string>();
-  for (const candidate of candidates) {
-    if (!candidate || seen.has(candidate)) continue;
-    seen.add(candidate);
+): AudioProviderMatch[] {
+  const matches: AudioProviderMatch[] = [];
+  for (const candidate of new Set(candidates.filter(Boolean))) {
     for (const [providerId, config] of Object.entries(registry)) {
       if (providerId === failedProvider) continue;
       if (config.models.some((m) => m.id === candidate)) {
-        return { provider: providerId, model: candidate, config };
+        matches.push({ provider: providerId, model: candidate, config });
       }
     }
   }
-  return null;
+  return matches;
 }
 
 /** Qualified catalog ids (`gateway/model`) that list the same nested model. */

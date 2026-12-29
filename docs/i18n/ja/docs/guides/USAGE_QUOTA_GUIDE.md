@@ -153,105 +153,136 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 ## 日付範囲の集計
 
-`usageAnalytics.ts` モジュールは、生の使用量データからダッシュボードウィジェットを算出します。7 つの期間に対応しています。
+`usageAnalytics.ts`モジュールは、生の使用状況データからダッシュボード ウィジェットを計算します。 7 つの時間範囲をサポートします。
 
-| 期間     | 対象期間                     | 用途                       |
-| -------- | ---------------------------- | -------------------------- |
-| `1d`     | 直近 24 時間                 | 時間単位のコスト急増の検出 |
-| `7d`     | 直近 7 日間                  | 週次レビュー               |
-| `30d`    | 直近 30 日間                 | 月次請求                   |
-| `90d`    | 直近 90 日間                 | 四半期分析                 |
-| `ytd`    | 今年の 1 月 1 日以降         | 年間予算の追跡             |
-| `all`    | 全期間                       | 累計統計                   |
-| `custom` | ユーザー定義の開始日と終了日 | 監査、アドホッククエリ     |
+| 範囲     | ウィンドウ              | 使用事例                         |
+| -------- | ----------------------- | -------------------------------- |
+| `1d`     | 過去 24 時間            | 時間当たりのコストスパイクの検出 |
+| `7d`     | 過去 7 日間             | 週次レビュー                     |
+| `30d`    | 過去 30 日間            | 月額課金                         |
+| `90d`    | 過去90日間              | 四半期分析                       |
+| `ytd`    | 今年の1月1日以降        | 年間予算の追跡                   |
+| `all`    | ずっと                  | 生涯統計                         |
+| `custom` | ユーザー定義のstart/end | 監査、アドホッククエリ           |
 
-### 算出されるダッシュボードウィジェット
+### 計算されたダッシュボード ウィジェット
 
-どの日付範囲でも、分析レイヤーは以下を算出します。
+任意の日付範囲について、分析レイヤーは以下を計算します。
 
-| ウィジェット                   | 説明                                                      |
-| ------------------------------ | --------------------------------------------------------- |
-| **サマリーカード**             | 総リクエスト数、総コスト、総トークン数、成功率            |
-| **日次推移チャート**           | モデル別に積み上げ表示した 1 日あたりのコストとトークン数 |
-| **アクティビティヒートマップ** | 時間帯 × 曜日のグリッド、色 = リクエスト数                |
-| **モデル別内訳**               | モデル別コストの円グラフ                                  |
-| **プロバイダー別内訳**         | プロバイダー別リクエスト数の棒グラフ                      |
-| **上位 API キー**              | コスト上位 10 キーの表                                    |
-| **エラー分析**                 | エラー率の経時変化、主なエラークラス                      |
+| ウィジェット                   | 説明                                                     |
+| ------------------------------ | -------------------------------------------------------- |
+| **サマリーカード**             | 総リクエスト、総コスト、総トークン、成功率               |
+| **日次トレンドチャート**       | モデルごとに積み上げられた 1 日あたりの+トークンのコスト |
+| **アクティビティヒートマップ** | 時間帯×曜日グリッド、カラー=リクエスト数                 |
+| **モデルの内訳**               | モデル別のコストの円グラフ                               |
+| **プロバイダの内訳**           | プロバイダー別のリクエストの棒グラフ                     |
+| **上位のAPIキー**              | コスト別トップ 10 キーの表                               |
+| **エラー分析**                 | 経時的なエラー率、トップエラークラス                     |
 
-### プログラムからのアクセス
+### プログラムによるアクセス
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // 使用履歴レコード
-  "7d",                 // 期間: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // プロバイダー接続マップ (connectionId → アカウント名)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // 任意: "custom" 期間用
-    endDate: "2025-06-01",   // 任意: "custom" 期間用
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (セント)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## クォータの適用
+## Quota Enforcement
 
-API キーごとのクォータは、次の 2 か所で適用されます。
+Per-API-key quota is enforced in two places:
 
-1. **ソフトリミット** (`quotaWarnAt`): 使用量がしきい値を超えるとダッシュボードに警告を表示
-2. **ハードリミット** (`quotaLimit`): 超過すると HTTP 429 でリクエストを拒否
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### 設定
+### Configuration
 
 ```ts
-// API キーごと
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — 警告を表示
-  quotaLimit: 10_00,    // $10.00 — 強制停止
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### 適用フロー
+### 施行の流れ
 
 ```
-リクエスト ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── 上限内?  ──▶ 許可
+              ├── Within limit?  ──▶ allow
               │
-              └── 上限超過?  ──▶ 429 Too Many Requests
-                                   Retry-After ヘッダー付き
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
 ### クォータのスナップショット
 
-`quotaSnapshots` テーブルは、傾向分析のために**過去のクォータ状態**を保存します。
+`quotaSnapshots`テーブルストア**過去のクォータ状態**傾向分析の場合:
 
-| フィールド | 説明 |
+| 分野 | 説明 |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | 追跡対象のキー |
-| `window` | "day" | "week" | "month" |
-| `used` | この期間内に使用したコスト (セント) |
-| `limit` | 上限 (セント) |
-| `resetAt` | 期間がリセットされる日時 |
-| `createdAt` | スナップショットが取得された日時 |
+| `apiKeyId` | 追跡されているキー |
+| `window` | "日" | "週" | "月" |
+| `used` | このウィンドウで使用されるコスト (セント) |
+| `limit` | 限度額（セント） |
+| `resetAt` | ウィンドウがリセットされるとき |
+| `createdAt` | スナップショットの取得時 |
 
-スナップショットは、コストが 0 を超える**すべてのリクエストで**取得され、次の目的に使用されます。
+スナップショットが取得されます**あらゆるリクエストに応じて**これは> 0 コストを使用し、次の目的で使用されていました。
 
-- ダッシュボードにクォータの進捗バーを表示
-- 30 日間のクォータ推移チャートを表示
-- 使用量が上限に近づいたときにアラートを発報
+- ダッシュボードにクォータの進行状況バーをレンダリングする
+- 30 日間のクォータの傾向グラフを表示する
+- 使用量が制限に近づくとアラートをトリガーする
+
+---
+
+## SenseNovaトークン プランのクォータ
+
+SenseNovaトークン プランの残高は、推論APIキーを拒否するSenseNovaコンソールによってのみ公開されます。これを読み取るには、 OmniRoute接続上に保存されているコンソール ログイン (`signin.sensecore.cn`) からの更新トークンを必要とします。これがないと、接続のクォータは表示されません。
+
+**どの接続:**組み込みの`sensenova`プロバイダー、および`providerSpecificData.baseUrl`ホストが`token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) である OpenAI または Anthropic 互換のカスタム接続。
+
+**トークンの保存:**ダッシュボードにそのフィールドはありません。プロバイダ接続APIを介してこれを書き込みます。これには管理認証 ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) が必要で、 `providerSpecificData`すでに保存されているキーとマージします。
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken`と`sensenovaAccessToken` `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) にリストされているため、保存時に暗号化され、プロバイダーのAPI応答から削除されます。
+
+**次に何が起こるか**(`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- クォータ リーダーは、 `https://signin.sensecore.cn/oauth2/token`でリフレッシュ トークンをコンソール アクセス トークンと交換し (約 3 時間、またはコンソールが返す`expires_in` )、ローテーションされた`sensenovaRefreshToken`、 `sensenovaAccessToken` 、および`sensenovaAccessTokenExpiresAt`を接続に書き込みます。
+- コンソールは交換ごとにリフレッシュ トークンをローテーションし、前のトークンを無効にするため、2 つの接続または 2 つのOmniRouteインスタンスに同じトークンを保存しないでください。
+- 残高は`https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`から取得されます。アカウントのデフォルトのプールは、 `5h`と`7d`という 2 つのウィンドウとして報告されます。
+
+---
+
+## OpenAdapterプランのクォータ
+
+OpenAdapter接続では、プラン クォータが表示されます**→プロバイダーの使用制限**、チャット (`open-sse/services/usage/openadapter.ts`) と同じAPIキーを使用して`https://api.openadapter.in/v1/usage`から読み取ります。 OpenAdapter 、5 時間、日次、週次、月次の 4 つのウィンドウについて、リクエスト数ではなくパーセンテージをレポートします。日次ウィンドウは表示のみであり、ルーティングからアカウントを取り出すことはありません。別のホスト上のカスタム ベースURLとの接続には、そのキーがOpenAdapterに送信されないため、クォータは表示されません。
 
 ---
 
 ## REST API
 
-### 使用状況レコードの一覧取得
+### 使用記録の一覧表示
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -259,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-レスポンス:
+応答：
 
 ```json
 {
@@ -283,13 +314,13 @@ GET /api/usage?provider=openai&range=1d
 }
 ```
 
-### 分析サマリーの取得
+### 分析の概要を取得する
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-レスポンス:
+応答：
 
 ```json
 {
@@ -311,26 +342,26 @@ GET /api/usage/analytics?range=7d&groupBy=model
 }
 ```
 
-### 使用状況分析のクエリ
+### クエリ使用状況分析
 
-使用状況データには、直接エクスポートする REST エンドポイントではなく、ダッシュボードまたは MCP ツール経由でアクセスします。利用可能な分析機能:
+使用状況データには、直接RESTエクスポート エンドポイントではなく、ダッシュボードまたはMCPツール経由でアクセスします。利用可能な分析:
 
-- **`/api/usage/analytics`** — 使用状況メトリクスの集計（モデル、プロバイダー、キー別にグループ化）
-- **`/api/usage/quota`** — API キーごとの現在のクォータ状況
-- **`/api/usage/history`** — リクエスト履歴ログ
+- **`/api/usage/analytics`** —の集約された使用状況メトリクス (モデル、プロバイダー、キーごとのグループ)
+- **`/api/usage/quota`** APIキーごとの—の現在のクォータ ステータス
+- **`/api/usage/history`** —リクエスト履歴ログ
 
 ---
 
-## MCP ツール
+## MCPツール
 
-2 つの MCP ツールがエージェントに使用状況データを提供します（`open-sse/mcp-server/tools/` を参照）:
+2 つのMCPツールは、使用状況データをエージェントに公開します ( `open-sse/mcp-server/tools/`参照)。
 
-| ツール                  | 説明                                       |
-| ----------------------- | ------------------------------------------ |
-| `omniroute_cost_report` | 指定期間のキー別コストレポートを生成します |
-| `omniroute_check_quota` | API キーの現在のクォータ状況を返します     |
+| 道具                    | 説明                                                  |
+| ----------------------- | ----------------------------------------------------- |
+| `omniroute_cost_report` | 指定された期間のキーごとのコスト レポートを生成します |
+| `omniroute_check_quota` | APIキーの現在のクォータ ステータスを返します。        |
 
-エージェントによる呼び出し例:
+エージェント呼び出しの例:
 
 ```json
 {
@@ -343,65 +374,68 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 ## 保持とクリーンアップ
 
-使用状況データは、リクエストごとに約 1～10KB 増加します。大規模な運用では、これがかなりの量になる可能性があります。
+使用状況データは、リクエストごとに~ 1 ～ 10KB 増加します。大規模になると、これは重要になる可能性があります。
 
 ### 保持設定
 
-使用状況履歴の保持期間は、UI のデータベース設定、または `/api/settings/database` 経由で設定します。
+使用履歴の保持は、 UIのデータベース設定または`/api/settings/database`を介して構成されます。
 
-デフォルトでは、使用状況履歴は **90 日間**保持されます。
+デフォルトでは、使用履歴は次のように保持されます。** 90日**。
 
-### クリーンアップ
+プロバイダー クォータのスナップショットは個別にスイープされ、90 日のカットオフが組み込まれています。保存された値がそれを置き換えます。**クォータのスナップショット (日)**データベース設定の は 1 ～ 365 を受け入れ、 APIの`retention.quotaSnapshots` 1 ～ 3650 を受け入れます。ダッシュボード ページで保存すると、フィールドに表示される値も保存されます。
 
-古いレコードは `src/lib/db/cleanup.ts` によってクリーンアップされます:
+### 掃除
 
-- バックグラウンドの cron プロセスによって実行されます
-- `usage_history` から、設定された `usageHistory` の保持期間を超えたレコードを削除します
+古いレコードは`src/lib/db/cleanup.ts`によってクリーンアップされます。
 
-### ストレージ容量の見積もり
+- バックグラウンドの cron プロセスによってトリガーされる
+- 構成された`usageHistory`保持設定よりも古いレコードを`usage_history`から削除します
+- 実行中のキーごとの毎週のUSD制限またはinput/outputトークン制限は、保持設定がその制限のウィンドウより短い場合でも引き続きカウントされます。
 
-| リクエスト頻度        | 30 日間のストレージ容量 | 90 日間のストレージ容量 |
-| --------------------- | ----------------------- | ----------------------- |
-| 100 リクエスト/日     | 約3MB                   | 約9MB                   |
-| 1,000 リクエスト/日   | 約30MB                  | 約90MB                  |
-| 10,000 リクエスト/日  | 約300MB                 | 約900MB                 |
-| 100,000 リクエスト/日 | 約3GB                   | 約9GB                   |
+### ストレージの見積もり
 
-トラフィックが非常に多い場合は、次の対応を検討してください:
+| リクエストレート | 30日間の保管 | 90日間の保管 |
+| ---------------- | ------------ | ------------ |
+| 100 req/day      | ~ 3MB        | ~ 9MB        |
+| 1,000 req/day    | ~ 30MB       | ~ 90MB       |
+| 10,000 req/day   | ~ 300MB      | ~ 900MB      |
+| 100,000 req/day  | ~ 3GB        | ~ 9GB        |
 
-- データベース設定で保持期間を短縮する
-- 生のレコードの代わりに `aggregated_metrics` を使用する（分析用途のみ）
+トラフィックが非常に多い場合は、次のことを考慮してください。
+
+- データベース設定による保存期間の短縮
+- 生レコードの代わりに`aggregated_metrics`使用する (分析のみ)
 
 ---
 
 ## コスト最適化のヒント
 
-### 1. 適切なモデルを使う
+### 1. 適切なモデルを使用する
 
 ```bash
-# 素早い回答 — 安価で高速なモデルを使用
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# 複雑なタスク — 品質重視のモデルを使用
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. キャッシュを有効にする
 
-Anthropicのプロンプトキャッシュは、**繰り返し使用するコンテキストのコストを90%削減**します：
+Anthropicプロンプトのキャッシュ保存**90% は繰り返されるコンテキストに基づく**:
 
 ```ts
-// キャッシュは自動で行われます — 同じ大きなシステムプロンプトを含めるだけです
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // 自動的にキャッシュされます
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. 圧縮を使う
+### 3. 圧縮を使用する
 
-RTK + Caveman圧縮は、**ツールを多用するセッションのコストを15-95%削減**します：
+RTK + Caveman 圧縮保存**ツールを多用するセッションでは 15 ～ 95%** :
 
 ```ts
 const config = {
@@ -414,15 +448,15 @@ const config = {
 
 ### 4. キーごとのクォータを設定する
 
-コストの暴走を防ぐため、必ず`quotaLimit`を設定してください：
+暴走コストを防ぐために、常に`quotaLimit`を設定します。
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // 月額上限10ドル
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. 使用量の多い利用元を監査する
+### 5. 上位の消費者を監査する
 
-ダッシュボードまたは**`/api/usage/analytics`**を使い、APIキーごとにグループ化してコスト順に並べ替えます：
+ダッシュボードを使用するか、**`/api/usage/analytics`** APIキーでグループ化し、コストで並べ替えるには:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -432,30 +466,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## トラブルシューティング
 
-### 「コストが予想より高い」
+### 「予想より費用が高い」
 
-1. **`/api/usage/analytics?groupBy=model`**を確認 — コストの高いモデルを特定します
-2. **`/api/usage/analytics?groupBy=apiKey`**を確認 — 使用量の多い利用元を特定します
-3. 料金データが最新であることを確認：`POST /api/pricing/sync`
+1. チェック**`/api/usage/analytics?groupBy=model`** —高価なモデルを見つける
+2. チェック**`/api/usage/analytics?groupBy=apiKey`** —ヘビーコンシューマーを見つける
+3. 価格データが最新であることを確認します: `POST /api/pricing/sync`
 
-### 「レコードが見つからない」
+### 「記録がありません」
 
-- ダッシュボード → データベース → クリーンアップでDBの保持設定を確認してください — 古いレコードは定期クリーンアップタスク（`src/lib/db/cleanup.ts`）によって削除されます
-- `src/lib/db/usage*.ts`でエラーを確認してください — DBへの書き込み失敗はログに記録されますが、表には表示されません
-- リクエストが実際に`chatCore`に到達したことを確認してください — コンボルーティングを確認します
+- ダッシュボードでDB保持設定を確認します。 →データベース→クリーンアップ—古いレコードは定期クリーンアップ タスク (`src/lib/db/cleanup.ts`) によって削除されます。
+- `src/lib/db/usage*.ts` — DBのエラーをチェックします。書き込み失敗はログに記録されますが、表面化されません。
+- リクエストが実際に到達したことを確認する`chatCore` —コンボルーティングを確認する
 
-### 「クォータが適用されない」
+### 「クォータは強制されません」
 
 - キーの`quotaLimit`設定を確認してください
-- `quotaWindow`が正しく設定されていることを確認してください
-- `quotaSnapshots`レコードを探してください — リクエストごとに作成されるはずです
+- `quotaWindow`が正しく設定されていることを確認します
+- `quotaSnapshots`レコード—を探します。これらはリクエストごとに作成される必要があります。
 
 ---
 
-## 関連情報
+## 関連項目
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — 使用量テーブルのスキーマ
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — 料金同期の環境変数
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`、`auto/cheap`でコストを削減する仕組み
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — `/api/usage/*`の完全なリファレンス
-- ソース：`open-sse/services/usage.ts`、`src/lib/usageAnalytics.ts`、`src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) —使用状況テーブルのスキーマ
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) —価格同期環境変数
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`、 `auto/cheap`コストを削減する方法
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) —完全な`/api/usage/*`リファレンス
+- ソース: `open-sse/services/usage.ts`、 `src/lib/usageAnalytics.ts`、 `src/lib/db/usage*.ts`

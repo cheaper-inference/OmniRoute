@@ -1,3 +1,7 @@
+import {
+  apiKeyFailureFenceFor,
+  matchesApiKeyFailureFence,
+} from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 /**
  * db/providers.js — Provider connections and nodes CRUD.
  */
@@ -21,9 +25,16 @@ import {
   modelAvailabilityRevision,
   type ProviderConnectionRecord,
 } from "./providers/lazyConnectionView";
-import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
-import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
+import { getCachedRawProviderConnections } from "./readCache";
+import {
+  ensureDbReadCacheLoaders,
+  getDbReadCacheLoader,
+  invalidateDbCache,
+  registerDbReadCacheLoaders,
+} from "./cacheInvalidation";
+import { invalidateConnectionUpdate, type UpdateOpts } from "./cacheInvalidation";
 import { reorderConnections } from "./providers/deletion";
+import { getProviderNodes } from "./providers/nodes";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
 import {
@@ -31,8 +42,15 @@ import {
   normalizeConnectionProviderSpecificData,
   type MediaServiceChange,
 } from "./providers/providerSpecificData";
-import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
+import {
+  mergeConnectionProviderSpecificData,
+  mergeDispatchedApiKeyHealth,
+} from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
+import {
+  lateRefreshTokenExpectedFor,
+  noteLateRefreshTokenWritten,
+} from "@omniroute/open-sse/services/tokenRefresh/lateWrite.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
@@ -40,7 +58,8 @@ import {
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
-import { bumpProxyConfigGeneration, getSettings } from "./settings";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+
 import { readNewConnectionProxyDefault } from "./newConnectionProxy.mjs";
 import {
   getStoredManagementPassword,
@@ -61,6 +80,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
+import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import {
@@ -124,7 +144,10 @@ async function assertApiKeyIsNotManagementPassword(apiKey: unknown): Promise<voi
   if (!trimmed) return;
 
   try {
-    const settings = (await getSettings()) as JsonRecord;
+    await ensureDbReadCacheLoaders();
+    const getSettingsLoader = getDbReadCacheLoader("getSettings");
+    if (!getSettingsLoader) throw new Error("DB read-cache loader not registered: getSettings");
+    const settings = (await getSettingsLoader()) as JsonRecord;
     const stored = getStoredManagementPassword(settings);
     // Only a stored bcrypt hash is comparable. A fresh install that has never
     // bootstrapped a password has nothing to collide with.
@@ -253,6 +276,25 @@ export async function getProviderConnections(
  */
 export async function getRawProviderConnections(
   filter: JsonRecord = {},
+  limit?: number,
+  offset?: number,
+  columns?: string[]
+) {
+  return readRawProviderConnections(filter, limit, offset, columns);
+}
+
+/** Synchronous capability snapshots only need the ordered admission metadata. */
+export function readActiveCatalogConnections() {
+  return readRawProviderConnections({ isActive: true }, undefined, undefined, [
+    "id",
+    "provider",
+    "synced_models_at",
+    "provider_specific_data",
+  ]);
+}
+
+function readRawProviderConnections(
+  filter: JsonRecord,
   limit?: number,
   offset?: number,
   columns?: string[]
@@ -1075,12 +1117,15 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
   /** Stage/status of the auth failure behind a write that may park the account as expired. */
   authFailure?: ConnectionAuthFailureContext;
   expectedCodexFence?: CodexConnectionFence;
+  expectedRefreshToken?: string | null;
   /**
    * The write carries a fresh sign-in for the account this connection already holds
    * (OAuth re-login): operator settings its providerSpecificData omits are kept.
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
+  /** Token renewals, even failed ones, and late successes: keep a stored Kimi Coding refusal. */
+  keepRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1209,6 +1254,68 @@ function applyApiKeyMerge(
   return { ...data, apiKey: mergeApiKey(currentApiKey, incomingApiKey) };
 }
 
+/**
+ * True when the stored refresh token is not one this write was computed from:
+ * the caller's `expectedRefreshToken`, or the token a late refresh presented.
+ * A mismatch means a newer write already landed, so this one must not apply.
+ */
+function storedRefreshTokenDiffers(
+  id: string,
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  const wanted = [opts?.expectedRefreshToken, lateRefreshTokenExpectedFor(id)].filter(
+    (token) => token !== undefined
+  );
+  if (wanted.length === 0) return false;
+  const current =
+    decryptConnectionFields({
+      refreshToken: existingCamel.refreshToken as string | null | undefined,
+    }).refreshToken ?? null;
+  if (wanted.every((token) => token === current)) return false;
+  console.warn(
+    "[Providers] skipped a connection write: the stored refresh token changed since the write was computed",
+    { connectionId: id }
+  );
+  return true;
+}
+
+/** True when providerSpecificData no longer holds the exact value the write expects. */
+function storedProviderSpecificDataDiffers(
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  if (!opts?.expectedProviderSpecificData) return false;
+  const currentProviderSpecificData = toRecord(
+    decryptConnectionFields({ ...existingCamel }).providerSpecificData
+  );
+  return (
+    JSON.stringify(currentProviderSpecificData) !==
+    JSON.stringify(opts.expectedProviderSpecificData)
+  );
+}
+
+/** Recheck synchronously before a local side effect; durable writers repeat it in their transaction. */
+export function isCurrentApiKeyFailure(
+  id: string,
+  scope: "account" | "model" = "account"
+): boolean {
+  const key = apiKeyFailureFenceFor(id);
+  if (!key) return true;
+  const db = getDbInstance() as unknown as DbLike;
+  const row = db
+    .prepare(
+      "SELECT api_key, provider_specific_data, auth_type, provider FROM provider_connections WHERE id = ?"
+    )
+    .get(id);
+  return matchesApiKeyFailureFence(key, decryptConnectionFields(rowToCamel(row)), scope);
+}
+
+/** The same recheck for a lock that touches only the refused model, never the account. */
+export function isCurrentModelRefusal(id: string): boolean {
+  return isCurrentApiKeyFailure(id, "model");
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1234,25 +1341,19 @@ export async function updateProviderConnection(
     }
 
     const existingCamel = toRecord(rowToCamel(existing));
+    const key = apiKeyFailureFenceFor(id);
+    if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
-    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
+    if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
+    const kept = withoutRefusalReset(data, existingCamel, opts);
+    const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (opts?.expectedProviderSpecificData) {
-      const currentProviderSpecificData = toRecord(
-        decryptConnectionFields({ ...existingCamel }).providerSpecificData
-      );
-      if (
-        JSON.stringify(currentProviderSpecificData) !==
-        JSON.stringify(opts.expectedProviderSpecificData)
-      ) {
-        return null;
-      }
-    }
+    if (storedProviderSpecificDataDiffers(existingCamel, opts)) return null;
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,
@@ -1265,6 +1366,7 @@ export async function updateProviderConnection(
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
   })();
   if (!applied) return null;
+  noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;
   syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
@@ -1327,7 +1429,9 @@ registerCoolingOptOutResolver(isConnectionCoolingDisabled);
 
 registerConnectionStore({
   getProviderConnectionById,
+  updateProviderConnection,
   mergeConnectionProviderSpecificData,
+  mergeDispatchedApiKeyHealth,
   codexFences,
 });
 
@@ -1477,3 +1581,12 @@ export {
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";
+
+// Cached-reader loaders for readCache (see ./cacheInvalidation): registered
+// here so readCache never dynamically imports this module (mega-SCC).
+registerDbReadCacheLoaders({
+  getProviderConnections: (filter) => getProviderConnections(filter ?? {}),
+  getRawProviderConnections: (filter) => getRawProviderConnections(filter ?? {}),
+  getProviderConnectionById: (id) => getProviderConnectionById(id),
+  getProviderNodes: (filter) => getProviderNodes(filter ?? {}),
+});

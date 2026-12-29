@@ -4,9 +4,9 @@
 
 ---
 
-> Server Model Context Protocol con 110 strumenti per operazioni di routing, cache, compressione, memoria, skill, proxy, pool, Radar e sorgenti di contesto.
+> Server Model Context Protocol con 129 strumenti per operazioni di routing, cache, compressione, memoria, skill, proxy, pool, Radar e sorgenti di contesto.
 >
-> Fonte ufficiale: `open-sse/mcp-server/server.ts` calcola **110 strumenti univoci** con `countUniqueMcpTools()`: 45 definizioni canoniche (inclusi i sei strumenti per il ciclo di vita CCR, il trio agent-skills, `omniroute_radar_catalog` e `omniroute_x_search`), più memoria (3), skill (4), skill GitHub (3), pool (6), gamification (8), plugin (8), Notion (6), Obsidian (22), corpus locale (3) e due strumenti di compressione esclusivi di RTK.
+> Fonte della verità: `open-sse/mcp-server/server.ts` conta nomi di strumenti distinti con `countUniqueMcpTools()`. Unisce le definizioni canoniche in `schemas/tools.ts` con i moduli memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression e Rosebud. Uno strumento definito in più di un modulo conta una volta. Per il numero corrente, esegui `npm run facts -- --key=code.mcpTools` da un checkout di origine.
 
 ## Installazione
 
@@ -50,6 +50,8 @@ Il server MCP espone tre trasporti, tutti supportati dalla stessa factory `creat
 Il trasporto HTTP attivo (`sse` o `streamable-http`) viene selezionato dall'impostazione `mcpTransport`. Il cambio di trasporto chiude le sessioni esistenti sull'altro trasporto.
 
 ### Accesso remoto (bypass dell'ambito di gestione)
+
+La [risorsa Rosebud e gli strumenti di gioco](../providers/ROSEBUD.md) richiedono credenziali di gestione e un chiamante locale o LAN. Si applicano anche restrizioni sulla connessione della chiave API.
 
 `/api/mcp/*` è nel livello LOCAL_ONLY (`src/server/authz/routeGuard.ts`). La protezione del percorso riconosce il loopback e i peer fidati della LAN privata. Altri client possono raggiungere i trasporti quando il bypass `/api/mcp/` configurato è abilitato e presentano uno `Authorization: Bearer <api-key>` con `mcp:connect`, `manage` o `admin`. Anche una sessione del dashboard autenticata può soddisfare questo bypass.
 
@@ -238,9 +240,7 @@ Consulta [AGENT-SKILLS.md](./AGENT-SKILLS.md) per il catalogo completo e per sap
 
 ## Framework correlati (v3.8.0)
 
-L'inventario degli strumenti MCP riportato sopra (110 strumenti univoci, calcolati da `countUniqueMcpTools()`) è intenzionalmente
-limitato alle operazioni di routing/cache/compressione/memoria/skill/proxy/origine del contesto in fase di esecuzione. Due framework
-adiacenti sono distribuiti insieme al server MCP nella v3.8.0 e sono documentati separatamente:
+L'inventario degli strumenti MCP riportato sopra (contato da `countUniqueMcpTools()`) è intenzionalmente limitato alle operazioni routing/cache/compression/memory/skills/proxy/context-source in fase di esecuzione. Due framework adiacenti vengono forniti insieme al server MCP nella v3.8.0 e sono documentati separatamente:
 
 ### Cloud Agents
 
@@ -434,7 +434,7 @@ I registri degli strumenti, dei prompt e delle risorse MCP possono comprimere le
 
 La compressione delle descrizioni riduce i metadati di ogni strumento; la **riduzione della cardinalità degli strumenti** fa un ulteriore passo avanti riducendo il _numero_ di strumenti annunciati. Pubblicizzare meno strumenti nel manifest `tools/list` riduce il costo in token per richiesta che il modello del client sostiene per il catalogo degli strumenti (compressione di "livello 5"). L'implementazione è un filtro puro e senza stato in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrato nel ciclo di registrazione in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Facoltativo, disattivato per impostazione predefinita.** Il filtro viene eseguito solo quando è impostata almeno una delle due variabili di ambiente; se nessuna delle due è impostata, tutti i 110 strumenti vengono annunciati senza modifiche.
+**Facoltativo, disattivato per impostazione predefinita.** Il filtro viene eseguito solo quando è impostata almeno una delle due variabili di ambiente; se nessuna delle due è impostata, tutti i 129 strumenti vengono annunciati senza modifiche.
 
 | Variabile        | Modalità                                                                                                                           |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,4 +1,5 @@
 import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -7,10 +8,16 @@ import {
   isOAuthInvalidToken,
 } from "./accountFallback.ts";
 import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
+import { kimiRefusalScope } from "./kimiRefusal.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
+import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import {
+  isApiKeyCategoryProvider,
+  isUnrecognized403Terminal,
+} from "./accountFallback/forbidden403Scope.ts";
 import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
@@ -158,14 +165,15 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "token limit",
   "too many tokens",
   "context length",
-  "exceed.*context",
   "messages exceed",
 ];
 
-export const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
-  return CONTEXT_OVERFLOW_REGEX.test(String(errorText || ""));
+  const text = String(errorText || "");
+  return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 
 // Operator-actionable account-state prompts — the account is NOT dead, the human
@@ -404,7 +412,27 @@ function hasClientAllowlistEvidence(bodyStr: string): boolean {
   });
 }
 
+// Plan-harness refusals (#22914): the plan, not the calling client, restricts
+// where the key may be used ("Go plan can only be used in the Command Code
+// harness"). Unlike the relay allowlist above, the verdict does not depend on
+// which client called, so the chatCore leaf parks the connection for 24h only
+// for this wording (projectRouteFailure.ts).
+const PLAN_HARNESS_REFUSAL_PATTERNS = [
+  /\bcan only be used in the\b[^\n]{0,80}\bharness\b/i,
+  /\bgo plan can only be used\b/i,
+];
+
+function hasPlanHarnessEvidence(bodyStr: string): boolean {
+  const text = normaliseBody(bodyStr);
+  return PLAN_HARNESS_REFUSAL_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+export function isPlanHarnessRefusal(bodyStr: string): boolean {
+  return hasPlanHarnessEvidence(bodyStr) && !hasAccountPenalty(bodyStr);
+}
+
 function isClientAllowlistRefusal(bodyStr: string): boolean {
+  if (isPlanHarnessRefusal(bodyStr)) return true;
   if (!hasClientAllowlistEvidence(bodyStr)) return false;
   // A penalty on the account wins wherever it sits in the body: parking a dead
   // credential costs a retry loop, while parking a healthy one costs a year-long
@@ -525,27 +553,6 @@ export function isGrokContentRefusal(errorText: string): boolean {
   return /\bi can['’]t help with that request\b/i.test(String(errorText || ""));
 }
 
-/**
- * MegaBrain refuses a model the account cannot pay for with one of two 403s:
- * `plan_tier_required` (Claude, GPT and Gemini below Pro without Extra Usage: "…turn on
- * Extra Usage in Billing, or move to Pro…") and `extra_usage_off` (a Free account whose
- * Extra Usage is off: "Extra Usage is off, so your balance does not pay for models…").
- * Both refuse the model, not the account: the same token keeps serving the free and
- * included models. The generic 403 → FORBIDDEN would ban the only MegaBrain connection
- * on the account's first Claude request. The executor flattens the body to its message,
- * so the message wording is matched as well as the error types.
- */
-export function isMegabrainProvider(provider?: string | null): boolean {
-  const id = String(provider || "").toLowerCase();
-  return id === "megabrain" || id === "mb";
-}
-
-export function isMegabrainPlanTierRefusal(errorText: string): boolean {
-  return /\bplan_tier_required\b|\bextra_usage_off\b|\bextra usage\b|\bcome with pro and above\b/i.test(
-    String(errorText || "")
-  );
-}
-
 function responseBodyToString(responseBody: unknown): string {
   if (typeof responseBody === "string") return responseBody;
   if (responseBody !== null && typeof responseBody === "object") {
@@ -616,14 +623,29 @@ export function classifyProviderError(
   statusCode: number,
   responseBody: unknown,
   provider?: string | null,
-  upstreamErrorBody?: unknown
+  upstreamErrorBody?: unknown,
+  /**
+   * Structured error the caller holds (code/type, upstream body). Read by the credit check and,
+   * for its upstream body, by the bad-key 400 check.
+   */
+  creditStructured?: unknown
 ): ProviderErrorType | null {
   const bodyStr = responseBodyToString(responseBody);
-  const creditsExhausted = isCreditsExhaustedForStatus(statusCode, provider, bodyStr);
+  const creditsExhausted = isCreditsExhaustedForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).
-  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(statusCode, provider, bodyStr);
+  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   const accountDeactivated = isAccountDeactivated(bodyStr);
   const oauthInvalid = isOAuthInvalidToken(bodyStr);
   const preserveQuota429 = shouldPreserveQuotaSignalsFor429(provider);
@@ -669,6 +691,11 @@ export function classifyProviderError(
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
 
+  const kimiScope = kimiRefusalScope(provider, statusCode, bodyStr);
+  if (kimiScope === "context") {
+    // A smaller request is served by the same model on the same account: nothing to lock.
+    return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
+  }
   if (isModelScopedAccessDenial(provider, statusCode, responseBody, null, upstreamErrorBody)) {
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
@@ -764,10 +791,12 @@ export function classifyProviderError(
     // the connection permanently.
     return PROVIDER_ERROR_TYPES.REQUEST_REJECTED;
   }
-  if (statusCode === 403 && isMegabrainProvider(provider) && isMegabrainPlanTierRefusal(bodyStr)) {
-    // A model above the account's plan — see isMegabrainPlanTierRefusal. MODEL_NOT_FOUND
-    // locks only that model on this connection; must precede the generic 403 → FORBIDDEN.
-    return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
+  if (kimiScope && isUnrecognized403Terminal(provider)) {
+    // Only the login reaches the FORBIDDEN fall-through below. An API key already gets a pause.
+    // A window gets the verdict of its documented 429, the billing cycle that of its older text.
+    if (kimiScope === "window") return PROVIDER_ERROR_TYPES.RATE_LIMITED;
+    if (kimiScope === "billing") return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
+    return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
   }
   if (statusCode === 403) {
     // Cloud Code / Antigravity (Gemini Code Assist) 403s are almost always a
@@ -852,24 +881,18 @@ export function classifyProviderError(
     // an OAuth 403 keeps the existing handling, which for an unrecognised body
     // is the terminal FORBIDDEN class. The category is read once for this gate
     // and the short-circuit below.
-    const isApiKeyProvider = !!provider && getProviderCategory(provider) === "apikey";
+    const isApiKeyProvider = isApiKeyCategoryProvider(provider);
     if (isApiKeyProvider && isClientAllowlistRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
-    if (isApiKeyProvider) {
-      return null;
-    }
-    // No-credential ("authType: none") providers — free, stateless per-request
-    // token proxies — have no real account/credential
-    // to revoke. An unrecognized 403 from these is a transient upstream
-    // rate-limit/blocklist signal, not an account ban: keep it recoverable so
-    // the connection cooldown/retry layer handles it instead of a permanent
-    // "banned" state on the first unmatched 403. (#6315, #6345)
-    if (provider && getRegistryEntry(provider)?.authType === "none") {
-      return null;
-    }
-    return PROVIDER_ERROR_TYPES.FORBIDDEN;
+    // API-key providers, and no-credential ("authType: none") providers — free,
+    // stateless per-request token proxies with no real account/credential to
+    // revoke — keep an unrecognized 403 recoverable (null) so the connection
+    // cooldown/retry layer handles it instead of a permanent "banned" state on the
+    // first unmatched 403 (#6315, #6345). The credit-text gate reads the same
+    // predicate (forbidden403Scope.ts).
+    return isUnrecognized403Terminal(provider) ? PROVIDER_ERROR_TYPES.FORBIDDEN : null;
   }
   if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {
     return PROVIDER_ERROR_TYPES.SERVER_ERROR;
@@ -885,6 +908,12 @@ export function classifyProviderError(
   }
 
   if (statusCode === 400) {
+    // A caller without the fourth argument may still hold the upstream body in its structured error.
+    const errorBody =
+      upstreamErrorBody ?? (creditStructured as { upstreamBody?: unknown } | null)?.upstreamBody;
+    if (isBadKey400(provider, statusCode, errorBody, bodyStr)) {
+      return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+    }
     if (isContextOverflow(bodyStr)) {
       return PROVIDER_ERROR_TYPES.CONTEXT_OVERFLOW;
     }
@@ -931,6 +960,10 @@ export function classifyProviderError(
 //     topic is long and/or the phrase is a small fraction of it, so it is
 //     never misclassified.
 const FAKE_SUCCESS_BODY_ALLOWLIST = new Set(["pollinations", "perplexity-web"]);
+// A short 200 body that is only "Payment Required" is a disguised 402. The phrase is
+// not a free-text credit signal in error bodies (creditExhaustionSignals.ts), so it
+// is listed here, for this short-body detector only.
+const FAKE_SUCCESS_CREDIT_SIGNALS = [...CREDITS_EXHAUSTED_SIGNALS, "payment required"];
 
 /** Exported for tests; not meant as a general-purpose provider predicate. */
 export function isFakeSuccessBodyAllowlistedProvider(provider?: string | null): boolean {
@@ -975,7 +1008,9 @@ export function classifyFakeSuccessBody(
   if (!text || text.length > FAKE_SUCCESS_MAX_CONTENT_LENGTH) return null;
 
   const lower = text.toLowerCase();
-  if (matchedSignalCoverage(lower, CREDITS_EXHAUSTED_SIGNALS) >= FAKE_SUCCESS_MIN_SIGNAL_COVERAGE) {
+  if (
+    matchedSignalCoverage(lower, FAKE_SUCCESS_CREDIT_SIGNALS) >= FAKE_SUCCESS_MIN_SIGNAL_COVERAGE
+  ) {
     return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
   }
   if (

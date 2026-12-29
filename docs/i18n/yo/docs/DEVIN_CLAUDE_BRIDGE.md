@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` ń jẹ́ kí runtime Claude Code gidi lo endpoint Messages Anthropic ti
-OmniRoute ti agbègbè, nígbà tí Devin CLI àṣẹ́fọwọ́sí ń pèsè àwọn ìdáhùn model nípasẹ̀ ACP stdio. Kò
-ṣe àtúnṣe àwọn provider Anthropic, Claude OAuth, Claude Web, tàbí `devin-cli` tó ti wà tẹ́lẹ̀.
+`devin-cli-agentic` jẹ ki akoko asiko koodu Claude gidi lo aaye ipari awọn ifiranṣẹ Anthropic agbegbe ti OmniRoute lakoko ti Devin CLI osise n pese awọn idahun awoṣe lori ACP stdio. Ko ṣe atunṣe Anthropic ti o wa, Claude OAuth, Claude Wẹẹbu, tabi awọn olupese `devin-cli`.
 
-Fún àwọn tool call tí client ní, darí wọn gba `devin-cli-agentic` (alias `dva`), provider
-tó lè lo tool ní ìrísí Claude. ACP executor `devin-cli` (`dv`) àtijọ́ jẹ́
-text-only: ó ń ṣiṣẹ́ summarizer Devin tí kò ní tool, kò sì lè dá tool call padà. A ti
-samisi metadata model rẹ̀ gẹ́gẹ́ bẹ́ẹ̀, kí combo routing tó nílò tool lè yẹra fún un.
+Fun awọn ipe ohun elo ohun-ini alabara, ipa ọna nipasẹ `devin-cli-agentic` (alias `dva`), olupese ti o ni agbara irinṣẹ Claude-format. Oluṣẹ-ṣiṣe `devin-cli` julọ (`dv`) ACP jẹ ọrọ-nikan: o nṣiṣẹ akopọ Devin's no-tools ko si le da awọn ipe irinṣẹ pada. Metadata awoṣe rẹ ti samisi ni ibamu nitoribẹẹ ipa-ọna konbo ti ohun elo ti o nilo yoo yago fun.
 
-> **Ipò lọ́wọ́lọ́wọ́: Claude Code `2.1.258` tí a pin mọ́; ìfọwọ́sí offline àti live tí a gbasilẹ kẹ́yìn
-> wà lórí `2.1.220`.** Pin `2.1.220` parí àwọn scenario mẹ́ta tí a yà sọ́tọ̀ nípasẹ̀ Devin CLI
-> `3000.2.17` àti model `swe-1-7-lightning`; live run ìkẹyìn yẹn fi hàn pé àwọn turn `Read`,
-> `Edit`, àti `Bash` tí client ní ṣiṣẹ́, àwọn èsì `npm test` ṣàṣeyọrí, project command àti skill
-> discovery ṣiṣẹ́, routing Devin-nìkan ṣẹlẹ̀, kò sì sí Claude egress rárá. Lẹ́yìn náà, a gbé pin náà sókè sí `2.1.258`
-> (ìran CLI tí identity Claude ti OmniRoute ń fara wé, àti line àkọ́kọ́ tó ní
-> tier Fable 5.1 lọ́nà abinibi). Lórí pin tuntun náà, a ti ṣàyẹ̀wò install layer àti `claude --version`
-> lórí base image tí a pin mọ́, bridge unit suite, `compose config`, àti
-> ẹ̀rí static isolation sì kọjá — ṣùgbọ́n a kò tíì tún offline mock scenario àti live three-scenario
-> suite ṣiṣẹ́. Tún wọn ṣiṣẹ́ (wo "Ṣíṣe àfikún sí àwọn tool tí a pin mọ́") kí o tó gbára lé
-> bridge náà pẹ̀lú pin yìí.
+> **Ipo lọwọlọwọ: pinned Claude Code `2.1.337` Devin CLI `3000.16.16`; aisinipo ati idaniloju laaye ni igbasilẹ kẹhin lori `2.1.220`.** Pin `2.1.220` ti pari awọn oju iṣẹlẹ iyasọtọ mẹta nipasẹ Devin CLI `3000.2.17` ati awoṣe `swe-1-7-lightning`; ti o ik ifiwe run safihan onibara-ini `Read`, `Edit`, ati `Bash` yipada, aseyori `npm test` esi, ise agbese pipaṣẹ ati olorijori awari, Devin-nikan afisona, ati odo Claude egress. Lẹhinna a gbe awọn pinni soke si `2.1.258` ati nigbamii si `2.1.337` pẹlu Devin CLI `3000.16.16` ati Node `26.15.1`. Ifọwọsi agbegbe ni iṣaaju lori aworan ipilẹ ti pinned (linux/arm64) bo awọn ipele fifi sori ẹrọ irinṣẹ, sọwedowo iwe ipamọ Devin, `claude --version` / `devin --version`, ati `compose config`; afọwọsi lori Node `26.15.1` ti wa ni isunmọtosi ni. Oju iṣẹlẹ ẹlẹgàn aisinipo ati suite oju iṣẹlẹ laaye ko ti tun ṣiṣẹ lati `2.1.220`. Tun wọn ṣiṣẹ (wo "Imudojuiwọn awọn irinṣẹ pinned") ṣaaju ki o to gbẹkẹle afara pẹlu awọn pinni wọnyi.
 
-## Àwòrán-ẹ̀rọ
+## Faaji
 
 ```text
-Claude Code 2.1.258 (container Linux non-root tí a yà sọ́tọ̀)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (ìrísí Claude, provider tí kò nílò ìfàṣẹsí)
-  -> devin acp --agent-type summarizer (ACP stdio àṣẹ́fọwọ́sí, kò ní tool Devin)
-  -> Account Devin nínú volume devin-auth tí a yà sọ́tọ̀
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-ACP agent àìyípadà ti CLI àṣẹ́fọwọ́sí lè ṣiṣẹ́ àwọn tool tirẹ̀, nítorí náà bridge yìí kò
-lò ó. Ó ń bẹ̀rẹ̀ ACP agent `summarizer` tí a ti sọ di àìyípadà, èyí tí mode CLI àṣẹ́fọwọ́sí rẹ̀ kò ní tool, ó sì
-ń ṣe request Anthropic tí a serialize sí execution trace. Nígbà tí action mìíràn tí
-Claude ní bá pọndandan, response náà gbọ́dọ̀ ní client tool envelope kan ṣoṣo péré. ACP
-`tool_call` tàbí `tool_call_update` èyíkéyìí ni a máa kọ̀ ṣáájú kí a tó lè jabo response kan
-gẹ́gẹ́ bí èyí tó ṣàṣeyọrí.
+Aṣoju ACP aiyipada CLI osise le ṣiṣẹ awọn irinṣẹ tirẹ, nitorinaa afara yii ko lo. O bẹrẹ aṣoju `summarizer` ACP ti o wa titi, eyiti ipo CLI osise ko ni awọn irinṣẹ, ati awọn fireemu ibeere Anthropic serialized gẹgẹbi ipaniyan ipaniyan. Nigbati igbese miiran ti Claude ni o nilo, idahun gbọdọ ni apoowe irinṣẹ alabara kan pato. Eyikeyi ACP `tool_call` tabi `tool_call_update` jẹ kọ ṣaaju ki esi le jẹ ijabọ bi aṣeyọri.
 
-Serializer inú `open-sse/executors/devin-agentic/serializer.ts` ń pa `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, àti àwọn
-tool tí Claude Code pèsè mọ́. Àwọn image àti block àìmọ̀ máa kuna ní kedere. Àwọn èsì tool ńlá
-ń lo àmì truncation tó ṣeé rí.
+Serializer ni `open-sse/executors/devin-agentic/serializer.ts` ṣe itọju `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, ati awọn irinṣẹ ti a pese nipasẹ koodu Claude. Awọn aworan ati awọn bulọọki aimọ kuna ni gbangba. Awọn abajade ọpa ti o tobi lo asami didasilẹ ti o han.
 
-Parser náà ń gba envelope `<tool>{...}</tool>` kan ṣoṣo tó dúró lọ́tọ̀ fún model turn kọ̀ọ̀kan. Ó ń ṣàyẹ̀wò
-name náà pẹ̀lú àkójọ tool inú request, ó ń fìdí àwọn argument múlẹ̀ pẹ̀lú JSON
-Schema ti tool náà, ó ń kọ ìdàpọ̀ narrative/action, ó sì ń gba repair kan tó ní ààlà láyè. Lẹ́yìn náà, Claude Code
-ń ṣiṣẹ́ Anthropic `tool_use` tó yọ jáde ní agbègbè, ó sì ń fi `tool_result` náà padà nípasẹ̀
-OmniRoute.
+Awọn parser gba ọkan standalone `<tool>{...}</tool>` apoowe fun awoṣe titan. O ṣayẹwo orukọ naa lodi si atokọ ohun elo ibeere naa, ṣe ifọwọsi awọn ariyanjiyan lodi si Eto JSON irinṣẹ yẹn, kọ narrative/actions adalu, o si fun ni aṣẹ atunṣe ti o ni opin kan. koodu Claude lẹhinna mu abajade Anthropic `tool_use` ni agbegbe ati firanṣẹ `tool_result` pada nipasẹ OmniRoute.
 
 ## Routing aládàáṣe
 
@@ -187,18 +160,11 @@ Yọ gbogbo àyíká tí afárá náà ní kúrò, pẹ̀lú àwọn volume oló
 ./scripts/devin-bridge/clean --all
 ```
 
-## Àwọn ààlà
+## Awọn ifilelẹ lọ
 
-- Afárá náà gbára lé role `summarizer` aláìní-irinṣẹ́ tí a ti dì mọ́ nítorí pé Devin CLI `3000.2.17`
-  kò pèsè agent ACP aláìní-irinṣẹ́ tó jẹ́ aláìṣègbè. Adapter náà ń ṣàtúnṣe fún àwọn ìdáhùn
-  àárín-ọ̀nà tó ní ìrísí àkótán, ṣùgbọ́n àtúnṣe kan tó ní ààlà ṣì lè kùnà ní kedere.
-- Àwọn ìpè ACP aláràyé lè dá àwọn ìdáhùn `502`/`504` tó jẹ́ ti ìgbà díẹ̀ padà. Harness náà ń fi
-  àkókò sí àárín àwọn scenario; ìkùnà tó ń bá a lọ máa ń pa mọ́ nígbà ìkùnà, kò sì ní yan
-  olupèsè mìíràn láé.
-- A tún context ACP ṣe láti inú request Anthropic kọ̀ọ̀kan; kò sí ìfararọ̀ process/session.
-- Tool call kan ṣoṣo ni a ṣe àtìlẹ́yìn fún nínú ìdáhùn model kọ̀ọ̀kan; a kọ àwọn call tó ń ṣiṣẹ́
-  ní ìfàra-ẹni-ní-àkókò-kan náà.
-- A kò ṣe àtìlẹ́yìn fún àwọn àwòrán ní kedere. A kò polongo vision, àbájáde ìrònú, àwọn
-  ìṣàkóso ìsapá, àti window context 1M.
-- SSE ń lo àwọn ìṣẹ̀lẹ̀ iyípo ìgbésí-ayé Anthropic tó péye, ṣùgbọ́n a máa ń gbé e jáde lẹ́yìn
-  tí a bá ti kó ìyípo ACP tó ní ààlà jọ; a kò fi àwọn chunk ACP ránṣẹ́ síwájú díẹ̀díẹ̀.
+- Afara naa da lori ipa `summarizer` ti ko si awọn irinṣẹ ti o wa titi nitori Devin CLI (ti a ṣayẹwo lori `3000.2.17`) ko ṣe afihan didoju ko si awọn irinṣẹ ACP aṣoju. Ohun ti nmu badọgba ṣe isanpada fun awọn idahun agbedemeji ti o ni apẹrẹ akopọ, ṣugbọn atunṣe ti o ni opin kan le kuna ni gbangba.
+- Awọn ipe ACP laaye le da awọn idahun `502`/`504` igba diẹ pada. Awọn oju iṣẹlẹ awọn aaye ijanu; Ikuna ti o tẹsiwaju wa kuna-pipade ati pe ko yan olupese miiran rara.
+- ipo ACP ti tun ṣe lati ibeere Anthropic kọọkan; ko si ijora process/session.
+- Ipe ọpa kan ni atilẹyin fun idahun awoṣe; ni afiwe awọn ipe ti wa ni kọ.
+- Awọn aworan ko ni atilẹyin ni gbangba. Iranran, igbejade ero, awọn iṣakoso igbiyanju, ati ferese ọrọ ọrọ 1M ko ṣe ipolowo.
+- SSE nlo awọn iṣẹlẹ igbesi aye Anthropic ti o tọ ṣugbọn o jade lẹhin igbati o ti gba titan ACP ti o ni opin; ACP chunks ko ṣe siwaju siwaju sii.

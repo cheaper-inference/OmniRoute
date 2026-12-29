@@ -66,19 +66,21 @@ test("429 keeps its status, error type and Retry-After seconds", async () => {
   const frame = await responsesFrame(
     slow(errorBody("rate_limit_error", "rate_limit_exceeded"), 429, { "Retry-After": "30" })
   );
-  assert.equal(frame.type, "error");
-  assert.equal(frame.code, "rate_limit_exceeded");
-  assert.equal(frame.status_code, 429);
-  assert.equal(frame.error_type, "rate_limit_error");
-  assert.equal(frame.retry_after_seconds, 30);
+  const error = (frame.response as { error: Record<string, unknown> }).error;
+  assert.equal(frame.type, "response.failed");
+  assert.equal(error.code, "rate_limit_exceeded");
+  assert.equal(error.status_code, 429);
+  assert.equal(error.error_type, "rate_limit_error");
+  assert.equal(error.retry_after_seconds, 30);
   assert.equal(frame.sequence_number, SYNTHETIC_RESPONSES_SEQUENCE_NUMBER);
 });
 
 test("403 permission error has a status and no retry hint", async () => {
   const frame = await responsesFrame(slow(errorBody("permission_error", "permission_denied"), 403));
-  assert.equal(frame.status_code, 403);
-  assert.equal(frame.error_type, "permission_error");
-  assert.equal("retry_after_seconds" in frame, false);
+  const error = (frame.response as { error: Record<string, unknown> }).error;
+  assert.equal(error.status_code, 403);
+  assert.equal(error.error_type, "permission_error");
+  assert.equal("retry_after_seconds" in error, false);
 });
 
 test("an HTTP-date Retry-After becomes seconds from now, clamped to 3600", async () => {
@@ -86,18 +88,20 @@ test("an HTTP-date Retry-After becomes seconds from now, clamped to 3600", async
   const near = await responsesFrame(
     slow(errorBody("server_error", "service_unavailable"), 503, { "Retry-After": soon })
   );
-  assert.equal(near.status_code, 503);
+  const nearError = (near.response as { error: Record<string, unknown> }).error;
+  assert.equal(nearError.status_code, 503);
   assert.ok(
-    typeof near.retry_after_seconds === "number" &&
-      near.retry_after_seconds >= 85 &&
-      near.retry_after_seconds <= 90,
-    `got ${near.retry_after_seconds}`
+    typeof nearError.retry_after_seconds === "number" &&
+      nearError.retry_after_seconds >= 85 &&
+      nearError.retry_after_seconds <= 90,
+    `got ${nearError.retry_after_seconds}`
   );
 
   const far = await responsesFrame(
     slow(errorBody("server_error", "service_unavailable"), 503, { "Retry-After": "999999" })
   );
-  assert.equal(far.retry_after_seconds, 3600);
+  const farError = (far.response as { error: Record<string, unknown> }).error;
+  assert.equal(farError.retry_after_seconds, 3600);
 });
 
 test("falls back to x-omniroute-retry-after-seconds when Retry-After is absent", async () => {
@@ -106,14 +110,16 @@ test("falls back to x-omniroute-retry-after-seconds when Retry-After is absent",
       "x-omniroute-retry-after-seconds": "12",
     })
   );
-  assert.equal(frame.retry_after_seconds, 12);
+  const error = (frame.response as { error: Record<string, unknown> }).error;
+  assert.equal(error.retry_after_seconds, 12);
 });
 
 test("a body without error.type still carries status_code but no error_type", async () => {
   const frame = await responsesFrame(slow(JSON.stringify({ message: "plain" }), 502));
-  assert.equal(frame.status_code, 502);
-  assert.equal(frame.message, "plain");
-  assert.equal("error_type" in frame, false);
+  const error = (frame.response as { error: Record<string, unknown> }).error;
+  assert.equal(error.status_code, 502);
+  assert.equal(error.message, "plain");
+  assert.equal("error_type" in error, false);
 });
 
 test("fast path is unchanged: real status and headers, no frame", async () => {

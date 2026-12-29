@@ -3,6 +3,7 @@ import { AIMLAPI_TOOLBOX_MAX_COST_USD } from "@omniroute/open-sse/config/aimlapi
 import {
   SEARCH_PROVIDERS,
   getSearchCredentialFallbacks,
+  isUnconfiguredLoopbackSearchProvider,
 } from "@omniroute/open-sse/config/searchRegistry.ts";
 import {
   WEB_FETCH_FREE_QUOTA,
@@ -30,6 +31,12 @@ interface FetchProviderDef {
 }
 
 const FETCH_PROVIDERS: FetchProviderDef[] = [
+  {
+    id: "deepseek-search",
+    name: "DeepSeek Fetch",
+    costPerQuery: 0.00075,
+    fetchFormats: ["markdown"],
+  },
   {
     id: "firecrawl",
     name: "Firecrawl",
@@ -83,6 +90,19 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     name: "AI/ML API Toolbox",
     costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
     fetchFormats: ["markdown"],
+  },
+  // One credit per page: $49 buys 10,000 at Outcrawl, $13 buys 5,000 at fastCRW.
+  {
+    id: "outcrawl",
+    name: "Outcrawl Scrape",
+    costPerQuery: 0.0049,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
+  },
+  {
+    id: "fastcrw",
+    name: "fastCRW Scrape",
+    costPerQuery: 0.0026,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
   },
 ];
 
@@ -176,6 +196,8 @@ export async function GET(request: Request) {
         freeMonthlyQuota: p.freeMonthlyQuota,
         searchTypes: p.searchTypes,
         status,
+        // SearXNG takes no key, but the search skips it until a connection names an instance.
+        keyless: p.authType === "none" && !isUnconfiguredLoopbackSearchProvider(p),
         configureHref: "/dashboard/providers",
       })
     );
@@ -185,7 +207,7 @@ export async function GET(request: Request) {
     // -----------------------------------------------------------------------
     const fetchProviderStatuses = await Promise.all(
       FETCH_PROVIDERS.map((fp) =>
-        resolveProviderStatus(fp.id, false).then((status) => ({ fp, status }))
+        resolveProviderStatus(fp.id, fp.id === "deepseek-search").then((status) => ({ fp, status }))
       )
     );
 

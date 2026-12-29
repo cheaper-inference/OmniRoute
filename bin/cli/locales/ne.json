@@ -184,7 +184,9 @@
     "quota": {
       "description": "प्रदायकको कोटा प्रयोग देखाउनुहोस्",
       "provider": "प्रदायक ID अनुसार फिल्टर गर्नुहोस्",
-      "check": "नयाँ अनुरोधका लागि कोटा उपलब्ध छ कि छैन देखाउनुहोस्"
+      "check": "नयाँ अनुरोधका लागि कोटा उपलब्ध छ कि छैन देखाउनुहोस्",
+      "subscriptionWindows": "क्यास सदस्यता Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} रिसेट गर्नुहोस्)"
     },
     "agy": {
       "description": "स्थानीय रूपमा साइन-इन Antigravity CLI खाताको लागि कोटा देखाउनुहोस्",
