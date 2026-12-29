@@ -26,12 +26,23 @@ export function getComboCredentialAvailability(
   // Auth returns an ISO deadline, not Retry-After header seconds. Missing,
   // malformed or expired hints must not fabricate a new cooldown deadline.
   const retryAfterMs = parseRetryAfterMs(credentials, now);
+  // Only an explicit cached-quota verdict may enroll the target for the combo's
+  // bounded recovery attempt; every other verdict keeps its plain shape.
+  const cached =
+    retryAfterMs !== null &&
+    "cachedQuotaExhausted" in credentials &&
+    credentials.cachedQuotaExhausted === true
+      ? { cachedQuotaExhausted: true as const }
+      : {};
   if ("quotaExhausted" in credentials && credentials.quotaExhausted === true) {
-    return retryAfterMs !== null
-      ? { available: false, reason: "quota_exhausted", retryAfterMs }
-      : { available: false, reason: "quota_exhausted" };
+    return {
+      available: false,
+      reason: "quota_exhausted",
+      ...(retryAfterMs !== null ? { retryAfterMs } : {}),
+      ...cached,
+    };
   }
 
   if (retryAfterMs === null) return false;
-  return { available: false, reason: "connection_cooldown", retryAfterMs };
+  return { available: false, reason: "connection_cooldown", retryAfterMs, ...cached };
 }
