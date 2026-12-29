@@ -5,6 +5,7 @@ const { claudeToOpenAIResponse } =
   await import("../../open-sse/translator/response/claude-to-openai.ts");
 const { translateNonStreamingResponse } =
   await import("../../open-sse/handlers/responseTranslator.ts");
+const { parseSSEToClaudeResponse } = await import("../../open-sse/handlers/sseParser.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { FEATURE_FLAG_DEFINITIONS } =
   await import("../../src/shared/constants/featureFlagDefinitions.ts");
@@ -106,6 +107,54 @@ test("refusal explanation: non-stream flag off keeps empty content", () => {
     assert.equal(result.choices[0].message.content, "");
     assert.equal(result.choices[0].finish_reason, "content_filter");
   });
+});
+
+test("refusal explanation: a stream that already sent text does not get the explanation appended", () => {
+  withFlag("true", () => {
+    const state = { toolCalls: new Map(), toolNameMap: new Map(), toolCallIndex: 0 };
+    const message = (id: string, text: string | null) =>
+      [
+        { type: "message_start", message: { id, model: "claude-sonnet-4-5" } },
+        ...(text === null
+          ? []
+          : [
+              { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+              { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+              { type: "content_block_stop", index: 0 },
+            ]),
+        {
+          type: "message_delta",
+          delta: { stop_reason: "refusal", stop_details: { explanation: "Refused for policy." } },
+        },
+      ]
+        .flatMap((chunk) => claudeToOpenAIResponse(chunk, state) ?? [])
+        .map((c) => c.choices[0].delta.content ?? "")
+        .join("");
+    assert.equal(message("msg_1", "Partial answer"), "Partial answer");
+    // The next message on the same state starts over.
+    assert.equal(message("msg_2", null), "Refused for policy.");
+  });
+});
+
+test("refusal explanation: a buffered SSE reply keeps the explanation only with the flag on", () => {
+  const { content: _content, stop_reason, stop_details, usage, ...message } = refusalMessage();
+  const sse = [
+    { type: "message_start", message: { ...message, content: [], usage } },
+    { type: "message_delta", delta: { stop_reason, stop_details }, usage: { output_tokens: 1 } },
+    { type: "message_stop" },
+  ]
+    .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+    .join("");
+  const read = () => {
+    const body = parseSSEToClaudeResponse(sse, "claude-sonnet-4-5") as Record<string, unknown>;
+    const translated = translateNonStreamingResponse(body, FORMATS.CLAUDE, FORMATS.OPENAI) as {
+      choices: Array<{ message: { content: string }; finish_reason: string }>;
+    };
+    assert.equal(translated.choices[0].finish_reason, "content_filter");
+    return [Object.hasOwn(body, "stop_details"), translated.choices[0].message.content];
+  };
+  withFlag("true", () => assert.deepEqual(read(), [true, "Refused for policy."]));
+  withFlag(undefined, () => assert.deepEqual(read(), [false, ""]));
 });
 
 test("refusal explanation: the flag is registered as a default-off runtime boolean", () => {

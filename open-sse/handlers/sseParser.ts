@@ -3,6 +3,7 @@ import { sanitizeErrorMessage } from "../utils/error.ts";
 import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
 import {
   TRUNCATED_STREAM_CLAUDE_STOP_REASON,
@@ -453,6 +454,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   let stopReason = "end_turn";
   let stopSequence = null;
   let safeguardResults: unknown = null;
+  let stopDetails: unknown = null;
   let sawClaudeEvent = false;
   let sawClaudeTerminal = false;
   const closedBlockIndexes = new Set<number>();
@@ -598,6 +600,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stopSequence =
         typeof delta.stop_sequence === "string" ? String(delta.stop_sequence) : stopSequence;
       safeguardResults = delta.safeguard_results ?? safeguardResults;
+      stopDetails = delta.stop_details ?? stopDetails;
       mergeUsage(payload.usage);
       continue;
     }
@@ -683,6 +686,11 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stop_reason: stopReason,
       ...(stopSequence ? { stop_sequence: stopSequence } : {}),
       ...(safeguardResults != null ? { safeguard_results: safeguardResults } : {}),
+      // Read by translateNonStreamingResponse; without the flag the body stays as it was.
+      ...(stopDetails != null &&
+      isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+        ? { stop_details: stopDetails }
+        : {}),
       ...(Object.keys(usage).length > 0 ? { usage } : {}),
     },
     streamCut
