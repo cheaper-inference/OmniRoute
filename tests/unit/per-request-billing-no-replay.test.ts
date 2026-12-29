@@ -16,11 +16,12 @@ const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
 const { markCustomNodeResponsePolicies } =
   await import("../../src/sse/handlers/chat/responsePolicies.ts");
-const { isNoSameConnectionReplayResponse } =
+const { isNoSameConnectionReplayResponse, markNoSameConnectionReplayResponse } =
   await import("../../open-sse/utils/noReplayResponse.ts");
 const { markLocalRateLimitError, markTrustedLocalRateLimitResponse } =
   await import("../../open-sse/services/rateLimitManager/errors.ts");
 const rateLimits = await import("../../open-sse/services/rateLimitManager.ts");
+const leases = await import("../../src/lib/db/exclusiveConnectionLeases.ts");
 
 type UpstreamReply = (request: http.IncomingMessage, response: http.ServerResponse) => void;
 
@@ -326,11 +327,66 @@ test("each account is asked once when all of them return an empty turn after a t
     assert.match(result.text, /error/i);
   }));
 
+for (const [name, messages] of [
+  ["", ASK],
+  [" that follows a tool result", AFTER_TOOL],
+] as const) {
+  // The combo's own retry, on by default. It is not specific to billed providers.
+  test(`a combo asks the same target once more after an empty turn${name}`, () =>
+    withUpstream({ [KEY_A]: emptyTurn }, async (baseUrl, posts) => {
+      await account("getnadir", KEY_A, baseUrl);
+      await combo("billed-empty", [modelOf("getnadir")]);
+      await send("billed-empty", true, [...messages]);
+      assert.deepEqual(posts, [KEY_A, KEY_A]);
+    }));
+}
+
 test("a request pinned to one account does not leave it after an empty turn", () =>
   withUpstream({ [KEY_A]: emptyTurn, [KEY_B]: okStream }, async (baseUrl, posts) => {
     const { id } = await account("getnadir", KEY_A, baseUrl);
     await account("getnadir", KEY_B, baseUrl);
     await send(modelOf("getnadir"), true, AFTER_TOOL, { "x-omniroute-connection": id });
+    assert.deepEqual(posts, [KEY_A]);
+  }));
+
+test("a request that holds a lease on one account does not leave it after an empty turn", () =>
+  withUpstream({ [KEY_A]: emptyTurn, [KEY_B]: okStream }, async (baseUrl, posts) => {
+    const leased = await account("getnadir", KEY_A, baseUrl);
+    const other = await account("getnadir", KEY_B, baseUrl);
+    const owner = `vlo_${"E".repeat(43)}`;
+    const key = await harness.apiKeysDb.createApiKey("leased", "test", ["lease:exclusive"], {
+      allowedConnections: [leased.id, other.id],
+    });
+    const acquired = leases.acquireExclusiveConnectionLease({
+      leaseOwnerId: owner,
+      apiKeyId: key.id,
+      provider: "getnadir",
+      connectionId: leased.id,
+    });
+    assert.ok(acquired.kind === "ACQUIRED", acquired.kind);
+    await send(modelOf("getnadir"), true, AFTER_TOOL, {
+      Authorization: `Bearer ${key.key}`,
+      "X-OmniRoute-Lease-Owner": owner,
+      "X-OmniRoute-Lease-Generation": String(acquired.lease.generation),
+    });
+    assert.deepEqual(posts, [KEY_A]);
+  }));
+
+test("an empty turn that the executor marked as final is not asked again on any account", () =>
+  withUpstream({ [KEY_A]: emptyTurn, [KEY_B]: okStream }, async (baseUrl, posts) => {
+    await account("getnadir", KEY_A, baseUrl);
+    await account("getnadir", KEY_B, baseUrl);
+    const executor = await getExecutor("getnadir");
+    const { execute } = executor;
+    restoreConfigs.push(() => {
+      executor.execute = execute;
+    });
+    executor.execute = async (input) => {
+      const result = await execute.call(executor, input);
+      markNoSameConnectionReplayResponse(result.response);
+      return result;
+    };
+    await send(modelOf("getnadir"), true, AFTER_TOOL);
     assert.deepEqual(posts, [KEY_A]);
   }));
 
