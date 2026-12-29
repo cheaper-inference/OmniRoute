@@ -1083,11 +1083,6 @@
       "count": 1
     }
   },
-  "src/lib/db/files.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/db/healthCheck.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -2539,7 +2534,7 @@
   },
   "tests/unit/cli-skills-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 14
+      "count": 12
     }
   },
   "tests/unit/cli-stop-supervisor-respawn-9455.test.ts": {
