@@ -893,6 +893,25 @@ function selectBest(items: unknown[]): number {
   return bestIdx;
 }
 
+function flattenUnionKey(
+  record: JsonRecord,
+  key: "anyOf" | "oneOf",
+  visited: WeakSet<object>
+): boolean {
+  const branches = record[key];
+  if (!Array.isArray(branches) || branches.length === 0) return false;
+  for (const branch of branches) {
+    flattenAnyOfOneOf(branch, visited);
+  }
+  const nonNullSchemas = branches.filter((s) => s && toRecord(s).type !== "null");
+  if (nonNullSchemas.length === 0) return false;
+  const bestIdx = selectBest(nonNullSchemas);
+  const selected = nonNullSchemas[bestIdx];
+  delete record[key];
+  mergeBranchIntoRecord(record, selected);
+  return true;
+}
+
 // Flatten anyOf/oneOf
 function flattenAnyOfOneOf(obj: unknown, visited: WeakSet<object> = new WeakSet()): void {
   if (!obj || typeof obj !== "object") return;
@@ -910,24 +929,9 @@ function flattenAnyOfOneOf(obj: unknown, visited: WeakSet<object> = new WeakSet(
   // Flatten nested unions bottom-up so selectBest sees concrete types and
   // merging a branch never leaves an unflattened inner anyOf/oneOf behind.
   for (let pass = 0; pass < 16; pass++) {
-    let changed = false;
-    for (const key of ["anyOf", "oneOf"] as const) {
-      const branches = record[key];
-      if (Array.isArray(branches) && branches.length > 0) {
-        for (const branch of branches) {
-          flattenAnyOfOneOf(branch, visited);
-        }
-        const nonNullSchemas = branches.filter((s) => s && toRecord(s).type !== "null");
-        if (nonNullSchemas.length > 0) {
-          const bestIdx = selectBest(nonNullSchemas);
-          const selected = nonNullSchemas[bestIdx];
-          delete record[key];
-          mergeBranchIntoRecord(record, selected);
-          changed = true;
-        }
-      }
-    }
-    if (!changed) break;
+    const flattenedAnyOf = flattenUnionKey(record, "anyOf", visited);
+    const flattenedOneOf = flattenUnionKey(record, "oneOf", visited);
+    if (!flattenedAnyOf && !flattenedOneOf) break;
   }
 
   forEachSubschema(record, (sub) => flattenAnyOfOneOf(sub, visited));
