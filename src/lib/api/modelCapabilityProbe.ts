@@ -135,7 +135,7 @@ async function measureCapability(model: string, capability: ModelProbeCapability
     const verified = capability === "tools" ? calledTool : hasText;
     const verdict: ModelProbeVerdict = verified ? "answered" : "error";
     return { verdict, answered };
-  } catch (error) {
+  } catch (error: unknown) {
     const timedOut = error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name);
     const verdict: ModelProbeVerdict = timedOut ? "timeout" : "unavailable";
     return { verdict, answered: false };
