@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
-import { apiFetch, getBaseUrl, resolveCredential } from "../api.mjs";
+import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -50,26 +49,6 @@ async function confirm(q) {
     process.stdin.setEncoding("utf8");
     process.stdin.once("data", (c) => resolve(c.toString().trim().toLowerCase().startsWith("y")));
   });
-}
-
-async function watchRun(runId, globalOpts) {
-  let lastStatus = "";
-  while (true) {
-    await sleep(3000);
-    const res = await apiFetch(`/api/evals/${runId}`);
-    if (!res.ok) continue;
-    const r = await res.json();
-    if (r.status !== lastStatus) {
-      const done = r.progress?.completed ?? 0;
-      const total = r.progress?.total ?? "?";
-      process.stderr.write(`[${new Date().toISOString()}] ${r.status} — ${done}/${total}\n`);
-      lastStatus = r.status;
-    }
-    if (["completed", "failed", "cancelled"].includes(r.status)) {
-      emit(r, globalOpts, runSchema);
-      return;
-    }
-  }
 }
 
 function renderScorecard(data) {
@@ -123,36 +102,55 @@ export async function runEvalSuitesCreate(opts, cmd) {
   emit(await res.json(), cmd.optsWithGlobals());
 }
 
+/** They never had an effect on the server. Still accepted, so that old scripts keep working. */
+const IGNORED_RUN_OPTIONS = ["concurrency", "tag", "watch"];
+
 export async function runEvalRun(suiteId, opts, cmd) {
+  // Reject missing or blank suiteId before any network call
+  const trimmedSuiteId = typeof suiteId === "string" ? suiteId.trim() : "";
+  if (!trimmedSuiteId) {
+    process.stderr.write("Error: suiteId is required\n");
+    process.exit(1);
+  }
+
+  if (opts.model !== undefined && opts.combo !== undefined) {
+    process.stderr.write("Error: --model and --combo cannot be used together\n");
+    process.exit(2);
+  }
+  for (const name of IGNORED_RUN_OPTIONS) {
+    if (opts[name] !== undefined) {
+      process.stderr.write(`Warning: --${name} is ignored by eval run.\n`);
+    }
+  }
+
   const globalOpts = cmd.optsWithGlobals();
+
+  // Build target from --model or --combo; omit when neither given (suite-default)
+  let target;
+  if (opts.model && opts.model !== "auto") {
+    target = { type: "model", id: opts.model };
+  } else if (opts.combo) {
+    target = { type: "combo", id: opts.combo };
+  }
+
   const body = {
-    suiteId,
-    model: opts.model ?? "auto",
-    ...(opts.combo ? { combo: opts.combo } : {}),
-    concurrency: opts.concurrency ?? 4,
-    ...(opts.tag ? { tag: opts.tag } : {}),
+    suiteId: trimmedSuiteId,
+    ...(target ? { target } : {}),
   };
-  const res = await apiFetch("/api/evals", { method: "POST", body });
+
+  // Every request runs the whole suite and spends quota, so a failed one is never sent again.
+  const res = await apiFetch("/api/evals", { method: "POST", body, retry: false });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
-  const run = await res.json();
-  emit(run, globalOpts, runSchema, run.runs);
-  if (opts.watch) {
-    if (process.stdout.isTTY) {
-      const { startEvalWatchTui } = await import("../tui/EvalWatch.jsx");
-      await startEvalWatchTui({
-        runId: run.id,
-        suiteId: opts.suite,
-        baseUrl: getBaseUrl(globalOpts),
-        apiKey: await resolveCredential(globalOpts),
-      });
-    } else {
-      process.stderr.write("\nWatching run... (Ctrl+C to detach)\n");
-      await watchRun(run.id, globalOpts);
-    }
+  const data = await res.json();
+  const run = data.runs?.[0];
+  if (!run) {
+    process.stderr.write("Error: no runs in response\n");
+    process.exit(1);
   }
+  emit(data, globalOpts, runSchema, data.runs);
 }
 
 export async function runEvalList(opts, cmd) {
@@ -236,9 +234,9 @@ export function registerEval(program) {
   evalCmd
     .command("run <suiteId>")
     .description(t("eval.run.description"))
-    .option("-m, --model <id>", t("eval.run.model"), "auto")
+    .option("-m, --model <id>", t("eval.run.model"))
     .option("--combo <name>", t("eval.run.combo"))
-    .option("--concurrency <n>", t("eval.run.concurrency"), parseInt, 4)
+    .option("--concurrency <n>", t("eval.run.concurrency"))
     .option("--tag <tag>", t("eval.run.tag"))
     .option("--watch", t("eval.run.watch"))
     .action(runEvalRun);

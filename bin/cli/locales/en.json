@@ -815,11 +815,11 @@
     },
     "run": {
       "description": "Start an eval run for a suite",
-      "model": "Model ID to evaluate (default: auto)",
+      "model": "Model ID to evaluate (default: the models of the suite)",
       "combo": "Force a specific combo by name",
-      "concurrency": "Number of concurrent samples (default: 4)",
-      "tag": "Tag this run for later filtering",
-      "watch": "Watch run progress until completion"
+      "concurrency": "Ignored. Accepted so that old scripts keep working",
+      "tag": "Ignored. Accepted so that old scripts keep working",
+      "watch": "Ignored. Accepted so that old scripts keep working"
     },
     "list": {
       "description": "List eval runs",
