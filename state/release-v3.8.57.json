@@ -3,13 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b201",
+    "batchId": "b202",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b201-918bf30006e4",
-    "candidateSha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
-    "baseSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
-    "treeSha": "370fc50f8074955cc9cf9ef98a95119cab1ed04d",
+    "candidateRef": "omni-queue/release-v3.8.57/b202-0b445e6d3260",
+    "candidateSha": "0b445e6d3260a3d3f5d21da6782d3ee6375797fd",
+    "baseSha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+    "treeSha": "26d6b7a01ca174f9d6a1bcae685903d1193a2a40",
     "prs": [
+      {
+        "n": 24681,
+        "head": "8a3f21609e49ea033ca5fbc9c326e0b06f30fbc3",
+        "title": "refactor: separate catalog pricing and zero cost response handling from provider routes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:18:46Z"
+      },
+      {
+        "n": 24687,
+        "head": "78b69cbf54b53b57e71b884de4e5621432ace5d7",
+        "title": "refactor: separate compression analytics persistence and narrow write failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:19:20Z"
+      },
+      {
+        "n": 24659,
+        "head": "aed458bac4274fb1a0461dfaf4d66016bc4044ce",
+        "title": "refactor: simplify tool output repair and narrow executor errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:19:51Z"
+      },
+      {
+        "n": 24660,
+        "head": "1580d6fa881832e1697c06ba0fb58a4e5bfb7822",
+        "title": "refactor: narrow Claude web search declarations and cover malformed tools",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:20:17Z"
+      },
+      {
+        "n": 24661,
+        "head": "e20c10070746cd1fa0d0c37ecca467859c39a133",
+        "title": "refactor: narrow call content records and cover empty response bodies",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:20:37Z"
+      },
+      {
+        "n": 24665,
+        "head": "d956e9aecc492635c4fb64141c80f64cbd8dface",
+        "title": "refactor: narrow stream failure values and completion markers",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:21:00Z"
+      },
+      {
+        "n": 24679,
+        "head": "be099aee08cacdb4a0ef99f67e8dae1e1b4cb347",
+        "title": "refactor: exercise combo forecast rows and narrow connection scope entries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:21:21Z"
+      },
+      {
+        "n": 24682,
+        "head": "e1826fa7a6477314f8726905a0fb74a4c7619971",
+        "title": "refactor: narrow proxy log failures and cached egress observations",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:21:43Z"
+      },
+      {
+        "n": 24675,
+        "head": "6284b0e0cbed205cbc06aace6d89da3e3cb8c8a8",
+        "title": "refactor: simplify local corpus candidate selection and narrow configuration and indexing errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:22:09Z"
+      },
+      {
+        "n": 24678,
+        "head": "d47b1434648c3f87f818c6b34f327eb15247be08",
+        "title": "refactor: share radar feed options and route access checks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:22:34Z"
+      },
+      {
+        "n": 24688,
+        "head": "ec98110695aab9fb2ba56463cfbce66957bdbd87",
+        "title": "refactor: narrow lease cancellation errors and width warning values",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:23:00Z"
+      },
+      {
+        "n": 24689,
+        "head": "ef6eed0230725a867c83f6eac2c45502f30e87e2",
+        "title": "refactor: narrow JSON stream choices and size errors and cover stream prefixes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:23:33Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T18:44:09.748Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "f32faf7d3fc030eaf336fb498938e0360673189f",
+    "chainPrs": [
       {
         "n": 24664,
         "head": "4c4e4c5b9d493dead453b3005e8b89b083b620d6",
@@ -94,14 +185,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T18:18:07Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T18:43:58.286Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+      "ref": "omni-queue/release-v3.8.57/b201-918bf30006e4",
+      "status": "green",
+      "startedAt": "2026-12-29T18:43:58.286Z",
+      "signatures": []
+    },
     {
       "baseSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
       "ref": "omni-queue/release-v3.8.57/b200-f32faf7d3fc0",
@@ -164,109 +257,21 @@
       "status": "green",
       "startedAt": "2026-12-29T15:46:52.110Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
-      "ref": "omni-queue/release-v3.8.57/b191-6672f3c5999c",
-      "status": "green",
-      "startedAt": "2026-12-29T15:22:14.989Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 202,
-    "ciRuns": 205,
-    "landedPrs": 811,
-    "landedBatches": 164,
+    "batchSeq": 203,
+    "ciRuns": 206,
+    "landedPrs": 823,
+    "landedBatches": 165,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T21:45:42.188Z",
-      "type": "checks-red",
-      "batchId": "b151",
-      "prs": [
-        24462,
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "02b4a366016df4ccd4b7a8a16f90f383b0f05358",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / Quality",
-        "Fast Quality Gates"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52392158042",
-      "suspects": []
-    },
-    {
-      "at": "2026-12-28T21:46:11.156Z",
-      "type": "bisect-split",
-      "batchId": "b151",
-      "prs": [
-        24462,
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "02b4a366016df4ccd4b7a8a16f90f383b0f05358",
-      "detail": "batch of 12 red: a round of its prefixes next",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52392158042"
-    },
-    {
-      "at": "2026-12-28T21:46:35.685Z",
-      "type": "batch-started",
-      "batchId": "b153",
-      "prs": [
-        24462,
-        24463,
-        24464
-      ],
-      "sha": "29e9aa0c6f09df85d28b64107130165fdb80f416",
-      "detail": "bisect of b151: 3 PR(s) on 7825a70efbe1; prefix 3 of 12 (parallel round)",
-      "labeledAt": {
-        "24462": "2026-12-28T20:25:05Z",
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52392158042"
-    },
     {
       "at": "2026-12-28T21:47:06.466Z",
       "type": "batch-started",
@@ -3961,102 +3966,121 @@
       ],
       "sha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593429425"
+    },
+    {
+      "at": "2026-12-29T19:11:44.764Z",
+      "type": "land-blessed",
+      "batchId": "b201",
+      "prs": [
+        24664,
+        24690,
+        24680,
+        24683,
+        24684,
+        24663,
+        24666,
+        24677,
+        24673,
+        24676,
+        24685,
+        24686
+      ],
+      "sha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593429425"
+    },
+    {
+      "at": "2026-12-29T19:11:48.571Z",
+      "type": "landed",
+      "batchId": "b201",
+      "prs": [
+        24664,
+        24690,
+        24680,
+        24683,
+        24684,
+        24663,
+        24666,
+        24677,
+        24673,
+        24676,
+        24685,
+        24686
+      ],
+      "sha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593429425"
+    },
+    {
+      "at": "2026-12-29T19:13:19.890Z",
+      "type": "batch-started",
+      "batchId": "b203",
+      "prs": [
+        24509,
+        23460,
+        24655,
+        23939,
+        24423
+      ],
+      "sha": "7edc9be2bd9857e8a52924d47ef9260cd6fc3020",
+      "detail": "5 PR(s) on 0b445e6d3260; window 12; stacked on b202, compared with f32faf7d3fc0",
+      "labeledAt": {
+        "23460": "2026-12-29T18:29:06Z",
+        "23939": "2026-12-29T18:42:29Z",
+        "24423": "2026-12-29T19:03:21Z",
+        "24509": "2026-12-29T18:28:50Z",
+        "24655": "2026-12-29T18:36:29Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593429425"
     }
   ],
-  "updatedAt": "2026-12-29T19:11:42.061Z",
+  "updatedAt": "2026-12-29T19:13:21.449Z",
   "batchWindow": 12,
+  "lastFullReadAt": "2026-12-29T19:12:26.441Z",
   "stack": [
     {
-      "batchId": "b202",
-      "candidateRef": "omni-queue/release-v3.8.57/b202-0b445e6d3260",
-      "candidateSha": "0b445e6d3260a3d3f5d21da6782d3ee6375797fd",
-      "baseSha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+      "batchId": "b203",
+      "candidateRef": "omni-queue/release-v3.8.57/b203-7edc9be2bd98",
+      "candidateSha": "7edc9be2bd9857e8a52924d47ef9260cd6fc3020",
+      "baseSha": "0b445e6d3260a3d3f5d21da6782d3ee6375797fd",
       "compareSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
-      "treeSha": "26d6b7a01ca174f9d6a1bcae685903d1193a2a40",
+      "treeSha": "c8473a01f62d7c7d607591a54030a9fcb0e42457",
       "prs": [
         {
-          "n": 24681,
-          "head": "8a3f21609e49ea033ca5fbc9c326e0b06f30fbc3",
-          "title": "refactor: separate catalog pricing and zero cost response handling from provider routes",
+          "n": 24509,
+          "head": "8c8a730bac9960dc3620d6deaabd8bb38d5403c2",
+          "title": "refactor: narrow Grok tool inputs and response values",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:18:46Z"
+          "labeledAt": "2026-12-29T18:28:50Z"
         },
         {
-          "n": 24687,
-          "head": "78b69cbf54b53b57e71b884de4e5621432ace5d7",
-          "title": "refactor: separate compression analytics persistence and narrow write failures",
+          "n": 23460,
+          "head": "bfeeb9c574a48f1ee7a3bc38be5a1db69d7bb776",
+          "title": "refactor(sse): separate capability and token penalties in task scoring",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:19:20Z"
+          "labeledAt": "2026-12-29T18:29:06Z"
         },
         {
-          "n": 24659,
-          "head": "aed458bac4274fb1a0461dfaf4d66016bc4044ce",
-          "title": "refactor: simplify tool output repair and narrow executor errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:19:51Z"
+          "n": 24655,
+          "head": "12523ba84c4f97ce602734433d4e2f97eabf061d",
+          "title": "fix(resilience): distinguish a blocked TLS request from an unsafe replay",
+          "author": "kathir28",
+          "labeledAt": "2026-12-29T18:36:29Z"
         },
         {
-          "n": 24660,
-          "head": "1580d6fa881832e1697c06ba0fb58a4e5bfb7822",
-          "title": "refactor: narrow Claude web search declarations and cover malformed tools",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:20:17Z"
+          "n": 23939,
+          "head": "34f756f4bd7f7102130c392cfada30508642c747",
+          "title": "fix(chatgpt-web): return complete Markdown answers from the page's answer stream",
+          "author": "kundeng",
+          "labeledAt": "2026-12-29T18:42:29Z"
         },
         {
-          "n": 24661,
-          "head": "e20c10070746cd1fa0d0c37ecca467859c39a133",
-          "title": "refactor: narrow call content records and cover empty response bodies",
+          "n": 24423,
+          "head": "e405f19323b4ce58a99d733b55ba5f1241ac964a",
+          "title": "test: cover quota sharing allocation, countdown and pool status displays",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:20:37Z"
-        },
-        {
-          "n": 24665,
-          "head": "d956e9aecc492635c4fb64141c80f64cbd8dface",
-          "title": "refactor: narrow stream failure values and completion markers",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:21:00Z"
-        },
-        {
-          "n": 24679,
-          "head": "be099aee08cacdb4a0ef99f67e8dae1e1b4cb347",
-          "title": "refactor: exercise combo forecast rows and narrow connection scope entries",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:21:21Z"
-        },
-        {
-          "n": 24682,
-          "head": "e1826fa7a6477314f8726905a0fb74a4c7619971",
-          "title": "refactor: narrow proxy log failures and cached egress observations",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:21:43Z"
-        },
-        {
-          "n": 24675,
-          "head": "6284b0e0cbed205cbc06aace6d89da3e3cb8c8a8",
-          "title": "refactor: simplify local corpus candidate selection and narrow configuration and indexing errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:22:09Z"
-        },
-        {
-          "n": 24678,
-          "head": "d47b1434648c3f87f818c6b34f327eb15247be08",
-          "title": "refactor: share radar feed options and route access checks",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:22:34Z"
-        },
-        {
-          "n": 24688,
-          "head": "ec98110695aab9fb2ba56463cfbce66957bdbd87",
-          "title": "refactor: narrow lease cancellation errors and width warning values",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:23:00Z"
-        },
-        {
-          "n": 24689,
-          "head": "ef6eed0230725a867c83f6eac2c45502f30e87e2",
-          "title": "refactor: narrow JSON stream choices and size errors and cover stream prefixes",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T18:23:33Z"
+          "labeledAt": "2026-12-29T19:03:21Z"
         }
       ],
       "chainPrs": [
@@ -4143,14 +4167,94 @@
           "title": "refactor: share memory provider listing logic and type rerank entries",
           "author": "JxnLexn",
           "labeledAt": "2026-12-29T18:18:07Z"
+        },
+        {
+          "n": 24681,
+          "head": "8a3f21609e49ea033ca5fbc9c326e0b06f30fbc3",
+          "title": "refactor: separate catalog pricing and zero cost response handling from provider routes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:18:46Z"
+        },
+        {
+          "n": 24687,
+          "head": "78b69cbf54b53b57e71b884de4e5621432ace5d7",
+          "title": "refactor: separate compression analytics persistence and narrow write failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:19:20Z"
+        },
+        {
+          "n": 24659,
+          "head": "aed458bac4274fb1a0461dfaf4d66016bc4044ce",
+          "title": "refactor: simplify tool output repair and narrow executor errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:19:51Z"
+        },
+        {
+          "n": 24660,
+          "head": "1580d6fa881832e1697c06ba0fb58a4e5bfb7822",
+          "title": "refactor: narrow Claude web search declarations and cover malformed tools",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:20:17Z"
+        },
+        {
+          "n": 24661,
+          "head": "e20c10070746cd1fa0d0c37ecca467859c39a133",
+          "title": "refactor: narrow call content records and cover empty response bodies",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:20:37Z"
+        },
+        {
+          "n": 24665,
+          "head": "d956e9aecc492635c4fb64141c80f64cbd8dface",
+          "title": "refactor: narrow stream failure values and completion markers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:21:00Z"
+        },
+        {
+          "n": 24679,
+          "head": "be099aee08cacdb4a0ef99f67e8dae1e1b4cb347",
+          "title": "refactor: exercise combo forecast rows and narrow connection scope entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:21:21Z"
+        },
+        {
+          "n": 24682,
+          "head": "e1826fa7a6477314f8726905a0fb74a4c7619971",
+          "title": "refactor: narrow proxy log failures and cached egress observations",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:21:43Z"
+        },
+        {
+          "n": 24675,
+          "head": "6284b0e0cbed205cbc06aace6d89da3e3cb8c8a8",
+          "title": "refactor: simplify local corpus candidate selection and narrow configuration and indexing errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:22:09Z"
+        },
+        {
+          "n": 24678,
+          "head": "d47b1434648c3f87f818c6b34f327eb15247be08",
+          "title": "refactor: share radar feed options and route access checks",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:22:34Z"
+        },
+        {
+          "n": 24688,
+          "head": "ec98110695aab9fb2ba56463cfbce66957bdbd87",
+          "title": "refactor: narrow lease cancellation errors and width warning values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:23:00Z"
+        },
+        {
+          "n": 24689,
+          "head": "ef6eed0230725a867c83f6eac2c45502f30e87e2",
+          "title": "refactor: narrow JSON stream choices and size errors and cover stream prefixes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:23:33Z"
         }
       ],
-      "startedAt": "2026-12-29T18:44:09.748Z",
+      "startedAt": "2026-12-29T19:13:13.241Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T19:11:42.061Z"
-  }
+  ]
 }
