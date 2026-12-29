@@ -1,0 +1,1 @@
+- **fix(usage):** the monthly usage OmniRoute tracks itself for Xiaomi MiMo and xAI no longer counts cached and reasoning tokens twice. A MiMo plan at 52% with mostly cached traffic was shown as used up.
