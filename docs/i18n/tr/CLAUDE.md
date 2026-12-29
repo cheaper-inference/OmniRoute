@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Tüm proje kuralları [`AGENTS.md`](AGENTS.md) yaşıyor** — her AI asistanı için tek gerçek kaynaktır; yukarıdaki içe aktarma işlemi zaten onu yüklüyor. Proje kurallarını buraya yeniden eklemeyin. Aşağıdaki her şey ONLY Claude Code — halihazırda `AGENTS.md` tanımlanmış olan kuralların operasyonel iyileştirmelerine uygular.
-
-## Çalışma ağacı izolasyonu — Claude Kod özellikleri
-
-- Operatör size daha önce söylemediği sürece ana dalı `AskUserQuestion` (Zor Kural #19) aracılığıyla operatörle onaylayın.
-- `scripts/dev/new-worktree.sh <branch> <confirmed-base>` ile çalışma ağacını oluşturun ( `.claude/worktrees/` altına girer, `node_modules` sabit bağlantılarını kurar ve `.husky/_` kopyalar), ardından `EnterWorktree` `path` ile çağırın. Her zaman tabanı iletin: bu olmadan komut dosyası en yüksek `release/*` seçer, bu da operatörün onayladığı olmayabilir. `EnterWorktree` kendi başına oluşturduğu bir çalışma ağacında ne sabit bağlantılar ne de kancalar bulunur, dolayısıyla içinde hiçbir ön işleme kapısı çalışmaz.
+Tüm katkıda bulunanların paylaştığı kurallar [AGENTS.md](../../../AGENTS.md). Yukarıdaki içe aktarma bunları yükler.
 
 ## Alt aracılar ve git
 
-Git'e (Ajan aracı veya İş Akışı betiği) dokunan her alt aracı, #22 a'nın `git stash` yasağını kelimesi kelimesine kendi komut isteminde alır — saklama olayının kaydedilen yinelemesi bir alt aracı aracılığıyla gelir.
-
-## Yapılar — süper güçlerinin yol geçersiz kılmalarını planlama
-
-Süper güçlerin becerileri `docs/superpowers/plans/`, `docs/superpowers/specs/` ve `docs/research/` altındaki varsayılanları duyurur. Yazmadan önce her birini `AGENTS.md` → "Planlama ve Araştırma Eserleri" içindeki `_tasks/` eşdeğerine yeniden yazın ve bunu asla ana depoda değil `git -C _tasks …` ile işleyin.
-
-## Dosyaları kazıyın `_artifacts/` değil — `/tmp`
-
-Bu proje, koşumun oturum karalama defterini (`/tmp/claude-*/…`) geçersiz kılar. Geçici dosyalar — dışa aktarmaları, oluşturulan zip'ler, — `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/` tek seferlik ara çıktılar yazın: gitignored kök `_*` yolu, böylece operatör tüm çizikleri tek bir yerde bulur ve siler. Dayanıklı planlar, spesifikasyonlar, araştırmalar ve devredilenler bunun yerine `_tasks/` (Zor Kural #23) gider.
-
-## Kırmızı taban
-
-Birikmiş kırmızı durumu (taban ucu + kırmızı PRs) boşaltmak için `/sweep-reds` becerisini kullanın.
+Git işini bir alt temsilciye verdiğinizde, talimatlarına #22a katı kuralından `git stash` yasağını ekleyin.

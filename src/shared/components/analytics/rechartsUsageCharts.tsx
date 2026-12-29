@@ -37,7 +37,7 @@ function useChartLabels() {
 // ── DailyTrendChart (kit StackedBarChart with the cost as a line) ──────────
 
 interface DailyTrendRow {
-  date: string;
+  date: string | null;
   promptTokens?: number | null;
   completionTokens?: number | null;
   cost?: number | null;
@@ -141,12 +141,14 @@ export function DailyTrendChart({
 
   const tokenData = useMemo<StackedBarDatum[]>(
     () =>
-      (dailyTrend || []).map((d) => ({
-        id: d.date,
-        label: d.date.slice(5),
-        tooltipLabel: d.date,
-        values: { input: d.promptTokens, output: d.completionTokens, cost: d.cost || 0 },
-      })),
+      (dailyTrend || [])
+        .filter((d) => typeof d.date === "string" && d.date.length > 0)
+        .map((d) => ({
+          id: d.date,
+          label: d.date.slice(5),
+          tooltipLabel: d.date,
+          values: { input: d.promptTokens, output: d.completionTokens, cost: d.cost || 0 },
+        })),
     [dailyTrend]
   );
   const hasCost = useMemo(() => tokenData.some((d) => Number(d.values.cost) > 0), [tokenData]);

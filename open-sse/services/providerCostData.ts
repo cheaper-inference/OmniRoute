@@ -1,5 +1,4 @@
-import { getPricingForModel as getDefaultPricingForModel } from "@/shared/constants/pricing";
-import { isFreeModel } from "@/shared/utils/freeModels";
+import { resolveProviderCatalogPricing } from "@/shared/utils/providerCatalogPricing";
 import type { TierConfig } from "./tierTypes";
 
 export interface ModelPricing {
@@ -18,6 +17,7 @@ export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "claude-fable-5-2": { inputCostPer1M: 8.0, outputCostPer1M: 40.0, isFree: false },
   "claude-fable-5-1": { inputCostPer1M: 10.0, outputCostPer1M: 50.0, isFree: false },
   "claude-fable-5": { inputCostPer1M: 15.0, outputCostPer1M: 75.0, isFree: false },
+  "claude-opus-5-6": { inputCostPer1M: 4.0, outputCostPer1M: 20.0, isFree: false },
   "claude-opus-5-5": { inputCostPer1M: 4.0, outputCostPer1M: 20.0, isFree: false },
   "claude-opus-5": { inputCostPer1M: 5.0, outputCostPer1M: 25.0, isFree: false },
   "claude-opus-4-8": { inputCostPer1M: 15.0, outputCostPer1M: 75.0, isFree: false },
@@ -25,6 +25,7 @@ export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "claude-sonnet-4-6": { inputCostPer1M: 3.0, outputCostPer1M: 15.0, isFree: false },
   "claude-sonnet-5": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
   "claude-sonnet-5-5": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
+  "claude-sonnet-5-6": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
   "claude-haiku-4-5": { inputCostPer1M: 0.8, outputCostPer1M: 4.0, isFree: false },
   // Base (<=100k prompt) tier; see CLAUDE_HAIKU_5_PRICING for the over-100k tier.
   "claude-haiku-5-5": { inputCostPer1M: 0.1, outputCostPer1M: 0.5, isFree: false },
@@ -49,23 +50,13 @@ export function getModelPricing(provider: string, model: string): ModelPricing {
     .toLowerCase();
   const providerHit = KNOWN_MODEL_PRICING[`${provider}/${normalized}`.toLowerCase()];
   if (providerHit) return { ...providerHit, isEstimated: false };
-  const defaultPricing = getDefaultPricingForModel(provider, model);
-  if (defaultPricing) {
-    const inputCostPer1M = Number(defaultPricing.input);
-    const outputCostPer1M = Number(defaultPricing.output);
-    if (Number.isFinite(inputCostPer1M) && Number.isFinite(outputCostPer1M)) {
-      return {
-        inputCostPer1M,
-        outputCostPer1M,
-        isFree: inputCostPer1M === 0 && outputCostPer1M === 0,
-        isEstimated: false,
-      };
-    }
-  }
-  const genericHit = KNOWN_MODEL_PRICING[normalized];
-  if (genericHit) return { ...genericHit, isEstimated: false };
-  if (isFreeModel(provider, { id: normalized }))
-    return { inputCostPer1M: 0, outputCostPer1M: 0, isFree: true, isEstimated: false };
+  const catalogPrice = resolveProviderCatalogPricing(
+    provider,
+    model,
+    normalized,
+    () => KNOWN_MODEL_PRICING[normalized]
+  );
+  if (catalogPrice) return catalogPrice;
   return { inputCostPer1M: 5.0, outputCostPer1M: 15.0, isFree: false, isEstimated: true };
 }
 

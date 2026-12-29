@@ -32,6 +32,8 @@ export function createVideoSttAdapter(input: {
     scope: VisionBridgeKeyScope;
     hasUsableCredentials: VideoAudioOrchestrationOptions["hasUsableCredentials"];
   } | null;
+  /** Who may transcribe for an `auto` route. */
+  findTranscribers?: VideoAudioOrchestrationOptions["findTranscribers"];
   principalId: unknown;
   settings: Record<string, unknown>;
 }): typeof describeVideoPart {
@@ -54,6 +56,7 @@ export function createVideoSttAdapter(input: {
           cache: input.cache,
           cacheKeyRef,
           extractAudio: input.dependencies.extractAudio,
+          findTranscribers: input.findTranscribers,
           ...(input.keyScope
             ? {
                 hasUsableCredentials: input.keyScope.hasUsableCredentials,

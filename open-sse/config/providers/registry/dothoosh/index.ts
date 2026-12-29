@@ -12,8 +12,12 @@ export const DOTHOOSH_INFERENCE_URLS = {
   claude: `${DOTHOOSH_API}/anthropic/v1/messages`,
 } satisfies Record<DotHooshFormat, string>;
 
+function isFormatList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 export function readDotHooshFormats(value: unknown): DotHooshFormat[] {
-  return Array.isArray(value) ? DOTHOOSH_FORMATS.filter((format) => value.includes(format)) : [];
+  return isFormatList(value) ? DOTHOOSH_FORMATS.filter((format) => value.includes(format)) : [];
 }
 
 export function preferredDotHooshFormat(formats: readonly DotHooshFormat[]): DotHooshFormat {

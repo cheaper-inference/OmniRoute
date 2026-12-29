@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Card } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useNotificationStore } from "@/store/notificationStore";
 import { formatRemaining } from "@/shared/utils/formatRemaining";
 
@@ -25,7 +26,7 @@ export default function ModelCooldownsCard() {
     try {
       const res = await fetch("/api/resilience/model-cooldowns", { cache: "no-store" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       setItems(Array.isArray(json.items) ? json.items : []);
     } catch (error) {
       notify.error(error instanceof Error ? error.message : t("modelCooldownsLoadFailed"));
@@ -55,7 +56,7 @@ export default function ModelCooldownsCard() {
           body: JSON.stringify({ provider, model }),
         });
         const json = await res.json();
-        if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+        if (!res.ok) throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
         notify.success(t("modelCooldownReactivated", { model: `${provider}/${model}` }));
         await load();
       } catch (error) {
@@ -76,7 +77,7 @@ export default function ModelCooldownsCard() {
         body: JSON.stringify({ all: true }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(extractApiErrorMessage(json, `HTTP ${res.status}`));
       notify.success(t("modelCooldownsAllReactivated"));
       await load();
     } catch (error) {

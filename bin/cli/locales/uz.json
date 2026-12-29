@@ -184,7 +184,9 @@
     "quota": {
       "description": "Provayder kvotasidan foydalanishni koʻrsatish",
       "provider": "Provayder identifikatori boʻyicha filtrlash",
-      "check": "Yangi soʻrov uchun kvota mavjudligini koʻrsatish"
+      "check": "Yangi soʻrov uchun kvota mavjudligini koʻrsatish",
+      "subscriptionWindows": "Keshlangan obuna Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ni tiklash)"
     },
     "agy": {
       "description": "Mahalliy tizimga kirgan Antigravity CLI hisobi uchun kvotani ko'rsatish",
@@ -1394,5 +1396,14 @@
     "verifyOk": "barcha oʻrnatilgan paketlar tekshiruvdan oʻtdi",
     "verifyFailed": "{count} ta paket tekshiruvdan oʻtmadi",
     "noneInstalled": "hech qanday ixtiyoriy paket oʻrnatilmagan"
+  },
+  "uninstall": {
+    "description": "OmniRoute o'chirish: PM2 jarayonini to'xtating va global npm paketini olib tashlang",
+    "full": "Bundan tashqari, mijoz konfiguratsiyasining zaxira nusxalarini nusxalashdan so'ng, ma'lumotlar katalogini o'chirib tashlang",
+    "yes": "So'ramasdan --full bilan ma'lumotlar katalogini o'chirib tashlang",
+    "needsYes": "--full {dataDir} ni o'chiradi. Tasdiqlash uchun buyruqni --yes bilan yana ishga tushiring.",
+    "confirmFull": "{dataDir} ma'lumotlar katalogi o'chirilsinmi? Mijoz konfiguratsiyasining zaxira nusxalari birinchi navbatda nusxalanadi.",
+    "cancelled": "Oʻchirish bekor qilindi. Hech narsa o'zgarmadi.",
+    "failed": "O'chirish dasturini ishga tushirib bo'lmadi: {reason}"
   }
 }

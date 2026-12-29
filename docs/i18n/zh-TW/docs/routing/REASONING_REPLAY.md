@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 捕獲發生在`open-sse/handlers/chatCore.ts` （兩個站點，兩個`cacheReasoningFromAssistantMessage`呼叫站點）。重播發生在`open-sse/translator/index.ts`模式強制之後但分派之前。
 
-工具呼叫條目儲存在`buildToolCallCacheKey()`下，它是請求範圍和工具呼叫 id 的摘要，因此另一個API金鑰或會話使用的相同 id 不會選擇該條目。範圍來自`buildReasoningCacheScope()`： API金鑰 ID，加上請求有會話金鑰時的會話金鑰。因此， `tool_call_id`列和儀表板顯示這些條目的摘要。
+工具呼叫條目儲存在`buildToolCallCacheKey()`下，即請求範圍、提供者和模型以及工具呼叫 id 的摘要，因此另一個API金鑰、會話或目標使用的相同 id 不會選擇或覆寫該條目。範圍來自`buildReasoningCacheScope()`： API金鑰 ID，加上請求有會話金鑰時的會話金鑰。因此， `tool_call_id`列和儀表板顯示這些條目的摘要。在生命週期別名或工作量變化規範化更改上游模型之前，捕獲和重播都使用請求的provider/model身份，因此雙方都對相同的條目進行金鑰和驗證。
 
-普通（非工具呼叫）協助輪次的鍵控方式不同： `buildAssistantMessageCacheKey()`消化會話範圍加上該輪次之前的規範化 OpenAI 格式記錄，因為一旦`tools`存在， DeepSeek就需要對_每個_先前輪次進行推理。對於 Responses-API 目標（例如`opencode-go/deepseek-v4-flash`，路由到`/responses`），上游主體攜帶`input`，而不是`messages`，因此`translateRequest()` (`open-sse/translator/index.ts`) 報告它通過回調選項消化的樞軸轉錄本，並且捕獲站點消化相同的轉錄本。對於每種來源格式，回應重播過程都在OpenAI樞軸上運行，因此Anthropic訊息用戶端（Claude → OpenAI →回應）也會重播。
+普通（非工具呼叫）協助輪次的鍵控方式不同： `buildAssistantMessageCacheKey()`消化會話範圍、提供者和模型，加上該輪次之前的規範化 OpenAI 格式記錄，因為一旦`tools`存在， DeepSeek就需要對_每個_先前輪次進行推理。對於 Responses-API 目標（例如`opencode-go/deepseek-v4-flash`，路由到`/responses`），上游主體攜帶`input`，而不是`messages`，因此`translateRequest()` (`open-sse/translator/index.ts`) 報告它通過回調選項消化的樞軸轉錄本，並且捕獲站點消化相同的轉錄本。對於每種來源格式，回應重播過程都在OpenAI樞軸上運行，因此Anthropic訊息用戶端（Claude → OpenAI →回應）也會重播。
 
 ## 儲存—混合記憶體+ SQLite
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **清理：** `cleanupReasoningCache()`清除過期的記憶體條目並執行`DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`。健康檢查人員會定期撥打此電話。
 - **崩潰恢復：**重新啟動後，記憶體為空，但DB仍保留未過期的條目。給定`tool_call_id`的第一次查找是DB命中；隨後的查找是記憶體命中。
+- **升級注意事項：**在provider/model名稱空間更改之前保留的條目使用先前的摘要並且不再匹配；它們會留在SQLite中，直到 2 小時TTL到期，然後被清理掉。
 - **沒有推理，沒有快取：**當助手訊息沒有`reasoning_content` / `reasoning`欄位時， `cacheReasoningFromAssistantMessage`返回`0` ，因此非思考回應不需要任何成本。
 - **寫入也被門控：** `chatCore.ts`中的兩個呼叫站點（非流式和流式）僅在`requiresReasoningReplay(provider, model)`是`true` —時呼叫`cacheReasoningFromAssistantMessage()`讀取端檢查的謂詞相同。從未觸及重播提供者的安裝將停止為每個帶有推理的回應的寫入、索引更新和try/catch付費。
 - **非嚴格提供者：**當`requiresReasoningReplay`為`false`且目標格式為OpenAI時，翻譯器**條狀**傳出訊息中的任何`reasoning_content`欄位— OpenAI聊天完成不接受它。

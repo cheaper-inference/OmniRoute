@@ -34,7 +34,7 @@ export default defineConfig({
     ],
     exclude: ["**/node_modules/**", "**/.git/**"],
     coverage: {
-      reportsDirectory: "coverage",
+      reportsDirectory: "coverage/vitest-mcp",
     },
   },
   resolve: {

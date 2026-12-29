@@ -247,13 +247,11 @@ Fail: `open-sse/services/routing/otel.ts`
 
 ## 5. Kebolehjelasan
 
-- `GET /v1/explain/routing` mengembalikan `RoutingEvent` terkini (keputusan sebenar,
-  yang terbaharu dahulu) dan petikan kualiti bagi setiap penyedia/model.
-- Pengesahan mencerminkan `/v1/combos` (kunci API Bearer atau sesi papan pemuka; akses tanpa nama pada
-  penggunaan setempat pengguna tunggal dengan `REQUIRE_API_KEY=false`).
-- Jejak setiap pemanggilan pada peringkat kombo kekal tersedia melalui
-  `decisionTrace.ts` sedia ada (pengepala `X-OmniRoute-Combo-Trace`).
-- Keselamatan: peristiwa hanya membawa metadata penghalaan, tidak pernah membawa prom/badan/kelayakan.
+- `GET /v1/explain/routing` mengembalikan `RoutingEvent` s terkini (keputusan sebenar, terbaharu dahulu) dan petikan kualiti per-provider/model.
+- Auth mencerminkan `/v1/combos` (Kunci API pembawa atau sesi papan pemuka; tanpa nama pada penempatan tempatan pengguna tunggal dengan `REQUIRE_API_KEY=false`).
+- Peristiwa adalah milik kunci API permintaannya. Kunci biasa hanya membaca peristiwanya sendiri. Kunci `manage` -scope dan sesi papan pemuka tanpa kunci membaca semua acara. Kunci yang tidak diketahui atau dibatalkan mendapat 401. Dengan `REQUIRE_API_KEY=false`, bacaan tanpa nama mendapat semua peristiwa, jadi skop ini melindungi acara hanya apabila kekunci API diperlukan.
+- Surih setiap seruan peringkat kombo kekal tersedia melalui `decisionTrace.ts` sedia ada (header `X-OmniRoute-Combo-Trace`).
+- Keselamatan: acara hanya membawa metadata penghalaan, bukan prompts/bodies/credentials.
 
 ## 6. Penyepaduan satah penilaian (Kesediaan Future AGI)
 
@@ -312,11 +310,13 @@ sepenuhnya tanpa penilai.
 
 ## 8. Rujukan konfigurasi
 
-| Pemboleh ubah                 | Lalai            | Kesan                                                                                      |
-| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`     | tidak ditetapkan | Apabila ditetapkan, mendayakan pengeksport jejak OTLP/HTTP (cth. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | tidak ditetapkan | Alias sandaran untuk titik akhir OTLP.                                                     |
-| `OTEL_SERVICE_NAME`           | `omniroute`      | Atribut sumber `service.name`.                                                             |
+| Pembolehubah                        | Lalai            | Kesan                                                                                                                                                          |
+| ----------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | tidak ditetapkan | Apabila ditetapkan, dayakan pengeksport kesan OTLP/HTTP (cth `http://collector:4318`). Ubah hala tidak diikuti.                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | tidak ditetapkan | Alias sandaran untuk titik akhir OTLP.                                                                                                                         |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | tidak ditetapkan | Tajuk untuk pengeksport jejak, sebagai `name=value` berpasangan dengan nilai yang dikodkan peratus.                                                            |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | tidak ditetapkan | Sandaran untuk pengepala jejak. Apabila `OMNIROUTE_OTEL_ENDPOINT` ditetapkan, dihantar hanya jika `OTEL_EXPORTER_OTLP_ENDPOINT` menamakan pengumpul yang sama. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`      | atribut sumber `service.name`.                                                                                                                                 |
 
 ## 9. Ujian
 

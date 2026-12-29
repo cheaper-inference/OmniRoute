@@ -73,6 +73,13 @@ export function redactCredentials(text: string, opaque = false): CredentialRedac
 
 type JsonRecord = Record<string, unknown>;
 
+// Real chat bodies and tool schemas stay far below this. A payload nested deeper cannot
+// be checked for credentials, and the registry fails open on a thrown error, so the
+// masker refuses it instead (preCall/postCall below).
+const MAX_WALK_DEPTH = 64;
+
+class CredentialWalkDepthError extends Error {}
+
 function isSensitiveHeaderKey(key: string): boolean {
   return ["authorization", "x-api-key", "api-key", "apikey"].includes(key.toLowerCase());
 }
@@ -87,7 +94,8 @@ function walkValue(
   value: unknown,
   detections: Array<{ type: string; count: number }>,
   seen = new WeakSet<object>(),
-  opaque = false
+  opaque = false,
+  depth = 0
 ): { modified: boolean; value: unknown } {
   if (typeof value === "string") {
     // #13462: Skip redaction for base64-encoded image data URLs — applying
@@ -98,11 +106,12 @@ function walkValue(
     return { modified: r.modified, value: r.text };
   }
   if (Array.isArray(value)) {
+    if (depth > MAX_WALK_DEPTH) throw new CredentialWalkDepthError();
     if (seen.has(value)) return { modified: false, value };
     seen.add(value);
     let next: unknown[] | null = null;
     for (let index = 0; index < value.length; index++) {
-      const r = walkValue(value[index], detections, seen);
+      const r = walkValue(value[index], detections, seen, false, depth + 1);
       if (r.modified && !next) next = value.slice(0, index);
       if (next) next[index] = r.value;
     }
@@ -110,6 +119,7 @@ function walkValue(
     return { modified: next !== null, value: next ?? value };
   }
   if (value && typeof value === "object") {
+    if (depth > MAX_WALK_DEPTH) throw new CredentialWalkDepthError();
     if (seen.has(value)) return { modified: false, value };
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== null && prototype !== Object.prototype) return { modified: false, value };
@@ -122,7 +132,7 @@ function walkValue(
       const redactedHeader = structuredHeader ? redactHeaderValue(entryValue) : null;
       const r = structuredHeader
         ? { modified: redactedHeader !== entryValue, value: redactedHeader }
-        : walkValue(entryValue, detections, seen, OPAQUE_FIELD_KEYS.has(key));
+        : walkValue(entryValue, detections, seen, OPAQUE_FIELD_KEYS.has(key), depth + 1);
       if (structuredHeader && r.modified) detections.push({ type: "auth_header", count: 1 });
       if (r.modified && !next) {
         next = Object.create(prototype) as JsonRecord;
@@ -166,6 +176,11 @@ function redactResponse(
   const r = walkValue(response, detections);
   return { modified: r.modified, response: r.value };
 }
+const TOO_DEEP_BLOCK = {
+  block: true,
+  message: "Request rejected: nesting too deep to check for credentials",
+};
+
 export class CredentialMaskerGuardrail extends BaseGuardrail {
   constructor(options: { enabled?: boolean; priority?: number } = {}) {
     // Below the PII masker (10): its broad phone/card rules rewrite the digit middle of a
@@ -179,7 +194,14 @@ export class CredentialMaskerGuardrail extends BaseGuardrail {
   ): Promise<GuardrailResult<unknown> | void> {
     if (!(await isCredentialRedactionEnabled())) return { block: false };
     const detections: Array<{ type: string; count: number }> = [];
-    const { modified, payload: next } = redactPayload(payload, detections);
+    let redacted: ReturnType<typeof redactPayload>;
+    try {
+      redacted = redactPayload(payload, detections);
+    } catch (error) {
+      if (error instanceof CredentialWalkDepthError) return TOO_DEEP_BLOCK;
+      throw error;
+    }
+    const { modified, payload: next } = redacted;
     if (!modified) return { block: false };
     return {
       block: false,
@@ -194,7 +216,14 @@ export class CredentialMaskerGuardrail extends BaseGuardrail {
   ): Promise<GuardrailResult<unknown> | void> {
     if (!(await isCredentialRedactionEnabled())) return { block: false };
     const detections: Array<{ type: string; count: number }> = [];
-    const { modified, response: next } = redactResponse(response, detections);
+    let redacted: ReturnType<typeof redactResponse>;
+    try {
+      redacted = redactResponse(response, detections);
+    } catch (error) {
+      if (error instanceof CredentialWalkDepthError) return TOO_DEEP_BLOCK;
+      throw error;
+    }
+    const { modified, response: next } = redacted;
     if (!modified) return { block: false };
     return {
       block: false,

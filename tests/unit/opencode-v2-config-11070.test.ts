@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 
 const opencodeConfig = await import("../../src/shared/services/opencodeConfig.ts");
 
-test("buildOpenCodeConfigDocument includes both V1 (provider) and V2 (providers) definitions", () => {
+test("buildOpenCodeConfigDocument for OpenCode 1.x includes both V1 (provider) and V2 (providers) definitions", () => {
   const doc = opencodeConfig.buildOpenCodeConfigDocument({
+    opencodeVersion: "1.18.30",
     baseUrl: "http://localhost:20128/v1",
     apiKey: "{env:OMNIROUTE_API_KEY}",
     models: ["auto/best-coding"],
@@ -18,7 +19,27 @@ test("buildOpenCodeConfigDocument includes both V1 (provider) and V2 (providers)
   assert.equal(doc.providers.omniroute.package, "@opencode-ai/ai/providers/openai-compatible");
   assert.equal(doc.providers.omniroute.settings.baseURL, "http://localhost:20128/v1");
   assert.equal(doc.providers.omniroute.settings.apiKey, "{env:OMNIROUTE_API_KEY}");
-  assert.ok(doc.providers.omniroute.models["auto/best-coding"].limit, "V2 model limit must be present");
+  assert.ok(
+    doc.providers.omniroute.models["auto/best-coding"].limit,
+    "V2 model limit must be present"
+  );
+});
+
+test("buildOpenCodeConfigDocument for OpenCode 2.x writes the V2 (providers) definition only, in the new package scope", () => {
+  const doc = opencodeConfig.buildOpenCodeConfigDocument({
+    opencodeVersion: "2.4.5",
+    baseUrl: "http://localhost:20128/v1",
+    apiKey: "{env:OMNIROUTE_API_KEY}",
+    models: ["auto/best-coding"],
+  });
+
+  assert.equal(doc.provider, undefined, "no V1 provider block for 2.x");
+  assert.equal(doc.providers.omniroute.package, "@opencode/ai/providers/openai-compatible");
+  assert.equal(doc.providers.omniroute.settings.baseURL, "http://localhost:20128/v1");
+  assert.ok(
+    doc.providers.omniroute.models["auto/best-coding"].limit,
+    "V2 model limit must be present"
+  );
 });
 
 test("mergeOpenCodeConfig preserves existing properties and updates both provider and providers", () => {

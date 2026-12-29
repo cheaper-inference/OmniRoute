@@ -131,47 +131,46 @@ Alternatif olarak kontrol panelinden: **Ayarlar → Tüneller → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts`, **`@ngrok/ngrok` SDK'sını** kullanır (işlem içi çalışır, CLI alt süreci yoktur). Önceden derlenmiş ikili dosyaları bulunmayan platformların uygulamanın açılışını bozmaması için yerel modül, ilk başlatmada tembel olarak içe aktarılır.
+`src/lib/ngrokTunnel.ts` şunu kullanır:**`@ngrok/ngrok` SDK** (süreçte, CLI alt işlemi yok). Yerel modül, ilk çalıştırmada yavaş bir şekilde içe aktarılır, böylece önceden oluşturulmuş ikili dosyalara sahip olmayan platformlar, önyükleme sırasında uygulamayı bozmaz.
 
-### Ön koşullar
+### Önkoşullar
 
-1. <https://ngrok.com> adresinden kaydolun.
+1. <https://ngrok.com> kaydolun.
 2. Authtoken'ınızı ngrok kontrol panelinden kopyalayın.
-3. Bunu aşağıdaki yöntemlerden biriyle sağlayın:
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, veya
-   - Kontrol paneli: **Settings → Tunnels → ngrok**, veya
-   - REST gövdesi (tek kullanımlık): `{"action":"enable","authToken":"<token>"}`.
+3. Bunu şu yollarla sağlayın:
+   - `.env`: `NGROK_AUTHTOKEN=<token>` veya
+   - Kontrol paneli:** Ayarlar → Tüneller → ngrok** , veya
+   - REST gövdesi (tek seferlik): `{"action":"enable","authToken":"<token>"}`, yalnızca bu makineden veya yerel ağından kabul edilir (geri döngü veya özel LAN, asla ters proxy aracılığıyla). Uzak bir kontrol paneli, sunucunun `NGROK_AUTHTOKEN` ile tüneli etkinleştirir.
 
-Hiçbiri yapılandırılmamışsa durum yanıtı `phase: "needs_auth"` döndürür.
+Her ikisi de yapılandırılmamışsa durum `phase: "needs_auth"` değerini döndürür.
 
 ### REST aracılığıyla etkinleştirme / devre dışı bırakma
 
 ```bash
-# Etkinleştir (ortamdaki NGROK_AUTHTOKEN değerini kullanır)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Satır içi token ile etkinleştir
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Durum
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Devre dışı bırak
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Yanıt, atanan `publicUrl` değerini içerir (ör.
-`https://abcd-1234.ngrok-free.app`). Özel alan adları, bölgeler ve politika kuralları ngrok kontrol panelinde yapılandırılmalıdır — OmniRoute yalnızca yerel hedef URL'yi SDK'ya iletir.
+Yanıt, atanan `publicUrl` (örn. `https://abcd-1234.ngrok-free.app`) içerir. Özel etki alanları, bölgeler ve politika kuralları ngrok kontrol panelinde yapılandırılmalıdır — OmniRoute kendisi yalnızca yerel hedef URL SDK iletir.
 
 ## 3. Tailscale Funnel
 
@@ -224,22 +223,23 @@ Funnel, yönetici konsolunda etkinleştirilmemişse yanıt, `funnelNotEnabled: t
 
 ## Uç nokta özeti
 
-| Uç Nokta                              | Yöntem | Gövde                               | Kimlik Doğrulama |
-| ------------------------------------- | ------ | ----------------------------------- | ---------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | yönetim          |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | yönetim          |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | yönetim          |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | yönetim          |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | yönetim          |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | yönetim          |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | yönetim          |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | yönetim          |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | yönetim          |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | yönetim          |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | yönetim          |
+| Uç nokta                              | Yöntem | Vücut                               | Yetki    |
+| ------------------------------------- | ------ | ----------------------------------- | -------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | yönetmek |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | yönetmek |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | yönetmek |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | yönetmek |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | yönetmek |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | yönetmek |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | yönetmek |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | yönetmek |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | yönetmek |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | yönetmek |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | yönetmek |
 
-Merkezi bir `/api/settings/tunnels` uç noktası yoktur — her arka uç
-bağımsızdır.
+Merkezi `/api/settings/tunnels` uç noktası yoktur — her arka uç bağımsızdır.
+
+ngrok `POST` gövdedeki bir `authToken` yalnızca geri döngüden veya özel LAN kabul eder; uzak arayan kişi `403` alır ve sunucunun `NGROK_AUTHTOKEN` ile tüneli etkinleştirir.
 
 ## OAuth geri çağrısıyla ilgili hususlar
 
@@ -284,33 +284,25 @@ izin verilir; OmniRoute her birini bağımsız olarak izler.
 
 ### "cloudflared ikili dosyası bulunamadı"
 
-OmniRoute ilk kullanımda otomatik kurulum yapmayı dener. Kurulum engellenirse
-(kısıtlı ağ, GitHub erişiminin olmaması), `cloudflared` dosyasını
-<https://github.com/cloudflare/cloudflared/releases> adresinden manuel olarak
-indirin ve `CLOUDFLARED_BIN=/path/to/cloudflared` değerini ayarlayın.
+OmniRoute ilk kullanımda otomatik yüklemeyi dener. Yükleme engellendiyse (kısıtlı ağ, GitHub erişimi yok), `cloudflared` şuradan manuel olarak indirin:
+<https://github.com/cloudflare/cloudflared/releases> ve set
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken gerekli"
+### "ngrok: kimlik doğrulama belirteci gerekli"
 
-`phase: "needs_auth"`, hiçbir authtoken bulunamadığı anlamına gelir.
-`.env` içinde `NGROK_AUTHTOKEN` değerini ayarlayın, pano üzerinden yapılandırın
-veya etkinleştirme POST gövdesinde `authToken` iletin.
+`phase: "needs_auth"` hiçbir kimlik doğrulama belirtecinin bulunmadığı anlamına gelir. `NGROK_AUTHTOKEN` `.env` ayarlayın, kontrol paneli aracılığıyla yapılandırın veya bu makineden veya yerel ağından `authToken` POST gövdesine iletin.
 
-### "tailscale: funnel etkin değil"
+### "kuyruk ölçeği: huni etkin değil"
 
-Etkinleştirme yanıtı `funnelNotEnabled: true` içeriyorsa Funnel, tailnet'iniz
-için devre dışıdır. Döndürülen `enableUrl` adresini (veya yönetici konsolundaki
-özellik sayfasını) açın ve Funnel'ı etkinleştirin.
+Etkinleştirme yanıtı `funnelNotEnabled: true` içerdiğinde, kuyruk ağınız için Huni devre dışı bırakılır. Döndürülen `enableUrl` (veya yönetici konsolu özellik sayfasını) açın ve Huni'yi açın.
 
-### Tünel URL'sindeki değişiklikler OAuth'u bozuyor
+### Tünel URL değişiklikleri OAuth kırıyor
 
-Ayrılmış alan adına sahip ngrok'u veya Tailscale Funnel'ı kullanın (her ikisi de
-düğüm başına sabittir). Cloudflare Quick Tunnel'lar tasarım gereği geçicidir ve
-uzun ömürlü OAuth geri çağrıları için önerilmez.
+ngrok ayrılmış bir alan adı veya Tailscale Hunisi ile kullanın (her ikisi de düğüm başına kararlıdır). Cloudflare Hızlı Tünellerin tasarımı geçicidir ve uzun ömürlü OAuth geri aramaları için önerilmez.
 
-### Linux/macOS'ta Tailscale için izin reddedildi
+### Tailscale için Linux/macOS izin reddedildi
 
-`tailscaled` root yetkisi gerektirir. İlgili POST uç noktasına `sudoPassword`
-sağlayın veya daemon'u kendiniz çalıştırın (`sudo systemctl start tailscaled`).
+`tailscaled` root'a ihtiyacı var. İlgili POST uç noktasına `sudoPassword` sağlayın veya arka plan programını kendiniz çalıştırın (`sudo systemctl start tailscaled`).
 
 ## Ayrıca bkz.
 

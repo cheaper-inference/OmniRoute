@@ -35,7 +35,7 @@ Továrenská funkcia, ktorá vytvára objekt Plugin s predvolenými hodnotami.
 
 - `name` (reťazec, povinné) — Názov doplnku v kebab-case
 - `priority` (číslo, voliteľné, predvolená hodnota: 100) — Nižšia beží ako prvá
-- `enabled` (boolovská hodnota, voliteľné, predvolená hodnota: true) — Štart je povolený?
+- `enabled` (logická hodnota, voliteľné, predvolená hodnota: true) — Štart je povolený?
 - `onRequest` (funkcia, voliteľná) — Spustí sa pred obsluhou chatu
 - `onResponse` (funkcia, voliteľná) — Spustí sa po obsluhe chatu
 - `onError` (funkcia, voliteľná) — Spustí sa pri chybe obsluhy
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Výsledkom háku je záplata s pevným rozsahom. `stream` vždy zachováva hodnotu, s ktorou bola požiadavka prijatá, takže hák nemôže prepínať hovor medzi streamovaním a bez streamovania. Hák, ktorý mení `model` sa znova skontroluje podľa pravidiel modelu kľúča API : použije sa model, ktorý môže kľúč použiť, a model, ktorý kľúč nemôže použiť, zablokuje požiadavku s označením 403 `plugin_block` (zaznamená to riadok protokolu `plugin_body_patch_denied` ). Požiadavka bez kľúča API alebo kľúča bez modelového pravidla nie je obmedzená. Správy a vzorkovacie polia je možné stále meniť.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -164,14 +166,14 @@ Adresár s údajmi doplnku je `plugin-data/<plugin-name>` vedľa koreňa doplnku
 
 Zapnutie príznaku preruší zásuvné moduly, ktoré čítajú súbory mimo svojho vlastného adresára (napríklad modul vyriešený z nadradeného `node_modules`), zapisujú kamkoľvek okrem svojho dátového adresára alebo vytvárajú procesy bez deklarovania `exec`. Dokonca aj s príznakom na doplnku si zachováva prístup k sieti a beží ako používateľ OmniRoute, takže inštalujte iba doplnky, ktorých zdroju dôverujete.
 
-## Schéma konfigurácie
+## Konfiguračná schéma
 
-Konfigurovateľné nastavenia definujte v `configSchema`:
+Definujte konfigurovateľné nastavenia v `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Kľúč externého API" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -181,9 +183,13 @@ Konfigurovateľné nastavenia definujte v `configSchema`:
 
 Typy polí: `string`, `number`, `boolean`, `select`
 
-Možnosti polí: `default`, `min`, `max`, `enum`, `description`
+Možnosti poľa: `default`, `min`, `max`, `enum`, `description`
 
-Hodnoty konfigurácie sa ukladajú v databáze a sú dostupné prostredníctvom konfiguračnej stránky ovládacieho panela.
+Hodnoty konfigurácie sú uložené v databáze a sú prístupné cez konfiguračnú stránku dashboardu.
+
+Doplnok nainštalovaný na disku dostane svoju vlastnú konfiguráciu ako `ctx.config` na každom háku: predvolené hodnoty `configSchema` sú prepísané uloženými hodnotami načítanými počas hovoru. `onResponse` sa nazýva `(ctx, response)` a `onError` ako `(ctx, error)`, pričom `error` sa zníži na `{ name, message }`; obe hodnoty sú dostupné aj ako `ctx.response` a `ctx.error`.
+
+To, čo `onRequest` zapíše do `ctx.metadata`, vrátené alebo nie, je viditeľné pre `onResponse` a `onError` tej istej požiadavky klienta, vrátane pokusu o prepnutie pri zlyhaní, ktorý preskočí `onRequest`. Udalosť dokončenia streamu nenesie žiadne metadáta: korelujte ich pomocou `requestId`.
 
 ## Vstavané udalosti
 

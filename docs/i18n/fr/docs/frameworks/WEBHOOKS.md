@@ -23,12 +23,36 @@ Le type `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) définit les é
 | `proxy.pool.exhausted`    | Chaque membre d'une portée de pool de proxy est mis de côté                                                                                                |
 | `provider.reset_redeemed` | Appliquer automatiquement les réinitialisations en banque, échanger un crédit de réinitialisation ou la réinitialisation de la session hebdomadaire Claude |
 | `provider.exhausted`      | Chaque compte d'un fournisseur se refroidit (au maximum une fois par fournisseur toutes les 10 minutes)                                                    |
+| `connection.auth_failed`  | L'authentification d'un compte a échoué ou nécessite une réauthentification (abonnement explicite requis)                                                  |
 | `token.refresh_failed`    | Une actualisation du jeton OAuth échoue pour une connexion fournisseur (abonnement explicite requis)                                                       |
 | `test.ping`               | Événement synthétique utilisé par le point de terminaison du test                                                                                          |
 
 Les abonnements acceptent `"*"` pour les événements standards. Ajoutez explicitement `"token.refresh_failed"` pour recevoir des alertes d'actualisation OAuth, y compris lors de l'abonnement avec `"*"`. Les alertes d'actualisation portent le fournisseur, la connexion ID et la classification `refresh_failed` fixe. Les informations d’identification et les détails des erreurs en amont sont exclus.
 
 > Remarque : le répartiteur API est câblé, mais les sites d'appels de production pour certains événements non `test.ping` sont toujours en cours d'atterrissage. Vérifiez `grep dispatchEvent` pour voir quels chemins appellent actuellement le répartiteur dans votre version.
+
+### `connection.auth_failed`
+
+Nomme le compte (connexion) d'un pool de fournisseurs dont l'authentification a échoué, afin qu'un opérateur soit informé d'une connexion révoquée pendant que le routeur continue de servir les clients des autres comptes. Deux sources l'envoient :
+
+- `stage: "request"`: une requête en direct a obtenu un verdict d'authentification 401/403 pour ce compte et le routeur a continué. Au maximum une fois par compte toutes les 10 minutes. Une requête dont le jeton a été actualisé à temps et dont la nouvelle tentative a réussi n'envoie rien.
+- `needsReauth: true`: le statut du compte est passé à `expired` (un jeton de rafraîchissement rejeté, un jeton de rafraîchissement manquant, une connexion révoquée). Envoyé une fois par épisode, jamais dédupliqué ; `stage` est `"request"` lorsqu'une requête en direct a parqué le compte et `"refresh"` pour les actualisations en arrière-plan et les contrôles de santé. Un prestataire retraité n’est pas signalé.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` est le nom d'affichage de la connexion ou son adresse e-mail masquée. `code` est un code machine court (un code d'erreur en amont ou la classe d'erreur de OmniRoute) ; le texte libre est supprimé. La charge utile ne transporte jamais de jetons, de jetons d’actualisation ou de corps de réponse en amont.
+
+Comme `token.refresh_failed`, cet événement n'est pas couvert par un abonnement `*` : un webhook le reçoit uniquement lorsque sa liste d'événements se nomme `connection.auth_failed`.
 
 ## Architecture
 

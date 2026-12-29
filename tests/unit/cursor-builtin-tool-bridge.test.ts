@@ -367,6 +367,34 @@ test("does not bridge a ranged exec_read to a read tool that cannot carry the ra
   assert.equal(bridgeCursorBuiltinTool(rangedRead, defs([pathOnlyRead])), null);
 });
 
+test("selects the first read tool that accepts the complete range at its upper bound", () => {
+  const boundedRead = (name: string, bound: string): OpenAITool => ({
+    type: "function",
+    function: {
+      name,
+      description: "Read a range",
+      parameters: {
+        type: "object",
+        properties: {
+          path: { type: "string" },
+          offset: { type: "integer", minimum: 1195 },
+          limit: { type: "integer", [bound]: 16 },
+        },
+        required: ["path"],
+      },
+    },
+  });
+  const tools = defs([
+    boundedRead("read", "exclusiveMaximum"),
+    boundedRead("view", "maximum"),
+    boundedRead("cat", "maximum"),
+  ]);
+  assert.deepEqual(bridgeCursorBuiltinTool(rangedRead, tools), {
+    toolName: "view",
+    arguments: { path: "/repo/service.py", offset: 1195, limit: 16 },
+  });
+});
+
 test("does not bridge an exec_read range outside the schema bounds", () => {
   const zeroLimit: ExecServerEvent = { ...rangedRead, limit: 0 };
   const negativeOffset: ExecServerEvent = { ...rangedRead, offset: -5 };
