@@ -250,3 +250,37 @@ test("CodexExecutor.execute sends a large body zstd only when the flag is on", a
   assert.deepEqual(wire[1].json, wire[0].json, "same request either way");
   assert.match(wire[1].url, /^https:\/\/chatgpt\.com\/backend-api\/codex\//);
 });
+
+test("a runtime without zlib.zstdCompress still loads the module and sends the body uncompressed", async () => {
+  // The module is loaded again, as a runtime without zstd would load it. base.ts imports it for
+  // every executor, so a throw at load would stop all of them, with the switch off as well.
+  const original = zlib.zstdCompress;
+  Object.defineProperty(zlib, "zstdCompress", {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
+  let fresh: typeof import("../../open-sse/executors/base/zstdRequestBody.ts");
+  try {
+    const specifier = "../../open-sse/executors/base/zstdRequestBody.ts?without-zstd-compress";
+    fresh = await import(specifier);
+  } finally {
+    Object.defineProperty(zlib, "zstdCompress", {
+      value: original,
+      configurable: true,
+      writable: true,
+    });
+  }
+  reset();
+  const body = bigBody();
+  const response = await fresh.dispatchWithZstdBody(
+    "codex",
+    CODEX_URL,
+    { method: "POST", headers, body },
+    toLocal
+  );
+  assert.equal(response.status, 200);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].encoding, null, "no zstd without zlib.zstdCompress, switch on or not");
+  assert.deepEqual(seen[0].json, JSON.parse(body));
+});

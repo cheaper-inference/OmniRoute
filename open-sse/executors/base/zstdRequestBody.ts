@@ -28,7 +28,9 @@ const ENCODING_REFUSAL =
 
 type Transport = (url: string, init: RequestInit) => Promise<Response>;
 
-const zstdAsync = promisify(zlib.zstdCompress);
+// zstd needs Node >= 22.15; a runtime without it (the best-effort Bun path) must still load this
+// file, because base.ts imports it for every executor. There the body is never compressed.
+const zstdAsync = typeof zlib.zstdCompress === "function" ? promisify(zlib.zstdCompress) : null;
 const log = logger("ZSTD_BODY");
 const latchedUntilByOrigin = new Map<string, number>();
 
@@ -96,7 +98,7 @@ async function isZstdRejection(response: Response): Promise<boolean> {
 }
 
 function shouldZstd(provider: string, url: string, init: RequestInit, origin: string): boolean {
-  if (!isZstdBodyEnabled() || provider !== "codex") return false;
+  if (!zstdAsync || !isZstdBodyEnabled() || provider !== "codex") return false;
   const body = init.body;
   if (typeof body !== "string" || body.length < ZSTD_REQUEST_BODY_MIN_CHARS) return false;
   if (!isUrlHost(url, "chatgpt.com") || !new URL(url).pathname.startsWith(CODEX_PATH_PREFIX))
@@ -126,7 +128,7 @@ export async function dispatchWithZstdBody(
   } catch {
     return transport(url, init);
   }
-  if (!shouldZstd(provider, url, init, origin)) return transport(url, init);
+  if (!zstdAsync || !shouldZstd(provider, url, init, origin)) return transport(url, init);
 
   const body = init.body as string;
   const compressed = await zstdAsync(body, {
