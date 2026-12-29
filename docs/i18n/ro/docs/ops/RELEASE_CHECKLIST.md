@@ -57,11 +57,21 @@ Fluxul de lucru npm-publish nu se mai publică direct: pornește tarball-ul împ
 
 **Caiet de joc cu artefacte sparte (neschimbat):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ca reflex implicit (minute, reversibil); `npm unpublish` numai în interiorul ferestrei 72h/no-dependents și niciodată ca primă mișcare. Docker: nu rescrie niciodată o etichetă de versiune. — rollback este redirecționează `latest` la ultimul rezumat bun.
 
-**Docker Hub `latest` (necesar pentru fiecare publicare SemVer stabilă):** fluxul de lucru `docker-publish` trebuie etichetat** ambele** `X.Y.Z` și, când `should-promote-latest.sh` este de acord, acesta este cel mai mare SemVer stabil, `:latest` cu** același digerat** . După job: Hub `latest` digest este egal cu noul SemVer digest și `last_updated` mutat. Nu lăsați `:latest` pe o versiune mai veche în timp ce notele de lansare vorbesc despre remedieri care există numai pe git. Comune quickstarts folosește `:latest`; GitOps ar trebui să continue fixarea `X.Y.Z`. Vedeți [canalele de lansare Docker](../guides/DOCKER_GUIDE.md#release-channels) și #10317.
+**Docker Hub `latest` (necesar pentru fiecare publicare SemVer stabilă):** fluxul de lucru `docker-publish` trebuie etichetat** ambele** `X.Y.Z` și, când `should-promote-latest.sh` este de acord, acesta este cel mai mare SemVer stabil, `:latest` cu** același digerat** . După job: Hub `latest` digest este egal cu noul SemVer digest și `last_updated` mutat. Nu lăsați `:latest` pe o versiune mai veche în timp ce notele de lansare vorbesc despre remedieri care există doar pe git. Comune quickstarts folosește `:latest`; GitOps ar trebui să continue fixarea `X.Y.Z`. Vedeți [canalele de lansare Docker](../guides/DOCKER_GUIDE.md#release-channels) și #10317.
 
-**Depozitul organizației Docker Hub (`cheaperinference/omniroute`):** Docker Hub nu poate muta un depozit între spațiile de nume, așa că `diegosouzapw/omniroute` își păstrează istoricul de extragere și fiecare lansare, iar jobul `mirror-org-dockerhub` al `docker-publish` copiază fiecare versiune lansată (și `:latest` când este promovată) din `ghcr.io/cheaper-inference/omniroute` în depozitul organizației. Are nevoie de secretele `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; fără ele, jobul rămâne verde cu un avertisment „Docker Hub org mirror ignored” și celelalte registre publică normal. Pentru a publica o versiune lansată acolo mai târziu, rulați** Acțiuni → Oglindă imaginea Docker în Docker Hub org → Executați fluxul de lucru** cu `version=X.Y.Z` (și `promote_latest` pentru cea mai înaltă versiune stabilă): copiază imaginile existente, fără reconstrucție. Prezentare generală a Docker Hub a acelui depozit este setată manual: API ul care îl editează respinge jetoanele de acces organizației.
+**Depozitul organizației Docker Hub (`cheaperinference/omniroute`):** Docker Hub nu poate muta un depozit între spațiile de nume, așa că `diegosouzapw/omniroute` își păstrează istoricul de extragere și fiecare lansare, iar jobul `mirror-org-dockerhub` al `docker-publish` copiază fiecare versiune lansată (și `:latest` când este promovată) din `ghcr.io/cheaper-inference/omniroute` în depozitul organizației. Are nevoie de secretele `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; fără ele, jobul rămâne verde cu un avertisment „Docker Hub org mirror ignored” și celelalte registre publică normal. Pentru a publica o versiune lansată acolo mai târziu, rulați** Acțiuni → Oglindă imaginea Docker în Docker Hub org → Executați fluxul de lucru** cu `version=X.Y.Z` (și `promote_latest` pentru cea mai înaltă versiune stabilă): copiază imaginile existente, fără reconstrucție. Prezentare generală a Docker Hub a acelui depozit este setată manual: API ul care îl editează respinge jetoanele de acces organizației. Lipiți conținutul `deploy/dockerhub/README.md`, același fișier pe care fluxul de lucru de publicare îl trimite către `diegosouzapw/omniroute`.
 
 Același flux de lucru copiază, de asemenea, fiecare lansare în pachetul GHCR moștenit `ghcr.io/diegosouzapw/omniroute` până în 2027-06-30, astfel încât instalările încă fixate pe acesta se actualizează în continuare; indexul său poartă o descriere „mutat în `ghcr.io/cheaper-inference/omniroute`”. Are nevoie de secretul `GHCR_LEGACY_TOKEN` (un simbol clasic de acces personal al `diegosouzapw` cu `write:packages`); fără ea, sarcina se omite cu un avertisment „Oglinda GHCR moștenire omisă”.
+
+### Imagine candidată pentru o lansare înghețată
+
+`docker-publish` omite împingerile către o ramură de lansare odată ce nu mai este ramura implicită. Înainte de etichetare, rulați manual** imaginea candidatului Docker** cu `ref` setat la ramura de lansare înghețată sau SHA de comitere completă. Fluxul de lucru creează imaginea, testează datele de conectare și cheile de acces și, implicit, păstrează imaginea ca artefact de rulare de 3 zile fără a o publica.
+
+### DigitalOcean Marketplace
+
+Odată ce fluxul de lucru ajunge în ramura implicită, [fluxul de lucru imagine DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) poate urma un succes** Publicați în Docker Hub** alergați pentru o etichetă stabilă. Variabila de depozit `DO_MARKETPLACE_AUTO` are în mod implicit trimiterea manuală numai când este dezactivată sau `off`. Utilizați `build` pentru instantaneu și testul de fum HTTPS sau `submit` pentru a trimite și instantaneul testat spre examinare. Rulările automate omit versiunile cu un instantaneu existent.
+
+Trimiteți manual cu versiunea de lansare pentru a reconstrui. Construcțiile implicite și testele de fum `submit=false` ; `submit=true` mai depune. Ambele declanșatoare necesită rezumate potrivite pentru eticheta de lansare și `cheaperinference/omniroute:latest`. Consultați [setul de imagini](../../deploy/digitalocean/README.md) pentru acreditări și verificarea listării.
 
 ## Bandă rapidă pentru remedieri urgente (eticheta `hotfix`)
 
@@ -93,7 +103,7 @@ E2E, fără nicio etichetă.
 - [ ] Toate articolele Linear/issue deschise pentru această versiune sunt închise sau împinse la următoarea etapă
 - [ ] CI verde pe ramura `release/vX.Y.0`
 - [ ] Nu există marcatori `TODO(release)` în cod: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Imagine de bază Docker actualizată (în prezent `node:24.15.0-trixie-slim`)
+- [ ] Imagine de bază Docker `runtime-os` actualizată (în prezent `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versiune și jurnal de modificări
 
@@ -165,7 +175,7 @@ Modificări de ruptură: adăugați `BREAKING CHANGE:` subsol sau `!` după dome
 
 ### i18n
 
-- [ ] `npm run i18n:check` iese din starea de traducere — (`.i18n-state.json`) în sincronizare cu documentele sursă (fără surse deplasate în modul strict; avertismentul în modul avertisment este acceptabil pentru retușările de ultimă oră a documentelor, dar ar trebui să fie 0 înainte de etichetare)
+- [ ] `npm run i18n:check` iese din starea de traducere — 0 (`.i18n-state.json`) în sincronizare cu documentele sursă (fără surse deplasate în modul strict; avertismentul în modul avertisment este acceptabil pentru retușările documentelor de ultimă oră, dar ar trebui să fie 0 înainte de etichetare)
 - [ ] `npm run i18n:check-ui-coverage` iese din 0 — în fiecare locație UI la sau peste pragul de acoperire de 80%
 - [ ] `npm run i18n:sync-ui:dry` raportează 0 chei lipsă în toate cele 66 de locații țintă (fiecare localitate, cu excepția sursei `en` )
 - [ ] Dacă documentele sursă în limba engleză s-au schimbat, rulați `npm run i18n:run` (necesită `OMNIROUTE_TRANSLATION_API_KEY` în `.env`) înainte de a eticheta
@@ -187,7 +197,7 @@ Modificări de ruptură: adăugați `BREAKING CHANGE:` subsol sau `!` după dome
   - [ ] Toți furnizorii au câmpuri obligatorii (`id`, `label`, `kind`, etc.)
   - [ ] `freeNote` oferit pentru noi furnizori gratuiti
   - [ ] Furnizorii OAuth au `oauthConfig` înregistrat în `src/lib/oauth/constants/oauth.ts`
-- [ ] Dacă a fost adăugat un furnizor nou: executorul corespunzător în `open-sse/executors/`
+- [ ] Dacă s-a adăugat un furnizor nou: executorul corespunzător în `open-sse/executors/`
 - [ ] Dacă nu este format OpenAI: traducător în `open-sse/translator/`
 - [ ] Modele înmatriculate în `open-sse/config/providerRegistry.ts`
 - [ ] Teste unitare în clasificarea și rutarea furnizorilor de acoperire `tests/unit/`
@@ -231,7 +241,7 @@ Rulați NOT `npm run build` urmat de un `npm run build:cli` separat pentru deplo
 - [ ] `npm run build:release` reuseste si `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` sau alte reziduuri locale
 - [ ] `dist/server.js` există după construcție
-- [ ] Opțional pachet de fum local: `npm run dev:candidate -- validate` după ce `npm run dev:candidate -- build` pornește tarball-ul împachetat pe un `DATA_DIR` izolat și verifică `/api/health` + `/v1/models` (consultați [Contribuția Calea de Aur](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Opțional pachet de fum local de rulare: `npm run dev:candidate -- validate` după ce `npm run dev:candidate -- build` pornește tarball-ul împachetat pe un `DATA_DIR` izolat și verifică `/api/health` + `/v1/models` (consultați [Contribuția Calea de Aur](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Etichetare și eliberare
 

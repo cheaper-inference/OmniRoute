@@ -26,21 +26,19 @@ Sa-ido           ← AN SAKE TSARAWA (Rukuni B, tsari na 16)
 
 ---
 
-## Sashen Kuɗaɗe (sabo, mataki na 1)
+## Sashin farashi (sabo, matakin 1)
 
-Farkon hanya: `/dashboard/costs/`
+Prefix ta hanya: `/dashboard/costs/`
 
-| Abu                | URL                                  | Bayani                                               |
-| ------------------ | ------------------------------------ | ---------------------------------------------------- |
-| Taƙaitaccen Bayani | `/dashboard/costs`                   | Haɗaɗɗen dashboard na kuɗaɗe (an matsar daga Nazari) |
-| Farashi            | `/dashboard/costs/pricing`           | Teburin farashi na kowane samfuri                    |
-| Kasafin Kuɗi       | `/dashboard/costs/budget`            | Iyakokin kasafin kuɗi + faɗakarwa                    |
-| Raba Ƙa'ida        | `/dashboard/costs/quota-share`       | Rukunin Quota Share + amfani                         |
-| Tsarin Shiri       | `/dashboard/costs/quota-share/plans` | Keɓantattun saitunan shiri na kowane mai bayarwa     |
+| Abu                 | URL                                  | Bayani                                                   |
+| ------------------- | ------------------------------------ | -------------------------------------------------------- |
+| Dubawa              | `/dashboard/costs`                   | Haɗaɗɗen dashboard ɗin farashi (an ƙaura daga Analytics) |
+| Farashi             | `/dashboard/costs/pricing`           | Teburin farashin kowane samfuri                          |
+| Kasafin kudi        | `/dashboard/costs/budget`            | Matsakaicin kasafin kuɗi faɗakarwar +                    |
+| Rarraba Ƙidaya      | `/dashboard/costs/quota-share`       | Quota Share wuraren waha + amfani                        |
+| Tsarin Tsare-tsaren | `/dashboard/costs/quota-share/plans` | Tsarin mai bayarwa ya soke                               |
 
-**Dalili**: A baya, Farashi, Kasafin Kuɗi, da Raba Ƙa'ida suna ƙarƙashin
-`Sa-ido > Ma'aunin Kuɗaɗe`. Matsar da su zuwa wani keɓantaccen babban sashe
-yana sauƙaƙa gano su ba tare da yin kewayawa ta cikin kayan aikin sa-ido ba.
+**Dalilin dalili** : Farashi, Budget, da Rarraba Ƙidaya a baya sun kasance ƙarƙashin `Monitoring > Costs Parameters`. Matsar da su zuwa wani sashe na saman matakin da aka keɓe yana sa a iya gano su ba tare da kewaya ta hanyar kayan aikin lura ba.
 
 ---
 
@@ -74,44 +72,38 @@ Sa-ido
 
 ---
 
-## Ayyuka da Rajistar Binciken Ayyuka
+## Ayyuka vs Audit Log
 
-Yanzu waɗannan biyun sun bambanta:
+Waɗannan biyun sun bambanta yanzu:
 
-| Ma'auni                    | Ayyuka (`/dashboard/activity`)                                               | Rajistar Binciken Ayyuka (`/dashboard/audit`)    |
-| -------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
-| **Manufa**                 | Jerin abubuwan da suka faru ga mai amfani ("me ya faru kwanan nan")          | Rajistar bin ƙa'ida / tsaro                      |
-| **Tushen bayanai**         | `GET /api/compliance/audit-log?level=high`                                   | `GET /api/compliance/audit-log?level=all`        |
-| **Tsari**                  | Jerin lokaci, an haɗa bisa rana, kalmomin aiki da gumaka masu sauƙin fahimta | Cikakken tebur mai shafuka, 50/shafi             |
-| **Matatu**                 | Rukunin nau'in abin da ya faru                                               | Aiki, tsanani, mai aiwatarwa, zangon kwanan wata |
-| **Fitarwa**                | Babu                                                                         | Fitarwa ta JSON                                  |
-| **Tace mai aiwatarwa**     | Bai shafi wannan ba                                                          | Ana iya tacewa bisa mai aiwatarwa                |
-| **Abubuwan da ake nunawa** | Manyan ayyuka kawai (jerin izini)                                            | Duk abubuwan binciken ayyuka                     |
+| Girma                    | Aiki (`/dashboard/activity`)                                                              | Log ɗin dubawa (`/dashboard/audit`)               |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Manufar**              | Ciyarwar taron fuskantar mai amfani ("abin da ya faru kwanan nan")                        | Amincewa / rajistan tsaro                         |
+| **Tushen bayanai**       | `GET /api/compliance/audit-log?level=high`                                                | `GET /api/compliance/audit-log?level=all`         |
+| **Tsarin**               | Jadawalin lokaci, wanda aka tara ta rana, kalmomin kalmomin + masu iya karantawa na mutum | Tebur mai girma, 50/page                          |
+| **Tace**                 | Nau'in taron                                                                              | Action, tsanani, dan wasan kwaikwayo, kwanan wata |
+| **fitarwa**              | Babu                                                                                      | JSON fitarwa                                      |
+| **Jaruma tace**          | Ba a zartar ba                                                                            | Tace ta dan wasan kwaikwayo                       |
+| **Abubuwan da aka nuna** | Ayyuka masu girma kawai (jerin izini)                                                     | Duk abubuwan dubawa                               |
 
-### Jerin izinin Manyan Ayyuka
+### Jerin izini na Babban Matsayi
 
-An ayyana shi a cikin `src/lib/audit/highLevelActions.ts`. Yana sarrafa abubuwan da
-za su bayyana a jerin Ayyuka. Jerin izinin ya haɗa da:
+An bayyana a cikin `src/lib/audit/highLevelActions.ts`. Yana sarrafa abubuwan da suka faru a cikin ciyarwar Ayyuka. Jerin izinin ya haɗa da:
 
-- Abubuwan ƙara/cire/gwada mai bayarwa
-- Ƙirƙira/sabunta/share haɗe-haɗe
-- Zagayowar rayuwar mabuɗin API (ƙirƙira, soke, juyawa)
-- An kai iyakar kasafin kuɗi
-- Shiga/fita na tantancewa
-- Ƙirƙirar zaman wakilin cloud
-- Rajistar kayan aikin MCP
-- Ƙirƙira/share webhook
-- Canje-canjen rukunin ƙa'ida/shiri (`quota.*` actions, Rukuni B)
-- Abubuwan dandamali (sabuntawa, turawa)
-- Shigarwa/cire ƙwarewa
+- An ƙirƙira, aiki, sabuntawa, sokewa, shigo da ko fitarwa, da kuma katange yunƙurin SSRF
+- maɓallan API ƙirƙira, sabunta su, sharewa, dakatarwa, cirewa, kunnawa ko kashewa, da iyakan canje-canje
+- Haɗaɗɗen da suka ɓace ko har yanzu suna amfani da samfurin wanda ya bar katalojin mai bada, wanda samfurin daidaitacce ya samo shi. Ƙirƙirar, gyarawa da share bayanan haɗin kai babu wani taron
+- Shigar da kalmar wucewa, mafi yawan yunƙurin da ba a yi nasara ba da fita. Abubuwan `auth.passkey.*`, `auth.mfa.*` da `cli.connect.*` suna cikin Log ɗin Audit kawai
+- Sabunta saituna, gami da waɗanda suka gaza
+- Webhook create/update/delete
+- Ƙota tafki, tsarawa da sauye-sauyen ajiya (aiyyukan `quota.*`, rukunin B)
+- Alamomin daidaitawa waɗanda aka ƙirƙira ko sokewa, da bayyana maɓallan API sabis
 
-Abubuwan da ba sa cikin wannan jeri za su bayyana ne kawai a Rajistar Binciken Ayyuka.
+Abubuwan da ba a cikin wannan jeri ba suna bayyana ne kawai a cikin Log ɗin Audit.
 
-### Ƙara sabon babban aiki
+### Ƙara sabon mataki mai girma
 
-Gyara `src/lib/audit/highLevelActions.ts` sannan a ƙara rubutun aikin zuwa
-`HIGH_LEVEL_ACTIONS`. Wannan yana buƙatar PR (jerin lamba ne, ba a iya saita shi ta DB).
-Za a iya ƙara gunkin da ya dace zuwa `src/lib/audit/activityIcons.ts`.
+Shirya `src/lib/audit/highLevelActions.ts` kuma ƙara zaren aikin zuwa `HIGH_LEVEL_ACTIONS`. Wannan yana buƙatar PR (jerin shine lamba, ba DB-mai daidaitawa ba). Za a iya ƙara alamar da ta dace zuwa `src/lib/audit/activityIcons.ts`.
 
 ---
 

@@ -164,38 +164,38 @@ Tai padeda OmniRoute išsiaiškinti, kurie teikėjai geriausiai atitinka jūsų 
 
 ---
 
-## Dažniausi klausimai
+## Dažni klausimai
 
-### „Ar visada bus pasirinktas brangiausias modelis?“
+### "Ar ji visada rinksis brangiausią modelį?"
 
-**Ne.** Pagal numatytuosius nustatymus kaina sudaro tik 15 % įverčio. Pigus, greitas ir patikimai veikiantis teikėjas gali aplenkti brangų teikėją. Jei norite kainai teikti dar didesnę svarbą, naudokite `auto/cheap`.
+**Nr.** Pagal numatytuosius nustatymus kaina sudaro tik 15% balo. Pigus, greitas ir sveikas paslaugų teikėjas gali įveikti brangų paslaugų teikėją. Naudokite `auto/cheap` jei norite, kad sąnaudos būtų dar didesnės.
 
-### „Kas nutiks, jei teikėjas nustos veikti?“
+### "O kas, jei paslaugų teikėjas nustos veikti?"
 
-OmniRoute automatiškai jį praleidžia ir išbando kitą. Jei teikėjo veikimas nuolat sutrinka, jis laikinai neįtraukiamas (5–30 minučių). Jums nereikia nieko daryti.
+OmniRoute automatiškai jį praleidžia ir bando kitą. Jei paslaugų teikėjui vis nepavyksta, jis laikinai pašalinamas (5–30 minučių). Jums nieko nereikia daryti.
 
-### „Ar galiu pamatyti, kuris teikėjas buvo naudojamas?“
+### "Ar galiu pamatyti, kuris teikėjas buvo naudojamas?"
 
-Patikrinkite atsakymo antraštes — OmniRoute kiekviename atsakyme nurodo naudotą teikėją ir modelį.
+Patikrinkite atsakymo antraštes — OmniRoute apima teikėją ir modelį, naudojamą kiekviename atsakyme.
 
-### „Ar sistema mokosi iš mano naudojimo?“
+### "Ar tai mokosi iš mano naudojimo?"
 
-Taip! Įverčių sistema naudoja istorinius duomenis (delsą, klaidų dažnį ir sėkmės rodiklį), kad laikui bėgant priimtų geresnius sprendimus.
+Taip! Balų sistema naudoja istorinius duomenis (delsą, klaidų dažnį, sėkmės rodiklius), kad laikui bėgant priimtų geresnius sprendimus.
 
-### „Kuo skiriasi `auto` ir `auto/smart`?“
+### "Kuo skiriasi `auto` ir `auto/smart`?"
 
-- `auto` — subalansuotas režimas, 5 % tyrinėjimo dažnis
-- `auto/smart` — pirmenybė kokybei (tokie pat svoriai kaip `auto/coding`), 10 % tyrinėjimo dažnis
+- `auto` — Subalansuotas, 5 % tyrinėjimas
+- `auto/smart` — Kokybė pirmiausia (toks pat svoris kaip `auto/coding`), 10 % tyrinėjimas
 
-Naudokite `auto/smart`, kai norite geriausios kokybės ir jums priimtinas retkarčiais vykdomas alternatyvų tyrinėjimas.
+Naudokite `auto/smart` kai norite geriausios kokybės ir jums tinka retkarčiais tyrinėti.
 
-### „Ar galiu priverstinai pasirinkti konkretų teikėją?“
+### "Ar galiu priversti konkretų teikėją?"
 
-Taip! Vietoje `auto` naudokite derinį su `priority` strategija, tada lauke `model` nurodykite **tikslų derinio pavadinimą** (pvz., `model: "my-combo"` — ne `auto`). Išsamesnės informacijos rasite [techniniame žinyne](../routing/AUTO-COMBO.md).
+Taip! Naudokite kombinaciją su `priority` strategija, o ne `auto`, tada išsiųskite kombinaciją** tikslus pavadinimas** kaip `model` laukas (pvz. `model: "my-combo"` — ne `auto`). Išsaugotas užsakymas yra pradžios taškas; [užklausų suderinamumas](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) gali pakeisti tai, kuris tikslas bandomas pirmiausia.
 
-### „Kuo tai skiriasi nuo ciklinio paskirstymo?“
+### "Kuo tai skiriasi nuo apvalaus bėgimo?"
 
-Ciklinis paskirstymas paeiliui naudoja teikėjus nustatyta tvarka. Automatinis derinys **įvertina kiekvieną teikėją** ir pasirenka geriausią. Tai išmanesnis būdas — atsižvelgiama į būklę, spartą, kainą ir kokybę.
+Apytikslis ciklas per tiekėjus eilės tvarka. Automatinis derinys** balus kiekvienam teikėjui** ir išsirenka geriausią. Tai protingesnis — atsižvelgiant į sveikatą, greitį, kainą ir kokybę.
 
 ---
 

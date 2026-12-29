@@ -20,6 +20,17 @@ Az alapértelmezett szolgáltatók közötti házirend legfeljebb három szolgá
   - A kapcsolathoz rögzített kérés (`x-omniroute-connection`) rajta marad.
   - Az előtaggal ellátott azonosító (`provider/model`) soha nem kerül átirányításra másik szolgáltatóhoz.
 
+## Hogyan választja ki a csupasz modellazonosító a szolgáltatóját
+
+A `provider/` előtag nélküli modellazonosító a modell saját szállítójához kerül, ahol OmniRoute meg tudja állapítani. A szabályok `resolveModelByProviderInference` ben (`open-sse/services/model.ts`) élnek, és csak Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic és Gemini nevet nevezik. Egyetlen szabály sem nevez meg szponzorszolgáltatót; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` elbukik, ha valaki megteszi.
+
+- OpenAI katalógusában található azonosító, például `gpt-5.5`, akkor is OpenAI megy, ha nincs OpenAI kapcsolat. A kivétel a Codex. Ha a Codex kapcsolat aktív, Codex CLI alapértelmezett modelljei, mint például `gpt-5.5`, akkor is Codex re lépnek, ha OpenAI is csatlakoztatva van, és a mindkét katalógusban megosztott többi azonosító Codex re megy, ha OpenAI nincs csatlakoztatva.
+- Claude kód csak akkor kap csupasz `claude-*` azonosítót, ha bekapcsolja a**Claude kód alapértelmezett** kapcsolót a Claude kódszolgáltató oldalon. Alapértelmezés szerint ki van kapcsolva.
+- Claude Code kötőjeles azonosítói, például `claude-sonnet-4-6`, szintén megegyeznek a többi katalógusban használt pontozott formával (`claude-sonnet-4.6`). Ha egy aktív szolgáltató szolgálja ki a pontozott űrlapot, akkor megkapja a kérést. Ha többen csinálják, és Anthropic az egyik, Anthropic megkapja. Ellenkező esetben az elsőként csatlakoztatott szolgáltató kapja meg, a többi pedig feladatátvételi célponttá válik. Az ugyanabban az ezredmásodpercben létrehozott kapcsolatok megtartják a katalógus sorrendjét. Ha egyik sem aktív, az azonosító nem egyértelmű, és előtagot igényel.
+- Ha nincs szabály, akkor a katalógusrendben az első aktív szolgáltató szolgálja ki az azonosítót: a OmniRoute beépített modellkatalógusának sorrendjét, majd azokat a szolgáltatókat, amelyek szinkronizált modelllistáján szerepel az azonosító. Az ezt kiszolgáló többi aktív szolgáltató feladatátvételi célponttá válik (lásd fent). Ha több jelölt, de egyik sem aktív, a kérés nem egyértelmű.
+- Azok a szolgáltatók, amelyek csak a szinkronizált vagy egyéni modelllistájukban tüntetik fel az azonosítót, a legrégebbi aktív kapcsolat szerint vannak rendezve, így az elsőként csatlakoztatott szolgáltató vezet.
+- A `provider/model` előtag mindig nyer.
+
 Az áramkör állapotai a következők: `closed`, `open` és `half_open`. A lehűlés ütemez egy korlátozott szondát; a sikeres szonda lezárja az áramkört, a sikertelen szonda pedig újra kinyitja.
 
 A szolgáltató feladatátvétele az átjárón belül fut. Lásd: [Mikor maga OmniRoute nem érhető el](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) az ügyfél viselkedéséhez az átjáró kimaradása során.

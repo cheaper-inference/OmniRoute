@@ -4,9 +4,8 @@ import {
   mapFalImageSize,
   normalizeProviderImagePayload,
   normalizeRequestedImageFormat,
-  saveImageErrorResult,
-  saveImageSuccessResult,
-} from "../../imageGeneration.ts";
+} from "../imagePayload.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import {
   falEditEndpoint,

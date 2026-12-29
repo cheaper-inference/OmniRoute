@@ -38,3 +38,28 @@ export function prepareFalPreservedOutputOptions(
     },
   };
 }
+
+/** Match the native builder: only non-array object extra_body fields are forwarded. */
+function hasAgnesNestedOutputOption(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const extra = value as Record<string, unknown>;
+  return ["response_format", "return_base64"].some((key) => extra[key] !== undefined);
+}
+
+/** Agnes uses return_base64 upstream; honor an explicit public response format first. */
+export function prepareAgnesOutputOptions(body: Record<string, unknown>) {
+  const { response_format, return_base64 } = body;
+  if (response_format === "b64_json") return { response_format, return_base64: true };
+  if (response_format === "url") return { response_format, return_base64: false };
+  if (
+    response_format === undefined &&
+    return_base64 === undefined &&
+    !hasAgnesNestedOutputOption(body.extra_body)
+  ) {
+    return { response_format: "b64_json", return_base64: true };
+  }
+  // Multipart form values are strings. Normalize only the two literal booleans.
+  const inline =
+    return_base64 === "true" ? true : return_base64 === "false" ? false : return_base64;
+  return { response_format, return_base64: inline };
+}

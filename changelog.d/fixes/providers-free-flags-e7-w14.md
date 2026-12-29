@@ -1,1 +1,0 @@
-- **fix(providers):** Correct free-offer flags and clarify tool account plans and trial credits.
