@@ -6,7 +6,7 @@ import {
   codexAppServerQuotaBinding,
   isCodexAppServerQuotaConnection,
 } from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
-import { isCompleteUsageReading } from "@/lib/usage/usageReading";
+import { isCompleteUsageReading, settlesClaudeSession } from "@/lib/usage/usageReading";
 import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import {
   captureCodexConnectionFence,
@@ -487,8 +487,8 @@ export function shouldClearErrorStateOnValidProbe(
  * windows have elapsed (#10534), or a Claude weekly reset event positively
  * observed AFTER that exact 429 with every reported quota window replenished
  * (#17043). The pause for a spent Claude login that answered 400 "You're out of
- * extra usage" (#19980) takes the second path too.
- * Unobserved/partial/stale windows preserve the original cooldown.
+ * extra usage" (#19980) takes the second path too, if the reading settles the session.
+ * Stale readings, and readings without a renewed week, preserve the original cooldown.
  */
 
 /**
@@ -607,10 +607,10 @@ export function hasBlockingClaudeModelQuota(usage: JsonRecord, model: string): b
 }
 
 /** The stored error of a pause that a weekly reset can end: a weekly 429 or a spent login's 400. */
-function isClaudeQuotaPause(connection: ProviderConnectionLike): boolean {
+function isClaudeQuotaPause(connection: ProviderConnectionLike, usage: JsonRecord): boolean {
   const status = Number(connection.errorCode);
   if (isOutOfExtraUsageRefusal(connection.provider, status, connection.lastError ?? "")) {
-    return true;
+    return settlesClaudeSession(usage);
   }
   return (
     status === 429 &&
@@ -630,7 +630,7 @@ function canRecoverClaudeFromObservedReset(
   return (
     connection.provider === "claude" &&
     connection.lastErrorSource !== "extra_usage" &&
-    isClaudeQuotaPause(connection) &&
+    isClaudeQuotaPause(connection, usage) &&
     hasObservedClaudeQuotaResetAfter(connection.id, connection.lastErrorAt) &&
     everyQuotaWindowReplenished(usage) &&
     hasRecoveredClaudeWeeklyWindow(usage)
