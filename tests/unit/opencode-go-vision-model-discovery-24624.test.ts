@@ -32,7 +32,13 @@ test("image MIME input declarations are normalized consistently with older input
     { id: "top", input_modalities: ["text", "image/webp"] },
     { id: "architecture", architecture: { input_modalities: ["text", "image/png"] } },
   ];
-  for (const model of normalizeDiscoveredModels(records, provider)) {
+  const models = normalizeDiscoveredModels(records, provider);
+  assert.equal(models.length, records.length);
+  assert.deepEqual(
+    models.map((model) => model.id).sort(),
+    records.map((record) => record.id).sort()
+  );
+  for (const model of models) {
     assert.equal(model.supportsVision, true, model.id);
     assert.deepEqual(model.supportedInputTypes, ["text", "image"], model.id);
   }
@@ -50,7 +56,13 @@ test("missing, malformed, text-only and output-only declarations never prove vis
     },
     { id: "output-only", modalities: { input: ["text"], output: ["image/png"] } },
   ];
-  for (const model of normalizeDiscoveredModels(records, provider)) {
+  const models = normalizeDiscoveredModels(records, provider);
+  assert.equal(models.length, records.length);
+  assert.deepEqual(
+    models.map((model) => model.id).sort(),
+    records.map((record) => record.id).sort()
+  );
+  for (const model of models) {
     assert.notEqual(model.supportsVision, true, model.id);
     assert.ok(!model.supportedInputTypes?.includes("image"), model.id);
   }
@@ -92,7 +104,13 @@ test("new MIME support only uses validated, winning input declarations", () => {
       architecture: { input_modalities: ["image/png"] },
     },
   ];
-  for (const model of normalizeDiscoveredModels(rejected, provider)) {
+  const models = normalizeDiscoveredModels(rejected, provider);
+  assert.equal(models.length, rejected.length);
+  assert.deepEqual(
+    models.map((model) => model.id).sort(),
+    rejected.map((record) => record.id).sort()
+  );
+  for (const model of models) {
     assert.notEqual(model.supportsVision, true, model.id);
     assert.ok(!model.supportedInputTypes?.includes("image"), model.id);
   }
