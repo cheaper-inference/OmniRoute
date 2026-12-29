@@ -223,6 +223,8 @@ export {
   __forceCatalogInFlightRejectionForTest,
 } from "./catalogCache";
 export type { CachedCatalog, BackgroundRefreshScheduler } from "./catalogCache";
+import { readCatalogBuildSettings, type CatalogSettingsRead } from "./catalogSettingsRead";
+export { __setCatalogSettingsReaderForTest } from "./catalogSettingsRead";
 
 /**
  * Per-call options for {@link getUnifiedModelsResponse}.
@@ -238,13 +240,6 @@ export type CatalogResponseOptions = {
   revealHidden?: boolean;
   /** Management/lookup callers keep provider rows even when `exposeCombosOnly` is on. */
   ignoreExposeCombosOnly?: boolean;
-};
-
-/** The settings read a build starts from; `settingsLoaded` is false when the read failed. */
-type CatalogSettingsRead = {
-  generation: string;
-  settings: Record<string, unknown>;
-  settingsLoaded: boolean;
 };
 
 /** Build-time switches forwarded from {@link getUnifiedModelsResponse} to the catalog builder. */
@@ -400,31 +395,16 @@ async function buildCatalogPayload(
   request: Request,
   flags: CatalogBuildFlags = {}
 ): Promise<{ body: string; headers: Record<string, string>; status: number; cacheTTL: number }> {
-  const generation = getModelCatalogCacheVersion();
-  let settings: Record<string, unknown> = {};
-  let settingsLoaded = true;
-  try {
-    settings = await readCatalogSettings();
-  } catch {
-    settingsLoaded = false;
-  }
-  const built = await buildUnifiedModelsResponseCore(request, flags, {
-    generation,
-    settings,
-    settingsLoaded,
-  });
+  const read = await readCatalogBuildSettings();
+  const built = await buildUnifiedModelsResponseCore(request, flags, read);
   const body = await built.text();
   const headers: Record<string, string> = {};
   built.headers.forEach((value, key) => {
     headers[key] = value;
   });
   // A build from unreadable settings is not shared: cacheTTL 0 keeps it out of the cache.
-  return {
-    body,
-    headers,
-    status: built.status,
-    cacheTTL: settingsLoaded ? getCatalogCacheTtlMs() : 0,
-  };
+  const cacheTTL = read.settingsLoaded ? getCatalogCacheTtlMs() : 0;
+  return { body, headers, status: built.status, cacheTTL };
 }
 
 function getCatalogCacheTtlMs(): number {
@@ -2862,12 +2842,6 @@ function getCatalogBaseForRequest(
   const revealHidden = flags.revealHidden === true;
   if (settingsLoaded) return getSharedCatalogBase(prefix, settings, revealHidden, generation);
   return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
-}
-
-let readCatalogSettings = getSettings;
-
-export function __setCatalogSettingsReaderForTest(reader: typeof getSettings | null): void {
-  readCatalogSettings = reader ?? getSettings;
 }
 
 async function buildUnifiedModelsResponseCore(

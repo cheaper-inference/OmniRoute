@@ -54,7 +54,6 @@ function fingerprintCatalogCredential(credentialFingerprint: string): string {
     .slice(0, 16);
 }
 
-/** The body is kept as UTF-8 bytes so a cache hit never re-encodes the catalog string. */
 /**
  * Every API-key field the catalog build reads (`keyMeta.<field>` in the catalog*.ts
  * sources; a test scans for new ones). Keys equal in all of them, and in group
@@ -116,6 +115,7 @@ async function catalogKeyIdentity(
 }
 
 export type CachedCatalog = {
+  /** Kept as UTF-8 bytes so a cache hit never re-encodes the catalog string. */
   body: Buffer;
   headers: Record<string, string>;
   status: number;

@@ -64,8 +64,10 @@ test("a cold build with no list to fall back on outlasts the short bound for eve
     );
 
   const first = read();
+  await identityLookupSettled();
   t.mock.timers.tick(24_500);
   const second = read();
+  await identityLookupSettled();
   finishBuild(payload("built-after-24-seconds"));
 
   for (const response of await Promise.all([first, second])) {
@@ -83,6 +85,7 @@ test("a hung cold build still ends in a retryable 503", async (t) => {
     { corsHeaders: {}, diagnosticHeaders: {} },
     neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
   );
+  await identityLookupSettled();
   t.mock.timers.tick(25_000);
 
   const response = await pending;
@@ -105,6 +108,7 @@ test("a request with a last-good list waits only the short bound", async (t) => 
     { corsHeaders: {}, diagnosticHeaders: {} },
     neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
   );
+  await identityLookupSettled();
   t.mock.timers.tick(catalogCache.CATALOG_BUILD_TIMEOUT_MS_DEFAULT);
 
   const response = await pending;
