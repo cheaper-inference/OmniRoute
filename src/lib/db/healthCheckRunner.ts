@@ -7,6 +7,8 @@ import type { AutoVacuumMode } from "./optimizationSettings";
 
 /** Both jobs read the whole file: minutes on a large database or a slow disk. */
 export const DB_WORKER_TIMEOUT_MS = 30 * 60_000;
+/** Stopping a VACUUM throws its work away after writes have failed for all that time. */
+const VACUUM_TIMEOUT_MS = 24 * 60 * 60_000;
 
 export interface DbHealthJob {
   filePath: string;
@@ -229,5 +231,5 @@ export async function runDbVacuumInChild(
     const reply = message as DbVacuumReply;
     if (reply.vacuumed === false) throw new Error(`VACUUM failed: ${reply.error}`);
   };
-  await runDbWorker("VACUUM", job, accept, options);
+  await runDbWorker("VACUUM", job, accept, { timeoutMs: VACUUM_TIMEOUT_MS, ...options });
 }

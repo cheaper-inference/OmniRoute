@@ -87,7 +87,7 @@ describe("SystemStorageTab — Manual VACUUM button (#3973)", () => {
     expect(vacuumCall!.method).toBe("POST");
   });
 
-  it("asks for confirmation on a large database before starting the VACUUM", async () => {
+  it("shows a pending auto_vacuum mode and asks before a VACUUM on a large database", async () => {
     databaseSettings = {
       ...DEFAULT_DATABASE_SETTINGS,
       location: { databasePath: "x", dataDir: "y", walSizeBytes: 0, schemaVersion: 1 },
@@ -99,7 +99,7 @@ describe("SystemStorageTab — Manual VACUUM button (#3973)", () => {
         lastOptimizationAt: null,
         integrityCheck: null,
         lastIntegrityCheckAt: null,
-        autoVacuumDrift: null,
+        autoVacuumDrift: { configured: "INCREMENTAL", live: "NONE" },
         lastReclaimedPages: null,
       },
     };
@@ -121,6 +121,10 @@ describe("SystemStorageTab — Manual VACUUM button (#3973)", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
+
+    expect(container.textContent).toContain(
+      "INCREMENTAL is saved, but the database file still uses NONE"
+    );
 
     await click("Manual VACUUM");
     expect(vacuumCalls()).toHaveLength(0);

@@ -484,7 +484,7 @@ PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
 OmniRoute does not set `journal_size_limit`. A checkpoint moves WAL frames into the main file, but the WAL file keeps its
-largest allocated size. The `OMNIROUTE_WAL_GUARD_MAX_MB` guard only warns and runs `wal_checkpoint(RESTART)`; it is not a disk-size cap.
+largest allocated size. The `OMNIROUTE_WAL_GUARD_MAX_MB` guard only warns and runs `wal_checkpoint(RESTART)`, which it skips while a health check, `VACUUM` or read worker has the file open; it is not a disk-size cap.
 
 ### Indexes
 
@@ -531,14 +531,15 @@ meantime**, including usage history, request logs and settings. Because of that:
 - OAuth refreshes are held back during a `VACUUM`, because some providers accept each refresh token
   only once and the new one could not be saved. An account whose access token expires meanwhile
   cannot be used until the `VACUUM` ends.
-
+- A `VACUUM` is stopped after 24 hours. SQLite then discards the partial rebuild.
 - On a database of 128 MiB or more the schedule never starts a full `VACUUM`. It logs a warning
   and leaves the request pending. Start it from the Storage page in a quiet window, or run it
   offline with the server stopped, which loses no writes. The page asks for confirmation first.
 - A database that is already `auto_vacuum = INCREMENTAL`, with no other mode saved, needs no full
   `VACUUM`; the schedule reclaims a bounded batch of pages at any size.
 - Saving a different `auto_vacuum` mode does not rebuild the file. The change is recorded and
-  applied by the next full `VACUUM`. To convert a large database offline:
+  applied by the next full `VACUUM`; until then the Storage page shows the mode the file still
+  uses. To convert a large database offline:
 
   ```bash
   sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"

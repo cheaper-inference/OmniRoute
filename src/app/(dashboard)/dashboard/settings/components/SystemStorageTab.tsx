@@ -1013,6 +1013,11 @@ export default function SystemStorageTab() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
               label={t("storageAutoVacuumMode")}
+              hint={
+                dbSettings.stats?.autoVacuumDrift
+                  ? t("storageAutoVacuumPending", dbSettings.stats.autoVacuumDrift)
+                  : undefined
+              }
               value={dbSettings.optimization.autoVacuumMode}
               onChange={(e) =>
                 setDbSettings({

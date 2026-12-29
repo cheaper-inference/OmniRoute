@@ -21,6 +21,7 @@ const settings = await import("../../src/lib/db/databaseSettings.ts");
 const { LARGE_DB_BYTES } = await import("../../src/types/databaseSettings.ts");
 const { getActiveVacuum } = await import("../../src/lib/db/activeVacuum.ts");
 const { cancelVacuum, runVacuum } = await import("../../src/lib/db/vacuumRunner.ts");
+const healthRunner = await import("../../src/lib/db/healthCheckRunner.ts");
 const { trackDbFileUser } = await import("../../src/lib/db/dbFileUsers.ts");
 
 type Db = ReturnType<typeof core.getDbInstance>;
@@ -188,6 +189,19 @@ test("shutdown does not wait for the reader a VACUUM is waiting for", async () =
   } finally {
     finishRead();
   }
+});
+
+test("a VACUUM is not stopped at the time limit of a health check", async (t) => {
+  const workerFile = path.join(TEST_DATA_DIR, "vacuum-worker.mjs");
+  fs.writeFileSync(
+    workerFile,
+    'process.once("message", () => process.send({ vacuumed: true }, () => process.disconnect()));'
+  );
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const job = { vacuum: true as const, filePath: "unused", autoVacuum: null };
+  const run = healthRunner.runDbVacuumInChild(job, { workerFile });
+  t.mock.timers.tick(healthRunner.DB_WORKER_TIMEOUT_MS * 2);
+  await run;
 });
 
 test("the timer never starts a full VACUUM on a large database; the operator can", async (t) => {

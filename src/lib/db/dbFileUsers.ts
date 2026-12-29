@@ -20,6 +20,10 @@ export function trackDbFileUser<T>(run: Promise<T>): Promise<T> {
   return run;
 }
 
+export function isDbFileInUse(): boolean {
+  return Boolean(globalThis.__omnirouteDbFileUsers?.size);
+}
+
 /** Wait until nothing else has the file open. False: the limit or an abort came first. */
 export async function waitForDbFileUsers(
   timeoutMs = DEFAULT_WAIT_MS,
@@ -40,5 +44,5 @@ export async function waitForDbFileUsers(
     await Promise.race([Promise.all(globalThis.__omnirouteDbFileUsers), limit]);
   }
   clearTimeout(timer);
-  return !globalThis.__omnirouteDbFileUsers?.size;
+  return !isDbFileInUse();
 }
