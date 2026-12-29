@@ -92,3 +92,13 @@ export async function flushUsageBatch(): Promise<number> {
   for (const { item, error } of failed) rowFallback(item, error);
   return written;
 }
+
+/** Flush the queue for a normal stop. A batch that cannot flush must not block the stop. */
+export async function flushUsageBatchOnShutdown(): Promise<void> {
+  try {
+    const written = await flushUsageBatch();
+    if (written > 0) console.log(`[Shutdown] Usage batch writer flushed ${written} row(s).`);
+  } catch {
+    /* an opt-in batch that cannot flush must not block the stop */
+  }
+}
