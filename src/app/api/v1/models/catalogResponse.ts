@@ -103,6 +103,33 @@ async function filterUnauthorizedAppendedVariants(
   return retained;
 }
 
+type GeneratedEffortRows = WeakSet<Record<string, unknown>> | null;
+
+function requestedGeneratedEffortRows(searchParams: URLSearchParams): GeneratedEffortRows {
+  return searchParams.get("includeGenerated") === "true"
+    ? new WeakSet<Record<string, unknown>>()
+    : null;
+}
+
+function trackAppendedEffortRows(
+  rows: Array<Record<string, unknown>>,
+  firstAppended: number,
+  generated: GeneratedEffortRows
+): void {
+  if (!generated) return;
+  for (let i = firstAppended; i < rows.length; i++) generated.add(rows[i]);
+}
+
+function labelGeneratedEffortRows(
+  rows: Array<Record<string, unknown>>,
+  generated: GeneratedEffortRows
+): Array<Record<string, unknown>> {
+  if (!generated) return rows;
+  return rows.map((row) =>
+    generated.has(row) ? { ...row, omniroute_generated: "effort_variant" } : row
+  );
+}
+
 /**
  * #18726: the effort-variant passes synthesize `<base>-<tier>` rows after the
  * catalog builder already applied the per-model hidden state and the exposure
@@ -255,6 +282,8 @@ export async function applyCatalogPostFilters(
 ): Promise<Array<Record<string, any>>> {
   const yieldTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
   let finalModels = models;
+  const searchParams = new URL(request.url).searchParams;
+  const generatedEffortRows = requestedGeneratedEffortRows(searchParams);
   const effortVariantsDisabled = isEffortVariantsDisabled(ctx.disableEffortVariants);
   const authorizeSyntheticModel =
     ctx.authorizeSyntheticModel ?? (await resolveCatalogVariantAuthorizer(request));
@@ -264,7 +293,7 @@ export async function applyCatalogPostFilters(
   );
 
   // variants are only generated for surviving models.
-  if (new URL(request.url).searchParams.get("configuredOnly") === "true") {
+  if (searchParams.get("configuredOnly") === "true") {
     finalModels = finalModels.filter((m) => {
       if (!m.root) return true;
       return hasEligibleConnectionForModel(ctx.connections, m.root);
@@ -296,6 +325,7 @@ export async function applyCatalogPostFilters(
       ),
       authorizeEffortVariant
     );
+    trackAppendedEffortRows(finalModels, beforeClaudeEffortVariants.length, generatedEffortRows);
   }
 
   // Advertise no-thinking gateway variants (Fase 8.1). Derived from the already
@@ -395,6 +425,7 @@ export async function applyCatalogPostFilters(
       appendSyncedEffortVariants(beforeSyncedEffortVariants),
       authorizeEffortVariant
     );
+    trackAppendedEffortRows(finalModels, beforeSyncedEffortVariants.length, generatedEffortRows);
   }
 
   await yieldTurn();
@@ -407,7 +438,12 @@ export async function applyCatalogPostFilters(
 
   // Launch view LAST: intersect(authorized rows, view ids) in view order. Only ever drops;
   // without a view (null/undefined) applyLaunchView returns the rows unchanged.
-  return applyLaunchView(finalModels, ctx.launchView);
+  // Mark by object identity after the mirror passes and dedupe. Provider rows
+  // with the same suffix are not synthesized, and mirrors do not inherit labels.
+  return labelGeneratedEffortRows(
+    applyLaunchView(finalModels, ctx.launchView),
+    generatedEffortRows
+  );
 }
 
 /** The claude/ mirror pass runs when the key allows it and no launch view narrows the list. */

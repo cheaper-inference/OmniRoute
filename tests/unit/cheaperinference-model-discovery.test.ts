@@ -44,6 +44,60 @@ test("Cheaper Inference discovery keeps synchronous, legacy and image rows with 
   );
 });
 
+test("Cheaper Inference explains excluded rows and exposes model IDs only when enabled", async () => {
+  const { createDiscoveryReconciliation } =
+    await import("../../src/lib/providerModels/discoveryReconciliation.ts");
+  const { parseCheaperInferenceModels } =
+    await import("../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts");
+  const summary = createDiscoveryReconciliation(false);
+  const supportSummary = createDiscoveryReconciliation(true);
+  const rows = [
+    chat,
+    batch,
+    null,
+    image,
+    { id: "fixture-unsupported", supported_endpoints: ["POST /v1/responses/submit"] },
+    { id: "https://example.invalid/?token=fixture", supported_endpoints: [] },
+  ];
+
+  for (const counter of [summary, supportSummary]) {
+    assert.deepEqual(parseCheaperInferenceModels({ data: rows }, counter), [
+      { ...chat, supportedEndpoints: ["chat"] },
+      { ...image, supportedEndpoints: ["images-generations"] },
+    ]);
+    assert.deepEqual(parseCheaperInferenceModels({ data: [legacy] }, counter), [legacy]);
+  }
+
+  const expected = {
+    providerModelCount: 7,
+    discoveredModelCount: 3,
+    excludedByPolicy: { "batch-api": 1, "unsupported-api-surface": 2 },
+    unusableModelCount: 1,
+  };
+  assert.deepEqual(summary.result(3), expected);
+  assert.deepEqual(supportSummary.result(3), {
+    ...expected,
+    excludedModelIds: ["fixture-chat-batch", "fixture-unsupported"],
+  });
+});
+
+test("generic discovery only reconciles arrays observed in upstream pages", async () => {
+  const { createDiscoveryReconciliation } =
+    await import("../../src/lib/providerModels/discoveryReconciliation.ts");
+  const { parseRegistryModelsResponse } =
+    await import("../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts");
+  const counter = createDiscoveryReconciliation(false);
+  assert.deepEqual(parseRegistryModelsResponse({ models: [chat, null] }, counter), [chat, null]);
+  assert.deepEqual(counter.result(1), {
+    providerModelCount: 2,
+    discoveredModelCount: 1,
+    excludedByPolicy: {},
+    unusableModelCount: 1,
+  });
+  assert.deepEqual(parseRegistryModelsResponse({ unusualEnvelope: [] }, counter), []);
+  assert.equal(counter.result(1), null);
+});
+
 test("Cheaper Inference image rows are imported for images, never as chat targets", async () => {
   const config = deriveConfigFromRegistryModelsUrl("cheaperinference");
   assert.ok(config);
