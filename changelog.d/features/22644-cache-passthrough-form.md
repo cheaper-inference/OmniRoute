@@ -1,1 +1,0 @@
-- **feat(dashboard):** Custom OpenAI-compatible connections have a Cache control passthrough setting in the add and edit modals, so client `cache_control` markers can reach upstreams that accept them ([#22644](https://github.com/cheaper-inference/OmniRoute/pull/22644))

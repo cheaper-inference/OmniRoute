@@ -406,62 +406,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensiteettitasot (v3.8.16+)
+## Intensiteettitasot (v3.8.16 +)
 
-RTK tukee **3 intensiteettitasoa**, jotka tasapainoilevat **pakkauksen aggressiivisuuden** ja **turvallisuuden** välillä. Taso asetetaan moottorin konfiguraatiossa `config.intensity`-asetuksella.
+RTK tukee** 3 intensiteettitasoa** että kaupan välillä** kompression aggressiivisuus** ja** turvallisuutta** . Taso asetetaan moottorin kokoonpanon `config.intensity` :llä.
 
-### Kolme tasoa
+### 3 tasoa
 
-| Taso                | Katkaisukynnys         | Token-säästöt | Riski           | Sopii parhaiten                             |
-| ------------------- | ---------------------- | ------------- | --------------- | ------------------------------------------- |
-| `minimal`           | 24 riviä osiota kohden | ~20-40%       | Erittäin matala | Tuotantokäyttö kriittisen kontekstin kanssa |
-| `standard` (oletus) | 24 riviä osiota kohden | ~50-70%       | Matala          | Päivittäiset koodausistunnot                |
-| `aggressive`        | 16 riviä osiota kohden | ~70-90%       | Keskitaso       | Pitkät istunnot, maksimaaliset säästöt      |
+| Taso                | Rivibudjetti (`maxLinesPerResult` x) | Pää/häntä pidetty | Token säästöjä | Riski           | Parasta varten                        |
+| ------------------- | ------------------------------------ | ----------------- | -------------- | --------------- | ------------------------------------- |
+| `minimal`           | x1.5 (180 riviä oletusarvolla 120)   | 24 / 24           | ~20-40%        | Erittäin matala | Tuotanto kriittisen kontekstin kanssa |
+| `standard` (oletus) | x1 (120 riviä)                       | 24 / 24           | ~50-70%        | Matala          | Päivittäiset koodausistunnot          |
+| `aggressive`        | x0,5 (60 riviä)                      | 16 / 16           | ~70-90%        | Keskikokoinen   | Pitkät istunnot, maksimi säästö       |
+
+Intensiteetti vain skaalaa**line/char budjetti** . Se ei ole turvakytkin: jokainen suodatinporras toimii kaikilla tasoilla, joten `minimal` pudottaa silti suodattimen `dropPatterns` sovituksen viivat ja käyttää silti `includePatterns`.
 
 ### Missä katkaisu tapahtuu
 
-Katkaisukynnys vaikuttaa tiedostoon `lineFilter.ts`:
+Budjetti lasketaan `open-sse/services/compression/engines/rtk/index.ts:573` ssa (`effectiveMaxLines`), skaalataan `maxLinesPerResult` / `maxCharsPerResult` puhelukohdassa (`index.ts:369-374`) ja pakotetaan `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Tiedostosta open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Sekä kunkin osion **alku** että **loppu** säilytetään; keskiosa poistetaan, kun katkaisu aktivoituu.
+Molemmat** pää** ja** häntää** kunkin osan säilytetään; keskimmäinen sisältö pudotetaan, kun katkaisu käynnistyy. Vakavuusviivat ja suodattimen `preserve.*Patterns` vastaavat viivat pidetään näiden osien ulkopuolella, ja `[rtk:truncated N lines]` -merkki lasketaan uudelleen merkin vaihdon jälkeen, joten tekstissä oleva numero vastaa aina puuttuvaa.
 
-### Mikä säilyy ja mikä poistetaan
+### Mikä pysyy vs. mikä leikataan
 
-| Sisältö                              | minimal         | standard        | aggressive      |
-| ------------------------------------ | --------------- | --------------- | --------------- |
-| Virheet / stack tracet               | ✅ säilyy       | ✅ säilyy       | ✅ säilyy       |
-| Epäonnistuneet testit                | ✅ säilyy       | ✅ säilyy       | ✅ säilyy       |
-| Build-virheet                        | ✅ säilyy       | ✅ säilyy       | ✅ säilyy       |
-| Läpäistyt testit (verbose)           | ✅ säilyy       | 🟡 tiivistetään | 🟡 tiivistetään |
-| Rutiininomainen tuloste (info-lokit) | 🟡 tiivistetään | 🟡 tiivistetään | ❌ poistetaan   |
-| Edistymispalkit                      | 🟡 tiivistetään | ❌ poistetaan   | ❌ poistetaan   |
-| Banneri / ASCII-grafiikka            | 🟡 tiivistetään | ❌ poistetaan   | ❌ poistetaan   |
+| Sisältö                      | minimaalinen | standardi   | aggressiivinen |
+| ---------------------------- | ------------ | ----------- | -------------- |
+| Virheet / pinojäljet         | ✅ säilynyt  | ✅ säilynyt | ✅ säilynyt    |
+| Testi epäonnistui            | ✅ säilynyt  | ✅ säilynyt | ✅ säilynyt    |
+| Rakennusvirheet              | ✅ säilynyt  | ✅ säilynyt | ✅ säilynyt    |
+| Testin läpäisy (sanallinen)  | ✅ säilynyt  | 🟡 romahti  | 🟡 romahti     |
+| Rutiinitulostus (tietolokit) | 🟡 romahti   | 🟡 romahti  | ❌ putosi      |
+| Edistymispalkit              | 🟡 romahti   | ❌ putosi   | ❌ putosi      |
+| Banneri / ASCII taide        | 🟡 romahti   | ❌ putosi   | ❌ putosi      |
 
-### Oikean intensiteetin valitseminen
+### Takuu linjan vaiheista
+
+- **Tuloslinjat säilyvät.** Poistumistilarivi (`exit code 0` / `exit code 1`), isoilla kirjaimilla oleva tilatunnus, kuten ne skriptit, jotka tulostuvat läpäisyn tarkistuksen yhteydessä, ja liukuhihnan omat `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` -merkit ovat vapautettuja `dropPatterns`:stä, `includePatterns` säilyttää aina, eikä niitä koskaan kutisteta,`severityVocabulary.ts:isOutcomeLine`:sta ( `lineFilter.ts`). Monisanaiset testikohtaiset rivit (testikohtainen rivi, joka päättyy `ok`, tai `PASS` rivi, joka nimeää testitiedoston) ovat edelleen pudotettavissa: sitä varten jest/cargo include -luettelot ovat.
+- **Suodatin voi poistaa rivejä vain, kun sen komento on vahvistettu.** Suodattimen valinta palautuu myös suodattimen omaan `match.patterns`, ja yksi sisältöosuma on luottamus `0.25`. Viivanpoistovaiheet (`includePatterns` / `dropPatterns` / `collapsePatterns`) vaativat siksi ilmaisimen luotettavuuden `>= 0.5` tai suodattimen oman `commands` kuvion, joka vastaa havaittua komentoa (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Heikommilla todisteilla suodatin lisää edelleen preserve/priority kuvioitaan, mutta se ei vain voi poistaa mitään.
+- **Usean tiedoston tulokset eliminoidaan tiedostokohtaisesti.** Työkalutulos, joka ketjuttaa useita tiedostoja (`--- path ---`, `=== path ===`, `<file path=...>`), jaetaan segmenteiksi ja jokaisella on oma otsikkonsa sekä osa omasta sisällöstään, jokaisella on oma pudotuslukunsa (`smartTruncate.ts:splitFileSegments`). Vähemmän kuin kaksi otsikkoa tarkoittaa, että sitä ei jaeta, joten yhden tiedoston lukua ei koskaan muotoilla uudelleen.
+- **Ei-shell-lukua ei rajoiteta yhteen sisällöntunnistimen osumaan.** `read`/`glob`/`grep` tyylityökaluissa luokittelu vaatii kaksi tasattua sisältömallia ennen kuin yleinen line/char cap (`index.ts:isDocumentLikeRead`) otetaan käyttöön.
+
+### Oikean intensiteetin valinta
 
 ```
-                  Onko kontekstin menetys katastrofaalista?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    KYLLÄ        EI          EN VARMA
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Kuinka tärkeä   Kokeile ensin
-      │      läpimeno on?    `standard`-tasoa
-      │           │          (toimii 80 %:ssa
-      │           │          tapauksista)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │   MATALA    KORKEA
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -471,7 +480,7 @@ Sekä kunkin osion **alku** että **loppu** säilytetään; keskiosa poistetaan,
 
 ### Intensiteetin määrittäminen
 
-**Kombokohtaisesti** (kombon konfiguraatiossa):
+**Yhdistelmäkohtaisesti** (yhdistelmäkokoonpanossa):
 
 ```json
 {
@@ -484,11 +493,9 @@ Sekä kunkin osion **alku** että **loppu** säilytetään; keskiosa poistetaan,
 }
 ```
 
-**Ohjelmallisesti**:
+**Ohjelmallisesti** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) on
-`CompressionEngine`, eikä sillä ole `updateConfig`-metodia. Päivitä moottorin
-konfiguraatio sen sijaan rekisterin apufunktion avulla:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) on `CompressionEngine`, eikä siinä ole `updateConfig` menetelmää. Päivitä moottorin asetukset sen sijaan rekisteriapuohjelman kautta:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -496,9 +503,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Vaikutuksen varmistaminen
+### Vaikutuksen tarkistaminen
 
-Käytä **Verify Gate** -tarkistusta (katso alla) varmistaaksesi, että suodattimesi on turvallinen valitsemallasi intensiteetillä:
+Käytä** Tarkista portti** (katso alla) varmistaaksesi, että suodattimesi on turvallinen valitsemallasi voimakkuudella:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -511,63 +518,63 @@ if (!result.passed) {
 
 ---
 
-## Mukautettujen suodattimien kehittäminen (v3.8.16+)
+## Mukautetun suodattimen kehitys (v3.8.16 +)
 
-Hakemisto `engines/rtk/filters/` sisältää **yli 49 sisäänrakennettua JSON-suodatintiedostoa**. Voit lisätä omia suodattimia pakataksesi sellaisten mukautettujen työkalujen tulosteen, joita oletusasetukset eivät kata.
+`engines/rtk/filters/` -hakemisto sisältää** 49 + sisäänrakennettu suodatin JSON tiedostoja** . Voit lisätä omia pakataksesi tulosteita mukautetuista työkaluista, joita oletusasetukset eivät kata.
 
-### Suodattimen skeema (Zod)
+### Suodatinkaavio (Zod)
 
 ```ts
 {
-  "id": "string",                      // Pakollinen. Suodattimen tunniste (kebab-case, esim. "python-traceback")
-  "label": "string",                   // Pakollinen. Ihmisen luettavissa oleva suodattimen nimi
-  "description": "string",             // Valinnainen (oletus: ""). Lyhyt kuvaus suodattimen toiminnasta
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Valinnainen (0–100, oletus: 50). Suoritusjärjestys (suurempi = ensin)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Täsmättävät komentojen nimet (esim. "python", "pytest")
-    "patterns": ["string"],            // Tulosteeseen täsmättävät regex-lausekkeet
-    "outputTypes": ["string"]          // Tunnistetut tulosteluokat (esim. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Valinnainen (oletus: false). Poista ANSI-värikoodit
-    "replace": [                       // Etsi ja korvaa -säännöt (oletus: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Lopeta käsittely heti, kun lauseke täsmää (oletus: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Ohita, jos tämä lauseke täsmää
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Säilytettävät rivit (regex-lausekkeet, oletus: [])
-    "dropPatterns": ["string"],        // Poistettavat rivit (regex-lausekkeet, oletus: [])
-    "collapsePatterns": ["string"],    // Yhdeksi esiintymäksi tiivistettävät rivit (oletus: [])
-    "deduplicate": boolean,            // Valinnainen (oletus: false). Poista päällekkäiset rivit
-    "truncateLineAt": number,          // Valinnainen (oletus: 0). Katkaise rivit enimmäispituuteen
-    "maxLines": number,                // Valinnainen (oletus: 0). Rivien kokonaismäärän ehdoton yläraja
-    "headLines": number,               // Valinnainen (oletus: 20). Säilytä täsmänneen tulosteen ensimmäiset N riviä
-    "tailLines": number,               // Valinnainen (oletus: 20). Säilytä täsmänneen tulosteen viimeiset N riviä
-    "onEmpty": "string",               // Valinnainen (oletus: ""). Varaviesti, jos kaikki rivit suodatetaan pois
-    "filterStderr": boolean            // Valinnainen (oletus: false). Suodata myös stderr-tuloste
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Lausekkeet, jotka on aina säilytettävä (oletus: [])
-    "summaryPatterns": ["string"]      // Loppuyhteenvetorivin lausekkeet (oletus: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Sisäiset varmennustestit (oletus: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Pakollinen. Testin nimi
-      "input": "sample output",        // Pakollinen. Esimerkkisyöte
-      "expected": "expected output",   // Pakollinen. Odotettu pakattu tuloste
-      "command": "optional command"    // Valinnainen. Komentokonteksti
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Esimerkki: Python-pinojälkisuodatin
+### Esimerkki: Python Traceback Filter
 
 ```json
 {
@@ -610,16 +617,16 @@ Hakemisto `engines/rtk/filters/` sisältää **yli 49 sisäänrakennettua JSON-s
 }
 ```
 
-### Mukautettujen suodattimien lataaminen
+### Ladataan mukautettuja suodattimia
 
-Sijoita tiedosto tunnistettuun sijaintiin:
+Aseta tiedosto tunnistettuun paikkaan:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Käyttäjätaso
-<project>/.rtk/filters/my-filter.json      # Projektitaso
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Suodattimet ladataan automaattisesti käynnistyksen yhteydessä `open-sse/services/compression/engines/rtk/filterLoader.ts`-tiedoston `loadRtkFilters()`-toiminnolla. Lataaja etsii suodattimia seuraavista sijainneista:
+Suodattimet ladataan automaattisesti käynnistyksen yhteydessä `loadRtkFilters()` kautta `open-sse/services/compression/engines/rtk/filterLoader.ts`:ssä. Lataaja löytää suodattimet seuraavista:
 
 - Sisäänrakennettu luettelo: `open-sse/services/compression/engines/rtk/filters/`
 - Käyttäjähakemisto: `~/.omniroute/rtk/filters/`
@@ -630,54 +637,54 @@ Suodattimien lataaminen ohjelmallisesti:
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Valinnat: customFiltersEnabled (lataa käyttäjä- ja projektisuodattimet, oletuksena käytössä),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validointi
 
-Suodattimet validoidaan ladattaessa Zod-skeemaa vasten. Rakenteeltaan virheellisen suodattimen lataaminen epäonnistuu ja virhe kirjataan lokiin:
+Suodattimet tarkistetaan Zod -skeemaa vasten latauksen aikana. Suodatin, jonka rakenne on huono, ei lataudu ja kirjaa virheen:
 
 ```
-RTK_FILTER_LOADER: suodattimen "my-filter" validointi epäonnistui:
-  - rules.replace.0.pattern: Virheellinen regex-lauseke
-  - match.commands: ei saa olla tyhjä
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Voit validoida kaikki asennetut suodattimet kutsumalla `runRtkFilterTests()`-toimintoa, joka viedään `open-sse/services/compression/engines/rtk/verify.ts`-tiedostosta.
+Vahvista kaikki asennetut suodattimet soittamalla `runRtkFilterTests()`, joka viedään `open-sse/services/compression/engines/rtk/verify.ts` stä.
 
 ### Parhaat käytännöt
 
-1. **Sisällytä aina `tests[]`** — ne todistavat suodattimesi toimivuuden ja estävät regressiot
-2. **Käytä `matchOutput`-kenttää oikopoluissa** — jos yksi rivi kertoo kaiken oleellisen, korvaa koko lohko
-3. **Suosi `keep`-kenttää `strip`-kentän sijaan** — eksplisiittiset ”säilytä aina” -säännöt ovat turvallisempia kuin ”poista aina” -säännöt
-4. **Testaa kaikilla kolmella intensiteettitasolla** — `minimal` ei saisi tehdä mitään, ja `aggressive`-tason tulisi silti säilyttää virheet
-5. **Käytä `unless`-kenttää** — suojaa oikopolut ehdolla ”älä aktivoi, jos X esiintyy”
+1. **Sisällytä aina `tests[]`** — ne todistavat suodattimesi toimivan ja estävät regressioita
+2. **Käytä `matchOutput` oikosulkuihin** — jos yksi rivi kertoo tarinan, korvaa koko lohko
+3. **Mieluummin `keep` kuin `strip`** — nimenomaiset "säilytä aina" -säännöt ovat turvallisempia kuin "poista aina"
+4. **Testaa kaikilla kolmella intensiteettitasolla** — `minimal` vain laajentaa rivibudjettia, joten liian paljon poistava suodatin näkyy siellä yhtä hyvin; `aggressive` pitäisi silti säilyttää virheet
+5. **Käytä `unless` kenttää** — -suojan oikosulut "älä laukaise, jos X on läsnä"
 
 ---
 
-## Raakatulosteen palautus ja varmennusportti
+## Raw Output Recovery & Verify Gate
 
-Kun RTK pakkaa tulostetta aggressiivisesti, voit **palauttaa alkuperäisen tekstin** virheenkorjausta, auditointia tai uudelleentoistoa varten.
+Kun RTK pakkaa ulostuloa aggressiivisesti, voit** palauttaa alkuperäisen tekstin** virheenkorjaukseen, tarkastukseen tai toistoon.
 
-### Näin raakatulosteen palautus toimii
+### Miten raakatulosteen palautus toimii
 
 ```
-Alkuperäinen tuloste (10K tokenia)
+Original output (10K tokens)
         │
         ▼
-RTK-pakkaus (rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Pakattu tuloste (2K tokenia)       ──▶ LLM:lle
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Alkuperäinen tuloste (10K tokenia) ──▶ tallennetaan tietokantaan
-                                                      (linkitetty request_id-tunnuksella)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Raakatulosteen tallennuksen käyttöönotto
+### Raw Output Storage -tilan käyttöönotto
 
-**Pyyntökohtaisesti** (yhdistelmäkonfiguraatiossa):
+**Pyynnön mukaan** (yhdistelmäkokoonpanossa):
 
 ```json
 {
@@ -686,43 +693,42 @@ RTK-pakkaus (rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB:n enimmäisraja
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Oletus**: `rawOutput.enabled: false` (säästää tallennustilaa).
+**Oletus** : `rawOutput.enabled: false` (säästää tallennustilaa).
 
-### Tallennuskustannus
+### Varastointikustannukset
 
-| Pyyntökohtaisesti              | 1MB:n raja     | 10MB:n raja     |
-| ------------------------------ | -------------- | --------------- |
-| Keskimääräinen pakattu tuloste | ~5KB           | ~5KB            |
-| Tallennettu raakatuloste       | ~50-500KB      | ~500KB-5MB      |
-| 1000 pyyntöä päivässä          | 50-500MB/päivä | 500MB-5GB/päivä |
+| Pyynnön mukaan               | 1MB korkki   | 10 MB korkki  |
+| ---------------------------- | ------------ | ------------- |
+| Keskimääräinen pakattu tulos | ~ 5KB        | ~ 5KB         |
+| Raaka tulos tallennettu      | ~ 50-500KB   | ~ 500KB-5MB   |
+| 1000 requests/day            | 50-500MB/day | 500MB-5GB/day |
 
-> **Suositus**: Ota raakatuloste käyttöön vain **virheenkorjausistuntoja** tai **otantaan perustuvaa auditointia** varten, älä jatkuvasti.
+> **Suositus** : Ota käyttöön vain raakatulostus kohteelle** virheenkorjausistunnot** tai** otantatarkastus** , ei aina päällä.
 
-### Alkuperäisen tulosteen palauttaminen
+### Alkuperäisen palauttaminen
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId pakkaustilastoista
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` palautetaan pakkauksen jälkeen taulukossa `CompressionStats.rtkRawOutputPointers[]`.
-Funktion allekirjoitus on tiedostossa `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` palautetaan `CompressionStats.rtkRawOutputPointers[]` :nä pakkauksen jälkeen. Katso funktion allekirjoitus kohdasta `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
 
-### Varmennusportti
+### Tarkista portti
 
-**RTK-suodattimien varmennus** (`open-sse/services/compression/engines/rtk/verify.ts`) validoi kaikki suodattimet niiden `tests[]`-testejä vasten ja varmistaa toiminnan oikeellisuuden kaikilla kolmella intensiteettitasolla.
+The**RTK -suodattimen vahvistus** (`open-sse/services/compression/engines/rtk/verify.ts`) vahvistaa kaikki suodattimet niiden `tests[]` suhteen ja varmistaa, että käyttäytyminen on oikea kaikilla kolmella intensiteettitasolla.
 
-**Suorita varmennus kutsumalla `runRtkFilterTests()`**:
+**Soita `runRtkFilterTests()`** suorittaaksesi vahvistuksen:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -742,26 +748,26 @@ if (!result.passed) {
 }
 ```
 
-**Mitä se validoi**:
+**Mitä se vahvistaa** :
 
-1. Jokainen suodatin latautuu ja läpäisee skeemavalidoinnin
-2. Jokainen `tests[]`-merkintä tuottaa odotetun tulosteen
-3. `minimal`-intensiteetti ei tee muutoksia (säilyttää alkuperäisen ja käyttää vain rakenteellisia suodattimia)
-4. `aggressive`-intensiteetti säilyttää virheet, epäonnistuneet testit ja pinon jäljitykset
-5. Pakattu tuloste ei koskaan ole alkuperäistä syötettä suurempi
+1. Jokainen suodatin latautuu ja läpäisee skeeman validoinnin
+2. Jokainen `tests[]` -merkintä tuottaa odotetun tuloksen
+3. `minimal` intensity laajentaa rivibudjettia (x1,5), mutta silti käyttää jokaista suodatinvaihetta
+4. `aggressive` intensity säilyttää virheet, testivirheet ja pinojäljet
+5. Pakattu lähtö ei ole koskaan suurempi kuin alkuperäinen tulo
 
-- Lähde: `open-sse/services/compression/engines/rtk/` (63 tiedostoa, ~70KB)
+- Lähde: `open-sse/services/compression/engines/rtk/` (moottorimoduulit plus `filters/`)
 
-- **Ennen suodatinmuutoksen yhdistämistä** — varmista aina, että testit läpäistään
-- **RTK-moottorin päivittämisen jälkeen** — skeema on saattanut muuttua
-- **Säännöllisesti valvonnan yhteydessä** — suojaa testikalusteiden ajautumiselta
-- **Kun lisäät uuden työkalu- tai komentoperheen** — osoittaa uuden suodattimen toimivan
+- **Ennen yhdistämistä suodattimen vaihto** — varmistaa aina, että testit läpäisevät
+- **RTK -moottorin päivityksen jälkeen** — skeema on saattanut muuttua
+- **Ajoittain seurannassa** — suojaa ajautumiselta testikaluissa
+- **Kun lisätään uusi tool/command perhe** — todistaa, että uusi suodatin toimii
 
 ---
 
 ## Katso myös
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Pakkausputken kattava yleiskatsaus
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Täysi pakkausputkilinjan yleiskatsaus
 - [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Moottorirekisteri ja sisäänrakennetut moottorit
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Mukautetut moottorit, kielipaketit ja pinotut käsittelyputket
-- Lähdekoodi: `open-sse/services/compression/engines/rtk/` (63 tiedostoa, ~70 kt)
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Mukautetut moottorit, kielipaketit, pinotut putkistot
+- Lähde: `open-sse/services/compression/engines/rtk/` (moottorimoduulit plus `filters/`)

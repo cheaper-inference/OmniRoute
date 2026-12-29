@@ -5,6 +5,7 @@ import {
   liftCodexScopeCooldownOnHeadroom,
 } from "./providers/codexAccountState";
 import { isCodexSparkQuotaKey } from "@omniroute/open-sse/config/codexQuotaScopes";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -50,6 +51,8 @@ export function saveQuotaSnapshot(snapshot: Omit<QuotaSnapshotRow, "id" | "creat
     }
     throw err;
   }
+
+  bumpAvailabilityCacheVersion();
 
   // #12860: When a new snapshot demonstrates headroom on a Codex connection,
   // lift any fallback-sourced scope cooldown parked by quota preflight.
@@ -201,16 +204,31 @@ export function getLatestQuotaSnapshotsForConnection(connectionId: string): Quot
     const rows = db
       .prepare(
         `SELECT snapshot.*, 1 AS rn
-         FROM (SELECT DISTINCT window_key FROM quota_snapshots WHERE connection_id = ?) AS windows
+         FROM (
+           WITH RECURSIVE windows(window_key) AS (
+             SELECT (
+               SELECT s.window_key FROM quota_snapshots s INDEXED BY idx_quota_snapshots_conn_window_latest
+               WHERE s.connection_id = ? ORDER BY s.window_key LIMIT 1
+             )
+             UNION ALL
+             SELECT (
+               SELECT s.window_key FROM quota_snapshots s INDEXED BY idx_quota_snapshots_conn_window_latest
+               WHERE s.connection_id = ? AND s.window_key > windows.window_key
+               ORDER BY s.window_key LIMIT 1
+             )
+             FROM windows WHERE window_key IS NOT NULL
+           )
+           SELECT window_key FROM windows WHERE window_key IS NOT NULL
+         ) AS windows
          JOIN quota_snapshots AS snapshot ON snapshot.id = (
-           SELECT id FROM quota_snapshots
+           SELECT id FROM quota_snapshots INDEXED BY idx_quota_snapshots_conn_window_latest
            WHERE connection_id = ? AND window_key = windows.window_key
            ORDER BY created_at DESC, id DESC
            LIMIT 1
          )
          ORDER BY windows.window_key`
       )
-      .all(connectionId, connectionId);
+      .all(connectionId, connectionId, connectionId);
 
     // A window whose latest row retires it is no longer one of the connection's windows.
     return rows
@@ -343,6 +361,7 @@ export async function cleanupOldSnapshots(
   const db = getDbInstance() as unknown as DbLike;
   const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
 
+  let deleted = 0;
   try {
     const stmt = db.prepare(
       `DELETE FROM quota_snapshots
@@ -352,7 +371,6 @@ export async function cleanupOldSnapshots(
          LIMIT ?
        )`
     );
-    let deleted = 0;
     while (true) {
       const batch = stmt.run(cutoffDate, batchSize).changes;
       deleted += batch;
@@ -366,5 +384,9 @@ export async function cleanupOldSnapshots(
       return 0;
     }
     throw err;
+  } finally {
+    if (deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 }

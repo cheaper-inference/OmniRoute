@@ -52,7 +52,7 @@ function decodeEntities(text: string): string {
   );
 }
 
-function stripTags(html: string): string {
+export function stripTags(html: string): string {
   // Decode entities FIRST so entity-encoded markup (e.g. "&lt;script&gt;") becomes real
   // markup, then remove every tag. Looping to a fixpoint plus dropping a leftover
   // unclosed "<…" guarantees the result can't carry "<script" (or any tag) through to the

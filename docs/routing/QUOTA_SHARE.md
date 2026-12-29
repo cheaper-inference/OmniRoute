@@ -542,7 +542,10 @@ An absolute cap refusal carries neither. The public code stays `quota_share_bloc
 A share refusal does not touch the shared connection. It sets no cooldown, no model lock and no
 provider breaker failure, and the other keys of the pool keep being served. When every target of
 a combo refuses the key for its share, the combo answers 429 without waiting. Its answer carries
-the hint as `Retry-After`. The embeddings path ends its refusal with the same sentence and sends
+the hint as `Retry-After`. A refusal is not counted in `maxGlobalAttempts` when no provider was called
+before it. The combo then skips the other targets pinned to the same connection for the rest of the
+request, with two exceptions: a model cap refuses one model only, and a target with
+`fallbackOnlyOnQuotaExhaustion` is still asked, because its own refusal can stop the combo. The embeddings path ends its refusal with the same sentence and sends
 no `Retry-After`.
 
 ### POST hook (record consumption)
@@ -581,17 +584,16 @@ probability of selecting a saturated key without hard-blocking it.
 
 Components (all in `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Component              | Purpose                                                           |
-| ---------------------- | ----------------------------------------------------------------- |
-| `QuotaConceptCard`     | Introductory card explaining quota sharing to new users           |
-| `CreatePoolModal`      | Create a new quota pool (connection + name + initial allocations) |
-| `PoolCard`             | Per-pool summary: name, connection, allocation count              |
-| `DimensionBar`         | Per-dimension stacked bar: each key's share + global usage        |
-| `AllocationTable`      | Table with consumed, fair share, deficit/surplus, borrowing flag  |
-| `BurnRateChart`        | EMA burn-rate line chart (lazy Recharts via `dynamic()`)          |
-| `EditAllocationsModal` | Edit allocation weights, caps, and policies for a pool            |
-| `BorrowModeField`      | Borrow mode selector (`saturation` or `consent`) in the wizard    |
-| `LendingBadge`         | Read-only badge on a key that lends, in `consent` pools only      |
+| Component          | Purpose                                                           |
+| ------------------ | ----------------------------------------------------------------- |
+| `QuotaConceptCard` | Introductory card explaining quota sharing to new users           |
+| `PoolWizard`       | Create or edit a pool: account, plan limits, keys and allocations |
+| `PoolCard`         | Per-pool summary: name, connection, allocation count              |
+| `DimensionBar`     | Per-dimension stacked bar: each key's share + global usage        |
+| `AllocationTable`  | Table with consumed, fair share, deficit/surplus, borrowing flag  |
+| `BurnRateChart`    | EMA burn-rate line chart (lazy Recharts via `dynamic()`)          |
+| `BorrowModeField`  | Borrow mode selector (`saturation` or `consent`) in the wizard    |
+| `LendingBadge`     | Read-only badge on a key that lends, in `consent` pools only      |
 
 The lending badge shows the percentage and, when set, the deadline in UTC with the zone named.
 It judges the deadline at the time of the usage snapshot. An expired or unreadable deadline shows
@@ -609,12 +611,11 @@ that someone who knows what one key used can match a bar to that key. With the b
 so when the step lists fewer than three or more than 20 keys, as the bars then stay hidden. It
 counts the keys in the step and cannot tell which of them can make requests.
 
-### `/dashboard/costs/quota-share/plans` — Provider plan config
+### Provider plan config
 
-- `ProviderPlanConfigClient.tsx`: dropdown to select a provider, view resolved
-  plan (auto from catalog or manual override), and edit dimensions.
+- The second step of the pool wizard edits the plan dimensions of the pool's first connection.
 - Changes write to `PUT /api/quota/plans/[connectionId]`.
-- Deletion reverts to catalog or empty plan.
+- `DELETE` on the same path reverts to the catalog or to an empty plan.
 
 ---
 
@@ -1138,8 +1139,10 @@ accordingly.
 
 ### Pool shows "no data" for burn rate
 
-`computeBurnRate` requires at least 2 historical samples. New pools without prior
-`consume` calls will show `tokensPerSecond: 0` and `timeToExhaustionMs: null`.
+The burn rate is the token consumption of the sliding window divided by the length of that
+window (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). It needs a `tokens`
+dimension in the plan and a `consume` call in the last window. Until a pool has been in use for
+one full window, the rate is lower than the real one.
 
 ---
 

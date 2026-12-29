@@ -21,26 +21,26 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 ## アーキテクチャ
 
 ```
-ターン N（assistant が生成）:
-  → レスポンスに reasoning_content + tool_calls が含まれる
-  → requiresReasoningReplay(provider, model) の場合: cacheReasoningFromAssistantMessage()
-      （メモリ + DB）に書き込み、リクエストスコープ内で tool_call.id ごとに 1 エントリを保存
-  → クライアントにレスポンスを転送（クライアントが reasoning を保持する場合としない場合がある）
+Turn N (assistant generates):
+  → response contains reasoning_content + tool_calls
+  → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
+      writes (memory + DB), one entry per tool_call.id within the request scope
+  → forward response to client (which may or may not retain reasoning)
 
-ターン N+1（クライアントがフォローアップを送信）:
-  → translator が検出: requiresReasoningReplay(provider, model) === true
-  → tool_calls があり reasoning_content がない各 assistant メッセージについて:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → メモリ → DB
-      ヒット  → msg.reasoning_content = キャッシュ値; recordReplay()
-      ミス  → msg.reasoning_content = ""（古い DeepSeek 向けのレガシーフォールバック）
-  → 上流側から一貫した履歴が見える → 400 にならない
+Turn N+1 (client sends follow-up):
+  → translator detects: requiresReasoningReplay(provider, model) === true
+  → for each assistant message with tool_calls and no reasoning_content:
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
+      hit  → msg.reasoning_content = cached; recordReplay()
+      miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
+  → upstream sees consistent history → no 400
 ```
 
 キャプチャは `open-sse/handlers/chatCore.ts`（`cacheReasoningFromAssistantMessage` の呼び出し箇所 2 か所）で行われます。リプレイは、スキーマの強制変換後、ディスパッチ前に `open-sse/translator/index.ts` で行われます。
 
-ツール呼び出しのエントリは、リクエストスコープとツール呼び出し ID のダイジェストである `buildToolCallCacheKey()` の配下に保存されます。そのため、別の API キーまたはセッションで使用された同じ ID によってエントリが選択されることはありません。スコープは `buildReasoningCacheScope()` から取得されます。API キー ID に、リクエストにセッションがある場合はセッションキーが加わります。そのため、これらのエントリでは `tool_call_id` 列とダッシュボードにこのダイジェストが表示されます。
+ツール呼び出しエントリは、リクエスト スコープのダイジェスト、プロバイダーとモデル、およびツール呼び出し ID である`buildToolCallCacheKey()`の下に保存されるため、別のAPIキー、セッション、またはターゲットによって使用される同じ ID によってエントリが選択されたり上書きされたりすることはありません。スコープは`buildReasoningCacheScope()`、つまりAPIキー ID に加え、リクエストにセッション キーがある場合はセッション キーから取得されます。したがって、 `tool_call_id`列とダッシュボードには、これらのエントリのダイジェストが表示されます。キャプチャとリプレイは両方とも、ライフサイクル エイリアスまたはエフォート バリアント正規化によって上流モデルが変更される前に、要求されたprovider/model ID を使用するため、両方の側で同じエントリをキー設定し、検証します。
 
-プレーンな（ツール呼び出しではない）assistant ターンは、別の方法でキー付けされます。`buildAssistantMessageCacheKey()` が、セッションスコープと、そのターンまでの正規化された OpenAI 形式のトランスクリプトを結合したものをダイジェストします。これは、`tools` が存在すると DeepSeek が _それ以前のすべてのターン_ の reasoning を必要とするためです。Responses API の対象（たとえば `opencode-go/deepseek-v4-flash` は `/responses` にルーティングされます）では、上流側のボディに `messages` ではなく `input` が含まれます。そのため、`translateRequest()`（`open-sse/translator/index.ts`）は、コールバックオプションを通じてダイジェストしたピボットトランスクリプトを報告し、キャプチャ箇所でも同じトランスクリプトをダイジェストします。Responses のリプレイパスは、すべてのソース形式について OpenAI ピボット上で実行されるため、Anthropic Messages クライアント（Claude → OpenAI → Responses）もリプレイされます。
+単純な (ツール呼び出しではない) アシスタント ターンのキーは異なります。 `buildAssistantMessageCacheKey()`セッション スコープ、プロバイダー、モデルに加えて、そのターンまでの正規化された OpenAI 形式のトランスクリプトをダイジェストします。これは、 `tools`が存在すると、 DeepSeek前のすべてのターンの推論を必要とするためです。 Responses-API ターゲット (たとえば、 `opencode-go/deepseek-v4-flash`、 `/responses`にルーティングされる) の場合、上流の本体は`messages`ではなく`input`を伝送するため、 `translateRequest()` (`open-sse/translator/index.ts`) はコールバック オプションを通じてダイジェストしたピボット トランスクリプトを報告し、キャプチャ サイトはその同じトランスクリプトをダイジェストします。 応答再生パスはすべてのソース形式のOpenAIピボットで実行されるため、 Anthropicメッセージ クライアント (Claude → OpenAI →応答) も再生されます。
 
 ## ストレージ—ハイブリッド メモリ+ SQLite
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **掃除：** `cleanupReasoningCache()`期限切れのメモリ エントリをパージし、 `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`を実行します。健康診断員が定期的に電話をかけます。
 - **クラッシュリカバリ:**再起動後、メモリは空になりますが、 DB期限切れのエントリがまだ保持されています。特定の`tool_call_id`の最初の検索はDBヒットです。後続の検索はメモリ ヒットになります。
+- **アップグレードに関するメモ:** provider/model名前空間が変更される前に保持されていたエントリは、以前のダイジェストを使用するため、一致しなくなります。これらは、2 時間のTTL期限切れになるまでSQLiteに残り、その後クリーンアップされます。
 - **推論もキャッシュもありません:**アシスタント メッセージに`reasoning_content` / `reasoning`フィールドがない場合、 `cacheReasoningFromAssistantMessage` `0`を返すため、何も考えずに応答してもコストはかかりません。
 - **書き込みもゲートされます。** `chatCore.ts`の両方の呼び出しサイト (非ストリーミングとストリーミング) は、 `requiresReasoningReplay(provider, model)`が`true` —である場合にのみ、 `cacheReasoningFromAssistantMessage()`を呼び出します。読み取り側が同じ述語をチェックします。リプレイ プロバイダーにまったくアクセスしないインストールでは、推論を伴うすべての応答について、書き込み、インデックスの更新、およびtry/catchに対する支払いが停止されます。
 - **非厳密なプロバイダー:** `requiresReasoningReplay`が`false`で、ターゲット形式がOpenAIの場合、トランスレータは**ストリップ**送信メッセージ— OpenAIの`reasoning_content`フィールドは、チャット完了では受け入れられません。

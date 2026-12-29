@@ -6,6 +6,7 @@
 
 import { isClaudeCodeCompatibleProvider } from "../../services/claudeCodeCompatible.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { XAI_API_PROVIDERS } from "./passthroughHelpers.ts";
 
 export function usesClaudeBridge(
   provider: string,
@@ -22,6 +23,8 @@ export function usesClaudeBridge(
     effectiveFormat !== FORMATS.OPENAI_RESPONSES
   );
 }
+
+const isXaiProvider = (provider: string) => XAI_API_PROVIDERS.has(provider);
 
 export function stripStore(
   body: Record<string, unknown>,
@@ -44,5 +47,8 @@ export function stripStore(
   const supportsStore =
     provider === "openai" ||
     (provider === "agentrouter" && targetFormat === FORMATS.OPENAI_RESPONSES);
+  // xAI zero-data-retention teams send store:false; the API default is true, so dropping the
+  // field would turn retention on. Only the opt-out is kept: store:true is still removed.
+  if (isXaiProvider(provider) && body.store === false) return;
   if (!supportsStore && "store" in body) delete body.store;
 }

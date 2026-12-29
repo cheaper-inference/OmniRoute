@@ -490,7 +490,7 @@ Ten spracováva:
 
 | Súbor                         | Účel                                                |
 | ----------------------------- | --------------------------------------------------- |
-| `providerRegistry.ts`         | Register modelu chatu cez katalóg poskytovateľa 516 |
+| `providerRegistry.ts`         | Register modelu chatu cez katalóg poskytovateľa 541 |
 | `providerModels.ts`           | Aliasy modelov, mapovanie formátov                  |
 | `constants.ts`                | Časové limity, limity, stavové kódy                 |
 | `defaultThinkingSignature.ts` | Predvolený podpis myslenia Claude                   |

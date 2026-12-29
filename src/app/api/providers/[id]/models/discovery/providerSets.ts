@@ -49,7 +49,6 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // hosting large, volatile OSS catalogs. The sweep confirmed each exposes a live
   // `<baseUrl>/v1/models` endpoint (200 public or 401/403 = exists + keyed), so live
   // fetch keeps the catalog fresh; the registry seed remains the offline fallback.
-  "crof",
   "featherless-ai",
   "ovhcloud",
   "sambanova",
@@ -113,11 +112,6 @@ export const NAMED_OPENAI_STYLE_PROVIDERS = new Set([
   // seed is only the offline fallback for its frequently-renamed model aliases.
   "nan",
   "nara",
-  // Logfare (https://logfare.ai) — free OpenAI-compatible gateway live-verified
-  // 2026-08-21: GET https://logfare.ai/v1/models returns a real 20-model catalog
-  // (11 chat-capable). Live fetch keeps it fresh; the registry seed stays as the
-  // offline fallback.
-  "logfare",
   // Token Market is an OpenAI-compatible multi-model gateway. Its catalog is
   // discovered from the authenticated https://api.tokensmarket.ai/v1/models endpoint.
   "tokenmarket",

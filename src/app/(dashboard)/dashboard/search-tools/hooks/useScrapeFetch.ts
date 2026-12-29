@@ -8,6 +8,7 @@ interface ScrapeFetchOptions {
   format?: "markdown" | "html" | "text";
   full_page?: boolean;
   provider?: string;
+  model?: string;
 }
 
 interface UseScrapeFetchState {
@@ -47,7 +48,8 @@ export function useScrapeFetch(): UseScrapeFetch {
         format: opts.format ?? "markdown",
       };
       if (opts.full_page !== undefined) body.full_page = opts.full_page;
-      if (opts.provider) body.provider = opts.provider;
+      if (opts.model) body.model = opts.model;
+      else if (opts.provider) body.provider = opts.provider;
 
       const res = await globalThis.fetch("/v1/web/fetch", {
         method: "POST",

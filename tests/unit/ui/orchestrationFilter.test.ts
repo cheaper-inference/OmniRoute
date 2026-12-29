@@ -187,9 +187,7 @@ test("q matching a work keeps its activity node and the edges between them", () 
   const ids = out.nodes.map((n) => n.id);
   assert.ok(ids.includes("cloud-agent:1"));
   assert.ok(ids.includes("cloud-agent:1:activity"));
-  assert.ok(
-    out.edges.some((e) => e.from === "cloud-agent:1" && e.to === "cloud-agent:1:activity")
-  );
+  assert.ok(out.edges.some((e) => e.from === "cloud-agent:1" && e.to === "cloud-agent:1:activity"));
 });
 
 test("state chip keeps only matching works", () => {
@@ -241,4 +239,20 @@ test("source/orchestrator/overflow nodes always survive; counts untouched", () =
 
 test("collectProviderKeys returns sorted distinct non-null keys", () => {
   assert.deepEqual(collectProviderKeys(snap), ["jules", "vm-9"]);
+});
+
+test("missing provider metadata creates no filter option and cannot match a provider chip", () => {
+  const snapshot = {
+    ...snap,
+    nodes: [
+      { ...caNode, raw: undefined },
+      { ...condNode, raw: { runner: null } },
+      caActivity,
+      sourceCloudAgent,
+    ],
+  };
+  assert.deepEqual(collectProviderKeys(snapshot), []);
+  const result = filterSnapshot(snapshot, filterWith({ providers: new Set(["jules", "vm-9"]) }));
+  assert.deepEqual(result.nodes, [sourceCloudAgent]);
+  assert.deepEqual(result.edges, []);
 });

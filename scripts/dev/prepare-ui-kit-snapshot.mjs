@@ -68,6 +68,11 @@ export function prepareUiKitSnapshot(sourceDir) {
     const relative = path.relative(sourceDir, file);
     if (omittedFiles.has(relative)) {
       fs.unlinkSync(file);
+      // Git keeps no empty directory, so one left here reads as a local change to the vendored kit.
+      const directory = path.dirname(file);
+      if (directory !== sourceDir && fs.readdirSync(directory).length === 0) {
+        fs.rmdirSync(directory);
+      }
       continue;
     }
     if (!/\.(css|tsx?)$/.test(file)) continue;

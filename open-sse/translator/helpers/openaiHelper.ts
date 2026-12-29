@@ -1,7 +1,9 @@
 // OpenAI helper functions for translator
 
+import { isReasoningOnlyTurn } from "../../utils/reasoningOnlyTurn.ts";
 import { geminiFunctionParameters } from "./geminiFunctionParameters.ts";
 import { foldMaxOutputTokensIntoMaxTokens } from "./outputLimitFields.ts";
+import { normalizeToolSchemaTypes } from "./toolSchemaTypeNormalizer.ts";
 
 // Valid OpenAI content block types
 // `input_audio` / `audio_url` ported from upstream decolua/9router#913 so audio
@@ -66,6 +68,8 @@ export interface FilterToOpenAIFormatOptions {
   normalizeFileUrls?: boolean;
   /** Keep `reasoning_content` on tool-call assistant turns (reasoning-replay providers). */
   preserveReasoningContent?: boolean;
+  /** Keep assistant turns that hold only reasoning, with `content: ""` (Moonshot). */
+  keepReasoningOnlyTurns?: boolean;
   /** Keep the `developer` role (targets that accept it); otherwise it is lowered to `system`. */
   preserveDeveloperRole?: boolean;
 }
@@ -296,6 +300,17 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
     return msg;
   });
 
+  // An empty text part is rejected where a blank string next to real reasoning is accepted.
+  const isKeptReasoningOnlyTurn = (msg) =>
+    opts.keepReasoningOnlyTurns === true && isReasoningOnlyTurn(msg);
+  body.messages = body.messages.map((msg) => {
+    if (!isKeptReasoningOnlyTurn(msg)) return msg;
+    const kept = { ...msg, content: "" };
+    // Moonshot reads `reasoning` as an alias of `reasoning_content` and rejects a turn with both.
+    delete kept.reasoning;
+    return kept;
+  });
+
   // Filter out messages with only empty text (but NEVER filter tool messages)
   body.messages = body.messages.filter((msg) => {
     // Always keep tool messages
@@ -305,6 +320,7 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
     // Moonshot partial assistant messages are output prefixes, and an empty
     // prefix is valid when `name` supplies the constrained value.
     if (msg.role === "assistant" && msg.partial === true) return true;
+    if (isKeptReasoningOnlyTurn(msg)) return true;
 
     if (typeof msg.content === "string") return msg.content.trim() !== "";
     if (Array.isArray(msg.content)) {
@@ -370,6 +386,10 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
       })
       .flat();
   }
+
+  // Lowercase JSON Schema type values before strict OpenAI-compatible validators
+  // receive the translated request (see toolSchemaTypeNormalizer.ts).
+  body = normalizeToolSchemaTypes(body);
 
   // Normalize tool_choice to OpenAI format
   if (body.tool_choice && typeof body.tool_choice === "object") {

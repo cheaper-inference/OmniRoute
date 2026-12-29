@@ -1,6 +1,11 @@
+import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
-import { declaredInputModalities } from "./inputModalities";
+import {
+  declaredInputModalities,
+  hasNewImageInputDeclaration,
+  normalizeInputModality,
+} from "./inputModalities";
 import {
   getSyncedAvailableModelsForConnection,
   replaceSyncedAvailableModelsForConnection,
@@ -12,6 +17,11 @@ import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModel
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
+import { usesCatalogPricing } from "@/lib/db/models/syncedCatalogPricing";
+import {
+  readStoredCatalogPricing,
+  readUsdPerTokenPricing,
+} from "@/shared/utils/catalogModelPricing";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
@@ -65,7 +75,8 @@ function labelsIncludeVision(value: unknown): boolean {
  * Handles the common upstream shapes: an explicit `supportsVision` flag, the
  * OpenRouter `architecture.input_modalities` array and string `architecture.modality`
  * ("text+image->text" — the input side is everything before "->"), a top-level
- * `input_modalities` array, and (#13918) Lemonade Server's `labels[]` array.
+ * `input_modalities` array, nested `modalities.input` (including image MIME
+ * types), and (#13918) Lemonade Server's `labels[]` array.
  * Returns false when the upstream exposes no modality info.
  */
 export function detectVisionInput(record: JsonRecord): boolean {
@@ -77,6 +88,9 @@ export function detectVisionInput(record: JsonRecord): boolean {
   const architecture = asRecord(record.architecture);
   if (modalitiesIncludeImage(architecture.input_modalities)) return true;
   if (modalitiesIncludeImage(record.input_modalities)) return true;
+  // New shapes (including OpenCode Go's nested MIME inputs) must use the
+  // validated, highest-priority declaration, not a lower or malformed list.
+  if (hasNewImageInputDeclaration(record)) return true;
 
   const modality = toNonEmptyString(architecture.modality) || toNonEmptyString(record.modality);
   if (modality) {
@@ -95,7 +109,15 @@ function getDiscoveredModelVision(record: JsonRecord, providerId?: string): bool
   if (isOpenAICompatibleProvider(providerId)) {
     const architecture = asRecord(record.architecture);
     const modalities = architectureInputModalitiesSchema.safeParse(architecture.input_modalities);
-    if (modalities.success) return modalitiesIncludeImage(modalities.data);
+    if (modalities.success) {
+      // Preserve the existing authoritative architecture verdict. Newly
+      // recognized MIME types must additionally agree with the winning list.
+      return (
+        modalitiesIncludeImage(modalities.data) ||
+        (modalities.data.some((entry) => normalizeInputModality(entry) === "image") &&
+          declaredInputModalities(record)?.includes("image") === true)
+      );
+    }
     if (typeof record.supportsVision === "boolean") return record.supportsVision;
   }
   return detectVisionInput(record) ? true : undefined;
@@ -222,12 +244,6 @@ function vendorRouteSharedEfforts(record: JsonRecord): string[] | undefined {
 // `CANONICAL_EFFORT_VALUES`, and any unrecognized provider-native tier (e.g.
 // Codex's own "ultra"), pass through unchanged — only known synonyms are mapped.
 const EFFORT_SYNONYMS: Record<string, string> = { extra: "xhigh" };
-
-// CrofAI's live `/v1/models` exposes a boolean reasoning capability rather than
-// the supported tiers. Keep this provider-specific fallback explicit so the same
-// boolean is never interpreted for other discovery sources.
-// Live request testing confirms Crof accepts `max` as a distinct top tier.
-const CROF_REASONING_EFFORTS = ["none", "low", "medium", "high", "max"] as const;
 
 // Command Code's provider API accepts the documented low/medium/high/xhigh/max
 // reasoning_effort values for its reasoning-capable model catalog, but its
@@ -478,6 +494,34 @@ const KNOWN_EMBEDDING_DIMENSIONS: Record<string, number> = {
   embeddinggemma: 768,
 };
 
+const KNOWN_EMBEDDING_DIMENSION_ENTRIES = Object.entries(KNOWN_EMBEDDING_DIMENSIONS).sort(
+  ([a], [b]) => b.length - a.length
+);
+
+/**
+ * Infer vector dimensions for well-known embedding model families, matching both
+ * exact IDs (`embeddinggemma`) and versioned/tagged variants (`embeddinggemma-2`,
+ * `embeddinggemma:latest`, `embeddinggemma-2-F16.gguf`) (#21185).
+ */
+export function inferKnownEmbeddingDimensions(modelId: string): number | undefined {
+  if (typeof modelId !== "string") return undefined;
+  const leaf = modelId.trim().toLowerCase().split("/").pop() || "";
+  if (!leaf) return undefined;
+  const exact = KNOWN_EMBEDDING_DIMENSIONS[leaf];
+  if (exact !== undefined) return exact;
+  for (const [key, dims] of KNOWN_EMBEDDING_DIMENSION_ENTRIES) {
+    if (
+      leaf.startsWith(`${key}-`) ||
+      leaf.startsWith(`${key}:`) ||
+      leaf.startsWith(`${key}_`) ||
+      leaf.startsWith(`${key}.`)
+    ) {
+      return dims;
+    }
+  }
+  return undefined;
+}
+
 export function detectModelModality(
   record: JsonRecord,
   providerId?: string
@@ -561,7 +605,7 @@ export function detectModelModality(
     record.embedding_dimension,
     record.embedding_dimensions,
     registryModel?.dimensions,
-    KNOWN_EMBEDDING_DIMENSIONS[modelLeaf]
+    inferKnownEmbeddingDimensions(modelLeaf)
   );
 
   const supportedInputTypes: string[] = Array.isArray(record.supportedInputTypes)
@@ -601,7 +645,6 @@ export function normalizeDiscoveredModels(
     // archived their own model, not that the vendor retired it.
     if (isDeprecatedModelCard(record)) continue;
 
-    const isCrofReasoningModel = providerId === "crof" && record.reasoning_effort === true;
     const isCommandCodeModel = providerId === "command-code";
     const supportedThinkingEfforts = (() => {
       // The flat import field and every recognized upstream tier array remain
@@ -613,7 +656,6 @@ export function normalizeDiscoveredModels(
       }
       const detected = detectSupportedThinkingEfforts(record);
       if (detected || hasDeclaredEffortList(record)) return detected;
-      if (isCrofReasoningModel) return [...CROF_REASONING_EFFORTS];
       return isCommandCodeModel ? [...COMMAND_CODE_REASONING_EFFORTS] : undefined;
     })();
     // Vendor-declared default effort (OpenRouter `reasoning.default_effort`, or the
@@ -777,11 +819,15 @@ export function normalizeDiscoveredModels(
         typeof record.tier === "string" &&
         record.tier.trim().toLowerCase() === "paid");
     const isFree = !explicitlyPaid && hasPayloadFreeEvidence({ ...record, id });
+    const catalogPricing = usesCatalogPricing(providerId)
+      ? (readUsdPerTokenPricing(record.pricing) ?? readStoredCatalogPricing(record.catalogPricing))
+      : undefined;
 
     deduped.set(id, {
       id,
       name,
       source: "imported",
+      ...(providerId === "codex" ? readAstraMetadata(id, record) : {}),
       ...(record.visibility === "hide" || record.visibility === "list"
         ? { visibility: record.visibility }
         : {}),
@@ -803,6 +849,12 @@ export function normalizeDiscoveredModels(
       ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
       ...(supportedThinkingEfforts !== undefined ? { supportedThinkingEfforts } : {}),
       ...(defaultThinkingEffort !== undefined ? { defaultThinkingEffort } : {}),
+      // Cursor AvailableModels: which parameter id carries the effort control.
+      ...(record.effortParameterId === "effort" ||
+      record.effortParameterId === "reasoning" ||
+      record.effortParameterId === "reasoning_effort"
+        ? { effortParameterId: record.effortParameterId }
+        : {}),
       ...(typeof inputTokenLimit === "number" ? { inputTokenLimit } : {}),
       ...(preserveContextWindow && typeof contextWindow === "number" ? { contextWindow } : {}),
       ...(typeof outputTokenLimit === "number" ? { outputTokenLimit } : {}),
@@ -815,7 +867,7 @@ export function normalizeDiscoveredModels(
       ...(typeof record.description === "string" ? { description: record.description } : {}),
       ...(typeof record.supportsThinking === "boolean"
         ? { supportsThinking: record.supportsThinking }
-        : isCrofReasoningModel || isCommandCodeModel
+        : isCommandCodeModel
           ? { supportsThinking: true }
           : {}),
       ...(record.alwaysThinking === true ? { alwaysThinking: true } : {}),
@@ -824,10 +876,12 @@ export function normalizeDiscoveredModels(
         : providerId === "mistral" && typeof caps.function_calling === "boolean"
           ? { supportsTools: caps.function_calling }
           : {}),
+      ...(providerId === "codex" && record.supportsAudio === true ? { supportsAudio: true } : {}),
       ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
       ...(explicitlyPaid ? { isFree: false } : isFree ? { isFree: true } : {}),
+      ...(catalogPricing ? { catalogPricing } : {}),
       ...(supportsVision !== undefined ? { supportsVision } : {}),
       ...(typeof modality.dimensions === "number" && modality.dimensions > 0
         ? { dimensions: modality.dimensions }
@@ -852,20 +906,25 @@ export async function getCachedDiscoveredModels(
     : models;
 }
 
-export function prepareDiscoveredModels(providerId: string, models: unknown) {
+/** `baseUrl` is the connection's own `providerSpecificData.baseUrl`, when it has one. */
+export function prepareDiscoveredModels(providerId: string, models: unknown, baseUrl?: unknown) {
   // #11088 (option 1): the synced store is endpoint-agnostic. Images/embeddings
   // models must persist so per-connection endpoint routing (#11088) and the
   // /v1/models catalog can see them. Chat selectability is applied at read time
   // (auto-pool expansion, chat projections), not at write time.
-  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId));
+  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId), {
+    includeDeprecated: true,
+    baseUrl,
+  });
 }
 
 export async function persistDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
@@ -878,9 +937,10 @@ export async function persistDiscoveredModels(
 export async function persistNonEmptyDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   if (normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;

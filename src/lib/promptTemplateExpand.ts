@@ -30,9 +30,17 @@ const refuse = (message: string): { ok: false; status: 400; message: string } =>
   message,
 });
 
+function isParamRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function templateSlug(message: Message): string | undefined {
+  return typeof message?.content === "string" ? TEMPLATE_REF.exec(message.content)?.[1] : undefined;
+}
+
 function readParams(raw: unknown): Record<string, string> | string {
   if (raw === undefined) return {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  if (!isParamRecord(raw)) {
     return "template_params: Expected an object of string values";
   }
   const params: Record<string, string> = {};
@@ -54,15 +62,14 @@ export function expandPromptTemplates<T extends Body>(
 ): ExpandResult<T> {
   const messages = body.messages;
   if (!Array.isArray(messages)) return { ok: true, body };
-  const hit = (m: Message) => typeof m?.content === "string" && TEMPLATE_REF.test(m.content);
-  if (!messages.some(hit)) return { ok: true, body };
+  if (!messages.some(templateSlug)) return { ok: true, body };
 
   const params = readParams(body.template_params);
   if (typeof params === "string") return refuse(params);
 
   const expanded: Message[] = [];
   for (const message of messages) {
-    const slug = hit(message) ? TEMPLATE_REF.exec(message.content as string)?.[1] : undefined;
+    const slug = templateSlug(message);
     if (!slug) {
       expanded.push(message);
       continue;

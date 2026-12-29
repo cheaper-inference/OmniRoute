@@ -31,26 +31,46 @@ test("Codex image catalog exposes the hosted-tool ids and the GPT Image models",
       id: "gpt-6.1-sol",
       catalogId: "gpt-6.1-sol-image",
       name: "GPT 6.1 Sol (Codex Image)",
+      inputModalities: ["text", "image"],
     },
     {
       id: "gpt-5.6-sol",
       catalogId: "gpt-5.6-sol-image",
       name: "GPT 5.6 Sol (Codex Image)",
+      inputModalities: ["text", "image"],
     },
     {
       id: "gpt-5.6-terra",
       catalogId: "gpt-5.6-terra-image",
       name: "GPT 5.6 Terra (Codex Image)",
+      inputModalities: ["text", "image"],
     },
     {
       id: "gpt-5.6-luna",
       catalogId: "gpt-5.6-luna-image",
       name: "GPT 5.6 Luna (Codex Image)",
+      inputModalities: ["text", "image"],
     },
-    { id: "gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (Codex)" },
-    { id: "gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (Codex)" },
-    { id: "gpt-image-2.6-sunburst", name: "GPT Image 2.6 Sunburst (Codex)" },
-    { id: "gpt-image-2", name: "GPT Image 2 (Codex)" },
+    {
+      id: "gpt-image-2.5-flare",
+      name: "GPT Image 2.5 Flare (Codex)",
+      inputModalities: ["text", "image"],
+    },
+    {
+      id: "gpt-image-2.5-sunburst",
+      name: "GPT Image 2.5 Sunburst (Codex)",
+      inputModalities: ["text", "image"],
+    },
+    {
+      id: "gpt-image-2.6-sunburst",
+      name: "GPT Image 2.6 Sunburst (Codex)",
+      inputModalities: ["text", "image"],
+    },
+    {
+      id: "gpt-image-2",
+      name: "GPT Image 2 (Codex)",
+      inputModalities: ["text", "image"],
+    },
   ]);
 
   for (const model of ["gpt-6.1-sol", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]) {

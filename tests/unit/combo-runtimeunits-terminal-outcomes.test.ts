@@ -9,6 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { executeRuntimeUnitCombo } from "../../open-sse/services/combo/runtimeUnits.ts";
+import { markNoSameConnectionReplayResponse } from "../../open-sse/utils/noReplayResponse.ts";
 import { isQuotaExhaustionResponse } from "../../open-sse/services/combo/quotaExhaustion.ts";
 import type {
   ResolvedComboUnit,
@@ -138,6 +139,24 @@ test("retries of one unit do not count as several units: single-unit failure is 
   assert.equal(result.response.status, 500);
   const body = (await result.response.json()) as { error: { message: string } };
   assert.equal(body.error.message, "upstream boom");
+});
+
+test("a unit response marked no-same-connection is not retried; the next unit serves", async () => {
+  const { result, calls } = await run({
+    name: "ru-terminal-failover-only",
+    units: [modelUnit("custom-a/model-x", "a"), modelUnit("custom-b/model-y", "b")],
+    respond: (model) =>
+      model === "custom-a/model-x"
+        ? markNoSameConnectionReplayResponse(jsonError(502, ""))
+        : new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+    maxRetries: 1,
+  });
+
+  assert.deepEqual(calls, ["custom-a/model-x", "custom-b/model-y"]);
+  assert.equal(result.response.status, 200);
 });
 
 test("a single unit skipped before dispatch keeps the original message", async () => {

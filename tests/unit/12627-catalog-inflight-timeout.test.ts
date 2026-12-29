@@ -22,6 +22,10 @@ function payload(body: string): catalogCache.CatalogPayload {
 
 const neverResolves = () => new Promise(() => {});
 
+// The cache key awaits the caller's permission lookup before the build and its timeout timer
+// start. Let that settle (setImmediate is not mocked) before a test advances a mocked clock.
+const identityLookupSettled = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 test.beforeEach(() => {
   catalogCache.__resetCatalogBuilderRunsForTest();
   process.env.CATALOG_BUILD_TIMEOUT_MS = "40";
@@ -43,6 +47,73 @@ test("#12627 cold hung rebuild returns retryable 503", async () => {
   const body = await res.json();
   assert.equal(body.error.message, "catalog_build_timeout");
   assert.equal(body.error.code, "service_unavailable");
+});
+
+test("a cold build with no list to fall back on outlasts the short bound for every waiter", async (t) => {
+  delete process.env.CATALOG_BUILD_TIMEOUT_MS;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  let finishBuild!: (built: catalogCache.CatalogPayload) => void;
+  const read = () =>
+    catalogCache.resolveCachedCatalogResponse(
+      request(),
+      { corsHeaders: {}, diagnosticHeaders: {} },
+      () =>
+        new Promise((resolve) => {
+          finishBuild = resolve;
+        })
+    );
+
+  const first = read();
+  await identityLookupSettled();
+  t.mock.timers.tick(24_500);
+  const second = read();
+  await identityLookupSettled();
+  finishBuild(payload("built-after-24-seconds"));
+
+  for (const response of await Promise.all([first, second])) {
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "built-after-24-seconds");
+  }
+  assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 1);
+});
+
+test("a hung cold build still ends in a retryable 503", async (t) => {
+  delete process.env.CATALOG_BUILD_TIMEOUT_MS;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const pending = catalogCache.resolveCachedCatalogResponse(
+    request(),
+    { corsHeaders: {}, diagnosticHeaders: {} },
+    neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
+  );
+  await identityLookupSettled();
+  t.mock.timers.tick(25_000);
+
+  const response = await pending;
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Retry-After"), "16");
+});
+
+test("a request with a last-good list waits only the short bound", async (t) => {
+  delete process.env.CATALOG_BUILD_TIMEOUT_MS;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  await catalogCache.resolveCachedCatalogResponse(
+    request(),
+    { corsHeaders: {}, diagnosticHeaders: {} },
+    async () => payload("good")
+  );
+  catalogCache.__expireCatalogCacheForTest(60_000);
+
+  const pending = catalogCache.resolveCachedCatalogResponse(
+    request(),
+    { corsHeaders: {}, diagnosticHeaders: {} },
+    neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
+  );
+  await identityLookupSettled();
+  t.mock.timers.tick(catalogCache.CATALOG_BUILD_TIMEOUT_MS_DEFAULT);
+
+  const response = await pending;
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "good");
 });
 
 test("#12627 timeout serves last-good 200 when a prior build succeeded", async () => {
@@ -175,6 +246,7 @@ test("eternally hung build is replaced, never pinned", async (t) => {
       { corsHeaders: {}, diagnosticHeaders: {} },
       neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
     );
+    await identityLookupSettled();
     t.mock.timers.tick(timeoutMs);
     assert.equal((await pending).status, 503);
     assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 1);
@@ -185,6 +257,7 @@ test("eternally hung build is replaced, never pinned", async (t) => {
     { corsHeaders: {}, diagnosticHeaders: {} },
     async () => payload("fresh")
   );
+  await identityLookupSettled();
   assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 2);
   const response = await fresh;
   assert.equal(response.status, 200);

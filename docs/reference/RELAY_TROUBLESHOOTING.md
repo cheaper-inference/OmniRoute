@@ -58,12 +58,12 @@ no auth.
 2. Relay rows whose auth is missing show a yellow `auth missing` badge and a
    **Repair** button.
 3. Click **Repair**. OmniRoute calls
-   `POST /api/settings/proxies/[id]/repair-relay`, which:
-   - decrypts `relayAuthEnc` with the **current** key,
-   - writes the plaintext `relayAuth` back into `notes`,
-   - returns `{ repaired: true, mode: "recovered" }`.
-
-The relay resumes serving without re-entering any deploy credentials.
+   `POST /api/settings/proxies/[id]/repair-relay` to check local readability:
+   - if a readable plaintext or encrypted credential exists, it returns
+     `200 { repaired: false, mode: "noop" }` without mutating stored notes;
+   - if the credential is missing or undecryptable (`STORAGE_ENCRYPTION_KEY`
+     mismatch or loss), it returns `409` with `error.details.mode: "redeploy"`
+     and `error.details.authState` so recovery can redeploy explicitly.
 
 This only works if the current `STORAGE_ENCRYPTION_KEY` can still decrypt the
 blob. If you rotated the key **without** a migration, the blob is
@@ -104,10 +104,10 @@ strategy to `ts` (see `RELAY_BACKEND_STRATEGY.md`).
 
 ## API reference
 
-| Method | Path                                      | Body                    | Success                                                                                                                             | Failure                                                                           |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` when re-derived; `200 { repaired: false, mode: "noop" }` when plaintext already present | `409 { mode: "redeploy" }` unrecoverable; `400` not a relay type; `404` not found |
+| Method | Path                                      | Body                    | Success                                                                                      | Failure                                                                                                   |
+| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` when plaintext or encrypted auth is readable locally | `409 { mode: "redeploy", details: { authState } }` unrecoverable; `400` not a relay type; `404` not found |
 
 The list route `GET /api/settings/proxies` attaches a secret-free
-`relayInfo: { isRelay, authMissing, repairMode }` to each item so the dashboard
-can render the repair affordance without ever exposing the token.
+`relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` to each item so the dashboard
+can render repair affordances and edit user notes without ever exposing the token.

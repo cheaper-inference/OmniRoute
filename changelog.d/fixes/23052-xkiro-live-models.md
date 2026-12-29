@@ -1,1 +1,0 @@
-- **fix(providers):** classify xKiro as a named OpenAI-style provider so `/api/providers/[id]/models` fetches its live `https://api.xkiro.com/v1/models` catalog instead of always serving the stale static registry seed

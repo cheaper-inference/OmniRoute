@@ -823,3 +823,112 @@ test("preScreenTargets marks an expired-OPEN (HALF_OPEN) target as available", a
     "HALF_OPEN (expired OPEN) target must be available for a probe request"
   );
 });
+
+for (const strategy of ["fill-first", "cost-optimized"]) {
+  test(`${strategy}: a recovered preferred step outranks the previous session fallback`, async () => {
+    await settingsDb.updatePricing({
+      openai: { "gpt-4o-nano": { input: 0.1, output: 0.2 } },
+      claude: { sonnet: { input: 5, output: 10 } },
+    });
+    const primary = "openai/gpt-4o-nano";
+    const fallback = "claude/sonnet";
+    const combo = {
+      name: `sticky-recovery-${strategy}`,
+      strategy,
+      models: [
+        { id: "first", model: primary, connectionId: "primary-account" },
+        { id: "second", model: fallback, connectionId: "fallback-account" },
+      ],
+      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    };
+    const attempts: string[] = [];
+    let primaryReady = false;
+    const run = () =>
+      handleComboChat({
+        body: {
+          messages: [{ role: "user", content: "same synthetic conversation" }],
+          stream: false,
+        },
+        combo,
+        handleSingleModel: async (_body, modelStr) => {
+          attempts.push(modelStr);
+          if (modelStr === primary && !primaryReady) return errorResponse(503);
+          return okResponse();
+        },
+        isModelAvailable: async () => true,
+        log: createLog(),
+        settings: { promptCacheAffinityEnabled: false },
+        allCombos: null,
+      });
+    assert.equal((await run()).ok, true);
+    assert.deepEqual(attempts, [primary, fallback]);
+    primaryReady = true;
+    resetAllCircuitBreakers();
+    attempts.length = 0;
+    assert.equal((await run()).ok, true);
+    assert.deepEqual(attempts, [primary]);
+  });
+}
+
+test("auto reselects the model each turn without losing the serving account", async () => {
+  const { registerStrategy } = await import("../../open-sse/services/autoCombo/routerStrategy.ts");
+  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const account = await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "auto-model-switch",
+    apiKey: "test-auto-account",
+    isActive: true,
+  });
+  const models = ["gpt-4o-mini", "gpt-4o"];
+  let selected = models[0];
+  registerStrategy("test-sticky-model-switch", {
+    name: "test-sticky-model-switch",
+    description: "deterministic choice for each test turn",
+    select(pool) {
+      const candidate = pool.find((entry) => entry.model === selected);
+      assert.ok(candidate, "the router may choose either model on the same account");
+      return {
+        provider: candidate.provider,
+        model: candidate.model,
+        connectionId: candidate.connectionId,
+        strategy: "test-sticky-model-switch",
+        reason: "fixture",
+        candidatesConsidered: pool.length,
+        finalScore: 1,
+      };
+    },
+  });
+  const combo = {
+    name: "auto-model-switch-with-pin",
+    strategy: "auto",
+    models: models.map((model) => ({
+      id: model,
+      model: `openai/${model}`,
+      connectionId: String(account.id),
+    })),
+    autoConfig: { routerStrategy: "test-sticky-model-switch", explorationRate: 0 },
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  };
+  const attempts: Array<[string, string | null | undefined]> = [];
+  for (const model of models) {
+    selected = model;
+    const result = await handleComboChat({
+      body: { messages: [{ role: "user", content: "A stable synthetic conversation" }] },
+      combo,
+      log: createLog(),
+      settings: { promptCacheAffinityEnabled: false },
+      isModelAvailable: async () => true,
+      handleSingleModel: async (_body, modelStr, target) => {
+        attempts.push([modelStr, target?.connectionId]);
+        return okResponse();
+      },
+      allCombos: null,
+    });
+    assert.equal(result.status, 200);
+  }
+  assert.deepEqual(
+    attempts,
+    models.map((model) => [`openai/${model}`, String(account.id)])
+  );
+});

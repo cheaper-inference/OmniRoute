@@ -33,6 +33,9 @@ export const githubProvider: RegistryEntry = {
   // decolua/9router#2608 (author: yidecode) — see executors/github.ts.
   // Limits and capabilities verified against Copilot /models on 2026-09-05.
   // Grok 4.6 was absent; its existing metadata is retained.
+  // GPT-6 Luna and MAI Code 2 Flash (#18825) take their limits from the models.dev
+  // github-copilot entries of 2026-12-18, not from a Copilot /models capture, so they
+  // list no reasoning-effort values yet.
   models: [
     {
       id: "gpt-6-astra",
@@ -46,6 +49,17 @@ export const githubProvider: RegistryEntry = {
       supportsReasoning: true,
       supportsXHighEffort: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+    },
+    {
+      id: "gpt-6-luna",
+      name: "GPT-6 Luna",
+      targetFormat: "openai-responses",
+      contextLength: 1050000,
+      maxInputTokens: 922000,
+      maxOutputTokens: 128000,
+      toolCalling: true,
+      supportsVision: true,
+      supportsReasoning: true,
     },
     {
       id: "gpt-5.6-sol",
@@ -186,16 +200,15 @@ export const githubProvider: RegistryEntry = {
       supportedThinkingEfforts: ["low", "medium", "high"],
     },
     {
-      id: "mai-code-1.1-flash",
-      name: "MAI-Code-1.1-Flash",
+      id: "mai-code-2-flash",
+      name: "MAI Code 2 Flash",
       targetFormat: "openai-responses",
-      contextLength: 256000,
+      contextLength: 1050000,
+      maxInputTokens: 922000,
       maxOutputTokens: 128000,
-      maxInputTokens: 128000,
       toolCalling: true,
       supportsVision: true,
       supportsReasoning: true,
-      supportedThinkingEfforts: ["low", "medium", "high"],
     },
     {
       id: "kimi-k3",

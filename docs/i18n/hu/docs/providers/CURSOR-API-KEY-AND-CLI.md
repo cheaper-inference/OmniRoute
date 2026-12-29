@@ -81,59 +81,55 @@ Ez nem módosítja az erőfeszítés normalizálását a közvetlen Claude-,
 Claude-kompatibilis vagy Vertex-útvonalaknál. Az elérhetőség továbbra is a
 kiválasztott Cursor-fiók katalógusától és jogosultságaitól függ.
 
-## Cursor CLI átirányítás
+## Tokenhasználat és gyorsítótárazott tokenek
 
-Útvonal: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Az `/api/cursor-cli/` előtag a
-`src/shared/constants/publicApiRoutes.ts` fájlban van regisztrálva, mivel a kezelő
-saját maga végzi a hitelesítést:
+Cursor csak a kört lezáró `turn_ended` frissítésben jelenti a pontos tokenszámot, a gyorsítótár olvassa és írjon gyorsítótárat, és ez a frissítés a teljes futást összegzi. `tool_calls` n szüneteltető és ugyanazon az adatfolyamon folytatódó szegmensnek nincs ilyen frissítése, ezért OmniRoute megbecsüli a használatát: `usage.estimated` a `true`, a prompt a kérésből számítódik, `prompt_tokens_details.cached_tokens` pedig az előző szegmens promptja, ennek a szegmensnek a promptjára korlátozva (az első szegmens nem jelent gyorsítótárazott tokeneket). A folytatódott kör utolsó szegmense ugyanígy becsülhető: figyelmen kívül hagyja Cursor futási végösszegét, és saját promptját jelenti (`buildCursorUsage` in `open-sse/executors/cursor.ts`). A futás teljes összege mínusz a korábbi szegmensek által jelentett összeg a számlázási maradék, nem pedig az adott szegmens promptjának mérete, és az ügyfelek a kontextusukat `prompt_tokens` értékből méretezik. Kezelje `cached_tokens` egy `estimated: true` rendelkező szegmensen becslésként, nem pedig Cursor saját alakjaként.
 
-| Útvonal                                                                                                                        | A CLI által küldendő hitelesítés | Az OmniRoute működése                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API-kulcs>`   | Ellenőrzi a kulcsot, kiállít egy 1 órás HS256 JWT-t (a `JWT_SECRET` használatával aláírva), és visszaadja azt                                                                                                     |
-| minden más útvonal (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <az a JWT>`              | Ellenőrzi a kibocsátót, a célközönséget és a lejáratot, kiválaszt egy aktív `cursor-api` kapcsolatot, lecseréli az Authorization fejlécet a kicserélt Cursor-tokenre, majd streamelve továbbítja vissza a választ |
+## Cursor CLI áthaladás
 
-A CLI dekódolja az `exp` mezőt minden kapott tokenből, ezért ha nem átlátszó
-tokent kap, szinte minden kérés előtt újra elvégzi a cserét; a kiállított JWT
-ezt elkerüli. Az OmniRoute-tól kapott 401-es válasz hatására a CLI újra
-elvégzi a cserét.
+Útvonal: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. A `/api/cursor-cli/` előtag `src/shared/constants/publicApiRoutes.ts` -ben van regisztrálva, mert a kezelő saját hitelesítést kényszerít ki:
+
+| Útvonal                                                                                                                       | Auth várható a CLI           | Mit csinál OmniRoute                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                            | `Bearer <OmniRoute API key>` | Érvényesíti a kulcsot, ver egy 1 órás HS256 JWT ( `JWT_SECRET`-vel aláírva), és visszaküldi                                                                               |
+| minden más útvonal (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`,…) | `Bearer <that JWT>`          | Ellenőrzi issuer/audience/expiry, kiválaszt egy aktív `cursor-api` kapcsolatot, felcseréli az engedélyezési fejlécet a kicserélt Cursor tokenre, és visszaküldi a választ |
+
+Csak `/aiserver.v1.*`, `/agent.v1.*` és `/v1/traces` kerül továbbításra. Bármely más elérési út 404-et válaszol, és soha nem kerül elküldésre Cursor nek. A kapcsolat a `cursor-api` kapcsolatok közül kerül kiválasztásra, amelyet a OmniRoute API kulcs használhat ( `allowedConnections` listája, mint a chatnél); a lista nélküli kulcs használhatja bármelyiket.
+
+A CLI dekódolja `exp` a kapott tokenből, így egy átlátszatlan tokent átadva szinte minden kérés előtt újra kicserélődik; a vert JWT ezt elkerüli. A OmniRoute ből származó 401-es ismét végrehajtja a CLI cserét.
 
 ### Beállítás
 
-1. Hozzon létre egy OmniRoute API-kulcsot (Irányítópult → API-kulcsok) és egy
-   `cursor-api` kapcsolatot.
-2. Állítsa be, hogy a CLI HTTP/1.1-et használjon az ügynök streamjéhez. A
-   `~/.cursor/cli-config.json` fájlban:
+1. Hozzon létre egy OmniRoute API kulcsot (műszerfali → API billentyűk) és egy `cursor-api` kapcsolatot.
+2. Mondja meg a CLI, hogy használja HTTP/1.1 az ügynökfolyamhoz. `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   E beállítás nélkül a CLI az ügynökmenetet HTTP/2-n keresztül, egy külön
-   konfigurált ügynökgazdagéphez nyitja meg, és csak a vezérlősík RPC-i haladnak
-   át a végponton.
+   Enélkül a CLI megnyitja a HTTP/2 ügynök-átváltást egy külön konfigurált ügynökgazda számára, és csak a RPCs vezérlősík megy át a végponton.
 
-3. Futtassa a CLI-t az OmniRoute-on keresztül:
+3. Futtassa a CLI OmniRoute vel szemben:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
-   export CURSOR_API_KEY=<omniroute-api-kulcs>
+   export CURSOR_API_KEY=<omniroute-api-key>
    agent -p --trust "Reply with exactly OK"
    ```
 
-Minden továbbítás megjelenik a Naplókban `cursor-api` szolgáltatóval,
-`cursor-cli` kéréstípussal és `/api/cursor-cli/<rpc>` útvonallal, az OmniRoute
-API-kulcshoz és a kérést kiszolgáló kapcsolathoz társítva.
+Minden ugrás a naplókban `cursor-api` szolgáltatóként, `cursor-cli` kéréstípusként, `/api/cursor-cli/<rpc>` elérési útként érkezik, a OmniRoute API kulcshoz és az azt kiszolgáló kapcsolathoz rendelve.
 
 ### Hibamódok
 
-| Helyzet                                              | Válasz a CLI-nek                                              |
-| ---------------------------------------------------- | ------------------------------------------------------------- |
-| Ismeretlen OmniRoute-kulcs és `REQUIRE_API_KEY=true` | 401 `unauthenticated` a csere során                           |
-| `REQUIRE_API_KEY=false`                              | névtelen munkamenet (a `/v1/*` viselkedését tükrözi)          |
-| Lejárt / idegen / módosított munkamenet-JWT          | 401, a CLI újra elvégzi a cserét                              |
-| A csere után visszavont OmniRoute API-kulcs          | 401 a következő RPC-nél                                       |
-| Nincs aktív `cursor-api` kapcsolat                   | 503 `unavailable`                                             |
-| A Cursor elutasítja a kapcsolat kulcsát              | 401 `unauthenticated`, a gyorsítótárazott munkamenet törlődik |
-| A felsőbb rétegbeli szolgáltatás nem érhető el       | 502 `unavailable` (megtisztított üzenet)                      |
-| A `JWT_SECRET` nincs beállítva                       | 503 a csere során                                             |
+| Helyzet                                              | Válasz a CLI                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------- |
+| Ismeretlen OmniRoute kulcs és `REQUIRE_API_KEY=true` | 401 `unauthenticated` csere                                     |
+| `REQUIRE_API_KEY=false`                              | névtelen munkamenet ( `/v1/*` viselkedését tükrözi)             |
+| Lejárt / külföldi / manipulált munkamenet JWT        | 401, a CLI újra cserél                                          |
+| OmniRoute API kulcs csere után visszavonva           | 401 a következő RPC                                             |
+| Nincs aktív `cursor-api` kapcsolat                   | 503 `unavailable`                                               |
+| A kulcs csak más kapcsolatokat engedélyezett         | 403 `permission_denied`                                         |
+| Útvonal a továbbított előtagokon kívül               | 404 `unimplemented`                                             |
+| Cursor elutasítja a kapcsolat kulcsát                | 401 `unauthenticated`, a gyorsítótárazott munkamenet megszakadt |
+| Upstream elérhetetlen                                | 502 `unavailable` (fertőtlenített üzenet)                       |
+| `JWT_SECRET` kikapcsolva                             | 503 csere                                                       |

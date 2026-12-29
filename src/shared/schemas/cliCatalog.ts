@@ -67,7 +67,9 @@ export const CliCatalogSchema = z.record(z.string(), CliCatalogEntrySchema);
 // +1 (grok-build, decolua/9router#2571): xAI Grok Build TUI coding agent.
 // +1 (zed): Zed editor's built-in agent via an OpenAI-compatible provider (`omniroute setup-zed`).
 // +1 (openclaude): OpenClaude (Gitlawb/openclaude) guide card.
-export const EXPECTED_CODE_COUNT = 23;
+// +1 (mistral-vibe): Mistral Vibe CLI & vibe-acp coding agent.
+// +1 (atomcode): AtomCode (atomgit-atomcode/atomcode) guide card with install detection.
+export const EXPECTED_CODE_COUNT = 25;
 // +2 (#6318): "omp" (Oh My Pi) and "letta" (Letta CLI) added as agent entries.
 // Note: #6318 originally also shipped duplicate "pi"/"jcode"/"codewhale" entries —
 // those tools were already delivered by a separate PR, so only omp+letta landed here.
