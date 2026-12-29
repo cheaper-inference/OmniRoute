@@ -1,5 +1,5 @@
 /**
- * omniroute fcc-claude — FCC (Free-Claude-Code) style launcher, ported from the
+ * omniroute fcc-claude - FCC (Free-Claude-Code) style launcher, ported from the
  * "plan one" PoC.
  *
  * Features:
@@ -14,16 +14,16 @@
  *   omniroute fcc-claude --fallback models.json "help me fix a bug"
  */
 
-import { spawn } from "node:child_process";
+import { spawn as nodeSpawn } from "node:child_process";
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { t } from "../i18n.mjs";
 import { resolveDataDir } from "../data-dir.mjs";
 import { resolveActiveContext } from "../contexts.mjs";
-import { quoteShellArgsForSpawn } from "../utils/winShellArgs.mjs";
 import { isLoopbackUrl } from "../api.mjs";
 import {
   buildClaudeEnv,
+  executeLegacyLaunch,
   fetchModelContextWindow,
   resolveClaudeSpawn,
   resolveLaunchTarget,
@@ -31,7 +31,7 @@ import {
 } from "./launch.mjs";
 
 // Own subdirectory under the shared OmniRoute data dir (honours the DATA_DIR env
-// override, same as every other CLI command — see bin/cli/data-dir.mjs) rather
+// override, same as every other CLI command - see bin/cli/data-dir.mjs) rather
 // than a standalone ~/.omni-fcc-poc directory.
 function getFccDataDir() {
   return join(resolveDataDir(), "fcc-claude");
@@ -232,17 +232,17 @@ export async function runTestCommand(opts = {}) {
 // ─── Dual-upstream version tracking (ported from the PoC) ────────────────────
 
 /**
- * Fetch the latest version from both upstreams and cache it (1h TTL).
+ * Fetch the latest version from both upstreams and cache it (1h TTL, for the same server).
  * Returns a { omniRoute, fcc } structure.
  */
-export async function fetchUpstreamVersions() {
+export async function fetchUpstreamVersions(baseUrl = "http://localhost:20128") {
   const now = Date.now();
   const cachePath = getVersionCachePath();
   let cache = {};
   try {
     const raw = readFileSync(cachePath, "utf8");
     cache = JSON.parse(raw);
-    if (cache._fetchedAt && now - cache._fetchedAt < 60 * 60 * 1000) {
+    if (cache.baseUrl === baseUrl && now - cache._fetchedAt < 60 * 60 * 1000) {
       return cache;
     }
   } catch {
@@ -252,7 +252,7 @@ export async function fetchUpstreamVersions() {
   // Upstream 1: local/remote OmniRoute version
   let omniVersion = null;
   try {
-    const res = await fetch("http://localhost:20128/api/monitoring/health", {
+    const res = await fetch(`${baseUrl}/api/monitoring/health`, {
       signal: AbortSignal.timeout(3000),
     });
     if (res.ok) {
@@ -291,6 +291,7 @@ export async function fetchUpstreamVersions() {
 
   cache = {
     _fetchedAt: now,
+    baseUrl,
     omniRoute: { running: omniVersion, source: "health-api" },
     fcc: { latestRelease: fccVersion, source: "github-api" },
   };
@@ -306,8 +307,8 @@ export async function fetchUpstreamVersions() {
   return cache;
 }
 
-export async function runVersionStatusCommand() {
-  const cache = await fetchUpstreamVersions();
+export async function runVersionStatusCommand(baseUrl) {
+  const cache = await fetchUpstreamVersions(baseUrl);
   console.log("\n=== OmniRoute × FCC dual-upstream version status ===\n");
   console.log(`OmniRoute running: ${cache.omniRoute.running || "unreachable"}`);
   console.log(`FCC latest: ${cache.fcc.latestRelease || "unreachable"}`);
@@ -327,7 +328,7 @@ export async function runVersionStatusCommand() {
 export async function runFccClaude(opts = {}, claudeArgs = []) {
   // --check-updates and --test are special modes that don't spawn claude.
   if (opts.checkUpdates) {
-    await runVersionStatusCommand();
+    await runVersionStatusCommand(resolveLaunchTarget(opts).baseUrl);
     return 0;
   }
 
@@ -376,27 +377,27 @@ export async function runFccClaude(opts = {}, claudeArgs = []) {
 
   console.error(`[fcc-claude] launching ${command} → ${baseUrl}`);
 
-  const child = spawn(command, quoteShellArgsForSpawn(claudeArgs, process.platform, shell), {
-    env,
-    stdio: "inherit",
+  // Spawn + signal forwarding through the launch core executor (executeLegacyLaunch). The
+  // legacy exit contract is kept: process.exit with the child's code, 127 when claude is
+  // missing and, unlike `omniroute launch`, also 127 for any other spawn failure.
+  let spawnFailed = false;
+  const trackingSpawn = (cmd, args, spawnOptions) => {
+    const child = nodeSpawn(cmd, args, spawnOptions);
+    child.once("error", () => {
+      if (child.pid === undefined) spawnFailed = true;
+    });
+    return child;
+  };
+  const code = await executeLegacyLaunch({
+    command,
     shell,
-    ...(process.platform === "win32" ? { windowsHide: true } : {}),
+    args: claudeArgs,
+    env,
+    notFoundMessage: `"${command}" not found. Install with: npm install -g @anthropic-ai/claude-code`,
+    signalTimeoutMs: opts.signalTimeoutMs,
+    spawn: trackingSpawn,
   });
-
-  child.on("error", (err) => {
-    if (err.code === "ENOENT") {
-      console.error(
-        `"${command}" not found. Install with: npm install -g @anthropic-ai/claude-code`
-      );
-    } else {
-      console.error(String(err.message || err));
-    }
-    process.exit(127);
-  });
-
-  child.on("exit", (code) => {
-    process.exit(code ?? 0);
-  });
+  process.exit(spawnFailed ? 127 : code);
 }
 
 export function registerFccClaude(program) {

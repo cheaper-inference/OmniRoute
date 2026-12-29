@@ -91,13 +91,12 @@ function hasAnyReasoningCarrier(message: JsonRecord): boolean {
   );
 }
 
-function isAssistantMessage(value: unknown): value is JsonRecord {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    (value as JsonRecord).role === "assistant"
-  );
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isAssistantMessage(value: unknown): value is JsonRecord & { role: "assistant" } {
+  return isRecord(value) && value.role === "assistant";
 }
 
 /**
@@ -110,17 +109,15 @@ function isAssistantMessage(value: unknown): value is JsonRecord {
  * No-op when the body shape is unexpected (defensive).
  */
 export function injectReasoningContentForThinkingModel(body: unknown): unknown {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-  const record = body as JsonRecord;
-  if (!Array.isArray(record.messages)) return body;
+  if (!isRecord(body) || !Array.isArray(body.messages)) return body;
 
   let modified = false;
-  const messages = record.messages.map((message) => {
+  const messages = body.messages.map((message: unknown) => {
     if (!isAssistantMessage(message)) return message;
     if (hasAnyReasoningCarrier(message)) return message;
     modified = true;
     return { ...message, reasoning_content: PLACEHOLDER };
   });
 
-  return modified ? { ...record, messages } : body;
+  return modified ? { ...body, messages } : body;
 }

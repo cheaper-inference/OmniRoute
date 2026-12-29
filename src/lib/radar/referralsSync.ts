@@ -24,16 +24,11 @@ import { verifyFeedBytes } from "./verify";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import type { RadarSettingsSnapshot } from "./sync";
+import { getRadarFeedBaseUrl } from "./feedBaseUrl";
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-/**
- * Default feed base URL — same default/override convention as `sync.ts`
- * (`RADAR_FEED_URL` env var points forks/self-hosters at their own server).
- */
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
 
 const SYNC_TIMEOUT_MS = 30_000;
 
@@ -54,7 +49,7 @@ const MAX_FEED_BYTES = 10 * 1024 * 1024; // 10 MB
  * meant to feel "always current", and the fixed links in particular should
  * surface quickly for a free/community user.
  */
-export const REFERRALS_STALE_MS = 60 * 60 * 1000; // 1h
+export const REFERRALS_STALE_MS = 6 * 60 * 60 * 1000; // 6h
 
 // ---------------------------------------------------------------------------
 // Types
@@ -131,6 +126,52 @@ export function shouldSyncReferralsOnRead(
 // syncRadarReferrals
 // ---------------------------------------------------------------------------
 
+async function readReferralBytes(res: Response): Promise<Buffer | null> {
+  const declared = res.headers.get("content-length");
+  if (declared !== null) {
+    const length = Number(declared);
+    if (Number.isFinite(length) && length > MAX_FEED_BYTES) return null;
+  }
+
+  // The declared length may be absent or inaccurate. Enforce the cap on actual bytes.
+  const body = res.body;
+  if (!body || typeof body.getReader !== "function") {
+    const buffered = Buffer.from(await res.arrayBuffer());
+    return buffered.byteLength > MAX_FEED_BYTES ? null : buffered;
+  }
+
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > MAX_FEED_BYTES) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
+}
+
+function parseReferralFeed(rawBytes: Buffer): RadarReferralsFeed | null {
+  try {
+    return RadarReferralsFeedSchema.parse(JSON.parse(rawBytes.toString("utf-8")));
+  } catch {
+    return null;
+  }
+}
+
+function isOlderFeed(existingCache: RadarReferralsCacheEntry | null, generatedAt: string): boolean {
+  if (!existingCache) return false;
+  const existingMs = Date.parse(existingCache.generatedAt);
+  const incomingMs = Date.parse(generatedAt);
+  return Number.isFinite(existingMs) && Number.isFinite(incomingMs) && incomingMs < existingMs;
+}
+
 /**
  * Download, verify, validate, and cache the Radar referrals feed.
  *
@@ -144,7 +185,7 @@ export function shouldSyncReferralsOnRead(
  *  6. Replay guard: reject an incoming `generatedAt` older than the cache.
  *     Equal timestamps remain valid because the community and live referral
  *     variants deliberately share one deterministic `generatedAt`; the
- *     served tier can still change after the supporter key changes.
+ *     served tier can still change independently of the link set.
  *  7. Cache the result.
  *
  * @param deps - Injectable dependencies for testing.
@@ -181,16 +222,10 @@ export async function syncRadarReferrals(
     }
 
     // Step 3: Download feed
-    const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
+    const baseUrl = getRadarFeedBaseUrl();
     const url = `${baseUrl}/v1/referrals/latest`;
 
-    const headers: Record<string, string> = {};
-    if (settings.supporterKey) {
-      headers["Authorization"] = `Bearer ${settings.supporterKey}`;
-    }
-
     const res = await fetchFn(url, {
-      headers,
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
 
@@ -198,50 +233,8 @@ export async function syncRadarReferrals(
       return { status: "error", reason: `Referrals feed request failed with status ${res.status}` };
     }
 
-    // Step 3b: Content-Length preflight — skip reading an already-oversized
-    // body entirely (untrusted header, fast-path only; the real enforcement
-    // is the running-total check below).
-    const contentLengthHeader = res.headers.get("content-length");
-    if (contentLengthHeader !== null) {
-      const declaredLength = Number(contentLengthHeader);
-      if (Number.isFinite(declaredLength) && declaredLength > MAX_FEED_BYTES) {
-        return { status: "too_large" };
-      }
-    }
-
-    // Step 4: Read exact bytes + signature header, enforcing MAX_FEED_BYTES
-    // while reading so an absent/lying Content-Length cannot bypass the cap.
-    let rawBytes: Buffer;
-    const body = res.body as ReadableStream<Uint8Array> | null | undefined;
-    if (body && typeof body.getReader === "function") {
-      const reader = body.getReader();
-      const chunks: Uint8Array[] = [];
-      let total = 0;
-      let tooLarge = false;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          total += value.byteLength;
-          if (total > MAX_FEED_BYTES) {
-            tooLarge = true;
-            await reader.cancel().catch(() => {});
-            break;
-          }
-          chunks.push(value);
-        }
-      }
-      if (tooLarge) {
-        return { status: "too_large" };
-      }
-      rawBytes = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
-    } else {
-      const buffered = Buffer.from(await res.arrayBuffer());
-      if (buffered.byteLength > MAX_FEED_BYTES) {
-        return { status: "too_large" };
-      }
-      rawBytes = buffered;
-    }
+    const rawBytes = await readReferralBytes(res);
+    if (rawBytes === null) return { status: "too_large" };
 
     const signature = res.headers.get("x-omniroute-feed-signature") ?? "";
 
@@ -252,57 +245,64 @@ export async function syncRadarReferrals(
     }
 
     // Step 6: Parse + validate
-    let feed: RadarReferralsFeed;
-    try {
-      const parsed = JSON.parse(rawBytes.toString("utf-8"));
-      feed = RadarReferralsFeedSchema.parse(parsed);
-    } catch {
-      return { status: "invalid_schema" };
-    }
+    const feed = parseReferralFeed(rawBytes);
+    if (!feed) return { status: "invalid_schema" };
 
-    // Step 7: generatedAt floor — reject older signed replays. Equal
-    // timestamps are accepted because entitlement variants share generatedAt.
-    let existingCache: RadarReferralsCacheEntry | null = null;
-    if (getCacheFn) {
-      existingCache = getCacheFn();
-    } else {
-      const mod = await import("@/lib/db/radar");
-      existingCache = mod.getRadarReferralsCache();
-    }
-
-    if (existingCache) {
-      const existingMs = Date.parse(existingCache.generatedAt);
-      const incomingMs = Date.parse(feed.generatedAt);
-      if (Number.isFinite(existingMs) && Number.isFinite(incomingMs) && incomingMs < existingMs) {
-        return { status: "stale" };
-      }
-    }
-
-    // Step 8: Resolve served tier — the body carries no `tier` field at all
-    // for this feed, so the header is the only source; absent/garbage header
-    // degrades to the least-privileged "community" default.
-    const servedTier =
-      parseServedTierHeader(res.headers.get("x-omniroute-feed-tier")) ?? "community";
-
-    // Step 9: Cache the result
-    const cacheEntry: RadarReferralsCacheEntry = {
-      generatedAt: feed.generatedAt,
-      tier: servedTier,
-      payload: rawBytes.toString("utf-8"),
-      signature,
-      fetchedAt: now().toISOString(),
-    };
-
-    if (setCacheFn) {
-      setCacheFn(cacheEntry);
-    } else {
-      const mod = await import("@/lib/db/radar");
-      mod.setRadarReferralsCache(cacheEntry);
-    }
-
-    return { status: "updated", generatedAt: feed.generatedAt, tier: servedTier };
+    return await cacheReferralFeed(feed, rawBytes, signature, res, {
+      now,
+      getCache: getCacheFn,
+      setCache: setCacheFn,
+    });
   } catch (err: unknown) {
     const reason = sanitizeErrorMessage(err) || "Radar referrals sync failed";
     return { status: "error", reason };
   }
+}
+
+async function cacheReferralFeed(
+  feed: RadarReferralsFeed,
+  rawBytes: Buffer,
+  signature: string,
+  response: Response,
+  {
+    now,
+    getCache: getCacheFn,
+    setCache: setCacheFn,
+  }: Pick<ReferralsSyncDeps, "getCache" | "setCache"> & { now: () => Date }
+): Promise<ReferralsSyncStatus> {
+  // Step 7: generatedAt floor — reject older signed replays. Equal
+  // timestamps are accepted because entitlement variants share generatedAt.
+  let existingCache: RadarReferralsCacheEntry | null = null;
+  if (getCacheFn) {
+    existingCache = getCacheFn();
+  } else {
+    const mod = await import("@/lib/db/radar");
+    existingCache = mod.getRadarReferralsCache();
+  }
+
+  if (isOlderFeed(existingCache, feed.generatedAt)) return { status: "stale" };
+
+  // Step 8: Resolve served tier — the body carries no `tier` field at all
+  // for this feed, so the header is the only source; absent/garbage header
+  // degrades to the least-privileged "community" default.
+  const servedTier =
+    parseServedTierHeader(response.headers.get("x-omniroute-feed-tier")) ?? "community";
+
+  // Step 9: Cache the result
+  const cacheEntry: RadarReferralsCacheEntry = {
+    generatedAt: feed.generatedAt,
+    tier: servedTier,
+    payload: rawBytes.toString("utf-8"),
+    signature,
+    fetchedAt: now().toISOString(),
+  };
+
+  if (setCacheFn) {
+    setCacheFn(cacheEntry);
+  } else {
+    const mod = await import("@/lib/db/radar");
+    mod.setRadarReferralsCache(cacheEntry);
+  }
+
+  return { status: "updated", generatedAt: feed.generatedAt, tier: servedTier };
 }

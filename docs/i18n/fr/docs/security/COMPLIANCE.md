@@ -4,12 +4,11 @@
 
 ---
 
-> **Source de référence :** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Dernière mise à jour :** 2026-06-28 — v3.8.40
+> **Source de vérité :** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute enregistre les actions administratives, les événements d’authentification, les modifications du cycle de vie des identifiants des fournisseurs et les invocations d’outils MCP dans des tables d’audit basées sur SQLite. Cette page décrit les éléments journalisés, leur emplacement, leur durée de conservation, la manière dont les clés API peuvent désactiver la journalisation et la façon d’interroger les données.
+OmniRoute enregistre les actions administratives, les événements d'authentification, les modifications du cycle de vie des informations d'identification du fournisseur et les invocations de l'outil MCP dans les tables d'audit basées sur SQLite. Cette page couvre ce qui est enregistré, où il se trouve, combien de temps il est conservé, comment les clés API peuvent se désinscrire et comment interroger les données.
 
-L’implémentation se trouve dans `src/lib/compliance/index.ts` (T-43 — « Contrôles de conformité ») et `src/lib/compliance/providerAudit.ts`. Les écritures d’audit ne lèvent jamais d’exception : en cas d’échec, l’appel est silencieusement ignoré afin que la journalisation d’audit ne puisse pas interrompre le flux principal de la requête.
+L'implémentation réside dans `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") et `src/lib/compliance/providerAudit.ts`. Les écritures d'audit ne sont jamais lancées : en cas d'échec, l'appel est avalé silencieusement afin que la journalisation d'audit ne puisse pas interrompre le flux de requêtes principal.
 
 ## Ce qui est journalisé
 
@@ -105,55 +104,50 @@ Des index sont créés sur `timestamp`, `action`, `actor`, `resource_type`,
 `status` et `request_id`. Les colonnes manquantes dans les anciennes bases de données sont ajoutées via
 `ALTER TABLE` à la demande.
 
-## Conservation et nettoyage
+## Rétention et nettoyage
 
-Deux périodes de conservation distinctes sont appliquées :
+Deux fenêtres de rétention distinctes sont honorées :
 
-| Variable d'environnement    | Valeur par défaut | S'applique à                                                      |
-| --------------------------- | ----------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`               | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`               | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`          | Réduction au nombre maximal de lignes pour `call_logs`            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`          | Réduction au nombre maximal de lignes pour `proxy_logs`           |
+| Variable d'environnement    | Défaut   | S'applique à                                                      |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Garniture de capuchon de rangée pour `call_logs`                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Garniture de capuchon de rangée pour `proxy_logs`                 |
 
-`cleanupExpiredLogs()` exécute le processus de conservation. Elle est appelée au démarrage du serveur
-depuis `src/instrumentation-node.ts`. Chaque exécution journalise un
-événement d'audit `compliance.cleanup` avec le nombre de suppressions par table. La réduction des journaux
-de proxy et d'appels est effectuée par lots (`BATCH_SIZE = 5000`) afin d'éviter les verrouillages prolongés en écriture.
+`cleanupExpiredLogs()` exécute la passe de rétention. Il est planifié après le démarrage du serveur à partir de `src/instrumentation-node.ts` sans être attendu, de sorte que le démarrage n'attend pas qu'un important retard `usage_history` expiré soit cumulé et supprimé. La passe s'exécute en arrière-plan un jour UTC par instruction et produit entre les jours (le cumul et la suppression de chaque jour s'exécutent toujours de manière synchrone sur SQLite), et la passe de rétention planifiée est sérialisée derrière elle au lieu de se chevaucher. Chaque exécution enregistre un événement d'audit `compliance.cleanup` avec le nombre de suppressions par table, et la passe de l'historique d'utilisation enregistre une ligne de progression par jour supprimé. La suppression du journal proxy est effectuée par lots (`BATCH_SIZE = 5000`) pour éviter les longs verrous en écriture. Les lignes `call_logs` expirées et les lignes dépassant le plafond `call_logs` sont supprimées 500 à la fois. La passe cède la place à la boucle d'événements après chacun de ces lots, les requêtes sont donc traitées entre les deux.
 
-Le nettoyage manuel de l'historique des requêtes est distinct de la conservation. La page des journaux de requêtes
-appelle `POST /api/settings/purge-request-history`, qui supprime `call_logs`,
-l'ancienne table `request_detail_logs` et les artefacts locaux des requêtes sous
-`${DATA_DIR}/call_logs/`.
+Le nettoyage manuel de l’historique des demandes est distinct de la conservation. La page Journaux de requête appelle `POST /api/settings/purge-request-history`, qui supprime `call_logs`, `request_detail_logs` hérité et les artefacts de requête locale sous `${DATA_DIR}/call_logs/`.
 
-Les valeurs par défaut sont définies dans `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Les valeurs par défaut sont définies dans `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Désactivation `noLog` (par clé API)
+## Désactivation de `noLog` (par clé API )
 
-Les clés API peuvent être marquées afin que le trafic de leurs appels en aval ne soit pas journalisé. Le
-marqueur est stocké dans la table `api_keys` (`no_log INTEGER DEFAULT 0`) et est répliqué
-dans un ensemble en mémoire pour permettre des recherches rapides sur les chemins critiques.
+Les clés API peuvent être signalées afin que leur trafic d'appels en aval ne soit pas enregistré. L'indicateur réside sur la table `api_keys` (`no_log INTEGER DEFAULT 0`) et est reflété dans un ensemble en mémoire pour les recherches hot-path.
 
 ```bash
-# Créer une clé sans journalisation (authentification de gestion requise)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Fonctions utilitaires (`src/lib/compliance/index.ts`) :
+Aides (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — active ou désactive l'entrée en mémoire
-- `isNoLog(apiKeyId)` — vérifiée sur le chemin de la requête ; utilise en dernier recours une lecture de
-  `api_keys.no_log` mise en cache pendant 30 s
-- `NO_LOG_API_KEY_IDS` (variable d'environnement, valeurs séparées par des virgules) — préchargée dans l'ensemble en mémoire
-  au démarrage ; utile lorsque vous ne pouvez pas modifier directement la colonne
+- `setNoLog(apiKeyId, true|false)` — bascule l'entrée en mémoire
+- `isNoLog(apiKeyId)` — vérifié sur le chemin de la requête ; revient à une lecture en cache de 30 s depuis `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, séparé par des virgules) — préchargé dans l'ensemble en mémoire au démarrage ; utile lorsque vous ne pouvez pas basculer directement la colonne
 
-Les événements d'audit administratifs (connexion, modifications des fournisseurs, appels d'outils MCP, etc.)
-ne sont **pas** affectés par `noLog` — seule la journalisation du trafic par requête est
-désactivée.
+Les événements d'audit administratif (connexion, changements de fournisseur, appels à l'outil MCP, etc.) sont** pas** affecté par `noLog` — seule la journalisation du trafic par demande est désactivée.
+
+### Désinscription par demande (`x-omniroute-no-log`)
+
+Un client peut désactiver la persistance d’une seule demande d’inférence sans créer de clé dédiée. Envoyez `x-omniroute-no-log: true` sur la demande (`1` et `yes` sont également acceptés, insensibles à la casse). Il s'applique à chaque itinéraire de famille de discussion qui passe par le gestionnaire de discussion : achèvements de chat, réponses, messages, achèvements et chemin compatible Gemini. La ligne du journal des appels est toujours écrite avec son horodatage, son modèle, son fournisseur, son statut, sa durée et le nombre de jetons, mais `request_body`, `response_body`, les résumés de requêtes et les artefacts de pipeline sont omis.
+
+L'en-tête est ORed avec l'indicateur de clé : une clé sans journal reste sans journal quel que soit l'en-tête, et l'en-tête ne peut pas réactiver la journalisation pour une clé sans journal. L'en-tête est supprimé avant que la demande ne soit transmise en amont.
+
+Cet en-tête fait** pas** désactivez l’extraction de mémoire ou le cache sémantique. Envoyez `x-omniroute-no-memory: true` et `x-omniroute-no-cache: true` à côté lorsque la requête ne doit pas non plus conserver le contenu dans ces sous-systèmes.
 
 ## API REST
 

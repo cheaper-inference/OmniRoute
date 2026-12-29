@@ -1,4 +1,4 @@
-import { runtimeRequire as _require } from "./runtimeRequire";
+import { runtimeRequire as _require, runtimeResolve } from "./runtimeRequire";
 import { isNextBuildPhase } from "../../buildPhase";
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -11,6 +11,7 @@ import {
 import type { SqliteAdapter } from "./types";
 
 type DriverLoader = (moduleName: string) => unknown;
+type DriverOpenErrorHandler = (driver: SqliteAdapter["driver"], error: unknown) => void;
 
 type SpawnSyncLike = (
   command: string,
@@ -36,32 +37,41 @@ export type DriverProbe = () => boolean;
  * probe (verdict "bad") instead of a process-level deadlock. The verdict is
  * cached per process — the child spawn happens at most once.
  *
- * On POSIX this is a no-op returning true: broken addons throw there, which
- * the existing cascade already handles, and we don't want to pay a subprocess
- * spawn on every Linux/CI boot.
+ * On POSIX this is a no-op returning true by default: broken addons usually
+ * throw there, which the existing cascade already handles, and we don't want to
+ * pay a subprocess spawn on every Linux/CI boot. An addon that crashes the
+ * process on load (wrong ABI, missing CPU feature) is not catchable, so an
+ * operator can opt in with OMNIROUTE_SQLITE_CHILD_PROBE=1|true.
  */
 export function createBetterSqliteProbe(options: {
   platform?: string;
   execPath?: string;
   spawn?: SpawnSyncLike;
   timeoutMs?: number;
+  /** Resolves the better-sqlite3 entry file in this process; throws when it is not installed. */
+  resolveAddon?: () => string;
 }): DriverProbe {
   const {
     platform = process.platform,
     execPath = process.execPath,
     spawn = spawnSync as unknown as SpawnSyncLike,
     timeoutMs = 5_000,
+    resolveAddon = () => runtimeResolve("better-sqlite3"),
   } = options;
 
   let verdict: boolean | null = null;
   return () => {
     if (verdict !== null) return verdict;
-    if (platform !== "win32") {
+    const optIn = /^(1|true)$/i.test((process.env.OMNIROUTE_SQLITE_CHILD_PROBE ?? "").trim());
+    if (platform !== "win32" && !optIn) {
       verdict = true;
       return verdict;
     }
     try {
-      const result = spawn(execPath, ["-e", "require('better-sqlite3')(':memory:')"], {
+      // The child starts in process.cwd(), which is not where this process found the addon
+      // (a CLI started from another directory). Resolve it here and hand the path over.
+      const addonPath = resolveAddon();
+      const result = spawn(execPath, ["-e", "require(process.argv[1])(':memory:')", addonPath], {
         timeout: timeoutMs,
         stdio: "ignore",
         cwd: process.cwd(),
@@ -183,11 +193,11 @@ export function getSqlJsPreInitError(filePath: string): string | undefined {
 }
 
 /**
- * Cache das Promises de inicialização EM VOO (não resolvidas ainda), por filePath.
- * Separado de getSqlJsCache() (que só guarda o adapter já resolvido) para que
- * chamadores concorrentes (BATCH/STARTUP/HealthCheck/ProviderLimitsSync no boot)
- * compartilhem UMA única leitura+decode do arquivo em vez de cada um chamar
- * fs.readFileSync + WASM decode independentemente (#6628 — thundering herd).
+ * Cache of IN-FLIGHT initialization Promises (not yet resolved), keyed by filePath.
+ * Separate from getSqlJsCache() (which only holds the already-resolved adapter) so
+ * concurrent callers (BATCH/STARTUP/HealthCheck/ProviderLimitsSync at boot)
+ * share ONE file read+decode instead of each calling
+ * fs.readFileSync + WASM decode independently (#6628 — thundering herd).
  */
 function getSqlJsPendingCache(): Map<string, Promise<SqliteAdapter>> {
   if (!globalThis.__omnirouteSqlJsInitPromises) {
@@ -231,7 +241,8 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
   const mayLoadBetterSqlite = betterSqliteProbe ?? (() => true);
   return function tryOpenSync(
     filePath: string,
-    options?: Record<string, unknown>
+    options?: Record<string, unknown>,
+    onOpenError: DriverOpenErrorHandler = logSwallowedDriverError
   ): SqliteAdapter | null {
     // 1. Bun native sqlite driver: preferred built-in driver when running under Bun
     if (process.versions.bun) {
@@ -251,7 +262,7 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
             : new Database(filePath);
         return createBunSqliteAdapter(db, filePath);
       } catch (err) {
-        logSwallowedDriverError("bun:sqlite", err);
+        onOpenError("bun:sqlite", err);
       }
     }
 
@@ -273,7 +284,7 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
         const db = withReportNetworkExcluded(() => new BetterSqlite(filePath, options));
         return createBetterSqliteAdapter(db);
       } catch (err) {
-        logSwallowedDriverError("better-sqlite3", err);
+        onOpenError("better-sqlite3", err);
       }
     }
 
@@ -295,7 +306,7 @@ export function createSyncDriverFactory(load: DriverLoader, betterSqliteProbe?: 
           return createNodeSqliteAdapterFromDatabase(db, filePath);
         } catch (err) {
           // continua
-          logSwallowedDriverError("node:sqlite", err);
+          onOpenError("node:sqlite", err);
         }
       }
     }
@@ -318,19 +329,20 @@ export function isPackBootForcedSqlJsSmoke(env: NodeJS.ProcessEnv): boolean {
   return env.OMNIROUTE_PACK_BOOT_SMOKE === "1" && env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS === "1";
 }
 
-/** Tenta abrir com better-sqlite3 e node:sqlite sincronamente. Retorna null se ambos falharem. */
+/** Open using the synchronous driver cascade. Supply onOpenError to control diagnostics. */
 export function tryOpenSync(
   filePath: string,
-  options?: Record<string, unknown>
+  options?: Record<string, unknown>,
+  onOpenError?: DriverOpenErrorHandler
 ): SqliteAdapter | null {
   if (isPackBootForcedSqlJsSmoke(process.env)) return null;
-  return openSyncDriver(filePath, options);
+  return openSyncDriver(filePath, options, onOpenError);
 }
 
 /**
- * Pré-inicializa sql.js para um filePath.
- * Armazena em globalThis para acesso posterior via getSqlJsAdapter().
- * Idempotente — seguro chamar múltiplas vezes.
+ * Pre-initializes sql.js for a filePath.
+ * Stored on globalThis for later access via getSqlJsAdapter().
+ * Idempotent — safe to call multiple times.
  */
 export async function preInitSqlJs(filePath: string): Promise<SqliteAdapter> {
   const cache = getSqlJsCache();
@@ -373,14 +385,14 @@ export async function preInitSqlJs(filePath: string): Promise<SqliteAdapter> {
   }
 }
 
-/** Retorna adapter sql.js pré-inicializado ou null se ainda não inicializado. */
+/** Returns the pre-initialized sql.js adapter, or null if it is not initialized yet. */
 export function getSqlJsAdapter(filePath: string): SqliteAdapter | null {
   return getSqlJsCache().get(filePath) ?? null;
 }
 
 /**
- * Factory assíncrona completa: tenta todos os drivers em cascata.
- * Ordem: bun:sqlite → better-sqlite3 → node:sqlite → sql.js
+ * Full async factory: tries every driver in cascade.
+ * Order: bun:sqlite → better-sqlite3 → node:sqlite → sql.js
  */
 export async function openDatabaseAsync(
   filePath: string,

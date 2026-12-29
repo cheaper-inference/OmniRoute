@@ -1,0 +1,1 @@
+- **docs(readme):** Links in the translated READMEs open at the right section in all 66 languages, and the English flag opens the English README. The database module count is now 213 and is updated at each release. Table headers and cells that were left in English in the Bengali and Hindi copies are translated ([#24152](https://github.com/cheaper-inference/OmniRoute/pull/24152)).

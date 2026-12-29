@@ -6,70 +6,8 @@
 
 @AGENTS.md
 
-**Tutte le regole del progetto si trovano in [`AGENTS.md`](AGENTS.md)**, l'unica fonte autorevole per ogni
-assistente AI (architettura, convenzioni, test, controlli di qualità, flusso di lavoro git, le 23 Regole Rigide,
-indicazioni apprese sui dati PII). Leggilo integralmente; non aggiungere nuovamente qui le regole del progetto. Tutto ciò che segue si applica ESCLUSIVAMENTE
-a Claude Code: perfezionamenti operativi delle regole già definite in `AGENTS.md`.
+Le regole condivise da tutti i contributori sono in [AGENTS.md](../../../AGENTS.md). L'importazione sopra li carica.
 
-## Isolamento dei worktree — Specifiche di Claude Code
+## Subagenti e git
 
-Il protocollo completo e obbligatorio per i worktree (conferma del branch di base, percorso
-canonico `.claude/worktrees/`, `cp -al` per node_modules, regole di teardown) si trova in
-[`docs/ops/WORKTREE_ISOLATION.md`](docs/ops/WORKTREE_ISOLATION.md) (riepilogato in `AGENTS.md` →
-Workflow Git → "Isolamento dei worktree"). Punti specifici per Claude Code:
-
-- Conferma il branch di base con l'operatore tramite `AskUserQuestion` (Regola ferrea n. 19), a meno che
-  non te lo abbia già comunicato.
-- Preferisci il tool nativo `EnterWorktree` — crea già i worktree in
-  `.claude/worktrees/` (il percorso canonico). Crea il worktree con il comando documentato `git
-worktree add`, quindi chiama `EnterWorktree` con il suo `path`.
-
-## Sicurezza tra sessioni — specifiche per Claude Code
-
-Le Regole Rigide #19/#21/#22 (in `AGENTS.md`) disciplinano le sessioni parallele. Promemoria operativi per questo
-ambiente:
-
-- **Replica testualmente il divieto di `git stash` nel prompt di ogni sottoagente che interagisce con git**
-  (strumento Agent / script del flusso di lavoro): i sottoagenti non ereditano questo file e la recidiva
-  registrata dell'incidente relativo a stash è avvenuta tramite un sottoagente.
-- Prima di eseguire il merge o il push verso qualsiasi PR che non hai creato _in questa sessione_, esegui `git worktree list`
-  e verifica nuovamente `gh pr view <N> --json state,headRefOid` (Regola Rigida #22b).
-- Termina ogni sessione lasciando il checkout principale sul branch da cui è iniziata.
-
-## Superpowers / artefatti di pianificazione — override dei percorsi
-
-La convenzione `_tasks/` è definita in `AGENTS.md` → "Artefatti di pianificazione e ricerca". Le
-skill di superpowers sono distribuite con valori predefiniti che puntano a `docs/…`: tali valori sono **sovrascritti
-qui**. Quando una skill di superpowers indica un percorso come "salvato in `docs/superpowers/plans/…`",
-sostituiscilo con l'equivalente in `_tasks/…` prima di scrivere:
-
-| Artefatto (skill)                            | Percorso predefinito (NON usare) | Salva invece qui                                              |
-| -------------------------------------------- | -------------------------------- | ------------------------------------------------------------- |
-| Piani (`writing-plans`)                      | `docs/superpowers/plans/`        | `_tasks/superpowers/plans/YYYY-MM-DD-<feature>.md`            |
-| Specifiche / progettazione (`brainstorming`) | `docs/superpowers/specs/`        | `_tasks/superpowers/specs/YYYY-MM-DD-<topic>-design.md`       |
-| Ricerca (`deep-research`, ad hoc)            | `docs/research/`                 | `_tasks/research/…`                                           |
-| Passaggi di consegne (`/handoff`)            | —                                | `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<versão>_sess-<id>/` |
-
-Esegui il commit di tali artefatti all'interno del repository `_tasks/` (`git -C _tasks …`), mai nel repository principale.
-
-## File temporanei / di lavoro — usa `_artifacts/`, non `/tmp`
-
-Questo progetto sovrascrive il percorso predefinito dell'ambiente per i file di lavoro della sessione (`/tmp/claude-*/…`). Scrivi
-i file temporanei/di lavoro — esportazioni, zip generati, output intermedi una tantum, qualsiasi elemento che
-altrimenti inseriresti in `/tmp` — in `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`.
-
-- `_artifacts/` è un percorso `_*` alla radice: è già ignorato da git (`AGENTS.md` → "Percorsi `_*` alla radice"), esiste
-  solo su disco e non viene mai tracciato.
-- Motivo: conservare gli output di lavoro all'interno del progetto (anziché in `/tmp`) consente all'operatore
-  di trovare ed eliminare facilmente tutti i file temporanei in un unico posto, invece di cercarli tra directory
-  `/tmp` effimere e specifiche per sessione, che scompaiono o accumulano file non tracciati.
-- **Non** confonderlo con `_tasks/` (Regola Rigida #23, il relativo repository git privato per
-  piani/specifiche/ricerche/passaggi di consegne persistenti): `_artifacts/` serve esclusivamente per file di lavoro eliminabili; nulla
-  al suo interno deve essere conservato o sottoposto a controllo di versione.
-
-## Base verde prima dell'apertura delle PR
-
-Prima di creare un branch o aprire una PR, esegui il controllo dello stato verde della base (`AGENTS.md` → Flusso di lavoro Git →
-"Controllo dello stato verde della base"; le skill del progetto vi fanno riferimento come `.agents/skills/_shared/base-green.md`). Una PR
-aperta quando il commit più recente della base è rosso deve includere `⚠️ base-red inherited: #<issue>` nel proprio corpo. Per
-smaltire uno stato rosso accumulato (commit più recente della base + PR rosse), usa la skill `/sweep-reds`.
+Quando dai lavoro a Git a un subagente, includi nelle sue istruzioni il divieto di `git stash` dalla regola dura #22a.

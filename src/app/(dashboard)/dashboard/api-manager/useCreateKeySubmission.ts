@@ -2,7 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
-import { buildApiKeyCreateScopes } from "./apiManagerScopes";
+import { alignTtlSecondsToEndOfLocalDay } from "@/shared/utils/keyExpiry";
+import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
+import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
+import { buildApiKeyCreateScopes, MCP_TOOL_GRANT_SCOPES } from "./apiManagerScopes";
 import { anchorReferenceIssues } from "./keyTemplateReferenceIssues";
 import { validateKeyName, type KeyTemplatePolicy } from "./keyTemplatePolicyUtils";
 import type { useKeyTemplateCreation } from "./useKeyTemplateCreation";
@@ -31,11 +34,22 @@ function canSubmitDraft(draft: CreateDraft, focusName: () => void, t: Translate)
 function policyWithQuickPermissions(draft: CreateDraft): KeyTemplatePolicy {
   const scopes = buildApiKeyCreateScopes({
     manageEnabled: draft.newKeyManageEnabled,
+    mcpConnectEnabled: draft.createKeyFormState.mcpConnectEnabled,
+    compressionReadEnabled: draft.createKeyFormState.compressionReadEnabled,
+    mcpToolScopes: draft.createKeyFormState.mcpToolScopes,
     selfUsageEnabled: draft.newKeySelfUsageEnabled,
     selfAccountQuotaEnabled: draft.newKeyAccountQuotaEnabled,
   });
   const customScopes = draft.draftCreatePolicy.key.scopes.filter(
-    (scope) => !["manage", "self:usage", "self:account-quota"].includes(scope)
+    (scope) =>
+      ![
+        "manage",
+        "self:usage",
+        "self:account-quota",
+        MCP_CONNECT_SCOPE,
+        COMPRESSION_READ_SCOPE,
+        ...MCP_TOOL_GRANT_SCOPES,
+      ].includes(scope)
   );
   return {
     ...draft.draftCreatePolicy,
@@ -43,6 +57,18 @@ function policyWithQuickPermissions(draft: CreateDraft): KeyTemplatePolicy {
       ...draft.draftCreatePolicy.key,
       scopes: Array.from(new Set([...customScopes, ...scopes])),
       allowUsageCommand: draft.newKeyAllowUsageCommand,
+    },
+  };
+}
+
+/** With "until end of day" on, a whole-day TTL is stretched to 23:59 local on its last day. */
+function withEndOfDayExpiry(draft: CreateDraft, policy: KeyTemplatePolicy): KeyTemplatePolicy {
+  if (!draft.newKeyExpiryEndOfDay || policy.expiry.mode !== "relative") return policy;
+  return {
+    ...policy,
+    expiry: {
+      mode: "relative",
+      ttlSeconds: alignTtlSecondsToEndOfLocalDay(policy.expiry.ttlSeconds, new Date()),
     },
   };
 }
@@ -74,7 +100,7 @@ export function useCreateKeySubmission(
     options.setIsSubmitting(true);
     draft.setNameError(null);
     draft.setCreateError(null);
-    const policy = policyWithQuickPermissions(draft);
+    const policy = withEndOfDayExpiry(draft, policyWithQuickPermissions(draft));
     try {
       const res = await fetch("/api/keys", {
         method: "POST",

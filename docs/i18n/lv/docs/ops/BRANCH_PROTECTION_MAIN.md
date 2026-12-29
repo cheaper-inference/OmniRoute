@@ -4,10 +4,10 @@
 
 ---
 
-Īpašnieka darbība. Lietojiet, izmantojot Iestatījumi → Zari → Pievienot kārtulu, vai:
+Īpašnieka darbība. Pieteikties, izmantojot Iestatījumi → Filiāles → Pievienot noteikumu vai:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Paaugstina Scorecard zaru aizsardzības novērtējumu no 0. `enforce_admins:false` saglabā
-esošās secīgās sapludināšanas plūsmas darbspēju; pēc stabilizēšanas mainiet uz `true`.
+Paceļ Scorecard Branch-Protection no 0. `enforce_admins:false` saglabā esošo uz priekšu sapludināšanas plūsmu darbspējīgu; pievelciet līdz `true` kad tas ir stabils.

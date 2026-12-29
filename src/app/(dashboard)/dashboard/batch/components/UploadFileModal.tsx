@@ -7,18 +7,14 @@ import { Spinner } from "@/shared/components/Loading";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import { FileDropZone } from "@/shared/components/FileInput";
+import Card from "@/shared/components/Card";
+import { formatFileBytes } from "../../formatBytes";
 
 const MAX_BYTES = 512 * 1024 * 1024; // 512 MB
 
 interface Props {
   onClose: () => void;
   onUploaded: (fileId: string) => void;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export default function UploadFileModal({ onClose, onUploaded }: Props) {
@@ -131,13 +127,13 @@ export default function UploadFileModal({ onClose, onUploaded }: Props) {
           }}
         />
       ) : (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-bg-alt border border-border">
+        <Card.Section className="flex items-center gap-3">
           <Icon name="description" size={24} className="text-accent" />
           <div className="flex flex-col gap-0.5 flex-1 min-w-0">
             <span className="text-sm font-medium text-text-main truncate" title={file.name}>
               {file.name}
             </span>
-            <span className="text-xs text-text-muted">{formatBytes(file.size)}</span>
+            <span className="text-xs text-text-muted">{formatFileBytes(file.size)}</span>
           </div>
           <Button
             variant="outline"
@@ -146,11 +142,12 @@ export default function UploadFileModal({ onClose, onUploaded }: Props) {
               setFile(null);
               setError(null);
             }}
-            className="shrink-0 text-xs text-text-muted hover:text-error hover:border-error/40"
+            tone="muted"
+            className="shrink-0 text-xs hover:text-error hover:border-error/40"
           >
             {t("uploadFileModalRemove")}
           </Button>
-        </div>
+        </Card.Section>
       )}
     </Modal>
   );

@@ -1,5 +1,5 @@
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
-import { getKimiWebBaseUrl } from "@omniroute/open-sse/executors/kimi-web.ts";
+import { getKimiWebBaseUrl } from "@omniroute/open-sse/executors/kimiWebBaseUrl.ts";
 import { parseKimiJwt } from "@omniroute/open-sse/utils/kimiJwt.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 

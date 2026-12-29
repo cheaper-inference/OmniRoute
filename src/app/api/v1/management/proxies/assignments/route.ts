@@ -47,7 +47,7 @@ export async function GET(request: Request) {
       items,
       page: { limit, offset, total: filtered.length },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to load proxy assignments");
   }
 }

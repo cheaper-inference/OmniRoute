@@ -34,7 +34,7 @@ export {
 export function isGrokSubscriptionImagesEnabled(): boolean {
   try {
     return resolveRegisteredFeatureFlag("GROK_SUBSCRIPTION_IMAGES_ENABLED");
-  } catch (error) {
+  } catch (error: unknown) {
     console.error(
       "[imageRegistry] Failed to resolve GROK_SUBSCRIPTION_IMAGES_ENABLED, defaulting to disabled:",
       error instanceof Error ? error.message : error
@@ -120,7 +120,33 @@ export function getImageProvider(providerId: string): ImageProviderConfig | null
  * Parse image model string (format: "provider/model")
  * Returns { provider, model }
  */
-export function parseImageModel(modelStr: string | null | undefined): {
+export type ImageModelResolveOptions = {
+  /** Bare ids that this provider also serves resolve to it. Prefixed ids are unchanged. */
+  preferProvider?: string;
+};
+
+/** A bare id served by `preferProvider`, or null when that provider does not list it. */
+function resolvePreferredBareImageModel(
+  modelStr: string,
+  preferProvider: string | undefined
+): { provider: string; model: string } | null {
+  if (!preferProvider) return null;
+  const providers = visibleImageProviders();
+  const config =
+    providers[preferProvider] ??
+    Object.values(providers).find((entry) => entry.alias === preferProvider);
+  if (!config || config.authHeader === "cookie") return null;
+  const modelConfig = config.models.find(
+    (model) => model.id === modelStr || model.catalogId === modelStr
+  );
+  if (!modelConfig && !config.routingAliases?.includes(modelStr)) return null;
+  return { provider: config.id, model: modelConfig?.id || modelStr };
+}
+
+export function parseImageModel(
+  modelStr: string | null | undefined,
+  options?: ImageModelResolveOptions
+): {
   provider: string | null;
   model: string | null;
 } {
@@ -154,7 +180,12 @@ export function parseImageModel(modelStr: string | null | undefined): {
     }
   }
 
-  // No provider prefix — try to find the model in every provider, excluding cookie-auth (web) bridges
+  // No provider prefix — an explicit preference wins over the first scan hit.
+  // Prefixed ids already returned above, so `openai/gpt-image-2` stays on OpenAI.
+  const preferred = resolvePreferredBareImageModel(modelStr, options?.preferProvider);
+  if (preferred) return preferred;
+
+  // Try to find the model in every provider, excluding cookie-auth (web) bridges
   for (const [providerId, config] of Object.entries(visibleImageProviders())) {
     const modelConfig = config.models.find(
       (model) => model.id === modelStr || model.catalogId === modelStr
@@ -234,11 +265,17 @@ export function isRegisteredImageModel(providerId: string, modelId: string): boo
   return Boolean(findImageModelConfig(providerId, modelId));
 }
 
+/** Whether the provider's image model also answers text on the chat endpoint. */
+export function isChatCapableImageModel(providerId: string, modelId: string): boolean {
+  return findImageModelConfig(providerId, modelId)?.chatCapable === true;
+}
+
 export function getImageModelEntry(modelStr: string | null | undefined): {
   provider: string;
   model: string;
   inputModalities: string[];
   imageRequired?: boolean;
+  editOnly?: boolean;
   description?: string;
 } | null {
   if (!modelStr) return null;
@@ -251,6 +288,7 @@ export function getImageModelEntry(modelStr: string | null | undefined): {
       model: alias.model,
       inputModalities: alias.inputModalities || modelConfig?.inputModalities || ["text"],
       imageRequired: resolveAliasImageRequired(alias, modelConfig),
+      editOnly: modelConfig?.editOnly,
       description: alias.description || modelConfig?.description || undefined,
     };
   }
@@ -266,6 +304,7 @@ export function getImageModelEntry(modelStr: string | null | undefined): {
     model,
     inputModalities: modelConfig.inputModalities || ["text"],
     imageRequired: modelConfig.imageRequired,
+    editOnly: modelConfig.editOnly,
     description: modelConfig.description || undefined,
   };
 }
@@ -275,11 +314,12 @@ export function getImageModelEntry(modelStr: string | null | undefined): {
  * /v1/chat/completions cannot serve it (#6457). Dual-purpose models (e.g. Codex GPT-5.5)
  * are in both and stay chat-capable — unless every chat-catalog model of the provider is
  * an image model: Leonardo and Ideogram have no chat API, and their chat rows exist only
- * so the provider page lists the models.
+ * so the provider page lists the models. OpenRouter's chat list names only `auto`, so its
+ * image models that also answer text say so with `chatCapable`.
  */
 export function isImageOnlyModel(modelStr: string): boolean {
   const entry = getImageModelEntry(modelStr);
-  if (!entry) return false;
+  if (!entry || isChatCapableImageModel(entry.provider, entry.model)) return false;
   const chatModels = getModelsByProviderId(entry.provider);
   if (!chatModels.some((model) => model.id === entry.model)) return true;
   const imageModelIds = new Set(

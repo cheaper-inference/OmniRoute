@@ -33,7 +33,7 @@ async function resetStorage() {
 }
 
 async function seed(provider: string, overrides: Record<string, unknown> = {}) {
-  return providersDb.createProviderConnection({
+  const connection = await providersDb.createProviderConnection({
     provider,
     authType: "oauth",
     accessToken: `secret-token-${provider}`,
@@ -41,6 +41,8 @@ async function seed(provider: string, overrides: Record<string, unknown> = {}) {
     testStatus: "active",
     ...overrides,
   });
+  assert.ok(typeof connection.id === "string");
+  return { ...connection, id: connection.id };
 }
 
 async function seedPool() {
@@ -106,6 +108,37 @@ test("the GET response never carries credentials", async () => {
   const body = await response.text();
   assert.ok(!body.includes("secret-token"), "access tokens must not leak");
   assert.equal(JSON.parse(body).connections.length, 4);
+});
+
+test("the management dashboard can date a model lockout and drop it after recovery", async () => {
+  await resetStorage();
+  const failed = await seed("antigravity", { name: "account that failed" });
+  await seed("antigravity", { name: "healthy account one" });
+  await seed("antigravity", { name: "healthy account two" });
+  const model = "gemini-2.5-pro";
+  const before = Date.now();
+  accountFallback.lockExactModel("antigravity", failed.id, model, "forbidden", 60_000);
+  const request = () =>
+    new Request("http://localhost/api/resilience/cooldowns?provider=antigravity");
+  const response = await route.GET(request());
+  assert.equal(response.status, 200);
+  const { connections } = await response.json();
+  assert.equal(connections.length, 3);
+  const suppressed = connections.filter(
+    (connection: { status: string }) => connection.status === "model_locked"
+  );
+  assert.equal(suppressed.length, 1);
+  assert.equal(suppressed[0].name, "account that failed");
+  const [lockout] = suppressed[0].lockouts;
+  assert.equal(lockout.model, model);
+  assert.ok(Date.parse(lockout.lockedAt) >= before, "dashboard needs the recorded failure time");
+  assert.equal(lockout.until - Date.parse(lockout.lockedAt), 60_000);
+
+  assert.equal(accountFallback.clearModelLock("antigravity", failed.id, model), true);
+  const recovered = await (await route.GET(request())).json();
+  assert.ok(
+    recovered.connections.every((connection: { status: string }) => connection.status === "healthy")
+  );
 });
 
 test("clearing selected connections lifts the cooldown and model lockouts", async () => {

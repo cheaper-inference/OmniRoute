@@ -6,7 +6,9 @@
 
 ## Áttekintés
 
-Az OmniRoute összes felügyeleti API-útvonala három védelmi szint egyikébe van besorolva. A besorolás statikus, a `src/server/authz/routeGuard.ts` fájlban van meghatározva, és kiértékelése minden más hitelesítési ág futása előtt történik.
+Minden OmniRoute management API útvonal a három védelmi szint egyikébe van besorolva. Az osztályozás statikus, `src/server/authz/routeGuard.ts`-ben van meghatározva, és minden más hitelesítési ág futtatása előtt kiértékelődik.
+
+A Microsoft Store kiadásban a kezelési házirend először `LOCAL_ONLY` alkalmazza, majd `403 STORE_EDITION_DISABLED` adja vissza a korlátozott útvonalakhoz. Minden metódust blokkol `/api/services` alatti beágyazott szolgáltatáskezelőknél, beleértve az állapot- és modellolvasást, valamint a CLIProxyAPI frissítési keresést `/api/version-manager/check-update` alatt. Ezenkívül blokkolja a mutációkat `/api/local` (helyi szolgáltatásindítók), `/api/vnc-session`, `/api/system/version` (műszerfali frissítések) és `/api/plugins/marketplace/install` alatt, a korlátozott MITM, forgalomellenőrzés, alagút bináris és verziókezelő műveletek mellett. Az engedélyezési folyamat közvetlenül válaszol CORS elővizsgálatokra. A beépített `eval_code` és `execute_command` képességek érvényesítik a kiadási korlátozást, mielőtt meghívnák a sandbox futót.
 
 ## Szintek
 
@@ -47,6 +49,7 @@ Ezek az útvonalak gyermekfolyamatokat hoznak létre, vagy futásidejű kódot h
 | `/api/jobs`, `/api/jobs/`                                                                                | A Job Runner Control — ütemezett gazdagépoldali munkát hajt végre                                   |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` hitelek importálása előtt                                           |
 | `/api/oauth/kiro/auto-import`                                                                            | Beolvassa Kiro CLI hitelesítő fájlokat a gazdagépről                                                |
+| `/api/oauth/cliproxy-import`                                                                             | Beolvassa CLIProxyAPI auth fájlokat a gazdagépről, és kapcsolatként importálja azokat               |
 | `/api/skills/collect/`                                                                                   | Készséggyűjtés — detects/installs helyi szerszámok                                                  |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Képességkezelő regisztráció + végrehajtás — elérése a sandbox konténer spawn (GHSA-jx89)            |
 | `/api/discovery/`                                                                                        | Helyi network/provider felfedező szondák                                                            |
@@ -65,26 +68,52 @@ Ezek az útvonalak gyermekfolyamatokat hoznak létre, vagy futásidejű kódot h
 
 A LOCAL_ONLY MAY útvonalak részhalmaza akkor és csak akkor érhető el nem visszahurkolásból, ha a kérés olyan `Authorization: Bearer <api-key>` tartalmaz, amelynek metaadatai tartalmazzák a `manage` hatókört (vagy `admin`). A carve-out kifejezetten útvonalonként kapuzott `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` keresztül, így minden új LOCAL_ONLY útvonal alapértelmezett értéke szigorú visszacsatolás marad. A nem hitelesített kéréseket és a nem kezelési kulcsokkal rendelkező kéréseket `403 LOCAL_ONLY` továbbra is elutasítja.
 
-Ma az egyetlen kikerülhető előtag `/api/mcp/`. `/api/cli-tools/runtime/` és `/api/services/` szándékosan ki vannak zárva, mert tetszőleges részfolyamatokat hozhatnak létre (`npm install`, `node`), amely pontosan az a CVE osztály, amelyet a LOCAL_ONLY szint meg kell akadályoznia.
+Az alapértelmezett kihagyható előtagok `/api/mcp/` és `/api/resilience/connections`. A második a csak olvasható JSON amely semmit sem hoz létre; szerepel a listán, így a Resilience > Connections egy távoli irányítópultra (felügyelt példány, alagút, fordított proxy) töltődik be egy hitelesített irányítópult-munkamenethez vagy egy `manage` billentyűhöz, míg a névtelen távoli hívó továbbra is megkapja `403 LOCAL_ONLY` — akkor is, ha `requireLogin=false`. A saját listát eltároló telepítés megtartja ezt a listát. `/api/cli-tools/runtime/` és `/api/services/` szándékosan ki vannak zárva, mert tetszőleges részfolyamatokat (`npm install`, `node`) hozhatnak létre, ami pontosan az a CVE osztály, amelyet a LOCAL_ONLY réteg meg kell akadályoznia.
 
-**#7895 — `mcp:connect` szűk hatókör:** a `/api/mcp/` carve-out ALSO elfogad egy Bearer kulcsot, amely a keskeny `mcp:connect` hatókört (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) tartalmazza, a `src/server/authz/policies/management.ts` `hasMcpConnectOrManageScope()` -n keresztül ellenőrizve. Ez `/api/mcp/` ONLY — hatókörbe tartozik, `mcp:connect` nem ad semmit semmilyen más kezelési útvonalon (beleértve az összes többi LOCAL_ONLY bypass előtagot is, ha valaha is hozzáadásra kerül), és szándékosan ki van zárva `MANAGEMENT_API_KEY_SCOPES`-ból. A `manage`/`admin` tartó kulcs továbbra is pontosan úgy adja át a kivágást, mint korábban; `mcp:connect` alacsonyabb jogosultságokkal rendelkező alternatíva a távoli, csak MCP-t használó hívók számára, akiknek nincs szükségük széles körű felügyeleti hozzáférésre.
+#### Az olvasási módszer alóli mentesség
 
-| Kér                                                 | Útvonal                    | Eredmény                    |
-| --------------------------------------------------- | -------------------------- | --------------------------- |
-| Non loopback, nincs hordozó                         | `/api/mcp/*`               | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer `manage` távcsővel             | `/api/mcp/*`               | Engedélyezze                |
-| Non-loopback, Bearer `mcp:connect` távcsővel        | `/api/mcp/*`               | Engedélyezze                |
-| Non-loopback, hordozó `manage`/`mcp:connect` nélkül | `/api/mcp/*`               | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer `mcp:connect` távcsővel        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer `manage` távcsővel             | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY              |
-| Loopback, any/no Bearer                             | bármilyen LOCAL_ONLY       | Engedélyezés (kapu áthalad) |
+Néhány LOCAL_ONLY útvonal csak `GET`/`HEAD`/`OPTIONS` esetén mentesül, pontos elérési út (`LOCAL_ONLY_API_GET_EXEMPTIONS`) szerint: az olvasás nem hajt végre spawn-ot, az írási módszerek igen. `GET /api/skills/executions` egyike ezeknek — tárolt végrehajtási sorokat sorol fel (két SQLite olvasás), így a Skills > Executions egy távoli irányítópultra töltődik be, míg `POST /api/skills/executions`, amely egy képességet futtat és eléri a sandbox konténer spawnját, csak visszacsatolásos marad. A mentesített olvasás a MANAGEMENT szintre esik.
+
+**#7895 — `mcp:connect` szűk hatókör:** a `/api/mcp/` carve-out ALSO elfogad egy Bearer kulcsot, amely a keskeny `mcp:connect` hatókört (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) tartalmazza, a `src/server/authz/policies/management.ts` `hasMcpConnectOrManageScope()` -n keresztül ellenőrizve. Ez a MCP szállítási útvonalakra vonatkozik: ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` a szabályzatban) — minden más `/api/mcp/*` útvonalhoz, beleértve `/api/mcp/restart`, `manage`/`admin` kell. `mcp:connect` nem ad semmit más kezelési útvonalon (beleértve az összes többi LOCAL_ONLY bypass előtagot is, ha valaha is hozzáadásra kerül), és szándékosan ki van zárva `MANAGEMENT_API_KEY_SCOPES`-ból. A `manage`/`admin` kulcstartó továbbra is pontosan úgy megy át a kivágáson, mint korábban; `mcp:connect` alacsonyabb jogosultságokkal rendelkező alternatíva a távoli, csak MCP-t használó hívók számára, akiknek nincs szükségük széles körű felügyeleti hozzáférésre.
+
+| Kér                                                 | Útvonal                              | Eredmény                    |
+| --------------------------------------------------- | ------------------------------------ | --------------------------- |
+| Non loopback, nincs hordozó                         | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer `manage` távcsővel             | `/api/mcp/*`                         | Engedélyezze                |
+| Non-loopback, Bearer `mcp:connect` távcsővel        | `/api/mcp/{stream,sse,status,tools}` | Engedélyezze                |
+| Non-loopback, Bearer `mcp:connect` távcsővel        | egyéb `/api/mcp/*` (pl. `restart`)   | 403 LOCAL_ONLY              |
+| Non-loopback, hordozó `manage`/`mcp:connect` nélkül | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer `mcp:connect` távcsővel        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer `manage` távcsővel             | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
+| Loopback, any/no Bearer                             | bármilyen LOCAL_ONLY                 | Engedélyezés (kapu áthalad) |
 
 #### Üzemeltetői útmutató és auditálás
 
 Ha OmniRoute egy fordított proxy vagy alagút mögött futtatja (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), a visszacsatolási ellenőrzés továbbra is védi a spawn-képes útvonalakat — felett, ha a kérést, amelynek ügyfélcíme nem loopback, `403 LOCAL_ONLY` elutasítja.** mielőtt lefutna az aut** , tehát a kiszivárgott JWT nem tud elérni spawn-t. Két kezelői felelősség marad:
 
 - **Ne "javítsa meg" a 403-at úgy, hogy a kliens IP visszahurkolja.** `X-Forwarded-For: 127.0.0.1` beállítása, vagy egy proxy, amely átírja a forráscímet loopback-re, pontosan azt a RCE osztályt nyitja meg újra, amelyet ez a réteg bezár. Tedd közzé a dashboard/API a proxy — keresztül, soha ne a spawn-képes útvonalakat.
-- **A kezelési hatókör megkerülése minimális legyen.** Csak `/api/mcp/` kikerülhető, és csak `manage` -scoped API kulccsal. A `SPAWN_CAPABLE_PREFIXES` soha nem adható hozzá a bypass listához — a zod séma elutasítja, `isLocalOnlyBypassableByManageScope` pedig letagadja futás közben (defence-in-depth), amit a műszerfal a "nem lehet megkerülhetővé tenni" alatt ért. Ugyanez a tiltólista tartalmaz néhány LOCAL_ONLY útvonalat is, amelyek nem jönnek létre, de soha nem lehetnek távolról elérhetőek: — `/api/oauth/kiro/auto-import` (olvassa a host-local Kiro hitelesítő fájlokat), `/api/discovery/` és `/api/issue-agent/`. A futásidejű pillanatkép-betöltő szintén kidobja az ilyen bejegyzéseket a tárolt beállítások sorából, és a régi JSON import (`/api/settings/import-json`) soha nem írja ki a bypass kulcsokat. Minden `LOCAL_ONLY_API_PREFIXES` bejegyzésnek szerepelnie kell a tiltólistán, vagy át kell tekinteni, mint kikerülhető (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). A dinamikus szegmensű és statikus útvonalú spawn-képes útvonalakat `/api/providers/` alatt (pl. `/login`, `/refresh-cursor`) a `src/shared/constants/spawnCapablePrefixes.ts` regex alapú `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` kísérője fedi le, nem pedig a lapos `SPAWN_CAPABLE_PREFIXES` tömb — a lapos tömbnek le kell fednie a teljes `/api/providers/` útvonal előtagot, egy távoli t jogszerűen használja CRUD szolgáltatóhoz.
+- **A manage-hatókör megkerülését tartsd minimális szinten.** Alapértelmezés szerint csak az
+  `/api/mcp/` és a csak olvasható `/api/resilience/connections` kerülhetők meg, és csak
+  `manage` hatókörű API-kulccsal vagy hitelesített dashboard-munkamenettel. A
+  `SPAWN_CAPABLE_PREFIXES` elemei soha nem adhatók hozzá a megkerülési listához — a zod
+  séma elutasítja őket, az `isLocalOnlyBypassableByManageScope` pedig futásidőben is tiltja
+  őket (mélységi védelem), ezt jelenti a dashboardon a „nem tehető megkerülhetővé”
+  kifejezés. Ugyanez a tiltólista néhány olyan LOCAL_ONLY útvonalat is tartalmaz, amelyek
+  ugyan nem indítanak folyamatot, de távolról szintén soha nem lehetnek elérhetők —
+  `/api/oauth/kiro/auto-import` (a gép helyi Kiro hitelesítési fájljait olvassa), `/api/oauth/cliproxy-import` (a gépen lévő CLIProxyAPI hitelesítési könyvtárat olvassa), `/api/discovery/` és `/api/issue-agent/`. A futásidejű pillanatkép-betöltő a tárolt
+  beállítássorból is eltávolítja az ilyen bejegyzéseket, a régi JSON-import
+  (`/api/settings/import-json`) pedig soha nem írja be a megkerülési kulcsokat. Minden
+  `LOCAL_ONLY_API_PREFIXES` bejegyzésnek vagy a tiltólistán kell szerepelnie, vagy
+  felülvizsgálat után megkerülésre jogosultnak kell lennie
+  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Az
+  `/api/providers/` alatti dinamikus szegmensű és statikus útvonalú spawn-képes útvonalakat
+  (például `/login`, `/refresh-cursor`) a
+  `src/shared/constants/spawnCapablePrefixes.ts` fájlban található, reguláris kifejezésen
+  alapuló `SPAWN_CAPABLE_PATTERNS` /
+  `SPAWN_CAPABLE_PATTERN_ANCESTORS` kiegészítő kezeli, nem pedig az egyszerű
+  `SPAWN_CAPABLE_PREFIXES` tömb — az egyszerű tömbnek a teljes `/api/providers/`
+  előtagot le kellene fednie ahhoz, hogy ezeket elkapja, ami túlságosan kibővítené azt az
+  útvonalfát, amelyet a távoli dashboardok jogszerűen használnak a szolgáltatói CRUD-műveletekhez.
 
 **Hozzáférés ellenőrzése** — annak ellenőrzésére, hogy a gépen kívüli gép nem éri el ezeket az útvonalakat:
 
@@ -94,16 +123,18 @@ Ha OmniRoute egy fordított proxy vagy alagút mögött futtatja (nginx, Caddy, 
 
 #### Távolról elérhető útvonalak hívóhelyi szondakapuval
 
-Egyes útvonalaknak elérhetőnek kell maradniuk egy távoli irányítópultról, de futtassanak egy gazdagépoldali vizsgálót (`which <binary>`, `<binary> --version`, `tailscale status --json`) a helyi hívók számára. Nem LOCAL_ONLY a `GET`; ehelyett a kezelő `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) paranccsal olvassa be a megbízható peer verdiktet, és csak `loopback` / `lan` hívók számára futtatja a vizsgálatot. A `remote` hívó ugyanazt a válaszformát kapja, amely nem spawning forrásokból épül fel (fenntartott állapot, beállítások, fs ellenőrzések), `probed: false` jelzéssel.
+Egyes útvonalaknak elérhetőnek kell maradniuk egy távoli irányítópultról, de futtassanak egy gazdagépoldali vizsgálót (`which <binary>`, `<binary> --version`, `tailscale status --json`) a helyi hívók számára. Nem LOCAL_ONLY a `GET`; ehelyett a kezelő `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) paranccsal olvassa be a megbízható peer verdiktet, és csak `loopback` / `lan` hívók esetében futtatja a próbát. A `remote` hívó ugyanazt a válaszformát kapja, amely nem spawning forrásokból épül fel (fenntartott állapot, beállítások, fs ellenőrzések), `probed: false` jelzéssel.
 
-| Útvonal                                                          | A szonda kimaradt a távoli hívóknál                                   |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI futásidejű próba (`allowLocalRuntimeProbe`) és CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` és a python `--version` próbák                       |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`     |
-| `GET /api/tunnels/cloudflared` (GET-mentes a LOCAL_ONLY től)     | `which cloudflared` PATH keresés                                      |
+| Útvonal                                                          | A szonda kimaradt a távoli hívóknál                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI futásidejű próba (`allowLocalRuntimeProbe`) és CLI-fallback spawn     |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalógus felfedezése; egy távoli hívó 403-at kap             |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generáció; a távoli hívó minden munka előtt megkapja a 403-at |
+| `GET /api/headroom/status`                                       | `which headroom` és a python `--version` próbák                           |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`         |
+| `GET /api/tunnels/cloudflared` (GET-mentes a LOCAL_ONLY től)     | `which cloudflared` PATH keresés                                          |
 
-Az új olvasási útvonal, amely a gazdagépet vizsgálja, ugyanazt a mintát követi, vagy egyenesen LOCAL_ONLY besorolású.
+Egy új olvasási útvonal, amely a gazdagépet vizsgálja, ugyanazt a mintát követi, vagy egyenesen LOCAL_ONLY besorolású.
 
 ### 2. szint — ALWAYS_PROTECTED
 
@@ -152,88 +183,90 @@ Minden egyéb kezelési útvonal. Hitelesítés szükséges, hacsak nincs konfig
 ```
 managementPolicy.evaluate(ctx)
   1. isLocalOnlyPath(path)?
-     → loopback                                  → továbblépés
-     → nem loopback, manage hatókörű Bearer
-        ÉS isLocalOnlyBypassableByManageScope    → engedélyezés (management_key)
-     → egyébként                                 → elutasítás: 403 LOCAL_ONLY
+     → loopback                                  → fall through
+     → non-loopback, manage-scope Bearer
+        AND isLocalOnlyBypassableByManageScope   → allow (management_key)
+     → otherwise                                  → reject 403 LOCAL_ONLY
   2. isInternalModelSyncRequest(ctx)?
-     → engedélyezés (system)
+     → allow (system)
   3. hasValidCliToken(headers)?
-     → engedélyezés (cli) [loopback + timingSafeEqual HMAC-ellenőrzés]
-  4. isAlwaysProtectedPath(path) vagy requireLogin=true?
+     → allow (cli) [loopback + timingSafeEqual HMAC check]
+  4. isAlwaysProtectedPath(path) or requireLogin=true?
      → isDashboardSessionAuthenticated?
-        → engedélyezés (dashboard_session)
-     → manage hatókörű Bearer egy nem megkerülhető útvonalon?
-        → engedélyezés (management_key)
-     → elutasítás: 401/403
+        → allow (dashboard_session)
+     → manage-scope Bearer on a non-bypassable path?
+        → allow (management_key)
+     → reject 401/403
   5. requireLogin=false?
-     → engedélyezés (anonymous)
+     → allow (anonymous)
 ```
 
-Az 1. lépés manage hatókörű ága az egyetlen hitelesített út, amely teljesíthet egy
-LOCAL_ONLY útvonalat; az auth-backend meghibásodási módja 503-at ad vissza (nem 403-at), így egy
-lejárt DB nem minősül vissza észrevétlenül „elutasításra”.
+Az 1. lépés manage hatókörű ága az egyetlen hitelesített út, amely teljesítheti egy
+LOCAL_ONLY útvonal követelményeit; az auth-backend meghibásodási módja 503-as választ ad vissza (nem 403-ast), így egy
+lejárt adatbázis nem minősíti vissza észrevétlenül az eredményt „elutasításra”.
 
-## Új spawn-képes útvonal hozzáadása
+## Új, folyamatindításra képes útvonal hozzáadása
 
-1. Adja hozzá a `LOCAL_ONLY_API_PREFIXES` elérési út előtagját `src/server/authz/routeGuard.ts` ben
-2. Adjon hozzá egy tesztet `tests/unit/authz/routeGuard.test.ts` ban, amely azt állítja, hogy `isLocalOnlyPath()` igazat ad vissza az új előtaghoz
-3. **Soha ne hagyja ki ezt a lépést** — lásd Kemény szabály #15 in `CLAUDE.md`
-4. Döntse el: ez a ALSO útvonal a `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` tartozik? Az alapértelmezett válasz** nem** . Csak akkor iratkozzon fel, ha az útvonal biztonságosan elérhető a kezelési hatókör birtokosának (azaz NOT tetszőleges, felhasználó által vezérelt kódot hoz létre).
+1. Adja hozzá az útvonalprefixet a `LOCAL_ONLY_API_PREFIXES` listához a
+   `src/server/authz/routeGuard.ts` fájlban
+2. Adjon hozzá egy tesztet a `tests/unit/authz/routeGuard.test.ts` fájlban, amely ellenőrzi, hogy az
+   `isLocalOnlyPath()` igaz értéket ad vissza az új prefixre
+3. **Soha ne hagyja ki ezt a lépést** — lásd a szigorú szabály #15-öt a `CLAUDE.md` fájlban
+4. Döntse el: ennek az útvonalnak a `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` listában IS szerepelnie kell?
+   Az alapértelmezett válasz **nem**. Csak akkor engedélyezze kifejezetten, ha az útvonal biztonságosan elérhetővé tehető egy
+   manage hatókör birtokosa számára (azaz NEM indít tetszőleges, felhasználó által vezérelt kódot).
 
 ## Manage hatókörrel megkerülhető útvonal hozzáadása
 
-1. Győződjön meg arról, hogy az útvonal nem hajt végre felhasználó által megadott kódot vagy parancsokat. Ha
+1. Ellenőrizze, hogy az útvonal nem hajt végre felhasználó által megadott kódot vagy parancsokat. Ha
    mégis, álljon meg — ez a kivétel nem megfelelő eszköz erre.
-2. Fűzze hozzá az előtagot a `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` értékhez ebben:
-   `src/server/authz/routeGuard.ts`
-3. Adjon hozzá lefedettséget a `tests/unit/authz/management-policy.test.ts` fájlban mind a négy
-   kéréstípushoz: nincs Bearer (403), manage Bearer (engedélyezés), nem manage Bearer
-   (403), valamint az előtagonkénti regressziós teszthez, amely biztosítja, hogy a `/api/cli-tools/runtime/*`
-   még manage Bearer használata esetén is kizárólag loopback maradjon.
+2. Fűzze hozzá a prefixet a `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` listához a
+   `src/server/authz/routeGuard.ts` fájlban
+3. Adjon hozzá tesztlefedettséget a `tests/unit/authz/management-policy.test.ts` fájlban mind a négy
+   kérésváltozathoz: nincs Bearer (403), manage Bearer (engedélyezés), nem manage Bearer
+   (403), valamint a prefixenkénti regressziós teszthez, amely biztosítja, hogy a `/api/cli-tools/runtime/*`
+   még manage Bearer esetén is szigorúan csak loopbackről legyen elérhető.
 
 ## Fájlok
 
-| Fájl                                         | Cél                                      |
-| -------------------------------------------- | ---------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstansok és segédfüggvények            |
-| `src/server/authz/policies/management.ts`    | Kiértékelési logika                      |
-| `tests/unit/authz/routeGuard.test.ts`        | Egységtesztek a szintsegéd-függvényekhez |
-| `tests/unit/authz/management-policy.test.ts` | Egységtesztek az evaluate() számára      |
+| Fájl                                         | Rendeltetés                   |
+| -------------------------------------------- | ----------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstansok és segédfüggvények |
+| `src/server/authz/policies/management.ts`    | Kiértékelési logika           |
+| `tests/unit/authz/routeGuard.test.ts`        | A szintsegédek egységtesztjei |
+| `tests/unit/authz/management-policy.test.ts` | Az evaluate() egységtesztjei  |
 
-## Biztonsági szintek dokumentálása az OpenAPI-ban
+## A biztonsági szintek dokumentálása a OpenAPI
 
-Amikor új útvonalat ad hozzá a `docs/openapi.yaml` fájlhoz, alkalmazza a megfelelő
-gyártóspecifikus kiterjesztést, ha az útvonalat a `routeGuard.ts` osztályozza:
+Amikor új útvonalat ad hozzá `docs/openapi.yaml` hoz, alkalmazza a megfelelő szállító-kiterjesztést, ha az útvonalat `routeGuard.ts` osztályozza:
 
-| routeGuard.ts-osztályozás                  | YAML-annotáció              | Kikényszerítés                                                |
-| ------------------------------------------ | --------------------------- | ------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`     | Nem loopback esetén feltétel nélkül blokkolva                 |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`  | Hitelesítés szükséges még `requireLogin=false` esetén is      |
-| Belső admin-/hibakeresési útvonal          | `x-internal: true`          | Alapértelmezés szerint rejtve a /dashboard/api-endpoints elől |
-| Nincs (nyilvános / szabványos hitelesítés) | (nincs szükség annotációra) | Szabványos, `requireLogin` által vezérelt hozzáférés          |
+| routeGuard.ts besorolás                | YAML annotáció                  | Végrehajtás                                                                    |
+| -------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`              | `x-loopback-only: true`         | A helyi szint vonatkozik, kivéve, ha mentesül                                  |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`        | egy sem a mentesített műveleten | A biztonságos módszerek (GET/HEAD/OPTIONS) elérhetők maradnak ezeken az utakon |
+| `ALWAYS_PROTECTED_API_PATHS`           | `x-always-protected: true`      | `requireLogin=false` esetén is hitelesítés szükséges                           |
+| Belső admin/debug útvonal              | `x-internal: true`              | Alapértelmezés szerint elrejtve a /dashboard/api-endpointsból                  |
+| Nincs (nyilvános / normál hitelesítés) | (nem szükséges kommentár)       | Normál `requireLogin` -controlled hozzáférés                                   |
 
-### Ellenőrzés
+### Érvényesítés
 
-Két szkript kényszeríti ki a YAML-annotációk és a `routeGuard.ts` közötti konzisztenciát:
+Két szkript biztosítja a konzisztenciát YAML megjegyzések és `routeGuard.ts` között:
 
-- `scripts/check/check-openapi-coverage.mjs` — sikertelen, ha a lefedettség < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — sikertelen, ha az `x-loopback-only` vagy
-  `x-always-protected` annotációk eltérnek a fordítási idejű konstansoktól
+- `scripts/check/check-openapi-coverage.mjs` — sikertelen, ha < lefedettség 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — sikertelen, ha `x-loopback-only` vagy `x-always-protected` megjegyzések eltérnek a fordítási idő állandóitól
 
-Mindkét szkript lefut a pre-commit hookban és a CI-ban.
+Mindkét szkript fut a véglegesítés előtti hook-ban és CI ban.
 
-### Hamis pozitív találatokra vonatkozó szabály
+### Hamis pozitív szabály
 
-Ha az `x-always-protected` vagy az `x-loopback-only` annotáció olyan útvonalon szerepel, amely NINCS benne
-a `routeGuard.ts` konstansában, a lefedettségi szkript sikertelen lesz. A megoldás mindig az, hogy a
-YAML-t hozzá kell igazítani ahhoz, amit a `routeGuard.ts` ténylegesen kikényszerít — nem pedig útvonalakat hozzáadni a `routeGuard.ts`
-fájlhoz a kikényszerítési logika megvalósítása nélkül.
+A `LOCAL_ONLY_API_GET_EXEMPTIONS` -ban felsorolt útvonalak nem tartalmazhatnak `x-loopback-only` a biztonságos módszerrel végzett műveleteknél: a futási idő szándékosan elérhetővé teszi őket (egy alagút által kiszolgált műszerfal lekérdezi őket), így a kommentár túlkövetelné. Az ellenőrző is ezt az irányt érvényesíti.
+
+Ha `x-always-protected` vagy `x-loopback-only` olyan útvonalon van feljegyezve, amely NOT a `routeGuard.ts` konstansban, akkor a lefedettségi szkript meghiúsul. A javítás mindig az, hogy igazítsa a YAML ahhoz, amit `routeGuard.ts` ténylegesen kényszerít — és ne adjon hozzá útvonalakat `routeGuard.ts` hoz anélkül, hogy a végrehajtási logikát is végrehajtaná.
 
 ---
 
 ## Lásd még
 
-- `docs/security/CLI_TOKEN.md` — CLI gépazonosító token
+- `docs/security/CLI_TOKEN.md` — CLI-gépidő-token
 - `docs/architecture/AUTHZ_GUIDE.md` — teljes engedélyezési folyamat
-- `docs/frameworks/MCP-SERVER.md` — MCP-szerver transzportjai és hatókörei
+- `docs/frameworks/MCP-SERVER.md` — MCP-szerverátvitelek és hatókörök

@@ -221,8 +221,16 @@ export function aggregateLedger(
 export const SEARCH_LEDGER_SERVICE_TIER = "search";
 
 /**
- * Total web-search spend for an api key since an ISO timestamp, failed calls
- * included (a provider that reports a cost on an error status still charged).
+ * `service_tier` marker on rerank ledger rows. Per-key USD limits read rerank
+ * spend here, while its usage_history snapshot serves analytics. Speech,
+ * transcription and image costs are counted from usage_history for key limits.
+ */
+export const MODAL_LEDGER_SERVICE_TIER = "modal";
+
+/**
+ * Total web-search and modal (rerank) spend for an api key since an ISO
+ * timestamp, failed calls included (a provider that reports a cost on an error status still
+ * charged).
  */
 export function sumSearchLedgerSpendSince(apiKeyId: string, sinceIso: string): number {
   if (!apiKeyId) return 0;
@@ -230,22 +238,23 @@ export function sumSearchLedgerSpendSince(apiKeyId: string, sinceIso: string): n
     .prepare(
       `SELECT COALESCE(SUM(amount_usd), 0) AS amount_usd
        FROM request_cost_ledger
-       WHERE api_key_id = ? AND timestamp >= ? AND service_tier = ?`
+       WHERE api_key_id = ? AND timestamp >= ? AND service_tier IN (?, ?)`
     )
-    .get(apiKeyId, sinceIso, SEARCH_LEDGER_SERVICE_TIER);
+    .get(apiKeyId, sinceIso, SEARCH_LEDGER_SERVICE_TIER, MODAL_LEDGER_SERVICE_TIER);
   return getAggRow(row).amountUsd;
 }
 
-/** Oldest search-ledger spend in the window, or null when there is none. */
+/** Oldest search or modal ledger spend in the window, or null when there is none. */
 export function getOldestSearchLedgerSpendSince(apiKeyId: string, sinceIso: string): string | null {
   if (!apiKeyId) return null;
   const row = getDbInstance()
     .prepare(
       `SELECT MIN(timestamp) AS oldest
        FROM request_cost_ledger
-       WHERE api_key_id = ? AND timestamp >= ? AND service_tier = ?`
+       WHERE api_key_id = ? AND timestamp >= ? AND service_tier IN (?, ?)`
     )
-    .get(apiKeyId, sinceIso, SEARCH_LEDGER_SERVICE_TIER) as { oldest?: unknown } | undefined;
+    .get(apiKeyId, sinceIso, SEARCH_LEDGER_SERVICE_TIER, MODAL_LEDGER_SERVICE_TIER) as
+    { oldest?: unknown } | undefined;
   return typeof row?.oldest === "string" && row.oldest ? row.oldest : null;
 }
 
@@ -305,6 +314,29 @@ export function aggregateLedgerThisMonth(apiKeyId: string, nowIso?: string): Led
   const now = nowIso ? new Date(nowIso) : new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   return aggregateLedger(apiKeyId, monthStart, { successOnly: true, includeEvidence: false });
+}
+
+/** Successful spend of one key since `sinceIso` (same filter as the monthly aggregate). */
+export function sumLedgerSince(apiKeyId: string, sinceIso: string): number {
+  return aggregateLedger(apiKeyId, sinceIso, { successOnly: true, includeEvidence: false })
+    .amountUsd;
+}
+
+/**
+ * Successful spend of one key from `sinceIso` up to and including `untilIso`. Budget counter
+ * seeding reads the ledger while requests keep running, so it stops at the moment the seed
+ * started: later spend reaches the counter through its own writes and must not be counted twice.
+ */
+export function sumLedgerBetween(apiKeyId: string, sinceIso: string, untilIso: string): number {
+  if (!apiKeyId) return 0;
+  const row = getDbInstance()
+    .prepare(
+      `SELECT COALESCE(SUM(amount_usd), 0) AS amount_usd
+       FROM request_cost_ledger
+       WHERE api_key_id = ? AND timestamp >= ? AND timestamp <= ? AND success = 1`
+    )
+    .get(apiKeyId, sinceIso, untilIso) as { amount_usd?: number } | undefined;
+  return Number(row?.amount_usd ?? 0);
 }
 
 /**

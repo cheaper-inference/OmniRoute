@@ -19,6 +19,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = "test-refresh-guard-secret";
 
 const core = await import("../../src/lib/db/core.ts");
+const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
@@ -38,12 +39,14 @@ const REFUSAL_BODY = JSON.stringify({
 const AUTH_BODY = JSON.stringify({ error: { message: "invalid api key", type: "auth_error" } });
 const noopLog = { debug() {}, info() {}, warn() {}, error() {} };
 
-test.after(() => {
+test.after(async () => {
   globalThis.fetch = originalFetch;
   clearAllModelLockouts();
   clearOpencodeFreeTierSkips();
+  // Fire-and-forget call-log saves must settle before the DB closes and DATA_DIR is removed.
+  await callLogs.closeCallLogSaves(10_000);
   core.resetDbInstance();
-  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 // #14313: a free-tier refusal on noauth records a short TTL skip; drop it so later
@@ -85,14 +88,14 @@ async function refreshAttemptsFor({ provider, model, credentials, status, body }
 
 test("a request-scoped refusal on the no-auth connection starts no refresh", async () => {
   const credentials = await auth.getProviderCredentials(
-    "uncloseai",
+    "cloudflare-playground",
     null,
     null,
     "Lorbus/Qwen3.6-27B-int4-AutoRound"
   );
   assert.equal(credentials?.connectionId, "noauth");
   const attempts = await refreshAttemptsFor({
-    provider: "uncloseai",
+    provider: "cloudflare-playground",
     model: "Lorbus/Qwen3.6-27B-int4-AutoRound",
     credentials,
     status: 403,
@@ -103,14 +106,14 @@ test("a request-scoped refusal on the no-auth connection starts no refresh", asy
 
 test("a plain 401 on the no-auth connection starts no refresh (nothing to refresh)", async () => {
   const credentials = await auth.getProviderCredentials(
-    "uncloseai",
+    "cloudflare-playground",
     null,
     null,
     "Lorbus/Qwen3.6-27B-int4-AutoRound"
   );
   assert.equal(credentials?.connectionId, "noauth");
   const attempts = await refreshAttemptsFor({
-    provider: "uncloseai",
+    provider: "cloudflare-playground",
     model: "Lorbus/Qwen3.6-27B-int4-AutoRound",
     credentials,
     status: 401,

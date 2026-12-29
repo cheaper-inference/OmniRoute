@@ -1,0 +1,1 @@
+- **feat(docker):** new optional `APK_PROXY` build-arg routes the four build steps that only install apk packages (base packages, optional FFmpeg, git and SSH, Docker client) through a proxy; unset (the default) installs directly, as before. The web and Bun images are not covered ([#24190](https://github.com/cheaper-inference/OmniRoute/pull/24190)) — thanks @jjxyxsjr

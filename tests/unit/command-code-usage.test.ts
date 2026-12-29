@@ -5,7 +5,7 @@
  * monthly credits + 5h/weekly rolling windows (Bearer /alpha APIs).
  */
 
-import { describe, it, afterEach } from "node:test";
+import { describe, it, afterEach, after } from "node:test";
 import assert from "node:assert/strict";
 
 const { __testing, USAGE_FETCHER_PROVIDERS, getUsageForProvider } =
@@ -14,6 +14,11 @@ const { USAGE_SUPPORTED_PROVIDERS } = await import("../../src/shared/constants/p
 const { isSupportedUsageConnection } = await import("../../src/lib/usage/providerLimits.ts");
 const { convertUsageToQuotaInfo } = await import("../../open-sse/services/genericQuotaFetcher.ts");
 const { getCommandCodeUsage } = __testing;
+
+after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
 
 const originalFetch = globalThis.fetch;
 
@@ -154,10 +159,11 @@ describe("Command Code usage dispatch", () => {
 
     const remainingCredits = 34.9522404823 + 0.0446690956;
     assert.ok(Math.abs((r.quotas!.credits!.remaining ?? 0) - remainingCredits) < 1e-9);
-    assert.equal(r.quotas!.credits!.used, USAGE_SUMMARY.totalCost);
-    assert.ok(
-      Math.abs(r.quotas!.credits!.total - (USAGE_SUMMARY.totalCost + remainingCredits)) < 1e-9
-    );
+    // individual-goat has a known 70-credit cap: used follows from the monthly
+    // pool left under the cap (the summary spend can lag the credit pools), and
+    // the purchased credits extend the total without counting as monthly usage.
+    assert.ok(Math.abs(r.quotas!.credits!.used - (70 - 34.9522404823)) < 1e-9);
+    assert.ok(Math.abs(r.quotas!.credits!.total - (70 + 0.0446690956)) < 1e-9);
     assert.equal(r.quotas!.credits!.resetAt, "2026-09-05T22:27:41.000Z");
     assert.equal(r.quotas!.credits!.currency, "USD");
   });
@@ -199,6 +205,23 @@ describe("Command Code usage dispatch", () => {
 
     const r = (await getCommandCodeUsage("bad-key")) as { message?: string; quotas?: unknown };
     assert.ok(r.message && !r.quotas);
+  });
+
+  it("uses monthly spend when the total cost is invalid and the plan is unknown", async () => {
+    installMockFetch({
+      "/alpha/whoami": () => jsonResponse(WHOAMI_PERSONAL),
+      "/alpha/billing/credits": () =>
+        jsonResponse({ credits: { monthlyCredits: 5, freeCredits: 2 } }),
+      "/alpha/billing/subscriptions": () => jsonResponse({ data: { planId: "unknown-plan" } }),
+      "/alpha/usage/summary": () => jsonResponse({ totalCost: -1, totalMonthlyCredits: 3 }),
+    });
+
+    const result = await getCommandCodeUsage("cc-key");
+    const credits = result.quotas?.credits;
+    assert.ok(credits);
+    assert.equal(credits.used, 3);
+    assert.equal(credits.total, 10);
+    assert.equal(credits.remainingPercentage, 70);
   });
 
   it("getCommandCodeUsage soft-fails when subscription/summary unavailable", async () => {

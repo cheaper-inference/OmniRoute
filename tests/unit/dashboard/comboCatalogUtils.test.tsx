@@ -138,6 +138,29 @@ describe("flattenCombos", () => {
     expect(row.models).toEqual([{ model: "inner", kind: "combo-ref", label: "Inner fallback" }]);
   });
 
+  it("keeps valid rows and steps in source order when the payload mixes shapes", () => {
+    const rows = flattenCombos([
+      null,
+      {
+        name: "first",
+        models: [
+          "alpha",
+          { kind: "combo-ref", comboName: 17 },
+          null,
+          { model: "beta", weight: 0 },
+          ["gamma"],
+        ],
+      },
+      { name: 42, models: ["ignored"] },
+      { name: "second", models: { model: "not a list" } },
+    ]);
+    expect(rows.map((row) => row.name)).toEqual(["first", "second"]);
+    expect(rows.map((row) => row.memberCount)).toEqual([2, 0]);
+    expect(rows[0].models.map((step) => step.model)).toEqual(["alpha", "beta"]);
+    expect(rows[0].models[1].weight).toBe(0);
+    expect(rows[1].models).toEqual([]);
+  });
+
   it("handles empty or invalid inputs", () => {
     expect(flattenCombos(null)).toEqual([]);
     expect(flattenCombos(undefined)).toEqual([]);

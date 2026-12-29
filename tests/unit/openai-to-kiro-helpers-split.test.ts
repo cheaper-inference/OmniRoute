@@ -42,3 +42,39 @@ test("normalizeKiroToolSchema strips empty required arrays and additionalPropert
   assert.equal("additionalProperties" in out, false);
   assert.deepEqual(out.properties, { a: { type: "string" } });
 });
+
+test("Kiro normalizes nested schemas without treating property names as keywords", async () => {
+  const { normalizeKiroToolSchema } =
+    await import("../../open-sse/translator/request/openai-to-kiro/messageHelpers.ts");
+  const child = { required: [], additionalProperties: false, type: "string" };
+  assert.deepEqual(
+    normalizeKiroToolSchema({
+      properties: { required: child, additionalProperties: child },
+      anyOf: [child, false, null, [child]],
+    }),
+    {
+      properties: { required: { type: "string" }, additionalProperties: { type: "string" } },
+      anyOf: [{ type: "string" }, false, null, [child]],
+    }
+  );
+});
+
+test("Kiro skips empty and circular blocks while preserving tool output order", async () => {
+  const { serializeToolResultContent } =
+    await import("../../open-sse/translator/request/openai-to-kiro/messageHelpers.ts");
+  const circular: Record<string, unknown> = {};
+  circular.self = circular;
+  assert.equal(
+    serializeToolResultContent([
+      null,
+      {},
+      { type: "text", text: "start" },
+      circular,
+      { type: "image_url", source: { media_type: "image/png" } },
+      { result: 42 },
+    ]),
+    'start\n[image: image/png]\n{"result":42}'
+  );
+  assert.equal(serializeToolResultContent(circular), "(no output)");
+  assert.equal(serializeToolResultContent([circular, {}]), "(no output)");
+});

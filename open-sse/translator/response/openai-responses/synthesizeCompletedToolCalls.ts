@@ -19,14 +19,27 @@ interface CompletionState {
   toolCallIndex?: number;
   currentToolCallId?: unknown;
   incompleteReason?: unknown;
+  toolCallCut?: boolean;
   roleEmitted?: boolean;
   finishReasonSent?: boolean;
   finishReason?: FinishReason;
   usage?: unknown;
 }
 
-interface AssistantRoleChunk {
-  choices?: Array<{ delta?: unknown }>;
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function firstDelta(chunk: unknown): unknown {
+  if (!chunk || typeof chunk !== "object" || !("choices" in chunk)) return undefined;
+  const choices = chunk.choices;
+  if (!choices || typeof choices !== "object" || !(0 in choices)) return undefined;
+  const choice = choices[0];
+  return choice && typeof choice === "object" && "delta" in choice ? choice.delta : undefined;
 }
 
 /**
@@ -45,7 +58,9 @@ interface AssistantRoleChunk {
  * state coupling at all.
  */
 export function computeFinishReason(state: CompletionState): FinishReason {
-  if ((state.toolCallIndex || 0) > 0 || state.currentToolCallId) return "tool_calls";
+  // A call still open at max_output_tokens / content_filter has partial arguments: report the cut.
+  const callCut = state.toolCallCut === true;
+  if (!callCut && ((state.toolCallIndex || 0) > 0 || state.currentToolCallId)) return "tool_calls";
   // #15489: a `response.incomplete` terminal is a truncated turn, not a clean stop.
   if (state.incompleteReason === "max_output_tokens") return "length";
   if (state.incompleteReason === "content_filter") return "content_filter";
@@ -67,8 +82,8 @@ export function computeFinishReason(state: CompletionState): FinishReason {
 // role: "assistant" onto a single delta object when eligible, returning
 // whether it did so (used to short-circuit the array branch's loop).
 function setAssistantRoleIfEligible(state: CompletionState, delta: unknown): boolean {
-  if (delta && typeof delta === "object" && !Array.isArray(delta)) {
-    (delta as Record<string, unknown>).role = "assistant";
+  if (isRecord(delta)) {
+    delta.role = "assistant";
     state.roleEmitted = true;
     return true;
   }
@@ -82,15 +97,14 @@ export function withAssistantRoleOnFirstDelta<TResult>(
   if (!result || state.roleEmitted) return result;
 
   // Handle arrays of chunks (e.g. synthesized from response.completed output[])
-  if (Array.isArray(result)) {
+  if (isList(result)) {
     for (const chunk of result) {
-      if (setAssistantRoleIfEligible(state, (chunk as AssistantRoleChunk)?.choices?.[0]?.delta))
-        break;
+      if (setAssistantRoleIfEligible(state, firstDelta(chunk))) break;
     }
     return result;
   }
 
-  setAssistantRoleIfEligible(state, (result as AssistantRoleChunk).choices?.[0]?.delta);
+  setAssistantRoleIfEligible(state, firstDelta(result));
   return result;
 }
 
@@ -181,6 +195,107 @@ function buildToolCallChunks(
   return chunks;
 }
 
+interface OpenCallEntry {
+  index: number | null;
+  name?: string;
+  argsBuffer?: string;
+  needsNormalization?: boolean;
+  deferred?: boolean;
+}
+
+interface OpenCallState extends CompletionState {
+  toolCallByCallId?: Map<string, OpenCallEntry>;
+  toolSchemas?: ReadonlyMap<string, unknown>;
+}
+
+type SnapshotCall = { arguments?: unknown; name?: unknown } | undefined;
+
+function findSnapshotCall(snapshotOutput: unknown[], callId: string): SnapshotCall {
+  return snapshotOutput.find(
+    (item): item is Record<string, unknown> => isRecord(item) && item.call_id === callId
+  );
+}
+
+/** A deferred call claims its index once the snapshot names it; false while it stays unnamed. */
+function releaseDeferredCall(
+  state: OpenCallState,
+  entry: OpenCallEntry,
+  snapshot: SnapshotCall
+): boolean {
+  const resolvedName = normalizeToolName(snapshot?.name);
+  if (!resolvedName) return false;
+  entry.index = state.toolCallIndex ?? 0;
+  state.toolCallIndex = entry.index + 1;
+  entry.name = resolvedName;
+  entry.deferred = false;
+  return true;
+}
+
+function snapshotArgsOf(snapshot: SnapshotCall): string {
+  return typeof snapshot?.arguments === "string" && snapshot.arguments.length > 0
+    ? snapshot.arguments
+    : "";
+}
+
+function openCallArgsStr(state: OpenCallState, toolName: string, raw: string): string {
+  const stripped = raw
+    ? stripEmptyOptionalToolArgs(raw, toolName, state.toolSchemas?.get(toolName))
+    : "";
+  return typeof stripped === "string" ? stripped : JSON.stringify(stripped ?? {});
+}
+
+/** The chunk that closes one open call, or null when there is nothing to send for it. */
+function drainOpenCall(
+  state: OpenCallState,
+  callId: string,
+  entry: OpenCallEntry,
+  snapshotOutput: unknown[]
+): Record<string, unknown> | null {
+  const snapshot = findSnapshotCall(snapshotOutput, callId);
+  const header = entry.index == null;
+  if (header && !releaseDeferredCall(state, entry, snapshot)) return null;
+  const raw = snapshotArgsOf(snapshot) || entry.argsBuffer || "";
+  if (!raw && !header) return null;
+  const toolName = entry.name ?? "";
+  const argsStr = openCallArgsStr(state, toolName, raw);
+  const toolCall = header
+    ? {
+        index: entry.index,
+        id: callId,
+        type: "function",
+        function: { name: toolName, arguments: argsStr },
+      }
+    : { index: entry.index, function: { arguments: argsStr } };
+  entry.argsBuffer = "";
+  entry.needsNormalization = false;
+  return {
+    ...baseChunk(state),
+    choices: [{ index: 0, delta: { tool_calls: [toolCall] }, finish_reason: null }],
+  };
+}
+
+/**
+ * Arguments chunks for every call still open (no `output_item.done`), taken from the matching
+ * item of a terminal snapshot or, when it has none, from the call's argument buffer (arguments
+ * are held back until the call closes, so a complete snapshot value replaces a partial buffer).
+ * A deferred call (no name yet, so nothing was sent for it) is released only when the snapshot
+ * names it: it then claims an index and gets its header with the arguments, as `.done` would.
+ * Used at end of stream and on `response.completed` / `response.incomplete`, so a call that
+ * never got its `.done` does not reach the client with empty arguments.
+ */
+export function drainOpenToolCallArgs(
+  state: OpenCallState,
+  snapshotOutput: unknown[] = []
+): Record<string, unknown>[] {
+  if (!(state.toolCallByCallId instanceof Map)) return [];
+  const chunks: Record<string, unknown>[] = [];
+  for (const [callId, entry] of state.toolCallByCallId) {
+    const chunk = drainOpenCall(state, callId, entry, snapshotOutput);
+    if (chunk) chunks.push(chunk);
+  }
+  return chunks;
+}
+
 /** Build the terminal chunk (finish_reason + usage) once all tool calls are synthesized. */
 export function buildFinalChunk(state: CompletionState): Record<string, unknown> {
   state.finishReasonSent = true;
@@ -208,11 +323,9 @@ interface ToolSnapshotState extends CompletionState {
 /** Synthesize one unseen tool without finalizing, allowing ordered text/tool recovery. */
 export function synthesizeCompletedToolItem(
   state: ToolSnapshotState,
-  value: unknown
+  item: unknown
 ): Record<string, unknown>[] {
-  if (!value || typeof value !== "object" || Array.isArray(value) || state.finishReasonSent)
-    return [];
-  const item = value as Record<string, unknown>;
+  if (!isRecord(item) || state.finishReasonSent) return [];
   if (item.type !== "function_call" || state.toolCallIdsSeen?.has(item.call_id)) return [];
   return buildToolCallChunks(state, item);
 }
@@ -237,10 +350,8 @@ export function synthesizeCompletedToolCalls(
   state: ToolSnapshotState,
   output: unknown
 ): Record<string, unknown>[] | null {
-  const outputItems = Array.isArray(output) ? output : [];
-  const synthesizedChunks = outputItems.flatMap((item: unknown) =>
-    synthesizeCompletedToolItem(state, item)
-  );
+  if (!isList(output)) return null;
+  const synthesizedChunks = output.flatMap((item) => synthesizeCompletedToolItem(state, item));
   if (!synthesizedChunks.length) return null;
   synthesizedChunks.push(buildFinalChunk(state));
   return synthesizedChunks;
