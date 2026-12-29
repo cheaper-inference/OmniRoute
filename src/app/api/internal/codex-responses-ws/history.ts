@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { bookResponsesWsTurn } from "./turnLimits";
 
 const CODEX_RESPONSES_WS_URL = "wss://chatgpt.com/backend-api/codex/responses";
 type JsonRecord = Record<string, unknown>;
@@ -252,6 +253,7 @@ export async function persistResponsesWsCallHistory(body: JsonRecord) {
   // The proxy sends each turn once. The timestamp is the turn's start, so two requests can share
   // every field the repeat check compares.
   await saveRequestUsage(buildUsageEntry(context), { deduplicate: false });
+  bookResponsesWsTurn({ ...context, serviceTier: getServiceTier(context.requestBody) });
   logProxyEvent({
     status: context.success ? "success" : "error",
     level: "direct",
