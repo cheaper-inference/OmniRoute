@@ -19,6 +19,8 @@
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import {
   DEFAULT_STREAM_READINESS_TIMEOUT_MS,
+  getOpencodeResponsesHeadersWaitMaxRotations,
+  getOpencodeResponsesHeadersWaitMs,
   getResponsesFirstByteTimeoutMs,
   getUpstreamTimeoutConfig,
 } from "@/shared/utils/runtimeTimeouts";
@@ -28,6 +30,26 @@ import {
 } from "../utils/firstByteWatchdog.ts";
 
 export { isResponsesFirstByteTimeout };
+
+/** Both rotation phases and first-byte shadow measurement require a streamed Responses call. */
+export function isStreamedResponses(
+  stream: boolean | undefined,
+  requestFormat: string | null
+): boolean {
+  return Boolean(stream) && requestFormat === "openai-responses";
+}
+
+/** Header rotation has its own opt-in and budget, independent of the first-byte flag. */
+export function readResponsesHeadersWait(
+  stream: boolean | undefined,
+  requestFormat: string | null,
+  env: Record<string, string | undefined>
+) {
+  const configured = getOpencodeResponsesHeadersWaitMs(env);
+  const maxRotations = getOpencodeResponsesHeadersWaitMaxRotations(env);
+  const windowMs = isStreamedResponses(stream, requestFormat) && configured > 0 ? configured : 0;
+  return { windowMs, maxRotations };
+}
 
 export type StallGuardSetup = {
   windowMs: number;
@@ -75,7 +97,7 @@ export function resolveResponsesStallWindowMs(
   requestFormat: string | null,
   capMs?: number
 ): number {
-  if (!stream || requestFormat !== "openai-responses") return 0;
+  if (!isStreamedResponses(stream, requestFormat)) return 0;
   if (!isRegisteredFeatureFlagEnabled("OPENCODE_RESPONSES_STALL_ROTATION")) return 0;
   const configured = getResponsesFirstByteTimeoutMs();
   if (configured === 0) return 0;
@@ -115,7 +137,7 @@ function shadowApplies<T>(
   requestFormat: string | null,
   windowMs: number
 ): result is T & { response: Response } {
-  if (!stream || requestFormat !== "openai-responses" || windowMs !== 0) return false;
+  if (!isStreamedResponses(stream, requestFormat) || windowMs !== 0) return false;
   if (!result || typeof result !== "object" || !("response" in result)) return false;
   const response = (result as { response: Response }).response;
   return !!response?.ok && !!response.body;

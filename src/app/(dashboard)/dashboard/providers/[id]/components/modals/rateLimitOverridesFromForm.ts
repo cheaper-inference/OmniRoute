@@ -1,9 +1,4 @@
-import type { ConnectionRateLimitOverrides, RpdResetMode } from "@/lib/db/providers/columns";
-import {
-  RPD_RESET_TIME_REGEX,
-  RPD_WINDOW_HOURS_MAX,
-  RPD_WINDOW_HOURS_MIN,
-} from "@/lib/db/providers/columns";
+import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
 import { MODEL_CONCURRENCY_MAX_CAP } from "@/shared/constants/modelConcurrency";
 import {
   formatModelConcurrencyInput,
@@ -13,7 +8,7 @@ import {
 export interface RateLimitOverridesFormFields {
   rpm: string;
   rpd: string;
-  rpdResetMode?: RpdResetMode | "";
+  rpdResetMode?: ConnectionRateLimitOverrides["rpdResetMode"];
   rpdResetTime?: string;
   rpdWindowHours?: string;
   tpm: string;
@@ -28,6 +23,21 @@ export interface RateLimitOverridesFormFields {
 const NUMERIC_FIELDS = ["rpm", "rpd", "tpm", "tpd", "minTime", "maxWaitMs"] as const;
 /** Same bound as the API schema (`rateLimitOverrideNumber(10_000)`). */
 const NEW_SESSION_MAX_CONCURRENT_CAP = 10_000;
+
+/**
+ * How the daily cap resets. Only sent together with a cap, and as typed: the API refuses an
+ * invalid value instead of a default being saved for it.
+ */
+function rpdResetFromForm(
+  form: RateLimitOverridesFormFields
+): Pick<ConnectionRateLimitOverrides, "rpdResetMode" | "rpdResetTime" | "rpdWindowHours"> {
+  const windowHours = form.rpdWindowHours?.trim();
+  return {
+    ...(form.rpdResetMode && { rpdResetMode: form.rpdResetMode }),
+    ...(form.rpdResetMode === "fixed" && { rpdResetTime: form.rpdResetTime?.trim() || "00:00" }),
+    ...(windowHours && { rpdWindowHours: Number(windowHours) }),
+  };
+}
 
 /**
  * Builds the `rateLimitOverrides` payload from the edit form. Per-model caps
@@ -49,26 +59,7 @@ export function buildRateLimitOverridesFromForm(
   for (const key of NUMERIC_FIELDS) {
     if (form[key].trim()) overrides[key] = Number(form[key]);
   }
-  if (typeof overrides.rpd === "number" && overrides.rpd > 0) {
-    if (form.rpdResetMode === "fixed") {
-      overrides.rpdResetMode = "fixed";
-      const trimmedTime = form.rpdResetTime?.trim() ?? "";
-      overrides.rpdResetTime = RPD_RESET_TIME_REGEX.test(trimmedTime) ? trimmedTime : "00:00";
-    } else if (form.rpdResetMode === "rolling") {
-      overrides.rpdResetMode = "rolling";
-    }
-    const rawHours = form.rpdWindowHours?.trim() ?? "";
-    if (rawHours) {
-      const parsedHours = Number(rawHours);
-      if (
-        Number.isInteger(parsedHours) &&
-        parsedHours >= RPD_WINDOW_HOURS_MIN &&
-        parsedHours <= RPD_WINDOW_HOURS_MAX
-      ) {
-        overrides.rpdWindowHours = parsedHours;
-      }
-    }
-  }
+  if (overrides.rpd) Object.assign(overrides, rpdResetFromForm(form));
   if (form.rateLimitMaxConcurrent.trim())
     overrides.maxConcurrent = Number(form.rateLimitMaxConcurrent);
   const freshThreshold = form.newSessionMaxConcurrent?.trim();

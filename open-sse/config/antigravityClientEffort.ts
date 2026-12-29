@@ -3,8 +3,10 @@ const FAMILIES = new Map([
   ["gemini-3.8-flash", { name: "Gemini 3.8 Flash", defaultTier: "high" }],
   ["gemini-4-argon", { name: "Gemini 4 Argon", defaultTier: "medium" }],
   ["gemini-4-carbon", { name: "Gemini 4 Carbon", defaultTier: "medium" }],
+  ["gemini-4-neon", { name: "Gemini 4 Neon", defaultTier: "high", xhigh: true }],
   ["gemini-4-hydrogen", { name: "Gemini 4 Hydrogen", defaultTier: "high", xhigh: true }],
   ["claude-opus-5-5", { name: "Opus 5.5", defaultTier: "high" }],
+  ["claude-sonnet-5-5", { name: "Sonnet 5.5", defaultTier: "high" }],
 ]);
 const TIERS = ["low", "medium", "high", "xhigh"] as const;
 

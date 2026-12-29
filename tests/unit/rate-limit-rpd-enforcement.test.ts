@@ -1,6 +1,7 @@
-import { describe, it, beforeEach } from "node:test";
+import { after, describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { sanitizeRateLimitOverrides } from "../../src/lib/db/providers/columns.ts";
 import { buildRateLimitOverridesFromForm } from "../../src/app/(dashboard)/dashboard/providers/[id]/components/modals/rateLimitOverridesFromForm.ts";
 import {
@@ -14,13 +15,34 @@ import {
   markTrustedLocalRateLimitResponse,
   RATE_LIMIT_RPD_EXCEEDED_CODE,
 } from "../../open-sse/services/rateLimitManager/errors.ts";
-import { isComboRequestScopedFailure } from "../../open-sse/services/combo/comboPredicates.ts";
+import {
+  isComboRequestScopedFailure,
+  isLocalQueueCapacityErrorBody,
+  shouldRecordModelLockoutForComboFailure,
+} from "../../open-sse/services/combo/comboPredicates.ts";
+import { projectPublicErrorIdentifier } from "../../open-sse/utils/publicErrorIdentifiers.ts";
 import {
   __resetRateLimitManagerForTests,
   refreshConnectionRateLimits,
   withRateLimit,
 } from "../../open-sse/services/rateLimitManager.ts";
-import { shouldTripProviderBreakerForResult } from "../../src/sse/handlers/chatPredicates.ts";
+import {
+  isAccountLocalCapRefusal,
+  shouldTripProviderBreakerForResult,
+} from "../../src/sse/handlers/chatPredicates.ts";
+
+const HOUR_MS = 60 * 60 * 1000;
+
+const blankForm = {
+  rpm: "",
+  rpd: "",
+  tpm: "",
+  tpd: "",
+  minTime: "",
+  maxWaitMs: "",
+  rateLimitMaxConcurrent: "",
+  modelConcurrency: "",
+};
 
 describe("rateLimitOverrides RPD validation & form mapping", () => {
   it("accepts valid rpdResetMode and rpdResetTime in sanitizeRateLimitOverrides", () => {
@@ -65,6 +87,27 @@ describe("rateLimitOverrides RPD validation & form mapping", () => {
       rpdResetMode: "fixed",
       rpdResetTime: "05:15",
     });
+  });
+
+  it("sends an invalid reset time as typed, so the API can refuse it", () => {
+    const { overrides } = buildRateLimitOverridesFromForm({
+      ...blankForm,
+      rpd: "200",
+      rpdResetMode: "fixed",
+      rpdResetTime: "8:30",
+    });
+    assert.equal(overrides?.rpdResetTime, "8:30");
+    assert.deepEqual(sanitizeRateLimitOverrides(overrides).rejected, ["rpdResetTime"]);
+  });
+
+  it("reads a blank reset time as midnight and drops the reset fields without a cap", () => {
+    const fixed = { ...blankForm, rpdResetMode: "fixed" as const, rpdResetTime: "" };
+    assert.deepEqual(buildRateLimitOverridesFromForm({ ...fixed, rpd: "5" }).overrides, {
+      rpd: 5,
+      rpdResetMode: "fixed",
+      rpdResetTime: "00:00",
+    });
+    assert.equal(buildRateLimitOverridesFromForm(fixed).overrides, null);
   });
 
   it("validates and maps configurable rpdWindowHours (1..24)", () => {
@@ -156,31 +199,77 @@ describe("ConnectionRpdLimiter", () => {
     assert.equal(r3?.allowed, true);
   });
 
-  it("exports and restores active fixed-window snapshots across restarts", () => {
-    let now = Date.UTC(2026, 11, 5, 12, 0, 0);
-    const limiterA = new ConnectionRpdLimiter({ now: () => now });
-    const overrides = { rpd: 2, rpdResetMode: "fixed" as const, rpdResetTime: "00:00" };
+  for (const mode of ["rolling", "fixed"] as const) {
+    it(`stores and restores the ${mode} count across restarts`, () => {
+      let now = Date.UTC(2026, 11, 5, 12, 0, 0);
+      const limiterA = new ConnectionRpdLimiter({ now: () => now });
+      const overrides = { rpd: 2, rpdResetMode: mode, rpdResetTime: "00:00" };
 
-    limiterA.tryConsume("conn-persist", overrides);
-    const exported = limiterA.exportFixedSnapshots();
+      limiterA.tryConsume("conn-persist", overrides);
+      const stored = JSON.parse(JSON.stringify(limiterA.snapshot("conn-persist")));
 
-    const limiterB = new ConnectionRpdLimiter({ now: () => now });
-    limiterB.importFixedSnapshots(exported);
+      const limiterB = new ConnectionRpdLimiter({ now: () => now });
+      assert.equal(limiterB.restore("conn-persist", stored), true);
+      const second = limiterB.tryConsume("conn-persist", overrides);
+      assert.ok(second?.allowed === true);
+      assert.equal(second.remaining, 0);
+      assert.equal(limiterB.tryConsume("conn-persist", overrides)?.allowed, false);
 
-    const r2 = limiterB.tryConsume("conn-persist", overrides);
-    assert.equal(r2?.allowed, true);
-    assert.equal(r2?.remaining, 0);
+      // A day later the stored count is out of both windows.
+      now += 24 * HOUR_MS;
+      const limiterC = new ConnectionRpdLimiter({ now: () => now });
+      assert.equal(limiterC.restore("conn-persist", stored), false);
+      assert.equal(limiterC.snapshot("conn-persist"), null);
+    });
+  }
 
-    const r3 = limiterB.tryConsume("conn-persist", overrides);
-    assert.equal(r3?.allowed, false);
+  it("ignores a malformed stored count", () => {
+    const limiter = new ConnectionRpdLimiter();
+    for (const stored of [
+      null,
+      "x",
+      {},
+      { minutes: "x" },
+      { minutes: [[Date.now(), -1], [1], 7] },
+    ]) {
+      assert.equal(limiter.restore("conn-bad", stored), false);
+    }
+  });
 
-    // Next UTC day: stale snapshot is ignored
-    now = Date.UTC(2026, 11, 6, 0, 0, 0);
-    const limiterC = new ConnectionRpdLimiter({ now: () => now });
-    limiterC.importFixedSnapshots(exported);
-    const r4 = limiterC.tryConsume("conn-persist", overrides);
-    assert.equal(r4?.allowed, true);
-    assert.equal(r4?.remaining, 1);
+  it("keeps the count when the reset mode or the cap changes", () => {
+    const now = Date.UTC(2026, 11, 5, 12, 0, 0);
+    const limiter = new ConnectionRpdLimiter({ now: () => now });
+    assert.equal(limiter.tryConsume("conn-switch", { rpd: 1 })?.allowed, true);
+    assert.equal(
+      limiter.tryConsume("conn-switch", { rpd: 1, rpdResetMode: "fixed" })?.allowed,
+      false
+    );
+    assert.equal(limiter.tryConsume("conn-switch", { rpd: 2 })?.allowed, true);
+  });
+
+  it("reports when a lowered rolling cap really frees a slot", () => {
+    const start = Date.UTC(2026, 11, 5, 10, 0, 0);
+    let now = start;
+    const limiter = new ConnectionRpdLimiter({ now: () => now });
+    for (let hour = 0; hour < 4; hour += 1) {
+      now = start + hour * HOUR_MS;
+      assert.equal(limiter.tryConsume("conn-lower", { rpd: 10 })?.allowed, true);
+    }
+    // Four requests against a cap of two: three of them have to leave the window first.
+    const refused = limiter.tryConsume("conn-lower", { rpd: 2 });
+    assert.ok(refused?.allowed === false);
+    assert.equal(refused.untilMs, start + 2 * HOUR_MS + 24 * HOUR_MS);
+  });
+
+  it("gives a released slot back only once", () => {
+    const limiter = new ConnectionRpdLimiter();
+    const slot = limiter.tryConsume("conn-release", { rpd: 2 });
+    assert.ok(slot?.allowed === true);
+    assert.equal(limiter.tryConsume("conn-release", { rpd: 2 })?.allowed, true);
+    slot.release();
+    slot.release();
+    assert.equal(limiter.tryConsume("conn-release", { rpd: 2 })?.allowed, true);
+    assert.equal(limiter.tryConsume("conn-release", { rpd: 2 })?.allowed, false);
   });
 
   it("enforces configurable rolling window hours (e.g. 5h)", () => {
@@ -227,6 +316,11 @@ describe("withRateLimit RPD enforcement & combo failover semantics", () => {
     await __resetRateLimitManagerForTests();
   });
 
+  after(async () => {
+    await __resetRateLimitManagerForTests();
+    resetDbInstance();
+  });
+
   it("enforces RPD on connections even without Bottleneck rateLimitProtection enabled", async () => {
     refreshConnectionRateLimits("conn-y-api", { rpd: 2, rpdResetMode: "rolling" });
 
@@ -251,11 +345,26 @@ describe("withRateLimit RPD enforcement & combo failover semantics", () => {
     assert.equal(calls, 2);
   });
 
-  it("treats RATE_LIMIT_RPD_EXCEEDED as connection-scoped (not request-scoped or breaker-tripping)", () => {
+  it("treats RATE_LIMIT_RPD_EXCEEDED as this account's own cap, not as a provider failure", () => {
     const err = markLocalRateLimitError(new Error("RPD exceeded"), RATE_LIMIT_RPD_EXCEEDED_CODE);
     const res = markTrustedLocalRateLimitResponse(new Response(null, { status: 429 }), err);
 
-    assert.equal(isComboRequestScopedFailure(res, "RPD exceeded"), false);
+    // A direct request moves on to another account.
+    assert.equal(isAccountLocalCapRefusal({ response: res }), true);
+    assert.equal(
+      isAccountLocalCapRefusal({ response: new Response(null, { status: 429 }) }),
+      false
+    );
+
+    // A combo moves on to its next target without blaming the model or the provider.
+    const scoped = isComboRequestScopedFailure(res, "RPD exceeded");
+    assert.equal(scoped, true);
+    assert.equal(shouldRecordModelLockoutForComboFailure(scoped), false);
+    assert.equal(
+      isLocalQueueCapacityErrorBody({ error: { code: RATE_LIMIT_RPD_EXCEEDED_CODE } }),
+      false,
+      "unlike a full queue, it must not end the combo"
+    );
     assert.equal(
       shouldTripProviderBreakerForResult(
         { status: 429, response: res, errorCode: RATE_LIMIT_RPD_EXCEEDED_CODE, error: err },
@@ -264,6 +373,13 @@ describe("withRateLimit RPD enforcement & combo failover semantics", () => {
         "y-api"
       ),
       false
+    );
+  });
+
+  it("tells the client which limit was hit", () => {
+    assert.equal(
+      projectPublicErrorIdentifier(RATE_LIMIT_RPD_EXCEEDED_CODE, "rate_limited"),
+      RATE_LIMIT_RPD_EXCEEDED_CODE
     );
   });
 });

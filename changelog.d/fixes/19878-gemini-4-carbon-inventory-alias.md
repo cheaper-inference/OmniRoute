@@ -1,1 +1,0 @@
-- **fix(providers):** per-account Antigravity routing now resolves a bare model alias (`gemini-4-carbon` → `gemini-4-carbon-medium`) before judging the synced inventories, so a Carbon request goes only to accounts whose plan lists the tier instead of falling open to every account (thanks @bufftop25, #19878)

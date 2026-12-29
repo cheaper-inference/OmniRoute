@@ -4,21 +4,20 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/agentSkills/` (kataloog, generaator, parserid) + kataloog `skills/` (failid SKILL.md)
-> **Viimati uuendatud:** 2026-08-02 — v3.8.50
+> **Tõe allikas:** `src/lib/agentSkills/` (kataloog, generaator, parserid) + `skills/` kataloog (SKILL.md failid)
 
-Agent Skills on struktureeritud SKILL.md failid, mis õpetavad välistele agentidele, MCP klientidele ja A2A orkestreerijatele OmniRoute'i REST API ning CLI kasutamist. Erinevalt lahendusest [Omni Skills](./SKILLS.md) (mis koosneb OmniRoute'i sees käivitatavatest LLM-i tööriistadefinitsioonidest) on Agent Skills _dokumentatsioonikataloog_ — staatiline markdown, mille saab edastada otse agendi konteksti.
+Agent Skills on struktureeritud SKILL.md failid, mis õpetavad välisagentidele, MCP klientidele ja A2A orkestraatoritele kasutama OmniRouteREST API ja CLI. Erinevalt [Omni Skillsist](./SKILLS.md) (mis on LLM tööriistade määratlused, mis täidetakse OmniRoute sees), on agendioskused _dokumentatsioonikataloog_ — staatiline allahindlus, mida saab sisestada otse agendi konteksti.
 
 ---
 
 ## Ülevaade
 
-Kataloog sisaldab **45 Agent Skill'i** (23 REST API + 21 CLI + 1 konfiguratsiooni töövoog). Igal oskusel on:
+Kataloog sisaldab** 45 Agendioskused** (23 REST API + 21 CLI + 1 konfiguratsiooni töövoog). Igal oskusel on:
 
-- **Kanooniline ID** (`omni-auth`, `cli-serve` jne)
-- Fail **SKILL.md** asukohas `skills/{id}/SKILL.md`, mis sisaldab YAML-i eessisu (`name`, `description`) ja põhjalikku markdown-sisu
-- OpenAPI spetsifikatsioonist ja CLI registrist tuletatud **REST lõpp-punktid** (API oskused) või **CLI alamkäsud** (CLI oskused)
-- **GitHubi toorvaate URL** reaalajas laadimiseks: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanooniline ID** (`omni-auth`, `cli-serve` jne)
+- A**SKILL.md** `skills/{id}/SKILL.md` faili koos YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST lõpp-punktid** (API oskused) või**CLI alamkäsud** (CLI oskused), mis on tuletatud OpenAPI spec ja CLI registrist
+- A**GitHub toores URL** reaalajas toomiseks: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,89 +143,87 @@ Protokolli üksikasjade kohta vaadake dokumenti [A2A-SERVER.md](./A2A-SERVER.md)
 
 ---
 
-## Kataloog — 45 oskuse ID-d
+## Kataloog — 45 Skill IDs
 
-### API-oskused (23)
+### API oskused (23)
 
-| ID                     | Valdkond        | Sisenemispunkt                           |
-| :--------------------- | :-------------- | :--------------------------------------- |
-| `omni-auth`            | auth            | Autentimise ja seansside haldus          |
-| `omni-providers`       | providers       | Pakkujate ühenduste haldus               |
-| `omni-models`          | models          | Mudelite kataloog ja võimalused          |
-| `omni-combos-routing`  | combos-routing  | Kombineeritud marsruutimisstrateegiad    |
-| `omni-api-keys`        | api-keys        | API-võtmete haldus                       |
-| `omni-usage-logs`      | usage-logs      | Kasutus- ja kululogid                    |
-| `omni-budget`          | budget          | Eelarvepiirangud                         |
-| `omni-settings`        | settings        | Globaalsed sätted                        |
-| `omni-proxies`         | proxies         | Puhverserverite kogumi haldus            |
-| `omni-cache`           | cache           | Semantiline ja viipade vahemälu          |
-| `omni-compression`     | compression     | Konteksti tihendamise mootorid           |
-| `omni-context-rtk`     | context-rtk     | RTK tihendamine                          |
-| `omni-resilience`      | resilience      | Kaitselülitid ja ooteajad                |
-| `omni-cli-tools`       | cli-tools       | CLI-tööriistade REST-puhverserver        |
-| `omni-tunnels`         | tunnels         | Tunnelite haldus                         |
-| `omni-sync-cloud`      | sync-cloud      | Pilvesünkroonimine                       |
-| `omni-db-backups`      | db-backups      | Andmebaasi varukoopiad                   |
-| `omni-webhooks`        | webhooks        | Veebikonksude sündmuste edastaja         |
-| `omni-mcp`             | mcp             | MCP-server (110 tööriista, 3 transporti) |
-| `omni-agents-a2a`      | agents-a2a      | A2A agendiprotokoll                      |
-| `omni-version-manager` | version-manager | Versioonide ja värskenduste haldus       |
-| `omni-inference`       | inference       | Otsene inferents / lõpetamised           |
+| ID                     | Piirkond                    | Sisenemispunkt                           |
+| :--------------------- | :-------------------------- | :--------------------------------------- |
+| `omni-auth`            | aut                         | Auth + seansi haldamine                  |
+| `omni-providers`       | pakkujad                    | Pakkuja ühenduse haldamine               |
+| `omni-models`          | mudelid                     | Mudelikataloog ja võimalused             |
+| `omni-combos-routing`  | kombineeritud marsruutimine | Kombineeritud marsruutimise strateegiad  |
+| `omni-api-keys`        | api-võtmed                  | API võtmehaldus                          |
+| `omni-usage-logs`      | kasutuslogid                | Kasutus- ja kululogid                    |
+| `omni-budget`          | eelarve                     | Eelarve valvurid                         |
+| `omni-settings`        | seaded                      | Globaalsed seaded                        |
+| `omni-proxies`         | puhverserverid              | Puhverserveri haldamine                  |
+| `omni-cache`           | vahemälu                    | Semantiline + kiire vahemälu             |
+| `omni-compression`     | kokkusurumine               | Konteksti kompressioonmootorid           |
+| `omni-context-rtk`     | kontekst-rtk                | RTK kompressioon                         |
+| `omni-resilience`      | vastupidavus                | Kaitselülitid + jahutused                |
+| `omni-cli-tools`       | klii-tööriistad             | CLI tööriistad REST puhverserver         |
+| `omni-tunnels`         | tunnelid                    | Tunneli haldamine                        |
+| `omni-sync-cloud`      | sünkroonimispilv            | Pilvesünkroonimine                       |
+| `omni-db-backups`      | db-varukoopiad              | Andmebaasi varukoopiad                   |
+| `omni-webhooks`        | veebihaagid                 | Veebihaagi sündmuste dispetšer           |
+| `omni-mcp`             | mcp                         | MCP server (110 tööriista, 3 transporti) |
+| `omni-agents-a2a`      | agents-a2a                  | A2A agendi protokoll                     |
+| `omni-version-manager` | versioonihaldur             | Versioonide ja värskenduste haldamine    |
+| `omni-inference`       | järeldus                    | Otsene järeldus / lõpetamine             |
 
-### CLI-oskused (21)
+### CLI oskused (21)
 
-| ID                    | Valdkond           | CLI-käsu juur           |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Piirkond                | CLI käsujuur            |
+| :-------------------- | :---------------------- | :---------------------- |
+| `cli-serve`           | kli-server              | `omniroute serve`       |
+| `cli-health`          | kli-tervis              | `omniroute health`      |
+| `cli-providers`       | klipi pakkujad          | `omniroute providers`   |
+| `cli-keys`            | klikiklahvid            | `omniroute keys`        |
+| `cli-models`          | kliimudelid             | `omniroute models`      |
+| `cli-chat`            | klikivestlus            | `omniroute chat`        |
+| `cli-routing`         | Cli-marsruutimine       | `omniroute combo`       |
+| `cli-resilience`      | kliiniline vastupidavus | `omniroute resilience`  |
+| `cli-compression`     | kli-kompressioon        | `omniroute compression` |
+| `cli-contexts`        | kli-kontekstid          | `omniroute contexts`    |
+| `cli-cost-usage`      | kli-kulu-kasutus        | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                 | `omniroute a2a`         |
+| `cli-tunnel`          | kli-tunnel              | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync         | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit        | `omniroute policy`      |
+| `cli-batches`         | kliipartiid             | `omniroute batches`     |
+| `cli-eval`            | kliiniline              | `omniroute eval`        |
+| `cli-plugins-skills`  | Cli-pluginad-oskused    | `omniroute plugin`      |
+| `cli-setup`           | klii seadistus          | `omniroute setup`       |
+| `cli-skill-collector` | klii seadistus          | `omniroute skills`      |
 
-### Konfigureerimise töövoog (1)
+### Konfiguratsiooni töövoog (1)
 
-| ID                 | Valdkond         | Sisenemispunkt                     |
-| :----------------- | :--------------- | :--------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI konfiguratsiooni töövoog |
+| ID                 | Piirkond         | Sisenemispunkt                 |
+| :----------------- | :--------------- | :----------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI seadistamise töövoog |
 
 ---
 
-## Kuidas välised agendid oskusi kasutavad
+## Kuidas välisagendid oskusi kasutavad
 
-### 1. Avastamine REST-i kaudu
+### 1. Avastamine REST kaudu
 
 ```bash
-# Hangi täielik kataloog
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Hangi SKILL.md konteksti sisestamiseks
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Avastamine MCP kaudu
 
 ```typescript
-// Claude Desktopi / Cursori MCP-kliendis:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill-objektide massiiv, igaühel rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Avastamine A2A kaudu
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table on Markdowni tabel kõigi 45 oskuse ID ja rawUrl veergudega
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Otsene GitHubi toorfaili päring (server pole vajalik)
+### 4. Otsene GitHub töötlemata toomine (serverit pole vaja)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generaatori vastus on `GeneratorReport`:
 
 ---
 
-## Katvuse API
+## Katvus API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

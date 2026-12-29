@@ -26,6 +26,23 @@ Pomyśl o dostawcy jak o **operatorze telefonii komórkowej**. Tak jak potrzebuj
 Ogólne instrukcje konfiguracji, ograniczenia, informacje o rozwiązywaniu problemów oraz wskazówki dotyczące uwierzytelniania u poszczególnych dostawców znajdziesz w dokumencie **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## kompatybilność Kimi API
+
+Otwarta platforma Moonshot API korzysta z dostawcy ID i prefiksu modelu `kimi`, na przykład `kimi/k3`. Istniejące żądania `moonshot/...` nadal działają. Kimi Code, Kimi Code API-key i Kimi Web pozostają odrębnymi integracjami.
+
+Połączenia Kimi Code i Kimi Code API-key mogą również korzystać z punktu końcowego odpowiedzi Kimi. Edytuj połączenie i ustaw** protokół API** Do** Odpowiedzi zgodne** . Połączenia bez tego wyboru zachowują swój bieżący protokół.
+
+Podczas aktualizacji migracja `20261115232030_canonical_kimi_provider` zachowuje połączenie IDs, dane uwierzytelniające i niestandardową bazę URLs jednocześnie łącząc zapisane ustawienia dostawcy API, cele routingu, reguły dostępu i budżety dostawców. Historyczne użycie i dzienniki połączeń zachowują zapisane nazwy. Jawne ustawienia Kimi wygrywają zwykłe konflikty; ręczne nadpisania modelu zachowują priorytet. Budżety tokenów dostawcy zachowują wykorzystane środki i bardziej rygorystyczny włączony limit. Zasady tokenów modelu przechowują niezależnie dokładne ciągi zakresu, IDs, caps, harmonogramy, liczniki i dzienniki resetowania. Niekompatybilne włączone harmonogramy resetowania dostawcy, powodujące konflikt aktywne okna przydziału Kimi lub konflikt selektora Chaos, który rozszerzyłby wybór kont, zatrzymując migrację atomowo; rozwiąż te konflikty przed ponowną próbą aktualizacji. Nieczytelne dziedzictwo JSON pozostaje zachowane. Przechowywane zastąpienie Chaosu o nazwie `kimi` lub `moonshot` również zatrzymuje migrację, gdy połączenie ID pasuje do tej nazwy, a inne połączenie przed aktualizacją używa tej samej surowej nazwy dostawcy, łącznie z wyłączonymi zastąpieniami i nieaktywnymi połączeniami; zmień nazwę kolidującego połączenia lub rozwiąż zastąpienie przed ponowną próbą.
+
+Wykrywanie modelu wykorzystuje podstawową URL wybranego połączenia, w tym punkty końcowe CN. Zarówno klienci strumieniowi, jak i klienci niestrumieniowi korzystają z upstream SSE; klienci niestrumieniowi otrzymują buforowane JSON.
+
+## Dostawcy używani według prefiksu
+
+Ci dostawcy korzystają z połączenia klucza API, a ich modele czatu wymagają prefiksu dostawcy:
+
+- **LunaRoute** (`lunaroute/` lub `lr/`) obejmuje czat, odpowiedzi, wiadomości, osadzanie, zmianę rankingu, transkrypcję audio, generowanie obrazów i edycję obrazów za pomocą jednego klawisza. Na przykład `lunaroute/glm-5.3-flash` działa na `/v1/chat/completions`. Edycja obrazu akceptuje maksymalnie 4 obrazy referencyjne. Jego modele decyzyjne są wymienione w sekcji [Decyzje wpisane](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) oferuje `scaledown/summarize` i `scaledown/extract` na `/v1/chat/completions`.
+
 ## Szybki start: połącz swojego pierwszego dostawcę
 
 ### Opcjonalna konfiguracja bezpłatnych dostawców przy pierwszym uruchomieniu

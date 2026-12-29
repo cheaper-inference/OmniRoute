@@ -44,7 +44,6 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   oci: "OCI Generative AI roteado via baseUrl de conexão.",
   sap: "SAP AI Core roteado via baseUrl de conexão.",
   datarobot: "Enterprise provider roteado via baseUrl de conexão.",
-  clarifai: "Clarifai PAT roteado via baseUrl de conexão.",
   "360ai": "Regional provider roteado via baseUrl de conexão.",
   gitlab: "GitLab (non-Duo) roteado via executor especializado + baseUrl de conexão.",
   "poe-web": "Web/cookie provider roteado via executor especializado (PoeWebExecutor).",
@@ -60,6 +59,11 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   triton: "Local provider (Triton) roteado via baseUrl de conexão.",
   "docker-model-runner": "Local provider roteado via baseUrl de conexão.",
   xinference: "Local provider (XInference) roteado via baseUrl de conexão.",
+  jan: "Local provider (Jan) roteado via baseUrl de conexão.",
+  koboldcpp: "Local provider (KoboldCpp) roteado via baseUrl de conexão.",
+  gpt4all: "Local provider (GPT4All) roteado via baseUrl de conexão.",
+  sglang: "Local provider (SGLang) roteado via baseUrl de conexão.",
+  tabbyapi: "Local provider (TabbyAPI) roteado via baseUrl de conexão.",
   oobabooga: "Local provider (Oobabooga) roteado via baseUrl de conexão.",
 };
 

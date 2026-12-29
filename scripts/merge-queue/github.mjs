@@ -78,7 +78,9 @@ export class GitHubError extends Error {
  * @property {(opts?: {base?: string}) => Promise<PullSummary[]>} listOpenPulls
  * @property {(n: number) => Promise<Pull>} getPull
  * @property {(n: number) => Promise<string[]>} listPullFiles   incl. previous_filename of renames
- * @property {(n: number) => Promise<{files: string[], listed: number}>} listPullFileManifest
+ * @property {(n: number, opts?: {classDetails?: boolean}) => Promise<{files: string[],
+ *            listed: number, classFiles?: {path: string, additions: number, deletions: number,
+ *            changeType: string}[]}>} listPullFileManifest
  *            files as listPullFiles; listed = entries GitHub returned (it stops at 3,000), to
  *            compare with Pull.changedFiles
  * @property {(base: string, head: string) => Promise<CompareFiles>} compareFiles
@@ -101,6 +103,8 @@ export class GitHubError extends Error {
  *            `reader` = the client that lists the comments (the App's: every read stays the
  *            App's), the POST and DELETE stay this client's; `alsoLogins` = more logins whose
  *            markers count next to botLogin (the owner's login, read from the owner's token)
+ * @property {(label: {name: string, color: string, description: string}) => Promise<void>} createRepositoryLabel
+ * @property {(name: string) => Promise<void>} deleteRepositoryLabel   404 = already gone
  * @property {(commentId: number) => Promise<void>} deleteIssueComment   404 = already gone
  * @property {(opts: {labels?: string[], state?: "open"|"closed"|"all"}) => Promise<{number: number,
  *            title: string, body: string, labels: string[], state: string,
@@ -112,6 +116,13 @@ export class GitHubError extends Error {
  *
  * — commits / checks / statuses —
  * @property {(branch: string) => Promise<string|null>} getBranchSha   null when absent
+ * @property {(branch: string, n: number) => Promise<{tip: string|null, headSha: string,
+ *            state: "open"|"closed", baseRef: string}>} getEliminationSnapshot
+ *            ONE POST /graphql, the base tip (`ref.target.oid`, null when the ref is absent)
+ *            and pull request n's head SHA, state and base ref, from the same answer. Throws
+ *            when the request fails, the payload carries GraphQL errors, or the pull request
+ *            is absent or incomplete. No other client method reads the ref and the pull request
+ *            in the same request.
  * @property {(sha: string) => Promise<{sha: string, treeSha: string, parents: string[],
  *            message: string}>} getCommit
  * @property {(sha: string) => Promise<import("./checks.mjs").CheckRun[]>} listCheckRuns
@@ -259,6 +270,39 @@ export function isRateLimited(status, headers, data) {
   return /rate limit/i.test(String(data?.message ?? ""));
 }
 
+const GRAPHQL_RATE_LIMIT_FALLBACK_MS = 60_000;
+
+/** GraphQL can signal a limit with HTTP 200 or report it only in the errors array. */
+function isGraphQLRateLimited(status, headers, data) {
+  if (isRateLimited(status, headers, data)) return true;
+  if (status !== 200 && status !== 403) return false;
+  if (headers.get("retry-after") || headers.get("x-ratelimit-remaining") === "0") return true;
+  return (
+    Array.isArray(data?.errors) &&
+    data.errors.some(
+      (error) =>
+        error?.type === "RATE_LIMITED" ||
+        error?.type === "RATE_LIMIT" ||
+        /rate limit/i.test(String(error?.message ?? ""))
+    )
+  );
+}
+
+function retryAfterMs(headers) {
+  const retryAfter = headers?.get("retry-after")?.trim();
+  return retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : null;
+}
+
+/** Honor both deadlines when a GraphQL rate limit carries both headers. */
+function graphQLRateLimitDelayMs(headers, nowMs) {
+  const retryAfter = retryAfterMs(headers);
+  const resetMs = Number(headers.get("x-ratelimit-reset") ?? NaN) * 1000;
+  if (headers.get("x-ratelimit-remaining") === "0" && Number.isFinite(resetMs) && resetMs > nowMs) {
+    return Math.max(retryAfter ?? 0, resetMs - nowMs + 1000);
+  }
+  return retryAfter ?? GRAPHQL_RATE_LIMIT_FALLBACK_MS;
+}
+
 /**
  * Delay before retry `attempt` (0-based): Retry-After seconds, else the primary-limit reset
  * time, else exponential backoff. Only the local backoff is capped at maxDelayMs: a delay the
@@ -270,8 +314,8 @@ export function isRateLimited(status, headers, data) {
 export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs }) {
   const clamp = (ms) => Math.min(maxDelayMs, Math.max(0, Math.round(ms)));
   const server = (ms) => Math.max(0, Math.round(ms));
-  const retryAfter = headers?.get("retry-after")?.trim();
-  if (retryAfter && /^\d+$/.test(retryAfter)) return server(Number(retryAfter) * 1000);
+  const retryAfter = retryAfterMs(headers);
+  if (retryAfter !== null) return server(retryAfter);
   if (headers?.get("x-ratelimit-remaining") === "0") {
     const reset = Number(headers.get("x-ratelimit-reset"));
     if (Number.isFinite(reset) && reset > 0) return server(reset * 1000 - nowMs + 1000);
@@ -815,10 +859,10 @@ export function createGitHubClient(options) {
   const apiBase = trimTrailingSlashes(String(apiUrl));
   const apiOrigin = new URL(apiBase).origin;
   const apiPrefix = trimTrailingSlashes(new URL(apiBase).pathname);
+  const graphqlUrl = `${apiBase.replace(/\/api\/v3$/, "/api")}/graphql`;
   /**
-   * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
-   * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this
-   * client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * Shared rate-limit pause. A rate-limited REST or GraphQL response holds EVERY request of
+   * this client until the response's rate-limit pause has elapsed:
    * readers running side by side (tick readSnapshots) would otherwise each send a request into
    * the same limit window, and GitHub asks for requests in series there. A request that would
    * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
@@ -879,7 +923,14 @@ export function createGitHubClient(options) {
   }
 
   async function request(method, path, opts = {}) {
-    const { query, body, accept, allowStatuses = [], retryServerErrors = true } = opts;
+    const {
+      query,
+      body,
+      accept,
+      allowStatuses = [],
+      retryServerErrors = true,
+      graphql = false,
+    } = opts;
     // retry false: one attempt, nothing retried (a network error, a 5xx, a rate limit all
     // throw); timeoutMs / signal: this request's own bound, and an abort from the caller.
     const { retry = true, timeoutMs = requestTimeoutMs, signal: callerSignal } = opts;
@@ -930,21 +981,24 @@ export function createGitHubClient(options) {
         }
       }
       const status = res.status;
-      if (status < 400 || allowStatuses.includes(status)) {
+      const accepted = status < 400 || allowStatuses.includes(status);
+      const rateLimited = graphql
+        ? isGraphQLRateLimited(status, res.headers, data)
+        : !accepted && isRateLimited(status, res.headers, data);
+      if (accepted && !rateLimited) {
         return { status, data, headers: res.headers };
       }
-      // A rate-limited request was not processed, so it is always safe to replay.
-      const rateLimited = isRateLimited(status, res.headers, data);
       if (rateLimited) {
         rateLimitHits += 1;
-        const pause = retryDelayMs(attempt, res.headers, {
-          baseDelayMs,
-          maxDelayMs,
-          nowMs: nowMs(),
-        });
-        pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
+        const now = nowMs();
+        const deadline = graphql
+          ? now + graphQLRateLimitDelayMs(res.headers, now)
+          : retryDelayMs(attempt, res.headers, { baseDelayMs, maxDelayMs, nowMs: now }) + nowMs();
+        pausedUntilMs = Math.max(pausedUntilMs, deadline);
       }
-      const retryable = retry && ((status >= 500 && retryServerErrors) || rateLimited);
+      // REST retries as before. An elimination read abandons its proof on a rate limit.
+      const retryable =
+        retry && ((status >= 500 && retryServerErrors) || (rateLimited && !graphql));
       if (retryable && attempt < maxRetries) {
         const delay = retryDelayMs(attempt, res.headers, {
           baseDelayMs,
@@ -1011,15 +1065,24 @@ export function createGitHubClient(options) {
     return (await paginate(r(`/issues/${n}/comments`))).map(normalizeComment);
   }
 
-  async function listPullFileManifest(n) {
+  async function listPullFileManifest(n, { classDetails = false } = {}) {
     assertNumber(n);
     const files = new Set();
+    const classFiles = [];
     const entries = await paginate(r(`/pulls/${n}/files`));
     for (const f of entries) {
       if (f.filename) files.add(f.filename);
       if (f.previous_filename) files.add(f.previous_filename);
+      if (classDetails) {
+        const { additions, deletions, status: changeType } = f;
+        classFiles.push({ path: f.filename, additions, deletions, changeType });
+        if (f.previous_filename) {
+          // Classify both names of a rename; count its lines once.
+          classFiles.push({ path: f.previous_filename, additions: 0, deletions: 0, changeType });
+        }
+      }
     }
-    return { files: [...files], listed: entries.length };
+    return { files: [...files], listed: entries.length, ...(classDetails ? { classFiles } : {}) };
   }
 
   async function createIssueComment(n, body) {
@@ -1069,7 +1132,10 @@ export function createGitHubClient(options) {
 
     async getPull(n) {
       assertNumber(n);
-      return normalizePull((await request("GET", r(`/pulls/${n}`))).data);
+      const { data } = await request("GET", r(`/pulls/${n}`));
+      const labelsListed =
+        Array.isArray(data?.labels) && data.labels.every((l) => typeof l?.name === "string");
+      return { ...normalizePull(data), labelsListed };
     },
 
     async listPullFiles(n) {
@@ -1117,6 +1183,35 @@ export function createGitHubClient(options) {
     async removeLabel(n, label) {
       assertNumber(n);
       await request("DELETE", r(`/issues/${n}/labels/${encodeURIComponent(label)}`), {
+        allowStatuses: [404],
+      });
+    },
+
+    async createRepositoryLabel({ name, color, description }) {
+      const path = r("/labels");
+      const { status, data } = await request("POST", path, {
+        body: { name, color, description },
+        allowStatuses: [422],
+        retry: false,
+      });
+      if (status === 201) return;
+      if (
+        status === 422 &&
+        Array.isArray(data?.errors) &&
+        data.errors.some((error) => error?.field === "name" && error?.code === "already_exists")
+      ) {
+        return;
+      }
+      throw new GitHubError(
+        status,
+        "POST",
+        path,
+        redact(errorMessage(data, "label creation failed"))
+      );
+    },
+
+    async deleteRepositoryLabel(name) {
+      await request("DELETE", r(`/labels/${encodeURIComponent(name)}`), {
         allowStatuses: [404],
       });
     },
@@ -1185,6 +1280,65 @@ export function createGitHubClient(options) {
       // A prefix match returns an array (older API behavior): only an exact ref counts.
       if (Array.isArray(res.data)) return null;
       return res.data?.object?.sha ?? null;
+    },
+
+    async getEliminationSnapshot(branch, n) {
+      if (typeof branch !== "string" || branch.length === 0) {
+        throw new Error(`invalid branch: ${branch}`);
+      }
+      assertNumber(n);
+      // Static query: branch name and PR number travel as variables, one POST.
+      const query = [
+        "query($owner:String!,$name:String!,$ref:String!,$number:Int!){",
+        "repository(owner:$owner,name:$name){",
+        "ref(qualifiedName:$ref){target{oid}}",
+        "pullRequest(number:$number){headRefOid state baseRefName}",
+        "}}",
+      ].join("");
+      const res = await request("POST", graphqlUrl, {
+        graphql: true,
+        body: {
+          query,
+          variables: { owner, name: repo, ref: `refs/heads/${branch}`, number: n },
+        },
+      });
+      const body = res.data;
+      const errors = body && typeof body === "object" ? body.errors : null;
+      const repoData = body && typeof body === "object" ? body.data?.repository : null;
+      // A GraphQL `errors` array is a failed read even when `data` is also present: the
+      // answer is not a single consistent view the caller can act on.
+      if (!repoData || (Array.isArray(errors) && errors.length > 0)) {
+        throw new GitHubError(
+          res.status,
+          "POST",
+          "/graphql",
+          "elimination snapshot could not be read"
+        );
+      }
+      const pull = repoData.pullRequest;
+      const state =
+        pull?.state === "OPEN"
+          ? "open"
+          : pull?.state === "CLOSED" || pull?.state === "MERGED"
+            ? "closed"
+            : null;
+      const oid = repoData.ref?.target?.oid ?? null;
+      if (
+        !pull ||
+        !state ||
+        !isSha(pull.headRefOid) ||
+        typeof pull.baseRefName !== "string" ||
+        pull.baseRefName.length === 0 ||
+        (oid !== null && !isSha(oid))
+      ) {
+        throw new GitHubError(
+          res.status,
+          "POST",
+          "/graphql",
+          "elimination snapshot could not be read"
+        );
+      }
+      return { tip: oid, headSha: pull.headRefOid, state, baseRef: pull.baseRefName };
     },
 
     async getCommit(sha) {

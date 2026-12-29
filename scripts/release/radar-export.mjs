@@ -35,6 +35,7 @@ import {
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { catalogKey } from "../check/freeCatalogEvidence.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(DIR, "../.."); // …/OmniRoute
@@ -116,7 +117,7 @@ export function buildExportPoolBoosts(models, budgets) {
   const livePools = getLiveFreePools(models);
   const boosts = [];
   // FREE_TIER_BOOSTS has one gate per pool, so sorting the pool IDs also orders the pairs.
-  for (const poolId of Object.keys(FREE_TIER_BOOSTS).sort()) {
+  for (const poolId of Object.keys(FREE_TIER_BOOSTS).sort(compareStringsByCodeUnit)) {
     const { gate, boostMonthlyTokens } = FREE_TIER_BOOSTS[poolId];
     if (!livePools.has(poolId) || gate === undefined || gate === "deposit") continue;
     if (!budgets.some((row) => row.poolKey === poolId || row.gatedPoolId === poolId)) {

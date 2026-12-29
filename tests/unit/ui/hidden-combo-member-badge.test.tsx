@@ -61,4 +61,39 @@ describe("HiddenComboStepBadge", () => {
     );
     assert.equal(screen.queryByTitle("Hidden"), null);
   });
+
+  it("removes the badge when switching from a legacy chat hide to the images endpoint", () => {
+    const refs = [
+      { model: "openai/shared-model" },
+      { model: "openai/shared-model", endpoint: "" },
+      { model: "openai/image-only", endpoint: "images" },
+    ];
+    const entry = { kind: "model", providerId: "openai", model: "shared-model" };
+    const chat = buildHiddenModelSet(refs);
+    const images = buildHiddenModelSet(refs, "images");
+    assert.deepEqual([...chat], ["openai/shared-model"]);
+    assert.deepEqual([...images], ["openai/image-only"]);
+
+    const { rerender } = render(
+      <HiddenComboStepBadge entry={entry} hiddenModels={chat} label="Hidden" />
+    );
+    assert.ok(screen.getByTitle("Hidden"));
+    rerender(<HiddenComboStepBadge entry={entry} hiddenModels={images} label="Hidden" />);
+    assert.equal(screen.queryByTitle("Hidden"), null);
+  });
+
+  it("ignores malformed references and leaves the badge absent without a usable list", () => {
+    const refs = [null, "openai/shared-model", {}, { model: 42 }, { model: "" }];
+    assert.equal(buildHiddenModelSet(refs).size, 0);
+    const missing = buildHiddenModelSet(undefined);
+    assert.equal(missing.size, 0);
+    render(
+      <HiddenComboStepBadge
+        entry={{ providerId: "openai", model: "shared-model" }}
+        hiddenModels={missing}
+        label="Hidden"
+      />
+    );
+    assert.equal(screen.queryByTitle("Hidden"), null);
+  });
 });

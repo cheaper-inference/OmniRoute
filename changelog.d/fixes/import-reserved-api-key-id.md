@@ -1,1 +1,0 @@
-- JSON settings imports return HTTP 400 when a database trigger reserves an imported API key ID.

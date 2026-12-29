@@ -1,1 +1,0 @@
-- **fix(codex):** Remote images are inlined as data URIs for Codex, and private or invalid targets are refused. (thanks @anojndr)

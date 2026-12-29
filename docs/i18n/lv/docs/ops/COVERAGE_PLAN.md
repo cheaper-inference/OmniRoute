@@ -4,9 +4,7 @@
 
 ---
 
-Pēdējoreiz atjaunināts: 2026-06-28
-
-> Statuss noteikts 2026-05-13: rindas 82.58%, priekšraksti 82.58%, funkcijas 84.23%, zari 75.22%. 1.–5. posms ir pabeigts. Pašlaik uzmanība ir pievērsta 6. posmam (>=85%) un 7. posmam (>=90%).
+> Statuss mērīts 2026-05-13: līnijas 82,58%, izraksti 82,58%, funkcijas 84,23%, filiāles 75,22%. 1.-5. fāze ir pabeigta. Pašreizējais fokuss ir 6. fāze (>= 85%) un 7. fāze (>= 90%).
 
 ## Bāzlīnija
 

@@ -70,11 +70,19 @@ function sensitiveName(name: string): boolean {
   ].some((part) => compact.includes(part));
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValueList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function validValues(value: unknown): string[] | null {
   const values = typeof value === "string" ? [value] : value;
-  if (!Array.isArray(values) || !values.length || values.length > MAX_VALUES) return null;
+  if (!isValueList(values) || !values.length || values.length > MAX_VALUES) return null;
   return values.every(
-    (item) =>
+    (item): item is string =>
       typeof item === "string" &&
       Buffer.byteLength(item) <= MAX_VALUE_BYTES &&
       !/[\x00-\x08\x0a-\x1f\x7f\ud800-\udfff]/u.test(item) &&
@@ -104,9 +112,9 @@ export function requestHeaderAttributes(
     return [];
   let headers: Record<string, unknown>;
   try {
-    const parsed = JSON.parse(snapshot);
-    headers = parsed?.headers;
-    if (!headers || typeof headers !== "object" || Array.isArray(headers)) return [];
+    const parsed: unknown = JSON.parse(snapshot);
+    if (!isRecord(parsed) || !isRecord(parsed.headers)) return [];
+    headers = parsed.headers;
   } catch {
     return []; // Missing, damaged or export-clipped JSON must not fail a cursor batch.
   }

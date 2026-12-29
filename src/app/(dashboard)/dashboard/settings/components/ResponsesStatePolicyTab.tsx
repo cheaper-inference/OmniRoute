@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
@@ -10,6 +10,8 @@ import {
   type ResponsesPreviousResponseIdMode,
 } from "@/shared/constants/responsesPreviousResponseId";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { useInitialSettings } from "./useInitialSettings";
 
 const MODE_SET = new Set<string>(RESPONSES_PREVIOUS_RESPONSE_ID_MODES);
 
@@ -23,27 +25,14 @@ export default function ResponsesStatePolicyTab() {
   const [mode, setMode] = useState<ResponsesPreviousResponseIdMode>(
     DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE
   );
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"" | "saved" | "error">("");
+  const { schedule } = useResetTimeout();
   const t = useTranslations("settings");
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (cancelled) return;
-        setMode(normalizeMode(data?.responsesPreviousResponseIdMode));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const loading = useInitialSettings((data) => {
+    setMode(normalizeMode(data?.responsesPreviousResponseIdMode));
+  });
 
   const save = async (nextMode: ResponsesPreviousResponseIdMode) => {
     if (saving || loading || nextMode === mode) return;
@@ -64,7 +53,7 @@ export default function ResponsesStatePolicyTab() {
         return;
       }
       setStatus("saved");
-      setTimeout(() => setStatus(""), 2000);
+      schedule(() => setStatus(""), 2000);
     } catch {
       setMode(previousMode);
       setStatus("error");

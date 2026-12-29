@@ -247,33 +247,41 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 კომბინაციები
+## 🎨 Combos
 
-კომბინაციის ბარათების თანმიმდევრობა შეგიძლიათ პირდაპირ **მართვის პანელი → კომბინაციები** განყოფილებაში შეცვალოთ, თითოეულ ბარათზე არსებული სახელურის გადათრევით. თანმიმდევრობა ინახება SQLite-ში და ხელახლა ჩატვირთვისას აღდგება.
+შეგიძლიათ ხელახლა შეუკვეთოთ კომბინირებული ბარათები პირდაპირ** დაფა → Combos** თითოეულ ბარათზე სახელურის გადმოწევით. შეკვეთა ინახება SQLite ში და აღდგება გადატვირთვისას.
 
-### მაგალითი 1: გამოწერის მაქსიმალურად გამოყენება → იაფი სარეზერვო ვარიანტი
+### იპოვნეთ პროვაიდერი, მოდელი ან ანგარიში
+
+კომბინაციის შექმნა ან რედაქტირებაში, ნაბიჯ-ნაბიჯ პროვაიდერი, მოდელი, ანგარიში და კომბინირებული მითითების ამომრჩევები მოიცავს ლოკალური საძიებო ველს. მოძებნეთ ნაჩვენები სახელი, იდენტიფიკატორი, პროვაიდერის მეტსახელი ან მოდელის წყარო, შემდეგ დააწკაპუნეთ შედეგზე ან გამოიყენეთ ისრიანი ღილაკები და Enter. მრავალი საძიებო სიტყვა ყველა უნდა ემთხვეოდეს. ძიების გასუფთავება ან Escape დაჭერით არჩეული მნიშვნელობა უცვლელი რჩება.
+
+ანგარიშის ავტომატური არჩევანი ხილული რჩება ძიების დროს. მის არჩევით ანგარიშების შეზღუდვის სიას აქვს ცალკე ფილტრი: შერჩეული ანგარიშები ხილული შედეგების მიღმა რჩება არჩეული და რაოდენობა მოიცავს მათ. ელფოსტის დამალული ფრაგმენტების ძიება შეუძლებელია, სანამ ელფოსტის კონფიდენციალურობა ჩართულია. დაამატეთ ნაბიჯი და შეინახეთ კომბინაცია ჩვეულებისამებრ; შეკითხვის აკრეფა არაფერს ინახავს და არ ამოწმებს.
+
+იგივე ლოკალური ძებნა ხელმისაწვდომია კავშირის ტესტის მოდელებისთვის, მორგებული CLI ნაგულისხმევი და ალიას მოდელებისთვის და შენახული პროქსის არჩევებისთვის. არსებული შენახვის, გამოყენებისა და ტესტირების მოქმედებები ცალკე რჩება.
+
+### მაგალითი 1: გამოწერის მაქსიმიზაცია → იაფი სარეზერვო
 
 ```
-მართვის პანელი → კომბინაციები → ახლის შექმნა
+Dashboard → Combos → Create New
 
-სახელი: premium-coding
-მოდელები:
-  1. cc/claude-opus-4-7 (ძირითადი გამოწერა)
-  2. glm/glm-4.7 (იაფი სარეზერვო ვარიანტი, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (ყველაზე იაფი სათადარიგო ვარიანტი, $0.3/1M)
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
-CLI-ში გამოყენება: premium-coding
+Use in CLI: premium-coding
 ```
 
 ### მაგალითი 2: მხოლოდ უფასო (ნულოვანი ღირებულება)
 
 ```
-სახელი: free-combo
-მოდელები:
-  1. if/kimi-k2.7-code (მითითებულია უფასო წვდომა; შესაძლოა მოქმედებდეს პროვაიდერის შეზღუდვები)
-  2. kr/qwen3-coder-next (Kiro-ს უფასო სათადარიგო ვარიანტი)
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-ღირებულება: ამჟამად მითითებულია, როგორც $0; პირობები და ხელმისაწვდომობა შესაძლოა შეიცვალოს
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -428,12 +436,12 @@ omniroute autostart disable
 | `npm run uninstall`      | შლის სისტემის აპს მაგრამ** ინახავს თქვენს DB და კონფიგურაციებს** `~/.omniroute` ში.  |
 | `npm run uninstall:full` | სამუდამოდ შლის აპს AND** წაშლის ყველა კონფიგურაციას, გასაღებს და მონაცემთა ბაზას** . |
 
-> შენიშვნა: ამ ბრძანებების გასაშვებად, გადადით OmniRoute პროექტის საქაღალდეში (თუ თქვენ კლონირებული გაქვთ) და გაუშვით ისინი. ალტერნატიულად, თუ გლობალურად არის დაინსტალირებული, შეგიძლიათ უბრალოდ გაუშვათ `npm uninstall -g omniroute`.
+> შენიშვნა: ამ ბრძანებების გასაშვებად გადადით OmniRoute პროექტის საქაღალდეში (თუ თქვენ კლონირებულთ) და გაუშვით ისინი. ალტერნატიულად, თუ გლობალურად არის დაინსტალირებული, შეგიძლიათ უბრალოდ გაუშვათ `npm uninstall -g omniroute`.
 
 ### VPS განლაგება
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -515,8 +523,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -600,28 +608,29 @@ post_install() {
 
 ### გარემოს ცვლადები
 
-| ცვლადი                                  | ნაგულისხმევი                 | აღწერა                                                                                                                                                           |
-| --------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(ავტომატურად გენერირებული)_ | JWT ხელმოწერის საიდუმლო — ავტომატურად გენერირებულია პირველ გაშვებაზე და გრძელდება `server.env` მდე; დააყენეთ ის აშკარად, როდესაც მონაცემთა დირექტორია ეფემერულია |
-| `INITIAL_PASSWORD`                      | _(დაუყენებელი)_              | პირველი შესვლის პაროლი. npm/source ინსტალაცია იწყება `CHANGEME` ით: შეცვალეთ იგი. გაუქმებულია: ჩასვლის ოსტატი                                                    |
-| `DATA_DIR`                              | `~/.omniroute`               | მონაცემთა დირექტორია (დბ, გამოყენება, ჟურნალები)                                                                                                                 |
-| `PORT`                                  | ჩარჩო ნაგულისხმევი           | სერვისის პორტი (`20128` მაგალითებში)                                                                                                                             |
-| `HOSTNAME`                              | ჩარჩო ნაგულისხმევი           | ჰოსტის მიბმა (Docker ნაგულისხმევად არის `0.0.0.0`)                                                                                                               |
-| `NODE_ENV`                              | გაშვების ნაგულისხმევი        | დააყენეთ `production` განლაგებისთვის                                                                                                                             |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`     | საზოგადოებრივი ბაზა URL გამოჩნდა საინფორმაციო დაფაზე და ექვემდებარება სერვერს (ანაცვლებს მოძველებულ `BASE_URL`)                                                  |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`      | ღრუბლის სინქრონიზაციის ბოლო წერტილის ბაზა URL (ანაცვლებს მოძველებულ `CLOUD_URL`)                                                                                 |
-| `API_KEY_SECRET`                        | _(ავტომატურად გენერირებული)_ | HMAC საიდუმლო გენერირებული API კლავიშებისთვის — ავტომატურად გენერირებულია პირველ გაშვებაზე და გრძელდება `server.env` მდე                                         |
-| `REQUIRE_API_KEY`                       | `false`                      | შეასრულეთ Bearer API გასაღები `/v1/*` ზე                                                                                                                         |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                      | ნება მიეცით ავთენტიფიცირებულ დაფის მომხმარებლებს გამოავლინონ სრული შენახული API გასაღების მნიშვნელობები მოთხოვნისამებრ                                           |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                         | სერვერის მხრიდან განახლების კადენცია ქეშირებული პროვაიდერის ლიმიტების მონაცემებისთვის; UI განახლების ღილაკები კვლავ ახდენენ ხელით სინქრონიზაციას                 |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                      | გამორთეთ ავტომატური SQLite სნეპშოტები writes/import/restore მდე; მექანიკური სარეზერვო ასლები ჯერ კიდევ მუშაობს                                                   |
-| `APP_LOG_TO_FILE`                       | `true`                       | რთავს აპლიკაციისა და აუდიტის ჟურნალის გამოტანას დისკზე                                                                                                           |
-| `AUTH_COOKIE_SECURE`                    | `false`                      | `Secure` auth ქუქი-ფაილის იძულება ( HTTPS საპირისპირო პროქსის უკან)                                                                                              |
-| `CLOUDFLARED_BIN`                       | დაუყენებელი                  | გამოიყენეთ არსებული `cloudflared` ორობითი მართული ჩამოტვირთვის ნაცვლად                                                                                           |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                      | ტრანსპორტი მართული სწრაფი გვირაბებისთვის (`http2`, `quic` ან `auto`)                                                                                             |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                        | Node.js გროვის ლიმიტი MB ში                                                                                                                                      |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                         | მაქსიმალური სწრაფი ქეში ჩანაწერები                                                                                                                               |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                        | მაქსიმალური სემანტიკური ქეში ჩანაწერები                                                                                                                          |
+| ცვლადი                                         | ნაგულისხმევი                                        | აღწერა                                                                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(ავტომატურად გენერირებული)_                        | JWT ხელმოწერის საიდუმლო — ავტომატურად გენერირებულია პირველ გაშვებაზე და გრძელდება `server.env` მდე; დააყენეთ ის აშკარად, როდესაც მონაცემთა დირექტორია ეფემერულია |
+| `INITIAL_PASSWORD`                             | _(დაუყენებელი)_                                     | პირველი შესვლის პაროლი. ცარიელია `.env.example` ში, ამიტომ npm/source ინსტალაცია იწყება ერთის გარეშე და ჩართვის ოსტატი ითხოვს ამას                               |
+| `DATA_DIR`                                     | `~/.omniroute`                                      | მონაცემთა დირექტორია (დბ, გამოყენება, ჟურნალები)                                                                                                                 |
+| `PORT`                                         | ჩარჩო ნაგულისხმევი                                  | სერვისის პორტი (`20128` მაგალითებში)                                                                                                                             |
+| `HOSTNAME`                                     | ჩარჩო ნაგულისხმევი                                  | ჰოსტის მიბმა (Docker ნაგულისხმევად არის `0.0.0.0`)                                                                                                               |
+| `NODE_ENV`                                     | გაშვების ნაგულისხმევი                               | დააყენეთ `production` განლაგებისთვის                                                                                                                             |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                            | საზოგადოებრივი ბაზა URL გამოჩნდა საინფორმაციო დაფაზე და ექვემდებარება სერვერს (ანაცვლებს მოძველებულ `BASE_URL`)                                                  |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                             | ღრუბლის სინქრონიზაციის ბოლო წერტილის ბაზა URL (ანაცვლებს მოძველებულ `CLOUD_URL`)                                                                                 |
+| `API_KEY_SECRET`                               | _(ავტომატურად გენერირებული)_                        | HMAC საიდუმლო გენერირებული API კლავიშებისთვის — ავტომატურად გენერირებულია პირველ გაშვებაზე და გრძელდება `server.env` მდე                                         |
+| `REQUIRE_API_KEY`                              | `false`                                             | შეასრულეთ Bearer API გასაღები `/v1/*` ზე                                                                                                                         |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                             | ნება მიეცით ავთენტიფიცირებულ დაფის მომხმარებლებს გამოავლინონ სრული შენახული API გასაღების მნიშვნელობები მოთხოვნისამებრ                                           |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                | სერვერის მხრიდან განახლების კადენცია ქეშირებული პროვაიდერის ლიმიტების მონაცემებისთვის; UI განახლების ღილაკები კვლავ ახდენენ ხელით სინქრონიზაციას                 |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(მოყვება `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | სერვერის მხრიდან განახლების ტემპი ქეშირებული პროვაიდერის ლიმიტების მონაცემებისთვის API გასაღების (არა-OAuth) კავშირებზე; unset მიჰყვება OAuth ინტერვალს          |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                             | გამორთეთ ავტომატური SQLite სნეპშოტები writes/import/restore მდე; მექანიკური სარეზერვო ასლები ჯერ კიდევ მუშაობს                                                   |
+| `APP_LOG_TO_FILE`                              | `true`                                              | რთავს აპლიკაციისა და აუდიტის ჟურნალის გამოტანას დისკზე                                                                                                           |
+| `AUTH_COOKIE_SECURE`                           | `false`                                             | `Secure` auth ქუქი-ფაილის იძულება ( HTTPS საპირისპირო პროქსის უკან)                                                                                              |
+| `CLOUDFLARED_BIN`                              | დაუყენებელი                                         | გამოიყენეთ არსებული `cloudflared` ორობითი მართული ჩამოტვირთვის ნაცვლად                                                                                           |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                             | ტრანსპორტი მართული სწრაფი გვირაბებისთვის (`http2`, `quic` ან `auto`)                                                                                             |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                               | Node.js გროვის ლიმიტი MB ში                                                                                                                                      |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                | მაქსიმალური სწრაფი ქეში ჩანაწერები                                                                                                                               |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                               | მაქსიმალური სემანტიკური ქეში ჩანაწერები                                                                                                                          |
 
 გარემოს ცვლადის სრული მითითებისთვის იხილეთ [README](../README.md).
 
@@ -630,57 +639,74 @@ post_install() {
 ## 📊 ხელმისაწვდომი მოდელები
 
 <details>
-<summary><b>ყველა ხელმისაწვდომი მოდელის ნახვა</b></summary>
+<summary><b>იხილეთ ყველა ხელმისაწვდომი მოდელი</b></summary>
 
-> ქვემოთ მოცემული სია შედგენილია `open-sse/config/providerRegistry.ts`-დან v3.8.0-ისთვის. ღრუბლოვანი კატალოგები (Gemini, OpenRouter და სხვ.) დინამიკურად სინქრონიზდება — სრული მიმდინარე კატალოგის სანახავად გახსენით **Dashboard → Providers → [provider] → Available Models** ან გამოიძახეთ `GET /api/models/catalog`.
+> ქვემოთ მოყვანილი სია შედგენილია `open-sse/config/providerRegistry.ts` დან v3.8.0-ისთვის. ღრუბლოვანი კატალოგები (Gemini, OpenRouter და ა.შ.) სინქრონიზებულია დინამიურად — სრული ცოცხალი კატალოგისთვის ღიაა** დაფა → პროვაიდერები → [პროვაიდერი] → ხელმისაწვდომი მოდელები** ან დარეკეთ `GET /api/models/catalog`.
 >
-> თუ პროვაიდერის ჩაშენებული სია განახლების გარეშე დარჩა, გამოიყენეთ **Import from /models** ამ გვერდზე (ან ჩართეთ **Auto-Sync**), რათა მიიღოთ ცოცხალი upstream კატალოგი. ეს დადასტურებულია v3.8.50-ში LLM7.io-სთვის (`gemini-3.1-flash-lite`) და UncloseAI-სთვის (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); იმავე სატესტო ეტაპზე Pollinations-ის ანონიმური წვდომა upstream-ის შეზღუდვებს კვლავ ექვემდებარებოდა.
+> თუ პროვაიდერის ჩაშენებული სია შეიცვალა, გამოიყენეთ** იმპორტი / მოდელებიდან** ამ გვერდზე (ან ჩართეთ** ავტომატური სინქრონიზაცია** ) პირდაპირი დინების კატალოგების ამოსაღებად. ეს დამოწმებული იყო v3.8.50-ში LLM7.io (`gemini-3.1-flash-lite`) და UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); დამბინძურებლების ანონიმური წვდომა რჩებოდა ზემოთ-შეზღუდული იმავე ტესტის დროს.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude კოდი (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ძალისხმევის დონეები: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — უფასო OAuth: გამოიყენეთ ცოცხალი კატალოგი, რომელიც ნაჩვენებია **Dashboard → Providers → Kiro → Available Models**-ში. ხელმისაწვდომობა დამოკიდებულია ანგარიშსა და გეგმაზე.
+**Kiro (`kr/`)** — FREE OAuth: გამოიყენეთ ცოცხალი კატალოგი, რომელიც ნაჩვენებია ქვემოთ** დაფა → პროვაიდერები → Kiro → ხელმისაწვდომი მოდელები** . ხელმისაწვდომობა დამოკიდებულია ანგარიშზე და გეგმაზე.
 
-**Qoder (`if/`)** — უფასო OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — ფიქსირებული $9/თვე ან გამოყენების მიხედვით: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo ბინა ან ერთჯერადი გამოყენება: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API გასაღები: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — ულტრა სწრაფი: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok-ის მშობლიური: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok მშობლიური: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — ევროკავშირში განთავსებული: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — ევროკავშირის მასპინძლობს: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (გადის პენსიაზე 2027-04-30; გამოიყენეთ `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral გადადის Codestral-ზე 2026-12-31; OmniRoute უარყოფს მას 410-ით ამ თარიღიდან)
 
-**Perplexity (`pplx/`)** — ძიებით გაძლიერებული: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**გაურკვევლობა (`pplx/`)** — ძიება-გადიდებული: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — ღია კოდის: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (უფასო), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — ღია წყარო: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (უფასო), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — სწრაფი ინფერენსი: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — სწრაფი დასკვნა: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — ვაფერის მასშტაბის: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — ვაფლის მასშტაბი: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
 **Cohere (`cohere/`)** — RAG-ზე ორიენტირებული: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — საწარმოო: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: სინქრონიზდება ცოცხლად თითოეული API გასაღებისთვის Google-იდან — სტატიკური სია არ არსებობს. დააკავშირეთ გასაღები **Dashboard → Providers**-ში, შემდეგ გამოიყენეთ **Available Models** მიმდინარე კატალოგის იმპორტისთვის (მაგ., `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google ღრუბელი `gemini/`)** : პირდაპირი სინქრონიზაცია API კლავიშზე Google — სტატიკური სიიდან არ არის. შეაერთეთ გასაღები** დაფის → პროვაიდერები** შემდეგ გამოიყენეთ** ხელმისაწვდომი მოდელები** მიმდინარე კატალოგის იმპორტისთვის (მაგ. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**სხვა თავსებადი პროვაიდერები** (შერჩეული): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock`-ის მეშვეობით), `azure-ai`, `openrouter` (კატალოგის passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. თითოეული მათგანი საკუთარ მოდელების სიას ინახავს `providerRegistry.ts`-ში და შესაძლებელია ავტომატური სინქრონიზაცია, როდესაც პროვაიდერი `/models` endpoint-ს ავრცელებს.
+#### Vertex AI განაცხადის ნაგულისხმევი სერთიფიკატებით
 
-**შენიშვნა მოდელების ID-ების შესახებ:** OmniRoute იყენებს პროვაიდერის მშობლიურ ID-ებს (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). ზოგიერთი ID შეიცავს წერტილებით გამოყოფილ ვერსიებს, რადგან upstream API სწორედ ამ ფორმით მოითხოვს მათ. თუ მოდელი ზემოთ ჩამოთვლილი არ არის, გაუშვით `omniroute models --search <term>` ან მიმართეთ `GET /api/models/catalog` ხელმისაწვდომობის დასადასტურებლად.
+ADC გამორთულია ნაგულისხმევად. ჯერ დააყენეთ `OMNIROUTE_VERTEX_ADC=true` სერვერზე: ის საშუალებას აძლევს უკლავო Vertex კავშირს გამოიყენოს OmniRoute ჰოსტის საკუთარი Google Cloud იდენტობა.
+
+ადგილობრივი OmniRoute სერვერისთვის, გაუშვით ეს ბრძანებები, როგორც მომხმარებელი, რომელიც მართავს სერვერს:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+დაიწყე OmniRoute იმ გარემოთი. In** დაფის → პროვაიდერები** , დაამატეთ ა** Vertex AI** ან** Vertex AI პარტნიორები** კავშირი. დატოვეთ რწმუნებათა სიგელის ველი ცარიელი, შეიყვანეთ Google Cloud პროექტი ID თუ გსურთ სერვერის პროექტის უგულებელყოფა და აირჩიეთ რეგიონი. ნაგულისხმევი რეგიონია `us-central1`. გამოყენება** შეამოწმეთ** იმის დასადასტურებლად, რომ სერვერს შეუძლია მიიღოს ჟეტონი შენახვამდე.
+
+მიწოდებული API გასაღები ან სერვისის ანგარიშის რწმუნებათა სიგელები უპირატესობას ანიჭებს. როდესაც ველი ცარიელია, OmniRoute ამოწმებს `GOOGLE_APPLICATION_CREDENTIALS` სერვისის ანგარიშს ან ავტორიზებული მომხმარებლის JSON ფაილს, შემდეგ gcloud-ის მიერ შექმნილ ადგილობრივ ADC ფაილს, შემდეგ Google Cloud-ზე მიმაგრებულ სერვისის ანგარიშს. გაუშვით gcloud, სადაც OmniRoute პროცესს შეუძლია მისი ADC ფაილის წაკითხვა. დისტანციური სერვერის ან კონტეინერისთვის, მიაწოდეთ რწმუნებათა სიგელები ამ გარემოში.
+
+კავშირის პროექტს უპირატესობა აქვს `GOOGLE_CLOUD_PROJECT` და `GCLOUD_PROJECT` ზე. თუ არცერთი არ არის დაყენებული, სერვისის ანგარიშის ფაილს ან Google Cloud Runtime-ს შეუძლია უზრუნველყოს მისი პროექტი. gcloud მომხმარებლის ADC ფაილს შეუძლია დააყენოს კვოტის პროექტი Vertex რესურსის პროექტისგან დამოუკიდებლად. იხილეთ [Google Cloud-ის ADC დაყენების სახელმძღვანელო](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) და [REST კვოტის პროექტის მოთხოვნები](https://docs.cloud.google.com/docs/authentication/rest).
+
+**სხვა თავსებადი პროვაიდერები** (არჩეული): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock`), `azure-ai`, `openrouter` (გამშვები კატალოგი), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `friendliai` `vercel-ai-gateway` `bazaarlink`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. თითოეულ მათგანს აქვს საკუთარი მოდელების სია `providerRegistry.ts` ში და შეიძლება ავტომატურად სინქრონიზდეს, როდესაც პროვაიდერი გამოავლენს `/models` საბოლოო წერტილს.
+
+**შენიშვნა IDs მოდელზე:** OmniRoute იყენებს პროვაიდერის მშობლიურ IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). ზოგიერთი IDs შეიცავს წერტილოვან ვერსიებს, რადგან ასე მოელის მათ ზედა დინების API. თუ მოდელი არ არის ჩამოთვლილი ზემოთ, გაუშვით `omniroute models --search <term>` ან დააჭირეთ `GET /api/models/catalog` ხელმისაწვდომობის დასადასტურებლად.
 
 </details>
 
@@ -709,6 +735,12 @@ curl -X POST http://localhost:20128/api/provider-models \
 - OpenRouter და OpenAI/Anthropic-compatible პროვაიდერები იმართება** ხელმისაწვდომი მოდელები** მხოლოდ. ხელით დაამატეთ, იმპორტი და ავტომატური სინქრონიზაცია ყველა მიწის ერთსა და იმავე ხელმისაწვდომი მოდელების სიაში, ასე რომ არ არსებობს ცალკე მორგებული მოდელების განყოფილება ამ პროვაიდერებისთვის.
 - The** მორგებული მოდელები** განყოფილება განკუთვნილია პროვაიდერებისთვის, რომლებიც არ ამჟღავნებენ მართული ხელმისაწვდომი მოდელის იმპორტს.
 
+### ჩაშენებული Anthropic მორგებული Messages საბოლოო წერტილით
+
+ჩაშენებულის გასაგზავნად**Anthropic** API გასაღების კავშირი კარიბჭის მეშვეობით, შეცვალეთ კავშირი, აირჩიეთ** გაფართოებული: URL ბაზის უგულებელყოფა** და შეიყვანეთ კარიბჭის სრული Messages საბოლოო წერტილი, მაგალითად `https://gateway.example/v1/messages?deployment=blue`. OmniRoute იყენებს ამ URL მოთხოვნისთვის და კავშირის შესამოწმებლად. ის ამატებს `beta=true` მხოლოდ მაშინ, როდესაც მოთხოვნას არ აქვს `beta` პარამეტრი და ტოვებს მოთხოვნას, როგორც დაწერილი, ასე რომ ხელმოწერილი URL აგრძელებს მუშაობას. URL რომელიც არ აანალიზებს, ან რომელიც არ არის `http` ან `https`, ვერ ახერხებს მოთხოვნას დაბრუნების ნაცვლად `api.anthropic.com` ზე.
+
+ბოლო წერტილი ვრცელდება მხოლოდ API გასაღებებზე. Claude OAuth ჟეტონი (`sk-ant-oat…`) ამ კავშირზე ინახავს Anthropic ს საკუთარ ბოლო წერტილს. დაყენების ნიშნები ეკუთვნის Claude კოდის პროვაიდერს, იხილეთ [Claude კოდი `claude setup-token` ტოკენით](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### მორგებული OpenAI-თან თავსებადი პროვაიდერები
 
 ნებისმიერი კარიბჭე, რომელიც საუბრობს OpenAI API ზე (თვითჰოსპინძელი პროქსი, vLLM, მესამე მხარის აგრეგატორი) შეიძლება დაემატოს როგორც საკუთარი პროვაიდერის კვანძი:
@@ -724,7 +756,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 #### დაცულია პრეფიქსები
 
-პრეფიქსი არ შეიძლება იყოს ჩაშენებული პროვაიდერის id ან მეტსახელი (მაგალითად `openai`, `cf`) და არც გადამდგარი პროვაიდერის id. მოდელის გადამწყვეტი ამოწმებს ჩაშენებულ ID-ებს და ფსევდონიმებს მორგებული კვანძების წინ, ასე რომ, კვანძი, რომელიც იყენებს ერთ-ერთ ამ პრეფიქსს, არასოდეს მიიღებს ტრაფიკს: ამის ნაცვლად `<prefix>/model` მიდის ჩაშენებულ პროვაიდერთან, ან ვერ დაიხურება, თუ ეს პროვაიდერი პენსიაზე გავიდა. ასეთი პრეფიქსით კვანძის შექმნა ან რედაქტირება უარყოფილია:
+პრეფიქსი არ შეიძლება იყოს ჩაშენებული პროვაიდერის id ან მეტსახელი (მაგალითად `openai`, `cf`), არც გადამდგარი პროვაიდერის id. მოდელის გადამწყვეტი ამოწმებს ჩაშენებულ ID-ებს და ფსევდონიმებს მორგებული კვანძების წინ, ასე რომ, კვანძი, რომელიც იყენებს ერთ-ერთ ამ პრეფიქსს, არასოდეს მიიღებს ტრაფიკს: ამის ნაცვლად `<prefix>/model` მიდის ჩაშენებულ პროვაიდერთან, ან ვერ დაიხურება, თუ ეს პროვაიდერი პენსიაზე გავიდა. ასეთი პრეფიქსით კვანძის შექმნა ან რედაქტირება უარყოფილია:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -738,10 +770,12 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (მთელი რიცხვი, 1–1024) — OpenAI ჩატის ფორმატის თავსებადი კავშირებისთვის, რომელთა კარიბჭე უარყოფს ხელსაწყოების გრძელ სახელებს. უფრო გრძელი სახელები იგზავნება მოკლე მეტსახელების სახით და აღდგენილია პასუხში. OpenAI, Azure OpenAI, Azure AI Foundry , Mistral, NVIDIA, OpenCode Zen/Go და Muse Code უკვე ასახელებს 64 სიმბოლოზე მეტს, პარამეტრის გარეშე. კავშირის მნიშვნელობა ცვლის Azure OpenAI / Azure AI Foundry ნაგულისხმევს (Azure კავშირი უფრო მკაცრი კარიბჭის უკან) და ადგენს ლიმიტს მორგებული თავსებადი კვანძისთვის; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go და Muse Code ინარჩუნებენ რეესტრის ლიმიტს და უგულებელყოფენ მას.
 - `quotaEndpoint` — კარიბჭის quota/credits ბოლო წერტილი, წაიკითხეთ დაფის კვოტირების ზოლი და კვოტირებადი მარშრუტი. მუშაობს როგორც OpenAI- და Anthropic-თან თავსებად კავშირებზე; სრული ფორმა დოკუმენტირებულია `open-sse/services/usage/openaiCompatible.ts` ში.
+- `cache.cacheControlPassthrough`: დააყენეთ `"openai-format"` ზე, რათა შეინახოს კლიენტის `cache_control` მარკერები OpenAI ფორმატის მოთხოვნებში, ზედა ნაკადებისთვის, რომლებიც იღებენ მათ, როგორიცაა LiteLLM ან Anthropic-თან თავსებადი პროქსი. ნაგულისხმევად გამორთულია. OpenAI-თან თავსებადი კავშირები ასევე აქვს დაფაზე, როგორც** ქეში კონტროლის გავლა** კავშირის დამატება და რედაქტირების დიალოგებში. ეს ვარიანტი თავისთავად საკმარისი არ არის. თან** კლიენტის ქეში კონტროლი** ავტომატურზე (ნაგულისხმევი), მარკერები ინახება მხოლოდ Claude Code მოთხოვნებისთვის და მხოლოდ მაშინ, როდესაც კავშირი ასევე აყენებს `cache.supportsPromptCaching` `true` ზე, როგორც ქვემოთ მოცემულ მაგალითში. იმისათვის, რომ შეინახოთ ისინი ყველა კლიენტისთვის, აირჩიეთ** ყოველთვის შეინახეთ** სამაგიეროდ. `PUT` ცვლის მთელ `cache` ობიექტს, ამიტომ გაგზავნეთ ორივე გასაღები.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -804,7 +838,7 @@ curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**უპირატესობა:** გასაღების სპეციფიკური → Combo-სპეციფიკური → პროვაიდერის სპეციფიკური → გლობალური → გარემო.
+**უპირატესობა:** გასაღების სპეციფიკური → Combo-specific → პროვაიდერის სპეციფიკური → გლობალური → გარემო.
 
 ### მოდელის კატალოგი API
 
@@ -865,14 +899,14 @@ curl http://localhost:20128/api/models/catalog
 
 **დაფაზე ხილული სტრატეგიები (ანგარიშის დონის მარშრუტიზაცია):**
 
-| სტრატეგია                         | აღწერა                                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **შეავსეთ პირველი**               | იყენებს ანგარიშებს პრიორიტეტული თანმიმდევრობით — ძირითადი ანგარიში ამუშავებს ყველა მოთხოვნას მიუწვდომელობამდე       |
-| **მრგვალი რობინი**                | ციკლი ყველა ანგარიშში კონფიგურირებადი წებოვანი ლიმიტით (ნაგულისხმევი: 3 ზარი თითო ანგარიშზე)                        |
-| **P2C (ორი არჩევანის ძალა)**      | ირჩევს 2 შემთხვევით ანგარიშს და მარშრუტებს უფრო ჯანსაღი ერთი — ბალანსებს ჯანმრთელობის შესახებ ინფორმირებულობით      |
-| **შემთხვევითი**                   | შემთხვევითად ირჩევს ანგარიშს თითოეული მოთხოვნისთვის Fisher-Yates shuffle-ის გამოყენებით                             |
-| **ყველაზე ნაკლებად გამოყენებული** | მარშრუტები ანგარიშზე უძველესი `lastUsedAt` დროის შტამპით, თანაბრად ანაწილებს ტრაფიკს                                |
-| **ხარჯების ოპტიმიზებული**         | მარშრუტები ყველაზე დაბალი პრიორიტეტული მნიშვნელობის მქონე ანგარიშზე, ოპტიმიზირებულია ყველაზე იაფი პროვაიდერებისთვის |
+| სტრატეგია                         | აღწერა                                                                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **შეავსეთ პირველი**               | იყენებს ანგარიშებს პრიორიტეტული თანმიმდევრობით — ძირითადი ანგარიში ამუშავებს ყველა მოთხოვნას მიუწვდომელობამდე                 |
+| **მრგვალი რობინი**                | ციკლი ყველა ანგარიშში კონფიგურირებადი წებოვანი ლიმიტით (ნაგულისხმევი: 3 ზარი თითო ანგარიშზე)                                  |
+| **P2C (ორი არჩევანის ძალა)**      | ირჩევს 2 შემთხვევით ანგარიშს და მარშრუტებს ჯანსაღი ერთი — ისკენ აწონასწორებს დატვირთვას ჯანმრთელობის შესახებ ინფორმირებულობით |
+| **შემთხვევითი**                   | შემთხვევითად ირჩევს ანგარიშს თითოეული მოთხოვნისთვის Fisher-Yates shuffle-ის გამოყენებით                                       |
+| **ყველაზე ნაკლებად გამოყენებული** | მარშრუტები ანგარიშზე უძველესი `lastUsedAt` დროის შტამპით, თანაბრად ანაწილებს ტრაფიკს                                          |
+| **ხარჯების ოპტიმიზებული**         | მარშრუტები ყველაზე დაბალი პრიორიტეტული მნიშვნელობის მქონე ანგარიშზე, ოპტიმიზირებულია ყველაზე იაფი პროვაიდერებისთვის           |
 
 **გაფართოებული კომბინირებული და ავტო სტრატეგიები** (კონფიგურირებადი კომბინაციით ან `auto/*` პრეფიქსების მეშვეობით — იხილეთ [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
@@ -884,8 +918,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` და `cost-optimized`
 - `auto` — ქულაზე ორიენტირებული ყველა კანდიდატში
 - `lkgp` (ბოლო ცნობილი კარგი პროვაიდერი) — ამაგრებს ბოლო წარმატებულ პროვაიდერს და შემდეგ უბრუნდება წესებს
-- `context-optimized` — ირჩევს მოდელს ყველაზე დიდი თავისუფალი კონტექსტური ფანჯრით
-- `context-relay` — ჯაჭვების გრძელი კონტექსტის მოდელები შემდგომი მონაცვლეობისთვის
+- `context-optimized` — ჯერ ცდის მოდელს ყველაზე დიდი ცნობილი კონტექსტური ფანჯრით
+- `context-relay` — პრიორიტეტული შეკვეთა პლუს გადაცემის შეჯამება, როდესაც საუბარი გადადის სხვა ანგარიშზე
 
 #### გარე წებოვანი სესიის სათაური
 
@@ -933,7 +967,7 @@ Chain: production-fallback
 
 #### 1. კოდირების აგენტის კომბინაცია: მაღალი დონის მსჯელობა Cost/Speed Fallback-ით
 
-იდეალურია კოდირების აგენტებისთვის (OpenCode, Claude Code, Cursor, Cline). მარშრუტები თავდაპირველად სასაზღვრო მსჯელობის მოდელებზე, ბრუნდება სწრაფ კოდირების მოდელებზე კვოტების ამოწურვის ან შეცდომების შემთხვევაში.
+იდეალურია კოდირების აგენტებისთვის (OpenCode, Claude Code, Cursor, Cline). მარშრუტები თავდაპირველად სასაზღვრო მსჯელობის მოდელებზე, ბრუნდება სწრაფი კოდირების მოდელებზე კვოტების ამოწურვის ან შეცდომების შემთხვევაში.
 
 - **დაფა** : Combos → New Combo → სახელი: `agent-coding` → სტრატეგია: `Priority`
 - **მოდელები** :
@@ -978,7 +1012,7 @@ omniroute combo create free-stack \
 
 სპეციალიზებული ხედვის მოდელების დაწყვილება ტექსტის მაღალსიჩქარიან გენერირებისთვის სამუშაო პროცესებისთვის, რომლებიც მოიცავს გამოსახულების გაგებას და კოდის გენერირებას.
 
-- **ნიმუში** : `Priority` კომბინაცია, რომელიც ჩამოთვლის ხედვის უნარიან მოდელებს ჯერ და ბოლოს მაღალი გამტარუნარიანობის text/code მოდელს.
+- **ნიმუში** : `Priority` კომბინაცია, რომელიც ჩამოთვლის ხედვის უნარიან მოდელებს ჯერ და ბოლოს მაღალი გამტარუნარიანობის text/code მოდელებს.
 - **მოდელები** :
   1. `gemini/gemini-2.5-pro` (ძლიერი image/multimodal გაგება)
   2. `openai/gpt-4o` (დაბალანსებული ხედვა და ხელსაწყოების გამოყენება)
@@ -998,10 +1032,9 @@ OmniRoute ახორციელებს პროვაიდერის �
    - **მაქსიმალური კონკურენტული მოთხოვნები** — მაქსიმალური ერთდროული მოთხოვნები თითო ანგარიშზე
 
 2. **კავშირის გაგრილება** — Per-auth-ის ტიპის კონფიგურაცია ერთი კავშირისთვის ხელახლა საცდელი წარუმატებლობის შემდეგ:
-   - **ბაზის გაგრილება** — ნაგულისხმევი გაგრილების ფანჯარა ხელახლა საცდელი ზემო დინებაში წარუმატებლობისთვის
+   - **ბაზის გაგრილება** — ნაგულისხმევი გაგრილების ფანჯარა ხელახლა საცდელად ზემოთ ნაკადის წარუმატებლობისთვის
    - **გამოიყენეთ Upstream Retry მინიშნებები** — პატივს სცემს ავტორიტეტულ `Retry-After` ან გადატვირთვის მინიშნებებს მოწოდების შემთხვევაში
    - **მაქს უკან დახევის ნაბიჯები** — მაქსიმალური ექსპონენციალური უკან დახევის დონე განმეორებითი წარუმატებლობისთვის
-
 3. **პროვაიდერის ამომრთველი** — თვალყურს ადევნებს პროვაიდერის ბოლოდან ბოლომდე წარუმატებლობას, აღნიშნავს პროვაიდერს, რომელიც დეგრადირებულია კონფიგურირებულ გამაფრთხილებელ ზღურბლზე და ხსნის ამომრთველს, როდესაც კონფიგურირებული წარუმატებლობის ზღვარი მიაღწევს:
    - **დეგრადაციის ბარიერი** — პროვაიდერის თანმიმდევრული წარუმატებლობა `DEGRADED` შესვლამდე
    - **წარუმატებლობის ბარიერი** — პროვაიდერის თანმიმდევრული წარუმატებლობა `OPEN` შესვლამდე
@@ -1047,6 +1080,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **იმპორტის ვალიდაცია:** იმპორტირებული ფაილი დამოწმებულია მთლიანობისთვის (SQLite pragma შემოწმება), საჭირო ცხრილებისთვის (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) და ზომით (მაქსიმუმ 100 მბ).
 
+**სისტემის API გასაღებები:** ორივე ჩამოტვირთვა ტოვებს სისტემის საკუთრებაში არსებული API კლავიშების საიდუმლოებას (გასაღებები, რომლებსაც სერვერის ფუნქცია ქმნის და იყენებს მხოლოდ სერვერის შიგნით). ამის ნაცვლად `.sqlite` ფაილი და არქივი ფლობს არასაიდუმლო მარკერს, ასე რომ, გადმოწერილი ფაილის იმპორტის შემდეგ ამ გასაღებების გამოყენება აღარ შეიძლება (`required_api_key_unavailable`) და ფუნქცია, რომელიც მათ ფლობს, უნდა დააკავშიროს ახალი გასაღები. სერვერის სარეზერვო ასლის აღდგენა id (`POST /api/db-backups`) მიერ ინახავს მათ. ჩვეულებრივი API გასაღებები ექსპორტირებულია, როგორც ადრე.
+
 **გამოყენების შემთხვევები:**
 
 - მიგრაცია OmniRoute მანქანებს შორის
@@ -1062,14 +1097,14 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ჩანართი           | შინაარსი                                                                                                                                                                                                                                  |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **გენერალი**      | სისტემის შენახვის ხელსაწყოები, ნაგულისხმევი ქცევა, ბოლო წერტილის გვირაბის ხილვადობა                                                                                                                                                       |
-| **გარეგნობა**     | თემის კონტროლი (light/dark/system), გვერდითი ზოლის ხილვადობა, პანელის გადართვები Cloudflare/Tailscale/ngrok გვირაბის ბარათებისთვის                                                                                                        |
+| **გარეგნობა**     | თემის მართვის საშუალებები (light/dark/system), გვერდითი ზოლის ხილვადობა, პანელის გადართვები Cloudflare/Tailscale/ngrok გვირაბის ბარათებისთვის                                                                                             |
 | **AI**            | აზროვნების ბიუჯეტი (გამშვები / ავტომატური ზოლები / მორგებული / ადაპტური — იხილეთ [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), გლობალური სისტემის მოთხოვნა, სწრაფი ქეშის სტატისტიკა                                                       |
 | **უსაფრთხოება**   | Login/Password პარამეტრები, IP წვდომის კონტროლი, API auth for `/models`, პროვაიდერის ბლოკირება, სწრაფი ინექციის დამცავი                                                                                                                   |
 | **მარშრუტიზაცია** | მარშრუტიზაციის გლობალური სტრატეგია (პირველი შევსება / Round Robin / P2C / შემთხვევითი / ყველაზე ნაკლებად გამოყენებული / ოპტიმიზირებულია ხარჯები), wildcard მოდელის მეტსახელები, სარეზერვო ჯაჭვები, კომბინირებული ნაგულისხმევი პარამეტრები |
 | **გამძლეობა**     | რიგის მოთხოვნა, კავშირის გაგრილება, პროვაიდერის ამომრთველის კონფიგურაცია და ლოდინის გაგრილების ქცევა                                                                                                                                      |
 | **გაფართოებული**  | პროქსის გლობალური კონფიგურაცია (HTTP/SOCKS5), პროვაიდერის პროქსის უგულებელყოფა                                                                                                                                                            |
 
-General აღარ იმეორებს მხოლოდ წასაკითხად აღრიცხვას და ქეში ჩანაწერებს. მონაცემთა ბაზის შენახვა და ოპტიმიზაციის პარამეტრები შენარჩუნებულია `/api/settings/database` მეშვეობით; ქეშის ხელით გასუფთავება იყენებს `DELETE /api/cache`. მოთხოვნისა და პროქსის ჟურნალის მწკრივების ქუდები კონტროლდება `CALL_LOGS_TABLE_MAX_ROWS` და `PROXY_LOGS_TABLE_MAX_ROWS` მიერ.
+General აღარ იმეორებს მხოლოდ წასაკითხად ჩანაწერს და ქეში შენიშვნებს. მონაცემთა ბაზის შენახვა და ოპტიმიზაციის პარამეტრები შენარჩუნებულია `/api/settings/database` მეშვეობით; ქეშის ხელით გასუფთავება იყენებს `DELETE /api/cache`. მოთხოვნისა და პროქსის ჟურნალის მწკრივების ქუდები კონტროლდება `CALL_LOGS_TABLE_MAX_ROWS` და `PROXY_LOGS_TABLE_MAX_ROWS` მიერ.
 
 ---
 
@@ -1077,10 +1112,10 @@ General აღარ იმეორებს მხოლოდ წასაკ
 
 წვდომა მეშვეობით** დაფის → ხარჯები** .
 
-| ჩანართი     | მიზანი                                                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------------------------- |
-| **ბიუჯეტი** | დააყენეთ ხარჯვის ლიმიტები თითო API კლავიშზე daily/weekly/monthly ბიუჯეტით და რეალურ დროში თვალყურის დევნით |
-| **ფასი**    | იხილეთ და შეცვალეთ მოდელის ფასების ჩანაწერები — ღირებულება 1K input/output ჟეტონზე თითო პროვაიდერზე        |
+| ჩანართი     | მიზანი                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| **ბიუჯეტი** | დააყენეთ ხარჯვის ლიმიტები API კლავიშზე daily/weekly/monthly ბიუჯეტით და რეალურ დროში თვალყურის დევნით |
+| **ფასი**    | იხილეთ და შეცვალეთ მოდელის ფასების ჩანაწერები — ღირებულება 1K input/output ჟეტონზე თითო პროვაიდერზე   |
 
 ```bash
 # API: Set a budget
@@ -1126,7 +1161,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **ტექსტის მეტყველება (`POST /v1/audio/speech`)** პროვაიდერები:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI თიშავს თავის მეტყველების მოდელებს 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (აურა)
 - `nvidia/` (კაჭაკა TTS)
@@ -1162,7 +1197,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ნულოვანი შეყოვნების კომბინირებული ოპტიმიზაცია ნებადართულია. დატოვე** ნულოვანი შეყოვნების ოპტიმიზაცია** გამორთულია ამ შეყოვნების ფუნქციების თავიდან ასაცილებლად სარეზერვო სამიზნეების რბოლაში, TTFT ისტორიაზე დაფუძნებული სამიზნეების გამოტოვებისგან ან სარეზერვო მოთხოვნების შეკუმშვისგან; მისი ჩართვა საშუალებას იძლევა კონფიგურირებული ჰეჯინგი, პროგნოზირებადი TTFT გამოტოვება და პროაქტიული სარეზერვო შეკუმშვა routing/request ერთგულებით ვაჭრობის ქვედა კუდის შეყოვნებით.
 
-გამორთვა** მსჯელობის ნიშანი ბუფერი** როდესაც ზემოთ პროვაიდერები ითხოვენ მკაცრ `max_tokens` / `maxOutputTokens` ლიმიტებს. როდესაც ჩართულია, კომბინირებული მარშრუტიზაცია ამატებს მხოლოდ მსჯელობის მოდელის სათავეს მოდელებს, რომლებსაც აქვთ ცნობილი გამომავალი ქუდი და უცვლელად ტოვებს კლიენტის ტოკენის ლიმიტს, როდესაც უსაფრთხო ბუფერული მნიშვნელობა აღემატება ამ ზღვარს. თუ კლიენტის ლიმიტი უკვე აღემატება ცნობილ ზღურბლს, OmniRoute ამაგრებს მას ამ ლიმიტზე ზემოთ მოთხოვნის გაგზავნამდე.
+გამორთვა** მსჯელობის ნიშანი ბუფერი** როდესაც ზემოთ პროვაიდერები ითხოვენ მკაცრ `max_tokens` / `maxOutputTokens` ლიმიტებს. როდესაც ჩართულია, კომბინირებული მარშრუტიზაცია ამატებს მხოლოდ მსჯელობის მოდელის სათავეს მოდელებს, რომლებსაც აქვთ ცნობილი გამომავალი ქუდი და უცვლელად ტოვებს კლიენტის ტოკენის ლიმიტს, როდესაც უსაფრთხო ბუფერული მნიშვნელობა აღემატება ამ ზღვარს. თუ კლიენტის ლიმიტი უკვე აღემატება ცნობილ ზღვარს, OmniRoute ამაგრებს მას ამ ლიმიტზე ზემოთ მოთხოვნის გაგზავნამდე.
 
 ---
 
@@ -1183,19 +1218,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ---
 
-## 🤖 ავტომარშრუტიზაცია (ნულოვანი კონფიგურაცია)
+## 🤖 ავტომატური მარშრუტიზაცია (ნულოვანი კონფიგურაცია)
 
-OmniRoute-ს მოჰყვება **შეფასებებზე დაფუძნებული ავტომარშრუტიზატორი**, რომელიც თითოეული მოთხოვნისთვის ყველა დაკავშირებულ პროვაიდერს შორის საუკეთესო მოდელს ირჩევს — ხელით სამართავი კომბინაციის გარეშე. უბრალოდ გაგზავნეთ მოთხოვნა ერთ-ერთი `auto/*` პრეფიქსით და OmniRoute დინამიკურად შექმნის ვირტუალურ კომბინაციას, კანდიდატებს კი შეაფასებს დაყოვნების, ღირებულების, წარმატების მაჩვენებლის, კონტექსტთან შესაბამისობის, ამოცანისთვის მოდელის ვარგისიანობის, ბოლოდროინდელი წარუმატებლობების, კვოტისა და circuit breaker-ის მდგომარეობის მიხედვით.
+OmniRoute გემებით ა** ქულით ორიენტირებული ავტომატური როუტერი** რომელიც ირჩევს საუკეთესო მოდელს თითოეული მოთხოვნისთვის ყველა დაკავშირებულ პროვაიდერში — კომბინაციის შესანარჩუნებლად. უბრალოდ გაგზავნეთ მოთხოვნა ერთ-ერთი `auto/*` პრეფიქსით და OmniRoute აწყობს ვირტუალურ კომბინაციებს, კანდიდატებს შეაფასებს ლატენტურობის, ღირებულების, წარმატების კოეფიციენტის, კონტექსტის მორგების, ამოცანისთვის მოდელის შესაბამისობის, ბოლო წარუმატებლობის, კვოტისა და ამომრთველის მდგომარეობაზე.
 
-| პრეფიქსი       | ოპტიმიზაციის მიზანი                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | დაბალანსებული ნაგულისხმევი რეჟიმი (დაყოვნება × ღირებულება × წარმატების მაჩვენებელი)                                             |
-| `auto/coding`  | პროგრამირების ამოცანები: უპირატესობას ანიჭებს Claude-ს, GPT-5-ს, GLM-ს, Kimi-ს, Qwen Coder-სა და DeepSeek-ის კოდირების მოდელებს |
-| `auto/cheap`   | ყველაზე დაბალი $/token, უფრო მაღალი დაყოვნების დაშვებით                                                                         |
-| `auto/fast`    | ყველაზე დაბალი დაყოვნება, ღირებულების უგულებელყოფით                                                                             |
-| `auto/offline` | მხოლოდ ლოკალური პროვაიდერები (Ollama, vLLM, llama.cpp) — სასარგებლოა ქსელისგან იზოლირებული გარემოებისთვის                       |
-| `auto/smart`   | მსჯელობის ხარისხი უპირველესად (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                        |
-| `auto/lkgp`    | „ბოლო ცნობილი გამართული პროვაიდერი“ — მოთხოვნებს ბოლო წარმატებულ პროვაიდერზე ამაგრებს, შემდეგ კი სარეზერვო წესებზე გადადის      |
+| პრეფიქსი       | ოპტიმიზირებულია ამისთვის                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | დაბალანსებული ნაგულისხმევი (შეყოვნება × ღირებულება × წარმატების მაჩვენებელი)                                                                                            |
+| `auto/coding`  | კოდირების ამოცანები: უპირატესობას ანიჭებს Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek კოდირებს                                                                       |
+| `auto/cheap`   | ყველაზე დაბალი $/token, იღებს უფრო მაღალ შეყოვნებას                                                                                                                     |
+| `auto/fast`    | ყველაზე დაბალი შეყოვნება, უგულებელყოფს ღირებულებას                                                                                                                      |
+| `auto/offline` | უპირატესობას ანიჭებს კვოტას და განაკვეთის ლიმიტს სათავეს (`offline-friendly` პაკეტი). არა მხოლოდ ადგილობრივი: მოთხოვნები კვლავ მიდის თქვენს დაკავშირებულ პროვაიდერებთან |
+| `auto/smart`   | ჯერ მსჯელობის ხარისხი (Opus, GPT-5 xhigh, R1, GLM 5.1 მსჯელობა)                                                                                                         |
+| `auto/lkgp`    | "ბოლო ცნობილი კარგი პროვაიდერი" — ამაგრებს ბოლო წარმატებულ პროვაიდერს, შემდეგ უბრუნდება წესებს                                                                          |
 
 მაგალითი:
 
@@ -1205,12 +1240,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "ამ Python ფუნქციის რეფაქტორინგი გააკეთე" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-ავტომარშრუტიზატორი სრულადაა აღწერილი დოკუმენტში [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — მათ შორის, როგორ დაარეგულიროთ შეფასების წონები, შეიტანოთ პროვაიდერები შავ სიაში და შეამოწმოთ მარშრუტიზაციის გადაწყვეტილებები **მართვის პანელი → Auto Combo**-ში.
+ავტომატური როუტერი სრულად არის აღწერილი [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — ში, მათ შორის, თუ როგორ უნდა დააკონფიგურიროთ წონები, შავი სიის პროვაიდერები და შეამოწმოთ მარშრუტიზაციის გადაწყვეტილებები** დაფა → Auto Combo** .
 
 ---
 
@@ -1334,32 +1369,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 შიდა CLI
 
-OmniRoute-ს მოჰყვება შიდა CLI (`omniroute …`) კონფიგურაციისთვის, დიაგნოსტიკისა და გაშვების პროცესის მართვისთვის. ეს **განსხვავდება მართვის პანელში არსებული „CLI Tools“ გვერდისგან**, რომელიც აკონფიგურირებს მესამე მხარის CLI-ებს (Claude Code, Cursor, Codex, Cline, …), რათა მათ OmniRoute-თან კომუნიკაცია შეძლონ.
+OmniRoute აგზავნის შიდა CLI (`omniroute …`) დაყენების, დიაგნოსტიკისა და მუშაობის დროის კონტროლისთვის. ეს არის** განცალკევებით "CLI Tools" გვერდიდან დაფაზე** , რომელიც აკონფიგურირებს მესამე მხარის CLIs (Claude Code, Cursor, Codex, Cline,…), რათა მათ შეძლონ ისაუბრონ OmniRoute.
 
 ```bash
-omniroute setup                    # ინტერაქტიული ოსტატი (პაროლი, პროვაიდერები, კომბინაციები)
-omniroute setup --non-interactive  # მოსახერხებელია CI-სთვის
-omniroute doctor                   # მდგომარეობის დიაგნოსტიკა (მონაცემთა დირექტორია, DB, პროვაიდერები, პორტები)
-omniroute providers available      # მხარდაჭერილი პროვაიდერების სიის ჩვენება
-omniroute providers list           # კონფიგურირებული კავშირების სიის ჩვენება
-omniroute providers test <id>      # პროვაიდერის კავშირის რეალურ დროში შემოწმება
-omniroute combos list              # კომბინაციების სიის ჩვენება
-omniroute combos switch <name>     # ნაგულისხმევი კომბინაციის დაყენება
-omniroute models                   # ხელმისაწვდომი მოდელების სიის ჩვენება (--json, --search)
-omniroute keys add | list | remove # API გასაღებების მართვა ტერმინალიდან
-omniroute backup                   # კონფიგურაციისა და DB-ის სარეზერვო ასლის შექმნა
-omniroute restore [<timestamp>]    # სარეზერვო ასლიდან აღდგენა
-omniroute health                   # მდგომარეობის დეტალური ინფორმაცია (ამომრთველები, კეში, მეხსიერება)
-omniroute quota                    # პროვაიდერის კვოტის გამოყენება
-omniroute mcp status               # MCP სერვერის სტატუსი
-omniroute a2a status               # A2A სერვერის სტატუსი
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok გვირაბები
-omniroute reset-password           # ადმინისტრატორის პაროლის გადაყენება
-omniroute --mcp                    # MCP სერვერის გაშვება stdio-ს მეშვეობით
-omniroute --port 3000              # სერვერის გაშვება მორგებულ პორტზე
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-რჩევა: გამოიყენეთ `omniroute doctor --json` თქვენს მონიტორინგის ხელსაწყოსთან ერთად, რათა მიიღოთ შეტყობინებები პროვაიდერების გაუმართავი კავშირების შესახებ.
+რჩევა: დააწყვილეთ `omniroute doctor --json` თქვენი მონიტორინგის ხელსაწყოსთან, რათა გააფრთხილოთ გატეხილი ადგილობრივი ინსტალაცია. `doctor` არ ამოწმებს პროვაიდერის კავშირებს; ამისათვის გამოიყენეთ `omniroute providers test <id>`.
 
 ---
 

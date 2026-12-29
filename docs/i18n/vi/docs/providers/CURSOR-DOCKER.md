@@ -84,16 +84,9 @@ Các cửa sổ thường bao gồm **Tổng cộng**, **Auto + Composer** và *
 các giới hạn hiển thị trống, hãy chạy lại **Đăng nhập bằng Cursor** hoặc nhập lại token (chỉ nhập từ IDE
 không còn là yêu cầu bắt buộc).
 
-## Lượt trống / hết hạn mức sử dụng
+## Lượt trống/hết mức sử dụng
 
-Khi Cursor chấp nhận một Run nhưng không trả về văn bản của trợ lý (thường xảy ra khi
-đã dùng hết hạn mức cao cấp), OmniRoute trả về lỗi **429** có thể xử lý (kèm dấu hiệu về hạn ngạch) hoặc
-**502** kèm hướng dẫn — thay vì chỉ có “Nhà cung cấp trả về nội dung trống”. Các lỗi
-phát trực tuyến như `not_found: AI Model Not Found` (đã dùng hết cửa sổ hạn mức)
-được phân loại là **Đã vượt quá giới hạn tốc độ / hạn mức sử dụng của Cursor** và thông báo đó
-được giữ nguyên xuyên suốt pipeline SSE (cơ chế bảo vệ luồng trống dùng chung không ghi đè
-lỗi đã được phát ra). Hãy kiểm tra Giới hạn nhà cung cấp, thử mô hình **`auto`** hoặc tăng
-giới hạn gói Cursor.
+Khi Cursor chấp nhận Chạy nhưng không trả về văn bản trợ lý (phổ biến khi hết mức sử dụng cao cấp hoặc gói không bao gồm mô hình), OmniRoute sẽ đưa ra một hành động có thể thực hiện được** 429** (tín hiệu hạn ngạch) hoặc một** 404** với hướng dẫn — không phải là “Nhà cung cấp trả lại nội dung trống”. 404 nằm trong phạm vi kết nối và mô hình đó (khóa mô hình ngắn), vì vậy các mô hình Cursor khác tiếp tục định tuyến và bộ ngắt mạch của nhà cung cấp không bị ngắt. Các lỗi phát trực tuyến như `not_found: AI Model Not Found` (đã hết thời gian sử dụng) được phân loại là** giới hạn tốc độ Cursor /vượt quá mức sử dụng** và giữ thông báo đó thông qua đường dẫn SSE (bộ bảo vệ luồng trống được chia sẻ không ghi đè lên lỗi đã phát ra). Kiểm tra giới hạn nhà cung cấp, thử mô hình**`auto`** , hoặc tăng giới hạn kế hoạch Cursor.
 
 ## Phiên bản máy khách (headless)
 

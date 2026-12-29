@@ -4,31 +4,35 @@
 
 ---
 
-> **အခြေအနေ:** ယေဘုယျအသုံးပြုနိုင်ပါသည်။
-> **ရည်ရွယ်ထားသော စာဖတ်သူများ:** OpenCode ကို OmniRoute deployment တစ်ခုနှင့် ချိတ်ဆက်တပ်ဆင်နေသော အော်ပရေတာများ။
-> **အမှန်တရား၏ မူရင်းရင်းမြစ် (config schema):** `src/shared/services/opencodeConfig.ts`
-> **အမှန်တရား၏ မူရင်းရင်းမြစ် (npm package):** `@omniroute/opencode-provider/` (ထုတ်ဝေနိုင်သော workspace)
+> **အခြေအနေ:** အများပြည်သူအတွက် အသုံးပြုနိုင်ပါပြီ။
+> **ပစ်မှတ်အသုံးပြုသူများ:** OpenCode ကို OmniRoute deployment တစ်ခုနှင့် ချိတ်ဆက်အသုံးပြုမည့် အော်ပရေတာများ။
+> **မှန်ကန်သော အချက်အလက်ရင်းမြစ် (config schema):** `src/shared/services/opencodeConfig.ts`
+> **အကြံပြုထားသော npm packages:** `@omniroute/opencode-plugin/` (OpenCode v1၊ `omniroute setup opencode` ဖြင့် ထည့်သွင်းထားသည်) နှင့် `@omniroute/opencode-plugin-v2/` (OpenCode v2)။ အဟောင်းဖြစ်သော
+> `@omniroute/opencode-provider/` package ကို **အသုံးမပြုတော့ရန် သတ်မှတ်ထားသည်** (Path 2 ကို ကြည့်ပါ)။
 
-[OpenCode](https://opencode.ai) သည် agentic CLI/desktop AI client တစ်ခုဖြစ်သည်။ ၎င်းသည် provider catalog ကို `~/.config/opencode/opencode.json` (သို့မဟုတ် `opencode.jsonc`) မှ ဖတ်ရှုပြီး `https://opencode.ai/config.json` ရှိ schema ကို လိုက်နာသည်။ OmniRoute သည် မိမိကိုယ်ကို အဆိုပါ provider များအနက် တစ်ခုအဖြစ် OpenCode သို့ ဖော်ပြပေးသည် — request တိုင်းသည် OmniRoute ၏ စံ OpenAI-compatible `/v1` မျက်နှာပြင်မှတစ်ဆင့် စီးဆင်းသောကြောင့် OpenCode သည် Auto-Combo routing၊ circuit breaker များ၊ key policy များ၊ observability စသည်တို့၏ အကျိုးကျေးဇူးများကို အလိုအလျောက် ရရှိသည်။
+[OpenCode](https://opencode.ai) သည် agentic CLI/desktop AI client တစ်ခုဖြစ်သည်။ ၎င်းသည် ၎င်း၏ provider catalog ကို `~/.config/opencode/opencode.json` (သို့မဟုတ် `opencode.jsonc`) မှ ဖတ်ယူပြီး `https://opencode.ai/config.json` ရှိ schema ကို လိုက်နာသည်။ OmniRoute သည် ထို provider များထဲမှ တစ်ခုအဖြစ် OpenCode သို့ မိမိကိုယ်ကို ဖော်ပြသည် — request တိုင်းသည် OmniRoute ၏ စံ OpenAI-compatible `/v1` surface မှတစ်ဆင့် စီးဆင်းသဖြင့် OpenCode သည် Auto-Combo routing၊ circuit breakers၊ key policies၊ observability စသည်တို့မှ အလိုအလျောက် အကျိုးခံစားရသည်။
 
-ပံ့ပိုးထားသော integration နည်းလမ်း **နှစ်မျိုး** ရှိသည်။ တစ်မျိုးကို ရွေးချယ်ပါ — နှစ်မျိုးလုံးသည် တူညီသော config ကို ထုတ်ပေးသည်။
+ဤစာမျက်နှာတွင် အောက်ဖော်ပြပါ static-config လမ်းကြောင်းနှစ်ခုကို မှတ်တမ်းတင်ထားပြီး၊ နှစ်ခုစလုံးသည် တူညီသော config ကို ထုတ်ပေးသည်။ သင်၏ live catalog နှင့် လိုက်လျောညီထွေဖြစ်သော model list အတွက် plugin ကို အသုံးပြုပါ — `omniroute setup opencode`
+သည် `@omniroute/opencode-plugin` (OpenCode v1) ကို ထည့်သွင်းပေးပြီး `@omniroute/opencode-plugin-v2` သည်
+OpenCode v2 အတွက် ရည်ရွယ်ထားသည် ([CLI integrations](../guides/CLI-INTEGRATIONS.md) နှင့်
+[OpenCode v2 plugin လမ်းညွှန်](../guides/OPENCODE-V2-PLUGIN.md) ကို ကြည့်ပါ)။
 
 ---
 
-## နည်းလမ်း 1 — CLI generator (npm install မလိုအပ်ပါ)
+## လမ်းကြောင်း ၁ — CLI generator (npm install မလိုအပ်ပါ)
 
-နောက်ဆုံးအသုံးပြုသူများအတွက် အကြံပြုထားသည်။ OmniRoute နှင့်အတူ ပါဝင်သည်။ `opencode.json` ကို မူလနေရာ၌ပင် ရေးသားသည်။
+End user များအတွက် အကြံပြုထားသည်။ OmniRoute နှင့်အတူ ပါဝင်လာပြီး `opencode.json` ကို မူရင်းနေရာတွင် ရေးသားပေးသည်။
 
 ```bash
-# OmniRoute ကို ထည့်သွင်းပြီးနောက် (npm i -g @omniroute/cli သို့မဟုတ် local clone)
+# OmniRoute ကို install လုပ်ပြီးနောက် (npm i -g omniroute သို့မဟုတ် local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-နောက်ကွယ်တွင် CLI သည် `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) ကို ခေါ်သုံးသောကြောင့် ရှိပြီးသား `opencode.json` ထဲရှိ အခြား provider များနှင့် comment များကို ဆက်လက်ထိန်းသိမ်းထားသည်။ OmniRoute entry ကို atomic နည်းဖြင့် ထည့်သွင်း/အစားထိုးသည်။
+နောက်ကွယ်တွင် CLI သည် `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) ကို ခေါ်ဆိုသောကြောင့် ရှိပြီးသား `opencode.json` တွင် အခြား provider များနှင့် comment များကို ဆက်လက်ထိန်းသိမ်းထားသည်။ OmniRoute entry ကို atomic နည်းလမ်းဖြင့် ထည့်သွင်း/အစားထိုးပေးသည်။
 
-ရရှိလာသော file (မူလ model catalog):
+ထွက်ပေါ်လာမည့်ဖိုင် (မူရင်း model catalog):
 
 ```jsonc
 {
@@ -54,9 +58,15 @@ omniroute config opencode \
 
 ---
 
-## နည်းလမ်း 2 — npm package `@omniroute/opencode-provider`
+## လမ်းကြောင်း ၂ — npm ပက်ကေ့ချ် `@omniroute/opencode-provider` (အသုံးပြုရန် မသင့်တော့ပါ)
 
-Node/TS မှ config ကို script ရေးသားထုတ်လုပ်သည့်အခါ အကြံပြုထားသည် (CI pipeline များ၊ monorepo များ၊ စိတ်ကြိုက် installer flow များ)။
+> **အသုံးပြုရန် မသင့်တော့ပါ။** ဤပက်ကေ့ချ်သည် သင်၏ လက်ရှိ
+> OmniRoute ကတ်တလောက်ထက် နောက်ကျကျန်နေတတ်သော static မော်ဒယ်စာရင်းကို ရေးသားပေးသည်။
+> ၎င်း၏ README တွင် `@omniroute/opencode-plugin` သို့ ပြောင်းရွှေ့အသုံးပြုရန်
+> (သို့မဟုတ် OpenCode v2 တွင် `@omniroute/opencode-plugin-v2` သို့ ပြောင်းရွှေ့ရန်) အကြံပြုထားသည်။
+> အောက်ပါ API ကို ရှိပြီးသား script များအတွက်သာ ထိန်းသိမ်းထားသည်။
+
+Node/TS မှ config ကို script ရေးသားသတ်မှတ်ရာတွင် အသုံးပြုသည် (CI pipeline များ၊ monorepo များ၊ စိတ်ကြိုက် installer flow များ)။
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -69,7 +79,7 @@ import { buildOmniRouteOpenCodeConfig } from "@omniroute/opencode-provider";
 const config = buildOmniRouteOpenCodeConfig({
   baseURL: "http://localhost:20128",
   apiKey: process.env.OMNIROUTE_API_KEY ?? "sk_omniroute",
-  // ရွေးချယ်နိုင်သည်- OpenCode သို့ ဖော်ပြပေးသည့် model catalog ကို အစားထိုးသတ်မှတ်ရန်
+  // ရွေးချယ်နိုင်သည် - OpenCode သို့ ဖော်ပြမည့် မော်ဒယ်ကတ်တလောက်ကို အစားထိုးသတ်မှတ်ပါ
   models: ["auto", "claude-opus-4-7", "gpt-5.5"],
   modelLabels: { auto: "Auto-Combo" },
 });
@@ -77,9 +87,9 @@ const config = buildOmniRouteOpenCodeConfig({
 writeFileSync("opencode.json", JSON.stringify(config, null, 2));
 ```
 
-ရှိပြီးသား file နှင့် non-destructive merge ပြုလုပ်ရန် `opencodeConfig.ts` မှ `mergeOpenCodeConfigText()` ကို ပုံတူကူးယူအကောင်အထည်ဖော်ပါ သို့မဟုတ် CLI generator ကို ခေါ်သုံးပါ။
+ရှိပြီးသားဖိုင်နှင့် မဖျက်ဆီးဘဲ merge ပြုလုပ်ရန် `mergeOpenCodeConfigText()` ကို `opencodeConfig.ts` မှ ပြန်လည်ဖန်တီးအသုံးပြုပါ သို့မဟုတ် CLI generator ကို ခေါ်ဆိုပါ။
 
-API အပြည့်အစုံအတွက် [package README](../../@omniroute/opencode-provider/README.md) ကို ကြည့်ပါ။
+အသေးစိတ် API အချက်အလက်များအတွက် [ပက်ကေ့ချ် README](../../@omniroute/opencode-provider/README.md) ကို ကြည့်ပါ။
 
 ---
 
@@ -157,7 +167,9 @@ helper သည် ပုံစံနှစ်မျိုးလုံးကို
 
 ## ထပ်မံကြည့်ရှုရန်
 
-- [API ကိုးကားချက်](../reference/API_REFERENCE.md) — OmniRoute REST မျက်နှာပြင် အပြည့်အစုံ
+- [API ကိုးကားချက်](../reference/API_REFERENCE.md) — OmniRoute REST မျက်နှာပြင်အပြည့်အစုံ
 - [Auto-Combo](../routing/AUTO-COMBO.md) — `model: "auto"` ၏ အဓိပ္ပာယ်
-- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md)
-- အရင်းအမြစ်- `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md) (အကြံပြုထားသည်)
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md) (အသုံးမပြုရန် သတ်မှတ်ထားသည်)
+- အရင်းအမြစ်: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`

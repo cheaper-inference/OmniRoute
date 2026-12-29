@@ -4,10 +4,10 @@
 
 ---
 
-ഉടമയുടെ നടപടി ആവശ്യമാണ്. Settings → Branches → Add rule വഴി പ്രയോഗിക്കുക, അല്ലെങ്കിൽ:
+ഉടമയുടെ നടപടി. ക്രമീകരണങ്ങൾ → ശാഖകൾ → വഴി അപേക്ഷിക്കുക നിയമം ചേർക്കുക, അല്ലെങ്കിൽ:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-ഇത് Scorecard Branch-Protection സ്കോർ 0-ൽ നിന്ന് ഉയർത്തുന്നു. `enforce_admins:false` നിലവിലുള്ള
-forward-merge പ്രവാഹം പ്രവർത്തനക്ഷമമായി നിലനിർത്തുന്നു; സ്ഥിരത കൈവരിച്ചുകഴിഞ്ഞാൽ ഇത് `true` ആയി കർശനമാക്കുക.
+0. `enforce_admins:false` ൽ നിന്നുള്ള സ്കോർകാർഡ് ബ്രാഞ്ച് ഉയർത്തുന്നു-പ്രൊട്ടക്ഷൻ നിലവിലുള്ള ഫോർവേഡ്-ലയനം പ്രവർത്തനക്ഷമമാക്കുന്നു; സ്ഥിരതയുള്ളപ്പോൾ `true` ലേക്ക് ശക്തമാക്കുക.

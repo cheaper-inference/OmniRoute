@@ -48,7 +48,7 @@ Claude 코드는**Anthropic 메시지 API** 환경 변수가 있는 사용자 �
 
 ---
 
-## 사용 속성: 세션 및 프로젝트
+## 사용 기여: 세션 및 프로젝트
 
 OmniRoute 각 API 키의 요청을 다음으로 그룹화합니다.** 에이전트 세션** 그리고 기록하는 것은** 프로젝트** 각 세션이 작업되었으므로(`agent_sessions` 테이블) 팀 구성원, 프로젝트 및 세션별로 사용량과 비용을 보고할 수 있습니다.
 
@@ -67,10 +67,10 @@ Codex (`<environment_context><cwd>`) 및 OpenCode (`x-opencode-session`)는 동�
 
 작업 디렉터리는 컴퓨터마다 다르므로 동일한 저장소가 다른 경로에 표시될 수 있습니다. 대신 명시적으로 프로젝트를 보냅니다. Claude 코드는 모든 모델 요청에 `ANTHROPIC_CUSTOM_HEADERS` 에 나열된 헤더를 추가하고 OmniRoute 그 중 두 개를 읽습니다.
 
-| 헤더                       | 값                                                    |
-| -------------------------- | ----------------------------------------------------- |
-| `x-omniroute-project`      | 프로젝트 이름(예: `omniroute`                         |
-| `x-omniroute-project-repo` | 정규화된 원격(예: `github.com/diegosouzapw/OmniRoute` |
+| 헤더                       | 값                                                         |
+| -------------------------- | ---------------------------------------------------------- |
+| `x-omniroute-project`      | 프로젝트 이름(예: `omniroute`                              |
+| `x-omniroute-project-repo` | 정규화된 원격(예: `github.com/cheaper-inference/OmniRoute` |
 
 둘 다 귀속을 위해서만 읽혀집니다. 업스트림 공급자에게 전달되지 않습니다.
 
@@ -131,33 +131,33 @@ Claude Code에서 이 중 하나를 선택하면, OmniRoute는 라우팅 전에 
 
 ## 대시보드의 온보딩 블록
 
-Claude 도구 카드(**대시보드 → CLI 코드**)는 검색 별칭 정보 버튼 옆에 이 인스턴스에 해당하는 정확한 `settings.json` 조각을 복사 버튼과 함께 표시합니다.
+Claude 도구 카드(** 대시보드 → CLI 코드** )는 복사 버튼과 함께 검색 별칭 정보 버튼 옆에 이 인스턴스에 대한 정확한 `settings.json` 조각을 렌더링합니다.
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<사용자 OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<사용자 OmniRoute API 키>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-기본 URL은 카드에서 확인된 값(직접 입력한 사용자 지정 재정의 포함)이며, 이미 정규화되어 있습니다. 즉, `/v1` 접미사와 후행 슬래시가 없습니다. **키는 절대 표시되지 않습니다**. 이 블록은 자리표시자를 제공하므로 스크린샷이나 붙여 넣은 코드 조각을 통해 키가 유출되지 않습니다. 자리표시자를 실제 키로 바꾸세요.
+기본 URL 는 카드에 의해 해결된 것이며(입력한 사용자 정의 재정의 포함), 이미 표준화된 — `/v1` 접미사 없음, 후행 슬래시 없음입니다.** 키는 렌더링되지 않습니다.** : 블록은 자리 표시자를 제공하므로 스크린샷이나 붙여넣은 스니펫이 유출될 수 없습니다. 그 위에 키를 붙여넣으세요.
 
-실제 컨텍스트 창이 200K가 아닌 모델의 경우 동일한 `env` 블록 아래에 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`를 추가하세요. Claude Code는 인식하지 못하는 모든 id에 대해 200K라고 가정하므로, 그렇지 않으면 자동 압축이 잘못된 시점에 실행됩니다(이전 섹션의 경고 참조). 코드 조각 빌더도 이 값을 허용하므로, 대상 모델의 창 크기를 아는 호출자는 이를 직접 출력할 수 있습니다.
+실제 컨텍스트 창이 200K가 아닌 모델에 대해 동일한 `env` 블록 아래에 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` 추가합니다. — Claude 코드는 인식하지 못하는 모든 ID에 대해 200K를 가정하므로 그렇지 않으면 자동 압축이 잘못된 지점에서 실행됩니다(이전 섹션의 경고 참조). 블록이 자동으로 작성하도록 하려면 다음을 입력하세요.** 자동 압축 창(토큰, 선택 사항)** 0 이상의 정수로; 그러면 복사된 조각에 변수가 포함됩니다. 필드는 비어 있는 상태로 시작하며 숫자만 사용합니다. 0은 플래그가 지정되어 스니펫에서 제외됩니다.
 
-출처: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet`(단위 테스트를 거친 순수 빌더), `ClaudeGatewayOnboardingBlock`에서 렌더링됩니다.
+출처: `ClaudeGatewayOnboardingBlock` 에 의해 렌더링된 `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (순수 빌더, 단위 테스트됨).
 
-### 계정 하나 고정하기(선택 사항)
+### 하나의 계정 고정(선택 사항)
 
-모든 Claude Code 요청을 하나의 특정 제공자 계정을 통해 전송하려면 동일한 `env` 블록에서 `ANTHROPIC_CUSTOM_HEADERS`를 통해 `x-omniroute-connection` 헤더를 추가하세요.
+하나의 특정 공급자 계정을 통해 모든 Claude 코드 요청을 보내려면 동일한 `env` 블록에서 `ANTHROPIC_CUSTOM_HEADERS` 통해 `x-omniroute-connection` 헤더를 추가하십시오.
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-제공자 페이지의 연결 행에 있는 `xxxxxxxx…` 칩에서 id를 복사하세요. 고정은 단일 모델 id(`provider/model`)에만 적용되며, 콤보에는 적용되지 않습니다. 정확한 폴백 동작은 [요청별 계정 고정](../reference/API_REFERENCE.md#account-pinning-per-request)을 참조하세요.
+공급자 페이지의 연결 행에 있는 `xxxxxxxx…` 칩에서 ID를 복사합니다. 핀은 콤보가 아닌 단일 모델 ID(`provider/model`)에만 적용됩니다. 정확한 대체 동작은 [요청당 계정 고정을](../reference/API_REFERENCE.md#account-pinning-per-request) 참조하세요.
 
 ---
 
@@ -248,12 +248,26 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## 문제 해결
 
-**Claude Code가 게이트웨이를 무시함** — `ANTHROPIC_BASE_URL`에 **`/v1`이 포함되어 있지 않은지** 확인하고 `claude`를 다시 시작하세요(env는 시작 시 한 번만 읽습니다). `omniroute launch`는 이 작업을 자동으로 처리합니다.
+### Anthropic 에 의해 거부된 지연된 도구 정의
 
-**`/model` 선택기가 비어 있거나 게이트웨이 모델이 누락됨** — Claude Code v2.1.219+ 및 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`이 필요합니다. `claude*` / `anthropic*` 모델 ID만 선택기에 표시됩니다. 다른 모델은 `ANTHROPIC_MODEL=<id>`로 강제 지정하세요(프로필도 이 방식을 사용합니다).
+전체 도구 정의를 전달하는 대화 중간 `tool_addition` Anthropic 의 `inline-tools-2026-09-15` beta가 필요합니다. OmniRoute 해당 블록을 공식 Anthropic 메시지 엔드포인트로 보내면 운영자가 다른 베타 토큰을 구성하는 경우에도 최종 요청에 필요한 베타를 유지합니다. 이는 Anthropic 의 공식 엔드포인트를 직접 가리키는 호환 연결에도 적용됩니다. 요청에 이미 선언된 도구에 대한 참조는 클라이언트 협상 `mid-conversation-tool-changes-2026-07-01` 베타를 대신 유지할 수 있으며, OmniRoute 공식 Anthropic 메시지 엔드포인트에만 전달합니다.
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code는 항상 **접두사가 없는** 모델 ID(예: `claude-opus-4-8`)를 전송하므로, Claude Code(`cc/…`)와 Claude(`claude/…`) 제공자가 모두 연결되어 있으면 접두사가 없는 ID가 두 라우트와 일치하여 OmniRoute가 임의로 선택하지 않습니다. 다음 방법 중 하나로 해결하세요. `ANTHROPIC_MODEL=cc/claude-opus-4-8`로 접두사가 있는 ID를 고정하거나, **접두사가 없는 Claude 모델에 Claude Code 우선 적용**을 활성화하세요. Claude 제공자 페이지의 토글 또는 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true`(기본값은 꺼짐, [환경](../reference/ENVIRONMENT.md) 참조)를 사용하면 접두사가 없는 `claude-*` ID가 대신 Claude Code로 라우팅됩니다. 명시적인 제공자 접두사가 항상 우선합니다.
+타사 Anthropic 호환 엔드포인트의 경우 OmniRoute `mid-conversation-tool-changes-2026-07-01` 제외하고 지원되는 클라이언트 협상 베타를 전달하고 요청에서 인라인 도구 지원을 추론하지 않습니다. 가용성 및 지원되는 형식은 [Anthropic 의 대화 중 도구 변경 가이드를](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) 참조하세요.
 
-**인증 오류** — 프로필에는 토큰이 저장되지 않습니다. `omniroute launch --profile`을 사용하거나(토큰 주입) `ANTHROPIC_AUTH_TOKEN`을 내보내세요.
+**Claude 코드는 게이트웨이를 무시합니다** — `ANTHROPIC_BASE_URL` 가지고 있는지 확인합니다** 아니 `/v1`** 그리고 `claude` 다시 시작하세요(env는 시작 시 한 번 읽혀집니다). `omniroute launch` 이를 처리합니다.
 
-**프로필이 격리되지 않음** — 각 프로필은 서로 다른 `CLAUDE_CONFIG_DIR`을 사용합니다. 세션 내에서 `echo $CLAUDE_CONFIG_DIR`을 실행해 `~/.claude/profiles/<name>`을 가리키는지 확인하세요.
+**`/model` 선택기가 비어 있거나 게이트웨이 모델이 누락되었습니다.** — Claude 코드 v2.1.219 + 및 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` 필요합니다. `claude*` / `anthropic*` 모델 IDs 만 선택기에 나타납니다. `ANTHROPIC_MODEL=<id>` 사용하여 다른 모델을 강제합니다(이것이 프로필의 역할입니다).
+
+**`400 Ambiguous model 'claude-…'`** — Claude 코드는 항상 전송됩니다.** 접두어가 없는** 모델 IDs (예: `claude-opus-4-8`)이므로 Claude 코드(`cc/…`) 및 Claude (`claude/…`) 공급자가 모두 연결되면 기본 ID는 두 경로와 일치하고 OmniRoute 추측을 거부합니다. 어느 쪽이든 문제를 해결하세요. 접두사가 붙은 ID를 `ANTHROPIC_MODEL=cc/claude-opus-4-8` 로 고정하거나 켜세요.**Claude 코드 기본값** — Claude 코드 제공자 페이지의 토글 또는 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (기본값은 꺼짐, [환경](../reference/ENVIRONMENT.md) 참조) 대신 베어 `claude-*` IDs Claude 코드로 라우팅하는 —. 명시적인 공급자 접두사는 항상 승리합니다. 둘 다 연결되지 않은 경우 `claude-sonnet-4-6` 와 같이 하이픈으로 연결된 ID는 점으로 구분된 다른 공급자 목록(`claude-sonnet-4.6`)과도 일치합니다. 이를 제공하는 하나의 활성 공급자가 요청을 받습니다. 여러 명이 수행할 때 Anthropic 그 중 하나인 경우 이를 가져오고, 그렇지 않으면 먼저 연결한 공급자가 이를 가져오고 다른 공급자는 장애 조치 대상으로 사용합니다( [기본 모델 ID가 해당 공급자를 선택하는 방법](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). 동일한 밀리초 내에 생성된 연결은 카탈로그 순서를 유지합니다.
+
+**"자동 모드… 이 세션은 자격이 없습니다."(분류자 요청이 청구됨)** 자동 모드의 — Claude 코드는 서버에게 자체 모델 요청 내의 작업을 검토하도록 요청합니다( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Anthropic 에 한 쌍으로 도달하려면 `anthropic-beta` 값 `dangerous-tool-use-2026-09-03` 와 `safeguards` 본문 필드가 필요하며, `safeguard_results` 와 업스트림 도구를 사용하여 IDs 변경 없이 다시 사용해야 합니다. OmniRoute 요청이 스트리밍 여부에 관계없이 기본 `claude` 공급자 또는 `anthropic-compatible-*` 노드로 라우팅될 때 이 작업을 수행합니다(회귀 보호: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). 다른 대상은 리뷰를 반환할 수 없으므로 Claude Code는 자체 분류자 요청으로 대체되고 다음 알림을 표시합니다.
+
+- 비Anthropic적 제공자에 대한 모델 또는 하나에 착지하는 콤보;
+- 요청 본문을 재구축하고 `safeguards` 전달하지 않는 Claude 코드 호환 중계 노드(`anthropic-compatible-cc-*`);
+- 허용 목록에 있는 베타보다 이전의 오래된 OmniRoute 또는 게이트웨이 세션에 대해 Anthropic 페이지에 나열된 것보다 낮은 Claude 코드 버전입니다.
+
+Claude 코드에서 `/status` 실행:** 자동 모드 서버** 서버 검토가 활성화된 동안 행은 `Enabled` 읽습니다. 해당 요청에 대한 비용이 청구되는지 여부는 Anthropic 아닌 OmniRoute 에 의해 결정됩니다.
+
+**인증 오류** — 프로필에 토큰이 없습니다. `omniroute launch --profile` 사용하거나(주입) `ANTHROPIC_AUTH_TOKEN` 내보냅니다.
+
+**프로필은 격리되지 않습니다.** — 각 프로필은 별개의 `CLAUDE_CONFIG_DIR` 입니다. `~/.claude/profiles/<name>` 의 세션 지점 내에서 `echo $CLAUDE_CONFIG_DIR` 확인하십시오.

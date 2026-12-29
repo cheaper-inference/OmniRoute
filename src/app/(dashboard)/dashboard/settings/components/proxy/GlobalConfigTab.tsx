@@ -13,6 +13,7 @@ import {
 import { Badge, Card, Button, Input, Spinner, Toggle, ProxyConfigModal } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConnectionProxy.mjs";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import Notice from "@/shared/components/Notice";
 
 type GlobalProxyConfig = { type: string; host: string; port: number } | null;
@@ -195,7 +196,7 @@ export default function GlobalConfigTab() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Request failed" }));
-        setError(err.error || `HTTP ${res.status}`);
+        setError(extractApiErrorMessage(err, `HTTP ${res.status}`));
         return;
       }
 

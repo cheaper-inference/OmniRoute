@@ -85,6 +85,44 @@ test("buildTelemetryPayload exposes totalRequests alias plus quota/session signa
   assert.equal(payload.quotaMonitor.exhausted, 1);
 });
 
+test("buildHealthPayload includes per-model empty-turn counters and defaults to an empty map", () => {
+  const options = {
+    appVersion: "1.2.3",
+    settings: { setupComplete: true },
+    connections: [],
+    circuitBreakers: [],
+    rateLimitStatus: {},
+    learnedLimits: {},
+    lockouts: {},
+    localProviders: {},
+    inflightRequests: 0,
+    quotaMonitorSummary: {
+      active: 0,
+      alerting: 0,
+      exhausted: 0,
+      errors: 0,
+      statusCounts: { starting: 0, idle: 0, healthy: 0, warning: 0, exhausted: 0, error: 0 },
+      byProvider: {},
+    },
+    quotaMonitorMonitors: [],
+    activeSessions: [],
+  };
+  const emptyTurnsByModel = {
+    "m-empty": {
+      total: 3,
+      emptyStream: 1,
+      bufferedRetry: 2,
+      lastAt: "2026-04-12T12:00:00.000Z",
+    },
+  };
+
+  assert.deepEqual(
+    buildHealthPayload({ ...options, emptyTurnsByModel }).emptyTurnsByModel,
+    emptyTurnsByModel
+  );
+  assert.deepEqual(buildHealthPayload(options).emptyTurnsByModel, {});
+});
+
 test("buildHealthPayload reports Codex persisted parents through aggregate child state", () => {
   const now = Date.now();
   const partialUntil = new Date(now + 60_000).toISOString();

@@ -6,8 +6,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { collectConnectedProviderIds, isPricingProviderConfigured, modelsMatchingSearch } =
-  await import("../../src/app/(dashboard)/dashboard/settings/components/pricingTabFilters.ts");
+const {
+  collectConnectedProviderIds,
+  isPricingProviderConfigured,
+  modelsMatchingSearch,
+  providersForComparison,
+} = await import("../../src/app/(dashboard)/dashboard/settings/components/pricingTabFilters.ts");
 
 const NODE_ID = "openai-compatible-chat-3f2a9c1e-0000-4000-8000-000000000001";
 
@@ -95,4 +99,42 @@ test("a search that matches the provider keeps its whole model list", () => {
     3
   );
   assert.equal(modelsMatchingSearch({ id: NODE_ID, alias: "local" }, MODELS, "local").length, 3);
+});
+
+test("comparison groups missing and unfamiliar auth types without mixing in known types", () => {
+  const providers = [
+    { id: NODE_ID, alias: "local" },
+    { id: "openrouter", alias: "or", authType: "ApiKey" },
+    { id: "codex", alias: "cx", authType: "OAuth" },
+    { id: "custom", alias: "custom", authType: "other" },
+    { id: "legacy", alias: "legacy", authType: "" },
+  ];
+  const aliases = (authFilter: string) =>
+    providersForComparison(providers, {
+      authFilter,
+      displayMode: "all",
+      connectedProviderIds: new Set<string>(),
+      blockedProviders: [],
+    }).map((provider) => provider.alias);
+  assert.deepEqual(aliases("unknown"), ["local", "custom", "legacy"]);
+  assert.deepEqual(aliases("oauth"), ["cx"]);
+  assert.deepEqual(aliases("apikey"), ["or"]);
+});
+
+test("configured comparisons combine family connections and node ids with the selected type", () => {
+  const providers = [
+    { id: "xai", alias: "xai", authType: "OAuth" },
+    { id: "codex", alias: "cx", authType: "OAuth" },
+    { id: NODE_ID, alias: "local" },
+  ];
+  const configured = (authFilter: string) =>
+    providersForComparison(providers, {
+      authFilter,
+      displayMode: "configured",
+      connectedProviderIds: new Set(["xai-oauth", NODE_ID]),
+      blockedProviders: [],
+    }).map((provider) => provider.alias);
+  assert.deepEqual(configured("all"), ["xai", "local"]);
+  assert.deepEqual(configured("oauth"), ["xai"]);
+  assert.deepEqual(configured("unknown"), ["local"]);
 });

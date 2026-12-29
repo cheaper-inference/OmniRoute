@@ -320,7 +320,7 @@ function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
 
 // Minimal SSE reader: yields {event, data} per event. Only one leading space is stripped
 // from each data line (per the SSE spec) so token whitespace is preserved.
-async function* readSseEvents(
+export async function* readSseEvents(
   body: ReadableStream<Uint8Array>
 ): AsyncGenerator<{ event: string; data: string }> {
   const reader = body.getReader();
@@ -345,7 +345,8 @@ async function* readSseEvents(
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      // Normalise the whole buffer: a CRLF pair can be split across two chunks.
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
       let index = buffer.indexOf("\n\n");
       while (index !== -1) {
         const parsed = parse(buffer.slice(0, index));

@@ -258,3 +258,52 @@ test("a reset awaiting synchronization contributes neither old zero nor invented
   assert.equal(shown.fill, null);
   assert.equal(a.cells.find((cell) => cell.name === "session")?.awaitingSync, true);
 });
+
+test("bulk quota display skips historical rows between windows and keeps the newest matching observation", async () => {
+  const { getQuotaDisplaySnapshots } = await import("../../src/lib/db/quotaDisplaySnapshots.ts");
+  const c = await account();
+  const codex = await providers.createProviderConnection({
+    provider: "codex",
+    accessToken: "synthetic-only",
+    isActive: true,
+  });
+  const db = core.getDbInstance();
+  const put = db.prepare(
+    "INSERT INTO quota_snapshots(provider,connection_id,window_key,created_at,remaining_percentage,raw_data) VALUES(?,?,?,?,?,?)"
+  );
+  for (let i = 0; i < 32; i++) put.run("claude", c.id, "session", oldTime, i, null);
+  put.run("claude", c.id, "session", oldTime, null, '{"retired":true}');
+  put.run("other", c.id, "session", resetAt, 99, null);
+  put.run("claude", c.id, "weekly", resetAt, 0, null);
+  put.run("claude", c.id, "weekly", oldTime, 99, null);
+  put.run("codex", codex.id, "window", oldTime, 99, null);
+  const prepare = db.prepare.bind(db);
+  const queries: string[] = [];
+  const spy = test.mock.method(db, "prepare", (sql: string) => {
+    queries.push(sql);
+    return prepare(sql);
+  });
+  let rows;
+  try {
+    rows = getQuotaDisplaySnapshots();
+  } finally {
+    spy.mock.restore();
+  }
+  assert.deepEqual(rows.map((r) => [r.window_key, r.remaining_percentage, r.raw_data]).sort(), [
+    ["session", null, '{"retired":true}'],
+    ["weekly", 0, null],
+  ]);
+  assert.equal(queries.length, 1);
+  // Reproduce the planner choice after SQLite has collected statistics.
+  db.exec("ANALYZE");
+  const plan = (prepare("EXPLAIN QUERY PLAN " + queries[0]).all() as { detail: string }[])
+    .map((r) => r.detail)
+    .join("\n");
+  // A range seek jumps directly to the next distinct window instead of stepping over its entire history.
+  assert.match(plan, /connection_id=\? AND window_key>\?/);
+  // The final latest-row lookup must also seek the connection/window pair, even when
+  // production ANALYZE statistics would otherwise favor the provider/time index.
+  assert.match(plan, /idx_quota_snapshots_conn_window_latest.*connection_id=\? AND window_key=\?/);
+  assert.doesNotMatch(plan, /idx_quota_snapshots_provider_time/);
+  assert.doesNotMatch(plan, /USE TEMP B-TREE/);
+});
