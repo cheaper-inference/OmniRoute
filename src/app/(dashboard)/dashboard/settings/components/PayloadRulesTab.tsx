@@ -21,6 +21,13 @@ type StatusMessage = {
   text: string;
 };
 
+type ParsedEditor =
+  { value: Record<string, unknown>; error: null } | { value: null; error: string };
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -47,7 +54,7 @@ function getErrorMessage(payload: unknown, fallback: string): string {
       return nestedError.message;
     }
 
-    if (Array.isArray(nestedError.details) && nestedError.details.length > 0) {
+    if (isUnknownArray(nestedError.details) && nestedError.details.length > 0) {
       const detail = nestedError.details[0];
       if (isObjectRecord(detail) && typeof detail.message === "string" && detail.message.trim()) {
         return detail.message;
@@ -63,12 +70,12 @@ async function fetchPayloadRulesResult(
 ): Promise<{ text?: string; error?: string }> {
   try {
     const response = await fetch("/api/settings/payload-rules");
-    const payload = await response.json();
+    const payload: unknown = await response.json();
     if (!response.ok) {
       throw new Error(getErrorMessage(payload, fallbackMessage));
     }
     return { text: JSON.stringify(payload, null, 2) };
-  } catch (error) {
+  } catch (error: unknown) {
     return { error: error instanceof Error ? error.message : fallbackMessage };
   }
 }
@@ -84,14 +91,14 @@ export default function PayloadRulesTab() {
   const editorHintId = `${editorId}-hint`;
   const editorErrorId = `${editorId}-error`;
 
-  const parsedEditor = useMemo(() => {
+  const parsedEditor = useMemo<ParsedEditor>(() => {
     try {
-      const parsed = JSON.parse(editorValue);
+      const parsed: unknown = JSON.parse(editorValue);
       if (!isObjectRecord(parsed)) {
         return { value: null, error: t("payloadMustBeObject") };
       }
       return { value: parsed, error: null };
-    } catch (error) {
+    } catch (error: unknown) {
       return {
         value: null,
         error: error instanceof Error ? error.message : t("payloadInvalidJson"),
@@ -157,14 +164,14 @@ export default function PayloadRulesTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsedEditor.value),
       });
-      const payload = await response.json();
+      const payload: unknown = await response.json();
       if (!response.ok) {
         throw new Error(getErrorMessage(payload, tCommon("error")));
       }
 
       setEditorValue(JSON.stringify(payload, null, 2));
       setMessage({ type: "success", text: t("payloadSaveSuccess") });
-    } catch (error) {
+    } catch (error: unknown) {
       setMessage({
         type: "error",
         text: error instanceof Error ? error.message : tCommon("error"),

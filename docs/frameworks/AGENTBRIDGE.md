@@ -6,7 +6,7 @@ lastUpdated: 2026-06-28
 
 # AgentBridge
 
-AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy that intercepts HTTPS traffic from IDE AI agents and reroutes it through OmniRoute's unified routing engine. It supports **10 IDE agents** — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code, and Trae (investigating) — making OmniRoute the broadest-coverage MITM proxy for AI coding assistants on the market.
+AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy. It intercepts HTTPS traffic from IDE AI agents, records it in the Traffic Inspector and sends the requests that have a model mapping through OmniRoute's routing engine. Model mapping works for Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code and Open Code. For Kiro, AgentBridge intercepts only `api.anthropic.com`, not the hosts that Kiro publishes. Cursor and Zed are capture only, and Trae is still under investigation. §4 has the details for each agent.
 
 **Dashboard location:** `/dashboard/tools/agent-bridge`
 **Sidebar group:** Tools (after Cloud Agents)
@@ -18,14 +18,14 @@ AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy that intercepts HTTPS 
 
 ### What is AgentBridge?
 
-When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call, it connects directly to the upstream AI provider (OpenAI, Anthropic, etc.). AgentBridge intercepts that connection transparently at the TLS level — without requiring any agent configuration change — and rewrites the request through OmniRoute.
+When an IDE agent (e.g., GitHub Copilot, Cursor, Claude Code) makes an API call, it connects directly to the upstream AI provider (OpenAI, Anthropic, etc.). AgentBridge intercepts that connection transparently at the TLS level — without requiring any agent configuration change. A request whose model has a saved mapping goes to OmniRoute; any other request continues to the original provider unchanged.
 
 This means you can:
 
-- **Reroute any agent to any provider**: Copilot talking to OpenAI? Redirect it to Anthropic Claude, Gemini, or any of OmniRoute's 516 providers.
-- **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7` transparently at the handler level.
+- **Reroute an agent to another provider** (for the agents that support mapping, see §4): Copilot asking for an OpenAI model? Send it to Anthropic Claude, Gemini, or any of OmniRoute's 541 providers.
+- **Apply model mappings**: `gemini-3-flash` → `claude-sonnet-4.7`, without changing the agent.
 - **Observe all agent traffic**: every intercepted request is published to the [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
-- **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for IDE agent traffic too.
+- **Apply OmniRoute resilience**: combo routing, circuit breakers, fallbacks, and cost tracking work for the mapped requests too.
 
 ### Positioning vs. the market
 
@@ -33,10 +33,10 @@ This means you can:
 | ----------------- | :-----: | :------: | :-------------: | :-----------------------: |
 | Antigravity       |    ✓    |    ✓     |        —        |             ✓             |
 | GitHub Copilot    |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)        |    ✓    |    ✓     |        —        |             ✓             |
+| Kiro (AWS)        |    ✓    |    ✓     |        —        |     Limited (see §4)      |
 | OpenAI Codex      |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE        |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries    |    —    |    ✓     |        —        |             ✓             |
+| Cursor IDE        |    ✓    |    ✓     |        —        |       Capture only        |
+| Zed Industries    |    —    |    ✓     |        —        |       Capture only        |
 | Claude Code       |    —    |    —     |        ✓        |             ✓             |
 | Open Code         |    —    |    —     |        ✓        |             ✓             |
 | Trae              |    —    |    —     |        —        |     🔍 Investigating      |
@@ -64,7 +64,8 @@ src/mitm/server.cjs  (port 443, CJS child process)
     │  resolves target by Host header SNI
     │  generates per-SNI TLS cert signed by AgentBridge CA
     ├── Bypass list match? → TCP passthrough (no decrypt)
-    ├── Target match? → fetch → OmniRoute router (port 20128)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
     │               ├── maskSecrets() on request body/headers
     │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
@@ -230,15 +231,19 @@ Or use the "Trust Cert" button in the dashboard (runs the appropriate command fo
 Some IDEs — notably **Antigravity IDE**, and other Electron / VS Code-derived apps — bundle
 their own Node.js runtime that **does not consult the OS trust store** for outbound
 `fetch`/HTTPS. Trusting the CA at the OS/NSS level is enough for the IDE's native **backend**
-(e.g. a Go language server, which uses the OS CA bundle), but the **Electron frontend** will
+(e.g. a Go language server that uses the OS CA bundle. The one in Antigravity 2.25.0 on macOS
+was reported to reject an OS-trusted CA, see Known limitations in §5), but the
+**Electron frontend** will
 still fail TLS — it surfaces as the app being _logged out_ or showing a _"connection error"_
 even though the MITM log shows the backend's bootstrap calls returning `200`. Two steps are
 required, and both matter:
 
 1. Point the runtime at the CA explicitly:
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **Launch the IDE from that shell.** Starting it from the desktop icon / Dock / Start menu
    does **not** inherit shell exports, and `~/.config/environment.d/*.conf` only applies after
    a fresh graphical login. Fully quit the IDE first — Electron's singleton lock means a second
@@ -269,6 +274,16 @@ Use the Model Mapping Table in each agent card to define source → target mappi
 | `*` (wildcard)              | `claude-haiku-4.7`       |
 
 Wildcard `*` maps any unrecognized model to the specified target. Persisted in `agent_bridge_mappings` table.
+
+The proxy applies mappings only to the paths listed in `src/mitm/_internal/standaloneRouting.cjs`
+(`AGENT_ROUTE_CONFIG`), compared as whole paths. Antigravity is the exception: any path that contains
+`:generateContent` or `:streamGenerateContent` matches. Any other request goes to the agent's own provider
+unchanged. Agents marked **Capture only** in §4 have no such path: their requests appear in the
+Traffic Inspector, but a mapping has no effect on them.
+
+For Antigravity, a mapping saved here takes precedence over the one that the CLI Code page or the
+model sync stores for the same model, and a `*` saved here over any of theirs. The reasoning effort
+set on the CLI Code page still applies, until the mappings of the Antigravity card are saved again.
 
 > **Tip — discover the agent's real model IDs.** An IDE may send model names that differ from
 > its UI labels and that change between major versions. For example **Antigravity 2** sends
@@ -340,7 +355,7 @@ The export includes exactly three pieces (built-in defaults are intentionally **
 }
 ```
 
-**Import behavior** (`POST /api/tools/agent-bridge/config`): bypass patterns and per-agent mappings **replace wholesale**; custom hosts are added **idempotently** (`INSERT OR IGNORE`). The response reports how many of each were applied:
+**Import behavior** (`POST /api/tools/agent-bridge/config`): bypass patterns and per-agent mappings **replace wholesale**; custom hosts are added **idempotently** (`INSERT OR IGNORE`). A file that maps the same model more than once for one agent is refused with `400`, and nothing is stored. The response reports how many of each were applied:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -352,17 +367,36 @@ What is **NOT** in the config: server running state, cert paths, per-agent DNS s
 
 ## §4 Per-agent reference
 
-| #   | Agent              | Status           | Hosts intercepted                                                  | Auth type      |
-| --- | ------------------ | ---------------- | ------------------------------------------------------------------ | -------------- |
-| 1   | **Antigravity**    | ✅ Supported     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth |
-| 2   | **Kiro (AWS)**     | ✅ Supported     | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4      |
-| 3   | **GitHub Copilot** | ✅ Supported     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth   |
-| 4   | **OpenAI Codex**   | ✅ Supported     | `api.openai.com` (Codex paths), `chatgpt.com`                      | OpenAI key     |
-| 5   | **Cursor IDE**     | ✅ Supported     | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth   |
-| 6   | **Zed Industries** | ✅ Supported     | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth      |
-| 7   | **Claude Code**    | ✅ Supported     | `api.anthropic.com` (opt-in)                                       | Anthropic key  |
-| 8   | **Open Code**      | ✅ Supported     | `openrouter.ai`, `api.openai.com` (zen paths)                      | API key        |
-| 9   | **Trae**           | 🔍 Investigating | TBD — see §8                                                       | TBD            |
+| #   | Agent              | Status           | Hosts intercepted                                                  | Model mapping applies to                                                        | Auth type      |
+| --- | ------------------ | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------- |
+| 1   | **Antigravity**    | ✅ Supported     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                    | Firebase OAuth |
+| 2   | **Kiro (AWS)**     | Limited (1)      | `api.anthropic.com`                                                | `/v1/messages`                                                                  | AWS SigV4      |
+| 3   | **GitHub Copilot** | ✅ Supported     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                               | GitHub OAuth   |
+| 4   | **OpenAI Codex**   | ✅ Supported (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`           | OpenAI key     |
+| 5   | **Cursor IDE**     | Capture only (3) | `api2.cursor.sh`                                                   | —                                                                               | Cursor OAuth   |
+| 6   | **Zed Industries** | Capture only (4) | `api.zed.dev`                                                      | —                                                                               | Zed OAuth      |
+| 7   | **Claude Code**    | ✅ Supported (1) | `api.anthropic.com` (opt-in)                                       | `/v1/messages`                                                                  | Anthropic key  |
+| 8   | **Open Code**      | ✅ Supported     | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` under `/zen/v1` and `/zen/go/v1` | API key        |
+| 9   | **Trae**           | 🔍 Investigating | TBD — see §8                                                       | —                                                                               | TBD            |
+| 10  | **GHE Copilot**    | ✅ Supported (5) | the hosts of your GHE Copilot connection                           | same paths as GitHub Copilot                                                    | GitHub OAuth   |
+
+The mapping column was checked by sending each path through the proxy with fake servers, not with
+the agents' own applications.
+
+1. Kiro and Claude Code share `api.anthropic.com`. A request whose `User-Agent` starts with
+   `claude-cli/` or `claude-code/` belongs to Claude Code; any other request to that host belongs to
+   Kiro. While the Claude Code card has no mapping with a target, Claude Code uses the mappings of
+   the Kiro card, so stopping them for Claude Code takes clearing both cards. Kiro's own
+   [firewall documentation](https://kiro.dev/docs/privacy-and-security/firewalls/) does not list
+   `api.anthropic.com`; it lists `runtime.<region>.kiro.dev` and `q.<region>.amazonaws.com`, which
+   AgentBridge does not intercept.
+2. HTTP requests only. Codex tries a WebSocket first; the proxy refuses it with `426`, and Codex then
+   uses HTTP for the session (read in the source of Codex 0.180.0). A zstd body that expands beyond
+   16 MiB is not mapped.
+3. The Cursor IDE talks to `api2.cursor.sh` over Connect/gRPC protobuf, which the proxy does not read.
+4. OmniRoute's own Zed provider calls `cloud.zed.dev`, which AgentBridge does not intercept.
+5. **Start DNS** does not add these hosts to `/etc/hosts`, because the agent has no fixed host. Add
+   the entries yourself.
 
 ### Setup wizard steps (per agent)
 
@@ -426,6 +460,8 @@ When `AGENTBRIDGE_UPSTREAM_CA_CERT` is set, the file is read at startup. If the 
 - **IDE restart required**: After DNS redirect, the IDE must be restarted for the new host resolution to take effect.
 - **Hardcoded OAuth tokens**: Some agents (Kiro, Antigravity) store OAuth refresh tokens locally. These are transparent to AgentBridge — it sees the Bearer token in each request, which is masked before logging.
 - **Electron frontends need `NODE_EXTRA_CA_CERTS`**: IDEs whose frontend runs on a bundled Node/Electron runtime ignore the OS/NSS trust store and must be launched from a shell with `NODE_EXTRA_CA_CERTS` set (see §3.2). Symptom when missing: the IDE backend authenticates (MITM shows `200`s) but the UI stays logged out.
+- **Antigravity 2.25.0 on macOS: the language server does not accept the bridge CA**: in a report on Antigravity 2.25.0 (#18016), the Go `language_server` fails with `x509: certificate signed by unknown authority` while `security verify-cert` and `curl` accept the bridge certificate on the same machine. The binary carries an embedded Google root list and has no flag for custom roots. Its strings name a `ca_cert_path` field, but nothing was found that sets it. No supported way to make that build accept the bridge CA is known, so AgentBridge cannot intercept it. Other Antigravity versions and other platforms were not checked.
+- **A mapping cannot target a provider that OmniRoute reaches at the agent's own host**: for example Codex mapped to a `codex/` model (`chatgpt.com`), when OmniRoute runs on the machine whose DNS is redirected. OmniRoute's own request then comes back to the proxy. It fails on the certificate. If OmniRoute was started with `NODE_EXTRA_CA_CERTS` pointing to the bridge CA, the request goes through, or repeats without end when the model that OmniRoute asks for is mapped too. Map to a provider at another host.
 - **Multiple installs of the same IDE are independent**: a system install (e.g. `/usr/share/antigravity/antigravity`) and a user-local "Full" install (e.g. `~/AntigravityIDE_Full/antigravity-ide`) are separate processes with their own runtimes — each must be relaunched with the CA injected. Identify which one is running by its binary path before relaunching.
 - **Identity is set by the agent's system prompt, not the routed model**: when you remap an agent's model to a different provider, the reply still claims the agent's native identity (e.g. Antigravity answers "I am powered by Gemini") because the IDE injects that into the system prompt. Confirm the real backend in `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), not by asking the model who it is.
 
@@ -461,6 +497,10 @@ bootstrap calls (`loadCodeAssist`, `fetchAvailableModels`, …) returning `200`.
 Cause: the IDE's **bundled Node/Electron runtime ignores the OS trust store**. The native
 backend (a Go language server) trusts the OS CA and authenticates, but the Electron frontend
 does not — so the UI believes it is offline.
+
+If the language server log (`~/Library/Logs/Antigravity/language_server.log` on macOS) shows
+`x509: certificate signed by unknown authority`, the backend itself rejects the CA and the fix
+below does not apply. See Known limitations in §5.
 
 Fix (both steps): export `NODE_EXTRA_CA_CERTS=<ca.crt>` **and relaunch the IDE from that
 shell**, not from the desktop icon. Fully quit the IDE first — Electron's singleton lock means
@@ -528,7 +568,7 @@ Base path: `/api/tools/agent-bridge/`
 | POST                | `/api/tools/agent-bridge/cert/regenerate`      | Regenerate the active cert without changing the cert model (legacy leaf, or root-CA rotation — see §3.1)              |
 | GET                 | `/api/tools/agent-bridge/cert/download`        | Stream the active PEM cert for download (`ca.crt` under the root-CA model, `server.crt` on a legacy-leaf install)     |
 | GET                 | `/api/tools/agent-bridge/bypass`               | List bypass patterns (`default` + `user`)                                                                             |
-| POST                | `/api/tools/agent-bridge/bypass`               | Replace user-defined bypass patterns wholesale                                                                        |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Replace user-defined bypass patterns wholesale; the server reads them when it starts                                  |
 | DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Remove a single user-defined bypass pattern                                                                           |
 | GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline self-test (see §3.6)                                                                                 |
 | POST                | `/api/tools/agent-bridge/repair`               | Undo orphaned MITM system state (see §3.6)                                                                            |

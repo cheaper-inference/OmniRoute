@@ -138,6 +138,20 @@ test("POST: keeps other providers and backs models.yml up before writing", async
   assert.equal(fs.readFileSync(path.join(backupDir(), backups[0]), "utf8"), OTHER_PROVIDERS);
 });
 
+test("POST: drops every trailing slash of the base URL before appending /v1", async () => {
+  for (const baseUrl of [
+    "http://localhost:20128///",
+    "http://localhost:20128" + "/".repeat(5000),
+  ]) {
+    const res = await post({ baseUrl });
+    assert.equal(res.status, 200);
+    assert.equal(readYaml(modelsPath()).providers.omniroute.baseUrl, "http://localhost:20128/v1");
+  }
+  const res = await post({ baseUrl: "http://localhost:20128/v1//" });
+  assert.equal(res.status, 200);
+  assert.equal(readYaml(modelsPath()).providers.omniroute.baseUrl, "http://localhost:20128/v1");
+});
+
 test("POST: an empty models.yml is treated as empty, not refused", async () => {
   fs.writeFileSync(modelsPath(), "");
   const res = await post({ apiKey: "sk-omp" });

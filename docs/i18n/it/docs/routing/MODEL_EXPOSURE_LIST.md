@@ -51,7 +51,7 @@ Come gli elenchi sopra, cambia solo la pubblicità:
 
 ## Catalogo snello (`leanCatalog`)
 
-Un terzo booleano opt-in, `false` per impostazione predefinita, per i client che soffocano con un lungo elenco `/v1/models` pieno di varianti sintetiche (#9418, #13562). Si applica un cambiamento, solo alla quotazione pubblica:
+Un booleano opt-in, `false` per impostazione predefinita, per i client che soffocano con un lungo elenco `/v1/models` pieno di varianti sintetiche (#9418, #13562). Si applica un cambiamento, solo alla quotazione pubblica:
 
 - `hideAutoCombos` — le combo `auto/*` integrate non sono pubblicizzate;
 - `hideNoThinkVariants` — gli specchietti `no-think/*` non sono pubblicizzati;
@@ -61,3 +61,11 @@ Un terzo booleano opt-in, `false` per impostazione predefinita, per i client che
 Le tue combo rimangono nell'elenco. Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"leanCatalog": true}`.
 
 Come gli altri elenchi in questa pagina, cambia solo la pubblicità: ogni ID nascosto viene comunque instradato se inviato esplicitamente e il catalogo della dashboard (`GET /api/models/catalog`) non viene ristretto.
+
+## Fornitore nei nomi dei modelli (`catalogProviderInName`)
+
+Un valore booleano di attivazione, `false` per impostazione predefinita, per i client che mostrano solo `name` di un modello e quindi non possono indicare a quale provider viene indirizzata una riga (#20369, #4516). Quando è `true`, `name` di ogni riga del provider nell'elenco pubblico termina con ` · <Provider>`, ad esempio `Claude Haiku 5.5 · OpenRouter`. Questa etichetta necessita che il flag `MODEL_CATALOG_INCLUDE_NAMES` sia abilitato, che è l'impostazione predefinita. Quando il flag è disabilitato, l'elenco rimuove `name` da ogni riga, quindi il suffisso non appare anche quando `catalogProviderInName` è vero.
+
+Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"catalogProviderInName": true}`.
+
+L'impostazione modifica i nomi visualizzati preservando il modello IDs, il routing e i filtri del catalogo. Può essere abilitato indipendentemente da `leanCatalog`.

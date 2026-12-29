@@ -36,12 +36,14 @@ export function resolveRelayTarget(
   } catch {
     return { ok: false, status: 400, reason: "invalid x-relay-target" };
   }
-  // Reject the host-confusion vectors up front. A backslash or '@' has no place
-  // in a legitimate path/query, and `new URL` (special-scheme parsing) would
-  // otherwise treat them as authority/userinfo delimiters.
+  // Reject the host-confusion vectors up front. A backslash, or an '@' in the
+  // path, has no place in a legitimate request, and `new URL` (special-scheme
+  // parsing) would otherwise treat them as authority/userinfo delimiters. After
+  // the first '?' the authority is over, so an '@' there (an email address in
+  // the query) is plain data.
   if (
     typeof relayPath !== "string" ||
-    relayPath.indexOf("@") !== -1 ||
+    relayPath.split("?", 1)[0].indexOf("@") !== -1 ||
     relayPath.indexOf("\\") !== -1 ||
     relayPath.charAt(0) !== "/"
   ) {
@@ -65,6 +67,8 @@ export function resolveRelayTarget(
   ) {
     return { ok: false, status: 403, reason: "forbidden x-relay-path (host mismatch)" };
   }
+  // A fragment is a note from OmniRoute to the relay, never part of the request.
+  finalUrl.hash = "";
   return { ok: true, url: finalUrl.toString() };
 }
 
@@ -101,7 +105,7 @@ Deno.serve(async (request) => {
   }
   const relayPath = request.headers.get("x-relay-path") || "/";
   const resolved = resolveRelayTarget(target, relayPath);
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     return new Response(resolved.reason, { status: resolved.status });
   }
   const headers = new Headers(request.headers);
@@ -110,7 +114,10 @@ Deno.serve(async (request) => {
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach(h => headers.delete(h));
-  const init = { method: request.method, headers };
+  // A client that announces it checks each hop itself gets the 3xx. Any other client would follow
+  // it outside the relay, x-relay-auth included, so the relay follows it.
+  const redirect = relayPath.endsWith("#relay-redirect=manual") ? "manual" : "follow";
+  const init = { method: request.method, headers, redirect };
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = request.body;
     init.duplex = "half";
@@ -204,7 +211,7 @@ export async function POST(request: Request) {
       }),
     });
 
-    if (!createRes.ok) {
+    if (createRes.ok === false) {
       let upstreamMessage = "Deno Deploy API rejected the create-app call";
       try {
         const parsed = (await createRes.json().catch(() => null)) as {
@@ -259,7 +266,7 @@ export async function POST(request: Request) {
       }),
     });
 
-    if (!deployRes.ok) {
+    if (deployRes.ok === false) {
       // Best-effort cleanup so a failed deploy does not leave an empty app
       // behind. Mirrors the upstream PR-1437 behaviour.
       await fetch(`${DENO_API_BASE}/apps/${app.id}`, {

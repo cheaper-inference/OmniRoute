@@ -29,9 +29,15 @@ import {
 import { looksLikeQuotaExhausted } from "@/shared/utils/classify429";
 import { getTrustedLocalRateLimitError } from "@omniroute/open-sse/services/rateLimitManager/errors";
 import { runAsProbe } from "@/shared/utils/probeOrigin";
+import {
+  INTERNAL_REQUEST_TYPE_MODEL_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
+import { buildChatGptWebCodexProbe } from "@omniroute/open-sse/executors/chatgpt-web-codex/probe";
+import { DEFAULT_CONNECTION_TEST_PROMPT } from "@/shared/constants/connectionTest";
 
 const INTERNAL_ORIGIN = "http://omniroute.internal";
 export const DEFAULT_MODEL_TEST_TIMEOUT_MS = 30_000;
@@ -40,6 +46,7 @@ const DOUBAO_WEB_PROVIDER_ID = "doubao-web";
 const ZAI_WEB_PROVIDER_ID = "zai-web";
 const ZAI_WEB_TEST_TIMEOUT_MS = 60_000;
 const CHATGPT_WEB_PROVIDER_ID = "chatgpt-web";
+const CHATGPT_WEB_CODEX_PROVIDER_ID = "chatgpt-web-codex";
 const CHATGPT_WEB_TEST_TIMEOUT_MS = 90_000;
 const XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID = "xiaomi-mimo-token-plan";
 const XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS = 60_000;
@@ -143,12 +150,20 @@ export function resolveModelTestTimeoutMs(
     return Math.max(requestedTimeoutMs, ZAI_WEB_TEST_TIMEOUT_MS);
   }
 
-  if (normalizedProviderId === CHATGPT_WEB_PROVIDER_ID) {
+  if (
+    normalizedProviderId === CHATGPT_WEB_PROVIDER_ID ||
+    normalizedProviderId === CHATGPT_WEB_CODEX_PROVIDER_ID
+  ) {
     return Math.max(requestedTimeoutMs, CHATGPT_WEB_TEST_TIMEOUT_MS);
   }
 
   if (normalizedProviderId === XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID) {
     return Math.max(requestedTimeoutMs, XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS);
+  }
+
+  // Muse Ember free endpoints can exceed the 60s probe timeout under load.
+  if (modelLeafId.includes("muse-ember")) {
+    return Math.max(requestedTimeoutMs, 180_000);
   }
 
   return requestedTimeoutMs;
@@ -221,11 +236,13 @@ export function buildInternalChatRequest(
 export function buildInternalResponsesRequest(
   testBody: Record<string, unknown>,
   signal: AbortSignal,
-  connectionId?: string
+  connectionId?: string,
+  extraHeaders: Record<string, string> = {}
 ) {
   return new Request(`${INTERNAL_ORIGIN}/v1/responses`, {
     method: "POST",
     headers: {
+      ...extraHeaders,
       "Content-Type": "application/json",
       // Same in-process authentication and memory opt-out as buildInternalChatRequest.
       Authorization: `Bearer ${resolveSelfLoopBearer()}`,
@@ -543,8 +560,10 @@ export function classifyTestErrorQuota(errorText: string): {
     return { isQuota: true, isTransient: true };
   }
 
-  // Credits-exhausted is terminal — isQuota but NOT isTransient.
-  if (isCreditsExhausted(trimmed)) {
+  // Credits-exhausted is terminal — isQuota but NOT isTransient. "Payment required"
+  // is the 402 wording: the routing signal list no longer carries it (there the 402
+  // status counts on its own), but a test result here only has the message.
+  if (isCreditsExhausted(trimmed) || /\bpayment required\b/i.test(trimmed)) {
     return { isQuota: true };
   }
 
@@ -575,7 +594,17 @@ function skippedProbe(modelId: string): SingleModelTestResult {
   };
 }
 
-export async function runSingleModelTest(
+export function runSingleModelTest(
+  options: RunSingleModelTestOptions
+): Promise<SingleModelTestResult> {
+  // Tag every call log / pending row emitted by this test as internal "model-test" so the
+  // /dashboard/logs "Hide internal" filter drops it (in-process, nothing to spoof).
+  return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_MODEL_TEST, () =>
+    runSingleModelTestUntagged(options)
+  );
+}
+
+async function runSingleModelTestUntagged(
   options: RunSingleModelTestOptions
 ): Promise<SingleModelTestResult> {
   const {
@@ -664,7 +693,11 @@ export async function runSingleModelTest(
     };
   }
 
-  const testBody = isRerank
+  const codexProbe =
+    providerId === CHATGPT_WEB_CODEX_PROVIDER_ID
+      ? buildChatGptWebCodexProbe(fullModelStr, options.prompt ?? DEFAULT_CONNECTION_TEST_PROMPT)
+      : null;
+  const defaultTestBody = isRerank
     ? {
         model: fullModelStr,
         query: "What is OmniRoute?",
@@ -695,6 +728,7 @@ export async function runSingleModelTest(
               ? undefined
               : (maxOutputTokens ?? (streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined)),
           });
+  const testBody: Record<string, unknown> = codexProbe?.body ?? defaultTestBody;
 
   if (options.prompt !== undefined && "messages" in testBody) {
     testBody.messages = [{ role: "user", content: options.prompt }];
@@ -729,6 +763,11 @@ export async function runSingleModelTest(
         buildInternalAudioTranscriptionRequest(fullModelStr, signal, connectionId)
       );
     }
+    if (codexProbe) {
+      return postResponses(
+        buildInternalResponsesRequest(testBody, signal, connectionId, codexProbe.headers)
+      );
+    }
     if (isResponses) {
       return postResponses(buildInternalResponsesRequest(testBody, signal, connectionId));
     }
@@ -745,11 +784,17 @@ export async function runSingleModelTest(
         // T-PROBE: wrap the scheduled fn, not the withRateLimit call — a
         // queued Bottleneck job executes from its own async resource and
         // would otherwise run outside the probe context below.
-        (signal) => runAsProbe(() => runInner(signal), probeOptions),
+        // The internal request-type tag is re-entered for the same reason.
+        (signal) =>
+          runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_MODEL_TEST, () =>
+            runAsProbe(() => runInner(signal), probeOptions)
+          ),
         controller.signal
       );
     } else {
-      res = await runAsProbe(() => runInner(controller.signal), probeOptions);
+      res = await runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_MODEL_TEST, () =>
+        runAsProbe(() => runInner(controller.signal), probeOptions)
+      );
     }
   } catch (error: unknown) {
     clearTimeout(timeoutHandle);
@@ -839,7 +884,7 @@ export async function runSingleModelTest(
         () =>
           extractModelTestResponseText(
             res,
-            !isEmbedding && !isRerank && !isResponses && streamChat,
+            !isEmbedding && !isRerank && !isResponses && !codexProbe && streamChat,
             isAudioSpeech
           ),
         probeOptions

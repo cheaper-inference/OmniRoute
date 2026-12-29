@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getModelPricing } from "../../open-sse/services/providerCostData.ts";
-import { CLAUDE_SONNET_5_PRICING } from "../../src/shared/constants/pricing/shared-tiers.ts";
+import { CLAUDE_SONNET_5_5_PRICING } from "../../src/shared/constants/pricing/shared-tiers.ts";
 import {
   getModelsByProviderId,
   supportsClaudeMaxEffort,
@@ -66,9 +66,11 @@ test("Claude Sonnet 5 still accepts disabled thinking", () => {
   assert.deepEqual(kept.thinking, { type: "disabled" });
 });
 
-test("Claude Sonnet 5.5 caps effort at xhigh", () => {
-  assert.equal(supportsClaudeMaxEffort(MODEL_ID), false);
-  assert.equal(supportsClaudeMaxEffort("claude/claude-sonnet-5-5"), false);
+// contract changed: the 400 on max seen at launch (#15035) is gone; the API answered a
+// Sonnet 5.5 request with effort "max" (2026-12-07), as the effort docs say it should.
+test("Claude Sonnet 5.5 accepts max effort", () => {
+  assert.equal(supportsClaudeMaxEffort(MODEL_ID), true);
+  assert.equal(supportsClaudeMaxEffort("claude/claude-sonnet-5-5"), true);
   assert.equal(supportsClaudeMaxEffort("claude-sonnet-5"), true);
 });
 
@@ -76,10 +78,10 @@ test("Claude Sonnet 5.5 is priced at the published rate", () => {
   const pricing = getModelPricing("claude", MODEL_ID);
   assert.equal(pricing?.inputCostPer1M, 2);
   assert.equal(pricing?.outputCostPer1M, 10);
-  assert.equal(CLAUDE_SONNET_5_PRICING.input, 2);
-  assert.equal(CLAUDE_SONNET_5_PRICING.output, 10);
-  assert.equal(CLAUDE_SONNET_5_PRICING.cached, 0.2);
-  assert.equal(CLAUDE_SONNET_5_PRICING.cache_creation, 2.5);
+  assert.equal(CLAUDE_SONNET_5_5_PRICING.input, 2);
+  assert.equal(CLAUDE_SONNET_5_5_PRICING.output, 10);
+  assert.equal(CLAUDE_SONNET_5_5_PRICING.cached, 0.1);
+  assert.equal(CLAUDE_SONNET_5_5_PRICING.cache_creation, 2.5);
 
   const anthropic = (getDefaultPricing() as Record<string, Record<string, { input: number }>>)
     .anthropic[MODEL_ID];
@@ -92,7 +94,8 @@ test("Claude Sonnet 5.5 is registered on the first-party providers", () => {
     assert.ok(ids.has(MODEL_ID), `${providerId} must expose ${MODEL_ID}`);
   }
   const claude = getModelsByProviderId("claude").find((entry) => entry.id === MODEL_ID);
-  assert.deepEqual(claude?.supportedThinkingEfforts, ["low", "medium", "high", "xhigh"]);
+  // contract changed: Sonnet 5.5 accepts max (live request, 2026-12-07).
+  assert.deepEqual(claude?.supportedThinkingEfforts, ["low", "medium", "high", "xhigh", "max"]);
   assert.equal(modelSupportsContext1mBeta(MODEL_ID), true);
   assert.equal(getNextFamilyFallback(`claude/${MODEL_ID}`, new Set()), "claude/claude-sonnet-5");
 });

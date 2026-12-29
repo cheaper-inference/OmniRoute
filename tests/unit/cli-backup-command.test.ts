@@ -107,3 +107,23 @@ test("restore returns 1 when backup id not found", async () => {
     assert.equal(result, 1);
   });
 });
+
+test("--cloud is refused before anything is written or sent", async () => {
+  const { dataDir, fakeServer, omniroute } = await import("./_helpers/cliSandbox.ts");
+  const server = await fakeServer();
+  process.env.DATA_DIR = dataDir;
+  process.env.PORT = String(server.port);
+  try {
+    fs.writeFileSync(path.join(dataDir, "settings.json"), "{}");
+    for (const line of ["backup create --cloud", "backup auto enable --cloud"]) {
+      const { code, err } = await omniroute(...line.split(" "));
+      assert.equal(code, 2, line);
+      assert.match(err, /--cloud/, line);
+      assert.deepEqual(fs.readdirSync(dataDir), ["settings.json"], line);
+      assert.deepEqual(server.requests, [], line);
+    }
+  } finally {
+    await server.close();
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});

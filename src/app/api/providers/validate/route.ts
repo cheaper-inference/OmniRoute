@@ -127,7 +127,8 @@ export async function POST(request) {
     }
 
     const registryProxy = await resolveProxyForProvider(provider);
-    let proxyToUse = registryProxy;
+    let proxyToUse: Awaited<ReturnType<typeof getProxyForLevel>> | typeof registryProxy =
+      registryProxy;
 
     if (!proxyToUse) {
       const providerProxy = await getProxyForLevel("provider", provider);
@@ -159,7 +160,7 @@ export async function POST(request) {
       );
     }
 
-    if (!result.valid && typeof result.statusCode === "number") {
+    if (result.valid === false && typeof result.statusCode === "number") {
       if (result.securityBlocked) {
         logAuditEvent({
           action: "provider.validation.ssrf_blocked",
@@ -186,6 +187,9 @@ export async function POST(request) {
     return NextResponse.json({
       valid: !!result.valid,
       error: result.valid ? null : result.error || "Invalid API key",
+      // #22573: a refusal that never reached the token check (Qoder PAT from a remote
+      // caller). Omitted from the JSON for every other result.
+      localOnly: result.localOnly,
       warning: result.warning || null,
       method: result.method || null,
       capabilities: result.capabilities || null,

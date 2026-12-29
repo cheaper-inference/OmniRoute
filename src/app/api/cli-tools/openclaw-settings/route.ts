@@ -14,8 +14,10 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { cliModelLabel } from "../_lib/modelLabel";
 import { maskCliConfigSecrets } from "../_lib/maskCliConfig";
 import {
@@ -46,6 +48,15 @@ const resolveProviderApi = (requestedApi: unknown, model: string, baseUrl: strin
   return {
     api: "openai-completions",
     baseUrl: baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`,
+  };
+};
+
+// Only a model that declares a capability gets its key; other entries stay { id, name }.
+const modelCapabilityFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  return {
+    ...(caps.supportsThinking === true && { reasoning: true }),
+    ...(caps.supportsVision === true && { input: ["text", "image"] }),
   };
 };
 
@@ -170,12 +181,13 @@ export async function POST(request: Request) {
         {
           id: model,
           name: cliModelLabel(model),
+          ...modelCapabilityFields(model),
         },
       ],
     };
 
     // Write settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Persist last-configured timestamp
     try {
@@ -244,7 +256,7 @@ export async function DELETE(request: Request) {
     }
 
     // Write updated settings
-    await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));
+    await writeOwnerOnlyFile(settingsPath, JSON.stringify(settings, null, 2));
 
     // Clear last-configured timestamp
     try {

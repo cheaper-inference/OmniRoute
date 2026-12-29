@@ -1,4 +1,5 @@
 "use client";
+import RosebudPanel from "./components/RosebudPanel";
 
 // Issue #3501 strangler-fig decomposition — Phase 1t (final push)
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -33,6 +34,7 @@ import {
 import { mergeProviderModelListing } from "@/lib/providers/mergeProviderModelListing";
 import { normalizeModelCatalogSource } from "@/shared/utils/modelCatalogSearch";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -149,6 +151,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
   const [importAgyModalOpen, setImportAgyModalOpen] = useState(false);
   const [importGeminiModalOpen, setImportGeminiModalOpen] = useState(false);
   const [importGrokCliModalOpen, setImportGrokCliModalOpen] = useState(false);
+  const [importMistralVibeModalOpen, setImportMistralVibeModalOpen] = useState(false);
   const [connectingVolcengineAccount, setConnectingVolcengineAccount] = useState(false);
   const isOpenAICompatible = isOpenAICompatibleProvider(providerId);
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
@@ -253,6 +256,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     modelMeta,
     syncedAvailableModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     modelAliases,
     fetchProviderModelMeta,
     fetchAliases,
@@ -366,6 +370,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       registryModels,
       syncedModels: syncedAvailableModels,
       syncedCatalogAuthoritative,
+      liveCatalog,
       customModels: (modelMeta.customModels || []).map((cm) => ({
         ...cm,
         id: cm.id,
@@ -380,6 +385,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
     syncedAvailableModels,
     modelMeta.customModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     usesCuratedModelsOnly,
   ]);
   const isUpstreamProxyProvider = providerInfo?.category === "upstream-proxy";
@@ -487,7 +493,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.success) {
-        throw new Error(data?.error || "Failed to connect Volcano account");
+        throw new Error(extractApiErrorMessage(data, "Failed to connect Volcano account"));
       }
       const results = Array.isArray(data?.binding?.results) ? data.binding.results : [];
       const connected = results.filter((item: any) => item?.ok).length;
@@ -771,6 +777,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
             onOpenImportAgy={() => setImportAgyModalOpen(true)}
             onOpenImportGemini={() => setImportGeminiModalOpen(true)}
             onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+            onOpenImportMistralVibe={() => setImportMistralVibeModalOpen(true)}
             t={t}
           />
 
@@ -793,6 +800,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
               onOpenImportAgy={() => setImportAgyModalOpen(true)}
               onOpenImportGemini={() => setImportGeminiModalOpen(true)}
               onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+              onOpenImportMistralVibe={() => setImportMistralVibeModalOpen(true)}
               t={t}
             />
           ) : (
@@ -973,6 +981,9 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
+      {providerId === "rosebud" && (
+        <RosebudPanel connections={connections} refresh={fetchConnections} />
+      )}
       {!isSystemOne && <ProviderExtraPanels providerId={providerId} />}
 
       <ProviderModalsPanel
@@ -1046,6 +1057,8 @@ function ProviderDetail({ providerId }: { providerId: string }) {
         setImportAgyModalOpen={setImportAgyModalOpen}
         importGrokCliModalOpen={importGrokCliModalOpen}
         setImportGrokCliModalOpen={setImportGrokCliModalOpen}
+        importMistralVibeModalOpen={importMistralVibeModalOpen}
+        setImportMistralVibeModalOpen={setImportMistralVibeModalOpen}
         batchTestResults={batchTestResults}
         setBatchTestResults={setBatchTestResults}
         emailsVisible={emailsVisible}

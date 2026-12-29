@@ -39,7 +39,7 @@ export async function GET(req: Request) {
     let totalCostUsd = 0;
     for (const row of provRows) {
       const costPerQuery = SEARCH_PROVIDERS[row.provider]?.costPerQuery ?? 0;
-      const cost = costPerQuery * row.cnt;
+      const cost = row.recorded_cost_usd + costPerQuery * row.legacy_billable_count;
       byProvider[row.provider] = { count: row.cnt, costUsd: cost };
       totalCostUsd += cost;
     }

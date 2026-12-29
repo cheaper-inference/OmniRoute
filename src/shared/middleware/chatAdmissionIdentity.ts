@@ -60,6 +60,12 @@ export function isInternalAdmissionBypass(request: Request): boolean {
   return isOwnListenerSelfHop(request.headers.get(SELF_HOP_HEADER));
 }
 
+/** True for the request in which the vision bridge asks our own listener to describe an image. */
+export function isDescribeCall(request: Request | null | undefined): boolean {
+  if (!request || !isInternalAdmissionBypass(request)) return false;
+  return request.headers.get(ADMISSION_BYPASS_HEADER) === "internal";
+}
+
 function fingerprint(value: string): string {
   // Deterministic admission-lane fingerprint, never password verification.
   return `key_${createHmac("sha256", FINGERPRINT_KEY).update(value).digest("hex").slice(0, 16)}`;
