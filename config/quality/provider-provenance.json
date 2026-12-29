@@ -2375,7 +2375,8 @@
     "wavespeed",
     "mistral-vibe",
     "deepseek-search",
-    "epochal-search"
+    "epochal-search",
+    "fluence"
   ],
   "factsByProvider": {
     "nutrient": {

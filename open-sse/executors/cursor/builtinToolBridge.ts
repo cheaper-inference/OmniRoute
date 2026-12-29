@@ -385,6 +385,23 @@ function ptySpawnBridge(
   return null;
 }
 
+function violatesBound(
+  key: (typeof NUMBER_BOUND_KEYS)[number],
+  value: number,
+  bound: number
+): boolean {
+  switch (key) {
+    case "minimum":
+      return value < bound;
+    case "maximum":
+      return value > bound;
+    case "exclusiveMinimum":
+      return value <= bound;
+    case "exclusiveMaximum":
+      return value >= bound;
+  }
+}
+
 /**
  * True when `value` is an integer the property accepts: `integer`/`number`
  * type, only the bound keywords checked here, and every bound satisfied.
@@ -397,10 +414,7 @@ function propertyAcceptsInteger(property: unknown, value: number): boolean {
     const bound = property[key];
     if (bound === undefined) continue;
     if (typeof bound !== "number") return false;
-    if (key === "minimum" && value < bound) return false;
-    if (key === "maximum" && value > bound) return false;
-    if (key === "exclusiveMinimum" && value <= bound) return false;
-    if (key === "exclusiveMaximum" && value >= bound) return false;
+    if (violatesBound(key, value, bound)) return false;
   }
   return true;
 }
@@ -410,30 +424,8 @@ function readBridge(
   tools: McpToolDefinition[]
 ): CursorBuiltinToolBridge | null {
   for (const tool of namedTools(tools, READ_TOOL_NAMES)) {
-    const schema = schemaFor(tool);
-    if (!schema) continue;
-    const properties = schemaProperties(schema);
-    const pathKey = selectProperty(schema, properties, ["filePath", "path", "file_path"], "string");
-    if (!pathKey) continue;
-    const args: Record<string, unknown> = { [pathKey]: event.path };
-    // A partial read must keep its range. Sending the bare path reads the whole
-    // file instead, and a client that already holds it (Claude Code) answers
-    // "file unchanged", so the model never sees the lines it asked for and
-    // retries forever. A tool that cannot carry the range is not a match.
-    let rangeFits = true;
-    for (const [key, value] of [
-      ["offset", event.offset],
-      ["limit", event.limit],
-    ] as const) {
-      if (value === undefined) continue;
-      if (!propertyAcceptsInteger(properties[key], value)) {
-        rangeFits = false;
-        break;
-      }
-      args[key] = value;
-    }
-    if (!rangeFits) continue;
-    if (hasAllRequired(schema, args)) return { toolName: tool.name, arguments: args };
+    const match = singleToolReadBridge(tool, event);
+    if (match) return match;
   }
   return null;
 }
@@ -908,19 +900,18 @@ function singleToolReadBridge(
   const pathKey = selectProperty(schema, properties, ["filePath", "path", "file_path"], "string");
   if (!pathKey) return null;
   const args: Record<string, unknown> = { [pathKey]: event.path };
-  let rangeFits = true;
+  // A partial read must keep its range. Sending the bare path reads the whole
+  // file instead, and a client that already holds it (Claude Code) answers
+  // "file unchanged", so the model never sees the lines it asked for and
+  // retries forever. A tool that cannot carry the range is not a match.
   for (const [key, value] of [
     ["offset", event.offset],
     ["limit", event.limit],
   ] as const) {
     if (value === undefined) continue;
-    if (!propertyAcceptsInteger(properties[key], value)) {
-      rangeFits = false;
-      break;
-    }
+    if (!propertyAcceptsInteger(properties[key], value)) return null;
     args[key] = value;
   }
-  if (!rangeFits) return null;
   if (hasAllRequired(schema, args)) return { toolName: tool.name, arguments: args };
   return null;
 }

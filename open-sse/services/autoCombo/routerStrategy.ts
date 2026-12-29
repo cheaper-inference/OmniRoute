@@ -163,7 +163,7 @@ class ScoreStrategyImpl implements RouterStrategy {
     const explorationRate = Math.min(1, Math.max(0, context.explorationRate ?? 0));
     const held = findHeldScore(ranked, context.heldCandidate);
     const isExploration = !held && Math.random() < explorationRate && ranked.length > 1;
-    const best = held ? keepHeldOrBest(ranked, held) : ranked[0];
+    const best = held ? keepHeldOrBest(ranked, held, context.weights) : ranked[0];
     const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : best;
 
     return {

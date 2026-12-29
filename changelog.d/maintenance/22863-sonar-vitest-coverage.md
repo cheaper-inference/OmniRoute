@@ -1,0 +1,1 @@
+- **ci(coverage):** the SonarQube scan of a pull request now reads the coverage of both Vitest suites, so UI components tested only by Vitest stop showing 0% coverage on new code. ([#22863](https://github.com/cheaper-inference/OmniRoute/issues/22863) — thanks @Prajeeth-12)

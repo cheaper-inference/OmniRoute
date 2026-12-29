@@ -322,7 +322,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // "clarifai" and "playht" were not reserved before (609 → 611).
   // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (611 → 616).
   // Coze China registers id == alias (616 → 617).
-  assert.equal(RESERVED_PREFIX_COUNT, 617);
+  // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 617 → 618).
+  assert.equal(RESERVED_PREFIX_COUNT, 618);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   for (const id of [
     "clarifai",

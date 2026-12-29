@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { SignJWT } from "jose";
+import { z } from "zod";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-radar-offers-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -92,11 +93,14 @@ test("GET offers returns only the local cache and never exposes supporter key ma
 
   radarDb.setRadarOptIn(true);
   const response = await GET(request("/api/radar/offers", "GET", headers));
-  const body = await response.json();
+  const body: unknown = await response.json();
 
   assert.equal(response.status, 200);
-  assert.equal(body.offers.length, 2);
-  assert.equal(body.meta.tier, "live");
+  const feed = z
+    .object({ offers: z.array(z.unknown()), meta: z.object({ tier: z.string() }) })
+    .parse(body);
+  assert.equal(feed.offers.length, 2);
+  assert.equal(feed.meta.tier, "live");
   assert.ok(!JSON.stringify(body).includes("omr_"));
 });
 
