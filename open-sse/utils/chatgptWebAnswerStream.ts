@@ -220,12 +220,15 @@ function partialAnswer(documents: unknown[]): ChatGptWebPartialAnswer | null {
     const message = record(record(document).message);
     const raw = visibleText(message);
     if (!raw?.trim()) continue;
-    const rendition = markdownRendition(message);
     // Exact replies (JSON, tool envelopes, code) are only passed on complete.
-    if (!rendition.trim() || /^\s*(?:[[{<`]|<escape>)/.test(raw) || /<tool/i.test(raw)) return null;
+    if (/^\s*(?:[[{<`]|<escape>)/.test(raw) || /<tool/i.test(raw)) return null;
+    // The rendition stands in for the answer only once it holds a widget, as in the final answer.
+    const rendition = markdownRendition(message);
+    const useRendition = rendition.trim() !== "" && hasChatGptWebWidgetMarkup(raw);
+    const text = useRendition ? rendition : raw;
     return {
-      settled: renderAnswer(settledParagraphs(rendition), true),
-      text: renderAnswer(rendition, true),
+      settled: renderAnswer(settledParagraphs(text), useRendition),
+      text: renderAnswer(text, useRendition),
       complete: message.status === "finished_successfully" && message.end_turn === true,
     };
   }

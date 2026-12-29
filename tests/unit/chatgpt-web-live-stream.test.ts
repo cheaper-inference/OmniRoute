@@ -187,6 +187,46 @@ describe("ChatGPT Web live streaming", () => {
     );
     assert.equal(events.text, "Intro\n\nBody\n\nEnd");
   });
+
+  test("revised text whose last sent paragraph is gone is continued, not sent again in full", async () => {
+    const events = await readEvents(
+      await execute(async ({ onPartial }) => {
+        onPartial?.(partial("Intro\n\nDraft paragraph"));
+        onPartial?.(partial("Intro\n\nAnother paragraph\n\nEnd", undefined, true));
+        return "Intro\n\nAnother paragraph\n\nEnd";
+      })
+    );
+    assert.equal(events.text, "Intro\n\nDraft paragraph\n\nAnother paragraph\n\nEnd");
+  });
+
+  test("revised text is continued after the first of two identical paragraphs", async () => {
+    const events = await readEvents(
+      await execute(async ({ onPartial }) => {
+        onPartial?.(partial("Intro\n\nBody"));
+        onPartial?.(partial("Intro!\n\nBody\n\nMiddle\n\nBody\n\nEnd", undefined, true));
+        return "Intro!\n\nBody\n\nMiddle\n\nBody\n\nEnd";
+      })
+    );
+    assert.equal(events.text, "Intro\n\nBody\n\nMiddle\n\nBody\n\nEnd");
+  });
+
+  test("client tools: the rest of the final prose is kept when it differs from the streamed text", async () => {
+    const prose = "The river bends. ".repeat(80).trim();
+    const streamed = `${prose}\n\n| value |`;
+    const events = await readEvents(
+      await execute(
+        async ({ onPartial }) => {
+          onPartial?.(partial(streamed));
+          return `${prose}\n\n<box>value</box>\n\nTail line.\n\n<tool>{"name":"write_file","arguments":{"path":"a"}}</tool>`;
+        },
+        { tools: TOOLS }
+      )
+    );
+    assert.ok(events.text.startsWith(streamed), events.text.slice(-40));
+    assert.ok(events.text.endsWith("\n\n<box>value</box>\n\nTail line."), events.text.slice(-60));
+    assert.equal(events.calls.length, 1);
+    assert.equal(events.finish, "tool_calls");
+  });
 });
 
 describe("ChatGPT Web partial answers", () => {
@@ -228,8 +268,29 @@ describe("ChatGPT Web partial answers", () => {
   test("holds back the unfinished paragraph and hidden drafts", async () => {
     const hidden = message("draft", "draft\n\nx", { is_visually_hidden_from_conversation: true });
     const { stream } = await streamOf(
-      delta({ p: "", o: "add", c: 0, v: message("a", "One\n\nTwo\n\n**Thr") }),
+      delta({
+        p: "",
+        o: "add",
+        c: 0,
+        v: message("Has <box>|A|</box> a widget", "One\n\nTwo\n\n**Thr"),
+      }),
       delta({ p: "", o: "add", c: 1, v: hidden })
+    );
+    assert.deepEqual(stream.partial(), {
+      settled: "One\n\nTwo",
+      text: "One\n\nTwo\n\n**Thr",
+      complete: false,
+    });
+  });
+
+  test("a plain answer is shown as written, without the rendition ChatGPT sends beside it", async () => {
+    const { stream } = await streamOf(
+      delta({
+        p: "",
+        o: "add",
+        c: 0,
+        v: message("One\n\nTwo\n\n**Thr", "**One**\n\n**Two**\n\n**Thr"),
+      })
     );
     assert.deepEqual(stream.partial(), {
       settled: "One\n\nTwo",
@@ -248,7 +309,7 @@ describe("ChatGPT Web partial answers", () => {
   test("a long answer outlives the turn budget; silence fails it", async (t) => {
     t.mock.timers.enable({ apis: ["Date"] });
     const { stream, send, page } = await streamOf(
-      delta({ p: "", o: "add", v: message("x", "Start") })
+      delta({ p: "", o: "add", v: message("Start", "Start") })
     );
     let polls = 0;
     Object.assign(page, {
@@ -258,13 +319,7 @@ describe("ChatGPT Web partial answers", () => {
         polls += 1;
         t.mock.timers.tick(4_000);
         if (polls <= 20) {
-          send(
-            delta({
-              p: "/message/metadata/model_dil_v2/fallbackMarkdown",
-              o: "append",
-              v: ` ${polls}`,
-            })
-          );
+          send(delta({ p: "/message/content/parts/0", o: "append", v: ` ${polls}` }));
         }
       },
     });

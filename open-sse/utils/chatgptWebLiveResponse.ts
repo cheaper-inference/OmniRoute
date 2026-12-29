@@ -1,5 +1,13 @@
 import type { ChatGptWebPartialAnswer } from "./chatgptWebAnswerStream.ts";
 
+/** Length of the start two strings share. */
+function sharedPrefixLength(a: string, b: string): number {
+  const limit = Math.min(a.length, b.length);
+  let at = 0;
+  while (at < limit && a[at] === b[at]) at += 1;
+  return at;
+}
+
 export interface ChatGptWebChunkIdentity {
   id: string;
   created: number;
@@ -67,8 +75,9 @@ export class ChatGptWebLiveResponse {
 
   /** Send what is left of the final text, then any tool calls, and close. */
   finish(text: string, toolCalls: unknown[]): void {
-    if (toolCalls.length === 0) this.sendText(this.remainder(this.complete ?? text));
-    else if (text.startsWith(this.sent)) this.sendText(text.slice(this.sent.length));
+    // A turn with tool calls reports its prose alone; a turn without them reports the text that
+    // was marked complete, which is the one the streamed paragraphs came from.
+    this.sendText(this.remainder(toolCalls.length === 0 ? (this.complete ?? text) : text));
     if (toolCalls.length > 0) {
       this.write(
         chatGptWebChunk(this.options.identity, {
@@ -89,13 +98,23 @@ export class ChatGptWebLiveResponse {
     this.close();
   }
 
+  /**
+   * The part of the final text the client has not been sent. Text that is already out cannot be
+   * taken back, so the revised part stays as it was sent and the rest follows it.
+   */
   private remainder(text: string): string {
     if (text.startsWith(this.sent)) return text.slice(this.sent.length);
-    // An already sent paragraph was revised. Continue after the last one the final text kept.
-    const lastParagraph = this.sent.slice(this.sent.lastIndexOf("\n\n") + 2);
-    const at = text.lastIndexOf(lastParagraph);
     console.warn("[chatgpt-web] the final answer revised text that was already streamed");
-    return at >= 0 ? text.slice(at + lastParagraph.length) : `\n\n${text}`;
+    const shared = sharedPrefixLength(this.sent, text);
+    // Continue after the last sent paragraph, at its first occurrence after the texts part: a
+    // second occurrence later in the answer must not cut out the paragraphs before it.
+    const lastParagraph = this.sent.slice(this.sent.lastIndexOf("\n\n") + 2);
+    const at = lastParagraph ? text.indexOf(lastParagraph, shared) : -1;
+    if (at >= 0) return text.slice(at + lastParagraph.length);
+    // That paragraph was replaced. Continue from the last paragraph boundary the two share; the
+    // answer is never sent again from its start.
+    const boundary = text.lastIndexOf("\n\n", shared - 1);
+    return boundary >= 0 ? `\n\n${text.slice(boundary + 2)}` : text.slice(shared);
   }
 
   private start(): void {
