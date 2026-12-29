@@ -35,11 +35,15 @@ function extractModelIdentity(rec: Record<string, unknown>): { id: string; displ
   return { id, display };
 }
 
+function isCatalogList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function addModelsFromProviderGroups(root: Record<string, unknown>, add: ModelAdder): void {
-  const providers = Array.isArray(root.providers) ? root.providers : [];
+  const providers = isCatalogList(root.providers) ? root.providers : [];
   for (const provider of providers) {
     if (!isPlainRecord(provider)) continue;
-    const nested = Array.isArray(provider.models) ? provider.models : [];
+    const nested = isCatalogList(provider.models) ? provider.models : [];
     for (const model of nested) {
       if (!isPlainRecord(model)) continue;
       const { id, display } = extractModelIdentity(model);
@@ -85,7 +89,7 @@ export async function discoverTwinmindModels(options: {
     try {
       const response = await fetchImpl(url, { method: "GET", headers });
       if (!response.ok) continue;
-      const json = await response.json();
+      const json: unknown = await response.json();
       const models = flattenTwinmindModelsCatalog(json);
       if (models.length > 1) return models;
     } catch {
