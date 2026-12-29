@@ -80,6 +80,8 @@ const IGNORE_FROM_CODE = new Set([
   "APPDATA",
   "LOCALAPPDATA",
   "PROGRAMFILES",
+  // Extensions that cmd.exe completes, set by Windows and only read here.
+  "PATHEXT",
   "XDG_CONFIG_HOME",
   // Codex-owned task/runtime locations and child-process markers. OmniRoute reads
   // them as external execution context, not as product configuration.
