@@ -12,14 +12,14 @@ export async function settleBoundedSyncRequests<T>(
   if (!Number.isSafeInteger(maxConcurrent) || maxConcurrent < 1) {
     throw new RangeError("maxConcurrent must be a positive integer");
   }
-  const results: PromiseSettledResult<T>[] = new Array(ids.length);
+  const results = new Array<PromiseSettledResult<T>>(ids.length);
   let nextIndex = 0;
   const worker = async (): Promise<void> => {
     while (nextIndex < ids.length) {
       const index = nextIndex++;
       try {
         results[index] = { status: "fulfilled", value: await run(ids[index]) };
-      } catch (reason) {
+      } catch (reason: unknown) {
         results[index] = { status: "rejected", reason };
       }
     }

@@ -51,7 +51,7 @@ export function createModelSyncTimings() {
       let outcome: "ok" | "error" = "ok";
       try {
         return await operation();
-      } catch (error) {
+      } catch (error: unknown) {
         outcome = "error";
         throw error;
       } finally {
