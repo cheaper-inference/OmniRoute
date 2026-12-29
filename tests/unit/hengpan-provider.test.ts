@@ -13,6 +13,8 @@ const { isNamedOpenAIStyleProvider } =
   await import("../../src/app/api/providers/[id]/models/discovery/providerSets.ts");
 const { deriveConfigFromRegistryModelsUrl } =
   await import("../../src/app/api/providers/[id]/models/discoveryConfig.ts");
+const { shouldFetchLiveModels } =
+  await import("../../src/shared/components/modelSelectLiveProviders.ts");
 
 const CHAT_URL = "https://www.hengpanmedia.com/gateway/v1/chat/completions";
 const MODELS_URL = "https://www.hengpanmedia.com/gateway/v1/models";
@@ -50,6 +52,7 @@ test("Hengpan is registered in dashboard and routing contracts", async () => {
   assert.ok((await getExecutor("hengpan")) instanceof DefaultExecutor);
   assert.equal(isValidModel("hengpan", "live-account-model"), true);
   assert.equal(AGGREGATOR_PROVIDER_IDS.has("hengpan"), true);
+  assert.equal(shouldFetchLiveModels("hengpan"), true);
 });
 
 test("Hengpan does not claim unverified capabilities or free service", () => {
