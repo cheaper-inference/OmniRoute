@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-29T07:36:41Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T07:37:38.385Z",
     "attempts": 0,
     "bisect": null,
@@ -33,7 +33,8 @@
         "Gate / CI",
         "Vitest (MCP / autoCombo / UI components)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -120,24 +121,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T16:07:20.278Z",
-      "type": "landed",
-      "batchId": "b137",
-      "prs": [
-        24358,
-        24359,
-        24360,
-        24361,
-        24362,
-        24363,
-        24364,
-        24365,
-        24366
-      ],
-      "sha": "22ea6204d987a7400cc934c701eb4728a3840dfc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52332912386"
-    },
     {
       "at": "2026-12-28T16:15:08.716Z",
       "type": "checks-green",
@@ -4071,9 +4054,29 @@
       "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
       "detail": "re-running the failed jobs of b187 once (Gate / CI, Vitest (MCP / autoCombo / UI components)) before dequeuing #21372",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52478304575"
+    },
+    {
+      "at": "2026-12-29T08:21:38.645Z",
+      "type": "checks-green",
+      "batchId": "b187",
+      "prs": [
+        21372
+      ],
+      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
+      "detail": "green after re-running Gate / CI, Vitest (MCP / autoCombo / UI components) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Vitest (MCP / autoCombo / UI components)"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
     }
   ],
-  "updatedAt": "2026-12-29T08:15:43.043Z",
+  "updatedAt": "2026-12-29T08:22:03.245Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T08:15:38.974Z"
+  "lastFullReadAt": "2026-12-29T08:15:38.974Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T08:22:03.244Z"
+  }
 }
