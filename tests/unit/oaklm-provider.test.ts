@@ -18,7 +18,7 @@ test.after(() => resetDbInstance());
 const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 
 // id -> [context window, longest reply, input, cached input, output], prices in USD per 1M tokens.
-// Source: https://oaklm.com/prices.json, checked 2026-12-29.
+// Source: https://oaklm.com/prices.json, checked 2026-12-30.
 const SEED: Record<string, [number, number, number, number, number]> = {
   "deepseek-flash-4.1-cyber": [1000000, 16384, 0.12, 0.0029, 0.3],
   "deepseek-v4.1-flash-1214-cyber": [1000000, 16384, 0.1, 0.005, 0.6],
@@ -27,7 +27,8 @@ const SEED: Record<string, [number, number, number, number, number]> = {
   "kimi-k3.2-flash": [1000000, 8192, 0.2, 0.004, 0.78],
   "deepseek-v4.1-flash-1214": [1000000, 16384, 0.018, 0.0015, 0.09],
   "glm-5.3": [1000000, 8192, 0.075, 0.0215, 0.7],
-  "gpt-6.2-sol": [922000, 6144, 0.21, 0.012, 0.8],
+  "gpt-6.2-astra": [922000, 6144, 0.4, 0.019, 2],
+  "gpt-6.2-sol": [922000, 6144, 0.12, 0.0055, 0.6],
   "gpt-6.1-terra": [922000, 6144, 0.1, 0.006, 0.41],
 };
 // These take no reasoning effort.

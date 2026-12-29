@@ -338,7 +338,7 @@ export const DEFAULT_PRICING_INFERENCE = {
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
   oaklm: {
-    // OakLM's own prepaid USD/1M rates, verified 2026-12-29 at https://oaklm.com/prices.json.
+    // OakLM's own prepaid USD/1M rates, verified 2026-12-30 at https://oaklm.com/prices.json.
     "deepseek-flash-4.1-cyber": { input: 0.12, output: 0.3, cached: 0.0029 },
     "deepseek-v4.1-flash-1214-cyber": { input: 0.1, output: 0.6, cached: 0.005 },
     "glm-5.3-flash-cyber": { input: 0.12, output: 0.4, cached: 0.024 },
@@ -346,7 +346,8 @@ export const DEFAULT_PRICING_INFERENCE = {
     "kimi-k3.2-flash": { input: 0.2, output: 0.78, cached: 0.004 },
     "deepseek-v4.1-flash-1214": { input: 0.018, output: 0.09, cached: 0.0015 },
     "glm-5.3": { input: 0.075, output: 0.7, cached: 0.0215 },
-    "gpt-6.2-sol": { input: 0.21, output: 0.8, cached: 0.012 },
+    "gpt-6.2-astra": { input: 0.4, output: 2, cached: 0.019 },
+    "gpt-6.2-sol": { input: 0.12, output: 0.6, cached: 0.0055 },
     "gpt-6.1-terra": { input: 0.1, output: 0.41, cached: 0.006 },
   },
   fastrun: {
