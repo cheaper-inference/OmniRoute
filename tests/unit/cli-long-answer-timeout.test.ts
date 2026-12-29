@@ -321,23 +321,33 @@ test("eval run obeys --timeout, and chat obeys the variable", async () => {
 
 test("a long wait goes through the user's proxy exactly when Node's fetch does", async () => {
   const proxied: string[] = [];
+  let serverPort = 0;
   const answer: Handler = (_req, res) => {
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ choices: [{ message: { content: "answer" } }] }));
   };
   // An HTTP proxy: a plain request names the whole URL, a tunnel starts with CONNECT.
+  // Both only ever reach the test server; the address asked for is recorded and checked.
   const proxy = http.createServer((req, res) => {
     proxied.push(req.url!);
-    const upstream = http.request(req.url!, { method: req.method, headers: req.headers }, (up) => {
-      res.writeHead(up.statusCode!, up.headers);
-      up.pipe(res);
-    });
+    const upstream = http.request(
+      {
+        host: "127.0.0.1",
+        port: serverPort,
+        path: "/v1/chat/completions",
+        method: req.method,
+        headers: req.headers,
+      },
+      (up) => {
+        res.writeHead(up.statusCode!, up.headers);
+        up.pipe(res);
+      }
+    );
     req.pipe(upstream);
   });
   proxy.on("connect", (req, socket, head) => {
     proxied.push(req.url!);
-    const [host, port] = req.url!.split(":");
-    const upstream = net.connect(Number(port), host, () => {
+    const upstream = net.connect(serverPort, "127.0.0.1", () => {
       socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
       upstream.write(head);
       upstream.pipe(socket).pipe(upstream);
@@ -360,12 +370,18 @@ test("a long wait goes through the user's proxy exactly when Node's fetch does",
   ];
   try {
     await withServer(answer, async (baseUrl) => {
+      const { host, port: listening } = new URL(baseUrl);
+      serverPort = Number(listening);
       for (const [name, env, args, expected] of cases) {
         proxied.length = 0;
         const { output, exited } = runCli(["chat", "hi", "--no-history", ...args], baseUrl, env);
         assert.equal((await exited).code, 0, `${name}: ${output.stderr}`);
         assert.match(output.stdout, /answer/);
         assert.equal(proxied.length, expected, name);
+        assert.ok(
+          proxied.every((address) => address.includes(host)),
+          `${name}: ${proxied}`
+        );
       }
     });
   } finally {
