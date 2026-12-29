@@ -36,6 +36,11 @@ function savedChatUrl(provider: string, data: ProviderSpecificData): string | nu
   return isProviderSite(provider, address) ? null : normalizeOpenAIChatUrl(address);
 }
 
+/** Whether the chat of this connection goes to a server that is not the provider's. */
+export function usesOwnServer(provider: string, data: ProviderSpecificData): boolean {
+  return !isAlibabaRegionalProvider(provider) && savedChatUrl(provider, data) !== null;
+}
+
 /** Whether the provider's dedicated validator can check the key of this connection. */
 export function canUseProviderValidator(provider: string, data: ProviderSpecificData): boolean {
   return !PROVIDER_SERVER_VALIDATORS.has(provider) || savedChatUrl(provider, data) === null;
