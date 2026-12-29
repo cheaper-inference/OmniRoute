@@ -31,6 +31,9 @@ function chatSse(): Response {
 }
 
 const types = (events: Array<{ type?: string }>) => events.map((event) => event.type);
+// A slow first call gets an extra startup keepalive in front of `response.created`; drop it.
+const fromCreated = (events: Array<{ type?: string }>) =>
+  types(events).slice(events.findIndex((event) => event.type === "response.created"));
 
 /** The events of one HTTP SSE answer, parsed. */
 async function httpEvents(request: Request): Promise<Array<{ type?: string }>> {
@@ -77,7 +80,9 @@ async function until(predicate: () => boolean) {
 
 test.beforeEach(async () => {
   await harness.resetStorage();
-  await harness.seedConnection("openai");
+  // A public OpenAI connection gets Responses requests on the Responses API; this one stays on Chat
+  // Completions, which the synthetic reply above speaks.
+  await harness.seedConnection("openai", { providerSpecificData: { targetFormat: "openai" } });
 });
 test.after(async () => await harness.cleanup());
 
@@ -97,7 +102,7 @@ test("a non-Codex model over the bridge yields the same events as the HTTP SSE p
   bridge.ws.send(JSON.stringify({ type: "response.create", ...body, stream: undefined }));
   await until(() => bridge.frames.some((frame) => frame.type === "response.completed"));
 
-  assert.deepEqual(types(bridge.frames), types(expected));
+  assert.deepEqual(fromCreated(bridge.frames), fromCreated(expected));
   assert.equal(bridge.frames.at(-1)?.type, "response.completed");
   await bridge.stop();
 });
