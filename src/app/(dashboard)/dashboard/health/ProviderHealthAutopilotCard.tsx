@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
@@ -11,6 +11,8 @@ import Card from "@/shared/components/Card";
 import { getProviderDisplayName } from "@/lib/display/names";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+
+import { useHealthPolling } from "./useHealthPolling";
 
 type AutopilotAction = {
   type: string;
@@ -256,13 +258,7 @@ export default function ProviderHealthAutopilotCard() {
     }
   }, [t]);
 
-  useEffect(() => {
-    void (async () => {
-      await load();
-    })();
-    const timer = setInterval(() => void load(), 15000);
-    return () => clearInterval(timer);
-  }, [load]);
+  useHealthPolling(load, 15_000);
 
   const topProviders = useMemo(
     () =>
