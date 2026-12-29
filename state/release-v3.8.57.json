@@ -3,58 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b208",
+    "batchId": "b209",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b208-d9ef8db3e551",
-    "candidateSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
-    "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
-    "treeSha": "31d90113b3974432e24eb75c09da40a905680de4",
+    "candidateRef": "omni-queue/release-v3.8.57/b209-241d1200c9c8",
+    "candidateSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+    "baseSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+    "treeSha": "cb716d4bfc3f54ba55698edf072fe8114db481d5",
     "prs": [
       {
-        "n": 24726,
-        "head": "ef21663048f288ce71992bf8467d85da48bc5935",
-        "title": "refactor(sse): move the revoked-refresh and compression outcome blocks out of chatCore",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T20:39:41Z"
-      },
-      {
-        "n": 23780,
-        "head": "52d0c5fb3731a33b8292feb413d7b1b4943550d1",
-        "title": "fix(sse): auto-recover quota_preflight cooldowns across all providers and record window name",
-        "author": "insoln",
-        "labeledAt": "2026-12-29T20:39:58Z"
-      },
-      {
-        "n": 24612,
-        "head": "fdf424bc38a98dd22b899b7fa3df1fc995b555ab",
-        "title": "fix(combo): keep a conversation in progress on its model in auto combos",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T20:41:15Z"
-      },
-      {
-        "n": 24728,
-        "head": "2c0ec7fd8efacc2f52772a52d7f63f123bb435b4",
-        "title": "chore(models): derive the catalog permission digest through the shared helper",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T20:45:06Z"
-      },
-      {
-        "n": 24190,
-        "head": "91ff8e3b181d7a4cfe4d27345b254c091901596b",
-        "title": "feat(docker): add APK_PROXY build-arg for the apk install steps",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-29T20:46:04Z"
-      },
-      {
-        "n": 24731,
-        "head": "03389e02956a9f7a87691d10533e678c8c2a45f6",
-        "title": "fix(dashboard): show the quota pool status of its fullest window",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T20:52:49Z"
+        "n": 24721,
+        "head": "996ed981737f70531ec554dd6b514e0468269324",
+        "title": "fix(sse): keep a Cline connection when one model is refused",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T20:58:06Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T20:58:08.836Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T21:09:00.824Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e094a34ad774b8dbddaa95135d756ecea799142b",
@@ -149,11 +114,59 @@
         "title": "test: type CLI backup manifests and packaging fixtures",
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T20:32:10Z"
+      },
+      {
+        "n": 24726,
+        "head": "ef21663048f288ce71992bf8467d85da48bc5935",
+        "title": "refactor(sse): move the revoked-refresh and compression outcome blocks out of chatCore",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:39:41Z"
+      },
+      {
+        "n": 23780,
+        "head": "52d0c5fb3731a33b8292feb413d7b1b4943550d1",
+        "title": "fix(sse): auto-recover quota_preflight cooldowns across all providers and record window name",
+        "author": "insoln",
+        "labeledAt": "2026-12-29T20:39:58Z"
+      },
+      {
+        "n": 24612,
+        "head": "fdf424bc38a98dd22b899b7fa3df1fc995b555ab",
+        "title": "fix(combo): keep a conversation in progress on its model in auto combos",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:41:15Z"
+      },
+      {
+        "n": 24728,
+        "head": "2c0ec7fd8efacc2f52772a52d7f63f123bb435b4",
+        "title": "chore(models): derive the catalog permission digest through the shared helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:45:06Z"
+      },
+      {
+        "n": 24190,
+        "head": "91ff8e3b181d7a4cfe4d27345b254c091901596b",
+        "title": "feat(docker): add APK_PROXY build-arg for the apk install steps",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-29T20:46:04Z"
+      },
+      {
+        "n": 24731,
+        "head": "03389e02956a9f7a87691d10533e678c8c2a45f6",
+        "title": "fix(dashboard): show the quota pool status of its fullest window",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:52:49Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+      "ref": "omni-queue/release-v3.8.57/b208-d9ef8db3e551",
+      "status": "green",
+      "startedAt": "2026-12-29T20:58:08.836Z",
+      "signatures": []
+    },
     {
       "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
       "ref": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
@@ -216,83 +229,21 @@
       "status": "green",
       "startedAt": "2026-12-29T17:54:21.857Z",
       "signatures": []
-    },
-    {
-      "baseSha": "903284b1f5636ecf70caf93c1472c7dd09b31a2f",
-      "ref": "omni-queue/release-v3.8.57/b198-903284b1f563",
-      "status": "green",
-      "startedAt": "2026-12-29T17:27:45.581Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 209,
-    "ciRuns": 212,
-    "landedPrs": 856,
-    "landedBatches": 171,
+    "batchSeq": 210,
+    "ciRuns": 213,
+    "landedPrs": 862,
+    "landedBatches": 172,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T23:31:39.807Z",
-      "type": "bisect-split",
-      "batchId": "b160",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "19e2d1512f3cf6c91d89e77132d408de72e01350",
-      "detail": "no prefix green; the culprit is within #24463, #24464, #24465; abandoned b161, b162",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52408929003"
-    },
-    {
-      "at": "2026-12-28T23:32:05.982Z",
-      "type": "batch-started",
-      "batchId": "b163",
-      "prs": [
-        24463
-      ],
-      "sha": "5565c47e18de235499ecefe0ca0e949dda8caac3",
-      "detail": "bisect of b151: 1 PR(s) on 7825a70efbe1; prefix 1 of 3 (parallel round)",
-      "labeledAt": {
-        "24463": "2026-12-28T20:25:14Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52408929003"
-    },
-    {
-      "at": "2026-12-28T23:32:27.353Z",
-      "type": "batch-started",
-      "batchId": "b164",
-      "prs": [
-        24463,
-        24464
-      ],
-      "sha": "6770c86ac165d3f467c1920ab09b4fc327b163c7",
-      "detail": "bisect of b151: 2 PR(s) on 7825a70efbe1; prefix 2 of 3 (parallel round)",
-      "labeledAt": {
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52408929003"
-    },
     {
       "at": "2026-12-28T23:32:27.353Z",
       "type": "bisect-split",
@@ -3880,26 +3831,172 @@
       ],
       "sha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52617202644"
+    },
+    {
+      "at": "2026-12-29T21:26:53.300Z",
+      "type": "land-blessed",
+      "batchId": "b208",
+      "prs": [
+        24726,
+        23780,
+        24612,
+        24728,
+        24190,
+        24731
+      ],
+      "sha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52617202644"
+    },
+    {
+      "at": "2026-12-29T21:26:56.928Z",
+      "type": "landed",
+      "batchId": "b208",
+      "prs": [
+        24726,
+        23780,
+        24612,
+        24728,
+        24190,
+        24731
+      ],
+      "sha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52617202644"
+    },
+    {
+      "at": "2026-12-29T21:28:38.261Z",
+      "type": "batch-started",
+      "batchId": "b210",
+      "prs": [
+        24739,
+        24706,
+        24707,
+        24708,
+        24709,
+        24710,
+        24711,
+        24712,
+        24713,
+        24714,
+        24715,
+        24716
+      ],
+      "sha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
+      "detail": "12 PR(s) on 241d1200c9c8; window 12; stacked on b209, compared with e094a34ad774",
+      "labeledAt": {
+        "24706": "2026-12-29T21:09:11Z",
+        "24707": "2026-12-29T21:09:35Z",
+        "24708": "2026-12-29T21:10:01Z",
+        "24709": "2026-12-29T21:10:23Z",
+        "24710": "2026-12-29T21:10:39Z",
+        "24711": "2026-12-29T21:10:56Z",
+        "24712": "2026-12-29T21:11:13Z",
+        "24713": "2026-12-29T21:11:28Z",
+        "24714": "2026-12-29T21:11:42Z",
+        "24715": "2026-12-29T21:11:56Z",
+        "24716": "2026-12-29T21:12:08Z",
+        "24739": "2026-12-29T21:08:45Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52617202644"
     }
   ],
-  "updatedAt": "2026-12-29T21:26:50.886Z",
+  "updatedAt": "2026-12-29T21:28:39.667Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T21:08:25.736Z",
+  "lastFullReadAt": "2026-12-29T21:27:14.307Z",
   "stack": [
     {
-      "batchId": "b209",
-      "candidateRef": "omni-queue/release-v3.8.57/b209-241d1200c9c8",
-      "candidateSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
-      "baseSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+      "batchId": "b210",
+      "candidateRef": "omni-queue/release-v3.8.57/b210-1a9cfafdce76",
+      "candidateSha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
+      "baseSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
       "compareSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-      "treeSha": "cb716d4bfc3f54ba55698edf072fe8114db481d5",
+      "treeSha": "2f86259b7043a331b595986b3e24419e687edc16",
       "prs": [
         {
-          "n": 24721,
-          "head": "996ed981737f70531ec554dd6b514e0468269324",
-          "title": "fix(sse): keep a Cline connection when one model is refused",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-29T20:58:06Z"
+          "n": 24739,
+          "head": "fb27a8192c931e2329ab0959c7c527e9eaaaa979",
+          "title": "ci(coverage): feed both Vitest suites to the SonarQube scan",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T21:08:45Z"
+        },
+        {
+          "n": 24706,
+          "head": "74d30e2e2061f1a84c44f3098d3a1bffaeeb6cc2",
+          "title": "refactor: simplify model catalog selection and narrow readonly entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:09:11Z"
+        },
+        {
+          "n": 24707,
+          "head": "1b201ae15d2dea39f600e0c0386eeacd32b732de",
+          "title": "refactor: simplify Kimi delta decoding and narrow tool names",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:09:35Z"
+        },
+        {
+          "n": 24708,
+          "head": "f6e39fbe32a3f0ec49a1ec28fbd4f4fe744bd417",
+          "title": "test: exercise CLI health output and terminal formatting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:01Z"
+        },
+        {
+          "n": 24709,
+          "head": "e29bd53cbc5d588a118a3514778eeb526744312b",
+          "title": "test: type Letta and Smelt settings test fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:23Z"
+        },
+        {
+          "n": 24710,
+          "head": "3aabcba5e089bfa6d422926749cbce8a91b7ca39",
+          "title": "test: narrow cache metrics and telemetry test payloads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:39Z"
+        },
+        {
+          "n": 24711,
+          "head": "d3278ca091414cb864f96857be384796a5be41e8",
+          "title": "refactor: narrow pricing requests and test pricing sources",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:10:56Z"
+        },
+        {
+          "n": 24712,
+          "head": "1cee1b44e1403c57456a8e490ad01df9636b6989",
+          "title": "refactor: narrow headroom process and route failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:13Z"
+        },
+        {
+          "n": 24713,
+          "head": "af1afba6a31437d74367c70ed8bdfe5f1c4b5e13",
+          "title": "refactor: share compression statistics and type eviction handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:28Z"
+        },
+        {
+          "n": 24714,
+          "head": "316acbf976c8c1dfc3bcfd76740decf0d2d653f0",
+          "title": "refactor: exercise cache refresh and LRU byte accounting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:42Z"
+        },
+        {
+          "n": 24715,
+          "head": "51d30eb3c804eb588e292475513f61d2791a4ebe",
+          "title": "refactor: share banked reset history queries and narrow auto-disable form inputs",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:11:56Z"
+        },
+        {
+          "n": 24716,
+          "head": "005c968cea938a3f9fdc46fc8f68db7156d5be1f",
+          "title": "refactor: narrow call log filter and detail values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T21:12:08Z"
         }
       ],
       "chainPrs": [
@@ -4035,14 +4132,17 @@
           "title": "fix(dashboard): show the quota pool status of its fullest window",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-29T20:52:49Z"
+        },
+        {
+          "n": 24721,
+          "head": "996ed981737f70531ec554dd6b514e0468269324",
+          "title": "fix(sse): keep a Cline connection when one model is refused",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T20:58:06Z"
         }
       ],
-      "startedAt": "2026-12-29T21:09:00.824Z",
+      "startedAt": "2026-12-29T21:28:32.526Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T21:26:50.885Z"
-  }
+  ]
 }
