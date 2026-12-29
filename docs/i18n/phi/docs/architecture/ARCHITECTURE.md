@@ -13,7 +13,7 @@ Nagbibigay ito ng iisang endpoint na compatible sa OpenAI (`/v1/*`) at niruruta 
 
 Mga pangunahing kakayahan:
 
-- API surface na compatible sa OpenAI para sa CLI/tool (423 provider, 159 executor module)
+- API surface na compatible sa OpenAI para sa CLI/tool (541 provider, 159 executor module)
 - Pagsasalin ng request/response sa iba’t ibang format ng provider
 - Fallback ng model combo (sekuwensiya ng maraming modelo)
 - Mga structured combo step (`provider + model + connection`) na may runtime ordering ayon sa `compositeTiers`
@@ -33,7 +33,7 @@ Mga pangunahing kakayahan:
 - Paglilinis ng response para sa mahigpit na compatibility sa OpenAI SDK
 - Normalisasyon ng role (developer→system, system→user) para sa compatibility sa iba’t ibang provider
 - Pag-convert ng structured output (json_schema → Gemini responseSchema)
-- Lokal na persistence para sa mga provider, key, alias, combo, setting, at pricing (122 DB module)
+- Lokal na persistence para sa mga provider, key, alias, combo, setting, at pricing (213 DB module)
 - Pagsubaybay sa paggamit/gastos at pagla-log ng request
 - Opsiyonal na cloud sync para sa pag-sync ng maraming device/state
 - IP allowlist/blocklist para sa access control ng API

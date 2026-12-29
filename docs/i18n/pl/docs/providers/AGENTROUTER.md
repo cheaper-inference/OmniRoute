@@ -127,24 +127,23 @@ jak każdego innego providera.
 
 ---
 
-## Szczegóły danych przesyłanych
+## Szczegóły obrazu drutu
 
-Dla porównania most zgodny z cc wysyła następujące dane przy każdym żądaniu nadrzędnym
-(zobacz `open-sse/services/claudeCodeCompatible.ts`):
+Dla porównania, most kompatybilny z cc wysyła następujące żądanie na każde żądanie nadrzędne (zobacz `open-sse/services/claudeCodeCompatible.ts`):
 
-| Nagłówek                                                             | Wartość                                                                                                                         |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                                      | `Bearer <api-key>`                                                                                                              |
-| `User-Agent`                                                         | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                        |
-| `anthropic-version`                                                  | `2023-06-01`                                                                                                                    |
-| `anthropic-beta`                                                     | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                        |
-| Przełącznik beta redagowania rozumowania dla poszczególnych połączeń | Dodaje `redact-thinking-2026-02-12` w przypadku usług nadrzędnych, które wyraźnie wymagają strumieni z redagowanym rozumowaniem |
-| Przełącznik podsumowanego rozumowania dla poszczególnych połączeń    | Dodaje `display: "summarized"` do zgodnych z CC żądań rozumowania, w których nie ustawiono jeszcze trybu wyświetlania           |
-| `anthropic-dangerous-direct-browser-access`                          | `true`                                                                                                                          |
-| `x-app`                                                              | `cli`                                                                                                                           |
-| `X-Stainless-*`                                                      | Różne nagłówki zestawu SDK Stainless (język, wersja pakietu, system operacyjny, architektura itp.)                              |
+| Chodnikowiec                                                          | Wartość                                                                                                          |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                                       | `Bearer <api-key>`                                                                                               |
+| `User-Agent`                                                          | `claude-cli/2.1.347 (external, sdk-cli)`                                                                         |
+| `anthropic-version`                                                   | `2023-06-01`                                                                                                     |
+| `anthropic-beta`                                                      | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                         |
+| Przełącznik wersji beta z myślą o redagowaniu poszczególnych połączeń | Dodaje `redact-thinking-2026-02-12` dla upstreamów, które szczególnie wymagają zredagowanych strumieni myślowych |
+| Przełącznik podsumowania myślenia dla każdego połączenia              | Dodaje `display: "summarized"` do CC Zgodne żądania myślenia, które nie ustawiły jeszcze trybu wyświetlania      |
+| `anthropic-dangerous-direct-browser-access`                           | `true`                                                                                                           |
+| `x-app`                                                               | `cli`                                                                                                            |
+| `X-Stainless-*`                                                       | Różne nagłówki SDK ze stali nierdzewnej (lang, wersja pakietu, OS, arch itp.)                                    |
 
-Dzięki temu żądania mogą przechodzić przez nadrzędny WAF / białą listę klientów.
+To właśnie umożliwia żądaniom przekazywanie białej listy WAF /klienta.
 
 ---
 

@@ -112,9 +112,9 @@ Rakendatakse: `system` plokkidele, kõigile `messages[].content` ja `tools[].des
 
 Kolmanda osapoole Anthropic releede puhul, mis aktsepteerivad ainult "päris Claude -koodi" liiklust:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` vaikimisi
 - Ühendusepõhine lüliti "Luba redigeerimise mõtlemise beetaversioon" lisab `redact-thinking-2026-02-12`, kui CC ühilduv ülesvoolu nõuab konkreetselt redigeeritud mõtlemisvooge
 - Ühendusepõhine lüliti "Luba kokkuvõtliku mõtlemise kuva" salvestab `providerSpecificData.requestDefaults.summarizeThinking` ja lisab `display: "summarized"` CC Ühilduvad mõtlemispäringud, mis pole veel kuvamisrežiimi määranud
@@ -139,7 +139,7 @@ Ribad roostevabast terasest SDK markerid (`x-stainless-lang`, `x-stainless-packa
 
 ### ⚠️ risk: `ANTIGRAVITY_CREDITS=always` (konto keelu leviala)
 
-`ANTIGRAVITY_CREDITS=always` (kulub `open-sse/executors/antigravity.ts`) marsruudid** iga** taotlege Antigravity AI krediidi ülejääki (makstud Google krediiti), selle asemel, et lasta Google vabatasemel kvoodiväravaid asju. See on dokumenteeritud funktsioonina, kuid nii see on** kõige levinum teenusetingimuste rikkumise aruanne, mida näeme** — mitu Google Ultra kontot on `403 / "service disabled for ToS violation" / insufficient_quota` -ga keelatud pärast mõnetunnist `=always` ga töötamist.
+`ANTIGRAVITY_CREDITS=always` (kulub `open-sse/executors/antigravity.ts`) marsruudid** iga** taotlege Antigravity AI krediidi ülejääki (makstud Google krediiti), selle asemel, et lasta Google vabatasemel kvoodiväravaid asju. See on dokumenteeritud funktsioonina, kuid nii see on** kõige levinum teenusetingimuste rikkumise aruanne, mida näeme** — mitu Google Ultra kontot on `403 / "service disabled for ToS violation" / insufficient_quota` ga keelatud pärast mõnetunnist `=always` ga töötamist.
 
 Ülesvoolu jõustamine on sisse lülitatud**Google pool** , ei saa midagi OmniRoute ära hoida. env var nimi ja olemasolevad dokumendid panevad selle kõlama nagu turvaline klapp; see ei ole.
 
@@ -186,6 +186,30 @@ Puutepunktid:
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — mandaadi torustik
 - Algne vahejuhtumiaruanne: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Valikuline Go TLS külgkorv `cli` profiili jaoks
+
+Funktsiooni `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` lipp (vaikimisi `false`) saadab `antigravity` ja `agy` pakkujate `cli` kliendiprofiili väljaminevad HTTP päringud väikese Go-abilise kaudu, nii et TLS käepigistus ja HTTP/1.1 raamimine pärinevad Go standardteegist, nagu ka Antigravity CLI enda puhul. Teised kliendiprofiilid ja teised pakkujad ei kasuta seda kunagi. See tarniti #21477 vabatahtliku transpordina (tugiülevaade: #22565) ja see ei muuda ülaltoodud kontoriski märkmeid.
+
+**Toetatud keskkonnad**
+
+- Abimees on eraldi kahendfail, mis on ehitatud `open-sse/native/antigravity-go-tls/` koos versiooniga Go 1.22 või uuema versiooniga, mis on mõeldud ehitamise hosti platvormile, kui see on x64 või arm64 puhul Linux, macOS või Windows. `npm run build` ehitab selle, kui `go` on PATH, ja kopeerib selle eraldiseisvasse kimpu; ilma Gota logib ehitus `Antigravity Go TLS sidecar skipped` ja läheb edasi. Allikakassas ehitab `npm run build:native:antigravity-go-tls` selle paika.
+- Käivitamisel otsib OmniRoute rakenduse juure alt `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows): projekti juur, mis on määratud `next.config.mjs`, või `server.js` kataloog eraldiseisvas järgus.
+- Hoidlast `Dockerfile` ehitatud pildid ei sisalda abimeest, kuna koostamisetapil pole Go tööriistaahelat. Seal lipul mingit mõju ei ole.
+
+**Teadaolevad piirangud**
+
+- Abimees käivitub alles siis, kui server käivitub, nii et lipu sisselülitamine vajab taaskäivitamist.
+- Kui kahendfail puudub, ei teata 5 sekundi jooksul valmisolekust või väljub hiljem, kasutavad päringud standardset `fetch` teed. OmniRoute ei taaskäivita abistajat enne, kui server taaskäivitub.
+- Taotlus kasutab standardset `fetch` -teed ka siis, kui see läbib relee puhverserveri või puhverserveri, mille skeem ei ole `http`, `https`, `socks5` või `socks5h`, kui selle põhiosa on voog või `FormData` või kui see vajab kohandatud dispetšerit või DNS kinnitust.
+- Taotlus naaseb standardsele `fetch` teele, kui see ei jõudnud abistajani või kui abistaja teatab veast, mis näitab, et ülesvoolu ei saadetud midagi: ühendusest keelduti, hosti ei leitud, tagasilükatud TLS sertifikaat, kasutuskõlbmatu puhverserveri säte või päringu metaandmed, mida ta ei saa lugeda. Helistaja tühistatud päring, väljamineva valvuri poolt blokeeritud sihtkoht ja päringu ümbersuunamine ei luba selle asemel ebaõnnestuda. Pärast mis tahes muid tõrkeid, kaasa arvatud ajalõpud, proovitakse uuesti ainult `GET`, `HEAD` ja `OPTIONS` taotlusi; mis tahes muu päring, näiteks vestlus `POST`, ebaõnnestub selle asemel, et neid kaks korda saata.
+- Abimees kuulab ainult `127.0.0.1`, pordis, mille OS määrab, ja võtab vastu ainult päringuid, mis kannavad käivitamisel talle OmniRoute edastatud märgi.
+
+Puutepunktid:
+
+- `open-sse/utils/antigravityGoFetch.ts` — mis päringud kasutavad abimeest ja varureegleid
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binaarne otsing ja käivitamine
+- `scripts/build/build-antigravity-go-tls.mjs` — valikuline ehitamine
 
 ---
 
@@ -258,14 +282,16 @@ Kõik MITM-i lõpp-punktid nõuavad haldusautentimist (`requireCliToolsAuth`). S
 
 | Muutuv              | Vaikimisi                                     |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(määramata; vt märkust allpool)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Tarbib `open-sse/executors/base.ts::buildHeaders()` dünaamilise otsingu kaudu.** Kui pakkujad lasevad välja uued CLI versioonid, tehke need löögiks** — aegunud UA stringid lükatakse tagasi kui aegunud kliendid.
+
+Kiro loob oma identiteedi `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId on konto identifikaatori räsi) ja rakendab `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ainult siis, kui see nimetab Kiro IDE versiooni, mis on PIN-koodist uuem. Kiro versiooni-põrandataseme jälgimiseks määrake selle asemel `KIRO_IDE_VERSION`.
 
 ## CLI ühilduvusrežiimi lülitid (`.env.example` jaotis 13)
 

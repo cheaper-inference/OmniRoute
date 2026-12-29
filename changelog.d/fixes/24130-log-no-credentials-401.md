@@ -1,0 +1,1 @@
+- **fix(sse):** record synthesized single-model `401` no-credentials rejections (`provider_not_configured` and `allExpired`) in call logs and usage history, honoring `x-omniroute-no-log` and skipping internal emergency-fallback probes ([#24130](https://github.com/cheaper-inference/OmniRoute/pull/24130), refs [#24129](https://github.com/cheaper-inference/OmniRoute/issues/24129))

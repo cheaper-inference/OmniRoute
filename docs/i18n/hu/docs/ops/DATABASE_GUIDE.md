@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Tárolt adatok titkosítása
+## Titkosítás nyugalmi állapotban
 
-Az érzékeny mezőket (API-kulcsok, OAuth-tokenek, kapcsolati karakterláncok) **AES-256-GCM** használatával, titkosítva tárolja a rendszer.
+Az érzékeny mezők (API kulcsok, OAuth tokenek, kapcsolati karakterláncok) nyugalmi állapotban titkosításra kerülnek**AES-256-GCM** .
 
-### Működése
+### Hogyan működik
 
 ```ts
-// src/lib/db/encryption.ts (egyszerűsített)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Felhasználási helyei
+### Hol használják
 
-- `provider_connections.api_key` — alkalmazásszinten titkosítva
-- `provider_connections.access_token`, `refresh_token`, `id_token` — alkalmazásszinten titkosítva
-- A `key_value` azon bejegyzései, amelyeknél `namespace = "secrets"` — alkalmazásszinten titkosítva
-- `proxy_registry.auth` — alkalmazásszinten titkosítva (ha jelen van)
+- `provider_connections.api_key` — alkalmazás szinten titkosítva
+- `provider_connections.access_token`, `refresh_token`, `id_token` — alkalmazás szinten titkosítva
+- `key_value` bejegyzések `namespace = "secrets"` — titkosítással az alkalmazás szintjén
+- `proxy_registry.password` — alkalmazás szinten titkosítva
+- `webhooks.secret` — alkalmazás szinten titkosítva (a kulcs, amellyel a webhook aláírás készült)
 
-### Titkosítási kulcs
+A proxy jelszavak és a webhook titkok titkosítva vannak, amikor `STORAGE_ENCRYPTION_KEY` beállítással mentik őket. A kulcs beállítása előtt mentett sorok nem íródnak át indításkor: egyszerű szövegként maradnak, amíg meg nem szerkesztik és újra elmentik őket, és közben tovább működnek. Egy régi sor titkosításához nyissa meg a proxyt vagy a webhookot az irányítópulton, és mentse újra.
 
-A titkosítási kulcs egy **jelmondatból** (amely a `STORAGE_ENCRYPTION_KEY` környezeti változóval állítható be) és egy **sóból** (amelyet az adatbázis tárol) származik. Az adatok visszafejtéséhez mindkettő szükséges.
+### Titkosító kulcs
+
+A titkosítási kulcs az a** jelmondat** (beállítás: `STORAGE_ENCRYPTION_KEY` env var) és a** só** (a DB ben tárolva). Mindkettőre szükség van az adatok visszafejtéséhez.
 
 ```bash
-# Biztonságos jelmondat létrehozása
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Beállítás az .env fájlban
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritikus fontosságú**: A titkosítási kulcs elvesztése az összes titkosított adathoz való hozzáférés elvesztését jelenti. **A kulcsról az adatbázistól elkülönítve készítsen biztonsági másolatot**.
+> **Kritikai** : A titkosítási kulcs elvesztése az összes titkosított adathoz való hozzáférés elvesztését jelenti.** Készítsen biztonsági másolatot a kulcsról az adatbázistól külön** .
 
-### Mi NINCS titkosítva
+### Mi az NOT titkosított?
 
-Teljesítménybeli okokból a következő adatok egyszerű szövegként vannak tárolva:
+A teljesítmény érdekében a következőket egyszerű szövegként tároljuk:
 
-- Szolgáltatók megjelenítési nevei
-- Modelldefiníciók (ezek már nyilvánosak)
+- Szolgáltató megjelenített nevei
+- Modelldefiníciók (már nyilvános)
 - Útválasztási szabályok
-- Használati rekordok (nem tartalmaznak személyazonosításra alkalmas adatokat)
+- Használati feljegyzések (nincs PII)
 
 ---
 

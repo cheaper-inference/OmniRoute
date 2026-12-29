@@ -10,7 +10,7 @@ import {
   type NumericModelCapabilityOverrideKey,
 } from "@/domain/persistence/modelOverrideRepositories";
 import type { ReasoningEffortOverrideValue } from "@/shared/reasoning/reasoningEffortsOverride";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 import { modelOverrideRepositories } from "./repositories/modelOverrideRepositories";
 
 /**

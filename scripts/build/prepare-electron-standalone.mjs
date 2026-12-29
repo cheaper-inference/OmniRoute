@@ -4,6 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assembleStandalone } from "./assembleStandalone.mjs";
+import { pruneElectronBundledEnvFiles } from "./electronBundledEnvFiles.mjs";
 import { verifyElectronSqlitePrebuilds } from "./electronRebuildPlan.mjs";
 import { pruneElectronRuntimeDocs } from "./electronRuntimeDocs.mjs";
 import { stageOptionalPacks } from "./optionalPackStaging.mjs";
@@ -191,6 +192,11 @@ if (docsPrune.removedFiles > 0) {
     `[electron] pruned ${docsPrune.removedFiles} authoring doc file(s) ` +
       `(${docsPrune.removedBytes} bytes) from the staging bundle`
   );
+}
+
+const envPrune = pruneElectronBundledEnvFiles(ELECTRON_STANDALONE_DIR);
+if (envPrune.removedFiles > 0) {
+  console.log(`[electron] pruned ${envPrune.removedFiles} env file(s) from the staging bundle`);
 }
 
 // Electron-UNIQUE post-assembly steps

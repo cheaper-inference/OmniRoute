@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ConfigState } from "../SearchToolsConfigPane";
 import type { SearchFormData } from "../SearchForm";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
+import type { SearchToolsCombo } from "../../comboRoutingOptions";
 
 const SearchForm = dynamic(() => import("../SearchForm"), { ssr: false });
 const ResultsPanel = dynamic(() => import("../ResultsPanel"), { ssr: false });
@@ -44,6 +45,8 @@ interface SearchTabProps {
   providers: SearchProvider[];
   /** Catalog providers for metadata badges in SearchForm */
   catalogProviders?: SearchProviderCatalogItem[];
+  /** Saved combos eligible for search routing */
+  combos?: SearchToolsCombo[];
   /** Callback to report latency/cost to parent Studio */
   onMetrics?: (latencyMs: number | null, costUsd: number | null) => void;
 }
@@ -51,11 +54,13 @@ interface SearchTabProps {
 import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import { combosForCapabilityRoute } from "../../comboRoutingOptions";
 
 export default function SearchTab({
   configState,
   providers,
   catalogProviders,
+  combos,
   onMetrics,
 }: SearchTabProps) {
   const t = useTranslations("search");
@@ -84,6 +89,8 @@ export default function SearchTab({
 
     try {
       const body: Record<string, unknown> = { ...formData };
+      if (body.model) delete body.provider;
+      else delete body.model;
       if (!body.provider) delete body.provider;
       // Override with configState if set
       if (configState.searchType) body.search_type = configState.searchType;
@@ -152,6 +159,7 @@ export default function SearchTab({
           onCancel={handleCancel}
           providers={providers}
           catalogProviders={catalogProviders}
+          combos={combos}
         />
         <SearchHistory onReplay={handleHistoryReplay} />
       </div>
@@ -165,7 +173,10 @@ export default function SearchTab({
           error={error}
           statusCode={statusCode}
           duration={duration}
-          noProvidersConfigured={providers.filter((p) => p.status === "active").length === 0}
+          noProvidersConfigured={
+            providers.filter((p) => p.status === "active").length === 0 &&
+            combosForCapabilityRoute(combos, "search").length === 0
+          }
         />
 
         {response && (

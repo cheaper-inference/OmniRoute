@@ -21,6 +21,7 @@ const ACP_SPAWNABLE_IDS = [
   "cursor-cli",
   "warp",
   "qwen",
+  "mistral-vibe",
 ];
 
 for (const id of ACP_SPAWNABLE_IDS) {

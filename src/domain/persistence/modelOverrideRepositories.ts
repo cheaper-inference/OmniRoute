@@ -33,8 +33,9 @@ export interface AutoCandidateOverrideRepository {
 export type NumericModelCapabilityOverrideKey =
   "max_input_tokens" | "max_output_tokens" | "max_token";
 
+/** `code_mode` only affects the Codex catalog, see lib/cliTools/codexCodeModeModels.ts. */
 export type BooleanModelCapabilityOverrideKey =
-  "structured_output" | "tool_calling" | "vision" | "attachment" | "temperature";
+  "structured_output" | "tool_calling" | "vision" | "attachment" | "temperature" | "code_mode";
 
 export type ModelCapabilityOverrideKey =
   NumericModelCapabilityOverrideKey | "reasoning_efforts" | BooleanModelCapabilityOverrideKey;
@@ -75,7 +76,8 @@ export function isBooleanKey(value: unknown): value is BooleanModelCapabilityOve
     value === "tool_calling" ||
     value === "vision" ||
     value === "attachment" ||
-    value === "temperature"
+    value === "temperature" ||
+    value === "code_mode"
   );
 }
 

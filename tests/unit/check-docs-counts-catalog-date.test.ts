@@ -6,7 +6,7 @@ const OLD_DATE = "2026-11-23";
 const NEW_DATE = "2026-11-27";
 const README = "README.md";
 const FREE_TIERS = "docs/reference/FREE_TIERS.md";
-const readmeNote = `> <sub>Catalog last audited on ${OLD_DATE}. The figures move both ways.</sub>`;
+const readmeNote = `> <br/> <sub>Catalog last audited on ${OLD_DATE}. The figures move both ways.</sub>`;
 const readmeImage = `<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Two dates, ${OLD_DATE} in the caption, catalog audited ${OLD_DATE}. More copy."/>`;
 const referenceHeading = `## Per-provider free-tier (catalog audited ${OLD_DATE})`;
 const referenceNote =

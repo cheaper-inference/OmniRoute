@@ -160,6 +160,27 @@ export function safeValidateManifest(
   };
 }
 
+// ── Effective config ──
+
+/** The config a hook sees: configSchema defaults, overridden by the stored values. */
+export function resolvePluginConfig(
+  storedJson: string | null | undefined,
+  schema: Record<string, ConfigField> | undefined
+): Record<string, unknown> {
+  const defaults = Object.fromEntries(
+    Object.entries(schema ?? {})
+      .filter(([, field]) => field.default !== undefined)
+      .map(([key, field]) => [key, field.default])
+  );
+  let stored: unknown = {};
+  try {
+    stored = JSON.parse(storedJson || "{}");
+  } catch {
+    // A corrupt stored config leaves the declared defaults.
+  }
+  return { ...defaults, ...(stored && typeof stored === "object" ? stored : {}) };
+}
+
 // ── Config validation ──
 
 export type ValidatePluginConfigResult = { valid: true } | { valid: false; errors: string[] };

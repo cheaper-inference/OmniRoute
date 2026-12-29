@@ -1,0 +1,1 @@
+- **chore(docker):** the Devin bridge and its two compose guard services run on `node:26.15.1-trixie-slim` (Debian 13), and the ChatGPT Web Codex browser sidecar runs on Playwright `v1.66.1-resolute` (Chromium 161). Both are pinned by multi-arch index digest

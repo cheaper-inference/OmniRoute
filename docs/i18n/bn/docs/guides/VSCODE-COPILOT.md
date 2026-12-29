@@ -12,7 +12,7 @@
 | **ইনস্টল করুন ( VSX খুলুন)** | [ওপেন VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — জন্য সামঞ্জস্যপূর্ণ ভাষা-মডেল প্রদানকারী এবং চ্যাট APIs প্রয়োজন |
 | **উত্স / সমস্যা**            | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                     |
 | **প্রয়োজন**                 | VS কোড 1.104 + (1.122 + GitHub সাইন-ইন বা Copilot প্ল্যান ছাড়া এটি ব্যবহার করতে)                                                      |
-| **বর্তমান রিলিজ**            | উভয় দোকানেOmniCopilot v1.5.3 (প্রকাশিত 2026-11-29)                                                                                    |
+| **বর্তমান রিলিজ**            | উভয় দোকানেOmniCopilot v1.5.5 (প্রকাশিত 2026-12-13)                                                                                    |
 
 স্টোর স্ন্যাপশট চালু** 2026-12-02 (13:25 UTC)** , বর্তমান প্রকাশ:** 54,469 মার্কেটপ্লেস ইনস্টল** এবং** 23,856 খুলুন VSX ডাউনলোড** . এগুলি বিভিন্ন স্টোর মেট্রিক্স, একটি সম্মিলিত ব্যবহারকারীর সংখ্যা নয়। সূত্র: [মার্কেটপ্লেস](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) এবং [ওপেন VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) ।
 

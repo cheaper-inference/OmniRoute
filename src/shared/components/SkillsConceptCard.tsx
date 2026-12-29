@@ -85,5 +85,3 @@ export function SkillsConceptCard({
     </div>
   );
 }
-
-export default SkillsConceptCard;

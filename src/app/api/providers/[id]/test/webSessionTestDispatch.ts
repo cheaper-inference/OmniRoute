@@ -19,7 +19,6 @@ import { getWebSessionCredentialRequirement } from "@/shared/providers/webSessio
 const TOKEN_AWARE_VALIDATED_WEB_SESSION_PROVIDERS = new Set([
   "deepseek-web",
   "kimi-web",
-  "tinycms-web",
   "copilot-m365-web",
   "copilot-web",
   "zai-web",

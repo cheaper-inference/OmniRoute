@@ -45,6 +45,8 @@ export interface RejectedRequestUsageInput {
    * dashboard log detail had no request to inspect — see #7360 follow-up.
    */
   requestBody?: unknown;
+  /** When true (per-key `no_log` or `x-omniroute-no-log` header), omit payload artifacts. */
+  noLog?: boolean;
 }
 
 export async function recordRejectedRequestUsage(input: RejectedRequestUsageInput): Promise<void> {
@@ -65,6 +67,7 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     connectionId = undefined,
     startTime,
     requestBody = null,
+    noLog = false,
   } = input;
 
   const now = Date.now();
@@ -88,7 +91,9 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // never redacted the transcript. Redact defensively here — a no-op clone for
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
-    requestBody: requestBody == null ? requestBody : redactVideoTranscriptFieldsForLog(requestBody),
+    requestBody:
+      noLog || requestBody == null ? null : redactVideoTranscriptFieldsForLog(requestBody),
+    noLog,
     comboName,
     comboStepId,
     comboExecutionKey,
@@ -100,20 +105,23 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
 
   // 2. usage_history — so the per-api-key usage counter reflects rejected
   //    traffic (success:false), matching persistFailureUsage semantics.
-  await saveRequestUsage({
-    provider,
-    model,
-    connectionId: connectionId ?? null,
-    apiKeyId,
-    apiKeyName,
-    tokens: {},
-    serviceTier: "standard",
-    status: String(status),
-    success: false,
-    latencyMs: duration,
-    comboStrategy: comboName || null,
-    endpoint: endpoint || "/v1/chat/completions",
-  }).catch(() => {});
+  await saveRequestUsage(
+    {
+      provider,
+      model,
+      connectionId: connectionId ?? null,
+      apiKeyId,
+      apiKeyName,
+      tokens: {},
+      serviceTier: "standard",
+      status: String(status),
+      success: false,
+      latencyMs: duration,
+      comboStrategy: comboName || null,
+      endpoint: endpoint || "/v1/chat/completions",
+    },
+    { deduplicate: false }
+  ).catch(() => {});
 }
 
 /**

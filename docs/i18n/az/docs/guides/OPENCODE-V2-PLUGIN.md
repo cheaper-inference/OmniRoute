@@ -126,6 +126,12 @@ Bunu söndürmək üçün `"geminiSanitization": false` təyin edin.
 
 Ətraf mühit dəyişənləri opencode server prosesinə çatmalıdır: host bir xidmət kimi işlədikdə, `opencode models` işləyən qabıq və server mühiti fərqlidir, ona görə də açarı serverin oxuduğu yerə ixrac edin.
 
+### Codex OAuth modellərində PDF qoşmaları
+
+OpenCode v2 OmniRoute şlüzünüz tərəfindən elan edilən daxiletmə üsullarından istifadə edir. Birbaşa OpenAI bağlantısının öz kataloqu var, buna görə də eyni model adı müxtəlif imkanları göstərə bilər. `cx/` prefiksi birbaşa OpenAI API deyil, OmniRoute-nin Codex OAuth provayderini seçir.
+
+Şlüzünüzün `GET /v1/models` də `cx/` girişi `input_modalities`-də yalnız `text` və `image` siyahıları varsa, plagin həmin giriş üçün PDF girişini reklam etmir. Şəkil əlavəsi bayrağı PDF dəstəyini nəzərdə tutmur. Şluz artıq `pdf` siyahıya salırsa, lakin OpenCode bunu etmirsə, plaqinə öz keşlənmiş kataloqunu yeniləməyə icazə verin və seçici hələ də köhnədirsə, OpenCode yenidən başladın. Yalnız daxiletmə üsullarına edilən dəyişiklik, işləyən hostda yenidən yükləməyə səbəb olmadan keşlənmiş kataloqu yeniləyə bilər. Şluz `pdf` siyahısında deyilsə, nə yeniləmə, nə də yenidən başlatma onu əlavə etməyəcək. PDF qoşmalarına ehtiyacınız olduqda PDF daxiletməsini açıq şəkildə reklam edən marşrutdan istifadə edin.
+
 ## Həmçinin baxın
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — yüngül, openai-uyğun OpenCode quraşdırması da daxil olmaqla, hər bir `setup-*` CLI inteqrasiyası.

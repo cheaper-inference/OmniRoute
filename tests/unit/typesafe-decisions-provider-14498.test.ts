@@ -33,7 +33,10 @@ test("TypeSafe cannot fall through to the default chat executor", async () => {
 });
 
 test("decisions-only provider set contains the native System One provider ids", () => {
-  assert.deepEqual([...DECISIONS_ONLY_PROVIDER_IDS], [TYPESAFE_SYSTEMONE_PROVIDER_ID, "subq"]);
+  assert.deepEqual(
+    [...DECISIONS_ONLY_PROVIDER_IDS],
+    [TYPESAFE_SYSTEMONE_PROVIDER_ID, "subq", "nace"]
+  );
   assert.equal(isDecisionsOnlyProvider(" TypeSafe "), true);
   assert.equal(isDecisionsOnlyProvider("openai"), false);
   assert.equal(isDecisionsOnlyProvider(null), false);

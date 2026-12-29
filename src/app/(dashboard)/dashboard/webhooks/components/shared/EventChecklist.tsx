@@ -2,17 +2,13 @@
 
 import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import Checkbox from "@/shared/components/Checkbox";
+import { OPT_IN_WEBHOOK_EVENTS, WEBHOOK_EVENT_VALUES } from "@/lib/webhooks/eventDescriptions";
 
-const WEBHOOK_EVENTS = [
-  "request.completed",
-  "request.failed",
-  "provider.error",
-  "provider.recovered",
-  "quota.exceeded",
-  "combo.switched",
-  "test.ping",
-] as const;
-const REFRESH_FAILURE_EVENT = "token.refresh_failed";
+// The API accepts exactly these names; a hand-kept list drifted and offered removed events.
+// The opt-in account alerts are not covered by "*", so each keeps its own checkbox below.
+const WEBHOOK_EVENTS = WEBHOOK_EVENT_VALUES.filter(
+  (event) => !OPT_IN_WEBHOOK_EVENTS.includes(event)
+);
 
 interface EventChecklistProps {
   label?: string;
@@ -28,11 +24,11 @@ export function EventChecklist({
   allEventsLabel = "All events",
 }: EventChecklistProps) {
   const isAll = selected.includes("*");
-  const refreshFailureEnabled = selected.includes(REFRESH_FAILURE_EVENT);
+  const optInSelected = OPT_IN_WEBHOOK_EVENTS.filter((event) => selected.includes(event));
 
   const toggle = (event: string) => {
     if (event === "*") {
-      onChange(refreshFailureEnabled ? ["*", REFRESH_FAILURE_EVENT] : ["*"]);
+      onChange(["*", ...optInSelected]);
       return;
     }
     const without = selected.filter((e) => e !== "*");
@@ -40,10 +36,10 @@ export function EventChecklist({
     onChange(next.length > 0 ? next : ["*"]);
   };
 
-  const toggleRefreshFailure = () => {
-    const next = refreshFailureEnabled
-      ? selected.filter((event) => event !== REFRESH_FAILURE_EVENT)
-      : [...selected, REFRESH_FAILURE_EVENT];
+  const toggleOptIn = (event: string) => {
+    const next = selected.includes(event)
+      ? selected.filter((e) => e !== event)
+      : [...selected, event];
     onChange(next.length > 0 ? next : ["*"]);
   };
 
@@ -59,11 +55,14 @@ export function EventChecklist({
             onChange={() => toggle(ev)}
           />
         ))}
-        <Checkbox
-          label={<span className="font-mono text-xs">{REFRESH_FAILURE_EVENT}</span>}
-          checked={refreshFailureEnabled}
-          onChange={toggleRefreshFailure}
-        />
+        {OPT_IN_WEBHOOK_EVENTS.map((ev) => (
+          <Checkbox
+            key={ev}
+            label={<span className="font-mono text-xs">{ev}</span>}
+            checked={selected.includes(ev)}
+            onChange={() => toggleOptIn(ev)}
+          />
+        ))}
       </div>
     </CheckboxGroup>
   );

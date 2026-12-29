@@ -3,7 +3,7 @@ import type {
   ModelContextOverrideRepository,
   ModelContextOverrideSource,
 } from "@/domain/persistence/modelOverrideRepositories";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 import { modelOverrideRepositories } from "./repositories/modelOverrideRepositories";
 
 /**
