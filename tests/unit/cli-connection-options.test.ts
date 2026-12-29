@@ -15,7 +15,6 @@ import { CliRunner, CONTEXTS } from "../helpers/cliRunner.ts";
 const cli = new CliRunner();
 const { createProgram } = await import("../../bin/cli/program.mjs");
 const { apiFetch, buildHeaders, getBaseUrl, isServerUp } = await import("../../bin/cli/api.mjs");
-const { t: text } = await import("../../bin/cli/i18n.mjs");
 
 test.beforeEach(() => cli.saveContexts());
 test.after(() => cli.close());
@@ -870,12 +869,7 @@ test("the terminal screens open on the chosen server, signed in", async () => {
   const screens = registerHooks({
     load(url, context, nextLoad) {
       if (!url.includes("/bin/cli/tui/")) return nextLoad(url, context);
-      const names = [
-        "runRepl",
-        "startInteractiveTui",
-        "startEvalWatchTui",
-        "startProvidersTestTui",
-      ];
+      const names = ["runRepl", "startInteractiveTui", "startProvidersTestTui"];
       const source = names
         .map((name) => `export const ${name} = globalThis.openScreen;`)
         .join("\n");
@@ -886,12 +880,7 @@ test("the terminal screens open on the chosen server, signed in", async () => {
   process.stdout.isTTY = true;
   saveContext("keyed", KEYED);
   try {
-    for (const command of [
-      ["repl"],
-      ["dashboard", "--tui"],
-      ["eval", "run", "suite", "--watch"],
-      ["test", "--all-providers"],
-    ]) {
+    for (const command of [["repl"], ["dashboard", "--tui"], ["test", "--all-providers"]]) {
       const name = command.join(" ");
       const env = { OMNIROUTE_BASE_URL: "https://env.example", OMNIROUTE_API_KEY: "env-key" };
       const respond = () => ({
@@ -913,10 +902,9 @@ test("the terminal screens open on the chosen server, signed in", async () => {
         const screen = opened.pop();
         assert.ok(screen, `${name}: ${run.error} ${run.stderr}`);
         assert.deepEqual([screen.baseUrl, screen.apiKey], [baseUrl, apiKey], name);
-        // Before the screen, whose drawing the lines would break.
-        const waiting = name.startsWith("eval run") ? `${text("eval.run.waiting")}\n` : "";
-        const changes = ["eval run suite --watch", "test --all-providers"].includes(name);
-        assert.equal(run.stderr, changes ? `${waiting}Server: ${baseUrl}\n` : "", name);
+        // Before the screen, whose drawing the line would break.
+        const changes = name === "test --all-providers";
+        assert.equal(run.stderr, changes ? `Server: ${baseUrl}\n` : "", name);
       }
     }
     for (const [typed, baseUrl, apiKey] of [

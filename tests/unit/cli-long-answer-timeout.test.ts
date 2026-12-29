@@ -184,7 +184,7 @@ function run(register: (program: Command) => void, args: string[]) {
 
 test("chat waits long and eval run waits without a limit when no time is chosen", async (t) => {
   t.mock.method(console, "log", () => {});
-  const sent = recordRequests(t, () => Response.json({}));
+  const sent = recordRequests(t, () => Response.json({ runs: [{ id: "run" }] }));
 
   await run(registerChat, ["chat", "hi", "--no-history"]);
   await run(registerEval, ["eval", "run", "suite"]);
