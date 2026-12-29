@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi xüsusi OpenAI-uyğun provayderləri ~/.omp/agent/models.yml faylından oxuyur. OmniRoute özünü avtomatik aşkarlama ilə provayder kimi əlavə edir — modellər omp-nin /model menyusunda avtomatik görünür.",
           "1": "Konfiqurasiya yolları: ~/.omp/agent/models.yml (provayderlər) və ~/.omp/agent/config.yml (model rollar).",
-          "2": "omp/model seçicisi OmniRoute-nın /v1/modelləri bir-bir güzgülər (kombolar və image/free-tier kataloqları daxildir). Onu `omp models find PATTERN` və ya `omniroute setup-omp --role ROLE=MODEL_ID` ilə pin rolları ilə daraltın."
+          "2": "omp /model seçicisi OmniRoute-nın /v1/models-i bir-bir güzgülər (kombolar və image/free-tier kataloqları daxildir). Onu `omp models find PATTERN` və ya `omniroute setup-omp --role ROLE=MODEL_ID` ilə pin rolları ilə daraltın."
         }
       },
       "kiro": {
@@ -4063,8 +4063,8 @@
     "copilotToolCalling": "Alət çağırışı",
     "copilotPasteInto": "Yapışdırın:",
     "copilotReloadInstruction": "Sonra VS Code-u yenidən yükləyin və daxiletmə sorğusunda API açarını təyin edin.",
-    "wireApiChatCompletions": "Söhbət Tamamlamaları (/chat/tamamlamalar)",
-    "wireApiResponses": "Responses API (/cavablar)",
+    "wireApiChatCompletions": "Söhbət Tamamlamaları (/chat/completions)",
+    "wireApiResponses": "Responses API (/responses)",
     "codexModelCatalog": "OmniRoute modellərini Codex-in /model seçicisində göstər",
     "codexModelCatalogHint": "Quraşdırılmış Codex-in öz model kataloqundan ~/.codex/omniroute-models.json faylını yazır (hər model üçün təxminən 60 KB). Codex-i yenilədikdən sonra yenidən tətbiq edin.",
     "codexCatalogWarning": "Codex-in /model seçicisi yenilənmədi: OmniRoute quraşdırılmış Codex model kataloqunu oxuya bilmədi.",
@@ -7830,7 +7830,7 @@
       "ant-ling": "Ant Ling API konsolunda (https://chat.ant-ling.com/open) qeydiyyatdan keçin və API açarı yaradın, sonra onu bura yapışdırın. OmniRoute söhbət trafikini https://api.ant-ling.com/v1/chat/completions ünvanına yönləndirir; təminatçı OpenAI ilə uyğun gəlir və eyni zamanda Anthropic ilə uyğun bir interfeys təqdim edir.",
       "api-airforce": "API açarınızı https://panel.api.airforce ünvanından əldə edin — OpenAI ilə uyğun gələn son nöqtə: https://api.airforce/v1",
       "arcee-ai": "API açarını arcee.ai ünvanından əldə edin",
-      "ashna": "https://app.ashna.ai (Account → API) ünvanında API açarı yaradın, sonra onu bura yapışdırın. OmniRoute marşrutları https://api.ashna.ai/v1/api/chat/completions; -ə çatan trafiki ev sahibi də Antropik Mesajlar və OpenAI Cavabları ilə danışır və canlı /modellər kataloqu (~ 88 id) yuxarıdan aşkar edilir.",
+      "ashna": "https://app.ashna.ai (Account → API) ünvanında API açarı yaradın, sonra onu bura yapışdırın. OmniRoute marşrutları https://api.ashna.ai/v1/api/chat/completions; -ə çatan trafiki ev sahibi də Antropik Mesajlar və OpenAI Cavabları ilə danışır və canlı /models kataloqu (~ 88 id) yuxarıdan aşkar edilir.",
       "gapgpt": "https://gapgpt.app -də API açarı alın (farsca vitrin; açarlar dəqiqələrdə), sonra onu bura yapışdırın. OmniRoute marşrutları https://api.gapgpt.app/v1/chat/completions; üçün söhbət trafiki ~ 129-id canlı kataloqu yuxarıdan aşkar edilir. Birbaşa OpenAI/Anthropic girişinin bloklandığı İrandan istifadə edilə bilən İran tərəfindən idarə olunan — relayı.",
       "hooshyar": "İranın sahib olduğu OpenAI-a uyğun şlüz. Açarlar xidmət operatoru tərəfindən verilir (yazılan zaman heç bir ictimai özünəxidmət qeydiyyatı sənədləşdirilmir) və buraxılmış tokenlərin müddəti başa çatır, ona görə OmniRoute zənglər 402- https://wqai.morvism.ir/v1/chat/completions; qayıtdıqda yeniləyin.",
       "azure-ai": "Foundry model kimi yerləşdirmə adları ilə OpenAI v1 interfeysindən istifadə edir. OmniRoute kök resurs URL-lərini v1 chat və /models son nöqtələrinə normallaşdırır.",
@@ -8023,8 +8023,8 @@
       "mistral-vibe": "Mistral Vibe CLI-ni brauzerdə PKCE girişi vasitəsilə qoşun, yerli ~/.vibe/.env açarınızı idxal edin və ya Vibe API açarını yapışdırın.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
-    "passthroughModelsDescription": "{provider} provayderin yerli model identifikatorlarını qəbul edir. /modellərdən idxal edin və ya marşrutlaşdırma üçün fərdi identifikatorlar əlavə edin.",
-    "bedrockModelsDescription": "Amazon Bedrock modelləri AWS bölgəsi tərəfindən əhatə olunur. /modellərdən idxal edin və ya seçilmiş regionda aktivləşdirilmiş Bedrock model ID-lərini əlavə edin.",
+    "passthroughModelsDescription": "{provider} provayderin yerli model identifikatorlarını qəbul edir. /models-dən idxal edin və ya marşrutlaşdırma üçün fərdi identifikatorlar əlavə edin.",
+    "bedrockModelsDescription": "Amazon Bedrock modelləri AWS bölgəsi tərəfindən əhatə olunur. /models-dən idxal edin və ya seçilmiş regionda aktivləşdirilmiş Bedrock model ID-lərini əlavə edin.",
     "bedrockModelPlaceholder": "antropik.claude-sonnet-4-6",
     "addProviderSessionCookieTitle": "{provider} sessiya kukisini əlavə edin",
     "openWebProviderSite": "{host} ünvanını açın",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "Gizlədilmiş model identifikatorlarını eyni giriş icazələri ilə çağırmaq mümkündür.",
     "exposeCombosOnly": "/v1/models-də yalnız kombinasiyaları göstər",
     "exposeCombosOnlyDesc": "Modelləri avtomatik aşkar edən müştərilər xam provayder modelləri əvəzinə kombinasiyalarınızı (və gizlədilməyibsə auto/*) görür. Açıq provider/model identifikatorları marşrutlanmağa davam edir.",
-    "leanCatalog": "/v1/modellərində yalın kataloq",
+    "leanCatalog": "/v1/models-də yalın kataloq",
     "leanCatalogDesc": "Təmiz siyahı üçün bir keçid: avtomatik gizlədir/* , no-think/* və working-suffix ids (-low/-medium/-high) və hər modeli bir dəfə öz kanonik provayder prefiksi altında sadalayır. Öz kombinləriniz qalır. Gizli identifikatorlar açıq şəkildə göndərildikdə marşrutlaşdırmağa davam edir.",
     "catalogProviderInName": "Model adlarında provayderi göstərin",
-    "catalogProviderInNameDesc": "Hər bir model adını /v1/modellərində ona xidmət edən provayderlə bitir, məsələn, \"Claude Haiku 5.5 · OpenRouter\". Yalnız adı göstərən müştərilərə kömək edir. İdlər və marşrut dəyişməzdir.",
+    "catalogProviderInNameDesc": "Hər bir model adını /v1/models-də ona xidmət edən provayderlə bitir, məsələn, \"Claude Haiku 5.5 · OpenRouter\". Yalnız adı göstərən müştərilərə kömək edir. İdlər və marşrut dəyişməzdir.",
     "catalogScopeTitle": "Models API siyahısı",
     "catalogScopeDesc": "GET /v1/models sorğusunun bu açar üçün göstərdiyi siyahı. Siyahının daraldılması açarın hansı modelləri çağıra biləcəyini heç vaxt dəyişmir.",
     "catalogScopeAll": "Hər ikisi",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "Son yeniləmə tarixi məlum deyil. Son imzalanmış nüsxə göstərilir.",
       "sourceReleaseNewer": "Bu versiyanın kataloqu son Radar yeniləməsindən daha yenidir, ona görə də onun əvəzinə göstərilir.",
       "refreshNow": "İndi yeniləyin",
-      "decideNote": "Marşrutlaşdırma, /v1/modellər və avtomatik yalnız bu versiya ilə göndərilən kataloqdan istifadə edir. Radar yeniləmələri OmniRoute marşrutlarını deyil, bu səhifənin göstərdiklərini dəyişir.",
+      "decideNote": "Marşrutlaşdırma, /v1/models və avtomatik yalnız bu versiya ilə göndərilən kataloqdan istifadə edir. Radar yeniləmələri OmniRoute marşrutlarını deyil, bu səhifənin göstərdiklərini dəyişir.",
       "promosTitle": "Aktiv promosyonlar (məhdud vaxt)",
       "promosExtra": "+{tokens} bu ay onlar davam edərkən ({count, plural, one {# təşviqi} other {# promosyonları}}). Vaxt məhduddur və rəsmi rəqəmlərin bir hissəsi deyil.",
       "promosOnBig": "aktiv promosyonlarda +{promo} · aktiv promosyonlarla {bigTotal}",

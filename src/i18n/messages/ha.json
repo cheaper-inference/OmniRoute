@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi yana karanta abubuwan da suka dace na OpenAI daga ~/.omp/agent/models.yml. OmniRoute yana ƙara kansa azaman mai bayarwa tare da ƙirar — mai ganowa ta atomatik suna bayyana ta atomatik a cikin omp's /model menu.",
           "1": "Haɓaka hanyoyin: ~/.omp/agent/models.yml (masu bayarwa) da ~/.omp/agent/config.yml (samfurin matsayi).",
-          "2": "omp's /model picker mirrors OmniRoute's /v1/samfuran ɗaya-zuwa ɗaya (haɗaɗɗen kasida da image/free-tier ). Ƙuntata shi tare da `omp models find PATTERN` ko fil ayyuka tare da `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models ɗaya-zuwa ɗaya (haɗaɗɗen kasida da image/free-tier ). Ƙuntata shi tare da `omp models find PATTERN` ko fil ayyuka tare da `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "Mai ba da Crush na nau'in ɗan adam (ko saƙonni) yana haɗa /v1/saƙonni zuwa tushe_url, don haka ba shi tushen OmniRoute URL ba tare da /v1. Base_url wanda ke ƙarewa a /v1 yana yin buƙatun Crush /v1/v1/messages, wanda OmniRoute shima ke hidima. Mai ba da openai-compat wanda saitin-crush ya rubuta yana kiyaye /v1."
+          "0": "Mai ba da Crush na nau'in ɗan adam (ko saƙonni) yana haɗa /v1/messages zuwa tushe_url, don haka ba shi tushen OmniRoute URL ba tare da /v1. Base_url wanda ke ƙarewa a /v1 yana yin buƙatun Crush /v1/v1/messages, wanda OmniRoute shima ke hidima. Mai ba da openai-compat wanda saitin-crush ya rubuta yana kiyaye /v1."
         }
       },
       "windsurf": {
@@ -7140,7 +7140,7 @@
     "mistralVibeTransportAcp": "ACP harness (vibe-acp — shawarar)",
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Yana gudanar da kayan aikin Mistral na vibe-acp stdio don haka buƙatun ƙidaya akan kasafin kuɗin ku na Vibe.",
-    "mistralVibeTransportHintHttp": "Yana aika buƙatun buƙatun kai tsaye /v1/chat/kammalawa zuwa api.mistral.ai (kudi akan api_budget sai dai idan an kunna sifa ta Vibe).",
+    "mistralVibeTransportHintHttp": "Yana aika buƙatun buƙatun kai tsaye /v1/chat/completions zuwa api.mistral.ai (kudi akan api_budget sai dai idan an kunna sifa ta Vibe).",
     "mistralVibeAcpTextOnlyNotice": "Shigar da hoto da kiran kayan aiki suna aiki akan Direct HTTP kawai. Harness ɗin ACP yana karɓar saƙon rubutu guda ɗaya, don haka OmniRoute ya bar hotuna da kayan aikin daga buƙatun, rajistan ayyukan da ya yi, kuma baya lissafin ko dai damar wannan mai bada yayin da haɗin ke amfani da ACP.",
     "mistralVibeRuntimeReady": "vibe-acp shirye ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary ba a gano akan PATH ko tsoffin hanyoyin shigar ba. Shigar da mistral-vibe, ko saita VIBE_ACP_BIN akan uwar garken don wani wuri.",
@@ -7830,7 +7830,7 @@
       "ant-ling": "Yi rajista kuma ƙirƙiri API key a na'urar sarrafa Ant Ling API (https://chat.ant-ling.com/open), sannan liƙa shi a nan. OmniRoute yana tura zirga-zirgar taɗi zuwa https://api.ant-ling.com/v1/chat/completions; mai bayarwar ya dace da OpenAI kuma yana samar da hanyar mu'amala mai jituwa da Anthropic.",
       "api-airforce": "Samu API key ɗinka daga https://panel.api.airforce — endpoint mai jituwa da OpenAI a https://api.airforce/v1",
       "arcee-ai": "Samu API key a arcee.ai",
-      "ashna": "Ƙirƙiri maɓallin API a https://app.ashna.ai (Account → API), sannan liƙa shi a nan. hanyoyin OmniRoute suna tattaunawa da zirga-zirga zuwa https://api.ashna.ai/v1/api/chat/completions; mai masaukin kuma yana magana da Saƙonnin Anthropic da Amsoshin OpenAI, kuma ana gano kas ɗin live /model (~ 88 ids) daga sama.",
+      "ashna": "Ƙirƙiri maɓallin API a https://app.ashna.ai (Account → API), sannan liƙa shi a nan. hanyoyin OmniRoute suna tattaunawa da zirga-zirga zuwa https://api.ashna.ai/v1/api/chat/completions; mai masaukin kuma yana magana da Saƙonnin Anthropic da Amsoshin OpenAI, kuma ana gano kas ɗin live /models (~ 88 ids) daga sama.",
       "gapgpt": "Sayi maɓalli na API a https://gapgpt.app (shago na Farisa; maɓallai a cikin mintuna), sannan liƙa a nan. hanyoyin OmniRoute suna hira da zirga-zirga zuwa https://api.gapgpt.app/v1/chat/completions; ~ 129-id live catalog an gano shi daga sama. — mai ɗaukar nauyi na Iran mai amfani daga Iran inda aka toshe hanyar OpenAI/Anthropic kai tsaye.",
       "hooshyar": "Ƙofar OpenAI mai dacewa da Iran wacce Iran ta karɓi bakunci. Ana ba da maɓallai ta afaretan sabis (babu rajistar sabis na kai na jama'a da aka rubuta a lokacin rubutawa) kuma alamun da aka bayar sun ƙare, don haka sabunta lokacin da aka dawo da kira 402. Hanyoyin OmniRoute suna hira da zirga-zirga zuwa https://wqai.morvism.ir/v1/chat/completions; 10-id live catalog da aka gano daga sama.",
       "azure-ai": "Foundry yana amfani da hanyar mu'amalar OpenAI v1 tare da sunayen deployment a matsayin samfura. OmniRoute yana daidaita tushen URLs na albarkatu zuwa endpoints na taɗin v1 da /models.",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "Har yanzu ana iya kiran ID na samfurori da aka ɓoye da izinin shiga iri ɗaya.",
     "exposeCombosOnly": "Jera haɗe-haɗe kawai a /v1/models",
     "exposeCombosOnlyDesc": "Abokan ciniki da ke gano samfura kai tsaye za su ga haɗe-haɗenka (da auto/* sai dai idan an ɓoye su) maimakon ɗanyen samfuran masu samarwa. ID na provider/model da aka bayyana a fili za su ci gaba da tura su.",
-    "leanCatalog": "Lean catalog a /v1/model",
+    "leanCatalog": "Lean catalog a /v1/models",
     "leanCatalogDesc": "Sauya ɗaya don jerin tsabta: yana ɓoye auto/* , no-think/* da kuma ƙoƙari-suffix ids (-low/-medium/-high) da kuma jera kowane samfuri sau ɗaya a ƙarƙashin prefix ɗin mai ba da izini. Naku combos zauna. Hidden ids suna ci gaba da tafiya lokacin da aka aika a bayyane.",
     "catalogProviderInName": "Nuna mai badawa a cikin sunayen ƙira",
-    "catalogProviderInNameDesc": "Yana ƙare kowane suna a cikin /v1/model tare da mai ba da sabis na sa, misali \"Claude Haiku 5.5 · OpenRouter\". Taimaka wa abokan ciniki waɗanda kawai ke nuna sunan. Ids da routing ba su canzawa.",
+    "catalogProviderInNameDesc": "Yana ƙare kowane suna a cikin /v1/models tare da mai ba da sabis na sa, misali \"Claude Haiku 5.5 · OpenRouter\". Taimaka wa abokan ciniki waɗanda kawai ke nuna sunan. Ids da routing ba su canzawa.",
     "catalogScopeTitle": "Jerin Models API",
     "catalogScopeDesc": "Abin da GET /v1/models ke nuna wa wannan maɓalli. Taƙaita jerin ba ya taɓa canza abin da maɓallin zai iya kira.",
     "catalogScopeAll": "Duka biyun",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "Maganganun Asusun Anthropic akan Saƙonnin da basa yawo",
-        "description": "Hakanan tura madaidaicin-anthropic-ratelimit-* da kananun-ƙungiya-id kan abubuwan da ba sa yawo/v1/saƙonni, ƙarƙashin maɓalli iri ɗaya kamar yadda yawo (gaba, auto ko tsiri). Kashe ta tsohuwa: martanin da ba yawo ba ya ɗauke da manyan kanun labaran Anthropic, kamar da."
+        "description": "Hakanan tura madaidaicin-anthropic-ratelimit-* da kananun-ƙungiya-id kan abubuwan da ba sa yawo /v1/messages, ƙarƙashin maɓalli iri ɗaya kamar yadda yawo (gaba, auto ko tsiri). Kashe ta tsohuwa: martanin da ba yawo ba ya ɗauke da manyan kanun labaran Anthropic, kamar da."
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "API-Maɓalli Keɓaɓɓu Refresh da Kimi Gadon Kofa",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "Ba a san kwanan wata sabuntawa ta ƙarshe ba. Nuna kwafin sa hannu na ƙarshe.",
       "sourceReleaseNewer": "Katalogin wannan sigar ya fi sabon sabuntawar Radar, don haka ana nuna shi a maimakon haka.",
       "refreshNow": "Sabunta yanzu",
-      "decideNote": "Gudanarwa, /v1/samfurai da atomatik suna amfani da kasida da aka aika tare da wannan sigar. Sabuntawar radar suna canza abin da wannan shafin ke nunawa, ba menene hanyoyin OmniRoute ba.",
+      "decideNote": "Gudanarwa, /v1/models da atomatik suna amfani da kasida da aka aika tare da wannan sigar. Sabuntawar radar suna canza abin da wannan shafin ke nunawa, ba menene hanyoyin OmniRoute ba.",
       "promosTitle": "Tallace-tallace masu aiki (iyakantaccen lokaci)",
       "promosExtra": "+{tokens} wannan wata alhali kuwa suna dawwama ({count, plural, one {# promotion} other {gabatarwa #}}). Iyakantaccen lokaci kuma baya cikin alkalumman hukuma.",
       "promosOnBig": "+{promo} a cikin tallace-tallace mai aiki · {bigTotal} tare da talla mai aiki",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "Yi watsi"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Kashe samar da nau'ikan matakan tunani (misali -low, -medium, -high) a cikin kundin /v1/models.",
-  "featureFlagAgentSessionMessagesEnabledDescription": "Ɗauki sauƙaƙan zance yana juya (gaggawar mai amfani, amsa mataimaki, da ake kira kayan aiki) don zaman-kodi da fallasa su ta hanyar GET /v1/me/sessions/{id}/saƙonni ga mai zaman. Kashe ta tsohuwa: ba a kama juyi sai in an kunna wannan tuta. Ba a taɓa ɗaukar maɓallan noLog API.",
+  "featureFlagAgentSessionMessagesEnabledDescription": "Ɗauki sauƙaƙan zance yana juya (gaggawar mai amfani, amsa mataimaki, da ake kira kayan aiki) don zaman-kodi da fallasa su ta hanyar GET /v1/me/sessions/{id}/messages ga mai zaman. Kashe ta tsohuwa: ba a kama juyi sai in an kunna wannan tuta. Ba a taɓa ɗaukar maɓallan noLog API.",
   "featureFlagStreamLengthContinuationEnabledDescription": "Lokacin da rafin Ƙirar Ƙirar Taɗi guda ɗaya wanda ya riga ya isar da rubutu ya ƙare tare da tsayin tsayin ƙarewa, riƙe wannan tashar kuma yi ƙarin buƙatun ONE zuwa haɗin mai bayarwa iri ɗaya, cike da rubutun da aka aika, don haka za a iya ci gaba da amsa. Ana daure ƙarin buƙatar: aƙalla ƙarin alamun fitarwa 2048, daƙiƙa 30 da 64 KiB na firam ɗin rikodi. Har yanzu abokin ciniki yana karɓar tashoshi guda ɗaya da [DONE] ɗaya, kuma amfanin da yake karba yana ƙara aiwatar da duka biyun (ƙarin ɗayan yana sake kashewa gabaɗaya). Iyakar da abokin ciniki ya saita kansa (max_tokens, max_completion_tokens, max_output_tokens) ba a taɓa ƙarawa: lokacin da aka cinye shi, ko kuma ba a san ragowar sa ba, babu ƙarin buƙata. Juyawa tare da kiran kayan aiki, ƙi, zaɓi da yawa, mai jiwuwa ko zaman haɗin gwiwa ba a taɓa ci gaba da yin hakan ba. Idan tsawo ya gaza, ya tsaya, ko bai amsa ƙarshen rubutun da aka aika ba, ana isar da tasha tsawon asali baya canzawa. Kashe ta tsohuwa: tare da tuta a kashe firam ɗin rafi ba su canza byte-for-byte kuma ba a yi ƙarin buƙatu ba.",
   "featureFlagComboReasoningHoldbackEnabledDescription": "Bari haduwar jeri-jere ta riƙe manufar Ƙarshen Taɗi mai yawo har sai alamar amsa ta farko ta zo, maimakon aikata rafi lokacin da tunani ya fara. Ƙungiyoyin da suka shiga tare da `retainReasoningBeforeAnswer: true` a cikin tsarin nasu kawai abin ya shafa; Kasafin hada-hadar hada-hadar kudi na duniya ba zai taba ba da shi ba. Yayin riƙewa, aƙalla 64 KiB ana kiyaye shi kuma sauran kasafin fitar da farko na manufa har yanzu yana aiki. Idan an yanke maƙasudin ko lokuta ya ƙare yayin tunani, haɗin gwiwar yana motsawa zuwa manufa ta gaba. Rubutun tunani ana tura shi zuwa waccan manufa, wanda aka nakalto a matsayin bayanan da ba a amince da su ba a cikin saƙon tsarin jagora, kawai lokacin da aka jera mai ba da manufa a cikin haɗaɗɗen `reasoningCheckpointProviders`; in ba haka ba manufa ta gaba tana karɓar buƙatun asali. Sa hannu, rufaffen ko ɓoyayyiyar dalili ba a taɓa turawa ba. Buƙatun zaɓi ɗaya ba tare da kayan aiki ba, tarihin kayan aiki ko zaman ɗaure kawai. A kashe ta tsohuwa: tare da kashe tuta, ko ba tare da shigar da haɗin gwiwa ba, tunani yana kaiwa abokin ciniki lokacin da ya iso.",
   "featureFlagComboStreamCheckpointEnabledDescription": "Bari haduwar jeri-jefi ta sake dawo da amsawar Cikakkun Taɗi mai yawo a manufa ta gaba lokacin da aka yanke rafin bayan fitowar ta riga ta isa ga abokin ciniki, maimakon kawo ƙarshen rafi tare da gazawa. Ƙungiyoyin da suka shiga tare da `resumeStreamFromCheckpoint: true` a cikin tsarin nasu kawai abin ya shafa, kuma masu samar da da aka jera a cikin `reasoningCheckpointProviders` na combo ne kawai za su iya ɗauka; Kasafin hada-hadar hada-hadar kudi na duniya ba zai taba ba ko daya ba. Rubutun da bayyanannun dalilin da aka riga aka kawo (aƙalla 64 KiB) an nakalto su zuwa ga maye gurbin azaman bayanan da ba a amince da su ba tare da madaidaicin anka dole ne ya sake maimaitawa; abokin ciniki yana karɓar abin da ya biyo bayan anga, a cikin ainihin rafi ɗaya, kuma ana karanta maye gurbin gaba ɗaya (aƙalla 64 KiB, 30 s) kuma a duba kafin a aika kowane ɗayansa. Idan babu maƙasudin da aka jera, amsawar ba ta dace ba, maye ya gaza ko wurin binciken bai cika ba, abokin ciniki yana riƙe abin da ya rigaya ya karɓa kuma ya sami gazawar asali. Buƙatun zaɓi ɗaya ba tare da kayan aiki ba, tarihin kayan aiki ko zaman ɗaure kawai. Yayin da ya shafi buƙatu, ci gaba da manufa iri ɗaya bayan yanke yana haifar da ita. A kashe ta tsohuwa: tare da kashe tuta, ko ba tare da shiga haɗin gwiwa ba, yanke yana ƙare rafi kamar da.",

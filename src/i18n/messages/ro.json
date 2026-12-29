@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi citește furnizorii personalizați compatibili cu OpenAI de la ~/.omp/agent/models.yml. OmniRoute se adaugă ca furnizor cu auto-descoperire. Modelele — apar automat în meniul /model al omp.",
           "1": "Căi de configurare: ~/.omp/agent/models.yml (furnizori) și ~/.omp/agent/config.yml (roluri model).",
-          "2": "Selectorul de modele de la omp oglindește modelele OmniRoute/v1/one-to-one (combo-uri și cataloage image/free-tier incluse). Îngustează-l cu `omp models find PATTERN` sau pin role cu `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "Selectorul /model de la omp oglindește unu-la-unu /v1/models din OmniRoute (combo-uri și cataloage image/free-tier incluse). Îngustează-l cu `omp models find PATTERN` sau pin role cu `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -6730,7 +6730,7 @@
     "imagesGenerations": "Generări de imagini",
     "chatCompletions": "Finalizări de chat",
     "importingModels": "Se importă...",
-    "importFromModels": "Import din /modele",
+    "importFromModels": "Import din /models",
     "fetchModelsForImport": "Preluați modele",
     "importSelectedModels": "Import selectat ({count})",
     "alreadyRegisteredModel": "Deja înregistrat",
@@ -7830,7 +7830,7 @@
       "ant-ling": "Înregistrează-te și creează o cheie API la consola API Ant Ling (https://chat.ant-ling.com/open), apoi lipește-o aici. OmniRoute direcționează traficul de chat către https://api.ant-ling.com/v1/chat/completions; furnizorul este compatibil cu OpenAI și expune de asemenea o interfață compatibilă cu Anthropic.",
       "api-airforce": "Obține cheia API de la https://panel.api.airforce — endpoint compatibil cu OpenAI la https://api.airforce/v1",
       "arcee-ai": "Obține cheia API la arcee.ai",
-      "ashna": "Creați o cheie API la https://app.ashna.ai (Cont → API), apoi lipiți-o aici. OmniRoute direcționează traficul de chat către https://api.ashna.ai/v1/api/chat/completions; gazda vorbește și Mesaje antropice și răspunsuri OpenAI, iar catalogul live /modele (~ 88 ids) este descoperit din amonte.",
+      "ashna": "Creați o cheie API la https://app.ashna.ai (Cont → API), apoi lipiți-o aici. OmniRoute direcționează traficul de chat către https://api.ashna.ai/v1/api/chat/completions; gazda vorbește și Mesaje antropice și răspunsuri OpenAI, iar catalogul live /models (~ 88 ids) este descoperit din amonte.",
       "gapgpt": "Cumpărați o cheie API de la https://gapgpt.app (vitrina persană; chei în câteva minute), apoi inserați-o aici. OmniRoute direcționează traficul de chat către https://api.gapgpt.app/v1/chat/completions; catalogul live ~ 129-id este descoperit din amonte. Releul — găzduit de Iran poate fi utilizat din Iran, unde accesul direct OpenAI/Anthropic este blocat.",
       "hooshyar": "Gateway compatibil OpenAI găzduit de Iran. Cheile sunt emise de către operatorul de servicii (nicio înregistrare publică în autoservire nu este documentată în momentul scrierii) și token-urile emise expiră, așa că reînnoiește-te când apelurile revin 402. OmniRoute direcționează traficul de chat către https://wqai.morvism.ir/v1/chat/completions;, catalogul live cu 10 id-uri este descoperit din amonte.",
       "azure-ai": "Foundry utilizează interfața OpenAI v1 cu numele de implementare ca modele. OmniRoute normalizează URL-urile resurselor rădcină către endpoint-urile v1 chat și /models.",
@@ -8023,8 +8023,8 @@
       "mistral-vibe": "Conectați Mistral Vibe CLI prin autentificarea PKCE în browser, importați cheia locală din ~/.vibe/.env sau inserați o cheie Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
-    "passthroughModelsDescription": "{provider} acceptă ID-uri de model native ale furnizorului. Importați din /modele sau adăugați ID-uri personalizate pentru rutare.",
-    "bedrockModelsDescription": "Modelele Amazon Bedrock sunt acoperite de regiunea AWS. Importați din /modele sau adăugați ID-uri de model Bedrock activate în regiunea selectată.",
+    "passthroughModelsDescription": "{provider} acceptă ID-uri de model native ale furnizorului. Importați din /models sau adăugați ID-uri personalizate pentru rutare.",
+    "bedrockModelsDescription": "Modelele Amazon Bedrock sunt acoperite de regiunea AWS. Importați din /models sau adăugați ID-uri de model Bedrock activate în regiunea selectată.",
     "bedrockModelPlaceholder": "antropic.claude-sonet-4-6",
     "addProviderSessionCookieTitle": "Adăugați {provider} cookie de sesiune",
     "openWebProviderSite": "Deschideți {host}",
@@ -8913,7 +8913,7 @@
     "corsAllowedOriginsInvalid": "Introduceți origini unice HTTP(S), separate prin virgule, până la 500 de caractere în total. Utilizați doar o gazdă și un port opțional.",
     "blockedProviders": "Furnizori blocați",
     "blockedProvidersDesc": "Ascundeți anumiți furnizori din răspunsul /v1/models. Furnizorii blocați nu vor apărea în listele de modele.",
-    "providersBlocked": "{count} furnizor(i) blocat(i) de la /modele",
+    "providersBlocked": "{count} furnizor(i) blocat(i) de la /models",
     "blockProviderTitle": "Blocați {provider}",
     "unblockProviderTitle": "Deblocați {provider}",
     "cliFingerprint": "Potrivirea amprentei CLI",
@@ -12592,7 +12592,7 @@
     "type": "Tip",
     "troubleshootingModelRouting": "Dacă clientul eșuează cu rutarea modelului, utilizați furnizorul/modelul explicit (de exemplu: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Dacă primiți erori de model ambigue, alegeți un prefix de furnizor în loc de un ID de model simplu.",
-    "troubleshootingCodexFamily": "Pentru modelele din familia GitHub Codex, păstrați modelul ca gh/codex-model; routerul selectează/răspunde automat.",
+    "troubleshootingCodexFamily": "Pentru modelele din familia GitHub Codex, păstrați modelul ca gh/codex-model; routerul selectează /responses automat.",
     "troubleshootingTestConnection": "Utilizați Tabloul de bord > Furnizori > Testați conexiunea înainte de a testa de la IDE-uri sau clienți externi.",
     "troubleshootingCircuitBreaker": "Dacă un furnizor arată întrerupătorul deschis, așteptați răcirea sau verificați pagina Sănătate pentru detalii.",
     "troubleshootingOAuth": "Pentru furnizorii OAuth, re-autentificați-vă dacă tokenurile expiră. Verificați indicatorul de stare a cardului furnizorului.",

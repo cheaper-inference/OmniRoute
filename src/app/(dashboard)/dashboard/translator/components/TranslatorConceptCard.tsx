@@ -3,26 +3,14 @@
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 
-import { useCallback, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Card } from "@/shared/components";
 import TranslateFlowDiagram from "./TranslateFlowDiagram";
+import { useTranslatorLabels } from "./useTranslatorLabels";
 
 export default function TranslatorConceptCard() {
-  const t = useTranslations("translator");
+  const { tr } = useTranslatorLabels();
   const [open, setOpen] = useState(false);
-
-  const tr = useCallback(
-    (key: string, fallback: string) => {
-      try {
-        const translated = t(key);
-        return translated === key || translated === `translator.${key}` ? fallback : translated;
-      } catch {
-        return fallback;
-      }
-    },
-    [t]
-  );
 
   return (
     <Card className="border-primary/10 bg-primary/5">

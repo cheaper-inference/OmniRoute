@@ -44,6 +44,7 @@ import {
 import { toValidationErrorResult, validationRead } from "./validation/transport";
 import { isCustomJsonProviderData, validateCustomJsonConnection } from "./validation/customJson";
 import { validateOpencodeProvider } from "./validation/opencode";
+import { canUseProviderValidator, keyCheckTarget } from "./validation/savedAddress";
 import { validateCloudflareAiProvider } from "./validation/cloudflareAi";
 import {
   validateDeepSeekWebProvider,
@@ -65,6 +66,7 @@ import {
   validateInnerAiProvider,
   validateNotionWebProvider,
   validateSyntxProvider,
+  validateTwinmindProvider,
 } from "./validation/webProvidersB";
 import {
   validateHerokuProvider,
@@ -97,13 +99,13 @@ import {
   validateRunwayProvider,
   validateNousResearchProvider,
   validatePoeProvider,
+  VOICE_KEY_VALIDATORS,
 } from "./validation/audioMiscProviders";
 import { validateTypesafeProvider } from "./validation/typesafe";
 import { withMistralVibePlanWarning } from "./validation/mistralVibePlan";
 import { validateZaiWebProvider } from "./validation/zaiWeb";
 import { validateSearchProvider, SEARCH_VALIDATOR_CONFIGS } from "./validation/searchProviders";
 import {
-  validateClarifaiProvider,
   validateEmbeddingApiProvider,
   validateJinaFoundationProvider,
   validateRerankApiProvider,
@@ -135,15 +137,22 @@ import { validateLlmtrProvider } from "./validation/llmtr";
 import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
-import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
+  validateAkashmlProvider,
   validateDatalabProvider,
+  validateIaskProvider,
+  validateLayaProvider,
   validateLlamaParseProvider,
+  validateLumenfallProvider,
+  validateMoondreamProvider,
   validateOcrWithoutKeyProbe,
+  validatePineconeProvider,
   validateUnstructuredProvider,
+  validateVarosityProvider,
+  validateViduProvider,
 } from "./validation/mediaCoverageProviders";
 import {
   validateV0VercelProvider,
@@ -344,6 +353,17 @@ async function dispatchProviderValidation({
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
     nutrient: validateOcrWithoutKeyProbe,
+    pinecone: validatePineconeProvider,
+    "contextual-ai": validateOcrWithoutKeyProbe,
+    lumenfall: validateLumenfallProvider,
+    moondream: validateMoondreamProvider,
+    vidu: validateViduProvider,
+    varosity: validateVarosityProvider,
+    laya: validateLayaProvider,
+    "coze-cn": validateOcrWithoutKeyProbe,
+    "fastgpt-cloud": validateOcrWithoutKeyProbe,
+    iask: validateIaskProvider,
+    akashml: validateAkashmlProvider,
     "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
@@ -407,19 +427,15 @@ async function dispatchProviderValidation({
     // Kilo Code serves unauthenticated GET /models (open catalog returning 200 for any key).
     // Authenticate against /chat/completions with the required X-KILOCODE-EDITORNAME header.
     kilocode: validateKilocodeProvider,
-    // MegaBrain's /api/openrouter/models is public too; its validator probes the
-    // authenticated /api/profile/limits instead.
-    megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
     martllm: validateMartllmProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,
     soniox: validateSonioxProvider,
+    ...VOICE_KEY_VALIDATORS,
     "fal-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "fal-ai", apiKey, providerSpecificData }),
-    renderhour: ({ apiKey, providerSpecificData }: any) =>
-      validateImageProviderApiKey({ provider: "renderhour", apiKey, providerSpecificData }),
     "stability-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "stability-ai", apiKey, providerSpecificData }),
     "black-forest-labs": ({ apiKey, providerSpecificData }: any) =>
@@ -506,7 +522,6 @@ async function dispatchProviderValidation({
     },
     "nous-research": validateNousResearchProvider,
     poe: validatePoeProvider,
-    clarifai: validateClarifaiProvider,
     reka: validateRekaProvider,
     maritalk: validateMaritalkProvider,
     nlpcloud: validateNlpCloudProvider,
@@ -539,6 +554,8 @@ async function dispatchProviderValidation({
     "t3-web": validateT3WebProvider,
     syntx: validateSyntxProvider,
     stx: validateSyntxProvider,
+    twinmind: validateTwinmindProvider,
+    tm: validateTwinmindProvider,
     "azure-openai": validateAzureOpenAIProvider,
     "azure-ai": validateAzureAiProvider,
     "voyage-ai": ({ apiKey, providerSpecificData }: any) => {
@@ -574,13 +591,7 @@ async function dispatchProviderValidation({
     "xiaomi-mimo-token-plan": ({ apiKey, providerSpecificData }: any) =>
       validateXiaomiMimoTokenPlanProvider({ apiKey, providerSpecificData, isLocal }),
     // Probe chat/completions so a public model listing cannot validate an incorrect key.
-    ...buildGitlawbValidators(
-      [
-        ["gitlawb", GITLAWB_CHAT_URL, GITLAWB_MIMO_PRO_ID],
-        ["gitlawb-gmi", "https://opengateway.gitlawb.com/v1/gmi-cloud", "XiaomiMiMo/MiMo-V2.5-Pro"],
-      ],
-      isLocal
-    ),
+    ...buildGitlawbValidators([["gitlawb", GITLAWB_CHAT_URL, GITLAWB_MIMO_PRO_ID]], isLocal),
     // Search providers — use factored validator
     ...Object.fromEntries(
       Object.entries(SEARCH_VALIDATOR_CONFIGS).map(([id, configFn]) => [
@@ -593,7 +604,7 @@ async function dispatchProviderValidation({
     ),
   };
 
-  if (SPECIALTY_VALIDATORS[provider]) {
+  if (SPECIALTY_VALIDATORS[provider] && canUseProviderValidator(provider, providerSpecificData)) {
     try {
       return await SPECIALTY_VALIDATORS[provider]({
         apiKey,
@@ -660,7 +671,7 @@ async function dispatchProviderValidation({
     if (OPENAI_LIKE_FORMATS.has(entry.format)) {
       const result = await validateOpenAILikeProvider({
         apiKey,
-        baseUrl,
+        ...keyCheckTarget(provider, providerSpecificData, baseUrl),
         headers: {
           ...entry.headers,
           ...(entry.extraHeaders || {}),
@@ -670,7 +681,6 @@ async function dispatchProviderValidation({
         },
         providerSpecificData,
         modelId,
-        modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,
         isLocal,
       });
       // A Vibe plan key passes the Studio probe and then spends api_budget, so

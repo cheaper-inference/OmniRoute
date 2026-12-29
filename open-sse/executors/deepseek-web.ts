@@ -619,6 +619,49 @@ function extractMessageText(content: unknown): string {
 // on the connection to raise or lower it.
 const DEFAULT_AUTO_HISTORY_WINDOW = 20;
 
+function rememberPromptToolNames(callNameById: Map<string, string>, toolCalls: unknown): void {
+  const calls = Array.isArray(toolCalls)
+    ? (toolCalls as Array<{ id?: string; function?: { name?: string } }>)
+    : [];
+  for (const c of calls) {
+    if (c?.id && typeof c.function?.name === "string") callNameById.set(c.id, c.function.name);
+  }
+}
+
+function collectPromptTurns(messages: Parameters<typeof messagesToPrompt>[0]) {
+  const systemParts: string[] = [];
+  const conversation: Array<{ role: string; text: string }> = [];
+  const callNameById = new Map<string, string>();
+  let lastUserContent = "";
+  for (const m of messages) {
+    const text = extractMessageText(m.content).trim();
+    // Empty turns can still set the last user text or name a later tool result.
+    if (m.role === "user") lastUserContent = text;
+    if (m.role === "user" || m.role === "assistant") {
+      rememberPromptToolNames(callNameById, (m as { tool_calls?: unknown }).tool_calls);
+    }
+    if (!text) continue;
+
+    switch (m.role) {
+      case "system":
+        systemParts.push(text);
+        break;
+      case "user":
+      case "assistant":
+        conversation.push({ role: m.role, text });
+        break;
+      case "tool": {
+        // Resolve names before windowing so earlier calls still label recent results (#4712).
+        const name = (m.tool_call_id && callNameById.get(m.tool_call_id)) || m.name || "tool";
+        conversation.push({ role: "tool", text: `(${name}) ${text}` });
+        break;
+      }
+    }
+  }
+
+  return { systemParts, conversation, lastUserContent };
+}
+
 /**
  * Build the single prompt string the DeepSeek web API accepts.
  *
@@ -641,37 +684,7 @@ export function messagesToPrompt(
   historyWindow = 0
 ): string {
   if (messages.length === 0) return "";
-  const systemParts: string[] = [];
-  const conversation: Array<{ role: string; text: string }> = [];
-  const callNameById = new Map<string, string>();
-  let lastUserContent = "";
-  for (const m of messages) {
-    const text = extractMessageText(m.content).trim();
-    if (m.role === "system") {
-      if (text) systemParts.push(text);
-    } else if (m.role === "user" || m.role === "assistant") {
-      if (text) conversation.push({ role: m.role, text });
-      if (m.role === "user") lastUserContent = text;
-      const toolCalls = (m as { tool_calls?: unknown }).tool_calls;
-      const calls = Array.isArray(toolCalls)
-        ? (toolCalls as Array<{ id?: string; function?: { name?: string } }>)
-        : [];
-      for (const c of calls) {
-        if (c?.id && typeof c.function?.name === "string") callNameById.set(c.id, c.function.name);
-      }
-    } else if (m.role === "tool") {
-      // Tool results have no native slot in deepseek-web's single-prompt format. Without
-      // this branch they were silently dropped (#4712) — the model never saw the tool
-      // output and either re-called the tool endlessly or answered "I don't have that
-      // information". Fold them into the transcript as plain text, mirroring the agentic
-      // buildToolConversationPrompt() path.
-      if (text) {
-        const name = (m.tool_call_id && callNameById.get(m.tool_call_id)) || m.name || "tool";
-        conversation.push({ role: "tool", text: `(${name}) ${text}` });
-      }
-    }
-  }
-
+  const { systemParts, conversation, lastUserContent } = collectPromptTurns(messages);
   const parts: string[] = [];
   if (systemParts.length > 0) {
     parts.push(systemParts.join("\n\n"));

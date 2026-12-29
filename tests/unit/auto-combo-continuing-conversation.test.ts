@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -7,20 +7,26 @@ import path from "node:path";
 // An `auto` combo draws at random in two places: exploration, and the rotation between candidates
 // whose scores are close. Neither draw may move a conversation that already has a usable account,
 // because every move costs the upstream prompt cache. A new conversation still takes part in both.
+// A clear score winner does move it, so the three models here cost the same and take the same time:
+// on the real clock the stub answers in 0 or 1 ms, and that rounding alone decides the scores.
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-auto-continuing-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const { bootstrapMs, handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { selectProvider } = await import("../../open-sse/services/autoCombo/engine.ts");
 const { DEFAULT_WEIGHTS } = await import("../../open-sse/services/autoCombo/scoring.ts");
 const stickiness = await import("../../open-sse/services/combo/sessionStickiness.ts");
 const core = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { updatePricing } = await import("../../src/lib/db/settings/pricing.ts");
 const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
 
 const TURNS = 20;
+const MODELS = ["openai/gpt-4o", "claude/sonnet", "gemini/gemini-2.5-pro"];
+/** Every answer takes what the scorer assumes for a model it has not measured yet. */
+const ANSWER_MS = bootstrapMs("sonnet", undefined);
 const log = { info() {}, warn() {}, error() {}, debug() {} };
 const accounts: Record<string, string> = {};
 
@@ -36,14 +42,23 @@ test.before(async () => {
     });
     accounts[provider] = String(connection.id);
   }
+  const pricing: Parameters<typeof updatePricing>[0] = {};
+  for (const [provider, model] of MODELS.map((id) => id.split("/"))) {
+    assert.equal(bootstrapMs(model, undefined), ANSWER_MS, `${model} starts at the same latency`);
+    pricing[provider] = { [model]: { input: 1, output: 1 } };
+  }
+  await updatePricing(pricing);
 });
 
 test.beforeEach(() => {
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
   stickiness.clearAllStickyBindings();
   stickiness.__setStickinessConnectionFetcherForTests(async () => undefined);
   stickiness.__setStickinessQuotaCheckerForTests(() => false);
   resetAllCircuitBreakers();
 });
+
+test.afterEach(() => mock.timers.reset());
 
 test.after(() => {
   stickiness.clearAllStickyBindings();
@@ -79,11 +94,7 @@ async function turn(session: string, name: string, options: RunOptions = {}): Pr
     combo: {
       name,
       strategy: "auto",
-      models: [
-        step("one", "openai/gpt-4o-mini"),
-        step("two", "claude/sonnet"),
-        step("three", "gemini/gemini-2.5-pro"),
-      ],
+      models: MODELS.map((model) => step(model, model)),
       autoConfig: { explorationRate: 1, ...options.autoConfig },
       config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, ...options.config },
     },
@@ -99,6 +110,7 @@ async function turn(session: string, name: string, options: RunOptions = {}): Pr
     },
     handleSingleModel: async (_body: unknown, modelStr: string) => {
       served = modelStr;
+      mock.timers.tick(ANSWER_MS);
       return Response.json({ choices: [{ message: { role: "assistant", content: "ok" } }] });
     },
   });

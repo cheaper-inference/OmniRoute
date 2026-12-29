@@ -16,7 +16,7 @@
 import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
-import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
 import {
   CUSTOM_PII_REPLACEMENT,
@@ -61,6 +61,7 @@ interface PIIPattern {
   severity: "high" | "medium" | "low";
   /** When present, a regex match is redacted only if this accepts it (checksum / structure / context). */
   validate?: (match: string, context: string) => boolean;
+  optIn?: boolean;
 }
 
 const PII_PATTERNS: PIIPattern[] = [
@@ -87,6 +88,9 @@ const PII_PATTERNS: PIIPattern[] = [
   // (src/shared/utils/piiPatterns.ts). Every match goes through its validator, and the
   // group sits ahead of the generic phone patterns so a validated ID keeps its own label.
   ...buildGdprPopiaRules(),
+  // Russia (RU) identifiers, strict opt-in: absent unless the operator selects them. They sit
+  // ahead of the generic phones for the same reason.
+  ...buildRuPiiRules(),
   buildSharedPiiRule("phone_us"),
   {
     name: "phone_br",
@@ -117,7 +121,7 @@ const PII_PATTERNS: PIIPattern[] = [
 function resolveActivePatterns(rules: PiiRuleConfig): PIIPattern[] {
   const builtins = rules.enabledTypes
     ? PII_PATTERNS.filter((pattern) => rules.enabledTypes!.has(pattern.name))
-    : PII_PATTERNS;
+    : PII_PATTERNS.filter((pattern) => !pattern.optIn);
   if (rules.customRules.length === 0) return builtins;
   return [
     ...builtins,
@@ -191,6 +195,7 @@ interface RedactRange {
   end: number;
   replacement: string;
   pattern: string;
+  optIn?: boolean;
 }
 
 interface PatternScanContext {
@@ -342,6 +347,7 @@ function scanPatternMatches(
       end,
       replacement: pattern.replacement,
       pattern: pattern.name,
+      optIn: pattern.optIn,
     });
   }
 }
@@ -397,9 +403,13 @@ function mergeRanges(ranges: RedactRange[]): RedactRange[] {
     const next = { ...range };
     // A long range can reach more than one of those after it. The last one gives the label.
     while (merged.length > 0 && next.end >= merged[merged.length - 1].start) {
-      const { end, replacement } = merged.pop()!;
-      next.end = Math.max(next.end, end);
-      next.replacement = replacement;
+      const later = merged.pop()!;
+      next.end = Math.max(next.end, later.end);
+      // An opt-in type names the merged range; without one the label is never changed.
+      if (later.optIn || !next.optIn) {
+        next.replacement = later.replacement;
+        next.optIn = later.optIn;
+      }
     }
     merged.push(next);
   }

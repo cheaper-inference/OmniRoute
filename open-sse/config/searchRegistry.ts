@@ -112,6 +112,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // It borrows the operator's DeepSeek chat key and refuses country, offset and long
     // queries, so automatic search must not move to it just because a chat key exists.
     explicitOnly: true,
+    fixedBaseUrl: true,
     // DeepSeek bills a search only when it returns results:
     // https://api-docs.deepseek.com/guides/search/#billing
     chargeForEmptyResults: false,
@@ -777,6 +778,30 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     maxMaxResults: 10,
     timeoutMs: 30_000,
     cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "mojeek-search": {
+    id: "mojeek-search",
+    name: "Mojeek",
+    baseUrl: "https://api.mojeek.com/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "api_key",
+    // https://www.mojeek.com/services/search/web-search-api/: from £2 per 1,000 searches. The
+    // price is in pounds, so no cost is recorded, and explicitOnly keeps the automatic choice
+    // from taking it for a free provider.
+    costPerQuery: 0,
+    explicitOnly: true,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-25",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
     fixedBaseUrl: true,
   },
 };

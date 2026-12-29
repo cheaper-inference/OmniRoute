@@ -1,4 +1,10 @@
-import { mergeApiKeyPermissionScopes } from "./apiManagerScopes";
+import {
+  canonicalMcpToolScopes,
+  isMcpToolGrantScope,
+  MCP_TOOL_GRANT_SCOPES,
+  mergeApiKeyPermissionScopes,
+  toggleMcpToolScope,
+} from "./apiManagerScopes";
 import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
 import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
 import type {
@@ -158,6 +164,7 @@ export interface PolicyEditorFormState {
   manageEnabled: boolean;
   mcpConnectEnabled: boolean;
   compressionReadEnabled: boolean;
+  mcpToolScopes: string[];
   selfUsageEnabled: boolean;
   selfAccountQuotaEnabled: boolean;
   bypassProviderQuotaPolicyEnabled: boolean;
@@ -297,6 +304,9 @@ export function addPolicyEditorScope(
 ): PolicyEditorFormState {
   if (scope === MCP_CONNECT_SCOPE) return { ...state, mcpConnectEnabled: true };
   if (scope === COMPRESSION_READ_SCOPE) return { ...state, compressionReadEnabled: true };
+  if (isMcpToolGrantScope(scope)) {
+    return { ...state, mcpToolScopes: toggleMcpToolScope(state.mcpToolScopes, scope, true) };
+  }
   if (state.extraScopes.includes(scope)) return state;
   return { ...state, extraScopes: [...state.extraScopes, scope] };
 }
@@ -330,6 +340,7 @@ function readGeneralForm(
   | "manageEnabled"
   | "mcpConnectEnabled"
   | "compressionReadEnabled"
+  | "mcpToolScopes"
   | "selfUsageEnabled"
   | "selfAccountQuotaEnabled"
   | "bypassProviderQuotaPolicyEnabled"
@@ -350,9 +361,11 @@ function readGeneralForm(
   const bypassProviderQuotaPolicyEnabled = hasProviderQuotaBypassScope(scopes);
   const mcpConnectEnabled = scopes.includes(MCP_CONNECT_SCOPE);
   const compressionReadEnabled = scopes.includes(COMPRESSION_READ_SCOPE);
-  const managedScopeSet = new Set([
+  const mcpToolScopes = canonicalMcpToolScopes(scopes);
+  const managedScopeSet = new Set<string>([
     MCP_CONNECT_SCOPE,
     COMPRESSION_READ_SCOPE,
+    ...MCP_TOOL_GRANT_SCOPES,
     "manage",
     SELF_USAGE_SCOPE,
     SELF_ACCOUNT_QUOTA_SCOPE,
@@ -365,6 +378,7 @@ function readGeneralForm(
     manageEnabled,
     mcpConnectEnabled,
     compressionReadEnabled,
+    mcpToolScopes,
     selfUsageEnabled,
     selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled,
@@ -747,6 +761,7 @@ function writePermissionsPolicy(
     manageEnabled: state.manageEnabled,
     mcpConnectEnabled: state.mcpConnectEnabled,
     compressionReadEnabled: state.compressionReadEnabled,
+    mcpToolScopes: state.mcpToolScopes,
     selfUsageEnabled: state.selfUsageEnabled,
     selfAccountQuotaEnabled: state.selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled: state.bypassProviderQuotaPolicyEnabled,

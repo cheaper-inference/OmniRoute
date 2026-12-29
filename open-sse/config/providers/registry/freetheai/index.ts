@@ -22,6 +22,8 @@ export const freetheaiProvider: RegistryEntry = {
   authType: "apikey",
   authHeader: "bearer",
   passthroughModels: true,
+  // #24246: prices per model, documented at https://docs.freetheai.org/api/models
+  catalogPricing: "usd-per-token",
   defaultContextLength: 128000,
   // Fallback only — `passthroughModels: true` makes the live /v1/models list
   // authoritative after the first sync.

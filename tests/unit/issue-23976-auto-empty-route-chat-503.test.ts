@@ -285,6 +285,25 @@ test("the wait for a locked model ends when the client leaves", async () => {
   assert.ok(waited >= 1_500 && waited < 15_000, `${waited} ms`);
 });
 
+for (const [who, model] of [
+  ["the route", "auto"],
+  ["its alias", "my-auto"],
+]) {
+  test(`the wait for a locked model ends with the time the server gives the request: ${who}`, async () => {
+    await setAlias("my-auto", "auto/best-coding");
+    await lockAllButSkipped(30);
+    h.installRecordingFetch();
+    const server = new AbortController();
+    const started = Date.now();
+    setTimeout(() => server.abort(), 1_500);
+    const request = h.buildRequest({ body: { model, messages: MESSAGES } });
+    await h.handleChat(request, null, null, undefined, server.signal);
+    const waited = Date.now() - started;
+    assert.deepEqual(h.calls, []);
+    assert.ok(waited >= 1_500 && waited < 15_000, `${waited} ms`);
+  });
+}
+
 test("a stored combo goes to its next step instead of waiting for a locked model", async () => {
   await lockAllButSkipped(30);
   const { status, text } = await chatWithStoredCombo("auto", "fireworks/deepseek-v4-flash");
@@ -419,6 +438,27 @@ test("the refusal is logged and counted for the key", async () => {
   assert.equal(logged?.status, 503);
   assert.equal(logged?.requestedModel, OPUS);
 });
+
+for (const [who, model] of [
+  ["the route", OPUS],
+  ["its alias", "my-opus"],
+]) {
+  test(`the log of a refusal keeps the request as the masking left it: ${who}`, async (t) => {
+    const previous = process.env.PII_REDACTION_ENABLED;
+    process.env.PII_REDACTION_ENABLED = "true";
+    t.after(() => {
+      if (previous === undefined) delete process.env.PII_REDACTION_ENABLED;
+      else process.env.PII_REDACTION_ENABLED = previous;
+    });
+    await setAlias("my-opus", OPUS);
+    const content = "write to ana.souza@example.com";
+    assert.equal((await chat(model, { messages: [{ role: "user", content }] })).status, 503);
+    await h.callLogsDb.waitForCallLogSaves(10_000);
+    const { id } = await h.getLatestCallLog();
+    const { requestBody } = await h.callLogsDb.getCallLogById(id);
+    assert.match(requestBody.messages[0].content, /^write to \[/);
+  });
+}
 
 test("a key that may not use the route is refused before its pool is reported", async () => {
   const key = await h.seedApiKey({ allowedCombos: ["another-combo"] });
