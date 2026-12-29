@@ -745,6 +745,8 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       if (this.page.url() !== this.pageUrl) {
         await this.page.goto(this.pageUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
       }
+      // A signed-out account lands on auth.openai.com: report it as such, not as a wrong origin.
+      this.assertSignedIn();
       requireFirstPartyUrl(this.page.url());
       return cleanup;
     } catch (error) {

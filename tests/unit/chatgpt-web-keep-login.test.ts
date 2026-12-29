@@ -69,7 +69,8 @@ describe("ChatGPT Web keeps its login", () => {
     const other = cookie("x", { name: "other", domain: ".example.com" });
     const { saved, connectionId } = await runTurn({ cookies: [cookie("new"), other] });
     assert.equal(saved.length, 1);
-    assert.deepEqual(Object.keys(saved[0]), ["apiKey"]);
+    assert.deepEqual(Object.keys(saved[0]), ["apiKey", "expectedApiKey"]);
+    assert.equal(saved[0].expectedApiKey, JSON.stringify(login("old")));
     const state = JSON.parse(saved[0].apiKey as string);
     assert.deepEqual(state, login("new"));
     const digest = (storageState: unknown) =>
@@ -84,7 +85,67 @@ describe("ChatGPT Web keeps its login", () => {
       credentials: { providerSpecificData: { storageState: login("old"), locale: "en-GB" } },
     });
     assert.deepEqual(saved, [
-      { providerSpecificData: { storageState: login("new"), locale: "en-GB" } },
+      {
+        providerSpecificData: { storageState: login("new"), locale: "en-GB" },
+        expectedProviderSpecificData: { storageState: login("old"), locale: "en-GB" },
+      },
+    ]);
+  });
+
+  test("saves the renewed login before releasing the context and opens the retry with it", async () => {
+    const opened: unknown[] = [];
+    const saved: Array<Record<string, unknown>> = [];
+    let released = false;
+    let attempts = 0;
+    const executor = new ChatGptWebExecutor({
+      createSession: async (input) => {
+        const attempt = opened.push(input.storageState);
+        return {
+          readCookies: async () => {
+            // Once its context is released the page is gone: reading its cookies fails.
+            if (attempt === 1 && released) throw new Error("Target context has been closed");
+            return [cookie(attempt === 1 ? "renewed" : "renewed again")];
+          },
+        } as never;
+      },
+      releaseBrowserContext: async () => {
+        released = true;
+      },
+      runTurn: async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new Error(
+            "ChatGPT Web first-party conversation returned a non-SSE response (the app shell)"
+          );
+        }
+        return {
+          conversationId: "",
+          turnExchangeId: "",
+          text: "ok",
+          status: "finished_successfully",
+          endTurn: true,
+        };
+      },
+    });
+    const result = await executor.execute({
+      model: "gpt-6",
+      stream: false,
+      body: { messages: [{ role: "user", content: "hi" }] },
+      credentials: { connectionId: "keep-login-retry", apiKey: JSON.stringify(login("old")) },
+      onCredentialsRefreshed: async (next: Record<string, unknown>) => {
+        saved.push(next);
+      },
+    } as unknown as Parameters<ChatGptWebExecutor["execute"]>[0]);
+    const response = result instanceof Response ? result : result.response;
+    assert.equal(response.status, 200);
+    assert.equal(attempts, 2);
+    assert.deepEqual(opened, [login("old"), login("renewed")]);
+    assert.deepEqual(saved, [
+      { apiKey: JSON.stringify(login("renewed")), expectedApiKey: JSON.stringify(login("old")) },
+      {
+        apiKey: JSON.stringify(login("renewed again")),
+        expectedApiKey: JSON.stringify(login("renewed")),
+      },
     ]);
   });
 
@@ -145,5 +206,17 @@ describe("ChatGPT Web keeps its login", () => {
       },
     });
     assert.equal(response.status, 401);
+  });
+
+  test("a page that lands on the login provider is reported as signed out when the turn starts", async () => {
+    let url = "https://chatgpt.com/c/previous";
+    const page = {
+      url: () => url,
+      goto: async () => {
+        url = "https://auth.openai.com/log-in?redirect=/";
+      },
+    };
+    const session = new PlaywrightChatGptWebBrowserSession(page as never);
+    await assert.rejects(session.start({} as never), /ChatGPT Web is signed out/);
   });
 });
