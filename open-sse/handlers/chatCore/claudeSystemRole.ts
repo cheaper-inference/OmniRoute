@@ -21,6 +21,7 @@ import { relocateDirectiveOnlyMessages } from "../../services/claudeCodeConstrai
 import { resolveClaudeMidConversationSystemPolicy } from "../../services/claudeMidConversationSystem.ts";
 import { getSystemPromptConfig } from "../../services/systemPrompt.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { hoistSystemDirectiveEffort } from "../../translator/request/claude-to-openai.ts";
 
 export { relocateDirectiveOnlyMessages };
 
@@ -365,6 +366,8 @@ export type SystemRoleRoute = {
   sourceFormat?: string | null;
   /** The connection's providerSpecificData (carries the keepMidConversationSystem opt-in). */
   providerSpecificData?: unknown;
+  /** A forced reasoning rule set the top-level effort: a system directive must not replace it. */
+  forcedEffort?: boolean;
 };
 
 const OFFICIAL_MID_SYSTEM_MODEL =
@@ -461,6 +464,10 @@ export function liftSystemRoleMessages(
     hoistLeadingTextSystemMessages(payload);
     relocateDirectiveOnlyMessages(payload);
     return;
+  }
+  // The lifts below keep an existing top-level output_config, so move the late effort up first.
+  if (route?.sourceFormat === FORMATS.CLAUDE && !route.forcedEffort) {
+    Object.assign(payload, hoistSystemDirectiveEffort(payload));
   }
   if (demotesMidConversationSystem(route)) {
     hoistLeadingTextSystemMessages(payload);
