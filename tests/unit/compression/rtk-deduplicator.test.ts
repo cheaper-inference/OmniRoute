@@ -19,3 +19,25 @@ describe("RTK deduplicator", () => {
     assert.equal(deduplicateRepeatedLines("a\na", { threshold: 2 }).collapsed, 1);
   });
 });
+describe("RTK default line deduplication", () => {
+  it("keeps a pair separate from a later run across blank lines", () => {
+    const lines = ["same", "same", "", "", "", "same", "same", "same"];
+    assert.deepEqual(deduplicateRepeatedLines(lines.join("\r\n")), {
+      text: [
+        "same",
+        "same",
+        "",
+        "",
+        "",
+        "same",
+        "[line repeated 2x]",
+        "[rtk:dropped 2 repeated lines]",
+      ].join("\n"),
+      collapsed: 2,
+    });
+  });
+  it("preserves whitespace-only runs and the trailing newline", () => {
+    const text = "head\n  \n  \n  \ntail\n";
+    assert.deepEqual(deduplicateRepeatedLines(text), { text, collapsed: 0 });
+  });
+});

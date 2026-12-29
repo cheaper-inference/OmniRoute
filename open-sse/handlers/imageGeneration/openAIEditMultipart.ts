@@ -87,6 +87,33 @@ export function appendNativeOpenAIEditOptions(
   }
 }
 
+/** The text fields of an OpenAI-compatible multipart edit, in the order the upstream gets them. */
+export function appendOpenAIEditFields(
+  appendField: AppendField,
+  fields: {
+    controls: { quality?: string; background?: string };
+    model: string;
+    prompt: string;
+    size?: string | null;
+    responseFormat?: string | null;
+    count: number;
+    nativeOpenAI: boolean;
+    options?: Record<string, unknown> | null;
+  }
+) {
+  const { controls, model, prompt, size, responseFormat, count, nativeOpenAI, options } = fields;
+  if (controls.quality) appendField("quality", controls.quality);
+  if (controls.background) appendField("background", controls.background);
+  appendField("model", model);
+  appendField("prompt", prompt);
+  if (size) appendField("size", size);
+  if (responseFormat && usesOpenAIEditResponseFormat(nativeOpenAI, model)) {
+    appendField("response_format", responseFormat);
+  }
+  appendField("n", String(count));
+  if (nativeOpenAI && options) appendNativeOpenAIEditOptions(appendField, options);
+}
+
 export function finishOpenAIEditMultipart(
   parts: Buffer[],
   boundary: string,

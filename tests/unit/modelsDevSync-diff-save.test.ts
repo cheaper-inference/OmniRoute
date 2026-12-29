@@ -90,10 +90,17 @@ const RAW = {
   },
 };
 
+// last_synced has millisecond precision, so two saves in a row can store the same time. Backdating
+// every row before the second save tells a rewritten row from an untouched one without the clock.
+const BACKDATED = "2000-01-01T00:00:00.000Z";
+
+function backdateLastSynced(db) {
+  const { changes } = db.prepare("UPDATE model_capabilities SET last_synced = ?").run(BACKDATED);
+  assert.ok(changes > 0, "the first save must leave rows to backdate");
+}
+
 function maxLastSynced(db) {
-  const r = db
-    .prepare("SELECT max(last_synced) AS m FROM model_capabilities")
-    .get();
+  const r = db.prepare("SELECT max(last_synced) AS m FROM model_capabilities").get();
   return r.m;
 }
 
@@ -120,10 +127,7 @@ test("first save on an empty DB inserts every row and reports added", async () =
   assert.equal(capsSave.removed, 0);
 
   const db = core.getDbInstance();
-  assert.equal(
-    db.prepare("SELECT count(*) AS n FROM model_capabilities").get().n,
-    expectedCapRows
-  );
+  assert.equal(db.prepare("SELECT count(*) AS n FROM model_capabilities").get().n, expectedCapRows);
   assert.equal(
     db.prepare("SELECT count(*) AS n FROM key_value WHERE namespace='models_dev_pricing'").get().n,
     Object.keys(pricing).length
@@ -139,10 +143,8 @@ test("an identical re-save is a full no-op (no writes, last_synced unchanged)", 
   modelsDev.saveModelsDevCapabilities(capabilities);
 
   const db = core.getDbInstance();
-  const syncedBefore = maxLastSynced(db);
-  const rowsBefore = db
-    .prepare("SELECT count(*) AS n FROM model_capabilities")
-    .get().n;
+  backdateLastSynced(db);
+  const rowsBefore = db.prepare("SELECT count(*) AS n FROM model_capabilities").get().n;
 
   const capsSave = modelsDev.saveModelsDevCapabilities(capabilities);
   assert.deepEqual(capsSave, { changed: false, added: 0, updated: 0, removed: 0 });
@@ -150,7 +152,7 @@ test("an identical re-save is a full no-op (no writes, last_synced unchanged)", 
   const pricingSave = modelsDev.saveModelsDevPricing(pricing);
   assert.deepEqual(pricingSave, { changed: false, added: 0, updated: 0, removed: 0 });
 
-  assert.equal(maxLastSynced(db), syncedBefore, "last_synced must not be refreshed by a no-op save");
+  assert.equal(maxLastSynced(db), BACKDATED, "last_synced must not be refreshed by a no-op save");
   assert.equal(db.prepare("SELECT count(*) AS n FROM model_capabilities").get().n, rowsBefore);
 });
 
@@ -163,11 +165,7 @@ test("a changed save applies only the delta", async () => {
   modelsDev.saveModelsDevCapabilities(capabilities);
 
   const db = core.getDbInstance();
-  const untouchedSynced = db
-    .prepare(
-      "SELECT last_synced FROM model_capabilities WHERE provider='openai' AND model_id='gpt-4o-mini'"
-    )
-    .get().last_synced;
+  backdateLastSynced(db);
 
   // Flip one field, add one model, drop one provider.
   const modified = {
@@ -215,10 +213,10 @@ test("a changed save applies only the delta", async () => {
 
   const gpt4o = rows.find((r) => r.model_id === "gpt-4o");
   assert.equal(gpt4o.tool_call, 0, "flipped tool_call must be persisted");
-  assert.notEqual(gpt4o.last_synced, untouchedSynced, "changed row must be re-synced");
+  assert.notEqual(gpt4o.last_synced, BACKDATED, "changed row must be re-synced");
 
   const mini = rows.find((r) => r.model_id === "gpt-4o-mini");
-  assert.equal(mini.last_synced, untouchedSynced, "untouched row must keep its original last_synced");
+  assert.equal(mini.last_synced, BACKDATED, "untouched row must keep its original last_synced");
 
   assert.equal(
     db.prepare("SELECT count(*) AS n FROM model_capabilities WHERE provider='anthropic'").get().n,
@@ -236,7 +234,11 @@ test("pricing memo is not invalidated by a no-op save", async () => {
 
   // Identical save must leave the memo untouched (same object identity).
   modelsDev.saveModelsDevPricing(pricing);
-  assert.equal(modelsDev.getModelsDevPricing(), first, "no-op save must not churn the pricing cache");
+  assert.equal(
+    modelsDev.getModelsDevPricing(),
+    first,
+    "no-op save must not churn the pricing cache"
+  );
 
   // A changed save must invalidate it.
   const changed = modelsDev.transformModelsDevToPricing({

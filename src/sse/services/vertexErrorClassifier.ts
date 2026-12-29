@@ -1,3 +1,15 @@
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function errorDetails(parsed: unknown): unknown[] {
+  if (Array.isArray(parsed)) return parsed;
+  if (!isRecord(parsed)) return [];
+  const nested = isRecord(parsed.error) ? parsed.error.details : undefined;
+  const details = nested ?? parsed.details;
+  return Array.isArray(details) ? details : [];
+}
+
 /**
  * Google's google.rpc.ErrorInfo proto reliably distinguishes a connection-wide
  * PERMISSION_DENIED (API not enabled, or a project-level IAM denial) from a
@@ -27,20 +39,14 @@ export function isVertexConnectionWidePermissionDenied(
   if (!errorText) return false;
 
   try {
-    const parsed = JSON.parse(errorText);
-    const details: unknown[] =
-      parsed?.error?.details ?? parsed?.details ?? (Array.isArray(parsed) ? parsed : []);
-    if (Array.isArray(details) && details.length > 0) {
+    const parsed: unknown = JSON.parse(errorText);
+    const details = errorDetails(parsed);
+    if (details.length > 0) {
       for (const detail of details) {
-        if (!detail || typeof detail !== "object") continue;
-        const reason = (detail as Record<string, unknown>).reason;
-        if (reason === "SERVICE_DISABLED") return true;
-        if (reason === "IAM_PERMISSION_DENIED") {
-          const metadata = (detail as Record<string, unknown>).metadata;
-          const resource =
-            metadata && typeof metadata === "object"
-              ? (metadata as Record<string, unknown>).resource
-              : undefined;
+        if (!isRecord(detail)) continue;
+        if (detail.reason === "SERVICE_DISABLED") return true;
+        if (detail.reason === "IAM_PERMISSION_DENIED") {
+          const resource = isRecord(detail.metadata) ? detail.metadata.resource : undefined;
           if (typeof resource === "string" && !resource.includes("/models/")) return true;
         }
       }

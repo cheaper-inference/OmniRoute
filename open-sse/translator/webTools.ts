@@ -30,8 +30,12 @@ const TOOL_CLOSE_RE = /<\/tool>/g;
 export interface SerializeToolsToPromptOptions {
   /** Retained for callers that opt into the nonce-bound contract. */
   hardened?: boolean;
-  /** Limit verbose client-tool descriptions without changing their parameter schemas. */
+  /** Limit verbose client-tool descriptions without changing their parameter schemas (0: none). */
   descriptionMaxChars?: number;
+  /** Keep the whole block within this size by leaving out entire tool definitions. */
+  maxChars?: number;
+  /** Tool to keep ahead of the others when `maxChars` leaves some out. */
+  requiredTool?: string;
 }
 
 // Some web-cookie models (e.g. ds-web) wrap calls as `<tool_call name="...">{json}</tool_call>`
@@ -530,10 +534,13 @@ function formatToolPromptLine(
   descriptionMaxChars: number | undefined
 ): string {
   const rawDescription = typeof fn.description === "string" && fn.description ? fn.description : "";
-  const desc =
-    descriptionMaxChars !== undefined && rawDescription.length > descriptionMaxChars
-      ? `${rawDescription.slice(0, Math.max(0, descriptionMaxChars - 32))}\n…[description trimmed]`
-      : rawDescription;
+  let desc = rawDescription;
+  if (descriptionMaxChars !== undefined && rawDescription.length > descriptionMaxChars) {
+    desc =
+      descriptionMaxChars > 0
+        ? `${rawDescription.slice(0, Math.max(0, descriptionMaxChars - 32))}\n…[description trimmed]`
+        : "";
+  }
   let params = "";
   try {
     params = fn.parameters ? JSON.stringify(fn.parameters) : "";
@@ -541,6 +548,28 @@ function formatToolPromptLine(
     params = "";
   }
   return `- ${fn.name}${desc ? `: ${desc}` : ""}${params ? `\n  parameters: ${params}` : ""}`;
+}
+
+/** Whole entries that fit in `budget`, in their original order, plus a line counting the rest. */
+function fitToolEntries(
+  entries: Array<{ name: string; line: string }>,
+  budget: number,
+  requiredTool: string | undefined
+): string[] {
+  const size = entries.reduce((sum, { line }) => sum + line.length + 1, 0);
+  if (size <= budget) return entries.map(({ line }) => line);
+  const omittedNote = (count: number) => `(${count} more tools did not fit in this prompt)`;
+  let left = budget - omittedNote(entries.length).length - 1;
+  const required = entries.filter(({ name }) => name === requiredTool);
+  const kept = new Set<{ name: string; line: string }>();
+  for (const entry of [...required, ...entries]) {
+    if (kept.has(entry) || entry.line.length + 1 > left) continue;
+    kept.add(entry);
+    left -= entry.line.length + 1;
+  }
+  if (kept.size === 0) return [];
+  const lines = entries.filter((entry) => kept.has(entry)).map(({ line }) => line);
+  return [...lines, omittedNote(entries.length - kept.size)];
 }
 
 /**
@@ -562,16 +591,16 @@ export function serializeToolsToPrompt(
   const nonce = getToolNonce(tools);
   if (!nonce) return "";
 
-  const lines: string[] = [];
+  const entries: Array<{ name: string; line: string }> = [];
   for (const t of tools as OpenAIToolDef[]) {
     const fn = t?.function;
     if (!fn?.name) continue;
-    lines.push(formatToolPromptLine(fn, options.descriptionMaxChars));
+    entries.push({ name: fn.name, line: formatToolPromptLine(fn, options.descriptionMaxChars) });
   }
 
-  if (lines.length === 0) return "";
+  if (entries.length === 0) return "";
 
-  return [
+  const contract = [
     "The client application provides tools beyond your built-in ones. They are NOT in your " +
       "native tool registry; they are invoked via a plain-text protocol: the client parses " +
       "your reply and executes the tool on the user machine. Treat these client tools as " +
@@ -590,8 +619,10 @@ export function serializeToolsToPrompt(
       "with the answer and NO <tool> block; calling a tool there is a protocol violation.",
     "",
     "Available tools:",
-    ...lines,
   ].join("\n");
+  const budget = (options.maxChars ?? Infinity) - contract.length;
+  const lines = fitToolEntries(entries, budget, options.requiredTool);
+  return lines.length > 0 ? [contract, ...lines].join("\n") : "";
 }
 
 /**

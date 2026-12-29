@@ -229,34 +229,34 @@ Variáveis de ambiente relacionadas:
 docker compose up -d --scale redis=0
 ```
 
-## Compose de produção
+## Composição de produção
 
-Para executar um snapshot isolado de produção junto com o ambiente de desenvolvimento, use `docker-compose.prod.yml`.
+Para um snapshot de produção isolado em execução junto com dev, use `docker-compose.prod.yml`.
 
-| Detalhe                     | Valor                                                                                           |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| Arquivo                     | `docker-compose.prod.yml`                                                                       |
-| Porta padrão do dashboard   | `PROD_DASHBOARD_PORT=20130` (mapeada para a porta interna `${DASHBOARD_PORT:-20128}`)           |
-| Porta padrão da API         | `PROD_API_PORT=20131`                                                                           |
-| Imagem                      | `omniroute:prod` (compilada a partir do alvo `runner-cli`)                                      |
-| Contêiner do Redis          | `omniroute-redis-prod` (`redis:8.6.2`, volume dedicado `redis-prod-data`)                       |
-| Volume de dados             | `omniroute-prod-data` (nomeado, persistido entre recompilações)                                 |
-| Verificações de integridade | `node healthcheck.mjs` + `redis-cli ping`, com `depends_on` condicionado à integridade do Redis |
+| Detalhe                | Valor                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Arquivo                | `docker-compose.prod.yml`                                                           |
+| Porta padrão do painel | `PROD_DASHBOARD_PORT=20130` (mapeado para `${DASHBOARD_PORT:-20128}` interno)       |
+| Porta API padrão       | `PROD_API_PORT=20131`                                                               |
+| Imagem                 | `omniroute:prod` (construído a partir do destino `runner-cli` )                     |
+| contêiner Redis        | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` dedicado)           |
+| Volume de dados        | `omniroute-prod-data` (nomeado, persistido em reconstruções)                        |
+| Verificações de saúde  | `node healthcheck.mjs` + `redis-cli ping`, com `depends_on` restrito à Redis health |
 
 Como usar:
 
 ```bash
-# Compilar e iniciar a stack de produção
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Acompanhar os logs em tempo real
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Encerrar (manter os volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-A stack de produção é executada em paralelo com o Compose de desenvolvimento (com nomes de contêineres, portas e volumes diferentes), permitindo que você continue iterando localmente enquanto a produção permanece em execução.
+A pilha prod é executada em paralelo com o dev compose (diferentes nomes de contêineres, portas e volumes), para que você possa continuar iterando localmente enquanto a produção permanece ativa.
 
 ## Estágios do Dockerfile
 
@@ -317,6 +317,8 @@ Comportamento da memória em Docker:
 - O processo real do servidor é iniciado pelo inicializador independente, que lê `OMNIROUTE_MEMORY_MB` e anexa `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
 - O nó usa o último valor `--max-old-space-size` repetido, portanto, definir `OMNIROUTE_MEMORY_MB` controla o limite efetivo de heap Docker.
 - Como a imagem sempre o define, o substituto calibrado pela RAM do próprio inicializador nunca se aplica em Docker. Aumente-o explicitamente para a carga de trabalho (tabela abaixo). `2048` ainda é muito pequeno para o agente de codificação `/v1/responses`.
+
+<a id="runtime-ram-for-coding-agents"></a>
 
 ### Tempo de execução RAM para agentes de codificação
 
@@ -459,14 +461,16 @@ Os painéis de túneis de endpoint (Cloudflare, Tailscale, ngrok) podem ser exib
 
 ## Tags de imagem
 
-| Imagem                       | Marcação | Tamanho  | Descrição                                               |
-| ---------------------------- | -------- | -------- | ------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | 250 MB ~ | Mais alto** publicado** SemVer estável (não git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | 250 MB ~ | Fixe esta classe de tag para GitOps                     |
+| Imagem                       | Marcação | Tamanho             | Descrição                                               |
+| ---------------------------- | -------- | ------------------- | ------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB compactado | Mais alto** publicado** SemVer estável (não git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB compactado | Fixe esta classe de tag para GitOps                     |
 
 As mesmas imagens são publicadas em três repositórios, com os mesmos resumos por arquitetura: `cheaperinference/omniroute` (Docker Hub, a organização Cheaper Inference, de 3.8.53 em diante), `ghcr.io/cheaper-inference/omniroute` e o legado `diegosouzapw/omniroute`, que mantém seu histórico de pull e ainda recebe todos os lançamentos. As implantações `diegosouzapw/omniroute` existentes continuam sendo atualizadas; mudar o nome da imagem é opcional. O canal de pré-lançamento `:next` / `:next-web` abaixo é publicado apenas para `diegosouzapw/omniroute` e GHCR.
 
 Manifesto multiplataforma: `linux/amd64` + `linux/arm64` nativo (Apple Silicon, AWS Graviton, Raspberry Pi). Docker seleciona a arquitetura correspondente automaticamente; passe `--platform linux/amd64` se precisar forçar a emulação AMD64 em hosts ARM.
+
+<a id="release-channels"></a>
 
 ### Canais de lançamento
 

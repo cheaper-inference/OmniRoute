@@ -147,6 +147,17 @@ describe("ModalityBridgeVideoTab", () => {
     return element;
   }
 
+  it("puts every switch at the end of its row, like the other settings pages", async () => {
+    const element = await render();
+    const rows = [...element.querySelectorAll("label[data-slot=switch]")];
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.getAttribute("data-side")).toBe("right");
+      // `side` alone leaves the switch beside the text: the row has to span the card.
+      expect(row.classList.contains("w-full")).toBe(true);
+    }
+  });
+
   it("shows ready runtime versions, video stats, and only vision-capable models", async () => {
     const element = await render();
     await waitFor(() => element.textContent?.includes("6.1.1") ?? false, "runtime status");

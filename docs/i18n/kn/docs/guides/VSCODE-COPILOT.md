@@ -12,7 +12,7 @@
 | **ಸ್ಥಾಪಿಸಿ ( VSX ತೆರೆಯಿರಿ)** | [ಓಪನ್ VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ಹೊಂದಾಣಿಕೆಯ ಭಾಷೆ-ಮಾದರಿ ಪೂರೈಕೆದಾರ ಮತ್ತು ಚಾಟ್ APIs ಅಗತ್ಯವಿದೆ |
 | **ಮೂಲ / ಸಮಸ್ಯೆಗಳು**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                              |
 | **ಅಗತ್ಯವಿದೆ**                | VS ಕೋಡ್ 1.104 + (1.122 + GitHub ಸೈನ್-ಇನ್ ಅಥವಾ Copilot ಯೋಜನೆ ಇಲ್ಲದೆ ಅದನ್ನು ಬಳಸಲು)                                                |
-| **ಪ್ರಸ್ತುತ ಬಿಡುಗಡೆ**         | ಎರಡೂ ಮಳಿಗೆಗಳಲ್ಲಿOmniCopilot v1.5.3 (2026-11-29 ಬಿಡುಗಡೆಯಾಗಿದೆ)                                                                   |
+| **ಪ್ರಸ್ತುತ ಬಿಡುಗಡೆ**         | ಎರಡೂ ಮಳಿಗೆಗಳಲ್ಲಿOmniCopilot v1.5.5 (2026-12-13 ಬಿಡುಗಡೆಯಾಗಿದೆ)                                                                   |
 
 ಸ್ನ್ಯಾಪ್ಶಾಟ್ ಅನ್ನು ಆನ್ ಮಾಡಿ** 2026-12-02 (13:25 UTC)** , ಪ್ರಸ್ತುತ ಬಿಡುಗಡೆ:** 54,469 ಮಾರುಕಟ್ಟೆ ಸ್ಥಾಪನೆಗಳು** ಮತ್ತು** 23,856 VSX ಡೌನ್ಲೋಡ್ಗಳನ್ನು ತೆರೆಯಿರಿ** . ಇವು ವಿಭಿನ್ನ ಸ್ಟೋರ್ ಮೆಟ್ರಿಕ್ಗಳಾಗಿವೆ, ಸಂಯೋಜಿತ ಬಳಕೆದಾರರ ಎಣಿಕೆ ಅಲ್ಲ. ಮೂಲಗಳು: [ಮಾರುಕಟ್ಟೆ](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ಮತ್ತು [ಓಪನ್ VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

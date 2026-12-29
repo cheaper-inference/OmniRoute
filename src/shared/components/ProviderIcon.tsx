@@ -94,6 +94,7 @@ const KNOWN_SVGS = new Set([
   "baidu",
   "bailian",
   "baseten",
+  "bharatcode",
   "bluesminds",
   "bytez",
   "cerebras",
@@ -302,7 +303,6 @@ const GENERIC_PROVIDER_IDS = new Set([
   "linkup-search",
   "llamafile",
   "llamagate",
-  "logfare",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -358,6 +358,8 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
 };
 
 const PROVIDER_ICON_ALIASES: Record<string, string> = {
+  // Legacy id for Ultra connections that predate the Hermes rename.
+  "google-ai-ultra": "gemini",
   "opencode-go": "opencode",
   "opencode-zen": "opencode",
   "opencode-server": "opencode",

@@ -143,6 +143,35 @@ test("fetchKiroAvailableModels does not invent a context window when tokenLimits
   for (const model of declared) assert.equal(model.contextLength, 200000);
 });
 
+test("discovery keeps numeric token strings from the first matching catalog entry", async () => {
+  const result = await fetchKiroAvailableModels({
+    accessToken: "tok",
+    providerSpecificData: {},
+    fallbackModels: FALLBACK,
+    fetchImpl: async () =>
+      jsonResponse({
+        availableModels: [
+          {
+            id: "claude-sonnet-4.6",
+            tokenLimits: { maxInputTokens: "-1", maxOutputTokens: "4096" },
+          },
+          {
+            id: "claude-sonnet-4.6",
+            tokenLimits: { maxInputTokens: 200000, maxOutputTokens: 8192 },
+          },
+        ],
+      }),
+  });
+
+  const variants = result.models.filter((model) => model.upstreamModelId === "claude-sonnet-4.6");
+  assert.ok(variants.length > 0);
+  assert.equal(new Set(variants.map((model) => model.id)).size, variants.length);
+  for (const model of variants) {
+    assert.equal("contextLength" in model, false);
+    assert.equal(model.outputTokenLimit, 4096);
+  }
+});
+
 test("fetchKiroAvailableModels preserves the upstream output-token limit", async () => {
   const fetchImpl = (async () =>
     jsonResponse({

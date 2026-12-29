@@ -14,10 +14,10 @@ metadata is marked accordingly so tool-required combo routing will avoid it.
 > through Devin CLI `3000.2.17` and model `swe-1-7-lightning`; that final live run proved
 > client-owned `Read`, `Edit`, and `Bash` turns, successful `npm test` results, project command
 > and skill discovery, Devin-only routing, and zero Claude egress. The pins were then raised
-> to `2.1.258` and later to `2.1.337` with Devin CLI `3000.16.16` and Node `26.15.0`. Earlier
+> to `2.1.258` and later to `2.1.337` with Devin CLI `3000.16.16` and Node `26.15.1`. Earlier
 > local validation on the pinned base image (linux/arm64) covered the tool-install layers, the
 > Devin archive checksum, `claude --version` / `devin --version`, and `compose config`;
-> validation on Node `26.15.0` is still pending. The offline mock scenario and the live
+> validation on Node `26.15.1` is still pending. The offline mock scenario and the live
 > three-scenario suite have not been re-run since `2.1.220`. Re-run them (see "Updating pinned
 > tools") before relying on the bridge with these pins.
 

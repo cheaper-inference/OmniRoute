@@ -10,6 +10,7 @@ import {
   getNoCacheTokens,
   getPromptCacheCreationTokensOrNull,
   getPromptCacheReadTokensOrNull,
+  getReasoningTokensOrNull,
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
 import { positiveReportedTotal } from "./reportedCounter.ts";
@@ -339,11 +340,12 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
     usage.prompt_tokens !== undefined &&
     usage.prompt_tokens_details?.cache_creation_in_prompt === true
   ) {
+    const cacheRead = getPromptCacheReadTokensOrNull(usage);
+    if (cacheRead === null) delete convertedUsage.cache_read_input_tokens;
+    else convertedUsage.cache_read_input_tokens = cacheRead;
     convertedUsage.input_tokens = Math.max(
       0,
-      usage.prompt_tokens -
-        (getPromptCacheReadTokensOrNull(usage) ?? 0) -
-        (getPromptCacheCreationTokensOrNull(usage) ?? 0)
+      usage.prompt_tokens - (cacheRead ?? 0) - (getPromptCacheCreationTokensOrNull(usage) ?? 0)
     );
   }
   // Helper to pick only defined fields from usage
@@ -633,6 +635,31 @@ function plausibleReportedInput(input: number, basis: RequestUsageBasis): boolea
   return bytes === null || bytes === 0;
 }
 
+function clearCacheCountsAfterInputRepair(
+  result: UsageLike & { usage_evidence: UsageEvidence }
+): void {
+  for (const key of [
+    "cached_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "cache_created_input_tokens",
+    "cache_write_tokens",
+    "cachedContentTokenCount",
+  ]) {
+    if (result[key] !== 0) delete result[key];
+  }
+  delete result.cache_creation;
+  delete result.cache_creation_tier_status;
+  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
+  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
+  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
+  // A preserved placeholder zero still needs measured cache-read evidence.
+  if (result.usage_evidence.cacheRead.source !== "unknown") {
+    result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
+  }
+  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+}
+
 /**
  * Replace only physically implausible provider input/cache usage with the local
  * request estimate. Valid usage is returned by reference and remains untouched.
@@ -657,23 +684,7 @@ export function sanitizeProviderUsageForRequest(
     usage_evidence: deriveUsageEvidence(usage),
   };
   result.usage_evidence.input = { source: "estimated", method: "request_body_heuristic" };
-  for (const key of [
-    "cached_tokens",
-    "cache_read_input_tokens",
-    "cache_creation_input_tokens",
-    "cache_created_input_tokens",
-    "cache_write_tokens",
-    "cachedContentTokenCount",
-  ]) {
-    if (result[key] !== 0) delete result[key];
-  }
-  delete result.cache_creation;
-  delete result.cache_creation_tier_status;
-  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
-  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
-  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
-  result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
-  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+  clearCacheCountsAfterInputRepair(result);
 
   if (format === FORMATS.CLAUDE) {
     result.input_tokens = estimatedInput;
@@ -738,12 +749,14 @@ export function sanitizeUsagePayloadForRequest(
     // message_delta is output-only by spec. #10705 0-input repair would
     // overwrite a valid message_start input count with an estimate.
     const delta = payload.usage;
-    const deltaInput =
-      tokenNumber(delta.input_tokens) +
-      tokenNumber(delta.cache_read_input_tokens) +
-      tokenNumber(delta.cache_creation_input_tokens);
-    if (deltaInput === 0) return false;
-    return replaceUsage(payload, "usage", FORMATS.CLAUDE);
+    const cleaned = withoutInvalidCacheCounters(delta);
+    const sanitized =
+      getReportedInputTokens(cleaned, FORMATS.CLAUDE) === 0
+        ? cleaned
+        : (sanitizeProviderUsageForRequest(cleaned, body, FORMATS.CLAUDE, basis) ?? cleaned);
+    if (sanitized === delta) return false;
+    payload.usage = sanitized;
+    return true;
   }
   if (payload.response?.usage) {
     return replaceUsage(payload.response, "usage", FORMATS.OPENAI_RESPONSES);
@@ -1079,7 +1092,8 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
             : cachedTokens > 0
               ? "hit"
               : "miss",
-        reasoning_tokens: thoughts,
+        // Gemini omits the counter when it has none to report: keep it unreported, not zero.
+        ...(usageMeta.thoughtsTokenCount == null ? {} : { reasoning_tokens: thoughts }),
       })
     );
   }
@@ -1158,6 +1172,18 @@ export function estimateUsage(
   targetFormat: string = FORMATS.OPENAI
 ) {
   return formatUsage(estimateInputTokens(body), estimateOutputTokens(contentLength), targetFormat);
+}
+
+/**
+ * Token details of a routing event. Each value is null when the provider does not report it,
+ * so a missing counter is never exported as zero.
+ */
+export function routingUsageDetails(usage: unknown) {
+  return {
+    cacheReadTokens: getPromptCacheReadTokensOrNull(usage),
+    cacheWriteTokens: getPromptCacheCreationTokensOrNull(usage),
+    reasoningTokens: getReasoningTokensOrNull(usage),
+  };
 }
 
 /**

@@ -32,13 +32,12 @@ Monitoring     ← REORGANIZED (Group B, plan 16)
 
 Path prefix: `/dashboard/costs/`
 
-| Item          | URL                                  | Description                                      |
-| ------------- | ------------------------------------ | ------------------------------------------------ |
-| Overview      | `/dashboard/costs`                   | Aggregated cost dashboard (moved from Analytics) |
-| Pricing       | `/dashboard/costs/pricing`           | Per-model pricing table                          |
-| Budget        | `/dashboard/costs/budget`            | Budget thresholds + alerts                       |
-| Quota Sharing | `/dashboard/costs/quota-share`       | Quota Share pools + usage                        |
-| Plan Config   | `/dashboard/costs/quota-share/plans` | Per-provider plan overrides                      |
+| Item          | URL                            | Description                                      |
+| ------------- | ------------------------------ | ------------------------------------------------ |
+| Overview      | `/dashboard/costs`             | Aggregated cost dashboard (moved from Analytics) |
+| Pricing       | `/dashboard/costs/pricing`     | Per-model pricing table                          |
+| Budget        | `/dashboard/costs/budget`      | Budget thresholds + alerts                       |
+| Quota Sharing | `/dashboard/costs/quota-share` | Quota Share pools, plan limits and usage         |
 
 **Rationale**: Pricing, Budget, and Quota Sharing were previously under
 `Monitoring > Costs Parameters`. Moving them to a dedicated top-level section
@@ -95,17 +94,16 @@ These two are now distinct:
 Defined in `src/lib/audit/highLevelActions.ts`. Controls which events appear in
 the Activity feed. The allowlist includes:
 
-- Provider add/remove/test events
-- Combo create/update/delete
-- API key lifecycle (create, revoke, rotate)
-- Budget threshold reached
-- Auth login/logout
-- Cloud agent session creation
-- MCP tool registration
-- Webhook create/delete
-- Quota pool/plan changes (`quota.*` actions, Group B)
-- Platform events (update, deploy)
-- Skill install/remove
+- Provider credentials created, applied, updated, revoked, imported or exported, and blocked SSRF attempts
+- API keys created, regenerated, deleted, banned, unbanned, activated or deactivated, and scope changes
+- Combos that lost or still use a model that left the provider catalog, found by the model sync.
+  Creating, editing and deleting a combo records no event
+- Password sign-ins, most failed attempts and logout. The `auth.passkey.*`, `auth.mfa.*` and
+  `cli.connect.*` events are only in the Audit Log
+- Settings updates, including the ones that failed
+- Webhook create/update/delete
+- Quota pool, plan and store changes (`quota.*` actions, Group B)
+- Sync tokens created or revoked, and reveals of a service API key
 
 Events not in this list appear only in the Audit Log.
 

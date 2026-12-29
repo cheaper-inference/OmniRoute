@@ -1463,3 +1463,14 @@ test("Firefly text generation retains the existing best-effort reference cap", a
   assert.equal(result.success, true, JSON.stringify(result));
   assert.equal(uploads, 1);
 });
+
+test("normalizeAdobeAspectRatio keeps short ratios distinct from pixel thresholds", () => {
+  assert.equal(normalizeAdobeAspectRatio(" 99X66 "), "99:66");
+  assert.equal(normalizeAdobeAspectRatio("150X100"), "4:3");
+  assert.equal(normalizeAdobeAspectRatio("151x100"), "16:9");
+  assert.equal(normalizeAdobeAspectRatio("100x150"), "3:4");
+  assert.equal(normalizeAdobeAspectRatio("100x151"), "9:16");
+  assert.equal(normalizeAdobeAspectRatio("100x93"), "1:1");
+  assert.equal(normalizeAdobeAspectRatio("100x92"), "4:3");
+  assert.equal(normalizeAdobeAspectRatio("100x0", "custom"), "custom");
+});

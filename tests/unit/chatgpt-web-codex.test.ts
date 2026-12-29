@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import {
@@ -142,8 +144,10 @@ test("#12024 Docker browser find pattern matches both chrome-linux and chrome-li
   const matcher = new RegExp(
     `^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`
   );
-  // playwright:v1.65.2-resolute ships Chrome for Testing, which extracts to chrome-linux64/.
+  // playwright:v1.66.1-resolute ships Chrome for Testing, which extracts to chrome-linux64/.
   assert.match("/ms-playwright/chromium-1234/chrome-linux64/chrome", matcher);
+  // Its linux/arm64 image extracts the same build to chrome-linux-arm64/.
+  assert.match("/ms-playwright/chromium-1234/chrome-linux-arm64/chrome", matcher);
   // Older images keep the legacy chrome-linux/ directory.
   assert.match("/ms-playwright/chromium-1234/chrome-linux/chrome", matcher);
   // The separate headless-shell build ships a different binary name and must not be picked up.
@@ -198,6 +202,17 @@ test("loads the TypeScript MCP entrypoint through the Node 26-compatible tsx imp
   assert.ok(entry?.endsWith(".ts"));
   const module = await loadChatGptWebCodexMcpModule(entry, process.cwd());
   assert.equal(typeof module.runChatGptMcpServer, "function");
+});
+
+test("reports an MCP startup failure in English on stderr and exits 1", () => {
+  const script = fileURLToPath(new URL("../../bin/chatgpt-web-codex-mcp.mjs", import.meta.url));
+  // No --broker-socket: startup fails before any entrypoint is resolved or loaded.
+  const result = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.equal(
+    result.stderr.trim(),
+    "ChatGPT Web (Codex) MCP failed to start: --broker-socket is required"
+  );
 });
 
 test("plain-text composer insertion establishes a caret when focus has no selection", () => {
@@ -623,7 +638,10 @@ function testTunnelConfig(runtimeKey: string) {
   };
 }
 
-test("a valid saved tunnel configuration starts the client and reaches ready", async () => {
+test("a valid saved tunnel configuration starts the client and reaches ready", async (t) => {
+  // Simulated clock: the 100 ms startup timer and readiness deadline only move when the test
+  // ticks, so a busy runner cannot time the startup out before the mocked client exits.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const child = mockTunnelChild();
   let statusCalls = 0;
   const started = ensureTunnelRuntimeReady(testTunnelConfig("test-valid-runtime-key"), 100, {
@@ -655,7 +673,10 @@ test("a valid saved tunnel configuration starts the client and reaches ready", a
   assert.equal(statusCalls, 2);
 });
 
-test("rotating a runtime key cannot reuse the readiness result for the previous key", async () => {
+test("rotating a runtime key cannot reuse the readiness result for the previous key", async (t) => {
+  // Simulated clock, as in the ready test above: the 100 ms startup timer cannot beat the
+  // mocked client's exit on a busy runner.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   let startCalls = 0;
   const dependencies = {
     start: async () => {
@@ -692,7 +713,10 @@ test("a missing runtime key fails before tunnel-client startup with an actionabl
   assert.equal(startCalls, 0);
 });
 
-test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async () => {
+test("failed tunnel-client startup returns a useful cause without echoing the runtime key", async (t) => {
+  // Simulated clock, as in the ready test above: the 100 ms startup timer cannot beat the
+  // mocked client's failed exit on a busy runner.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const runtimeKey = "private-runtime-key-for-test";
   const child = mockTunnelChild();
   const started = ensureTunnelRuntimeReady(testTunnelConfig(runtimeKey), 100, {

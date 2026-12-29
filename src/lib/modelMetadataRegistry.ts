@@ -9,6 +9,7 @@ import {
   getResolvedModelContextOverride,
   isNonChatCatalogSurface,
 } from "@/lib/modelCapabilities";
+import { getSyncedCatalogModelPricing, pricingKeysOf } from "@/lib/db/models/syncedCatalogPricing";
 import { getModelCapabilityOverride } from "@/lib/db/modelCapabilityOverrides";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import {
@@ -53,6 +54,9 @@ export interface CatalogEnrichmentSnapshot {
   /** #9147: build-local bulk load of synced capabilities + token/context overrides
    * so per-entry enrichment never hits SQLite again (see catalogResponse.ts). */
   capabilityResolutionSnapshot?: ModelCapabilityResolutionSnapshot | null;
+  /** Providers with an active connection whose transport relays text alone
+   * (Mistral Vibe over ACP): no image part and no tool reaches the model. */
+  textOnlyTransportProviders?: ReadonlySet<string> | null;
 }
 
 interface CatalogDiagnosticsOptions {
@@ -410,12 +414,12 @@ function resolveCatalogPricing(
   if (!provider || !model) return null;
   const base = resolveBaseCatalogPricing(provider, model, snapshot);
   // #15528: user overrides win per-field over models.dev / LiteLLM / defaults.
-  const user = lookupUserCatalogPricing(
-    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized(),
-    provider,
-    model,
-    findInsensitive
-  );
+  const userPricing =
+    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized();
+  let user: Record<string, number> | null = null;
+  for (const key of pricingKeysOf(provider)) {
+    user ??= lookupUserCatalogPricing(userPricing, key, model, findInsensitive);
+  }
   return user ? { ...(base || {}), ...user } : base;
 }
 
@@ -457,7 +461,15 @@ function resolveBaseCatalogPricing(
   model: string,
   snapshot?: CatalogEnrichmentSnapshot
 ): Record<string, number> | null {
-  // Prefer models.dev synced pricing when present; fall back to hardcoded defaults.
+  // The provider's own published price first, as in db/settings/pricing.ts::getPricing().
+  try {
+    const published = getSyncedCatalogModelPricing(provider, model);
+    if (published) return { ...published };
+  } catch {
+    // pricing lookup must never break catalog assembly
+  }
+
+  // Then models.dev synced pricing when present; fall back to hardcoded defaults.
   try {
     const modelsDev = (
       snapshot ? snapshot.modelsDevPricing || {} : getModelsDevPricing()
@@ -509,6 +521,15 @@ function capCommandCodeCatalogOutput(
       : COMMAND_CODE_MAX_OUTPUT_TOKENS;
 }
 
+/** True when an active connection of one of the providers relays text alone. */
+function relaysTextOnly(
+  snapshot: CatalogEnrichmentSnapshot | undefined,
+  ...providers: Array<string | null | undefined>
+): boolean {
+  const textOnly = snapshot?.textOnlyTransportProviders;
+  return Boolean(textOnly && providers.some((provider) => provider && textOnly.has(provider)));
+}
+
 /** Expose normalized capability and input-modality metadata to model-list clients. */
 export function enrichCatalogModelEntry<T extends JsonRecord>(
   entry: T,
@@ -550,6 +571,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   // matched the chat spec. An image row keeps none of the chat-derived capabilities or limits.
   const imageSurface = entry.type === "image";
   const capabilitySnapshot = snapshot?.capabilityResolutionSnapshot ?? null;
+  const textOnlyTransport = relaysTextOnly(snapshot, metadata.provider, provider);
   const persistedContextWindow = getResolvedModelContextOverride(
     { provider, model },
     capabilitySnapshot
@@ -595,16 +617,13 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
       : {}),
     // #8016: never invent chat tool/reasoning defaults onto specialty surfaces.
     // Only copy boolean true when authoritative metadata says so; specialty rows
-    // default to false instead of optimistic chat heuristics.
+    // default to false instead of optimistic chat heuristics. `toolCalling` and `reasoning`
+    // fall back to those heuristics, so a specialty row reads the nullable source fields.
     tool_calling: specialtySurface
-      ? metadata.capabilities.supportsTools === true || metadata.capabilities.toolCalling === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsTools === true
       : metadata.capabilities.toolCalling,
     reasoning: specialtySurface
-      ? metadata.capabilities.supportsThinking === true || metadata.capabilities.reasoning === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsThinking === true
       : metadata.capabilities.reasoning,
     // #6241: surface thinking support + the canonical effort tiers so the frontend can
     // render the effort/thinking toggles. `thinking` is kept for back-compat; `supportsThinking`
@@ -643,9 +662,11 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
             metadata.modalities.input.includes("pdf") || metadata.modalities.input.includes("file"),
         }
       : {}),
+    // The connection's transport hands the model text alone, whatever the model accepts.
+    ...(textOnlyTransport ? { vision: false, tool_calling: false } : {}),
   };
 
-  if (isTextOnlyChatTransport(metadata.provider)) {
+  if (textOnlyTransport || isTextOnlyChatTransport(metadata.provider)) {
     // Correct stale/synced image declarations as well as the capability flag.
     nextEntry.input_modalities = ["text"];
     nextEntry.output_modalities = ["text"];
@@ -660,6 +681,13 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
 
   if (!Array.isArray(entry.output_modalities) && metadata.modalities.output.length > 0) {
     nextEntry.output_modalities = metadata.modalities.output;
+  }
+
+  // An effort variant of a synced-only model (`gpt-reserve-high`) resolves no metadata of its
+  // own. Its inherited vision flag still says what it accepts.
+  if (!specialtySurface && (nextEntry.capabilities as JsonRecord).vision === true) {
+    nextEntry.input_modalities ??= ["text", "image"];
+    nextEntry.output_modalities ??= ["text"];
   }
 
   if (

@@ -226,7 +226,7 @@ export default function ProxyRegistryManager({
       username: "",
       password: "",
       region: item.region || "",
-      notes: item.notes || "",
+      notes: item.relayInfo?.isRelay ? (item.relayInfo.userNotes ?? "") : item.notes || "",
       status: item.status || "active",
       family: item.family || "auto",
     });

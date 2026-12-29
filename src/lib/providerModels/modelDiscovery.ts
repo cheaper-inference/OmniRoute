@@ -1,3 +1,4 @@
+import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
 import { declaredInputModalities } from "./inputModalities";
@@ -12,6 +13,11 @@ import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModel
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
+import { usesCatalogPricing } from "@/lib/db/models/syncedCatalogPricing";
+import {
+  readStoredCatalogPricing,
+  readUsdPerTokenPricing,
+} from "@/shared/utils/catalogModelPricing";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
@@ -478,6 +484,34 @@ const KNOWN_EMBEDDING_DIMENSIONS: Record<string, number> = {
   embeddinggemma: 768,
 };
 
+const KNOWN_EMBEDDING_DIMENSION_ENTRIES = Object.entries(KNOWN_EMBEDDING_DIMENSIONS).sort(
+  ([a], [b]) => b.length - a.length
+);
+
+/**
+ * Infer vector dimensions for well-known embedding model families, matching both
+ * exact IDs (`embeddinggemma`) and versioned/tagged variants (`embeddinggemma-2`,
+ * `embeddinggemma:latest`, `embeddinggemma-2-F16.gguf`) (#21185).
+ */
+export function inferKnownEmbeddingDimensions(modelId: string): number | undefined {
+  if (typeof modelId !== "string") return undefined;
+  const leaf = modelId.trim().toLowerCase().split("/").pop() || "";
+  if (!leaf) return undefined;
+  const exact = KNOWN_EMBEDDING_DIMENSIONS[leaf];
+  if (exact !== undefined) return exact;
+  for (const [key, dims] of KNOWN_EMBEDDING_DIMENSION_ENTRIES) {
+    if (
+      leaf.startsWith(`${key}-`) ||
+      leaf.startsWith(`${key}:`) ||
+      leaf.startsWith(`${key}_`) ||
+      leaf.startsWith(`${key}.`)
+    ) {
+      return dims;
+    }
+  }
+  return undefined;
+}
+
 export function detectModelModality(
   record: JsonRecord,
   providerId?: string
@@ -561,7 +595,7 @@ export function detectModelModality(
     record.embedding_dimension,
     record.embedding_dimensions,
     registryModel?.dimensions,
-    KNOWN_EMBEDDING_DIMENSIONS[modelLeaf]
+    inferKnownEmbeddingDimensions(modelLeaf)
   );
 
   const supportedInputTypes: string[] = Array.isArray(record.supportedInputTypes)
@@ -777,11 +811,15 @@ export function normalizeDiscoveredModels(
         typeof record.tier === "string" &&
         record.tier.trim().toLowerCase() === "paid");
     const isFree = !explicitlyPaid && hasPayloadFreeEvidence({ ...record, id });
+    const catalogPricing = usesCatalogPricing(providerId)
+      ? (readUsdPerTokenPricing(record.pricing) ?? readStoredCatalogPricing(record.catalogPricing))
+      : undefined;
 
     deduped.set(id, {
       id,
       name,
       source: "imported",
+      ...(providerId === "codex" ? readAstraMetadata(id, record) : {}),
       ...(record.visibility === "hide" || record.visibility === "list"
         ? { visibility: record.visibility }
         : {}),
@@ -803,6 +841,12 @@ export function normalizeDiscoveredModels(
       ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
       ...(supportedThinkingEfforts !== undefined ? { supportedThinkingEfforts } : {}),
       ...(defaultThinkingEffort !== undefined ? { defaultThinkingEffort } : {}),
+      // Cursor AvailableModels: which parameter id carries the effort control.
+      ...(record.effortParameterId === "effort" ||
+      record.effortParameterId === "reasoning" ||
+      record.effortParameterId === "reasoning_effort"
+        ? { effortParameterId: record.effortParameterId }
+        : {}),
       ...(typeof inputTokenLimit === "number" ? { inputTokenLimit } : {}),
       ...(preserveContextWindow && typeof contextWindow === "number" ? { contextWindow } : {}),
       ...(typeof outputTokenLimit === "number" ? { outputTokenLimit } : {}),
@@ -824,10 +868,12 @@ export function normalizeDiscoveredModels(
         : providerId === "mistral" && typeof caps.function_calling === "boolean"
           ? { supportsTools: caps.function_calling }
           : {}),
+      ...(providerId === "codex" && record.supportsAudio === true ? { supportsAudio: true } : {}),
       ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
       ...(explicitlyPaid ? { isFree: false } : isFree ? { isFree: true } : {}),
+      ...(catalogPricing ? { catalogPricing } : {}),
       ...(supportsVision !== undefined ? { supportsVision } : {}),
       ...(typeof modality.dimensions === "number" && modality.dimensions > 0
         ? { dimensions: modality.dimensions }
@@ -852,20 +898,25 @@ export async function getCachedDiscoveredModels(
     : models;
 }
 
-export function prepareDiscoveredModels(providerId: string, models: unknown) {
+/** `baseUrl` is the connection's own `providerSpecificData.baseUrl`, when it has one. */
+export function prepareDiscoveredModels(providerId: string, models: unknown, baseUrl?: unknown) {
   // #11088 (option 1): the synced store is endpoint-agnostic. Images/embeddings
   // models must persist so per-connection endpoint routing (#11088) and the
   // /v1/models catalog can see them. Chat selectability is applied at read time
   // (auto-pool expansion, chat projections), not at write time.
-  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId));
+  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId), {
+    includeDeprecated: true,
+    baseUrl,
+  });
 }
 
 export async function persistDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
@@ -878,9 +929,10 @@ export async function persistDiscoveredModels(
 export async function persistNonEmptyDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   if (normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
