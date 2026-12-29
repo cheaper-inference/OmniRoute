@@ -87,21 +87,25 @@ async function createHiddenCheck(): Promise<HiddenCheck> {
   };
 }
 
+function isModelList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function endpointsInCombo(combo: ComboLike): string[] {
   const endpoints = ["chat"];
   if (!isRecord(combo.routes)) return endpoints;
   for (const endpoint of NON_CHAT_ENDPOINTS) {
     const route = combo.routes[endpoint];
-    if (isRecord(route) && Array.isArray(route.models)) endpoints.push(endpoint);
+    if (isRecord(route) && isModelList(route.models)) endpoints.push(endpoint);
   }
   return endpoints;
 }
 
-function stepsFor(combo: ComboLike, endpoint: string): unknown[] {
-  if (endpoint === "chat") return Array.isArray(combo.models) ? combo.models : [];
+function stepsFor(combo: ComboLike, endpoint: string): readonly unknown[] {
+  if (endpoint === "chat") return isModelList(combo.models) ? combo.models : [];
   if (!isRecord(combo.routes)) return [];
   const route = combo.routes[endpoint];
-  return isRecord(route) && Array.isArray(route.models) ? route.models : [];
+  return isRecord(route) && isModelList(route.models) ? route.models : [];
 }
 
 function hiddenRefForStep(
@@ -204,7 +208,7 @@ export async function withHiddenComboMembers<T extends { id?: unknown }>(
   let grouped = new Map<string, HiddenComboMember[]>();
   try {
     grouped = groupHiddenMembers(await findHiddenComboMemberRefs(combos));
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn("Error flagging hidden combo members:", error);
   }
   return combos.map((combo) => ({

@@ -236,7 +236,9 @@ function toSpan(event: RoutingEventLike): OtelSpan {
   const endNs = startNs + BigInt(Math.max(0, event.latencyMs || 0)) * 1_000_000n;
   const attributes = [
     attr("gen_ai.provider.name", event.provider),
-    attr("gen_ai.request.model", event.model),
+    // Same attribute names as the call-log exporter (src/lib/logExport/destinations/otlpHttp.ts).
+    attr("gen_ai.request.model", event.requestedModel || event.model),
+    attr("gen_ai.response.model", event.model),
     attr("gen_ai.operation.name", "chat"),
     attr("gen_ai.system", event.strategy || "direct"),
     attr("gen_ai.usage.input_tokens", event.inputTokens ?? 0),
@@ -253,6 +255,14 @@ function toSpan(event: RoutingEventLike): OtelSpan {
     attr("gen_ai.client.token.usage.output_tokens", event.outputTokens ?? 0),
   ];
   if (event.connectionId) attributes.push(attr("omniroute.connection_id", event.connectionId));
+
+  const optional: Array<[string, string | number | null | undefined]> = [
+    ["gen_ai.usage.cache_read.input_tokens", event.cacheReadTokens],
+    ["gen_ai.usage.cache_creation.input_tokens", event.cacheWriteTokens],
+    ["gen_ai.usage.reasoning.output_tokens", event.reasoningTokens],
+    ["omniroute.combo.name", event.comboName],
+  ];
+  for (const [key, value] of optional) if (value != null) attributes.push(attr(key, value));
 
   const costUsd = typeof event.cost === "number" && Number.isFinite(event.cost) ? event.cost : null;
   if (costUsd !== null && costUsd > 0) {

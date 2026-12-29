@@ -9755,9 +9755,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AgentBridgeBypassRow"
+                type: object
+                required: [patterns]
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
     put:
       tags: [AgentBridge]
       summary: Update user bypass patterns
@@ -9771,6 +9775,36 @@ paths:
       responses:
         "200":
           description: Patterns updated
+    delete:
+      tags: [AgentBridge]
+      summary: Remove one user bypass pattern
+      description: Removes a pattern added by the user. Default patterns stay in the list.
+      x-loopback-only: true
+      parameters:
+        - name: pattern
+          in: query
+          required: true
+          description: The exact pattern to remove.
+          schema:
+            type: string
+            example: "*.bank.*"
+      responses:
+        "200":
+          description: The remaining patterns
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, patterns]
+                properties:
+                  ok:
+                    type: boolean
+                  patterns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentBridgeBypassRow"
+        "400":
+          description: The pattern query parameter is missing
 
   /api/tools/agent-bridge/cert:
     post:
@@ -10416,7 +10450,8 @@ paths:
         Returns the full 42-entry Agent Skills catalog with optional filtering.
         Skills describe how to use OmniRoute's REST API and CLI — they are structured
         SKILL.md documentation files discoverable by external agents, MCP clients, and
-        A2A orchestrators. No authentication required.
+        A2A orchestrators.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: category
           in: query
@@ -10459,7 +10494,8 @@ paths:
       summary: Get a single agent skill
       description: |
         Returns metadata for a single agent skill by its canonical ID
-        (e.g. `omni-providers`, `cli-serve`). No authentication required.
+        (e.g. `omni-providers`, `cli-serve`).
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10490,7 +10526,7 @@ paths:
       description: |
         Returns the SKILL.md content for a skill as `text/markdown`.
         Resolution order: local filesystem `skills/{id}/SKILL.md` → GitHub raw URL (1-hour cache).
-        No authentication required.
+        Requires management authentication when dashboard login is on.
       parameters:
         - name: id
           in: path
@@ -10541,7 +10577,8 @@ paths:
       summary: Get SKILL.md coverage stats
       description: |
         Returns how many of the 22 API skills and 20 CLI skills have SKILL.md
-        files on the local filesystem vs the catalog totals. No authentication required.
+        files on the local filesystem vs the catalog totals.
+        Requires management authentication when dashboard login is on.
       responses:
         "200":
           description: Coverage stats
