@@ -1,3 +1,6 @@
+import { readDiscoveryReconciliation } from "@/lib/providerModels/discoveryReconciliation";
+import { requireRosebudLocalPeer, requireRosebudSyncAccess } from "@/lib/rosebud/authorization";
+import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -27,6 +30,7 @@ import {
 import { autoSyncCodexProfilesFromLiveCatalog } from "@/lib/cli-helper/codexProfileAutoSync";
 import { autoSyncClaudeProfilesFromLiveCatalog } from "@/lib/cli-helper/claudeProfileAutoSync";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
+import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import {
   fetchVolcPlanModels,
@@ -480,6 +484,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    if (connection.provider === "rosebud") {
+      const denied = await requireRosebudSyncAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      const catalog = await discoverRosebud(id);
+      const images = catalog.models.filter((model) => model.type === "image");
+      return NextResponse.json({
+        ok: true,
+        provider: "rosebud",
+        syncedModels: images.length,
+        availableModelsCount: catalog.models.length,
+        importedModels: images,
+      });
+    }
     logProvider = toNonEmptyString(connection.provider) || "unknown";
     channelLabel = getModelSyncChannelLabel(connection);
     releaseSync = await acquireProviderSync(logProvider);
@@ -599,7 +618,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     );
     const payloadError = getErrorMessageFromPayload(modelsData);
 
-    if (!modelsRes.ok || parseError) {
+    if (modelsRes.ok === false || parseError) {
       const responseStatus = modelsRes.ok ? 502 : modelsRes.status;
       const logError = payloadError || parseError || `HTTP ${modelsRes.status}`;
       const responseError = payloadError || parseError || "Failed to fetch models";
@@ -636,12 +655,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const modelSource = toNonEmptyString(modelsData.source)?.toLowerCase() || "unknown";
     const modelWarning = toNonEmptyString(modelsData.warning);
+    const reconciliation = readDiscoveryReconciliation(modelsData.discoveryReconciliation);
+    const diagnostics = reconciliation ? { discoveryReconciliation: reconciliation } : {};
     // The reason of the failed discovery travels with the refusal: the operator
     // sees WHY the catalog could not be synced, not only that it was not.
     const modelCause = toNonEmptyString(modelsData.error);
     const discoveryFailure = asRecord(modelsData.discoveryFailure);
     const hasDiscoveryFailure = Object.keys(discoveryFailure).length > 0;
-    if (isDegradedDiscovery(modelsData)) {
+    if (isDegradedDiscovery(modelsData, logProvider)) {
       const responseError =
         modelCause || modelWarning || "Remote model discovery failed; catalog fallback not synced";
       await saveTimedCallLog({
@@ -668,6 +689,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         {
           error: responseError,
           source: modelSource,
+          ...diagnostics,
           ...(modelWarning ? { warning: modelWarning } : {}),
           ...(hasDiscoveryFailure ? { discoveryFailure } : {}),
         },
@@ -681,7 +703,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       asRecord(modelsData.discovery).storedCatalogKept === true
         ? await getSyncedAvailableModelsForConnection(logProvider, id)
         : undefined;
-    const allFetchedModels = keptSyncedModels ?? (modelsData.models || []);
+    const listedModels = Array.isArray(modelsData.models)
+      ? modelsData.models
+          .map((model) => {
+            const record = asRecord(model);
+            const id =
+              toNonEmptyString(record.id) ||
+              toNonEmptyString(record.name) ||
+              toNonEmptyString(record.model);
+            return { ...record, id };
+          })
+          .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
+      : [];
+    const allFetchedModels = keptSyncedModels ?? listedModels;
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -706,6 +740,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         fetchedModels,
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        baseUrl: asRecord(connection.providerSpecificData).baseUrl,
         keptSyncedModels,
       })
     );
@@ -882,17 +917,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // synced list and the imported custom rows.
     const catalogBefore = [...previousSyncedAvailableModels, ...previousModels];
     const catalogAfter = [...effectiveAvailableModels, ...persistedModels];
+    const addedModelIds = modelIdsMissingFrom(catalogBefore, catalogAfter);
 
     return NextResponse.json({
       ok: true,
       provider: logProvider,
       mode,
       source: modelSource,
+      ...diagnostics,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
       // Not a refresh: discovery kept the stored catalog (see the models route).
       ...(keptSyncedModels ? { storedCatalogKept: true } : {}),
-      addedModelIds: modelIdsMissingFrom(catalogBefore, catalogAfter),
+      addedModelIds,
+      prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,
       freeFilterEmpty,

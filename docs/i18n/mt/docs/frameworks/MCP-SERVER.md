@@ -4,9 +4,9 @@
 
 ---
 
-> Server tal-Protokoll tal-Kuntest Mudell b'110 għodda madwar operazzjonijiet ta' rotta, cache, kompressjoni, memorja, ħiliet, prokura, pool, Radar, u operazzjonijiet tas-sors tal-kuntest.
+> Server tal-Protokoll tal-Kuntest Mudell b'129 għodda madwar operazzjonijiet ta' rotta, cache, kompressjoni, memorja, ħiliet, prokura, pool, Radar, u operazzjonijiet tas-sors tal-kuntest.
 >
-> Source of truth: `open-sse/mcp-server/server.ts` computes **110 unique tools** with `countUniqueMcpTools()`: 45 canonical definitions (including the six CCR lifecycle tools, the agent-skills trio, `omniroute_radar_catalog`, and `omniroute_x_search`), plus memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), and two RTK-only compression tools.
+> Sors tal-verità: `open-sse/mcp-server/server.ts` jgħodd ismijiet ta' għodda distinti `countUniqueMcpTools()`. Jingħaqad mad-definizzjonijiet kanoniċi `schemas/tools.ts` mal-memorja, ħiliet, ħiliet tal-aġenti, ħiliet GitHub, pool, gamification, plugin, Notion, Obsidian, corpus lokali, kompressjoni u moduli Rosebud. Għodda definita f'aktar minn modulu wieħed tgħodd darba. Għan-numru attwali, mexxi `npm run facts -- --key=code.mcpTools` minn checkout tas-sors.
 
 ## Installazzjoni
 
@@ -50,6 +50,8 @@ Is-server MCP jesponi tliet trasporti, kollha appoġġjati mill-istess fabbrika 
 It-trasport attiv HTTP (`sse` jew `streamable-http`) jintgħażel mill-issettjar `mcpTransport`. It-tibdil tat-trasport jagħlaq is-sessjonijiet eżistenti fuq it-trasport l-ieħor.
 
 ### Aċċess mill-bogħod (manage-scope bypass)
+
+L- [għodda tal-assi u tal-logħob Rosebud](../providers/ROSEBUD.md) jeħtieġu kredenzjali ta' ġestjoni u min iċempel lokali jew LAN. Japplikaw ukoll restrizzjonijiet fuq il-konnessjoni taċ-ċavetta API.
 
 `/api/mcp/*` huwa fil-livell LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Il-gwardja tar-rotta tirrikonoxxi loopback u sħabhom fdati tal-LAN privati. Klijenti oħra jistgħu jilħqu t-trasport meta l-bypass `/api/mcp/` konfigurat ikun attivat u jippreżentaw `Authorization: Bearer <api-key>` `mcp:connect`, `manage` jew `admin`. Sessjoni tad-dashboard awtentikata tista' wkoll tissodisfa dan il-bypass.
 
@@ -237,7 +239,7 @@ Ara [AGENT-SKILLS.md](./AGENT-SKILLS.md) għall-katalgu sħiħ u kif aġenti est
 
 ## Oqfsa Relatati (v3.8.0)
 
-L-inventarju tal-għodda MCP hawn fuq (110 għodda unika, ikkalkulat minn `countUniqueMcpTools()`) huwa intenzjonalment skopert għal operazzjonijiet routing/cache/compression/memory/skills/proxy/context-source runtime. Żewġ oqfsa maġenb jintbagħtu flimkien mas-server MCP fi v3.8.0 u huma dokumentati separatament:
+L-inventarju tal-għodda MCP hawn fuq (magħdud minn `countUniqueMcpTools()`) huwa intenzjonalment ambitu għall-operazzjonijiet runtime routing/cache/compression/memory/skills/proxy/context-source. Żewġ oqfsa maġenb jintbagħtu flimkien mas-server MCP fi v3.8.0 u huma dokumentati separatament:
 
 ### Aġenti tas-Cloud
 
@@ -424,7 +426,7 @@ MCP tool, prompt, u reġistri tar-riżorsi jistgħu jikkompressaw deskrizzjoniji
 
 Il-kompressjoni tad-deskrizzjoni tnaqqas il-metadata ta 'kull għodda;** tnaqqis tal-kardinalità tal-għodda** imur pass ieħor billi jnaqqas _kemm_ għodod jitħabbru għal kollox. Ir-reklamar ta' inqas għodod fil-manifest `tools/list` inaqqas l-ispiża tat-token għal kull talba li l-mudell tal-klijent iħallas għall-katalgu tal-għodda ("saff 5") kompressjoni. L-implimentazzjoni hija filtru pur, mingħajr stat `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), iwblat fil-linja ta 'reġistrazzjoni `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, off awtomatikament.** Il-filtru jaħdem biss meta mill-inqas waħda miż-żewġ varjabbli ambjentali tkun issettjata; bl-ebda sett, il-110 għodda kollha huma mħabbra mhux mibdula.
+**Opt-in, off awtomatikament.** Il-filtru jaħdem biss meta mill-inqas waħda miż-żewġ varjabbli ambjentali tkun issettjata; bl-ebda sett, il-129 għodda kollha huma mħabbra mhux mibdula.
 
 | Varjabbli        | Modalità                                                                                             |
 | :--------------- | :--------------------------------------------------------------------------------------------------- |

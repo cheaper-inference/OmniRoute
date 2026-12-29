@@ -28,7 +28,8 @@ test("history tool calls with no declared tools get non-callable stub tools", ()
   };
   assert.deepEqual(
     out.tools?.map((tool) => tool.name),
-    [`${CLAUDE_OAUTH_TOOL_PREFIX}tool_search`, `${CLAUDE_OAUTH_TOOL_PREFIX}read_file`]
+    // Sorted by name, not by first use in the history: the tools block is the first cached block.
+    [`${CLAUDE_OAUTH_TOOL_PREFIX}read_file`, `${CLAUDE_OAUTH_TOOL_PREFIX}tool_search`]
   );
   assert.equal(out.tools?.[0].input_schema.type, "object");
   assert.deepEqual(out.tool_choice, { type: "none" });

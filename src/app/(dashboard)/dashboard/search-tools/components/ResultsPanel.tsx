@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Button } from "@/shared/components";
 import Editor from "@/shared/components/MonacoEditor";
 import { Spinner } from "@/shared/components/Loading";
+import { formatResponseBytes } from "../../formatBytes";
 
 interface SearchResult {
   title: string;
@@ -42,11 +43,6 @@ interface ResultsPanelProps {
   duration: number;
   /** If true, shows a CTA to configure providers in the empty state */
   noProvidersConfigured?: boolean;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 export default function ResultsPanel({
@@ -138,7 +134,7 @@ export default function ResultsPanel({
               </span>
               <span>{response.metrics?.response_time_ms}ms</span>
               <span>${response.usage?.search_cost_usd?.toFixed(4)}</span>
-              <span>{formatBytes(rawJson.length)}</span>
+              <span>{formatResponseBytes(rawJson.length)}</span>
             </div>
             <span
               className={`text-xs flex items-center gap-1 ${

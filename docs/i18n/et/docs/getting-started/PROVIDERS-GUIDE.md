@@ -26,6 +26,23 @@ Mõelge teenusepakkujast kui **mobiilioperaatorist**. Nii nagu vajate helistamis
 Üldised seadistusjuhised, piirangud, tõrkeotsingu ja teenusepakkujapõhised autentimisjuhised leiate dokumendist **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## Kimi API ühilduvus
+
+Moonshot Open Platform API kasutab pakkujat ID ja mudeli eesliidet `kimi`, näiteks `kimi/k3`. Olemasolevad `moonshot/...` -päringud töötavad endiselt. Kimi kood, Kimi koodi API-võti ja Kimi veeb jäävad eraldi integratsiooniks.
+
+Kimi Code ja Kimi Code API-võtme ühendused võivad kasutada ka Kimi vastuste lõpp-punkti. Muutke ühendust ja seadistage**API protokoll** juurde** Vastused ühilduvad** . Ilma selle valikuta ühendused säilitavad oma praeguse protokolli.
+
+Täiendamisel säilitab migreerimine `20261115232030_canonical_kimi_provider` ühenduse IDs, mandaadid ja kohandatud baasi URLs ühendades samal ajal salvestatud API pakkuja seaded, marsruutimise sihtmärgid, juurdepääsureeglid ja pakkuja eelarved. Ajalooline kasutus ja kõnelogid säilitavad nende salvestatud nimed. Selgesõnalised Kimi sätted võidavad tavalised konfliktid; käsitsi tehtud mudeli alistamised säilitavad prioriteedi. Pakkuja märgieelarved säilitavad kulutatud kasutuse ja rangema lubatud ülemmäära. Mudeli lubade poliitikad säilitavad täpsed ulatuse stringid, IDs, caps, ajakavad, loendurid ja lähtestavad logid iseseisvalt. Ühildumatu lubatud pakkuja lähtestamise ajakavad, konfliktsed aktiivsed Kimi -kvoodiaknad või kaose valija konflikt, mis laiendaks konto valikut, peatab migratsiooni tuumakalt; lahendage need konfliktid enne versiooniuuenduse uuesti proovimist. Loetamatu pärand JSON jääb alles. Salvestatud kaose alistamine nimega `kimi` või `moonshot` peatab migratsiooni ka siis, kui ühendus ID vastab sellele nimele ja mõni muu uuenduseelne ühendus kasutab sama töötlemata pakkuja nime, sealhulgas keelatud alistamised ja mitteaktiivsed ühendused; nimetage põrkuv ühendus ümber või lahendage alistamine enne uuesti proovimist.
+
+Mudelituvastus kasutab valitud ühenduse baasi URL, sealhulgas CN lõpp-punkte. Nii voo- kui ka mittevookliendid kasutavad ülesvoolu SSE; voovälised kliendid saavad puhverdatud JSON.
+
+## Prefiksiga kasutatavad pakkujad
+
+Need pakkujad kasutavad API klahvi ühendust ja nende vestlusmudelid vajavad pakkuja eesliidet:
+
+- **LunaRoute** (`lunaroute/` või `lr/`) hõlmab vestlust, vastuseid, sõnumeid, manustamist, ümberpaigutamist, heli transkriptsiooni, piltide genereerimist ja piltide redigeerimist ühe klahviga. Näiteks `lunaroute/glm-5.3-flash` töötab `/v1/chat/completions` puhul. Pilditöötlus aktsepteerib kuni 4 võrdluspilti. Selle otsustusmudelid on loetletud [trükitud otsuste](../reference/API_REFERENCE.md#typed-decisions) all.
+- **ScaleDown** (`scaledown/`) pakub `scaledown/summarize` -s `scaledown/extract` ja `/v1/chat/completions`.
+
 ## Kiirjuhend: ühendage oma esimene teenusepakkuja
 
 ### Valikuline tasuta teenusepakkujate seadistamine esmakäivitusel
