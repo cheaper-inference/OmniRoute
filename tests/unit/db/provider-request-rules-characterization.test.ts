@@ -268,7 +268,6 @@ test("MITM aliases: async reads, missing tools and malformed rows", async () => 
 
 test("MITM aliases: writes replace a tool's mappings and land before the first await", async () => {
   const pending = mitmAlias.setMitmAliasAll("antigravity", { "gemini-x": "antigravity/y" });
-  // Synchronous callers (agent-bridge sync) fire this without awaiting.
   assert.deepEqual(rawRows("mitmAlias"), [
     { key: "antigravity", value: JSON.stringify({ "gemini-x": "antigravity/y" }) },
   ]);
