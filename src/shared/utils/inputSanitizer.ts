@@ -601,7 +601,7 @@ function processPII(text: string, redact = false, options?: PiiRuleOptions) {
   const tokenize = redact && typeof options?.tokenize === "function" ? options.tokenize : undefined;
 
   for (const rule of resolvePiiRules(options)) {
-    if ("validate" in rule) {
+    if ("validate" in rule && typeof rule.validate === "function") {
       const validated = redactValidatedMatches(processed, rule, redact, tokenize);
       if (validated.count > 0) {
         detections.push({ type: rule.name, count: validated.count });
