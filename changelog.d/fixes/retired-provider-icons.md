@@ -1,1 +1,0 @@
-- **fix(dashboard):** The dashboard now shows the generic icon for a retired provider that a saved connection or the history still names. Before, it asked an outside website for the icon.
