@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { apiFetch, isServerUp } from "../api.mjs";
+import { announceServer, apiFetch, getBaseUrl, isServerUp, resolveCredential } from "../api.mjs";
 import { t } from "../i18n.mjs";
 
 export function registerTestProvider(program) {
@@ -95,9 +95,9 @@ async function _runAllProviders(opts) {
 
   if (process.stdout.isTTY && !opts.json && opts.output !== "json") {
     const { startProvidersTestTui } = await import("../tui/ProvidersTestAll.jsx");
-    const baseUrl = opts.baseUrl ?? "http://localhost:20128";
-    const apiKey = opts.apiKey ?? process.env.OMNIROUTE_API_KEY;
-    await startProvidersTestTui({ providers, baseUrl, apiKey });
+    const apiKey = await resolveCredential();
+    announceServer(); // Now, because the screen sends the tests while it is drawn.
+    await startProvidersTestTui({ providers, baseUrl: getBaseUrl(), apiKey });
     return 0;
   }
 

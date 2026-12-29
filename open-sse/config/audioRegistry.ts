@@ -11,7 +11,6 @@ import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
 import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
-import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {
   toRegistrySpeechModels as toSyntxSpeechModels,
   toRegistryTranscriptionModels as toSyntxTranscriptionModels,
@@ -20,6 +19,8 @@ import {
 interface AudioModel {
   id: string;
   name: string;
+  /** Keeps a bare id with the next provider that lists the model. */
+  requireProviderPrefix?: boolean;
 }
 
 export interface AudioProvider {
@@ -88,9 +89,12 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     baseUrl: "https://api.openai.com/v1/audio/transcriptions",
     authType: "apikey",
     authHeader: "bearer",
+    // whisper-1 stays first until OpenAI retires it on 2027-02-26: the Audio Bridge's "auto" takes
+    // the first model, and the Video Bridge needs its timestamps, which gpt-transcribe lacks.
     models: [
       { id: "whisper-1", name: "Whisper 1" },
-      { id: "gpt-4o-transcription", name: "GPT-4o Transcription" },
+      // A bare "gpt-transcribe" keeps going to Cheaper Inference.
+      { id: "gpt-transcribe", name: "GPT Transcribe", requireProviderPrefix: true },
     ],
   },
 
@@ -128,6 +132,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "openai/whisper-large-v3-turbo", name: "OpenAI Whisper Large v3 Turbo" },
       { id: "openai/whisper-1", name: "OpenAI Whisper 1" },
       { id: "openai/gpt-4o-transcribe", name: "OpenAI GPT-4o Transcribe" },
+      { id: "openai/gpt-transcribe", name: "OpenAI GPT Transcribe" },
     ],
   },
 
@@ -358,6 +363,15 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     models: [{ id: "whisper", name: "Whisper" }],
+  },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Keep the established bare model ID routed to CheaperInference.
+    models: [{ id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B", requireProviderPrefix: true }],
   },
   lunaroute: {
     id: "lunaroute",
@@ -930,6 +944,15 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    defaultVoice: "deniz",
+    models: [{ id: "voxcpm2", name: "VoxCPM2" }],
+  },
+
   // Kokoro has no OpenAI stock voices, so a request without `voice` must not fall
   // back to "alloy" — defaultVoice supplies a Kokoro voice id instead.
   nan: {
@@ -963,7 +986,6 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     format: "syntx-audio",
     models: toSyntxSpeechModels(),
   },
-  renderhour: RENDERHOUR_SPEECH_PROVIDER,
   cheaperinference: {
     id: "cheaperinference",
     baseUrl: "https://api.cheaperinference.com/v1/audio/speech",
@@ -1108,7 +1130,7 @@ function parseAudioModel(
   // Phase 2: bare model lookup in hardcoded registry
   for (const [providerId, config] of Object.entries(registry)) {
     if (config.requireProviderPrefix) continue;
-    if (config.models.some((m) => m.id === modelStr)) {
+    if (config.models.some((m) => m.id === modelStr && !m.requireProviderPrefix)) {
       return { provider: providerId, model: modelStr };
     }
   }
@@ -1165,27 +1187,25 @@ export function audioModelAliasCandidates(
 }
 
 /**
- * Find another registry provider that lists one of the candidate model ids.
+ * Find the other registry providers that list one of the candidate model ids.
  * Used when `deepgram/nova-3` prefix-matches native Deepgram but only a
  * gateway such as OpenRouter has credentials for that model id.
  */
-export function findAlternateAudioProvider(
+export function findAlternateAudioProviders(
   registry: Record<string, AudioProvider>,
   failedProvider: string,
   candidates: string[]
-): AudioProviderMatch | null {
-  const seen = new Set<string>();
-  for (const candidate of candidates) {
-    if (!candidate || seen.has(candidate)) continue;
-    seen.add(candidate);
+): AudioProviderMatch[] {
+  const matches: AudioProviderMatch[] = [];
+  for (const candidate of new Set(candidates.filter(Boolean))) {
     for (const [providerId, config] of Object.entries(registry)) {
       if (providerId === failedProvider) continue;
       if (config.models.some((m) => m.id === candidate)) {
-        return { provider: providerId, model: candidate, config };
+        matches.push({ provider: providerId, model: candidate, config });
       }
     }
   }
-  return null;
+  return matches;
 }
 
 /** Qualified catalog ids (`gateway/model`) that list the same nested model. */

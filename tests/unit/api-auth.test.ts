@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
+import { NextRequest } from "next/server";
 import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-api-auth-"));
@@ -18,8 +19,15 @@ const apiAuth = await import("../../src/shared/utils/apiAuth.ts");
 const { requireManagementAuth } = await import("../../src/lib/api/requireManagementAuth.ts");
 const { getLegacyCliTokenSync, getMachineTokenSync } =
   await import("../../src/lib/machineToken.ts");
-const { AUTHZ_HEADER_PEER_LOCALITY, CLI_TOKEN_HEADER, PEER_IP_HEADER, VIA_PROXY_HEADER } =
-  await import("../../src/server/authz/headers.ts");
+const {
+  AUTHZ_HEADER_AUTH_KIND,
+  AUTHZ_HEADER_AUTH_LABEL,
+  AUTHZ_HEADER_PEER_LOCALITY,
+  CLI_TOKEN_HEADER,
+  PEER_IP_HEADER,
+  VIA_PROXY_HEADER,
+} = await import("../../src/server/authz/headers.ts");
+const { runAuthzPipeline } = await import("../../src/server/authz/pipeline.ts");
 
 const ORIGINAL_JWT_SECRET = process.env.JWT_SECRET;
 const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
@@ -299,6 +307,43 @@ test("isAuthenticated accepts bearer API keys with manage scope on management ro
   const result = await apiAuth.isAuthenticated(request);
 
   assert.equal(result, true);
+});
+
+// The database settings are `always`-protected: locked without a login, open to the local CLI.
+for (const path of ["/api/cache/stats", "/api/settings/database"]) {
+  test(`isAuthenticated accepts the local CLI that the authz pipeline let through on ${path}`, async () => {
+    process.env.INITIAL_PASSWORD = "bootstrap-password";
+    const url = `http://localhost${path}`;
+    const send = (peerIp: string) => {
+      const headers = { [CLI_TOKEN_HEADER]: getMachineTokenSync() };
+      const request = new NextRequest(stampedPeerRequest(url, peerIp, { headers }));
+      return runAuthzPipeline(request, { enforce: true });
+    };
+
+    // What the route handler receives: the raw token is gone, the pipeline's stamp is there.
+    const prefix = "x-middleware-request-";
+    const forwarded = new Headers();
+    for (const [name, value] of (await send("127.0.0.1")).headers) {
+      if (name.startsWith(prefix)) forwarded.set(name.slice(prefix.length), value);
+    }
+    assert.equal(forwarded.get(CLI_TOKEN_HEADER), null);
+    assert.equal(await apiAuth.isAuthenticated(new Request(url, { headers: forwarded })), true);
+
+    // The same token from another machine does not get past the pipeline.
+    assert.equal((await send("203.0.113.9")).status, 401);
+  });
+}
+
+test("isAuthenticated keeps refusing the other machine credentials of the pipeline", async () => {
+  process.env.INITIAL_PASSWORD = "bootstrap-password";
+  for (const label of ["access-token:read", "internal-service-token"]) {
+    const headers = {
+      [AUTHZ_HEADER_AUTH_KIND]: "management_key",
+      [AUTHZ_HEADER_AUTH_LABEL]: label,
+    };
+    const request = new Request("http://localhost/api/cache/stats", { headers });
+    assert.equal(await apiAuth.isAuthenticated(request), false, label);
+  }
 });
 
 test("monitoring health reset route requires dashboard authentication", async () => {

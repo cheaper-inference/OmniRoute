@@ -45,7 +45,10 @@ import {
   resolveResponsesDoneEventType,
 } from "./openai-responses/pureHelpers.ts";
 import { createEventEmitter } from "./openai-responses/eventEmitter.ts";
-import { buildResponsesToolCallItem } from "./responsesToolItem.ts";
+import {
+  buildResponsesToolCallItem,
+  tryParseToolSearchArgumentsObject,
+} from "./responsesToolItem.ts";
 import { resolveRequestToolIdentity } from "./openai-responses/requestToolIdentity.ts";
 import {
   canonicalizeDeclaredToolName,
@@ -796,6 +799,7 @@ function canonicalizeEmittedToolName(state, name) {
 function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
   if (!delta) return;
   const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  if (selection?.toolSearch) return;
   const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
   const toolSchema = selection
     ? findToolCallSchemaFor(selection, state.toolSchemas)
@@ -818,12 +822,14 @@ function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string 
   // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
   if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
   const args = repairToolCallJson(rawArgs, toolSchema);
-  emit("response.function_call_arguments.delta", {
-    type: "response.function_call_arguments.delta",
-    item_id: `fc_${state.funcCallIds[idx]}`,
-    output_index: announcedToolOutputIndex(state, idx),
-    delta: args,
-  });
+  if (!selection.toolSearch) {
+    emit("response.function_call_arguments.delta", {
+      type: "response.function_call_arguments.delta",
+      item_id: `fc_${state.funcCallIds[idx]}`,
+      output_index: announcedToolOutputIndex(state, idx),
+      delta: args,
+    });
+  }
   return args;
 }
 
@@ -843,12 +849,13 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
       callId,
       toolName: selection.name,
       custom: selection.custom,
+      toolSearch: selection.toolSearch,
       namespace: selection.namespace,
     }),
   });
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
-  if (bufferedArgs && !selection.custom) {
+  if (bufferedArgs && !selection.custom && !selection.toolSearch) {
     appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
@@ -973,6 +980,56 @@ function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
   return true;
 }
 
+function appendEmittedToolArguments(
+  state,
+  emit,
+  tcIdx,
+  outputIndex,
+  newCallId,
+  selection,
+  rawArgText: string
+) {
+  const refCallId = state.funcCallIds[tcIdx] || newCallId;
+  const existingArgs = state.funcArgsBuf[tcIdx] || "";
+  if (!state.funcArgsEscapeState) state.funcArgsEscapeState = {};
+  if (!state.funcArgsEscapeState[tcIdx]) {
+    state.funcArgsEscapeState[tcIdx] = createJsonStringEscapeState();
+  }
+  const rawArgs = repairDoubleEscapedTabs(state, tcIdx, rawArgText);
+  const sanitized = escapeJsonStringValues(rawArgs, state.funcArgsEscapeState[tcIdx]);
+  const nextArgs = appendToolCallArgumentDelta(existingArgs, sanitized, state);
+  const emittedDelta = newArgumentTail(sanitized, nextArgs.length - existingArgs.length);
+  state.funcArgsBuf[tcIdx] = nextArgs;
+
+  if (
+    refCallId &&
+    emittedDelta &&
+    !selection?.custom &&
+    !selection?.toolSearch &&
+    state.funcItemAdded[tcIdx]
+  ) {
+    appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
+  }
+}
+
+function resetReusedToolCallSlot(state, emit, lifecycle, tcIdx, newCallId) {
+  if (!state.funcCallIds[tcIdx] || !newCallId || state.funcCallIds[tcIdx] === newCallId) return;
+  // A new id at a reused upstream index is a second call, not an edit of the first:
+  // keep the first in the final output and give the new call its own output_index.
+  closeToolCall(state, emit, tcIdx);
+  delete state.funcOutputIndex?.[tcIdx];
+  delete state.toolCallLocalIndex?.[tcIdx];
+  delete state.funcCallIds[tcIdx];
+  delete state.funcNames[tcIdx];
+  delete state.funcArgsBuf[tcIdx];
+  delete state.funcArgsDone[tcIdx];
+  delete state.funcItemAdded[tcIdx];
+  delete state.funcItemDone[tcIdx];
+  delete state.funcArgsEscapeState?.[tcIdx];
+  delete state.funcArgsTabState?.[tcIdx];
+  lifecycle.reset(tcIdx);
+}
+
 function emitToolCall(state, emit, tc) {
   const tcIdx = tc.index ?? 0;
   const lifecycle = translatorToolCallLifecycle(state);
@@ -981,22 +1038,7 @@ function emitToolCall(state, emit, tc) {
 
   // T37: If we already have a tool call at this index but the ID changed,
   // we must close the current one and start a new one to prevent merging.
-  if (state.funcCallIds[tcIdx] && newCallId && state.funcCallIds[tcIdx] !== newCallId) {
-    // A new id at a reused upstream index is a second call, not an edit of the first:
-    // keep the first in the final output and give the new call its own output_index.
-    closeToolCall(state, emit, tcIdx);
-    delete state.funcOutputIndex?.[tcIdx];
-    delete state.toolCallLocalIndex?.[tcIdx];
-    delete state.funcCallIds[tcIdx];
-    delete state.funcNames[tcIdx];
-    delete state.funcArgsBuf[tcIdx];
-    delete state.funcArgsDone[tcIdx];
-    delete state.funcItemAdded[tcIdx];
-    delete state.funcItemDone[tcIdx];
-    delete state.funcArgsEscapeState?.[tcIdx];
-    delete state.funcArgsTabState?.[tcIdx];
-    lifecycle.reset(tcIdx);
-  }
+  resetReusedToolCallSlot(state, emit, lifecycle, tcIdx, newCallId);
 
   const outputIndex = allocateToolOutputIndex(state, tcIdx);
   // Record every allocated tool-call output_index so a post-close text
@@ -1011,26 +1053,20 @@ function emitToolCall(state, emit, tc) {
     state.funcNames[tcIdx] = lifecycle.appendName(tcIdx, state.funcNames[tcIdx], funcName);
   if (!state.funcCallIds[tcIdx] && newCallId) state.funcCallIds[tcIdx] = newCallId;
   emitToolCallAdded(state, emit, tcIdx, outputIndex);
-  const isCustomTool = lifecycle.get(tcIdx)?.custom === true;
+  const selection = lifecycle.get(tcIdx);
 
   if (!state.funcArgsBuf[tcIdx]) state.funcArgsBuf[tcIdx] = "";
 
   if (tc.function?.arguments) {
-    const refCallId = state.funcCallIds[tcIdx] || newCallId;
-    const existingArgs = state.funcArgsBuf[tcIdx] || "";
-    if (!state.funcArgsEscapeState) state.funcArgsEscapeState = {};
-    if (!state.funcArgsEscapeState[tcIdx]) {
-      state.funcArgsEscapeState[tcIdx] = createJsonStringEscapeState();
-    }
-    const rawArgs = repairDoubleEscapedTabs(state, tcIdx, toolArgsText(tc.function.arguments));
-    const sanitized = escapeJsonStringValues(rawArgs, state.funcArgsEscapeState[tcIdx]);
-    const nextArgs = appendToolCallArgumentDelta(existingArgs, sanitized, state);
-    const emittedDelta = newArgumentTail(sanitized, nextArgs.length - existingArgs.length);
-    state.funcArgsBuf[tcIdx] = nextArgs;
-
-    if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
-      appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
-    }
+    appendEmittedToolArguments(
+      state,
+      emit,
+      tcIdx,
+      outputIndex,
+      newCallId,
+      selection,
+      toolArgsText(tc.function.arguments)
+    );
   }
 }
 
@@ -1055,93 +1091,130 @@ function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, arg
   });
 }
 
+function closeToolSearchCall(state, emit, idx, normalizedIndex, callId, args): boolean {
+  const parsed = tryParseToolSearchArgumentsObject(args);
+  if (parsed.ok === false) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "invalid_tool_search_arguments",
+      message: "Invalid tool_search arguments",
+    };
+    state.funcItemDone[idx] = true;
+    state.funcArgsDone[idx] = true;
+    return false;
+  }
+  const funcItem = {
+    id: `tsc_${callId}`,
+    type: "tool_search_call",
+    call_id: callId,
+    execution: "client",
+    arguments: parsed.arguments,
+    status: "completed",
+  };
+  emit("response.output_item.done", {
+    type: "response.output_item.done",
+    output_index: normalizedIndex,
+    item: funcItem,
+  });
+  recordCompletedItem(state, normalizedIndex, funcItem);
+  return true;
+}
+
+function buildStandardToolCallItem(emit, callId, normalizedIndex, selection, args) {
+  if (selection.custom) {
+    // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
+    // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
+    let rawInput = args;
+    try {
+      const parsed = JSON.parse(args);
+      if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
+    } catch {
+      // Not JSON — fall back to the raw buffered arguments.
+    }
+
+    emit("response.custom_tool_call_input.delta", {
+      type: "response.custom_tool_call_input.delta",
+      item_id: `fc_${callId}`,
+      output_index: normalizedIndex,
+      delta: rawInput,
+    });
+    emit("response.custom_tool_call_input.done", {
+      type: "response.custom_tool_call_input.done",
+      item_id: `fc_${callId}`,
+      output_index: normalizedIndex,
+      input: rawInput,
+    });
+    return {
+      id: `fc_${callId}`,
+      type: "custom_tool_call",
+      input: rawInput,
+      call_id: callId,
+      name: selection.name,
+      ...(selection.namespace ? { namespace: selection.namespace } : {}),
+      status: "completed",
+    };
+  }
+
+  emit("response.function_call_arguments.done", {
+    type: "response.function_call_arguments.done",
+    item_id: `fc_${callId}`,
+    output_index: normalizedIndex,
+    arguments: args,
+  });
+  const funcItem = {
+    id: `fc_${callId}`,
+    type: "function_call",
+    arguments: args,
+    call_id: callId,
+    name: selection.name,
+    ...(selection.namespace ? { namespace: selection.namespace } : {}),
+    status: "completed",
+  };
+  Object.assign(funcItem, plaintextCollaborationFields(funcItem.namespace, funcItem.name));
+  return funcItem;
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
     state.funcCallIds[idx] = fallbackToolCallId(Number(idx));
   const callId = state.funcCallIds[idx];
-  if (callId && !state.funcItemDone[idx]) {
-    const normalizedIndex = announcedToolOutputIndex(state, idx);
-    const rawArgs = finalToolCallArgs(state, idx);
-    emitToolCallAdded(state, emit, idx, normalizedIndex, true);
-    const selection = translatorToolCallLifecycle(state).get(idx)!;
-    const isCustomTool = selection.custom;
-    const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
+  if (!callId || state.funcItemDone[idx]) return;
 
-    let funcItem;
-    if (isCustomTool) {
-      // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
-      // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
-      let rawInput = args;
-      try {
-        const parsed = JSON.parse(args);
-        if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
-      } catch {
-        // Not JSON — fall back to the raw buffered arguments.
-      }
+  const normalizedIndex = announcedToolOutputIndex(state, idx);
+  const rawArgs = finalToolCallArgs(state, idx);
+  emitToolCallAdded(state, emit, idx, normalizedIndex, true);
+  const selection = translatorToolCallLifecycle(state).get(idx)!;
+  const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
-      emit("response.custom_tool_call_input.delta", {
-        type: "response.custom_tool_call_input.delta",
-        item_id: `fc_${callId}`,
-        output_index: normalizedIndex,
-        delta: rawInput,
-      });
-
-      emit("response.custom_tool_call_input.done", {
-        type: "response.custom_tool_call_input.done",
-        item_id: `fc_${callId}`,
-        output_index: normalizedIndex,
-        input: rawInput,
-      });
-
-      funcItem = {
-        id: `fc_${callId}`,
-        type: "custom_tool_call",
-        input: rawInput,
-        call_id: callId,
-        name: selection.name,
-        ...(selection.namespace ? { namespace: selection.namespace } : {}),
-        status: "completed",
-      };
-
-      emit("response.output_item.done", {
-        type: "response.output_item.done",
-        output_index: normalizedIndex,
-        item: funcItem,
-      });
-    } else {
-      emit("response.function_call_arguments.done", {
-        type: "response.function_call_arguments.done",
-        item_id: `fc_${callId}`,
-        output_index: normalizedIndex,
-        arguments: args,
-      });
-
-      funcItem = {
-        id: `fc_${callId}`,
-        type: "function_call",
-        arguments: args,
-        call_id: callId,
-        name: selection.name,
-        ...(selection.namespace ? { namespace: selection.namespace } : {}),
-        status: "completed",
-      };
-
-      Object.assign(funcItem, plaintextCollaborationFields(funcItem.namespace, funcItem.name));
-
-      emit("response.output_item.done", {
-        type: "response.output_item.done",
-        output_index: normalizedIndex,
-        item: funcItem,
-      });
+  if (selection.toolSearch) {
+    if (closeToolSearchCall(state, emit, idx, normalizedIndex, callId, args)) {
+      recordToolCallSummary(state, normalizedIndex, callId, false, { name: selection.name }, args);
+      state.funcItemDone[idx] = true;
+      state.funcArgsDone[idx] = true;
     }
-
-    recordCompletedItem(state, normalizedIndex, funcItem);
-    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
-
-    state.funcItemDone[idx] = true;
-    state.funcArgsDone[idx] = true;
+    return;
   }
+
+  const funcItem = buildStandardToolCallItem(emit, callId, normalizedIndex, selection, args);
+  emit("response.output_item.done", {
+    type: "response.output_item.done",
+    output_index: normalizedIndex,
+    item: funcItem,
+  });
+  recordCompletedItem(state, normalizedIndex, funcItem);
+  recordToolCallSummary(
+    state,
+    normalizedIndex,
+    callId,
+    selection.custom,
+    funcItem.name ? funcItem : { name: selection.name },
+    args
+  );
+
+  state.funcItemDone[idx] = true;
+  state.funcArgsDone[idx] = true;
 }
 
 function sendCompleted(state, emit) {

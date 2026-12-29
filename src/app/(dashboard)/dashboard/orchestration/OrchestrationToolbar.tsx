@@ -13,19 +13,11 @@ import Input from "@/shared/components/Input";
 import { isEmptyFilter } from "./model/filterSnapshot";
 import { toggleCsv } from "./model/urlParams";
 import type { OrchFilter } from "./model/filterSnapshot";
-import { ORCH_STATES } from "./model/orchestrationTypes";
-import type { OrchSource, OrchState } from "./model/orchestrationTypes";
+import { ORCH_STATES, ORCH_STATE_KEY } from "./model/orchestrationTypes";
+import type { OrchSource } from "./model/orchestrationTypes";
 
 const SOURCES = ["cloud-agent", "a2a", "conductor"] as const satisfies readonly OrchSource[];
 
-const STATE_KEY: Record<OrchState, string> = {
-  queued: "stateQueued",
-  running: "stateRunning",
-  waiting_approval: "stateWaitingApproval",
-  succeeded: "stateSucceeded",
-  failed: "stateFailed",
-  cancelled: "stateCancelled",
-};
 const SOURCE_KEY: Record<(typeof SOURCES)[number], string> = {
   "cloud-agent": "sourceCloudAgent",
   a2a: "sourceA2A",
@@ -125,7 +117,7 @@ export function OrchestrationToolbar({
         label={t("filterStates")}
         values={ORCH_STATES}
         active={filter.states}
-        renderLabel={(s) => t(STATE_KEY[s])}
+        renderLabel={(s) => t(ORCH_STATE_KEY[s])}
         onToggle={(s) => patchParams({ state: toggleCsv(filter.states, s) })}
       />
       <ChipGroup

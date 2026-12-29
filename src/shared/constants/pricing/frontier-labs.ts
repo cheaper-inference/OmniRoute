@@ -18,6 +18,7 @@ import {
   GPT_5_6_LUNA_PRICING,
   GPT_5_6_SOL_PRICING,
   GPT_5_6_TERRA_PRICING,
+  GPT_5_PRO_PRICING,
   CLAUDE_FABLE_5_2_PRICING,
   CLAUDE_FABLE_5_1_PRICING,
   CLAUDE_FABLE_5_PRICING,
@@ -64,10 +65,9 @@ export const DEFAULT_PRICING_FRONTIER = {
     "gpt-5.6-terra": withOpenAiLongContextTier(GPT_5_6_TERRA_PRICING),
     "gpt-5.6-luna": withOpenAiLongContextTier(GPT_5_6_LUNA_PRICING),
     "gpt-5.5": withOpenAiLongContextTier(GPT_5_5_PRICING),
-    // The -pro tier mirrors its base family pricing until OpenAI publishes a
-    // distinct pro rate; without these rows the openai provider's gpt-5.x-pro
-    // models (in the registry) resolved to $0 and tripped the catalog pricing gate.
-    "gpt-5.5-pro": GPT_5_5_PRICING,
+    // Without the -pro rows the openai provider's gpt-5.x-pro models (in the registry)
+    // resolved to $0 and tripped the catalog pricing gate.
+    "gpt-5.5-pro": withOpenAiLongContextTier(GPT_5_PRO_PRICING),
     // gpt-5.4 family (public API tier, with a lower nano tier). Without these rows the openai
     // provider's gpt-5.4* models resolved to $0.
     // gpt-5.4 standard rates: https://developers.openai.com/api/docs/models/gpt-5.4
@@ -78,26 +78,22 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 15.0,
       cache_creation: 2.5,
     }),
-    "gpt-5.4-pro": {
-      input: 5.0,
-      output: 20.0,
-      cached: 2.5,
-      reasoning: 30.0,
-      cache_creation: 5.0,
-    },
+    "gpt-5.4-pro": withOpenAiLongContextTier(GPT_5_PRO_PRICING),
+    // https://developers.openai.com/api/docs/models/gpt-5.4-mini
     "gpt-5.4-mini": {
-      input: 1.5,
-      output: 6.0,
-      cached: 0.75,
-      reasoning: 9.0,
-      cache_creation: 1.5,
+      input: 0.75,
+      output: 4.5,
+      cached: 0.075,
+      reasoning: 4.5,
+      cache_creation: 0.75,
     },
+    // https://developers.openai.com/api/docs/models/gpt-5.4-nano
     "gpt-5.4-nano": {
-      input: 0.4,
-      output: 1.6,
-      cached: 0.2,
-      reasoning: 2.4,
-      cache_creation: 0.4,
+      input: 0.2,
+      output: 1.25,
+      cached: 0.02,
+      reasoning: 1.25,
+      cache_creation: 0.2,
     },
     "gpt-4.1": {
       input: 2.0,
@@ -183,6 +179,9 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 18.0,
       cache_creation: 3.0,
     },
+    // US$ 0.0045 per minute of audio and no token rate:
+    // https://developers.openai.com/api/docs/models/gpt-transcribe
+    "gpt-transcribe": { input_cost_per_second: 0.000075 },
   },
   anthropic: {
     // Retired models stay priced for historical usage accounting: older

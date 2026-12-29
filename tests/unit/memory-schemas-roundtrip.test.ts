@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   MemorySettingsExtendedSchema,
+  type MemorySettingsExtended,
   MemoryUpdatePutSchema,
   RetrievePreviewSchema,
   MemoryReindexSchema,
@@ -63,6 +64,19 @@ test("MemorySettingsExtendedSchema: rejects extra field (strict)", () => {
 test("MemorySettingsExtendedSchema: rejects maxTokens above max (16000)", () => {
   const result = MemorySettingsExtendedSchema.safeParse({ maxTokens: 16001 });
   assert.equal(result.success, false, "maxTokens 16001 must be rejected");
+});
+
+test("memory settings preserve automatic and explicit embedding sources", () => {
+  const sources: NonNullable<MemorySettingsExtended["embeddingSource"]>[] = [
+    "auto",
+    "remote",
+    "static",
+    "transformers",
+  ];
+  for (const embeddingSource of sources) {
+    const settings = MemorySettingsExtendedSchema.parse({ embeddingSource });
+    assert.equal(settings.embeddingSource, embeddingSource);
+  }
 });
 
 test("MemorySettingsExtendedSchema: rejects invalid embeddingSource value", () => {

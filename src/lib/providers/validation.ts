@@ -44,6 +44,7 @@ import {
 import { toValidationErrorResult, validationRead } from "./validation/transport";
 import { isCustomJsonProviderData, validateCustomJsonConnection } from "./validation/customJson";
 import { validateOpencodeProvider } from "./validation/opencode";
+import { canUseProviderValidator, keyCheckTarget } from "./validation/savedAddress";
 import { validateCloudflareAiProvider } from "./validation/cloudflareAi";
 import {
   validateDeepSeekWebProvider,
@@ -135,7 +136,6 @@ import { validateLlmtrProvider } from "./validation/llmtr";
 import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
-import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
@@ -407,9 +407,6 @@ async function dispatchProviderValidation({
     // Kilo Code serves unauthenticated GET /models (open catalog returning 200 for any key).
     // Authenticate against /chat/completions with the required X-KILOCODE-EDITORNAME header.
     kilocode: validateKilocodeProvider,
-    // MegaBrain's /api/openrouter/models is public too; its validator probes the
-    // authenticated /api/profile/limits instead.
-    megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
     martllm: validateMartllmProvider,
     deepgram: validateDeepgramProvider,
@@ -418,8 +415,6 @@ async function dispatchProviderValidation({
     soniox: validateSonioxProvider,
     "fal-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "fal-ai", apiKey, providerSpecificData }),
-    renderhour: ({ apiKey, providerSpecificData }: any) =>
-      validateImageProviderApiKey({ provider: "renderhour", apiKey, providerSpecificData }),
     "stability-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "stability-ai", apiKey, providerSpecificData }),
     "black-forest-labs": ({ apiKey, providerSpecificData }: any) =>
@@ -593,7 +588,7 @@ async function dispatchProviderValidation({
     ),
   };
 
-  if (SPECIALTY_VALIDATORS[provider]) {
+  if (SPECIALTY_VALIDATORS[provider] && canUseProviderValidator(provider, providerSpecificData)) {
     try {
       return await SPECIALTY_VALIDATORS[provider]({
         apiKey,
@@ -660,7 +655,7 @@ async function dispatchProviderValidation({
     if (OPENAI_LIKE_FORMATS.has(entry.format)) {
       const result = await validateOpenAILikeProvider({
         apiKey,
-        baseUrl,
+        ...keyCheckTarget(provider, providerSpecificData, baseUrl),
         headers: {
           ...entry.headers,
           ...(entry.extraHeaders || {}),
@@ -670,7 +665,6 @@ async function dispatchProviderValidation({
         },
         providerSpecificData,
         modelId,
-        modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,
         isLocal,
       });
       // A Vibe plan key passes the Studio probe and then spends api_budget, so

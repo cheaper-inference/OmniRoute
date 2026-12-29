@@ -29,6 +29,8 @@ Ti o ba ṣe awari ailagbara aabo ni OmniRoute, jọwọ jabo rẹ ni ifojusọn
 | 3.7.x   | ✅ Aabo                                             |
 | < 3.7.0 | ❌ Kò ní àtìlẹ́yìn                                   |
 
+<a id="lts-support-window-v39x"></a>
+
 ## window atilẹyin LTS (v3.9.x)
 
 Lẹhin 3.8.59 ti ikede atẹle jẹ** 3.9.0** , eyi ti o ṣii laini atilẹyin igba pipẹ lori ẹka `stable/v3` (wo [`ROADMAP.md`](../../../ROADMAP.md) → "Alakoso 3 — v3.9.0 LTS").

@@ -209,6 +209,9 @@ describe("collectFacts", () => {
     w("docs/reference/PROVIDER_REFERENCE.md", "Total providers: **391**.\n");
     w("src/lib/db/migrations/001_a.sql", "");
     w("src/lib/db/migrations/002_b.sql", "");
+    w("src/lib/db/core.ts", "");
+    w("src/lib/db/settings.ts", "");
+    w("src/lib/db/adapters/driver.ts", "");
     w("config/i18n.json", JSON.stringify({ locales: [{ code: "en" }, { code: "pt-BR" }] }));
     w(
       "src/shared/constants/routingStrategies.ts",
@@ -247,6 +250,7 @@ describe("collectFacts", () => {
         "providers",
         "providerReferenceTotal",
         "migrations",
+        "dbModules",
         "locales",
         "routingStrategies",
         "scoringFactors",
@@ -262,6 +266,7 @@ describe("collectFacts", () => {
       assert.equal(facts.providers, 393, "providers = code.providers (live modules)");
       assert.equal(facts.providerReferenceTotal, 391, "the total written in PROVIDER_REFERENCE");
       assert.equal(facts.migrations, 2);
+      assert.equal(facts.dbModules, 2, "the folder's own modules, not its subfolders");
       assert.equal(facts.locales, 2);
       assert.equal(facts.routingStrategies, 2);
       assert.equal(facts.scoringFactors, 2);

@@ -566,6 +566,8 @@ Pentru a deconecta un client de la OmniRoute, urmați [Anulați configurația cl
 
 Rutarea omite țintele confirmate și poate selecta în continuare o altă conexiune sau țintă combinată. Dacă nicio țintă nu rămâne eligibilă din cauza absenței confirmate, chatul direct returnează `404 model_not_found`. Expirarea nu furnizează niciodată un `Retry-After` orientat spre client. Vizibilitatea catalogului și perioadele de răcire obișnuite sunt gestionate separat.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Starea de rulare a agentului — de referință rapidă
 
 > S-a mutat textual din `AGENTS.md` → „Resilience Runtime State” (PR #12743), astfel încât ghidul agentului să rămână sub bugetul de context de 40k. Este imaginea condensată, orientată către agent, a secțiunilor de mai sus; secțiunile numerotate rămân referința completă.

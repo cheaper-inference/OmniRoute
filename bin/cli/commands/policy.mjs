@@ -67,6 +67,12 @@ const policySchema = [
   { key: "updatedAt", header: "Updated", formatter: fmtTs },
 ];
 
+const lockoutSchema = [
+  { key: "identifier", header: "Locked Identifier" },
+  { key: "lockedUntil", header: "Locked Until", formatter: fmtTs },
+  { key: "remainingMs", header: "Remaining", formatter: (v) => `${Math.ceil(v / 1000)}s` },
+];
+
 export async function runPolicyList(opts, cmd) {
   const params = new URLSearchParams();
   if (opts.kind) params.set("kind", opts.kind);
@@ -77,7 +83,7 @@ export async function runPolicyList(opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, cmd.optsWithGlobals(), policySchema);
+  emit(data.items ?? data, cmd.optsWithGlobals(), lockoutSchema, data.lockedIdentifiers);
 }
 
 export async function runPolicyGet(id, opts, cmd) {
@@ -147,7 +153,7 @@ export async function runPolicyExport(file, opts, cmd) {
   }
   const data = await res.json();
   writeFileSync(file, JSON.stringify(data, null, 2));
-  process.stdout.write(`Exported ${data.items?.length ?? 0} policies to ${file}\n`);
+  process.stdout.write(`Exported ${data.lockedIdentifiers.length} locked identifiers to ${file}\n`);
 }
 
 export async function runPolicyImport(file, opts, cmd) {

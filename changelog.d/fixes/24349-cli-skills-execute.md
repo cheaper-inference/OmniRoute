@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute skills execute` runs the skill. It called an MCP tool without the skill name and the API key that the tool requires, so every call was refused.

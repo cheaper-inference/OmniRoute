@@ -100,6 +100,8 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 
 ## プロバイダーカタログ
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek検索とフェッチ
 
 の**DeepSeek検索**カードは以下に属します**検索プロバイダー**`/dashboard/providers`にあり、検索機能とフェッチ機能の両方を備えています。 DeepSeekチャット モデルとは独立して、スタンドアロンのDeepSeekツールAPIs使用します。 DeepSeek APIキーを`deepseek-search`に追加するか、ルートの検索とフェッチでアクティブな`deepseek`チャット接続を再利用させます。 API キーの接続制限は、そのフォールバックにも引き続き適用されます。

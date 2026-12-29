@@ -230,6 +230,12 @@ export async function mcpCallTool(name, args = {}, options = {}) {
   }
 }
 
+/** Call an MCP tool and return the JSON it answers with, which the server sends as text. */
+export async function mcpCallToolJson(name, args, options) {
+  const { content } = await mcpCallTool(name, args, options);
+  return JSON.parse(content[0].text);
+}
+
 async function consumeSse(body, onChunk) {
   if (!body) throw mcpError("MCP stream returned no body", { status: 500 });
   const reader = body.getReader();

@@ -65,6 +65,11 @@ at a separate directory if you run more than one.
 | `MINIMAX_CODE_AUTH_RECORD`        | _(newest generation)_ | Record of the profile to use when it holds several accounts.                 |
 | `MINIMAX_CODE_REGION`             | `en`                  | Region of the account: it decides the account endpoint and the profile.      |
 
+The Kubernetes base, the Helm chart and the manifests from `omniroute deploy k8s` set
+`MINIMAX_CODE_PROFILE_DIR` to `minimax` inside the data directory (`/app/data/minimax` by
+default). There, the profile is in that folder, not in `~/.minimax`. See the
+[Kubernetes guide](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md#read-only-root-filesystem-when-upgrading).
+
 A refusal above the ceiling of the gateway is request-scoped: it answers `413`,
 not `400`, because a `400` with a model scope is classified as a model failure
 and locks the model out of every fallback combo it belongs to.
