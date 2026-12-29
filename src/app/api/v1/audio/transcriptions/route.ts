@@ -17,6 +17,7 @@ import {
   AUDIO_TRANSCRIPTION_PROVIDERS,
 } from "@omniroute/open-sse/config/audioRegistry.ts";
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
+import { rejectRetiredModelProvider } from "@/app/api/v1/_shared/retiredProvider";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getCombinedModelAliases } from "@/sse/services/model";
@@ -32,6 +33,7 @@ import {
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
+import { pinConnectionScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
@@ -406,6 +408,8 @@ export async function POST(request) {
   // Enforce API key policies (model restrictions + budget limits)
   const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
+  const retired = rejectRetiredModelProvider(modelStr);
+  if (retired) return retired;
 
   // Forwarded into transcribeWithModel() (and combo fan-out below) so the
   // resulting call_logs row is attributable to the API key that made the
@@ -473,7 +477,7 @@ export async function POST(request) {
     apiKeyId,
     apiKeyName,
     policy.apiKey,
-    allowedConnections,
+    pinConnectionScope(request, allowedConnections),
     request.signal ?? null
   );
 }

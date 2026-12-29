@@ -10,6 +10,7 @@ import {
 } from "@/shared/constants/modalityBridgeDefaults";
 
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
+import { resolveAutoRouteMedia } from "./modalityBridge/autoRouteMedia";
 import type { BridgeCacheStore } from "./modalityBridge/bridgeCache";
 import {
   extractVideoFocusHint,
@@ -29,7 +30,11 @@ import {
 } from "./videoBridgePipeline";
 import { getSharedVideoResultCacheFor } from "./videoBridgeResultCache";
 import { appendVideoFallbackTranscripts } from "./videoBridgeFallbackTranscript";
-import { type VisionModelConfig } from "./visionBridgeHelpers";
+import {
+  callVisionModel,
+  type VisionDescriber,
+  type VisionModelConfig,
+} from "./visionBridgeHelpers";
 import { getBestVisionModel } from "./visionBridgeRouter";
 import { createVideoSttAdapter, type VideoSttAdapterDependencies } from "./videoBridgeSttAdapter";
 import { createVideoDrilldownAdapter } from "./videoBridgeDrilldownAdapter";
@@ -226,19 +231,22 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
     const scopedCheck = keyScope
       ? scopedCredentialCheck(this.deps.hasUsableCredentials, keyScope)
       : undefined;
-    let selectedModelPromise: Promise<string | null> | null = null;
-    const selectVideoModel = (): Promise<string | null> => {
-      if (!selectedModelPromise) {
-        const select =
-          this.deps.selectVisionModel ??
-          ((fixedModel?: string) =>
-            keyScope && scopedCheck
-              ? selectScopedVideoVisionModel(fixedModel, keyScope, scopedCheck)
-              : getBestVisionModel({ fixedModel, purpose: "describe" }));
-        selectedModelPromise = select(configuredModel || undefined);
-      }
-      return selectedModelPromise;
+    const autoRoute = await resolveAutoRouteMedia(model, context, keyScope);
+    let describers: VisionDescriber[] | undefined;
+    const findDescriber = async (preferredModel?: string): Promise<string | null> => {
+      describers = await autoRoute?.findDescribers(preferredModel);
+      return describers?.[0]?.model ?? null;
     };
+    const select =
+      (autoRoute ? findDescriber : this.deps.selectVisionModel) ??
+      ((fixedModel?: string) =>
+        keyScope && scopedCheck
+          ? selectScopedVideoVisionModel(fixedModel, keyScope, scopedCheck)
+          : getBestVisionModel({ fixedModel, purpose: "describe" }));
+    let selectedModelPromise: Promise<string | null> | null = null;
+    const selectVideoModel = (): Promise<string | null> =>
+      (selectedModelPromise ??= select(configuredModel || undefined));
+    const describeFrame = this.deps.callVisionModel ?? callVisionModel;
     const pipelineDeps: ProcessVideoPartDeps = {
       broker: {
         loadVideoPartBytes,
@@ -251,6 +259,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
           createVideoSttAdapter({
             cache,
             dependencies: this.deps,
+            findTranscribers: autoRoute?.findTranscribers,
             keyScope:
               keyScope && scopedCheck
                 ? { scope: keyScope, hasUsableCredentials: scopedCheck }
@@ -265,7 +274,8 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
       cache: resolveVideoAudioTranscriptionRuntimeSettings(persisted).enabled ? null : cache,
       selectVideoModel,
       overrideDescribePart: this.deps.describePart,
-      callVisionModel: this.deps.callVisionModel,
+      callVisionModel: (frame, config, apiKey) =>
+        describeFrame(frame, { ...config, ...(describers ? { describers } : {}) }, apiKey),
       visionCaller: await resolveDescribeCaller(context),
       ...(keyScope ? { visionKeyScope: keyScope } : {}),
     };

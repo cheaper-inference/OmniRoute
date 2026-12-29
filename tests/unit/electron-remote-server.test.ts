@@ -205,6 +205,19 @@ describe("Electron main.js Remote Server Mode wiring", () => {
     );
   });
 
+  // The forgot-password page shows this folder so the reset command changes the right database.
+  // Electron's userData is another folder, and a remote server's data is not on this computer.
+  it("get-data-dir returns the embedded server's data folder, and nothing for a remote server", () => {
+    assert.match(
+      mainSrc,
+      /appHandle\("get-data-dir", \(\) =>\s*remoteServerUrl \? null : \(serverDataDir \?\? resolveDataDir\(null, process\.env\)\)\s*\);/
+    );
+    assert.match(
+      mainSrc,
+      /const dataDir = resolveDataDir\(null, \{ \.\.\.preferredEnv, \.\.\.process\.env \}\);\s*serverDataDir = dataDir;/
+    );
+  });
+
   it("exposes a tray menu entry to configure or clear the remote server", () => {
     assert.match(mainSrc, /label: "Remote Server"/);
     assert.match(mainSrc, /Connect to Remote Server/);

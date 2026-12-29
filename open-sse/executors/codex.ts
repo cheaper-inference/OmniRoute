@@ -51,6 +51,7 @@ import {
   applyCodexOriginalIdentityHeaders,
   type CodexClientIdentity,
   getCodexClientSessionId,
+  isCodexIdentityWithheld,
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
@@ -1390,6 +1391,7 @@ export class CodexExecutor extends BaseExecutor {
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
     // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
+    // It also replaces a session id that a client without an envelope must not send.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
@@ -1408,6 +1410,29 @@ export class CodexExecutor extends BaseExecutor {
       headers["x-codex-turn-state"] = turnStateEcho;
     }
 
+    return headers;
+  }
+
+  /**
+   * Headers for the Responses WebSocket bridge. A client that is not Codex gets no identity
+   * envelope there, so its session headers for the prompt cache are built as on HTTP.
+   */
+  buildBridgeHeaders(
+    credentials: ProviderCredentials,
+    client: { clientHeaders: Record<string, string>; body: unknown; transformedBody: unknown }
+  ): Record<string, string> {
+    if (!isCodexIdentityWithheld(credentials.providerSpecificData)) {
+      return this.buildHeaders(credentials, true);
+    }
+    const headers = this.buildHeaders(
+      credentials,
+      true,
+      client.clientHeaders,
+      undefined,
+      undefined,
+      client.body
+    );
+    applyCodexCacheSessionHeader(headers, client.transformedBody, credentials);
     return headers;
   }
 

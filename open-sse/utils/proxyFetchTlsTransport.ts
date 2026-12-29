@@ -8,6 +8,7 @@ import {
   isTlsRequestEligible,
   isWreqProxySupported,
   getEffectiveSignal,
+  getResponseTimeoutOverrideMs,
   isAmbiguousFailureReplaySafe,
 } from "./proxyFetchTransportSupport.ts";
 import type { ProxyFetchDeps, TlsFingerprintStore } from "./proxyFetchTransport.ts";
@@ -56,6 +57,7 @@ export async function tryTlsSend(
           body: options.body as TlsFetchOptions["body"],
           redirect: options.redirect,
           signal: getEffectiveSignal(input, options),
+          timeoutMs: getResponseTimeoutOverrideMs(options) || undefined,
           proxy: proxyUrl,
           sessionScope: store?.sessionScope,
         }),

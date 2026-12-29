@@ -99,9 +99,10 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Builds a **virtual combo** in-memory (not stored in DB)
 6. Routes using the selected variant's weight profile + LKGP strategy
 
-Known OpenRouter tool-call-only models (ScaleDown Toolcall and Toolcall Fast) are excluded from
-automatically discovered candidates, including catalog fallback: they cannot produce a final text
-answer. Direct model requests and explicitly configured combo targets remain available.
+Known tool-call-only models (ScaleDown Toolcall and Toolcall Fast on OpenRouter, ScaleDown Toolcall
+on Kilo Code) are excluded from automatically discovered candidates, including catalog fallback: they
+cannot produce a final text answer. Direct model requests and explicitly configured combo targets
+remain available.
 
 **Key properties:**
 

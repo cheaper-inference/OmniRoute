@@ -4,7 +4,7 @@ import assert from "node:assert";
 // 2026-06-17 free-tier refresh + 2026-06-18 live re-verification: providers whose free tier is
 // confirmed gone have hasFree flipped to false so the dashboard / onboarding no longer advertises a
 // free tier that does not exist. The budget catalog already dropped them. The 2026-06-18 batch
-// (gitlawb, gitlawb-gmi, aimlapi, yi) was each re-verified against the official source before flipping
+// (gitlawb, aimlapi, yi) was each re-verified against the official source before flipping
 // (aimlapi docs: "The Free Tier is currently paused"; gitlawb GitHub issue #1345: MiMo revoked).
 // 2026-08-22 (#10071): the five g4f.space sub-providers lost their anonymous tier to a proof-of-work
 // credit wall (keyless POST -> HTTP 402 insufficient_credits). They remain usable with a g4f.dev
@@ -16,7 +16,7 @@ describe("2026 discontinued free tiers — providers.ts hasFree reconciliation",
     // they are KEPT with hasFree:false. phind is NOT here: the whole phind.com service
     // shut down 2026-01-16, so it was removed entirely (registry/executor/catalogs),
     // matching the dead-service-removal precedent (#5246 Gemini CLI).
-    for (const id of ["chutes", "gitlawb-gmi", "aimlapi", "yi"]) {
+    for (const id of ["chutes", "aimlapi", "yi"]) {
       const p = (APIKEY_PROVIDERS as Record<string, { hasFree?: boolean }>)[id];
       assert.ok(
         p,

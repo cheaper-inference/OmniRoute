@@ -35,3 +35,28 @@ test("alias selection honors inherited collisions and the suffix limit", () => {
   delete occupied["model-5000"];
   assert.equal(resolve(occupied), "model-5000");
 });
+
+test("blank model IDs cannot reuse a previously assigned alias", () => {
+  assert.equal(
+    resolveManagedModelAlias({
+      modelId: " \t\n",
+      fullModel: "provider/model",
+      providerDisplayAlias: "provider",
+      existingAliases: { custom: "provider/model" },
+    }),
+    null
+  );
+});
+
+test("alias selection ignores empty path segments and trims the provider prefix on collision", () => {
+  const options = {
+    fullModel: "provider/model",
+    providerDisplayAlias: "  provider  ",
+    existingAliases: { model: "other" },
+  };
+  assert.equal(
+    resolveManagedModelAlias({ ...options, modelId: " vendor / / model / " }),
+    "provider-model"
+  );
+  assert.equal(resolveManagedModelAlias({ ...options, modelId: " // " }), "//");
+});
