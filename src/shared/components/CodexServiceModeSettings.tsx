@@ -11,6 +11,13 @@ import {
   type ApiKeyCodexServiceMode,
 } from "../constants/codexServiceMode";
 
+function readServiceMode(data: unknown): ApiKeyCodexServiceMode {
+  if (data == null) throw new Error("Missing service mode response");
+  const mode =
+    typeof data === "object" && "codexServiceMode" in data ? data.codexServiceMode : undefined;
+  return parseApiKeyCodexServiceMode(mode);
+}
+
 export default function CodexServiceModeSettings({ apiKeyId }: { apiKeyId: string }) {
   const t = useTranslations("codexKeyServiceMode");
   const [mode, setMode] = useState<ApiKeyCodexServiceMode>("inherit");
@@ -26,8 +33,8 @@ export default function CodexServiceModeSettings({ apiKeyId }: { apiKeyId: strin
     fetch(endpoint, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("load");
-        const data = await response.json();
-        if (!controller.signal.aborted) setMode(parseApiKeyCodexServiceMode(data.codexServiceMode));
+        const data: unknown = await response.json();
+        if (!controller.signal.aborted) setMode(readServiceMode(data));
       })
       .catch(() => {
         if (!controller.signal.aborted) setError("loadError");
@@ -49,8 +56,8 @@ export default function CodexServiceModeSettings({ apiKeyId }: { apiKeyId: strin
         body: JSON.stringify({ codexServiceMode: pending }),
       });
       if (!response.ok) throw new Error("save");
-      const data = await response.json();
-      setMode(parseApiKeyCodexServiceMode(data.codexServiceMode));
+      const data: unknown = await response.json();
+      setMode(readServiceMode(data));
       setPending(null);
     } catch {
       setError("saveError");

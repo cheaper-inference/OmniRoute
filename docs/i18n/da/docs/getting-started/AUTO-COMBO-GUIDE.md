@@ -164,38 +164,38 @@ Dette hjælper OmniRoute med at lære, hvilke udbydere der fungerer bedst til di
 
 ---
 
-## Ofte stillede spørgsmål
+## Almindelige spørgsmål
 
-### "Vælger den altid den dyreste model?"
+### "Vil den altid vælge den dyreste model?"
 
-**Nej.** Omkostninger udgør som standard kun 15 % af scoren. En billig, hurtig og velfungerende udbyder kan slå en dyr udbyder. Brug `auto/cheap`, hvis du vil prioritere omkostninger endnu højere.
+**Ingen.** Omkostningerne er kun 15 % af scoren som standard. En billig, hurtig, sund udbyder kan slå en dyr. Brug `auto/cheap` hvis du vil prioritere omkostningerne endnu mere.
 
-### "Hvad sker der, hvis en udbyder går ned?"
+### "Hvad hvis en udbyder går ned?"
 
-OmniRoute springer automatisk udbyderen over og prøver den næste. Hvis en udbyder bliver ved med at svigte, udelukkes den midlertidigt (5-30 minutter). Du behøver ikke gøre noget.
+OmniRoute springer det automatisk over og prøver den næste. Hvis en udbyder bliver ved med at fejle, udelukkes den midlertidigt (5-30 minutter). Du behøver ikke at gøre noget.
 
 ### "Kan jeg se, hvilken udbyder der blev brugt?"
 
-Kontrollér svarheaderne — OmniRoute inkluderer den anvendte udbyder og model i hvert svar.
+Tjek svaroverskrifterne — OmniRoute inkluderer udbyderen og modellen, der bruges i hvert svar.
 
-### "Lærer den af min brug?"
+### "Lærer det af min brug?"
 
-Ja! Scoresystemet bruger historiske data (latens, fejlrater og succesrater) til at træffe bedre beslutninger over tid.
+Ja! Scoringssystemet bruger historiske data (latens, fejlrater, succesrater) til at træffe bedre beslutninger over tid.
 
-### "Hvad er forskellen på `auto` og `auto/smart`?"
+### "Hvad er forskellen mellem `auto` og `auto/smart`?"
 
-- `auto` — Afbalanceret, 5 % udforskning
-- `auto/smart` — Kvalitet først (samme vægtning som `auto/coding`), 10 % udforskning
+- `auto` — Balanceret, 5% efterforskning
+- `auto/smart` — Kvalitet først (samme vægte som `auto/coding`), 10 % udforskning
 
-Brug `auto/smart`, når du ønsker den bedste kvalitet og accepterer lejlighedsvis udforskning.
+Brug `auto/smart` når du vil have den bedste kvalitet og er okay med lejlighedsvis udforskning.
 
-### "Kan jeg gennemtvinge en bestemt udbyder?"
+### "Kan jeg tvinge en bestemt udbyder?"
 
-Ja! Brug en kombination med `priority`-strategien i stedet for `auto`, og send derefter kombinationens **præcise navn** som feltet `model` (f.eks. `model: "my-combo"` — ikke `auto`). Se [Teknisk reference](../routing/AUTO-COMBO.md) for flere oplysninger.
+Ja! Brug en combo med `priority` -strategi i stedet for `auto`, og send derefter combo'erne** nøjagtige navn** som `model` feltet (f.eks. `model: "my-combo"` — ikke `auto`). Den gemte ordre er udgangspunktet; [anmodningskompatibilitet](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) kan ændre, hvilket mål der prøves først.
 
-### "Hvordan adskiller dette sig fra round-robin?"
+### "Hvordan er det anderledes end round-robin?"
 
-Round-robin gennemgår udbyderne i rækkefølge. Auto-combo **giver hver udbyder en score** og vælger den bedste. Det er smartere — det tager højde for driftstilstand, hastighed, omkostninger og kvalitet.
+Round-robin cykler gennem udbydere i rækkefølge. Auto-kombo** scorer hver udbyder** og vælger den bedste. Det er smartere — det tager hensyn til sundhed, hastighed, omkostninger og kvalitet.
 
 ---
 

@@ -4,9 +4,9 @@
 
 ---
 
-- **Stav:** Navrženo — před zahájením prací na běhovém prostředí je vyžadováno schválení správcem
-- **Sledovací issue:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Rozsah:** Pouze architektura perzistence; toto rozhodnutí nepřidává ani nevybírá externí databázi
+- **Postavení:** Navrhovaná — vyžaduje schválení správce před zahájením práce za běhu
+- **Problém se sledováním:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Rozsah:** Pouze architektura persistence; toto rozhodnutí nepřidá ani nevybere externí databázi
 
 ## Kontext
 

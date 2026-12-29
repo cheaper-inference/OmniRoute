@@ -4,12 +4,19 @@ import {
   applyStackedCompression,
   type StackedCompressionStep,
 } from "./strategySelector.ts";
-import { adaptBodyForCompression } from "./bodyAdapter.ts";
+import {
+  adaptBodyForCompression,
+  applyCompressionMessageSymbols,
+  extractCompressionMessageSymbols,
+} from "./bodyAdapter.ts";
+import { compressContext, estimateTokens } from "../contextManager.ts";
+import { estimateFinalInputTokenBreakdown } from "../../handlers/chatCore/contextEstimation.ts";
 import type {
   CompressionWorkerJob,
   CompressionWorkerMessage,
 } from "./compressionWorkerProtocol.ts";
 import type { CompressionResult } from "./types.ts";
+import { ultraEngine } from "./engines/cavemanAdapter.ts";
 
 // #13154 follow-up: `applyCompression`'s sync/in-process "stacked" branch runs every body
 // through `adaptBodyForCompression` first (Responses `input[]` and Kiro `conversationState`
@@ -24,8 +31,9 @@ function runStackedJob(
   job: CompressionWorkerJob,
   onEngineStep: (step: StackedCompressionStep) => void
 ): CompressionResult {
+  const body = job.body as Record<string, unknown>;
   const adapter = adaptBodyForCompression(
-    job.body,
+    body,
     job.options?.config?.codexResponsesConfig?.preserveToolNames
   );
   const result = applyStackedCompression(adapter.body, job.options?.config?.stackedPipeline, {
@@ -33,6 +41,44 @@ function runStackedJob(
     onEngineStep,
   });
   return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
+}
+
+function runCompressContextJob(job: CompressionWorkerJob): unknown {
+  const targetBody = job.body as Record<string, unknown> | null | undefined;
+  if (targetBody && Array.isArray(targetBody.messages) && job.options?.messageMeta) {
+    applyCompressionMessageSymbols(targetBody.messages, job.options.messageMeta);
+  }
+  const compressed = compressContext(targetBody, job.options);
+  const resultMeta =
+    compressed.body && Array.isArray(compressed.body.messages)
+      ? extractCompressionMessageSymbols(compressed.body.messages)
+      : null;
+  return resultMeta ? { ...compressed, messageMeta: resultMeta } : compressed;
+}
+
+function dispatchWorkerJob(
+  job: CompressionWorkerJob,
+  onEngineStep: (step: StackedCompressionStep) => void
+): unknown {
+  if (job.mode === "estimateTokens") {
+    return { tokens: estimateTokens(job.body) };
+  }
+  if (job.mode === "estimateInputTokens") {
+    return estimateFinalInputTokenBreakdown(
+      job.body as Record<string, unknown> | null | undefined,
+      job.options?.targetFormat
+    );
+  }
+  if (job.mode === "compressContext") {
+    return runCompressContextJob(job);
+  }
+  const body = job.body as Record<string, unknown>;
+  if (job.options?.engineStep === "ultra") {
+    return ultraEngine.apply(body, job.options);
+  }
+  return job.mode === "stacked"
+    ? runStackedJob(job, onEngineStep)
+    : applyCompression(body, job.mode, job.options);
 }
 
 if (!parentPort) throw new Error("compressionWorker must run in a worker thread");
@@ -44,15 +90,12 @@ parentPort.on("message", (job: CompressionWorkerJob) => {
         type: "step",
         step,
       } satisfies CompressionWorkerMessage);
-    const result =
-      job.mode === "stacked"
-        ? runStackedJob(job, onEngineStep)
-        : applyCompression(job.body, job.mode, job.options);
+    const result = dispatchWorkerJob(job, onEngineStep);
     parentPort.postMessage({
       id: job.id,
       type: "result",
       result,
-    } satisfies CompressionWorkerMessage);
+    } satisfies CompressionWorkerMessage<unknown>);
   } catch (error) {
     parentPort.postMessage({
       id: job.id,

@@ -120,25 +120,23 @@ fornitur ieħor.
 
 ---
 
-## Dettalji tal-wire image
+## Dettalji tal-immaġni tal-wajer
 
-Għal referenza, il-bridge kompatibbli ma’ cc jibgħat dan li ġej ma’ kull talba
-upstream (ara `open-sse/services/claudeCodeCompatible.ts`):
+Għal referenza, il-pont kompatibbli ma cc jibgħat dan li ġej fuq kull talba upstream (ara `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                                  | Valur                                                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                         | `Bearer <api-key>`                                                                                            |
-| `User-Agent`                                            | `claude-cli/2.1.280 (external, sdk-cli)`                                                                      |
-| `anthropic-version`                                     | `2023-06-01`                                                                                                  |
-| `anthropic-beta`                                        | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                      |
-| Toggle beta ta’ redact-thinking għal kull konnessjoni   | Iżid `redact-thinking-2026-02-12` għal upstreams li speċifikament jeħtieġu streams ta’ ħsieb redatt           |
-| Toggle ta’ ħsieb miġbur fil-qosor għal kull konnessjoni | Iżid `display: "summarized"` mat-talbiet CC Compatible ta’ ħsieb li ma kinux diġà stabbilew modalità tal-wiri |
-| `anthropic-dangerous-direct-browser-access`             | `true`                                                                                                        |
-| `x-app`                                                 | `cli`                                                                                                         |
-| `X-Stainless-*`                                         | Diversi headers tal-Stainless SDK (lingwa, verżjoni tal-package, OS, arkitettura, eċċ.)                       |
+| Header                                                | Valur                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Authorization`                                       | `Bearer <api-key>`                                                                                           |
+| `User-Agent`                                          | `claude-cli/2.1.347 (external, sdk-cli)`                                                                     |
+| `anthropic-version`                                   | `2023-06-01`                                                                                                 |
+| `anthropic-beta`                                      | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                     |
+| Toggle beta ta' redact-thinking għal kull konnessjoni | Iżżid `redact-thinking-2026-02-12` għal upstreams li speċifikament jeħtieġu flussi ta 'ħsieb rediġjati       |
+| Toggle tal-ħsieb fil-qosor għal kull konnessjoni      | Iżid `display: "summarized"` ma' CC Talbiet ta' ħsieb kompatibbli li ma kinux diġà stabbilixxew mod ta' wiri |
+| `anthropic-dangerous-direct-browser-access`           | `true`                                                                                                       |
+| `x-app`                                               | `cli`                                                                                                        |
+| `X-Stainless-*`                                       | Diversi headers Stainless SDK (lang, verżjoni tal-pakkett, OS, arch, eċċ.)                                   |
 
-Dan huwa dak li jippermetti lit-talbiet jgħaddu mill-WAF / whitelist tal-klijenti
-tal-upstream.
+Dan huwa dak li jippermetti li t-talbiet jgħaddu l-lista WAF upstream / whitelist tal-klijenti.
 
 ---
 

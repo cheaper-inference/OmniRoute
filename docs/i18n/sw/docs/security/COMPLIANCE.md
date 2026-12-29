@@ -4,12 +4,11 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Ilisasishwa mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute hurekodi vitendo vya kiutawala, matukio ya uthibitishaji, mabadiliko ya mzunguko wa maisha wa vitambulisho vya watoa huduma, na miito ya zana za MCP kwenye majedwali ya ukaguzi yanayotegemea SQLite. Ukurasa huu unaeleza kinachowekwa kwenye kumbukumbu, mahali kinapohifadhiwa, muda wa kuhifadhiwa, jinsi funguo za API zinavyoweza kuchagua kutoshiriki, na jinsi ya kuhoji data hiyo.
+OmniRoute hurekodi vitendo vya usimamizi, matukio ya uthibitishaji, mabadiliko ya kitambulisho cha maisha ya mtoa huduma, na maombi ya zana za MCP kwenye majedwali ya ukaguzi yanayoungwa mkono na SQLite. Ukurasa huu unashughulikia kile kinachoingia, mahali kinapoishi, muda gani kinahifadhiwa, jinsi vitufe vya API vinaweza kujiondoa, na jinsi ya kuuliza data.
 
-Utekelezaji unapatikana katika `src/lib/compliance/index.ts` (T-43 — "Udhibiti wa Uzingatiaji") na `src/lib/compliance/providerAudit.ts`. Uandikaji wa ukaguzi hautoi hitilafu kamwe: ikitokea hitilafu yoyote, mwito huo hupuuzwa kimya kimya ili uwekaji wa kumbukumbu za ukaguzi usivuruge mtiririko mkuu wa ombi.
+Utekelezaji unaishi `src/lib/compliance/index.ts` (T-43 — "Udhibiti wa Uzingatiaji") na `src/lib/compliance/providerAudit.ts`. Ukaguzi huandika usitupe kamwe: kwa kushindwa yoyote simu inamezwa kimya kwa hivyo ukataji wa magogo hauwezi kuvunja mtiririko wa ombi kuu.
 
 ## Kinachorekodiwa
 
@@ -107,52 +106,48 @@ Indeksi huundwa kwenye `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Uhifadhi na Usafishaji
 
-Vipindi viwili tofauti vya uhifadhi vinazingatiwa:
+Dirisha mbili tofauti za uhifadhi zinaheshimiwa:
 
-| Kigezo cha mazingira        | Chaguo-msingi | Hutumika kwa                                                      |
-| --------------------------- | ------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`           | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`           | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`      | Upunguzaji wa kikomo cha safu mlalo kwa `call_logs`               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`      | Upunguzaji wa kikomo cha safu mlalo kwa `proxy_logs`              |
+| Env var                     | Chaguomsingi | Inatumika kwa                                                     |
+| --------------------------- | ------------ | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`          | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Upunguzaji wa kofia ya safu kwa `call_logs`                       |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Upunguzaji wa kofia ya safu kwa `proxy_logs`                      |
 
-`cleanupExpiredLogs()` huendesha mchakato wa uhifadhi. Huitwa seva inapoanza
-kutoka `src/instrumentation-node.ts`. Kila utekelezaji hurekodi tukio la ukaguzi la
-`compliance.cleanup` pamoja na idadi ya vifutwa kwa kila jedwali. Upunguzaji wa kumbukumbu za proksi/simu
-hufanywa kwa makundi (`BATCH_SIZE = 5000`) ili kuepuka kufunga uandishi kwa muda mrefu.
+`cleanupExpiredLogs()` inaendesha pasi ya kuhifadhi. Imepangwa baada ya kuanzishwa kwa seva kutoka `src/instrumentation-node.ts` bila kungojewa, kwa hivyo uanzishaji haungojei safu kubwa ya nyuma `usage_history` iliyoisha muda wake kuviringishwa na kufutwa. Pasi huendeshwa chinichini siku moja UTC kwa kila taarifa na huzaa kati ya siku (ukusanyaji na ufutaji wa kila siku bado hutekelezwa kwa usawa kwenye SQLite), na pasi iliyoratibiwa ya kubaki inasasishwa nyuma yake badala ya kupishana. Kila kukimbia hurekodi tukio la ukaguzi wa `compliance.cleanup` na hesabu za kufuta kwa kila jedwali, na pasi ya historia ya utumiaji huandika mstari mmoja wa maendeleo kwa siku iliyofutwa. Ukataji wa logi ya wakala umeunganishwa (`BATCH_SIZE = 5000`) ili kuzuia kufuli ndefu za kuandika. Safu na safu mlalo `call_logs` zilizoisha muda wake juu ya kofia `call_logs` hufutwa 500 kwa wakati mmoja. Pasi huzaa kitanzi cha tukio baada ya kila beti hizi, kwa hivyo maombi yanatumwa kati.
 
-Usafishaji wa historia ya maombi unaofanywa mwenyewe ni tofauti na uhifadhi. Ukurasa wa Kumbukumbu za Maombi
-huita `POST /api/settings/purge-request-history`, ambayo hufuta `call_logs`,
-`request_detail_logs` za zamani, na mabaki ya maombi ya ndani yaliyo chini ya
-`${DATA_DIR}/call_logs/`.
+Usafishaji wa historia ya ombi ni tofauti na uhifadhi. Ukurasa wa Kumbukumbu za Ombi huita `POST /api/settings/purge-request-history`, ambayo hufuta `call_logs`, urithi `request_detail_logs`, na vizalia vya programu vya ndani chini ya `${DATA_DIR}/call_logs/`.
 
-Chaguo-msingi zimefafanuliwa katika `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Chaguo-msingi zimefafanuliwa katika `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Kujiondoa kwa `noLog` (kwa kila ufunguo wa API)
+## `noLog` Opt-Out (kwa kila kitufe cha API )
 
-Funguo za API zinaweza kuwekewa alama ili trafiki yao ya simu zinazofuata isirekodiwe. Alama hiyo
-huhifadhiwa kwenye jedwali la `api_keys` (`no_log INTEGER DEFAULT 0`) na huakisiwa
-kwenye seti ya kumbukumbu ya ndani kwa ajili ya utafutaji wa njia inayotumiwa sana.
+API funguo zinaweza kualamishwa ili trafiki yao ya simu ya chini isiingizwe. Bendera inaishi kwenye jedwali la `api_keys` (`no_log INTEGER DEFAULT 0`) na inaakisiwa katika seti ya kumbukumbu kwa ajili ya utafutaji wa njia motomoto.
 
 ```bash
-# Unda ufunguo usiorekodi kumbukumbu (uthibitishaji wa usimamizi unahitajika)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Vitendaji saidizi (`src/lib/compliance/index.ts`):
+Wasaidizi (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — washa au zima ingizo la kumbukumbu ya ndani
-- `isNoLog(apiKeyId)` — hukaguliwa kwenye njia ya ombi; ikishindikana hutumia usomaji ulioakibishwa kwa sekunde 30
-  kutoka `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (kigezo cha mazingira, zilizotenganishwa kwa koma) — hupakiwa mapema kwenye seti ya kumbukumbu ya ndani
-  wakati wa kuwasha; ni muhimu wakati huwezi kubadilisha safu wima moja kwa moja
+- `setNoLog(apiKeyId, true|false)` — kugeuza ingizo la kumbukumbu
+- `isNoLog(apiKeyId)` — imeangaliwa kwenye njia ya ombi; inarudi kwa 30 s cached kusomwa kutoka `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, imetenganishwa kwa koma) — iliyopakiwa awali kwenye seti ya kumbukumbu kwenye buti; muhimu wakati huwezi kugeuza safu moja kwa moja
 
-Matukio ya ukaguzi wa kiutawala (kuingia, mabadiliko ya watoa huduma, simu za zana za MCP, n.k.)
-**hayaathiriwi** na `noLog` — ni kurekodi trafiki ya kila ombi pekee kunakozimwa.
+Matukio ya ukaguzi wa kiutawala (kuingia, mabadiliko ya mtoaji, simu za zana MCP, n.k.) ni** sivyo** iliyoathiriwa na `noLog` — uwekaji kumbukumbu wa trafiki kwa kila ombi pekee ndio umeondolewa.
+
+### kwa ombi la kuchagua kutoka (`x-omniroute-no-log`)
+
+Mteja anaweza kuchagua ombi moja la makisio kutoka kwa kuendelea kwa upakiaji bila kuunda ufunguo maalum. Tuma `x-omniroute-no-log: true` kwa ombi (`1` na `yes` pia zinakubaliwa, hazijalishi). Inatumika kwa kila njia ya gumzo-familia inayopitia kidhibiti cha gumzo: Kukamilika kwa Gumzo, Majibu, Ujumbe, Kamilisho na njia inayooana na Gemini. Safu mlalo ya rajisi ya simu bado imeandikwa kwa muhuri wa muda, modeli, mtoaji, hali, muda na hesabu za tokeni, lakini `request_body`, `response_body`, muhtasari wa ombi na vizalia vya programu vya bomba vimeachwa.
+
+Kichwa ni ORed chenye bendera muhimu: ufunguo wa hakuna-logi hukaa bila logi bila kujali kichwa, na kichwa hakiwezi kuwezesha upya ukataji wa ufunguo wa kuto-logi. Kijajuu kinavuliwa kabla ya ombi kutumwa juu ya mkondo.
+
+Kichwa hiki kinafanya hivyo** sivyo** Lemaza uchimbaji wa Kumbukumbu au kashe ya kisemantiki. Tuma `x-omniroute-no-memory: true` na `x-omniroute-no-cache: true` kando yake wakati ombi lazima liendelee kuwa na maudhui katika mifumo hiyo midogo.
 
 ## API ya REST
 

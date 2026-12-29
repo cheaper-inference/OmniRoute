@@ -1,5 +1,11 @@
+import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
+import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
-import { declaredInputModalities } from "./inputModalities";
+import {
+  declaredInputModalities,
+  hasNewImageInputDeclaration,
+  normalizeInputModality,
+} from "./inputModalities";
 import {
   getSyncedAvailableModelsForConnection,
   replaceSyncedAvailableModelsForConnection,
@@ -11,6 +17,11 @@ import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModel
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
+import { usesCatalogPricing } from "@/lib/db/models/syncedCatalogPricing";
+import {
+  readStoredCatalogPricing,
+  readUsdPerTokenPricing,
+} from "@/shared/utils/catalogModelPricing";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
@@ -64,7 +75,8 @@ function labelsIncludeVision(value: unknown): boolean {
  * Handles the common upstream shapes: an explicit `supportsVision` flag, the
  * OpenRouter `architecture.input_modalities` array and string `architecture.modality`
  * ("text+image->text" — the input side is everything before "->"), a top-level
- * `input_modalities` array, and (#13918) Lemonade Server's `labels[]` array.
+ * `input_modalities` array, nested `modalities.input` (including image MIME
+ * types), and (#13918) Lemonade Server's `labels[]` array.
  * Returns false when the upstream exposes no modality info.
  */
 export function detectVisionInput(record: JsonRecord): boolean {
@@ -76,6 +88,9 @@ export function detectVisionInput(record: JsonRecord): boolean {
   const architecture = asRecord(record.architecture);
   if (modalitiesIncludeImage(architecture.input_modalities)) return true;
   if (modalitiesIncludeImage(record.input_modalities)) return true;
+  // New shapes (including OpenCode Go's nested MIME inputs) must use the
+  // validated, highest-priority declaration, not a lower or malformed list.
+  if (hasNewImageInputDeclaration(record)) return true;
 
   const modality = toNonEmptyString(architecture.modality) || toNonEmptyString(record.modality);
   if (modality) {
@@ -94,10 +109,40 @@ function getDiscoveredModelVision(record: JsonRecord, providerId?: string): bool
   if (isOpenAICompatibleProvider(providerId)) {
     const architecture = asRecord(record.architecture);
     const modalities = architectureInputModalitiesSchema.safeParse(architecture.input_modalities);
-    if (modalities.success) return modalitiesIncludeImage(modalities.data);
+    if (modalities.success) {
+      // Preserve the existing authoritative architecture verdict. Newly
+      // recognized MIME types must additionally agree with the winning list.
+      return (
+        modalitiesIncludeImage(modalities.data) ||
+        (modalities.data.some((entry) => normalizeInputModality(entry) === "image") &&
+          declaredInputModalities(record)?.includes("image") === true)
+      );
+    }
     if (typeof record.supportsVision === "boolean") return record.supportsVision;
   }
   return detectVisionInput(record) ? true : undefined;
+}
+
+/**
+ * True when the model card says the vendor has retired this model.
+ *
+ * Mistral's `BaseModelCard` keeps deprecated models in `GET /v1/models` and marks
+ * them with `deprecation` (a date-time; a past value means already retired) and
+ * `deprecation_replacement_model`. `archived` is deliberately NOT consulted: it
+ * exists only on `FTModelCard`, where it means the operator archived their own
+ * fine-tuned model — a different statement entirely.
+ *
+ * A `deprecation` date in the future is a warning, not a retirement: the model is
+ * still callable, so it stays in the catalog and the lifecycle policy reports the
+ * upcoming shutdown.
+ */
+export function isDeprecatedModelCard(record: JsonRecord, asOf: number = Date.now()): boolean {
+  const raw = toNonEmptyString(record.deprecation);
+  if (!raw) return false;
+  const deprecatedAt = Date.parse(raw);
+  // An unparseable date is not evidence of retirement — keep the model.
+  if (!Number.isFinite(deprecatedAt)) return false;
+  return deprecatedAt <= asOf;
 }
 
 // #7694: nested `reasoning.supported_efforts` shape some OpenAI-compatible upstreams
@@ -199,12 +244,6 @@ function vendorRouteSharedEfforts(record: JsonRecord): string[] | undefined {
 // `CANONICAL_EFFORT_VALUES`, and any unrecognized provider-native tier (e.g.
 // Codex's own "ultra"), pass through unchanged — only known synonyms are mapped.
 const EFFORT_SYNONYMS: Record<string, string> = { extra: "xhigh" };
-
-// CrofAI's live `/v1/models` exposes a boolean reasoning capability rather than
-// the supported tiers. Keep this provider-specific fallback explicit so the same
-// boolean is never interpreted for other discovery sources.
-// Live request testing confirms Crof accepts `max` as a distinct top tier.
-const CROF_REASONING_EFFORTS = ["none", "low", "medium", "high", "max"] as const;
 
 // Command Code's provider API accepts the documented low/medium/high/xhigh/max
 // reasoning_effort values for its reasoning-capable model catalog, but its
@@ -455,6 +494,34 @@ const KNOWN_EMBEDDING_DIMENSIONS: Record<string, number> = {
   embeddinggemma: 768,
 };
 
+const KNOWN_EMBEDDING_DIMENSION_ENTRIES = Object.entries(KNOWN_EMBEDDING_DIMENSIONS).sort(
+  ([a], [b]) => b.length - a.length
+);
+
+/**
+ * Infer vector dimensions for well-known embedding model families, matching both
+ * exact IDs (`embeddinggemma`) and versioned/tagged variants (`embeddinggemma-2`,
+ * `embeddinggemma:latest`, `embeddinggemma-2-F16.gguf`) (#21185).
+ */
+export function inferKnownEmbeddingDimensions(modelId: string): number | undefined {
+  if (typeof modelId !== "string") return undefined;
+  const leaf = modelId.trim().toLowerCase().split("/").pop() || "";
+  if (!leaf) return undefined;
+  const exact = KNOWN_EMBEDDING_DIMENSIONS[leaf];
+  if (exact !== undefined) return exact;
+  for (const [key, dims] of KNOWN_EMBEDDING_DIMENSION_ENTRIES) {
+    if (
+      leaf.startsWith(`${key}-`) ||
+      leaf.startsWith(`${key}:`) ||
+      leaf.startsWith(`${key}_`) ||
+      leaf.startsWith(`${key}.`)
+    ) {
+      return dims;
+    }
+  }
+  return undefined;
+}
+
 export function detectModelModality(
   record: JsonRecord,
   providerId?: string
@@ -538,7 +605,7 @@ export function detectModelModality(
     record.embedding_dimension,
     record.embedding_dimensions,
     registryModel?.dimensions,
-    KNOWN_EMBEDDING_DIMENSIONS[modelLeaf]
+    inferKnownEmbeddingDimensions(modelLeaf)
   );
 
   const supportedInputTypes: string[] = Array.isArray(record.supportedInputTypes)
@@ -571,8 +638,13 @@ export function normalizeDiscoveredModels(
       toNonEmptyString(record.name) ||
       toNonEmptyString(record.model);
     if (!id) continue;
+    // Mistral keeps retired models in /v1/models and marks them on the model card
+    // itself: `deprecation` (a date-time, already passed for a retired model) plus
+    // `deprecation_replacement_model`. `archived` is NOT this signal — it only
+    // exists on FTModelCard (fine-tuned models), where it means the operator
+    // archived their own model, not that the vendor retired it.
+    if (isDeprecatedModelCard(record)) continue;
 
-    const isCrofReasoningModel = providerId === "crof" && record.reasoning_effort === true;
     const isCommandCodeModel = providerId === "command-code";
     const supportedThinkingEfforts = (() => {
       // The flat import field and every recognized upstream tier array remain
@@ -584,7 +656,6 @@ export function normalizeDiscoveredModels(
       }
       const detected = detectSupportedThinkingEfforts(record);
       if (detected || hasDeclaredEffortList(record)) return detected;
-      if (isCrofReasoningModel) return [...CROF_REASONING_EFFORTS];
       return isCommandCodeModel ? [...COMMAND_CODE_REASONING_EFFORTS] : undefined;
     })();
     // Vendor-declared default effort (OpenRouter `reasoning.default_effort`, or the
@@ -618,7 +689,11 @@ export function normalizeDiscoveredModels(
     if (caps.ocr === true) declaredEndpointsFromCaps.push("ocr");
     if (caps.completion_chat === true) declaredEndpointsFromCaps.push("chat");
 
-    const hasNonChatCaps = declaredEndpointsFromCaps.some((e) => e !== "chat");
+    // Any capability the card declares is evidence, chat included. A chat-only card
+    // (Mistral's `capabilities.completion_chat: true`) used to be dropped here, which
+    // left the row with no endpoints AND no provenance — the dashboard then showed
+    // "Assumed" for a model the provider had explicitly declared.
+    const hasDeclaredCaps = declaredEndpointsFromCaps.length > 0;
 
     const supportedEndpoints = Array.isArray(record.supportedEndpoints)
       ? Array.from(
@@ -628,7 +703,7 @@ export function normalizeDiscoveredModels(
               .filter((endpoint): endpoint is string => Boolean(endpoint))
           )
         ).sort()
-      : hasNonChatCaps
+      : hasDeclaredCaps
         ? Array.from(new Set(declaredEndpointsFromCaps)).sort()
         : modality.isEmbedding
           ? ["embeddings"]
@@ -650,7 +725,7 @@ export function normalizeDiscoveredModels(
       record.endpointCapabilitySource === "declared" ||
       record.endpointCapabilitySource === "inferred"
         ? record.endpointCapabilitySource
-        : !Array.isArray(record.supportedEndpoints) && hasNonChatCaps
+        : !Array.isArray(record.supportedEndpoints) && hasDeclaredCaps
           ? "declared"
           : !Array.isArray(record.supportedEndpoints) &&
               (modality.isEmbedding || modality.isRerank || modality.isImage)
@@ -703,9 +778,11 @@ export function normalizeDiscoveredModels(
       topProvider.context_length
     );
     const isVertexProvider = providerId === "vertex" || providerId === "vertex-partner";
+    const isDotHoosh = providerId === "dothoosh";
+    const preserveContextWindow = isVertexProvider || isDotHoosh;
     const inputTokenLimit = firstPositiveNumber(
       record.inputTokenLimit,
-      ...(isVertexProvider ? [] : [contextWindow])
+      ...(preserveContextWindow ? [] : [contextWindow])
     );
     // Mistral publishes NO per-model output cap in its model cards — the context
     // window is the combined prompt+output budget, so `max_context_length` above
@@ -727,7 +804,13 @@ export function normalizeDiscoveredModels(
     // some providers expose a top-level `input_modalities`. Without this, synced
     // models reached the catalog with no vision flag and vision-capable models
     // (which work at request time) showed up as non-vision after import.
-    const supportsVision = getDiscoveredModelVision(record, providerId);
+    // DotHoosh states vision explicitly per model; keep its false, which the generic
+    // detector (true or undefined outside the OpenAI-compatible family) would drop.
+    const supportsVision =
+      isDotHoosh && record.supportsVision === false
+        ? false
+        : getDiscoveredModelVision(record, providerId);
+    const supportedFormats = isDotHoosh ? readDotHooshFormats(record.supportedFormats) : [];
     // Persist only evidence present in this discovery payload. Static catalog
     // membership is intentionally not evidence about this connection's economics.
     const explicitlyPaid =
@@ -736,11 +819,15 @@ export function normalizeDiscoveredModels(
         typeof record.tier === "string" &&
         record.tier.trim().toLowerCase() === "paid");
     const isFree = !explicitlyPaid && hasPayloadFreeEvidence({ ...record, id });
+    const catalogPricing = usesCatalogPricing(providerId)
+      ? (readUsdPerTokenPricing(record.pricing) ?? readStoredCatalogPricing(record.catalogPricing))
+      : undefined;
 
     deduped.set(id, {
       id,
       name,
       source: "imported",
+      ...(providerId === "codex" ? readAstraMetadata(id, record) : {}),
       ...(record.visibility === "hide" || record.visibility === "list"
         ? { visibility: record.visibility }
         : {}),
@@ -758,11 +845,18 @@ export function normalizeDiscoveredModels(
         ? { upstreamProtocol: toNonEmptyString(record.upstreamProtocol)! }
         : {}),
       ...(supportedEndpoints && supportedEndpoints.length > 0 ? { supportedEndpoints } : {}),
+      ...(supportedFormats.length > 0 ? { supportedFormats } : {}),
       ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
       ...(supportedThinkingEfforts !== undefined ? { supportedThinkingEfforts } : {}),
       ...(defaultThinkingEffort !== undefined ? { defaultThinkingEffort } : {}),
+      // Cursor AvailableModels: which parameter id carries the effort control.
+      ...(record.effortParameterId === "effort" ||
+      record.effortParameterId === "reasoning" ||
+      record.effortParameterId === "reasoning_effort"
+        ? { effortParameterId: record.effortParameterId }
+        : {}),
       ...(typeof inputTokenLimit === "number" ? { inputTokenLimit } : {}),
-      ...(isVertexProvider && typeof contextWindow === "number" ? { contextWindow } : {}),
+      ...(preserveContextWindow && typeof contextWindow === "number" ? { contextWindow } : {}),
       ...(typeof outputTokenLimit === "number" ? { outputTokenLimit } : {}),
       // The narrowed `object` is not assignable to VertexModelMetadataProvenance; the
       // read path (src/lib/db/models/synced.ts) casts the same field the same way, so
@@ -773,7 +867,7 @@ export function normalizeDiscoveredModels(
       ...(typeof record.description === "string" ? { description: record.description } : {}),
       ...(typeof record.supportsThinking === "boolean"
         ? { supportsThinking: record.supportsThinking }
-        : isCrofReasoningModel || isCommandCodeModel
+        : isCommandCodeModel
           ? { supportsThinking: true }
           : {}),
       ...(record.alwaysThinking === true ? { alwaysThinking: true } : {}),
@@ -782,10 +876,12 @@ export function normalizeDiscoveredModels(
         : providerId === "mistral" && typeof caps.function_calling === "boolean"
           ? { supportsTools: caps.function_calling }
           : {}),
+      ...(providerId === "codex" && record.supportsAudio === true ? { supportsAudio: true } : {}),
       ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
       ...(explicitlyPaid ? { isFree: false } : isFree ? { isFree: true } : {}),
+      ...(catalogPricing ? { catalogPricing } : {}),
       ...(supportsVision !== undefined ? { supportsVision } : {}),
       ...(typeof modality.dimensions === "number" && modality.dimensions > 0
         ? { dimensions: modality.dimensions }
@@ -810,20 +906,25 @@ export async function getCachedDiscoveredModels(
     : models;
 }
 
-export function prepareDiscoveredModels(providerId: string, models: unknown) {
+/** `baseUrl` is the connection's own `providerSpecificData.baseUrl`, when it has one. */
+export function prepareDiscoveredModels(providerId: string, models: unknown, baseUrl?: unknown) {
   // #11088 (option 1): the synced store is endpoint-agnostic. Images/embeddings
   // models must persist so per-connection endpoint routing (#11088) and the
   // /v1/models catalog can see them. Chat selectability is applied at read time
   // (auto-pool expansion, chat projections), not at write time.
-  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId));
+  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId), {
+    includeDeprecated: true,
+    baseUrl,
+  });
 }
 
 export async function persistDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
@@ -836,9 +937,10 @@ export async function persistDiscoveredModels(
 export async function persistNonEmptyDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   if (normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;

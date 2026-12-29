@@ -10,10 +10,12 @@ import {
   getRadarOffersCache,
   getRadarReferralsCache,
   getRadarSettings,
+  getRadarStarGateState,
+  getRadarStarState,
 } from "@/lib/db/radar";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { starStatusFor } from "@/lib/radar/starGateStatus";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { radarRouteGate } from "../routeGate";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -23,8 +25,15 @@ export async function OPTIONS() {
 }
 
 function cacheStatus(
-  cache: { version?: string; generatedAt?: string | null; tier: string; fetchedAt: string } | null
+  readCache: () => {
+    version?: string;
+    generatedAt?: string | null;
+    tier: string;
+    fetchedAt: string;
+  } | null,
+  optIn: boolean
 ) {
+  const cache = optIn ? readCache() : null;
   if (!cache) return { available: false };
   return {
     available: true,
@@ -41,28 +50,30 @@ function cacheStatus(
 }
 
 export async function GET(request: Request) {
-  if (!isFeatureFlagEnabled("RADAR_ENABLED")) {
-    return NextResponse.json(buildErrorBody(404, "Not found"), {
-      status: 404,
-      headers: CORS_HEADERS,
-    });
-  }
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json(buildErrorBody(401, "Unauthorized"), {
-      status: 401,
-      headers: CORS_HEADERS,
-    });
-  }
+  const denied = await radarRouteGate(request);
+  if (denied) return denied;
   try {
-    const settings = getRadarSettings();
+    const { optIn } = getRadarSettings();
+    const { pass, login, passExpiresAt } = getRadarStarState();
+    const now = new Date();
+    const star = starStatusFor(
+      {
+        ...getRadarStarGateState(),
+        pass: Boolean(pass && passExpiresAt && Date.parse(passExpiresAt) > now.getTime()),
+        login,
+        expiresAt: passExpiresAt,
+      },
+      now
+    );
     return NextResponse.json(
       {
-        settings: { optIn: settings.optIn },
+        settings: { optIn },
+        star,
         feeds: {
-          catalog: cacheStatus(getRadarCache()),
-          referrals: cacheStatus(getRadarReferralsCache()),
-          offers: cacheStatus(getRadarOffersCache()),
-          intel: cacheStatus(getRadarIntelCache()),
+          catalog: cacheStatus(getRadarCache, optIn),
+          referrals: cacheStatus(getRadarReferralsCache, optIn),
+          offers: cacheStatus(getRadarOffersCache, optIn),
+          intel: cacheStatus(getRadarIntelCache, optIn),
         },
       },
       { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } }

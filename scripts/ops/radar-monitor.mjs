@@ -6,6 +6,7 @@ const MAX_FEED_BYTES = 10 * 1024 * 1024; // Same cap as the Radar sync clients.
 const FETCH_TIMEOUT_MS = 30_000;
 const VERSION = /^\d{4}\.\d{2}\.\d{2}\.\d+$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/;
+const GATE_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 const SIGNATURE_HEADER = "x-omniroute-feed-signature";
 const VERSION_HEADER = "x-omniroute-feed-version";
 
@@ -55,6 +56,18 @@ function unhealthy(problem) {
   return { ok: false, problems: [problem], version: null, generatedAt: null };
 }
 
+function isCatalogGateCandidate(kind, status, starGateActive) {
+  return starGateActive === true && kind === "catalog" && status === 401;
+}
+
+function isStarRequired(bodyBytes) {
+  try {
+    return JSON.parse(Buffer.from(bodyBytes).toString("utf8"))?.error === "star_required";
+  } catch {
+    return false;
+  }
+}
+
 export function evaluateFeedHealth({
   kind,
   status,
@@ -64,7 +77,11 @@ export function evaluateFeedHealth({
   pinnedKeys,
   curatedAt,
   maxAgeHours = 26,
+  starGateActive = false,
 }) {
+  if (isCatalogGateCandidate(kind, status, starGateActive) && isStarRequired(bodyBytes)) {
+    return { ok: true, problems: [], version: null, generatedAt: null, gated: true };
+  }
   if (status !== 200) return unhealthy(`http-${status}`);
   const responseHeaders = new Headers(headers);
   const signature = responseHeaders.get(SIGNATURE_HEADER);
@@ -108,8 +125,14 @@ export function evaluateFeedHealth({
   return { ok: problems.length === 0, problems, version, generatedAt };
 }
 
+// This script runs from a sparse checkout that contains no local dependencies.
+/** Compare strings in the default sort order, by UTF-16 code unit. */
+export function compareStringsByCodeUnit(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function problemsKey(problems) {
-  return [...problems].sort().join(",");
+  return [...problems].sort(compareStringsByCodeUnit).join(",");
 }
 
 export function decideReportAction({ healthy, key, openIssue, now = Date.now() }) {
@@ -118,6 +141,53 @@ export function decideReportAction({ healthy, key, openIssue, now = Date.now() }
   const elapsed = new Date(now).getTime() - Date.parse(openIssue.lastMarkerAt);
   if (openIssue.lastMarkerKey === key && elapsed >= 0 && elapsed < 24 * HOUR_MS) return "none";
   return "comment";
+}
+
+async function readBoundedBody(response, maxBytes) {
+  const reader = response.body?.getReader();
+  if (!reader) return Buffer.alloc(0);
+
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, totalBytes);
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function fetchStarGateActive(base, now) {
+  try {
+    const response = await fetch(new URL("/health", base), {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return false;
+    }
+    const bytes = await readBoundedBody(response, MAX_FEED_BYTES);
+    if (!bytes) return false;
+    const starGate = JSON.parse(bytes.toString("utf8"))?.starGate;
+    const enforceAfter = starGate?.enforceAfter;
+    return (
+      starGate?.mode === "enforce" &&
+      typeof enforceAfter === "string" &&
+      GATE_TIMESTAMP.test(enforceAfter) &&
+      isCurationDate(enforceAfter.slice(0, 10)) &&
+      Date.parse(enforceAfter) <= now
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchFeedHealth(base, kind, context, { maxFeedBytes = MAX_FEED_BYTES } = {}) {
@@ -129,30 +199,15 @@ export async function fetchFeedHealth(base, kind, context, { maxFeedBytes = MAX_
       headers: { "x-omniroute-radar-schema": "2" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (response.status !== 200) {
+    if (
+      response.status !== 200 &&
+      !isCatalogGateCandidate(kind, response.status, context.starGateActive)
+    ) {
       await response.body?.cancel();
       return unhealthy(`http-${response.status}`);
     }
-    const chunks = [];
-    let totalBytes = 0;
-    const reader = response.body?.getReader();
-    if (reader) {
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          totalBytes += value.byteLength;
-          if (totalBytes > maxFeedBytes) {
-            await reader.cancel().catch(() => {});
-            return unhealthy("too-large");
-          }
-          chunks.push(value);
-        }
-      } finally {
-        reader.releaseLock();
-      }
-    }
-    bodyBytes = Buffer.concat(chunks, totalBytes);
+    bodyBytes = await readBoundedBody(response, maxFeedBytes);
+    if (!bodyBytes) return unhealthy("too-large");
   } catch {
     return unhealthy("network-error");
   }
@@ -172,7 +227,9 @@ async function monitor(baseUrl, curatedAt, pinnedKeysPath) {
   const pinnedKeys = readPinnedKeysFromSource(readFileSync(pinnedKeysPath, "utf8"));
   const context = { now: Date.now(), pinnedKeys, curatedAt };
   const [catalog, referrals] = await Promise.all([
-    fetchFeedHealth(base, "catalog", context),
+    fetchStarGateActive(base, context.now).then((starGateActive) =>
+      fetchFeedHealth(base, "catalog", { ...context, starGateActive })
+    ),
     fetchFeedHealth(base, "referrals", context),
   ]);
   const feeds = { catalog, referrals };

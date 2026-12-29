@@ -110,7 +110,9 @@ async function resolveAlphaSearchProvider(
       await getProviderCredentialsWithQuotaPreflight(
         providerConfig.id,
         null,
-        allowedConnections
+        allowedConnections,
+        null,
+        { serviceKind: "webSearch" }
       ).catch(() => null)
     );
     if (credentials && !isAllRateLimitedCredentials(credentials)) {

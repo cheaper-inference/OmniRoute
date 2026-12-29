@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Riżultat tal-ganċ huwa garża b'ambitu fiss. `stream` dejjem iżomm il-valur li t-talba ġiet ammessa bih, allura ganċ ma jistax jaqleb sejħa bejn streaming u non-streaming. Ganċ li jibdel `model` jerġa' jiġi ċċekkjat kontra r-regoli mudell taċ-ċavetta API : jiġi applikat mudell li ċ-ċavetta tista' tuża, u mudell li ċ-ċavetta ma tistax tuża jimblokka t-talba bit-tikketta 403 `plugin_block` (il-linja log `plugin_body_patch_denied` tirreġistraha). Talba mingħajr ċavetta API, jew ċavetta mingħajr regola mudell, mhix ristretta. Il-messaġġi u l-oqsma tat-teħid tal-kampjuni xorta jistgħu jinbidlu.
+
 ### `addMetadata(metadata): PluginResult`
 
 Ehmeż metadata mal-kuntest tat-talba.
@@ -143,25 +145,35 @@ Jew bħala valuri boolean sempliċi (prijorità predefinita 100):
 
 ## Sistema ta' Permess
 
-Plugins huma** mhux sandboxed** . Kull plugin attiv jaħdem bħala proċess Node.js child separat u ordinarju (`loadPlugin()` `src/lib/plugins/loader.ts`) taħt l-istess utent tas-sistema operattiva bħal OmniRoute, mingħajr l-ebda kuntest VM u l-ebda bnadar ta 'permess Node.js. Il-kodiċi tal-plugin jista 'juża `node:fs`, `node:child_process`, `fetch` u kull Node.js API ieħor : jista' jaqra u jikteb kwalunkwe fajl li l-utent OmniRoute jista '(inkluż id-direttorju tad-dejta), iħaddem programmi u jilħaq in-netwerk.
+B'mod awtomatiku plugins huma** mhux sandboxed** . Kull plugin attiv jaħdem bħala proċess Node.js child separat u ordinarju (`loadPlugin()` `src/lib/plugins/loader.ts`) taħt l-istess utent tas-sistema operattiva bħal OmniRoute, mingħajr l-ebda kuntest VM u l-ebda bnadar ta 'permess Node.js. Il-kodiċi tal-plugin jista 'juża `node:fs`, `node:child_process`, `fetch` u kull Node.js API ieħor : jista' jaqra u jikteb kwalunkwe fajl li l-utent OmniRoute jista '(inkluż id-direttorju tad-dejta), iħaddem programmi u jilħaq in-netwerk.
 
-`requires.permissions` tal-manifest jaċċetta `network`, `file-read`, `file-write`, `env` u `exec`, iżda llum `env` biss għandu effett waqt ir-runtime:
+`requires.permissions` tal-manifest jaċċetta `network`, `file-read`, `file-write`, `env` u `exec`. Bl-issettjar default `env` biss għandu effett waqt ir-runtime.
 
-| Permess                                      | Effett illum                                                                                                                                                                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Il-proċess tal-plugin jirċievi wkoll `PORT`, `HOSTNAME`, `TZ` u `TMPDIR`. Mingħajrha, tirċievi biss `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` and `PLUGIN_NAME` (flimkien ma `SystemRoot` u `windir` fuq Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Xejn. Huma dikjarazzjonijiet biss: xejn ma jkun imblukkat meta jkunu neqsin.                                                                                                                                                                  |
+### Mudell ta' permess ta' Opt-in (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-L-installazzjoni ta 'plugin hija bħall-installazzjoni ta' kwalunkwe programm ieħor fuq il-host. Installa biss plugins li s-sors tagħhom tafda.
+Il-bandiera tal-karatteristika `PLUGIN_PERMISSION_MODEL_ENABLED` (kategorija `security`,** mitfi awtomatikament** ) jibda kull proċess ta 'plugin bil [-mudell ta' permess Node.js](https://nodejs.org/api/permissions.html) (`--permission`, aċċettat minn kull linja Node.js appoġġjata: 22.22 +, 24 u 26). Il-bnadar huma mibnija mill-manifest minn `buildPermissionModelArgs()` `src/lib/plugins/permissionModel.ts`. Il-bandiera tinqara meta plugin jiġi attivat, għalhekk japplika għal plugins attivati wara l-bidla; iddiżattiva u attiva plugin li jaħdem biex tapplikah.
+
+Id-direttorju tad-dejta tal-plugin huwa `plugin-data/<plugin-name>` ħdejn l-għerq tal-plugin (`~/.omniroute/plugin-data/<plugin-name>` awtomatikament, `getPluginDataDir()`). Bil-bandiera mixgħula, it-triq tagħha tiġi mgħoddija lill-plugin bħala `PLUGIN_DATA_DIR`.
+
+| Permess      | Bandiera mitfija (default)                                                                                                                                                                                                                    | Bandiera mixgħula                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (xejn)       | Privileġġi sħaħ tal-utent OmniRoute.                                                                                                                                                                                                          | Il-fajl jaqra biss ġewwa d-direttorju tal-plugin. L-ebda fajl jikteb, l-ebda proċessi tfal, l-ebda ħajt tal-ħaddiema, l-ebda addons indiġeni, l-ebda WASI.                                                                                                                                    |
+| `env`        | Il-proċess tal-plugin jirċievi wkoll `PORT`, `HOSTNAME`, `TZ` u `TMPDIR`. Mingħajrha, tirċievi biss `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` and `PLUGIN_NAME` (flimkien ma `SystemRoot` u `windir` fuq Windows). | L-istess bħall-bandiera mitfija.                                                                                                                                                                                                                                                              |
+| `file-read`  | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Id-direttorju tad-dejta tal-plugin isir ukoll jinqara (jinħoloq jekk nieqes).                                                                                                                                                                                                                 |
+| `file-write` | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Id-direttorju tad-dejta tal-plugin isir jinqara u jinkiteb (`--allow-fs-write`). Xejn aktar ma jista 'jinkiteb.                                                                                                                                                                               |
+| `exec`       | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Il-proċessi tat-tfal huma permessi (`--allow-child-process`). Node.js jgħaddi l-bnadar tal-permess lil proċessi Node.js tfal permezz ta' `NODE_OPTIONS`, iżda kwalunkwe programm ieħor jaħdem mingħajr restrizzjonijiet, għalhekk `exec` effettivament ineħħi l-limiti tas-sistema tal-fajls. |
+| `network`    | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Xejn. Il-mudell tal-permess Node.js ma jirrestrinġix l-aċċess għan-netwerk 'il barra, għalhekk `network` jibqa' dikjarazzjoni u qatt ma jiġi infurzat.                                                                                                                                        |
+
+Li tixgħel il-bandiera tkisser plugins li jaqraw fajls barra mid-direttorju tagħhom stess (pereżempju modulu solvut minn ġenitur `node_modules`), jiktbu kullimkien ħlief id-direttorju tad-dejta tagħhom, jew ibid proċessi mingħajr ma jiddikjaraw `exec`. Anke bil-bandiera fuq il-plugin iżomm aċċess għan-netwerk u jaħdem bħala l-utent OmniRoute, għalhekk installa biss plugins li s-sors tagħhom tafda.
 
 ## Skema tal-Konfigurazzjoni
 
-Iddefinixxi s-settings konfigurabbli f’`configSchema`:
+Iddefinixxi settings konfigurabbli `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Ċavetta tal-API esterna" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -169,11 +181,15 @@ Iddefinixxi s-settings konfigurabbli f’`configSchema`:
 }
 ```
 
-Tipi ta’ fields: `string`, `number`, `boolean`, `select`
+Tipi ta' qasam: `string`, `number`, `boolean`, `select`
 
-Għażliet tal-fields: `default`, `min`, `max`, `enum`, `description`
+Għażliet tal-qasam: `default`, `min`, `max`, `enum`, `description`
 
-Il-valuri tal-konfigurazzjoni jinħażnu fid-database u jkunu aċċessibbli permezz tal-paġna tal-konfigurazzjoni tad-dashboard.
+Il-valuri tal-konfigurazzjoni huma persistenti fid-database u aċċessibbli permezz tal-paġna tal-konfigurazzjoni tad-dashboard.
+
+Plugin installat fuq id-diska jirċievi l-konfigurazzjoni tiegħu stess bħala `ctx.config` fuq kull ganċ: iż- `configSchema` defaults jinbdew mill-valuri ssejvjati, jinqraw fil-ħin tas-sejħa. `onResponse` jissejjaħ bħala `(ctx, response)` u `onError` bħala `(ctx, error)`, bi `error` imnaqqas għal `{ name, message }`; iż-żewġ valuri huma wkoll disponibbli bħala `ctx.response` u `ctx.error`.
+
+Dak `onRequest` jikteb lil `ctx.metadata`, ritornat jew le, huwa viżibbli għal `onResponse` u `onError` tal-istess talba tal-klijent, inkluż tentattiv ta' failover li taqbeż `onRequest`. L-avveniment tat-tlestija tan-nixxiegħa ma jġorr l-ebda metadejta: jikkorrelaha `requestId`.
 
 ## Avvenimenti Inkorporati
 

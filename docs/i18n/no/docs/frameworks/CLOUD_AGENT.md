@@ -4,19 +4,13 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/cloudAgent/` og `src/app/api/v1/agents/tasks/`
-> **Sist oppdatert:** 2026-06-28 — v3.8.40 (oppdatering av frontmatter; 4 agenter inkl. cursor-cloud)
+> **Kilde til sannhet:** `src/lib/cloudAgent/` og `src/app/api/v1/agents/tasks/`
 
-OmniRoute orkestrerer tredjeparts kodeagenter som driftes i skyen (Codex Cloud, Cursor,
-Devin, Jules), som langvarige oppgaver. Hver agent er pakket inn bak et enhetlig grensesnitt, slik at
-klienter kan sende inn en ledetekst + repo-URL og motta resultater uten å måtte forholde seg til
-leverandørspesifikke API-er.
+OmniRoute orkestrerer tredjeparts skyvertsbaserte kodeagenter (Codex Cloud, Cursor, Devin, Jules) som langvarige oppgaver. Hver agent er pakket inn bak et enhetlig grensesnitt slik at klienter kan sende inn en melding om + repo URL og motta resultater uten å forholde seg til leverandørspesifikke APIs.
 
-En Cloud Agent-oppgave er **ikke** en vanlig chatfullføring. Det er en varig enhet med arbeid i
-flere trinn som kan ta fra minutter til timer, kan produsere en Pull Request som
-artefakt og støtter oppfølgingsmeldinger samt (hos enkelte leverandører) godkjenningsporter for planer.
+En Cloud Agent-oppgave er** ikke** en vanlig chatfullføring. Det er en slitesterk, flertrinns arbeidsenhet som kan ta minutter til timer, kan produsere en Pull-forespørsel som artefakt, og støtter oppfølgingsmeldinger og (i noen leverandører) plangodkjenningsporter.
 
-![Livssyklusen til en Cloud Agent-oppgave](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Kilde: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -329,19 +323,16 @@ det også en maskert forhåndsvisning (`maskedApiKey`: opptil 4 tegn i hver ende
 nøkkel og ingen for nøkler på 8 tegn eller færre) samt tilkoblingens `projectId`. Begge feltene
 utelates fra svaret for alle andre nøkler.
 
-## Oppslag av påloggingsinformasjon
+## Oppløsning av legitimasjon
 
 `getCloudAgentCredentials(providerId)` i `src/lib/cloudAgent/api.ts`:
 
-1. Laster aktive leverandørtilkoblinger via `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Foretrekker `apiKey` (uten innledende og etterfølgende mellomrom) for hver tilkobling. Faller tilbake til `accessToken`.
-3. Returnerer det første tokenet som ikke er tomt, pakket inn som `{ apiKey: token }`.
-4. Returnerer `null` hvis det ikke finnes noe brukbart token — API-et svarer med `400` og
-   `"Ingen aktiv påloggingsinformasjon er konfigurert for skyleverandøragenten: <id>"`.
+1. Laster inn aktive leverandørforbindelser via `getProviderConnections({ provider: providerId, isActive: true })`.
+2. For hver tilkobling, foretrekker `apiKey` (trimmet). Faller tilbake til `accessToken`.
+3. Returnerer det første ikke-tomme tokenet pakket inn som `{ apiKey: token }`.
+4. Returnerer `null` hvis ingen brukbar token er funnet — API svarer `400` med `"No active credentials configured for cloud agent provider: <id>"`.
 
-Dette betyr at skyagenter bruker den samme tabellen for leverandørtilkoblinger som vanlige LLM-
-leverandører. For å aktivere Jules oppretter du en aktiv tilkobling med `provider: "jules"`
-og en utfylt `apiKey`.
+Dette betyr at Cloud Agents gjenbruker den samme Provider Connection-tabellen som vanlige LLM leverandører. For å aktivere Jules, opprette en aktiv forbindelse med `provider: "jules"` og en fylt `apiKey`.
 
 ## Kontrollpanel
 

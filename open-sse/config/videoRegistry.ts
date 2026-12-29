@@ -9,7 +9,7 @@ import { parseModelFromRegistry } from "./registryUtils.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuild.ts";
 import { RUNWAYML_SUPPORTED_VIDEO_MODELS } from "./runway.ts";
 import { SEGMIND_VIDEO_MODELS } from "./providers/registry/segmind/videoModels.ts";
-import { RENDERHOUR_VIDEO_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
+import { CHEAPERINFERENCE_VIDEO_PROVIDER } from "./providers/registry/cheaperinference/videoModels.ts";
 import { toRegistryVideoModels } from "../services/adobeFireflyModels.ts";
 import { toRegistryVideoModels as toSyntxVideoModels } from "../services/syntxMediaCatalog.ts";
 
@@ -112,6 +112,18 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "veo-3.0-generate-001", name: "Veo 3.0 (Vertex)" },
       { id: "veo-3.0-fast-generate-001", name: "Veo 3.0 Fast (Vertex)" },
       { id: "veo-2.0-generate-001", name: "Veo 2.0 (Vertex)" },
+    ],
+  },
+
+  "gmi-serving": {
+    id: "gmi-serving",
+    baseUrl: "https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "gmi-video-job",
+    models: [
+      { id: "kling-3.0-turbo-t2v", name: "Kling 3.0 Turbo T2V" },
+      { id: "happyhorse-1.1-t2v", name: "HappyHorse 1.1 T2V" },
     ],
   },
 
@@ -238,6 +250,22 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3" },
       { id: "MiniMax-Hailuo-02", name: "Hailuo 02" },
       { id: "T2V-01-Director", name: "T2V 01 Director" },
+    ],
+  },
+
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/video_generation",
+    statusUrl: "https://api.minimax.cn/v1/query/video_generation",
+    authType: "apikey",
+    authHeader: "bearer",
+    filesUrl: "https://api.minimax.cn/v1/files/retrieve",
+    format: "minimax-video",
+    models: [
+      { id: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3" },
+      { id: "MiniMax-Hailuo-02", name: "Hailuo 02" },
+      { id: "T2V-01-Director", name: "T2V 01 Director" },
+      { id: "T2V-01", name: "T2V 01" },
     ],
   },
 
@@ -411,6 +439,34 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  // WaveSpeedAI async prediction API, handled by the "wavespeed-video-job" preset: the model id
+  // is the submit path (POST /api/v3/<model id>) and the request body is the model's own input
+  // (prompt, duration, aspect_ratio, resolution, ...).
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-video-job",
+    models: [
+      { id: "google/veo3.1-fast/text-to-video", name: "Veo 3.1 Fast (WaveSpeedAI)" },
+      { id: "kwaivgi/kling-v4.0/text-to-video", name: "Kling 4.0 (WaveSpeedAI)" },
+      { id: "bytedance/seedance-2.5/text-to-video", name: "Seedance 2.5 (WaveSpeedAI)" },
+      { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
+    ],
+  },
+  // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
+  // handled by the "flexai-video-job" preset.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/videos/generations",
+    statusUrl: "https://api.flex.ai/v1/videos/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "flexai-video-job",
+    models: [{ id: "MiniMax-H3", name: "MiniMax H3" }],
+  },
+
   novita: {
     id: "novita",
     // Novita's async video APIs are per-model: the model id IS the submit path
@@ -556,8 +612,45 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
-  // Last on purpose, as in the image registry: renderhour/<model> addresses these.
-  renderhour: RENDERHOUR_VIDEO_PROVIDER,
+  // https://platform.vidu.com/docs. viduq3-pro-fast only animates an image.
+  vidu: {
+    id: "vidu",
+    baseUrl: "https://api.vidu.com/ent/v2",
+    authType: "apikey",
+    authHeader: "token",
+    format: "vidu-video",
+    models: [
+      { id: "viduq3-pro", name: "Vidu Q3 Pro" },
+      { id: "viduq3-turbo", name: "Vidu Q3 Turbo" },
+      { id: "viduq3-pro-fast", name: "Vidu Q3 Pro Fast" },
+      { id: "viduq4-preview", name: "Vidu Q4 Preview" },
+    ],
+  },
+  // Last on purpose, as in the image registry: varosity/<model> addresses the ids that an
+  // earlier entry also serves.
+  // https://varosity.ai/docs/agent-video-sdk. vidu-q4 only animates an image.
+  varosity: {
+    id: "varosity",
+    baseUrl: "https://varosity.ai/api/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "varosity-video",
+    models: [
+      { id: "veo-3.1-lite", name: "Veo 3.1 Lite" },
+      { id: "veo-3.1", name: "Veo 3.1" },
+      { id: "kling-3.0", name: "Kling 3.0" },
+      { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro" },
+      { id: "seedance-2.0", name: "Seedance 2.0" },
+      { id: "wan-2.6", name: "Wan 2.6" },
+      { id: "ltx-video", name: "LTX Video" },
+      { id: "vidu-q4", name: "Vidu Q4" },
+      { id: "minimax-h3", name: "MiniMax H3" },
+    ],
+  },
+  // Registered LAST so shared bare ids (grok-imagine-video, seedance-2.0,
+  // cosmos-predict, veo-3.1-*-generate-001) keep resolving to
+  // the providers above; `cheaperinference/<id>` and `cinf/<id>` reach these.
+  cheaperinference: CHEAPERINFERENCE_VIDEO_PROVIDER,
 };
 
 /**

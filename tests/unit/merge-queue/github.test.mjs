@@ -15,6 +15,7 @@ import {
   normalizeWorkflowJob,
   parseLinkHeader,
   retryDelayMs,
+  trimTrailingSlashes,
 } from "../../../scripts/merge-queue/github.mjs";
 import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 
@@ -326,6 +327,27 @@ test("retries a 502 with backoff and then succeeds", async (t) => {
   assert.equal(pull.title, "ok");
   assert.deepEqual(sleeps, [1000, 2000]);
   assert.equal(logs.filter((l) => l.includes("502")).length, 2);
+});
+
+test("getPull marks whether the response listed readable labels", async (t) => {
+  const { fake, gh } = await setup(t);
+  for (const [labels, listed, normalized] of [
+    [[{ name: "omni-queue" }], true, ["omni-queue"]],
+    [[], true, []],
+    [undefined, false, []],
+    [null, false, []],
+    [[null, {}, { name: 7 }, "legacy"], false, [7, "legacy"]],
+  ]) {
+    fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels } });
+    const pull = await gh.getPull(3);
+    assert.deepEqual(pull.labels, normalized);
+    assert.equal(pull.labelsListed, listed);
+  }
+  fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels: {} } });
+  await assert.rejects(
+    gh.getPull(3),
+    (error) => error instanceof TypeError && !Object.hasOwn(error, "labelsListed")
+  );
 });
 
 test("gives up after maxRetries and throws GitHubError with the status", async (t) => {
@@ -1047,10 +1069,95 @@ test("getCommit and getBranchSha read the git object store", async (t) => {
   });
   assert.equal(await gh.getBranchSha("release/v3.8.54"), tip);
   assert.equal(await gh.getBranchSha("release/v9.9.9"), null);
+
+  const head = sha("pr-head");
+  fake.addPull({
+    number: 7,
+    base: { ref: "release/v3.8.54" },
+    head: { sha: head, ref: "feature-7" },
+  });
+  const before = fake.requests.length;
+  const open = await gh.getEliminationSnapshot("release/v3.8.54", 7);
+  assert.deepEqual(open, {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: "release/v3.8.54",
+  });
+  const posted = fake.requests.slice(before);
+  assert.equal(posted.length, 1, "the tip and the pull request are one request");
+  assert.deepEqual(
+    posted.map((r) => [r.method, r.path]),
+    [["POST", "!/graphql"]]
+  );
+  assert.equal(posted[0].body.variables.ref, "refs/heads/release/v3.8.54");
+  assert.equal(posted[0].body.variables.number, 7);
+  assert.match(posted[0].body.query, /ref\(qualifiedName:\$ref\)/);
+  assert.match(posted[0].body.query, /pullRequest\(number:\$number\)/);
+
+  fake.pulls.get(7).state = "closed";
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+  fake.pulls.get(7).state = "open";
+  fake.pulls.get(7).merged = true;
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+
+  assert.equal((await gh.getEliminationSnapshot("release/v9.9.9", 7)).tip, null);
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 8),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
+  fake.inject({
+    method: "POST",
+    path: "!/graphql",
+    status: 200,
+    body: {
+      data: {
+        repository: {
+          ref: { target: { oid: tip } },
+          pullRequest: { state: "OPEN", headRefOid: head, baseRefName: "release/v3.8.54" },
+        },
+      },
+      errors: [{ message: "partial" }],
+    },
+  });
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 7),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
   const commit = await gh.getCommit(tip);
   assert.deepEqual(commit.parents, [root]);
   assert.equal(commit.message, "m");
   assert.match(commit.treeSha, /^[0-9a-f]{40}$/);
+});
+
+test("getEliminationSnapshot uses the GitHub Enterprise Server GraphQL endpoint", async () => {
+  const requests = [];
+  const branch = "release/v3.8.54";
+  const tip = sha("enterprise-tip");
+  const head = sha("enterprise-head");
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: "acme/queue",
+    apiUrl: "https://ghes.example.invalid/api/v3/",
+    fetchImpl: async (url, { method }) => {
+      requests.push([method, url]);
+      return Response.json({
+        data: {
+          repository: {
+            ref: { target: { oid: tip } },
+            pullRequest: { state: "OPEN", headRefOid: head, baseRefName: branch },
+          },
+        },
+      });
+    },
+  });
+  assert.deepEqual(await gh.getEliminationSnapshot(branch, 7), {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: branch,
+  });
+  assert.deepEqual(requests, [["POST", "https://ghes.example.invalid/api/graphql"]]);
 });
 
 // ───────────────────────────── contents CAS / orphan branch ─────────────────────────────
@@ -1621,4 +1728,71 @@ test("getFileContent and listTreeFiles refuse a path that would leave the reposi
   }
   await assert.rejects(gh.listTreeFiles("../orgs/app", sha("c")), /outside the repository/);
   assert.equal(fake.requests.length, before, "no request was made");
+});
+
+test("trimTrailingSlashes: drops every trailing slash and nothing else", () => {
+  assert.equal(trimTrailingSlashes("https://api.github.com///"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/api/v3//"), "/api/v3");
+  assert.equal(trimTrailingSlashes("https://api.github.com"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/a//b/"), "/a//b");
+  assert.equal(trimTrailingSlashes("///"), "");
+  assert.equal(trimTrailingSlashes(""), "");
+  const long = `${"/".repeat(50_000)}x`;
+  assert.equal(trimTrailingSlashes(long), long, "a run of slashes before the end stays");
+});
+
+test("createGitHubClient: an apiUrl with trailing slashes sends requests without them", async (t) => {
+  const fake = await startFakeGitHub({ token: TOKEN, actor: "omni-queue[bot]" });
+  t.after(() => fake.close());
+  const urls = [];
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: fake.repository,
+    apiUrl: `${fake.url}///`,
+    sleep: async () => {},
+    fetchImpl: async (url, init) => {
+      urls.push(String(url));
+      return fetch(url, init);
+    },
+  });
+  assert.equal(await gh.getAuthenticatedLogin(), "omni-queue[bot]");
+  assert.deepEqual(urls, [`${fake.url}/user`]);
+});
+
+test("getWorkflowRun reads one run by id (GET /actions/runs/{id}): the current record, null when GitHub has none", async (t) => {
+  const { fake, gh } = await setup(t);
+  const run = fake.addWorkflowRun({
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    checkSuiteId: 4242,
+    status: "in_progress",
+  });
+  const from = fake.requests.length;
+  assert.deepEqual(await gh.getWorkflowRun(run.id), {
+    id: run.id,
+    name: "CI",
+    status: "in_progress",
+    conclusion: null,
+    htmlUrl: run.html_url,
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    workflowId: null,
+    checkSuiteId: 4242,
+    runAttempt: 1,
+  });
+  assert.deepEqual(
+    fake.requests.slice(from).map((r) => `${r.method} ${r.path}`),
+    [`GET /actions/runs/${run.id}`],
+    "one request, no filter: the run itself, not the filtered listing's index"
+  );
+  Object.assign(run, { status: "completed", conclusion: "success" });
+  assert.equal((await gh.getWorkflowRun(run.id)).conclusion, "success");
+  assert.equal(await gh.getWorkflowRun(987654), null, "404: no such run");
+  const before = fake.requests.length;
+  for (const bad of [0, -1, 1.5, "12", null, undefined, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(gh.getWorkflowRun(bad), /getWorkflowRun: invalid workflow run id/);
+  }
+  assert.equal(fake.requests.length, before, "a refused id never reaches the API");
 });

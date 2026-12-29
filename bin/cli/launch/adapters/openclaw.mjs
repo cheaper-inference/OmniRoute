@@ -4,6 +4,7 @@
 // Pure: imports only ../contract.mjs, no I/O, no process reads.
 
 import {
+  compareStringsByCodeUnit,
   LaunchError,
   createPlan,
   defineAdapter,
@@ -162,7 +163,7 @@ function inheritedUnset(baseEnv, setKeys) {
     if (key.startsWith("OPENCLAW_GATEWAY_")) keys.add(key);
     else if (/_(?:API_KEY|BASE_URL)$/.test(key) && key !== KEY_ENV) keys.add(key);
   }
-  return [...keys].filter((key) => !setKeys.has(key)).sort();
+  return [...keys].filter((key) => !setKeys.has(key)).sort(compareStringsByCodeUnit);
 }
 
 function plan(ctx) {

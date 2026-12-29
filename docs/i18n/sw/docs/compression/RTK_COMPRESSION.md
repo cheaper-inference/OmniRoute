@@ -148,6 +148,67 @@ upangaji katika makundi. Hiki ni kilinganishi cha kimuundo cha `deduplicateThres
 ilhali upangaji katika makundi hushughulikia "umbo lilelile lenye tofauti ndogo". Alama zote mbili ni sehemu ya JSON ya `rtkConfig`
 inayohifadhiwa katika jedwali la `key_value` (angalia Usanidi hapo juu), kwa hivyo mpangilio hudumu baada ya kuanzisha upya.
 
+## Vionyeshi vya Muundo (chagua kuingia)
+
+Matokeo ya zana yanaweza kufupishwa na umbizo lake badala ya kukatwa na vichungi. Hili limezimwa kwa chaguo-msingi na linahitaji: bendera ya kipengele `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (ona [Bendera za Kipengele](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` na ombi ambalo sera yake ya mbano inaruhusu RTK (ombi la `safe` halifanyiki kamwe RTK, kwa hivyo halifikii njia hii kamwe). Yoyote ikiwa imezimwa, matokeo yanafanana na bomba la urithi. Bendera inasomwa mara moja kwa kila ombi kwenye sehemu ya kuingilia ya mgandamizo na inasafirishwa na ombi kwa ufunguo wa kukariri na kwa mfanyakazi wa kukandamiza; haiwezi kuwekwa kutoka `stepConfig`.
+
+Umbizo la kwanza ni `git diff` iliyounganishwa (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Huhifadhi kila kichwa cha faili, metadata muhimu (iliyoundwa, kufutwa, kubadilishwa jina, kunakiliwa na faili zilizobadilishwa hali), kila kichwa cha hunk na kila laini iliyobadilishwa, huongeza hesabu ya `# +N -M` kwa kila faili iliyokokotwa kutoka kwa ingizo zima, na kuangusha vitambulisho vya blob na muktadha ambao haujabadilika. Dispatch anaishi `engines/rtk/renderers/structural.ts`:
+
+- Hutumika kwenye pato asili, kabla ya kichujio chochote, kukatwa au kukatwa. Muhtasari unaokubalika huenda moja kwa moja kwenye uhasibu wa tokeni na uhifadhi wa pato ghafi.
+- Umbizo linatoka kwa amri ya ganda iliyounganishwa (`git diff` / `git show`) wakati kuna moja, vinginevyo kutoka kwa saini tofauti kwenye mstari wa kwanza. Zana zisizo za ganda, maandishi ya msaidizi na vizuizi vya msimbo havielezwi hapa, isipokuwa moja: zana asilia `Grep` (ona "Tafuta inayolingana" hapa chini), iliyochaguliwa kwa jina la zana; katika chombo cha Majibu ni `local_shell_call_output` tu inayostahiki. Anthropic `tool_result` vitalu vilivyowekwa alama `is_error: true` au kubeba `cache_control` vinarudishwa bila kuguswa, kama hapo awali.
+- A recognised diff that cannot be summarised faithfully is returned **unchanged**: combined (merge) diffs, conflict markers, binary sections (`Binary files … differ`, `GIT binary patch`), hunks whose declared line counts do not match, word-diff output (`--word-diff`, `--color-words`, or a hunk with no changed line), truncated sections or trailing text. The same applies when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a one-line budget here exactly as on the legacy path) or is not smaller in tokens.
+- Dari ya uchanganuzi: ingizo zaidi ya KiB 512, mistari 8,192 au 16 KiB (UTF-8 byte) kwenye mstari mmoja huruka kichanganuzi na kutumia urithi RTK; sheria `rtk:structural:over-budget` imerekodiwa ili matukio yanaweza kupimwa.
+- Mradi au kichujio cha kimataifa kinacholingana na amri, kichujio chochote kilichowezeshwa kwa njia dhahiri, au kichujio kinacholingana kikizimwa kwa uwazi huhifadhi njia ya urithi. Orodha ya ruhusa `rtkConfig.renderers` inalinganishwa na jina la umbizo (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, jina la mkimbiaji la matokeo ya jaribio, na umbizo la uorodheshaji hapa chini).
+
+### Orodha za faili
+
+`engines/rtk/renderers/fileListing.ts` ni muhtasari wa saraka na orodha za faili. Kila jina na njia huhifadhiwa; safu wima tu ambazo hazina habari ya njia ndizo hudondoshwa. Majina ya orodha ya walioidhinishwa kwenye mabano.
+
+| Chanzo (`rtkConfig.renderers` jina)                 | Inatambuliwa na                                                                                                                                                      | Muhtasari                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ls -l` (`shell-ls`)                                | amri iliyounganishwa na nguzo fupi ya chaguo iliyo na `l`                                                                                                            | `total` line, kisha `mode size name` kwa kila ingizo (symlinks keep `name -> target`). Idadi ya viungo na tarehe zimeondolewa; owner/group inayofanana kwenye kila mstari inakuwa mstari `owner:group` moja, vinginevyo inakaa kwa kila kiingilio.                                                                 |
+| `find` (`shell-find`)                               | amri inayohusiana                                                                                                                                                    | Njia zilizopangwa kwa saraka kama `dir/ (N)` pamoja na majina ya N, kwa mpangilio wa mwonekano wa kwanza. Saraka iliyo na maingizo chini ya 3 huweka njia zake kamili.                                                                                                                                             |
+| `tree` (`shell-tree`)                               | amri iliyounganishwa, au (hakuna amri) mstari wa mizizi, kiunganishi kwenye mstari wa 2 na sehemu ya chini ambayo hesabu zake zinalingana.                           | Nafasi mbili kwa kila kiwango badala ya herufi za kuchora (Unicode, ASCII na mpangilio wa nafasi isiyoweza kukatika), `/` baada ya saraka ambayo ina watoto, kijachini huwekwa neno moja.                                                                                                                          |
+| `Glob` asili na orodha za saraka (`native-listing`) | jina la chombo `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` au `dir` (kesi yoyote) | Njia moja kwa kila mstari, kwa hiari nyuma ya kichwa cha `Found N files` ambacho hesabu yake lazima ilingane. Imepangwa kama kwa `find`, lakini mtiririko wa njia huisha wakati saraka inabadilika, kwa sababu mpangilio wa matokeo ya Glob una maana. Bahasha ya ujumbe wa `tool_result` / chombo haiguswi kamwe. |
+
+Orodha inarudishwa** bila kubadilika** wakati mstari wowote haujaainishwa: uchunguzi (`find: …: Permission denied`, `ls: cannot open …`), kidokezo cha kupunguza, utafutaji unaolingana (`path:12:text`), `Found N` isiyo sahihi au hesabu ya chini ya mti, miisho CRLF/LF iliyochanganywa ( CR pekee inaweza kuwa sehemu ya jina), au chaguo linalobadilisha mpangilio (`ls -i`/`-R`/`--full-time` zq `-printf`, `find -exec`,`-ls` `-print0`/ `tree -f`/`-F` `-J` `-s`. CRLF matangazo yanasomwa na kufupishwa na LF. `ls` bila `-l`, bomba ndani ya kitu chochote isipokuwa `head`/`tail`/`sort`/`uniq`/`cat` na matokeo ya `find` au `ls` bila amri iliyounganishwa kukaa kwenye njia ya urithi. Bila kuhifadhi katika ishara, au juu ya mstari wa RTK na mipaka ya tabia, asili huhifadhiwa pia.
+
+### Tafuta zinazolingana (`rg`, `grep`, `ag`, `Grep` asili )
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, umbizo `shell-grep`) ni muhtasari wa matokeo ya utafutaji wa hali ya maudhui, ambapo kila mstari ni `path:line:text` (`rg -n`, `grep -rn`). Kwa faili, kwa mpangilio unaoonekana kwa mara ya kwanza, huweka njia, jumla ya idadi ya mechi, tano za kwanza zinazolingana na neno moja (nambari ya mstari imejumuishwa) na hesabu ya `(+N omitted)` ; kichwa cha mstari mmoja `N matches in M files` hufungua muhtasari. Amri inatambuliwa kutoka kwa simu ya ganda iliyounganishwa (`rg`, `grep`, `ag`) na towe lazima lifunguke kama uorodheshaji wa mechi, vinginevyo njia ya urithi inaendeshwa. Kwa `rg` na `grep` amri pia lazima iombe nambari za mstari (`-n`, `--line-number`, `--vimgrep`; ya mwisho ya `-n` / `-N` / `--no-line-number` inashinda): bila wao kiambishi cha nambari ni yaliyomo kwenye faili, sio eneo, kwa hivyo matokeo yanarudi bila kubadilika.
+
+Zana asili `Grep` inaelekezwa kwa jina la chombo chake (haijalishi) kupitia `NATIVE_TOOL_ROUTES` katika `structural.ts`, kwa sababu RTK haiendeshi vichujio vya ganda kwenye zana zisizo za ganda. Pato la modi ya yaliyomo limefupishwa kwa njia ile ile; kichwa cha `Found N matches` hiari na kijachini cha `[Showing results with pagination = …]` huwekwa kama neno, kwa hivyo bahasha inaendelea kuwepo. `files_with_matches`, count na matokeo ya "hakuna mechi" hayafunguki kama tangazo la mechi na kubaki kwenye njia ya urithi.
+
+Kionyeshi huidhinisha uorodheshaji wote na kukataa kwenye mstari wa kwanza ambao hautoshei: mstari wa muktadha (`path-12-text`) au kitenganishi cha `--`, arifa `Binary file … matches`, hitilafu I/O kama vile `rg: … No such file or directory`, mstari tupu, uga wa mstari usio na nambari, au njia iliyo na koloni isiyoeleweka (njia ya hifadhi Windows ). Kwa hivyo tangazo linaloanza halali na kuisha na laini isiyojulikana hurejeshwa kamili, kamwe na hesabu kiasi.
+
+### Hali ya Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) inakubali umbo la maandishi la v1 pekee: laini ya `## branch` hiari, kisha maingizo `XY path`. Huweka mstari wa tawi kulingana na neno na kugawanya maingizo kuwa `staged`, `unstaged`, `unmerged`, `untracked` na `ignored`, kila moja na jumla yake. Faili iliyobadilishwa kwenye shoka zote mbili (`MM`) inaonekana chini ya zote mbili, ikiwa na herufi ya kila mhimili; majina na nakala huweka pande zote mbili (`R old.ts -> new.ts`). Viingilio vilivyopangwa, ambavyo havijawekwa hatua na ambavyo havijaunganishwa vimeorodheshwa kwa ukamilifu; faili ambazo hazijafuatiliwa na kupuuzwa zimepangwa kwa saraka na jumla na majina yao matatu ya kwanza. Njia zilizonukuliwa (majina yenye nafasi au baiti maalum) zimeorodheshwa kama zimeandikwa, hazijaunganishwa tena.
+
+Amri lazima iulize umbizo hili (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); `git status` inayoweza kusomeka na binadamu inasalia kwenye njia ya urithi. pato la `-z` (NUL iliyotenganishwa), porcelaini v2, misimbo ya rangi, herufi za hali isiyojulikana, jina jipya bila pande zote mbili, mstari wa `##` baada ya mstari wa kwanza au uliopotea hurejeshwa kwa ukamilifu: `-z` na v2 zinatambuliwa kutoka kwa amri pekee ili hazifikii kichujio cha kupunguza.
+
+### Pato la mkimbiaji wa majaribio (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) ni muhtasari wa jaribio ambalo linawezekana kupita. Umbizo limepewa jina kwa amri iliyounganishwa (`vitest`, `jest`, `pytest`, pia nyuma ya `npx`, `pnpm exec`, `yarn`, `python -m` na `uv run`); hati ya kifurushi kama vile `npm test` njia pekee wakati matokeo yenyewe yanamtambulisha mkimbiaji. Bila amri hakuna kitu kinachokisiwa. Majina ya orodha ya ruhusa ya `rtkConfig.renderers` ni `test-vitest`, `test-jest` na `test-pytest`, na muhtasari unaokubalika umetambulishwa `rtk-render:test-summary`.
+
+- **Imehifadhiwa:** jumla ya mkimbiaji mwenyewe (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` na mstari wa mwisho `N passed, M skipped in Xs` ), nyuma ya noti ya mstari mmoja na idadi ya mistari ya maendeleo iliyoachwa. Kupita kwa kila faili, kwa kila jaribio na mistari ya nukta ya maendeleo imedondoshwa.
+- **Uainishaji ni mkali.** Toleo linasomwa na misimbo ya ANSI imeondolewa (muhtasari haubeba yoyote), na kila mstari usio wazi lazima uwe moja ya chapa za mkimbiaji kwa kukimbia kupita. Hesabu za mkimbiaji lazima zikubaliane (jumla zilizotangazwa kuwa sawa na matokeo) na kwa mistari ya maendeleo (doti za pytest na mistari ya `PASSED` dhidi ya hesabu za mwisho, Vitest na mistari ya Jest kwa kila faili dhidi ya hesabu za faili na hesabu), na muhtasari wa mwisho lazima uwepo. `failed: 0` / `0 failed` imekubaliwa; hesabu yoyote iliyoshindwa au makosa juu ya sifuri sio. Walinzi waliofeli wa `renderTestGreen` (`hasFailureSignal`) hukimbia juu ya mistari inayotunzwa.
+- **Kitu kingine chochote kinarudishwa kizima** , haijakabidhiwa kwa vichujio vilivyopitwa na wakati: hitilafu, snapshot diff au ufuatiliaji wa rafu, dashibodi au `stdout |` block, maonyo ya pytest, majedwali ya chanjo, muhtasari uliokosekana au uliopunguzwa, vichwa vya verbose Jest, xdist au pato la modi ya saa, misimbo ya kuchora upya wa mwisho (usogezi wa mshale, futa mstari wa kuhesabu usio na kipimo), au ongeza msimbo wa kuhesabu.
+- Ingizo juu ya dari ya uchanganuzi hapo juu bado hutumia urithi RTK (amri ya jaribio juu ya rekodi za dari `rtk:structural:over-budget`).
+
+**Kumbukumbu zilizorudiwa** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, jina la umbizo `docker-logs`). Umbizo linatokana na amri iliyounganishwa pekee. Kionyeshi hukunja mfululizo wa mistari `>= 3` ambayo ni sawa, ikifuatana na ya kawaida (viwango `TRACE`, `DEBUG`, `INFO`, `NOTICE`, na kiambishi awali cha hiari cha kutunga na muhuri wa muda) hadi mstari wa kwanza pamoja na `[N repetições omitidas]`, ambapo `N` ni nambari ya mistari iliyodondoshwa. Inahesabu inaendeshwa na msaidizi yule yule anayetumia deduplicator ya urithi (`identicalRunLength`), ambaye matokeo yake hayajabadilika. Kila kitu kingine kinanakiliwa kwa neno moja na kwa mpangilio: viwango vya uchunguzi (`WARN`, `ERROR`, `FATAL`, ...) hata inaporudiwa, mistari ya kawaida inayotaja neno lisilofaulu kutoka kwa msamiati wa ukali ulioshirikiwa au kubeba matokeo (`started`, `finished`, `listening`, ...), mistari ya kuendelea (pakia rekodi na fremu zilizoachwa wazi). mistari ya muendelezo. Mipasuko miwili iliyotenganishwa na mstari mwingine wowote huhesabiwa kando. Ingizo ambalo tayari lina mstari wenye umbo la alama ya kuacha ni utata na hurejeshwa bila kubadilishwa, kama vile maandishi yoyote ambayo hayana kukimbia ili kukunja.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) compacts one indented JSON document. It validates the whole text with `JSON.parse` and then removes only the whitespace between tokens (space, tab, CR, LF) with a linear string-aware scan, so the output is not a re-serialisation: key order, duplicate keys, number lexemes (`9007199254740993`, `1.50`, `1E+400`) and string escapes come out byte-for-byte as they went in, and whitespace inside strings is kept.
+
+- Uelekezaji: amri iliyounganishwa lazima iwe `jq`, `cat <file>.json`, au `aws` isiyo na bendera `--output` au `--output json` ( `--output` nyingine yoyote itasalia kwenye njia ya urithi). Maandishi lazima yaanze na `{` au `[`. Simu isiyo na amri haipelekwi kwa JSON. Orodha ya ruhusa ya `rtkConfig.renderers` inalingana na `json-output` kwa `jq`/`cat` na `aws` kwa `aws`, majina sawa na kigunduzi cha urithi.
+- Tayari compact JSON, au hati isiyo na nafasi nyeupe ya kuondoa, imerejeshwa** bila kubadilika** . Hakuna sampuli au hali ya kuacha.
+- Maandishi ambayo si hati moja kamili (iliyopunguzwa, koma inayofuata, hati kadhaa zilizounganishwa, maneno yanayofuata) yanarudishwa bila kubadilishwa.
+- Hati iliyounganishwa ambayo hailingani na `maxCharsPerResult` inarudishwa bila kubadilishwa, kama ilivyo kwa umbizo lingine lolote.
+- Pembejeo juu ya dari ya uchambuzi (512 KiB, mistari 8,192, 16 KiB kwenye mstari mmoja) huenda kwenye RTK ya urithi bila mchanganuzi kuitwa (`rtk:structural:over-budget`).
+- Njia ya muundo ikiwa imewashwa, simu inayoelekezwa kwa JSON haifikii tena kionyeshi `structured-table` kilichopitwa na wakati: safu ya JSON ya vitu imeunganishwa kwa kila safu na safu, au kuwekwa sawa, badala ya kukatwa kwenye jedwali. Kionyeshi cha jedwali hakijabadilika na bado kinahudumia kila kesi nyingine (tia bendera imezimwa, ingizo la bajeti kupita kiasi, amri tofauti).
+
 ## Uondoaji wa Maoni ya Msimbo (`stripCodeComments` / `preserveDocstrings`)
 
 Wakati `rtkConfig.applyToCodeBlocks` imewashwa, RTK inaweza pia kuondoa maoni kutoka kwenye vizuizi vya msimbo vilivyowekewa uzio:
@@ -342,61 +403,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Viwango vya Ukali (v3.8.16+)
+## Viwango vya Nguvu (v3.8.16 +)
 
-RTK inasaidia **viwango 3 vya ukali** vinavyobadilishana kati ya **ukali wa ukandamizaji** na **usalama**. Kiwango huwekwa kupitia `config.intensity` katika usanidi wa injini.
+RTK inasaidia** 3 viwango vya nguvu** biashara hiyo kati** ukali wa compression** na** usalama** . Kiwango kimewekwa kupitia `config.intensity` kwenye usanidi wa injini.
 
 ### Viwango 3
 
-| Kiwango                    | Kizingiti cha kukata  | Akiba ya tokeni | Hatari     | Bora kwa                           |
-| -------------------------- | --------------------- | --------------- | ---------- | ---------------------------------- |
-| `minimal`                  | mistari 24 kwa sehemu | ~20-40%         | Chini sana | Uzalishaji wenye muktadha muhimu   |
-| `standard` (chaguo-msingi) | mistari 24 kwa sehemu | ~50-70%         | Chini      | Vipindi vya kodi vya kila siku     |
-| `aggressive`               | mistari 16 kwa sehemu | ~70-90%         | Wastani    | Vipindi virefu, akiba ya juu zaidi |
+| Kiwango                    | Bajeti ya mstari (`maxLinesPerResult` x) | Kichwa / mkia umehifadhiwa | Akiba ya ishara | Hatari     | Bora kwa                           |
+| -------------------------- | ---------------------------------------- | -------------------------- | --------------- | ---------- | ---------------------------------- |
+| `minimal`                  | x1.5 (mistari 180 kwa chaguo-msingi 120) | 24 / 24                    | ~20-40%         | Chini sana | Uzalishaji na muktadha muhimu      |
+| `standard` (chaguo-msingi) | x1 (mistari 120)                         | 24 / 24                    | ~50-70%         | Chini      | Vipindi vya usimbaji vya kila siku |
+| `aggressive`               | x0.5 (mistari 60)                        | 16 / 16                    | ~70-90%         | Kati       | Vipindi virefu, akiba ya juu zaidi |
 
-### Mahali Kukata Kunapotokea
+Uzito hupima tu**line/char bajeti** . Sio swichi ya usalama: kila hatua ya kichujio huendesha kila kiwango, kwa hivyo `minimal` bado hudondosha mistari inayolingana na `dropPatterns` ya kichujio na bado inatumika `includePatterns` yake .
 
-Kizingiti cha kukata huathiri `lineFilter.ts`:
+### Ambapo Ukatili Hutokea
+
+Bajeti inakokotolewa katika `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), imeongezwa hadi `maxLinesPerResult` / `maxCharsPerResult` kwenye tovuti ya simu (`index.ts:369-374`), na kutekelezwa na `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Kutoka open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-**Mwanzo** na **mwisho** wa kila sehemu huhifadhiwa; maudhui ya katikati hutupwa kukata kunapoanza.
+Wote wawili** kichwa** na** mkia** ya kila sehemu zimehifadhiwa; maudhui ya kati hudondoshwa wakati upunguzaji unapoingia. Mistari ya ukali na mistari inayolingana na `preserve.*Patterns` ya kichujio huwekwa nje ya vipande hivyo, na kialama `[rtk:truncated N lines]` kinahesabiwa upya baada ya kupita kwa char, kwa hivyo nambari katika maandishi kila wakati inalingana na kile kinachokosekana.
 
-### Kinachobaki dhidi ya Kinachokatwa
+### Kinachobaki dhidi ya Kinachopunguzwa
 
-| Maudhui                                    | minimal        | standard       | aggressive     |
-| ------------------------------------------ | -------------- | -------------- | -------------- |
-| Makosa / stack traces                      | ✅ huhifadhiwa | ✅ huhifadhiwa | ✅ huhifadhiwa |
-| Kushindwa kwa majaribio                    | ✅ huhifadhiwa | ✅ huhifadhiwa | ✅ huhifadhiwa |
-| Makosa ya ujenzi                           | ✅ huhifadhiwa | ✅ huhifadhiwa | ✅ huhifadhiwa |
-| Kupita kwa majaribio (ya kina)             | ✅ huhifadhiwa | 🟡 hukunjwa    | 🟡 hukunjwa    |
-| Matokeo ya kawaida (kumbukumbu za taarifa) | 🟡 hukunjwa    | 🟡 hukunjwa    | ❌ hutupwa     |
-| Vipau vya maendeleo                        | 🟡 hukunjwa    | ❌ hutupwa     | ❌ hutupwa     |
-| Bango / sanaa ya ASCII                     | 🟡 hukunjwa    | ❌ hutupwa     | ❌ hutupwa     |
+| Maudhui                                  | ndogo            | kiwango          | mwenye fujo      |
+| ---------------------------------------- | ---------------- | ---------------- | ---------------- |
+| Hitilafu / ufuatiliaji wa rafu           | ✅ zimehifadhiwa | ✅ zimehifadhiwa | ✅ zimehifadhiwa |
+| Kushindwa kwa mtihani                    | ✅ zimehifadhiwa | ✅ zimehifadhiwa | ✅ zimehifadhiwa |
+| Kujenga makosa                           | ✅ zimehifadhiwa | ✅ zimehifadhiwa | ✅ zimehifadhiwa |
+| Pasi za mtihani (kitenzi)                | ✅ zimehifadhiwa | 🟡 ilianguka     | 🟡 ilianguka     |
+| Utoaji wa kawaida (kumbukumbu za habari) | 🟡 ilianguka     | 🟡 ilianguka     | ❌ imeshuka      |
+| Baa za maendeleo                         | 🟡 ilianguka     | ❌ imeshuka      | ❌ imeshuka      |
+| Bango / ASCII sanaa                      | 🟡 ilianguka     | ❌ imeshuka      | ❌ imeshuka      |
 
-### Kuchagua Ukali Unaofaa
+### Dhamana ya hatua za mstari
+
+- **Mistari ya matokeo haipo.** Laini ya hali ya kutoka (`exit code 0` / `exit code 1`), tokeni ya hali ya herufi kubwa kama vile hati zinazochapishwa kwenye hundi inayopita, na vialama vya bomba yenyewe `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` vimeondolewa kwenye `dropPatterns`, vikiwekwa kila mara na `includePatterns`, na havikuwahi kuporomoka kutoka kwa `severityVocabulary.ts:isOutcomeLine`( `lineFilter.ts`). Mistari ya kitenzi kwa kila jaribio (mstari wa kila jaribio unaoishia `ok`, au laini ya `PASS` inayotaja faili ya jaribio) bado inaweza kudondoshwa: ndivyo orodha za jest/cargo zinatumika.
+- **Kichujio kinaweza tu kufuta mistari wakati amri yake imethibitishwa.** Uteuzi wa kichujio pia unarudi kwa kichujio mwenyewe `match.patterns`, na moja ya maudhui hit ni confidence `0.25`. Hatua za kufuta laini (`includePatterns` / `dropPatterns` / `collapsePatterns`) kwa hivyo zinahitaji ujasiri wa kitambua `>= 0.5` au mchoro wa `commands` wa kichujio unaolingana na amri iliyotambuliwa (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Kwa ushahidi dhaifu, kichungi bado kinachangia muundo wake preserve/priority, haiwezi kufuta chochote.
+- **Matokeo ya faili nyingi hutolewa kwa kila faili.** Matokeo ya zana ambayo huunganisha faili kadhaa (`--- path ---`, `=== path ===`, `<file path=...>`) imegawanywa katika sehemu na kila moja huweka kichwa chake pamoja na kipande cha yaliyomo, kila moja ikiwa na hesabu yake ya kushuka (`smartTruncate.ts:splitFileSegments`). Chini ya vichwa viwili inamaanisha hakuna mgawanyiko, kwa hivyo usomaji wa faili moja haubadilishwi tena.
+- **Usomaji usio na ganda haujafungwa kwenye kigunduzi kimoja cha maudhui.** Kwa zana za mtindo wa `read`/`glob`/`grep` uainishaji unahitaji ruwaza mbili za maudhui zilizopangiliwa kabla ya kikomo cha line/char jumla kutumika (`index.ts:isDocumentLikeRead`).
+
+### Kuchagua Kiwango cha Haki
 
 ```
-                  Je, kupoteza muktadha ni janga?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    NDIYO      HAPANA       SIJUI
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Je, throughput  Jaribu `standard` kwanza
-      │      ni muhimu?      (hufanya kazi kwa 80%
-      │           │          ya matukio)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    CHINI      JUU
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -404,9 +475,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### Kusanidi Ukali
+### Ukali wa Kusanidi
 
-**Kwa kila combo** (katika usanidi wa combo):
+**Kwa mchanganyiko** (katika usanidi wa mchanganyiko):
 
 ```json
 {
@@ -419,11 +490,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**Kwa njia ya programu**:
+**Kitaratibu** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ni
-`CompressionEngine` na haina mbinu `updateConfig`. Sasisha usanidi wa injini
-kupitia msaidizi wa rejistri badala yake:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ni `CompressionEngine` na haina mbinu `updateConfig`. Sasisha usanidi wa injini kupitia msaidizi wa usajili badala yake:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -433,7 +502,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Kuthibitisha Athari
 
-Tumia **Verify Gate** (tazama hapa chini) kuthibitisha kuwa kichujio chako ni salama kwa ukali ulichouchagua:
+Tumia** Thibitisha Lango** (tazama hapa chini) ili kuthibitisha kuwa kichujio chako kiko salama kwa kiwango ulichochagua:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -446,57 +515,57 @@ if (!result.passed) {
 
 ---
 
-## Utengenezaji wa Kichujio Maalum (v3.8.16+)
+## Ukuzaji wa Kichujio Maalum (v3.8.16 +)
 
-Saraka ya `engines/rtk/filters/` ina **faili 49+ za JSON za vichujio vilivyojengewa ndani**. Unaweza kuongeza vichujio vyako mwenyewe ili kubana matokeo kutoka kwa zana maalum ambazo hazijashughulikiwa na chaguo chaguomsingi.
+Saraka `engines/rtk/filters/` ina** 49 + kichujio kilichojengwa ndani ya faili JSON** . Unaweza kuongeza yako mwenyewe ili kubana pato kutoka kwa zana maalum ambazo hazijafunikwa na chaguo-msingi.
 
-### Skima ya Kichujio (Zod)
+### Kichujio Schema (Zod)
 
 ```ts
 {
-  "id": "string",                      // Inahitajika. Kitambulishi cha kichujio (kebab-case, kwa mfano, "python-traceback")
-  "label": "string",                   // Inahitajika. Jina la kichujio linalosomeka na binadamu
-  "description": "string",             // Si lazima (chaguomsingi: ""). Maelezo mafupi kuhusu kile kichujio hufanya
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Si lazima (0-100, chaguomsingi: 50). Mpangilio wa utekelezaji (ya juu = ya kwanza)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Majina ya amri ya kulinganisha (kwa mfano, "python", "pytest")
-    "patterns": ["string"],            // Ruwaza za regex za kulinganisha matokeo
-    "outputTypes": ["string"]          // Aina za matokeo zilizotambuliwa (kwa mfano, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Si lazima (chaguomsingi: false). Ondoa misimbo ya rangi ya ANSI
-    "replace": [                       // Kanuni za kutafuta-na-kubadilisha (chaguomsingi: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Sitisha mapema ruwaza inapolingana (chaguomsingi: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
-        "message": "muhtasari mfupi",
-        "unless": "regex"              // Ruka ikiwa ruwaza hii inalingana
+        "message": "short summary",
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Mistari ya kuhifadhi (ruwaza za regex, chaguomsingi: [])
-    "dropPatterns": ["string"],        // Mistari ya kuondoa (ruwaza za regex, chaguomsingi: [])
-    "collapsePatterns": ["string"],    // Mistari ya kukunja iwe tukio moja (chaguomsingi: [])
-    "deduplicate": boolean,            // Si lazima (chaguomsingi: false). Ondoa mistari inayojirudia
-    "truncateLineAt": number,          // Si lazima (chaguomsingi: 0). Kata mistari kufikia upeo wa herufi
-    "maxLines": number,                // Si lazima (chaguomsingi: 0). Kikomo thabiti cha jumla ya mistari
-    "headLines": number,               // Si lazima (chaguomsingi: 20). Hifadhi mistari N ya kwanza ya matokeo yaliyolingana
-    "tailLines": number,               // Si lazima (chaguomsingi: 20). Hifadhi mistari N ya mwisho ya matokeo yaliyolingana
-    "onEmpty": "string",               // Si lazima (chaguomsingi: ""). Ujumbe mbadala ikiwa mistari yote imechujwa
-    "filterStderr": boolean            // Si lazima (chaguomsingi: false). Chuja pia matokeo ya stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Ruwaza ambazo lazima zihifadhiwe daima (chaguomsingi: [])
-    "summaryPatterns": ["string"]      // Ruwaza za mstari wa mwisho wa muhtasari (chaguomsingi: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Majaribio ya ndani kwa ajili ya uthibitishaji (chaguomsingi: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Inahitajika. Jina la jaribio
-      "input": "sample output",        // Inahitajika. Maandishi ya mfano ya ingizo
-      "expected": "expected output",   // Inahitajika. Matokeo yaliyobanwa yanayotarajiwa
-      "command": "optional command"    // Si lazima. Muktadha wa amri
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
@@ -545,74 +614,74 @@ Saraka ya `engines/rtk/filters/` ina **faili 49+ za JSON za vichujio vilivyojeng
 }
 ```
 
-### Kupakia Vichujio Maalum
+### Inapakia Vichujio Maalum
 
-Weka faili katika eneo linalotambuliwa:
+Weka faili katika eneo linalotambulika:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Kiwango cha mtumiaji
-<project>/.rtk/filters/my-filter.json      # Kiwango cha mradi
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Vichujio hupakiwa kiotomatiki wakati wa kuanza kupitia `loadRtkFilters()` katika `open-sse/services/compression/engines/rtk/filterLoader.ts`. Kipakiaji hugundua vichujio kutoka:
+Vichujio hupakiwa kiotomatiki inapoanzishwa kupitia `loadRtkFilters()` katika `open-sse/services/compression/engines/rtk/filterLoader.ts`. Kipakiaji hugundua vichujio kutoka:
 
-- Katalogi iliyojengewa ndani: `open-sse/services/compression/engines/rtk/filters/`
+- Katalogi iliyojengwa ndani: `open-sse/services/compression/engines/rtk/filters/`
 - Saraka ya mtumiaji: `~/.omniroute/rtk/filters/`
 - Saraka ya mradi: `<project>/.rtk/filters/`
 
-Ili kupakia vichujio kwa njia ya programu:
+Ili kupakia vichungi kwa utaratibu:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Chaguo: customFiltersEnabled (pakia vichujio vya mtumiaji/mradi, imewashwa kwa chaguomsingi),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Uthibitishaji
 
-Vichujio huthibitishwa dhidi ya skima ya Zod vinapopakiwa. Kichujio chenye muundo usio sahihi kitashindwa kupakiwa na hitilafu itaandikwa kwenye kumbukumbu:
+Vichungi vinathibitishwa dhidi ya schema Zod kwenye mzigo. Kichujio kilicho na muundo mbaya kitashindwa kupakia na kuweka hitilafu:
 
 ```
-RTK_FILTER_LOADER: kichujio "my-filter" kimeshindwa uthibitishaji:
-  - rules.replace.0.pattern: Regex si halali
-  - match.commands: lazima isiwe tupu
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Ili kuthibitisha vichujio vyote vilivyosakinishwa, ita `runRtkFilterTests()` ambayo inahamishwa kutoka `open-sse/services/compression/engines/rtk/verify.ts`.
+Ili kuhalalisha vichujio vyote vilivyosakinishwa, piga simu `runRtkFilterTests()` ambayo inasafirishwa kutoka `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Mbinu Bora
+### Mazoea Bora
 
-1. **Daima jumuisha `tests[]`** — zinathibitisha kuwa kichujio chako kinafanya kazi na kuzuia hitilafu kujirudia
-2. **Tumia `matchOutput` kwa ukatishaji wa mapema** — ikiwa mstari mmoja unaeleza kila kitu, badilisha bloku nzima
-3. **Pendelea `keep` kuliko `strip`** — kanuni za wazi za "hifadhi daima" ni salama zaidi kuliko "ondoa daima"
-4. **Jaribu katika viwango vyote 3 vya ukali** — `minimal` haipaswi kufanya mabadiliko yoyote, na `aggressive` bado inapaswa kuhifadhi hitilafu
-5. **Tumia sehemu ya `unless`** — linda ukatishaji wa mapema kwa sharti la "usianzishwe ikiwa X ipo"
+1. **Daima ni pamoja na `tests[]`** — zinathibitisha kuwa kichungi chako kinafanya kazi na kuzuia kurudi nyuma
+2. **Tumia `matchOutput` kwa mzunguko mfupi** — ikiwa mstari mmoja unasimulia hadithi, badilisha kizuizi kizima
+3. **Pendelea `keep` kuliko `strip`** — sheria za "hifadhi kila wakati" ni salama kuliko "kuondoa kila wakati"
+4. **Jaribu katika viwango vyote 3 vya nguvu** — `minimal` huongeza tu bajeti ya mstari, hivyo chujio kinachofuta sana kinaonekana kwa usawa huko; `aggressive` bado inapaswa kuhifadhi makosa
+5. **Tumia uwanja wa `unless`** — walinzi wa mizunguko fupi na "usichochee ikiwa X yupo"
 
 ---
 
-## Urejeshaji wa Matokeo Ghafi na Lango la Uthibitishaji
+## Urejeshaji wa Pato Ghafi na Uhakikishe Lango
 
-RTK inapobana matokeo kwa kiwango kikubwa, unaweza **kurejesha maandishi ya awali** kwa ajili ya utatuzi, ukaguzi, au urudiaji.
+Wakati RTK inapunguza pato kwa ukali, unaweza** rudisha maandishi asilia** kwa utatuzi, ukaguzi au kucheza tena.
 
-### Jinsi Urejeshaji wa Matokeo Ghafi Unavyofanya Kazi
+### Jinsi Urejeshaji wa Pato Ghafi Hufanya Kazi
 
 ```
-Matokeo ya awali (tokeni 10K)
+Original output (10K tokens)
         │
         ▼
-RTK inabana (rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Matokeo yaliyobanwa (tokeni 2K)  ──▶ kwenda kwa LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Matokeo ya awali (tokeni 10K)     ──▶ yanahifadhiwa katika DB
-                                                  (yameunganishwa kwa request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Kuwasha Hifadhi ya Matokeo Ghafi
+### Kuwasha Hifadhi Ghafi ya Pato
 
-**Kwa kila ombi** (katika usanidi wa mchanganyiko):
+**Kwa ombi** (katika usanidi wa mchanganyiko):
 
 ```json
 {
@@ -621,43 +690,42 @@ RTK inabana (rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Kikomo cha 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Chaguo-msingi**: `rawOutput.enabled: false` (huokoa nafasi ya hifadhi).
+**Chaguomsingi** : `rawOutput.enabled: false` (huokoa hifadhi).
 
-### Gharama ya Hifadhi
+### Gharama ya Uhifadhi
 
-| Kwa kila ombi                  | Kikomo cha 1MB | Kikomo cha 10MB |
-| ------------------------------ | -------------- | --------------- |
-| Wastani wa matokeo yaliyobanwa | ~5KB           | ~5KB            |
-| Matokeo ghafi yaliyohifadhiwa  | ~50-500KB      | ~500KB-5MB      |
-| Kwa maombi 1000 kwa siku       | 50-500MB/siku  | 500MB-5GB/siku  |
+| Kwa ombi                    | Kikomo cha MB 1 | Kikomo cha MB 10 |
+| --------------------------- | --------------- | ---------------- |
+| Wastani wa pato lililobanwa | ~ 5 KB          | ~ 5 KB           |
+| Pato ghafi limehifadhiwa    | ~ 50-500 KB     | ~ 500KB-5MB      |
+| Na requests/day 1000        | 50-500MB/day    | 500MB-5GB/day    |
 
-> **Pendekezo**: Washa matokeo ghafi kwa **vipindi vya utatuzi** au **ukaguzi wa sampuli** pekee, si muda wote.
+> **Pendekezo** : Wezesha pato ghafi pekee kwa** vikao vya utatuzi** au** ukaguzi wa sampuli** , sio kila wakati.
 
-### Kurejesha Matokeo ya Awali
+### Kurejesha Asili
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId kutoka kwenye takwimu za ubanaji
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` inarejeshwa katika `CompressionStats.rtkRawOutputPointers[]` baada ya ubanaji.
-Angalia `open-sse/services/compression/engines/rtk/rawOutput.ts:102` kwa saini ya kitendakazi.
+`pointerId` inarudishwa kwa `CompressionStats.rtkRawOutputPointers[]` baada ya kukandamizwa. Tazama `open-sse/services/compression/engines/rtk/rawOutput.ts:102` kwa saini ya chaguo la kukokotoa.
 
-### Lango la Uthibitishaji
+### Lango la Kuthibitisha
 
-**Uthibitishaji wa Vichujio vya RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) huhakiki vichujio vyote dhidi ya `tests[]` zake na kuhakikisha tabia ni sahihi katika viwango vyote 3 vya ukali.
+The**RTK Uthibitishaji wa Kichujio** (`open-sse/services/compression/engines/rtk/verify.ts`) huthibitisha vichujio vyote dhidi ya `tests[]` zao na kuhakikisha tabia ni sahihi katika viwango vyote 3 vya ukubwa.
 
-**Ite `runRtkFilterTests()`** ili kuendesha uthibitishaji:
+**Piga simu `runRtkFilterTests()`** kuendesha uthibitishaji:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -677,26 +745,26 @@ if (!result.passed) {
 }
 ```
 
-**Mambo inayohakiki**:
+**Inathibitisha nini** :
 
-1. Kila kichujio hupakiwa na kufaulu uthibitishaji wa skima
-2. Kila ingizo la `tests[]` hutoa matokeo yanayotarajiwa
-3. Kiwango cha ukali cha `minimal` hakifanyi mabadiliko yoyote (huhifadhi matokeo ya awali na kutumia vichujio vya kimuundo pekee)
-4. Kiwango cha ukali cha `aggressive` huhifadhi hitilafu, kushindwa kwa majaribio, na ufuatiliaji wa rundo
-5. Matokeo yaliyobanwa kamwe hayawi makubwa kuliko ingizo la awali
+1. Kila kichujio hupakia na kupitisha uthibitishaji wa schema
+2. Kila kiingilio `tests[]` hutoa matokeo yanayotarajiwa
+3. `minimal` intensiteten huongeza bajeti ya mstari (x1.5) lakini bado inatumika kila hatua ya kichujio
+4. `aggressive` intensiteten huhifadhi hitilafu, kushindwa kwa majaribio, na ufuatiliaji wa rafu
+5. Toleo lililobanwa kamwe sio kubwa kuliko ingizo asili
 
-- Chanzo: `open-sse/services/compression/engines/rtk/` (faili 63, ~70KB)
+- Chanzo: `open-sse/services/compression/engines/rtk/` (moduli za injini pamoja na `filters/`)
 
-- **Kabla ya kuunganisha badiliko la kichujio** — hakikisha kila mara majaribio yanafaulu
-- **Baada ya kusasisha injini ya RTK** — huenda skima imebadilika
-- **Mara kwa mara katika ufuatiliaji** — hulinda dhidi ya mkengeuko katika data za majaribio
-- **Unapoongeza familia mpya ya zana/amri** — huthibitisha kwamba kichujio kipya kinafanya kazi
+- **Kabla ya kuunganisha mabadiliko ya kichujio** — daima hakikisha vipimo vinapita
+- **Baada ya kuboresha injini RTK** — schema inaweza kuwa imebadilika
+- **Mara kwa mara katika ufuatiliaji** — hulinda dhidi ya kusogea katika urekebishaji wa majaribio
+- **Wakati wa kuongeza familia mpya tool/command** — inathibitisha kuwa kichungi kipya kinafanya kazi
 
 ---
 
 ## Tazama Pia
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Muhtasari kamili wa mchakato wa ukandamizaji
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Rejesta ya injini na injini zilizojengewa ndani
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Injini maalum, vifurushi vya lugha, michakato iliyopangwa kwa tabaka
-- Chanzo: `open-sse/services/compression/engines/rtk/` (faili 63, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Muhtasari kamili wa bomba la mgandamizo
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Usajili wa injini na injini zilizojengwa
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Injini maalum, pakiti za lugha, mabomba yaliyopangwa
+- Chanzo: `open-sse/services/compression/engines/rtk/` (moduli za injini pamoja na `filters/`)

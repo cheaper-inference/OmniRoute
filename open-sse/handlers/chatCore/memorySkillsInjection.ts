@@ -4,13 +4,26 @@ import {
   DEFAULT_MEMORY_SETTINGS,
   toMemoryRetrievalConfig,
 } from "@/lib/memory/settings";
-import { injectMemory, shouldInjectMemory } from "@/lib/memory/injection";
+import {
+  formatMemoryContext,
+  injectMemory,
+  shouldInjectMemory,
+  type InjectMemoryOptions,
+} from "@/lib/memory/injection";
 import { injectSkillsWithMetadata } from "@/lib/skills/injection";
 import { buildMemoryToolsForProvider } from "@/lib/skills/memoryBuiltins";
 import { skillRegistry } from "@/lib/skills/registry";
 import { FORMATS } from "../../translator/formats.ts";
 import { chatStrictForResponses } from "../../translator/helpers/toolStrict.ts";
-import { detectCachingContext } from "../../services/compression/cachingAware.ts";
+import {
+  detectCachingContext,
+  type CachingDetectionContext,
+} from "../../services/compression/cachingAware.ts";
+import {
+  allowsAutomaticPrefixCaching,
+  type ConnectionCacheOverride,
+  type GeminiPromptCacheMode,
+} from "../../utils/cacheControlPolicy.ts";
 
 type MemorySkillsLogger = { debug?: (...args: unknown[]) => void } | null | undefined;
 
@@ -19,6 +32,7 @@ export interface MemorySkillsInjectionResult {
   memorySettings: { enabled: boolean; skillsEnabled: boolean; maxTokens: number } | null;
   builtinToolNames: string[];
   injectedCustomSkillNames: string[];
+  memoryText?: string;
 }
 
 function getToolName(tool: unknown): string {
@@ -85,11 +99,43 @@ export function getSkillsProviderForFormat(
   }
 }
 
+function memoryPlacement(
+  body: Record<string, unknown>,
+  {
+    provider,
+    targetFormat,
+    model,
+    geminiPromptCacheMode,
+    connectionCacheOverride,
+  }: CachingDetectionContext
+): InjectMemoryOptions {
+  // Keep Gemini's model check scoped to implicit caching. Compatible Chat
+  // endpoints can opt in per connection. Every provider can opt out.
+  const implicitGemini = targetFormat === FORMATS.GEMINI && geminiPromptCacheMode === "implicit";
+  // Same prefix check as the other chatCore modules: open-sse must not import src/.
+  const compatible =
+    targetFormat === FORMATS.OPENAI && provider?.startsWith("openai-compatible-") === true;
+  const context = detectCachingContext(body, {
+    provider,
+    targetFormat,
+    ...(implicitGemini && { model, geminiPromptCacheMode }),
+    connectionCacheOverride: compatible || implicitGemini ? connectionCacheOverride : null,
+  });
+  const automatic =
+    context.usesAutomaticPrefixCaching && allowsAutomaticPrefixCaching(connectionCacheOverride);
+  return {
+    cacheSafe: context.hasCacheControl || automatic,
+    appendToSystem: automatic && (implicitGemini || context.provider === "deepseek" || compatible),
+  };
+}
+
 export async function injectMemoryAndSkills({
   body,
   memoryOwnerId,
   provider,
   effectiveModel,
+  geminiPromptCacheMode,
+  connectionCacheOverride,
   sourceFormat,
   targetFormat,
   backgroundReason,
@@ -99,6 +145,8 @@ export async function injectMemoryAndSkills({
   memoryOwnerId: string | null;
   provider: string;
   effectiveModel: string;
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
+  connectionCacheOverride?: ConnectionCacheOverride | null;
   sourceFormat: string;
   targetFormat: string;
   backgroundReason: string | null;
@@ -124,6 +172,7 @@ export async function injectMemoryAndSkills({
   );
   const builtinOwnerSet: string[] = [];
   const injectedCustomSkillNames: string[] = [];
+  let memoryText: string | undefined;
 
   if (
     memoryOwnerId &&
@@ -200,20 +249,19 @@ export async function injectMemoryAndSkills({
         toMemoryRetrievalConfig(memorySettings, { query: lastUserQuery })
       );
       if (memories.length > 0) {
-        // #3890: when the client uses prompt caching (cache_control breakpoints), inject
-        // memory cache-safely (before the last user message) so the per-query memory text
-        // does not poison the cacheable prefix and force a cache miss on every turn.
-        // Automatic prefix caching (OpenAI, Codex, Azure) needs a byte-identical prefix from token 0,
-        // like explicit cache_control markers do, so it also keeps memory off the head of the prompt.
-        const cachingContext = detectCachingContext(body, { provider, targetFormat });
-        const cacheSafe =
-          cachingContext.hasCacheControl || cachingContext.usesAutomaticPrefixCaching;
         const injected = injectMemory(
           body as Parameters<typeof injectMemory>[0],
           memories,
           provider,
-          { cacheSafe }
+          memoryPlacement(body, {
+            provider,
+            targetFormat,
+            model: effectiveModel,
+            geminiPromptCacheMode,
+            connectionCacheOverride,
+          })
         );
+        if (injected !== body) memoryText = formatMemoryContext(memories);
         body = injected as typeof body;
         log?.debug?.("MEMORY", `Injected ${memories.length} memories for key=${memoryOwnerId}`);
       }
@@ -333,7 +381,13 @@ export async function injectMemoryAndSkills({
     };
   }
 
-  return { body, memorySettings, builtinToolNames: builtinOwnerSet, injectedCustomSkillNames };
+  return {
+    body,
+    memorySettings,
+    builtinToolNames: builtinOwnerSet,
+    injectedCustomSkillNames,
+    memoryText,
+  };
 }
 
 interface FallbackPlan {

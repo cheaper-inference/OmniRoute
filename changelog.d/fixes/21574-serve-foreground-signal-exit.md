@@ -1,1 +1,0 @@
-- **fix(cli):** foreground `serve` exits with an error when the server dies from an unexpected signal. (thanks @mj10612)

@@ -411,6 +411,8 @@ function withDocsRepo(fn: (dir: string, baseSha: string) => void) {
     // A mirror whose source is already gone on the base (an orphan the base carries).
     fs.mkdirSync(path.join(dir, "docs/i18n/ko/docs/old"), { recursive: true });
     fs.writeFileSync(path.join(dir, "docs/i18n/ko/docs/old/gone.md"), "ko gone\n");
+    // A second base orphan, upper case: code-unit order puts it before the lower-case names.
+    fs.writeFileSync(path.join(dir, "docs/i18n/ko/docs/Zeta.md"), "ko zeta\n");
     const state = {
       sources: {
         "docs/plan.md": { source_hash: "p", locales: {} },
@@ -450,6 +452,44 @@ test("orphan cleanup: deleting a doc, its mirrors and its state entry next to co
       quiet(() => main(["--mode=pr"], { CI: "1", BASE_SHA: baseSha }, dir)),
       0
     );
+  });
+});
+
+test("orphan cleanup: the --json report lists the exempt files in code-unit order", () => {
+  withDocsRepo((dir, baseSha) => {
+    fs.writeFileSync(path.join(dir, "app.ts"), "2\n");
+    for (const f of ["docs/plan.md", "docs/i18n/ko/docs/plan.md", "docs/i18n/fr/docs/plan.md"])
+      fs.rmSync(path.join(dir, f));
+    for (const f of ["docs/i18n/ko/docs/old/gone.md", "docs/i18n/ko/docs/Zeta.md"])
+      fs.rmSync(path.join(dir, f));
+    dropPlanFromState(dir);
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "cleanup");
+
+    const chunks: string[] = [];
+    const write = process.stdout.write;
+    process.stdout.write = ((chunk: string | Uint8Array) => {
+      chunks.push(String(chunk));
+      return true;
+    }) as typeof process.stdout.write;
+    let code: number;
+    try {
+      code = main(["--mode=pr", "--json"], { CI: "1", BASE_SHA: baseSha }, dir);
+    } finally {
+      process.stdout.write = write;
+    }
+    assert.equal(code, 0);
+    const report = JSON.parse(chunks.join("")) as {
+      allowed: { family: string; files: string[] }[];
+    };
+    const orphans = report.allowed.find((entry) => entry.family === "orphan-cleanup");
+    assert.deepEqual(orphans?.files, [
+      ".i18n-state.json",
+      "docs/i18n/fr/docs/plan.md",
+      "docs/i18n/ko/docs/Zeta.md",
+      "docs/i18n/ko/docs/old/gone.md",
+      "docs/i18n/ko/docs/plan.md",
+    ]);
   });
 });
 

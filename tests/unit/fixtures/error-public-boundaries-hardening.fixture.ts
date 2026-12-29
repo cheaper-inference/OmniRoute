@@ -419,7 +419,7 @@ test("chatCore provider-failure writes use the projected persistent message", ()
   assert.doesNotMatch(failureBlock, /lastError:\s*message\b/);
   assert.match(
     failureBlock,
-    /await runWithCodexResponseFence\(providerResponse, \(\) =>\s*applyProviderFailureClassification\(/
+    /await runWithCodexResponseFence\(providerResponse, \(\) =>\s*runWithApiKeyFailureFence\(providerResponse, \(\) =>\s*applyProviderFailureClassification\(/
   );
   // #14527 moved the projection into chatCore/providerFailureRetention.ts (it adds a
   // video-transcript omission in front of the same sanitizer). Hold chatCore to calling the

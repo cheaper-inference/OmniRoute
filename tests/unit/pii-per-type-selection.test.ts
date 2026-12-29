@@ -93,7 +93,10 @@ test("custom patterns are redacted on both sides when masking is on", async () =
   process.env.PII_REDACTION_ENABLED = "true";
   process.env.PII_RESPONSE_SANITIZATION = "true";
   try {
+    // Email only among the built-in types: TOKEN is also shaped like a generic API key, and
+    // this test is about the custom rule, so no built-in type may claim it first.
     setPiiSettings({
+      enabledTypes: ["email"],
       customPatterns: [
         {
           id: "tok",
@@ -119,7 +122,7 @@ test("custom patterns are redacted on both sides when masking is on", async () =
     assert.equal(masked?.messages[0].content, "use [CUSTOM_REDACTED]");
 
     const custom = processPII(`x ${TOKEN}`, true, {
-      enabledTypes: null,
+      enabledTypes: new Set(["email"]),
       customRules: compilePiiCustomRules([
         { id: "t", name: "t", type: "regex", pattern: "SK-[a-z0-9]{20}", enabled: true },
       ]),

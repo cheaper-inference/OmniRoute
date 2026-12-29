@@ -53,6 +53,9 @@ function response(body: Buffer, headers: Record<string, string>, status: number)
 
 function recordingFetch(seen: SeenRequest[], reply: () => Response): typeof globalThis.fetch {
   return ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (new URL(String(input)).pathname === "/health") {
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
     seen.push({ url: String(input), init });
     return Promise.resolve(reply());
   }) as unknown as typeof globalThis.fetch;

@@ -32,6 +32,11 @@ test("quoted values are returned verbatim, including '#'", () => {
   assert.equal(parseEnvValue('"sqlite"   # sqlite | redis'), "sqlite");
 });
 
+test("comments after a quoted value preserve empty strings and inner spaces", () => {
+  assert.equal(parseEnvValue('"" # intentionally empty'), "");
+  assert.equal(parseEnvValue("  '  a # b  ' # label  "), "  a # b  ");
+});
+
 test("plain values are unchanged", () => {
   assert.equal(parseEnvValue("sqlite"), "sqlite");
   assert.equal(parseEnvValue("  spaced  "), "spaced");

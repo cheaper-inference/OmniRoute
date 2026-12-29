@@ -171,6 +171,10 @@ describe("self-service quota page lending refusals", () => {
     });
     await openCard();
     changeAndSave();
+    // Two round trips stand behind the verdict: the refused save, then the reload it starts.
+    // One wait per step, so a slow runner gets the same budget for each as the other refusals.
+    await waitFor(() => expect(callsTo(calls, QUOTA, "PATCH")).toHaveLength(1));
+    await waitFor(() => expect(callsTo(calls, QUOTA, "GET")).toHaveLength(2));
     expect(await screen.findByText("This key was not accepted")).toBeTruthy();
     await storageEffects();
     expect(callsTo(calls, QUOTA, "GET")).toHaveLength(2);

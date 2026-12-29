@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-combo-routing-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
@@ -146,6 +147,7 @@ async function cleanupTestDataDir() {
 async function resetStorage() {
   await cleanupTestDataDir();
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   await settingsDb.resetAllPricing();
   settingsDb.clearAllLKGP();
   clearModelsDevCapabilities();
@@ -1384,7 +1386,9 @@ test("handleComboChat returns 404 model_not_found when a combo has no executable
 
   assert.equal(result.status, 404);
   assert.equal(payload.error.code, "model_not_found");
-  assert.match(payload.error.message, /Combo has no executable targets/);
+  // KEA-9363: the client-facing message names the model, not a combo.
+  assert.match(payload.error.message, /This model has no executable targets/);
+  assert.doesNotMatch(payload.error.message, /combo/i);
 });
 
 test("#11408 guard: no-executable-targets early exit still records the combo failure (silent-stop counter, #5923)", async () => {
@@ -1452,7 +1456,9 @@ test("handleComboChat round-robin returns 404 when no models are configured", as
 
   assert.equal(result.status, 404);
   assert.equal(payload.error.code, "model_not_found");
-  assert.match(payload.error.message, /Round-robin combo has no executable targets/);
+  // KEA-9363: the client-facing message names the model, not a combo.
+  assert.match(payload.error.message, /This model has no executable targets \(round-robin\)/);
+  assert.doesNotMatch(payload.error.message, /combo/i);
 });
 
 test("handleComboChat round-robin falls through semaphore timeouts and malformed success payloads", async () => {

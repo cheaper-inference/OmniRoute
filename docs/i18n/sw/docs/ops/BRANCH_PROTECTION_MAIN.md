@@ -4,10 +4,10 @@
 
 ---
 
-Hatua ya mmiliki. Tekeleza kupitia Mipangilio → Matawi → Ongeza sheria, au:
+Kitendo cha mmiliki. Tumia kupitia Mipangilio → Matawi → Ongeza sheria, au:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Huongeza alama ya Scorecard Branch-Protection kutoka 0. `enforce_admins:false` huwezesha mtiririko uliopo wa kuunganisha mbele kuendelea kufanya kazi; badilisha iwe `true` baada ya mfumo kuwa thabiti.
+Ulinzi wa Tawi la alama ya Alama kutoka kwa 0. `enforce_admins:false` huweka mtiririko wa kuunganisha mbele-kuweza kutekelezeka; kaza hadi `true` mara moja ikiwa thabiti.

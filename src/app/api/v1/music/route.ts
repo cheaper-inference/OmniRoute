@@ -24,10 +24,12 @@ export async function POST(request: Request) {
   }
   const parsed = elevenLabsMusicSchema.safeParse(candidate);
   const requestedModel = parsed.success ? parsed.data.model_id : null;
-  if (typeof requestedModel === "string" && !requestedModel.includes("/")) {
+  if (typeof requestedModel === "string") {
     const combo = await getComboByName(requestedModel);
     if (combo) {
-      const policy = await enforceApiKeyPolicy(request, requestedModel);
+      const policy = await enforceApiKeyPolicy(request, requestedModel, {
+        comboRouting: "exact",
+      });
       if (policy.rejection) return policy.rejection;
       const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
       if (scope.rejection) return scope.rejection;

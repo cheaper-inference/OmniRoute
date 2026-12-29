@@ -56,7 +56,7 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-async function makeConn(provider = "antigravity") {
+async function makeConn(provider = "antigravity", projectId = "proj-1") {
   const conn = (await providersDb.createProviderConnection({
     provider,
     authType: "oauth",
@@ -66,7 +66,7 @@ async function makeConn(provider = "antigravity") {
     email: `ag-${Math.random().toString(36).slice(2)}@example.com`,
     isActive: true,
     testStatus: "active",
-    providerSpecificData: { projectId: "proj-1" },
+    providerSpecificData: { projectId },
   })) as { id: string };
   return conn.id;
 }
@@ -130,6 +130,23 @@ test("executor: a 403 VALIDATION_REQUIRED stores the verification link on the co
     restore();
   }
   assert.equal(await storedLink(id), LINK);
+});
+
+test("executor: a 403 RESTRICTED_AGE offers age verification and pauses routing", async () => {
+  const id = await makeConn();
+  const restore = stubFetch(
+    403,
+    JSON.stringify({
+      error: { message: "Permission denied", details: [{ reason: "RESTRICTED_AGE" }] },
+    })
+  );
+  try {
+    assert.equal((await sendOnce(id)).response.status, 403);
+  } finally {
+    restore();
+  }
+  assert.equal(await storedLink(id), "https://myaccount.google.com/age-verification");
+  assert.equal(await selectedConnection(id), undefined);
 });
 
 test("executor: a plain 403 without a verification challenge stores nothing", async () => {
@@ -281,6 +298,24 @@ test("connection test: a 403 VALIDATION_REQUIRED stores the link and never logs 
     logged.every((line) => !line.includes(TOKEN)),
     "the continuation token must never reach the logs"
   );
+});
+
+test("connection test: captures RESTRICTED_AGE from loadCodeAssist before a generic 403", async (t) => {
+  const id = await makeConn("antigravity", "");
+  const connection = await providersDb.getProviderConnectionById(id);
+  const fetchMock = t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith(":loadCodeAssist")) {
+      return Response.json({ ineligibleTiers: [{ reasonCode: "RESTRICTED_AGE" }] });
+    }
+    if (url.endsWith(":onboardUser")) return new Response(null, { status: 403 });
+    return new Response(PLAIN_403_BODY, { status: 403 });
+  });
+
+  const result = await testOAuthConnection(connection, 5000);
+
+  assert.equal(result.statusCode, 403);
+  assert.equal(await storedLink(id), "https://myaccount.google.com/age-verification");
+  assert.ok(fetchMock.mock.calls.every(({ arguments: [url] }) => !url.endsWith(":onboardUser")));
 });
 
 test("connection test: a passing probe clears a stored verification link", async () => {
