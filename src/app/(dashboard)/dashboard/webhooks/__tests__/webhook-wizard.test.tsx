@@ -64,19 +64,18 @@ function t(key: string): string {
   return overrides[key] ?? key;
 }
 
-function getButton(text: string): HTMLButtonElement | null {
-  return (
-    (Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.includes(text)) as
-      HTMLButtonElement | undefined) ?? null
+function getButton(text: string, requireDisabled = false): HTMLButtonElement {
+  const button = Array.from(document.querySelectorAll("button")).find(
+    (b) => b.textContent?.includes(text) && (!requireDisabled || b.disabled)
   );
+  if (!button) throw new Error(`Missing button: ${text}`);
+  return button;
 }
 
 const roots: Array<{ unmount: () => void }> = [];
 
 beforeEach(() => {
-  (
-    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 });
 
 afterEach(() => {
@@ -86,6 +85,7 @@ afterEach(() => {
   roots.length = 0;
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function renderIntoBody(element: React.ReactElement) {
@@ -130,11 +130,8 @@ describe("Step1ChooseIntegration", () => {
     const onSelect = vi.fn();
     renderIntoBody(<Step1ChooseIntegration selected="telegram" onSelect={onSelect} t={t} />);
 
-    const slackButton = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Slack")
-    );
-    expect(slackButton).toBeTruthy();
-    act(() => slackButton!.click());
+    const slackButton = getButton("Slack");
+    act(() => slackButton.click());
     expect(onSelect).toHaveBeenCalledWith("slack");
   });
 
@@ -142,11 +139,8 @@ describe("Step1ChooseIntegration", () => {
     const onSelect = vi.fn();
     renderIntoBody(<Step1ChooseIntegration selected="slack" onSelect={onSelect} t={t} />);
 
-    const emailButton = Array.from(document.querySelectorAll("button")).find(
-      (b) => b.textContent?.includes("Email") && b.disabled
-    );
-    expect(emailButton).toBeTruthy();
-    act(() => emailButton!.click());
+    const emailButton = getButton("Email", true);
+    act(() => emailButton.click());
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
@@ -183,8 +177,7 @@ describe("Step3EventsAndTest — test ping", () => {
     );
 
     const sendBtn = getButton("Send Test");
-    expect(sendBtn).toBeTruthy();
-    await act(async () => sendBtn!.click());
+    await act(async () => sendBtn.click());
 
     expect(mockFetch).toHaveBeenCalledWith(
       "/api/webhooks/wh-test-123/test",
@@ -218,7 +211,7 @@ describe("Step3EventsAndTest — test ping", () => {
     );
 
     const sendBtn = getButton("Send Test");
-    await act(async () => sendBtn!.click());
+    await act(async () => sendBtn.click());
 
     expect(document.body.textContent).toContain("Connection refused");
   });
@@ -230,10 +223,9 @@ describe("Step3EventsAndTest — test ping", () => {
 describe("AddWebhookWizard — step 2→3 creates webhook with correct kind", () => {
   it("Next on step 2 posts kind:slack and saves createdId", async () => {
     const postResponse = { id: "wh-created-789", url: "https://hooks.slack.com/test" };
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ webhook: postResponse }),
-    });
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => Response.json({ webhook: postResponse }));
     vi.stubGlobal("fetch", mockFetch);
 
     renderIntoBody(<AddWebhookWizard isOpen={true} onClose={vi.fn()} onCreated={vi.fn()} t={t} />);
@@ -245,36 +237,35 @@ describe("AddWebhookWizard — step 2→3 creates webhook with correct kind", ()
 
     // Step 1: default is "slack", click Next
     const nextBtn1 = getButton("Next");
-    expect(nextBtn1).toBeTruthy();
-    await act(async () => nextBtn1!.click());
+    await act(async () => nextBtn1.click());
 
     // Now in step 2 (Slack config), fill in the URL using the native setter
     // so React's synthetic onChange fires properly on a controlled input.
-    const input = document.querySelector(
-      'input[placeholder="https://hooks.slack.com/services/…"]'
-    ) as HTMLInputElement | null;
-    expect(input).toBeTruthy();
+    const input = document.querySelector('input[placeholder="https://hooks.slack.com/services/…"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error("Missing Slack URL input");
+    const url = "https://hooks.slack.com/services/T00/B00/xxx";
     await act(async () => {
       const nativeSetter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
         "value"
       )?.set;
-      nativeSetter?.call(input, "https://hooks.slack.com/services/T00/B00/xxx");
-      input!.dispatchEvent(new Event("input", { bubbles: true }));
+      nativeSetter?.call(input, url);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
     // Click Next to go to step 3 (the button becomes enabled after value is set)
     const nextBtn2 = getButton("Next");
-    expect(nextBtn2?.disabled).toBe(false);
-    await act(async () => nextBtn2!.click());
+    expect(nextBtn2.disabled).toBe(false);
+    await act(async () => nextBtn2.click());
 
     // Verify the POST was called with kind: "slack"
     const calls = mockFetch.mock.calls;
     const postCall = calls.find(
-      ([url, opts]) => url === "/api/webhooks" && opts?.method === "POST"
+      ([endpoint, opts]) => endpoint === "/api/webhooks" && opts?.method === "POST"
     );
-    expect(postCall).toBeTruthy();
-    const body = JSON.parse(postCall![1].body as string);
-    expect(body.kind).toBe("slack");
+    const payload = postCall?.[1]?.body;
+    if (typeof payload !== "string") throw new Error("Expected a JSON webhook POST body");
+    const body: unknown = JSON.parse(payload);
+    expect(body).toMatchObject({ kind: "slack", url, enabled: false });
   });
 });
