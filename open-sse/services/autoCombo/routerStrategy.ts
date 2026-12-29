@@ -371,6 +371,14 @@ class SLAStrategyImpl implements RouterStrategy {
 
 // ── LKGPStrategy: tries last known good provider first ───────────────────────
 
+/** True when no other weight reaches the price one, as in the `cost-saver` pack. */
+function weighsPriceMost(weights?: ScoringWeights): boolean {
+  if (!weights) return false;
+  return Object.entries(weights).every(
+    ([factor, weight]) => factor === "costInv" || weight < weights.costInv
+  );
+}
+
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
   readonly description = "Tries last known good provider first, then falls back to rules";
@@ -385,22 +393,26 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
-        const ranked: ScoredProvider[] = scorePool(
-          candidates,
-          context.taskType,
-          context.weights,
-          getTaskFitness,
-          context.manifestHint
-        );
-        const best = ranked[0];
-        if (!best) throw new Error("[LKGPStrategy] No candidates to score");
+        // Price-first routes score that provider's models; the others keep the pool order (#24692).
+        if (weighsPriceMost(context.weights)) {
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            explorationRate: 0,
+          });
+          return {
+            ...scored,
+            strategy: this.name,
+            reason: `LKGP: using last known good provider ${scored.provider} (score=${scored.finalScore.toFixed(3)})`,
+          };
+        }
+        const best = candidates[0];
         return {
           provider: best.provider,
           model: best.model,
           strategy: this.name,
-          reason: `LKGP: using last known good provider ${best.provider} (score=${best.score.toFixed(3)})`,
-          candidatesConsidered: ranked.length,
-          finalScore: best.score,
+          reason: `LKGP: using last known good provider ${best.provider}`,
+          candidatesConsidered: 1,
+          finalScore: 1.0,
           connectionId: best.connectionId,
         };
       }

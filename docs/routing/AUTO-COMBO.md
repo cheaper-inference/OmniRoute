@@ -23,7 +23,7 @@ No combo creation is required. Use `auto` or an `auto/` variant directly in your
 | `auto`              | Eligible provider models, LKGP strategy and balanced weights                                                                           |
 | `auto/coding`       | Quality-first weights for coding tasks                                                                                                 |
 | `auto/fast`         | Favors lower latency and healthy providers                                                                                             |
-| `auto/cheap`        | Cost-saver weights: favors lower catalog prices; keeps LKGP stickiness, not a strict cheapest-first sort                               |
+| `auto/cheap`        | Cost-saver weights: scores the models of the last known good provider; price weighs most, but it is not a strict cheapest-first sort   |
 | `auto/subscription` | Plan-included quota only, verified live; an empty pool returns HTTP 503, never a billed fallback                                       |
 | `auto/thrifty`      | subscription → keyless → free → cheap → premium, one rung at a time; can bill                                                          |
 | `auto/offline`      | Favors quota availability and provider health (`offline-friendly` pack); not offline inference — requests still go to remote providers |
@@ -32,7 +32,9 @@ No combo creation is required. Use `auto` or an `auto/` variant directly in your
 | `auto/chaos`        | Parallel panel with one model per provider, up to five by default, returning one answer                                                |
 
 The weight variants retain LKGP stickiness, so `fast` and `cheap` express preferences rather
-than guaranteeing the lowest latency or price on every request. `auto/chaos` makes multiple
+than guaranteeing the lowest latency or price on every request. Within the last known good
+provider, only the routes that weigh price most score the models; the others use the first one in
+the pool. `auto/chaos` makes multiple
 upstream calls. `auto/thrifty` may use paid capacity; returning to plan quota depends on
 renewed eligibility and the connection cooldown, not just the reset time. See
 [Subscription-first routing](./SUBSCRIPTION_LADDER.md).
@@ -1005,6 +1007,10 @@ Tries the **last known good provider** (if set) first, then falls back to the
 `rules` strategy. Useful for session stickiness — the same provider handles
 follow-up requests in a conversation.
 
+When price has the largest weight (the `cost-saver` pack, or custom weights that do the same), it
+scores the models of that provider and picks the best one. A conversation stays on its current
+model unless another one clearly wins. With any other weights, it picks the first model in the pool.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -1020,6 +1026,13 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
