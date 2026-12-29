@@ -4,7 +4,8 @@
  * Two reset modes read the same history, so switching between them keeps the count:
  * - "rolling" (default): the last `rpdWindowHours` (1-24, default 24).
  * - "fixed": UTC windows of `rpdWindowHours` counted from `rpdResetTime` ("HH:MM",
- *   default "00:00").
+ *   default "00:00"). The count restarts there every day, so when the hours do not divide
+ *   a day the last window of the day is shorter.
  *
  * Requests are kept as one count per minute: at most 1,440 entries per connection
  * whatever the cap is, small enough to store and bring back after a restart. In
@@ -97,7 +98,10 @@ export function getFixedUtcWindow(
   const windowMs = windowHours * HOUR_MS;
   const slot = Math.floor((now - daily.periodStartAt) / windowMs);
   const periodStartAt = daily.periodStartAt + slot * windowMs;
-  return { periodStartAt, nextResetAt: periodStartAt + windowMs };
+  return {
+    periodStartAt,
+    nextResetAt: Math.min(periodStartAt + windowMs, daily.nextResetAt),
+  };
 }
 
 function readWindowHours(value: unknown): number {

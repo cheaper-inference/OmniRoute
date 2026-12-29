@@ -100,6 +100,16 @@ describe("rateLimitOverrides RPD validation & form mapping", () => {
     assert.deepEqual(sanitizeRateLimitOverrides(overrides).rejected, ["rpdResetTime"]);
   });
 
+  it("sends an out-of-range window as typed, so the API can refuse it", () => {
+    const { overrides } = buildRateLimitOverridesFromForm({
+      ...blankForm,
+      rpd: "200",
+      rpdWindowHours: "25",
+    });
+    assert.deepEqual(overrides, { rpd: 200, rpdWindowHours: 25 });
+    assert.deepEqual(sanitizeRateLimitOverrides(overrides).rejected, ["rpdWindowHours"]);
+  });
+
   it("reads a blank reset time as midnight and drops the reset fields without a cap", () => {
     const fixed = { ...blankForm, rpdResetMode: "fixed" as const, rpdResetTime: "" };
     assert.deepEqual(buildRateLimitOverridesFromForm({ ...fixed, rpd: "5" }).overrides, {
@@ -222,6 +232,32 @@ describe("ConnectionRpdLimiter", () => {
       assert.equal(limiterC.snapshot("conn-persist"), null);
     });
   }
+
+  it("ends the last fixed window of the day at the daily reset", () => {
+    // Five-hour windows from 00:00 start at 00, 05, 10, 15 and 20 h; the last one has 4 h.
+    let now = Date.UTC(2026, 11, 5, 21, 0, 0);
+    const midnight = Date.UTC(2026, 11, 6, 0, 0, 0);
+    assert.deepEqual(getFixedUtcWindow("00:00", 5, now), {
+      periodStartAt: Date.UTC(2026, 11, 5, 20, 0, 0),
+      nextResetAt: midnight,
+    });
+
+    const limiter = new ConnectionRpdLimiter({ now: () => now });
+    const overrides = { rpd: 1, rpdResetMode: "fixed" as const, rpdWindowHours: 5 };
+    assert.equal(limiter.tryConsume("conn-last-slot", overrides)?.allowed, true);
+    assert.equal(limiter.tryConsume("conn-last-slot", overrides)?.untilMs, midnight);
+    now = midnight;
+    assert.equal(limiter.tryConsume("conn-last-slot", overrides)?.allowed, true);
+  });
+
+  it("keeps the count when the window length changes", () => {
+    let now = Date.UTC(2026, 11, 5, 10, 0, 0);
+    const limiter = new ConnectionRpdLimiter({ now: () => now });
+    assert.equal(limiter.tryConsume("conn-length", { rpd: 1 })?.allowed, true);
+    now += 6 * HOUR_MS;
+    assert.equal(limiter.tryConsume("conn-length", { rpd: 1 })?.allowed, false);
+    assert.equal(limiter.tryConsume("conn-length", { rpd: 1, rpdWindowHours: 5 })?.allowed, true);
+  });
 
   it("ignores a malformed stored count", () => {
     const limiter = new ConnectionRpdLimiter();
