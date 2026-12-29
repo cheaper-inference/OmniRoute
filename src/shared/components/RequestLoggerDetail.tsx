@@ -1,16 +1,22 @@
 "use client";
 import { formatUsageCounter } from "@/shared/utils/usageDisplay";
 
-import { classifyHttpLog, parseUpstreamHttp } from "@/shared/utils/upstreamHttp";
+import { classifyHttpLog, isHttpLogError, parseUpstreamHttp } from "@/shared/utils/upstreamHttp";
 import { sortRelatedLogs } from "./requestLoggerGroups";
 
 import { useState, useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { Sheet, SheetContent, SheetTitle } from "@omniroute/ui-kit/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import JsonTree from "@/shared/components/JsonTree";
 import { PROVIDER_COLORS, getProtocolColor, neutralBadge } from "@/shared/constants/colors";
-import { formatDuration, formatApiKeyLabel, maskAccount } from "@/shared/utils/formatting";
+import {
+  formatDuration,
+  formatApiKeyLabel,
+  maskAccount,
+  stableAccountSuffix,
+} from "@/shared/utils/formatting";
 import { formatErrorForDisplay, formatReasoningStat } from "@/shared/utils/formatting";
 import { useTimestampTitles } from "@/shared/hooks/useTimestampTitles";
 import { JsonTreeExpandControls } from "@/shared/components/JsonTreeExpandControls";
@@ -25,7 +31,9 @@ import {
   useTransientFlag,
 } from "@/shared/components/RequestLoggerDetail.sections";
 import { getResilienceBadges } from "@/shared/components/requestLoggerResilience";
+import { getQuotaBadge } from "@/shared/components/requestLoggerQuota";
 import { cn } from "@/shared/utils/cn";
+import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import Badge from "./Badge";
 import Button from "./Button";
 import Icon from "./Icon";
@@ -367,6 +375,17 @@ function formatConnectionId(value) {
   return value.length > 8 ? `${value.slice(0, 8)}...` : value;
 }
 
+function formatLogAccount(
+  account: string | null | undefined,
+  connectionId: string | null | undefined,
+  emailsVisible: boolean
+) {
+  if (connectionId && (!account || account === connectionId)) {
+    return `#${stableAccountSuffix(connectionId)}`;
+  }
+  return maskAccount(account, emailsVisible);
+}
+
 function getRequestTimeRange(log: TimelineLog & { detailState?: string }) {
   return computeBarRange(
     {
@@ -376,6 +395,64 @@ function getRequestTimeRange(log: TimelineLog & { detailState?: string }) {
       completed: log.detailState ? log.detailState === "in-memory" : log.completed,
     },
     Date.now()
+  );
+}
+
+function RequestLogGenerationMetrics({
+  generationMs,
+  maxOutputGapMs,
+  tokens,
+}: {
+  generationMs?: number | null;
+  maxOutputGapMs?: number | null;
+  tokens?: { out?: number | null; reasoning?: number | null };
+}) {
+  const t = useTranslations("requestLogger.detail");
+  if (generationMs == null || generationMs <= 0) return null;
+  const rate = computeLogTps(tokens?.out, tokens?.reasoning, null, null, generationMs);
+  const metrics = [
+    { label: t("generationWindow"), value: formatDuration(generationMs) },
+    {
+      label: t("maxOutputGap"),
+      value: maxOutputGapMs == null ? null : formatDuration(maxOutputGapMs),
+    },
+    {
+      label: t("outputRate"),
+      value: rate > 0 ? t("outputRateValue", { value: formatLogRate(rate) }) : null,
+    },
+  ];
+  return metrics.map(({ label, value }) =>
+    value == null ? null : (
+      <div key={label}>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{label}</div>
+        <div className="text-sm font-medium">{value}</div>
+      </div>
+    )
+  );
+}
+
+function RelatedAttemptAccount({
+  log,
+  endMs,
+  emailsVisible,
+}: {
+  log: TimelineLog & { connectionId?: string | null };
+  endMs: number;
+  emailsVisible: boolean;
+}) {
+  const locale = useLocale();
+  const t = useTranslations("requestLogger.detail");
+  const account = formatLogAccount(log.account, log.connectionId, emailsVisible);
+  const endedAt = new Date(endMs);
+  return (
+    <>
+      {account !== "-" && <span className="break-all">{account}</span>}
+      {isHttpLogError(log) && Number.isFinite(endedAt.getTime()) && (
+        <time className="text-text-muted text-3xs" dateTime={endedAt.toISOString()}>
+          {t("attemptFailedAt", { time: endedAt.toLocaleTimeString(locale, { hour12: false }) })}
+        </time>
+      )}
+    </>
   );
 }
 
@@ -399,6 +476,7 @@ export function RequestLoggerDetailPanel({
   const tColumns = useTranslations("requestLogger.columns");
   const tEvidence = useTranslations("common.usageEvidence");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const [selectedTab, setSelectedTab] = useState<DetailTab>(initialTab);
   const timingLog = { ...log, ...detail };
   const { startMs, endMs } = getRequestTimeRange(timingLog);
@@ -467,6 +545,7 @@ export function RequestLoggerDetailPanel({
       const d = new Date(iso);
       if (!Number.isFinite(d.getTime())) return "\u2014";
       return d.toLocaleString(locale, {
+        timeZone,
         dateStyle: "short",
         timeStyle: "medium",
         hour12: false,
@@ -562,7 +641,15 @@ export function RequestLoggerDetailPanel({
     log.resilienceActions || detail?.resilienceActions || null,
     (key, values) => t(key as never, values as never)
   );
-  const accountLabel = maskAccount(detail?.account || log.account, emailsVisible);
+  // #21831: the provider-reported quota window of a rate-limited attempt.
+  const quotaBadge = getQuotaBadge(log.quota ?? detail?.quota ?? null, (key, values) =>
+    t(key as never, values as never)
+  );
+  const accountLabel = formatLogAccount(
+    detail?.account || log.account,
+    detail?.connectionId ?? log.connectionId,
+    emailsVisible
+  );
   const codexAccountRotation = getCodexAccountRotation(detail);
   // A tab shows only when its section has something to show. While the next request loads its
   // sections are unknown, so the open tab stays put instead of jumping to the overview and back.
@@ -787,15 +874,17 @@ export function RequestLoggerDetailPanel({
             </div>
             {typeof log.ttft === "number" && log.ttft > 0 && (
               <div>
-                <div
-                  className="text-3xs text-text-muted uppercase tracking-wider mb-1"
-                  title={`${tColumns("ttft")}: time to first forwarded stream token; generation ran for ${formatDuration(Math.max(0, (log.duration || 0) - log.ttft))} (#13130)`}
-                >
+                <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
                   {tColumns("ttft")}
                 </div>
                 <div className="text-sm font-medium">{formatDuration(log.ttft)}</div>
               </div>
             )}
+            <RequestLogGenerationMetrics
+              generationMs={timingLog.generationMs}
+              maxOutputGapMs={timingLog.maxOutputGapMs}
+              tokens={timingLog.tokens}
+            />
             <div>
               <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
                 {t("input")}
@@ -913,6 +1002,11 @@ export function RequestLoggerDetailPanel({
                   {badge.label}
                 </span>
               ))}
+              {quotaBadge && (
+                <span key={quotaBadge.key} title={quotaBadge.title}>
+                  {quotaBadge.label}
+                </span>
+              )}
             </div>
             <CallContentProvenanceBadges
               hasContent={detail?.hasContent ?? log.hasContent}
@@ -935,10 +1029,7 @@ export function RequestLoggerDetailPanel({
               </div>
               <div className="text-sm font-medium">{accountLabel}</div>
               {codexAccountRotation && (
-                <div
-                  className="mt-1 text-3xs text-warning font-mono"
-                  title={`${codexAccountRotation.initialConnectionId} -> ${codexAccountRotation.finalConnectionId}`}
-                >
+                <div className="mt-1 text-3xs text-warning font-mono">
                   {t("rotated", {
                     initial: formatConnectionId(codexAccountRotation.initialConnectionId),
                     final: formatConnectionId(codexAccountRotation.finalConnectionId),
@@ -1056,7 +1147,7 @@ export function RequestLoggerDetailPanel({
             <div className="flex flex-col gap-1">
               {sortRelatedLogs(relatedLogs, (row) => getRequestTimeRange(row).startMs).map((r) => {
                 const isCurrent = r.id === log.id;
-                const { startMs } = getRequestTimeRange(r);
+                const { startMs, endMs } = getRequestTimeRange(r);
                 return (
                   <Button
                     key={r.id}
@@ -1089,9 +1180,10 @@ export function RequestLoggerDetailPanel({
                     </Badge>
                     <span className="break-all font-mono text-text-muted">{r.id}</span>
                     <span className="text-text-muted">{r.model}</span>
+                    <RelatedAttemptAccount log={r} endMs={endMs} emailsVisible={emailsVisible} />
                     <span className="text-text-muted text-3xs">
                       {Number.isFinite(startMs)
-                        ? new Date(startMs).toLocaleTimeString(locale, { hour12: false })
+                        ? new Date(startMs).toLocaleTimeString(locale, { hour12: false, timeZone })
                         : "—"}
                     </span>
                     <span className="text-text-muted ml-auto">{formatDuration(r.duration)}</span>

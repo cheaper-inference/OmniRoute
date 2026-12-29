@@ -28,6 +28,9 @@ const ready = {
   "needs.changes.outputs.docs": "true",
   "needs.changes.outputs.i18n": "true",
   "needs.changes.outputs.testsOnly": "false",
+  // Empty off an omni-queue ref; 'true' only on a push of a preflight ref, where Gate / CI does
+  // not run (tests/unit/merge-queue/workflows.test.mjs).
+  "needs.changes.outputs.preflight": "",
 };
 const draft = { ...ready, "github.event.pull_request.draft": true };
 const queue = {
@@ -134,7 +137,15 @@ function needsFor(profile, result = "success") {
   );
   needs.changes = {
     result: "success",
-    outputs: { code: "true", docs: "true", i18n: "true", workflow: "true", testsOnly: "false" },
+    outputs: {
+      code: "true",
+      docs: "true",
+      i18n: "true",
+      workflow: "true",
+      testsOnly: "false",
+      // Off the browser E2E surface; the ci profile's e2e-surface condition reads the flag.
+      e2eSurface: "false",
+    },
   };
   return needs;
 }

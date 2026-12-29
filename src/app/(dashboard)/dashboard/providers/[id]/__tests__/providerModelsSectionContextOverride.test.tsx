@@ -153,7 +153,10 @@ afterEach(() => {
 describe("ProviderModelsSection catalog context-window override", () => {
   it("reads the overrides under the canonical provider id and shows the badge", async () => {
     const el = await render(buildProps());
-    const get = calls.find((c) => !c.init?.method || c.init.method === "GET");
+    const get = calls.find(
+      (c) =>
+        (!c.init?.method || c.init.method === "GET") && c.url.startsWith("/api/provider-models")
+    );
     expect(get?.url).toBe(`/api/provider-models?provider=${PROVIDER_ID}`);
     // KEA-7886: the override badge is the kit CapabilityBadge titled with the hint.
     expect(el.querySelector('[title="contextWindowOverrideHint"]')?.textContent).toContain(

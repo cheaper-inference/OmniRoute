@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   advanceBisection,
+  eliminates,
+  namedLast,
+  proofAfterGreen,
+  redProofOf,
+  rootHint,
   splitHalves,
   startBisection,
 } from "../../../scripts/merge-queue/bisect.mjs";
@@ -16,6 +21,29 @@ const pr = (n) => ({
 });
 const batchOf = (size) => Array.from({ length: size }, (_, i) => pr(i + 1));
 const nums = (prs) => prs.map((p) => p.n);
+
+test("eliminates only when the green landings followed by the last PR rebuild the red order", () => {
+  const [a, b, c] = batchOf(3);
+  const proof = redProofOf(
+    { prs: [a, b, c], batchId: "b1", candidateSha: "red", baseSha: "base" },
+    ["Lint"]
+  );
+  for (const [prs, alone, expected] of [
+    [[a, b], c, true],
+    [[b, a], c, false],
+    [[a, c], b, false],
+    [[c, a], b, false],
+    [[b, c], a, false],
+    [[c, b], a, false],
+  ]) {
+    const landed = proofAfterGreen(proof, { batchId: "b2", prs, baseSha: "base" }, "tip");
+    assert.equal(eliminates(landed, alone, "tip"), expected, [...nums(prs), alone.n].join());
+  }
+
+  const first = proofAfterGreen(proof, { batchId: "b2", prs: [a], baseSha: "base" }, "tip-1");
+  const second = proofAfterGreen(first, { batchId: "b3", prs: [b], baseSha: "tip-1" }, "tip-2");
+  assert.equal(eliminates(second, c, "tip-2"), true);
+});
 
 /**
  * Drive a whole bisection the way the tick does: the initial batch is one red run, every
@@ -235,4 +263,51 @@ test("a red batch with no culprit (flaky) lands everything and blames nobody", (
   assert.deepEqual(result.found, []);
   assert.deepEqual(result.landed, [1, 2, 3, 4, 5, 6]);
   assert.equal(result.runs, 3);
+});
+
+test("rootHint names one to three owners of deterministic check paths, in batch order", () => {
+  const prs = batchOf(5).map((ref) => ({ ...ref, files: [`file-${ref.n}`] }));
+  const checks = ["Static"];
+  const annotation = (path, check = "Static") => ({ path, check });
+  assert.deepEqual(
+    rootHint({
+      annotations: [
+        annotation("file-3"),
+        annotation("file-1"),
+        annotation("file-3"),
+        annotation("file-5", "Other"),
+        annotation(null),
+        annotation("unowned"),
+      ],
+      checks,
+      prs,
+    }),
+    { named: [1, 3], paths: ["file-3", "file-1"] }
+  );
+  assert.deepEqual(rootHint({ annotations: [annotation("file-5", "Other")], checks, prs }), {
+    named: [],
+    paths: [],
+  });
+  const shared = prs.map((p) => ({ ...p, files: ["shared"] }));
+  assert.deepEqual(
+    rootHint({ annotations: [annotation("shared")], checks, prs: shared.slice(0, 3) }),
+    { named: [1, 2, 3], paths: ["shared"] }
+  );
+  assert.deepEqual(rootHint({ annotations: [annotation("shared")], checks, prs: shared }), {
+    named: [],
+    paths: [],
+  });
+});
+
+test("namedLast keeps the unnamed range together and preserves the named singleton order", () => {
+  const bisect = {
+    ...startBisection(batchOf(5), "b1", { split: false }),
+    knownRed: [1, 2, 3, 4, 5],
+  };
+  const ordered = namedLast(bisect, [4, 1]);
+  assert.deepEqual(ordered.segments.map(nums), [[2, 3, 5], [1], [4]]);
+  assert.equal(ordered.knownRed, undefined);
+  assert.deepEqual(bisect.segments.map(nums), [[1, 2, 3, 4, 5]]);
+  const pair = startBisection(batchOf(2), "b1", { split: false });
+  assert.deepEqual(namedLast(pair, [2, 1]).segments.map(nums), [[1], [2]]);
 });

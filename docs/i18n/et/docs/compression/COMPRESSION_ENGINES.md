@@ -47,180 +47,120 @@ OmniRoute ei delegeeri kunagi otsust: adapter kinnitab mudeli värava paketi
 kõige piiravamale ulatusele, nii et hostkeskkonna seaded saavad lubatud nimekirja
 ainult kitsendada, mitte kunagi laiendada seda kaugemale OmniRoute'i mõõdetud kviitungitest.
 
-## Mootoriregister
+## Mootori register
 
-Register asub failis `open-sse/services/compression/engines/registry.ts`. Mootorid pakuvad ühist
-lepingut:
+Register asub `open-sse/services/compression/engines/registry.ts`. Mootorid avaldavad jagatud lepingu:
 
 - `id`: stabiilne mootori ID, näiteks `caveman` või `rtk`
-- `apply(text, config)`: pärandkäivitustee, mida kasutavad virnastatud konveierid
-- `compress(input, config)`: peamine käivitustee, mis tagastab teksti ja statistika
-- `getConfigSchema()`: tagastab kehtiva konfiguratsiooni JSON Schema laadse struktuuri
+- `apply(text, config)`: virnastatud torujuhtmete kasutatav pärandkäitetee
+- `compress(input, config)`: esmane täitmistee, mis tagastab teksti + statistika
+- `getConfigSchema()`: tagastab kehtiva konfiguratsiooni JSON-skeemitaolise kuju
 - `validateConfig(config)`: tagastab `{ valid, errors[] }`
 
-Registreerimiseks kasutatakse funktsiooni `registerCompressionEngine(engine)` (või täiustatud juhtudel
-funktsiooni `registerEngine`), mis kutsub enne vastuvõtmist välja `assertValidEngine()` ja `validateConfig(defaultConfig)`.
-Mootori eemaldamiseks käitusajal kasutage funktsiooni `unregisterCompressionEngine(id)`.
+Registreerimisel kasutatakse `registerCompressionEngine(engine)` (või täpsemate juhtumite puhul `registerEngine` ), mis kutsub enne nõustumist välja `assertValidEngine()` ja `validateConfig(defaultConfig)`. Mootori tööajal eemaldamiseks kasutage `unregisterCompressionEngine(id)`.
 
-`strategySelector.ts` registreerib sisseehitatud mootorid enne tihendamise käivitamist. See võimaldab eelvaatel,
-käitusaegsel tihendamisel, virnastatud režiimil, testidel ja tulevastel mootoritel kasutada sama käivitusteed.
+`strategySelector.ts` registreerib sisseehitatud mootorid enne kompressiooni käivitamist. See võimaldab eelvaatel, käitusaja tihendamisel, virnastatud režiimil, testidel ja tulevastel mootoritel kasutada sama täitmisteed.
 
-### MCP kirjelduste tihendamine (seotud)
+### MCP kirjelduse tihendamine (seotud)
 
-Eraldi register tihendab MCP tööriistade kirjelduste metaandmeid registri tasemel — vaadake
-`open-sse/mcp-server/descriptionCompressor.ts` ja [MCP-SERVER.md](../frameworks/MCP-SERVER.md). See taaskasutab
-Cavemani reegleid, kuid töötab tööriistade metaandmete, mitte päringute lastidega.
+Eraldi register tihendab MCP tööriista kirjelduse metaandmeid registritasemel — vt `open-sse/mcp-server/descriptionCompressor.ts` ja [MCP-SERVER.md](../frameworks/MCP-SERVER.md). See kasutab Cavemani reegleid uuesti, kuid töötab tööriista metaandmetel, mitte ei taotle kasulikke koormusi.
 
 ### Täiendavad sisseehitatud mootorid
 
-Lisaks Cavemanile, RTK-le ja LLMLingua-2-le sisaldab register mitut spetsiaalset kadudeta /
-struktuurset mootorit (mida kasutavad virnastatud konveierid, mänguväljak ja testid):
+Lisaks Cavemanile, RTK ja LLMLingua-2 tarnib register mitmeid spetsiaalseid kadudeta / struktuurseid mootoreid (mida kasutavad virnastatud torujuhtmed, mänguväljak ja testid):
 
-| Mootor        | ID              | Mida see teeb                                                                                                                                                                    |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): asendab suured järjestikused tekstiplokid sisupõhiste viidetega, nii et korduvad/suured plokid saadetakse üks kord ja neile viidatakse edaspidi. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): homogeensete JSON-massiivi lastide kadudeta tabelkompaktimine veerupõhisele kujule `[N rows]`.                                                           |
-| ionizer       | `ionizer`       | Väga suurte homogeensete plokkide ridade valim päise/keskosa/lõpu põhjal, salvestades väljajäetud keskosa CCR-i sisupõhise viitena.                                              |
-| session-dedup | `session-dedup` | Seanssideülene sisupõhine deduplikeerimine (inspireeritud TokenMizerist): jätab välja teksti, mida sama seansi varasemates voorudes juba nähti.                                  |
+| Mootor              | Id               | Mida see teeb                                                                                                                                                                                                          |
+| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): asendab suured külgnevad tekstiplokid sisuaadressiga viidetega, nii et repeated/large plokid saadetakse üks kord ja seejärel viidatakse.                                               |
+| pearuum             | `headroom`       | SmartCrusher (H3 + N5): homogeensete JSON-massiivi kasulike koormuste kadudeta tabelitihendamine veergukujuliseks `[N rows]` vormiks.                                                                                  |
+| ionisaator          | `ionizer`        | Head/middle/tail rea proovivõtt väga suurte homogeensete plokkide jaoks, salvestades elideeritud keskosa CCR sisu adresseeritud viitena.                                                                               |
+| session-dedup       | `session-dedup`  | Sisuadresseeritud pöördeülene deduplikatsioon (TokenMizerist inspireeritud): eemaldab sama seansi varasemates pööretes juba nähtud teksti.                                                                             |
+| lugemise elutsükkel | `read-lifecycle` | Lubatud, vaikimisi välja lülitatud. Ahendab tööriista lugemise tulemuse lühikeseks stub-ks, kui rangelt hilisem Read/Write puudutab sama rada. Kaotatud ja semantiline: see kirjutab juba varem saadetud sõnumi ümber. |
 
-**CCR-i hankimisprotokolli juhis (#8033):** kui CCR asendab päringus esimest korda ≥1 ploki,
-lisab mootor ette ühe idempotentse `system`-sõnumi (mis algab
-sentinelliga `[CCR protocol]`), et õpetada kutsujale markeri → tööriista lepingut: mida
-marker `[CCR retrieve hash=<24hex> chars=N]` tähendab, et räsi tuleb kopeerida muutmata kujul
-(kõik 24 kuueteistkümnendmärki — valesti kopeeritud räsid on tõenäoline „plokki ei leitud”
-vigade põhjus) ja et marker `[dedup:ref sha=...]` tähendab „vaata ajaloost”, mitte „kutsu
-tööriista”. Märkus sisestatakse **ainult siis, kui kutsuja avaldatud `tools[]` tõendab, et see
-suudab tegelikult jõuda tööriistani `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` failis
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavaline
-OpenAI-ga ühilduv kutsuja, millel seda tööriista pole, ei saa kunagi juhist kutsuda midagi,
-milleni see ei pääse. Idempotentsus tagatakse enne sisestamist sentinelli otsimisega
-sõnumiajaloost, mistõttu mitmevoorulised päringud (mis taasesitavad varasemaid sõnumeid) ei kuhja
-märkust iga vooruga.
+**CCR otsimisprotokolli juhis (#8033):** Kui CCR asendab esimest korda päringus ploki ≥ 1, lisab mootor ühe idempotentse `system` -teate (mis juhib `[CCR protocol]` valvurit), õpetades helistajale markerit → tööriista lepingut: mida tähendab `[CCR retrieve hash=<24hex> chars=N]` marker, et räsi tuleb sõna-sõnalt kopeerida (kõik 24 hexb-i põhjust ei leitud" jätab vahele) ja — `[dedup:ref sha=...]` marker tähendab "ajalukku tagasivaatamist", mitte "tööriista kutsumist". Märkus süstitakse** ainult siis, kui helistaja reklaamitud `tools[]` tõestab, et see võib tegelikult jõuda `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavaline OpenAI-ga ühilduv helistaja ilma selle tööriistata ei saa kunagi käsku helistada millelegi, mida ta kätte ei saa. Idempotentsust jõustatakse, kui enne süstimist skannitakse sõnumite ajalugu valvuri jaoks, nii et mitme pöörde päringud (mis taasesitavad varasemaid sõnumeid) ei virna märget üks kord pöörde kohta.
 
-## Caveman
+### Asjakohasus
 
-Cavemani režiim keskendub tavaproosa semantilisele tihendamisele:
+`compressToolResults` sammu seadistus on vaikimisi välja lülitatud. Selle kadudeta lubamise tulemuseks on ainult tekstipõhise OpenAI vestluse ja Anthropic tööriista tulemused, mille pikkus on vähemalt 1000 tähemärki, võrreldes viimase tekstiga kasutajapöördega. See hoiab tulemused märgituna vigadena ja lähtekoodina näiva väljundi puutumata. Tühjad read, märgistuse pealkirjad, tekstisisene kood, piiratud koodiplokid ja read numbrite, teede, URLs, veaprefikside, virnaraamide või `key=value` paaridega jäetakse väljaspool märgieelarvet.
 
-- säilitab koodiplokid, URL-id, JSON-i, teed ja struktureeritud andmed
-- eemaldab täitesõnad, ebakindlad väljendid, korduva konteksti ja paljusõnalised siduvad fraasid
-- toetab keeleteadlikke failireeglistikke kaustas `open-sse/services/compression/rules/`
-- on jätkuvalt saadaval pärandrežiimide `standard`, `aggressive` ja `ultra` kaudu
+## Koopamees
 
-Juhtpaneelil asub see jaotises `Dashboard -> Context & Cache -> Caveman`.
+Koopainimese režiim keskendub normaalse proosa semantilisele kondenseerumisele:
 
-Cavemani lähteprojekt teatab `~75%` võrra väiksemast väljundtokenite arvust, võrdlustestide keskmisest
-väljundisäästust `65%` vahemikus `22-87%` ning `~46%` sisendtihendusest. OmniRoute kasutab Cavemani sisendpoole
-näitajat kombineeritud viiba-/kontekstisäästu dokumenteerimisel; Cavemani väljundrežiim jääb eraldiseisvaks
-vastuse käitumise funktsiooniks.
+- säilitab piiratud koodiblokid, URLs, JSON, teed ja struktureeritud andmed; piiramata mitmerealine kood on kaitstud ainult siis, kui suurem osa selle ridu näeb välja nagu kood (`caveman.ts:241`)
+- eemaldab täiteaine, riskimaandamise, korduva konteksti ja paljusõnalise sidefraasi
+- toetab keeleteadlikke failireeglite pakette `open-sse/services/compression/rules/`
+- jääb kättesaadavaks pärandrežiimide `standard`, `aggressive` ja `ultra` kaudu
+
+Armatuurlaua pind on `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman ülesvoolu teatab `~75%` vähem väljundmärke, `65%` keskmist väljundsäästu `22-87%` -vahemiku võrdlusalustes ja `~46%` sisendi tihendamise tööriista. OmniRoute kasutab virnastatud prompt/context säästude dokumenteerimisel Cavemani sisendi numbrit; Koopainimese väljundrežiim jääb eraldi reageerimiskäitumise funktsiooniks.
 
 ## RTK
 
-RTK-režiim keskendub käskude ja tööriistade väljundile:
+RTK režiim keskendub käsu- ja tööriistaväljundile:
 
-- tuvastab sellised väljundiklassid nagu `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testid, TypeScripti/Vite'i/Webpacki järgud, ESLint, npm-i auditid/paigaldused, Dockeri logid,
-  käsurea `find`/`grep`, pinujäljed ja üldised logid
-- rakendab 49 JSON-filtrit kaustast `open-sse/services/compression/engines/rtk/filters/`
-- toetab RTK-stiilis deklaratiivset konveierit: ANSI eemaldamine, asendamine, väljundi sobitamisel lühistamine,
-  ridade eemaldamine/säilitamine, reahaaval kärpimine, alguse/lõpu/maksimaalse ridade arvu järgi kärpimine ja tühja tulemuse korral varuväljund
-- toetab usalduskontrolliga projektifiltreid failis `.rtk/filters.json` ja globaalseid filtreid failis
-  `DATA_DIR/rtk/filters.json`
-- eemaldab ANSI-jadad, edenemismüra, korduvad read ja ebavajaliku standardteksti
-- säilitab lahendamist vajavad tõrked, hoiatused, kokkuvõtted, muudetud failid ja lõpuosa konteksti
-- võib autentitud haldusmarsruutide kaudu taastamiseks/silumiseks soovi korral säilitada redigeeritud toorväljundi
+- tuvastab väljundklassid, nagu `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testid, TypeScript/Vite/Webpack järgud, ESLint, npm audit/installs, Docker logid, shell `find`/`grep`, virna jäljed ja üldised logid
+- rakendab `open-sse/services/compression/engines/rtk/filters/` sisseehitatud JSON filtreid (loendamiseks käivitage `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` )
+- toetab RTK-stiilis deklaratiivset konveieri: ANSI eemaldamine, asendamine, sobitamise väljundi lühis, strip/keep read, reapõhine kärpimine, head/tail/max-line kärpimine ja tühjaks jääv tagasiminek
+- toetab usaldusvärseid projektifiltreid `.rtk/filters.json` ja globaalseid filtreid `DATA_DIR/rtk/filters.json` s
+- eemaldab ANSI jadad, edenemismüra, korduvad read ja kasutud plaadid
+- säilitab rakendatavad tõrked, hoiatused, kokkuvõtted, muudetud failid ja sabakonteksti
+- säilitab jooksu tulemuste read (`VET_OK`, `exit code 0`, `SUCCESS`, oma `[rtk:...]` markerid) läbi rea etappide: varem oli kaitstud ainult `error`/`fail` stiilis diagnostika, seega ühele `warning:` reale vastav kaasamisloend kustutas ainsad tõendid selle kohta, et käitamine läbis
+- käivitab filtri rea kustutamise etapid (`includePatterns` / `dropPatterns` / `collapsePatterns`) ainult siis, kui käsk on kinnitatud (detektori usaldusväärsus `>= 0.5` või filtri enda käsumuster on sobitatud), sest filtri valik langeb tagasi ka sisu regexidele ja üks sisu tabamus on usaldusväärsuse `0.25`: `cat README.md` tuli tagasi kui kaks `* bullet`, mis vastavad filtrile `git-branch`
+- välistab tööriista tulemuse, mis ühendab faili kohta mitu faili (`--- path ---`, `=== path ===`, `<file path=...>`), nii et keskel olevad failid säilitavad oma päise ja sisu, selle asemel, et kaduda ühe terve blobi head/tail lõike taha
+- võib valikuliselt säilitada redigeeritud töötlemata väljundi recovery/debugging jaoks autentitud haldusmarsruutide kaudu
 
-Juhtpaneelil asub see jaotises `Dashboard -> Context & Cache -> RTK`.
+Armatuurlaua pind on `Dashboard -> Context & Cache -> RTK`.
 
-Kohandatud filtrite, usalduse, kontrollimise ja toorväljundi taastamise tööpõhimõtete üksikasjad asuvad failis
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Kohandatud filtrite, usalduse, kontrollimise ja töötlemata väljundi taastamise tööandmed on saadaval [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK lähteprojekt teatab käsuväljundi tihendamisel `60-90%` säästust. Selle README näites väheneb
-30-minutilise Claude Code'i seansi maht `~118,000` tokenilt `~23,900` tokenile ehk sääst on `79.7%`.
+RTK upstream teatab `60-90%` säästudest käsu-väljundi tihendamiseks. Selle README näide näitab 30-minutilist Claude -koodiseanssi, mis kulgeb `~118,000` märkidelt `~23,900` või salvestatud `79.7%`.
 
-## LLMLingua-2 (semantiline kärpimine)
+## LLMLingua-2 (semantiline pügamine)
 
-LLMLingua-2 režiim teostab proosal väikese ONNX-i tokeniklassifikaatori abil **semantilist tokenite kärpimist**,
-täiendades reeglipõhiseid Cavemani ja RTK mootoreid:
+LLMLingua-2 režiim toimib** semantilise märgi pügamine** proosas, kasutades väikest ONNX märgiklassifikaatorit, mis täiendab reeglipõhiseid Cavemani ja RTK mootoreid:
 
-- tihendab proosat ainult süsteemivälistes sõnumites; piirdega koodiplokke ja muid säilitatavaid
-  konstruktsioone ei muudeta kunagi
-- käitab `@atjsh/llmlingua-2` taustsüsteemi (ONNX `@huggingface/transformers` kaudu)
-  töölõimes, mistõttu mudeli järeldamine ei blokeeri kunagi päringu sündmusetsüklit
-- on **kombineeritav** (`stackPriority` 35): kombineeritud konveieris käivitub see pärast
-  struktuurseid mootoreid (CCR, session-dedup, headroom, Caveman), kuid enne režiimi `ultra`, sest
-  semantiline kärpimine on kõige tõhusam juba struktuurselt tihendatud tekstil — nt
-  `rtk -> caveman -> llmlingua`
-- **jätkab iga vea korral algandmetega** (puuduvad valikulised sõltuvused, töölõime loomine, mudeli laadimine, järeldamine
-  või ajalõpp) → algtekst tagastatakse muutmata kujul, mitte kunagi veateatena
+- tihendab proosa ainult süsteemivälistes sõnumites; tarastatud koodiplokke ja muid säilinud konstruktsioone ei muudeta kunagi
+- käivitab `@atjsh/llmlingua-2` taustaprogrammi (ONNX `@huggingface/transformers` kaudu ) töölõimes, nii et mudeli järeldus ei blokeeri kunagi päringu sündmuse tsüklit
+- on** virnastatav** (`stackPriority` 35): virnastatud konveier töötab pärast struktuurimootoreid (CCR, session-dedup, headroom, Caveman), kuid enne `ultra`, kuna semantiline pügamine on kõige tõhusam juba struktuurselt tihendatud teksti puhul — nt `rtk -> caveman -> llmlingua`
+- **tõrkeavaneb mis tahes vea korral** (puuduvad valikulised deps, töötaja kude, mudeli laadimine, järeldus või aegumine) → algtekst tagastatakse muutmata kujul, mitte kunagi viga
 
-Mootori asukoht: `open-sse/services/compression/engines/llmlingua/`. Juhtpaneelil asub see jaotises
-`Dashboard -> Context & Cache -> LLMLingua`.
+Mootori asukoht: `open-sse/services/compression/engines/llmlingua/`. Armatuurlaua pind on `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Mudelid
 
-Vaikemudel on **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-kiire). Täpsem **BERT-base** mudel (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) on saadaval mootori konfiguratsiooni välja `model` kaudu. `@huggingface/transformers`
-laadib valitud mudeli esimesel väljakutsel laisalt HuggingFace Hubist kausta
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); konfiguratsiooni `modelPath` ülekirjutus
-suunab selle hoopis kohalikule koopiale (võrguühenduseta / õhuvahega paigaldused).
+Vaikimisi mudel on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, kiire). Suurem täpsus** BERT-baas** mudel (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) on saadaval mootori konfiguratsiooni `model` välja kaudu. `@huggingface/transformers` laadib valitud mudeli esimesel kõnel laisalt alla HuggingFace Hubist `${DATA_DIR}/models/llmlingua` -sse (`modelStore.ts`); `modelPath` konfiguratsiooni alistamine suunab selle hoopis kohalikule koopiale (võrguühenduseta / õhuvahega installid).
 
-### Valikulised sõltuvused ja nõudmisel paigaldamine
+### Valikulised sõltuvused ja nõudmisel installimine
 
-Kärbitav LLMLingua käituskeskkonna partnersõltuvuste kogum on **valikuline**. Kaks paketti on failis
-`package.json` deklareeritud kui `optionalDependencies` ja tootmisjärgus jäetud **väliseks**
-(`scripts/build/prepublish.ts` ei pakenda neid kaasa):
+Kärbitav LLMLingua käitusaegne sarnaste rakenduste virn on** valikuline** . Kaks pakki deklareeritakse `optionalDependencies` - `package.json` ja neid hoitakse alles** välised** tootmisjärgu järgi (`scripts/build/prepublish.ts` ei koonda neid):
 
-| Pakett               | Versioon (fikseeritud) | Märkused                                                |
-| -------------------- | ---------------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`                | Sisenemispakett; deklareerib teised partnersõltuvustena |
-| `js-tiktoken`        | `^1.0.20`              | Tokeniseerija                                           |
+| pakett               | Versioon (pin) | Märkmed                                         |
+| -------------------- | -------------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`        | Sissepääsupakett; kuulutab teised eakaaslasteks |
+| `js-tiktoken`        | `^1.0.20`      | Tokenisaator                                    |
 
-`@huggingface/transformers` on fikseeritud versioonile `^4.2.0` (jagatud kohalike manuste teega ja
-ka eraldiseisvasse paketti jälitatud); `@atjsh/llmlingua-2@2.0.5` kasutab seda partnersõltuvusena vahemikuga
-`"^3.5.2 || ^4.0.0"`, seega toetatakse nii Transformers.js-i versiooni 3 kui ka versiooni 4. Alates versioonist 2.0.4
-ei vaja `@atjsh/llmlingua-2` enam paketti `@tensorflow/tfjs`, mis eemaldas SLM-i kogumist suurima üksiku
-komponendi (TensorFlow.js). Ainult kaks ülaltoodud paketti on kärbitavad SLM-i
-partnersõltuvused. Tavaline `npm install` (arendus) paigaldab valikulise kogumi automaatselt, kui valikulisi
-sõltuvusi ei jäeta välja.
+`@huggingface/transformers` on kinnitatud `^4.2.0` -sse (jagatud kohaliku manustamisteega ja jälgitud ka eraldiseisvasse kogumisse); `@atjsh/llmlingua-2@2.0.5` sarnaneb sellel `"^3.5.2 || ^4.0.0"` ga, seega toetatakse nii Transformers.js v3 kui ka v4. Alates versioonist 2.0.4 ei nõua `@atjsh/llmlingua-2` enam `@tensorflow/tfjs`, mis eemaldas SLM pinust suurima üksiku kaastöölise (TensorFlow.js). Ainult kaks ülaltoodud paketti on kärbitavad SLM kaaslased. Tavaline `npm install` (dev) installib valikulise virna automaatselt, kui valikulisi sõltuvusi ei jäeta välja.
 
-**Miks nõudmisel:** npm-is avaldatud pakett, eraldiseisev komplekt ja Dockeri tõmmis
-tarnitakse mahu vähendamiseks **ilma** nende sõltuvusteta. Kui need puuduvad, nurjub töölõime sõltuvuste
-kontroll (`@atjsh/llmlingua-2` lahendamise proov failis `worker.ts`) ja mootor
-**jätkab vaikides algandmetega** — LLMLingua valimine ei tee midagi (tekst tagastatakse muutmata kujul ja
-viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas paigaldage valikuline kogum:
+**Miks nõudmisel:** npm-i avaldatud pakett, eraldiseisev komplekt ja Docker pildisaadetis** ilma** need depid saledaks jääda. Kui nad puuduvad, siis töötaja sõltuvusvärav ( `@atjsh/llmlingua-2` lahenduse sond `worker.ts`) ebaõnnestub ja mootor** ebaõnnestub-avaneb vaikselt** — LLMLingua valimine muutub no-op (tekst tagastatakse muutmata kujul, viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas installige valikuline virn:
 
 ```bash
-# fikseerige versioonid package.json-i optionalDependencies väljal deklareeritud versioonidele
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` eemaldamine (2.0.4+) kõrvaldab varem domineerinud ~800 MB
-komponendi — allesjääva mahu moodustavad transformers.js-i ja onnxruntime-node'i käituskeskkonnad
-ning esmakasutusel allalaaditav TinyBERT-i mudel (~57 MB) (mitte npm-i kaudu).
+`@tensorflow/tfjs` eemaldamine (2.0.4 +) kõrvaldab varem domineerinud ~ 800 MB kaasautori — järelejäänud jalajälg on transformers.js + onnxruntime-node käitusajad, pluss TinyBERT mudel (~ 57 MB), mis laaditi alla esmakordsel kasutamisel (mitte np kaudu).
 
-Keskkonniti:
+Keskkonna kohta:
 
-- **Arendus / `npm install`** — installitakse automaatselt, välja arvatud juhul, kui kasutasite suvandit `--omit=optional`
-  (või `--no-optional`). Midagi pole vaja teha.
-- **Globaalne npm (`npm i -g omniroute`) / autonoomne install** — käivitage ülaltoodud installikäsk
-  installitud paketi kataloogis või installige uuesti ilma valikulisi sõltuvusi välja jätmata.
-- **Docker** — lisage installikäsk tuletatud tõmmise kihti; avaldatud tõmmis
-  on teadlikult minimaalne.
-- **VPS (PM2)** — installige rakenduse kataloogi `node_modules`, seejärel taaskäivitage protsess,
-  et tööprotsess kontrolliks lüüsi uuesti.
-- **Nexti töötlemata autonoomne versioon (`npm run build` → `.build/next/standalone/server.js`)** — autonoomse
-  versiooni jälg ei sisalda EI tööprotsessi EGA valikulisi sõltuvusi, mistõttu mootor läheb tõrke korral
-  märkamatult avatud režiimi. `scripts/build/colocate-standalone.mjs` lisab mõlemad uuesti (tööprotsessi esbuild +
-  valikuliste sõltuvuste sulund autonoomse versiooni kataloogipuusse); see käivitub pärast iga koostamist
-  automaatselt npm-i `postbuild`-haagi kaudu. Idempotentne ja jätkab puuduvate sõltuvuste korral tööd ilma veata.
+- **Arendaja / `npm install`** — installitakse automaatselt, välja arvatud juhul, kui olete läbinud `--omit=optional` (või `--no-optional`). Tegevust pole vaja.
+- **Globaalne npm (`npm i -g omniroute`) / eraldiseisev** — käivitage ülaltoodud installikäsk installitud paketi kataloogis või installige uuesti ilma valikulisi deps-i jätmata.
+- **Docker** — lisab tuletatud pildikihile installikäskluse; avaldatud pilt on disainilt sale.
+- **VPS (PM2)** — installige rakenduse `node_modules`, seejärel taaskäivitage protsess, et töötaja kontrolliks väravat uuesti.
+- **Next.js eraldiseisev (`npm run build` → `.build/next/standalone/server.js`)** . Käsk kontrollib natiivseid sõltuvusi, ehitab Next.js ja käivitab seejärel `scripts/build/colocate-standalone.mjs` pärast ehitamise õnnestumist. Kolokatsiooniskript koondab töötaja esbuildiga ja kopeerib selle valikulised sõltuvused eraldiseisvasse puusse, kuna Next.js jälg jätab need välja. Kolokatsioon on idempotentne ja mootor ei avane, kui selle sõltuvused puuduvad.
 
-**Kontrollige, et see oleks aktiivne:** kui LLMLingua on valitud, muutub tegelik proosatekst tõepoolest
-lühemaks (mootor ei lähe enam tõrke korral avatud režiimi) ning esimene päring käivitab mudeli allalaadimise
-kataloogi `${DATA_DIR}/models/llmlingua`. Lüüs kontrollib teadlikult ainult paketti `@atjsh/llmlingua-2` —
-teised partnerpaketid on ainult ESM-vormingus ja `require.resolve` tekitab nende puhul erindi isegi siis,
-kui need on olemas — seega läheb tööprotsess endiselt tõrke korral avatud režiimi, kui mõni partnerpakett
-on funktsiooni `import()` käitamise ajal tegelikult puudu.
+**Kontrollige, kas see on aktiivne:** kui LLMLingua on valitud, siis pärisproosa tegelikult kahaneb (mootor peatab tõrkeavamise) ja esimene päring käivitab mudeli allalaadimise `${DATA_DIR}/models/llmlingua`-sse. Värav uurib tahtlikult ainult `@atjsh/llmlingua-2` — teised partnerid on ainult ESM-iga ja `require.resolve` viskab neile peale isegi siis, kui — on olemas, nii et töötaja avab ikka tõrgeteta, kui mõni partner on `import()` ajal tõesti puudu.
 
 ## Virnastatud konveierid
 

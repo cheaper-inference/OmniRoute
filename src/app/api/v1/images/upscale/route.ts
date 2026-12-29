@@ -26,7 +26,17 @@ import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { calculateModalCost } from "@/lib/usage/costCalculator";
 import { recordModalCallCost } from "@/domain/costRules";
+import { trackMediaWrites } from "@/lib/usage/callLogApiKeyContext";
+import {
+  recordSpecialtyCallLog,
+  recordSpecialtyRequestUsage,
+} from "@/lib/usage/specialtyRequestAccounting";
 import { generateRequestId } from "@/shared/utils/requestId";
+import {
+  RequestBodyTooLargeError,
+  parseJsonBytes,
+  readRouteBodyBytes,
+} from "@/shared/middleware/bodySizeGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -84,15 +94,32 @@ export async function GET() {
 }
 
 /**
+ * The body bytes, or null when the body cannot be read. RequestBodyTooLargeError goes up to the
+ * 413; any other read error stays a 400, as before.
+ */
+async function readUpscaleBytes(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    return await readRouteBodyBytes(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) throw error;
+    return null;
+  }
+}
+
+/**
  * Read the request body as a plain object from either JSON or multipart/form-data.
  * Multipart file parts become data URLs so every downstream handler sees one shape.
  */
 async function readUpscaleBody(request: Request): Promise<Record<string, unknown> | null> {
   const contentType = request.headers.get("content-type") || "";
+  const bytes = await readUpscaleBytes(request);
+  if (!bytes) return null;
 
   if (contentType.includes("multipart/form-data")) {
     try {
-      const formData = await request.formData();
+      const formData = await new Response(bytes, {
+        headers: { "content-type": contentType },
+      }).formData();
       const body: Record<string, unknown> = {};
       for (const [key, value] of formData.entries()) {
         if (typeof value === "string") {
@@ -116,7 +143,7 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
   }
 
   try {
-    const parsed = await request.json();
+    const parsed = parseJsonBytes(bytes);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;
@@ -126,7 +153,15 @@ async function readUpscaleBody(request: Request): Promise<Record<string, unknown
 }
 
 async function postHandler(request: Request) {
-  const rawBody = await readUpscaleBody(request);
+  let rawBody: Record<string, unknown> | null;
+  try {
+    rawBody = await readUpscaleBody(request);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large");
+    }
+    throw error;
+  }
   if (!rawBody) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
@@ -191,7 +226,8 @@ async function postHandler(request: Request) {
     provider,
     null,
     allowedConnections,
-    `${provider}/${model}`
+    `${provider}/${model}`,
+    { serviceKind: "image" }
   );
   if (!credentialsResult) {
     return errorResponse(
@@ -242,23 +278,31 @@ async function postHandler(request: Request) {
     }
   }
 
+  const endpoint = "/v1/images/upscale";
+  const identity = {
+    apiKeyId: policy.apiKeyInfo?.id ?? null,
+    apiKeyName: policy.apiKeyInfo?.name ?? null,
+    connectionId: creds.connectionId,
+  };
   const runUpscale = () =>
     handleImageUpscale({ body, credentials: upscaleCredentials, log, signal: request.signal });
 
-  const result = await (creds.connectionId
-    ? runWithProxyContext((proxyInfo?.proxy as never) || null, runUpscale).catch(
-        (err: { statusCode?: number; message?: string }) => ({
-          success: false,
-          status: err.statusCode || 500,
-          // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
-          // captured. toJsonErrorPayload() also sanitizes internally (wave 1.1),
-          // but the gate judges per LINE and cannot see through that call — so
-          // without this the site stayed frozen in KNOWN_MISSING_ERROR_HELPER
-          // while the route hand-serialized the payload via new Response().
-          error: sanitizeErrorMessage(err.message),
-        })
-      )
-    : runUpscale());
+  const { result, mediaWrites } = await trackMediaWrites(identity, endpoint, () =>
+    creds.connectionId
+      ? runWithProxyContext((proxyInfo?.proxy as never) || null, runUpscale).catch(
+          (err: { statusCode?: number; message?: string }) => ({
+            success: false,
+            status: err.statusCode || 500,
+            // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
+            // captured. toJsonErrorPayload() also sanitizes internally (wave 1.1),
+            // but the gate judges per LINE and cannot see through that call — so
+            // without this the site stayed frozen in KNOWN_MISSING_ERROR_HELPER
+            // while the route hand-serialized the payload via new Response().
+            error: sanitizeErrorMessage(err.message),
+          })
+        )
+      : runUpscale()
+  );
 
   if (result.success) {
     await clearRecoveredProviderState(credentialsResult);
@@ -268,6 +312,15 @@ async function postHandler(request: Request) {
       model: `${provider}/${model}`,
       costUsd,
     });
+    const accounting = { ...identity, endpoint, provider, model, startTime };
+    if (!mediaWrites.usage) {
+      await recordSpecialtyRequestUsage({
+        ...accounting,
+        calculatedCostUsd: costUsd > 0 ? costUsd : null,
+        billingQuantity: 1,
+      });
+    }
+    if (!mediaWrites.callLog) await recordSpecialtyCallLog(accounting);
     const headers = new Headers({ "Content-Type": "application/json" });
     attachOmniRouteMetaHeaders(headers, {
       provider,

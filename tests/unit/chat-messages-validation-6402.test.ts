@@ -193,12 +193,17 @@ for (const model of ANTIGRAVITY_GEMINI_MODELS) {
 test("Antigravity Gemini-family regression covers every current callable tier", () => {
   const coveredModels = new Set(ANTIGRAVITY_GEMINI_MODELS);
   for (const model of [
-    "gemini-pro-agent",
-    "gemini-3.1-pro-low",
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-low",
-    "gemini-3.1-flash-lite",
+    "gemini-4-carbon-high",
+    "gemini-4-carbon-medium",
+    "gemini-4-carbon-low",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-low",
+    "gemini-4-neon-xhigh",
+    "gemini-4-neon-high",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-low",
   ]) {
     assert.ok(coveredModels.has(model), `expected regression coverage for ${model}`);
   }

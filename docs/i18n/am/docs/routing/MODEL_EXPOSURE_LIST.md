@@ -26,10 +26,10 @@
 
 ## ሁለት ማነቆ ነጥቦች, አንድ አይደለም
 
-ከ#6512 ያለው ትምህርት (የጥምር እጩ ገንዳው ለብቻው ስለተገነባ የ `hidePaidModels` -only ካታሎግ ማጣሪያ አሁንም `auto/*` ወደሚከፈልበት ሞዴል እንዲሄድ ያስችለዋል) እዚህ ጋር ተመሳሳይ ነው። ተዛማጅ ተሳቢው `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ከ BOTH ይባላል፡-
+ከ #6512 የሚገኘው ትምህርት ( `hidePaidModels` እጩ -only ለብቻው ስለተገነባ `auto/*` አሁንም ወደሚከፈልበት ሞዴል እንዲሄድ ያስችለዋል) እዚህ ጋር ተመሳሳይ ነው። ተዛማጅ ተሳቢው `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ከ BOTH ይባላል፡-
 
-- `src/app/api/v1/models/catalog.ts` — የ `/v1/models` ዝርዝር ራሱ፣ በተመሳሳይ 5 በእያንዳንዱ የምንጭ ቾክ ነጥቦች `shouldHidePaid()` አስቀድሞ በሮች (ስታቲክ `PROVIDER_MODELS`, የተመሳሰለ የአቅራቢ ረድፎች፣ ብጁ ረድፎች፣ ተለዋጭ የተደገፉ ረድፎች፣ የሚተዳደሩ-ወደ ኋላ ረድፎች)።
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — ከ `virtualFactory.ts::buildPreparedPool` ተጠርቷል፣ ከተመሳሳዩ `filterPaidOnlyCandidates()` ጥሪ በኋላ ወዲያው፣ስለዚህ የተከለከለ ሞዴል ወደ `auto/*` እጩ ገንዳ ውስጥም ሊመረጥ አይችልም።
+- `src/app/api/v1/models/catalog.ts` — የ `/v1/models` ዝርዝር እራሱን፣ በተመሳሳይ 5 በእያንዳንዱ የምንጭ ቾክ ነጥቦች `shouldHidePaid()` አስቀድሞ በሮች (ስታቲክ `PROVIDER_MODELS`፣ የተመሳሰለ የአቅራቢ ረድፎች፣ ብጁ ረድፎች፣ ተለዋጭ-የተደገፉ ረድፎች፣ የሚተዳደሩ-ወደ ኋላ ረድፎች)፣ እና የኮዴክስ-ቤተኛ ባዶ-id loop (`CODEX_NATIVE_UNPREFIXED_MODELS`) እና OpenRouter ቻትሎግ (#20970 live-catalog)።
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — ከ `virtualFactory.ts::buildPreparedPool` ተጠርቷል፣ ከተመሳሳዩ `filterPaidOnlyCandidates()` ጥሪ በኋላ ወዲያውኑ፣ ስለዚህ የተከለከለ ሞዴል ወደ `auto/*` እጩ ገንዳ ውስጥም ሊመረጥ አይችልም።
 
 ## NOT ምን ተጣርቶ ነው።
 
@@ -48,3 +48,24 @@
 - ግልጽ የሆነ `provider/model` መታወቂያ አሁንም ይልካል፣ እና `GET /v1/models/{id}` አሁንም ይፈታዋል።
 - የዳሽቦርዱ ካታሎግ (`GET /api/models/catalog`, በአምሳያው መራጮች ጥቅም ላይ የዋለው) አልተጠበበም;
 - በ `auto/*` እጩ ገንዳዎች ውስጥ አይንጸባረቅም፣ ስለዚህ `auto/*` combos ሙሉ ገንዳቸውን ይጠብቃሉ።
+
+## ዘንበል ካታሎግ (`leanCatalog`)
+
+መርጦ የመግባት ቡሊያን፣ በነባሪነት `false` ፣ ረጅም `/v1/models` ዝርዝርን በተቀነባበሩ ልዩነቶች (#9418፣ #13562) ለሚታነቁ ደንበኞች። አንድ ማብሪያ / ማጥፊያ ተግባራዊ የሚሆነው ለሕዝብ ዝርዝር ብቻ፡-
+
+- `hideAutoCombos` — አብሮገነብ `auto/*` ጥንብሮች አይተዋወቁም;
+- `hideNoThinkVariants` — የ `no-think/*` መስተዋቶች አይተዋወቁም;
+- ምንም ጥረት-ቅጥያ ተለዋጮች (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ተመሳሳይ ውጤት;
+- ቀኖናዊ ቅድመ ቅጥያዎች — ብቻ እያንዳንዱ ሞዴል አንድ ጊዜ በእውነተኛ አቅራቢ መታወቂያው ሁለት ጊዜ ፈንታ (ቅጽል + ቀኖናዊ) ስር ተዘርዝሯል። ግልጽ የሆነ `?prefix=alias|canonical|dual` ጥያቄ አሁንም ያሸንፋል።
+
+የእራስዎ ጥንብሮች በዝርዝሩ ውስጥ ይቆያሉ. ወደ ውስጥ ቀይር** Settings → Routing → ሞዴሎች API ዝርዝር** ወይም በ `PATCH /api/settings {"leanCatalog": true}`.
+
+ልክ በዚህ ገፅ ላይ እንዳሉት ዝርዝሮች ማስታወቂያን ብቻ ይቀይራል፡ እያንዳንዱ የተደበቀ መታወቂያ በግልፅ ሲላክ ይቀጥላል እና የዳሽቦርድ ካታሎግ (`GET /api/models/catalog`) አይጠበብም።
+
+## አቅራቢ በሞዴል ስሞች (`catalogProviderInName`)
+
+የመርጦ መግቢያ ቡሊያን፣ በነባሪነት `false` ፣ የሞዴሉን `name` ብቻ ለሚያሳዩ ደንበኞች ወደ (#20369፣ #4516) የሚወስደውን ረድፍ የትኛውን አቅራቢ መለየት አይችልም። `true` ሲሆን በሕዝብ ዝርዝር ውስጥ ያለው እያንዳንዱ የአቅራቢ ረድፍ `name` በ ` · <Provider>` ያበቃል፣ ለምሳሌ `Claude Haiku 5.5 · OpenRouter`። ይህ መለያ እንዲነቃ የ `MODEL_CATALOG_INCLUDE_NAMES` ባንዲራ ያስፈልገዋል፣ እሱም ነባሪው ነው። ያ ባንዲራ ሲሰናከል ዝርዝሩ `name` ከእያንዳንዱ ረድፍ ያስወግደዋል፣ ስለዚህ ቅጥያው `catalogProviderInName` እውነት ቢሆንም እንኳ አይታይም።
+
+ወደ ውስጥ ቀይር** Settings → Routing → ሞዴሎች API ዝርዝር** ወይም በ `PATCH /api/settings {"catalogProviderInName": true}`.
+
+ቅንብሩ ሞዴል IDs፣ ራውቲንግ እና ካታሎግ ማጣሪያዎችን በማቆየት የማሳያ ስሞችን ይለውጣል። ከ `leanCatalog` በተናጥል ሊነቃ ይችላል።

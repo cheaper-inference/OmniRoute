@@ -52,6 +52,21 @@ test("filterScope: excludes assets and every test file, keeps new split modules"
   ]);
 });
 
+test("filterScope: excludes test directories and suffixes without matching partial names", () => {
+  const files = filterScope(
+    [
+      "tests/helper.ts",
+      "src/__tests__/helper.ts",
+      "src/feature.test.ts",
+      "src/feature.spec.mjs",
+      "src/contest/a.ts",
+      "src/latest.ts",
+    ],
+    { include: ["**/*"] }
+  );
+  assert.deepEqual(files, ["src/contest/a.ts", "src/latest.ts"]);
+});
+
 test("resolveScope: picks up an untracked file created after the config was written", () => {
   const probe = "bin/cli/launch/core/zz-scope-probe-test.mjs";
   const abs = path.join(ROOT, probe);

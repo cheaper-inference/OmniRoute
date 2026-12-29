@@ -15,7 +15,7 @@ import {
   getMaxNonStreamingResponseBytes,
   readResponseTextWithinCap,
 } from "../../utils/responseBodyCap.ts";
-import { FETCH_BODY_TIMEOUT_MS } from "../../config/constants.ts";
+import { FETCH_BODY_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS } from "../../config/constants.ts";
 import { createBodyTimeoutError, readStreamChunkWithTimeout } from "./upstreamTimeouts.ts";
 import {
   appendNonStreamingSseTerminalSignal,
@@ -32,7 +32,8 @@ export async function readNonStreamingResponseBody(
   response: Response,
   contentType: string,
   upstreamStream: boolean,
-  maxBytes: number = getMaxNonStreamingResponseBytes()
+  maxBytes: number = getMaxNonStreamingResponseBytes(),
+  idleTimeoutMs: number = STREAM_IDLE_TIMEOUT_MS
 ): Promise<string> {
   if (
     !upstreamStream ||
@@ -42,25 +43,34 @@ export async function readNonStreamingResponseBody(
     return withBodyTimeout<string>(readResponseTextWithinCap(response, maxBytes));
   }
 
-  return drainNonStreamingSseBody(response.body, maxBytes);
+  return drainNonStreamingSseBody(response.body, maxBytes, idleTimeoutMs);
 }
 
 /**
  * Drain an SSE/NDJSON stream consumed in non-streaming mode into a single string, bounded
  * by `maxBytes` (cancels the upstream and throws {@link NonStreamingResponseTooLargeError}
- * past the cap) and by the body timeout, cancelling early on a terminal SSE signal.
+ * past the cap), by the body timeout and by the same idle bound as a streamed answer
+ * (STREAM_IDLE_TIMEOUT_MS): a stream that goes quiet mid-answer fails instead of holding the
+ * request until the body timeout. Cancels early on a terminal SSE signal.
  */
 type NonStreamingChunk = { kind: "done" } | { kind: "skip" } | { kind: "chunk"; value: Uint8Array };
 
-/** Read the next chunk under the body-timeout deadline, normalizing end/empty cases. */
+/**
+ * Read the next chunk under the body-timeout deadline and the idle bound, normalizing
+ * end/empty cases.
+ */
 async function readNextNonStreamingChunk(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  deadline: number
+  deadline: number,
+  idleTimeoutMs: number
 ): Promise<NonStreamingChunk> {
-  const timeoutMs = deadline > 0 ? deadline - Date.now() : 0;
-  if (deadline > 0 && timeoutMs <= 0) {
+  const remainingMs = deadline > 0 ? deadline - Date.now() : 0;
+  if (deadline > 0 && remainingMs <= 0) {
     throw createBodyTimeoutError(FETCH_BODY_TIMEOUT_MS);
   }
+  const idleMs = idleTimeoutMs > 0 ? idleTimeoutMs : 0;
+  const timeoutMs =
+    remainingMs > 0 && idleMs > 0 ? Math.min(remainingMs, idleMs) : remainingMs || idleMs;
   const { done, value } = await readStreamChunkWithTimeout(reader, timeoutMs);
   if (done) return { kind: "done" };
   if (!value) return { kind: "skip" };
@@ -69,7 +79,8 @@ async function readNextNonStreamingChunk(
 
 async function drainNonStreamingSseBody(
   body: ReadableStream<Uint8Array>,
-  maxBytes: number
+  maxBytes: number,
+  idleTimeoutMs: number
 ): Promise<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -89,7 +100,7 @@ async function drainNonStreamingSseBody(
 
   try {
     while (true) {
-      const next = await readNextNonStreamingChunk(reader, deadline);
+      const next = await readNextNonStreamingChunk(reader, deadline, idleTimeoutMs);
       if (next.kind === "done") break;
       if (next.kind === "skip") continue;
 

@@ -84,16 +84,9 @@ Karaniwang kasama sa mga window ang **Kabuuan**, **Auto + Composer**, at **API**
 mukhang walang laman ang mga limitasyon, ulitin ang **Mag-login gamit ang Cursor** o muling i-import ang mga token (hindi na
 kinakailangan ang pag-import mula sa IDE lamang).
 
-## Mga walang-lamang turn / ubos na paggamit
+## Walang laman ang mga pagliko / pagkawala ng paggamit
 
-Kapag tinanggap ng Cursor ang isang Run ngunit walang ibinalik na text mula sa assistant (karaniwan kapag ubos na
-ang premium na paggamit), nagpapakita ang OmniRoute ng naaaksyunang **429** (mga pahiwatig sa quota) o
-**502** na may gabay — hindi isang simpleng “Nagbalik ang provider ng walang-lamang content”. Ang mga streaming
-failure gaya ng `not_found: AI Model Not Found` (ubos na ang window ng paggamit) ay
-inuuri bilang **Nalampasan ang rate limit / paggamit ng Cursor** at pinananatili ang mensaheng iyon
-sa buong SSE pipeline (hindi pinapalitan ng nakabahaging empty-stream guard ang isang
-error na naipadala na). Tingnan ang Mga Limitasyon ng Provider, subukan ang modelong **`auto`**, o taasan
-ang mga limitasyon ng Cursor plan.
+Kapag tumatanggap ang Cursor ng Run ngunit walang ibinalik na text ng katulong (karaniwan kapag naubos na ang premium na paggamit, o hindi kasama sa plano ang modelo), nagpapakita OmniRoute ng isang naaaksyunan** 429** (mga pahiwatig ng quota) o a** 404** with guidance — not a bare "Ibinalik ng provider ang walang laman na content". Ang 404 ay saklaw sa koneksyon at modelong iyon (isang maikling modelong lockout), kaya ang ibang mga modelo Cursor ay patuloy na nagruruta at ang provider ng circuit breaker ay hindi na-trip. Ang mga pagkabigo sa pag-stream gaya ng `not_found: AI Model Not Found` (naubos na ang window ng paggamit) ay inuri bilang** nalampasan ang limitasyon sa rate ng Cursor / paggamit** at panatilihin ang mensaheng iyon sa pamamagitan ng SSE pipeline (ang nakabahaging empty-stream guard ay hindi nag-o-overwrite ng isang error na nailabas na). Suriin ang Mga Limitasyon ng Provider, subukan ang modelo**`auto`** , o taasan ang mga limitasyon ng Cursor plan.
 
 ## Bersyon ng client (headless)
 

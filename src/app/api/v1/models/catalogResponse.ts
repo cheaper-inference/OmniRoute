@@ -52,6 +52,7 @@ import {
   isCatalogMirrorRefinementsEnabled,
 } from "@/shared/utils/featureFlags";
 import { maybeOmitCatalogModelName, withCatalogDisplayName } from "./catalogHelpers";
+import { labelCatalogModelNames } from "./catalogProviderLabel";
 import { applyCatalogPage, catalogJsonResponse, parseCatalogPage } from "./catalogPagination";
 import {
   applyLaunchView,
@@ -100,6 +101,33 @@ async function filterUnauthorizedAppendedVariants(
     if (await authorize(variant)) retained.push(variant);
   }
   return retained;
+}
+
+type GeneratedEffortRows = WeakSet<Record<string, unknown>> | null;
+
+function requestedGeneratedEffortRows(searchParams: URLSearchParams): GeneratedEffortRows {
+  return searchParams.get("includeGenerated") === "true"
+    ? new WeakSet<Record<string, unknown>>()
+    : null;
+}
+
+function trackAppendedEffortRows(
+  rows: Array<Record<string, unknown>>,
+  firstAppended: number,
+  generated: GeneratedEffortRows
+): void {
+  if (!generated) return;
+  for (let i = firstAppended; i < rows.length; i++) generated.add(rows[i]);
+}
+
+function labelGeneratedEffortRows(
+  rows: Array<Record<string, unknown>>,
+  generated: GeneratedEffortRows
+): Array<Record<string, unknown>> {
+  if (!generated) return rows;
+  return rows.map((row) =>
+    generated.has(row) ? { ...row, omniroute_generated: "effort_variant" } : row
+  );
 }
 
 /**
@@ -199,6 +227,26 @@ function appendCcMirrorsWhenEnabled(
   );
 }
 
+/** Lean catalog flag, or the global disable-thinking-level-variants setting. */
+function isEffortVariantsDisabled(leanFlag: boolean | undefined): boolean {
+  return leanFlag === true || isDisableThinkingLevelVariantsEnabled();
+}
+
+const EFFORT_TIER_SUFFIX = /-(low|medium|high|xhigh)$/;
+
+/**
+ * Lean catalog: also drop effort-tier rows that already exist in the source catalog
+ * (static registry ids such as `<model>-high`), not just the ones the append passes
+ * would generate. Listing only; the suffixed ids stay routable. User combos are kept.
+ */
+export function dropEffortTierRows(
+  models: Array<Record<string, any>>,
+  enabled: boolean | undefined
+): Array<Record<string, any>> {
+  if (enabled !== true) return models;
+  return models.filter((m) => m.owned_by === "combo" || !EFFORT_TIER_SUFFIX.test(m.id));
+}
+
 /**
  * Post-filter chain applied AFTER the API-key filter, so variants and mirrors are
  * only derived from models the caller may actually see.
@@ -215,6 +263,8 @@ export async function applyCatalogPostFilters(
     prefixMode: string;
     aliasToProviderId: Record<string, string>;
     hideNoThinkVariants?: boolean;
+    /** Lean catalog: suppress effort-suffix variants like the OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS flag. */
+    disableEffortVariants?: boolean;
     /** Raw settings.blockedProviders; blocked gateways never carry mirrors. */
     blockedProviders?: unknown;
     authorizeSyntheticModel?: CatalogVariantAuthorizer;
@@ -232,6 +282,9 @@ export async function applyCatalogPostFilters(
 ): Promise<Array<Record<string, any>>> {
   const yieldTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
   let finalModels = models;
+  const searchParams = new URL(request.url).searchParams;
+  const generatedEffortRows = requestedGeneratedEffortRows(searchParams);
+  const effortVariantsDisabled = isEffortVariantsDisabled(ctx.disableEffortVariants);
   const authorizeSyntheticModel =
     ctx.authorizeSyntheticModel ?? (await resolveCatalogVariantAuthorizer(request));
   const authorizeEffortVariant = composeEffortVariantAuthorizer(
@@ -240,7 +293,7 @@ export async function applyCatalogPostFilters(
   );
 
   // variants are only generated for surviving models.
-  if (new URL(request.url).searchParams.get("configuredOnly") === "true") {
+  if (searchParams.get("configuredOnly") === "true") {
     finalModels = finalModels.filter((m) => {
       if (!m.root) return true;
       return hasEligibleConnectionForModel(ctx.connections, m.root);
@@ -262,7 +315,7 @@ export async function applyCatalogPostFilters(
   // suffixed ids (claudeEffortVariant.ts), this just makes them selectable in catalog-only
   // clients (OpenCode) that can't set a reasoning_effort config the way VS Code does.
   // Gated like the synced-effort pass below: OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS suppresses -low/-medium/-high catalog variants.
-  if (!isDisableThinkingLevelVariantsEnabled()) {
+  if (!effortVariantsDisabled) {
     const beforeClaudeEffortVariants = finalModels;
     finalModels = await filterUnauthorizedAppendedVariants(
       beforeClaudeEffortVariants,
@@ -272,6 +325,7 @@ export async function applyCatalogPostFilters(
       ),
       authorizeEffortVariant
     );
+    trackAppendedEffortRows(finalModels, beforeClaudeEffortVariants.length, generatedEffortRows);
   }
 
   // Advertise no-thinking gateway variants (Fase 8.1). Derived from the already
@@ -364,13 +418,14 @@ export async function applyCatalogPostFilters(
   // #7694: advertise `<provider>/<model>-<tier>` variants for synced models that
   // captured `reasoning.supported_efforts` at sync time (capabilities.effort_tiers).
   // Derived from the already key-filtered list; skips codex/kimi (own suffix mechanism).
-  if (!isDisableThinkingLevelVariantsEnabled()) {
+  if (!effortVariantsDisabled) {
     const beforeSyncedEffortVariants = finalModels;
     finalModels = await filterUnauthorizedAppendedVariants(
       beforeSyncedEffortVariants,
       appendSyncedEffortVariants(beforeSyncedEffortVariants),
       authorizeEffortVariant
     );
+    trackAppendedEffortRows(finalModels, beforeSyncedEffortVariants.length, generatedEffortRows);
   }
 
   await yieldTurn();
@@ -383,7 +438,12 @@ export async function applyCatalogPostFilters(
 
   // Launch view LAST: intersect(authorized rows, view ids) in view order. Only ever drops;
   // without a view (null/undefined) applyLaunchView returns the rows unchanged.
-  return applyLaunchView(finalModels, ctx.launchView);
+  // Mark by object identity after the mirror passes and dedupe. Provider rows
+  // with the same suffix are not synthesized, and mirrors do not inherit labels.
+  return labelGeneratedEffortRows(
+    applyLaunchView(finalModels, ctx.launchView),
+    generatedEffortRows
+  );
 }
 
 /** The claude/ mirror pass runs when the key allows it and no launch view narrows the list. */
@@ -488,7 +548,8 @@ export async function finalizeCatalogResponse(
   finalModels: Array<Record<string, unknown>>,
   getContextFallback: (model: Record<string, unknown>) => number | undefined,
   headers: Record<string, string>,
-  enrichmentSnapshot?: CatalogEnrichmentSnapshot
+  enrichmentSnapshot?: CatalogEnrichmentSnapshot,
+  options: { providerInName?: boolean } = {}
 ): Promise<Response> {
   const apiKey = extractCatalogApiKey(request);
   let launchView: CatalogLaunchView | null = null;
@@ -546,7 +607,13 @@ export async function finalizeCatalogResponse(
     }
   }
   await yieldTurn();
-  const enrichedModels = disambiguateCatalogModelNames(enriched);
+  // The provider label already makes names unique per route, so #4516's
+  // `prefix/Name` qualifier would only double up on it.
+  // Labeling runs over the whole list (not per row) so OpenRouter rows whose
+  // vendor-stripped names would collide can keep their vendor prefix.
+  const enrichedModels = options.providerInName
+    ? labelCatalogModelNames(enriched)
+    : disambiguateCatalogModelNames(enriched);
   await yieldTurn();
   // A launch view is served in view order (applyCatalogPostFilters already ordered it).
   const orderedModels = launchView

@@ -4,28 +4,24 @@
 
 ---
 
-> **Autoritativ kilde:** `open-sse/utils/publicCreds.ts`
-> **Tests:** `tests/unit/publicCreds.test.ts`
-> **Senest opdateret:** 2026-08-07 — v3.8.50
-> **Målgruppe:** Udviklere, der integrerer udbydere, som leverer offentlige OAuth client_id / client_secret / Firebase Web API-nøgler i deres offentlige CLI'er.
-> **Status:** **OBLIGATORISK** for al ny kode, der indlejrer identifikatorer fra upstream.
+> **Sandhedens kilde:** `open-sse/utils/publicCreds.ts`** Tester:** `tests/unit/publicCreds.test.ts`** Målgruppe:** Ingeniører, der integrerer udbydere, der sender offentlige OAuth client_id/client_secret/Firebase Web API nøgler i deres offentlige CLIs.** Status:****MANDATORY** for al ny kode, der integrerer upstream-id'er.
 
-## Hvorfor dette findes
+## Hvorfor dette eksisterer
 
-- [OAuth 2.0 til native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret til installerede apps er offentlige; PKCE leverer den faktiske sikkerhed.
-- [Firebase API-nøgler](https://firebase.google.com/docs/projects/api-keys) — Webklientidentifikatorer er offentlige som en del af designet.
+- [OAuth 2.0 til native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret for installerede apps er offentlige; PKCE giver den faktiske sikkerhed.
+- [Firebase API -nøgler](https://firebase.google.com/docs/projects/api-keys) — Webklient-id'er er offentlige af design.
 
-OmniRoute skal indlejre disse værdier, så brugere, der ikke konfigurerer `.env`, stadig får et fungerende OAuth-flow direkte ud af boksen. Uden en indlejret fallback holder Gemini- / Antigravity-udbyderne op med at fungere for alle brugere, der følger fremgangsmåden "bare klon og kør".
+OmniRoute skal indlejre disse værdier, så brugere, der ikke konfigurerer `.env` stadig får et fungerende OAuth flow ud af boksen. Uden en indlejret fallback holder Gemini / Antigravity -udbyderne op med at fungere for enhver bruger, der følger "bare klon og kør"-stien.
 
-Bogstavelige værdier som `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` matches dog af **GitHub Secret Scanning**, **Semgrep** og lignende mønsterscannere. Hver udgivelse bliver til en støjende strøm af falske positiver, push-beskyttelse blokerer legitime commits, og operatører holder op med at have tillid til advarselsstrømmen.
+Men bogstavelige værdier som `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` matches af**GitHub hemmelig scanning** ,** Semgrep** , og lignende mønsterscannere. Hver udgivelse bliver en støjende strøm af falske positiver, push-beskyttelse blokerer legitime commits, og operatører holder op med at stole på advarselsfeedet.
 
-Hjælpefunktionen `open-sse/utils/publicCreds.ts` løser begge begrænsninger på én gang:
+`open-sse/utils/publicCreds.ts` hjælperen løser begge begrænsninger på én gang:
 
-- Indlejrer den offentlige identifikator som en **XOR-maskeret bytesekvens** (intet scannermønster i kildekoden).
+- Indlejrer den offentlige identifikator som en** XOR-maskeret bytesekvens** (intet scannermønster i kilden).
 - Afkoder ved kørsel via `decodePublicCred` / `resolvePublicCred`.
-- Registrerer rå værdier, der allerede følger velkendte præfikser (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), og videregiver dem uændret, så brugere med rå værdier i deres eksisterende `.env` fortsat kan arbejde med **nul migrering**.
+- Registrerer råværdier, der allerede følger velkendte præfikser (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) og sender dem uændret igennem, så brugere med råværdier i deres eksisterende `.env` bliver ved med at arbejde med** nul migration** .
 
-Dette er **obfuskering, ikke kryptering.** Enhver, der læser kildekoden, kan gendanne værdien — hvilket er i orden, fordi værdien er offentlig som en del af designet. Det eneste mål er at undgå match med scanneres regulære udtryk.
+Dette er** sløring, ikke kryptering.** Enhver, der læser kilden, kan gendanne værdien — hvilket er fint, fordi værdien er offentlig af design. Det eneste mål er at undgå scannerregex-matches.
 
 ## Det obligatoriske mønster
 

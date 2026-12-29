@@ -24,6 +24,7 @@ import {
   isClaudeCodeCompatibleProvider,
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
+import { getCompatibleProviderIcon } from "@/shared/utils/compatibleProviderIcon";
 
 import { useDevinAgenticAuthStatus } from "../hooks/useDevinAgenticAuthStatus";
 import { CategoryDot } from "./CategoryDot";
@@ -35,6 +36,8 @@ import {
   isKimiPartnerProviderId,
 } from "../featuredProviders";
 import { useOpenRouterProviderStat } from "../context/openRouterProviderStatsContext";
+import type { ProviderRoutingSkip } from "../hooks/useProviderRoutingSkips";
+import ProviderRoutingWarning from "./ProviderRoutingWarning";
 
 interface ProviderStats {
   total?: number;
@@ -52,6 +55,7 @@ interface ProviderStats {
   allDisabled?: boolean;
   expiryStatus?: "expired" | "expiring_soon" | string | null;
   codexServiceTier?: CodexServiceTier | null;
+  routingSkips?: ProviderRoutingSkip[];
 }
 
 const KIND_LABEL_KEYS: Record<string, { key: string; fallback: string }> = {
@@ -91,7 +95,12 @@ interface ProviderCardProps {
     /** Which risk copy variant to show in the details dialog (#10261). Falls back
      * to "oauth" when absent — mirrors `ProviderModalsPanel`'s default. */
     riskNoticeVariant?:
-      "oauth" | "webCookie" | "deprecated" | "embedded-service" | "official-client-only";
+      | "oauth"
+      | "webCookie"
+      | "deprecated"
+      | "embedded-service"
+      | "official-client-only"
+      | "unofficial-service";
     /** Declared service kinds — "llm" enables the inline Test button */
     serviceKinds?: string[];
     /** Optional operator-supplied remote icon URL (#2166) for compatible provider nodes. */
@@ -241,7 +250,7 @@ function WarningBadge({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") activate(e);
       }}
-      className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <Badge variant="warning" size="sm" icon="warning">
         {t("warningCount", { count })}
@@ -474,12 +483,7 @@ const ProviderCard = forwardRef<ProviderCardHandle, ProviderCardProps>(function 
     "cloud-agent": t("cloudAgentProviders"),
   };
 
-  const staticIconPath = (() => {
-    if (isCompatible || isAnthropicCompatible || isCcCompatible) {
-      return "/providers/cli-generic.svg";
-    }
-    return null;
-  })();
+  const staticIconPath = getCompatibleProviderIcon(providerId)?.src ?? null;
 
   const handleToggle = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -496,7 +500,7 @@ const ProviderCard = forwardRef<ProviderCardHandle, ProviderCardProps>(function 
       <Link
         ref={linkElementRef}
         href={`/dashboard/providers/${providerId}`}
-        className="group flex-1 flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60"
+        className="group flex-1 flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         onClick={handleCardClick}
       >
         <Card
@@ -696,6 +700,7 @@ const ProviderCard = forwardRef<ProviderCardHandle, ProviderCardProps>(function 
           </div>
         </Card>
       </Link>
+      {!!stats.routingSkips?.length && <ProviderRoutingWarning skips={stats.routingSkips} />}
       {isLlmProvider && (
         <ProviderTestSlideOver
           isOpen={testExpanded}

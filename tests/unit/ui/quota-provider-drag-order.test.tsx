@@ -86,6 +86,7 @@ async function renderGrid() {
       lastRefreshedAt={{}}
       emailsVisible={false}
       providerLabels={LABELS}
+      now={Date.now()}
       onRefresh={() => {}}
       onOpenCutoff={() => {}}
       onToggleActive={() => {}}
@@ -143,6 +144,7 @@ describe("Quota Tracker Full layout drag grips", () => {
         lastRefreshedAt={{}}
         emailsVisible={false}
         providerLabels={LABELS}
+        now={Date.now()}
         onRefresh={() => {}}
         onOpenCutoff={() => {}}
         onToggleActive={() => {}}
@@ -270,4 +272,40 @@ describe("useProviderOrder server persistence (settings.quotaProviderOrder)", ()
       "claude",
     ]);
   });
+
+  it("canonicalizes legacy kimi-coding-apikey entries from server and local orders", async () => {
+    mockFetch.mockImplementation(
+      settingsGet(["kimi-coding-apikey", "codex", "kimi-coding", "claude"])
+    );
+    const useProviderOrder = await loadHook();
+    const { result } = renderHook(() => useProviderOrder(["codex", "kimi-coding"]));
+    await flush();
+    expect(result.current.order).toEqual(["kimi-coding", "codex"]);
+    expect(JSON.parse(localStorage.getItem(ORDER_KEY)!)).toEqual([
+      "kimi-coding",
+      "codex",
+      "claude",
+    ]);
+    act(() => result.current.reorder(["codex", "kimi-coding"]));
+    await flush();
+    expect(result.current.order).toEqual(["codex", "kimi-coding"]);
+    expect(patchBodies()).toEqual([["codex", "kimi-coding", "claude"]]);
+  });
+});
+
+it("keeps the overview grip keyboard accessible and scoped to its labelled section", async () => {
+  const { SortableProviderRow } = await import(`${DIR}/ProviderRowSort`);
+  const { container } = render(
+    <SortableProviderRow id="claude" label="Claude Code" header="Header">
+      Details
+    </SortableProviderRow>
+  );
+  const section = container.querySelector<HTMLElement>('section[data-provider="claude"]');
+  expect(section?.getAttribute("aria-label")).toBe("Claude Code");
+  expect(section?.style.position).toBe("relative");
+  expect(section?.hasAttribute("data-dragging")).toBe(false);
+  const handle = section?.querySelector<HTMLButtonElement>("[data-drag-handle]");
+  expect(handle?.tabIndex).toBe(0);
+  expect(handle?.getAttribute("aria-label")).toBe("Drag to reorder providers");
+  expect(handle?.getAttribute("aria-roledescription")).toBe("sortable");
 });

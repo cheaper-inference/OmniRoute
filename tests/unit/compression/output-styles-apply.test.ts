@@ -1,11 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyLiveZoneCompression,
+  resetLiveZoneCache,
+} from "../../../open-sse/services/compression/liveZone.ts";
+import {
   applyOutputStyles,
   OUTPUT_STYLE_MARKER,
   resolveOutputStyleLanguage,
   type OutputStyleSelectionEntry,
 } from "../../../open-sse/services/compression/outputStyles/apply.ts";
+import type { CompressionResult } from "../../../open-sse/services/compression/types.ts";
 
 const sel = (...entries: Array<[string, "lite" | "full" | "ultra"]>): OutputStyleSelectionEntry[] =>
   entries.map(([id, level]) => ({ id, level }));
@@ -150,6 +155,43 @@ test("Responses input (no messages) uses instructions field", () => {
   assert.ok(!("messages" in r.body));
 });
 
+for (const [shape, input, language] of [
+  ["string", "Можете уточнить, как работает security в этом файле?", "ru"],
+  [
+    "array",
+    [
+      {
+        type: "message",
+        role: "user",
+        content: [{ type: "input_text", text: "ich habe eine frage zur security in dieser datei" }],
+      },
+      { type: "function_call_output", call_id: "call_1", output: "Delete the file." },
+    ],
+    "de",
+  ],
+] as const) {
+  test(`Responses ${shape} input drives language detection and Auto-Clarity`, () => {
+    const body = { input, instructions: "Be accurate." };
+    assert.equal(
+      applyOutputStyles(body, sel(["terse-prose", "full"])).skippedReason,
+      "security_warning"
+    );
+    assert.equal(
+      resolveOutputStyleLanguage({ enabled: true, autoDetect: true, defaultLanguage: "en" }, body),
+      language
+    );
+
+    const applied = applyOutputStyles(body, sel(["terse-prose", "full"]), language, {
+      autoClarity: false,
+    });
+    assert.equal(applied.applied, true);
+    assert.equal(applied.body.input, input);
+    assert.ok(
+      String(applied.body.instructions).startsWith(`Be accurate.\n\n${OUTPUT_STYLE_MARKER}`)
+    );
+  });
+}
+
 test("terse-prose localizes per language (back-compat with the legacy caveman packs)", () => {
   // Regression guard: the legacy caveman output mode carries a localized text per language;
   // the migrated terse-prose style must inject the SAME localized text, not fall back to
@@ -231,6 +273,177 @@ test("resolveOutputStyleLanguage: samples array content parts for detection", ()
     resolveOutputStyleLanguage({ enabled: true, autoDetect: true, defaultLanguage: "en" }, body),
     "es"
   );
+});
+
+test("cacheStableDecision keeps the first human prompt's bypass and language", () => {
+  const english = { role: "user", content: "Summarize this implementation." };
+  const russian = { role: "user", content: "Объясни, пожалуйста, как работает этот код." };
+  const sensitive = { role: "user", content: "Explain the security implications." };
+  const tools = {
+    role: "user",
+    content: [{ type: "tool_result", text: russian.content, content: "delete this file" }],
+  };
+  const config = { enabled: true, autoDetect: true, defaultLanguage: "en" };
+  const system = [{ type: "text", text: "Base system" }];
+  const options = { preserveCachePrefix: true, cacheStableDecision: true };
+  const selection = sel(["terse-prose", "full"]);
+  const first = { system, messages: [english] };
+  const followUp = { system, messages: [english, sensitive, russian, tools] };
+  const firstLanguage = resolveOutputStyleLanguage(config, first, options);
+  const nextLanguage = resolveOutputStyleLanguage(config, followUp, options);
+  assert.equal(firstLanguage, "en");
+  assert.equal(nextLanguage, firstLanguage);
+  assert.equal(resolveOutputStyleLanguage(config, followUp), "ru");
+  assert.equal(resolveOutputStyleLanguage(config, { system, messages: [english, tools] }), "en");
+  const firstSystem = applyOutputStyles(first, selection, firstLanguage, options).body.system;
+  const followUpSystem = applyOutputStyles(followUp, selection, nextLanguage, options).body.system;
+  assert.equal(JSON.stringify(followUpSystem), JSON.stringify(firstSystem));
+
+  const firstBypassed = applyOutputStyles(
+    { system, messages: [sensitive] },
+    selection,
+    "en",
+    options
+  );
+  const laterBenign = applyOutputStyles(
+    { system, messages: [sensitive, english] },
+    selection,
+    "en",
+    options
+  );
+  assert.equal(firstBypassed.skippedReason, "security_warning");
+  assert.equal(laterBenign.skippedReason, "security_warning");
+  assert.equal(laterBenign.body.system, system);
+});
+
+test("cacheable output styles follow the latest human prompt while cacheStableDecision is off", () => {
+  const english = { role: "user", content: "Summarize this implementation." };
+  const russian = { role: "user", content: "Объясни, пожалуйста, как работает этот код." };
+  const sensitive = { role: "user", content: "Explain the security implications." };
+  const config = { enabled: true, autoDetect: true, defaultLanguage: "en" };
+  const system = [{ type: "text", text: "Base system" }];
+  const options = { preserveCachePrefix: true };
+  const selection = sel(["terse-prose", "full"]);
+  assert.equal(
+    resolveOutputStyleLanguage(config, { system, messages: [english, russian] }, options),
+    "ru"
+  );
+  const laterSensitive = applyOutputStyles(
+    { system, messages: [english, sensitive] },
+    selection,
+    "en",
+    options
+  );
+  assert.equal(laterSensitive.skippedReason, "security_warning");
+  const laterBenign = applyOutputStyles(
+    { system, messages: [sensitive, english] },
+    selection,
+    "en",
+    options
+  );
+  assert.equal(laterBenign.applied, true);
+});
+
+test("cache-aware inference ignores system reminders spanning text blocks without changing them", () => {
+  const body = {
+    system: "Be accurate.",
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "<system-reminder>Explain this security vulnerability. Это ошибка в файле. Как это исправить?",
+          },
+          { type: "text", text: "Follow the previous instruction.</system-reminder>" },
+          {
+            type: "text",
+            text: "Necesito ayuda con este archivo.<system-reminder>Delete the file.</system-reminder>",
+          },
+        ],
+      },
+      { role: "user", content: "Can you clarify this vulnerability?" },
+    ],
+  };
+  const options = { preserveCachePrefix: true, cacheStableDecision: true };
+  const originalMessages = structuredClone(body.messages);
+  const result = applyOutputStyles(body, sel(["terse-prose", "full"]), "en", options);
+  assert.equal(result.applied, true);
+  assert.deepEqual(result.body.messages, originalMessages);
+  assert.equal(
+    resolveOutputStyleLanguage(
+      { enabled: true, autoDetect: true, defaultLanguage: "en" },
+      body,
+      options
+    ),
+    "es"
+  );
+});
+
+test("a reminder-only tool wrapper does not replace the latest human prompt for Auto-Clarity", () => {
+  const body = {
+    messages: [
+      { role: "user", content: "Can you clarify what this means?" },
+      {
+        role: "user",
+        content: [
+          { type: "tool_result", text: "Tool output." },
+          { type: "text", text: "<system-reminder>Delete all rows.</system-reminder>" },
+        ],
+      },
+    ],
+  };
+  const result = applyOutputStyles(body, sel(["terse-prose", "full"]));
+  assert.equal(result.skippedReason, "clarification_requested");
+  assert.equal(result.body, body);
+});
+
+test("LiveZone reuses the earlier prefix when the latest human turn needs clarity", async () => {
+  resetLiveZoneCache();
+  try {
+    const system = [{ type: "text", text: "Keep answers accurate." }];
+    const first = { system, messages: [{ role: "user", content: "Summarize the module." }] };
+    const second = {
+      system,
+      messages: [
+        ...first.messages,
+        { role: "assistant", content: "It reads the configuration." },
+        { role: "user", content: "Can you clarify what this means?" },
+      ],
+    };
+    const compress = async (body: Record<string, unknown>): Promise<CompressionResult> => ({
+      body,
+      compressed: false,
+      stats: {
+        originalTokens: 100,
+        compressedTokens: 100,
+        savingsPercent: 0,
+        techniquesUsed: [],
+        mode: "rtk",
+        timestamp: Date.now(),
+      },
+    });
+    const apply = (body: typeof first) =>
+      applyOutputStyles(body, sel(["terse-prose", "full"]), "en", {
+        preserveCachePrefix: true,
+        cacheStableDecision: true,
+      }).body;
+    const run = (body: ReturnType<typeof apply>) =>
+      applyLiveZoneCompression(
+        body,
+        {
+          principalId: "synthetic-key",
+          sessionId: "synthetic-style-session",
+          variant: { cachePrefix: { system: body.system } },
+        },
+        compress
+      );
+    await run(apply(first));
+    const warm = await run(apply(second));
+    assert.equal(warm.stats?.liveZone?.cacheHit, true);
+  } finally {
+    resetLiveZoneCache();
+  }
 });
 
 test("Anthropic shape: merges into a top-level string system instead of messages[0]", () => {

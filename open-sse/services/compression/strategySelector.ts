@@ -65,7 +65,9 @@ import {
   withCompressionEntrypointGuardsAsync,
 } from "./entrypointWrap.ts";
 import { makeMemoKey, memoLookup, memoStore, isDeterministicMode } from "./resultMemo.ts";
+import { rtkRenderersMayRun, withRtkStructuralFlag } from "./engines/rtk/structuralFlag.ts";
 import { applyLossyRequestPolicy } from "./lossyRequestPolicy.ts";
+import { projectGeminiToolOutputs } from "./geminiToolOutputs.ts";
 export { resolveCacheAwareConfig } from "./cacheAwareConfig.ts";
 
 // The rate-limited fail-open notifier lives in its own module so the worker pool
@@ -273,6 +275,23 @@ export function selectCompressionStrategy(
     .mode as CompressionMode;
 }
 
+/**
+ * Capture the structural-renderer flag at the entry point, ahead of memoization, the worker job
+ * and engine dispatch. Only RTK-bearing modes get a decision, and the flag is looked up only
+ * when an RTK step has `enableRenderers` on (see rtkRenderersMayRun); every other mode keeps
+ * its options as is.
+ */
+function withStructuralDecision<
+  T extends { rtkStructuralRenderersEnabled?: boolean; config?: CompressionConfig },
+>(mode: CompressionMode, options: T | undefined): T | undefined {
+  if (mode !== "rtk" && mode !== "stacked") return options;
+  const steps =
+    mode === "rtk"
+      ? [{ engine: "rtk" }]
+      : resolveStackSteps(options?.config?.stackedPipeline, options?.config);
+  return withRtkStructuralFlag(options, rtkRenderersMayRun(options?.config?.rtkConfig, steps));
+}
+
 export function applyCompression(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -285,6 +304,8 @@ export function applyCompression(
     compressionStage?: CompressionStage;
     config?: CompressionConfig;
     principalId?: string;
+    /** Structural-renderer decision, resolved once at the entry point (see engines/rtk/structuralFlag.ts). */
+    rtkStructuralRenderersEnabled?: boolean;
     /**
      * Opt into the TV1 stacked bail-out (skip-on-throw + min-gain). Default off keeps the
      * legacy behavior. The combo proactive-fallback path enables it so a throwing engine is
@@ -297,7 +318,17 @@ export function applyCompression(
     cachingContext?: CachingDetectionContext;
   }
 ): CompressionResult {
-  return withCompressionEntrypointGuards(body, options, (b) => runCompression(b, mode, options));
+  const resolved = withStructuralDecision(mode, options);
+  const projected = projectGeminiToolOutputs(body);
+  if (!projected.adapted) {
+    return withCompressionEntrypointGuards(body, resolved, (b) =>
+      runCompression(b, mode, resolved)
+    );
+  }
+  const result = withCompressionEntrypointGuards(projected.body, resolved, (b) =>
+    runCompression(b, mode, resolved)
+  );
+  return { ...result, body: projected.restore(result.body) };
 }
 
 function runCompression(
@@ -312,6 +343,8 @@ function runCompression(
     compressionStage?: CompressionStage;
     config?: CompressionConfig;
     principalId?: string;
+    /** Structural-renderer decision, resolved once at the entry point (see engines/rtk/structuralFlag.ts). */
+    rtkStructuralRenderersEnabled?: boolean;
     bailout?: BailoutConfig;
     riskGate?: RiskGateConfig;
     cachingContext?: CachingDetectionContext;
@@ -335,7 +368,8 @@ function runCompression(
       options.config,
       options.principalId,
       options.model,
-      options.supportsVision
+      options.supportsVision,
+      options.rtkStructuralRenderersEnabled
     );
     const hit = memoLookup(key);
     if (hit) return hit;
@@ -355,19 +389,8 @@ function runCompression(
       // Selecting the "rtk" mode IS the enable signal — run it even if the per-engine
       // rtkConfig.enabled flag is off (that flag gates stacked steps). (B-MODE-ENGINE-DECOUPLE)
       config: { ...(options?.config?.rtkConfig ?? {}), enabled: true },
+      rtkStructuralRenderersEnabled: options?.rtkStructuralRenderersEnabled,
     });
-  }
-  if (mode === "codex-responses") {
-    const adapter = adaptBodyForCompression(
-      body,
-      options?.config?.codexResponsesConfig?.preserveToolNames
-    );
-    const result = codexResponsesEngine.apply(adapter.body, {
-      ...options,
-      config: options?.config,
-      stepConfig: { enabled: true },
-    });
-    return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
   }
   if (mode === "omniglyph") {
     // omniglyph is async-only — use applyCompressionAsync. Safe no-op here.
@@ -378,58 +401,23 @@ function runCompression(
     options?.config?.codexResponsesConfig?.preserveToolNames
   );
   const compressionBody = adapter.body;
-  if (mode === "lite") {
-    const result = applyLiteCompression(compressionBody, {
-      ...options,
-      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
-      ...options?.config?.lite,
-    });
+  if (mode === "codex-responses" || mode === "lite" || mode === "stacked" || mode === "standard") {
+    const result = runAdaptedCompression(compressionBody, mode, options);
     return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
   }
-  if (mode === "stacked") {
-    const result = applyStackedCompression(
-      compressionBody,
-      options?.config?.stackedPipeline,
-      options
-    );
-    return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
+  if (mode !== "aggressive" && mode !== "ultra") {
+    return { body, compressed: false, stats: null };
   }
-  if (mode === "standard") {
-    const cavemanConfig = {
-      ...(options?.config?.cavemanConfig ?? {}),
-      ...(options?.config?.languageConfig?.enabled
-        ? {
-            language: options.config.languageConfig.defaultLanguage,
-            autoDetectLanguage: options.config.languageConfig.autoDetect,
-            enabledLanguagePacks: options.config.languageConfig.enabledPacks,
-          }
-        : {}),
-      ...(options?.config?.preserveSystemPrompt !== false
-        ? {
-            compressRoles: (options?.config?.cavemanConfig?.compressRoles ?? ["user"]).filter(
-              (role) => role !== "system"
-            ),
-          }
-        : {}),
-      // Selecting the "standard" mode runs caveman regardless of the per-engine
-      // cavemanConfig.enabled flag (that flag gates stacked steps). (B-MODE-ENGINE-DECOUPLE)
-      enabled: true,
-    };
-    const result = cavemanCompress(
-      compressionBody as Parameters<typeof cavemanCompress>[0],
-      cavemanConfig
-    );
-    return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
+  const rawMessages = compressionBody.messages;
+  if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+    return { body, compressed: false, stats: null };
   }
   if (mode === "aggressive") {
-    const messages = (compressionBody.messages ?? []) as Array<{
+    const messages = rawMessages as Array<{
       role: string;
       content?: string | Array<{ type: string; text?: string }>;
       [key: string]: unknown;
     }>;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return { body, compressed: false, stats: null };
-    }
     const aggressiveConfig = {
       ...(options?.config?.aggressive ?? {}),
       preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
@@ -449,38 +437,85 @@ function runCompression(
       ),
     };
   }
-  if (mode === "ultra") {
-    const messages = (compressionBody.messages ?? []) as Array<{
-      role: string;
-      content?: string | unknown[];
-      [key: string]: unknown;
-    }>;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return { body, compressed: false, stats: null };
-    }
-    const ultraConfig = {
-      ...(options?.config?.ultra ?? {}),
-      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
-    };
-    const result = ultraCompressHeuristic(messages, ultraConfig);
-    const compressedBody = { ...compressionBody, messages: result.messages };
-    return {
-      body: adapter.restore(compressedBody),
-      compressed: result.stats.savingsPercent > 0,
-      stats: {
-        ...createCompressionStats(
-          compressionBody,
-          compressedBody,
-          mode,
-          ["ultra"],
-          result.stats.rulesApplied,
-          result.stats.durationMs
-        ),
-        ultraTier: result.stats.ultraTier,
-      },
-    };
+  const messages = rawMessages as Array<{
+    role: string;
+    content?: string | unknown[];
+    [key: string]: unknown;
+  }>;
+  const ultraConfig = {
+    ...(options?.config?.ultra ?? {}),
+    preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
+  };
+  const result = ultraCompressHeuristic(messages, ultraConfig);
+  const compressedBody = { ...compressionBody, messages: result.messages };
+  return {
+    body: adapter.restore(compressedBody),
+    compressed: result.stats.savingsPercent > 0,
+    stats: {
+      ...createCompressionStats(
+        compressionBody,
+        compressedBody,
+        mode,
+        ["ultra"],
+        result.stats.rulesApplied,
+        result.stats.durationMs
+      ),
+      ultraTier: result.stats.ultraTier,
+    },
+  };
+}
+
+function runAdaptedCompression(
+  compressionBody: Record<string, unknown>,
+  mode: "codex-responses" | "lite" | "stacked" | "standard",
+  options: Parameters<typeof runCompression>[2]
+): CompressionResult {
+  if (mode === "codex-responses") {
+    return codexResponsesEngine.apply(compressionBody, {
+      ...options,
+      config: options?.config,
+      stepConfig: { enabled: true },
+    });
   }
-  return { body, compressed: false, stats: null };
+  if (mode === "lite") {
+    return applyLiteCompression(compressionBody, {
+      ...options,
+      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
+      ...options?.config?.lite,
+    });
+  }
+  if (mode === "stacked") {
+    return applyStackedCompression(compressionBody, options?.config?.stackedPipeline, options);
+  }
+
+  return runStandardCompression(compressionBody, options?.config);
+}
+
+function runStandardCompression(
+  compressionBody: Record<string, unknown>,
+  config?: CompressionConfig
+): CompressionResult {
+  const cavemanConfig = {
+    ...(config?.cavemanConfig ?? {}),
+    ...(config?.languageConfig?.enabled
+      ? {
+          language: config.languageConfig.defaultLanguage,
+          autoDetectLanguage: config.languageConfig.autoDetect,
+          enabledLanguagePacks: config.languageConfig.enabledPacks,
+        }
+      : {}),
+    ...(config?.preserveSystemPrompt !== false
+      ? {
+          compressRoles: (config?.cavemanConfig?.compressRoles ?? ["user"]).filter(
+            (role) => role !== "system"
+          ),
+        }
+      : {}),
+    // Selecting the "standard" mode runs caveman regardless of the per-engine
+    // cavemanConfig.enabled flag (that flag gates stacked steps). (B-MODE-ENGINE-DECOUPLE)
+    enabled: true,
+  };
+  return cavemanCompress(compressionBody as Parameters<typeof cavemanCompress>[0], cavemanConfig);
 }
 
 /**
@@ -506,14 +541,31 @@ export async function applyCompressionAsync(
     compressionStage?: CompressionStage;
     config?: CompressionConfig;
     principalId?: string;
+    /** Structural-renderer decision, resolved once at the entry point (see engines/rtk/structuralFlag.ts). */
+    rtkStructuralRenderersEnabled?: boolean;
     onEngineStep?: (step: StackedCompressionStep) => void;
     cachingContext?: CachingDetectionContext;
   }
 ): Promise<CompressionResult> {
-  return withCompressionEntrypointGuardsAsync(body, options, (b) =>
-    runCompressionAsync(b, mode, options)
+  const resolved = withStructuralDecision(mode, options);
+  const projected = projectGeminiToolOutputs(body);
+  if (!projected.adapted) {
+    return withCompressionEntrypointGuardsAsync(body, resolved, (b) =>
+      runCompressionAsync(b, mode, resolved)
+    );
+  }
+  const result = await withCompressionEntrypointGuardsAsync(projected.body, resolved, (b) =>
+    runCompressionAsync(b, mode, resolved)
   );
+  return { ...result, body: projected.restore(result.body) };
 }
+
+/**
+ * Results a worker handed back uncompressed after a timeout or an out-of-memory exit (the
+ * catch below). The result memo must not store them: every later identical request would get
+ * the uncompressed body from the cache instead of a new compression attempt.
+ */
+const workerGiveUpResults = new WeakSet<CompressionResult>();
 
 async function runCompressionAsync(
   body: Record<string, unknown>,
@@ -531,10 +583,41 @@ async function runCompressionAsync(
     compressionStage?: CompressionStage;
     config?: CompressionConfig;
     principalId?: string;
+    /** Structural-renderer decision, resolved once at the entry point (see engines/rtk/structuralFlag.ts). */
+    rtkStructuralRenderersEnabled?: boolean;
     onEngineStep?: (step: StackedCompressionStep) => void;
     cachingContext?: CachingDetectionContext;
   }
 ): Promise<CompressionResult> {
+  if (
+    options?.config?.memoizeCompressionResults === true &&
+    // Only memoize for an explicit principal — a missing principalId would collapse
+    // authenticated callers into the shared anonymous (null) key space and let one
+    // principal receive another's cached body. No principal ⇒ skip the cache.
+    typeof options?.principalId === "string" &&
+    options.principalId.length > 0 &&
+    isDeterministicMode(mode, options.config)
+  ) {
+    const key = makeMemoKey(
+      body,
+      mode,
+      options.config,
+      options.principalId,
+      options.model,
+      options.supportsVision,
+      options.rtkStructuralRenderersEnabled
+    );
+    const hit = memoLookup(key);
+    if (hit) return hit;
+    const result = await runCompressionAsync({ ...body }, mode, {
+      ...options,
+      config: { ...options.config, memoizeCompressionResults: false },
+    });
+    // Same contract as the sync path: store the internal clone; return the caller's own
+    // object so later caller mutations cannot corrupt the cache (#11727 semantics).
+    if (!workerGiveUpResults.has(result)) memoStore(key, result);
+    return result;
+  }
   const workerOptions = options
     ? {
         model: options.model,
@@ -546,6 +629,10 @@ async function runCompressionAsync(
         targetFormat: options.targetFormat,
         compressionStage: options.compressionStage,
         config: options.config,
+        ...(options.rtkStructuralRenderersEnabled === undefined
+          ? {}
+          : { rtkStructuralRenderersEnabled: options.rtkStructuralRenderersEnabled }),
+        ...(options.cachingContext === undefined ? {} : { cachingContext: options.cachingContext }),
       }
     : undefined;
   const { isCompressionWorkerEligible } = await import("./compressionWorkerProtocol.ts");
@@ -569,37 +656,11 @@ async function runCompressionAsync(
       // reported instead of swallowed, which was the actual defect.
       const { shouldRetryCompressionInProcess } = await import("./workerFailureRecovery.ts");
       if (!shouldRetryCompressionInProcess(workerError)) {
-        return { body, compressed: false, stats: null };
+        const uncompressed: CompressionResult = { body, compressed: false, stats: null };
+        workerGiveUpResults.add(uncompressed);
+        return uncompressed;
       }
     }
-  }
-  if (
-    options?.config?.memoizeCompressionResults === true &&
-    // Only memoize for an explicit principal — a missing principalId would collapse
-    // authenticated callers into the shared anonymous (null) key space and let one
-    // principal receive another's cached body. No principal ⇒ skip the cache.
-    typeof options?.principalId === "string" &&
-    options.principalId.length > 0 &&
-    isDeterministicMode(mode, options.config)
-  ) {
-    const key = makeMemoKey(
-      body,
-      mode,
-      options.config,
-      options.principalId,
-      options.model,
-      options.supportsVision
-    );
-    const hit = memoLookup(key);
-    if (hit) return hit;
-    const result = await runCompressionAsync({ ...body }, mode, {
-      ...options,
-      config: { ...options.config, memoizeCompressionResults: false },
-    });
-    // Same contract as the sync path: store the internal clone; return the caller's own
-    // object so later caller mutations cannot corrupt the cache (#11727 semantics).
-    memoStore(key, result);
-    return result;
   }
   // Single-mode omniglyph (async-only) — resolution lives in engines/omniglyphSingleMode.ts.
   if (mode === "omniglyph") return applyOmniglyphSingleMode(body, options);
@@ -776,6 +837,8 @@ interface StackOptions {
   riskGate?: RiskGateConfig;
   /** Authenticated principal id — threaded through to CCR engine for store scoping. */
   principalId?: string;
+  /** Structural-renderer decision, resolved once at the entry point (see engines/rtk/structuralFlag.ts). */
+  rtkStructuralRenderersEnabled?: boolean;
   /** F3.3: called once per engine as it completes (live per-engine streaming). */
   onEngineStep?: (step: StackedCompressionStep) => void;
 }
@@ -882,7 +945,7 @@ function finalizeStackedResult(
   compressed: boolean,
   acc: StackAccumulator,
   start: number,
-  compressionComboId: string | null | undefined
+  options: StackOptions | undefined
 ): CompressionResult {
   const stats = createCompressionStats(
     originalBody,
@@ -893,7 +956,8 @@ function finalizeStackedResult(
     Math.round((performance.now() - start) * 100) / 100
   );
   stats.engine = "stacked";
-  stats.compressionComboId = compressionComboId ?? null;
+  stats.compressionComboId =
+    options?.compressionComboId ?? options?.config?.compressionComboId ?? null;
   stats.engineBreakdown = acc.breakdown;
   if (acc.validationWarnings.size > 0) {
     stats.validationWarnings = Array.from(acc.validationWarnings);
@@ -918,14 +982,15 @@ function finalizeStackedResult(
   // See `applyStackedInflationGuard` in `pipelineGuards.ts` for the full rationale.
   // The marker-protocol note is added only AFTER the guard (see withMarkerProtocolNote).
   return withMarkerProtocolNote(
-    applyStackedInflationGuard(originalBody, currentBody, compressed, stats)
+    applyStackedInflationGuard(originalBody, currentBody, compressed, stats),
+    options?.compressionStage === "post-translation" ? options.targetFormat : options?.sourceFormat
   );
 }
 
 /**
  * Marker-protocol post-pass (#8033), applied by `finalizeStackedResult` for the sync +
  * async stacked runners: after every engine, the hard budget and the inflation guard,
- * one leading system note explains any `[CCR retrieve hash=...]` / `[dedup:ref sha=...]`
+ * one system note explains any `[CCR retrieve hash=...]` / `[dedup:ref sha=...]`
  * marker left in the final body (idempotent: a replayed prior note carrying the sentinel
  * suppresses a second). The note is a protocol explanation, not a compression, so it runs
  * AFTER the guard: its fixed size must never count against the inflation guard (on a
@@ -933,8 +998,11 @@ function finalizeStackedResult(
  * and the hard budget can never drop it. Stats describe the compression alone. When the
  * guard reverted, only markers already in the original body are explained.
  */
-function withMarkerProtocolNote(result: CompressionResult): CompressionResult {
-  const applied = applyCcrProtocolInstruction(result.body);
+function withMarkerProtocolNote(
+  result: CompressionResult,
+  wireFormat: CompressionWireFormat | undefined
+): CompressionResult {
+  const applied = applyCcrProtocolInstruction(result.body, wireFormat);
   return applied.injected ? { ...result, body: applied.body } : result;
 }
 
@@ -984,13 +1052,22 @@ function commitStepResult(
   return { body: currentBody, advanced: false };
 }
 
+function withStackStructuralDecision(
+  pipeline: Array<CompressionPipelineStep | string> | undefined,
+  options: StackOptions | undefined
+): StackOptions {
+  const steps = resolveStackSteps(pipeline, options?.config);
+  return withRtkStructuralFlag(options, rtkRenderersMayRun(options?.config?.rtkConfig, steps));
+}
+
 export function applyStackedCompression(
   body: Record<string, unknown>,
   pipeline?: Array<CompressionPipelineStep | string>,
   options?: StackOptions
 ): CompressionResult {
-  return withRiskGate(body, resolveRiskGate(options), (b) =>
-    runStackedCompression(b, pipeline, options)
+  const resolved = withStackStructuralDecision(pipeline, options);
+  return withRiskGate(body, resolveRiskGate(resolved), (b) =>
+    runStackedCompression(b, pipeline, resolved)
   );
 }
 
@@ -1080,14 +1157,7 @@ function runStackedCompression(
     }
   }
 
-  return finalizeStackedResult(
-    body,
-    currentBody,
-    compressed,
-    acc,
-    start,
-    options?.compressionComboId ?? options?.config?.compressionComboId
-  );
+  return finalizeStackedResult(body, currentBody, compressed, acc, start, options);
 }
 
 /**
@@ -1101,8 +1171,9 @@ export async function applyStackedCompressionAsync(
   pipeline?: Array<CompressionPipelineStep | string>,
   options?: StackOptions
 ): Promise<CompressionResult> {
-  return withRiskGateAsync(body, resolveRiskGate(options), (b) =>
-    runStackedCompressionAsync(b, pipeline, options)
+  const resolved = withStackStructuralDecision(pipeline, options);
+  return withRiskGateAsync(body, resolveRiskGate(resolved), (b) =>
+    runStackedCompressionAsync(b, pipeline, resolved)
   );
 }
 
@@ -1194,12 +1265,5 @@ async function runStackedCompressionAsync(
     }
   }
 
-  return finalizeStackedResult(
-    body,
-    currentBody,
-    compressed,
-    acc,
-    start,
-    options?.compressionComboId ?? options?.config?.compressionComboId
-  );
+  return finalizeStackedResult(body, currentBody, compressed, acc, start, options);
 }

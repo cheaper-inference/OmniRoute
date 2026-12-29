@@ -1,9 +1,10 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
+import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
-import { createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
+import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
 import type { SchemaBudget, SchemaMeter } from "./schemaBudget.ts";
 import { mergeLiteralUnions } from "./schemaLiteralUnions.ts";
 
@@ -35,6 +36,15 @@ export const GEMINI_UNSUPPORTED_SCHEMA_KEYS = new Set([
   // decolua/9router#4283: ajv-errors `errorMessage` keyword emitted by some tool
   // generators — "Unknown name \"errorMessage\" ... Cannot find field".
   "errorMessage",
+  // Same class: the plural ajv-errors spelling, editor hints (`doNotSuggest`,
+  // `suggestSortText`) and OpenAPI-only annotations that a Pydantic/OpenAPI
+  // generator emits next to `oneOf` (`discriminator`, `xml`, `externalDocs`).
+  "errorMessages",
+  "doNotSuggest",
+  "suggestSortText",
+  "discriminator",
+  "xml",
+  "externalDocs",
   // decolua/9router#4169: Anthropic prompt-caching annotation leaking into tool
   // schemas — "Unknown name \"cache_control\" ... Cannot find field".
   "cache_control",
@@ -230,13 +240,14 @@ function normalizeGeminiMediaResolution(...values: unknown[]): JsonRecord | unde
 export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
   const parts: JsonRecord[] = [];
 
+  // Gemini rejects a part with an empty or missing `text`.
   if (typeof content === "string") {
-    parts.push({ text: content });
+    if (content) parts.push({ text: content });
   } else if (Array.isArray(content)) {
     for (const item of content) {
       const rec = toRecord(item);
       if (rec.type === "text") {
-        parts.push({ text: rec.text });
+        if (typeof rec.text === "string" && rec.text) parts.push({ text: rec.text });
       } else if (rec.type === "video_url" || rec.type === "input_video") {
         const video = videoPartToGemini(rec);
         if (video) parts.push(video);
@@ -375,10 +386,11 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // but Gemini's Part schema natively accepts `fileData: { fileUri }` for
           // HTTP/HTTPS sources — the model fetches the asset itself. Pass the URL
           // through instead of dropping it (#2807; ported from upstream PR #344).
-          // The MIME type is intentionally `image/*` because we do not block on
-          // a HEAD request to sniff it; Gemini infers the concrete type on fetch.
+          // `fileData.mimeType` is an IANA media type, so infer a concrete one from
+          // the URL path (no HEAD request: this helper is synchronous). A literal
+          // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
           parts.push({
-            fileData: { fileUri: fileData, mimeType: "image/*" },
+            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
@@ -532,38 +544,49 @@ function expandShorthandProperties(record: JsonRecord): void {
   }
 }
 
+// A bare property map (no schema keywords at all) becomes `{ type: "object", properties: map }`.
+function wrapBarePropertyMap(record: JsonRecord): void {
+  if (!isBarePropertyMap(record)) return;
+  const props = { ...record };
+  for (const key of Object.keys(record)) {
+    delete record[key];
+  }
+  record.type = "object";
+  record.properties = props;
+}
+
 // Pre-pass for Cloud Code (#12269): boolean `required` on a property and nested
 // bare property maps both survive the later phases and 400 Gemini's proto.
 // Mirrors CLIProxyAPI normalizeMalformedSchemaObjects.
-function normalizeMalformedSchemaObjects(obj: unknown, parentKey?: string): void {
+function normalizeMalformedSchemaObjects(
+  obj: unknown,
+  parentKey?: string,
+  isNameMap = false
+): void {
   if (!obj || typeof obj !== "object") return;
 
   if (Array.isArray(obj)) {
     for (const item of obj) {
-      normalizeMalformedSchemaObjects(item, parentKey);
+      normalizeMalformedSchemaObjects(item, parentKey, isNameMap);
     }
     return;
   }
 
   const record = obj as JsonRecord;
   if (parentKey === undefined || !SCHEMA_MAP_KEYS.has(parentKey)) {
-    if (isBarePropertyMap(record)) {
-      const props = { ...record };
-      for (const key of Object.keys(record)) {
-        delete record[key];
-      }
-      record.type = "object";
-      record.properties = props;
-    }
+    wrapBarePropertyMap(record);
     // Only on schema nodes: a schema map's own `properties` key is a property name.
     expandShorthandProperties(record);
   }
 
-  promoteBooleanRequired(record);
+  // Inside a name map (`properties`, `$defs`, …) every key is a property name: a parameter named
+  // `required` is not the schema keyword, and promoteBooleanRequired would delete it. Track the
+  // map context explicitly: a property that is itself named `properties` is a schema, not a map.
+  if (!isNameMap) promoteBooleanRequired(record);
 
   for (const [key, value] of Object.entries(record)) {
     if (value && typeof value === "object") {
-      normalizeMalformedSchemaObjects(value, key);
+      normalizeMalformedSchemaObjects(value, key, !isNameMap && SCHEMA_MAP_KEYS.has(key));
     }
   }
 }
@@ -762,8 +785,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
 
   const record = obj as JsonRecord;
   if (record.enum && Array.isArray(record.enum)) {
-    // Gemini only supports enum for string types, not integer
-    if (record.type === "integer" || record.type === "number") {
+    // Gemini only supports enum for string types, not integer. A type array is flattened later
+    // to its first non-null type (pickUnionType), so decide on that type here.
+    const typeNames = Array.isArray(record.type) ? record.type : [record.type];
+    const enumType = typeNames.find((t) => t !== "null");
+    if (enumType === "integer" || enumType === "number") {
       // Keep the enum's range as the tightest constraint Gemini accepts on numbers.
       const numbers = record.enum.filter((v): v is number => typeof v === "number");
       if (numbers.length > 0 && record.minimum === undefined && record.maximum === undefined) {
@@ -775,7 +801,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
       // Gemini rejects an empty string inside `enum` ("enum[N]: cannot be empty"). Some MCP servers
       // declare optional choices as ["a", "b", ""]; drop the empty value, and the whole enum when
       // that was its only value, instead of failing every request that carries the tool.
-      const values = record.enum.map((v: unknown) => String(v)).filter((v) => v !== "");
+      // A JSON null in the enum marks a nullable value, not the string "null".
+      const values = record.enum
+        .filter((v: unknown) => v !== null)
+        .map((v: unknown) => String(v))
+        .filter((v) => v !== "");
       if (values.length > 0) {
         record.enum = values;
       } else {
@@ -1040,6 +1070,29 @@ function preserveNullable(obj: unknown): void {
   }
 }
 
+/** True when `type` is absent or allows null; an explicit type without null rules null out. */
+function typeAllowsNull(type: unknown): boolean {
+  if (type === undefined) return true;
+  return Array.isArray(type) ? type.includes("null") : type === "null";
+}
+
+/**
+ * Response schemas only: a JSON null inside `enum` (`["a", null]`) is the same "nothing is a
+ * legal answer" signal as a null union branch. Record it as `nullable: true` before
+ * convertEnumValuesToStrings drops the null, unless an explicit `type` excludes null: then the
+ * client schema did not allow it.
+ */
+function markNullableEnums(obj: unknown): void {
+  if (!obj || typeof obj !== "object") return;
+  const record = obj as JsonRecord;
+  if (Array.isArray(record.enum) && record.enum.includes(null) && typeAllowsNull(record.type)) {
+    record.nullable = true;
+  }
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object") markNullableEnums(value);
+  }
+}
+
 /** Property Phase 6 adds to an empty object schema (stripped again by geminiPlaceholderArgs.ts). */
 export const GEMINI_PLACEHOLDER_KEY = "reason";
 export const GEMINI_PLACEHOLDER_SCHEMA = Object.freeze({
@@ -1060,6 +1113,10 @@ export function cleanJSONSchemaForAntigravity(
   if (!schema || typeof schema !== "object") return schema;
 
   const location = options.location ?? "schema";
+  // Depth first: cloneSchemaValue() below recurses per nesting level, and the `$ref`
+  // meter never charges a plain nested schema, so an unbounded deep body used to reach
+  // V8's stack limit and surface as a 500 instead of this 400.
+  assertSchemaNestingDepth(schema, location);
   const meter = createSchemaMeter(options.budget ?? createSchemaBudget(), location);
   const root = cloneSchemaValue(schema);
   let cleaned = inlineLocalSchemaRefs(root, root, new Set<string>(), meter);
@@ -1071,6 +1128,7 @@ export function cleanJSONSchemaForAntigravity(
   cleaned = coerceSchemaValueShapes(cleaned, {
     allowBooleanSchemas: false,
     keepUnknownTypeNames: true,
+    derivePrefixItems: true,
   });
 
   // Phase 0: #12269 malformed skill/tool schemas (boolean required, bare maps).
@@ -1080,6 +1138,7 @@ export function cleanJSONSchemaForAntigravity(
   // first — flattenAnyOfOneOf would otherwise keep only the first literal.
   mergeLiteralUnions(cleaned, { nullable: options.preserveNullable === true, location });
   convertConstToEnum(cleaned);
+  if (options.preserveNullable) markNullableEnums(cleaned);
   convertEnumValuesToStrings(cleaned);
 
   // Phase 1b: response schemas only — record nullability while the union

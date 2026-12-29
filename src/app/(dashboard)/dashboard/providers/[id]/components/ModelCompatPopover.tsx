@@ -18,6 +18,7 @@ import {
   providerText,
   type HeaderDraftRow,
 } from "../providerPageHelpers";
+import { ModelRequestDefaultsSection } from "./ModelRequestDefaultsForm";
 
 // ---------------------------------------------------------------------------
 // Local helper — only used by this component
@@ -465,6 +466,25 @@ export default function ModelCompatPopover({
     queueMicrotask(() => tryCommitHeaderRows(normalized));
   };
 
+  function renderParamInput(field: "block" | "allow") {
+    const placeholder =
+      field === "block" ? t("compatBlockedParamsPlaceholder") : t("compatAllowedParamsPlaceholder");
+    return (
+      <KitInput
+        mono
+        type="text"
+        size="sm"
+        value={field === "block" ? blockText : allowText}
+        onChange={(e) => editParamDraft(field, e.target.value)}
+        onBlur={() => saveModelParamFilters()}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        disabled={disabled}
+        className="mb-1 text-2xs"
+      />
+    );
+  }
+
   // The kit popover frame, sized to the old panel: 24rem (capped by the viewport), no inner
   // padding (header and body pad themselves), and a height capped by the space Radix finds.
   const panelChromeClass =
@@ -540,24 +560,21 @@ export default function ModelCompatPopover({
               )}
             </div>
 
+            <ModelRequestDefaultsSection
+              key={paramTargetKey}
+              providerId={providerId}
+              modelId={modelId}
+              t={t}
+              disabled={disabled}
+            />
+
             {/* Param filters — model-level block/allow (#6625) */}
             <div className="mt-4 space-y-2.5">
               <p className="block text-2xs font-semibold text-text-main">
                 {providerText(t, "compatParamFiltersLabel", "Param Filters")}
               </p>
               <div>
-                <KitInput
-                  mono
-                  type="text"
-                  size="sm"
-                  value={blockText}
-                  onChange={(e) => editParamDraft("block", e.target.value)}
-                  onBlur={() => saveModelParamFilters()}
-                  placeholder={t("compatBlockedParamsPlaceholder")}
-                  aria-label={t("compatBlockedParamsPlaceholder")}
-                  disabled={disabled}
-                  className="mb-1 text-2xs"
-                />
+                {renderParamInput("block")}
                 <p className="text-xs text-text-muted">
                   {providerText(
                     t,
@@ -577,18 +594,7 @@ export default function ModelCompatPopover({
                 </p>
               </div>
               <div>
-                <KitInput
-                  mono
-                  type="text"
-                  size="sm"
-                  value={allowText}
-                  onChange={(e) => editParamDraft("allow", e.target.value)}
-                  onBlur={() => saveModelParamFilters()}
-                  placeholder={t("compatAllowedParamsPlaceholder")}
-                  aria-label={t("compatAllowedParamsPlaceholder")}
-                  disabled={disabled}
-                  className="mb-1 text-2xs"
-                />
+                {renderParamInput("allow")}
                 <p className="text-xs text-text-muted">
                   {providerText(
                     t,
