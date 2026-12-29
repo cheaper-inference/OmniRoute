@@ -257,9 +257,9 @@ export function findModelName(aliasOrId: string, modelId: string): string {
   return found?.name || modelId;
 }
 
-// OpenCode's Muse Spark family is Responses-only. Keep this rule provider-scoped
-// and version-agnostic so a newly published Muse Spark model is routed correctly
-// before the static catalog is refreshed.
+// OpenCode's Muse Spark and Muse Ember families are Responses-only. Keep this rule
+// provider-scoped and version-agnostic so a newly published model of either family
+// is routed correctly before the static catalog is refreshed.
 const OPENCODE_MUSE_SPARK_ALIASES = new Set([
   "opencode-zen",
   "opencode-go",
@@ -267,7 +267,7 @@ const OPENCODE_MUSE_SPARK_ALIASES = new Set([
   "ocg",
   "ocz",
 ]);
-const MUSE_SPARK_MODEL_PATTERN = /^muse-spark(?:-|$)/i;
+const MUSE_RESPONSES_MODEL_PATTERN = /^muse-(?:spark|ember)(?:-|$)/i;
 
 const OPENCODE_MODEL_PREFIXES = ["opencode/", "opencode-zen/", "opencode-go/"] as const;
 
@@ -295,15 +295,15 @@ function publishedCatalogFormat(aliasOrId: string, bareModelId: string): string 
 }
 
 /**
- * OpenCode's Muse Spark family is Responses-only. Resolved models can still carry
- * an extra provider segment (for example "opencode/muse-spark-1.3-contributor-free"
- * under opencode-zen): match the family against the final model segment so both
- * forms work.
+ * OpenCode's Muse Spark and Muse Ember families are Responses-only. Resolved models
+ * can still carry an extra provider segment (for example
+ * "opencode/muse-spark-1.3-contributor-free" under opencode-zen): match the family
+ * against the final model segment so both forms work.
  */
-function museSparkTargetFormat(alias: string, bareModelId: string): string | null {
+function museResponsesTargetFormat(alias: string, bareModelId: string): string | null {
   if (!OPENCODE_MUSE_SPARK_ALIASES.has(alias)) return null;
   const modelFamilyId = bareModelId.split("/").pop() || bareModelId;
-  if (!MUSE_SPARK_MODEL_PATTERN.test(modelFamilyId)) return null;
+  if (!MUSE_RESPONSES_MODEL_PATTERN.test(modelFamilyId)) return null;
   return "openai-responses";
 }
 
@@ -388,8 +388,8 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   if (curatedFormat) return curatedFormat;
   const catalogFormat = publishedCatalogFormat(aliasOrId, bareModelId);
   if (catalogFormat) return catalogFormat;
-  const sparkFormat = museSparkTargetFormat(alias, bareModelId);
-  if (sparkFormat) return sparkFormat;
+  const museFormat = museResponsesTargetFormat(alias, bareModelId);
+  if (museFormat) return museFormat;
   const uncataloguedFormat = uncataloguedIdTargetFormat(alias, bareModelId);
   if (uncataloguedFormat) return uncataloguedFormat;
   // #5842: OpenAI "*-pro" reasoning models (o1-pro, gpt-5.x-pro) are only served by

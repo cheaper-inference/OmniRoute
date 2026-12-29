@@ -1,10 +1,12 @@
 import { formatRetryAfter } from "@omniroute/open-sse/services/accountFallback.ts";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
+import { WAIT_FOR_COOLDOWN_MAX_BUDGET_MS } from "@/lib/resilience/settings/normalize";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 const MAX_REQUEST_RETRY = 10;
 const MAX_RETRY_INTERVAL_SEC = 300;
-const MAX_BUDGET_MS = 5 * 60 * 1000;
+// #23110: 10 minutes, kept inside the stream slow-path deadline (see normalize.ts).
+const MAX_BUDGET_MS = WAIT_FOR_COOLDOWN_MAX_BUDGET_MS;
 
 /**
  * #16305 — opt-in: a 403 (access refused) or 410 (gone) cooldown is no shorter path to a
@@ -128,6 +130,38 @@ export function computeClosestRetryAfter(retryAfter: unknown): {
   };
 }
 
+/** Why an all-connections-cooling-down request did not wait (#23110). */
+export type CooldownRetryDeclineReason =
+  | "disabled"
+  | "max_attempts"
+  | "no_retry_time"
+  | "non_retryable_code"
+  | "exceeds_max_wait"
+  | "exceeds_budget";
+
+/**
+ * Checks the limits that decline a wait before its length matters.
+ * @param settings - resolved Wait for Cooldown settings for this request
+ * @param attempt - cooldown retries this request has already used
+ * @param waitMs - time until the earliest cooldown ends, or null when it has no retry time
+ * @param lastErrorCode - status of the connection whose cooldown ends first
+ * @returns the decline reason, or null when the wait length decides
+ */
+function getPreWaitDeclineReason(
+  settings: CooldownAwareRetrySettings,
+  attempt: number,
+  waitMs: number | null,
+  lastErrorCode: unknown
+): CooldownRetryDeclineReason | null {
+  if (!settings.enabled || settings.maxRetries <= 0 || settings.maxRetryWaitMs <= 0) {
+    return "disabled";
+  }
+  if (attempt >= settings.maxRetries) return "max_attempts";
+  if (waitMs === null) return "no_retry_time";
+  if (isNonRetryableCooldownCode(lastErrorCode)) return "non_retryable_code";
+  return null;
+}
+
 export function getCooldownAwareRetryDecision({
   retryAfter,
   settings,
@@ -158,40 +192,65 @@ export function getCooldownAwareRetryDecision({
   retryAfter: string | null;
   retryAfterHuman: string;
   waitMs: number;
+  declineReason: CooldownRetryDeclineReason | null;
 } {
   const closest = computeClosestRetryAfter(retryAfter);
   const effectiveBudgetLeftMs = budgetLeftMs ?? settings.budgetMs;
-  if (
-    !settings.enabled ||
-    settings.maxRetries <= 0 ||
-    settings.maxRetryWaitMs <= 0 ||
-    attempt >= settings.maxRetries ||
-    closest.waitMs === null ||
-    isNonRetryableCooldownCode(lastErrorCode)
-  ) {
+  const preWaitReason = getPreWaitDeclineReason(settings, attempt, closest.waitMs, lastErrorCode);
+  if (preWaitReason !== null || closest.waitMs === null) {
     return {
       shouldRetry: false,
       retryAfter: closest.retryAfter,
       retryAfterHuman: closest.retryAfterHuman,
       waitMs: 0,
+      declineReason: preWaitReason ?? "no_retry_time",
     };
   }
 
-  if (closest.waitMs > settings.maxRetryWaitMs || closest.waitMs > effectiveBudgetLeftMs) {
-    return {
-      shouldRetry: false,
-      retryAfter: closest.retryAfter,
-      retryAfterHuman: closest.retryAfterHuman,
-      waitMs: closest.waitMs,
-    };
-  }
+  const declineReason: CooldownRetryDeclineReason | null =
+    closest.waitMs > settings.maxRetryWaitMs
+      ? "exceeds_max_wait"
+      : closest.waitMs > effectiveBudgetLeftMs
+        ? "exceeds_budget"
+        : null;
 
   return {
-    shouldRetry: true,
+    shouldRetry: declineReason === null,
     retryAfter: closest.retryAfter,
     retryAfterHuman: closest.retryAfterHuman,
     waitMs: closest.waitMs,
+    declineReason,
   };
+}
+
+/**
+ * #23110: one log line for a wait that Wait for Cooldown declined.
+ * @param decision - the getCooldownAwareRetryDecision result
+ * @param settings - the settings that decision was made with
+ * @param context - retries used, remaining budget and the cooldown's status code
+ * @returns the line to log, or null when the setting is off for this request (combos,
+ *   Claude Web, a disabled card) or the wait was not declined: nothing to report there
+ */
+export function describeCooldownRetryDecline(
+  decision: { declineReason: CooldownRetryDeclineReason | null; waitMs: number },
+  settings: CooldownAwareRetrySettings,
+  context: { attempt: number; budgetLeftMs: number; lastErrorCode?: unknown }
+): string | null {
+  const reason = decision.declineReason;
+  if (reason === null || reason === "disabled") return null;
+  const waitSec = Math.ceil(decision.waitMs / 1000);
+  switch (reason) {
+    case "max_attempts":
+      return `wait declined (max_attempts): ${context.attempt}/${settings.maxRetries} retries used`;
+    case "no_retry_time":
+      return "wait declined (no_retry_time): the cooldown has no retry time";
+    case "non_retryable_code":
+      return `wait declined (non_retryable_code): cooldown status ${String(context.lastErrorCode)} does not clear by waiting`;
+    case "exceeds_max_wait":
+      return `wait declined (exceeds_max_wait): cooldown ${waitSec}s > Max Wait Per Attempt ${settings.maxRetryWaitSec}s`;
+    case "exceeds_budget":
+      return `wait declined (exceeds_budget): cooldown ${waitSec}s > remaining total wait budget ${Math.floor(context.budgetLeftMs / 1000)}s`;
+  }
 }
 
 export async function waitForCooldownAwareRetry(

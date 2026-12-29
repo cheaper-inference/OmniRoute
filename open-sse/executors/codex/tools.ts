@@ -229,6 +229,9 @@ export function normalizeCodexTools(
       if (!toolType || hasFunctionObject || hasName) {
         return false;
       }
+      if (toolType === "video_read") {
+        return tool.execution === "server" || tool.execution === "client";
+      }
       if (hostedToolTypes.has(toolType)) {
         // #2980: drop the CLI-injected image_generation tool for free-plan
         // accounts, which can't run it server-side (upstream 400 otherwise).

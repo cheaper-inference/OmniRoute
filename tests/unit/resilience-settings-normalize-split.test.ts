@@ -81,8 +81,8 @@ describe("resilience/settings normalize split-guard", () => {
 
   // #7360 follow-up: budgetMs caps the CUMULATIVE wait across all retries, not
   // just a single wait — without it, maxRetries x maxRetryWaitSec could exceed
-  // the intended 5-minute give-up point.
-  it("normalizeWaitForCooldownSettings floors budgetMs at maxRetryWaitMs and caps it at 5 minutes", () => {
+  // the configured total wait budget.
+  it("normalizeWaitForCooldownSettings floors budgetMs at maxRetryWaitMs and caps it at 10 minutes", () => {
     const floored = normalizeWaitForCooldownSettings(
       { maxRetryWaitSec: 90, budgetMs: 10000 },
       { enabled: true, maxRetries: 3, maxRetryWaitSec: 30, maxRetryWaitMs: 30000, budgetMs: 300000 }
@@ -93,7 +93,7 @@ describe("resilience/settings normalize split-guard", () => {
       { budgetMs: 999999999 },
       { enabled: true, maxRetries: 3, maxRetryWaitSec: 30, maxRetryWaitMs: 30000, budgetMs: 300000 }
     );
-    assert.equal(capped.budgetMs, 300000, "budgetMs is capped at 5 minutes");
+    assert.equal(capped.budgetMs, 600_000, "budgetMs is capped at 10 minutes (#23110)");
   });
 
   it("host exposes DEFAULT_RESILIENCE_SETTINGS with the full section set", () => {

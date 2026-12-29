@@ -11,8 +11,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 
-// Set DATA_DIR before importing modules that read it
-process.env.DATA_DIR = path.join(os.tmpdir(), "omniroute-check-tool-test");
+// Set DATA_DIR before importing modules that read it. A fresh directory per run keeps the
+// Claude gateway URLs the tests below record from carrying over to the next run (#22815).
+const DATA_DIR = await fs.mkdtemp(path.join(os.tmpdir(), "omniroute-check-tool-test-"));
+process.env.DATA_DIR = DATA_DIR;
+test.after(() => fs.rm(DATA_DIR, { recursive: true, force: true }));
 
 const { checkToolConfigStatus } = await import("../../src/lib/cliTools/checkToolConfigStatus.ts");
 
@@ -61,6 +64,25 @@ test("claude: returns 'not_configured' when ANTHROPIC_BASE_URL is absent", async
   const configPath = await writeTempFile("settings.json", JSON.stringify({ env: {} }));
   const result = await checkToolConfigStatus("claude", configPath);
   assert.equal(result, "not_configured");
+});
+
+test("claude: returns 'other' for the user's own provider URL", async () => {
+  const configPath = await writeTempFile(
+    "settings.json",
+    JSON.stringify({ env: { ANTHROPIC_BASE_URL: "https://provider.example" } })
+  );
+  assert.equal(await checkToolConfigStatus("claude", configPath), "other");
+});
+
+test("claude: returns 'configured' for a remote URL OmniRoute recorded writing", async () => {
+  const { recordClaudeGatewayUrl } = await import("../../src/shared/services/claudeGatewayUrls.ts");
+  const remote = "https://gateway.example";
+  recordClaudeGatewayUrl(remote);
+  const configPath = await writeTempFile(
+    "settings.json",
+    JSON.stringify({ env: { ANTHROPIC_BASE_URL: `${remote}/` } })
+  );
+  assert.equal(await checkToolConfigStatus("claude", configPath), "configured");
 });
 
 // ── Codex tests ───────────────────────────────────────────────────────────────

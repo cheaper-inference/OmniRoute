@@ -1,0 +1,1 @@
+- **fix(translator):** an OpenAI `allowed_tools` tool choice routed to a Gemini target now declares only the allowed tools, and `mode: "required"` forces a function call ([#23154](https://github.com/cheaper-inference/OmniRoute/pull/23154)) — thanks @SanderYaz

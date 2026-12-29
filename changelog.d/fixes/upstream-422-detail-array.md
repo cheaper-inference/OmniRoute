@@ -1,0 +1,1 @@
+- **fix(providers):** an upstream 422 whose reason is a FastAPI/Pydantic array `detail` now surfaces each `msg (loc)` to the client instead of collapsing to a flat `Upstream error: 422`

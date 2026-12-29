@@ -23,6 +23,8 @@ globalThis.fetch = (async (...args: unknown[]) => {
 const { runConfigDisconnectCommand, runConfigReconnectCommand } =
   await import("../../../bin/cli/commands/config-connection.mjs");
 const backups = await import("../../../src/shared/services/backupService.ts");
+const { recordClaudeGatewayUrlFromSettings } =
+  await import("../../../src/shared/services/claudeGatewayUrls.ts");
 const { parse: parseToml, stringify: stringifyToml } = await import("smol-toml");
 
 // os.homedir() reads HOME on POSIX and USERPROFILE on Windows: point both at the temporary home.
@@ -66,13 +68,17 @@ const readToml = (file: string) =>
 const backupsOf = async (toolId: string, file: string) =>
   (await backups.listBackups(toolId)).filter((entry) => entry.originalPath === file);
 
-/** What the dashboard's Apply does: back up the file, then write the connected settings. */
+/**
+ * What the dashboard's Apply does: back up the file, then write the connected settings. For
+ * Claude Code it also records the base URL it wrote, so remote gateways count as OmniRoute's.
+ */
 async function applyLikeDashboard(toolId: string, file: string, content: string) {
   // Backup names carry a millisecond timestamp: keep two applies from sharing one.
   await new Promise((resolve) => setTimeout(resolve, 5));
   await backups.createBackup(toolId, file);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
+  if (toolId === "claude") recordClaudeGatewayUrlFromSettings(content);
 }
 
 const GATEWAY_ENV = {
@@ -197,6 +203,63 @@ test("reconnect with no saved connection fails and changes nothing", async () =>
   assert.equal(result.result, null, "nothing on stdout");
   assert.match(result.errors.join("\n"), /No backup of Claude Code connected to OmniRoute/);
   assert.equal(fs.readFileSync(settingsPath, "utf8"), content);
+});
+
+// #22815: a user who pointed Claude Code at their own provider before applying OmniRoute.
+const OWN_PROVIDER_ENV = {
+  ANTHROPIC_BASE_URL: "https://api.my-provider.example",
+  ANTHROPIC_AUTH_TOKEN: "sk-my-provider",
+};
+
+test("Claude Code #22815: disconnect restores the user's own provider URL and token", async () => {
+  const home = useTempHome();
+  const settingsPath = path.join(home, ".claude", "settings.json");
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  fs.writeFileSync(settingsPath, JSON.stringify({ env: { ...OWN_PROVIDER_ENV } }, null, 2));
+  await applyLikeDashboard(
+    "claude",
+    settingsPath,
+    JSON.stringify({ env: { ...GATEWAY_ENV } }, null, 2)
+  );
+
+  const result = await run("disconnect", "claude");
+
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.result.baselineFound, true, "the backup taken before Apply is the baseline");
+  assert.deepEqual(readJson(settingsPath).env, OWN_PROVIDER_ENV);
+});
+
+test("Claude Code #22815: reconnect with only the user's own provider set is not 'already connected'", async () => {
+  const home = useTempHome();
+  const settingsPath = path.join(home, ".claude", "settings.json");
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  const content = JSON.stringify({ env: { ...OWN_PROVIDER_ENV } }, null, 2);
+  fs.writeFileSync(settingsPath, content);
+
+  const result = await run("reconnect", "claude");
+
+  assert.equal(result.exitCode, 1, "no OmniRoute connection was ever saved");
+  assert.match(result.errors.join("\n"), /No backup of Claude Code connected to OmniRoute/);
+  assert.equal(fs.readFileSync(settingsPath, "utf8"), content);
+});
+
+test("Claude Code #22815: reconnect over the user's own provider brings OmniRoute back", async () => {
+  const home = useTempHome();
+  const settingsPath = path.join(home, ".claude", "settings.json");
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  fs.writeFileSync(settingsPath, JSON.stringify({ env: { ...OWN_PROVIDER_ENV } }, null, 2));
+  await applyLikeDashboard(
+    "claude",
+    settingsPath,
+    JSON.stringify({ env: { ...GATEWAY_ENV } }, null, 2)
+  );
+  assert.equal((await run("disconnect", "claude")).exitCode, 0);
+
+  const result = await run("reconnect", "claude");
+
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.result.changed, true);
+  assert.deepEqual(readJson(settingsPath).env, GATEWAY_ENV);
 });
 
 test("Codex: disconnect and reconnect restore the provider and keep sign-in tokens", async () => {

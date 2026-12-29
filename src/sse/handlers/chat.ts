@@ -304,6 +304,7 @@ import { registerGrokWebQuotaFetcher } from "@omniroute/open-sse/services/grokQu
 import { registerGenericQuotaFetchers } from "@omniroute/open-sse/services/genericQuotaFetcher.ts";
 import { registerQuotaTrackersBatch } from "@omniroute/open-sse/services/quotaTrackersBatch.ts";
 import {
+  describeCooldownRetryDecline,
   disableCooldownAwareRetry,
   getCooldownAwareRetryDecision,
   resolveCooldownAwareRetrySettings,
@@ -2446,6 +2447,13 @@ async function handleSingleModelChat(
               `${provider}/${model} cooldown elapsed — restarting request (retry ${requestRetryAttempt}/${retrySettings.maxRetries})`
             );
             continue requestAttemptLoop;
+          } else {
+            const declined = describeCooldownRetryDecline(retryDecision, retrySettings, {
+              attempt: requestRetryAttempt,
+              budgetLeftMs: requestRetryBudgetLeftMs,
+              lastErrorCode: credentials.lastErrorCode,
+            });
+            if (declined) log.info("COOLDOWN_RETRY", `${provider}/${model} ${declined}`);
           }
         }
 

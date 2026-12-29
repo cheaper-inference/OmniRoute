@@ -399,6 +399,8 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "minimax/minimax-m4",
       name: "MiniMax M4 (CC)",
+      supportsVision: true,
+      supportsVideo: true,
       contextLength: 1000000,
     },
     {

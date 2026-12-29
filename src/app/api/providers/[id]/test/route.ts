@@ -1075,6 +1075,23 @@ function kimiProbeStateCheck(
     assertKimiProbeAvailable(connectionId, provider, testedApiKey, row);
 }
 
+/**
+ * Builds the health-write check for providers without a stored-probe guard (#23146): a verdict is
+ * written only while the row still holds the provider and key the probe sent. A deleted row is
+ * left to updateProviderConnection, which skips the write.
+ * @param provider Provider the probe ran against.
+ * @param connection Row the probe read its key from.
+ * @returns Check that throws a connection_changed deferral when the probed key was replaced.
+ */
+function probedKeyStateCheck(provider: string, connection: Record<string, unknown>) {
+  const testedApiKey = storedApiKey(connection);
+  return (row: Record<string, unknown> | null) => {
+    if (row && probedTargetChanged(row, provider, testedApiKey)) {
+      throw new DeferredKimiValidation("connection_changed");
+    }
+  };
+}
+
 function isNeverTestedInactive(row: Record<string, unknown> | null): boolean {
   return (
     !!row &&
@@ -1166,12 +1183,13 @@ async function runConnectionTest(
     };
   }
   retirement.assertProviderAvailable(provider);
-  const validateProbeState = isKimiCoding(provider)
+  const kimiProbeState = isKimiCoding(provider)
     ? kimiProbeStateCheck(connectionId, provider, connection)
     : undefined;
-  validateProbeState?.(connection);
+  kimiProbeState?.(connection);
+  const validateProbeState = kimiProbeState ?? probedKeyStateCheck(provider, connection);
   const persist = (id: string, update: Record<string, unknown>) =>
-    updateProviderConnection(id, update, validateProbeState ? { validateProbeState } : undefined);
+    updateProviderConnection(id, update, { validateProbeState });
 
   let proxyInfo: any = null;
   try {
@@ -1223,9 +1241,9 @@ async function runConnectionTest(
       runWithProxyContext(
         proxyInfo?.proxy || null,
         () => testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true),
-        validateProbeState ? { noFastFail: true } : undefined
+        kimiProbeState ? { noFastFail: true } : undefined
       );
-    result = validateProbeState
+    result = kimiProbeState
       ? await withStoredConnectionValidationGuard(
           {
             id: connectionId,
@@ -1233,7 +1251,7 @@ async function runConnectionTest(
             maxConcurrent:
               typeof connection.maxConcurrent === "number" ? connection.maxConcurrent : null,
           },
-          async () => validateProbeState((await getProviderConnectionById(connectionId)) ?? null),
+          async () => kimiProbeState((await getProviderConnectionById(connectionId)) ?? null),
           validate
         ).catch((error: unknown) =>
           activateAfterDeferredProbe(error, connectionId, options, persist)
@@ -1252,17 +1270,6 @@ async function runConnectionTest(
   const publicRuntime = projectProviderRuntimeForPublicResponse(runtime);
 
   const latencyMs = Date.now() - startTime;
-
-  // A representative-model 402 on an openai-compatible / per-model-quota
-  // gateway must lock only that model. The connection stays selectable for
-  // sibling upstreams that still return 200.
-  const connectionPsd = (connection.providerSpecificData as Record<string, unknown> | null) || {};
-  const configuredModelId =
-    typeof connectionPsd.validationModelId === "string" ? connectionPsd.validationModelId : "";
-  const probedModelId = validationModelId || configuredModelId;
-  if (result.valid && result.statusCode === 402 && probedModelId) {
-    lockModelIfPerModelQuota(provider, connectionId, probedModelId, "credits", 60 * 60 * 1000);
-  }
 
   // Activation/PSD writes use the row as it is NOW (uncached): an operator may have switched the
   // connection off during the probe, and the pre-probe snapshot would switch it back on.
@@ -1325,6 +1332,17 @@ async function runConnectionTest(
     now,
     persist,
   });
+  // A representative-model 402 on an openai-compatible / per-model-quota
+  // gateway must lock only that model. The connection stays selectable for
+  // sibling upstreams that still return 200. The lock waits for the health
+  // write above, which refuses a verdict about a key replaced mid-probe.
+  const connectionPsd = (connection.providerSpecificData as Record<string, unknown> | null) || {};
+  const configuredModelId =
+    typeof connectionPsd.validationModelId === "string" ? connectionPsd.validationModelId : "";
+  const probedModelId = validationModelId || configuredModelId;
+  if (result.valid && result.statusCode === 402 && probedModelId) {
+    lockModelIfPerModelQuota(provider, connectionId, probedModelId, "credits", 60 * 60 * 1000);
+  }
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
   // Clear the verification link and routing pause once a conclusive probe passes.

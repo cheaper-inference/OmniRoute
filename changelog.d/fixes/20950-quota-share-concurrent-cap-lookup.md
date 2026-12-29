@@ -1,0 +1,1 @@
+- **perf(sse):** quota-share routing and the `p2c` strategy, which share one connection-cap resolver, now read the concurrency caps of a combo's distinct connections concurrently, one read per connection ID, instead of one after another; routing decisions are unchanged ([#20950](https://github.com/cheaper-inference/OmniRoute/pull/20950)) — thanks @maxmad64bis

@@ -495,6 +495,13 @@ newest backup taken while the tool was connected. Both work with OmniRoute stopp
 the tool's own files and reuse the backups in `<DATA_DIR>/backups/<tool>/`. See
 [When OmniRoute itself is unreachable](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
 
+Claude Code counts as connected to OmniRoute when its `env.ANTHROPIC_BASE_URL` is a localhost
+address on OmniRoute's port, or a URL OmniRoute wrote there itself: the dashboard Apply and
+`omniroute config set claude` record each URL they write in
+`<DATA_DIR>/cli-tools/claude-gateway-urls.json`. Any other URL is your own provider, which
+`disconnect` restores and `reconnect` replaces. The dashboard card uses the same test. A remote
+or tunnel URL you typed into `settings.json` by hand counts once you apply it from OmniRoute.
+
 `omniroute uninstall` removes the global npm package and keeps the data directory.
 `omniroute uninstall --full` also erases the data directory, after copying the client
 configuration backups out of it. See the [Uninstall Guide](./UNINSTALL.md).

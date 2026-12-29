@@ -1,4 +1,4 @@
-import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { printHeading, printInfo, printSuccess, printError, printWarning } from "../io.mjs";
 import { t } from "../i18n.mjs";
 import path from "node:path";
 import fs from "node:fs";
@@ -151,6 +151,19 @@ async function runConfigSetCommand(toolId, opts = {}) {
 
   fs.writeFileSync(result.configPath, content, "utf-8");
   printSuccess(`Config written to ${result.configPath}`);
+  if (toolId === "claude") {
+    // Lets the dashboard and `config disconnect|reconnect` recognize this URL as OmniRoute's
+    // (#22815). The config is already written, so a failure here only warns.
+    try {
+      const { recordClaudeGatewayUrlFromSettings } =
+        await import("../../../src/shared/services/claudeGatewayUrls.ts");
+      recordClaudeGatewayUrlFromSettings(content);
+    } catch (error) {
+      printWarning(
+        `Could not record the Claude gateway URL: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
   return 0;
 }
 
