@@ -302,6 +302,24 @@ async function findHeldCandidate(
 }
 
 /**
+ * Whether the Rules engine will leave this candidate out of its choice. It keeps an excluded
+ * provider only when no other candidate remains.
+ */
+function isDroppedBySelfHealing(
+  held: AutoProviderCandidate,
+  candidates: AutoProviderCandidate[]
+): boolean {
+  const healer = getSelfHealingManager();
+  return (
+    healer.isExcluded(held.provider) &&
+    candidates.some(
+      (candidate) =>
+        candidate.circuitBreakerState !== "OPEN" && !healer.isExcluded(candidate.provider)
+    )
+  );
+}
+
+/**
  * Keep a guessed latency from moving a conversation. When the held candidate or its rival has no
  * measured latency, the rival is scored as no faster than the held one. Only the routers that
  * honor a held candidate (`rules`, `score`) need this; new conversations are scored as they are.
@@ -312,6 +330,7 @@ function discountAssumedLatency(
   routingStrategy: string
 ): AutoProviderCandidate[] {
   if (!held || (routingStrategy !== "rules" && routingStrategy !== "score")) return candidates;
+  if (routingStrategy === "rules" && isDroppedBySelfHealing(held, candidates)) return candidates;
   return candidates.map((candidate) =>
     candidate !== held && (held.latencyAssumed || candidate.latencyAssumed)
       ? {

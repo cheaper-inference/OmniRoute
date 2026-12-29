@@ -23,7 +23,12 @@ const stickiness = await import("../../open-sse/services/combo/sessionStickiness
 const core = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { updatePricing } = await import("../../src/lib/db/settings/pricing.ts");
-const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
+const { getCircuitBreaker, resetAllCircuitBreakers } =
+  await import("../../src/shared/utils/circuitBreaker.ts");
+const { getSelfHealingManager } = await import("../../open-sse/services/autoCombo/selfHealing.ts");
+const { generateRoutingHints } = await import("../../open-sse/services/manifestAdapter.ts");
+const { clearTierCache, setTierPricingSnapshot } =
+  await import("../../open-sse/services/tierResolver.ts");
 
 const CHEAP = "openai/gpt-4o";
 const DEAR = "claude/sonnet";
@@ -173,6 +178,37 @@ test("auto: a conversation on a dear model leaves at once when its account refus
   assert.equal(new Set(served).size, 1, "the conversation settles on the next model");
 });
 
+for (const recovery of ["probing", "recovered"]) {
+  test(`auto: self-healing takes the model in use out (provider ${recovery}) and the faster model takes over`, async (t) => {
+    const name = `dropped-${recovery}`;
+    const options = { modePack: "ship-fast" };
+    const provider = DEAR.split("/", 1)[0];
+    const breaker = getCircuitBreaker(provider);
+    // Close scores are drawn; this draw always lands on the best one.
+    t.mock.method(Math, "random", () => 0);
+    assert.equal(await turn("away", name, { ...options, available: [DEAR] }), DEAR);
+
+    for (let i = 0; i < breaker.failureThreshold; i += 1) breaker._onFailure();
+    assert.equal(breaker.getStatus().state, "OPEN");
+    // A request that finds the breaker open excludes the provider for five minutes.
+    assert.notEqual(await turn("other", name, options), DEAR);
+    mock.timers.tick(60_000);
+    if (recovery === "recovered") breaker.reset();
+    assert.notEqual(breaker.getStatus().state, "OPEN");
+    assert.ok(getSelfHealingManager().isExcluded(provider));
+
+    // The model in use has no measured latency left; the other two do.
+    resetAllComboMetrics();
+    measure(name, CHEAP, 1.4);
+    measure(name, MIDDLE, 0.1);
+    assert.equal(await turn("away", name, options), MIDDLE);
+
+    mock.timers.tick(30 * 60_000);
+    getSelfHealingManager().evaluate(provider, 1, "CLOSED");
+    assert.ok(!getSelfHealingManager().isExcluded(provider));
+  });
+}
+
 const candidate = (provider: string, overrides: Record<string, unknown> = {}) => ({
   provider,
   model: `${provider}-model`,
@@ -212,6 +248,28 @@ test("a conversation that leaves a slow model goes to the faster one, not to a c
     latencyStdDev: 5000,
   });
   assert.deepEqual(pickedFrom([held, faster, cheap], { heldCandidate: held }), ["faster"]);
+});
+
+test("a request that suits a cheaper price tier does not move a conversation on its own", async (t) => {
+  t.after(() => {
+    setTierPricingSnapshot(null);
+    clearTierCache();
+  });
+  const held = candidate("held", { costPer1MTokens: 10 });
+  const cheap = candidate("cheap", { costPer1MTokens: 0.5 });
+  setTierPricingSnapshot({
+    held: { "held-model": { input: 10, output: 10 } },
+    cheap: { "cheap-model": { input: 0.5, output: 0.5 } },
+  });
+  clearTierCache();
+  const hint = await generateRoutingHints([], { messages: [] });
+  const manifestHint = {
+    ...hint,
+    recommendedMinTier: "cheap" as const,
+    specificity: { ...hint.specificity, score: 30 },
+  };
+  const config = { heldCandidate: held, manifestHint };
+  assert.deepEqual(pickedFrom([held, cheap], config), ["held"]);
 });
 
 test("a conversation that leaves its model goes to the best one, without a draw", () => {
