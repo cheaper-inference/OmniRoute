@@ -38,6 +38,26 @@ for (const model of ["claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5"]
   }
 }
 
+// Half of the provider cap stays for the answer, so a caller limit up to 32768 keeps all of its room.
+for (const model of ["claude-sonnet-4-6", "claude-opus-4-6"]) {
+  for (const effort of ["high", "xhigh"]) {
+    for (const maxTokens of [32000, 16000]) {
+      test(`${model} ${effort}: max_tokens ${maxTokens} keeps its whole answer room`, () => {
+        assert.deepEqual(translate(model, effort, maxTokens), {
+          max: PROVIDER_CAP,
+          budget: PROVIDER_CAP - maxTokens,
+        });
+      });
+    }
+  }
+
+  test(`${model}: with no max_tokens, high and xhigh split the provider cap in half`, () => {
+    for (const effort of ["high", "xhigh"]) {
+      assert.deepEqual(translate(model, effort), { max: PROVIDER_CAP, budget: PROVIDER_CAP / 2 });
+    }
+  });
+}
+
 test("a small caller limit keeps its answer room on top of the budget", () => {
   assert.deepEqual(translate("claude-sonnet-4-6", "medium", 8000), { max: 18240, budget: 10240 });
 });
