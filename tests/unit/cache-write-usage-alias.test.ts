@@ -62,10 +62,14 @@ function streamDetails(): Rec {
     },
     state
   );
-  const chunks = claudeToOpenAIResponse(
+  claudeToOpenAIResponse(
     { type: "message_delta", usage: { output_tokens: 7 }, delta: { stop_reason: "end_turn" } },
     state
-  ) as Array<{ usage?: Rec }>;
+  );
+  // The terminal chunk with the usage is built at message_stop.
+  const chunks = claudeToOpenAIResponse({ type: "message_stop" }, state) as Array<{
+    usage?: Rec;
+  }>;
   return chunks.at(-1)!.usage!;
 }
 
