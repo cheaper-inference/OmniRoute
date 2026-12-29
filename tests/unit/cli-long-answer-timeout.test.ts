@@ -350,11 +350,13 @@ test("a long wait goes through the user's proxy exactly when Node's fetch does",
   const proxyUrl = `http://127.0.0.1:${port}`;
   const proxyEnv = { HTTP_PROXY: proxyUrl, http_proxy: proxyUrl, NO_PROXY: "", no_proxy: "" };
   const on = { ...proxyEnv, NODE_USE_ENV_PROXY: "1" };
+  // Added to the caller's options: CI loads its coverage preload through this variable.
+  const withoutEnvProxy = `${process.env.NODE_OPTIONS ?? ""} --no-use-env-proxy`.trim();
   const cases: [string, Record<string, string>, string[], number][] = [
     ["proxy on, long wait", on, [], 1],
     ["proxy on, short wait", on, ["--timeout", "20000"], 1],
     ["proxy off, long wait", proxyEnv, [], 0],
-    ["switched off by a flag", { ...on, NODE_OPTIONS: "--no-use-env-proxy" }, [], 0],
+    ["switched off by a flag", { ...on, NODE_OPTIONS: withoutEnvProxy }, [], 0],
   ];
   try {
     await withServer(answer, async (baseUrl) => {
