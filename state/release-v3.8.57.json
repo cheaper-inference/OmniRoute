@@ -3,290 +3,111 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b200",
+    "batchId": "b201",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b200-f32faf7d3fc0",
-    "candidateSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
-    "baseSha": "3d58f720e2ccda55d8b83cf8f0fd2a22d1b43bf0",
-    "treeSha": "79aaae5618d4d615185a40d4c718698594781aaa",
+    "candidateRef": "omni-queue/release-v3.8.57/b201-918bf30006e4",
+    "candidateSha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+    "baseSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
+    "treeSha": "370fc50f8074955cc9cf9ef98a95119cab1ed04d",
     "prs": [
       {
-        "n": 24662,
-        "head": "d2931e4ea767dd460a007545910c0b8118b1c5f8",
-        "title": "test: cover body size conversions and validate limit responses",
+        "n": 24664,
+        "head": "4c4e4c5b9d493dead453b3005e8b89b083b620d6",
+        "title": "test: cover Auto-Combo diversity expiry and lockout diagnostics",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T18:12:32Z"
+        "labeledAt": "2026-12-29T18:13:05Z"
+      },
+      {
+        "n": 24690,
+        "head": "916613fb4ad3dea489502c370f333d066f803165",
+        "title": "test: cover stream resume eligibility and checkpoint read failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:13:41Z"
+      },
+      {
+        "n": 24680,
+        "head": "f0b753e8df367cd32d5c04b0db6a99d3a2680932",
+        "title": "refactor: cover image job timeouts and narrow native image model failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:14:08Z"
+      },
+      {
+        "n": 24683,
+        "head": "c928ede492751ed107c0992b538aff56fa91bcff",
+        "title": "refactor: validate tier configuration values and narrow overrides",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:14:36Z"
+      },
+      {
+        "n": 24684,
+        "head": "584a950d29686ce5b55f180f1bd0151f22750f96",
+        "title": "refactor: simplify provider metrics handling and cover missing family metrics",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:14:57Z"
+      },
+      {
+        "n": 24663,
+        "head": "9c72e1a611c707f00555210d73b1da6956c98592",
+        "title": "refactor: separate image stream construction and preserve cancellation reasons",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:15:20Z"
+      },
+      {
+        "n": 24666,
+        "head": "1ca7e49a0d25cc4688380de0b4d815af61fb7d5f",
+        "title": "refactor: narrow FAL receipt entries and cover snapshot recovery",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:15:47Z"
+      },
+      {
+        "n": 24677,
+        "head": "102bff7a3a8f89cfc2693d695f97ff2cc67ba5d6",
+        "title": "docs(claude): say where to set the context window for Claude Code",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T18:15:56Z"
+      },
+      {
+        "n": 24673,
+        "head": "8a9f4d599f8558d983b190bb3d866cb2fe9e99fd",
+        "title": "refactor: narrow webhook wizard payloads and test draft handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:16:22Z"
+      },
+      {
+        "n": 24676,
+        "head": "e4a89fe7d40ce9606b853a4e26189cfdd3e680e0",
+        "title": "refactor: share discovery route options and narrow Muse discovery failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:16:56Z"
+      },
+      {
+        "n": 24685,
+        "head": "8630301bbddc1c909f937c24bbfaa0d03a1890db",
+        "title": "refactor: share discovery result ID extraction and narrow route failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:17:26Z"
+      },
+      {
+        "n": 24686,
+        "head": "483097c9b8b48ff365a5a389093f8fea566a2876",
+        "title": "refactor: share memory provider listing logic and type rerank entries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T18:18:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T18:14:02.447Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T18:43:58.286Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "c9b3b949743e00c041a5e568489dd73531b4c279",
-    "chainPrs": [
-      {
-        "n": 20946,
-        "head": "32b87fe145ca692fc94e5a2f5be01cbfa1114ff1",
-        "title": "refactor(db): move model overrides and candidate exclusions behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-29T15:43:49Z"
-      },
-      {
-        "n": 24379,
-        "head": "d12478a0ababaa27ec67673b1fb8b008c1a48ad1",
-        "title": "test(sse): cover SAP, watsonx and OCI gateway paths",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:44:44Z"
-      },
-      {
-        "n": 24456,
-        "head": "3441a7df0887c681e14874bf93e2b60b546d3694",
-        "title": "refactor: narrow version metadata and Docker update errors",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:47:08Z"
-      },
-      {
-        "n": 23873,
-        "head": "11f004f3dd3b7bf04c413df02db58f4c5aa390e7",
-        "title": "refactor(api): type catalog request settings and cover discovery filters",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:50:19Z"
-      },
-      {
-        "n": 24454,
-        "head": "46d07d1e36c05f3922067e18bb514b0c21981ba1",
-        "title": "test: narrow tool history content and type Anthropic filter fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:50:57Z"
-      },
-      {
-        "n": 23406,
-        "head": "3377e24479231ba095b617b5abe7859a6d19a804",
-        "title": "test(call-logs): cover deleting one artifact while its siblings stay",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:56:31Z"
-      },
-      {
-        "n": 23550,
-        "head": "557172408dc98be32f0dc7958516c0cda818c7f4",
-        "title": "refactor(dashboard): simplify quota displays and preview models",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T16:00:13Z"
-      },
-      {
-        "n": 24657,
-        "head": "b894240b4cd65f563e4528cc5df5ae290fc56aed",
-        "title": "fix(search): ask Keenable for up to 100,000 characters on web fetch",
-        "author": "ask33r",
-        "labeledAt": "2026-12-29T16:03:22Z"
-      },
-      {
-        "n": 24601,
-        "head": "217e55ce31c5e9220d8df3951d8d1ff5d38d2243",
-        "title": "fix(sse): remember the tool limit a provider states when it refuses a request",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:06:07Z"
-      },
-      {
-        "n": 23428,
-        "head": "8110bbb43f9cb4ee70b4d480bbd1237fca1b50b6",
-        "title": "refactor(sse): remove unused combo state exports",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T16:11:04Z"
-      },
-      {
-        "n": 24071,
-        "head": "607b0e6e63140dcc148ac0f299df87078d05b2b3",
-        "title": "fix(retention): respect the clean-up switch at start",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T16:18:11Z"
-      },
-      {
-        "n": 24072,
-        "head": "65f8e37c10bb1dcc871294d706b7c4b2cc3875db",
-        "title": "fix(memory): clean-up keeps memories for the retention set on the memory page",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T16:18:28Z"
-      },
-      {
-        "n": 24068,
-        "head": "2f0b4e254a0cad98bf6457e7f874bd281170cbcb",
-        "title": "fix(chatcore): fail a non-stream call when the stream reports an error after text",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T16:18:45Z"
-      },
-      {
-        "n": 24622,
-        "head": "bfb85cac40af743df70c679aedd74b26b51e676c",
-        "title": "fix(bedrock): preserve cache points on tool results and system messages",
-        "author": "Musaab1103",
-        "labeledAt": "2026-12-29T16:19:28Z"
-      },
-      {
-        "n": 24626,
-        "head": "d5fa70305fe1098237d3846aefcef5bb62e825ed",
-        "title": "fix(models): preserve discovered image MIME input capabilities",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-29T16:19:44Z"
-      },
-      {
-        "n": 24613,
-        "head": "ae4c0586f03257e43a722b109225f3a4ed2d2737",
-        "title": "fix(providers): settle muse-spark-web WS after final snapshot and deduplicate stream deltas",
-        "author": "yuearc",
-        "labeledAt": "2026-12-29T16:25:26Z"
-      },
-      {
-        "n": 24143,
-        "head": "2956911362832ee68798b728cc6236db89ced093",
-        "title": "fix(api): show provider errors to Ollama clients",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:33:04Z"
-      },
-      {
-        "n": 23982,
-        "head": "f975a3a01eca75076fb1437e8f03c8a6acac1774",
-        "title": "fix(chatgpt-web): save the renewed login and report a signed-out account",
-        "author": "kundeng",
-        "labeledAt": "2026-12-29T16:35:27Z"
-      },
-      {
-        "n": 20082,
-        "head": "76140708ea04dcf935cdefe22b4ce12c4eb47b56",
-        "title": "fix(arena): fall back to HF /rows when /filter is rate-limited",
-        "author": "kingiu",
-        "labeledAt": "2026-12-29T16:36:58Z"
-      },
-      {
-        "n": 24669,
-        "head": "ad73093c907488394188074a123ea6fbace1f629",
-        "title": "fix(quota): keep the pool burn rate steady when the window rolls over",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:42:04Z"
-      },
-      {
-        "n": 24599,
-        "head": "b5c41895e1a827d00c37917f9a615d93c31f9dff",
-        "title": "fix(providers): return the error Dola reports when it refuses a request",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:43:07Z"
-      },
-      {
-        "n": 24603,
-        "head": "71b121ed47f99692ac4df18896c0c5e68f8169dd",
-        "title": "fix(dashboard): show configured combo route targets",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-29T16:53:08Z"
-      },
-      {
-        "n": 24079,
-        "head": "0c69bbdecd2f13b6d0e98fb47772afd238ba7940",
-        "title": "fix(gemini): flatten nested unions recursively and inject object type before placeholders",
-        "author": "zhengqiuyang",
-        "labeledAt": "2026-12-29T16:59:24Z"
-      },
-      {
-        "n": 24674,
-        "head": "3df3b0cbb271c68b7eea991100adbaa0abadfd73",
-        "title": "fix(providers): list image input and reasoning efforts for zai/glm-5.4",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T17:06:02Z"
-      },
-      {
-        "n": 24081,
-        "head": "ed02c71d0635860c0947958eb4c816d483a4a95a",
-        "title": "fix(sse): a request restarted after a cooldown no longer repeats a 429 on the same URL",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T17:16:33Z"
-      },
-      {
-        "n": 24640,
-        "head": "b97531b533df7ae5c2edb341e46188c7f86553fa",
-        "title": "refactor: reuse Claude capability definitions within provider registries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:21:10Z"
-      },
-      {
-        "n": 24642,
-        "head": "4943d1030e2f56a9876f5ace69786f0321e9c508",
-        "title": "refactor: share combo stream frame checks and test first output detection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:21:32Z"
-      },
-      {
-        "n": 24643,
-        "head": "1f9cd75b539fe4bbcb427e2af808d4d16bf4c1c9",
-        "title": "refactor: narrow response tool schemas and completed call snapshots",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:21:51Z"
-      },
-      {
-        "n": 24645,
-        "head": "b872d22ceff06770cea3f915958a14f3c2ea533c",
-        "title": "refactor: narrow buffered Gemini events and cover truncated responses",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:22:08Z"
-      },
-      {
-        "n": 24647,
-        "head": "d6095af73ab8119d89bed08954df57b98100103b",
-        "title": "refactor: simplify Radar referral loading and display",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:22:28Z"
-      },
-      {
-        "n": 24650,
-        "head": "e71f97faa9f841670d1c0a6bde944614fa5c37d1",
-        "title": "refactor: simplify DeepSeek image handling and cover citation parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:22:50Z"
-      },
-      {
-        "n": 24651,
-        "head": "714774ba034098e271cfe52463fc3aa4c1f4ba82",
-        "title": "refactor: simplify gateway mirror selection and test settings precedence",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:23:28Z"
-      },
-      {
-        "n": 24520,
-        "head": "b5656c58ee2f0bfb22edaef3c146d632f1f6c985",
-        "title": "refactor: cover reasoning rule directives and message guards",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:35:52Z"
-      },
-      {
-        "n": 24521,
-        "head": "2c1b6eba4d55c57501ec0c767bb1f0b524dc15da",
-        "title": "refactor: narrow Responses cache writes and failure events",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:36:08Z"
-      },
-      {
-        "n": 24528,
-        "head": "6de7cd0cf756b10391ed1d7cfa18e6b57ffd9a12",
-        "title": "refactor: validate synthesized deltas and stream chunk shapes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:36:26Z"
-      },
-      {
-        "n": 24532,
-        "head": "b3933a3660da7b40c1e522d0ca7a35a1e2c725e2",
-        "title": "refactor: handle tool names and streamed argument fragments",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T17:36:41Z"
-      },
-      {
-        "n": 24667,
-        "head": "dd35afc995080881ad3afac93c875466f26c8599",
-        "title": "feat(providers): chat with a Coze bot from China",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T17:42:32Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
+      "ref": "omni-queue/release-v3.8.57/b200-f32faf7d3fc0",
+      "status": "green",
+      "startedAt": "2026-12-29T18:14:02.447Z",
+      "signatures": []
+    },
     {
       "baseSha": "3d58f720e2ccda55d8b83cf8f0fd2a22d1b43bf0",
       "ref": "omni-queue/release-v3.8.57/b199-3d58f720e2cc",
@@ -349,158 +170,21 @@
       "status": "green",
       "startedAt": "2026-12-29T15:22:14.989Z",
       "signatures": []
-    },
-    {
-      "baseSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
-      "ref": "omni-queue/release-v3.8.57/b190-671862aa35d2",
-      "status": "green",
-      "startedAt": "2026-12-29T15:14:55.588Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 200,
-    "ciRuns": 203,
-    "landedPrs": 810,
-    "landedBatches": 163,
+    "batchSeq": 202,
+    "ciRuns": 205,
+    "landedPrs": 811,
+    "landedBatches": 164,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T21:05:33.937Z",
-      "type": "landed",
-      "batchId": "b150",
-      "prs": [
-        20349,
-        19720,
-        24447,
-        24448,
-        24449,
-        24450,
-        24451,
-        24452,
-        24453,
-        24458,
-        24460,
-        24461
-      ],
-      "sha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52385117565"
-    },
-    {
-      "at": "2026-12-28T21:07:31.883Z",
-      "type": "batch-started",
-      "batchId": "b151",
-      "prs": [
-        24462,
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "02b4a366016df4ccd4b7a8a16f90f383b0f05358",
-      "detail": "12 PR(s) on 7825a70efbe1; window 12",
-      "labeledAt": {
-        "22532": "2026-12-28T20:27:47Z",
-        "22925": "2026-12-28T20:27:39Z",
-        "24442": "2026-12-28T20:35:51Z",
-        "24443": "2026-12-28T20:36:01Z",
-        "24444": "2026-12-28T20:36:13Z",
-        "24455": "2026-12-28T20:36:26Z",
-        "24457": "2026-12-28T20:36:40Z",
-        "24462": "2026-12-28T20:25:05Z",
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z",
-        "24465": "2026-12-28T20:25:33Z",
-        "24529": "2026-12-28T20:25:43Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52385117565"
-    },
-    {
-      "at": "2026-12-28T21:07:44.838Z",
-      "type": "batch-started",
-      "batchId": "b152",
-      "prs": [
-        24466,
-        24467,
-        24468,
-        24469,
-        24472,
-        24473,
-        24474,
-        24475,
-        24476,
-        24477,
-        24478,
-        24479
-      ],
-      "sha": "1ca547b755a679181f9f4173cffd72dbdf251387",
-      "detail": "12 PR(s) on 02b4a366016d; window 12; stacked on b151, compared with 7825a70efbe1",
-      "labeledAt": {
-        "24466": "2026-12-28T20:36:53Z",
-        "24467": "2026-12-28T20:37:07Z",
-        "24468": "2026-12-28T20:37:21Z",
-        "24469": "2026-12-28T20:37:33Z",
-        "24472": "2026-12-28T20:37:49Z",
-        "24473": "2026-12-28T20:41:52Z",
-        "24474": "2026-12-28T20:42:04Z",
-        "24475": "2026-12-28T20:42:19Z",
-        "24476": "2026-12-28T20:42:30Z",
-        "24477": "2026-12-28T20:47:29Z",
-        "24478": "2026-12-28T20:47:38Z",
-        "24479": "2026-12-28T20:47:50Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52385117565"
-    },
-    {
-      "at": "2026-12-28T21:36:15.130Z",
-      "type": "checks-red",
-      "batchId": "b151",
-      "prs": [
-        24462,
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "02b4a366016df4ccd4b7a8a16f90f383b0f05358",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52390612542"
-    },
     {
       "at": "2026-12-28T21:36:15.131Z",
       "type": "flaky-rerun",
@@ -4180,13 +3864,289 @@
       ],
       "sha": "f32faf7d3fc030eaf336fb498938e0360673189f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
+    },
+    {
+      "at": "2026-12-29T18:43:04.164Z",
+      "type": "land-blessed",
+      "batchId": "b200",
+      "prs": [
+        24662
+      ],
+      "sha": "f32faf7d3fc030eaf336fb498938e0360673189f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
+    },
+    {
+      "at": "2026-12-29T18:43:07.701Z",
+      "type": "landed",
+      "batchId": "b200",
+      "prs": [
+        24662
+      ],
+      "sha": "f32faf7d3fc030eaf336fb498938e0360673189f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
+    },
+    {
+      "at": "2026-12-29T18:44:02.391Z",
+      "type": "batch-started",
+      "batchId": "b201",
+      "prs": [
+        24664,
+        24690,
+        24680,
+        24683,
+        24684,
+        24663,
+        24666,
+        24677,
+        24673,
+        24676,
+        24685,
+        24686
+      ],
+      "sha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+      "detail": "12 PR(s) on f32faf7d3fc0; window 12",
+      "labeledAt": {
+        "24663": "2026-12-29T18:15:20Z",
+        "24664": "2026-12-29T18:13:05Z",
+        "24666": "2026-12-29T18:15:47Z",
+        "24673": "2026-12-29T18:16:22Z",
+        "24676": "2026-12-29T18:16:56Z",
+        "24677": "2026-12-29T18:15:56Z",
+        "24680": "2026-12-29T18:14:08Z",
+        "24683": "2026-12-29T18:14:36Z",
+        "24684": "2026-12-29T18:14:57Z",
+        "24685": "2026-12-29T18:17:26Z",
+        "24686": "2026-12-29T18:18:07Z",
+        "24690": "2026-12-29T18:13:41Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
+    },
+    {
+      "at": "2026-12-29T18:44:14.167Z",
+      "type": "batch-started",
+      "batchId": "b202",
+      "prs": [
+        24681,
+        24687,
+        24659,
+        24660,
+        24661,
+        24665,
+        24679,
+        24682,
+        24675,
+        24678,
+        24688,
+        24689
+      ],
+      "sha": "0b445e6d3260a3d3f5d21da6782d3ee6375797fd",
+      "detail": "12 PR(s) on 918bf30006e4; window 12; stacked on b201, compared with f32faf7d3fc0",
+      "labeledAt": {
+        "24659": "2026-12-29T18:19:51Z",
+        "24660": "2026-12-29T18:20:17Z",
+        "24661": "2026-12-29T18:20:37Z",
+        "24665": "2026-12-29T18:21:00Z",
+        "24675": "2026-12-29T18:22:09Z",
+        "24678": "2026-12-29T18:22:34Z",
+        "24679": "2026-12-29T18:21:21Z",
+        "24681": "2026-12-29T18:18:46Z",
+        "24682": "2026-12-29T18:21:43Z",
+        "24687": "2026-12-29T18:19:20Z",
+        "24688": "2026-12-29T18:23:00Z",
+        "24689": "2026-12-29T18:23:33Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52588382787"
     }
   ],
-  "updatedAt": "2026-12-29T18:43:01.980Z",
+  "updatedAt": "2026-12-29T18:44:15.684Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T18:37:12.924Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T18:43:01.980Z"
-  }
+  "stack": [
+    {
+      "batchId": "b202",
+      "candidateRef": "omni-queue/release-v3.8.57/b202-0b445e6d3260",
+      "candidateSha": "0b445e6d3260a3d3f5d21da6782d3ee6375797fd",
+      "baseSha": "918bf30006e4f720d6bc97670a0ea7dd12ecbc3d",
+      "compareSha": "f32faf7d3fc030eaf336fb498938e0360673189f",
+      "treeSha": "26d6b7a01ca174f9d6a1bcae685903d1193a2a40",
+      "prs": [
+        {
+          "n": 24681,
+          "head": "8a3f21609e49ea033ca5fbc9c326e0b06f30fbc3",
+          "title": "refactor: separate catalog pricing and zero cost response handling from provider routes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:18:46Z"
+        },
+        {
+          "n": 24687,
+          "head": "78b69cbf54b53b57e71b884de4e5621432ace5d7",
+          "title": "refactor: separate compression analytics persistence and narrow write failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:19:20Z"
+        },
+        {
+          "n": 24659,
+          "head": "aed458bac4274fb1a0461dfaf4d66016bc4044ce",
+          "title": "refactor: simplify tool output repair and narrow executor errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:19:51Z"
+        },
+        {
+          "n": 24660,
+          "head": "1580d6fa881832e1697c06ba0fb58a4e5bfb7822",
+          "title": "refactor: narrow Claude web search declarations and cover malformed tools",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:20:17Z"
+        },
+        {
+          "n": 24661,
+          "head": "e20c10070746cd1fa0d0c37ecca467859c39a133",
+          "title": "refactor: narrow call content records and cover empty response bodies",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:20:37Z"
+        },
+        {
+          "n": 24665,
+          "head": "d956e9aecc492635c4fb64141c80f64cbd8dface",
+          "title": "refactor: narrow stream failure values and completion markers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:21:00Z"
+        },
+        {
+          "n": 24679,
+          "head": "be099aee08cacdb4a0ef99f67e8dae1e1b4cb347",
+          "title": "refactor: exercise combo forecast rows and narrow connection scope entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:21:21Z"
+        },
+        {
+          "n": 24682,
+          "head": "e1826fa7a6477314f8726905a0fb74a4c7619971",
+          "title": "refactor: narrow proxy log failures and cached egress observations",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:21:43Z"
+        },
+        {
+          "n": 24675,
+          "head": "6284b0e0cbed205cbc06aace6d89da3e3cb8c8a8",
+          "title": "refactor: simplify local corpus candidate selection and narrow configuration and indexing errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:22:09Z"
+        },
+        {
+          "n": 24678,
+          "head": "d47b1434648c3f87f818c6b34f327eb15247be08",
+          "title": "refactor: share radar feed options and route access checks",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:22:34Z"
+        },
+        {
+          "n": 24688,
+          "head": "ec98110695aab9fb2ba56463cfbce66957bdbd87",
+          "title": "refactor: narrow lease cancellation errors and width warning values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:23:00Z"
+        },
+        {
+          "n": 24689,
+          "head": "ef6eed0230725a867c83f6eac2c45502f30e87e2",
+          "title": "refactor: narrow JSON stream choices and size errors and cover stream prefixes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:23:33Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24664,
+          "head": "4c4e4c5b9d493dead453b3005e8b89b083b620d6",
+          "title": "test: cover Auto-Combo diversity expiry and lockout diagnostics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:13:05Z"
+        },
+        {
+          "n": 24690,
+          "head": "916613fb4ad3dea489502c370f333d066f803165",
+          "title": "test: cover stream resume eligibility and checkpoint read failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:13:41Z"
+        },
+        {
+          "n": 24680,
+          "head": "f0b753e8df367cd32d5c04b0db6a99d3a2680932",
+          "title": "refactor: cover image job timeouts and narrow native image model failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:14:08Z"
+        },
+        {
+          "n": 24683,
+          "head": "c928ede492751ed107c0992b538aff56fa91bcff",
+          "title": "refactor: validate tier configuration values and narrow overrides",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:14:36Z"
+        },
+        {
+          "n": 24684,
+          "head": "584a950d29686ce5b55f180f1bd0151f22750f96",
+          "title": "refactor: simplify provider metrics handling and cover missing family metrics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:14:57Z"
+        },
+        {
+          "n": 24663,
+          "head": "9c72e1a611c707f00555210d73b1da6956c98592",
+          "title": "refactor: separate image stream construction and preserve cancellation reasons",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:15:20Z"
+        },
+        {
+          "n": 24666,
+          "head": "1ca7e49a0d25cc4688380de0b4d815af61fb7d5f",
+          "title": "refactor: narrow FAL receipt entries and cover snapshot recovery",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:15:47Z"
+        },
+        {
+          "n": 24677,
+          "head": "102bff7a3a8f89cfc2693d695f97ff2cc67ba5d6",
+          "title": "docs(claude): say where to set the context window for Claude Code",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T18:15:56Z"
+        },
+        {
+          "n": 24673,
+          "head": "8a9f4d599f8558d983b190bb3d866cb2fe9e99fd",
+          "title": "refactor: narrow webhook wizard payloads and test draft handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:16:22Z"
+        },
+        {
+          "n": 24676,
+          "head": "e4a89fe7d40ce9606b853a4e26189cfdd3e680e0",
+          "title": "refactor: share discovery route options and narrow Muse discovery failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:16:56Z"
+        },
+        {
+          "n": 24685,
+          "head": "8630301bbddc1c909f937c24bbfaa0d03a1890db",
+          "title": "refactor: share discovery result ID extraction and narrow route failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:17:26Z"
+        },
+        {
+          "n": 24686,
+          "head": "483097c9b8b48ff365a5a389093f8fea566a2876",
+          "title": "refactor: share memory provider listing logic and type rerank entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T18:18:07Z"
+        }
+      ],
+      "startedAt": "2026-12-29T18:44:09.748Z",
+      "status": "testing"
+    }
+  ]
 }
