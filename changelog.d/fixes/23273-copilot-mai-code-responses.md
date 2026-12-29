@@ -1,1 +1,0 @@
-- **fix(providers):** GitHub Copilot MAI Code models (`mai-code-*`, such as `mai-code-2-flash`) now get a Responses body and go to `/responses`. Copilot rejects them on `/chat/completions` with 400 `no_available_model_endpoints`, even when its `/models` entry lists that endpoint, as reported in #18825 ([#23273](https://github.com/cheaper-inference/OmniRoute/pull/23273))

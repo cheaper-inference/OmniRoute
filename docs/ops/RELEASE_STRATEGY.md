@@ -1,6 +1,6 @@
 ---
 title: "Release Strategy — LTS rail, channels and labels"
-lastUpdated: 2026-10-09
+lastUpdated: 2026-12-25
 ---
 
 # Release Strategy: LTS rail, channels and labels
@@ -15,7 +15,7 @@ lastUpdated: 2026-10-09
 
 ```
 3.8.50 ─ 3.8.54   PREPARE   non-breaking structural prep (all PRs welcome)
-3.8.55 ─ 3.8.59   VALIDATE  fixes / docs / i18n / providers only; features get `v4-feature`
+3.8.55 ─ 3.8.59   VALIDATE  stabilization (fixes first, improvements still land)
 3.9.0             LTS       creates stable/v3 · develop · main (v4)
 4.0.0-nightly/rc  v4        modular platform, built on develop, candidates on main
 4.0.0             GA        npm `latest` switches to v4 · v3 stays supported as LTS
@@ -36,12 +36,12 @@ published v3 line and `release/vX.Y.Z` is still the integration branch.
 
 ## Where should my PR go?
 
-| You are sending…   | Until 3.8.54            | 3.8.55 → 3.8.59                  | After 3.9.0 |
-| ------------------ | ----------------------- | -------------------------------- | ----------- |
-| Bug fix / security | active `release/v3.8.x` | same                             | `stable/v3` |
-| Provider update    | active `release/v3.8.x` | same                             | `stable/v3` |
-| Docs / i18n        | active `release/v3.8.x` | same                             | `stable/v3` |
-| New feature        | active `release/v3.8.x` | held with the `v4-feature` label | `develop`   |
+| You are sending…   | Until 3.8.54            | 3.8.55 → 3.8.59                                                                                 | After 3.9.0 |
+| ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------- | ----------- |
+| Bug fix / security | active `release/v3.8.x` | same                                                                                            | `stable/v3` |
+| Provider update    | active `release/v3.8.x` | same                                                                                            | `stable/v3` |
+| Docs / i18n        | active `release/v3.8.x` | same                                                                                            | `stable/v3` |
+| New feature        | active `release/v3.8.x` | a maintainer can hold it with the `v4-feature` label; all are held once the freeze is announced | `develop`   |
 
 The "active" release branch is the highest open `release/v*` branch. If a
 [release freeze](./BRANCHING_MODEL.md#release-freeze-parallel-cycles) is open, that is the
@@ -54,22 +54,23 @@ branch announced in the freeze issue.
 | `latest`  | v3 (3.8.x, then 3.9.x LTS) — **until 4.0 GA**, then v4 | `npm install omniroute`         |
 | `next`    | v4 release candidates (`4.0.0-rc.N`)                   | `npm install omniroute@next`    |
 | `nightly` | v4 builds from `develop` (`4.0.0-nightly.*`)           | `npm install omniroute@nightly` |
+| `lts`     | v3 patches published after 4.0 GA                      | `npm install omniroute@lts`     |
 
 `npm install omniroute` keeps installing v3 for the whole v4 cycle. Only 4.0 GA moves
 `latest`.
 
-What is wired today, in `.github/workflows/npm-publish.yml`: the `tag` input accepts
-`auto`, `latest`, `next` and `historic`. With `auto`, a version carrying an `-rc`, `-alpha`,
-`-beta`, `-pre` or `-next` identifier goes to `next`; a stable version goes to `latest` only
-when it is the highest stable `v*` tag, otherwise to `historic` (so an old line never steals
-`latest`).
+`.github/workflows/npm-publish.yml` publishes every release. Its `tag` input accepts `auto`,
+`latest`, `next`, `nightly`, `lts` and `historic`. With `auto`,
+`scripts/release/dist-tag.mjs` decides:
 
-Not wired yet (planned before the first v4 publish, rehearsed in 3.8.58):
+- A `-nightly` version goes to `nightly`. Any other pre-release goes to `next`.
+- The highest stable `v*` tag goes to `latest`.
+- After 4.0 GA, the highest stable tag of an older major goes to `lts`.
+- Any other stable version goes to `historic`, so an old line never steals `latest`.
 
-- A `nightly` dist-tag. `-nightly` is not in the `auto` pre-release list today, so a
-  `4.0.0-nightly.*` build must not go through `auto` until the workflow learns it.
-- A dedicated dist-tag for 3.9.x patches published **after** 4.0 GA (by then they are no
-  longer the highest stable tag, so `auto` would resolve them to `historic`).
+Nothing publishes to `nightly` yet. `.github/workflows/nightly-v4-build.yml` starts building
+`develop` once that branch exists. It publishes only when the repository variable
+`vars.NIGHTLY_PUBLISH` is `true` and npm Trusted Publishing accepts that workflow.
 
 ## Forward-port with credit
 
@@ -84,13 +85,13 @@ Fixes land on the oldest supported line first and move forward:
 4. If the code moved during the v4 refactor and the cherry-pick does not apply, the
    forward-port is rewritten by hand — the credit trailer still goes on it.
 
-The forward-port is meant to be automated from 3.9.0 on; the 3.8.58 dry-run rehearses it.
-Until then there is nothing to forward-port, because there is only one line.
+`.github/workflows/forward-port.yml` opens these PRs. It stays dormant until `stable/v3` and
+`develop` exist, because until then there is only one line. The 3.8.58 dry-run rehearses it.
 
 ## The validation window (3.8.55 → 3.8.59)
 
-These five versions stabilize the code that becomes the LTS line. Fixes, docs, i18n and
-provider updates keep flowing; new features wait.
+These five versions stabilize the code that becomes the LTS line. Fixes come first, and
+improvements still land.
 
 | Version | Focus                                                                                 |
 | ------- | ------------------------------------------------------------------------------------- |
@@ -102,8 +103,11 @@ provider updates keep flowing; new features wait.
 
 ## The `v4-feature` rule
 
-From **3.8.55** on, a third-party PR that adds a feature (rather than fixing a bug, updating
-a provider, or changing docs/i18n):
+From 3.8.55 on, a maintainer can hold a third-party PR that adds a feature for v4 at any time. Once
+the feature freeze is announced, all of them are held (see the [ROADMAP](../../ROADMAP.md)). A bug
+fix, a provider update or a docs/i18n change is not a feature.
+
+A held PR:
 
 1. Gets the `v4-feature` label. It is **not closed** — the contribution is kept.
 2. Stays open, without merging into the v3 release branch.

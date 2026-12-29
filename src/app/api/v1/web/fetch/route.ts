@@ -29,7 +29,10 @@ import * as log from "@/sse/utils/logger";
 import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
+import {
+  enforceApiKeyPolicyWithScope,
+  pinConnectionScope,
+} from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   keyAdmitsKeylessProviders,
   withoutKeyScopeBlocked,
@@ -67,10 +70,13 @@ const ANONYMOUS_CAPABLE_PROVIDERS = ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS;
 // Providers whose free/low tiers surface quota exhaustion as 402/403 instead
 // of (or in addition to) 429. Jina uses 402 for insufficient balance, but
 // its 403 remains an authorization failure and must not trigger fallback.
+// Outcrawl lists 402, 403 and 429 for a read without saying which one ends the credits.
 const QUOTA_STATUS_PROVIDERS = new Set<WebFetchProviderId>([
   "firecrawl",
   "tavily-search",
   "tinyfish",
+  "outcrawl",
+  "fastcrw",
 ]);
 
 type RouteCredentials = WebFetchCredentials & { connectionId?: string };
@@ -114,6 +120,7 @@ async function resolveCredentials(
 /** A request-time upstream status that means "try the next provider" instead of giving up. */
 function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: number): boolean {
   if (status === HTTP_STATUS.RATE_LIMITED) return true;
+  if (providerId === "epochal-search" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (providerId === "deepseek-search" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (providerId === "jina-reader" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (status === HTTP_STATUS.PAYMENT_REQUIRED || status === HTTP_STATUS.FORBIDDEN) {
@@ -122,9 +129,11 @@ function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: numb
   return false;
 }
 
-/** DeepSeek Fetch only returns markdown, so the pool never sends it another format. */
+/** Markdown-only providers; the pool never sends them another format. */
 function supportsWebFetchFormat(providerId: WebFetchProviderId, format: WebFetchFormat): boolean {
-  return providerId !== "deepseek-search" || format === "markdown";
+  return (
+    (providerId !== "deepseek-search" && providerId !== "epochal-search") || format === "markdown"
+  );
 }
 
 /** Find the next untried, non-rate-limited, credentialed provider in pool order. */
@@ -345,6 +354,8 @@ export async function POST(request: Request) {
   });
   if (scope.rejection) return scope.rejection;
 
+  const allowedConnections = pinConnectionScope(request, scope.allowedConnections);
+
   if (body.model) {
     return runWebEndpointCombo({
       name: body.model,
@@ -352,7 +363,7 @@ export async function POST(request: Request) {
       request,
       body,
       policy: scope.policy,
-      allowedConnections: scope.allowedConnections,
+      allowedConnections,
       settings: await getSettings(),
       dispatch: (provider, allowedConnections) =>
         executeWebFetchBody(
@@ -362,7 +373,7 @@ export async function POST(request: Request) {
         ),
     });
   }
-  return executeWebFetchBody(body, scope.allowedConnections, scope.policy.apiKeyInfo);
+  return executeWebFetchBody(body, allowedConnections, scope.policy.apiKeyInfo);
 }
 
 /** Execute a validated page-fetch body through a direct provider or named combo. */

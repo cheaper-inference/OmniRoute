@@ -1,12 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const feedback = await import(
-  "../../src/app/(dashboard)/dashboard/providers/components/providerImportFeedback.ts"
-);
-const { parseProviderImportFile } = await import(
-  "../../src/app/(dashboard)/dashboard/providers/components/parseProviderImportFile.ts"
-);
+const feedback =
+  await import("../../src/app/(dashboard)/dashboard/providers/components/providerImportFeedback.ts");
+const { parseProviderImportFile } =
+  await import("../../src/app/(dashboard)/dashboard/providers/components/parseProviderImportFile.ts");
 
 test("#12071 normalizeImportResponse keeps the per-row errors array", () => {
   const result = feedback.normalizeImportResponse({
@@ -14,7 +12,12 @@ test("#12071 normalizeImportResponse keeps the per-row errors array", () => {
     failed: 2,
     total: 3,
     errors: [
-      { index: 1, name: "srv-107", provider: "openai-compatible-chat-001", message: "Unknown or unsupported provider" },
+      {
+        index: 1,
+        name: "srv-107",
+        provider: "openai-compatible-chat-001",
+        message: "Unknown or unsupported provider",
+      },
       { index: 2, name: "srv-135", provider: "openai", message: "Provider node not found" },
     ],
   });
@@ -33,7 +36,12 @@ test("#12071 normalizeImportResponse treats a missing errors field as [] (today'
 });
 
 test("#12071 normalizeImportResponse ignores a non-array errors field", () => {
-  const result = feedback.normalizeImportResponse({ success: 0, failed: 1, total: 1, errors: "boom" });
+  const result = feedback.normalizeImportResponse({
+    success: 0,
+    failed: 1,
+    total: 1,
+    errors: "boom",
+  });
   assert.deepEqual(result.errors, []);
 });
 
@@ -47,7 +55,10 @@ test("#12071 visibleImportErrors caps at 10 and reports the remainder", () => {
 
 test("#12071 formatImportErrorLine prefers name, then provider, then 1-based row", () => {
   assert.equal(
-    feedback.formatImportErrorLine({ name: "Grade-S-Node", message: "Unknown or unsupported provider" }),
+    feedback.formatImportErrorLine({
+      name: "Grade-S-Node",
+      message: "Unknown or unsupported provider",
+    }),
     "Grade-S-Node: Unknown or unsupported provider"
   );
   assert.equal(
@@ -114,7 +125,12 @@ test("#12071 applyImportHttpOutcome surfaces non-ok HTTP without calling onImpor
 test("#12071 applyImportHttpOutcome on ok with success>0 requests refresh", () => {
   const outcome = feedback.applyImportHttpOutcome(
     { ok: true, status: 200 },
-    { success: 2, failed: 1, total: 3, errors: [{ name: "bad", message: "Unknown or unsupported provider" }] }
+    {
+      success: 2,
+      failed: 1,
+      total: 3,
+      errors: [{ name: "bad", message: "Unknown or unsupported provider" }],
+    }
   );
   assert.equal(outcome.shouldRefresh, true);
   assert.equal(outcome.result.success, 2);
@@ -125,7 +141,12 @@ test("#12071 applyImportHttpOutcome on ok with success>0 requests refresh", () =
 test("#12071 applyImportHttpOutcome on ok with success=0 still keeps errors and skips refresh", () => {
   const outcome = feedback.applyImportHttpOutcome(
     { ok: true, status: 200 },
-    { success: 0, failed: 3, total: 3, errors: [{ name: "a", message: "Unknown or unsupported provider" }] }
+    {
+      success: 0,
+      failed: 3,
+      total: 3,
+      errors: [{ name: "a", message: "Unknown or unsupported provider" }],
+    }
   );
   assert.equal(outcome.shouldRefresh, false);
   assert.equal(outcome.result.success, 0);
@@ -140,4 +161,45 @@ test("#12071 readImportResponse treats JSON parse failure as !ok with a body err
   const outcome = feedback.applyImportHttpOutcome(parsed, parsed.data);
   assert.equal(outcome.shouldRefresh, false);
   assert.match(outcome.result.errors[0].message, /Invalid JSON body/);
+});
+test("invalid import counts and row metadata do not hide usable messages", () => {
+  const result = feedback.normalizeImportResponse({
+    success: "1",
+    failed: NaN,
+    total: Infinity,
+    errors: [
+      null,
+      { message: " " },
+      { message: 12 },
+      { index: Infinity, name: " ", provider: " ", message: " Bad row " },
+    ],
+  });
+  assert.deepEqual(result, { success: 0, failed: 0, total: 0, errors: [{ message: "Bad row" }] });
+  assert.equal(feedback.formatImportErrorLine(result.errors[0]), "row: Bad row");
+});
+
+test("HTTP failure without usable details reports the status and skips refresh", () => {
+  for (const body of [null, { error: " ", errors: [{}] }]) {
+    assert.deepEqual(feedback.applyImportHttpOutcome({ ok: false, status: 503 }, body), {
+      result: { success: 0, failed: 1, total: 1, errors: [{ message: "HTTP 503" }] },
+      shouldRefresh: false,
+    });
+  }
+});
+
+test("network failures retain Error messages and use a generic fallback for other values", () => {
+  assert.deepEqual(feedback.networkImportFailure(new Error("Offline")), {
+    success: 0,
+    failed: 1,
+    total: 1,
+    errors: [{ message: "Offline" }],
+  });
+  assert.deepEqual(feedback.networkImportFailure({ message: "unexpected" }).errors, [
+    { message: "Import request failed" },
+  ]);
+});
+test("a valid JSON error response preserves HTTP status and row details", async () => {
+  const data = { failed: 1, total: 1, errors: [{ index: 0, message: "Unknown provider" }] };
+  const response = Response.json(data, { status: 422 });
+  assert.deepEqual(await feedback.readImportResponse(response), { ok: false, status: 422, data });
 });

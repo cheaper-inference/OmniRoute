@@ -51,13 +51,21 @@ Bii awọn atokọ loke, ipolowo nikan ni o yipada:
 
 ## Katalogi lean (`leanCatalog`)
 
-Ijade-ni Boolean kẹta, `false` nipasẹ aiyipada, fun awọn alabara ti o kọ lori atokọ `/v1/models` gigun kan ti o kun fun awọn iyatọ sintetiki (#9418, #13562). Iyipada kan kan, si atokọ gbogbo eniyan nikan:
+Ijade-ni Boolean, `false` nipasẹ aiyipada, fun awọn alabara ti o kọlu lori atokọ `/v1/models` gigun kan ti o kun fun awọn iyatọ sintetiki (#9418, #13562). Iyipada kan kan, si atokọ gbogbo eniyan nikan:
 
 - `hideAutoCombos` — awọn akojọpọ `auto/*` ti a ṣe sinu ko ṣe ipolowo;
-- `hideNoThinkVariants` — awọn digi `no-think/*` ko ṣe ipolowo;
+- `hideNoThinkVariants` — awọn digi `no-think/*` ko ni ipolowo;
 - ko si akitiyan-suffix awọn iyatọ (`-low` / `-medium` / `-high`), ipa kanna bi `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
 - canonical prefixes — nikan awoṣe kọọkan ti wa ni akojọ lẹẹkan labẹ awọn oniwe-gidi olupese id dipo ti lemeji (inagijẹ + canonical). Ibeere `?prefix=alias|canonical|dual` ti o fojuhan ṣi bori.
 
 Awọn combos tirẹ duro ninu atokọ naa. Yi lọ sinu** Eto → afisona → Models API kikojọ** , tabi pẹlu `PATCH /api/settings {"leanCatalog": true}`.
 
-Bii awọn atokọ miiran ti oju-iwe yii o ṣe iyipada ipolowo nikan: gbogbo id ti o farapamọ si tun awọn ipa-ọna nigba ti a firanṣẹ ni gbangba, ati pe katalogi dasibodu (`GET /api/models/catalog`) ko dín.
+Gẹgẹbi awọn atokọ miiran ti oju-iwe yii o ṣe iyipada ipolowo nikan: gbogbo id ti o farapamọ si tun awọn ipa-ọna nigba ti a firanṣẹ ni gbangba, ati pe katalogi dasibodu (`GET /api/models/catalog`) ko dín.
+
+## Olupese ni awọn orukọ awoṣe (`catalogProviderInName`)
+
+Boolean ijade, `false` nipasẹ aiyipada, fun awọn alabara ti o ṣafihan `name` awoṣe nikan ati nitorinaa ko le sọ iru olupese ni awọn ọna ila si (#20369, #4516). Nigbati o ba jẹ `true`, gbogbo ila olupese `name` ninu atokọ ti gbogbo eniyan pari pẹlu ` · <Provider>`, fun apẹẹrẹ `Claude Haiku 5.5 · OpenRouter`. Aami yii nilo asia `MODEL_CATALOG_INCLUDE_NAMES` lati ṣiṣẹ, eyiti o jẹ aiyipada rẹ. Nigbati asia naa ba jẹ alaabo, atokọ yoo yọ `name` kuro ni gbogbo awọn ila, nitorinaa suffix ko han paapaa nigba ti `catalogProviderInName` jẹ otitọ.
+
+Yi lọ sinu** Eto → afisona → Models API kikojọ** , tabi pẹlu `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Eto naa yipada awọn orukọ ifihan lakoko ti o tọju awoṣe IDs, ipa-ọna ati awọn asẹ katalogi. O le mu ṣiṣẹ ni ominira ti `leanCatalog`.

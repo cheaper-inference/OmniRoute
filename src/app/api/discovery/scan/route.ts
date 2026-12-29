@@ -48,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
     const found = await scanProvider(validation.data.providerId);
     const persisted = found.map((result) => persistDiscoveryResult(result));
     return Response.json({ results: persisted });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to scan provider");
   }
 }

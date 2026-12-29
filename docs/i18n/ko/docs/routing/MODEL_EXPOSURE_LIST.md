@@ -51,7 +51,7 @@
 
 ## 린 카탈로그(`leanCatalog`)
 
-세 번째 옵트인 부울인 `false` 는 기본적으로 합성 변형(#9418, #13562)으로 가득 찬 긴 `/v1/models` 목록에 질식하는 클라이언트를 위한 것입니다. 하나의 스위치가 공개 목록에만 적용됩니다.
+합성 변형(#9418, #13562)으로 가득 찬 긴 `/v1/models` 목록에 질식하는 클라이언트를 위한 기본적으로 옵트인 부울( `false` )입니다. 하나의 스위치가 공개 목록에만 적용됩니다.
 
 - `hideAutoCombos` — 내장 `auto/*` 콤보는 광고되지 않습니다.
 - `hideNoThinkVariants` — `no-think/*` 미러는 광고되지 않습니다.
@@ -61,3 +61,11 @@
 자신의 콤보가 목록에 유지됩니다. 그것을 전환** 설정 → 라우팅 → 모델 API 목록** , 또는 `PATCH /api/settings {"leanCatalog": true}`.
 
 이 페이지의 다른 목록과 마찬가지로 광고만 변경됩니다. 모든 숨겨진 ID는 명시적으로 전송될 때 여전히 라우팅되며 대시보드 카탈로그(`GET /api/models/catalog`)는 좁혀지지 않습니다.
+
+## 모델 이름의 공급자(`catalogProviderInName`)
+
+모델의 `name` 만 표시하므로 행이 어느 공급자(#20369, #4516)로 라우팅되는지 알 수 없는 클라이언트를 위한 기본적으로 옵트인 부울( `false` 입니다. `true` 인 경우 공개 목록에 있는 모든 공급자 행의 `name` ` · <Provider>` 로 끝납니다(예: `Claude Haiku 5.5 · OpenRouter`. 이 레이블은 기본값인 `MODEL_CATALOG_INCLUDE_NAMES` 플래그를 활성화해야 합니다. 해당 플래그가 비활성화되면 목록은 모든 행에서 `name` 제거하므로 `catalogProviderInName` true인 경우에도 접미사가 표시되지 않습니다.
+
+그것을 전환** 설정 → 라우팅 → 모델 API 목록** , 또는 `PATCH /api/settings {"catalogProviderInName": true}`.
+
+설정은 모델 IDs, 라우팅 및 카탈로그 필터를 유지하면서 표시 이름을 변경합니다. `leanCatalog` 와 독립적으로 활성화할 수 있습니다.

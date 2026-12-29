@@ -18,6 +18,7 @@ type FramePayload = {
   code?: string | null;
   message: string;
   error: { message: string; type?: string; code?: string };
+  response?: { error: { message: string; type?: string; code?: string } };
 };
 
 function dataJson(frame: string): FramePayload {
@@ -47,15 +48,17 @@ test("the chat error frame names a transient interruption and keeps its type", (
   assert.equal(payload.error.type, "stream_error");
 });
 
-test("the responses error frame names a transient interruption in both message fields", () => {
-  const payload = dataJson(decoder.decode(OPENAI_RESPONSES_ERROR_FRAME));
-  assert.equal(payload.type, "error");
-  assert.equal(payload.code, null);
-  assert.match(payload.message, RETRYABLE_TEXT);
-  assert.ok(payload.message.startsWith(GENERIC_MESSAGE));
-  assert.equal(payload.error.message, payload.message);
-  assert.equal(payload.error.type, "stream_error");
-  assert.equal(payload.error.code, "stream_error");
+// #23063: the Responses error frame is a terminal response.failed event, so the wording
+// lives in response.error.message, once.
+test("the responses error frame names a transient interruption in response.error.message", () => {
+  const frame = decoder.decode(OPENAI_RESPONSES_ERROR_FRAME);
+  const payload = dataJson(frame);
+  assert.equal(payload.type, "response.failed");
+  assert.match(payload.response?.error.message, RETRYABLE_TEXT);
+  assert.ok(payload.response?.error.message.startsWith(GENERIC_MESSAGE));
+  assert.equal(frame.split("stream was interrupted").length - 1, 1);
+  assert.equal(payload.response?.error.type, "stream_error");
+  assert.equal(payload.response?.error.code, "stream_error");
 });
 
 test("the default (Anthropic) error frame names a transient interruption and keeps its type", async () => {
@@ -108,11 +111,16 @@ for (const [name, errorFrame] of [
     });
     const text = await response.text();
     const payload = dataJson(text);
-    // The text each client reads: chat error.message, responses message, messages the raw data line.
-    const clientText =
-      name === "chat" ? payload.error.message : name === "responses" ? payload.message : text;
+    // The text each client reads: chat error.message, responses response.error.message
+    // (#23063), messages the raw data line.
+    const errorMessage =
+      name === "responses" ? payload.response?.error.message : payload.error.message;
+    const clientText = name === "messages" ? text : errorMessage;
     assert.match(clientText, RETRYABLE_TEXT);
-    assert.ok(payload.error.message.startsWith(GENERIC_MESSAGE));
-    if (name === "responses") assert.equal(payload.message, payload.error.message);
+    assert.ok(errorMessage.startsWith(GENERIC_MESSAGE));
+    if (name === "responses") {
+      assert.equal(payload.type, "response.failed");
+      assert.equal(text.split("stream was interrupted").length - 1, 1);
+    }
   });
 }

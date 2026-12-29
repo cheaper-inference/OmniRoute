@@ -1,1 +1,0 @@
-- **fix(providers):** Gemini 4 Argon requests on a Vertex connection with no configured region now go to the `global` location instead of the built-in `us-central1` default, which answers 404. A region the operator configured is always kept, and other models are unchanged. ([#23040](https://github.com/cheaper-inference/OmniRoute/pull/23040))

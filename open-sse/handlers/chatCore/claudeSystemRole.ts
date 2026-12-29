@@ -368,7 +368,7 @@ export type SystemRoleRoute = {
 };
 
 const OFFICIAL_MID_SYSTEM_MODEL =
-  /^claude-(?:(?:fable|mythos)-5(?:-[12])?|opus-(?:4-8|5(?:-5)?)|(?:sonnet|haiku)-5-5)(?:-\d{8})?$/;
+  /^claude-(?:(?:fable|mythos)-5(?:-[12])?|opus-(?:4-8|5(?:-[56])?)|sonnet-5-[56]|haiku-5-5)(?:-\d{8})?$/;
 
 function isPlainSystemText(content: unknown): boolean {
   if (typeof content === "string") return content.trim().length > 0;

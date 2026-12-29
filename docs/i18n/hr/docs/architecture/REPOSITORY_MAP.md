@@ -265,11 +265,11 @@ Moduli najviše razine koje vrijedi znati:
 | Put                   | Svrha                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL vođenje dnevnika)                                                                           |
-| `db/migrations/`      | Numerirane, idempotentne `.sql` migracije (236 datoteka u vrijeme pisanja; `check-migration-numbering.mjs` čuva numeriranje) |
+| `db/migrations/`      | Numerirane, idempotentne `.sql` migracije (281 datoteka u vrijeme pisanja; `check-migration-numbering.mjs` čuva numeriranje) |
 | `db/migrationRunner/` | Migracijski trkač                                                                                                            |
 | `db/adapters/`        | SQLite driver adapteri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | implementacije SQLite repozitorija (kombinacije, unaprijed postavljene postavke igrališta, konfiguracija usmjeravanja)       |
-| `db/<domain>.ts`      | Oko 175 modula domene (pružatelji, kombinacije, apiKeys, postavke, korištenje, …) — ih uvijek uvozi izravno                  |
+| `db/<domain>.ts`      | Oko 213 modula domene (pružatelji, kombinacije, apiKeys, postavke, korištenje, …) — ih uvijek uvozi izravno                  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inventar vrata i pravila: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Zamrznuta ESLint potiskivanja koja primjenjuje `npm run lint`                                                                                |
 | `quality/gate-manifest.json`             | Manifest vrata provjerio `scripts/quality/gate-manifest.mjs`                                                                                 |
 | `quality/vitest-exclusions.json`         | Inventar karantene za `vitest.quarantine.config.ts`                                                                                          |
-| `quality/skill-templates/`               | Kanonske SKILL.md predloške provjerio `scripts/quality/check-skill-contract.mjs`                                                             |
 | `quality/release-acceptance.schema.json` | Shema dokaza o puštanju u promet — vidi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                         |
 | `release/`                               | Usklađivanja dnevnika promjena i izvorni manifest wreq-js, inventar licenci i obavijesti                                                     |
 

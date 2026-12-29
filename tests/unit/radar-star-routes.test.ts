@@ -118,6 +118,29 @@ test("start validates the body and returns instructions with an opaque flow ID",
   await safeJson(await POST(request("star/start", "POST")), 502);
 });
 
+test("start and recheck contact neither GitHub nor Radar while Radar requires no star", async (t) => {
+  const { POST: start } = await import("../../src/app/api/radar/star/start/route.ts");
+  const { POST: recheck } = await import("../../src/app/api/radar/star/recheck/route.ts");
+  const fetchSpy = t.mock.method(globalThis, "fetch", async () => Response.json(deviceResponse));
+  db.setRadarStarGateFromHealth({ mode: "off", enforceAfter: null });
+
+  for (const [handler, path] of [
+    [start, "star/start"],
+    [recheck, "star/recheck"],
+  ] as const) {
+    const body = await safeJson(await handler(request(path, "POST")), 409);
+    assert.equal(body.error.code, "star_not_required");
+  }
+  await safeJson(await start(request("star/start", "POST", true, { clientId: "ignored" })), 400);
+  await safeJson(await start(request("star/start", "POST", false)), 401);
+  assert.equal(fetchSpy.mock.callCount(), 0);
+
+  db.setRadarStarGateFromHealth({ mode: "enforce", enforceAfter: expiresAt });
+  const body = await safeJson(await start(request("star/start", "POST")));
+  assert.equal(body.userCode, "ABCD-EFGH");
+  assert.equal(fetchSpy.mock.callCount(), 1);
+});
+
 test("poll rejects invalid input and unknown flows and returns only the public state", async (t) => {
   const { POST: start } = await import("../../src/app/api/radar/star/start/route.ts");
   const { POST: poll } = await import("../../src/app/api/radar/star/poll/route.ts");

@@ -12,13 +12,16 @@ import { collectResponsesTools } from "../translator/request/openai-responses/ad
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isInputList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isAdditionalToolsItem(item: unknown): boolean {
-  return (
-    !!item &&
-    typeof item === "object" &&
-    !Array.isArray(item) &&
-    (item as JsonRecord).type === "additional_tools"
-  );
+  return isRecord(item) && item.type === "additional_tools";
 }
 
 /**
@@ -27,15 +30,14 @@ function isAdditionalToolsItem(item: unknown): boolean {
  * The input body is never mutated, and a body without such items is returned as is.
  */
 export function hoistGrokBuildAdditionalTools(body: unknown): unknown {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-  const record = body as JsonRecord;
-  if (!Array.isArray(record.input) || !record.input.some(isAdditionalToolsItem)) return body;
+  if (!isRecord(body)) return body;
+  if (!isInputList(body.input) || !body.input.some(isAdditionalToolsItem)) return body;
 
   const next: JsonRecord = {
-    ...record,
-    input: record.input.filter((item) => !isAdditionalToolsItem(item)),
+    ...body,
+    input: body.input.filter((item) => !isAdditionalToolsItem(item)),
   };
-  const tools = collectResponsesTools(record.tools, record.input);
+  const tools = collectResponsesTools(body.tools, body.input);
   if (tools.length > 0) next.tools = tools;
   return next;
 }

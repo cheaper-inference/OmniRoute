@@ -4,6 +4,10 @@ import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/provid
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
+import {
+  readStoredCatalogPricing,
+  type CatalogModelPricing,
+} from "@/shared/utils/catalogModelPricing";
 
 import { asRecord, toNonEmptyString } from "./shared";
 
@@ -41,8 +45,11 @@ export interface SyncedAvailableModel extends CodexModelMetadata {
   alwaysThinking?: boolean;
   supportsTools?: boolean;
   supportsVideo?: boolean;
+  supportsAudio?: boolean;
   /** Discovery economics verdict; false preserves explicit paid evidence. */
   isFree?: boolean;
+  /** The provider's own price for the model; see `catalogPricing` in the provider registry. */
+  catalogPricing?: CatalogModelPricing;
   // #4264: image-input capability captured at sync time (e.g. OpenRouter
   // `architecture.input_modalities`/`modality`) so the catalog can surface vision.
   supportsVision?: boolean;
@@ -82,6 +89,7 @@ function normalizeSyncedAvailableModel(
     : undefined;
 
   const supportedFormats = readDotHooshFormats(record.supportedFormats);
+  const catalogPricing = readStoredCatalogPricing(record.catalogPricing);
 
   return {
     id,
@@ -152,8 +160,10 @@ function normalizeSyncedAvailableModel(
       : {}),
     ...(record.alwaysThinking === true ? { alwaysThinking: true } : {}),
     ...(typeof record.supportsTools === "boolean" ? { supportsTools: record.supportsTools } : {}),
+    ...(record.supportsAudio === true ? { supportsAudio: true } : {}),
     ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
     ...(typeof record.isFree === "boolean" ? { isFree: record.isFree } : {}),
+    ...(catalogPricing ? { catalogPricing } : {}),
     ...(typeof record.supportsVision === "boolean"
       ? { supportsVision: record.supportsVision }
       : {}),

@@ -9,6 +9,7 @@ import {
   getResolvedModelContextOverride,
   isNonChatCatalogSurface,
 } from "@/lib/modelCapabilities";
+import { getSyncedCatalogModelPricing, pricingKeysOf } from "@/lib/db/models/syncedCatalogPricing";
 import { getModelCapabilityOverride } from "@/lib/db/modelCapabilityOverrides";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import {
@@ -413,12 +414,12 @@ function resolveCatalogPricing(
   if (!provider || !model) return null;
   const base = resolveBaseCatalogPricing(provider, model, snapshot);
   // #15528: user overrides win per-field over models.dev / LiteLLM / defaults.
-  const user = lookupUserCatalogPricing(
-    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized(),
-    provider,
-    model,
-    findInsensitive
-  );
+  const userPricing =
+    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized();
+  let user: Record<string, number> | null = null;
+  for (const key of pricingKeysOf(provider)) {
+    user ??= lookupUserCatalogPricing(userPricing, key, model, findInsensitive);
+  }
   return user ? { ...(base || {}), ...user } : base;
 }
 
@@ -460,7 +461,15 @@ function resolveBaseCatalogPricing(
   model: string,
   snapshot?: CatalogEnrichmentSnapshot
 ): Record<string, number> | null {
-  // Prefer models.dev synced pricing when present; fall back to hardcoded defaults.
+  // The provider's own published price first, as in db/settings/pricing.ts::getPricing().
+  try {
+    const published = getSyncedCatalogModelPricing(provider, model);
+    if (published) return { ...published };
+  } catch {
+    // pricing lookup must never break catalog assembly
+  }
+
+  // Then models.dev synced pricing when present; fall back to hardcoded defaults.
   try {
     const modelsDev = (
       snapshot ? snapshot.modelsDevPricing || {} : getModelsDevPricing()
@@ -608,16 +617,13 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
       : {}),
     // #8016: never invent chat tool/reasoning defaults onto specialty surfaces.
     // Only copy boolean true when authoritative metadata says so; specialty rows
-    // default to false instead of optimistic chat heuristics.
+    // default to false instead of optimistic chat heuristics. `toolCalling` and `reasoning`
+    // fall back to those heuristics, so a specialty row reads the nullable source fields.
     tool_calling: specialtySurface
-      ? metadata.capabilities.supportsTools === true || metadata.capabilities.toolCalling === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsTools === true
       : metadata.capabilities.toolCalling,
     reasoning: specialtySurface
-      ? metadata.capabilities.supportsThinking === true || metadata.capabilities.reasoning === true
-        ? true
-        : false
+      ? metadata.capabilities.supportsThinking === true
       : metadata.capabilities.reasoning,
     // #6241: surface thinking support + the canonical effort tiers so the frontend can
     // render the effort/thinking toggles. `thinking` is kept for back-compat; `supportsThinking`
@@ -675,6 +681,13 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
 
   if (!Array.isArray(entry.output_modalities) && metadata.modalities.output.length > 0) {
     nextEntry.output_modalities = metadata.modalities.output;
+  }
+
+  // An effort variant of a synced-only model (`gpt-reserve-high`) resolves no metadata of its
+  // own. Its inherited vision flag still says what it accepts.
+  if (!specialtySurface && (nextEntry.capabilities as JsonRecord).vision === true) {
+    nextEntry.input_modalities ??= ["text", "image"];
+    nextEntry.output_modalities ??= ["text"];
   }
 
   if (

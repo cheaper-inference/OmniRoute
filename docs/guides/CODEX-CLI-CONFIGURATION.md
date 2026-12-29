@@ -143,6 +143,8 @@ You never need a separate translation proxy when using OmniRoute. **All models u
 
 > **Compaction formula:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Values above 20k do not change the compaction trigger.
 
+<!-- -->
+
 > **Rule of thumb:** set `model_auto_compact_token_limit` to 85–88% of `model_context_window`. Never go above 90% — silently ignored.
 
 ---
@@ -159,6 +161,27 @@ All Codex models in OmniRoute use the `cx/` prefix:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Other providers use their own prefix (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — the prefix matches the OmniRoute provider alias.
+
+---
+
+## Code Mode and multi-agent for other providers' models
+
+In the model catalog that OmniRoute gives to Codex (`/v1/models?catalog=codex`, and the file written
+from the Codex card), only `codex/*` models offer Code Mode and multi-agent. Other models get plain
+shell tools, because some of them can't use the Code Mode tools.
+
+If a model handles them well, opt it in with a `code_mode` override. The request needs a management
+login or key:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Use `auto/cheap` as the target for that auto route, and `combo/<name>` for a combo or for plain
+`auto`. To undo it, send `DELETE` with the same `target` and `key` as query parameters. Apply the
+Codex card again if Codex reads the catalog from a file.
 
 ---
 
@@ -279,7 +302,7 @@ codex -p chat     # cx/gpt-5.5, no effort set (server default)
 If you run OmniRoute on a VPS, you can auto-generate profile files from the live model catalog:
 
 ```bash
-# From a VPS (uses local OmniRoute on port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
 # From any machine — point at your VPS
@@ -492,6 +515,8 @@ Related discussions: [#7126](https://github.com/cheaper-inference/OmniRoute/disc
 - Or PATCH settings with `sessionAffinityTtlMs` in **milliseconds** (Zod range `0`–`86_400_000`, i.e. up to 24 hours)
 
 > Renamed in #7274 from the Codex-only `codexSessionAffinityTtlMs`. The legacy key is still accepted as a read-only alias; new configs should use `sessionAffinityTtlMs`. Affinity now applies to **any** provider once the TTL is above `0`, not only Codex — see [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinity.
+
+<!-- -->
 
 > **Qoder and other providers.** The setting is global and the pin is kept per provider, so a TTL above `0` also keeps one Qoder account for one session. OmniRoute takes the session key from a session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), from the body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), or else from a hash of the first user message. With the TTL at `0` (the default), a combo can send each turn to a different Qoder account, and a turn that moves to another account loses the prompt cache of the first one. On the PAT transport OmniRoute starts a new `qodercli` process for each request, so affinity keeps the account but not a Qoder client session. See [Qoder in the Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 

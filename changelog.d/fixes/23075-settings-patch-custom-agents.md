@@ -1,1 +1,0 @@
-- **fix(settings):** `PATCH /api/settings` no longer accepts ACP custom agents (`customAgents`); `/api/acp/agents` stays their only writer, and a settings import still validates them ([#23075](https://github.com/cheaper-inference/OmniRoute/pull/23075)) — thanks @VIOLETee0

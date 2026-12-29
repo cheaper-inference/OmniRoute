@@ -1,1 +1,0 @@
-- **fix(api):** Gemini `/v1beta` `generateContent` and `streamGenerateContent` answers keep the `X-OmniRoute-*` and rate-limit headers (KEA-10843) ([#22984](https://github.com/cheaper-inference/OmniRoute/pull/22984))
