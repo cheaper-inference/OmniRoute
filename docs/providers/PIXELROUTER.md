@@ -53,5 +53,7 @@ accepted. Check Pixel Router activity before sending a new generation.
 For images, OmniRoute records the verified receipt cost against the calling
 key after successful delivery. Sandbox samples cost zero. Video combos with
 Pixel Router run targets one at a time, including in priority order. If a
-submission might already have started work, the combo stops. A failed
+submission might already have started work, the combo stops. When Pixel Router
+refuses the request or confirms that the job failed, the combo tries the next target.
+If the failed receipt has `refunded: false`, the combo stops. A failed
 receipt check or base64 download cannot trigger another paid generation.

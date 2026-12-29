@@ -253,7 +253,9 @@ for (const [name, replies] of Object.entries({
 
 for (const [name, reply] of Object.entries({
   "uncertain response": new Error(live.apiKey),
-  "failed job": { ...job, status: "failed", error: live.apiKey },
+  "server error": new Response("", { status: 503 }),
+  "submit timeout": new Response("", { status: 408 }),
+  "idempotency conflict": new Response("", { status: 409 }),
   "unsafe URL": { ...done, output: "http://example.org" },
   "wrong model": { ...done, model: image.model },
   "receipt path": { ...done, id: "../../balance" },
@@ -268,6 +270,38 @@ for (const [name, reply] of Object.entries({
     assert.equal(calls.length, 3);
   });
 }
+
+for (const [name, replies] of Object.entries({
+  "refused for balance": [Response.json({ error: live.apiKey }, { status: 402 })],
+  "refused input": [Response.json({ error: live.apiKey }, { status: 422 })],
+  "rate limited": [new Response(live.apiKey, { status: 429 })],
+  "failed at submit": [{ ...job, status: "failed", error: live.apiKey }],
+  "failed while polling": [job, { ...job, status: "failed", error: live.apiKey }],
+  "failed and refunded": [job, { ...job, status: "failed", refunded: true }],
+})) {
+  test(name + " leaves the next target free after one submit", async (t) => {
+    const calls = mock(t, video, funds, ...replies);
+    const result = await generatePixelRouter(base);
+    assert.ok("error" in result && !result.retryable && !result.error.includes(live.apiKey));
+    assert.ok(!("stopFallback" in result));
+    assert.equal(calls.filter((c) => c.url === api + "generations").length, 1);
+  });
+}
+
+test("a failed job that kept the charge stops the fallback", async (t) => {
+  const calls = mock(t, video, funds, job, { ...job, status: "failed", refunded: false });
+  const result = await generatePixelRouter(base);
+  assert.ok("error" in result && result.status === 502);
+  assert.ok("stopFallback" in result && result.stopFallback);
+  assert.equal(calls.filter((c) => c.url === api + "generations").length, 1);
+});
+
+test("a refused receipt read after submission still stops the fallback", async (t) => {
+  mock(t, video, funds, job, new Response("", { status: 402 }));
+  const result = await generatePixelRouter(base);
+  assert.ok("error" in result && result.status === 402);
+  assert.ok("stopFallback" in result && result.stopFallback);
+});
 
 test("receipt identity cannot change between status reads", async (t) => {
   const calls = mock(t, video, funds, job, { ...done, id: id.replace("332f", "99aa") });

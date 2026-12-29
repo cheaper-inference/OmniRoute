@@ -81,6 +81,78 @@ test("a lost Pixel Router acknowledgement ends the image combo after a single su
   assert.equal(result.outcome, "terminal");
 });
 
+test("a connection cut after a Pixel Router submission is not resent and ends the image combo", async (t) => {
+  // The default transport policy resends a POST on a fresh connection. A 429 or 402 to that
+  // second POST would read as a refusal, although the first one may already be billed.
+  const { proxyFetch } = await import("../../open-sse/utils/proxyFetch.ts");
+  const env = { NO_PROXY: "pixelrouter.ai", PROXY_STRICT_POST_REPLAY_ENABLED: "false" };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  const quote = { sandbox: false, model: "bytedance/seedream-5-5", type: "image", cost_usd: 0.04 };
+  let submissions = 0;
+  const transport = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith("/quotes")) return Response.json(quote);
+    if (url.endsWith("/balance"))
+      return Response.json({ sandbox: false, available_usd: 1, frozen: false });
+    submissions++;
+    if (submissions === 1) throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+    return new Response("", { status: 429 });
+  };
+  t.mock.method(globalThis, "fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+    proxyFetch(input, init, { undiciFetch: transport, nativeFetch: transport })
+  );
+  const targets: string[] = [];
+  const result = await runImageComboTargets([{ modelStr: "pixelrouter" }, { modelStr: "other" }], {
+    resolveProvider: (target) => ({ provider: target.modelStr, model: quote.model }),
+    resolveCredentials: async () => ({ connectionId: "configured" }),
+    dispatch: async ({ provider }) => {
+      targets.push(provider);
+      if (provider !== "pixelrouter") return { success: true };
+      return handleImageGeneration({
+        credentials: { apiKey: "pr_live_" + "0".repeat(64) },
+        body: { prompt: "lake", model: "pixelrouter/" + quote.model },
+        log: null,
+      });
+    },
+  });
+  assert.equal(submissions, 1);
+  assert.deepEqual(targets, ["pixelrouter"]);
+  assert.equal(result.outcome, "terminal");
+});
+
+test("a possibly billed job never reaches another provider in a combo with Agnes", async () => {
+  // 502 blocks Agnes under the quota-only policy; a definitive 429 would otherwise move on.
+  for (const failure of [
+    { status: 502 },
+    { status: 429, submissionState: "definitive-failure" as const },
+  ]) {
+    const targets: string[] = [];
+    const result = await runImageComboTargets(
+      ["pixelrouter", "agnes", "other"].map((modelStr) => ({ modelStr })),
+      {
+        quotaOnlyFallback: true,
+        resolveProvider: (target) => ({ provider: target.modelStr, model: "image" }),
+        resolveCredentials: async (provider) => ({ connectionId: provider }),
+        dispatch: async ({ provider }) => {
+          targets.push(provider);
+          return provider === "pixelrouter"
+            ? { success: false, error: "quota exceeded", stopFallback: true, ...failure }
+            : { success: true };
+        },
+      }
+    );
+    assert.deepEqual(targets, ["pixelrouter"]);
+    assert.equal(result.outcome, "terminal");
+  }
+});
+
 test("a client disconnect during base64 delivery stops the download and keeps the receipt cost private", async (t) => {
   const quote = { type: "image", model: "bytedance/seedream-5-5", cost_usd: 0.04, sandbox: false };
   const controller = new AbortController();
@@ -148,6 +220,67 @@ test("an uncertain Pixel Router video submission blocks another paid target", as
   assert.deepEqual(calls, [models[0]]);
   assert.equal(response.status, 502);
 });
+
+for (const [name, submit, expected] of [
+  ["a refused submission", () => new Response("", { status: 402 }), 2],
+  [
+    "a connection lost after submission",
+    () => {
+      throw new Error("connection lost");
+    },
+    1,
+  ],
+] as const) {
+  test(name + " reaches " + expected + " target(s) of a priority video combo", async (t) => {
+    const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+    const { createCombo } = await import("../../src/lib/db/combos.ts");
+    const { executeVideoCombo } = await import("../../open-sse/services/videoCombo.ts");
+    const { handleVideoGeneration } = await import("../../open-sse/handlers/videoGeneration.ts");
+    const logger = await import("../../src/sse/utils/logger.ts");
+    for (const provider of ["pixelrouter", "xai"]) {
+      await createProviderConnection({ provider, authType: "apikey", apiKey: "fixture" });
+    }
+    const quote = { sandbox: false, model: "alibaba/wan-3-0-video", type: "video", cost_usd: 0.3 };
+    let submissions = 0;
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      if (url.endsWith("/quotes")) return Response.json(quote);
+      if (url.endsWith("/balance"))
+        return Response.json({ sandbox: false, available_usd: 1, frozen: false });
+      submissions++;
+      return submit();
+    });
+    const models = ["pixelrouter/" + quote.model, "xai/grok-imagine-video"];
+    const comboName = "video-after-" + expected;
+    await createCombo({ name: comboName, strategy: "priority", models });
+    const calls: unknown[] = [];
+    const response = await executeVideoCombo(
+      comboName,
+      { model: comboName, prompt: "lake" },
+      {
+        request: new Request("https://example.org/"),
+        policy: {},
+        generateVideo: async (options) => {
+          calls.push(options.body.model);
+          if (options.body.model !== models[0]) {
+            return {
+              success: true as const,
+              data: { created: 1, data: [{ url: "https://cdn.example.org/a.mp4", format: "mp4" }] },
+            };
+          }
+          return handleVideoGeneration({
+            ...options,
+            credentials: { apiKey: "pr_live_" + "0".repeat(64) },
+          });
+        },
+      },
+      Date.now(),
+      logger
+    );
+    assert.equal(submissions, 1);
+    assert.deepEqual(calls, models.slice(0, expected));
+    assert.equal(response.status, expected === 2 ? 200 : 502);
+  });
+}
 
 for (const status of [400, 401, 402]) {
   test("Pixel Router rotates a rejected credential before submission " + status, async () => {

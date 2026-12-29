@@ -5,6 +5,7 @@ import { clampPollIntervalMs } from "../../utils/pollBounds.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { sleep } from "../../utils/sleep.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { PROXY_FETCH_NO_REPLAY } from "../../utils/proxyFetchTransportSupport.ts";
 import {
   computePollRetryDelayMs,
   MAX_CONSECUTIVE_POLL_RETRIES,
@@ -12,6 +13,9 @@ import {
 } from "../videoGeneration/pollRetry.ts";
 
 const origin = "https://pixelrouter.ai";
+// Answers that turn a submission down, so no job exists and another target may run.
+// 408, 409 and 5xx are left out: the job may have started before the answer was lost.
+const REFUSED_STATUSES = new Set([400, 401, 402, 403, 404, 405, 413, 415, 422, 429]);
 type Payload = Record<string, unknown>;
 type Kind = "image" | "video";
 type RequestOptions = {
@@ -26,7 +30,8 @@ class RouterError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly retryAfter = 0
+    readonly retryAfter = 0,
+    readonly notBilled = false
   ) {
     super(message);
   }
@@ -159,12 +164,18 @@ function apiError(response: Response, code?: unknown) {
   );
 }
 
-function client(token: string, sandbox: boolean, signal: AbortSignal, onSubmit: () => void) {
+function client(
+  token: string,
+  sandbox: boolean,
+  signal: AbortSignal,
+  onSubmission: (maybeBilled: boolean) => void
+) {
   return async (path: string, input?: Payload, idempotencyKey?: string): Promise<Payload> => {
     signal.throwIfAborted();
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
     // A lost response can still represent a billable job. Quotes and polls never start work.
-    if (path === "generations" && input) onSubmit();
+    const submitting = path === "generations" && input !== undefined;
+    if (submitting) onSubmission(true);
     const response = await fetch(origin + "/v1/" + path, {
       method: input ? "POST" : "GET",
       headers: {
@@ -175,7 +186,9 @@ function client(token: string, sandbox: boolean, signal: AbortSignal, onSubmit: 
       redirect: "error",
       signal: requestSignal,
       body: input && JSON.stringify(input),
+      ...(submitting && { [PROXY_FETCH_NO_REPLAY]: true }),
     });
+    if (submitting && REFUSED_STATUSES.has(response.status)) onSubmission(false);
     const text = await readResponseTextWithinCap(response, 256 * 1024, requestSignal);
     let data: Payload;
     try {
@@ -263,6 +276,10 @@ function readReceipt(job: Payload, id: string, input: Payload, sandbox: boolean)
     const amount = checkPrice(job, input);
     return { url: outputUrl(job.output, sandbox), costUsd: sandbox ? 0 : amount };
   }
+  if (job.status === "failed") {
+    // The receipt says when the charge was kept, so only then the job still counts as billed.
+    throw new RouterError(502, "Pixel Router generation failed", 0, job.refunded !== false);
+  }
   if (job.status !== "pending" && job.status !== "unknown") {
     throw new RouterError(502, "Pixel Router generation failed");
   }
@@ -316,19 +333,29 @@ function pollWindow({ type, body }: RequestOptions) {
     : max;
 }
 
+function routerFailure(error: unknown, deadline: AbortSignal, signal?: AbortSignal | null) {
+  if (signal?.aborted) return new RouterError(499, "Request aborted");
+  if (deadline.aborted) {
+    return new RouterError(504, "Pixel Router timed out. Check activity before retrying.");
+  }
+  return error instanceof RouterError
+    ? error
+    : new RouterError(502, "Pixel Router request interrupted. Check activity before retrying.");
+}
+
 export async function generatePixelRouter(options: RequestOptions) {
   const { body, credentials, signal } = options;
   const deadline = AbortSignal.timeout(pollWindow(options));
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
-  let submitted = false;
+  let maybeBilled = false;
   try {
     const key = credentials?.apiKey?.trim() ?? "";
     const sandbox = /^pr_test_[a-f0-9]{48}$/.test(key);
     if (!sandbox && !/^pr_live_[a-f0-9]{64}$/.test(key)) {
       throw new RouterError(401, "Pixel Router API key required");
     }
-    const api = client(key, sandbox, combined, () => {
-      submitted = true;
+    const api = client(key, sandbox, combined, (value) => {
+      maybeBilled = value;
     });
     const receipt = await waitForReceipt(
       api,
@@ -339,22 +366,15 @@ export async function generatePixelRouter(options: RequestOptions) {
     );
     return { success: true, ...receipt, deliverySignal: combined } as const;
   } catch (error) {
-    const failure = signal?.aborted
-      ? new RouterError(499, "Request aborted")
-      : deadline.aborted
-        ? new RouterError(504, "Pixel Router timed out. Check activity before retrying.")
-        : error instanceof RouterError
-          ? error
-          : new RouterError(
-              502,
-              "Pixel Router request interrupted. Check activity before retrying."
-            );
+    // The service confirmed the failure and did not report a kept charge.
+    const notBilled = error instanceof RouterError && error.notBilled;
+    const failure = routerFailure(error, deadline, signal);
     return {
       success: false,
       status: failure.status,
       error: sanitizeErrorMessage(failure.message),
       retryable: false,
-      ...(submitted ? { stopFallback: true as const } : {}),
+      ...(maybeBilled && !notBilled ? { stopFallback: true as const } : {}),
     } as const;
   }
 }
