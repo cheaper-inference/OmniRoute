@@ -9,8 +9,11 @@ export async function getComboFailureLogError(
 ): Promise<string> {
   const fallback = `[${response.status}] Combo "${comboName}" failed`;
   try {
-    const body = await response.clone().json();
-    const message = body?.error?.message;
+    const body: unknown = await response.clone().json();
+    if (!body || typeof body !== "object" || !("error" in body)) return fallback;
+    const { error } = body;
+    if (!error || typeof error !== "object" || !("message" in error)) return fallback;
+    const { message } = error;
     return typeof message === "string" && message.trim()
       ? `[${response.status}] ${message.trim()}`
       : fallback;

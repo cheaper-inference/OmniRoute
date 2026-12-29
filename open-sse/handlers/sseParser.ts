@@ -1,6 +1,9 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
-import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
+import {
+  classifyChoicelessErrorFrame,
+  projectStreamFailureEvent,
+} from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
@@ -72,9 +75,13 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
 
     // A chunk with content (choices) is not an error-only chunk — defer to the
     // normal content parsers so the valid-SSE path is never short-circuited.
-    if (Array.isArray(record.choices)) continue;
+    // An empty list has no content: such a chunk can be an error frame.
+    const { choices } = record;
+    if (Array.isArray(choices) && (choices.length > 0 || !projectStreamFailureEvent(record)))
+      continue;
 
-    const err = record.error;
+    // Antigravity wraps its frames: `{"response":{"error":{...}}}`.
+    const err = record.error ?? (record.response as Record<string, unknown> | null)?.error;
     if (err == null) {
       // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
       const frame = classifyChoicelessErrorFrame(record);
@@ -88,7 +95,7 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
       message = err;
     } else if (typeof err === "object" && !Array.isArray(err)) {
       const errRecord = err as Record<string, unknown>;
-      if (typeof errRecord.message === "string") {
+      if (typeof errRecord.message === "string" && errRecord.message.trim()) {
         message = errRecord.message;
       } else {
         message = JSON.stringify(err);

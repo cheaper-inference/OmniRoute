@@ -26,3 +26,36 @@ describe("extractApiErrorMessage (#5340)", () => {
     assert.equal(extractApiErrorMessage({ error: { message: 42 } }, "fallback"), "fallback");
   });
 });
+describe("validation details in API errors", () => {
+  it("keeps usable details in response order and ignores malformed entries", () => {
+    const details = [
+      null,
+      { field: " size ", message: " Too small " },
+      { message: 42 },
+      "ignored",
+      { field: " ", message: " Retry later " },
+      { message: " " },
+    ];
+    assert.equal(
+      extractApiErrorMessage({ error: { message: " Invalid input ", details } }, "fallback"),
+      "Invalid input: size: Too small; Retry later"
+    );
+  });
+  it("shows details alone when the summary is blank", () => {
+    assert.equal(
+      extractApiErrorMessage(
+        { error: { message: " ", details: [{ message: "Missing model" }] } },
+        "fallback"
+      ),
+      "Missing model"
+    );
+  });
+  it("avoids a trailing separator or empty output when all details are invalid", () => {
+    const details = [{ field: "model" }, { message: " " }];
+    assert.equal(
+      extractApiErrorMessage({ error: { message: "Invalid input", details } }, "fallback"),
+      "Invalid input"
+    );
+    assert.equal(extractApiErrorMessage({ error: { details } }, "fallback"), "fallback");
+  });
+});
