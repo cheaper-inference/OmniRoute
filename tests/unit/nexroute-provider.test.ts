@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
 
 import "../_setup/isolateDataDir.ts";
+import { shutdownDbInstance } from "../../src/lib/db/core.ts";
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.ts";
 import { FREE_TIER_BUDGETS } from "../../open-sse/config/freeTierCatalog.ts";
 import { getProviderModels } from "../../open-sse/config/providerModels.ts";
@@ -16,12 +17,20 @@ import { buildAutoCandidateFilter } from "../../open-sse/services/autoCombo/suff
 import { parseModel } from "../../open-sse/services/model.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import { deriveConfigFromRegistryModelsUrl } from "../../src/app/api/providers/[id]/models/discoveryConfig.ts";
+import { assembleProviderModelsHeaders } from "../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts";
+import { resolveBuiltinAutoMaterialization } from "../../open-sse/services/autoCombo/builtinCatalog.ts";
+import { selectVirtualAutoCandidatePool } from "../../open-sse/services/autoCombo/virtualFactory.ts";
 import {
   createModelCapabilityResolutionSnapshot,
   getResolvedModelCapabilities,
 } from "../../src/lib/modelCapabilities.ts";
 import { providerEnvApiKeyName } from "../../src/lib/providers/envApiKey.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
+import {
+  isPlainHttpRemoteBaseUrl,
+  NEXROUTE_HTTPS_REQUIRED_MESSAGE,
+  resolveNexrouteChatUrl,
+} from "../../src/lib/providers/validation/nexroute.ts";
 import { computeCostFromPricing } from "../../src/lib/usage/costCalculator.ts";
 import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
 import { isValidModel } from "../../src/shared/constants/models.ts";
@@ -30,6 +39,11 @@ import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
 const API_ROOT = "https://nexroute.run/v1";
 const TEST_CREDENTIAL = "unit-test-placeholder";
+
+// The capability checks open the database; the isolated data directory is removed at exit.
+after(async () => {
+  await shutdownDbInstance();
+});
 
 // GET https://nexroute.run/v1/models (checked 2026-12-28). NexRoute has no cached-input rate.
 const MODELS = [
@@ -200,6 +214,45 @@ test("nexroute models stay out of the vision Auto pool and in the text pools", a
     assert.equal(visionFilter(candidate!), false, `${id} pre-resolved vision filter`);
     assert.equal(visionFilter({ provider: "nexroute", model: id }), false, `${id} vision filter`);
   }
+
+  // Positive control: the filter admits a real vision model, so the rejections above are
+  // NexRoute's and not a filter that rejects everything.
+  const control = resolved.find((entry) => entry.modelStr === "openai/gpt-4o");
+  assert.ok(control);
+  assert.equal(
+    getResolvedModelCapabilities({ provider: "openai", model: "gpt-4o" }).supportsVision,
+    true
+  );
+  assert.equal(control.resolvedSupportsVision, true);
+  assert.equal(visionFilter(control), true, "openai/gpt-4o pre-resolved vision filter");
+  assert.equal(
+    visionFilter({ provider: "openai", model: "gpt-4o" }),
+    true,
+    "openai/gpt-4o vision filter"
+  );
+
+  // As the title says: out of the vision pools, still in the text pools.
+  const poolFor = async (autoId: string, candidates: readonly VirtualAutoComboCandidate[]) => {
+    const materialization = resolveBuiltinAutoMaterialization(autoId, autoId.slice(5));
+    assert.ok(materialization, autoId);
+    const { effectivePool } = await selectVirtualAutoCandidatePool(
+      { regularCandidates: candidates, familyCandidates: [] },
+      materialization.spec
+    );
+    return effectivePool.map((candidate) => candidate.modelStr);
+  };
+  for (const candidates of [resolved, raw]) {
+    assert.deepEqual(await poolFor("auto/best-vision", candidates), ["openai/gpt-4o"]);
+    assert.deepEqual(await poolFor("auto/vision", candidates), ["openai/gpt-4o"]);
+    const coding = await poolFor("auto/coding", candidates);
+    const reasoning = await poolFor("auto/reasoning", candidates);
+    for (const expected of MODELS) {
+      const id = `nexroute/${expected.id}`;
+      assert.ok(coding.includes(id), `${id} in auto/coding`);
+      // Only the models that reason join the reasoning pool.
+      assert.equal(reasoning.includes(id), expected.reasoning, `${id} in auto/reasoning`);
+    }
+  }
 });
 
 test("nexroute prices every model per token", () => {
@@ -276,6 +329,51 @@ test("nexroute key validation probes the authenticated chat route, not the publi
   assert.equal(JSON.parse(String(calls[1].init?.body)).model, "glm-4.7-flash");
 });
 
+test("nexroute key validation keeps an explicit chat endpoint and refuses remote plain http", async (t) => {
+  const urls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (...args: Parameters<typeof fetch>) => {
+    urls.push(String(args[0]));
+    return Response.json({ choices: [{ message: { role: "assistant", content: "" } }] });
+  });
+
+  // The same route the executor would call: an explicit endpoint is kept, a root gets /v1.
+  assert.equal(
+    resolveNexrouteChatUrl("https://gateway.example/openai/chat/completions"),
+    "https://gateway.example/openai/chat/completions"
+  );
+  assert.equal(
+    resolveNexrouteChatUrl("https://gateway.example"),
+    "https://gateway.example/v1/chat/completions"
+  );
+
+  await validateProviderApiKey({
+    provider: "nexroute",
+    apiKey: TEST_CREDENTIAL,
+    providerSpecificData: { baseUrl: "https://gateway.example/openai/chat/completions" },
+  });
+  assert.deepEqual(urls, ["https://gateway.example/openai/chat/completions"]);
+
+  // The Bearer key never travels over plain http to a remote host; loopback is allowed.
+  assert.equal(isPlainHttpRemoteBaseUrl("http://nexroute.run/v1"), true);
+  assert.equal(isPlainHttpRemoteBaseUrl("http://localhost:8080/v1"), false);
+  assert.equal(isPlainHttpRemoteBaseUrl("https://nexroute.run/v1"), false);
+  const refused = await validateProviderApiKey({
+    provider: "nexroute",
+    apiKey: TEST_CREDENTIAL,
+    providerSpecificData: { baseUrl: "http://nexroute.run/v1" },
+  });
+  assert.equal(refused.valid, false);
+  assert.equal(refused.error, NEXROUTE_HTTPS_REQUIRED_MESSAGE);
+  assert.equal(urls.length, 1, "the refused probe must not be sent");
+
+  await validateProviderApiKey({
+    provider: "nexroute",
+    apiKey: TEST_CREDENTIAL,
+    providerSpecificData: { baseUrl: "http://localhost:8080/v1" },
+  });
+  assert.equal(urls.at(-1), "http://localhost:8080/v1/chat/completions");
+});
+
 test("nexroute discovery reads the public /v1/models list without carrying a connection token", () => {
   const discovery = deriveConfigFromRegistryModelsUrl("nexroute");
   assert.equal(discovery?.url, `${API_ROOT}/models`);
@@ -285,6 +383,15 @@ test("nexroute discovery reads the public /v1/models list without carrying a con
   assert.equal(Object.keys(discovery?.headers ?? {}).includes("Authorization"), false);
   // A connection saved for another server keeps its token off the built-in catalog.
   assert.deepEqual(discovery?.buildHeaders?.("a-connection-token", null), {});
+  // The fully assembled request: neither the token nor a connection's own credential headers.
+  const assembled = assembleProviderModelsHeaders(discovery!, "a-connection-token", {
+    authType: "apikey",
+    providerSpecificData: {
+      baseUrl: "https://another.example/v1",
+      customHeaders: { "X-Gateway-Token": "secret" },
+    },
+  });
+  assert.deepEqual(assembled, {});
   const listing = discovery?.parseResponse?.({
     data: [{ id: "glm-4.7-flash" }, { id: "gpt-oss-120b" }],
   });

@@ -55,6 +55,8 @@ export function deriveConfigFromRegistryModelsUrl(
         method: "GET",
         headers: { "Content-Type": "application/json" },
         buildHeaders: () => ({}),
+        // Nor may a connection's own custom headers reach the public list.
+        skipConnectionCustomHeaders: true,
         parseResponse: parseRegistryModelsResponse,
       };
     }

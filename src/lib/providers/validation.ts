@@ -405,7 +405,8 @@ async function dispatchProviderValidation({
     // generic OpenAI-like probe greened bogus keys. Probe the authenticated chat route instead.
     inception: validateInceptionProvider,
     // NexRoute serves GET /v1/models without authentication (200 for any key, or none) and
-    // answers 401 on /v1/chat/completions. Probe the authenticated chat route.
+    // answers 401 on /v1/chat/completions. Probe the authenticated chat route, over https
+    // for a remote base URL.
     nexroute: validateNexrouteProvider,
     dothoosh: validateDotHooshProvider,
     llmtr: validateLlmtrProvider,
