@@ -1,0 +1,1 @@
+- Proxy: `HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY` written as `host:port` now also works for the browser-profile (TLS) transport and for the automatic proxy fallback. The transport could not connect with such a value, and the fallback skipped it.
