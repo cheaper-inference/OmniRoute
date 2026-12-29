@@ -49,6 +49,17 @@ export const OPENROUTER_DECISIONS_PROVIDER_ID = "openrouter";
 export const OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai";
 export const OPENROUTER_DECISIONS_URL = `${OPENROUTER_DECISIONS_BASE_URL}/api/alpha/decisions`;
 
+const OPENROUTER_EU_ORIGIN = "https://eu.openrouter.ai";
+const OPENROUTER_EU_API_BASE_URL = `${OPENROUTER_EU_ORIGIN}/api/v1`;
+export const OPENROUTER_EU_DECISIONS_URL = `${OPENROUTER_EU_ORIGIN}/api/alpha/decisions`;
+export const OPENROUTER_EU_DECISION_MODEL = "microsoft/microsoft-decision-1.1";
+
+export function isOpenRouterEuApiBaseUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const url = value.trim();
+  return url === OPENROUTER_EU_API_BASE_URL || url === `${OPENROUTER_EU_API_BASE_URL}/`;
+}
+
 /** Google Gemini Decisions API (`POST /v1beta/decisions`). */
 export const GEMINI_SYSTEMONE_PROVIDER_ID = "gemini";
 export const GEMINI_DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
@@ -121,13 +132,45 @@ export const LUNAROUTE_SYSTEM_ONE_MODELS = [
   },
 ] as const;
 
+export const EVREN_SYSTEM_ONE_PROVIDER_ID = "evren";
+export const EVREN_SYSTEM_ONE_URL = "https://evren-llmapi.ssyz.org.tr/v1/systemone";
+export const EVREN_SYSTEM_ONE_MODELS = [
+  {
+    id: "laya",
+    name: "Laya",
+    contextLength: 8192,
+    maxInputTokens: 8192,
+    maxOutputTokens: undefined,
+    supportsVision: false,
+  },
+  {
+    id: "clef",
+    name: "Clef",
+    contextLength: 16000,
+    maxInputTokens: 16000,
+    maxOutputTokens: undefined,
+    supportsVision: true,
+  },
+] as const;
+
+export const EVREN_DECISION_MODEL_IDS: ReadonlySet<string> = new Set(
+  EVREN_SYSTEM_ONE_MODELS.map((model) => model.id)
+);
+
 /** Return every statically discoverable System One model for the unified catalog. */
 export function getAllSystemOneModels() {
-  return LUNAROUTE_SYSTEM_ONE_MODELS.map((model) => ({
-    ...model,
-    id: `${LUNAROUTE_SYSTEM_ONE_PROVIDER_ID}/${model.id}`,
-    provider: LUNAROUTE_SYSTEM_ONE_PROVIDER_ID,
-  }));
+  return [
+    ...LUNAROUTE_SYSTEM_ONE_MODELS.map((model) => ({
+      ...model,
+      id: `${LUNAROUTE_SYSTEM_ONE_PROVIDER_ID}/${model.id}`,
+      provider: LUNAROUTE_SYSTEM_ONE_PROVIDER_ID,
+    })),
+    ...EVREN_SYSTEM_ONE_MODELS.map((model) => ({
+      ...model,
+      id: `${EVREN_SYSTEM_ONE_PROVIDER_ID}/${model.id}`,
+      provider: EVREN_SYSTEM_ONE_PROVIDER_ID,
+    })),
+  ];
 }
 
 /**
@@ -171,6 +214,7 @@ const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   NACE_SYSTEMONE_PROVIDER_ID,
   ...LUNAROUTE_SYSTEM_ONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   GEMINI_SYSTEMONE_PROVIDER_ID,
+  EVREN_SYSTEM_ONE_PROVIDER_ID,
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
   ...ALIBABA_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
 ]);
@@ -183,6 +227,7 @@ export function isSystemOneBuiltinPrefix(prefix: string): boolean {
 export type SystemOneBackend =
   | "typesafe"
   | "openrouter"
+  | "openrouter-eu"
   | "cloudflare"
   | "ollama-local"
   | "subq"
@@ -191,7 +236,8 @@ export type SystemOneBackend =
   | "gemini"
   | "custom"
   | "alibaba"
-  | "lunaroute";
+  | "lunaroute"
+  | "evren";
 
 export interface SystemOneTarget {
   backend: SystemOneBackend;
@@ -291,6 +337,17 @@ function resolveGeminiTarget(model: string): SystemOneTarget | null | undefined 
 }
 
 function resolveReservedPrefixTarget(trimmed: string): SystemOneTarget | null | undefined {
+  const evrenPrefix = `${EVREN_SYSTEM_ONE_PROVIDER_ID}/`;
+  if (trimmed.startsWith(evrenPrefix)) {
+    const upstreamModel = trimmed.slice(evrenPrefix.length);
+    if (!EVREN_DECISION_MODEL_IDS.has(upstreamModel)) return null;
+    return {
+      backend: "evren",
+      provider: EVREN_SYSTEM_ONE_PROVIDER_ID,
+      upstreamModel,
+      upstreamUrl: EVREN_SYSTEM_ONE_URL,
+    };
+  }
   const lunaroute = resolveLunaRouteTarget(trimmed);
   return lunaroute !== undefined ? lunaroute : resolveGeminiTarget(trimmed);
 }

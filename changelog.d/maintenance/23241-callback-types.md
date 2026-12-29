@@ -1,1 +1,0 @@
-- **Type checking** now reflects the stream, hook return values and probe data passed to bridge, plugin and scheduler callbacks. ([#23241](https://github.com/cheaper-inference/OmniRoute/pull/23241)) — thanks @backryun

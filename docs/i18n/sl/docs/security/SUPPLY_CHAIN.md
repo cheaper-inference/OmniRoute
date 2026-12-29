@@ -10,7 +10,7 @@ OmniRoute objavlja artefakte npm + Docker. Ta vrata zagotavljajo izvor, inventar
 | ------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------ | ------------------------------------------- |
 | izvor SLSA (npm)         | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                               | samo, če objava ne uspe  | značka npmjs / `npm audit signatures`       |
 | SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                               | le če generacija ne uspe | Sprostite artefakt + sredstva               |
-| slika SBOM               | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (spoj)                     | svetovalni               | CycloneDX artefakt                          |
+| slika SBOM               | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (spoj)                     | svetovalni               | artefakt izvajanja poteka dela CycloneDX    |
 | potrditev slike SBOM     | BuildKit prek `docker/build-push-action` (`sbom: generator=…`, pripet skener syft) | `docker-publish.yml` (zgradba, vse 4 različice) | le če gradnja ne uspe    | SPDX SBOM priložen indeksu slik v registru  |
 | Potrdilo o izvorni sliki | BuildKit preko `docker/build-push-action` (`provenance: mode=max`)                 | `docker-publish.yml` (zgradba, vse 4 različice) | le če gradnja ne uspe    | izvor SLSA priložen indeksu slik v registru |
 | Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (spoj)                     | svetovalni               | SARIF (HIGH+CRITICAL) → Varnost             |
@@ -24,7 +24,7 @@ Slika, ki jo uporablja ratchet CVE** dva koraka** v `docker-publish.yml`: korak 
 
 ## Preverjanje slikovnih potrdil
 
-Potrjeni SPDX SBOM pokriva končno stopnjo slike, ki je privzeta nastavitev BuildKit. Opravilo `merge` še vedno uporablja `anchore/sbom-action` za objavo komplementarnega CycloneDX SBOM kot artefakt izvajanja delovnega toka za različice, ki niso `main`.
+Potrjeni SPDX SBOM pokriva končno stopnjo slike, ki je privzeta nastavitev BuildKit. Opravilo `merge` še vedno uporablja `anchore/sbom-action` za objavo komplementarnega CycloneDX SBOM kot artefakt izvajanja delovnega toka za različice, ki niso `main`. Ni pritrjen na izdajo GitHub : opravilo ima samo `contents: read`, zato je nalaganje izdaje dejanja izklopljeno.
 
 Zamenjajte `<version>` z objavljeno različico, ki vključuje potrdila, in zaženite te ukaze.
 

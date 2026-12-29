@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Kryptering af lagrede data
+## Kryptering i hvile
 
-Følsomme felter (API-nøgler, OAuth-tokens og forbindelsesstrenge) krypteres ved lagring med **AES-256-GCM**.
+Følsomme felter (API nøgler, OAuth tokens, forbindelsesstrenge) krypteres i hvile ved hjælp af**AES-256-GCM** .
 
-### Sådan fungerer det
+### Hvordan det virker
 
 ```ts
-// src/lib/db/encryption.ts (forenklet)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -344,31 +344,34 @@ return { encrypted, iv, authTag };
 
 - `provider_connections.api_key` — krypteret på applikationsniveau
 - `provider_connections.access_token`, `refresh_token`, `id_token` — krypteret på applikationsniveau
-- `key_value`-poster med `namespace = "secrets"` — krypteret på applikationsniveau
-- `proxy_registry.auth` — krypteret på applikationsniveau (hvis til stede)
+- `key_value` -poster med `namespace = "secrets"` — krypteret på applikationsniveau
+- `proxy_registry.password` — krypteret på applikationsniveau
+- `webhooks.secret` — krypteret på applikationsniveau (nøglen webhook-signaturen er lavet med)
+
+Proxy-adgangskoder og webhook-hemmeligheder krypteres, når de gemmes med `STORAGE_ENCRYPTION_KEY` sæt. Rækker, der er gemt før nøglen blev sat, omskrives ikke ved opstart: de forbliver almindelig tekst, indtil de redigeres og gemmes igen, og de fortsætter med at arbejde i mellemtiden. For at kryptere en gammel række skal du åbne proxyen eller webhook i dashboardet og gemme den igen.
 
 ### Krypteringsnøgle
 
-Krypteringsnøglen afledes af en **adgangssætning** (angivet via miljøvariablen `STORAGE_ENCRYPTION_KEY`) og et **salt** (gemt i databasen). Begge er nødvendige for at dekryptere data.
+Krypteringsnøglen er afledt af en** adgangssætning** (indstillet via `STORAGE_ENCRYPTION_KEY` env var) og en** salt** (gemt i DB). Begge er nødvendige for at dekryptere data.
 
 ```bash
-# Generér en sikker adgangssætning
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Angiv den i .env
-STORAGE_ENCRYPTION_KEY=<din-nøgle>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritisk**: Hvis krypteringsnøglen mistes, mister du adgangen til alle krypterede data. **Sikkerhedskopiér nøglen separat fra databasen**.
+> **Kritisk** : At miste krypteringsnøglen betyder at miste adgangen til alle krypterede data.** Sikkerhedskopier nøglen separat fra databasen** .
 
-### Hvad der IKKE krypteres
+### Hvad er NOT -krypteret
 
-Af hensyn til ydeevnen gemmes følgende i klartekst:
+Af præstationsmæssige årsager gemmes følgende i klartekst:
 
-- Udbyderes visningsnavne
+- Udbyderens visningsnavne
 - Modeldefinitioner (allerede offentlige)
-- Routingregler
-- Brugsregistreringer (ingen personhenførbare oplysninger)
+- Ruteregler
+- Brugsregistreringer (ingen PII)
 
 ---
 

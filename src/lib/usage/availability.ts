@@ -24,6 +24,7 @@ import {
 } from "@/lib/db/providers/lazyConnectionView";
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
 import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
+import { isMistralPayAsYouGoAllowed } from "@/lib/providers/mistralPayAsYouGo";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 import { hasCodexPaidCredits, isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
 import { evaluatePeakHourProtection } from "@/lib/providers/peakHourProtection";
@@ -124,7 +125,8 @@ function allowances(
   model: string | null
 ): QuotaAllowanceReason[] {
   const reasons: QuotaAllowanceReason[] = [];
-  if (isClaudeExtraUsageAllowed(provider, psd)) reasons.push("extraUsage");
+  if (isClaudeExtraUsageAllowed(provider, psd) || isMistralPayAsYouGoAllowed(provider, psd))
+    reasons.push("extraUsage");
   if (isCodexQuotaFilteringDisabled(provider, psd)) reasons.push("filteringDisabled");
   if (isCodexPaidCreditsEnabled(provider, psd, model) && hasCodexPaidCredits(usage.paidCredits))
     reasons.push("paidCredits");

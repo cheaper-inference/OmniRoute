@@ -124,6 +124,19 @@ export interface EmbeddingHandlerOptions {
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
   requestedModel?: string | null;
   comboName?: string | null;
+  /**
+   * Also look up a stored combo whose name contains "/". Off by default: internal callers
+   * (Memory, Qdrant, the model test) configure a `provider/model` and must get that model.
+   */
+  slashedComboNames?: boolean;
+}
+
+/**
+ * The key of a self-hosted server is optional, and a stored one is still sent. A result with no
+ * connection (all expired) keeps requiring one, so it fails instead of going out without a key.
+ */
+function optionalKeyAuthType(provider: string, credentials: object): "none" | "apikey" {
+  return provider === "docker-model-runner" || "connectionId" in credentials ? "none" : "apikey";
 }
 
 export async function createEmbeddingResponse(
@@ -134,7 +147,10 @@ export async function createEmbeddingResponse(
   const requestedModel = options.requestedModel ?? modelStr;
   const startTime = Date.now();
 
-  if (!modelStr.includes("/") || modelStr.startsWith("combo/")) {
+  // A combo target that contains "/" is a `provider/model`: dispatch it as-is, so a combo
+  // named after its own target cannot call itself forever.
+  const runsSlashedCombo = options.slashedComboNames === true && !options.comboName;
+  if (runsSlashedCombo || !modelStr.includes("/") || modelStr.startsWith("combo/")) {
     try {
       let combo = await getComboByName(modelStr);
       if (
@@ -218,7 +234,9 @@ export async function createEmbeddingResponse(
         });
       }
     } catch (err) {
+      // The key policy may have admitted this name as a combo, so never dispatch it directly.
       log.error("EMBED", `Combo resolution failed for ${modelStr}: ${err}`);
+      return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
     }
   }
   let dynamicProviders: ReturnType<typeof buildDynamicEmbeddingProvider>[] = [];
@@ -355,7 +373,7 @@ export async function createEmbeddingResponse(
     providerConfig = {
       id: provider,
       baseUrl: baseUrl.endsWith("/embeddings") ? baseUrl : `${baseUrl}/embeddings`,
-      authType: provider === "docker-model-runner" ? "none" : "apikey",
+      authType: optionalKeyAuthType(provider, credentials),
       authHeader: "bearer",
       models: [],
       structuredInputProtocol: registryConfig?.structuredInputProtocol,

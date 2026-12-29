@@ -12,13 +12,13 @@
 | **ઇન્સ્ટોલ કરો ( VSX ખોલો)** | [ઓપન VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — સુસંગત ભાષા-મૉડલ પ્રદાતા અને ચેટ APIs ની જરૂર છે |
 | **સ્ત્રોત / મુદ્દાઓ**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                    |
 | **જરૂરી છે**                 | VS કોડ 1.104 + ( GitHub સાઇન-ઇન અથવા Copilot પ્લાન વિના તેનો ઉપયોગ કરવા માટે 1.122 + )                                |
-| **વર્તમાન પ્રકાશન**          | બંને સ્ટોર્સ પર OmniCopilot v1.5.3 (2026-11-29માં પ્રકાશિત)                                                           |
+| **વર્તમાન પ્રકાશન**          | બંને સ્ટોર્સ પર OmniCopilot v1.5.5 (2026-12-13માં પ્રકાશિત)                                                           |
 
 સ્ટોર સ્નેપશોટ ચાલુ** 2026-12-02 (13:25 UTC)** , વર્તમાન પ્રકાશન:** 54,469 માર્કેટપ્લેસ ઇન્સ્ટોલ કરે છે** અને** 23,856 ઓપન VSX ડાઉનલોડ્સ** . આ વિવિધ સ્ટોર મેટ્રિક્સ છે, સંયુક્ત વપરાશકર્તા ગણતરી નથી. સ્ત્રોતો: [માર્કેટપ્લેસ](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) અને [ઓપન VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 ઓપન VSX ઉપલબ્ધતા તે રજિસ્ટ્રીનો ઉપયોગ કરીને દરેક સંપાદક સાથે સુસંગતતા સ્થાપિત કરતી નથી. સંપાદકની ચેટ અને ભાષા-મોડેલ API સપોર્ટ તપાસો.
 
-> **VS કોડ 1.122 + માં BYOK ચેટ માટે કોઈ Copilot સબ્સ્ક્રિપ્શનની જરૂર નથી.** જ્યારે પ્રદાતા ગોઠવેલ હોય ત્યારે Microsoft GitHub સાઇન-ઇન વિના ચેટ, ટૂલ્સ અને MCP ને સપોર્ટ કરે છે. VS કોડ 1.104–1.121 પર એક્સ્ટેંશન હજુ પણ કામ કરે છે, પરંતુ VS કોડ માટે સાઇન-ઇન Copilot પ્લાનની જરૂર છે. ઇનલાઇન સૂચનો અને એમ્બેડિંગ-આધારિત સુવિધાઓ પ્રદાતા API બહાર રહે છે અને હજુ પણ Copilot જરૂર છે; Copilot Business/Enterprise એડમિન નીતિ દ્વારા તૃતીય-પક્ષ મોડલ પ્રદાતાઓને અક્ષમ કરી શકે છે; ફોર્ક મોડેલો ફક્ત ત્યારે જ બતાવે છે જો તે ચેટ-પ્રદાતા API લાગુ કરે. અપસ્ટ્રીમ પ્રદાતાના ઉપયોગ પર હજુ પણ શુલ્ક લાગી શકે છે. [VS કોડ 1.122 રિલીઝ નોટ્સ](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) અને [ભાષા-મોડેલ માર્ગદર્શિકા](https://code.visualstudio.com/docs/agent-customization/language-models) જુઓ.
+> **VS કોડ 1.122 + માં BYOK ચેટ માટે કોઈ Copilot સબ્સ્ક્રિપ્શનની જરૂર નથી.** જ્યારે પ્રદાતા ગોઠવેલ હોય ત્યારે Microsoft GitHub સાઇન-ઇન વિના ચેટ, ટૂલ્સ અને MCP ને સપોર્ટ કરે છે. VS કોડ 1.104–1.121 પર એક્સ્ટેંશન હજુ પણ કામ કરે છે, પરંતુ VS કોડ માટે સાઇન-ઇન Copilot પ્લાન જરૂરી છે. ઇનલાઇન સૂચનો અને એમ્બેડિંગ-આધારિત સુવિધાઓ પ્રદાતા API બહાર રહે છે અને હજુ પણ Copilot જરૂર છે; Copilot Business/Enterprise એડમિન નીતિ દ્વારા તૃતીય-પક્ષ મોડલ પ્રદાતાઓને અક્ષમ કરી શકે છે; ફોર્ક મોડેલો ફક્ત ત્યારે જ બતાવે છે જો તે ચેટ-પ્રદાતા API લાગુ કરે. અપસ્ટ્રીમ પ્રદાતાના ઉપયોગ પર હજુ પણ શુલ્ક લાગી શકે છે. [VS કોડ 1.122 રિલીઝ નોટ્સ](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) અને [ભાષા-મોડેલ માર્ગદર્શિકા](https://code.visualstudio.com/docs/agent-customization/language-models) જુઓ.
 
 ---
 

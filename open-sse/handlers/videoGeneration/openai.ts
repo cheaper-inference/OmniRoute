@@ -153,15 +153,18 @@ export async function handleOpenAIVideoGeneration({
         duration: Date.now() - startTime,
         ...(failureError ? { error: failureError } : {}),
       }),
-      saveRequestUsage({
-        provider,
-        model: String(bodyObj.model),
-        endpoint: "video",
-        status: String(failureStatus),
-        success: false,
-        latencyMs: Date.now() - startTime,
-        ...(failureError ? { errorCode: failureError.slice(0, 200) } : {}),
-      }),
+      saveRequestUsage(
+        {
+          provider,
+          model: String(bodyObj.model),
+          endpoint: "video",
+          status: String(failureStatus),
+          success: false,
+          latencyMs: Date.now() - startTime,
+          ...(failureError ? { errorCode: failureError.slice(0, 200) } : {}),
+        },
+        { deduplicate: false }
+      ),
     ]);
     return { success: false, status: fetchResult.status, error: fetchResult.error };
   }
@@ -179,14 +182,17 @@ export async function handleOpenAIVideoGeneration({
       model: String(bodyObj.model),
       duration: Date.now() - startTime,
     }),
-    saveRequestUsage({
-      provider,
-      model: String(bodyObj.model),
-      endpoint: "video",
-      status: String(fetchResult.status ?? 200),
-      success: true,
-      latencyMs: Date.now() - startTime,
-    }),
+    saveRequestUsage(
+      {
+        provider,
+        model: String(bodyObj.model),
+        endpoint: "video",
+        status: String(fetchResult.status ?? 200),
+        success: true,
+        latencyMs: Date.now() - startTime,
+      },
+      { deduplicate: false }
+    ),
   ]);
 
   return {

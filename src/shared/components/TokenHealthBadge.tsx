@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /**
  * TokenHealthBadge — Batch G
@@ -38,6 +38,7 @@ const STATUS_MAP = {
 
 export default function TokenHealthBadge() {
   const t = useTranslations("stats");
+  const locale = useLocale();
   const [health, setHealth] = useState(null);
   const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -187,7 +188,7 @@ export default function TokenHealthBadge() {
             <div className="flex justify-between mt-1 pt-1 border-t border-border">
               <dt className="text-text-muted">{t("lastCheck")}</dt>
               <dd className="text-text-muted">
-                {new Date(health.lastCheckAt).toLocaleTimeString()}
+                {new Date(health.lastCheckAt).toLocaleTimeString(locale)}
               </dd>
             </div>
           )}

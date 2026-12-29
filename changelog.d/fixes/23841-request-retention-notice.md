@@ -1,1 +1,0 @@
-- **fix(dashboard):** the Requests page says how many days requests are kept, read from the retention in force, and that usage and cost totals on other pages can include older ones

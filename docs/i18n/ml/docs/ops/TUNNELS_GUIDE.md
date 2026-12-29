@@ -125,51 +125,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK** ഉപയോഗിക്കുന്നു (അതേ പ്രോസസ്സിനുള്ളിൽ, CLI
-ഉപപ്രോസസ്സ് ഇല്ലാതെ). മുൻകൂട്ടി ബിൽഡ് ചെയ്ത ബൈനറികളില്ലാത്ത പ്ലാറ്റ്ഫോമുകളിൽ
-ആപ്പ് ബൂട്ട് ചെയ്യുമ്പോൾ തകരാതിരിക്കാൻ, ആദ്യമായി ആരംഭിക്കുമ്പോൾ മാത്രമാണ് നേറ്റീവ് മൊഡ്യൂൾ ഇംപോർട്ട് ചെയ്യുന്നത്.
+`src/lib/ngrokTunnel.ts` ഉപയോഗിക്കുന്നു**`@ngrok/ngrok` SDK** (പ്രക്രിയയിലുണ്ട്, CLI ഉപപ്രോസസ് ഇല്ല). നേറ്റീവ് മൊഡ്യൂൾ ആദ്യ ആരംഭത്തിൽ അലസമായി ഇറക്കുമതി ചെയ്യുന്നതിനാൽ പ്രീ-ബിൽറ്റ് ബൈനറികളില്ലാത്ത പ്ലാറ്റ്ഫോമുകൾ ബൂട്ടിൽ ആപ്പ് തകർക്കില്ല.
 
 ### മുൻവ്യവസ്ഥകൾ
 
-1. <https://ngrok.com>-ൽ സൈൻ അപ്പ് ചെയ്യുക.
-2. ngrok ഡാഷ്ബോർഡിൽ നിന്ന് നിങ്ങളുടെ authtoken പകർത്തുക.
-3. ഇനിപ്പറയുന്ന ഏതെങ്കിലും മാർഗത്തിലൂടെ അത് നൽകുക:
+1. <https://ngrok.com> ൽ സൈൻ അപ്പ് ചെയ്യുക.
+2. ngrok ഡാഷ്ബോർഡിൽ നിന്ന് നിങ്ങളുടെ ഓത്ത്ടോക്കൺ പകർത്തുക.
+3. ഒന്നുകിൽ ഇത് നൽകുക:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, അല്ലെങ്കിൽ
-   - ഡാഷ്ബോർഡ്: **Settings → Tunnels → ngrok**, അല്ലെങ്കിൽ
-   - REST ബോഡി (ഒറ്റത്തവണ): `{"action":"enable","authToken":"<token>"}`.
+   - ഡാഷ്ബോർഡ്:** ക്രമീകരണങ്ങൾ → ടണലുകൾ → ngrok** , അല്ലെങ്കിൽ
+   - REST ബോഡി (വൺ-ഷോട്ട്): `{"action":"enable","authToken":"<token>"}`, ഈ മെഷീനിൽ നിന്നോ അതിൻ്റെ പ്രാദേശിക നെറ്റ്വർക്കിൽ നിന്നോ മാത്രം സ്വീകരിക്കുന്നു (ലൂപ്പ്ബാക്ക് അല്ലെങ്കിൽ സ്വകാര്യ LAN, ഒരിക്കലും റിവേഴ്സ് പ്രോക്സി വഴിയല്ല). ഒരു റിമോട്ട് ഡാഷ്ബോർഡ് സെർവറിൻ്റെ `NGROK_AUTHTOKEN` ഉപയോഗിച്ച് ടണൽ പ്രവർത്തനക്ഷമമാക്കുന്നു.
 
-ഇവയിലൊന്നും കോൺഫിഗർ ചെയ്തിട്ടില്ലെങ്കിൽ, സ്റ്റാറ്റസ് `phase: "needs_auth"` മടക്കിനൽകും.
+രണ്ടും കോൺഫിഗർ ചെയ്തിട്ടില്ലെങ്കിൽ, സ്റ്റാറ്റസ് `phase: "needs_auth"` നൽകുന്നു.
 
 ### REST വഴി പ്രവർത്തനക്ഷമമാക്കുക / പ്രവർത്തനരഹിതമാക്കുക
 
 ```bash
-# പ്രവർത്തനക്ഷമമാക്കുക (env-ൽ നിന്നുള്ള NGROK_AUTHTOKEN ഉപയോഗിക്കുന്നു)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ഇൻലൈൻ ടോക്കൺ ഉപയോഗിച്ച് പ്രവർത്തനക്ഷമമാക്കുക
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# സ്റ്റാറ്റസ്
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# പ്രവർത്തനരഹിതമാക്കുക
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-പ്രതികരണത്തിൽ അനുവദിച്ച `publicUrl` ഉൾപ്പെടുന്നു (ഉദാ.
-`https://abcd-1234.ngrok-free.app`). ഇഷ്ടാനുസൃത ഡൊമെയ്നുകൾ, റീജിയനുകൾ, പോളിസി നിയമങ്ങൾ
-എന്നിവ ngrok ഡാഷ്ബോർഡിൽ കോൺഫിഗർ ചെയ്യണം — OmniRoute പ്രാദേശിക ടാർഗറ്റ് URL
-SDK-യിലേക്ക് ഫോർവേഡ് ചെയ്യുക മാത്രമാണ് ചെയ്യുന്നത്.
+പ്രതികരണത്തിൽ നിയുക്ത `publicUrl` ഉൾപ്പെടുന്നു (ഉദാ `https://abcd-1234.ngrok-free.app`). ഇഷ്ടാനുസൃത ഡൊമെയ്നുകളും പ്രദേശങ്ങളും നയ നിയമങ്ങളും ngrok ഡാഷ്ബോർഡിൽ കോൺഫിഗർ ചെയ്യണം — OmniRoute തന്നെ പ്രാദേശിക ടാർഗെറ്റ് URL SDK ലേക്ക് കൈമാറുന്നു.
 
 ## 3. Tailscale Funnel
 
@@ -230,24 +225,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ---------------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` ബൈനറി പാത്ത് ഓവർറൈഡ് ചെയ്യുക |
 
-## എൻഡ്പോയിന്റ് സംഗ്രഹം
+## എൻഡ്പോയിൻ്റ് സംഗ്രഹം
 
-| എൻഡ്പോയിന്റ്                          | രീതി   | ബോഡി                                | പ്രാമാണീകരണം |
+| അവസാന പോയിൻ്റ്                        | രീതി   | ശരീരം                               | ഓത്ത്        |
 | ------------------------------------- | ------ | ----------------------------------- | ------------ |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management   |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management   |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management   |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management   |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management   |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management   |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management   |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management   |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management   |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management   |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management   |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | മാനേജ്മെൻ്റ് |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | മാനേജ്മെൻ്റ് |
 
-കേന്ദ്രീകൃതമായ `/api/settings/tunnels` എൻഡ്പോയിന്റ് ഇല്ല — ഓരോ ബാക്ക്എൻഡും
-സ്വതന്ത്രമാണ്.
+സെൻട്രൽ `/api/settings/tunnels` എൻഡ്പോയിൻ്റ് — ഇല്ല ഓരോ ബാക്കെൻഡും സ്വതന്ത്രമാണ്.
+
+ngrok `POST` ശരീരത്തിൽ ഒരു `authToken` സ്വീകരിക്കുന്നത് ലൂപ്പ്ബാക്കിൽ നിന്നോ സ്വകാര്യ LAN നിന്നോ മാത്രമാണ്; ഒരു റിമോട്ട് കോളർക്ക് `403` ലഭിക്കുകയും സെർവറിൻ്റെ `NGROK_AUTHTOKEN` ഉപയോഗിച്ച് ടണൽ പ്രവർത്തനക്ഷമമാക്കുകയും ചെയ്യുന്നു.
 
 ## OAuth കോൾബാക്ക് പരിഗണനകൾ
 
@@ -287,38 +283,29 @@ Tunnels-ൽ ഓരോ പുനരാരംഭത്തിനുശേഷവു�
 പോൾ ചെയ്യുക. ഒരേസമയം ഒന്നിലധികം ബാക്ക്എൻഡുകൾ പ്രവർത്തിപ്പിക്കാൻ അനുമതിയുണ്ട്;
 OmniRoute ഓരോന്നിനെയും സ്വതന്ത്രമായി ട്രാക്ക് ചെയ്യും.
 
-## പ്രശ്നപരിഹാരം
+## ട്രബിൾഷൂട്ടിംഗ്
 
-### "cloudflared ബൈനറി കണ്ടെത്തിയില്ല"
+### "ക്ലൗഡ്ഫ്ലേർഡ് ബൈനറി കണ്ടെത്തിയില്ല"
 
-ആദ്യ ഉപയോഗത്തിൽ സ്വയമേവ ഇൻസ്റ്റാൾ ചെയ്യാൻ OmniRoute ശ്രമിക്കുന്നു. ഇൻസ്റ്റാളേഷൻ
-തടയപ്പെട്ടാൽ (നിയന്ത്രിത നെറ്റ്വർക്ക്, GitHub ആക്സസ് ഇല്ല), `cloudflared`
-<https://github.com/cloudflare/cloudflared/releases> എന്നതിൽനിന്ന് മാനുവലായി
-ഡൗൺലോഡ് ചെയ്ത് `CLOUDFLARED_BIN=/path/to/cloudflared` സജ്ജമാക്കുക.
+ആദ്യ ഉപയോഗത്തിൽ തന്നെOmniRoute ഓട്ടോ-ഇൻസ്റ്റാൾ ചെയ്യാൻ ശ്രമിക്കുന്നു. ഇൻസ്റ്റാളേഷൻ തടഞ്ഞിട്ടുണ്ടെങ്കിൽ (നിയന്ത്രിത നെറ്റ്വർക്ക്, GitHub ആക്സസ് ഇല്ല), `cloudflared` സ്വമേധയാ ഡൗൺലോഡ് ചെയ്യുക
+<https://github.com/cloudflare/cloudflared/releases>, സെറ്റ്
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken ആവശ്യമാണ്"
+### "ngrok: ആധികാരികത ആവശ്യമാണ്"
 
-`phase: "needs_auth"` എന്നത് authtoken കണ്ടെത്തിയില്ല എന്നാണ് അർത്ഥമാക്കുന്നത്.
-`.env`-ൽ `NGROK_AUTHTOKEN` സജ്ജമാക്കുക, ഡാഷ്ബോർഡ് വഴി അത് കോൺഫിഗർ ചെയ്യുക,
-അല്ലെങ്കിൽ enable POST ബോഡിയിൽ `authToken` നൽകുക.
+`phase: "needs_auth"` എന്നാൽ ആധികാരികത കണ്ടെത്തിയില്ല എന്നാണ് അർത്ഥമാക്കുന്നത്. `.env` ൽ `NGROK_AUTHTOKEN` സജ്ജമാക്കുക, ഡാഷ്ബോർഡ് വഴി കോൺഫിഗർ ചെയ്യുക, അല്ലെങ്കിൽ, ഈ മെഷീനിൽ നിന്നോ അതിൻ്റെ ലോക്കൽ നെറ്റ്വർക്കിൽ നിന്നോ, POST ബോഡി പ്രാപ്തമാക്കുന്നതിൽ `authToken` പാസ്സാക്കുക.
 
-### "tailscale: funnel പ്രവർത്തനക്ഷമമാക്കിയിട്ടില്ല"
+### "ടെയിൽസ്കെയിൽ: ഫണൽ പ്രവർത്തനക്ഷമമാക്കിയിട്ടില്ല"
 
-enable പ്രതികരണത്തിൽ `funnelNotEnabled: true` ഉൾപ്പെടുമ്പോൾ, നിങ്ങളുടെ tailnet-ൽ
-Funnel പ്രവർത്തനരഹിതമാണ്. തിരികെ ലഭിച്ച `enableUrl` (അല്ലെങ്കിൽ അഡ്മിൻ
-കൺസോളിലെ ഫീച്ചർ പേജ്) തുറന്ന് Funnel ഓൺ ചെയ്യുക.
+പ്രവർത്തനക്ഷമമാക്കുന്ന പ്രതികരണത്തിൽ `funnelNotEnabled: true` ഉൾപ്പെടുമ്പോൾ, നിങ്ങളുടെ ടെയിൽനെറ്റിനായി ഫണൽ പ്രവർത്തനരഹിതമാകും. തിരികെ ലഭിച്ച `enableUrl` (അല്ലെങ്കിൽ അഡ്മിൻ കൺസോൾ ഫീച്ചർ പേജ്) തുറന്ന് ഫണൽ ഓണാക്കുക.
 
-### ടണൽ URL-ലെ മാറ്റങ്ങൾ OAuth തകരാറിലാക്കുന്നു
+### ടണൽ URL മാറ്റങ്ങൾ ബ്രേക്ക് OAuth
 
-റിസർവ് ചെയ്ത ഡൊമെയ്നുള്ള ngrok അല്ലെങ്കിൽ Tailscale Funnel ഉപയോഗിക്കുക (രണ്ടും
-ഓരോ നോഡിലും സ്ഥിരതയുള്ളവയാണ്). Cloudflare Quick Tunnels രൂപകൽപ്പനപ്രകാരം
-താൽക്കാലികമാണ്; ദീർഘകാല OAuth കോൾബാക്കുകൾക്ക് അവ ശുപാർശ ചെയ്യുന്നില്ല.
+ഒരു റിസർവ്ഡ് ഡൊമെയ്ൻ അല്ലെങ്കിൽ Tailscale ഫണൽ (രണ്ടും സ്ഥിരതയുള്ള ഓരോ നോഡും) ഉപയോഗിച്ച് ngrok ഉപയോഗിക്കുക. Cloudflare ദ്രുത തുരങ്കങ്ങൾ രൂപകല്പന പ്രകാരം എഫെമെറൽ ആണ്, ദീർഘകാല OAuth കോൾബാക്കുകൾക്ക് ശുപാർശ ചെയ്യുന്നില്ല.
 
-### Tailscale-ന് Linux/macOS-ൽ അനുമതി നിഷേധിച്ചു
+### Tailscale യ്ക്കുള്ള Linux/macOS യുടെ അനുമതി നിരസിച്ചു
 
-`tailscaled`-ന് root ആവശ്യമാണ്. പ്രസക്തമായ POST എൻഡ്പോയിന്റിന്
-`sudoPassword` നൽകുക, അല്ലെങ്കിൽ ഡീമൺ സ്വയം പ്രവർത്തിപ്പിക്കുക
-(`sudo systemctl start tailscaled`).
+`tailscaled` റൂട്ട് ആവശ്യമാണ്. പ്രസക്തമായ POST എൻഡ് പോയിൻ്റിലേക്ക് `sudoPassword` നൽകുക, അല്ലെങ്കിൽ ഡെമൺ സ്വയം പ്രവർത്തിപ്പിക്കുക (`sudo systemctl start tailscaled`).
 
 ## ഇതും കാണുക
 

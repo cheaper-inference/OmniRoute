@@ -1,1 +1,0 @@
-- **fix(dashboard):** the Endpoints page counts only the web search providers that can answer (set up, or usable with no setup) and adds them to the total in the header; the Web Search card used to show the whole catalog, 37 on every instance, while the header left it out

@@ -1,1 +1,0 @@
-- **Routing preview** now ranks valid candidate lists and returns an empty selection when every candidate is ineligible. ([#23240](https://github.com/cheaper-inference/OmniRoute/pull/23240)) — thanks @backryun

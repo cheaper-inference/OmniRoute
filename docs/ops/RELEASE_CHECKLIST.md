@@ -315,6 +315,7 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
   - Opens GitHub Release with changelog body
   - Attaches Electron installers (if built)
 - [ ] Or manually:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
