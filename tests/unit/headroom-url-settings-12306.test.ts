@@ -17,6 +17,7 @@ process.env.DATA_DIR = testDataDir;
 const { updateSettingsSchema } = await import("../../src/shared/validation/settingsSchemas.ts");
 const coreDb = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
+const stopHeadroomRoute = await import("../../src/app/api/headroom/stop/route.ts");
 
 after(() => {
   coreDb.resetDbInstance();
@@ -96,6 +97,12 @@ test("updateSettings round-trips an empty headroomUrl without dropping the key",
   await settingsDb.updateSettings(updateSettingsSchema.parse({ headroomUrl: "" }));
   const stored = await settingsDb.getSettings();
   assert.equal(stored.headroomUrl, "");
+});
+
+test("Headroom stop rejects a configured external proxy", async () => {
+  await settingsDb.updateSettings({ headroomUrl: "http://headroom.internal:9090" });
+  const response = await stopHeadroomRoute.POST();
+  assert.equal(response.status, 400);
 });
 
 test("advanced settings page mounts the Headroom proxy card", async () => {

@@ -314,3 +314,125 @@ describe("accountSemaphore", async () => {
     assert.ok(stats.blockedUntil !== null, "blockedUntil should be set");
   });
 });
+
+describe("accountSemaphore head-of-line blocking", () => {
+  // The requirement shape executeProviderRequest builds per attempt: a shared
+  // global gate plus a per-account gate.
+  const requirements = (account: string, accountCap: number) => [
+    { key: "global", maxConcurrency: 10 },
+    { key: `account:${account}`, maxConcurrency: accountCap },
+  ];
+
+  it("a waiter on a full account does not hold up requests for other accounts", async () => {
+    const releaseBusy = await acquireMany(requirements("codex:busy", 1));
+    const busyWaiter = acquireMany(requirements("codex:busy", 1), { timeoutMs: 500 });
+
+    let admitted = false;
+    const other = acquireMany(requirements("claude:idle", 5), { timeoutMs: 500 }).then(
+      (release) => {
+        admitted = true;
+        return release;
+      }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    assert.equal(admitted, true, "global has 9 free slots and claude:idle is empty");
+    assert.equal(getStats()["account:codex:busy"]?.queued, 1);
+
+    (await other)();
+    releaseBusy();
+    (await busyWaiter)();
+  });
+
+  it("a queued request runs once its own gate frees, even behind a stuck waiter", async () => {
+    const releaseBusy = await acquireMany(requirements("codex:busy", 1));
+    const busyWaiter = acquireMany(requirements("codex:busy", 1), { timeoutMs: 500 });
+    const releaseIdle = await acquireMany(requirements("claude:idle", 1));
+
+    let admitted = false;
+    const other = acquireMany(requirements("claude:idle", 1), { timeoutMs: 500 }).then(
+      (release) => {
+        admitted = true;
+        return release;
+      }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(admitted, false);
+
+    releaseIdle();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(admitted, true, "codex:busy's waiter is still first in the global queue");
+
+    (await other)();
+    releaseBusy();
+    (await busyWaiter)();
+  });
+
+  it("failFast is not refused just because another account has a waiter", async () => {
+    const releaseBusy = await acquireMany(requirements("codex:busy", 1));
+    const busyWaiter = acquireMany(requirements("codex:busy", 1), { timeoutMs: 500 });
+
+    const release = await acquireMany(requirements("claude:idle", 1), { failFast: true });
+    release();
+    releaseBusy();
+    (await busyWaiter)();
+  });
+
+  it("a new request does not take the slot an older waiter can now use", async () => {
+    markBlocked("account:x:blocked", 20);
+    const order: string[] = [];
+    const older = acquireMany(
+      [
+        { key: "global", maxConcurrency: 1 },
+        { key: "account:x:blocked", maxConcurrency: 1 },
+      ],
+      { timeoutMs: 500 }
+    ).then((release) => {
+      order.push("older");
+      return release;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    // The block has expired, but nothing has drained the queue yet.
+    const newer = acquireMany(
+      [
+        { key: "global", maxConcurrency: 1 },
+        { key: "account:y:idle", maxConcurrency: 1 },
+      ],
+      { timeoutMs: 500 }
+    ).then((release) => {
+      order.push("newer");
+      return release;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(order, ["older"]);
+
+    (await older)();
+    (await newer)();
+  });
+
+  it("an earlier waiter that can run still goes before a later one on a shared gate", async () => {
+    const holders = [];
+    for (let i = 0; i < 10; i++)
+      holders.push(await acquireMany([{ key: "global", maxConcurrency: 10 }]));
+    const order: string[] = [];
+    const first = acquireMany(requirements("a:one", 1), { timeoutMs: 500 }).then((release) => {
+      order.push("first");
+      return release;
+    });
+    const second = acquireMany(requirements("b:two", 1), { timeoutMs: 500 }).then((release) => {
+      order.push("second");
+      return release;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(order, []);
+
+    holders.pop()!();
+    const releaseFirst = await first;
+    assert.deepEqual(order, ["first"]);
+
+    holders.pop()!();
+    (await second)();
+    releaseFirst();
+    for (const release of holders) release();
+  });
+});

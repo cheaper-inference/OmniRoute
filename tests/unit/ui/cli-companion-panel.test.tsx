@@ -70,7 +70,10 @@ describe("CLI companion copy-only flow", () => {
     const view = render(
       <CliCompanionPanel targets={targets} statuses={status} loading error={false} />
     );
-    expect(screen.getAllByText("Loading...")).toHaveLength(3);
+    expect(screen.queryAllByText("Loading...")).toHaveLength(0);
+    expect(
+      view.container.querySelectorAll('dl[aria-busy="true"] dd [data-slot="skeleton"]')
+    ).toHaveLength(3);
     view.rerender(
       <CliCompanionPanel targets={targets} statuses={status} loading={false} error={false} />
     );

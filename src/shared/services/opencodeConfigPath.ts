@@ -9,6 +9,9 @@ export const resolveOpencodeConfigDir = (
   env: NodeJS.ProcessEnv = process.env,
   homeDir = os.homedir()
 ): string => {
+  // OpenCode reads OPENCODE_CONFIG_DIR as the config directory itself, ahead of XDG.
+  const explicitDir = String(env.OPENCODE_CONFIG_DIR || "").trim();
+  if (explicitDir) return explicitDir;
   const xdgConfigHome = String(env.XDG_CONFIG_HOME || "").trim();
   return path.join(xdgConfigHome || path.join(homeDir, ".config"), "opencode");
 };

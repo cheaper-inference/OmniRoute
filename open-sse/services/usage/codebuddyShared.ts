@@ -1,3 +1,10 @@
+import {
+  getCodeBuddyApiKey,
+  type CodeBuddyGateway,
+} from "../../executors/codebuddy/credentials.ts";
+import { probeCodeBuddyApiKey } from "./codebuddyConfig.ts";
+import { parseResetTime as parseQuotaResetTime } from "./quota.ts";
+
 export interface TencentAccount {
   PackageName?: string;
   SubProductName?: string;
@@ -15,24 +22,10 @@ export interface TencentAccount {
 }
 
 export function parseResetTime(value: unknown): string | null {
-  if (!value) return null;
   try {
+    // Explicit dates are valid even at or before the epoch in CodeBuddy.
     if (value instanceof Date) return value.toISOString();
-    if (typeof value === "number") {
-      const ts = value < 1e12 ? value * 1000 : value;
-      const d = new Date(ts);
-      return d.getTime() > 0 ? d.toISOString() : null;
-    }
-    if (typeof value === "string") {
-      if (/^\d+$/.test(value)) {
-        const n = Number(value);
-        const d = new Date(n < 1e12 ? n * 1000 : n);
-        return d.getTime() > 0 ? d.toISOString() : null;
-      }
-      const d = new Date(value);
-      return Number.isNaN(d.getTime()) || d.getTime() <= 0 ? null : d.toISOString();
-    }
-    return null;
+    return parseQuotaResetTime(value);
   } catch {
     return null;
   }
@@ -91,7 +84,25 @@ export interface CodeBuddyUsageResult {
   message?: string;
 }
 
+async function fetchCodeBuddyKeyUsage(
+  provider: CodeBuddyGateway,
+  key: string
+): Promise<CodeBuddyUsageResult> {
+  try {
+    const result = await probeCodeBuddyApiKey(provider, key);
+    if (!result.valid) return { message: result.error ?? undefined };
+    return {
+      plan: "API Key",
+      quotas: {},
+      message: "WorkBuddy API key active. The gateway does not report credit balance for API keys.",
+    };
+  } catch {
+    return { message: "Failed to verify the WorkBuddy API key." };
+  }
+}
+
 export interface CodeBuddyQuotaOptions {
+  provider: CodeBuddyGateway;
   url: string;
   userAgent: string;
   ideType: string;
@@ -103,6 +114,9 @@ export async function fetchCodeBuddyQuotaFromEndpoint(
   apiKey: string | undefined,
   options: CodeBuddyQuotaOptions
 ): Promise<CodeBuddyUsageResult> {
+  const key = accessToken ? null : getCodeBuddyApiKey(apiKey);
+  if (key) return fetchCodeBuddyKeyUsage(options.provider, key);
+
   const token = accessToken || apiKey;
   const { url, userAgent, ideType, label } = options;
   if (!token) {

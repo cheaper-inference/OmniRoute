@@ -8,11 +8,12 @@
 import fs from "node:fs";
 import { promises as fsAsync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+
 import { execFileSync } from "node:child_process";
 import * as yaml from "js-yaml";
 import { eslintMeasurementCounts } from "./eslint-measurement.mjs";
 import { lookupMessagePath } from "../i18n/message-lookup.mjs";
+import { realpathSync } from "node:fs";
 import { metricSelected, parseMetricFilter } from "./lib/metric-filter.mjs";
 
 const cwd = process.cwd();
@@ -21,7 +22,7 @@ const out = {};
 // 1) ESLint: contagem de warnings/errors NOVOS além do baseline congelado.
 // Pacote 4 (plano mestre testes+CI, 2026-07-04): a dívida pré-existente vive em
 // config/quality/eslint-suppressions.json (ESLint bulk suppressions nativo) e é
-// bloqueada no PR que a introduziria (job lint-guard + lint-staged). A métrica do
+// bloqueada no PR que a introduziria (job Lint do ci.yml + lint-staged). A métrica do
 // ratchet passa a medir a dívida LÍQUIDA nova — em regime, ~0 — em vez do estoque
 // bruto (que driftava +41/+88 por ciclo e era rebaselinado às cegas na release).
 // O aperto do estoque acontece via --prune-suppressions na release.
@@ -270,7 +271,8 @@ async function i18nUiCoverage() {
 // Only run the collection pipeline when this file is executed directly.
 // When imported (e.g. in tests), only the exported pure functions are available
 // without triggering the expensive ESLint + i18n filesystem walks.
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   // --only <prefix> / --except <prefix> (lib/metric-filter.mjs): a collector runs only when the
   // filter keeps one of the metrics it emits. The Coverage job of ci.yml collects
   // `--only coverage.`, so it needs neither an ESLint walk nor the lint job's report.
@@ -299,4 +301,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
     JSON.stringify(out, null, 2) + "\n"
   );
   console.log("[collect-metrics]", JSON.stringify(out));
+}
 }

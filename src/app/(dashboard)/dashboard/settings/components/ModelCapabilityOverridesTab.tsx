@@ -6,6 +6,7 @@ import { EmptyState } from "@omniroute/ui-kit/empty-state";
 import { Badge, Card, Button, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import Notice from "@/shared/components/Notice";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import {
   filterModelOverrideTargets,
   toModelOverrideTargets,
@@ -36,17 +37,27 @@ function statusVariant(tone: StatusTone) {
   return "info";
 }
 
+function useTimedStatusMessage() {
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
+  const { schedule } = useResetTimeout();
+
+  const showStatus = useCallback(
+    (tone: StatusTone, message: string) => {
+      setStatusMessage({ tone, message });
+      schedule(() => setStatusMessage(null), 4000);
+    },
+    [schedule]
+  );
+
+  return { statusMessage, showStatus };
+}
+
 function useModelCapabilityOverridesData() {
   const t = useTranslations("settings");
   const [catalog, setCatalog] = useState<Record<string, PricingCatalogProvider>>({});
   const [overrides, setOverrides] = useState<ModelCapabilityOverride[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
-
-  const showStatus = useCallback((tone: StatusTone, message: string) => {
-    setStatusMessage({ tone, message });
-    window.setTimeout(() => setStatusMessage(null), 4000);
-  }, []);
+  const { statusMessage, showStatus } = useTimedStatusMessage();
 
   const saveOverride = useCallback(
     async (target: string, key: ModelOverrideKey, value: number | string) => {

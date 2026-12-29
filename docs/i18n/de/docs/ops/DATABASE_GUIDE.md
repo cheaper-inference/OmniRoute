@@ -230,15 +230,15 @@ Bei Pull-Request- und Merge-Queue-Läufen vergleicht `npm run check:migration-nu
 
 `--base-latest-tag` vergleicht mit dem neuesten Release-Tag (`vX.Y.Z` in halber Reihenfolge; Suffix-Tags wie Nightlies zählen nicht), das sich in der Geschichte von `HEAD` befindet, mit den gleichen Regeln wie `--base`. Release-Green (`scripts/quality/validate-release-green.mjs`) führt das Gate auf diese Weise aus, da Push- und geplante Ausführungen keine Pull-Request-Basis haben und eine Zusammenführung ohne einen neuen CI -Lauf erfolgen kann. Ohne Release-Tag im Verlauf schlägt das Gate fehl; Führen Sie `git fetch --tags` aus (in CI bringt `actions/checkout` mit `fetch-depth: 0` die Tags).
 
-| Änderung am Pull-Request                                                                                                                      | Ergebnis                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Eine auf der Basis vorhandene Datei wird mit einem `RENAMED_MIGRATION_COMPATIBILITY` Eintrag umbenannt                                        | **Warnung** wenn der Inhalt identisch ist und die Kommutierungsprüfung unabhängig vom neuen Zeitstempel ausgeführt wird; Es schlägt fehl, wenn die neue Position das endgültige Schema ändert (die Umbenennung rückgängig machen oder einen anderen neuen Zeitstempel auswählen, in den es wechselt) oder wenn der Läufer die umbenannte Datei erneut auf eine aktualisierte Datenbank anwenden würde.** Scheitert** wenn sich der Inhalt geändert hat. |
-| Eine auf der Basis vorhandene Datei wird unter Beibehaltung ihres Zeitstempels umbenannt (nur die Beschreibung ändert sich).                  | **Scheitert** , mit oder ohne Eintrag: Der Läufer würde es erneut anwenden (mit dem Eintrag) oder es nach Version überspringen (ohne einen). Verwenden Sie einen anderen Zeitstempel und einen Kompatibilitätseintrag oder behalten Sie den Namen bei.                                                                                                                                                                                                  |
-| Eine auf der Basis vorhandene Datei wird gelöscht oder ohne Eintrag umbenannt                                                                 | **Scheitert** , unabhängig davon, ob sich die Datei in einem Release-Tag befindet oder nicht. Um dies rückgängig zu machen, stellen Sie die Datei mit `git checkout <base> -- src/lib/db/migrations/<file>` wieder her; Um das Schema zurückzusetzen, fügen Sie eine neue Migration mit `DROP ... IF EXISTS` hinzu.                                                                                                                                     |
-| Eine auf der Basis vorhandene Datei hat einen anderen Inhalt                                                                                  | **Warnung** (eine `::warning` -Anmerkung in GitHub Aktionen) und die Kommutierungsprüfung wird ausgeführt. Es schlägt fehl, wenn die Bearbeitung das endgültige Schema ändert, da aktualisierte Datenbanken die bearbeitete Datei nicht erneut anwenden: Fügen Sie die Änderung in eine neue Migration ein. Eine harmlose Bearbeitung (ein Kommentar, `IF NOT EXISTS`) warnt nur.                                                                       |
-| Eine zeitgestempelte Datei wird mit einem Zeitstempel hinzugefügt, der nicht neuer als der neueste der Basis ist                              | Führt die unten beschriebene Kommutierungsprüfung durch.                                                                                                                                                                                                                                                                                                                                                                                                |
-| Eine `NNN_` Datei im alten Format wird mit einer Nummer unterhalb der neuesten Datei im alten Format der Basis hinzugefügt                    | **Scheitert** , auch wenn `KNOWN_GAPS` im selben Pull-Request bearbeitet wird: Die alte Serie ist eingefroren, erstellen Sie die Migration mit `npm run db:new-migration`. Dateien im alten Format über dem neuesten der Basis (eine `release/v*` zu `main` Pull-Anfrage) werden akzeptiert.                                                                                                                                                            |
-| Eine nicht in der Reihenfolge befindliche, bearbeitete oder umbenannte Datei enthält `INSERT`, `UPDATE`, `DELETE` oder `REPLACE` -Anweisungen | **Warnung** : Die Kommutierungsprüfung vergleicht keine Daten. Überprüfen Sie daher, ob die Reihenfolge, in der aktualisierte und neue Datenbanken sie anwenden, das Ergebnis ändert.                                                                                                                                                                                                                                                                   |
+| Änderung am Pull-Request                                                                                                                      | Ergebnis                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eine auf der Basis vorhandene Datei wird mit einem `RENAMED_MIGRATION_COMPATIBILITY` Eintrag umbenannt                                        | **Warnung** wenn der Inhalt identisch ist und die Kommutierungsprüfung unabhängig vom neuen Zeitstempel ausgeführt wird; Es schlägt fehl, wenn die neue Position das endgültige Schema ändert (machen Sie die Umbenennung rückgängig oder wählen Sie einen anderen neuen Zeitstempel aus, in den es wechselt) oder wenn der Läufer die umbenannte Datei erneut auf eine aktualisierte Datenbank anwenden würde.** Scheitert** wenn sich der Inhalt geändert hat. |
+| Eine auf der Basis vorhandene Datei wird unter Beibehaltung ihres Zeitstempels umbenannt (nur die Beschreibung ändert sich).                  | **Scheitert** , mit oder ohne Eintrag: Der Läufer würde es erneut anwenden (mit dem Eintrag) oder es nach Version überspringen (ohne einen). Verwenden Sie einen anderen Zeitstempel und einen Kompatibilitätseintrag oder behalten Sie den Namen bei.                                                                                                                                                                                                           |
+| Eine auf der Basis vorhandene Datei wird gelöscht oder ohne Eintrag umbenannt                                                                 | **Scheitert** , unabhängig davon, ob sich die Datei in einem Release-Tag befindet oder nicht. Um dies rückgängig zu machen, stellen Sie die Datei mit `git checkout <base> -- src/lib/db/migrations/<file>` wieder her. Um das Schema zurückzusetzen, fügen Sie eine neue Migration mit `DROP ... IF EXISTS` hinzu.                                                                                                                                              |
+| Eine auf der Basis vorhandene Datei hat einen anderen Inhalt                                                                                  | **Warnung** (eine `::warning` -Anmerkung in GitHub Aktionen) und die Kommutierungsprüfung wird ausgeführt. Es schlägt fehl, wenn die Bearbeitung das endgültige Schema ändert, da aktualisierte Datenbanken die bearbeitete Datei nicht erneut anwenden: Fügen Sie die Änderung in eine neue Migration ein. Eine harmlose Bearbeitung (ein Kommentar, `IF NOT EXISTS`) warnt nur.                                                                                |
+| Eine zeitgestempelte Datei wird mit einem Zeitstempel hinzugefügt, der nicht neuer als der neueste der Basis ist                              | Führt die unten beschriebene Kommutierungsprüfung durch.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Eine `NNN_` Datei im alten Format wird mit einer Nummer unterhalb der neuesten Datei im alten Format der Basis hinzugefügt                    | **Scheitert** , auch wenn `KNOWN_GAPS` im selben Pull-Request bearbeitet wird: Die alte Serie ist eingefroren, erstellen Sie die Migration mit `npm run db:new-migration`. Dateien im alten Format über dem neuesten der Basis (eine `release/v*` zu `main` Pull-Anfrage) werden akzeptiert.                                                                                                                                                                     |
+| Eine nicht in der Reihenfolge befindliche, bearbeitete oder umbenannte Datei enthält `INSERT`, `UPDATE`, `DELETE` oder `REPLACE` -Anweisungen | **Warnung** : Die Kommutierungsprüfung vergleicht keine Daten. Überprüfen Sie daher, ob die Reihenfolge, in der aktualisierte und neue Datenbanken sie anwenden, das Ergebnis ändert.                                                                                                                                                                                                                                                                            |
 
 Ein Durchlauf der Kommutierungsprüfung umfasst die außer Betrieb befindlichen, die bearbeiteten und die umbenannten Dateien zusammen.
 
@@ -307,7 +307,7 @@ Verwenden Sie die Klauseln `IF NOT EXISTS`, `IF EXISTS` und `OR IGNORE` / `OR RE
 1. **Erstellen Sie die Datei mit dem Generator** : `npm run db:new-migration -- <description>` (zum Beispiel `npm run db:new-migration -- add combo priority`). Es schreibt `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` mit der aktuellen UTC Zeit und einem Kommentar-Header, geht eine Sekunde weiter, wenn dieser Zeitstempel verwendet wird, und überschreibt niemals eine Datei. Wählen Sie eine Zahl nicht von Hand aus.
 2. **Verwenden Sie sicheres DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Daten sorgfältig auffüllen** : Verwenden Sie `UPDATE ... WHERE ...`, um vorhandene Zeilen zu verarbeiten
-4. **Reihenfolge und Benennung prüfen** : `npm run test:migrations:fresh` (alle Migrationen auf einer leeren Datenbank) und `npm run check:migration-numbering`
+4. **Reihenfolge und Benennung prüfen** : `npm run test:migrations:fresh` (alle Migrationen auf einer leeren Datenbank) und `npm run check:migration-numbering`. Der Husky-Pre-Commit-Hook führt `check:migration-numbering` alleine aus, wenn der Commit eine Datei unter `src/lib/db/migrations/` bereitstellt, sodass ein handverlesener oder falsch geformter Name (z. B. `242_x.sql`) den Commit lokal mit der gleichen Meldung scheitern lässt, CI ausgibt. Der Hook überprüft nur Namen, Duplikate und die eingefrorene `001`-`241` Reihe; Der Vergleich mit der PR Basis (entfernte, umbenannte oder Out-of-Order-Migrationen) läuft weiterhin in CI
 5. **Testen Sie es an einer Kopie** : Führen Sie niemals ungetestete Migrationen in der Produktion durch
 6. **Eine aus Code erstellte Tabelle erfordert ebenfalls eine Migration** : Wenn ein Modul die Tabelle auch verzögert erstellt (`CREATE TABLE IF NOT EXISTS`, als Selbstreparaturpfad beibehalten), muss sie bei einer Migration mit demselben DDL erstellt werden. Andernfalls weisen eine Neuinstallation und eine aktualisierte Installation unterschiedliche Schemata auf, je nachdem, ob dieser Codepfad ausgeführt wurde. `tests/unit/db/lazy-table-migration-guard.test.ts` scannt `src/` und `open-sse/` und schlägt bei einem verzögerten `CREATE` ohne Migration (#20557) fehl. Beispiel: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Verschlüsselung ruhender Daten
+## Verschlüsselung im Ruhezustand
 
-Sensible Felder (API-Schlüssel, OAuth-Token, Verbindungszeichenfolgen) werden im Ruhezustand mit **AES-256-GCM** verschlüsselt.
+Sensible Felder (API -Schlüssel, OAuth Tokens, Verbindungszeichenfolgen) werden im Ruhezustand mit verschlüsselt**AES-256-GCM** .
 
-### Funktionsweise
+### Wie es funktioniert
 
 ```ts
-// src/lib/db/encryption.ts (vereinfacht)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Verwendungsorte
+### Wo es verwendet wird
 
-- `provider_connections.api_key` — auf Anwendungsebene verschlüsselt
+- `provider_connections.api_key` — verschlüsselt auf Anwendungsebene
 - `provider_connections.access_token`, `refresh_token`, `id_token` — auf Anwendungsebene verschlüsselt
-- `key_value`-Einträge mit `namespace = "secrets"` — auf Anwendungsebene verschlüsselt
-- `proxy_registry.auth` — auf Anwendungsebene verschlüsselt (falls vorhanden)
+- `key_value` Einträge mit `namespace = "secrets"` — -Verschlüsselung auf Anwendungsebene
+- `proxy_registry.password` — verschlüsselt auf Anwendungsebene
+- `webhooks.secret` — verschlüsselt auf Anwendungsebene (der Schlüssel, mit dem die Webhook-Signatur erstellt wird)
+
+Proxy-Passwörter und Webhook-Geheimnisse werden verschlüsselt, wenn sie mit `STORAGE_ENCRYPTION_KEY` set gespeichert werden. Zeilen, die vor dem Festlegen des Schlüssels gespeichert wurden, werden beim Start nicht neu geschrieben: Sie bleiben im Klartext, bis sie erneut bearbeitet und gespeichert werden, und funktionieren in der Zwischenzeit weiter. Um eine alte Zeile zu verschlüsseln, öffnen Sie den Proxy oder Webhook im Dashboard und speichern Sie ihn erneut.
 
 ### Verschlüsselungsschlüssel
 
-Der Verschlüsselungsschlüssel wird aus einer **Passphrase** (festgelegt über die Umgebungsvariable `STORAGE_ENCRYPTION_KEY`) und einem **Salt** (in der Datenbank gespeichert) abgeleitet. Beide sind erforderlich, um Daten zu entschlüsseln.
+Der Verschlüsselungsschlüssel wird von a abgeleitet** Passphrase** (eingestellt über `STORAGE_ENCRYPTION_KEY` env var) und a** Salz** (im DB gespeichert). Beide werden zum Entschlüsseln von Daten benötigt.
 
 ```bash
-# Eine sichere Passphrase generieren
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# In .env festlegen
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritisch**: Der Verlust des Verschlüsselungsschlüssels bedeutet, dass der Zugriff auf alle verschlüsselten Daten verloren geht. **Sichern Sie den Schlüssel getrennt von der Datenbank**.
+> **Kritisch** : Der Verlust des Verschlüsselungsschlüssels bedeutet den Verlust des Zugriffs auf alle verschlüsselten Daten.** Sichern Sie den Schlüssel getrennt von der Datenbank** .
 
-### Nicht verschlüsselte Daten
+### Was ist NOT Verschlüsselung?
 
-Aus Leistungsgründen werden folgende Daten im Klartext gespeichert:
+Aus Performancegründen werden im Klartext gespeichert:
 
 - Anzeigenamen der Anbieter
 - Modelldefinitionen (bereits öffentlich)
-- Routingregeln
-- Nutzungsdatensätze (keine personenbezogenen Daten)
+- Routing-Regeln
+- Nutzungsdatensätze (kein PII)
 
 ---
 

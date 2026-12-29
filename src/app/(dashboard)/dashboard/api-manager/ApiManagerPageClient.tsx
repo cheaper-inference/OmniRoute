@@ -24,8 +24,10 @@ import Toggle from "@/shared/components/Toggle";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import ApiKeyFilterBar from "./components/ApiKeyFilterBar";
+import QuickKeyPermissionControls from "./components/QuickKeyPermissionControls";
 import KeyPolicySixTabEditor from "./components/KeyPolicySixTabEditor";
 import KeyExpiryQuickPicker from "./components/KeyExpiryQuickPicker";
 import SaveKeyAsTemplateModal from "./components/SaveKeyAsTemplateModal";
@@ -42,6 +44,7 @@ import {
   computeApiKeyCounts,
   formatProviderModelPermissionSummary,
   formatUsdCost,
+  keyCreatedNoteKey,
   restoreProviderScopeSelection,
   toggleKeyVisibility,
 } from "./apiManagerPageUtils";
@@ -105,6 +108,7 @@ interface ApiKey {
 
 interface KeyUsageStats {
   totalRequests: number;
+  totalTokens: number;
   totalCost: number;
   lastUsed: string | null;
 }
@@ -112,8 +116,10 @@ interface KeyUsageStats {
 export default function ApiManagerPageClient() {
   const t = useTranslations("apiManager");
   const tc = useTranslations("common");
+  const tCosts = useTranslations("costs");
   const tv = useTranslations("formValidation");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const newKeyNameInputId = useId();
   const createKeyFormRef = useRef<HTMLDivElement | null>(null);
@@ -167,8 +173,6 @@ export default function ApiManagerPageClient() {
     handleSelectTemplateInCreateModal,
     newKeyName,
     setNewKeyName,
-    newKeyManageEnabled,
-    setNewKeyManageEnabled,
     newKeySelfUsageEnabled,
     setNewKeySelfUsageEnabled,
     newKeyAccountQuotaEnabled,
@@ -279,6 +283,7 @@ export default function ApiManagerPageClient() {
       const totals: Array<{
         apiKeyId: string;
         requests: number;
+        totalTokens: number;
         cost: number;
         lastUsed: string | null;
       }> = res.ok ? (await res.json()).byApiKey || [] : [];
@@ -289,6 +294,7 @@ export default function ApiManagerPageClient() {
         const cost = Number(entry?.cost);
         stats[key.id] = {
           totalRequests: Number(entry?.requests) || 0,
+          totalTokens: Number(entry?.totalTokens) || 0,
           totalCost: Number.isFinite(cost) ? cost : 0,
           lastUsed: entry?.lastUsed || null,
         };
@@ -358,7 +364,7 @@ export default function ApiManagerPageClient() {
   // them so the calls are not TDZ reads (react-hooks/immutability).
   const fetchData = async () => {
     try {
-      const res = await fetch("/api/keys");
+      const res = await fetch("/api/keys", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setKeys(data.keys || []);
@@ -461,10 +467,10 @@ export default function ApiManagerPageClient() {
     setIsSubmitting,
     focusName: scrollCreateKeyFormToTop,
     onCreated: async (key) => {
-      setCreatedKey(key);
-      await fetchData();
       resetCreateKeyModalState();
       setShowAddModal(false);
+      setCreatedKey(key);
+      await fetchData();
     },
   });
 
@@ -866,7 +872,9 @@ export default function ApiManagerPageClient() {
                           className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-info/10 text-info text-xs font-medium hover:bg-info/20 transition-colors"
                         >
                           <Icon name="cable" size={14} />
-                          {key.allowedConnections!.length} conn
+                          {t("templateSummaryConnectionsCount", {
+                            count: key.allowedConnections!.length,
+                          })}
                         </Link>
                       )}
                       {hasExclusiveLeaseScope && (
@@ -884,7 +892,7 @@ export default function ApiManagerPageClient() {
                           className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-chart-4/10 text-chart-4-ink text-xs font-medium hover:bg-chart-4/20 transition-colors"
                         >
                           <Icon name="hub" size={14} />
-                          {key.allowedCombos!.length} combos
+                          {t("templateSummaryCombosCount", { count: key.allowedCombos!.length })}
                         </Link>
                       )}
                       {noLogEnabled && (
@@ -894,7 +902,7 @@ export default function ApiManagerPageClient() {
                       )}
                       {key.autoResolve && (
                         <Badge size="sm" variant="info" icon="auto_fix_high">
-                          Auto-Resolve
+                          {t("autoResolve")}
                         </Badge>
                       )}
                       {hasJsonStreamDefault && (
@@ -914,7 +922,7 @@ export default function ApiManagerPageClient() {
                       )}
                       {hasProviderQuotaBypass && (
                         <Badge size="sm" variant="warning" icon="alt_route">
-                          Bypass quota policy
+                          {t("bypassProviderQuota")}
                         </Badge>
                       )}
                       {hasSessionLimit && (
@@ -939,7 +947,7 @@ export default function ApiManagerPageClient() {
                       )}
                       {hasManageScope && (
                         <Badge size="sm" variant="error" icon="admin_panel_settings">
-                          manage
+                          {t("filterTypeManage")}
                         </Badge>
                       )}
                       {!keyIsActive && (
@@ -954,12 +962,12 @@ export default function ApiManagerPageClient() {
                       )}
                       {key.isBanned && (
                         <Badge size="sm" variant="error" icon="gavel" className="animate-pulse">
-                          BANNED
+                          {t("filterStatusBanned")}
                         </Badge>
                       )}
                       {key.expiresAt && new Date(key.expiresAt).getTime() < Date.now() && (
                         <Badge size="sm" icon="event_busy">
-                          EXPIRED
+                          {t("filterStatusExpired")}
                         </Badge>
                       )}
                     </div>
@@ -970,14 +978,21 @@ export default function ApiManagerPageClient() {
                         {stats?.totalRequests ?? 0}{" "}
                         <span className="text-text-muted font-normal text-xs">{t("reqs")}</span>
                       </span>
-                      {(stats?.totalRequests ?? 0) > 0 && (
-                        <span className="text-3xs text-success tabular-nums">
-                          {formatUsdCost(stats?.totalCost ?? 0, locale)}
-                        </span>
+                      {stats && stats.totalRequests > 0 && (
+                        <>
+                          <span className="text-3xs text-text-muted tabular-nums">
+                            {stats.totalTokens.toLocaleString(locale)} {tCosts("tokens")}
+                          </span>
+                          <span className="text-3xs text-success tabular-nums">
+                            {formatUsdCost(stats.totalCost, locale)}
+                          </span>
+                        </>
                       )}
                       {stats?.lastUsed ? (
                         <span className="text-3xs text-text-muted">
-                          {t("lastUsedOn", { date: new Date(stats.lastUsed).toLocaleDateString() })}
+                          {t("lastUsedOn", {
+                            date: new Date(stats.lastUsed).toLocaleDateString(locale, { timeZone }),
+                          })}
                         </span>
                       ) : (
                         <span className="text-3xs text-text-muted italic">{t("neverUsed")}</span>
@@ -985,15 +1000,15 @@ export default function ApiManagerPageClient() {
                     </div>
                   </TableCell>
                   <TableCell className="text-text-muted whitespace-nowrap">
-                    {new Date(key.createdAt).toLocaleDateString()}
+                    {new Date(key.createdAt).toLocaleDateString(locale, { timeZone })}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       <a
                         href={`/dashboard/costs?range=all&apiKeyIds=${encodeURIComponent(key.id)}&groupBy=model`}
                         className="p-2 hover:bg-success/10 rounded text-text-muted hover:text-success opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
-                        title={`View costs for ${key.name}`}
-                        aria-label={`View costs for ${key.name}`}
+                        title={t("viewCostsFor", { name: key.name })}
+                        aria-label={t("viewCostsFor", { name: key.name })}
                       >
                         <Icon name="payments" size={18} />
                       </a>
@@ -1196,23 +1211,10 @@ export default function ApiManagerPageClient() {
             </div>
           </Card.Section>
 
-          <Card.Section className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-text-main">{t("managementAccess")}</p>
-              <p className="text-xs text-text-muted">{t("managementAccessDesc")}</p>
-            </div>
-            <Toggle
-              size="sm"
-              className="shrink-0"
-              checked={newKeyManageEnabled}
-              disabled={isSubmitting || loadingTemplatePolicy}
-              onChange={(checked) => {
-                setNewKeyManageEnabled(checked);
-                setCreateKeyFormState((prev) => ({ ...prev, manageEnabled: checked }));
-              }}
-              ariaLabel={t("managementAccess")}
-            />
-          </Card.Section>
+          <QuickKeyPermissionControls
+            draft={templateCreation}
+            disabled={isSubmitting || loadingTemplatePolicy}
+          />
           <Card.Section className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-text-main">{t("selfServiceVisibility")}</p>
@@ -1361,7 +1363,7 @@ export default function ApiManagerPageClient() {
             variant="success"
             icon={<Icon name="check_circle" />}
             title={t("keyCreatedSuccess")}
-            description={t("keyCreatedNote")}
+            description={t(keyCreatedNoteKey(allowKeyReveal))}
             dismissLabel={tc("close")}
           />
           <div className="flex gap-2">

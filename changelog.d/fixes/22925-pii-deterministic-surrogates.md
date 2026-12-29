@@ -1,0 +1,1 @@
+- **fix(pii):** Add optional deterministic tokens to keep masked prompt prefixes stable. Random tokens remain the default. ([#22925](https://github.com/cheaper-inference/OmniRoute/pull/22925)) — thanks @HouMinXi

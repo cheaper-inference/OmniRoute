@@ -22,9 +22,9 @@ test.after(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-const kimi = "@cf/moonshotai/kimi-k2.6";
 const mistral = "@cf/mistralai/mistral-small-3.1-24b-instruct";
-const llama = "@cf/meta/llama-3.2-3b-instruct";
+const llama = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const qwen = "@cf/qwen/qwen2.5-coder-32b-instruct";
 const content = [
   { type: "text", text: "Describe this image. " },
   {
@@ -37,8 +37,8 @@ const content = [
 const description = "A square pixel";
 const log = { debug() {}, info() {}, warn() {}, error() {} };
 
-for (const model of [kimi, mistral, llama]) {
-  const expectsVision = model !== llama;
+for (const model of [mistral, llama, qwen]) {
+  const expectsVision = model === mistral;
 
   test(`Cloudflare resolves vision capability for ${model}`, () => {
     assert.equal(

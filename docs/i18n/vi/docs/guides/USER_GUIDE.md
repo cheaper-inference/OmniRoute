@@ -245,33 +245,41 @@ Mô hình: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Tổ hợp
+## 🎨 Combo
 
-Bạn có thể sắp xếp lại các thẻ tổ hợp trực tiếp trong **Bảng điều khiển → Tổ hợp** bằng cách kéo tay cầm trên mỗi thẻ. Thứ tự được lưu trong SQLite và khôi phục khi tải lại.
+Bạn có thể sắp xếp lại các thẻ combo trực tiếp trong **Bảng điều khiển → Combo** bằng cách kéo tay cầm trên mỗi thẻ. Thứ tự được lưu trong SQLite và khôi phục khi tải lại.
 
-### Ví dụ 1: Tối đa hóa gói đăng ký → Phương án dự phòng giá rẻ
+### Tìm nhà cung cấp, mô hình hoặc tài khoản
+
+Trong Tạo hoặc Chỉnh sửa Combo, các bộ chọn từng bước Nhà cung cấp, Mô hình, Tài khoản và tham chiếu combo có một trường tìm kiếm cục bộ. Tìm kiếm theo tên hiển thị, mã định danh, bí danh nhà cung cấp hoặc nguồn mô hình, sau đó nhấp vào một kết quả hoặc sử dụng các phím mũi tên và Enter. Tất cả các cụm từ tìm kiếm phải khớp. Xóa nội dung tìm kiếm hoặc nhấn Escape sẽ giữ nguyên giá trị đã chọn.
+
+Lựa chọn tài khoản tự động vẫn hiển thị trong khi tìm kiếm. Danh sách giới hạn tài khoản tùy chọn của lựa chọn này có một bộ lọc riêng: các tài khoản đã chọn nằm ngoài kết quả hiển thị vẫn được chọn và số lượng vẫn bao gồm chúng. Các phần email bị ẩn không thể tìm kiếm khi chế độ riêng tư email đang bật. Thêm bước và lưu combo như bình thường; việc nhập truy vấn không lưu hoặc kiểm thử bất kỳ điều gì.
+
+Tính năng tìm kiếm cục bộ tương tự cũng có sẵn cho các mô hình kiểm tra kết nối, mô hình mặc định và bí danh của CLI tùy chỉnh, cũng như các lựa chọn proxy đã lưu. Các thao tác lưu, áp dụng và kiểm thử hiện tại vẫn tách biệt.
+
+### Ví dụ 1: Tối đa hóa gói đăng ký → Bản sao lưu giá rẻ
 
 ```
-Bảng điều khiển → Tổ hợp → Tạo mới
+Bảng điều khiển → Combo → Tạo mới
 
 Tên: premium-coding
 Mô hình:
-  1. cc/claude-opus-4-7 (Gói đăng ký chính)
-  2. glm/glm-4.7 (Phương án dự phòng giá rẻ, $0.6/1M)
+  1. cc/claude-opus-4-7 (Mô hình chính theo gói đăng ký)
+  2. glm/glm-4.7 (Bản sao lưu giá rẻ, $0.6/1M)
   3. minimax/MiniMax-M2.7 (Phương án dự phòng rẻ nhất, $0.3/1M)
 
 Sử dụng trong CLI: premium-coding
 ```
 
-### Ví dụ 2: Chỉ miễn phí (Không tốn chi phí)
+### Ví dụ 2: Chỉ miễn phí (Chi phí bằng không)
 
 ```
 Tên: free-combo
 Mô hình:
-  1. if/kimi-k2.7-code (được liệt kê là có quyền truy cập miễn phí; có thể áp dụng giới hạn của nhà cung cấp)
-  2. kr/qwen3-coder-next (phương án dự phòng Kiro miễn phí)
+  1. if/kimi-k2.7-code (quyền truy cập miễn phí được công bố; có thể áp dụng giới hạn của nhà cung cấp)
+  2. kr/qwen3-coder-next (phương án dự phòng miễn phí của Kiro)
 
-Chi phí: hiện được liệt kê là $0; các điều khoản và tính khả dụng có thể thay đổi
+Chi phí: hiện được liệt kê là $0; điều khoản và khả năng cung cấp có thể thay đổi
 ```
 
 ---
@@ -431,7 +439,7 @@ Khi bạn không cần OmniRoute nữa, chúng tôi cung cấp hai tập lệnh 
 ### VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -513,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -598,87 +606,105 @@ post_install() {
 
 ### Biến môi trường
 
-| Biến                                    | Mặc định                 | Sự miêu tả                                                                                                                                      |
-| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(được tạo tự động)_     | bí mật ký tên JWT — được tạo tự động trong lần chạy đầu tiên và tồn tại ở `server.env`; đặt nó một cách rõ ràng khi thư mục dữ liệu là tạm thời |
-| `INITIAL_PASSWORD`                      | _(chưa đặt)_             | Mật khẩu đăng nhập đầu tiên. cài đặt npm/source bắt đầu bằng `CHANGEME`: thay thế nó. Chưa đặt: trình hướng dẫn giới thiệu                      |
-| `DATA_DIR`                              | `~/.omniroute`           | Thư mục dữ liệu (db, cách sử dụng, nhật ký)                                                                                                     |
-| `PORT`                                  | mặc định khung           | Cổng dịch vụ (`20128` trong ví dụ)                                                                                                              |
-| `HOSTNAME`                              | mặc định khung           | Liên kết máy chủ (Docker mặc định là `0.0.0.0`)                                                                                                 |
-| `NODE_ENV`                              | mặc định thời gian chạy  | Đặt `production` để triển khai                                                                                                                  |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Cơ sở công khai URL hiển thị trên bảng điều khiển và hiển thị với máy chủ (thay thế `BASE_URL` cũ)                                              |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Cơ sở điểm cuối đồng bộ hóa đám mây URL (thay thế `CLOUD_URL` cũ)                                                                               |
-| `API_KEY_SECRET`                        | _(được tạo tự động)_     | bí mật HMAC cho các khóa API được tạo — được tạo tự động trong lần chạy đầu tiên và tồn tại đến `server.env`                                    |
-| `REQUIRE_API_KEY`                       | `false`                  | Thực thi khóa API Bearer trên `/v1/*`                                                                                                           |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Cho phép người dùng bảng điều khiển được xác thực tiết lộ đầy đủ các giá trị khóa API được lưu trữ theo yêu cầu                                 |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Nhịp làm mới phía máy chủ cho dữ liệu Giới hạn nhà cung cấp được lưu trong bộ nhớ đệm; nút làm mới UI vẫn kích hoạt đồng bộ hóa thủ công        |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Vô hiệu hóa ảnh chụp nhanh SQLite tự động trước writes/import/restore; sao lưu thủ công vẫn hoạt động                                           |
-| `APP_LOG_TO_FILE`                       | `true`                   | Cho phép xuất nhật ký ứng dụng và kiểm tra vào đĩa                                                                                              |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Buộc cookie xác thực `Secure` (đằng sau proxy ngược HTTPS )                                                                                     |
-| `CLOUDFLARED_BIN`                       | bỏ đặt                   | Sử dụng tệp nhị phân `cloudflared` hiện có thay vì tải xuống được quản lý                                                                       |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Vận chuyển cho Đường hầm nhanh được quản lý (`http2`, `quic` hoặc `auto`)                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | giới hạn đống Node.js trong MB                                                                                                                  |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Mục nhập bộ nhớ đệm nhắc nhở tối đa                                                                                                             |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Các mục bộ nhớ đệm ngữ nghĩa tối đa                                                                                                             |
+| Biến                                           | Mặc định                                             | Sự miêu tả                                                                                                                                                               |
+| ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                   | _(được tạo tự động)_                                 | bí mật ký tên JWT — được tạo tự động trong lần chạy đầu tiên và tồn tại ở `server.env`; đặt nó một cách rõ ràng khi thư mục dữ liệu là tạm thời                          |
+| `INITIAL_PASSWORD`                             | _(chưa đặt)_                                         | Mật khẩu đăng nhập đầu tiên. Trống trong `.env.example`, vì vậy quá trình cài đặt npm/source bắt đầu mà không cần cài đặt và trình hướng dẫn tích hợp sẽ yêu cầu điều đó |
+| `DATA_DIR`                                     | `~/.omniroute`                                       | Thư mục dữ liệu (db, cách sử dụng, nhật ký)                                                                                                                              |
+| `PORT`                                         | mặc định khung                                       | Cổng dịch vụ (`20128` trong ví dụ)                                                                                                                                       |
+| `HOSTNAME`                                     | mặc định khung                                       | Liên kết máy chủ (Docker mặc định là `0.0.0.0`)                                                                                                                          |
+| `NODE_ENV`                                     | mặc định thời gian chạy                              | Đặt `production` để triển khai                                                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                             | Cơ sở công khai URL hiển thị trên bảng điều khiển và hiển thị với máy chủ (thay thế `BASE_URL` cũ)                                                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                              | Cơ sở điểm cuối đồng bộ hóa đám mây URL (thay thế `CLOUD_URL` cũ)                                                                                                        |
+| `API_KEY_SECRET`                               | _(được tạo tự động)_                                 | bí mật HMAC cho các khóa API được tạo — được tạo tự động trong lần chạy đầu tiên và tồn tại đến `server.env`                                                             |
+| `REQUIRE_API_KEY`                              | `false`                                              | Thực thi khóa API Bearer trên `/v1/*`                                                                                                                                    |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                              | Cho phép người dùng bảng điều khiển được xác thực tiết lộ đầy đủ các giá trị khóa API được lưu trữ theo yêu cầu                                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                 | Nhịp làm mới phía máy chủ cho dữ liệu Giới hạn nhà cung cấp được lưu trong bộ nhớ đệm; nút làm mới UI vẫn kích hoạt đồng bộ hóa thủ công                                 |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(theo sau `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Nhịp làm mới phía máy chủ đối với dữ liệu Giới hạn nhà cung cấp được lưu trong bộ nhớ đệm trên các kết nối khóa API (không phải OAuth); không đặt theo khoảng OAuth      |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                              | Vô hiệu hóa ảnh chụp nhanh SQLite tự động trước writes/import/restore; sao lưu thủ công vẫn hoạt động                                                                    |
+| `APP_LOG_TO_FILE`                              | `true`                                               | Cho phép xuất nhật ký ứng dụng và kiểm tra vào đĩa                                                                                                                       |
+| `AUTH_COOKIE_SECURE`                           | `false`                                              | Buộc cookie xác thực `Secure` (đằng sau proxy ngược HTTPS )                                                                                                              |
+| `CLOUDFLARED_BIN`                              | bỏ đặt                                               | Sử dụng tệp nhị phân `cloudflared` hiện có thay vì tải xuống được quản lý                                                                                                |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                              | Vận chuyển cho Đường hầm nhanh được quản lý (`http2`, `quic` hoặc `auto`)                                                                                                |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                | giới hạn đống Node.js trong MB                                                                                                                                           |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                 | Mục nhập bộ nhớ đệm nhắc nhở tối đa                                                                                                                                      |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                | Các mục bộ nhớ đệm ngữ nghĩa tối đa                                                                                                                                      |
 
 Để biết tham chiếu đầy đủ về biến môi trường, hãy xem [README](../README.md).
 
 ---
 
-## 📊 Các mô hình khả dụng
+## 📊 Các mẫu có sẵn
 
 <details>
-<summary><b>Xem tất cả các mô hình khả dụng</b></summary>
+<summary><b>Xem tất cả các mẫu có sẵn</b></summary>
 
-> Danh sách dưới đây được tuyển chọn từ `open-sse/config/providerRegistry.ts` cho v3.8.0. Danh mục đám mây (Gemini, OpenRouter, v.v.) được đồng bộ động — để xem toàn bộ danh mục trực tiếp, hãy mở **Bảng điều khiển → Nhà cung cấp → [nhà cung cấp] → Mô hình khả dụng** hoặc gọi `GET /api/models/catalog`.
+> Danh sách bên dưới được tuyển chọn từ `open-sse/config/providerRegistry.ts` cho v3.8.0. Danh mục đám mây (Gemini, OpenRouter, v.v.) được đồng bộ hóa động — để mở toàn bộ danh mục trực tiếp** Bảng điều khiển → Nhà cung cấp → [nhà cung cấp] → Các mô hình có sẵn** hoặc gọi `GET /api/models/catalog`.
 >
-> Nếu danh sách tích hợp sẵn của một nhà cung cấp không còn đồng bộ, hãy sử dụng **Nhập từ /models** trên trang đó (hoặc bật **Tự động đồng bộ**) để tải danh mục trực tiếp từ nguồn thượng nguồn. Điều này đã được xác minh trong v3.8.50 đối với LLM7.io (`gemini-3.1-flash-lite`) và UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); quyền truy cập ẩn danh Pollinations vẫn bị giới hạn bởi nguồn thượng nguồn trong cùng đợt kiểm thử.
+> Nếu danh sách tích hợp của nhà cung cấp bị trôi đi, hãy sử dụng** Nhập từ /model** trên trang đó (hoặc bật** Tự động đồng bộ hóa** ) để kéo danh mục ngược dòng trực tiếp. Điều này đã được xác minh trong v3.8.50 cho LLM7.io (`gemini-3.1-flash-lite`) và UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Quyền truy cập ẩn danh của các cuộc thăm dò vẫn bị giới hạn ngược dòng trong cùng một lần vượt qua thử nghiệm.
 
-**Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ các cấp độ effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth MIỄN PHÍ: sử dụng danh mục trực tiếp được hiển thị trong **Bảng điều khiển → Nhà cung cấp → Kiro → Mô hình khả dụng**. Tính khả dụng phụ thuộc vào tài khoản và gói dịch vụ.
+**Kiro (`kr/`)** — FREE OAuth: sử dụng danh mục trực tiếp hiển thị bên dưới** Bảng điều khiển → Nhà cung cấp → Kiro → Các mô hình có sẵn** . Tính khả dụng tùy thuộc vào tài khoản và gói.
 
-**Qoder (`if/`)** — OAuth MIỄN PHÍ: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/tháng cố định hoặc tính theo lượt sử dụng: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo phẳng hoặc mỗi lần sử dụng: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Khóa API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** khóa — API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Tốc độ cực nhanh: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Cực nhanh: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
 **xAI (`xai/`)** — Grok gốc: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Được lưu trữ tại EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — do EU lưu trữ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (ngưng sử dụng 2027-04-30; sử dụng `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral ngừng sử dụng Codestral vào ngày 31-12-2026; OmniRoute từ chối với 410 kể từ ngày đó)
 
-**Perplexity (`pplx/`)** — Tăng cường bằng tìm kiếm: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Sự bối rối (`pplx/`)** — Tìm kiếm tăng cường: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Mã nguồn mở: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (miễn phí), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Suy luận nhanh: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Quy mô wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Thang đo wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Tập trung vào RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — tập trung vào RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Doanh nghiệp: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** doanh nghiệp — : `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
+**Baidu Thiên Phàm (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Được đồng bộ trực tiếp theo khóa API từ Google — không có danh sách tĩnh. Kết nối khóa trong **Bảng điều khiển → Nhà cung cấp**, sau đó sử dụng **Mô hình khả dụng** để nhập danh mục hiện tại (ví dụ: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Đám mây `gemini/`)** : Được đồng bộ hóa trực tiếp trên mỗi khóa API từ Google — không có danh sách tĩnh. Kết nối một phím trong** Bảng điều khiển → Nhà cung cấp** sau đó sử dụng** Các mẫu có sẵn** để nhập danh mục hiện tại (ví dụ `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Các nhà cung cấp tương thích khác** (được chọn): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (thông qua `aws-bedrock`), `azure-ai`, `openrouter` (danh mục chuyển tiếp), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Mỗi nhà cung cấp duy trì danh sách mô hình riêng trong `providerRegistry.ts` và có thể được tự động đồng bộ khi nhà cung cấp cung cấp điểm cuối `/models`.
+#### Vertex AI với thông tin xác thực mặc định của ứng dụng
 
-**Lưu ý về ID mô hình:** OmniRoute sử dụng ID gốc của nhà cung cấp (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Một số ID có phiên bản dạng dấu chấm vì đó là định dạng mà API thượng nguồn yêu cầu. Nếu một mô hình không được liệt kê ở trên, hãy chạy `omniroute models --search <term>` hoặc gọi `GET /api/models/catalog` để xác nhận tính khả dụng.
+ADC bị tắt theo mặc định. Trước tiên hãy đặt `OMNIROUTE_VERTEX_ADC=true` trên máy chủ: nó cho phép kết nối Vertex không cần khóa sử dụng danh tính đám mây Google riêng của máy chủ OmniRoute.
+
+Đối với máy chủ OmniRoute cục bộ, hãy chạy các lệnh này với tư cách là người dùng chạy máy chủ:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Bắt đầu OmniRoute với môi trường đó. TRONG** Nhà cung cấp → bảng điều khiển** , thêm một** Đỉnh AI** hoặc** Đối tác AI của Vertex** sự liên quan. Để trống trường thông tin xác thực, nhập Google Cloud project ID nếu bạn muốn ghi đè dự án của máy chủ và chọn một khu vực. Vùng mặc định là `us-central1`. Sử dụng** Kiểm tra** để xác nhận máy chủ có thể nhận được mã thông báo trước khi lưu.
+
+Thông tin xác thực tài khoản dịch vụ hoặc khóa API được cung cấp sẽ được ưu tiên. Khi trường trống, OmniRoute sẽ kiểm tra `GOOGLE_APPLICATION_CREDENTIALS` để tìm tài khoản dịch vụ hoặc tệp JSON của người dùng được ủy quyền, sau đó là tệp ADC cục bộ được tạo bởi gcloud, sau đó là tài khoản dịch vụ đính kèm trên Google Cloud. Chạy gcloud nơi quá trình OmniRoute có thể đọc tệp ADC của nó. Đối với máy chủ hoặc vùng chứa từ xa, hãy cung cấp thông tin xác thực trong môi trường đó.
+
+Dự án kết nối được ưu tiên hơn `GOOGLE_CLOUD_PROJECT` và `GCLOUD_PROJECT`. Nếu không được đặt, tệp tài khoản dịch vụ hoặc thời gian chạy Google Cloud có thể cung cấp cho dự án của nó. Tệp ADC của người dùng gcloud có thể đặt dự án hạn ngạch riêng biệt với dự án tài nguyên Vertex. Xem [hướng dẫn thiết lập ADC của Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) và [yêu cầu dự án hạn ngạch REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Các nhà cung cấp tương thích khác** (đã chọn): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (thông qua `aws-bedrock`), `azure-ai`, `openrouter` (danh mục thông qua), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Mỗi mô hình duy trì danh sách mô hình riêng của mình trong `providerRegistry.ts` và có thể được tự động đồng bộ hóa khi nhà cung cấp hiển thị điểm cuối `/models`.
+
+**Lưu ý về mô hình IDs:** OmniRoute sử dụng IDs gốc của nhà cung cấp (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Một số IDs bao gồm các phiên bản có dấu chấm vì đó là cách API ngược dòng mong đợi chúng. Nếu một kiểu máy không được liệt kê ở trên, hãy chạy `omniroute models --search <term>` hoặc nhấn `GET /api/models/catalog` để xác nhận tình trạng còn hàng.
 
 </details>
 
@@ -706,6 +732,12 @@ Ghi chú:
 
 - nhà cung cấp OpenRouter và OpenAI/Anthropic-compatible được quản lý từ** Các mẫu có sẵn** chỉ một. Thêm, nhập và tự động đồng bộ hóa thủ công tất cả các vùng trong cùng một danh sách mô hình có sẵn, do đó không có phần Mô hình tùy chỉnh riêng cho các nhà cung cấp đó.
 - các** Mô hình tùy chỉnh** phần này dành cho các nhà cung cấp không hiển thị các mục nhập mô hình có sẵn được quản lý.
+
+### Anthropic tích hợp với điểm cuối Tin nhắn tùy chỉnh
+
+Để gửi một bản dựng sẵn**Anthropic** Kết nối khóa API thông qua cổng, chỉnh sửa kết nối, chọn** Nâng cao: ghi đè URL cơ sở** và nhập điểm cuối Tin nhắn hoàn chỉnh của cổng, ví dụ `https://gateway.example/v1/messages?deployment=blue`. OmniRoute sử dụng URL đó cho các yêu cầu và kiểm tra kết nối. Nó chỉ thêm `beta=true` khi truy vấn không có tham số `beta` và để phần còn lại của truy vấn như được viết, do đó URL đã ký vẫn tiếp tục hoạt động. Một URL không phân tích cú pháp hoặc không phải là `http` hoặc `https`, không thực hiện được yêu cầu thay vì quay trở lại `api.anthropic.com`.
+
+Điểm cuối chỉ áp dụng cho khóa API. Mã thông báo Claude OAuth (`sk-ant-oat…`) trên kết nối này giữ điểm cuối của riêng Anthropic. Mã thông báo thiết lập thuộc về nhà cung cấp Mã Claude, xem [Mã Claude có mã thông báo `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Nhà cung cấp tương thích với OpenAI tùy chỉnh
 
@@ -736,10 +768,12 @@ Các khóa này nằm trong `providerSpecificData` của kết nối (ví dụ: 
 
 - `toolNameMaxLength` (số nguyên, 1–1024) — dành cho các kết nối tương thích với định dạng trò chuyện OpenAI có cổng từ chối tên công cụ dài. Tên dài hơn được gửi dưới dạng bí danh ngắn và được khôi phục trong phản hồi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go và Muse Code đã có tên bí danh trên 64 ký tự không cần cài đặt. Giá trị kết nối thay thế mặc định của Azure OpenAI / Azure AI Foundry (kết nối Azure phía sau cổng chặt chẽ hơn) và đặt giới hạn cho nút tương thích tùy chỉnh; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go và Muse Code giữ giới hạn đăng ký của họ và bỏ qua nó.
 - `quotaEndpoint` — điểm cuối quota/credits của cổng, đọc dải hạn ngạch trang tổng quan và định tuyến nhận biết hạn ngạch. Hoạt động trên cả kết nối tương thích với OpenAI và Anthropic; hình dạng đầy đủ được ghi lại trong `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: đặt thành `"openai-format"` để giữ các điểm đánh dấu `cache_control` của khách hàng trong các yêu cầu định dạng OpenAI, dành cho các tuyến thượng nguồn chấp nhận chúng như LiteLLM hoặc proxy tương thích với Anthropic. Nó được tắt theo mặc định. Các kết nối tương thích với OpenAI cũng có nó trong bảng điều khiển, như** Thông qua kiểm soát bộ đệm** trong hộp thoại Thêm và Chỉnh sửa kết nối. Tùy chọn đó tự nó không đủ. Với** Kiểm soát bộ nhớ đệm của máy khách** ở chế độ tự động (mặc định), các điểm đánh dấu chỉ được giữ lại cho các yêu cầu Mã Claude và chỉ khi kết nối cũng đặt `cache.supportsPromptCaching` thành `true`, như trong ví dụ bên dưới. Để giữ chúng cho mọi khách hàng, hãy chọn** Luôn bảo tồn** thay vì. `PUT` thay thế toàn bộ đối tượng `cache`, vì vậy hãy gửi cả hai khóa.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -882,8 +916,8 @@ Cấu hình qua** Bảng điều khiển → Cài đặt →** . Bảng điều 
 - `least-used` và `cost-optimized`
 - `auto` — dựa trên điểm số của tất cả các ứng cử viên
 - `lkgp` (Nhà cung cấp dịch vụ tốt được biết đến gần đây nhất) — ghim vào nhà cung cấp thành công cuối cùng, sau đó quay lại quy tắc
-- `context-optimized` — chọn mô hình có cửa sổ ngữ cảnh miễn phí lớn nhất
-- `context-relay` — xâu chuỗi các mô hình ngữ cảnh dài cho các lượt tiếp theo
+- `context-optimized` — thử mô hình với cửa sổ ngữ cảnh lớn nhất đã biết trước tiên
+- thứ tự ưu tiên `context-relay` — cộng với bản tóm tắt chuyển giao khi cuộc hội thoại chuyển sang tài khoản khác
 
 #### Tiêu đề phiên chú ý bên ngoài
 
@@ -931,7 +965,7 @@ Dưới đây là các mẫu ví dụ để kết hợp nhiều nhà cung cấp 
 
 #### 1. Combo tác nhân mã hóa: Lý luận cao cấp với dự phòng Cost/Speed
 
-Lý tưởng cho các tác nhân mã hóa (OpenCode, Claude Code, Cursor, Cline). Ban đầu hướng đến các mô hình suy luận biên giới, sau đó quay trở lại các mô hình mã hóa nhanh khi cạn kiệt hạn mức hoặc có lỗi.
+Lý tưởng cho các tác nhân mã hóa (OpenCode, Claude Code, Cursor, Cline). Ban đầu hướng đến các mô hình lý luận biên giới, sau đó quay trở lại các mô hình mã hóa nhanh khi cạn kiệt hạn mức hoặc có lỗi.
 
 - **Trang tổng quan** : Combos → Combo mới → Tên: `agent-coding` → lược: `Priority`
 - **Người mẫu** :
@@ -996,11 +1030,10 @@ OmniRoute triển khai khả năng phục hồi cấp nhà cung cấp với năm
    - **Số yêu cầu đồng thời tối đa** — Số yêu cầu đồng thời tối đa cho mỗi tài khoản
 
 2. **Thời gian hồi chiêu kết nối** Cấu hình — Per-auth-type cho một kết nối sau các lỗi có thể thử lại:
-   - **Thời gian hồi chiêu cơ bản** — Cửa sổ hồi chiêu mặc định cho các lỗi ngược dòng có thể thử lại
+   - **Thời gian hồi chiêu cơ bản** — Cửa sổ thời gian hồi chiêu mặc định cho các lỗi ngược dòng có thể thử lại
    - **Sử dụng gợi ý thử lại ngược dòng** — Tôn vinh `Retry-After` có thẩm quyền hoặc đặt lại gợi ý khi được cung cấp
    - **Các bước lùi tối đa** — Mức độ lùi theo cấp số nhân tối đa cho các lỗi lặp lại
-
-3. **Bộ ngắt mạch của nhà cung cấp** — Theo dõi lỗi của nhà cung cấp đầu cuối, đánh dấu nhà cung cấp xuống cấp ở ngưỡng cảnh báo đã định cấu hình và mở bộ ngắt khi đạt đến ngưỡng lỗi đã định cấu hình:
+3. **Bộ ngắt mạch của nhà cung cấp** — Theo dõi lỗi của nhà cung cấp đầu cuối, đánh dấu nhà cung cấp đã xuống cấp ở ngưỡng cảnh báo đã định cấu hình và mở bộ ngắt khi đạt đến ngưỡng lỗi đã định cấu hình:
    - **Ngưỡng suy thoái** — Lỗi nhà cung cấp liên tiếp trước khi vào `DEGRADED`
    - **Ngưỡng thất bại** — Lỗi nhà cung cấp liên tiếp trước khi vào `OPEN`
    - **Đặt lại thời gian chờ** — Khoảng thời gian trước khi nhà cung cấp được kiểm tra lại
@@ -1013,7 +1046,7 @@ OmniRoute triển khai khả năng phục hồi cấp nhà cung cấp với năm
 
    Trạng thái thời gian chạy của trình ngắt nhà cung cấp được hiển thị trên** Bảng điều khiển → Sức khỏe** chỉ một.
 
-4. **Chờ thời gian hồi chiêu** — Nếu mọi kết nối ứng viên đã hạ nhiệt, OmniRoute có thể đợi thời gian hồi chiêu sớm nhất và tự động thử lại cùng một yêu cầu của khách hàng.
+4. **Chờ thời gian hồi chiêu** — Nếu mọi kết nối ứng viên đã nguội đi, OmniRoute có thể đợi thời gian hồi chiêu sớm nhất và tự động thử lại cùng một yêu cầu của khách hàng.
 
 5. **Tự động phát hiện giới hạn tỷ lệ** — Khi các nhà cung cấp ngược dòng trả về khoảng thời gian chờ rõ ràng, những gợi ý đó sẽ ghi đè thời gian hồi chiêu kết nối cục bộ khi cài đặt được bật.
 
@@ -1044,6 +1077,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **Xác thực nhập khẩu:** Tệp đã nhập được xác thực về tính toàn vẹn ( kiểm tra SQLite pragma), các bảng bắt buộc (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) và kích thước (tối đa 100MB).
+
+**Phím API hệ thống:** cả hai bản tải xuống đều bỏ qua bí mật về các khóa API do hệ thống sở hữu (các khóa mà tính năng máy chủ tạo và chỉ sử dụng bên trong máy chủ). Thay vào đó, tệp `.sqlite` và kho lưu trữ chứa một điểm đánh dấu không bí mật, vì vậy sau khi nhập tệp đã tải xuống, các khóa đó không thể được sử dụng nữa (`required_api_key_unavailable`) và tính năng sở hữu chúng phải liên kết một khóa mới. Khôi phục bản sao lưu máy chủ theo id (`POST /api/db-backups`) sẽ giữ chúng. Các khóa API thông thường được xuất như trước.
 
 **Trường hợp sử dụng:**
 
@@ -1124,7 +1159,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Chuyển văn bản thành giọng nói (`POST /v1/audio/speech`)** nhà cung cấp:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI tắt các mô hình giọng nói của mình vào ngày 06-01-2027)
 - `hyperbolic/`
 - `deepgram/` (Hào quang)
 - `nvidia/` (Magpie TTS)
@@ -1154,7 +1189,7 @@ Các định dạng âm thanh được hỗ trợ để phiên âm: `mp3`, `wav`
 | **Ngẫu nhiên**           | Chọn một mô hình ngẫu nhiên từ combo cho mỗi yêu cầu                        |
 | **Có trọng số**          | Các tuyến đường tương ứng dựa trên trọng số được chỉ định cho mỗi mô hình   |
 | **Ít được sử dụng nhất** | Định tuyến đến mô hình có ít yêu cầu gần đây nhất (sử dụng số liệu kết hợp) |
-| **Tối ưu hóa chi phí**   | Đường đến mô hình có sẵn rẻ nhất (sử dụng bảng giá)                         |
+| **Tối ưu hóa chi phí**   | Lộ trình đến mô hình có sẵn rẻ nhất (sử dụng bảng giá)                      |
 
 Mặc định kết hợp chung có thể được đặt trong** Bảng điều khiển → Cài đặt → Định tuyến → Mặc định kết hợp** . Thời gian chờ của mục tiêu kết hợp kế thừa thời gian chờ của yêu cầu hiện tại theo mặc định. Sử dụng** Thời gian chờ mục tiêu (giây)** trên các mặc định kết hợp hoặc một kết hợp riêng lẻ chỉ khi giới hạn cho mỗi mục tiêu ngắn hơn sẽ kích hoạt dự phòng nhanh hơn.
 
@@ -1181,19 +1216,19 @@ Truy cập qua** Bảng điều khiển → Sức khỏe** . Tổng quan về t�
 
 ---
 
-## 🤖 Tự động định tuyến (Không cần cấu hình)
+## 🤖 Tự động định tuyến (Zero-config)
 
-OmniRoute tích hợp sẵn một **bộ tự động định tuyến dựa trên điểm số**, giúp chọn mô hình tốt nhất cho từng yêu cầu trên tất cả các nhà cung cấp đã kết nối — không cần duy trì tổ hợp nào. Chỉ cần gửi yêu cầu với một trong các tiền tố `auto/*`, OmniRoute sẽ tự động tạo một tổ hợp ảo, chấm điểm các ứng viên dựa trên độ trễ, chi phí, tỷ lệ thành công, mức độ phù hợp với ngữ cảnh, mức độ phù hợp của mô hình với tác vụ, các lỗi gần đây, hạn ngạch và trạng thái bộ ngắt mạch.
+OmniRoute xuất xưởng với một** bộ định tuyến tự động theo điểm số** chọn mô hình tốt nhất cho từng yêu cầu trên mọi nhà cung cấp được kết nối — không cần kết hợp để duy trì. Chỉ cần gửi yêu cầu với một trong các tiền tố `auto/*` và OmniRoute sẽ nhanh chóng tập hợp một tổ hợp ảo, chấm điểm ứng viên về độ trễ, chi phí, tỷ lệ thành công, mức độ phù hợp với ngữ cảnh, mức độ phù hợp của mô hình cho nhiệm vụ, số lần thất bại gần đây, hạn ngạch và trạng thái ngắt mạch.
 
-| Tiền tố        | Tiêu chí tối ưu hóa                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------ |
-| `auto`         | Mặc định cân bằng (độ trễ × chi phí × tỷ lệ thành công)                                                      |
-| `auto/coding`  | Tác vụ lập trình: ưu tiên Claude, GPT-5, GLM, Kimi, Qwen Coder, các mô hình lập trình DeepSeek               |
-| `auto/cheap`   | Chi phí $/token thấp nhất, chấp nhận độ trễ cao hơn                                                          |
-| `auto/fast`    | Độ trễ thấp nhất, bỏ qua chi phí                                                                             |
-| `auto/offline` | Chỉ dùng nhà cung cấp cục bộ (Ollama, vLLM, llama.cpp) — hữu ích cho các hệ thống cách ly mạng               |
-| `auto/smart`   | Ưu tiên chất lượng suy luận (Opus, GPT-5 xhigh, R1, suy luận GLM 5.1)                                        |
-| `auto/lkgp`    | "Nhà cung cấp tốt gần nhất" — cố định vào nhà cung cấp thành công gần nhất, sau đó dự phòng theo các quy tắc |
+| Tiền tố        | Tối ưu hóa cho                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Mặc định cân bằng (độ trễ × chi phí × tỷ lệ thành công)                                                                                                      |
+| `auto/coding`  | Nhiệm vụ mã hóa: thích các bộ mã hóa Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek                                                                          |
+| `auto/cheap`   | $/token thấp nhất, chấp nhận độ trễ cao hơn                                                                                                                  |
+| `auto/fast`    | Độ trễ thấp nhất, bỏ qua chi phí                                                                                                                             |
+| `auto/offline` | Ưu tiên hạn ngạch và khoảng không giới hạn tỷ lệ (gói `offline-friendly` ). Không chỉ cục bộ: các yêu cầu vẫn được gửi đến nhà cung cấp được kết nối của bạn |
+| `auto/smart`   | Chất lượng lý luận lên hàng đầu (Opus, GPT-5 xhigh, R1, GLM 5.1 lý luận)                                                                                     |
+| `auto/lkgp`    | — "Nhà cung cấp tốt được biết đến gần đây nhất" ghim vào nhà cung cấp thành công cuối cùng, sau đó quay lại quy tắc                                          |
 
 Ví dụ:
 
@@ -1203,12 +1238,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "Tái cấu trúc hàm Python này" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-Bộ tự động định tuyến được mô tả đầy đủ trong [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — bao gồm cách điều chỉnh trọng số chấm điểm, đưa nhà cung cấp vào danh sách đen và kiểm tra các quyết định định tuyến trong **Bảng điều khiển → Tổ hợp tự động**.
+Bộ định tuyến tự động được mô tả đầy đủ trong [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — bao gồm cách điều chỉnh trọng số tính điểm, nhà cung cấp danh sách đen và kiểm tra các quyết định định tuyến trong** Bảng điều khiển → Auto Combo** .
 
 ---
 
@@ -1332,32 +1367,34 @@ Xem [API_REFERENCE.md](../reference/API_REFERENCE.md) để biết danh mục en
 
 ## 💻 CLI nội bộ
 
-OmniRoute cung cấp một CLI nội bộ (`omniroute …`) để thiết lập, chẩn đoán và kiểm soát thời gian chạy. CLI này **tách biệt với trang "Công cụ CLI" trong bảng điều khiển**, nơi cấu hình các CLI của bên thứ ba (Claude Code, Cursor, Codex, Cline, …) để chúng có thể giao tiếp với OmniRoute.
+OmniRoute cung cấp một CLI nội bộ (`omniroute …`) để thiết lập, chẩn đoán và kiểm soát thời gian chạy. Đây là **tính năng riêng biệt với trang "CLI Tools" trong trang tổng quan**, nơi cấu hình các CLI của bên thứ ba (Claude Code, Cursor, Codex, Cline, …) để chúng có thể giao tiếp với OmniRoute.
 
 ```bash
-omniroute setup                    # Trình hướng dẫn tương tác (mật khẩu, nhà cung cấp, tổ hợp)
+omniroute setup                    # Trình hướng dẫn tương tác (mật khẩu, nhà cung cấp, combo)
 omniroute setup --non-interactive  # Phù hợp với CI
-omniroute doctor                   # Chẩn đoán tình trạng (thư mục dữ liệu, DB, nhà cung cấp, cổng)
+omniroute doctor                   # Chẩn đoán cục bộ (cấu hình, DB, cổng, runtime Node, phần phụ thuộc native)
+omniroute chat "<prompt>"          # Prompt trò chuyện một lần (cũng hỗ trợ --file / --stdin)
+omniroute repl                     # Trò chuyện tương tác trong terminal (/model, /combo, /skill, /memory)
 omniroute providers available      # Liệt kê các nhà cung cấp được hỗ trợ
 omniroute providers list           # Liệt kê các kết nối đã cấu hình
-omniroute providers test <id>      # Kiểm tra trực tiếp kết nối với nhà cung cấp
-omniroute combos list              # Liệt kê các tổ hợp
-omniroute combos switch <name>     # Đặt tổ hợp mặc định
-omniroute models                   # Liệt kê các mô hình khả dụng (--json, --search)
-omniroute keys add | list | remove # Quản lý khóa API từ terminal
-omniroute backup                   # Tạo bản chụp nhanh cấu hình + DB
-omniroute restore [<timestamp>]    # Khôi phục từ bản chụp nhanh
-omniroute health                   # Tình trạng chi tiết (bộ ngắt mạch, bộ nhớ đệm, bộ nhớ)
+omniroute providers test <id>      # Kiểm tra trực tiếp một kết nối nhà cung cấp
+omniroute combos list              # Liệt kê các combo
+omniroute combos switch <name>     # Đặt combo mặc định
+omniroute models                   # Liệt kê các model hiện có (--json, --search)
+omniroute keys add | list | remove # Quản lý API key từ terminal
+omniroute backup                   # Tạo snapshot của cấu hình + DB
+omniroute restore [<timestamp>]    # Khôi phục từ một snapshot
+omniroute health                   # Tình trạng chi tiết (breaker, bộ nhớ đệm, bộ nhớ)
 omniroute quota                    # Mức sử dụng hạn ngạch của nhà cung cấp
 omniroute mcp status               # Trạng thái máy chủ MCP
 omniroute a2a status               # Trạng thái máy chủ A2A
-omniroute tunnel list|create|stop  # Đường hầm Cloudflare/Tailscale/ngrok
+omniroute tunnel list|create|stop  # Tunnel Cloudflare/Tailscale/ngrok
 omniroute reset-password           # Đặt lại mật khẩu quản trị viên
 omniroute --mcp                    # Khởi động máy chủ MCP qua stdio
 omniroute --port 3000              # Khởi động máy chủ trên một cổng tùy chỉnh
 ```
 
-Mẹo: kết hợp `omniroute doctor --json` với công cụ giám sát của bạn để cảnh báo khi kết nối với nhà cung cấp gặp sự cố.
+Mẹo: kết hợp `omniroute doctor --json` với công cụ giám sát của bạn để cảnh báo khi bản cài đặt cục bộ gặp lỗi. `doctor` không kiểm tra các kết nối đến nhà cung cấp; hãy sử dụng `omniroute providers test <id>` cho việc đó.
 
 ---
 

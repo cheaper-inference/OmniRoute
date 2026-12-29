@@ -4,21 +4,20 @@
 
 ---
 
-> **အမှန်တကယ် ကိုးကားရမည့် ရင်းမြစ်:** `src/lib/agentSkills/` (ကတ်တလောက်၊ ဂျင်နရေတာ၊ ပါဆာများ) + `skills/` လမ်းညွှန် (`SKILL.md` ဖိုင်များ)
-> **နောက်ဆုံး အပ်ဒိတ်လုပ်ထားသည့်ရက်:** 2026-08-02 — v3.8.50
+> **အမှန်တရားအရင်းအမြစ်-** `src/lib/agentSkills/` (ကတ်တလောက်၊ မီးစက်၊ ခွဲခြမ်းစိပ်ဖြာ) + `skills/` လမ်းညွှန် (SKILL.md ဖိုင်များ)
 
-Agent Skills များသည် ပြင်ပ agent များ၊ MCP client များနှင့် A2A orchestrator များအား OmniRoute ၏ REST API နှင့် CLI ကို မည်သို့အသုံးပြုရမည်ကို သင်ကြားပေးသည့် ဖွဲ့စည်းပုံကျသော SKILL.md ဖိုင်များဖြစ်သည်။ [Omni Skills](./SKILLS.md) (OmniRoute အတွင်း လုပ်ဆောင်သည့် LLM ကိရိယာ သတ်မှတ်ချက်များ) နှင့်မတူဘဲ Agent Skills သည် _စာရွက်စာတမ်း ကတ်တလောက်_ တစ်ခုဖြစ်ပြီး agent context ထဲသို့ တိုက်ရိုက်ထည့်သွင်းအသုံးပြုနိုင်သည့် တည်ငြိမ်သော markdown ဖြစ်သည်။
+Agent Skills များသည် ပြင်ပ အေးဂျင့်များ၊ MCP client များနှင့် A2A orchestrators များကို OmniRoute၏ REST API နှင့် CLI အသုံးပြုနည်းကို သင်ကြားပေးသည့် ဖွဲ့စည်းပုံ SKILL.md ဖိုင်များဖြစ်သည်။ [Omni Skills](./SKILLS.md) နှင့်မတူဘဲ ( LLM အတွင်းရှိ တူးလ်အဓိပ္ပါယ်ဖွင့်ဆိုချက်များဖြစ်သည့်) Agent Skills များသည် အေးဂျင့်အကြောင်းအရာတွင် တိုက်ရိုက်ထည့်သွင်းနိုင်သော _documentation catalog_ — static markdown တစ်ခုဖြစ်သည် OmniRoute
 
 ---
 
 ## ခြုံငုံသုံးသပ်ချက်
 
-ကတ်တလောက်တွင် **Agent Skills 45 ခု** (REST API 23 ခု + CLI 21 ခု + configuration workflow 1 ခု) ပါဝင်သည်။ Skill တစ်ခုစီတွင် အောက်ပါတို့ပါဝင်သည်-
+ကတ်တလောက်တွင် ပါရှိသည်။** 45 အေးဂျင့်ကျွမ်းကျင်မှု** (23 REST API + 21 CLI + 1 configuration workflow)။ ကျွမ်းကျင်မှုတစ်ခုစီတွင်-
 
-- **တရားဝင် ID** တစ်ခု (`omni-auth`, `cli-serve` စသည်)
-- YAML frontmatter (`name`, `description`) နှင့် အကြောင်းအရာပြည့်စုံသော markdown body ပါဝင်သည့် `skills/{id}/SKILL.md` ရှိ **SKILL.md** ဖိုင်တစ်ခု
-- OpenAPI spec နှင့် CLI registry တို့မှ ရယူထားသော **REST endpoint များ** (API skill များ) သို့မဟုတ် **CLI subcommand များ** (CLI skill များ)
-- တိုက်ရိုက်ရယူနိုင်ရန် **GitHub raw URL** တစ်ခု- `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- တစ်** canonical ID** (`omni-auth`၊ `cli-serve` စသည်ဖြင့်)
+- တစ်**SKILL.md** `skills/{id}/SKILL.md` တွင် YAML frontmatter (`name`, `description`) + ကြွယ်ဝသော markdown body
+- **REST အဆုံးမှတ်များ** (API ကျွမ်းကျင်မှု) သို့မဟုတ်**CLI ညွှန်ကြားချက်များ** OpenAPI spec နှင့် CLI registry မှဆင်းသက်လာသော (CLI ကျွမ်းကျင်မှုများ)
+- တစ်**GitHub အကြမ်း URL** တိုက်ရိုက်ထုတ်ယူမှုအတွက်: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ Protocol အသေးစိတ်အချက်အလက်များအတ�
 
 ---
 
-## ကတ်တလောက် — Skill ID 45 ခု
+## Catalog — 45 Skill IDs
 
-### API Skill များ (23)
+### API ကျွမ်းကျင်မှု (၂၃)၊
 
-| ID                     | နယ်ပယ်          | ဝင်ပေါက်                                          |
-| :--------------------- | :-------------- | :------------------------------------------------ |
-| `omni-auth`            | auth            | စစ်မှန်ကြောင်းအတည်ပြုမှု + session စီမံခန့်ခွဲမှု |
-| `omni-providers`       | providers       | Provider ချိတ်ဆက်မှု စီမံခန့်ခွဲခြင်း             |
-| `omni-models`          | models          | Model ကတ်တလောက်နှင့် လုပ်ဆောင်နိုင်စွမ်းများ      |
-| `omni-combos-routing`  | combos-routing  | Combo routing မဟာဗျူဟာများ                        |
-| `omni-api-keys`        | api-keys        | API key စီမံခန့်ခွဲခြင်း                          |
-| `omni-usage-logs`      | usage-logs      | အသုံးပြုမှုနှင့် ကုန်ကျစရိတ် log များ             |
-| `omni-budget`          | budget          | ဘတ်ဂျက် ကာကွယ်ထိန်းချုပ်မှုများ                   |
-| `omni-settings`        | settings        | ကမ္ဘာလုံးဆိုင်ရာ setting များ                     |
-| `omni-proxies`         | proxies         | Proxy pool စီမံခန့်ခွဲခြင်း                       |
-| `omni-cache`           | cache           | Semantic + prompt cache                           |
-| `omni-compression`     | compression     | Context ချုံ့သိပ်ရေး engine များ                  |
-| `omni-context-rtk`     | context-rtk     | RTK ချုံ့သိပ်ခြင်း                                |
-| `omni-resilience`      | resilience      | Circuit breaker များ + cooldown များ              |
-| `omni-cli-tools`       | cli-tools       | CLI tool များအတွက် REST proxy                     |
-| `omni-tunnels`         | tunnels         | Tunnel စီမံခန့်ခွဲခြင်း                           |
-| `omni-sync-cloud`      | sync-cloud      | Cloud synchronization                             |
-| `omni-db-backups`      | db-backups      | Database အရန်သိမ်းဆည်းမှုများ                     |
-| `omni-webhooks`        | webhooks        | Webhook event ဖြန့်ဝေပေးသည့်စနစ်                  |
-| `omni-mcp`             | mcp             | MCP server (tool 110 ခု၊ transport 3 မျိုး)       |
-| `omni-agents-a2a`      | agents-a2a      | A2A agent protocol                                |
-| `omni-version-manager` | version-manager | Version နှင့် update စီမံခန့်ခွဲမှု               |
-| `omni-inference`       | inference       | တိုက်ရိုက် inference / completion များ            |
+| ID                     | ဧရိယာ                   | ဝင်ခွင့်အမှတ်                            |
+| :--------------------- | :---------------------- | :--------------------------------------- |
+| `omni-auth`            | အထောက်အထား              | Auth + စက်ရှင်စီမံခန့်ခွဲမှု             |
+| `omni-providers`       | ပံ့ပိုးပေးသူများ        | ပံ့ပိုးသူချိတ်ဆက်မှုစီမံခန့်ခွဲမှု       |
+| `omni-models`          | မော်ဒယ်များ             | မော်ဒယ်ကက်တလောက်နှင့် စွမ်းဆောင်ရည်များ  |
+| `omni-combos-routing`  | combo-routing           | ပေါင်းစပ်လမ်းကြောင်း ဗျူဟာများ           |
+| `omni-api-keys`        | api-သော့များ            | API သော့စီမံခန့်ခွဲမှု                   |
+| `omni-usage-logs`      | အသုံးပြုမှုမှတ်တမ်းများ | အသုံးပြုမှုနှင့် ကုန်ကျစရိတ်မှတ်တမ်းများ |
+| `omni-budget`          | ဘတ်ဂျက်                 | ဘတ်ဂျက်စောင့်                            |
+| `omni-settings`        | ဆက်တင်များ              | ကမ္ဘာလုံးဆိုင်ရာ ဆက်တင်များ              |
+| `omni-proxies`         | proxy များ              | Proxy pool စီမံခန့်ခွဲမှု                |
+| `omni-cache`           | ကက်ရှ်                  | Semantic + prompt cache                  |
+| `omni-compression`     | ချုံ့                   | Context compression အင်ဂျင်များ          |
+| `omni-context-rtk`     | context-rtk             | RTK ချုံ့                                |
+| `omni-resilience`      | ခံနိုင်ရည်ရှိသည်။       | circuit breakers + cooldowns             |
+| `omni-cli-tools`       | cli-tools များ          | CLI tools REST ပရောက်စီ                  |
+| `omni-tunnels`         | ဥမင်များ                | ဥမင်လိုဏ်ခေါင်းစီမံခန့်ခွဲမှု            |
+| `omni-sync-cloud`      | sync-cloud              | Cloud ချိန်ကိုက်မှု                      |
+| `omni-db-backups`      | db-အရန်သိမ်းဆည်းမှုများ | ဒေတာဘေ့စ်အရန်များ                        |
+| `omni-webhooks`        | webhooks                | Webhook ဖြစ်ရပ် dispatcher               |
+| `omni-mcp`             | mcp                     | MCP ဆာဗာ (ကိရိယာ ၁၁၀၊ ပို့ဆောင်မှု ၃ ခု) |
+| `omni-agents-a2a`      | agents-a2a              | A2A အေးဂျင့်ပရိုတိုကော                   |
+| `omni-version-manager` | ဗားရှင်းမန်နေဂျာ        | ဗားရှင်းနှင့် အပ်ဒိတ်စီမံခန့်ခွဲမှု      |
+| `omni-inference`       | အနုမာန                  | တိုက်ရိုက် အနုမာန/ ပြည့်စုံခြင်း။        |
 
-### CLI Skill များ (21)
+### CLI ကျွမ်းကျင်မှု (၂၁)၊
 
-| ID                    | နယ်ပယ်             | CLI Command Root        |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | ဧရိယာ                         | CLI Command Root        |
+| :-------------------- | :---------------------------- | :---------------------- |
+| `cli-serve`           | cli-serve                     | `omniroute serve`       |
+| `cli-health`          | cli-ကျန်းမာရေး                | `omniroute health`      |
+| `cli-providers`       | ဆေးခန်းပံ့ပိုးပေးသူများ       | `omniroute providers`   |
+| `cli-keys`            | cli-keys များ                 | `omniroute keys`        |
+| `cli-models`          | cli-မော်ဒယ်များ               | `omniroute models`      |
+| `cli-chat`            | cli-chat                      | `omniroute chat`        |
+| `cli-routing`         | cli-routing                   | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience                | `omniroute resilience`  |
+| `cli-compression`     | cli-compression               | `omniroute compression` |
+| `cli-contexts`        | cli-contexts                  | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ကုန်ကျစရိတ်-အသုံးပြုမှု   | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                       | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                       | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunnel                    | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync               | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit              | `omniroute policy`      |
+| `cli-batches`         | cli-batches                   | `omniroute batches`     |
+| `cli-eval`            | cli-eval                      | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-ကျွမ်းကျင်မှုများ | `omniroute plugin`      |
+| `cli-setup`           | cli-setup                     | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup                     | `omniroute skills`      |
 
-### Configuration လုပ်ငန်းစဉ် (1)
+### ဖွဲ့စည်းမှုလုပ်ငန်းအသွားအလာ (၁)၊
 
-| ID                 | နယ်ပယ်           | စတင်ဝင်ရောက်ရာနေရာ                       |
-| :----------------- | :--------------- | :--------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI ဖွဲ့စည်းသတ်မှတ်မှု လုပ်ငန်းစဉ် |
+| ID                 | ဧရိယာ            | ဝင်ခွင့်အမှတ်                         |
+| :----------------- | :--------------- | :------------------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI ဖွဲ့စည်းမှုလုပ်ငန်းအသွားအလာ |
 
 ---
 
-## ပြင်ပ Agent များက Skill များကို အသုံးပြုပုံ
+## ပြင်ပအေးဂျင့်တွေက ကျွမ်းကျင်မှုကို ဘယ်လိုအသုံးချလဲ။
 
-### 1. REST မှတစ်ဆင့် ရှာဖွေခြင်း
+### 1. REST မှတဆင့်ရှာဖွေမှု
 
 ```bash
-# ကတ်တလောက်အပြည့်အစုံကို ရယူရန်
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# context ထည့်သွင်းရန် SKILL.md ကို ရယူရန်
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP မှတစ်ဆင့် ရှာဖွေခြင်း
+### 2. MCP မှတဆင့်ရှာဖွေမှု
 
 ```typescript
-// Claude Desktop / Cursor MCP client တစ်ခုအတွင်းတွင်:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → တစ်ခုစီတွင် rawUrl ပါဝင်သည့် AgentSkill array
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A မှတစ်ဆင့် ရှာဖွေခြင်း
+### 3. A2A မှတဆင့်ရှာဖွေတွေ့ရှိခြင်း။
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table သည် skill ID 45 ခုလုံးနှင့် rawUrl ကော်လံများပါဝင်သည့် markdown table တစ်ခုဖြစ်သည်
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. GitHub raw မှ တိုက်ရိုက်ရယူခြင်း (server မလိုအပ်ပါ)
+### 4. တိုက်ရိုက် GitHub ကုန်ကြမ်းထုတ်ယူခြင်း (ဆာဗာမလိုအပ်ပါ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generator ၏ response သည် `GeneratorReport` တစ်ခုဖြစ်�
 
 ---
 
-## Coverage API
+## လွှမ်းခြုံ API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

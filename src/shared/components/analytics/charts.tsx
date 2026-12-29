@@ -8,6 +8,8 @@ import Input from "../Input";
 import Tooltip from "../Tooltip";
 import { HeatCell, heatLevel } from "@omniroute/ui-kit/heat-cell";
 import { ActivityCalendar } from "./ActivityCalendar";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { dateKeyInTimeZone, shiftDateKey } from "@/shared/utils/displayTimeZone";
 import { PROVIDER_COLORS } from "./chartColors";
 import {
   fmtCompact as fmt,
@@ -405,24 +407,23 @@ export function ApiKeyTable({
 export function MostActiveDay7d({ activityMap }) {
   const t = useTranslations("analytics");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
+  const today = dateKeyInTimeZone(new Date(), timeZone);
   const weekdayFormatter = useMemo(
-    () => createDateFormatter(locale, { weekday: "long" }),
+    () => createDateFormatter(locale, { weekday: "long", timeZone: "UTC" }),
     [locale]
   );
   const dateFormatter = useMemo(
-    () => createDateFormatter(locale, { month: "short", day: "numeric" }),
+    () => createDateFormatter(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
     [locale]
   );
   const data = useMemo(() => {
     if (!activityMap) return null;
-    const today = new Date();
     let peakKey = null;
     let peakVal = 0;
 
     for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const key = shiftDateKey(today, -i);
       const val = activityMap[key] || 0;
       if (val > peakVal) {
         peakVal = val;
@@ -431,13 +432,13 @@ export function MostActiveDay7d({ activityMap }) {
     }
     if (!peakKey || peakVal === 0) return null;
 
-    const peakDate = new Date(peakKey + "T12:00:00");
+    const peakDate = new Date(`${peakKey}T00:00:00Z`);
     return {
       weekday: weekdayFormatter.format(peakDate),
       label: dateFormatter.format(peakDate),
       tokens: peakVal,
     };
-  }, [activityMap, dateFormatter, weekdayFormatter]);
+  }, [activityMap, dateFormatter, today, weekdayFormatter]);
 
   return (
     <Card className="p-4 flex flex-col justify-center" style={{ flex: 1, minHeight: 0 }}>
@@ -487,35 +488,29 @@ const CALENDAR_DAYS = 365;
 export function WeeklySquares7d({ activityMap }) {
   const t = useTranslations("analytics");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
+  const today = dateKeyInTimeZone(new Date(), timeZone);
   const weekdayFormatter = useMemo(
-    () => createDateFormatter(locale, { weekday: "short" }),
+    () => createDateFormatter(locale, { weekday: "short", timeZone: "UTC" }),
     [locale]
   );
   const dateFormatter = useMemo(
-    () => createDateFormatter(locale, { month: "short", day: "numeric" }),
+    () => createDateFormatter(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
     [locale]
   );
   const days = useMemo(() => {
     if (!activityMap) return [];
-    const today = new Date();
-    const dayKey = (daysAgo: number) => {
-      const d = new Date(today);
-      d.setDate(d.getDate() - daysAgo);
-      return {
-        date: d,
-        key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
-      };
-    };
     // The scale is the peak of the year the calendar beside this strip shows, not of the seven
     // days, so a day sits on the same step in both.
     let yearMax = 0;
     for (let i = 0; i < CALENDAR_DAYS; i++) {
-      yearMax = Math.max(yearMax, activityMap[dayKey(i).key] || 0);
+      yearMax = Math.max(yearMax, activityMap[shiftDateKey(today, -i)] || 0);
     }
 
     const result = [];
     for (let i = 6; i >= 0; i--) {
-      const { date, key } = dayKey(i);
+      const key = shiftDateKey(today, -i);
+      const date = new Date(`${key}T00:00:00Z`);
       const val = activityMap[key] || 0;
       result.push({
         key,
@@ -526,7 +521,7 @@ export function WeeklySquares7d({ activityMap }) {
       });
     }
     return result;
-  }, [activityMap, dateFormatter, weekdayFormatter]);
+  }, [activityMap, dateFormatter, today, weekdayFormatter]);
 
   return (
     <Card className="flex min-h-0 flex-1 flex-col justify-center p-4">
@@ -547,10 +542,6 @@ export function WeeklySquares7d({ activityMap }) {
     </Card>
   );
 }
-
-// ── ModelTable (extracted — see ModelTable.tsx / #8769) ───────────────────
-
-export { ModelTable } from "./ModelTable";
 
 function getServiceTierIcon(serviceTier) {
   if (serviceTier === "priority") return "bolt";
@@ -668,31 +659,6 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
             </div>
           );
         })}
-      </div>
-    </Card>
-  );
-}
-
-// ── UsageDetail ────────────────────────────────────────────────────────────
-
-export function UsageDetail({ summary }) {
-  const t = useTranslations("analytics");
-  const items = [
-    { label: t("chartInput"), value: summary?.promptTokens, color: "text-primary" },
-    { label: t("chartCacheRead"), value: 0, color: "text-text-muted" },
-    { label: t("chartOutput"), value: summary?.completionTokens, color: "text-success" },
-  ];
-
-  return (
-    <Card className="p-4 flex-1">
-      <h3 className="text-sm text-text-muted uppercase mb-3">{t("chartUsageDetail")}</h3>
-      <div className="flex flex-col gap-2">
-        {items.map((item, i) => (
-          <div key={i} className="flex items-center justify-between">
-            <span className={`text-sm ${item.color}`}>{item.label}</span>
-            <span className="font-mono font-medium text-sm">{fmtFull(item.value)}</span>
-          </div>
-        ))}
       </div>
     </Card>
   );

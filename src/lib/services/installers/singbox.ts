@@ -22,15 +22,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { pipeline } from "node:stream/promises";
 import { DATA_DIR } from "@/lib/db/core";
 import { upsertVersionManagerTool } from "@/lib/db/versionManager";
-import { getTargetPlatform, buildExtractZipCommand } from "@/lib/versionManager/binaryManager.ts";
+import { getTargetPlatform } from "@/lib/versionManager/binaryManager.ts";
+import { extractTarGzSafely, extractZipSafely } from "@/lib/versionManager/archiveSafety.ts";
 import { InstallError } from "./utils";
-
-const execFileAsync = promisify(execFile);
 
 export const SINGBOX_DEFAULT_PORT = 20140;
 export const SINGBOX_INSTALL_DIR = path.join(DATA_DIR, "services", "singbox");
@@ -167,7 +164,7 @@ function assetPlatformArch(): {
   if (platform === "freebsd") {
     throw new InstallError(
       `sing-box has no pinned checksum for platform "${platform}"`,
-      "sing-box não tem checksum verificado para esta plataforma (FreeBSD).",
+      "sing-box has no verified checksum for this platform (FreeBSD).",
       500
     );
   }
@@ -184,7 +181,7 @@ async function downloadToFile(url: string, dest: string): Promise<void> {
   if (!res.ok || !res.body) {
     throw new InstallError(
       `sing-box download failed: HTTP ${res.status} for ${url}`,
-      "Falha ao baixar o binário do sing-box. Verifique a conexão e tente novamente.",
+      "Failed to download the sing-box binary. Check your connection and try again.",
       503
     );
   }
@@ -208,10 +205,9 @@ async function extractArchive(
   platform: string
 ): Promise<void> {
   if (platform === "windows") {
-    const { command, args } = buildExtractZipCommand("win32", archivePath, destDir);
-    await execFileAsync(command, args);
+    await extractZipSafely(archivePath, destDir, "win32");
   } else {
-    await execFileAsync("tar", ["xzf", archivePath, "-C", destDir]);
+    await extractTarGzSafely(archivePath, destDir);
   }
 }
 
@@ -219,6 +215,8 @@ async function extractArchive(
  * Downloads the pinned sing-box release, verifies its SHA256 against
  * {@link SINGBOX_CHECKSUMS}, extracts it and returns the path to the real
  * `sing-box`/`sing-box.exe` binary inside the extracted archive.
+ * `workDir` must be a fresh staging folder: extraction and its link sweep
+ * cover the whole folder (#23705).
  */
 async function downloadRealBinary(
   version: string,
@@ -231,14 +229,14 @@ async function downloadRealBinary(
   if (!expectedSha256) {
     throw new InstallError(
       `No pinned sing-box checksum for ${key} (only ${Object.keys(checksums).join(", ")} are verified)`,
-      `sing-box não tem checksum verificado para ${key}.`,
+      `sing-box has no verified checksum for ${key}.`,
       500
     );
   }
   if (version !== SINGBOX_PINNED_VERSION) {
     throw new InstallError(
       `sing-box version "${version}" has no pinned checksum — only ${SINGBOX_PINNED_VERSION} is verified`,
-      `Apenas a versão fixada do sing-box (${SINGBOX_PINNED_VERSION}) tem checksum verificado.`,
+      `Only the pinned version of sing-box (${SINGBOX_PINNED_VERSION}) has a verified checksum.`,
       400
     );
   }
@@ -255,14 +253,18 @@ async function downloadRealBinary(
     fs.unlinkSync(archivePath);
     throw new InstallError(
       `sing-box checksum mismatch for ${fileName}: expected ${expectedSha256}, got ${actualSha256}`,
-      "Falha na verificação de integridade do binário do sing-box baixado.",
+      "Integrity verification failed for the downloaded sing-box binary.",
       500
     );
   }
 
   const extractDir = path.join(workDir, `sing-box-${version}-${platform}-${arch}`);
-  fs.rmSync(extractDir, { recursive: true, force: true });
-  await extractArchive(archivePath, workDir, platform);
+  try {
+    await extractArchive(archivePath, workDir, platform);
+  } catch (error) {
+    fs.rmSync(archivePath, { force: true });
+    throw error;
+  }
   fs.unlinkSync(archivePath);
 
   const binName = platform === "windows" ? "sing-box.exe" : "sing-box";
@@ -270,7 +272,7 @@ async function downloadRealBinary(
   if (!fs.existsSync(binaryPath)) {
     throw new InstallError(
       `sing-box binary not found at ${binaryPath} after extraction`,
-      "Binário do sing-box não encontrado após a extração do pacote.",
+      "sing-box binary not found after extracting the package.",
       500
     );
   }
@@ -300,11 +302,18 @@ export async function installWithChecksums(
   const installDir = getSingboxInstallDir();
   fs.mkdirSync(installDir, { recursive: true });
 
-  const downloadedBinary = await downloadRealBinary(resolvedVersion, installDir, checksums);
+  // #23705: download and extract in a fresh folder, then move only the binary out.
+  // The archive checks and the cleanup never see what the operator keeps in the
+  // install directory (config.json may be a link to another volume).
+  const stagingDir = fs.mkdtempSync(path.join(installDir, ".sing-box-staging-"));
   const binPath = getBinPath();
-  fs.copyFileSync(downloadedBinary, binPath);
+  try {
+    const downloadedBinary = await downloadRealBinary(resolvedVersion, stagingDir, checksums);
+    fs.renameSync(downloadedBinary, binPath);
+  } finally {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+  }
   fs.chmodSync(binPath, 0o755);
-  fs.rmSync(path.dirname(downloadedBinary), { recursive: true, force: true });
 
   const configPath = getConfigPath();
   if (!fs.existsSync(configPath)) {

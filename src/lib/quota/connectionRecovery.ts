@@ -21,9 +21,11 @@
  * when to schedule it, so importing this module in tests never spawns a timer.
  */
 
+import { BANNED_OR_EXPIRED_STATUSES } from "@/shared/utils/parkedStatus";
 import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
+import { EXPIRED_REPROBE_BLOCKLIST } from "./expiredReprobeBlocklist";
 
 /**
  * The transient-cooldown status written by `markAccountUnavailable()` for a
@@ -42,7 +44,7 @@ export const RECOVERABLE_COOLDOWN_STATUS = "unavailable";
  * Gemini) whose quotas reset on a time window. It is recovered by a separate
  * periodic probe — see `isCreditsExhaustedReprobeCandidate` below.
  */
-export const TERMINAL_CONNECTION_STATUSES = new Set<string>(["banned", "expired"]);
+export const TERMINAL_CONNECTION_STATUSES = new Set<string>(BANNED_OR_EXPIRED_STATUSES);
 
 /**
  * Status that marks an account as out of metered credits. Unlike terminal
@@ -180,13 +182,9 @@ export function isRecoverableCooldownConnection(
  * Pure — `nowMs` and `reprobeMs` are injected so callers/tests control the clock.
  */
 
-export const EXPIRED_REPROBE_BLOCKLIST = new Set([
-  "account_deactivated",
-  "invalid_grant",
-  "unrecoverable_refresh_error",
-  "provider_deprecated",
-  "no_refresh_token",
-]);
+// EXPIRED_REPROBE_BLOCKLIST lives in ./expiredReprobeBlocklist (shared with
+// explicitInactiveProbe). Re-exported so existing importers keep working.
+export { EXPIRED_REPROBE_BLOCKLIST } from "./expiredReprobeBlocklist";
 
 /**
  * Re-probe `expired` after the same window as credits_exhausted.

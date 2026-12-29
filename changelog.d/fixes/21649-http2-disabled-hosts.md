@@ -1,1 +1,0 @@
-- **fix(transport):** HTTP/1.1 can be pinned for upstream hosts that reset HTTP/2 streams. (thanks @nesteacold)

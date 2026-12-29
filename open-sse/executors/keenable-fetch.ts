@@ -3,14 +3,15 @@
  *
  * Fetches a URL as Markdown through the Keenable fetch API (same optional key as
  * keenable-search).
- *   keyless: GET https://api.keenable.ai/v1/fetch/public?url=<url>
- *   keyed:   GET https://api.keenable.ai/v1/fetch?url=<url> with `X-API-Key`
+ *   keyless: GET https://api.keenable.ai/v1/fetch/public?url=<url>&max_chars=<n>
+ *   keyed:   GET https://api.keenable.ai/v1/fetch?url=<url>&max_chars=<n> with `X-API-Key`
  * Both carry `X-Keenable-Title: OmniRoute`. The key only lifts the keyless
- * per-IP rate limits. Response: `{ url, title, content, description }` with
- * `content` as Markdown.
+ * per-IP rate limits. Response: `{ url, title, content, description, truncated }`
+ * with `content` as Markdown.
  *
  * Markdown only, so other OmniRoute fetch formats are rejected with 400 before
- * any network call. Content is capped at 100,000 characters.
+ * any network call. Content is capped at 100,000 characters. Without `max_chars`
+ * Keenable cuts it at 50,000.
  *
  * The key only ever goes to the fixed Keenable host and redirects are refused.
  * Docs: https://docs.keenable.ai/api-reference
@@ -66,7 +67,7 @@ function buildFetchResult(
   const raw = typeof payload.content === "string" ? payload.content : "";
   if (!raw.trim()) return fail(502, "Keenable returned no extractable content");
 
-  const truncated = raw.length > KEENABLE_FETCH_MAX_CHARACTERS;
+  const truncated = payload.truncated === true || raw.length > KEENABLE_FETCH_MAX_CHARACTERS;
   const content = truncated ? raw.slice(0, KEENABLE_FETCH_MAX_CHARACTERS) : raw;
 
   return {
@@ -115,7 +116,7 @@ export async function keenableFetch(opts: KeenableFetchOptions): Promise<WebFetc
 
   const apiKey = credentials.apiKey;
   const endpoint = `${KEENABLE_API_BASE}/v1/fetch${apiKey ? "" : "/public"}`;
-  const qp = new URLSearchParams({ url });
+  const qp = new URLSearchParams({ url, max_chars: String(KEENABLE_FETCH_MAX_CHARACTERS) });
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {

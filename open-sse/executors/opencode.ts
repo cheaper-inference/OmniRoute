@@ -38,6 +38,7 @@ import { projectOpencodeSessionBody } from "../utils/opencodeSessionIdentity.ts"
 import { applyOpencodeClaudeBeta } from "./opencodeClaudeBeta.ts";
 import { listForRequest, releaseRequestList } from "./opencodeAccountScope.ts";
 import { applyOpencodeToolNameLengthAliases } from "./toolNameLengthAlias.ts";
+import { applyOpencodeMinimaxReasoning } from "./opencodeMinimaxReasoning.ts";
 import type { ScopedAccount, ScopedAccountHealth } from "./opencodeAccountScope.ts";
 import { guardRequiredAccountProxies } from "./opencodeRequiredProxy.ts";
 import {
@@ -98,11 +99,13 @@ import {
 } from "./opencodeFreeTierRetry.ts";
 import { withRequestShapeRetry } from "./opencodeRequestShape.ts";
 import {
+  MAX_TOOL_NAME_LEN,
   clampResponsesCallId,
   coerceResponsesArguments,
   coerceResponsesOutput,
   normalizeResponsesReasoningField,
   normalizeResponsesTokenFields,
+  normalizeResponsesTools,
 } from "./opencodeResponsesFields.ts";
 import { probeFreeTierRefusalEgress } from "./opencodeFreeTierEgressProbe.ts";
 import { trimOversizedToolEnums } from "./opencodeEnumTrim.ts";
@@ -172,66 +175,9 @@ export type { ScopedAccount as OpencodeAccountState };
 
 const EFFORT_LEVELS = ["none", "low", "high", "max"] as const;
 
-const MAX_TOOL_NAME_LEN = 128;
-
 /** Whether `value` is a non-array, non-null object. */
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-/**
- * A string field on `toolObj`, falling back to the same field on a nested
- * Chat-Completions `function` object when `toolObj` itself does not have it.
- */
-function pickToolStringField(
-  toolObj: Record<string, unknown>,
-  fn: Record<string, unknown> | null,
-  key: "name" | "description"
-): string {
-  if (typeof toolObj[key] === "string") return toolObj[key] as string;
-  const nested = fn?.[key];
-  return typeof nested === "string" ? nested : "";
-}
-
-/**
- * The tool's JSON-schema parameters object, from `toolObj` or a nested
- * `function` object, defaulting to an empty object schema and always
- * carrying a `properties` map (the Responses API rejects one without it).
- */
-function resolveToolParameters(
-  toolObj: Record<string, unknown>,
-  fn: Record<string, unknown> | null
-): Record<string, unknown> {
-  const parameters = (isPlainRecord(toolObj.parameters) ? toolObj.parameters : null) ??
-    (isPlainRecord(fn?.parameters) ? (fn!.parameters as Record<string, unknown>) : null) ?? {
-      type: "object",
-      properties: {},
-    };
-  return parameters.type === "object" && !parameters.properties
-    ? { ...parameters, properties: {} }
-    : parameters;
-}
-
-/**
- * Normalize one Responses-API tool entry to the flat `{type, name, description,
- * parameters}` shape (accepting either that shape or a nested Chat-Completions
- * `{function: {...}}` shape as input), mutating it in place. Returns `null` for
- * an entry with no resolvable name, which the caller drops.
- */
-function normalizeResponsesToolEntry(t: unknown): Record<string, unknown> | null {
-  if (!isPlainRecord(t)) return null;
-  const toolObj = t;
-  const fn = isPlainRecord(toolObj.function) ? toolObj.function : null;
-  const name = pickToolStringField(toolObj, fn, "name").trim();
-  if (!name) return null;
-  const description = pickToolStringField(toolObj, fn, "description");
-  const parameters = resolveToolParameters(toolObj, fn);
-  for (const k of Object.keys(toolObj)) delete toolObj[k];
-  toolObj.type = "function";
-  toolObj.name = name.slice(0, MAX_TOOL_NAME_LEN);
-  if (description) toolObj.description = description;
-  toolObj.parameters = parameters;
-  return toolObj;
 }
 
 /** Whether a Responses-API reasoning item carries plaintext in `content` or `summary`. */
@@ -279,16 +225,44 @@ export function sanitizeResponsesBody(body: Record<string, unknown>): void {
 
   normalizeResponsesTokenFields(body);
   normalizeResponsesReasoningField(body);
-
-  if (Array.isArray(body.tools)) {
-    body.tools = body.tools
-      .map((t: unknown) => normalizeResponsesToolEntry(t))
-      .filter((t: Record<string, unknown> | null): t is Record<string, unknown> => t !== null);
-  }
+  normalizeResponsesTools(body);
 
   if (Array.isArray(body.input)) {
     body.input = body.input.filter(shouldKeepResponsesInputItem);
   }
+}
+
+/**
+ * #22460: opencode-go's chat surface rejects a replayed assistant message that carries
+ * `reasoning_details` ("cannot preserve this message field across protocols"), including an
+ * empty array. `reasoning_content` is accepted and stays untouched.
+ *
+ * Copy-on-write: combo/account fallback replays the original body against another target, so
+ * never mutate the caller's messages array. Returns the input object when no assistant message
+ * carries the field.
+ */
+export function stripAssistantReasoningDetails<T>(body: T): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const record = body as Record<string, unknown>;
+  if (!Array.isArray(record.messages)) return body;
+
+  let changed = false;
+  const messages = record.messages.map((message) => {
+    if (!message || typeof message !== "object" || Array.isArray(message)) return message;
+    const entry = message as Record<string, unknown>;
+    if (
+      entry.role !== "assistant" ||
+      !Object.prototype.hasOwnProperty.call(entry, "reasoning_details")
+    ) {
+      return message;
+    }
+    changed = true;
+    const rest = { ...entry };
+    delete rest.reasoning_details;
+    return rest;
+  });
+
+  return changed ? ({ ...record, messages } as T) : body;
 }
 
 /**
@@ -1756,6 +1730,14 @@ export class OpencodeExecutor extends BaseExecutor {
       isOpencodeV2ClientFingerprintEnabled()
     );
     modifiedBody = prepared.body;
+    // #22460: opencode-go's chat surface rejects replayed assistant `reasoning_details`
+    // (empty array included) with "cannot preserve this message field across protocols".
+    // `reasoning_content` is accepted, so only the rejected field is removed. Scope is the Go
+    // chat surface reported in the issue; the responses path keeps its own sanitizer.
+    const requestFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    if (this.provider === "opencode-go" && requestFormat === "openai") {
+      modifiedBody = stripAssistantReasoningDetails(modifiedBody);
+    }
     // OpenCode's upstream 400s a request when a single enum property carries
     // more than 250 values or 15000 combined characters (VSCode-shaped caller
     // tools hit this). Cap oversized enums on every surface before dispatch —
@@ -1831,6 +1813,7 @@ export class OpencodeExecutor extends BaseExecutor {
       modifiedBody = injectReasoningContentForThinkingModel(modifiedBody);
     }
     const toolFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+    modifiedBody = applyOpencodeMinimaxReasoning(model, modifiedBody, toolFormat);
     applyOpencodeToolNameLengthAliases(this.provider, modifiedBody, toolFormat);
     return modifiedBody;
   }

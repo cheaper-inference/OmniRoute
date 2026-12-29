@@ -1,4 +1,4 @@
-import { noteResilienceAction } from "@/lib/usage/resilienceActionsContext.ts";
+import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
 
 /**
  * record a rehydrated previous_response_id continuation as a Responses

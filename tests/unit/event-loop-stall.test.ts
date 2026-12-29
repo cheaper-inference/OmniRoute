@@ -301,3 +301,79 @@ test("invalid sampler reading warns through the injected log only", () => {
     resetEventLoopStallStatsForTests();
   }
 });
+
+test("stall reports the in-flight count sampled before the freeze, not after resume", () => {
+  let now = 0;
+  let inflight = 0;
+  const lines: string[] = [];
+  try {
+    resetEventLoopStallStatsForTests();
+    startEventLoopStallRecorder({
+      thresholdMs: 5000,
+      now: () => now,
+      sampler: () => inflight,
+      log: (message: string) => {
+        lines.push(message);
+      },
+    });
+    // Three requests in flight on the last healthy ticks.
+    inflight = 3;
+    for (const at of [0, 1000, 2000]) {
+      now = at;
+      tickEventLoopStallRecorderForTests();
+    }
+    // The loop freezes for six seconds and the request finishes while blocked,
+    // so sampling at resume would read 0.
+    inflight = 0;
+    now = 9000;
+    tickEventLoopStallRecorderForTests();
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /event loop stalled 6(\.0)?s/);
+    assert.match(lines[0], /inflight=3\b/);
+  } finally {
+    stopEventLoopStallRecorder();
+    resetEventLoopStallStatsForTests();
+  }
+});
+
+test("each stall reports its own pre-freeze in-flight sample", () => {
+  let now = 0;
+  let inflight = 0;
+  const lines: string[] = [];
+  try {
+    resetEventLoopStallStatsForTests();
+    startEventLoopStallRecorder({
+      thresholdMs: 5000,
+      now: () => now,
+      sampler: () => inflight,
+      log: (message: string) => {
+        lines.push(message);
+      },
+    });
+    inflight = 2;
+    for (const at of [0, 1000]) {
+      now = at;
+      tickEventLoopStallRecorderForTests();
+    }
+    // First freeze: two requests were in flight, both finish while blocked.
+    inflight = 0;
+    now = 8000;
+    tickEventLoopStallRecorderForTests();
+    // Healthy ticks again, this time with five requests in flight.
+    inflight = 5;
+    for (const at of [9000, 10000]) {
+      now = at;
+      tickEventLoopStallRecorderForTests();
+    }
+    // Second freeze.
+    inflight = 0;
+    now = 17000;
+    tickEventLoopStallRecorderForTests();
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /inflight=2\b/);
+    assert.match(lines[1], /inflight=5\b/);
+  } finally {
+    stopEventLoopStallRecorder();
+    resetEventLoopStallStatsForTests();
+  }
+});

@@ -18,12 +18,14 @@ import {
   getAntigravityContentHeaders,
   getAntigravityLoadCodeAssistMetadata,
 } from "./antigravityHeaders.ts";
+import { extractVerificationUrl, GOOGLE_AGE_VERIFICATION_URL } from "./antigravityVerification.ts";
 import { extractCodeAssistOnboardTierId } from "./codeAssistSubscription.ts";
 import type { AntigravityClientProfile } from "./antigravityClientProfile.ts";
 import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
   getAntigravityOnboardUrls,
 } from "../config/antigravityUpstream.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 
 const LOAD_CODE_ASSIST_PATH = "/v1internal:loadCodeAssist";
 const BOOTSTRAP_TIMEOUT_MS = 8_000;
@@ -113,7 +115,8 @@ function getProjectCacheKey(accessToken: string, clientProfile: AntigravityClien
   return `${clientProfile}:${accessToken}`;
 }
 
-type LoadCodeAssistResult = { projectId: string | null; tierId: string };
+type LoadCodeAssistResult = { projectId: string | null; tierId: string; ageRestricted?: true };
+type OnAgeRestriction = (payload: Record<string, unknown>) => Promise<void>;
 
 /**
  * Attempt loadCodeAssist against each known base URL in order.
@@ -123,10 +126,12 @@ async function tryLoadCodeAssist(
   accessToken: string,
   fetchImpl: FetchLike,
   clientProfile: AntigravityClientProfile,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onAgeRestriction?: OnAgeRestriction,
+  authMethod?: unknown
 ): Promise<LoadCodeAssistResult> {
   const urls = getAntigravityLoadCodeAssistUrls();
-  const headers = getAntigravityContentHeaders(clientProfile, accessToken);
+  const headers = getAntigravityContentHeaders(clientProfile, accessToken, authMethod);
 
   for (let i = 0; i < urls.length; i++) {
     const url = urls[i];
@@ -166,6 +171,12 @@ async function tryLoadCodeAssist(
 
       if (projectId) {
         return { projectId, tierId };
+      }
+
+      // loadCodeAssist can return an age restriction in an otherwise successful response.
+      if (onAgeRestriction && extractVerificationUrl(data) === GOOGLE_AGE_VERIFICATION_URL) {
+        await onAgeRestriction(data);
+        return { projectId: null, tierId, ageRestricted: true };
       }
 
       // Continue to next URL if available — a different endpoint might
@@ -218,10 +229,11 @@ async function tryOnboardUser(
   fetchImpl: FetchLike,
   clientProfile: AntigravityClientProfile,
   tierId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  authMethod?: unknown
 ): Promise<AntigravityOnboardStatus> {
   const urls = getAntigravityOnboardUrls();
-  const headers = getAntigravityContentHeaders(clientProfile, accessToken);
+  const headers = getAntigravityContentHeaders(clientProfile, accessToken, authMethod);
   const body = JSON.stringify({
     tier_id: tierId,
     metadata: getAntigravityLoadCodeAssistMetadata(clientProfile),
@@ -328,6 +340,15 @@ function isOnboardOnBackoff(key: string): boolean {
   return true;
 }
 
+function createProjectBootstrapFetch(
+  fetchImpl: FetchLike,
+  clientProfile: AntigravityClientProfile
+) {
+  return clientProfile === "cli" && fetchImpl === fetch
+    ? createAntigravityCliFetch("cli", { provider: "antigravity", fallbackFetch: fetchImpl })
+    : fetchImpl;
+}
+
 /**
  * Ensure a project is assigned to the given access token by calling
  * loadCodeAssist if not already cached. Idempotent — repeated calls
@@ -343,8 +364,11 @@ export async function ensureAntigravityProjectAssigned(
   accessToken: string,
   fetchImpl: FetchLike = fetch,
   clientProfile: AntigravityClientProfile = "ide",
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onAgeRestriction?: OnAgeRestriction,
+  authMethod?: unknown
 ): Promise<string | undefined> {
+  const bootFetch = createProjectBootstrapFetch(fetchImpl, clientProfile);
   const cacheKey = getProjectCacheKey(accessToken, clientProfile);
   if (projectCache.has(cacheKey)) {
     const cached = projectCache.get(cacheKey)!;
@@ -354,14 +378,10 @@ export async function ensureAntigravityProjectAssigned(
     return cached;
   }
 
-  const { projectId: initialProjectId, tierId } = await tryLoadCodeAssist(
-    accessToken,
-    fetchImpl,
-    clientProfile,
-    signal
-  );
-
-  let projectId = initialProjectId;
+  const loadCodeAssist = () =>
+    tryLoadCodeAssist(accessToken, bootFetch, clientProfile, signal, onAgeRestriction, authMethod);
+  const { projectId, tierId, ageRestricted } = await loadCodeAssist();
+  if (ageRestricted) return undefined;
 
   // Google told us this account must Bring Its Own Project — fail fast with
   // the sentinel instead of repeating the pointless ~18s onboard round-trip.
@@ -385,10 +405,11 @@ export async function ensureAntigravityProjectAssigned(
         try {
           const status = await tryOnboardUser(
             accessToken,
-            fetchImpl,
+            bootFetch,
             clientProfile,
             tierId,
-            signal
+            signal,
+            authMethod
           );
           if (status === "requires_manual_project") {
             markRequiresManualProject(cacheKey);
@@ -396,7 +417,7 @@ export async function ensureAntigravityProjectAssigned(
             return;
           }
           if (status === "onboarded") {
-            const retry = await tryLoadCodeAssist(accessToken, fetchImpl, clientProfile, signal);
+            const retry = await loadCodeAssist();
             if (retry.projectId) {
               evictOldest(projectCache);
               projectCache.set(cacheKey, retry.projectId);
@@ -404,7 +425,7 @@ export async function ensureAntigravityProjectAssigned(
               return;
             }
           }
-        } catch (e) {
+        } catch {
           aborted = signal?.aborted === true;
           return;
         } finally {

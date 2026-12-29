@@ -5,9 +5,11 @@ import { getMessages } from "next-intl/server";
 import routeNamespaces from "@/i18n/routeNamespaces.generated.json";
 import { normalizeComplianceEventTypes } from "@/i18n/request";
 import { pickMessages } from "@/i18n/pickMessages";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { resolveDashboardLocalAccess } from "@/lib/security/dashboardLocalAccess";
 import { DashboardLayout } from "@/shared/components";
 import { LocalOnlyAccessProvider } from "@/shared/hooks/useLocalOnlyAccess";
+import { StoreEditionProvider } from "@/shared/hooks/useStoreEdition";
 
 /**
  * Dashboard chrome i18n provider — serves only the namespaces the shared
@@ -31,7 +33,9 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   return (
     <NextIntlClientProvider messages={messages}>
       <LocalOnlyAccessProvider value={localOnlyAccess}>
-        <DashboardLayout sidebarDefaultOpen={sidebarDefaultOpen}>{children}</DashboardLayout>
+        <StoreEditionProvider value={isStoreEdition()}>
+          <DashboardLayout sidebarDefaultOpen={sidebarDefaultOpen}>{children}</DashboardLayout>
+        </StoreEditionProvider>
       </LocalOnlyAccessProvider>
     </NextIntlClientProvider>
   );

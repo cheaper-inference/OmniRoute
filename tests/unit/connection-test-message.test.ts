@@ -122,7 +122,8 @@ test("custom prompt goes to exactly the selected account and repeat sends bypass
     const body = JSON.parse(String(init?.body));
     assert.equal(body.model, "gpt-4o-2024-11-20");
     assert.deepEqual(body.messages, [{ role: "user", content: "Reply with only 2." }]);
-    assert.equal(body.max_tokens, 64);
+    // Streaming probe: a thinking model needs room past its hidden reasoning.
+    assert.equal(body.max_tokens, 256);
     return Response.json({ choices: [{ message: { role: "assistant", content: "2" } }] });
   };
   for (let i = 0; i < 2; i++) {

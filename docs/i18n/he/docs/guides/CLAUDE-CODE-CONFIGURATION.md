@@ -68,14 +68,14 @@ Codex (`<environment_context><cwd>`) ו- OpenCode (`x-opencode-session`) מזו�
 
 ספריית העבודה שונה בין מחשבים, כך שאותו מאגר יכול להופיע תחת נתיבים שונים. שלח את הפרויקט במפורש במקום זאת: Claude Code מוסיף את כל הכותרות הרשומות ב- `ANTHROPIC_CUSTOM_HEADERS` לכל בקשת דגם, ו- OmniRoute קורא שתיים מהן:
 
-| כּוֹתֶרֶת                  | עֵרֶך                                                |
-| -------------------------- | ---------------------------------------------------- |
-| `x-omniroute-project`      | שם הפרויקט, למשל `omniroute`                         |
-| `x-omniroute-project-repo` | שלט מנורמל, למשל `github.com/diegosouzapw/OmniRoute` |
+| כּוֹתֶרֶת                  | עֵרֶך                                                     |
+| -------------------------- | --------------------------------------------------------- |
+| `x-omniroute-project`      | שם הפרויקט, למשל `omniroute`                              |
+| `x-omniroute-project-repo` | שלט מנורמל, למשל `github.com/cheaper-inference/OmniRoute` |
 
 שניהם נקראים רק לצורך ייחוס; הם לעולם לא מועברים לספק במעלה הזרם.
 
-`ANTHROPIC_CUSTOM_HEADERS` נקרא פעם אחת באתחול, וקבצי הגדרות מאחסנים ערכים מילוליים, אז חשב אותו כאשר Claude Code מופעל. הוסף את זה ל- `~/.zshrc` או `~/.bashrc` והמשיך להתחיל `claude` מתיקיית הפרויקט:
+`ANTHROPIC_CUSTOM_HEADERS` נקרא פעם אחת באתחול, וקובצי הגדרות מאחסנים ערכים מילוליים, אז חשב אותו כאשר Claude Code מופעל. הוסף את זה ל- `~/.zshrc` או `~/.bashrc` והמשיך להתחיל `claude` מתיקיית הפרויקט:
 
 ```bash
 claude() {
@@ -152,10 +152,9 @@ OAuth האמיתי) תמיד נותר ללא שינוי.
 
 ---
 
-## מקטע הקליטה בלוח הבקרה
+## בלוק הצטרפות על לוח המחוונים
 
-כרטיס הכלי של Claude‏ (**לוח בקרה → קוד CLI**) מציג את מקטע `settings.json` המדויק
-עבור מופע זה, לצד לחצן המידע של כינוי הגילוי, עם לחצן העתקה:
+כרטיס הכלים Claude (** לוח המחוונים → CLI קוד** ) מעבד את קטע `settings.json` המדויק עבור מופע זה, ליד לחצן הגילוי-כינוי מידע, עם לחצן העתקה:
 
 ```jsonc
 {
@@ -167,32 +166,21 @@ OAuth האמיתי) תמיד נותר ללא שינוי.
 }
 ```
 
-כתובת ה-URL הבסיסית היא זו שהכרטיס זיהה (כולל דריסה מותאמת אישית שהקלדת), והיא כבר
-מנורמלת — ללא הסיומת `/v1` וללא לוכסן בסוף. **המפתח לעולם אינו מוצג**: המקטע כולל
-מציין מקום, כך שצילום מסך או קטע קוד שהודבק אינם יכולים לחשוף אותו. הדביקו את המפתח שלכם במקומו.
+הבסיס URL הוא זה שנפתר על ידי הכרטיס (כולל עקיפה מותאמת אישית שהקלדת), כבר מנורמל — ללא סיומת `/v1`, ללא לוכסן נגרר.** המפתח לעולם אינו מוצג** : הבלוק שולח מציין מיקום, כך שצילום מסך או קטע מודבק לא יכולים לדלוף אחד. הדבק את המפתח שלך מעל זה.
 
-הוסיפו את `CLAUDE_CODE_AUTO_COMPACT_WINDOW` תחת אותו מקטע `env` עבור כל מודל שחלון
-ההקשר האמיתי שלו אינו 200K — Claude Code מניח ערך של 200K עבור כל מזהה שאינו מוכר לו, ולכן
-הדחיסה האוטומטית תופעל בנקודה הלא נכונה אם לא תעשו זאת (ראו את האזהרה בסעיף הקודם).
-בונה קטע הקוד מקבל גם את הערך הזה, כך שקורא שיודע מהו גודל החלון של מודל היעד
-יכול להפיק אותו ישירות.
+הוסף `CLAUDE_CODE_AUTO_COMPACT_WINDOW` תחת אותו בלוק `env` עבור כל דגם שחלון ההקשר האמיתי שלו אינו 200K — Claude הקוד מניח 200K עבור כל מזהה שהוא לא מזהה, כך שהדחיסה האוטומטית מופעלת אחרת בנקודה הלא נכונה (ראה האזהרה בסעיף הקודם). כדי שהגוש יכתוב אותו בשבילך, מלא** חלון קומפקטי אוטומטי (אסימונים, אופציונלי)** עם מספר שלם מעל 0; קטע הקוד שהועתק כולל את המשתנה. השדה מתחיל ריק ולוקח רק ספרות; 0 מסומן ונשאר מחוץ לקטע הקוד.
 
-מקור: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (בונה
-טהור שנבדק בבדיקות יחידה), המוצג באמצעות `ClaudeGatewayOnboardingBlock`.
+מקור: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (בונה טהור, נבדק ביחידה) שניתנו על ידי `ClaudeGatewayOnboardingBlock`.
 
-### הצמדת חשבון אחד (אופציונלי)
+### הצמד חשבון אחד (אופציונלי)
 
-כדי לשלוח כל בקשת Claude Code דרך חשבון ספק מסוים אחד, הוסיפו את הכותרת
-`x-omniroute-connection` באמצעות `ANTHROPIC_CUSTOM_HEADERS` באותו מקטע `env`:
+כדי לשלוח כל בקשת קוד Claude דרך חשבון ספק ספציפי אחד, הוסף את הכותרת `x-omniroute-connection` דרך `ANTHROPIC_CUSTOM_HEADERS` באותו בלוק `env` :
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-העתיקו את המזהה מהתג `xxxxxxxx…` בשורת החיבור בדף הספק. ההצמדה
-חלה רק על מזהים של מודל יחיד (`provider/model`), ולא על שילובים. ראו
-[הצמדת חשבון לכל בקשה](../reference/API_REFERENCE.md#account-pinning-per-request) לקבלת
-התיאור המדויק של התנהגות החלופה.
+העתק את המזהה משבב `xxxxxxxx…` בשורת החיבור של דף הספק. הסיכה חלה רק על מזהי דגם בודד (`provider/model`), לא על שילובים. ראה [הצמדת חשבון לכל בקשה](../reference/API_REFERENCE.md#account-pinning-per-request) עבור התנהגות החזרה המדויקת.
 
 ---
 
@@ -284,28 +272,26 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## פתרון בעיות
 
-**Claude Code מתעלם מהשער** — ודא כי `ANTHROPIC_BASE_URL` **אינו מכיל
-`/v1`** והפעל מחדש את `claude` (משתני הסביבה נקראים פעם אחת בעת האתחול). `omniroute launch`
-מטפל בכך עבורך.
+### הגדרות כלי דחוי נדחו ע"י Anthropic
 
-**בורר `/model` ריק / מודלי השער חסרים** — נדרשים Claude Code
-v2.1.219+ ו-`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. רק מזהי מודלים מסוג `claude*` /
-`anthropic*` מופיעים בבורר; ניתן לאלץ שימוש בכל מודל אחר באמצעות
-`ANTHROPIC_MODEL=<id>` (זה מה שהפרופילים עושים).
+`tool_addition` באמצע שיחה הנושאת הגדרת כלי מלאה דורשת `inline-tools-2026-09-15` בטא של Anthropic. כאשר OmniRoute שולח את הבלוק הזה לנקודת הקצה הרשמית של Anthropic Messages, הוא שומר את הבטא הנדרשת בבקשה הסופית גם כאשר מפעיל מגדיר אסימוני בטא אחרים. זה חל גם על חיבורים תואמים המפנים ישירות לנקודת הקצה הרשמית של Anthropic. הפניה לכלי שכבר הוכרז בבקשה יכולה במקום זאת לשמור על ה- `mid-conversation-tool-changes-2026-07-01` בטא שנקבע על ידי הלקוח, אשר OmniRoute מעביר רק לנקודת הקצה הרשמית של Anthropic Messages.
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code תמיד שולח מזהי מודלים **ללא קידומת**
-(לדוגמה, `claude-opus-4-8`), ולכן כאשר גם ספק Claude Code (`cc/…`) וגם ספק
-Claude (`claude/…`) מחוברים, המזהה ללא קידומת תואם לשני נתיבים ו-OmniRoute
-מסרב לנחש. ניתן לפתור זאת באחת משתי דרכים: להצמיד מזהה עם קידומת באמצעות
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, או להפעיל את **העדפת Claude Code עבור
-מודלי Claude ללא קידומת** — המתג בעמוד של ספק Claude, או
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (כבוי כברירת מחדל;
-ראה [סביבה](../reference/ENVIRONMENT.md)) — וכך לנתב מזהי `claude-*` ללא קידומת
-אל Claude Code במקום זאת. קידומות ספק מפורשות תמיד גוברות.
+עבור נקודות קצה תואמות Anthropic של צד שלישי, OmniRoute מעביר בטא נתמכות על ידי לקוח למעט `mid-conversation-tool-changes-2026-07-01`, ואינו מסיק מהבקשה תמיכה בכלים מוטבעים. עיין [במדריך לשינוי כלי באמצע השיחה של Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) עבור זמינות ופורמטים נתמכים.
 
-**שגיאות אימות** — הפרופיל אינו מכיל אסימון. השתמש ב-`omniroute launch --profile`
-(שמזריק אותו) או ייצא את `ANTHROPIC_AUTH_TOKEN`.
+**Claude Code מתעלם מהשער** — אשר ל- `ANTHROPIC_BASE_URL` יש** אין `/v1`** והפעל מחדש `claude` (env נקרא פעם אחת באתחול). `omniroute launch` מטפל בזה בשבילך.
 
-**פרופילים אינם מבודדים** — כל פרופיל הוא `CLAUDE_CONFIG_DIR` נפרד;
-ודא כי `echo $CLAUDE_CONFIG_DIR` בתוך ההפעלה מצביע אל
-`~/.claude/profiles/<name>`.
+**בוחר `/model` ריק / חסרים דגמי שערים** — צריך Claude Code v2.1.219 + ו- `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. רק `claude*` / `anthropic*` מודל IDs מופיעים בבורר; לכפות כל דגם אחר עם `ANTHROPIC_MODEL=<id>` (זה מה שפרופילים עושים).
+
+**`400 Ambiguous model 'claude-…'`** — Claude קוד תמיד שולח** ללא קידומת** דגם IDs (למשל `claude-opus-4-8`), כך שכאשר גם ספקי Claude Code (`cc/…`) וגם Claude (`claude/…`) מחוברים המזהה החשוף מתאים לשני מסלולים ו- OmniRoute מסרב לנחש. תקן את זה בכל מקרה: הצמד מזהה עם `ANTHROPIC_MODEL=cc/claude-opus-4-8`, או הפעל** ברירת המחדל של קוד Claude** — הלחצן בדף ספק הקוד Claude, או `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ברירת המחדל כבויה; ראה [סביבה](../reference/ENVIRONMENT.md) ) — שמנתב `claude-*` IDs לקוד Claude במקום זאת. קידומות ספק מפורשות תמיד מנצחות. כאשר אף אחד לא מחובר, מזהה מקוף כגון `claude-sonnet-4-6` תואם גם את הצורה המקווקת לרשימת ספקים אחרים (`claude-sonnet-4.6`): ספק פעיל אחד המשרת אותו מקבל את הבקשה. כשכמה עושים זאת, Anthropic מקבל את זה אם זה אחד מהם, ובאחרת הספק שחיברת קודם מקבל את זה, כשהאחרים הם יעדי כשל ( [איך מזהה דגם חשוף בוחר את הספק שלו](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). חיבורים שנוצרו באותה אלפית שנייה שומרים על סדר הקטלוג.
+
+**"מצב אוטומטי ... הפעלה זו אינה כשירה" (חיוב בקשות מסווג)** — במצב אוטומטי Claude Code מבקש מהשרת לסקור פעולות בתוך בקשות המודל שלו ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). זה צריך את ערך `anthropic-beta` `dangerous-tool-use-2026-09-03` ואת שדה הגוף `safeguards` כדי להגיע Anthropic כזוג, ו- `safeguard_results` בתוספת IDs של שימוש בכלי במעלה הזרם כדי לחזור ללא שינוי. OmniRoute עושה זאת כאשר הבקשה מנותבת לספק `claude` המקורי או לצומת `anthropic-compatible-*`, זרימה או לא (משמר רגרסיה: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). יעדים אחרים לא יכולים להחזיר את הסקירה, אז Claude Code חוזר לבקשות המסווגות שלו ומציג את ההודעה:
+
+- דגם על ספק לא אנתרופי, או שילוב שנוחת על אחד;
+- צומת ממסר תואם Claude-Code (`anthropic-compatible-cc-*`), שבונה מחדש את גוף הבקשה ואינו נושא `safeguards`;
+- OmniRoute ישן יותר שקודם לגרסת הביטא הרשומה בהרשאה, או גרסת Claude Code מתחת לגרסה שדף Anthropic מפרט עבור הפעלות שער.
+
+הפעל את `/status` בקוד Claude : ה** שרת מצב אוטומטי** שורה קוראת `Enabled` בזמן שהסקירה של השרת פעילה. אם בקשות אלו יחויבו נקבע על ידי Anthropic, לא על ידי OmniRoute.
+
+**שגיאות אימות** — הפרופיל אינו מכיל אסימון. השתמש ב- `omniroute launch --profile` (מזריק אותו) או ייצא `ANTHROPIC_AUTH_TOKEN`.
+
+**פרופילים לא מבודדים** — כל פרופיל הוא `CLAUDE_CONFIG_DIR` מובחן; אמת `echo $CLAUDE_CONFIG_DIR` בתוך נקודות הפגישה ב- `~/.claude/profiles/<name>`.

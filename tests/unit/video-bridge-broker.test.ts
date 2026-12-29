@@ -7,6 +7,7 @@ import {
   buildVideoBridgeBrokerHeaders,
   extractVideoAudioViaBroker,
   extractVideoFramesViaBroker,
+  extractVideoSubtitlesViaBroker,
   isVideoBridgeBrokerInternalRequest,
   resolveVideoBridgeBrokerBaseUrl,
 } from "../../src/lib/guardrails/videoBridgeBrokerClient.ts";
@@ -383,3 +384,39 @@ test("broker queue removes an aborted pending item and never executes it", async
   await active;
   assert.equal(executed, false);
 });
+
+for (const [mode, extract] of [
+  ["frames", extractVideoFramesViaBroker],
+  ["subtitles", extractVideoSubtitlesViaBroker],
+  ["audio", extractVideoAudioViaBroker],
+] as const) {
+  test(`${mode} broker preserves abort errors and bounds the response before parsing`, async () => {
+    const bytes = Buffer.from("video");
+    const controller = new AbortController();
+    const options = { frameCount: 1, timeoutMs: 5000, signal: controller.signal };
+    await assert.rejects(
+      extract(bytes, options, {
+        maxResponseBytes: 2,
+        fetchImpl: async () => new Response("oversized"),
+      }),
+      /exceeded its byte limit/
+    );
+    let signal: AbortSignal | null | undefined;
+    await assert.rejects(
+      extract(bytes, options, {
+        fetchImpl: async (_url, init) => {
+          signal = init?.signal;
+          controller.abort();
+          throw new Error("transport stopped");
+        },
+      }),
+      {
+        message:
+          mode === "audio"
+            ? "Video audio extraction request aborted"
+            : "Video extraction request aborted",
+      }
+    );
+    assert.equal(signal?.aborted, true);
+  });
+}
