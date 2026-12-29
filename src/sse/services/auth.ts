@@ -188,7 +188,10 @@ import {
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
 import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
-import { resolveUpstreamTimeoutLockPolicy } from "@omniroute/open-sse/services/accountFallback/upstreamTimeoutLock.ts";
+import {
+  isRepeatedUpstreamTimeout,
+  resolveUpstreamTimeoutLockPolicy,
+} from "@omniroute/open-sse/services/accountFallback/upstreamTimeoutLock.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -4158,15 +4161,23 @@ export async function markAccountUnavailable(
             fallbackResult.baseCooldownMs ??
             effectiveProviderProfile?.baseCooldownMs ??
             0);
-      const timeoutLockPolicy = resolveUpstreamTimeoutLockPolicy({
+      const ownTimeout = resolveUpstreamTimeoutLockPolicy({
         status,
         provider,
         errorType: options.structuredError?.type,
         errorText,
         fallbackCooldownMs: lockBaseCooldownMs,
         failureWindowMs: effectiveProviderProfile?.resetTimeoutMs ?? 30 * 60 * 1000,
-        maxCooldownMs: mlSettings.maxCooldownMs,
+        // The profile carries the operator's cap, or the few seconds a local endpoint allows.
+        maxCooldownMs: effectiveProviderProfile?.maxCooldownMs ?? mlSettings.maxCooldownMs,
       });
+      const timeoutLockPolicy =
+        ownTimeout && isRepeatedUpstreamTimeout(provider, connectionId, model, ownTimeout.timeoutMs)
+          ? ownTimeout
+          : null;
+      // The first slow answer keeps the answer it had before #23895: no lock for a tagged
+      // timeout, the short lock below for one recognized by its text.
+      if (ownTimeout?.tagged && !timeoutLockPolicy) return { shouldFallback: false, cooldownMs: 0 };
       const lockProfile =
         timeoutLockPolicy && effectiveProviderProfile
           ? { ...effectiveProviderProfile, resetTimeoutMs: timeoutLockPolicy.failureWindowMs }
@@ -4182,7 +4193,7 @@ export async function markAccountUnavailable(
         {
           ...modelLockoutOptions,
           exactCooldownMs,
-          maxCooldownMs: mlSettings.maxCooldownMs,
+          maxCooldownMs: timeoutLockPolicy?.maxCooldownMs ?? mlSettings.maxCooldownMs,
           scope: usesExactAntigravityLock ? "exact" : undefined,
           // Only a transport header, google.rpc.RetryInfo, a cached Claude reset, or a
           // provider that opted in with trustUpstreamResetDate can bypass maxCooldownMs.
@@ -4213,10 +4224,21 @@ export async function markAccountUnavailable(
         reason,
       });
       return {
-        // A self-inflicted timeout still records its exact-model lockout, but the
-        // request keeps today's 504 answer instead of waiting out the lock and
-        // replaying the same timeout on this account.
-        shouldFallback: options.suppressFallback || timeoutLockPolicy !== null ? false : true,
+        // A repeated timeout with no other account to try answers its 504 now, instead of
+        // waiting out the lock and replaying the same timeout. A tagged one always does.
+        shouldFallback: !(
+          options.suppressFallback ||
+          ownTimeout?.tagged ||
+          (timeoutLockPolicy &&
+            !connections.some(
+              (other) =>
+                other.id !== connectionId &&
+                other.isActive &&
+                !isTerminalConnectionStatus(other) &&
+                !isAccountUnavailable(other.rateLimitedUntil) &&
+                !isModelLocked(provider, other.id, model)
+            ))
+        ),
         cooldownMs: lockout.cooldownMs,
       };
     }

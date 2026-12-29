@@ -1,8 +1,8 @@
 /**
  * #23895 review: a direct request with one account and the default retry settings
- * must keep today's answer. The self-inflicted 504 still records the exact-model
- * lockout for later requests, but this request does not enter account fallback,
- * wait out the lock and replay the upstream timeout.
+ * still ends with the upstream 504. The first timeout keeps the short lock and the
+ * one retry it always had. The second in a row records the longer exact-model lockout
+ * for later requests, and this request does not wait it out to replay the timeout.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -73,13 +73,13 @@ test("default direct retry settings return the 504 after the same-account retry 
   assert.equal(response.status, 504, "the direct caller still receives the upstream 504");
   assert.equal(
     upstreamCalls,
-    2,
-    "only the original attempt and the existing same-account transport retry hit upstream; no account-fallback restart or cooldown wait is added"
+    3,
+    "the attempt, its same-account transport retry and one retry after the short lock; the second timeout in a row ends the request without another wait"
   );
 
   const lock = fallback.getModelLockoutInfo(PROVIDER, conn.id, DEAD_MODEL);
   assert.ok(lock, "the timed-out model is locked for later requests");
-  assert.equal(lock.failureCount, 1);
+  assert.equal(lock.failureCount, 2);
   const after = await providersDb.getProviderConnectionById(conn.id);
   assert.equal(
     after?.testStatus,

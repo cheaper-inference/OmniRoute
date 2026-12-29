@@ -678,8 +678,8 @@ function isProviderWideUnsupported400(
 
 /**
  * A self-inflicted upstream timeout normally skips the blanket connection disable.
- * When the provider has per-model failure scope, markAccountUnavailable records the
- * same failure as an exact-model lockout instead, so let the timeout reach it; the
+ * When the provider has per-model failure scope, let it reach markAccountUnavailable,
+ * which counts it and locks the exact model from the second one in a row; the
  * connection stays healthy for sibling models (#23895).
  */
 function shouldSkipSelfInflictedUpstreamTimeout(
@@ -730,12 +730,11 @@ function isBreakerOpenRefusalResult(result: { response?: Response }): boolean {
  * request, valid ones included — and would trigger a pointless retry loop across other
  * accounts the plugin would refuse identically.
  *
- * A self-inflicted upstream timeout skips the blanket connection disable, but a
+ * A self-inflicted upstream timeout skips the blanket connection disable, but on a
  * provider/model that has per-model failure scope (passthrough providers such as
- * NVIDIA, and Claude) records the timeout as an exact-model lockout instead. The
- * connection stays healthy and keeps serving sibling models; only the timed-out
- * model is benched. Without this, a model that misses the configured header deadline
- * on every request never locks and a priority combo keeps picking it first (#23895).
+ * NVIDIA, and Claude) the second one in a row locks the exact model. The connection
+ * keeps serving sibling models. Without this, a model that misses the configured header
+ * deadline on every request never locks and a priority combo keeps picking it first (#23895).
  */
 export function shouldSkipConnDisable(
   result: {

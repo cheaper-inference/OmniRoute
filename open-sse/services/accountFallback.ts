@@ -204,6 +204,10 @@ import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUp
 import { isBadKey400 } from "./accountFallback/badKey400.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
 import {
+  clearUpstreamTimeoutRow,
+  resetUpstreamTimeoutRows,
+} from "./accountFallback/upstreamTimeoutLock.ts";
+import {
   declaredUpstreamResetAt,
   mergeUpstreamResetAt,
   upstreamResetAtField,
@@ -1192,6 +1196,7 @@ export function clearModelLock(
   { crossKey = true }: { crossKey?: boolean } = {}
 ): boolean {
   if (!model) return false;
+  clearUpstreamTimeoutRow(provider, connectionId, model);
   const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
@@ -1218,6 +1223,7 @@ export function clearModelLockExemptingUpstreamResets(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
+  clearUpstreamTimeoutRow(provider, connectionId, model);
   return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
@@ -1353,6 +1359,7 @@ export function decayModelFailureCount(
 export function clearAllModelLockouts(): void {
   modelLockouts.clear();
   modelFailureState.clear();
+  resetUpstreamTimeoutRows();
   resetCrossKeyModelCooldowns();
 }
 

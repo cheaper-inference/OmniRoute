@@ -1,1 +1,0 @@
-- Lock an upstream response-header timeout to the exact model on per-model failure-scope providers, starting from the elapsed timeout and retaining escalation across spaced requests, while the timing-out direct request keeps its 504 answer and sibling models on the same connection remain routable (#23895).

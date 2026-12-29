@@ -1,7 +1,7 @@
 /**
  * #23895 end-to-end: a priority combo's first member misses the configured
  * response-header deadline (504 / upstream_timeout) while a sibling model on the
- * same connection is healthy. After the first timeout the model must be locked
+ * same connection is healthy. After the second timeout in a row the model must be locked
  * (exact model key, no connection cooldown, no provider-wide breaker) so the next
  * combo request skips it instead of paying another header timeout first.
  */
@@ -27,6 +27,25 @@ const fallback = await import("../../open-sse/services/accountFallback.ts");
 const originalFetch = globalThis.fetch;
 
 const DEAD_MODEL = "minimaxai/minimax-m3.1-flash";
+
+function streamedAnswer(): Response {
+  const chunk = {
+    id: "chatcmpl-23895",
+    object: "chat.completion.chunk",
+    model: "gpt-4o-mini",
+    choices: [
+      {
+        index: 0,
+        delta: { role: "assistant", content: "fallback answered" },
+        finish_reason: "stop",
+      },
+    ],
+  };
+  return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
 
 test.beforeEach(async () => {
   BaseExecutor.RETRY_CONFIG.maxAttempts = 1;
@@ -90,26 +109,38 @@ test("priority combo stops trying a header-timed-out first member first without 
         });
       });
     }
-    return buildOpenAIResponse("fallback answered");
+    return streamedAnswer();
   };
 
-  const request = () =>
-    handleChat(
+  const request = async () => {
+    const response = await handleChat(
       buildRequest({
         body: {
           model: "priority-23895",
-          stream: false,
+          stream: true,
           messages: [{ role: "user", content: "hello" }],
         },
       })
     );
+    await response.text();
+    return response;
+  };
 
   const first = await request();
   assert.equal(first.status, 200, "the healthy second combo member answers the first request");
   assert.deepEqual(attempts, ["nvidia", "openai"]);
+  assert.equal(
+    fallback.getModelLockoutInfo("nvidia", nvidia.id, DEAD_MODEL),
+    null,
+    "one slow answer locks nothing"
+  );
+
+  const second = await request();
+  assert.equal(second.status, 200);
+  assert.deepEqual(attempts, ["nvidia", "openai", "nvidia", "openai"]);
 
   const lock = fallback.getModelLockoutInfo("nvidia", nvidia.id, DEAD_MODEL);
-  assert.ok(lock, "the timed-out model must be locked after the 504 upstream timeout");
+  assert.ok(lock, "the model must be locked after its second 504 upstream timeout in a row");
   assert.equal(lock.failureCount, 1);
   const listed = fallback
     .getAllModelLockouts()
@@ -124,11 +155,11 @@ test("priority combo stops trying a header-timed-out first member first without 
     "a single-model timeout must not open the provider-wide breaker"
   );
 
-  const second = await request();
-  assert.equal(second.status, 200);
+  const third = await request();
+  assert.equal(third.status, 200);
   assert.deepEqual(
     attempts,
-    ["nvidia", "openai", "openai"],
+    ["nvidia", "openai", "nvidia", "openai", "openai"],
     "the next request must skip the locked first member and go straight to the second member"
   );
 

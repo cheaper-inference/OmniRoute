@@ -101,7 +101,13 @@ test("timeout lock policy parses elapsed deadlines and honors the operator's loc
       failureWindowMs: 30_000,
       maxCooldownMs: 1_800_000,
     }),
-    { baseCooldownMs: 3_000, failureWindowMs: 1_800_000 },
+    {
+      timeoutMs: null,
+      tagged: true,
+      baseCooldownMs: 3_000,
+      maxCooldownMs: 120_000,
+      failureWindowMs: 1_800_000,
+    },
     "a tagged timeout without a parsed deadline still extends the escalation window"
   );
   assert.equal(
@@ -125,7 +131,13 @@ test("timeout lock policy parses elapsed deadlines and honors the operator's loc
       failureWindowMs: 30_000,
       maxCooldownMs: 60_000,
     }),
-    { baseCooldownMs: 20_000, failureWindowMs: 60_000 },
+    {
+      timeoutMs: 20_000,
+      tagged: false,
+      baseCooldownMs: 20_000,
+      maxCooldownMs: 60_000,
+      failureWindowMs: 60_000,
+    },
     "the non-streaming own-timeout message still gets the timeout lock policy without an errorType"
   );
   assert.deepEqual(
@@ -137,7 +149,13 @@ test("timeout lock policy parses elapsed deadlines and honors the operator's loc
       failureWindowMs: 30_000,
       maxCooldownMs: 60_000,
     }),
-    { baseCooldownMs: 20_000, failureWindowMs: 60_000 },
+    {
+      timeoutMs: 20_000,
+      tagged: false,
+      baseCooldownMs: 20_000,
+      maxCooldownMs: 60_000,
+      failureWindowMs: 60_000,
+    },
     "the elapsed 20s deadline overrides the shorter 3s API-key transient"
   );
 });
@@ -179,18 +197,24 @@ test("NVIDIA 504 timeout locks only the dead model, escalates on repeats, and de
   const originalNow = Date.now;
   let fakeNow = originalNow();
   Date.now = () => fakeNow;
+  const markTimeout = () =>
+    auth.markAccountUnavailable(conn.id, 504, timeoutResult().error, PROVIDER, DEAD_MODEL, null, {
+      structuredError: { type: timeoutResult().errorType },
+    });
   try {
-    const first = await auth.markAccountUnavailable(
-      conn.id,
-      504,
-      timeoutResult().error,
-      PROVIDER,
-      DEAD_MODEL
+    assert.deepEqual(await markTimeout(), { shouldFallback: false, cooldownMs: 0 });
+    assert.equal(
+      fallback.getModelLockoutInfo(PROVIDER, conn.id, DEAD_MODEL),
+      null,
+      "one slow answer locks nothing"
     );
+
+    fakeNow += 20_000;
+    const first = await markTimeout();
     assert.equal(
       first.shouldFallback,
       false,
-      "the timeout still records the exact-model lockout but keeps the direct 504 answer"
+      "the second timeout in a row records the exact-model lockout but keeps the 504 answer"
     );
     assert.ok(
       first.cooldownMs >= 20_000,
@@ -246,7 +270,7 @@ test("NVIDIA 504 timeout locks only the dead model, escalates on repeats, and de
       false,
       "timer expiry makes the model probe-eligible again (half-open)"
     );
-    await auth.markAccountUnavailable(conn.id, 504, timeoutResult().error, PROVIDER, DEAD_MODEL);
+    await markTimeout();
     const secondLock = fallback.getModelLockoutInfo(PROVIDER, conn.id, DEAD_MODEL);
     assert.ok(secondLock);
     assert.equal(secondLock.failureCount, 2);
@@ -272,7 +296,7 @@ test("NVIDIA 504 timeout locks only the dead model, escalates on repeats, and de
   }
 });
 
-test("20s timeouts four minutes apart keep escalating and eventually span the request spacing", async () => {
+test("20s timeouts four minutes apart keep escalating up to the two-minute limit", async () => {
   const conn = await providersDb.createProviderConnection({
     provider: PROVIDER,
     authType: "apikey",
@@ -288,42 +312,32 @@ test("20s timeouts four minutes apart keep escalating and eventually span the re
   let fakeNow = originalNow();
   Date.now = () => fakeNow;
   try {
-    const locks: Array<{ failureCount: number; remainingMs: number }> = [];
-    for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const locks: Array<{ failureCount: number; remainingMs: number } | null> = [];
+    for (let attempt = 1; attempt <= 6; attempt += 1) {
       const result = await auth.markAccountUnavailable(
         conn.id,
         504,
         timeoutResult().error,
         PROVIDER,
-        DEAD_MODEL
+        DEAD_MODEL,
+        null,
+        { structuredError: { type: timeoutResult().errorType } }
       );
       assert.equal(result.shouldFallback, false);
       const lock = fallback.getModelLockoutInfo(PROVIDER, conn.id, DEAD_MODEL);
-      assert.ok(lock, `timeout ${attempt} has a lockout`);
-      locks.push({ failureCount: lock.failureCount, remainingMs: lock.remainingMs });
-      if (attempt < 5) fakeNow += FOUR_MINUTES_MS;
+      locks.push(lock && { failureCount: lock.failureCount, remainingMs: lock.remainingMs });
+      fakeNow += FOUR_MINUTES_MS;
     }
 
     assert.deepEqual(
-      locks.map((lock) => lock.failureCount),
-      [1, 2, 3, 4, 5],
+      locks.map((lock) => lock?.failureCount ?? null),
+      [null, 1, 2, 3, 4, 5],
       "spaced failures stay in the escalation window instead of resetting to 1"
     );
     assert.deepEqual(
-      locks.map((lock) => lock.remainingMs),
-      [20_000, 40_000, 80_000, 160_000, 320_000],
-      "each spaced timeout doubles the lock from the elapsed 20s deadline"
-    );
-    assert.ok(
-      locks[4].remainingMs > FOUR_MINUTES_MS,
-      "the escalated lock now outlasts the four-minute spacing from issue #23895"
-    );
-
-    fakeNow += FOUR_MINUTES_MS;
-    assert.equal(
-      fallback.isModelLocked(PROVIDER, conn.id, DEAD_MODEL),
-      true,
-      "the next spaced request skips the dead model instead of paying another timeout"
+      locks.map((lock) => lock?.remainingMs ?? null),
+      [null, 20_000, 40_000, 80_000, 120_000, 120_000],
+      "the lock starts at the 20s deadline, doubles, and stops at two minutes"
     );
   } finally {
     Date.now = originalNow;
