@@ -848,21 +848,14 @@ async function handleChatCoreInner({
   ): EffectiveServiceTier | null => resolveReportedServiceTierFor(provider, payload, maxDepth);
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   let providerResponse;
-  // Per-request `x-omniroute-no-log` header, per-key no-log flag, combo no-log
-  // opt-out, per-model, per-connection and global settings, OR-combined.
-  // Resolved once immediately so early failure usage and idempotency checks
-  // honor request/key/combo/connection/global/top-level-model opt-outs, then
-  // recomputed AFTER background-redirect / Copilot-auto / lifecycle have
-  // finalized the provider, model, and sourceFormat (so per-protocol overrides
-  // and routed-model flags apply to the model actually served).
-  // `contentNoLog` excludes `upstreamOnlyBody`: an upstream-only draft's
-  // session turn holds the client's own prompt and reply, never the draft.
+  // Monotonic OR: request > key > combo > model > connection > global.
+  // Resolved early for failure-usage/idempotency checks, then recomputed after
+  // model finalization with sourceFormat. `contentNoLog` excludes upstream-only drafts.
   const settingsForNoLog = cachedSettings ?? (await getCachedSettings());
   let contentNoLog = false;
   let noLogEnabled = false;
   let agentContext: ReturnType<typeof resolveUsageAgentContext> | null = null;
   const resolveNoLogDecision = (formatForModelNoLog?: string | null) => {
-    // Most specific rung first: request > key > combo > model > connection > global.
     contentNoLog =
       resolveNoLogEnabled({
         headers: clientRawRequest?.headers ?? null,
