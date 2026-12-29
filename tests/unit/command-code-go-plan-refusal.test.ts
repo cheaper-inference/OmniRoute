@@ -15,6 +15,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
 const { classifyProviderError, isPlanHarnessRefusal, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
+const { getMaxNonStreamingResponseBytes } = await import("../../open-sse/utils/responseBodyCap.ts");
 const { validateCommandCodeProvider } = await import("../../src/lib/providers/validation.ts");
 const { classifyFailure } =
   await import("../../src/app/api/providers/[id]/test/publicErrorBoundary.ts");
@@ -130,6 +131,18 @@ for (const [name, message] of OTHER_REFUSALS) {
     assert.deepEqual(keyPaths, ["/provider/v1/chat/completions", "/alpha/generate"]);
   });
 }
+
+test("a 403 body over the size cap is not read and keeps the second attempt", async () => {
+  // It names the Go plan only to show that nobody read it.
+  const overCap = () =>
+    new Response(NO_API_ACCESS, {
+      status: 403,
+      headers: { "Content-Length": String(getMaxNonStreamingResponseBytes() + 1) },
+    });
+  const paths = stubEndpoints(overCap, cliAnswer);
+  assert.equal((await chat()).status, 200);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+});
 
 test("a 404 keeps the second attempt even when its text names the Go plan", async () => {
   const paths = stubEndpoints(() => new Response(NO_API_ACCESS, { status: 404 }), cliAnswer);

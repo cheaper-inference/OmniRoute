@@ -17,6 +17,7 @@ import {
   normalizeContentText,
 } from "./commandCode/vision.ts";
 import { errorResponse } from "../utils/error.ts";
+import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 import { applyCommandCodeZdrHeader } from "./commandCode/zdr.ts";
 import {
   BaseExecutor,
@@ -949,16 +950,13 @@ async function createJsonResponse(
 
 /**
  * Whether /alpha/generate can still serve a request the provider endpoint refused. The Go
- * plan is refused there too, so its 403 is final; the body is read from a clone because the
- * caller still returns it.
+ * plan is refused there too, as reported in #22914, so its 403 is final; the body is read
+ * from a clone because the caller still returns it.
  */
-async function canTryCliEndpoint(upstream: Response): Promise<boolean> {
+async function canTryCliEndpoint(upstream: Response, signal?: AbortSignal): Promise<boolean> {
   if (upstream.status === 404) return true;
   if (upstream.status !== 403) return false;
-  const text = await upstream
-    .clone()
-    .text()
-    .catch(() => "");
+  const text = await readResponseTextWithinCap(upstream.clone(), undefined, signal).catch(() => "");
   return !hasPlanHarnessEvidence(text);
 }
 
@@ -1250,7 +1248,7 @@ export class CommandCodeExecutor extends BaseExecutor {
 
     // Fallback: If /provider/v1/chat/completions returns 403 (e.g. a plan without Provider
     // API access, except the Go plan) or 404, fallback to /alpha/generate (CLI endpoint).
-    if (await canTryCliEndpoint(upstream)) {
+    if (await canTryCliEndpoint(upstream, abortSignal)) {
       // /alpha/generate is Chat-shaped, so a Responses request must be projected
       // onto `messages` first. When it has no faithful CLI form, skip the fallback
       // and surface the upstream error rather than replaying a mangled body.
