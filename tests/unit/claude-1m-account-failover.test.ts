@@ -33,8 +33,11 @@ const CONTEXT_1M = "context-1m-2025-08-07";
 const CLIENT_BETA = "claude-code-20250219,interleaved-thinking-2025-05-14";
 const SONNET = "claude-sonnet-4-6";
 const OPUS = "claude-opus-4-6";
+const HAIKU = "claude-haiku-4-5-20251001";
 const NO_CREDITS = "Usage credits are required for long context requests.";
 const TOO_LONG = "prompt is too long: 250000 tokens > 200000 maximum";
+const EXCEEDS_LIMIT =
+  "input length and `max_tokens` exceed context limit: 199990 + 64 > 200000, decrease input length or `max_tokens` and try again";
 const NEEDS_CREDITS = /1M context window is off .* needs usage credits/;
 const BLOCKED = /1M context window is off .* blocks extra usage/;
 const ALLOWS_EXTRA = { blockExtraUsage: false };
@@ -44,8 +47,8 @@ const originalFetch = globalThis.fetch;
 let busyRetryAfter = "120";
 const DAYS = 3 * 24 * 60;
 
-function reply(stream: boolean): Response {
-  const message = { id: "msg_test", type: "message", role: "assistant", model: SONNET };
+function reply(stream: boolean, model: string): Response {
+  const message = { id: "msg_test", type: "message", role: "assistant", model };
   if (!stream) {
     return Response.json({
       ...message,
@@ -79,10 +82,10 @@ const refusal = (status: number, type: string, message: string) =>
 
 /**
  * Upstream for a conversation over 200K. Accounts in `with1m` serve it when the beta is there; the
- * others ask for credits. Without the beta, every account refuses it by size. Records "account:1m"
- * or "account:200k" per call.
+ * others ask for credits. Without the beta, every account refuses it by size. A newer model has the
+ * window without the beta. Records "account:1m", "account:200k" or "account:<newer model>" per call.
  */
-function stubLongConversation(with1m: string[], sizeLimit1m = false): string[] {
+function stubLongConversation(with1m: string[], sizeLimit1m = false, tooLong = TOO_LONG): string[] {
   const calls: string[] = [];
   globalThis.fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -96,11 +99,22 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false): string[] {
         { status: 429, headers: { "retry-after": busyRetryAfter, "x-should-retry": "false" } }
       );
     }
+    // An account named after a status answers with it, and with its name in the message.
+    const failure = Number.parseInt(account);
+    if (failure) {
+      calls.push(account);
+      return refusal(failure, "api_error", `Refused: ${account}`);
+    }
+    const { model, stream } = JSON.parse(String(init?.body));
+    if (!model.includes("-4-6")) {
+      calls.push(`${account}:${model}`);
+      return reply(stream === true, model);
+    }
     const asks1m = (headers.get("anthropic-beta") ?? "").split(",").includes(CONTEXT_1M);
     calls.push(`${account}:${asks1m ? "1m" : "200k"}`);
-    if (!asks1m || sizeLimit1m) return refusal(400, "invalid_request_error", TOO_LONG);
+    if (!asks1m || sizeLimit1m) return refusal(400, "invalid_request_error", tooLong);
     if (!with1m.includes(account)) return refusal(429, "rate_limit_error", NO_CREDITS);
-    return reply(JSON.parse(String(init?.body)).stream === true);
+    return reply(stream === true, model);
   };
   return calls;
 }
@@ -122,25 +136,32 @@ async function seedAccount(name: string, providerSpecificData: Record<string, un
 /** `undefined` in place of a connection id leaves the step free to use any account. */
 async function createCombo(
   name: string,
-  model: string,
+  model: string | string[],
   connectionIds: Array<string | undefined>,
-  strategy = "priority"
+  strategy = "priority",
+  maxSetRetries = 0
 ) {
   await combosDb.createCombo({
     name,
     strategy,
-    models: connectionIds.map((connectionId) => ({
+    models: connectionIds.map((connectionId, step) => ({
       kind: "model",
       providerId: "claude",
-      model: `claude/${model}`,
+      model: `claude/${Array.isArray(model) ? model[step] : model}`,
       connectionId,
     })),
-    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    config: {
+      maxRetries: 0,
+      retryDelayMs: 0,
+      fallbackDelayMs: 0,
+      maxSetRetries,
+      setRetryDelayMs: 0,
+    },
   });
   return name;
 }
 
-async function ask(model: string, { stream = false, client1m = false } = {}) {
+async function ask(model: string, { stream = false, client1m = false, anyVersion = false } = {}) {
   const response = await handleChat(
     new Request("http://localhost/v1/messages", {
       method: "POST",
@@ -149,6 +170,7 @@ async function ask(model: string, { stream = false, client1m = false } = {}) {
         "user-agent": "claude-cli/2.1.337 (external, cli)",
         "x-app": "cli",
         "anthropic-beta": client1m ? `${CLIENT_BETA},${CONTEXT_1M}` : CLIENT_BETA,
+        ...(anyVersion ? { "x-omniroute-allow-cross-version-fallback": "true" } : {}),
       },
       body: JSON.stringify({
         model,
@@ -163,6 +185,7 @@ async function ask(model: string, { stream = false, client1m = false } = {}) {
     status: response.status,
     body: await response.text(),
     retryAfter: response.headers.get("retry-after"),
+    recovery: response.headers.get("x-omniroute-recovery-action"),
   };
 }
 
@@ -243,23 +266,180 @@ for (const stream of [false, true]) {
     await assertHealthy(pro);
   });
 
+  for (const limit of ["has no credits", "blocks extra usage"]) {
+    test(`client that accepts another version, ${mode}: an account that ${limit} hands over on the same model`, async () => {
+      const blocks = limit === "blocks extra usage";
+      const plan = blocks ? { organizationType: "claude_pro" } : ALLOWS_EXTRA;
+      const pro = await seedAccount("pro", plan);
+      const max = await seedAccount("max", { organizationType: "claude_max" });
+      const model = blocks
+        ? await createCombo("any-version", `${OPUS}[1m]`, [pro, max])
+        : `claude/${OPUS}`;
+      const calls = stubLongConversation(["max"]);
+
+      const { status, body } = await ask(model, { stream, client1m: !blocks, anyVersion: true });
+      assert.equal(status, 200, body);
+      assert.deepEqual(calls, [...(blocks ? [] : ["pro:1m"]), "pro:200k", "max:1m"]);
+      // The reply names what the client asked for, so the log tells which model served.
+      await callLogs.waitForCallLogSaves(2000);
+      const served = (await callLogs.getCallLogs()).filter((row) => row.status === 200);
+      assert.deepEqual(
+        served.map((row) => [row.model, row.connectionId]),
+        [[OPUS, max]]
+      );
+      await assertHealthy(pro);
+    });
+  }
+
+  test(`client that accepts another version, ${mode}: a conversation the model cannot hold still changes model`, async () => {
+    await seedAccount("a");
+    await seedAccount("b");
+    const calls = stubLongConversation([], false, EXCEEDS_LIMIT);
+
+    const { status, body } = await ask(`claude/${OPUS}`, { stream, anyVersion: true });
+    assert.equal(status, 200, body);
+    assert.equal(calls.length, 2, calls.join(" "));
+    assert.equal(calls[0], "a:200k");
+    assert.match(calls[1], /^a:claude-/);
+  });
+
   test(`no account left, ${mode}: the size refusal comes back with its reason`, async () => {
     const accounts = [await seedAccount("a", ALLOWS_EXTRA), await seedAccount("b", ALLOWS_EXTRA)];
     const combo = await createCombo("nobody", `${SONNET}[1m]`, accounts);
     const calls = stubLongConversation([]);
 
-    for (const [model, client1m] of [
-      [`claude/${SONNET}`, true],
-      [combo, false],
+    for (const [model, client1m, anyVersion] of [
+      [`claude/${SONNET}`, true, false],
+      [`claude/${OPUS}`, true, true],
+      [combo, false, false],
     ] as const) {
       calls.length = 0;
-      const { status, body } = await ask(model, { stream, client1m });
+      const { status, body } = await ask(model, { stream, client1m, anyVersion });
       assert.equal(status, 400, body);
       assert.ok(body.includes(TOO_LONG), body);
       assert.match(body, NEEDS_CREDITS);
       assert.deepEqual([calls[0].split(":")[0], calls.at(-1)], ["a", "b:200k"]);
     }
     for (const account of accounts) await assertHealthy(account);
+  });
+}
+
+for (const stream of [false, true]) {
+  const mode = stream ? "streaming" : "not streaming";
+
+  for (const maxSetRetries of [0, 1]) {
+    test(`every account refuses the size, ${mode}, set retries ${maxSetRetries}: the plain refusal, asked once`, async () => {
+      const accounts = [await seedAccount("a", ALLOWS_EXTRA), await seedAccount("b", ALLOWS_EXTRA)];
+      const name = `plain-${maxSetRetries}`;
+      const combo = await createCombo(name, `${SONNET}[1m]`, accounts, "priority", maxSetRetries);
+      const calls = stubLongConversation([]);
+
+      const { status, body, recovery } = await ask(combo, { stream });
+      assert.equal(status, 400, body);
+      assert.deepEqual(calls, ["a:1m", "a:200k", "b:1m", "b:200k"]);
+      // The size will not fit on a second try, so nothing may tell the client to repeat it.
+      assert.equal(recovery, null);
+      const answer = JSON.parse(body);
+      // Streaming relays the upstream envelope; otherwise the Messages route adds the outer type.
+      assert.deepEqual(Object.keys(answer).sort(), stream ? ["error", "type"] : ["error"]);
+      assert.equal(answer.error.type, "invalid_request_error");
+      assert.ok(answer.error.message.includes(TOO_LONG), body);
+      assert.match(answer.error.message, NEEDS_CREDITS);
+      for (const account of accounts) await assertHealthy(account);
+    });
+  }
+
+  for (const [limit, wait, retryAfter] of [
+    ["blocks extra usage", "2 minutes", "120"],
+    ["blocks extra usage", "3 days", String(DAYS * 60)],
+    ["has no credits", "3 days", String(DAYS * 60)],
+  ]) {
+    test(`an account that ${limit}, the other one rate limited for ${wait}, ${mode}: the plain refusal`, async () => {
+      const blocks = limit === "blocks extra usage";
+      const a = await seedAccount("a", blocks ? { organizationType: "claude_pro" } : ALLOWS_EXTRA);
+      const busy = await seedAccount("busy", ALLOWS_EXTRA);
+      busyRetryAfter = retryAfter;
+      const model = blocks ? OPUS : SONNET;
+      const combo = await createCombo("mixed", `${model}[1m]`, [a, busy]);
+      const calls = stubLongConversation([]);
+
+      const { status, body, recovery } = await ask(combo, { stream });
+      assert.equal(status, 400, body);
+      assert.deepEqual(calls.slice(-2), ["a:200k", "busy"]);
+      assert.equal(recovery, null);
+      assert.deepEqual(
+        Object.keys(JSON.parse(body)).sort(),
+        stream ? ["error", "type"] : ["error"]
+      );
+      assert.match(body, blocks ? BLOCKED : NEEDS_CREDITS);
+    });
+  }
+
+  for (const [limit, status, order] of [
+    ["blocks extra usage", "401", "last"],
+    ["blocks extra usage", "402", "last"],
+    ["blocks extra usage", "403", "last"],
+    ["blocks extra usage", "404", "last"],
+    ["blocks extra usage", "401", "first"],
+    ["blocks extra usage", "404", "first"],
+    ["has no credits", "401", "last"],
+  ]) {
+    test(`an account that ${limit}, the other one answers ${status} ${order}, ${mode}: the plain refusal`, async () => {
+      const blocks = limit === "blocks extra usage";
+      const a = await seedAccount("a", blocks ? { organizationType: "claude_pro" } : ALLOWS_EXTRA);
+      const refused = await seedAccount(status, ALLOWS_EXTRA);
+      const accounts = order === "first" ? [refused, a] : [a, refused];
+      const model = `${blocks ? OPUS : SONNET}[1m]`;
+      const combo = await createCombo("refused", model, accounts, "priority", 1);
+      const calls = stubLongConversation([]);
+
+      const { status: answered, body, recovery } = await ask(combo, { stream });
+      assert.equal(answered, 400, body);
+      assert.equal(recovery, null);
+      assert.deepEqual(
+        Object.keys(JSON.parse(body)).sort(),
+        stream ? ["error", "type"] : ["error"]
+      );
+      assert.match(body, blocks ? BLOCKED : NEEDS_CREDITS);
+      const size = blocks ? ["a:200k"] : ["a:1m", "a:200k"];
+      assert.deepEqual(calls, order === "first" ? [status, ...size] : [...size, status]);
+    });
+  }
+
+  for (const order of ["first", "last"]) {
+    test(`a passing failure ${order}, next to the size refusal, ${mode}: still told to retry`, async () => {
+      const down = await seedAccount("503", ALLOWS_EXTRA);
+      const a = await seedAccount("a", ALLOWS_EXTRA);
+      const combo = await createCombo(
+        "passing",
+        `${SONNET}[1m]`,
+        order === "first" ? [down, a] : [a, down]
+      );
+      const calls = stubLongConversation([]);
+
+      const { status, body, recovery } = await ask(combo, { stream });
+      assert.ok(calls.includes("503") && calls.includes("a:200k"), calls.join(" "));
+      assert.ok(status >= 500, `${status} ${body}`);
+      assert.equal(recovery, "retry", body);
+    });
+  }
+}
+
+for (const status of ["400", "413", "422", "503", "503-unauthorized"]) {
+  const passing = status.startsWith("503");
+  test(`another model answers ${status}, then the size refusal: ${passing ? "told to retry" : "the plain refusal"}`, async () => {
+    const accounts = [
+      await seedAccount(status),
+      await seedAccount("a", { organizationType: "claude_pro" }),
+    ];
+    const combo = await createCombo("two-models", [HAIKU, `${OPUS}[1m]`], accounts);
+    const calls = stubLongConversation([]);
+
+    const { status: answered, body, recovery } = await ask(combo);
+    assert.deepEqual(calls, [status, "a:200k"]);
+    assert.equal(answered, passing ? 502 : 400, body);
+    assert.equal(recovery, passing ? "retry" : null, body);
+    assert.match(body, BLOCKED);
   });
 }
 
@@ -318,15 +498,21 @@ for (const bound of ["the step", "cache affinity"]) {
   });
 }
 
-for (const strategy of ["priority", "round-robin"]) {
-  test(`no credits and the other account rate limited in the same request, ${strategy}: 429`, async () => {
+for (const [strategy, stream] of [
+  ["priority", false],
+  ["priority", true],
+  ["round-robin", false],
+  ["round-robin", true],
+] as const) {
+  test(`no credits and the other account rate limited in the same request, ${strategy}, ${stream ? "streaming" : "not streaming"}: 429`, async () => {
     const pro = await seedAccount("pro", ALLOWS_EXTRA);
     const busy = await seedAccount("busy", ALLOWS_EXTRA);
     const combo = await createCombo("busy-peer", `${SONNET}[1m]`, [pro, busy], strategy);
     const calls = stubLongConversation([]);
 
-    const { status, body, retryAfter } = await ask(combo);
+    const { status, body, retryAfter, recovery } = await ask(combo, { stream });
     assert.equal(status, 429, body);
+    assert.equal(recovery, null);
     // Round-robin does not read the time from a plain 429.
     if (strategy === "priority") assert.ok(Number(retryAfter) > 0, String(retryAfter));
     assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");

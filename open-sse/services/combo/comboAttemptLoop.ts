@@ -63,6 +63,7 @@ import {
   hasIdenticalModelErrorStreak,
   resolveDelayMs,
   requestScopedReplayKey,
+  isAccountContextLimit400,
 } from "./comboPredicates.ts";
 import { collectCircuitOpenExclusions, evaluateExecuteTargetGates } from "./executeTargetGates.ts";
 import { executeTargetAttempt } from "./executeTargetAttempt.ts";
@@ -199,6 +200,17 @@ async function computeEarliestSkippedModelLockUntil(
 function earliestIsoInstant(a: string | null, b: string | null): string | null {
   if (a && b) return Date.parse(a) <= Date.parse(b) ? a : b;
   return a || b;
+}
+
+/**
+ * The account's size refusal is the answer when every other target refused the request too: the
+ * size will not fit on a second try, so neither a set retry nor the client should repeat it. A
+ * rate limit, a timeout or a 5xx can pass, also a 5xx whose text reads like an auth error.
+ */
+function endsInSizeRefusal(errors: AttemptLoopState["comboErrors"]): boolean {
+  const others = errors.filter((e) => !isAccountContextLimit400(e.status, e.error));
+  const refused = others.every((e) => e.status < 500 && (e.kind === "model" || e.kind === "auth"));
+  return refused && others.length < errors.length;
 }
 
 export type DispatchWithCooldownRetryExtra = {
@@ -762,12 +774,16 @@ export async function dispatchWithCooldownRetry(opts: {
         });
       }
 
+      settleCreditsRefusal(state);
+      const sizeRefusalStands = endsInSizeRefusal(state.comboErrors);
+
       // Retry the entire set if more attempts remain -- unless the identical-
       // error streak already proved the request itself is malformed, in which
       // case a fresh set-try would just reproduce the same streak.
       if (
         setTry < extra.maxSetRetries &&
         !comboRequestMalformed &&
+        !sizeRefusalStands &&
         !state.requestScopedFailureSeen &&
         // Sticky per request: one failover-only failure disables every later set retry.
         !state.failoverOnlyFailureSeen &&
@@ -976,7 +992,6 @@ export async function dispatchWithCooldownRetry(opts: {
       // classes (e.g. a quality failure + a sibling's 401) normalizes to a
       // 5xx-class status reflecting an infra/provider problem, not a client
       // error. See comboErrorAggregation.ts::resolveComboTerminalStatus.
-      settleCreditsRefusal(state);
       const terminal = resolveSkippedConnectionCooldownTerminal(
         resolveComboTerminalStatus(state.comboErrors, state.lastStatus),
         state
@@ -1054,6 +1069,9 @@ export async function dispatchWithCooldownRetry(opts: {
 
       // #10681: finalize the decision trace after cooldown retries are exhausted.
       finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
+      // Relay the refusal, as for any other size refusal: an aggregate would tell the client to
+      // retry the same combo, and that asks every account again.
+      if (sizeRefusalStands && state.accountLimitRefusal) return state.accountLimitRefusal;
       // Retry-after decoration is separate from the wait decision above: only
       // rate-limit-class final statuses may carry a `(reset after ...)` suffix
       // (see unavailableRetryGate.ts — do not stitch a peer target's window onto

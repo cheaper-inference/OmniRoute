@@ -12,6 +12,7 @@
  */
 
 import { getModelContextLimit } from "../../src/lib/modelCapabilities";
+import { isAccountContextLimit } from "../executors/base/longContextAccountLimit.ts";
 import { parseModel } from "./model.ts";
 import { resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import {
@@ -233,9 +234,10 @@ export function isModelUnavailableError(
   return containsModelUnavailableMessage(errorMessage);
 }
 
+/** A limit of the account that answered is left out: another account can serve the same model. */
 export function isContextOverflowError(status: number, errorMessage: string): boolean {
   if (status !== 400) return false;
-  return isContextOverflow(errorMessage);
+  return isContextOverflow(errorMessage) && !isAccountContextLimit(errorMessage);
 }
 
 // ── Fallback Resolution ──────────────────────────────────────────────────────
