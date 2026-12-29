@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { z } from "zod";
+
+const blockResponse = z.object({ found: z.literal(true), block: z.string() });
+const errorResponse = z.object({ found: z.literal(true), error: z.string().min(1) });
+const blockStats = z.object({ lines: z.number().int().nonnegative() });
+
 const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "retrieve-ranged-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET ?? "test-secret-32-chars-min-aaaaaaaa";
@@ -31,8 +37,7 @@ test("mode:head n:2 returns first 2 lines", async () => {
   const hash = ccr.storeBlock(BLOCK); // management scope (no principalId)
   const res = await route.POST(makeReq({ hash, mode: "head", n: 2 }));
   assert.equal(res.status, 200);
-  const json = await res.json();
-  assert.equal(json.found, true);
+  const json = blockResponse.parse(await res.json());
   assert.equal(json.block, "x1\nx2 ERR");
 });
 
@@ -40,25 +45,23 @@ test("mode:stats returns correct line count", async () => {
   const hash = ccr.storeBlock(BLOCK);
   const res = await route.POST(makeReq({ hash, mode: "stats" }));
   assert.equal(res.status, 200);
-  const json = await res.json();
-  assert.equal(json.found, true);
-  assert.equal(JSON.parse(json.block).lines, 4);
+  const json = blockResponse.parse(await res.json());
+  const stats = blockStats.parse(JSON.parse(json.block));
+  assert.equal(stats.lines, 4);
 });
 
 test("mode:grep with ReDoS pattern is rejected and sanitized", async () => {
   const hash = ccr.storeBlock(BLOCK);
   const res = await route.POST(makeReq({ hash, mode: "grep", pattern: "(a+)+$" }));
   assert.equal(res.status, 200);
-  const json = await res.json();
-  assert.ok(json.error, "expected an error field for the rejected ReDoS pattern");
-  assert.ok(!String(json.error).includes("at /"), "error must be sanitized");
+  const json = errorResponse.parse(await res.json());
+  assert.ok(!json.error.includes("at /"), "error must be sanitized");
 });
 
 test("no mode returns the whole block (backward-compat)", async () => {
   const hash = ccr.storeBlock(BLOCK);
   const res = await route.POST(makeReq({ hash }));
   assert.equal(res.status, 200);
-  const json = await res.json();
-  assert.equal(json.found, true);
+  const json = blockResponse.parse(await res.json());
   assert.equal(json.block, BLOCK);
 });
