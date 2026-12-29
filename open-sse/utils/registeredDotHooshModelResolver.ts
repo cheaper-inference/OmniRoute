@@ -18,14 +18,19 @@ export type DotHooshModelResolver = (
   connectionId: string | null
 ) => Promise<DotHooshRequestModel | undefined>;
 
+type ResolverHost = typeof globalThis & {
+  [DOTHOOSH_MODEL_RESOLVER_KEY]?: DotHooshModelResolver;
+};
+
+const store: ResolverHost = globalThis;
+
 export function registerDotHooshModelResolver(resolver: DotHooshModelResolver | null): void {
-  const store = globalThis as Record<symbol, unknown>;
   if (resolver) store[DOTHOOSH_MODEL_RESOLVER_KEY] = resolver;
   else delete store[DOTHOOSH_MODEL_RESOLVER_KEY];
 }
 
 /** The registered resolver, or null when src/lib/providerModels/dothoosh.ts has not loaded. */
 export function getRegisteredDotHooshModelResolver(): DotHooshModelResolver | null {
-  const resolver = (globalThis as Record<symbol, unknown>)[DOTHOOSH_MODEL_RESOLVER_KEY];
-  return typeof resolver === "function" ? (resolver as DotHooshModelResolver) : null;
+  const resolver = store[DOTHOOSH_MODEL_RESOLVER_KEY];
+  return typeof resolver === "function" ? resolver : null;
 }
