@@ -83,11 +83,9 @@ describe("Proxy subscription form: selector-only (feedless) subscription", () =>
     expect(posts).toHaveLength(1);
     expect(posts[0][0]).toBe("/api/v1/management/proxy-subscriptions");
     const payload: unknown = JSON.parse(String(posts[0][1]?.body));
-    expect(payload).toMatchObject({
-      name: "selector only",
-      url: "",
-      controlUrl: "http://127.0.0.1:9090",
-    });
+    expect(payload).toHaveProperty("name", "selector only");
+    expect(payload).toHaveProperty("url", "");
+    expect(payload).toHaveProperty("controlUrl", "http://127.0.0.1:9090");
     expect(document.body.textContent).not.toContain("proxySubscription.urlRequired");
   });
 
