@@ -10,6 +10,7 @@ const EXECUTORS_USING_SAVED_ADDRESS = new Set(["default", "inf-code"]);
 const PROVIDER_SERVER_VALIDATORS = new Set([
   "aihorde",
   "aimlapi",
+  "akashml",
   "byteplus",
   "bytez",
   "cloudgpu",
