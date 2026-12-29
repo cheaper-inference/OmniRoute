@@ -141,9 +141,10 @@ async function withUpstream(
     const account = key.replace(/^Bearer\s+/i, "");
     posts.push(account);
     request.resume();
-    request.on("end", () =>
-      (byKey[account] ?? json(500, { error: { message: "unknown key" } }))(request, response)
-    );
+    const reply =
+      Object.entries(byKey).find(([name]) => name === account)?.[1] ??
+      json(500, { error: { message: "unknown key" } });
+    request.on("end", () => reply(request, response));
   });
   await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
   const { port } = server.address() as net.AddressInfo;
