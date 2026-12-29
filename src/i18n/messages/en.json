@@ -5086,6 +5086,7 @@
     "endpointBehaviorTitle": "Endpoint behavior",
     "endpointBehaviorDescription": "Configure targets and routing strategy independently for each API capability. Empty capabilities are not saved. Chat remains the legacy-compatible default.",
     "endpointTabsAria": "Combo capability",
+    "routeTargetCount": "{endpoint} · {count, plural, one {# target} other {# targets}}",
     "endpointChatTargetRequired": "Add at least one Chat target to keep the combo compatible with clients.",
     "endpointWeightedRouteTotalInvalid": "Every weighted capability route must have a total weight of 100%.",
     "endpointTabs": {
