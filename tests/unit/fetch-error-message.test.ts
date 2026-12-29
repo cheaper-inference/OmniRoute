@@ -7,7 +7,7 @@ import { throwIfResilienceSaveFailed } from "../../src/app/(dashboard)/dashboard
 const FALLBACK = "An error occurred";
 
 test("validation detail selection only considers the first item and trims both fields", () => {
-  for (const first of [null, "invalid", {}, { message: "   " }, { message: 7 }]) {
+  for (const first of [null, "invalid", [], {}, { message: "   " }, { message: 7 }]) {
     assert.equal(
       errorMessageFromBody(
         {
@@ -178,7 +178,7 @@ test("consumed response falls back; parsed body still names the requestQueue fie
     },
     400
   );
-  const json = await res.json();
+  const json: unknown = await res.json();
   assert.equal(await readFetchErrorMessage(res, FALLBACK), FALLBACK);
   assert.equal(
     errorMessageFromBody(json, FALLBACK),
