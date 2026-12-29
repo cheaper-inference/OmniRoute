@@ -58,7 +58,6 @@ test("startup still registers bespoke, batch, and generic quota fetchers", async
     "codex",
     "bailian-coding-plan",
     "qwen-cloud-token-plan",
-    "crof",
     "deepseek",
     "openrouter",
     "opencode-go",

@@ -65,12 +65,6 @@ test("DefaultExecutor.buildHeaders: snowflake uses KEYPAIR_JWT when no pat/ pref
   assert.equal(headers["X-Snowflake-Authorization-Token-Type"], "KEYPAIR_JWT");
 });
 
-test("DefaultExecutor.buildHeaders: clarifai uses Key prefix", () => {
-  const executor = new DefaultExecutor("clarifai");
-  const headers = executor.buildHeaders({ apiKey: "clar-123" }, true);
-  assert.equal(headers["Authorization"], "Key clar-123");
-});
-
 test("DefaultExecutor.buildHeaders: maritalk uses Key prefix", () => {
   const executor = new DefaultExecutor("maritalk");
   const headers = executor.buildHeaders({ apiKey: "mt-key-1" }, true);

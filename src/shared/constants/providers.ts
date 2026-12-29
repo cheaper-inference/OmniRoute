@@ -292,7 +292,6 @@ export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
   "vertex-partner",
   "databricks",
   "datarobot",
-  "clarifai",
   "snowflake",
   "heroku",
   "modal",
@@ -394,7 +393,6 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "copilot-web",
   "huggingchat",
   "gitlawb",
-  "gitlawb-gmi",
   "vertex",
   "vertex-partner",
 ]);

@@ -100,19 +100,23 @@ test("OpenCode Go catalog derives the declared V4 effort aliases from base model
     assert.equal(models.has(`${baseId}-medium`), false);
   }
 });
-test("Crof synced reasoning metadata exposes exactly none/low/medium/high/max aliases", async () => {
+test("synced reasoning metadata exposes exactly the declared none/low/medium/high/max aliases", async () => {
   const connection = await providersDb.createProviderConnection({
-    provider: "crof",
+    provider: "apmix",
     authType: "apikey",
-    name: "crof-live-efforts",
-    apiKey: "crof-test-key",
+    name: "apmix-live-efforts",
+    apiKey: "apmix-test-key",
     isActive: true,
     testStatus: "active",
   });
-  const modelId = "crof-live-reasoning-model";
+  const modelId = "apmix-live-reasoning-model";
 
-  await modelDiscovery.persistDiscoveredModels("crof", connection.id, [
-    { id: modelId, name: "Crof Live Reasoning Model", reasoning_effort: true },
+  await modelDiscovery.persistDiscoveredModels("apmix", connection.id, [
+    {
+      id: modelId,
+      name: "Apmix Live Reasoning Model",
+      supported_reasoning_levels: ["none", "low", "medium", "high", "max"],
+    },
   ]);
 
   const response = await v1ModelsCatalog.getUnifiedModelsResponse(
@@ -120,34 +124,34 @@ test("Crof synced reasoning metadata exposes exactly none/low/medium/high/max al
   );
   const body = (await response.json()) as { data: Array<{ id: string }> };
   const aliases = new Set(
-    body.data.map((model) => model.id).filter((id) => id.startsWith(`crof/${modelId}-`))
+    body.data.map((model) => model.id).filter((id) => id.startsWith(`apmix/${modelId}-`))
   );
   assert.deepEqual(
     aliases,
     new Set([
-      `crof/${modelId}-none`,
-      `crof/${modelId}-low`,
-      `crof/${modelId}-medium`,
-      `crof/${modelId}-high`,
-      `crof/${modelId}-max`,
+      `apmix/${modelId}-none`,
+      `apmix/${modelId}-low`,
+      `apmix/${modelId}-medium`,
+      `apmix/${modelId}-high`,
+      `apmix/${modelId}-max`,
     ])
   );
 });
 
-test("Crof static GLM 5.2 effort aliases survive a stale synced cache", async () => {
+test("static V4 Flash effort aliases survive a stale synced cache", async () => {
   const connection = await providersDb.createProviderConnection({
-    provider: "crof",
+    provider: "opencode-go",
     authType: "apikey",
-    name: "crof-stale-glm-5-2",
-    apiKey: "crof-stale-glm-5-2-key",
+    name: "opencode-go-stale-v4-flash",
+    apiKey: "opencode-go-stale-v4-flash-key",
     isActive: true,
     testStatus: "active",
   });
 
-  await modelsDb.replaceSyncedAvailableModelsForConnection("crof", connection.id, [
+  await modelsDb.replaceSyncedAvailableModelsForConnection("opencode-go", connection.id, [
     {
-      id: "glm-5.2",
-      name: "GLM 5.2",
+      id: "deepseek-v4-flash",
+      name: "DeepSeek V4 Flash",
       supportedEndpoints: ["chat"],
     },
   ]);
@@ -157,42 +161,43 @@ test("Crof static GLM 5.2 effort aliases survive a stale synced cache", async ()
   );
   const body = (await response.json()) as { data: Array<{ id: string }> };
   const aliases = new Set(
-    body.data.map((model) => model.id).filter((id) => id.startsWith("crof/glm-5.2-"))
+    body.data
+      .map((model) => model.id)
+      .filter((id) => id.startsWith("opencode-go/deepseek-v4-flash-"))
   );
 
   assert.deepEqual(
     aliases,
     new Set([
-      "crof/glm-5.2-none",
-      "crof/glm-5.2-low",
-      "crof/glm-5.2-medium",
-      "crof/glm-5.2-high",
-      "crof/glm-5.2-max",
+      "opencode-go/deepseek-v4-flash-none",
+      "opencode-go/deepseek-v4-flash-low",
+      "opencode-go/deepseek-v4-flash-high",
+      "opencode-go/deepseek-v4-flash-max",
     ])
   );
 });
 
-test("Crof synced effort aliases resolve to the base model at request time", async () => {
+test("synced effort aliases resolve to the base model at request time", async () => {
   const connection = await providersDb.createProviderConnection({
-    provider: "crof",
+    provider: "apmix",
     authType: "apikey",
-    name: "crof-runtime-efforts",
-    apiKey: "crof-runtime-key",
+    name: "apmix-runtime-efforts",
+    apiKey: "apmix-runtime-key",
     isActive: true,
     testStatus: "active",
   });
-  const modelId = "crof-runtime-reasoning-model";
+  const modelId = "apmix-runtime-reasoning-model";
 
-  await modelDiscovery.persistDiscoveredModels("crof", connection.id, [
-    { id: modelId, reasoning_effort: true },
+  await modelDiscovery.persistDiscoveredModels("apmix", connection.id, [
+    { id: modelId, supported_reasoning_levels: ["none", "low", "medium", "high", "max"] },
   ]);
 
-  const info = await getModelInfo(`crof/${modelId}-medium`);
-  assert.equal(info.provider, "crof");
+  const info = await getModelInfo(`apmix/${modelId}-medium`);
+  assert.equal(info.provider, "apmix");
   assert.equal(info.model, modelId);
   assert.equal(info.resolvedThinkingEffort, "medium");
 
-  const maxInfo = await getModelInfo(`crof/${modelId}-max`);
+  const maxInfo = await getModelInfo(`apmix/${modelId}-max`);
   assert.equal(maxInfo.model, modelId);
   assert.equal(maxInfo.resolvedThinkingEffort, "max");
 });

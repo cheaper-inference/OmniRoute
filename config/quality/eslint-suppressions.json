@@ -408,11 +408,6 @@
       "count": 3
     }
   },
-  "open-sse/services/crofUsageFetcher.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "open-sse/services/deepseekQuotaFetcher.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -3305,7 +3300,7 @@
   },
   "tests/unit/gitlawb-provider.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 2
+      "count": 1
     }
   },
   "tests/unit/glm-executor.test.ts": {
@@ -3782,7 +3777,7 @@
   },
   "tests/unit/provider-models-route.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 54
+      "count": 53
     }
   },
   "tests/unit/provider-models-token-limits.test.ts": {
@@ -3911,7 +3906,7 @@
   },
   "tests/unit/quota-fetch-throttle-scope-6911.test.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "tests/unit/quota-groups-crud.test.ts": {

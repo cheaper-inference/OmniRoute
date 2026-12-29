@@ -225,23 +225,6 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
       "The default gateway catalogs active models from /genai/llmgw/catalog/. Deployment URLs are also supported for direct OpenAI-compatible chat requests.",
     passthroughModels: true,
   },
-  clarifai: {
-    id: "clarifai",
-    serviceKinds: ["llm"],
-    alias: "clarifai",
-    name: "Clarifai",
-    icon: "hub",
-    color: "#7C3AED",
-    textIcon: "CF",
-    website: "https://docs.clarifai.com",
-    authHint:
-      "Use your Clarifai PAT or app-specific API key. OmniRoute targets the OpenAI-compatible endpoint at https://api.clarifai.com/v2/ext/openai/v1 and authenticates with Authorization: Key <token>.",
-    apiHint:
-      "Clarifai exposes OpenAI-compatible chat, responses and /models on /v2/ext/openai/v1. Public/community models typically require a PAT; app-scoped keys only work for resources inside that app.",
-    passthroughModels: true,
-    deprecated: true,
-    deprecationReason: "API host no longer resolves (checked 2026-11-23)",
-  },
   snowflake: {
     id: "snowflake",
     serviceKinds: ["llm"],

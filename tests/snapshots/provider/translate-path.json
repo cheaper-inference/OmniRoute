@@ -2490,29 +2490,6 @@
       "stream": "https://api.crazyrouter.com/v1/chat/completions"
     }
   },
-  "crof": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://crof.ai/v1/chat/completions",
-      "stream": "https://crof.ai/v1/chat/completions"
-    }
-  },
   "crusoecloud": {
     "format": "openai",
     "headers": {
@@ -3773,29 +3750,6 @@
       "stream": "https://g4f.space/api/pollinations/v1/chat/completions"
     }
   },
-  "galadriel": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://api.galadriel.ai/v1/chat/completions",
-      "stream": "https://api.galadriel.ai/v1/chat/completions"
-    }
-  },
   "gapgpt": {
     "format": "openai",
     "headers": {
@@ -4106,38 +4060,6 @@
     "url": {
       "nonStream": "https://api.twigpine.com/v1/chat/completions",
       "stream": "https://api.twigpine.com/v1/chat/completions"
-    }
-  },
-  "gitlawb-gmi": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
-      }
-    },
-    "url": {
-      "nonStream": "https://opengateway.gitlawb.com/v1/gmi-cloud",
-      "stream": "https://opengateway.gitlawb.com/v1/gmi-cloud"
     }
   },
   "gizmo": {
@@ -5468,29 +5390,6 @@
     "url": {
       "nonStream": "https://kymaapi.com/v1/chat/completions",
       "stream": "https://kymaapi.com/v1/chat/completions"
-    }
-  },
-  "lambda-ai": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://api.lambda.ai/v1/chat/completions",
-      "stream": "https://api.lambda.ai/v1/chat/completions"
     }
   },
   "laozhang": {

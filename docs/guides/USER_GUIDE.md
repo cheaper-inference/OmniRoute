@@ -1249,7 +1249,6 @@ through OpenRouter if only OpenRouter has a key.
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`

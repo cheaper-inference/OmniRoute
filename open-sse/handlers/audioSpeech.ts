@@ -598,42 +598,6 @@ async function handleCartesiaSpeech(providerConfig, body, modelId, token) {
 }
 
 /**
- * Handle PlayHT TTS
- * POST { text, voice, voice_engine, output_format } → audio stream
- * Auth: X-USER-ID header (from token string "userId:apiKey")
- * Docs: https://docs.play.ht/reference/api-generate-tts-audio-stream
- */
-async function handlePlayHtSpeech(providerConfig, body, modelId, token) {
-  // PlayHT tokens are stored as "userId:apiKey"
-  const [userId, apiKey] = (token || ":").split(":");
-
-  const res = await fetch(providerConfig.baseUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "audio/mpeg",
-      "X-USER-ID": userId || "",
-      Authorization: `Bearer ${apiKey || token}`,
-    },
-    body: JSON.stringify({
-      text: body.input,
-      voice:
-        body.voice ||
-        "s3://voice-cloning-zero-shot/d9ff78ba-d016-47f6-b0ef-dd630f59414e/female-cs/manifest.json",
-      voice_engine: modelId || "PlayDialog",
-      output_format: body.response_format || "mp3",
-      speed: body.speed || 1,
-    }),
-  });
-
-  if (!res.ok) {
-    return upstreamErrorResponse(res, await res.text());
-  }
-
-  return audioStreamResponse(res);
-}
-
-/**
  * Handle Kie.ai TTS
  * Kie.ai has model-specific endpoints or uses unified jobs API.
  */
@@ -1151,10 +1115,6 @@ async function handleAudioSpeech({
 
     if (providerConfig.format === "fishaudio") {
       return handleFishAudioSpeech(providerConfig, body, modelId, token);
-    }
-
-    if (providerConfig.format === "playht") {
-      return handlePlayHtSpeech(providerConfig, body, modelId, token);
     }
 
     if (providerConfig.format === "kie-audio") {

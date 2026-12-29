@@ -18,6 +18,10 @@ import {
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
+import {
+  assertRuntimeModelProviderAvailable,
+  isRuntimeProviderRetirementError,
+} from "@/shared/constants/providerRetirement";
 import { v1AudioSpeechSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
@@ -58,6 +62,18 @@ async function postHandler(request, context) {
   }
   const body = validation.data;
   const startTime = Date.now();
+
+  try {
+    assertRuntimeModelProviderAvailable(body.model);
+  } catch (error) {
+    if (isRuntimeProviderRetirementError(error)) {
+      return errorResponse(error.status, error.message, {
+        type: "provider_error",
+        code: error.code,
+      });
+    }
+    throw error;
+  }
 
   // Enforce API key policies (model restrictions + budget limits)
   const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });

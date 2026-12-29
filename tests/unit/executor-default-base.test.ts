@@ -95,13 +95,13 @@ test("DefaultExecutor.buildUrl handles Gemini and Claude variants", () => {
 
 test("DefaultExecutor.buildUrl uses full chat endpoints for hosted OpenAI-compatible providers", () => {
   const bazaarlink = new DefaultExecutor("bazaarlink");
-  const crof = new DefaultExecutor("crof");
+  const apmix = new DefaultExecutor("apmix");
 
   assert.equal(
     bazaarlink.buildUrl("auto:free", true),
     "https://bazaarlink.ai/api/v1/chat/completions"
   );
-  assert.equal(crof.buildUrl("gpt-4.1", true), "https://crof.ai/v1/chat/completions");
+  assert.equal(apmix.buildUrl("gpt-4.1", true), "https://api.apmix.ai/v1/chat/completions");
 });
 
 test("DefaultExecutor.buildUrl honors a custom providerSpecificData.baseUrl for the built-in openai provider", () => {

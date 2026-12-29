@@ -33,7 +33,6 @@ import {
 import { registerAgentrouterQuotaFetcher } from "../../open-sse/services/agentrouterQuotaFetcher.ts";
 import { registerBailianCodingPlanQuotaFetcher } from "../../open-sse/services/bailianQuotaFetcher.ts";
 import { registerContext7QuotaFetcher } from "../../open-sse/services/context7QuotaFetcher.ts";
-import { registerCrofUsageFetcher } from "../../open-sse/services/crofUsageFetcher.ts";
 import { registerDeepseekQuotaFetcher } from "../../open-sse/services/deepseekQuotaFetcher.ts";
 import { registerFirecrawlQuotaFetcher } from "../../open-sse/services/firecrawlQuotaFetcher.ts";
 import { registerGrokCliQuotaFetcher } from "../../open-sse/services/grokCliQuotaFetcher.ts";
@@ -326,7 +325,6 @@ test("every bespoke quota fetcher registers an invalidator for all of its provid
   registerBailianCodingPlanQuotaFetcher();
   registerCodexQuotaFetcher();
   registerContext7QuotaFetcher();
-  registerCrofUsageFetcher();
   registerDeepseekQuotaFetcher();
   registerFirecrawlQuotaFetcher();
   registerGrokCliQuotaFetcher();
@@ -347,7 +345,6 @@ test("every bespoke quota fetcher registers an invalidator for all of its provid
     "bailian-coding-plan",
     "codex",
     "context7",
-    "crof",
     "deepseek",
     "firecrawl",
     "grok-cli",
