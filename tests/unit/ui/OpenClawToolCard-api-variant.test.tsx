@@ -43,6 +43,8 @@ vi.mock("@/shared/components", async () => {
 });
 
 let flagValue = "false";
+const CLAUDE_MODEL = "cc/claude-sonnet-4-5";
+let saved: { api?: string; model: string } = { model: CLAUDE_MODEL };
 let posted: Record<string, unknown> | null = null;
 
 beforeEach(() => {
@@ -50,6 +52,7 @@ beforeEach(() => {
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
   posted = null;
+  saved = { model: CLAUDE_MODEL };
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     if (url.includes("/api/settings/feature-flags")) {
@@ -70,8 +73,10 @@ beforeEach(() => {
           installed: true,
           runnable: true,
           settings: {
-            models: { providers: { omniroute: { baseUrl: "http://localhost:20128/v1" } } },
-            agents: { defaults: { model: { primary: "omniroute/cc/claude-sonnet-4-5" } } },
+            models: {
+              providers: { omniroute: { baseUrl: "http://localhost:20128/v1", api: saved.api } },
+            },
+            agents: { defaults: { model: { primary: `omniroute/${saved.model}` } } },
           },
         }),
         { status: 200 }
@@ -160,6 +165,26 @@ describe("OpenClawToolCard API variant", () => {
     const container = await mountCard();
     await clickApply(container);
     expect(posted).not.toBeNull();
+    expect("api" in (posted as Record<string, unknown>)).toBe(false);
+  });
+
+  it("flag on: starts from the api in the settings file, so a second apply keeps it", async () => {
+    flagValue = "true";
+    saved = { api: "anthropic-messages", model: CLAUDE_MODEL };
+    const container = await mountCard();
+    expect(apiSelect(container)!.value).toBe("anthropic-messages");
+    await clickApply(container);
+    expect(posted?.api).toBe("anthropic-messages");
+  });
+
+  it("flag on: a model that is not Claude cannot take anthropic-messages", async () => {
+    flagValue = "true";
+    saved = { api: "anthropic-messages", model: "glm/glm-5.3-flash" };
+    const container = await mountCard();
+    const select = apiSelect(container)!;
+    expect(select.value).toBe("openai-completions");
+    expect(select.querySelector<HTMLOptionElement>("option:last-child")!.disabled).toBe(true);
+    await clickApply(container);
     expect("api" in (posted as Record<string, unknown>)).toBe(false);
   });
 

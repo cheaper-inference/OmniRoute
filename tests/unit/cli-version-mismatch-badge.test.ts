@@ -137,6 +137,22 @@ test("flag on: a second path that is a link to the first is one copy", async () 
   assert.equal(status.versionMismatch, false);
 });
 
+test("flag on: a second copy that hangs does not hold the status for long", async () => {
+  process.env[FLAG] = "true";
+  writeCli(PRIMARY, "2.4.5");
+  fs.mkdirSync(path.dirname(SECOND), { recursive: true });
+  fs.writeFileSync(
+    SECOND,
+    '#!/bin/sh\n[ "$1" = "-v" ] && echo 2.4.1 && exit\nexec sleep 60\n# padding padding padding\n'
+  );
+  fs.chmodSync(SECOND, 0o755);
+  const start = Date.now();
+  const status = (await getCliRuntimeStatus("opencode")) as Record<string, unknown>;
+  assert.ok(Date.now() - start < 12_000, "the second probe must not wait OpenCode's 15 s");
+  assert.equal(status.version, "2.4.5");
+  assert.equal(status.versionMismatch, true);
+});
+
 test("flag on: other tools keep their old status keys", async () => {
   process.env[FLAG] = "true";
   const claude = path.join(TEST_ROOT, "path-bin", "claude");

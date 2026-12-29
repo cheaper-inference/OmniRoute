@@ -1411,12 +1411,11 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     };
   }
 
-  const healthTimeout = Number(tool.healthcheckTimeoutMs || 4000);
   const { healthcheck, resolvedPath } = await healthcheckWithFallthrough(
     command,
     located.commandPath,
     env,
-    healthTimeout
+    Number(tool.healthcheckTimeoutMs || 4000)
   );
   const status = {
     installed: true,
@@ -1428,25 +1427,23 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     runtimeMode,
     requiresBinary,
   };
-  return toolId === "opencode" ? withOpencodeCopies(status, env, healthTimeout) : status;
+  return toolId === "opencode" ? withOpencodeCopies(status, env) : status;
 };
 
 // CLI_VERSION_MISMATCH_BADGE: OpenCode's updater only updates the copy it runs from, so the
 // curl-installed ~/.opencode/bin copy and the PATH copy can drift apart. Lists both, flags a mismatch.
 const withOpencodeCopies = async <S extends { runnable: boolean; commandPath?: string | null }>(
   status: S,
-  env: Record<string, string | undefined>,
-  timeoutMs: number
+  env: Record<string, string | undefined>
 ) => {
   if (!status.runnable || !resolveRegisteredFeatureFlag("CLI_VERSION_MISMATCH_BADGE"))
     return status;
-  return { ...status, ...(await opencodeCopies(status, env, timeoutMs)) };
+  return { ...status, ...(await opencodeCopies(status, env)) };
 };
 
 const opencodeCopies = async (
   { commandPath, version }: { commandPath?: string | null; version?: string },
-  env: Record<string, string | undefined>,
-  timeoutMs: number
+  env: Record<string, string | undefined>
 ) => {
   const primary = path.isAbsolute(commandPath || "")
     ? String(commandPath)
@@ -1461,7 +1458,8 @@ const opencodeCopies = async (
   const known = await checkKnownPath(second);
   const sameFile = async () => (await fs.realpath(second)) === (await fs.realpath(copies[0].path));
   if (known.installed && !known.reason && !(await sameFile().catch(() => false))) {
-    const probe = await checkRunnable(second, env, timeoutMs);
+    // Default limit, not OpenCode's 15 s: a stuck second copy must not hold the status for long.
+    const probe = await checkRunnable(second, env);
     if (probe.runnable) copies.push({ path: second, version: probe.version });
   }
   // "opencode 2.4.5" and "2.4.5" are the same version: compare the number only.

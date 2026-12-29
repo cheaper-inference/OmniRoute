@@ -179,16 +179,14 @@ export function storedCacheWriteUsage(
 export const CACHE_WRITE_USAGE_ALIAS_FLAG = "CACHE_WRITE_USAGE_ALIAS";
 
 /**
- * Opt-in (CACHE_WRITE_USAGE_ALIAS): copy `cache_creation_tokens` to the OpenRouter-style
+ * Opt-in (CACHE_WRITE_USAGE_ALIAS): copy the written count to the OpenRouter-style
  * `cache_write_tokens` inside a usage details object, in place. The count and prompt_tokens stay.
  */
-export function applyCacheWriteAlias(details: JsonRecord): JsonRecord {
-  if (
-    typeof details.cache_creation_tokens === "number" &&
-    details.cache_write_tokens === undefined &&
-    isRegisteredFeatureFlagEnabled(CACHE_WRITE_USAGE_ALIAS_FLAG)
-  ) {
-    details.cache_write_tokens = details.cache_creation_tokens;
-  }
-  return details;
+export function applyCacheWriteAlias<T extends JsonRecord>(
+  details: T,
+  written: unknown = details.cache_creation_tokens
+): T {
+  if (typeof written !== "number" || details.cache_write_tokens !== undefined) return details;
+  if (!isRegisteredFeatureFlagEnabled(CACHE_WRITE_USAGE_ALIAS_FLAG)) return details;
+  return Object.assign(details, { cache_write_tokens: written });
 }

@@ -7,9 +7,10 @@
  * same value. prompt_tokens arithmetic does not change (writes stay out of Claude's prompt_tokens,
  * #2215). With the flag off every usage object must stay byte-identical to before.
  */
-import { afterEach, beforeEach, describe, test } from "node:test";
+import { after, afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { claudeToOpenAIResponse } from "../../open-sse/translator/response/claude-to-openai.ts";
+import { createSSEStream } from "../../open-sse/utils/stream.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/response/openai-responses.ts";
 import { translateNonStreamingResponse } from "../../open-sse/handlers/responseTranslator.ts";
 import { resolveResponsesCacheUsageDetails } from "../../open-sse/utils/resolveResponsesCacheUsageDetails.ts";
@@ -23,6 +24,8 @@ const globalStore = globalThis as Record<symbol, unknown>;
 
 let savedEnv: string | undefined;
 let savedResolver: unknown;
+
+after(() => resetDbInstance());
 
 beforeEach(() => {
   savedEnv = process.env[FLAG];
@@ -48,29 +51,39 @@ const claudeUsage = {
   cache_read_input_tokens: 2000,
 };
 
-function streamDetails(): Rec {
-  const state = { toolCalls: new Map() };
-  claudeToOpenAIResponse(
+/** Usage of the final chunk, read from the wire: the stream rebuilds the usage of the translator. */
+async function streamUsage(): Promise<Rec> {
+  const events = [
     {
       type: "message_start",
       message: {
         id: "msg_synthetic",
         model: "synthetic-model",
         type: "message",
+        role: "assistant",
+        content: [],
         usage: claudeUsage,
       },
     },
-    state
-  );
-  claudeToOpenAIResponse(
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "ok" } },
+    { type: "content_block_stop", index: 0 },
     { type: "message_delta", usage: { output_tokens: 7 }, delta: { stop_reason: "end_turn" } },
-    state
-  );
-  // The terminal chunk with the usage is built at message_stop.
-  const chunks = claudeToOpenAIResponse({ type: "message_stop" }, state) as Array<{
-    usage?: Rec;
-  }>;
-  return chunks.at(-1)!.usage!;
+    { type: "message_stop" },
+  ];
+  const stream = createSSEStream({
+    mode: "translate",
+    targetFormat: FORMATS.CLAUDE,
+    sourceFormat: FORMATS.OPENAI,
+    provider: "anthropic",
+    model: "synthetic-model",
+    body: null,
+  });
+  const raw = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+  const wire = await new Response(new Response(raw).body!.pipeThrough(stream)).text();
+  const line = wire.split("\n").findLast((text) => text.includes('"usage":{'));
+  assert.ok(line, wire);
+  return JSON.parse(line.slice("data: ".length)).usage;
 }
 
 function nonStreamUsage(): Rec {
@@ -146,8 +159,8 @@ describe("cache write alias: flag off (default)", () => {
     assert.equal(def.requiresRestart, false);
   });
 
-  test("Claude stream keeps cache_creation_tokens only", () => {
-    const usage = streamDetails();
+  test("Claude stream keeps cache_creation_tokens only", async () => {
+    const usage = await streamUsage();
     assert.deepEqual(usage.prompt_tokens_details, {
       cached_tokens: 2000,
       cache_creation_tokens: 500,
@@ -178,9 +191,9 @@ describe("cache write alias: flag off (default)", () => {
 });
 
 describe("cache write alias: flag on", () => {
-  test("Claude stream adds cache_write_tokens; prompt_tokens does not change", () => {
+  test("Claude stream adds cache_write_tokens; prompt_tokens does not change", async () => {
     process.env[FLAG] = "true";
-    const usage = streamDetails();
+    const usage = await streamUsage();
     assert.deepEqual(usage.prompt_tokens_details, {
       cached_tokens: 2000,
       cache_creation_tokens: 500,
@@ -232,8 +245,9 @@ describe("cache write alias: flag on", () => {
     assert.equal(usage.prompt_tokens, 100);
   });
 
-  test("a DB override read through the registered resolver turns it on", () => {
+  test("a DB override read through the registered resolver turns it on", async () => {
     globalStore[RESOLVER_KEY] = (key: string) => key === FLAG;
-    assert.equal((streamDetails().prompt_tokens_details as Rec).cache_write_tokens, 500);
+    const usage = await streamUsage();
+    assert.equal((usage.prompt_tokens_details as Rec).cache_write_tokens, 500);
   });
 });
