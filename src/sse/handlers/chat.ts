@@ -3583,6 +3583,7 @@ async function handleSingleModelChat(
         ((credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? []).length >
           0 || connectionHasExtraKeys(credentials.connectionId);
       const is401 = result.status === 401;
+      const passthroughModels = credentials.providerSpecificData?.passthroughModels;
       const spentClaudeAccount = readSpentClaudeAccount({
         provider,
         status: result.status,
@@ -3592,7 +3593,8 @@ async function handleSingleModelChat(
       });
       const skipConnectionDisable =
         isRefusalReplay ||
-        (!spentClaudeAccount && shouldSkipConnDisable(result, is401, hasExtraKeys, provider));
+        (!spentClaudeAccount &&
+          shouldSkipConnDisable(result, is401, hasExtraKeys, provider, model, passthroughModels));
 
       // Anti-Avalanche Guard (opt-in): detect TPM / context-overflow rejections to suppress domino failover
       const avalancheRisk =
