@@ -39,7 +39,8 @@ export function hasActiveCooldown(
  * window elapses, the next probe clears the state normally.
  *
  * The Command Code plan refusal is not about quota: the probe asks the endpoint
- * that refused the plan, so a valid answer means that the plan changed.
+ * that refused the plan, so a probe that passes means that the plan was not refused
+ * again. A probe answered with 400, 422 or 429 also counts as passed.
  */
 export function shouldClearErrorStateOnValidProbe(
   connection: Partial<Pick<ProviderConnectionLike, "rateLimitedUntil" | "provider" | "lastError">>,

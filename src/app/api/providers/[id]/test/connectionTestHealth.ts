@@ -60,8 +60,8 @@ export async function persistConnectionTestHealth({
   const isTerminalFailure =
     !result.valid &&
     terminalTestStatuses.has(String(diagnosis.code ?? diagnosis.type ?? "").toLowerCase());
-  // The scheduler tests every connection every few minutes. A refused plan is already paused
-  // for longer than the short pause below, which would put it back in routing.
+  // The scheduler tests every connection every few minutes. A plan refused in chat is already
+  // paused for longer than the short pause below, which would put it back in routing.
   const keepsPause = isTerminalFailure || diagnosis.type === PLAN_NOT_ACCEPTED;
   const updateData: Record<string, unknown> = {
     testStatus:
