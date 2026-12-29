@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       email,
       name,
     });
-    const connection: any =
+    const connection =
       typeof match?.id === "string"
         ? await updateProviderConnection(match.id, record)
         : await createProviderConnection({

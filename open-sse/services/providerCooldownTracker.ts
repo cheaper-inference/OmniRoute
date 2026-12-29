@@ -13,6 +13,7 @@ import {
 } from "../../src/lib/resilience/settings";
 import { PROVIDER_PROFILES } from "../config/constants.ts";
 import { getProviderCategory } from "../config/providerRegistry.ts";
+import { isConnectionCoolingDisabled } from "./coolingOptOut.ts";
 
 interface CooldownEntry {
   /** Timestamp of last recorded failure (ms since epoch) */
@@ -123,6 +124,8 @@ export function recordProviderCooldown(
   settings?: ResilienceSettings
 ): void {
   if (!provider || provider === "unknown") return;
+  // #2997: a per-connection entry never cools an opted-out connection.
+  if (connectionId && isConnectionCoolingDisabled(connectionId)) return;
 
   const key = cooldownKey(provider, connectionId);
   const existing = cooldownMap.get(key);
@@ -167,6 +170,7 @@ export function isProviderInCooldown(
   settings?: ResilienceSettings
 ): boolean {
   if (!provider || provider === "unknown") return false;
+  if (connectionId && isConnectionCoolingDisabled(connectionId)) return false;
 
   const key = cooldownKey(provider, connectionId);
   const entry = cooldownMap.get(key);

@@ -15,250 +15,156 @@
 
 ---
 
-## የGate ዝርዝር እና የአፈጻጸም መገለጫዎች
+## የበር ቆጠራ እና የማስፈጸሚያ መገለጫዎች
 
-### የእጩ መቀበያ
+### የእጩዎች መግቢያ
 
-የCI እና የQuality Gates workflows እያንዳንዳቸው የተረጋጋ ውሳኔ ያቀርባሉ፦ `Gate / CI` እና
-`Gate / Quality`። በስሪት የተደነገገው የመቀበያ ፖሊሲያቸው እያንዳንዱን upstream job
-እንደ ግዴታ ወይም እንደ የምክር ሥራ ይዘረዝራል። ተፈጻሚ የሆነ ግዴታ ያለበት job መሳካት አለበት፦ የጎደለ፣
-የተሰረዘ፣ የተዘለለ፣ በመጠባበቅ ላይ ያለ እና ያልታወቀ ውጤት PASSን ሊያረጋግጥ አይችልም። ተገቢ የሆነ
-docs-only ወይም catalog-only ምደባ የcode laneን ተፈጻሚነት ሊያስወግድ ይችላል፤
-code የሌለው PR በምትኩ `test-doc-pinned` job (condition `pr-without-code`) ይኖርበታል፤
-draft PR እንደ ተቀባይነት ያለው እጩ አይቆጠርም። `hotfix` label ማስረጃን አያስቀርም።
+CI እና የጥራት ጌትስ የስራ ፍሰቶች እያንዳንዳቸው የተረጋጋ ብይን ይሰጣሉ `Gate / CI` እና `Gate / Quality`. የእነርሱ ስሪት ያለው የመግቢያ ፖሊሲ እንደ አስፈላጊነቱ ወይም እንደ ምክር ሁሉንም የወራጅ ስራዎችን ይዘረዝራል። የሚመለከተው አስፈላጊ ሥራ ሊሳካለት ይገባል፡ የጠፋ፣ የተሰረዘ፣ የተዘለለ፣ በመጠባበቅ ላይ እና ያልታወቁ ውጤቶች PASS መመስረት አይችሉም። የሚሰራ ሰነዶች-ብቻ ወይም ካታሎግ-ብቻ ምደባ የኮድ መስመርን የማይተገበር ያደርገዋል። አንድ PR ያለ ኮድ ከዚያ በምትኩ `test-doc-pinned` ሥራ (ሁኔታ `pr-without-code`) ዕዳ አለበት; ረቂቅ PR ተቀባይነት ያለው እጩ አይደለም። የ `hotfix` መለያ ማስረጃን አያስቀርም።
 
-ሁለቱም workflows ወደ main/release branches የሚደረጉ PRs፣ ወደ `main` የሚደረጉ pushes፣ በእጅ የሚደረግ dispatch
-እና merge-group eventsን ይሸፍናሉ። Push፣ dispatch እና merge-group ሙሉውን selection ያስኬዳሉ። ወደ `release/**`
-የሚደረጉ pushes እነዚህን አያስጀምሩም (2026-10-18)፦ እያንዳንዱ ለውጥ በPR ላይ matrixን አስቀድሞ
-አስኬዷል፣ የተዋሃደው ጥምረት ደግሞ የRelease-Green ሥራ ነው (`docs/ops/RUNNER_BOX.md` → Hosted lane)።
-Forks እና merge groups በሌላ ሁኔታ self-hosted runnersን ለሚመርጡ jobs hosted runnersን ይጠቀማሉ፤
-ከማሰማራቱ በፊት በቂ hosted capacity መኖሩ መረጋገጥ አለበት።
+ሁለቱም የስራ ፍሰቶች PRs ወደ main/release ቅርንጫፎች ይሸፍናሉ፣ ወደ `main` ይገፋሉ፣ በእጅ መላኪያ እና የቡድን ውህደት ክስተቶች። ሙሉ ምርጫውን ይግፉ፣ ይላኩ እና ያዋህዱ። ወደ `release/**` የሚገፋፉ አይጀምራቸውም (2026-10-18)፡ እያንዳንዱ ለውጥ ማትሪክስ ቀድሞውንም በ PR ላይ ሰርቷል እና የተዋሃደው ጥምር የልቀት-አረንጓዴ ስራ ነው (`docs/ops/RUNNER_BOX.md` → የሚስተናገድ ሌይን)። ሹካ እና የተዋሃዱ ቡድኖች በራሳቸው የሚስተናገዱ ሯጮችን ለሚመርጡ ስራዎች የተስተናገዱ ሯጮችን ይጠቀማሉ። ከታቀደው ልቀት በፊት በቂ የተስተናገደ አቅም መረጋገጥ አለበት።
 
-መደበኛ PR ፈጣኑን selection ያስኬዳል። የመቀበያ ፖሊሲው `full-code` lanes
-(package artifact, Electron smoke, Bun SQLite, ecosystem እና protocol clients) የሚሰሩት በMergify queue draft
-ወይም ሙሉ run ላይ ብቻ ነው፦
-`gh workflow run ci.yml --ref <branch>`። የintegration suite (`test-integration`፣ ሁለት shards)
-እነዚያን lanes በ2026-11-28 ተወቷቸው እና አሁን ለእያንዳንዱ ready code PR ይሰራል፦ ከዚህ በፊት በomni-queue batch
-ብቻ ሲሰራ፣ integration testን የሰበረ PR በራሱ green ሆኖ በbatch ውስጥ ግን red ነበር።
+አንድ ተራ PR ፈጣን ምርጫን ያካሂዳል. የመግቢያ ፖሊሲው የ `full-code` መስመሮች (የጥቅል ቅርስ፣ Electron ጭስ፣ Bun SQLite፣ ምህዳር እና ፕሮቶኮል ደንበኞች) በ Mergify queue ረቂቅ ወይም ሙሉ ሩጫ ላይ ብቻ ይሰራሉ `gh workflow run ci.yml --ref <branch>`. የውህደቱ ስብስብ (`test-integration`፣ ሁለት ሻርዶች) በ2026-11-28 እነዚያን መስመሮች ትተው በእያንዳንዱ ዝግጁ ኮድ PR ላይ ይሰራል፡ በኦምኒ ወረፋ ባች ውስጥ ብቻ ሲሮጥ፣ የውህደት ፈተናን የሰበረ PR በራሱ አረንጓዴ እና በምድብ ውስጥ ቀይ ነበር።
 
-Browser E2E (`test-e2e`፣ ዘጠኝ shards፣ condition `e2e-surface`) በተመሳሳይ ምክንያት በ2026-11-29
-ከእነዚያ ወጣ፦ #21442 የdashboard modalን ቀይሮ፣ E2Eን በራሱ CI ላይ ዘልሎ በomni-queue batch ውስጥ
-specን አልፏል። ሙሉ run አሁንም tests-only ያልሆነ code ያለውን እያንዳንዱን diff ያስኬዳል።
-ready PR ያስኬደዋል፣ እና `Gate / CI` ይጠይቀዋል፣ diff የE2E surfaceን ሲነካ፤ ሌሎች PRs ግን ይዘሉታል።
-Surface አንድ classifier output ነው፣ `e2eSurface`
-(`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`)፣ ይህም በjob's
-`if` እና በadmission condition ሁለቱም ይነበባል። የሚያነበው PR በbase tip ላይ የሚቀይረውን ነው፦ run የሚያወጣቸውን
-የmerge commit ፋይሎች ከመጀመሪያው parent ጋር ያነጻጽራል
-(`scripts/quality/pr-merge-files.mjs`፣ በ`--e2e-surface-from` የሚተላለፍ)። ሌሎቹ flags
-`base.sha..head.sha`ን ያነባሉ፤ PR ከbaseው ኋላ ሲቀር ያ ደግሞ branch point ካለፈ በኋላ base የቀየረውን በተቃራኒ ሁኔታ
-ይዘረዝራል (#21344፣ 103 commits behind፦ 333 files against 8)። የmerge commit ዝርዝሩ ሊነበብ በማይችልበት ጊዜ
-`e2eSurface` `true` ይሆናል። Surfaceው፦
+አሳሽ E2E (`test-e2e`፣ ዘጠኝ ሼዶች፣ ሁኔታ `e2e-surface`) በ2026-11-29 ትቷቸው ለተመሳሳይ ምክንያት #21442 የዳሽቦርድ ሞዳልን ለውጦ E2E በራሱ CI ዘለለ እና በኦምኒ ወረፋ ባች ውስጥ አንድ ዝርዝር አልተሳካም። ሙሉ ሩጫ አሁንም ለሙከራ-ብቻ ካልሆነ ኮድ ጋር ለእያንዳንዱ ልዩነት ያስኬዳል። ዝግጁ የሆነ PR ያካሂዳል፣ እና `Gate / CI` ያስፈልገዋል፣ ልዩነቱ E2E ገጽን ሲነካው፣ ሌሎች PRs ይዝለሉት። ላይ ላዩን አንድ ክላሲፋየር ውፅዓት ነው፣ `e2eSurface` (`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`)፣ በሁለቱም የስራው `if` እና የመግቢያ ሁኔታ ይነበባል። ከመሠረቱ ጫፍ ላይ PR ምን እንደሚቀይር ያነባል-የውህደቱ ፋይሎች የሩጫውን ፍተሻ ይፈጽማሉ, ከመጀመሪያው ወላጅ (`scripts/quality/pr-merge-files.mjs`, `--e2e-surface-from` ጋር አልፏል). ሌሎቹ ባንዲራዎች `base.sha..head.sha` ያነባሉ፣ እና ከመሠረቱ ጀርባ ባለው PR ላይ ልዩነቱ ደግሞ ይዘረዝራል፣ ይገለበጥ፣ ከቅርንጫፉ ነጥብ ጀምሮ መሰረቱ ምን እንደተለወጠ (#21344፣ 103 ከኋላ ፈጽሟል፡ 333 ፋይሎች በ8 ላይ)። የውህደት ቃል ዝርዝር ሊነበብ በማይችልበት ጊዜ `e2eSurface` `true` ነው። ገጽ፡
 
-- በይነገጹ፦ `ui` change domain (`src/app/(dashboard)/**` እና
-  `src/shared/components/**`)፣ ከ`src/app/api/**` እና ከroute handlers ውጭ ያለው የ`src/app/**` ቀሪ ክፍል
-  (ከdashboard ውጭ ያሉ ገጾች፣ layouts፣ `globals.css`፣ የerror ገጾች) እና vendored kit `packages/ui-kit/**`፣
-  በእያንዳንዱ ሁኔታ ሙከራዎቻቸው እና ሰነዶቻቸው ሳይካተቱ፤
-- እያንዳንዱ page የሚያልፍባቸው entries፦ `src/proxy.ts` እና `src/server/authz/**` (authz
-  pipeline እያንዳንዱ page ላይ መዳረሻን ይወስናል፣ ወደ `/login` የሚወስደው መንገድንም ጨምሮ)፣
-  `next.config.*`፣ `postcss.config.*`፣ `package-lock.json` (`next`፣ `react` ወይም `@playwright/test`
-  መጨመር መተግበሪያውን ወይም የsuiteውን ራሱን runner ይቀይራል)፣ `src/i18n/request.ts` እና
-  `src/i18n/routeNamespaces.generated.json`፣ ሙከራዎቻቸው እና ሰነዶቻቸው ሳይካተቱ፤
-- የsuiteው ራሱ ፋይሎች፦ `tests/e2e/**` በዚያ ያሉ `*.test.*` ፋይሎች ሳይካተቱ (`ecosystem`፣
-  `protocol-clients` እና `system-failover` የሌሎች jobs ናቸው፤ Playwright's `testMatch` `**/*.spec.ts` ስለሆነ፣
-  የሚቆጠሩት specs እና እነሱ የሚያስገቧቸው ከጎናቸው ያሉ modules ናቸው)፣
-  `playwright.config.*`፣ `scripts/quality/balance-e2e-shards.mjs`፣
-  `config/quality/e2e-timings.json` እና `scripts/dev/run-next-playwright.mjs` (server Playwright የሚጀምረው)።
+- በይነገጹ: `ui` ለውጥ ጎራ (`src/app/(dashboard)/**` እና `src/shared/components/**`), የቀረው `src/app/**` ያለ `src/app/api/**` እና ያለ የመንገድ ተቆጣጣሪዎች (ከዳሽቦርዱ ውጭ ያሉ ገፆች, አቀማመጦች, `globals.css`, የስህተት ገፆች) እና የተሸጠው ኪት `packages/ui-kit/**` በእያንዳንዱ ጉዳይ ላይ ያለ ፈተናዎቻቸው እና ሰነዶች;
+- ግቤቶች እያንዳንዱ ገጽ ያልፋል: `src/proxy.ts` እና `src/server/authz/**` (የአውዝዝ ቧንቧው እያንዳንዱን ገጽ መድረስን ይወስናል ፣ ወደ `/login` የሚወስድበት መንገድ) `next.config.*`, `postcss.config.*`, `package-lock.json` (የ `next` እብጠት ፣ `react` ወይም `@playwright/test` መተግበሪያውን ወይም የሱቱን ሯጭ ይለውጣል) `src/i18n/request.ts` እና `src/i18n/routeNamespaces.generated.json`፣ ያለ ሙከራቸው እና ሰነዶቻቸው።
+- የሱቴው የራሱ ፋይሎች `tests/e2e/**` ያለ `*.test.*` ፋይሎች (`ecosystem`፣ `protocol-clients` እና `system-failover` የሌሎች ስራዎች ናቸው፣ Playwright's `testMatch` `**/*.spec.ts` ነው፣ስለዚህ የሚያስገቡት ዝርዝር መግለጫዎች እና ከጎናቸው ያሉት ሞጁሎች)፣ `playwright.config.*`፣ `scripts/quality/balance-e2e-shards.mjs`፣ `config/quality/e2e-timings.json` እና `scripts/dev/run-next-playwright.mjs` (አገልጋዩ Playwright ይጀምራል)።
 
-ሆን ተብሎ የተተወ፣ ስለዚህም እንደዚህ ያለ PR አሁንም በomni-queue batch ውስጥ የE2E specsን መጀመሪያ ያሟላል፦
+ሆን ተብሎ የተተወ፣ ስለዚህ እንደዚህ አይነት PR አሁንም የ E2E ዝርዝሮችን በመጀመሪያ በኦምኒ-ወረፋ ባች ውስጥ ያሟላል።
 
-- `package.json` ብቻ፦ scriptsው ብዙ ጊዜ ይቀየራል እና appን አይቀይርም (dependency bump
-  እንዲሁም `package-lock.json`ን ይቀይራል፣ እሱም ይቆጠራል)፤
-- `public/**`፦ server እንዳሉ የሚያቀርባቸው static files፤
-- `src/i18n/messages/**`፦ catalog-only diff code አይደለም፣ ስለዚህ የE2E job የሚያስፈልገው build
-  ለእሱ አይሰራም፣ እና translation wave የrelease አካል ነው፤
-- ከእነዚያ paths ውጭ ያሉ shared hooks እና stores፦ ያለ import graph እነሱን የሚለይ የpath prefix የለም፤
-- backend code፦ `src/app/api/**` እና ከ`src/app/**` በታች ያሉ ሁሉም Next route handlers
-  (`route.ts`፣ `.tsx`፣ `.js`፣ `.mjs`)፣ ለምሳሌ `src/app/a2a/route.ts` እና `src/app/healthz/route.ts`።
-  በ`src/app/(dashboard)/**` ውስጥ ያለ handler ግን በ`ui` domain ውስጥ ይቆያል።
+- `package.json` ብቻ፡ ስክሪፕቶቹ ብዙ ጊዜ ይለዋወጣሉ እና አፕሊኬሽኑን አይለውጡም (የጥገኝነት ግርግር ደግሞ `package-lock.json` ይለውጣል , ይህም ይቆጠራል);
+- `public/**`: አገልጋዩ እንደ እነርሱ የሚያገለግል የማይንቀሳቀስ ፋይሎች;
+- `src/i18n/messages/**`: ካታሎግ-ብቻ ልዩነት ኮድ አይደለም, ስለዚህ ግንባታው የ E2E ስራ የሚፈልገው ለእሱ አይሰራም, እና የትርጉም ሞገድ የተለቀቀው ነው;
+- የጋራ መንጠቆዎች እና መደብሮች ከእነዚያ መንገዶች ውጭ፡ ምንም የመንገድ ቅድመ-ቅጥያ ያለአስመጣ ግራፍ አይገድባቸውም።
+- የጀርባ ኮድ `src/app/api/**` እና እያንዳንዱ ቀጣይ መንገድ ተቆጣጣሪ (`route.ts`፣ `.tsx`፣ `.js`፣ `.mjs`) በ `src/app/**` ስር ሌላ ቦታ፣ እንደ `src/app/a2a/route.ts` እና `src/app/healthz/route.ts` ያሉ። በ `src/app/(dashboard)/**` ስር ያለ ተቆጣጣሪ በ `ui` ጎራ ውስጥ ይቆያል።
 
-ከዚህ condition የተነሳ ከsurface ላይ ካሉ feature PRs በተጨማሪ ዘጠኙን shards ከ`Gate / CI` በፊት ማስኬድ ያለባቸው PRs፦
+PRs ከዚህ ሁኔታ ጀምሮ ከ `Gate / CI` በፊት ያሉት ዘጠኙ ሻርዶች ዕዳ ያለባቸው፣ PRs ላይ ላዩን ከማሳየት በተጨማሪ፡-
 
-- ወደ `main` የሚደረገው release PR፣ draft መሆኑን ካቆመ በኋላ፦ merge commitው ሙሉውን cycle ይይዛል፤
-- sync-back PRs (`main` ወደ ቀጣዩ `release/vX.Y.Z`)፣ mergeያቸው interface file ወይም ከላይ ከተጠቀሱት entries
-  አንዱን ሲያመጣ፤
-- ከ`chore/derived-refresh` የሚመጣው robot PR፣ `config/quality/e2e-timings.json`ን ሲቀይር።
+- የሚለቀቀው PR ወደ `main`, አንድ ጊዜ ረቂቅ ሲወጣ: የእሱ ውህደት ሙሉ ዑደቱን ይይዛል;
+- የማመሳሰል-ተመለስ PRs (`main` ወደ ቀጣዩ `release/vX.Y.Z`) ውህደቱ የበይነገጽ ፋይልን ወይም ከላይ ካሉት ግቤቶች አንዱን ያመጣል;
+- ሮቦት PR ከ `chore/derived-refresh` ሲቀየር `config/quality/e2e-timings.json`.
 
-እያንዳንዱ JSON receipt የተፈተሸውን checked-out SHA፣ workflow run እና attempt ይለያል።
-CLI የcheckout/event SHA አለመመጣጠንን ውድቅ ያደርጋል። Workflow tests የpolicy membershipን
-ከverdict job's `needs` list ጋር ያስራሉ፣ ስለዚህ አዲስ ወይም የተወገደ lane በዝምታ ሊጠፋ አይችልም።
-Receipts የሚሸፍኑት የራሳቸውን workflow ነው፤ publication፣ deployment ወይም ያለ አንድ የadvisory scanner
-ውስጣዊ አሠራርን አይደለም። ሁለቱንም check names በbranch rules ማንቃት የተለየ የአስተዳደር ለውጥ ነው፤
-እነዚህን jobs መጨመር ብቻውን branchን አይጠብቅም።
+እያንዳንዱ JSON ደረሰኝ ተመዝግቦ የወጣውን SHA፣ የስራ ሂደትን እና ሙከራን ይለያል። CLI የ checkout/event SHA አለመዛመድን ውድቅ ያደርጋል። የስራ ፍሰት ሙከራዎች የፖሊሲ አባልነትን ከፍርዱ ስራ `needs` ዝርዝር ጋር ስለሚያቆራኙ አዲስ ወይም የተወገደ መስመር በፀጥታ እንዳይጠፋ። ደረሰኞቹ የራሳቸውን የስራ ሂደት ይሸፍናሉ እንጂ ማተምን፣ ማሰማራትን ወይም ነባር የአማካሪ ስካነርን ውስጣዊ ነገሮች አይሸፍኑም። በቅርንጫፍ ደንቦች ውስጥ ሁለቱንም የቼክ ስሞች ማግበር የተለየ አስተዳደራዊ ለውጥ ነው; እነዚህን ስራዎች መጨመር እራሱን ቅርንጫፍ አይከላከልም.
 
-### የMerge queue
+### ወረፋ አዋህድ
 
-> **2026-11-19: የMergify merge queue ተቋርጧል** (የባለቤቱ ውሳኔ)። `.mergify.yml` ከአሁን በኋላ queue አይገልጽም፣ እና pull request የሚያዋህዱ ወይም እንደገና የሚጽፉ የMergify ትዕዛዞችን አይቀበልም።
-> Release PRs እስከ omni-queue በlive mode እስኪሰራ ድረስ፣ በrepository ruleset "Require green gates on the active
-> release" (`Gate / CI` + `Gate / Quality`) መሠረት በእጅ ይዋሃዳሉ፤ ከዚያ በኋላ ደግሞ በomni-queue በኩል ይዋሃዳሉ ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))። ከዚህ በታች የተገለጸው የMergify drafts የworkflow አስተዳደር አሁንም በ`ci.yml` እና `quality.yml` ውስጥ አለ፣ ነገር ግን ከአሁን በኋላ ምንም Mergify draft አይከፈትም።
+> **2026-11-19፡ የመርግፋይ ውህደት ወረፋ ጡረታ ወጥቷል።** (የባለቤቱ ውሳኔ). `.mergify.yml` ከአሁን በኋላ ወረፋን አይገልጽም እና የመሳብ ጥያቄን የሚያዋህዱ ወይም የሚጽፉ የ Mergify ትዕዛዞችን አይቀበልም። ልቀቅ PRs በማከማቻ ደንቡ መሠረት "በነቃ ልቀቱ ላይ አረንጓዴ በሮች ጠይቅ" (`Gate / CI` + `Gate / Quality`) omni-ወረፋ በቀጥታ ሁነታ ላይ እስኪሄድ ድረስ እና ከዚያ በኋላ በኦምኒ ወረፋ ( [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ) ስር ይደባለቃሉ። ከዚህ በታች የተገለጹት የ Mergify ረቂቆች የስራ ፍሰት አያያዝ አሁንም በ `ci.yml` እና `quality.yml` ነው፣ ነገር ግን ምንም የ Mergify ረቂቅ ከአሁን በኋላ አልተከፈተም።
 
-`queue` label PRን ወደ Mergify queue (`.mergify.yml`) ይልካል። Mergify በ
-`mergify/merge-queue/` branch ላይ draft PR ይከፍታል፣ CI ሙሉውን ምርጫ እዚያ ያስኬዳል፣ እና ዋናው PR
-`Gate / CI`፣ `Gate / Quality` እና `Merge integrity (changelog + generated skills)` ሲያልፉ ይዋሃዳል።
+`queue` መለያው ወደ Mergify ወረፋ (`.mergify.yml`) PR ይልካል። Mergify ረቂቅ PR በ `mergify/merge-queue/` ቅርንጫፍ ላይ ይከፍታል፣ CI ሙሉውን ምርጫ እዚያ ያካሂዳል፣ እና የመጀመሪያው PR `Gate / CI`, `Gate / Quality` እና `Merge integrity (changelog + generated skills)` ሲያልፍ ይዋሃዳሉ።
 
-ከdequeue በኋላ push ማድረግ PRን ሁልጊዜ እንደገና queue ውስጥ አያስገባውም። በእሱ ላይ
-`@mergifyio queue` የሚል አስተያየት ይስጡ።
+ከውድቀት በኋላ፣ መግፋት ሁል ጊዜ PR አይጠይቅም። በእሱ ላይ `@mergifyio queue` አስተያየት ይስጡ.
 
-### የPR ርዕስ/አካል ማርትዕ እና የመድረሻ ለውጦች
+### PR title/body ያስተካክላል እና እንደገና ያነጣጠራል።
 
-`ci.yml`፣ `quality.yml` እና `api-route-typecheck.yml` የ`pull_request` `edited`
-eventን ይከታተላሉ፤ GitHub ይህን event ለሁለት የተለያዩ ነገሮች ይልካል፦
+`ci.yml`, `quality.yml` እና `api-route-typecheck.yml` `pull_request` `edited` ክስተት ያዳምጡ፣ GitHub ለሁለት የተለያዩ ነገሮች የሚልከውን
 
-- **የbase ለውጥ** (retarget፣ በእያንዳንዱ release-freeze እንደሚደረገው)። event የ`changes.base` መረጃን ይይዛል። ሩጫው headን በአዲሱ base ላይ ልክ እንደ `synchronize` ያረጋግጣል፣ በshared concurrency group ውስጥ፣ ስለዚህ በአሮጌው base ላይ ያለውን ጊዜው ያለፈበትን ሩጫ ይሰርዛል።
-- **የርዕስ ወይም የአካል ማርትዕ** (`changes.title` ወይም `changes.body`፣ `changes.base` የለም)። Bots ለእያንዳንዱ pull request ብዙ ጊዜ ያደርጉታል፦ Mergify የqueue ማጠቃለያውን በdrafts ውስጥ ይጽፋል፣ CodeRabbit ማጠቃለያውን ይጽፋል፣ Blacksmith app ደግሞ footer ያክላል። እንዲህ ያለው ሩጫ የራሱን concurrency group (`-metadata-edit-<run_id>`) ይወስዳል፤ ስለዚህ በዚያው head ላይ ያለውን እውነተኛ ሩጫ መሰረዝ አይችልም፣ እና `Merge integrity`ን ጨምሮ እያንዳንዱ job ይዘለላል። ሩጫው `skipped` በሚል ይጠናቀቃል።
+- **መሰረታዊ ለውጥ** (እንደገና ማነጣጠር፣ እንደ እያንዳንዱ መልቀቂያ-ቀዝቃዛ)። ክስተቱ `changes.base` ይይዛል. ሩጫው ጭንቅላትን በአዲሱ መሰረት ልክ እንደ `synchronize` ያጸድቃል፣ በተጋራው ኮንፈረንስ ቡድን ውስጥ፣ ስለዚህ በአሮጌው መሰረት ላይ የቆየውን ሩጫ ይሰርዛል።
+- **ርዕስ ወይም አካል አርትዕ** (`changes.title` ወይም `changes.body`፣ `changes.base` የለም)። ቦቶች በአንድ የመጎተቻ ጥያቄ ብዙ ያቀርባሉ፡ Mergify የወረፋ ማጠቃለያውን ወደ ረቂቆቹ ይጽፋል፣ ማጠቃለያውን CodeRabbit ፣ Blacksmith መተግበሪያ ግርጌውን ይጽፋል። እንዲህ ዓይነቱ ሩጫ የራሱን ተጓዳኝ ቡድን (`-metadata-edit-<run_id>`) ይወስዳል፣ ስለዚህ በተመሳሳይ ጭንቅላት ላይ እውነተኛውን ሩጫ መሰረዝ አይችልም፣ እና እያንዳንዱ ሥራ ተዘሏል፣ `Merge integrity` ተካትቷል። ሩጫው ያበቃል `skipped`.
 
-ምንም ለውጥ ያልጠቀሰ `edited` event ሁሉንም ነገር ያስኬዳል።
+ለውጥን የማይጠቅስ `edited` ክስተት ሁሉንም ነገር ይሰራል።
 
-የተዘለለ job ባልተገመገመው `name:` expression ይሰየማል፤ ስለዚህ እያንዳንዱ job ምርመራውን በስም የሚያነብ ተጠቃሚ (`Gate / CI`፣ `Gate / Quality`፣ `Merge integrity (changelog + generated
-skills)`፣ `API Route Typecheck`) የexpression ስም አለው። ከዚያ የedit run የተዘለለ job የሚፈለገውን ስም በጭራሽ አይወስድም፣ እና የእውነተኛው run ቼክ ለbranch rules፣ Mergify እና omni-queue የዚያ ስም አዲሱ ሆኖ ይቆያል። የሚፈለገውን ስም የያዘ skipped check ለbranch rules እንደ passed እና ለMergify እንደ failed ይነበባል፤ ይህም #18961ን በአንድ አጋጣሚ (2026-11-04) dequeue አድርጎታል።
-omni-queue `skipped` ብሎ የተጠናቀቀ run በዚያ head ላይ ያሉትን እውነተኛ runs እንዲተካ አይፈቅድም
-([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired))። ይህ ውል በ
-`tests/unit/ci-mergify-candidate.test.mjs` እና
-`tests/unit/merge-queue/workflows.test.mjs` ተወስኗል።
+የተዘለለ ሥራ የተሰየመው ባልተገመገመ `name:` አገላለጽ ነው፣ ስለዚህ እያንዳንዱ ቼክ ተጠቃሚው በስም ያነበበ (`Gate / CI`፣ `Gate / Quality`፣ `Merge integrity (changelog + generated skills)`፣ `API Route Typecheck`) የመገለጫ ስም አለው። የአርትዖት አሂድ የተዘለለው ስራ የሚፈለገውን ስም በጭራሽ አይወስድም እና የእውነተኛው ሩጫ ቼክ ለቅርንጫፍ ህጎች፣ Mergify እና omni-quee አዲሱን ሆኖ ይቆያል። የሚፈለገው ስም ያለው ቼክ ለቅርንጫፍ ሕጎች እንደተላለፈው እና Mergify እንዳልተሳካው ይነበባል፣ ይህም በአንድ (2026-11-04) ላይ #18961 አውጥቷል። omni-queue `skipped` ን ያጠናቀቀ ሩጫ በዚያ ጭንቅላት ( [`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired) ) ላይ እውነተኛ ሩጫዎችን እንዲተካ አይፈቅድም። ኮንትራቱ በ `tests/unit/ci-mergify-candidate.test.mjs` እና `tests/unit/merge-queue/workflows.test.mjs` ተጣብቋል።
 
-### በacceptance reducer ውስጥ የተጠበቀ ማስረጃ
+### በተቀባይ ተቀባይ ውስጥ የተያዙ ማስረጃዎች
 
-`scripts/quality/validate-release-acceptance.mjs` የቀረበውን plan እና
-manifests ያሳንሳል፤ plan ሙሉውን release pipeline እንደሚሸፍን ግን አያረጋግጥም። ሪፖርቶቹ ያ plan
-`VERIFIED` ቢሆንም እንኳ `releaseAcceptance: false` ብለው በግልጽ ያስቀምጣሉ። `release-acceptance.yml` workflow አሁንም እውነተኛ build፣ package፣ boot ወይም promotion receipts ሳይሆኑ shadow fixtures ይጠቀማል።
+`scripts/quality/validate-release-acceptance.mjs` የቀረበውን እቅድ እና መግለጫዎቹን ይቀንሳል; እቅዱ ሙሉ ለሙሉ የመልቀቂያ ቧንቧን እንደሚሸፍን አያረጋግጥም. የእሱ ሪፖርቶች `releaseAcceptance: false` በግልጽ ያስቀምጣሉ፣ ምንም እንኳን ያ እቅድ `VERIFIED` ቢሆንም። የ `release-acceptance.yml` የስራ ፍሰቱ አሁንም የጥላ ዕቃዎችን ይጠቀማል እንጂ እውነተኛ ግንባታ፣ ጥቅል፣ ቡት ወይም የማስተዋወቂያ ደረሰኞች አይደለም።
 
-CLI retained evidenceን ለማረጋገጥ `--evidence-root` ይፈልጋል። Files እንደ `<evidence-root>/<artifact_id>/<member>` ይፈታሉ እና እንደ SHA-256 ይሰረዛሉ። ማስረጃ የሌለው PASS record፣ የጠፋ ወይም የተለወጠ file፣ አደገኛ path ወይም symlink ማረጋገጫን ያስቆማል። የጠፉ files ከባዶ የተሳኩ logs ጋር እኩል አይደሉም። ነባር SHA/run/attempt checks ራሳቸውን ችለው ይቀጥላሉ፤ የሚዛመዱ bytes ጊዜው ያለፈበትን receipt ማዳን አይችሉም። የfile integrity የexecution authenticity ወይም artifact promotion ማረጋገጫ አይደለም።
+የተያዙ ማስረጃዎችን ለማረጋገጥ CLI `--evidence-root` ያስፈልገዋል። ፋይሎች እንደ `<evidence-root>/<artifact_id>/<member>` እና hashed እንደ SHA-256 ተፈትተዋል። የ PASS መዝገብ ያለ ማስረጃ፣ የጠፋ ወይም የተለወጠ ፋይል፣ ደህንነቱ ያልተጠበቀ መንገድ ወይም ሲምሊንክ ማረጋገጥን ይከለክላል። የጎደሉ ፋይሎች ስኬታማ ከሆኑ ምዝግብ ማስታወሻዎች ባዶ ጋር እኩል አይደሉም። አሁን ያሉት SHA/run/attempt ቼኮች ነጻ ሆነው ይቆያሉ፡ ተዛማጅ ባይት የቆየ ደረሰኝን ማዳን አይችልም። የፋይል ታማኝነት የአፈፃፀም ትክክለኛነት ወይም የቅርስ ማስተዋወቅ ማረጋገጫ አይደለም።
 
-### የStatic scan ዝርዝር
+### የማይንቀሳቀስ ቅኝት ክምችት
 
-Versioned npm-alias inventory እና static-scan membership በ
-`config/quality/gate-manifest.json` ውስጥ ይገኛሉ። የscript ስሞችን እና ከ`package.json` ጋር የሚዛመዱ ትክክለኛ commands ለማረጋገጥ `npm run check:gate-manifest` ያስኪዱ፤ ጭማሪዎች፣ ማስወገዶች እና command drift በlocal hook እና በCI ውስጥ ባሉ change-classification jobs ሁለቱም ይወድቃሉ። Alias workflow job፣ matrix instance ወይም test case አይደለም፤ እነዚህ ቆጠራዎች እንደ ተቀያያሪ ሊቀርቡ አይገባም።
+የተሻሻለው npm-alias inventory እና static-scan አባልነት በ `config/quality/gate-manifest.json` ውስጥ ይኖራሉ። የስክሪፕት ስሞችን እና ትክክለኛ ትዕዛዞችን በ `package.json` ላይ ለማረጋገጥ `npm run check:gate-manifest` ያሂዱ; ተጨማሪዎች፣ ማስወገጃዎች እና የትእዛዝ ተንሸራታች የአካባቢ መንጠቆ እና የለውጥ ምደባ ስራዎች በ CI ውስጥ ወድቀዋል። ተለዋጭ ስም የስራ ፍሰት ስራ፣ ማትሪክስ ምሳሌ ወይም የሙከራ ጉዳይ አይደለም፡ እነዚህ ቆጠራዎች ሊለዋወጡ የሚችሉ ሆነው መቅረብ የለባቸውም።
 
-የተመረጡትን aliases ሳያስኬዱ ለመመርመር `npm run quality:scan -- --list` ወይም `npm run quality:scan:fast -- --list`
-ይጠቀሙ። Runner የnpm entrypointን ይጠራል፤ ስለዚህ runtimeው (Bun በተዋቀረበት ቦታ ጨምሮ) ይጠበቃል።
-Manifest ከእነዚያ profiles ውጭ ያሉ aliases በተለይ እንደሚጠሩ ይመዘግባል፣ እና maintenance commands በread-only scan profiles ውስጥ የተከለከሉ ናቸው።
+የተመረጡትን ተለዋጭ ስሞች ሳትፈጽም ለመመርመር `npm run quality:scan -- --list` ወይም `npm run quality:scan:fast -- --list` ይጠቀሙ። ሯጩ የ npm መግቢያ ነጥብን ይጠራል፣ ስለዚህ የሩጫ ሰዓቱ (ከተዋቀረ Bun ጨምሮ) ተጠብቆ ይቆያል። አንጸባራቂው ከነዚያ መገለጫዎች ውጭ ተለዋጭ ስሞችን ለብቻው በተጠራ መልኩ ይመዘግባል፣ እና የጥገና ትዕዛዞች በተነባቢ-ብቻ ቅኝት መገለጫዎች የተከለከሉ ናቸው።
 
-እነዚህ profiles static scanን ብቻ ይሸፍናሉ። የproduct tests፣ coverage፣ packaging፣ external checks ወይም የcandidate ሙሉ release acceptance ማረጋገጫ አይሰጡም። Workflow admission የተያያዘውን
-`config/quality/admission-policy.json` እና `scripts/quality/admission-verdict.mjs` ይጠቀማል። Release-observer profiles ተለይተው ይቆያሉ፤ ተፈጻሚ የሆኑ checks እና receipts በተናጠል ይመርምሩ። የሙሉ observer static commands በ`config/quality/release-green-static-profile.json` ውስጥ ተገልጸዋል፤ `audit:deps`፣ mutation-test selection እና translation checks ጨምሮ። Loader የnpm commandsን ከpackage.json እና ከmodeled CI/Quality declarations ጋር ያረጋግጣል፤ shell tokensን እንደ arguments ከማስኬድ ይልቅ driftን ይቀበልም። የሚፈለገው scanner SKIP/INCOMPLETE output PASSን ማረጋገጥ አይችልም። Profile የexternal exclusionsን ይመዘግባል፣ እና hosted coverage፣ test matrices፣ package ወይም deployment evidenceን አይተካም። ከዚህ በታች ያለው prose inventory ማጣቀሻ ነው፤ gate በእርግጥ እንደተሰራ ማስረጃ አይደለም።
+እነዚህ መገለጫዎች የማይንቀሳቀስ ቅኝትን ብቻ ይሸፍናሉ። የምርት ሙከራዎችን፣ ሽፋንን፣ ማሸግን፣ የውጭ ቼኮችን ወይም የእጩን ሙሉ ልቀት መቀበሉን አያረጋግጡም። የስራ ፍሰት መግቢያ የተገናኘውን `config/quality/admission-policy.json` እና `scripts/quality/admission-verdict.mjs` ይጠቀማል። የመልቀቂያ-ታዛቢ መገለጫዎች ተለይተው ይቀራሉ; የሚመለከታቸውን ቼኮች እና ደረሰኞች በተናጥል ይፈትሹ። የሙሉ ተመልካቾች የማይለዋወጡ ትዕዛዞች `audit:deps`፣ ሚውቴሽን-ሙከራ ምርጫ እና የትርጉም ፍተሻዎችን ጨምሮ በ `config/quality/release-green-static-profile.json` ውስጥ ታውጇል። ጫኚው የ npm ትዕዛዞችን በ package.json እና በተቀረጹ CI/Quality መግለጫዎች ላይ ያረጋግጣል። የሼል ቶከኖችን እንደ ክርክር ከማስፈጸም ይልቅ ተንሸራታትን ውድቅ ያደርጋል። የሚያስፈልግ ስካነር SKIP/INCOMPLETE ውፅዓት PASS መመስረት አይችልም። መገለጫው ውጫዊ ማግለያዎቹን ይመዘግባል እና የተስተናገደ ሽፋን፣ የሙከራ ማትሪክስ፣ ጥቅል ወይም የማሰማራት ማስረጃን አይተካም። ከታች ያለው የስድ መዝገብ ዝርዝር ዋቢ እንጂ በር በትክክል መሮጡን ማረጋገጫ አይደለም።
 
-Scripts በ`scripts/check/` (policy gates) እና በ`scripts/quality/` (ratchet engine) ስር ይገኛሉ። የCI የእውነት ምንጭ `.github/workflows/ci.yml` ነው።
+ስክሪፕቶች በ `scripts/check/` (የፖሊሲ በሮች) እና `scripts/quality/` (የራትቼ ሞተር) ስር ይኖራሉ። CI የእውነት ምንጭ `.github/workflows/ci.yml` ነው።
 
-### የRelease PR ፈጣን መንገድ (`quality.yml`)
+### PR ፈጣን መንገድን ይልቀቁ (`quality.yml`)
 
-`.github/workflows/quality.yml` በmain/release PRs፣ pushes ወደ `main`፣
-dispatch እና merge groups ላይ CIን ያጠናቅቃል። PRs የመንገድ-ማጣሪያ ያላቸውን ፈጣን
-ምርመራዎች ይጠቀማሉ። በቋሚነት የተሰናከለው ተደጋጋሚ build ተወግዷል፤ እውነተኛው
-build/package/boot ምርመራዎች በCI ውስጥ እንደቀጠሉ ናቸው።
-የunit suite እና vitest የሚካሄዱት በCI ውስጥ ብቻ ነው (`Unit Tests (N/16)` እና `Vitest`)።
+`.github/workflows/quality.yml` በ main/release PRs ላይ CI ያሟላል፣ ወደ `main` ይገፋፋል፣ ቡድኖችን ይላካል እና ያዋህዳል። PRs በመንገድ ላይ የተጣሩ ፈጣን ፍተሻዎችን ይጠቀሙ። በቋሚነት የተሰናከለው የተባዛ ግንባታ ተወግዷል; ትክክለኛው build/package/boot ቼኮች በ CI ውስጥ ይቀራሉ። አሃዱ ስብስብ እና vitest የሚሄዱት CI (`Unit Tests (N/16)` እና `Vitest`) ውስጥ ብቻ ነው።
 
-| Job                                              | Scope                                                                                                        | Blocking       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | -------------- |
-| `Docs Gates (fast-path)`                         | የDocs/code PRs፤ የAPI docs refs እና docs-all                                                                   | አዎ             |
-| `Fast Quality Gates`                             | የCode PRs፤ ci.yml job የማያስኬዳቸው የstatic checks፣ new-code ratchets፣ TS7 ratchet፣ የተረሱ sibling tests (advisory) | አዎ             |
-| `Impacted unit tests (TIA shadow)`               | የCode PRs፤ ለውጡ ተጽዕኖ ያሳደረባቸው unit tests፣ ለ#8084 እንደማስረጃ (`Gate / Quality` ውጭ)                                 | አይ             |
-| `Merge integrity (changelog + generated skills)` | ያልተሰናዱ PRs፤ changelog እና generated skill sync                                                                | አዎ፣ forksን ጨምሮ |
+| ኢዮብ                                              | ወሰን                                                                                         | ማገድ           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs እና docs-all                                                    | አዎ            |
+| `Fast Quality Gates`                             | ኮድ PRs; የስታቲክ ቼኮች ምንም ci.yml ስራ አይሰራም፣ አዲስ-ኮድ ራትቼት፣ TS7 ratchet፣ የተረሱ የወንድም እህት ሙከራዎች (ምክር) | አዎ            |
+| `Impacted unit tests (TIA shadow)`               | ኮድ PRs; ክፍሉ ለ #8084 ( `Gate / Quality` ውጪ) እንደ ማስረጃ ሆኖ የለውጡን ተፅእኖ ይፈትሻል።                    | አይ            |
+| `Merge integrity (changelog + generated skills)` | ረቂቅ ያልሆነ PRs; changelog እና የመነጨ ችሎታ ማመሳሰል                                                   | አዎ, ሹካዎችን ጨምሮ |
 
-#### የተረሱ sibling tests ሪፖርት
+#### የተረሱ ወንድም እህት ፈተናዎች ሪፖርት ያደርጋሉ
 
-`npm run check:forgotten-sibling-tests` እንደ advisory step የ`Fast Quality Gates` አካል ሆኖ ይሰራል፣ እና
-ከtest-impact map በስተጀርባ ያለውን import resolver እንደገና ይጠቀማል።
-ለእያንዳንዱ የተለወጠ production module፣ candidate
-test ከpull-request diff ውስጥ በሌለበት ጊዜ የሚወስኑ
-`changed module/symbol -> static consumer -> candidate sibling test` ሰንሰለቶችን ያቀርባል። የMarkdown ማጠቃለያው እና JSON ውጤቱ ከማንኛውም የማገድ ማስጀመሪያ በፊት ለማስተካከያ እንደ
-`forgotten-sibling-tests` workflow artifact ይቀመጣሉ።
+`npm run check:forgotten-sibling-tests` እንደ `Fast Quality Gates` የማማከር ደረጃ ይሰራል እና ከሙከራ-ተፅእኖ ካርታ በስተጀርባ የማስመጣት ፈላጊውን እንደገና ይጠቀማል። ለእያንዳንዱ የተለወጠ የምርት ሞጁል፣ የእጩው ፈተና ከመጎተት-ጥያቄ ልዩነት በማይኖርበት ጊዜ ቆራጥ የሆኑ `changed module/symbol -> static consumer -> candidate sibling test` ሰንሰለቶችን ሪፖርት ያደርጋል። የማርክዳው ማጠቃለያ እና JSON ውጤት ከማናቸውም የማገድ ልቀት በፊት እንደ `forgotten-sibling-tests` የስራ ፍሰት ቅርስ ሆኖ እንዲቆይ ተደርጓል።
 
-Barrel re-exports እና dynamic imports የresolution diagnostics ብቻ ናቸው፤ በምንም ጊዜ የሚያግድ
-finding አይፈጥሩም። የተገመገሙ exceptions የሚገኙት በ
-`config/quality/forgotten-sibling-allowlist.json` ውስጥ ነው። እያንዳንዱ entry consumer እና candidate
-test መጥቀስ፣ የተወሰነ rationale መስጠት፣ እና ወደ GitHub issue ወይም pull request አገናኝ
-ማካተት አለበት። ቅርጹ የተበላሸ entries በአለመፍቀድ ይወድቃሉ። Exceptions የተሰረዘ candidate test ወይም `.skip`/`.todo` የሚጨምር diffን ማፈን አይችሉም፤
-የassertion ማዳከም እና ሌሎች masking ጉዳዮች በተናጠል በሚያግደው
-`check:test-masking` gate ኃላፊነት ስር ይቆያሉ።
+በርሜል እንደገና ወደ ውጭ መላክ እና ተለዋዋጭ ወደ አገር ውስጥ መግባቶች የመፍትሄ ምርመራዎች ብቻ ናቸው; የማገድ ግኝትን ፈጽሞ አይፈጥሩም። የተገመገሙ ልዩ ሁኔታዎች በ `config/quality/forgotten-sibling-allowlist.json` ውስጥ ይኖራሉ። እያንዳንዱ ግቤት የሸማቹን እና የእጩዎችን ፈተና መሰየም፣ የተለየ ምክንያት መስጠት እና GitHub ጉዳይን ማገናኘት ወይም የመሳብ ጥያቄን ማያያዝ አለበት። የተበላሹ ምዝግቦች አልተዘጉም። ልዩ ሁኔታዎች የተሰረዘ እጩ ፈተናን ወይም `.skip`/`.todo` የሚጨምር ልዩነትን ማፈን አይችሉም። ማዳከም እና ሌሎች ጭንብል መሸፈኛዎች በተናጥል በተዘጋው `check:test-masking` በር ባለቤትነት ይቆያሉ።
 
-### Job: `lint`
+### ሥራ `lint`
 
-በ`main` ወይም `release/**` ላይ በተፈቀዱ PRs ውስጥ ለcode changes ይሰራል። በመውደቅ ጊዜ
-mergeን ያግዳል።
+በ PRs ወደ `main` ወይም `release/**` ለኮድ ለውጦች ይሮጣል። እገዳዎች ውድቀት ላይ ይቀላቀላሉ.
 
-| ስክሪፕት (`npm run ...`)             | የሚያረጋግጠው                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | እገዳ                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `check:node-runtime`              | የNode.js ስሪት በሚደገፈው ክልል ውስጥ መሆኑን                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | አዎ                                      |
-| `check:cycles`                    | በሁሉም `src/` + `open-sse/` ላይ ያሉ ክብ ማስመጣቶች (በAST ላይ የተመሠረተ፣ tsconfig `paths` ተፈትቷል)። ማንኛውም ዑደት በሚኖርበት ጊዜ Bare 1 ይመልሳል (ከ#15281 ጀምሮ በfail-closed መርህ) እና SCCsን ይዘረዝራል። `check:cycles:ratchet` (CI የሚያስኬደው) በ`quality-baseline.json` ውስጥ ካለው `metrics.cycles` ጣሪያ በላይ ሲያልፍ ያግዳል — በአሁኑ ጊዜ 14 ነው፣ `direction: down` ስለሆነ መቀነስ ብቻ ይችላል (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                   | አዎ (ratchet)                            |
-| `check:boundary`                  | `open-sse → src` ጥገኝነት፦ ከኤንጂኑ ወደ መተግበሪያው የሚደረጉ ልዩ ከፋይል-ወደ-ፋይል ማስመጣቶች (`scripts/quality/measure-boundary.mjs`; የጠርዝ ዝርዝሩ የv4 core/module-split ማስተካከያ የሚቀሩ ሥራዎች ዝርዝር ነው)። Bare = የምክር ሪፖርት (ከ`quality:boundary` ጋር ተመሳሳይ)። `check:boundary:ratchet` (CI የሚያስኬደው፣ በ`quality.yml` ፈጣን-መግቢያዎች ratchet ዙር ውስጥም ያለው) በ`quality-baseline.json` ውስጥ ካለው `metrics.boundaryOpenSseToSrc` ጣሪያ በላይ ሲያልፍ ያግዳል — በተለካው 771 ላይ ተመሥርቶ ተጀምሯል፣ `direction: down` ነው፤ `--update` ዋጋውን ዝቅ ማድረግ ብቻ ይችላል፤ በPRዎች ላይ ከመነሻው ጋር የሚዛመድ (`--base-ref`፣ ከዚህ በታች ይመልከቱ)                                                                                                                                                                                                                                                              | አዎ (ratchet)                            |
-| `check:route-validation:t06`      | በሁሉም መንገዶች ላይ የZod ስኪማዎች መኖራቸውን (የTier 6 ፖሊሲ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | አዎ                                      |
-| `check:any-budget:t11`            | `@ts-expect-error // any` ቆጠራው ከበጀት ገደቡ አይበልጥም (Tier 11 ካትራካ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | አዎ                                      |
-| `check:provider-consistency`      | በ`providers.ts` ውስጥ ያለ እያንዳንዱ አቅራቢ በ`providerRegistry.ts` ውስጥ ተመሳሳይ ግቤት አለው (እንዲሁም በተፈቀደው ዝርዝር ውስጥ በተቃራኒውም ይሠራል)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | አዎ                                      |
-| `check:model-lifecycle`           | በእጅ የሚጠበቁት ሦስቱ የራውቲንግ ሰንጠረዦች ከተመዘገበው የሕይወት ዑደት ቅጽበተ-ነገር (#11503) ጋር ተጣጥመው ይቆያሉ፦ `FITNESS_TABLE` (`taskFitness.ts`) በ`REGISTRY` ሊመራ የሚችል የተቋረጠ መለያ አያስመዘግብም፤ እያንዳንዱ `BUILT_IN_ALIASES` ዒላማ በ`REGISTRY` ውስጥ ይገኛል እና ከተቋረጡ መለያዎች ቅጽበተ-ነገር ውስጥ አይገኝም፤ አሁንም በ`REGISTRY` ውስጥ ያለ እያንዳንዱ የተቋረጠ መለያ ወደ ሌላ ይተላለፋል ወይም በ`allowedRetiredInCatalog` ይዘረዘራል፤ እና ምንም `DEFAULT_DEGRADATION_MAP` ምንጭ ወይም ዒላማ በዚያ ቅጽበተ-ነገር ውስጥ እንደተቋረጠ አይታይም። ይህ ሞዴል በአሁኑ ጊዜ በቀጥታ ከሚያገለግል የላይኛው አቅራቢ እየቀረበ መሆኑን አያረጋግጥም። ከመስመር ውጭ — ከ`config/quality/model-lifecycle.json` ጋር ያወዳድራል፤ ይህም በእጅ በ`npm run quality:refresh-model-lifecycle` ይታደሳል (ኔትወርክ ያስፈልጋል፤ በCI ውስጥ አልተገናኘም)። `allowedRetiredInCatalog` የቀሪ ሥራ መቀነሻ ራቼት ነው፦ ግቤት የሚጨመረው የክትትል ጉዳይ ካለ ብቻ ነው።                                                                             | አዎ                                      |
-| `check:fetch-targets`             | በደንበኛው በኩል ባለው `src/` ውስጥ ያለ እያንዳንዱ `fetch("/api/...")` ወደ እውነተኛ `route.ts` ይመራል                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | አዎ                                      |
-| `check:deps`                      | በማከማቻው ውስጥ ባለ እያንዳንዱ `package.json` ውስጥ በ`npm install` ሊጫኑ የሚችሉ ሁሉም ጥገኛዎች በ`dependency-allowlist.json` ውስጥ አሉ፤ አዲስ ያልተሰኩ ወይም በስም ብቻ የተመሳሰሉ ጥቅሎች ይጠቆማሉ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | አዎ                                      |
-| `audit:deps`                      | የአምስቱም ገለልተኛ የመቆለፊያ ፋይሎች npm ኦዲት (ሩት፣ Electron፣ OpenCode plugins v1/v2 እና provider)። ከፍተኛ እና ወሳኝ የደህንነት ማሳሰቢያዎች ከእነዚህ ሩቶች `package.json` ወይም `package-lock.json` የሚቀይር የመጎተቻ ጥያቄ እና እያንዳንዱ የPR ያልሆነ ሩጫ ላይ መከላከያ ይሆናሉ (የሌሊት Release-Green የመነሻ-ቀይ ሁኔታን ይከፍታል)፤ ሌሎች የመጎተቻ ጥያቄዎች ግን ማስጠንቀቂያ ያገኛሉ። በ`config/quality/dependency-audit-exceptions.json` ውስጥ ያሉ የተገመገሙና ጊዜያቸው የሚያበቃ ልዩ ፈቃዶች (ከ`check:vuln-ratchet` ጋር የሚጋሩ) በልማት-ብቻ ጥቅል ላይ የተዘረዘሩ፣ ወሳኝ ያልሆኑ ማሳሰቢያዎችን ሊሸፍኑ ይችላሉ፤ ከዚህ በታች ያለውን “የጥገኝነት ማሳሰቢያ ልዩ ፈቃዶች” ይመልከቱ። የጎደሉ ወይም ያልተሳካ ኦዲቶች INCOMPLETE ናቸው እና መከላከያ ይሆናሉ። በየወሰኑ ክልሎች የሚያገለግሉ የመቆለፊያ ሃሽዎችና ሪፖርቶች ይጠበቃሉ።                                                                                                                                                                                     | አዎ                                      |
-| `check:lockfile`                  | `package-lock.json` ንጽህና — https ሬጅስትሪ፣ የንጽህና ሃሽዎች፣ ምንም የአስተናጋጅ መሻሻያዎች የሉም                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | አዎ                                      |
-| `check:licenses`                  | ለምርት ጥገኞች የSPDX ፈቃድ የተፈቀዱ ዝርዝር                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | አዎ                                      |
-| `check:tracked-artifacts`         | ምንም የግንባታ ቅርሶች / በኮሚት የተደረጉ የ`node_modules` ሲምሊንኮች የሉም (እንዲሁም በhusky pre-commit ውስጥ ይሰራል፤ pre-push ሆን ተብሎ ቀላል ነው — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | አዎ                                      |
-| `check:ai-attribution`            | በPR ኮሚቶች፣ ርዕስ ወይም ይዘት ውስጥ ምንም የAI/bot `Co-Authored-By` ተጨማሪ መስመር ወይም የAI ማመንጨት ግርጌ የለም — ጠንካራ ደንብ #16 (ለPR→`release/**` በ`quality.yml` ፈጣን-መከላከያዎች ዙር ውስጥ — የክስተቱን ይዘት ያነባል፣ ከPR ውጭ ምንም አያደርግም — እና ለPR ብቻ በ`ci.yml` lint ውስጥ ለPR→`main` እርምጃ፤ እንዲሁም የhusky `commit-msg` hook፤ ሰው ተባባሪ ደራሲዎች ይፈቀዳሉ፤ #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `check:vitest-exclusions`         | እያንዳንዱ የVitest ማግለያ የመከታተያ ጉዳይ ይጠቅሳል እና በ`config/quality/vitest-exclusions.json` ውስጥ ይታያል (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | አዎ                                      |
-| `check:file-size`                 | የምንጭ ፋይሎች (`.ts`/`.tsx` በ`src/`፣ `open-sse/`፣ `electron/`፣ `bin/` ውስጥ) በ`cap` ገደብ ውስጥ ይቆያሉ፣ እና የሙከራ ፋይሎች (`*.test.ts(x)`) በ`testCap` ውስጥ ይቆያሉ፤ በ`file-size-baseline.json` ውስጥ የታሰሩ ፋይሎች (`frozen` / `testFrozen`) ከተመዘገበው መጠናቸው በላይ ማደግ የለባቸውም                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | አዎ                                      |
-| `check:error-helper`              | በexecutors/handlers ውስጥ ያሉ የስህተት ምላሾች `buildErrorBody()` / `sanitizeErrorMessage()`ን ይጠቀማሉ (ጥብቅ ደንብ #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | አዎ                                      |
-| `check:migration-numbering`       | የሚግሬሽን ፋይል ስሞች፦ የቆዩት `001`–`241` ተከታታይ ቁጥሮች ተቆልፈዋል፣ አዳዲስ ፋይሎችም `YYYYMMDDHHMMSS_<description>.sql` ናቸው። ከPR መነሻ ስሪት ጋር በማነጻጸር የተሰረዘ ሚግሬሽን፣ ያለ የተኳኋኝነት መግቢያ እንደገና የተሰየመ ሚግሬሽን፣ እንዲሁም ከቅደም ተከተል ውጭ የሆነ ወይም የመጨረሻው ስኪማ እንደሚገባው የማይገናኝ በመሆኑ የተስተካከለ ሚግሬሽን ውድቅ ያደርጋል። እንዲሁም commit በ`src/lib/db/migrations/` ስር ያለ ፋይል ሲያካትት በhusky pre-commit hook ውስጥ ይሰራል (ስሞችን፣ ድግግሞሾችን እና የተቆለፈውን ተከታታይ ብቻ ይመረምራል፤ ከመነሻ ስሪቱ ጋር የሚደረገው ንጽጽር በCI ውስጥ ይቆያል — #20578)                                                                                                                                                                                                                                                                                                                                                       |
-| `check:public-creds`              | ከ`publicCreds.ts` ውጭ ቀጥተኛ OAuth `client_id`/`client_secret` ወይም Firebase Web ቁልፎች የሉም (ጥብቅ ደንብ #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | አዎ                                      |
-| `check:db-rules`                  | ከ`src/lib/db/` ሞጁሎች ውጭ raw SQL የለም፤ ከ`localDb.ts` የbarrel-imports አይፈቀዱም (ጥብቅ ደንቦች #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | አዎ                                      |
-| `check:known-symbols`             | በdispatch tables ውስጥ የተመዘገቡ የprovider executors፣ የrouting strategies እና translators በዲስክ ላይ ካሉ ፋይሎች ጋር ይጣጣማሉ — የተተዉ ወይም ያልታወቁ ምልክቶች የሉም                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | አዎ                                      |
-| `check:route-guard-membership`    | የልጅ ሂደት የሚያስነሳ እያንዳንዱ route በ`isLocalOnlyPath()` ይመደባል (ጥብቅ ደንቦች #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | አዎ                                      |
-| `check:test-discovery`            | በሪፖው ውስጥ ያለ እያንዳንዱ `*.test.ts` / `*.spec.ts` ፋይል ቢያንስ በአንድ የሙከራ አሂድ ማስኬጃ ይሰበሰባል (የመቆጣጠሪያ መርህ፦ በ `test-discovery-baseline.json` ያለው የተተዉ ዝርዝር መቀነስ ብቻ ይችላል)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | አዎ                                      |
-| `check:test-tla-order`            | በ `tests/unit` ስር ያለ ምንም `node:test` ፋይል ሙከራ ከመመዝገቡ በፊት የከፍተኛ-ደረጃ `await` አይደርስበትም፣ ከዚያም ተጨማሪ ሙከራ አይመዘግብም (#18045፤ የመቆጣጠሪያ መርህ፦ `test-tla-order-allowlist.json` መቀነስ ብቻ ይችላል)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | አዎ                                      |
-| `check:agent-skills-sync`         | የተፈጠሩ የagent-skills ቅርሶች ከምንጫቸው ካታሎግ ጋር ይጣጣማሉ (ልዩነት የለም)። የልቀት ሁነታ እያንዳንዱን ክህሎት ይመረምራል፤ የባህሪ PR (`pr` mode) የተፈጠረ ጽሑፉ የሚያርማቸውን ክህሎቶች ብቻ ይመረምራል — [የተፈጠሩ ፋይሎች እና የተመነጩ መነሻ መስመሮች](#generated-files-and-derived-baselines-written-at-release) ይመልከቱ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `check:provider-asset-provenance` | የአቅራቢ አርማዎች/ንብረቶች የተመዘገበ የመነሻ ማረጋገጫ መዝገብ ይይዛሉ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `lint:json`                       | የJSON ማዋቀሪያ ፋይሎች ይተነተናሉ እና የሪፖውን የlint ደንቦች ያሟላሉ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `typecheck:core`                  | ያለ ስህተት የTypeScript ማጠናቀር (የምክር ማስጠንቀቂያዎች ብቻ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | አዎ                                      |
-| `typecheck:noimplicit:core`       | ጥብቅ `noImplicitAny` — ወደፊትን የሚመለከት፤ ቀድሞ የነበሩ ብዙ የጥሪ ቦታዎች አሁንም ማብራሪያዎችን ይፈልጋሉ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | **ምክረ ሐሳብ** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` በ`src/app/(dashboard)/**` ላይ ብቻ የተገደበ (#7033) — የ`typecheck:core` የተመረጠው 27-ፋይል የመፍቀጃ ዝርዝር ምንም dashboard TSX አያካትትም፣ እንዲሁም `next build` እንኳ የአይነት ምርመራ አያደርግም (`next.config.mjs` `ignoreBuildErrors: true` ያዘጋጃል)፤ ስለዚህ እዚያ የሚከሰቱ የተነጠሉ-መለያ ማሽቆልቆሎች (#6625/#6909) በCI አይታዩም ነበር። ከተቀዘቀዘ የእያንዳንዱ ፋይል/TS-ኮድ ብዛት መነሻ መስመር (`config/quality/dashboard-typecheck-baseline.json`፣ ከ`check:known-symbols` ጋር ተመሳሳይ የአሮጌነት-ማስፈጸሚያ ንድፍ) ጋር ልዩነት ያደርጋል — ከመነሻ መስመሩ በላይ የሚጨመሩ አዳዲስ ስህተቶች ብቻ ጌቱን ያሳልፉታል፤ ቀድሞ የነበረ ስህተት ሲስተካከል `--update` በመጠቀም ቁጥሩን ዝቅ ያድርጉ።                                                                                                                                                                                                                                                 | አዎ                                      |
-| `check:build-typecheck`           | በ`tsconfig.build.json` ላይ የሚደረግ የመላው መተግበሪያ የምርት አካባቢ የአይነት ምርመራ (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`)፤ የ`typecheck:core` 27-ፋይል የመፍቀጃ ዝርዝርና dashboard ጌቱ የማይሸፍኑትን ክፍል ይመረምራል። ከ`config/quality/build-typecheck-baseline.json` ጋር ልዩነት ያደርጋል፤ አዲስ ወይም የጨመረ በእያንዳንዱ (ፋይል፣ ኮድ) የስህተት ብዛት ይህን ጌት ያሳንሳል፣ የቀነሰ ብዛት ግን ቁጥሩን እንዲያስተካክሉ ይጠይቃል። ሩጫው አዲስ ወይም የጨመረ ጥንድ እስካለው ድረስ `--update` እምቢ ይላል፣ `--force-regressions` ካልተሰጠ በስተቀር፤ እንዲሁም አዲስ ዝም የተባለ ፋይል ካለ `--force-nocheck` ካልተሰጠ እምቢ ይላል። ስለዚህ አረንጓዴ ውጤት ለማግኘት መነሻ መስመሩን ማስፋትና ቋሚ ዝምታ መፍቀድ ሁለት የተለያዩ ሆን ተብለው የሚደረጉ እርምጃዎች ናቸው። ባዶ `--force` ውድቅ ይደረጋል። እንዲሁም አንድ ፋይል የሚጠቀምበት ምንም የምርመራ ውጤት ስለማያሳይ እና በሌላ መልኩ ከሁሉም ጌቶች የማይታይ ስለሚሆን፣ የግንባታ ክልሉን `@ts-nocheck` በመጠቀም ከ`config/quality/ts-nocheck-baseline.json` ጋር ይመረምራል። | አዎ                                      |
+| ስክሪፕት (`npm run ...`)             | ያረጋግጣል                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ማገድ                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `check:node-runtime`              | Node.js እትም በሚደገፈው ክልል ውስጥ ነው።                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | አዎ                                  |
+| `check:cycles`                    | በሁሉም `src/` + `open-sse/` (AST ላይ የተመሰረተ፣ tsconfig `paths` ተፈትቷል) ላይ ክብ ወደ ሀገር ውስጥ የሚያስገባ። ምንም አይነት ዑደት ባለ ቁጥር ባዶ 1 ይወጣል (ከ #15281 ጀምሮ አልተዘጋም) እና SCCs ይዘረዝራል። `check:cycles:ratchet` ( CI ምን ይሰራል) ያግዳል ቁጥሩ በአሁኑ ጊዜ በ `quality-baseline.json` — 14፣ `direction: down` ውስጥ ካለው `metrics.cycles` ጣሪያ ሲያልፍ ይወድቃል (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                           | አዎ (አይጥ)                            |
+| `check:boundary`                  | `open-sse → src` መጋጠሚያ፡ ልዩ የሆነ የፋይል-ወደ-ፋይል ከኤንጂን ወደ አፕሊኬሽኑ የሚገቡ (`scripts/quality/measure-boundary.mjs`; የዳርቻው ዝርዝር የv4 core/module-split ማሻሻያ የኋላ መዝገብ ነው)። ባሬ = የምክር ሪፖርት (ከ `quality:boundary` ጋር ተመሳሳይ)። `check:boundary:ratchet` (ምን CI ይሰራል, እንዲሁም `quality.yml` fast-gates ratchet loop ውስጥ) ያግዳል ጊዜ ቆጠራ `metrics.boundaryOpenSseToSrc` ጣሪያ በላይ `quality-baseline.json` — ዘር በሚለካው 771, `direction: down`; `--update` ብቻ ዝቅ ያደርገዋል; ቤዝ-ዘመድ በ PRs (`--base-ref`፣ ከታች ይመልከቱ)                                                                                                                                                                                                                           | አዎ (አይጥ)                            |
+| `check:route-validation:t06`      | Zod ንድፎች በሁሉም መስመሮች ላይ ይገኛሉ (የደረጃ 6 ፖሊሲ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | አዎ                                  |
+| `check:any-budget:t11`            | `@ts-expect-error // any` ቆጠራ ከበጀት አይበልጥም (ደረጃ 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | አዎ                                  |
+| `check:provider-consistency`      | በ `providers.ts` ውስጥ ያለ እያንዳንዱ አገልግሎት አቅራቢ በ `providerRegistry.ts` ውስጥ ተዛማጅ ግቤት አለው (እና በተቃራኒው፣ በተፈቀደ ዝርዝሩ ውስጥ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | አዎ                                  |
+| `check:model-lifecycle`           | ሦስቱ በእጅ የሚያዙ የማዞሪያ ሰንጠረዦች ከተመዘገበው የሕይወት ዑደት ቅጽበታዊ ገጽ እይታ (#11503) ጋር ይጣጣማሉ `FITNESS_TABLE` (`taskFitness.ts`) ምንም የጡረተኛ መታወቂያ አያስመዘግብም `REGISTRY` ሊመራው አይችልም። እያንዳንዱ `BUILT_IN_ALIASES` ኢላማ በ `REGISTRY` ውስጥ አለ እና ከጡረታ-መታወቂያ ቅጽበታዊ ገጽ እይታ የለም; አሁንም በ `REGISTRY` ውስጥ ያለ እያንዳንዱ የጡረታ መታወቂያ በ `allowedRetiredInCatalog` ውስጥ ተላልፏል ወይም ተዘርዝሯል; እና ምንም `DEFAULT_DEGRADATION_MAP` ምንጭ ወይም ዒላማ በዚያ ቅጽበተ ፎቶ ላይ ጡረታ የወጣ አይመስልም። ይህ ሞዴል በአሁኑ ጊዜ በቀጥታ የላይ ዥረት አገልግሎት መሰጠቱን አያረጋግጥም። ከመስመር ውጭ — ከ `config/quality/model-lifecycle.json` ጋር ይነጻጸራል፣ በእጅ ይታደሳል `npm run quality:refresh-model-lifecycle` (አውታረ መረብ፣ ወደ CI ያልገባ)። `allowedRetiredInCatalog` የተቃጠለ አይጥ ነው፡ በክትትል ጉዳይ ብቻ ግቤት ያክሉ።                          | አዎ                                  |
+| `check:fetch-targets`             | እያንዳንዱ `fetch("/api/...")` በደንበኛ-ጎን `src/` ወደ እውነተኛ `route.ts` ይፈታል።                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | አዎ                                  |
+| `check:deps`                      | ሁሉም `npm install` -able deps በ repo ውስጥ በእያንዳንዱ `package.json` ውስጥ በ `dependency-allowlist.json` ውስጥ ናቸው; አዲስ ያልተሰካ ወይም የተዘበራረቁ ጥቅሎች ምልክት የተደረገባቸው                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | አዎ                                  |
+| `audit:deps`                      | npm ኦዲት የሁሉም አምስቱ ገለልተኛ የመቆለፊያ ፋይሎች (ሥር፣ Electron፣ OpenCode ተሰኪዎች v1/v2 እና አቅራቢ)። ከፍተኛ እና ወሳኝ ምክሮች የእነዚያን ሥሮች `package.json` ወይም `package-lock.json` የሚቀይር የመጎተቻ ጥያቄን ያግዳሉ እና እያንዳንዱ የህዝብ ግንኙነት ያልሆነ ሩጫ (በሌሊት የሚለቀቀው አረንጓዴ ቤዝ-ቀይ ይከፈታል)። ሌሎች የመሳብ ጥያቄዎች ማስጠንቀቂያ ያገኛሉ። የተገመገሙ፣ በ `config/quality/dependency-audit-exceptions.json` ውስጥ የአገልግሎት ጊዜው የሚያበቃ (ከ `check:vuln-ratchet` ጋር የተጋራ) የተዘረዘሩትን፣ ወሳኝ ያልሆኑ የዴቭ-ብቻ ጥቅል ምክሮችን ሊሸፍን ይችላል። ከታች ያለውን "ጥገኝነት ምክር የማይካተቱ" የሚለውን ይመልከቱ። የጠፉ ወይም ያልተሳኩ ኦዲቶች INCOMPLETE እና እገዳ ናቸው። በየቦታው የተቆለፉ hashes እና ሪፖርቶች ይቆያሉ።                                                                                                                                                | አዎ                                  |
+| `check:lockfile`                  | እያንዳንዱ ክትትል የሚደረግበት `package-lock.json` (ሥር፣ Electron እና የ OpenCode ጥቅሎች) — https መዝገብ ቤት ታማኝነት፣ ታማኝነት ሃሽ፣ ምንም አስተናጋጅ አይሽረውም።                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | አዎ                                  |
+| `check:licenses`                  | SPDX ፈቃድ ዝርዝር ለምርት ጥገኞች                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | አዎ                                  |
+| `check:tracked-artifacts`         | ምንም የግንባታ ቅርሶች/የተፈጸሙ `node_modules` ሲምሊንኮች (እንዲሁም በ husky pre-commit ውስጥ ይሰራል፤ ቅድመ-ግፋ ሆን ተብሎ ቀላል — #6716 ነው)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | አዎ                                  |
+| `check:ai-attribution`            | ምንም AI/bot `Co-Authored-By` የፊልም ማስታወቂያ ወይም AI-ትውልድ ግርጌ በ PR አላደረገም፣ ርዕስ ወይም አካል — Hard Rule #16 (በ `quality.yml` fast-gates loop ለ PR→ `release/**` — የክስተት ክፍያን ያነብባል፣ ምንም-op off PRs — እና የ PR-ብቻ `main` `ci.yml` lint ለ PR→; እንዲሁም የተፈቀደለት የሰው `commit-msg` ; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `check:vitest-exclusions`         | እያንዳንዱ Vitest ማግለል የመከታተያ ችግርን ይሰይማል እና በ `config/quality/vitest-exclusions.json` (#13204) ውስጥ ይታያል                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | አዎ                                  |
+| `check:file-size`                 | የምንጭ ፋይሎች (`.ts`/`.tsx` በ `src/`፣ `open-sse/`፣ `electron/`፣ `bin/`) በ `cap` ውስጥ ይቆዩ እና ፋይሎችን (`*.test.ts(x)`) በ `testCap` ውስጥ ይቆዩ; በ `file-size-baseline.json` (`frozen` / `testFrozen`) የታሰሩ ፋይሎች ከተመዘገበው መጠን ማለፍ የለባቸውም                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | አዎ                                  |
+| `check:error-helper`              | በ executors/handlers ውስጥ የተሳሳቱ ምላሾች `buildErrorBody()` / `sanitizeErrorMessage()` (የጠንካራ ህግ #12) ይጠቀሙ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | አዎ                                  |
+| `check:migration-numbering`       | የስደት ፋይል ስሞች፡ የድሮው `001`–`241` ተከታታዮች የቀዘቀዙ እና አዳዲስ ፋይሎች `YYYYMMDDHHMMSS_<description>.sql` ናቸው። በ PR መሰረት የተወገደ ፍልሰትን፣ ያለተኳኋኝነት ግቤት የተቀየረ፣ እና ከትዕዛዝ ውጪ የሆነ ወይም የተስተካከለ የመጨረሻው እቅዱ የማይጓጓዝበትን ውድቅ ያደርጋል። እንዲሁም ድርጊቱ በ `src/lib/db/migrations/` ስር ያለ ፋይል ደረጃ ላይ ሲደርስ በ husky ቅድመ-commit መንጠቆ ውስጥ ይሰራል (ስሞች፣ የተባዙ እና የታሰሩ ተከታታይ ክፍሎች ብቻ፣ ከመሠረቱ ጋር ያለው ንፅፅር በ CI — #20578 ውስጥ ይቆያል)                                                                                                                                                                                                                                                                                                                            |
+| `check:public-creds`              | `publicCreds.ts` ውጪ ምንም ቀጥተኛ OAuth `client_id`/`client_secret` ወይም Firebase የድር ቁልፎች የሉም (ከባድ ህግ #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | አዎ                                  |
+| `check:db-rules`                  | ከ `src/lib/db/` ሞጁሎች ውጭ ምንም ጥሬ SQL የለም; በርሜል-ከ `localDb.ts` አይመጣም (ከባድ ህጎች #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | አዎ                                  |
+| `check:known-symbols`             | አቅራቢዎች፣ የማዞሪያ ስልቶች እና ተርጓሚዎች በመላኪያ ሰንጠረዦቻቸው ውስጥ የተመዘገቡት በዲስክ — ላይ ካሉ ፋይሎች ጋር ይዛመዳሉ ምንም ወላጅ አልባ ወይም ያልታወቁ ምልክቶች                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | አዎ                                  |
+| `check:route-guard-membership`    | የሕፃን ሂደትን የሚፈጥር እያንዳንዱ መንገድ በ `isLocalOnlyPath()` (Hard Rules #15/#17) ይከፋፈላል                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | አዎ                                  |
+| `check:test-discovery`            | በሪፖው ውስጥ ያለው እያንዳንዱ `*.test.ts` / `*.spec.ts` ፋይል ቢያንስ በአንድ ፈታኝ ሯጭ ይሰበሰባል (የሙት ልጅ በ `test-discovery-baseline.json` ውስጥ ያለ የሙት ልጅ ዝርዝር ሊቀንስ ይችላል)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | አዎ                                  |
+| `check:test-tla-order`            | በ `tests/unit` ስር ምንም `node:test` ፋይል የለም ፈተናን መዝግቧል፣ ከፍተኛ ደረጃ `await` ላይ ደርሷል፣ ከዚያም የበለጠ ይመዘግባል (#18045; ratchet: `test-tla-order-allowlist.json` የሚቀንስ ብቻ ነው)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | አዎ                                  |
+| `check:agent-skills-sync`         | የመነጩ ወኪል-ክህሎት ቅርሶች ከምንጭ ካታሎግ ጋር ይዛመዳሉ (መንሸራተት የለም)። የመልቀቂያ ሁነታ እያንዳንዱን ችሎታ ይፈትሻል; አንድ ባህሪ PR (`pr` ሁነታ) የመነጨውን ጽሑፍ የሚያስተካክለውን ችሎታ ብቻ ይፈትሻል — [የተፈጠሩ ፋይሎችን እና የመነሻ መስመሮችን](#generated-files-and-derived-baselines-written-at-release) ይመልከቱ                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `check:provider-asset-provenance` | አቅራቢ logos/assets የተቀዳ የፕሮቨንስ ግቤት ይይዛል                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `lint:json`                       | JSON ማዋቀር ፋይሎችን ይተነትኑ እና repo lint ደንቦችን ያረካሉ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `typecheck:core`                  | TypeScript ስብስብ ያለ ስህተቶች (የአማካሪ ማስጠንቀቂያዎች ብቻ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | አዎ                                  |
+| `typecheck:noimplicit:core`       | ጥብቅ `noImplicitAny` — ወደ ፊት መመልከት; ብዙ ቀደም ብለው የነበሩ የጥሪ ጣቢያዎች አሁንም ማብራሪያ ያስፈልጋቸዋል                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | **ምክር** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` እስከ `src/app/(dashboard)/**` (#7033) — `typecheck:core` የተመረጠ ባለ 27-ፋይል የፈቃድ ዝርዝር የትኛውንም ዳሽቦርድ TSX አያካትትም እና `next build` በጭራሽ አይተይበውም (`next.config.mjs` ያስቀምጣል `ignoreBuildErrors: true`)፣ ስለዚህ እዚያ ያሉ ወላጅ አልባ መለያ ለውጦች (#6625/#6909) ለ CI የማይታዩ ነበሩ። ከቀዘቀዘ per-file/per-TS-code ቆጠራ መነሻ መስመር (`config/quality/dashboard-typecheck-baseline.json`፣ ተመሳሳይ የቆየ የማስፈጸሚያ ጥለት ከ `check:known-symbols`) ጋር ይለያያል — ከመነሻው ቆጠራ ያለፈ NEW ስህተቶች በሩ ወድቋል። ቀደም ሲል የነበረ ስህተት ሲስተካከል በ `--update` ውረድ።                                                                                                                                                                                                             | አዎ                                  |
+| `check:build-typecheck`           | የሙሉ መተግበሪያ የማምረቻ አይነት በ `tsconfig.build.json` (`src`፣ `open-sse`፣ `packages`፣ `bin`፣ `scripts`፣ `electron/**/*.d.ts`)፣ የገጽታ `typecheck:core` 27-ፋይል ፍቃድ ዝርዝር እና የዳሽቦርድ በር አይሸፍኑም። በ `config/quality/build-typecheck-baseline.json` ላይ ልዩነቶች; አዲስ ወይም ከፍ ያለ በ (ፋይል ፣ ኮድ) ቆጠራ አልተሳካም ፣ ዝቅተኛ ቆጠራ እንድትረዱ ይጠይቅዎታል። `--update` ካልተላለፈ በስተቀር ሩጫው አዲስ ወይም ከፍ ያለ ጥንድ `--force-regressions` እና `--force-nocheck` ካልተላለፈ በቀር አዲስ ጸጥ ያለ ፋይልን እምቢ ይላል፣ ስለዚህ አረንጓዴ ለማግኘት መሰረቱን ማስፋት እና ቋሚ ጸጥታ መስጠት ሁለት የተለያዩ የታሰቡ ድርጊቶች ናቸው። ባዶ `--force` ውድቅ ተደርጓል። እንዲሁም የ `@ts-nocheck` የግንባታ ወሰንን ከ `config/quality/ts-nocheck-baseline.json` ጋር ይቃኛል፣ ምክንያቱም እሱን የሚጠቀም ፋይል ምንም አይነት የምርመራ ውጤት እንደሌለ እና አለበለዚያ ለእያንዳንዱ በር የማይታይ ስለሆነ። | አዎ                                  |
 
-#### ሁለቱ የአይነት ምርመራ ፕሮግራሞች በተለያየ መንገድ ይመልሳሉ
+#### ሁለት የታይፕ ቼክ ፕሮግራሞች በተለያየ መንገድ ምላሽ ይሰጣሉ
 
-`typecheck:core` እና `check:build-typecheck` በተለያዩ አማራጮች የተለያዩ
-ፕሮግራሞችን ያጠናቅራሉ፣ እና ያው ፋይል በአንዱ ንጹሕ ሆኖ በሌላው ደግሞ
-በስህተቶች ሊሞላ ይችላል።
+`typecheck:core` እና `check:build-typecheck` በተለያዩ አማራጮች ስር የተለያዩ ፕሮግራሞችን ያጠናቅራሉ, እና አንድ አይነት ፋይል በአንዱ ንጹህ እና በሌላኛው ስህተቶች የተሞላ ሊሆን ይችላል.
 
-`tsconfig.build.json` `"strict": false` ያዘጋጃል፣ ስለዚህ `noImplicitAny` ጠፍቷል። የcore
-ውቅረት የተመረጠ 27-ፋይል የመፍቀጃ ዝርዝርን በበለጠ ጥብቅ አማራጮች ያጠናቅራል፣ እና
-የእያንዳንዱን ግቤት የማስመጫ ግራፍ ይከተላል። ስለዚህ በbuild ፕሮግራሙ ውስጥ
-ፈጽሞ የማይታዩ ፋይሎች እዚያ አሁንም ይመረመራሉ።
+`tsconfig.build.json` `"strict": false` ያዘጋጃል፣ ስለዚህ `noImplicitAny` ጠፍቷል። የኮር ማዋቀሪያው የተመረጠ ባለ 27-ፋይል የፈቃድ ዝርዝር ከጠንካራ አማራጮች ጋር ያጠናቅራል እና የእያንዳንዱን የማስመጣት ግራፍ ይከተላል፣ ስለዚህ በግንባታ ፕሮግራሙ ውስጥ የማይታዩ ፋይሎች አሁንም እዚያ ይመለከታሉ።
 
-ውጤቱ አንድ ፋይል አይነት ያለው መሆኑን ሲወስኑ ጠቃሚ ነው፦ **በ
-`check:build-typecheck` ስር ዜሮ የምርመራ ውጤቶች መኖራቸው ዜሮ ማለት
-አይደለም።** `@ts-nocheck` ከ26 ፋይሎች ላይ ሲወገድ 23ቱ በbuild ፕሮግራሙ
-ንጹሐን ሆነው ታዩ፤ ከእነዚህ ውስጥ 16ቱ ግን በጥብቁ ፕሮግራም ውስጥ ወደ
-120 የሚጠጉ implicit-any ስህተቶችን አሳዩ። አንድ ፋይል ንጹሕ ነው ብለው
-ከመወሰናቸው በፊት ሁለቱንም ይመርምሩ።
+ፋይል መተየቡን ወይም አለመተየቡን ሲወስኑ ውጤቱ አስፈላጊ ነው፡-** በ `check:build-typecheck` ስር ዜሮ ምርመራ ዜሮ ማለት አይደለም።** . `@ts-nocheck` ከ 26 ፋይሎች ማውጣት 23 ቱ በግንባታ ፕሮግራሙ ውስጥ ንጹህ መሆናቸውን አሳይቷል ። ከእነዚህ ውስጥ አስራ ስድስቱ ወደ 120 የሚጠጉ በተዘዋዋሪ የተከሰቱ ናቸው - ማንኛውም በጥብቅ ስህተት ውስጥ። ንጹህ ፋይል ከመጥራትዎ በፊት ሁለቱንም ያረጋግጡ።
 
-### ሥራ፦ `quality-gate`
+### ሥራ `quality-gate`
 
-ከ`lint` በኋላ ይሠራል (የlint ሥራውን ESLint ሪፖርት ያነባል)፣ ከunit shard ሥራዎችና
-ከ`test-coverage` ጋር በትይዩ፤ የcoverage ሥራ እስኪጠናቀቅ አይጠብቅም። ካልተሳካ ውህደትን ያግዳል።
+`lint` በኋላ ይሰራል (የ lint job's ESLint ዘገባን ያነባል)፣ ከዩኒት ሻርዶች እና `test-coverage` ጋር በትይዩ፡ ሽፋንን አይጠብቅም። እገዳዎች ውድቀት ላይ ይቀላቀላሉ.
 
-| ስክሪፕት                        | የሚያረጋግጠው                                                                                                                                               | ማገድ                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| `quality:collect`            | `quality-metrics.json` ያወጣል (ከ lint ሥራ ሪፖርት የተገኙ የESLint ማስጠንቀቂያ/ስህተት ቆጠራዎች፣ OpenAPI እና i18n UI ሽፋን፤ በዚህ ሥራ ውስጥ የሽፋን ሪፖርት የለም)                         | አዎ (ከ ratchet በላይ ያለ የቀድሞ ደረጃ) |
-| `quality:ratchet`            | በ `quality-baseline.json` ውስጥ ያለ እያንዳንዱ መለኪያ `coverage.*` ሳይጨምር አልተባባሰም (`--allow-missing --except coverage.`፤ የESLint ማስጠንቀቂያዎች ≤ የመነሻ ደረጃ)           | አዎ                             |
-| `check:duplication`          | የኮድ ድግግሞሽ (jscpd@4) በ `quality-baseline.json` ውስጥ ካለው የመነሻ ደረጃ አይበልጥም                                                                                  | አዎ                             |
-| `check:complexity`           | በፋይል ደረጃ ያለ የሳይክሎማቲክ ውስብስብነት ከገደቡ አይበልጥም (የcore ESLint `complexity` + `max-lines-per-function`)                                                        | አዎ                             |
-| `check:cognitive-complexity` | የኮግኒቲቭ ውስብስብነት ratchet (`eslint-plugin-sonarjs`) — የተለየ የESLint ሂደት፤ CI ሁለቱንም እንደ አንድ `check:complexity-ratchets` ደረጃ ያስኬዳል                            | አዎ                             |
-| `check:dead-code`            | ጥቅም ላይ ያልዋሉ exports / ፋይሎች ratchet (knip) ከመነሻ ደረጃው ጋር ሲነጻጸር አይባባስም                                                                                    | አዎ                             |
-| `check:compression-budget`   | የመጭመቂያ መመዘኛ በጀት — ለእያንዳንዱ ሞተር የቶከን ቁጠባ ዝቅተኛ ደረጃዎች አይባባሱም                                                                                               | አዎ                             |
-| `check:type-coverage`        | የተተየበ መቶኛ ratchet (`type-coverage`) አይባባስም፤ በአብዛኛው `typecheck:noimplicit:core`ን ይተካል                                                                   | አዎ                             |
-| `check:codeql-ratchet`       | የተከፈቱ የCodeQL ማንቂያዎች ቆጠራ አይባባስም (`gh api`ን በመጠቀም ያነባል፤ ቶከን ከሌለ በረጋ ሁኔታ ይዘላል) — የማደሻ ድግግሞሽ እና በእጅ የማስነሳት መንገድ፦ ከታች ያለውን "CodeQL ratchet" ይመልከቱ          | አዎ                             |
-| `check:type-scale-ratchet`   | የKit የአይነት ሚዛን፦ ከ12 px በታች ያሉ መጠኖች እና `font-bold` በ `src/` ውስጥ ብቻ ወደ ታች ይሄዳሉ (`typeScaleSubFloorSizes`, `typeScaleFontBold`)፤ በpre-commit hook ውስጥም አለ | አዎ                             |
+| ስክሪፕት                        | ያረጋግጣል                                                                                                                                           | ማገድ                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| `quality:collect`            | Emits `quality-metrics.json` (ESLint warning/error ከ lint job's ሪፖርት፣ OpenAPI እና i18n UI ሽፋን ተቆጥሯል፤ በዚህ ሥራ ውስጥ ምንም የሽፋን ዘገባ የለም)                 | አዎ (የላይኛው የአይጥ ጅረት) |
+| `quality:ratchet`            | `coverage.*` በስተቀር እያንዳንዱ በ `quality-baseline.json` ውስጥ ያለው ልኬት ወደ ኋላ አልተመለሰም (`--allow-missing --except coverage.`; ESLint ማስጠንቀቂያዎች ≤ መነሻ)     | አዎ                  |
+| `check:duplication`          | የኮድ ማባዛት (jscpd@4) በ `quality-baseline.json` ውስጥ ከመሠረታዊ መስመር አይበልጥም።                                                                             | አዎ                  |
+| `check:complexity`           | የፋይል ደረጃ ሳይክሎማቲክ ውስብስብነት ከካፒታው አይበልጥም (ኮር ESLint `complexity` + `max-lines-per-function`)                                                        | አዎ                  |
+| `check:cognitive-complexity` | የግንዛቤ ውስብስብነት ራትቼት (`eslint-plugin-sonarjs`) — የተለየ ESLint ማለፊያ; CI ሁለቱንም እንደ ነጠላ `check:complexity-ratchets` እርምጃ ያካሂዳል                         | አዎ                  |
+| `check:dead-code`            | ጥቅም ላይ ያልዋሉ ወደ ውጭ የሚላኩ / የፋይል ንክኪ (ኪኒፕ) ከመነሻ መስመር ጋር አይመለሱም።                                                                                     | አዎ                  |
+| `check:compression-budget`   | የመጨመቂያ ቤንችማርክ በጀት — በእያንዳንዱ ሞተር ቶከን - ቁጠባ ወለሎች ወደ ኋላ መመለስ የለባቸውም                                                                                 | አዎ                  |
+| `check:type-coverage`        | በመቶኛ የተተየበው ራትቼት (`type-coverage`) ወደ ኋላ አይመለስም; በአብዛኛው `typecheck:noimplicit:core` ን ይሸፍናል                                                      | አዎ                  |
+| `check:codeql-ratchet`       | ክፈት CodeQL ማንቂያ ቆጠራ ወደ ኋላ አይመለስም (በ `gh api` በኩል ይነበባል፤ ያለ ማስመሰያ ዝለል) — አድስ ቃና እና በእጅ ቀስቅሴ፡ ከታች ያለውን "CodeQL ratchet" ይመልከቱ።                     | አዎ                  |
+| `check:type-scale-ratchet`   | የኪት አይነት ልኬት፡ ከ12 ፒክስል በታች የሆኑ መጠኖች እና `font-bold` በ `src/` ብቻ ይወርዳሉ (`typeScaleSubFloorSizes`፣ `typeScaleFontBold`); እንዲሁም በቅድመ-ቁርጠኝነት መንጠቆ ውስጥ | አዎ                  |
 
-#### የሽፋን ratchet በ `test-coverage` ውስጥ ይሰራል
+#### የሽፋን ራትኬት በ `test-coverage` ውስጥ ይሰራል
 
-የ `quality-baseline.json` `coverage.*` መለኪያዎች በ `quality-gate` ውስጥ አይመዘኑም።
-የ `test-coverage` ሥራ ("Coverage") እነሱን ራሱ ይመዝናል፤ ይህም የተዋሃደውን
-ሪፖርት (`coverage/coverage-summary.json`) ከሚገነባው ደረጃ በኋላ ወዲያውኑ ነው፦
+የ `coverage.*` `quality-baseline.json` መለኪያዎች በ `quality-gate` ውስጥ አልተፈረዱም። የ `test-coverage` ስራ ("ሽፋን") ራሱ ይፈርዳል፣ የተዋሃደውን ሪፖርት (`coverage/coverage-summary.json`) ከገነባው ደረጃ በኋላ፡-
 
 ```bash
 node scripts/quality/collect-metrics.mjs --only coverage.
@@ -266,315 +172,236 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary covera
 node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
 ```
 
-- `--only <prefix>` ስማቸው በprefix የሚጀምሩ መለኪያዎችን ያስቀራል፤ `--except <prefix>`
-  ሌሎችን እያንዳንዱን መለኪያ ያስቀራል (`scripts/quality/lib/metric-filter.mjs`)። በ `--only coverage.`
-  ሰብሳቢው የሽፋን ማጠቃለያውን ብቻ ያነባል፤ ሌላ ምንም ነገር አይነበብም፦ የESLint ፍለጋም ሆነ የlint
-  artifact የለም፤ ስለዚህ `test-coverage` በ `lint` ላይ አይመሰረትም።
-- በ `test-coverage` ውስጥ ያለው ሩጫ ጥብቅ ነው፦ `--allow-missing` የለውም፤ ስለዚህ ሪፖርቱ ያልያዘው
-  የመነሻ ደረጃ `coverage.*` መለኪያ ሥራውን ያሳጣል። ምንም የመነሻ ደረጃ መለኪያ የማይመርጥ ማጣሪያ
-  (በprefix ውስጥ ያለ የፊደል ስህተት) ያለምንም መለኪያ እንደተሳካ ከመቀጠል ይልቅ 2 በመውጫ ኮድ ይወጣል።
-- በመነሻ ደረጃው ያለ እያንዳንዱ መለኪያ በትክክል በአንዱ ከሁለቱ ሥራዎች ይመዘናል፤
-  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` የመነሻ ደረጃውን እና `ci.yml`ን ያነባል፣ ከዚያም
-  ሁለቱ ክፍሎች እንደሚደራረቡ ወይም አንድ መለኪያ እንደሚተው ሲያገኝ ይሳካል።
+- `--only <prefix>` ስማቸው በቅድመ-ቅጥያው የሚጀምሩትን መለኪያዎች ይይዛል፣ `--except <prefix>` እያንዳንዱን ሌላ ሜትሪክ (`scripts/quality/lib/metric-filter.mjs`) ያቆያል። በ `--only coverage.` ሰብሳቢው የሽፋን ማጠቃለያውን ያነባል እና ሌላ ምንም ነገር የለም፡ ምንም ESLint መራመድ እና ምንም አይነት ቅርስ የለም፣ ስለዚህ `test-coverage` በ `lint` ላይ የተመካ አይደለም።
+- በ `test-coverage` ውስጥ ያለው ሩጫ ጥብቅ ነው፡ ምንም `--allow-missing` የለውም፣ ስለዚህ ዘገባው የማይሸከመው የመነሻ መስመር `coverage.*` ሜትሪክ ስራውን ያበላሸዋል። ምንም የመነሻ ሜትሪክ (በቅድመ-ቅጥያ ውስጥ የትየባ) የመረጠ ማጣሪያ በዜሮ መለኪያዎች ከማለፍ ይልቅ 2 ይወጣል።
+- የመነሻው እያንዳንዱ መለኪያ በትክክል ከሁለቱ ስራዎች በአንዱ ይገመገማል; `tests/unit/build/quality-ratchet-coverage-split.test.mjs` የመነሻ መስመርን እና `ci.yml` ያነባል እና ሁለቱ ቁርጥራጮች ሲደራረቡ ወይም መለኪያ ሲወጡ አይሳካም።
 
-የመከፋፈሉ ምክንያት፦ `quality-gate` የሽፋን ማጠቃለያውን ለማንበብ ብቻ `test-coverage`ን መጠበቅ
-ይኖርበት ነበር፤ ይህም ሙሉውን ሥራ በCI ወሳኝ መንገድ መጨረሻ ላይ ያደርገው ነበር። እንዲሁም `--allow-missing`
-የሌለ የሽፋን ሪፖርትን የሽፋን ratchet እንደተዘለለ ያደርግ ነበር። አሁን ያሉት ወሳኝነታቸው የተወሰነ
-ratchet ሂደቶች በunit shard ወይም በሽፋን ሥራ ላይ የሚከሰተውን ሁሉ ያስኬዳሉ። የሽፋን መቀነስ
-የ `test-coverage` ሥራን ("Coverage" የሚለውን ምርመራ) ያሳጣል፤ ከአሁን በኋላ "Quality Ratchet"ን አያሳጣም።
+ለምን ተከፋፈለ፡- `quality-gate` የሽፋን ማጠቃለያውን ለማንበብ ብቻ `test-coverage` ን ይጠብቅ ነበር፣ ይህም ስራውን በሙሉ በ CI ወሳኝ መንገድ መጨረሻ ላይ ያስቀመጠው፣ እና `--allow-missing` የለሽ የሽፋን ዘገባን ወደ ተዘለለ የሽፋን ማጭበርበር ቀይሮታል። ወሳኙ ራችቶች አሁን በዩኒት ሻርዶች ወይም በሽፋን ሥራ ላይ የሚሆነውን ማንኛውንም ነገር ያካሂዳሉ። የሽፋን መመለሻ የ `test-coverage` ስራን ወድቋል ("ሽፋን ላይ ምልክት ያድርጉ")፣ ከአሁን በኋላ "ጥራት ያለው ራት" አይደለም።
 
-#### የUnit ሽፋን፦ በshard የተዋሃደ
+#### የአሃድ ሽፋን፡ በአንድ ሻርድ ተዋህዷል
 
-እያንዳንዱ `test-unit` shard የራሱን ጥሬ V8 ሽፋን ያጣምራል፤ `test-coverage` ደግሞ
-16 ውጤቶችን ወደ ውሳኔ ሪፖርቱ ያጣምራል። በእያንዳንዱ ክስተት (pull request፣ push፣ omni-queue
-candidate፣ `merge_group`፣ dispatch)፦
+እያንዳንዱ `test-unit` shard የራሱን ጥሬ V8 ሽፋን ያጠፋል፣ እና `test-coverage` 16ቱን ውጤቶች በሚወስነው ዘገባ ውስጥ ያጠፋል። በእያንዳንዱ ክስተት (የጎትት ጥያቄ፣ የግፋ፣ የሁሉም ወረፋ እጩ፣ `merge_group`፣ መላኪያ)
 
-- እያንዳንዱ shard ስብስቡን በጥሬ V8 ሽፋን ያስኬዳል፣ ያሸገዋል (`prepare-v8-coverage.mjs pack`)፣
-  የታሸገውን artifact ወደ አንድ ከፊል ድምር ያጣምራል (`prepare-v8-coverage.mjs merge-shard`፣
-  admission፣ verification እና fold `prepare` የሚጠቀምባቸውን ተመሳሳይ ሂደቶች በመጠቀም)፣ ከዚያም
-  `coverage-partial-<attempt>-<shard>` ብሎ ይጭነዋል። ከፊሉ የተጣመረበትን የታሸገ ጥሬ manifest
-  (`pack-manifest.json`፣ byte ለ byte) ይይዛል። የተሳካ shard ሌላ ምንም ነገር አይጭንም፤ ያልተሳካ shard ግን
-  ጥሬ ፋይሎቹን እንደ `failed-unit-coverage-<attempt>-<shard>` አሁንም ይጭናል፤
-- `test-coverage` የእያንዳንዱን shard አምራች በ `select-v8-coverage.mjs <receipt> 16
-partial` ይመርጣል (የshard የቅርብ ጊዜ ሙከራ፣ የተሳካ፣ የpackaging፣ merge እና upload
-  ደረጃዎቹ የተጠናቀቁ፤ ጥሬ artifacts የተከተሉት ሕግ በራሱ receipt policy
-  `v8-shard-partial-provenance-v1` ስር)፣ እነዚያን 16 partials በartifact id ያወርዳል፣ ያጣምራቸዋል
-  (`prepare-v8-coverage.mjs combine`)፣ ከዚያም ከላይ በተገለጹት thresholds እና የሽፋን ratchet ጋር የc8 ሪፖርትን ያመነጫል።
+- እያንዳንዱ ሸርተቴ ክፍሉን በጥሬው V8 ሽፋን ያካሂዳል፣ ያሽገውታል (`prepare-v8-coverage.mjs pack`)፣ የታሸገውን ቅርስ ወደ አንድ ከፊል ድምር (`prepare-v8-coverage.mjs merge-shard`፣ ከማስገባቱ ጋር፣ ማረጋገጫው እና `prepare` የሚጠቀመው) እና `coverage-partial-<attempt>-<shard>` አድርገው ይሰቀላሉ። ከፊል የታጠፈውን የታሸገ ጥሬ መግለጫ (`pack-manifest.json`፣ ባይት ለባይት) ይይዛል። አረንጓዴ ሻርክ ሌላ ምንም አይሰቅልም; አንድ ቀይ ሻርድ አሁንም ጥሬ ፋይሎቹን እንደ `failed-unit-coverage-<attempt>-<shard>` ይሰቅላል;
+- `test-coverage` የእያንዳንዱን ሻርድ ፕሮዲዩሰር በ `select-v8-coverage.mjs <receipt> 16 partial` ይመርጣል (የቅርብ ጊዜ የሻርድ ሙከራ፣ ስኬታማ፣ ከማሸጊያው ጋር፣ ውህደት እና የመስቀል ደረጃዎች ተከናውኗል፡ ጥሬ ዕቃዎቹ የተከተሉት ደንብ፣ በራሱ ደረሰኝ ፖሊሲ `v8-shard-partial-provenance-v1`)፣ እነዚያን 16 ክፍሎች በአርቲፊክ መታወቂያ አውርዶ፣ አጣጥፎ (`prepare-v8-coverage.mjs combine`) እና የ chold ሪፖርቱን ከ 8 ኛው ሽፋን ጋር ያቀርባል።
 
-በመዝጋት ይሳካል። `combine` ከፊል ፋይል በሌለበት፣ የተለየ ሙከራ፣ ሩጫ ወይም እጩ በሆነበት፣ በተቀየረበት (የታሸገ ወይም ጥሬ ሃሽ)፣ በከፊል ፋይል ስም ስር ያለ ጥሬ አርቲፋክት በሆነበት፣ ደረሰኙ ከመረጠው አንዱ ባልሆነበት፣ ከሌሎቹ በተለየ የcheckout root ስር በተዋሃደበት፣ ወይም ከሚይዘው የታሸገ ማኒፌስት ውጭ ያሉ ጥሬ ግብዓቶችን፣ ባይቶችን ወይም የእጩ ምንጮችን በሚገልጽበት ጊዜ ሥራውን `c8` ከመሮጡ በፊት ያቆማል። `prepare` እና `merge-shard` በጥሬ አርቲፋክት ስም ስር ያለ ከፊል ፋይልን አይቀበሉም፣ እና የሚጠበቀው እያንዳንዱ shard መሳሪያ የተገጠመለት coverage ማምጣት አለበት። ከታሸገው ማኒፌስት ጋር የሚደረገው ማረጋገጫ ገላጭ ነው፤ ከፊሉ እና የያዘው ማኒፌስት እንደሚስማሙ ያረጋግጣል እንጂ ከእነዚያ ጥሬ ፋይሎች ተዋህዶ እንደተፈጠረ አያረጋግጥም፤ ስለዚህ ከፊል ፋይል ተጭበርብሮ ከዚያም ተመሳሳይ ማኒፌስት በማያያዝ እንደገና ቢታሸግ ያልፋል፣ ልክ እንደበፊቱ የተጭበረበረ ጥሬ አርቲፋክት እንዳለፈው። `tests/unit/build/v8-shard-partials.test.mjs` እና
-`tests/unit/build/v8-partial-selection.test.mjs` እነዚህን እምቢታዎች በሙከራ ያረጋግጣሉ፤
-`tests/unit/build/ci-coverage-per-shard.test.mjs` የሥራ ፍሰቱን በሙከራ ያስረግጣል እና እርምጃዎቹን ከመጀመሪያ እስከ መጨረሻ ያስኬዳል።
+ተዘግቶ አይሳካም። `combine` ሥራውን የሚያቆመው c8 ሳይሮጥ በከፊል ሲጠፋ፣ ሌላ ሙከራ ሲደረግ፣ ሲወዳደር ወይም እጩ ሲቀየር፣ ሲቀየር (የታሸገው ወይም ጥሬ ሃሽ)፣ በከፊል ስም የሚገኝ ጥሬ ዕቃ ነው፣ ደረሰኙ የመረጠው አይደለም፣ ከሌሎቹ በተለየ የቼክ መውጫ ሥር የተዋሃደ፣ ወይም ጥሬ ግብዓቶችን፣ ባይት ወይም የእጩ ምንጮችን ከታሸገው መግለጫ ውጭ ይሸከማል። `prepare` እና `merge-shard` ከፊል በጥሬ ዕቃ ስም እምቢ ይላሉ፣ እና እያንዳንዱ የሚጠበቀው ሸርተቴ መሳሪያ ያለው ሽፋን ማምጣት አለበት። በታሸገው ማኒፌክት ላይ ያለው ቼክ ገላጭ ነው፡ የተሸከመው ከፊል እና የተሸከመው ማኒፌክት መስማማቱን ያረጋግጣል እንጂ ከፊል ከእነዚያ ጥሬ መዛግብት የታጠፈ ስለመሆኑ ከፊል ፎርጅድ እና እንደገና በማዛመጃ ማኒፌክት ታሽጎ ያልፋል። `tests/unit/build/v8-shard-partials.test.mjs` እና `tests/unit/build/v8-partial-selection.test.mjs` ፒን እምቢታዎችን; `tests/unit/build/ci-coverage-per-shard.test.mjs` የስራ ሂደትን ይሰካል እና እርምጃዎቹን ከጫፍ እስከ ጫፍ ያካሂዳል።
 
-በእውነተኛ ሩጫዎች (46251359087 እና 46277472990) ላይ የተለካው፦ ከፊል ፋይል 25–29 MB ይመዝናል፣ የshard ጥሬ አርቲፋክት ግን 2.6–2.8 GB ይመዝን ነበር። Shard 40–70 s ተጨማሪ ይወስዳል፤ `merge-shard` 55–90 s ይወስዳል፣ እሱ የተካው ጥሬ ሰቀላ ግን 15–26 s ይወስድ ነበር። ውህደቱ ውስጡ የተካተተበት በጣም የዘገየው shard 27.8 ደቂቃ ወስዷል፤ ይህም በእያንዳንዱ event ላይ ከ`test-unit` የ35 ደቂቃ ገደብ በግምት 7 ደቂቃ ያነሰ ነው። የውህደት እርምጃው ሁለት ገደቦች አሉት፤ ስለዚህ የተንጠለጠለ ውህደት እርምጃውን ያሳካል እና shard-ው አሁንም ጥሬ ፋይሎቹን ይይዛል፦ ትዕዛዙ በሥራው shell ውስጥ `timeout --kill-after=30s 300` ስር ይሠራል፣ የእርምጃው 6-ደቂቃ `timeout-minutes` ደግሞ የrunner agent የመጨረሻ መከላከያ ሆኖ ይቆያል። Shard 3 የcandidate b156 ሲንጠለጠል የagent ገደብ ብቻውን አልሠራም (job 142010779551፣ ከ30 ደቂቃ የjob ገደብ በኋላ ተሰርዟል)። የእያንዳንዱ V8 isolate heap 2048 MB ነው፤ ዋናው thread እና እስከ 4 የማረጋገጫ threads በrunner 16 GB ውስጥ ይቆያሉ፣ እያንዳንዳቸው 8192 MB ቢሰጣቸው ግን 40 GB ያስፈልግ ነበር። ጊዜው በ`test-coverage` ይመለሳል፤ ከእንግዲህ ጥሬ አርቲፋክቶቹን አያወርድም (126–259 s፤ 21.8 GB ፋይሎች ሳይሆኑ 211 MB ከፊል ፋይሎች)፣ ከዚያ እርምጃ በፊት የrunner ዲስክን ከእንግዲህ አያስለቅቅም (52–147 s፤ hosted runner ያ እርምጃ ከመሮጡ በፊት 87 GB ነፃ ቦታ ነበረው)፣ እንዲሁም ጥሬውን fold ከእንግዲህ አያስኬድም፤ ይህም Merge + report + gate 711–764 s እንዲወስድ ያደርግ ነበር፤ `combine` 26–29 s ወስዷል።
+በእውነተኛ ሩጫዎች (46251359087 እና 46277472990) ይለካል፡ ከፊል 25-29 MB ይመዝናል የሻርድ ጥሬ እቃው 2.6-2.8 GB ይመዝናል። ሻርድ ከ40–70 ሰከንድ ይረዝማል `merge-shard` ከ55–90 ሰከንድ ይወስዳል እና የሚተካው ጥሬ ሰቀላ ከ15–26 ሰከንድ ይወስዳል። ከውስጥ ካለው ውህደት ጋር የሚለካው በጣም ቀርፋፋው ሻርድ 27.8 ደቂቃ ፈጅቷል፣ 7 ያህል በ `test-unit` ገደብ 35 (በእያንዳንዱ ክስተት)። የውህደቱ ደረጃ ሁለት ጣሪያዎች አሉት፣ ስለዚህ የተንጠለጠለ ውህደት ደረጃውን ይወድቃል እና ሻርዱ አሁንም ጥሬ ፋይሎቹን ያቆያል፡ ትዕዛዙ በ `timeout --kill-after=30s 300` ስር ይሰራል እና የእርምጃው የ6 ደቂቃ `timeout-minutes` እንደ ሯጭ ወኪል ሆኖ ይቆያል። የእጩ B156 ሻርድ 3 ሲሰቀል የወኪሉ ጣሪያ ብቻ አልተቃጠለም (ስራ 142010779551፣ ከ30 ደቂቃ በኋላ በስራ ገደቡ ላይ ተሰርዟል።) ክምርው 2048 MB በ V8 ማግለል ነው፡ ዋናው ክር እና እስከ 4 የማረጋገጫ ክሮች በሩጫው 16 GB ውስጥ ይቆያሉ፣ እዚያም 8192 MB እያንዳንዳቸው 40 GB ፈቅደዋል። ጊዜው በ `test-coverage` ተመልሶ ይመጣል፡ ጥሬ ቅርሶቹን አያወርድም (126–259 ሰ፣ 211 MB ከፊል ከ21.8 GB)፣ ሯጭ ዲስክን መጀመሪያ ነጻ አያደርግም (52–147 ሰ፣ የተስተናገደ ሯጭ ከዚያ እርምጃ በፊት 87 GB ነፃ ነበረው) እና + + ከሂደቱ በፊት አያስኬድም። 711-764 ሰ; `combine` 26-29 ሰ.
 
-**በቁጥሮቹ ላይ አንድ ለውጥ።** የእያንዳንዱ shard fold በእያንዳንዱ function እያንዳንዱ offset ላይ በሁሉም ጥሬ ግብዓቶች ሙሉ fold ከሚሰጠው የexecution count ጋር ይስማማል (በዚያ ሩጫ 87,079 functions ተነጻጽረዋል፣ የተለየ count ያለው አንድም የለም)፣ እንዲሁም statements፣ lines እና functions ላይ ተመሳሳይ ነው፤ እነዚህም ተመሳሳይ ነበሩ። ነገር ግን አጎራባች ranges እንዴት እንደሚደራረቡ ላይ አይስማማም፤ የmerge ቤተ-መጽሐፍት በእያንዳንዱ ደረጃ ተመሳሳይ count ያላቸውን አጎራባች ranges ያጣምራል፣ ስለዚህ የመደራረቡ አወቃቀር ናሙናዎቹ በሚገናኙበት ቅደም ተከተል ይወሰናል፣ እና c8 በእያንዳንዱ range አንድ branch ይቆጥራል። በዚያ ሩጫ የእያንዳንዱ shard fold 1,360 ተጨማሪ covered branches እና በጠቅላላ 1,359 ተጨማሪ branches ቆጥሯል፤ 84.86% ወደ 84.93% (+0.07 ነጥብ) ሆኗል። ይህ የዘዴ አንድ ጊዜ ለውጥ ነው እንጂ ጫጫታ አይደለም፤ ተመሳሳይ ግብዓቶችን በሙሉ fold ውስጥ እንደገና በማደራጀት በ159 ጥሬ ፋይሎች ናሙና ውስጥ የbranch count ቢበዛ በ10,838 ውስጥ በ5 ብቻ ተንቀሳቅሷል። የcoverage ratchet በዚህ ምክንያት አይንቀሳቀስም፤ `coverage.branches` (baseline 65.08፣ direction up) የሚያሳካው በመቀነስ ጊዜ ብቻ ነው፣ እና `--require-tighten` የምክር ብቻ ሲሆን `_policy.requireTighten` ደግሞ `false` ነው (የvelocity ደረጃ)። Baseline በrelease እንደገና ይለካል፣ በዚህ ለውጥ ግን አይለካም።
+**በቁጥሮች ውስጥ አንድ ለውጥ።** የፐር-ሻርድ ማጠፍ በእያንዳንዱ ተግባር ላይ በሚደረጉ የአፈፃፀም ቆጠራዎች ላይ በእያንዳንዱ ጥሬ ግብአት ሙሉ መታጠፍ ይስማማል (87,079 ተግባራት በዚያ ሩጫ ላይ ሲነፃፀሩ ምንም የተለየ ቆጠራ የለውም) እና ተመሳሳይ በሆኑ መግለጫዎች ፣ መስመሮች እና ተግባራት ላይ። አጎራባች ክልሎች እንዴት እንደተቀመጡ አይስማማም፡ የውህደት ቤተ መፃህፍቱ በየደረጃው እኩል ቁጥር ያላቸውን አጎራባች ክልሎች ይቀላቀላል፣ ስለዚህ ጎጆው ናሙናዎች በሚገናኙበት ቅደም ተከተል ይወሰናል፣ እና c8 በክልል አንድ ቅርንጫፍ ይቆጥራል። በዚያ ሩጫ ላይ የሻርድ እጥፋት 1,360 ተጨማሪ የተሸፈኑ ቅርንጫፎች እና 1,359 ተጨማሪ ቅርንጫፎች ተቆጥሯል፡ 84.86% 84.93% (+ 0.07 ነጥብ) ሆነ። የስልቱ የአንድ ጊዜ ለውጥ እንጂ ጫጫታ አይደለም፡ የሙሉ መታጠፊያውን ተመሳሳይ ግብአቶች እንደገና ማዘዝ የቅርንጫፉን ቆጠራ በ10,838 ቢበዛ 5 በ159 ጥሬ ፋይሎች አንቀሳቅሷል። የሽፋን ሽፋኑ በእሱ ምክንያት አይንቀሳቀስም: `coverage.branches` (መሰረታዊ 65.08, አቅጣጫ ወደ ላይ) በጠብታ ላይ ብቻ አይሳካም, እና `--require-tighten` ምክር ሲሆን `_policy.requireTighten` `false` (የፍጥነት ደረጃ) ነው. የመነሻ መስመሩ እንደገና የሚለካው በመለቀቁ ነው፣ በዚህ ለውጥ በጭራሽ።
 
-**ለውጡ እንዴት እንደተወሰነ።** እስከ ለውጡ ድረስ የእያንዳንዱ shard merge በpull request ላይ ከሙሉ fold ጎን በshadow ይሠራ ነበር፣ እና `scripts/ci/compare-v8-coverage-shadow.mjs` ሁለቱን ያነጻጽር ነበር (አርቲፋክቱ `coverage-shadow-compare`፣ ለ14 ቀናት ይቀመጣል)። የ`acceptable` መስፈርቱ የbranch totals በተለካው የቅደም ተከተል ጫጫታ (ከreference 0.05%) ውስጥ እንዲቆዩም ይጠይቅ ነበር፤ ከላይ የተገለጸው የመደራረብ ልዩነት ግን በተፈጥሮው ይህን ያልፋል፣ ስለዚህ የለውጡ መስፈርት `equivalent` ነው፦ ተመሳሳይ ግብዓቶች፣ scripts፣ functions እና source maps፣ በእያንዳንዱ offset ላይ ተመሳሳይ count፣ እና statements፣ lines እና functions ተመሳሳይ መሆን። ሙሉ fold
-(`prepare`፣ `select-v8-coverage.mjs` ምንም kind በማይጠቀስበት ጊዜ አሁንም የሚያቀርበው) እና ንጽጽሩ ለአካባቢያዊ አጠቃቀም ይቀጥላሉ፤ ተመሳሳይ የታሸጉ ጥሬ አርቲፋክቶችን በሁለቱም መንገዶች fold አድርጎ ያነጻጽራሉ።
+**መቀየሪያው እንዴት እንደተወሰነ።** መቀየሪያው እስኪቀያየር ድረስ የሻርድ ውህደቱ በመጎተቻ ጥያቄዎች ላይ፣ ከሙሉ ማጠፊያው ቀጥሎ፣ እና `scripts/ci/compare-v8-coverage-shadow.mjs` ሁለቱን አነጻጽሮታል (አርቲፊክስ `coverage-shadow-compare`፣ 14 ቀናት ተይዟል)። የእሱ `acceptable` የቅርንጫፉ ጠቅላላ ድምር በተለካው የትእዛዝ ድምጽ (ከማጣቀሻው 0.05%) እንዲቆይ ይፈልጋል፣ ይህም ከላይ ያለው የጎጆ ልዩነት በግንባታ ይበልጣል፣ ስለዚህ የመቀየሪያው መስፈርት `equivalent` ነው፡ ተመሳሳይ ግብዓቶች፣ ስክሪፕቶች፣ ተግባራት እና የምንጭ ካርታዎች፣ በእያንዳንዱ ማካካሻ ላይ አንድ አይነት ቆጠራ፣ እና መግለጫዎች፣ መስመሮች እና ተግባራት አንድ አይነት ነው። ሙሉው እጥፋት (`prepare`፣ ምንም ዓይነት ስም `select-v8-coverage.mjs` አሁንም የሚያገለግለው) እና ንፅፅሩ ለአካባቢያዊ ጥቅም ይቆያል፡- ተመሳሳይ የታሸጉ ጥሬ ዕቃዎችን በሁለቱም መንገድ አጣጥፈው ያወዳድሩ።
 
-**የሚታወቀው ገደብ።** ከፊል ፋይል transform evidence አይይዝም፤ ስለዚህ `combine` የአንድ shard የsource layout ወደ ሌላ ሊያስተላልፍ አይችልም፤ በተለያዩ checkout roots ስር የተዋሃዱ ከፊል ፋይሎችን ከመጀመሪያው ይከለክላል (`partial-checkout-roots-differ`)። Hosted runners በአንድ path ስር checkout ያደርጋሉ፣ ስለዚህ በዚያ ያሉ shards ፈጽሞ አይለያዩም። የpull request የtest shards ወደ self-hosted slots የሚልከው የrepository variable (ከ2026-10-28 ጀምሮ ጠፍቷል) እነሱን በተለያዩ paths ስር ያስኬዳል፤ ከበራ እንደዚህ ያለ እያንዳንዱ pull request የCoverage job ከፊል ፋይሎች ይህን ማስረጃ እስኪይዙ ድረስ በዚህ እምቢታ ይሳካል (`docs/ops/RUNNER_BOX.md`)።
+**የሚታወቅ ገደብ።** ከፊል ምንም የመለወጥ ማስረጃ የለውም፣ስለዚህ `combine` የአንዱን የሻርድ ምንጭ አቀማመጥ በሌላው ላይ ማቀድ አይችልም፡ ከፊት ለፊት (`partial-checkout-roots-differ`) በተለያዩ የቼክ መውጫ ስር የተዋሃዱ ከፊል ክፍሎችን አይቀበልም። የተስተናገዱ ሯጮች በአንድ ዱካ ስር ይመለከታሉ፣ ስለዚህ እዚያ ያሉ ፍርስራሾች ፈጽሞ አይለያዩም። የመጎተት ጥያቄን የሙከራ ፍርስራሾችን ወደ እራስ-ተስተናጋጅ ቦታዎች (ከ2026-10-28 ጠፍቷል) የሚልክ የመረጃ ማከማቻ ተለዋዋጭ በተለያዩ መንገዶች ይመራቸዋል፡ በርቷል፣ የእንደዚህ አይነት የመጎተት ጥያቄ ሽፋን ስራ በከፊል ያንን ማስረጃ እስኪሸከም ድረስ (`docs/ops/RUNNER_BOX.md`) በዚህ እምቢታ አይሳካም።
 
-አንድ የexecution counts ለውጥ እንደሚያመጣ የሚታወቅ ጉዳይ አለ፦ የfunction-level sample (የblock ዝርዝር የሌለው) count የያዘ ከሆነ። V8 የblock ዝርዝር የሌላቸውን functions የሚዘግበው ፈጽሞ ሳይሠሩ ሲቀሩ ብቻ ነው፣ እና በ171 ሺህ እውነተኛ function samples ውስጥ count የያዘ አንድም አልታየም፤ incremental merge የመጀመሪያዎቹ ሁለት እንደዚህ ያሉ samples count ይጠብቃል፣ ስለዚህ ውጤቱ የትኞቹ samples መጀመሪያ እንደሚገናኙ ላይ ይመሰረታል።
+አንድ ጉዳይ የማስፈጸሚያ ቆጠራዎችን እንደሚቀይር ይታወቃል፡ የተግባር ደረጃ ናሙና (ምንም ዝርዝር ዝርዝር የለም) ቆጠራን ይይዛል። V8 እነርሱ ሮጦ ፈጽሞ ጊዜ ዝርዝር ያለ የማገጃ ተግባራት ሪፖርት, እና ቆጠራ ጋር አንዳቸውም 171 ሺህ እውነተኛ ተግባር ናሙናዎች ውስጥ ታየ; የጨመረው ውህደት የመጀመሪያዎቹን ሁለት ናሙናዎች ቆጠራን ይይዛል, ስለዚህ ውጤቱ በመጀመሪያ የትኞቹ ናሙናዎች እንደሚገናኙ ይወሰናል.
 
-### ሥራ: `quality-extended`
+### ሥራ `quality-extended`
 
-የተቀላቀለ ሥራ ሲሆን፣ በjob ደረጃ `continue-on-error` የለውም፤ `--ratchet` የሚያልፍ እርምጃ ከ`quality-baseline.json` ጋር ሲነጻጸር የተለካ ድክመት ካለ ሥራውን ያሳካል። የ`check:circular-deps` እና የscanner install እርምጃ ብቻ የምክር ናቸው (በእርምጃ ደረጃ `continue-on-error: true`)። ውጫዊ scanners በ`gh release download` ይጫናሉ፤ gitleaks ከሌለ `check:secrets` ራሱን ይዘላል (exit 0)፣ `check:vuln-ratchet`፣ `check:workflows` እና `check:openapi-breaking` ግን መለኪያቸው ከጠፋ በመዝጋት ይሳካሉ።
+የተቀላቀለ ሥራ፣ ያለ ምንም የሥራ ደረጃ `continue-on-error`: `--ratchet` የሚያልፍ እርምጃ በተለካ ሪግሬሽን vs `quality-baseline.json` ላይ ሥራውን ወድቋል። `check:circular-deps` እና ስካነር የመጫኛ ደረጃ ብቻ አማካሪ ናቸው (የደረጃ-ደረጃ `continue-on-error: true`)። ውጫዊው ስካነሮች በ `gh release download` በኩል ይጫናሉ; `check:secrets` እራስን መዝለል (መውጣት 0) gitleaks በማይኖርበት ጊዜ፣ `check:vuln-ratchet`፣ `check:workflows` እና `check:openapi-breaking` ልኬታቸው ሲጠፋ ይዘጋሉ።
 
-| ስክሪፕት                    | የሚያረጋግጠው                                                                                                                                            | ማገድ                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `check:circular-deps`    | ክብ ጥገኝነቶች እንደሌሉ (dpdm)                                                                                                                              | **አማካሪ**                               |
-| `check:bundle-size`      | የባንድል መጠን ከገደቡ እንደማይበልጥ፤ ሊለካ የማይችል መጠንም እንዲሁ ይወድቃል                                                                                                  | **በ --ratchet ማገድ**                    |
-| `check:secrets`          | ሚስጥራዊ መረጃ መፈተሽ (gitleaks) — ባይናሪው ከሌለ ይዘለላል                                                                                                         | **በ --ratchet ማገድ**                    |
-| `check:vuln-ratchet`     | የጥገኝነቶች ተጋላጭነቶች (osv-scanner) እንዳይባባሱ — ካልተለካ `--ratchet` እንደ INCOMPLETE ይወድቃል (መውጫ 2)                                                              | **በ --ratchet ማገድ**                    |
-| `check:workflows`        | የወርክፍሎ ሊንት (actionlint + zizmor)፤ የጎደሉ/የተበላሹ ስካነሮች፣ ልክ ያልሆኑ ሪፖርቶች ወይም የጎደለ የራቼት መነሻ እንደ INCOMPLETE ይወድቃሉ። ትክክለኛ ግኝቶች የተመረጠውን ጥብቅ/አማካሪ/ራቼት ፖሊሲ ይከተላሉ | አፈጻጸም ያስፈልጋል፤ በ CI ውስጥ የzizmor ራቼት ማገድ |
-| `check:openapi-breaking` | በተያዙ የክስተት ኮሚቶች ላይ የሚመሠረት የሕዝብ API ውል (የPR merge-base፣ ከመግፋት በፊት፣ የmerge-group base፤ በታቀደ/በእጅ ማረጋገጫ የመጀመሪያው ወላጅ)፤ አስፈላጊ ልኬት ካልተሳካ ሂደቱ ይዘጋል          | **በ --ratchet ማገድ**                    |
+| ስክሪፕት                    | ያረጋግጣል                                                                                                                                                                     | ማገድ                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `check:circular-deps`    | ምንም ክብ ጥገኞች (ዲፒዲኤም)                                                                                                                                                        | **ምክር**                                   |
+| `check:bundle-size`      | የጥቅል መጠን ከካፒታው አይበልጥም; ሊለካ የማይችል መጠንም አይሳካም።                                                                                                                               | **በ --ratchet ማገድ**                       |
+| `check:secrets`          | ሚስጥራዊ ቅኝት (gitleaks) — ሁለትዮሽ ከሌለ ይዘላል                                                                                                                                      | **በ --ratchet ማገድ**                       |
+| `check:vuln-ratchet`     | የጥገኛ ተጋላጭነቶች (osv-scanner) ወደ ኋላ አይመለሱም — `--ratchet` እንደ INCOMPLETE (መውጫ 2) ካልተመዘነ አይሳካም                                                                                  | **በ --ratchet ማገድ**                       |
+| `check:workflows`        | የስራ ፍሰት lint (አክሽንሊንት + zizmor); missing/broken ስካነሮች፣ ልክ ያልሆኑ ሪፖርቶች ወይም የጎደሉ ratchet መነሻ መስመር እንደ INCOMPLETE አልተሳኩም። ትክክለኛ ግኝቶች የተመረጠውን strict/advisory/ratchet ፖሊሲ ይከተላሉ | ማስፈጸም ያስፈልጋል; zizmor ratchet በ CI ውስጥ ማገድ |
+| `check:openapi-breaking` | በተሰካ ክስተት ላይ የህዝብ API ውል (PR ውህደት-መሰረታዊ፣ የግፋ በፊት፣ የቡድን መሰረት፣ scheduled/manual ማረጋገጫ የመጀመሪያ ወላጅ) የሚፈለገው መለኪያ አልተዘጋም።                                                        | **በ --ratchet ማገድ**                       |
 
-### ሥራ: `docs-sync-strict`
+### ሥራ `docs-sync-strict`
 
-በ`main` ወይም `release/**` ላይ በተቀበሉ PRs ውስጥ ለሰነድ ወይም ለኮድ ለውጦች ይሰራል። ካልተሳካ ውህደቱን ያግዳል።
-በ`quality.yml` ውስጥ ያለው `docs-gates` ሥራም ለእነዚህ ለውጦች `check:docs-all` ያስኬዳል።
+በ PRs ወደ `main` ወይም `release/**` ላይ ለሰነዶች ወይም የኮድ ለውጦች ይሰራል። እገዳዎች ውድቀት ላይ ይቀላቀላሉ. በ `quality.yml` ውስጥ ያለው የ `docs-gates` ስራ ለነዚያ ለውጦች `check:docs-all` ይሰራል።
 
-| ስክሪፕት                          | የሚያረጋግጠው                                                                                                                            | ማገድ                       |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check:docs-all`               | ከታች ያሉትን 6 ንዑስ-መግቢያዎች በተከታታይ የሚያስኬድ ሜታ-መግቢያ                                                                                         | አዎ                        |
-| ↳ `check:docs-sync`            | የCHANGELOG እና የOpenAPI ስሪት ወጥነት፣ PR ዋናውን ሲያርም ጥብቅ የ`llm.txt` መስታወቶች፣ እና በrelease ሁነታ ሙሉ የመስታወት ማረጋገጫዎች                              | አዎ                        |
-| ↳ `check:docs-counts`          | በጽሑፍ ውስጥ ያሉ ቆጠራዎች (የአቅራቢዎች ብዛት፣ የማዛወሪያዎች ብዛት ወዘተ)። ሁለት ሁነታዎች፦ በባህሪ PRs ላይ `pr`፣ በሌሎች ቦታዎች `release` — “የተወሰኑ እሴቶች” የሚለውን ከታች ይመልከቱ  | አዎ                        |
-| ↳ `check:env-doc-sync`         | በ`.env.example` ውስጥ ያለ እያንዳንዱ env var በሰነድ ሠንጠረዥ ውስጥ መመዝገቡን፣ እንዲሁም በተቃራኒው                                                           | አዎ                        |
-| ↳ `check:deprecated-versions`  | በግልጽ ለOmniRoute የተመደቡ ስሪቶችን (3.6.x እና ከዚያ በፊት) ይጠቁማል። ቀኖችን ችላ ይላል።                                                                  | በ`--strict` ብቻ            |
-| ↳ `check:doc-links`            | በሰነዶች ውስጥ ያሉ የውስጥ markdown አገናኞች ወደ እውነተኛ ፋይሎች (`[text]`/`(path)` ቅርጽ) መድረሳቸውን                                                      | አዎ                        |
-| ↳ `check:fabricated-docs`      | በሰነዶች የተጠቀሱ መስመሮች፣ env vars፣ CLI ትዕዛዞች፣ የሁክ ስሞች እና የፋይል መንገዶች በኮድቤዝ ውስጥ እንዳሉ። በ`--strict` ጠንካራ መግቢያ ነው፤ ያለ ባንዲራው ግን ለስላሳ ውድቀት ይሆናል። | አዎ (በ CI ውስጥ በ`--strict`) |
-| `check:cli-i18n`               | የCLI `t()` ቁልፎች በ`bin/cli/locales/en.json` ውስጥ መኖራቸውን (በሁለቱም ሁነታዎች)፤ pt-BR / zh-CN / zh-TW ከ`en.json` ጋር እኩል መሆናቸውን በrelease ሁነታ ብቻ | አዎ                        |
-| `check:openapi-coverage`       | የOpenAPI መግለጫው ቢያንስ የእውነተኛ መስመሮችን የተወሰነ የራቼት ዝቅተኛ ደረጃ መሸፈኑን                                                                         | አዎ                        |
-| `check:openapi-security-tiers` | በ`openapi.yaml` ውስጥ ያሉ የደህንነት ደረጃ ማብራሪያዎች ከ`routeGuard.ts` ምደባዎች ጋር ወጥ መሆናቸውን                                                       | **አማካሪ**                  |
-| `check:openapi-routes`         | በ`openapi.yaml` ውስጥ ያለ እያንዳንዱ መንገድ ወደ እውነተኛ `route.ts` መፍታቱን (ፀረ-ቅዠት)                                                               | አዎ                        |
-| `check:docs-symbols`           | በ`docs/**/*.md` ውስጥ ያለ እያንዳንዱ `/api/...` ማጣቀሻ ወደ እውነተኛ `route.ts` መፍታቱን (ፀረ-ቅዠት)                                                    | አዎ                        |
-| `i18n translation drift`       | የ`docs/i18n/**` መስታወቶች ከ`.i18n-state.json` ጋር መዛነፍ — በPRs ላይ አማካሪ (መስታወቶቹ በትርጉም ሞገዱ ይታደሳሉ)፣ በpush እና በየሌሊቱ ጥብቅ                      | በPRs ላይ **አማካሪ**          |
+| ስክሪፕት                          | ያረጋግጣል                                                                                                                         | ማገድ                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `check:docs-all`               | ከታች ያሉትን 6 ንዑስ በሮች በቅደም ተከተል የሚያስኬድ ሜታ-ጌት                                                                                      | አዎ                         |
+| ↳ `check:docs-sync`            | CHANGELOG እና OpenAPI ሥሪት ወጥነት፣ PR ሥሩን በሚያስተካክልበት ጊዜ ጥብቅ `llm.txt` መስተዋቶች፣ እና ሙሉ መስታወት በመልቀቅ ሁነታ ላይ ይፈትሻል።                      | አዎ                         |
+| ↳ `check:docs-counts`          | በፕሮሴ (የአቅራቢዎች ብዛት፣ የፍልሰት ብዛት፣ ወዘተ) ይቆጠራል። ሁለት ሁነታዎች፡- `pr` በባህሪ PRs፣ `release` ሌላ ቦታ — ከታች "የተገኙ እሴቶች" ይመልከቱ                   | አዎ                         |
+| ↳ `check:env-doc-sync`         | በ `.env.example` ውስጥ ያለው እያንዳንዱ env var በዶክመንቶች ሠንጠረዥ ውስጥ ተመዝግቧል እና በተቃራኒው                                                     | አዎ                         |
+| ↳ `check:deprecated-versions`  | የባንዲራ ስሪቶች በግልፅ ለ OmniRoute (3.6.x እና ከዚያ በፊት) ተጠርተዋል። ቀኖችን ችላ ይላል።                                                            | በ `--strict` ብቻ            |
+| ↳ `check:doc-links`            | የውስጥ ምልክት ማድረጊያ አገናኞች በሰነዶች ውስጥ ወደ እውነተኛ ፋይሎች (`[text]`/`(path)` ቅጽ) ይፈታሉ                                                      | አዎ                         |
+| ↳ `check:fabricated-docs`      | መንገዶች፣ env vars፣ CLI ትዕዛዞች፣ መንጠቆ ስሞች እና በሰነዶች ውስጥ የተጠቀሱ የፋይል መንገዶች በኮድ ቤዝ ውስጥ አሉ። በ `--strict` በኩል ጠንካራ በር; ያለ ባንዲራ ለስላሳ-ውድቀት። | አዎ (በ `--strict` በ CI በኩል) |
+| `check:cli-i18n`               | CLI `t()` ቁልፎች በ `bin/cli/locales/en.json` ውስጥ ይገኛሉ (ሁለቱም ሁነታዎች); pt-BR/zh-CN/zh-TW ከ `en.json` ጋር በመልቀቂያ ሁነታ ብቻ               | አዎ                         |
+| `check:openapi-coverage`       | OpenAPI spec ቢያንስ የእውነተኛ መስመሮችን ወለል ይሸፍናል።                                                                                     | አዎ                         |
+| `check:openapi-security-tiers` | በ `openapi.yaml` ውስጥ ያሉ የደህንነት ደረጃ ማብራሪያዎች ከ `routeGuard.ts` ምደባዎች ጋር የሚጣጣሙ ናቸው።                                               | **ማገድ (አንድ አቅጣጫ)**         |
+| `check:openapi-routes`         | በ `openapi.yaml` ውስጥ ያለው እያንዳንዱ መንገድ ወደ እውነተኛ `route.ts` (ፀረ-ቅዠት) ያበቃል።                                                        | አዎ                         |
+| `check:docs-symbols`           | በ `docs/**/*.md` ውስጥ ያለው እያንዳንዱ `/api/...` ማጣቀሻ ወደ እውነተኛ `route.ts` (ፀረ-ቅዠት) ይፈታል                                              | አዎ                         |
+| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — ምክር PRs (መስታወቶች በትርጉም ማዕበል ይታደሳሉ)፣ በግፋ እና በምሽት ላይ ጥብቅ                           | **ምክር** PRs ላይ             |
 
-#### የትርጉም መስታወቶች ከሌሎች ፋይሎች የሚመነጩ ፋይሎች ናቸው (የPR ሁነታ ከrelease ሁነታ ጋር)
+#### የትርጉም መስተዋቶች የተገኙ ፋይሎች ናቸው (PR mode vs release mode)
 
-የትርጉም ማዕበሉ (`docs/i18n-*` / `chore/i18n-*`፣ የታቀደውን
-`i18n-mirror-refresh.yml` ጨምሮ) እና የሪሊዝ እድሳቱ የተተረጎሙ ማንጸባረቂያዎችን እና `.i18n-state.json`ን እንደገና ይጽፋሉ።
-የሥራ ባህሪ PRዎች የስር `llm.txt`ን ሲቀይሩ የሜካኒካል ቅጂዎቹንም ይከራከራሉ። የማንጸባረቂያ መቆጣጠሪያዎቹ
-ሁነታቸውን በ `scripts/check/lib/gateMode.mjs` በዚህ ቅደም ተከተል ይወስናሉ፦ `--mode=pr|release`,
-`OMNIROUTE_GATE_MODE`፣ ከዚያም የActions ክስተት። የአካባቢ ሩጫዎች በነባሪነት `release` ናቸው።
+የትርጉም ሞገድ (`docs/i18n-*` / `chore/i18n-*`፣ የታቀደውን `i18n-mirror-refresh.yml` ጨምሮ ) እና የተለቀቀው አድሶ የተተረጎሙ መስተዋቶች እና `.i18n-state.json` እንደገና ተጽፈዋል። የ PRs ን ሥር የሚቀይር ባህሪይ `llm.txt` ሜካኒካል ቅጂዎቹንም ይሠራል። የመስተዋቱ በሮች ሁነታቸውን በዚህ ቅደም ተከተል፣ `--mode=pr|release`፣ `OMNIROUTE_GATE_MODE` እና ከዚያም በድርጊት ክስተት በ `scripts/check/lib/gateMode.mjs` ይፈታሉ። የአካባቢ ነባሪ ወደ `release` ይሰራል።
 
-- `check:docs-sync` እያንዳንዱን ምርመራ በሪሊዝ ሁነታ ያስኬዳል። የPR ሁነታ የpackage.json/OpenAPI
-  ስሪቶችን፣ የስር CHANGELOG ርዕሶችን እና የተተኩ ሰነዶችን ይመረምራል። በ `config/quality/derived-paths/*.json` ውስጥ
-  የትርጉም ጸሐፊ ተብሎ የተገለጸ የhead ቅርንጫፍ ሁለቱንም የማንጸባረቂያ ምርመራዎች በጥብቅ ያስኬዳል። `llm.txt`ን ወይም ቅጂዎቹን
-  የሚያርም PR የጠንካራ `llm.txt` ምርመራን ያስኬዳል፣ እና የተተረጎሙ CHANGELOG ማንጸባረቂያዎችን
-  የሚያርም PR ደግሞ የጠንካራ CHANGELOG ምርመራን ያስኬዳል። ሁለቱም የሰነድ ሥራዎች የልዩነት መነሻ ነጥብ አድርገው
-  የActions PR merge commit የመጀመሪያ ወላጅን ይጠቀማሉ። PR የስር `llm.txt`ን ሲቀይር
-  `node scripts/i18n/sync-llm-mirrors.mjs`ን ያስኬዱ እና ውጤቱን ከስር ለውጡ ጋር ኮሚት ያድርጉ። ለሌሎች
-  PRዎች የወጥነት ምርመራው እያንዳንዱ ማንጸባረቂያ ካለ የተወረሰ `llm.txt` ልዩነትን ይቀበላል፤
-  የ `---` መለያውን ያስቀራል እና የስር አካሉን ወይም አብዛኛዎቹ ማንጸባረቂያዎች የሚጋሩትን አካል ይይዛል።
-- `check:pr-derived-paths` እነዚህ ሜካኒካል ቅጂዎች ከስር `llm.txt` ለውጥ ጋር አብረው እንዲኖሩ ይፈቅዳል፤ ይህም የተከራከሩት ቅጂዎች ከመነሻ ስሪቶቹ የኮፒውተሩን ውጤት፣ የአካባቢ ራስጌዎቻቸውን ጨምሮ፣ ሲያመሳስሉ ነው። ሌሎች ትርጉሞች ያሉትን የመነጨ-ቤተሰብ ሕጎች ይከተላሉ።
-- የpre-commit hook `check-docs-sync.mjs --mode=pr`ን ያስኬዳል፤ ምክንያቱም ቀላል የአካባቢ ሩጫ በነባሪነት
-  ወደ ሪሊዝ ሁነታ ስለሚሄድ ከመነሻው የተወረሰ ያልታደሰ ማንጸባረቂያ የትርጉም ማዕበሉ እስኪሄድ ድረስ
-  እያንዳንዱን ቀጣይ ኮሚት ይከለክላል። ይኸው ሕግ በHusky hook ለሚሰራ ማንኛውም ሁነታ-አወቅ መቆጣጠሪያ ላይም ይሠራል፤ hook-ው `--mode=pr`ን ያስተላልፋል፣ እና በሪሊዝ ሁነታ የሚሰሩ ሩጫዎች ጥብቅ ውሳኔውን ይሰጣሉ።
-- የማንጸባረቂያ ይዘት የክፍል ምርመራዎች (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
-  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
-  `docs/*-locales`) — የሪሊዝ ሁነታ እያንዳንዱን አካባቢ ይያዛል። የPR ሁነታ በ `.i18n-state.json` መሠረት ከእንግሊዝኛው ምንጭ ጋር
-  ወቅታዊ የሆኑትን ማንጸባረቂያዎች ብቻ ይያዛል (የሙሉ ፋይል hash ወይም ምርመራው የሚያመለክተው ክፍል የተመዘገበ የክፍል hash)፣ እና ያልዘመኑትን ከምክንያት ጋር ይዘልላል። የ `target_hash` የምንጭነት ምርመራዎች በሁለቱም ሁነታዎች ለእያንዳንዱ አካባቢ ይሰራሉ። ትኩስነት በእያንዳንዱ `## ` ክፍል ይለካል፤ የክፍሉ አሃድ `run-translation.mjs` ይሰራል። ረጅም ክፍል (የዚህ ፋይል የመቆጣጠሪያ ዝርዝር ግማሽ ያህል ነው) ማለት በውስጡ የሚደረግ ማንኛውም ለውጥ እነዚያን ማንጸባረቂያዎች ያልታደሱ ያደርጋቸዋል፤ እና ቀጣዩ ማዕበል እስኪመጣ ድረስ የPR-ሁነታ ምርመራዎቻቸው ይዘለላሉ። የእንግሊዝኛ ምንጩ ከእንግዲህ የሌለው anchor ካለ ወደ ሙሉ ፋይል ንጽጽር ይመለሳል።
-- `i18n translation drift` — በPRዎች ላይ የማማከር ሁኔታ ነው፣ በpush፣ nightly እና በሪሊዝ መቁረጫ ላይ ግን ጥብቅ ነው፤ ስለዚህ ያልታደሰ ማንጸባረቂያ በሪሊዝ ውስጥ ሊላክ አይችልም።
+- `check:docs-sync` እያንዳንዱን ቼክ በመልቀቂያ ሁነታ ላይ ይሰራል። PR ሁነታ package.json/OpenAPI ስሪቶችን፣ root CHANGELOG ርዕሶችን እና የተተኩ ሰነዶችን ይፈትሻል። በ `config/quality/derived-paths/*.json` ውስጥ እንደ የትርጉም ጸሐፊ የተገለፀው ዋና ቅርንጫፍ ሁለቱንም የመስታወት ፍተሻዎች በጥብቅ ይሠራል። PR `llm.txt` የሚያስተካክል ወይም ቅጂዎቹ ጥብቅ `llm.txt` ቼክን ያካሂዳል፣ እና የተተረጎመ CHANGELOG መስተዋቶችን የሚያስተካክል PR ጥብቅ CHANGELOG ቼክን ይሰራል። ሁለቱም የዶክመንቶች ስራዎች የ Actions PR ውህደት ቁርጠኝነትን የመጀመሪያ ወላጅ እንደ ልዩነት መሰረት ይጠቀማሉ። አንድ PR ሥሩን `llm.txt` ሲለውጥ `node scripts/i18n/sync-llm-mirrors.mjs` ያሂዱ እና ውጤቱን ከሥሩ ለውጥ ጋር ያድርጉ። ለሌላ PRs የወጥነት ፍተሻ እያንዳንዱ መስታወት ሲኖር የተወረሰውን `llm.txt` መንሳፈፍ ይታገሣል፣ `---` መለያውን ይይዛል እና ሥሩ አካልን ወይም አብዛኛዎቹ መስተዋቶች የሚጋሩትን አካል ይሸከማሉ።
+- `check:pr-derived-paths` እነዚህን መካኒካል ቅጂዎች ከስር `llm.txt` ለውጥ ጋር የሚፈቅደው የወሰኑት ቅጂዎች ከመሠረታዊ ስሪቶች ውስጥ ካለው የኮፒ ውፅዓት ጋር ሲዛመዱ፣ የአካባቢያቸውን ራስጌዎች ጨምሮ። ሌሎች ትርጉሞች አሁን ያሉትን የቤተሰብ-የቤተሰብ ህጎች ይከተላሉ።
+- የቅድመ-ቁርጠኝነት መንጠቆው `check-docs-sync.mjs --mode=pr` ያካሂዳል ምክንያቱም ግልጽ የሆነ የአካባቢ ሩጫ ነባሪ ለመልቀቅ ሁነታ ስለሚቀር፣ ከመሠረቱ የተወረሰ የቆየ መስታወት የትርጉም ሞገድ እስኪሮጥ ድረስ እያንዳንዱን ቀጣይ ቁርጠኝነት የሚዘጋ ነው። በሁስኪ መንጠቆ ለሚተዳደረው ማንኛውም ሞድ የሚያውቅ በር ላይ ተመሳሳይ ህግ ተፈጻሚ ይሆናል፣ መንጠቆው `--mode=pr` እያለፈ እና የመልቀቂያ ሁነታ ጥብቅ ፍርድ ይሰጣል።
+- የመስታወት-ይዘት አሃድ ሙከራዎች (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — የመልቀቅ ሁነታ እያንዳንዱን አካባቢ ያረጋግጣል. PR ሁነታ በ `.i18n-state.json` (በሙሉ-ፋይል ሃሽ ወይም በክፍል የተቀዳው የፍተሻ ፒን) በእንግሊዝኛው ምንጭ አሁን ያሉትን መስተዋቶች ብቻ ያስረግጣል እና የቆዩትን በምክንያት ይዘላል። የ `target_hash` provenance ፍተሻዎች በሁለቱም ሁነታዎች ለእያንዳንዱ አካባቢ ይሰራሉ። ትኩስነት በ `## ` ክፍል ነው፣ አሃዱ `run-translation.mjs` hashes; ረጅም ክፍል (የዚህ ፋይል የበር ክምችት ግማሹን ያህላል) ማለት በውስጡ ያለው ማንኛውም አርትዖት እነዚያን መስታወቶች ያረጁ እና የPR-mode ማረጋገጫዎቻቸው እስከሚቀጥለው ሞገድ ድረስ ይዘላሉ። የእንግሊዘኛ ምንጭ የሌለው መልህቅ ወደ ሙሉ ፋይል ንጽጽር ይመለሳል።
+- `i18n translation drift` — ምክር በ PRs ላይ፣ በመግፋቱ ላይ ጥብቅ፣ በምሽት እና የመልቀቂያው መቆረጥ፣ ስለዚህ የቆየ መስታወት በተለቀቀበት ጊዜ መላክ አይችልም።
 
-`scripts/i18n/sync-llm-mirrors.mjs` (እንደ `syncLlmMirrors()` የተላከ፣ ከ `--dry-run` ጋር) ምንጫቸውን በሚቀይረው PR ውስጥ ያሉትን የ `llm.txt` ማንጸባረቂያዎች እንደገና ይጽፋል። የሪሊዝ እድሳቱ፣ የትርጉም ማዕበሉ እና የታቀደው `i18n-mirror-refresh.yml` እንዲሁ ያስኬዱታል። የታቀደው እድሳት የተወረሰ ልዩነትን በdry run ይለያል እና ከ `check:docs-all` በፊት ቅጂዎችን ያመሳስላል።
+`scripts/i18n/sync-llm-mirrors.mjs` (እንዲሁም እንደ `syncLlmMirrors()` ወደ ውጭ ተልኳል ፣ ከ `--dry-run` ጋር) `llm.txt` መስተዋቶችን በ PR ውስጥ እንደገና ይጽፋል ምንጩን ይለውጣል። የተለቀቀው እድሳት፣ የትርጉም ሞገድ እና የታቀደው `i18n-mirror-refresh.yml` እንዲሁ ያስኬደዋል። መርሐግብር የተያዘለት እድሳት በደረቅ ሩጫ የውርስ ተንሳፋፊን ፈልጎ ያገኛል እና ቅጂዎችን ከ `check:docs-all` በፊት ያመሳስላል።
 
-በ `docs/diagrams/` ስር ያሉት አሥራ ሁለት README SVGዎች የተመነጩ ናቸው (`scripts/docs/gen-readme-<name>.mjs`;
-`npm run docs:readme-diagrams` ሁሉንም እንደገና ይመነጫል)። እያንዳንዱ የbyte-ንጽጽር የአሃድ ምርመራ አለው
-(`tests/unit/docs/readme-*-svg.test.ts`, ሥራ `test-unit`)፤ በሪሊዝ ሁነታ የተከራከረው ፋይል ያልታደሰ ከሆነ ይሳካል። በPR ውስጥ `check:generated-artifacts` የPR የሚያርመውን SVG ይወስናል፣ የመነሻው ልዩነት ግን ለሪሊዝ እድሳቱ ይተዋል ([በሪሊዝ የተጻፉ የተመነጩ ፋይሎች እና የመነሻ መስመሮች](#generated-files-and-derived-baselines-written-at-release) ይመልከቱ) — እና `check:docs-counts` ቀኖናዊ ቁጥሮችን ከ `<text>` nodes ያነባል — ለዚህም ነው የoutlining ደረጃው የተዘረዘሩ እያንዳንዱን ሕብረቁምፊ በፋይሉ ውስጥ እንደማይታይ `<text>` የሚያስቀምጠው። የSVG ቀኖናዊ-ቁጥሮች ምርመራ በ `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`) ውስጥ የተዘረዘሩትን ፋይሎች ያነባል፦ `docs/diagrams/readme-hero.svg`,
-`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
-`tier-cascade.svg`፣ እንዲሁም `public/images/tier-flow-dark.svg` እና `tier-flow-light.svg`።
-የfree-forever፣ catalog-entry፣ recurring-pool እና scoring-factors ይገባኛል ጥያቄዎችም
-`promise-pillars.svg`, `free-tier-budget.svg` እና `strategies-grid.svg`ን ያነባሉ። እነዚህ
-መነጨዎች የሚስሏቸው ቁጥሮች (የአቅራቢዎች ድምር፣ MCP መሣሪያዎች፣ የማዞሪያ ስትራቴጂዎች፣ ለዘላለም-ነጻ አቅራቢዎች፣ …) ከእውነታዎች ቅጽበታዊ ምስል `docs/reference/derived-facts.json` በ `scripts/docs/readmeFacts.mjs` በኩል ይመጣሉ፤ ከliteral አይመጡም። ስለዚህ በማንኛውም ቅርንጫፍ ላይ ዲያግራምን እንደገና ማመንጨት የተከራከረውን ፋይል እንደገና ያመሳስላል።
-`free-tier-budget.svg` ረድፎቹን ከዚያው ቅጽበታዊ ምስል (`code.freeTierBudget`፣ የfacts probe የሚመዘግበው የካታሎግ ማጠቃለያ) ይስላል፤ ስለዚህ በ `FREE_MODEL_BUDGETS` ላይ የሚደረግ ለውጥ CIን ቀይ ከማድረግ ይልቅ በሚቀጥለው እድሳት ወደ ካርዱ ይደርሳል።
+በ `docs/diagrams/` ስር ያሉት አስራ ሁለቱ README SVGs ይፈጠራሉ (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` ሁሉንም ያድሳል)። እያንዳንዱ የባይት-ንጽጽር አሃድ ሙከራ (`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) ያለው የተፈፀመው ፋይል በመልቀቂያ ሁነታ ላይ ሲያልቅ የማይሳካው; በ PR፣ `check:generated-artifacts` አንድ SVG PR አርትዖቶችን ይፈርዳል እና የመሠረቱ ተንሸራታች ለመልቀቂያው እድሳት ይቀራል ( [የተፈጠሩ ፋይሎችን እና የመነሻ መስመሮችን](#generated-files-and-derived-baselines-written-at-release) ይመልከቱ) — እና `check:docs-counts` ቀኖናዊ ቁጥሮችን ከ `<text>` nodes — ያነባሉ ለዚህም ነው የዝርዝር ሂደቱ በፋይሉ ውስጥ ያሉትን እያንዳንዱን ሕብረቁምፊዎች በማይታይ `<text>` ያቆየዋል። የ SVG ቀኖናዊ-ቁጥሮች ቼክ በ `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`) የተዘረዘሩትን ፋይሎች ያነባል `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` እና `tier-flow-light.svg` የነጻ-ዘላለም፣ ካታሎግ-ግቤት፣ ተደጋጋሚ ገንዳ እና የውጤት መንስኤዎች የይገባኛል ጥያቄዎች በተጨማሪ `promise-pillars.svg`, `free-tier-budget.svg` እና `strategies-grid.svg` ያንብቡ። እነዚህ ጄነሬተሮች የሚሳሉት ቆጠራዎች (የአቅራቢው ጠቅላላ፣ MCP መሣሪያዎች፣ የማዞሪያ ስልቶች፣ ለዘለዓለም ነጻ የሆኑ አቅራቢዎች፣ …) ከእውነታዎች ቅጽበታዊ ገጽ እይታ `docs/reference/derived-facts.json` እስከ `scripts/docs/readmeFacts.mjs` በኩል የሚመጡት እንጂ ከጥሬ ቃላት አይደሉም፣ ስለዚህ በማንኛውም ቅርንጫፍ ላይ ዲያግራምን እንደገና ማመንጨት የገባውን ፋይል እንደገና ያባዛል። `free-tier-budget.svg` ረድፎቹን ከተመሳሳዩ ቅጽበታዊ ገጽ እይታ ይሳሉ (`code.freeTierBudget`፣ ካታሎግ ማጠቃለያው የእውነታ መመርመሪያ መዝገቦች)፣ ስለዚህ `FREE_MODEL_BUDGETS` ወደ CI ቀይ ከመቀየር ይልቅ በሚቀጥለው ማደስ ካርዱ ላይ ይደርሳል።
 
-### የተመነጩ እሴቶች፦ የ `pr` እና `release` መቆጣጠሪያ ሁነታዎች
+### የተገኙ እሴቶች፡ የ `pr` እና `release` በር ሁነታዎች
 
-የባህሪ PR በመነሻው ሁኔታ ላይ የተመሠረተ እሴት በጭራሽ አይጽፍም፦ የአቅራቢ፣ የማይግሬሽን፣
-የMCP-መሣሪያ እና የስትራቴጂ ብዛቶች፣ የREADME SVG ቁጥሮች፣ የfacts ቅጽበታዊ ምስል። አንድ ደረጃ ሁሉንም
-እንደገና ያሰላል፤ ይህም በሪሊዝ እና በሌሊት የተመነጨ-እድሳት PR የሚሰራው `npm run release:refresh-derived` ነው። ስለዚህ **በሪሊዞች መካከል መነሻው ከቀጥታ ኮዱ ኋላ መቅረቱ በንድፍ የታሰበ ነው**፤ እና ከወንድም ቅርንጫፍ አንድ አቅራቢ ከጨመረ በኋላ ዛፉን ከቀጥታ ኮዱ ጋር የሚያነጻጽር መቆጣጠሪያ ወይም ምርመራ በእያንዳንዱ PR ላይ ቀይ ይሆናል። ስለዚህ የተመነጩ እሴቶችን የሚወስኑ መቆጣጠሪያዎች በ `scripts/check/lib/gateMode.mjs` በሚወሰኑ ከሁለት ሁነታዎች አንዱን ይጠቀማሉ (የመጀመሪያው ተዛማጅ ይቀድማል)፦
+PR ባህሪ እንደ መነሻው ሁኔታ የሚወሰን እሴትን በጭራሽ አይጽፍም፡ አቅራቢ፣ ፍልሰት፣ MCP-መሳሪያ እና የስትራቴጂ ቆጠራዎች፣ የ README SVG ቁጥሮች፣ የእውነታዎች ቅጽበታዊ ገጽ እይታ። አንድ እርምጃ ሁሉንም ያሰላል፣ `npm run release:refresh-derived`፣ በተለቀቀው እና በምሽት በመነጨ-እድሳት PR የሚተዳደር። ስለዚህ** በተለቀቁት መካከል መሠረቱ ከቀጥታ ኮድ በንድፍ በስተጀርባ ነው።** , እና ዛፉን ከቀጥታ ኮድ ጋር የሚያወዳድረው በር ወይም ፈተና በእያንዳንዱ PR ላይ አንድ ወንድም ወይም እህት አቅራቢ ካከሉ በኋላ ቀይ ይሆናል። የተገኙትን እሴቶች የሚዳኙት በሮች ከሁለቱ ሁነታዎች በአንዱ ይሰራሉ በ `scripts/check/lib/gateMode.mjs` (የመጀመሪያ ግጥሚያ አሸነፈ)
 
-1. `--mode=pr|release` በትዕዛዝ መስመሩ ላይ፤
-2. የ`OMNIROUTE_GATE_MODE` አካባቢ ተለዋዋጭ (`pr` ወይም `release`)፤
-3. ከGitHub Actions ክስተት በራስ-ሰር፦ ራሱ `release/v*` ያልሆነ `pull_request`፣ `merge_group`፣ ወይም ወደ `omni-queue/**` የሚደረግ push → `pr`፤ ሌሎቹ ሁሉ (push፣ schedule፣ dispatch፣ የrelease PR `release/v* → main`፣ ማንኛውም የአካባቢ ማስኬድ) → `release`።
+1. `--mode=pr|release` በትእዛዝ መስመር ላይ;
+2. የ `OMNIROUTE_GATE_MODE` አካባቢ ተለዋዋጭ (`pr` ወይም `release`);
+3. አውቶማቲክ, ከ GitHub ድርጊቶች ክስተት: ጭንቅላቱ `release/v*`, `merge_group`, ወይም ወደ `omni-queue/**` → `pr` የማይገፋ `pull_request` ; ሌላ ሁሉ (ግፋ፣ መርሐግብር፣ መላክ፣ መልቀቂያ PR `release/v* → main`፣ ማንኛውም የአካባቢ ሩጫ) → `release`.
 
-`check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) በእያንዳንዱ ሁነታ የሚያሳጣው፦
+በእያንዳንዱ ሁነታ ምን `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) አልተሳካም፦
 
-| ሁነታ       | የሚያሳጣው                                                                                                                                                                                                                                                                                                    | የቀጥታ እውነታዎችን ይፈልጋል |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `release` | እያንዳንዱን ምርመራ፣ ከዛፉ ከተሰበሰቡት እውነታዎች ጋር ጥብቅ እኩልነትን ይፈትሻል (ጌቱ ሁልጊዜ ያለው ባህሪ)፦ ያልታደሰ ቆጠራ፣ ስሪት፣ የሽፋን ዝቅተኛ ደረጃ ወይም የSVG ቁጥር STRICT ልዩነት ነው።                                                                                                                                                                        | አዎ                 |
-| `pr`      | ለውጡ ያደረገውን ብቻ፣ ከPR መነሻ ጋር በተመሳሳይ የይገባኛል መረጃ አውጪዎች በማነጻጸር፦ (1) ለዚያ ምርመራ እና ፋይል በመነሻው ያልነበረ የሚተዳደር እሴት ("PR edited a managed number — restore the line to the base text")፤ (2) መነሻው የያዘው እና head ያጣው አስፈላጊ ይገባኛል። እውነታዎችን የማይፈልጉ የይዘት ወጥነት ምርመራዎች እንደ release ሁነታ ይሠራሉ፤ release-ብቻ የሆኑ ምርመራዎች ተዘርዝረው ይዘለላሉ። | አይ                 |
+| ሁነታ       | አልተሳካም።                                                                                                                                                                                                                                                                              | የቀጥታ እውነታዎችን ይፈልጋል |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `release` | እያንዳንዱ ቼክ፣ ከዛፉ ላይ ከተሰበሰቡት እውነታዎች ጋር ጥብቅ እኩልነት (የበሩ ሁል ጊዜ የነበረው ባህሪ)፡ የቆየ ቆጠራ፣ ስሪት፣ የሽፋን ወለል ወይም SVG ቁጥር የ STRICT ተንሸራታች ነው።                                                                                                                                                          | አዎ                 |
+| `pr`      | ለውጡ ያደረገው ብቻ፣ PR መሠረት ከተመሳሳዩ የይገባኛል ጥያቄ አውጪዎች ጋር የሚለያይ፡ (1) ለዚያ ቼክ እና ፋይል መሠረት ላይ ያልነበረ የሚተዳደር እሴት ("PR የሚተዳደር ቁጥርን አስተካክሏል — መስመሩን ወደ መሠረቱ ጽሑፍ ይመልሳል"); (፪) አስፈላጊው የይገባኛል ጥያቄ መሠረቱ ተሸክሞ ጭንቅላቱ ጠፋ። ምንም እውነታ የማያስፈልጋቸው የይዘት ተለዋዋጮች እንደ ልቀት ሁነታ ይሰራሉ። የመልቀቂያ-ብቻ ቼኮች ተዘርዝረዋል እና ተዘልለዋል። | አይ                 |
 
-የወኪል-መመሪያ ፋይሎቹ ምንም የተነጠረ ቆጠራ አይይዙም፦ `AGENTS.md`፣ `llm.txt` (እና የ`docs/i18n/*/llm.txt` ቅጂዎቹ)፣ የbs `AGENTS.md` fork፣ `open-sse/services/AGENTS.md`፣ `src/shared/constants/agentSkills.ts`፣ `skills/README.md` እና እያንዳንዱ `skills/*/SKILL.md` ወደ ምንጩ (ለምሳሌ `ROUTING_STRATEGY_VALUES` በ`src/shared/constants/routingStrategies.ts`) እና ወደ `npm run facts` ያመለክታሉ። ስለዚህ "የተነጠሩ ቆጠራዎች የሉም (የወኪል-መመሪያ ፋይል …)" የሚለው ወጥነት ምርመራ በሁለቱም ሁነታዎች እዚያ ቆጠራን (አቅራቢዎች፣ migrations፣ MCP መሣሪያዎች እና scopes፣ routing strategies፣ scoring factors፣ mode packs) ያሳጣል፤ ስለዚህ የrelease እድሳቱ የመመሪያ ፋይልን እንደገና መጻፍ አያስፈልገውም።
+ወኪሉ-መመሪያው ፋይሎች ተሸክመዋል** አይ** የተገኘው ቆጠራ፡- `AGENTS.md`፣ `llm.txt` (እና `docs/i18n/*/llm.txt` ቅጂዎቹ)፣ BS `AGENTS.md` ሹካ፣ `open-sse/services/AGENTS.md`፣ `src/shared/constants/agentSkills.ts`፣ `skills/README.md` እና እያንዳንዱ `skills/*/SKILL.md` ወደ ምንጩ ያመለክታሉ (ለምሳሌ `ROUTING_STRATEGY_VALUES` በ `src/shared/constants/routingStrategies.ts`) እና በምትኩ `npm run facts` ። የማይለዋወጥ "ምንም የተገኘ ቆጠራዎች (የወኪል-መመሪያ ፋይል ...)" እዛ ቆጠራ አልተሳካም (አቅራቢዎች፣ ፍልሰቶች፣ MCP መሳሪያዎች እና ወሰኖች፣ የማዞሪያ ስልቶች፣ የውጤት ማስመዝገቢያ ሁኔታዎች፣ ሁነታ ጥቅሎች)፣ ስለዚህ የመልቀቂያ እድሳት በጭራሽ የማስተማሪያ ፋይል መፃፍ የለበትም።
 
-በ`pr` ሁነታ የጽሑፍ አዘጋጅ ቅርንጫፎች የሚተዳደሩ እሴቶችን ሊያርሙ ይችላሉ፦ `chore/derived-*` (የሌሊት እድሳት PR)፣ `release/v*`፣ እና የትርጉም ዙሮች `docs/i18n-*` እና `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`)። የqueue ቡድኖች (`merge_group`፣ Mergify drafts፣ `omni-queue/**`) እንደገና አይገመገሙም፦ ጌቱ አንድ በአንድ የገመገማቸውን PR-ዎች ያጠቃልላሉ።
+በ `pr` ሁነታ የጸሐፊው ቅርንጫፎች የሚተዳደሩ እሴቶችን ሊያርትዑ ይችላሉ `chore/derived-*` (በሌሊት የሚታደሰው PR)፣ `release/v*` እና የትርጉም ሞገዶች `docs/i18n-*` እና `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`)። ወረፋ ባች (`merge_group`፣ Mergify ረቂቆች፣ `omni-queue/**`) እንደገና አይፈረድባቸውም PRs አንድ በአንድ የተፈረደበትን ደጃፍ ያጠቃልላሉ።
 
-የመውጫ ኮዶች፦ `0` ንጹሕ · `1` STRICT ልዩነት (ወይም ከ`--strict` ጋር soft drift) ወይም የሚተዳደር እሴት ጥሰት · `2` የመሠረተ ልማት ችግር — የኮድ እውነታዎቹ ሊሰበሰቡ አልቻሉም (tsx probe አልተሳካም ወይም ጊዜው አልፎበታል፤ የጊዜ ገደቡ `OMNIROUTE_FACTS_TIMEOUT_MS` ሲሆን ነባሪው 600000 ms ነው) ወይም በCI ውስጥ የPR diff መነሻው ሊወሰን አልቻለም። የመውጫ ኮድ 2 በፍጹም የሰነድ ልዩነት አይደለም፦ ስራውን እንደገና ያስኪዱ ወይም አካባቢውን ያስተካክሉ።
+የመውጫ ኮዶች `0` ንፁህ · `1` STRICT ተንሸራታች (ወይም ለስላሳ መንሸራተት በ `--strict`) ወይም የሚተዳደር እሴት ጥሰት · `2` መሠረተ ልማት — የኮድ እውነታዎች ሊሰበሰቡ አልቻሉም (የ tsx ምርመራው አልተሳካም ወይም ጊዜው አልፎበታል፤ ጊዜው ያለፈበት `OMNIROUTE_FACTS_TIMEOUT_MS` ነው፣ ነባሪ 600000 ms) ወይም፣ በ CI ውስጥ፣ መሠረቱ PR ሊፈታ አልቻለም። 2 መውጣት በጭራሽ የሰነድ ልዩነት አይደለም፡ ስራውን እንደገና ያስኬዱ ወይም አካባቢውን ያስተካክሉ።
 
-እያንዳንዱ ሁነታ የሚሠራበት፦
+እያንዳንዱ ሁነታ የሚሰራበት:
 
-| የት                                                                                     | ሁኔታ                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| የFeature PR — `ci.yml` ስራ `docs-sync-strict`፣ `quality.yml` ደረጃ "የDocs ትክክለኛነት"        | `pr` (ራስ-ሰር)፤ ስራው baseን እንደ `BASE_SHA` ያስተላልፋል እና `fetch-depth: 2` በመጠቀም checkout ያደርጋል                                                                                          |
-| `merge_group`፣ `omni-queue/**` እጩዎች፣ የmerge train ሙሉ የgate ዝርዝር                        | `pr`                                                                                                                                                                             |
-| የRelease PR (`release/v* → main`)፣ pushes፣ የታቀዱ እና በእጅ የሚካሄዱ runs                      | `release`                                                                                                                                                                        |
-| Release-Green (`scripts/quality/validate-release-green.mjs`)                           | HARD ንጥሎች በ `OMNIROUTE_GATE_MODE=pr` ("base ስህተት አስከትሏል?") ይሰራሉ፤ የDRIFT ንጥሉ `derived-refresh` `npm run release:refresh-derived -- --check` ያስኬዳል (ጥብቅ እይታ፣ በፍጹም base-red አይከፍትም) |
-| Release (`/generate-release` ደረጃዎች 0a እና 1፤ የskill ሽቦ አያያዝ የተለየ በባለቤት የጸደቀ ለውጥ ነው)     | `npm run release:refresh-derived` የተመኩ ፋይሎችን ይጽፋል፤ ከዚያ የrelease PR የራሱ checks በ `release` ሁኔታ ይሰራሉ                                                                               |
-| `nightly-derived-refresh.yml` (በየቀኑ፣ ከፍተኛው `release/vX.Y.Z`፣ በrelease-freeze ጊዜ ይዘለላል) | `npm run release:refresh-derived -- --profile=nightly`፤ diff ካለ ከ `chore/derived-refresh` የተከፈተ ONE PR ብቻ ያቆያል፤ በፍጹም merge አያደርግም                                                |
+| የት                                                                                | ሁነታ                                                                                                                                                                      |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ባህሪ PR — `ci.yml` ሥራ `docs-sync-strict`, `quality.yml` ደረጃ "የሰነዶች ትክክለኛነት"        | `pr` (ራስ-ሰር); ስራው መሰረቱን እንደ `BASE_SHA` ያልፋል እና በ `fetch-depth: 2` ይፈትሻል                                                                                                  |
+| `merge_group`, `omni-queue/**` እጩዎች፣ የውህደት ባቡር ሙሉ በር ዝርዝር                         | `pr`                                                                                                                                                                     |
+| ልቀቅ PR (`release/v* → main`)፣ መግፋት፣ መርሐግብር የተያዘለት እና በእጅ የሚሰራ                     | `release`                                                                                                                                                                |
+| መልቀቅ-አረንጓዴ (`scripts/quality/validate-release-green.mjs`)                         | HARD እቃዎች በ `OMNIROUTE_GATE_MODE=pr` ("መሰረቱ ተበላሽቷል?"); የ DRIFT ንጥል ነገር `derived-refresh` `npm run release:refresh-derived -- --check` ይሰራል (ጥብቅ እይታ፣መሠረተ-ቀይ በጭራሽ አይከፍትም) |
+| መልቀቅ (`/generate-release` ደረጃዎች 0a እና 1፣ የክህሎት ሽቦው የተለየ በባለቤት የጸደቀ ለውጥ ነው)        | `npm run release:refresh-derived` የተገኙትን ፋይሎች ይጽፋል; የሚለቀቀው PR የራሱ ቼኮች ከዚያ በ `release` ሁነታ ያሂዱ                                                                            |
+| `nightly-derived-refresh.yml` (በየቀኑ፣ ከፍተኛ `release/vX.Y.Z`፣ በመለቀቅ-በቀዝቃዛ ስር የተዘለለ) | `npm run release:refresh-derived -- --profile=nightly`; ልዩነት ላይ ONE PR ከ `chore/derived-refresh` ክፍት ያደርገዋል; መቼም አይዋሃድም።                                                 |
 
-ከኋላው ያሉት ትዕዛዞች፦
+ከኋላው ያሉት ትዕዛዞች፡-
 
-- `npm run facts` እያንዳንዱን የተመካ ቁጥር እንደ JSON ያትማል (`scripts/release/facts.mjs`)።
-  `--key=code.mcpTools` አንድ እሴት ያትማል፤ `--snapshot` ከlive tree ፋንታ የተcommit የሆነውን snapshot ያነባል። facts መሰብሰብ ካልተቻለ Exit 2 ይሆናል።
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) የተመኩ ፋይሎችን በአንድ pass፣ በዚህ ቅደም ተከተል እንደገና ያሰላል (`--only=` የደረጃ IDs)፦ `provider-reference`
-  (`docs/reference/PROVIDER_REFERENCE.md`)፣ `facts` (snapshot)፣ `docker-pulls`፣ `numbers`
-  (የcounts gate እንደገና የሚጽፍበት ዕቅድ በdocs ላይ ተፈጻሚ ከሆነ በኋላ ወደ `docs/i18n/` mirrors የሚተላለፍ)፣
-  `readme-diagrams`፣ `skills` (የተፈጠረ `SKILL.md`)፣ `e2e-timings` (treeው `syncE2eTimings` እስኪያካትት ድረስ የሚዘለል)፣ `ui-keys` (`en.json` ያስወገዳቸውን keys የሚያጸዳ እና ከመጨረሻው release ጀምሮ እንደገና የተጻፉ የእንግሊዝኛ እሴቶችን በ `--rewritten-since=<ref>` — ነባሪው `origin/main` — እንደገና ወደ queue የሚያስገባ)፤ እሴቶቹ በአካባቢው ወይም በ `.env` የተዋቀረው backend (`OMNIROUTE_TRANSLATION_*`፣ እነዚህ keys ብቻ ይነበባሉ) ወይም በGoogle engine በተመሳሳይ run ይተረጎማሉ። backend ከሌለ የ `__MISSING__` markers በፍጹም አይጽፍም፦ release profile ይሳካል፣ nightly keysን ይዘላል፣ እና `--allow-untranslated` በዓላማ ይጽፋቸዋል)፣ `llm-mirrors` እና `verify-generated` (ከመጻፍ በኋላ `check:generated-artifacts` እና `check:agent-skills-sync` በrelease ሁኔታ ማለፍ አለባቸው፤ በ `--check` እና `--only` ይህን ካስወገደ ይዘለላሉ፤ አለመሳካት Exit 2 ነው)። የ `changelog` ደረጃ በፈቃድ የሚካተት ነው (`--with-changelog`፣ release profile ብቻ)። `--profile=nightly`
-  የversion claimን በፍጹም አይነካም። በ `-- --check` ምንም ነገር አይጽፍም፤ ማንኛውም ፋይል ሊለወጥ ቢሆን ወይም የሚተዳደር እሴት በእጅ ማርትዕ ቢፈልግ Exit 1 ይወጣል (ሁለቱንም ይዘረዝራል)፤ የinfrastructure አለመሳካት ከሆነ Exit 2 ይወጣል። `--json` ውጤቱን እንደ JSON ያትማል። `docker-pulls` ደረጃ በDocker Hub ላይ የ `diegosouzapw/omniroute` እና `cheaperinference/omniroute` የpull ቆጠራዎችን ይደምራል እና የተቀረጸውን badge ወደ `docs/badges/docker-pulls.json` ይጽፋል። ደረጃው በ `--check` ይዘለላል፤ የDocker Hub request ካልተሳካ refreshው ነባሩ badge file እንዳለ በመጠበቅ ይቀጥላል።
-- `docs/reference/derived-facts.json` የመጨረሻው refresh የተጠቀመባቸው facts snapshot ነው። የሚጽፈው refresh ብቻ ነው። README SVG generators ይህን ያነባሉ፤ በPR ጊዜ የሚሰሩ unit tests የተcommit የሆኑ docs እና generated filesን ከእሱ ጋር ያወዳድራሉ — ከlive code ጋር በፍጹም አይደለም። የsuiteው ብቸኛው live comparison "release refresh closes the cycle" በ
-  `tests/unit/check-docs-counts-sync.test.ts` ውስጥ ነው፦ በlive facts፣ የrefresh rewrite plan በmemory ላይ ከተፈጸመ በኋላ የማያሳውቀው STRICT drift አይኖርም፤ እንደገና ማቀድም ምንም ነገር አይለውጥም።
+- `npm run facts` እያንዳንዱን የተገኘ ቁጥር እንደ JSON (`scripts/release/facts.mjs`) ያትማል። `--key=code.mcpTools` አንድ እሴት ያትማል፣ `--snapshot` ከቀጥታ ዛፍ ይልቅ የተፈጸመውን ቅጽበታዊ ገጽ እይታ ያነባል። እውነታውን መሰብሰብ በማይቻልበት ጊዜ 2 ውጣ።
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) የተገኙትን ፋይሎች በአንድ ማለፊያ እንደገና ያሰላል፣ በዚህ ቅደም ተከተል (የደረጃ መታወቂያዎች ለ `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`)፣ `facts` (ቅጽበተ-ፎቶው)፣ `docker-pulls`፣ `numbers` — የቆጠራው በር እንደገና የመፃፍ እቅድ በሰነዶቹ ላይ ተተግብሯል፣ ከዚያም ወደ `docs/i18n/` መስታወቶቻቸው ተሸክሞ)፣ `readme-diagrams`), `skills` (prunes keys `SKILL.md` ወድቋል `e2e-timings` ፣ `--rewritten-since=<ref>` `ui-keys` `syncE2eTimings` `origin/main` — ድጋሚ ወረፋዎች የእንግሊዘኛ እሴቶች ከመጨረሻው እትም ጀምሮ እንደገና ተፅፈዋል፣ እሴቶቹ የሚተረጎሙት በአከባቢው ወይም በ `.env` (`OMNIROUTE_TRANSLATION_*`፣ `en.json` ቁልፎች ብቻ ነው የሚነበቡት) ወይም በ Google ኢንጂነሩ በጭራሽ አይፃፍም ፣ ያለ ምንም የኋላ መለቀቅ `__MISSING__` ። ቁልፎቹን ይዘለላል፣ እና `--allow-untranslated` ሆን ብሎ ይጽፋቸዋል)፣ `llm-mirrors` እና `verify-generated` (ከተፃፈ በኋላ፣ `check:generated-artifacts` እና `check:agent-skills-sync` በመልቀቂያ ሁነታ ማለፍ አለባቸው፣ `--check` ውስጥ መዝለል እና `--only` ሲወጣ፣ ውድቀት 2 ነው)። የ `changelog` እርምጃ መርጦ መግባት ነው (`--with-changelog`፣ የመልቀቂያ መገለጫ ብቻ)። `--profile=nightly` የስሪት ይገባኛል ጥያቄን በጭራሽ አይነካም። በ `-- --check` ምንም አይጽፍም እና ማንኛውም ፋይል ሲቀየር ወይም የሚተዳደር እሴት በእጅ ማስተካከያ ሲፈልግ (ሁለቱንም መዘርዘር) የመሠረተ ልማት ውድቀት ላይ 2 መውጣት. `--json` ውጤቱን እንደ JSON ያትማል። የ `docker-pulls` እርምጃ የ `diegosouzapw/omniroute` እና `cheaperinference/omniroute` የመሳብ ቆጠራዎችን በ Docker Hub ላይ ያጠቃለለ እና የተቀረፀውን ባጅ ወደ `docs/badges/docker-pulls.json` ይጽፋል። ደረጃው በ `--check` ውስጥ ተዘሏል፣ እና የ Docker Hub ጥያቄ ካልተሳካ ማደስ በማንኛውም ነባር ባጅ ፋይል ይቀጥላል።
+- `docs/reference/derived-facts.json` የመጨረሻው ማደስ ጥቅም ላይ የዋለው የእውነታዎች ቅጽበታዊ ገጽ እይታ ነው። ማደስ ብቻ ነው የሚጽፈው። የ README SVG ጄነሬተሮች ያነቡት እና የPR-time ዩኒት ሙከራዎች የተፈጸሙትን ሰነዶች እና የተፈጠሩ ፋይሎች — ከቀጥታ ኮድ ጋር ያወዳድራሉ። የስብስቡ ነጠላ የቀጥታ ንፅፅር በ `tests/unit/check-docs-counts-sync.test.ts` ውስጥ "የልቀት ማደስ ዑደቱን ይዘጋል" ነው፡ ከቀጥታ እውነታዎች ጋር፣ የማደስ ዳግም መፃፍ እቅድ በማህደረ ትውስታ ውስጥ የተተገበረው ምንም STRICT መንቀጥቀጥ አይተወውም እና እንደገና እቅድ ማውጣት ምንም አይለውጠውም።
 
-በአካባቢዎ ለመድገም (local run በነባሪነት `release` ነው)፦
+በአካባቢው ለመራባት (አካባቢያዊ አሂድ ወደ `release` ነባሪዎች)፡-
 
 ```bash
 npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # feature PR የሚገመገምበት
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # release እንደገና የሚጽፈው
+npm run release:refresh-derived -- --check                       # what the release would rewrite
 ```
 
-ሊፈታ የሚችል base ከሌለ (`BASE_SHA`/`BASE_REF` ከሌለ፣ ወይም በአካባቢው `origin/release/v<version>` ከሌለ) local
-`pr` run ማስጠንቀቂያ ያትማል እና ከመሳካት ይልቅ diffን ይዘላል።
+ሊፈታ የሚችል መሠረት ከሌለ ( `BASE_SHA`/`BASE_REF` የለም፣ ምንም አካባቢያዊ `origin/release/v<version>` የለም) የአካባቢያዊ `pr` ሩጫ ማስጠንቀቂያ ያትማል እና ከመውደቁ ይልቅ ልዩነቱን ይዘላል።
 
-### ስራ፦ `i18n-ui-coverage`
+### ሥራ `i18n-ui-coverage`
 
-| Script                            | Validates                                                                                                                                                               | Blocking             |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `check-ui-keys-coverage` (inline) | የUI i18n ቁልፍ ሽፋን ≥ 65% መሆኑን ያረጋግጣል                                                                                                                                      | አዎ (በሁለቱም ሁነታዎች)     |
-| `check:ui-icu`                    | የእያንዳንዱ UI ካታሎግ መልዕክት በ`IntlMessageFormat` እንደሚኮምፓይል ያረጋግጣል                                                                                                             | አዎ (በሁለቱም ሁነታዎች)     |
-| `check-ui-value-drift` (inline)   | እንደገና የተጻፈ የእንግሊዝኛ **ዋጋ** ያልታደሰ ትርጉም እንዳይተው ያረጋግጣል                                                                                                                      | አዎ (በrelease ሁነታ ብቻ) |
-| `check-new-key-coverage` (inline) | አዲስ የእንግሊዝኛ ቁልፍ በእያንዳንዱ locale እንደተተረጎመ ያረጋግጣል — `__MISSING__:` ማርከር ውድቅ ይደረጋል                                                                                          | አዎ (በrelease ሁነታ ብቻ) |
-| `check-key-completeness` (inline) | እያንዳንዱ UI ካታሎግ (እና `--catalog=cli` ሲጠቀም፣ እያንዳንዱ CLI ካታሎግ) በ`en.json` ያለውን ትክክለኛ የቁልፍ ስብስብ እንደያዘ ያረጋግጣል፤ በ`pr` ሁነታ፣ PR የቀየረው እያንዳንዱ ካታሎግ በmerge base ላይ ካለው ራሱ ጋር ይነጻጸራል | አዎ (በሁለቱም ሁነታዎች)     |
-| `check-translation-ratio`         | በlocale የሚሰራ የትርጉም መጠን (ከእንግሊዝኛ ጋር ተመሳሳይ / placeholder / የጎደለ ከallowlist ውጭ የሆነ ነገር) በ`config/quality/i18n-translation-baseline.json` + slack መጠን መብለጥ እንደሌለበት ያረጋግጣል   | አዎ (በrelease ሁነታ ብቻ) |
+| ስክሪፕት                               | ያረጋግጣል                                                                                                                                            | ማገድ              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `check-ui-keys-coverage` (ውስጥ መስመር) | UI i18n ቁልፍ ሽፋን ≥ 65% ነው                                                                                                                          | አዎ (ሁለቱም ሁነታዎች)  |
+| `check:ui-icu`                      | እያንዳንዱ UI ካታሎግ መልእክት በ `IntlMessageFormat` ያጠናቅራል።                                                                                                | አዎ (ሁለቱም ሁነታዎች)  |
+| `check-ui-value-drift` (ውስጥ መስመር)   | እንደገና የተጻፈ እንግሊዝኛ** ዋጋ** ከኋላው የቆየ ትርጉም አይተውም።                                                                                                     | አዎ (የልቀት ሁነታ ብቻ) |
+| `check-new-key-coverage` (ውስጥ መስመር) | ሀ** አዲስ** የእንግሊዘኛ ቁልፍ በየአካባቢው — ተተርጉሟል የ `__MISSING__:` ማርከር ውድቅ ተደርጓል                                                                            | አዎ (የልቀት ሁነታ ብቻ) |
+| `check-key-completeness` (ውስጥ መስመር) | እያንዳንዱ UI ካታሎግ (እና፣ ከ `--catalog=cli` ጋር፣ እያንዳንዱ CLI ካታሎግ) `en.json` ቁልፍ ስብስብ በትክክል ይይዛል። በ `pr` ሁነታ፣ እያንዳንዱ ካታሎግ PR በውህደት መሰረት በራሱ ላይ ተቀይሯል።     | አዎ (ሁለቱም ሁነታዎች)  |
+| `check-translation-ratio`           | ትክክለኛ የትርጉም ምጥጥን በየአካባቢው (ከእንግሊዝኛ ጋር ተመሳሳይ / ቦታ ያዥ / ከተፈቀደው ዝርዝር ውጭ የጎደሉ ቅጠሎች) `config/quality/i18n-translation-baseline.json` + slack መብለጥ የለበትም | አዎ (የልቀት ሁነታ ብቻ) |
 
-`fetch-depth: 0` ያስፈልገዋል — የvalue-drift gate የ`en.json` ልዩነትን ከmerge base ጋር ያነጻጽራል።
+`fetch-depth: 0` — ያስፈልገዋል የእሴት ተንሳፋፊ በር `en.json` ከውህደቱ መሰረት ይለያል።
 
-**ሁለት ሁነታዎች (ከ2026-11-13 ጀምሮ)።** የfeature PR በ`en.json` (እና
-`bin/cli/locales/en.json`) ላይ ቁልፎችን ይጨምራል ወይም እንደገና ይጽፋል፣ እና
-ሌላ የlocale ፋይል አይነካም፤ `check:pr-derived-paths` (job
-`pr-test-policy`፣ family `config/quality/derived-paths/translation.json`) ይህን የሚያደርግ
-feature PR ውድቅ ያደርጋል። ሌሎቹ locale ፋይሎች በእያንዳንዱ release አንድ ጊዜ
-`release:refresh-derived` በመጠቀም ይጠናቀቃሉ፤ ይህም
-በ`scripts/i18n/sync-ui-keys.mjs` ውስጥ `syncUiKeys()` ይጠራል (የጎዱ ቁልፎችን ይጨምራል፣
-የተወገዱትን ይሰርዛል፣ እንደገና የተጻፈ እንግሊዝኛ ትርጉሞችን በ`rewrittenSinceRef` ያመላክታል፣ ይተረጉማል)፣ ወይም በትርጉም ዙር ይከናወናሉ። ጌቶቹ ሁነታውን ከ`scripts/check/lib/gateMode.mjs` ያነባሉ፦ በ`pr` ሁነታ (feature PRs፣
-`merge_group`፣ `omni-queue/**`) ከላይ የተጠቀሱት የrelease-mode ጌቶች `SKIP reason=pr-mode` ያትማሉ እና በ0 ይወጣሉ፤ በ`release` ሁነታ (release PR፣ ወደ `main` የሚደረጉ pushes፣ `workflow_dispatch`፣ የአካባቢ ሩጫዎች) እንደቀድሞው ጥብቅ ይሆናሉ፣ እና በrelease PR ላይ ልዩነትን የሚመለከቱት `BASE_REF=origin/main` ያገኛሉ፤ ስለዚህ ዑደቱ የጨመረውን ወይም እንደገና የጻፈውን እያንዳንዱን ቁልፍ ይመዝናሉ። የfeature-PR ውጤትን በአካባቢዎ በ`--mode=pr` ይመልከቱ።
+**ሁለት ሁነታዎች (ከ2026-11-13 ጀምሮ)።** አንድ ባህሪ PR በ `en.json` (እና `bin/cli/locales/en.json`) ውስጥ ቁልፎችን ይጨምራል ወይም እንደገና ይጽፋል እና ሌላ አካባቢ አይነካም; `check:pr-derived-paths` (ስራ `pr-test-policy`፣ ቤተሰብ `config/quality/derived-paths/translation.json`) የሚያደርገውን ባህሪ PR ወድቋል። ሌሎቹ አከባቢዎች የሚጠናቀቁት በ `release:refresh-derived` አንድ ጊዜ ነው፣ እሱም `syncUiKeys()` በ `scripts/i18n/sync-ui-keys.mjs` (የጎደሉትን ቁልፎች ጨምር፣የተጣሉትን መከርከም፣ እንደገና የተፃፈ እንግሊዝኛን በ `rewrittenSinceRef`፣ መተርጎም) ወይም በትርጉም ማዕበል። በሮቹ ሁነታውን ከ `scripts/check/lib/gateMode.mjs` ያነባሉ: በ `pr` ሁነታ (ባህሪ PRs, `merge_group`, `omni-queue/**`) የመልቀቂያ ሁነታ በሮች ከ `SKIP reason=pr-mode` በላይ ያትሙ እና 0 ይውጡ; በ `release` ሁነታ (የሚለቀቀው PR፣ ወደ `main` ይገፋፋል፣ `workflow_dispatch`፣ የአካባቢ ሩጫዎች) ልክ እንደበፊቱ ጥብቅ ናቸው፣ እና በተለቀቀው PR ላይ ልዩ እውቀት ያላቸው `BASE_REF=origin/main` ያገኛሉ፣ ስለዚህ ዑደቱ የተጨመረው ወይም የሚፃፍበትን እያንዳንዱን ቁልፍ ይፈርዳሉ። የባህሪ-PR ብይን ከአካባቢው `--mode=pr` ጋር አስቀድመው ይመልከቱ።
 
-በ`pr` ሁነታ አሁንም locale ካታሎጎችን የሚቀይር PR (የትርጉም ዙር፣ release refresh፣ የትርጉም-ብቻ ማስተካከያ) አይዘለልም፦ `check-key-completeness` የቀየረውን እያንዳንዱን ካታሎግ በmerge base ላይ ካለው ተመሳሳይ ካታሎግ ጋር (`scripts/i18n/lib/touched-catalogs.mjs`) ይመዝናል፤ ካታሎጉ ያጣው ቁልፍ፣ `en.json` የሌለው ቁልፍ፣ እውነተኛ ትርጉም ወደ `__MISSING__:` ማርከር ወይም ወደ እንግሊዝኛው ጽሑፍ መቀየር፣ ወይም PR ያልነካው የእንግሊዝኛ ሕብረቁምፊ ያለውን placeholder/tag ከእንግሊዝኛው ጽሑፍ ጋር እንደገና የማያስማማ ዋጋ ካለ ውድቅ ያደርጋል። በPR አዲስ የሆነ ካታሎግ ሙሉውን የ`en.json` የቁልፍ ስብስብ መያዝ አለበት። ይህም PR ለሚነካቸው ካታሎጎች ratio እና CLI-parity ጌቶች የሚመለከቱትን ሁሉ ይሸፍናል።
+አሁንም የአካባቢ ካታሎጎችን በ `pr` ሁነታ የሚቀይር PR (የትርጉም ሞገድ፣ የተለቀቀው እድሳት፣ የትርጉም-ብቻ ማስተካከያ) አልተዘለለም `check-key-completeness` እያንዳንዱን ካታሎግ የለወጠው በተመሳሳይ ካታሎግ በውህደቱ መሰረት (`scripts/i18n/lib/touched-catalogs.mjs`) ላይ ይፈርዳል እና ካታሎጉ በጠፋ ቁልፍ ላይ አልተሳካም፣ የ `en.json` ቁልፍ ይጎድላል፣ እውነተኛ ትርጉም ወደ እንግሊዝኛ ጽሁፍ የማይለውጠው ወይም ወደ `__MISSING__:` የማይለውጠው። placeholders/tags የእንግሊዝኛ ሕብረቁምፊ PR አልነካም። በ PR ውስጥ አዲስ ካታሎግ ሙሉውን `en.json` ቁልፍ ስብስብ መያዝ አለበት። ያ ለካታሎጎች PR የሚነካውን ጥምርታ እና የCLI-ተመጣጣኝ በሮች ምን እንደሚያዩ ይሸፍናል።
 
-የlocale-parity የክፍል ሙከራዎች (`cli-i18n-catalog`፣ `i18n-pt-br`፣ `i18n-vi-completeness`፣
-`i18n-placeholder-parity`) በ`tests/_helpers/localeParityMode.ts` በኩል ተመሳሳይ ሁነታዎችን ይከተላሉ፦
-በ`pr` ሁነታ የቁልፍ-parity ማረጋገጫዎችን ይዘላሉ፣ እና ከmerge base ጀምሮ እንግሊዝኛቸው ለተቀየረ ቁልፎች placeholder parity እንዲረጋገጥ ለrelease refresh ይተዋሉ (የunit-test job ጥልቀት የሌለው checkout ማንበብ ካልቻለ እያንዳንዱ ቁልፍ)። ይህ helper ብቻ በሁነታ ላይ የተመሠረተ የመዝለል ፈቃድ ያለው ነው፦ `check:test-masking` `.skip(` እና `{ skip: true }` ይቆጥራል፣ ነገር ግን የሚመልሰውን የተሰላ `{ skip: "<reason>" }` አይቆጥርም፤ ስለዚህ `tests/unit/locale-parity-mode.test.ts` ይህን ለመጠቀም የተፈቀዱ ሙከራዎችን ዝርዝር ያስቀምጣል — አንድ አዲስ ሙከራ መጨመር በዝርዝሩ ላይ የሚደረግ በግምገማ የሚያልፍ ማስተካከያ ነው።
+የአካባቢ-ተመጣጣኝ አሃድ ሙከራዎች (`cli-i18n-catalog`፣ `i18n-pt-br`፣ `i18n-vi-completeness`፣ `i18n-placeholder-parity`) በ `tests/_helpers/localeParityMode.ts` በኩል ተመሳሳይ ሁነታዎችን ይከተላሉ፡ በ `pr` ሁነታ የቁልፍ-ተመጣጣኝ ማረጋገጫዎችን ይዝለሉ እና ለመልቀቅ ይተዋሉ ከውህደት ጀምሮ እንግሊዘኛ የተቀየረባቸውን ቁልፎች እኩልነት ያድሳሉ (የክፍል ሙከራ ስራ ጥልቀት የሌለው ቼክ ማንበብ በማይችልበት ጊዜ እያንዳንዱ ቁልፍ)። ያ ረዳት ነው።** ብቻ** ማዕቀብ ያለበት ሁኔታዊ መዝለል `check:test-masking` `.skip(` እና `{ skip: true }` ይቆጥራል ነገር ግን የተሰላ `{ skip: "<reason>" }` አይመለስም ስለዚህ `tests/unit/locale-parity-mode.test.ts` እንዲጠቀምበት የተፈቀደላቸውን የፈተናዎች ዝርዝር ፒን ያደርጋል — አንዱን ማከል በዚያ ዝርዝር ላይ የተገመገመ አርትዖት ነው።
 
-#### `check-ui-value-drift` — ያልታደሰ ትርጉም ጌት
+#### `check-ui-value-drift` — የቆየ-የትርጉም በር
 
-ሌሎቹ ጌቶች በመዋቅራዊ መንገድ ሊያዩት የማይችሉትን አንድ የi18n መመለስ ስህተት ይይዛል፦ የእንግሊዝኛ ዋጋ እንደገና ሲጻፍ ከ_ቀድሞው_ እንግሊዝኛ የተመነጩ ትርጉሞች ኋላ ይቀራሉ፤ በዚህም እንግሊዝኛ ያልሆኑ ተጠቃሚዎች በእርግጠኝነት የተጻፈ ነገር ግን አሁን የተሳሳተ ጽሑፍ ማንበባቸውን ይቀጥላሉ።
+አንዱን i18n regression ይይዛል ሌላኛው በመዋቅራዊ መልኩ በሮች ማየት አይችሉም፡ የእንግሊዘኛ እሴት እንደገና ይፃፋል እና ከ _ቀዳሚ_ እንግሊዘኛ የተገኙት ትርጉሞች ወደ ኋላ ይቆያሉ፣ ስለዚህ እንግሊዛዊ ያልሆኑ ተጠቃሚዎች በልበ ሙሉነት-ቃል ያለው አሁን የተሳሳተ ቅጂ ያነባሉ።
 
-ይህ በእውነት ወደ ስራ ገብቷል። `oauthModal.googleOAuthWarning` የAntigravity
-login helper ሲጨመር (#5203) እንደገና ተጽፏል፤ **ከ43 የlocale ፋይሎች 39** ኦፕሬተሮችን "ሙሉውን URL ቀድተው ከታች ይለጥፉ" የሚል ጽሑፍ ማሳየታቸውን ቀጠሉ — ለዚያ provider ሊጠናቀቅ የማይችል ፍሰት። ይህ እስከ #8463 ድረስ ሳይታወቅ ቆይቷል፤ ምክንያቶቹም፦
+ይህ በእውነቱ ተልኳል። `oauthModal.googleOAuthWarning` እንደገና የተጻፈው Antigravity መግቢያ ረዳት ሲያርፍ (#5203);** 39 ከ 43 አከባቢዎች** ለኦፕሬተሮች "ሙሉውን URL ገልብጠው ከዚህ በታች ለጥፍ" የሚል ጽሁፍ ደጋግሞ ለአገልግሎት አቅራቢው ማጠናቀቅ የማይችል — ። እስከ #8463 ድረስ ሳይስተዋል ቀርቷል ምክንያቱም፡-
 
-- `sync-ui-keys` የሚጨምረው የሌሉ ቁልፎችን **ብቻ** ነው፣ ያልታደሱትን በፍጹም አይተካም፤
-- `check-ui-keys-coverage` የቁልፍ _መኖርን_ ይቆጥራል፣ ስለዚህ ያልታደሰ ትርጉም እንደተሸፈነ ይቆጠራል፤
-- `check-translation-drift` የ`docs/i18n/<locale>/**.md` የሰነድ መስታወቶችን ይከታተላል —
-  `src/i18n/messages/*.json` በፍጹም አያነብም። በjob `docs-sync-strict` ውስጥ ይሰራል፦ በPR ላይ ምክረ-ሀሳብ ብቻ፣ በpush እና nightly ላይ ጥብቅ ነው፤ የትርጉም ዙሩ መስታወቶቹን ያድሳል፣ feature PR ግን አይደለም።
+- `sync-ui-keys` ያሉትን ቁልፎች ብቻ ነው የሚሞላው።** የለም** ፣ በጭራሽ ያልሆኑት።** የቆየ** ;
+- `check-ui-keys-coverage` ቁልፍ _presence_ ይቆጥራል፣ ስለዚህ የቆየ ትርጉም እንደተሸፈነ ይቆጠራል።
+- `check-translation-drift` የ `docs/i18n/<locale>/**.md` ሰነዶችን መስተዋቶች ይከታተላል — በጭራሽ `src/i18n/messages/*.json` አያነብም። በስራው ውስጥ ይሰራል `docs-sync-strict`: ምክር በ PRs ላይ, በመግፋት እና በምሽት ላይ ጥብቅ; የትርጉም ሞገድ መስተዋቶቹን ያድሳል, ባህሪው አይደለም PR.
 
-**የልዩነት ማወቂያ ነው፣ በመነሻ መሠረት የተደገፈ አይደለም።** በ merge base ላይ ያለውን `en.json` ከሥራ ዛፉ ጋር ያወዳድራል፤ የእንግሊዝኛ እሴቱ ለተለወጠ እያንዳንዱ ቁልፍ፣ አሁንም ያልተነካ ትርጉም የያዘ ማንኛውም አካባቢ ጊዜው ያለፈበት ነው። ይህ ሆን ተብሎ **ከዚህ በፊት የነበረን ዕዳ ያቆያል** — አንድ የቆየ ትርጉም ከየትኛው የቀድሞ እንግሊዝኛ ጽሑፍ እንደመጣ ልዩነት ብቻ ሊያሳይ አይችልም፤ ስለዚህ መቆጣጠሪያው የሚፈርደው አሁን ለውጡ በነካቸው ነገሮች ላይ ብቻ ነው። አማራጩ (በእያንዳንዱ ቁልፍ የሚደረግ የሃሽ መነሻ መዝገብ) ወደ 600 KB የሚጠጋ የሚመነጭ ፋይል ያስከትላል፤ ይህም ከአሁኑ ትልቁ መነሻ መዝገብ 3 እጥፍ ሲሆን በእያንዳንዱ i18n PR ላይ ለውጥ ያመጣል።
+**ልዩነትን የሚያውቅ፣በመነሻ መስመር የተደገፈ አይደለም።** በማዋሃድ ላይ ያለውን `en.json` ከሚሠራው ዛፍ ጋር ያወዳድራል; የእንግሊዘኛ እሴቱ ለተቀየረ ለእያንዳንዱ ቁልፍ፣ ያልተነካ ትርጉም የያዘ ማንኛውም አካባቢ የቆየ ነው። ይህ ሆን ተብሎ** ቀድሞ የነበረውን ዕዳ ያቆማል** — a diff ከየትኛው አሮጌ እንግሊዘኛ የረዥም ጊዜ ትርጉም እንደመጣ ሊገልጽ አይችልም፣ስለዚህ በሩ የሚዳኘው የአሁኑ ለውጥ የሚነካውን ብቻ ነው። አማራጩ (በየቁልፍ ሀሽ መነሻ መስመር) ~ 600 KB የመነጨ ፋይል፣ 3 × ትልቁ ነባር መነሻ መስመር በእያንዳንዱ i18n PR ያስከፍላል።
 
-ይህን ለማሟላት ሁለት መንገዶች አሉ፦
+እሱን ለማርካት ሁለት መንገዶች:
 
-1. የተነኩትን ትርጉሞች ያዘምኑ፣ ወይም
-2. ወደ `__MISSING__:<new english>` ያዘጋጇቸው — ከዚያ runtime የተስተካከለውን እንግሊዝኛ ያቀርባል
-   (`src/i18n/request.ts::deepMergeFallback`, #7258) እና ቁልፉ ለትርጉም ይመዘገባል።
+1. የተጎዱትን ትርጉሞች ማዘመን ወይም
+2. የሩጫ ሰዓቱን ወደ `__MISSING__:<new english>` — አስቀምጣቸው ከዚያም የተስተካከለውን እንግሊዝኛ (`src/i18n/request.ts::deepMergeFallback`፣ #7258) እና ለትርጉም ቁልፍ ወረፋዎችን ያገለግላል።
 
-የሕብረቁምፊው **ትርጉም** ከተቀየረ፣ **ቁልፉን እንደገና መሰየም** ይመረጣል፦ አዲስ ቁልፍ ጊዜው ያለፈበትን ትርጉም መውረስ አይችልም። #8463 የተጠቀመው ንድፍ ይህ ነው።
+ሕብረቁምፊው ከሆነ** ትርጉም** ተለውጧል, ይመርጣሉ** ቁልፉን እንደገና መሰየም** አዲስ ቁልፍ የቆየ ትርጉም ሊወርስ አይችልም። ያ ጥቅም ላይ የዋለው #8463 ንድፍ ነው።
 
 ```bash
-npm run i18n:check-value-drift          # ጥብቅ (CI የሚያስኬደው)
-npm run i18n:check-value-drift:warn     # ሪፖርት ብቻ
+npm run i18n:check-value-drift          # strict (what CI runs)
+npm run i18n:check-value-drift:warn     # report only
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-መነሻ ካታሎጉ ሊነበብ በማይችልበት ጊዜ (የመነሻ ref የሌለው shallow clone) `SKIP reason=base-unresolved` በማለት ከ0 ይወጣል፤ ይህም `check-openapi-breaking` እንደሚያደርገው ተመሳሳይ ነው። የrelease ሁነታ ብቻ፦ አንድ feature PR የእንግሊዝኛውን ጽሑፍ እንደገና ይጽፋል እና እዚያው ያቆማል፤ የrelease ማደስ ግን ወደኋላ የተዉትን ትርጉሞች ምልክት ያደርጋል
-(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, ተመሳሳዩ `findStaleTranslations`)።
+የመሠረት ካታሎግ ሊነበብ በማይችልበት ጊዜ በ `SKIP reason=base-unresolved` 0 ይወጣል (ጥልቀት የሌለው ክሎሎን ያለ ቤዝ ሪፍ)፣ `check-openapi-breaking` በማንፀባረቅ። የመልቀቂያ ሁነታ ብቻ፡ አንድ ባህሪ PR እንግሊዘኛውን እንደገና ይጽፋል እና እዚያ ይቆማል; የተለቀቀው እድሳት የተዋቸውን ትርጉሞች ምልክት ያደርጋል (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`፣ ተመሳሳይ `findStaleTranslations`)።
 
-### ሥራ፦ `i18n`
+### ሥራ `i18n`
 
-ሙሉ የi18n ማረጋገጫ ማትሪክስ (ለእያንዳንዱ locale አንድ ሥራ)። ሙሉው ሥራ የሚመክር ብቻ ነው።
+ሙሉ i18n የማረጋገጫ ማትሪክስ (በአካባቢው አንድ ሥራ)። ሥራው ሁሉ ምክር ነው።
 
-| ስክሪፕት                           | የሚያረጋግጠው                  | ማገድ                                              |
-| ------------------------------- | ------------------------- | ------------------------------------------------ |
-| `validate_translation.py quick` | በእያንዳንዱ locale የትርጉም ሙሉነት | **የሚመከር** (`continue-on-error: true` በመላው ሥራ ላይ) |
+| ስክሪፕት                           | ያረጋግጣል              | ማገድ                                           |
+| ------------------------------- | ------------------- | --------------------------------------------- |
+| `validate_translation.py quick` | የትርጉም ምሉዕነት በየአካባቢው | **ምክር** (`continue-on-error: true` በሙሉ ሥራ ላይ) |
 
-### ሥራ፦ `pr-test-policy`
+### ሥራ `pr-test-policy`
 
-በpull request ላይ ብቻ ይሰራል።
+በመጎተት ጥያቄዎች ላይ ብቻ ይሰራል።
 
-| ስክሪፕት                  | የሚያረጋግጠው                                                                                                            | ማገድ |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- | --- |
-| `check:pr-test-policy` | በ `src/`, `open-sse/`, `electron/` ወይም `bin/` ውስጥ የproduction ኮድ የሚቀይሩ PRs ሙከራዎችን ማካተት ወይም ማዘመን አለባቸው (ጠንካራ ደንብ #8) | አዎ  |
-| `check:test-masking`   | የተቀየሩ የሙከራ ፋይሎች አጠቃላይ የassert ብዛትን እንደማይቀንሱ ወይም `assert.ok(true)` የሚሉ ተጨባጭ ያልሆኑ ማረጋገጫዎችን እንደማይጨምሩ                   | አዎ  |
-| `check:pr-evidence`    | የPR ጽሑፍ ለለውጡ የሙከራ/VPS ማስረጃ እንደሚጠቅስ (ጠንካራ ደንብ #18ን የሚያስፈጽም ሲሆን የPR ጽሑፍን በመፈለግ ስለሚሰራ ተሰባሪ ነው፣ Backlogን ይመልከቱ)         | አዎ  |
+| ስክሪፕት                  | ያረጋግጣል                                                                                                       | ማገድ |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | --- |
+| `check:pr-test-policy` | PRs በ `src/`፣ `open-sse/`፣ `electron/` ወይም `bin/` ውስጥ የምርት ኮድ የሚቀይር ሙከራዎችን ማካተት ወይም ማዘመን አለበት (Hard Rule #8) | አዎ  |
+| `check:test-masking`   | የተቀየሩ የፍተሻ ፋይሎች የተጣራ ቁጥርን አይቀንሱም ወይም `assert.ok(true)` tautologiesን አይጨምሩም።                                  | አዎ  |
+| `check:pr-evidence`    | PR አካል ለለውጡ test/VPS ማስረጃን ጠቅሷል (mechanizes Hard Rule #18 by grepping PR prose — fragile, Backlogን ይመልከቱ)    | አዎ  |
 
-### ሥራ፦ `test-vitest`
+### ሥራ `test-vitest`
 
-ከ `build` በኋላ ይሰራል። ካልተሳካ ውህደትን ያግዳል።
+`build` በኋላ ይሰራል። እገዳዎች ውድቀት ላይ ይቀላቀላሉ.
 
-| የሙከራ ስብስብ        | የሚያረጋግጠው                                                 | ማገድ                                                                                       |
-| ---------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP server (110 tools)፣ autoCombo፣ cache — vitest runner | አዎ                                                                                        |
-| `test:vitest:ui` | የUI component ሙከራዎች — vitest runner                      | **የሚያግድ** — ከዚህ በፊት የነበሩ ውድቀቶች በ `vitest.config.ts` ውስጥ በግልጽ ተገልለዋል፤ አዲስ ውድቀቶች ሥራውን ያሳጥራሉ |
+| ስዊት              | ያረጋግጣል                                               | ማገድ                                                                              |
+| ---------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP አገልጋይ (110 መሳሪያዎች) ፣ autoCombo፣ መሸጎጫ — vitest ሯጭ | አዎ                                                                               |
+| `test:vitest:ui` | UI ክፍል — vitest ሯጭ ይሞክራል።                            | **ማገድ** — ቅድመ-ነባር ውድቀቶች በ `vitest.config.ts` ውስጥ በግልጽ አይካተቱም; አዲስ ውድቀቶች ሥራውን ያጣሉ |
 
-### ሥራ፦ `test-doc-pinned`
+### ሥራ `test-doc-pinned`
 
-ሰነዶችን ወይም message catalogዎችን የሚቀይር ኮድ ሳይኖረው በpull request ላይ ይሰራል
-(`code != 'true'` እና `docs == 'true'` ወይም `i18n == 'true'`)። ካልተሳካ ውህደትን ያግዳል
-(የመግቢያ ሁኔታ `pr-without-code` ሲሆን ይህም የሥራውን `if` ያንጸባርቃል)።
+ሰነዶችን ወይም የመልእክት ካታሎጎችን (`code != 'true'` እና `docs == 'true'` ወይም `i18n == 'true'`) የሚቀይር ኮድ ሳይኖር በጉተታ ጥያቄ ላይ ይሰራል። እገዳዎች በውድቀት ላይ ይዋሃዳሉ (የመግቢያ ሁኔታ `pr-without-code`, የሥራውን `if` የሚያንፀባርቅ).
 
-እንዲህ ያለ PR የunit፣ Vitest እና integration ሥራዎችን ይዘላል፤ ነገር ግን አንዳንድ ሙከራዎች ሰነድ ወይም catalog እንደ ፋይል ያነባሉ
-(`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
-`src/i18n/messages/en.json`)። እስከ 2026-11-28 ድረስ የሚሰሩት በomni-queue batch ውስጥ ብቻ ነበር፤ በዚያ ጊዜ አንድ docs PR አንዱን ካበላሸ መላውን batch ቀይ ያደርገው ነበር።
+እንዲህ ዓይነቱ PR ክፍሉን, Vitest እና የመዋሃድ ስራዎችን ይዘለላል, ነገር ግን አንዳንድ ሙከራዎች ሰነድ ወይም ካታሎግ እንደ ፋይል (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`, `src/i18n/messages/en.json`) ያነባሉ. እ.ኤ.አ. እስከ 2026-11-28 ድረስ የሚሮጡት በኦምኒ ወረፋ ባች ውስጥ ብቻ ሲሆን አንዱን የሰበረ ሰነድ PR ሙሉውን ስብስብ ወደ ቀይ ቀይሯል።
 
-| ስክሪፕት                                         | የሚያደርገው                                                                                                                          |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/quality/select-doc-pinned-tests.mjs` | የተከታተሉ የሙከራ ፋይሎችን ይዘረዝራል፤ እነዚህም የተቀየረ ሰነድ ወይም catalog፣ ወይም ያንን የያዘ ማውጫ የሚጠቅሱ ናቸው                                                 |
-| `scripts/quality/run-doc-pinned-tests.mjs`    | ያንን ዝርዝር ከ `package.json` በተነበቡት የ `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` እና `test:vitest:ui` ትዕዛዞች ጋር ያስኬዳል |
+| ስክሪፕት                                         | ያደርጋል                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/quality/select-doc-pinned-tests.mjs` | የተለወጠ ሰነድ ወይም ካታሎግ ወይም በውስጡ የያዘውን ማውጫ የሚሰይሙ ክትትል የሚደረግባቸውን የፈተና ፋይሎች ይዘረዝራል።                                                   |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | ያንን ዝርዝር በ `test:unit:ci:shard`፣ `test:integration:ci`፣ `test:vitest` እና `test:vitest:ui` ትዕዛዞችን ያስኬዳል ፣ ከ `package.json` ያንብቡ |
 
-የተቀየሩ ፋይሎች የሚነበቡት ከpull request የmerge commit ነው፤ የመጀመሪያው parent ከmerge ጋር ይነጻጸራል
-(`git diff --name-only --no-renames HEAD^1 HEAD`)፦ ይህም PRው በbase tip ላይ በመጨመር የቀየረውን ነገር ከሁለቱም የrename መንገዶች ጋር ያሳያል። ሥራው የevent SHAን አይሰይምም፣ ምንም ነገር አያወርድም፣ እና checkout ሁለት-parent merge ካልሆነ ይወድቃል።
+የተቀየሩት ፋይሎች የሚነበቡት ከፑትል ጥያቄ ውህደት ቁርጠኝነት፣ የመጀመሪያው ወላጅ በውህደቱ ላይ ነው (`git diff --name-only --no-renames HEAD^1 HEAD`): PR የሚለወጠው በመሠረቱ ጫፍ ላይ ሲሆን በሁለቱም የመልሶ መሰየም መንገዶች። ስራው ምንም አይነት ክስተት SHA አይሰይም እና ምንም አያመጣም እና ቼክ ማውጣቱ የሁለት ወላጅ ውህደት ካልሆነ አይሳካም።
 
-አንድ ሙከራ ፋይልን በpath literal፣ በimport (relative ወይም በ `@/` እና `@omniroute/open-sse/` aliases) ወይም interpolation ባለው template ይጠቅሳል፤ በዚህ ጊዜ የstatic ማውጫው ይቆጠራል (`docs/i18n/${locale}/...` `docs/i18n`ን ይሰይማል)። አንድ የhelper ደረጃ ይከተላል፦ በ `tests/` ወይም `scripts/` ስር ያለ የሙከራ ያልሆነ module የተቀየረውን ፋይል ከጠቀሰ፣ ያንን module የሚያስገቡ ወይም መንገዱን የሚጠቅሱ ሙከራዎች ሁሉ ይመረጣሉ። ምርጫው ሙከራን ከመዝለል ይልቅ ሙከራን ማስኬድን ይመርጣል። በዚህ ሥራ ምንም suite የማይሰበስበው ፋይል (e2e spec፣ የsub-package ሙከራ) በሥራው ማጠቃለያ ይዘረዘራል እንጂ አይሰራም።
+አንድ ሙከራ ፋይሉን በትክክለኛ መንገድ፣ በማስመጣት (ዘመድ፣ ወይም በ `@/` እና `@omniroute/open-sse/` ተለዋጭ ስሞች) ወይም አብነት በኢንተርፖላሽን ይሰየማል፣ የማይንቀሳቀስ ማውጫው የሚቆጠር (`docs/i18n/${locale}/...` ስሞች `docs/i18n`)። አንድ የረዳቶች ደረጃ ይከተላል፡-የማይሞከር ሞጁል በ `tests/` ወይም `scripts/` ስር የተቀየረውን ፋይል ፒን ወደውጪ የሚያስገባውን እያንዳንዱን ሙከራ የሚሰይም ወይም መንገዱን የሚሰየም። ምርጫው ፈተናን ከማሄድ ጎን ለጎን ነው የሚሄደው። የዚህ ሥራ ስብስብ የሌለበት ፋይል (e2e spec፣ የንዑስ ጥቅል ሙከራ) በስራው ማጠቃለያ ውስጥ ተዘርዝሯል እና አይሰራም።
 
-ባዶ ምርጫ ማንኛውም ጭነት ከመካሄዱ በፊት ስራውን ያቆማል። በ diff ውስጥ ኮድ ካለ፣ ስራው ይዘለዋል፤ የ unit፣ Vitest እና integration ስራዎች ሁሉንም ሙከራ ያስኬዳሉ።
+ባዶ ምርጫ ከማንኛውም ጭነት በፊት ስራውን ያበቃል። በዲፍ ውስጥ ያለው ኮድ ስራው ያልፋል፡ አሃዱ፣ Vitest እና ውህደት ስራዎች እያንዳንዱን ፈተና ያካሂዳሉ።
 
-ምርጫው አሁንም ሊያያቸው የማይችላቸው፣ ስለዚህም አሁንም በባች ውስጥ ብቻ የሚካሄዱት፦
+ምርጫው አሁንም ማየት የማይችለው ፣ እና አሁንም የሚሠራው በቡድን ውስጥ ብቻ ነው-
 
-- በሁለት ወይም ከዚያ በላይ በሆኑ ረዳት ሞጁሎች በኩል የሚደረስበት ሰነድ (የረዳት ረዳት)፤
-- ሙከራው የስክሪፕቱን ዱካ እንደ ሊተራል ሳይጠቅስ የሚያስነሳው ስክሪፕት የሚያነበው ሰነድ፣ ወይም ሙከራው የሚያስመጣው በ `src/` ወይም `open-sse/` ስር ያለ ሞጁል።
+- በሁለት ወይም ከዚያ በላይ ረዳት ሞጁሎች (የረዳት ረዳት) በኩል የደረሰ ሰነድ;
+- በስክሪፕት የተነበበ ሰነድ ፈተናው የስክሪፕቱን መንገድ ቃል በቃል ሳይሰይም ወይም ፈተናው በሚያስመጣው `src/` ወይም `open-sse/` ስር ያለ ሞጁል ይፈጠራል።
 
-### የሌሊት የስራ ፍሰቶች (በመርሃ ግብር የሚካሄዱ፣ ምክረ ሀሳባዊ)
+### የምሽት የስራ ፍሰቶች (መርሃግብር የተያዘለት፣ ምክር)
 
-እነዚህ በ cron መርሃ ግብር (እና `workflow_dispatch`) ይካሄዳሉ፤ በ PR ላይ ግን በፍጹም አይካሄዱም። ሁሉም ምክረ ሀሳባዊ ናቸው።
+እነዚህ በ cron መርሐግብር (እና `workflow_dispatch`) ይሰራሉ፣ በጭራሽ በ PRs ላይ። ሁሉም አማካሪዎች ናቸው።
 
-| የስራ ፍሰት                | የሚያረጋግጠው                                                                                                                                | ማገድ          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `nightly-property`     | የ fast-check የባህሪ ሙከራዎችን በዘፈቀደ ዘር + ከፍተኛ የሩጫ ብዛት ያረጋግጣል                                                                                 | **ምክረ ሀሳባዊ** |
-| `nightly-resilience`   | የ heap እድገት መግቢያ፣ የ chaos ስህተት-ማስገባት፣ k6 ጭነት/የጽናት ሙከራ                                                                                   | **ምክረ ሀሳባዊ** |
-| `nightly-llm-security` | የ promptfoo ማስገባት መከላከያ (የማገጃ ሁነታ) + garak መመርመሪያዎች (የአቅራቢ ሚስጥር ከሌለ ይዘለላል)                                                              | **ምክረ ሀሳባዊ** |
-| `nightly-schemathesis` | የ OpenAPI ውል ፉዝ ሙከራ (schemathesis) በ `docs/openapi.yaml` ላይ በመጠቀም በህይወት ያለ OmniRoute ላይ — የዝርዝር መጣሶችን / ያልተያዙ 500ዎችን ያጋልጣል (Fase 8 B.4) | **ምክረ ሀሳባዊ** |
-| `nightly-mutation`     | በፈጣን የ unit መስመር ላይ የ Stryker የሚውቴሽን-ሙከራ ውጤት — በሕይወት የሚቆዩ ሚውቴንቶች ደካማ አረጋጋጮችን ያጋልጣሉ                                                      | **ምክረ ሀሳባዊ** |
-| `nightly-compat`       | በሚደገፉት `engines.node` ክልሎች ላይ የ Node ኤንጂን ተኳሃኝነት ማትሪክስ                                                                                  | **ምክረ ሀሳባዊ** |
+| የስራ ፍሰት                | ያረጋግጣል                                                                                                            | ማገድ     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
+| `nightly-property`     | በፍጥነት-ቼክ የንብረት ሙከራዎች በዘፈቀደ ዘር + ከፍተኛ ሩጫ ብዛት                                                                       | **ምክር** |
+| `nightly-resilience`   | ክምር-የእድገት በር፣ ትርምስ ጥፋት-መርፌ፣ k6 load/soak                                                                          | **ምክር** |
+| `nightly-llm-security` | Quickfoo መርፌ ጠባቂ (የማገጃ ሁነታ) + garak መመርመሪያዎች (ያለ አቅራቢ ሚስጥር ተዘሏል)                                                  | **ምክር** |
+| `nightly-schemathesis` | `docs/openapi.yaml` — surfaces spec ጥሰቶች/ያልተያዙ 500ዎች (ፋሴ 8 B.4) በመጠቀም የቀጥታ OmniRoute ላይ OpenAPI ውል ማደብዘዝ (መርሃግብር) | **ምክር** |
+| `nightly-mutation`     | የስትሮከር ሚውቴሽን መፈተሻ ውጤት በፈጣኑ አሃድ መስመር — በሕይወት የተረፉ ሚውቴሽን ደካማ አስረጂዎች                                                 | **ምክር** |
+| `nightly-compat`       | በሚደገፉት `engines.node` ክልሎች ውስጥ የመስቀለኛ ሞተር ተኳሃኝነት ማትሪክስ                                                            | **ምክር** |
 
-የአፈጻጸም መነሻ መለኪያዎች (heap፣ TTFB፣ የግንባታ ጊዜ) ይመዘገባሉ እንጂ እንደ መስፈርት አይገድቡም፦ [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) ይመልከቱ (`npm run perf:lts-baseline`)።
+የአፈጻጸም መነሻ መስመሮች (ክምር፣ TTFB፣ የግንባታ ጊዜ) የተመዘገቡ እንጂ የተከለከሉ አይደሉም [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline` ይመልከቱ)።
 
 ---
 
@@ -611,9 +438,9 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 - **ማገድ** — የ PR በተለወጠው ፋይሎች ውስጥ cyclomatic/cognitive ጥሰቶችን ወይም የሞተ ወደ ውጭ መላክን አክሏል (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` በምዝግብ ማስታወሻው ውስጥ);
 - **ምክር** — ዓለም አቀፋዊው ጠቅላላ ከቀዘቀዘው መነሻ መስመር ጋር ሲነጻጸር። የተወረሰ መንሳፈፍ ንፁህ PR በጭራሽ አይቀላም; ተንሳፋፊው በሚለቀቅበት ጊዜ እንደገና ቀዘቀዘ እና በዋና ክፍል ስራው ይታያል።
 
-`check:file-size` ቤዝ ሪፍ በራሱ ውል ይጠቀማል (`scripts/check/check-file-size.mjs`፣ #8522)፡ በዛፉ ውስጥ ያለውን እያንዳንዱን ምንጭ እና የፈተና ፋይል ይፈትሻል፣ የእያንዳንዱን የመስመር ቆጠራ በ PR ቤዝ በ `git show` ያነባል እና ፋይሉን ከዋናው የመነሻ ጣሪያ (`frozen` / `testFrozen`፣ ወይም `cap` / `testCap` ለፋይሉ ከመነሻው ውጭ ላለው) ሲያድግ ብቻ ነው። አስቀድሞ በመሠረቱ ላይ የተንሰራፋ ፋይል ስለዚህ ንፁህ PR በጭራሽ አይቀላም።
+`check:file-size` ቤዝ ሪፍ በራሱ ውል ይጠቀማል (`scripts/check/check-file-size.mjs`፣ #8522)፡ በዛፉ ውስጥ ያለውን እያንዳንዱን ምንጭ እና የፈተና ፋይል ይፈትሻል፣ የእያንዳንዱን የመስመር ቆጠራ በ PR ቤዝ በ `git show` ያነባል እና ፋይሉን የሚወድቀው ከዋናው የመነሻ ጣሪያ (`frozen` / `testFrozen`፣ ወይም `cap` / `testCap` ለፋይል መነሻው ውጭ ላለ ፋይል) ሲያድግ ብቻ ነው። አስቀድሞ በመሠረቱ ላይ የተንሰራፋ ፋይል ስለዚህ ንፁህ PR በጭራሽ አይቀላም።
 
-`check:boundary:ratchet` በነጠላ ቁጥሩ (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`) ላይ አንድ አይነት ህግ ነው የሚተገበረው፡ በ PR ክስተቶች ሁለቱም `quality.yml` fast-gates እና `ci.yml` lint job PR base SHA ያልፋሉ፣ ቤዝ ቁርጠኝነት የሚለካው ከ `git archive` ኤክስፖርት ነው፣ እና PR የማይሳካው `open-sse → src` ጠርዝ ቆጠራው `metrics.boundaryOpenSseToSrc` ትልቅ ሲበልጥ እና በመሠረቱ ላይ ያለው ቆጠራ ነው። ከጣሪያው በላይ የመሠረት ተንሸራታች (`base drift herdado`) ሪፖርት ተደርጓል ነገር ግን ንፁህ PR ፈጽሞ አይቀላም; push → ዋና ፍፁም ጣሪያውን ይጠብቃል፣ እና ሊፈታ የማይችል መሰረት SHA በማስጠንቀቂያ ወደ እሱ ይመለሳል።
+`check:boundary:ratchet` በነጠላ ቁጥሩ (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`) ላይ አንድ አይነት ህግ ነው የሚተገበረው፡ በ PR ክስተቶች ሁለቱም `quality.yml` fast-gates እና `ci.yml` lint job PR base SHA ያልፋሉ፣ ቤዝ ቁርጠኝነት የሚለካው ከ `git archive` ኤክስፖርት ነው፣ እና PR የማይሳካው `open-sse → src` ጠርዝ ቆጠራው `metrics.boundaryOpenSseToSrc` ትልቅ ሲበልጥ እና በመሠረቱ ላይ ያለው ቆጠራ ነው። ከጣሪያው በላይ የመሠረት ተንሸራታች (`base drift herdado`) ሪፖርት ተደርጓል ነገር ግን ንፁህ PR ፈጽሞ አይቀላም; push → ዋና ፍፁም ጣሪያውን ይጠብቃል፣ እና ሊፈታ የማይችል መሰረት SHA በማስጠንቀቂያ ወደ እሱ ይመለሳል። በአንፃራዊ ውድቀት፣ በሩ ከፍርዱ በፊት እስከ አስር የሚደርሱ የማስመጫ ጠርዞችን ይዘረዝራል ከፍርዱ በፊት `[boundary] new edge: <from> → <to>` እና ምን ያህል እንደቀረ ሪፖርት ያደርጋል። በ GitHub Actions፣ እያንዳንዱ የተዘረዘረው ጠርዝ የስህተት ማብራሪያም ያወጣል፣ ከማስመጣው ፋይል ጋር የተገናኘ፣ ዱካው ባለ 200-ቁምፊ ማሳያ ገደብ ውስጥ ሲገጥም እና ምንም የቆየ `##[` የስራ ፍሰት-ትዕዛዝ ምልክት አልያዘም።
 
 ሁለንተናዊ ወረፋ እጩ (ወደ `omni-queue/**` ግፋ ፣ [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ይመልከቱ) እንደ የመጎተቻ ጥያቄ ተመሳሳይ አያያዝ ያገኛል፡ ሁለቱም የስራ ፍሰቶች የእጩውን መሰረት (`needs.changes.outputs.candidateBase`) እንደ `--base-ref` ያልፋሉ፣ እና `check:ts7-diagnostics-ratchet` በሱ ላይ ይሮጣል። ለሁለቱ አዲስ-ኮድ በሮች የንፅፅር መሰረቱ SHA እራሱ ነው እንጂ የበላይ ውህደት የመጀመሪያ ወላጅ አይደለም፣ስለዚህ የቡድኑ ሁሉ የመሳብ ጥያቄ ይፈረድበታል።
 

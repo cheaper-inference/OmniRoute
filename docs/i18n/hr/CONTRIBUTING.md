@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Koristite naplatu s vlastitim stablom ovisnosti za instalaciju. Za podudaranje CI-ove npm verzije, koristite pin u [config/ci/toolchain.json](config/ci/toolchain.json).
+Koristite naplatu s vlastitim stablom ovisnosti za instalaciju. Za podudaranje CI-ove npm verzije, koristite pin u [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` priprema zaključanu Bun izvršnu datoteku, provjerava instalirana izvorna vremena izvođenja, sinkronizira `.env` i instalira Husky kuke. Prije lokalnog pokretanja integracijskog paketa pripremite OpenCode izvršnu datoteku.
 
@@ -48,13 +48,13 @@ Pokrenite `npm run env:sync` da kreirate `.env` iz predloška ili dodate unose k
 
 Ključne varijable za razvoj:
 
-| Varijabilna            | Zadano za razvoj             | Opis                       |
-| ---------------------- | ---------------------------- | -------------------------- |
-| `PORT`                 | `20128`                      | Port poslužitelja          |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Baza URL za sučelje        |
-| `JWT_SECRET`           | (generira se pri pokretanju) | JWT signing secret         |
-| `INITIAL_PASSWORD`     | `CHANGEME`                   | Prva lozinka za prijavu    |
-| `APP_LOG_LEVEL`        | `info`                       | Razina opširnosti dnevnika |
+| Varijabilna            | Zadano za razvoj             | Opis                                                                                                                                                     |
+| ---------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                      | Port poslužitelja                                                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Baza URL za sučelje                                                                                                                                      |
+| `JWT_SECRET`           | (generira se pri pokretanju) | JWT signing secret                                                                                                                                       |
+| `INITIAL_PASSWORD`     | _(nije postavljeno)_         | Izborna lozinka za prvo pokretanje; ostavite nepostavljeno za čarobnjaka za uključivanje (jednokratni bootstrap token u zapisnicima bez povratne petlje) |
+| `APP_LOG_LEVEL`        | `info`                       | Razina opširnosti dnevnika                                                                                                                               |
 
 ### Postavke nadzorne ploče
 
@@ -191,7 +191,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -212,10 +212,13 @@ npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robi
 npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Napomene o pokrivenosti:
+Bilješke o pokrivenosti:
 
 - `npm run test:coverage` briše `coverage/` prije pokretanja `c8`. Mjeri pokrivenost izvora za testni paket glavne jedinice, isključuje `tests/**` i uključuje `open-sse/**`.
-- Zahtjevi za povlačenjem moraju držati vrata pokrivenosti** 60%+** statements/lines/functions/branches
+- Njegove zastavice `--check-coverage` provode 60% statements/lines/functions/branches. To je apsolutni prag tvrdog pravila 9 u [`AGENTS.md`](../../../AGENTS.md), a ne traka koja odlučuje o zahtjevu za povlačenjem.
+- Blokirajuća traka je stopa pokrivenosti: `coverage.*` metrika u [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), procijenjena CI** Pokrivenost** provjeriti. Pročitajte trenutne vrijednosti iz te datoteke, ne iz dokumenta: izdanje ih pooštrava pomoću `npm run quality:ratchet -- --update`. Trčanje koje prijeđe granicu od 60% još uvijek može zatajiti čegrtaljku.
+- Na tipičnom razvojnom stroju monolitni `npm run test:coverage` možda neće završiti. Cijeli paket zapisuje desetke gigabajta sirove V8 pokrivenosti, a `c8` sve to presavija na kraju rada. CI to ne pokreće na taj način. Svaki segment jedinice presavija svoju pokrivenost, a posao pokrivenosti kombinira rezultate segmenta u jedno izvješće ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), odjeljci "Pokrivenost jedinice: spojeno po segmentu" i "Ratchet pokrivenosti radi u `test-coverage`").
+- Da biste pročitali rezultat koji odlučuje o zahtjevu za povlačenjem, otvorite ga** Pokrivenost** provjeriti. Sažetak posla sadrži izvješće o pokrivenosti i rezultat ratchet-a, a `coverage-report` artefakt sadrži `coverage-summary.json` i `coverage-report.md`. Posao se pokreće samo kada se svaki šard jedinice pokrene i prođe. Na nacrtu zahtjeva za povlačenjem, na zahtjevu za povlačenjem CI klasificira kao da nema promjena koda, ili nakon crvene krhotine,** Pokrivenost** prikazuje se kao preskočeno, bez sažetka ili artefakta. Na zahtjevu za povlačenjem koji nije nacrt koji mijenja kod i otvoren je iz ogranka ovog repozitorija, the**PR Komentar pokrivenosti** posao objavljuje izvješće kao komentar. Kada se pokrivenost nije pokrenula, taj komentar kaže da artefakt pokrivenosti nije bio dostupan.
 - Ako PR promijeni proizvodni kod u `src/`, `open-sse/`, `electron/` ili `bin/`, mora dodati ili ažurirati automatizirane testove u istom PR
 - `npm run coverage:report` ispisuje detaljno izvješće od datoteke do datoteke iz posljednjeg praćenja
 - `npm run test:coverage:legacy` čuva stariju metriku za povijesnu usporedbu
@@ -223,7 +226,7 @@ Napomene o pokrivenosti:
 
 ### Zahtjevi za zahtjev za povlačenje
 
-Prije otvaranja PR upotrijebite [Zlatni put doprinosa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) za pokretanje fokusirane petlje za ono što ste promijenili. Cijeli paket jedinica (4 CI shards), Vitest, the** 60%+** vrata pokrivenosti i proizvodna izrada odgovornost su CI-a. — njihovo lokalno pokretanje ne dodaje nikakav signal koji vam PR provjere već neće dati, a na manjim strojevima može zasititi host (#8084):
+Prije otvaranja PR upotrijebite [Zlatni put doprinosa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) za pokretanje fokusirane petlje za ono što ste promijenili. Cijeli paket jedinica (razdijeljen u CI, pogledajte [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, pod za pokrivenost i čegrtalj (pogledajte "Napomene o pokrivenosti" gore), i proizvodna izvedba odgovornost su CI— njihovo lokalno pokretanje ne dodaje nikakav signal koji vam PR provjere već neće dati, a na manjim strojevima može zasititi host (#8084):
 
 - Pokrenite testne datoteke koje pokrivaju vašu promjenu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Pokrenite `npm run lint`
@@ -424,7 +427,7 @@ Napišite jedinične testove u `tests/unit/` koji pokrivaju minimalno:
 - [ ] Odgovori o pogreškama prolaze kroz `buildErrorBody()` / `sanitizeErrorMessage()` — nema neobrađenih tragova stoga u tijelima odgovora (pogledajte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Naredbe ljuske (`exec` / `spawn`) prosljeđuju vrijednosti tijekom izvođenja putem `env`, a ne interpolacijom niza
 - [ ] Svi su ulazni podaci validirani Zod shemama
-- [ ] **Fragment** dnevnika promjena dodan je u `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` za promjene vidljive korisnicima (pogledajte [`changelog.d/README.md`](./changelog.d/README.md)) — **nemojte** izravno uređivati `CHANGELOG.md`; fragmenti se objedinjuju pri objavi izdanja i nikada ne uzrokuju sukobe među PR-ovima
+- [ ] **Fragment** dnevnika promjena dodan je u `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` za promjene vidljive korisnicima (pogledajte [`changelog.d/README.md`](../../../changelog.d/README.md)) — **nemojte** izravno uređivati `CHANGELOG.md`; fragmenti se objedinjuju pri objavi izdanja i nikada ne uzrokuju sukobe među PR-ovima
 - [ ] Dokumentacija je ažurirana (ako je primjenjivo)
 - [ ] Nisu otvorena nova upozorenja alata CodeQL / Secret-Scanning ili je svako odbačeno uz tehničko obrazloženje koje upućuje na relevantni dokument u `docs/security/`
 - [ ] Rute koje pokreću podređene procese (`/api/mcp/`, `/api/cli-tools/runtime/`) klasificirane su kao `isLocalOnlyPath()` u `src/server/authz/routeGuard.ts` — pogledajte [Strogo pravilo #15](docs/security/ROUTE_GUARD_TIERS.md)

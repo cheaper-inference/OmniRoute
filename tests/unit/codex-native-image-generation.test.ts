@@ -240,8 +240,10 @@ test("launch forwards gateway image env to the Codex child only when native imag
       (arg) => arg === 'shell_environment_policy.set.OPENAI_BASE_URL="http://127.0.0.1:20128/v1"'
     )
   );
-  assert.ok(
-    on.argv.some((arg) => arg === 'shell_environment_policy.set.OPENAI_API_KEY="${TOKEN}"')
+  // The key is only in the child env: process arguments are readable by other users.
+  assert.equal(
+    on.argv.some((arg) => arg.includes("OPENAI_API_KEY") || arg.includes("${TOKEN}")),
+    false
   );
   assert.ok(on.secretSites.some((site) => site.kind === "env" && site.key === "OPENAI_API_KEY"));
   assert.ok(on.notes.some((note) => note.includes("OPENAI_BASE_URL")));

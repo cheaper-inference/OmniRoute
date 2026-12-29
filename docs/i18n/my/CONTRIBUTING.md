@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-တပ်ဆင်မှုအတွက် ၎င်း၏ကိုယ်ပိုင်မှီခိုမှုသစ်ပင်နှင့်အတူ ငွေရှင်းခြင်းကို အသုံးပြုပါ။ CI၏ npm ဗားရှင်းနှင့် ကိုက်ညီရန် [config/ci/toolchain.json](config/ci/toolchain.json) တွင် ပင်ကို အသုံးပြုပါ။
+တပ်ဆင်မှုအတွက် ၎င်း၏ကိုယ်ပိုင်မှီခိုမှုသစ်ပင်နှင့်အတူ ငွေရှင်းခြင်းကို အသုံးပြုပါ။ CI၏ npm ဗားရှင်းနှင့် ကိုက်ညီရန် [config/ci/toolchain.json](../../../config/ci/toolchain.json) တွင် ပင်ကို အသုံးပြုပါ။
 
 `setup:dev` သော့ခတ်ထားသော Bun ကို ပြင်ဆင်သည်၊ ထည့်သွင်းထားသော မူရင်း runtimes ကို စစ်ဆေးသည်၊ `.env` ထပ်တူပြုကာ Husky ချိတ်များကို ထည့်သွင်းသည်။ ပေါင်းစည်းမှုအစုံအလင်ကို စက်တွင်းတွင် မလည်ပတ်မီ OpenCode လည်ပတ်နိုင်သော လုပ်ဆောင်ချက်ကို ပြင်ဆင်ပါ။
 
@@ -48,13 +48,13 @@ npm run test:integration
 
 ဖွံ့ဖြိုးတိုးတက်မှုအတွက် အဓိကပြောင်းလဲမှုများ-
 
-| ပြောင်းလဲနိုင်သော      | ဖွံ့ဖြိုးတိုးတက်မှု ပုံသေ  | ဖော်ပြချက်                         |
-| ---------------------- | -------------------------- | ---------------------------------- |
-| `PORT`                 | `20128`                    | ဆာဗာဆိပ်ကမ်း                       |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | ရှေ့တန်းအတွက် URL အခြေခံ           |
-| `JWT_SECRET`           | (စတင်ချိန်တွင် ထုတ်ပေးသည်) | JWT လျှို့ဝှက်လက်မှတ်ရေးထိုးခြင်း။ |
-| `INITIAL_PASSWORD`     | `CHANGEME`                 | ပထမဆုံး login password ပါ။         |
-| `APP_LOG_LEVEL`        | `info`                     | စကားလုံးကြမ်းကြမ်းအဆင့်            |
+| ပြောင်းလဲနိုင်သော      | ဖွံ့ဖြိုးတိုးတက်မှု ပုံသေ  | ဖော်ပြချက်                                                                                                                        |
+| ---------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                    | ဆာဗာဆိပ်ကမ်း                                                                                                                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`   | ရှေ့တန်းအတွက် URL အခြေခံ                                                                                                          |
+| `JWT_SECRET`           | (စတင်ချိန်တွင် ထုတ်ပေးသည်) | JWT လျှို့ဝှက်လက်မှတ်ရေးထိုးခြင်း။                                                                                                |
+| `INITIAL_PASSWORD`     | _(မသတ်မှတ်ရသေး)_           | ရွေးချယ်နိုင်သော ပထမဦးစွာဖွင့် စကားဝှက်၊ onboarding wizard အတွက် မသတ်မှတ်ထားပါ ( log off-loopback တွင် တစ်ကြိမ် bootstrap token ) |
+| `APP_LOG_LEVEL`        | `info`                     | စကားလုံးကြမ်းကြမ်းအဆင့်                                                                                                           |
 
 ### ဒက်ရှ်ဘုတ် ဆက်တင်များ
 
@@ -110,7 +110,7 @@ npm run build
 
 `npm run build:contributor` backend-only build profile ကိုအသုံးပြုသည်။ ၎င်းသည် တည်ဆောက်နေချိန်တွင် ဒက်ရှ်ဘုတ် UI ဖိုင်များကို ယာယီ တားမြစ်ခြင်း၊ API လမ်းကြောင်း ကိုင်တွယ်သူများကို ထိန်းသိမ်းကာ တည်ဆောက်ပြီးနောက် မူရင်းဖိုင်များကို ပြန်လည်ရယူသည်။ ဒက်ရှ်ဘုတ် UI ကို သက်ရောက်မှုရှိသော အပြောင်းအလဲများအတွက် `npm run build` အသုံးပြုပါ သို့မဟုတ် အပြည့်အဝ တရားဝင်ကြောင်း အတည်ပြုရန်အတွက်၊ ပံ့ပိုးသူပရိုဖိုင်သည် ထုတ်ဝေမှုတည်ဆောက်မှုအတွက် အစားထိုးခြင်းမဟုတ်ပါ။
 
-> **VPS deploy note-** အဝေးထိန်းရုပ်ပုံလမ်းညွှန် `/usr/lib/node_modules/omniroute/app/` သည် ပြောင်းလဲခြင်းမရှိပါ။ ကျွမ်းကျင်မှုများကို အသုံးချခြင်းသည် `dist/` ၏ အကြောင်းအရာများကို ၎င်းတွင် ပေါင်းစပ်သည်။ in-repo တည်ဆောက်မှု အထွက်လမ်းကြောင်းကိုသာ ရွှေ့ထားသည် (`app/` → `dist/`)။
+> **VPS deploy note-** အဝေးထိန်းရုပ်ပုံလမ်းညွှန် `/usr/lib/node_modules/omniroute/app/` သည် ပြောင်းလဲခြင်းမရှိပါ။ ကျွမ်းကျင်မှုများကို အသုံးချခြင်းသည် `dist/` ၏ အကြောင်းအရာများကို ၎င်းတွင် ပေါင်းစပ်သည်။ in-repo build output လမ်းကြောင်းကိုသာ ရွှေ့ထားသည် (`app/` → `dist/`)။
 
 မူရင်း URLs:
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 လွှမ်းခြုံမှတ်စုများ-
 
 - `npm run test:coverage` `c8` မလည်ပတ်မီ `coverage/` ရှင်းလင်းသည်။ ၎င်းသည် ပင်မယူနစ်စမ်းသပ်မှုအစုံအတွက် ရင်းမြစ်လွှမ်းခြုံမှုကို တိုင်းတာသည်၊ `tests/**` မပါဝင်ဘဲ `open-sse/**` ပါဝင်သည်။
-- တောင်းဆိုချက်များကို ဆွဲထုတ်ပြီး coverage gate မှာ စောင့်ရပါမည်။** 60%+** statements/lines/functions/branches
+- ၎င်း၏ `--check-coverage` အလံများသည် 60% statements/lines/functions/branches. ကို ပြဋ္ဌာန်းထားသည်၊ ၎င်းသည် [`AGENTS.md`](../../../AGENTS.md) ရှိ Hard Rule 9 ၏ ပကတိအထပ်ဖြစ်သည်၊ ဆွဲတင်ရန်တောင်းဆိုမှုကို ဆုံးဖြတ်သည့်ဘားမဟုတ်ပါ။
+- blocking bar သည် coverage ratchet ဖြစ်သည်- [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ရှိ `coverage.*` မက်ထရစ်များ၊ CI ဖြင့် ဆုံးဖြတ်သည်** လွှမ်းခြုံ** စစ်ဆေးပါ။ doc မှမဟုတ်ဘဲ ထိုဖိုင်မှ လက်ရှိတန်ဖိုးများကို ဖတ်ပါ- ထုတ်ဝေမှုသည် `npm run quality:ratchet -- --update` ဖြင့် ၎င်းတို့ကို တင်းကျပ်စေသည်။ 60% ကြမ်းပြင်ကိုကျော်သွားသောပြေးခြင်းသည် ratchet ကိုပျက်ကွက်နိုင်သည်။
+- ပုံမှန်ဖွံ့ဖြိုးတိုးတက်ရေးစက်တစ်ခုတွင် monolithic `npm run test:coverage` မပြီးဆုံးနိုင်ပါ။ အကြမ်းထည် V8 လွှမ်းခြုံမှု၏ ဆယ်ဂစ်ဂစ်ဂါဗိုက်ကို ရေးပြီး `c8` ပြေးသည့်အဆုံးတွင် ၎င်းအားလုံးကို ခေါက်ထားသည်။ CI ထိုနည်းအတိုင်း မလုပ်ဆောင်ပါ။ ယူနစ် shard တစ်ခုစီသည် ၎င်း၏ကိုယ်ပိုင် လွှမ်းခြုံမှုကို ခေါက်ထားပြီး လွှမ်းခြုံမှုအလုပ်သည် shard ရလဒ်များကို အစီရင်ခံစာတစ်ခုအဖြစ် ပေါင်းစပ်ထားသည် ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ၊ ကဏ္ဍများ "ယူနစ်လွှမ်းခြုံမှု- shard တစ်ခုချင်း ပေါင်းစည်းခြင်း" နှင့် "အကျုံးဝင်သည့် ratchet သည် `test-coverage`")။
+- ဆွဲတင်တောင်းဆိုမှုကို ဆုံးဖြတ်သည့်ရလဒ်ကို ဖတ်ရန် ၎င်း၏ကိုဖွင့်ပါ။** လွှမ်းခြုံ** စစ်ဆေးပါ။ အလုပ်အကျဉ်းချုပ်တွင် အကျုံးဝင်သော အစီရင်ခံစာနှင့် ratchet ရလဒ်ကို သယ်ဆောင်ထားပြီး `coverage-report` လက်ရာသည် `coverage-summary.json` နှင့် `coverage-report.md` ရရှိထားသည်။ ယူနစ်တိုင်း ကြမ်းတမ်းစွာ ပြေးပြီး ကျော်သွားမှသာ အလုပ်သည် လည်ပတ်သည်။ အကြမ်းဆွဲတောင်းဆိုမှုတစ်ခုတွင်၊ ဆွဲတင်တောင်းဆိုမှုတစ်ခုတွင် CI သည် ကုဒ်ပြောင်းလဲမှုမရှိခြင်း သို့မဟုတ် အနီရောင် shard ပြီးနောက်၊** လွှမ်းခြုံ** အနှစ်ချုပ် သို့မဟုတ် အတုအယောင်မရှိသော ကျော်သွားသည့်အတိုင်း ပြသည်။ ကုဒ်ကိုပြောင်းလဲပြီး ဤသိမ်းဆည်းမှု၏ ဌာနခွဲတစ်ခုမှ ဖွင့်ထားသည့် မူကြမ်းမဟုတ်သော ဆွဲယူမှုတစ်ခုတွင်၊**PR လွှမ်းခြုံမှတ်ချက်** အလုပ်က အစီရင်ခံစာကို မှတ်ချက်တစ်ခုအနေနဲ့ တင်တယ်။ လွှမ်းခြုံမှု မလုပ်ဆောင်သည့်အခါ၊ လွှမ်းခြုံမှုဆိုင်ရာ ပစ္စည်းများ မရနိုင်ဟု မှတ်ချက်ပေးသည်။
 - PR `src/`, `open-sse/`, `electron/`, or `bin/` တွင် ထုတ်လုပ်မှုကုဒ်ကို ပြောင်းပါက၊ ၎င်းသည် တူညီသော PR တွင် အလိုအလျောက်စမ်းသပ်မှုများကို ထည့်ရန် သို့မဟုတ် အပ်ဒိတ်လုပ်ရမည်
 - `npm run coverage:report` နောက်ဆုံးထွက်လွှမ်းခြုံမှုအစီအစဥ်မှ အသေးစိတ်ဖိုင်တစ်ဖိုင်စီအစီရင်ခံစာကို ပရင့်ထုတ်သည်။
 - `npm run test:coverage:legacy` သမိုင်းဆိုင်ရာ နှိုင်းယှဉ်မှုအတွက် အဟောင်းများကို ထိန်းသိမ်းသည်။
@@ -224,7 +227,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### တောင်းဆိုချက်လိုအပ်ချက်များကို ဆွဲထုတ်ပါ။
 
-Before opening a PR, use the [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) to run the focused loop for what you changed. The full unit suite (4 CI shards), Vitest, the **60%+** coverage gate, and the production build are CI's responsibility — running them locally adds no signal the PR checks will not already give you, and on smaller machines it can saturate the host (#8084):
+PR မဖွင့်မီ သင်ပြောင်းလဲခဲ့သည့်အရာအတွက် အာရုံစူးစိုက်ထားသည့်ကွင်းဆက်ကို လုပ်ဆောင်ရန် [ပံ့ပိုးကူညီမှုရွှေလမ်းကြောင်းကို](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) အသုံးပြုပါ။ ယူနစ်အစုံအလင် ( CI ဖြင့် ခွဲထားသည်၊ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ကြည့်ပါ)၊ Vitest၊ အကျုံးဝင်သည့်ကြမ်းခင်းနှင့် ratchet (အထက် "လွှမ်းခြုံမှတ်စုများ" ကိုကြည့်ပါ) နှင့် ထုတ်လုပ်ရေးတည်ဆောက်မှုသည် CI၏တာဝန်ဖြစ်ပြီး ၎င်းတို့ကို စက်တွင်းတွင် လုပ်ဆောင်နေသည့် — မည်သည့်အချက်ကိုမျှ ထပ်မပေးပါက PR စစ်ဆေးမှုများသည် သင့်အား ပေးမည်မဟုတ်ပါ၊ နှင့် အသေးစားစက်များတွင် ၎င်းသည် အိမ်ရှင် (#8084) ကို ပြည့်ဝစေပါသည်။
 
 - သင်၏ပြောင်းလဲမှုကို အကျုံးဝင်သော စမ်းသပ်ဖိုင်များကို ဖွင့်ပါ- `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` run
@@ -426,7 +429,7 @@ Model definition များကို `open-sse/config/providerRegistry.ts` တ
 - [ ] Error response များကို `buildErrorBody()` / `sanitizeErrorMessage()` မှတစ်ဆင့် ဖြတ်သန်းစေထားပြီး response body များတွင် မူရင်း stack trace များ မပါဝင်ပါ ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) ကို ကြည့်ပါ)
 - [ ] Shell command များ (`exec` / `spawn`) သည် runtime value များကို string interpolation မှတစ်ဆင့် မဟုတ်ဘဲ `env` မှတစ်ဆင့် ပေးပို့သည်
 - [ ] Input အားလုံးကို Zod schema များဖြင့် စစ်ဆေးအတည်ပြုထားသည်
-- [ ] အသုံးပြုသူအပေါ် သက်ရောက်သည့် ပြောင်းလဲမှုများအတွက် Changelog **fragment** ကို `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` အောက်တွင် ထည့်သွင်းထားသည် ([`changelog.d/README.md`](./changelog.d/README.md) ကို ကြည့်ပါ) — `CHANGELOG.md` ကို တိုက်ရိုက် **မပြင်ဆင်ပါနှင့်**၊ fragment များကို release ပြုလုပ်ချိန်တွင် စုစည်းပြီး PR များအကြား conflict မဖြစ်စေပါ
+- [ ] အသုံးပြုသူအပေါ် သက်ရောက်သည့် ပြောင်းလဲမှုများအတွက် Changelog **fragment** ကို `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` အောက်တွင် ထည့်သွင်းထားသည် ([`changelog.d/README.md`](../../../changelog.d/README.md) ကို ကြည့်ပါ) — `CHANGELOG.md` ကို တိုက်ရိုက် **မပြင်ဆင်ပါနှင့်**၊ fragment များကို release ပြုလုပ်ချိန်တွင် စုစည်းပြီး PR များအကြား conflict မဖြစ်စေပါ
 - [ ] Documentation ကို လိုအပ်ပါက အပ်ဒိတ်လုပ်ထားသည်
 - [ ] CodeQL / Secret-Scanning alert အသစ်များ မပေါ်လာပါ၊ သို့မဟုတ် alert တစ်ခုချင်းစီကို သက်ဆိုင်ရာ `docs/security/` doc အား ကိုးကားထားသည့် နည်းပညာဆိုင်ရာ အကြောင်းပြချက်ဖြင့် ပယ်ချထားသည်
 - [ ] Child process များကို စတင်သည့် route များ (`/api/mcp/`, `/api/cli-tools/runtime/`) ကို `src/server/authz/routeGuard.ts` ရှိ `isLocalOnlyPath()` အဖြစ် သတ်မှတ်ထားသည် — [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md) ကို ကြည့်ပါ

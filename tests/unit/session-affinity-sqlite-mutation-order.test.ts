@@ -103,6 +103,9 @@ for (const [index, site] of sites.entries()) {
       runtimeOptions: { sessionAffinityKey: key },
       provider: "glm",
       credentials: { connectionId: "A" },
+      // The generic fallback evicts the account that served (servedConnectionId); without a
+      // rotation it is the selected account.
+      servedConnectionId: "A",
       getSessionAffinityStore: affinity.getSessionAffinityStore,
       evictSessionAccountAffinityForConnection:
         affinity.evictSessionAccountAffinityForConnectionAsync,

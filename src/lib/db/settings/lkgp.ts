@@ -3,6 +3,7 @@
  */
 
 import { getDbInstance } from "../core";
+import { registerDbReadCacheLoaders } from "../cacheInvalidation";
 
 /**
  * Escape SQLite `LIKE` wildcards so a combo name containing `%` or `_` cannot
@@ -36,6 +37,12 @@ export interface LKGPRecord {
   provider: string;
   connectionId?: string;
 }
+
+registerDbReadCacheLoaders({
+  getLKGP: (comboName, modelId) => getLKGP(comboName, modelId),
+  setLKGP: (comboName, modelId, providerId, connectionId) =>
+    setLKGP(comboName, modelId, providerId, connectionId),
+});
 
 export async function getLKGP(comboName: string, modelId: string): Promise<LKGPRecord | null> {
   const db = getDbInstance();
@@ -91,7 +98,7 @@ export async function clearLKGP(comboName: string, modelId: string): Promise<voi
   const db = getDbInstance();
   const key = `${comboName}:${modelId}`;
   db.prepare("DELETE FROM key_value WHERE namespace = 'lkgp' AND key = ?").run(key);
-  const { invalidateCachedLKGP } = await import("../readCache");
+  const { invalidateCachedLKGP } = await import("../cacheInvalidation");
   invalidateCachedLKGP(key);
 }
 
@@ -108,7 +115,7 @@ export async function deleteLKGPByComboName(comboName: string): Promise<number> 
 
   if (staleKeys.length === 0) return 0;
 
-  const { invalidateCachedLKGP } = await import("../readCache");
+  const { invalidateCachedLKGP } = await import("../cacheInvalidation");
   for (const key of staleKeys) {
     invalidateCachedLKGP(key);
   }
@@ -162,7 +169,7 @@ export async function deleteLKGPByConnectionIds(connectionIds: string[]): Promis
     deleteStatement.run(key);
   }
 
-  const { invalidateCachedLKGP } = await import("../readCache");
+  const { invalidateCachedLKGP } = await import("../cacheInvalidation");
   for (const key of staleKeys) {
     invalidateCachedLKGP(key);
   }

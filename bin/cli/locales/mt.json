@@ -184,7 +184,9 @@
     "quota": {
       "description": "Uri użu tal-kwota tal-provveditur",
       "provider": "Filtru permezz tal-ID tal-provveditur",
-      "check": "Uri jekk il-kwota hija disponibbli għal talba ġdida"
+      "check": "Uri jekk il-kwota hija disponibbli għal talba ġdida",
+      "subscriptionWindows": "Cached Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reset {resetAt})"
     },
     "agy": {
       "description": "Uri kwota għall-kont Antigravity CLI ffirmat lokalment",

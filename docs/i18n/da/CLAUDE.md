@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Alle projektregler lever i [`AGENTS.md`](AGENTS.md)** — den eneste kilde til sandhed for hver AI assistent; importen ovenfor indlæser den allerede. Tilføj ikke projektregler igen her. Alt nedenfor gælder ONLY for Claude Code — operationelle justeringer af regler, der allerede er defineret i `AGENTS.md`.
-
-## Worktree isolation — Claude Kodespecifikationer
-
-- Bekræft basisgrenen med operatøren via `AskUserQuestion` (Hard Rule #19), medmindre de allerede har fortalt dig det.
-- Opret arbejdstræet med `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (det lander under `.claude/worktrees/`, hard-links `node_modules` og kopierer `.husky/_`), og kald derefter `EnterWorktree` med dets `path`. Bestå altid basen: uden den vælger scriptet den højeste `release/*`, som måske ikke er den, som operatøren bekræftede. Et arbejdstræ, som `EnterWorktree` skaber af sig selv, har hverken de hårde links eller krogene, så der kører ingen pre-commit gate i det.
+Reglerne, der deles af alle bidragydere, er i [AGENTS.md](../../../AGENTS.md). Importen ovenfor indlæser dem.
 
 ## Subagenter og git
 
-Hver subagent, der rører ved git (agentværktøj eller workflow-script) får Hard Rule #22 a's `git stash` forbud ordret i sin prompt — den registrerede gentagelse af stash-hændelsen kom gennem en subagent.
-
-## Planlægning af artefakter — supermagter sti tilsidesætter
-
-Supermagter færdigheder annoncerer standarder under `docs/superpowers/plans/`, `docs/superpowers/specs/` og `docs/research/`. Omskriv hver til dens `_tasks/` ækvivalent i `AGENTS.md` → "Planning & Research Artifacts", før du skriver, og begå det med `git -C _tasks …`, aldrig i hovedrepoen.
-
-## Scratch filer — `_artifacts/`, ikke `/tmp`
-
-Dette projekt tilsidesætter selens sessionskladde (`/tmp/claude-*/…`). Skriv midlertidige filer — eksporter, genererede zips, engangs mellemudgange — til `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: en gitignored root `_*` sti, så operatøren finder og sletter alle scratch på ét sted. Holdbare planer, specifikationer, forskning og overdragelser går til `_tasks/` i stedet (Hard Rule #23).
-
-## Rød bund
-
-For at dræne en akkumuleret rød tilstand (basisspids + red PRs), skal du bruge `/sweep-reds` færdigheden.
+Når du giver Git-arbejde til en underagent, skal du inkludere forbuddet mod `git stash` fra hård regel #22a i dens instruktioner.

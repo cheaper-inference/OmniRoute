@@ -6,9 +6,11 @@
 
 ## 概述
 
-所有 OmniRoute 管理 API 路由均歸類為三種保護層級之一。分類是靜態的，定義於 `src/server/authz/routeGuard.ts`，並會在執行任何其他驗證分支之前進行評估。
+所有OmniRoute管理API路由都分為三個保護層之一。分類是靜態的，在`src/server/authz/routeGuard.ts`中定義，並在任何其他 auth 分支運行之前進行評估。
 
-## 層級
+在Microsoft Store 版本中，管理策略首先套用`LOCAL_ONLY` ，然後針對受限路由回傳`403 STORE_EDITION_DISABLED` 。它阻止`/api/services`下的嵌入式服務處理程序中的每個方法，包括狀態和模型讀取，以及`/api/version-manager/check-update`下的CLIProxyAPI更新查找。它還阻止`/api/local` （本地服務啟動器）、 `/api/vnc-session`、 `/api/system/version` （儀表板更新）和`/api/plugins/marketplace/install`下的突變，以及受限制的MITM、流量檢查、隧道二進位和版本管理器操作。授權管道直接應答CORS預檢。內建技能`eval_code`和`execute_command`在呼叫沙箱運行程式之前強制執行版本限制。
+
+## 等級
 
 ### 1 級— LOCAL_ONLY
 
@@ -39,7 +41,7 @@
 | `/api/settings/mitm`                                                                                     | 啟用MITM攔截（系統級代理狀態）                                                   |
 | `/api/issue-agent/`                                                                                      | 問題代理—針對儲存庫產生本機工具                                                  |
 | `/api/plugins/`, `/api/plugins`                                                                          | 插件— load/execute透過`worker_threads` + `child_process`                         |
-| `/api/middleware/`                                                                                       | 用戶中間件— loads/executes操作員代碼進程內                                       |
+| `/api/middleware/`                                                                                       | 用戶中間件— loads/executes操作員程式碼進程中                                     |
 | `/api/system/version`                                                                                    | 自動更新（僅限POST ； GET/HEAD/OPTIONS除外） —產生`git checkout` + `npm install` |
 | `/api/db-backups/exportAll`                                                                              | 為導出存檔產生`tar`                                                              |
 | `/api/local/`                                                                                            | 一鍵式本機啟動器（今天是Redis ） —產生podman/docker                              |
@@ -47,6 +49,7 @@
 | `/api/jobs`, `/api/jobs/`                                                                                | Job runner控制—執行預定的主機端工作                                              |
 | `/api/oauth/cursor/auto-import`                                                                          | 導入信用之前的`execFile("which", ["cursor"])`                                    |
 | `/api/oauth/kiro/auto-import`                                                                            | 從主機讀取Kiro CLI憑證文件                                                       |
+| `/api/oauth/cliproxy-import`                                                                             | 從主機讀取CLIProxyAPI auth 檔案並將其作為連接導入                                |
 | `/api/skills/collect/`                                                                                   | 技能集合— detects/installs本地工具                                               |
 | `/api/skills/install`, `/api/skills/executions`                                                          | 技能處理程序註冊+執行—到達沙箱容器產生 (GHSA-jx89)                               |
 | `/api/discovery/`                                                                                        | 本地network/provider發現探針                                                     |
@@ -65,30 +68,31 @@
 
 當且僅當請求攜帶其元資料包括`manage`範圍（或`admin`）的`Authorization: Bearer <api-key>`時，也可以從非環回存取LOCAL_ONLY路徑MAY的子集。剝離是透過`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`按路徑明確閘控的，因此任何新LOCAL_ONLY路徑的預設值仍然是嚴格環回。未經身份驗證的請求和具有非管理金鑰的請求仍會被`403 LOCAL_ONLY`拒絕。
 
-預設可繞過前綴是`/api/mcp/`和`/api/resilience/connections`。第二個是唯讀JSON ，不產生任何內容；它位於清單中，以便 Resilience > Connections 在遠端儀表板（託管實例、隧道、反向代理）上載入以取得經過驗證的儀表板會話或`manage`鑰，而匿名遠端呼叫者在`requireLogin=false`時仍然會獲得`403 LOCAL_ONLY` — 。儲存了自己的清單的安裝會保留該清單。 `/api/cli-tools/runtime/`和`/api/services/`被刻意排除，因為它們可以產生任意子程序（`npm install`、 `node`），而這正是LOCAL_ONLY層所要防止的CVE類別。
+預設的可繞過前綴是`/api/mcp/`和`/api/resilience/connections`。第二個是唯讀JSON ，不產生任何內容；它位於清單中，以便 Resilience > Connections 在遠端儀表板（託管實例、隧道、反向代理）上載入以取得經過驗證的儀表板會話或`manage`鑰，而匿名遠端呼叫者在`requireLogin=false`時仍然會獲得`403 LOCAL_ONLY` — 。儲存了自己的清單的安裝會保留該清單。 `/api/cli-tools/runtime/`和`/api/services/`被刻意排除，因為它們可以產生任意子程序（`npm install`、 `node`），而這正是LOCAL_ONLY層所要防止的CVE類別。
 
 #### 讀取方法豁免
 
 有些LOCAL_ONLY路徑僅對`GET`/`HEAD`/`OPTIONS`豁免，透過精確路徑（`LOCAL_ONLY_API_GET_EXEMPTIONS`）：讀取不執行生成，寫入方法執行。 `GET /api/skills/executions`是其中之一—它列出了儲存的執行行（兩個SQLite讀取），因此技能>執行會載入到遠端儀表板上，而運行技能並到達沙箱容器產生的`POST /api/skills/executions`則保持僅環回。豁免讀取屬於MANAGEMENT層。
 
-**#7895 — `mcp:connect`狹義範圍：** `/api/mcp/`剝離ALSO接受持有窄`mcp:connect`範圍 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，透過`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`檢查。其範圍為`/api/mcp/` ONLY — `mcp:connect`在任何其他管理路由上不授予任何內容（包括所有其他LOCAL_ONLY旁路前綴，如果添加的話），並且故意將其從`MANAGEMENT_API_KEY_SCOPES`中排除。持有`manage`/`admin`金鑰仍然像以前一樣透過剝離；對於不需要廣泛管理存取權限的僅使用 MCP 的遠端呼叫者來說， `mcp:connect`是一種權限較低的替代方案。
+**#7895 — `mcp:connect`狹義範圍：** `/api/mcp/`剝離ALSO接受持有窄`mcp:connect`範圍 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，透過`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`檢查。其範圍為MCP傳輸路線ONLY （`/api/mcp/stream`、 `/api/mcp/sse`、 `/api/mcp/status`、 `/api/mcp/tools`；策略中的`MCP_CONNECT_PATHS` ） —每一條`/api/mcp/*`路線（包括`/api/mcp/restart` ）都需要`manage`/`admin`。 `mcp:connect`在任何其他管理路由上不授予任何內容（包括所有其他LOCAL_ONLY旁路前綴，如果添加的話），並且它被故意排除在`MANAGEMENT_API_KEY_SCOPES`之外。持有`manage`/`admin`金鑰仍然像以前一樣透過剝離；對於不需要廣泛管理存取權限的僅使用 MCP 的遠端呼叫者來說， `mcp:connect`是一種權限較低的替代方案。
 
-| 要求                                   | 小路                       | 結果           |
-| -------------------------------------- | -------------------------- | -------------- |
-| 無環回、無承載                         | `/api/mcp/*`               | 403 LOCAL_ONLY |
-| 非環回，具有`manage`範圍的承載         | `/api/mcp/*`               | 允許           |
-| 非環回，具有`mcp:connect`範圍的承載    | `/api/mcp/*`               | 允許           |
-| 非環回，無`manage`/`mcp:connect`的承載 | `/api/mcp/*`               | 403 LOCAL_ONLY |
-| 非環回，具有`mcp:connect`範圍的承載    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY |
-| 非環回，具有`manage`範圍的承載         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY |
-| 環回、 any/no承載                      | 任何LOCAL_ONLY             | 允許（門通過） |
+| 要求                                   | 小路                                 | 結果           |
+| -------------------------------------- | ------------------------------------ | -------------- |
+| 無環回、無承載                         | `/api/mcp/*`                         | 403 LOCAL_ONLY |
+| 非環回，具有`manage`範圍的承載         | `/api/mcp/*`                         | 允許           |
+| 非環回，具有`mcp:connect`範圍的承載    | `/api/mcp/{stream,sse,status,tools}` | 允許           |
+| 非環回，具有`mcp:connect`範圍的承載    | 其他`/api/mcp/*` （例如`restart`）   | 403 LOCAL_ONLY |
+| 非環回，無`manage`/`mcp:connect`的承載 | `/api/mcp/*`                         | 403 LOCAL_ONLY |
+| 非環回，具有`mcp:connect`範圍的承載    | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY |
+| 非環回，具有`manage`範圍的承載         | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY |
+| 環回、 any/no承載                      | 任何LOCAL_ONLY                       | 允許（門通過） |
 
 #### 操作員指導和審核
 
-如果您在反向代理或隧道（nginx、Caddy、 Cloudflare Tunnel、 Tailscale、Ngrok）後面執行OmniRoute ，環回檢查仍會保護—之上的可產生的路由，客戶端位址非環回的請求將被`403 LOCAL_ONLY`拒絕**在 auth 運行之前**，因此洩漏的JWT無法到達生成點。操作員仍有兩項職責：
+If you run OmniRoute behind a reverse proxy or tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), the loopback check still protects the spawn-capable routes above — a request whose client address is non-loopback is rejected with `403 LOCAL_ONLY`**在 auth 運行之前**，因此洩漏的JWT無法到達生成點。操作員仍有兩項職責：
 
 - **不要透過將客戶端IP偽造為環回來「修復」403。**設定`X-Forwarded-For: 127.0.0.1`或將來源位址重寫為環回的代理，將準確地重新開啟本層關閉的RCE類別。透過代理—公開dashboard/API ，而不是可產生的路由。
-- **Keep the manage-scope bypass minimal.**預設情況下，只有`/api/mcp/`和只讀`/api/resilience/connections`是可繞過的，並且只能使用`manage` -scoped API金鑰或經過驗證的儀表板會話。 `SPAWN_CAPABLE_PREFIXES`永遠無法加入繞過清單中— zod 模式會拒絕它們，而`isLocalOnlyBypassableByManageScope`在運行時會拒絕它們（縱深防禦），這就是儀表板所說的「無法繞過」。同一個拒絕清單還包含一些不會產生但絕對不能遠端存取的LOCAL_ONLY路由— `/api/oauth/kiro/auto-import` （讀取主機本機Kiro憑證檔案）、 `/api/discovery/`和`/api/issue-agent/`。執行時間快照載入程式也會從儲存的設定行中刪除此類項目，且舊版JSON匯入 (`/api/settings/import-json`) 永遠不會寫入旁通金鑰。每個`LOCAL_ONLY_API_PREFIXES`條目必須位於拒絕清單中或被審核為符合旁路資格 (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)。 `/api/providers/`下的動態分段和靜態路徑產生功能路由（例如`/login`、 `/refresh-cursor`）由`src/shared/constants/spawnCapablePrefixes.ts`中基於正規表示式的`SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS`同伴覆蓋，而不是由平面`SPAWN_CAPABLE_PREFIXES`數組—覆蓋，平面數組必須覆蓋整個`/api/providers/`前綴才能捕獲它們，從而過度擴大了提供者zqz覆蓋，平面數組必須覆蓋整個zqba前綴才能捕獲它們，從而過度擴大了提供者CRUD覆蓋。
+- **盡量減少管理範圍旁路。**預設情況下，只有`/api/mcp/`和只讀`/api/resilience/connections`是可繞過的，並且只能使用`manage` -scoped API金鑰或經過驗證的儀表板會話。 `SPAWN_CAPABLE_PREFIXES`永远不能添加到绕过列表中— zod 模式会拒绝它们，而`isLocalOnlyBypassableByManageScope`在运行时会拒绝它们（纵深防御），这就是仪表板所说的“无法绕过”。同一个拒绝列表还包含一些不会生成但绝不能远程访问的LOCAL_ONLY路由： — `/api/oauth/kiro/auto-import` （读取主机本地Kiro凭证文件）、 `/api/oauth/cliproxy-import` （读取主机上的CLIProxyAPI auth 目录）、 `/api/discovery/`和`/api/issue-agent/`。執行時間快照載入程式也會從儲存的設定行中刪除此類項目，且舊版JSON匯入 (`/api/settings/import-json`) 永遠不會寫入旁路金鑰。每個`LOCAL_ONLY_API_PREFIXES`條目必須位於拒絕清單中或被審核為符合繞過資格 (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)。 `/api/providers/`下的动态分段和静态路径生成功能路由（例如`/login`、 `/refresh-cursor`）由`src/shared/constants/spawnCapablePrefixes.ts`中基于正则表达式的`SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS`同伴覆盖，而不是由平面`SPAWN_CAPABLE_PREFIXES`数组—覆盖，平面数组必须覆盖整个`/api/providers/`前缀才能捕获它们，从而过度扩大了提供者CRUD合法使用的路由树远程仪表板。
 
 **審核訪問**—驗證沒有任何脫離主機的內容到達這些路由：
 
@@ -98,11 +102,13 @@
 
 #### 具有呼叫站點探測門的遠端可達路由
 
-某些路由必须保持可从远程仪表板访问，但为本地调用者运行主机端探测（`which <binary>`、 `<binary> --version`、 `tailscale status --json`）。它們不是LOCAL_ONLY的`GET`；相反，處理程序使用`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) 讀取受信任的對等方判決，並且僅對`loopback` / `lan`呼叫者執行探測。 `remote`呼叫者獲得從非生成來源（持久性、設定、fs 檢查）建構的相同回應形狀，標記為`probed: false`。
+某些路由必須保持可從遠端儀表板訪問，但為本機呼叫者執行主機端探測（`which <binary>`、 `<binary> --version`、 `tailscale status --json`）。它們不是LOCAL_ONLY的`GET`；相反，處理程序使用`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) 讀取受信任的對等方判決，並且僅對`loopback` / `lan`呼叫者執行探測。 `remote`呼叫者獲得從非生成來源（持久性、設定、fs 檢查）建構的相同回應形狀，標記為`probed: false`。
 
 | 路線                                                             | 針對遠端呼叫者跳過探測                                            |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI運行時探針 (`allowLocalRuntimeProbe`) 和 CLI 後備生成          |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI目錄發現；遠端呼叫者收到 403                           |
+| `POST /api/v1/images/generations`                                | 玫瑰花蕾CLI世代；遠端呼叫者在任何工作之前都會收到 403             |
 | `GET /api/headroom/status`                                       | `which headroom`和 python `--version`探針                         |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
 | `GET /api/tunnels/cloudflared` （從LOCAL_ONLY獲得豁免）          | `which cloudflared` PATH查找                                      |
@@ -145,9 +151,9 @@
 
 ### 全新安裝的引導程式僅由真正的對等方環回— ，而不是`Host`
 
-如果沒有設定管理密碼（也沒有`INITIAL_PASSWORD`）， `src/shared/utils/apiAuth.ts`中的`isAuthRequired()`會保持匿名引導程式開啟**僅適用於環回對等體**。环回是根据受信任的对等点信号决定的，按顺序：带令牌标记的真实TCP对等点（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，策略看到的内容）、管道自己的`AUTHZ_HEADER_PEER_LOCALITY`判决（路由处理程序看到的内容，仅在设置`OMNIROUTE_PEER_STAMP_TOKEN`时受信任）或直接调用者的真实套接字对等点。 `Host` / `nextUrl.hostname`永远不会被咨询，并且第一个密码写入（`POST /api/settings/require-login`）处于相同的约束下，而不是向每个网络对等点（GHSA-7pq4-8pvv-rx7r）开放。 `managementPolicy`明確地傳遞自己的`peerContext`判決，因此ORIGINAL （預剝離）請求的標頭永遠不會決定它。
+如果沒有設定管理密碼（也沒有`INITIAL_PASSWORD`）， `src/shared/utils/apiAuth.ts`中的`isAuthRequired()`會保持匿名引導程式開啟**僅適用於環回對等體**。環回是根據受信任的對等點訊號決定的，按順序：帶有令牌標記的真實TCP對等點（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，策略所看到的內容）、管道自己的`AUTHZ_HEADER_PEER_LOCALITY`判決（路由處理程序所看到的內容，僅在設定`OMNIROUTE_PEER_STAMP_TOKEN`時才受信任）或直接呼叫者的真實套接字對等點。 `Host` / `nextUrl.hostname`永遠不會被諮詢，第一個密碼寫入（`POST /api/settings/require-login`）處於相同的約束下，而不是向每個網路對等點（GHSA-7pq4-8pvv-rx7r）開放。 `managementPolicy`明確地傳遞自己的`peerContext`判決，因此ORIGINAL （預剝離）請求的標頭永遠不會決定它。
 
-### 第 3 層— MANAGEMENT （預設）
+### Tier 3 — MANAGEMENT (default)
 
 所有其他管理路線。除非配置了`requireLogin=false`否則需要身份驗證。 CLI令牌可以驗證這些路由（環回+有效HMAC）。
 
@@ -202,32 +208,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | 層級輔助函式的單元測試 |
 | `tests/unit/authz/management-policy.test.ts` | evaluate() 的單元測試  |
 
-## 在 OpenAPI 中記錄安全層級
+## 在OpenAPI中記錄安全層
 
-將新路由新增至 `docs/openapi.yaml` 時，若該路由由 `routeGuard.ts` 分類，請套用對應的提供者擴充欄位：
+當`docs/openapi.yaml`新增路由時，如果路由按`routeGuard.ts`分類，則會套用對應的提供者擴充：
 
-| routeGuard.ts 分類           | YAML 註記                  | 強制執行方式                          |
-| ---------------------------- | -------------------------- | ------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | 無條件封鎖來自非 loopback 的請求      |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | 即使 `requireLogin=false` 仍要求驗證  |
-| 內部管理員／偵錯路由         | `x-internal: true`         | 預設不顯示於 /dashboard/api-endpoints |
-| 無（公開／標準驗證）         | （不需要註記）             | 由標準 `requireLogin` 控制的存取      |
+| routeGuard.ts分類               | YAML註釋                       | 執行                                               |
+| ------------------------------- | ------------------------------ | -------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`        | 地區等級適用，除非豁免                             |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | none on the exempted operation | 安全方法 (GET/HEAD/OPTIONS) 在這些路徑上保持可及性 |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true`     | 即使使用`requireLogin=false`也需要驗證             |
+| 內部admin/debug路線             | `x-internal: true`             | Hidden from /dashboard/api-endpoints by default    |
+| 無（公共/標準身份驗證）         | （無需註釋）                   | 標準`requireLogin` -controlled訪問                 |
 
 ### 驗證
 
-有兩個指令碼會強制確保 YAML 註記與 `routeGuard.ts` 之間的一致性：
+兩個腳本強制YAML註解和`routeGuard.ts`之間的一致性：
 
-- `scripts/check/check-openapi-coverage.mjs` — 若涵蓋率低於 99%，則執行失敗
-- `scripts/check/check-openapi-security-tiers.mjs` — 若 `x-loopback-only` 或
-  `x-always-protected` 註記與編譯期常數不一致，則執行失敗
+- 如果覆蓋範圍< 99%，`scripts/check/check-openapi-coverage.mjs` —失敗
+- 如果`x-loopback-only`或`x-always-protected`註解與編譯時常數不同，`scripts/check/check-openapi-security-tiers.mjs` —會失敗
 
-這兩個指令碼都會在 pre-commit hook 和 CI 中執行。
+這兩個腳本都在預提交掛鉤和CI中運行。
 
-### 誤判規則
+### 誤報規則
 
-若某個路由標有 `x-always-protected` 或 `x-loopback-only`，但未列於
-`routeGuard.ts` 常數中，涵蓋率指令碼將會失敗。修正方式一律是讓 YAML 與
-`routeGuard.ts` 實際強制執行的內容保持一致，而不是在尚未實作強制執行邏輯的情況下，逕自將路由新增至 `routeGuard.ts`。
+`LOCAL_ONLY_API_GET_EXEMPTIONS`中列出的路徑不得在其安全方法操作中攜帶`x-loopback-only` ：運行時使它們有意可訪問（隧道服務的儀表板輪詢它們），因此註釋會過度聲明。檢查員也強制執行此指示。
+
+如果在`routeGuard.ts`常數中為NOT路由上註解了`x-always-protected`或`x-loopback-only` ，則覆寫腳本將會失敗。解決方法始終是使YAML與`routeGuard.ts`實際強制—不向`routeGuard.ts`添加路由而不同時實現強制邏輯的內容保持一致。
 
 ---
 

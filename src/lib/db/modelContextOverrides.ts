@@ -1,5 +1,5 @@
 import { getDbInstance } from "./core";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 
 /**
  * Feature 5004 — self-correcting context-window overrides.
