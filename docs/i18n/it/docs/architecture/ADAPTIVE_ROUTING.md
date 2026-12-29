@@ -249,13 +249,11 @@ File: `open-sse/services/routing/otel.ts`
 
 ## 5. Spiegabilità
 
-- `GET /v1/explain/routing` restituisce i `RoutingEvent` recenti (le decisioni
-  effettive, dalla più recente) e l'istantanea della qualità per provider/modello.
-- L'autenticazione replica quella di `/v1/combos` (chiave API Bearer o sessione della dashboard; accesso anonimo nelle
-  installazioni locali a utente singolo con `REQUIRE_API_KEY=false`).
-- Le tracce a livello di combo per ogni invocazione rimangono disponibili tramite il file
-  `decisionTrace.ts` esistente (header `X-OmniRoute-Combo-Trace`).
-- Sicurezza: gli eventi contengono soltanto metadati di routing, mai prompt/corpi/credenziali.
+- `GET /v1/explain/routing` restituisce le `RoutingEvent` recenti (le decisioni reali, prima le più recenti) e l'istantanea della qualità per-provider/model.
+- L'autenticazione esegue il mirroring `/v1/combos` (chiave portante API o sessione del dashboard; anonimo su distribuzioni locali per utente singolo con `REQUIRE_API_KEY=false`).
+- Un evento appartiene alla chiave API della sua richiesta. Una chiave ordinaria legge solo i propri eventi. Una chiave `manage` -scope e una sessione del dashboard senza chiave leggono tutti gli eventi. Una chiave sconosciuta o revocata ottiene 401. Con `REQUIRE_API_KEY=false`, una lettura anonima ottiene tutti gli eventi, quindi questo ambito protegge gli eventi solo quando sono richieste le chiavi API.
+- Le tracce per invocazione a livello combinato rimangono disponibili tramite `decisionTrace.ts` esistente (intestazione `X-OmniRoute-Combo-Trace`).
+- Sicurezza: gli eventi trasportano solo metadati di routing, mai prompts/bodies/credentials.
 
 ## 6. Integrazione del piano di valutazione (predisposizione per Future AGI)
 
@@ -312,13 +310,15 @@ completamente anche in assenza del valutatore.
     - Una struct Rust `RoutingEvent` — il data plane è in TypeScript; il tipo TS
       è l'equivalente adattato.
 
-## 8. Riferimento per la configurazione
+## 8. Riferimento alla configurazione
 
-| Variabile                     | Valore predefinito | Effetto                                                                                   |
-| ----------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | non impostato      | Se impostata, abilita l'esportatore di tracce OTLP/HTTP (ad es. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | non impostato      | Alias di ripiego per l'endpoint OTLP.                                                     |
-| `OTEL_SERVICE_NAME`           | `omniroute`        | Attributo della risorsa `service.name`.                                                   |
+| Variabile                           | Predefinito   | Effetto                                                                                                                                                               |
+| ----------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | non impostato | Se impostato, abilita l'esportatore di tracce OTLP/HTTP (ad esempio `http://collector:4318`). I reindirizzamenti non vengono seguiti.                                 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | non impostato | Alias di fallback per l'endpoint OTLP.                                                                                                                                |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | non impostato | Intestazioni per l'esportatore di tracce, poiché `name=value` si accoppia con valori con codifica percentuale.                                                        |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | non impostato | Fallback per le intestazioni delle tracce. Quando `OMNIROUTE_OTEL_ENDPOINT` è impostato, inviato solo se `OTEL_EXPORTER_OTLP_ENDPOINT` nomina lo stesso raccoglitore. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`   | Attributo della risorsa `service.name`.                                                                                                                               |
 
 ## 9. Test
 

@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import path from "path";
 import fs from "fs";
 import os from "os";
-import { scrubSystemApiKeySecretsInCopy } from "@/lib/db/backup";
+import {
+  scrubSystemApiKeySecretsInCopy,
+  tryAcquireExportCopySlot,
+} from "@/lib/db/exportCopyRunner";
 import { getDbInstance, SQLITE_FILE } from "@/lib/db/core";
 import {
   CREDENTIAL_EXPORT_FORBIDDEN_MESSAGE,
@@ -24,6 +27,13 @@ export async function GET(request: Request) {
     forbiddenMessage: CREDENTIAL_EXPORT_FORBIDDEN_MESSAGE,
   });
   if (operatorVerdict.ok === false) return operatorVerdict.response;
+  const releaseExportSlot = tryAcquireExportCopySlot();
+  if (!releaseExportSlot) {
+    return NextResponse.json(
+      { error: "Another database export is already running" },
+      { status: 429, headers: { "Retry-After": "60" } }
+    );
+  }
   try {
     if (!SQLITE_FILE || !fs.existsSync(SQLITE_FILE)) {
       return NextResponse.json({ error: "Database file not found" }, { status: 404 });
@@ -39,7 +49,7 @@ export async function GET(request: Request) {
 
     try {
       await getDbInstance().backup(tmpPath);
-      await scrubSystemApiKeySecretsInCopy(tmpPath);
+      await scrubSystemApiKeySecretsInCopy(tmpPath, request.signal);
     } catch (backupError) {
       fs.rmSync(tmpDir, { recursive: true, force: true });
       throw backupError;
@@ -84,5 +94,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[API] Error exporting database:", error);
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
+  } finally {
+    releaseExportSlot();
   }
 }

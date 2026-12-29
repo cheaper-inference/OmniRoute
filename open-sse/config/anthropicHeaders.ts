@@ -344,6 +344,13 @@ export function hasMidConversationSystemTurn(body: unknown): boolean {
  * passthrough; without its beta upstream rejects the body with a 400 whose message reads
  * "To use the `speed` parameter with '<model>', send the `anthropic-beta: fast-mode-2026-02-01`
  * header".
+ *
+ * `tool-provenance-2026-10-26` is negotiated by Claude Code when it tags tool definitions with
+ * `ownership_metadata` (the owner of a tool, e.g. an MCP server). Captured on the wire from
+ * @anthropic-ai/claude-code@2.1.337 (`A("ccr_tool_provenance","tool-provenance-2026-10-26")` in
+ * the shipped binary). Same field-travels/beta-drops shape as the betas above: the tool
+ * definitions pass through untouched, so dropping only the beta left upstream with a field its
+ * beta was not sent for.
  */
 export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "tool-search-tool-2025-10-19",
@@ -378,6 +385,14 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "server-side-fallback-2026-06-01",
   "server-side-fallback-2026-07-01",
   "fast-mode-2026-02-01",
+  "tool-provenance-2026-10-26",
+  // Body fields that only travel with their beta (Vercel AI SDK anthropic 4.0.63/4.0.98/4.0.111:
+  // on-demand compaction, mid-conversation system clear, task budgets). The field passes through;
+  // without its beta upstream 400s. Forwarded only when the client sent the beta. The
+  // mid-conversation tool-changes beta is not here: it is official-endpoint only (see above).
+  "compact-2026-09-04",
+  "mid-conversation-system-clear-at-2026-08-21",
+  "task-budgets-2026-03-13",
 ]);
 
 /**

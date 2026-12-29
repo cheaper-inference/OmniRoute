@@ -46,6 +46,8 @@ import { toRecord, toNumber, getFieldValue } from "./scalars.ts";
 import { type UsageQuota, parseResetTime } from "./quota.ts";
 import {
   fetchAndParseAntigravityQuotaSummary,
+  getLastKnownAntigravityQuotaSummary,
+  parseAntigravityQuotaSummary,
   type AntigravityQuotaGroup,
 } from "./antigravityWeeklyQuota.ts";
 import { getAntigravityQuotaFamily } from "../antigravityQuotaFamily.ts";
@@ -70,7 +72,8 @@ const ANTIGRAVITY_CONFIG = {
 };
 
 const _antigravitySubCache = new Map<string, SubscriptionCacheEntry>();
-const ANTIGRAVITY_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+// loadCodeAssist (plan and tier) rarely changes; the Gemini CLI reads it at setup only.
+const ANTIGRAVITY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const ANTIGRAVITY_MODELS_CACHE_TTL_MS = 60 * 1000;
 const ANTIGRAVITY_CREDIT_PROBE_TTL_MS = 5 * 60 * 1000;
 const _antigravityAvailableModelsCache = new Map<string, { data: unknown; fetchedAt: number }>();
@@ -109,7 +112,21 @@ _antigravityCacheCleanupTimer.unref?.(); // Don't prevent process exit
 
 interface AntigravityUsageOptions {
   forceRefresh?: boolean;
+  /** retrieveUserQuotaSummary (weekly widget): sent only for a dashboard view, never in the background. */
+  includeWeeklySummary?: boolean;
   bypassQuotaCache?: boolean;
+  /** The connection's account e-mail, for the in-memory 24 h cache keys only. */
+  accountEmail?: string;
+}
+
+/**
+ * In-memory cache identity of a connection: its id, plus the account e-mail when known, so a
+ * re-authentication to another Google account on the same connection reads its own caches.
+ * The key never goes to a log, the database or an error message. Without an e-mail it is the id.
+ */
+function connectionCacheId(connectionId?: string, accountEmail?: unknown): string | undefined {
+  const email = typeof accountEmail === "string" ? accountEmail.trim().toLowerCase() : "";
+  return connectionId && email ? `${connectionId}:${email}` : connectionId;
 }
 
 const ANTIGRAVITY_LOCAL_USAGE_WINDOW_MS = 5 * 60 * 60 * 1000;
@@ -195,7 +212,8 @@ async function fetchAntigravityAvailableModelsCached(
   accessToken: string,
   projectId?: string | null,
   clientProfile: AntigravityClientProfile = "ide",
-  options: AntigravityUsageOptions = {}
+  options: AntigravityUsageOptions = {},
+  authMethod?: unknown
 ): Promise<unknown> {
   if (!accessToken) throw new Error("Access token is required");
 
@@ -222,7 +240,7 @@ async function fetchAntigravityAvailableModelsCached(
       try {
         response = await cliFetch(quotaApiUrl, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(clientProfile, accessToken, authMethod),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
           signal: AbortSignal.timeout(10000),
         });
@@ -262,7 +280,8 @@ async function fetchAntigravityUserQuotaCached(
   accessToken: string,
   projectId?: string | null,
   clientProfile: AntigravityClientProfile = "ide",
-  options: AntigravityUsageOptions = {}
+  options: AntigravityUsageOptions = {},
+  authMethod?: unknown
 ): Promise<unknown | null> {
   if (!accessToken || !projectId) return null;
 
@@ -286,7 +305,7 @@ async function fetchAntigravityUserQuotaCached(
       for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
         const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(clientProfile, accessToken, authMethod),
           body: JSON.stringify({ project: projectId }),
           signal: AbortSignal.timeout(10000),
         });
@@ -672,6 +691,8 @@ export async function getAntigravityUsage(
   connectionId?: string,
   options: AntigravityUsageOptions = {}
 ) {
+  const { accountEmail, ...readOptions } = options; // the e-mail leaves before any spread
+  const cacheId = connectionCacheId(connectionId, accountEmail);
   if (!accessToken) {
     return { plan: "Free", message: "Antigravity access token not available." };
   }
@@ -691,7 +712,8 @@ export async function getAntigravityUsage(
     subscriptionInfo = await getAntigravitySubscriptionInfoCached(
       accessToken,
       providerSpecificData,
-      options
+      cacheId,
+      connectionProjectId
     );
     const savedProjectId =
       typeof providerSpecificData?.projectId === "string" && providerSpecificData.projectId.trim()
@@ -718,21 +740,43 @@ export async function getAntigravityUsage(
     // the balance. Automatic/scheduled refreshes must use the cached balance (if any)
     // rather than adding credit-bearing inference calls after normal user requests.
     const creditsMode = getCreditsMode();
-    if (options.forceRefresh === true && creditsMode === "always") {
+    if (readOptions.forceRefresh === true && creditsMode === "always") {
       creditBalance = await probeAntigravityCreditBalance(
         accessToken,
         accountId,
         projectId,
-        options,
+        readOptions,
         providerSpecificData || {}
       );
     }
 
     const plan = getAntigravityPlanLabel(subscriptionInfo, providerSpecificData);
     const [data, userQuotaData, quotaSummary] = await Promise.all([
-      fetchAntigravityAvailableModelsCached(accessToken, projectId, clientProfile, options),
-      fetchAntigravityUserQuotaCached(accessToken, projectId, clientProfile, options),
-      fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", { ...options, plan }),
+      fetchAntigravityAvailableModelsCached(
+        accessToken,
+        projectId,
+        clientProfile,
+        readOptions,
+        providerSpecificData?.authMethod
+      ),
+      fetchAntigravityUserQuotaCached(
+        accessToken,
+        projectId,
+        clientProfile,
+        readOptions,
+        providerSpecificData?.authMethod
+      ),
+      readOptions.includeWeeklySummary === true
+        ? fetchAndParseAntigravityQuotaSummary(accessToken, projectId, "cli", {
+            ...readOptions,
+            plan,
+            authMethod: providerSpecificData?.authMethod,
+            connectionId: cacheId,
+          })
+        : parseAntigravityQuotaSummary(
+            getLastKnownAntigravityQuotaSummary(accessToken, projectId, "cli", cacheId),
+            plan
+          ),
     ]);
     const dataObj = toRecord(data);
     if (dataObj.__antigravityForbidden === true) {
@@ -895,24 +939,29 @@ export async function getAntigravityUsage(
 }
 
 /**
- * Get Antigravity subscription info (cached, 5 min TTL)
- * Prevents duplicate loadCodeAssist calls within the same quota cycle.
+ * Get Antigravity subscription info (cached, 24 h TTL)
+ * Prevents repeated loadCodeAssist calls across quota cycles.
  */
 async function getAntigravitySubscriptionInfoCached(
   accessToken: string,
   providerSpecificData?: JsonRecord,
-  options: AntigravityUsageOptions = {}
+  connectionId?: string,
+  connectionProjectId?: string
 ): Promise<unknown> {
   const profile = getAntigravityClientProfile({ providerSpecificData });
-  const cacheKey = `${accessToken.substring(0, 16)}:${profile}`;
+  // Keyed by the connection: the access token rotates about every hour, well inside the 24 h TTL.
+  // The saved project changes when the connection signs in to another account.
+  const savedProject =
+    typeof providerSpecificData?.projectId === "string" ? providerSpecificData.projectId : "";
+  const cacheKey = connectionId
+    ? `conn:${connectionId}:${savedProject || connectionProjectId || ""}:${profile}`
+    : `${accessToken.substring(0, 16)}:${profile}`;
 
-  if (options.forceRefresh) {
-    _antigravitySubCache.delete(cacheKey);
-  } else {
-    const cached = _antigravitySubCache.get(cacheKey);
-    if (cached && Date.now() - cached.fetchedAt < ANTIGRAVITY_CACHE_TTL_MS) {
-      return cached.data;
-    }
+  // A forced refresh does not re-read loadCodeAssist: plan and tier change rarely, and a
+  // dashboard refresh must not add a call to this sensitive endpoint.
+  const cached = _antigravitySubCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < ANTIGRAVITY_CACHE_TTL_MS) {
+    return cached.data;
   }
 
   const data = await getAntigravitySubscriptionInfo(accessToken, providerSpecificData);
@@ -935,7 +984,7 @@ async function getAntigravitySubscriptionInfo(
     const cliFetch = createAntigravityCliFetch(profile, { provider: "antigravity" });
     const response = await cliFetch(ANTIGRAVITY_CONFIG.loadProjectApiUrl, {
       method: "POST",
-      headers: getAntigravityContentHeaders(profile, accessToken),
+      headers: getAntigravityContentHeaders(profile, accessToken, providerSpecificData?.authMethod),
       body: JSON.stringify({ metadata: getAntigravityLoadCodeAssistMetadata(profile) }),
     });
 

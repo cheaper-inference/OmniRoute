@@ -173,6 +173,7 @@ Two shapes that are **not** violations, both of which the gate once reported as 
 
 - a raw error inside an **audit row** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, or a logger that takes a message first (`log.error("BATCHES", "sweep failed", { error: err.message })`). The client-facing response on the next lines may well be a static `buildErrorBody`.
 - a **multi-line** sanctioned builder call, where the `message:` field names no builder at all:
+
   ```ts
   return createErrorResponse({
     status: 400,

@@ -219,3 +219,63 @@ test("a cleanup failure after a failed copy still reports the copy error", async
     restoreBackup();
   }
 });
+
+// The copy taken before a restore is the safety net: when it fails or is killed, a partial
+// `db_*_pre-restore.sqlite` must not stay under a backup name, because the backup list and the
+// restore treat that name as a good backup. The restore itself stops before touching live data.
+test("a failed pre-restore copy leaves no db_*_pre-restore.sqlite and the restore aborts", async () => {
+  const backupId = "db_2004-01-01T00-00-00-000Z_manual.sqlite";
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  await core.getDbInstance().backup(path.join(BACKUP_DIR, backupId));
+  const liveBefore = core
+    .getDbInstance()
+    .prepare("SELECT COUNT(*) AS n FROM provider_connections")
+    .get() as { n: number };
+
+  const restore = failBackupAfterPartialWrite();
+  try {
+    await assert.rejects(
+      () => backupDb.restoreDbBackup(backupId),
+      /Pre-restore safety backup failed: disk full/
+    );
+  } finally {
+    restore();
+  }
+
+  const preRestoreNames = backupNames().filter((name) => /_pre-restore\.sqlite/.test(name));
+  assert.deepEqual(
+    preRestoreNames,
+    [],
+    "a partial pre-restore copy must not stay in the backup directory"
+  );
+  assert.deepEqual(
+    (await backupDb.listDbBackups()).filter((entry) => entry.reason === "pre-restore"),
+    []
+  );
+  const liveAfter = core
+    .getDbInstance()
+    .prepare("SELECT COUNT(*) AS n FROM provider_connections")
+    .get() as { n: number };
+  assert.equal(liveAfter.n, liveBefore.n, "the live database is untouched after the abort");
+});
+
+test("a successful restore still leaves a whole pre-restore copy under its final name", async () => {
+  const backupId = "db_2004-02-01T00-00-00-000Z_manual.sqlite";
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  await core.getDbInstance().backup(path.join(BACKUP_DIR, backupId));
+
+  await backupDb.restoreDbBackup(backupId);
+
+  const names = backupNames();
+  const preRestore = names.filter((name) => /_pre-restore\.sqlite$/.test(name));
+  assert.equal(preRestore.length, 1, "one pre-restore copy under its final name");
+  assert.deepEqual(
+    names.filter((name) => name.endsWith(".tmp")),
+    [],
+    "no temp file is left after the rename"
+  );
+  assert.equal(
+    (await backupDb.listDbBackups()).filter((entry) => entry.reason === "pre-restore").length,
+    1
+  );
+});

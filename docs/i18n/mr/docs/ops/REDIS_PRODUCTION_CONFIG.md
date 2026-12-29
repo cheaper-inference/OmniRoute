@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker रचना सेटिंग्ज
 
-प्रोड कंपोझ (`docker-compose.prod.yml`) `redis:8.6.2-alpine` वापरते. जोडा:
+प्रोड कंपोझ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` वापरते. जोडा:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | ऑथ कॅशे — Redis→SQLite फॉलबॅक                                    |
 | `src/lib/quota/redisQuotaStore.ts` | पर्यायी कोटा स्टोअरसाठी स्वतंत्र Redis क्लायंट                   |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` आणि `redis` कोटा ड्रायव्हर्स दरम्यान स्विच करते         |
-| `docker-compose.prod.yml`          | Prod Redis कंटेनर (प्रतिमा `redis:8.6.2-alpine`)                 |
+| `docker-compose.prod.yml`          | Prod Redis कंटेनर (प्रतिमा `redis:8.8.5-alpine`)                 |
 | `.env.example`                     | Redis env vars दस्तऐवजीकरण                                       |
 | `src/app/api/local/redis/`         | देव कंटेनर ऑर्केस्ट्रेशनसाठीAPI मार्ग                            |
 | `bin/cli/commands/redis.mjs`       | डेव्ह कंटेनर ऑर्केस्ट्रेशनसाठीCLI आदेश                           |

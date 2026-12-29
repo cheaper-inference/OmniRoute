@@ -26,7 +26,7 @@ test("Gate / CI waits for neither job, on any event", () => {
 test("both jobs still run and report, and only the dashboard reads them", () => {
   const sonar = ci.jobs.sonarqube;
   assert.equal(sonar.name, INFORMATIONAL.sonarqube);
-  assert.equal(sonar.needs, "test-coverage");
+  assert.deepEqual(sonar.needs, ["test-coverage", "test-vitest"]);
   assert.match(sonar.if, /vars\.SONARQUBE_ENABLED == 'true'/, "still opt-in by the same variable");
   assert.ok(
     sonar.steps.some((s) => String(s.uses ?? "").startsWith("SonarSource/sonarqube-scan-action@")),

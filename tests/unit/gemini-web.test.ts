@@ -174,6 +174,8 @@ test("Provider: gemini-web has correct models", async () => {
     models.map((m: any) => [m.id, m.name]),
     [
       ["gemini-3.1-pro", "Gemini 3.1 Pro"],
+      ["gemini-auto", "Gemini Auto"],
+      ["gemini-4-helium", "Gemini 4 Helium"],
       ["gemini-4-hydrogen", "Gemini 4 Hydrogen"],
       ["gemini-4-hydrogen-thinking", "Gemini 4 Hydrogen Thinking"],
       ["gemini-4-neon", "Gemini 4 Neon"],
@@ -196,6 +198,8 @@ test("Provider: gemini-web lists gemini-4-argon only with its opt-in switch on",
       on.gemini_webProvider.models.map((m: { id: string; name: string }) => [m.id, m.name]),
       [
         ["gemini-3.1-pro", "Gemini 3.1 Pro"],
+        ["gemini-auto", "Gemini Auto"],
+        ["gemini-4-helium", "Gemini 4 Helium"],
         ["gemini-4-hydrogen", "Gemini 4 Hydrogen"],
         ["gemini-4-hydrogen-thinking", "Gemini 4 Hydrogen Thinking"],
         ["gemini-4-neon", "Gemini 4 Neon"],

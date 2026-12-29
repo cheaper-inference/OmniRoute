@@ -5,6 +5,15 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Toggle from "@/shared/components/Toggle";
 
+function hasTosSetting(value: unknown): value is { excludeTosAvoid: boolean } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "excludeTosAvoid" in value &&
+    typeof value.excludeTosAvoid === "boolean"
+  );
+}
+
 function useAutoComboTosPolicy(onPolicyChange: () => void) {
   const [excluded, setExcluded] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -22,9 +31,8 @@ function useAutoComboTosPolicy(onPolicyChange: () => void) {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("Settings read failed");
-        const data = await response.json();
-        if (typeof data?.excludeTosAvoid !== "boolean")
-          throw new Error("Unconfirmed settings snapshot");
+        const data: unknown = await response.json();
+        if (!hasTosSetting(data)) throw new Error("Unconfirmed settings snapshot");
         if (!controller.signal.aborted) setExcluded(data.excludeTosAvoid);
       } catch {
         if (!controller.signal.aborted) setLoadFailed(true);
@@ -45,8 +53,9 @@ function useAutoComboTosPolicy(onPolicyChange: () => void) {
         body: JSON.stringify({ excludeTosAvoid: !included }),
       });
       if (!response.ok) throw new Error("Settings update failed");
-      const data = await response.json();
-      if (data?.excludeTosAvoid !== !included) throw new Error("Unconfirmed settings update");
+      const data: unknown = await response.json();
+      if (!hasTosSetting(data) || data.excludeTosAvoid !== !included)
+        throw new Error("Unconfirmed settings update");
       setExcluded(data.excludeTosAvoid);
       onPolicyChange();
     } catch {

@@ -134,6 +134,7 @@ test("SPAWN_CAPABLE_PREFIXES is defined in the server-free constants leaf with t
     "/api/issue-agent/",
     "/api/oauth/kiro/auto-import",
     "/api/oauth/mistral-vibe/auto-import",
+    "/api/oauth/cliproxy-import",
   ]) {
     assert.ok(
       SPAWN_CAPABLE_PREFIXES.includes(prefix),
@@ -147,6 +148,7 @@ test("SPAWN_CAPABLE_PREFIXES is defined in the server-free constants leaf with t
   // + 2 (vibe-settings + mistral-vibe/auto-import).
   // + 1 (codex-profiles activation rebuilds the catalog and restarts Codex).
   // + 1 (/api/rosebud/, every action runs the Rosebud CLI).
+  // + 1 host-credential read (/api/oauth/cliproxy-import, the CLIProxyAPI auth directory).
   // qwen-settings is the one pre-existing entry not enumerated above.
-  assert.equal(SPAWN_CAPABLE_PREFIXES.length, 57);
+  assert.equal(SPAWN_CAPABLE_PREFIXES.length, 58);
 });

@@ -51,15 +51,65 @@ function ConfigureLink({
   );
 }
 
+type EngineRow = { label: string; chip: ChipColor; reason: string; cta?: React.ReactNode };
+type MemoryTranslator = ReturnType<typeof useTranslations<"memory">>;
+
+function vectorStoreRow(status: MemoryEngineStatus, t: MemoryTranslator): EngineRow {
+  return {
+    label: t("engine.vectorStoreLabel"),
+    chip: status.vectorStore.available
+      ? "green"
+      : status.vectorStore.backend === "none"
+        ? "gray"
+        : "red",
+    reason: status.vectorStore.reason,
+    cta:
+      status.vectorStore.backend === "none" ? (
+        <span className="text-xs text-warning flex items-center gap-1">
+          <Icon name="terminal" size={12} />
+          {t("engine.vectorStoreInstallHint")}
+        </span>
+      ) : status.vectorStore.needsReindex > 0 ? (
+        <span className="text-xs text-warning flex items-center gap-1">
+          <Icon name="warning" size={12} />
+          {t("engine.needsReindex", { count: status.vectorStore.needsReindex })}
+        </span>
+      ) : undefined,
+  };
+}
+function qdrantRow(
+  status: MemoryEngineStatus,
+  t: MemoryTranslator,
+  onConfigure: Props["onConfigure"]
+): EngineRow {
+  const qdrantOff = !status.qdrant.enabled;
+  const qdrantUnhealthy = status.qdrant.enabled && status.qdrant.healthy === false;
+  return {
+    label: t("engine.qdrantLabel"),
+    chip: !status.qdrant.enabled ? "gray" : status.qdrant.healthy ? "green" : "red",
+    reason: !status.qdrant.enabled
+      ? t("engine.qdrantDisabled")
+      : status.qdrant.healthy
+        ? t("engine.qdrantOk", { latencyMs: status.qdrant.latencyMs ?? 0 })
+        : (status.qdrant.error ?? t("engine.qdrantError")),
+    cta:
+      (qdrantOff || qdrantUnhealthy) && onConfigure ? (
+        <ConfigureLink
+          testId="engine-cta-qdrant"
+          onClick={() => onConfigure("qdrant")}
+          label={t("engine.configureCta")}
+        />
+      ) : undefined,
+  };
+}
+
 export default function MemoryEngineStatus({ status, onConfigure }: Props) {
   const t = useTranslations("memory");
 
   const embeddingOff = !status.embedding.available;
-  const qdrantOff = !status.qdrant.enabled;
-  const qdrantUnhealthy = status.qdrant.enabled && status.qdrant.healthy === false;
   const rerankOff = !status.rerank.enabled || !status.rerank.available;
 
-  const rows: Array<{ label: string; chip: ChipColor; reason: string; cta?: React.ReactNode }> = [
+  const rows: EngineRow[] = [
     {
       label: t("engine.keywordLabel"),
       chip: status.keyword.available ? "green" : "red",
@@ -78,44 +128,8 @@ export default function MemoryEngineStatus({ status, onConfigure }: Props) {
           />
         ) : undefined,
     },
-    {
-      label: t("engine.vectorStoreLabel"),
-      chip: status.vectorStore.available
-        ? "green"
-        : status.vectorStore.backend === "none"
-          ? "gray"
-          : "red",
-      reason: status.vectorStore.reason,
-      cta:
-        status.vectorStore.backend === "none" ? (
-          <span className="text-xs text-warning flex items-center gap-1">
-            <Icon name="terminal" size={12} />
-            {t("engine.vectorStoreInstallHint")}
-          </span>
-        ) : status.vectorStore.needsReindex > 0 ? (
-          <span className="text-xs text-warning flex items-center gap-1">
-            <Icon name="warning" size={12} />
-            {t("engine.needsReindex", { count: status.vectorStore.needsReindex })}
-          </span>
-        ) : undefined,
-    },
-    {
-      label: t("engine.qdrantLabel"),
-      chip: !status.qdrant.enabled ? "gray" : status.qdrant.healthy ? "green" : "red",
-      reason: !status.qdrant.enabled
-        ? t("engine.qdrantDisabled")
-        : status.qdrant.healthy
-          ? t("engine.qdrantOk", { latencyMs: status.qdrant.latencyMs ?? 0 })
-          : (status.qdrant.error ?? t("engine.qdrantError")),
-      cta:
-        (qdrantOff || qdrantUnhealthy) && onConfigure ? (
-          <ConfigureLink
-            testId="engine-cta-qdrant"
-            onClick={() => onConfigure("qdrant")}
-            label={t("engine.configureCta")}
-          />
-        ) : undefined,
-    },
+    vectorStoreRow(status, t),
+    qdrantRow(status, t, onConfigure),
     {
       label: t("engine.rerankLabel"),
       chip: !status.rerank.enabled ? "gray" : status.rerank.available ? "green" : "red",

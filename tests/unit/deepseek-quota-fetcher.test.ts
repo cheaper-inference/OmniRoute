@@ -209,7 +209,9 @@ test("fetchDeepseekQuota marks exhausted when balance is zero", async () => {
   invalidateDeepseekQuotaCache(connectionId);
 });
 
-test("fetchDeepseekQuota caches results within TTL", async () => {
+test("fetchDeepseekQuota expires cached results at exactly 60 seconds", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
   const connectionId = `deepseek-cache-${Date.now()}`;
   const calls = [];
 
@@ -232,15 +234,21 @@ test("fetchDeepseekQuota caches results within TTL", async () => {
   };
 
   const first = await fetchDeepseekQuota(connectionId, { apiKey: "test-key" });
+  now += 59_999;
   const second = await fetchDeepseekQuota(connectionId, { apiKey: "test-key" });
 
   assert.equal(calls.length, 1);
   assert.deepEqual(first, second);
 
+  now += 1;
+  const refreshed = await fetchDeepseekQuota(connectionId, { apiKey: "test-key" });
+  assert.equal(calls.length, 2);
+  assert.notStrictEqual(refreshed, first);
+
   invalidateDeepseekQuotaCache(connectionId);
 
   const third = await fetchDeepseekQuota(connectionId, { apiKey: "test-key" });
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
 
 test("fetchDeepseekQuota returns null on network error (fail-open)", async () => {

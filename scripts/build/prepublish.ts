@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 
 import { assembleStandalone } from "./assembleStandalone.mjs";
 import { buildMitmUtilities } from "./buildMitm.mjs";
+import { bundleCallLogArtifactWorker } from "./colocate-standalone.mjs";
 import { isNativeExecutable, resolveLocalBinEntry } from "./buildToolRunner.mjs";
 import { resolveBundledNpmEntry } from "./resolveNpmEntry.ts";
 import { getPrepublishDistDirRefusal } from "./prepublishPathSafety.ts";
@@ -317,24 +318,26 @@ runBuildTool(
   { cwd: ROOT, stdio: "inherit" }
 );
 
-const conversationCountWorkerDest = join(DIST_DIR, "src/lib/db/conversationCountWorker.js");
-mkdirSync(dirname(conversationCountWorkerDest), { recursive: true });
-runBuildTool(
-  "esbuild",
-  "esbuild",
-  [
-    "src/lib/db/conversationCountWorker.ts",
-    "--bundle",
-    "--platform=node",
-    "--packages=external",
-    "--format=esm",
-    `--outfile=${conversationCountWorkerDest}`,
-  ],
-  { cwd: ROOT, stdio: "inherit" }
-);
-// Both db workers are --format=esm bundles beneath a CommonJS root; give the
+const dbWorkersDestDir = join(DIST_DIR, "src/lib/db");
+mkdirSync(dbWorkersDestDir, { recursive: true });
+for (const name of ["readQueryWorker", "exportCopyWorker"]) {
+  runBuildTool(
+    "esbuild",
+    "esbuild",
+    [
+      `src/lib/db/${name}.ts`,
+      "--bundle",
+      "--platform=node",
+      "--packages=external",
+      "--format=esm",
+      `--outfile=${join(dbWorkersDestDir, name + ".js")}`,
+    ],
+    { cwd: ROOT, stdio: "inherit" }
+  );
+}
+// The db workers are --format=esm bundles beneath a CommonJS root; give the
 // directory its own ESM scope (as for logExport below) so Node loads them as ESM.
-const dbWorkerScope = join(dirname(conversationCountWorkerDest), "package.json");
+const dbWorkerScope = join(dbWorkersDestDir, "package.json");
 if (!existsSync(dbWorkerScope)) {
   writeFileSync(dbWorkerScope, JSON.stringify({ type: "module" }) + "\n");
 }
@@ -365,26 +368,9 @@ runBuildTool(
   { cwd: ROOT, stdio: "inherit" }
 );
 
-const callLogWorkerSrc = join(ROOT, "src", "lib", "usage", "callLogArtifactWorker.ts");
 const callLogWorkerDest = join(DIST_DIR, "src", "lib", "usage", "callLogArtifactWorker.js");
-if (!existsSync(callLogWorkerSrc)) {
-  throw new Error("Required call-log artifact worker source is missing");
-}
 console.log("  🔨 Bundling call-log artifact worker...");
-mkdirSync(dirname(callLogWorkerDest), { recursive: true });
-runBuildTool(
-  "esbuild",
-  "esbuild",
-  [
-    "src/lib/usage/callLogArtifactWorker.ts",
-    "--bundle",
-    "--platform=node",
-    "--packages=external",
-    "--format=esm",
-    `--outfile=${callLogWorkerDest}`,
-  ],
-  { cwd: ROOT, stdio: "inherit" }
-);
+bundleCallLogArtifactWorker(callLogWorkerDest);
 
 const logExportChildSrc = join(ROOT, "src", "lib", "logExport", "exportChild.ts");
 const logExportChildDest = join(DIST_DIR, "src", "lib", "logExport", "exportChild.js");

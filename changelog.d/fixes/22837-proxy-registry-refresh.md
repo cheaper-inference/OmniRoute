@@ -1,1 +1,0 @@
-- **fix(dashboard):** Refresh the proxy list after relay deployments, manual saves and free proxy additions, even when an earlier request finishes late. ([#22837](https://github.com/cheaper-inference/OmniRoute/pull/22837)) — thanks @KiaroSama

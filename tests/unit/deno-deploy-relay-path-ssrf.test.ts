@@ -41,6 +41,31 @@ describe("resolveRelayTarget — SSRF-safe path join", () => {
     }
   });
 
+  it("leaves the fragment out of the provider URL", () => {
+    const r = resolveRelayTarget(TARGET, "/v2?a=1#relay-redirect=manual");
+    assert.equal(r.ok, true);
+    if (r.ok) assert.equal(r.url, "https://api.anthropic.com/v2?a=1");
+  });
+
+  it("accepts an at sign in the query, such as an email address", () => {
+    const r = resolveRelayTarget(TARGET, "/v2?email=user@example.com");
+    assert.equal(r.ok, true, "@ after the first ? cannot name a host");
+    if (r.ok) assert.equal(r.url, "https://api.anthropic.com/v2?email=user@example.com");
+  });
+
+  for (const path of [
+    "/x@evil.com?email=user@example.com",
+    "//evil.com?email=user@example.com",
+    "//user@evil.com/x?y=1",
+    "/v2?email=user@example.com\\x",
+  ]) {
+    it(`still rejects ${path}`, () => {
+      const r = resolveRelayTarget(TARGET, path);
+      assert.equal(r.ok, false);
+      if (!r.ok) assert.equal(r.status, 403);
+    });
+  }
+
   it("rejects a protocol-relative path that swaps the host (//evil.com/x)", () => {
     const r = resolveRelayTarget(TARGET, "//evil.com/x");
     assert.equal(r.ok, false, "//evil.com must NOT be allowed to change the host");
@@ -89,7 +114,7 @@ describe("buildRelayWorker — generated worker has no string-concat SSRF hole",
       "worker must not append relayPath to target by string concatenation"
     );
     assert.ok(
-      !worker.includes('+ relayPath'),
+      !worker.includes("+ relayPath"),
       "worker must not contain `+ relayPath` string concatenation"
     );
   });

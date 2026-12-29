@@ -104,29 +104,22 @@ Cruthaítear innéacsanna ar `timestamp`, `action`, `actor`, `resource_type`,
 `status`, agus `request_id`. Cuirtear colúin atá in easnamh i mbunachair sonraí oidhreachta leis trí
 `ALTER TABLE` de réir mar is gá.
 
-## Coinneáil & Glanadh
+## Coinneáil & Glanta
 
-Cloítear le dhá thréimhse choinneála ar leith:
+Tugtar ómós do dhá fhuinneog choinneála ar leith:
 
-| Athróg timpeallachta        | Réamhshocrú | Baineann sé le                                                    |
+| Env var                     | Réamhshocrú | Baineann le                                                       |
 | --------------------------- | ----------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Bearradh de réir teorainn rónna do `call_logs`                    |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Bearradh de réir teorainn rónna do `proxy_logs`                   |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Bearradh caipín ró le haghaidh `call_logs`                        |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Bearradh caipín ró le haghaidh `proxy_logs`                       |
 
-Ritheann `cleanupExpiredLogs()` an próiseas coinneála. Glaoitear air agus an freastalaí á thosú
-ó `src/instrumentation-node.ts`. Logálann gach rith teagmhas iniúchta
-`compliance.cleanup` ina bhfuil na comhairimh scriosta do gach tábla. Déantar bearradh logaí seachfhreastalaí/glaonna
-i mbaisceanna (`BATCH_SIZE = 5000`) chun glasálacha fada scríofa a sheachaint.
+ritheann `cleanupExpiredLogs()` an pas coinneála. Tá sé sceidealta tar éis tosaithe an fhreastalaí ó `src/instrumentation-node.ts` gan a bheith ag fanacht, mar sin ní fhanann am tosaithe le riaráiste mór `usage_history` atá imithe in éag a rolladh suas agus a scriosadh. Ritheann an pas sa chúlra lá amháin UTC in aghaidh an ráitis agus táirgeacht idir laethanta (rolladh gach lá agus scriosadh fós a fhorghníomhú go sioncronach ar SQLite), agus an pas coinneála sceidealta serializes taobh thiar de in ionad forluí. Logálann gach rith imeacht iniúchta `compliance.cleanup` leis na háirimh scriosta in aghaidh an tábla, agus logálann an pas stair úsáide líne dul chun cinn amháin in aghaidh an lae scriosta. Déantar bearradh loga seachfhreastalaí a bhaisceadh (`BATCH_SIZE = 5000`) chun glais fada-scríbhneoireachta a sheachaint. Scriostar sraitheanna `call_logs` atá imithe in éag agus sraitheanna thar an gcaipín `call_logs` 500 ag an am. Tagann an pas chuig lúb an imeachta tar éis gach ceann de na baisceanna seo, mar sin déantar iarratais a sheirbheáil idir an dá linn.
 
-Tá glanadh láimhe stair na n-iarratas ar leithligh ón gcoinneáil. Glaonn an leathanach Logaí Iarratais
-ar `POST /api/settings/purge-request-history`, rud a scriosann `call_logs`,
-`request_detail_logs` oidhreachta, agus déantáin áitiúla iarratais faoi
-`${DATA_DIR}/call_logs/`.
+Tá glantachán láimhe iarratais-staire ar leith ó choinneáil. Glaonn an leathanach Logchomhaid Iarratas `POST /api/settings/purge-request-history`, a scriosann `call_logs`, oidhreacht `request_detail_logs`, agus déantáin iarratais áitiúla faoi `${DATA_DIR}/call_logs/`.
 
-Sainítear na réamhshocruithe in `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Sainmhínítear réamhshocruithe in `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (in aghaidh an eochair API )
 

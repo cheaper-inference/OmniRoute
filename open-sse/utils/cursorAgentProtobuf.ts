@@ -439,6 +439,14 @@ export function resolveRequestedModel(
   parameters: Array<{ id: string; value: string }>;
 } {
   const normalized = normalizeCursorModelId(modelId);
+  const deepSeekEffort = /^deepseek-v41-flash-1017-(medium|max)$/.exec(normalized)?.[1];
+  if (deepSeekEffort) {
+    return { modelId: normalized, parameters: [{ id: "reasoning_effort", value: deepSeekEffort }] };
+  }
+  return resolveNormalizedModel(normalized, opts);
+}
+
+function resolveNormalizedModel(normalized: string, opts?: ResolveRequestedModelOptions) {
   if (normalized === "auto") {
     return { modelId: "default", parameters: [] };
   }
@@ -566,10 +574,8 @@ export function openAIToolsToMcpDefs(tools: OpenAITool[]): McpToolDefinition[] {
   });
 }
 
-/** Encode an AgentRun request with the model fields Cursor uses to select the speed tier. */
-export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
-  const conversationId = input.conversationId || crypto.randomUUID();
-  const messageId = input.messageId || crypto.randomUUID();
+/** Select model fields for Cursor routes with explicit effort or speed. */
+function resolveAgentRunModel(input: AgentRunInput) {
   const requested = resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds });
   const { modelId, parameters: resolvedParameters } = applyCursorReasoningEffort(
     requested,
@@ -590,11 +596,21 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
     isGrok47 &&
     isSyntheticGrokEffortAlias &&
     resolvedParameters.some((parameter) => parameter.id === "effort");
+  const useComposerStandard = modelId === "composer-2.5" && normalizedInputModelId === modelId;
   const parameters = useStandardGrok
     ? resolvedParameters.map((parameter) =>
         parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
       )
-    : resolvedParameters;
+    : [...resolvedParameters];
+  if (useComposerStandard) parameters.push({ id: "fast", value: "false" });
+  return { modelId, parameters };
+}
+
+/** Encode an AgentRun request with the model fields Cursor uses to select the speed tier. */
+export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
+  const conversationId = input.conversationId || crypto.randomUUID();
+  const messageId = input.messageId || crypto.randomUUID();
+  const { modelId, parameters } = resolveAgentRunModel(input);
 
   // UserMessage { text, message_id, selected_context, mode=1 }.
   // selected_context is normally an empty placeholder (required by the server

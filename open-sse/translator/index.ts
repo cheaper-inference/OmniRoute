@@ -1,4 +1,5 @@
 import { FORMATS } from "./formats.ts";
+import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
 import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
@@ -25,6 +26,7 @@ import {
   isInternalReasoningPlaceholder,
   requiresReasoningContentPresence,
 } from "../utils/reasoningPlaceholder.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   coerceToolSchemas,
   injectEmptyReasoningContentForToolCalls,
@@ -35,6 +37,7 @@ import {
 import { getRequestTranslator, getResponseTranslator } from "./registry.ts";
 import { bootstrapTranslatorRegistry } from "./bootstrap.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
+import { endClaudeTurnForChat } from "./response/claude-to-openai.ts";
 import { extractResponsesWebSearchEvidence } from "./response/openai-responses/pureHelpers.ts";
 import {
   hasThinkingConfig,
@@ -55,6 +58,7 @@ import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHist
 import {
   buildAssistantMessageCacheKey,
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
   requiresReasoningReplay,
@@ -67,6 +71,7 @@ import {
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
 import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization";
 import { hoistSystemDirectiveEffort } from "./request/claude-to-openai.ts";
+import { defaultImageDetail } from "../handlers/chatCore/opencodeImageDetail.ts";
 
 bootstrapTranslatorRegistry();
 export { register } from "./registry.ts";
@@ -434,6 +439,8 @@ export function translateRequest(
     /** UA-detected GitHub Copilot client. Forwarded to translators via the
      *  transient `_copilotClient` credential flag (see openai-responses → openai). */
     copilotClient?: boolean;
+    /** OpenCode client: an image it sent without `detail` gets "high" (opencodeImageDetail.ts). */
+    opencodeClient?: boolean;
     /** Per-conversation key for the Antigravity upstream sessionId (prompt-cache scope). */
     antigravitySessionKey?: string | null;
   }
@@ -504,9 +511,19 @@ export function translateRequest(
   const readsNativeGeminiLevel =
     targetFormat === FORMATS.GEMINI ||
     (targetFormat === FORMATS.ANTIGRAVITY && sourceFormat !== FORMATS.CLAUDE);
-  result = applyThinkingBudget(result, null, readsNativeGeminiLevel ? normalizedModel : undefined);
+  result = applyThinkingBudget(
+    result,
+    null,
+    readsNativeGeminiLevel ? normalizedModel : undefined,
+    normalizedProvider,
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+  );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
+  const rule = result?._omnirouteReasoningRule;
+  const appliedRuleEffort = Boolean(
+    rule?.id && ["force", "default"].includes(rule?.effortMode) && rule?.targetEffort
+  );
   result = applyReasoningRuleDirective(result);
 
   // Normalize thinking config: remove if lastMessage is not user
@@ -733,6 +750,12 @@ export function translateRequest(
 
       // Step 2: openai -> target (if target is not openai)
       if (targetFormat !== FORMATS.OPENAI) {
+        // Every client format is Chat here and an omitted image detail is still visible; the
+        // Responses translator below fills it with "auto". Only `messages` is replaced, because
+        // step 1 can attach non-enumerable metadata to `result`.
+        if (options?.opencodeClient && Array.isArray(result.messages)) {
+          result.messages = defaultImageDetail({ messages: result.messages }, true).messages;
+        }
         const fromOpenAI = getRequestTranslator(FORMATS.OPENAI, targetFormat);
         if (fromOpenAI) {
           const hasNs = options?.signatureNamespace != null;
@@ -803,21 +826,28 @@ export function translateRequest(
     }
   }
 
+  // Rule application uses multiple carriers for existing translators. Remove
+  // effort-only foreign fields once conversion to Chat is complete.
+  if (targetFormat === FORMATS.OPENAI && appliedRuleEffort) {
+    result = stripRuleEffortFieldsForChat(result);
+  }
+
+  // #2069 - only pass explicit breakpoints to providers that honor them.
+  const preserveOpenAICacheControl =
+    targetFormat === FORMATS.OPENAI &&
+    options?.preserveCacheControl === true &&
+    providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
+
   // Always normalize to clean OpenAI format when target is OpenAI
   // This handles hybrid requests (e.g., OpenAI messages + Claude tools)
   if (targetFormat === FORMATS.OPENAI) {
-    // #2069 — preserve client cache_control breakpoints only for providers that
-    // honor explicit OpenAI-format markers (DashScope/alibaba, Xiaomi MiMo) when
-    // requested upstream; generic/implicit-cache OpenAI providers stay stripped.
-    const preserveOpenAICacheControl =
-      options?.preserveCacheControl === true &&
-      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
     result = filterToOpenAIFormat(result, {
       normalizeFileUrls: normalizedProvider === "cheaperinference" || normalizedProvider === "cinf",
       preserveCacheControl: preserveOpenAICacheControl,
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
       preserveReasoningContent: isReasoner,
+      keepReasoningOnlyTurns: isReasoner && acceptsReasoningOnlyTurns(normalizedProvider),
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
       // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
@@ -1042,6 +1072,14 @@ export function translateRequest(
           continue;
         }
         if (requiresExplicitReasoningReplay) continue;
+        // Preservation-only models (Qwen4 preserve_thinking) accept real
+        // reasoning but do not require a synthetic thinking block on a miss.
+        if (
+          isPreserveOnlyReasoningReplayModel(normalizedModel) &&
+          !requiresReasoningContentPresence(normalizedProvider, normalizedModel)
+        ) {
+          continue;
+        }
         msg.content.splice(firstToolUseIdx, 0, {
           type: "thinking",
           thinking: NON_ANTHROPIC_THINKING_PLACEHOLDER,
@@ -1065,8 +1103,11 @@ export function translateRequest(
     result.messages &&
     Array.isArray(result.messages)
   ) {
+    // Bedrock reads system markers and hoisted tool markers from the message.
+    const keepMessageCacheControl = preserveOpenAICacheControl && normalizedProvider === "bedrock";
     for (const msg of result.messages) {
       for (const field of OPENAI_INCOMPATIBLE_ECHO_FIELDS) {
+        if (field === "cache_control" && keepMessageCacheControl) continue;
         if (msg[field] !== undefined) {
           delete msg[field];
         }
@@ -1189,6 +1230,11 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
       results = [];
     }
     return results;
+  }
+
+  // Chat is the hub format: a cut Claude stream has no second step to end the turn for this client.
+  if (chunk === null && targetFormat === FORMATS.CLAUDE && sourceFormat === FORMATS.OPENAI) {
+    return endClaudeTurnForChat(state);
   }
 
   // Fallback: hub-and-spoke via OpenAI

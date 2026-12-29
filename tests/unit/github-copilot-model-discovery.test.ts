@@ -261,8 +261,9 @@ test("static fallback catalog is the alias of the allowlist and covers the appro
     "claude-opus-4.8",
     "gemini-3.8-flash",
     "gpt-6-astra",
+    "gpt-6-luna",
     "grok-4.6",
-    "mai-code-1.1-flash",
+    "mai-code-2-flash",
   ]) {
     assert.ok(set.has(id), `static fallback must include ${id}`);
   }

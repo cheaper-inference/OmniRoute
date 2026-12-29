@@ -1,3 +1,4 @@
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import { createHash } from "crypto";
 
 import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
@@ -103,7 +104,6 @@ export interface ExecuteProviderAutopilotActionInput {
   confirm?: boolean;
 }
 
-const TERMINAL_STATUSES = new Set(["banned", "expired", "credits_exhausted"]);
 const OPEN_BREAKER_STATES = new Set(["OPEN", "HALF_OPEN"]);
 
 function toString(value: unknown): string | null {

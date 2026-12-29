@@ -199,3 +199,30 @@ test("v9 chain: healthy cursor stream with real content still passes validation"
   const out = await validateResponseQuality(res, true, silentLog);
   assert.equal(out.valid, true);
 });
+
+test("embedded results skip malformed call IDs and decode valid blocks once in order", () => {
+  const content = [
+    "<tool_result><result>missing ID</result></tool_result>",
+    "<tool_result><tool_call_id>unfinished</tool_result>",
+    "<tool_result><tool_call_id>   </tool_call_id></tool_result>",
+    "<tool_result><tool_call_id> a&amp;b </tool_call_id><result>&lt;x&gt; &amp;lt;</result></tool_result>",
+    "<tool_result><tool_call_id>second</tool_call_id></tool_result>",
+    "trailing prose",
+  ].join("\n");
+  assert.deepEqual(extractEmbeddedCursorToolResults([{ role: "user", content }]), [
+    { toolCallId: "a&b", result: "<x> &lt;" },
+    { toolCallId: "second", result: "" },
+  ]);
+});
+
+test("an incomplete result block cannot consume a result from the next message", () => {
+  const found = extractEmbeddedCursorToolResults([
+    { role: "user", content: "<tool_result><tool_call_id>partial</tool_call_id><result>start" },
+    { role: "user", content: "end</result></tool_result>" },
+    {
+      role: "user",
+      content: "<tool_result><tool_call_id>next</tool_call_id><result>ok</result></tool_result>",
+    },
+  ]);
+  assert.deepEqual(found, [{ toolCallId: "next", result: "ok" }]);
+});

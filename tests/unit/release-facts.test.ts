@@ -71,6 +71,13 @@ const CODE = {
   rowSumTotalLabel: "~12.7B",
   publicFreeTierBudget: { steady: 1623200000, pools: [], oneTime: [] },
   freeTierProviderRows: [],
+  freeFetchProviders: { providers: 1, unit: "native", quota: { urls: 30000 } },
+  freeMediaProviders: {
+    providers: 1,
+    unit: "native",
+    quota: { pages: 500 },
+    byKind: { ocr: { providers: 1, quota: { pages: 500 } } },
+  },
 };
 
 const FREE_CATALOG_FACT_KEYS = [
@@ -95,6 +102,8 @@ const FREE_CATALOG_FACT_KEYS = [
   "rowSumTotalLabel",
   "publicFreeTierBudget",
   "freeTierProviderRows",
+  "freeFetchProviders",
+  "freeMediaProviders",
 ];
 
 const calls: SpawnCall[] = [];
@@ -209,6 +218,9 @@ describe("collectFacts", () => {
     w("docs/reference/PROVIDER_REFERENCE.md", "Total providers: **391**.\n");
     w("src/lib/db/migrations/001_a.sql", "");
     w("src/lib/db/migrations/002_b.sql", "");
+    w("src/lib/db/core.ts", "");
+    w("src/lib/db/settings.ts", "");
+    w("src/lib/db/adapters/driver.ts", "");
     w("config/i18n.json", JSON.stringify({ locales: [{ code: "en" }, { code: "pt-BR" }] }));
     w(
       "src/shared/constants/routingStrategies.ts",
@@ -247,6 +259,7 @@ describe("collectFacts", () => {
         "providers",
         "providerReferenceTotal",
         "migrations",
+        "dbModules",
         "locales",
         "routingStrategies",
         "scoringFactors",
@@ -262,6 +275,7 @@ describe("collectFacts", () => {
       assert.equal(facts.providers, 393, "providers = code.providers (live modules)");
       assert.equal(facts.providerReferenceTotal, 391, "the total written in PROVIDER_REFERENCE");
       assert.equal(facts.migrations, 2);
+      assert.equal(facts.dbModules, 2, "the folder's own modules, not its subfolders");
       assert.equal(facts.locales, 2);
       assert.equal(facts.routingStrategies, 2);
       assert.equal(facts.scoringFactors, 2);
@@ -361,15 +375,17 @@ describe("snapshot serialization", () => {
 
   it("code fact keys end with the free-catalog keys in order", () => {
     assert.deepEqual(CODE_FACT_KEYS.slice(-FREE_CATALOG_FACT_KEYS.length), FREE_CATALOG_FACT_KEYS);
-    // The six the public surfaces print, last, so a consumer can slice them off. The provider
-    // rows are the newest and stay last: a snapshot written before them is still a prefix.
-    assert.deepEqual(CODE_FACT_KEYS.slice(-6), [
+    // The six the public surfaces print, then the newest keys, which stay last: a snapshot
+    // written before them is still a prefix.
+    assert.deepEqual(CODE_FACT_KEYS.slice(-8), [
       "headlineSteadyLabel",
       "headlineFirstLabel",
       "rowSumLiveLabel",
       "rowSumTotalLabel",
       "publicFreeTierBudget",
       "freeTierProviderRows",
+      "freeFetchProviders",
+      "freeMediaProviders",
     ]);
   });
 });
