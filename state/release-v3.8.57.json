@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-29T02:29:21Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T03:14:23.452Z",
     "attempts": 0,
     "bisect": null,
@@ -269,7 +269,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T02:26:16Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -356,22 +357,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T07:08:05.422Z",
-      "type": "batch-started",
-      "batchId": "b125",
-      "prs": [
-        19880
-      ],
-      "sha": "107602d9f1ddf9546e410a708981a6a66e33f34b",
-      "detail": "1 PR(s) on 5a88e4cc5cb8; window 9; stacked on b124, compared with c8ed4a7d0a3d",
-      "labeledAt": {
-        "19880": "2026-12-28T07:06:40Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52244989340"
-    },
     {
       "at": "2026-12-28T07:19:12.274Z",
       "type": "checks-green",
@@ -4154,9 +4139,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52439281091"
+    },
+    {
+      "at": "2026-12-29T03:43:08.836Z",
+      "type": "checks-green",
+      "batchId": "b173",
+      "prs": [
+        24526,
+        24527,
+        24531,
+        24533,
+        24534,
+        24535,
+        24571,
+        24133,
+        24355,
+        24530,
+        24575,
+        21506
+      ],
+      "sha": "7dcf5801e56c7e565b3bafc61263365d9290dcde",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52443073720"
     }
   ],
-  "updatedAt": "2026-12-29T03:17:26.176Z",
+  "updatedAt": "2026-12-29T03:44:03.596Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T03:16:16.414Z",
   "stack": [
@@ -4510,5 +4516,9 @@
       "startedAt": "2026-12-29T03:17:17.032Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T03:44:03.596Z"
+  }
 }
