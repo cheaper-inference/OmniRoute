@@ -31,7 +31,8 @@ vi.mock("../../../src/app/(dashboard)/dashboard/health/ConcurrencyQueuesCard", (
   default: () => null,
 }));
 
-const SIGN_IN_NOTICE = "Sign in to see detailed health";
+const SIGN_IN_NOTICE =
+  "Sign in to see detailed health. If login is off, turn on Require login in Settings → Security first.";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });

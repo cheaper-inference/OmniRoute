@@ -6012,7 +6012,7 @@
     "failedToLoad": "Failed to load health data: {error}",
     "retry": "Retry",
     "allOperational": "All systems operational",
-    "detailsNeedSignIn": "Sign in to see detailed health",
+    "detailsNeedSignIn": "Sign in to see detailed health. If login is off, turn on Require login in Settings → Security first.",
     "issuesDetected": "System issues detected",
     "healthVerdictReady": "OmniRoute is ready",
     "healthVerdictActionRequired": "Action required to restore full operation",
