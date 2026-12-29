@@ -1,6 +1,6 @@
 import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici";
 import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
-import tlsClient, { isPreSendWreqError, type TlsFetchOptions } from "./tlsClient.ts";
+import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
 import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
 import { getDispatcherCache, setDispatcherCacheEntry } from "./proxyDispatcherCache.ts";
 import { VERCEL_RELAY_MAX_MS } from "./relayProxyTypes.ts";
@@ -380,7 +380,6 @@ export function isPreSendConnectionError(error: unknown): boolean {
     };
     if (preSend === true) return true;
     if (typeof code === "string" && PRE_SEND_ERROR_CODES.has(code)) return true;
-    if (isPreSendWreqError(current)) return true;
     current = cause;
   }
   return false;

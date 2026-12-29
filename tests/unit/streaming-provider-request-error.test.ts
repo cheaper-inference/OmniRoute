@@ -24,7 +24,8 @@ const { runNonStreamingProviderLeg } =
   await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
 const { isNoReplayResponse, isNoSameConnectionReplayResponse } =
   await import("../../open-sse/utils/noReplayResponse.ts");
-const { TlsClient } = await import("../../open-sse/utils/tlsClient.ts");
+const { isPreSendWreqError, TlsClient } =
+  await import("../../open-sse/utils/tlsClient.ts");
 const { setTlsClientForTest } = await import("../../open-sse/utils/proxyFetch.ts");
 const { tryTlsSend } = await import("../../open-sse/utils/proxyFetchTlsTransport.ts");
 const { isPreSendConnectionError } =
@@ -244,9 +245,10 @@ function assertPersistedRequest(actual: unknown, captured: ReturnType<typeof req
 test("wreq-js RequestError stages distinguish pre-send from post-send by message", () => {
   const connect = wreqError("Connect");
   assert.equal("code" in connect, false, "wreq-js RequestError carries no code");
-  assert.equal(isPreSendConnectionError(connect), true);
-  assert.equal(isPreSendConnectionError(wreqError("ProxyConnect")), true);
-  assert.equal(isPreSendConnectionError(wreqError("SendRequest")), false);
+  assert.equal(isPreSendWreqError(connect), true);
+  assert.equal(isPreSendWreqError(wreqError("ProxyConnect")), true);
+  assert.equal(isPreSendWreqError(wreqError("SendRequest")), false);
+  assert.equal(isPreSendConnectionError(connect), false);
 });
 
 for (const stream of [true, false]) {
