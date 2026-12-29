@@ -386,7 +386,6 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "axios": "^1.22.0",
-    "katex": "^0.18.2",
     "shell-quote": "^1.11.0",
     "proxy-addr": "^2.0.8",
     "compression": "^1.8.2",
@@ -414,11 +413,9 @@
     "jsdom": "^30.0.1",
     "js-yaml": "^5.6.0",
     "jsonc-parser": "^3.3.1",
-    "lowdb": "^7.0.1",
     "lucide-react": "^1.94.0",
     "marked": "^18.4.2",
     "marked-terminal": "^7.3.1",
-    "mermaid": "^11.17.2",
     "monaco-editor": "^0.56.0",
     "next": "16.5.3",
     "next-intl": "^4.17.3",
@@ -616,9 +613,6 @@
     "promptfoo": {
       "js-yaml": "^5.2.2",
       "undici@7": "^7.30.2"
-    },
-    "mermaid": {
-      "katex": "^0.18.2"
     },
     "micromark-extension-math": {
       "katex": "^0.18.2"

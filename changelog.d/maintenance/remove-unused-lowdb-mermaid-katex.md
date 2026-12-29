@@ -1,0 +1,1 @@
+- **chore(deps):** remove `lowdb`, `mermaid` and `katex`, which no code imports. Installing OmniRoute now downloads 83 fewer packages. The dashboard, the API and the CLI do not change.
