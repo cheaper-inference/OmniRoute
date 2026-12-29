@@ -9,6 +9,38 @@ interface ConnectionWithError {
   lastError?: string | null;
 }
 
+type TagText = readonly [key: string, fallback: string];
+
+const RUNTIME: TagText = ["errorTypeRuntime", "Runtime"];
+const AUTH: TagText = ["errorTypeUpstreamAuth", "Auth"];
+
+// A Map, because in a plain object an unknown type named "constructor" would find a value.
+const TAG_BY_ERROR_TYPE = new Map<string, TagText>([
+  ["runtime_error", RUNTIME],
+  [PLAN_NOT_ACCEPTED, ["errorTypePlanNotAccepted", "Plan not accepted here"]],
+  ["upstream_auth_error", AUTH],
+  ["auth_missing", AUTH],
+  ["token_refresh_failed", AUTH],
+  ["token_expired", AUTH],
+  ["upstream_rate_limited", ["errorTypeRateLimited", "Rate limited"]],
+  ["upstream_unavailable", ["errorTypeUpstreamUnavailable", "Server error"]],
+  ["network_error", ["errorTypeNetworkError", "Network"]],
+]);
+
+const RUNTIME_WORDS = ["runtime", "not runnable", "not installed"];
+const AUTH_WORDS = ["invalid api key", "token invalid", "revoked", "unauthorized"];
+
+function tagFromMessage(lastError: string | null | undefined): TagText | string {
+  const code = getErrorCode(lastError);
+  if (code === "401" || code === "403") return AUTH;
+  if (code && code !== "ERR") return code;
+
+  const message = (lastError || "").toLowerCase();
+  if (RUNTIME_WORDS.some((words) => message.includes(words))) return RUNTIME;
+  if (AUTH_WORDS.some((words) => message.includes(words))) return AUTH;
+  return "ERR";
+}
+
 /** The short error tag of a provider card, for the latest failed connection of the provider. */
 export function getConnectionErrorTag(
   connection: ConnectionWithError | null | undefined,
@@ -16,50 +48,13 @@ export function getConnectionErrorTag(
 ): string | null {
   if (!connection) return null;
   if (connection.prefixShadowed?.code === "prefix_shadowed") return "prefix_shadowed";
-  const explicitType = connection.lastErrorType;
-  if (explicitType === "runtime_error") return providerText(t, "errorTypeRuntime", "Runtime");
-  if (explicitType === PLAN_NOT_ACCEPTED) {
-    return providerText(t, "errorTypePlanNotAccepted", "Plan not accepted here");
-  }
-  if (
-    explicitType === "upstream_auth_error" ||
-    explicitType === "auth_missing" ||
-    explicitType === "token_refresh_failed" ||
-    explicitType === "token_expired"
-  ) {
-    return providerText(t, "errorTypeUpstreamAuth", "Auth");
-  }
-  if (explicitType === "upstream_rate_limited") {
-    return providerText(t, "errorTypeRateLimited", "Rate limited");
-  }
-  if (explicitType === "upstream_unavailable") {
-    return providerText(t, "errorTypeUpstreamUnavailable", "Server error");
-  }
-  if (explicitType === "network_error") {
-    return providerText(t, "errorTypeNetworkError", "Network");
-  }
+
+  const byType = TAG_BY_ERROR_TYPE.get(connection.lastErrorType ?? "");
+  if (byType) return providerText(t, ...byType);
 
   const numericCode = Number(connection.errorCode);
-  if (Number.isFinite(numericCode) && numericCode >= 400) {
-    return String(numericCode);
-  }
+  if (Number.isFinite(numericCode) && numericCode >= 400) return String(numericCode);
 
-  const fromMessage = getErrorCode(connection.lastError);
-  if (fromMessage === "401" || fromMessage === "403") {
-    return providerText(t, "errorTypeUpstreamAuth", "Auth");
-  }
-  if (fromMessage && fromMessage !== "ERR") return fromMessage;
-
-  const msg = (connection.lastError || "").toLowerCase();
-  if (msg.includes("runtime") || msg.includes("not runnable") || msg.includes("not installed"))
-    return providerText(t, "errorTypeRuntime", "Runtime");
-  if (
-    msg.includes("invalid api key") ||
-    msg.includes("token invalid") ||
-    msg.includes("revoked") ||
-    msg.includes("unauthorized")
-  )
-    return providerText(t, "errorTypeUpstreamAuth", "Auth");
-
-  return "ERR";
+  const tag = tagFromMessage(connection.lastError);
+  return typeof tag === "string" ? tag : providerText(t, ...tag);
 }

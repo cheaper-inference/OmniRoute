@@ -27,18 +27,44 @@ test("a refused Go plan has its own tag after a key test", () => {
 test("the other tags stay the same", () => {
   const cases: Array<[Parameters<typeof getConnectionErrorTag>[0], string | null]> = [
     [null, null],
+    [undefined, null],
+    [{}, "ERR"],
     [{ prefixShadowed: { code: "prefix_shadowed" } }, "prefix_shadowed"],
     [{ lastErrorType: "runtime_error" }, messages.errorTypeRuntime],
     [{ lastErrorType: "upstream_auth_error" }, messages.errorTypeUpstreamAuth],
+    [{ lastErrorType: "auth_missing" }, messages.errorTypeUpstreamAuth],
+    [{ lastErrorType: "token_refresh_failed" }, messages.errorTypeUpstreamAuth],
+    [{ lastErrorType: "token_expired" }, messages.errorTypeUpstreamAuth],
     [{ lastErrorType: "upstream_rate_limited" }, messages.errorTypeRateLimited],
     [{ lastErrorType: "upstream_unavailable" }, messages.errorTypeUpstreamUnavailable],
     [{ lastErrorType: "network_error" }, messages.errorTypeNetworkError],
     [{ lastErrorType: "project_route_error", errorCode: 403 }, "403"],
+    [{ errorCode: "429" }, "429"],
+    [{ errorCode: 399 }, "ERR"],
     [{ lastError: "[401]: refused" }, messages.errorTypeUpstreamAuth],
+    [{ lastError: "[403]: refused" }, messages.errorTypeUpstreamAuth],
     [{ lastError: "[503]: down" }, "503"],
-    [{ lastError: "Runtime not installed" }, messages.errorTypeRuntime],
+    [{ lastError: "Runtime stopped" }, messages.errorTypeRuntime],
+    [{ lastError: "Not runnable" }, messages.errorTypeRuntime],
+    [{ lastError: "Not installed" }, messages.errorTypeRuntime],
     [{ lastError: "Invalid API key" }, messages.errorTypeUpstreamAuth],
+    [{ lastError: "Token invalid" }, messages.errorTypeUpstreamAuth],
+    [{ lastError: "Key revoked" }, messages.errorTypeUpstreamAuth],
+    [{ lastError: "Unauthorized" }, messages.errorTypeUpstreamAuth],
     [{ lastError: "something else" }, "ERR"],
+    // An unknown type gives no tag of its own, also when it is the name of an object property.
+    [{ lastErrorType: "brand_new_type" }, "ERR"],
+    [{ lastErrorType: "constructor" }, "ERR"],
+    [{ lastErrorType: "toString", lastError: "[503]: down" }, "503"],
+    // The order: prefix, type, status code, code in the message, words of the message.
+    [
+      { prefixShadowed: { code: "prefix_shadowed" }, lastErrorType: "network_error" },
+      "prefix_shadowed",
+    ],
+    [{ lastErrorType: "network_error", errorCode: 503 }, messages.errorTypeNetworkError],
+    [{ errorCode: 429, lastError: "[401]: refused" }, "429"],
+    [{ lastError: "[503]: runtime not installed" }, "503"],
+    [{ lastError: "Runtime: invalid API key" }, messages.errorTypeRuntime],
   ];
   for (const [connection, tag] of cases) {
     assert.equal(getConnectionErrorTag(connection, t), tag, JSON.stringify(connection));
