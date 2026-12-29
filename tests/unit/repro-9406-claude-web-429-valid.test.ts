@@ -103,7 +103,7 @@ test("errorResponseForTransport forwards upstream Retry-After on 429", async () 
   const executor = new ClaudeWebExecutor({ sendDirect: mockSendDirect });
 
   const result = await executor.execute({
-    model: "claude-sonnet-4-6",
+    model: "claude-haiku-5-5",
     body: { messages: [{ role: "user", content: "Hello" }] },
     stream: false,
     credentials: {
@@ -148,7 +148,7 @@ test("errorResponseForTransport only forwards bounded canonical Retry-After valu
     });
 
     const result = await executor.execute({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Hello" }] },
       stream: false,
       credentials: {

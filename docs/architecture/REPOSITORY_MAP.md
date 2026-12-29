@@ -7,11 +7,10 @@ lastUpdated: 2026-11-13
 # Repository Map
 
 > **What lives where: every tracked top-level directory and root file, with a one-line purpose.**
-> Last updated: 2026-11-13 (OmniRoute v3.8.54)
 >
 > Use this map to find your way around the codebase, then follow the links to the dedicated docs.
-> File counts were measured with `git ls-files` on the date above. They change with almost every
-> release, so treat them as orders of magnitude.
+> File counts come from `git ls-files` and change with almost every release. Treat them as
+> orders of magnitude.
 
 ## Top-level tree
 
@@ -122,7 +121,7 @@ Nested guides also exist next to the code they describe: `open-sse/services/AGEN
 | `eslint.complexity.config.mjs`            | Standalone config with only core `complexity` + `max-lines-per-function` (used by tests)      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier rules and exclusions                                                                 |
 | `.editorconfig`                           | Editor defaults (2-space indentation)                                                         |
-| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`)                                                    |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), files it skips in `.markdownlint-cli2.jsonc`      |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), vocabulary in `.vale/`                            |
 
 ### Tests, evaluation and coverage
@@ -232,6 +231,9 @@ src/
 API routes follow `Route → CORS → Zod validation → optional auth → policy → handler`; see
 [ARCHITECTURE.md](ARCHITECTURE.md) and [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+The Radar screens are visible by default. Feed sync starts after consent from the
+Radar or Free Tiers screen. See [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — server libraries
 
 Roughly 90 subfolders plus about 90 top-level modules. Main groups:
@@ -270,11 +272,11 @@ Top-level modules worth knowing:
 | Path                  | Purpose                                                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                |
-| `db/migrations/`      | Numbered, idempotent `.sql` migrations (236 files at the time of writing; `check-migration-numbering.mjs` guards numbering) |
+| `db/migrations/`      | Numbered, idempotent `.sql` migrations (281 files at the time of writing; `check-migration-numbering.mjs` guards numbering) |
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                    |
 | `db/repositories/`    | SQLite repository implementations (combos, playground presets, routing config)                                              |
-| `db/<domain>.ts`      | About 175 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
+| `db/<domain>.ts`      | About 213 domain modules (providers, combos, apiKeys, settings, usage, …) — always import these directly                    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -469,12 +471,13 @@ Frequently used entry points:
 | Script                                                              | Purpose                                                                                              |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` runner                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js standalone build)                                                           |
+| `build/build-next-isolated.mjs`                                     | Builds Next.js after the native dependency check in `npm run build` and `npm run build:fast`         |
+| `build/colocate-standalone.mjs`                                     | Bundles standalone workers after Next.js succeeds in `npm run build`                                 |
 | `build/prepublish.ts`                                               | `npm run build:cli`: assembles the npm `dist/`                                                       |
 | `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                               |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerates PROVIDER_REFERENCE.md)                                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generates `src/app/docs/lib/openapi.generated.ts`)                                  |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generates `src/app/docs/lib/openapi.generated.ts`)                             |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (docs mirrors)                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
 | `release/aggregate-changelog.mjs`                                   | Folds `changelog.d/` fragments into `CHANGELOG.md`                                                   |
@@ -503,7 +506,6 @@ Gate inventory and policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frozen ESLint suppressions applied by `npm run lint`                                                            |
 | `quality/gate-manifest.json`             | Gate manifest checked by `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Quarantine inventory for `vitest.quarantine.config.ts`                                                          |
-| `quality/skill-templates/`               | Canonical SKILL.md templates checked by `scripts/quality/check-skill-contract.mjs`                              |
 | `quality/release-acceptance.schema.json` | Release-acceptance evidence schema — see [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)           |
 | `release/`                               | Changelog reconciliations and the wreq-js native manifest, license inventory and notices                        |
 
@@ -583,8 +585,9 @@ Full matrix: `CONTRIBUTING.md` → "Running Tests" and [COVERAGE_PLAN.md](../ops
 | Path                                               | Purpose                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, templates for deployment, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, `secret.example.yaml`)                       |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Cluster-specific overlays (ingress, storage class, resources, probes)                                        |
+| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, service, PVC, configmap, network policy, `secret.example.yaml`)       |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Cluster-specific overlays (storage class, resources, probes)                                                 |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress for ingress-nginx or Traefik, each with its NetworkPolicy allow rule                          |
 
 See [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

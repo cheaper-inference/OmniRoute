@@ -4,28 +4,24 @@
 
 ---
 
-> **Fuente de referencia:** `open-sse/utils/publicCreds.ts`
-> **Pruebas:** `tests/unit/publicCreds.test.ts`
-> **Última actualización:** 2026-08-07 — v3.8.50
-> **Audiencia:** Ingenieros que integran proveedores cuyas CLI públicas incluyen client_id / client_secret de OAuth / claves de API web de Firebase.
-> **Estado:** **OBLIGATORIO** para todo código nuevo que incluya identificadores del proveedor original.
+> **Fuente de la verdad:** `open-sse/utils/publicCreds.ts`** Pruebas:** `tests/unit/publicCreds.test.ts`** Audiencia:** Ingenieros que integran proveedores que envían claves públicas OAuth client_id / client_secret / Firebase Web API en su CLIs público.** Estado:****MANDATORY** para todo el código nuevo que incorpora identificadores ascendentes.
 
-## Por qué existe esto
+## ¿Por qué existe esto?
 
-- [OAuth 2.0 para aplicaciones nativas (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — El client_id / client_secret de OAuth para aplicaciones instaladas es público; PKCE proporciona la seguridad real.
-- [Claves de API de Firebase](https://firebase.google.com/docs/projects/api-keys) — Los identificadores de clientes web son públicos por diseño.
+- [OAuth 2.0 para aplicaciones nativas (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret para aplicaciones instaladas son públicas; PKCE proporciona la seguridad real.
+- Los identificadores de cliente web [API Firebase key](https://firebase.google.com/docs/projects/api-keys) — son públicos por diseño.
 
-OmniRoute debe incluir estos valores para que los usuarios que no configuren `.env` sigan disponiendo de un flujo OAuth funcional desde el primer momento. Sin un valor alternativo integrado, los proveedores Gemini / Antigravity dejan de funcionar para cualquier usuario que siga el procedimiento de «simplemente clonar y ejecutar».
+OmniRoute debe incrustar estos valores para que los usuarios que no configuren `.env` aún obtengan un flujo OAuth funcional listo para usar. Sin un respaldo integrado, los proveedores Gemini / Antigravity dejan de funcionar para cualquier usuario que siga la ruta "simplemente clonar y ejecutar".
 
-Sin embargo, los valores literales como `AIzaSy…`, `GOCSPX-…` y `…apps.googleusercontent.com` son detectados por **GitHub Secret Scanning**, **Semgrep** y otros escáneres de patrones similares. Cada versión se convierte en un flujo ruidoso de falsos positivos, la protección de inserciones bloquea commits legítimos y los operadores dejan de confiar en el flujo de alertas.
+Sin embargo, los valores literales como `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` coinciden con** Escaneo secreto GitHub** ,** Semgrep** y escáneres de patrones similares. Cada lanzamiento se convierte en un ruidoso flujo de falsos positivos, la protección push bloquea las confirmaciones legítimas y los operadores dejan de confiar en las alertas.
 
 El asistente `open-sse/utils/publicCreds.ts` resuelve ambas restricciones a la vez:
 
-- Incluye el identificador público como una **secuencia de bytes enmascarada mediante XOR** (sin patrones detectables por escáneres en el código fuente).
-- Lo decodifica en tiempo de ejecución mediante `decodePublicCred` / `resolvePublicCred`.
-- Detecta valores sin procesar que ya siguen prefijos conocidos (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) y los devuelve sin cambios, por lo que los usuarios con valores sin procesar en su `.env` existente pueden seguir utilizándolos **sin necesidad de migración**.
+- Incorpora el identificador público como un** Secuencia de bytes enmascarada XOR** (no hay patrón de escáner en la fuente).
+- Decodifica en tiempo de ejecución mediante `decodePublicCred` / `resolvePublicCred`.
+- Detecta valores sin procesar que ya siguen prefijos conocidos (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) y los pasa sin cambios, para que los usuarios con valores sin procesar en su `.env` existente sigan trabajando con ellos.** migración cero** .
 
-Esto es **ofuscación, no cifrado.** Cualquiera que lea el código fuente puede recuperar el valor, lo cual no supone ningún problema porque el valor es público por diseño. El único objetivo es evitar las coincidencias con las expresiones regulares de los escáneres.
+Esto es** ofuscación, no cifrado.** Cualquiera que lea la fuente puede recuperar el valor — lo cual está bien porque el valor es público por diseño. El único objetivo es evitar coincidencias de expresiones regulares del escáner.
 
 ## El patrón obligatorio
 

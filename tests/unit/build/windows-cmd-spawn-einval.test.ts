@@ -7,12 +7,11 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 
 import { runBuildTool } from "../../../scripts/build/buildToolRunner.mjs";
-import { rebuildInvocation } from "../../../scripts/dev/ensure-native-sqlite.mjs";
+import { ensureNativeSqlite } from "../../../scripts/dev/ensure-native-sqlite.mjs";
 
 // Since the CVE-2024-27980 hardening, Node refuses to spawn a `.cmd`/`.bat` without a
 // shell and throws EINVAL. Three typecheck gates spawned `npx.cmd` that way, so on
-// Windows they crashed before running tsc, and `ensure-native-sqlite` spawned
-// `npm.cmd` that way, so its rebuild always reported failure there.
+// Windows they crashed before running tsc. The SQLite guard now reports repair steps.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -83,15 +82,13 @@ test("runBuildTool returns the tool's stdout so the gates can parse tsc output",
   assert.match(String(out), /^Version \d+\.\d+/);
 });
 
-test("ensure-native-sqlite spawns npm.cmd through the shell on win32", () => {
-  const win = rebuildInvocation("win32");
-  assert.equal(win.shell, true, "npm.cmd without a shell is EINVAL on Windows");
-  assert.equal(win.file, "npm.cmd rebuild better-sqlite3");
-  assert.deepEqual(win.args, [], "a shell command with an args array trips DEP0190");
-
-  assert.deepEqual(rebuildInvocation("linux"), {
-    file: "npm",
-    args: ["rebuild", "better-sqlite3"],
-    shell: false,
-  });
+test("the SQLite guard only reports the repair, including on Windows", (t) => {
+  const root = fs.mkdtempSync(path.join(tmpdir(), "omni-sqlite-win-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const warnings: string[] = [];
+  assert.equal(
+    ensureNativeSqlite({ root, logger: { warn: (message) => warnings.push(message) } }).ok,
+    false
+  );
+  assert.match(warnings.join("\n"), /npm ci --ignore-scripts/);
 });

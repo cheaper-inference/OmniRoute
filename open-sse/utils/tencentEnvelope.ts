@@ -54,6 +54,49 @@ export function unwrapTencentEnvelope(json: unknown): TencentEnvelopeFields {
   return { message: null, errorCode: undefined };
 }
 
+// FastAPI/Pydantic validation errors carry the reason in `detail` as an array:
+// `detail: [{loc, msg, type}]`. A string-only `detail` read drops it, so the
+// caller flattens the whole upstream 422 body to "Upstream error: 422".
+// Bounded so a wide validation failure cannot balloon the client-facing message.
+const DETAIL_ARRAY_MAX_ENTRIES = 5;
+
+function formatDetailLocation(loc: unknown): string | null {
+  if (!Array.isArray(loc)) return null;
+  return loc
+    .filter((part: unknown) => typeof part === "string" || typeof part === "number")
+    .join(".");
+}
+
+function formatDetailEntry(entry: unknown): string | null {
+  const record = asRecord(entry);
+  if (!record) return null;
+  const msg =
+    typeof record.msg === "string"
+      ? record.msg
+      : typeof record.type === "string"
+        ? record.type
+        : null;
+  if (!msg) return null;
+  const loc = formatDetailLocation(record.loc);
+  return loc ? `${msg} (${loc})` : msg;
+}
+
+function summarizeDetailArray(detail: unknown): string | null {
+  if (!Array.isArray(detail)) return null;
+  const parts: string[] = [];
+  for (const entry of detail) {
+    const part = formatDetailEntry(entry);
+    if (part === null) continue;
+    parts.push(part);
+    if (parts.length === DETAIL_ARRAY_MAX_ENTRIES) break;
+  }
+  return parts.length > 0 ? parts.join("; ") : null;
+}
+
+function readDetailMessage(detail: unknown): string | null {
+  return typeof detail === "string" ? detail : summarizeDetailArray(detail);
+}
+
 /**
  * JSON error-field reader for parseUpstreamError: OpenAI-shaped fields first,
  * then Tencent/CodeBuddy envelope fallbacks. Lives here so frozen error.ts
@@ -76,7 +119,7 @@ export function extractJsonErrorFields(
       envelopeMessage ||
       errorObj?.message ||
       record.message ||
-      (typeof record.detail === "string" ? record.detail : null) ||
+      readDetailMessage(record.detail) ||
       tencent.message ||
       (typeof record.error === "string" ? record.error : null),
     errorCode: errorObj?.code || record.code || tencent.errorCode,

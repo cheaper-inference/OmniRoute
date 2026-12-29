@@ -16,6 +16,8 @@
  * merely deleting the field. The `reasoning` object is still dropped, since a
  * Responses-shaped client's `reasoning:{...}` cannot itself express "none" and the
  * translator promotes `reasoning_effort` into it downstream when absent).
+ * The OpenAI path also drops `thinking`, which otherwise takes precedence over
+ * `reasoning_effort` when translated to Claude.
  * The existing `normalizeThinkingForModel()` still runs downstream, so models that
  * reject `disabled` are handled exactly as before, and the per-lane
  * unsupported-param strip (open-sse/translator/paramSupport.ts) still removes
@@ -86,6 +88,7 @@ export function applyNoThinkingAlias(
     // per-lane unsupported-param strip (paramSupport.ts), which removes it just
     // like it would have been removed here — same end state, correct on more lanes.
     body.reasoning_effort = "none";
+    delete body.thinking;
   }
   delete body.reasoning;
   return { applied: true, realModel };

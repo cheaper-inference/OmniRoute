@@ -20,6 +20,7 @@ import Notice from "@/shared/components/Notice";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import { FilterSelect, HeroStat, SyncMini } from "./PricingTabHelpers";
 import {
   fetchPricingBundle,
@@ -62,6 +63,7 @@ type PricingField = (typeof PRICING_FIELDS)[number];
 // Badge variant that names where a price came from; anything else is the neutral badge.
 const SOURCE_BADGE_VARIANT: Partial<Record<PricingSource, "warning" | "info" | "success">> = {
   user: "warning",
+  catalog: "success",
   modelsDev: "info",
   litellm: "success",
 };
@@ -99,11 +101,15 @@ export default function PricingTab() {
   const t = useTranslations("settings");
   const tGlobal = useTranslations();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
+  const { schedule } = useResetTimeout();
 
-  const showStatus = useCallback((tone: "success" | "error" | "info", message: string) => {
-    setStatusMessage({ tone, message });
-    window.setTimeout(() => setStatusMessage(null), 4000);
-  }, []);
+  const showStatus = useCallback(
+    (tone: "success" | "error" | "info", message: string) => {
+      setStatusMessage({ tone, message });
+      schedule(() => setStatusMessage(null), 4000);
+    },
+    [schedule]
+  );
 
   const applyPricingBundle = useCallback((bundle: PricingBundle) => {
     if (bundle.catalog) setCatalog(bundle.catalog);
@@ -331,6 +337,8 @@ export default function PricingTab() {
       switch (source) {
         case "user":
           return t("pricingSourceUser");
+        case "catalog":
+          return tGlobal("providers.providerLabel");
         case "modelsDev":
           return t("pricingSourceModelsDev");
         case "litellm":
@@ -339,7 +347,7 @@ export default function PricingTab() {
           return t("pricingSourceDefault");
       }
     },
-    [t]
+    [t, tGlobal]
   );
 
   const toggleProvider = useCallback((alias: string) => {
@@ -466,11 +474,10 @@ export default function PricingTab() {
       const payload = (await response.json().catch(() => ({}))) as {
         success?: boolean;
         modelCount?: number;
-        error?: string;
       };
 
       if (!response.ok || payload.success === false) {
-        throw new Error(payload.error || t("pricingSyncFailed"));
+        throw new Error(extractApiErrorMessage(payload, t("pricingSyncFailed")));
       }
 
       await loadData();
@@ -494,8 +501,8 @@ export default function PricingTab() {
     try {
       const response = await fetch("/api/pricing/sync", { method: "DELETE" });
       if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || t("clearSyncedPricingFailed"));
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(extractApiErrorMessage(payload, t("clearSyncedPricingFailed")));
       }
 
       await loadData();
@@ -527,19 +534,12 @@ export default function PricingTab() {
     <div className="flex flex-col gap-4">
       {/* Hero — combined header (stats + sync + how-it-works tooltip) */}
       <Card className="p-5">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
-            <h2 className="ci-heading flex items-center gap-2" data-size="xl">
-              <Icon name="payments" size={22} className="text-primary" />
-              {t("modelPricing")}
-            </h2>
-            <InfoTooltip
-              text={`${t("pricingDescInput")} · ${t("pricingDescOutput")} · ${t("pricingDescCached")} · ${t("pricingDescReasoning")} · ${t("pricingDescCacheWrite")} · ${t("pricingDescFormula")}`}
-            />
-          </div>
-          <p className="text-text-muted text-xs hidden sm:block self-center">
-            {t("modelPricingDesc")}
-          </p>
+        {/* The page title lives in the PageHeader of costs/pricing (KEA-9799). */}
+        <div className="flex items-center gap-2 mb-4">
+          <p className="text-text-muted text-xs">{t("modelPricingDesc")}</p>
+          <InfoTooltip
+            text={`${t("pricingDescInput")} · ${t("pricingDescOutput")} · ${t("pricingDescCached")} · ${t("pricingDescReasoning")} · ${t("pricingDescCacheWrite")} · ${t("pricingDescFormula")}`}
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-4">
@@ -900,7 +900,7 @@ function ProviderSection({
       counts[source] = (counts[source] || 0) + 1;
       return counts;
     },
-    { default: 0, litellm: 0, modelsDev: 0, user: 0 } as Record<PricingSource, number>
+    { default: 0, litellm: 0, modelsDev: 0, catalog: 0, user: 0 } as Record<PricingSource, number>
   );
   const authBadge =
     provider.authType === "oauth"

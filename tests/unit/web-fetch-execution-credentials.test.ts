@@ -11,16 +11,18 @@ test("web-fetch skills reject unavailable credential sentinels", () => {
   assert.equal(normalizeWebFetchCredentials({ allExpired: true, expiredCount: 2 }), null);
 });
 
-test("web-fetch skills expose only the credential fields used by fetch executors", () => {
+test("web-fetch skills preserve the connection ID used for proxy routing", () => {
   assert.deepEqual(
     normalizeWebFetchCredentials({
       apiKey: "secret",
+      connectionId: "selected-connection",
       baseUrl: "https://fetch.example.test",
       providerSpecificData: { region: "test" },
       accessToken: "must-not-leak-through",
     }),
     {
       apiKey: "secret",
+      connectionId: "selected-connection",
       baseUrl: "https://fetch.example.test",
       providerSpecificData: { region: "test" },
     }

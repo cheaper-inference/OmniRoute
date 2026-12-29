@@ -4,9 +4,7 @@
 
 ---
 
-Ìgbà ìkẹyìn tí a ṣe àfikún: 2026-06-28
-
-> Ipò tí a wọn ní 2026-05-13: àwọn ìlà 82.58%, àwọn gbólóhùn 82.58%, àwọn iṣẹ́ 84.23%, àwọn ẹ̀ka 75.22%. Àwọn Ìpele 1-5 ti parí. Ohun tí a dojú kọ lọ́wọ́lọ́wọ́ ni Ìpele 6 (>=85%) àti Ìpele 7 (>=90%).
+> Ipo ti a wọn lori 2026-05-13: awọn ila 82.58%, awọn alaye 82.58%, awọn iṣẹ 84.23%, awọn ẹka 75.22%. Awọn ipele 1-5 ti pari. Idojukọ lọwọlọwọ jẹ Ipele 6 (>= 85%) ati Ipele 7 (>= 90%).
 
 ## Ìpìlẹ̀ ìwọ̀n
 

@@ -15,17 +15,22 @@ import {
   getBackgroundTaskReason,
   getDegradedModel,
 } from "../../services/backgroundTaskDetector.ts";
+import { checkLifecycle } from "./modelLifecyclePolicy.ts";
 
 export function resolveBackgroundTaskRedirect(opts: {
   body: unknown;
   headers: Record<string, string> | null | undefined;
   model: string;
+  provider: string;
+  /** The connection's own endpoint, when it has one. */
+  baseUrl?: unknown;
+  log?: Parameters<typeof checkLifecycle>[2];
 }): {
   /** The background-task detection reason (truthy iff the request looks like a background task),
    * threaded downstream into memory/skills injection — independent of whether a redirect happens. */
   backgroundReason: string | null;
   /** The actual model redirect to apply, or null when there is none (disabled, not a background
-   * task, or the model has no — or a self — degradation mapping). */
+   * task, the model has no — or a self — degradation mapping, or its target was shut down). */
   redirect: { degradedModel: string; reason: string } | null;
 } {
   const bgConfig = getBackgroundDegradationConfig();
@@ -36,6 +41,11 @@ export function resolveBackgroundTaskRedirect(opts: {
 
   const degradedModel = getDegradedModel(opts.model);
   if (degradedModel === opts.model) return { backgroundReason, redirect: null };
+  // The dispatch would answer 410 for this target, and the lockout that follows lands on the model
+  // the client asked for.
+  if (checkLifecycle(opts.provider, degradedModel, opts.log, opts.baseUrl)) {
+    return { backgroundReason, redirect: null };
+  }
 
   return { backgroundReason, redirect: { degradedModel, reason: backgroundReason } };
 }

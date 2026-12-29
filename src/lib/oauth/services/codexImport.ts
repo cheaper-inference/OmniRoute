@@ -194,6 +194,18 @@ function applyCamelCaseAliases(rec: Record<string, unknown>): Record<string, unk
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
+ * Peek the access token of a bulk-import record without enforcing the OAuth
+ * required fields. An `at-` token is classified before normalization so a
+ * personal access token is not rejected for lacking a refresh token.
+ */
+export function readCodexImportAccessToken(input: unknown): string | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const rec = applyCamelCaseAliases(unwrapCodexAuthJson(input as Record<string, unknown>));
+  const token = rec.access_token;
+  return typeof token === "string" && token.trim() ? token.trim() : null;
+}
+
+/**
  * Normalize a single raw record from an uploaded JSON file into a
  * `createProviderConnection` payload.
  *

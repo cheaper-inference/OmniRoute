@@ -6,15 +6,24 @@
 
 Din il-paġna tispjega l-imġiba lokali tal-`.env` tal-proġett u kif għandek timmaniġġja l-fajls tal-ambjent u s-sigrieti meta tkun qed tiżviluppa OmniRoute.
 
-## Imġiba ta’ `.env` waqt postinstall
+## Setup ta' checkout
 
-Il-proġett jista’ jiġġenera fajl `.env` lokali waqt `npm install` / `postinstall` għall-konvenjenza tal-iżviluppaturi. Dan il-fajl huwa maħsub biss għall-iżvilupp u l-ittestjar lokali u qatt ma għandu jiġi inkluż fil-kontroll tal-verżjonijiet.
+Mexxi dawn il-kmandi fi checkout bis-siġra tad-dipendenza tagħha stess.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+L-iskrittura tas-setup jipprepara l-profil `root-dev`, jivverifika d-dipendenzi installati, jissinkronizza `.env` minn `.env.example`, u jinstalla Husky. Mexxi `npm run env:sync` mill-ġdid wara li tiġbed bidliet fil-mudell. Il-valuri eżistenti huma ppreservati.
+
+CI jinstalla ma' `npm ci --ignore-scripts` u juża [l-politika riveduta](../config/quality/npm-install-scripts.json) għal impjiegi li jeħtieġu Bun jew OpenCode. Tmexxi l-kontrolli tar-runtime indiġeni u tissinkronizza `.env` kemm għall-installazzjonijiet friski kif ukoll għall-caches tad-dipendenza restawrati. Biex tara liema ganċ jagħżel profil, mexxi `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Punti ewlenin:
 
-- Il-`.gitignore` tar-repożitorju diġà jinjora l-fajls `.env*` (ara l-entrata fil-`.gitignore`). Tneħħix jew tibdilx dik ir-regola sakemm ma tkunx qed tippjana apposta li tinkludi fajl ta’ eżempju speċifiku u jkollok proċess dokumentat għalih.
-- Jekk sigriet reali jiġi inkluż aċċidentalment fir-repożitorju, ibdel/irrevoka l-kredenzjali immedjatament u neħħih mill-istorja tar-repożitorju (pereżempju, billi tuża `git filter-repo` jew proċess ta’ rimedju ekwivalenti). Ikkuntattja lis-sid responsabbli mis-sigurtà/il-kuntatt jekk ikollok bżonn l-għajnuna.
-- Għas-CI u għall-produzzjoni, uża s-sigrieti tas-CI jew maniġer tas-sigrieti (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, eċċ.) minflok tinkludi s-sigrieti fil-fajls.
+- `.gitignore` tar-repożitorju diġà jinjora l-fajls `.env*` (ara l-entrata `.gitignore` ). Tneħħix jew tibdel dik ir-regola sakemm ma tkunx bi ħsiebek deliberatament tikkommetti fajl speċifiku ta' eżempju u jkollok proċess dokumentat għalih.
+- Jekk sigriet reali jiġi kommess aċċidentalment fir-repo, rotate/revoke l-kredenzjali immedjatament u neħħiha mill-istorja tar-repożitorju (per eżempju, billi tuża `git filter-repo` jew fluss tax-xogħol ta 'rimedju ekwivalenti). Ikkuntattja lis-sid security/contact jekk għandek bżonn għajnuna.
+- Għal CI u produzzjoni, uża s-sigrieti CI jew maniġer tas-sigrieti (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, eċċ.) aktar milli tikkommetti sigrieti għall-fajls.
 
 ## Fluss tax-xogħol lokali rakkomandat
 

@@ -8,6 +8,12 @@ import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import EmptyState from "@/shared/components/EmptyState";
 import Icon from "@/shared/components/Icon";
+import Toggle from "@/shared/components/Toggle";
+import {
+  isConnectionMediaKind,
+  isMediaServiceEnabled,
+  type ConnectionMediaKind,
+} from "@/shared/constants/serviceKinds";
 import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import MediaProviderHeader from "../../components/MediaProviderHeader";
 import MediaProviderKindNav from "../../components/MediaProviderKindNav";
@@ -27,6 +33,7 @@ interface Connection {
   name?: string | null;
   testStatus?: string | null;
   isActive?: boolean;
+  providerSpecificData?: unknown;
   lastErrorAt?: string | null;
   lastError?: string | null;
 }
@@ -40,6 +47,71 @@ interface MediaProviderPageClientProps {
   website?: string;
   hasFree?: boolean;
   freeNote?: string;
+}
+
+function MediaConnectionToggle({
+  connection,
+  kind,
+  kindLabel,
+  onUpdate,
+}: {
+  connection: Connection;
+  kind: ConnectionMediaKind;
+  kindLabel: string;
+  onUpdate: (connection: Connection) => void;
+}) {
+  const t = useTranslations("media");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const globallyDisabled = connection.isActive === false;
+  const checked = !globallyDisabled && isMediaServiceEnabled(connection.providerSpecificData, kind);
+
+  async function update(enabled: boolean) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const response = await fetch(`/api/providers/${encodeURIComponent(connection.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaService: { kind, enabled } }),
+      });
+      if (!response.ok) {
+        setFailed(true);
+        return;
+      }
+      const { connection: saved } = (await response.json()) as { connection: Connection };
+      if (saved?.id !== connection.id) {
+        setFailed(true);
+        return;
+      }
+      onUpdate(saved);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {globallyDisabled && <Badge size="sm">{t("connectionDisabledGlobally")}</Badge>}
+      {failed && (
+        <span role="alert" className="text-xs text-error">
+          {t("connectionMediaUpdateFailed")}
+        </span>
+      )}
+      <Toggle
+        size="sm"
+        checked={checked}
+        disabled={globallyDisabled || saving}
+        onChange={update}
+        ariaLabel={t("useConnectionForKind", {
+          connection: connection.name ?? connection.id,
+          kind: kindLabel,
+        })}
+      />
+    </div>
+  );
 }
 
 function renderPlayground(
@@ -139,6 +211,15 @@ export default function MediaProviderPageClient({
   }, [providerId]);
 
   const backHref = `/dashboard/media-providers/${activeKind}`;
+  const connectionKind = isConnectionMediaKind(activeKind) ? activeKind : null;
+
+  function updateConnection(saved: Connection) {
+    setConnections((current) =>
+      current.map((connection) =>
+        connection.id === saved.id ? { ...connection, ...saved } : connection
+      )
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -205,7 +286,17 @@ export default function MediaProviderPageClient({
                   }`}
                 />
                 <span className="text-sm font-medium flex-1 truncate">{conn.name ?? conn.id}</span>
-                {conn.isActive === false && <Badge size="sm">{t("disabled")}</Badge>}
+                {connectionKind ? (
+                  <MediaConnectionToggle
+                    key={connectionKind}
+                    connection={conn}
+                    kind={connectionKind}
+                    kindLabel={kindLabel}
+                    onUpdate={updateConnection}
+                  />
+                ) : (
+                  conn.isActive === false && <Badge size="sm">{t("disabled")}</Badge>
+                )}
               </div>
             ))}
           </div>

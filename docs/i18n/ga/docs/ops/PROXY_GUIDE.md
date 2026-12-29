@@ -132,34 +132,34 @@ Is é an chéad mheaitseáil a úsáidtear. Ciallaíonn sé seo gur féidir leat
 
 ---
 
-## Clárlann Seachfhreastalaithe (CRUD)
+## Clárlann Seachfhreastalaí (CRUD)
 
-Is tábla SQLite (`proxy_registry`) í an chlárlann seachfhreastalaithe ina stóráiltear do chuid seachfhreastalaithe go léir. Tá na réimsí seo a leanas ag gach seachfhreastalaí:
+Is tábla SQLite (`proxy_registry`) í an chlár seachfhreastalaí a stórálann do sheachvótálaithe go léir. Tá:
 
-| Réimse     | Cineál     | Cur Síos                                                      |
-| ---------- | ---------- | ------------------------------------------------------------- |
-| `id`       | UUID       | Aitheantóir uathúil                                           |
-| `name`     | Teaghrán   | Lipéad atá soléite ag daoine                                  |
-| `type`     | Teaghrán   | Prótacal: `http`, `https`, `socks5`                           |
-| `host`     | Teaghrán   | Óstainm nó IP an tseachfhreastalaí                            |
-| `port`     | Slánuimhir | Uimhir phoirt                                                 |
-| `username` | Teaghrán   | Ainm úsáideora fíordheimhnithe (criptithe agus iad stóráilte) |
-| `password` | Teaghrán   | Focal faire fíordheimhnithe (criptithe agus iad stóráilte)    |
-| `region`   | Teaghrán   | Lipéad réigiúin gheografaigh                                  |
-| `notes`    | Teaghrán   | Nótaí saorthéacs                                              |
-| `status`   | Teaghrán   | `active` nó `inactive`                                        |
-| `source`   | Teaghrán   | `manual` nó `oneproxy`                                        |
+| Réimse     | Cineál     | Cur síos                               |
+| ---------- | ---------- | -------------------------------------- |
+| `id`       | UUID       | Aitheantóir uathúil                    |
+| `name`     | Teaghrán   | Lipéad inléite ag an duine             |
+| `type`     | Teaghrán   | Prótacal: `http`, `https`, `socks5`    |
+| `host`     | Teaghrán   | Óstainm seachfhreastalaí nó IP         |
+| `port`     | Slánuimhir | Uimhir phoirt                          |
+| `username` | Teaghrán   | Ainm úsáideora Údar (criptithe ar fos) |
+| `password` | Teaghrán   | Pasfhocal Údar (criptithe ar fos)      |
+| `region`   | Teaghrán   | Lipéad réigiún geografach              |
+| `notes`    | Teaghrán   | Nótaí téacs saor in aisce,             |
+| `status`   | Teaghrán   | `active` nó `inactive`                 |
+| `source`   | Teaghrán   | `manual` nó `oneproxy`                 |
 
-### Seachfhreastalaí a Chruthú
+### Proxy a Chruthú
 
 **Tríd an Deais:**
 
-1. Téigh chuig **Socruithe → Seachfhreastalaí**
-2. Cliceáil **Cuir Seachfhreastalaí Leis**
-3. Líon isteach an cineál, an t-óstach, an port agus, más mian leat, na dintiúir fíordheimhnithe
+1. Téigh go dtí** Socruithe → Proxy**
+2. Cliceáil** Cuir Seachfhreastalaí leis**
+3. Líon isteach an cineál, an t-óstach, an port, agus dintiúir an údair roghnach
 4. Sábháil
 
-**Tríd an API:**
+**Trí API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Seachfhreastalaí a Nuashonrú
+### Proxy á nuashonrú
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Nóta:** Coinnítear na dintiúir mura seolann tú ionadaigh nach bhfuil folamh go sainráite. Má sheoltar teaghráin fholmha do `username`/`password`, coinneofar na luachanna atá stóráilte.
+Le haghaidh HTTP, HTTPS agus SOCKS5, fág ar lár `username` agus `password` chun dintiúir stóráilte a choinneáil. Glanann teaghrán follasach folamh an réimse sin.
 
-### Seachfhreastalaí a Scriosadh
+### Athsheoladh á cur in eagar
+
+Maidir le Cloudflare, Vercel agus Deno, athraigh an t-óstach go críochphointe iontaofa amháin don athsheachadán céanna. seolann OmniRoute ainm an athsheachadáin sin chuig an ósta cumraithe. Caomhnaíonn gnáthathruithe é, lena n-áirítear a léiriú criptithe. Déanann an painéal eagarthóireacht ar nótaí oibreora ar leithligh. Ní shoiléiríonn nótaí folamh nó nótaí ach an téacs sin. Áirítear leis an teorainn 1,000 carachtar aon meiteashonraí príobháideacha. Chun na hinnill a athrú, cruthaigh iontráil ar leith.
+
+### Seachfhreastalaí a scriosadh
 
 ```bash
-# Teipeann air má tá an seachfhreastalaí sannta d'aon raon
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Scriosadh éigeantach (baintear na sannacháin freisin)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Seachfhreastalaithe a Liostú
+### Proxies Liostú
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Seachfhreastalaithe a Shannadh do Raonta
+### Proxies a Shannadh do Scópaí
 
 ```bash
-# Sann don raon domhanda
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Sann do sholáthraí ar leith
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Sann do cheangal/eochair ar leith
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### An Seachfhreastalaí Éifeachtach a Réiteach
+### Seachfhreastalaí Éifeachtach a Réiteach
 
-Seiceáil cén seachfhreastalaí a d'úsáidfí do cheangal ar leith:
+Seiceáil cé acu seachfhreastalaí a d'úsáidfí do nasc ar leith:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Filleann sé seo an seachfhreastalaí réitithe lena leibhéal (`account`, `provider`, nó `global`) agus lena fhoinse.
+Filleann sé an seachfhreastalaí réitithe lena leibhéal (`account`, `provider`, nó `global`) agus foinse.
 
-### Sannadh Bulc
+### Tasc Bulc
 
-Sann seachfhreastalaí amháin d'ilsholáthraithe nó d'ilcheangail ag an am céanna:
+Sann seachfhreastalaí amháin do sholáthraí iolracha nó naisc ag an am céanna:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,172 +252,172 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Iompórtáil/Easpórtáil
+### Import/Export
 
-Cuirtear seachfhreastalaithe san áireamh sa chóras **Cúltaca/Athchóiriú**. Nuair a easpórtálann tú do chumraíocht OmniRoute:
+Proxies san áireamh sa**Backup/Restore** córas. Nuair a easpórtálann tú do chumraíocht OmniRoute :
 
-1. Téigh chuig **Deais → Socruithe → Cúltaca**
-2. Cliceáil **Easpórtáil** — cuirtear clárlann agus sannacháin na seachfhreastalaithe san áireamh
-3. Chun athchóiriú a dhéanamh, cliceáil **Iompórtáil** agus uaslódáil an comhad cúltaca
+1. Téigh go dtí** Socruithe Painéal → →**
+2. Cliceáil** Easpórtáil** — proxy registry agus tascanna san áireamh
+3. Chun a chur ar ais, cliceáil** Iompórtáil** agus an comhad cúltaca a uaslódáil
 
-Tacaíonn an chlárlann seachfhreastalaithe freisin le **upsert de réir host+port** — má iompórtálann tú seachfhreastalaí atá ann cheana (an t-óstach agus an port céanna), nuashonraítear é in ionad dúblach a chruthú.
+Tacaíonn an chlár seachfhreastalaí freisin** upsert ag port + óstach** — má iompórtálann tú seachfhreastalaí atá ann cheana féin (an t-óstach céanna agus an port céanna), déanann sé nuashonrú in ionad dúblach a chruthú.
 
-### Ascú Oidhreachta
+### Imirce Oidhreacht
 
-Má chumraigh tú seachfhreastalaithe i leagan níos sine (roimh an gclárlann), aistríonn OmniRoute iad go huathoibríoch:
+Má chumraigh tú seachvótálaithe i leagan níos sine (réamhchlárú), aistríonn OmniRoute iad go huathoibríoch:
 
 ```
-Stór oidhreachta key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Tarlaíonn sé seo uair amháin ar an gcéad tosú tar éis uasghrádaithe. Úsáid `migrateLegacyProxyConfigToRegistry({ force: true })` chun é a rith arís.
+Tarlaíonn sé seo uair amháin ar an gcéad tosaithe tar éis uasghrádú. Bain úsáid as `migrateLegacyProxyConfigToRegistry({ force: true })` a athreáchtáil.
 
 ---
 
-## Margadh Saor-Ionadaithe Saor in Aisce 1proxy
+## Margadh seachfhreastalaí 1 seachfhreastalaí
 
-> 🆕 **Arna chur leis ag [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (Saincheist [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕** Arna chur suas ag [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) ( Issue [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788) )
 
-Comhtháthaíonn OmniRoute le hardán pobail **[1proxy](https://1proxy-api.aitradepulse.com)** chun rochtain a sholáthar ar **na céadta seachfhreastalaí saor in aisce atá bailíochtaithe** ó gach cearn den domhan. Tá sé seo foirfe d’úsáideoirí nach bhfuil a mbonneagar seachfhreastalaí féin acu.
+chomhtháthaíonn OmniRoute leis an** [1seachfhreastalaí](https://1proxy-api.aitradepulse.com)** ardán pobail chun rochtain a sholáthar ar** na céadta seachvótálaithe saor in aisce, deimhnithe** ó ar fud an domhain. Tá sé seo foirfe d'úsáideoirí nach bhfuil a mbonneagar seachfhreastalaí féin acu.
 
-### Conas a Oibríonn Sé
+### Conas a Oibríonn sé
 
 ```
-┌─────────────┐  Sioncronú   ┌─────────────────┐    Rothlú      ┌────────────┐
-│ API 1proxy  │ ────────────▶ │  proxy_registry │ ────────────▶ │ Soláthraí  │
-│  (seachtrach)│ suas le 500  │ source=oneproxy │ de réir cáil. │    API     │
-└─────────────┘ seachfhreast. └─────────────────┘               └────────────┘
+┌─────────────┐     Sync      ┌─────────────────┐    Rotate     ┌──────────┐
+│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
+│  (external) │   up to 500   │  source=oneproxy │  by quality   │   API    │
+└─────────────┘    proxies    └─────────────────┘               └──────────┘
 ```
 
-1. **Sioncronú** — Faigheann OmniRoute seachfhreastalaithe bailíochtaithe ó API 1proxy
-2. **Stóráil** — Sábháiltear seachfhreastalaithe sa tábla céanna `proxy_registry` le `source = 'oneproxy'`
-3. **Scagadh** — Scagtar de réir prótacail, tíre agus scór cáilíochta
-4. **Rothlú** — Roghnaítear an seachfhreastalaí is fearr trí straitéis cháilíochta, randamach nó sheicheamhach a úsáid
-5. **Uathdhíghrádú** — Laghdaítear scór cáilíochta seachfhreastalaithe a dteipeann orthu; faoi bhun na tairsí → marcáiltear mar neamhghníomhach iad
+1. **Sioncrónaigh** Faigheann — OmniRoute seachvótálaithe ón 1proxy API
+2. **Stóráil** — Déantar seachfhreastalaí a shábháil sa tábla `proxy_registry` céanna le `source = 'oneproxy'`
+3. **Scagaire** — Scag de réir prótacail, tíre, scór cáilíochta
+4. **Rothlaigh** — Roghnaigh an seachfhreastalaí is fearr ag baint úsáide as straitéisí cáilíochta, randamacha nó seicheamhacha
+5. **Díghrádaigh go huathoibríoch** — Laghdaítear scór cáilíochta na seachvótálaithe ar theip orthu; faoi bhun na tairsí tá → marcáilte neamhghníomhach
 
-### Seachfhreastalaithe a Shioncronú
+### Proxies a shioncronú
 
 **Tríd an Deais:**
 
-1. Téigh chuig an táb **Socruithe → 1proxy**
-2. Cliceáil **"Sioncronaigh Anois"**
-3. Féach ar na staitisticí: líon iomlán na seachfhreastalaithe, líon gníomhach, meáncháilíocht agus miondealú de réir tíre
+1. Téigh go dtí** Socruithe → 1proxy** cluaisín
+2. Cliceáil** "Sioncronaigh Anois"**
+3. Féach ar staitisticí: seachfhreastalaí iomlána, comhaireamh gníomhach, meánchaighdeán, miondealú de réir tíre
 
-**Tríd an API:**
+**Trí API:**
 
 ```bash
-# Cuir tús leis an sioncronú
+# Trigger sync
 curl -X POST http://localhost:20128/api/settings/oneproxy \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Freagra:
+# Response:
 # { "success": true, "added": 127, "updated": 45, "failed": 2, "total": 172 }
 ```
 
-### Seachfhreastalaithe a Scagadh
+### Proxies Scagtha
 
 ```bash
-# Scag de réir prótacail
+# Filter by protocol
 curl "http://localhost:20128/api/settings/oneproxy?protocol=socks5"
 
-# Scag de réir tíre
+# Filter by country
 curl "http://localhost:20128/api/settings/oneproxy?countryCode=US"
 
-# Scag de réir íosscóir cáilíochta
+# Filter by minimum quality score
 curl "http://localhost:20128/api/settings/oneproxy?minQuality=80"
 
-# Comhcheangail scagairí
+# Combine filters
 curl "http://localhost:20128/api/settings/oneproxy?protocol=http&countryCode=DE&minQuality=70"
 ```
 
-### Scóir Cháilíochta Seachfhreastalaí
+### Scóir Cáilíochta Seachfhreastalaí
 
-Tagann meiteashonraí le gach seachfhreastalaí 1proxy:
+Tagann meiteashonraí le gach seachfhreastalaí 1:
 
-| Réimse          | Cur Síos                                                       |
-| --------------- | -------------------------------------------------------------- |
-| `qualityScore`  | Rátáil 0-100 ó bhailíochtú 1proxy                              |
-| `latencyMs`     | Aga folaigh líonra tomhaiste                                   |
-| `anonymity`     | `transparent`, `anonymous`, nó `elite`                         |
-| `googleAccess`  | An féidir leis an seachfhreastalaí seirbhísí Google a rochtain |
-| `countryCode`   | Cód tíre ISO dhá litir                                         |
-| `lastValidated` | Stampa ama an bhailíochtaithe is déanaí                        |
+| Réimse          | Cur síos                                                                 |
+| --------------- | ------------------------------------------------------------------------ |
+| `qualityScore`  | rátáil 0-100 ó bhailíochtú 1seachfhreastalaí                             |
+| `latencyMs`     | latency líonra tomhaiste                                                 |
+| `anonymity`     | `transparent`, `anonymous`, nó `elite`                                   |
+| `googleAccess`  | An féidir leis an seachfhreastalaí rochtain a fháil ar sheirbhísí Google |
+| `countryCode`   | Cód tíre dhá litir ISO                                                   |
+| `lastValidated` | Stampa ama an bhailíochtaithe deiridh                                    |
 
-Coigeartaítear scóir cháilíochta go dinimiciúil:
+Déantar scóir cháilíochta a choigeartú go dinimiciúil:
 
-- Laghdaíonn **iarratais ar theip orthu** an scór faoi 10 bpointe
-- **Titeann an scór go ≤10** → marcáiltear an seachfhreastalaí mar `inactive`
-- Eisiatar seachfhreastalaithe neamhghníomhacha ón rothlú
+- **Theip ar iarratais** an scór a laghdú de 10 bpointe
+- **Titeann an scór go ≤ 10** Tá seachfhreastalaí → marcáilte `inactive`
+- Déantar seachvótálaithe neamhghníomhacha a eisiamh ón rothlú
 
 ### Straitéisí Rothlaithe
 
 ```bash
-# Rothlaigh de réir cáilíochta (an seachfhreastalaí is fearr ar dtús) — réamhshocrú
+# Rotate by quality (best proxy first) — default
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -H "Content-Type: application/json" \
   -d '{"strategy": "quality"}'
 
-# Rothlú randamach
+# Random rotation
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "random"}'
 
-# Seicheamhach (an ceann is faide ó bailíochtaíodh é ar dtús)
+# Sequential (least recently validated first)
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "sequential"}'
 ```
 
-### Scoradán Ciorcaid
+### Briste Cuarda
 
-Tá scoradán ciorcaid ionsuite ag sioncronú 1proxy:
+Tá scoradán ionsuite ag an sioncrónú 1proxy:
 
-- Tar éis **5 theip shioncronaithe as a chéile**, cuirtear bac ar iarrachtaí sioncronaithe breise
+- Tar éis** 5 theip sioncronaithe as a chéile** , tá bac ar iarrachtaí sioncronaithe breise
 - Athshocraigh le: `resetOneproxyCircuitBreaker()` nó atosaigh an freastalaí
-- Tá stádas an tsioncronaithe ar fáil ag `GET /api/settings/oneproxy?action=status`
+- Tá stádas sioncronaithe ar fáil ag `GET /api/settings/oneproxy?action=status`
 
-### Seachfhreastalaithe 1proxy a Ghlanadh
+### Seachfhreastalaí 1seachfhreastalaí a ghlanadh
 
 ```bash
-# Scrios seachfhreastalaí aonair 1proxy
+# Delete a single 1proxy proxy
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?id=proxy-uuid"
 
-# Glan GACH seachfhreastalaí 1proxy (ní dhéantar aon athrú ar sheachfhreastalaithe láimhe)
+# Clear ALL 1proxy proxies (manual proxies are untouched)
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?clearAll=1"
 ```
 
 ---
 
-## Frithbhraiteacht & Rúndacht
+## Frithbhrath & Stealth
 
-Ní hamháin go seolann OmniRoute trácht trí sheachfhreastalaí — cuireann sé cuma dhlisteanach ar an trácht:
+Ní hamháin go stiúrann OmniRoute trácht trí sheachvótálaí — cuireann sé cuma dlisteanach ar an trácht:
 
-### Bréagú Méarloirg TLS
+### TLS Spoofing Méarloirg
 
-Úsáideann sé `wreq-js` chun méarloirg TLS atá cosúil le méarloirg brabhsálaí a ghiniúint, rud a sheachnaíonn córais braite róbat a mharcálann croitheadh láimhe TLS nach dtagann ó bhrabhsálaí.
+Úsáideann sé `wreq-js` chun méarloirg TLS cosúil le brabhsálaí a ghiniúint, ag seachaint córais braite bot a thugann bratach do chroitheadh láimhe TLS neamhbhrabhsálaí.
 
-### Meaitseáil Méarloirg CLI
+### CLI Meaitseáil Méarloirg
 
-Déanann an **Scorán Méarloirg CLI** (`Socruithe → Slándáil`) ceanntásca HTTP agus réimsí i gcorp JSON a athordú chun síniú beacht dénártha dúchasacha CLI (Claude Code, Codex, srl.) a mheaitseáil. Oibríonn sé seo **anuas ar** an seachfhreastalaí:
+Tá an**CLI Méarloirg Scoránaigh** (`Settings → Security`) athordaíonn ceanntásca HTTP agus réimsí coirp JSON chun síniú beacht na ndénártha CLI dúchais a mheaitseáil ( Cód Claude, Codex, etc.). Oibríonn sé seo** ar bharr** an seachfhreastalaí:
 
 ```
-Do IP (blocáilte) → IP an tSeachfhreastalaí (SAM) → API an tSoláthraí
-                    + bréagú TLS
-                    + méarlorg CLI
+Your IP (blocked) → Proxy IP (US) → Provider API
+                    + TLS spoof
+                    + CLI fingerprint
 ```
 
-Faigheann tú **folú IP** agus **barántúlacht iarratais** ag an am céanna.
+Faigheann tú an dá** chumhdaigh IP** agus** barántúlacht iarraidh** ag an am céanna.
 
-### Caomhnú IP an tSeachfhreastalaí
+### Seachfhreastalaí IP Caomhnú
 
-Taispeánann suaitheantais dathchódaithe sa deais cén leibhéal seachfhreastalaí atá gníomhach:
+Léiríonn suaitheantais dathchódaithe sa deais cén leibhéal seachfhreastalaí atá gníomhach:
 
-| Suaitheantas | Leibhéal  | Brí                                                             |
-| ------------ | --------- | --------------------------------------------------------------- |
-| 🟢           | Domhanda  | Téann an trácht ar fad tríd an seachfhreastalaí seo             |
-| 🟡           | Soláthraí | Ní sheoltar ach trácht an tsoláthraí seo trí sheachfhreastalaí  |
-| 🔵           | Ceangal   | Úsáideann an eochair/cuntas sonrach seo an seachfhreastalaí seo |
+| Suaitheantas | Leibhéal  | Brí                                                        |
+| ------------ | --------- | ---------------------------------------------------------- |
+| 🟢           | Domhanda  | Téann an trácht go léir tríd an seachfhreastalaí seo       |
+| 🟡           | Soláthraí | Ní dhéantar ach trácht an tsoláthraí seo a sheachfhreastal |
+| 🔵           | Ceangal   | Úsáideann key/account sonrach seo an seachfhreastalaí      |
 
-Taispeánann an suaitheantas IP réitithe an tseachfhreastalaí freisin lena fhíorú.
+Taispeánann an suaitheantas freisin an seachfhreastalaí réitithe IP lena fhíorú.
 
 ---
 
@@ -778,51 +782,28 @@ Nuair a shanntar níos mó ná seachfhreastalaí amháin do raon feidhme, úsái
 go cothrom)
 ```
 
-## Eisiamh Uathoibríoch Teipeanna do do Sheachfhreastalaithe Féin
+## Eisiamh Teip Uathoibríoch do Do Sheachvótálaithe Féin
 
-Díghrádaíonn linn mhargadh 1proxy seachfhreastalaithe ar theip orthu go huathoibríoch cheana féin (féach
-[Scóir Cháilíochta Seachfhreastalaí](#proxy-quality-scores)). I gcás
-seachfhreastalaithe a chuir **tusa** leis an gclárlann, soláthraíonn an sceidealóir sláinte cúlra
-(`src/lib/proxyHealth/scheduler.ts`) an t-iompar céanna chun “ball marbh a eisiamh
-ón slabhra go huathoibríoch”, gan aon rud a scriosadh:
+Déanann an linn margadh 1proxy cheana féin díghrádú ar sheachvótálaithe teipthe ina n-aonar (féach [Scór Cáilíochta Seachfhreastalaí](#proxy-quality-scores) ). Le haghaidh seachfhreastalaí** leat** curtha leis an gclárlann, soláthraíonn an sceidealóir sláinte cúlra (`src/lib/proxyHealth/scheduler.ts`) an t-iompar céanna "cuir as an slabhra go huathoibríoch ball marbh", gan aon rud a scriosadh:
 
 ```bash
-# .env — díchumasaigh seachfhreastalaí go bog tar éis 3 thóireadóir teipthe as a chéile, agus athchumasaigh é
-# go huathoibríoch a luaithe a thosaíonn sé ag freagairt do thóireadóirí arís.
+# .env — soft-disable a proxy after 3 consecutive failed probes, re-enable it
+# automatically once it starts answering probes again.
 PROXY_AUTO_DISABLE=true
 PROXY_AUTO_REMOVE_AFTER=3
 ```
 
-Seo mar a oibríonn sé laistigh de shlabhra ilseachfhreastalaí:
+Mar a luíonn sé le slabhra il-seachfhreastalaí:
 
-1. Déanann an sceidealóir tóireadóir ar gach seachfhreastalaí cláraithe gach `PROXY_HEALTH_INTERVAL_MS`
-   (10 nóiméad de réir réamhshocraithe; 1 nóiméad ar a laghad).
-2. Tar éis `PROXY_AUTO_REMOVE_AFTER` teip **dhochloíte** as a chéile (fíortheip
-   naisc — ní áirítear teorainn ama ná freagra 5xx ó sprioc an tóireadóra féin riamh, féach
-   [Seiceáil Sláinte Seachfhreastalaí](#proxy-health-checking-v3816)), socraítear `status`
-   an tseachfhreastalaí mar `dead`.
-3. Tá `dead` ar cheann de na stádais a eisiann an scagaire stádais bheo a úsáideann
-   réiteach linne/uainíochta, mar sin stopann uainíocht scóipe (babhtaí sealaíochta / randamach / greamaitheach /
-   aga folaigh — féach [Crann Cinnteoireachta na Straitéise Uainíochta](#rotation-strategy-decision-tree))
-   láithreach den seachfhreastalaí sin a thabhairt d’iarratais nua. Ní dhéantar difear d’aon seachfhreastalaí eile
-   sa linn, agus ní aistríonn an linn iomlán go nasc díreach go ciúin riamh —
-   féach garda dúnta-ar-theip an [Chórais Seachfhreastalaí 4 Leibhéal](#4-level-proxy-system).
-4. Leanann an sceidealóir de thóireadóirí a dhéanamh ar sheachfhreastalaithe `dead` ag an eatramh céanna. Athraíonn an chéad
-   tóireadóir rathúil `status` ar ais go `active` agus téann sé isteach san uainíocht arís —
-   ní gá é a athchur leis de láimh.
+1. Scrúdaíonn an sceidealóir gach seachfhreastalaí cláraithe gach `PROXY_HEALTH_INTERVAL_MS` (10 nóim réamhshocraithe; 1 nóiméad ar a laghad).
+2. Tar éis `PROXY_AUTO_REMOVE_AFTER` as a chéile** dochloíte** teipeanna (teip nasc fíor — teorainn ama nó sprioc an taiscéalaithe féin 5xx ní chomhaireamh riamh, féach [Seachfhreastalaí Seiceáil Sláinte](#proxy-health-checking-v3816) ), tá `status` an seachfhreastalaí socraithe go `dead`.
+3. Tá `dead` ar cheann de na stádais a eisiann an scagaire beo-stádais a úsáideann réiteach pool/rotation, agus mar sin stopann rothlú scóip (cabhta-robín / randamach / greamaitheach / latency / seisiún — féach [Crann Cinnidh Straitéise Rothlaithe](#rotation-strategy-decision-tree) ) láithreach an seachfhreastalaí sin a thabhairt d'iarratais nua. Ní dhéantar difear d'aon seachvótálaithe eile sa linn, agus ní thiteann an linn ar fad go ciúin ar ais go dtí nasc díreach — féach garda dúnta teip- [Chóras Seachfhreastalaí 4-Leibhéil](#4-level-proxy-system).
+4. Coinníonn an sceidealóir proxies `dead` proxing ar an eatramh céanna. Filleann an chéad taiscéalaí rathúil eile `status` ar ais go `active` agus athiontrálann sé rothlú — níl gá le hathchur láimhe.
 
-Tá sé seo **roghnach agus neamh-millteach** d’aon ghnó: de réir réamhshocraithe, ní dhéanann an sceidealóir ach
-teipeanna a chomhaireamh agus a logáil (féach polasaí C in `decision.ts`), agus ní scriosann `PROXY_AUTO_DISABLE`
-ró riamh — sin é cuspóir na brataí ar leith, níos ionsaithí,
-`PROXY_AUTO_REMOVE`. Má shocraítear an dá cheann mar `true`, beidh forlámhas ag `PROXY_AUTO_REMOVE`
-(níl aon tairbhe le díchumasú bog eatramhach do sheachfhreastalaí atá ar tí a scriosta). Féach
-tagairt [Chumraíocht na Timpeallachta](../reference/ENVIRONMENT.md) le haghaidh liosta iomlán
-na n-athróg.
+Tá sé seo d'aon ghnó** rogha an diúltaithe agus neamh-millteach** : de réir réamhshocraithe ní dhéanann an sceidealóir ach teipeanna a chomhaireamh agus a logáil (féach polasaí C i `decision.ts`), agus ní scriosann `PROXY_AUTO_DISABLE` as a chéile — arb é is aidhm don bhratach `PROXY_AUTO_REMOVE` ar leith atá níos ionsaithí. Má tá an dá cheann socraithe go `true`, bíonn an bua ag `PROXY_AUTO_REMOVE` (ní bheidh aon úsáid ag seachfhreastalaí atá ar tí a scriosadh le haghaidh bog-dhíchumasaithe eatarthu). Féach an tagairt [Cumraíochta Comhshaoil](../reference/ENVIRONMENT.md) le haghaidh liosta iomlán na n-athróg.
 
 ---
 
-> 📖 **Doiciméadacht ghaolmhar:**
+> 📖** Doiciméid ghaolmhara:**
 >
-> - [Treoir Úsáideora](../guides/USER_GUIDE.md) — Socrú agus cumraíocht ghinearálta
-> - [Tagairt API](../reference/API_REFERENCE.md) — Doiciméadacht iomlán API
-> - [Cumraíocht na Timpeallachta](../reference/ENVIRONMENT.md) — Gach athróg timpeallachta
+> - [Treoir Úsáideora](../guides/USER_GUIDE.md) — Socrú ginearálta agus cumraíocht - [API Tagairt](../reference/API_REFERENCE.md) — Cáipéisíocht iomlán API - [Cumraíocht Timpeallachta](../reference/ENVIRONMENT.md) — Gach athróg timpeallachta

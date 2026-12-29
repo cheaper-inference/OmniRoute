@@ -4,9 +4,9 @@
 
 ---
 
-> **Sumber kebenaran:** ruang kerja `electron/`** Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** ruang kerja `electron/`
 
-OmniRoute menghantar apl desktop merentas platform (Windows / macOS / Linux) yang dibina pada**Electron 41** +** pembina elektron 26.10** . Apl desktop menghasilkan pelayan kendiri Next.js sebagai proses anak, menunjuk `BrowserWindow` padanya dan menambah dulang sistem, pengemas kini automatik, jambatan IPC dan tali but rahsia konfigurasi sifar.
+OmniRoute menghantar apl desktop merentas platform (Windows / macOS / Linux) yang dibina pada**Electron 45** +** pembina elektron 26.18** . Apl desktop menghasilkan pelayan kendiri Next.js sebagai proses kanak-kanak, menunjuk `BrowserWindow` padanya dan menambah dulang sistem, pengemas kini automatik, jambatan IPC dan tali but rahsia konfigurasi sifar.
 
 ## Seni bina
 
@@ -35,11 +35,11 @@ Disahkan daripada `electron/package.json`:
 
 | Pakej              | Versi                                                          |
 | ------------------ | -------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                      |
-| `electron-builder` | `^26.15.3`                                                     |
-| `electron-updater` | `^6.8.9`                                                       |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prabina — tiada Electron bina semula) |
-| Versi apl          | `3.8.0`                                                        |
+| `electron`         | `^45.8.2`                                                      |
+| `electron-builder` | `^26.18.0`                                                     |
+| `electron-updater` | `^6.8.11`                                                      |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prabina — tiada Electron bina semula) |
+| Versi apl          | `3.8.56`                                                       |
 | id apl             | `online.omniroute.desktop`                                     |
 | Nama produk        | `OmniRoute`                                                    |
 
@@ -145,9 +145,19 @@ spawn(process.execPath, [serverScript], {
 Sorotan:
 
 - `waitForServer()` meninjau URL sehingga 30 saat sebelum menunjukkan tetingkap (tiada skrin kosong pada permulaan sejuk).
-- `stdio: "pipe"` menangkap stdout/stderr; frasa sedia (`Ready` / `listening`) mengeluarkan `server-status: running` atas IPC.
+- `stdio: "pipe"` tangkap stdout/stderr; frasa sedia (`Ready` / `listening`) mengeluarkan `server-status: running` atas IPC.
 - `before-quit` menunggu sehingga 5 saat untuk SIGTERM yang anggun ( pusat pemeriksaan WAL ) kemudian menghantar SIGKILL.
 - Penukar port dalam dulang (`20128`, `3000`, `8080`) berhenti dan memulakan semula pelayan, kemudian muat semula BrowserWindow.
+
+### Port percuma seterusnya (ikut serta)
+
+Secara lalai pelayan terbenam meminta port `20128` dan berhenti di situ. Dengan `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (bendera ciri yang diperlukan semula, lalai dimatikan), `20128` yang sibuk membuatkan apl mencuba `20129` ke `20133`, satu demi satu dan menggunakan yang pertama yang boleh diikat.
+
+- **Di mana bendera dibaca.** Proses utama Electron ialah CommonJS dan memulakan pelayan sebelum sebarang pangkalan data atau papan pemuka wujud, jadi ia membaca bendera daripada persekitarannya: persekitaran proses, `<DATA_DIR>/.env` atau `<DATA_DIR>/server.env`. Penggantian papan pemuka bendera tidak dibaca oleh proses utama; tetapkan pembolehubah persekitaran dan mulakan semula apl. Apl berpakej tidak mempunyai pergantungan zod, jadi nilai bendera dan acara IPC disahkan dengan tangan dalam `electron/lib/localServerStartup.js` (jenis ketat, julat port, kod terhad, token sepadan).
+- **Hanya ikatan yang disahkan dikira.** Pembalut pelayan (`server-ws.mjs`) melaporkan `listening` atau ralat mendengar kepada shell melalui saluran IPC peribadi, ditandakan dengan token setiap percubaan bahawa shell itu melalui persekitaran (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Cangkang bergerak ke port seterusnya hanya selepas `EADDRINUSE` dilaporkan oleh kanak-kanak aktif dan kanak-kanak itu keluar. Satu lagi program menjawab `200` pada `20128` tidak pernah membenarkan apa-apa: tetingkap URL, dulang, `port-changed`, `server-status`, `get-app-info` dan `PORT`/`OMNIROUTE_PORT` pelayan semuanya mengikut port yang disahkan oleh kanak-kanak aktif (dan lulus pemeriksaan kesihatannya).
+- **Skop.** Mod grafik tempatan dengan port lalai sahaja. `PORT` atau `OMNIROUTE_PORT` eksplisit, `API_PORT`/`DASHBOARD_PORT` berpecah, pelayan jauh, mod dev dan mod tanpa kepala mengekalkan permulaan port tunggal. Dimulakan semula dan penukar port dulang terus menggunakan port yang disahkan dan tidak pernah mencari lagi. Tiada sandaran port rawak.
+- **Apabila setiap pelabuhan sibuk** (atau ikatan gagal atas sebab lain seperti `EACCES`) apl menunjukkan kotak ralat dan berhenti daripada membuka tetingkap.
+- **Himpunan warisan.** Himpunan yang `server-ws.mjs` tidak melaporkan ikatannya (binaan yang lebih lama, atau `server.js` kosong ) tidak boleh mengesahkan port, jadi carian dihentikan dan permulaan adalah yang lama.
 
 ## Bootstrap Rahsia konfigurasi sifar
 
@@ -198,7 +208,7 @@ Tetapkan melalui `session.defaultSession.webRequest.onHeadersReceived`. Arahan y
 
 ## Kemas kini automatik
 
-Menggunakan `electron-updater` dengan pembekal GitHub (`diegosouzapw/OmniRoute`).
+Menggunakan `electron-updater` dengan pembekal GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Acara dimajukan kepada pemapar melalui `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (dengan `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Menggunakan `electron-updater` dengan pembekal GitHub (`diegosouzapw/OmniRoute`)
 2. `prepare-electron-standalone.mjs` → berperingkat semula menjadi `.next/electron-standalone` dan menulis semula laluan mutlak di dalam `server.js` + `required-server-files.json` supaya berkas boleh dipindahkan.
 3. pakej `electron-builder` `main.js`, `preload.js`, `node_modules` dan `extraResources: { ../.next/electron-standalone → app }`.
 
+### Pasang dengan skrip kitaran hayat dilumpuhkan
+
+Jalankan `npm ci --ignore-scripts` dalam `electron/`. Fail kunci desktop tidak mempunyai cangkuk pemasangan yang diluluskan. Aliran kerja keluaran menggunakan pemasangan akar bebas skrip yang sama untuk kendiri yang dikongsi dan sandaran setiap pelari, kemudian menghidratkan pilihan platform sebelum pembungkusan.
+
+`prepare:bundle` memerlukan pakej `better-sqlite3` berperingkat dan prabinaan Node-API untuk hos. Untuk pembungkusan silang, tetapkan `ELECTRON_TARGET_PLATFORM` dan `ELECTRON_TARGET_ARCHS` agar sepadan dengan sasaran pemasang. Keluaran Linux menggunakan `linux` dan `x64,arm64` untuk menyemak kedua-dua prebuild glibc.
+
 ### Bina sasaran
 
 | OS      | Sasaran                                   |
@@ -220,6 +236,44 @@ Menggunakan `electron-updater` dengan pembekal GitHub (`diegosouzapw/OmniRoute`)
 | Linux   | AppImage + DEB (x64 + lengan64)           |
 
 NSIS settings: `oneClick: false`, membenarkan pengguna memilih direktori pemasangan, mencipta pintasan Desktop dan Start-Menu.
+
+### Microsoft edisi Kedai
+
+Bina MSIX x64 pada Windows. Selepas menempah apl di Pusat Rakan Kongsi, salin nama identiti pakej, nama terkenal penerbit dan nama paparan penerbit daripada butiran identiti apl. Dengan kebergantungan root dan Electron dipasang, jalankan arahan ini dari akar repo dalam PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Binaan Kedai memperingkatkan berkas kendiri dan menulis `.msix` kepada `.build/electron-store/`. Kedai menandatangani pakej yang diserahkan apabila tiada sijil tandatangan dibekalkan. Jana semula imej jubin selepas menukar ikon apl dengan `node scripts/build/generate-appx-tiles.mjs`.
+
+Pakej kedai mendayakan edisi ini secara automatik. Untuk melaksanakan sekatan Simpan dalam binaan desktop biasa, tetapkan `OMNIROUTE_STORE_EDITION=1` atau `true` dalam persekitaran proses utama Electron sebelum pelancaran. Proses utama menetapkan edisi untuk pelayan terbenamnya. Gunakan `.env` atau `server.env` untuk bendera ini hanya apabila menjalankan pelayan sendiri.
+
+Edisi Store melumpuhkan autostart desktop, MITM dan kawalan pintasan trafik, terowong cloudflared terurus (muat turun dan pelancaran binari) dan pemasang Tailscale. ngrok dan klien Tailscale yang telah dipasang kekal tersedia. Ia menyekat semua permintaan kepada pengendali perkhidmatan terbenam di bawah `/api/services`, melangkau perkhidmatan autostart terbenam dan menandakan model tersimpannya tidak tersedia. Ia juga menyekat mutasi di bawah `/api/local` (pelancar perkhidmatan tempatan), `/api/vnc-session`, dan `/api/system/version`.
+
+Edisi Store menyekat pemasangan pasaran pemalam melalui `POST /api/plugins/marketplace/install` dan menyekat carian kemas kini CLIProxyAPI di `/api/version-manager/check-update` untuk setiap kaedah HTTP yang dikendalikan oleh dasar pengurusan, termasuk `GET`. Pemalam dan pemalam yang dipasang daripada folder tempatan kekal tersedia. Bacaan status setempat untuk cloudflared dan AgentBridge kekal tersedia. Kemahiran terbina dalam `eval_code` dan `execute_command` menolak permintaan sebelum memulakan bekas kotak pasir.
+
+Apabila kawalan dilumpuhkan, papan pemuka menunjukkan "Tidak tersedia dalam edisi Microsoft Store." bukannya membiarkan tindakan itu gagal. Notis itu muncul pada kad Antigravity MITM, terowong Cloudflare dan tindakan pemasangan Tailscale, Jambatan Ejen, Pemeriksa Trafik dan halaman perkhidmatan terbenam, dan kotak pasir kemahiran.
+
+Kedai Microsoft menyampaikan kemas kini apl. Papan pemuka melangkau carian keluaran dan menyembunyikan sepanduk kemas kini dan pautan muat turunnya. [Microsoft Dasar kedai](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Papan pemuka juga menyembunyikan kad rakan kongsi pada halaman utama (Kimi, Inferens Lebih Murah dan OmniCopilot) dan pratetap Pengekodan Kimi pada halaman Kombo.
+
+Dalam edisi Kedai, carian versi automatik untuk Kod Claude, GitHub Copilot CLI dan Codex CLI memerlukan sambungan aktif untuk pembekal yang sepadan. statistik penyedia OpenRouter dimuat semula atas permintaan, dan pemanasan katalog model permulaan melangkau muat semula AI Horde secara langsung. Pemilih bahasa papan pemuka dan dokumentasi menggunakan bendera berpakej dan pengesanan awalan global npm melumpuhkan pemberitahuan kemas kini npm.
+
+#### Membina .msix
+
+Setelah aliran kerja berada pada cawangan lalai repositori, buka** Tindakan → Bina Microsoft Simpan MSIX → Jalankan aliran kerja** . Salin nilai daripada apl anda** Pengurusan produk → Identiti produk** halaman dalam Pusat Rakan Kongsi.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Selepas larian berjaya, muat turun `omniroute-store-msix` dari** Artifak** . Ia mengandungi `.msix` x64 yang tidak ditandatangani dan disimpan selama tiga hari.
 
 ## Binaan Berbungkus Ujian Asap
 
@@ -273,7 +327,7 @@ Artifak mendarat di `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Keluaran diterbitkan ke GitHub Releases (`diegosouzapw/OmniRoute`), yang juga merupakan tempat `electron-updater` menyemak versi baharu.
+Keluaran diterbitkan kepada GitHub Releases (`cheaper-inference/OmniRoute`), yang juga merupakan tempat `electron-updater` menyemak versi baharu.
 
 ## Menyelesaikan masalah
 

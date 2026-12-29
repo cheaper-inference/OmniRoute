@@ -372,6 +372,79 @@ export function looksLikeFileNotFound(content: string): boolean {
   );
 }
 
+type GrepMatches = Map<string, Array<{ line: number; text: string }>>;
+function grepLineNumber(value: string): number | null {
+  if (!value || value.length > 10) return null;
+  for (const char of value) if (char < "0" || char > "9") return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n <= 0xffffffff ? n : null;
+}
+
+function appendGroupedMatch(line: string, currentFile: string, byFile: GrepMatches): boolean {
+  if (line.startsWith("Line ") && currentFile) {
+    const colon = line.indexOf(":", 5);
+    const number = colon < 0 ? null : grepLineNumber(line.slice(5, colon));
+    if (number !== null) {
+      byFile.get(currentFile)?.push({ line: number, text: line.slice(colon + 1).trimStart() });
+      return true;
+    }
+  }
+
+  return false;
+}
+function appendRawMatch(line: string, byFile: GrepMatches): boolean {
+  // Raw ripgrep's path:line:text, including paths with a Windows drive colon.
+  for (let colon = line.indexOf(":"); colon >= 0; colon = line.indexOf(":", colon + 1)) {
+    const next = line.indexOf(":", colon + 1);
+    if (next < 0) break;
+    const number = grepLineNumber(line.slice(colon + 1, next));
+    if (number === null || !line.slice(0, colon)) continue;
+    const file = line.slice(0, colon);
+    const matches = byFile.get(file) ?? [];
+    matches.push({ line: number, text: line.slice(next + 1) });
+    byFile.set(file, matches);
+    return true;
+  }
+
+  return false;
+}
+function appendGrepResult(line: string, fileSearch: boolean, byFile: GrepMatches): boolean {
+  const matched = appendRawMatch(line, byFile);
+  if (fileSearch && (line.startsWith("/") || !line.includes(" "))) {
+    byFile.set(line, []);
+    return true;
+  }
+  return matched;
+}
+
+function parseGrepOutput(output: string, fileSearch: boolean): GrepMatches | null {
+  const byFile: GrepMatches = new Map();
+  let currentFile = "";
+  let recognized = false;
+  for (const raw of output.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith("Found ") || line === "No matches found" || line === "No files found") {
+      recognized = true;
+      continue;
+    }
+    if (appendGroupedMatch(line, currentFile, byFile)) {
+      recognized = true;
+      continue;
+    }
+    if (line.endsWith(":") && !line.startsWith("Line ")) {
+      currentFile = line.slice(0, -1);
+      byFile.set(currentFile, byFile.get(currentFile) ?? []);
+      recognized = true;
+      continue;
+    }
+
+    if (appendGrepResult(line, fileSearch, byFile)) recognized = true;
+  }
+
+  return output.trim() && !recognized ? null : byFile;
+}
+
 /**
  * GrepResult.success — workspace_results is a map<path, GrepUnionResult>.
  *
@@ -387,61 +460,13 @@ export function encodeExecGrepSuccess(
   output: string,
   outputMode?: string
 ): Buffer {
-  const byFile = new Map<string, Array<{ line: number; text: string }>>();
   const fileSearch = outputMode ? outputMode === "files_with_matches" : !pattern.trim();
   const mode = outputMode || (fileSearch ? "files_with_matches" : "content");
   if (mode !== "files_with_matches" && mode !== "content" && mode !== "count") {
     return encodeExecGrepError(execMsgId, execId, "Unsupported grep output mode");
   }
-  const lineNumber = (value: string): number | null => {
-    if (!value || value.length > 10) return null;
-    for (const char of value) if (char < "0" || char > "9") return null;
-    const n = Number(value);
-    return Number.isSafeInteger(n) && n <= 0xffffffff ? n : null;
-  };
-  let currentFile = "";
-  let recognized = false;
-  for (const raw of output.split("\n")) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (line.startsWith("Found ") || line === "No matches found" || line === "No files found") {
-      recognized = true;
-      continue;
-    }
-    if (line.startsWith("Line ") && currentFile) {
-      const colon = line.indexOf(":", 5);
-      const number = colon < 0 ? null : lineNumber(line.slice(5, colon));
-      if (number !== null) {
-        byFile.get(currentFile)?.push({ line: number, text: line.slice(colon + 1).trimStart() });
-        recognized = true;
-        continue;
-      }
-    }
-    if (line.endsWith(":") && !line.startsWith("Line ")) {
-      currentFile = line.slice(0, -1);
-      if (!byFile.has(currentFile)) byFile.set(currentFile, []);
-      recognized = true;
-      continue;
-    }
-    // Raw ripgrep's path:line:text, including paths with a Windows drive colon.
-    for (let colon = line.indexOf(":"); colon >= 0; colon = line.indexOf(":", colon + 1)) {
-      const next = line.indexOf(":", colon + 1);
-      if (next < 0) break;
-      const number = lineNumber(line.slice(colon + 1, next));
-      if (number === null || !line.slice(0, colon)) continue;
-      const file = line.slice(0, colon);
-      const matches = byFile.get(file) ?? [];
-      matches.push({ line: number, text: line.slice(next + 1) });
-      byFile.set(file, matches);
-      recognized = true;
-      break;
-    }
-    if (fileSearch && (line.startsWith("/") || !line.includes(" "))) {
-      byFile.set(line, []);
-      recognized = true;
-    }
-  }
-  if (output.trim() && !recognized) {
+  const byFile = parseGrepOutput(output, fileSearch);
+  if (!byFile) {
     return encodeExecGrepError(execMsgId, execId, "Unrecognized grep result format");
   }
 

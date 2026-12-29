@@ -48,7 +48,7 @@
 - `default`仅当不存在明确的推理信号时才设置`targetEffort` 。
 - `force`用`targetEffort`代替离散工作。
 
-独立地， `budgetAction`可以是`preserve`、 `remove`或`set`。 `force`和`none`会删除所有公认的工作量和预算字段，然后设置`reasoning_effort: "none"`，因为某些提供者会在该字段不存在时开启思考。拒绝文字`none`的提供者在`open-sse/executors/base/reasoningEffort.ts`中调度时进行调整。命令代码将其映射到`low`，但响应形请求（没有`messages` `input` ）除外，它保留`none`。在Cloudflare Workers AI (`cloudflare-ai`) 上，拒绝`none`模型 (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash) 得到`low`；其他工人AI模型保留`none`。在那里删除该字段不是一个选项，因为缺席的工作会运行模型的默认层。 `none`与`set`一起使用无效。
+独立地， `budgetAction`可以是`preserve`、 `remove`或`set`。 `force`和`none`会删除所有公认的工作量和预算字段，然后设置`reasoning_effort: "none"`，因为某些提供者会在该字段不存在时开启思考。拒绝文字`none`的提供者在`open-sse/executors/base/reasoningEffort.ts`中调度时进行调整。命令代码将其映射到可以关闭思考的模型上的`off` （`xiaomi/mimo-v2.6-flash`、 `tencent/hy4-flash`），并将其映射到其余模型上的`low` ，除了响应形请求（没有`messages` `input` ），它保留`none`。在Cloudflare Workers AI (`cloudflare-ai`) 上，拒绝`none`模型 (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash) 得到`low`；其他 Workers AI模型保留`none`。在那里删除该字段不是一个选项，因为缺席的工作会运行模型的默认层。 `none`与`set`一起使用无效。
 
 在上游调用之前，针对已知不兼容模型的请求将被拒绝。对于组合目标，不兼容的条目将被删除；如果没有剩余，则请求返回状态`400`。未知的能力数据会产生警告并使规则保持活动状态。
 

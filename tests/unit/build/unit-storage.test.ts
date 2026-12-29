@@ -40,6 +40,9 @@ test(
     assert.equal((cleanup.run!.match(/df -h/g) || []).length, 2);
     assert.equal(action.runs.steps[1].uses, "./.github/actions/npm-ci-retry");
     assert.equal(action.runs.steps[1].with?.cache, "${{ inputs.cache }}");
+    // The unit suite spawns the lockfile-pinned Bun (tests/unit/repo-checks-isolate-datadir.test.ts),
+    // and npm ci --ignore-scripts leaves its binary unprepared without this profile.
+    assert.equal(action.runs.steps[1].with?.["install-scripts-profile"], "ci-bun-gates");
     assert.equal(action.runs.steps[2].run, "npm run check:node-runtime");
   }
 );
@@ -50,18 +53,23 @@ test(
   () => {
     const steps = workflow.jobs["test-unit"].steps;
     const collect = steps.find((step) => step.name?.endsWith("with V8 coverage"))!;
-    assert.match(collect.run!, /npx c8 --merge-async/);
-    assert.match(collect.run!, /--temp-directory=coverage-shard/);
+    assert.doesNotMatch(collect.run!, /\bc8\b/);
+    assert.match(collect.run!, /NODE_V8_COVERAGE="\$GITHUB_WORKSPACE\/coverage-shard"/);
     assert.match(collect.run!, /npm run test:unit:ci:shard/);
     assert.doesNotMatch(collect.run!, /\|\| true|exit 0|--exclude=src/);
     const packageIndex = steps.findIndex(
       (step) => step.name === "Package successful shard coverage"
     );
-    const complete = steps[packageIndex + 1];
+    // The sealed artifact is merged into a partial, and the partial is what a green shard
+    // publishes (its raw coverage is no longer uploaded).
+    const merge = steps[packageIndex + 1];
+    const complete = steps[packageIndex + 2];
     assert.ok(packageIndex > steps.indexOf(collect));
-    assert.equal(complete.name, "Upload complete shard coverage");
+    assert.equal(merge.name, "Merge shard coverage into a partial");
+    assert.match(merge.run!, / merge-shard coverage-shard-upload coverage-partial-upload /);
+    assert.equal(complete.name, "Upload shard partial coverage");
     assert.equal(complete.if, undefined, "complete evidence is published only on success");
-    assert.equal(complete.with?.path, "coverage-shard-upload/");
+    assert.equal(complete.with?.path, "coverage-partial-upload/");
     assert.equal(complete.with?.["if-no-files-found"], "error");
     const failed = steps.find((step) => step.name === "Preserve raw coverage from failed shards")!;
     assert.equal(failed.if, "failure()");
@@ -69,7 +77,7 @@ test(
     assert.equal(failed.with?.["if-no-files-found"], "error");
     assert.match(String(failed.with?.name), /^failed-unit-coverage-/);
     const source = read(".github/workflows/ci.yml");
-    assert.match(source, /shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
+    assert.match(source, /shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16\]/);
     assert.match(source, /--check-coverage/);
     assert.match(collect.run!, /trap .*EXIT/);
   }

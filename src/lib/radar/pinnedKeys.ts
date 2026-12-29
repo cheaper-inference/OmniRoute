@@ -14,12 +14,14 @@ import crypto from "node:crypto";
 /**
  * Pinned Ed25519 SPKI-DER public key (base64-encoded).
  *
- * This is the DEFAULT key used when `RADAR_FEED_PUBKEY` is not set.
- * Array allows key rotation (new keys are prepended; old ones remain
- * until all cached feeds have been re-signed).
+ * These are the DEFAULT keys used when `RADAR_FEED_PUBKEY` is not set.
+ * The key that signs today comes first. Reserve keys (offline backups, not used for signing yet)
+ * follow it. On rotation, the new signing key moves to the front and the old one stays until every
+ * cached feed has been re-signed.
  */
 export const PINNED_FEED_PUBLIC_KEYS: readonly string[] = [
   "MCowBQYDK2VwAyEAgTRJp8E45rtMLo7LiigexGl230wGiV5/sZddXFfQUdY=",
+  "MCowBQYDK2VwAyEAHUg6fef73C/QRg3cfOBjj4iiiZEa9StjbXqsH7YjkRo=",
 ];
 
 /**

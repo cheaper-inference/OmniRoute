@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
   ROUTING_STRATEGY_VALUES,
@@ -687,43 +688,6 @@ export const v1SearchSchema = z.preprocess(
     })
 );
 
-export const searchResultSchema = z.object({
-  title: z.string(),
-  url: z.string(),
-  display_url: z.string().optional(),
-  snippet: z.string(),
-  position: z.number().int().positive(),
-  score: z.number().min(0).max(1).nullable().optional(),
-  published_at: z.string().nullable().optional(),
-  favicon_url: z.string().nullable().optional(),
-  content: z
-    .object({
-      format: z.enum(["text", "markdown"]).optional(),
-      text: z.string().optional(),
-      length: z.number().int().optional(),
-    })
-    .nullable()
-    .optional(),
-  metadata: z
-    .object({
-      author: z.string().nullable().optional(),
-      language: z.string().nullable().optional(),
-      source_type: z
-        .enum(["article", "blog", "forum", "video", "academic", "news", "x", "other"])
-        .nullable()
-        .optional(),
-      image_url: z.string().nullable().optional(),
-    })
-    .nullable()
-    .optional(),
-  citation: z.object({
-    provider: z.string(),
-    retrieved_at: z.string(),
-    rank: z.number().int().positive(),
-  }),
-  provider_raw: z.record(z.string(), z.unknown()).nullable().optional(),
-});
-
 export const v1BatchCreateSchema = z.object({
   input_file_id: z.string().min(1),
   endpoint: z.enum(SUPPORTED_BATCH_ENDPOINTS),
@@ -749,19 +713,7 @@ export const v1WebFetchSchema = z
       .max(WEB_FETCH_URL_MAX_LENGTH, `url must be at most ${WEB_FETCH_URL_MAX_LENGTH} characters`)
       .url("url must be a valid URL (http/https)"),
     model: z.string().trim().min(1).max(300).optional(),
-    provider: z
-      .enum([
-        "firecrawl",
-        "jina-reader",
-        "tavily-search",
-        "tinyfish",
-        "context7",
-        "nimble-search",
-        "anysearch-search",
-        "parallel-search",
-        "keenable-search",
-      ])
-      .optional(),
+    provider: z.enum(WEB_FETCH_PROVIDERS).optional(),
     format: z.enum(["markdown", "html", "links", "screenshot"]).default("markdown"),
     depth: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(0),
     wait_for_selector: z.string().max(256).optional(),
