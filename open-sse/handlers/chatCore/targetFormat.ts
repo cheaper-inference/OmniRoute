@@ -27,7 +27,8 @@ const AGENTROUTER_RESPONSES_MODELS = new Set(["gpt-6-astra", "gpt-6.1-sol", "gpt
  * Returns the connection data with `targetFormat: "claude"`, which the existing alternate
  * handling turns into the right body format, URL and auth header together. Returns the input
  * unchanged when the flag is off, the client is not Claude, the connection already chose a
- * protocol, a model-level format applies, or the provider declares no Anthropic alternate.
+ * protocol or has its own base URL, a model-level format applies, or the provider declares no
+ * Anthropic alternate.
  */
 export function applyClientProtocolAlternate<T>(opts: {
   provider: string;
@@ -42,9 +43,10 @@ export function applyClientProtocolAlternate<T>(opts: {
     return providerSpecificData;
   }
   if (sourceFormat !== FORMATS.CLAUDE || customModelTargetFormat) return providerSpecificData;
-  const existing = (providerSpecificData ?? {}) as { targetFormat?: unknown };
-  if (typeof existing.targetFormat === "string" && existing.targetFormat)
-    return providerSpecificData;
+  const existing = (providerSpecificData ?? {}) as { targetFormat?: unknown; baseUrl?: unknown };
+  const isSet = (value: unknown) => typeof value === "string" && value !== "";
+  // The executors always keep a manual base URL, so only the body and the auth header would switch.
+  if (isSet(existing.targetFormat) || isSet(existing.baseUrl)) return providerSpecificData;
   const alias = PROVIDER_ID_TO_ALIAS[provider] || provider;
   if (getModelTargetFormat(alias, resolvedModel)) return providerSpecificData;
   const candidate = { ...existing, targetFormat: FORMATS.CLAUDE };

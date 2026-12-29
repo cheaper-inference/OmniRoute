@@ -40,6 +40,7 @@ import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { resolveClaudeSessionCacheKey } from "./claudeSessionCacheKey.ts";
+import { dedupeBuiltinWebTools } from "./webToolDedup.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
@@ -74,7 +75,6 @@ import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { applySessionPromptCacheKey, originalCacheSession } from "./sessionPromptCacheKey.ts";
 import { deriveStableUUIDv4, getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
-import { dedupeBuiltinWebTools } from "./webToolDedup.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
