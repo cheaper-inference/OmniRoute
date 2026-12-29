@@ -1,8 +1,36 @@
 // Local limits enforced by the browser adapters. These do not describe an upstream plan.
 const MEBIBYTE = 1024 * 1024;
 
-export const CHATGPT_WEB_ADAPTER_LIMITS = {
-  max_prepared_prompt_characters: 24_000,
+/**
+ * ChatGPT Web rejects a single composer submission that is too large ("The message you
+ * submitted was too long"). Observed ceiling on a Free account: a 86k-char submission is
+ * refused while ~1k works, so keep well inside it. Agentic clients routinely send a 66k-char
+ * system prompt plus 19k of tool schemas, so the flattening step MUST budget, not just flatten.
+ */
+export const DEFAULT_CHATGPT_WEB_MAX_PROMPT_CHARS = 24_000;
+const MIN_CHATGPT_WEB_MAX_PROMPT_CHARS = 4_000;
+const MAX_CHATGPT_WEB_MAX_PROMPT_CHARS = 200_000;
+
+/**
+ * Maximum flattened prompt size sent to ChatGPT Web. Defaults to 24,000 chars so
+ * Free accounts stay safely below ChatGPT's composer rejection threshold, while
+ * operators on paid tiers can raise it via CHATGPT_WEB_MAX_PROMPT_CHARS.
+ * Out-of-range values (outside 4,000..200,000) fall back to 24,000.
+ */
+export function resolveChatGptWebMaxPromptChars(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.CHATGPT_WEB_MAX_PROMPT_CHARS;
+  const parsed = typeof raw === "number" ? raw : Number(raw);
+  if (
+    Number.isFinite(parsed) &&
+    parsed >= MIN_CHATGPT_WEB_MAX_PROMPT_CHARS &&
+    parsed <= MAX_CHATGPT_WEB_MAX_PROMPT_CHARS
+  ) {
+    return Math.floor(parsed);
+  }
+  return DEFAULT_CHATGPT_WEB_MAX_PROMPT_CHARS;
+}
+
+export const CHATGPT_WEB_ATTACHMENT_LIMITS = {
   max_attachments: 10,
   max_image_bytes: 20 * MEBIBYTE,
   max_file_bytes: 50 * MEBIBYTE,
@@ -30,7 +58,13 @@ export function resolveGeminiWebVideoSeconds(env: NodeJS.ProcessEnv = process.en
 export function getWebAdapterLimitsMetadata(provider: string | null, nonChat: boolean) {
   if (nonChat) return {};
   if (provider === "chatgpt-web") {
-    return { account_context_window: null, adapter_limits: CHATGPT_WEB_ADAPTER_LIMITS };
+    return {
+      account_context_window: null,
+      adapter_limits: {
+        max_prepared_prompt_characters: resolveChatGptWebMaxPromptChars(),
+        ...CHATGPT_WEB_ATTACHMENT_LIMITS,
+      },
+    };
   }
   if (provider === "gemini-web") {
     return {

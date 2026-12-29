@@ -126,3 +126,28 @@ test("adapter limits do not appear on specialty models or provider lookalikes", 
     assert.equal(enriched.account_context_window, undefined, row.id);
   }
 });
+
+test("the ChatGPT Web prompt limit in the catalog follows the configured setting", () => {
+  const previous = process.env.CHATGPT_WEB_MAX_PROMPT_CHARS;
+  const reportedLimit = () =>
+    enrichCatalogModelEntry<CatalogRow & Record<string, unknown>>({
+      id: "chatgpt-web/gpt-6-thinking",
+      owned_by: "chatgpt-web",
+      type: "chat",
+    }).adapter_limits?.max_prepared_prompt_characters;
+  try {
+    for (const [setting, expected] of [
+      ["96000", 96_000],
+      ["500", 24_000],
+      ["200001", 24_000],
+    ] as const) {
+      process.env.CHATGPT_WEB_MAX_PROMPT_CHARS = setting;
+      assert.equal(reportedLimit(), expected, setting);
+    }
+    delete process.env.CHATGPT_WEB_MAX_PROMPT_CHARS;
+    assert.equal(reportedLimit(), 24_000);
+  } finally {
+    if (previous === undefined) delete process.env.CHATGPT_WEB_MAX_PROMPT_CHARS;
+    else process.env.CHATGPT_WEB_MAX_PROMPT_CHARS = previous;
+  }
+});

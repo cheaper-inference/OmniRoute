@@ -27,7 +27,9 @@ by OmniRoute. The token fields still describe model context and configured limit
 The separate `account_context_window` field is `null` because the catalog cannot confirm
 the signed-in account's context window.
 
-- ChatGPT Web prepares up to 24,000 UTF-16 code units. A lone
+- ChatGPT Web prepares up to 24,000 UTF-16 code units by default. Set
+  `CHATGPT_WEB_MAX_PROMPT_CHARS` to a value from 4,000 to 200,000 to change the limit; the
+  `max_prepared_prompt_characters` field reports the value in use. A lone
   oversized user message is rejected and older turns in larger histories may be compacted.
   The adapter examines attachments across the submitted history. It accepts up to 10
   attachments, 20 MiB per image, 50 MiB per other file, and 50 MiB total.
