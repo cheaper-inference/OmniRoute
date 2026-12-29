@@ -193,11 +193,11 @@ npm and `omniroute` start through script files in PowerShell, and Windows PowerS
 
 ## Forgot the Dashboard Password
 
-OmniRoute stores only a hash of the password in its database, so you cannot read the old one. You can set a new one with at least 8 characters. Your providers, API keys and other settings stay as they are.
+OmniRoute stores only a hash of the password in its database, so you cannot read the old one. You can set a new one with at least 8 characters. Your providers, API keys and passkeys stay as they are. After the reset, the dashboard asks for sign-in and accepts the new password, even if sign-in was turned off or allowed only passkeys.
 
 If you still know the password and only want to change it, use **Settings** → **Security** in the dashboard.
 
-Run the command for your install and type the new password twice. A few seconds later you can sign in with it. You do not need to restart OmniRoute, although the command suggests it. If the sign-in page says "Too many failed attempts", wait 15 minutes or restart OmniRoute, then sign in.
+Run the command for your install and type the new password twice. A few seconds later you can sign in with it. You usually do not need to restart OmniRoute, although the command suggests it. If the sign-in page says "Too many failed attempts", wait 15 minutes or restart OmniRoute, then sign in. If it refuses the new password, see [The new password does not work](#the-new-password-does-not-work).
 
 ### npm or source
 
@@ -228,6 +228,11 @@ npx omniroute reset-password
 ### "Database not found"
 
 The command looks in the same data folder as the server and the desktop app, and the message shows which one. If you start OmniRoute with a custom `DATA_DIR`, set the same `DATA_DIR` in the terminal before you run the command. In the desktop app, the **Forgot password?** page shows the folder it uses.
+
+### The new password does not work
+
+- If your dashboard accepts only OIDC sign-in, a new password does not change that. Sign in with OIDC.
+- If the OmniRoute startup log shows `Driver: sql.js`, stop OmniRoute, run the command again, then start OmniRoute. With this driver the running server keeps the database in memory and can write the old password back.
 
 ---
 
