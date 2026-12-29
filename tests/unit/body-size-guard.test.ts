@@ -15,6 +15,18 @@ import {
 } from "../../src/shared/middleware/bodySizeGuard.ts";
 import { requestBodyLimitMbToBytes } from "../../src/shared/constants/bodySize.ts";
 
+async function readLimitError(response: Response | null) {
+  assert.ok(response);
+  assert.equal(response.status, 413);
+  const body: unknown = await response.json();
+  assert.ok(body !== null && typeof body === "object" && "error" in body);
+  const { error } = body;
+  assert.ok(error !== null && typeof error === "object" && "code" in error && "message" in error);
+  assert.equal(error.code, "PAYLOAD_TOO_LARGE");
+  assert.ok(typeof error.message === "string");
+  return error.message;
+}
+
 test("body size guard public surface excludes the removed default MB helper", () => {
   assert.equal(Object.hasOwn(bodySizeGuard, "getDefaultRequestBodyLimitMb"), false);
   assert.equal(typeof bodySizeGuard.getBodySizeLimit, "function");
@@ -85,9 +97,7 @@ test("Video Bridge broker admission is exactly 50 MiB before policy and route ha
     }),
     getBodySizeLimit(pathname, { maxBodySizeMb: 100 })
   );
-  assert.ok(rejection);
-  assert.equal(rejection.status, 413);
-  assert.equal((await rejection.json()).error.code, "PAYLOAD_TOO_LARGE");
+  await readLimitError(rejection);
 });
 
 test("/api/v1/images/edits admits a 20 MiB image in multipart or base64 JSON envelopes", () => {
@@ -103,9 +113,9 @@ test("/api/v1/images/edits admits a 20 MiB image in multipart or base64 JSON env
 });
 
 test("bounded body reader enforces actual bytes when Content-Length is absent", async () => {
-  const request = new Request("http://localhost/api/v1/images/edits", {
+  const options: RequestInit & { duplex: "half" } = {
     method: "POST",
-    body: new ReadableStream({
+    body: new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new Uint8Array([1, 2, 3]));
         controller.enqueue(new Uint8Array([4, 5, 6]));
@@ -114,7 +124,8 @@ test("bounded body reader enforces actual bytes when Content-Length is absent", 
     }),
     // Node requires this for a streamed request body; no Content-Length is supplied.
     duplex: "half",
-  } as RequestInit & { duplex: "half" });
+  };
+  const request = new Request("http://localhost/api/v1/images/edits", options);
 
   await assert.rejects(
     () => readRequestBodyWithLimit(request, 5),
@@ -141,11 +152,7 @@ test("checkBodySize reports the configured request limit in 413 responses", asyn
 
   const response = checkBodySize(request, limit);
 
-  assert.ok(response);
-  assert.equal(response.status, 413);
-  const body = await response.json();
-  assert.equal(body.error.code, "PAYLOAD_TOO_LARGE");
-  assert.match(body.error.message, /100 MB/);
+  assert.match(await readLimitError(response), /100 MB/);
 });
 
 test("/api/v1/responses route guard allows 15 MB agent payloads by default", () => {
@@ -167,11 +174,7 @@ test("/api/v1/responses route guard rejects payloads above the LLM API floor", a
 
   const response = checkBodySize(request, getBodySizeLimit("/api/v1/responses"));
 
-  assert.ok(response);
-  assert.equal(response.status, 413);
-  const body = await response.json();
-  assert.equal(body.error.code, "PAYLOAD_TOO_LARGE");
-  assert.match(body.error.message, /50 MB/);
+  assert.match(await readLimitError(response), /50 MB/);
 });
 
 test("/api/v1/files route has 512 MB dedicated limit floor", () => {
@@ -198,10 +201,7 @@ test("/api/v1/files route guard rejects >512 MB file upload", async () => {
     headers: { "content-length": String(tooBig) },
   });
   const response = checkBodySize(request, getBodySizeLimit("/api/v1/files", { maxBodySizeMb: 10 }));
-  assert.ok(response);
-  assert.equal(response.status, 413);
-  const body = await response.json();
-  assert.equal(body.error.code, "PAYLOAD_TOO_LARGE");
+  await readLimitError(response);
 });
 
 test("/api/v1/files route guard allows 15 MB (10 MB+ real-world scenario)", () => {
