@@ -249,7 +249,6 @@ export function runMemoryExtractionGate(input: {
   // and it works on the extracted text so the caller's response object stays untouched.
   const responseMemoryText = sanitizePII(
     extractMemoryTextFromResponse(responseBody ?? null),
-    false,
     PII_STORED
   ).text;
   if (responseMemoryText) {

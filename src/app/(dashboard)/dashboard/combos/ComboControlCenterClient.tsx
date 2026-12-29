@@ -69,17 +69,22 @@ function toArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isConfigList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
-  const json = await res.json().catch(() => ({}));
+  const json: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const message =
-      typeof json?.error === "string"
-        ? json.error
-        : typeof json?.error?.message === "string"
-          ? json.error.message
-          : `HTTP ${res.status}`;
-    throw new Error(message);
+    const error = isRecord(json) ? json.error : undefined;
+    if (typeof error === "string") throw new Error(error);
+    if (isRecord(error) && typeof error.message === "string") throw new Error(error.message);
+    throw new Error(`HTTP ${res.status}`);
   }
   return json as T;
 }
@@ -267,7 +272,7 @@ function RuntimeConfigValue({ value }: { value: unknown }) {
   // Records and arrays render as wrapped chips — a single truncated
   // JSON.stringify turns settings like the auto-combo weights/candidatePool
   // into an unreadable blob.
-  if (Array.isArray(value)) {
+  if (isConfigList(value)) {
     if (value.length === 0) return <code className="text-xs text-text-muted">—</code>;
     const visible = value.slice(0, 12);
     return (
@@ -283,8 +288,8 @@ function RuntimeConfigValue({ value }: { value: unknown }) {
       </div>
     );
   }
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>);
+  if (isRecord(value)) {
+    const entries = Object.entries(value);
     return (
       <div className="flex max-w-md flex-wrap justify-end gap-1">
         {entries.map(([k, v]) => (
@@ -325,14 +330,14 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       const [metricsData, healthData, logsData] = await Promise.all([
         fetchJson<ComboMetricsResponse>(
           `/api/combos/metrics?combo=${encodeURIComponent(comboData.name || "")}`
-        ).catch(() => ({ metrics: null })),
+        ).catch((): ComboMetricsResponse => ({ metrics: null })),
         isVirtualAutoCombo
-          ? Promise.resolve(null)
+          ? Promise.resolve<ComboControlCenterHealth | null>(null)
           : fetchJson<ComboHealthResponse>(
               `/api/usage/combo-health?range=${range}&comboId=${comboId}`
             )
               .then((data) => data.combos?.[0] || null)
-              .catch(() => null),
+              .catch((): null => null),
         fetchJson<CallLogEntry[]>(
           `/api/usage/call-logs?combo=1&search=${encodeURIComponent(comboData.name || "")}&limit=8`
         ).catch(() => []),
@@ -343,7 +348,7 @@ export default function ComboControlCenterClient({ comboId }: { comboId: string 
       setHealth(healthData);
       setLogs(toArray<CallLogEntry>(logsData));
       setError(null);
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("loadFailed"));
     } finally {
       setLoading(false);

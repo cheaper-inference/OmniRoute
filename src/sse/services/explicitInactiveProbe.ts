@@ -1,5 +1,5 @@
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
-import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/connectionRecovery";
+import { EXPIRED_REPROBE_BLOCKLIST } from "@/lib/quota/expiredReprobeBlocklist";
 import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
 
 export const EXPLICIT_PROBE_BLOCKLIST = EXPIRED_REPROBE_BLOCKLIST;

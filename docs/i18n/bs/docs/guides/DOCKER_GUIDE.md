@@ -318,6 +318,8 @@ Ponašanje memorije u Docker:
 - Čvor koristi posljednju ponovljenu `--max-old-space-size` vrijednost, tako da postavljanje `OMNIROUTE_MEMORY_MB` kontrolira efektivno Docker ograničenje hrpe.
 - Budući da ga slika uvijek postavlja, lanserov vlastiti RAM kalibrirani rezervni postav nikada se ne primjenjuje pod Docker. Eksplicitno ga povećajte za radno opterećenje (tabela ispod). `2048` je još uvijek premali za agenta za kodiranje `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Vrijeme izvođenja RAM za agente za kodiranje
 
 Zadana vrijednost 1 GiB Docker je dashboard/light-chat pod, a ne veličina proizvodnje. Duga `POST /v1/responses` tijela (stotine poruka, desetine alata) zadržavaju više grafova u memoriji tokom kompresije. Dva preklapajuća zahtjeva ~ 3 MiB / ~ 750k-token prekinula su V8 na** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) i pogodio cgroup od 16 GiB OOM. Vidi [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).

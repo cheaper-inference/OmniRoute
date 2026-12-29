@@ -318,6 +318,8 @@ Minnesbeteende i Docker:
 - Noden använder det senast upprepade `--max-old-space-size` värdet, så inställningen av `OMNIROUTE_MEMORY_MB` styr den effektiva Docker höggränsen.
 - Eftersom bilden alltid ställer in det gäller aldrig startprogrammets egen RAM-kalibrerade reserv under Docker. Höj den uttryckligen för arbetsbelastningen (tabell nedan). `2048` är fortfarande för liten för kodningsagenten `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM för kodningsagenter
 
 Standardvärdet för 1 GiB Docker är ett dashboard/light-chat golv, inte en produktionsstorlek. Långa `POST /v1/responses` kroppar (hundratals meddelanden, tiotals verktyg) behåller flera grafer i minnet under komprimering. Två överlappande ~ 3 MiB / ~ 750k-token-förfrågningar har avbrutit V8 vid en** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) och träffade även en 16 GiB cgroup OOM. Se [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Tunnelpaneler för slutpunkter (Cloudflare, Tailscale, ngrok) kan visas eller d�
 Samma bilder publiceras till tre arkiv, med samma sammanfattningar per arkitektur: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference-organisationen, från 3.8.53 och framåt), `ghcr.io/cheaper-inference/omniroute` och den äldre `diegosouzapw/omniroute`, som behåller sin pull-historik och fortfarande tar emot varje release. Befintliga `diegosouzapw/omniroute` distributioner fortsätter att uppdateras; att byta bildnamn är valfritt. `:next` / `:next-web` förhandskanalen nedan publiceras endast till `diegosouzapw/omniroute` och GHCR.
 
 Multiplattformsmanifest: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker väljer den matchande arkitekturen automatiskt; skicka `--platform linux/amd64` om du behöver tvinga AMD64 emulering på ARM värdar.
+
+<a id="release-channels"></a>
 
 ### Släpp kanaler
 

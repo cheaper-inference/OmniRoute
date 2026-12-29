@@ -42,6 +42,8 @@ Angka-angka ini menjelaskan masing-masing akun pihak ketiga dan ketentuan kelaya
 
 Terbesar** didokumentasikan** kontributor angka riil saat ini: `groq` 24M (4 tutup per model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` tidak lagi dihitung: model gratis yang terdaftar telah dihentikan dari katalog. `longcat` juga tidak lagi dihitung: penawaran LongCat-2.0-nya ditandai dihentikan.
 
+<a id="correction-november-2026"></a>
+
 ## Koreksi, November 2026
 
 Hingga rilis ini, halaman ini dan README mengatakan 1,62 miliar token gratis sebulan. Itu salah. Empat kumpulan memuat 93% darinya, dan keempat kumpulan tersebut telah berubah di penyedia sementara katalog kami tetap sama. Angka sebenarnya hari ini adalah ~ 135 juta token gratis sebulan. Tabel ini menempatkan apa yang berubah di setiap penyedia di samping kesalahan yang kami lakukan.
@@ -80,6 +82,8 @@ Arti dari setiap penghitungan publik:
 - **Ditandai dengan penawaran gratis** (140 + hari ini): setiap penyedia yang entri registrinya membawa `hasFree`, termasuk penyedia penelusuran, suara dan media, uji coba, dan kredit pendaftaran.
 
 Setiap penghitungan dikatalogkan, bukan diuji per panggilan: penghitungan menyatakan apa yang tercantum dalam katalog, bukan jawaban setiap rute saat ini.
+
+<a id="how-we-count"></a>
 
 ## Bagaimana kita menghitung
 

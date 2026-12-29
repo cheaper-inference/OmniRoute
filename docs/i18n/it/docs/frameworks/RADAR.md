@@ -105,6 +105,8 @@ Il flag di funzionalità `RADAR_ENABLED` mostra le schermate Radar per impostazi
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## La sincronizzazione dei dati è un'opzione separata — l'impegno per la privacy
 
 L'opzione di sincronizzazione è memorizzata in `radar_settings.opt_in` (`src/lib/db/radar.ts`,

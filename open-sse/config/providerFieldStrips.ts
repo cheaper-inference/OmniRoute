@@ -161,6 +161,12 @@ function refusedSchemaObject(detail: Array<{ type?: unknown; loc?: unknown }>): 
   return refused ? ["response_format"] : [];
 }
 
+// Mistral can reject the client-side retry hint `maxRetries`. Other camelCase fields stay untouched.
+const isDroppableTopLevelName = (name: unknown): name is string =>
+  typeof name === "string" &&
+  (MESSAGE_FIELD_NAME_RE.test(name) || name === "maxRetries") &&
+  !NON_STRIPPABLE_TOP_LEVEL_FIELDS.has(name);
+
 /**
  * Top-level request fields a pydantic/FastAPI validation error (HTTP 422, also some 400s)
  * rejects: `extra_forbidden` on `loc: ["body", "<field>"]`, or an enum/literal mismatch on a
@@ -176,8 +182,7 @@ export function detectRejectedTopLevelFields(bodyText: string): string[] {
       continue;
     }
     const name = item.loc[1];
-    if (typeof name !== "string" || !MESSAGE_FIELD_NAME_RE.test(name)) continue;
-    if (NON_STRIPPABLE_TOP_LEVEL_FIELDS.has(name)) continue;
+    if (!isDroppableTopLevelName(name)) continue;
     if (
       item.type === "extra_forbidden" ||
       ((item.type === "enum" || item.type === "literal_error") && DROPPABLE_ON_ENUM_ERROR.has(name))

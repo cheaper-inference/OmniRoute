@@ -351,6 +351,28 @@ test("GET /api/usage/analytics can include flat-rate provider estimates for the 
   );
 });
 
+test("GET /api/usage/analytics totals the current month apart from the last 30 days", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-24T12:00:00Z") });
+  const monthStart = Date.UTC(2026, 11, 1);
+  const insert = core.getDbInstance().prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, tokens_input, tokens_output, success, latency_ms, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  // $2.50 in the last instant of last month, and $2.50 in the first instant of this one.
+  for (const at of [monthStart - 1, monthStart]) {
+    insert.run("openai", "gpt-4o", "conn", 1_000_000, 0, 1, 250, new Date(at).toISOString());
+  }
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=all&presets=mtd,30d")
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assertClose(body.presetSummaries.mtd.totalCost, 2.5);
+  assertClose(body.presetSummaries["30d"].totalCost, 5);
+});
+
 test("GET /api/usage/analytics preserves archived flat-rate estimates without changing billed cost", async () => {
   const db = core.getDbInstance();
   db.prepare(

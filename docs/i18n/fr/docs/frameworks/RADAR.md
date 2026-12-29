@@ -112,6 +112,8 @@ L’indicateur de fonctionnalité `RADAR_ENABLED` affiche les écrans Radar par 
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## La synchronisation des données est une activation DISTINCTE — l’engagement de confidentialité
 
 L’activation de la synchronisation est stockée dans `radar_settings.opt_in` (`src/lib/db/radar.ts`,

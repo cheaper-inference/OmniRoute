@@ -5232,3 +5232,29 @@ test("createChainChecker fetches only the missing objects, writes no ref, and dr
     { clean: false, conflictWith: 7, skipped: [] }
   );
 });
+
+test("createChainChecker never starts Git maintenance in the operator's checkout", (t) => {
+  const repo = chainRepo(t);
+  git(repo.dir, "update-ref", "refs/pull/7/head", repo.a);
+  const local = tempDir(t, "omni-queue-chain-local-");
+  git(local, "init", "--quiet", "-b", "main");
+  git(local, "remote", "add", "origin", repo.dir);
+  const commands = [];
+  const log = (line) => commands.push(line);
+  const checker = createChainChecker({
+    createGit: (options) => createGit({ ...options, log }),
+    cwd: local,
+  });
+  // The head that was never pushed fails the joint fetch, so every ref is also fetched alone.
+  checker.prepare({
+    base: BASE,
+    tipSha: repo.a,
+    prs: [
+      { n: 7, head: repo.a },
+      { n: 9, head: sha("never-pushed") },
+    ],
+  });
+  const fetches = commands.filter((line) => line.startsWith("git fetch "));
+  assert.ok(fetches.length > 1, commands.join("\n"));
+  for (const line of fetches) assert.match(line, / --no-auto-maintenance /);
+});
