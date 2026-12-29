@@ -10,9 +10,9 @@ lastUpdated: 2026-08-23
 
 **Sources:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 base tables)
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (base tables)
 - `src/lib/db/migrationRunner.ts` — versioned migrations
-- `src/lib/db/migrations/` — 167 versioned SQL files
+- `src/lib/db/migrations/` — versioned SQL files
 - `src/lib/db/encryption.ts` — encryption helpers
 - `src/lib/db/backup.ts` — backup export/import
 - `src/lib/db/healthCheck.ts` — health diagnostics
@@ -83,16 +83,16 @@ DATA_DIR=/custom/path omniroute
 
 ## Domain Module Architecture
 
-OmniRoute's database has **110 top-level TypeScript modules** in `src/lib/db/`. Each domain module:
+OmniRoute's database code lives in top-level TypeScript modules in `src/lib/db/`. Each domain module:
 
 - Owns one or more specific tables
 - Exports typed CRUD functions
 - Never touches another module's tables
 - Uses `getDbInstance()` from `core.ts` to access the DB
 
-### The 110 Top-Level DB Modules
+### Top-Level DB Modules
 
-OmniRoute has **110 top-level TypeScript files** in `src/lib/db/`. Below is a sampling of core modules; see the directory listing for the complete list:
+Below is a sampling of core modules; see the `src/lib/db/` directory for the complete list:
 
 | Module                  | Tables                                                         | Responsibility                                                            |
 | ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -106,7 +106,7 @@ OmniRoute has **110 top-level TypeScript files** in `src/lib/db/`. Below is a sa
 | `prompts.ts`            | `prompt_templates`                                             | Reusable prompt templates, versioning                                     |
 | `webhooks.ts`           | `webhooks`                                                     | Event-driven webhook subscriptions and logs                               |
 | `detailedLogs.ts`       | `request_detail_logs`                                          | Per-request audit logging (optional, high volume)                         |
-| `domainState.ts`        | `domain_*` (5 tables)                                          | Domain budgets, circuit breakers, lockouts, fallback chains, cost history |
+| `domainState.ts`        | `domain_*`                                                     | Domain budgets, circuit breakers, lockouts, fallback chains, cost history |
 | `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Whitelisted API keys for MCP/A2A                                          |
 | `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historical quota usage                                                    |
 | `modelComboMappings.ts` | `model_combo_mappings`                                         | Map models to combo defaults                                              |
@@ -136,11 +136,11 @@ This rule is enforced by code review — there's no static check, but violations
 
 ---
 
-## Base Schema (17 tables)
+## Base Schema
 
-`core.ts` defines the 17 base tables in `SCHEMA_SQL`. These are created by migration `001_initial_schema.sql` and form the core schema.
+`core.ts` defines the base tables in `SCHEMA_SQL` and creates them when it opens the database, before the migrations run. Migration `001_initial_schema.sql` is therefore recorded as already applied.
 
-### Core Tables (created in initial migration)
+### Core Tables
 
 | Table                      | Purpose                          | Key columns                                                             |
 | -------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
@@ -161,6 +161,7 @@ This rule is enforced by code review — there's no static check, but violations
 | `domain_circuit_breakers`  | Circuit breaker state per domain | `name`, `state`, `failure_count`, `last_failure_time`                   |
 | `semantic_cache`           | LLM response cache               | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
 | `quota_snapshots`          | Historical quota snapshots       | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API key templates                | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
 ### Additional Tables (added by later migrations)
 
@@ -182,7 +183,7 @@ Subsequent migrations add tables such as:
 - `quota_alert_history` — quota alert audit
 - `command_code_auth_sessions` — Command Code OAuth sessions
 
-The full list of ~30+ tables is in `src/lib/db/migrations/`.
+The full list of tables is in `src/lib/db/migrations/`.
 
 ---
 
@@ -728,4 +729,4 @@ To prevent this, always test migrations on a copy first.
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — usage tables
 - [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — health monitoring
 - [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — release flow
-- Source: `src/lib/db/` (80+ files, ~25K LOC)
+- Source: `src/lib/db/`

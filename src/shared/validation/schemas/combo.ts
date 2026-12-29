@@ -241,6 +241,7 @@ export const comboRuntimeConfigSchema = z
     compressionMode: compressionModeSchema.optional(),
     comboCooldownWaitEnabled: z.boolean().optional(),
     failoverBeforeRetry: z.boolean().optional(),
+    trackStreamReadinessInCircuitBreaker: z.boolean().optional(),
     maxSetRetries: z.coerce.number().int().min(0).max(10).optional(),
     setRetryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     zeroLatencyOptimizationsEnabled: z.boolean().optional(),
@@ -351,6 +352,9 @@ export const comboRuntimeConfigSchema = z
       })
       .strict()
       .optional(),
+    // Withhold request/response message content from call logs for this combo.
+    // Absent or false preserves the current logging behaviour.
+    noLog: z.boolean().optional(),
     // Context window requirements for combo target filtering and sorting.
     // minContextWindow: filters out models with context windows below this threshold.
     // maxContextWindow: filters out models with context windows above this threshold.

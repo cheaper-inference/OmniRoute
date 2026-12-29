@@ -73,7 +73,10 @@ import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/service
 import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { resolveRequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
-import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
+import {
+  isDescribeCall,
+  isInternalAdmissionBypass,
+} from "@/shared/middleware/chatAdmissionIdentity.ts";
 import { ASSESSMENT_PROBE_MARK, refuseUnisolatedChatProbe } from "@/lib/providers/chatProbePolicy";
 import { acceptHeaderForcesStream } from "@omniroute/open-sse/utils/aiSdkCompat.ts";
 import { normalizeVisionImagesInBody } from "@omniroute/open-sse/utils/visionImageNormalization.ts";
@@ -146,8 +149,11 @@ import { isManagedComboUnsupported } from "./chat/managedComboSupport.ts";
 import * as muse from "./chat/museOwnership.ts";
 import { upstreamErrorCodeOf } from "./chat/retryErrorCode.ts";
 import { comboCheckProvider, ghComboGate } from "./chat/githubLiveCatalogFilter.ts";
-import { markEmergencyFallback } from "./emergencyFallbackHeader.ts";
-import { resolveEmergencyFallbackDecision } from "./emergencyFallbackHeader.ts";
+import {
+  markEmergencyFallback,
+  mayUseEmergencyModel,
+  resolveEmergencyFallbackDecision,
+} from "./emergencyFallbackHeader.ts";
 import { resolveInternalUpstreamStartTimeoutMs } from "../services/internalUpstreamStartTimeout";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { resolvePreferredConnectionUpstreamStartTimeoutMs } from "../services/preferredConnectionFailover";
@@ -217,6 +223,7 @@ import {
   markCustomNodeResponsePolicies,
 } from "./chat/responsePolicies.ts";
 import { createFailoverOnlyTracker } from "./chat/failoverOnlyResponse.ts";
+import { readSpentClaudeAccount } from "./chat/spentClaudeAccount.ts";
 import { isCustomOpenAICompatibleProvider } from "./chat/customNodeReplayPolicy.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
@@ -237,6 +244,7 @@ import {
   getSpecialtyOnlyChatRejection,
   resolveChatCombo,
 } from "./chat/reservedAutoComboRouting.ts";
+import { describeCallLimits, readImageRouting } from "./chat/autoRouteImages.ts";
 import { dispatchWithProviderFailover } from "./chat/providerFailover.ts";
 import { resolveTaskAwareRoute } from "./chat/taskAwareRoute.ts";
 import {
@@ -1097,9 +1105,9 @@ async function handleAdmittedChat(
   // guardrail transformed the payload (describe path) — stamped on the main
   // success exits below via withModalityBridgeHeader().
   const modalityBridgeHeader = buildModalityBridgeResponseHeaders(preCallGuardrails.results);
-  const requireNativeVision = preCallGuardrails.results.some(
-    (result) => result.guardrail === "vision-bridge" && result.meta?.requireNativeVision === true
-  );
+  const imageRouting = readImageRouting(preCallGuardrails.results);
+  const { requireNativeVision } = imageRouting;
+  const describeCall = describeCallLimits(internalSelfHop, requestedConnectionId);
   // #12150 P1b: video-bridge log/Memory shadow — undefined on every
   // non-video request. Threaded through handleSingleModelChat's
   // runtimeOptions -> executeChatWithBreaker -> handleChatCore.
@@ -1132,7 +1140,7 @@ async function handleAdmittedChat(
   }
 
   // T08: per-key active session limit (0 = unlimited).
-  if (apiKeyInfo?.id && sessionId) {
+  if (apiKeyInfo?.id && sessionId && !isDescribeCall(request)) {
     const maxSessions =
       typeof apiKeyInfo.maxSessions === "number" && apiKeyInfo.maxSessions > 0
         ? apiKeyInfo.maxSessions
@@ -1192,7 +1200,7 @@ async function handleAdmittedChat(
   // T05 — Task-Aware Smart Routing
   // Detect the semantic task type and optionally route to the optimal model
   let resolvedModelStr = modelStr;
-  if (getTaskRoutingConfig().enabled) {
+  if (getTaskRoutingConfig().enabled && !describeCall) {
     telemetry.startPhase("task-route");
     const taskRoute = await resolveTaskAwareRoute(modelStr, body, apiKeyInfo);
     ({ modelStr: resolvedModelStr, body } = taskRoute);
@@ -1244,7 +1252,7 @@ async function handleAdmittedChat(
     request,
     apiKeyInfo,
     autoRouting,
-    reasoningRouting,
+    { ...reasoningRouting, signal, ...imageRouting, isDirect: describeCall !== null },
     reqId
   );
   if (comboRouting instanceof Response) return comboRouting;
@@ -1488,6 +1496,7 @@ async function handleAdmittedChat(
               isVirtualAutoCombo
             ),
             isVirtualAutoCombo,
+            comboNoLog: resolvedPolicy.readComboNoLogFlag(combo),
             ...comboDispatchConnectionOptions(target),
             notePinnedSessionAdmissionBlocked:
               trafficTypeOf(target) === "shadow" ? undefined : notePinnedSessionAdmissionBlocked,
@@ -1596,6 +1605,7 @@ async function handleAdmittedChat(
                 sessionAffinityKey,
                 emergencyFallbackTried: true,
                 isVirtualAutoCombo,
+                comboNoLog: resolvedPolicy.readComboNoLogFlag(combo),
                 forceLiveComboTest: isComboLiveTest,
                 automatedProbe: isAutomatedProbe,
                 conversationId,
@@ -1637,7 +1647,7 @@ async function handleAdmittedChat(
     // Records BOTH a call_logs row (dashboard/logs) AND a usage_history row attributed to the api key
     // (success:false) so gate/breaker-rejected traffic is counted per key — support-mesh 2026-07-08.
     if (!response.ok) {
-      await recordComboRejection(response, combo.name, {
+      await recordComboRejection(response, combo, {
         body,
         modelStr: resolvedModelStr,
         clientRawRequest,
@@ -1719,7 +1729,8 @@ async function handleAdmittedChat(
           reasoningRequestTags: requestRoutingTags.tags,
           managedLease,
           videoBridgeLog,
-          requireNativeVision,
+          ...imageRouting,
+          ...describeCall,
           previousResponseResumed:
             (body as { _omniroutePreviousResponseResumed?: unknown })
               ._omniroutePreviousResponseResumed === true || undefined,
@@ -1875,12 +1886,14 @@ async function handleSingleModelChat(
     reasoningTransportFallback?: "skip" | "drop";
     authorizationContextModel?: string | null; // admitted combo/alias (resolvedModelPolicy.ts)
     isVirtualAutoCombo?: boolean;
+    comboNoLog?: boolean; // `config.noLog` of the loaded combo that serves this dispatch
     comboGrantsTargets?: boolean; // server-computed allowedCombos grant (#14197)
     managedLease?: ManagedLeaseDispatchContext | null;
     /** #12150 P1b: video-bridge log/Memory shadow — undefined on every non-video request. */
     videoBridgeLog?: VideoBridgeLog;
     /** The bridge retained images for the native auto/vision route. */
     requireNativeVision?: boolean;
+    useVisionModels?: boolean;
     /**
      * rehydrated-continuation flag; noted under the attempt store in
      * handleChatCore. Optional plumbing, no semantics.
@@ -1924,15 +1937,15 @@ async function handleSingleModelChat(
   const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
 
   // 1. Resolve model → provider/model
+  const asked = { body, signal: clientRawRequest?.signal };
   const resolved = await resolveModelOrError(
     antigravityEffort?.address ??
       (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers,
-    isCombo
-      ? null
-      : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, body, runtimeOptions.correlationId)
+    isCombo ? null : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, asked, runtimeOptions),
+    apiKeyInfo
   );
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(
@@ -2014,6 +2027,7 @@ async function handleSingleModelChat(
             ...(isStoredAutoCombo &&
               resolvedPolicy.comboAuthorizationOptions(apiKeyInfo, redirectCombo.name, false)),
             isVirtualAutoCombo: resolved.isVirtualAutoCombo,
+            comboNoLog: resolvedPolicy.eitherComboNoLog(runtimeOptions.comboNoLog, redirectCombo),
             // The redirected combo's own target pin and allow-list win over the caller's pin.
             // Expanded targets keep the legacy redirect path. Only configured pins opt in.
             ...(resolvedTarget?.pinnedSessionAdmission &&
@@ -2845,6 +2859,7 @@ async function handleSingleModelChat(
             comboStrategy,
             isCombo,
             isVirtualAutoCombo: runtimeOptions.isVirtualAutoCombo ?? false,
+            comboNoLog: runtimeOptions.comboNoLog === true,
             comboStepId: runtimeOptions.comboStepId ?? null,
             comboExecutionKey:
               runtimeOptions.comboExecutionKey ?? runtimeOptions.comboStepId ?? null,
@@ -3381,16 +3396,7 @@ async function handleSingleModelChat(
 
       // Emergency fallback for budget exhaustion (402 / billing / quota keywords):
       // reroute to a free model (default provider/model: nvidia + nvidia/nemotron-3.5-super-vl-120b-a12b) exactly once.
-      // Combo targets never emergency-hop: the combo is the operator's fallback policy
-      // (target-level orchestration plus the global fallback #689 after it), and a
-      // per-target hop burns extra upstream calls against exhausted providers (#1731).
-      // Automated probes (the dashboard's account test, the combo live test, assessments)
-      // never hop either: they check one provider/account, so the fallback model's answer
-      // would report an out-of-credit account as working. Same rule provider failover
-      // applies to a live test (providerFailover.ts isPinned).
-      const emergencyHopAllowed =
-        !runtimeOptions.providerFailoverPending && !comboName && !runtimeOptions.automatedProbe;
-      if (!runtimeOptions.emergencyFallbackTried && emergencyHopAllowed) {
+      if (mayUseEmergencyModel(request, comboName, runtimeOptions)) {
         const fallbackDecision = await resolveEmergencyFallbackDecision(
           Number(result.status || 0),
           String(result.error || ""),
@@ -3579,8 +3585,16 @@ async function handleSingleModelChat(
         ((credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? []).length >
           0 || connectionHasExtraKeys(credentials.connectionId);
       const is401 = result.status === 401;
+      const spentClaudeAccount = readSpentClaudeAccount({
+        provider,
+        status: result.status,
+        errorText: errorStr,
+        connectionId: servedConnectionId,
+        providerSpecificData: (refreshedCredentials ?? credentials).providerSpecificData,
+      });
       const skipConnectionDisable =
-        isRefusalReplay || shouldSkipConnDisable(result, is401, hasExtraKeys, provider);
+        isRefusalReplay ||
+        (!spentClaudeAccount && shouldSkipConnDisable(result, is401, hasExtraKeys, provider));
 
       // Anti-Avalanche Guard (opt-in): detect TPM / context-overflow rejections to suppress domino failover
       const avalancheRisk =
@@ -3619,6 +3633,7 @@ async function handleSingleModelChat(
                 structuredError: { code: result.errorCode, type: result.errorType },
                 upstreamErrorBody: result.upstreamErrorBody,
                 callerHeaders: clientRawRequest?.headers ?? null,
+                spentClaudeAccount,
               })
             )
           );

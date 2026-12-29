@@ -265,7 +265,7 @@ API راستے `Route → CORS → Zod validation → optional auth → policy �
 | راستہ                 | مقصد                                                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` سنگلٹن (WAL جرنلنگ)                                                                                   |
-| `db/migrations/`      | نمبر دار، غیرمعمولی `.sql` منتقلی (تحریر کے وقت 236 فائلیں؛ `check-migration-numbering.mjs` گارڈز نمبرنگ)               |
+| `db/migrations/`      | نمبر دار، غیرمعمولی `.sql` منتقلی (تحریر کے وقت 281 فائلیں؛ `check-migration-numbering.mjs` گارڈز نمبرنگ)               |
 | `db/migrationRunner/` | نقل مکانی کرنے والا                                                                                                     |
 | `db/adapters/`        | SQLite ڈرائیور اڈاپٹر (better-sqlite3, node: sqlite , bun: sqlite , sql.js)                                             |
 | `db/repositories/`    | SQLite ریپوزٹری کے نفاذ (combos، کھیل کے میدان کے پیش سیٹ، روٹنگ کی تشکیل)                                              |

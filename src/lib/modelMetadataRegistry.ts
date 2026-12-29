@@ -9,6 +9,7 @@ import {
   getResolvedModelContextOverride,
   isNonChatCatalogSurface,
 } from "@/lib/modelCapabilities";
+import { getSyncedCatalogModelPricing, pricingKeysOf } from "@/lib/db/models/syncedCatalogPricing";
 import { getModelCapabilityOverride } from "@/lib/db/modelCapabilityOverrides";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import {
@@ -413,12 +414,12 @@ function resolveCatalogPricing(
   if (!provider || !model) return null;
   const base = resolveBaseCatalogPricing(provider, model, snapshot);
   // #15528: user overrides win per-field over models.dev / LiteLLM / defaults.
-  const user = lookupUserCatalogPricing(
-    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized(),
-    provider,
-    model,
-    findInsensitive
-  );
+  const userPricing =
+    snapshot?.userPricing !== undefined ? snapshot.userPricing : readUserPricingMemoized();
+  let user: Record<string, number> | null = null;
+  for (const key of pricingKeysOf(provider)) {
+    user ??= lookupUserCatalogPricing(userPricing, key, model, findInsensitive);
+  }
   return user ? { ...(base || {}), ...user } : base;
 }
 
@@ -460,7 +461,15 @@ function resolveBaseCatalogPricing(
   model: string,
   snapshot?: CatalogEnrichmentSnapshot
 ): Record<string, number> | null {
-  // Prefer models.dev synced pricing when present; fall back to hardcoded defaults.
+  // The provider's own published price first, as in db/settings/pricing.ts::getPricing().
+  try {
+    const published = getSyncedCatalogModelPricing(provider, model);
+    if (published) return { ...published };
+  } catch {
+    // pricing lookup must never break catalog assembly
+  }
+
+  // Then models.dev synced pricing when present; fall back to hardcoded defaults.
   try {
     const modelsDev = (
       snapshot ? snapshot.modelsDevPricing || {} : getModelsDevPricing()

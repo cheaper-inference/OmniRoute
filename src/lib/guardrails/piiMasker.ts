@@ -272,7 +272,7 @@ function maskResponsesOutput(response: JsonRecord) {
   let modified = false;
 
   if (typeof response.output_text === "string") {
-    const result = sanitizePII(response.output_text, false, { recordStats: true });
+    const result = sanitizePII(response.output_text, { recordStats: true });
     if (result.redacted) {
       response.output_text = result.text;
       modified = true;
@@ -288,7 +288,7 @@ function maskResponsesOutput(response: JsonRecord) {
           if (!part || typeof part !== "object") return part;
           const nextPart = { ...(part as JsonRecord) };
           if (typeof nextPart.text === "string") {
-            const result = sanitizePII(nextPart.text, false, { recordStats: true });
+            const result = sanitizePII(nextPart.text, { recordStats: true });
             if (result.redacted) {
               nextPart.text = result.text;
               modified = true;

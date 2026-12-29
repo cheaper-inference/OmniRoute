@@ -2,7 +2,7 @@ import { apiFetch, isServerUp, localServerUrl } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { printHeading } from "../io.mjs";
 import { getAvailableProviderCategories, loadAvailableProviders } from "../provider-catalog.mjs";
-import { testProviderApiKey } from "../provider-test.mjs";
+import { prefersServerTest, testProviderApiKey } from "../provider-test.mjs";
 import {
   findProviderConnection,
   getProviderApiKey,
@@ -177,6 +177,9 @@ async function runProviderTest(db, connection, { serverUp = false } = {}) {
 
   try {
     const apiKey = getProviderApiKey(connection);
+    if (serverUp && prefersServerTest(connection.provider)) {
+      return testProviderConnectionThroughServer(connection);
+    }
     const result = await testProviderApiKey(buildTestInput(connection, apiKey));
     // PROVIDER_TEST_CONFIGS only knows a handful of providers; "unsupported"
     // means the CLI has no probe recipe, not that the provider is unhealthy.
@@ -627,7 +630,7 @@ export function registerProviders(program) {
     .description("Show available providers in the OmniRoute catalog")
     .option("--json", "Print machine-readable JSON")
     .option("--search <query>", "Filter by id, name, alias, or category")
-    .option("-q, --q <query>", "Alias for --search")
+    .option("--q <query>", "Alias for --search")
     .option("--category <category>", "Filter by category (api-key, oauth, free)")
     .action(async (opts, cmd) => {
       const globalOpts = cmd.parent.optsWithGlobals();

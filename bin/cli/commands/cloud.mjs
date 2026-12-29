@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const AGENTS = ["codex", "devin", "jules"];
 
@@ -222,7 +223,7 @@ export function registerCloud(program) {
       .command("auth")
       .description(t("cloud.agent.auth.description"))
       .option("--no-browser", "Skip browser open")
-      .option("--timeout <ms>", "Auth timeout ms", parseInt, 300000)
+      .option("--timeout <ms>", "Auth timeout ms", parseTimeoutMs, 300000)
       .action(async (opts, cmd) => {
         const { runOAuthStart } = await import("./oauth.mjs");
         await runOAuthStart({ provider: agent, ...opts }, cmd);

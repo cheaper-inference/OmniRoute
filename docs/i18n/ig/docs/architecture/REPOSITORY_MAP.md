@@ -265,7 +265,7 @@ Modul dị elu kwesịrị ịma:
 | Ụzọ                   | Ebumnuche                                                                                                      |
 | --------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (akwụkwọ akụkọ WAL )                                                               |
-| `db/migrations/`      | Ọnụọgụgụ, ọpụpụ `.sql` nke nwere ike (faịlụ 236 n'oge edere; ọnụọgụ ndị nche `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Ọnụọgụgụ, ọpụpụ `.sql` nke nwere ike (faịlụ 281 n'oge edere; ọnụọgụ ndị nche `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Onye na-agba ọsọ mbata                                                                                         |
 | `db/adapters/`        | ihe nkwụnye ọkụ SQLite (better-sqlite3, ọnụ:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | Mmejuputa nchekwa SQLite (combos, presets presets, nhazi nhazi)                                                |

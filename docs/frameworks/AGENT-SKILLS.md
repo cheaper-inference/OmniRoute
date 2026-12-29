@@ -91,11 +91,13 @@ The generator preserves content between `<!-- skill:custom-start -->` and `<!-- 
 
 | Endpoint                     | Method | Description                                                      | Auth       |
 | :--------------------------- | :----- | :--------------------------------------------------------------- | :--------- |
-| `/api/agent-skills`          | GET    | List catalog (optional `?category=api\|cli\|config&area=<area>`) | none       |
-| `/api/agent-skills/{id}`     | GET    | Get single skill metadata                                        | none       |
-| `/api/agent-skills/{id}/raw` | GET    | Fetch SKILL.md as `text/markdown`                                | none       |
-| `/api/agent-skills/coverage` | GET    | Coverage stats (how many SKILL.md files exist)                   | none       |
+| `/api/agent-skills`          | GET    | List catalog (optional `?category=api\|cli\|config&area=<area>`) | management |
+| `/api/agent-skills/{id}`     | GET    | Get single skill metadata                                        | management |
+| `/api/agent-skills/{id}/raw` | GET    | Fetch SKILL.md as `text/markdown`                                | management |
+| `/api/agent-skills/coverage` | GET    | Coverage stats (how many SKILL.md files exist)                   | management |
 | `/api/agent-skills/generate` | POST   | Trigger generator (dryRun/prune/onlyIds)                         | management |
+
+When dashboard login is off, the four GET routes are open and `generate` still requires authentication. When login is on, add `-H "Authorization: Bearer YOUR_KEY"` to the `GET /api/agent-skills` examples in this guide, with an API key that has the `manage` scope. The GitHub example needs no key.
 
 Example — list all API skills:
 
@@ -169,7 +171,7 @@ See [A2A-SERVER.md](./A2A-SERVER.md) for protocol details.
 | `omni-sync-cloud`      | sync-cloud      | Cloud sync                           |
 | `omni-db-backups`      | db-backups      | Database backups                     |
 | `omni-webhooks`        | webhooks        | Webhook event dispatcher             |
-| `omni-mcp`             | mcp             | MCP server (110 tools, 3 transports) |
+| `omni-mcp`             | mcp             | MCP server (stdio, SSE, HTTP stream) |
 | `omni-agents-a2a`      | agents-a2a      | A2A agent protocol                   |
 | `omni-version-manager` | version-manager | Version and update management        |
 | `omni-inference`       | inference       | Direct inference / completions       |

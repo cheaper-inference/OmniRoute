@@ -20,6 +20,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import { hasUsableWebSessionCredential } from "@/shared/providers/webSessionCredentials";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getTokenLimit } from "../contextManager";
 import {
@@ -44,6 +45,7 @@ import {
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
+import { isKnownToolCallOnlyModel } from "./toolCallOnlyFilter";
 import {
   allowsUnfilteredAutoPool,
   failClosedAutoConfig,
@@ -165,6 +167,8 @@ export type VirtualAutoCombo = AutoComboConfig & {
   traceInvocationId?: string;
   /** Set only when nobody serves the route. Takes the only accounts the API key can use, if any. */
   explainEmpty?: (keyAccounts?: readonly string[] | null) => EmptyPoolReason;
+  /** Set for a request with images when a model of the route reads them: only those may serve it. */
+  nativeVisionOnly?: boolean;
   models: Array<{
     id: string;
     kind: "model";
@@ -190,6 +194,8 @@ export type VirtualAutoCombo = AutoComboConfig & {
     routerStrategy: string;
     /** An empty pool stays empty: the active catalog must not fill it. */
     failClosedWhenEmpty?: true;
+    /** Its models get the first two tries; then comes the usual order. */
+    preferFamily?: ModelFamily;
   };
   config: {
     auto: {
@@ -630,11 +636,54 @@ export async function readActiveCatalog(
     }
     for (const model of ids) catalog.push({ provider, model, connectionId: null });
   }
+  // Keep tool-call-only models for the settings-closure diagnosis. Candidate discovery
+  // and fallback expansion exclude them independently.
   return catalog;
+}
+
+/** Models that a route picks from in place of the chat models of its accounts. */
+export interface PoolModels {
+  byProvider: ReadonlyMap<string, readonly string[]>;
+  /** The endpoint they serve: a model may be hidden from the chat alone. */
+  endpoint: string;
+  /** The service they are for: an account may have it switched off. */
+  serviceKind: ConnectionMediaKind;
+}
+
+function listPoolModels(
+  connectionsByProvider: ReadonlyMap<string, VirtualFactoryConn[]>,
+  { byProvider, serviceKind }: PoolModels,
+  hiddenModelsMap: ReadonlyMap<string, Set<string>>
+): VirtualAutoComboCandidate[] {
+  const candidates: VirtualAutoComboCandidate[] = [];
+  for (const [provider, connections] of connectionsByProvider) {
+    for (const model of byProvider.get(provider) ?? []) {
+      if (hiddenModelsMap.get(provider)?.has(model)) continue;
+      const allowedConnectionIds = connections
+        .filter(
+          ({ providerSpecificData }) =>
+            isMediaServiceEnabled(providerSpecificData, serviceKind) &&
+            !isModelExcludedByConnection(model, providerSpecificData)
+        )
+        .map(({ id }) => id);
+      if (allowedConnectionIds.length === 0) continue;
+      candidates.push({
+        provider,
+        connectionId: null,
+        allowedConnectionIds,
+        model,
+        modelStr: `${provider}/${model}`,
+        costPer1MTokens: resolveVirtualCost(provider, model),
+      });
+    }
+  }
+  return candidates;
 }
 
 export async function prepareVirtualAutoComboInputs(
   options: {
+    /** Without it, the pool is made of chat models. */
+    models?: PoolModels;
     includeResolvedCapabilities?: boolean;
     resolutionSnapshot?: ModelCapabilityResolutionSnapshot;
     traceInvocationId?: string;
@@ -665,7 +714,7 @@ export async function prepareVirtualAutoComboInputs(
       !isMicrosoftDesignerWebRetiredProviderId(connection.provider) &&
       !isRuntimeRetiredProviderId(connection.provider)
   );
-  const hiddenModelsMap = getHiddenModelsByProvider();
+  const hiddenModelsMap = getHiddenModelsByProvider(options.models?.endpoint);
   // #7622: a no-auth provider's own provider_connections row (#6557) can carry
   // `providerSpecificData.excludedModels` regardless of its isActive state (the
   // dispatch-time enforcement in auth.ts does not gate on isActive either), so
@@ -686,7 +735,6 @@ export async function prepareVirtualAutoComboInputs(
     );
   });
 
-  const candidatePool: VirtualAutoComboCandidate[] = [];
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
@@ -703,7 +751,11 @@ export async function prepareVirtualAutoComboInputs(
   // Catalog-scale pools can contain hundreds of models. Keep both candidate construction
   // and capability preparation cooperative instead of monopolising one event-loop turn.
   const candidateBuildYield = createCooperativeYieldBudget();
-  for (const [providerId, providerConnections] of connectionsByProvider) {
+  const { models: poolModels } = options;
+  const candidatePool: VirtualAutoComboCandidate[] = poolModels
+    ? listPoolModels(connectionsByProvider, poolModels, hiddenModelsMap)
+    : [];
+  for (const [providerId, providerConnections] of poolModels ? [] : connectionsByProvider) {
     const providerInfo = registry[providerId];
     if (hasNativeAutoComboInventory(providerId)) {
       try {
@@ -844,17 +896,20 @@ export async function prepareVirtualAutoComboInputs(
   ]);
 
   const connectedProviders = new Set(validConnections.map((conn) => conn.provider));
-  const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] => [
-    ...candidatePool,
-    ...getNoAuthCandidates(
-      connectedProviders,
-      blockedProviders,
-      disabledNoAuthProviders,
-      noAuthProviderSpecificData,
-      hiddenModelsMap,
-      bypassNoAuthAllowlist
-    ),
-  ];
+  const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] =>
+    [
+      ...candidatePool,
+      ...(poolModels
+        ? []
+        : getNoAuthCandidates(
+            connectedProviders,
+            blockedProviders,
+            disabledNoAuthProviders,
+            noAuthProviderSpecificData,
+            hiddenModelsMap,
+            bypassNoAuthAllowlist
+          )),
+    ].filter(({ provider, model }) => !isKnownToolCallOnlyModel(provider, model));
   const buildPreparedPool = (connected: VirtualAutoComboCandidate[]) => {
     let pool = connected;
 
@@ -1267,6 +1322,7 @@ function whyEmpty(
                   resolveFreeAccessState: readQuota,
                 })
             : null,
+        planCutoffPercent: prepared.subscriptionLadder?.exitCutoffPercent,
         connectionsById: facts.connectionsById,
         settings: facts.settings,
         excludedConnectionIds,
@@ -1491,9 +1547,11 @@ export async function createVirtualAutoCombo(
   apiKeyId?: string,
   autoChannel?: string,
   traceInvocationId?: string,
-  includeResolvedCapabilities?: boolean
+  includeResolvedCapabilities?: boolean,
+  models?: PoolModels
 ): Promise<VirtualAutoCombo> {
   const prepared = await prepareVirtualAutoComboInputs({
+    models,
     includeResolvedCapabilities,
     traceInvocationId,
   });

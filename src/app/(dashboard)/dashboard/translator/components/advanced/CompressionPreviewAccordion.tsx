@@ -7,6 +7,7 @@ import Icon from "@/shared/components/Icon";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Select } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -96,7 +97,7 @@ function CompressionPreviewContent({ inputContent = "" }: { inputContent?: strin
         body: JSON.stringify({ messages, mode: compressionMode }),
       });
       const data: CompressionPreviewResult & { error?: string } = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t("compressionPreviewFailed"));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("compressionPreviewFailed")));
       setCompressionResult(data);
     } catch (e: unknown) {
       setCompressionError(sanitizeError(e));

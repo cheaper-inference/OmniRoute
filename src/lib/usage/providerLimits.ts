@@ -49,6 +49,7 @@ import {
   persistMergedProviderLimitsCache,
 } from "./providerLimits/cachePersistence";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
+import { isOutOfExtraUsageRefusal } from "@/sse/handlers/chat/spentClaudeAccount";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
 import { isSensenovaQuotaConnection } from "@omniroute/open-sse/services/usage/sensenovaTokenPlan.ts";
@@ -482,7 +483,9 @@ export function shouldClearErrorStateOnValidProbe(
  * There are only two narrow recovery paths: a synthetic cooldown whose real
  * windows have elapsed (#10534), or a Claude weekly reset event positively
  * observed AFTER that exact 429 with every reported quota window replenished
- * (#17043). Unobserved/partial/stale windows preserve the original cooldown.
+ * (#17043). The pause for a spent Claude login that answered 400 "You're out of
+ * extra usage" (#19980) takes the second path too.
+ * Unobserved/partial/stale windows preserve the original cooldown.
  */
 
 /**
@@ -600,20 +603,31 @@ export function hasBlockingClaudeModelQuota(usage: JsonRecord, model: string): b
   });
 }
 
+/** The stored error of a pause that a weekly reset can end: a weekly 429 or a spent login's 400. */
+function isClaudeQuotaPause(connection: ProviderConnectionLike): boolean {
+  const status = Number(connection.errorCode);
+  if (isOutOfExtraUsageRefusal(connection.provider, status, connection.lastError ?? "")) {
+    return true;
+  }
+  return (
+    status === 429 &&
+    (connection.lastErrorType === "quota_exhausted" ||
+      // Older 429 records used the generic RPM classifier for Claude's
+      // weekly-quota text. Only admit such a record with the full positive
+      // reset evidence and an explicit long-window signal.
+      connection.lastErrorType === "rate_limited") &&
+    isClaudeWeeklyQuota429Signal(connection.lastError)
+  );
+}
+
 function canRecoverClaudeFromObservedReset(
   connection: ProviderConnectionLike,
   usage: JsonRecord
 ): boolean {
   return (
     connection.provider === "claude" &&
-    (connection.lastErrorType === "quota_exhausted" ||
-      // Older 429 records used the generic RPM classifier for Claude's
-      // weekly-quota text. Only admit such a record with the full positive
-      // reset evidence and an explicit long-window signal.
-      connection.lastErrorType === "rate_limited") &&
-    isClaudeWeeklyQuota429Signal(connection.lastError) &&
     connection.lastErrorSource !== "extra_usage" &&
-    Number(connection.errorCode) === 429 &&
+    isClaudeQuotaPause(connection) &&
     hasObservedClaudeQuotaResetAfter(connection.id, connection.lastErrorAt) &&
     everyQuotaWindowReplenished(usage) &&
     hasRecoveredClaudeWeeklyWindow(usage)
@@ -661,7 +675,7 @@ export async function maybeClearRecoveredQuotaState(
       connection.lastErrorSource !== "extra_usage" &&
       syntheticCooldownOutlivedByRealWindows(usage);
     // #17043: unlike an ordinary quota poll, a persisted weekly reset event
-    // observed after the last 429 is independent positive evidence. It can
+    // observed after the last refusal is independent positive evidence. It can
     // release only a Claude quota-exhaustion lock with every live window open.
     const observedResetOverride = canRecoverClaudeFromObservedReset(connection, usage);
     if (!syntheticRecoveryOverride && !observedResetOverride) return connection;

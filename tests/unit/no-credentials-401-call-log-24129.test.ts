@@ -455,3 +455,22 @@ test("#24129 skips internal emergency-fallback 401 probe without altering #14360
     else process.env.OMNIROUTE_EMERGENCY_FALLBACK = prevEmergencyFlag;
   }
 });
+
+test("a refused client version is logged with its 400, as a missing credential is with its 401", async () => {
+  const credentials = {
+    modelUnavailable: true,
+    clientVersionRefusal: "This model requires Codex client 0.177.0 or newer.",
+  };
+  const response = handleNoCredentials(credentials, null, "refused-version", "gpt-5", null, null);
+  assert.equal(response.status, 400);
+  const skip = { lastError: null, lastStatus: null, provider: "refused-version", model: "gpt-5" };
+  await recordNoCredentialsRejection(
+    { ...skip, credentials, response },
+    { apiKeyInfo: { id: "key-refused-version" }, isCombo: false }
+  );
+
+  const rows = await waitForLogs("refused-version", 1);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].status, 400);
+  assert.match(String(rows[0].error), /Codex client 0\.177\.0 or newer/);
+});

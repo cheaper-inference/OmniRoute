@@ -32,6 +32,7 @@ import {
   oidcRevalidationIntervalMs,
 } from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
+import { isProxyRegistryStatusAlive } from "./proxies/guards";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { comboCoversProvider } from "./proxies/comboScope";
 import {
@@ -751,27 +752,145 @@ function isCachedPoolMemberDue(
   );
 }
 
-/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId);
-  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+export type AssignedProxyDecision = Pick<ProxyResolutionResult, "proxy" | "directBy">;
+
+/** Preserve explicit direct policy as distinct from the absence of an assigned proxy. */
+export async function resolveAssignedConnectionProxyDecision(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<AssignedProxyDecision> {
+  const strict = comboId !== undefined || Boolean(apiKeyId);
+  const resolution = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
+    strictPerKeyProxy: strict,
+    comboId,
+  });
+  const { proxy } = resolution;
+  const directBy =
+    "directBy" in resolution &&
+    (resolution.directBy === "global-disabled" || resolution.directBy === "connection-disabled")
+      ? resolution.directBy
+      : undefined;
+  if (
+    !proxy &&
+    (!strict || !directBy) &&
+    hasBlockingProxyAssignment(connectionId, undefined, comboId, strict)
+  ) {
     throw new Error("The assigned proxy is unavailable");
   }
-  return proxy;
+  return { proxy, directBy };
+}
+
+/** Keep the existing proxy-only API for callers that don't need the egress decision. */
+export async function resolveAssignedConnectionProxy(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<ProxyValue> {
+  return (await resolveAssignedConnectionProxyDecision(connectionId, apiKeyId, comboId)).proxy;
+}
+
+/** In strict assigned-proxy mode, an enabled key binding is required, not a preference. */
+function resolveApiKeyProxy(
+  db: ReturnType<typeof getDbInstance>,
+  apiKeyId: string,
+  strict: boolean
+): ProxyResolutionResult | null {
+  try {
+    const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
+      { proxy_id?: string | null } | undefined;
+    if (strict && !apiKeyRow) throw new Error("Missing API key");
+    if (!apiKeyRow?.proxy_id) return null;
+    const proxyRow = db
+      .prepare(
+        "SELECT p.type, p.host, p.port, p.username, p.password, p.family, p.status FROM proxy_registry p WHERE p.id = ?"
+      )
+      .get(apiKeyRow.proxy_id) as
+      | {
+          type: string;
+          host: string;
+          port: number;
+          username: string;
+          password: string;
+          family?: string;
+          status?: string | null;
+        }
+      | undefined;
+    if (strict && (!proxyRow || !isProxyRegistryStatusAlive(proxyRow.status))) {
+      throw new Error("Unavailable API key proxy");
+    }
+    if (!proxyRow) return null;
+    return {
+      proxy: {
+        type: proxyRow.type,
+        host: proxyRow.host,
+        port: proxyRow.port,
+        username: proxyRow.username,
+        password: decryptSecretColumn(proxyRow.password) ?? "",
+        family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
+      },
+      level: "apiKey",
+      levelId: apiKeyId,
+      source: "api_key",
+    };
+  } catch {
+    if (strict) throw new Error("The assigned API key proxy is unavailable");
+    return null;
+  }
+}
+
+/** Strictly selected registry tiers cannot degrade to a lower-priority egress. */
+async function resolveScopedRegistryProxy(
+  db: ReturnType<typeof getDbInstance>,
+  scope: "account" | "provider" | "combo" | "global",
+  scopeId: string | null,
+  sessionKey: string | null,
+  strict: boolean
+) {
+  const registry = await resolveProxyForScopeFromRegistry(scope, scopeId, { sessionKey });
+  if (registry?.proxy || !strict) return registry;
+  const assignment = db
+    .prepare(
+      "SELECT 1 FROM proxy_assignments WHERE scope = ? AND (? = 'global' OR scope_id = ?) LIMIT 1"
+    )
+    .get(scope, scope, scopeId);
+  if (assignment) throw new Error("The assigned proxy pool is unavailable");
+  return registry;
+}
+
+/** Resolve a selected combo's registry/legacy egress without degrading a dead assignment. */
+async function resolveRequestedComboProxy(
+  db: ReturnType<typeof getDbInstance>,
+  comboId: string,
+  combos: ProxyConfig["combos"],
+  sessionKey: string | null
+): Promise<ProxyResolutionResult | null> {
+  const registry = await resolveScopedRegistryProxy(db, "combo", comboId, sessionKey, true);
+  if (registry?.proxy) return registry;
+  if (combos?.[comboId]) {
+    return { proxy: withFamilyDefault(combos[comboId]), level: "combo", levelId: comboId };
+  }
+  return null;
 }
 
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
   providerId?: string,
-  options?: { sessionKey?: string | null }
+  options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean; comboId?: string | null }
 ) {
   const sessionKey = options?.sessionKey ?? null;
-  const cacheKey = providerId
+  const strictAssigned = options?.strictPerKeyProxy === true;
+  const strictPerKeyProxy = Boolean(apiKeyId) && strictAssigned;
+  const scopedCombo = options?.comboId !== undefined;
+  const legacyCacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
     : apiKeyId
       ? `${connectionId}:${apiKeyId}`
       : connectionId;
+  const cacheKey = scopedCombo
+    ? JSON.stringify(["scoped-combo", connectionId, apiKeyId, providerId, options?.comboId])
+    : legacyCacheKey;
   const stamp: ProxyResolutionStamp = {
     generation: getProxyConfigGeneration(),
     registryGeneration: getProxyRegistryGeneration(),
@@ -779,7 +898,11 @@ export async function resolveProxyForConnection(
   };
   const db = getDbInstance();
   syncRotatingEgressExemptions();
-  const cached = getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
+  // Required key bindings must be read fresh after a key edit.
+  const cached =
+    strictAssigned || scopedCombo
+      ? undefined
+      : getCachedProxyResolution<ProxyResolutionResult>(cacheKey, stamp);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -801,7 +924,8 @@ export async function resolveProxyForConnection(
       globalProxyEnabled = JSON.parse(proxyEnabledRow.value) !== false;
     }
   } catch {
-    // Default to true on read error
+    if (strictAssigned) throw new Error("The global proxy policy is unavailable");
+    // Default to true on read error for legacy callers.
   }
 
   if (!globalProxyEnabled) {
@@ -826,6 +950,7 @@ export async function resolveProxyForConnection(
       "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections WHERE id = ?"
     )
     .get(connectionId);
+  if (!row && strictAssigned) throw new Error("The connection proxy policy is unavailable");
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =
@@ -862,7 +987,10 @@ export async function resolveProxyForConnection(
       globalPerKeyProxyEnabled = JSON.parse(perKeyRow.value) !== false;
     }
   } catch {
-    // Default to false on read error
+    if (strictPerKeyProxy && connectionPerKeyProxyEnabled) {
+      throw new Error("The API key proxy policy is unavailable");
+    }
+    // Default to false on read error for legacy callers.
   }
 
   const config = await getProxyConfig();
@@ -875,52 +1003,22 @@ export async function resolveProxyForConnection(
     const perKeyEnabled = globalPerKeyProxyEnabled && connectionPerKeyProxyEnabled;
 
     if (perKeyEnabled) {
-      try {
-        const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
-          { proxy_id?: string | null } | undefined;
-        if (apiKeyRow?.proxy_id) {
-          const proxyRow = db
-            .prepare(
-              "SELECT p.type, p.host, p.port, p.username, p.password, p.family FROM proxy_registry p WHERE p.id = ?"
-            )
-            .get(apiKeyRow.proxy_id) as
-            | {
-                type: string;
-                host: string;
-                port: number;
-                username: string;
-                password: string;
-                family?: string;
-              }
-            | undefined;
-          if (proxyRow) {
-            const result = {
-              proxy: {
-                type: proxyRow.type,
-                host: proxyRow.host,
-                port: proxyRow.port,
-                username: proxyRow.username,
-                password: decryptSecretColumn(proxyRow.password) ?? "",
-                family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
-              },
-              level: "apiKey" as const,
-              levelId: apiKeyId,
-              source: "api_key" as const,
-            };
-            cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
-            return result;
-          }
-        }
-      } catch {
-        // Fall through to existing resolution
+      const result = resolveApiKeyProxy(db, apiKeyId, strictPerKeyProxy);
+      if (result) {
+        cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
+        return result;
       }
     }
   }
 
   // Step 3: Account-level registry
-  const registryAccount = await resolveProxyForScopeFromRegistry("account", connectionId, {
+  const registryAccount = await resolveScopedRegistryProxy(
+    db,
+    "account",
+    connectionId,
     sessionKey,
-  });
+    strictAssigned
+  );
   if (registryAccount?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryAccount, getProxyRegistryGeneration());
     return registryAccount;
@@ -941,10 +1039,12 @@ export async function resolveProxyForConnection(
   if (connectionRecord) {
     // Step 6: Provider-level registry (only if proxy_enabled)
     if (connectionProvider && connectionProxyEnabled) {
-      const registryProvider = await resolveProxyForScopeFromRegistry(
+      const registryProvider = await resolveScopedRegistryProxy(
+        db,
         "provider",
         connectionProvider,
-        { sessionKey }
+        sessionKey,
+        strictAssigned
       );
       if (registryProvider?.proxy) {
         cacheProxyResolution(cacheKey, stamp, registryProvider, getProxyRegistryGeneration());
@@ -959,6 +1059,15 @@ export async function resolveProxyForConnection(
     // registry write path and this read path had diverged, leaving combo-level
     // proxy assignment completely inert). Fall back to the legacy in-memory
     // combos map for any pre-existing legacy data.
+    if (scopedCombo) {
+      const requested = options?.comboId
+        ? await resolveRequestedComboProxy(db, options.comboId, config.combos, sessionKey)
+        : null;
+      if (requested) {
+        cacheProxyResolution(cacheKey, stamp, requested, getProxyRegistryGeneration());
+        return requested;
+      }
+    }
     if (connectionProvider && connectionProxyEnabled) {
       const combos = db.prepare("SELECT id, data FROM combos").all();
       for (const comboRow of combos) {
@@ -968,9 +1077,13 @@ export async function resolveProxyForConnection(
         try {
           if (!comboCoversProvider(comboRecord.data, connectionProvider)) continue;
 
-          const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
+          const registryCombo = await resolveScopedRegistryProxy(
+            db,
+            "combo",
+            comboId,
             sessionKey,
-          });
+            strictAssigned
+          );
           if (registryCombo?.proxy) {
             cacheProxyResolution(cacheKey, stamp, registryCombo, getProxyRegistryGeneration());
             return registryCombo;
@@ -985,8 +1098,9 @@ export async function resolveProxyForConnection(
             cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
-        } catch {
-          // Ignore malformed combo records during proxy resolution.
+        } catch (error) {
+          if (strictAssigned) throw error;
+          // Ignore malformed combo records during legacy proxy resolution.
         }
       }
     }
@@ -1017,7 +1131,13 @@ export async function resolveProxyForConnection(
   }
 
   // Step 9: Global registry
-  const registryGlobal = await resolveProxyForScopeFromRegistry("global", null, { sessionKey });
+  const registryGlobal = await resolveScopedRegistryProxy(
+    db,
+    "global",
+    null,
+    sessionKey,
+    strictAssigned
+  );
   if (registryGlobal?.proxy) {
     cacheProxyResolution(cacheKey, stamp, registryGlobal, getProxyRegistryGeneration());
     return registryGlobal;
@@ -1029,6 +1149,9 @@ export async function resolveProxyForConnection(
     cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
     return result;
   }
+
+  // Strict assigned scopes never discover an unrelated registry/marketplace proxy.
+  if (strictAssigned) return { proxy: null, level: "direct", levelId: null };
 
   // Step 11: Auto-selection fallback (only when global proxy is enabled)
   try {

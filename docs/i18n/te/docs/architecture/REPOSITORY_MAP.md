@@ -265,7 +265,7 @@ API మార్గాలు `Route → CORS → Zod validation → optional aut
 | మార్గం                  | ప్రయోజనం                                                                                               |
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` సింగిల్టన్ (WAL జర్నలింగ్)                                                                |
-| `db/migrations/`      | సంఖ్యాబద్ధమైన, ఐడెంపోటెంట్ `.sql` మైగ్రేషన్లు (వ్రాసే సమయంలో 236 ఫైల్లు; `check-migration-numbering.mjs` గార్డ్స్ నంబరింగ్)  |
+| `db/migrations/`      | సంఖ్యాబద్ధమైన, ఐడెంపోటెంట్ `.sql` మైగ్రేషన్లు (వ్రాసే సమయంలో 281 ఫైల్లు; `check-migration-numbering.mjs` గార్డ్స్ నంబరింగ్)  |
 | `db/migrationRunner/` | మైగ్రేషన్ రన్నర్                                                                                           |
 | `db/adapters/`        | SQLite డ్రైవర్ ఎడాప్టర్లు (better-sqlite3, నోడ్: sqlite, బన్: sqlite, sql.js)                                 |
 | `db/repositories/`    | SQLite రిపోజిటరీ అమలులు (కాంబోస్, ప్లేగ్రౌండ్ ప్రీసెట్లు, రూటింగ్ కాన్ఫిగరేషన్)                                             |

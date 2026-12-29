@@ -19,6 +19,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import { getComboFailureLogError } from "./comboFailureLogging";
 import {
+  comboRejectionFields,
   recordRejectedRequestUsage,
   resolveRejectedComboProvider,
   type RejectedRequestUsageInput,
@@ -112,7 +113,7 @@ export async function recordGateRejection(
 /** A combo that failed as a whole: one row for the request, with what the client sent. */
 export async function recordComboRejection(
   response: Response,
-  comboName: string,
+  combo: { name: string; config?: unknown },
   scope: ChatRejectionScope
 ): Promise<void> {
   const model = scope.body?.model || scope.modelStr || "-";
@@ -120,10 +121,10 @@ export async function recordComboRejection(
     {
       status: response.status,
       model,
-      provider: resolveRejectedComboProvider(model, comboName),
-      error: await getComboFailureLogError(response, comboName),
-      requestBody: scope.clientRawRequest?.body ?? null,
-      ...chatRejectionAttribution({ ...scope, comboName, isCombo: true }),
+      provider: resolveRejectedComboProvider(model, combo.name),
+      error: await getComboFailureLogError(response, combo.name),
+      ...chatRejectionAttribution({ ...scope, isCombo: true }),
+      ...comboRejectionFields(combo, scope.apiKeyInfo, scope.clientRawRequest),
     },
     "combo rejection"
   );
@@ -187,11 +188,11 @@ async function extractRejectionErrorMessage(response: Response, fallback: string
 
 /**
  * #14360, #24129: record synthesized pre-dispatch refusals returned by
- * `handleNoCredentials` on single-model traffic — both quota-parked skips
- * (429/503) and synthesized 401s (`provider_not_configured` / `allExpired`)
- * when no upstream connection was attempted. Combo targets, internal
- * emergency-fallback probes, and post-attempt upstream errors are skipped
- * (the combo-exhausted path or handleChatCore already owns their log row).
+ * `handleNoCredentials` on single-model traffic — quota-parked skips (429/503),
+ * synthesized 401s (`provider_not_configured` / `allExpired`) and the 400 for a
+ * refused client version (`client_version_unsupported`) — when no upstream
+ * connection was attempted. Combo targets, internal emergency-fallback probes,
+ * and post-attempt upstream errors are skipped (the combo-exhausted path or handleChatCore already owns their log row).
  */
 export async function recordNoCredentialsRejection(
   skip: QuotaParkedSkip,
@@ -202,7 +203,11 @@ export async function recordNoCredentialsRejection(
   if (await recordQuotaParkedSkip(skip, scope)) return;
   if (scope.runtimeOptions?.emergencyFallbackTried) return;
   if (hadAttempt || (skip.lastError && skip.lastStatus)) return;
-  if (skip.response?.status !== HTTP_STATUS.UNAUTHORIZED) return;
+  const versionRefused = Boolean(
+    (skip.credentials as { clientVersionRefusal?: string } | null)?.clientVersionRefusal
+  );
+  const status = versionRefused ? HTTP_STATUS.BAD_REQUEST : HTTP_STATUS.UNAUTHORIZED;
+  if (skip.response?.status !== status) return;
 
   const errorMsg = await extractRejectionErrorMessage(
     skip.response,
@@ -210,7 +215,7 @@ export async function recordNoCredentialsRejection(
   );
   await recordSafely(
     {
-      status: HTTP_STATUS.UNAUTHORIZED,
+      status,
       model: skip.model,
       provider: skip.provider,
       error: errorMsg,
