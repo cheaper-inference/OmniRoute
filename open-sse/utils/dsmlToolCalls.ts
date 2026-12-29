@@ -161,7 +161,7 @@ function parseDsmlArgs(inner: string): Record<string, unknown> {
   const args: Record<string, unknown> = {};
   // Named parameters first (explicit argument names).
   const namedRe = new RegExp(DSML_CHILD_NAMED_RE);
-  let m;
+  let m: RegExpExecArray | null;
   const consumed = new Set<string>();
   while ((m = namedRe.exec(inner)) !== null) {
     args[m[1]] = m[2].trim();

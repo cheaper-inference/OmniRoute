@@ -2,6 +2,7 @@ import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabili
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
 import {
   inheritNoSameConnectionReplayResponse,
+  isNoSameConnectionReplayResponse,
   markErrorAfterUpstreamResponse,
 } from "../../utils/noReplayResponse.ts";
 import type {
@@ -206,6 +207,7 @@ export type ExecuteProviderRequestDeps = {
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
+  skipSameUrl429Retry?: boolean;
   nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
   /** Antigravity: another account can take this request (see ExecuteInput). */
@@ -372,6 +374,7 @@ export async function executeProviderRequest(
     retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
+    skipSameUrl429Retry,
     nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
     accountFailoverAvailable = false,
@@ -681,10 +684,12 @@ export async function executeProviderRequest(
                         ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        skipSameUrl429Retry,
                         accountFailoverAvailable,
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
                         correlationId,
+                        apiKeyId: deps.cachePrincipalId,
                       });
                     }),
                 });
@@ -909,12 +914,14 @@ export async function executeProviderRequest(
                           clientResponseFormat,
                           onCredentialsRefreshed: fencedCredentialsRefreshed,
                           skipUpstreamRetry,
+                          skipSameUrl429Retry,
                           nonReplayableRequest,
                           // Same-account recovery cannot switch accounts, so a 503 here keeps
                           // the executor's wait-and-retry instead of failing the reopen.
                           accountFailoverAvailable: false,
                           contextEditing: { enabled: contextEditingEnabled },
                           correlationId,
+                          apiKeyId: deps.cachePrincipalId,
                         });
                       }),
                   });
@@ -961,7 +968,9 @@ export async function executeProviderRequest(
                 });
 
               let clientBody: ReadableStream<Uint8Array>;
-              if (streamRecoveryEnabled || throughputWatchdog.enabled) {
+              // Recovery sends the request again, so a reply marked as not to be repeated has none.
+              const mayRecover = !isNoSameConnectionReplayResponse(res.response);
+              if (mayRecover && (streamRecoveryEnabled || throughputWatchdog.enabled)) {
                 // Mid-stream continuation (Fase 4.4): re-request with the partial text as an
                 // assistant prefill. Gated by its own setting and only for OpenAI-compatible
                 // bodies (makeContinuationBody returns null otherwise).
@@ -1016,13 +1025,16 @@ export async function executeProviderRequest(
                   res.response,
                   inheritCodexResponseFence(
                     res.response,
-                    inheritEmptyTurnPolicy(
+                    inheritNoSameConnectionReplayResponse(
                       res.response,
-                      new Response(clientBody, {
-                        status: res.response.status,
-                        statusText: res.response.statusText,
-                        headers: new Headers(normalizeHeaders(res.response.headers)),
-                      })
+                      inheritEmptyTurnPolicy(
+                        res.response,
+                        new Response(clientBody, {
+                          status: res.response.status,
+                          statusText: res.response.statusText,
+                          headers: new Headers(normalizeHeaders(res.response.headers)),
+                        })
+                      )
                     )
                   )
                 ),

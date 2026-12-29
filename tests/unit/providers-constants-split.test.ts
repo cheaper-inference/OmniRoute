@@ -113,8 +113,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Clarifai, Lambda AI, Galadriel, CrofAI and the duplicate gitlawb-gmi entry are retired
 // (404 → 399).
 // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML (apikey/coverage-w12.ts) (399 → 404).
-// ImagineArt adds one apikey/specialty-media entry (404 → 405).
-const APIKEY_PROVIDER_COUNT = 405;
+// Coze China (apikey/coverage-w12.ts) (404 → 405).
+// ImagineArt adds one apikey/specialty-media entry (405 → 406).
+const APIKEY_PROVIDER_COUNT = 406;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
