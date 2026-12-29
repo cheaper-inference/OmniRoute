@@ -10,6 +10,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
 const { executeProviderRequest } =
   await import("../../open-sse/handlers/chatCore/executeProviderRequest.ts");
+const { GEMINI_MAX_CONTINUATIONS } = await import("../../open-sse/services/geminiContinuation.ts");
 const { openaiToGeminiRequest } =
   await import("../../open-sse/translator/request/openai-to-gemini.ts");
 const { normalizeOpenAICompatibleFinishReasonString } =
@@ -156,6 +157,22 @@ const WITHOUT_TOKEN = geminiChunk(
   { finishReason: "CONTINUATION" },
   { candidatesTokenCount: 5 }
 );
+// A second segment that also ends with CONTINUATION and a token.
+const SEGMENT_2_MORE =
+  geminiChunk("part two ", { continuationToken: "tok-mid" }) +
+  geminiChunk(
+    "cut.",
+    { finishReason: "CONTINUATION", continuationToken: "tok-2" },
+    { promptTokenCount: 30, candidatesTokenCount: 40, totalTokenCount: 70 }
+  );
+// Every segment of a long answer: the same counts each time, so the sum is easy to read.
+const ENDLESS =
+  geminiChunk("x ") +
+  geminiChunk(
+    "y.",
+    { finishReason: "CONTINUATION", continuationToken: "tok-n" },
+    { promptTokenCount: 10, candidatesTokenCount: 10, totalTokenCount: 20 }
+  );
 
 const sse = (text: string) =>
   new Response(encoder.encode(text), { headers: { "content-type": "text/event-stream" } });
@@ -276,6 +293,38 @@ test("resend flag ON: no token, a failed resend and other models leave the strea
   const other = await drive("true", [SEGMENT_1, SEGMENT_2], "gemini-3.7-flash");
   assert.equal(other.client, SEGMENT_1);
   assert.equal(other.bodies.length, 1);
+});
+
+test("resend flag ON: a failed second resend still carries the usage of both segments", async () => {
+  // First resend works, the second fails: the last segment keeps CONTINUATION and its token.
+  const failedSecond = await drive("true", [SEGMENT_1, SEGMENT_2_MORE, null]);
+  assert.equal(failedSecond.bodies.length, 3, "the second resend was tried");
+  assert.equal(failedSecond.client.match(/"finishReason"/g)?.length, 1);
+  assert.match(failedSecond.client, /"finishReason":"CONTINUATION"/);
+  assert.match(
+    failedSecond.client,
+    /"promptTokenCount":10\b/,
+    "the prompt count is the first segment's"
+  );
+  assert.match(
+    failedSecond.client,
+    /"candidatesTokenCount":140\b/,
+    "output counts of both segments add up"
+  );
+  assert.match(failedSecond.client, /"totalTokenCount":150\b/, "the total adds the later output");
+  assert.equal(textOf(failedSecond.client), "part one ends here. part two cut.");
+});
+
+test("resend flag ON: at the segment cap the usage of all segments is in the last frame", async () => {
+  // Every segment ends with CONTINUATION; after the cap the last one is delivered.
+  const capped = await drive("true", [ENDLESS]);
+  assert.equal(capped.bodies.length, GEMINI_MAX_CONTINUATIONS + 1, "the cap stops the resends");
+  assert.equal(capped.client.match(/"finishReason"/g)?.length, 1);
+  assert.match(capped.client, /"finishReason":"CONTINUATION"/);
+  assert.match(capped.client, /"promptTokenCount":10\b/);
+  const segments = GEMINI_MAX_CONTINUATIONS + 1;
+  assert.match(capped.client, new RegExp(`"candidatesTokenCount":${segments * 10}\\b`));
+  assert.match(capped.client, new RegExp(`"totalTokenCount":${20 + (segments - 1) * 10}\\b`));
 });
 
 test("resend flag ON, two calls: call N+1 (one more turn) resends its own body plus the token", async () => {

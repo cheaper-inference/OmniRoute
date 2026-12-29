@@ -7,7 +7,10 @@
  * `packages/ai/src/protocols/gemini.ts`). This wrapper holds that terminal, resends once per
  * segment through the same executor and connection, and splices the segments into one stream with
  * one final finishReason. Usage: prompt counts stay the first segment's, output counts add up.
- * A missing token, a failed resend or the segment cap leaves the original terminal untouched.
+ * A missing token, a failed resend or the segment cap ends the answer with that segment's own
+ * terminal frame (its finishReason stays CONTINUATION); once an earlier segment was held, the
+ * usage of all segments is merged into that frame. A first segment that is not resumed is
+ * delivered byte for byte.
  * shortcut: no resume of a dropped stream from its checkpoint token and no non-streaming
  * resend; extend when a measured failure needs either.
  */
@@ -96,7 +99,10 @@ export function wrapGeminiContinuation(
         return { out: heldFrame(segment), switched: true };
       }
     }
-    if (segment && segment.finish && segment.finish !== "CONTINUATION" && heldUsage) {
+    // A segment that ends the answer and is not resumed (STOP, or CONTINUATION at the cap, with no
+    // token, or after a failed resend): the usage of the held segments joins its terminal frame.
+    // With nothing held (a first segment) the frame goes on as it came, byte for byte.
+    if (segment && segment.finish && heldUsage) {
       const usageMetadata = mergeUsage(heldUsage, segment.usage);
       heldUsage = null;
       return { out: encodeEvent({ ...segment.json, usageMetadata }), switched: false };
