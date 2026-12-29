@@ -118,6 +118,19 @@ test("replaceUserBypassPatterns with empty array clears all user patterns", () =
   assert.equal(allRows.length, DEFAULT_PATTERNS.length);
 });
 
+test("replaceUserBypassPatterns stores a repeated pattern once and leaves a default as it is", () => {
+  mod.seedDefaultBypassPatterns(["*.example.com"]);
+  mod.replaceUserBypassPatterns(["custom.host", "custom.host", "*.example.com"]);
+
+  assert.deepEqual(
+    mod.getAllBypassPatterns().map((r) => [r.pattern, r.source]),
+    [
+      ["*.example.com", "default"],
+      ["custom.host", "user"],
+    ]
+  );
+});
+
 test("getAllBypassPatterns returns both default and user patterns", () => {
   mod.seedDefaultBypassPatterns(["*.example.com"]);
   mod.replaceUserBypassPatterns(["custom.host"]);

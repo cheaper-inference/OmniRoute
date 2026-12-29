@@ -10,6 +10,9 @@
  * (reasoning, web_search_call, function_call, message...).
  */
 
+import { normalizeResponsesCompletedUsage } from "../../utils/responsesStreamHelpers.ts";
+import { findToolCallSchema, repairToolCallJson } from "../../translator/helpers/toolCallShim.ts";
+
 type JsonObject = Record<string, unknown>;
 
 // A replayed object is finished: anything that is not a failure ends as completed.
@@ -51,11 +54,36 @@ function openedItem(item: JsonObject): JsonObject {
   return "status" in item ? { ...item, status: "in_progress" } : { ...item };
 }
 
-export function synthesizeResponsesSseFromObject(response: JsonObject): string {
+// Repair an upstream function_call's closed arguments before the Codex client sees them,
+// then emit its delta/done pair. Returns the item carrying the repaired arguments.
+function emitFunctionCallItem(
+  emit: (type: string, fields: JsonObject) => void,
+  item: JsonObject,
+  outputIndex: number,
+  toolSchemas?: ReadonlyMap<string, unknown> | null
+): JsonObject {
+  const rawArgs = textOf(item.arguments);
+  const toolName = textOf(item.name);
+  // A replayed namespaced call carries only its leaf name, so neither the schema repair
+  // nor a registered shim may run against a same-leaf flat tool or name.
+  const args = textOf(item.namespace)
+    ? rawArgs
+    : repairToolCallJson(rawArgs, findToolCallSchema(toolName, toolSchemas));
+  const where = { item_id: item.id, output_index: outputIndex };
+  if (args) emit("response.function_call_arguments.delta", { ...where, delta: args });
+  emit("response.function_call_arguments.done", { ...where, arguments: args });
+  return args === rawArgs ? item : { ...item, arguments: args };
+}
+
+export function synthesizeResponsesSseFromObject(
+  response: JsonObject,
+  toolSchemas?: ReadonlyMap<string, unknown> | null
+): string {
   const chunks: string[] = [];
   let sequence = 0;
   const emit = (type: string, fields: JsonObject) => {
     const data = { type, sequence_number: sequence++, ...fields };
+    if (type === "response.completed") normalizeResponsesCompletedUsage(data);
     chunks.push(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
   };
 
@@ -78,6 +106,7 @@ export function synthesizeResponsesSseFromObject(response: JsonObject): string {
     if (!isObject(item)) return;
     const itemId = item.id;
     emit("response.output_item.added", { output_index: outputIndex, item: openedItem(item) });
+    let emittedItem = item;
 
     if (item.type === "message" && Array.isArray(item.content)) {
       item.content.forEach((part: unknown, contentIndex: number) => {
@@ -109,13 +138,11 @@ export function synthesizeResponsesSseFromObject(response: JsonObject): string {
         emit("response.reasoning_summary_part.done", { ...where, part });
       });
     } else if (item.type === "function_call") {
-      const args = textOf(item.arguments);
-      const where = { item_id: itemId, output_index: outputIndex };
-      if (args) emit("response.function_call_arguments.delta", { ...where, delta: args });
-      emit("response.function_call_arguments.done", { ...where, arguments: args });
+      emittedItem = emitFunctionCallItem(emit, item, outputIndex, toolSchemas);
+      output[outputIndex] = emittedItem;
     }
 
-    emit("response.output_item.done", { output_index: outputIndex, item });
+    emit("response.output_item.done", { output_index: outputIndex, item: emittedItem });
   });
 
   const terminal = TERMINAL_EVENTS[textOf(response.status)];

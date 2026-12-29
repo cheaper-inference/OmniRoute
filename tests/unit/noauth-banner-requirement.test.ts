@@ -50,3 +50,11 @@ test("an account no-auth banner includes the stored notice beside the account me
   assert.match(html, /Ready to use/);
   assert.match(html, /Requires Playwright with a Chromium browser on first request/);
 });
+
+test("the veoaifree-web no-auth banner explains the optional login cookie", () => {
+  const html = renderBanner("veoaifree-web");
+
+  assert.match(html, /ready to use immediately/);
+  assert.match(html, /wordpress_logged_in/i, "banner must name the optional cookie credential");
+  assert.match(html, /log ?in/i, "banner must explain that upstream may ask for a login");
+});

@@ -1,5 +1,6 @@
 import { getProviderConnections } from "@/lib/db/providers";
 import { ALL_TARGETS } from "@/mitm/targets/index";
+import { CAPTURE_ONLY_AGENTS } from "@/mitm/_internal/standaloneRouting.cjs";
 import AgentBridgePageClient from "./AgentBridgePageClient";
 import type { AgentBridgePageData } from "./AgentBridgePageClient";
 import { normalizeAgentBridgeState } from "./normalizeState";
@@ -60,7 +61,10 @@ export default async function AgentBridgePage() {
   return (
     <AgentBridgePageClient
       initialData={initialData}
-      targets={ALL_TARGETS.map(({ handler, ...rest }) => rest)}
+      targets={ALL_TARGETS.map(({ handler, ...rest }) => ({
+        ...rest,
+        captureOnly: CAPTURE_ONLY_AGENTS.includes(rest.id),
+      }))}
       hasProviders={hasProviders}
     />
   );

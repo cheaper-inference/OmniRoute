@@ -22,9 +22,9 @@ import {
 } from "./utils";
 import QuotaCardHeader from "./parts/QuotaCardHeader";
 import QuotaCardExpanded from "./parts/QuotaCardExpanded";
-import { useQuotaClock } from "./useQuotaClock";
 import ProviderUsdCostModal from "./ProviderUsdCostModal";
 import type { CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 
 const STATUS_BORDER: Record<CardStatus, string> = {
   critical: "var(--color-error)",
@@ -59,6 +59,8 @@ interface QuotaCardProps {
   refreshedAt?: string;
   emailsVisible: boolean;
   providerLabel: string;
+  /** Shared page clock (epoch ms); the page advances it on every manual refresh. */
+  now: number;
   onRefresh: () => void;
   onOpenCutoff: () => void;
   onOpenResetCredits?: () => void;
@@ -80,6 +82,7 @@ export default function QuotaCard({
   refreshedAt,
   emailsVisible,
   providerLabel,
+  now,
   onRefresh,
   onOpenCutoff,
   onOpenResetCredits,
@@ -92,7 +95,6 @@ export default function QuotaCard({
   onShowQuota,
 }: QuotaCardProps) {
   const isActive = connection.isActive ?? true;
-  const clockNow = useQuotaClock();
   const [costModalOpen, setCostModalOpen] = useState(false);
   const rawQuotas = quota?.quotas ?? EMPTY_QUOTAS;
   // Per-account visibility (9router#4767); provider entry is a legacy fallback.
@@ -143,9 +145,13 @@ export default function QuotaCard({
   );
 
   const hasOverrides = hasQuotaCutoffOverrides(connection);
+  const quotaOptOut = useMemo(
+    () => getQuotaCheckOptOutState(connection.providerSpecificData),
+    [connection.providerSpecificData]
+  );
   const hasStaleData = !!quota?.stale;
   const displayRefreshedAt = quota?.stale?.since || refreshedAt;
-  const canEditCutoff = computeCanEditCutoff(quotas);
+  const canEditCutoff = computeCanEditCutoff(quotas) || quotaOptOut.hasAnyOptOut;
   const canRedeemResetCredit = computeCanRedeemResetCredit(connection.provider, quotas, {
     raw: quota?.raw,
     authType: connection.authType,
@@ -168,7 +174,7 @@ export default function QuotaCard({
         onToggleActive={onToggleActive}
         togglingActive={togglingActive}
         onTestSent={onRefresh}
-        now={clockNow}
+        now={now}
       />
       {connection.provider === "chatgpt" && (
         <ChatGptLocalUsage
@@ -182,7 +188,7 @@ export default function QuotaCard({
           quotaGroups={quota?.raw?.quotaGroups}
           paidCredits={quota?.raw?.paidCredits}
           speed={quota?.raw?.speed}
-          now={clockNow}
+          now={now}
           cursorModelUsage={connection.provider === "cursor" ? quota?.raw?.modelUsage : undefined}
           providerId={connection.provider}
           authType={connection.authType}
@@ -205,6 +211,8 @@ export default function QuotaCard({
           onShowQuota={onShowQuota}
           canEditCutoff={canEditCutoff}
           hasCutoffOverrides={hasOverrides}
+          quotaPreflightDisabled={quotaOptOut.quotaPreflightDisabled}
+          limitPolicyDisabled={quotaOptOut.limitPolicyDisabled}
           canRedeemResetCredit={canRedeemResetCredit}
           redeemingResetCredit={redeemingResetCredit}
           loadingResetCredits={loadingResetCredits}

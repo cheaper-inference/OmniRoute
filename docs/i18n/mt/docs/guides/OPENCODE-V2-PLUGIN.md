@@ -122,6 +122,12 @@ Issettja `"geminiSanitization": false` biex titfiha.
 
 Il-varjabbli tal-ambjent għandhom jilħqu l-proċess tas-server tal-opencode: meta l-host jaħdem bħala servizz, il-qoxra li tmexxi `opencode models` u l-ambjent tas-server huma differenti, għalhekk esporta ċ-ċavetta fejn is-server jaqrah.
 
+### PDF attachments fuq mudelli Codex OAuth
+
+OpenCode v2 juża l-modalitajiet tal-input reklamati mill-gateway OmniRoute tiegħek. Konnessjoni diretta OpenAI għandha l-katalgu tagħha stess, għalhekk l-istess isem tal-mudell jista 'juri kapaċitajiet differenti. Il-prefiss `cx/` jagħżel il-fornitur OmniRouteCodex ta' OAuth, mhux il- OpenAI API dirett.
+
+Jekk entrata `cx/` fiż `GET /v1/models` tal-gateway tiegħek telenka biss `text` u `image` `input_modalities`, il-plugin ma jirreklamax input PDF għal dik id-dħul. Bandiera tat-twaħħil tal-immaġni ma timplikax appoġġ PDF. Jekk il-portal diġà jelenka `pdf` iżda OpenCode ma jelenkax, ħalli l-plugin jġedded il-katalgu fil-cache tiegħu u mbagħad jerġa 'jibda OpenCode jekk il-picker ikun għadu skadut. Bidla fil-modalitajiet ta' input waħedha tista' taġġorna l-katalgu fil-cache mingħajr ma tiskatta tagħbija mill-ġdid fl-host li qed jaħdem. Jekk il-portal ma jelenkax `pdf`, la aġġornament u lanqas restart ma jżiduh. Uża rotta li tirreklama b'mod espliċitu l-input PDF meta jkollok bżonn aċċessorji PDF.
+
 ## Ara wkoll
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — kull integrazzjoni CLI `setup-*`, inkluża l-konfigurazzjoni

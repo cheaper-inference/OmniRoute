@@ -1,3 +1,4 @@
+import { TERMINAL_TEST_STATUSES as TERMINAL } from "@/shared/utils/parkedStatus";
 import { updateProviderConnection } from "@/lib/db/providers";
 import type { ConnectionAuthFailureContext } from "@/lib/webhooks/connectionAuthFailed";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
@@ -11,7 +12,6 @@ type Patch = {
   lastErrorType?: string | null;
   lastErrorAt?: string | null;
 };
-const TERMINAL = new Set(["banned", "expired", "deactivated", "credits_exhausted"]);
 
 export async function writeTerminalStatus(
   connectionId: string,

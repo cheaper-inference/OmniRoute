@@ -12,9 +12,11 @@ import { fieldNumber, fieldText } from "./numberFieldText";
 
 type Message = { type: "success" | "error"; text: string };
 
-interface SettingsResponse {
-  maxBodySizeMb?: number;
-  [key: string]: unknown;
+function readBodyLimit(settings: unknown): unknown {
+  if (settings == null) throw new TypeError("Missing request limit settings");
+  return typeof settings === "object" && "maxBodySizeMb" in settings
+    ? settings.maxBodySizeMb
+    : undefined;
 }
 
 function normalizeInputValue(value: unknown): string {
@@ -37,15 +39,15 @@ export default function RequestLimitsTab() {
     fetch("/api/settings")
       .then((response) => {
         if (!response.ok) throw new Error(`Settings API returned ${response.status}`);
-        return response.json() as Promise<SettingsResponse>;
+        return response.json();
       })
-      .then((settings) => {
+      .then((settings: unknown) => {
         if (!active) return;
-        const nextValue = normalizeInputValue(settings.maxBodySizeMb);
+        const nextValue = normalizeInputValue(readBodyLimit(settings));
         setValue(nextValue);
         setSavedValue(nextValue);
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         console.error("Failed to load request limit settings:", error);
         if (active) {
           setMessage({ type: "error", text: t("requestBodyLimitLoadFailed") });
@@ -94,12 +96,12 @@ export default function RequestLimitsTab() {
 
       if (!response.ok) throw new Error(`Settings API returned ${response.status}`);
 
-      const settings = (await response.json()) as SettingsResponse;
-      const saved = normalizeInputValue(settings.maxBodySizeMb ?? nextValue);
+      const settings: unknown = await response.json();
+      const saved = normalizeInputValue(readBodyLimit(settings) ?? nextValue);
       setValue(saved);
       setSavedValue(saved);
       setMessage({ type: "success", text: t("requestBodyLimitSaveSuccess") });
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Failed to save request body limit:", error);
       setMessage({ type: "error", text: t("requestBodyLimitSaveFailed") });
     } finally {

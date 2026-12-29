@@ -238,7 +238,7 @@ test("resolver: combo beats stored alias beats seed fallback; array and object t
   assert.equal(await resolve("multi"), "anthropic/claude");
   assert.equal(await resolve("objtarget"), "gemini/flash");
   assert.equal(await resolve("gemini-3.1-flash-lite-preview"), "custom/override");
-  assert.equal(await resolve("gemini-3.6-flash-low"), "agy/gemini-3.6-flash-low");
+  assert.equal(await resolve("gemini-3.6-flash-low"), "gemini-3.6-flash-low");
   assert.equal(await resolve("my-combo"), "my-combo");
   assert.equal(await resolve("combo/anything"), "combo/anything");
   assert.equal(await resolve("unknown-model"), "unknown-model");
