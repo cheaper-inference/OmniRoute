@@ -35,7 +35,7 @@ function model(
 }
 
 /**
- * OakLM (https://oaklm.com) — API for DeepSeek, GLM, Kimi, Qwen and other text models.
+ * OakLM (https://oaklm.com) — API for DeepSeek, GLM, Kimi, GPT and other text models.
  * OpenAI-compatible `/v1`, text only.
  *
  * `GET https://api.oaklm.com/v1/models` needs the API key (401 without one), so `modelsUrl` drives
@@ -55,18 +55,12 @@ export const oaklmProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   defaultContextLength: 1000000,
   models: [
     model("deepseek-flash-4.1-cyber", "DeepSeek Flash 4.1 Cyber", 1000000, 16384),
+    model("deepseek-v4.1-flash-1214-cyber", "DeepSeek V4.1 Flash 1214 Cyber", 1000000, 16384),
+    model("glm-5.3-flash-cyber", "GLM 5.3 Flash Cyber", 1000000, 8192),
     model("glm-5.4", "GLM 5.4", 1000000, 8192),
     model("kimi-k3.2-flash", "Kimi K3.2 Flash", 1000000, 8192),
     model("deepseek-v4.1-flash-1214", "DeepSeek V4.1 Flash 1214", 1000000, 16384),
-    model("deepseek-v4-pro-0813", "DeepSeek V4 Pro 0813", 1000000, 8192),
     model("glm-5.3", "GLM 5.3", 1000000, 8192),
-    model("glm-5.3-flash", "GLM 5.3 Flash", 1000000, 16384),
-    model("qwen3.8-max", "Qwen3.8 Max", 1000000, 8192),
-    model("qwen3.8-flash", "Qwen3.8 Flash", 1000000, 8192),
-    model("mimo-v2.6-pro", "MiMo V2.6 Pro", 1000000, 8192),
-    model("mimo-v2.6-flash", "MiMo V2.6 Flash", 700000, 16384),
-    model("nemotron-3-super-120b", "Nemotron 3 Super 120B", 262144, 16384, false),
-    model("oak-flash", "Oak Flash", 240000, 8192),
     model("gpt-6.2-sol", "GPT-6.2 Sol", 922000, 6144, false),
     model("gpt-6.1-terra", "GPT-6.1 Terra", 922000, 6144, false),
   ],

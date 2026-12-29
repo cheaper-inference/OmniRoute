@@ -338,21 +338,14 @@ export const DEFAULT_PRICING_INFERENCE = {
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
   oaklm: {
-    // OakLM's own prepaid USD/1M rates, verified 2026-12-28 at https://oaklm.com/prices.json.
+    // OakLM's own prepaid USD/1M rates, verified 2026-12-29 at https://oaklm.com/prices.json.
     "deepseek-flash-4.1-cyber": { input: 0.12, output: 0.3, cached: 0.0029 },
+    "deepseek-v4.1-flash-1214-cyber": { input: 0.107, output: 0.43, cached: 0.0053 },
+    "glm-5.3-flash-cyber": { input: 0.12, output: 0.4, cached: 0.024 },
     "glm-5.4": { input: 0.57, output: 1.89, cached: 0.105 },
     "kimi-k3.2-flash": { input: 0.2, output: 0.78, cached: 0.004 },
     "deepseek-v4.1-flash-1214": { input: 0.018, output: 0.09, cached: 0.0015 },
-    "deepseek-v4-pro-0813": { input: 0.17, output: 0.62, cached: 0.0069 },
     "glm-5.3": { input: 0.075, output: 0.7, cached: 0.0215 },
-    "glm-5.3-flash": { input: 0.02, output: 0.1, cached: 0.0041 },
-    "qwen3.8-max": { input: 0.13, output: 0.45, cached: 0.029 },
-    "qwen3.8-flash": { input: 0.035, output: 0.11, cached: 0.0067 },
-    "mimo-v2.6-pro": { input: 0.25, output: 0.52, cached: 0.0021 },
-    "mimo-v2.6-flash": { input: 0.1, output: 0.2, cached: 0.002 },
-    // Cached input costs the same as other input here.
-    "nemotron-3-super-120b": { input: 0.013, output: 0.2, cached: 0.013 },
-    "oak-flash": { input: 0.018, output: 0.09, cached: 0.0026 },
     "gpt-6.2-sol": { input: 0.21, output: 0.8, cached: 0.012 },
     "gpt-6.1-terra": { input: 0.1, output: 0.41, cached: 0.006 },
   },

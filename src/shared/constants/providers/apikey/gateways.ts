@@ -1905,7 +1905,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
   },
-  // OakLM (https://oaklm.com) — API for DeepSeek, GLM, Kimi, Qwen and other text models.
+  // OakLM (https://oaklm.com) — API for DeepSeek, GLM, Kimi, GPT and other text models.
   // OpenAI-compatible /v1; /v1/models needs the key, so models are discovered live after the key is saved.
   oaklm: {
     id: "oaklm",
