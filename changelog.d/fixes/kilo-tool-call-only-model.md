@@ -1,1 +1,0 @@
-- **fix(combo):** the automatic routes no longer pick `scaledown/toolcall:free` on Kilo Code. That model only returns tool calls and never a text answer. Asking for it by name still works.
