@@ -109,23 +109,29 @@ export function readCatalogModels(value: unknown): ApiModel[] {
     return undefined;
   };
 
+  function readCatalogModel(provider: string, rawModel: unknown): ApiModel | null {
+    const model = asRecord(rawModel);
+    const id = typeof model?.id === "string" ? model.id : "";
+    if (!id) return null;
+    const providerPrefix = `${provider}/`;
+    const prefixed = id.startsWith(providerPrefix);
+    const fullId = prefixed ? id : `${providerPrefix}${id}`;
+    return {
+      provider,
+      model: prefixed ? id.slice(providerPrefix.length) : id,
+      fullModel: fullId,
+      type: typeof model?.type === "string" ? model.type : undefined,
+      subtype: typeof model?.subtype === "string" ? model.subtype : undefined,
+      supportsVision: resolvesVisible(model, fullId, model.custom === true),
+    };
+  }
+
   for (const [provider, rawBucket] of Object.entries(catalog)) {
     const bucket = asRecord(rawBucket);
     if (!Array.isArray(bucket?.models)) continue;
     for (const rawModel of bucket.models) {
-      const model = asRecord(rawModel);
-      const id = typeof model?.id === "string" ? model.id : "";
-      if (!id) continue;
-      const providerPrefix = `${provider}/`;
-      const fullId = id.startsWith(providerPrefix) ? id : `${providerPrefix}${id}`;
-      models.push({
-        provider,
-        model: id.startsWith(providerPrefix) ? id.slice(providerPrefix.length) : id,
-        fullModel: fullId,
-        type: typeof model?.type === "string" ? model.type : undefined,
-        subtype: typeof model?.subtype === "string" ? model.subtype : undefined,
-        supportsVision: resolvesVisible(model, fullId, model.custom === true),
-      });
+      const model = readCatalogModel(provider, rawModel);
+      if (model) models.push(model);
     }
   }
   return models;

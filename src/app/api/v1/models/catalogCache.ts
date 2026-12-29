@@ -12,7 +12,7 @@
  * Auth rejection is NOT handled here and must stay in the caller: it depends on
  * live per-request state (dashboard cookie, API key) and must never be cached.
  */
-import { createHash, createHmac } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 import { after } from "next/server";
 import { getCopilotRejectionCatalogVersion } from "@omniroute/open-sse/services/copilotModelRejections.ts";
@@ -106,9 +106,7 @@ async function catalogKeyIdentity(
     const groups = getKeyGroupsForApiKey(meta.id, true)
       .map((group) => group.id)
       .sort();
-    return `perm-${createHash("sha256")
-      .update(JSON.stringify([fields, groups]))
-      .digest("hex")}`;
+    return `perm-${opaqueTokenFingerprint(JSON.stringify([fields, groups]))}`;
   } catch {
     return fallback();
   }
