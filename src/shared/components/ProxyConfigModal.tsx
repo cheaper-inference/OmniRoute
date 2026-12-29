@@ -168,6 +168,23 @@ function customProxyTestTarget(
   return { request: { proxy, proxyId: selectedProxyId } };
 }
 
+/** Asks the server to test a proxy. When it refuses, `failure` is the text to show. */
+async function requestProxyTest(
+  request: ProxyTestRequest,
+  signal: AbortSignal,
+  defaultFailure: string
+): Promise<{ data?: unknown; failure?: string }> {
+  const res = await fetch("/api/settings/proxy/test", {
+    signal,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) return { data };
+  return { failure: data?.error?.message || defaultFailure };
+}
+
 export default function ProxyConfigModal({
   isOpen,
   onClose,
@@ -593,18 +610,15 @@ export default function ProxyConfigModal({
         return;
       }
 
-      const res = await fetch("/api/settings/proxy/test", {
-        signal: controller.signal,
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(target.request),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { data, failure } = await requestProxyTest(
+        target.request,
+        controller.signal,
+        t("connectionFailed")
+      );
       if (controller.signal.aborted) return;
-      if (!res.ok) {
-        const message = data?.error?.message || t("connectionFailed");
-        setTestResult({ success: false, error: message });
-        setFormError(message);
+      if (failure) {
+        setTestResult({ success: false, error: failure });
+        setFormError(failure);
         return;
       }
       setTestResult(data);
