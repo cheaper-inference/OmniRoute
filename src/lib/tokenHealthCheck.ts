@@ -16,7 +16,7 @@ import {
   getProviderConnectionById,
   updateProviderConnection,
 } from "@/lib/db/providers";
-import { getActiveVacuum } from "@/lib/db/activeVacuum";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { resolveGuardedProxyConfig } from "@/lib/tokenHealthCheckProxyGuard";

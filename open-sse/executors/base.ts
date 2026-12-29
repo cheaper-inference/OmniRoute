@@ -100,7 +100,7 @@ import {
   modelSupportsContext1mBeta,
 } from "../services/claudeCodeCompatible.ts";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
-import { getActiveVacuum } from "@/lib/db/activeVacuum";
+import { getActiveVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import {
   cloakThirdPartyToolNames,

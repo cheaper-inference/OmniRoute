@@ -17,7 +17,7 @@ import {
 
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
-import { retryAfterVacuum } from "./activeVacuum";
+import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
@@ -1317,6 +1317,11 @@ export function isCurrentModelRefusal(id: string): boolean {
   return isCurrentApiKeyFailure(id, "model");
 }
 
+/** A new credential may already have replaced the stored one at the provider: it must be saved. */
+function hasNewCredential(data: JsonRecord): boolean {
+  return Boolean(data.refreshToken || data.accessToken || data.apiKey);
+}
+
 export async function updateProviderConnection(
   id: string,
   data: JsonRecord,
@@ -1366,9 +1371,7 @@ export async function updateProviderConnection(
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
   });
-  // A new credential may already have replaced the stored one at the provider, so it must be saved.
-  const hasNewCredential = Boolean(data.refreshToken || data.accessToken || data.apiKey);
-  const applied = hasNewCredential ? await retryAfterVacuum(write) : write();
+  const applied = hasNewCredential(data) ? await retryAfterVacuum(write) : write();
   if (!applied) return null;
   noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;

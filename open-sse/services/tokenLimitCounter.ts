@@ -13,7 +13,7 @@
  */
 
 import { getDbInstance } from "../../src/lib/db/core.ts";
-import { retryAfterVacuum } from "@/lib/db/activeVacuum";
+import { retryAfterVacuum } from "../utils/activeVacuum.ts";
 import {
   readKimiBudgetHistory,
   resetWindowIfElapsed,

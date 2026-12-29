@@ -17,7 +17,7 @@ import {
   isCodexPersonalAccessToken,
   redactSecret,
 } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
-import { retryAfterVacuum } from "@/lib/db/activeVacuum";
+import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import {
   createProviderConnection,
   getProviderConnections,

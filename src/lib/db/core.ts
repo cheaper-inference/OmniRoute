@@ -27,7 +27,7 @@ import { runDbHealthCheck, getPagerCorruption, type DbHealthCheckResult } from "
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
-import { getActiveVacuum } from "./activeVacuum";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { cancelVacuum } from "./vacuumRunner";
 import { trackDbFileUser, waitForDbFileUsers } from "./dbFileUsers";
 import { resetAllDbModuleState } from "./stateReset";

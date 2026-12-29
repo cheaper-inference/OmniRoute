@@ -19,7 +19,7 @@ import { getCodexAuthIdentityHeaders } from "../config/codexClient.ts";
 import { runCommittedWithProxyContext } from "../utils/proxyFetch.ts";
 import { sanitizeErrorMessage } from "../utils/errorSanitization.ts";
 import { serializeRefresh, rotationGroupFor } from "./refreshSerializer.ts";
-import { getActiveVacuum, waitForVacuum } from "@/lib/db/activeVacuum";
+import { getActiveVacuum, waitForVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import { preservesRefreshTokenOnUnrecoverable } from "./refreshTokenPreservation.ts";
 import {

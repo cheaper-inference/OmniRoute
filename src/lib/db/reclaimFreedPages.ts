@@ -31,7 +31,7 @@
  */
 
 import type { SqliteAdapter } from "./adapters/types";
-import { isBusyError } from "./activeVacuum";
+import { isBusyError } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance } from "./core";
 import { requestFullVacuum } from "./vacuumScheduler";
 

@@ -1,4 +1,4 @@
-import { getActiveVacuum } from "@/lib/db/activeVacuum";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { updateProviderConnection } from "@/lib/db/providers";
 import {
   captureCodexConnectionFence,

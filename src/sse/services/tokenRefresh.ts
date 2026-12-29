@@ -5,7 +5,7 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
-import { getActiveVacuum } from "@/lib/db/activeVacuum";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
 import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
 import {
@@ -546,6 +546,12 @@ async function refreshExpiringCopilotToken(
   }
 }
 
+/** During a VACUUM a new token cannot be saved, so the current one is used while it is valid. */
+function expiresSoon(expiresAt: number, now: number, refreshLead: number): boolean {
+  if (expiresAt > now && getActiveVacuum()) return false;
+  return expiresAt - now < refreshLead;
+}
+
 async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
@@ -567,9 +573,7 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    // During a VACUUM a new token cannot be saved: use the current one while it is valid.
-    const canWait = !force && expiresAt > now && getActiveVacuum() !== null;
-    if (!canWait && (force || expiresAt - now < refreshLead)) {
+    if (force || expiresSoon(expiresAt, now, refreshLead)) {
       log.info(
         "TOKEN_REFRESH",
         force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",
