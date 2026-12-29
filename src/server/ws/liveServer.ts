@@ -330,7 +330,13 @@ export function getCookieValueFromHeader(
   // Browsers serialize the Cookie header as "a=1; b=2", so the leading-cookie case
   // (auth_token preceded by another cookie) must match too (#4004 same-origin proxy auth).
   const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    // Not a value this server wrote, so there is no such cookie.
+    return null;
+  }
 }
 
 async function isDashboardCookieAuthenticated(
@@ -371,6 +377,10 @@ function handleMessage(clientId: string, raw: string): void {
     msg = JSON.parse(raw);
   } catch {
     sendTo(client.ws, { type: "error", code: "PARSE_ERROR", message: "Invalid JSON" });
+    return;
+  }
+  if (typeof msg !== "object" || msg === null) {
+    sendTo(client.ws, { type: "error", code: "PARSE_ERROR", message: "Expected a JSON object" });
     return;
   }
 
@@ -744,9 +754,17 @@ export async function startLiveDashboardServer(
   await loadAuthModule().catch(() => {});
   await loadApiKeysModule().catch(() => {});
 
-  wss.on("connection", async (ws, request) => {
+  const acceptClient = async (ws: WebSocket, request: IncomingMessage): Promise<void> => {
     const pendingMessages: string[] = [];
     let activeClientId: string | null = null;
+
+    // Listen before the first refusal and the first await, so an early socket error is
+    // handled like a later one.
+    ws.on("error", (err) => {
+      const who = activeClientId ?? "unauthenticated";
+      console.error("[LiveWS] Client error %s: %s", who, err.message);
+      if (activeClientId) clients.delete(activeClientId);
+    });
 
     // Clients can send the subscribe frame immediately after the WS open event,
     // while dashboard cookie/API-key auth is still resolving. Queue those early
@@ -801,6 +819,8 @@ export async function startLiveDashboardServer(
       ws.close(4003, "Forbidden origin");
       return;
     }
+    // The client left while its credential was checked; its "close" event has already passed.
+    if (ws.readyState !== WebSocket.OPEN) return;
 
     const clientId = auth.sessionId;
     activeClientId = clientId;
@@ -840,17 +860,22 @@ export async function startLiveDashboardServer(
       console.log("[LiveWS] Client disconnected: %s [%d remaining]", clientId, clients.size);
     });
 
-    // Handle errors
-    ws.on("error", (err) => {
-      console.error("[LiveWS] Client error %s: %s", clientId, err.message);
-      clients.delete(clientId);
-    });
-
     // A control-frame pong (RFC 6455 §5.5.3) from the client is the only signal that
     // proves the socket is not half-open (see startHeartbeat).
     ws.on("pong", () => {
       const current = clients.get(clientId);
       if (current) current.lastActivity = Date.now();
+    });
+  };
+
+  wss.on("connection", (ws, request) => {
+    // A connection that cannot be set up is closed with the standard internal-error code.
+    acceptClient(ws, request).catch((err: unknown) => {
+      console.error(
+        "[LiveWS] Connection setup failed: %s",
+        err instanceof Error ? err.name : "UnknownError"
+      );
+      ws.close(1011, "Internal error");
     });
   });
 
