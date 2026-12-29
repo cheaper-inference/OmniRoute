@@ -397,41 +397,51 @@ node --import tsx/esm --test \
 
 ---
 
-## 強度レベル (v3.8.16+)
+## 強度レベル (v3.8.16 +)
 
-RTK は **3 つの強度レベル**をサポートしており、**圧縮の積極性**と**安全性**の間でトレードオフを選択できます。レベルはエンジン設定の `config.intensity` で設定します。
+RTKサポート**3つの強度レベル**間のトレードオフ**圧縮の積極性**そして**安全性**。レベルはエンジン設定の`config.intensity`を介して設定されます。
 
-### 3 つのレベル
+### 3つのレベル
 
-| レベル                   | 切り詰めしきい値       | トークン削減率 | リスク     | 最適な用途                       |
-| ------------------------ | ---------------------- | -------------- | ---------- | -------------------------------- |
-| `minimal`                | セクションあたり 24 行 | ~20-40%        | 非常に低い | 重要なコンテキストを含む本番環境 |
-| `standard`（デフォルト） | セクションあたり 24 行 | ~50-70%        | 低い       | 日常的なコーディングセッション   |
-| `aggressive`             | セクションあたり 16 行 | ~70-90%        | 中程度     | 長時間セッション、最大限の削減   |
+| レベル                  | 回線の予算 (`maxLinesPerResult` x) | 頭・尻尾は保たれています | トークンの節約 | リスク     | こんな方に最適                   |
+| ----------------------- | ---------------------------------- | ------------------------ | -------------- | ---------- | -------------------------------- |
+| `minimal`               | x1.5 (デフォルト 120 で 180 行)    | 24 / 24                  | ~20-40%        | 非常に低い | 重要なコンテキストを伴う制作     |
+| `standard` (デフォルト) | ×1（120行）                        | 24 / 24                  | ~50-70%        | 低い       | 毎日のコーディングセッション     |
+| `aggressive`            | x0.5（60行）                       | 16 / 16                  | ~70-90%        | 中くらい   | 長時間のセッションで最大限の節約 |
 
-### 切り詰めが行われる場所
+強度はスケーリングのみを行います**line/char予算**。これは安全スイッチではありません。すべてのフィルター ステージがすべてのレベルで実行されるため、 `minimal`フィルターの`dropPatterns`に一致する行を削除し、その`includePatterns`を適用します。
 
-切り詰めしきい値は `lineFilter.ts` に影響します。
+### 切り捨てが発生する場所
+
+バジェットは`open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) で計算され、呼び出しサイト (`index.ts:369-374`) で`maxLinesPerResult` / `maxCharsPerResult`にスケールされ、 `smartTruncate()` (`engines/rtk/smartTruncate.ts`) によって適用されます。
 
 ```ts
-// open-sse/services/compression/engines/rtk/index.ts:329-330 より
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-各セクションの**先頭**と**末尾**の両方が保持され、切り詰めが発動すると中間のコンテンツが破棄されます。
+どちらも**頭**そして**しっぽ**各セクションは保存されます。切り捨てが開始されると、中間のコンテンツは削除されます。重大度行とフィルターの`preserve.*Patterns`に一致する行はそれらのスライスの外側に保持され、 `[rtk:truncated N lines]`マーカーは char パスの後に再カウントされるため、テキスト内の数値は常に欠落している内容と一致します。
 
-### 保持されるものと削除されるもの
+### 何が残るか、何がカットされるか
 
-| コンテンツ                | minimal       | standard      | aggressive    |
-| ------------------------- | ------------- | ------------- | ------------- |
-| エラー / スタックトレース | ✅ 保持       | ✅ 保持       | ✅ 保持       |
-| テスト失敗                | ✅ 保持       | ✅ 保持       | ✅ 保持       |
-| ビルドエラー              | ✅ 保持       | ✅ 保持       | ✅ 保持       |
-| テスト成功（詳細出力）    | ✅ 保持       | 🟡 折りたたみ | 🟡 折りたたみ |
-| 定常出力（info ログ）     | 🟡 折りたたみ | 🟡 折りたたみ | ❌ 破棄       |
-| プログレスバー            | 🟡 折りたたみ | ❌ 破棄       | ❌ 破棄       |
-| バナー / ASCII アート     | 🟡 折りたたみ | ❌ 破棄       | ❌ 破棄       |
+| コンテンツ                  | 最小限の         | 標準                 | 攻撃的               |
+| --------------------------- | ---------------- | -------------------- | -------------------- |
+| エラー/スタックトレース     | ✅保存           | ✅保存               | ✅保存               |
+| テストの失敗                | ✅保存           | ✅保存               | ✅保存               |
+| ビルドエラー                | ✅保存           | ✅保存               | ✅保存               |
+| テストに合格しました (詳細) | ✅保存           | 🟡が崩壊しました     | 🟡が崩壊しました     |
+| 定期的な出力 (情報ログ)     | 🟡が崩壊しました | 🟡が崩壊しました     | ❌ドロップされました |
+| プログレスバー              | 🟡が崩壊しました | ❌ドロップされました | ❌ドロップされました |
+| バナー / ASCIIアート        | 🟡が崩壊しました | ❌ドロップされました | ❌ドロップされました |
+
+### ラインステージの保証
+
+- **結果ラインは存続します。**終了ステータス行 (`exit code 0` / `exit code 1`)、大文字のステータス トークン (スクリプトが合格チェック時に出力するものなど)、およびパイプライン独自の`[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]`マーカーは`dropPatterns`から除外され、常に`includePatterns`によって保持され、折りたたまれることはありません (`severityVocabulary.ts:isOutcomeLine`、 `lineFilter.ts`から呼び出されます)。冗長なテストごとの行 ( `ok`で終わるテストごとの行、またはテスト ファイルに名前を付ける`PASS`行) は引き続きドロップ可能です。これがjest/cargoインクルード リストの目的です。
+- **フィルタは、コマンドが確認された場合にのみ行を削除できます。**フィルター選択もフィルター自体の`match.patterns`にフォールバックし、コンテンツ ヒットの 1 つは信頼度`0.25`になります。したがって、行削除ステージ (`includePatterns` / `dropPatterns` / `collapsePatterns`) では、検出器の信頼度`>= 0.5`または検出されたコマンド (`index.ts:258`、 `filterLoader.ts:filterMatchesCommand`) に一致するフィルター独自の`commands`パターンが必要です。弱い証拠では、フィルターは依然としてpreserve/priorityパターンに寄与しており、何も削除できないだけです。
+- **複数ファイルの結果はファイルごとに無視されます。**複数のファイル (`--- path ---`、 `=== path ===`、 `<file path=...>`) を連結したツールの結果はセグメントに分割され、各セグメントは独自のヘッダーと独自のコンテンツのスライスを保持し、それぞれに独自のドロップ カウント (`smartTruncate.ts:splitFileSegments`) が設定されます。ヘッダーが 2 つ未満の場合は分割がないことを意味するため、単一ファイルの読み取りが再形成されることはありません。
+- **非シェル読み取りは、1 つのコンテンツ検出器ヒットに制限されません。** `read`/`glob`/`grep`スタイル ツールの場合、汎用line/charキャップ (`index.ts:isDocumentLikeRead`) が適用される前に、分類には 2 つの整列されたコンテンツ パターンが必要です。
 
 ### 適切な強度の選択
 
@@ -461,7 +471,7 @@ config.intensity === "aggressive" ? 16 : 24,
 
 ### 強度の設定
 
-**コンボごと**（コンボ設定内）：
+**コンボごと**(コンボ構成内):
 
 ```json
 {
@@ -474,11 +484,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**プログラムから**：
+**プログラム的に**:
 
-`rtkEngine`（`@omniroute/open-sse/services/compression/engines/rtk`）は
-`CompressionEngine` であり、`updateConfig` メソッドを持ちません。
-代わりにレジストリヘルパーを通じてエンジンの設定を更新してください。
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) は`CompressionEngine`であり、 `updateConfig`メソッドはありません。代わりに、レジストリ ヘルパーを使用してエンジンの構成を更新します。
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -488,7 +496,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### 効果の検証
 
-**Verify Gate**（後述）を使用して、選択した強度でフィルターが安全であることを確認してください。
+を使用します。**ゲートの検証**(下記を参照) 選択した強度でフィルターが安全であることを確認します。
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -501,63 +509,63 @@ if (!result.passed) {
 
 ---
 
-## カスタムフィルターの開発 (v3.8.16+)
+## カスタム フィルターの開発 (v3.8.16 +)
 
-`engines/rtk/filters/` ディレクトリには、**49 個以上の組み込みフィルター JSON ファイル**が含まれています。デフォルトでは対応していないカスタムツールの出力を圧縮するために、独自のフィルターを追加できます。
+`engines/rtk/filters/`ディレクトリには以下が含まれます**49 +組み込みフィルターJSONファイル**。独自のツールを追加して、デフォルトではカバーされていないカスタム ツールからの出力を圧縮できます。
 
 ### フィルタースキーマ (Zod)
 
 ```ts
 {
-  "id": "string",                      // 必須。フィルター識別子（kebab-case、例: "python-traceback"）
-  "label": "string",                   // 必須。人が読めるフィルター名
-  "description": "string",             // 任意（デフォルト: ""）。フィルターの動作についての簡潔な説明
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // 任意（0～100、デフォルト: 50）。実行順序（値が大きいほど先）
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // 一致させるコマンド名（例: "python"、"pytest"）
-    "patterns": ["string"],            // 出力に一致させる正規表現パターン
-    "outputTypes": ["string"]          // 検出された出力クラス（例: "test-failure"）
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // 任意（デフォルト: false）。ANSI カラーコードを除去
-    "replace": [                       // 検索・置換ルール（デフォルト: []）
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // パターン一致時に短絡処理（デフォルト: []）
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // このパターンに一致する場合はスキップ
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // 保持する行（正規表現パターン、デフォルト: []）
-    "dropPatterns": ["string"],        // 削除する行（正規表現パターン、デフォルト: []）
-    "collapsePatterns": ["string"],    // 1 回の出現にまとめる行（デフォルト: []）
-    "deduplicate": boolean,            // 任意（デフォルト: false）。重複行を削除
-    "truncateLineAt": number,          // 任意（デフォルト: 0）。行を最大文字数で切り詰め
-    "maxLines": number,                // 任意（デフォルト: 0）。合計行数の上限
-    "headLines": number,               // 任意（デフォルト: 20）。一致した出力の先頭 N 行を保持
-    "tailLines": number,               // 任意（デフォルト: 20）。一致した出力の末尾 N 行を保持
-    "onEmpty": "string",               // 任意（デフォルト: ""）。すべての行が除外された場合のフォールバックメッセージ
-    "filterStderr": boolean            // 任意（デフォルト: false）。stderr 出力もフィルタリング
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // 必ず保持する必要があるパターン（デフォルト: []）
-    "summaryPatterns": ["string"]      // 最終サマリー行のパターン（デフォルト: []）
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // 検証用のインラインテスト（デフォルト: []）
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // 必須。テスト名
-      "input": "sample output",        // 必須。サンプル入力テキスト
-      "expected": "expected output",   // 必須。期待される圧縮後の出力
-      "command": "optional command"    // 任意。コマンドコンテキスト
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### 例: Python トレースバックフィルター
+### 例: Python トレースバック フィルター
 
 ```json
 {
@@ -600,34 +608,34 @@ if (!result.passed) {
 }
 ```
 
-### カスタムフィルターの読み込み
+### カスタムフィルターのロード
 
-認識される場所にファイルを配置します。
+ファイルを認識された場所に置きます。
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # ユーザーレベル
-<project>/.rtk/filters/my-filter.json      # プロジェクトレベル
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-フィルターは、`open-sse/services/compression/engines/rtk/filterLoader.ts` の `loadRtkFilters()` によって起動時に自動的に読み込まれます。ローダーは、以下の場所からフィルターを検出します。
+フィルターは、 `open-sse/services/compression/engines/rtk/filterLoader.ts`の`loadRtkFilters()`を介して起動時に自動的にロードされます。ローダーは以下からフィルターを検出します。
 
-- 組み込みカタログ: `open-sse/services/compression/engines/rtk/filters/`
+- 内蔵カタログ： `open-sse/services/compression/engines/rtk/filters/`
 - ユーザーディレクトリ: `~/.omniroute/rtk/filters/`
 - プロジェクトディレクトリ: `<project>/.rtk/filters/`
 
-プログラムからフィルターを読み込むには、次のようにします。
+フィルターをプログラム的にロードするには:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// オプション: customFiltersEnabled（ユーザー／プロジェクトフィルターを読み込む。デフォルトで有効）、
-// trustProjectFilters、refresh。
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### 検証
 
-フィルターは読み込み時に Zod スキーマに対して検証されます。構造が不正なフィルターは読み込みに失敗し、エラーがログに記録されます。
+フィルターはロード時にZodスキーマに対して検証されます。構造が不適切なフィルターはロードに失敗し、エラーが記録されます。
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -635,39 +643,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-インストールされているすべてのフィルターを検証するには、`open-sse/services/compression/engines/rtk/verify.ts` からエクスポートされている `runRtkFilterTests()` を呼び出します。
+インストールされているすべてのフィルターを検証するには、 `open-sse/services/compression/engines/rtk/verify.ts`からエクスポートされた`runRtkFilterTests()`を呼び出します。
 
 ### ベストプラクティス
 
-1. **必ず `tests[]` を含める** — フィルターが正しく機能することを証明し、リグレッションを防止します
-2. **短絡処理には `matchOutput` を使用する** — 1行で十分に内容を伝えられる場合は、ブロック全体を置き換えます
-3. **`strip` より `keep` を優先する** — 「常に削除する」ルールよりも、明示的な「常に保持する」ルールのほうが安全です
-4. **3段階すべての強度レベルでテストする** — `minimal` は何も変更せず、`aggressive` でもエラーは保持されるようにします
-5. **`unless` フィールドを使用する** — 「Xが存在する場合はトリガーしない」という条件で短絡処理を保護します
+1. **`tests[]`常に含める**—フィルターが機能し、回帰を防ぐことが証明されます
+2. **短絡には`matchOutput`使用してください**—単一行でストーリーがわかる場合は、ブロック全体を置き換えます
+3. **`strip`よりも`keep`好む**—明示的な「常に保持」ルールは「常に削除」よりも安全です
+4. **3 つの強度レベルすべてでテストします**— `minimal`回線バジェットを拡大するだけなので、削除が多すぎるフィルターも同様に表示されます。 `aggressive`エラーを保持する必要があります
+5. **`unless`フィールドを使用する**—ガードは「X が存在する場合はトリガーしない」でショートします。
 
 ---
 
-## 生の出力の復元と検証ゲート
+## Raw 出力の回復とゲートの検証
 
-RTK が出力を積極的に圧縮する場合でも、デバッグ、監査、または再実行のために**元のテキストを復元**できます。
+RTK出力を積極的に圧縮すると、次のことが可能になります。**元のテキストを復元する**デバッグ、監査、または再生用。
 
-### 生の出力の復元の仕組み
+### Raw 出力リカバリの仕組み
 
 ```
-元の出力（10Kトークン）
+Original output (10K tokens)
         │
         ▼
-RTKによる圧縮（rawOutput.enabled=true）
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ 圧縮済み出力（2Kトークン）  ──▶ LLMへ
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ 元の出力（10Kトークン）     ──▶ DBに保存
-                                                  （request_idで関連付け）
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### 生の出力の保存を有効にする
+### Raw 出力ストレージの有効化
 
-**リクエスト単位**（combo設定内）:
+**リクエストごと**(コンボ構成内):
 
 ```json
 {
@@ -676,43 +684,42 @@ RTKによる圧縮（rawOutput.enabled=true）
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 上限1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**デフォルト**: `rawOutput.enabled: false`（ストレージを節約）。
+**デフォルト**: `rawOutput.enabled: false` (ストレージを節約)。
 
 ### ストレージコスト
 
-| リクエスト単位          | 上限1MB     | 上限10MB     |
-| ----------------------- | ----------- | ------------ |
-| 圧縮済み出力の平均      | ~5KB        | ~5KB         |
-| 保存される生の出力      | ~50-500KB   | ~500KB-5MB   |
-| 1日1000リクエストの場合 | 50-500MB/日 | 500MB-5GB/日 |
+| リクエストごと       | 1MBの上限    | 10MBの上限    |
+| -------------------- | ------------ | ------------- |
+| 平均圧縮出力         | ~ 5KB        | ~ 5KB         |
+| 生の出力が保存される | ~ 50-500KB   | ~ 500KB～5MB  |
+| requests/day付き     | 50-500MB/day | 500MB-5GB/day |
 
-> **推奨事項**: 生の出力は常時有効にせず、**デバッグセッション**または**サンプリング監査**の場合にのみ有効にしてください。
+> **おすすめ**: 生の出力のみを有効にします**デバッグセッション**または**サンプリングされた監査**、常時オンではありません。
 
-### 元の出力を復元する
+### オリジナルを回復する
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // 圧縮統計から取得したpointerId
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` は、圧縮後に `CompressionStats.rtkRawOutputPointers[]` で返されます。
-関数シグネチャについては、`open-sse/services/compression/engines/rtk/rawOutput.ts:102` を参照してください。
+`pointerId`は圧縮後に`CompressionStats.rtkRawOutputPointers[]`で返されます。関数のシグネチャについては、 `open-sse/services/compression/engines/rtk/rawOutput.ts:102`を参照してください。
 
 ### 検証ゲート
 
-**RTKフィルター検証**（`open-sse/services/compression/engines/rtk/verify.ts`）は、すべてのフィルターを各フィルターの `tests[]` に照らして検証し、3つすべての強度レベルで動作が正しいことを確認します。
+の**RTKフィルターの検証**(`open-sse/services/compression/engines/rtk/verify.ts`) は、すべてのフィルターを`tests[]`に対して検証し、3 つの強度レベルすべてで動作が正しいことを確認します。
 
-検証を実行するには、**`runRtkFilterTests()` を呼び出します**:
+**`runRtkFilterTests()`電話する**検証を実行するには:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -732,26 +739,26 @@ if (!result.passed) {
 }
 ```
 
-**検証内容**:
+**検証する内容**:
 
-1. すべてのフィルターが読み込まれ、スキーマ検証に合格する
-2. `tests[]` のすべてのエントリが期待される出力を生成する
-3. `minimal` 強度では何も変更しない（元の内容を保持し、構造フィルターのみを適用する）
-4. `aggressive` 強度でも、エラー、テスト失敗、およびスタックトレースが保持される
-5. 圧縮済み出力が元の入力より大きくならない
+1. すべてのフィルターがロードされ、スキーマ検証に合格します。
+2. すべての`tests[]`エントリは期待される出力を生成します
+3. `minimal`強度はライン バジェット (x1.5) を広げますが、それでもすべてのフィルター ステージを適用します
+4. `aggressive`強度はエラー、テスト失敗、スタック トレースを保存します
+5. 圧縮された出力が元の入力より大きくなることはありません
 
-- ソース: `open-sse/services/compression/engines/rtk/`（63ファイル、~70KB）
+- 出典: `open-sse/services/compression/engines/rtk/` (エンジンモジュールと`filters/`)
 
-- **フィルターの変更をマージする前** — 必ずテストが合格することを確認する
-- **RTKエンジンをアップグレードした後** — スキーマが変更されている可能性がある
-- **監視の一環として定期的に** — テストフィクスチャのドリフトを防止する
-- **新しいツール／コマンドファミリーを追加するとき** — 新しいフィルターが機能することを証明する
+- **フィルター変更をマージする前に**—常にテストに合格することを保証します
+- **RTKエンジンをアップグレードした後**—スキーマが変更された可能性があります
+- **定期的にモニタリング中**—テスト フィクスチャのドリフトを防止します
+- **新しいtool/commandファミリを追加する場合**—新しいフィルターが機能することを証明します
 
 ---
 
 ## 関連項目
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — 圧縮パイプラインの全体概要
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — エンジンレジストリと組み込みエンジン
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — カスタムエンジン、言語パック、スタック型パイプライン
-- ソース: `open-sse/services/compression/engines/rtk/`（63ファイル、約70KB）
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) —完全な圧縮パイプラインの概要
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) —エンジン レジストリと組み込みエンジン
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) —カスタム エンジン、言語パック、スタック パイプライン
+- 出典: `open-sse/services/compression/engines/rtk/` (エンジンモジュールと`filters/`)

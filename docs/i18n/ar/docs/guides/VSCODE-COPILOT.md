@@ -12,13 +12,13 @@
 | **تثبيت (فتح VSX)** | يتطلب [فتح VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — موفر نموذج لغة متوافقًا ودردشة APIs   |
 | **المصدر/ قضايا**   | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)               |
 | **يتطلب**           | رمز VS 1.104 + (1.122 + لاستخدامه بدون تسجيل دخول GitHub أو خطة Copilot )                                        |
-| **الإصدار الحالي**  | OmniCopilot v1.5.3 في كلا المتجرين (تم إصداره بتاريخ 29/11/2026)                                                 |
+| **الإصدار الحالي**  | OmniCopilot v1.5.5 في كلا المتجرين (تم إصداره بتاريخ 13/12/2026)                                                 |
 
 تخزين لقطة على** 2026-12-02 (13:25 UTC)** ، الإصدار الحالي:** 54,469 عملية تثبيت للسوق** و** 23,856 تنزيلات VSX مفتوحة** . هذه مقاييس مختلفة للمتجر، وليست عددًا مشتركًا للمستخدمين. المصادر: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) و [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 لا يؤدي توفر VSX المفتوح في حد ذاته إلى إنشاء التوافق مع كل محرر يستخدم هذا السجل. تحقق من دعم دردشة المحرر ونموذج اللغة API.
 
-> **ليست هناك حاجة إلى اشتراك Copilot لدردشة BYOK في كود VS 1.122 +.** يدعم Microsoft الدردشة والأدوات و MCP بدون تسجيل الدخول إلى GitHub عند تكوين الموفر. في VS Code 1.104–1.121، لا يزال الامتداد يعمل، لكن VS Code يتطلب خطة Copilot مسجلة الدخول. تظل الاقتراحات المضمنة والميزات المستندة إلى التضمينات خارج الموفر API ولا تزال تتطلب Copilot؛ يمكن لمسؤولي Copilot Business/Enterprise تعطيل موفري نماذج الطرف الثالث حسب السياسة؛ تُظهر الشوكة النماذج فقط إذا كانت تنفذ موفر الدردشة API. لا يزال من الممكن أن يؤدي استخدام موفر الخدمة الأولية إلى فرض رسوم. راجع [ملاحظات الإصدار VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) [ودليل نموذج اللغة](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **ليست هناك حاجة إلى اشتراك Copilot لدردشة BYOK في كود VS 1.122 +.** يدعم Microsoft الدردشة والأدوات و MCP بدون تسجيل الدخول إلى GitHub عند تكوين الموفر. في VS Code 1.104–1.121، لا يزال الامتداد يعمل، لكن VS Code يتطلب خطة Copilot مسجلة الدخول. تظل الاقتراحات المضمّنة والميزات المستندة إلى التضمينات خارج الموفر API ولا تزال تتطلب Copilot؛ يمكن لمسؤولي Copilot Business/Enterprise تعطيل موفري نماذج الطرف الثالث حسب السياسة؛ تُظهر الشوكة النماذج فقط إذا كانت تنفذ موفر الدردشة API. لا يزال من الممكن أن يؤدي استخدام موفر الخدمة الأولية إلى فرض رسوم. راجع [ملاحظات الإصدار VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) [ودليل نموذج اللغة](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 

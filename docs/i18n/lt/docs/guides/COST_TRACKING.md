@@ -207,40 +207,41 @@ Visa tai reikalauja valdymo autentifikavimo (loopback/JWT, per `requireManagemen
 
 ## CLI
 
-„OmniRoute“ CLI suteikia prieigą prie išlaidų, naudojimo ir kainodaros komandų (užregistruotų
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI atskleidžia sąnaudų, naudojimo ir kainodaros komandas (užregistruotas [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Išlaidų ataskaita, agreguota iš `/api/usage/analytics`.
+Iš `/api/usage/analytics` surinkta išlaidų ataskaita.
 
 ```bash
-omniroute cost                          # paskutinės 30 d., sugrupuota pagal teikėją
-omniroute cost --period 7d              # paskutinės 7 dienos
-omniroute cost --group-by model         # grupuoti pagal provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Stulpeliai: grupė, užklausos, įvesties / išvesties žetonai, išlaidos (USD) ir bendros sumos procentinė dalis. Pabaigoje
-išspausdinama bendros sumos eilutė (ji nerodoma naudojant `--quiet` arba `--output json`).
+Stulpeliai: grupė, užklausos, žetonai in/out, kaina (USD) ir % nuo visos. Pabaigoje atspausdinama didžioji sumos eilutė (sustabdoma `--quiet` arba `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # kiekvieno teikėjo išlaidų suvestinė
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Biudžetai
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Įrenginyje, kuriame prisijungiate prie Antigravity CLI paleiskite `omniroute usage agy`. Jis persiunčia [savosios kvotos ataskaitą](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) iš `agy usage`. Tiek `--json`, tiek `--output json` grąžina savąjį JSON atsaką. Ataskaita priklauso paskyrai, prie kurios prisijungta prie to vietinio CLI. Norėdami sužinoti įsigytus kredito likučius, atidarykite savąjį [`/credits` skydelį](https://antigravity.google/docs/cli/commands/credits/). Kredito naudojimas yra pasirenkamas. Įgalinkite [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI nustatymuose, kad būtų galima išleisti kreditus, kai baigsis plano kvota.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` nuskaito `GET /api/pricing/defaults`. Norėdami keisti atskirų modelių
-> kainas, naudokite valdymo skydelio puslapį **Kainodara** arba `PATCH /api/pricing`.
+> `pricing defaults show` skaito `GET /api/pricing/defaults`. Jei norite redaguoti atskirų modelių kainas, naudokite** Kainodara** prietaisų skydelio puslapis arba `PATCH /api/pricing`.
 
 ---
 

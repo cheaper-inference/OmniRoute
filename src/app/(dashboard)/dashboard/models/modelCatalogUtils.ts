@@ -1,4 +1,5 @@
 import { isFreeModel } from "@/shared/utils/freeModels";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
 import type { CatalogTestResult } from "./catalogTestStorage";
 import { getModelTestKey } from "./catalogTestStorage";
 
@@ -168,7 +169,7 @@ export function isModelFree(model: CatalogModelRow): boolean {
   }
 }
 
-function searchableText(model: CatalogModelRow): string {
+function searchableFields(model: CatalogModelRow): string[] {
   return [
     model.provider,
     model.providerId,
@@ -183,10 +184,7 @@ function searchableText(model: CatalogModelRow): string {
     ...(model.input_modalities ?? []),
     ...(model.output_modalities ?? []),
     ...(model.supported_endpoints ?? []),
-  ]
-    .filter(isString)
-    .join(" ")
-    .toLocaleLowerCase();
+  ].filter(isString);
 }
 
 /** Optional select filters are inactive while unset or set to "all". */
@@ -248,7 +246,7 @@ export function filterCatalogModels(
   filters: CatalogFilters,
   options: CatalogFilterOptions = {}
 ): CatalogModelRow[] {
-  const query = filters.query.trim().toLocaleLowerCase();
+  const matchesQuery = createModelSearch(filters.query);
   const { providerHealthMap = {}, testResults = {} } = options;
 
   return models.filter((model) => {
@@ -262,7 +260,7 @@ export function filterCatalogModels(
     if (!matchesVisibility(model, filters.visibility)) return false;
     if (!matchesProviderHealth(model, filters.providerHealth, providerHealthMap)) return false;
     if (!matchesModelTestResult(model, filters.testResult, testResults)) return false;
-    return query === "" || searchableText(model).includes(query);
+    return matchesQuery(searchableFields(model));
   });
 }
 

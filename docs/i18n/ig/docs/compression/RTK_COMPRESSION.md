@@ -414,61 +414,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Ọkwa Ike (v3.8.16+)
+## Ọkwa ike (v3.8.16 +)
 
-RTK na-akwado **ọkwa ike 3** nke na-ehaziri n'etiti **ike mkpakọ** na **nchekwa**. A na-edebe ọkwa ahụ site na `config.intensity` na nhazi engine.
+RTK na-akwado** 3 ọkwa ike** ahia ahụ n'etiti** mkpakọ ike ike** na** nchekwa** . A na-edozi ọkwa ahụ site na `config.intensity` na nhazi engine.
 
-### Ọkwa 3 ahụ
+### Ọkwa 3
 
-| Ọkwa                 | Ókè mbelata        | Nchekwa token | Ihe egwu         | Kacha dabara maka                    |
-| -------------------- | ------------------ | ------------- | ---------------- | ------------------------------------ |
-| `minimal`            | ahịrị 24 kwa nkebi | ~20-40%       | Dị ala nke ukwuu | Production nwere context dị oke mkpa |
-| `standard` (ndabara) | ahịrị 24 kwa nkebi | ~50-70%       | Ala              | Oge ede koodu kwa ụbọchị             |
-| `aggressive`         | ahịrị 16 kwa nkebi | ~70-90%       | Etiti            | Oge ogologo, nchekwa kacha elu       |
+| Ọkwa                 | Usoro mmefu ego (`maxLinesPerResult` x) | Isi/ọdụ echekwara | Nchekwa Token | Ihe ize ndụ | Kachasị mma maka                |
+| -------------------- | --------------------------------------- | ----------------- | ------------- | ----------- | ------------------------------- |
+| `minimal`            | x1.5 (ahịrị 180 na ndabara 120)         | 24 / 24           | ~20-40%       | Dị nnọọ ala | Mmepụta nwere ọnọdụ dị oke egwu |
+| `standard` (ndabere) | x1 (ahịrị 120)                          | 24 / 24           | ~50-70%       | Dị ala      | Oge ntinye koodu kwa ụbọchị     |
+| `aggressive`         | x0.5 (ahịrị 60)                         | 16 / 16           | ~70-90%       | Ọkara       | Ogologo oge, oke ego            |
 
-### Ebe Mbelata Na-eme
+Ike naanị na-agbadata**line/char ego** . Ọ bụghị ngbanwe nchekwa: ọkwa nzacha ọ bụla na-agba n'ọkwa ọ bụla, yabụ `minimal` ka na-adaba ahịrị ahịrị `dropPatterns` nke nzacha ma ka na-etinye `includePatterns` ya.
 
-Ókè mbelata ahụ na-emetụta `lineFilter.ts`:
+### Ebe mgbapu na-eme
+
+A na-agbakọ mmefu ego na `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), gbakọọ na `maxLinesPerResult` / `maxCharsPerResult` na saịtị oku (`index.ts:369-374`), na `smartTruncate()` (`engines/rtk/smartTruncate.ts`) kwadoro ya:
 
 ```ts
-// Sitere na open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-A na-edebe **mmalite** na **ngwụcha** nke nkebi ọ bụla; a na-ewepụ ọdịnaya nke etiti mgbe mbelata malitere.
+Abụọ ndị** isi** na** ọdụ** A na-echekwa akụkụ nke ọ bụla; A na-edobe ọdịnaya etiti mgbe mkpọpu na-abata. A na-edobe oke ahịrị na ahịrị dabara `preserve.*Patterns` nzacha n'èzí mpekere ndị ahụ, a na-agụkwa akara `[rtk:truncated N lines]` mgbe chara gafere, ya mere ọnụọgụgụ dị na ederede na-adakọkarị ihe na-efu.
 
-### Ihe Na-anọ vs. Ihe A Na-ewepụ
+### Gịnị na-anọ vs. Gịnị ga-ebipụ
 
-| Ọdịnaya                     | minimal      | standard     | aggressive   |
-| --------------------------- | ------------ | ------------ | ------------ |
-| Njehie / stack traces       | ✅ echekwara | ✅ echekwara | ✅ echekwara |
-| Ule dara ada                | ✅ echekwara | ✅ echekwara | ✅ echekwara |
-| Njehie build                | ✅ echekwara | ✅ echekwara | ✅ echekwara |
-| Ule gafere (nkọwa zuru ezu) | ✅ echekwara | 🟡 akpakọrọ  | 🟡 akpakọrọ  |
-| Mmepụta ọdịnala (ndekọ ozi) | 🟡 akpakọrọ  | 🟡 akpakọrọ  | ❌ ewepụrụ   |
-| Ogwe ọganihu                | 🟡 akpakọrọ  | ❌ ewepụrụ   | ❌ ewepụrụ   |
-| Banner / nka ASCII          | 🟡 akpakọrọ  | ❌ ewepụrụ   | ❌ ewepụrụ   |
+| Ọdịnaya                        | kacha nta      | ọkọlọtọ        | ike ike        |
+| ------------------------------ | -------------- | -------------- | -------------- |
+| Njehie/nchịkọta akara          | ✅ echekwabara | ✅ echekwabara | ✅ echekwabara |
+| Nwale ọdịda                    | ✅ echekwabara | ✅ echekwabara | ✅ echekwabara |
+| Wulite mperi                   | ✅ echekwabara | ✅ echekwabara | ✅ echekwabara |
+| Ngafe ule (okwu ọnụ)           | ✅ echekwabara | 🟡 daa         | 🟡 daa         |
+| Mbupute na-emekarị (ndekọ ozi) | 🟡 daa         | 🟡 daa         | ❌ daa         |
+| Ogwe ọganihu                   | 🟡 daa         | ❌ daa         | ❌ daa         |
+| Ọkọlọtọ / ASCII                | 🟡 daa         | ❌ daa         | ❌ daa         |
 
-### Ịhọrọ Ike Kwesịrị Ekwesị
+### Na-ekwe nkwa nke usoro ahịrị
+
+- **Ahịrị nsonaazụ na-adị ndụ.** Ahịrị ọpụpụ ọnọdụ (`exit code 0` / `exit code 1`), akara ọkwa ọkwa dị elu dị ka ihe odide ndị a na-ebipụta na nlele na-agafe agafe, yana akara `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` nke pipeline na `dropPatterns`, nke `includePatterns` na-edebe mgbe niile, ọ dịghịkwa mgbe ọ daa (`severityVocabulary.ts:isOutcomeLine`, nke a na-akpọ site na `lineFilter.ts`). Ahịrị nyocha ọ bụla nke Verbose (ahịrị ule ọ bụla na-agwụ na `ok`, ma ọ bụ akara `PASS` na-akpọ faịlụ ule) ka nwere ike ịdaba: nke ahụ bụ ihe jest/cargo gụnyere ndepụta bụ maka.
+- **Ihe nzacha nwere ike ihichapụ ahịrị naanị mgbe akwadoro iwu ya.** Nhọrọ nzacha na-adaghachikwa na `match.patterns` nke nzacha nke ya, na otu ọdịnaya kụrụ bụ ntụkwasị obi `0.25`. Usoro nhichapụ ahịrị (`includePatterns` / `dropPatterns` / `collapsePatterns`) chọrọ ntụkwasị obi onye nchọpụta `>= 0.5` ma ọ bụ usoro `commands` nke nzacha nke dabara n'iwu achọpụtara (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Na ihe akaebe na-esighị ike, nzacha ka na-enye ụkpụrụ preserve/priority ya, ọ nweghị ike ihichapụ ihe ọ bụla.
+- **A na-ewepụ nsonaazụ ọtụtụ faịlụ n'otu faịlụ.** A na-ekewa nsonaazụ ngwá ọrụ na-ejikọta ọtụtụ faịlụ (`--- path ---`, `=== path ===`, `<file path=...>`) n'ime akụkụ na nke ọ bụla na-edobe nkụnye eji isi mee ya gbakwunyere iberi nke ọdịnaya nke ya, nke ọ bụla nwere ọnụ ọgụgụ nke ya (`smartTruncate.ts:splitFileSegments`). Ihe na-erughị nkụnye eji isi mee abụọ pụtara enweghị nkewa, yabụ agụ otu faịlụ anaghị agbanwe agbanwe.
+- **Agaghị agụ akwụkwọ na-abụghị shei na otu ihe nchọta ọdịnaya.** Maka ngwaọrụ ụdị `read`/`glob`/`grep`, nhazi ọkwa chọrọ usoro ọdịnaya abụọ agbakwunyere tupu okpu line/char jeneriki etinyere (`index.ts:isDocumentLikeRead`).
+
+### Ịhọrọ ezigbo ike
 
 ```
-                  Ịla n'iyi context ọ bụ ọdachi?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     EE          MBA        AMAGHI
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Kedu oke mkpa   Nwaa `standard` mbụ
-      │      throughput?     (rụrụ ọrụ n'ihe 80%
-      │           │          nke ọnọdụ)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     ALA       ELU
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -476,9 +486,9 @@ A na-edebe **mmalite** na **ngwụcha** nke nkebi ọ bụla; a na-ewepụ ọd�
       └──────┴─────────┘
 ```
 
-### Ịhazi Ike
+### Na-ahazi ike
 
-**Kwa combo** (na nhazi combo):
+**Kwa-ngwakọta** (na nhazi nhazi):
 
 ```json
 {
@@ -491,11 +501,9 @@ A na-edebe **mmalite** na **ngwụcha** nke nkebi ọ bụla; a na-ewepụ ọd�
 }
 ```
 
-**Site na koodu**:
+**Mmemme** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) bụ
-`CompressionEngine` nke na-enweghị usoro `updateConfig`. Kama nke ahụ, melite
-nhazi engine site na enyemaka registry:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) bụ `CompressionEngine` na enweghị usoro `updateConfig`. Melite nhazi engine site na onye enyemaka ndekọ kama:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,9 +511,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Ịkwenye Mmetụta ahụ
+### Ịkwado Mmetụta
 
-Jiri **Verify Gate** (lee n'okpuru) hụ ma jide n'aka na ihe nzacha gị nwekwara nchekwa n'ọkwa ike ị họọrọ:
+Jiri ya** Nyochaa ọnụ ụzọ ámá** (lee n'okpuru) iji gosi na nzacha gị adịghị mma na ike ị họọrọ:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -518,63 +526,63 @@ if (!result.passed) {
 
 ---
 
-## Mmepe Nzacha Ahaziri Ahazi (v3.8.16+)
+## Mmepe nzacha omenala (v3.8.16 +)
 
-Ndekọ `engines/rtk/filters/` nwere **faịlụ JSON nzacha arụnyere n'ime ya karịrị 49**. Ị nwere ike ịgbakwunye nke gị iji mpịakọta mmepụta sitere na ngwa ọrụ ahaziri ahazi ndị ndabara anaghị akwado.
+Ndekọ `engines/rtk/filters/` nwere** 49 + arụnyere n'ime faịlụ JSON** . Ị nwere ike ịgbakwunye nke gị ka mpịakọta mmepụta sitere na ngwaọrụ omenala na-adịghị ekpuchi ya.
 
-### Schema Nzacha (Zod)
+### Atụmatụ nzacha (Zod)
 
 ```ts
 {
-  "id": "string",                      // A chọrọ ya. Ihe njirimara nzacha (kebab-case, dịka, "python-traceback")
-  "label": "string",                   // A chọrọ ya. Aha nzacha mmadụ nwere ike ịgụ
-  "description": "string",             // Nhọrọ (ndabara: ""). Nkọwa dị mkpirikpi banyere ihe nzacha ahụ na-eme
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Nhọrọ (0-100, ndabara: 50). Usoro mmezu (nke dị elu = nke mbụ)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Aha iwu ndị a ga-adakọ (dịka, "python", "pytest")
-    "patterns": ["string"],            // Ụkpụrụ regex ndị a ga-eji dakọtara mmepụta
-    "outputTypes": ["string"]          // Klas mmepụta achọpụtara (dịka, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Nhọrọ (ndabara: false). Wepụ koodu agba ANSI
-    "replace": [                       // Iwu ịchọta-na-dochie (ndabara: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Kwụsị ozugbo mgbe ụkpụrụ dakọrọ (ndabara: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Mafere ma ọ bụrụ na ụkpụrụ a dakọrọ
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Ahịrị ndị a ga-edobe (ụkpụrụ regex, ndabara: [])
-    "dropPatterns": ["string"],        // Ahịrị ndị a ga-ewepụ (ụkpụrụ regex, ndabara: [])
-    "collapsePatterns": ["string"],    // Ahịrị ndị a ga-achịkọta ka ọ bụrụ naanị otu ngosipụta (ndabara: [])
-    "deduplicate": boolean,            // Nhọrọ (ndabara: false). Wepụ ahịrị ndị megharịrị emegharị
-    "truncateLineAt": number,          // Nhọrọ (ndabara: 0). Bepụ ahịrị ruo n'ọnụọgụ mkpụrụedemede kachasị
-    "maxLines": number,                // Nhọrọ (ndabara: 0). Oke siri ike maka ngụkọta ahịrị
-    "headLines": number,               // Nhọrọ (ndabara: 20). Debe ahịrị N mbụ nke mmepụta dakọrọ
-    "tailLines": number,               // Nhọrọ (ndabara: 20). Debe ahịrị N ikpeazụ nke mmepụta dakọrọ
-    "onEmpty": "string",               // Nhọrọ (ndabara: ""). Ozi ndabere ma ọ bụrụ na enyochara ahịrị niile
-    "filterStderr": boolean            // Nhọrọ (ndabara: false). Nyochakwa mmepụta stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Ụkpụrụ ndị a ga-edoberịrị mgbe niile (ndabara: [])
-    "summaryPatterns": ["string"]      // Ụkpụrụ maka ahịrị nchịkọta ikpeazụ (ndabara: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Nnwale inline maka nkwenye (ndabara: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // A chọrọ ya. Aha nnwale
-      "input": "sample output",        // A chọrọ ya. Ederede ntinye nlele
-      "expected": "expected output",   // A chọrọ ya. Mmepụta mpịakọ a tụrụ anya ya
-      "command": "optional command"    // Nhọrọ. Ọnọdụ iwu
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Ọmụmaatụ: Nzacha Python Traceback
+### Ọmụmaatụ: Python Traceback Filter
 
 ```json
 {
@@ -617,34 +625,34 @@ Ndekọ `engines/rtk/filters/` nwere **faịlụ JSON nzacha arụnyere n'ime ya
 }
 ```
 
-### Ịkwanye Nzacha Ahaziri Ahazi
+### Na-ebunye nzacha omenala
 
-Debe faịlụ ahụ n'ebe sistemụ na-amata:
+Debe faịlụ ahụ na ebe amaara ama:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Ọkwa onye ọrụ
-<project>/.rtk/filters/my-filter.json      # Ọkwa ọrụ ngo
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-A na-ebunye nzacha na-akpaghị aka mgbe sistemụ malitere site na `loadRtkFilters()` dị na `open-sse/services/compression/engines/rtk/filterLoader.ts`. Onye na-ebunye ya na-achọpụta nzacha site na:
+A na-ebunye ihe nzacha na-akpaghị aka na mmalite site na `loadRtkFilters()` na `open-sse/services/compression/engines/rtk/filterLoader.ts`. Loder ahụ na-achọpụta ihe nzacha si:
 
-- Katalọgụ arụnyere n'ime ya: `open-sse/services/compression/engines/rtk/filters/`
-- Ndekọ onye ọrụ: `~/.omniroute/rtk/filters/`
-- Ndekọ ọrụ ngo: `<project>/.rtk/filters/`
+- Katalọgụ arụnyere: `open-sse/services/compression/engines/rtk/filters/`
+- Akwụkwọ ndekọ aha: `~/.omniroute/rtk/filters/`
+- Akwụkwọ ndekọ aha: `<project>/.rtk/filters/`
 
-Iji koodu buru nzacha:
+Iji buo ihe nzacha na mmemme:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Nhọrọ: customFiltersEnabled (buru nzacha onye ọrụ/ọrụ ngo, agbanyere na ndabara),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Nkwado Izi Ezi
+### Nkwado
 
-A na-enyocha nzacha megide schema Zod mgbe a na-ebunye ha. Nzacha nwere nhazi na-adịghị mma agaghị ebunye, ọ ga-edekwa njehie:
+A kwadoro nzacha megide atụmatụ Zod dị n'ibu. Ihe nzacha nwere usoro adịghị mma agaghị ebu ma tinye mperi:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -652,39 +660,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Iji nyochaa nzacha niile arụnyere, kpọọ `runRtkFilterTests()` nke e si na `open-sse/services/compression/engines/rtk/verify.ts` ebupụ.
+Iji kwado nzacha niile arụnyere, kpọọ `runRtkFilterTests()` nke ebupụ na `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Omume Kachasị Mma
+### Omume kacha mma
 
-1. **Na-etinye `tests[]` mgbe niile** — ha na-egosi na nzacha gị na-arụ ọrụ ma na-egbochi nlọghachi nke mmejọ
-2. **Jiri `matchOutput` maka nkwụsị ngwa ngwa** — ọ bụrụ na otu ahịrị na-akọwa ihe niile, jiri ya dochie ngọngọ ahụ dum
-3. **Ka `keep` ka mma karịa `strip`** — iwu doro anya nke “chekwaa mgbe niile” dị nchebe karịa nke “wepụ mgbe niile”
-4. **Nwalee n'ọkwa ike atọ niile** — `minimal` ekwesịghị ime mgbanwe ọ bụla, ebe `aggressive` ka kwesịrị ichekwa njehie
-5. **Jiri mpaghara `unless`** — jiri “akpalitela ma ọ bụrụ na X dị” chekwaa nkwụsị ngwa ngwa
+1. **Na-agụnye `tests[]` mgbe niile** — ha na-egosi na nzacha gị na-arụ ọrụ ma gbochie nlọghachi azụ
+2. **Jiri `matchOutput` maka mkpirisi okirikiri** — ọ bụrụ na otu ahịrị na-akọ akụkọ ahụ, dochie ngọngọ dum
+3. **Họrọ `keep` karịa `strip`** — doro anya "na-echekwa mgbe niile" iwu dị nchebe karịa "wepụ mgbe niile"
+4. **Nwalee na ọkwa ike 3 niile** — `minimal` na-agbasawanye mmefu ego ahịrị, yabụ nzacha na-ehichapụ nke ukwuu ka a na-ahụkwa ebe ahụ; `aggressive` ka kwesịrị ichekwa mperi
+5. **Jiri ubi `unless`** — nche mkpirisi mkpirisi na "emela ka ọ bụrụ na X dị"
 
 ---
 
-## Iweghachite Mmepụta Izizi & Ọnụ Ụzọ Nkwenye
+## Iweghachite Raw & Verify Gate
 
-Mgbe RTK na-akpakọ mmepụta nke ukwuu, ị nwere ike **iweghachite ederede izizi** maka idozi nsogbu, nyocha, ma ọ bụ ịkpọgharị ya.
+Mgbe RTK na-akpakọpụta mmepụta ike, ị nwere ike** weghachite ederede izizi** maka ndezigharị, nyocha ma ọ bụ megharịa.
 
-### Otu Iweghachite Mmepụta Izizi Si Arụ Ọrụ
+### Olee otú Raw mmepụta mgbake na-arụ ọrụ
 
 ```
-Mmepụta izizi (token 10K)
+Original output (10K tokens)
         │
         ▼
-RTK na-akpakọ (na rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Mmepụta akpakọtara (token 2K)  ──▶ gaa na LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Mmepụta izizi (token 10K)      ──▶ echekwara na DB
-                                                  (request_id jikọtara ya)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Ime Ka Nchekwa Mmepụta Izizi Rụọ Ọrụ
+### Na-eme Nchekwa Mmepụta Raw
 
-**Maka arịrịọ ọ bụla** (na nhazi combo):
+**Arịrịọ kwa** (na nhazi nhazi):
 
 ```json
 {
@@ -693,41 +701,40 @@ RTK na-akpakọ (na rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Oke 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Ndịabara**: `rawOutput.enabled: false` (na-echekwa ohere nchekwa).
+**Ọdabara** : `rawOutput.enabled: false` (na-echekwa nchekwa).
 
-### Ọnụ Ahịa Nchekwa
+### Ọnụ ego nchekwa
 
-| Maka arịrịọ ọ bụla             | Oke 1MB         | Oke 10MB         |
-| ------------------------------ | --------------- | ---------------- |
-| Nkezi mmepụta akpakọtara       | ~5KB            | ~5KB             |
-| Mmepụta izizi echekwara        | ~50-500KB       | ~500KB-5MB       |
-| Site na arịrịọ 1000 kwa ụbọchị | 50-500MB/ụbọchị | 500MB-5GB/ụbọchị |
+| Arịrịọ kwa             | 1MB okpu     | 10MB okpu     |
+| ---------------------- | ------------ | ------------- |
+| Nkezi mmepụta abịakọrọ | ~ 5kB        | ~ 5kB         |
+| echekwara mmepụta raw  | ~ 50-500KB   | ~ 500KB-5MB   |
+| Na 1000 requests/day   | 50-500MB/day | 500MB-5GB/day |
 
-> **Nkwado**: Mee ka mmepụta izizi rụọ ọrụ naanị maka **oge idozi nsogbu** ma ọ bụ **nyocha e họpụtara ụfọdụ nlele maka ya**, ọ bụghị mgbe niile.
+> **Nkwanye** : Naanị mee ka nrụpụta raw maka** sessions debugging** ma ọ bụ** nlele nyocha** , ọ bụghị mgbe niile-na.
 
-### Iweghachite Nke Izizi
+### Na-agbake mbụ
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId sitere na ọnụ ọgụgụ mkpakọ
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-A na-eweghachi `pointerId` na `CompressionStats.rtkRawOutputPointers[]` mgbe mkpakọ gasịrị.
-Lee `open-sse/services/compression/engines/rtk/rawOutput.ts:102` maka mbinye aka ọrụ ahụ.
+A na-eweghachi `pointerId` na `CompressionStats.rtkRawOutputPointers[]` mgbe mkpakọ gasịrị. Hụ `open-sse/services/compression/engines/rtk/rawOutput.ts:102` maka mbinye aka ọrụ.
 
-### Ọnụ Ụzọ Nkwenye
+### The Verify Gate
 
-**Nkwenye Nzacha RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) na-enyocha nzacha niile site na `tests[]` ha ma hụ na omume ha ziri ezi n'ọkwa ike 3 niile.
+Nke**RTK nkwenye nzacha** (`open-sse/services/compression/engines/rtk/verify.ts`) na-akwado ihe nzacha niile megide `tests[]` ha wee hụ na omume ziri ezi na ọkwa 3 niile siri ike.
 
 **Kpọọ `runRtkFilterTests()`** iji mee nkwenye:
 
@@ -749,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**Ihe ọ na-enyocha**:
+**Ihe ọ na-akwado** :
 
-1. Nzacha ọ bụla na-eburu nke ọma ma gafee nkwenye schema
-2. Ndenye ọ bụla dị na `tests[]` na-emepụta mmepụta a tụrụ anya ya
-3. Ọkwa ike `minimal` anaghị eme mgbanwe ọ bụla (ọ na-edobe nke izizi, ma na-etinye naanị nzacha nhazi)
-4. Ọkwa ike `aggressive` na-edobe njehie, ọdịda ule, na stack traces
-5. Mmepụta akpakọtara anaghị ebu ibu karịa ntinye izizi
+1. Ihe nzacha ọ bụla na-ebu ma na-agafe nkwado schema
+2. Ntinye `tests[]` ọ bụla na-arụpụta ihe a tụrụ anya ya
+3. ike `minimal` na-abawanye mmefu ego ahịrị (x1.5) mana ọ ka na-emetụta ọkwa nzacha ọ bụla
+4. ike `aggressive` na-echekwa mperi, nwale ọdịda, yana nchịkọta akara
+5. Mwepụta abịakọrọ adịchaghị ibu karịa ntinye mbụ
 
-- Isi mmalite: `open-sse/services/compression/engines/rtk/` (faịlụ 63, ~70KB)
+- Isi mmalite: `open-sse/services/compression/engines/rtk/` (modul engine tinyere `filters/`)
 
-- **Tupu ijikọta mgbanwe nzacha** — hụ mgbe niile na ule niile gafere
-- **Mgbe emelitechara injin RTK** — schema nwere ike ịgbanweela
-- **Kwa oge n'ime nlekota** — na-echebe megide mgbanwe na-atụghị anya ya na test fixtures
-- **Mgbe ị na-agbakwunye ezinụlọ ngwa ọrụ/iwu ọhụrụ** — na-egosi na nzacha ọhụrụ ahụ na-arụ ọrụ
+- **Tupu ijikọ mgbanwe nzacha** — mgbe niile hụ na ule gafere
+- **Mgbe emelitere engine RTK** — schema nwere ike gbanwee
+- **Mgbe ụfọdụ na nlekota oru** — na-echebe megide ịfefe na ngwa ule
+- **Mgbe ị na-agbakwunye ezinụlọ tool/command ọhụrụ** — na-egosi na nzacha ọhụrụ na-arụ ọrụ
 
 ---
 
 ## Hụkwa
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Nchịkọta zuru ezu nke usoro mkpakọ
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Ndebanye igwe na igwe ndị e wuru n'ime ya
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Igwe ahaziri iche, ngwugwu asụsụ, na usoro ndị a chịkọtara n'elu ibe ha
-- Isi mmalite: `open-sse/services/compression/engines/rtk/` (faịlụ 63, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — nyochaa pipeline mkpakọ zuru oke
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Ndebanye aha injin na igwe arụnyere n'ime ya
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Igwe eji eme omenala, ngwugwu asụsụ, ọkpọkọ akpọkọtara
+- Isi mmalite: `open-sse/services/compression/engines/rtk/` (modul engine tinyere `filters/`)

@@ -109,5 +109,6 @@ export type ProxyRegistryManagerProps = {
   showCloudflareRelay?: boolean;
   onOpenVercelRelay?: () => void;
   onOpenDenoRelay?: () => void;
+  registryRevision?: number;
   onOpenCloudflareRelay?: () => void;
 };

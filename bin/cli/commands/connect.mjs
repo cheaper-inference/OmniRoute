@@ -7,7 +7,7 @@ import { t } from "../i18n.mjs";
  * `omniroute connect <host>` — remote mode.
  *
  * Logs into a remote OmniRoute server and saves the result as the active context
- * so every subsequent command targets that server. Two flows:
+ * so subsequent commands target that server. Two flows:
  *   - password: prompts for the management password → POST /api/cli/connect →
  *     server mints a scoped access token (default scope: admin).
  *   - token:    `--key <oma_...>` validates via GET /api/cli/whoami and saves it.
@@ -148,7 +148,7 @@ export async function runConnectCommand(host, opts = {}) {
   await saveContextsSecure(cfg);
 
   printSuccess(`Connected to ${baseUrl} — context '${name}' (scope: ${scope})`);
-  printInfo("All commands now target this server.");
+  printInfo("Commands now target this server. A few only act on this machine, and say so.");
   printInfo("Switch back to local with: omniroute contexts use default");
   return 0;
 }

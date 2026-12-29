@@ -49,7 +49,7 @@ Fún ìlànà ibaramu OpenAI pàtó àti àtòjọ agbára àwọn olùpèsè, w
 
 ---
 
-## Àwọn Ìparí Ìfọ̀rọ̀wérọ̀
+## Iwiregbe Ipari
 
 ```bash
 POST /v1/chat/completions
@@ -65,40 +65,51 @@ Content-Type: application/json
 }
 ```
 
-Nígbà tí ìpinnu model bá jásí model tí a kò mọ̀, OmniRoute máa dá HTTP `404` padà pẹ̀lú
-`error.code` tí a ṣètò sí `model_not_found` kí ó tó kan olupèsè upstream.
-Èyí tún kan `/v1/messages` àti `/v1/responses`.
+Nigbati ipinnu awoṣe ṣe ijabọ awoṣe aimọ, OmniRoute da pada HTTP `404` pẹlu `error.code` ti a ṣeto si `model_not_found` ṣaaju kikan si olupese ti oke. Eyi tun kan `/v1/messages` ati `/v1/responses`.
 
-### Àwọn Àkọlé Àṣàkóso
+### Aṣa Awọn akọle
 
-| Àkọlé                    | Ìtọ́sọ́nà | Àlàyé                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Ìbéèrè  | Ṣètò sí `true` láti foju kọ́ kaṣe                                                                                                                                                                                                                                                                                                                          |
-| `x-omniroute-no-memory`  | Ìbéèrè  | Ṣètò sí `true` láti foju kọ́ abẹrẹ iranti + àwọn ọgbọ́n fún ìbéèrè yìí (ó bá no-cache mu; ó máa ń yàgò fún àfikún àmì/ìnáwó fún ìpè kọ̀ọ̀kan)                                                                                                                                                                                                                 |
-| `x-omniroute-no-log`     | Ìbéèrè  | Ṣètò sí `true` láti yọ àwọn payload ìbéèrè/ìdáhùn kúrò nínú àwọn àkọsílẹ̀ ìpè fún ìbéèrè inference yìí (gbogbo àwọn ọ̀nà ẹbí chat: Chat Completions, Responses, Messages, Completions, Gemini). Àkókò, àwòṣe, ipò, iye àkókò àti iye àmì ṣì máa ń gba àkọsílẹ̀. Darapọ̀ pẹ̀lú `x-omniroute-no-memory` àti `x-omniroute-no-cache` fún yíyọ àkóónú kúrò ní kíkún |
-| `X-OmniRoute-Progress`   | Ìbéèrè  | Ṣètò sí `true` fún àwọn ìṣẹ̀lẹ̀ ìlọsíwájú                                                                                                                                                                                                                                                                                                                   |
-| `X-Session-Id`           | Ìbéèrè  | Kókó ìpàdé alálòró fún ìfaramọ́ ìpàdé ìta                                                                                                                                                                                                                                                                                                                  |
-| `x_session_id`           | Ìbéèrè  | Ẹ̀yà underscore náà tún jẹ́ gbígbà (HTTP tààrà)                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Session-Id` | Ìbéèrè  | Ààmì ìpàdé/ìjíròrò tí olùpè pèsè (ó tún ń fún iranti ní ìtẹ̀síwájú). Nígbà tí ó bá wà, a máa fipamọ́ ọ́ láìyípadà sínú `call_logs.session_tag` fún ìṣírò iye owó fún ìpàdé kọ̀ọ̀kan (#8249) — a kì í dá a sílẹ̀ láé tí kò bá sí                                                                                                                                 |
-| `Idempotency-Key`        | Ìbéèrè  | Kókó ìyàtọ̀ ẹ̀dà (àkókò àyè 5s)                                                                                                                                                                                                                                                                                                                             |
-| `X-Request-Id`           | Ìbéèrè  | Kókó ìyàtọ̀ ẹ̀dà àfidípò                                                                                                                                                                                                                                                                                                                                    |
-| `x-omniroute-connection` | Ìbéèrè  | So ìbéèrè àwòṣe kan ṣoṣo mọ́ ìsopọ̀ olùpèsè kan (àkọọ́lẹ̀) pẹ̀lú id rẹ̀ — wo [Pípín àkọọlẹ̀ fún ìbéèrè kọ̀ọ̀kan](#account-pinning-per-request)                                                                                                                                                                                                                     |
-| `X-OmniRoute-Cache`      | Ìdáhùn  | `HIT` tàbí `MISS` (láìsí ṣiṣàn)                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Idempotent` | Ìdáhùn  | `true` tí a bá yà á sọ́tọ̀ kúrò nínú àwọn àtúnṣe                                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Progress`   | Ìdáhùn  | `enabled` tí ìtọ́pinpin ìlọsíwájú bá wà lórí                                                                                                                                                                                                                                                                                                               |
-| `X-OmniRoute-Session-Id` | Idahun  | ID ìpàdé tó munadoko tí OmniRoute lò                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Request-Id` | Idahun  | ID ìbáṣepọ̀ ìbéèrè (nígbà tí a bá mọ̀ ọ́n)                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Version`    | Idahun  | Ẹ̀dà ìkọ́lé OmniRoute (ó máa ń wà nígbà gbogbo)                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Cost-Saved` | Idahun  | USD tí kásì náà dènà kí a má san nígbà HIT (àwọn kásì HIT nìkan)                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Decision`   | Idahun  | Àbẹ̀wò ìtọ́sọ́nà: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` jẹ́ ọgbọ́n combo, tàbí `single` fún ìbéèrè tí kì í ṣe combo) — ó máa ń wà nígbà gbogbo nínú àwọn ìdáhùn ìparí                                                                                                                                                                  |
+| Akọsori                  | Itọsọna | Apejuwe                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Ibere   | Ṣeto si `true` lati fori kaṣe                                                                                                                                                                                                                                                                                                                                                       |
+| `x-omniroute-no-memory`  | Ibere   | Ṣeto si `true` lati fo iranti abẹrẹ awọn ọgbọn + fun ibeere yii (awọn digi ko si kaṣe; yago fun ipe-kọọkan token/cost loke)                                                                                                                                                                                                                                                         |
+| `x-omniroute-no-log`     | Ibere   | Ṣeto si `true` lati yọkuro awọn ẹru isanwo request/response kuro ninu awọn iwe ipe fun ibeere itọkasi yii (gbogbo awọn ipa ọna iwiregbe-ẹbi: Iwiregbe Ipari, Awọn idahun, Awọn ifiranṣẹ, Awọn ipari, Gemini). Aago-akoko, awoṣe, ipo, iye akoko ati awọn iṣiro ami ti wa ni igbasilẹ sibẹ. Darapọ pẹlu `x-omniroute-no-memory` ati `x-omniroute-no-cache` fun ijade akoonu ni kikun |
+| `X-OmniRoute-Progress`   | Ibere   | Ṣeto si `true` fun awọn iṣẹlẹ ilọsiwaju                                                                                                                                                                                                                                                                                                                                             |
+| `X-Session-Id`           | Ibere   | Bọtini igba alalepo fun isunmọ igba ita                                                                                                                                                                                                                                                                                                                                             |
+| `x_session_id`           | Ibere   | Iyatọ abẹlẹ tun gba ( HTTP taara)                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | Ibere   | Aami session/conversation ti olupe ti pese (tun nṣe iranti kikọ sii). Nigbati o ba wa, taku verbatim si `call_logs.session_tag` fun idasi iye owo igba-kọọkan (#8249) — ko dapọ rara nigbati ko si.                                                                                                                                                                                 |
+| `Idempotency-Key`        | Ibere   | Bọtini yiyọkuro (windows 5s)                                                                                                                                                                                                                                                                                                                                                        |
+| `X-Request-Id`           | Ibere   | Bọtini yokuro yiyan                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | Ibere   | Pin ibeere awoṣe ẹyọkan kan si asopọ olupese kan (iroyin) nipasẹ id — wo [Pinning Account fun ibeere](#account-pinning-per-request)                                                                                                                                                                                                                                                 |
+| `x-omniroute-priority`   | Ibere   | Ṣeto si `background` (aibikita ọran) fun iṣẹ ti o le da duro labẹ titẹ awọn orisun agbegbe. Akọsori ti a yọkuro tabi eyikeyi iye miiran nlo ayo ibanisọrọ.                                                                                                                                                                                                                          |
+| `X-OmniRoute-Cache`      | Idahun  | `HIT` tabi `MISS` (ti kii ṣe ṣiṣanwọle)                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Idempotent` | Idahun  | `true` o ba ti deduplicated                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Progress`   | Idahun  | `enabled` ti ipasẹ ilọsiwaju lori                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | Idahun  | Igba to munadoko ID nipasẹ OmniRoute                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Request-Id` | Idahun  | Beere idasi ibamu (nigbati a ba mọ)                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Version`    | Idahun  | OmniRoute kọ ẹya, lori idahun si gbogbo ibeere API onibara ti a fun ni aṣẹ pẹlu iwe-ẹri to wulo, tabi gba wọle lori apẹẹrẹ ti ko nilo bọtini API kan. Ibere kọ ṣaaju ki o to de ipa ọna rẹ ko gba. Bẹni awọn iṣaju CORS, awọn asopọ WebSocket tabi awọn aṣiṣe lati afara API funrararẹ                                                                                              |
+| `X-OmniRoute-Cost-Saved` | Idahun  | USD yago fun kaṣe lori HIT (kaṣe deba nikan)                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Decision`   | Idahun  | Itọpa ipa ọna: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` jẹ ilana konbo, tabi `single` fun ibeere ti kii ṣe konbo). Ti firanṣẹ ni awọn idahun ipari, ayafi ti idahun ba ṣii ṣaaju awọn idahun ti oke (wo akọsilẹ ni isalẹ)                                                                                                                                      |
 
-> Àkíyèsí Nginx: tí o bá ń gbẹ́kẹ̀ lé àwọn header tó ní underscore (fún àpẹẹrẹ `x_session_id`), mú `underscores_in_headers on;` ṣiṣẹ́.
+> **Nigbati `X-OmniRoute-Decision` sonu:** ibeere ṣiṣanwọle ti ko ni idahun lẹhin 1 s (15 s fun diẹ ninu awọn olupese ti o lọra, ati fun koodu Claude lori `/v1/messages`) gba `200` rẹ ati awọn fireemu keepalive ṣaaju awọn idahun ti oke, nitorinaa awọn akọle ti o ṣapejuwe ipa-ọna ko le firanṣẹ mọ. Kanna kan si ibeere ti kii ṣe ṣiṣanwọle ti o duro gun ju `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, eyiti o wa ni pipa nipasẹ aiyipada. `X-OmniRoute-Version` ni a firanṣẹ ni awọn ọran mejeeji.
 
-#### Píńìngù àkọọ́lẹ̀ fún ìbéèrè kọ̀ọ̀kan
+> **Iṣeduro igbiyanju:** nigbati OmniRoute ba sọ `reasoning_effort` kan silẹ fun ibi-afẹde Claude (`max` tabi `xhigh` si `high` lori awoṣe laisi rẹ, `minimal` si `none`, itumo ko si ironu), idahun n gbe `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Akọsori ko si nigbati akitiyan wa ni pa bi beere.
 
-Nígbà tí provider kan bá ní àwọn ìsopọ̀ púpọ̀ (àwọn àkọọ́lẹ̀ tàbí àwọn kọ́kọ́rọ́), OmniRoute sábà máa ń yan ọ̀kan
-nípasẹ̀ ọgbọ́n yíyan àkọọ́lẹ̀ rẹ̀. Ìbéèrè kan lè dípò bẹ́ẹ̀ so mọ́ ìsopọ̀ pàtó kan
-pẹ̀lú header `x-omniroute-connection`:
+> Akọsilẹ Nginx: ti o ba gbẹkẹle awọn akọle underscore (fun apẹẹrẹ `x_session_id`), mu `underscores_in_headers on;` ṣiṣẹ.
+
+Labẹ titẹ awọn oluşewadi giga, ẹnu-ọna n ta awọn ibeere ẹhin silẹ ati awọn ibeere ibaraenisepo tẹle awọn ofin gbigba igbagbogbo. Labẹ titẹ pataki, awọn ibeere ẹhin ni a kọ laisi iduro fun agbara. Awọn idahun titẹ abẹlẹ pada HTTP `503` pẹlu `error.code` ṣeto si `resource_pressure`, `error.reason` ṣeto si `background_shed`, ati akọsori `Retry-After` kan.
+
+#### Gemini Awọn ifiranṣẹ wẹẹbu ṣiṣan ṣiṣanwọle
+
+Fun ibeere `POST /v1/messages` ṣiṣanwọle titọ taara si oju opo wẹẹbu Gemini, firanṣẹ `Idempotency-Key` ti o fojuhan ati `x-claude-code-session-id` iduroṣinṣin. Igba koodu Claude deede ID ni `metadata.user_id` tun ṣiṣẹ. Tun mejeeji idamo, ara ìbéèrè kanna ati eyikeyi funmorawon šẹ fun a tun. Firanṣẹ bọtini tuntun kan fun iyipada tuntun ti o mọọmọ.
+
+OmniRoute ṣe ifisilẹ ti o pari ṣaaju idasilẹ awọn fireemu iṣẹlẹ iṣẹlẹ Anthropic rẹ. Tun gbiyanju ninu window idempotency ti a tunto le tun ṣe awọn fireemu kanna, IDs ọpa ati da idi duro pẹlu `X-OmniRoute-Idempotent: true` laisi iran awoṣe miiran. Gbigba iwe-iranti jẹ dopin si bọtini API ti o jẹri, igba, awoṣe ati ibeere, ṣiṣe ni iṣẹju marun nipasẹ aiyipada (to iṣẹju kan), ati pe o ni opin 1 MiB fun idahun. Ilana kọọkan n ṣafipamọ to awọn idahun to ṣẹṣẹ 64. Isuna lapapọ MiB 8 tun ni wiwa awọn ifiṣura ti nṣiṣe lọwọ ati awọn owo-owo ti o waye nipasẹ awọn oluduro ti o wa lẹhin ti window ba pari. Idahun ti o fagile tabi ti ko pe ni a le tun gbiyanju. Nigbati isuna owo gbigba ba ti kun, titan naa tun nṣiṣẹ ati ṣiṣan ni deede, ṣugbọn OmniRoute ko tọju iwe-ẹri fun rẹ, nitorinaa atunwi kan ṣe agbejade esi tuntun. Idahun lori opin iwọn tilekun pẹlu aṣiṣe ṣaaju fifiranṣẹ eyikeyi ohun elo. Awọn irinna le fi awọn oniwe-ara keepalive pings.
+
+Atunṣe yii kan si awọn ṣiṣan oju opo wẹẹbu Gemini taara ti o yẹ. Ko si log, ko si kaṣe, ko si ile-itaja, ipasẹ ilọsiwaju ati awọn ibeere boju-idahun-idahun fori atunwi yii. Onibara pipe tun pinnu iru awọn ipe irinṣẹ lati ṣiṣẹ.
+
+#### Pinni akọọlẹ fun ibeere
+
+Nigbati olupese ba ni awọn ọna asopọ pupọ (awọn akọọlẹ tabi awọn bọtini), OmniRoute nigbagbogbo yan ọkan nipasẹ ilana yiyan akọọlẹ rẹ. Ibeere le dipo asopọ kan pato pẹlu akọsori `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -108,25 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Ibi tí a ti ń rí ID náà.** Ṣí ojú-ìwé provider náà nínú dashboard
-  (**Dashboard → Providers → <provider>**) kí o sì tẹ chip ID `xxxxxxxx…` lórí ìlà ìsopọ̀ kan
-  — ó máa ń da ID ìsopọ̀ kíkún sí clipboard.
-- **Àwọn ìbéèrè tí ó ń bọ̀wọ̀ fún un.** Àwọn ìbéèrè model ẹyọ kan (`provider/model`) lórí
-  `/v1/chat/completions`, `/v1/messages` àti `/v1/responses`. Àwọn combo kọ̀ ọ́ sílẹ̀: so
-  àkọọ́lẹ̀ kan mọ́ ìgbésẹ̀ combo kọ̀ọ̀kan nípasẹ̀ ìsopọ̀ tirẹ̀ fún ìgbésẹ̀ náà.
-- **Píńì náà le gan-an, kì í ṣe ààyò.** A máa lo ìsopọ̀ tí a so mọ́ nìkan. Bí
-  ìkùnà bá wáyé nínú ìbéèrè náà, a máa kọ àkọọ́lẹ̀ náà sí cooldown, ṣùgbọ́n a
-  kì í yí padà sí àkọọ́lẹ̀ arákùnrin kan lábẹ́ provider kan náà.
-- **Cooldown àti quota máa ń tú píńì náà.** Nígbà tí ìsopọ̀ tí a so mọ́ bá wà nínú cooldown,
-  quota rẹ̀ bá ti tán tàbí quota policy bá dí i, àwọn ìbéèrè tó tẹ̀lé máa padà sí àwọn ìsopọ̀
-  mìíràn ti provider náà, gẹ́gẹ́ bí traffic tí a kò so mọ́.
-- **Àwọn ID tí a kò mọ̀ tàbí tí a pa ṣiṣẹ́ máa ń kùnà.** ID kan tí kò sí nínú pool provider tó ń ṣiṣẹ́ (tí a ti
-  pa rẹ̀ rẹ́, tí a ti dá a dúró, tàbí tí ó jẹ́ ti provider mìíràn) kì í fi àkọọ́lẹ̀ tó yẹ sílẹ̀, nítorí náà ìbéèrè náà
-  máa ń kùnà dípò kí ó máa tọ́sọ́nà sí ibòmíràn láìsọ̀rọ̀.
+- **Nibo ni lati wa id.** Ṣii oju-iwe olupese ni dasibodu (** Dasibodu → Awọn olupese → <provider>** ) ki o si tẹ `xxxxxxxx…` id ërún lori ọna asopọ kan — daakọ id asopọ ni kikun.
+- **Awọn ibeere wo ni o bọwọ fun.** Awọn ibeere awoṣe ẹyọkan (`provider/model`) lori `/v1/chat/completions`, `/v1/messages` ati `/v1/responses`. Combos foju foju kọ akọsori: pin akọọlẹ kan fun igbesẹ konbo nipasẹ ọna asopọ tirẹ dipo.
+- **PIN ti o muna, kii ṣe ayanfẹ.** Asopọ ti a pinni ni a lo ni iyasọtọ. Ikuna inu ibeere naa ṣe igbasilẹ itutu agbaiye akọọlẹ ṣugbọn o ṣe** kii ṣe** yi lọ si akọọlẹ arakunrin ti olupese kanna.
+- **Itutu ati ipin ti tu pinni silẹ.** Lakoko ti asopọ pinni ti n tutu si isalẹ, o rẹwẹsi tabi dina nipasẹ eto imulo ipin kan, awọn ibeere nigbamii ṣubu si awọn asopọ miiran ti olupese, ni deede bii ijabọ ti a ko pin.
+- **Awọn ids aimọ tabi alaabo kuna.** id ti ko si ninu adagun-odo ti n ṣiṣẹ (parẹ, ti mu ṣiṣẹ, tabi ti o jẹ ti olupese miiran) ko fi iwe ipamọ ti o yẹ silẹ, nitorinaa ibeere naa kuna dipo ipalọlọ ipalọlọ ni ibomiiran.
 
-Claude Code máa ń fi àwọn header àṣà ránṣẹ́ nípasẹ̀ `ANTHROPIC_CUSTOM_HEADERS`. Fi sí inú abala `env`
-ti `~/.claude/settings.json`, tàbí sínú `.claude/settings.json` ní ipele project láti so àkọọ́lẹ̀
-mìíràn mọ́ project kọ̀ọ̀kan:
+koodu Claude firanṣẹ awọn akọle aṣa nipasẹ `ANTHROPIC_CUSTOM_HEADERS`. Fi sii sinu bulọọki `env` ti `~/.claude/settings.json`, tabi ni ipele-ipele `.claude/settings.json` lati pin akọọlẹ oriṣiriṣi kan fun iṣẹ akanṣe:
 
 ```jsonc
 {
@@ -138,12 +137,13 @@ mìíràn mọ́ project kọ̀ọ̀kan:
 }
 ```
 
-Orísun: `src/sse/handlers/chat.ts` (kíkà header), `src/sse/services/auth.ts` àti
-`src/sse/services/sessionAffinityPin.ts` (títú píńì àti àyẹ̀wò pé ó kù láti inú pool).
+Orisun: `src/sse/handlers/chat.ts` (kika akọsori), `src/sse/services/auth.ts` ati `src/sse/services/sessionAffinityPin.ts` (itusilẹ pin ati ayẹwo-lati-odo-odo).
 
-> **Àwọn header telemetry iye owó:** àwọn ìdáhùn àṣeyọrí tí kì í ṣe streaming tún ní àkójọpọ̀ telemetry iye owó `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, decimals mẹ́wàá tí a dì; `0.0000000000` fún ọ̀fẹ́/àìní iye owó), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, àti `X-OmniRoute-Fallback-Attempts` (nígbà tí ó bá ju 0 lọ nìkan), pẹ̀lú `X-OmniRoute-Request-Id` àti `X-OmniRoute-Version`. Àwọn wọ̀nyí ni chat completions, `/v1/responses`, `/v1/messages`, **àti àwọn media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, àti `/v1/moderations` máa ń gbé jáde (iye owó máa ń jẹ́ `0`). A máa ń ṣe iṣírò iye owó media fún modality kọ̀ọ̀kan (fún àwòrán kọ̀ọ̀kan, fún ìṣẹ́jú-aaya kọ̀ọ̀kan, fún ohun kikọ̀ kọ̀ọ̀kan, fún search-unit kọ̀ọ̀kan) nígbà tí pricing bá wà; bí kò bá sí, ó máa jẹ́ `0` (fail-open).
+> **Awọn aaye ibeere silẹ:** nigbati 400/422 ti o wa ni oke kọ awọn aaye ibeere ati OmniRoute tun gbiyanju laisi wọn, idahun gbe `X-OmniRoute-Dropped-Fields` pẹlu awọn orukọ aaye ti o lọ silẹ, ti o ya sọtọ ati tito lẹsẹsẹ (fun apẹẹrẹ `seed, service_tier`; fun awọn aaye ifiranse ka `messages.*.<name>`). O ṣe atokọ awọn orukọ nikan, kii ṣe awọn iye, ko si si nigbati ko si nkankan ti o lọ silẹ. Sisanwọle ati awọn idahun ti kii ṣe ṣiṣanwọle mejeeji gbe e.
 
-> **Ìtumọ̀ iye owó cache-hit:** lórí semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) a kì í ṣe ìpè upstream kankan, nítorí náà `X-OmniRoute-Response-Cost` jẹ́ `0.0000000000` (iye owó **incremental** fún fífi hit náà ṣiṣẹ́). Iye owó ìpilẹ̀ṣẹ̀/èyí tí ìpè náà bá ti wá jẹ́ ni a máa ròyìn lọ́tọ̀ nínú `X-OmniRoute-Cost-Saved`. Àwọn oníbàárà billing gbọ́dọ̀ kó `X-OmniRoute-Response-Cost` jọ (hits kì í ná owó); àwọn ìṣirò cache lè kó `X-OmniRoute-Cost-Saved` jọ.
+> **Awọn akọle telemetry iye owo:** Awọn idahun aṣeyọri ti kii ṣe ṣiṣanwọle tun gbe `X-OmniRoute-*` iye owo-telemetry ṣeto — `X-OmniRoute-Response-Cost` (USD, awọn eleemewa mẹwa ti o wa titi; `0.0000000000` fun free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ati `X-OmniRoute-Fallback-Attempts` (nikan nigbati > 0), pẹlu `X-OmniRoute-Request-Id` ati `X-OmniRoute-Version`. Iwọnyi jẹ itujade nipasẹ awọn ipari iwiregbe, `/v1/responses`, `/v1/messages`,** ati awọn aaye ipari media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ati `/v1/moderations` (nigbagbogbo iye owo `0`). Iye owo media jẹ iṣiro fun ọna kan (fun-aworan, fun-aaya, fun-iwa, fun ẹyọkan wiwa) nigbati idiyele ba wa, bibẹẹkọ `0` (kuna-ṣii).
+
+> **Itumọ iye owo kaṣe lu:** lori kaṣe atunmọ HIT (`X-OmniRoute-Cache-Hit: true`) ko si ipe ti o wa ni oke, nitorina `X-OmniRoute-Response-Cost` jẹ `0.0000000000` (awọn** afikun** iye owo ti sìn awọn buruju). Iye owo original/would-have-been jẹ ijabọ lọtọ ni `X-OmniRoute-Cost-Saved`. Awọn onibara ìdíyelé yẹ ki o apao `X-OmniRoute-Response-Cost` (awọn kọlu ko ni nkan); Awọn atupale kaṣe le ṣajọpọ `X-OmniRoute-Cost-Saved`.
 
 ## Yíya Àkókò Àwọn Ìjókòó Tí A Ṣàkóso Pẹ̀lú Ìyasọ́tọ̀
 
@@ -324,7 +324,7 @@ GET /v1/embeddings
 
 ---
 
-## Ìṣẹ̀dá Àwòrán
+## Aworan Iran
 
 ```bash
 POST /v1/images/generations
@@ -338,51 +338,32 @@ Content-Type: application/json
 }
 ```
 
-Àwọn olupèsè tó wà pẹ̀lú OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (agbegbe), àti ComfyUI (agbegbe).
+Awọn olupese ti o wa pẹlu OpenAI (Aworan GPT 2), xAI (Aworan Grok ), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (agbegbe), ComfyUI (agbegbe).
 
-`n` máa ń dá àwọn àwòrán `n` padà nínú `data[]`. Àwọn olupèsè tí API upstream wọn máa ń dá àwòrán kan padà fún ìpè kọ̀ọ̀kan
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) máa ń gba ìpè upstream lọ́tọ̀ `n`, pẹ̀lú èyí tó pọ̀ jù lọ tí ó jẹ́ 4 tó ń ṣiṣẹ́ lẹ́ẹ̀kan náà. `seed` tí a ti ṣètò máa ń yí padà nípasẹ̀ atọ́ka ìpè (`seed`, `seed + 1`, …), nítorí náà àwọn àwòrán náà yàtọ̀ ṣùgbọ́n wọ́n ṣì lè ṣe àtújáde bákan náà. `n` ní ààlà 10. Ìbéèrè náà máa ń kùnà lápapọ̀ bí ìpè kankan bá kùnà. Àtòjọ àwọn fọ́ọ̀mátì fan-out wà nínú
-`SINGLE_IMAGE_FANOUT_FORMATS` ní
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` awọn aworan `n` pada ni `data[]`. Awọn olupese ti API oke wọn da aworan kan pada fun ipe kan (Labs Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) gba `n` lọtọ awọn ipe oke, ni julọ 4 ni flight. `seed` ti o wa titi jẹ aiṣedeede nipasẹ atọka ipe (`seed`, `seed + 1`, …), nitorinaa awọn aworan yato ṣugbọn o duro ni atunṣe. `n` ti wa ni capped ni 10. Awọn ìbéèrè kuna bi odidi ti eyikeyi ipe ba kuna. Atokọ awọn ọna kika àìpẹ-jade jẹ `SINGLE_IMAGE_FANOUT_FORMATS` ni `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-Àwọn àwòkọ́ Codex GPT Image (`codex/gpt-image-*`) máa ń dá PNG nìkan padà: upstream máa ń dá `200` padà pẹ̀lú
-àwọn baiti PNG kódà nígbà tí a bá béèrè `jpeg` tàbí `webp`. Ìbéèrè tó ní `output_format`
-míì (`webp`, `jpeg`, ...) máa ń jẹ́ kí HTTP 400 padà dípò kí a kọ̀ ọ́ sílẹ̀ láì sọ̀rọ̀; má ṣe fi í sílẹ̀ tàbí
-rán `png`. A kì í rán `output_compression` lọ sí upstream.
+Codex GPT Awọn awoṣe Aworan (`codex/gpt-image-*`) da pada PNG nikan: awọn idahun ti oke `200` pẹlu PNG awọn baiti paapaa nigba ti `jpeg` tabi `webp` ba beere. Ibere pẹlu eyikeyi `output_format` miiran (`webp`, `jpeg`, ...) jẹ kọ pẹlu HTTP 400 dipo ki o jẹ ki a kọju ni ipalọlọ; fi silẹ tabi firanṣẹ `png`. `output_compression` ko siwaju. Nigba ti o ba n ṣe ijabọ ami lilo lilo fun ohun elo aworan (`tool_usage.image_gen`), titẹ sii ati awọn ami iṣejade ti wa ni igbasilẹ ninu iwe ipe. Wọn ko ṣe afikun si idahun aworan tabi si iṣiro lilo.
 
-ZenMux tún máa ń lo ìsopọ̀ API-key tó wà tẹ́lẹ̀, ó sì gba àwọn ìpele `zenmux/` tàbí `zm/`:
+ZenMux tun lo asopọ bọtini API ti o wa ati gba `zenmux/` tabi awọn ami-iṣaaju `zm/` :
 
-- `zenmux/openai/gpt-image-2` máa ń lo ZenMux's OpenAI Images API. Àwọn àṣàyàn rẹ̀ ní `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, àti `response_format`.
-- Àwọn atẹjade míì, bíi `zm/meta/muse-image-1.0`, máa ń lo endpoint ZenMux's Vertex AI `:predict`.
-  `n` máa ń bá `sampleCount` mu, `aspect_ratio` bá `aspectRatio`, àti
-  `image_size` (`1K`, `2K`, `4K`) bá `sampleImageSize`. `size` piksẹ́lì máa ń pèsè ìpín ìhà nìkan,
-  kò ṣe ìdánilójú àwọn ìwọ̀n piksẹ́lì. Àwọn ìpín tó ní àtìlẹ́yìn, àwọn ìwọ̀n, àti iye àwòrán máa ń yàtọ̀ sílẹ̀ gẹ́gẹ́ bí àwòkọ́ọ̀kan.
-- `zm/inclusionai/ming-image-0.1-design` máa ń yan àwọn ìwọ̀n tirẹ̀. Má ṣe fi `size`,
-  `aspect_ratio`, àti `image_size` sílẹ̀; àwọn iye tí a bá sọ ní kedere máa ń dá HTTP 400 padà. PNG, JPEG, àti WebP
-  lè jẹ́ ohun tí a béèrè pẹ̀lú `output_format`.
+- `zenmux/openai/gpt-image-2` nlo ZenMux's OpenAI Awọn aworan API. Awọn aṣayan pẹlu `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, ati `response_format`.
+- Awọn atẹwe miiran, gẹgẹbi `zm/meta/muse-image-1.0`, lo ZenMux's Vertex AI `:predict` endpoint. awọn maapu `n` si `sampleCount`, `aspect_ratio` si `aspectRatio`, ati `image_size` (`1K`, `2K`, `4K`) si `sampleImageSize`. Piksẹli `size` n pese ipin ipin nikan, kii ṣe awọn iwọn ẹbun ti o ni ẹri. Awọn ipin atilẹyin, awọn ipinnu, ati awọn iṣiro yatọ nipasẹ awoṣe.
+- `zm/inclusionai/ming-image-0.1-design` yan awọn iwọn tirẹ. Yọ `size`, `aspect_ratio`, ati `image_size`; awọn iye kedere pada HTTP 400. PNG, JPEG, ati WebP le beere pẹlu `output_format`.
 
-Ìṣọ̀kan yìí ń ṣe àtìlẹ́yìn fún ìṣẹ̀dá àwòrán láti inú ọ̀rọ̀, kì í ṣe àtúnṣe àwòrán ìtọ́kasí. Àbájáde Vertex
-máa ń ṣe àṣàpamọ́ sí `data[].b64_json`; `response_format: "url"` máa ń dá URL HTTPS upstream padà tàbí URL data base64 nígbà tí àwọn baiti àwòrán nìkan bá wà. Àwọn àbájáde tó ṣófo tàbí tí a ṣe àlẹ̀mọ́ máa ń dá aṣìṣe padà dípò àṣeyọrí tó ṣófo. Àyẹ̀wò àwòkọ́ọ̀kan dá lórí àkọọ́lẹ̀ ZenMux. Wo [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) àti
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+Iṣọkan yii ṣe atilẹyin iran-ọrọ-si-aworan, kii ṣe ṣiṣatunṣe aworan itọkasi. Iṣẹjade fatesi jẹ deede si `data[].b64_json`; `response_format: "url"` da pada HTTPS URL oke tabi data base64 URL nigbati awọn baiti aworan nikan wa. awọn abajade Empty/filtered da aṣiṣe pada kuku ju aṣeyọri ti o ṣofo. Wiwọle awoṣe da lori akọọlẹ ZenMux. Wo [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) ati [OpenAI Awọn aworan API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Ìsopọ̀ ìwọlé Microsoft 365 Copilot máa ń pèsè `copilot-m365-web/m365-copilot-image`
-nípasẹ̀ irinṣẹ́ àwòrán tí a kọ́ sínú Copilot: ìyípadà Copilot kan fún àwòrán kọ̀ọ̀kan (`n` 1–4), `size` ń darí ìtọ́sọ́nà nìkan,
-àwọn àwòrán sì máa ń padà ní inline (`b64_json`, tàbí URL data fún
-`response_format: "url"`). Wo [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Asopọ iwọle Microsoft 365 Copilot n ṣe iranṣẹ `copilot-m365-web/m365-copilot-image` nipasẹ ohun elo aworan ti a ṣe sinu Copilot: yiyi Copilot kan fun aworan (`n` 1–4), idari `size` nikan ni iṣalaye, ati awọn aworan ti o pada si laini (`b64_json`, tabi data URL fun `response_format: "url"`). Wo [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
-Ìsopọ̀ Qoder PAT máa ń pèsè `qoder/imagegen` (`if/imagegen`) nípasẹ̀ aṣojú cloud Qoder, pẹ̀lú
-àwòrán ìtọ́kasí tó tó 3, 5 MiB fún ọkọ̀ọ̀kan. A máa ń fi prompt olùpè ránṣẹ́ sí aṣojú yẹn gẹ́gẹ́ bí ìtọ́ni rẹ̀, aṣojú náà sì máa ń ṣiṣẹ́ pẹ̀lú Qoder PAT ti oniṣẹ́. Nítorí náà, ẹnikẹ́ni tí API key rẹ̀ bá lè dé àwòkọ́ọ̀kan yìí lè darí aṣojú kan lórí àkọọ́lẹ̀ Qoder ti oniṣẹ́ (prompt injection). Fihàn án sí àwọn kọ́kọ́rọ́ tí a gbẹ́kẹ̀lé nìkan: dín àwọn kọ́kọ́rọ́ míì kù pẹ̀lú `allowedConnections` kí wọ́n má bà a lè dé ìsopọ̀ Qoder náà.
+Asopọ Qoder PAT n ṣe iranṣẹ `qoder/imagegen` (`if/imagegen`) nipasẹ aṣoju awọsanma Qoder, pẹlu awọn aworan itọkasi 3 ti 5 MiB kọọkan. Ibere ti olupe naa ti kọja si aṣoju yẹn gẹgẹbi itọnisọna rẹ, ati pe aṣoju nṣiṣẹ pẹlu Qoder PAT oniṣẹ ẹrọ. Ẹnikẹni ti bọtini API ba le de awoṣe yii le ṣe itọsọna aṣoju kan lori akọọlẹ Qoder oniṣẹ (abẹrẹ kiakia). Fi han nikan si awọn bọtini igbẹkẹle: fi awọn bọtini miiran ni ihamọ pẹlu `allowedConnections` ki wọn ko le de asopọ Qoder naa.
 
 ```bash
-# Ṣàkójọ gbogbo àwọn àwòkọ́ àwòrán
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR Àkọsílẹ̀
+## Iwe aṣẹ OCR
 
 ```bash
 POST /v1/ocr
@@ -398,17 +379,22 @@ Content-Type: application/json
 }
 ```
 
-`model` yan olùpèsè OCR nípasẹ̀ ìpele `provider/model`; ìdámọ̀ model aláìní ìpele (fún àpẹẹrẹ
-`mistral-ocr-latest`) máa ń yan olùpèsè tí a forúkọsílẹ̀ fún un, àti pé `model` tí a kò bá pèsè máa ń
-lo Mistral gẹ́gẹ́ bí àìpẹ̀yà (`mistral-ocr-latest`). Àwọn olùpèsè tí a forúkọsílẹ̀ (`open-sse/config/ocrRegistry.ts`):
+`model` yan olupese OCR nipasẹ ìpele `provider/model` ; id awoṣe igboro (fun apẹẹrẹ `mistral-ocr-latest`) pinnu si olupese ti o forukọ silẹ, ati `model` ti a yọkuro awọn aṣiṣe si Mistral (`mistral-ocr-latest`). Awọn olupese ti a forukọsilẹ (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id                          | `model` value                                               | Àwọn àkíyèsí                                                                                                                                                                                                                  |
-| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Amuṣiṣẹ́pọ̀ — a máa dá ìdáhùn padà taara láti inú ìpè upstream kan ṣoṣo.                                                                                                                                                        |
-| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | Upstream aláìṣiṣẹ́pọ̀ (`analyze` + poll) — wo ìlànà tó wà ní ìsàlẹ̀.                                                                                                                                                             |
-| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Amuṣiṣẹ́pọ̀, nípasẹ̀ endpoint DeepSeek-OCR Vertex AI Model Garden tirẹ (`openapi/chat/completions` shape); Google yọ `deepseek-ocr-maas` tí a ń bójú tó kúrò ní iṣẹ́ ní 2026-10-21 (#20423), nítorí náà id yẹn máa ń dá 400 padà. |
+| ID olupese                    | id awoṣe                                             | `model` iye                                                     | Awọn akọsilẹ                                                                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (tabi igboro `mistral-ocr-latest`) | Amuṣiṣẹpọ — idahun naa jẹ dapada taara lati ipe oke kan ṣoṣo.                                                                                                                                      |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                     | Asynchronous oke (`analyze` + idibo) — wo isalẹ.                                                                                                                                                   |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                              | Amuṣiṣẹpọ. Gba `data:` URLs nikan.                                                                                                                                                                 |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                          | Amuṣiṣẹpọ, tabi fi + didi silẹ nigbati oke ba dahun `202`. Gba `data:` URLs nikan.                                                                                                                 |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                            | Asynchronous oke (fi silẹ + idibo). Gba `data:` URLs nikan.                                                                                                                                        |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                               | Asynchronous oke (fi silẹ + idibo). Gba `data:` URLs nikan.                                                                                                                                        |
+| `ocr-space`                   | `1`, `2`, `3` (ẹnjini OCR )                          | `ocr-space/<engine>`                                            | Amuṣiṣẹpọ. Gba `http(s)` ati `data:` URLs.                                                                                                                                                         |
+| `vertex-deepseek-ocr`         | ti ara ẹni (ko si awoṣe ti a ṣe sinu)                | `vertex-deepseek-ocr/<your-deployed-model-id>`                  | Amuṣiṣẹpọ, nipasẹ ara rẹ Vertex AI Awoṣe Garden DeepSeek-OCR endpoint (`openapi/chat/completions` apẹrẹ); Google ti fẹyìntì `deepseek-ocr-maas` ti iṣakoso ni 2026-10-21 (#20423), ki id pada 400. |
 
-Gbogbo àwọn olùpèsè mẹ́tẹ̀ẹ̀ta máa ń dá body tó ní ìrísí Mistral kan náà padà:
+Nutrient, Unstructured, LlamaParse, Datalab ati OCR.space kọọkan lo asopọ bọtini API kan. Iṣagbewọle iwe ti olupese ko gba awọn ipadabọ 400 ṣaaju eyikeyi ipe oke.
+
+Olupese gbogbo n dahun ni ara ti o ni irisi Mistral kanna (`usage_info` da lori kini awọn ijabọ oke):
 
 ```json
 {
@@ -418,45 +404,32 @@ Gbogbo àwọn olùpèsè mẹ́tẹ̀ẹ̀ta máa ń dá body tó ní ìrísí 
 }
 ```
 
-### Ìlànà ìdúró Azure Document Intelligence
+### Azure Document Intelligence didi sisan
 
-API `analyze` ti Azure Document Intelligence jẹ́ aláìṣiṣẹ́pọ̀: ìbéèrè àkọ́kọ́ máa ń dá akọsórí
-`Operation-Location` padà dípò body, a sì gbọ́dọ̀ máa béèrè abajade náà léraléra. Olùmúṣẹ̀
-(`open-sse/handlers/ocr.ts`) máa ń béèrè URL yẹn ní gbogbo ìṣẹ́jú-aaya kan fún ìgbìyànjú tó tó 30, ó máa ń
-dáwọ́ dúró kíákíá (kò máa ń tẹ̀síwájú nínú ìbéèrè) tí ìdáhùn ìbéèrè kan kò bá jẹ́ `ok` tàbí tí ipò náà bá jẹ́
-`"failed"`, ó sì máa ń dá `504` padà tí iṣẹ́ náà bá ṣì ń ṣiṣẹ́ lẹ́yìn tí iye ìgbìyànjú bá tán. Ìdáhùn Azure
-ìkẹyìn máa ń di ìrísí `pages`/`markdown` kan náà tí Mistral ń lò kí a tó dá a padà sí olùpè, nítorí náà
-kóòdù oníbàárà kò nílò láti ṣe ìtọ́jú pàtàkì fún olùpèsè náà.
+Azure Document Intelligence's `analyze` API jẹ asynchronous: ibeere akọkọ da akọsori `Operation-Location` pada dipo ara kan, ati pe abajade gbọdọ jẹ ibo fun. Olumudani (`open-sse/handlers/ocr.ts`) awọn idibo ti o URL ni gbogbo iṣẹju fun awọn igbiyanju 30, kuna ni kiakia (ko tọju idibo) lori idahun idibo ti kii-`ok` tabi ipo `"failed"` kan, o si da `504` pada ti iṣẹ naa ba tun nṣiṣẹ lẹhin igbiyanju igbiyanju igbiyanju ti pari. Idahun Azure ti o kẹhin jẹ deede si apẹrẹ `pages`/`markdown` kanna ti o lo nipasẹ Mistral ṣaaju ki o to pada si olupe, nitorinaa koodu alabara ko nilo lati ṣe pataki-ọran ti olupese.
 
-### Ìfọwọ́sí Vertex AI DeepSeek OCR àti yíyan endpoint
+### LlamaParse ati Datalab didi sisan
 
-`vertex-deepseek-ocr` tún máa ń lo ìfọwọ́sí Vertex AI kan náà tí OmniRoute ti ń ṣe àtìlẹ́yìn fún
-ìrìnàjò chat/image (`open-sse/executors/vertex.ts`): API key ìsopọ̀ náà lè jẹ́ ẹ̀rí JSON Service
-Account (tí a yí padà sí OAuth access token onígbà-kúkúrú nípasẹ̀ ìlànà JWT-bearer) tàbí OAuth access token
-tí a ti ṣẹ̀dá tẹ́lẹ̀ tí a máa lò gẹ́gẹ́ bí ó ṣe rí. URL endpoint upstream jẹ́ endpoint alábàáṣiṣẹ́pọ̀ Vertex
-àgbáyé `openapi/chat/completions`, tí a kọ́ láti inú project àti region ìsopọ̀ — `providerSpecificData.project`/`providerSpecificData.region` tí a bá ṣàlàyé máa ń borí gbogbo ohun mìíràn;
-bí bẹ́ẹ̀ kọ́, a máa yọ project kúrò nínú `project_id` JSON Service Account, region sì máa jẹ́ `us-central1`
-gẹ́gẹ́ bí àìpẹ̀yà. Àwọn ìpinnu méjèèjì wáyé nínú `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), a sì ń lò wọ́n nínú
-`src/app/api/v1/ocr/route.ts` kí a tó fi ránṣẹ́ sí `handleOcr`.
+LlamaParse ati Datalab tun ṣe ilana awọn iwe aṣẹ asynchronously, ṣugbọn da iṣẹ pada ni ara idahun dipo akọsori kan. Oluṣeto idibo LlamaParse ni gbogbo iṣẹju-aaya 2 fun awọn igbiyanju 30 ati Datalab ni gbogbo iṣẹju fun awọn igbiyanju 300. Iṣẹ ti o kuna yoo pada si `502`, ati pe iṣẹ kan tun nṣiṣẹ lẹhin igbiyanju ikẹhin yoo pada `504`. Nitoripe idibo gbe bọtini olupese, OmniRoute tẹle idibo nikan ati abajade URLs lori ipilẹṣẹ kanna ti o gba iwe-ipamọ naa. Eyikeyi orisun miiran da `502` pada.
+
+### Vertex AI DeepSeek OCR auth ati ipinnu ipari ipari
+
+`vertex-deepseek-ocr` tun lo Vertex AI ìfàṣẹsí OmniRoute tẹlẹ ṣe atilẹyin fun ijabọ chat/image (`open-sse/executors/vertex.ts`): bọtini asopọ asopọ jẹ boya iwe-ẹri Akọọlẹ Iṣẹ kan API JSON paṣipaarọ fun ami iraye si OAuth kukuru kan nipasẹ ṣiṣan JWT-rù) tabi ami-iwọle OAuth ti a ti sọ tẹlẹ ti a lo bi-is. Opin opin oke URL jẹ aaye ipari alabaṣepọ `openapi/chat/completions` ti Vertex, ti a ṣe lati inu iṣẹ akanṣe asopọ ati agbegbe — `providerSpecificData.project`/`providerSpecificData.region` ti o han gbangba bori nigbagbogbo; bibẹẹkọ, iṣẹ akanṣe naa ti jade lati Akọọlẹ Iṣẹ JSON's `project_id` ati awọn aipe agbegbe si `us-central1`. Awọn ipinnu mejeeji ṣẹlẹ ni `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), jẹ nipasẹ `src/app/api/v1/ocr/route.ts` ṣaaju fifiranṣẹ si `handleOcr`.
 
 ---
 
-## Àkójọ Àwọn Modeli
+## Awọn awoṣe Akojọ
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Ó máa ń dá gbogbo chat, embedding, àti image models + combos padà ní ọ̀nà OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### Àwọn iye owó modeli (`pricing`)
+### Awọn idiyele awoṣe (`pricing`)
 
-Àkọsílẹ̀ kan ní ohun `pricing` nínú nígbà tí OmniRoute bá mọ iye owó modeli náà. Iye owó náà
-ń wá láti inú tábìlì pricing tí ìṣírò iye owó ń lò: àwọn àiyé àkọ́kọ́ tí a ṣe sínú ètò, àwọn
-iye owó tí a bá múṣiṣẹ́pọ̀, àti àwọn àyípadà tí a ṣètò nípasẹ̀ `/api/pricing`. Àwọn wọ̀nyí ni iye
-owó tí a ṣe àfihàn, nítorí náà àwọn olùpèsè ìforúkọsílẹ̀ náà máa ń ṣàfihàn iye owó fún token kọ̀ọ̀kan.
+Akọsilẹ kan gbe ohun `pricing` nigbati OmniRoute mọ idiyele awoṣe. Iye owo naa wa lati tabili idiyele ti o jẹ idiyele lilo iṣiro-iṣiro: awọn aiyipada ti a ṣe sinu, awọn idiyele amuṣiṣẹpọ, ati awọn ipadasẹhin ti a ṣeto nipasẹ `/api/pricing`. Iwọnyi jẹ awọn idiyele atokọ, nitorinaa awọn olupese ṣiṣe alabapin tun ṣafihan idiyele-ami kan.
 
 ```json
 "pricing": {
@@ -471,80 +444,62 @@ owó tí a ṣe àfihàn, nítorí náà àwọn olùpèsè ìforúkọsílẹ̀
 }
 ```
 
-| Àwọn pápá                                                       | Ẹ̀ka                                | Àwọn àkíyèsí                                                                                                                                                    |
-| --------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD fún token kọ̀ọ̀kan, ọ̀rọ̀ desimalì | Ó bá OpenRouter mu, kò sì máa ń lo ìkọ̀wé exponent rí. Àwọn pápá cache méjèèjì máa ń hàn nìkan nígbà tí iye owó cache bá wà.                                     |
-| `input`, `output`, `cached`, `cache_creation`                   | USD fún token mílíọ̀nù 1, nọ́mbà     | Àwọn pápá láti inú àwọn ẹ̀dà katalogi àtijọ́, tí a pa mọ́ fún àwọn client tó wà tẹ́lẹ̀. `reasoning` àti `long_context` náà máa ń hàn nígbà tí ìlà pricing bá ní wọn. |
+| Awọn aaye                                                       | Ẹyọ                            | Awọn akọsilẹ                                                                                                                     |
+| --------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD fun àmi kan, okun eleemewa | OpenRouter-ibaramu, ko si ni akọsilẹ olupilẹṣẹ. Awọn aaye kaṣe meji han nikan nigbati idiyele kaṣe kan wa.                       |
+| `input`, `output`, `cached`, `cache_creation`                   | USD fun 1M àmi, nọmba          | Awọn aaye lati sẹyìn katalogi awọn ẹya, pa fun wa tẹlẹ ibara. `reasoning` ati `long_context` tun han nigbati ila idiyele ni wọn. |
 
-- **Combos** máa ń gbé iye owó ti target àkọ́kọ́ tí ó hàn wọ̀n. Àwọn combos `auto/*` tí a ṣe sínú ètò
-  máa ń yan target ní àkókò ìbéèrè, nítorí náà wọn kò ní `pricing`.
-- **Àwọn modeli ọ̀fẹ́** máa ń ṣàfihàn `"0"` (àti `0`) nígbà tí iye owó wọn bá jẹ́ òdo. Modeli tí kò
-  ní ìlà pricing náà máa ń ṣàfihàn `"0"` nígbà tí katalogi bá samisi rẹ̀ gẹ́gẹ́ bí ọ̀fẹ́ (`free: true`)
-  tàbí tí katalogi àwọn modeli ọ̀fẹ́ tó wà nínú ètò bá ṣe àtòjọ rẹ̀.
-- **Iye owó tí a kò mọ̀:** àkọsílẹ̀ náà kò ní kọ́kọ́rọ́ `pricing`.
-- **Àwọn olùpèsè tí a ń fi credit díwọ̀n** (gẹ́gẹ́ bí Kiro) máa ń gba owó fún ìbéèrè kọ̀ọ̀kan dípò token
-  kọ̀ọ̀kan. Àwọn àkọsílẹ̀ wọn máa ń pa àwọn pápá nọ́mbà fún token mílíọ̀nù 1 tí wọ́n ní tẹ́lẹ̀ mọ́, wọn
-  kò sì ní àwọn pápá ọ̀rọ̀ fún token kọ̀ọ̀kan.
-- **Àwọn variants** (àwọn id fún reasoning-effort, àwọn alias no-thinking, discovery àti àwọn mirror gateway)
-  máa ń da iye owó modeli tí wọ́n ń darí sí ṣe.
-- Àwọn pápá náà ní àwọn ìwọ̀n ìpilẹ̀ nìkan. Àwọn ipele long-context (pápá nọ́mbà `long_context`) àti
-  àwọn multiplier service-tier (fún àpẹẹrẹ Codex fast tàbí flex) kò yí `prompt` tàbí `completion` padà.
-- Ohun náà jẹ́ kan náà fún gbogbo irú ìfàṣẹsí, pẹ̀lú ìbéèrè ara-Anthropic tó ní `x-api-key` àti
-  `anthropic-version` (ìdáhùn náà ṣì wà ní `{ "object": "list", "data": [...] }`). Ìmúṣẹ́: `src/app/api/v1/models/catalogPricing.ts`.
+- **Awọn akojọpọ** gbe awọn owo ti won akọkọ han afojusun. Awọn combos `auto/*` ti a ṣe sinu mu ibi-afẹde kan ni akoko ibeere, nitorina wọn ko ni `pricing`.
+- **Awọn awoṣe ọfẹ** fihan `"0"` (ati `0`) nigbati iye owo wọn jẹ odo. Awoṣe ti ko ni ila idiyele tun fihan `"0"` nigbati katalogi ba samisi ni ọfẹ (`free: true`) tabi katalogi awoṣe-ọfẹ ti a ṣe sinu rẹ ṣe atokọ rẹ.
+- **Iye owo ti a ko mọ:** titẹsi ko ni bọtini `pricing`.
+- **Kirẹditi-mita olupese** (bii Kiro) iwe-owo fun ibeere dipo fun ami kan. Awọn titẹ sii wọn tọju awọn aaye per-1M nomba ti wọn ni tẹlẹ ko si gbe awọn aaye okun fun-ami.
+- **Awọn iyatọ** (ids idi-akitiyan, aliases ti ko si ero, Awari ati ẹnu-ọna digi) daakọ awọn owo ti awọn awoṣe ti won ipa ọna.
+- Awọn aaye gbe awọn oṣuwọn ipilẹ nikan. Awọn ipele ọrọ-gigun (aaye `long_context` nomba) ati awọn isodipupo ipele-iṣẹ (fun apẹẹrẹ Codex sare tabi rọ) ko yi `prompt` tabi `completion`.
+- Nkan naa jẹ kanna fun gbogbo ara ìfàṣẹsí, pẹlu ibeere ara-ẹni Anthropic pẹlu `x-api-key` ati `anthropic-version` (idahun naa duro `{ "object": "list", "data": [...] }`). imuse: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Àwọn prefix id modeli (`?prefix=`)
+### Awoṣe id ìpele (`?prefix=`)
 
-Ọ̀pọ̀ àwọn modeli ni a ń polówó rẹ̀ lábẹ́ **prefix olùpèsè**. Àsìkò wo ni prefix tí o bá rí máa ń
-jẹ́ ni a ń darí nípasẹ̀ feature flag `MODELS_CATALOG_PREFIX_MODE`, a sì lè borí rẹ̀ **fún ìbéèrè
-kọ̀ọ̀kan** pẹ̀lú query parameter — èyí wúlò fún client tó fẹ́ àkójọ tó mọ́ láìyí ètò gbogbo server
-padà fún gbogbo ènìyàn:
+Pupọ awọn awoṣe ti wa ni ipolowo labẹ a** ìpele olupese** . Iru ìpele wo ni o gba ni iṣakoso nipasẹ asia ẹya `MODELS_CATALOG_PREFIX_MODE`, ati pe o le bori** fun ìbéèrè** pẹlu paramita ibeere — wulo fun alabara ti o fẹ atokọ mimọ laisi iyipada eto jakejado olupin fun gbogbo eniyan miiran:
 
 ```bash
-GET /v1/models?prefix=alias        # id kan fún modeli kọ̀ọ̀kan — prefix alias kúkúrú
-GET /v1/models?prefix=dual         # àwọn fọ́ọ̀mù méjèèjì (àiyé server)
-GET /v1/models?prefix=canonical    # prefix provider-id kíkún nìkan
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Mode        | Ohun tí ó ń jáde                                          | Àwọn àkíyèsí                                                                                                                                                                                               |
-| ----------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **àti** `claude/claude-sonnet-4-6` | **Àiyé àkọ́kọ́.** Àwọn id méjèèjì ń darí sí modeli kan náà; a pa wọ́n mọ́ kí àwọn àtòpọ̀ client tó ti hardcode fọ́ọ̀mù èyíkéyìí nínú wọn lè máa ṣiṣẹ́. Ó fẹ́rẹ̀ẹ́ jẹ́ pé ó máa ń mú katalogi náà ní ìlọ́po méjì.        |
-| `alias`     | `cc/claude-sonnet-4-6`                                    | Àkọsílẹ̀ kan fún modeli kọ̀ọ̀kan. Àwọn olùpèsè tí kò ní alias pàtó ṣì máa ń ṣàfihàn àkọsílẹ̀ wọn, nítorí náà kò sí ohun tó sọnù.                                                                               |
-| `canonical` | `claude/claude-sonnet-4-6`                                | Àkọsílẹ̀ kan fún modeli kọ̀ọ̀kan lábẹ́ prefix provider-id kíkún. Àwọn olùpèsè tí kò ní alias pàtó (fún àpẹẹrẹ `antigravity/…`, `agy/…`) náà máa ń ṣàfihàn id kan ṣoṣo wọn níbí, nítorí náà kò sí ohun tó sọnù. |
+| Ipo         | Emits                                                     | Awọn akọsilẹ                                                                                                                                                                                              |
+| ----------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** ati** `claude/claude-sonnet-4-6` | **Aiyipada.** Mejeeji ids ipa ọna si kanna awoṣe; pa ki ose atunto ti o hardcoded boya fọọmu pa ṣiṣẹ. Ni aijọju ilọpo meji katalogi.                                                                      |
+| `alias`     | `cc/claude-sonnet-4-6`                                    | Ọkan titẹsi fun awoṣe. Awọn olupese laisi inagijẹ pato tun njade titẹsi wọn, nitorina ko si nkan ti o padanu.                                                                                             |
+| `canonical` | `claude/claude-sonnet-4-6`                                | Akọsilẹ kan fun awoṣe labẹ ami-ipele olupese-id ni kikun. Awọn olupese laisi inagijẹ pato kan (fun apẹẹrẹ `antigravity/…`, `agy/…`) tu idasi ẹyọkan wọn jade nibi paapaa, nitorinaa ko si nkan ti o sọnu. |
 
-A tún lè dá mirror tó wà ní mode `dual` mọ̀ láìsí query parameter: ó ní pápá `parent` tó ń tọ́ka sí
-id àkọ́kọ́.
+Digi `dual` -mode tun le ṣe idanimọ laisi paramita ibeere: o gbe aaye `parent` kan ti o tọka si id akọkọ. Awọn metadata asọye onišẹ lori awoṣe ti o wa tẹlẹ (fun apẹẹrẹ, orukọ ifihan rẹ tabi awọn opin ami-ami) kan si awọn ori ila mejeeji nigbati awọn fọọmu mejeeji ba kede. Ko yi awọn ids ti a tẹjade pada tabi awọn ofin hihan katalogi naa. Idahun naa tun le ṣapejuwe awọn orukọ ifihan ẹda-ẹda lati sọ awọn ori ila lọtọ.
 
-Àwọn client tó ń ṣe àfihàn yíyan modeli yẹ kí wọ́n béèrè `?prefix=alias` — èyí ni
-[OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) ń ṣe.
+Awọn alabara ti o ṣe yiyan awoṣe yẹ ki o beere `?prefix=alias` — eyi ni ohun ti [itẹsiwaju koodu OmniCopilot VS](../guides/VSCODE-COPILOT.md) ṣe.
 
-### Àwọn àlẹ̀ discovery (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
+### Awọn asẹ wiwa (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` gba àwọn àlẹ̀ discovery tí a yàn láti lò. Láìsí èyíkéyìí nínú wọn, ìdáhùn náà
-kò yí padà. Wọ́n máa ń dín katalogi tí olùbéèrè ti ń rí kù (àṣẹ API-key máa ń ṣiṣẹ́ ní àkọ́kọ́),
-wọ́n sì máa ń ṣiṣẹ́ ṣáájú paging `limit` / `after` ara OpenAI:
+`GET /v1/models` gba awọn asẹ wiwa jade. Laisi eyikeyi ninu wọn idahun ko yipada. Wọn dín katalogi ti olupe ti rii tẹlẹ (awọn igbanilaaye bọtini API lo akọkọ), ati pe wọn ṣiṣẹ ṣaaju ọna OpenAI- `limit` / `after` paging:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # gbogbo capability tí a ṣe àtòjọ gbọ́dọ̀ jẹ́ òótọ́
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # `type` katalogi; àwọn ìlà tí kò ní ọ̀kan jẹ́ `chat`
-GET /v1/models?q=sonnet&limit=10                           # ìbámu tí kò ka lẹ́tà ńlá tàbí kékeré sí lórí id tàbí orúkọ
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Ìpín          | Àwọn iye                                                                                            |
+| Paramu        | Awọn iye                                                                                            |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | odidi tí kò kéré ju odo lọ, tí a fi wé `context_length`                                             |
+| `min_context` | odidi ti kii ṣe odi, ni akawe pẹlu `context_length`                                                 |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
-| `q`           | àwọn àmì 1–200                                                                                      |
+| `q`           | 1–200 kikọ                                                                                          |
 
-Iye tí a kò mọ̀, tàbí `min_context` tí kì í ṣe odidi tí kò kéré ju odo lọ (fún àpẹẹrẹ `1.5`),
-máa dá HTTP `400` padà, ìfiránṣẹ́ náà sì máa ṣàkọsílẹ̀ àwọn iye tó wúlò. Ìmúṣẹ̀:
-`src/app/api/v1/models/catalogFilters.ts`.
+Iye aimọ, tabi `min_context` ti kii ṣe odidi aibikita (fun apẹẹrẹ `1.5`), da HTTP `400` pada ati ifiranṣẹ naa ṣe atokọ awọn iye to wulo. imuse: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Àkójọ kékeré àwọn model (`POST /v1/models/query`)
+### Akojọ aṣayan awoṣe (`POST /v1/models/query`)
 
-`POST /v1/models/query` máa dá àkójọ kúkúrú, tí àbájáde rẹ̀ jẹ́ ìdánilójú, padà láti inú katalogi kan náà, pẹ̀lú
-ìfàṣẹsí àti ìfarahàn fún kọ́kọ́rọ́ kọ̀ọ̀kan kan náà bí `GET /v1/models`:
+`POST /v1/models/query` da pada kukuru kan, atokọ ipinnu ipinnu lati inu katalogi kanna, pẹlu auth kanna ati hihan bọtini-kọọkan bi `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -557,40 +512,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Gbogbo pápá jẹ́ àṣàyàn. `capabilities` àti `exclude` lè jẹ́ àkójọpọ̀ tàbí ọ̀rọ̀ tí a yà sílẹ̀ pẹ̀lú koma;
-`max_output` máa fi wé `max_output_tokens`. A máa ṣètò àwọn àbájáde nípa `owned_by`, lẹ́yìn náà nípa `id`.
-`limit` máa jẹ́ `20` ní àìpẹ̀, àwọn iye tó ju `100` lọ sì máa di `100`. JSON tí kò bófin mu, pápá tí a kò mọ̀
-tàbí iye tí kò bófin mu máa dá HTTP `400` padà.
+Gbogbo aaye jẹ iyan. `capabilities` ati `exclude` ya ohun orun tabi koma-ya sọtọ okun; `max_output` ṣe afiwe pẹlu `max_output_tokens`. Awọn abajade jẹ lẹsẹsẹ nipasẹ `owned_by`, lẹhinna `id`. awọn aiyipada `limit` si `20` ati awọn iye ti o wa loke `100` jẹ aami ni `100`. JSON ti ko tọ, aaye aimọ tabi iye aiṣedeede da pada HTTP `400`.
 
-### Àwọn model chat tí a fi pamọ̀ lọ́kọ̀ọ̀kan
+### Leyo farasin iwiregbe si dede
 
-Model kan tí a samisi **Farasin** lórí ojú-ìwé olùpèsè rẹ̀ ni a yọ kúrò nínú katalogi, a sì máa kọ̀ ọ́ pẹ̀lú
-HTTP `404` / `model_not_found` nígbà tí a bá béèrè fún un ní tààràtà. Àyẹ̀wò náà máa lo olùpèsè àti model tí a
-yanjú, pẹ̀lú àwọn alias olùpèsè, àwọn àfikún prefix node ti olùpèsè tó bá ara wọn mu, àti àwọn àìpẹ̀
-ìsopọ̀. Combo kan máa fo àwọn ibi-afẹ́ tí a fi pamọ̀ kọjá, ó sì lè lo arákùnrin tí ó hàn. Nígbà tí kò bá sí
-ibi-afẹ́ tó lè ṣiṣẹ́ mọ́, ó máa dá kóòdù aṣìṣe kan náà padà. Yíyọ ìpamọ̀ kúrò máa ní ipa lórí ìbéèrè tó kàn.
-Àwọn ìyípadà ìfarahàn tó kan àwòrán nìkan kì í fi model chat tó ní ID kan náà pamọ̀.
+Awoṣe ti samisi** Farasin** lori oju-iwe olupese rẹ ti yọkuro lati inu katalogi ati kọ pẹlu HTTP `404` / `model_not_found` nigbati o beere ni gbangba. Ayẹwo naa nlo olupese ti o yanju ati awoṣe, pẹlu inagijẹ olupese, awọn ami-iṣaaju ipade olupese-ibaramu, ati awọn aiṣiṣe asopọ. Apapo kan fo awọn ibi-afẹde ti o farapamọ ati pe o le lo arakunrin ti o han; nigbati ko ba si ibi-afẹde ti o ṣiṣẹ yoo da koodu aṣiṣe kanna pada. Unhiding gba ipa lori ibeere t’okan. Awọn ifasilẹ hihan aworan-nikan ko tọju awoṣe iwiregbe pẹlu ID kanna.
 
-Ètò model kọ̀ọ̀kan yìí yàtọ̀ sí
-[àwọn àtòjọ ìfàyègbà/ìdènà ìfihàn model](../routing/MODEL_EXPOSURE_LIST.md), tí ń ṣe àlẹ̀mọ́
-ìpolówó katalogi àti àwọn olùdíje ìdaríàìdáṣe nígbà tí wọ́n ń pa ìránṣẹ́ tààrà mọ́. Àwọn àṣẹ ìmúlò model
-fún kọ́kọ́rọ́ API ṣì ń ṣiṣẹ́ lọ́tọ̀. Ààyè prefix katalogi àìpẹ̀ ṣì jẹ́ `dual`.
+Eto awoṣe ẹni kọọkan jẹ lọtọ si [awọn atokọ ifihan awoṣe allow/deny](../routing/MODEL_EXPOSURE_LIST.md), eyiti o ṣe àlẹmọ ipolowo katalogi ati awọn oludije ipa-ọna adaṣe lakoko ti o ni idaduro ifiranšẹ fojuhan. Awọn igbanilaaye awoṣe bọtini API tẹsiwaju lati lo ni ominira. Ipo ìpele katalogi aiyipada maa wa `dual`.
 
-### Àwọn ìyípadà model tí kò ní no-thinking
+### Ko si-ero awoṣe aba
 
-Fún àwọn model Claude tí ó lè ṣe thinking, `/v1/models` tún máa polówó ìyípadà **no-thinking** kan tí ID rẹ̀
-bẹ̀rẹ̀ pẹ̀lú `claude-3-omniroute-no-thinking/`:
+Fun awọn awoṣe Claude ti o ni ironu, `/v1/models` tun ṣe ipolowo a** ko si-ero** iyatọ ti id jẹ asọtẹlẹ pẹlu `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-Yíyan ID yìí (fún àpẹẹrẹ nínú àtòpọ̀ Claude Code tí ó máa so bulọ́ọ̀kì `thinking` pọ̀ mọ́ ìbéèrè ní gbogbo ìgbà)
-máa yanjú padà sí `<provider>/<model>` gidi pẹ̀lú ìrònú tí a pa; `thinking:{type:"disabled"}` lórí ọ̀nà
-`/v1/messages`, tàbí àwọn pápá `reasoning`/`reasoning_effort` tí a yọ kúrò lórí ọ̀nà
-`/v1/chat/completions`. A máa ṣàkọsílẹ̀ ìyípadà náà fún àwọn model ìdílé Claude nìkan tí wọ́n ń ṣe thinking **àti**
-tí wọ́n sì ń bọ̀wọ̀ fún `disabled` (nítorí náà, àwọn model tí ó jẹ́ adaptive-only tí wọ́n kọ `disabled` ni a yọ kúrò).
-Àwọn oníṣiṣẹ́ lè fi ìyípadà náà múlẹ̀ tàbí pa á fún model kọ̀ọ̀kan nípasẹ̀ `ModelSpec.noThinkingAlias`.
+Yiyan id yii (fun apẹẹrẹ ni atunto koodu Claude kan ti o somọ bulọki `thinking` nigbagbogbo) ṣe ipinnu pada si `<provider>/<model>` gidi pẹlu ero ti tẹmọlẹ — `thinking:{type:"disabled"}` lori ọna `/v1/messages`, tabi awọn aaye `reasoning`/`reasoning_effort` silẹ lori ọna `/v1/chat/completions`. Iyatọ naa jẹ atokọ nikan fun awọn awoṣe idile Claude ti o ṣe atilẹyin ironu** ati** ola `disabled` (nitoribẹẹ fun apẹẹrẹ awọn awoṣe adaṣe-nikan ti o kọ `disabled` ni a yọkuro). Awọn oniṣẹ le fi ipa mu iyatọ si tan tabi pipa fun awoṣe nipasẹ `ModelSpec.noThinkingAlias`.
 
 ---
 
@@ -686,113 +624,101 @@ Endpoint ìṣọ̀kan máa ń pa àwọn kóòdù ipo aṣìṣe mọ́ nínú 
 
 ---
 
-## Àwọn Endpoint Ibámu
+## Ibamu Endpoints
 
-| Ọ̀nà  | Ọ̀nà URL                                   | Ọ̀nà kika                                |
-| ---- | ----------------------------------------- | --------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                  |
-| POST | `/v1/messages`                            | Anthropic                               |
-| POST | `/v1/responses`                           | OpenAI Responses                        |
-| POST | `/v1/embeddings`                          | OpenAI                                  |
-| POST | `/v1/images/generations`                  | OpenAI Images                           |
-| POST | `/v1/images/edits`                        | OpenAI Images (ṣàtúnṣe/inpaint)         |
-| POST | `/v1/videos/generations`                  | Ṣíṣẹ̀dá fídíò irú OpenAI                 |
-| POST | `/v1/music/generations`                   | Ṣíṣẹ̀dá orin irú OpenAI                  |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                      |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (ó ń dá àkóónú ohùn padà)    |
-| POST | `/v1/rerank`                              | Rerank irú Cohere/Voyage                |
-| POST | `/v1/classify`                            | Jina classify (`api.jina.ai`)           |
-| POST | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)      |
-| POST | `/v1/moderations`                         | OpenAI Moderations                      |
-| POST | `/v1/systemone`                           | Àwọn ìpinnu tí a tẹ̀ jáde ní System One  |
-| POST | `/v1/decisions`                           | OpenAI Decisions (ìbílẹ̀)                |
-| GET  | `/v1/systemone/models`                    | Kátálọ́ọ̀gì àwọn model ìpinnu             |
-| GET  | `/v1/models`                              | OpenAI                                  |
-| POST | `/v1/models/query`                        | Àkójọ kékeré model tí a ṣe àlẹ̀mọ́        |
-| POST | `/v1/messages/count_tokens`               | Anthropic                               |
-| GET  | `/v1beta/models`                          | Gemini                                  |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                  |
-| POST | `/v1/api/chat`                            | Ollama                                  |
-| GET  | `/api/v1/vscode/{token}/`                 | Àfihàn orúkọ OpenAI catalog             |
-| GET  | `/api/v1/vscode/{token}/models`           | Àfihàn orúkọ OpenAI models              |
-| POST | `/api/v1/vscode/{token}/chat/completions` | Àfihàn orúkọ OpenAI tokenized           |
-| POST | `/api/v1/vscode/{token}/responses`        | Àfihàn orúkọ OpenAI Responses tokenized |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Àfihàn orúkọ Ollama tokenized           |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Àfihàn orúkọ àwọn tag Ollama tokenized  |
+| Ọna  | Ona                                       | Ọna kika                           |
+| ---- | ----------------------------------------- | ---------------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                             |
+| POST | `/v1/messages`                            | Anthropic                          |
+| POST | `/v1/responses`                           | OpenAI Awọn idahun                 |
+| GET  | `/v1/responses/{id}`                      | Ipo esi abẹlẹ                      |
+| POST | `/v1/responses/{id}/cancel`               | Fagilee esi abẹlẹ                  |
+| POST | `/v1/responses/{id}/steer`                | Dari a Codex app-server Tan        |
+| POST | `/v1/embeddings`                          | OpenAI                             |
+| POST | `/v1/images/generations`                  | OpenAI Awọn aworan                 |
+| POST | `/v1/images/edits`                        | Awọn aworan OpenAI (edit/inpaint)  |
+| POST | `/v1/videos/generations`                  | OpenAI-ara fidio iran              |
+| POST | `/v1/music/generations`                   | OpenAI-ara orin iran               |
+| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                 |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (da ara ohun pada)      |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style rerank         |
+| POST | `/v1/classify`                            | Jina classify (`api.jina.ai`)      |
+| POST | `/v1/segment`                             | Apa Jina (`segment.jina.ai`)       |
+| POST | `/v1/moderations`                         | OpenAI Awọn iwọntunwọnsi           |
+| POST | `/v1/systemone`                           | Eto Ọkan ti tẹ ipinu               |
+| POST | `/v1/decisions`                           | Awọn ipinnu OpenAI (abinibi)       |
+| GET  | `/v1/systemone/models`                    | Ipinnu-awoṣe katalogi              |
+| GET  | `/v1/models`                              | OpenAI                             |
+| POST | `/v1/models/query`                        | Filtered awoṣe kukuru              |
+| POST | `/v1/messages/count_tokens`               | Anthropic                          |
+| GET  | `/v1beta/models`                          | Gemini                             |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent             |
+| POST | `/v1/api/chat`                            | Ollama                             |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI katalogi inagijẹ            |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI si dede inagijẹ             |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized inagijẹ           |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized inagijẹ |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized inagijẹ           |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama afi tokenized inagijẹ       |
 
-Gbogbo àwọn route POST ń tẹ̀lé ìrísí kan náà: `Bearer your-api-key` pẹ̀lú àkóónú JSON tí Zod ti fọwọ́sí (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, bẹ́ẹ̀ bẹ́ẹ̀ lọ; wo `src/shared/validation/schemas.ts`). A máa dá 4xx padà tí schema bá kuna.
+Gbogbo awọn ipa ọna POST tẹle apẹrẹ kanna: `Bearer your-api-key` + Zod-fọwọsi JSON ara (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, ati bẹbẹ lọ, wo `src/shared/validation/schemas.ts`). 4xx ti pada lori ikuna ero.
 
-Fún àwọn client tí kò lè so `Authorization: Bearer ...` mọ́, OmniRoute tún máa gba àwọn API key nínú URL nípasẹ̀ query-string compatibility (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) tàbí àwọn endpoint `/api/v1/vscode/{token}/...` pàtàkì tí a ṣàkọsílẹ̀ nísàlẹ̀.
+Fun awọn onibara ti ko le so `Authorization: Bearer ...`, OmniRoute tun gba awọn bọtini API ni URL nipasẹ boya ibamu-okun ibeere (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) tabi awọn igbẹhin `/api/v1/vscode/{token}/...` igbẹhin awọn akọsilẹ ni isalẹ.
 
 ```bash
-# Rerank (olùpèsè cloud registry, tàbí node olùpèsè tó bá OpenAI mu gẹ́gẹ́ bí "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (àwọn ẹ̀rí Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai; àwọn alias olùpèsè: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — ó ń dá àkóónú audio/mpeg (tàbí format tí a béèrè) padà
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS nílò èdè àti ohùn kan: `language` máa ń jẹ́ "en" ní àìpẹ̀kun; tí
-# ohùn bá sọnù tàbí orúkọ ohùn OpenAI boṣewa kan (alloy, nova, …) bá wà, ó máa di "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Ṣàtúnṣe àwòrán (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Ṣíṣẹ̀dá fídíò / orin (ID model tí a fi prefix olùpèsè sí)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Àwọn nóòdù provider rerank:** `POST /v1/rerank` tún ń darí sí àwọn nóòdù provider tó bá OpenAI mu
-> (oMLX, vLLM, Infinity, TEI lẹ́yìn gateway, …) tí a ń tọ́ka sí gẹ́gẹ́ bí `<node-prefix>/<model>`. Àwọn
-> nóòdù loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) máa ń yẹ ní gbogbo ìgbà, bẹ́ẹ̀ náà ni àwọn orúkọ host tí
-> òṣìṣẹ́ bá ṣe àkọsílẹ̀ nínú `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (fún àpẹẹrẹ, orúkọ iṣẹ́ Docker/Compose
-> bíi `http://reranker:8080/v1`; a máa ń pe àwọn wọ̀nyí ní tààrà, kò sì ṣeé ṣe láti gba wọn kọjá `HTTP(S)_PROXY`
-> tàbí proxy tí a pin mọ́ connection). Àwọn nóòdù tó wà lórí host mìíràn — kọ̀ǹpútà LAN tàbí ẹlẹ́gbẹ́ Tailscale —
-> máa ń yẹ nìkan tí òṣìṣẹ́ bá ṣiṣẹ́
-> `RERANK_REMOTE_PROVIDER_NODES` feature flag **àti** tí URL ipilẹ nóòdù náà bá kọjá ìlànà URL ìjáde provider
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Ẹ̀rọ memory ń pe ìgbésẹ̀ rerank yìí lórí loopback, nítorí náà ìlànà kan náà ni ó ń darí
-> `rerankProviderModel` nínú àwọn ìṣètò Memory.
+> **Tun awọn apa olupese:** `POST /v1/rerank` tun awọn ipa ọna si OpenAI-ibaramu awọn apa olupese (oMLX, vLLM, Infinity, TEI lẹhin ẹnu-ọna kan,…) ti a koju bi `<node-prefix>/<model>`. Awọn apa loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) jẹ ẹtọ nigbagbogbo, ati pe awọn orukọ olupin ni awọn atokọ oniṣẹ ni `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (fun apẹẹrẹ orukọ iṣẹ Docker/Compose gẹgẹbi `http://reranker:8080/v1`; awọn wọnyi ni a pe ni taara, kii ṣe nipasẹ `HTTP(S)_PROXY` tabi aṣoju pinni asopọ). Awọn apa lori eyikeyi miiran alejo — apoti LAN tabi Tailscale ẹlẹgbẹ — ni ẹtọ nikan nigbati oniṣẹ ba mu asia ẹya `RERANK_REMOTE_PROVIDER_NODES` ṣiṣẹ** ati** ipilẹ ipade URL kọja olupese eto imulo URL ti njade (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Igbesẹ rerank ẹrọ iranti n pe ipa ọna yii lori loopback, nitorinaa ofin kanna n ṣe akoso `rerankProviderModel` ninu awọn eto Iranti.
 >
-> **Àwọn àpẹrẹ server agbègbè:** a máa ń pe nóòdù náà ní `<base>/v1/rerank` àti, ní 404, ní `<base>/rerank`
-> (Infinity, TEI). Ara ìbéèrè upstream ní àwọn ìkọ̀wé Cohere/OpenAI méjèèjì (`documents`,
-> `return_documents`) àti ìkọ̀wé TEI (`texts`, `return_text`), a sì máa ń ṣe ìdásílẹ̀ ìdáhùn upstream
-> sí àpò Cohere: TEI `[{index, score, text}]` tí kò ní àfòmọ́, `{results: [{index, score}]}`
-> láti ọ̀dọ̀ gateways tín-ín-rín, àti Voyage-style `{data: [...]}` gbogbo wọn máa ń padà sí oníbàárà gẹ́gẹ́ bí
-> `{results: [{index, relevance_score, document?}]}`, tí a tò nípa score tí a sì gé dé `top_n`.
+> **Awọn apẹrẹ olupin agbegbe:** ipade naa ni a npe ni `<base>/v1/rerank`, lori 404, ni `<base>/rerank` (Infinity, TEI). Ara ti o wa ni oke n gbe mejeeji akọtọ Cohere/OpenAI (`documents`, `return_documents`) ati akọtọ TEI (`texts`, `return_text`), ati pe idahun ti o wa ni oke jẹ deede si apoowe Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` lati awọn ẹnu-ọna tinrin, ati irin-ajo irin ajo `{data: [...]}` gbogbo wọn pada wa si ọdọ alabara bi `{results: [{index, relevance_score, document?}]}` ti a ṣe lẹsẹsẹ ati `top_n`.
 
-> **Ìwádìí nóòdù provider:** àwọn model tó wà lórí nóòdù provider tó bá OpenAI mu máa ń hàn nínú `GET /v1/models`
-> lábẹ́ prefix nóòdù náà. Àwọn ìlà tí kò bá ní metadata endpoint (èyí tí ó wọ́pọ̀ fún àkójọ `/v1/models` agbègbè)
-> máa ń jogún `apiType` nóòdù náà, nítorí náà àwọn model ti nóòdù `embeddings` máa jẹ́ `type: "embedding"` àti
-> àwọn model ti nóòdù `rerank` máa jẹ́ `type: "rerank"` dípò kí wọ́n di chat ní àìpẹ̀yà; `supportedEndpoints`
-> tó ṣàfihàn gbangba lórí ìlà tí a sync tàbí tí a fi kún lọ́wọ́ ṣì máa ń ní àṣẹ àkọ́kọ́.
+> **Awari-ipade olupese:** awọn awoṣe lori oju ipade olupese ibaramu OpenAI han ni `GET /v1/models` labẹ ìpele node. Awọn ori ila ti ko gbe metadata ipari (apẹrẹ fun awọn atokọ `/v1/models` agbegbe) jogun `apiType` node, nitorinaa awọn awoṣe node `embeddings` jẹ `type: "embedding"` ati awọn awoṣe node `rerank` jẹ `type: "rerank"` dipo aiyipada lati iwiregbe; `supportedEndpoints` ti o fojuhan lori mimuuṣiṣẹpọ tabi ọna ti a fi kun pẹlu ọwọ tun gba iṣaaju.
 
-### Àwọn Ìpinnu Tí A Tì
+### Awọn ipinnu Titẹ
 
-Àwọn model ìpinnu máa ń dáhùn àwọn ìbéèrè onírúurú pẹ̀lú àwọn iṣeeṣe tí a ti ṣe calibrate dípò kí wọ́n ṣe
-àkóónú. Wọn kì í ṣe chat models rárá, a kò sì máa ń tú àwọn ọ̀nà wire méjèèjì sí ọ̀kan-òmíràn:
+Awọn awoṣe ipinnu dahun awọn ibeere ti a tẹ pẹlu awọn iṣeeṣe iwọn dipo ti ipilẹṣẹ ọrọ. Wọn kii ṣe awọn awoṣe iwiregbe rara, ati pe awọn ọna kika waya meji ko ni tumọ si ara wọn rara:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  àwọn ìpinnu OpenRouter, Cloudflare Workers AI, Ollama agbègbè).
-- `POST /v1/decisions` — OpenAI Decisions abinibi `{ model, input, questions: [...] }`, tí
-  `openai` connection ń pèsè. Model náà ni `openai/gpt-6-luna` (àwọn `gpt-6-luna` láìsí prefix náà tún ṣiṣẹ́).
-  Àwọn ìdáhùn máa ń padà ní títẹ̀lé àṣẹ àwọn ìbéèrè, láìsí àyípadà.
-- `GET /v1/systemone/models` — katalogi kan fún irú méjèèjì; ìlà kọ̀ọ̀kan ń sọ `api_format`
-  rẹ̀ (`systemone` tàbí `decisions`). `limit` / `after` ni ń ṣe paging fún àkójọ ìkẹyìn. Àkọlé
-  `X-OmniRoute-Catalog-Status` ń kà `complete`, `partial` tàbí `unavailable` (503).
+- `POST /v1/systemone` — System Ọkan `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter ipinnu, Cloudflare Workers AI, agbegbe Ollama, Nace, Liquid AI, LunaRoute). Nace sin `nace/drex-max-v1.2` ati `nace/drex-max-finance`. Awọn awoṣe ipinnu AI Liquid lo ìpele `liquid/` (fun apẹẹrẹ `liquid/d1.2`), ati pe LunaRoute nṣe iranṣẹ `lunaroute/clef-flash` ati `lunaroute/djev` (`lr/` tun ṣiṣẹ). Olukuluku nlo bọtini API ti asopọ tirẹ.
+- `POST /v1/decisions` — abinibi OpenAI Awọn ipinnu `{ model, input, questions: [...] }`, yoo wa nipasẹ asopọ `openai` kan. Awoṣe jẹ `openai/gpt-6-luna` ( `gpt-6-luna` igboro tun ṣiṣẹ). Awọn idahun pada wa ni ibere ibeere, laifọwọkan.
+- `GET /v1/systemone/models` — kan katalogi ti awọn mejeeji iru; ila kọọkan n sọ orukọ `api_format` rẹ (`systemone` tabi `decisions`). `limit` / `after` oju-iwe ti o kẹhin. Akọsori `X-OmniRoute-Catalog-Status` ka `complete`, `partial` tabi `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -806,16 +732,32 @@ POST /v1/decisions {
 }
 ```
 
-Lórí `/v1/decisions`, a máa ń ṣàyẹ̀wò àtòjọ àwọn model tí API key náà gbà, ẹ̀ka endpoint `decisions`, budget àti
-ààyè connection kí a tó ka credential kankan. Credential náà ni connection `openai` tí a ti fipamọ́ sínú ààlà
-key náà (kì í ṣe environment key rárá); a máa ń bọ̀wọ̀ fún URL ìpìlẹ̀ connection nìkan tí ó bá jẹ́ URL
-`http(s)` láìsí credentials, query tàbí fragment, tí kò sì tọ́ka sí OmniRoute yìí. Ipe náà máa ń jáde
-nípasẹ̀ transport tí a dáàbò bo kan náà tí auto-router `decision` ń lò ([AUTO-COMBO](../routing/AUTO-COMBO.md)):
-ààbò ìjáde provider, kò sí retries, kò sí redirects, timeout 5 s àti ààlà ìdáhùn 64 KB (ìdáhùn tó
-tóbi jù bẹ́ẹ̀ lọ máa ń jẹ́ 502). Ara ìbéèrè ní ààlà 4 MiB. Ipe kọ̀ọ̀kan máa ń fi `Idempotency-Key` tuntun ránṣẹ́.
-Àwọn aṣìṣe máa ń gbé status upstream nìkan, kì í ṣe ara rẹ̀, URL, key tàbí prompt.
+Lori `/v1/decisions` akojọ iyọọda awoṣe bọtini API, ẹka ipari `decisions`, isuna ati aaye asopọ jẹ ayẹwo ṣaaju ki o to ka iwe-ẹri eyikeyi. Ijẹrisi ni asopọ `openai` ti o fipamọ sinu aaye bọtini (ko ṣe bọtini ayika kan); ipilẹ asopọ URL jẹ ọla nigbati o jẹ `http(s)` URL laisi awọn iwe-ẹri, ibeere tabi ajẹkù ti ko tọka si OmniRoute yii. Ipe naa lọ nipasẹ irinna iṣọṣọ kanna bi `decision` auto-router ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): oluso ti njade ti olupese, ko si awọn atunwi, ko si awọn àtúnjúwe, akoko 5 s ati fila idahun 64 KB (idahun nla jẹ 502). Awọn ara ibeere ni opin si 4 MiB. Ipe kọọkan nfi `Idempotency-Key` tuntun ranṣẹ. Awọn aṣiṣe gbe ipo oke nikan, kii ṣe ara rẹ, URL, bọtini tabi tọ.
 
-### Àwọn Route Provider Pàtó
+### Background ati Jubẹẹlo ti şe
+
+Ipo itẹramọṣẹ jẹ ki awoṣe ti o ni atilẹyin tọju ero lori ibeere Awọn idahun kan fun wakati 24. O wa ni pipa ayafi ti ibeere ba beere fun, ati pe o le gbe lilo soke. O ṣiṣẹ lori awọn asopọ `openai` ati lori [olupese olupin Codex app](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+Fun asopọ OpenAI kan, OmniRoute yi `persistent_mode: true` pada si `reasoning.experimental.persistent.deadline: "24h"` o si ṣe afikun ohun elo `clock` nigbati o nsọnu. O tun le firanṣẹ `reasoning.experimental.persistent` funrararẹ. `"24h"` nikan ni akoko ipari ti o gba. `reasoning.effort: "persistent"` ṣiṣẹ nikan lori Codex app-server. A ti o wa titi `reasoning.effort`, `truncation` tabi `conversation` ni kanna ìbéèrè pada 400, ati ki o ṣe a olupese ti ko ni atilẹyin awọn mode.
+
+Lati tẹle esi nipasẹ id rẹ, ṣẹda pẹlu `background: true` ati laisi ṣiṣanwọle. Lori olupin Codex app eyi tun nilo ipo itẹramọṣẹ. Awọn idahun ṣiṣan ko tọpinpin, nitorinaa awọn ipa-ọna wọnyi pada 404 fun wọn. Lori OpenAI, lo asopọ pẹlu ipilẹ aiyipada URL ati awoṣe katalogi ti o ṣe atilẹyin Awọn idahun API: ibeere ti OmniRoute ni lati firanṣẹ nipasẹ Iwiregbe Iwiregbe padanu `background` ati pe o pari ninu ipe atilẹba.
+
+- `GET /v1/responses/{id}` pada ipo lọwọlọwọ rẹ. Ijade ti titan olupin Codex app kan wa nikan nigbati ilana OmniRoute ti o bẹrẹ si tun di akoko naa, fun wakati 24 lẹhin ti o pari; lẹhin atunbere ipo naa yoo pada wa pẹlu iṣẹjade ofo. Ti wíwọlé ìbéèrè ba wa ni pipa fun bọtini API, `output` nigbagbogbo jẹ ofo.
+- `POST /v1/responses/{id}/cancel` fagilee.
+- `POST /v1/responses/{id}/steer` pẹlu `{ "input": "..." }` nfi awọn ilana titun ranṣẹ si titan olupin-app Codex ti nṣiṣẹ. awọn asopọ OpenAI pada 400 (`persistent_steering_unsupported`).
+
+Bọtini API le ka nikan, fagile tabi da ori awọn idahun ti o ṣẹda; any other id returns 404. Awọn ipe lọ si asopọ ti o ṣẹda esi ati ki o ko subu lori miiran iroyin. OmniRoute tọju metadata ipa-ọna fun awọn idahun wọnyi, kii ṣe itọsẹ, iṣelọpọ tabi awọn iwe-ẹri.
+
+### Awọn ipa ọna Olupese igbẹhin
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -823,7 +765,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-A máa ń fi prefix provider kún un fúnra rẹ̀ bí ó bá sọnù. Àwọn model tí kò bá mu máa ń padà `400`.
+Ipilẹṣẹ olupese ti wa ni afikun laifọwọyi ti o ba sonu. Awọn awoṣe ti ko baamu pada `400`.
 
 ---
 
@@ -866,38 +808,32 @@ olùpè tí kì í ṣe session (retrieve, delete, cancel, àti àyẹ̀wò `inp
 
 ---
 
-## API Ìwá
+## API
 
-Àbákànsí olupèsè wẹẹbu/ìwá (Tavily, Brave, Exa, Serper, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ).
+abstraction olupese Web/search (Tavily, Brave, Exa, Serper, bbl).
 
-| Ọ̀nà  | Ọ̀nà URL                | Àlàyé                                                                                              |
-| ---- | ---------------------- | -------------------------------------------------------------------------------------------------- |
-| GET  | `/v1/search`           | Ṣàkójọ àwọn olupèsè ìwá tí a ti ṣètò àti àwọn agbára wọn                                           |
-| POST | `/v1/search`           | Ṣe ìbéèrè ìwá — `v1SearchSchema` ló ń fọwọ́sí ara ìbéèrè náà, ó sì ń ṣe àtìlẹ́yìn caching/coalescing |
-| GET  | `/v1/search/analytics` | Àwọn iṣiro ìkọlù/ìdádúró/cache fún olupèsè kọ̀ọ̀kan                                                  |
+| Ọna  | Ona                    | Apejuwe                                                                                    |
+| ---- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| GET  | `/v1/search`           | Akojọ atunto awọn olupese wiwa + awọn agbara                                               |
+| POST | `/v1/search`           | Ṣiṣe ibeere wiwa — ara ti a fọwọsi nipasẹ `v1SearchSchema`, ṣe atilẹyin caching/coalescing |
+| GET  | `/v1/search/analytics` | Awọn iṣiro hit/latency/cache fun olupese                                                   |
 
-**Ìfàṣẹsí:** Kọ́kọ́kọ́ API Bearer (`extractApiKey` + `isValidApiKey`). A ń fi ìlànà ìwá sílò nípasẹ̀ `enforceApiKeyPolicy`.
+**Ifọwọsi:** Bọtini API ti nrù (`extractApiKey` + `isValidApiKey`). Ilana wiwa ti fi agbara mu nipasẹ `enforceApiKeyPolicy`.
 
-### Àwọn àpapọ̀ ìwá/gbígbà tí a dárúkọ
+### Ti a npè ni awọn akojọpọ search/fetch
 
-Mejeeji `POST /v1/search` àti `POST /v1/web/fetch` gba `model` gẹ́gẹ́ bí orúkọ àpapọ̀ tí a ti fipamọ́.
-Lo `model` tàbí `provider` pàtó kan; fífi àwọn méjèèjì ránṣẹ́ máa ń dá `400` padà.
-Láìsí ọ̀kan nínú àwọn pápá méjèèjì, yíyan olupèsè aládàáṣiṣẹ́ tó wà tẹ́lẹ̀ yóò máa ṣiṣẹ́ láìyípadà.
+Mejeeji `POST /v1/search` ati `POST /v1/web/fetch` gba `model` bi orukọ akojọpọ ti a fipamọ. Lo boya `model` tabi `provider` o fojuhan; fifiranṣẹ awọn mejeeji pada `400`. Laisi aaye mejeeji, yiyan olupese aladaaṣe ti o wa tẹlẹ ko yipada.
 
-Mejeeji Combo Builder àti katalogi Add Model rẹ̀ ń ṣàfihàn àwọn àkọsílẹ̀ iṣẹ́ wẹẹbu abinibi
-fún àwọn olupèsè tó sopọ̀, bó tilẹ̀ jẹ́ pé wọn kò ní àtòjọ àwọn model LLM. Serper ń ṣàfihàn
-**Ìwá wẹẹbu**; Tavily ń ṣàfihàn **Ìwá wẹẹbu / Yíyan ojú-ìwé**, àwọn olupèsè tó lè gbà nìkan sì ń ṣàfihàn **Yíyan ojú-ìwé**.
-Yan àkọsílẹ̀ àti àkáǹtì náà gẹ́gẹ́ bí ó ṣe yẹ. Àkọsílẹ̀ Tavily kan ṣoṣo ni ń ṣiṣẹ́ fún àwọn endpoint wẹẹbu méjèèjì;
-a kò fi àwọn àkọsílẹ̀ iṣẹ́ wọ̀nyí kún àwọn yíyan oníbàárà tó jẹ́ chat-nìkan tàbí àwọn ìwádìí model chat.
+Mejeeji Akole Akopọ ati katalogi awoṣe Fikun-un ṣe afihan awọn titẹ sii iṣẹ wẹẹbu abinibi fun awọn olupese ti o sopọ, paapaa nigba ti wọn ko ni atokọ awoṣe LLM. Serper fihan** Wiwa wẹẹbu** ; Awọn ifihan Tavily** Wiwa wẹẹbu / isediwon Oju-iwe** , ati awọn olupese ti o mu-nikan fihan** Iyọkuro oju-iwe** . Yan iwọle ati akọọlẹ bi igbagbogbo. Akọsilẹ Tavily kan n ṣe iranṣẹ awọn aaye ipari wẹẹbu mejeeji; Awọn titẹ sii iṣiṣẹ wọnyi ko ni afikun si awọn yiyan alabara iwiregbe-nikan tabi awọn iwadii awoṣe iwiregbe.
 
-Fún àpẹẹrẹ, ṣẹ̀dá àpapọ̀ **priority** kan tí orúkọ rẹ̀ jẹ́ `shared-free`, pẹ̀lú àwọn ibi-afẹ́de wọ̀nyí ní ìtòlẹ́sẹẹsẹ:
+Fun apẹẹrẹ, ṣẹda a** ayo** combo ti a npè ni `shared-free` pẹlu awọn ibi-afẹde ti a paṣẹ wọnyi:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
 3. `serper-search/web`
 4. `jina-reader/fetch`
 
-Lẹ́yìn náà lo orúkọ kan náà lórí ojú iṣẹ́ kọ̀ọ̀kan:
+Lẹhinna lo orukọ kanna lori aaye kọọkan:
 
 ```json
 { "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
@@ -907,102 +843,48 @@ Lẹ́yìn náà lo orúkọ kan náà lórí ojú iṣẹ́ kọ̀ọ̀kan:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Ìwá máa ń wo Tavily lẹ́yìn Serper; gbígbà máa ń wo Tavily lẹ́yìn Jina Reader;
-chat máa ń fo àwọn olupèsè ìwá/gbígbà pàtó kọjá, ó sì máa ń wo OpenAI. Ìbámu
-wa láti inú àwọn ìforúkọsílẹ̀ executor ìwá/gbígbà, kì í ṣe láti inú àwọn ọ̀rọ̀ inú orúkọ model.
-Àlẹ̀mọ́ máa ń ṣáájú yíyan ẹ̀rí ìbánisọ̀rọ̀ àti ìfiranṣẹ́, kò sì máa ń ṣàtúnṣe àpapọ̀ tí a fipamọ́.
+Search ka Tavily ki o si Serper; fatch ka Tavily lẹhinna Jina Reader; iwiregbe fo awọn olupese search/fetch igbẹhin ati ki o ro OpenAI. Ibamu wa lati awọn iforukọsilẹ awọn oluṣakoso search/fetch, kii ṣe lati awọn ọrọ ni orukọ awoṣe kan. Sisẹ ṣaju yiyan iwe-ẹri ati fifiranṣẹ, ko si tun ṣe atunṣe konbo ti o fipamọ rara.
 
-Àwọn ọ̀nà agbára tí kì í ṣe chat ń ṣe àtìlẹ́yìn `priority`, `fill-first`, `round-robin`, `weighted`,
-`random`, `strict-random`, `least-used`, àti `p2c`. Àwọn ọgbọ́n àkópọ̀ tí ó jẹ́ chat-nìkan bí
-`fusion`, `pipeline`, àti `context-relay` ni a kọ̀ lórí àwọn ọ̀nà tí kì í ṣe chat dípò kí a
-fi wọ́n sílò ní ìdákẹ́jẹ́ lórí ìwá tàbí mídia tí a dá jáde.
-Ẹ̀rọ àpapọ̀ tó wà tẹ́lẹ̀ ń bójú tó ìpadàbọ̀sípò ní ìtòlẹ́sẹẹsẹ, pẹ̀lú àwọn ìkùnà quota upstream,
-ó sì ń pa àwọn ID ìgbésẹ̀, àwọn ìdápọ̀ àkáǹtì, àwọn àtòjọ àkáǹtì tí a gbà fún ìgbésẹ̀ kọ̀ọ̀kan,
-àwọn ìtọ́kasí àpapọ̀ inú àpapọ̀, àwọn ààlà ìsopọ̀/quota olùpè àti ìlànà ààyè sí àpapọ̀ mọ́.
-Àwọn àbájáde máa ń pa schema ìwá/gbígbà abinibi wọn mọ́, pẹ̀lú olupèsè gangan;
-`X-OmniRoute-Combo-Trace` ń tọ́ka sí ìpinnu ìdarí. Àwọn àpapọ̀ tí a kò mọ̀ ń dá `404` padà;
-àwọn àpapọ̀ tí kò ṣiṣẹ́ àti àwọn àpapọ̀ tí kò ní ibi-afẹ́de tó bá mu ń dá `400` padà.
+Awọn ipa ọna agbara ti kii ṣe iwiregbe ṣe atilẹyin `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, ati `p2c`. Awọn ọgbọn iṣọpọ iwiregbe-nikan gẹgẹbi `fusion`, `pipeline`, ati `context-relay` jẹ kọ lori awọn ipa-ọna ti kii ṣe iwiregbe dipo ki a lo ni idakẹjẹ si wiwa tabi media ti ipilẹṣẹ. Enjini konbo ti o wa tẹlẹ n ṣe itọju ipadasẹhin, pẹlu awọn ikuna ipin oke, ati idaduro igbese IDs, awọn pinni akọọlẹ, awọn atokọ iwe-iwọn-igbesẹ, awọn itọkasi itẹ-ẹiyẹ, awọn iwọn connection/quota olupe ati eto imulo wiwọle konbo. Awọn abajade da duro eto search/fetch abinibi wọn, pẹlu olupese gangan; `X-OmniRoute-Combo-Trace` ṣe idanimọ ipinnu ipa-ọna. Aimọ combos pada `404`; Awọn akojọpọ aiṣiṣẹ ati awọn akojọpọ pẹlu ko si awọn ibi-afẹde ibaramu da `400` pada.
 
-Ìgbìyànjú àpapọ̀ kọ̀ọ̀kan máa ń lo olupèsè pàtó kan. Kò lè pe adágún olupèsè aládàáṣiṣẹ́ abinibi
-tó wà lẹ́yìn àpapọ̀ láìjẹ́ kí àpapọ̀ mọ̀. Àwọn ìbéèrè olupèsè-pàtó ń pa ìhùwàsí olupèsè-ọ̀kan
-tó wà tẹ́lẹ̀ mọ́. Àwọn ìbéèrè chat tààrà tí ń dojú kọ́ àwọn olupèsè ìwá/gbígbà pàtó
-ń dá JSON `400` tó ṣeé lò padà dípò kí wọ́n ṣubú sínú executor irú OpenAI.
+Igbiyanju konbo kọọkan nlo olupese ti o han gbangba. Ko le pe ọdọ adagun olupese alafọwọṣe abinibi lẹhin ẹhin konbo. Awọn ibeere olupese ti o han gbangba ṣe idaduro ihuwasi olupese ẹyọkan ti o wa tẹlẹ. Awọn ibeere iwiregbe taara ti o fojusi awọn olupese search/fetch igbẹhin da pada JSON `400` ti o ṣiṣẹ dipo ti ja bo nipasẹ si oluṣe aṣa aṣa OpenAI.
 
-### Àwọn ọ̀nà àpapọ̀ tó dá lórí agbára
+### Awọn ipa ọna konbo ni agbara-pato
 
-Àwọn àpapọ̀ tí a fipamọ́ lè ní ohun `routes` tí àwọn kọ́kọ́rọ́ rẹ̀ jẹ́ agbára API. Ọ̀nà kọ̀ọ̀kan ní
-àtòjọ ibi-afẹ́de tirẹ̀, ọgbọ́n tirẹ̀, àti ìṣètò runtime tirẹ̀. `models`, `strategy`, àti `config`
-ní ipele òkè ṣì jẹ́ ètò Chat tó bá ìtẹ́wọ́gbà àtijọ́ mu; àwọn àpapọ̀ àtijọ́ tí kò ní `routes`
-yóò máa ṣiṣẹ́ gẹ́gẹ́ bí tẹ́lẹ̀ láìyípadà.
+Awọn akojọpọ ti a fipamọ le ni ohun `routes` ninu eyiti awọn bọtini jẹ awọn agbara API. Gbogbo ipa-ọna ni atokọ ibi-afẹde rẹ, ilana, ati atunto akoko asiko. Ipele oke- `models`, `strategy`, ati `config` ni ero Iwiregbe ibaramu julọ; awọn combos atijọ laisi `routes` tẹsiwaju lati ṣiṣẹ ko yipada.
 
-Àwọn kọ́kọ́rọ́ ọ̀nà tí a ń ṣe àtìlẹ́yìn ni `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
-`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
-`audio-translations`, àti `audio-generation`. Àfihàn endpoint máa ń ṣẹlẹ̀ ṣáájú yíyan ẹ̀rí ìbánisọ̀rọ̀,
-ìṣirò àmì, tàbí ìfiranṣẹ́. Àwọn ìtọ́kasí àpapọ̀ inú àpapọ̀ máa ń yan ọ̀nà àpapọ̀ ọmọ fún agbára kan náà.
+Awọn bọtini ipa ọna ti a ṣe atilẹyin jẹ `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations`, ati `audio-generation`. Isọtẹlẹ ipari n ṣẹlẹ ṣaaju yiyan ijẹrisi, igbelewọn, tabi fifiranṣẹ. Awọn itọkasi konbo itẹle yan ipa ọna akojọpọ ọmọ fun agbara kanna.
 
-`POST /v1/music/generations` àti `POST /v1/ocr` gba orúkọ àpapọ̀ sínú `model`. Abinibi
-ElevenLabs-compatible `POST /v1/music` náà gba orúkọ àpapọ̀ sínú `model_id`, ṣùgbọ́n gbogbo
-ibi-afẹ́de tó ṣeé lò lórí endpoint abinibi yẹn gbọ́dọ̀ jẹ́ model orin ElevenLabs kí àdéhùn ìdáhùn
-binary rẹ̀ lè dúró. `POST /v1/sound-generation` gba àpapọ̀ `audio-generation` sínú `model_id` lábẹ́
-ààlà binary abinibi kan náà. Lo `/v1/music/generations` fún àwọn olupèsè orin onírúurú.
+`POST /v1/music/generations` ati `POST /v1/ocr` gba orukọ konbo ni `model`. `POST /v1/music` abinibi ElevenLabs-ibaramu tun gba orukọ konbo ni `model_id`, ṣugbọn gbogbo ibi-afẹde lilo lori aaye ipari abinibi yẹn gbọdọ jẹ awoṣe orin ElevenLabs ki iwe adehun esi alakomeji rẹ wa ni fipamọ. `POST /v1/sound-generation` gba konbo `audio-generation` kan ni `model_id` labẹ idinamọ-alakomeji kanna. Lo `/v1/music/generations` fun orisirisi awọn olupese orin.
 
-**Yíyan aládàáṣiṣẹ́:** láìsí `provider`, olupèsè tó din jù lọ tí ó ní ìsopọ̀ tí a ṣètò ni yóò kọ́kọ́ ṣiṣẹ́,
-àti èkejì tó din jù lọ ni yóò jẹ́ ìpadàbọ̀sípò. Àwọn olupèsè ọ̀fẹ́ ìgbà ìkẹyìn (`duckduckgo-free`) ni
-a máa lò nìkan nígbà tí a kò bá ṣètò ohunkóhun mìíràn. SearXNG tí a gbàlejò fúnra wa ni a kà sí ẹni tí a ṣètò
-nígbà tí ìsopọ̀ rẹ̀ bá fi `baseUrl` gidi pamọ́ (kì í ṣe catalog default `http://localhost:8888/search`):
-nígbà náà ó máa wà ní ipò gẹ́gẹ́ bí olupèsè $0 ṣáájú àwọn tí ó ní kọ́kọ́rọ́, pẹ̀lú olupèsè tó din jù lọ tí ó ní kọ́kọ́rọ́
-gẹ́gẹ́ bí ìpadàbọ̀sípò, pẹ̀lú nígbà tí SearXNG bá dá 400, 401, 403 tàbí 404 padà. `baseUrl` tí kì í ṣe URL
-`http(s)` tó bófin mu tàbí tí ó tọ́ka sí àdírẹ́sì metadata cloud kò ní kà. Ìsopọ̀ SearXNG tí ó fi token pamọ́
-máa ń wà ní ipò yìí nìkan lórí `https://` tàbí loopback `http://`. Lórí `http://` tó jìnnà, kò jẹ́
-ìpadàbọ̀sípò rí, ó sì máa wà gẹ́gẹ́ bí ìgbà ìkẹyìn, tí a máa lò nìkan nígbà tí a kò bá ṣètò olupèsè mìíràn
-tàbí nígbà tí a bá béèrè fún un nípa orúkọ, nítorí náà ó máa ń rán token náà ní cleartext nínú àwọn ọ̀ràn méjèèjì yẹn.
+**Yan laifọwọyi:** lai `provider`, awọn lawin olupese pẹlu a tunto asopọ nṣiṣẹ akọkọ ati awọn ti o tẹle lawin ni awọn failover. Awọn olupese ibi asegbeyin ti ọfẹ (`duckduckgo-free`) ni a lo nigbati ko si ohun miiran ti a tunto. SearXNG ti o gbalejo ti ara ẹni ṣe iṣiro bi atunto ni kete ti asopọ rẹ tọju `baseUrl` gidi kan (kii ṣe aiyipada `http://localhost:8888/search` katalogi): lẹhinna o wa ni ipo bi olupese $ 0 ṣaaju awọn ti a ti kọkọ, pẹlu olupese bọtini ti o rọrun julọ bi ikuna, pẹlu nigbati SearXNG dahun 400, 401, 403 tabi 404. A `baseUrl` ti ko ṣe URL `http(s)` awọsanma ti ko wulo ka. Asopọ SearXNG ti o tọju ami ami kan ni ọna yii nikan lori `https://` tabi loopback `http://`. Lori `http://` pẹtẹlẹ jijin kii ṣe ikuna ati duro ni ibi-afẹde ti o kẹhin, ti a lo nikan nigbati ko ba tunto olupese miiran tabi nigba ti o ba beere fun orukọ, nitorinaa o firanṣẹ aami ni cleartext ni awọn ọran meji yẹn.
 
-### `provider_options` Exa àti Tavily
+### Exa ati Tavily `provider_options`
 
-Exa àti Tavily máa ń ka àwọn pápá pàtọ̀ sí olupèsè láti inú àpò tí a sọ orúkọ rẹ̀:
-`provider_options.exa` (tàbí `provider_options["exa-search"]`) àti `provider_options.tavily`
-(tàbí `provider_options["tavily-search"]`). Àwọn kọ́kọ́rọ́ tó wà nísàlẹ̀ nìkan ni a máa rán síwájú.
-A máa ń ṣàyẹ̀wò ọ̀kọ̀ọ̀kan wọn lòdì sí ètò Zod tirẹ̀ nínú
-`open-sse/handlers/search/providerOptionsPassthrough.ts`, a sì máa yọ kọ́kọ́rọ́ tó ní irú data tí kò tọ́ kúrò. A máa kọ gbogbo kọ́kọ́rọ́ mìíràn sílẹ̀, pẹ̀lú auth, URL ìpìlẹ̀,
-`stream` àti `outputSchema`. Àwọn kọ́kọ́rọ́ pẹlẹbẹ̀ tí àwọn olupèsè mìíràn ń lò (`cx`, `depth`, ...) ṣì ń ṣiṣẹ́ bí tẹ́lẹ̀.
+Exa ati Tavily ka awọn aaye olupese kan pato lati apo ti a fi orukọ silẹ: `provider_options.exa` (tabi `provider_options["exa-search"]`) ati `provider_options.tavily` (tabi `provider_options["tavily-search"]`). Awọn bọtini ni isalẹ nikan ni a firanṣẹ siwaju. Olukuluku jẹ ayẹwo lodi si eto Zod tirẹ ni `open-sse/handlers/search/providerOptionsPassthrough.ts`, ati pe bọtini kan pẹlu iru aṣiṣe ti lọ silẹ. Eyikeyi bọtini miiran jẹ aibikita, pẹlu auth, ipilẹ URL, `stream` ati `outputSchema`. Awọn bọtini alapin ti a lo nipasẹ awọn olupese miiran (`cx`, `depth`, ...) ṣiṣẹ bi iṣaaju.
 
-| Olupèsè | Àwọn pápá ipele-òkè                                                                                                                                                                                                                                                                                                                                                       | Àwọn tó wà nínú                                                                                                                             |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa     | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (àwọn primitive pẹlẹbẹ̀), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                        | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` tí a máa da pọ̀ lórí àìpéye `{ text: true, highlights: true }` |
-| Tavily  | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                           |
+| Olupese | Awọn aaye oke-ipele                                                                                                                                                                                                                                                                                                                                                       | iteeye                                                                                                                              |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Exa     | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` dapọ lori aiyipada `{ text: true, highlights: true }` |
+| Tavily  | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                   |
 
-Àwọn pápá gbogbogbòò máa ń borí ní gbogbo ìgbà: `query`, `max_results`, `filters` (àwọn àgbègbè),
-`country` àti kókó tí a yọ láti inú `search_type`. Ní Exa, `search_type: "news"` máa ń
-tọ́jú `category: "news"`. Tavily tún gba `search_type: "finance"` (`topic: "finance"`).
+Awọn aaye jeneriki nigbagbogbo bori: `query`, `max_results`, `filters` (awọn ibugbe), `country` ati koko-ọrọ ti o jade lati `search_type`. Lori Exa, `search_type: "news"` ntọju `category: "news"`. Tavily tun gba `search_type: "finance"` (`topic: "finance"`).
 
-A máa ń gbasilẹ iye owó ìṣàwárí Firecrawl fún gbogbo ìdènà tí ó bẹ̀rẹ̀ ti àbájáde 10 tí a dá padà,
-ní $0.002 (kírẹ́dì méjì) fún ìdènà kan, àti ó kéré tán ìdènà kan fún ìpè kan
-([ìsanwó Firecrawl](https://docs.firecrawl.dev/billing)): àbájáde 11 máa ń ná $0.004.
+Iye owo wiwa Firecrawl jẹ igbasilẹ fun bulọọki ti o bẹrẹ ti awọn abajade 10 ti o pada, ni $0.002 (awọn kirẹditi 2) bulọki kan ati pe o kere ju bulọọki kan fun ipe ( [Isanwo Firecrawl](https://docs.firecrawl.dev/billing) ): awọn abajade 11 jẹ $0.004.
 
-`time_range` gbogbogbòò náà máa ń dé bá àwọn olupèsè méjèèjì báyìí: Exa máa ń gba
-`startPublishedDate` (àmì àkókò ISO), Tavily sì máa ń gba `start_date` (`YYYY-MM-DD`). Ọjọ́ tí a
-ṣàlàyé ní kedere nínú `provider_options` máa ń borí èyí tí a yí padà.
+`time_range` jeneriki bayi de ọdọ awọn olupese mejeeji: Exa n gba `startPublishedDate` (ISO timestamp) ati Tavily n gba `start_date` (`YYYY-MM-DD`). Ọjọ ti o fojuhan ni `provider_options` dojukọ eyi ti a ya aworan.
 
-Àwọn àbájáde Exa máa ń pa `id`, `highlights` (gbogbo highlight, kì í ṣe èyí àkọ́kọ́ nìkan tí a lò gẹ́gẹ́ bí
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` àti `extras` mọ́ nínú
-`provider_raw`. Àwọn àbájáde Tavily máa ń pa `images` àti `favicon` mọ́.
+Awọn abajade idanwo pa `id`, `highlights` (gbogbo afihan, kii ṣe ọkan akọkọ ti a lo bi `snippet` nikan), `highlight_scores`, `summary`, `subpages`, `entities` ati `extras` ni `provider_raw`. Awọn abajade Tavily tọju `images` ati `favicon`.
 
-A máa ń gbasilẹ iye owó ìṣàwárí Linkup gẹ́gẹ́ bí $0.005 fún `depth` `fast` àti `standard`, àti $0.05 fún
-`deep` ([ìtóye Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-bóyá `depth` wá láti `provider_options` tàbí láti àwọn ètò ìsopọ̀.
+Iye owo wiwa ọna asopọ jẹ igbasilẹ ni $0.005 fun `depth` `fast` ati `standard` ati $0.05 fun `deep` ( [Ifowoleri Ọna asopọ](https://docs.linkup.so/pages/documentation/development/pricing) ), boya `depth` wa lati `provider_options` tabi awọn eto asopọ.
 
-Exa `type: "lite"` (Exa 3.0) máa ń gba àkójọpọ̀ pápá kékeré, ó sì máa ń kọ gbogbo ìbéèrè náà sílẹ̀
-nígbà tí a bá ṣètò pápá mìíràn. Fún lite, a máa yọ `additionalQueries`, `systemPrompt` àti gbogbo kọ́kọ́rọ́
-`contents` yàtọ̀ sí `text` àti `highlights` kúrò kí ìpè tó wáyé. Àwọn
-`subpages`, `subpageTarget`, `highlights.numSentences` àti `highlights.highlightsPerUrl` tí kò bá ọjọ́ mu kò
-ní ṣe àtẹ̀jáde mọ́.
+Exa `type: "lite"` (Exa 3.0) gba eto ti o kere ju ti awọn aaye ati kọ gbogbo ibeere nigbati eyikeyi aaye miiran ti ṣeto. Fun Lite, `additionalQueries`, `systemPrompt` ati gbogbo bọtini `contents` ayafi `text` ati `highlights` ti wa silẹ ṣaaju ipe naa. `subpages`, `subpageTarget`, `highlights.numSentences` ati `highlights.highlightsPerUrl` ti a ti sọ silẹ ko ni siwaju mọ.
 
-Ìṣirò iye owó jẹ́ registry pẹlẹbẹ̀ `costPerQuery`, àyàfi fún Exa, tó ń tẹ̀lé ìsanwó tirẹ̀: $0.007 fún ìpè kan fún
-`auto` (àti `fast` àtijọ́) tàbí $0.004 fún `lite` (àti `instant` àtijọ́), èyí tó bo àbájáde 10; $0.001 fún
-àbájáde àfikún kọ̀ọ̀kan; àti $0.001 fún àbájáde kọ̀ọ̀kan tí a dá padà nígbà tí a bá ṣètò
-`contents.summary`. A máa ń gbasilẹ Tavily gẹ́gẹ́ bí kírẹ́dì 1 ($0.008) fún `search_depth` `basic`, `fast` àti `ultra-fast`, àti kírẹ́dì 2 ($0.016) fún `advanced`
-([kírẹ́dì API Tavily](https://docs.tavily.com/documentation/api-credits)). Ìpè kan tí ó ní
-`auto_parameters: true` tí Tavily gbé sí `advanced` ṣì máa ń jẹ́ kírẹ́dì 1.
+Keenable ka aaye iyan kan, `objective`, lati `provider_options.keenable` tabi `provider_options["keenable-search"]`. O jẹ gige, ati silẹ nigbati o ṣofo tabi gun ju awọn ohun kikọ 1,000 lọ; nigbati aaye ko ba si ara ibeere ko yipada. Wo [Keenable Search API docs](https://docs.keenable.ai/api-reference/search) fun bi o ṣe le kọ.
+
+Iṣiro iye owo jẹ iforukọsilẹ alapin `costPerQuery`, ayafi fun Exa, eyiti o tẹle idiyele ti ara Exa: $ 0.007 fun ipe fun `auto` (ati julọ `fast`) tabi $ 0.004 fun `lite` (ati aṣẹ `instant`), ti o bo awọn abajade 10; $ 0.001 fun abajade siwaju kọọkan; ati $0.001 fun esi pada nigbati `contents.summary` ti ṣeto. Tavily ti wa ni igbasilẹ ni 1 kirẹditi ($0.008) fun `search_depth` `basic`, `fast` ati `ultra-fast`, ati 2 kirediti ($0.016) fun `advanced` ( [Tavily API kirediti](https://docs.tavily.com/documentation/api-credits) ). Ipe pẹlu `auto_parameters: true` ti awọn iṣagbega Tavily si ilọsiwaju jẹ ṣi gbasilẹ ni kirẹditi 1.
+
+---
 
 ## API Fetch Wẹẹbu
 
@@ -1326,53 +1208,42 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ---
 
-## Dasibodu àti Ìṣàkóso
+## Dasibodu & Isakoso
 
-Àwọn ipa ìṣàkóso (`/api/*` àyàfi ìfàṣẹsí/ìwọlé gbogbo ènìyàn) **kì í jẹ́ kí àwọn bọtìnì API inference lasán fún un ní àṣẹ**. Àwọn ìdílé ẹ̀rí, scopes, àti àwọn àpẹẹrẹ curl:
-[Ìfàṣẹsí Ìṣàkóso](../guides/MANAGEMENT-AUTH.md).
+Awọn ipa ọna iṣakoso (`/api/*` ayafi auth/login ti gbogbo eniyan) jẹ** kii ṣe** ti a fun ni aṣẹ nipasẹ awọn bọtini API itọkasi lasan. Awọn idile ijẹrisi, awọn aaye, ati awọn apẹẹrẹ curl: [Ijeri iṣakoso](../guides/MANAGEMENT-AUTH.md).
 
-### Ìfàṣẹsí
+### Ijeri
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Ìwọlé                                                                                                                                                                                                                                                                                                      |
-| `/api/auth/logout`            | POST     | Jáde                                                                                                                                                                                                                                                                                                       |
-| `/api/settings/require-login` | GET/POST | Ipò ìwọlé (GET, gbogbo ènìyàn lè lò ó). POST ń ṣètò ọ̀rọ̀ aṣínà / ń yí ìwọlé padà: oníṣẹ́ nìkan lè lò ó lẹ́yìn tí ọ̀rọ̀ aṣínà bá ti wà (àsèjúwe dashboard, CLI agbègbè, tàbí ìwọlé tí a pa — àwọn bọtìnì API àti àwọn token `oma_` gba `403`); àsèjúwe dashboard kan ń rán `currentPassword` láti rọ́pò ọ̀rọ̀ aṣínà |
+| Opin ipari                    | Ọna      | Apejuwe                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Wo ile                                                                                                                                                                                                                                                                                      |
+| `/api/auth/logout`            | POST     | Jade jade                                                                                                                                                                                                                                                                                   |
+| `/api/settings/require-login` | GET/POST | Ipo wiwọle (GET, gbogbo eniyan). POST ṣeto ọrọ igbaniwọle / yiyi iwọle: oniṣẹ ẹrọ-nikan ni kete ti ọrọ igbaniwọle kan wa (akoko dasibodu, CLI agbegbe, tabi iwọle alaabo awọn bọtini — API ati awọn ami `oma_` gba `403`); igba dasibodu kan ran `currentPassword` lati rọpo ọrọ igbaniwọle |
 
-### Ìṣàkóso Olùpèsè
+### Isakoso Olupese
 
-| Endpoint                                | Method                    | Description                                                                                                                                          |
-| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Ṣe àtòjọ / ṣẹ̀dá àwọn olùpèsè                                                                                                                         |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Ṣàkóso olùpèsè kan                                                                                                                                   |
-| `/api/providers/[id]/test`              | POST                      | Ṣàyẹ̀wò ìsopọ̀ olùpèsè                                                                                                                                 |
-| `/api/providers/[id]/models`            | GET                       | Ṣe àtòjọ àwọn àwòṣe olùpèsè                                                                                                                          |
-| `/api/providers/validate`               | POST                      | Jẹ́rìísí ìṣètò olùpèsè                                                                                                                                |
-| `/api/providers/bulk`                   | POST                      | Fi àwọn bọtìnì API púpọ̀ kún fún olùpèsè KAN                                                                                                          |
-| `/api/providers/import`                 | POST                      | Gbé ÀTÒJỌ olùpèsè onírúurú wọlé láti inú fáìlì CSV/JSON tí a ti pín (#6836); àwọn àbájáde ìkùnà apá kan fún ìlà kọ̀ọ̀kan                               |
-| `/api/provider-nodes*`                  | Various                   | Ìṣàkóso ipò olùpèsè                                                                                                                                  |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Àwọn àwòṣe àṣà àti àwọn àtúnṣe fún àwòṣe kọ̀ọ̀kan (fikún, ṣàfikún, pamọ́/fihàn, nu)                                                                     |
-| `/api/provider-models/validate-and-add` | POST                      | Jẹ́rìísí ìsopọ̀ líle tí ó nílò ìfàṣẹsí ìṣàkóso tí a yàn láti lò, àti ìforúkọsílẹ̀ àwòṣe àṣà atomiki; wo [Ìjẹ́rìísí àwòṣe](../guides/MODEL-VALIDATION.md) |
+| Opin ipari                              | Ọna                       | Apejuwe                                                                                                                             |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Akojọ / ṣẹda awọn olupese                                                                                                           |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Ṣakoso awọn olupese                                                                                                                 |
+| `/api/providers/[id]/test`              | POST                      | Igbeyewo asopọ olupese                                                                                                              |
+| `/api/providers/[id]/models`            | GET                       | Akojọ olupese si dede                                                                                                               |
+| `/api/providers/validate`               | POST                      | Soto olupese olupese                                                                                                                |
+| `/api/providers/bulk`                   | POST                      | Ṣafikun awọn bọtini API fun olupese ONE                                                                                             |
+| `/api/providers/import`                 | POST                      | Ṣe agbewọle LIST olupese oniruuru lati inu faili CSV/JSON ti a ti ṣe itupalẹ (#6836); fun kana-apakan-ikuna esi                     |
+| `/api/provider-nodes*`                  | Orisirisi                 | Olupese ipade isakoso                                                                                                               |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Awọn awoṣe aṣa ati awọn ifasilẹ fun awoṣe kọọkan (fikun, imudojuiwọn, hide/show, paarẹ)                                             |
+| `/api/provider-models/validate-and-add` | POST                      | Isakoso-ifọwọsi, ijade-afọwọsi-asopọ ti o muna ati iforukọsilẹ aṣa-awoṣe atomiki; wo [Awoṣe afọwọsi](../guides/MODEL-VALIDATION.md) |
 
-Fún Google AI Studio (`gemini`), orúkọ àwòṣe àṣà tí a tẹ̀ sílẹ̀ ní ọwọ́ yí àmì àfihàn padà lórí
-àwòṣe tó bá mu nínú `GET /v1/models` kìkan tí kátálógì ìṣàwárí tó ń ṣiṣẹ́ bá ti ń polówó rẹ̀.
-Fífi àmì kan kún un kò ṣe atẹ̀jáde àwòṣe tí kò sí, bẹ́ẹ̀ ni kò yí àwọn endpoint tó wà tàbí ààlà token rẹ̀ padà.
+Fun Google AI Studio (`gemini`), orukọ awoṣe aṣa afọwọṣe kan yipada aami ifihan lori awoṣe ti o baamu ni `GET /v1/models` nikan nigbati katalogi iṣawari ti nṣiṣe lọwọ ti ṣe ipolowo tẹlẹ. Ṣafikun aami ko ṣe atẹjade awoṣe ti o padanu tabi yi awọn aaye ipari ti o wa tabi awọn opin ami-ami pada.
 
-Fún àwọn àwòṣe tí a ti múṣiṣẹ́pọ̀/tí a ti gbé wọlé, `PUT /api/provider-models` gba `provider`, `modelId`, àti
-`maxOutputTokenOverride`: odidi rere kan ń ṣètò ààlà token àbájáde afọwọ́ṣe, nígbà tí `null`
-ń pa á rẹ́ láti mú àiyipada padà. `GET /api/provider-models?provider=<provider>` ń dá àwọn iye wọ̀nyí padà nínú
-`modelOutputOverrides`, pẹ̀lú àwọn àwòṣe tí kò ní ìlà àwòṣe àṣà. Àtúnṣe náà máa ń lo agbára
-`max_output_tokens` ìgbà-ṣiṣẹ́, ó sì máa ń wà láìyí padà lẹ́yìn ìmúṣiṣẹ́pọ̀ àwòṣe. Ojú-ìwé olùpèsè tó bá OpenAI mu ń pèsè àwọn ìṣàkóso àtúnṣe/pípà rẹ̀ náà, ó sì ń samì sí àwọn àwòṣe tó ní ìtìlẹ́yìn vision tí a sọ ní kedere.
+Fun awọn awoṣe synced/imported, `PUT /api/provider-models` gba `provider`, `modelId`, ati `maxOutputTokenOverride`: odidi rere kan ṣeto fila-ifihan afọwọṣe, ati `null` ko o lati mu pada aiyipada. `GET /api/provider-models?provider=<provider>` da awọn iye wọnyi pada ni `modelOutputOverrides`, pẹlu awọn awoṣe laisi ila-aṣa awoṣe. Ifiweranṣẹ naa nlo agbara asiko-ṣiṣe `max_output_tokens` ati pe o yege awoṣe tun-ṣiṣẹpọ. Oju-iwe olupese ibaramu OpenAI nfunni ni awọn idari edit/clear kanna ati awọn ami si awọn awoṣe pẹlu atilẹyin iran ti o fojuhan.
 
-Lórí ipò olùpèsè tó bá yẹ, àwọn ipa ìkọ̀wé (`POST`, `PUT`, `PATCH`, `DELETE` àti
-`/api/provider-models/validate-and-add`) máa ń tọ́jú id àwòṣe náà gẹ́gẹ́ bí id upstream lasán: id tí a
-lẹ̀ mọ́ láti inú àtòjọ tí a fi prefix sí ní iwájú máa ń ní gbogbo àkójọpọ̀ prefix iwájú ti ipò náà fúnra rẹ̀ fún kù sí ẹyọ kan, àti pé àwọn
-èsì máa ń tún id tí a tọ́jú náà ṣe. Àwọn id olùpèsè canonical tí wọ́n ní slash (fún àpẹẹrẹ `nvidia/nemotron-…`) ni
-a máa ń tọ́jú láìyí padà. `/v1/models` kì í ṣe àfihàn id `<prefix>/<prefix>/<model>` tí a kó prefix pọ̀ sí.
+Lori ipade olupese ibaramu, awọn ọna kikọ (`POST`, `PUT`, `PATCH`, `DELETE` ati `/api/provider-models/validate-and-add`) tọju id awoṣe bi id ti oke oke: id ti o lẹẹmọ lati atokọ iṣaaju ni akopọ eyikeyi asiwaju ti ami-ipele ti ara ti oju ipade, ati awọn idahun ṣe iwoyi id ti o fipamọ. Awọn ids idinku ti awọn olupese Canonical (fun apẹẹrẹ `nvidia/nemotron-…`) ti wa ni ipamọ lọrọ ẹnu. `/v1/models` ko jade ni tolera `<prefix>/<prefix>/<model>` id.
 
-Àwọn node Custom Chat Completions máa ń bá àwọn ìkọ̀sílẹ̀ ìrònú kedere mu sí backend upstream. Ìdánwò ìsopọ̀ tó ṣàṣeyọrí máa ń yan àwọn ìṣàkóso chat-template fún gbogbo exact model ID tí àkọsílẹ̀ `/models` rẹ̀ bá jẹ́rìí iye `owned_by` tí a mọ̀: `vllm`, `sglang`, tàbí `llamacpp`. Àwọn wrapper tó bá OpenAI-compatible mu láìsí ìyípadà lè pa àkọsílẹ̀ model ìpilẹ̀ mọ́ sínú ohun `openai` tí a tẹ̀ sí inú rẹ̀; ìṣàwárí máa ń tẹ̀lé irú envelope bẹ́ẹ̀ tó oṣù mẹ́ta. Àwọn model tí ownership wọn bá sọnù, tí a kò mọ̀, tàbí tí ó bá ara wọn tako máa ń pa ìhùwàsí OpenAI àfọwọ́kọ mọ́. Ìṣàwárí tún máa ń lo ìbéèrè catalog tó ti wà tẹ́lẹ̀, kò máa ń ṣe àwọn completion token kankan, a sì máa ń sọ ọ́ di asán nígbà tí endpoint ìsopọ̀ bá yí padà.
+Awọn apa Iwiregbe Aṣa Aṣa ṣe deede awọn ijade ero-ọrọ ti o fojuhan si ẹhin oke. Idanwo asopọ ti o ṣaṣeyọri yoo yan awọn iṣakoso iwiregbe-awoṣe laifọwọyi fun awoṣe deede ID kọọkan ti titẹsi `/models` ṣe afihan iye `owned_by` ti a mọ: `vllm`, `sglang`, tabi `llamacpp`. Sihin OpenAI-ibaramu wrappers le se itoju awọn atilẹba titẹsi awoṣe inu kan itẹ-ẹiyẹ `openai` ohun; erin wọnyi soke si meta iru envelopes. Awọn awoṣe pẹlu sonu, aimọ, tabi nini rogbodiyan tọju ihuwasi OpenAI lasan. Wiwa tun lo ibeere katalogi ti o wa tẹlẹ, ṣe ipilẹṣẹ ko si awọn ami ipari, ati pe o jẹ asan nigbati aaye ipari asopọ ba yipada.
 
-Láti di ìhùwàsí náà mú fún backend tí kò ṣàfihàn metadata yẹn, lo API imudojuiwọn provider apá kan tó ti wà tẹ́lẹ̀:
+Lati pin ihuwasi naa fun ẹhin ti ko ṣe afihan metadata yẹn, lo imudojuiwọn apa kan olupese API:
 
 ```json
 {
@@ -1382,92 +1253,91 @@ Láti di ìhùwàsí náà mú fún backend tí kò ṣàfihàn metadata yẹn, 
 }
 ```
 
-Fi body yẹn ránṣẹ́ pẹ̀lú `PUT /api/providers/<connection-id>`. Lórí ìsopọ̀ yẹn, reasoning effort kedere ti `none` máa ń ránṣẹ́ gẹ́gẹ́ bí `chat_template_kwargs.thinking=false` àti `chat_template_kwargs.enable_thinking=false`. Àwọn iye template ìbílẹ̀ tó kedere ṣì ni àṣẹ gíga jù lọ, àyàfi tí òfin reasoning ní ẹgbẹ́ server bá fi ipa mú effort kan. Ìṣàkóso náà kan nígbà tí ìsopọ̀ OpenAI-compatible àṣà bá ń pín Chat Completions body; àwọn ìbéèrè Responses àti àwọn provider àfọwọ́kọ máa ń pa request shape ìbílẹ̀ wọn mọ́. Ṣètò `reasoningControl` sí `openai` láti fi ipa mú passthrough `reasoning_effort` OpenAI àfọwọ́kọ, tàbí yọ ọ́ kúrò/ṣètò sí `null` láti lo ìṣàwárí aládàáṣiṣẹ́.
+Firanṣẹ ara yẹn pẹlu `PUT /api/providers/<connection-id>`. Lori asopọ yẹn, igbiyanju ironu ti o fojuhan ti `none` ni a firanṣẹ bi `chat_template_kwargs.thinking=false` ati `chat_template_kwargs.enable_thinking=false`. Awọn iye awoṣe abinibi ti o fojuhan wa ni aṣẹ ayafi ti ofin ero ẹgbẹ olupin fi ipa mu akitiyan kan. Eto naa kan nikan nigbati asopọ ibaramu OpenAI aṣa kan firanṣẹ ara Awọn ipari iwiregbe; Awọn ibeere idahun ati awọn olupese lasan tọju apẹrẹ ibeere abinibi wọn. Ṣeto `reasoningControl` si `openai` lati fi ipa mu ọna gbigbe OpenAI `reasoning_effort` lasan, tabi fi it/set silẹ si `null` lati lo wiwa aifọwọyi.
 
-Àwọn ìbéèrè classifier auto-mode Claude Code máa ń pa native thinking sí dídáwọ́ dúró ní àfọwọ́kọ nígbà tí wọn kò bá ní àwọn ìṣàkóso reasoning kedere. Ìṣàwárí máa ń lo àmì system ti classifier nínú àwọn ìbéèrè tó wà ní ọ̀nà Claude, kì í ṣe àwọn orúkọ model tàbí ààlà completion. Àwọn ìṣàkóso body kedere, àwọn header effort/thinking tí a ń ṣe àtìlẹ́yìn, àwọn òfin routing, àti effort model tí a ti yan máa ń pa àṣẹ àkọ́kọ́ wọn mọ́. Àwọn ìpele classifier méjèèjì ṣì máa ń pa prompts wọn, ààlà completion, àwọn stop sequence, àti verdict ìyọ̀nda gidi upstream mọ́; ìpele kejì ṣì lè ṣe reasoning tó hàn tí ó béèrè gẹ́gẹ́ bí text àfọwọ́kọ.
+Claude Code classifier-mode auto awọn ibeere ironu abinibi aiyipada si alaabo nigba ti wọn ko ni awọn idari ero ero gbangba ninu. Iwari nlo aami eto classifier ni awọn ibeere ọna kika Claude, kii ṣe awọn orukọ awoṣe tabi awọn opin ipari. Awọn iṣakoso ara ti o fojuhan, awọn akọsori effort/thinking ti o ṣe atilẹyin, awọn ofin ipa-ọna, ati igbiyanju awoṣe ti o yanju jẹ ki o jẹ pataki wọn tẹlẹ. Awọn ipele ikawe mejeeji ni idaduro awọn itọsi wọn, awọn opin ipari, awọn ilana iduro, ati awọn idajo igbanilaaye oke gidi; ipele keji tun le gbe awọn ero ti o han ti o beere bi ọrọ lasan.
 
-### Àwọn Ìṣàn OAuth
+### OAuth Awọn ṣiṣan
 
-| Endpoint                         | Method  | Description                  |
-| -------------------------------- | ------- | ---------------------------- |
-| `/api/oauth/[provider]/[action]` | Various | OAuth tó jẹ́ pàtó sí provider |
+| Opin ipari                       | Ọna       | Apejuwe            |
+| -------------------------------- | --------- | ------------------ |
+| `/api/oauth/[provider]/[action]` | Orisirisi | Olupese-pato OAuth |
 
-### Ìtọ́sọ́nà àti Àtúnṣe
+### Ipa ọna & Iṣeto
 
-| Endpoint              | Method   | Description                       |
-| --------------------- | -------- | --------------------------------- |
-| `/api/models`         | GET/PUT  | Àtòjọ model / imudojuiwọn alias   |
-| `/api/models/alias`   | GET/POST | Àwọn alias model                  |
-| `/api/models/catalog` | GET      | Gbogbo model pẹ̀lú provider + type |
-| `/api/combos*`        | Various  | Ìṣàkóso combo                     |
-| `/api/keys*`          | Various  | Ìṣàkóso bọtìnì API                |
-| `/api/pricing`        | GET      | Ìye owó model                     |
+| Opin ipari            | Ọna       | Apejuwe                                |
+| --------------------- | --------- | -------------------------------------- |
+| `/api/models`         | GET/PUT   | Awoṣe akojọ / inagijẹ imudojuiwọn      |
+| `/api/models/alias`   | GET/POST  | Awọn inagijẹ awoṣe                     |
+| `/api/models/catalog` | GET       | Gbogbo awọn awoṣe nipasẹ olupese + iru |
+| `/api/combos*`        | Orisirisi | Konbo isakoso                          |
+| `/api/keys*`          | Orisirisi | API isakoso bọtini                     |
+| `/api/pricing`        | GET       | Ifowoleri awoṣe                        |
 
-#### Ìpilẹ̀ṣẹ̀ ààlà model
+#### Awoṣe iye to provenance
 
-`GET /api/models?withLimits=1` (àti `true`; `0`/`false` tàbí fífi sílẹ̀ máa ń jẹ́ kí payload àfọwọ́kọ kò yí padà) máa ń fi `contextWindow`, `maxInputTokens`, `maxOutputTokens` àti ohun `capsSource` kún gbogbo ẹsẹ̀ model. `capsSource` máa ń sọ òfin tó pèsè ààlà kọ̀ọ̀kan, nítorí náà a lè tọpinpin ààlà tó yà lẹ́nu (fún àpẹẹrẹ 128k lórí model 1M) dé ibi tó ti wá. Àwọn iye tí a yàn jẹ́ àwọn kan náà tí routing ń lò; flag náà kan máa ń fi àwọn field kún un, kò sì máa ń yí iye kankan padà. Iye `withLimits` mìíràn yòókù ni a kọ̀ pẹ̀lú `400`.
+`GET /api/models?withLimits=1` (bakannaa `true`; `0`/`false` tabi yiyọ kuro o tọju fifuye isanwo aiyipada ko yipada) ṣafikun `contextWindow`, `maxInputTokens`, `maxOutputTokens` ati ohun `capsSource` si gbogbo ila awoṣe. `capsSource` lorukọ ofin ti o pese opin kọọkan, nitorinaa opin iyalẹnu kan (fun apẹẹrẹ 128k lori awoṣe 1M) ni a le tọpa si ipilẹṣẹ rẹ. Awọn iye ipinnu jẹ kanna awọn ipawo ipa-ọna; Flag nikan ṣe afikun awọn aaye ati pe ko yipada iye kan. Eyikeyi iye `withLimits` miiran jẹ kọ pẹlu `400`.
 
-| `capsSource` value                           | Origin                                                                |
-| -------------------------------------------- | --------------------------------------------------------------------- |
-| `override:context`                           | Override context-window tí a ti pamọ̀ (`model_context_overrides`)      |
-| `override:max_input` / `override:max_output` | Override agbára `max_input_tokens` / `max_output_tokens` tí a ti pamọ̀ |
-| `static-authoritative:<provider>/<model>`    | Tábìlì context-window static authoritative                            |
-| `synced:<provider>/<model>`                  | Ẹsẹ̀ agbára models.dev tí a ti sync                                    |
-| `registry:<provider>/<model>`                | Ẹ̀kọ́ provider registry                                                 |
-| `spec:<model>`                               | Static model spec                                                     |
-| `effort-base:` prefix                        | Ẹsẹ̀ tí a yá láti model base ti variant tí effort suffix wà lórí rẹ̀    |
-| `none`                                       | Kò sí source tó kéde ààlà náà (iye jẹ́ `null`)                         |
+| `capsSource` iye                             | Ipilẹṣẹ                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| `override:context`                           | Iyipada ọrọ-ọrọ ti o duro duro-fẹẹfẹlẹ (`model_context_overrides`) |
+| `override:max_input` / `override:max_output` | Iduroṣinṣin `max_input_tokens` / `max_output_tokens` agbara idojuk |
+| `static-authoritative:<provider>/<model>`    | Aimi alaṣẹ ayika-window tabili                                     |
+| `synced:<provider>/<model>`                  | modeld.dev synced agbara kana                                      |
+| `registry:<provider>/<model>`                | Titẹ sii iforukọsilẹ olupese                                       |
+| `spec:<model>`                               | Aimi awoṣe spec                                                    |
+| `effort-base:` ìpele                         | Kana yiya lati ipilẹ awoṣe ti ẹya akitiyan-suffixed iyatọ          |
+| `none`                                       | Ko si orisun ti o sọ opin (iye jẹ `null`)                          |
 
-Ìmúlò: `getResolvedModelCapabilitiesWithLimitSources()` nínú `src/lib/modelCapabilities.ts`
-àti àwọn àgbékalẹ̀ precedence nínú `src/lib/modelCapabilityLimits.ts`.
+Imuse: `getResolvedModelCapabilitiesWithLimitSources()` ni `src/lib/modelCapabilities.ts` ati awọn ẹwọn iṣaaju ni `src/lib/modelCapabilityLimits.ts`.
 
-### Ìlò àti Ìtúpalẹ̀ Data
+### Lilo & Atupale
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                               |
-| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Ìtàn lílo                                                                                                                                                                                                                                                                                 |
-| `/api/usage/logs`                | GET             | Àwọn àkọsílẹ̀ lílo                                                                                                                                                                                                                                                                         |
-| `/api/usage/request-logs`        | GET             | Àwọn àkọsílẹ̀ ní ìpele ìbéèrè                                                                                                                                                                                                                                                              |
-| `/api/usage/[connectionId]`      | GET             | Lílo fún ìsopọ̀ kọ̀ọ̀kan                                                                                                                                                                                                                                                                     |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Àwọn isuna ààlà token fún bọtini API kọ̀ọ̀kan                                                                                                                                                                                                                                               |
-| `/api/usage/model-latency-stats` | GET             | Àkópọ̀ ìdákẹ́jẹ̀ ìgbàpadà fún olùpèsè/àwòṣe kọ̀ọ̀kan (avg/p50/p95/p99, ìpín àṣeyọrí); àwọn àlẹ̀mọ́: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                              |
-| `/api/usage/cache-health`        | GET             | Àkótán ìlera prompt-cache lórí `call_logs` — ìpín write/read, pínpín ìwọ̀n-write p50/p90/p99, ìkójọpọ̀ heavy-write, ìpín fún àwòṣe kọ̀ọ̀kan, àti ìdájọ́ `healthy`/`degraded`/`thrash`/`no-data`; àwọn query params `range` (`1h`\|`24h`\|`7d`\|`30d`, àìpẹ̀yà `24h`) àti `model` àṣàyàn (#8827) |
+| Opin ipari                       | Ọna             | Apejuwe                                                                                                                                                                                                                                                                       |
+| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Itan lilo                                                                                                                                                                                                                                                                     |
+| `/api/usage/logs`                | GET             | Awọn akọọlẹ lilo                                                                                                                                                                                                                                                              |
+| `/api/usage/request-logs`        | GET             | Awọn akọọlẹ ipele-ibeere                                                                                                                                                                                                                                                      |
+| `/api/usage/[connectionId]`      | GET             | Lilo-asopọmọra                                                                                                                                                                                                                                                                |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Fun-API-bọtini àmi-isuna-iye                                                                                                                                                                                                                                                  |
+| `/api/usage/model-latency-stats` | GET             | Yiyi per-provider/model lairi apapọ (avg/p50/p95/p99, oṣuwọn aṣeyọri); Ajọ: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                   |
+| `/api/usage/cache-health`        | GET             | Lakotan kaṣe-kiakia ilera lori ipin `call_logs` — write/read, pinpin iwọn-kikọ p50/p90/p99, ifọkansi-kikọ wuwo, pipin-awoṣe, ati idajọ `healthy`/`degraded`/`thrash`/`no-data` ; ibeere params `range` (`1h`\| `24h`\| `7d`\| `30d`, aiyipada `24h`) ati `model` iyan (#8827) |
 
-### Àwọn àṣẹ bọtini API
+### awọn igbanilaaye bọtini API
 
-`PATCH /api/keys/{id}` máa ń ṣe àtúnṣe àwọn àṣẹ bọtini tó ti wà tẹ́lẹ̀. Gẹ́gẹ́ bí gbogbo ọ̀nà `/api/keys*` ṣe rí, ó nílò àṣẹ ìmúdájú ìṣàkóso (wo [Ìmúdájú Ìṣàkóso](../guides/MANAGEMENT-AUTH.md)), kì í ṣe bọtini inference. Rán àwọn pápá tí o fẹ́ yí padà nìkan; bí ìbéèrè kò bá ní ọ̀kan nínú wọn, a máa kọ̀ ọ́ pẹ̀lú `No valid fields to update`. Àwọn pápá tí a gbà ni `updateKeyPermissionsSchema` nínú `src/shared/validation/schemas/keys.ts` ló ṣàpèjúwe.
+`PATCH /api/keys/{id}` ṣe imudojuiwọn awọn igbanilaaye bọtini ti o wa tẹlẹ. Bii gbogbo ọna `/api/keys*` o nilo aṣẹ iṣakoso (wo [Ijeri Isakoso](../guides/MANAGEMENT-AUTH.md) ), kii ṣe bọtini itọka. Firanṣẹ nikan awọn aaye ti o fẹ yipada; ibeere pẹlu ko si ọkan ninu wọn ti a kọ pẹlu `No valid fields to update`. Awọn aaye ti o gba jẹ asọye nipasẹ `updateKeyPermissionsSchema` ni `src/shared/validation/schemas/keys.ts`.
 
-| Ààyè                                        | Iru                                                                 | Àwọn àkíyèsí                                                                                                                                                                                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, 1-200 chars                                                 |                                                                                                                                                                                                                                                                               |
-| `isActive`                                  | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `isBanned`                                  | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `expiresAt`                                 | ISO 8601 datetime tàbí `null`                                       | `null` máa ń pa àkókò ìparí rẹ́ rẹ́                                                                                                                                                                                                                                             |
-| `modelAccessMode`                           | `all` \| `restricted`                                               | `allowedModels` gbọ́dọ̀ jẹ́ òfo nígbà tí mode bá jẹ́ `all`                                                                                                                                                                                                                        |
-| `allowedModels`, `blockedModels`            | array of strings, tó tó 1000                                        |                                                                                                                                                                                                                                                                               |
-| `allowedCombos`                             | array of strings, tó tó 500                                         | Ó ń pinnu àwọn combo tí kọ́kọ́rọ́ náà lè pè; àwọn model tààrà ni `modelAccessMode` / `allowedModels` ń ṣàkóso                                                                                                                                                                    |
-| `connectionAccessMode`                      | `all` \| `restricted`                                               | `allowedConnections` gbọ́dọ̀ máà jẹ́ òfo nígbà tí ó bá jẹ́ `restricted`, ó sì gbọ́dọ̀ jẹ́ òfo nígbà tí ó bá jẹ́ `all`                                                                                                                                                                 |
-| `allowedConnections`                        | array of UUIDs, tó tó 100                                           |                                                                                                                                                                                                                                                                               |
-| `allowAutoCombos`                           | boolean                                                             | `false` máa ń kọ́ àwọn ìbéèrè fún àwọn model `auto/*` pẹ̀lú kọ́kọ́rọ́ yìí; àwọn kọ́kọ́rọ́ tí kò tíì ṣètò rẹ̀ ni a gbà láyè                                                                                                                                                             |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                       | Ohun tí `GET /v1/models` máa ń ṣe àtòjọ fún kọ́kọ́rọ́ yìí (combos nìkan, models nìkan, tàbí àwọn méjèèjì); kò yí ohun tí kọ́kọ́rọ́ náà lè pè padà                                                                                                                                   |
-| `forcedModel`                               | string up to 300 chars, tàbí `null`                                 | Ó máa ń darí àwọn ìbéèrè ìbánisọ̀rọ̀ sí model/combo yìí, ó sì ga ju `X-Route-Model` àti `body.model` lọ; àwọn ààlà kọ́kọ́rọ́ náà ṣì kan an                                                                                                                                         |
-| `noLog`, `autoResolve`                      | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `throttleDelayMs`                           | integer, 0-300000                                                   |                                                                                                                                                                                                                                                                               |
-| `maxSessions`                               | odidi, 0-10000                                                      |                                                                                                                                                                                                                                                                               |
-| `rateLimits`                                | àkójọpọ̀ `{ limit, window }` (àwọn odidi rere, tó tó 50) tàbí `null` | `null` máa ń mú àwọn ààlà kúrò                                                                                                                                                                                                                                                |
-| `accessSchedule`                            | ohun schedule tàbí `null`                                           | `null` máa ń mú schedule kúrò                                                                                                                                                                                                                                                 |
-| `scopes`                                    | àkójọpọ̀ àwọn okun, tó tó 32                                         |                                                                                                                                                                                                                                                                               |
-| `allowedEndpoints`                          | àkójọpọ̀ àwọn okun, tó tó 20                                         |                                                                                                                                                                                                                                                                               |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                  |                                                                                                                                                                                                                                                                               |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                | Wo [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                                              |
-| `compressionEnabled`                        | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `codexServiceMode`                          | ọ̀kan lára àwọn ipo iṣẹ́ Codex                                        |                                                                                                                                                                                                                                                                               |
-| `disableNonPublicModels`                    | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `allowUsageCommand`                         | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `usageLimitEnabled`                         | boolean                                                             |                                                                                                                                                                                                                                                                               |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nọ́mbà >= 0 tàbí `null`                                              |                                                                                                                                                                                                                                                                               |
-| `fiveHourUsageLimitUsd`                     | nọ́mbà >= 0 tàbí `null`                                              | Ìnáwó USD yíyí fún wákàtí 5, tí a ń fi múṣẹ̀ bíi àwọn ààlà ojoojúmọ́ àti ọ̀sọ̀ọ̀sẹ̀ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ni ìgbà tí ìnáwó àgbàlagbà jù lọ nínú àkókò náà bá ti kúrò, èyí lè jẹ́ kí kọ́kọ́rọ́ kan tí ó ti ju ààlà rẹ̀ lọ jù ṣì di dídènà. |
-| `chaosModeEnabled`                          | boolean                                                             |                                                                                                                                                                                                                                                                               |
+| Aaye                                        | Iru                                                        | Awọn akọsilẹ                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | okun, 1-200 chars                                          |                                                                                                                                                                                                                                                                 |
+| `isActive`                                  | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `isBanned`                                  | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `expiresAt`                                 | ISO 8601 datetime tabi `null`                              | `null` nso ipari                                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                      | `allowedModels` gbọdọ jẹ ofo nigbati ipo ba jẹ `all`                                                                                                                                                                                                            |
+| `allowedModels`, `blockedModels`            | opo ti awọn okun, to 1000                                  |                                                                                                                                                                                                                                                                 |
+| `allowedCombos`                             | orisirisi awọn okun, to 500                                | Awọn ẹnu-bode eyi ti awọn akojọpọ bọtini le pe; Awọn awoṣe taara jẹ iṣakoso nipasẹ `modelAccessMode` / `allowedModels`. Ni ita awọn aaye ipari iwiregbe, awoṣe-si-combo aworan agbaye ko yọkuro awoṣe kan lati `allowedModels`                                  |
+| `connectionAccessMode`                      | `all` \| `restricted`                                      | `allowedConnections` gbọdọ jẹ ti ko ṣofo nigbati `restricted` ati ofo nigbati `all`                                                                                                                                                                             |
+| `allowedConnections`                        | titobi UUIDs, to 100                                       |                                                                                                                                                                                                                                                                 |
+| `allowAutoCombos`                           | boolianu                                                   | `false` kọ awọn ibeere fun awọn awoṣe `auto/*` pẹlu bọtini yii; awọn bọtini ti o ko ṣeto ti wa ni laaye                                                                                                                                                         |
+| `catalogScope`                              | `all` \| `combos` \| `models`                              | Kini awọn atokọ `GET /v1/models` fun bọtini yii (combos nikan, awọn awoṣe nikan, tabi mejeeji); ko yi ohun ti bọtini le pe                                                                                                                                      |
+| `forcedModel`                               | okun to 300 chars, tabi `null`                             | Awọn ibeere iwiregbe awọn ọna si model/combo yii, lori `X-Route-Model` ati `body.model`; awọn ifilelẹ ti awọn bọtini si tun waye                                                                                                                                |
+| `noLog`, `autoResolve`                      | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `throttleDelayMs`                           | odidi, 0-300000                                            |                                                                                                                                                                                                                                                                 |
+| `maxSessions`                               | odidi, 0-10000                                             |                                                                                                                                                                                                                                                                 |
+| `rateLimits`                                | titobi `{ limit, window }` (odidi rere, to 50) tabi `null` | `null` nso awọn ifilelẹ                                                                                                                                                                                                                                         |
+| `accessSchedule`                            | iṣeto ohun tabi `null`                                     | `null` nso iṣeto                                                                                                                                                                                                                                                |
+| `scopes`                                    | ọpọlọpọ awọn okun, to 32                                   |                                                                                                                                                                                                                                                                 |
+| `allowedEndpoints`                          | orisirisi awọn okun, to 20                                 |                                                                                                                                                                                                                                                                 |
+| `streamDefaultMode`                         | `legacy` \| `json`                                         |                                                                                                                                                                                                                                                                 |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                       | Wo [Per-bọtini kaṣe fori](#per-key-cache-bypass)                                                                                                                                                                                                                |
+| `compressionEnabled`                        | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `codexServiceMode`                          | ọkan ninu awọn ipo iṣẹ Codex                               |                                                                                                                                                                                                                                                                 |
+| `disableNonPublicModels`                    | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `allowUsageCommand`                         | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `usageLimitEnabled`                         | boolianu                                                   |                                                                                                                                                                                                                                                                 |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nọmba >= 0 tabi `null`                                     |                                                                                                                                                                                                                                                                 |
+| `fiveHourUsageLimitUsd`                     | nọmba >= 0 tabi `null`                                     | Isuna USD wakati 5 yiyi, ti fi agbara mu bi awọn opin ojoojumọ ati osẹ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` jẹ nigbati inawo ti o dagba julọ ni window ti pari, eyiti o le fi bọtini kan silẹ ti o jinna lori opin rẹ tun dina. |
+| `chaosModeEnabled`                          | boolianu                                                   |                                                                                                                                                                                                                                                                 |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1476,187 +1346,171 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
   -d '{ "allowAutoCombos": false, "catalogScope": "combos" }'
 ```
 
-### Àwọn Ètò
+### Eto
 
-| Endpoint                              | Ọ̀nà           | Àpèjúwe                                                                                                                                                                                                                                                                                     |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Àwọn ìṣètò gbogbogbòò. Àwọn kọ́kọ́rọ́ security-policy (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) nílò `currentPassword` àti ẹ̀rí operator — àwọn kọ́kọ́rọ́ API àti àwọn token `oma_` máa ń gba `403`; gbogbo àyípadà nílò ààyè ìwọlé `admin` fún access-token |
-| `/api/settings/proxy`                 | GET/PUT       | Ìṣètò aṣojú nẹ́tíwọ̀kì                                                                                                                                                                                                                                                                        |
-| `/api/settings/proxy/test`            | POST          | Ṣe àyẹ̀wò ìbáṣepọ̀ aṣojú                                                                                                                                                                                                                                                                      |
-| `/api/settings/ip-filter`             | GET/PUT       | Àtòjọ IP tí a fàyè gba/tí a dí                                                                                                                                                                                                                                                              |
-| `/api/settings/thinking-budget`       | GET/PUT       | Ọ̀nà àtúnkọ **ìbéèrè** thinking/reasoning (passthrough / auto-strip / custom / adaptive). Ó yàtọ̀ sí ìdínkù. Wo [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                           |
-| `/api/settings/system-prompt`         | GET/PUT       | Àṣẹ system-prompt gbogbogbòò                                                                                                                                                                                                                                                                |
-| `/api/settings/compression`           | GET/PUT       | Ìṣètò ìdínkù gbogbogbòò                                                                                                                                                                                                                                                                     |
-| `/api/settings/purge-request-history` | POST          | Pa àwọn ìlà àkọsílẹ̀ ìbéèrè àti àwọn ohun-èlò call-log agbègbè rẹ́                                                                                                                                                                                                                            |
+| Opin ipari                            | Ọna           | Apejuwe                                                                                                                                                                                                                                                         |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Awọn eto gbogbogbo. Awọn bọtini aabo-eto imulo (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) nilo `currentPassword` ati awọn bọtini ijẹrisi — API oniṣẹ ati awọn ami `oma_` gba `403`; gbogbo iyipada nilo aaye-iwọle `admin` |
+| `/api/settings/proxy`                 | GET/PUT       | Aṣoju nẹtiwọki nẹtiwọki                                                                                                                                                                                                                                         |
+| `/api/settings/proxy/test`            | POST          | Idanwo asopo aṣoju                                                                                                                                                                                                                                              |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                          |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** ìbéèrè** atunkọ mode (passthrough / auto-rinho / aṣa / aṣamubadọgba). Ominira ti funmorawon. Wo [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                        |
+| `/api/settings/system-prompt`         | GET/PUT       | Agbaye eto tọ                                                                                                                                                                                                                                                   |
+| `/api/settings/compression`           | GET/PUT       | Agbaye funmorawon konfigi                                                                                                                                                                                                                                       |
+| `/api/settings/purge-request-history` | POST          | Ko awọn ori ila iwe ibeere ati awọn ohun-ọṣọ ipe-ipe agbegbe kuro                                                                                                                                                                                               |
 
-### Àyíká & Ìdínkù
+### Ọrọ & Funmorawon
 
-| Endpoint                               | Ọ̀nà            | Àpèjúwe                                                         |
-| -------------------------------------- | -------------- | --------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Ṣàfihàn ìdínkù off/lite/standard/aggressive/ultra/RTK/stacked   |
-| `/api/compression/language-packs`      | GET            | Ṣàkójọ àwọn àkójọpọ̀ èdè Caveman tó wà                           |
-| `/api/compression/rules`               | GET            | Ṣàkójọ metadata àwọn òfin Caveman                               |
-| `/api/context/caveman/config`          | GET/PUT        | Àpèjúwe mìíràn fún àwọn ìṣètò Caveman pàtó                      |
-| `/api/context/rtk/config`              | GET/PUT        | Àwọn ìṣètò RTK pàtó, pẹ̀lú àwọn àlẹ̀mọ́ àṣà àti ìpamọ́ àbájáde aise |
-| `/api/context/rtk/filters`             | GET            | Kàtálọ́gù àlẹ̀mọ́ RTK àti àyẹ̀wò àwọn àlẹ̀mọ́ àṣà                     |
-| `/api/context/rtk/test`                | POST           | Ṣe àyẹ̀wò/idanwò àkọ́kọ́ RTK lórí àkóónú ọ̀rọ̀ kan                   |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Ka àbájáde aise tí a ti bo mọ́lẹ̀ tí a pèsè sílẹ̀ nípa pointer id  |
-| `/api/context/combos`                  | GET/POST       | Àtòjọ/ṣẹ̀dá àkópọ̀ ìdínkù                                         |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Àlàyé/àfikún/pípá àkópọ̀ ìdínkù                                  |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Yàn àwọn àkópọ̀ ìdínkù sí àwọn àkópọ̀ ìtọ́sọ́nà                     |
-| `/api/context/analytics`               | GET            | Àpèjúwe mìíràn fún àtúpalẹ̀ ìdínkù                               |
+| Opin ipari                             | Ọna            | Apejuwe                                                           |
+| -------------------------------------- | -------------- | ----------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Awotẹlẹ off/lite/standard/aggressive/ultra/RTK/stacked funmorawon |
+| `/api/compression/language-packs`      | GET            | Ṣe atokọ awọn akopọ ede Caveman ti o wa                           |
+| `/api/compression/rules`               | GET            | Akojọ Caveman ofin metadata                                       |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman-pato eto inagijẹ                                          |
+| `/api/context/rtk/config`              | GET/PUT        | Awọn eto pato-RTK, pẹlu awọn asẹ aṣa ati idaduro aise-jade        |
+| `/api/context/rtk/filters`             | GET            | Katalogi àlẹmọ RTK ati awọn iwadii àlẹmọ aṣa                      |
+| `/api/context/rtk/test`                | POST           | Ṣiṣe RTK preview/test lodi si fifuye ọrọ kan                      |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Ka ni idaduro redacted aise isejade nipa ijuboluwole id           |
+| `/api/context/combos`                  | GET/POST       | Funmorawon konbo list/create                                      |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Funmorawon konbo detail/update/delete                             |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Fi awọn combos funmorawon si ipa ọna combos                       |
+| `/api/context/analytics`               | GET            | funmorawon atupale inagijẹ                                        |
 
-### Ìtọ́jú
+### Abojuto
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Títọpinpin àwọn ìgbà-ìpàdé tó ń ṣiṣẹ́                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/rate-limits`                   | GET        | Àwọn ààlà ìwọ̀n fún àkọọ́lẹ̀ kọ̀ọ̀kan                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/monitoring/health`             | GET        | Àyẹ̀wò ìlera + àkótán àwọn olùpèsè (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Ìwòye ìṣàkóso ní `credentialHealth`: àwọn iye scalar kákàṣù ìwádìí, `failedConnections` nígbà tí `failed>0`, àti `staleDbNonOkCount` (SQLite `test_status` tó dúró mọ́, kì í ṣe gauge). Wo [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Àwọn ìṣirò kákàṣù / ṣíṣe ìmúkúrò rẹ̀                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/modality-bridge/stats`         | GET        | Àwọn `attempts` inú ìrántí, àwọn àṣeyọrí/`bridged`, àwọn ìkùnà, àwọn ìbẹ̀wò kákàṣù, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` tí a ṣe àṣojú fún àpẹẹrẹ, àti àkókò ìlò ìkẹyìn (a tún un ṣe lẹ́yìn ìbẹ̀rẹ̀; ìfàṣẹsí ìṣàkóso)                                                                                                                                                                     |
-| `/api/modality-bridge/video/runtime` | GET        | Àyẹ̀wò trusted-loopback tó muna kí ìfàṣẹsí ìṣàkóso/ìwádìí tó ṣẹlẹ̀; wíwà àti àwọn ẹ̀dà FFmpeg/ffprobe tí a fọ̀ mọ́ (no-store)                                                                                                                                                                                                                                                                                |
-| `/api/modality-bridge/video/extract` | POST       | Olùgbékalẹ̀ byte inú fún trusted-loopback tí a fọwọ́sí; ìwọlé 50 MiB, queue tí ó ní ààlà/àbájáde 32 MiB, `503` fún àgbára tí kò tó, `499` fún ìkásẹ̀, `504` fún àkókò ìpinnu; kì í ṣe API ìgbéjáde gbangba                                                                                                                                                                                                 |
+| Opin ipari                           | Ọna        | Apejuwe                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Titele igba ti nṣiṣe lọwọ                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/rate-limits`                   | GET        | Fun-iroyin oṣuwọn ifilelẹ                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/monitoring/health`             | GET        | Ayẹwo ilera + akopọ olupese (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Wiwo iṣakoso pẹlu `credentialHealth`: scalars-cache, `failedConnections` nigbati `failed>0`, ati `staleDbNonOkCount` (SQLite alalepo `test_status`, kii ṣe iwọn). Wo [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Kaṣe iṣiro / ko o                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/modality-bridge/stats`         | GET        | `attempts` ninu iranti, awọn aṣeyọri/`bridged`, awọn ikuna, awọn deba kaṣe, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` ti a sọ fun apẹẹrẹ, ati akoko lilo-kẹhin (tun bẹrẹ bẹrẹ; auth iṣakoso)                                                                                                                                                                    |
+| `/api/modality-bridge/video/runtime` | GET        | Ayẹwo igbẹkẹle-loopback ti o muna ṣaaju iṣakoso auth/probe; wiwa FFmpeg/ffprobe ti a sọ di mimọ ati awọn ẹya (ko si ile itaja)                                                                                                                                                                                                                                               |
+| `/api/modality-bridge/video/extract` | POST       | Ti abẹnu tito gbẹkẹle-loopback alagbata baiti; 50 MiB igbewọle, didi queue/32 MiB àbájade, agbara `503`, `499` asopọ, akoko ipari `504` ; ko kan àkọsílẹ po API                                                                                                                                                                                                              |
 
-### Ìwádìí jinlẹ̀ fireemu fidio
+Idahun si ilera iṣakoso pẹlu `resourcePressure` pẹlu bibu ti oluso ati idi, awọn iwọn iranti ti a ṣe ayẹwo tuntun ati awọn iye PSI `avg10`, awọn iṣiro ayẹwo-duro, ati awọn iloro to munadoko.
 
-`GET /api/v1/video-bridge/drilldown` ń ka àmì ọwọ́ tí kò ṣe kedere tí a so mọ́ tenant, tí a dá padà nínú
-`x-omniroute-video-drilldown` lẹ́yìn ìbéèrè Video Bridge tí a gbà pẹ̀lú ìfọwọ́sí kedere.
-Àwọn kàkàkí méjèèjì àti `DELETE` máa ń béèrè API key tó wúlò àti àṣẹ
-`modalityBridgeVideoDrilldownRemoteEnabled` olùṣàkóso tí ó yàtọ̀. Ìpamọ́ iṣelọpọ tún
-béèrè `modalityBridgeVideoDrilldownEnabled` àti `drilldown: true` tó muna fún apá kọ̀ọ̀kan.
-Tí key bá ní àtòjọ endpoint tí kò ṣófo, ó gbọ́dọ̀ ní `video` fún GET àti DELETE méjèèjì, bóyá olùpè náà lo `/v1` tàbí `/api/v1`.
+### Fidio fireemu lu-mọlẹ
 
-Ìbéèrè GET: `handle` ni dandan; `variant` jẹ́ àṣàyàn (`preview`, `standard`, `detail`),
-`limit` (1–8; a gba `frames` àtijọ́, ṣùgbọ́n a kò lè darapọ̀ rẹ̀ mọ́ `limit`),
-`page` tí ó bẹ̀rẹ̀ ní odo, àti àwọn aaya `start`/`end`. Nígbà tí a bá pèsè ààlà ìfojúsùn méjèèjì,
-`end` gbọ́dọ̀ tóbi ju `start` lọ. A kọ́ àwọn kọ́kọ́rọ́ query tí a tún ṣe tàbí tí a kò mọ̀. Àwọn ìdáhùn tó ṣàṣeyọrí ní `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant`, àti `focusWindow` tí ó jẹ́ àṣàyàn; JSON no-store ni a fi mọ́ 32 MiB pẹ̀lú Base64. Àbájáde tó ju ìwọ̀n lọ máa ń padà 413; béèrè fún àwọn fireemu díẹ̀ síi.
+`GET /api/v1/video-bridge/drilldown` ka ọwọ akomo ti agbatọju ti o da pada ni `x-omniroute-video-drilldown` lẹhin ti o ti gba ibeere Afara Fidio ni gbangba. Mejeeji kika ati `DELETE` nigbagbogbo nilo bọtini API to wulo ati igbanilaaye `modalityBridgeVideoDrilldownRemoteEnabled` ominira oniṣẹ. Idaduro iṣelọpọ ni afikun nilo `modalityBridgeVideoDrilldownEnabled` ati ti o muna fun apakan `drilldown: true`. Ti bọtini ba ni atokọ aaye ipari asan, o gbọdọ pẹlu `video` fun mejeeji GET ati DELETE, boya olupe naa nlo `/v1` tabi `/api/v1`.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` máa ń padà `{ "removed": 0|1 }`.
-Àwọn GET tí `handle` wọn kò mọ̀, tí ó ti parí, àti tí ó kọjá key ni a ṣe kà sí ìdáhùn 404 kan náà; DELETE tí ó kọjá key kò lè yọ àkọsílẹ̀ olúwa náà kúrò. Ìráyè tí a pa dá padà 403, ìfàṣẹsí tí kò sí/tí kò wúlò padà 401, àwọn query tí kò bófin mu padà 400, ìfagilé padà 499, àti àwọn àṣìṣe ìgbà díẹ̀ padà 503.
-Àwọn handle jẹ́ ti process kìkì, wọ́n máa ń parí lẹ́yìn ìṣẹ́jú mẹ́wàá, wọn kì í sì ye ìbẹ̀rẹ̀ tuntun.
-Àwọn handle tuntun máa ń lo `v1.` pẹ̀lú àmì Base64URL aláìròtẹ́lẹ̀ 32-byte; àwọn hash token nìkan ni a ń tọ́jú.
-Àwọn token 64-hex àtijọ́ ṣì jẹ́ ohun tí a lè kà nípa ìṣètò fún ìbámu.
-Wo [Àwọn ìlànà ààbò Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-fún àwọn àlàyé lórí ìfọwọ́sí, quotas àti yíyan variant.
+ibeere GET : beere `handle`; `variant` iyan (`preview`, `standard`, `detail`), `limit` (1–8; ogún `frames` jẹ itẹwọgba ṣugbọn a ko le ṣe idapo pelu `limit`), `page` orisun-odo, ati `start`/`end` iṣẹju-aaya. Nigbati a ba pese awọn opin idojukọ mejeeji, `end` gbọdọ tobi ju `start` lọ. Awọn bọtini ibeere Duplicate/unknown jẹ kọ. Awọn idahun to ṣaṣeyọri ni `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, ati `focusWindow` iyan; ko si-itaja JSON ti wa ni capped ni 32 MiB pẹlu Base64. Ijade ti o tobi ju pada 413; beere diẹ awọn fireemu.
 
-### Afẹ́yinti àti Gbigbéjáde/Gbigbewọlé
+`DELETE /api/v1/video-bridge/drilldown?handle=...` pada `{ "removed": 0|1 }`. Aimọ, ipari ati bọtini agbelebu GETs jẹ awọn idahun 404 ko ṣe iyatọ; bọtini agbelebu DELETE ko le yọ iwọle ti eni kuro. Alaabo wiwọle pada 403, missing/invalid ìfàṣẹsí 401, invalid ibeere 400, ifagile 499 ati ibùgbé aṣiṣe 503. Kapa ni o wa ilana-agbegbe, pari lẹhin iṣẹju mẹwa, ati ki o ko ye a tun bẹrẹ. New kapa lo `v1.` plus a 32-baiti ID Base64URL àmi; nikan hashes àmi ti wa ni idaduro. Legacy 64-hex àmi wa syntactically ṣeékà fun ibamu. Wo [Awọn ọna opopona Fidio Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) fun igbanilaaye, awọn ipin ati awọn alaye itọsẹ iyatọ.
 
-| Endpoint                    | Method | Description                                                                         |
-| --------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Ṣe àkọsílẹ̀ àwọn ẹ̀dà afẹ́yinti tó wà                                                  |
-| `/api/db-backups`           | PUT    | Ṣẹ̀dá ẹ̀dà afẹ́yinti afọwọ́ṣe                                                           |
-| `/api/db-backups`           | POST   | Múpadàbọ̀sípò láti inú ẹ̀dà afẹ́yinti pàtó kan                                         |
-| `/api/db-backups`           | PATCH  | Fipamọ́ àwọn ètò ìpamọ́ ẹ̀dà afẹ́yinti (fún oniṣẹ́ nìkan)                                |
-| `/api/db-backups`           | DELETE | Yọ àwọn ẹ̀dà afẹ́yinti tí a fipamọ́ kúrò gẹ́gẹ́ bí àwọn ètò ìpamọ́ (fún oniṣẹ́ nìkan)      |
-| `/api/db-backups/export`    | GET    | Gba ibi-ipamọ́ dátà sílẹ̀ gẹ́gẹ́ bí fáìlì .sqlite                                       |
-| `/api/db-backups/import`    | POST   | Gbé fáìlì .sqlite sókè láti rọ́pò ibi-ipamọ́ dátà (`?dryRun=true` máa ń fọwọ́sí nìkan) |
-| `/api/db-backups/exportAll` | GET    | Gba ẹ̀dà afẹ́yinti pípé sílẹ̀ gẹ́gẹ́ bí àkójọpọ̀ .tar.gz                                  |
+### Afẹyinti & Export/Import
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` àti `/api/settings/export-json` ń pín
-gbogbo ẹ̀rí ìwọlé tí a fipamọ́, nítorí náà wọ́n nílò ìgbà ìbẹ̀wò dashboard tàbí CLI agbègbè
-(tàbí kí ìwọlé jẹ́ aláìṣiṣẹ́). Àwọn kọ́kọ́rọ́ API ti àyè kankan àti àwọn àmì àṣẹ `oma_` máa ń gba
-`403`. Àwọn ìmúpadàbọ̀sípò náà ní ààlà kan náà: `POST /api/db-backups/import` (`dryRun=true` wà nínú rẹ̀), `POST /api/db-backups` (ìmúpadàbọ̀sípò pẹ̀lú id) àti `POST /api/settings/import-json` máa ń rọ́pò ibi-ipamọ́ dátà tàbí àwọn ètò tó ń ṣiṣẹ́, nítorí náà ẹ̀rí ẹrọ máa ń gba `403` níbẹ̀ pẹ̀lú; `omniroute sync import` ń rán ẹ̀rí CLI agbègbè. Bákan náà ni `DELETE /api/db-backups` (yíyọ àwọn ẹ̀dà afẹ́yinti tí a fipamọ́ kúrò) àti `PATCH /api/db-backups` (àwọn ètò ìpamọ́:
-àwọn iye tí a fipamọ́ ló ń darí yíyọ àwọn ẹ̀dà afẹ́yinti kúrò láìfọwọ́ṣe lẹ́yìn gbogbo ẹ̀dà afẹ́yinti). Ṣíṣe àkọsílẹ̀ (`GET`) àti ṣíṣẹ̀dá
-ẹ̀dà afẹ́yinti afọwọ́ṣe (`PUT`) máa ń lo ìfọwọ́sí ìṣàkóso àrà ọ̀tọ̀.
+| Opin ipari                  | Ọna    | Apejuwe                                                                       |
+| --------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Akojọ awọn afẹyinti to wa                                                     |
+| `/api/db-backups`           | PUT    | Ṣẹda afẹyinti afọwọṣe                                                         |
+| `/api/db-backups`           | POST   | Mu pada lati kan pato afẹyinti                                                |
+| `/api/db-backups`           | PATCH  | Ṣafipamọ awọn eto idaduro afẹyinti (oṣiṣẹ-nikan)                              |
+| `/api/db-backups`           | DELETE | Pire awọn ifipamọ ti o fipamọ si awọn eto idaduro (oluṣeto-nikan)             |
+| `/api/db-backups/export`    | GET    | Ṣe igbasilẹ ibi ipamọ data bi faili .sqlite                                   |
+| `/api/db-backups/import`    | POST   | Ṣe ìrùsókè .sqlite fáìlì láti rọ́pò ibùdó dátà (`?dryRun=true` jẹ́rìí sí nìkan) |
+| `/api/db-backups/exportAll` | GET    | Ṣe igbasilẹ afẹyinti ni kikun bi ibi ipamọ .tar.gz                            |
 
-Ìyọrísí kan ṣoṣo sí “gbogbo ẹ̀rí ìwọlé tí a fipamọ́” ni àṣírí kọ́kọ́rọ́ API tí ètò náà ní (`source = "system"`): àwọn ìgbàsílẹ̀ ibi-ipamọ́ dátà méjèèjì máa ń rọ́pò rẹ̀ pẹ̀lú àmì tí kò ní àṣírí, àti pé ìtújáde JSON àwọn ètò máa ń fi kọ́kọ́rọ́ náà sílẹ̀. Nítorí náà, mímú fáìlì tí a gbà sílẹ̀ padàbọ̀sípò máa ń fi àwọn kọ́kọ́rọ́ ètò sílẹ̀ láìlò; mímú ẹ̀dà afẹ́yinti server padàbọ̀sípò pẹ̀lú id (`POST /api/db-backups`) máa ń pa wọ́n mọ́.
+`/api/db-backups/export`, `/api/db-backups/exportAll` ati `/api/settings/export-json` fi gbogbo iwe-ẹri ti o fipamọ silẹ, nitorina wọn nilo igba dasibodu tabi CLI agbegbe (tabi alaabo wiwọle). awọn bọtini API ti iwọn eyikeyi ati awọn ami iraye si `oma_` gba `403`. Awọn imupadabọ mu aala kanna mu: `POST /api/db-backups/import` (pẹlu `dryRun=true` ), `POST /api/db-backups` (pada sipo nipasẹ id) ati `POST /api/settings/import-json` rọpo aaye data laaye tabi awọn eto, nitorinaa ẹri ẹrọ kan gba `403` nibẹ paapaa; `omniroute sync import` fi iwe-ẹri CLI agbegbe ranṣẹ. Nitorina ṣe `DELETE /api/db-backups` (awọn ipamọ ti o fipamọpamọ piruni) ati `PATCH /api/db-backups` (awọn eto idaduro: awọn iye ti o duro ni o wakọ pruning laifọwọyi lẹhin gbogbo afẹyinti). Kikojọ (`GET`) ati ṣiṣẹda afẹyinti afọwọṣe (`PUT`) tọju auth iṣakoso lasan.
 
-### Ìmúsíṣẹ́pọ̀ ಮೋ awọ̀n ಮೋ awọ̀n ಮೋ awọ̀n ಮೋ awọ̀n ಮೋ ಮೋ ಮೋ ಮೋ awọ̀n ಮೋ Cloud
+Awọn olupin šetan ọkan database okeere ni akoko kan. Lakoko ti a ti n pese ẹda kan fun `/api/db-backups/export` tabi `/api/db-backups/exportAll`, ibeere si boya ọkan gba `429` pẹlu `Retry-After: 60` ati ara `{ "error": "Another database export is already running" }`. Idiwọn dopin nigbati faili ba ṣetan lati firanṣẹ, kii ṣe nigbati igbasilẹ ba pari. `/api/settings/export-json` ko ni iru opin.
 
-| Endpoint               | Method  | Description                     |
-| ---------------------- | ------- | ------------------------------- |
-| `/api/sync/cloud`      | Various | Àwọn iṣẹ́ ìmúsíṣẹ́pọ̀ awọ̀n ಮೋ awọ̀n |
-| `/api/sync/initialize` | POST    | Bẹ̀rẹ̀ ìmúsíṣẹ́pọ̀                  |
-| `/api/cloud/*`         | Various | Ìṣàkóso awọ̀n ಮೋ awọ̀n            |
+Iyatọ kan si “gbogbo iwe-ẹri ti o fipamọ” jẹ aṣiri ti bọtini API ti o ni eto (`source = "system"`): awọn igbasilẹ data meji rọpo rẹ pẹlu ami ami aṣiri, ati awọn eto JSON okeere fi bọtini naa jade. mimu-pada sipo faili ti o gba lati ayelujara nitorinaa fi awọn bọtini eto silẹ ailagbara; mimu-pada sipo afẹyinti olupin nipasẹ id (`POST /api/db-backups`) ntọju wọn.
 
-### Àwọn Túnẹ́lì
+### Awọsanma Sync
 
-| Endpoint                   | Method | Description                                                         |
-| -------------------------- | ------ | ------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Kà ipò ìgbékalẹ̀/ìṣiṣẹ́ Cloudflare Quick Tunnel fún dashboard         |
-| `/api/tunnels/cloudflared` | POST   | Mú Cloudflare Quick Tunnel ṣiṣẹ́ tàbí pa á (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | Kà ipò ìṣiṣẹ́ ngrok Tunnel fún dashboard                             |
-| `/api/tunnels/ngrok`       | POST   | Mú ngrok Tunnel ṣiṣẹ́ tàbí pa á (`action=enable/disable`)            |
+| Opin ipari             | Ọna       | Apejuwe                     |
+| ---------------------- | --------- | --------------------------- |
+| `/api/sync/cloud`      | Orisirisi | Awọn iṣẹ amuṣiṣẹpọ awọsanma |
+| `/api/sync/initialize` | POST      | Bibẹrẹ imuṣiṣẹpọ            |
+| `/api/cloud/*`         | Orisirisi | Awọsanma isakoso            |
 
-### Àwọn Ọ̀ṣẹ́ CLI
+### Tunnels
 
-| Endpoint                           | Method | Description         |
-| ---------------------------------- | ------ | ------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Ipò Claude CLI      |
-| `/api/cli-tools/codex-settings`    | GET    | Ipò Codex CLI       |
-| `/api/cli-tools/droid-settings`    | GET    | Ipò Droid CLI       |
-| `/api/cli-tools/openclaw-settings` | GET    | Ipò OpenClaw CLI    |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Ìṣiṣẹ́ CLI gbogbogbò |
+| Opin ipari                 | Ọna  | Apejuwe                                                                |
+| -------------------------- | ---- | ---------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET  | Ka ipo Cloudflare Tunnel Quick install/runtime fun dasibodu naa        |
+| `/api/tunnels/cloudflared` | POST | Mu ṣiṣẹ tabi mu Eefin Yiyara Cloudflare ṣiṣẹ (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET  | Ka ipo asiko asiko ngrok Tunnel fun dasibodu naa                       |
+| `/api/tunnels/ngrok`       | POST | Mu ṣiṣẹ tabi mu Eefin ngrok ṣiṣẹ (`action=enable/disable`)             |
 
-Àwọn ìdáhùn CLI ní: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+### CLI Awọn irinṣẹ
 
-### Àwọn Aṣojú ACP
+| Opin ipari                         | Ọna | Apejuwe                 |
+| ---------------------------------- | --- | ----------------------- |
+| `/api/cli-tools/claude-settings`   | GET | Claude CLI ipo          |
+| `/api/cli-tools/codex-settings`    | GET | Codex CLI ipo           |
+| `/api/cli-tools/droid-settings`    | GET | Duroidi CLI ipo         |
+| `/api/cli-tools/openclaw-settings` | GET | OpenClaw CLI ipo        |
+| `/api/cli-tools/runtime/[toolId]`  | GET | Generic CLI asiko isise |
 
-| Endpoint          | Method | Description                                                   |
-| ----------------- | ------ | ------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Ṣe àkọsílẹ̀ gbogbo àwọn aṣojú tí a rí (àfọwọ́kọ + àṣà) pẹ̀lú ipò |
-| `/api/acp/agents` | POST   | Ṣàfikún aṣojú àṣà tàbí tún kaṣẹ́ ìṣàwárí pamọ́ ṣe               |
-| `/api/acp/agents` | DELETE | Yọ aṣojú àṣà kúrò pẹ̀lú paramita ìbéèrè `id`                   |
+awọn idahun CLI pẹlu: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-Ìdáhùn GET ní `agents[]` (id, name, binary, version, installed, protocol, isCustom) àti `summary` (total, installed, notFound, builtIn, custom).
+### ACP Awọn aṣoju
 
-### Ìfaradà àti Ààlà Oṣuwọn
+| Opin ipari        | Ọna    | Apejuwe                                                           |
+| ----------------- | ------ | ----------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Ṣe atokọ gbogbo awọn aṣoju ti a rii (aṣa + ti a ṣe sinu) pẹlu ipo |
+| `/api/acp/agents` | POST   | Ṣafikun aṣoju aṣa tabi sọtun kaṣe wiwa                            |
+| `/api/acp/agents` | DELETE | Yọ aṣoju aṣa kuro nipasẹ param ibeere `id`                        |
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Gba/ṣe àtúnṣe ìlà ìbéèrè, ìtútù àsopọ̀, aṣáájú ìdènà olupèsè, àti àwọn ètò ìdúró                                                                                                                                                                                                                                                                                                                    |
-| `/api/resilience/reset`           | POST      | Tun àwọn aṣáájú àyíká ìdènà olupèsè ṣe                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/resilience/model-cooldowns` | GET       | Ṣàkójọ àwọn ìdènà tí ń ṣiṣẹ́ fún (olupèsè, àsopọ̀, àwòṣe) kọ̀ọ̀kan, tí a ṣètò gẹ́gẹ́ bí àkókò tó kù                                                                                                                                                                                                                                                                                                      |
-| `/api/resilience/model-cooldowns` | DELETE    | Pa ìdènà àwòṣe rẹ́ — ara ìbéèrè `{provider, model}` tàbí `{all: true}` láti nu gbogbo rẹ̀ kúrò                                                                                                                                                                                                                                                                                                       |
-| `/api/rate-limits`                | GET/POST  | Ipò ààlà iye ìbéèrè fún àkọọ́lẹ̀ kọ̀ọ̀kan (GET) tàbí yí ààbò ààlà iye ìbéèrè padà fún àsopọ̀ kan (POST `{connectionId, enabled}`). Ọ̀nà ìkọ̀wé tí a ṣètìlẹ́yìn fún `rateLimitProtection` (a kì í yí padà rí nípasẹ̀ `PUT /api/providers/[id]`). Àkíyèsí: `enabled: false` máa ń pa ààbò pàtó náà, ṣùgbọ́n kò yọ àsopọ̀ API-key tó ń ṣiṣẹ́ kúrò nínú ààbò ìdènà àìtẹ́wọ́gbà àgbáyé (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Àtòpọ̀ ààlà iye ìbéèrè àgbáyé (àtijọ́; orúkọ míràn sí `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                            |
+idahun GET pẹlu `agents[]` (id, orukọ, alakomeji, ẹya, ti fi sori ẹrọ, Ilana, isCustom) ati `summary` (lapapọ, ti fi sori ẹrọ, notFound, builtIn, aṣa).
 
-> Gbogbo àwọn ọ̀nà `/api/resilience/*` mẹ́rin nílò **ìfàṣẹ́sí ìṣàkóso** (`requireManagementAuth`). Wo [Ìdúróṣinṣin (àlàyé fífẹ̀)](#resilience-extended) fún ìtúpalẹ̀ kíkún ti aṣáájú ìdènà olupèsè àti ìtútù àsopọ̀ àti ìdènà àwòṣe.
+### Resilience & Oṣuwọn Awọn idiwọn
 
-### Àwọn Ìdánwò Ìmúṣẹ́
+| Opin ipari                        | Ọna       | Apejuwe                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | ti isinyi Get/update, itutu asopọ, fifọ olupese, ati awọn eto iduro                                                                                                                                                                                                                                                                                                                      |
+| `/api/resilience/reset`           | POST      | Tun olupese Circuit breakers                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/model-cooldowns` | GET       | Ṣe atokọ lọwọ fun (olupese, asopọ, awoṣe) awọn titiipa, lẹsẹsẹ nipasẹ akoko to ku                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience/model-cooldowns` | DELETE    | Pa awoṣe titiipa — ara `{provider, model}` tabi `{all: true}` lati nu ohun gbogbo rẹ                                                                                                                                                                                                                                                                                                     |
+| `/api/rate-limits`                | GET/POST  | Ipo idiwọn oṣuwọn-iroyin kan (GET) tabi yiyi oṣuwọn-iwọn aabo fun asopọ kan (POST `{connectionId, enabled}`). Ọna kikọ atilẹyin fun `rateLimitProtection` (ko ṣe atunṣe nipasẹ `PUT /api/providers/[id]`). Akiyesi: `enabled: false` ṣe aabo aabo to fojuhan ṣugbọn ko yọkuro asopọ bọtini API ti nṣiṣe lọwọ jade kuro ni apapọ aabo aifọwọyi-ṣiṣẹ agbaye (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Iṣeto ni opin oṣuwọn agbaye (ti a fi silẹ; inagijẹ si `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                |
 
-| Endpoint     | Method   | Description                            |
-| ------------ | -------- | -------------------------------------- |
-| `/api/evals` | GET/POST | Ṣàkójọ àwọn àkójọpọ̀ ìdánwò / ṣe ìdánwò |
+> Gbogbo awọn ọna `/api/resilience/*` mẹrin nilo** auth isakoso** (`requireManagementAuth`). Wo [Resilience (ti o gbooro sii)](#resilience-extended) fun didenukole ni kikun ti olupilẹṣẹ olupese vs cooldown asopọ vs titiipa awoṣe.
 
-### Àwọn Ìlànà
+### Evals
 
-| Endpoint        | Method          | Description               |
+| Opin ipari   | Ọna      | Apejuwe                            |
+| ------------ | -------- | ---------------------------------- |
+| `/api/evals` | GET/POST | Akojọ eval suites / ṣiṣe igbelewọn |
+
+### Awọn ilana
+
+| Opin ipari      | Ọna             | Apejuwe                   |
 | --------------- | --------------- | ------------------------- |
-| `/api/policies` | GET/POST/DELETE | Ṣàkóso àwọn ìlànà ìtọ́sọ́nà |
+| `/api/policies` | GET/POST/DELETE | Ṣakoso awọn ilana ipa ọna |
 
-### Ìbámu Pẹ̀lú Àwọn Ìlànà
+### Ibamu
 
-| Endpoint                    | Method | Description                                      |
-| --------------------------- | ------ | ------------------------------------------------ |
-| `/api/compliance/audit-log` | GET    | Àkọsílẹ̀ àyẹ̀wò ìbámu pẹ̀lú àwọn ìlànà (N tó kẹ́yìn) |
+| Opin ipari                  | Ọna | Apejuwe                     |
+| --------------------------- | --- | --------------------------- |
+| `/api/compliance/audit-log` | GET | Iwe iṣayẹwo ibamu (N kẹhin) |
 
-### v1beta (Tó Bá Gemini Mu)
+### v1beta (Gemini-ibaramu)
 
-| Endpoint                   | Method | Description                     |
-| -------------------------- | ------ | ------------------------------- |
-| `/v1beta/models`           | GET    | Ṣàkójọ àwọn àwòṣe ní ọ̀nà Gemini |
-| `/v1beta/models/{...path}` | POST   | Ọ̀nà Gemini `generateContent`    |
+| Opin ipari                 | Ọna  | Apejuwe                                |
+| -------------------------- | ---- | -------------------------------------- |
+| `/v1beta/models`           | GET  | Ṣe atokọ awọn awoṣe ni ọna kika Gemini |
+| `/v1beta/models/{...path}` | POST | Gemini `generateContent` ipari         |
 
-Àwọn endpoint wọ̀nyí ń fara wé ọ̀nà API Gemini fún àwọn oníbàárà tí ń retí ìbámu SDK Gemini abinibi.
+Awọn aaye ipari wọnyi digi Gemini's API kika fun awọn alabara ti o nireti ibamu Gemini SDK abinibi.
 
-### Àwọn API Abẹ́nu / Ètò
+### Ti abẹnu / System APIs
 
-| Endpoint                 | Method | Description                                                      |
-| ------------------------ | ------ | ---------------------------------------------------------------- |
-| `/api/init`              | GET    | Bẹ̀rẹ̀ àwọn iṣẹ́ ìmúṣiṣẹ́ abẹ́lẹ̀ (ìfàṣẹ́sí ìṣàkóso)                    |
-| `/api/tags`              | GET    | Àwọn àmì àwòṣe tó bá Ollama mu (fún àwọn oníbàárà Ollama)        |
-| `/api/restart`           | POST   | Kó ìbẹ̀rẹ̀pẹ̀yà olupèsè tó ní ìrẹ̀lẹ̀ ṣiṣẹ́                            |
-| `/api/shutdown`          | POST   | Kó ìdádúró olupèsè tó ní ìrẹ̀lẹ̀ ṣiṣẹ́                              |
-| `/api/system/env/repair` | POST   | Ṣe àtúnṣe àwọn oníyípadà àyíká olupèsè OAuth                     |
-| `/api/system/version`    | GET    | Ẹ̀dà tó wà lọ́wọ́lọ́wọ́/tó ṣẹ̀ṣẹ̀ jáde, ipò ìmúdójúìwọ̀n, ikanni ìtusílẹ̀ |
-| `/api/system/version`    | POST   | Bẹ̀rẹ̀ ìmúdójúìwọ̀n tó mọ̀ nípa ìtúsílẹ̀ sí ẹ̀dà tó ṣẹ̀ṣẹ̀ jáde          |
+| Opin ipari               | Ọna  | Apejuwe                                                   |
+| ------------------------ | ---- | --------------------------------------------------------- |
+| `/api/init`              | GET  | Bẹrẹ awọn iṣẹ amuṣiṣẹpọ lẹhin (ifọwọsi iṣakoso)           |
+| `/api/tags`              | GET  | Legacy ti o wa titi Ollama akojọ awọn afi; `/v1/api/tags` |
+| `/api/restart`           | POST | Ṣe okunfa oore-ọfẹ olupin tun bẹrẹ                        |
+| `/api/shutdown`          | POST | Ṣe okunfa titiipa olupin oore-ọfẹ                         |
+| `/api/system/env/repair` | POST | Ṣe atunṣe awọn oniyipada ayika olupese OAuth              |
+| `/api/system/version`    | GET  | Current/latest version, imudojuiwọn ipo, Tu ikanni        |
+| `/api/system/version`    | POST | Bẹrẹ imudojuiwọn imuṣiṣẹ-mọ si ẹya tuntun                 |
 
-> **Àkíyèsí:** Ètò náà máa ń lo àwọn endpoint wọ̀nyí ní abẹ́nu tàbí fún ìbámu pẹ̀lú oníbàárà Ollama. Àwọn aṣàmúlò òpin kì í sábà pe wọ́n.
+> **Akiyesi:** Awọn aaye ipari wọnyi ni a lo ni inu nipasẹ eto tabi fun ibaramu alabara Ollama. Wọn kii ṣe deede pe nipasẹ awọn olumulo ipari.
 
-### Àtúnṣe Àyíká OAuth _(v3.6.1+)_
+### Atunṣe Ayika OAuth _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1667,7 +1521,7 @@ Content-Type: application/json
 }
 ```
 
-Ó ń ṣàtúnṣe àwọn oniyípadà ayika OAuth tí ó sonù tàbí tí ó bàjẹ́ fún olupèsè pàtó kan. Ó ń dá padà:
+Awọn atunṣe ayika ti nsọnu tabi ibajẹ awọn oniyipada ayika OAuth fun olupese kan pato. Pada:
 
 ```json
 {
@@ -1677,13 +1531,13 @@ Content-Type: application/json
 }
 ```
 
-### Ẹ̀yà àti Ikanni Ìtúsílẹ̀
+### Ẹya ati Tu ikanni
 
 ```bash
 GET /api/system/version
 ```
 
-Ọ̀nà ìṣàkóso tí loopback nìkan lè wọlé sí (ìfọwọ́sí alákóso). Ó ń dá ẹ̀yà tí ń ṣiṣẹ́ padà, ẹ̀yà tuntun tí a tẹ̀ jáde jù lọ, àti ipò ìmúdójúìwọ̀n aládàáṣiṣẹ́. `releaseChannel` àti `channels` jẹ́ àwọn pápá àfikún (rail 3.8.54); `channel` ṣì ní ìtumọ̀ rẹ̀ — ìtòlẹ́sẹẹsẹ ìgbékalẹ̀ tí olùmúdójúìwọ̀n dashboard ń lò (`npm`, `source` tàbí `docker-compose`).
+Ipa ọna iṣakoso Loopback-nikan (auth abojuto). Pada ẹya ti nṣiṣẹ pada, ẹya tuntun ti a tẹjade ati ipo imudojuiwọn aifọwọyi. `releaseChannel` ati `channels` jẹ awọn aaye afikun (iṣinipopada 3.8.54); `channel` tọju itumọ rẹ — ipo imuṣiṣẹ ti imudojuiwọn dasibodu nlo (`npm`, `source` tabi `docker-compose`).
 
 ```json
 {
@@ -1699,12 +1553,12 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — ikanni npm ti build tí ń ṣiṣẹ́: `nightly` fún àwọn ẹ̀yà `-nightly.*`, `next` fún àwọn ìtújáde àkọ́kọ́ mìíràn (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` fún ẹ̀yà tó dúró ṣinṣin ti major àtijọ́ ju `channels.latest` lọ, bí bẹ́ẹ̀ kọ́ `latest`. Àwọn òfin kan náà ni `scripts/release/dist-tag.mjs` ń lò, èyí tí ó yan npm dist-tag nígbà tí a bá ń tẹ̀ ẹ́ jáde.
-- `channels` — ẹ̀yà tuntun tí a tẹ̀ jáde fún dist-tag kọ̀ọ̀kan, láti `npm view omniroute dist-tags` (pẹ̀lú ìpadàbọ̀ HTTP registry), tí a fi pamọ́ pẹ̀lú TTL ìṣẹ́jú mẹ́wàá kan náà tí `latest` ń lò. `latest` máa ń wà ní gbogbo ìgbà (ó máa padà sí pápá `latest`, lẹ́yìn náà sí `"unavailable"`); `next`, `nightly` àti `lts` máa ń hàn nìkan nígbà tí dist-tag náà bá wà. Ìbéèrè `Cache-Control: no-cache` máa ń tún àwọn ìwádìí méjèèjì ṣe.
+- `releaseChannel` — npm ikanni ti ṣiṣiṣẹ kọ: `nightly` fun awọn ẹya `-nightly.*`, `next` fun awọn idasilẹ iṣaaju (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` fun ẹya iduroṣinṣin ti agbalagba agbalagba ju `channels.latest`, bibẹẹkọ `latest`. Awọn ofin kanna bi `scripts/release/dist-tag.mjs`, eyiti o mu tag dist npm ni akoko titẹjade.
+- `channels` — ṣe atẹjade ori ti tag dist-tag kọọkan, lati `npm view omniroute dist-tags` (iforukọsilẹ HTTP fallback), cache pẹlu TTL iṣẹju 10 kanna bi `latest`. `latest` nigbagbogbo wa (ṣubu pada si aaye `latest`, lẹhinna `"unavailable"`); `next`, `nightly` ati `lts` han nikan nigbati dist-tag naa wa. Ibeere `Cache-Control: no-cache` kan tu awọn wiwa mejeeji pada.
 
-Nígbà tí `MANAGED_UPDATE_ROLLBACK_ENABLED` bá wà lórí, `GET /api/system/version?operationId=<uuid>` máa ń dá ìdájọ́ tó ṣeé gbẹ́kẹ̀lé ti ìmúdójúìwọ̀n tí a ṣàkóso padà dípò rẹ̀ (ìfọwọ́sí ìṣàkóso, `Cache-Control: no-store`; 400 fún id tí kò tọ́, 404 fún èyí tí a kò mọ̀). `status` lè jẹ́ `running`, `updated`, `rolled-back`, `manual-recovery` tàbí `unsupported`, pẹ̀lú `phase`, àwọn ẹ̀yà méjèèjì, `runningVersion`, àti, fún `manual-recovery`, `snapshotPath` àti `recovery.steps`. `POST` tó bá mu dá `202` padà pẹ̀lú `operationId` yẹn nígbà tí host bá wà láàárín àyè tí a ṣàkóso (fifi npm gbogbogbòò sori Linux lábẹ́ iṣẹ́ tí CLI ń ṣàkóso); bí bẹ́ẹ̀ kọ́, ó máa ń hùwà bíi tẹ́lẹ̀. Wo `docs/guides/CLI-INTEGRATIONS.md` fún ìṣàn iṣẹ́ àti àwọn ààlà rẹ̀.
+Pẹlu `MANAGED_UPDATE_ROLLBACK_ENABLED` ti n tan, `GET /api/system/version?operationId=<uuid>` da idajo ti o tọ ti imudojuiwọn iṣakoso dipo (auth iṣakoso, `Cache-Control: no-store`; 400 fun id aiṣedeede, 404 fun ọkan ti a ko mọ). `status` jẹ `running`, `updated`, `rolled-back`, `manual-recovery` tabi `unsupported`, pẹlu `phase`, awọn ẹya meji, `runningVersion`, ati, fun `manual-recovery`, `snapshotPath` ati `recovery.steps`. `POST` ti o baamu dahun `202` pẹlu `operationId` yẹn nigbati agbalejo wa ni iwọn (fi sori ẹrọ npm agbaye lori Linux labẹ iṣẹ iṣakoso CLI); bibẹkọ ti o huwa bi ti tẹlẹ. Wo `docs/guides/CLI-INTEGRATIONS.md` fun sisan ati awọn opin rẹ.
 
-A ṣàlàyé àwòṣe ikanni náà (`latest` = v3 títí di GA 4.0, `next` = rc, `nightly` = àwọn build `develop`, `lts` = àwọn patch v3 lẹ́yìn GA 4.0) nínú `docs/ops/RELEASE_STRATEGY.md`.
+Awoṣe ikanni (`latest` = v3 titi di 4.0 GA, `next` = rc, `nightly` = `develop` kọ, `lts` = v3 abulẹ lẹhin 4.0 GA) ti wa ni apejuwe ninu `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1777,39 +1631,46 @@ A máa ń fi kọ́kọ́rọ́ API ránṣẹ́ nínú àkọlé `x-goog-api-ke
 
 ---
 
-## Ìbámu pẹ̀lú Ollama
+## Ollama Ibamu
 
-Fún àwọn oníbàárà tí wọ́n ń lo ọ̀nà API Ollama:
+Fun awọn onibara ti o lo ọna kika Ollama's API :
 
 ```bash
-# Ibùdó ìbánisọ̀rọ̀ (ọ̀nà Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Àkójọ àwòṣe (ọ̀nà Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-A máa ń túmọ̀ àwọn ìbéèrè láàárín Ollama àti àwọn ọ̀nà inú ètò láìfọwọ́kan.
+`GET /api/tags` ni root ni iní. O da atokọ ayẹwo ti o wa titi pada (`open-sse/config/ollamaModels.ts`), kii ṣe katalogi awoṣe, ati pe o joko ni ipele ipa ọna iṣakoso, nitorinaa bọtini API itọkasi ko fun laṣẹ. Ollama ibara yẹ ki o lo `/v1/api/tags`.
 
-## VS Code Tí A Fi Token Sínú URL / Àwọn Alias Tí Kò Ní Header
+Ṣeto ipilẹ Ollama URL si `https://your-host.example/v1` ki o firanṣẹ `Authorization: Bearer YOUR_API_KEY` lati ṣe atokọ awọn awoṣe lati inu katalogi kanna bi `/v1/models`.
 
-Lo àwọn alias wọ̀nyí nígbà tí ìṣọ̀kan kò bá lè fi header `Authorization` sínú ìbéèrè, tí ó sì nílò kí API key wà nínú URL ìpìlẹ̀.
+Awọn ibeere jẹ itumọ laifọwọyi laarin Ollama ati awọn ọna kika inu.
+
+## Koodu VS tokini / Awọn inagijẹ akọsori
+
+Lo awọn inagijẹ wọnyi nigbati iṣọpọ ko ba le fun akọsori `Authorization` kan ati pe o nilo bọtini API ti o fi sinu URL ipilẹ.
 
 ```bash
-# Alias kátálógì ọ̀nà OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# Àwọn alias ìbánisọ̀rọ̀ ọ̀nà OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Àwọn alias ọ̀nà Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
 
-Àpẹẹrẹ:
+Apeere:
 
 ```bash
 curl https://your-host.example/api/v1/vscode/YOUR_API_KEY/models
@@ -1818,11 +1679,11 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
   -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-Àwọn àkíyèsí:
+Awọn akọsilẹ:
 
-- Àwọn alias tí a fi token sí inú URL tún ń lo àwọn handler kan náà pẹ̀lú `/v1/*` àti `/api/tags`; àwọn àgbékalẹ̀ ìdáhùn kì í yí padà.
-- Ààyò fún `Authorization: Bearer ...` nígbàkúgbà tí oníbàárà bá ṣeé ṣe láti lo àwọn header àṣà.
-- Àwọn token inú URL lè hàn nínú àwọn àkọsílẹ̀ reverse-proxy, ìtàn aṣàwákiri, àti telemetry tí ó wà níta OmniRoute. Kà wọ́n sí àṣàyàn ìbámu, kì í ṣe ọ̀nà ìfàṣẹsí àìyípadà.
+- Awọn ami ami ami Ollama ti inagijẹ ati `/v1/api/tags` lo katalogi awoṣe kanna.
+- Ṣe ayanfẹ `Authorization: Bearer ...` nigbakugba ti alabara ṣe atilẹyin awọn akọle aṣa.
+- Awọn ami ti o da lori URL le han ni awọn iwe-iyipada-aṣoju, itan aṣawakiri, ati telemetry ita OmniRoute. Ṣe itọju wọn bi aṣayan ibaramu, kii ṣe ipo ijẹrisi aiyipada.
 
 ---
 
@@ -1846,13 +1707,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Ìdíyelé
+## Isuna
 
 ```bash
-# Gba ipò ìdíyelé fún gbogbo API key
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Ṣètò tàbí ṣe àtúnṣe ìdíyelé
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1866,7 +1727,9 @@ Content-Type: application/json
 }
 ```
 
-> **Àwọn àkíyèsí Schema** (`setBudgetSchema`): `apiKeyId` jẹ́ dandan; ó kéré tán ọ̀kan lára `dailyLimitUsd`, `weeklyLimitUsd`, tàbí `monthlyLimitUsd` gbọ́dọ̀ ju òdo lọ. Àwọn pápá àṣàyàn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Àgbékalẹ̀ àtijọ́ `{keyId, limit, period}` máa ń dá `400 Bad Request` padà.
+> **Awọn akọsilẹ eto** (`setBudgetSchema`): `apiKeyId` nilo; o kere ju ọkan ninu `dailyLimitUsd`, `weeklyLimitUsd`, tabi `monthlyLimitUsd` gbọdọ tobi ju odo lọ. Awọn aaye iyan: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ogún `{keyId, limit, period}` apẹrẹ pada `400 Bad Request`.
+
+> Iwọn kọọkan ti o wa loke odo ni a fi agbara mu lori akoko tirẹ (ọjọ, ọsẹ ti o bẹrẹ Ọjọ Aarọ, oṣu kalẹnda; UTC, ti yipada nipasẹ `resetTime`). `resetInterval` yan akoko ti akopọ ati ijabọ ikilọ lori. Ofin agbalagba kan tun kan lori oke: nigbati `resetInterval` jẹ `weekly` tabi `monthly` ati pe opin akoko naa jẹ odo, `dailyLimitUsd` tun jẹ ayẹwo lodi si gbogbo inawo akoko naa. `Retry-After` ti o kọ ibeere ni atunto opin ti o kọ; nigbati orisirisi ṣe, titun.
 
 ## Àwọn Ààlà Token
 
@@ -2470,18 +2333,18 @@ Wo [Ìlànà Àwọn Plugin](../frameworks/PLUGIN_SDK.md) fún àwọn kúlẹ̀
 
 ---
 
-## Àwọn Ààbò
+## Awọn ọna opopona
 
-Ṣàyẹ̀wò àwọn ààbò runtime (ìṣàwárí PII, ìṣàwárí prompt injection, àti ìsopọ̀ iran). Àwọn ààbò ń ṣiṣẹ́ lórí gbogbo ìbéèrè; láti yọ wọn kúrò fún ìpè kọ̀ọ̀kan, lo àkọlé ìbéèrè `x-omniroute-disabled-guardrails` — kò sí ojú fún pípa/mú kí ó ṣiṣẹ́ tí a máa ń pamọ́.
+Ṣabẹwo awọn ọna iṣọ akoko asiko (iwari PII, iṣawari abẹrẹ kiakia, afaramọ iran). Guardrails nṣiṣẹ lori gbogbo ìbéèrè; ijade ipe-kọọkan jẹ nipasẹ akọsori ibeere `x-omniroute-disabled-guardrails` (ko paa `prompt-injection` ni ipo `block` ) — ko si dada enable/disable ti o duro.
 
-| Method | Path                   | Description                                                                                                      |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/guardrails`      | Ṣàkójọ àwọn ààbò tí a forúkọ sílẹ̀ àti ipò wọn (orúkọ / enabled / priority)                                       |
-| POST   | `/api/guardrails/test` | Ṣe ìgbéjà kan láìsí ìmúṣẹ lórí pipeline ṣáájú ìpè, ní lílo àbáwọlé àpẹẹrẹ — body: `{input, disabledGuardrails?}` |
+| Ọna  | Ona                    | Apejuwe                                                                                      |
+| ---- | ---------------------- | -------------------------------------------------------------------------------------------- |
+| GET  | `/api/guardrails`      | Ṣe atokọ awọn ẹṣọ ti o forukọsilẹ ati ipo wọn (orukọ / ṣiṣẹ / pataki)                        |
+| POST | `/api/guardrails/test` | Gbẹ-ṣiṣẹ opo gigun ti epo-ipe tẹlẹ lori ara — igbewọle ayẹwo: `{input, disabledGuardrails?}` |
 
-**Auth:** Ó nílò ìgbà ìṣàkóso.
+**Ifọwọsi:** Nbeere igba isakoso.
 
-Wo [Ààbò > Àwọn Ààbò](../security/GUARDRAILS.md) fún àwọn kúlẹ̀kúlẹ̀ kíkún.
+Wo [Aabo > Guardrails](../security/GUARDRAILS.md) fun awọn alaye ni kikun.
 
 ---
 

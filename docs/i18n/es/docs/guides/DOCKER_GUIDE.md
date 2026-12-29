@@ -229,34 +229,34 @@ Variables de entorno relacionadas:
 docker compose up -d --scale redis=0
 ```
 
-## Compose de producción
+## Producción componer
 
-Para ejecutar una instantánea de producción aislada junto al entorno de desarrollo, use `docker-compose.prod.yml`.
+Para una instantánea de producción aislada que se ejecuta junto con el desarrollador, use `docker-compose.prod.yml`.
 
-| Detalle                         | Valor                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| Archivo                         | `docker-compose.prod.yml`                                                                   |
-| Puerto predeterminado del panel | `PROD_DASHBOARD_PORT=20130` (asignado al puerto interno `${DASHBOARD_PORT:-20128}`)         |
-| Puerto predeterminado de la API | `PROD_API_PORT=20131`                                                                       |
-| Imagen                          | `omniroute:prod` (creada desde el objetivo `runner-cli`)                                    |
-| Contenedor de Redis             | `omniroute-redis-prod` (`redis:8.6.2`, volumen dedicado `redis-prod-data`)                  |
-| Volumen de datos                | `omniroute-prod-data` (con nombre y persistente entre reconstrucciones)                     |
-| Comprobaciones de estado        | `node healthcheck.mjs` + `redis-cli ping`, con `depends_on` condicionado al estado de Redis |
+| Detalle                         | Valor                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| Archivo                         | `docker-compose.prod.yml`                                                           |
+| Puerto predeterminado del panel | `PROD_DASHBOARD_PORT=20130` (asignado a `${DASHBOARD_PORT:-20128}` interno)         |
+| Puerto API predeterminado       | `PROD_API_PORT=20131`                                                               |
+| Imagen                          | `omniroute:prod` (construido a partir del objetivo `runner-cli` )                   |
+| contenedor Redis                | `omniroute-redis-prod` (`redis:8.8.5`, volumen `redis-prod-data` dedicado)          |
+| Volumen de datos                | `omniroute-prod-data` (nombrado, persistido a lo largo de las reconstrucciones)     |
+| Controles de salud              | `node healthcheck.mjs` + `redis-cli ping`, con `depends_on` cerrado en Redis Health |
 
-Cómo usarlo:
+Cómo utilizar:
 
 ```bash
-# Compilar e iniciar la pila de producción
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Transmitir los registros
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Detener y eliminar la pila (conservar los volúmenes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-La pila de producción se ejecuta en paralelo con el Compose de desarrollo (con nombres de contenedores, puertos y volúmenes diferentes), por lo que puede seguir realizando iteraciones localmente mientras producción permanece en ejecución.
+La pila de producción se ejecuta en paralelo con la composición de desarrollo (diferentes nombres de contenedores, puertos y volúmenes), por lo que puede seguir iterando localmente mientras la producción permanece activa.
 
 ## Etapas del archivo Docker
 
@@ -317,6 +317,8 @@ Comportamiento de la memoria en Docker:
 - El proceso del servidor real lo inicia el iniciador independiente, que lee `OMNIROUTE_MEMORY_MB` y agrega `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
 - Node utiliza el último valor `--max-old-space-size` repetido, por lo que configurar `OMNIROUTE_MEMORY_MB` controla el límite efectivo de montón Docker.
 - Debido a que la imagen siempre lo establece, el respaldo calibrado por RAM del propio iniciador nunca se aplica bajo Docker. Auméntelo explícitamente para la carga de trabajo (tabla a continuación). `2048` todavía es demasiado pequeño para el agente de codificación `/v1/responses`.
+
+<a id="runtime-ram-for-coding-agents"></a>
 
 ### Runtime RAM para agentes de codificación
 
@@ -459,14 +461,16 @@ Los paneles del túnel de punto final (Cloudflare, Tailscale, ngrok) se pueden m
 
 ## Etiquetas de imagen
 
-| Imagen                       | Etiqueta | Tamaño  | Descripción                                           |
-| ---------------------------- | -------- | ------- | ----------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | más alto** publicado** SemVer estable (no git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Fijar esta clase de etiqueta para GitOps              |
+| Imagen                       | Etiqueta | Tamaño              | Descripción                                           |
+| ---------------------------- | -------- | ------------------- | ----------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB comprimido | más alto** publicado** SemVer estable (no git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB comprimido | Fijar esta clase de etiqueta para GitOps              |
 
 Las mismas imágenes se publican en tres repositorios, con los mismos resúmenes por arquitectura: `cheaperinference/omniroute` (Docker Hub, la organización Cheaper Inference, desde 3.8.53 en adelante), `ghcr.io/cheaper-inference/omniroute` y el `diegosouzapw/omniroute` heredado, que mantiene su historial de extracción y aún recibe cada lanzamiento. Las implementaciones `diegosouzapw/omniroute` existentes se siguen actualizando; cambiar el nombre de la imagen es opcional. El canal de prelanzamiento `:next` / `:next-web` que aparece a continuación se publica únicamente en `diegosouzapw/omniroute` y GHCR.
 
 Manifiesto multiplataforma: `linux/amd64` + `linux/arm64` nativo (Apple Silicon, AWS Graviton, Raspberry Pi). Docker selecciona automáticamente la arquitectura coincidente; pase `--platform linux/amd64` si necesita forzar la emulación AMD64 en los hosts ARM.
+
+<a id="release-channels"></a>
 
 ### Canales de lanzamiento
 

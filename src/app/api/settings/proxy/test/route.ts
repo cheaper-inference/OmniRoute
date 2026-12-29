@@ -11,12 +11,37 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 
 import { extractRelayAuth, getProxyById } from "@/lib/db/proxies";
+import { looksEncrypted } from "@/lib/db/encryption";
+import { checkCloudflareRelay } from "@/lib/proxyRelay/cloudflareCheck";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { buildRelayTestResult, RELAY_TEST_TIMEOUT_MS } from "./relayTestResult";
 import { recordRelayProbe } from "@/lib/db/relayProbeStats";
 
 const BASE_SUPPORTED_PROXY_TYPES = new Set(["http", "https"]);
+
+function usableRelayToken(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "***" || /^\*+$/.test(trimmed) || looksEncrypted(trimmed)) {
+    return false;
+  }
+  for (let i = 0; i < trimmed.length; i++) {
+    const code = trimmed.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f || code > 0x7e) return false;
+  }
+  return true;
+}
+
+function isUndecryptableRelayNotes(notes: string | null | undefined): boolean {
+  if (!notes || extractRelayAuth(notes) !== undefined) return false;
+  try {
+    const parsed = JSON.parse(notes) as { relayAuthEnc?: unknown };
+    return typeof parsed?.relayAuthEnc === "string" && looksEncrypted(parsed.relayAuthEnc);
+  } catch {
+    return false;
+  }
+}
 
 function getErrorMessage(error: unknown, fallbackMessage: string): string {
   return sanitizeErrorMessage(error) || fallbackMessage;
@@ -66,8 +91,9 @@ export async function POST(request: Request) {
     // Keep the saved destination, family and credentials together.
     const { proxyId } = validation.data;
     const saved = proxyId ? await getProxyById(proxyId, { includeSecrets: true }) : null;
-    if (proxyId && !saved)
+    if (proxyId && !saved) {
       return createErrorResponse({ status: 404, message: "Proxy not found", type: "not_found" });
+    }
     const proxy = saved ?? validation.data.proxy;
 
     const proxyType = String(proxy.type || "http").toLowerCase();
@@ -76,6 +102,18 @@ export async function POST(request: Request) {
       const relayHost = proxy.host;
       const relayAuth = (saved ? extractRelayAuth(saved.notes) : proxy.password) ?? "";
       const relayUrl = `https://${relayHost}`;
+      if (!usableRelayToken(relayAuth)) {
+        const undecryptable = saved ? isUndecryptableRelayNotes(saved.notes) : false;
+        recordRelayProbe(false);
+        return Response.json({
+          success: false,
+          publicIp: null,
+          authStatus: undecryptable ? "undecryptable" : "missing",
+          error: undecryptable
+            ? "Cannot decrypt the local relay credential. Restore the original storage key."
+            : "No usable local relay auth credential. Recover the selected relay.",
+        });
+      }
       const start = Date.now();
       try {
         const res = await probeTestLocation({ relayUrl, relayAuth }, RELAY_TEST_TIMEOUT_MS);
@@ -85,6 +123,10 @@ export async function POST(request: Request) {
           latencyMs: Date.now() - start,
           relayUrl,
           relayAuthPresent: relayAuth.length > 0,
+          authCheck:
+            proxyType === "cloudflare" && (res.statusCode === 401 || res.statusCode === 403)
+              ? await checkCloudflareRelay(relayUrl, relayAuth, request.signal)
+              : undefined,
           relayResponseHeaders: {
             get: (name: string) => {
               const value = res.headers[name.toLowerCase()];
@@ -105,7 +147,7 @@ export async function POST(request: Request) {
         const message =
           relayErr instanceof Error && relayErr.name === "AbortError"
             ? `Connection timeout (${RELAY_TEST_TIMEOUT_MS / 1000}s)`
-            : getErrorMessage(relayErr, "Relay test failed");
+            : "Relay test failed";
         console.warn(`[ProxyTest] relay ${relayHost} request failed: ${message}`);
         return Response.json({
           success: false,

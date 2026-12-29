@@ -30,4 +30,19 @@ describe("EventChecklist", () => {
     expect(alert).not.toBeChecked();
     expect(selection.textContent).toBe('["*"]');
   });
+
+  it("opts into connection auth failures separately from the wildcard subscription", () => {
+    render(<WebhookSubscriptions />);
+    const alert = screen.getByRole("checkbox", { name: "connection.auth_failed" });
+    const selection = screen.getByLabelText("Subscriptions");
+
+    expect(alert).not.toBeChecked();
+    fireEvent.click(alert);
+    expect(alert).toBeChecked();
+    expect(selection.textContent).toBe('["*","connection.auth_failed"]');
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "All events" }));
+    expect(alert).toBeChecked();
+    expect(selection.textContent).toBe('["*","connection.auth_failed"]');
+  });
 });

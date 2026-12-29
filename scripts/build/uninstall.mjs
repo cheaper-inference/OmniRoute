@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
-import { resolveDataDir } from "../../bin/cli/data-dir.mjs";
+import { eraseRefusalReason, resolveDataDir } from "../../bin/cli/data-dir.mjs";
 
 const args = process.argv.slice(2);
 const fullUninstall = args.includes("--full");
@@ -12,6 +12,19 @@ const uninstallAlreadyInProgress =
 console.log("🛑 OmniRoute Uninstaller");
 console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
+// Same resolution as the app: DATA_DIR, then ~/.omniroute, %APPDATA%\omniroute or
+// $XDG_CONFIG_HOME/omniroute (bin/cli/data-dir.mjs mirrors src/lib/dataPaths.ts).
+const dataDir = resolveDataDir();
+
+// --full erases dataDir recursively. Stop before anything runs when that would take a
+// filesystem root or the home directory with it.
+const eraseRefusal = fullUninstall ? eraseRefusalReason(dataDir) : null;
+if (eraseRefusal) {
+  console.error(`⛔ Refusing to erase ${dataDir}: ${eraseRefusal}. Nothing was changed.`);
+  console.error("   Point DATA_DIR at the OmniRoute data directory, then run this again.");
+  process.exit(1);
+}
+
 // 1. Stop PM2 process if it exists
 try {
   console.log("Stopping and removing background PM2 processes...");
@@ -21,9 +34,6 @@ try {
 }
 
 // 2. Local AppData / Config Folder cleanup (Only on Full Uninstall)
-// Same resolution as the app: DATA_DIR, then ~/.omniroute, %APPDATA%\omniroute or
-// $XDG_CONFIG_HOME/omniroute (bin/cli/data-dir.mjs mirrors src/lib/dataPaths.ts).
-const dataDir = resolveDataDir();
 
 /**
  * True for a <file>.meta.json written by src/shared/services/backupService.ts. A file that is
@@ -127,6 +137,7 @@ if (fullUninstall) {
         fs.rmSync(dataDir, { recursive: true, force: true });
         console.log("✅ Data directory removed.");
       } catch (error) {
+        process.exitCode = 1;
         console.warn("⚠️ Failed to remove data directory:", error.message);
       }
     }
@@ -153,6 +164,7 @@ if (uninstallAlreadyInProgress) {
       console.log(`ℹ️ Your configurations and databases were preserved in ${dataDir}.`);
     }
   } catch (error) {
+    process.exitCode = 1;
     console.warn(
       "⚠️ Failed to remove npm package. You might need to run this command with 'sudo'."
     );

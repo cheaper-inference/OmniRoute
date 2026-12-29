@@ -1,1 +1,0 @@
-- **models:** Reuse the `/v1/models` base catalog across API keys and warm it at startup on password-protected installs while keeping permissions and launch views scoped to each caller.

@@ -64,7 +64,10 @@ test("drops a cue containing the UTF-8 replacement character (invalid encoding)"
 
 test("drops a cue with an individual line beyond the 4096 code-unit bound", () => {
   const oversizedLine = "a".repeat(4_097);
-  const cues = parseBoundedWebVtt(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${oversizedLine}\n`, 10);
+  const cues = parseBoundedWebVtt(
+    `WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${oversizedLine}\n`,
+    10
+  );
   assert.deepEqual(cues, []);
 });
 
@@ -140,6 +143,19 @@ test("malformed: a single stream whose WebVTT never yields a valid cue is not ca
   assert.deepEqual(outcome, { cacheable: true, outcome: "absent" });
 });
 
+test("a non-Error broker rejection yields a generic non-cacheable failure", async () => {
+  const outcome = await probeEmbeddedVideoSubtitles(
+    Buffer.from("video"),
+    { requestDeadlineRemainingMs: 30_000 },
+    { probeBroker: () => Promise.reject({ message: "unexpected broker payload" }) }
+  );
+  assert.deepEqual(outcome, {
+    outcome: "transient_failure",
+    cacheable: false,
+    reason: "Video subtitle probe failed",
+  });
+});
+
 test("oversized: a broker response exceeding the client-side WebVTT length bound is a transient failure", async () => {
   const outcome = await probeEmbeddedVideoSubtitles(
     Buffer.from("video"),
@@ -160,7 +176,10 @@ test("invalid encoding: a corrupted cue is dropped but a clean cue in the same s
   const outcome = await probeEmbeddedVideoSubtitles(
     Buffer.from("video"),
     { requestDeadlineRemainingMs: 30_000 },
-    { probeBroker: async () => brokerResponse({ streams: [{ codecName: "webvtt", streamIndex: 1, webvtt }] }) }
+    {
+      probeBroker: async () =>
+        brokerResponse({ streams: [{ codecName: "webvtt", streamIndex: 1, webvtt }] }),
+    }
   );
   assert.equal(outcome.outcome, "success");
   if (outcome.outcome === "success") {
@@ -257,7 +276,10 @@ test("broker forgery: a response with a mismatched fingerprint never yields embe
   const outcome = await probeEmbeddedVideoSubtitles(
     Buffer.from("video"),
     { requestDeadlineRemainingMs: 30_000 },
-    { probeBroker: async () => brokerResponse({ fingerprint: "00000000-0000-0000-0000-000000000000" }) }
+    {
+      probeBroker: async () =>
+        brokerResponse({ fingerprint: "00000000-0000-0000-0000-000000000000" }),
+    }
   );
   assert.equal(outcome.outcome, "transient_failure");
   assert.equal(outcome.cacheable, false);

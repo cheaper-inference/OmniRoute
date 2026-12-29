@@ -184,7 +184,7 @@ export async function getLatestVersionFromNpmCli(
       ["info", "omniroute", "version", "--json", "--prefer-online"],
       buildNpmExecOptions(process.platform, { timeoutMs: LOOKUP_TIMEOUT_MS })
     );
-    const parsed = JSON.parse(String(stdout).trim());
+    const parsed: unknown = JSON.parse(String(stdout).trim());
     return typeof parsed === "string" && parsed ? parsed : null;
   } catch {
     return null;
@@ -262,6 +262,16 @@ async function readBoundedJson(response: Response, signal?: AbortSignal): Promis
   return parseJsonFromChunks(chunks, totalBytes);
 }
 
+function isMetadataRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readVersionField(data: unknown, key: "version" | "tag_name"): string | null {
+  if (!isMetadataRecord(data)) return null;
+  const value = data[key];
+  return typeof value === "string" && value ? value : null;
+}
+
 export async function getLatestVersionFromRegistry(
   fetchImpl: typeof fetch = fetch
 ): Promise<string | null> {
@@ -272,8 +282,7 @@ export async function getLatestVersionFromRegistry(
       signal: controller.signal,
     });
     if (!res.ok) return null;
-    const data = (await readBoundedJson(res, controller.signal)) as { version?: unknown };
-    return typeof data?.version === "string" && data.version ? data.version : null;
+    return readVersionField(await readBoundedJson(res, controller.signal), "version");
   } catch {
     return null;
   } finally {
@@ -303,8 +312,7 @@ export async function getLatestVersionFromGitHub(
       },
     });
     if (!res.ok) return null;
-    const data = (await readBoundedJson(res, controller.signal)) as { tag_name?: unknown };
-    return typeof data?.tag_name === "string" && data.tag_name ? data.tag_name : null;
+    return readVersionField(await readBoundedJson(res, controller.signal), "tag_name");
   } catch {
     return null;
   } finally {
@@ -410,11 +418,10 @@ export async function resolveDistTagsCached(
 
 /** Keep only the release dist-tags whose value looks like a published version. */
 function sanitizeDistTags(raw: unknown): ReleaseDistTags | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const record = raw as Record<string, unknown>;
+  if (!isMetadataRecord(raw)) return null;
   const tags: ReleaseDistTags = {};
   for (const key of RELEASE_DIST_TAGS) {
-    const value = record[key];
+    const value = raw[key];
     if (typeof value === "string" && DIST_TAG_VERSION_RE.test(value)) tags[key] = value;
   }
   return Object.keys(tags).length ? tags : null;

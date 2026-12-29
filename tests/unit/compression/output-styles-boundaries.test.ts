@@ -45,6 +45,14 @@ test("ponytail and less-code declare the safety carve-out as their boundary", ()
   }
 });
 
+test("code styles expose identical translations in independent maps", () => {
+  const ponytail = outputStyleMeta("ponytail").boundariesI18n;
+  const lessCode = outputStyleMeta("less-code").boundariesI18n;
+  assert.ok(ponytail && lessCode);
+  assert.deepEqual(ponytail, lessCode);
+  assert.notStrictEqual(ponytail, lessCode);
+});
+
 test("every i18n language of a boundary-carrying style has a localized boundary", () => {
   // A localized instruction must never get an English-only boundary appended.
   for (const id of ["ponytail", "less-code"]) {

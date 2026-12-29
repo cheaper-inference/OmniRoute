@@ -91,7 +91,7 @@ export function registerServe(program) {
     .option("--daemon", t("serve.daemon"))
     .option("--log", t("serve.log"))
     .option("--no-recovery", t("serve.no_recovery"))
-    .option("--max-restarts <n>", t("serve.max_restarts"), parseInt, 2)
+    .option("--max-restarts <n>", t("serve.max_restarts"), (v) => parseInt(v, 10), 2)
     .option("--headless", t("serve.headless"))
     .option("--tray", t("serve.tray") || "Start in the system tray (desktop only)")
     .option("--no-tray", t("serve.no_tray") || "Disable system tray icon")

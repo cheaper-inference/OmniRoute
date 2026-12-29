@@ -115,12 +115,7 @@ Két különálló megőrzési időszak van érvényben:
 | `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`       | Sorlimiten alapuló ritkítás a `call_logs` táblánál                |
 | `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`       | Sorlimiten alapuló ritkítás a `proxy_logs` táblánál               |
 
-A megőrzési tisztítást a `cleanupExpiredLogs()` hajtja végre. A rendszer a
-kiszolgáló indulásakor, a `src/instrumentation-node.ts` fájlból hívja meg.
-Minden futtatás egy `compliance.cleanup` auditálási eseményt naplóz, amely
-táblánként tartalmazza a törölt elemek számát. A proxy- és hívásnaplók ritkítása
-kötegekben (`BATCH_SIZE = 5000`) történik a hosszú írási zárolások elkerülése
-érdekében.
+`cleanupExpiredLogs()` futtatja a megtartási pass-ot. A kiszolgáló `src/instrumentation-node.ts` ről történő indítása után van ütemezve, várakozás nélkül, így az indítás nem várja meg a nagy lejárt `usage_history` hátralék összegyûjtését és törlését. A pass a háttérben fut egy UTC napon kivonatonként, és napok között hoz eredményt (minden nap összesítése és törlése továbbra is szinkronban fut le SQLite-n), és az ütemezett megőrzési út sorosodik mögötte az átfedés helyett. Minden egyes futtatás naplóz egy `compliance.cleanup` audit eseményt a táblánkénti törlési számokkal, a használati előzmények átadása pedig törölt naponként egy folyamatsort naplóz. A proxynapló-vágás kötegelt (`BATCH_SIZE = 5000`) történik a hosszú írási zárolások elkerülése érdekében. A lejárt `call_logs` sorok és a `call_logs` sapka feletti sorok egyszerre 500 törlődnek. A pass minden egyes köteg után átadja az eseményhurkot, így a kérelmek kiszolgálása közben történik.
 
 A kéréstörténet kézi tisztítása elkülönül a megőrzési folyamattól. A
 Kérésnaplók oldal a `POST /api/settings/purge-request-history` végpontot hívja

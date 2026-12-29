@@ -1,0 +1,1 @@
+- **chore(docker):** the `memory` profile runs Qdrant v1.20.4. An existing Qdrant volume must first go through v1.17.1, v1.18.3 and v1.19.2, one at a time; coming from OmniRoute v3.8.55 or earlier, start at v1.17.1. The steps are in the Docker guide, "Upgrading an existing Qdrant volume"

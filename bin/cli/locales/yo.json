@@ -184,7 +184,9 @@
     "quota": {
       "description": "Ṣàfihàn lílò ìwọ̀n olùpèsè",
       "provider": "Ṣe àlẹ̀mọ́ nípasẹ̀ ID olùpèsè",
-      "check": "Ṣàfihàn bóyá ìwọ̀n lílò wà fún ìbéèrè tuntun"
+      "check": "Ṣàfihàn bóyá ìwọ̀n lílò wà fún ìbéèrè tuntun",
+      "subscriptionWindows": "Ṣiṣe alabapin Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (tunto {resetAt})"
     },
     "agy": {
       "description": "Ṣafihan ipin fun akọọlẹ Antigravity CLI ti o wọle ni agbegbe",
@@ -1394,5 +1396,14 @@
     "verifyOk": "a ti jẹ́rìí gbogbo àwọn àpò tí a fi sílẹ̀",
     "verifyFailed": "àpò {count} ló kùnà ìjẹ́rìísí",
     "noneInstalled": "kò sí àpò àṣàyàn kankan tí a fi sílẹ̀"
+  },
+  "uninstall": {
+    "description": "Yọ OmniRoute kuro: da ilana PM2 duro ki o yọ package npm agbaye kuro",
+    "full": "Tun nu ilana data, lẹhin didakọ awọn afẹyinti iṣeto ni alabara lati inu rẹ",
+    "yes": "Pa ilana data rẹ kuro pẹlu --full laisi bibeere",
+    "needsYes": "--full nu {dataDir}. Ṣiṣe aṣẹ naa lẹẹkansi pẹlu --yes lati jẹrisi.",
+    "confirmFull": "Pa iwe ilana data naa {dataDir}? Awọn afẹyinti iṣeto ni alabara jẹ daakọ jade ni akọkọ.",
+    "cancelled": "Aifi sipo ti fagile. Ko si ohun ti a yipada.",
+    "failed": "Ko le ṣiṣe yiyọ kuro: {reason}"
   }
 }
