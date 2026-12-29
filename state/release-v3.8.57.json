@@ -18,10 +18,11 @@
         "labeledAt": "2026-12-29T20:26:19Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T20:28:36.809Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -108,38 +109,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T23:10:43.550Z",
-      "type": "checks-red",
-      "batchId": "b159",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52405740304"
-    },
     {
       "at": "2026-12-28T23:10:43.550Z",
       "type": "flaky-rerun",
@@ -3820,9 +3789,19 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52608861486"
+    },
+    {
+      "at": "2026-12-29T20:56:36.149Z",
+      "type": "checks-green",
+      "batchId": "b206",
+      "prs": [
+        24606
+      ],
+      "sha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52612013149"
     }
   ],
-  "updatedAt": "2026-12-29T20:39:10.907Z",
+  "updatedAt": "2026-12-29T20:56:58.301Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T20:38:06.612Z",
   "stack": [
@@ -3931,5 +3910,9 @@
       "startedAt": "2026-12-29T20:39:03.523Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T20:56:58.301Z"
+  }
 }
