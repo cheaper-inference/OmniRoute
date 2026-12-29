@@ -186,22 +186,22 @@ Müstəqil, təmiz otaq prinsipi ilə hazırlanmış skaner sorğu gövdələrin
 
 ## §3 Quraşdırma
 
-### 3.1 MITM serverini başladın/dayandırın
+### 3.1 Start/stop MITM server
 
-`/dashboard/tools/agent-bridge` ünvanındakı AgentBridge Server Kartından istifadə edin:
+`/dashboard/tools/agent-bridge`-də AgentBridge Server Kartından istifadə edin:
 
-| Əməliyyat                 | Təsvir                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Serveri başlat            | `src/mitm/server.cjs` prosesini 443-cü portda başladır. Kök CA modelində ilk başladılma zamanı `ca.crt` yaradır və sudo parolu mövcud olduqda aktiv sertifikata etibar edir                                                                                                                                                                                                                                                                            |
-| Serveri dayandır          | Alt prosesi düzgün şəkildə dayandırır                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Serveri yenidən başlat    | Dayandırır + başladır (hədəf dəyişikliklərini və yenidən yaradılmış sertifikatı tətbiq edir)                                                                                                                                                                                                                                                                                                                                                           |
-| Sertifikata etibar et     | Aktiv sertifikatı ƏS-in etibar deposuna quraşdırır: kök CA modelində `DATA_DIR/mitm/ca.crt`, köhnə yarpaq sertifikat quraşdırmasında isə `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                                                                    |
-| Sertifikatı endir         | Aktiv sertifikatı əl ilə quraşdırmaq üçün endirir (`omniroute-mitm-ca.crt` = `ca.crt` və ya köhnə yarpaq sertifikat quraşdırmasında `omniroute-mitm.crt` = `server.crt`)                                                                                                                                                                                                                                                                               |
-| Sertifikatı yenidən yarat | Sertifikat modelini heç vaxt dəyişmir. Köhnə yarpaq sertifikat quraşdırması: yeni `server.crt`/`server.key` yaradır (onu təqdim etmək üçün serveri yenidən başladın). Kök CA modeli: `ca.crt`/`ca.key` fayllarını rotasiya edir; server işləyərkən buna icazə verilmir; etibar edilmiş köhnə CA əvvəlcə etibardan çıxarılır (sudo parolu tələb olunur), əks halda rotasiya ləğv edilir. Bundan sonra müştərilər yeni CA-ya yenidən etibar etməlidirlər |
+| Fəaliyyət                | Təsvir                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serveri işə salın        | 443-cü portda `src/mitm/server.cjs` yaradır. Kök-CA modelində o, ilk başlanğıcda `ca.crt` yaradır və sudo parolu mövcud olduqda aktiv sertifikata etibar edir.                                                                                                                                                                                                                         |
+| Serveri dayandırın       | Uşaq prosesini zərif şəkildə bağlayır                                                                                                                                                                                                                                                                                                                                                  |
+| Serveri yenidən başladın | + başlanğıcını dayandırın (hədəf dəyişiklikləri və bərpa edilmiş sertifikatı götürür)                                                                                                                                                                                                                                                                                                  |
+| Güvən Sertifikatı        | Aktiv sertifikatı OS etibar mağazasına quraşdırır: kök-CA modeli altında `DATA_DIR/mitm/ca.crt`, köhnə yarpaq quraşdırmada `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                  |
+| Sertifikatı yükləyin     | Əl ilə quraşdırma üçün aktiv sertifikatı endirir (`omniroute-mitm-ca.crt` = `ca.crt`, və ya köhnə yarpaq quraşdırmada `omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                            |
+| Sertifikatı bərpa edin   | Heç vaxt sertifikat modelini dəyişməyin. Legacy-leaf quraşdırma: yeni `server.crt`/`server.key` (ona xidmət etmək üçün serveri yenidən başladın). Kök-CA modeli: `ca.crt`/`ca.key` fırlanır, server işləyərkən imtina edilir; etibarlı köhnə CA əvvəlcə etibarsızdır (sudo parolu tələb olunur) və ya fırlanma dayandırılır. Müştərilər daha sonra yeni CA yenidən etibar etməlidirlər |
 
-### 3.2 Sertifikata etibar edin
+### 3.2 Sertifikatı etibar edin
 
-IDE-lərin MITM bağlantısını qəbul etməsi üçün AgentBridge CA sertifikatına ƏS tərəfindən etibar edilməlidir.
+IDEs MITM bağlantısını qəbul etməzdən əvvəl AgentBridge CA sertifikatı OS tərəfindən etibar edilməlidir.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -209,7 +209,7 @@ IDE-lərin MITM bağlantısını qəbul etməsi üçün AgentBridge CA sertifika
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (Açarlıq):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -222,113 +222,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Alternativ olaraq, idarəetmə panelindəki "Sertifikata etibar et" düyməsindən istifadə edin (ƏS-iniz üçün uyğun əmri, lazım gələrsə sudo sorğusu ilə icra edir).
+Və ya tablosunda "Güvən Sertifikatı" düyməsini istifadə edin (lazım olduqda sudo əmri ilə OS üçün müvafiq əmri işlədir).
 
-#### Electron əsaslı IDE-lər ƏS-in etibar deposunu nəzərə almır (`NODE_EXTRA_CA_CERTS`)
+#### Elektron əsaslı IDEs OS etibar mağazasına məhəl qoymur (`NODE_EXTRA_CA_CERTS`)
 
-Bəzi IDE-lər — xüsusən **Antigravity IDE** və digər Electron / VS Code əsaslı tətbiqlər — çıxış
-`fetch`/HTTPS sorğuları üçün **ƏS-in etibar deposuna müraciət etməyən** öz Node.js icra mühitini
-özlərində birləşdirir. CA-ya ƏS/NSS səviyyəsində etibar etmək IDE-nin yerli **backend** hissəsi
-(məsələn, ƏS-in CA paketindən istifadə edən Go dil serveri) üçün kifayətdir, lakin **Electron frontend**
-hissəsində TLS yenə də uğursuz olacaq — MITM jurnalı backend-in ilkin yükləmə çağırışlarının `200`
-qaytardığını göstərsə belə, bu, tətbiqdə _hesabdan çıxılmış_ vəziyyət və ya _"bağlantı xətası"_
-kimi görünür. İki addım tələb olunur və hər ikisi vacibdir:
+Bəzi IDEs — xüsusilə**Antigravity IDE** , və digər Electron / VS Koddan əldə edilən proqramlar — öz Node.js işləmə müddətini birləşdirir** OS etibar mağazasına müraciət etmir** gedən `fetch`/HTTPS üçün. CA OS/NSS səviyyəsində etibar etmək IDE-in yerlisi üçün kifayətdir** arxa uç** (məsələn, OS CA paketindən istifadə edən Go dili serveri. macOS -da Antigravity 2.25.0-da olan birinin ƏS-in etibarlı CA rədd etdiyi bildirildi, §5-də Məlum məhdudiyyətlərə baxın), lakin**Electron frontend** hələ də uğursuz olacaq TLS — o, proqram _çıxış_ və ya _"bağlantı xətası"_ göstərdiyi üçün üzə çıxacaq, baxmayaraq ki, MITM jurnalı `200` ə qayıdan backendin açılış zənglərini göstərir. İki addım tələb olunur və hər ikisi vacibdir:
 
-1. İcra mühitini açıq şəkildə CA-ya yönəldin:
+1. İş vaxtını CA -da açıq şəkildə göstərin:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **IDE-ni həmin shell-dən başladın.** Onu iş masası ikonundan / Dock-dan / Start menyusundan
-   başlatmaq shell ixraclarını **ötürmür** və `~/.config/environment.d/*.conf` yalnız
-   yeni qrafik girişdən sonra tətbiq olunur. Əvvəlcə IDE-dən tamamilə çıxın — Electron-un tək nüsxə
-   kilidi o deməkdir ki, ikinci başladılma sadəcə mövcud prosesi önə gətirir və yeni mühit nəzərə alınmır.
+2. **Həmin qabıqdan IDE işə salın.** Onu masa üstü simgesindən / Dock / Başlat menyusundan başlayaraq edir** yox** qabıq ixracını miras alır və `~/.config/environment.d/*.conf` yalnız yeni qrafik girişdən sonra tətbiq edilir. IDE first — Electron-nin təkton kilidindən tamamilə çıxın, ikinci işə salınma sadəcə mövcud prosesə diqqət yetirir və yeni mühit nəzərə alınmır.
 
-Yuxarıdakı ƏS etibarı + NSS addımı yenə də zəruridir (bəzi autentifikasiya
-axınlarının istifadə etdiyi Chromium şəbəkə steki istifadəçi üzrə NSS deposunu oxuyur və
-`*.googleapis.com` üçün öz statik pinlərinə malikdir; yerli olaraq etibar edilən CA bunları
-üstələyir). `NODE_EXTRA_CA_CERTS` əlavə olaraq Node `fetch` yolunu əhatə edir.
+Yuxarıdakı OS-trust + NSS addımı zəruri olaraq qalır (bəzi auth axınları tərəfindən istifadə edilən Chromium şəbəkə yığını hər bir istifadəçi üçün NSS mağazasını oxuyur və yerli etibarlı CA ləğv etdiyi `*.googleapis.com` üçün öz statik pinlərinə malikdir). `NODE_EXTRA_CA_CERTS` onun üstündəki Node `fetch` yolunu əhatə edir.
 
-### 3.3 DNS marşrutlaşdırması
+### 3.3 DNS marşrutlaşdırma
 
-Ələ keçirmək istədiyiniz hər agent üçün onun API hostu və ya hostları `127.0.0.1` ünvanına yönəlməlidir. Quraşdırma Sihirbazında agent üçün DNS-i aktivləşdirib-deaktiv etdikdə AgentBridge `/etc/hosts` qeydlərini avtomatik idarə edir.
+Tutmaq istədiyiniz hər bir agent üçün onun API host(ları) `127.0.0.1` ilə həll edilməlidir. Quraşdırma Sihirbazında agent üçün DNS dəyişdiyiniz zaman AgentBridge `/etc/hosts` daxiletmələrini avtomatik idarə edir.
 
-GitHub Copilot üçün nümunə `/etc/hosts` qeydləri:
+GitHub Copilot üçün `/etc/hosts` qeydləri nümunəsi:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Model uyğunlaşdırması
+### 3.4 Modelin xəritələşdirilməsi
 
-Mənbə → hədəf uyğunlaşdırmalarını müəyyən etmək üçün hər agent kartındakı Model Uyğunlaşdırma Cədvəlindən istifadə edin:
+Mənbə → hədəf xəritələrini müəyyən etmək üçün hər bir agent kartında Model Xəritəçəkmə Cədvəlindən istifadə edin:
 
-| Mənbə model (agentə məxsus) | Hədəf model (OmniRoute) |
-| --------------------------- | ----------------------- |
-| `gpt-4o`                    | `claude-sonnet-4.7`     |
-| `*` (əvəzedici simvol)      | `claude-haiku-4.7`      |
+| Mənbə modeli (agent yerli) | Hədəf modeli (OmniRoute) |
+| -------------------------- | ------------------------ |
+| `gpt-4o`                   | `claude-sonnet-4.7`      |
+| `*` (joker simvol)         | `claude-haiku-4.7`       |
 
-`*` əvəzedici simvolu tanınmayan istənilən modeli göstərilən hədəfə uyğunlaşdırır. `agent_bridge_mappings` cədvəlində saxlanılır.
+Wildcard `*` hər hansı tanınmayan modeli göstərilən hədəfə uyğunlaşdırır. `agent_bridge_mappings` cədvəlində saxlanılır.
 
-> **İpucu — agentin həqiqi model ID-lərini aşkar edin.** IDE, interfeysindəki etiketlərdən fərqlənən və
-> əsas versiyalar arasında dəyişən model adları göndərə bilər. Məsələn, **Antigravity 2** şəbəkə üzərindən
-> köhnə sənədlərdə göstərilən `gemini-2.5-pro` əvəzinə `gemini-3.1-pro-low`, `gemini-pro-agent` və
-> `gemini-3.1-flash-lite` göndərir. Heç bir uyğun xəritələndirmə olmadan bir söhbət göndərin: MITM
-> daxil olan dəqiq `model:` dəyərini jurnala yazır və sorğunu olduğu kimi ötürür. Həmin literal dəyəri
-> xəritələndirin; bundan sonra növbəti sorğu tutulacaq və hədəfinizə yönləndiriləcək.
+> **İpucu — agentin real modelini kəşf edin IDs.** Bir IDE UI etiketlərindən fərqli və əsas versiyalar arasında dəyişən model adlarını göndərə bilər. Məsələn**Antigravity 2** köhnə sənədlərdə göstərilən `gemini-2.5-pro` deyil — tel üzərində `gemini-3.1-pro-low`, `gemini-pro-agent` və `gemini-3.1-flash-lite` göndərir. Heç bir uyğun xəritə olmadan bir söhbət göndərin: MITM dəqiq gələn `model:` qeyd edir və sorğunu keçir. Bu hərfi dəyəri xəritələyin, sonra növbəti sorğu ələ keçirilir və hədəfinizə yönləndirilir.
 
 ### 3.5 Risk bildirişi
 
-AgentBridge, IDE-nin yuxarı axın provayderlərində autentifikasiya üçün istifadə etdiyi giriş məlumatlarını (OAuth tokenləri, API açarları) tutur. Bunlar **jurnala yazılmazdan əvvəl maskalanır** (§2.7-yə baxın), lakin OmniRoute-un MITM qatı üçün görünür. Hər agent ilk dəfə aktivləşdirildikdə bağlana bilən risk bildirişi modalı göstərilir.
+AgentBridge IDE yuxarı provayderlərlə autentifikasiya etmək üçün istifadə etdiyi etimadnamələri (OAuth tokenləri, API açarları) tutur. Bunlar** girişdən əvvəl maskalanır** (bax §2.7) lakin OmniRoute-nin MITM qatına görünür. Hər bir agentin ilk aktivləşdirilməsi rədd edilə bilən risk bildiriş modalını göstərir.
 
-### 3.6 Texniki xidmət və diaqnostika
+### 3.6 Baxım və Diaqnostika
 
-İdarəetmə panelində əvvəllər istifadəçi interfeysi olmayan əməliyyat MITM marşrutlarını göstərən **Texniki xidmət və diaqnostika** kartı (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/` daxilində) mövcuddur. Onun alt başlığı: _"Tutma konveyerini özünü sınaqdan keçirin, sistemdə qalan vəziyyəti geri qaytarın və konfiqurasiyanızı maşınlar arasında köçürün."_ Kartın müştəri köməkçiləri `src/lib/inspector/agentBridgeMaintenanceApi.ts` daxilində yerləşir.
+Tablosu ifşa edir a** Baxım və Diaqnostika** əvvəllər UI olmayan əməliyyat MITM marşrutlarını üzə çıxaran kart (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/` ilə). Onun alt başlığı: _"Çəkmə boru kəmərini özünü sınayın, qalan sistem vəziyyətini ləğv edin və quraşdırmanızı maşınlar arasında köçürün."_ Kart müştəri köməkçiləri `src/lib/inspector/agentBridgeMaintenanceApi.ts`-də yaşayır.
 
-| Düymə                        | Marşrut                                | Nə edir                                                                                                                                                                                                                     |
-| ---------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diaqnostika**              | `GET /api/tools/agent-bridge/diagnose` | Tutma konveyerinin özünüsınağını işə salır və hər yoxlama üzrə hesabat göstərir (✓/✗ + düzəltmə ipucu).                                                                                                                     |
-| **Təmir et**                 | `POST /api/tools/agent-bridge/repair`  | Qəza və ya SIGKILL nəticəsində qalmış sahibsiz MITM sistem vəziyyətini (DNS saxtalaşdırma qeydləri, kök CA, sistem proksisi) geri qaytarır. İdempotentdir — vəziyyət təmiz olduqda "Təmir ediləcək heç nə yoxdur" bildirir. |
-| **CA-nı sil**                | `DELETE /api/tools/agent-bridge/cert`  | MITM kök CA-sına etibarı ləğv edir və onu ƏS-in etibar anbarından silir (açıq şəkildə, idempotent). Yalnız CA hazırda etibarlı olduqda göstərilir; sətirdaxili "CA silinsin?" təsdiqi tələb edir.                           |
-| **Konfiqurasiyanı ixrac et** | `GET /api/tools/agent-bridge/config`   | Portativ konfiqurasiya JSON-unu endirir (§3.7-yə baxın).                                                                                                                                                                    |
-| **Konfiqurasiyanı idxal et** | `POST /api/tools/agent-bridge/config`  | Əvvəllər ixrac edilmiş konfiqurasiya JSON-unu yükləyir (§3.7-yə baxın).                                                                                                                                                     |
+| Düymə                          | Marşrut                                | Nə edir                                                                                                                                                                                                            |
+| ------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Diaqnoz qoyun**              | `GET /api/tools/agent-bridge/diagnose` | Tutma boru kəmərinin özünü sınamasını həyata keçirir və hər yoxlama hesabatını göstərir (✓/✗ + düzəliş göstərişi).                                                                                                 |
+| **Təmir**                      | `POST /api/tools/agent-bridge/repair`  | Qəza və ya SIGKILL tərəfindən geridə qalan yetim MITM sistem vəziyyətini (DNS saxtakarlıq girişləri, kök CA, sistem proksisi) ləğv edir. Idempotent — vəziyyət təmiz olduqda "Təmir ediləcək heç nə yoxdur" deyir. |
+| **CA çıxarın**                 | `DELETE /api/tools/agent-bridge/cert`  | MITM kökünü CA etibarsız edir və OS etibar mağazasından silir (açıq, idempotent). Yalnız CA hazırda etibarlı olduqda göstərilir; sətir tələb edir " CA silinsin?" təsdiq.                                          |
+| **Konfiqurasiyanı ixrac edin** | `GET /api/tools/agent-bridge/config`   | Portativ JSON konfiqurasiyasını yükləyir (bax §3.7).                                                                                                                                                               |
+| **İdxal konfiqurasiyası**      | `POST /api/tools/agent-bridge/config`  | Əvvəllər ixrac edilmiş JSON konfiqurasiyasını yükləyir (bax §3.7).                                                                                                                                                 |
 
-Hər agent kartında həmçinin öz **Standart vəziyyəti bərpa et** düyməsi (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) var — bu, yalnız həmin
-agentin hostları üçün saxtalaşdırmanı ləğv edən, yadda saxlanmış model xəritələndirmələrini təmizləyən və `dns_enabled`/`setup_completed`
-vəziyyətini sıfırlayan bir kliklik, agent üzrə geri qaytarma əməliyyatıdır; beləliklə, IDE tam yenidən başladıldıqdan sonra yenidən həqiqi yuxarı axınla əlaqə saxlayır. O,
-paylaşılan MITM serverinə və ya kök CA-ya **toxunmur** (digər agentlər hələ də onlardan asılı ola bilər) — bunlara
-Server kartı və yuxarıdakı **CA-nı sil** əməliyyatı vasitəsilə daxil olmaq mümkündür. Windows-da o, həmçinin mümkün olduğu qədər
-`ipconfig /flushdns` əmrini işə salır, çünki Windows DNS Client hosts faylı qeydlərini keşləyir və əks halda
-yenicə silinmiş saxtalaşdırma qeydini ləğv etmir.
+Hər bir agent kartının da öz var** Varsayılanı bərpa edin** düyməsi (`POST /api/tools/agent-bridge/agents/{id}/reset`) — yalnız həmin agentin hostlarını saxtalaşdıran, saxlanmış model xəritələrini təmizləyən və `dns_enabled`/`setup_completed` vəziyyətini sıfırlayan bir kliklə, hər bir agent üçün ləğv edin, beləliklə, IDE tam yenidən işə salındıqdan sonra yenidən real yuxarı axınla danışır. edir** yox** paylaşılan MITM serverinə və ya kök CA toxunun (digər agentlər hələ də onlardan asılı ola bilər) — bunlar Server Kartı və** CA çıxarın** yuxarıdakı hərəkət. Windows də o, həmçinin `ipconfig /flushdns` işləyir, çünki Windows DNS Müştəri host-fayl qeydlərini keşləyir və başqa cür yenicə silinmiş saxtakarlığı buraxmayacaq.
 
-**Diaqnostika yoxlamaları** (`src/mitm/inspector/diagnostics.ts` daxilində `summarizeDiagnostics()`). Marşrut hər biri üçün yan təsirli yoxlamanı işə salır və Bul dəyərlərini saf ümumiləşdiriciyə ötürür; vahid `healthy` nəticəsi və hər uğursuzluq üçün bir ipucu qaytarılır:
+**Diaqnostik yoxlamalar** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Marşrut hər biri üçün təsirli zondu işə salır və mantiqləri təmiz yekunlaşdırıcıya qidalandırır; tək `healthy` hökmü üstəgəl hər bir uğursuzluq üçün göstəriş qaytarılır:
 
-| Yoxlamanın adı     | Nəyi yoxlayır                                                    | Uğursuzluq zamanı ipucu                                                                                                                                         |
-| ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM server prosesi aktivdir                                     | "MITM serveri işləmir. Onu AgentBridge tabından başladın."                                                                                                      |
-| `server-reachable` | MITM serveri öz portunda bağlantıları qəbul edir (TCP yoxlaması) | "MITM serveri öz portunda bağlantıları qəbul etmir. Portun boş olduğunu və ona bağlanmaq üçün imtiyazlarınızın olduğunu yoxlayın."                              |
-| `cert-exists`      | MITM sertifikatı diskdə yaradılıb                                | "Hələ heç bir MITM sertifikatı yaradılmayıb. AgentBridge tabından sertifikat yaradın."                                                                          |
-| `cert-trusted`     | MITM kök CA-sı ƏS-in etibar anbarındadır                         | "MITM kök CA-sı ƏS anbarı tərəfindən etibarlı hesab edilmir, buna görə TLS müdaxiləsi uğursuz olacaq. Sertifikata AgentBridge tabından etibar verin."           |
-| `dns-configured`   | Hədəf host adları `/etc/hosts` daxilində saxtalaşdırılıb         | "Hədəf host adları /etc/hosts daxilində saxtalaşdırılmayıb, buna görə trafik proksiyə heç vaxt çatmır. Tutmaq istədiyiniz agent(lər) üçün DNS-i aktivləşdirin." |
+| Adı yoxlayın       | Nəyi yoxlayır                                                | Uğursuzluğa dair göstəriş                                                                                                                              |
+| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `server-running`   | MITM server prosesi aktivdir                                 | " MITM serveri işləmir. Onu AgentBridge tabından başladın."                                                                                            |
+| `server-reachable` | MITM serveri öz portunda bağlantıları qəbul edir (TCP probe) | " MITM serveri öz portunda bağlantıları qəbul etmir. Portun pulsuz olduğunu və onu bağlamaq üçün imtiyazlarınız olduğunu yoxlayın."                    |
+| `cert-exists`      | MITM sertifikatı diskdə yaradılıb                            | "Hələ heç bir MITM sertifikatı yaradılmayıb. AgentBridge tabından birini yaradın."                                                                     |
+| `cert-trusted`     | MITM kök CA OS etibar mağazasındadır                         | " MITM kök CA OS mağazası tərəfindən etibar edilmir, ona görə də TLS ələ keçirilməsi uğursuz olacaq. AgentBridge tabındakı sertifikata etibar edin."   |
+| `dns-configured`   | Hədəf host adları `/etc/hosts`-da saxtalaşdırılıb            | "Hədəf host adları /etc/hosts-da saxtalaşdırılmır, ona görə də trafik heç vaxt proksiyə çatmır. Tutmaq istədiyiniz agent(lər) üçün DNS aktivləşdirin." |
 
-**Sahibsiz vəziyyət banneri:** səhifə qəza nəticəsində qalmış vəziyyəti (DNS saxtalaşdırması / CA / sistem proksisi) aşkar etdikdə kart sarımtıl banner göstərir — _"Əvvəlki sessiya sistem vəziyyətini geridə qoyub (DNS saxtalaşdırması, CA və ya sistem proksisi). Onu təmizləmək üçün Təmir et əməliyyatını başladın."_ — və **Təmir et** düyməsini vurğulayır. `Repair`, ProxyBridge-in `--cleanup` bayrağının tətbiq qatı səviyyəsindəki analoqudur (əməliyyatı `src/mitm/manager.ts` daxilindəki `repairMitm()` funksiyasına həvalə edir).
+**Yetim dövlət bayrağı:** səhifə qəza nəticəsində (DNS spoof / CA / sistem proksisi) geridə qalan vəziyyəti aşkar etdikdə, kart — _"Əvvəlki seans sistem vəziyyətini geridə qoydu (DNS spoof, CA və ya sistem proksisi). Onu təmizləmək üçün Təmiri işə salın."_ — və vurğulayır.** Təmir** düyməsi. `Repair` ProxyBridge-nin `--cleanup` bayrağının tətbiq səviyyəsinin analoqudur ( `src/mitm/manager.ts`-da `repairMitm()` a nümayəndə verir).
 
-> Təkrar sudo sorğularının qarşısını almaq üçün MITM kök CA dayandırma/başlatma arasında quraşdırılmış vəziyyətdə saxlanılır
-> (mitmproxy/Charles ilə eyni davranış), buna görə də onun silinməsi dayandırma zamanı avtomatik baş verən əməliyyat deyil,
-> ayrıca yerinə yetirilən **CA-nı sil** əməliyyatıdır.
+> MITM kökü CA təkrar sudo istəklərinin qarşısını almaq üçün stop/start üzərində quraşdırılmış saxlanılır ( mitmproxy/Charles ilə eyni davranış), ona görə də onun silinməsi açıq-aydındır.** CA** dayanarkən avtomatik olaraq baş verən bir şey deyil, hərəkət.
 
-### 3.7 Portativ konfiqurasiyanın idxalı/ixracı
+### 3.7 Portativ import/export
 
-AgentBridge, quraşdırmanın müxtəlif maşınlarda təkrarlana bilməsi üçün **operator tərəfindən tənzimlənə bilən** vəziyyəti versiyalaşdırılmış JSON blokuna serializasiya edə bilər. Serializator `src/lib/inspector/configPortability.ts` faylındadır (`exportConfig()` / `importConfig()`) və `AgentBridgeConfigSchema` ilə yoxlanılır.
+AgentBridge serializasiya edə bilər** operator tərəfindən tənzimlənə bilər** versiyalı JSON blob halına salın ki, quraşdırma maşınlar arasında təkrarlana bilsin. Serializator `AgentBridgeConfigSchema` tərəfindən təsdiqlənmiş `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`)-dir.
 
-İxraca dəqiq olaraq üç hissə daxildir (daxili standart dəyərlər bilərəkdən ixrac **EDİLMİR**, beləliklə idxal zamanı onlar heç vaxt təkrarlanmır və ya onlarla ziddiyyət yaranmır):
+İxraca tam olaraq üç parça daxildir (daxili defoltlar qəsdəndir**NOT** ixrac olunur, buna görə idxal heç vaxt onları təkrarlamır və ya onlarla mübarizə aparmır):
 
-| Sahə             | Mənbə                                                                     | Qeydlər                                                                     |
-| ---------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `bypassPatterns` | istifadəçinin müəyyən etdiyi yan keçmə nümunələri (`agent_bridge_bypass`) | standart bank/gov/okta nümunələri istisna edilir                            |
-| `customHosts`    | Traffic Inspector fərdi hostları (`inspector_custom_hosts`)               | hər biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`                  |
-| `agentMappings`  | hər agent üzrə model uyğunlaşdırmaları (`agent_bridge_mappings`)          | uyğunlaşdırmaları olan hər agent üçün `{ [agentId]: [{ source, target }] }` |
+| Sahə             | Mənbə                                                                           | Qeydlər                                                                       |
+| ---------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `bypassPatterns` | istifadəçi tərəfindən müəyyən edilmiş bypass nümunələri (`agent_bridge_bypass`) | default bank/gov/okta nümunələri istisna olunur                               |
+| `customHosts`    | Traffic Inspector xüsusi hostlar (`inspector_custom_hosts`)                     | hər biri: `{ host, kind: "llm"\|"app"\|"custom", label? }`                    |
+| `agentMappings`  | agent başına model xəritələri (`agent_bridge_mappings`)                         | Xəritəçəkmələri olan hər bir agent üçün `{ [agentId]: [{ source, target }] }` |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -336,19 +310,17 @@ AgentBridge, quraşdırmanın müxtəlif maşınlarda təkrarlana bilməsi üç�
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**İdxal davranışı** (`POST /api/tools/agent-bridge/config`): yan keçmə nümunələri və hər agent üzrə uyğunlaşdırmalar **bütövlükdə əvəz edilir**; fərdi hostlar **idempotent şəkildə** əlavə olunur (`INSERT OR IGNORE`). Cavab hər birindən neçəsinin tətbiq edildiyini bildirir:
+**İdxal davranışı** (`POST /api/tools/agent-bridge/config`): bypass nümunələri və hər bir agent xəritələşdirilməsi** topdan dəyişdirin** ; xüsusi hostlar əlavə olunur** iradəsizcə** (`INSERT OR IGNORE`). Cavabda hər birinin nə qədər tətbiq edildiyi bildirilir:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Konfiqurasiyaya **DAXİL OLMAYANLAR**: serverin işləmə vəziyyəti, sertifikat yolları, hər agent üzrə DNS vəziyyəti, yuxarı axın CA yolu və TPROXY parametrləri — bunlar portativ seçimlər deyil, host/icra mühiti vəziyyətidir.
+Nədir**NOT** konfiqurasiyada: serverin işləmə vəziyyəti, sertifikat yolları, agent başına DNS vəziyyəti, yuxarı axın CA yolu və TPROXY parametrləri — bunlar portativ seçimlər deyil, host/runtime vəziyyətidir.
 
 ---
 
@@ -389,88 +361,91 @@ Aşkarlama əməliyyat sisteminə xas yollardan və binar yoxlamalardan istifad�
 
 ## §5 Təhlükəsizlik
 
-### Tətbiq edilən sərt qaydalar
+### Sərt Qaydalar tətbiq olunur
 
-| Qayda                              | Tətbiqi                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`     | Bütün işləyici xətaları cavaba və ya buferə əlavə edilməzdən əvvəl təmizlənir                            |
-| **#13** Shell mühitinin ötürülməsi | `/etc/hosts` redaktələri `env` seçimindən istifadə edir — yolların sətir interpolasiyası yoxdur          |
-| **#15 + #17** `isLocalOnlyPath()`  | `/api/tools/agent-bridge/` LOCAL_ONLY + SPAWN_CAPABLE-dır — autentifikasiyadan əvvəl loopback məcburidir |
+| Qayda                             | Ərizə                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Bütün işləyici səhvləri cavab və ya bufer girişindən əvvəl təmizlənir                               |
+| **#13** Shell env-keçir           | `/etc/hosts` redaktələri `env` seçimindən istifadə edir — yolların sətir interpolasiyası yoxdur     |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` LOCAL_ONLY + SPAWN_CAPABLE — geri dönmə doğrulamadan əvvəl tətbiq edilir |
 
-### Həssas hostlar üçün yan keçmə siyahısı
+### Həssas hostlar üçün siyahıdan keçin
 
-Yan keçmə siyahısı maliyyə təşkilatlarının, OAuth/SSO provayderlərinin və digər həssas hostların **heç vaxt deşifrə edilməməsini** təmin edir. Onların TLS trafiki şəffaf TCP tuneli vasitəsilə ötürülür — OmniRoute açıq mətni heç vaxt görmür.
+Yan keçid siyahısı maliyyə institutlarının, OAuth/SSO provayderlərinin və digər həssas hostların olmasını təmin edir** heç vaxt deşifrə edilməmişdir** . Onların TLS trafiki şəffaf TCP tuneli kimi keçir — OmniRoute heç vaxt açıq mətni görmür.
 
-Defolt yan keçmə nümunələrinə daxildir:
+Defolt bypass nümunələrinə aşağıdakılar daxildir:
 
-- `*.bank.*`, `*.gov.*` (maliyyə/dövlət)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identifikasiya)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (Apple sistem xidmətləri)
 
-İstifadəçinin əlavə etdiyi yan keçmə nümunələri `agent_bridge_bypass` cədvəlində saxlanılır və hər şeydən üstün tutulur.
+İstifadəçi tərəfindən əlavə edilmiş bypass nümunələri `agent_bridge_bypass` cədvəlində saxlanılır və hər şeydən üstündür.
 
-### Məxfi məlumatların maskalanması
+### Gizli maskalanma
 
-`src/mitm/maskSecrets.ts` faylındakı `maskSecrets()` tətbiq edilir:
+`src/mitm/maskSecrets.ts` dən `maskSecrets()` tətbiq edilir:
 
-- `TrafficBuffer.push()` çağırışından əvvəl hər sorğu gövdəsinə
-- Jurnala yazılmadan və ya yayımlanmadan əvvəl hər başlığa
+- `TrafficBuffer.push()` əvvəl hər sorğu orqanı
+- Giriş və ya yayımdan əvvəl hər başlıqda
 
-Nümunələr: `sk-`/`ak-`/`pk-` prefiksli tokenlər, `Bearer` tokenləri və uzunluğu ≥40 simvol olan ümumi tokenlər.
+Nümunələr: `sk-`/`ak-`/`pk-` prefiks tokenləri, `Bearer` tokenləri və ümumi tokenlər ≥ 40 simvol.
 
-### Yuxarı axın CA sertifikatı
+### Upstream CA sertifikatı
 
-`AGENTBRIDGE_UPSTREAM_CA_CERT` təyin edildikdə fayl işə salınma zamanı oxunur. Yol mövcuddursa, lakin fayl oxuna bilmirsə, AgentBridge aydın xəta qeydə alır və işə başlamaqdan imtina edir (korporativ mühitlərdə səssiz TLS xətalarının qarşısını alır).
+`AGENTBRIDGE_UPSTREAM_CA_CERT` təyin edildikdə, fayl başlanğıcda oxunur. Əgər yol varsa, lakin fayl oxunmursa, AgentBridge aydın xətanı qeyd edir və başlamaqdan imtina edir (korporativ mühitlərdə səssiz TLS uğursuzluqlarının qarşısını alır).
 
 ### Məlum məhdudiyyətlər
 
-- **443-cü port imtiyaz tələb edir**: Linux-da AgentBridge üçün Node binar faylında `setcap 'cap_net_bind_service=+ep'` tələb olunur və ya `authbind` vasitəsilə işə salınmalıdır. Quraşdırma sehrbazı əməliyyat sisteminə xas təlimatları göstərir.
-- **IDE-ni yenidən başlatmaq tələb olunur**: DNS yönləndirməsindən sonra yeni host həllinin qüvvəyə minməsi üçün IDE yenidən başladılmalıdır.
-- **Sərt kodlaşdırılmış OAuth tokenləri**: Bəzi agentlər (Kiro, Antigravity) OAuth yeniləmə tokenlərini lokal olaraq saxlayır. Bunlar AgentBridge üçün şəffafdır — o, hər sorğuda `Bearer` tokenini görür və token jurnala yazılmazdan əvvəl maskalanır.
-- **Electron interfeysləri üçün `NODE_EXTRA_CA_CERTS` tələb olunur**: İnterfeysi paketlənmiş Node/Electron icra mühitində işləyən IDE-lər əməliyyat sisteminin/NSS-in etibar anbarını nəzərə almır və `NODE_EXTRA_CA_CERTS` təyin edilmiş shell-dən başladılmalıdır (§3.2-yə baxın). Təyin edilmədikdə müşahidə olunan əlamət: IDE-nin arxa tərəfi autentifikasiyadan keçir (MITM `200` cavablarını göstərir), lakin istifadəçi interfeysi sistemdən çıxmış vəziyyətdə qalır.
-- **Eyni IDE-nin bir neçə quraşdırması bir-birindən asılı deyil**: sistem quraşdırması (məsələn, `/usr/share/antigravity/antigravity`) və istifadəçinin lokal „Full“ quraşdırması (məsələn, `~/AntigravityIDE_Full/antigravity-ide`) öz icra mühitlərinə malik ayrı-ayrı proseslərdir — hər biri CA daxil edilməklə yenidən başladılmalıdır. Yenidən başlatmazdan əvvəl hansının işlədiyini binar faylının yolu ilə müəyyənləşdirin.
-- **Kimlik yönləndirilmiş model tərəfindən deyil, agentin sistem promptu tərəfindən təyin edilir**: agentin modelini başqa provayderə uyğunlaşdırdığınız zaman cavab yenə də agentin ilkin kimliyinə aid olduğunu bildirir (məsələn, Antigravity „Mən Gemini tərəfindən dəstəklənirəm“ cavabını verir), çünki IDE bunu sistem promptuna daxil edir. Həqiqi arxa tərəfi modeldən kim olduğunu soruşmaqla deyil, `call_logs` / `proxy_logs` daxilində (`provider`, `model`, `target_format`) yoxlayın.
+- **Port 443 imtiyaz tələb edir** : Linux-da AgentBridge Node binary-də `setcap 'cap_net_bind_service=+ep'` tələb edir və ya `authbind` vasitəsilə işlədir. Quraşdırma Sihirbazı OS üçün xüsusi təlimatları göstərir.
+- **IDE yenidən başladın tələb olunur** : DNS yönləndirməsindən sonra yeni host rezolyusiyasının qüvvəyə minməsi üçün IDE yenidən işə salınmalıdır.
+- **Sərt kodlu OAuth tokenləri** : Bəzi agentlər (Kiro, Antigravity) OAuth yeniləmə tokenlərini yerli olaraq saxlayır. Bunlar AgentBridge — üçün şəffafdır, hər sorğuda Daşıyıcı işarəsini görür və girişdən əvvəl maskalanır.
+- **Electron frontendlərinə `NODE_EXTRA_CA_CERTS` lazımdır** : cəbhəsi yığılmış Node/Electron işləmə müddətində işləyən IDEs OS/NSS etibar anbarına məhəl qoymur və `NODE_EXTRA_CA_CERTS` dəsti ilə qabıqdan işə salınmalıdır (bax §3.2). Çatışmayan zaman əlamət: IDE backend autentifikasiya edir (MITM `200` s göstərir), lakin UI çıxışdan kənarda qalır.
+- **macOS-də Antigravity 2.25.0: dil serveri CA körpüsünü qəbul etmir** : Antigravity 2.25.0 (#18016) üzrə hesabatda `security verify-cert` və `curl` eyni maşında körpü sertifikatını qəbul edərkən Go `language_server` `x509: certificate signed by unknown authority` ilə uğursuz olur. Binar daxili Google kök siyahısını daşıyır və xüsusi köklər üçün heç bir bayraq yoxdur. Onun sətirləri `ca_cert_path` sahəsini adlandırır, lakin onu təyin edən heç nə tapılmadı. Bu quruluşun CA körpüsünü qəbul etməsi üçün heç bir dəstəklənən yol məlum deyil, ona görə də AgentBridge onu kəsə bilməz. Digər Antigravity versiyaları və digər platformalar yoxlanılmayıb.
+- **Eyni IDE -nın çoxsaylı quraşdırılması müstəqildir** : sistem quraşdırması (məsələn, `/usr/share/antigravity/antigravity`) və istifadəçinin yerli "Tam" quraşdırması (məsələn, `~/AntigravityIDE_Full/antigravity-ide`) öz icra müddətləri olan ayrı-ayrı proseslərdir — hər biri CA yeridilmiş şəkildə yenidən işə salınmalıdır. Yenidən işə salmazdan əvvəl hansının ikili yolu ilə işlədiyini müəyyənləşdirin.
+- **İdentifikasiya yönləndirilmiş model deyil, agentin sistem sorğusu tərəfindən təyin edilir** : agentin modelini başqa bir provayderə dəyişdirdiyiniz zaman, cavab hələ də agentin doğma şəxsiyyətini iddia edir (məsələn Antigravity "Mən Gemini tərəfindən dəstəklənirəm" cavabı verir), çünki IDE bunu sistem sorğusuna daxil edir. Modeldən kim olduğunu soruşmaqla deyil, `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) ilə real arxa planı təsdiq edin.
 
 ---
 
-## §6 Nasazlıqların aradan qaldırılması
+## §6 Problemlərin aradan qaldırılması
 
 ### Port 443 münaqişəsi
 
-Əgər başqa bir proses artıq port 443-ü dinləyirsə (veb server, VPN və s.):
+Əgər başqa proses artıq 443 portunu dinləyirsə (veb server, VPN və s.):
 
 ```bash
-lsof -i :443          # prosesi tapın
-sudo fuser -k 443/tcp  # məcburi dayandırın (ehtiyatla istifadə edin)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternativ olaraq, AgentBridge parametrlərində imtiyaz tələb etməyən port konfiqurasiya edin və `iptables` / `pf` yönləndirmə qaydaları qurun.
+Alternativ olaraq, AgentBridge parametrlərində imtiyazlı olmayan portu konfiqurasiya edin və `iptables` / `pf` yönləndirmə qaydalarını qurun.
 
-### Sertifikata etibar edilmir
+### Sertifikat etibar edilmir
 
-AgentBridge işə salındıqdan sonra IDE TLS xətaları göstərirsə:
+AgentBridge başladıqdan sonra IDE TLS xətalarını göstərirsə:
 
 1. Sertifikatın quraşdırıldığını yoxlayın: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) və ya `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Bəzi tətbiqlər öz etibar anbarını saxlayır (Firefox, Linux-da Chrome). "Trust Cert" əməliyyatını yenidən başladın və NSS/Firefox-a məxsus sertifikat anbarını yoxlayın.
-3. Etibar verdikdən sonra IDE-ni yenidən başladın — davam edən TLS sessiyaları köhnə etibar vəziyyətindən istifadə edir.
+2. Bəzi proqramlar öz güvən mağazasını saxlayır (Firefox, Chrome on Linux). Yenidən "Trust Cert"i işə salın və NSS/Firefox-specific sertifikat mağazasını yoxlayın.
+3. — in-flight TLS seanslarına etibar etdikdən sonra IDE yenidən başladın köhnə etibar vəziyyətindən istifadə edin.
 
-### Etibarlı CA olmasına baxmayaraq IDE-dən çıxış edilib / "connection error"
+### IDE hesabdan çıxdı / etibarlı CA ə baxmayaraq "bağlantı xətası"
 
-Əlamət: DNS yönləndirildikdən və CA-ya etibar verildikdən sonra Electron əsaslı IDE (məsələn, Antigravity) **hesabdan çıxmış** vəziyyətdə açılır və ya autentifikasiya/bağlantı xətası göstərir, lakin MITM jurnalı başlanğıc çağırışlarının (`loadCodeAssist`, `fetchAvailableModels`, …) `200` cavabı qaytardığını göstərir.
+Simptom: DNS yönləndirdikdən və CA etibar etdikdən sonra Elektron əsaslı IDE (məsələn, Antigravity) açılır.** sistemdən çıxdı** və ya authentication/connection xətası göstərir, lakin MITM jurnalı `200` qaytaran açılış zənglərini (`loadCodeAssist`, `fetchAvailableModels`, …) göstərir.
 
-Səbəb: IDE-nin **daxilində gələn Node/Electron icra mühiti əməliyyat sisteminin etibar anbarını nəzərə almır**. Yerli bekend (Go dil serveri) əməliyyat sisteminin CA-sına etibar edir və autentifikasiyadan keçir, lakin Electron frontendi bunu etmir — buna görə də UI oflayn olduğunu düşünür.
+Səbəb: IDE's** paketlənmiş Node/Electron işləmə vaxtı OS etibar mağazasına məhəl qoymur** . Doğma backend (Go dili serveri) OS CA güvənir və autentifikasiya edir, lakin Electron frontend — deyil, ona görə də UI onun oflayn olduğuna inanır.
 
-Həll (hər iki addım): `NODE_EXTRA_CA_CERTS=<ca.crt>` dəyişənini ixrac edin **və IDE-ni masaüstü ikonundan deyil, həmin shell-dən yenidən başladın**. Əvvəlcə IDE-dən tam çıxın — Electron-un tək nüsxə kilidi səbəbindən ikinci işəsalma yalnız mövcud prosesi ön plana gətirir və yeni mühit nəzərə alınmır. §3.2-yə baxın. Bu, ayrıca agentin MITM vasitəsilə işlədiyi, lakin IDE variantının eyni quraşdırmada uğursuz olduğu açıq upstream hesabatındakı vəziyyətə uyğundur.
+Dil server jurnalı (`~/Library/Logs/Antigravity/language_server.log` on macOS) `x509: certificate signed by unknown authority` göstərirsə, backend özü CA rədd edir və aşağıdakı düzəliş tətbiq edilmir. §5-də məlum məhdudiyyətlərə baxın.
 
-### DNS yayılmayıb
+Düzəlt (hər iki addım): `NODE_EXTRA_CA_CERTS=<ca.crt>` ixrac edin** və həmin qabıqdan IDE yenidən işə salın** , masa üstü simvolundan deyil. IDE first — Electron-nin təkton kilidindən tamamilə çıxın, ikinci işə salınma sadəcə mövcud prosesə diqqət yetirir və yeni mühit nəzərə alınmır. §3.2-yə baxın. Bu, müstəqil agentin MITM vasitəsilə işlədiyi, lakin IDE variantının eyni quraşdırma altında uğursuz olduğu açıq yuxarı hesabatı əks etdirir.
 
-`/etc/hosts` faylının yeniləndiyini yoxlayın:
+### DNS təbliğ edilmir
+
+`/etc/hosts` nın yeniləndiyini yoxlayın:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-DNS keşini təmizləyin:
+DNS önbelleğini təmizləyin:
 
 ```bash
 # macOS
@@ -481,20 +456,20 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE aşkarlanmayıb
+### IDE aşkarlanmadı
 
-Avtomatik aşkarlama standart quraşdırma yollarından istifadə edir. Aşkarlama uğursuz olarsa, lakin IDE quraşdırılıbsa:
+Avtomatik aşkarlama ümumi quraşdırma yollarından istifadə edir. Aşkarlama uğursuz olarsa, lakin IDE quraşdırılıbsa:
 
-- IDE binar faylının qeyri-standart yerdə olub-olmadığını yoxlayın
-- Quraşdırma köməkçisi yenə də işləyir — aşkarlamanın uğursuz olması sadəcə nişanda quraşdırma yolunun göstərilməyəcəyi deməkdir
+- IDE binarının qeyri-standart yerdə olub olmadığını yoxlayın
+- Quraşdırma Sihirbazı hələ də işləyir — aşkarlama uğursuzluğu sadəcə nişanın quraşdırma yolunu göstərməyəcəyi deməkdir
 
-### Emalçı xətaları (upstream sorğusu uğursuz olur)
+### İşləyici xətaları (yuxarı yükləmə uğursuz olur)
 
-AgentBridge sorğuları ələ keçirir, lakin bütün sorğular uğursuz olursa:
+AgentBridge ələ keçirsə, lakin bütün sorğular uğursuz olarsa:
 
-1. `/dashboard/providers` ünvanında ən azı bir provayderin qoşulduğunu yoxlayın
-2. OmniRoute server jurnallarını yoxlayın: `.env` daxilində `APP_LOG_LEVEL=debug`
-3. `OMNIROUTE_BASE_URL` dəyişəninin düzgün router son nöqtəsinə yönəldiyini yoxlayın (standart: `http://127.0.0.1:20128`)
+1. Ən azı bir provayderin `/dashboard/providers`-da qoşulduğunu yoxlayın
+2. OmniRoute server qeydlərini yoxlayın: `APP_LOG_LEVEL=debug` in `.env`
+3. `OMNIROUTE_BASE_URL` nöqtələrini düzgün marşrutlaşdırıcının son nöqtəsinə doğrulayın (defolt: `http://127.0.0.1:20128`)
 
 ---
 

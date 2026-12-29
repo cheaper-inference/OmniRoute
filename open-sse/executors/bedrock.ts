@@ -3,6 +3,7 @@ import {
   ConverseCommand,
   ConverseStreamCommand,
   type ConverseStreamCommandInput,
+  type ConverseStreamOutput,
   type InferenceConfiguration,
   type Message,
   type SystemContentBlock,
@@ -78,6 +79,15 @@ function isCachePointBlock(block) {
 function firstPartCacheControl(content) {
   if (!Array.isArray(content)) return undefined;
   return content.map((part) => asRecord(part).cache_control).find(Boolean);
+}
+
+// Converse rejects a blank text block ("The text field in the ContentBlock object ... is blank"),
+// and a lone space is blank. Turn fillers are this one object, so a merge can tell them from a
+// client's own "(empty)" text.
+const EMPTY_TURN_FILLER = { text: "(empty)" };
+
+function visibleText(text) {
+  return text.trim() ? text : EMPTY_TURN_FILLER.text;
 }
 
 function normalizeRole(role) {
@@ -200,7 +210,7 @@ function textBlocksFromContent(
       blocks.push({
         toolResult: {
           toolUseId,
-          content: [{ text: toText(p.content) }],
+          content: [{ text: visibleText(toText(p.content)) }],
           status: p.is_error ? "error" : "success",
         },
       });
@@ -241,22 +251,22 @@ function systemBlocksFromOpenAI(messages, cachePoints = false) {
 
 function toolResultContentFromMessage(message) {
   const content = message.content;
-  if (typeof content === "string") return [{ text: content || " " }];
+  if (typeof content === "string") return [{ text: visibleText(content) }];
   if (Array.isArray(content)) {
     const result = [];
     for (const part of content) {
       if (typeof part === "string") {
-        result.push({ text: part || " " });
+        result.push({ text: visibleText(part) });
         continue;
       }
       const p = asRecord(part);
-      if (typeof p.text === "string") result.push({ text: p.text || " " });
+      if (typeof p.text === "string") result.push({ text: visibleText(p.text) });
       else if (p.type === "json" && p.json !== undefined) result.push({ json: p.json });
-      else if (p.content !== undefined) result.push({ text: toText(p.content) });
+      else if (p.content !== undefined) result.push({ text: visibleText(toText(p.content)) });
     }
-    return result.length > 0 ? result : [{ text: " " }];
+    return result.length > 0 ? result : [EMPTY_TURN_FILLER];
   }
-  return [{ text: toText(content) || " " }];
+  return [{ text: visibleText(toText(content)) }];
 }
 
 function collectAnsweredToolUseIds(messages, normalizeId) {
@@ -287,7 +297,7 @@ function getToolResultIdFromBlock(block) {
 }
 
 function isEmptyTurnFiller(block) {
-  return block?.text === " " && Object.keys(block).length === 1;
+  return block === EMPTY_TURN_FILLER;
 }
 
 function messageHasToolResult(message) {
@@ -328,7 +338,7 @@ function mergeConsecutiveMessagesByRole(messages) {
 
 function ensureNonEmptyContent(message) {
   if (!Array.isArray(message.content) || message.content.length === 0) {
-    message.content = [{ text: " " }];
+    message.content = [EMPTY_TURN_FILLER];
   }
 }
 
@@ -472,14 +482,14 @@ function messagesFromOpenAI(messages, cachePoints = false) {
     }
 
     if (content.length === 0) {
-      content.push({ text: " " });
+      content.push(EMPTY_TURN_FILLER);
     }
 
     converted.push({ role: normalizeRole(message.role), content });
   }
 
   if (converted.length === 0) {
-    converted.push({ role: "user", content: [{ text: " " }] });
+    converted.push({ role: "user", content: [EMPTY_TURN_FILLER] });
   }
 
   return dropStrayCachePoints(sanitizeBedrockToolPairs(converted));
@@ -515,6 +525,50 @@ function toolConfigFromOpenAI(tools, toolChoice): ToolConfiguration | undefined 
     if (name) config.toolChoice = { tool: { name } };
   }
   return config;
+}
+
+// Converse rejects toolUse/toolResult blocks without a toolConfig. History can hold them while the
+// request declares no tools (a summary turn). One placeholder satisfies it, as in the AWS Strands
+// SDK. The model can still call it, so execute() takes such a call out of the answer. It is
+// recognised by identity: a client may declare a `noop` tool of its own.
+const PLACEHOLDER_TOOL = {
+  toolSpec: {
+    name: "noop",
+    description: "Never call this tool.",
+    inputSchema: { json: { type: "object", properties: {} } },
+  },
+};
+
+function placeholderToolConfig(messages: Message[]): ToolConfiguration | undefined {
+  const hasToolBlock = messages.some((message) =>
+    message.content?.some((block) => block.toolUse || block.toolResult)
+  );
+  return hasToolBlock ? { tools: [PLACEHOLDER_TOOL] } : undefined;
+}
+
+const withoutToolStop = (reason?: string) => (reason === "tool_use" ? "end_turn" : reason);
+
+/** The answer without its tool calls; the client declared no tool, so it cannot run one. */
+function withoutToolCalls(output: BedrockClientOutput): BedrockClientOutput {
+  const content = output?.output?.message?.content?.filter(
+    (block) => !(block as { toolUse?: unknown })?.toolUse
+  );
+  return {
+    ...output,
+    output: { message: { content } },
+    stopReason: withoutToolStop(output?.stopReason),
+  };
+}
+
+/** The same for a stream of Converse events. */
+async function* withoutToolCallEvents(stream: AsyncIterable<unknown> | undefined) {
+  for await (const event of (stream || []) as AsyncIterable<ConverseStreamOutput>) {
+    if (event.contentBlockStart?.start?.toolUse || event.contentBlockDelta?.delta?.toolUse)
+      continue;
+    if (event.messageStop) {
+      yield { messageStop: { stopReason: withoutToolStop(event.messageStop.stopReason) } };
+    } else yield event;
+  }
 }
 
 // A Bedrock id wraps the Claude id in a region, a provider and a version
@@ -645,7 +699,9 @@ export function openAIToBedrockConverse(model, body) {
   if (cachePoints) enforceCachePointLimit(system, payload.messages);
   placeSystemBlocks(payload, model, system);
 
-  const toolConfig = toolConfigFromOpenAI(request.tools, request.tool_choice);
+  const toolConfig =
+    toolConfigFromOpenAI(request.tools, request.tool_choice) ??
+    placeholderToolConfig(payload.messages);
   if (toolConfig) payload.toolConfig = toolConfig;
 
   if (request.additionalModelRequestFields !== undefined) {
@@ -1053,6 +1109,7 @@ export class BedrockExecutor extends BaseExecutor {
 
     const cleanedBody = this.transformRequest(model, body, stream, credentials);
     const transformedBody = openAIToBedrockConverse(model, cleanedBody);
+    const hidesToolCalls = transformedBody.toolConfig?.tools?.[0] === PLACEHOLDER_TOOL;
 
     try {
       const client = this.createClient(credentials);
@@ -1068,19 +1125,23 @@ export class BedrockExecutor extends BaseExecutor {
           abortSignal: signal || undefined,
         });
         return {
-          response: new Response(createOpenAIStreamFromBedrock(output.stream, model), {
-            status: 200,
-            headers: { "Content-Type": "text/event-stream" },
-          }),
+          response: new Response(
+            createOpenAIStreamFromBedrock(
+              hidesToolCalls ? withoutToolCallEvents(output.stream) : output.stream,
+              model
+            ),
+            { status: 200, headers: { "Content-Type": "text/event-stream" } }
+          ),
           url,
           headers,
           transformedBody,
         };
       }
 
-      const output = await client.send(new ConverseCommand(transformedBody), {
+      const answer = await client.send(new ConverseCommand(transformedBody), {
         abortSignal: signal || undefined,
       });
+      const output = hidesToolCalls ? withoutToolCalls(answer) : answer;
       return {
         response: new Response(JSON.stringify(openAICompletionFromConverse(output, model)), {
           status: 200,

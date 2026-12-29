@@ -11,11 +11,12 @@
  * message — and its actionable details — always surface.
  */
 export function extractApiErrorMessage(body: unknown, fallback: string): string {
-  const err = (body as { error?: unknown } | null | undefined)?.error;
+  if (!isRecord(body)) return fallback;
+  const err = body.error;
   if (typeof err === "string" && err.trim()) return err.trim();
-  if (err && typeof err === "object") {
-    const details = formatValidationDetails((err as { details?: unknown }).details);
-    const message = (err as { message?: unknown }).message;
+  if (isRecord(err)) {
+    const details = formatValidationDetails(err.details);
+    const message = err.message;
     if (typeof message === "string" && message.trim()) {
       return details ? `${message.trim()}: ${details}` : message.trim();
     }
@@ -24,12 +25,16 @@ export function extractApiErrorMessage(body: unknown, fallback: string): string 
   return fallback;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
 function formatValidationDetails(details: unknown): string {
   if (!Array.isArray(details)) return "";
-  const parts = details.map((detail) => {
-    if (!detail || typeof detail !== "object") return "";
-    const field = (detail as { field?: unknown }).field;
-    const message = (detail as { message?: unknown }).message;
+  const entries: readonly unknown[] = details;
+  const parts = entries.map((detail) => {
+    if (!isRecord(detail)) return "";
+    const { field, message } = detail;
     if (typeof message !== "string" || !message.trim()) return "";
     return typeof field === "string" && field.trim()
       ? `${field.trim()}: ${message.trim()}`

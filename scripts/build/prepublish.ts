@@ -320,7 +320,7 @@ runBuildTool(
 
 const dbWorkersDestDir = join(DIST_DIR, "src/lib/db");
 mkdirSync(dbWorkersDestDir, { recursive: true });
-for (const name of ["conversationCountWorker", "exportCopyWorker"]) {
+for (const name of ["readQueryWorker", "exportCopyWorker"]) {
   runBuildTool(
     "esbuild",
     "esbuild",

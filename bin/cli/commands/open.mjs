@@ -1,3 +1,4 @@
+import { getBaseUrl } from "../api.mjs";
 import { detectRestrictedEnvironment } from "../utils/environment.mjs";
 import { t } from "../i18n.mjs";
 
@@ -26,8 +27,7 @@ export function registerOpen(program) {
     .description(t("open.description"))
     .option("--url", t("open.url"))
     .action(async (resource, id, opts, cmd) => {
-      const globalOpts = cmd.optsWithGlobals();
-      const baseUrl = globalOpts.baseUrl || "http://localhost:20128";
+      const baseUrl = getBaseUrl(cmd.optsWithGlobals());
       let path = "/dashboard";
 
       if (resource) {

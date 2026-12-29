@@ -6,11 +6,13 @@ import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { normalizeClaudeToolInputSchema, sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { safeParseJSON } from "../helpers/jsonUtil.ts";
+import { createToolHistoryError } from "../helpers/toolArguments.ts";
 import {
   applyKimiCodingThinking,
   createClaudeTailCacheControl,
   createDefaultClaudeCacheControl,
 } from "../helpers/claudeHelper.ts";
+import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
 import { getThinkingReplayOverride } from "../helpers/thinkingReplayMode.ts";
 import {
   dropTrailingHistoricalThinking,
@@ -537,8 +539,16 @@ export function openaiToClaudeRequest(
         // When prefix is disabled (non-Claude backends), use original name
         const toolName = claudeToolName(originalName, disableToolPrefix);
 
-        // Store mapping for response translation (prefixed → original)
+        // Store mapping for response translation (prefixed → original). Two different names that
+        // translate to one wire name would share a declaration and a response label: refuse them.
         if (!disableToolPrefix) {
+          const bound = toolNameMap.get(toolName);
+          if (bound !== undefined && bound !== originalName) {
+            throw createToolHistoryError(
+              `Tools "${bound}" and "${originalName}" translate to the same name for this provider; rename one of them`,
+              "invalid_request_error"
+            );
+          }
           toolNameMap.set(toolName, originalName);
         }
 
@@ -569,8 +579,14 @@ export function openaiToClaudeRequest(
       })
       .filter((tool): tool is ClaudeTool => Boolean(tool));
 
-    // Filter out tools with empty names (would cause Claude 400 error)
-    result.tools = translatedTools.filter((tool) => tool.name && tool.name?.trim());
+    // Filter out tools with empty names (would cause Claude 400 error). Anthropic also answers
+    // 400 to two tools with one name, so only the first of each name is sent.
+    const seenToolNames = new Set<string>();
+    result.tools = translatedTools.filter((tool) => {
+      if (!tool.name || !tool.name.trim() || seenToolNames.has(tool.name)) return false;
+      seenToolNames.add(tool.name);
+      return true;
+    });
 
     // OpenAI `allowed_tools` restricts the callable subset; Claude has no equivalent
     // tool_choice, so narrow the declared tools instead (9router#4171).
@@ -649,19 +665,11 @@ export function openaiToClaudeRequest(
   // response_format: inject JSON structured output instruction into system prompt.
   // Claude doesn't natively support response_format, so we insert a system-level instruction.
   // NOTE: systemParts are consumed later (after this block) — they're accumulated here.
-  if (body.response_format) {
-    const fmt = body.response_format;
-    if (fmt.type === "json_schema" && fmt.json_schema?.schema) {
-      const schemaJson = JSON.stringify(fmt.json_schema.schema, null, 2);
-      systemParts.push({
-        text: `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`,
-      });
-    } else if (fmt.type === "json_object") {
-      systemParts.push({
-        text: "You must respond with valid JSON. Respond ONLY with a JSON object, no other text and no markdown code fences.",
-      });
-    }
-  }
+  const jsonInstruction = buildClaudeJsonInstruction(
+    body.response_format?.type,
+    body.response_format?.json_schema?.schema
+  );
+  if (jsonInstruction) systemParts.push({ text: jsonInstruction });
 
   // System messages and cache_control
   // Fix #2130: Preserve body.system when present (Claude Code sends system as native

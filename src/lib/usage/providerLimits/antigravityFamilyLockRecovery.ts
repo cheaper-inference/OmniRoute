@@ -1,17 +1,34 @@
 import { getProviderConnectionById, mergeConnectionProviderSpecificData } from "@/lib/db/providers";
+import { releaseRecoveredAccountGate } from "@/lib/db/providers/codexAccountRecovery";
+import { readQuotaPreflightPolicySync } from "@/lib/db/settings/quotaPreflightPolicyRead";
+import {
+  resolveMinRemainingPercent,
+  shouldApplyQuotaCutoff,
+  type QuotaPreflightPolicy,
+} from "@/sse/services/quotaPreflightPolicy";
 import {
   clearModelLock,
+  cooldownUntilMs,
   getAllModelLockouts,
 } from "@omniroute/open-sse/services/accountFallback.ts";
 import { getAntigravityQuotaFamily } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { RateLimitReason } from "@omniroute/open-sse/config/constants.ts";
 import { isRecord } from "./quotaNormalize";
+import { invalidatePreflightQuotaCacheOnRecovery } from "./quotaPreflightRecovery";
 import type { ProviderConnectionLike } from "./credentialRefresh";
 
 type JsonRecord = Record<string, unknown>;
 type AntigravityLockFamily = "gemini" | "claude" | "argon";
+type FamilyReadings = {
+  windows: Record<
+    AntigravityLockFamily,
+    Array<{ key: string; remaining: number; unlimited: boolean }>
+  >;
+  hasUnreported: Record<AntigravityLockFamily, boolean>;
+};
 
 const ANTIGRAVITY_LOCK_FAMILIES: readonly AntigravityLockFamily[] = ["gemini", "claude", "argon"];
+const FAMILY_SOURCE_PSD_KEY = "antigravityFamilyRateLimitSource";
 
 function quotaGroupFamily(groupId: unknown): AntigravityLockFamily | "other" {
   if (groupId === "gemini") return "gemini";
@@ -21,17 +38,20 @@ function quotaGroupFamily(groupId: unknown): AntigravityLockFamily | "other" {
 }
 
 function recordAntigravityFamilyQuota(
-  familyMinRemaining: Record<AntigravityLockFamily, number | null>,
+  collected: FamilyReadings,
   family: AntigravityLockFamily | "other",
+  windowKey: string,
   entry: unknown
 ): void {
   if (family === "other" || !isRecord(entry)) return;
   if (entry.unlimited === true) {
-    const prev = familyMinRemaining[family];
-    familyMinRemaining[family] = prev === null ? 100 : Math.min(prev, 100);
+    collected.windows[family].push({ key: windowKey, remaining: 100, unlimited: true });
     return;
   }
-  if (entry.fractionReported === false) return;
+  if (entry.fractionReported === false) {
+    collected.hasUnreported[family] = true;
+    return;
+  }
   const pct =
     typeof entry.remainingPercentage === "number"
       ? entry.remainingPercentage
@@ -39,50 +59,76 @@ function recordAntigravityFamilyQuota(
         ? entry.remaining
         : null;
   if (pct !== null && Number.isFinite(pct)) {
-    const prev = familyMinRemaining[family];
-    familyMinRemaining[family] = prev === null ? pct : Math.min(prev, pct);
+    collected.windows[family].push({ key: windowKey, remaining: pct, unlimited: false });
+  } else {
+    collected.hasUnreported[family] = true;
   }
 }
 
-function recordQuotasMap(
-  familyMinRemaining: Record<AntigravityLockFamily, number | null>,
-  quotas: unknown
-): void {
+function recordQuotasMap(collected: FamilyReadings, quotas: unknown): void {
   if (!isRecord(quotas)) return;
   for (const [key, entry] of Object.entries(quotas)) {
     if (key === "credits" || key === "models") continue;
-    recordAntigravityFamilyQuota(familyMinRemaining, getAntigravityQuotaFamily(key), entry);
+    recordAntigravityFamilyQuota(collected, getAntigravityQuotaFamily(key), key, entry);
   }
 }
 
-function recordQuotaGroupWindows(
-  familyMinRemaining: Record<AntigravityLockFamily, number | null>,
-  group: unknown
-): void {
+function recordQuotaGroupWindows(collected: FamilyReadings, group: unknown): void {
   if (!isRecord(group) || !isRecord(group.windows)) return;
   const family = quotaGroupFamily(group.id);
   if (family === "other") return;
-  for (const win of Object.values(group.windows)) {
-    recordAntigravityFamilyQuota(familyMinRemaining, family, win);
+  const prefix = typeof group.id === "string" && group.id.trim() ? `${group.id.trim()}_` : "";
+  for (const [windowName, win] of Object.entries(group.windows)) {
+    const key = prefix && !windowName.startsWith(prefix) ? `${prefix}${windowName}` : windowName;
+    recordAntigravityFamilyQuota(collected, family, key, win);
   }
 }
 
-function collectRecoveredAntigravityFamilies(usage: JsonRecord): AntigravityLockFamily[] {
-  const familyMinRemaining: Record<AntigravityLockFamily, number | null> = {
-    gemini: null,
-    claude: null,
-    argon: null,
-  };
-  recordQuotasMap(familyMinRemaining, usage.quotas);
-  if (Array.isArray(usage.quotaGroups)) {
-    for (const group of usage.quotaGroups) {
-      recordQuotaGroupWindows(familyMinRemaining, group);
-    }
-  }
-  return ANTIGRAVITY_LOCK_FAMILIES.filter((fam) => {
-    const min = familyMinRemaining[fam];
-    return min !== null && min > 2;
+function isFamilyRecovered(
+  connection: ProviderConnectionLike,
+  readings: readonly { key: string; remaining: number; unlimited: boolean }[],
+  hasUnreported: boolean,
+  isPreflightLock: boolean,
+  policy: QuotaPreflightPolicy | null
+): boolean {
+  if (readings.length === 0 || (isPreflightLock && (hasUnreported || !policy))) return false;
+  const cutoffEnabled =
+    policy !== null && shouldApplyQuotaCutoff(connection.provider, connection, policy);
+  return readings.every((r) => {
+    if (r.unlimited) return true;
+    const resolved =
+      cutoffEnabled && policy
+        ? resolveMinRemainingPercent(connection.provider, connection, policy, r.key)
+        : isPreflightLock
+          ? 0
+          : 2;
+    return r.remaining > (isPreflightLock ? resolved : Math.max(2, resolved)) + 1e-9;
   });
+}
+
+function collectRecoveredAntigravityFamilies(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  observedSources: JsonRecord | null,
+  policy: QuotaPreflightPolicy | null
+): AntigravityLockFamily[] {
+  const collected: FamilyReadings = {
+    windows: { gemini: [], claude: [], argon: [] },
+    hasUnreported: { gemini: false, claude: false, argon: false },
+  };
+  recordQuotasMap(collected, usage.quotas);
+  if (Array.isArray(usage.quotaGroups)) {
+    for (const group of usage.quotaGroups) recordQuotaGroupWindows(collected, group);
+  }
+  return ANTIGRAVITY_LOCK_FAMILIES.filter((fam) =>
+    isFamilyRecovered(
+      connection,
+      collected.windows[fam],
+      collected.hasUnreported[fam],
+      observedSources?.[fam] === "quota_preflight",
+      policy
+    )
+  );
 }
 
 type ObservedInMemoryLockVersion = {
@@ -93,6 +139,7 @@ type ObservedInMemoryLockVersion = {
 
 export type ObservedAntigravityLocks = {
   persisted: JsonRecord | null;
+  persistedSources: JsonRecord | null;
   inMemory: Map<string, ObservedInMemoryLockVersion>;
 };
 
@@ -104,15 +151,12 @@ function lockIdentityKey(lockout: { provider: string; scope: string; model: stri
   return `${lockout.provider}\0${lockout.scope}\0${lockout.model}`;
 }
 
-function captureObservedPersistedAntigravityLocks(
-  connection: ProviderConnectionLike
+function capturePersistedFamilyMap(
+  connection: ProviderConnectionLike,
+  key: string
 ): JsonRecord | null {
   const psd = isRecord(connection.providerSpecificData) ? connection.providerSpecificData : null;
-  const familyLocks =
-    psd && isRecord(psd.antigravityFamilyRateLimitedUntil)
-      ? psd.antigravityFamilyRateLimitedUntil
-      : null;
-  return familyLocks ? { ...familyLocks } : null;
+  return psd && isRecord(psd[key]) ? { ...psd[key] } : null;
 }
 
 function captureObservedInMemoryAntigravityLocks(
@@ -141,63 +185,94 @@ export function captureObservedAntigravityLocks(
 ): ObservedAntigravityLocks | null {
   if (!isAntigravityProvider(connection.provider)) return null;
   return {
-    persisted: captureObservedPersistedAntigravityLocks(connection),
+    persisted: capturePersistedFamilyMap(connection, "antigravityFamilyRateLimitedUntil"),
+    persistedSources: capturePersistedFamilyMap(connection, FAMILY_SOURCE_PSD_KEY),
     inMemory: captureObservedInMemoryAntigravityLocks(connection.id),
   };
 }
 
 function computeNextAntigravityFamilyLocks(
   currentLocks: JsonRecord,
+  currentSources: JsonRecord | null,
   recoveredFamilies: AntigravityLockFamily[],
-  observedLocks: JsonRecord
-): { nextLocks: JsonRecord; changed: boolean } {
+  observedLocks: JsonRecord,
+  observedSources: JsonRecord | null
+): {
+  nextLocks: JsonRecord;
+  nextSources: JsonRecord | null;
+  changed: boolean;
+  clearedPreflight: boolean;
+} {
   const nextLocks: JsonRecord = { ...currentLocks };
+  const nextSources: JsonRecord | null = currentSources ? { ...currentSources } : null;
   let changed = false;
+  let clearedPreflight = false;
   for (const fam of recoveredFamilies) {
     if (!Object.hasOwn(observedLocks, fam) || !Object.hasOwn(nextLocks, fam)) continue;
     if (nextLocks[fam] !== observedLocks[fam]) continue;
+    if (currentSources?.[fam] !== observedSources?.[fam]) continue;
     delete nextLocks[fam];
+    if (nextSources && Object.hasOwn(nextSources, fam)) {
+      if (nextSources[fam] === "quota_preflight") clearedPreflight = true;
+      delete nextSources[fam];
+    }
     changed = true;
   }
-  return { nextLocks, changed };
+  return { nextLocks, nextSources, changed, clearedPreflight };
 }
 
 async function clearPersistedAntigravityFamilyLocks(
   connection: ProviderConnectionLike,
   recoveredFamilies: AntigravityLockFamily[],
-  observedLocks: JsonRecord | null
-): Promise<ProviderConnectionLike> {
-  if (!observedLocks) return connection;
-  const hasCandidate = recoveredFamilies.some((fam) => Object.hasOwn(observedLocks, fam));
-  if (!hasCandidate) return connection;
+  observedLocks: JsonRecord | null,
+  observedSources: JsonRecord | null
+): Promise<{ connection: ProviderConnectionLike; mutated: boolean; clearedPreflight: boolean }> {
+  if (!observedLocks || !recoveredFamilies.some((fam) => Object.hasOwn(observedLocks, fam))) {
+    return { connection, mutated: false, clearedPreflight: false };
+  }
 
   let didMutate = false;
+  let clearedPreflight = false;
   try {
     await mergeConnectionProviderSpecificData(connection.id, (currentPsd) => {
       const currentLocks = isRecord(currentPsd.antigravityFamilyRateLimitedUntil)
         ? currentPsd.antigravityFamilyRateLimitedUntil
         : null;
       if (!currentLocks) return null;
-      const { nextLocks, changed } = computeNextAntigravityFamilyLocks(
+      const currentSources = isRecord(currentPsd[FAMILY_SOURCE_PSD_KEY])
+        ? currentPsd[FAMILY_SOURCE_PSD_KEY]
+        : null;
+      const next = computeNextAntigravityFamilyLocks(
         currentLocks,
+        currentSources,
         recoveredFamilies,
-        observedLocks
+        observedLocks,
+        observedSources
       );
-      if (!changed) return null;
+      if (!next.changed) return null;
       didMutate = true;
+      clearedPreflight = next.clearedPreflight;
       return {
         antigravityFamilyRateLimitedUntil:
-          Object.keys(nextLocks).length > 0 ? nextLocks : undefined,
+          Object.keys(next.nextLocks).length > 0 ? next.nextLocks : undefined,
+        ...(currentSources !== null
+          ? {
+              [FAMILY_SOURCE_PSD_KEY]:
+                next.nextSources && Object.keys(next.nextSources).length > 0
+                  ? next.nextSources
+                  : undefined,
+            }
+          : {}),
       };
     });
-    if (!didMutate) return connection;
+    if (!didMutate) return { connection, mutated: false, clearedPreflight: false };
     const refreshed = (await getProviderConnectionById(
       connection.id
     )) as unknown as ProviderConnectionLike | null;
-    return refreshed ?? connection;
+    return { connection: refreshed ?? connection, mutated: true, clearedPreflight };
   } catch (err) {
     console.warn("[ProviderLimits] Failed to clear recovered Antigravity family lock:", err);
-    return connection;
+    return { connection, mutated: false, clearedPreflight: false };
   }
 }
 
@@ -288,16 +363,50 @@ export async function clearRecoveredAntigravityFamilyLocks(
     observedLocks === undefined ? captureObservedAntigravityLocks(connection) : observedLocks;
   if (!snapshot) return connection;
 
-  const recoveredFamilies = collectRecoveredAntigravityFamilies(usage);
+  const recoveredFamilies = collectRecoveredAntigravityFamilies(
+    connection,
+    usage,
+    snapshot.persistedSources,
+    readQuotaPreflightPolicySync()
+  );
   if (recoveredFamilies.length === 0) return connection;
 
-  const updatedConnection = await clearPersistedAntigravityFamilyLocks(
+  const {
+    connection: updatedConnection,
+    mutated,
+    clearedPreflight,
+  } = await clearPersistedAntigravityFamilyLocks(
     connection,
     recoveredFamilies,
-    snapshot.persisted
+    snapshot.persisted,
+    snapshot.persistedSources
   );
   clearInMemoryAntigravityFamilyLocks(connection.id, recoveredFamilies, snapshot.inMemory);
+  if (clearedPreflight) {
+    invalidatePreflightQuotaCacheOnRecovery(updatedConnection.provider, updatedConnection.id);
+  }
+  const connUntil = updatedConnection.rateLimitedUntil
+    ? cooldownUntilMs(updatedConnection.rateLimitedUntil)
+    : NaN;
+  if (
+    mutated &&
+    !hasActiveAntigravityFamilyLock(updatedConnection.providerSpecificData) &&
+    !(Number.isFinite(connUntil) && connUntil > Date.now())
+  ) {
+    releaseRecoveredAccountGate(updatedConnection);
+  }
   return updatedConnection;
+}
+
+function hasActiveAntigravityFamilyLock(providerSpecificData: unknown): boolean {
+  const familyLocks = isRecord(providerSpecificData)
+    ? providerSpecificData.antigravityFamilyRateLimitedUntil
+    : null;
+  if (!isRecord(familyLocks)) return false;
+  return Object.values(familyLocks).some((until) => {
+    const ts = cooldownUntilMs(until as string | number | null | undefined);
+    return Number.isFinite(ts) && ts > Date.now();
+  });
 }
 
 export function shouldBypassQuotaCacheForActiveAntigravityFamilyLock(
@@ -311,13 +420,7 @@ export function shouldBypassQuotaCacheForActiveAntigravityFamilyLock(
   ) {
     return false;
   }
-  const familyLocks = (connection.providerSpecificData as JsonRecord | undefined)
-    ?.antigravityFamilyRateLimitedUntil;
-  if (!isRecord(familyLocks)) return false;
-  return Object.values(familyLocks).some((until) => {
-    const ts = Date.parse(String(until || ""));
-    return Number.isFinite(ts) && ts > Date.now();
-  });
+  return hasActiveAntigravityFamilyLock(connection.providerSpecificData);
 }
 
 /**

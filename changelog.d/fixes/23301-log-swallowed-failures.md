@@ -1,1 +1,0 @@
-- **fix(sse):** a failed write of a provider-failure classification, a failed context-editing analytics write and a failed live compression-step event are logged instead of being swallowed without a trace. ([#23301](https://github.com/cheaper-inference/OmniRoute/pull/23301))

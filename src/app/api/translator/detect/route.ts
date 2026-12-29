@@ -9,8 +9,8 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
  * Body: { body: object }
  * Returns: { format, label }
  */
-export async function POST(request) {
-  let rawBody;
+export async function POST(request: Request) {
+  let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
@@ -39,7 +39,7 @@ export async function POST(request) {
       success: true,
       format,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error detecting format:", error);
     return NextResponse.json({ success: false, error: "Failed to detect format" }, { status: 500 });
   }

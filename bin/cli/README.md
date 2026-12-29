@@ -11,6 +11,7 @@ bin/cli/
 ├── program.mjs             ← Commander setup — global flags, registerCommands()
 ├── api.mjs                 ← apiFetch() — all HTTP calls + retry/backoff
 ├── runtime.mjs             ← withRuntime() — server-first / DB-fallback
+├── local-only.mjs          ← commands that can only act on this machine
 ├── i18n.mjs                ← t() — i18n helper + locale detection
 ├── output.mjs              ← emit() — table/json/jsonl/csv + printSuccess/printError
 ├── io.mjs                  ← ask() / askSecret() — interactive prompts
@@ -53,8 +54,9 @@ const data = await res.json();
 
 Options:
 
-- `baseUrl` — override base URL (default: `OMNIROUTE_BASE_URL` env or `localhost:20128`)
-- `apiKey` — override API key (default: `OMNIROUTE_API_KEY`)
+- `baseUrl`, `context` — another server than the one the user chose (the order is in
+  `docs/guides/REMOTE-MODE.md`)
+- `apiKey` — another key than the one of that server (default: what `resolveCredential()` returns)
 - `method`, `body`, `headers` — standard fetch options
 - `timeout` — per-attempt ms (default: `30000`)
 - `retry` — `false` to disable (default: enabled)
@@ -63,7 +65,9 @@ Options:
 
 ### `withRuntime(fn, opts)` — `runtime.mjs`
 
-Provides server-first / DB-fallback transparently.
+Server first. The database takes over only while this machine's own server is off: when the
+target is another server, `ctx.kind` is always `"http"`, so a command never changes this machine
+by mistake. `ctx.server` is the address to show in errors.
 
 ```js
 import { withRuntime } from "./runtime.mjs";
@@ -80,6 +84,9 @@ await withRuntime(async (ctx) => {
 - `opts.requireServer = true` — throws `ServerOfflineError` (exit 3) if offline
 - `opts.preferDb = true` — always use DB (skip server check)
 
+A command that can only act on this machine goes in the list of `local-only.mjs`, with the command
+to suggest for another server. It then refuses one typed with `--context` or `--base-url`.
+
 ### `t(key, vars)` — `i18n.mjs`
 
 Internationalized strings. Catalog loaded from `locales/{locale}.json`.
@@ -93,14 +100,17 @@ console.log(t("setup.testFailed", { error: err.message }));
 
 Locale detection order: `OMNIROUTE_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` → `en`.
 
-### `emit(data, opts)` — `output.mjs`
+### `emit(data, opts, schema, rows)` — `output.mjs`
 
-Format-aware output. Reads `opts.output` to select table/json/jsonl/csv.
+Format-aware output. Reads `opts.output` to select table/json/jsonl/csv. `schema` lists the
+columns of table and csv. When the entries to show are inside `data`, pass them as `rows`; json and
+jsonl print `data`.
 
 ```js
 import { emit, printError, EXIT_CODES } from "./output.mjs";
 
 emit(providers, { output: opts.output ?? "table" });
+emit(answer, cmd.optsWithGlobals(), nodeSchema, answer.nodes);
 printError("Something went wrong");
 process.exit(EXIT_CODES.SERVER_OFFLINE);
 ```

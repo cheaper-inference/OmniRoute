@@ -24,6 +24,7 @@ import {
   STREAM_READINESS_TIMEOUT_MS,
   STREAM_RECOVERY,
 } from "../../config/constants.ts";
+import { CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE } from "../../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { incrementTokenUsage } from "../../services/geminiRateLimitTracker.ts";
 import { forgetClaudeThinkingForClientResponse } from "../../services/claudeThinkingStore.ts";
 import { requestTtftMs, streamEmittedOutput } from "../../utils/streamTiming.ts";
@@ -41,6 +42,7 @@ import {
 } from "../../utils/stream.ts";
 import * as streamFailure from "../../utils/streamFailureFinalization.ts";
 import { isCustomJsonProviderData } from "../../utils/customJson.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
 import { resolveStreamReadinessTimeout } from "../../utils/streamReadinessPolicy.ts";
 import { maybeFallbackAfterReadiness } from "./streamReadinessFallback.ts";
@@ -138,9 +140,11 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     credentials,
     currentModel,
     customToolNames,
+    toolSearchToolNames,
     echoModel,
     effectiveModel,
     agentContext,
+    contentNoLog,
     endpointPath,
     executeProviderRequest,
     executor,
@@ -176,6 +180,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     reasoningReplayHistory,
     releaseTurnExecution,
     reqLogger,
+    routingLabels,
     requestToolIdentityMap,
     resolveReportedServiceTier,
     semanticCacheEnabled,
@@ -337,6 +342,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      ...routingLabels,
       latencyMs: Date.now() - startTime,
       status: failureResponse.status,
       connectionId: getCurrentConnectionId(),
@@ -391,10 +397,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // continuation silently breaks an agentic loop, and the probe cost only
       // lands on turns that already carry submitted tool results.
       // A custom JSON business call may already have taken effect: an empty reply is final.
+      // So is the reply of a provider that marked the call as not to be repeated.
       flushEmptyRetryArmed =
         (isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") ||
           requestFollowsToolCalls(body)) &&
-        !isCustomJsonProviderData(credentials?.providerSpecificData);
+        !isCustomJsonProviderData(credentials?.providerSpecificData) &&
+        !isNoSameConnectionReplayResponse(deps.providerResponse);
     } catch {
       flushEmptyRetryArmed = false;
     }
@@ -422,7 +430,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         log,
         getProviderCredentials,
         routing: { leased: Boolean(managedLease), forcedConnectionId, apiKey: apiKeyInfo },
+        usedConnectionIds: deps.usedConnectionIds ?? null,
         executeProviderRequest,
+        onAccountSpent: (refused) =>
+          runWithCodexResponseFence(refused, () =>
+            unfencedStreamFailure?.(CHATGPT_SUBSCRIPTION_SHARING_STREAM_FAILURE)
+          ),
         logTargetRequest: (url, headers, body) => reqLogger.logTargetRequest(url, headers, body),
         captureBody: (body) => providerRequestCapture.body(body),
       });
@@ -639,6 +652,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         streamStatus: normalizedStreamStatus,
         agentContext,
         apiKeyInfo,
+        noLog: contentNoLog,
       }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
@@ -654,6 +668,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model: billingModel,
       isCombo,
       comboStrategy,
+      ...routingLabels,
       startTime,
       ttft,
       streamItlMs,
@@ -867,6 +882,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       requestToolIdentityMap,
       null,
       undefined,
+      // Responses → Chat clients receive standard tool definitions, so leave
+      // `toolSearchToolNames` to `createSSEStream` callers below instead of growing
+      // `createSSETransformStreamWithLogger` arity.
       pendingRequestOwner ?? pendingRequestId
     );
   } else if (needsTranslation(targetFormat, clientResponseFormat)) {
@@ -900,6 +918,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       }),
       requestedThinking,
       customToolNames,
+      toolSearchToolNames,
       requestToolIdentityMap,
       // The CLIENT's declared tools[]: an Anthropic-format client gets its own
       // tool-name casing back from any provider (OpenCode `read`, Claude Code `Read`).

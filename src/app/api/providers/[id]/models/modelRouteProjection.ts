@@ -17,8 +17,8 @@ import { recordDiscoveryOutcome } from "./discovery/discoveryOutcome";
 
 export function filterModelsForRoute<
   T extends { id: string; supportedEndpoints?: readonly string[] },
->(provider: string, models: readonly T[], chatOnly: boolean): T[] {
-  const selectable = filterSelectableModels(provider, models);
+>(provider: string, models: readonly T[], chatOnly: boolean, baseUrl?: unknown): T[] {
+  const selectable = filterSelectableModels(provider, models, { includeDeprecated: true, baseUrl });
   return chatOnly ? filterChatSelectableModels(provider, selectable) : selectable;
 }
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { type ReactNode } from "react";
 import Icon from "@/shared/components/Icon";
 import Tooltip from "@/shared/components/Tooltip";
+import { useTranslatorLabels } from "./useTranslatorLabels";
 
 interface FlowNodeProps {
   icon: string;
@@ -60,18 +60,7 @@ function FlowArrow({ label }: { label?: string }) {
 }
 
 export default function TranslateFlowDiagram() {
-  const t = useTranslations("translator");
-  const tr = useCallback(
-    (key: string, fallback: string) => {
-      try {
-        const translated = t(key);
-        return translated === key || translated === `translator.${key}` ? fallback : translated;
-      } catch {
-        return fallback;
-      }
-    },
-    [t]
-  );
+  const { tr } = useTranslatorLabels();
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] gap-2 sm:gap-3 sm:items-stretch">

@@ -185,22 +185,22 @@ zajednički popis zabranjenih hop-by-hop/okvirnih zaglavlja (uključujući proxy
 
 ## §3 Postavljanje
 
-### 3.1 Pokretanje/zaustavljanje MITM poslužitelja
+### 3.1 Start/stop MITM poslužitelj
 
-Upotrijebite karticu poslužitelja AgentBridge na `/dashboard/tools/agent-bridge`:
+Koristite AgentBridge karticu poslužitelja na `/dashboard/tools/agent-bridge`:
 
-| Radnja                       | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pokreni poslužitelj          | Pokreće `src/mitm/server.cjs` na priključku 443. U modelu korijenskog CA-a pri prvom pokretanju stvara `ca.crt` i označava aktivni certifikat pouzdanim kada je dostupna sudo lozinka                                                                                                                                                                                                                                                                                 |
-| Zaustavi poslužitelj         | Kontrolirano zaustavlja podređeni proces                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Ponovno pokreni poslužitelj  | Zaustavljanje + pokretanje (primjenjuje promjene cilja i ponovno generirani certifikat)                                                                                                                                                                                                                                                                                                                                                                               |
-| Označi certifikat pouzdanim  | Instalira aktivni certifikat u spremište pouzdanih certifikata OS-a: `DATA_DIR/mitm/ca.crt` u modelu korijenskog CA-a, odnosno `DATA_DIR/mitm/server.crt` u naslijeđenoj instalaciji s krajnjim certifikatom                                                                                                                                                                                                                                                          |
-| Preuzmi certifikat           | Preuzima aktivni certifikat za ručnu instalaciju (`omniroute-mitm-ca.crt` = `ca.crt` ili `omniroute-mitm.crt` = `server.crt` u naslijeđenoj instalaciji s krajnjim certifikatom)                                                                                                                                                                                                                                                                                      |
-| Ponovno generiraj certifikat | Nikada ne mijenja model certifikata. Naslijeđena instalacija s krajnjim certifikatom: generira novi `server.crt`/`server.key` (ponovno pokrenite poslužitelj kako bi ga posluživao). Model korijenskog CA-a: rotira `ca.crt`/`ca.key`; radnja se odbija dok je poslužitelj pokrenut. Stari pouzdani CA najprije se uklanja iz pouzdanih certifikata (potrebna je sudo lozinka) ili se rotacija prekida. Klijenti nakon toga moraju ponovno označiti novi CA pouzdanim |
+| Akcijski                      | Opis                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pokrenite poslužitelj         | Pokreće `src/mitm/server.cjs` na portu 443. Pod root-CA modelom stvara `ca.crt` pri prvom pokretanju i vjeruje aktivnom certifikatu kada je dostupna sudo lozinka                                                                                                                                                                                                      |
+| Zaustavi poslužitelj          | Graciozno isključuje podređeni proces                                                                                                                                                                                                                                                                                                                                  |
+| Ponovno pokrenite poslužitelj | Zaustavi + start (preuzima promjene cilja i regenerirani certifikat)                                                                                                                                                                                                                                                                                                   |
+| Povjerenje Cert               | Instalira aktivni certifikat u OS pouzdanu pohranu: `DATA_DIR/mitm/ca.crt` pod root-CA modelom, `DATA_DIR/mitm/server.crt` na naslijeđenoj instalaciji                                                                                                                                                                                                                 |
+| Preuzmite Cert                | Preuzima aktivni certifikat za ručnu instalaciju (`omniroute-mitm-ca.crt` = `ca.crt` ili `omniroute-mitm.crt` = `server.crt` na naslijeđenoj instalaciji)                                                                                                                                                                                                              |
+| Ponovno generiraj Cert        | Nikada ne mijenja model certifikata. Legacy-leaf instalacija: kuje novi `server.crt`/`server.key` (ponovno pokrenite poslužitelj da ga posluži). Root-CA model: rotira `ca.crt`/`ca.key`, odbijeno dok poslužitelj radi; pouzdani stari CA je prvi nepouzdan (potrebna je sudo lozinka) ili se rotacija prekida. Klijenti nakon toga ponovno moraju vjerovati novom CA |
 
-### 3.2 Označavanje certifikata pouzdanim
+### 3.2 Vjerujte certifikatu
 
-OS mora označiti AgentBridge CA certifikat pouzdanim prije nego što IDE-ovi prihvate MITM vezu.
+OS mora vjerovati AgentBridge CA certifikatu prije nego što IDEs prihvati MITM vezu.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ OS mora označiti AgentBridge CA certifikat pouzdanim prije nego što IDE-ovi pr
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Privjesak ključeva):**
+**macOS (privjesak za ključeve):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,37 +221,25 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Možete upotrijebiti i gumb „Označi certifikat pouzdanim” na nadzornoj ploči (pokreće odgovarajuću naredbu za vaš OS, uz upit za sudo lozinku ako je potrebna).
+Ili upotrijebite gumb "Trust Cert" na nadzornoj ploči (pokreće odgovarajuću naredbu za vaš OS, uz sudo prompt ako je potrebno).
 
-#### IDE-ovi temeljeni na Electronu zanemaruju spremište pouzdanih certifikata OS-a (`NODE_EXTRA_CA_CERTS`)
+#### Electron-based IDEs zanemari OS trust store (`NODE_EXTRA_CA_CERTS`)
 
-Neki IDE-ovi — osobito **Antigravity IDE** i druge aplikacije izvedene iz Electrona / VS Codea — uključuju
-vlastito izvršno okruženje Node.js koje **ne koristi spremište pouzdanih certifikata OS-a** za izlazne
-`fetch`/HTTPS zahtjeve. Označavanje CA-a pouzdanim na razini OS-a/NSS-a dovoljno je za izvorni **pozadinski sustav**
-IDE-a (npr. Go jezični poslužitelj koji upotrebljava paket CA certifikata OS-a), ali **Electronovo sučelje** i dalje
-neće moći uspostaviti TLS vezu — to se očituje tako da je korisnik u aplikaciji _odjavljen_ ili se prikazuje
-_"pogreška veze"_, iako MITM zapisnik pokazuje da početni pozivi pozadinskog sustava vraćaju `200`. Potrebna su
-dva koraka i oba su važna:
+Neki IDEs — posebno**Antigravity IDE** , i druge Electron / VS aplikacije izvedene iz koda — povezuju vlastito Node.js runtime koje** ne konzultira OS trust store** za odlazni `fetch`/HTTPS. Vjerovanje u CA na razini OS/NSS dovoljno je za IDE-ov native** pozadina** (npr. Go jezični poslužitelj koji koristi paket OS CA. Prijavljeno je da onaj u Antigravity 2.25.0 na macOS odbija CA kojem vjeruje OS, pogledajte Poznata ograničenja u §5), ali**Electron sučelje** i dalje neće uspjeti TLS — pojavljuje se kao da je aplikacija _odjavljena_ ili prikazuje _"pogrešku veze"_ iako MITM zapisnik pokazuje pozive pokretanja pozadine koji vraćaju `200`. Potrebna su dva koraka i oba su važna:
 
-1. Izričito usmjerite izvršno okruženje na CA:
+1. Izričito usmjerite vrijeme izvođenja na CA :
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Pokrenite IDE iz te ljuske.** Pokretanjem putem ikone na radnoj površini / Docka / izbornika Start
-   ne nasljeđuju se varijable izvezene iz ljuske, a `~/.config/environment.d/*.conf` primjenjuje se tek nakon
-   nove grafičke prijave. Najprije potpuno zatvorite IDE — Electronovo zaključavanje jedne instance znači da
-   drugo pokretanje samo postavlja fokus na postojeći proces, a novo se okruženje zanemaruje.
+2. **Pokrenite IDE iz te ljuske.** Pokretanje s ikone na radnoj površini / Dock / izbornika Start čini** ne** nasljeđuje izvoze ljuske, a `~/.config/environment.d/*.conf` se primjenjuje samo nakon nove grafičke prijave. Potpuno napustite IDE prvi — Electron jednostruko zaključavanje znači da drugo pokretanje samo fokusira postojeći proces, a novo okruženje se zanemaruje.
 
-Prethodno opisani korak označavanja pouzdanim na razini OS-a + NSS-a i dalje je potreban (Chromiumov mrežni stog
-koji upotrebljavaju neki tijekovi provjere autentičnosti čita korisničko NSS spremište i ima vlastite statičke
-pribadače za `*.googleapis.com` koje lokalno pouzdani CA nadjačava). `NODE_EXTRA_CA_CERTS` dodatno pokriva Nodeovu
-putanju `fetch`.
+Gornji korak OS-trust + NSS ostaje neophodan (mrežni stog Chromiuma koji koriste neki tokovi autentifikacije čita pohranu NSS po korisniku i ima vlastite statičke pribadače za `*.googleapis.com` koje nadjačava lokalno pouzdani CA ). `NODE_EXTRA_CA_CERTS` pokriva stazu čvora `fetch` na vrhu.
 
 ### 3.3 DNS usmjeravanje
 
-Za svakog agenta čiji promet želite presretati njegovi API hostovi moraju se razlučivati u `127.0.0.1`. AgentBridge automatski upravlja zapisima u `/etc/hosts` kada u čarobnjaku za postavljanje uključite ili isključite DNS za agenta.
+Za svakog agenta kojeg želite presresti, njegov API host(ovi) moraju razriješiti na `127.0.0.1`. AgentBridge automatski upravlja `/etc/hosts` unosima kada prebacite DNS za agenta u čarobnjaku za postavljanje.
 
-Primjeri zapisa u `/etc/hosts` za GitHub Copilot:
+Primjeri `/etc/hosts` unosa za GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
@@ -260,74 +248,60 @@ Primjeri zapisa u `/etc/hosts` za GitHub Copilot:
 
 ### 3.4 Mapiranje modela
 
-Upotrijebite tablicu mapiranja modela na kartici svakog agenta kako biste definirali mapiranja izvora → cilja:
+Upotrijebite tablicu mapiranja modela u svakoj kartici agenta za definiranje izvornih → ciljnih mapiranja:
 
-| Izvorni model (izvorni za agenta) | Ciljni model (OmniRoute) |
-| --------------------------------- | ------------------------ |
-| `gpt-4o`                          | `claude-sonnet-4.7`      |
-| `*` (zamjenski znak)              | `claude-haiku-4.7`       |
+| Izvorni model (nativni agent) | Ciljni model (OmniRoute) |
+| ----------------------------- | ------------------------ |
+| `gpt-4o`                      | `claude-sonnet-4.7`      |
+| `*` (zamjenski znak)          | `claude-haiku-4.7`       |
 
-Zamjenski znak `*` mapira svaki neprepoznati model na navedeni cilj. Podaci se trajno pohranjuju u tablici `agent_bridge_mappings`.
+Zamjenski znak `*` preslikava svaki neprepoznati model u navedeni cilj. Postojano u `agent_bridge_mappings` tablici.
 
-> **Savjet — otkrijte stvarne ID-ove modela agenta.** IDE može slati nazive modela koji se razlikuju od
-> oznaka u njegovu korisničkom sučelju i mijenjaju se između glavnih verzija. Na primjer, **Antigravity 2** putem mreže šalje
-> `gemini-3.1-pro-low`, `gemini-pro-agent` i `gemini-3.1-flash-lite` — a ne
-> `gemini-2.5-pro` prikazan u starijoj dokumentaciji. Pošaljite jednu poruku chata bez odgovarajućeg mapiranja: MITM
-> bilježi točnu dolaznu vrijednost `model:` i prosljeđuje zahtjev. Mapirajte tu doslovnu vrijednost, a zatim
-> će sljedeći zahtjev biti presretnut i usmjeren prema vašem odredištu.
+> **Savjet — otkrijte stvarni model agenta IDs.** IDE može slati nazive modela koji se razlikuju od njegovih UI oznaka i koji se mijenjaju između glavnih verzija. Na primjer**Antigravity 2** šalje `gemini-3.1-pro-low`, `gemini-pro-agent` i `gemini-3.1-flash-lite` preko žice — ne `gemini-2.5-pro` prikazan u starijim dokumentima. Pošaljite jedan chat bez odgovarajućeg mapiranja: MITM bilježi točan dolazni `model:` i prosljeđuje zahtjev. Mapirajte tu literalnu vrijednost, a zatim se sljedeći zahtjev presreće i usmjerava na vaš cilj.
 
 ### 3.5 Obavijest o riziku
 
-AgentBridge presreće vjerodajnice (OAuth tokene, API ključeve) koje IDE upotrebljava za autentifikaciju kod nadređenih pružatelja usluga. One se **maskiraju prije zapisivanja u zapisnik** (pogledajte §2.7), ali su vidljive MITM sloju OmniRoutea. Pri prvoj aktivaciji svakog agenta prikazuje se modalni prozor s obavijesti o riziku koji se može odbaciti.
+AgentBridge presreće vjerodajnice (OAuth tokene, API ključeve) koje IDE koristi za autentifikaciju kod uzvodnih pružatelja usluga. Ovo su** maskiran prije prijave** (vidi §2.7), ali su vidljivi sloju MITM OmniRoute. Prva aktivacija svakog agenta prikazuje modalnu obavijest o riziku koja se može odbaciti.
 
 ### 3.6 Održavanje i dijagnostika
 
-Nadzorna ploča sadrži karticu **Održavanje i dijagnostika** (`AgentBridgeMaintenanceCard`, u `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) koja prikazuje operativne MITM rute koje prije nisu imale korisničko sučelje. Njezin podnaslov glasi: _"Samostalno testirajte cjevovod za hvatanje, poništite zaostalo stanje sustava i prenesite svoju konfiguraciju između računala."_ Klijentske pomoćne funkcije kartice nalaze se u `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Kontrolna ploča izlaže a** Održavanje i dijagnostika** kartica (`AgentBridgeMaintenanceCard`, u `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) koja prikazuje operativne MITM rute koje prethodno nisu imale UI. Njegov podnaslov: _"Samotestirajte cjevovod za snimanje, poništite zaostalo stanje sustava i premjestite svoje postavke između strojeva."_ Pomoćnici klijenta kartice žive u `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Gumb                     | Ruta                                   | Što radi                                                                                                                                                                                                            |
-| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dijagnosticiraj**      | `GET /api/tools/agent-bridge/diagnose` | Pokreće samotestiranje cjevovoda za hvatanje i prikazuje izvješće za svaku provjeru (✓/✗ + savjet za otklanjanje problema).                                                                                         |
-| **Popravi**              | `POST /api/tools/agent-bridge/repair`  | Poništava napušteno stanje MITM sustava (DNS unosi za lažno predstavljanje, korijenski CA, proxy sustava) zaostalo nakon rušenja ili SIGKILL-a. Idempotentno — prikazuje "Nema što popraviti" kada je stanje čisto. |
-| **Ukloni CA**            | `DELETE /api/tools/agent-bridge/cert`  | Ukida povjerenje i uklanja korijenski MITM CA iz spremišta povjerenja OS-a (izričito, idempotentno). Prikazuje se samo kada je CA trenutačno pouzdan; zahtijeva potvrdu "Ukloniti CA?" u retku.                     |
-| **Izvezi konfiguraciju** | `GET /api/tools/agent-bridge/config`   | Preuzima prenosivi konfiguracijski JSON (pogledajte §3.7).                                                                                                                                                          |
-| **Uvezi konfiguraciju**  | `POST /api/tools/agent-bridge/config`  | Učitava prethodno izvezeni konfiguracijski JSON (pogledajte §3.7).                                                                                                                                                  |
+| Gumb                    | Ruta                                   | Što radi                                                                                                                                                                              |
+| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dijagnosticirati**    | `GET /api/tools/agent-bridge/diagnose` | Pokreće samoprovjeru cjevovoda za snimanje i prikazuje izvješće o provjeri (✓/✗ + savjet za ispravljanje).                                                                            |
+| **Popravak**            | `POST /api/tools/agent-bridge/repair`  | Poništava napušteno stanje MITM sustava ( lažni unosi DNS, root CA, proxy sustava) koje je ostavilo pad ili SIGKILL. Idempotentni — javlja "Ništa za popraviti" kada je stanje čisto. |
+| **Ukloni CA**           | `DELETE /api/tools/agent-bridge/cert`  | Poništava povjerenje i uklanja MITM root CA iz OS trust store (eksplicitno, idempotentno). Prikazuje se samo kada je CA trenutno pouzdan; zahtijeva umetnuti "Ukloniti CA?" potvrda.  |
+| **Izvoz konfiguracije** | `GET /api/tools/agent-bridge/config`   | Preuzima prijenosnu konfiguraciju JSON (pogledajte §3.7).                                                                                                                             |
+| **Uvezi konfiguraciju** | `POST /api/tools/agent-bridge/config`  | Učitava prethodno izvezenu konfiguraciju JSON (pogledajte §3.7).                                                                                                                      |
 
-Svaka kartica agenta također ima vlastiti gumb **Vrati zadane postavke** (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — poništavanje jednim klikom za pojedinačnog agenta koje uklanja lažno predstavljanje samo za
-hostove tog agenta, briše njegova spremljena mapiranja modela i ponovno postavlja njegovo stanje `dns_enabled`/`setup_completed`,
-tako da IDE nakon potpunog ponovnog pokretanja ponovno komunicira sa stvarnim nadređenim poslužiteljem. Time se **ne** mijenjaju
-dijeljeni MITM poslužitelj ni korijenski CA (drugi agenti možda još ovise o njima) — oni ostaju dostupni
-putem kartice poslužitelja i prethodno navedene radnje **Ukloni CA**. U sustavu Windows također se, po načelu najboljeg pokušaja, pokreće
-`ipconfig /flushdns` jer Windows DNS Client predmemorira unose iz datoteke hosts i inače neće ukloniti
-upravo uklonjeno lažno predstavljanje.
+Svaka kartica agenta također ima svoju** Vrati zadano** gumb (`POST /api/tools/agent-bridge/agents/{id}/reset`) — poništavanje po agentu jednim klikom koje poništava lažiranje samo hostova tog agenta, briše njegova spremljena mapiranja modela i poništava njegovo `dns_enabled`/`setup_completed` stanje, tako da IDE ponovno razgovara sa stvarnim uzvodnim uređajem nakon potpunog ponovnog pokretanja. To čini** ne** dodirnite dijeljeni MITM poslužitelj ili root CA (ostali agenti i dalje mogu ovisiti o njima) — oni ostaju dostupni putem kartice poslužitelja i** Ukloni CA** akcija gore. Na Windows također pokreće `ipconfig /flushdns`, budući da Windows DNS klijent predmemorira unose host-datoteke i inače neće ispustiti upravo uklonjenu prevaru.
 
-**Dijagnostičke provjere** (`summarizeDiagnostics()` u `src/mitm/inspector/diagnostics.ts`). Ruta za svaku provjeru pokreće sondu s popratnim učincima i prosljeđuje Booleove vrijednosti čistoj funkciji za sažimanje; vraćaju se jedinstvena ocjena `healthy` i savjet za svaki neuspjeh:
+**Dijagnostičke provjere** (`summarizeDiagnostics()` u `src/mitm/inspector/diagnostics.ts`). Ruta pokreće učinkovitu sondu za svaku i ubacuje booleove u čisti sažimač; vraća se jedna `healthy` presuda plus savjet za pogrešku:
 
-| Naziv provjere     | Što provjerava                                                | Savjet u slučaju neuspjeha                                                                                                                                 |
-| ------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Proces MITM poslužitelja je aktivan                           | "MITM poslužitelj nije pokrenut. Pokrenite ga na kartici AgentBridge."                                                                                     |
-| `server-reachable` | MITM poslužitelj prihvaća veze na svojem portu (TCP provjera) | "MITM poslužitelj ne prihvaća veze na svojem portu. Provjerite je li port slobodan i imate li ovlasti za njegovo povezivanje."                             |
-| `cert-exists`      | MITM certifikat generiran je na disku                         | "MITM certifikat još nije generiran. Generirajte ga na kartici AgentBridge."                                                                               |
-| `cert-trusted`     | Korijenski MITM CA nalazi se u spremištu povjerenja OS-a      | "OS-ovo spremište ne smatra korijenski MITM CA pouzdanim, stoga TLS presretanje neće uspjeti. Označite certifikat pouzdanim na kartici AgentBridge."       |
-| `dns-configured`   | Ciljani nazivi hostova lažno su predstavljeni u `/etc/hosts`  | "Ciljani nazivi hostova nisu lažno predstavljeni u /etc/hosts, pa promet nikada ne dolazi do proxyja. Omogućite DNS za agente čiji promet želite hvatati." |
+| Provjerite ime     | Što potvrđuje                                            | Nagovještaj neuspjeha                                                                                                                        |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Proces MITM poslužitelja je aktivan                      | " MITM poslužitelj ne radi. Pokrenite ga s kartice AgentBridge."                                                                             |
+| `server-reachable` | MITM poslužitelj prihvaća veze na svom portu (TCP sonda) | " MITM poslužitelj ne prihvaća veze na svom priključku. Provjerite je li priključak slobodan i imate li privilegije za njegovo povezivanje." |
+| `cert-exists`      | MITM certifikat je generiran na disku                    | "Još nije generiran MITM certifikat. Generirajte ga na kartici AgentBridge."                                                                 |
+| `cert-trusted`     | MITM root CA je u OS trust storeu                        | " MITM root CA nije pouzdan od strane OS trgovine, tako da TLS presretanje neće uspjeti. Vjerujte certifikatu sa AgentBridge kartice."       |
+| `dns-configured`   | Ciljana imena hostova lažirana su u `/etc/hosts`         | "Ciljna imena hostova nisu lažirana u /etc/hosts, tako da promet nikada ne doseže proxy. Omogućite DNS za agente koje želite uhvatiti."      |
 
-**Natpis o napuštenom stanju:** kada stranica otkrije stanje zaostalo nakon rušenja (DNS lažno predstavljanje / CA / proxy sustava), kartica prikazuje jantarni natpis — _"Prethodna sesija ostavila je za sobom stanje sustava (DNS lažno predstavljanje, CA ili proxy sustava). Pokrenite Popravak da biste ga očistili."_ — i ističe gumb **Popravi**. `Repair` je analog zastavice `--cleanup` alata ProxyBridge na aplikacijskom sloju (delegira na `repairMitm()` u `src/mitm/manager.ts`).
+**Zastavica države siročadi:** kada stranica otkrije stanje koje je zaostalo nakon rušenja (DNS spoof / CA / system proxy), kartica prikazuje jantarni natpis — _"Prethodna sesija ostavila je stanje sustava (DNS spoof, CA ili system proxy). Pokrenite Repair da biste to očistili."_ — i ističe** Popravak** dugme. `Repair` je analog aplikacijskog sloja ProxyBridge-ove zastave `--cleanup` (delegira `repairMitm()` u `src/mitm/manager.ts`).
 
-> Korijenski CA za MITM ostaje instaliran nakon zaustavljanja/pokretanja kako bi se izbjegli ponovljeni sudo
-> upiti (isto ponašanje kao kod mitmproxyja/Charlesa), pa je njegovo uklanjanje izričita radnja
-> **Ukloni CA**, a ne nešto što se događa automatski pri zaustavljanju.
+> MITM root CA ostaje instaliran na cijelom stop/start kako bi se izbjegle ponovljene sudo upute (isto ponašanje kao mitmproxy/Charles), tako da je njegovo uklanjanje eksplicitno** Ukloni CA** radnju, a ne nešto što se automatski događa nakon zaustavljanja.
 
-### 3.7 Prijenosni uvoz/izvoz konfiguracije
+### 3.7 Prijenosna konfiguracija import/export
 
-AgentBridge može serijalizirati stanje koje **operater može prilagoditi** u verzionirani JSON objekt kako bi se postavke mogle replicirati na drugim računalima. Serijalizator je `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), a provjerava ga `AgentBridgeConfigSchema`.
+AgentBridge može serijalizirati** operateru podesiv** stanje u verzionirani JSON blob tako da se postava može replicirati na više strojeva. Serijalizator je `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), potvrđen od strane `AgentBridgeConfigSchema`.
 
-Izvoz uključuje točno tri stavke (ugrađene zadane vrijednosti namjerno se **NE** izvoze, tako da ih uvoz nikada ne duplicira niti dolazi u sukob s njima):
+Izvoz uključuje točno tri komada (ugrađene zadane postavke su namjerno**NOT** izvozi, tako da se uvoz nikada ne duplira niti se bori s njima):
 
-| Polje            | Izvor                                                              | Napomene                                                                  |
-| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `bypassPatterns` | korisnički definirani obrasci zaobilaženja (`agent_bridge_bypass`) | zadani obrasci za banke/državne stranice/oktu su isključeni               |
-| `customHosts`    | prilagođeni hostovi Traffic Inspectora (`inspector_custom_hosts`)  | svaki: `{ host, kind: "llm"\|"app"\|"custom", label? }`                   |
-| `agentMappings`  | mapiranja modela po agentu (`agent_bridge_mappings`)               | `{ [agentId]: [{ source, target }] }` za svakog agenta koji ima mapiranja |
+| Polje            | Izvor                                                            | Bilješke                                                                      |
+| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `bypassPatterns` | korisnički definirani obrasci premosnice (`agent_bridge_bypass`) | zadani bank/gov/okta uzorci su isključeni                                     |
+| `customHosts`    | Prilagođeni hostovi Traffic Inspector (`inspector_custom_hosts`) | svaki: `{ host, kind: "llm"\|"app"\|"custom", label? }`                       |
+| `agentMappings`  | preslikavanja modela po agentu (`agent_bridge_mappings`)         | `{ [agentId]: [{ source, target }] }` za svakog agenta koji ima preslikavanja |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -335,19 +309,17 @@ Izvoz uključuje točno tri stavke (ugrađene zadane vrijednosti namjerno se **N
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Ponašanje pri uvozu** (`POST /api/tools/agent-bridge/config`): obrasci zaobilaženja i mapiranja po agentu **zamjenjuju se u cijelosti**; prilagođeni hostovi dodaju se **idempotentno** (`INSERT OR IGNORE`). Odgovor navodi koliko je stavki svake vrste primijenjeno:
+**Uvozno ponašanje** (`POST /api/tools/agent-bridge/config`): obrasci zaobilaženja i preslikavanja po agentima** zamijeniti na veliko** ; dodaju se prilagođeni hostovi** idempotentno** (`INSERT OR IGNORE`). Odgovor prikazuje koliko je od svakog primijenjeno:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Što **NIJE** u konfiguraciji: stanje rada poslužitelja, putanje certifikata, stanje DNS-a po agentu, putanja nadređenog CA-a i postavke TPROXY-ja — to je stanje hosta/izvođenja, a ne prijenosne postavke.
+Što je**NOT** u konfiguraciji: stanje rada poslužitelja, staze certifikata, DNS stanje po agentu, uzvodna CA staza i TPROXY postavke — to su host/runtime stanje, a ne prijenosne postavke.
 
 ---
 
@@ -390,86 +362,81 @@ Otkrivanje koristi putanje specifične za operacijski sustav i provjere binarnih
 
 ### Primijenjena stroga pravila
 
-| Pravilo                                 | Primjena                                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`          | Sve pogreške rukovatelja sanitiziraju se prije odgovora ili unosa u međuspremnik                            |
-| **#13** Prosljeđivanje okruženja ljusci | Uređivanje `/etc/hosts` koristi opciju `env` — bez interpolacije putanja u nizovima                         |
-| **#15 + #17** `isLocalOnlyPath()`       | `/api/tools/agent-bridge/` je LOCAL_ONLY + SPAWN_CAPABLE — povratna petlja provodi se prije autentifikacije |
+| Pravilo                           | Primjena                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Sve pogreške rukovatelja se saniraju prije odgovora ili unosa međuspremnika                       |
+| **#13** Shell env-passing         | `/etc/hosts` uređivanja koriste `env` opciju — bez interpolacije niza staza                       |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` je LOCAL_ONLY + SPAWN_CAPABLE — povratna petlja nametnuta prije autent |
 
 ### Popis zaobilaženja za osjetljive hostove
 
-Popis zaobilaženja osigurava da se promet financijskih institucija, pružatelja usluga OAuth/SSO i drugih osjetljivih hostova **nikada ne dešifrira**. Njihov TLS promet prolazi kao transparentni TCP tunel — OmniRoute nikada ne vidi nešifrirani sadržaj.
+Zaobilazna lista osigurava da su financijske institucije, OAuth/SSO pružatelji usluga i drugi osjetljivi hostovi** nikada dešifrirano** . Njihov TLS promet prolazi kao prozirni TCP tunel — OmniRoute nikad ne vidi otvoreni tekst.
 
-Zadani obrasci zaobilaženja uključuju:
+Zadani uzorci premosnice uključuju:
 
-- `*.bank.*`, `*.gov.*` (financije/državna uprava)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identitet)
-- `*.apple.com`, `*.icloud.com` (Appleove sistemske usluge)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`, `*.icloud.com` (usluge sustava Apple)
 
-Obrasci zaobilaženja koje je dodao korisnik pohranjuju se u tablici `agent_bridge_bypass` i imaju prednost pred svime ostalim.
+Uzorci zaobilaženja koje je dodao korisnik pohranjuju se u `agent_bridge_bypass` tablicu i imaju prednost nad svime.
 
-### Maskiranje tajnih podataka
+### Tajno maskiranje
 
-Primjenjuje se `maskSecrets()` iz `src/mitm/maskSecrets.ts`:
+primjenjuje se `maskSecrets()` iz `src/mitm/maskSecrets.ts` :
 
-- Na svako tijelo zahtjeva prije `TrafficBuffer.push()`
-- Na svako zaglavlje prije zapisivanja ili emitiranja
+- Na svakom tijelu zahtjeva prije `TrafficBuffer.push()`
+- Na svakom zaglavlju prije zapisivanja ili emitiranja
 
-Obrasci: tokeni s prefiksom `sk-`/`ak-`/`pk-`, tokeni `Bearer` i generički tokeni duljine ≥40 znakova.
+Uzorci: `sk-`/`ak-`/`pk-` prefiksni tokeni, `Bearer` tokeni i generički tokeni ≥ 40 znakova.
 
-### Certifikat nadređenog CA-a
+### Upstream CA cert
 
-Kada je postavljen `AGENTBRIDGE_UPSTREAM_CA_CERT`, datoteka se čita pri pokretanju. Ako putanja postoji, ali datoteku nije moguće pročitati, AgentBridge zapisuje jasnu pogrešku i odbija se pokrenuti (čime se sprječavaju neprimjetni TLS kvarovi u korporativnim okruženjima).
+Kada je `AGENTBRIDGE_UPSTREAM_CA_CERT` postavljen, datoteka se čita pri pokretanju. Ako staza postoji, ali je datoteka nečitljiva, AgentBridge bilježi jasnu pogrešku i odbija se pokrenuti (sprječava tihe kvarove TLS u korporativnim okruženjima).
 
 ### Poznata ograničenja
 
-- **Port 443 zahtijeva privilegije**: Na Linuxu AgentBridge zahtijeva `setcap 'cap_net_bind_service=+ep'` na binarnoj datoteci Nodea ili pokretanje putem `authbind`. Čarobnjak za postavljanje prikazuje upute specifične za operacijski sustav.
-- **Potrebno je ponovno pokretanje IDE-a**: Nakon preusmjeravanja DNS-a IDE se mora ponovno pokrenuti kako bi novo razrješavanje hosta stupilo na snagu.
-- **Čvrsto kodirani OAuth tokeni**: Neki agenti (Kiro, Antigravity) lokalno pohranjuju OAuth tokene za osvježavanje. Oni su transparentni AgentBridgeu — on vidi token `Bearer` u svakom zahtjevu, koji se maskira prije zapisivanja.
-- **Electron sučelja zahtijevaju `NODE_EXTRA_CA_CERTS`**: IDE-ovi čije se sučelje izvodi u ugrađenom Node/Electron izvršnom okruženju zanemaruju OS/NSS spremište pouzdanih certifikata i moraju se pokrenuti iz ljuske s postavljenim `NODE_EXTRA_CA_CERTS` (pogledajte §3.2). Simptom kada nedostaje: pozadinski sustav IDE-a autentificira se (MITM prikazuje odgovore `200`), ali korisničko sučelje ostaje odjavljeno.
-- **Višestruke instalacije istog IDE-a neovisne su**: sistemska instalacija (npr. `/usr/share/antigravity/antigravity`) i korisnička lokalna instalacija „Full” (npr. `~/AntigravityIDE_Full/antigravity-ide`) zasebni su procesi s vlastitim izvršnim okruženjima — svaki se mora ponovno pokrenuti s umetnutim CA-om. Prije ponovnog pokretanja utvrdite koja je instalacija pokrenuta prema putanji njezine binarne datoteke.
-- **Identitet određuje sistemski prompt agenta, a ne usmjereni model**: kada model agenta ponovno mapirate na drugog pružatelja, odgovor i dalje navodi izvorni identitet agenta (npr. Antigravity odgovara „Pokreće me Gemini”) jer IDE to umeće u sistemski prompt. Stvarni pozadinski sustav potvrdite u `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), a ne tako da pitate model tko je.
+- **Port 443 zahtijeva privilegiju** : Na Linux, AgentBridge treba `setcap 'cap_net_bind_service=+ep'` na binarnom čvoru ili pokrenuti preko `authbind`. Čarobnjak za postavljanje prikazuje upute specifične za OS.
+- **potrebno ponovno pokretanje IDE** : Nakon DNS preusmjeravanja, IDE se mora ponovno pokrenuti kako bi nova rezolucija hosta stupila na snagu.
+- **Tvrdo kodirani OAuth tokeni** : Neki agenti (Kiro, Antigravity) pohranjuju OAuth tokene za osvježavanje lokalno. Oni su transparentni za AgentBridge — i vidi token nositelja u svakom zahtjevu, koji je maskiran prije prijave.
+- **Electron sučelja trebaju `NODE_EXTRA_CA_CERTS`** : IDEs čije se sučelje izvodi na paketu Node/Electron runtimea zanemaruje OS/NSS trust store i mora se pokrenuti iz ljuske s postavljenim `NODE_EXTRA_CA_CERTS` om (pogledajte §3.2). Simptom kada nedostaje: IDE backend autentificira (MITM prikazuje `200` s), ali UI ostaje odjavljen.
+- **Antigravity 2.25.0 na macOS: jezični poslužitelj ne prihvaća most CA** : u izvješću o Antigravity 2.25.0 (#18016), Go `language_server` ne uspijeva sa `x509: certificate signed by unknown authority` dok `security verify-cert` i `curl` prihvaćaju certifikat mosta na istom stroju. Binarna datoteka nosi ugrađeni Google korijenski popis i nema oznaku za prilagođene korijene. Njegovi nizovi imenuju `ca_cert_path` polje, ali nije pronađeno ništa što ga postavlja. Nije poznat nijedan podržani način da se ta verzija prihvati mosta CA, tako da ga AgentBridge ne može presresti. Druge verzije Antigravity a i druge platforme nisu provjerene.
+- **Višestruke instalacije istog IDE su neovisne** : instalacija sustava (npr. `/usr/share/antigravity/antigravity`) i lokalna korisnička "puna" instalacija (npr. `~/AntigravityIDE_Full/antigravity-ide`) odvojeni su procesi sa svojim vlastitim vremenima izvođenja — svaki se mora ponovno pokrenuti s umetnutim CA. Identificirajte koji je pokrenut prema njegovom binarnom putu prije ponovnog pokretanja.
+- **Identitet je postavljen upitom sustava agenta, a ne preusmjerenim modelom** : kada ponovno mapirate model agenta na drugog pružatelja, odgovor i dalje zahtijeva izvorni identitet agenta (npr. Antigravity odgovara "Pokreće me Gemini") jer IDE to ubacuje u odzivnik sustava. Potvrdite pravi backend u `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), a ne pitajući model tko je to.
 
 ---
 
 ## §6 Rješavanje problema
 
-### Sukob na priključku 443
+### Sukob priključka 443
 
-Ako neki drugi proces već sluša na priključku 443 (web-poslužitelj, VPN itd.):
+Ako drugi proces već sluša port 443 (web poslužitelj, VPN, itd.):
 
 ```bash
-lsof -i :443          # pronađite proces
-sudo fuser -k 443/tcp  # prisilno zaustavite proces (upotrebljavajte oprezno)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternativno, konfigurirajte neprivilegirani priključak u postavkama AgentBridgea i postavite pravila preusmjeravanja za `iptables` / `pf`.
+Alternativno, konfigurirajte neprivilegirani port u AgentBridge postavkama i postavite `iptables` / `pf` pravila preusmjeravanja.
 
 ### Certifikat nije pouzdan
 
-Ako IDE prikazuje TLS pogreške nakon pokretanja AgentBridgea:
+Ako IDE pokazuje TLS pogreške nakon pokretanja AgentBridge:
 
 1. Provjerite je li certifikat instaliran: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) ili `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Neke aplikacije održavaju vlastito spremište pouzdanih certifikata (Firefox, Chrome na Linuxu). Ponovno pokrenite „Trust Cert” i provjerite spremište certifikata specifično za NSS/Firefox.
-3. Ponovno pokrenite IDE nakon označavanja certifikata kao pouzdanog — aktivne TLS sesije upotrebljavaju staro stanje pouzdanosti.
+2. Neke aplikacije održavaju vlastitu povjerljivu trgovinu (Firefox, Chrome na Linux). Ponovno pokrenite "Trust Cert" i provjerite NSS/Firefox-specific cert store.
+3. Ponovno pokrenite IDE nakon pouzdanja — TLS sesije tijekom leta koriste staro stanje pouzdanosti.
 
-### IDE je odjavljen / „pogreška veze” unatoč pouzdanom CA-u
+### IDE odjavljen/"pogreška veze" unatoč pouzdanom CA
 
-Simptom: nakon preusmjeravanja DNS-a i označavanja CA-a kao pouzdanog, IDE temeljen na Electronu (npr. Antigravity)
-otvara se **odjavljen** ili prikazuje pogrešku autentifikacije/veze, iako MITM zapisnik pokazuje da
-pozivi za inicijalizaciju (`loadCodeAssist`, `fetchAvailableModels`, …) vraćaju `200`.
+Simptom: nakon preusmjeravanja DNS i vjerovanja CA, otvara se IDE baziran na Electron (npr. Antigravity)** odjavljen** ili pokazuje authentication/connection pogrešku, ali MITM zapisnik pokazuje bootstrap pozive (`loadCodeAssist`, `fetchAvailableModels`, …) koji vraćaju `200`.
 
-Uzrok: **ugrađeno izvršno okruženje Node/Electron IDE-a zanemaruje spremište pouzdanih certifikata operacijskog sustava**. Izvorna
-pozadinska komponenta (poslužitelj jezika Go) vjeruje CA-u operacijskog sustava i autentificira se, ali Electronovo sučelje
-ne vjeruje — stoga korisničko sučelje smatra da nije povezano s mrežom.
+Uzrok: IDE** paketno Node/Electron runtime ignorira OS trust store** . Izvorni backend (jezični poslužitelj Go) vjeruje OS CA i autentificira, ali Electron frontend ne — pa UI vjeruje da je izvan mreže.
 
-Rješenje (oba koraka): izvezite `NODE_EXTRA_CA_CERTS=<ca.crt>` **i ponovno pokrenite IDE iz te
-ljuske**, a ne putem ikone na radnoj površini. Najprije potpuno zatvorite IDE — Electronovo zaključavanje jedne instance znači
-da drugo pokretanje samo prebacuje fokus na postojeći proces, a novo se okruženje zanemaruje. Pogledajte §3.2.
-To odgovara otvorenoj prijavi u izvornom projektu u kojoj samostalni agent radi putem MITM-a, ali IDE
-varijanta ne radi uz istu konfiguraciju.
+Ako zapisnik jezičnog poslužitelja (`~/Library/Logs/Antigravity/language_server.log` na macOS) prikazuje `x509: certificate signed by unknown authority`, sama pozadina odbija CA i popravak u nastavku se ne primjenjuje. Pogledajte Poznata ograničenja u §5.
 
-### DNS promjene nisu propagirane
+Popravak (oba koraka): izvoz `NODE_EXTRA_CA_CERTS=<ca.crt>`** i ponovno pokrenite IDE iz te ljuske** , a ne iz ikone na radnoj površini. Potpuno napustite IDE prvi — Electron jednostruko zaključavanje znači da drugo pokretanje samo fokusira postojeći proces, a novo okruženje se zanemaruje. Vidi §3.2. Ovo odražava otvoreno uzvodno izvješće gdje samostalni agent radi kroz MITM, ali IDE varijanta ne uspijeva pod istim postavkama.
+
+### DNS se ne razmnožava
 
 Provjerite je li `/etc/hosts` ažuriran:
 
@@ -477,7 +444,7 @@ Provjerite je li `/etc/hosts` ažuriran:
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Očistite predmemoriju DNS-a:
+Isprazni DNS predmemoriju:
 
 ```bash
 # macOS
@@ -490,18 +457,18 @@ ipconfig /flushdns
 
 ### IDE nije otkriven
 
-Automatsko otkrivanje upotrebljava uobičajene putanje instalacije. Ako otkrivanje ne uspije, ali je IDE instaliran:
+Automatsko otkrivanje koristi uobičajene putove instalacije. Ako otkrivanje ne uspije, ali IDE je instaliran:
 
-- Provjerite nalazi li se binarna datoteka IDE-a na nestandardnoj lokaciji
-- Čarobnjak za postavljanje i dalje radi — neuspjelo otkrivanje samo znači da značka neće prikazivati putanju instalacije
+- Provjerite nalazi li se IDE binarna datoteka na nestandardnoj lokaciji
+- Čarobnjak za postavljanje i dalje radi greška otkrivanja — samo znači da značka neće prikazivati put instalacije
 
-### Pogreške rukovatelja (dohvaćanje s nadređenog poslužitelja ne uspijeva)
+### Pogreške rukovatelja (uzlazno dohvaćanje nije uspjelo)
 
-Ako AgentBridge presreće zahtjeve, ali svi zahtjevi ne uspijevaju:
+Ako AgentBridge presreće, ali svi zahtjevi ne uspiju:
 
-1. Provjerite je li barem jedan pružatelj usluga povezan na `/dashboard/providers`
-2. Provjerite zapisnike poslužitelja OmniRoute: `APP_LOG_LEVEL=debug` u `.env`
-3. Provjerite pokazuje li `OMNIROUTE_BASE_URL` na ispravnu krajnju točku usmjerivača (zadano: `http://127.0.0.1:20128`)
+1. Provjerite je li barem jedan pružatelj povezan na `/dashboard/providers`
+2. Provjerite zapisnike OmniRoute poslužitelja: `APP_LOG_LEVEL=debug` u `.env`
+3. Provjerite pokazuje li `OMNIROUTE_BASE_URL` ispravnu krajnju točku usmjerivača (zadano: `http://127.0.0.1:20128`)
 
 ---
 

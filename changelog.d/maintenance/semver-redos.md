@@ -1,1 +1,0 @@
-- **fix(deps):** Update the transitive `semver` copies to 7.8.6, 6.3.2 and 5.7.3 to fix the range-parsing ReDoS (GHSA-rfgr-cjwv-66j6). In the Electron tree, an override (`semver@~7.7.3` → `^7.8.6`) moves the two copies pinned by electron-builder off the unfixed 7.7 line.

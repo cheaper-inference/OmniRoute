@@ -26,6 +26,7 @@ import type {
   ComboScoringInspectorResponse,
   UtilizationTimeRange,
 } from "@/shared/types/utilization";
+import GettingStartedSteps from "./GettingStartedSteps";
 
 function formatPercent(value: number, digits = 0) {
   return `${value.toFixed(digits)}%`;
@@ -945,27 +946,16 @@ export default function ComboHealthTab() {
             <div className="max-w-md text-sm text-text-muted">
               {t("comboHealthNoDataDescription")}
             </div>
-            <Card.Section>
-              <p className="text-xs font-medium text-text-main">{t("comboHealthGettingStarted")}</p>
-              <ul className="mt-2 text-left text-xs text-text-muted">
-                <li className="flex items-start gap-2">
-                  <Icon name="check_circle" size={14} className="text-primary" />
-                  <span>
-                    {t.rich("comboHealthStepCreate", {
-                      strong: (chunks) => <strong>{chunks}</strong>,
-                    })}
-                  </span>
-                </li>
-                <li className="mt-1 flex items-start gap-2">
-                  <Icon name="check_circle" size={14} className="text-primary" />
-                  <span>{t("comboHealthStepSend")}</span>
-                </li>
-                <li className="mt-1 flex items-start gap-2">
-                  <Icon name="check_circle" size={14} className="text-primary" />
-                  <span>{t("comboHealthStepAutomatic")}</span>
-                </li>
-              </ul>
-            </Card.Section>
+            <GettingStartedSteps
+              title={t("comboHealthGettingStarted")}
+              steps={[
+                t.rich("comboHealthStepCreate", {
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                }),
+                t("comboHealthStepSend"),
+                t("comboHealthStepAutomatic"),
+              ]}
+            />
           </div>
         </Card>
       ) : null}

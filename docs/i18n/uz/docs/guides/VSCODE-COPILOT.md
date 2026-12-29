@@ -12,13 +12,13 @@
 | **O'rnatish ( VSX ni oching)** | [Ochiq VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — mos til-model provayderi va APIs chat kerak |
 | **Manba / muammolar**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                 |
 | **Talab qiladi**               | VS Code 1.104 + ( GitHub kirish yoki Copilot rejasisiz foydalanish uchun 1.122 + )                                 |
-| **Joriy nashr**                | OmniCopilot v1.5.3 ikkala do'konda (2026-11-29-da chiqarilgan)                                                     |
+| **Joriy nashr**                | OmniCopilot v1.5.5 ikkala do'konda (2026-12-13-da chiqarilgan)                                                     |
 
 Suratni saqlash yoqilgan** 2026-12-02 (13:25 UTC)** , joriy nashr:** 54 469 bozor oʻrnatildi** va** 23 856 ochiq VSX yuklab olish** . Bular umumiy foydalanuvchilar soni emas, balki turli xil doʻkon koʻrsatkichlari. Manbalar: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) va [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Open VSX mavjudligi o'z-o'zidan ushbu registrdan foydalanadigan har bir muharrir bilan moslikni o'rnatmaydi. Muharrirning chat va til modeli API yordamini tekshiring.
 
-> **VS 1.122 + kodida BYOK suhbati uchun Copilot obunasi shart emas.** Microsoft provayder sozlanganda GitHub hisobiga kirmasdan chat, asboblar va MCP qo‘llab-quvvatlaydi. VS Code 1.104–1.121 da kengaytma ishlayapti, lekin VS Code imzolangan Copilot rejasini talab qiladi. Inline takliflar va o'rnatishga asoslangan xususiyatlar API provayderidan tashqarida qoladi va hali ham Copilot talab qiladi; Copilot Business/Enterprise administratorlari siyosat bo'yicha uchinchi tomon model provayderlarini o'chirib qo'yishi mumkin; vilka faqat API chat-provayderini amalga oshirsagina modellarni ko'rsatadi. Yuqori oqim provayderidan foydalanish hali ham to‘lovga olib kelishi mumkin. [VS Code 1.122 reliz yozuvlari](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) va [til modeli qoʻllanmasiga](https://code.visualstudio.com/docs/agent-customization/language-models) qarang.
+> **VS 1.122 + kodida BYOK suhbati uchun Copilot obunasi shart emas.** Microsoft provayder sozlanganda GitHub hisobiga kirmasdan chat, asboblar va MCP qo‘llab-quvvatlaydi. VS Code 1.104–1.121 da kengaytma ishlayapti, lekin VS Code imzolangan Copilot rejasini talab qiladi. Inline takliflar va o'rnatishga asoslangan xususiyatlar API provayderidan tashqarida qoladi va hali ham Copilot talab qiladi; Copilot Business/Enterprise administratorlari siyosat bo'yicha uchinchi tomon model provayderlarini o'chirib qo'yishi mumkin; vilka faqat API chat-provayderini amalga oshirsagina modellarni ko'rsatadi. Yuqori oqim provayderidan foydalanish hali ham to'lovga olib kelishi mumkin. [VS Code 1.122 reliz yozuvlari](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) va [til modeli qoʻllanmasiga](https://code.visualstudio.com/docs/agent-customization/language-models) qarang.
 
 ---
 

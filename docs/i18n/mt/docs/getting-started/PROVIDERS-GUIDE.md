@@ -26,6 +26,23 @@ Aħseb f'fornitur bħal **operatur tat-telefonija**. Bħalma għandek bżonn ope
 Ara **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** għal struzzjonijiet ġenerali dwar il-konfigurazzjoni, limitazzjonijiet, soluzzjoni tal-problemi, u gwida dwar l-awtentikazzjoni speċifika għal kull fornitur.
 ---
 
+## Kimi API kompatibilità
+
+Il-Pjattaforma Miftuħa Moonshot API tuża l-fornitur ID u l-prefiss tal-mudell `kimi`, pereżempju `kimi/k3`. Talbiet `moonshot/...` eżistenti għadhom jaħdmu. Kimi Code, Kimi Code API-key u Kimi Web jibqgħu integrazzjonijiet separati.
+
+Il-konnessjonijiet taċ-ċavetta tal-API tal-Kodiċi Kimi u tal-Kodiċi Kimi jistgħu wkoll jużaw l-endpoint ta' Rispons ta' Kimi. Editja l-konnessjoni u ssettja** protokoll API** biex** Tweġibiet-kompatibbli** . Konnessjonijiet mingħajr dik l-għażla jżommu l-protokoll attwali tagħhom.
+
+Waqt l-aġġornament, il-migrazzjoni `20261115232030_canonical_kimi_provider` tippreserva l-konnessjoni IDs, il-kredenzjali u l-bażi tad-dwana URLs filwaqt li tgħaqqad is-settings tal-fornitur API salvati, il-miri tar-rotot, ir-regoli tal-aċċess u l-baġits tal-fornitur. L-użu storiku u r-reġistri tas-sejħiet iżommu l-ismijiet irreġistrati tagħhom. Issettjar Kimi espliċitu jirbħu kunflitti ordinarji; mudell manwali overrides jżommu prijorità. Il-baġits tat-tokens tal-fornitur iżommu l-użu minfuq u l-limitu aktar strett attivat. Il-politiki tat-token tal-mudell iżommu strings tal-ambitu eżatti, IDs, limiti, skedi, counters u reset logs b'mod indipendenti. Skedi ta' reset tal-fornitur attivat inkompatibbli, twieqi tal-kwota Kimi attivi konfliġġenti, jew kunflitt ta' selettur tal-Kaos li jwessa' l-għażla tal-kont iwaqqaf il-migrazzjoni atomikament; issolvi dawk il-kunflitti qabel ma terġa' tipprova l-aġġornament. Wirt li ma jinqarax JSON jibqa' ppreservat. Kaos override maħżun bl-isem `kimi` jew `moonshot` iwaqqaf ukoll il-migrazzjoni meta konnessjoni ID taqbel ma' dak l-isem u konnessjoni oħra ta' qabel l-aġġornament tuża l-istess isem tal-fornitur mhux ipproċessat, inklużi overrides b'diżabilità u konnessjonijiet inattivi; semmi mill-ġdid il-konnessjoni tal-ħabta jew issolvi l-override qabel ma terġa' tipprova.
+
+L-iskoperta tal-mudell tuża URL bażi tal-konnessjoni magħżula , inklużi endpoints CN. Kemm il-klijenti stream kif ukoll dawk nonstream jużaw SSE upstream; klijenti nonstream jirċievu JSON buffered.
+
+## Fornituri użati mill-prefiss
+
+Dawn il-fornituri jużaw konnessjoni taċ-ċavetta API, u l-mudelli taċ-chat tagħhom jeħtieġu l-prefiss tal-fornitur:
+
+- **LunaRoute** (`lunaroute/` jew `lr/`) tkopri chat, Risposti, Messaġġi, inkorporazzjonijiet, klassifikazzjoni mill-ġdid, traskrizzjoni awdjo, ġenerazzjoni ta 'immaġni u editjar ta' immaġini b'ċavetta waħda. Pereżempju, `lunaroute/glm-5.3-flash` jaħdem fuq `/v1/chat/completions`. L-editjar tal-immaġni jaċċetta sa 4 immaġini ta' referenza. Il-mudelli tad-deċiżjonijiet tagħha huma elenkati taħt [Deċiżjonijiet Ittajpjati](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) joffri `scaledown/summarize` u `scaledown/extract` fuq `/v1/chat/completions`.
+
 ## Bidu Rapidu: Qabbad l-Ewwel Fornitur Tiegħek
 
 ### Konfigurazzjoni fakultattiva tal-ewwel tħaddim għal fornituri bla ħlas

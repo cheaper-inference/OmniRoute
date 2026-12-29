@@ -1,1 +1,0 @@
-- Report each Cursor tool-resumed segment's own prompt size in `prompt_tokens`. The last segment of a run used to report Cursor's whole-run total minus the earlier estimates, which reached 386k on a 138k context and made clients compact for no reason.

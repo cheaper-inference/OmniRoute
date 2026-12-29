@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AIMLAPI_TOOLBOX_MAX_COST_USD } from "@omniroute/open-sse/config/aimlapiToolbox.ts";
+import { EPOCHAL_FETCH_COST_USD } from "@omniroute/open-sse/config/epochal.ts";
 import {
   SEARCH_PROVIDERS,
   getSearchCredentialFallbacks,
@@ -89,6 +90,25 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     id: "aimlapi",
     name: "AI/ML API Toolbox",
     costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
+    fetchFormats: ["markdown"],
+  },
+  // One credit per page: $49 buys 10,000 at Outcrawl, $13 buys 5,000 at fastCRW.
+  {
+    id: "outcrawl",
+    name: "Outcrawl Scrape",
+    costPerQuery: 0.0049,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
+  },
+  {
+    id: "fastcrw",
+    name: "fastCRW Scrape",
+    costPerQuery: 0.0026,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
+  },
+  {
+    id: "epochal-search",
+    name: "Epochal Fetch",
+    costPerQuery: EPOCHAL_FETCH_COST_USD,
     fetchFormats: ["markdown"],
   },
 ];

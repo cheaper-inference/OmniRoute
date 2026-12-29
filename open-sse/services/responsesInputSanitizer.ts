@@ -294,11 +294,23 @@ function isGrokBuildReasoningItem(item: unknown): boolean {
 
 const CODEX_WEB_SEARCH_ACTIONS = new Set(["search", "open_page", "find_in_page"]);
 
-function sanitizeCodexWebSearchAction(item: unknown): unknown {
+/**
+ * Drops the parts of a replayed `web_search_call` that the OpenAI Responses backend rejects:
+ * an unsupported `action`, or the `sources` of a supported one.
+ * @param item - Responses input item.
+ * @returns The item itself, or a copy without the rejected part.
+ */
+export function sanitizeCodexWebSearchAction(item: unknown): unknown {
   const record = toRecord(item);
   if (record?.type !== "web_search_call" || record.action === undefined) return item;
   const action = toRecord(record.action);
-  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) return item;
+  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) {
+    if (!Object.hasOwn(action, "sources")) return item;
+    // `sources` describes the answer: the API can refuse a request that sends it back.
+    const replayed = { ...action };
+    delete replayed.sources;
+    return { ...record, action: replayed };
+  }
   // WebSearchCall.action is optional. Omit an unrecognized replay action rather
   // than inventing a search or discarding the item's encrypted history.
   const next = { ...record };

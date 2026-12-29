@@ -16,6 +16,12 @@ import { createEmbeddingResponse, type EmbeddingHandlerOptions } from "@/lib/emb
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +72,7 @@ async function postHandler(request, _context) {
   if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
-  // createEmbeddingResponse runs a combo for a bare stored name or `combo/<name>`.
+  // createEmbeddingResponse runs a combo for any stored name or `combo/<name>`.
   const policy = await enforceApiKeyPolicy(request, body.model, {
     comboRouting: "exact-or-prefixed",
   });
@@ -96,7 +102,20 @@ async function postHandler(request, _context) {
     connectionId: null,
     allowedConnections: scope.allowedConnections,
     isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+    slashedComboNames: true,
   });
 }
 
-export const POST = withEndUserAttribution(withInjectionGuard(postHandler));
+const guardedPostHandler = withInjectionGuard(postHandler);
+
+function postWithInternalTestMark(request, context?) {
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      guardedPostHandler(request, context)
+    );
+  }
+  return guardedPostHandler(request, context);
+}
+
+export const POST = withEndUserAttribution(postWithInternalTestMark);

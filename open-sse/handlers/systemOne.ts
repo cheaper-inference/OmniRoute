@@ -17,7 +17,12 @@
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../utils/proxyFetchTransportSupport.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import type { SystemOneTarget } from "../config/systemOneRegistry.ts";
@@ -27,6 +32,7 @@ import {
   unwrapCloudflareDecision,
 } from "./systemOneCloudflare.ts";
 import { buildOllamaSystemOneBody, validateOllamaSystemOneBody } from "./systemOneOllama.ts";
+import { aisenseLimitError } from "./systemOneAisense.ts";
 import {
   buildGeminiDecisionRequest,
   extractGeminiBlockReason,
@@ -40,8 +46,8 @@ export interface SystemOneCredentials {
   accessToken?: string | null;
   connectionId?: string | null;
   /**
-   * `cloudflare-ai` connections keep the Workers AI account id here; `ollama-local`
-   * connections keep their base URL (resolved by the route).
+   * `cloudflare-ai` connections keep the Workers AI account id here; `ollama-local` and
+   * `laya` connections keep their base URL (resolved by the route).
    */
   providerSpecificData?: { accountId?: unknown; baseUrl?: unknown } | null;
 }
@@ -57,6 +63,7 @@ export interface SystemOneProxyOptions {
   credentials: SystemOneCredentials | null;
   /** Client-requested model id (for logs when upstream reports none). */
   requestedModel?: string | null;
+  signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   /** Optional upstream request timeout ceiling in ms (used by Gemini Decisions and tests). */
   timeoutMs?: number;
@@ -79,6 +86,12 @@ interface SystemOneUpstreamResponse {
   };
   error?: { message?: string } | string;
   message?: string;
+  /** Laya names the limit that a request passed here. */
+  detail?: unknown;
+}
+
+function usesOpenRouterRouting(target: SystemOneTarget): boolean {
+  return target.backend === "openrouter" || target.backend === "openrouter-eu";
 }
 
 function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
@@ -90,13 +103,14 @@ function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
 }
 
 function upstreamErrorMessage(parsed: SystemOneUpstreamResponse | null): string | undefined {
-  const { message, error } = parsed ?? {};
-  return message || (typeof error === "string" ? error : error?.message);
+  const { message, error, detail } = parsed ?? {};
+  const reason = message || (typeof error === "string" ? error : error?.message);
+  return reason || (typeof detail === "string" ? detail : undefined);
 }
 
 function buildSuccessResponse(
   parsed: SystemOneUpstreamResponse | null,
-  meta: { provider: string; model: string; cost: unknown; startTime: number }
+  meta: { provider: string; model: string; cost: unknown; startTime: number; omitUsdCost?: boolean }
 ): Response {
   const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
   attachOmniRouteMetaHeaders(headers, {
@@ -106,16 +120,39 @@ function buildSuccessResponse(
     latencyMs: Date.now() - meta.startTime,
     requestId: generateRequestId(),
   });
+  // Native EVREN usage is denominated in CR, not USD. Unknown is not zero.
+  if (meta.omitUsdCost) headers.delete(OMNIROUTE_RESPONSE_HEADERS.responseCost);
   return new Response(JSON.stringify(parsed), { status: 200, headers });
 }
+
+type Backend = SystemOneTarget["backend"];
+
+const KEYLESS_BACKENDS: ReadonlySet<Backend> = new Set(["ollama-local", "aisenseapi", "laya"]);
+
+/** Time limits for the whole answer. A local server may load the model on the first request. */
+const TIMEOUT_MS: Partial<Record<Backend, number>> = {
+  gemini: GEMINI_DECISIONS_TIMEOUT_MS,
+  "eu-jev": GEMINI_DECISIONS_TIMEOUT_MS,
+  aisenseapi: GEMINI_DECISIONS_TIMEOUT_MS,
+  laya: 120_000,
+};
+
+const SECRET_REDACTION_BACKENDS: ReadonlySet<Backend> = new Set([
+  "cloudflare",
+  "custom",
+  "gemini",
+  "openrouter-eu",
+  "eu-jev",
+  "aisenseapi",
+  "laya",
+  "evren",
+]);
 
 /** Shortest run of a secret's characters that is treated as that secret. */
 const SECRET_FRAGMENT_LEN = 8;
 
 function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
-  return (
-    target.backend === "cloudflare" || target.backend === "custom" || target.backend === "gemini"
-  );
+  return SECRET_REDACTION_BACKENDS.has(target.backend);
 }
 
 /**
@@ -238,6 +275,53 @@ function buildOllamaDecisionRequest(
   };
 }
 
+function acceptsEvrenEmbeddedImages(model: string, images: unknown): boolean {
+  return (
+    model === "clef" &&
+    Array.isArray(images) &&
+    images.length <= 4 &&
+    images.every(
+      (image) =>
+        typeof image === "string" &&
+        /^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)
+    )
+  );
+}
+
+function numberInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && value >= min && value <= max;
+}
+
+function applyEvrenLayaOptions(
+  request: Record<string, unknown>,
+  body: SystemOneProxyOptions["body"]
+): void {
+  if (typeof body.lang === "string" && body.lang.length <= 16) request.lang = body.lang;
+  if (numberInRange(body.min_confidence, 0, 1)) request.min_confidence = body.min_confidence;
+  if (numberInRange(body.max_len, 1, 8192) && Number.isInteger(body.max_len))
+    request.max_len = body.max_len;
+}
+
+/** Only fields documented by EVREN are forwarded; Clef does not accept remote image URLs. */
+function buildEvrenDecisionRequest({
+  target,
+  body,
+}: SystemOneProxyOptions): DecisionRequest | DecisionRequestError {
+  const request: Record<string, unknown> = {
+    model: target.upstreamModel,
+    state: body.state,
+    questions: body.questions,
+  };
+  if (body.images !== undefined) {
+    if (!acceptsEvrenEmbeddedImages(target.upstreamModel, body.images)) {
+      return { status: 400, message: "EVREN Clef accepts up to four embedded images" };
+    }
+    request.images = body.images;
+  }
+  if (target.upstreamModel === "laya") applyEvrenLayaOptions(request, body);
+  return { url: target.upstreamUrl, body: request };
+}
+
 /** Upstream URL + body for the target backend, or why the request cannot be sent. */
 function buildDecisionRequest(
   options: SystemOneProxyOptions
@@ -258,17 +342,21 @@ function buildDecisionRequest(
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
   if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
-  // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
-  // dispatch URL guard before anything is sent.
-  const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
+  if (target.backend === "evren") return buildEvrenDecisionRequest(options);
+  // A connection-configured URL (a custom node, the alibaba DashScope host, a laya server)
+  // passes the dispatch URL guard before anything is sent.
+  const configuredUrl = isConfiguredUrlBackend(target);
   const url = configuredUrl ? resolveConfiguredDecisionUrl(target) : target.upstreamUrl;
   if (!url && configuredUrl) {
     return { status: 400, message: "Invalid or blocked System One base URL" };
   }
-  return {
-    url,
-    body: { model: target.upstreamModel, state: body.state, questions: body.questions },
-  };
+  const request = { model: target.upstreamModel, state: body.state, questions: body.questions };
+  const limitError = target.backend === "aisenseapi" ? aisenseLimitError(request) : null;
+  return limitError ? { status: 400, message: limitError } : { url, body: request };
+}
+
+function isConfiguredUrlBackend({ backend }: SystemOneTarget): boolean {
+  return backend === "custom" || backend === "alibaba" || backend === "laya";
 }
 
 function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
@@ -285,45 +373,92 @@ function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
   }
 }
 
+/** Fixed hosts that take the key in a header of their own. */
+const KEY_HEADERS: Partial<Record<Backend, string>> = {
+  gemini: "x-goog-api-key",
+  aisenseapi: "X-AISENSE-Key",
+};
+
+function buildKeyHeader(backend: Backend, token?: string | null): Record<string, string> {
+  if (!token) return {};
+  const name = KEY_HEADERS[backend];
+  return name ? { [name]: token } : { Authorization: `Bearer ${token}` };
+}
+
 function postDecision(
   options: SystemOneProxyOptions,
   request: DecisionRequest,
   token: string | null | undefined,
   signal?: AbortSignal
 ): Promise<Response> {
-  const authHeader: Record<string, string> = !token
-    ? {}
-    : options.target.backend === "gemini"
-      ? { "x-goog-api-key": token }
-      : { Authorization: `Bearer ${token}` };
-  const init: RequestInit = {
+  const init: FetchWithDispatcherOptions = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      // A local Ollama needs no key; send one only when the connection has it.
-      ...authHeader,
+      // Some backends need no key; send one only when the connection has it.
+      ...buildKeyHeader(options.target.backend, token),
     },
     body: JSON.stringify(request.body),
     ...(signal ? { signal } : {}),
+    // Billed by the token: a request that may have arrived is not sent again.
+    ...(options.target.backend === "eu-jev" ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
   };
   const { target, fetchImpl } = options;
-  if (target.backend === "gemini") {
-    // Fixed Google host: redirects are never expected and must not forward x-goog-api-key.
+  if (["gemini", "eu-jev", "aisenseapi"].includes(target.backend)) {
+    // Fixed hosts: redirects are never expected and must not forward the key.
     init.redirect = "error";
     return (fetchImpl ?? fetch)(request.url, init);
   }
-  if (target.backend !== "custom" && target.backend !== "alibaba") {
+  if (!isConfiguredUrlBackend(target) && target.backend !== "openrouter-eu") {
     return (fetchImpl ?? fetch)(request.url, init);
   }
 
-  // A configured URL (a custom node, or the alibaba connection's DashScope host) must never
-  // forward the decision body or key to a redirect target.
+  // Never forward the decision body or key outside the configured or regional endpoint.
   init.redirect = "error";
+  if (target.backend === "openrouter-eu" && options.signal) {
+    init.signal = signal ? AbortSignal.any([signal, options.signal]) : options.signal;
+  }
   if (fetchImpl) return fetchImpl(request.url, init);
   return dispatchGuarded(target.provider, request.url, init, {
     providerSpecificData: { baseUrl: target.upstreamUrl },
   });
+}
+
+function decisionRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isValidRegionalAnswer(question: unknown, value: unknown): boolean {
+  const expected = decisionRecord(question)?.type;
+  const answer = decisionRecord(value);
+  if (!answer || answer.type !== expected) return false;
+  switch (answer.type) {
+    case "choice":
+      return typeof answer.choice === "string" && answer.choice.length > 0;
+    case "noul":
+      return isFiniteNumber(answer.noul) && answer.noul >= 0 && answer.noul <= 1;
+    case "score":
+      return isFiniteNumber(answer.score);
+    default:
+      return false;
+  }
+}
+
+function hasUsableRegionalAnswers(questions: unknown, parsed: SystemOneUpstreamResponse | null) {
+  const requested = Object.entries(decisionRecord(questions) ?? {});
+  const answers = decisionRecord(parsed?.answers);
+  if (!answers || parsed?.error || requested.length === 0) return false;
+  return requested.every(
+    ([name, question]) =>
+      Object.hasOwn(answers, name) && isValidRegionalAnswer(question, answers[name])
+  );
 }
 
 /**
@@ -364,21 +499,45 @@ function normalizeGeminiBackendBody(
   return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
 }
 
+/** For these passthrough backends, a successful HTTP response must also contain typed answers. */
+function normalizeTypedDecisionBody(
+  backend: "openrouter-eu" | "evren",
+  status: number,
+  parsed: SystemOneUpstreamResponse | null,
+  questions: unknown
+): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (status >= 200 && status < 300 && !hasUsableRegionalAnswers(questions, parsed)) {
+    const label = backend === "evren" ? "EVREN" : "Regional provider";
+    return { status: 502, parsed: { message: `${label} returned no valid decision result` } };
+  }
+  return { status, parsed };
+}
+
 function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
   parsed: SystemOneUpstreamResponse | null,
-  credentials: SystemOneCredentials | null,
+  options: SystemOneProxyOptions,
   expectedQuestionKeys?: readonly string[]
 ): { status: number; parsed: SystemOneUpstreamResponse | null } {
   if (target.backend === "gemini") {
-    return normalizeGeminiBackendBody(target, status, parsed, credentials, expectedQuestionKeys);
+    return normalizeGeminiBackendBody(
+      target,
+      status,
+      parsed,
+      options.credentials,
+      expectedQuestionKeys
+    );
+  }
+  if (target.backend === "openrouter-eu" || target.backend === "evren") {
+    return normalizeTypedDecisionBody(target.backend, status, parsed, options.body.questions);
   }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
   if (status < 200 || status >= 300) return { status, parsed: message ? { message } : parsed };
   const native = unwrapCloudflareDecision(parsed);
-  if (native) return { status, parsed: projectCloudflareResult(native, target, credentials) };
+  if (native)
+    return { status, parsed: projectCloudflareResult(native, target, options.credentials) };
   return { status: 502, parsed: { message: message || "Cloudflare returned no decision result" } };
 }
 
@@ -421,7 +580,7 @@ interface DecisionOutcome {
   status: number;
   ok: boolean;
   parsed: SystemOneUpstreamResponse | null;
-  /** Upstream text, with connection secrets removed from Cloudflare and custom errors. */
+  /** Upstream text, with connection secrets removed from errors for protected backends. */
   text: string;
   usage: SystemOneUpstreamResponse["usage"];
   answeredModel: string;
@@ -445,12 +604,12 @@ async function readDecisionResponse(
     options.target,
     res.status,
     parseUpstreamBody(text),
-    options.credentials,
+    options,
     expectedQuestionKeys
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
-  // A failed Cloudflare or custom call never reports an upstream-supplied model name.
+  // A failed call with secret redaction enabled never reports an upstream-supplied model name.
   const answeredModel =
     ok || !redact
       ? resolveAnsweredModel(parsed, options)
@@ -481,7 +640,8 @@ async function recordDecisionUsage(
     tokens: {
       input_tokens: usage?.input_tokens,
       output_tokens: usage?.output_tokens,
-      cost_usd: usage?.cost,
+      // EVREN bills in CR credits; never account for CR as USD.
+      cost_usd: options.target.backend === "evren" ? undefined : usage?.cost,
     },
   });
 }
@@ -503,9 +663,8 @@ function resolveSystemOneTimeoutSignal(options: SystemOneProxyOptions): AbortSig
   ) {
     return AbortSignal.timeout(options.timeoutMs);
   }
-  return options.target.backend === "gemini"
-    ? AbortSignal.timeout(GEMINI_DECISIONS_TIMEOUT_MS)
-    : undefined;
+  const timeoutMs = TIMEOUT_MS[options.target.backend];
+  return timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
 }
 
 function handleSystemOneTransportError(
@@ -536,7 +695,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   const provider = options.target.provider;
   const token = resolveSystemOneToken(options);
 
-  if (!token && options.target.backend !== "ollama-local") {
+  if (!token && !KEYLESS_BACKENDS.has(options.target.backend)) {
     return errorResponse(401, `No active credentials for provider: ${provider}`);
   }
 
@@ -552,7 +711,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       : undefined;
 
   try {
-    if (options.target.backend === "openrouter") {
+    if (usesOpenRouterRouting(options.target)) {
       const routing = await applyOpenRouterRouting(
         { ...request.body, provider: options.body.provider },
         "completion"
@@ -581,7 +740,8 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
     return buildSuccessResponse(parsed, {
       provider,
       model: answeredModel,
-      cost: usage?.cost,
+      cost: options.target.backend === "evren" ? undefined : usage?.cost,
+      omitUsdCost: options.target.backend === "evren",
       startTime,
     });
   } catch (err) {

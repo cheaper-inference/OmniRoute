@@ -19,6 +19,7 @@
 import { emit, selectedConnectionIdOf } from "./rrDashboardEvents.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
 import { isTruncatedStreamResponse } from "../../utils/truncatedStreamPolicy.ts";
+import { stepKeyOf } from "./sessionStickiness.ts";
 import { isReasoningHoldbackCut, isReasoningHoldbackOutputLimit } from "./reasoningCheckpoint.ts";
 import type { AttemptLoopDeps, AttemptLoopState } from "./attemptLoopTypes.ts";
 import type { ComboOutcomeKind } from "./comboErrorAggregation.ts";
@@ -59,7 +60,10 @@ type HeldAttemptFailure = {
   targetIndex: number;
   target: ResolvedComboTarget;
   state: AttemptLoopState;
-  deps: Pick<AttemptLoopDeps, "combo" | "log" | "startTime" | "strategy">;
+  deps: Pick<
+    AttemptLoopDeps,
+    "combo" | "log" | "startTime" | "strategy" | "sticky" | "releaseStickyPinOnFailure"
+  >;
 };
 
 /** Keep `result` as the combo's answer of last resort, releasing any earlier one. */
@@ -96,6 +100,13 @@ export function recordHeldAttemptFailure(
     latencyMs: Date.now() - deps.startTime,
     ...(connectionId ? { connectionId } : {}),
   });
+  // A cut stream is a real failure of this target: release the conversation's pin on it.
+  deps.releaseStickyPinOnFailure(
+    deps.sticky.messageHash,
+    connectionId,
+    modelStr,
+    stepKeyOf(target.executionKey, target.connectionId)
+  );
   // The reasoning holdback abandons a target before the client saw anything: nothing to keep.
   if (isReasoningHoldbackCut(result)) cancelBody(result);
   else holdAttemptResponse(state, result);
