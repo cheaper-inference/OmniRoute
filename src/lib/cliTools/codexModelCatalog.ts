@@ -21,6 +21,20 @@ const CODE_MODE_OVERRIDES = {
   experimental_supported_tools: [],
 };
 
+/** A combo name can contain a slash, so only the listing tells it from a provider's model. */
+const isComboRow = (model: CatalogModelInput) =>
+  !!model && typeof model === "object" && model.owned_by === "combo";
+
+/** Code Mode and multi-agent as Codex's own models have them; `use_responses_lite` stays off. */
+function codeModeFields(entries: CodexCatalogEntry[]) {
+  const model = entries
+    .filter((e) => e.tool_mode === "code_mode_only")
+    .sort((a, b) => priorityOf(a) - priorityOf(b))[0];
+  return model
+    ? { tool_mode: model.tool_mode, multi_agent_version: model.multi_agent_version ?? null }
+    : {};
+}
+
 const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 const DEFAULT_EFFORT_DESCRIPTIONS: Record<string, string> = {
@@ -247,17 +261,22 @@ function applyAstraContext(
  * Each OmniRoute model clones the bundled entry whose slug matches the part after the
  * last "/" (`cx/gpt-5.5` ← `gpt-5.5`), else a default template. Bundled entries are
  * kept but hidden so Codex's internal slugs still resolve.
+ *
+ * Other providers' models get plain shell tools, unless `isCodeModeModel` says that the operator
+ * opted the model in to Code Mode and multi-agent (#24227).
  */
 export function buildCodexModelCatalog(
   bundledCatalog: unknown,
   models: CatalogModelInput[],
-  contextWindowOverride?: CodexContextWindowOverride
+  contextWindowOverride?: CodexContextWindowOverride,
+  isCodeModeModel: (id: string, isCombo: boolean) => boolean = () => false
 ): CodexModelCatalog {
   const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
   const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
   const defaultTemplate = pickDefaultTemplate(bundled);
   if (!defaultTemplate) return { models: [] };
 
+  const codeMode = codeModeFields(bundled);
   const bySlug = new Map(bundled.map((e) => [e.slug, e]));
   const listedEntries: CodexCatalogEntry[] = [];
   const seen = new Set<string>();
@@ -284,6 +303,9 @@ export function buildCodexModelCatalog(
     entry.availability_nux = null;
 
     applyCatalogProfile(choice, model, raw, contextWindowOverride);
+    if (!isCodexProviderModel(model.id) && isCodeModeModel(model.id, isComboRow(raw))) {
+      Object.assign(entry, codeMode);
+    }
 
     listedEntries.push(entry);
   }
@@ -391,6 +413,7 @@ export function readCatalogChatModels(
       return m;
     }
     const base: CatalogListEntry = { id: m.id, context_length: m.context_length };
+    if (isComboRow(m)) base.owned_by = m.owned_by;
     if (Array.isArray(m.capabilities?.effort_tiers)) {
       base.capabilities = { effort_tiers: m.capabilities.effort_tiers };
     }

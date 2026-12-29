@@ -61,6 +61,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "evren",
   "apmix",
   "deepseek",
+  "cheaperinference",
   "moonshot",
   "kimi",
   "opencode-zen",

@@ -15,7 +15,7 @@ function numberOptions(command: Command, path: string[] = []): Array<[string, Op
 test("an option with a number as default reads the number that was typed", () => {
   const options = numberOptions(createProgram());
   const names = options.map(([name]) => name);
-  for (const name of ["cost --limit", "serve --max-restarts", "eval run --concurrency"]) {
+  for (const name of ["cost --limit", "serve --max-restarts", "combo suggest --top"]) {
     assert.ok(names.includes(name), `${name} not found`);
   }
   const wrong = options.flatMap(([name, option]) =>

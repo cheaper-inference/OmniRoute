@@ -4,6 +4,7 @@ import {
   deriveStableUUIDv4,
   getCodexClientSessionId,
   getCodexFingerprintSeed,
+  isCodexIdentityWithheld,
   resolveCodexThreadScopedPromptCacheKey,
 } from "../../config/codexIdentity.ts";
 import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../../config/codexInstructions.ts";
@@ -423,6 +424,25 @@ export function resolveCodexPromptCacheKey(
 }
 
 /**
+ * In session and full modes a client that is not Codex gets no envelope, so its own session id may
+ * leave only as the `prompt_cache_key` it already is. When the body carries another key (one the
+ * caller picked, OmniRoute's synthesized one, or the `thread` scope's), send the id derived for
+ * this account in its place.
+ */
+function convergeForeignSessionHeader(
+  headers: Record<string, string>,
+  cacheKey: string | null,
+  psd: Record<string, unknown> | null | undefined
+): void {
+  if (!isCodexIdentityWithheld(psd)) return;
+  const { clientSessionId, threadId } = psd?.codexClientIdentity as CodexClientIdentity;
+  if (!clientSessionId || clientSessionId === cacheKey) return;
+  for (const name of ["session_id", "session-id"]) {
+    if (headers[name] === clientSessionId) headers[name] = threadId;
+  }
+}
+
+/**
  * Repeat the final per-conversation `prompt_cache_key` as the `session_id` header when the
  * client presented no session: without that header the ChatGPT backend misses its prompt
  * cache even though the body key is stable. Takes the transformed body, so both values match.
@@ -434,8 +454,11 @@ export function applyCodexCacheSessionHeader(
   transformedBody: unknown,
   credentials: CodexCacheKeyCredentials | null | undefined
 ): void {
-  if (headers["session_id"]) return;
   const key = normalizeCodexSessionId(asRecord(transformedBody)?.prompt_cache_key);
+  if (headers["session_id"]) {
+    convergeForeignSessionHeader(headers, key, credentials?.providerSpecificData);
+    return;
+  }
   if (!key || isSynthesizedSessionPromptCacheKey(key)) return;
   if (key === normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId)) return;
   headers["session_id"] = key;
