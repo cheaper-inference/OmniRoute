@@ -55,7 +55,10 @@ type RejectionContext = {
   request: { url: string };
   model: string;
   body: unknown;
-  apiKeyInfo: { id?: string | null; name?: string | null } | null | undefined;
+  apiKeyInfo:
+    | { id?: string | null; name?: string | null; allowedConnections?: string[] | null }
+    | null
+    | undefined;
   correlationId: string | undefined;
 };
 
