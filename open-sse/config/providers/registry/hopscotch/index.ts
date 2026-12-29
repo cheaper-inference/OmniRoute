@@ -9,8 +9,8 @@ import type { RegistryEntry } from "../../shared.ts";
  * key); the seed below is the offline fallback (verified 2026-12-17). The ids reuse
  * vendor prefixes, so they are reachable only as `hopscotch/<id>` and never shadow
  * a direct vendor provider. This entry covers chat models. Hopscotch also serves
- * `/v1/embeddings` (for example `cohere/embed-english-v3.0`), but OmniRoute does not
- * route embeddings to it yet.
+ * `/v1/embeddings`; it has no curated embeddings entry here, so those requests use the
+ * generic endpoint derived from `baseUrl`.
  */
 export const hopscotchProvider: RegistryEntry = {
   id: "hopscotch",
