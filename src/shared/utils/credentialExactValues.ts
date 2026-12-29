@@ -32,7 +32,6 @@ export function isValidExactValueList(text: unknown): boolean {
 
 let source = "";
 let values: string[] = [];
-let pattern: RegExp | null = null;
 
 /** Load the list. Out-of-range entries are dropped, so a bad stored value can never mask words. */
 export function setCredentialExactValues(text: unknown): void {
@@ -45,17 +44,7 @@ export function setCredentialExactValues(text: unknown): void {
         (v) => v.length >= EXACT_VALUE_MIN_LENGTH && v.length <= EXACT_VALUE_MAX_LENGTH
       )
     ),
-  ]
-    .slice(0, EXACT_VALUE_MAX_COUNT)
-    .sort((a, b) => b.length - a.length);
-  pattern = values.length
-    ? new RegExp(values.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g")
-    : null;
-}
-
-/** Global regex over the loaded values, or null when the list is empty (the default). */
-export function exactValuePattern(): RegExp | null {
-  return pattern;
+  ].slice(0, EXACT_VALUE_MAX_COUNT);
 }
 
 /**

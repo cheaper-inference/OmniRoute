@@ -226,6 +226,13 @@ test("a key split across streamed chunks is masked whole when the value is only 
   assert.equal(text, "The key is [REDACTED:anthropic], keep it safe.");
 });
 
+test("a stream is never cut inside listed values that overlap", async () => {
+  setCredentialExactValues(["correct horse", "horse battery staple"].join("\n"));
+  // The window holds 8 characters back, so the cut would fall in the middle of "staple".
+  const text = await streamed([`say ${SECRET} now`]);
+  assert.equal(text, "say [REDACTED:exact_value] now");
+});
+
 test("the span path of held stream metadata masks an exact value next to a catalog credential", () => {
   setCredentialExactValues(SECRET);
   // Built from parts: a made-up key with the shape of a catalog credential.
