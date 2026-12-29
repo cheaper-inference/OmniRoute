@@ -1,8 +1,13 @@
 type RecordValue = Record<string, unknown>;
-const record = (value: unknown): RecordValue =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as RecordValue)
-    : {};
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is RecordValue {
+  return value !== null && typeof value === "object" && !isUnknownArray(value);
+}
+
 /** Keep native output and every downloadable file without modifying signed URLs. */
 export function normalizeFalOutput(payload: unknown) {
   const artifacts: RecordValue[] = [];
@@ -11,15 +16,15 @@ export function normalizeFalOutput(payload: unknown) {
       artifacts.push({ url: value, path });
       return;
     }
-    if (Array.isArray(value)) {
+    if (isUnknownArray(value)) {
       value.forEach((item, i) => visit(item, `${path}[${i}]`));
       return;
     }
-    const object = record(value);
-    if (typeof object.url === "string" && /^(https:\/\/|data:|blob:)/.test(object.url)) {
-      artifacts.push({ path, ...object });
+    if (!isRecord(value)) return;
+    if (typeof value.url === "string" && /^(https:\/\/|data:|blob:)/.test(value.url)) {
+      artifacts.push({ path, ...value });
     }
-    for (const [key, item] of Object.entries(object)) {
+    for (const [key, item] of Object.entries(value)) {
       if (key !== "url") visit(item, `${path}.${key}`);
     }
   }

@@ -12,10 +12,16 @@ export type FalDefinition = {
   openapi: FalRecord;
 };
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isFalRecord(value: unknown): value is FalRecord {
+  return value !== null && typeof value === "object" && !isUnknownArray(value);
+}
+
 export function falRecord(value: unknown): FalRecord {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as FalRecord)
-    : {};
+  return isFalRecord(value) ? value : {};
 }
 
 function localRef(document: FalRecord, ref: string): unknown {
@@ -44,7 +50,7 @@ function falInputProperties(
   const properties = { ...falRecord(resolved.properties) };
   for (const composition of ["allOf", "anyOf", "oneOf"]) {
     const alternatives = resolved[composition];
-    if (!Array.isArray(alternatives)) continue;
+    if (!isUnknownArray(alternatives)) continue;
     for (const alternative of alternatives)
       Object.assign(properties, falInputProperties(document, falRecord(alternative), seen));
   }
@@ -249,7 +255,7 @@ function mapMediaReferences(body: FalRecord, properties: FalRecord, input: FalRe
       input[references] = body[source];
       delete input[source];
     } else if (Object.hasOwn(properties, `${media}_url`)) {
-      if (!Array.isArray(body[source]) || body[source].length !== 1) {
+      if (!isUnknownArray(body[source]) || body[source].length !== 1) {
         throw new Error(`This fal endpoint supports exactly one ${media} reference`);
       }
       input[`${media}_url`] = body[source][0];
