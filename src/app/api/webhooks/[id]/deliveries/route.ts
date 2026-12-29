@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const deliveries = getDeliveries(id, limit);
     return NextResponse.json({ deliveries });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to fetch deliveries" },
       { status: 500 }

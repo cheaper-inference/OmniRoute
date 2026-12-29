@@ -67,7 +67,7 @@ export async function GET(request: Request) {
       secret: w.secret ? `${w.secret.slice(0, 10)}...` : null,
     }));
     return NextResponse.json({ webhooks: masked, total: result.total });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to list webhooks" },
       { status: 500 }
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
     await emitWebhookAuditEvent(request, "webhook.create", webhook);
 
     return NextResponse.json({ webhook }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to create webhook" },
       { status: 500 }
