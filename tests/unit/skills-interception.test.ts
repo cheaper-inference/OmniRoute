@@ -106,7 +106,7 @@ test("buildWebSearchCallItem emits a native web_search_call item only for succes
 
   assert.equal(item?.type, "web_search_call");
   assert.equal(item?.status, "completed");
-  assert.equal((item?.action as Record<string, unknown>).type, "web_search");
+  assert.equal((item?.action as Record<string, unknown>).type, "search");
   assert.equal((item?.action as Record<string, unknown>).query, "latest omniroute release");
   const sources = (item?.action as Record<string, unknown>).sources as Array<
     Record<string, string>

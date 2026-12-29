@@ -66,7 +66,7 @@ export default function RequestTimeline({
   const [isDragging, setIsDragging] = useState(false);
   const { emailsVisible } = useEmailPrivacyStore();
   const [selectedLog, setSelectedLog] = useState<TimelineLog | null>(null);
-  const [detailData, setDetailData] = useState<any>(null);
+  const [detailData, setDetailData] = useState<unknown>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailLoggingEnabled, setDetailLoggingEnabled] = useState(false);
   const [conversationLaneReuseMinutes, setConversationLaneReuseMinutes] = useState(() => {
@@ -1012,7 +1012,7 @@ export default function RequestTimeline({
 
       {selectedLog && (
         <RequestLoggerDetail
-          log={selectedLog as any}
+          log={selectedLog}
           detail={detailData}
           loading={detailLoading}
           debugEnabled={selectedLog?.active ? true : detailLoggingEnabled}

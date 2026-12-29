@@ -93,6 +93,7 @@ function makeDeps(overrides: Record<string, unknown> = {}) {
     getWindowUsage: () => 0,
     resetWindowIfElapsed: () => ({ periodStartAt: 0, nextResetAt: 0 }),
     getKeyQuotaStatus: () => disabledKeyQuota,
+    listBudgetRuleLimits: () => [],
     listApiKeyUsageSlices: () => [],
     calculateCostDetailed: async () => ({ costUsd: 0, priced: true }),
     getPricingTable: async () => ({}),

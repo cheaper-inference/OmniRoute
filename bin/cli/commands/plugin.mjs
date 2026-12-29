@@ -27,7 +27,7 @@ const TEMPLATE_INDEX = `export const meta = {
 
 export function register(program, ctx) {
   program
-    .command("PLUGIN_NAME")
+    .command(meta.name)
     .description(meta.description)
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();

@@ -71,6 +71,32 @@ The sidecar mints its WS capability token on first boot (into the shared
 The dashboard never clobbers a healthy existing `~/.codex/auth.json` — it writes
 only when the file is absent or its token is stale (a backup is always taken).
 
+### Account usage and credits
+
+Open **Usage → Provider Limits** to see the signed-in Codex App Server account's
+usage windows, paid credit balance, and banked reset credits when provided by
+Codex. This also works for Codex connections explicitly configured to use the
+App Server transport. Sign in to the dashboard, then select and confirm a banked
+credit in the credit picker to reset the App Server account's usage limits. API
+clients need a management credential to list or redeem banked credits. App Server versions or accounts that omit reset-credit details
+may show a count without offering a reset.
+
+A confirmed reset does not clear OmniRoute's local quota cooldown for the connection by
+default: the cooldown runs to its end. Turn on the `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`
+feature flag to clear it, and the connection's Codex quota-family model lock, as soon as a fresh
+reading from the same daemon and account reports that ordinary usage is allowed again.
+
+### Persistent mode
+
+Send `persistent_mode: true` (or `reasoning.effort: "persistent"`) to `POST /v1/responses` to let a
+turn run for up to 24 hours. The app-server must run Codex CLI 0.178.0 or newer, be signed in, and
+list `persistent` among the model's supported efforts. Otherwise the request fails with a
+`persistent_*` error code before the turn starts.
+
+On a non-streaming request, add `background: true` to get a response id back while the turn keeps
+running. Use that id to read the status, cancel the turn or steer it. See
+[Background and Persistent responses](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
 ## 4. Deployment scenarios
 
 - **Operator with an already-authenticated Codex CLI** — mount your host

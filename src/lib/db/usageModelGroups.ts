@@ -7,14 +7,7 @@
  * per-key USD limit is enabled AND at least one positive daily/weekly/5-hour limit is
  * configured (mirrors `normalizeLimitUsd` in `apiKeyUsageLimits.ts`).
  */
-import { getDbInstance } from "./core";
-
-const LIMITED_KEY_SQL = `k.usage_limit_enabled = 1
-  AND (
-    COALESCE(k.daily_usage_limit_usd, 0) > 0
-    OR COALESCE(k.weekly_usage_limit_usd, 0) > 0
-    OR COALESCE(k.five_hour_usage_limit_usd, 0) > 0
-  )`;
+import { runReadQuery } from "./readQueryOffThread";
 
 export interface UsageModelGroupRow {
   provider: string;
@@ -31,27 +24,10 @@ export interface UsageModelGroupRow {
  * Rows with a provider-reported cost or catalogue snapshot never need
  * a pricing row, so — like enforcement in `apiKeyUsageLimits.ts` — they are left out.
  */
-export function getSuccessfulUsageModelGroupsSince(sinceIso: string): UsageModelGroupRow[] {
-  const rows = getDbInstance()
-    .prepare(
-      `
-      SELECT
-        LOWER(u.provider) as provider,
-        LOWER(u.model) as model,
-        COUNT(*) as requests,
-        SUM(CASE WHEN u.billing_unit IS NOT NULL THEN 1 ELSE 0 END) as unpricedUnitRequests,
-        COUNT(DISTINCT u.api_key_id) as apiKeys,
-        COUNT(DISTINCT CASE WHEN ${LIMITED_KEY_SQL} THEN u.api_key_id END) as limitedApiKeys,
-        MAX(u.timestamp) as lastSeenAt
-      FROM usage_history u
-      LEFT JOIN api_keys k ON k.id = u.api_key_id
-      WHERE u.timestamp >= @sinceIso
-        AND u.success = 1
-        AND COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL
-      GROUP BY LOWER(u.provider), LOWER(u.model)
-    `
-    )
-    .all({ sinceIso }) as Array<Record<string, unknown>>;
+export async function getSuccessfulUsageModelGroupsSince(
+  sinceIso: string
+): Promise<UsageModelGroupRow[]> {
+  const rows = await runReadQuery<Record<string, unknown>>("usageModelGroups", { sinceIso });
 
   return rows.flatMap((row) => {
     const provider = typeof row.provider === "string" ? row.provider : "";
@@ -72,21 +48,14 @@ export function getSuccessfulUsageModelGroupsSince(sinceIso: string): UsageModel
 }
 
 /** Distinct limited API keys with successful usage of any of `labels` (`provider/model`, lower-case) since `sinceIso`. */
-export function countLimitedApiKeysUsingModelsSince(sinceIso: string, labels: string[]): number {
+export async function countLimitedApiKeysUsingModelsSince(
+  sinceIso: string,
+  labels: string[]
+): Promise<number> {
   if (labels.length === 0) return 0;
-  const row = getDbInstance()
-    .prepare(
-      `
-      SELECT COUNT(DISTINCT u.api_key_id) as affected
-      FROM usage_history u
-      JOIN api_keys k ON k.id = u.api_key_id
-      WHERE u.timestamp >= @sinceIso
-        AND u.success = 1
-        AND COALESCE(u.provider_cost_usd, u.calculated_cost_usd) IS NULL
-        AND ${LIMITED_KEY_SQL}
-        AND (LOWER(u.provider) || '/' || LOWER(u.model)) IN (SELECT value FROM json_each(@labels))
-    `
-    )
-    .get({ sinceIso, labels: JSON.stringify(labels) }) as { affected?: number } | undefined;
+  const [row] = await runReadQuery<{ affected?: number }>("limitedApiKeysUsingModels", {
+    sinceIso,
+    labels: JSON.stringify(labels),
+  });
   return Number(row?.affected) || 0;
 }

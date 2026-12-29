@@ -1,8 +1,7 @@
 /**
- * A bare hyphenated Claude id (claude-sonnet-4-6) reaches Anthropic through the dotted-id
- * fallback when Anthropic is the only active server of claude-sonnet-4.6. Connecting a second
- * provider that also serves the dotted id must not turn that request into "ambiguous model":
- * the model maker's own provider keeps it.
+ * A bare Claude id (claude-sonnet-5) reaches Anthropic directly through its catalog id.
+ * Connecting a second provider that serves the model must not turn that request into
+ * "ambiguous model": the model maker's own provider keeps it.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -44,32 +43,32 @@ async function connect(provider: string, syncedModelIds?: string[]) {
 
 const errorType = (info: unknown) => (info as Record<string, unknown>).errorType;
 
-test("with only Anthropic connected, a bare claude-sonnet-4-6 goes to Anthropic", async () => {
+test("with only Anthropic connected, a bare claude-sonnet-5 goes to Anthropic", async () => {
   await connect("anthropic");
-  const info = await getModelInfoCore("claude-sonnet-4-6", null);
+  const info = await getModelInfoCore("claude-sonnet-5", null);
   assert.equal(errorType(info), undefined);
   assert.equal(info.provider, "anthropic");
-  assert.equal(info.model, "claude-sonnet-4.6");
+  assert.equal(info.model, "claude-sonnet-5");
 });
 
-test("connecting Cheaper Inference too keeps a bare claude-sonnet-4-6 on Anthropic", async () => {
+test("connecting Cheaper Inference too keeps a bare claude-sonnet-5 on Anthropic", async () => {
   await connect("cheaperinference");
-  const info = await getModelInfoCore("claude-sonnet-4-6", null);
+  const info = await getModelInfoCore("claude-sonnet-5", null);
   assert.equal(errorType(info), undefined, String((info as Record<string, unknown>).errorMessage));
   assert.equal(info.provider, "anthropic");
-  assert.equal(info.model, "claude-sonnet-4.6");
+  assert.equal(info.model, "claude-sonnet-5");
 });
 
-test("the same holds when Cheaper Inference has synced the dotted id", async () => {
+test("the same holds when Cheaper Inference has synced the same id", async () => {
   await deletion.deleteProviderConnectionsByProvider("cheaperinference");
-  await connect("cheaperinference", ["claude-sonnet-4.6", "claude-opus-4.6"]);
-  const info = await getModelInfoCore("claude-sonnet-4-6", null);
+  await connect("cheaperinference", ["claude-sonnet-5"]);
+  const info = await getModelInfoCore("claude-sonnet-5", null);
   assert.equal(info.provider, "anthropic");
-  assert.equal(info.model, "claude-sonnet-4.6");
+  assert.equal(info.model, "claude-sonnet-5");
 });
 
 test("an explicit provider prefix still picks the provider", async () => {
-  const info = await getModelInfoCore("cinf/claude-sonnet-4.6", null);
+  const info = await getModelInfoCore("cinf/claude-sonnet-5", null);
   assert.equal(info.provider, "cheaperinference");
-  assert.equal(info.model, "claude-sonnet-4.6");
+  assert.equal(info.model, "claude-sonnet-5");
 });

@@ -213,34 +213,34 @@ Povezane okoljske spremenljivke:
 docker compose up -d --scale redis=0
 ```
 
-## Produkcijski Compose
+## Produkcija Compose
 
-Za izoliran produkcijski posnetek, ki se izvaja poleg razvojnega okolja, uporabite `docker-compose.prod.yml`.
+Za izoliran posnetek proizvodnje, ki teče skupaj z razvijalcem, uporabite `docker-compose.prod.yml`.
 
-| Podrobnost                     | Vrednost                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| Datoteka                       | `docker-compose.prod.yml`                                                                     |
-| Privzeta vrata nadzorne plošče | `PROD_DASHBOARD_PORT=20130` (preslikana na notranja `${DASHBOARD_PORT:-20128}`)               |
-| Privzeta vrata API-ja          | `PROD_API_PORT=20131`                                                                         |
-| Slika                          | `omniroute:prod` (zgrajena iz cilja `runner-cli`)                                             |
-| Vsebnik Redis                  | `omniroute-redis-prod` (`redis:8.6.2`, namenski nosilec `redis-prod-data`)                    |
-| Podatkovni nosilec             | `omniroute-prod-data` (imenovan, ohranjen med ponovnimi gradnjami)                            |
-| Preverjanja stanja             | `node healthcheck.mjs` + `redis-cli ping`, pri čemer je `depends_on` pogojen s stanjem Redisa |
+| Podrobnost                     | Vrednost                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Datoteka                       | `docker-compose.prod.yml`                                                                    |
+| Privzeta vrata nadzorne plošče | `PROD_DASHBOARD_PORT=20130` (preslikano v notranji `${DASHBOARD_PORT:-20128}`)               |
+| Privzeta vrata API             | `PROD_API_PORT=20131`                                                                        |
+| Slika                          | `omniroute:prod` (zgrajen iz cilja `runner-cli` )                                            |
+| posoda Redis                   | `omniroute-redis-prod` (`redis:8.8.5`, namenski nosilec `redis-prod-data` )                  |
+| Količina podatkov              | `omniroute-prod-data` (poimenovan, vztrajal med vnovičnimi izgradnjami)                      |
+| Zdravstveni pregledi           | `node healthcheck.mjs` + `redis-cli ping`, pri čemer je `depends_on` omejen na zdravje Redis |
 
-Uporaba:
+Kako uporabljati:
 
 ```bash
-# Zgradite in zaženite produkcijski sklad
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Spremljajte dnevnike v živo
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Ustavite in odstranite sklad (ohranite nosilce)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcijski sklad se izvaja vzporedno z razvojnim okoljem Compose (uporablja drugačna imena vsebnikov, vrata in nosilce), zato lahko lokalno nadaljujete razvoj, medtem ko produkcijsko okolje ostane zagnano.
+Prod stack teče vzporedno s sestavljanjem za razvijalce (različna imena vsebnikov, vrata in nosilci), tako da lahko še naprej ponavljate lokalno, medtem ko produkcija ne deluje.
 
 ## Stopnje Dockerfile
 
@@ -301,6 +301,8 @@ Obnašanje pomnilnika v Docker:
 - Dejanski proces strežnika zažene samostojni zaganjalnik, ki prebere `OMNIROUTE_MEMORY_MB` in doda `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
 - Vozlišče uporablja zadnjo ponovljeno vrednost `--max-old-space-size`, zato nastavitev `OMNIROUTE_MEMORY_MB` nadzoruje efektivno omejitev kopice Docker.
 - Ker ga slika vedno nastavi, lastna nadomestna rešitev zaganjalnika, umerjena z RAM-om, nikoli ne velja pod Docker. Povečajte ga izrecno za delovno obremenitev (tabela spodaj). `2048` je še vedno premajhen za kodirnega agenta `/v1/responses`.
+
+<a id="runtime-ram-for-coding-agents"></a>
 
 ### Izvajalni čas RAM za agente za kodiranje
 
@@ -443,14 +445,16 @@ Plošče tunela končne točke (Cloudflare, Tailscale, ngrok) je mogoče prikaza
 
 ## Oznake slik
 
-| Slika                        | Oznaka   | Velikost | Opis                                                    |
-| ---------------------------- | -------- | -------- | ------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Najvišje** objavljeno** stabilen SemVer (ne git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Pripni ta razred oznake za GitOps                       |
+| Slika                        | Oznaka   | Velikost          | Opis                                                    |
+| ---------------------------- | -------- | ----------------- | ------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB stisnjen | Najvišje** objavljeno** stabilen SemVer (ne git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB stisnjen | Pripni ta razred oznake za GitOps                       |
 
 Iste slike so objavljene v treh repozitorijih z enakimi izvlečki za vsako arhitekturo: `cheaperinference/omniroute` (Docker Hub, organizacija Cheaper Inference, od 3.8.53 naprej), `ghcr.io/cheaper-inference/omniroute` in stari `diegosouzapw/omniroute`, ki hrani svojo zgodovino umika in še vedno prejme vsako izdajo. Obstoječe uvedbe `diegosouzapw/omniroute` se nenehno posodabljajo; zamenjava imena slike ni obvezna. Spodnji kanal pred izdajo `:next` / `:next-web` je objavljen samo v `diegosouzapw/omniroute` in GHCR.
 
 Manifest za več platform: izvorni `linux/amd64` + `linux/arm64` (Apple Silicon, AWS Graviton, Raspberry Pi). Docker samodejno izbere ustrezno arhitekturo; prenesite `--platform linux/amd64`, če morate vsiliti emulacijo AMD64 na gostiteljih ARM.
+
+<a id="release-channels"></a>
 
 ### Sprostite kanale
 

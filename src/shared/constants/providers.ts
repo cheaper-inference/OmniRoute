@@ -69,8 +69,6 @@ const DUAL_AUTH_PROVIDER_IDS = new Set([
   "muse-code",
   "cline",
   "kilocode",
-  "renderhour",
-  "megabrain",
   "freebuff",
 ]);
 
@@ -104,6 +102,8 @@ export function supportsDeviceCodeLogin(providerId: unknown): boolean {
  * this compatibility map.
  */
 export const PROVIDER_CONNECTION_FAMILY_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  kimi: ["moonshot"],
+  moonshot: ["kimi"],
   alibaba: ["alibaba-cn"],
   "kimi-coding": ["kimi-coding-apikey"],
   xai: ["xai-oauth", "xao"],
@@ -134,6 +134,8 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "magnific",
   "deepai",
   "deapi",
+  "wavespeed",
+  "lumenfall",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
@@ -170,6 +172,16 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "therouter",
   "hostinger",
   "inferenceapis",
+  "getnadir",
+  "clfaigateway",
+  "pipellm",
+  "matrixorigin",
+  "jiekou",
+  "tokenfactory",
+  "tokenplus",
+  "tokenflux",
+  "moark",
+  "experiential-labs",
   "crazyrouter",
   "dreamprompting",
   "rewind",
@@ -189,6 +201,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "aigc2d",
   "aicoming-top",
   "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -219,6 +233,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "fastrouter",
   "anyapi",
   "beatapi",
+  "bf16",
   "electronhub",
   "llmgateway",
   "lyceum",
@@ -248,17 +263,22 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "void-ai",
   "helixmind",
   "tabitoken",
-  "logfare",
   "seekai",
   "tokenmarket",
   "tokenharbor",
   "jembatanai",
+  "aigrow",
+  "dagon",
   "demonroute",
   "daoxe",
   "gisoo",
   "atlascloud",
   "llmtr",
   "martllm",
+  "cheapaimodel",
+  "iteracompute",
+  "modapi",
+  "trustedrouter",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
@@ -291,6 +311,9 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "segmind",
   "novita",
   "deapi",
+  "wavespeed",
+  "vidu",
+  "varosity",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).
@@ -298,7 +321,13 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set([
+  "voyage-ai",
+  "jina-ai",
+  "assetfeed",
+  "pinecone",
+  "contextual-ai",
+]);
 
 // Local / Self-Hosted Providers
 
@@ -360,6 +389,7 @@ export function isSelfHostedChatProvider(providerId: unknown): boolean {
 // cyclomatic complexity flat as this list grows — see g4f.space (#6650).
 const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "searxng-search",
+  "wikipedia-search",
   "firecrawl",
   "copilot-web",
   "huggingchat",
@@ -494,6 +524,7 @@ function getOrCreateIdToAlias(): Record<string, string> {
 }
 
 export function getProviderById(id: string) {
+  if (id === "moonshot") id = "kimi";
   return (
     (NOAUTH_PROVIDERS as Record<string, any>)[id] ??
     (OAUTH_PROVIDERS as Record<string, any>)[id] ??
@@ -571,6 +602,7 @@ function getOrCreateProviderByKey(): Map<string, AiProviderDefinition> {
 }
 
 export function getProviderByAlias(alias: string): AiProviderDefinition | null {
+  if (alias === "moonshot") alias = "kimi";
   return getOrCreateProviderByKey().get(alias) ?? null;
 }
 
