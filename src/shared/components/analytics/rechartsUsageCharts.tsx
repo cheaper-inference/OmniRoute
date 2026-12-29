@@ -125,6 +125,40 @@ function buildCostLineSeries(hasCost: boolean, label: string, locale: string) {
   };
 }
 
+function tokenTrendData(dailyTrend: DailyTrendRow[] | null | undefined): StackedBarDatum[] {
+  return (dailyTrend || [])
+    .filter((d) => typeof d.date === "string" && d.date.length > 0)
+    .map((d) => ({
+      id: d.date,
+      label: d.date.slice(5),
+      tooltipLabel: d.date,
+      values: { input: d.promptTokens, output: d.completionTokens, cost: d.cost || 0 },
+    }));
+}
+
+function TrendViewSwitch({
+  value,
+  onChange,
+}: {
+  value: DailyTrendViewMode;
+  onChange: (next: DailyTrendViewMode) => void;
+}) {
+  const t = useTranslations("analytics");
+  return (
+    <SegmentedControl
+      semantics="radio"
+      size="sm"
+      aria-label={t("chartTrendViewMode")}
+      value={value}
+      onChange={(next) => onChange(next as DailyTrendViewMode)}
+      options={[
+        { value: "tokens", label: t("chartTokens") },
+        { value: "costByApiKey", label: t("chartCostByApiKey") },
+      ]}
+    />
+  );
+}
+
 export function DailyTrendChart({
   dailyTrend,
   dailyCostByApiKey,
@@ -139,18 +173,7 @@ export function DailyTrendChart({
   const labels = useChartLabels();
   const [viewMode, setViewMode] = useState<DailyTrendViewMode>("tokens");
 
-  const tokenData = useMemo<StackedBarDatum[]>(
-    () =>
-      (dailyTrend || [])
-        .filter((d) => typeof d.date === "string" && d.date.length > 0)
-        .map((d) => ({
-          id: d.date,
-          label: d.date.slice(5),
-          tooltipLabel: d.date,
-          values: { input: d.promptTokens, output: d.completionTokens, cost: d.cost || 0 },
-        })),
-    [dailyTrend]
-  );
+  const tokenData = useMemo(() => tokenTrendData(dailyTrend), [dailyTrend]);
   const hasCost = useMemo(() => tokenData.some((d) => Number(d.values.cost) > 0), [tokenData]);
   const { keyChartSeries, keyChartData } = useMemo(
     () =>
@@ -185,19 +208,7 @@ export function DailyTrendChart({
     <Card className="p-4 flex-1">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 className="text-sm text-text-muted uppercase">{title}</h3>
-        {hasApiKeyCostBreakdown && (
-          <SegmentedControl
-            semantics="radio"
-            size="sm"
-            aria-label={t("chartTrendViewMode")}
-            value={activeMode}
-            onChange={(next) => setViewMode(next as DailyTrendViewMode)}
-            options={[
-              { value: "tokens", label: t("chartTokens") },
-              { value: "costByApiKey", label: t("chartCostByApiKey") },
-            ]}
-          />
-        )}
+        {hasApiKeyCostBreakdown && <TrendViewSwitch value={activeMode} onChange={setViewMode} />}
       </div>
       <StackedBarChart
         ariaLabel={title}
