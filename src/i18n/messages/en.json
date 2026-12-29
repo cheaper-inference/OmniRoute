@@ -3527,7 +3527,7 @@
     "ccOnboardingCopy": "Copy",
     "ccOnboardingCopied": "Copied",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
-    "ccOnboardingWindowNote": "Claude Code assumes a 200K context window for any model id it does not recognize. For a model with a different real window, add CLAUDE_CODE_AUTO_COMPACT_WINDOW just under it so auto-compaction does not fire too early.",
+    "ccOnboardingWindowNote": "Claude Code assumes a 1M context window for any model id it does not recognize (200K before v2.1.323). If the model's real window is smaller, add CLAUDE_CODE_MAX_CONTEXT_TOKENS with that window, in tokens.",
     "ccOnboardingWindowLabel": "Auto-compact window (tokens, optional)",
     "ccOnboardingWindowInvalid": "Enter a whole number above 0, or leave the field empty.",
     "failedSave": "Failed to save",
