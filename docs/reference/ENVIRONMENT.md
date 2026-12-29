@@ -301,6 +301,8 @@ profile headers are removed before processing and are not sent to providers.
 
 Supported routes are Chat Completions, Responses, embeddings, reranking, OCR,
 image generation and edits, and audio speech, transcription and translation.
+Every other route, `/v1/messages` and `/v1/completions` included, records its usage
+without a user ID, and the report counts it as unattributed.
 Attribution applies only when these routes write usage. It grants no permissions,
 does not change routing, and never creates another charge.
 
