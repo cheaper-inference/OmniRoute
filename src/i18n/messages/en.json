@@ -6944,6 +6944,8 @@
     "errorTypeUpstreamError": "Upstream error",
     "errorTypeCreditsExhausted": "No credits",
     "errorTypeBanned": "403 Banned",
+    "errorTypePlanNotAccepted": "Plan not accepted here",
+    "planNotAcceptedExplanation": "The Command Code $1 Go plan can only be used in Command Code's own apps. Use a plan with API access, or another connection.",
     "proxySourceGlobal": "Global",
     "proxySourceProvider": "Provider",
     "proxySourceKey": "Key",

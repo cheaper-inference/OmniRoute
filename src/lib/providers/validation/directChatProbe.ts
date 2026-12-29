@@ -12,6 +12,7 @@ export async function validateDirectChatProvider({
   body,
   providerSpecificData = {},
   isLocal = false,
+  explainForbidden,
 }: any) {
   try {
     const response = await validationWrite(
@@ -23,6 +24,12 @@ export async function validateDirectChatProvider({
       },
       isLocal
     );
+
+    // A 403 can be about something other than the key; the caller may know the wording.
+    if (response.status === 403 && explainForbidden) {
+      const explanation = explainForbidden(await response.text().catch(() => ""));
+      if (explanation) return { valid: false, error: explanation };
+    }
 
     return evaluateAuthProbeStatus(response);
   } catch (error: any) {
