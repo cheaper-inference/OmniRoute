@@ -45,6 +45,7 @@ for (const [key, value] of Object.entries(ENV_OVERRIDES)) {
 os.homedir = () => TEST_HOME;
 
 const core = await import("../../src/lib/db/core.ts");
+const { clearFeatureFlagOverrideCache } = await import("../../src/lib/db/featureFlags.ts");
 const route = await import("../../src/app/api/cli-tools/claude-settings/route.ts");
 const { getCliPrimaryConfigPath } = await import("../../src/shared/services/cliRuntime.ts");
 const { FEATURE_FLAG_DEFINITIONS } =
@@ -130,6 +131,30 @@ test("flag on: a value the request sets itself wins, and the cache-cost key is n
   const env = readSettings().env;
   assert.equal(env[EXTRA_KEY], "0");
   assert.equal("ENABLE_PROMPT_CACHING_1H" in env, false);
+});
+
+test("flag on: a value already in settings.json is kept by the write and by Reset", async () => {
+  process.env[FLAG] = "true";
+  seed({ env: { [EXTRA_KEY]: "0" } });
+  assert.equal((await call(route.POST, { env: GATEWAY_ENV })).status, 200);
+  assert.deepEqual(readSettings(), { env: { [EXTRA_KEY]: "0", ...GATEWAY_ENV } });
+  assert.equal((await call(route.DELETE)).status, 200);
+  assert.deepEqual(readSettings(), { env: { [EXTRA_KEY]: "0" } });
+});
+
+test("a flag that cannot be read counts as off and blocks neither the write nor Reset", async (t) => {
+  process.env[FLAG] = "true";
+  const db = core.getDbInstance();
+  const prepare = db.prepare.bind(db);
+  t.mock.method(db, "prepare", (sql: string) => {
+    if (sql.includes("FROM key_value WHERE namespace = ? AND key = ?")) throw new Error("no store");
+    return prepare(sql);
+  });
+  clearFeatureFlagOverrideCache();
+  assert.equal((await call(route.POST, { env: GATEWAY_ENV })).status, 200);
+  assert.deepEqual(readSettings(), { env: GATEWAY_ENV });
+  assert.equal((await call(route.DELETE)).status, 200);
+  assert.deepEqual(readSettings(), {});
 });
 
 test("flag on: Reset removes the key the flag wrote, with the gateway keys", async () => {
