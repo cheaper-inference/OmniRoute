@@ -81,6 +81,11 @@ describe("retrieval/scoring — getRelevanceScore (literal string match, no RegE
     // metadata holds "greeting": phrase +20, 1× "greeting" +3 = 23
     assert.equal(getRelevanceScore(mem, "greeting"), 23);
   });
+  it("counts non-overlapping content hits and applies the key bonus once per token", () => {
+    const repeated = { ...mem, content: "aaaaaaa", key: "aaaaaa", metadata: {} };
+    // Two phrase hits, three non-overlapping content hits, one key bonus.
+    assert.equal(getRelevanceScore(repeated, "AA"), 40 + 9 + 6);
+  });
   it("returns 0 when nothing matches", () => {
     assert.equal(getRelevanceScore(mem, "zzz"), 0);
   });

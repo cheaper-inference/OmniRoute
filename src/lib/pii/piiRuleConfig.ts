@@ -11,6 +11,7 @@ import { getPiiSettings, type PiiSettings } from "@/lib/db/piiSettings";
 import {
   compilePiiCustomPattern,
   compilePiiCustomRules,
+  streamWindowOf,
   type CompiledPiiRule,
   type PiiPatternCompileResult,
 } from "@/shared/utils/piiCustomPatterns";
@@ -19,9 +20,11 @@ export interface PiiRuleConfig {
   /** null = all built-in types. */
   enabledTypes: ReadonlySet<string> | null;
   customRules: CompiledPiiRule[];
+  /** Text a stream holds back so that the longest custom rule can match before it goes out. */
+  streamWindow: number;
 }
 
-const DEFAULT_CONFIG: PiiRuleConfig = { enabledTypes: null, customRules: [] };
+const DEFAULT_CONFIG: PiiRuleConfig = { enabledTypes: null, customRules: [], streamWindow: 0 };
 /**
  * How long a list missing a timed out rule is kept. A paused host recovers by the first retry; a
  * rule that really is slow costs time on every retry, so the delay doubles up to the maximum.
@@ -64,14 +67,16 @@ function compileConfig(settings: PiiSettings, signature: string): PiiRuleConfig 
   const previous = compiled?.signature === signature ? compiled : null;
   const settled = previous?.settled ?? new Map<number, PiiPatternCompileResult>();
   const timedOut: string[] = [];
+  const customRules = compilePiiCustomRules(settings.customPatterns, (entry, index) => {
+    const result = settled.get(index) ?? compilePiiCustomPattern(entry);
+    if ("reason" in result && result.timedOut) timedOut.push(entry.name);
+    else settled.set(index, result);
+    return result;
+  });
   const value: PiiRuleConfig = {
     enabledTypes: settings.enabledTypes ? new Set(settings.enabledTypes) : null,
-    customRules: compilePiiCustomRules(settings.customPatterns, (entry, index) => {
-      const result = settled.get(index) ?? compilePiiCustomPattern(entry);
-      if ("reason" in result && result.timedOut) timedOut.push(entry.name);
-      else settled.set(index, result);
-      return result;
-    }),
+    customRules,
+    streamWindow: Math.max(0, ...customRules.map(({ regex }) => streamWindowOf(regex))),
   };
   const retryMs = previous ? Math.min(previous.retryMs * 2, MAX_RETRY_MS) : FIRST_RETRY_MS;
   const expiresAt = timedOut.length > 0 ? Date.now() + retryMs : Infinity;

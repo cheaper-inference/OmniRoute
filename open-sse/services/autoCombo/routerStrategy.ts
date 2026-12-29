@@ -13,8 +13,13 @@
  *   - DecisionStrategy: asks the combo's configured decider which model fits (decisionStrategy.ts)
  */
 
-import type { ProviderCandidate, ScoredProvider, ScoringWeights } from "./scoring.ts";
-import { scorePool } from "./scoring.ts";
+import type {
+  HeldCandidate,
+  ProviderCandidate,
+  ScoredProvider,
+  ScoringWeights,
+} from "./scoring.ts";
+import { findHeldScore, keepHeldOrBest, scorePool } from "./scoring.ts";
 import { getTaskFitness } from "./taskFitness.ts";
 import { clamp01 } from "../../utils/number.ts";
 import { rankBySpeed } from "./speedRanking.ts";
@@ -41,6 +46,8 @@ export interface RoutingContext {
   sla?: SlaRoutingPolicy;
   weights?: ScoringWeights;
   explorationRate?: number;
+  /** The candidate already serving this conversation (`score`); see `keepHeldOrBest`. */
+  heldCandidate?: HeldCandidate | null;
   manifestHint?: RoutingHint | null;
   /** Raw request `messages`, for request-aware strategies (`nadir`). Untouched by the others. */
   messages?: unknown;
@@ -154,8 +161,10 @@ class ScoreStrategyImpl implements RouterStrategy {
     if (ranked.length === 0) throw new Error("[ScoreStrategy] No candidates to score");
 
     const explorationRate = Math.min(1, Math.max(0, context.explorationRate ?? 0));
-    const isExploration = Math.random() < explorationRate && ranked.length > 1;
-    const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : ranked[0];
+    const held = findHeldScore(ranked, context.heldCandidate);
+    const isExploration = !held && Math.random() < explorationRate && ranked.length > 1;
+    const best = held ? keepHeldOrBest(ranked, held) : ranked[0];
+    const selected = isExploration ? ranked[Math.floor(Math.random() * ranked.length)] : best;
 
     return {
       provider: selected.provider,

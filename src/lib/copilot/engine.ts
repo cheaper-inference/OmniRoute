@@ -61,7 +61,7 @@ The request pipeline flows through:
 9. **Response translation** — provider format → client format
 10. **SSE stream or JSON response**
 
-The data layer uses **SQLite** via 45+ domain modules in \`src/lib/db/\`.
+The data layer uses **SQLite** through the domain modules in \`src/lib/db/\`.
 The streaming engine lives in \`open-sse/\` (handlers, executors, translator).`;
   }
 

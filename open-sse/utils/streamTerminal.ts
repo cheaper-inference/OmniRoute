@@ -1,5 +1,5 @@
 import { FORMATS } from "../translator/formats.ts";
-import { createTerminalJsonObserver } from "./streamTerminalJson.ts";
+import { createTerminalJsonObserver, type TerminalJsonResult } from "./streamTerminalJson.ts";
 import type { ResponsesStreamContext } from "./responsesSequence.ts";
 
 const DONE = "[DONE]";
@@ -12,6 +12,7 @@ const RESPONSES_TERMINAL_TYPES = new Set([
 type WatcherState = {
   format?: string | null;
   terminal: boolean;
+  endedOnError: boolean;
   observeResponses: boolean;
   context: ResponsesStreamContext;
   boundary: boolean;
@@ -35,6 +36,7 @@ function createState(format?: string | null): WatcherState {
   return {
     format,
     terminal: false,
+    endedOnError: false,
     observeResponses,
     context: {},
     boundary: true,
@@ -96,7 +98,7 @@ function absorbIdentity(context: ResponsesStreamContext, metadata: ResponsesStre
 function validEventTerminal(
   w: WatcherState,
   type: string,
-  finishedChoice: boolean
+  result: TerminalJsonResult
 ): boolean | undefined {
   // Claude: the translator has already delivered/classified a provider error.
   // A later EOF/socket failure must not duplicate it or invent truncation.
@@ -104,7 +106,10 @@ function validEventTerminal(
   // Responses: the transformer owns classification/accounting of this failure.
   // EOF/rejection after its delivery must not manufacture a second one.
   if (w.observeResponses) return RESPONSES_TERMINAL_TYPES.has(type);
-  if (w.format === FORMATS.OPENAI) return finishedChoice;
+  if (w.format === FORMATS.OPENAI) return result.finishedChoice;
+  // Antigravity: the Google error ends the turn and no [DONE] follows it. The rejection after
+  // it must not send the client a second error. Its last answer frame has no rule here.
+  if (w.format === FORMATS.ANTIGRAVITY && result.rootError) return true;
   return undefined;
 }
 
@@ -120,8 +125,9 @@ function finishEventData(w: WatcherState): void {
   }
   if (!w.doneInvalid && w.doneIndex === DONE.length) w.terminal = true;
   else if (result.valid) {
-    const verdict = validEventTerminal(w, type, result.finishedChoice);
+    const verdict = validEventTerminal(w, type, result);
     if (verdict !== undefined) w.terminal = verdict;
+    w.endedOnError = w.format === FORMATS.OPENAI && result.rootError;
   }
 }
 
@@ -228,6 +234,8 @@ export function createClientTerminalWatcher(format?: string | null) {
     // Already forwarded malformed data cannot be retracted. A synthetic error
     // needs its own boundary so a recovering downstream can dispatch it.
     atBoundary: () => state.boundary,
+    // Chat: the last event was an error, and no [DONE] followed it yet.
+    endedOnError: () => state.endedOnError && !state.terminal && state.boundary,
     responsesContext: (): ResponsesStreamContext => ({ ...state.context }),
   };
 }

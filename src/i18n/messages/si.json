@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} භූමිකාව(ය) යාවත්කාලීන වනු ඇත",
     "ompNoModels": "තෝරා ගැනීමට සක්‍රිය OmniRoute මාදිලි නැත. පළමුව සැපයුම්කරුවෙකු සම්බන්ධ කරන්න.",
     "ompNotInstalled": "ඔහ් My Pi වින්‍යාසය {path} හි හමු නොවීය.",
-    "ompSaveDescription": "~/ වෙත omniroute සපයන්නා ලියයි.omp/agent/models.yml සහ ~/ හි OmniRoute සතු modelRoles අගයන් පමණි.omp/agent/config.yml (වේලා මුද්‍රා තැබූ උපස්ථ තබා ඇත; විග්‍රහ කළ නොහැකි ගොනුවක් කිසිවිටෙක උඩින් ලියනු නොලැබේ). වෙනත් සපයන්නන් වෙත යොමු කරන භූමිකාවන් නොතකා හරිනු ලැබේ. ව්‍යාපෘතියක .omp/config.yml තවමත් එම ව්‍යාපෘතිය තුළ මේවා අභිබවා යයි.",
+    "ompSaveDescription": "omniroute සැපයුම්කරු ~/.omp/agent/models.yml වෙත ලියන අතර, ~/.omp/agent/config.yml හි OmniRoute සතු modelRoles අගයන් පමණක් ලියයි (වේලා මුද්‍රා තැබූ උපස්ථ තබා ගනී; විග්‍රහ කළ නොහැකි ගොනුවක් කිසිවිටෙක උඩින් ලියනු නොලැබේ). වෙනත් සැපයුම්කරුවන් වෙත යොමු කරන භූමිකා වෙනස් නොකර තබයි. ව්‍යාපෘතියක තමන්ගේම .omp/config.yml තවමත් එම ව්‍යාපෘතිය තුළ මේවා අභිබවා යයි.",
     "title": "CLI මෙවලම්",
     "classifierCompatTitle": "ස්වයංක්රීය අවසර වර්ගීකාරක ගැළපුම",
     "classifierCompatDescription": "ආදේශක මාර්ග පෙරනිමියෙන් ප්රතික්ෂේප වී අසාර්ථක නොවන ලෙස, කෘත්රිම ඉඩ දීමේ ප්රතිචාරයක් භාවිතයෙන් Claude Code හි <code>--permission-mode auto</code> ආරක්ෂක වර්ගීකාරකය මඟ හරින්න. පෙරනිමියෙන් අක්රියයි.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck බහු-නියෝජිත සම්බන්ධීකාරකය",
       "5dive": "5dive — ස්වයං-සත්කාරක කේතකරණ නියෝජිත සමූහයක්; එක් සත්යාපන පැතිකඩක් ඒ සියල්ල OmniRoute වෙත යොමු කරයි",
       "whycodes": "OpenAI-අනුකූල base URL සහිත WhyCodes ස්වාධීන CLI නියෝජිතයා",
-      "mistral-vibe": "Mistral Vibe CLI සහ vibe-acp කේතීකරණ නියෝජිත — අභිරුචි සපයන්නා ~/ හරහා.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI සහ vibe-acp කේතීකරණ නියෝජිත — ~/.vibe/config.toml හරහා අභිරුචි සපයන්නා",
       "zed": "Zed කේත සංස්කාරකය — OpenAI-අනුකූල සැපයුම්කරුවෙකු හරහා ගොඩනඟන ලද නියෝජිතයා"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ස්ථාපනය කරන්න",
-            "desc": "npm හරහා ස්ථාපනය කරන්න: npm ස්ථාපනය -g @opencode/cli@latest"
+            "desc": "npm හරහා ස්ථාපනය කරන්න: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API යතුර"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "Oh My Pi ස්ථාපනය කරන්න",
-            "desc": "curl හරහා ස්ථාපනය කරන්න: curl -fsSL https://omp.sh/install | sh (හෝ බනිස් හරහා: bun ස්ථාපනය -g @oh-my-pi/pi-coding-agent)"
+            "desc": "curl හරහා ස්ථාපනය කරන්න: curl -fsSL https://omp.sh/install | sh (හෝ බනිස් හරහා: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API යතුර"
           },
           "3": {
             "title": "OmniRoute වින්‍යාස කරන්න",
-            "desc": "ධාවනය කරන්න: omniroute setup-omp — omniroute සැපයුම්කරු ~/ වෙත ලියයි.omp/agent/models.yml සහ ආදර්ශ භූමිකාවන් ~/ බවට.omp/agent/config.yml."
+            "desc": "ධාවනය කරන්න: omniroute setup-omp — omniroute සැපයුම්කරු ~/.omp/agent/models.yml වෙතත්, ආකෘති භූමිකා ~/.omp/agent/config.yml වෙතත් ලියයි."
           },
           "4": {
             "title": "ආකෘතිය තෝරන්න"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ~/ වෙතින් අභිරුචි OpenAI-අනුකූල සපයන්නන් කියවයි.omp/agent/models.yml. OmniRoute ස්වයංක්‍රීය සොයාගැනීම් — මාදිලි සහිත සැපයුම්කරුවෙකු ලෙස එකතු කරයි omp's /model මෙනුවෙහි ස්වයංක්‍රීයව දිස්වේ.",
+          "0": "Oh My Pi අභිරුචි OpenAI-අනුකූල සැපයුම්කරුවන් ~/.omp/agent/models.yml වෙතින් කියවයි. OmniRoute ස්වයංක්‍රීය සොයාගැනීම සහිත සැපයුම්කරුවෙකු ලෙස තමන්වම එක් කරයි — ආකෘති omp හි /model මෙනුවෙහි ස්වයංක්‍රීයව දිස්වේ.",
           "1": "මානකරන මාර්ග: ~/.omp/agent/models.yml (සපයන්නන්) සහ ~/.omp/agent/config.yml (ආදර්ශ භූමිකාවන්).",
           "2": "omp's /model picker mirrors OmniRoute's /v1/models one-to-one (combos සහ image/free-tier නාමාවලි ඇතුළත්). එය `omp models find PATTERN` සමඟ පටු කරන්න හෝ `omniroute setup-omp --role ROLE=MODEL_ID` සමඟ භූමිකාවන් පින් කරන්න."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Crush ස්ථාපනය කරන්න",
-            "desc": "brew ස්ථාපනය charmbracelet/tap/crush, හෝ npm ස්ථාපනය -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, හෝ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API යතුර",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "සපයන්නා ලියන්න",
-            "desc": "omniroute setup-crush ධාවනය කරන්න. එය ~/ වෙත omniroute නම් openai-compat සැපයුම්කරුවෙකු එක් කරයි.config/crush/crush.json සහ ගොනුවේ ඉතිරි කොටස තබා ගනී. ඉන්පසු කුඩු කිරීම ආරම්භ කර OmniRoute ආකෘතියක් තෝරන්න."
+            "desc": "omniroute setup-crush ධාවනය කරන්න. එය ~/.config/crush/crush.json වෙත omniroute නම් openai-compat සැපයුම්කරුවෙකු එක් කර ගොනුවේ ඉතිරි කොටස තබා ගනී. ඉන්පසු crush ආරම්භ කර OmniRoute ආකෘතියක් තෝරන්න."
           }
         },
         "notes": {
@@ -7139,7 +7139,7 @@
     "mistralVibeTransportAcp": "ACP පටි (vibe-acp — නිර්දේශිත)",
     "mistralVibeTransportHttp": "සෘජු HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral හි නිල vibe-acp stdio පටි ධාවනය කරයි, එබැවින් ඉල්ලීම් ඔබගේ Vibe දායක අයවැයට සාපේක්ෂව ගණන් ගනී.",
-    "mistralVibeTransportHintHttp": "සෘජු /v1/chat/සම්පූර්ණ ඉල්ලීම් api.mistral.ai වෙත යවයි (Vibe ආරෝපණය සක්‍රීය කර නොමැති නම් api_budget වලට එරෙහි බිල්පත්).",
+    "mistralVibeTransportHintHttp": "සෘජු /v1/chat/completions ඉල්ලීම් api.mistral.ai වෙත යවයි (Vibe ආරෝපණය සක්‍රීය කර නොමැති නම් api_budget වලට එරෙහි බිල්පත්).",
     "mistralVibeAcpTextOnlyNotice": "රූප ආදානය සහ මෙවලම් ඇමතීම ක්‍රියා කරන්නේ Direct HTTP හරහා පමණි. ACP පටි පෙළට එක් පෙළ විමසුමක් ලැබේ, එබැවින් OmniRoute ඉල්ලීම් වලින් රූප සහ මෙවලම් ඉවත් කරයි, එය කළ බව ලොග් කරයි, සහ සම්බන්ධතාවයක් ACP භාවිතා කරන අතරතුර මෙම සැපයුම්කරු සඳහා ඇති හැකියාව ලැයිස්තුගත නොකරයි.",
     "mistralVibeRuntimeReady": "vibe-acp සූදානම් ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ද්විමය PATH හෝ පෙරනිමි ස්ථාපන මාර්ගවල අනාවරණය කර නොමැත. mistral-vibe ස්ථාපනය කරන්න, නැතහොත් වෙනත් ස්ථානයක් සඳහා සේවාදායකයේ VIBE_ACP_BIN සකසන්න.",
@@ -7829,7 +7829,7 @@
       "ant-ling": "Ant Ling API කොන්සෝලයෙහි (https://chat.ant-ling.com/open) ලියාපදිංචි වී API යතුරක් සාදා, එය මෙහි අලවන්න. OmniRoute කතාබස් ගමනාගමනය https://api.ant-ling.com/v1/chat/completions වෙත යොමු කරයි; සැපයුම්කරු OpenAI-අනුකූල වන අතර Anthropic-අනුකූල අතුරුමුහුණතක් ද සපයයි.",
       "api-airforce": "https://panel.api.airforce වෙතින් ඔබේ API යතුර ලබා ගන්න — OpenAI-අනුකූල අන්ත ලක්ෂ්යය https://api.airforce/v1 හි ඇත",
       "arcee-ai": "arcee.ai වෙතින් API යතුර ලබා ගන්න",
-      "ashna": "https://app.ashna.ai හි API යතුරක් සාදන්න (ගිණුම → API), ඉන්පසු එය මෙහි අලවන්න. OmniRoute routes chat traffic to https://api.ashna.ai/v1/api/chat/completions; ධාරකය මානවවාදී පණිවිඩ සහ OpenAI ප්‍රතිචාර ද කථා කරයි, සහ සජීවී /මාදිලි නාමාවලිය (~ 88 ids) උඩු ගංවතුරෙන් සොයා ගැනේ.",
+      "ashna": "https://app.ashna.ai හි API යතුරක් සාදන්න (ගිණුම → API), ඉන්පසු එය මෙහි අලවන්න. OmniRoute routes chat traffic to https://api.ashna.ai/v1/api/chat/completions; ධාරකය මානවවාදී පණිවිඩ සහ OpenAI ප්‍රතිචාර ද කථා කරයි, සහ සජීවී /models නාමාවලිය (~ 88 ids) උඩු ගංවතුරෙන් සොයා ගැනේ.",
       "gapgpt": "https://gapgpt.app හි API යතුරක් මිලදී ගන්න (පර්සියානු වෙළඳසැල් ඉදිරිපස; මිනිත්තු කිහිපයකින් යතුරු), ඉන්පසු එය මෙහි අලවන්න. OmniRoute මාර්ග චැට් ට්‍රැෆික් https://api.gapgpt.app/v1/chat/completions; වෙත ~ 129-id සජීවී නාමාවලිය උඩු ගංවතුරෙන් සොයා ගන්නා ලදී. සෘජු OpenAI/Anthropic ප්‍රවේශය අවහිර කර ඇති ඉරානයෙන් භාවිත කළ හැකි ඉරාන සත්කාරක රිලේ —.",
       "hooshyar": "ඉරාන-සත්කාරක OpenAI-අනුකූල ද්වාරය. යතුරු නිකුත් කරනු ලබන්නේ සේවා ක්‍රියාකරු විසිනි (ලිවන අවස්ථාවේ දී පොදු ස්වයං සේවා ලියාපදිංචියක් ලේඛනගත කර නොමැත) සහ නිකුත් කරන ලද ටෝකන කල් ඉකුත් වේ, එබැවින් ඇමතුම් 402 ආපසු ලබා දෙන විට අලුත් වේ. OmniRoute මාර්ග https://wqai.morvism.ir/v1/chat/completions; වෙත චැට් ට්‍රැෆික් 10-id සජීවී නාමාවලිය උඩුගත කිරීමෙන් සොයා ගැනේ.",
       "azure-ai": "Foundry, යෙදවුම් නාම මාදිලි ලෙස භාවිත කරමින් OpenAI v1 අතුරුමුහුණත භාවිත කරයි. OmniRoute මූල සම්පත් URL, v1 කතාබස් සහ /models අන්ත ලක්ෂ්ය වෙත ප්රමිතිකරණය කරයි.",
@@ -8019,7 +8019,7 @@
       "codex": "පවතින OAuth ප්රවාහය සමඟ OpenAI Codex සම්බන්ධ කරන්න.",
       "qwen": "පවතින OAuth ප්රවාහය සමඟ Qwen Code සම්බන්ධ කරන්න.",
       "github-models": "github.com/settings/tokens හි 'models: read' scope එක සහිත GitHub PAT එකක් සාදන්න",
-      "mistral-vibe": "බ්‍රවුසරය PKCE පුරනය වීම හරහා Mistral Vibe CLI සම්බන්ධ කරන්න, ඔබේ දේශීය ~/ ආයාත කරන්න.vibe/.env යතුර, නැතහොත් Vibe API යතුරක් අලවන්න.",
+      "mistral-vibe": "බ්‍රවුසර PKCE පුරනය හරහා Mistral Vibe CLI සම්බන්ධ කරන්න, ඔබේ දේශීය ~/.vibe/.env යතුර ආයාත කරන්න, නැතහොත් Vibe API යතුරක් අලවන්න.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} සපයන්නා provider-native model IDs පිළිගනී. /models වෙතින් ආයාත කරන්න හෝ මාර්ගගත කිරීම සඳහා අභිරුචි IDs එක් කරන්න.",
@@ -10441,7 +10441,7 @@
     "leanCatalog": "/v1/models හි කෙට්ටු නාමාවලිය",
     "leanCatalogDesc": "පිරිසිදු ලැයිස්තුවක් සඳහා එක් ස්විචයක්: ස්වයංක්‍රීයව සඟවයි/* , no-think/* සහ effort-suffix ids (-low/-medium/-high) සහ එක් එක් ආකෘතිය එහි කැනොනිකල් සපයන්නා උපසර්ගය යටතේ එක් වරක් ලැයිස්තුගත කරයි. ඔබේම සංයෝජන රැඳී සිටින්න. සැඟවුණු හැඳුනුම්පත් පැහැදිලිව යවන විට මාර්ගගතව පවතී.",
     "catalogProviderInName": "ආකෘති නාමයෙන් සපයන්නා පෙන්වන්න",
-    "catalogProviderInNameDesc": "/v1/model හි සෑම මාදිලි නාමයක්ම එය සපයන සැපයුම්කරු සමඟ අවසන් කරයි, උදාහරණයක් ලෙස \"Claude Haiku 5.5 · OpenRouter\". නම පමණක් පෙන්වන ගනුදෙනුකරුවන්ට උපකාර කරයි. හැඳුනුම්පත් සහ මාර්ගගත කිරීම නොවෙනස්ව පවතී.",
+    "catalogProviderInNameDesc": "/v1/models හි සෑම මාදිලි නාමයක්ම එය සපයන සැපයුම්කරු සමඟ අවසන් කරයි, උදාහරණයක් ලෙස \"Claude Haiku 5.5 · OpenRouter\". නම පමණක් පෙන්වන ගනුදෙනුකරුවන්ට උපකාර කරයි. හැඳුනුම්පත් සහ මාර්ගගත කිරීම නොවෙනස්ව පවතී.",
     "catalogScopeTitle": "Models API ලැයිස්තුගත කිරීම",
     "catalogScopeDesc": "මෙම යතුර සඳහා GET /v1/models මඟින් ප්රචාරය කරන දේ. ලැයිස්තුව සීමා කිරීමෙන් යතුරට ඇමතිය හැකි දේ කිසිවිටෙක වෙනස් නොවේ.",
     "catalogScopeAll": "දෙකම",
@@ -12740,7 +12740,7 @@
     "privacySection7Title": "7. ඔබේ අයිතිවාසිකම්",
     "privacySection7TextStart": "සියලු දත්ත දේශීයව ගබඩා කර ඇති බැවින්, ඔබට පූර්ණ පාලනය ඇත. ඔබට ඕනෑම වේලාවක ඔබේ දත්ත මකා දැමිය හැක්කේ",
     "privacySection7TextEnd": "නාමාවලිය ඉවත් කිරීමෙන් හෝ dashboard එකේ database backup සහ restore විශේෂාංග භාවිත කිරීමෙනි.",
-    "privacyRadarStarForget": "රේඩාර් ක්‍රියා විරහිත කිරීම හෝ <code>omniroute රේඩාර් තරුව --forget</code> ධාවනය කිරීම ඔබේ යන්ත්‍රයෙන් පරිශීලක නාමය, අවසර පත්‍රය සහ GitHub අවසරය මකා දමයි. GitHub මත ද අවසරය අවලංගු කිරීමට, යෙදුම් යටතේ ඔබගේ GitHub සැකසීම් තුළ එය ඉවත් කරන්න.",
+    "privacyRadarStarForget": "රේඩාර් ක්‍රියා විරහිත කිරීම හෝ <code>omniroute radar star --forget</code> ධාවනය කිරීම ඔබේ යන්ත්‍රයෙන් පරිශීලක නාමය, අවසර පත්‍රය සහ GitHub අවසරය මකා දමයි. GitHub මත ද අවසරය අවලංගු කිරීමට, යෙදුම් යටතේ ඔබගේ GitHub සැකසීම් තුළ එය ඉවත් කරන්න.",
     "termsSection1Title": "1. දළ විශ්ලේෂණය",
     "termsSection1Text": "OmniRoute යනු සම්පූර්ණයෙන්ම ඔබේ පරිගණකයේ ක්රියාත්මක වන දේශීය-ප්රමුඛ AI API proxy router එකකි. එය load balancing, failover සහ භාවිත ලුහුබැඳීම සමඟින් AI සැපයුම්කරුවන් කිහිපයකට ඉල්ලීම් යොමු කරයි.",
     "termsSection2Title": "2. පරිශීලක වගකීම්",
@@ -14509,7 +14509,7 @@
     "onboardingTabClaudeCode": "ක්ලෝඩ් කේතය",
     "onboardingTabShell": "ෂෙල්",
     "onboardingTabDesktop": "ක්ලෝඩ් ඩෙස්ක්ටොප්",
-    "onboardingSettingsHelp": "මෙම env බ්ලොක් එක ~/ වෙත එක් කරන්න.claude/settings.json, ඉන්පසු ක්ලෝඩ් කේතය නැවත ආරම්භ කරන්න.",
+    "onboardingSettingsHelp": "මෙම env බ්ලොක් එක ~/.claude/settings.json වෙත එක් කර, ඉන්පසු Claude Code නැවත ආරම්භ කරන්න.",
     "onboardingSettingsBlockLabel": "ක්ලෝඩ් කේත සැකසුම්",
     "onboardingShellHelp": "bash හෝ zsh සඳහා. ඔබ ක්ලෝඩ් කේතය ආරම්භ කිරීමට පෙර මෙම රේඛා ධාවනය කරන්න, නැතහොත් ඒවා ගොනුවක සුරකින්න සහ මූලාශ්‍රය සමඟ එය පූරණය කරන්න.",
     "onboardingProfilePublic": "මහජන ලිපිනය",
@@ -16624,7 +16624,7 @@
       "sourceOldUnknown": "අවසාන යාවත්කාලීන දිනය නොදනී. අවසන් අත්සන් කළ පිටපත පෙන්වමින්.",
       "sourceReleaseNewer": "මෙම අනුවාදයේ නාමාවලිය පසුගිය රේඩාර් යාවත්කාලීනයට වඩා අලුත් ය, එබැවින් එය ඒ වෙනුවට පෙන්වනු ලැබේ.",
       "refreshNow": "දැන් යාවත්කාලීන කරන්න",
-      "decideNote": "මාර්ගගත කිරීම, /v1/මාදිලි සහ ස්වයංක්‍රීයව මෙම අනුවාදය සමඟ නැව්ගත කළ නාමාවලිය පමණක් භාවිතා කරයි. රේඩාර් යාවත්කාලීන මෙම පිටුව පෙන්වන දේ වෙනස් කරයි, OmniRoute මාර්ග නොවේ.",
+      "decideNote": "මාර්ගගත කිරීම, /v1/models සහ ස්වයංක්‍රීයව මෙම අනුවාදය සමඟ නැව්ගත කළ නාමාවලිය පමණක් භාවිතා කරයි. රේඩාර් යාවත්කාලීන මෙම පිටුව පෙන්වන දේ වෙනස් කරයි, OmniRoute මාර්ග නොවේ.",
       "promosTitle": "සක්‍රීය ප්‍රවර්ධන (කාල සීමා සහිත)",
       "promosExtra": "+{tokens} මෙම මාසයේ ඒවා පවතින අතරතුර ({count, plural, one {# ප්රවර්ධනය} other {# උසස්වීම්}}). කාල සීමා සහිත සහ නිල සංඛ්‍යාවල කොටසක් නොවේ.",
       "promosOnBig": "සක්‍රීය ප්‍රවර්ධනයන්හි+{promo} · සක්‍රීය ප්‍රවර්ධන සමඟ {bigTotal}",

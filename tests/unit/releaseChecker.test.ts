@@ -1,14 +1,16 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
+import * as mod from "../../src/lib/versionManager/releaseChecker.ts";
+
 const originalFetch = globalThis.fetch;
 
-function mockFetchJson(data, status = 200) {
-  globalThis.fetch = async () => ({ ok: status === 200, status, json: async () => data });
+function mockFetchJson(data: unknown, status = 200) {
+  globalThis.fetch = async () => Response.json(data, { status });
 }
 
-function mockFetchText(text, status = 200) {
-  globalThis.fetch = async () => ({ ok: status === 200, status, text: async () => text });
+function mockFetchText(text: string, status = 200) {
+  globalThis.fetch = async () => new Response(text, { status });
 }
 
 afterEach(() => {
@@ -16,10 +18,7 @@ afterEach(() => {
 });
 
 describe("releaseChecker", () => {
-  let mod;
-
-  it("should load module", async () => {
-    mod = await import("../../src/lib/versionManager/releaseChecker.ts");
+  it("should load module", () => {
     assert.ok(mod.getLatestRelease);
     assert.ok(mod.getReleaseByVersion);
     assert.ok(mod.getAvailableVersions);
@@ -178,11 +177,7 @@ describe("releaseChecker", () => {
       let callCount = 0;
       globalThis.fetch = async () => {
         callCount++;
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ tag_name: "v6.9.7", published_at: "", body: "", assets: [] }),
-        };
+        return Response.json({ tag_name: "v6.9.7", published_at: "", body: "", assets: [] });
       };
       await mod.getLatestRelease();
       assert.equal(callCount, 1);

@@ -26,6 +26,7 @@ import {
   isInternalReasoningPlaceholder,
   requiresReasoningContentPresence,
 } from "../utils/reasoningPlaceholder.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   coerceToolSchemas,
   injectEmptyReasoningContentForToolCalls,
@@ -36,6 +37,7 @@ import {
 import { getRequestTranslator, getResponseTranslator } from "./registry.ts";
 import { bootstrapTranslatorRegistry } from "./bootstrap.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
+import { endClaudeTurnForChat } from "./response/claude-to-openai.ts";
 import { extractResponsesWebSearchEvidence } from "./response/openai-responses/pureHelpers.ts";
 import {
   hasThinkingConfig,
@@ -56,6 +58,7 @@ import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHist
 import {
   buildAssistantMessageCacheKey,
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
   requiresReasoningReplay,
@@ -844,6 +847,7 @@ export function translateRequest(
       preservePromptCacheBreakpoint: providerAcceptsPromptCacheBreakpoint(provider),
       // #4849 regression guard: keep client reasoning_content for replay providers.
       preserveReasoningContent: isReasoner,
+      keepReasoningOnlyTurns: isReasoner && acceptsReasoningOnlyTurns(normalizedProvider),
       // Per-provider/model preserveVideoUrl flag from compat overrides.
       // Falls back to true for moonshot/kimi when unset (legacy behavior).
       // gemini-web uploads video parts itself (open-sse/executors/gemini-web/attachments.ts).
@@ -1068,6 +1072,14 @@ export function translateRequest(
           continue;
         }
         if (requiresExplicitReasoningReplay) continue;
+        // Preservation-only models (Qwen4 preserve_thinking) accept real
+        // reasoning but do not require a synthetic thinking block on a miss.
+        if (
+          isPreserveOnlyReasoningReplayModel(normalizedModel) &&
+          !requiresReasoningContentPresence(normalizedProvider, normalizedModel)
+        ) {
+          continue;
+        }
         msg.content.splice(firstToolUseIdx, 0, {
           type: "thinking",
           thinking: NON_ANTHROPIC_THINKING_PLACEHOLDER,
@@ -1215,6 +1227,11 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
       results = [];
     }
     return results;
+  }
+
+  // Chat is the hub format: a cut Claude stream has no second step to end the turn for this client.
+  if (chunk === null && targetFormat === FORMATS.CLAUDE && sourceFormat === FORMATS.OPENAI) {
+    return endClaudeTurnForChat(state);
   }
 
   // Fallback: hub-and-spoke via OpenAI

@@ -45,7 +45,6 @@ export const USAGE_FETCHER_PROVIDERS = [
   "ollama-cloud",
   "minimax",
   "minimax-cn",
-  "crof",
   // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
   "mistral",
   // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
@@ -57,8 +56,11 @@ export const USAGE_FETCHER_PROVIDERS = [
   "nanogpt",
   // NaN.Builders per-model token counters (GET cloud-api.nan.builders/api/usage/quota)
   "nan",
+  // EVREN account-wide token windows (GET /v1/quota).
+  "evren",
   "apmix",
   "deepseek",
+  "cheaperinference",
   "moonshot",
   "kimi",
   "opencode-zen",
@@ -128,9 +130,6 @@ export const USAGE_FETCHER_PROVIDERS = [
   // InfCode (Token Infinity) seat credit balance
   // (GET {userCenter}/api/user_center/v1/dashboard/personal/quotas, bearer OAuth token)
   "inf-code",
-  // MegaBrain plan session + weekly limits (GET /api/profile/limits)
-  "megabrain",
-  "mb",
   // Devin CLI agentic quota (Codeium seat-management GetUserStatus, protobuf)
   "devin-cli",
   // ChatPlayground subscription and daily credits (GET /api/user)

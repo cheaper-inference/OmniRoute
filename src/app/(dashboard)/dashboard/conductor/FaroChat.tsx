@@ -33,6 +33,7 @@ type VoiceState = "idle" | "listening" | "thinking" | "speaking";
 
 const STT_KEY = "conductor.sttModel";
 const TTS_KEY = "conductor.ttsModel";
+const DEFAULT_STT_MODEL = "openai/gpt-transcribe";
 
 function safeGet(key: string, fallback: string): string {
   try {
@@ -59,7 +60,7 @@ export default function FaroChat() {
   const [busy, setBusy] = useState(false);
   const [voice, setVoice] = useState<VoiceState>("idle");
   const [speak, setSpeak] = useState(false);
-  const [sttModel, setSttModel] = useState("openai/whisper-1");
+  const [sttModel, setSttModel] = useState(DEFAULT_STT_MODEL);
   // No default: the person picks the voice model (#23852).
   const [ttsModel, setTtsModel] = useState("");
   const [err, setErr] = useState("");
@@ -69,7 +70,7 @@ export default function FaroChat() {
   useEffect(() => {
     void (async () => {
       await Promise.resolve();
-      setSttModel(safeGet(STT_KEY, "openai/whisper-1"));
+      setSttModel(safeGet(STT_KEY, DEFAULT_STT_MODEL));
       setTtsModel(safeGet(TTS_KEY, ""));
     })();
   }, []);

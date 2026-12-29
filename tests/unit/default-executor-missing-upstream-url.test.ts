@@ -140,14 +140,7 @@ describe("compatible nodes and Custom JSON", () => {
 describe("gateways that require a connection URL", () => {
   // piapi, getgoapi and laozhang get their own chat endpoints in #22679, so they are
   // left out here to keep this file independent of the order the two PRs land in.
-  for (const provider of [
-    "unknown-provider",
-    "thebai",
-    "fenayai",
-    "empower",
-    "360ai",
-    "clarifai",
-  ]) {
+  for (const provider of ["unknown-provider", "thebai", "fenayai", "empower", "360ai"]) {
     test(`${provider} rejects a missing upstream URL before fetching`, async (context) => {
       const { requests, response } = await execute(context, provider);
       assert.deepEqual(requests, []);

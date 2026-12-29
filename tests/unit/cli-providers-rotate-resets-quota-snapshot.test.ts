@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 /**
  * `omniroute providers rotate` swaps the API key and clears the connection's
@@ -54,7 +55,7 @@ test("rotating a key stops the old key's exhausted quota snapshot from pausing t
 
   // The server is offline: rotate writes the database directly.
   globalThis.fetch = (async () => {
-    throw new Error("offline");
+    throw connectionRefused();
   }) as typeof fetch;
   process.env.TEST_ROTATED_KEY = "sk-new-key";
   const log = console.log;
@@ -88,7 +89,7 @@ test("rotating a key stops the old key's exhausted quota snapshot from pausing t
 test("rotating a key keeps the quota history rows", async () => {
   const id = addConnection("History");
   globalThis.fetch = (async () => {
-    throw new Error("offline");
+    throw connectionRefused();
   }) as typeof fetch;
   process.env.TEST_ROTATED_KEY = "sk-new-key-2";
   const log = console.log;
@@ -144,7 +145,7 @@ test("a failed quota retirement after the key write is a warning, not a failed r
       "CREATE TRIGGER rotate_retire_fails BEFORE INSERT ON quota_snapshots BEGIN SELECT RAISE(ABORT, 'database is locked'); END"
     );
   globalThis.fetch = (async () => {
-    throw new Error("offline");
+    throw connectionRefused();
   }) as typeof fetch;
   process.env.TEST_ROTATED_KEY = "sk-new-key-4";
   const out: string[] = [];

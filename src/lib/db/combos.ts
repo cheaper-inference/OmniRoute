@@ -11,7 +11,12 @@ import { backupDbFile, backupDbFileAwaited } from "./backup";
 import { pruneDeletedComboConnectionRefs } from "./comboConnectionRefs";
 import { clearSessionModelHistoryForCombo } from "./contextHandoffs";
 import { getDbInstance } from "./core";
-import { invalidateCachedLKGP, invalidateDbCache, invalidateModelCatalogCache } from "./readCache";
+import {
+  invalidateCachedLKGP,
+  invalidateDbCache,
+  invalidateModelCatalogCache,
+} from "./cacheInvalidation";
+import { registerDbReadCacheLoaders } from "./cacheInvalidation";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
 import { routingConfigRepositories } from "./repositories/routingConfigRepositories";
 
@@ -29,6 +34,10 @@ export function getCombosCount(): number {
 export function getComboById(id: string): Promise<ComboRecord | null> {
   return repository.findById(id);
 }
+
+registerDbReadCacheLoaders({
+  getComboByName: (name) => getComboByName(name),
+});
 
 export function getComboByName(name: string): Promise<ComboRecord | null> {
   return repository.findByName(name);

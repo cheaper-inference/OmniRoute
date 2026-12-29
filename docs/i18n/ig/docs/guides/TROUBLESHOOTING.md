@@ -75,6 +75,8 @@ Iji bulie oke, chekwaa uru dị elu na `/dashboard/settings/advanced`, ma ọ b�
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Ịdọ aka ná ntị npm install (ERESOLVE / peer / deprecated)
 
 Mgbe ị na-agba `npm install -g omniroute`, ị nwere ike ịhụ ọtụtụ ịdọ aka ná ntị dịka `npm warn ERESOLVE`, ọkwa gbasara peer-dependency, na ozi `deprecated`. **A na-atụ anya ha, ha adịghịkwa emerụ ihe ọ bụla.** Nrụnye gị gara nke ọma ma ọ bụrụ na ị hụ `added <N> packages` na mmepụta ahụ.
@@ -141,6 +143,8 @@ npm run setup:dev
 Ndenye ọpụpụ na-egbochi nko nke okirikiri ndụ na ndabara. `setup:dev` na-akwado ngwaọrụ dev enyochala, na-akwado ndabere nwa amaala, mekọrịta `.env` na `.env.example`, ma tinye nko Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web na Playwright Chromium
 

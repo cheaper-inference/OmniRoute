@@ -32,11 +32,38 @@ import {
 
 const gw = await import(pathToFileURL(join(CORE, "gateway.mjs")).href);
 const stateMod = await import(pathToFileURL(join(CORE, "gateway", "state.mjs")).href);
+const { classifyPidIdentity } = await import(
+  pathToFileURL(join(CORE, "..", "..", "utils", "pid.mjs")).href
+);
 
 const allPids = createPidTracker();
 const usedPorts = new Set<number>();
 
 type Handle = { baseUrl: string; owned: boolean; release: () => Promise<void> };
+
+/** Remembers what the launcher learned about each pid, to explain a start that fails. */
+function createWitness(dir: string) {
+  const seen = new Map<number, string>();
+  return {
+    // The real check, with a note of the command line it read.
+    classify(pid: number) {
+      let commandLine: string | undefined;
+      const identity = classifyPidIdentity(pid, {
+        readFileSync: (file: string) => (commandLine = readFileSync(file, "utf8")),
+      });
+      const shown = JSON.stringify(commandLine?.replace(/\0+/g, " ").trimEnd());
+      seen.set(pid, `${identity}, from the command line ${shown}`);
+      return identity;
+    },
+    report() {
+      const pids = [...seen].map(
+        ([pid, identity]) => `pid ${pid}: ${identity}, alive now: ${pidAlive(pid)}`
+      );
+      const checked = pids.join("; ") || "no pid was checked";
+      return `gateway.json: ${JSON.stringify(gatewayJson(dir))}; ${checked}`;
+    },
+  };
+}
 
 async function setup(t: TestContext) {
   const dir = makeTempDir("launch-gw-");
@@ -45,6 +72,7 @@ async function setup(t: TestContext) {
   const tracker = createPidTracker();
   const handles: Handle[] = [];
   const extraKill: Array<() => void> = [];
+  const witness = createWitness(dir);
   t.after(async () => {
     for (const h of handles) await h.release().catch(() => {});
     snapshotPids(dir, tracker);
@@ -60,13 +88,18 @@ async function setup(t: TestContext) {
       flags?: Record<string, unknown>;
       overrides?: Record<string, unknown>;
     };
-    const handle: Handle = await gw.acquireGateway({
-      target: { kind: "local" },
-      flags: { port, startTimeoutMs: 15_000, ...flags },
-      stateDir: dir,
-      overrides: acquireOverrides(overrides),
-      ...rest,
-    });
+    const handle: Handle = await gw
+      .acquireGateway({
+        target: { kind: "local" },
+        flags: { port, startTimeoutMs: 15_000, ...flags },
+        stateDir: dir,
+        overrides: acquireOverrides({ classifyPidIdentity: witness.classify, ...overrides }),
+        ...rest,
+      })
+      .catch((error: { code?: string }) => {
+        if (error.code === "GatewayStartTimeout") t.diagnostic(witness.report());
+        throw error;
+      });
     handles.push(handle);
     snapshotPids(dir, tracker);
     return handle;

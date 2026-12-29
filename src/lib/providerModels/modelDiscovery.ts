@@ -13,6 +13,11 @@ import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModel
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
+import { usesCatalogPricing } from "@/lib/db/models/syncedCatalogPricing";
+import {
+  readStoredCatalogPricing,
+  readUsdPerTokenPricing,
+} from "@/shared/utils/catalogModelPricing";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
@@ -223,12 +228,6 @@ function vendorRouteSharedEfforts(record: JsonRecord): string[] | undefined {
 // `CANONICAL_EFFORT_VALUES`, and any unrecognized provider-native tier (e.g.
 // Codex's own "ultra"), pass through unchanged — only known synonyms are mapped.
 const EFFORT_SYNONYMS: Record<string, string> = { extra: "xhigh" };
-
-// CrofAI's live `/v1/models` exposes a boolean reasoning capability rather than
-// the supported tiers. Keep this provider-specific fallback explicit so the same
-// boolean is never interpreted for other discovery sources.
-// Live request testing confirms Crof accepts `max` as a distinct top tier.
-const CROF_REASONING_EFFORTS = ["none", "low", "medium", "high", "max"] as const;
 
 // Command Code's provider API accepts the documented low/medium/high/xhigh/max
 // reasoning_effort values for its reasoning-capable model catalog, but its
@@ -630,7 +629,6 @@ export function normalizeDiscoveredModels(
     // archived their own model, not that the vendor retired it.
     if (isDeprecatedModelCard(record)) continue;
 
-    const isCrofReasoningModel = providerId === "crof" && record.reasoning_effort === true;
     const isCommandCodeModel = providerId === "command-code";
     const supportedThinkingEfforts = (() => {
       // The flat import field and every recognized upstream tier array remain
@@ -642,7 +640,6 @@ export function normalizeDiscoveredModels(
       }
       const detected = detectSupportedThinkingEfforts(record);
       if (detected || hasDeclaredEffortList(record)) return detected;
-      if (isCrofReasoningModel) return [...CROF_REASONING_EFFORTS];
       return isCommandCodeModel ? [...COMMAND_CODE_REASONING_EFFORTS] : undefined;
     })();
     // Vendor-declared default effort (OpenRouter `reasoning.default_effort`, or the
@@ -806,6 +803,9 @@ export function normalizeDiscoveredModels(
         typeof record.tier === "string" &&
         record.tier.trim().toLowerCase() === "paid");
     const isFree = !explicitlyPaid && hasPayloadFreeEvidence({ ...record, id });
+    const catalogPricing = usesCatalogPricing(providerId)
+      ? (readUsdPerTokenPricing(record.pricing) ?? readStoredCatalogPricing(record.catalogPricing))
+      : undefined;
 
     deduped.set(id, {
       id,
@@ -851,7 +851,7 @@ export function normalizeDiscoveredModels(
       ...(typeof record.description === "string" ? { description: record.description } : {}),
       ...(typeof record.supportsThinking === "boolean"
         ? { supportsThinking: record.supportsThinking }
-        : isCrofReasoningModel || isCommandCodeModel
+        : isCommandCodeModel
           ? { supportsThinking: true }
           : {}),
       ...(record.alwaysThinking === true ? { alwaysThinking: true } : {}),
@@ -865,6 +865,7 @@ export function normalizeDiscoveredModels(
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
       ...(explicitlyPaid ? { isFree: false } : isFree ? { isFree: true } : {}),
+      ...(catalogPricing ? { catalogPricing } : {}),
       ...(supportsVision !== undefined ? { supportsVision } : {}),
       ...(typeof modality.dimensions === "number" && modality.dimensions > 0
         ? { dimensions: modality.dimensions }

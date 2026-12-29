@@ -1,0 +1,1 @@
+- **docs(api):** corrects methods, paths and authentication in the API reference and `openapi.yaml`. Nine lines listed a method or a path the server does not have, the Agent Skills section described custom skills that do not exist, and the docs said the Agent Skills GET routes need no authentication. ([#24605](https://github.com/cheaper-inference/OmniRoute/pull/24605))
