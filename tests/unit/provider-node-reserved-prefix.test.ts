@@ -314,14 +314,29 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // megabrain is retired at its operator's request: its id "megabrain" and alias "mb"
   // leave the REGISTRY walk (607 → 605) and join RUNTIME_RETIRED_PROVIDER_IDS as
   // tombstones (605 → 607), so the count stays and a stale pin still fails closed.
-  // NexRoute registers id == alias "nexroute" (+1: 608 → 609).
   // renderhour is retired at its operator's request. It served media only, so it was never in
   // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
   // Moondream registers id == alias (608 → 609).
-  // NexRoute registers id == alias "nexroute" (+1: 609 → 610).
-  assert.equal(RESERVED_PREFIX_COUNT, 610);
-  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nexroute"), true);
+  // Clarifai, Lambda AI, Galadriel, CrofAI, PlayHT and the duplicate gitlawb-gmi entry are
+  // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
+  // "clarifai" and "playht" were not reserved before (609 → 611).
+  // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (611 → 616).
+  // Coze China registers id == alias (616 → 617).
+  // NexRoute registers id == alias (617 → 618).
+  assert.equal(RESERVED_PREFIX_COUNT, 618);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
+  for (const id of [
+    "clarifai",
+    "lambda-ai",
+    "lambda",
+    "galadriel",
+    "crof",
+    "playht",
+    "gitlawb-gmi",
+    "glb-gmi",
+  ]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
