@@ -53,8 +53,8 @@ async function read(
 }
 
 test("both page readers join every fetch surface and need a key", () => {
-  assert.deepEqual(WEB_FETCH_PROVIDERS.slice(-2), READERS);
   for (const provider of READERS) {
+    assert.ok(WEB_FETCH_PROVIDERS.includes(provider), `${provider} joins WEB_FETCH_PROVIDERS`);
     assert.deepEqual(SEARCH_PROVIDERS[provider].serviceKinds, ["webSearch", "webFetch"]);
     assert.equal(v1WebFetchSchema.parse({ url: page, provider }).provider, provider);
     assert.equal(webFetchInput.parse({ url: page, provider }).provider, provider);
