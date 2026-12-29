@@ -15,7 +15,10 @@ import { getProviderModel } from "../config/providerModels.ts";
 import { claudeThinkingFromOpenAIRequest } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { isGithubTemperatureUnsupportedModel } from "../translator/paramSupport.ts";
 import { buildGeminiThinkingConfig } from "../translator/helpers/geminiHelper.ts";
-import { disableManualThinkingWithoutFinalBlock } from "../translator/helpers/claudeHelper.ts";
+import {
+  disableManualThinkingWithoutFinalBlock,
+  dropClearThinkingEdits,
+} from "../translator/helpers/claudeHelper.ts";
 import { normalizeThinkingConfig } from "./provider.ts";
 import { stripGpt5SamplingWhenReasoning } from "./gpt5SamplingGuard.ts";
 
@@ -289,6 +292,24 @@ function applyThinkingMode(
   }
 }
 
+/**
+ * A saved output limit covers the thinking and the answer. The thinking budget was sized for the
+ * larger translated limit, so it shrinks until half of the saved limit is left for the answer.
+ * Anthropic refuses a budget below 1024: when half of the limit is less than that, the request
+ * goes out without thinking.
+ */
+function fitThinkingToSavedLimit(wire: Body, maxTokens: number): void {
+  const thinking = asRecord(wire.thinking);
+  const budget = Math.floor(maxTokens / 2);
+  if (!(Number(thinking.budget_tokens) > budget)) return;
+  if (budget >= 1024) {
+    wire.thinking = { ...thinking, budget_tokens: budget };
+    return;
+  }
+  delete wire.thinking;
+  dropClearThinkingEdits(wire as Parameters<typeof dropClearThinkingEdits>[0]);
+}
+
 function setWireDefault(
   wire: Body,
   key: string,
@@ -298,8 +319,8 @@ function setWireDefault(
 ): void {
   if (parameter === "maxTokens" && typeof value === "number") {
     const maxTokens = Math.min(value, outputLimit);
-    const manualBudget = Number(asRecord(wire.thinking).budget_tokens);
-    if (!(manualBudget >= maxTokens)) wire[key] = maxTokens;
+    wire[key] = maxTokens;
+    fitThinkingToSavedLimit(wire, maxTokens);
   } else if (wire[key] === undefined) {
     wire[key] = Array.isArray(value) ? [...value] : value;
   }

@@ -11,6 +11,8 @@ const { getModelCompatOverrides } = await import("../../src/lib/db/models.ts");
 const { indexModelRequestDefaults } = await import("../../open-sse/config/modelRequestDefaults.ts");
 const { GET, PUT } = await import("../../src/app/api/provider-models/route.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
+const { openaiToClaudeRequest } =
+  await import("../../open-sse/translator/request/openai-to-claude.ts");
 
 test.after(cleanup);
 
@@ -193,6 +195,64 @@ test("OpenAI Responses defaults use native reasoning and preserve client effort 
   });
   assert.equal(sampled.temperature, 0.3);
   assert.deepEqual(sampled.reasoning, { summary: "auto" });
+});
+
+async function claudeUpstream(modelToCall: string, rawBody: Record<string, unknown>) {
+  const provider = "anthropic";
+  const client = { messages: [{ role: "user", content: "hi" }], ...rawBody };
+  const body = await prepareUpstreamBody({
+    provider,
+    modelToCall,
+    targetFormat: "claude",
+    credentials: null,
+    rawBody: client,
+    translatedBody: openaiToClaudeRequest(modelToCall, client, false, { _provider: provider }),
+    modelRequestDefaultsById: indexModelRequestDefaults(getModelCompatOverrides(provider)),
+  });
+  return { max: body.max_tokens, thinking: body.thinking } as {
+    max: number;
+    thinking?: { type: string; budget_tokens: number };
+  };
+}
+
+const MANUAL_BUDGET_MODELS = [
+  "claude-haiku-4-5-20251001",
+  "claude-sonnet-4-6",
+  "claude-opus-4-6",
+] as const;
+
+for (const model of MANUAL_BUDGET_MODELS) {
+  test(`${model}: a saved output limit holds and keeps half of it for the answer`, async () => {
+    for (const limit of [2048, 8192, 12000, 33000, 64000]) {
+      assert.equal((await save("anthropic", model, { maxTokens: limit })).status, 200);
+      for (const effort of ["low", "medium", "high"]) {
+        const { max, thinking } = await claudeUpstream(model, { reasoning_effort: effort });
+        const budget = Number(thinking?.budget_tokens);
+        const label = `limit ${limit}, ${effort}: max_tokens ${max}, thinking ${budget}`;
+        assert.equal(max, limit, label);
+        assert.ok(budget >= 1024, label);
+        assert.ok(max - budget >= limit / 2, label);
+      }
+    }
+  });
+}
+
+test("a saved output limit too small for thinking turns it off for that request", async () => {
+  const model = MANUAL_BUDGET_MODELS[0];
+  assert.equal((await save("anthropic", model, { maxTokens: 2000 })).status, 200);
+  assert.deepEqual(await claudeUpstream(model, { reasoning_effort: "medium" }), {
+    max: 2000,
+    thinking: undefined,
+  });
+});
+
+test("a saved output limit does not touch a request that sends its own limit", async () => {
+  const model = MANUAL_BUDGET_MODELS[0];
+  const request = { reasoning_effort: "high", max_tokens: 6000 };
+  assert.equal((await save("anthropic", model, null)).status, 200);
+  const withoutDefault = await claudeUpstream(model, request);
+  assert.equal((await save("anthropic", model, { maxTokens: 8192 })).status, 200);
+  assert.deepEqual(await claudeUpstream(model, request), withoutDefault);
 });
 
 test("the normal chat path sends the stored profile in the serialized upstream request", async (t) => {
