@@ -18,6 +18,7 @@ const PROVIDER_SERVER_VALIDATORS = new Set([
   "kie",
   "longcat",
   "martllm",
+  "moondream",
   "voight",
 ]);
 

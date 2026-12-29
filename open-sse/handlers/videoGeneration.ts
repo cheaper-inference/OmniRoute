@@ -14,7 +14,6 @@ import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
 import { handleLeonardoVideoGeneration } from "./videoGeneration/leonardoHandler.ts";
-import { handleRenderhourVideoGeneration } from "./videoGeneration/renderhourHandler.ts";
 import { handleDashscopeVideoGeneration } from "./videoGeneration/dashscopeHandler.ts";
 import { handleMinimaxVideoGeneration } from "./videoGeneration/minimaxHandler.ts";
 import { handleNovitaVideoGeneration } from "./videoGeneration/novitaHandler.ts";
@@ -23,7 +22,10 @@ import { handleSegmindVideoGeneration } from "./videoGeneration/providers/segmin
 import { handleUcVideoGeneration } from "./videoGeneration/providers/ucVideo.ts";
 import { handleAdobeFireflyVideoGeneration } from "./videoGeneration/adobeFireflyHandler.ts";
 import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
+import { handleVarosityVideoGeneration } from "./videoGeneration/varosityHandler.ts";
+import { handleViduVideoGeneration } from "./videoGeneration/viduHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
+import { handleCheaperInferenceVideoGeneration } from "./videoGeneration/cheaperinferenceVideo.ts";
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
@@ -391,19 +393,6 @@ async function handleVideoGeneration({
     });
   }
 
-  if (providerConfig.format === "renderhour-video") {
-    return handleRenderhourVideoGeneration({
-      model,
-      provider,
-      providerConfig,
-      body,
-      credentials,
-      log,
-      signal,
-      recordCall: recordVideoJobCall,
-    });
-  }
-
   if (providerConfig.format === "runwayml") {
     return handleRunwayVideoGeneration({
       model,
@@ -536,6 +525,43 @@ async function handleVideoGeneration({
       credentials,
       log,
       signal,
+    });
+  }
+  if (providerConfig.format === "vidu-video") {
+    return handleViduVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      recordCall: recordVideoJobCall,
+    });
+  }
+  if (providerConfig.format === "varosity-video") {
+    return handleVarosityVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      recordCall: recordVideoJobCall,
+    });
+  }
+  if (providerConfig.format === "cheaperinference-video") {
+    return handleCheaperInferenceVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      saveCallLog,
+      saveRequestUsage,
     });
   }
   if (resolvedProvider) {

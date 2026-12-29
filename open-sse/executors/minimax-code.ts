@@ -345,12 +345,13 @@ export class MinimaxCodeExecutor extends BaseExecutor {
     );
   }
 
-  /** One-shot call against the managed gateway: native tool calling, no agent. */
+  /** Both response modes use the same gateway request and size limit. */
   private async executeGateway(
     input: ExecuteInput,
     model: string,
     body: JsonRecord
   ): Promise<ExecutorExecuteResult> {
+    const stream = Boolean(input.stream);
     const payload = buildGatewayPayload(body, model);
     if (isGatewayPayloadOversized(payload)) {
       const tokens = estimateGatewayInputTokens(payload);
@@ -362,7 +363,8 @@ export class MinimaxCodeExecutor extends BaseExecutor {
       // down for every other session (incident 2026-10-21).
       return errorResponse(413, message);
     }
-    const response = await this.callManagedGateway(payload, false, input.signal, input.log);
+    const response = await this.callManagedGateway(payload, stream, input.signal, input.log);
+    if (stream) return this.gatewayStreamResponse(input, model, response);
     const doc = asRecord(await response.json());
     // A 200 answer can carry the refusal of the gateway in its body. Parsing
     // it as a normal answer hands the client an empty completion and loses
@@ -378,22 +380,8 @@ export class MinimaxCodeExecutor extends BaseExecutor {
     return Response.json(gatewayResultToCompletion(model, result));
   }
 
-  /** Streaming call against the managed gateway: Anthropic SSE in, OpenAI SSE out. */
-  private async executeGatewayStream(
-    input: ExecuteInput,
-    model: string,
-    body: JsonRecord
-  ): Promise<ExecutorExecuteResult> {
-    const payload = buildGatewayPayload(body, model);
-    if (isGatewayPayloadOversized(payload)) {
-      const tokens = estimateGatewayInputTokens(payload);
-      const message = this.oversizedGatewayMessage(tokens);
-      input.log?.warn?.("MINIMAX_CODE", message);
-      // The failure happens before the stream is opened, so the request
-      // answers with a real status — the same as the non-streaming path.
-      return errorResponse(413, message);
-    }
-    const response = await this.callManagedGateway(payload, true, input.signal, input.log);
+  /** Convert the managed gateway's Anthropic SSE into OpenAI SSE. */
+  private gatewayStreamResponse(input: ExecuteInput, model: string, response: Response): Response {
     const upstream = response.body;
     const encoder = new TextEncoder();
     const messageId = `chatcmpl-minimax-code-${Date.now()}`;
@@ -444,9 +432,7 @@ export class MinimaxCodeExecutor extends BaseExecutor {
     );
 
     try {
-      return input.stream
-        ? await this.executeGatewayStream(input, resolution.model, body)
-        : await this.executeGateway(input, resolution.model, body);
+      return await this.executeGateway(input, resolution.model, body);
     } catch (error) {
       return this.gatewayFailureResponse(input, error);
     }

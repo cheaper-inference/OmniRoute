@@ -103,6 +103,36 @@ test("omniroute test resolves a connection and calls its server-owned test route
   });
 });
 
+for (const [title, selector, expected] of [
+  ["reaches a connection that is off, by name", "new", "conn-off"],
+  ["prefers a connection that is on when the provider matches both", "openai", "conn-on"],
+] as const) {
+  test(`omniroute test ${title}`, async () => {
+    await withCliEnv(async () => {
+      const tested: string[] = [];
+      globalThis.fetch = (async (input, init) => {
+        const { pathname } = new URL(String(input));
+        if (pathname === "/api/health") return jsonResponse({ status: "ok" });
+        if (pathname === "/api/providers") {
+          return jsonResponse({
+            connections: [
+              { id: "conn-off", provider: "openai", name: "new", isActive: false },
+              { id: "conn-on", provider: "openai", name: "old", isActive: true },
+            ],
+          });
+        }
+        assert.equal(init?.method, "POST");
+        tested.push(pathname);
+        return jsonResponse({ valid: true, error: null });
+      }) as typeof fetch;
+
+      const { runTestProviderCommand } = await import("../../bin/cli/commands/test-provider.mjs");
+      assert.equal(await runTestProviderCommand(selector, undefined, { json: true }), 0);
+      assert.deepEqual(tested, [`/api/providers/${expected}/test`]);
+    });
+  });
+}
+
 test("omniroute test --all-providers consumes the current connections response shape", async () => {
   await withCliEnv(async () => {
     const requests: Array<{ path: string; method: string }> = [];
