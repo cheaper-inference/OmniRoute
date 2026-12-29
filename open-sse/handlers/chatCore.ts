@@ -1542,6 +1542,7 @@ async function handleChatCoreInner({
     upstreamOnly: upstreamOnlyBody,
   };
   const providerRequestCapture = createPreparedRequestLogger(reqLogger, pendingScope);
+  providerRequestCapture.diagnosticsOptOut = noLogEnabled;
   drainUnpersistedHttpAttempts = drainUpstreamHttpAttempts.bind(null, {
     httpAttempts: providerRequestCapture.httpAttempts,
     correlationId,
@@ -2885,7 +2886,13 @@ async function handleChatCoreInner({
     targetModel: effectiveModel,
     settings: { alwaysPreserveClientCache: cacheControlMode },
     connectionCacheOverride,
-    clientSentCacheControl: clientSentHonoredCacheControl(provider, body),
+    clientSentCacheControl: clientSentHonoredCacheControl(
+      provider,
+      body,
+      targetFormat,
+      connectionCacheOverride,
+      effectiveModel
+    ),
   });
 
   if (preserveCacheControl) {

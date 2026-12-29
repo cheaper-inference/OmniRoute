@@ -310,6 +310,7 @@ async function runSocialFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${backendKey}/social-exchange`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: { deviceCode, provider: social },
     });
     if (!pollRes.ok) {
@@ -404,6 +405,7 @@ async function runCallbackFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${backendKey}/poll-callback`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: {},
     });
     if (!pollRes.ok) {
@@ -500,6 +502,7 @@ async function runDeviceFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${providerKey}/poll`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: { deviceCode, ...(codeVerifier ? { codeVerifier } : {}) },
     });
     if (!pollRes.ok) continue;

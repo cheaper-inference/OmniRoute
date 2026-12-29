@@ -21,6 +21,7 @@ import {
   raceClientAbort,
   throwIfClientAborted,
 } from "../../utils/clientAbort.ts";
+import { markQuotaShareRefusal } from "../../services/combo/quotaShareRefusal.ts";
 
 type LoggerLike =
   { info?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void } | null | undefined;
@@ -104,12 +105,14 @@ async function enforceRequestQuotaShare({
         // per-key signal the 429 account-fallback machinery keys on: a key
         // hitting its own cap must never cool down the shared connection,
         // poison the quota cache or trip the provider breaker.
-        return createErrorResult(
+        const refusal = createErrorResult(
           429,
           decision.reason,
           decision.retryAfterSeconds ? decision.retryAfterSeconds * 1000 : undefined,
           "quota_share_blocked"
         );
+        markQuotaShareRefusal(refusal.response, decision.scope ?? "connection");
+        return refusal;
       }
 
       if (decision.kind === "allow" && decision.deprioritize) {

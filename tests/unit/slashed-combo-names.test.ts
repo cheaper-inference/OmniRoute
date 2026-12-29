@@ -230,7 +230,11 @@ function upstreamResponse(url: string): Response {
     const outputs = { 1: { gifs: [{ filename: "o.webp", subfolder: "", type: "output" }] } };
     return Response.json({ p1: { outputs } });
   }
-  if (url.includes("elevenlabs.io") || url.endsWith("/audio/speech") || url.includes("/view?")) {
+  if (
+    new URL(url).hostname === "api.elevenlabs.io" ||
+    url.endsWith("/audio/speech") ||
+    url.includes("/view?")
+  ) {
     return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/mpeg" } });
   }
   if (url.endsWith("/ocr")) {

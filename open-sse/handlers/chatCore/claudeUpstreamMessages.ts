@@ -31,6 +31,29 @@ function withCacheControl(
   return replacement;
 }
 
+function appendSystemTextBlocks(
+  blocks: ClaudeContentBlock[],
+  preceding: ClaudeMessage[],
+  extraBlocks: ClaudeContentBlock[]
+) {
+  for (const block of blocks) {
+    if (block?.type === "text" && typeof block.text === "string" && block.text.length > 0) {
+      // Blocks are pushed by reference here (the sibling implementation spreads them), so
+      // only a block whose marker actually moves is copied.
+      if (
+        block.cache_control != null &&
+        relocateHoistedCacheBoundary(block.cache_control, preceding) !== "kept"
+      ) {
+        const withoutMarker: ClaudeContentBlock = { ...block };
+        delete withoutMarker.cache_control;
+        extraBlocks.push(withoutMarker);
+      } else {
+        extraBlocks.push(block);
+      }
+    }
+  }
+}
+
 export function extractSystemMessagesToBody(payload: Record<string, unknown>) {
   if (!Array.isArray(payload.messages)) return;
   const messages = payload.messages as ClaudeMessage[];
@@ -52,22 +75,7 @@ export function extractSystemMessagesToBody(payload: Record<string, unknown>) {
     if (typeof sm.content === "string" && sm.content.length > 0) {
       extraBlocks.push({ type: "text", text: sm.content });
     } else if (Array.isArray(sm.content)) {
-      for (const block of sm.content as ClaudeContentBlock[]) {
-        if (block?.type === "text" && typeof block.text === "string" && block.text.length > 0) {
-          // Blocks are pushed by reference here (the sibling implementation spreads them), so
-          // only a block whose marker actually moves is copied.
-          if (
-            block.cache_control != null &&
-            relocateHoistedCacheBoundary(block.cache_control, preceding) !== "kept"
-          ) {
-            const withoutMarker: ClaudeContentBlock = { ...block };
-            delete withoutMarker.cache_control;
-            extraBlocks.push(withoutMarker);
-          } else {
-            extraBlocks.push(block);
-          }
-        }
-      }
+      appendSystemTextBlocks(sm.content, preceding, extraBlocks);
     }
   }
   if (extraBlocks.length > 0) {
@@ -89,6 +97,47 @@ function isFirstPartyAnthropic(provider: string | null | undefined): boolean {
 
 function isNonEmptyTextOrOther(block: ClaudeContentBlock): boolean {
   return block.type !== "text" || (typeof block.text === "string" && block.text.length > 0);
+}
+
+function shouldInlineFile(block: ClaudeContentBlock): boolean {
+  const fileData = (block.file_url ?? block.file ?? block.document) as
+    Record<string, unknown> | undefined;
+  return (block.type === "file" || block.type === "document") && !fileData?.url && !fileData?.data;
+}
+
+function inlineFileContent(block: ClaudeContentBlock): ClaudeContentBlock[] {
+  if (shouldInlineFile(block)) {
+    const fileContent =
+      (block.file as ClaudeContentBlock)?.content ??
+      (block.file as ClaudeContentBlock)?.text ??
+      block.content ??
+      block.text;
+    const fileName = (block.file as Record<string, unknown>)?.name ?? block.name ?? "attachment";
+    if (typeof fileContent === "string" && fileContent.length > 0) {
+      return [withCacheControl({ type: "text", text: `[${fileName}]\n${fileContent}` }, block)];
+    }
+  }
+  return [block];
+}
+
+function collapseToolResult(block: ClaudeContentBlock): ClaudeContentBlock[] {
+  const toolId = block.tool_use_id ?? block.id ?? "unknown";
+  const resultContent = block.content ?? block.text ?? block.output ?? "";
+  const resultText =
+    typeof resultContent === "string"
+      ? resultContent
+      : Array.isArray(resultContent)
+        ? resultContent
+            .filter((c: Record<string, unknown>) => c.type === "text")
+            .map((c: Record<string, unknown>) => c.text)
+            .join("\n")
+        : JSON.stringify(resultContent);
+  if (resultText.length > 0) {
+    return [
+      withCacheControl({ type: "text", text: `[Tool Result: ${toolId}]\n${resultText}` }, block),
+    ];
+  }
+  return [];
 }
 
 export function normalizeClaudeUpstreamMessages(
@@ -123,53 +172,14 @@ export function normalizeClaudeUpstreamMessages(
         block.type === "file" ||
         block.type === "document"
       ) {
-        const fileData = (block.file_url ?? block.file ?? block.document) as
-          Record<string, unknown> | undefined;
-        if (
-          (block.type === "file" || block.type === "document") &&
-          !fileData?.url &&
-          !fileData?.data
-        ) {
-          const fileContent =
-            (block.file as ClaudeContentBlock)?.content ??
-            (block.file as ClaudeContentBlock)?.text ??
-            block.content ??
-            block.text;
-          const fileName =
-            (block.file as Record<string, unknown>)?.name ?? block.name ?? "attachment";
-          if (typeof fileContent === "string" && fileContent.length > 0) {
-            return [
-              withCacheControl({ type: "text", text: `[${fileName}]\n${fileContent}` }, block),
-            ];
-          }
-        }
-        return [block];
+        return inlineFileContent(block);
       }
 
       if (block.type === "tool_result") {
         if (preserveToolResultBlocks) {
           return [block];
         }
-        const toolId = block.tool_use_id ?? block.id ?? "unknown";
-        const resultContent = block.content ?? block.text ?? block.output ?? "";
-        const resultText =
-          typeof resultContent === "string"
-            ? resultContent
-            : Array.isArray(resultContent)
-              ? resultContent
-                  .filter((c: Record<string, unknown>) => c.type === "text")
-                  .map((c: Record<string, unknown>) => c.text)
-                  .join("\n")
-              : JSON.stringify(resultContent);
-        if (resultText.length > 0) {
-          return [
-            withCacheControl(
-              { type: "text", text: `[Tool Result: ${toolId}]\n${resultText}` },
-              block
-            ),
-          ];
-        }
-        return [];
+        return collapseToolResult(block);
       }
 
       // Anthropic's own API speaks the full Messages format: unknown block types
