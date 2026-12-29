@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute backup` now names the file that holds the storage encryption key, which is not part of the backup
