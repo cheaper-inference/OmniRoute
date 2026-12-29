@@ -1,1 +1,0 @@
-- **fix(pricing):** default prices for Claude Opus 4.5 (API key), Gemini 2.5 Pro and Gemini 4 Argon/Carbon match the current vendor price pages.
