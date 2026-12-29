@@ -1,0 +1,1 @@
+- **fix(sse):** JSON requests and dashboard model tests now work with compatible Responses endpoints that explicitly require streaming. OmniRoute retries once, reports upstream errors after partial text, and preserves tool calls when text deltas omit their output index. (#24388 — thanks @rqzbeh)

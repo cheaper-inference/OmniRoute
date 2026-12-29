@@ -91,6 +91,17 @@ function logBufferedEventStream(
   }
 }
 
+function shouldCheckForMidStreamError(
+  parsed: ReturnType<typeof parseNonStreamingSSEPayload>
+): boolean {
+  if (parsed?.format === FORMATS.OPENAI) return true;
+  if (parsed?.format !== FORMATS.OPENAI_RESPONSES) return false;
+
+  // A completed snapshot is authoritative. Keep failures intact for bufferedResponsesFailure
+  // (usage, codes and retry hints). Otherwise a bare error can look like truncated output.
+  return parsed.body.status !== "failed" && parsed.body.status !== "completed";
+}
+
 /**
  * Upstream returned an event stream for a non-streaming client; convert best-effort to JSON.
  * Falls back to a complete JSON document behind the event-stream content type, then to the
@@ -108,11 +119,9 @@ function parseBufferedEventStream(
   logBufferedEventStream(opts, streamKind);
   const parsedFromSSE = parseNonStreamingSSEPayload(streamPayload, targetFormat, model);
 
-  // A choice-less error frame after streamed text fails the call too: the text that came before
-  // it must not turn the failure into a partial success. Only an OpenAI Chat body is checked: the
-  // Claude, Responses and Gemini parsers carry their own failure frames into their bodies.
-  const midStreamError =
-    parsedFromSSE?.format === FORMATS.OPENAI ? extractSSEErrorFrame(streamPayload) : null;
+  const midStreamError = shouldCheckForMidStreamError(parsedFromSSE)
+    ? extractSSEErrorFrame(streamPayload)
+    : null;
   if (midStreamError) {
     return {
       kind: "invalid_sse",
