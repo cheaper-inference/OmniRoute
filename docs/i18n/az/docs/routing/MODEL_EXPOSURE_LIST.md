@@ -26,9 +26,9 @@ Hər ikisi hər biri 200 simvoldan ibarət 500-ə qədər girişi qəbul edir ( 
 
 ## İki boğulma nöqtəsi, bir deyil
 
-#6512-ci dərsdən ( `hidePaidModels` -only kataloq filtri hələ də `auto/*` pullu modelə marşruta keçməyə imkan verir, çünki birləşmiş namizəd hovuzu müstəqil şəkildə qurulub) burada eyni şəkildə tətbiq olunur. Uyğun olan `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) predikatı BOTH dən çağırılır:
+#6512 dərsi ( `hidePaidModels` -only kataloq filtri hələ də `auto/*` pullu modelə marşrutunu təmin edir, çünki birləşmiş namizəd hovuzu müstəqil şəkildə qurulub) burada eyni şəkildə tətbiq olunur. Uyğun predikat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) BOTH dən çağırılır:
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` siyahısının özü, eyni mənbə başına 5 boğulma nöqtəsi `shouldHidePaid()` artıq qapıları (statik `PROVIDER_MODELS`, sinxronlaşdırılmış provayder sıraları, fərdi sətirlər, ləqəblə dəstəklənən sıralar, idarə olunan geri dönmə sətirləri).
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` siyahısının özü, eyni mənbə başına 5 boğulma nöqtəsində `shouldHidePaid()` artıq qapıları (statik `PROVIDER_MODELS`, sinxronlaşdırılmış provayder sıraları, fərdi cərgələr, ləqəblə dəstəklənən sətirlər, idarə olunan geri dönmə sıraları), üstəlik Codex-in OpenRouter çılpaq id döngəsi (`CODEX_NATIVE_UNPREFIXED_MODELS`) və chatqzqzq #20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — ekvivalent `filterPaidOnlyCandidates()` çağırışından dərhal sonra `virtualFactory.ts::buildPreparedPool`-dən çağırılır, buna görə də rədd edilmiş model heç vaxt `auto/*` namizəd hovuzuna seçilə bilməz.
 
 ## NOT nə süzülür
@@ -48,3 +48,24 @@ Yuxarıdakı siyahılar kimi, yalnız reklamı dəyişir:
 - açıq `provider/model` id hələ də göndərir və `GET /v1/models/{id}` hələ də onu həll edir;
 - tablosunun kataloqu (`GET /api/models/catalog`, model seçənlər tərəfindən istifadə olunur) daralmamışdır;
 - o `auto/*` namizəd hovuzlarına əks olunmur, buna görə də `auto/*` kombinləri tam hovuzunu saxlayır.
+
+## Arıq kataloq (`leanCatalog`)
+
+Sintetik variantlarla dolu uzun `/v1/models` siyahısında (#9418, #13562) boğulan müştərilər üçün defolt olaraq `false` olan bir boolean. Bir keçid yalnız ictimai siyahıya aiddir:
+
+- `hideAutoCombos` — daxili `auto/*` kombinləri reklam edilmir;
+- `hideNoThinkVariants` — `no-think/*` güzgüləri reklam olunmur;
+- səy-şəkilçi variantları yoxdur (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ilə eyni təsir;
+- kanonik prefikslər yalnız — hər model iki dəfə əvəzinə real provayder identifikatoru altında bir dəfə qeyd olunur (ləqəb + canonical). Açıq `?prefix=alias|canonical|dual` sorğusu hələ də qalib gəlir.
+
+Öz kombinləriniz siyahıda qalır. Onu daxil edin** Parametrlər → Routing → Modellər API siyahısı** və ya `PATCH /api/settings {"leanCatalog": true}` ilə.
+
+Bu səhifədəki digər siyahılar kimi, o, yalnız reklamı dəyişir: hər bir gizli id açıq şəkildə göndərildikdə yenə də marşrutlar gedir və tablosunun kataloqu (`GET /api/models/catalog`) daralmır.
+
+## Model adlarında provayder (`catalogProviderInName`)
+
+Yalnız bir modelin `name` göstərən və buna görə də sıranın hansı provayderə istiqamətləndiyini deyə bilməyən müştərilər üçün, defolt olaraq `false` -ya qoşulma mantiqidir (#20369, #4516). `true` olduqda, ictimai siyahıda hər bir provayder sırasının `name` ` · <Provider>` ilə bitir, məsələn `Claude Haiku 5.5 · OpenRouter`. Bu etiketin aktiv olması üçün `MODEL_CATALOG_INCLUDE_NAMES` bayrağı lazımdır, bu onun defoltudur. Bu bayraq deaktiv edildikdə, siyahı hər cərgədən `name` silir, beləliklə, `catalogProviderInName` doğru olduqda belə şəkilçi görünmür.
+
+Onu daxil edin** Parametrlər → Routing → Modellər API siyahısı** və ya `PATCH /api/settings {"catalogProviderInName": true}` ilə.
+
+Parametr IDs modelini, marşrutlaşdırma və kataloq filtrlərini qoruyarkən ekran adlarını dəyişir. O `leanCatalog` dən asılı olmayaraq aktivləşdirilə bilər.

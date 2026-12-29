@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getUnpricedUsageReport } from "@/lib/usage/unpricedUsage";
+import { createSharedRead } from "@/lib/db/readQueryOffThread";
+import { getUnpricedUsageReport, type UnpricedUsageReport } from "@/lib/usage/unpricedUsage";
 import * as log from "@/sse/utils/logger";
+
+const sharedReport = createSharedRead<UnpricedUsageReport>();
 
 /**
  * GET /api/pricing/unpriced-usage
@@ -14,7 +17,7 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    return NextResponse.json(await getUnpricedUsageReport());
+    return NextResponse.json(await sharedReport.read(() => getUnpricedUsageReport()));
   } catch (error) {
     log.error("pricing", "Error building unpriced usage report", error);
     return NextResponse.json({ error: "Failed to build unpriced usage report" }, { status: 500 });

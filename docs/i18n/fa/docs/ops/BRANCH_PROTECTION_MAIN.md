@@ -4,10 +4,10 @@
 
 ---
 
-اقدام مالک. از مسیر تنظیمات → شاخهها → افزودن قانون اعمال کنید، یا:
+اقدام مالک از طریق تنظیمات → Branches → قانون اضافه کنید یا:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-امتیاز Scorecard Branch-Protection را از 0 بالاتر میبرد. `enforce_admins:false` باعث میشود روند فعلی ادغام روبهجلو همچنان قابلاستفاده بماند؛ پس از پایدار شدن، آن را به `true` تغییر دهید.
+`enforce_admins:false` جریان ادغام رو به جلو موجود را قابل اجرا نگه می دارد. یک بار ثابت به `true` سفت کنید.

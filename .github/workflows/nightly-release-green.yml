@@ -78,10 +78,13 @@ jobs:
       sha: ${{ steps.resolve.outputs.sha }}
       node-version: ${{ steps.runtime.outputs.node-version }}
     steps:
+      # The one Node every sweep leg inherits through this output. Pinned to ci.yml's
+      # CI_V8_NODE_VERSION, the patch the PR and queue unit shards run: on the floating "24"
+      # (24.24.0) a test file process hung at exit in 2 of 4 sweeps (#23606).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         id: runtime
         with:
-          node-version: "24"
+          node-version: "24.22.3"
           package-manager-cache: false
       - name: Resolve the active release branch and its tip
         id: resolve

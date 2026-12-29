@@ -1,1 +1,0 @@
-- **feat(quota):** The quota tracker can be opened filtered by provider through the URL. (thanks @kazimshah39)

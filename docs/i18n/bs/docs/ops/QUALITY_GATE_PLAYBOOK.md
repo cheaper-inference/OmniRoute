@@ -54,69 +54,69 @@
 6. **🟡 Zaštita grane na `main` je ISKLJUČENA.** `BRANCH_LOCK_TOKEN` zaključava _release_ grane, ali sam `main` je nezaštićen. Scorecard/DSOMM zamjerka. Potrebna akcija vlasnika.
 7. **🟡 CodeQL default-setup; semgrep nije kodificiran.** default-setup radi (0 upozorenja), ali commitovani `codeql.yml` daje veću kontrolu; semgrep se pokreće putem vanjske cloud platforme, nije verzioniran u repozitoriju.
 
-## Dio 3 — Potpuni katalog kontrolnih tačaka kvaliteta (prenosiv)
+## Dio 3 — Kompletan katalog kontrolnih točaka kvaliteta (prijenosni)
 
-12 kategorija ispod predstavljaju „sistem kvaliteta“ u višekratnom obliku. Svaka navodi **cilj** (šta zaštititi), **alate koje koristimo** i **ekvivalent nezavisan od alata** za replikaciju na bilo kojem steku.
+12 kategorija ispod su "sistem kvaliteta" u obliku za višekratnu upotrebu. Svaki navodi** objektivan** (šta zaštititi), the** alate koje koristimo** i** alat-agnostički ekvivalent** za repliciranje na bilo koji stog.
 
 ### 1. Stil i formatiranje (deterministički, brzo)
 
-- **OmniRoute:** Prettier + ESLint putem lint-staged (pre-commit), 2-razmaka/dvostruki-navodnici/100col.
-- **Generic:** jedan auto-popravljivi formatizer + jedan linter, koji se pokreće u pre-commit fazi na pripremljenim (staged) datotekama.
+- **OmniRoute:** Prettier + ESLint preko lint-staged (pre-urezivanja), 2-spaces/double-quotes/100col.
+- **generički:** jedan formatter koji se može automatski popraviti + jedan linter, koji radi u pre-urezivanju na etabliranim datotekama.
 
-### 2. Tipovi
+### 2. Vrste
 
-- **OmniRoute:** `typecheck:core` (blokirajući) + `typecheck:noimplicit:core` (savjetodavni) + `type-coverage` ratchet 92.17% + budžet za `any` po datoteci.
-- **Generic:** stroga provjera tipova u CI + metrička vrijednost pokrivenosti tipovima sa ratchetom + budžet za `any`/escape-hatch po datoteci.
+- **OmniRoute:** `typecheck:core` (blokiranje) + `typecheck:noimplicit:core` (savjetodavno) + `type-coverage` ratchet 92,17% + po fajlu bilo koji budžet.
+- **generički:** stroga provjera tipa u CI + metrika pokrivenosti tipa + po datoteci `any`/escape-hatch budžet.
 
 ### 3. Testovi (intenzitet)
 
-- **OmniRoute:** 2 runnera koji se ne preklapaju (Node native + vitest), 8 sharda, globalna pokrivenost 60/60/60/60 + ratchet ~76% + **8 donjih granica po modulu za kritične module** + noćni property testovi + **mutacijsko testiranje** svake noći.
-- **Generic:** test runner(i) + **apsolutna** donja granica pokrivenosti (anti-nula) + **ratchet** pokrivenosti (anti-regresija) + **donje granice po modulu za visokorizični kod** (anti-Goodhart) + property-based za čistu logiku + **mutacijsko testiranje** svake noći kao stvarna mjera kvaliteta testa.
+- **OmniRoute:** 2 prolaza koji se ne preklapaju (node izvorni + vitest), 16 dijelova jedinica, globalna pokrivenost 60/60/60/60 + ratchet ~ 76% +** 8 spratova po modulu za kritične module** + noćni testovi svojstva +** testiranje mutacija** noću.
+- **generički:** probni trkač(i) +** apsolutno** podna pokrivenost (anti-nula) + pokrivenost** ratchet** (anti-regresija) +** podovi po modulu za kod visokog rizika** (anti-Goodhart) + baziran na svojstvima za čistu logiku +** testiranje mutacija** noću kao pravo merilo kvaliteta testa.
 
-### 4. Politika testiranja (anti-gaming)
+### 4. Politika testiranja (protiv igara)
 
-- **OmniRoute:** `pr-test-policy` (prod kod zahtijeva test), `check-test-masking` (blokira oslabljene asertacije), `pr-evidence` (tvrdnja o uspjehu zahtijeva blok dokaza), `test-discovery` (svaki test sakupljen od strane runnera).
-- **Generic:** kapija „novi kod ⇒ novi test“ + detektor uklonjenih asertacija/tautologija + zahtjev za dokazom (TDD ili živi test) + garancija da nijedan test nije ostavljen izvan globova.
+- **OmniRoute:** `pr-test-policy` (prod kod zahtijeva test), `check-test-masking` (blokira oslabljene tvrdnje), `pr-evidence` (zahtjev za uspjeh zahtijeva blok dokaza), `test-discovery` (svaki test koji je prikupio trkač).
+- **generički:** "novi kod ⇒ novi test" kapija + assert-removed/tautology detektor + zahtjev za dokazima (TDD ili živi test) + garantuje da nijedan test nije bez roditelja izvan globusa.
 
-### 5. Kompleksnost i zdravlje koda (ratchets)
+### 5. Složenost i zdravlje koda (čegrtaljke)
 
-- **OmniRoute:** ESLint-upozorenja (3769↓), jscpd duplikati (5.72%↓), ciklomatska+max-lines kompleksnost (1800↓), kognitivna kompleksnost sonarjs (753↓), mrtvi-kod/neiskorišteni-exporti knip (339↓), veličina datoteke po datoteci (zamrznuto, samo smanjivanje), kružne zavisnosti (prilagođeni Tarjan, blokirajući).
-- **Generic:** ratchet za svaku metriku zdravlja (upozorenja, duplikati, ciklomatska **i** kognitivna kompleksnost, mrtvi kod, veličina datoteke, ciklusi uvozâ). Smjer uvijek „ne nazadovati“.
+- **OmniRoute:** ESLint-upozorenja (3769 ↓), jscpd dupliciranje (5,72%↓), ciklomatska + složenost maksimalnih linija (1800 ↓), kognitivna složenost sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), po-file-fr. circular-deps (prilagođeni Tarjan, blokiranje).
+- **generički:** podesiti svaku zdravstvenu metriku (upozorenja, dupliciranje, ciklomatika** i** kognitivna složenost, mrtvi kod, veličina datoteke, ciklusi uvoza). Smjer uvijek "ne nazadujte".
 
-### 6. Statička sigurnost (SAST + tajne)
+### 6. Statička sigurnost (SAST + secrets)
 
-- **OmniRoute:** CodeQL (ratchet upozorenja = 0), gitleaks (`[extend] useDefault=true` — kritično!), SonarQube, prilagođena sigurnosna pravila (public-creds, error-helper, route-guard-membership, route-validation).
-- **Generic:** SAST (CodeQL/Sonar/semgrep) sa ratchetom za upozorenja + skener tajni sa **naslijeđenim podrazumijevanim skupom pravila** (prilagođena konfiguracija koja nadjačava podrazumijevanu = slijepa tačka) + sigurnosne kapije sa strogim pravilima (Hard Rule) specifične za projekat.
+- **OmniRoute:** CodeQL (ratchet upozorenja = 0), gitleaks (`[extend] useDefault=true` — kritično!), SonarQube, prilagođena sigurnosna pravila (javni-krediti, pomoćnik za greške, članstvo-čuvar rute, validacija rute).
+- **generički:** SAST (CodeQL/Sonar/semgrep) s upozorenjem + skener tajni sa** naslijeđen zadani skup pravila** (prilagođena konfiguracija koja poništava podrazumevani = blind) + sigurnosna kapija Hard Rule specifične za projekat.
 
-### 7. Lanac snabdijevanja (zavisnosti)
+### 7. Lanac nabavke (zavisnosti)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX lista dozvoljenih), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (lista dozvoljenih + starost ≥72h).
-- **Generic:** SCA iz više izvora + lista dozvoljenih licenci + provjera integriteta lockfile-a + lista dozvoljenih zavisnosti sa provjerom starosti/typosquattinga + bot za grupna ažuriranja.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), provjera licenci (SPDX lista dopuštenja), lockfile-lint (HTTPS+ sha512 + registar), `check-deps` anti-slopsquatting (dozvoljena + age ≥ 72h).
+- **generički:** multi-source SCA + licenca dozvoljena lista + lockfile provjera integriteta + ovisnost dopuštena lista sa age/typosquatting provjerom + grupirani bot za ažuriranje.
 
-### 8. Lanac snabdijevanja (izgradnja i izdanje)
+### 8. Lanac opskrbe (izrada i izdavanje)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA porijeklo (`--provenance`), OpenSSF Scorecard (sedmično), ojačavanje radnih tokova (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Generic:** generisanje SBOM-a pri objavljivanju + potpisano porijeklo (SLSA L2+) + zakazani Scorecard + ojačavanje svih radnih tokova (tokeni sa minimalnim privilegijama, bez trajnih akreditiva pri checkout-u koji nije pusher, akcije fiksirane SHA-om).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA porijeklo (`--provenance`), OpenSSF Scorecard (tjedno), učvršćivanje toka posla (zizmor: artipacked → `persist-credentials:false`, trovanje keša, dozvole za tokene).
+- **generički:** generiranje SBOM pri objavljivanju + potpisanog porijekla (SLSA L2 +) + zakazana Scorecard + ojačava sve tokove posla (minimalni tokeni privilegija, nema trajnih vjerodajnica pri odjavi bez pritiskanja, radnje zakačene od strane SHA).
 
 ### 9. Ugovori i API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (contract fuzz svake noći), openapi-coverage (% dokumentovanih ruta, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
-- **Generic:** diff ugovora za promjene koje narušavaju kompatibilnost (oasdiff/buf) + property-based fuzzing prema specifikaciji (schemathesis) + ratchetovana pokrivenost dokumentacijom + konzistentnost specifikacija↔kod.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (ugovor fuzz noću), openapi-pokrivanje (% dokumentiranih ruta, ratchet 38,3%), openapi-sigurnosni nivoi (spec vs route-guard).
+- **generički:** + + + oasdiff/buf↔
 
-### 10. Dokumentacija i i18n (anti-propadanje)
+### 10. Dokumenti i i18n (protiv truljenja)
 
-- **OmniRoute:** docs-sync (zrcaljene verzije), docs-counts-sync (brojevi u dokumentaciji vs kod), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Generic:** sinhronizacija verzija/brojeva/env-vars između dokumentacije i koda (kapija, ne povjerenje) + validacija internih linkova + ratchetovana i18n pokrivenost.
+- **OmniRoute:** docs-sync (ogledale verzije), docs-counts-sync (brojevi u dokumentima naspram koda), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **generički:** sinkronizacija versions/counts/env-vars između dokumenata i koda (kapija, ne povjerenje) + validacija internih veza + pokrivenost i18n.
 
-### 11. Anti-halucinacija / konzistentnost (rijetka kategorija)
+### 11. Anti-halucinacije/konzistencija (rijetka kategorija)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ živi simbol), provider-consistency, fetch-targets (client fetch ⇒ stvarna ruta), docs-symbols, db-rules (Hard Rules #2/#5), numerisanje migracija.
-- **Generic:** za svaki „duplirani izvor istine“ (registar, string dispatch, reference između slojeva), kapija koja dokazuje da se obje strane podudaraju. Hvata propadanje koje typecheck/test ne hvataju.
+- **OmniRoute:** poznati simboli (string dispatch ⇒ live symbol), dosljednost provajdera, ciljevi dohvaćanja (klijent dohvaća ⇒ stvarna ruta), docs-simboli, db-pravila (tvrda pravila #2/#5), migracija-numeracija.
+- **generički:** za svaki "duplirani izvor istine" (registrator, slanje stringova, međuslojne reference), kapija koja dokazuje da se obje strane poklapaju. Hvata trulež koji typecheck/test ne.
 
-### 12. Otpornost i domen (specifično za proizvod)
+### 12. Otpornost i domen (specifičan za proizvod)
 
-- **OmniRoute:** chaos (ubacivanje grešaka), heap-growth (curenje), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), 3 zakona otpornosti (circuit-breaker/cooldown/lockout).
-- **Generic:** identifikujte modove otkaza **vašeg** domena i imajte kapiju (čak i ako je noćna) za svaki. Za AI aplikacije: injection red-team. Za distribuirane sisteme: chaos + leak + soak.
+- **OmniRoute:** haos (ubacivanje greške), rast gomile (curenje), k6 (upijanje), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 zakona o otpornosti (circuit-breaker/cooldown/lockout).
+- **generički:** identificirati načine kvara** tvoj** domenu i imaju kapiju (čak i noću) za svaki. Za AI aplikacije: injection red-team. Za distribuirane sisteme: haos + curenje + soak.
 
 ---
 

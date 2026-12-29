@@ -385,6 +385,7 @@ export declare function stripTrailingSlash(value: string): string;
 export declare function ensureV1(rootUrl: string): string;
 export declare function tempPath(name: string): string;
 export declare function statePath(name: string): string;
+export declare function compareStringsByCodeUnit(a: string, b: string): number;
 export declare function json(value: SerializableValue, options?: { indent?: number }): string;
 export declare function tomlString(value: string): string;
 export declare function tomlKey(key: string | string[]): string;

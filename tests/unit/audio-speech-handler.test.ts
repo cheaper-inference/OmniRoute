@@ -285,43 +285,6 @@ test("handleAudioSpeech maps Cartesia voice and wav output settings", async () =
   }
 });
 
-test("handleAudioSpeech maps PlayHT credentials, output format, and speed", async () => {
-  const originalFetch = globalThis.fetch;
-  let captured;
-
-  globalThis.fetch = async (_url, options = {}) => {
-    captured = {
-      headers: options.headers,
-      body: JSON.parse(String(options.body || "{}")),
-    };
-    return new Response(new Uint8Array([7, 7, 7]), {
-      status: 200,
-      headers: { "content-type": "audio/mpeg" },
-    });
-  };
-
-  try {
-    const response = await handleAudioSpeech({
-      body: {
-        model: "playht/Play3.0-mini",
-        input: "playht text",
-        response_format: "aac",
-        speed: 1.25,
-      },
-      credentials: { apiKey: "user-1:api-key-1" },
-    });
-
-    assert.equal(captured.headers["X-USER-ID"], "user-1");
-    assert.equal(captured.headers.Authorization, "Bearer api-key-1");
-    assert.equal(captured.body.voice_engine, "Play3.0-mini");
-    assert.equal(captured.body.output_format, "aac");
-    assert.equal(captured.body.speed, 1.25);
-    assert.equal(response.status, 200);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
 test("handleAudioSpeech signs AWS Polly synthesize requests with SigV4", async () => {
   const originalFetch = globalThis.fetch;
   let captured;
@@ -865,6 +828,70 @@ test("handleAudioSpeech returns a 500 when the provider request throws", async (
 
     assert.equal(response.status, 500);
     assert.equal(payload.error.message, "Speech request failed: socket hang up");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("handleAudioSpeech sends ollama-local the Phonon defaults with a stub fetch", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), body: JSON.parse(String(options.body || "{}")) });
+    return new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+      headers: { "Content-Type": "audio/wav" },
+    });
+  };
+
+  try {
+    const response = await handleAudioSpeech({
+      body: { model: "ollama-local/phonon", input: "Hello from Ollama." },
+      credentials: {},
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "http://localhost:11434/v1/audio/speech");
+    assert.deepEqual(calls[0].body, {
+      model: "phonon",
+      input: "Hello from Ollama.",
+      voice: "default",
+      response_format: "wav",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("handleAudioSpeech keeps pcm for ollama-local and rejects flac without calling Ollama", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: string[] = [];
+
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+      headers: { "Content-Type": "audio/L16" },
+    });
+  };
+
+  try {
+    const pcm = await handleAudioSpeech({
+      body: { model: "ollama-local/phonon", input: "x", response_format: "pcm" },
+      credentials: {},
+    });
+    assert.equal(pcm.status, 200);
+    const pcmCall = calls.length;
+    assert.equal(pcmCall, 1);
+
+    const flac = await handleAudioSpeech({
+      body: { model: "ollama-local/phonon", input: "x", response_format: "flac" },
+      credentials: {},
+    });
+    assert.equal(flac.status, 400);
+    assert.equal(calls.length, pcmCall, "flac must not reach Ollama");
   } finally {
     globalThis.fetch = originalFetch;
   }

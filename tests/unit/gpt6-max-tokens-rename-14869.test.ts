@@ -106,15 +106,20 @@ test("#14869 gpt-6-astra is not treated as a max_tokens model", () => {
   assert.equal(supportsMaxTokens({ provider: "openai", model: "gpt-4o" }), true);
 });
 
-test("#14869 a custom gpt-6 model leaves no max_tokens on the openai body", async () => {
-  // A user-added model has no registry entry and so no targetFormat override:
-  // it stays on Chat Completions and must be renamed by the default executor
-  // rather than the Responses translator. This used gpt-6-luna until #15164
-  // registered it (with targetFormat openai-responses); the id below stays
-  // unregistered so the custom-model path is still the one exercised.
+test("#14869 an uncatalogued gpt-6 model leaves no max_tokens on the openai body", async () => {
+  // #22705: uncatalogued GPT-6 ids now route to Responses by family, so the
+  // Responses translator owns the rename.
   const body = await invoke({ provider: "openai", model: "gpt-6-custom-14869" });
   assert.ok(body, "upstream request was captured");
   assert.equal(body.max_tokens, undefined, "gpt-6 rejects max_tokens");
+  assert.equal(body.max_output_tokens, 2048);
+});
+
+test("#14869 a Chat Completions openai model gets max_completion_tokens", async () => {
+  // gpt-5.5 stays on Chat Completions, so the default executor does the rename.
+  const body = await invoke({ provider: "openai", model: "gpt-5.5" });
+  assert.ok(body, "upstream request was captured");
+  assert.equal(body.max_tokens, undefined, "gpt-5.5 rejects max_tokens");
   assert.equal(body.max_completion_tokens, 2048);
 });
 

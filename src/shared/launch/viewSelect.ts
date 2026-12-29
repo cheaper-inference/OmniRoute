@@ -129,8 +129,12 @@ export interface ViewSelection {
 
 const TOOL_CAPABILITY_ALIASES = new Set(["tools", "tool_calling"]);
 
+function isReadonlyList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function hasCapability(row: ViewCatalogRow, wanted: string): boolean {
-  const caps = Array.isArray(row.capabilities) ? row.capabilities : [];
+  const caps: readonly string[] = isReadonlyList(row.capabilities) ? row.capabilities : [];
   if (TOOL_CAPABILITY_ALIASES.has(wanted)) {
     return caps.some((cap) => TOOL_CAPABILITY_ALIASES.has(cap));
   }
@@ -257,7 +261,7 @@ function passesProviders(row: ViewCatalogRow, filter: ViewFilter): boolean {
 
 function passesProtocols(row: ViewCatalogRow, filter: ViewFilter): boolean {
   const wanted = filter.protocols;
-  if (!wanted || wanted.length === 0 || !Array.isArray(row.protocols)) return true;
+  if (!wanted || wanted.length === 0 || !isReadonlyList(row.protocols)) return true;
   return row.protocols.some((protocol) => wanted.includes(protocol));
 }
 
@@ -332,7 +336,7 @@ function copyOptionalFields(row: ViewCatalogRow, out: LaunchViewRow): void {
 function toViewRow(row: ViewCatalogRow): LaunchViewRow {
   const out: LaunchViewRow = {
     id: row.id,
-    capabilities: Array.isArray(row.capabilities) ? [...row.capabilities] : [],
+    capabilities: isReadonlyList(row.capabilities) ? [...row.capabilities] : [],
     kind: isComboRow(row) ? row.kind : "model",
   };
   copyOptionalFields(row, out);

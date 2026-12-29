@@ -15,6 +15,9 @@
 // heartbeat stopped moving says that no tick has completed since. The body is capped at
 // MAX_BODY_CHARS (GitHub rejects issue bodies over 65 536 characters).
 //
+// The pre-admission (config.preflight): one line in the In flight section (preflightLine) and one
+// in Metrics, both read from the state and both absent while it is off.
+//
 // Health (assessHealth): a pure verdict on whether the queue is making progress — ok, idle,
 // waiting or stalled — with stable reason lines (absolute times, never a relative age). The tick
 // raises one queue-stalled event and one comment (stalledComment) per stalled episode.
@@ -24,6 +27,7 @@ import {
   DASHBOARD_LABEL,
   QUEUE_LANES,
   dashboardTitle,
+  isPreflightId,
   isSha,
   resumeBlockers,
 } from "./contracts.mjs";
@@ -487,9 +491,11 @@ function approverWaitNotice(queue, now) {
  *     since: its `since`): a landing that keeps failing on a base that keeps moving.
  * `since` = the earliest `since` of the rules that hold (normalized ISO): stable from one tick to
  * the next while the same conditions hold, so it keys one alert per episode.
- * Not stalled: "waiting" when paused, when a batch is held for a release freeze, or when eligible
- * PRs wait with nothing in flight; "ok" with a candidate in flight; "idle" otherwise. A base-red
- * pause with a base-repair candidate in flight is waiting until rule 1 says otherwise.
+ * Not stalled: "waiting" when paused, when a batch is held for a release freeze, when eligible
+ * PRs wait with nothing in flight, or when labeled PRs wait only for their preflight verdict
+ * (config.preflight: the reason "preflight-pending" alone; the tick bounds that wait, and no rule
+ * above counts it); "ok" with a candidate in flight; "idle" otherwise. A base-red pause with a
+ * base-repair candidate in flight is waiting until rule 1 says otherwise.
  * Elapsed times are fractional minutes here (a limit holds from its first millisecond over); the
  * watchdog and the CLI's STALE floor to whole minutes, as they print them.
  * @param {{state: QueueState, queue: QueueEntry[]|null, config: QueueConfig, now: string}} input
@@ -679,7 +685,29 @@ function healthVerdict({ state, queue, config, now }) {
       causes: [],
     };
   }
+  const pending = Array.isArray(queue) ? queue.filter(waitsOnPreflight).length : 0;
+  if (pending) {
+    return {
+      status: "waiting",
+      reasons: [
+        `${pending} labeled PR(s) waiting for a preflight verdict with nothing in flight: ` +
+          "nobody needs to act",
+      ],
+      since: null,
+      causes: [],
+    };
+  }
   return { status: "idle", reasons: [], since: null, causes: [] };
+}
+
+/**
+ * True for a labeled PR (QueueEntry) that only the pre-admission holds: it is not eligible and
+ * "preflight-pending" is its one reason code (eligibility.preflightReason). A PR another rule
+ * holds too waits on that rule.
+ */
+function waitsOnPreflight(entry) {
+  const codes = (entry?.reasons ?? []).map((reason) => reason?.code);
+  return !entry?.eligible && codes.length > 0 && codes.every((c) => c === "preflight-pending");
 }
 
 /** Heartbeat line of a dashboard written by main()'s failure path (no tick completed it). */
@@ -855,7 +883,15 @@ function suspectsLine(b, history, link) {
   return `- Suspects: ${parts.join("; ")}`;
 }
 
-function renderInFlight(f, link, history) {
+/** The PRs named by the applied hint for the bisection currently running. */
+function rootHintLine(bisect, link) {
+  const hint = bisect?.rootHint;
+  return hint?.applied
+    ? `- Root hint: ${hint.named.map((n) => link.pr(n)).join(", ")} named`
+    : null;
+}
+
+function renderInFlight(f, link, history, rootHintOn) {
   if (!f) return ["_Nothing in flight._"];
   // Absolute start time only: a relative age would change the body on every tick.
   // The lane of a lane batch (contracts.QUEUE_LANES); any other value is not printed.
@@ -893,6 +929,8 @@ function renderInFlight(f, link, history) {
     }
     if (b.landed?.length)
       lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+    const hint = rootHintOn && rootHintLine(b, link);
+    if (hint) lines.push(hint);
     const suspects = suspectsLine(b, history, link);
     if (suspects) lines.push(suspects);
   }
@@ -905,7 +943,7 @@ const ROUND_HEADER = [
 ];
 
 /** In-flight lines of parallel round view `r` (parallelView): its red batch, prefixes, decision. */
-function renderRound(r, link, history) {
+function renderRound(r, link, history, rootHintOn) {
   const root = r.root;
   const failed = root.failed.length
     ? `, failed: ${root.failed.map((name) => escapeMarkdown(name, 80)).join(", ")}`
@@ -941,6 +979,8 @@ function renderRound(r, link, history) {
   }
   if (b?.landed?.length)
     lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+  const hint = rootHintOn && rootHintLine(b, link);
+  if (hint) lines.push(hint);
   const suspects = suspectsLine(b, history, link);
   if (suspects) lines.push(suspects);
   return lines;
@@ -978,14 +1018,84 @@ function renderAbandoned(abandoned, link) {
  * runs instead, then the chain above it and the abandoned candidates. Without a round, a chain or
  * an abandoned candidate, exactly renderInFlight(flightOf(state)).
  */
-function renderInFlightSection(state, link) {
+function renderInFlightSection(state, link, rootHintOn) {
   const view = parallelView(state);
   const history = state?.history;
   const main =
     !state?.inFlight && view.round
-      ? renderRound(view.round, link, history)
-      : renderInFlight(flightOf(state), link, history);
+      ? renderRound(view.round, link, history, rootHintOn)
+      : renderInFlight(flightOf(state), link, history, rootHintOn);
   return [...main, ...renderStack(view.stack, link), ...renderAbandoned(view.abandoned, link)];
+}
+
+/**
+ * config.preflight.enabled while the pre-admission is not off: `true` or "shadow". Null when it
+ * is off (no block, or `enabled: false`): the dashboard and the CLI then print nothing of it.
+ * @param {QueueConfig} config
+ * @returns {true|"shadow"|null}
+ */
+export function preflightMode(config) {
+  const enabled = config?.preflight?.enabled;
+  return enabled === true || enabled === "shadow" ? enabled : null;
+}
+
+/** Most `testing` entries preflightLine names (config.preflight.concurrency is at most 16). */
+const PREFLIGHT_NAMED = 16;
+
+/**
+ * The Preflight line of the In flight section, and of `queue status`: the entries of
+ * state.preflight that are `testing` (PR and preflight id, by PR number: only those have a ref
+ * and a run) and how many are `queued`. Null while the pre-admission is off. Plain text: PR
+ * numbers and ids the queue made (an id that is no preflight id is not printed).
+ * @param {QueueState|null} state
+ * @param {QueueConfig} config
+ * @returns {string|null}
+ */
+export function preflightLine(state, config) {
+  if (preflightMode(config) === null) return null;
+  const stored = state?.preflight;
+  const entries = Object.entries(stored && typeof stored === "object" ? stored : {});
+  const testing = entries
+    .filter(([, entry]) => entry?.status === "testing")
+    .sort(([a], [b]) => Number(a) - Number(b));
+  const queued = entries.filter(([, entry]) => entry?.status === "queued").length;
+  const named = testing
+    .slice(0, PREFLIGHT_NAMED)
+    .map(([n, e]) => `#${Number(n)}${isPreflightId(e.batchId) ? ` ${e.batchId}` : ""}`);
+  const more = testing.length - named.length;
+  const list = named.length ? ` (${named.join(", ")}${more ? `, and ${more} more` : ""})` : "";
+  return `Preflight: ${testing.length} testing${list} · ${queued} queued`;
+}
+
+/**
+ * The Preflight line of the Metrics section, from the counters of state.preflightStats: null
+ * while the pre-admission is off or before anything was counted. "run" is `started`.
+ */
+function preflightMetricsLine(state, config) {
+  const mode = preflightMode(config);
+  const stats = state?.preflightStats;
+  if (mode === null || !stats || typeof stats !== "object") return null;
+  const count = (key) => (Number.isSafeInteger(stats[key]) ? stats[key] : 0);
+  const since = Date.parse(stats.since ?? "");
+  const day = Number.isNaN(since) ? "?" : new Date(since).toISOString().slice(0, 10);
+  return (
+    `Preflight${mode === "shadow" ? " (shadow)" : ""} since ${day}: ${count("started")} run · ` +
+    `${count("green")} green · ${count("red")} red · ${count("infra")} infra · ` +
+    `${count("falseRed")} false red · ${count("caught")} caught · ${count("missed")} missed`
+  );
+}
+
+/** Root attribution counters for the configured mode. */
+function rootHintMetricsLine(state, config) {
+  const mode = config?.parallel?.rootHint;
+  if (!mode) return null;
+  const stats = state?.rootHintStats;
+  const since = stats ? ` since ${formatTime(stats.since).slice(0, 10)}` : "";
+  return (
+    `Root hint${mode === "shadow" ? " (shadow)" : ""}${since}: ${stats?.reds ?? 0} red · ` +
+    `${stats?.hinted ?? 0} hinted · ${stats?.culpritNamed ?? 0} culprits named · ` +
+    `${stats?.culpritUnnamed ?? 0} not named · ${stats?.namedLanded ?? 0} named landed`
+  );
 }
 
 /** Eligible first (FIFO by approval), then ineligible by PR number. */
@@ -1146,6 +1256,10 @@ export function renderDashboard(input) {
   const queueRows = renderQueueRows(entries, link);
   const eventRows = renderEventRows(state?.history, link);
   const metrics = renderMetrics(computeMetrics(state, now, { queue: entries }), shadow);
+  // The pre-admission (config.preflight): both lines are absent while it is off.
+  const preflight = preflightLine(state, config);
+  const preflightMetrics = preflightMetricsLine(state, config);
+  const rootHintMetrics = rootHintMetricsLine(state, config);
   // Rendered with the queue = by a tick that reached its end (the heartbeat line); without it,
   // by main()'s failure path.
   const health = renderHealth(
@@ -1178,7 +1292,13 @@ export function renderDashboard(input) {
     if (withdrawals) out.push(withdrawals, "");
     const stopped = stoppedRepairLines(state, config);
     if (stopped.length) out.push(...stopped, "");
-    out.push("### In flight", "", ...renderInFlightSection(state, link), "");
+    out.push(
+      "### In flight",
+      "",
+      ...renderInFlightSection(state, link, config?.parallel?.rootHint === true),
+      ""
+    );
+    if (preflight) out.push(preflight, "");
     out.push(
       ...(queueRead
         ? [
@@ -1196,6 +1316,8 @@ export function renderDashboard(input) {
       ""
     );
     out.push("### Metrics", "", ...metrics, "");
+    if (preflightMetrics) out.push(preflightMetrics, "");
+    if (rootHintMetrics) out.push(rootHintMetrics, "");
     out.push(
       "<sub>Generated by omni-queue. The body is rewritten only when its content changes; " +
         "manual edits are overwritten.</sub>",
@@ -1299,7 +1421,7 @@ export async function createDashboard({ gh, base, body }) {
  * Find the open dashboard issue (exact title + label) or create it; update the body only when
  * it changed, ignoring the volatile "Last change" footer line (stableBody). Returns the issue
  * number. With several matches the oldest (lowest number) wins.
- * @param {{gh: object, base: string, body: string}} input
+ * @param {{gh: object, base: string, body: string, keepQueue?: boolean}} input
  * @returns {Promise<number>}
  */
 export async function upsertDashboard(input) {

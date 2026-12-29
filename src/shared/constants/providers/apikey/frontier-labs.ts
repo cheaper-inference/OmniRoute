@@ -201,21 +201,6 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     hasFree: true,
     freeNote: "Free tier: 250K credits/month, $0",
   },
-  galadriel: {
-    id: "galadriel",
-    serviceKinds: ["llm"],
-    alias: "galadriel",
-    name: "Galadriel",
-    icon: "auto_awesome",
-    color: "#F59E0B",
-    textIcon: "GA",
-    website: "https://galadriel.com",
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "api.galadriel.ai no longer resolves (sweep 2026-06-19); the inference API appears discontinued.",
-  },
   ai21: {
     id: "ai21",
     serviceKinds: ["llm"],
@@ -251,6 +236,7 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#FF7000",
     textIcon: "CS",
     website: "https://mistral.ai",
+    freeNote: "Mistral's Free mode does not include API usage.",
   },
   upstage: {
     id: "upstage",
@@ -261,6 +247,8 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#0F766E",
     textIcon: "UP",
     website: "https://www.upstage.ai",
+    freeNote:
+      "Eligible educational and public-interest institutions can receive free Solar Pro access for up to one year.",
   },
   maritalk: {
     id: "maritalk",
@@ -271,6 +259,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#1D4ED8",
     textIcon: "MT",
     website: "https://www.maritaca.ai",
+    hasFree: false,
+    freeNote: "S5-free is no longer listed in Maritaca's API pricing.",
+    apiHint: "Connect a Maritaca API key. Check the current model prices before making requests.",
   },
   "nous-research": {
     id: "nous-research",
@@ -284,9 +275,10 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     authHint:
       "Use your Nous Portal API key. OmniRoute targets the official OpenAI-compatible inference endpoint at https://inference-api.nousresearch.com/v1.",
     apiHint:
-      "Nous exposes an OpenAI-compatible /v1 surface with a large remote /models catalog. The /chat/completions endpoint requires a valid API key for programmatic inference.",
-    hasFree: true,
-    freeNote: "Free tier: 50 RPM, 500,000 TPM — no credit card",
+      "Use a Nous Portal API key for OpenAI-compatible requests. API keys use pay-as-you-go credits separately from the Hermes plan.",
+    hasFree: false,
+    freeNote:
+      "Nous lists zero-priced models, but access with a Portal API key without a payment method is unconfirmed.",
   },
   "arcee-ai": {
     id: "arcee-ai",
@@ -327,8 +319,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     website: "https://docs.inceptionlabs.ai",
     apiHint:
       "Inception Labs is OpenAI-compatible at https://api.inceptionlabs.ai/v1. mercury-2 is the first diffusion LLM (dLLM) in the catalog — 5-10x faster generation than comparable autoregressive models, with tool calling, json_mode, and structured outputs.",
-    hasFree: true,
-    freeNote: "10M free tokens on signup, no credit card required.",
+    hasFree: false,
+    freeNote:
+      "The Mercury API and dashboard remain available through December 28, 2026, then close.",
   },
   writer: {
     id: "writer",

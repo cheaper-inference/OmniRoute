@@ -26,6 +26,23 @@ Uztveriet pakalpojumu sniedzēju kā **mobilo sakaru operatoru**. Tāpat kā zva
 Vispārīgus iestatīšanas norādījumus, ierobežojumus, problēmu novēršanas padomus un konkrētiem pakalpojumu sniedzējiem paredzētos autentifikācijas norādījumus skatiet **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## Kimi API saderība
+
+Moonshot Open Platform API izmanto nodrošinātāju ID un modeļa prefiksu `kimi`, piemēram `kimi/k3`. Esošie `moonshot/...` pieprasījumi joprojām darbojas. Kimi kods, Kimi koda API atslēga un Kimi Web joprojām ir atsevišķas integrācijas.
+
+Kimi koda un Kimi koda API atslēgas savienojumi var izmantot arī Kimi atbildes galapunktu. Rediģējiet savienojumu un iestatiet**API protokols** uz** Atbildes saderīgas** . Savienojumi bez šīs izvēles saglabā pašreizējo protokolu.
+
+Veicot jaunināšanu, migrācijas `20261115232030_canonical_kimi_provider` saglabā savienojuma IDs, akreditācijas datus un pielāgoto bāzes URLs vienlaikus apvienojot saglabātos API nodrošinātāja iestatījumus, maršrutēšanas mērķus, piekļuves noteikumus un nodrošinātāja budžetus. Vēsturiskais lietojums un zvanu žurnāli saglabā ierakstītos vārdus. Izteikti Kimi iestatījumi uzvar parastos konfliktos; Manuālā modeļa ignorēšana saglabā prioritāti. Pakalpojumu sniedzēja marķiera budžeti saglabā iztērēto lietojumu un stingrāku iespējoto ierobežojumu. Modeļa pilnvaru politikas glabā precīzas tvēruma virknes, IDs, caps, grafikus, skaitītājus un atiestata žurnālus neatkarīgi. Nesaderīgi iespējoti pakalpojumu sniedzēja atiestatīšanas grafiki, konfliktējoši aktīvie Kimi kvotu logi vai haosa atlasītāja konflikts, kas paplašinātu konta atlasi, aptur migrāciju. pirms atkārtotas jaunināšanas atrisiniet šos konfliktus. Nelasāms mantotais JSON joprojām ir saglabāts. Saglabātā haosa ignorēšana ar nosaukumu `kimi` vai `moonshot` arī aptur migrāciju, ja savienojums ID atbilst šim nosaukumam un cits savienojums pirms jaunināšanas izmanto to pašu neapstrādāto nodrošinātāja nosaukumu, tostarp atspējotus ignorēšanas un neaktīvos savienojumus; pirms atkārtotas mēģinājuma pārdēvējiet sadursmē esošo savienojumu vai atrisiniet ignorēšanu.
+
+Modeļa atklāšana izmanto atlasītā savienojuma bāzi URL, tostarp CN galapunktus. Gan straumes, gan nestraumes klienti izmanto augšupvērsto SSE; nestream klienti saņem buferētu JSON.
+
+## Pakalpojumu sniedzēji, ko izmanto prefikss
+
+Šie pakalpojumu sniedzēji izmanto API atslēgas savienojumu, un viņu tērzēšanas modeļiem ir nepieciešams nodrošinātāja prefikss:
+
+- **LunaRoute** (`lunaroute/` vai `lr/`) aptver tērzēšanu, atbildes, ziņas, iegulšanu, pārkārtošanu, audio transkripciju, attēlu ģenerēšanu un attēlu rediģēšanu ar vienu taustiņu. Piemēram, `lunaroute/glm-5.3-flash` darbojas uz `/v1/chat/completions`. Attēlu rediģēšana pieņem līdz 4 atsauces attēliem. Tās lēmumu modeļi ir uzskaitīti sadaļā [Tipveida lēmumi](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) piedāvā `scaledown/summarize` un `scaledown/extract` vietnē `/v1/chat/completions`.
+
 ## Ātrā sākšana: pievienojiet savu pirmo pakalpojumu sniedzēju
 
 ### Neobligāta bezmaksas pakalpojumu sniedzēju iestatīšana pirmajā palaišanas reizē

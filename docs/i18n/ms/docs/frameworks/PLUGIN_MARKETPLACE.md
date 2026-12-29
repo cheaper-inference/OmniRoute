@@ -4,26 +4,13 @@
 
 ---
 
-> **Sumber rujukan utama:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, dan
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` dan `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute disertakan dengan sistem pemalam ala WordPress. Pemalam ialah direktori
-serba lengkap — setiap satunya mempunyai manifes `plugin.json` dan fail titik masuk — yang mencangkuk
-ke dalam talian paip permintaan (`onRequest` / `onResponse` / `onError`) dan ke dalam
-peristiwa kitaran hayat (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute menghantar sistem pemalam gaya WordPress. Pemalam ialah direktori serba lengkap — setiap satu dengan manifes `plugin.json` dan fail masukan — yang menghubungkan ke saluran paip permintaan (`onRequest` / `onResponse` / `onError`) dan ke dalam peristiwa kitaran hayat (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Pasaran Pemalam** ialah lapisan penemuan di atas sistem tersebut. Ia
-menyediakan katalog pemalam boleh pasang yang boleh dilayari. Secara lalai, katalog tersebut ialah
-daftar benih terbina dalam yang kecil; pengendali boleh menghalakannya kepada URL daftar
-jauh tersuai. Dalam hal ini, pengambilan diperkukuh oleh pengawal SSRF yang
-menyelesaikan DNS (lihat [Keselamatan](#security)).
+The** Pasaran Plugin** ialah lapisan penemuan di atas sistem itu. Ia mendedahkan katalog yang boleh disemak imbas pemalam yang boleh dipasang. Secara lalai katalog ialah pendaftaran benih terbina dalam yang kecil; pengendali boleh menghalakannya pada URL pendaftaran jauh tersuai, dalam hal ini pengambilan itu dikeraskan oleh pengawal SSRF yang menyelesaikan DNS (lihat [Keselamatan](#security) ).
 
-Setiap laluan pemalam adalah **gelung balik sahaja** (Tahap 1 — `LOCAL_ONLY`): pemalam memuatkan
-dan melaksanakan kod dalam proses anak, maka laluan tersebut tidak boleh dicapai daripada
-asal bukan gelung balik tanpa mengira pengesahan. Lihat
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Setiap laluan pemalam adalah** gelung balik sahaja** (Tier 1 — `LOCAL_ONLY`): pemalam memuatkan dan melaksanakan kod dalam proses anak, jadi laluan tidak boleh dicapai dari asal bukan gelung tanpa mengira pengesahan. Lihat [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Bagaimana Ia Sesuai dengan Together
 
@@ -82,18 +69,19 @@ dikenali, `listMarketplacePlugins()` merekodkan amaran dan kembali menggunakan s
 
 Semua titik akhir memerlukan pengesahan pengurusan (`requireManagementAuth`)** dan** ialah — `/api/plugins` gelung balik sahaja dan `/api/plugins/` disenaraikan dalam `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Titik akhir                      | Kaedah | Penerangan                                                    |
-| -------------------------------- | ------ | ------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Senaraikan pemalam yang dipasang (penapis `?status=` pilihan) |
-| `/api/plugins`                   | POST   | Pasang pemalam daripada direktori sumber pemalam              |
-| `/api/plugins/scan`              | POST   | Imbas direktori pemalam dan daftar pemalam baharu             |
-| `/api/plugins/marketplace`       | GET    | Senaraikan entri katalog pasaran                              |
-| `/api/plugins/[name]`            | GET    | Dapatkan butiran pemalam yang dipasang                        |
-| `/api/plugins/[name]`            | DELETE | Nyahpasang pemalam                                            |
-| `/api/plugins/[name]/activate`   | POST   | Aktifkan (muat cangkuk daftar + )                             |
-| `/api/plugins/[name]/deactivate` | POST   | Nyahaktifkan (api `onDeactivate`, nyahdaftar cangkuk)         |
-| `/api/plugins/[name]/config`     | GET    | Dapatkan skema konfigurasi + konfigurasi pemalam              |
-| `/api/plugins/[name]/config`     | PUT    | Kemas kini konfigurasi pemalam (disahkan terhadap skema)      |
+| Titik akhir                        | Kaedah | Penerangan                                                    |
+| ---------------------------------- | ------ | ------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Senaraikan pemalam yang dipasang (penapis `?status=` pilihan) |
+| `/api/plugins`                     | POST   | Pasang pemalam daripada direktori sumber pemalam              |
+| `/api/plugins/scan`                | POST   | Imbas direktori pemalam dan daftar pemalam baharu             |
+| `/api/plugins/marketplace`         | GET    | Senaraikan entri katalog pasaran                              |
+| `/api/plugins/marketplace/install` | POST   | Pasang pemalam pasaran mengikut nama ( versi + )              |
+| `/api/plugins/[name]`              | GET    | Dapatkan butiran pemalam yang dipasang                        |
+| `/api/plugins/[name]`              | DELETE | Nyahpasang pemalam                                            |
+| `/api/plugins/[name]/activate`     | POST   | Aktifkan (muat cangkuk daftar + )                             |
+| `/api/plugins/[name]/deactivate`   | POST   | Nyahaktifkan (api `onDeactivate`, nyahdaftar cangkuk)         |
+| `/api/plugins/[name]/config`       | GET    | Dapatkan skema konfigurasi + konfigurasi pemalam              |
+| `/api/plugins/[name]/config`       | PUT    | Kemas kini konfigurasi pemalam (disahkan terhadap skema)      |
 
 Penapis `GET /api/plugins` `status` menerima salah satu daripada `installed` / `active` / `inactive` / `error`. Nilai tidak sah mengembalikan `400`.
 
@@ -115,7 +103,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 `path` mestilah an** mutlak** laluan ke direktori** di dalam direktori sumber pemalam** : `plugin-sources` di sebelah akar pemalam, jadi `~/.omniroute/plugin-sources/` secara lalai, atau `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` apabila pembolehubah itu ditetapkan (`getPluginSourcesDir()` dalam `src/lib/plugins/installSource.ts`). Salin atau klon pemalam di sana dahulu. Pemasangan ditolak dengan `400` apabila laluan mengandungi `..` atau bait nol, terletak di luar direktori itu, menyelesaikannya di luarnya melalui pautan sym, mengandungi pautan sym yang sasarannya berada di luarnya, atau apabila direktori itu tidak wujud. Direktori sumber mesti mengandungi `plugin.json` yang sah (atau menjadi induk kepada satu). Apabila berjaya, respons adalah `201` dengan baris pemalam yang dipasang.
 
-Tidak seperti laluan pemalam yang lain, laluan ini memerlukan bukti kelayakan pengurusan (sesi papan pemuka atau kekunci API skop pengurusan) walaupun semasa log masuk dilumpuhkan (`requireLogin=false`): memasang kod bukanlah tindakan tanpa nama.
+Tidak seperti laluan pemalam yang lain, laluan ini memerlukan bukti kelayakan pengurusan (sesi papan pemuka atau kekunci API skop pengurusan) walaupun semasa log masuk dilumpuhkan (`requireLogin=false`): memasang kod bukanlah tindakan tanpa nama. Perkara yang sama berlaku untuk `POST /api/plugins/marketplace/install` (body `{ "name": "<plugin>" }`).
 
 ### Semak imbas pasaran
 
@@ -123,6 +111,41 @@ Tidak seperti laluan pemalam yang lain, laluan ini memerlukan bukti kelayakan pe
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Pemasangan yang ditandatangani (ikut serta)
+
+Di belakang bendera ciri `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (dimatikan secara lalai), `POST /api/plugins/marketplace/install` memasang hanya dari** indeks yang ditandatangani rasmi** . Dengan tanda dimatikan tiada apa-apa di bawah terpakai dan kontrak asal (termasuk URL pendaftaran tersuai ) tidak berubah.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` diperlukan dalam mod ini. Langkah-langkah, semuanya dalam `src/lib/plugins/`:
+
+1. Ambil indeks dan tandatangannya yang terpisah (`marketplace.ts`, melalui `safeOutboundFetch` dengan `public-only` guard, tamat masa dan had saiz).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) menyemak tandatangan Ed25519 di atas** bait tepat** diterima, dengan mana-mana kunci yang dipercayai pada masa ini, dan hanya kemudian menghuraikannya dengan skema Zod tertutup: HTTPS download URL, SHA-256 mandatori setiap pakej, nama unik versi + dan tetingkap `issuedAt` / `expiresAt` yang mesti mengandungi masa semasa.
+3. Cari `name` + `version` tepat dalam indeks yang disahkan.
+4. Muat turun pakej dan `verifyMarketplaceArchive()` membandingkan SHA-256 dengan ringkasan senarai indeks yang ditandatangani.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) membongkar bait yang sama ke dalam direktori pementasan peribadi. Ia menulis fail dan direktori biasa sahaja, dan menolak pautan, laluan mutlak atau `..`, garis miring ke belakang, bait NUL, laluan pendua, lebih daripada 2000 entri dan lebih daripada 50 MiB dibongkar. Arkib mesti memegang tepat satu `plugin.json`, pada akar atau satu direktori ke bawah, yang `name` dan `version` sama dengan entri yang ditandatangani.
+6. Barulah `pluginManager.install()` dipanggil, dengan direktori yang diekstrak. Ini termasuk laluan naik taraf bagi pemalam yang telah dipasang.
+
+Kegagalan dalam langkah pengesahan menimbulkan `MarketplaceIntegrityError` sebelum pengurus dicapai, jadi pemalam yang dipasang dan versi berdaftarnya kekal seperti sedia ada. Ralat yang dibangkitkan oleh `pluginManager.install()` mengikuti tingkah laku sedia ada pengurus dan boleh membiarkan pemalam itu didaftarkan. Respons untuk kegagalan pengesahan ialah mesej tetap ( kegagalan pengesahan `400`, `404` nama tidak diketahui versi +, indeks `502` atau pakej tidak dapat dicapai, `503` tidak dikonfigurasikan) dengan langkah gagal dalam `error.reason`; hos hulu, laluan dan jejak tindanan tidak pernah dikembalikan.** Kegagalan mod yang ditandatangani tidak sekali-kali mendayakan pemasangan yang tidak ditandatangani** : mod ini tidak membaca tetapan `pluginMarketplaceUrl` sama sekali.
+
+#### Perkara yang disediakan oleh pemilik sebelum menghidupkan bendera
+
+Sauh amanah ialah `OFFICIAL_MARKETPLACE_TRUST` dalam `src/lib/plugins/marketplaceIntegrity.ts`. Ia dihantar** kosong** :
+
+- `keys`: kunci awam Ed25519 rasmi, base64 SPKI-DER atau PEM. Untuk putaran, tambahkan kekunci baharu dan berikan yang lama `notAfter` untuk tetingkap bertindih; kunci bersara dan cacat dilangkau. Hanya kunci awam yang terdapat dalam repositori.
+- `indexUrl` dan `signatureUrl`: HTTPS URLs indeks JSON dan tandatangannya yang terpisah (base64 Ed25519 berbanding bait indeks yang tepat).
+
+Walaupun mana-mana daripada ini kosong, mendayakan bendera menjadikan setiap pemasangan gagal dengan `503` ("tidak dikonfigurasikan"): bendera tidak boleh digunakan untuk memintas apa-apa.
+
+#### Pendaftaran tersuai (langkah akan datang)
+
+Pengesahan yang ditandatangani meliputi indeks rasmi sahaja. Pendaftaran tersuai yang ditandatangani dengan kunci pilihan pengendali ialah langkah yang berasingan, kemudian: ia akan menambah `MarketplaceTrustSource` kedua (indeks URL, tandatangan URL, kekunci) yang dipilih oleh medan eksplisit permintaan pemasangan. Titik sambungan didokumenkan dalam `marketplaceIntegrity.ts`; ia tidak dilaksanakan, dan tetapan `pluginMarketplaceUrl` tidak pernah dianggap sebagai sumber amanah.
 
 ### Kemas kini konfigurasi pemalam
 
@@ -133,7 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` mengesahkan setiap nilai yang diberikan terhadap `configSchema` pemalam (diisytiharkan dalam manifes): medan `number` menghormati `min`/`max`, medan `select` mesti sepadan dengan `enum` yang diisytiharkan. Kunci yang tidak terdapat dalam skema dibenarkan melalui.
+`PUT .../config` mengesahkan kandungan terhadap `configSchema` pemalam (diisytiharkan dalam manifes) dengan `validatePluginConfig()` daripada `src/lib/plugins/manifest.ts`: setiap kunci mesti diisytiharkan dalam skema, nilai mesti sepadan dengan jenis yang diisytiharkan, medan `number` menghormati `min`/`max`, dan medan `select` mesti sepadan dengan `enum` yang diisytiharkan. Sebarang pelanggaran mengembalikan `400` dan tiada apa yang disimpan. Pemalam yang mengisytiharkan tiada `configSchema` tidak mempunyai kunci boleh dikonfigurasikan, jadi permintaan itu ditolak dengan `400` ("Pemalam tidak mengisytiharkan sebarang kunci boleh dikonfigurasikan").
 
 ## Konfigurasi
 
@@ -219,7 +242,7 @@ URL yang gagal dalam mana-mana lapisan tidak membatalkan permintaan — pasaran 
 
 ### Pengasingan pelaksanaan pemalam
 
-> **Pemalam tidak dikotak pasir.** Kanak-kanak adalah proses Node.js biasa yang berjalan sebagai pengguna OmniRoute, tanpa konteks VM dan tiada bendera kebenaran Node.js, jadi kod pemalam boleh membaca dan menulis mana-mana fail yang pengguna boleh, menjalankan program dan mencapai rangkaian. `requires.permissions` hanya memutuskan pembolehubah persekitaran mana yang diterima oleh kanak-kanak; kebenaran lain tidak dikuatkuasakan. Pasang hanya pemalam yang anda percayai. Sempadan proses di bawah mengandungi ranap dan hang; ia bukan sempadan keselamatan.
+> **Pemalam tidak dikotak pasir secara lalai.** Kanak-kanak adalah proses Node.js biasa yang berjalan sebagai pengguna OmniRoute, tanpa konteks VM dan tiada bendera kebenaran Node.js, jadi kod pemalam boleh membaca dan menulis mana-mana fail yang pengguna boleh, menjalankan program dan mencapai rangkaian. `requires.permissions` hanya memutuskan pembolehubah persekitaran mana yang diterima oleh kanak-kanak; kebenaran lain tidak dikuatkuasakan. Bendera ciri `PLUGIN_PERMISSION_MODEL_ENABLED` ikut serta (dimatikan secara lalai) menjalankan setiap pemalam di bawah model kebenaran Node.js yang dibina daripada kebenaran tersebut, kecuali `network`, yang tidak boleh disekat oleh Node.js (lihat [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Pasang hanya pemalam yang anda percayai. Sempadan proses di bawah mengandungi ranap dan hang; ia bukan sempadan keselamatan.
 
 - **Pengasingan proses** — `loadPlugin()` (`src/lib/plugins/loader.ts`) menghasilkan setiap pemalam dalam proses anak Node.js yang berasingan dan berkomunikasi melalui IPC. Panggilan cangkuk mempunyai tamat masa dengan peningkatan `SIGTERM` → `SIGKILL`.
 - **Senarai dibenarkan env** — kanak-kanak hanya menerima satu set pembolehubah persekitaran yang dibenarkan; set yang lebih luas hanya diberikan apabila manifes meminta kebenaran `env`.

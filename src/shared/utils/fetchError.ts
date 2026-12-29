@@ -14,7 +14,7 @@
  */
 export async function readFetchErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
-    const body = (await res.json()) as unknown;
+    const body: unknown = await res.json();
     return errorMessageFromBody(body, fallback);
   } catch {
     // Non-JSON body (e.g. an HTML 500 page) or a read failure -> use the fallback.
@@ -22,11 +22,19 @@ export async function readFetchErrorMessage(res: Response, fallback: string): Pr
   return fallback;
 }
 
+function isDetailList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function firstValidationDetailMessage(details: unknown): string | null {
-  const first = Array.isArray(details) ? (details[0] as unknown) : null;
-  if (!first || typeof first !== "object") return null;
-  const detailMessage = (first as { message?: unknown }).message;
-  const field = (first as { field?: unknown }).field;
+  const first = isDetailList(details) ? details[0] : null;
+  if (!isObject(first)) return null;
+  const detailMessage = first.message;
+  const field = first.field;
   if (typeof detailMessage !== "string" || !detailMessage.trim()) return null;
   return typeof field === "string" && field.trim()
     ? `${field.trim()}: ${detailMessage.trim()}`
@@ -37,14 +45,14 @@ function firstValidationDetailMessage(details: unknown): string | null {
 export function errorMessageFromBody(body: unknown, fallback: string): string {
   const err = (body as { error?: unknown } | null)?.error;
   if (typeof err === "string" && err.trim()) return err.trim();
-  if (err && typeof err === "object") {
+  if (isObject(err)) {
     // Validation failures (`validateBody` / `validatedJsonBody`) send the
     // generic "Invalid request" in `message` and the actual reason in
     // `details`, e.g. a reserved compatible-node prefix (#13939). Prefer the
     // first detail so the UI names the offending field instead.
-    const detail = firstValidationDetailMessage((err as { details?: unknown }).details);
+    const detail = firstValidationDetailMessage(err.details);
     if (detail !== null) return detail;
-    const message = (err as { message?: unknown }).message;
+    const message = err.message;
     if (typeof message === "string" && message.trim()) return message.trim();
   }
   return fallback;

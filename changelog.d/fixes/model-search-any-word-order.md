@@ -1,0 +1,1 @@
+- **fix(dashboard):** model search finds a model when every typed word appears in its name, id or provider, in any order, so "DeepSeek Flash" finds "DeepSeek V4.1 Flash". This covers the model picker, the Models page, the combo builder and the API key model picker.

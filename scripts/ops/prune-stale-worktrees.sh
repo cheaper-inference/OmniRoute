@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Lista (ou remove com --apply) worktrees port-* cuja branch já foi merged ao
-# main OU não tem commits à frente do origin/main. NUNCA toca worktrees com
-# trabalho não-commitado. Rodar a partir do checkout principal.
+# List port-* worktrees whose branches were merged into main or have no commits
+# ahead of origin/main. Use --apply to remove them. Never touch worktrees with
+# uncommitted changes. Run from the main checkout.
 set -euo pipefail
 APPLY="${1:-}"
 git fetch origin main --quiet || true

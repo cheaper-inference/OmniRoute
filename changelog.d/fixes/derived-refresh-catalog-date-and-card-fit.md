@@ -1,1 +1,0 @@
-- **fix(docs):** Refresh catalog audit dates and wrap quota labels in the provider numbers diagram.

@@ -164,38 +164,38 @@ Esto ayuda a OmniRoute a determinar qué proveedores funcionan mejor para tus pa
 
 ---
 
-## Preguntas frecuentes
+## Preguntas comunes
 
 ### "¿Elegirá siempre el modelo más caro?"
 
-**No.** De forma predeterminada, el coste solo representa el 15 % de la puntuación. Un proveedor barato, rápido y en buen estado puede superar a uno caro. Usa `auto/cheap` si quieres priorizar aún más el coste.
+**No.** El costo es sólo el 15% de la puntuación de forma predeterminada. Un proveedor barato, rápido y saludable puede superar a uno caro. Utilice `auto/cheap` si desea priorizar aún más los costos.
 
-### "¿Qué ocurre si un proveedor deja de funcionar?"
+### "¿Qué pasa si un proveedor deja de funcionar?"
 
 OmniRoute lo omite automáticamente y prueba el siguiente. Si un proveedor sigue fallando, se excluye temporalmente (entre 5 y 30 minutos). No necesitas hacer nada.
 
 ### "¿Puedo ver qué proveedor se utilizó?"
 
-Consulta los encabezados de la respuesta: OmniRoute incluye el proveedor y el modelo utilizados en cada respuesta.
+Verifique los encabezados de respuesta — OmniRoute incluye el proveedor y modelo utilizado en cada respuesta.
 
 ### "¿Aprende de mi uso?"
 
-¡Sí! El sistema de puntuación utiliza datos históricos (latencia, tasas de error y tasas de éxito) para tomar mejores decisiones con el tiempo.
+¡Sí! El sistema de puntuación utiliza datos históricos (latencia, tasas de error, tasas de éxito) para tomar mejores decisiones a lo largo del tiempo.
 
 ### "¿Cuál es la diferencia entre `auto` y `auto/smart`?"
 
-- `auto` — Equilibrado, 5 % de exploración
-- `auto/smart` — Prioriza la calidad (los mismos pesos que `auto/coding`), 10 % de exploración
+- `auto` — Equilibrado, 5% exploración
+- `auto/smart` — Calidad primero (mismos pesos que `auto/coding`), 10% de exploración
 
-Usa `auto/smart` cuando quieras la mejor calidad y no te importe que se realicen exploraciones ocasionales.
+Utilice `auto/smart` cuando desee la mejor calidad y esté de acuerdo con una exploración ocasional.
 
-### "¿Puedo forzar el uso de un proveedor específico?"
+### "¿Puedo forzar a un proveedor específico?"
 
-¡Sí! Usa una combinación con la estrategia `priority` en lugar de `auto` y, a continuación, envía el **nombre exacto** de la combinación en el campo `model` (p. ej., `model: "my-combo"`; no `auto`). Consulta la [Referencia técnica](../routing/AUTO-COMBO.md) para obtener más información.
+¡Sí! Utilice un combo con estrategia `priority` en lugar de `auto`, luego envíe el combo** nombre exacto** como el campo `model` (por ejemplo `model: "my-combo"` — no `auto`). El orden guardado es el punto de partida; [La compatibilidad de solicitudes](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) puede cambiar qué objetivo se intenta primero.
 
-### "¿En qué se diferencia esto de round-robin?"
+### "¿En qué se diferencia esto del round-robin?"
 
-Round-robin recorre los proveedores en orden. Auto-combo **puntúa cada proveedor** y elige el mejor. Es más inteligente: tiene en cuenta el estado, la velocidad, el coste y la calidad.
+El round robin recorre los proveedores en orden. combo automático** califica a cada proveedor** y elige el mejor. Es más inteligente — considera la salud, la velocidad, el costo y la calidad.
 
 ---
 

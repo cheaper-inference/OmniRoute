@@ -26,6 +26,23 @@ Zamislite pružatelja usluge kao **mobilnog operatera**. Baš kao što vam je za
 Pogledajte **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** za opće upute za postavljanje, ograničenja, rješavanje problema i smjernice za autentifikaciju specifične za pojedinog pružatelja usluge.
 ---
 
+## Kimi API kompatibilnost
+
+Otvorena platforma Moonshot API koristi pružatelja ID i prefiks modela `kimi`, na primjer `kimi/k3`. Postojeći `moonshot/...` zahtjevi i dalje rade. Kimi Code, Kimi Code API ključ i Kimi Web ostaju zasebne integracije.
+
+veze Kimi koda i Kimi koda API-ključa također mogu koristiti krajnju točku odgovora Kimi-a. Uredite vezu i postavite**API protokol** do** Odgovori-kompatibilni** . Veze bez tog izbora zadržavaju svoj trenutni protokol.
+
+Prilikom nadogradnje, migracija `20261115232030_canonical_kimi_provider` čuva vezu IDs, vjerodajnice i prilagođenu bazu URLs dok spaja spremljene postavke API pružatelja usluga, ciljeve usmjeravanja, pravila pristupa i proračune pružatelja usluga. Povijesna upotreba i zapisnici poziva čuvaju svoja zabilježena imena. Eksplicitne Kimi postavke pobjeđuju u običnim sukobima; ručna nadjačavanja modela zadržavaju prioritet. Proračuni tokena pružatelja zadržavaju potrošeno korištenje i strože omogućeno ograničenje. Pravila modela tokena čuvaju točne nizove opsega, IDs, ograničenja, rasporede, brojače i resetiraju dnevnike neovisno. Nekompatibilni omogućeni rasporedi poništavanja pružatelja usluga, proturječni aktivni Kimi kvotni prozori ili sukob izbornika Chaos koji bi proširio odabir računa atomski zaustavljaju migraciju; riješite te sukobe prije ponovnog pokušaja nadogradnje. Nečitljivo naslijeđe JSON ostaje sačuvano. Pohranjeno nadjačavanje Chaosa pod nazivom `kimi` ili `moonshot` također zaustavlja migraciju kada veza ID odgovara tom imenu, a druga veza prije nadogradnje koristi isto sirovo ime pružatelja, uključujući onemogućena nadjačavanja i neaktivne veze; preimenujte vezu u sukobu ili riješite poništavanje prije ponovnog pokušaja.
+
+Otkrivanje modela koristi URL bazu odabrane veze, uključujući CN krajnje točke. I stream i nonstream klijenti koriste uzvodni SSE; nonstream klijenti primaju međuspremnik JSON.
+
+## Davatelji korišteni prema prefiksu
+
+Ovi pružatelji usluga koriste API ključnu vezu, a njihovi modeli chata trebaju prefiks pružatelja:
+
+- **LunaRoute** (`lunaroute/` ili `lr/`) pokriva chat, odgovore, poruke, ugradnje, rerangiranje, audio transkripciju, stvaranje slika i uređivanje slika jednim ključem. Na primjer, `lunaroute/glm-5.3-flash` radi na `/v1/chat/completions`. Uređivanje slika prihvaća do 4 referentne slike. Njegovi modeli odlučivanja navedeni su pod [Otipkanim odlukama](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) nudi `scaledown/summarize` i `scaledown/extract` na `/v1/chat/completions`.
+
 ## Brzi početak: povežite svojeg prvog pružatelja usluge
 
 ### Neobavezno postavljanje besplatnih pružatelja pri prvom pokretanju

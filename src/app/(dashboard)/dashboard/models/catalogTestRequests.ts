@@ -29,7 +29,7 @@ export async function requestComboTest(
     });
     const body = await readJsonBody<ComboTestResponse>(res);
     return mapComboResponse(comboName, res, body, Date.now());
-  } catch (failure) {
+  } catch (failure: unknown) {
     return mapRequestFailure({ targetType: "combo", comboName }, failure, Date.now());
   }
 }
@@ -48,7 +48,7 @@ export async function requestSingleModelTest(
     });
     const body = await readJsonBody<SingleModelTestResponse>(res);
     return mapSingleModelResponse(providerId, modelId, res, body, Date.now());
-  } catch (failure) {
+  } catch (failure: unknown) {
     return mapRequestFailure({ targetType: "model", providerId, modelId }, failure, Date.now());
   }
 }
@@ -70,7 +70,7 @@ export async function requestModelBatchTest(
     });
     const body = await readJsonBody<BatchModelTestResponse>(res);
     return mapBatchResponse(batch, res, body, Date.now());
-  } catch (failure) {
+  } catch (failure: unknown) {
     const testedAt = Date.now();
     return batch.modelIds.map((modelId) =>
       mapRequestFailure(

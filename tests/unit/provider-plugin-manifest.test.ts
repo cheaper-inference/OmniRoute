@@ -374,6 +374,90 @@ test("C1 only advertises free-tier capability for the two providers with catalog
   }
 });
 
+test("N5 advertises free-tier capability for Hanzo's catalog offer", () => {
+  for (const [id, freeTier] of [
+    ["bilibili-index-translate", false],
+    ["hanzo", true],
+    ["unisound", false],
+    ["infini-ai", false],
+    ["router9", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
+test("C2 advertises free-tier capability only for the Nabh Cloud catalog offer", () => {
+  for (const [id, freeTier] of [
+    ["nabh-cloud", true],
+    ["libertai", false],
+    ["apertis", false],
+    ["modelverse", false],
+    ["kymaapi", false],
+    ["atria-asi", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
+test("C4 registry-only providers do not advertise a free tier", () => {
+  for (const id of [
+    "compactif",
+    "helicone",
+    "therouter",
+    "hostinger",
+    "inferenceapis",
+    "parasail",
+    "prisminference",
+    "openinfer",
+    "scx",
+  ]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
+test("C5 registry-only providers do not advertise a free tier", () => {
+  for (const id of ["getnadir", "vispark-in", "zerogpu", "darkbloom", "clfaigateway"]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
+test("C6 registry-only providers do not advertise a free tier", () => {
+  for (const id of [
+    "pipellm",
+    "matrixorigin",
+    "jiekou",
+    "tokenfactory",
+    "tokenplus",
+    "tokenflux",
+  ]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
+test("N4 advertises free-tier capability only for Merkium and Gonka Broker", () => {
+  for (const [id, freeTier] of [
+    ["merkium", true],
+    ["gonka-broker", true],
+    ["moark", false],
+    ["munito", false],
+    ["experiential-labs", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
