@@ -17,7 +17,7 @@ import {
   normalizeContentText,
 } from "./commandCode/vision.ts";
 import { errorResponse } from "../utils/error.ts";
-import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
+import { readRefusalText } from "../utils/responseBodyCap.ts";
 import { applyCommandCodeZdrHeader } from "./commandCode/zdr.ts";
 import {
   BaseExecutor,
@@ -956,8 +956,7 @@ async function createJsonResponse(
 async function canTryCliEndpoint(upstream: Response, signal?: AbortSignal): Promise<boolean> {
   if (upstream.status === 404) return true;
   if (upstream.status !== 403) return false;
-  const text = await readResponseTextWithinCap(upstream.clone(), undefined, signal).catch(() => "");
-  return !hasPlanHarnessEvidence(text);
+  return !hasPlanHarnessEvidence(await readRefusalText(upstream.clone(), signal));
 }
 
 /**

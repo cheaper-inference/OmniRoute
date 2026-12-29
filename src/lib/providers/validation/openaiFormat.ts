@@ -29,6 +29,7 @@ import {
   COMMAND_CODE_GO_PLAN_MESSAGE,
   hasPlanHarnessEvidence,
 } from "@omniroute/open-sse/services/planHarnessRefusal.ts";
+import { readRefusalText } from "@omniroute/open-sse/utils/responseBodyCap.ts";
 import { extractCozeValidationError } from "./cozeError";
 
 export async function validateBedrockProvider({ apiKey, providerSpecificData = {} }: any) {
@@ -280,7 +281,7 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     }
 
     if (alphaRes.status === 401 || alphaRes.status === 403) {
-      const refusalText = await alphaRes.text().catch(() => "");
+      const refusalText = await readRefusalText(alphaRes);
       return { valid: false, error: explainGoPlanRefusal(refusalText) ?? "Invalid API key" };
     }
 

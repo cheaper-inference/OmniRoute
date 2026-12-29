@@ -5,6 +5,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 
@@ -63,7 +65,10 @@ function refusal(message: string): Response {
 }
 
 /** Answers the provider endpoint with `first` and the CLI endpoint with `second`. */
-function stubEndpoints(first: () => Response, second: () => Response): string[] {
+function stubEndpoints(
+  first: () => Response | Promise<Response>,
+  second: () => Response | Promise<Response>
+): string[] {
   const paths: string[] = [];
   globalThis.fetch = async (url) => {
     const { pathname } = new URL(String(url));
@@ -79,6 +84,21 @@ function cliAnswer(): Response {
       'data: {"type":"finish","finishReason":"stop","usage":{"inputTokens":1,"outputTokens":1,"totalTokens":2}}\n\n',
     { status: 200, headers: { "Content-Type": "text/event-stream" } }
   );
+}
+
+/** A local server that answers 403, starts the body and never ends it. */
+async function stalledRefusal(t: test.TestContext): Promise<() => Promise<Response>> {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(403, { "Content-Type": "application/json" });
+    response.write('{"error":{"message":"');
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const { port } = server.address() as AddressInfo;
+  return () => originalFetch(`http://127.0.0.1:${port}/`);
 }
 
 async function chat() {
@@ -141,6 +161,26 @@ test("a 403 body over the size cap is not read and keeps the second attempt", as
     });
   const paths = stubEndpoints(overCap, cliAnswer);
   assert.equal((await chat()).status, 200);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+
+  const keyPaths = stubEndpoints(overCap, cliAnswer);
+  assert.equal((await validateCommandCodeProvider({ apiKey: "cc_test_key" })).valid, true);
+  assert.deepEqual(keyPaths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+});
+
+test("a 403 body that never ends does not hold the chat", { timeout: 30_000 }, async (t) => {
+  const paths = stubEndpoints(await stalledRefusal(t), cliAnswer);
+  assert.equal((await chat()).status, 200);
+  assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
+});
+
+test("a 403 body that never ends does not hold the key test", { timeout: 30_000 }, async (t) => {
+  const stalled = await stalledRefusal(t);
+  const paths = stubEndpoints(stalled, stalled);
+  assert.deepEqual(await validateCommandCodeProvider({ apiKey: "cc_test_key" }), {
+    valid: false,
+    error: "Invalid API key",
+  });
   assert.deepEqual(paths, ["/provider/v1/chat/completions", "/alpha/generate"]);
 });
 
