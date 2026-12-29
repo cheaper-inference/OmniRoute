@@ -3,100 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b213",
+    "batchId": "b214",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b213-ad56f2b89e61",
-    "candidateSha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
-    "baseSha": "97d0dd10a0dd73edf7290defe0539117478bb090",
-    "treeSha": "533442f3fc9eb24b41b4de5fd282ecc2b718ff43",
+    "candidateRef": "omni-queue/release-v3.8.57/b214-c1ea0678aab1",
+    "candidateSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+    "baseSha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
+    "treeSha": "e2645c99eb457d03927e270d3c553b9be13fde23",
     "prs": [
       {
-        "n": 24747,
-        "head": "4ba0be2746f9ca3db59c6d757621135ec42aedba",
-        "title": "test: narrow translation audit and settings key fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:16Z"
-      },
-      {
-        "n": 24748,
-        "head": "d4e857e9f3a41b63e33031654819f12dfb5beac3",
-        "title": "refactor: narrow tool identities and declared tool iterators in Responses translation",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:29Z"
-      },
-      {
-        "n": 24750,
-        "head": "afbf2e8fabe7bb7b3e4116ed66f67aa85fedf963",
-        "title": "refactor: share video broker request and abort handling across extraction paths",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:43Z"
-      },
-      {
-        "n": 24751,
-        "head": "20be2eee625fe5c943720488a04e8d907de69788",
-        "title": "test: cover cost aggregation, pricing rows and telemetry output in the CLI",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:18:58Z"
-      },
-      {
-        "n": 19718,
-        "head": "3f1490e071fbf6dc9f9ec80642e983465a220be7",
-        "title": "v4: usage and call logs: exact correlation filter and fewer database queries for USD-limited keys",
+        "n": 24753,
+        "head": "53c3a78fa148b42019635b23a4a5dba472caf8a0",
+        "title": "fix(codex): a long own 429 stops the client instead of a silent wait",
         "author": "serenity-X",
-        "labeledAt": "2026-12-29T21:26:29Z"
+        "labeledAt": "2026-12-29T22:09:31Z"
       },
       {
-        "n": 24585,
-        "head": "d1511639919ad7cad965024139c73e3bc0248b5a",
-        "title": "fix(tailscale): stop only the Funnel and the tailscaled that OmniRoute opened",
+        "n": 24761,
+        "head": "f299d2833e61cdc2d504203e6c2f224a4a0c26da",
+        "title": "fix(usage): keep a spent Claude login paused when the reading omits the session",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T21:32:05Z"
+        "labeledAt": "2026-12-29T22:11:21Z"
       },
       {
-        "n": 24724,
-        "head": "a0edfbe80a5b23a2c02869ac827e88e2b9d58297",
-        "title": "test: cover CLI message output and skill reference parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T21:40:14Z"
+        "n": 24769,
+        "head": "20fc2077c214140ac4ed4c6c530a5d1b5e4799db",
+        "title": "fix(combo): tell our key-scope refusal from a provider's by its local marker",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:13:46Z"
       },
       {
-        "n": 23724,
-        "head": "0f2068d8c778ae8a260e5b2d32d057a9727da8dc",
-        "title": "feat(providers): add Fluence provider",
-        "author": "danielsdlv",
-        "labeledAt": "2026-12-29T21:40:47Z"
+        "n": 24722,
+        "head": "0df8222d483f14102fa145c81dc04faf64a88bf2",
+        "title": "fix(providers): stop retrying a refused Command Code Go plan",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:14:30Z"
       },
       {
-        "n": 24084,
-        "head": "9e8a51408dbc3c93f9259017df454885b0f3d487",
-        "title": "fix(cli): read the number typed after --limit and three other options",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-29T21:56:54Z"
+        "n": 24767,
+        "head": "3d24aa3946d18b771aebab5f104f0902afc151ea",
+        "title": "fix(cli): use translation-safe wording in setup and update messages",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:16:06Z"
       },
       {
-        "n": 23158,
-        "head": "6dc5a28a8b496856325025bfdef964c63eac0185",
-        "title": "feat(video): add native Gemini Omni video generation via /v1beta/interactions",
-        "author": "dakaribeckerer-art",
-        "labeledAt": "2026-12-29T21:59:10Z"
+        "n": 22343,
+        "head": "846996c18cc98fa5e9186e24a2b704c6d6195d84",
+        "title": "fix(gemini-web): map unavailable reasoning efforts to high",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-29T22:16:56Z"
       },
       {
-        "n": 24757,
-        "head": "db2a475a4563b7e389db65a585cef423b700ceb9",
-        "title": "fix(pricing): price reasoning tokens at the output rate for OpenAI, Codex and Gemini",
+        "n": 24771,
+        "head": "28a03421d9d299937f85586f13d8591e2e6f6a4d",
+        "title": "fix(i18n): never save a blank answer from the Google engine as a translation",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:20:39Z"
+      },
+      {
+        "n": 24772,
+        "head": "c0fc2dcc09439e6aa279795340a81bf087b7c4b0",
+        "title": "test: fix two random test failures in the compat popover and the sql.js backup",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:21:55Z"
+      },
+      {
+        "n": 24670,
+        "head": "e02e81f283f1485eeaff8bc1d260f3233147c788",
+        "title": "fix(sse): keep a saved output limit above the thinking budget",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:24:08Z"
+      },
+      {
+        "n": 24765,
+        "head": "6bc6cd12db6f3514316eb2521688c48fc03dc1bf",
+        "title": "fix(api): read an API key's groups once per model listing",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:29:11Z"
+      },
+      {
+        "n": 23946,
+        "head": "783dd5479594a9b11f199592ce008bf922e41878",
+        "title": "fix(executors): retry once without a refused reasoning object or object-form json_schema",
         "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:00:27Z"
+        "labeledAt": "2026-12-29T22:30:42Z"
       },
       {
-        "n": 24033,
-        "head": "165a08802aeca353e689eb894f41be4dcc802bbf",
-        "title": "feat(resilience): add env defaults for the cooldown waits",
-        "author": "KeakReleaseBot",
-        "labeledAt": "2026-12-29T22:05:06Z"
+        "n": 24774,
+        "head": "53811a66fe5b9b806bd3932f8ff4beb878af2dd4",
+        "title": "fix(quality): add the four new tar advisories to the dev-only exception",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:35:52Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T22:11:05.723Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T22:42:46.458Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
@@ -184,11 +184,101 @@
         "title": "test: narrow compression status and retrieval test payloads",
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T21:18:03Z"
+      },
+      {
+        "n": 24747,
+        "head": "4ba0be2746f9ca3db59c6d757621135ec42aedba",
+        "title": "test: narrow translation audit and settings key fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:18:16Z"
+      },
+      {
+        "n": 24748,
+        "head": "d4e857e9f3a41b63e33031654819f12dfb5beac3",
+        "title": "refactor: narrow tool identities and declared tool iterators in Responses translation",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:18:29Z"
+      },
+      {
+        "n": 24750,
+        "head": "afbf2e8fabe7bb7b3e4116ed66f67aa85fedf963",
+        "title": "refactor: share video broker request and abort handling across extraction paths",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:18:43Z"
+      },
+      {
+        "n": 24751,
+        "head": "20be2eee625fe5c943720488a04e8d907de69788",
+        "title": "test: cover cost aggregation, pricing rows and telemetry output in the CLI",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:18:58Z"
+      },
+      {
+        "n": 19718,
+        "head": "3f1490e071fbf6dc9f9ec80642e983465a220be7",
+        "title": "v4: usage and call logs: exact correlation filter and fewer database queries for USD-limited keys",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T21:26:29Z"
+      },
+      {
+        "n": 24585,
+        "head": "d1511639919ad7cad965024139c73e3bc0248b5a",
+        "title": "fix(tailscale): stop only the Funnel and the tailscaled that OmniRoute opened",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T21:32:05Z"
+      },
+      {
+        "n": 24724,
+        "head": "a0edfbe80a5b23a2c02869ac827e88e2b9d58297",
+        "title": "test: cover CLI message output and skill reference parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T21:40:14Z"
+      },
+      {
+        "n": 23724,
+        "head": "0f2068d8c778ae8a260e5b2d32d057a9727da8dc",
+        "title": "feat(providers): add Fluence provider",
+        "author": "danielsdlv",
+        "labeledAt": "2026-12-29T21:40:47Z"
+      },
+      {
+        "n": 24084,
+        "head": "9e8a51408dbc3c93f9259017df454885b0f3d487",
+        "title": "fix(cli): read the number typed after --limit and three other options",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-29T21:56:54Z"
+      },
+      {
+        "n": 23158,
+        "head": "6dc5a28a8b496856325025bfdef964c63eac0185",
+        "title": "feat(video): add native Gemini Omni video generation via /v1beta/interactions",
+        "author": "dakaribeckerer-art",
+        "labeledAt": "2026-12-29T21:59:10Z"
+      },
+      {
+        "n": 24757,
+        "head": "db2a475a4563b7e389db65a585cef423b700ceb9",
+        "title": "fix(pricing): price reasoning tokens at the output rate for OpenAI, Codex and Gemini",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T22:00:27Z"
+      },
+      {
+        "n": 24033,
+        "head": "165a08802aeca353e689eb894f41be4dcc802bbf",
+        "title": "feat(resilience): add env defaults for the cooldown waits",
+        "author": "KeakReleaseBot",
+        "labeledAt": "2026-12-29T22:05:06Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
+      "ref": "omni-queue/release-v3.8.57/b213-ad56f2b89e61",
+      "status": "green",
+      "startedAt": "2026-12-29T22:11:05.723Z",
+      "signatures": []
+    },
     {
       "baseSha": "97d0dd10a0dd73edf7290defe0539117478bb090",
       "ref": "omni-queue/release-v3.8.57/b212-97d0dd10a0dd",
@@ -251,64 +341,21 @@
       "status": "green",
       "startedAt": "2026-12-29T19:16:19.834Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7edc9be2bd9857e8a52924d47ef9260cd6fc3020",
-      "ref": "omni-queue/release-v3.8.57/b203-7edc9be2bd98",
-      "status": "green",
-      "startedAt": "2026-12-29T19:13:13.241Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 214,
-    "ciRuns": 217,
-    "landedPrs": 899,
-    "landedBatches": 176,
+    "batchSeq": 215,
+    "ciRuns": 218,
+    "landedPrs": 911,
+    "landedBatches": 177,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T00:18:11.524Z",
-      "type": "pr-dequeued",
-      "batchId": "b151",
-      "prs": [
-        24457
-      ],
-      "detail": "withdrawn: queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52415567846"
-    },
-    {
-      "at": "2026-12-29T00:18:52.583Z",
-      "type": "batch-started",
-      "batchId": "b166",
-      "prs": [
-        24572
-      ],
-      "sha": "cbd4170c82572bf3967c65f4693313359d122bdb",
-      "detail": "1 PR(s) on 7825a70efbe1; lane base-repair",
-      "labeledAt": {
-        "24572": "2026-12-29T00:11:43Z"
-      },
-      "kind": "root",
-      "lane": "base-repair",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52415567846"
-    },
-    {
-      "at": "2026-12-29T00:47:02.006Z",
-      "type": "checks-green",
-      "batchId": "b166",
-      "prs": [
-        24572
-      ],
-      "sha": "cbd4170c82572bf3967c65f4693313359d122bdb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52419645561"
-    },
     {
       "at": "2026-12-29T00:47:25.728Z",
       "type": "land-blessed",
@@ -4101,103 +4148,85 @@
       ],
       "sha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52629683281"
+    },
+    {
+      "at": "2026-12-29T22:44:05.882Z",
+      "type": "land-blessed",
+      "batchId": "b213",
+      "prs": [
+        24747,
+        24748,
+        24750,
+        24751,
+        19718,
+        24585,
+        24724,
+        23724,
+        24084,
+        23158,
+        24757,
+        24033
+      ],
+      "sha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52629683281"
+    },
+    {
+      "at": "2026-12-29T22:44:09.592Z",
+      "type": "landed",
+      "batchId": "b213",
+      "prs": [
+        24747,
+        24748,
+        24750,
+        24751,
+        19718,
+        24585,
+        24724,
+        23724,
+        24084,
+        23158,
+        24757,
+        24033
+      ],
+      "sha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52629683281"
+    },
+    {
+      "at": "2026-12-29T22:45:29.930Z",
+      "type": "batch-started",
+      "batchId": "b215",
+      "prs": [
+        24749
+      ],
+      "sha": "3fbe51b1268cc2372898baf5783de0fa046b28a6",
+      "detail": "1 PR(s) on c1ea0678aab1; window 12; stacked on b214, compared with cbbc450ded22",
+      "labeledAt": {
+        "24749": "2026-12-29T22:38:01Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52629683281"
     }
   ],
-  "updatedAt": "2026-12-29T22:44:03.795Z",
+  "updatedAt": "2026-12-29T22:45:31.968Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T22:41:45.065Z",
+  "lastFullReadAt": "2026-12-29T22:44:43.787Z",
   "stack": [
     {
-      "batchId": "b214",
-      "candidateRef": "omni-queue/release-v3.8.57/b214-c1ea0678aab1",
-      "candidateSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
-      "baseSha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
+      "batchId": "b215",
+      "candidateRef": "omni-queue/release-v3.8.57/b215-3fbe51b1268c",
+      "candidateSha": "3fbe51b1268cc2372898baf5783de0fa046b28a6",
+      "baseSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
       "compareSha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-      "treeSha": "e2645c99eb457d03927e270d3c553b9be13fde23",
+      "treeSha": "b20d891cbbb0cfb6ea7f83d4261211a119007701",
       "prs": [
         {
-          "n": 24753,
-          "head": "53c3a78fa148b42019635b23a4a5dba472caf8a0",
-          "title": "fix(codex): a long own 429 stops the client instead of a silent wait",
+          "n": 24749,
+          "head": "589ab2cd695a2eff4019cb65020adf890283e50f",
+          "title": "fix(api): send no empty models list to Codex 0.174+ so it keeps its bundled catalog",
           "author": "serenity-X",
-          "labeledAt": "2026-12-29T22:09:31Z"
-        },
-        {
-          "n": 24761,
-          "head": "f299d2833e61cdc2d504203e6c2f224a4a0c26da",
-          "title": "fix(usage): keep a spent Claude login paused when the reading omits the session",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:11:21Z"
-        },
-        {
-          "n": 24769,
-          "head": "20fc2077c214140ac4ed4c6c530a5d1b5e4799db",
-          "title": "fix(combo): tell our key-scope refusal from a provider's by its local marker",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:13:46Z"
-        },
-        {
-          "n": 24722,
-          "head": "0df8222d483f14102fa145c81dc04faf64a88bf2",
-          "title": "fix(providers): stop retrying a refused Command Code Go plan",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:14:30Z"
-        },
-        {
-          "n": 24767,
-          "head": "3d24aa3946d18b771aebab5f104f0902afc151ea",
-          "title": "fix(cli): use translation-safe wording in setup and update messages",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:16:06Z"
-        },
-        {
-          "n": 22343,
-          "head": "846996c18cc98fa5e9186e24a2b704c6d6195d84",
-          "title": "fix(gemini-web): map unavailable reasoning efforts to high",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-29T22:16:56Z"
-        },
-        {
-          "n": 24771,
-          "head": "28a03421d9d299937f85586f13d8591e2e6f6a4d",
-          "title": "fix(i18n): never save a blank answer from the Google engine as a translation",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:20:39Z"
-        },
-        {
-          "n": 24772,
-          "head": "c0fc2dcc09439e6aa279795340a81bf087b7c4b0",
-          "title": "test: fix two random test failures in the compat popover and the sql.js backup",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:21:55Z"
-        },
-        {
-          "n": 24670,
-          "head": "e02e81f283f1485eeaff8bc1d260f3233147c788",
-          "title": "fix(sse): keep a saved output limit above the thinking budget",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:24:08Z"
-        },
-        {
-          "n": 24765,
-          "head": "6bc6cd12db6f3514316eb2521688c48fc03dc1bf",
-          "title": "fix(api): read an API key's groups once per model listing",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:29:11Z"
-        },
-        {
-          "n": 23946,
-          "head": "783dd5479594a9b11f199592ce008bf922e41878",
-          "title": "fix(executors): retry once without a refused reasoning object or object-form json_schema",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-29T22:30:42Z"
-        },
-        {
-          "n": 24774,
-          "head": "53811a66fe5b9b806bd3932f8ff4beb878af2dd4",
-          "title": "fix(quality): add the four new tar advisories to the dev-only exception",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T22:35:52Z"
+          "labeledAt": "2026-12-29T22:38:01Z"
         }
       ],
       "chainPrs": [
@@ -4368,14 +4397,94 @@
           "title": "feat(resilience): add env defaults for the cooldown waits",
           "author": "KeakReleaseBot",
           "labeledAt": "2026-12-29T22:05:06Z"
+        },
+        {
+          "n": 24753,
+          "head": "53c3a78fa148b42019635b23a4a5dba472caf8a0",
+          "title": "fix(codex): a long own 429 stops the client instead of a silent wait",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T22:09:31Z"
+        },
+        {
+          "n": 24761,
+          "head": "f299d2833e61cdc2d504203e6c2f224a4a0c26da",
+          "title": "fix(usage): keep a spent Claude login paused when the reading omits the session",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:11:21Z"
+        },
+        {
+          "n": 24769,
+          "head": "20fc2077c214140ac4ed4c6c530a5d1b5e4799db",
+          "title": "fix(combo): tell our key-scope refusal from a provider's by its local marker",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:13:46Z"
+        },
+        {
+          "n": 24722,
+          "head": "0df8222d483f14102fa145c81dc04faf64a88bf2",
+          "title": "fix(providers): stop retrying a refused Command Code Go plan",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:14:30Z"
+        },
+        {
+          "n": 24767,
+          "head": "3d24aa3946d18b771aebab5f104f0902afc151ea",
+          "title": "fix(cli): use translation-safe wording in setup and update messages",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:16:06Z"
+        },
+        {
+          "n": 22343,
+          "head": "846996c18cc98fa5e9186e24a2b704c6d6195d84",
+          "title": "fix(gemini-web): map unavailable reasoning efforts to high",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-29T22:16:56Z"
+        },
+        {
+          "n": 24771,
+          "head": "28a03421d9d299937f85586f13d8591e2e6f6a4d",
+          "title": "fix(i18n): never save a blank answer from the Google engine as a translation",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:20:39Z"
+        },
+        {
+          "n": 24772,
+          "head": "c0fc2dcc09439e6aa279795340a81bf087b7c4b0",
+          "title": "test: fix two random test failures in the compat popover and the sql.js backup",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:21:55Z"
+        },
+        {
+          "n": 24670,
+          "head": "e02e81f283f1485eeaff8bc1d260f3233147c788",
+          "title": "fix(sse): keep a saved output limit above the thinking budget",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:24:08Z"
+        },
+        {
+          "n": 24765,
+          "head": "6bc6cd12db6f3514316eb2521688c48fc03dc1bf",
+          "title": "fix(api): read an API key's groups once per model listing",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:29:11Z"
+        },
+        {
+          "n": 23946,
+          "head": "783dd5479594a9b11f199592ce008bf922e41878",
+          "title": "fix(executors): retry once without a refused reasoning object or object-form json_schema",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T22:30:42Z"
+        },
+        {
+          "n": 24774,
+          "head": "53811a66fe5b9b806bd3932f8ff4beb878af2dd4",
+          "title": "fix(quality): add the four new tar advisories to the dev-only exception",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:35:52Z"
         }
       ],
-      "startedAt": "2026-12-29T22:42:46.458Z",
+      "startedAt": "2026-12-29T22:45:25.460Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T22:44:03.795Z"
-  }
+  ]
 }
