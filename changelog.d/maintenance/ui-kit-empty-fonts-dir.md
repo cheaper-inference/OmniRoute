@@ -1,0 +1,1 @@
+- **fix(ci):** The UI Kit upstream watch can open its sync PR again: preparing a kit snapshot no longer leaves an empty `fonts` directory that the sync read as an undocumented local change.

@@ -30,8 +30,8 @@ const observations = new Map<string, number>();
 
 function boundedInc(hash: string): void {
   if (!observations.has(hash) && observations.size >= MAX_PREFIX_ENTRIES) {
-    const oldest = observations.keys().next().value;
-    if (oldest !== undefined) observations.delete(oldest);
+    const oldest = observations.keys().next();
+    if (oldest.done === false) observations.delete(oldest.value);
   }
   observations.set(hash, (observations.get(hash) ?? 0) + 1);
 }
@@ -57,6 +57,10 @@ export function resolvePrefixFreezeConfig(
 
 // ─── prefix extraction ──────────────────────────────────────────────────────────
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -70,7 +74,7 @@ function collectText(value: unknown, out: string[]): void {
     if (value.trim()) out.push(value);
     return;
   }
-  if (Array.isArray(value)) {
+  if (isUnknownArray(value)) {
     for (const item of value) collectText(item, out);
     return;
   }
@@ -92,7 +96,7 @@ export function extractStablePrefixHash(body: unknown): string | null {
   collectText(body.systemInstruction, parts);
   collectText(body.system_instruction, parts);
   const messages = body.messages;
-  if (Array.isArray(messages)) {
+  if (isUnknownArray(messages)) {
     for (const msg of messages) {
       if (isRecord(msg) && msg.role === "system") collectText(msg.content, parts);
     }

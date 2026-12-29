@@ -82,59 +82,55 @@ Esto no modifica la normalización del nivel de esfuerzo para las rutas directas
 de Claude, las compatibles con Claude ni las de Vertex. La disponibilidad sigue
 dependiendo del catálogo y de los permisos de la cuenta de Cursor seleccionada.
 
-## Transferencia de Cursor CLI
+## Uso de tokens y tokens almacenados en caché
 
-Ruta: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. El prefijo `/api/cursor-cli/` está
-registrado en `src/shared/constants/publicApiRoutes.ts` porque el controlador
-aplica su propia autenticación:
+Cursor informa recuentos exactos de tokens, lecturas y escrituras de caché solo en la actualización `turn_ended` que cierra un turno, y esa actualización suma el total de la ejecución. Un segmento que se detiene en `tool_calls` y se reanuda en la misma secuencia no tiene dicha actualización, por lo que OmniRoute estima su uso: `usage.estimated` es `true`, el mensaje se cuenta a partir de la solicitud y `prompt_tokens_details.cached_tokens` es el mensaje del segmento anterior, limitado al mensaje de este segmento (el primer segmento no informa tokens almacenados en caché). El segmento final de un turno reanudado se estima de la misma manera: ignora el total de recorrido de Cursor e informa su propio mensaje (`buildCursorUsage` en `open-sse/executors/cursor.ts`). El total de ejecución menos lo que informaron los segmentos anteriores es un resto de facturación, no el tamaño del mensaje de ese segmento, y los clientes dimensionan su contexto desde `prompt_tokens`. Trate `cached_tokens` en un segmento con `estimated: true` como una estimación, no como la propia cifra de Cursor.
 
-| Ruta                                                                                                                            | Autenticación esperada del CLI       | Qué hace OmniRoute                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                              | `Bearer <clave de API de OmniRoute>` | Valida la clave, genera un JWT HS256 de 1 h (firmado con `JWT_SECRET`) y lo devuelve                                                                                                                           |
-| cualquier otra ruta (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <ese JWT>`                   | Verifica el emisor, la audiencia y la caducidad, selecciona una conexión `cursor-api` activa, sustituye el encabezado Authorization por el token de Cursor intercambiado y retransmite la respuesta al cliente |
+## paso Cursor CLI
 
-El CLI decodifica `exp` de cualquier token que reciba, por lo que proporcionarle
-un token opaco hace que vuelva a realizar el intercambio antes de casi cada
-solicitud; el JWT generado evita esto. Una respuesta 401 de OmniRoute hace que
-el CLI vuelva a realizar el intercambio.
+Ruta: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. El prefijo `/api/cursor-cli/` está registrado en `src/shared/constants/publicApiRoutes.ts` porque el controlador impone su propia autenticación:
+
+| Camino                                                                                                                           | Se espera autenticación del CLI | ¿Qué hace OmniRoute ?                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                               | `Bearer <OmniRoute API key>`    | Valida la clave, acuña un HS256 JWT de 1h (firmado con `JWT_SECRET`) y lo devuelve.                                                                                           |
+| cualquier otro camino (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`,…) | `Bearer <that JWT>`             | Verifica issuer/audience/expiry, elige una conexión `cursor-api` activa, intercambia el encabezado de Autorización por el token Cursor intercambiado y transmite la respuesta |
+
+Sólo se reenvían `/aiserver.v1.*`, `/agent.v1.*` y `/v1/traces`. Cualquier otra ruta responde 404 y nunca se envía a Cursor. La conexión se selecciona de las conexiones `cursor-api` que la clave OmniRoute API puede usar (su lista `allowedConnections`, como para el chat); una clave sin esa lista puede usar cualquiera de ellos.
+
+El CLI decodifica `exp` de cualquier token que reciba, por lo que al entregarle un token opaco se vuelve a intercambiar antes de casi cada solicitud; el JWT acuñado evita eso. Un 401 de OmniRoute vuelve a hacer el intercambio CLI.
 
 ### Configuración
 
-1. Crea una clave de API de OmniRoute (Panel de control → Claves de API) y una
-   conexión `cursor-api`.
-2. Indica al CLI que use HTTP/1.1 para el flujo del agente. En
-   `~/.cursor/cli-config.json`:
+1. Cree una clave OmniRoute API (claves → API del panel de control) y una conexión `cursor-api`.
+2. Dígale al CLI que use HTTP/1.1 para el flujo del agente. En `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Sin esto, el CLI abre el turno del agente mediante HTTP/2 hacia un host de
-   agente configurado por separado y solo las RPC del plano de control pasan
-   por el endpoint.
+   Sin esto, CLI abre el agente y entrega HTTP/2 a un host de agente configurado por separado y solo el RPCs del plano de control pasa por el punto final.
 
-3. Ejecuta el CLI contra OmniRoute:
+3. Ejecute CLI contra OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
-   export CURSOR_API_KEY=<clave-api-omniroute>
-   agent -p --trust "Responde exactamente OK"
+   export CURSOR_API_KEY=<omniroute-api-key>
+   agent -p --trust "Reply with exactly OK"
    ```
 
-Cada salto aparece en Registros con el proveedor `cursor-api`, el tipo de
-solicitud `cursor-cli` y la ruta `/api/cursor-cli/<rpc>`, atribuido a la clave
-de API de OmniRoute y a la conexión que lo atendió.
+Cada salto llega a Registros como proveedor `cursor-api`, tipo de solicitud `cursor-cli`, ruta `/api/cursor-cli/<rpc>`, atribuida a la clave OmniRoute API y la conexión que la sirvió.
 
-### Modos de fallo
+### Modos de falla
 
-| Situación                                               | Respuesta al CLI                                                |
-| ------------------------------------------------------- | --------------------------------------------------------------- |
-| Clave de OmniRoute desconocida y `REQUIRE_API_KEY=true` | 401 `unauthenticated` durante el intercambio                    |
-| `REQUIRE_API_KEY=false`                                 | sesión anónima (refleja el comportamiento de `/v1/*`)           |
-| JWT de sesión caducado, externo o manipulado            | 401, el CLI vuelve a realizar el intercambio                    |
-| Clave de API de OmniRoute revocada tras el intercambio  | 401 en la siguiente RPC                                         |
-| No hay ninguna conexión `cursor-api` activa             | 503 `unavailable`                                               |
-| Cursor rechaza la clave de la conexión                  | 401 `unauthenticated`, se elimina la sesión almacenada en caché |
-| No se puede acceder al servicio ascendente              | 502 `unavailable` (mensaje saneado)                             |
-| `JWT_SECRET` no está definido                           | 503 durante el intercambio                                      |
+| Situación                                             | Respuesta a la CLI                                  |
+| ----------------------------------------------------- | --------------------------------------------------- |
+| Clave OmniRoute y `REQUIRE_API_KEY=true` desconocidos | 401 `unauthenticated` a cambio                      |
+| `REQUIRE_API_KEY=false`                               | sesión anónima (refleja el comportamiento `/v1/*` ) |
+| Sesión caducada / extranjera / manipulada JWT         | 401, el CLI reintercambia                           |
+| Clave OmniRoute API revocada después del intercambio  | 401 en el próximo RPC                               |
+| No hay conexión `cursor-api` activa                   | 503 `unavailable`                                   |
+| La clave solo permite otras conexiones                | 403 `permission_denied`                             |
+| Ruta fuera de los prefijos reenviados                 | 404 `unimplemented`                                 |
+| Cursor rechaza la clave de conexión                   | 401 `unauthenticated`, sesión en caché caída        |
+| Aguas arriba inalcanzable                             | 502 `unavailable` (mensaje desinfectado)            |
+| `JWT_SECRET` desarmado                                | 503 en intercambio                                  |

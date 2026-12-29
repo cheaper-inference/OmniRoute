@@ -227,21 +227,20 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     freeNote: "API inference requires a payment card or prepayment (checked 2026-11-27).",
     apiHint: "Add a payment card or prepay in the DeepInfra console before calling the API.",
   },
-  "lambda-ai": {
-    id: "lambda-ai",
+  telnyx: {
+    id: "telnyx",
     serviceKinds: ["llm"],
-    alias: "lambda",
-    name: "Lambda AI",
-    icon: "bolt",
-    color: "#7C3AED",
-    textIcon: "LA",
-    website: "https://lambda.ai",
+    alias: "telnyx",
+    name: "Telnyx",
+    icon: "hub",
+    color: "#00E3AA",
+    textIcon: "TX",
+    passthroughModels: true,
+    website: "https://telnyx.com",
     hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
+    apiHint:
+      "Create an API key at https://portal.telnyx.com/#/app/api-keys. " +
+      "OpenAI-compatible API at https://api.telnyx.com/v2/ai/openai.",
   },
   runcrate: {
     id: "runcrate",
@@ -254,6 +253,20 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     website: "https://www.runcrate.ai",
     hasFree: true,
     freeNote: "Open models are free with your GitHub account",
+  },
+  // Pareto Inference (https://paretoinference.com) — OpenAI-compatible, own GPUs,
+  // prepaid credits, streaming-only API. No free tier.
+  pareto: {
+    id: "pareto",
+    serviceKinds: ["llm"],
+    alias: "pareto",
+    name: "Pareto Inference",
+    icon: "speed",
+    color: "#11110f",
+    textIcon: "PI",
+    website: "https://paretoinference.com",
+    authHint:
+      "Create an API key at https://paretoinference.com/dashboard and buy prepaid credits. OpenAI-compatible base URL: https://api.paretoinference.com/v1. The API is streaming-only; OmniRoute streams upstream and returns JSON to non-streaming clients.",
   },
   sambanova: {
     id: "sambanova",
@@ -341,11 +354,13 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     id: "wandb",
     serviceKinds: ["llm"],
     alias: "wandb",
-    name: "Weights & Biases Inference",
+    name: "CoreWeave Serverless Inference",
     icon: "monitoring",
     color: "#FFBE0B",
-    textIcon: "WB",
-    website: "https://wandb.ai",
+    textIcon: "CW",
+    website: "https://docs.coreweave.com/products/inference/serverless",
+    apiHint:
+      "Use a CoreWeave Forge API key. Enable Auto-fetch upstream models to load the current catalog.",
   },
   "inference-net": {
     id: "inference-net",

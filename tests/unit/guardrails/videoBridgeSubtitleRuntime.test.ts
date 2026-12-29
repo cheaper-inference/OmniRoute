@@ -35,11 +35,11 @@ test("lists only allowlisted subtitle streams, ordered by index and capped at tw
     return {
       stdout: JSON.stringify({
         streams: [
-          { index: 4, codec_type: "subtitle", codec_name: "ass" },
+          { index: 0, codec_type: "subtitle", codec_name: "ass" },
           { index: 3, codec_type: "subtitle", codec_name: "webvtt" },
           { index: 1, codec_type: "subtitle", codec_name: "subrip" },
           { index: 2, codec_type: "subtitle", codec_name: "mov_text" },
-          { index: 0, codec_type: "audio", codec_name: "aac" },
+          { index: 4, codec_type: "audio", codec_name: "aac" },
         ],
       }),
       stderr: "",
@@ -131,38 +131,43 @@ test("full bytes-to-WebVTT pipeline probes the container once, extracts up to tw
   await assert.rejects(() => access(temporaryDirectory));
 });
 
-test("one unusable stream (extraction throws) does not block trying the next allowlisted stream", async () => {
-  let ffmpegCalls = 0;
-  const runner: VideoCommandRunner = async (executable, args) => {
-    if (executable === "ffprobe") {
-      if (isSubtitleStreamProbe(args)) {
-        return {
-          stdout: JSON.stringify({
-            streams: [
-              { index: 2, codec_type: "subtitle", codec_name: "webvtt" },
-              { index: 5, codec_type: "subtitle", codec_name: "mov_text" },
-            ],
-          }),
-          stderr: "",
-        };
+for (const [label, failure] of [
+  ["Error", new Error("simulated ffmpeg failure")],
+  ["plain object", { message: "aborted" }],
+] as const) {
+  test(`a failed extraction (${label}) still tries the next allowlisted stream`, async () => {
+    let ffmpegCalls = 0;
+    const runner: VideoCommandRunner = async (executable, args) => {
+      if (executable === "ffprobe") {
+        if (isSubtitleStreamProbe(args)) {
+          return {
+            stdout: JSON.stringify({
+              streams: [
+                { index: 2, codec_type: "subtitle", codec_name: "webvtt" },
+                { index: 5, codec_type: "subtitle", codec_name: "mov_text" },
+              ],
+            }),
+            stderr: "",
+          };
+        }
+        return { stdout: CONTAINER_PROBE_STDOUT, stderr: "" };
       }
-      return { stdout: CONTAINER_PROBE_STDOUT, stderr: "" };
-    }
-    ffmpegCalls += 1;
-    if (ffmpegCalls === 1) throw new Error("simulated ffmpeg failure");
-    await writeFile(args.at(-1) ?? "", "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nok\n");
-    return { stdout: "", stderr: "" };
-  };
+      ffmpegCalls += 1;
+      if (ffmpegCalls === 1) return Promise.reject(failure);
+      await writeFile(args.at(-1) ?? "", "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nok\n");
+      return { stdout: "", stderr: "" };
+    };
 
-  const result = await extractVideoSubtitlesFromBytes(Buffer.from("fake-video-bytes"), {
-    maxDurationSeconds: 600,
-    runner,
-    timeoutMs: 5_000,
+    const result = await extractVideoSubtitlesFromBytes(Buffer.from("fake-video-bytes"), {
+      maxDurationSeconds: 600,
+      runner,
+      timeoutMs: 5_000,
+    });
+
+    assert.equal(result.streams.length, 1);
+    assert.equal(result.streams[0].streamIndex, 5);
   });
-
-  assert.equal(result.streams.length, 1);
-  assert.equal(result.streams[0].streamIndex, 5);
-});
+}
 
 test("temp directory is removed even when the container probe itself fails", async () => {
   let capturedInputPath = "";

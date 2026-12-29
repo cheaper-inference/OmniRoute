@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import type { buildAgentCardMetadata } from "@/lib/a2a/agentCardMetadata";
 import { getTaskManager } from "@/lib/a2a/taskManager";
 import { getCachedSettings } from "@/lib/db/settings";
 
@@ -11,7 +12,7 @@ export async function GET(request?: NextRequest) {
     ]);
     const enabled = settings.a2aEnabled === true;
 
-    let agentCard: any = null;
+    let agentCard: ReturnType<typeof buildAgentCardMetadata> | null = null;
     if (enabled) {
       try {
         const agentModule = await import("@/app/.well-known/agent.json/route");

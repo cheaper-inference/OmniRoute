@@ -184,12 +184,10 @@ const VOICE_PRESETS: Record<string, { id: string; label: string }[]> = {
   elevenlabs: [
     { id: "21m00Tcm4TlvDq8ikWAM", label: "Rachel (EN)" },
     { id: "AZnzlk1XvdvUeBnXmlld", label: "Domi (EN)" },
-    { id: "EXAVITQu4vr4xnSDxMaL", label: "Bella (EN)" },
     { id: "ErXwobaYiN019PkySvjV", label: "Antoni (EN)" },
     { id: "MF3mGyEYCl7XYWbV9V6O", label: "Elli (EN)" },
     { id: "TxGEqnHWrfWFTfGW9XjX", label: "Josh (EN)" },
     { id: "VR6AewLTigWG4xSOukaG", label: "Arnold (EN)" },
-    { id: "pNInz6obpgDQGcFmaJgB", label: "Adam (EN)" },
     { id: "yoZ06aMxZJJ28mfd3POQ", label: "Sam (EN)" },
   ],
   kie: [
@@ -423,15 +421,15 @@ function parseApiError(
 
   const isCredentials =
     typeof msg === "string" &&
-    // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+    // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
     (msg.toLowerCase().includes("no credentials") ||
-      // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+      // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
       msg.toLowerCase().includes("invalid api key") ||
-      // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+      // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
       msg.toLowerCase().includes("unauthorized") ||
-      // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+      // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
       msg.toLowerCase().includes("authentication") ||
-      // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+      // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
       msg.toLowerCase().includes("api key") ||
       statusCode === 401 ||
       statusCode === 403);

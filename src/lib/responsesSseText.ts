@@ -1,4 +1,6 @@
-import type { EnvelopeLocation, FieldCategory } from "./sseTextTransform";
+import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
+import type { EnvelopeLocation } from "./sseTextTransform";
+import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 
 type JsonObject = Record<string, unknown>;
 type Processor = (
@@ -14,6 +16,8 @@ type LanePredicate = (lane: JsonObject) => boolean;
 export interface ResponsesSseTextOptions {
   /** Route tool-call arguments/input through the processor (credential masking does). */
   processToolArgs?: boolean;
+  /** WS keeps only buffered lanes, and can reject conflicting frames before mutation. */
+  buffered?: (key: string) => boolean;
   /** Called with a lane key once its buffered tail was drained. */
   release?: (index: string) => void;
   /**
@@ -21,14 +25,17 @@ export interface ResponsesSseTextOptions {
    * Without it, non-payload strings are not redacted.
    */
   classify?: (key: string, parentKey?: string, location?: EnvelopeLocation) => FieldCategory | null;
-  /** Skip recursing into envelope metering/telemetry subtrees (`usage`, `usage_evidence`, etc.). */
-  isMetadataSubtree?: (key: string, location?: EnvelopeLocation) => boolean;
-  /** Advance envelope location when stepping into a child property. */
+  isMetadataSubtree?: (key: string, location: EnvelopeLocation) => boolean;
   nextEnvelopeLocation?: (
     location: EnvelopeLocation,
     key: string,
-    isArray?: boolean
+    isArray: boolean
   ) => EnvelopeLocation;
+  /**
+   * Windowed redaction, in place, for the metadata keys that can carry a credential, keyed by
+   * path, so a value split across frames still redacts. Absent, those keys are masked per frame.
+   */
+  metadata?: (holder: JsonObject, key: string, path: string) => void;
 }
 
 const DELTA_FIELDS: Record<string, [string, FieldCategory]> = {
@@ -69,6 +76,29 @@ const sameSubIndex = (a: JsonObject, b: JsonObject, field: string) =>
   (a[field] ?? 0) === (b[field] ?? 0);
 
 /** Which buffered lanes a `.done` event closes: its item, part, summary part or own delta. */
+/** Copy the item and output slots into both the held event and the outgoing one. */
+function carryIdentity(wire: JsonObject, event: JsonObject, id?: unknown, index?: number): void {
+  if (id !== undefined) {
+    wire.item_id = id;
+    if (event.item_id === undefined) event.item_id = id;
+  }
+  if (index !== undefined) {
+    wire.output_index = index;
+    if (event.output_index === undefined) event.output_index = index;
+  }
+}
+
+function carryContentIndex(wire: JsonObject, event: JsonObject): void {
+  if (wire.content_index === undefined) wire.content_index = event.content_index ?? 0;
+  if (event.content_index === undefined) event.content_index = 0;
+}
+
+function carryLaneFields(wire: JsonObject, event: JsonObject): void {
+  for (const field of LANE_FIELDS) {
+    if (event[field] !== undefined) wire[field] = event[field];
+  }
+}
+
 function doneLaneMatcher(type: string, event: JsonObject): LanePredicate {
   if (type === "response.output_item.done") return () => true;
   if (type === "response.content_part.done") {
@@ -108,7 +138,13 @@ class ResponsesLaneRouter {
     this.learnIdentity(event);
     this.payload = [];
     const flushed = this.routePayload(event, type);
-    this.redactMetadata(event);
+    // Item-scoped metadata keeps a window per item: the learned identity is stable whether a
+    // later event names the item by item_id or by output_index.
+    const identity = this.identities.get(this.identityKeys(event)[0] ?? "");
+    this.redactMetadata(
+      event,
+      identity === undefined ? "" : `item/${escapePathSegment(String(identity))}`
+    );
     this.payload = [];
     return flushed;
   }
@@ -164,25 +200,20 @@ class ResponsesLaneRouter {
   private bufferDelta(event: JsonObject, type: string, category: FieldCategory): void {
     const key = this.laneKey(event);
     const wire: JsonObject = { ...this.pending.get(key)?.event, type };
-    const id = this.itemId(event);
-    const index = this.outputIndex(event);
-    if (id !== undefined) {
-      wire.item_id = id;
-      if (event.item_id === undefined) event.item_id = id;
-    }
-    if (index !== undefined) {
-      wire.output_index = index;
-      if (event.output_index === undefined) event.output_index = index;
-    }
-    if (type === "response.output_text.delta") {
-      if (wire.content_index === undefined) wire.content_index = event.content_index ?? 0;
-      if (event.content_index === undefined) event.content_index = 0;
-    }
-    for (const field of LANE_FIELDS) {
-      if (event[field] !== undefined) wire[field] = event[field];
-    }
-    this.pending.set(key, { event: wire, category });
+    carryIdentity(wire, event, this.itemId(event), this.outputIndex(event));
+    if (type === "response.output_text.delta") carryContentIndex(wire, event);
+    carryLaneFields(wire, event);
     event.delta = this.processor(event.delta as string, category, false, key, false);
+    this.rememberLane(key, wire, category);
+  }
+
+  /** Keep the lane only while it is still buffering; a flushed lane must not replay. */
+  private rememberLane(key: string, wire: JsonObject, category: FieldCategory): void {
+    if (!this.options.buffered || this.options.buffered(key)) {
+      this.pending.set(key, { event: wire, category });
+      return;
+    }
+    this.pending.delete(key);
   }
 
   // ── done / terminal drain ─────────────────────────────────────────────────────────────
@@ -215,6 +246,8 @@ class ResponsesLaneRouter {
     if (response && LIFECYCLE_SNAPSHOTS.has(type)) {
       if (Array.isArray(response.output)) response.output.forEach((item) => this.processItem(item));
       this.processField(response, "output_text", "content");
+      // The response echoes the request's instructions, which were masked on the way in.
+      this.processField(response, "instructions", "content");
     }
   }
 
@@ -257,52 +290,54 @@ class ResponsesLaneRouter {
    * results, annotations, instructions…), as a standalone value. A metadata key skips a
    * string value only; any object or array under it is still walked.
    */
-  private stepLocation(
-    location: EnvelopeLocation,
-    key: string,
-    isArray: boolean
-  ): EnvelopeLocation {
-    return this.options.nextEnvelopeLocation
-      ? this.options.nextEnvelopeLocation(location, key, isArray)
-      : "payload";
+  private redactMetadata(
+    value: unknown,
+    path = "",
+    inMetadata = false,
+    parentKey = "",
+    location: EnvelopeLocation = "root"
+  ): void {
+    const classify = this.options.classify;
+    if (!classify || !value || typeof value !== "object") return;
+    const obj = value as JsonObject;
+    const isArray = Array.isArray(value);
+    for (const key of Object.keys(obj)) {
+      if (RESPONSES_OPAQUE_KEYS.has(key) || this.isPayload(obj, key)) continue;
+      this.redactMetadataEntry(obj, key, path, inMetadata, parentKey, location, isArray, classify);
+    }
   }
 
   private redactMetadataEntry(
     obj: JsonObject,
     key: string,
+    path: string,
+    inMetadata: boolean,
     parentKey: string,
     location: EnvelopeLocation,
-    isArray: boolean
+    isArray: boolean,
+    classify: NonNullable<ResponsesSseTextOptions["classify"]>
   ): void {
-    const classify = this.options.classify;
-    if (!classify || RESPONSES_OPAQUE_KEYS.has(key) || this.isPayload(obj, key)) return;
     const field = obj[key];
+    const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
+    const metadataKey = IN_PLACE_METADATA_KEYS.has(key);
+    const metadata = inMetadata || metadataKey;
     if (typeof field === "string") {
-      if (classify(key, parentKey, location) !== null) {
+      if (metadata && this.options.metadata) this.options.metadata(obj, key, childPath);
+      else if (classify(key, parentKey, location) !== null || metadataKey) {
         obj[key] = this.processor(field, "content", false, "responses:snapshot", true);
       }
       return;
     }
-    if (!this.options.isMetadataSubtree?.(key, location)) {
-      this.redactMetadata(
-        field,
-        isArray ? parentKey : key,
-        this.stepLocation(location, key, isArray)
-      );
-    }
-  }
 
-  private redactMetadata(
-    value: unknown,
-    parentKey = "",
-    location: EnvelopeLocation = "root"
-  ): void {
-    if (!this.options.classify || !value || typeof value !== "object") return;
-    const obj = value as JsonObject;
-    const isArray = Array.isArray(value);
-    for (const key of Object.keys(obj)) {
-      this.redactMetadataEntry(obj, key, parentKey, location, isArray);
-    }
+    const metering = this.options.isMetadataSubtree?.(key, location);
+    if (shouldSkipSseMetering(metering, Boolean(this.options.metadata), metadata, key)) return;
+    this.redactMetadata(
+      field,
+      childPath,
+      metadata || Boolean(metering),
+      isArray ? parentKey : key,
+      this.options.nextEnvelopeLocation?.(location, key, isArray) ?? "payload"
+    );
   }
 
   private isPayload(holder: JsonObject, key: string): boolean {
@@ -321,6 +356,18 @@ class ResponsesLaneRouter {
     if (typeof event.output_index === "number") keys.push(`index:${event.output_index}`);
     if (typeof id === "string") keys.push(`id:${id}`);
     return keys;
+  }
+
+  acceptsIdentity(event: JsonObject): boolean {
+    const keys = this.identityKeys(event);
+    const known = keys.map((key) => this.identities.get(key)).filter((key) => key !== undefined);
+    if (new Set(known).size > 1) return false;
+    const id = rawItemId(event);
+    const index = event.output_index;
+    if (typeof id !== "string" || typeof index !== "number") return true;
+    return (
+      (this.itemIndexes.get(id) ?? index) === index && (this.indexItems.get(index) ?? id) === id
+    );
   }
 
   private learnIdentity(event: JsonObject): void {
@@ -366,6 +413,6 @@ class ResponsesLaneRouter {
 export function createResponsesSseText(
   processor: Processor,
   options: ResponsesSseTextOptions = {}
-): Pick<ResponsesLaneRouter, "transform" | "drain"> {
+): Pick<ResponsesLaneRouter, "transform" | "drain" | "acceptsIdentity"> {
   return new ResponsesLaneRouter(processor, options);
 }

@@ -4,6 +4,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-proxy-logs-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
@@ -44,12 +48,12 @@ test("GET /api/usage/proxy-logs returns filtered proxy logs", async () => {
   const response = await proxyLogsRoute.GET(
     new Request("http://localhost/api/usage/proxy-logs?provider=openai&status=success")
   );
-  const body = await response.json();
+  const body: unknown = await response.json();
 
   assert.equal(response.status, 200);
+  assert.ok(isUnknownArray(body));
   assert.equal(body.length, 1);
-  assert.equal(body[0].provider, "openai");
-  assert.equal(body[0].status, "success");
+  assert.partialDeepStrictEqual(body, [{ provider: "openai", status: "success" }]);
 });
 
 test("DELETE /api/usage/proxy-logs clears proxy logs", async () => {
@@ -61,11 +65,11 @@ test("DELETE /api/usage/proxy-logs clears proxy logs", async () => {
   });
 
   const deleteResponse = await proxyLogsRoute.DELETE();
-  const deleteBody = await deleteResponse.json();
+  const deleteBody: unknown = await deleteResponse.json();
   const listResponse = await proxyLogsRoute.GET(
     new Request("http://localhost/api/usage/proxy-logs")
   );
-  const listBody = await listResponse.json();
+  const listBody: unknown = await listResponse.json();
 
   assert.equal(deleteResponse.status, 200);
   assert.deepEqual(deleteBody, { cleared: true });
