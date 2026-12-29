@@ -15,7 +15,10 @@ import {
 } from "../../open-sse/config/codexClient.ts";
 import { setCliVersionOverrides } from "../../open-sse/config/cliVersions.ts";
 
-const REGISTRY = "0.172.0";
+// Always newer than the packaged pin, which every release can raise.
+const [PIN_MAJOR, PIN_MINOR] = DEFAULT_CODEX_CLIENT_VERSION.split(".").map(Number);
+const REGISTRY = `${PIN_MAJOR}.${PIN_MINOR + 10}.0`;
+const NEXT_REGISTRY = `${PIN_MAJOR}.${PIN_MINOR + 11}.0`;
 const CALLER = "0.168.0";
 const DASHBOARD = "0.170.0";
 const ENV_PIN = "0.169.0";
@@ -25,7 +28,19 @@ function resetVersionState() {
   resetCodexClientVersionCacheForTests();
   setCliVersionOverrides({});
   delete process.env.CODEX_CLIENT_VERSION;
+  // A fresh release version keeps the background GitHub lookup out of these tests.
+  seedCodexClientVersionCache(DEFAULT_CODEX_CLIENT_VERSION);
 }
+
+// Under a test runner inference never waits for the registry. Clear that marker during each test
+// so the production path is the one exercised.
+const runnerContext = process.env.NODE_TEST_CONTEXT;
+test.beforeEach(() => {
+  delete process.env.NODE_TEST_CONTEXT;
+});
+test.afterEach(() => {
+  if (runnerContext !== undefined) process.env.NODE_TEST_CONTEXT = runnerContext;
+});
 
 type Harness = {
   registry: number;
@@ -270,12 +285,12 @@ test("expired registry cache is refreshed before inference", async () => {
     const next = new CodexExecutor().execute(syntheticRequest());
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(h.inference, 1);
-    release(Response.json({ name: "@openai/codex", version: "0.173.0" }));
+    release(Response.json({ name: "@openai/codex", version: NEXT_REGISTRY }));
     await next;
     assert.equal(h.registry, 2);
-    assert.deepEqual(h.observed, [REGISTRY, "0.173.0"]);
+    assert.deepEqual(h.observed, [REGISTRY, NEXT_REGISTRY]);
   } finally {
-    release(Response.json({ name: "@openai/codex", version: "0.173.0" }));
+    release(Response.json({ name: "@openai/codex", version: NEXT_REGISTRY }));
     Date.now = originalNow;
     h.restore();
   }

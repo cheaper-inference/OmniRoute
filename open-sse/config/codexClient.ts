@@ -37,6 +37,7 @@ let cachedCodexVersion: string | null = null;
 let codexVersionRefreshAt = 0;
 let codexVersionRefresh: Promise<string> | null = null;
 let codexVersionTransportPending = false;
+let codexVersionLookupFailed = false;
 let codexVersionGeneration = 0;
 let codexVersionSource: CodexClientVersionSource = "fallback";
 const DEFAULT_CODEX_USER_AGENT_PLATFORM = "Windows 10.0.26200";
@@ -350,7 +351,10 @@ export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): P
     } finally {
       if (deadline) clearTimeout(deadline);
     }
-    if (generation === codexVersionGeneration) codexVersionRefreshAt = Date.now() + refreshAfter;
+    if (generation === codexVersionGeneration) {
+      codexVersionRefreshAt = Date.now() + refreshAfter;
+      codexVersionLookupFailed = refreshAfter < CODEX_VERSION_CACHE_TTL_MS;
+    }
     return getCodexClientVersion();
   })();
   const current = codexVersionRefresh;
@@ -373,11 +377,23 @@ export async function prepareCodexInferenceVersion(
     getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)
   )
     return;
+  // This lookup is automatic too, so it keeps the limits of the background one: server only,
+  // never under a test runner, and in the Store edition only with an active Codex connection.
+  if (
+    Date.now() < codexVersionRefreshAt ||
+    !canStartBackgroundRefresh() ||
+    process.env.NODE_TEST_CONTEXT ||
+    !canStartClientVersionLookup("codex-cli")
+  )
+    return;
 
   const refresh = refreshCodexClientVersion(async (url, options) => {
     const { safeOutboundFetch } = await import("@/shared/network/safeOutboundFetch");
     return safeOutboundFetch(url, options);
   });
+  // Where the registry is unreachable, only the first request pays the wait: once a lookup has
+  // failed, the next ones run in the background until one answers.
+  if (codexVersionLookupFailed) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let onAbort: (() => void) | undefined;
   try {
@@ -400,6 +416,7 @@ export async function prepareCodexInferenceVersion(
 export function resetCodexClientVersionCacheForTests(): void {
   codexVersionGeneration++;
   codexVersionTransportPending = false;
+  codexVersionLookupFailed = false;
   cachedCodexVersion = null;
   codexVersionRefreshAt = 0;
   codexVersionRefresh = null;
