@@ -53,6 +53,7 @@ import {
   addApiKeyAlias,
   buildApiKeyTotals,
   buildApiKeyUsage,
+  buildDailyCostByApiKey,
   makeApiKeyUsageGroup,
 } from "@/lib/usage/analyticsApiKeys";
 
@@ -297,7 +298,7 @@ async function computeAnalyticsResponse(
 
     const accountRows = getAccountUsageRows(rollup.rawSource, rollupParams);
 
-    const apiKeyRows = getApiKeyUsageRows(rollup.rawSource, rollupParams);
+    const apiKeyRows = getApiKeyUsageRows(rollup.rawSource, rollupParams, timeZone);
 
     const serviceTierRows = dailyCostRows;
 
@@ -568,7 +569,7 @@ async function computeAnalyticsResponse(
       cost: roundCost(accountCostByAccount.get(toStringValue(row.accountKey, "unknown")) || 0),
     }));
 
-    const byApiKey = buildApiKeyUsage(apiKeyRows, apiKeyMetadata, currentApiKeyNames, (row) =>
+    const apiKeyRowCost = (row: (typeof apiKeyRows)[number]) =>
       computeUsageRowCost(
         row,
         pricingByProvider,
@@ -577,7 +578,22 @@ async function computeAnalyticsResponse(
         computeCostFromPricing,
         !includeFlatRateEstimates,
         pricingContext
-      )
+      );
+
+    const byApiKey = buildApiKeyUsage(
+      apiKeyRows,
+      apiKeyMetadata,
+      currentApiKeyNames,
+      apiKeyRowCost
+    );
+
+    const { dailyCostByApiKey, apiKeySeries } = buildDailyCostByApiKey(
+      apiKeyRows,
+      apiKeyMetadata,
+      currentApiKeyNames,
+      apiKeyRowCost,
+      // Summaries keep no API key, so a day that only they cover has no per-key cost to show.
+      dailyTrend.map((row) => toStringValue(row.date)).filter((date) => date >= rawCutoffDate)
     );
 
     const serviceTierMap = new Map<
@@ -714,6 +730,8 @@ async function computeAnalyticsResponse(
       weeklyCounts,
       dailyByModel,
       modelNames,
+      dailyCostByApiKey,
+      apiKeySeries,
       errorBreakdown,
       range,
       billingType: billingFilter,
