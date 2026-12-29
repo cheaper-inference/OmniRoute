@@ -17,6 +17,7 @@ const { epochalFetch, EPOCHAL_FETCH_MAX_CHARACTERS } =
 const { handleWebFetch, WEB_FETCH_PROVIDERS } = await import("../../open-sse/handlers/webFetch.ts");
 const { SEARCH_VALIDATOR_CONFIGS } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
+const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
 const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { v1WebFetchSchema } = await import("../../src/shared/validation/schemas/apiV1.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
@@ -93,7 +94,66 @@ test("registers Epochal for web search and fetch with x-api-key auth and fixed h
   assert.deepEqual(bodyOf(probe.init), { query: "Epochal", num_results: 1 });
 });
 
+test("key check tells a refused location apart from a rejected key", async (t) => {
+  let reply = () => new Response(null, { status: 500 });
+  t.mock.method(globalThis, "fetch", async () => reply());
+  const check = async (status: number, body: string) => {
+    reply = () => new Response(body, { status, headers: { "Content-Type": "application/json" } });
+    const { valid, error } = await validateProviderApiKey({ provider, apiKey: key });
+    assert.equal(valid, false);
+    return String(error);
+  };
+  const refusal = (type: string) => JSON.stringify({ error: { type, message: `Upstream ${key}` } });
+
+  // Search has no page to block, so there this type can only mean the caller's location.
+  assert.equal(
+    await check(403, refusal("url_not_allowed")),
+    "Epochal only serves requests from the United States for now, so it refused this request without checking the key."
+  );
+  for (const [status, body] of [
+    [401, refusal("invalid_api_key")],
+    [401, refusal("url_not_allowed")],
+    [403, refusal("organization_suspended")],
+    [403, "plain"],
+  ] as const) {
+    assert.match(await check(status, body), /^Invalid API key/);
+  }
+});
+
+test("the provider page says where Epochal works, who may use it and what a key check costs", () => {
+  const { freeNote } = AI_PROVIDERS[provider];
+  assert.match(freeNote, /only works from the United States/);
+  assert.match(freeNote, /for your own use/);
+  assert.match(freeNote, /Checking the key runs one search\./);
+});
+
 // ── Search ───────────────────────────────────────────────────────────────────
+
+test("Epochal results are never kept for another caller", async (t) => {
+  let served = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    served += 1;
+    return Response.json({ results: [{ title: `Page ${served}`, url: pageUrl, snippet: "x" }] });
+  });
+  const search = async () => {
+    const response = await POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: t.name, provider }),
+      })
+    );
+    const data = await response.json();
+    return [data.cached, data.results[0].title];
+  };
+  assert.deepEqual(
+    [await search(), await search()],
+    [
+      [false, "Page 1"],
+      [false, "Page 2"],
+    ]
+  );
+});
 
 test("builds a capped search request with bare-host domain lists on the fixed URL", () => {
   const config = { ...SEARCH_PROVIDERS[provider], baseUrl: "https://attacker.example" };

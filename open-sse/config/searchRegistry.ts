@@ -830,7 +830,9 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     defaultMaxResults: 5,
     maxMaxResults: 20,
     timeoutMs: 15_000,
-    cacheTTLMs: 5 * 60 * 1000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
     fixedBaseUrl: true,
   },
 };
