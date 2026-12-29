@@ -28,6 +28,43 @@ async function resolve(after: string, body = after) {
 test.beforeEach(() => cache.__resetCatalogBuilderRunsForTest());
 test.after(cleanup);
 
+test("includeGenerated splits cache entries in both request orders", async () => {
+  for (const firstGenerated of [false, true]) {
+    cache.__resetCatalogBuilderRunsForTest();
+    let builds = 0;
+    const read = async (includeGenerated?: string) => {
+      const url = new URL("http://localhost/v1/models?prefix=canonical&configuredOnly=true");
+      if (includeGenerated !== undefined)
+        url.searchParams.set("includeGenerated", includeGenerated);
+      const request = new Request(url, {
+        headers: { authorization: "Bearer catalog-generated-fixture" },
+      });
+      const response = await cache.resolveCachedCatalogResponse(
+        request,
+        headers,
+        async (incoming) => {
+          builds++;
+          const optedIn = new URL(incoming.url).searchParams.get("includeGenerated") === "true";
+          return payload(optedIn ? "with marker" : "default");
+        }
+      );
+      return response.text();
+    };
+
+    assert.equal(
+      await read(firstGenerated ? "true" : undefined),
+      firstGenerated ? "with marker" : "default"
+    );
+    assert.equal(
+      await read(firstGenerated ? undefined : "true"),
+      firstGenerated ? "default" : "with marker"
+    );
+    assert.equal(await read("false"), "default");
+    assert.equal(await read("true"), "with marker");
+    assert.equal(builds, 2);
+  }
+});
+
 test("retention regression: response cache evicts after 64 distinct unknown cursors", async () => {
   for (let i = 0; i < 65; i++) await resolve(`unknown-${i}`);
   assert.equal(await resolve("unknown-0", "rebuilt"), "rebuilt");
@@ -64,14 +101,14 @@ test("retention regression: last-good evicts after 64 distinct unknown cursors",
   assert.equal((await timeoutResponse("unknown-0")).status, 503);
 });
 
-test("retention regression: response cache evicts when retained strings exceed 16 MiB", async () => {
-  const body = "界".repeat(3 * 1024 * 1024);
+test("retention regression: response cache evicts when retained bytes exceed 16 MiB", async () => {
+  const body = "界".repeat(2 * 1024 * 1024);
   for (let i = 0; i < 3; i++) await resolve(`bytes-${i}`, body);
   assert.equal((await resolve("bytes-0", "rebuilt")).length, "rebuilt".length);
 });
 
-test("retention regression: last-good evicts when retained strings exceed 16 MiB", async () => {
-  const body = "界".repeat(3 * 1024 * 1024);
+test("retention regression: last-good evicts when retained bytes exceed 16 MiB", async () => {
+  const body = "界".repeat(2 * 1024 * 1024);
   for (let i = 0; i < 3; i++) await resolve(`bytes-${i}`, body);
   cache.__expireCatalogCacheForTest(60_000);
   assert.equal((await timeoutResponse("bytes-0")).status, 503);
@@ -92,8 +129,8 @@ test("both maps enforce cardinality and retain recently read entries", async () 
   assert.equal(evicted.status, 503);
 });
 
-test("large UTF-16 bodies hit the byte budget before the entry cap", async () => {
-  const body = "界".repeat(3 * 1024 * 1024);
+test("large multi-byte bodies hit the byte budget before the entry cap", async () => {
+  const body = "界".repeat(2 * 1024 * 1024);
   for (let i = 0; i < 3; i++) {
     assert.equal((await resolve(`large-${i}`, body)).length, body.length);
     assertBounded();
@@ -127,7 +164,7 @@ test("keys and response headers also count toward the byte budget", async () => 
 });
 
 test("oversized successful payloads return normally without cache admission", async () => {
-  const body = "x".repeat(9 * 1024 * 1024);
+  const body = "x".repeat(17 * 1024 * 1024);
   assert.equal((await resolve("oversized", body)).length, body.length);
   assert.deepEqual(cache.__getCatalogCacheStatsForTest(), {
     cache: { entries: 0, bytes: 0 },
@@ -280,7 +317,7 @@ for (const oversizedPart of ["body", "headers"] as const) {
     assert.equal(await resolve(key, "prior-last-good"), "prior-last-good");
     const prior = cache.__getCatalogCacheStatsForTest().lastGood;
     cache.__expireCatalogCacheForTest(60_000);
-    const huge = "x".repeat(9 * 1024 * 1024);
+    const huge = "x".repeat(17 * 1024 * 1024);
     const replacement: CatalogPayload = {
       ...payload(oversizedPart === "body" ? huge : "new-large-header"),
       headers: oversizedPart === "headers" ? { etag: '"new"', "x-large": huge } : { etag: '"new"' },

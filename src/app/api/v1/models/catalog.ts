@@ -223,6 +223,8 @@ export {
   __forceCatalogInFlightRejectionForTest,
 } from "./catalogCache";
 export type { CachedCatalog, BackgroundRefreshScheduler } from "./catalogCache";
+import { readCatalogBuildSettings, type CatalogSettingsRead } from "./catalogSettingsRead";
+export { __setCatalogSettingsReaderForTest } from "./catalogSettingsRead";
 
 /**
  * Per-call options for {@link getUnifiedModelsResponse}.
@@ -393,13 +395,16 @@ async function buildCatalogPayload(
   request: Request,
   flags: CatalogBuildFlags = {}
 ): Promise<{ body: string; headers: Record<string, string>; status: number; cacheTTL: number }> {
-  const built = await buildUnifiedModelsResponseCore(request, flags);
+  const read = await readCatalogBuildSettings();
+  const built = await buildUnifiedModelsResponseCore(request, flags, read);
   const body = await built.text();
   const headers: Record<string, string> = {};
   built.headers.forEach((value, key) => {
     headers[key] = value;
   });
-  return { body, headers, status: built.status, cacheTTL: getCatalogCacheTtlMs() };
+  // A build from unreadable settings is not shared: cacheTTL 0 keeps it out of the cache.
+  const cacheTTL = read.settingsLoaded ? getCatalogCacheTtlMs() : 0;
+  return { body, headers, status: built.status, cacheTTL };
 }
 
 function getCatalogCacheTtlMs(): number {
@@ -2839,23 +2844,13 @@ function getCatalogBaseForRequest(
   return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
 }
 
-let readCatalogSettings = getSettings;
-
-export function __setCatalogSettingsReaderForTest(reader: typeof getSettings | null): void {
-  readCatalogSettings = reader ?? getSettings;
-}
-
-async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBuildFlags) {
+async function buildUnifiedModelsResponseCore(
+  request: Request,
+  flags: CatalogBuildFlags,
+  { generation, settings, settingsLoaded }: CatalogSettingsRead
+) {
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
   try {
-    const generation = getModelCatalogCacheVersion();
-    let settings: Record<string, unknown> = {};
-    let settingsLoaded = true;
-    try {
-      settings = await readCatalogSettings();
-    } catch {
-      settingsLoaded = false;
-    }
     const authRejection = await getModelCatalogAuthRejection(request, settings, diagnosticHeaders);
     if (authRejection) return authRejection;
     const launchRejection = launchAnonymousRemoteRejection(request, diagnosticHeaders);

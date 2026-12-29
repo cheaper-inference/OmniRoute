@@ -1,6 +1,9 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
-import { markErrorAfterUpstreamResponse } from "../../utils/noReplayResponse.ts";
+import {
+  inheritNoSameConnectionReplayResponse,
+  markErrorAfterUpstreamResponse,
+} from "../../utils/noReplayResponse.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -1109,9 +1112,12 @@ export async function executeProviderRequest(
             rawResult.response,
             inheritApiKeyFailureFence(
               rawResult.response,
-              inheritEmptyTurnPolicy(
+              inheritNoSameConnectionReplayResponse(
                 rawResult.response,
-                new Response(payload, { status, statusText, headers: responseHeaders })
+                inheritEmptyTurnPolicy(
+                  rawResult.response,
+                  new Response(payload, { status, statusText, headers: responseHeaders })
+                )
               )
             )
           )
@@ -1156,6 +1162,7 @@ export async function executeProviderRequest(
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
     inheritApiKeyFailureFence(dedupResult.result.response, result.response);
+    inheritNoSameConnectionReplayResponse(dedupResult.result.response, result.response);
     if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
     inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
     return result;
