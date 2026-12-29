@@ -68,7 +68,7 @@ Category mapping:
 
 Other steps:
 
-- Strip vendor prefixes (`anthropic/`, `openai/`, `google/`, ... 18 total) and harness annotations (` (codex-harness)`).
+- Strip vendor prefixes (`anthropic/`, `openai/`, `google/`, ... 18 total) and harness annotations (a space followed by `(codex-harness)`).
 - Lowercase.
 - Confidence from votes: `high` >=5000, `medium` >=1000, `low` <1000.
 - Synthesize base rows for effort-suffix variants via `resolveScoresAs()` (best variant score becomes base score).

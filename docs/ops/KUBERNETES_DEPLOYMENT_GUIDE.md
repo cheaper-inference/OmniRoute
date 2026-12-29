@@ -12,8 +12,9 @@ or small clusters) and generic k8s.
 | Path                             | What it is                                           |
 | -------------------------------- | ---------------------------------------------------- |
 | `deploy/kubernetes/base/`        | Kustomize base — Deployment, Service, PVC, ConfigMap |
-| `deploy/kubernetes/overlays/k3s` | Traefik Ingress + `local-path` storage               |
-| `deploy/kubernetes/overlays/k8s` | ingress-nginx + cluster-default storage              |
+| `deploy/kubernetes/overlays/k3s` | `local-path` storage (Ingress opt-in)                |
+| `deploy/kubernetes/overlays/k8s` | cluster-default storage (Ingress opt-in)             |
+| `deploy/kubernetes/components/`  | Opt-in pieces: `ingress-nginx`, `ingress-traefik`    |
 | `deploy/helm/omniroute/`         | Helm chart (same topology, values-driven)            |
 | `omniroute deploy k8s`           | Prints manifests built from this instance's settings |
 
@@ -87,9 +88,6 @@ kubectl -n omniroute get secret omniroute-secrets \
 
 ## 2a. Deploy with Kustomize
 
-Edit the Ingress host in your overlay first (`omniroute.local` on k3s,
-`omniroute.example.com` on k8s), then:
-
 ```bash
 # k3s
 kubectl apply -k deploy/kubernetes/overlays/k3s
@@ -97,6 +95,27 @@ kubectl apply -k deploy/kubernetes/overlays/k3s
 # generic k8s
 kubectl apply -k deploy/kubernetes/overlays/k8s
 ```
+
+This gives you a ClusterIP Service and **nothing reachable from outside the
+cluster**. Reach it with `kubectl port-forward` (§2c) until you have decided
+how you want it published.
+
+### Publishing it with an Ingress
+
+Uncomment the `components:` block in your overlay's `kustomization.yaml`:
+
+```yaml
+components:
+  - ../../components/ingress-nginx # or ingress-traefik on k3s
+```
+
+Then edit the host in `deploy/kubernetes/components/ingress-nginx/ingress.yaml`
+(`omniroute.example.com`) or `.../ingress-traefik/ingress.yaml`
+(`omniroute.local`) before applying. Enabling the component also adds the
+NetworkPolicy that lets your ingress controller through the default-deny in the
+base — the two travel together on purpose.
+
+Before you expose it, read §3 for the SSE settings your controller needs.
 
 Preview without applying — worth doing before every change:
 
@@ -239,15 +258,32 @@ completes — indistinguishable from a hung request.
 
 The overlay ships **one** Ingress, which puts the dashboard on the same host and
 behind the same authentication as `/v1`. On a private cluster that is fine. On a
-reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`
-— and the published image defaults that to `CHANGEME`.
+reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`.
+The published image sets no default for it, so put a strong value in the Secret.
 
 Two audiences that differ this much do not fit in one Ingress resource, because
 they need different authentication. `deploy/kubernetes/overlays/k8s/ingress-split-example.yaml`
 shows the split: `/v1` and `/api/v1` on an API host protected by
 `REQUIRE_API_KEY=true`, and the dashboard on its own host behind an external
-identity provider (oauth2-proxy in the example). Swap it in for `ingress.yaml`
-in the overlay's `resources:` and set both hosts.
+identity provider (oauth2-proxy in the example). To use it, keep the
+`ingress-nginx` component enabled (it carries the controller's NetworkPolicy
+allowance), add `ingress-split-example.yaml` to the overlay's `resources:`, and
+delete the component's single Ingress with a patch, then set both hosts:
+
+```yaml
+resources:
+  - ../../base
+  - ingress-split-example.yaml
+components:
+  - ../../components/ingress-nginx
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: omniroute
+```
 
 The body-size annotation matters on the API Ingress specifically: it must not
 sit below `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` (50 MB default), or nginx returns
@@ -376,6 +412,8 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 > reused ones, so it puts every value it sets back to the chart default, including the Secret,
 > the image tag and the storage.
 
+<!-- -->
+
 > **Note on Kustomize:** `kubectl set image` does not bring the new manifests. Run
 > `kubectl apply -k deploy/kubernetes/overlays/<your-overlay>` for that. It also puts the image
 > from the manifests back, so pin the tag in your overlay first.
@@ -393,13 +431,17 @@ these points before the upgrade:
   a read-only root and the pod exits. Build the image with
   `--build-arg OMNIROUTE_BASE_PATH=/your-subpath`, or keep `readOnlyRootFilesystem: false`
   (Helm: `--set containerSecurityContext.readOnlyRootFilesystem=false`; Kustomize: a patch
-  in your overlay).
+  in your overlay). That second option needs an image built without a subpath, like the
+  published one. An image built for a different subpath exits on start even with a writable
+  root, so rebuild it.
 - **Values you already set.** The ConfigMap now sets `npm_config_cache`,
   `OMNIROUTE_SKILLS_OUTPUT_DIR`, `OMNIROUTE_PLUGINS_DIR`, `CLI_CONFIG_HOME` and
   `MINIMAX_CODE_PROFILE_DIR`. Your own value wins when it comes from the Secret, from
   `extraEnvFrom` or `extraEnv` in Helm, or from a Kustomize patch of `omniroute-config`; it must
   point to a mounted volume. A patch keeps the other keys. If you replace the whole ConfigMap
-  with your own, these five are gone: add them to it.
+  with your own, these five are gone: add them to it. If you set `MINIMAX_CODE_AUTH_FILE`, it
+  wins over `MINIMAX_CODE_PROFILE_DIR`: point it to a file in a writable folder on a mounted
+  volume.
 - **A different `DATA_DIR` in Kustomize.** The four folders under `/app/data` in that ConfigMap
   are fixed paths. If you patch `DATA_DIR`, patch them and the volume's `mountPath` too. In
   Helm, the chart derives all of them from `config.dataDir`.
@@ -409,6 +451,12 @@ these points before the upgrade:
   `CLI_CONFIG_HOME=/home/node` (the parent of `.codex`, not `.codex` itself) or
   `MINIMAX_CODE_PROFILE_DIR=/home/node/.minimax`. With that `CLI_CONFIG_HOME`, only the tools
   whose folder is on a mounted volume can save.
+- **MiniMax Code requests that fail with `401` after the upgrade.** If the error says
+  `MiniMax Code auth profile not found`, there is no sign-in at the new path. Sign in again
+  from the MiniMax Code page in the dashboard. If the old folder is on a volume that is still
+  mounted, you can set `MINIMAX_CODE_PROFILE_DIR` to it instead, as above. If you move to the
+  new path, delete the old `.minimax` folder once requests work and nothing else uses it: it
+  still holds tokens in plain text.
 - **`DATA_DIR` on a path without a volume.** With a read-only root the app cannot create that
   folder, and the pod is expected to fail on start. Mount a volume there first. In Helm,
   `config.dataDir` moves the mount too.
@@ -441,7 +489,12 @@ these points before the upgrade:
   written from the dashboard, such as `.codex/auth.json` and `.claude/settings.json`, and
   `<DATA_DIR>/minimax` holds the MiniMax Code sign-in. They contain API keys and OAuth tokens
   in plain text: `STORAGE_ENCRYPTION_KEY` covers the database, not these files. Restrict access
-  to the volume and its snapshots as you do for the Secret. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
+  to the volume and its snapshots as you do for the Secret. To remove the MiniMax Code sign-in,
+  delete `<DATA_DIR>/minimax`, its default place. If you set `MINIMAX_CODE_PROFILE_DIR` or
+  `MINIMAX_CODE_AUTH_FILE`, delete the folder or file it points to instead (the file wins when
+  both are set). Deleting the connection in the dashboard leaves the sign-in in place.
+  OmniRoute does not revoke the token at MiniMax: do that in your MiniMax account, if it
+  offers the option. Files in `<DATA_DIR>/plugins` stay too, and active plugins load again on the
   first request after a start: to remove a plugin, uninstall it. Restarting the pod is not
   enough.
 - **The `-web` image.** It was not tested with these manifests. The `/tmp` volume hides the
@@ -475,6 +528,64 @@ starting its replacement:
 Drain clients first if you can. `:latest` only moves when a stable release
 promotes it, so it lags merged fixes — pin `:X.Y.Z` or a digest for anything
 you care about.
+
+### The Ingress is no longer applied by default
+
+Until this release both Kustomize overlays listed `ingress.yaml` under
+`resources`, so `kubectl apply -k` published `/` through an Ingress on a fresh
+install. That is what [#21008](https://github.com/cheaper-inference/OmniRoute/issues/21008)
+described: a keyless, internet-reachable `/v1`. The key is now required
+(§"API key enforcement" below), and the Ingress has moved to an opt-in
+component.
+
+**This changes what an upgrade does.** `kubectl apply -k` no longer manages an
+Ingress, and because the object is gone from the built output, `kubectl apply
+--prune` or Argo CD / Flux syncing this directory **will delete the Ingress you
+are currently serving through**, and the host stops answering.
+
+Before upgrading, either:
+
+- uncomment the `components:` block in your overlay as shown in §2a, which
+  keeps the Ingress under Kustomize exactly as before; or
+- accept that the Ingress is now yours to manage, and remove it from the
+  pruning scope of whatever applies these manifests.
+
+A plain `kubectl apply -k` without `--prune` leaves an existing Ingress object
+alone, but it still installs the default-deny NetworkPolicy below. On a cluster
+that enforces it (stock k3s included), the controller in its own namespace can
+no longer reach the pod, and the retained Ingress stops serving. Keeping the
+Ingress out of the pruning scope is therefore not enough on its own: if you
+manage the Ingress yourself, also apply the matching controller allow policy
+(`networkpolicy-allow-ingress-nginx.yaml` or
+`networkpolicy-allow-ingress-traefik.yaml` from `deploy/kubernetes/components/`)
+before upgrading.
+
+### A default-deny NetworkPolicy now ships in the base
+
+`deploy/kubernetes/base/networkpolicy.yaml` adds an ingress default-deny for
+the OmniRoute pod, plus an allow for traffic from inside the namespace on both
+ports (20128, and 20132 for the live WebSocket). Other pods in the namespace,
+such as a Redis, are not selected and keep the access they had. Each ingress
+component brings the allow rule for its own controller.
+
+This only takes effect where something enforces NetworkPolicy — Calico, Cilium
+and Weave do. Plain flannel does not, but **stock k3s enforces them**: it runs
+an embedded kube-router policy controller alongside flannel unless the server
+was started with `--disable-network-policy`.
+
+Where it is enforced, check two things after upgrading:
+
+- **Monitoring from another namespace.** Prometheus running outside the
+  OmniRoute namespace is blocked. `networkpolicy.yaml` carries a commented
+  `omniroute-allow-monitoring` policy — uncomment it and set your monitoring
+  namespace's name.
+- **Anything else reaching in from outside the namespace**, such as a gateway, a
+  service mesh sidecar injected from elsewhere, or a LoadBalancer or NodePort
+  Service you added, needs its own allow rule.
+
+Egress is deliberately not restricted: OmniRoute's job is calling provider APIs,
+and a default-deny egress would need a rule per endpoint and would break the
+moment a catalog synced.
 
 ### API key enforcement when upgrading with Kustomize or Helm
 
@@ -511,6 +622,11 @@ can return `401` even when `REQUIRE_API_KEY` is `"false"`.
 | Managed k8s    | Cluster default (EBS/PD/etc.) | Must be RWO block storage                                              |
 
 Never put `DATA_DIR` on NFS or CIFS. SQLite WAL journaling corrupts there.
+
+Do not mount the data volume in another pod.
+[`ReadWriteOnce`](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
+limits it to one node, not to one pod, so a second pod on the same node can still mount it. A
+second writer can corrupt the database, and the volume also holds tokens in plain text.
 
 **Size the volume for telemetry growth, not just for configuration.** The control
 plane is small — provider connections, keys, combos are hundreds of rows — but

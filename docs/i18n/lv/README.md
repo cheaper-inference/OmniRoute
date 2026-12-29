@@ -72,7 +72,7 @@ OmniRoute nodrošina desmitiem MI nodrošinātāju bezmaksas līmeņus, izmantoj
 <div align="center">
   <b>🌐 67 valodās</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angļu (en)" title="Angļu (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angļu (en)" title="Angļu (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugāļu — Brazīlija (pt-BR)" title="Portugāļu — Brazīlija (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugāļu (pt)" title="Portugāļu (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spāņu (es)" title="Spāņu (es)"></a>
@@ -868,8 +868,8 @@ Apkopots 2026-12-23.
 | npm lejupielādes pēdējās 30 dienās           |   249,000+ | `omniroute`, 30 dienas pirms apkopošanas datuma                                                                     |
 | Docker pull operācijas, abi attēli           | 2,688,000+ | `diegosouzapw/omniroute` un `cheaperinference/omniroute`, kopš 2026. gada februāra                                  |
 | Visu GitHub laidienu artefaktu lejupielādes  |   775,000+ | Instalētāji, kā arī atjauninājumu manifesti, pirmkoda arhīvi, SBOM un izvēles pakotnes                              |
-| Discord dalībnieki                           |      2,572 | Projekta Discord servera dalībnieki                                                                                 |
-| Telegram dalībnieki                          |      2,410 | Projekta Telegram grupas dalībnieki                                                                                 |
+| Discord dalībnieki                           |      2,578 | Projekta Discord servera dalībnieki                                                                                 |
+| Telegram dalībnieki                          |      2,414 | Projekta Telegram grupas dalībnieki                                                                                 |
 | WhatsApp sekotāji                            |        379 | Projekta WhatsApp kanāla sekotāji                                                                                   |
 | npm lejupielādes kopš pirmās publicēšanas    | 1,450,000+ | `omniroute`, 2026. gada 14. februāris–15. novembris                                                                 |
 | Docker pull operācijas, vēsturiskais attēls  |  2,167,893 | `diegosouzapw/omniroute`, 2026. gada februāris–29. novembris                                                        |
@@ -1428,12 +1428,12 @@ Veidotāju nosaukumi un paraksti ir viņu pašu veidoti. Daži sola vairāk, nek
 
 | <img width="2000" height="0" alt=""> Platforma | Videoklipi | Zināmais skatījumu skaits |
 | ---------------------------------------------- | ---------: | ------------------------: |
-| YouTube                                        |      2,528 |                17,527,377 |
-| Instagram                                      |        675 |                18,210,203 |
-| TikTok                                         |        825 |                13,668,846 |
-| **Kopā**                                       |  **4,028** |            **49,406,426** |
+| YouTube                                        |      2,547 |                17,527,377 |
+| Instagram                                      |        680 |                18,210,203 |
+| TikTok                                         |        838 |                13,668,846 |
+| **Kopā**                                       |  **4,065** |            **49,406,426** |
 
-2026-12-23 momentuzņēmums: **4,028 unikāls videoklips** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 zināmi skatījumi**, **2,481 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
+2026-12-23 momentuzņēmums: **4,065 unikāls videoklips** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 zināmi skatījumi**, **2,505 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
 
 ### Ja izveidojāt videoklipu
 
@@ -1484,7 +1484,7 @@ Ar kādām tehnoloģijām ir veidots OmniRoute, kā norādīts [`package.json`](
   <tr><td nowrap><b>Izpildlaiks</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, sākot no 22.22.2, un 24.x līdz 26.x). Bun 1.4.5 ir fiksēts tikai dažu būvēšanas skriptu palaišanai un labākās pieejamās saderības ceļam; tas nav atbalstīts izpildlaiks</td></tr>
   <tr><td nowrap><b>Valoda</b></td><td>TypeScript 6 lietotnei un straumēšanas dzinējam (<code>src/</code> un <code>open-sse/</code>); <code>omniroute</code> CLI rīkā <code>bin/</code> tiek izmantots ES moduļu JavaScript</td></tr>
   <tr><td nowrap><b>ietvars</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ar piegādāto Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Datu bāze</b></td><td>SQLite ar WAL žurnalēšanu, izmantojot better-sqlite3, ar draiveru rezerves ķēdi — 178 moduļi mapē <code>src/lib/db/</code>, 281 migrācija</td></tr>
+  <tr><td nowrap><b>Datu bāze</b></td><td>SQLite ar WAL žurnalēšanu, izmantojot better-sqlite3, ar draiveru rezerves ķēdi — 213 moduļi mapē <code>src/lib/db/</code>, 281 migrācija</td></tr>
   <tr><td nowrap><b>Atmiņa</b></td><td>SQLite FTS5 pilnteksta meklēšana + int8 kvantizēti vektoru iegulumi ar tipizētu samazināšanos; pēc izvēles Qdrant</td></tr>
   <tr><td nowrap><b>Shēmas</b></td><td>Zod 4 — API līgumi un MCP rīku ievades/izvades validācija</td></tr>
   <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 rīki) + A2A v0.3 (JSON-RPC 2.0 + SSE) ar A2A v1.0 klienta saderību</td></tr>
@@ -1852,6 +1852,8 @@ Kā sistēma ir veidota un kā to mainīt. Tēma: **Arhitektūra un iekšējā u
 | [Diagrammas](../../diagrams/README.md)                                                  | Mermaid avoti un eksportētie SVG                             | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Ja vēlaties sniegt ieguldījumu
 

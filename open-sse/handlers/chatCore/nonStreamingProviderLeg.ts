@@ -63,6 +63,7 @@ import {
 import { isEmptyContentResponse } from "../../services/errorClassifier.ts";
 import { createRequestFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   hasGeminiTransientFinish,
   wantsGeminiTransientFinishRetry,
@@ -130,6 +131,7 @@ export interface ProviderLegInput {
   translatedBody?: Record<string, unknown>;
   toolNameMap?: Map<string, string> | null;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
   /** Canonical requested model used by the read-side translation; defaults to `model`. */
@@ -403,6 +405,7 @@ function finishOk(
       null,
     responseToolNameMap,
     customToolNames: input.customToolNames,
+    toolSearchToolNames: input.toolSearchToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
     reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
@@ -582,6 +585,7 @@ export async function runNonStreamingProviderLeg(
         if (outcome.result.response && sanitized.response) {
           inheritCodexResponseFence(outcome.result.response, sanitized.response);
           inheritApiKeyFailureFence(outcome.result.response, sanitized.response);
+          inheritNoSameConnectionReplayResponse(outcome.result.response, sanitized.response);
         }
         return {
           kind: "error",

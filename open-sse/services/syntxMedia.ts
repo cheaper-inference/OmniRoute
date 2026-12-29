@@ -1,3 +1,4 @@
+import { rememberImageDispatchFallbackClassification } from "../handlers/imageGeneration/fallbackClassification.ts";
 /**
  * SYNTX.ai media generation — design / video / audio / transcribe / upscale.
  *
@@ -397,10 +398,14 @@ export async function createSyntxMediaChat(options: {
     { title: chatTitleFromText(options.title), scope: options.scope }
   );
   if (status < 200 || status >= 300) {
-    throw new SyntxMediaError(
+    const failure = new SyntxMediaError(
       `SYNTX create chat HTTP ${status}: ${sanitizeErrorMessage(text)}`,
       status
     );
+    // Only a rejection before image acceptance can establish a safe quota fallback.
+    if (options.scope === "image" && status === 429)
+      rememberImageDispatchFallbackClassification(failure, text);
+    throw failure;
   }
   const uuid = asString(asRecord(json).uuid);
   if (!uuid) throw new SyntxMediaError("SYNTX create chat returned no uuid", 502);
@@ -569,10 +574,13 @@ async function generateDesignWithChat(options: {
     settings,
   });
   if (status < 200 || status >= 300) {
-    throw new SyntxMediaError(
+    const failure = new SyntxMediaError(
       `SYNTX image generate HTTP ${status}: ${sanitizeErrorMessage(text)}`,
       status
     );
+    // Only a rejection before image acceptance can establish a safe quota fallback.
+    if (status === 429) rememberImageDispatchFallbackClassification(failure, text);
+    throw failure;
   }
   const immediate: SyntxMediaItem[] = [];
   extractUrlsDeep(json, immediate, "image");

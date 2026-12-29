@@ -183,6 +183,69 @@ test("#13987 route: malformed JSON, schema failures and unknown models answer 40
   assert.match(await chatModel.text(), /Unknown decisions model/);
 });
 
+test("EVREN decisions respect distinct model-limited credentials and caller scope", async () => {
+  const connLaya = await providersDb.createProviderConnection({
+    provider: "evren",
+    authType: "apikey",
+    name: "evren-laya-only",
+    apiKey: "test-evren-laya-key",
+    priority: 1,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { excludedModels: ["clef"] },
+  });
+  const connClef = await providersDb.createProviderConnection({
+    provider: "evren",
+    authType: "apikey",
+    name: "evren-clef-only",
+    apiKey: "test-evren-clef-key",
+    priority: 2,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { excludedModels: ["laya"] },
+  });
+  const key = await apiKeysDb.createApiKey("evren-model-routing", "machine-13987", [], {
+    allowedConnections: [String(connLaya.id), String(connClef.id)],
+  });
+  const scoped = await apiKeysDb.createApiKey("evren-laya-only", "machine-13987", [], {
+    allowedConnections: [String(connLaya.id)],
+  });
+  apiKeysDb.clearApiKeyCaches();
+
+  const seen: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/quota")) {
+      return Response.json({
+        daily_limit_tokens: 1000,
+        daily_remaining_tokens: 900,
+        daily_reset_at: "2099-01-01T00:00:00Z",
+      });
+    }
+    assert.match(String(url), /evren-llmapi\.ssyz\.org\.tr\/v1\/systemone$/);
+    const model = JSON.parse(String(init?.body)).model;
+    const authorization = new Headers(init?.headers).get("authorization");
+    seen.push(model);
+    assert.equal(authorization, `Bearer test-evren-${model}-key`);
+    return Response.json({ model, answers: { risk: { type: "choice", choice: "low" } } });
+  };
+  try {
+    for (const model of ["clef", "laya"]) {
+      const response = await systemOneRoute.POST(
+        postRequest("/v1/systemone", { ...VALID_BODY, model: `evren/${model}` }, key.key)
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+    }
+    const denied = await systemOneRoute.POST(
+      postRequest("/v1/systemone", { ...VALID_BODY, model: "evren/clef" }, scoped.key)
+    );
+    assert.notEqual(denied.status, 200);
+    assert.deepEqual(seen, ["clef", "laya"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("#13987 route: OPTIONS advertises GET/POST and GET lists a models envelope", async (t) => {
   const options = systemOneRoute.OPTIONS();
   assert.match(options.headers.get("Access-Control-Allow-Methods") ?? "", /POST/);

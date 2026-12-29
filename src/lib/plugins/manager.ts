@@ -18,6 +18,7 @@ import { loadPlugin, type LoadedPlugin } from "./loader";
 import { getPluginDataDir } from "./permissionModel";
 import { isPluginPermissionModelEnabled } from "../../shared/utils/featureFlags";
 import { registerHook, unregisterHooks, emitHook, type HookHandler, type Plugin } from "./hooks";
+import { registerPluginBootLoader } from "./pluginBoot";
 import {
   insertPlugin,
   getPluginByName,
@@ -656,3 +657,7 @@ class PluginManager {
 }
 
 export const pluginManager = PluginManager.getInstance();
+
+// Register the request-path boot loader (see ./pluginBoot): hooks.ts must
+// never import this module, so the manager wires itself in at init.
+registerPluginBootLoader(() => pluginManager.loadAll());

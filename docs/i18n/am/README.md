@@ -72,7 +72,7 @@ OmniRoute የበርካታ የAI አቅራቢዎችን ነፃ ደረጃዎች ከ
 <div align="center">
   <b>🌐 በ67 ቋንቋዎች</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ፖርቱጋልኛ — ብራዚል (pt-BR)" title="ፖርቱጋልኛ — ብራዚል (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ፖርቱጋልኛ (pt)" title="ፖርቱጋልኛ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ስፓኒሽ (es)" title="ስፓኒሽ (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai እና Zoo Code በካታሎጉ ወይም በCLI ማኒፌስቱ ውስ
 | npm ማውረዶች፣ ባለፉት 30 ቀናት           |   249,000+ | `omniroute`፣ ከመሰብሰቢያው ቀን በፊት ያሉት 30 ቀናት                                                  |
 | Docker መሳቢያዎች፣ ሁለቱም ምስሎች         | 2,688,000+ | `diegosouzapw/omniroute` እና `cheaperinference/omniroute`፣ ከFebruary 2026 ጀምሮ             |
 | ሁሉም የGitHub ልቀት ንብረት ማውረዶች       |   775,000+ | ጫኚዎች እንዲሁም የዝማኔ ማኒፌስቶች፣ የምንጭ ማህደሮች፣ SBOMዎች እና አማራጭ ጥቅሎች                                  |
-| የDiscord አባላት                    |      2,572 | የፕሮጀክቱ የDiscord አገልጋይ አባላት                                                               |
-| የTelegram አባላት                   |      2,410 | የፕሮጀክቱ የTelegram ቡድን አባላት                                                                |
+| የDiscord አባላት                    |      2,578 | የፕሮጀክቱ የDiscord አገልጋይ አባላት                                                               |
+| የTelegram አባላት                   |      2,414 | የፕሮጀክቱ የTelegram ቡድን አባላት                                                                |
 | የWhatsApp ተከታዮች                  |        379 | የፕሮጀክቱ የWhatsApp ቻናል ተከታዮች                                                               |
 | npm ማውረዶች ከመጀመሪያ ህትመት ጀምሮ        | 1,450,000+ | `omniroute`፣ 14 February – 15 November 2026                                              |
 | Docker መሳቢያዎች፣ ታሪካዊ ምስል          |  2,167,893 | `diegosouzapw/omniroute`፣ February – 29 November 2026                                    |
@@ -982,6 +982,8 @@ omniroute doctor          # ውቅር፣ የውሂብ ጎታ፣ ወደቦች፣ 
 ```
 
 ዓለም-አቀፉ `--output table|json|jsonl|csv` ባንዲራ ተመሳሳይ ትዕዛዞችን ከስክሪፕቶች እና CI ጋር እንዲጠቀሙ ያደርጋል።
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### የርቀት ሁነታ፦ CLI በላፕቶፕዎ፣ OmniRoute በአገልጋይ ላይ
 
@@ -1421,12 +1423,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> መድረክ |     ቪዲዮዎች |     የታወቁ እይታዎች |
 | ----------------------------------------- | --------: | -------------: |
-| YouTube                                   |     2,528 |     17,527,377 |
-| Instagram                                 |       675 |     18,210,203 |
-| TikTok                                    |       825 |     13,668,846 |
-| **ጠቅላላ**                                  | **4,028** | **49,406,426** |
+| YouTube                                   |     2,547 |     17,527,377 |
+| Instagram                                 |       680 |     18,210,203 |
+| TikTok                                    |       838 |     13,668,846 |
+| **ጠቅላላ**                                  | **4,065** | **49,406,426** |
 
-የ2026-12-23 ቅጽበታዊ መረጃ፦ **4,028 ልዩ ቪዲዮዎች** (YouTube 2,528 · TikTok 825 · Instagram 675)፣ **49,406,426 የታወቁ እይታዎች**፣ **2,481 ቻናሎች እና መገለጫዎች**። የተደጋገሙ ነገሮች በመደበኛ URL መሠረት ይዋሃዳሉ፤ ከፍተኛው ቆጠራ ይጠበቃል። እስካሁን የእይታ ቆጠራ የሌላቸው ቪዲዮዎች አይቆጠሩም። የስብስብ ጊዜዎች እንደ መድረኩ ይለያያሉ።
+የ2026-12-23 ቅጽበታዊ መረጃ፦ **4,065 ልዩ ቪዲዮዎች** (YouTube 2,547 · TikTok 838 · Instagram 680)፣ **49,406,426 የታወቁ እይታዎች**፣ **2,505 ቻናሎች እና መገለጫዎች**። የተደጋገሙ ነገሮች በመደበኛ URL መሠረት ይዋሃዳሉ፤ ከፍተኛው ቆጠራ ይጠበቃል። እስካሁን የእይታ ቆጠራ የሌላቸው ቪዲዮዎች አይቆጠሩም። የስብስብ ጊዜዎች እንደ መድረኩ ይለያያሉ።
 
 ### ቪዲዮ ከሠሩ
 
@@ -1477,7 +1479,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>የማስኬጃ አካባቢ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ከ 22.22.2 ጀምሮ፣ እና 24.x እስከ 26.x)። Bun 1.4.5 የተወሰኑ የግንባታ ስክሪፕቶችን ለማስኬድ እና ምርጥ-ጥረት የተኳኋኝነት መንገድን ለማቅረብ ብቻ ተወስኗል፤ የሚደገፍ የማስኬጃ አካባቢ አይደለም</td></tr>
   <tr><td nowrap><b>ቋንቋ</b></td><td>TypeScript 6 ለመተግበሪያው እና ለዥረት ሞተሩ (<code>src/</code> እና <code>open-sse/</code>)፤ በ <code>bin/</code> ውስጥ ያለው <code>omniroute</code> CLI ደግሞ ES-module JavaScript ነው</td></tr>
   <tr><td nowrap><b>ፍሬምወርክ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4፣ ከተካተተው Keak CI UI Kit (<code>packages/ui-kit</code>) ጋር</td></tr>
-  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 178 modules፣ 281 migrations</td></tr>
+  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 213 modules፣ 281 migrations</td></tr>
   <tr><td nowrap><b>ማስታወሻ</b></td><td>SQLite FTS5 ሙሉ-ጽሑፍ ፍለጋ + int8-quantized የቬክተር ኢምቤዲንጎች ከተየበ መቀነስ ጋር፤ Qdrant እንደ አማራጭ</td></tr>
   <tr><td nowrap><b>ስኪማዎች</b></td><td>Zod 4 — የ API ኮንትራቶች እና የ MCP መሣሪያ ግቤት/ውጤት ማረጋገጫ</td></tr>
   <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 129 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>

@@ -143,9 +143,9 @@ export interface EffectiveEgress {
  * rows exist at an applicable level but no member is alive — never direct.
  * Unknown assignments (`null`: still loading or fetch failed) are not
  * affirmable — the caller keeps the legacy rendering, so this returns null.
- * `combo` rows are names, never ids (server `scope_id` = combo name), and only
- * apply to requests routed through that combo, so their mere existence says
- * nothing about this connection: when no account/provider/global level decides,
+ * `combo` rows carry the combo id, and this card does not load which providers
+ * that combo uses, so their mere existence says nothing about this connection:
+ * when no account/provider/global level decides,
  * a combo row makes the egress not affirmable (`null` → neutral legacy
  * rendering) — neither "direct" nor "pool empty / requests fail".
  */

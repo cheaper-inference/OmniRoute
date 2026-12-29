@@ -172,6 +172,8 @@ Matsalolin gama gari guda biyu:
 
 Duba [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) da [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) don ainihin ruɗewar waɗannan takaddun.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Yadda Yake Aiki (Nau'i na Auto-Combos)
 
 Injin Haɗin Haɗin Kai-Auto yana ba da ƙima ga ƴan takarar provider/model ta amfani da su** Abubuwa 16 da aka bayyana** (an bayyana a cikin `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Tsohuwar ma'aunin nauyi zuwa `1.0`; ana sabunta ma'aunin nauyi na al'ada ta hanyar `normalizeScoringWeights()`. Abubuwa uku basu da nauyin sifili ta tsohuwa: `cacheAffinity`, `resetWindowAffinity` da `reliability`. Fakitin yanayi suna ba `reliability` nauyin `0.03`, ko `0.04` a cikin `reliability-first`; `quality` yana ɗaukar `0.03` ta tsohuwa kuma a cikin `quality-first`, da `0.02` a cikin sauran fakitin. `cacheAffinity` kuma yana ba da ƙofofin cirewa da sauri-cache a waje da ma'auni mai nauyi.
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa
 

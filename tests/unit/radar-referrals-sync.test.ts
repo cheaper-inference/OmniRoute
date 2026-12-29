@@ -703,3 +703,33 @@ test("FIX: body within the 10MB cap proceeds normally (never returns too_large)"
 
   assert.notEqual(result.status, "too_large");
 });
+
+test("syncRadarReferrals cancels on the first byte over the cap despite a short declared length", async () => {
+  const chunk = new Uint8Array(1024 * 1024);
+  let reads = 0;
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        reads++;
+        if (reads > 11) return controller.close();
+        controller.enqueue(reads <= 10 ? chunk : new Uint8Array(1));
+      },
+      cancel() {
+        cancelled = true;
+        throw new Error("cancel failed");
+      },
+    },
+    { highWaterMark: 0 }
+  );
+  const result = await referralsSync.syncRadarReferrals({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true, supporterKey: null }),
+    fetch: async () => new Response(body, { headers: { "content-length": "1" } }),
+    getCache: () => assert.fail("unexpected cache read"),
+    setCache: () => assert.fail("unexpected cache write"),
+  });
+  assert.deepEqual(result, { status: "too_large" });
+  assert.equal(reads, 11);
+  assert.equal(cancelled, true);
+});

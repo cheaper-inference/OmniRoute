@@ -235,6 +235,73 @@ test("explicit rate-limited provider request returns 429 without falling back", 
   }
 });
 
+test("explicit DeepSeek Fetch reuses the chat key when no fetch key is configured", async (t) => {
+  await seedConnection("deepseek", { apiKey: "deepseek-chat-key" });
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ content: "DeepSeek content" })
+  );
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 200);
+  assert.equal((await readJson(response)).provider, "deepseek-search");
+  assert.equal(upstream.mock.callCount(), 1);
+  const [url, init] = upstream.mock.calls[0].arguments as [string, RequestInit];
+  assert.equal(url, "https://api.deepseek.com/v1/tools/fetch");
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer deepseek-chat-key");
+});
+
+test("explicit DeepSeek Fetch accepts the opt-in environment key without a stored connection", async (t) => {
+  const env = {
+    OMNIROUTE_PROVIDER_ENV_KEYS: "true",
+    DEEPSEEK_API_KEY: "deepseek-env-test-key",
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+    process.env[key] = value;
+  }
+  const upstream = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://api.deepseek.com/v1/tools/fetch");
+    assert.equal(new Headers(init.headers).get("Authorization"), "Bearer deepseek-env-test-key");
+    return Response.json({ content: "DeepSeek content" });
+  });
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 200);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("explicit DeepSeek Fetch uses the chat key while its own key is rate limited, as Search does", async (t) => {
+  await seedConnection("deepseek-search", { rateLimitedUntil: FUTURE_ISO });
+  await seedConnection("deepseek", { apiKey: "deepseek-chat-key" });
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ content: "DeepSeek content" })
+  );
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 200);
+  assert.equal((await readJson(response)).content, "DeepSeek content");
+  assert.equal(upstream.mock.callCount(), 1);
+  const [, init] = upstream.mock.calls[0].arguments as [string, RequestInit];
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer deepseek-chat-key");
+});
+
+test("explicit DeepSeek Fetch returns 429 when its own key and the chat key are rate limited", async (t) => {
+  await seedConnection("deepseek-search", { rateLimitedUntil: FUTURE_ISO });
+  await seedConnection("deepseek", { rateLimitedUntil: FUTURE_ISO });
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ content: "should not be fetched" })
+  );
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 429);
+  assert.ok(response.headers.get("Retry-After"));
+  assert.equal(upstream.mock.callCount(), 0);
+});
+
 // ── (e) whole pool exhausted at request time → single 429 with retry-after ─
 
 test("auto-select returns a single 429 with retry-after when the whole pool is exhausted", async () => {
@@ -395,6 +462,47 @@ for (const status of [401, 403]) {
     }
   });
 }
+
+// Outcrawl lists 402, 403 and 429 for a read and does not say which one ends the monthly credits.
+for (const status of [402, 403, 429]) {
+  test(`auto-select moves from Outcrawl to fastCRW on ${status}`, async () => {
+    await seedConnection("outcrawl");
+    await seedConnection("fastcrw");
+    const calls: string[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const host = new URL(String(url)).hostname;
+      calls.push(host);
+      if (host.endsWith("outcrawl.ai")) {
+        return Response.json({ message: "monthly credits used up" }, { status });
+      }
+      return Response.json({ success: true, data: { markdown: "page text" } });
+    };
+    try {
+      const response = await postWebFetch({});
+      const body = await readJson(response);
+      assert.equal(response.status, 200, body.error?.message);
+      assert.equal(body.provider, "fastcrw");
+      assert.equal(body.content, "page text");
+      assert.equal(calls.length, 2, calls.join(" "));
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
+test("a fastCRW account without credits counts as an exhausted pool", async () => {
+  await seedConnection("fastcrw");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({ success: false, error: "Credits exhausted" }, { status: 402 });
+  try {
+    assert.equal((await postWebFetch({})).status, 429);
+    assert.equal((await postWebFetch({ provider: "fastcrw" })).status, 402);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test("explicit Jina insufficient balance does not silently choose another provider", async () => {
   await seedConnection("jina-reader");

@@ -318,6 +318,8 @@ Halin ƙwaƙwalwar ajiya a cikin Docker:
 - Node yana amfani da ƙimar `--max-old-space-size` mai maimaita ta ƙarshe, don haka saitin `OMNIROUTE_MEMORY_MB` yana sarrafa ingantaccen iyakar tsibin Docker.
 - Saboda hoton ko da yaushe yana saita shi, mai ƙaddamarwa na RAM-calibrated fallback ba zai taɓa aiki a ƙarƙashin Docker. Tada shi a sarari don nauyin aikin (tebur a ƙasa). `2048` har yanzu ya yi ƙanƙanta don wakilin-codeing `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM don coding agents
 
 Tsohuwar 1 GiB Docker bene ne na dashboard/light-chat, ba girman samarwa ba. Dogayen jikin `POST /v1/responses` (daruruwan saƙonni, dubun kayan aikin) suna riƙe da jadawalin ƙwaƙwalwar ajiya da yawa yayin matsawa. Buƙatun alamar alama guda biyu ~ 3 MiB / ~ 750k sun soke V8 a wata** 12 GiB** tsohon sarari (`FATAL ERROR: Reached heap limit`) da kuma buga 16 GiB cgroup OOM. Duba [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Ana iya nuna ko ɓoye bangarorin tunnel na endpoint (Cloudflare, Tailscale, ngro
 Ana buga hotuna iri ɗaya zuwa ɗakunan ajiya guda uku, tare da nau'ikan tsarin gine-gine iri ɗaya: `cheaperinference/omniroute` (Docker Hub, Ƙungiyar Ƙwararrun Ƙwararru, daga 3.8.53 a kan), `ghcr.io/cheaper-inference/omniroute` da kuma gadon `diegosouzapw/omniroute`, wanda ke kiyaye tarihin ja kuma har yanzu yana karɓar kowane saki. Zazzage ayyukan `diegosouzapw/omniroute` na ci gaba da sabuntawa; canza sunan hoton zaɓi ne. Ana buga tashar pre-saki `:next` / `:next-web` da ke ƙasa zuwa `diegosouzapw/omniroute` da GHCR kawai.
 
 Bayyanar dandali da yawa: `linux/amd64` + `linux/arm64` na asali (Apple Silicon, AWS Graviton, Rasberi Pi). Docker yana zaɓar ƙirar da ta dace ta atomatik; wuce `--platform linux/amd64` idan kuna buƙatar tilasta yin koyi da AMD64 akan rundunonin ARM.
+
+<a id="release-channels"></a>
 
 ### Sakin Tashoshi
 
