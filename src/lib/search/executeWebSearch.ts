@@ -151,6 +151,26 @@ async function resolveSearchKeyScope(
   return scope.allowedConnections;
 }
 
+/**
+ * The search timeout settings reach hosted search only together with a provider order.
+ * Without one, every provider keeps its own timeout, as before the order existed.
+ */
+function preferredOrderTimeouts(
+  settings: Record<string, unknown> | null,
+  preferredOrder: readonly string[]
+): { timeoutMs?: number; providerTimeoutsMs?: Record<string, number> } {
+  if (!preferredOrder.length) return {};
+  const timeoutMs = settings?.searchTimeoutMs;
+  const providerTimeoutsMs = settings?.searchProviderTimeoutsMs;
+  return {
+    timeoutMs: typeof timeoutMs === "number" ? timeoutMs : undefined,
+    providerTimeoutsMs:
+      providerTimeoutsMs && typeof providerTimeoutsMs === "object"
+        ? (providerTimeoutsMs as Record<string, number>)
+        : undefined,
+  };
+}
+
 function buildDomainFilter(filters?: {
   include_domains?: string[];
   exclude_domains?: string[];
@@ -270,7 +290,7 @@ export async function executeWebSearch(
   let credentials: Record<string, any> | null = null;
   let alternateProviderId: string | undefined;
   let alternateCredentials: Record<string, any> | null = null;
-  const preferredAlternates: Array<{ provider: string; credentials: Record<string, unknown> }> = [];
+  const preferredAlternates: Array<{ provider: string; credentials: Record<string, any> }> = [];
 
   if (input.provider) {
     credentials = await resolveSearchCredentials(providerConfig.id, allowedConnections);
@@ -407,12 +427,7 @@ export async function executeWebSearch(
       alternateProvider: alternateProviderId,
       alternateCredentials,
       preferredAlternates,
-      timeoutMs:
-        typeof settings?.searchTimeoutMs === "number" ? settings.searchTimeoutMs : undefined,
-      providerTimeoutsMs:
-        settings?.searchProviderTimeoutsMs && typeof settings.searchProviderTimeoutsMs === "object"
-          ? settings.searchProviderTimeoutsMs
-          : undefined,
+      ...preferredOrderTimeouts(settings, preferredOrder),
       log,
       connectionId: credentials?.connectionId || undefined,
       apiKeyId: input.apiKeyId || undefined,

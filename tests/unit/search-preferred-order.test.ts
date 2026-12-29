@@ -13,10 +13,14 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const locks = await import("../../open-sse/services/accountFallback.ts");
 const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
-const { autoSearchCandidates } = await import("../../open-sse/config/searchRegistry.ts");
+const { admitsAutoCandidate, autoSearchCandidates, getSearchProvider, SEARCH_PROVIDERS } =
+  await import("../../open-sse/config/searchRegistry.ts");
 const { handleSearch } = await import("../../open-sse/handlers/search.ts");
 const { executeWebSearch } = await import("../../src/lib/search/executeWebSearch.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
+const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+const costRules = await import("../../src/domain/costRules.ts");
+const batchWriter = await import("../../src/lib/spend/batchWriter.ts");
 
 const order = ["keenable-search", "ollama-search"];
 const originalFetch = globalThis.fetch;
@@ -64,6 +68,7 @@ async function runEntry(entry: "tool" | "route", label: string) {
 test.beforeEach(async () => {
   globalThis.fetch = originalFetch;
   await closeCallLogSaves(500);
+  batchWriter.resetSpendBatchWriterForTests();
   core.resetDbInstance();
   locks.clearAllModelLockouts();
   fs.rmSync(dataDir, { recursive: true, force: true });
@@ -72,6 +77,7 @@ test.beforeEach(async () => {
 test.after(async () => {
   globalThis.fetch = originalFetch;
   await closeCallLogSaves(500);
+  batchWriter.resetSpendBatchWriterForTests();
   core.resetDbInstance();
   locks.clearAllModelLockouts();
   fs.rmSync(dataDir, { recursive: true, force: true });
@@ -273,5 +279,127 @@ test("search preference settings retain the existing validated timeout overrides
   assert.equal(
     updateSettingsSchema.safeParse({ searchProviderTimeoutsMs: { "keenable-search": 0 } }).success,
     false
+  );
+});
+
+test("the order admits a listed provider without an address, never one that fails its check", () => {
+  const admits = (id: string, credentials: unknown, listed: string[]) =>
+    admitsAutoCandidate(getSearchProvider(id)!, credentials, listed);
+  assert.equal(admits("keenable-search", {}, ["keenable-search"]), true);
+  assert.equal(admits("keenable-search", {}, []), false);
+  const listed = ["searxng-search"];
+  const at = (baseUrl: string) => ({ providerSpecificData: { baseUrl } });
+  assert.equal(admits("searxng-search", at("https://search.example.com"), listed), true);
+  assert.equal(admits("searxng-search", at("http://localhost:8888/search"), listed), false);
+  assert.equal(admits("searxng-search", at("not a url"), listed), false);
+});
+
+for (const entry of ["tool", "route"] as const) {
+  test(entry + " skips a listed SearXNG that has no accepted address", async () => {
+    await seed("ollama-cloud");
+    await seed("searxng-search", {
+      authType: "none",
+      apiKey: null,
+      providerSpecificData: { baseUrl: "not a url" },
+    });
+    await settingsDb.updateSettings({ searchProviderOrder: ["searxng-search", "ollama-search"] });
+    const hosts: string[] = [];
+    globalThis.fetch = async (url) => {
+      hosts.push(new URL(String(url)).hostname);
+      return Response.json({ results: [hit] });
+    };
+    const data = await runEntry(entry, "listed without an accepted address");
+    assert.equal(data.provider, "ollama-search");
+    assert.deepEqual(hosts, ["ollama.com"]);
+  });
+}
+
+test("a refused base URL fails its own attempt and keeps the rest of the chain", async () => {
+  const refused = {
+    provider: "searxng-search",
+    credentials: { providerSpecificData: { baseUrl: "not a url" } },
+  };
+  const tavily = { provider: "tavily-search", credentials: { apiKey: "test-key" } };
+  const hosts: string[] = [];
+  let answers = true;
+  globalThis.fetch = async (url) => {
+    const host = new URL(String(url)).hostname;
+    hosts.push(host);
+    return Response.json({ results: answers && host === "api.tavily.com" ? [hit] : [] });
+  };
+  const search = { query: "refused base URL", maxResults: 2, searchType: "web" };
+  const second = await handleSearch({
+    ...search,
+    provider: "ollama-search",
+    credentials: { apiKey: "test-key" },
+    preferredAlternates: [refused, tavily],
+  });
+  assert.equal(second.data?.provider, "tavily-search");
+  assert.deepEqual(hosts, ["ollama.com", "api.tavily.com"]);
+
+  // Nobody answers: the first outcome stands, here the refusal itself.
+  answers = false;
+  const first = await handleSearch({ ...search, ...refused, preferredAlternates: [tavily] });
+  assert.equal(first.success, false);
+  assert.equal(first.status, 400);
+  assert.deepEqual(hosts, ["ollama.com", "api.tavily.com", "api.tavily.com"]);
+});
+
+for (const entry of ["tool", "route"] as const) {
+  for (const braveAnswers of [true, false]) {
+    const outcome = braveAnswers ? "one that answers" : "another empty one";
+    test(`${entry} charges a paid empty search once when ${outcome} follows it`, async () => {
+      await seed("tavily-search");
+      await seed("brave-search");
+      await settingsDb.updateSettings({ searchProviderOrder: ["tavily-search", "brave-search"] });
+      const key = await createApiKey("search spend", "test-machine");
+      const hosts: string[] = [];
+      globalThis.fetch = async (url) => {
+        const host = new URL(String(url)).hostname;
+        hosts.push(host);
+        if (host === "api.tavily.com") return Response.json({ results: [] });
+        return Response.json({ web: { results: braveAnswers ? [hit] : [] } });
+      };
+      const query = "search spend " + ++sequence;
+      if (entry === "tool") {
+        await executeWebSearch({ query, max_results: 2, apiKeyId: key.id });
+      } else {
+        const response = await searchRoute.POST(
+          new Request("http://localhost/v1/search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + key.key },
+            body: JSON.stringify({ query, max_results: 2 }),
+          })
+        );
+        assert.equal(response.status, 200);
+      }
+      assert.deepEqual(hosts, ["api.tavily.com", "api.search.brave.com"]);
+      const expected =
+        SEARCH_PROVIDERS["tavily-search"].costPerQuery +
+        SEARCH_PROVIDERS["brave-search"].costPerQuery;
+      const spent = costRules.getCostSummary(key.id).totalCostToday;
+      assert.ok(Math.abs(spent - expected) < 1e-9, `spent ${spent}, expected ${expected}`);
+    });
+  }
+}
+
+test("hosted search applies the timeout settings only together with a provider order", async () => {
+  await seed("ollama-cloud");
+  await settingsDb.updateSettings({ searchProviderTimeoutsMs: { "ollama-search": 50 } });
+  globalThis.fetch = (_url, init) =>
+    new Promise((resolve, reject) => {
+      const answer = setTimeout(() => resolve(Response.json({ results: [hit] })), 300);
+      init?.signal?.addEventListener("abort", () => {
+        clearTimeout(answer);
+        reject(new DOMException("Test request aborted", "AbortError"));
+      });
+    });
+  const data = await runEntry("tool", "no order, slow answer");
+  assert.equal(data.provider, "ollama-search");
+
+  await settingsDb.updateSettings({ searchProviderOrder: ["ollama-search"] });
+  await assert.rejects(
+    runEntry("tool", "order, slow answer"),
+    (err: { statusCode?: number }) => err.statusCode === 504
   );
 });

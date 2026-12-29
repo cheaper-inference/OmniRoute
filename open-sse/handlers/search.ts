@@ -24,7 +24,7 @@ import { randomUUID } from "crypto";
 
 export { resolveSearchBaseUrl, SearchBaseUrlOverrideError } from "./search/baseUrl.ts";
 import { resolveSearchBaseUrl, searchBaseUrlGuard, type SearchUrlGuard } from "./search/baseUrl.ts";
-import type { SearchUsage } from "./search/reportedCost.ts";
+import { recordSearchUsageCost, type SearchUsage } from "./search/reportedCost.ts";
 import {
   getSearchProvider,
   supportsSearchType,
@@ -1522,6 +1522,24 @@ function normalizeJinaSearchResponse(
   return { results, totalResults: results.length };
 }
 
+/**
+ * A preferred chain returns one outcome, and the caller charges that one. A paid search
+ * that came back empty and was passed over is charged here, or nobody would charge it.
+ */
+function recordPassedOverSearchCost(
+  apiKeyId: string | undefined,
+  outcome: SearchHandlerResult,
+  log?: { warn?: (tag: string, message: string) => void } | null
+): void {
+  // "local" is the callers' sentinel for a search made without an API key.
+  if (!outcome.success || !outcome.data || apiKeyId === "local") return;
+  try {
+    recordSearchUsageCost(apiKeyId, outcome.data.provider, outcome.data.usage);
+  } catch (err) {
+    log?.warn?.("SEARCH", `Cost recording failed: ${sanitizeErrorMessage(err)}`);
+  }
+}
+
 export async function handleSearch(options: SearchHandlerOptions): Promise<SearchHandlerResult> {
   const {
     query,
@@ -1618,13 +1636,22 @@ export async function handleSearch(options: SearchHandlerOptions): Promise<Searc
       const override = clampSearchTimeoutMs(providerTimeoutsMs?.[config.id], 0, 1);
       if (override) config = { ...config, timeoutMs: override };
       const providerSpecificData = candidate.credentials.providerSpecificData;
-      const baseUrl = resolveSearchBaseUrl(config, {
-        ...requestParams,
-        providerSpecificData:
-          providerSpecificData && typeof providerSpecificData === "object"
-            ? (providerSpecificData as Record<string, unknown>)
-            : undefined,
-      });
+      let baseUrl: string;
+      try {
+        baseUrl = resolveSearchBaseUrl(config, {
+          ...requestParams,
+          providerSpecificData:
+            providerSpecificData && typeof providerSpecificData === "object"
+              ? (providerSpecificData as Record<string, unknown>)
+              : undefined,
+        });
+      } catch (err) {
+        // A refused base URL fails this attempt only; the next provider still gets its turn.
+        const error = sanitizeErrorMessage(err);
+        log?.warn?.("SEARCH", `${config.id} skipped, base URL refused: ${error}`);
+        firstOutcome ??= { success: false, status: 400, error };
+        continue;
+      }
       if (isUnconfiguredLoopbackSearchProvider({ ...config, baseUrl })) {
         firstOutcome ??= { success: false, status: 503, error: "SearXNG needs a configured URL." };
         continue;
@@ -1647,7 +1674,11 @@ export async function handleSearch(options: SearchHandlerOptions): Promise<Searc
       );
       firstOutcome ??= result;
       if (result.success) {
-        if (result.data?.results.length) return result;
+        const answered = Boolean(result.data?.results.length);
+        if (firstOutcome !== result) {
+          recordPassedOverSearchCost(apiKeyId, answered ? firstOutcome : result, log);
+        }
+        if (answered) return result;
         continue;
       }
       if (!isFailoverStatus(config, result.status)) break;

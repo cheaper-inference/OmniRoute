@@ -826,6 +826,17 @@ export function autoSearchCandidates(
     );
 }
 
+/**
+ * A listed provider with no address to configure (Keenable, DuckDuckGo) leaves
+ * {@link isOperatorConfiguredPrimary} nothing to check, so the operator's order admits it.
+ */
+function isListedWithoutAddress(
+  provider: SearchProviderConfig,
+  preferredOrder: readonly string[]
+): boolean {
+  return !provider.primaryWhenConfigured && preferredOrder.includes(provider.id);
+}
+
 /** Credentials must still be admitted by the caller's policy before ordering. */
 export function admitsAutoCandidate(
   provider: SearchProviderConfig,
@@ -836,7 +847,7 @@ export function admitsAutoCandidate(
   return (
     !provider.fallbackOnly ||
     isOperatorConfiguredPrimary(provider, credentials) ||
-    preferredOrder.includes(provider.id)
+    isListedWithoutAddress(provider, preferredOrder)
   );
 }
 
