@@ -28,6 +28,7 @@ import {
   BOUNDARY_METRIC_KEY,
   evaluateBoundaryRatchet,
   evaluateBoundaryRatchetRelative,
+  measureBoundaryAtRef,
   readBaselineBoundaryValue,
 } from "../../../scripts/quality/measure-boundary.mjs";
 
@@ -82,8 +83,8 @@ function withWorkspace(
   }
 }
 
-function run(args: string[]) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+function run(args: string[], env = process.env) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", env });
 }
 
 function readJson(p: string) {
@@ -250,9 +251,14 @@ test("ci.yml lint job runs the blocking boundary ratchet (base-relative on PRs, 
     "boundary ratchet sits next to the cycles ratchet"
   );
   const step = steps[idx] as Step & { env?: Record<string, string>; if?: string };
-  // Never skipped: the absolute ceiling must keep running on push → main.
-  assert.equal(step.if, undefined, "the boundary ratchet step must run on every event");
-  assert.equal(step.env?.PR_BASE_SHA, "${{ github.event.pull_request.base.sha }}");
+  // Never skipped: the absolute ceiling must keep running on push → main, and (C7, non-fail-fast
+  // Lint) after an earlier red Lint step too.
+  assert.equal(step.if, "${{ !cancelled() }}", "the boundary ratchet step must run on every event");
+  // The PR base on a pull request, the candidate base on an omni-queue/** candidate push.
+  assert.equal(
+    step.env?.PR_BASE_SHA,
+    "${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}"
+  );
   const script = runs[idx];
   assert.match(script, /if \[ -n "\$\{PR_BASE_SHA:-\}" \]/);
   assert.match(script, /npm run check:boundary:ratchet -- --base-ref "\$PR_BASE_SHA"/);
@@ -260,36 +266,47 @@ test("ci.yml lint job runs the blocking boundary ratchet (base-relative on PRs, 
   assert.match(script, /else\s+npm run check:boundary:ratchet\s+fi/);
 });
 
-test("quality.yml fast-gates lists boundary among the --ratchet gates", () => {
+test("quality.yml runs no boundary ratchet: ci.yml Lint is its one site", () => {
+  // C7: ci.yml runs on the same events as quality.yml (pull requests to main and release/**,
+  // candidate pushes), and its Lint step above is base-relative on both, like the copy the
+  // fast-gates loop carried. One site per commit; Gate / CI judges it.
   const steps = loadWorkflow("quality.yml").jobs["fast-gates"].steps;
-  const script = steps.map((s) => s.run ?? "").find((r) => r.includes("ratchet_gates=("));
-  assert.ok(script, "fast-gates must keep the ratchet_gates loop");
-  const body = /ratchet_gates=\(([^)]*)\)/.exec(script)![1];
-  const gates = body
-    .split("\n")
-    .map((line) => line.replace(/#.*/, ""))
-    .join(" ")
-    .split(/\s+/)
-    .filter(Boolean);
-  assert.ok(gates.includes("boundary"), `ratchet_gates = ${gates.join(" ")}`);
-  assert.ok(gates.includes("cycles"));
-  // The loop calls `npm run check:$g -- --ratchet`, so check:boundary must forward it.
-  assert.match(script, /npm run "check:\$g" -- --ratchet/);
-});
-
-test("quality.yml fast-gates passes --base-ref $PR_BASE_SHA to boundary on PR events", () => {
-  const steps = loadWorkflow("quality.yml").jobs["fast-gates"].steps as (Step & {
+  for (const run of steps.map((s) => s.run ?? "")) {
+    assert.doesNotMatch(run, /\bboundary\b/, "the fast-gates loop no longer runs boundary");
+  }
+  const lintJob = loadWorkflow("ci.yml").jobs.lint;
+  const lintSteps = lintJob.steps as (Step & {
+    if?: string;
     env?: Record<string, string>;
+    "continue-on-error"?: unknown;
   })[];
-  const step = steps.find((s) => (s.run ?? "").includes("ratchet_gates=("));
-  assert.ok(step, "fast-gates must keep the ratchet_gates loop");
-  assert.equal(step.env?.PR_BASE_SHA, "${{ github.event.pull_request.base.sha }}");
-  const loop = (step.run ?? "").slice((step.run ?? "").indexOf('for g in "${ratchet_gates[@]}"'));
-  assert.match(loop, /case "\$g" in boundary\) BASE_RELATIVE=1 ;; \*\) BASE_RELATIVE= ;; esac/);
-  assert.match(
-    loop,
-    /if \[ -n "\$BASE_RELATIVE" \] && \[ -n "\$\{PR_BASE_SHA:-\}" \]; then\s+npm run "check:\$g" -- --ratchet --base-ref "\$PR_BASE_SHA" \|\| failed\+=\("\$g"\)/
+  const lint = lintSteps.map((s) => s.run ?? "");
+  assert.equal(
+    lint.filter((r) => /npm run check:boundary:ratchet -- --base-ref "\$PR_BASE_SHA"/.test(r))
+      .length,
+    1
   );
+  // That one site blocks: no continue-on-error on the step or the job, and it runs after an
+  // earlier red Lint step (non-fail-fast, like the loop it replaced).
+  const site = lintSteps.find((s) => (s.run ?? "").includes("check:boundary:ratchet"))!;
+  assert.equal(site["continue-on-error"], undefined);
+  assert.equal((lintJob as { "continue-on-error"?: unknown })["continue-on-error"], undefined);
+  assert.equal(site.if, "${{ !cancelled() }}");
+  // Same base as the removed copy: the PR base, or the candidate base on an omni-queue push.
+  assert.equal(
+    site.env?.PR_BASE_SHA,
+    "${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}"
+  );
+  // check:cycles, the loop's other ratchet entry, also has one site: Lint's check:cycles:ratchet.
+  assert.equal(lint.filter((r) => r === "npm run check:cycles:ratchet").length, 1);
+  for (const run of steps.map((s) => s.run ?? "")) {
+    // Neither a loop entry nor a direct call (the comment about the 2026-11-20 hang names it).
+    assert.doesNotMatch(
+      run,
+      /(^|\s)cycles(\s|$)|npm run "?check:cycles/m,
+      "no cycles in fast-gates"
+    );
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -330,7 +347,8 @@ test("evaluateBoundaryRatchetRelative: ceiling is max(baseline, base); inherited
 });
 
 const GIT_ENV = {
-  ...process.env,
+  // Git also accepts repository, template and config overrides from the environment.
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))),
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_CONFIG_GLOBAL: os.devNull,
   GIT_AUTHOR_NAME: "fixture",
@@ -347,48 +365,67 @@ function git(cwd: string, args: string[]) {
 
 const EXTRA_EDGE_FILE = "open-sse/services/extra.ts";
 const EXTRA_EDGE = 'import { db } from "@/lib/db/core";\nexport const z = db;\n';
+const LOCAL_ENV: NodeJS.ProcessEnv = { ...GIT_ENV };
+delete LOCAL_ENV.GITHUB_ACTIONS;
+const ACTIONS_ENV = { ...LOCAL_ENV, GITHUB_ACTIONS: "true" };
 
 /**
  * Throwaway repo: commit `base` = TREE (+ the extra edge when `baseEdges` is 3), then
- * commit `head` with `headEdges` edges. Returns the base SHA.
+ * commit `head` with `headEdges` edges and any additional fixture changes. Returns the base SHA.
  */
 function withGitWorkspace(
-  { baseEdges, headEdges, ceiling }: { baseEdges: 2 | 3; headEdges: 2 | 3; ceiling: number },
+  {
+    baseEdges,
+    headEdges,
+    ceiling,
+    updateHead,
+  }: { baseEdges: 2 | 3; headEdges: 2 | 3; ceiling: number; updateHead?: (root: string) => void },
   fn: (ctx: { root: string; baselinePath: string; baseSha: string }) => void
 ) {
   withWorkspace(baselineWith(ceiling), ({ root, baselinePath }) => {
     const extra = path.join(root, EXTRA_EDGE_FILE);
-    git(root, ["init", "-q"]);
+    git(root, ["init", "-q", "--template="]);
     if (baseEdges === 3) fs.writeFileSync(extra, EXTRA_EDGE);
     git(root, ["add", "-A"]);
-    git(root, ["commit", "-q", "--no-gpg-sign", "-m", "base"]);
+    git(root, ["commit", "-q", "-m", "base"]);
     const baseSha = git(root, ["rev-parse", "HEAD"]);
     if (headEdges === 3) fs.writeFileSync(extra, EXTRA_EDGE);
     else fs.rmSync(extra, { force: true });
     // An unrelated head-only file proves the base is measured from git, not the worktree.
     fs.writeFileSync(path.join(root, "src/lib/db/head-only.ts"), "export const h = 1;\n");
+    updateHead?.(root);
     git(root, ["add", "-A"]);
-    git(root, ["commit", "-q", "--no-gpg-sign", "--allow-empty", "-m", "head"]);
+    git(root, ["commit", "-q", "--allow-empty", "-m", "head"]);
     fn({ root, baselinePath, baseSha });
     // Measuring the base must not have touched the working tree or the index.
     assert.equal(git(root, ["status", "--porcelain"]), "");
   });
 }
 
-function runRelative(root: string, baselinePath: string, baseRef: string) {
-  return run(["--ratchet", "--root", root, "--baseline", baselinePath, "--base-ref", baseRef]);
+function runRelative(root: string, baselinePath: string, baseRef: string, env = LOCAL_ENV) {
+  return run(["--ratchet", "--root", root, "--baseline", baselinePath, "--base-ref", baseRef], env);
+}
+
+function newEdgeLines(output: string) {
+  return output.split("\n").filter((line) => line.startsWith("[boundary] new edge: "));
+}
+
+function annotations(output: string) {
+  return output.split("\n").filter((line) => line.startsWith("::error "));
 }
 
 test("--base-ref: head == base above the ceiling passes with the inherited-drift warning", () => {
   withGitWorkspace(
     { baseEdges: 2, headEdges: 2, ceiling: 1 },
     ({ root, baselinePath, baseSha }) => {
-      const res = runRelative(root, baselinePath, baseSha);
+      const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
       assert.equal(res.status, 0, res.stdout + res.stderr);
       const out = res.stdout + res.stderr;
       assert.match(out, /\[boundary\] RATCHET OK/);
       assert.match(out, /head 2, base 2, baseline ceiling 1/);
       assert.match(out, /base drift herdado: 1 acima do teto — não é desta PR/);
+      assert.deepEqual(newEdgeLines(out), []);
+      assert.deepEqual(annotations(out), []);
     }
   );
 });
@@ -402,8 +439,232 @@ test("--base-ref: head above the base fails (exit 1) and names the three numbers
       assert.match(res.stderr, /\[boundary\] RATCHET FAIL/);
       assert.match(res.stderr, /head 3, base 2, baseline ceiling 1/);
       assert.equal(readBaselineBoundaryValue(baselinePath), 1);
+      const edges = newEdgeLines(res.stdout + res.stderr);
+      assert.deepEqual(edges, [
+        "[boundary] new edge: open-sse/services/extra.ts → src/lib/db/core.ts",
+      ]);
+      assert.ok(res.stderr.includes(`${edges[0]}\n[boundary] RATCHET FAIL`));
+      assert.deepEqual(annotations(res.stdout + res.stderr), []);
     }
   );
+});
+
+test("--base-ref: Actions annotates each new edge even when the imports are in the same file", () => {
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 3,
+      ceiling: 2,
+      updateHead: (root) =>
+        fs.appendFileSync(path.join(root, EXTRA_EDGE_FILE), 'import "@/lib/memory/store";\n'),
+    },
+    ({ root, baselinePath, baseSha }) => {
+      const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
+      assert.equal(res.status, 1, res.stdout + res.stderr);
+      assert.match(res.stderr, /head 4, base 2, baseline ceiling 2/);
+      assert.deepEqual(newEdgeLines(res.stdout + res.stderr), [
+        "[boundary] new edge: open-sse/services/extra.ts → src/lib/db/core.ts",
+        "[boundary] new edge: open-sse/services/extra.ts → src/lib/memory/store.ts",
+      ]);
+      assert.deepEqual(annotations(res.stdout + res.stderr), [
+        "::error file=open-sse/services/extra.ts,title=Boundary ratchet%3A new edge::open-sse/services/extra.ts → src/lib/db/core.ts",
+        "::error file=open-sse/services/extra.ts,title=Boundary ratchet%3A new edge::open-sse/services/extra.ts → src/lib/memory/store.ts",
+      ]);
+    }
+  );
+});
+
+test("--base-ref: long edge diagnostics are truncated before the final verdict", () => {
+  const from = `open-sse/services/${"a".repeat(200)}.ts`;
+  const specifier = `@/lib/db/${"x".repeat(5_000)}`;
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 2,
+      ceiling: 2,
+      updateHead: (root) => fs.writeFileSync(path.join(root, from), `import "${specifier}";\n`),
+    },
+    ({ root, baselinePath, baseSha }) => {
+      const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
+      assert.equal(res.status, 1, res.stdout);
+      const lines = res.stderr.trimEnd().split("\n");
+      assert.equal(lines.pop(), evaluateBoundaryRatchetRelative(3, 2, 2).message);
+      for (const line of lines) {
+        assert.ok(line.length < 1_000, `diagnostic line has ${line.length} characters`);
+      }
+      assert.ok(Buffer.byteLength(res.stderr) < 16 * 1024);
+
+      const to = `src/${specifier.slice(2)}`;
+      const message = `${from.slice(0, 199)}… → ${to.slice(0, 199)}…`;
+      assert.deepEqual(lines, [
+        `[boundary] new edge: ${message}`,
+        `::error title=Boundary ratchet%3A new edge::${message}`,
+      ]);
+    }
+  );
+});
+
+test("--base-ref: a moved edge is new under its head path", () => {
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 3,
+      ceiling: 2,
+      updateHead: (root) =>
+        fs.renameSync(
+          path.join(root, "open-sse/handlers/chat.ts"),
+          path.join(root, "open-sse/handlers/moved.ts")
+        ),
+    },
+    ({ root, baselinePath, baseSha }) => {
+      const res = runRelative(root, baselinePath, baseSha);
+      assert.equal(res.status, 1, res.stdout + res.stderr);
+      assert.match(res.stderr, /head 3, base 2, baseline ceiling 2/);
+      assert.deepEqual(newEdgeLines(res.stdout + res.stderr), [
+        "[boundary] new edge: open-sse/handlers/moved.ts → src/lib/memory/store.ts",
+        "[boundary] new edge: open-sse/services/extra.ts → src/lib/db/core.ts",
+      ]);
+    }
+  );
+});
+
+test("--base-ref: lists and annotates only the first ten new edges and reports the rest", () => {
+  const files = Array.from(
+    { length: 12 },
+    (_, i) => `open-sse/services/extra-${String(i).padStart(2, "0")}.ts`
+  );
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 2,
+      ceiling: 2,
+      updateHead: (root) => {
+        for (const file of [...files].reverse()) {
+          fs.writeFileSync(path.join(root, file), EXTRA_EDGE);
+        }
+      },
+    },
+    ({ root, baselinePath, baseSha }) => {
+      // A natural exit would run beforeExit and replace the ratchet's exit status.
+      const beforeExit = encodeURIComponent(
+        'process.on("beforeExit", () => { process.exitCode = 7; });'
+      );
+      const res = runRelative(root, baselinePath, baseSha, {
+        ...ACTIONS_ENV,
+        NODE_OPTIONS:
+          `${process.env.NODE_OPTIONS ?? ""} --import=data:text/javascript,${beforeExit}`.trim(),
+      });
+      assert.equal(res.status, 1, res.stdout + res.stderr);
+      assert.match(res.stderr, /head 14, base 2, baseline ceiling 2/);
+      const out = res.stdout + res.stderr;
+      assert.deepEqual(
+        newEdgeLines(out),
+        files.slice(0, 10).map((file) => `[boundary] new edge: ${file} → src/lib/db/core.ts`)
+      );
+      assert.deepEqual(
+        annotations(out),
+        files
+          .slice(0, 10)
+          .map(
+            (file) =>
+              `::error file=${file},title=Boundary ratchet%3A new edge::${file} → src/lib/db/core.ts`
+          )
+      );
+      const omitted = "[boundary] 2 additional new edges omitted.";
+      assert.equal(out.split("\n").filter((line) => line === omitted).length, 1);
+      assert.ok(res.stderr.includes(`${omitted}\n[boundary] RATCHET FAIL`));
+      // spawnSync captures stderr through a pipe. Check every line in its original order.
+      assert.deepEqual(res.stderr.split("\n"), [
+        ...files
+          .slice(0, 10)
+          .flatMap((file) => [
+            `[boundary] new edge: ${file} → src/lib/db/core.ts`,
+            `::error file=${file},title=Boundary ratchet%3A new edge::${file} → src/lib/db/core.ts`,
+          ]),
+        omitted,
+        evaluateBoundaryRatchetRelative(14, 2, 2).message,
+        "",
+      ]);
+    }
+  );
+});
+
+test(
+  "--base-ref: Actions escapes annotation properties and messages",
+  { skip: process.platform === "win32" },
+  () => {
+    const specialPath = "open-sse/services/percent%0A,colon:\r\n.ts";
+    withGitWorkspace(
+      {
+        baseEdges: 2,
+        headEdges: 2,
+        ceiling: 2,
+        updateHead: (root) => fs.writeFileSync(path.join(root, specialPath), EXTRA_EDGE),
+      },
+      ({ root, baselinePath, baseSha }) => {
+        const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.deepEqual(newEdgeLines(res.stdout + res.stderr), [
+          "[boundary] new edge: open-sse/services/percent%0A,colon:\\r\\n.ts → src/lib/db/core.ts",
+        ]);
+        assert.deepEqual(annotations(res.stdout + res.stderr), [
+          "::error file=open-sse/services/percent%250A%2Ccolon%3A%0D%0A.ts,title=Boundary ratchet%3A new edge::open-sse/services/percent%250A,colon:%0D%0A.ts → src/lib/db/core.ts",
+        ]);
+      }
+    );
+  }
+);
+
+test("--base-ref: prints legacy workflow markers in paths as text locally and in Actions", () => {
+  const specialPath = "open-sse/plain##[warning]sample.ts";
+  const message = "open-sse/plain# #[warning]sample.ts → src/lib/db/core.ts";
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 2,
+      ceiling: 2,
+      updateHead: (root) => fs.writeFileSync(path.join(root, specialPath), EXTRA_EDGE),
+    },
+    ({ root, baselinePath, baseSha }) => {
+      for (const env of [LOCAL_ENV, ACTIONS_ENV]) {
+        const res = runRelative(root, baselinePath, baseSha, env);
+        const out = res.stdout + res.stderr;
+        assert.equal(res.status, 1, out);
+        assert.doesNotMatch(out, /##\[/);
+        assert.deepEqual(newEdgeLines(out), [`[boundary] new edge: ${message}`]);
+        assert.deepEqual(
+          annotations(out),
+          env === ACTIONS_ENV ? [`::error title=Boundary ratchet%3A new edge::${message}`] : []
+        );
+      }
+    }
+  );
+});
+
+test("--base-ref: an added edge within the baseline ceiling produces no diagnostics", () => {
+  withGitWorkspace(
+    { baseEdges: 2, headEdges: 3, ceiling: 3 },
+    ({ root, baselinePath, baseSha }) => {
+      const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
+      const out = res.stdout + res.stderr;
+      assert.equal(res.status, 0, out);
+      assert.match(out, /head 3, base 2, baseline ceiling 3/);
+      assert.deepEqual(newEdgeLines(out), []);
+      assert.deepEqual(annotations(out), []);
+    }
+  );
+});
+
+test("measureBoundaryAtRef returns the base SHA, edge count and edge list", () => {
+  withGitWorkspace({ baseEdges: 2, headEdges: 3, ceiling: 2 }, ({ root, baseSha }) => {
+    const base = measureBoundaryAtRef(root, "HEAD^");
+    assert.equal(base.sha, baseSha);
+    assert.equal(base.edges, 2);
+    assert.deepEqual(base.openSseToSrcEdges, [
+      { from: "open-sse/handlers/chat.ts", to: "src/lib/memory/store.ts" },
+      { from: "open-sse/services/combo.ts", to: "src/lib/db/core.ts" },
+    ]);
+  });
 });
 
 test("--base-ref: head below the base passes even when still above the baseline ceiling", () => {
@@ -419,23 +680,33 @@ test("--base-ref: head below the base passes even when still above the baseline 
 
 test("without --base-ref the same repo keeps the absolute ceiling (inherited drift still fails)", () => {
   withGitWorkspace({ baseEdges: 2, headEdges: 2, ceiling: 1 }, ({ root, baselinePath }) => {
-    const res = run(["--ratchet", "--root", root, "--baseline", baselinePath]);
+    const res = run(["--ratchet", "--root", root, "--baseline", baselinePath], ACTIONS_ENV);
     assert.equal(res.status, 1, res.stdout + res.stderr);
     assert.match(res.stderr, /\[boundary\] RATCHET FAIL/);
     assert.match(res.stderr, /2 edges, ceiling 1/);
     assert.doesNotMatch(res.stdout + res.stderr, /base drift/);
+    assert.deepEqual(newEdgeLines(res.stdout + res.stderr), []);
+    assert.deepEqual(annotations(res.stdout + res.stderr), []);
   });
 });
 
 test("--base-ref with an unknown or option-like ref warns and falls back to the absolute ceiling", () => {
   withGitWorkspace({ baseEdges: 2, headEdges: 2, ceiling: 1 }, ({ root, baselinePath }) => {
     for (const bad of ["0123456789abcdef0123456789abcdef01234567", "--output=pwned.tar"]) {
-      const res = runRelative(root, baselinePath, bad);
+      const res = runRelative(root, baselinePath, bad, ACTIONS_ENV);
       // Never a silent green: the absolute verdict (2 > 1) applies.
       assert.equal(res.status, 1, res.stdout + res.stderr);
       assert.match(res.stderr, /\[boundary\] WARNING .*falling back to the absolute ceiling/);
       assert.match(res.stderr, /\[boundary\] RATCHET FAIL/);
       assert.ok(!fs.existsSync(path.join(root, "pwned.tar")));
+      assert.deepEqual(newEdgeLines(res.stdout + res.stderr), []);
+      assert.deepEqual(annotations(res.stdout + res.stderr), []);
+      if (bad.startsWith("--")) {
+        assert.equal(
+          res.stderr.split("\n")[0],
+          '[boundary] WARNING --base-ref --output=pwned.tar could not be measured (refusing suspicious ref "--output=pwned.tar"); falling back to the absolute ceiling.'
+        );
+      }
     }
   });
   withGitWorkspace({ baseEdges: 2, headEdges: 2, ceiling: 5 }, ({ root, baselinePath }) => {

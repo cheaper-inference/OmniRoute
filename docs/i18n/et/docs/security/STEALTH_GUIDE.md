@@ -4,11 +4,9 @@
 
 ---
 
-> **Tõeallikas:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Viimati uuendatud:** 2026-09-02 — v3.8.51
-> **Sihtrühm:** teenusepakkujapõhiseid varjatud integratsioone hooldavad insenerid.
+> **Tõe allikas:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Publik:** Insenerid, kes haldavad teenusepakkujapõhiseid varjatud integratsioone.
 
-OmniRoute integreerub teenusepakkujatega, kelle servaserverid tuvastavad aktiivselt mitteametlike klientide sõrmejälgi (TLS JA3/JA4, päiste järjestus, JSON-keha kuju, terviklustõendid). Sellel lehel kirjeldatakse OmniRoute'i pakutavaid varjatud toimimise võimalusi ja nende implementatsiooni asukohti.
+OmniRoute integreerub pakkujatega, kelle servad võtavad aktiivselt mitteametlike klientide sõrmejälgi (TLS JA3/JA4, päise järjestamine, JSON kehakuju, terviklikkuse märgid). Sellel lehel on dokumenteeritud salajased pinnad, OmniRoute paljastab ja kus need on rakendatud.
 
 ## Õiguslik ja eetiline märkus
 
@@ -66,103 +64,152 @@ Kinnitatud pakett toetab neid profiile, kuid tegelik WAF-i aktsepteerimine võib
 
 ---
 
-## Claude Code'i varjatud režiimi komplekt
+## Claude Code Stealth Bundle
 
-Kui `cliCompatMode` on sisse lülitatud, vormindab OmniRoute väljuvad Claude'i päringud ümber nii, et neid ei saaks eristada `claude-cli` liiklusest. Koostööd teevad kolm moodulit:
+Kui `cliCompatMode` on sisse lülitatud, kujundab OmniRoute väljaminevad Claude -päringud ümber nii, et neid ei saaks `claude-cli` -liiklusest eristada. Kolm moodulit teevad koostööd:
 
 ### `claudeCodeFingerprint.ts`
 
-Arvutab arvelduse päisesse lisatava 3-märgilise `cc_version` sõrmejälje:
+Arvutab arvelduspäisesse manustatud 3-kohalise `cc_version` sõrmejälje:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (kõvakodeeritud; vastab ametlikule kliendile)
-- Sisendid: esimese kasutajasõnumi teksti märgid indeksitel 4, 7 ja 20 + versioonistring
-- Väljund: 3-märgiline kuueteistkümnendsüsteemi prefiks
+- `FINGERPRINT_SALT = "59cf53e54c78"` (kõvakood; vastab ametlikule kliendile)
+- Sisendid: märgid esimese kasutajateate teksti + versiooni stringi indeksi 4, 7, 20 juures
+- Väljund: 3-tähemärgiline hex prefiks
 
 ### `claudeCodeCCH.ts` (kliendi sisu räsi)
 
-Serveripoolne tervikluskontroll, mille ametlik Claude Code CLI arvutab Bun/Zigi abil. OmniRoute rakendab selle uuesti paketiga `xxhash-wasm`:
+Serveripoolse terviklikkuse kontrollimine ametlikku Claude koodi CLI arvutab Bun/Zig. OmniRoute reimplementide kaudu `xxhash-wasm`:
 
-1. Serialiseerib keha kohatäitjaga `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nullidega täidetud 5-märgiline väiketähtedega kuueteistkümnendsüsteemi väärtus
-4. Asendab `cch=00000;` arvutatud tokeniga
+1. Keha järjestamine `cch=00000;` kohahoidjaga
+2. Koostage räsivaade kahe lihtteksti asendusega, järgmises järjekorras (`hashView()`):
+   - igast `/"model":"[^"]*"/g` vastest saab `"model":""` — vaste peatub esimese `"` juures, seega tühjendatakse põgenenud jutumärgiga väärtus (`"model":"a\"b"`) ainult kuni selle jutumärgini, nagu klient seda teeb
+   - iga `/"max_tokens":\d+,|,?"max_tokens":\d+/g` vaste eemaldatakse — ainult arvväärtused igal sügavusel
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nullpolsterdatud 5-kohalised väiketähtede kuuskant
+5. Asendage `cch=00000;` arvutatud märgiga
 
 Konstandid:
 
-- Algväärtus: `0x6e52736ac806831e`
+- Seemne: `0x4d659218e32a3268` (sobib Claude -koodi 2.1.252 ja 2.1.322 tagasisilmushõivega)
 - Muster: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Lisab „tundlike” kliendinimede esimese märgi järele Unicode'i **null-laiusega ühendaja** (`U+200D`), et ülesvoolu filtrid ei saaks neid grepiga leida. Vaikimisi sõnaloend:
+Sisestab Unicode'i** nulllaiusega tisler** (`U+200D`) pärast "tundlike" klientide nimede esimest tähemärki, nii et ülesvoolu filtrid ei saa neid grepida. Vaikimisi sõnade loend:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Rakendatakse järgmistele: `system`-plokid, kogu `messages[].content` ning `tools[].description` / `tools[].function.description`. Operaator saab loendi funktsiooniga `setSensitiveWords()` ümber määrata.
+Rakendatakse: `system` plokkidele, kõigile `messages[].content` ja `tools[].description` / `tools[].function.description`. Operaator alistatav `setSensitiveWords()` kaudu.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` pakkujad
 
-Kolmandate osapoolte Anthropicu vahendusteenuste jaoks, mis aktsepteerivad ainult „päris Claude Code'i” liiklust:
+Kolmanda osapoole Anthropic releede puhul, mis aktsepteerivad ainult "päris Claude -koodi" liiklust:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` vaikimisi
-- Ühendusepõhine lüliti „Luba redact-thinking beeta” lisab `redact-thinking-2026-02-12`, kui CC Compatible'i ülesvool nõuab konkreetselt redigeeritud mõtlemisvooge
-- Ühendusepõhine lüliti „Luba kokkuvõtliku mõtlemise kuvamine” salvestab `providerSpecificData.requestDefaults.summarizeThinking` ja lisab CC Compatible'i mõtlemispäringutele, millel pole kuvamisrežiimi veel määratud, väärtuse `display: "summarized"`
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x perekond)
-- Vaiketee: `/v1/messages?beta=true`
+- Ühendusepõhine lüliti "Luba redigeerimise mõtlemise beetaversioon" lisab `redact-thinking-2026-02-12`, kui CC ühilduv ülesvoolu nõuab konkreetselt redigeeritud mõtlemisvooge
+- Ühendusepõhine lüliti "Luba kokkuvõtliku mõtlemise kuva" salvestab `providerSpecificData.requestDefaults.summarizeThinking` ja lisab `display: "summarized"` CC Ühilduvad mõtlemispäringud, mis pole veel kuvamisrežiimi määranud
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (perekond Opus/Sonnet 4.x)
+- Vaikimisi tee: `/v1/messages?beta=true`
 
-Sama komplekti kaasmoodulid:
+Õdemoodulid samas komplektis:
 
-- `claudeCodeConstraints.ts` — temperatuuri ja vahemälu juhtimise reeglid
-- `claudeCodeToolRemapper.ts` — tööriistanimede ümbervastendamine
-- `claudeCodeExtraRemap.ts` — kasuliku koormuse täiendav normaliseerimine
+- `claudeCodeConstraints.ts` — temperatuuri + vahemälu juhtimise reeglid
+- `claudeCodeToolRemapper.ts` — tööriista-nime ümberjaotamine
+- `claudeCodeExtraRemap.ts` — lisakoormuse normaliseerimine
 
 ---
 
-## Antigravity varjatud režiim
+## Antigravity Stealth
 
-Antigravity päringud säilitavad kutsuja teksti baidi täpsusega. OmniRoute ei lisa viipadesse null-laiusega märke ega nimeta ümber või sisesta tööriistu IDE-kliendi jäljendamiseks.
+Antigravity taotlused säilitavad helistaja teksti bait-byte. OmniRoute ei lisa IDE kliendi jäljendamiseks viipadesse ega rename/inject tööriistadesse nulllaiusega märke.
 
 ### `antigravityHeaderScrub.ts`
 
-Eemaldab enne edastamist Stainless SDK markerid (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Ribad roostevabast terasest SDK markerid (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) enne edasisaatmist.
 
-### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (konto blokeerimise peamine riskikoht)
+### ⚠️ risk: `ANTIGRAVITY_CREDITS=always` (konto keelu leviala)
 
-`ANTIGRAVITY_CREDITS=always` (seda kasutab `open-sse/executors/antigravity.ts`) suunab **iga** päringu Antigravity AI Credit Overagesi kaudu (tasulised Google'i krediidid), selle asemel et lasta Google'i tasuta taseme kvoodil kasutust piirata. Seda dokumenteeritakse funktsioonina, kuid see on **kõige sagedamini teatatud kasutustingimuste rikkumine, mida näeme** — mitu Google Ultra kontot on blokeeritud veaga `403 / "service disabled for ToS violation" / insufficient_quota` pärast mõnetunnist töötamist väärtusega `=always`.
+`ANTIGRAVITY_CREDITS=always` (kulub `open-sse/executors/antigravity.ts`) marsruudid** iga** taotlege Antigravity AI krediidi ülejääki (makstud Google krediiti), selle asemel, et lasta Google vabatasemel kvoodiväravaid asju. See on dokumenteeritud funktsioonina, kuid nii see on** kõige levinum teenusetingimuste rikkumise aruanne, mida näeme** — mitu Google Ultra kontot on `403 / "service disabled for ToS violation" / insufficient_quota` ga keelatud pärast mõnetunnist `=always` ga töötamist.
 
-Ülesvoolu jõustamine toimub **Google'i poolel** ning OmniRoute ei saa seda takistada. Keskkonnamuutuja nimi ja olemasolev dokumentatsioon jätavad mulje, et selle võib ohutult sisse lülitada; tegelikult pole see ohutu.
+Ülesvoolu jõustamine on sisse lülitatud**Google pool** , ei saa midagi OmniRoute ära hoida. env var nimi ja olemasolevad dokumendid panevad selle kõlama nagu turvaline klapp; see ei ole.
 
-**Miks see käivitab väärkasutuse tuvastamise agressiivsemalt kui ainult tasuta taseme kasutamine:**
+**Miks see tuvastab väärkasutuse agressiivsemalt kui ainult vaba taseme kasutamine:**
 
-- Püsiv automatiseeritud kulu ühe Google'i konto kaudu märgistatakse teisiti kui tasuta taseme kasutus, mis kvoodini jõudes peatub.
-- Krediidi ülekasutusel puudub kiiruslagi, mistõttu võib valesti seadistatud klient kulutada mõne minutiga mitusada USA dollarit ning paista API-võtmete edasimüügi või robotliiklusena.
-- Kui mitu OmniRoute'i kasutajat kasutavad sama välise IP kaudu paralleelselt ülekasutuskrediite, võimendab see signaali.
+- Püsivad automatiseeritud kulutused ühele Google kontole märgivad teisiti kui vabataseme tabamus-ja-peatused.
+- Krediidi ületamisel ei ole intressilagi, nii et valesti konfigureeritud klient võib minutitega läbi põletada mitusada USD ja näeb välja nagu API-võtme edasimüük või robotiliiklus.
+- Mitu OmniRoute kasutajat, kes löövad paralleelselt sama välise IP ülejäägikrediiti, ühendavad signaali.
 
-**Soovitatav lähenemine:**
+**Soovitatav asend:**
 
-1. Hoidke vaikeväärtust `ANTIGRAVITY_CREDITS=off`, välja arvatud juhul, kui operaator nõustub selgesõnaliselt tasulise krediidi ja konto suhtes rakendatavate jõustamismeetmete riskiga. `retry` saadab esmalt tavapärase päringu ja lisab krediidid kõige rohkem ühe korra pärast sobivat kvoodiga seotud 429 vastust; `always` lisab krediidid juba esimesele päringule.
-2. **Jaotage koormus Auto-Combo abil pakkujate vahel** (`model: "auto"` või `kr/glm/etc`-combo), selle asemel et koormata üks Antigravity konto küllastuseni.
-3. **Määrake ühendusepõhised RPM-i piirangud** Antigravity pakkuja redigeerimislehel (juhtpaneel → pakkujad → Antigravity → ühendus → kiiruspiirang). 30–60 RPM on pideva kasutuse puhul põhjendatav ülempiir.
-4. **Kasutage stabiilset, operaatori kontrollitavat ülesvoolu võrguühendust** ning vältige ühe konto jagamist omavahel mitteseotud kasutajate või töökoormuste vahel.
-5. **Blokeerimise korral**: esitage apellatsioon lehel `support.google.com` → „Restore Workspace/Account access” koos Google'i saadetud täpse `quota_exceeded` / `service disabled` vastuse kehaga. Juurdepääsu taastamine pole garanteeritud.
+1. Säilitage vaikimisi `ANTIGRAVITY_CREDITS=off` välja arvatud juhul, kui operaator nõustub selgesõnaliselt makstud krediidi ja konto jõustamise riskiga. `retry` saadab esimesena tavalise päringu ja lisab krediiti kõige rohkem üks kord pärast sobivat kvooti 429; `always` sisestab krediiti esimesel päringul.
+2. **Jaotage koormus teenusepakkujate vahel automaatse kombineerimise kaudu** (`model: "auto"` või `kr/glm/etc` -combo), selle asemel, et küllastada ühte Antigravity kontot.
+3. **Määrake ühenduse kohta RPM piirangud** Antigravity pakkuja redigeerimislehel (Armatuurlaud → Providers → Antigravity → ühenduse → kiiruspiirang). 30–60 RPM on kaitstud ülemine piir püsivaks kasutamiseks.
+4. **Kasutage stabiilset operaatori juhitavat ülesvoolu võrku** ja vältige ühe konto jagamist mitteseotud kasutajate või töökoormusega.
+5. **Kui keelatud** : apellatsioon `support.google.com` → kaudu "Taasta Workspace/Account juurdepääs" koos täpselt saadetud `quota_exceeded` / `service disabled` vastuse kehaga Google. Taastamine ei ole garanteeritud.
 
-Keskkonnamuutujate juhend dokumenteerib iga krediidirežiimi mõju kontole ja kuludele.
+Keskkonna viide dokumenteerib iga krediidirežiimi konto ja kulutamise mõju.
 
-Puudutatud kohad:
+#### Mitte ainult `=always`: Antigravity OAuth marsruutimine üldiselt
 
-- `open-sse/executors/antigravity.ts` — loeb väärtust `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — mandaadi edastamine
-- Algne intsidendiaruanne: arutelu [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Peatamised ei piirdu krediidi ülejäägiga. Aruanded 2026. aasta novembris (#19223, #19266) kirjeldavad mitut Google kontot, mis peatati marsruutimisel läbi `antigravity` ja `agy` (Antigravity CLI) teenusepakkujate kaudu.
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Mõlemad pakkujad autentivad end Antigravity toote OAuth seansiga, mille kohta hoiatab armatuurlaua riskiteade ("See pakkuja kasutab teie ametlikku toodet session/OAuth, mis pole proxy/router kasutamiseks volitatud") enne ühenduse lisamist. Ükski ülaltoodud soovitustest ei muuda seda kasutamist lubatavaks; need vähendavad ainult ühe konto liiklust.
+
+**Autoriseeritud API liidesed Gemini mudelitele.** Google pakub programmilist juurdepääsu Gemini oma APIs kaudu, mida OmniRoute toetab tavaliste API-võtme pakkujatena:
+
+| Pakkuja id | Armatuurlaua nimi         | Mandaat                                                                         |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------- |
+| `gemini`   | Gemini (Google AI Studio) | Gemini API võti Google AI Studiost (saadaval tasuta tase)                       |
+| `vertex`   | Vertex AI                 | Teenusekonto JSON, OAuth juurdepääsuluba või Vertex Expressi API -võti (Gemini) |
+
+Erinevalt Antigravity tooteseansist kasutavad need pakkujad API le juurdepääsuks mandaatide Google probleeme. Need ei muuda iga kasutust nõuetele vastavaks ega eemalda jõustamise ohtu: igaühele kehtivad oma tingimused, mida operaator peab nende kasutuselevõtuks kontrollima. Näiteks [Gemini API täiendavad teenusetingimused](https://ai.google.dev/gemini-api/terms) lubavad ainult tasulisi teenuseid, kui API kliendid tehakse kättesaadavaks kasutajatele Euroopa Majanduspiirkonnas, Šveitsis või Ühendkuningriigis ning Tasuta teenustele saadetud sisu võidakse kasutada Google toodete täiustamiseks. Vertex AI kuulub selle asemel Google pilvetingimuste alla ( [teenusespetsiifilised tingimused](https://cloud.google.com/terms/service-terms) ). Hinnakujundus ja kvoodid järgivad neid API tingimusi, mitte Antigravity tellimust.
+
+Operaatorid, kes soovivad vältida ülalkirjeldatud Antigravity peatamist, peaksid pärast seda, kui on kontrollinud, kas nende kasutus vastab teenusepakkuja tingimustega, suunama Gemini liikluse läbi ühe nendest pakkujatest, mitte `antigravity` / `agy`.
+
+Puutepunktid:
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — mandaadi torustik
+- Algne vahejuhtumiaruanne: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Valikuline Go TLS külgkorv `cli` profiili jaoks
+
+Funktsiooni `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` lipp (vaikimisi `false`) saadab `antigravity` ja `agy` pakkujate `cli` kliendiprofiili väljaminevad HTTP päringud väikese Go-abilise kaudu, nii et TLS käepigistus ja HTTP/1.1 raamimine pärinevad Go standardteegist, nagu ka Antigravity CLI enda puhul. Teised kliendiprofiilid ja teised pakkujad ei kasuta seda kunagi. See tarniti #21477 vabatahtliku transpordina (tugiülevaade: #22565) ja see ei muuda ülaltoodud kontoriski märkmeid.
+
+**Toetatud keskkonnad**
+
+- Abimees on eraldi kahendfail, mis on ehitatud `open-sse/native/antigravity-go-tls/` koos versiooniga Go 1.22 või uuema versiooniga, mis on mõeldud ehitamise hosti platvormile, kui see on x64 või arm64 puhul Linux, macOS või Windows. `npm run build` ehitab selle, kui `go` on PATH, ja kopeerib selle eraldiseisvasse kimpu; ilma Gota logib ehitus `Antigravity Go TLS sidecar skipped` ja läheb edasi. Allikakassas ehitab `npm run build:native:antigravity-go-tls` selle paika.
+- Käivitamisel otsib OmniRoute rakenduse juure alt `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows): projekti juur, mis on määratud `next.config.mjs`, või `server.js` kataloog eraldiseisvas järgus.
+- Hoidlast `Dockerfile` ehitatud pildid ei sisalda abimeest, kuna koostamisetapil pole Go tööriistaahelat. Seal lipul mingit mõju ei ole.
+
+**Teadaolevad piirangud**
+
+- Abimees käivitub alles siis, kui server käivitub, nii et lipu sisselülitamine vajab taaskäivitamist.
+- Kui kahendfail puudub, ei teata 5 sekundi jooksul valmisolekust või väljub hiljem, kasutavad päringud standardset `fetch` teed. OmniRoute ei taaskäivita abistajat enne, kui server taaskäivitub.
+- Taotlus kasutab standardset `fetch` -teed ka siis, kui see läbib relee puhverserveri või puhverserveri, mille skeem ei ole `http`, `https`, `socks5` või `socks5h`, kui selle põhiosa on voog või `FormData` või kui see vajab kohandatud dispetšerit või DNS kinnitust.
+- Taotlus naaseb standardsele `fetch` teele, kui see ei jõudnud abistajani või kui abistaja teatab veast, mis näitab, et ülesvoolu ei saadetud midagi: ühendusest keelduti, hosti ei leitud, tagasilükatud TLS sertifikaat, kasutuskõlbmatu puhverserveri säte või päringu metaandmed, mida ta ei saa lugeda. Helistaja tühistatud päring, väljamineva valvuri poolt blokeeritud sihtkoht ja päringu ümbersuunamine ei luba selle asemel ebaõnnestuda. Pärast mis tahes muid tõrkeid, kaasa arvatud ajalõpud, proovitakse uuesti ainult `GET`, `HEAD` ja `OPTIONS` taotlusi; mis tahes muu päring, näiteks vestlus `POST`, ebaõnnestub selle asemel, et neid kaks korda saata.
+- Abimees kuulab ainult `127.0.0.1`, pordis, mille OS määrab, ja võtab vastu ainult päringuid, mis kannavad käivitamisel talle OmniRoute edastatud märgi.
+
+Puutepunktid:
+
+- `open-sse/utils/antigravityGoFetch.ts` — mis päringud kasutavad abimeest ja varureegleid
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binaarne otsing ja käivitamine
+- `scripts/build/build-antigravity-go-tls.mjs` — valikuline ehitamine
 
 ---
 
@@ -235,14 +282,16 @@ Kõik MITM-i lõpp-punktid nõuavad haldusautentimist (`requireCliToolsAuth`). S
 
 | Muutuv              | Vaikimisi                                     |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(määramata; vt märkust allpool)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Tarbib `open-sse/executors/base.ts::buildHeaders()` dünaamilise otsingu kaudu.** Kui pakkujad lasevad välja uued CLI versioonid, tehke need löögiks** — aegunud UA stringid lükatakse tagasi kui aegunud kliendid.
+
+Kiro loob oma identiteedi `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId on konto identifikaatori räsi) ja rakendab `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ainult siis, kui see nimetab Kiro IDE versiooni, mis on PIN-koodist uuem. Kiro versiooni-põrandataseme jälgimiseks määrake selle asemel `KIRO_IDE_VERSION`.
 
 ## CLI ühilduvusrežiimi lülitid (`.env.example` jaotis 13)
 

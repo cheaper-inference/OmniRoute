@@ -18,10 +18,11 @@ import GuardedAction from "@/shared/components/GuardedAction";
 import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
-import { cn } from "@/shared/utils/cn";
+
 import { matchesSearch } from "@/shared/utils/turkishText";
 import FileDetailModal from "./FileDetailModal";
 import ExpirationBadge from "./components/ExpirationBadge";
+import { batchesForFile, formatBytes, type FileRecord, type BatchRecord } from "./batchFiles";
 
 function relativeTime(ts: number, locale: string): string {
   // ts is in seconds (Unix timestamp)
@@ -35,25 +36,6 @@ function relativeTime(ts: number, locale: string): string {
   if (diffHr < 24) return formatter.format(-diffHr, "hour");
   const diffDays = Math.round(diffHr / 24);
   return formatter.format(-diffDays, "day");
-}
-
-interface FileRecord {
-  id: string;
-  filename: string;
-  bytes: number;
-  purpose: string;
-  createdAt: number;
-  expiresAt?: number | null;
-}
-
-interface BatchRecord {
-  id: string;
-  endpoint: string;
-  status: string;
-  inputFileId: string;
-  outputFileId?: string | null;
-  errorFileId?: string | null;
-  model?: string | null;
 }
 
 interface FilesListTabProps {
@@ -80,12 +62,6 @@ function PurposeBadge({ value }: Readonly<{ value: string }>) {
       {value}
     </Badge>
   );
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
 export default function FilesListTab({
@@ -187,9 +163,10 @@ export default function FilesListTab({
       {/* Table */}
       <Card padding="none" className="overflow-hidden">
         <Table
-          className="text-sm"
+          density="compact"
           aria-label={t("batchFilesListFilesTable")}
           scrollbarLabel={t("batchFilesListFilesTable")}
+          variant="plain"
         >
           <TableHeader>
             <TableRow>
@@ -227,28 +204,22 @@ export default function FilesListTab({
                 const fileExpiresAt = file.expiresAt;
 
                 // D12 — derive "Used by" from batches prop
-                const related = (batches ?? []).filter(
-                  (b) =>
-                    b.inputFileId === file.id ||
-                    b.outputFileId === file.id ||
-                    b.errorFileId === file.id
-                );
+                const related = batchesForFile(file.id, batches);
                 const allTerminal = related.every((b) => TERMINAL_STATUSES.has(b.status));
                 const canDelete = related.length === 0 || allTerminal;
 
                 return (
                   <TableRow
                     key={file.id}
-                    onClick={() => handleFileClick(file)}
-                    data-state={selectedFileId === file.id ? "selected" : undefined}
-                    className={cn("cursor-pointer", selectedFileId === file.id && "bg-accent/10")}
+                    onActivate={() => handleFileClick(file)}
+                    selected={selectedFileId === file.id}
                   >
-                    <TableCell className="font-mono text-xs text-text-muted max-w-[140px]">
+                    <TableCell className="font-mono text-text-muted max-w-[140px]">
                       <span className="truncate block" title={file.id}>
                         {file.id}
                       </span>
                     </TableCell>
-                    <TableCell className="text-text-main text-xs max-w-[180px]">
+                    <TableCell className="text-text-main max-w-[180px]">
                       <span className="truncate block" title={file.filename}>
                         {file.filename}
                       </span>
@@ -256,11 +227,11 @@ export default function FilesListTab({
                     <TableCell>
                       <PurposeBadge value={file.purpose} />
                     </TableCell>
-                    <TableCell className="text-xs text-text-muted whitespace-nowrap">
+                    <TableCell className="text-text-muted whitespace-nowrap">
                       {formatBytes(file.bytes)}
                     </TableCell>
                     {/* "Used by" column (D12) — shows batch id + role (input/output/error) per plan §4 */}
-                    <TableCell className="text-xs">
+                    <TableCell>
                       {related.length === 0 ? (
                         <span className="text-text-muted">{t("filesListUsedByNone")}</span>
                       ) : (
@@ -277,13 +248,13 @@ export default function FilesListTab({
                               title={related.map((b) => `${b.id} (${roleFor(b)})`).join(", ")}
                             >
                               {related.slice(0, 2).map((b) => (
-                                <span key={b.id} className="font-mono text-[10px] text-text-main">
+                                <span key={b.id} className="font-mono text-3xs text-text-main">
                                   {b.id.slice(0, 12)}…{" "}
                                   <span className="text-text-muted">({roleFor(b)})</span>
                                 </span>
                               ))}
                               {related.length > 2 && (
-                                <span className="text-[10px] text-text-muted">
+                                <span className="text-3xs text-text-muted">
                                   +{related.length - 2}
                                 </span>
                               )}
@@ -292,10 +263,10 @@ export default function FilesListTab({
                         })()
                       )}
                     </TableCell>
-                    <TableCell className="text-xs text-text-muted whitespace-nowrap">
+                    <TableCell className="text-text-muted whitespace-nowrap">
                       {fileCreatedAt ? relativeTime(fileCreatedAt, locale) : "—"}
                     </TableCell>
-                    <TableCell className="text-xs text-text-muted whitespace-nowrap">
+                    <TableCell className="text-text-muted whitespace-nowrap">
                       {fileExpiresAt ? (
                         <ExpirationBadge expiresAt={fileExpiresAt} variant="compact" />
                       ) : (

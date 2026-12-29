@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import { KiroExecutor } from "../../open-sse/executors/kiro.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { createSSETransformStreamWithLogger } from "../../open-sse/utils/stream.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 const textEncoder = new TextEncoder();
+
+test.after(resetDbInstance);
 
 function crc32(bytes: Uint8Array): number {
   const table = new Uint32Array(256);
@@ -163,6 +166,57 @@ test("Kiro waits for the final growing object before validating a wrapper", asyn
 
   assert.doesNotMatch(text, /invalid_kiro_tool_call/);
   assert.deepEqual(JSON.parse(args), { name: "mcp_search", arguments: { query: "router" } });
+});
+
+const nestedSearch = { name: "mcp_search", arguments: { query: "router" } };
+
+for (const [encoding, inputs] of [
+  ["object", [{ calls: [nestedSearch] }]],
+  ["fragmented JSON", ['{"calls":[{"name":"mcp_search",', '"arguments":{"query":"router"}}]}']],
+] as const) {
+  test(`Kiro unwraps a single MCP call from a calls envelope in ${encoding} form`, async () => {
+    const response = buildEventStreamResponse([
+      ...inputs.map((input) =>
+        encodeEventFrame("toolUseEvent", { toolUseId: "wrapper_1", name: "tool_call", input })
+      ),
+      encodeEventFrame("messageStopEvent", {}),
+    ]);
+    const text = await new KiroExecutor().transformEventStreamToSSE(response, "kiro-model").text();
+
+    assert.doesNotMatch(text, /invalid_kiro_tool_call/);
+    assert.deepEqual(toolDeltas(text), [
+      {
+        index: 0,
+        id: "wrapper_1",
+        type: "function",
+        function: { name: "tool_call", arguments: "" },
+      },
+      { index: 0, function: { arguments: JSON.stringify(nestedSearch) } },
+    ]);
+    assert.match(text, /"finish_reason":"tool_calls"/);
+  });
+}
+
+test("Kiro rejects empty or multi-call MCP envelopes without emitting any call", async () => {
+  for (const calls of [
+    [],
+    [nestedSearch, { name: "read_file", arguments: { path: "README.md" } }],
+  ]) {
+    const response = buildEventStreamResponse([
+      encodeEventFrame("toolUseEvent", {
+        toolUseId: "wrapper_1",
+        name: "tool_call",
+        input: { calls },
+      }),
+      encodeEventFrame("messageStopEvent", {}),
+    ]);
+    const text = await new KiroExecutor().transformEventStreamToSSE(response, "kiro-model").text();
+
+    assert.match(text, /invalid_kiro_tool_call/);
+    assert.match(text, /input\.calls must contain exactly one call/);
+    assert.deepEqual(toolDeltas(text), []);
+    assert.match(text, /data: \[DONE\]/);
+  }
 });
 
 test("Kiro assigns direct tools before buffered wrappers when interleaved", async () => {

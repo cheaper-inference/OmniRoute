@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -81,6 +81,8 @@ const LONG_COOLDOWN_MS = 250;
 const LONG_COOLDOWN_SETTLE_MS = 300;
 const LONG_EXTENSION = { cooldownMs: 175, changeAfterMs: 65, extendMs: 225 };
 const LONG_EXTENSION_MAX_WAIT_MS = 200;
+// Default comboCooldownWait maxWaitMs and budgetMs of run(), in base milliseconds.
+const DEFAULT_WAIT_LIMIT_MS = 1000;
 const SCALED_CONFIG_KEYS = ["comboTimeoutMs", "hedgeDelayMs", "retryDelayMs"];
 const SCALED_WAIT_KEYS = ["maxWaitMs", "budgetMs"];
 const SCALED_OPTION_KEYS = [
@@ -270,9 +272,9 @@ async function run(
         resilienceSettings: {
           comboCooldownWait: {
             enabled: true,
-            maxWaitMs: 1000 * TIME_SCALE,
+            maxWaitMs: DEFAULT_WAIT_LIMIT_MS * TIME_SCALE,
             maxAttempts: 3,
-            budgetMs: 1000 * TIME_SCALE,
+            budgetMs: DEFAULT_WAIT_LIMIT_MS * TIME_SCALE,
             ...options.waitSettings,
           },
         },
@@ -421,33 +423,84 @@ test("fresh cooldown extensions are reread without spending another logical retr
   assert.ok(calls[1].at >= until);
 });
 
+// The cases that run on runOnMockedClock() need the retry to reread the row while the cooldown
+// is still active, then a second write (a fresh prohibition or a cooldown extension) to land
+// while the retry waits. On real timers a stalled runner breaks the first part: when the event
+// loop pauses from the cooldown write until past the cooldown's end, the retry delay fires
+// before the second write's timer, finds an expired cooldown and dispatches (CI, a 5857 ms run:
+// 200 !== 502). On the mocked clock time moves only when runOnMockedClock() ticks it, and the
+// row reads and writes on this path settle in microtasks, so each tick finishes before the next.
+const MOCKED_CLOCK_LIMIT_MS = 10 * DEFAULT_WAIT_LIMIT_MS * TIME_SCALE;
+async function runOnMockedClock(t: TestContext, options: Parameters<typeof run>[0]) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  let settled = false;
+  const result = run(options);
+  result.then(
+    () => (settled = true),
+    () => (settled = true)
+  );
+  for (let elapsedMs = 0; !settled; elapsedMs++) {
+    assert.ok(elapsedMs < MOCKED_CLOCK_LIMIT_MS, "run() must settle on the mocked clock");
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(1);
+  }
+  return result;
+}
+
+test("on the mocked clock the retry still waits out the cooldown and dispatches", async (t) => {
+  const { response, calls, until } = await runOnMockedClock(t, {});
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    calls.map(({ model }) => model),
+    [primary, primary]
+  );
+  assert.ok(calls[1].at >= until, "the authorized retry must dispatch only after expiry");
+});
+
 for (const change of [
   { testStatus: "banned" },
   { testStatus: "credits_exhausted", lastErrorType: "quota_exhausted" },
   { lastErrorType: "auth_error", errorCode: "401" },
   { isActive: false },
 ]) {
-  test(`a fresh prohibition during the wait prevents retry: ${JSON.stringify(change)}`, async () => {
-    const { response, calls } = await run({ changeAfterMs: 65, change });
+  test(`a fresh prohibition during the wait prevents retry: ${JSON.stringify(change)}`, async (t) => {
+    const { response, calls } = await runOnMockedClock(t, { changeAfterMs: 65, change });
     assert.equal(response.status, 502);
     assert.equal(calls.length, 1);
   });
 }
 
+// The control under test must be the only thing that prevents the wait. With the default
+// 120 ms cooldown the retry rereads the row ~320 ms (scaled) before it expires, and a stalled
+// event loop can spend that margin: in CI a 546 ms run let the cooldown lapse and the retry
+// through (200 !== 502). This cooldown leaves seconds of margin and stays below the default
+// maxWaitMs/budgetMs, so without the control the retry would wait for it.
+const PREVENTED_WAIT_COOLDOWN_MS = 600;
 for (const waitSettings of [{ enabled: false }, { maxWaitMs: 50 }, { maxAttempts: 0 }]) {
   test(`existing wait controls prevent a cooldown wait: ${JSON.stringify(waitSettings)}`, async () => {
-    const { response, calls } = await run({ waitSettings });
+    assert.ok(PREVENTED_WAIT_COOLDOWN_MS < DEFAULT_WAIT_LIMIT_MS);
+    const { response, calls } = await run({ waitSettings, cooldownMs: PREVENTED_WAIT_COOLDOWN_MS });
     assert.equal(response.status, 502);
     assert.equal(calls.length, 1);
   });
 }
+
+test("on the mocked clock a long extension within the default limits is waited out", async (t) => {
+  const { response, calls, until } = await runOnMockedClock(t, LONG_EXTENSION);
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    calls.map(({ model }) => model),
+    [primary, primary]
+  );
+  assert.ok(calls[1].at >= until, "the authorized retry must dispatch only after the extension");
+});
 
 for (const waitSettings of [
   { maxAttempts: 1 },
   { maxWaitMs: LONG_EXTENSION_MAX_WAIT_MS, budgetMs: TIGHT_BUDGET_MS },
 ]) {
-  test(`extensions respect the shared request limits: ${JSON.stringify(waitSettings)}`, async () => {
-    const { response, calls } = await run({ ...LONG_EXTENSION, waitSettings });
+  test(`extensions respect the shared request limits: ${JSON.stringify(waitSettings)}`, async (t) => {
+    const { response, calls } = await runOnMockedClock(t, { ...LONG_EXTENSION, waitSettings });
     assert.equal(response.status, 502);
     assert.equal(calls.length, 1);
   });
@@ -581,15 +634,24 @@ test("missing/read-failed rows preserve ordinary fallthrough but cannot reopen a
   }
 });
 
-// normalizeComboCooldownWait floors budgetMs at maxWaitMs, so keep maxWaitMs (x TIME_SCALE = 480)
-// just under budgetMs (x TIME_SCALE = 520): one ~375 ms wait fits, a second one cannot.
-for (const waitSettings of [{ maxAttempts: 1 }, { maxWaitMs: 120, budgetMs: 130 }]) {
+// Two timing faults made this flaky under load. Each target rereads its cooldown ~160 ms after its
+// retry is announced, and a wait is granted only when (cooldown end - now + 50 ms) <= maxWaitMs and
+// fits the shared budget. With a 480 ms cooldown and maxWaitMs 480: a stall that delayed the
+// cooldown write until the reread made the first wait ~530 ms, over maxWaitMs, so the first target
+// stopped without spending the allowance and the second one used it (200 !== 502); a stall after
+// the write let the cooldown lapse unwaited, with the same result. A 2 s cooldown (x TIME_SCALE)
+// leaves ~1.8 s of slack, and maxWaitMs = budgetMs = 2.6 s admits any first wait (1.4-2.05 s under
+// a 500 ms stall either side) while what is left can never cover a second one. With maxAttempts 1
+// the default limits fit one wait and the attempt count stops the second.
+const SHARED_WAIT_COOLDOWN_MS = 500;
+for (const waitSettings of [{ maxAttempts: 1 }, { maxWaitMs: 650, budgetMs: 650 }]) {
   test(`different targets share the existing request wait allowance: ${JSON.stringify(waitSettings)}`, async () => {
     const { response, calls } = await run({
       coolingFallback: true,
       retryFails: true,
       config: { maxGlobalAttempts: 4 },
       waitSettings,
+      cooldownMs: SHARED_WAIT_COOLDOWN_MS,
     });
     assert.equal(response.status, 502);
     assert.deepEqual(
@@ -715,8 +777,12 @@ for (const status of ["unavailable", "rate_limited"]) {
   }
 }
 
+// The cooldown row is built when its test runs, not when the file loads: these cases run last,
+// and on a loaded runner the file can take more than a minute to reach them, by which time a
+// load-time "+60 s" cooldown has already expired and the retry is rightly allowed.
+const freshCooldownRow = () => ({ rateLimitedUntil: new Date(Date.now() + 60_000).toISOString() });
 for (const retryRow of [
-  { rateLimitedUntil: new Date(Date.now() + 60_000).toISOString() },
+  freshCooldownRow,
   { testStatus: "banned" },
   { isActive: false },
   { lastErrorType: "auth_error", errorCode: "401" },
@@ -724,10 +790,12 @@ for (const retryRow of [
   { lastErrorType: "unknown" },
   { errorCode: "401" },
 ]) {
+  const label =
+    typeof retryRow === "function" ? '{"rateLimitedUntil":"now+60s"}' : JSON.stringify(retryRow);
   for (const preContent of [false, true]) {
-    test(`existing transient-provider allowance cannot bypass fresh protection ${JSON.stringify(retryRow)}, preContent=${preContent}`, async () => {
+    test(`existing transient-provider allowance cannot bypass fresh protection ${label}, preContent=${preContent}`, async () => {
       await runInheritedTransientRetry("unavailable", null, preContent, {
-        retryRow,
+        retryRow: typeof retryRow === "function" ? retryRow() : retryRow,
         expectRetry: false,
       });
     });

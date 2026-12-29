@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { PageHeader } from "@omniroute/ui-kit/page-header";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { ComboBuilderOptionsPayload } from "@/lib/combos/builderOptions";
@@ -14,6 +12,7 @@ import {
 } from "@/lib/radar/comboSuggestions";
 import { Card } from "@/shared/components";
 import Button from "@/shared/components/Button";
+import RadarSubpageHeader from "../RadarSubpageHeader";
 
 interface RadarCatalogPayload {
   entries?: MergedEntry[];
@@ -120,18 +119,10 @@ export default function RadarCombosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        compact
-        breadcrumbs={
-          <Link
-            href="/dashboard/radar"
-            className="text-sm text-text-muted hover:text-text-main transition-colors"
-          >
-            ← {t("backToRadar")}
-          </Link>
-        }
+      <RadarSubpageHeader
         title={t("title")}
         description={t("subtitle")}
+        backLabel={t("backToRadar")}
       />
 
       {error && <div className="p-3 rounded-lg bg-error/10 text-error text-sm">{error}</div>}
@@ -157,10 +148,10 @@ export default function RadarCombosPage() {
               <Card key={suggestion.familyId}>
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs uppercase tracking-wide text-text-muted">
-                      {t("familyLabel")}
-                    </span>
-                    <h2 className="text-lg font-semibold font-mono">{suggestion.familyId}</h2>
+                    <span className="ci-eyebrow">{t("familyLabel")}</span>
+                    <h2 className="ci-heading font-mono" data-size="lg">
+                      {suggestion.familyId}
+                    </h2>
                     <p className="text-sm text-text-muted">{t("strategyReason")}</p>
                   </div>
 

@@ -1,33 +1,27 @@
+# Public Credentials Handling (Polski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../security/PUBLIC_CREDS.md) · 🇪🇹 [am](../../../am/docs/security/PUBLIC_CREDS.md) · 🇸🇦 [ar](../../../ar/docs/security/PUBLIC_CREDS.md) · 🇦🇿 [az](../../../az/docs/security/PUBLIC_CREDS.md) · 🇧🇬 [bg](../../../bg/docs/security/PUBLIC_CREDS.md) · 🇧🇩 [bn](../../../bn/docs/security/PUBLIC_CREDS.md) · 🇧🇦 [bs](../../../bs/docs/security/PUBLIC_CREDS.md) · 🇨🇿 [cs](../../../cs/docs/security/PUBLIC_CREDS.md) · 🇩🇰 [da](../../../da/docs/security/PUBLIC_CREDS.md) · 🇩🇪 [de](../../../de/docs/security/PUBLIC_CREDS.md) · 🇬🇷 [el](../../../el/docs/security/PUBLIC_CREDS.md) · 🇪🇸 [es](../../../es/docs/security/PUBLIC_CREDS.md) · 🇪🇪 [et](../../../et/docs/security/PUBLIC_CREDS.md) · 🇮🇷 [fa](../../../fa/docs/security/PUBLIC_CREDS.md) · 🇫🇮 [fi](../../../fi/docs/security/PUBLIC_CREDS.md) · 🇫🇷 [fr](../../../fr/docs/security/PUBLIC_CREDS.md) · 🇮🇪 [ga](../../../ga/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [gu](../../../gu/docs/security/PUBLIC_CREDS.md) · 🇳🇬 [ha](../../../ha/docs/security/PUBLIC_CREDS.md) · 🇮🇱 [he](../../../he/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [hi](../../../hi/docs/security/PUBLIC_CREDS.md) · 🇭🇷 [hr](../../../hr/docs/security/PUBLIC_CREDS.md) · 🇭🇺 [hu](../../../hu/docs/security/PUBLIC_CREDS.md) · 🇦🇲 [hy](../../../hy/docs/security/PUBLIC_CREDS.md) · 🇮🇩 [id](../../../id/docs/security/PUBLIC_CREDS.md) · 🇳🇬 [ig](../../../ig/docs/security/PUBLIC_CREDS.md) · 🇮🇹 [it](../../../it/docs/security/PUBLIC_CREDS.md) · 🇯🇵 [ja](../../../ja/docs/security/PUBLIC_CREDS.md) · 🇬🇪 [ka](../../../ka/docs/security/PUBLIC_CREDS.md) · 🇰🇭 [km](../../../km/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [kn](../../../kn/docs/security/PUBLIC_CREDS.md) · 🇰🇷 [ko](../../../ko/docs/security/PUBLIC_CREDS.md) · 🇱🇹 [lt](../../../lt/docs/security/PUBLIC_CREDS.md) · 🇱🇻 [lv](../../../lv/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [ml](../../../ml/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [mr](../../../mr/docs/security/PUBLIC_CREDS.md) · 🇲🇾 [ms](../../../ms/docs/security/PUBLIC_CREDS.md) · 🇲🇹 [mt](../../../mt/docs/security/PUBLIC_CREDS.md) · 🇲🇲 [my](../../../my/docs/security/PUBLIC_CREDS.md) · 🇳🇵 [ne](../../../ne/docs/security/PUBLIC_CREDS.md) · 🇳🇱 [nl](../../../nl/docs/security/PUBLIC_CREDS.md) · 🇳🇴 [no](../../../no/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [or](../../../or/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [pa](../../../pa/docs/security/PUBLIC_CREDS.md) · 🇵🇭 [phi](../../../phi/docs/security/PUBLIC_CREDS.md) · 🇵🇹 [pt](../../../pt/docs/security/PUBLIC_CREDS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/security/PUBLIC_CREDS.md) · 🇷🇴 [ro](../../../ro/docs/security/PUBLIC_CREDS.md) · 🇷🇺 [ru](../../../ru/docs/security/PUBLIC_CREDS.md) · 🇱🇰 [si](../../../si/docs/security/PUBLIC_CREDS.md) · 🇸🇰 [sk](../../../sk/docs/security/PUBLIC_CREDS.md) · 🇸🇮 [sl](../../../sl/docs/security/PUBLIC_CREDS.md) · 🇷🇸 [sr](../../../sr/docs/security/PUBLIC_CREDS.md) · 🇸🇪 [sv](../../../sv/docs/security/PUBLIC_CREDS.md) · 🇰🇪 [sw](../../../sw/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [ta](../../../ta/docs/security/PUBLIC_CREDS.md) · 🇮🇳 [te](../../../te/docs/security/PUBLIC_CREDS.md) · 🇹🇭 [th](../../../th/docs/security/PUBLIC_CREDS.md) · 🇹🇷 [tr](../../../tr/docs/security/PUBLIC_CREDS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/security/PUBLIC_CREDS.md) · 🇵🇰 [ur](../../../ur/docs/security/PUBLIC_CREDS.md) · 🇺🇿 [uz](../../../uz/docs/security/PUBLIC_CREDS.md) · 🇻🇳 [vi](../../../vi/docs/security/PUBLIC_CREDS.md) · 🇳🇬 [yo](../../../yo/docs/security/PUBLIC_CREDS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/security/PUBLIC_CREDS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/security/PUBLIC_CREDS.md)
+
 ---
-title: "Obsługa publicznych poświadczeń"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
 
-# Obsługa publicznych poświadczeń
+> **Źródło prawdy:** `open-sse/utils/publicCreds.ts`** Testy:** `tests/unit/publicCreds.test.ts`** Publiczność:** Inżynierowie integrujący dostawców, którzy dostarczają publiczne klucze OAuth Client_ID / Client_secret / Firebase Web API w swoich publicznych CLIs.** Status:****MANDATORY** dla całego nowego kodu, który zawiera identyfikatory nadrzędne.
 
-> **Source of truth:** `open-sse/utils/publicCreds.ts`
-> **Tests:** `tests/unit/publicCreds.test.ts`
-> **Last updated:** 2026-06-28 — v3.8.40
-> **Audience:** Inżynierowie integrujący providerów, którzy udostępniają publiczne OAuth client_id / client_secret / klucze Firebase Web API w swoich publicznych CLI.
-> **Status:** **OBOWIĄZKOWE** dla każdego nowego kodu, który osadza identyfikatory upstream.
+## Dlaczego to istnieje
 
-## Po co to istnieje
+- [OAuth 2.0 dla aplikacji natywnych (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth id_klienta / sekret_klienta dla zainstalowanych aplikacji są publiczne; PKCE zapewnia rzeczywiste bezpieczeństwo.
+- [Klucze Firebase API](https://firebase.google.com/docs/projects/api-keys) — Identyfikatory klienta sieci Web są z założenia publiczne.
 
-- [OAuth 2.0 for native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret dla zainstalowanych aplikacji są publiczne; rzeczywiste bezpieczeństwo zapewnia PKCE.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — identyfikatory klientów Web są publiczne z założenia.
+OmniRoute musi osadzić te wartości, aby użytkownicy, którzy nie konfigurują `.env` nadal mieli działający przepływ OAuth od razu po wyjęciu z pudełka. Bez wbudowanego rozwiązania awaryjnego dostawcy Gemini / Antigravity przestają działać dla każdego użytkownika, który podąża ścieżką „po prostu sklonuj i uruchom”.
 
-OmniRoute musi osadzać te wartości, aby użytkownicy, którzy nie konfigurują `.env`, nadal mieli działający flow OAuth od razu po uruchomieniu. Bez wbudowanego fallbacku providerzy Gemini / Antigravity przestają działać dla każdego, kto idzie ścieżką „po prostu sklonuj i uruchom”.
+Jednakże dosłowne wartości, takie jak `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` są dopasowywane przez**GitHub Tajne skanowanie** ,** Semgrep** i podobne skanery wzorów. Każde wydanie staje się hałaśliwym strumieniem fałszywych alarmów, ochrona typu push blokuje uzasadnione zatwierdzenia, a operatorzy przestają ufać kanałowi alertów.
 
-Jednak literały w stylu `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` są łapane przez **GitHub Secret Scanning**, **Semgrep** i podobne skanery wzorców. Każdy release zamienia się w szum fałszywych alarmów, push protection blokuje legalne commity, a operatorzy tracą zaufanie do feedu alertów.
+Pomocnik `open-sse/utils/publicCreds.ts` rozwiązuje oba ograniczenia jednocześnie:
 
-Helper `open-sse/utils/publicCreds.ts` rozwiązuje oba ograniczenia naraz:
+- Osadza identyfikator publiczny jako plik a** Sekwencja bajtów maskowana XOR** (brak wzoru skanera w źródle).
+- Dekoduje w czasie wykonywania poprzez `decodePublicCred` / `resolvePublicCred`.
+- Wykrywa surowe wartości, które już występują po dobrze znanych przedrostkach (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) i przepuszcza je w niezmienionej postaci, dzięki czemu użytkownicy posiadający surowe wartości w istniejącym `.env` mogą dalej pracować** zerowa migracja** .
 
-- Osadza publiczny identyfikator jako **sekwencję bajtów zamaskowaną XOR** (brak wzorca skanera w źródle).
-- Dekoduje w runtime przez `decodePublicCred` / `resolvePublicCred`.
-- Wykrywa surowe wartości z dobrze znanymi prefiksami (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) i przepuszcza je bez zmian, dzięki czemu użytkownicy z surowymi wartościami w istniejącym `.env` działają dalej przy **zerowej migracji**.
-
-To jest **obfuskacja, nie szyfrowanie.** Każdy, kto czyta źródło, może odzyskać wartość — i to jest w porządku, bo wartość jest publiczna z założenia. Jedynym celem jest uniknięcie dopasowań regex skanerów.
+To jest** zaciemnianie, a nie szyfrowanie.** Każdy, kto czyta źródło, może odzyskać wartość — co jest w porządku, ponieważ wartość ta jest z założenia publiczna. Jedynym celem jest uniknięcie dopasowań wyrażeń regularnych skanera.
 
 ## Obowiązkowy wzorzec
 
@@ -133,8 +127,8 @@ Dla wszystkiego innego — tokeny wydane przez operatora, sekrety per-tenant, cl
 
 ## Referencje
 
-- [Google: OAuth 2.0 for native apps](https://developers.google.com/identity/protocols/oauth2/native-app)
-- [Firebase: API keys for client identification](https://firebase.google.com/docs/projects/api-keys)
-- [GitHub Secret Scanning supported secrets](https://docs.github.com/en/code-security/secret-scanning/introduction/supported-secret-scanning-patterns)
-- [GitHub: base64 detection for tokens (Feb 2025)](https://github.blog/changelog/2025-02-14-secret-scanning-detects-base64-encoded-github-tokens/)
-- Commit wprowadzający ten helper: `1a39c31f` — _fix(security): mask public upstream creds + centralize error sanitization_
+- [Google: OAuth 2.0 dla aplikacji natywnych](https://developers.google.com/identity/protocols/oauth2/native-app)
+- [Firebase: klucze API do identyfikacji klienta](https://firebase.google.com/docs/projects/api-keys)
+- [GitHub Sekretne skanowanie obsługiwane sekrety](https://docs.github.com/en/code-security/secret-scanning/introduction/supported-secret-scanning-patterns)
+- [GitHub: wykrywanie tokenów base64 (luty 2025)](https://github.blog/changelog/2025-02-14-secret-scanning-detects-base64-encoded-github-tokens/)
+- Zatwierdź wprowadzenie tego pomocnika: `1a39c31f` — _fix(security): maskuj publiczne uprawnienia nadrzędne + scentralizuj usuwanie błędów_

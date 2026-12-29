@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Card, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
@@ -9,6 +9,9 @@ import {
   RESPONSES_PREVIOUS_RESPONSE_ID_MODES,
   type ResponsesPreviousResponseIdMode,
 } from "@/shared/constants/responsesPreviousResponseId";
+import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { useInitialSettings } from "./useInitialSettings";
 
 const MODE_SET = new Set<string>(RESPONSES_PREVIOUS_RESPONSE_ID_MODES);
 
@@ -22,27 +25,14 @@ export default function ResponsesStatePolicyTab() {
   const [mode, setMode] = useState<ResponsesPreviousResponseIdMode>(
     DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE
   );
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"" | "saved" | "error">("");
+  const { schedule } = useResetTimeout();
   const t = useTranslations("settings");
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (cancelled) return;
-        setMode(normalizeMode(data?.responsesPreviousResponseIdMode));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const loading = useInitialSettings((data) => {
+    setMode(normalizeMode(data?.responsesPreviousResponseIdMode));
+  });
 
   const save = async (nextMode: ResponsesPreviousResponseIdMode) => {
     if (saving || loading || nextMode === mode) return;
@@ -63,7 +53,7 @@ export default function ResponsesStatePolicyTab() {
         return;
       }
       setStatus("saved");
-      setTimeout(() => setStatus(""), 2000);
+      schedule(() => setStatus(""), 2000);
     } catch {
       setMode(previousMode);
       setStatus("error");
@@ -75,11 +65,13 @@ export default function ResponsesStatePolicyTab() {
   return (
     <Card>
       <div className="flex items-center gap-3 mb-3">
-        <div className="p-2 rounded-lg bg-bg-subtle text-text-muted">
+        <IconChip>
           <Icon name="account_tree" size={20} />
-        </div>
+        </IconChip>
         <div className="flex-1">
-          <h3 className="text-lg font-semibold">{t("responsesStateTitle")}</h3>
+          <h3 className="ci-heading" data-size="lg">
+            {t("responsesStateTitle")}
+          </h3>
           <p className="text-sm text-text-muted">{t("responsesStateDesc")}</p>
         </div>
         <div className="min-w-[7rem] flex justify-end">

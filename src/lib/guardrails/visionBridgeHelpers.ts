@@ -4,13 +4,17 @@
 import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/mediaParts";
 import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
+import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
+import { getResolvedModelCapabilities, supportsMaxTokens } from "@/lib/modelCapabilities";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { getMaxEffortWhenThinkingDisabled } from "@/shared/constants/modelSpecs";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
+import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
 import { getBestVisionModel, getFallbackModels, recordLatency } from "./visionBridgeRouter";
 import { combineCredentialChecks } from "./visionBridgeKeyScope";
 import { REGISTRY } from "@omniroute/open-sse/config/providers";
 import { fetch as undiciFetch } from "undici";
-import { isModelScoped400 } from "@omniroute/open-sse/services/modelAccessDenied.ts";
+import { isModelRefused400 } from "@omniroute/open-sse/services/modelRefused400.ts";
 import { lockModel } from "@omniroute/open-sse/services/accountFallback.ts";
 /**
  * Provider to environment variable mapping for API key resolution.
@@ -20,6 +24,8 @@ const PROVIDER_API_KEY_MAP: Record<string, string> = {
   google: "GOOGLE_API_KEY",
   openai: "OPENAI_API_KEY",
 };
+
+const OPENAI_BASE_URL = "https://api.openai.com/v1";
 
 // Providers whose wire format is Anthropic Messages ("claude"). Anthropic
 // accepts `source: { type: "url" }` for images, but most claude-format backends
@@ -87,8 +93,8 @@ export function resolveProviderApiKey(model: string, explicitKey?: string): stri
  *      the model uses a known OmniRoute-internal provider (e.g. `kr/`, `if/`,
  *      `pol/`, `groq/`, etc.) instead of a direct OpenAI/Anthropic endpoint.
  *   4. `https://api.openai.com/v1` (fallback when the model is `openai/*` or
- *      unprefixed — works only when the operator actually has an OpenAI
- *      account and OPENAI_API_KEY set)
+ *      unprefixed; without an API key in the environment, `callVisionModelSingle`
+ *      uses the self-loop instead)
  *
  * @param model - Optional model identifier used to detect non-standard providers
  *                that require OmniRoute self-loop routing.
@@ -111,7 +117,27 @@ export function resolveVisionBridgeBaseUrl(model?: string): string {
     }
   }
 
-  return "https://api.openai.com/v1";
+  return OPENAI_BASE_URL;
+}
+
+/**
+ * True when a direct call to OpenAI or Anthropic would carry no key. The key may be saved in a
+ * dashboard connection, which only OmniRoute's own listener reads. An operator URL is still
+ * called directly: a local server may need no key.
+ */
+function lacksDirectKey(model: string, apiKey: string): boolean {
+  if (apiKey) return false;
+  if (model.startsWith("anthropic/")) return !process.env.ANTHROPIC_API_URL;
+  return resolveVisionBridgeBaseUrl(model) === OPENAI_BASE_URL;
+}
+
+/**
+ * True for an Anthropic model that reasons by default and accepts `thinking: disabled`. Reasoning
+ * counts toward `max_tokens` and can leave no room for the description.
+ */
+function canTurnThinkingOff(model: string): boolean {
+  const [provider, id] = model.split("/");
+  return provider === "anthropic" && getMaxEffortWhenThinkingDisabled(id) !== null;
 }
 
 /** True when `baseUrl` is this OmniRoute instance's own loopback listener. */
@@ -300,6 +326,22 @@ export function resolveImageAsDataUri(imageUrl: string): string {
   return `data:image/png;base64,${imageUrl}`;
 }
 
+/**
+ * Send every hop of an image download through the connect-time guarded dispatcher. The
+ * public-only check resolves the name once; the socket resolves it again, so a name that is
+ * public for the check could still connect to loopback, LAN or cloud metadata. The guarded
+ * dispatcher checks the addresses of the lookup the socket actually uses and refuses a private
+ * one. Where that dispatcher is unavailable (Bun), the download fails instead of going out
+ * unguarded.
+ */
+function withPublicOnlyConnectGuard(fetchImpl: typeof fetch): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) =>
+    fetchImpl(input, {
+      ...init,
+      dispatcher: getGuardedDispatcher("public-only"),
+    } as RequestInit)) as typeof fetch;
+}
+
 async function fetchRemoteImageAsDataUri(
   imageUrl: string,
   signal: AbortSignal,
@@ -311,13 +353,13 @@ async function fetchRemoteImageAsDataUri(
     // local-first default install), which would let a request body make the server
     // fetch loopback/LAN URLs and inline the bytes into the vision self-call.
     guard: "public-only",
-    // `pinDns` is validation-only here: with `fetchImpl` injected the library validates
-    // every DNS answer but cannot pin the connection (it never builds its own fetch).
+    // With `fetchImpl` injected the library validates every DNS answer but cannot pin the
+    // connection; the connect-time guard below closes that gap on every redirect hop.
     pinDns: true,
     signal,
     // Bypass the runtime's hooked global fetch (ProxyFetch) — a dead local
     // proxy (e.g. 127.0.0.1:8317) would otherwise break the download.
-    fetchImpl,
+    fetchImpl: withPublicOnlyConnectGuard(fetchImpl),
   });
   const mediaType = remoteImage.contentType.split(";")[0]?.trim() || "image/png";
   const dataUri = `data:${mediaType};base64,${remoteImage.buffer.toString("base64")}`;
@@ -346,6 +388,12 @@ async function normalizeVisionImageInput(
   return normalizedImage;
 }
 
+/** A model that may describe an image. With an account, no other one may take the call. */
+export interface VisionDescriber {
+  model: string;
+  connectionId?: string;
+}
+
 export interface VisionModelConfig {
   model: string;
   prompt: string;
@@ -355,6 +403,8 @@ export interface VisionModelConfig {
   routeThroughOmniRoute?: boolean;
   /** Optional parent deadline/abort propagated by multi-step media bridges. */
   signal?: AbortSignal;
+  /** Who sent the image. Used on the OmniRoute self-loop. */
+  caller?: import("./visionBridgeKeyScope").DescribeCaller;
   /** Injectable fetch (tests). Defaults to undici fetch to bypass the runtime's hooked global fetch. */
   fetchImpl?: typeof fetch;
   /** Receives the actual successful model while the public return value remains a string. */
@@ -365,6 +415,10 @@ export interface VisionModelConfig {
    * id so the key's connection/model policy is enforced on the sub-request.
    */
   keyScope?: import("./visionBridgeKeyScope").VisionBridgeKeyScope;
+  /** The only models and accounts to try, in order. Without it, the router picks the models. */
+  describers?: VisionDescriber[];
+  /** The account that must serve the call. Honored on the OmniRoute self-loop. */
+  connectionId?: string;
 }
 
 /** Self-loop header that scopes an internal describe call to the caller's API key. */
@@ -408,23 +462,23 @@ function applyVisionKeyScope(
   };
 }
 
-/**
- * Call the vision model to get an image description.
- * Supports both OpenAI-compatible and Anthropic API formats.
- * Uses auto-routing to select the fastest available model.
- */
-export async function callVisionModel(
-  imageDataUri: string,
+/** True when the provider refused this image, rather than the account or the model. */
+function isImageRefusal(message: string): boolean {
+  const [, status, text] = /^Vision API error (\d{3}): (.*)/s.exec(message) ?? [];
+  if (status === "413" || status === "415") return true;
+  if (status !== "400" && status !== "422") return false;
+  // "This model does not support image input" is about the model.
+  return /\bimage/i.test(text) && !/\bsupport/i.test(text);
+}
+
+/** The models to try when the caller names none: the router's choice, then its fallbacks. */
+async function selectVisionModels(
   config: VisionModelConfig,
-  apiKey?: string,
   routerConfig?: Partial<import("./visionBridgeRouter").VisionBridgeRouterConfig>,
   deps?: import("./visionBridgeRouter").VisionBridgeRouterDeps
-): Promise<string> {
-  if (config.signal?.aborted) {
-    throw new Error("Vision model call aborted");
-  }
-
+): Promise<VisionDescriber[]> {
   ({ routerConfig, deps } = applyVisionKeyScope(config.keyScope, routerConfig, deps));
+  routerConfig = { ...routerConfig, purpose: "describe" };
 
   // Auto-select the best vision model. `deps` is the router's existing
   // injectable credential-check seam — without forwarding it, tests (and any
@@ -442,25 +496,53 @@ export async function callVisionModel(
   if (!modelToUse) {
     throw new Error("No vision-capable provider connected, cannot process image request");
   }
-  let lastError: Error | null = null;
-
   // Try primary model + fallbacks
   const modelsToTry = [modelToUse, ...(await getFallbackModels(modelToUse, routerConfig, deps))];
-  const maxAttempts = Math.min(modelsToTry.length, routerConfig?.maxFallbackAttempts ?? 3);
+  return modelsToTry.slice(0, routerConfig?.maxFallbackAttempts ?? 3).map((model) => ({ model }));
+}
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+/** Set for a key that may use only some accounts: its calls count for that key alone. */
+function accountScopeOf({ keyScope }: VisionModelConfig): string | undefined {
+  return keyScope?.limitsAccounts ? keyScope.cacheScope : undefined;
+}
+
+/**
+ * Call the vision model to get an image description.
+ * Supports both OpenAI-compatible and Anthropic API formats.
+ */
+export async function callVisionModel(
+  imageDataUri: string,
+  config: VisionModelConfig,
+  apiKey?: string,
+  routerConfig?: Partial<import("./visionBridgeRouter").VisionBridgeRouterConfig>,
+  deps?: import("./visionBridgeRouter").VisionBridgeRouterDeps
+): Promise<string> {
+  if (config.signal?.aborted) {
+    throw new Error("Vision model call aborted");
+  }
+
+  const describers = config.describers ?? (await selectVisionModels(config, routerConfig, deps));
+  const accountScope = accountScopeOf(config);
+  let lastError: Error | null = null;
+
+  for (const { model: currentModel, connectionId } of describers) {
     if (config.signal?.aborted) {
       throw lastError ?? new Error("Vision model call aborted");
     }
-    const currentModel = modelsToTry[attempt];
     const attemptStart = Date.now();
+    // A call tied to one account says nothing about the model, and the route remembers the account.
+    const recordCall = (success: boolean, imageRefused = false) => {
+      if (connectionId) return;
+      const outcome = { imageRefused, accountScope };
+      recordLatency(currentModel, Date.now() - attemptStart, success, outcome);
+    };
     try {
       const result = await callVisionModelSingle(
         imageDataUri,
-        { ...config, model: currentModel },
+        { ...config, model: currentModel, connectionId },
         apiKey
       );
-      recordLatency(currentModel, Date.now() - attemptStart, true);
+      recordCall(true);
       try {
         config.onModelUsed?.(currentModel);
       } catch {
@@ -468,11 +550,12 @@ export async function callVisionModel(
       }
       return result;
     } catch (error) {
-      recordLatency(currentModel, Date.now() - attemptStart, false);
       lastError = error instanceof Error ? error : new Error(String(error));
+      // The caller left, which says nothing about the model.
       if (config.signal?.aborted) {
         throw lastError;
       }
+      recordCall(false, isImageRefusal(lastError.message));
       // Continue to next model on failure
     }
   }
@@ -716,7 +799,11 @@ async function callVisionModelSingle(
   // backends reject).
   // A key-scoped describe always goes through the self-loop: direct provider
   // calls with operator env keys would bypass the key's connection policy.
-  const routeThroughOmniRoute = config.routeThroughOmniRoute === true || Boolean(config.keyScope);
+  // So does a call with no key to send, which the provider would refuse with a 401.
+  const routeThroughOmniRoute =
+    config.routeThroughOmniRoute === true ||
+    Boolean(config.keyScope) ||
+    lacksDirectKey(config.model, resolvedApiKey);
   const isAnthropic = !routeThroughOmniRoute && config.model.startsWith("anthropic/");
   const requiresBase64 = isAnthropic || isClaudeWireFormatModel(config.model);
 
@@ -776,6 +863,7 @@ async function callVisionModelSingle(
             },
           ],
           max_tokens: 300,
+          ...(canTurnThinkingOff(config.model) ? { thinking: { type: "disabled" } } : {}),
         }),
       });
     } else {
@@ -801,15 +889,14 @@ async function callVisionModelSingle(
       // When routing through OmniRoute's own API, omit the vision-bridge
       // guardrail on the sub-request to prevent infinite recursion.
       // OmniRoute's own listener authenticates the self-loop bearer (the env key or the
-      // per-process secret, both accepted by API-key validation), which the admission
-      // bypass below also requires. Any other endpoint — api.openai.com, or another
-      // localhost server set as VISION_BRIDGE_BASE_URL — gets only the provider key and
-      // never an OmniRoute credential; with no provider key the header is omitted.
+      // per-process secret, both accepted by API-key validation). Any other endpoint —
+      // api.openai.com, or another localhost server set as VISION_BRIDGE_BASE_URL — gets
+      // only the provider key and never an OmniRoute credential; with no provider key the
+      // header is omitted.
       // A bare-id call to our own listener keeps an operator VISION_BRIDGE_API_KEY.
+      const ownListener = isOwnOmniRouteBaseUrl(baseUrl);
       const selfLoopBearer =
-        isOwnOmniRouteBaseUrl(baseUrl) && (useFullModelId || !resolvedApiKey)
-          ? resolveSelfLoopBearer()
-          : null;
+        ownListener && (useFullModelId || !resolvedApiKey) ? resolveSelfLoopBearer() : null;
       const bearer = selfLoopBearer ?? resolvedApiKey;
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -834,15 +921,33 @@ async function callVisionModelSingle(
         // Internal self-loop sub-request: the parent request already holds the
         // single heavyweight admission lease (`CHAT_MAX_HEAVY_IN_FLIGHT=1`), so a
         // large base64-image describe body would be rejected with 503
-        // `chat_admission_busy` before it is described. The route only honors
-        // this header when the bearer is the self-loop bearer (set above), so
-        // external clients cannot use it to bypass admission.
+        // `chat_admission_busy` before it is described. The route grants the bypass
+        // only on the per-process token, never on this header or the bearer (the env
+        // key is a key clients can hold). Production injects undici fetch, which
+        // skips proxyFetch's own-listener stamp, so the token is set here; this branch
+        // only runs for our own listener, so the token never leaves the process.
         headers["x-omniroute-admission-bypass"] = "internal";
+        headers[SELF_HOP_HEADER] = ownListenerSelfHopToken();
+        // The request that has the image already uses the caller's memory.
+        headers["x-omniroute-no-memory"] = "true";
+        if (config.caller?.noLog) headers["x-omniroute-no-log"] = "true";
+        if (config.caller?.apiKeyId) headers[SELF_LOOP_KEY_ID_HEADER] = config.caller.apiKeyId;
         // Scope the sub-request to the caller's key: the receiving chat request
         // applies that key's connection/model policy (honored only alongside the
         // self-loop bearer, so it can only narrow access).
         if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
+        if (config.connectionId) headers["x-omniroute-connection"] = config.connectionId;
       }
+
+      // OpenAI answers 400 to `max_tokens` on its newer models. Our own listener converts it.
+      const maxTokensField =
+        ownListener || supportsMaxTokens(config.model) ? "max_tokens" : "max_completion_tokens";
+      // Reasoning counts toward that limit and can leave no room for the description.
+      const { supportedThinkingEfforts } = getResolvedModelCapabilities(config.model);
+      const canSkipReasoning =
+        supportedThinkingEfforts?.includes("none") ||
+        // Our own listener sends `none` to Anthropic as `thinking: disabled`.
+        (ownListener && canTurnThinkingOff(config.model));
 
       response = await fetchImpl(`${baseUrl}/chat/completions`, {
         method: "POST",
@@ -882,7 +987,8 @@ async function callVisionModelSingle(
               ],
             },
           ],
-          max_tokens: 300,
+          [maxTokensField]: 300,
+          ...(canSkipReasoning ? { reasoning_effort: "none" } : {}),
         }),
       });
     }
@@ -891,9 +997,12 @@ async function callVisionModelSingle(
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => "Unknown error");
-      if (response.status === 400 && isModelScoped400(errorText)) {
+      const separator = config.model.indexOf("/");
+      if (
+        response.status === 400 &&
+        isModelRefused400(errorText, config.model.slice(separator + 1))
+      ) {
         const connectionId = response.headers.get("x-omniroute-selected-connection-id")?.trim();
-        const separator = config.model.indexOf("/");
         if (connectionId && separator > 0) {
           lockModel(
             config.model.slice(0, separator),

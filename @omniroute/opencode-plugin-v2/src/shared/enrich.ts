@@ -552,6 +552,8 @@ export interface EnrichmentDisplayContext {
   /** Combos never carry a provider label: they route across providers. */
   isCombo?: boolean;
   isAutoCombo?: boolean;
+  /** Explicit combo display name; overrides the `combo - <slug>` fallback. */
+  displayName?: string;
   /** Original gateway model id, used to derive the provider when enrichment lacks a label. */
   rawModelId?: string;
   /** Whether to render the editor in a trailing parenthesis (default true). */
@@ -579,6 +581,12 @@ export function applyEnrichment(
     typeof context.rawModelId === "string" && context.rawModelId.length > 0
       ? context.rawModelId
       : "";
+  // An entry with no name (pricing or free-tier data only) names the model from
+  // its id. Without a raw id from the caller (the /api/combos pass) that is the
+  // model's own id, else the builder gets nothing and renders `combo - `.
+  const hasEnrichmentName =
+    typeof enrichment.name === "string" && enrichment.name.trim().length > 0;
+  const nameSourceId = rawModelId || (hasEnrichmentName ? "" : model.id);
   let providerDisplayName = enrichment.providerDisplayName;
   if (
     (!providerDisplayName || providerDisplayName.trim().length === 0) &&
@@ -588,7 +596,7 @@ export function applyEnrichment(
     providerDisplayName = rawModelId.slice(0, rawModelId.indexOf("/"));
   }
   const built = buildModelDisplayName({
-    rawId: rawModelId,
+    rawId: nameSourceId,
     enrichmentName: enrichment.name,
     providerAlias: enrichment.providerAlias,
     providerDisplayName,
@@ -599,6 +607,7 @@ export function applyEnrichment(
     creditTokens: enrichment.creditTokens,
     isCombo: context.isCombo,
     isAutoCombo: context.isAutoCombo,
+    displayName: typeof context.displayName === "string" ? context.displayName : undefined,
   });
   if (built.trim().length > 0) {
     model.name = built;

@@ -1,11 +1,13 @@
 "use client";
 
 import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
+import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Select } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -95,7 +97,7 @@ function CompressionPreviewContent({ inputContent = "" }: { inputContent?: strin
         body: JSON.stringify({ messages, mode: compressionMode }),
       });
       const data: CompressionPreviewResult & { error?: string } = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t("compressionPreviewFailed"));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("compressionPreviewFailed")));
       setCompressionResult(data);
     } catch (e: unknown) {
       setCompressionError(sanitizeError(e));
@@ -151,28 +153,28 @@ function CompressionPreviewContent({ inputContent = "" }: { inputContent?: strin
             className="grid grid-cols-2 md:grid-cols-4 gap-3"
             data-testid="compression-result-grid"
           >
-            <div className="card p-3 text-center bg-bg-subtle rounded-lg border border-border">
+            <Card.Section className="text-center">
               <div className="text-xs text-text-muted">{t("compressionOriginal")}</div>
               <div className="text-lg font-semibold">{compressionResult.originalTokens}</div>
               <div className="text-xs text-text-muted">{t("tokens")}</div>
-            </div>
-            <div className="card p-3 text-center bg-bg-subtle rounded-lg border border-border">
+            </Card.Section>
+            <Card.Section className="text-center">
               <div className="text-xs text-text-muted">{t("compressionCompressed")}</div>
               <div className="text-lg font-semibold">{compressionResult.compressedTokens}</div>
               <div className="text-xs text-text-muted">{t("tokens")}</div>
-            </div>
-            <div className="card p-3 text-center bg-bg-subtle rounded-lg border border-border">
+            </Card.Section>
+            <Card.Section className="text-center">
               <div className="text-xs text-text-muted">{t("compressionSaved")}</div>
               <div className="text-lg font-semibold text-success">
                 {compressionResult.tokensSaved}
               </div>
               <div className="text-xs text-text-muted">{compressionResult.savingsPct}%</div>
-            </div>
-            <div className="card p-3 text-center bg-bg-subtle rounded-lg border border-border">
+            </Card.Section>
+            <Card.Section className="text-center">
               <div className="text-xs text-text-muted">{t("compressionDuration")}</div>
               <div className="text-lg font-semibold">{compressionResult.durationMs}</div>
               <div className="text-xs text-text-muted">ms</div>
-            </div>
+            </Card.Section>
           </div>
 
           {compressionResult.techniquesUsed.length > 0 && (

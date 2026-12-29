@@ -13,131 +13,66 @@ cjevovod je zasnovan na registru, pa se nova odredišta mogu dodavati.
 
 ---
 
-## 1. Kako radi
+## 1. Kako funkcionira
 
 ```
-server (dešifriranje + validacija konfiguracije, usklađivanje kursora)
-  → pokretanje IPC-a → izolirani OS proces exportChild
-    → storage.sqlite samo za čitanje → zajednički upit/mapiranje evidencije poziva
-      → asinhrono učitavanje artefakata → odredište prepare()/send()
-        → IPC za paket → server trajno pohranjuje kursor → IPC potvrda
-          → sljedeći paket; IPC završetak → server bilježi uspjeh
+server (decrypt + validate config, reconcile cursor)
+  → start IPC → isolated exportChild OS process
+    → read-only storage.sqlite → shared call-log query/mapping
+      → async artifact hydration → destination prepare()/send()
+        → batch IPC → server persists cursor → ack IPC
+          → next batch; done IPC → server records success
 ```
 
-- **Raspored** — jedan cron zadatak u `JobRegistry`, `log_export`, s podrazumijevanom vrijednošću `0 * * * *` (svakog sata,
-  UTC). Registriran je u `src/lib/initCloudSync.ts`; može se zamijeniti pomoću `OMNIROUTE_LOG_EXPORT_CRON`.
-  Svako pokretanje redom izvozi sve zapise za svako **omogućeno** odredište.
-- **Kursor** — implicitni SQLite `call_logs.rowid`, trajno pohranjen za svako odredište u
-  `log_export_destinations.cursor_row_id`. `timestamp` namjerno nije kursor: pozivaoci
-  mogu dostaviti vlastitu vrijednost, pa spor zahtjev može biti zapisan nakon bržeg koji je započeo
-  kasnije, a kursor zasnovan na vremenskoj oznaci bi ga preskočio.
-- **Grupisanje u pakete** — `batch_size` redova po zahtjevu (podrazumijevano 500), `max_rows_per_run` redova po pokretanju
-  (podrazumijevano 10000), tako da se velika količina zaostalih zapisa izveze kroz više pokretanja umjesto da blokira jedno.
-- **Isporuka** — kursor napreduje tek nakon što se `send()` uspješno završi. Neuspjeli paket ostavlja
-  kursor na prethodnom mjestu, pa se isti redovi ponovo pokušavaju poslati pri sljedećem pokretanju. Garancija je
-  isporuka najmanje jednom uz deduplikaciju na strani odredišta, a ne stvarna isporuka tačno jednom: BigQuery koristi
-  ID zapisa poziva kao ključ svakog reda, koji uvažava po principu najboljeg napora unutar vlastitog prozora deduplikacije.
-- **Zaštita od preklapanja** — cron pokretanje i `POST .../run` mogu se aktivirati istovremeno. Odredište
-  čiji je izvoz već u toku preskače se umjesto da se izvozi dvaput (`skipped: true` u rezultatu pokretanja),
-  tako da istovremeno pokretanje ne može ponovo poslati paket niti pomjeriti kursor unazad.
-- **Oporavak nakon potpunog brisanja** — ako `cursor_row_id` postane veći od `MAX(rowid)` (cijela tabela je
-  obrisana i rowid vrijednosti su ponovo krenule od početka), izvršilac vraća kursor na 0 umjesto da trajno prestane prepoznavati zapise.
+- **Raspored** — jedan `JobRegistry` cron posao, `log_export`, zadano na `0 * * * *` (po satu, UTC). Registriran u `src/lib/initCloudSync.ts`; može se zaobići sa `OMNIROUTE_LOG_EXPORT_CRON`. Svaki krpelj ocijedi svaki** omogućeno** odredište, uzastopno.
+- **Cursor** — SQLite's implicitni `call_logs.rowid`, opstao po odredištu u `log_export_destinations.cursor_row_id`. `timestamp` namerno nije kursor: pozivaoci mogu dati sopstvenu vrednost, tako da se spori zahtev može napisati posle bržeg koji je počeo kasnije, a kursor vremenske oznake bi ga preskočio.
+- **Batching** — `batch_size` redova po zahtjevu (podrazumevano 500), `max_rows_per_run` redova po pokretanju (podrazumevano 10000) tako da veliki zaostatak odvodi preko nekoliko tikova umesto da blokira jedan.
+- **Dostava** — kursor napreduje tek nakon što se `send()` riješi. Neuspješna grupa ostavlja kursor tamo gdje je bio, tako da se isti redovi ponovo pokušavaju u sljedećem pokretanju. Garancija je najmanje jednom plus de-duplikacija na strani odredišta, a ne tačno jednom: BigQuery ključa svaki red po ID-u dnevnika poziva, koji poštuje na osnovu najboljeg truda unutar svog prozora za dedup.
+- **Zaštita od preklapanja** — cron tick i `POST .../run` mogu pucati zajedno. Odredište koje se već drenira se preskače, a ne dvaput se drenira (`skipped: true` u rezultatu pokretanja), tako da istovremeno pokretanje ne može ponovo poslati paket ili upisati kursor unatrag.
+- **Purge recovery** — ako `cursor_row_id` završi iznad `MAX(rowid)` (cijela tabela je očišćena i rowids ponovo pokrenuti), runner premotava unazad na 0 umjesto da trajno ostane slijep.
 
-### Izolirani izvršilac i ograničenja
+### Izolirani trkač i ograničenja
 
-Svako pokretanje odredišta na Nodeu pokreće zaseban, kratkotrajan podređeni OS proces (`child_process`
-s IPC-om, ne `worker_threads`). Čitanje tijela, parsiranje/serijalizacija JSON sadržaja,
-`prepare()` odredišta i mrežni ulaz/izlaz odredišta izvršavaju se tamo, a ne u petlji događaja servera.
-Samo konfiguracija i male poruke o napretku prolaze kroz IPC; izvezeni zapisi nikada se ne vraćaju
-na server. Cron zadatak i ruta za trenutno pokretanje zadržavaju isti javni rezultat i zaštitu od preklapanja.
+Svako odredište pokrenuto na čvoru pokreće poseban, kratkotrajni OS podređeni proces (`child_process` sa IPC, ne `worker_threads`). Čitanje tijela, korisni teret JSON parsing/serialization, odredište `prepare()` i odredišna mreža I/O se pokreću tamo, a ne u petlji događaja servera. Samo konfiguracijske i male poruke o napretku prelaze IPC; izvezeni zapisi se nikada ne vraćaju na server. Cron posao i ruta Run now zadržavaju isti javni rezultat i zaštitu od preklapanja.
 
-Podređeni proces otvara serversku razriješenu putanju `DATA_DIR/storage.sqlite` samo za čitanje pomoću `node:sqlite`,
-uz `busy_timeout=5000` i `query_only=ON`. Ne uvozi singleton baze podataka i ne izvršava
-migracije, sigurnosne kopije niti ažuriranja SQLite baze. Evidentiranje nedostajućih/oštećenih artefakata (uključujući
-UPDATE za oštećeni artefakt) ostaje isključivo u putanji za detalje kontrolne ploče. Obje putanje dijele čisti
-resolver detalja; izvoz koristi asinhrono čitanje datotečnog sistema i isti redoslijed razrješavanja: artefakt → naslijeđeni
-ugrađeni sadržaj → naslijeđeni sadržaj na disku → ništa. Pokretanje bilježi najveći rowid umetnutih zapisa
-kada podređeni proces otvori čitač; kasnija umetanja čekaju sljedeće pokretanje. Ovo je granica
-umetanja, a ne dugotrajna SQLite transakcija: WAL upisi i kontrolne tačke ostaju slobodni tokom
-mrežnih čekanja. Ova granica ne zamrzava ažuriranja/brisanja postojećih redova.
+Dijete otvara serverov riješeni `DATA_DIR/storage.sqlite` samo za čitanje koristeći `node:sqlite`, sa `busy_timeout=5000` i `query_only=ON`. Ne uvozi DB singleton i ne izvodi migracije, sigurnosne kopije ili SQLite ažuriranja. Knjigovodstvo artefakata Missing/corrupt (uključujući corrupt-artefact UPDATE) ostaje samo u putanji detalja na kontrolnoj tabli. Oba puta dijele čiste detalje; izvoz koristi asinkrono čitanje sistema datoteka i isti artefakt → naslijeđeni inline → naslijeđeni disk → bez reda rezolucije. Pokretanje snimaka maksimalnog reda umetanja kada dijete otvori svoj čitač; kasniji umetci čekaju sljedeće pokretanje. Ovo je granica umetanja, a ne dugotrajna SQLite transakcija: WAL pisci i kontrolne tačke ostaju slobodni tokom mrežnog čekanja. Updates/deletions postojećih redova nije zamrznut ovom granicom.
 
-Nakon svakog prihvaćenog paketa, podređeni proces čeka potvrdu. Server prvo trajno pohranjuje
-kursor pomoću `advanceLogExportCursor`, a zatim šalje `ack`; sljedeći paket ne počinje prije toga.
-Neuspješno slanje, pad ili istek vremena bilježi neuspjeh bez pomjeranja kursora za taj paket. Prethodno
-potvrđeni paketi ostaju trajno pohranjeni; najviše jedan nepotvrđeni paket može biti ponovo poslan.
-Uspjeh se bilježi tek nakon `done` i urednog završetka podređenog procesa. Neuspjesi prekidaju podređeni proces
-signalom SIGTERM, uz prelazak na SIGKILL nakon 500 ms, a izvršilac čeka zatvaranje procesa.
+Nakon svake prihvaćene serije, dijete čeka potvrdu. Server prvo zadržava kursor sa `advanceLogExportCursor`, a zatim šalje `ack`; nijedna sljedeća serija ne počinje prije nje. Neuspjeh slanja, pad ili istek vremena bilježe neuspjeh bez napredovanja te grupe. Prethodno potvrđeni paketi ostaju predani; najviše jedna neprepoznata serija može biti ponovo poslana. Uspjeh se bilježi tek nakon `done` i čistog izlaza djeteta. Greške prekidaju dijete sa SIGTERM, eskalirajući na SIGKILL nakon 500 ms, a pokretač čeka na zatvaranje procesa.
 
-| Varijabla okruženja                           | Podrazumijevano | Svrha                                                            |
-| --------------------------------------------- | --------------- | ---------------------------------------------------------------- |
-| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000          | Ograničenje ukupnog proteklog vremena po odredištu               |
-| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024            | Ograničenje V8 prostora za stare objekte podređenog procesa u MB |
+| Varijabla okruženja                           | Default | Svrha                                      |
+| --------------------------------------------- | ------- | ------------------------------------------ |
+| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000  | Ograničenje zidnog sata po odredištu       |
+| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024    | Dijete V8 ograničenje starog prostora u MB |
 
-Nevažeće vrijednosti, vrijednosti koje nisu pozitivne ili nisu cijeli brojevi zamjenjuju se podrazumijevanim vrijednostima. Postavka hip memorije nije ograničenje ukupnog
-RSS-a; veoma veliki paketi i dalje mogu iscrpiti memoriju podređenog procesa i sigurno prekinuti pokretanje neuspjehom.
-Podrazumijevanih 1024 MB ostavlja rezervu za podrazumijevani paket od 500 redova s artefaktima od 512 KiB i
-omogućenim tijelima, uključujući BigQuery serijalizaciju JSON-a u blokovima prema broju bajtova. To ne čini
-paket od 10000 redova s tijelima sigurnim. Iscrpljivanje V8 hip memorije bilježi neuspjeh s uputom za rješavanje: smanjite veličinu
-paketa ili povećajte `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; kursor ostaje na posljednjem
-potvrđenom paketu. Historijska tijela ugrađena u zapis ili pohranjena na disku nisu obuhvaćena modernim ograničenjem artefakata.
-Operateri moraju zasebno planirati RSS, naročito unutar kontejnera s ograničenom memorijom.
+Invalid/non-positive/non-integer vrijednosti koriste zadane vrijednosti. Postavka hrpe nije totalno RSS ograničenje; vrlo velike serije još uvijek mogu iscrpiti dječju memoriju i ne uspjeti u sigurnom izvođenju. Podrazumevano 1024 MB ostavlja prostor za zadanu grupu od 500 redova od 512 KiB artefakata sa omogućenim tijelima, uključujući BigQuery-ovu JSON serijalizaciju bajtova. To ne čini seriju tijela od 10000 redova sigurnom. V8 iscrpljivanje gomile bilježi grešku koja se može izvršiti: smanjite veličinu serije ili povećajte `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; kursor ostaje na posljednjoj potvrđenoj grupi. Povijesna inline/disk tijela nisu pokrivena kapom modernog artefakta. Operateri moraju posebno budžetirati RSS, posebno unutar kontejnera ograničenih memorijom.
 
-Podređeni proces nasljeđuje samo razriješeni `DATA_DIR`, `NODE_ENV`, eksplicitni `TZ` (razrješavanje
-lokalnog vremena za naslijeđene nazive datoteka), `ELECTRON_RUN_AS_NODE` kada je prisutan i sljedeće ulazne postavke za odlazne veze:
-`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (i njihove oblike malim slovima),
-`OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`.
-Globalni Undici dispatcher dijeli sa serverom razrješavanje proxyja isključivo na osnovu okruženja i pravila
-zaobilaženja lokalnih hostova, uključujući `NO_PROXY`; ne uvozi `proxyFetch.ts` niti njegove oznake baze podataka i funkcionalnosti.
-Vjerodajnice proxyja uklanjaju se iz proslijeđenog izlaza i zabilježenih grešaka. Vjerodajnice odredišta
-prenose se samo u jednoj početnoj IPC poruci, nikada putem argv ili okruženja; proslijeđeni izlaz i greške
-dobijaju prefiks i pročišćavaju se. Samo je `ExperimentalWarning` onemogućen u argumentima za izvršavanje podređenog procesa kako bi se izbjeglo
-ponavljanje Nodeovog upozorenja za SQLite pri svakom cron pokretanju; ostale vrste upozorenja ostaju vidljive.
+Dijete nasljeđuje samo riješene `DATA_DIR`, `NODE_ENV`, eksplicitni `TZ` (naslijeđeni naziv datoteke lokalno-vremenska rezolucija), `ELECTRON_RUN_AS_NODE` kada je prisutan i sljedeće izlazne ulaze: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (i njihove male forme), `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`. Globalni Undici dispečer dijeli serverovu čistu rezoluciju proksija okruženja i pravila zaobilaženja lokalnog hosta, uključujući `NO_PROXY`; ne uvozi `proxyFetch.ts` ili njegove DB/feature zastavice. Proxy vjerodajnice se rediguju iz proslijeđenog izlaza i zabilježenih grešaka. Odredišni akreditivi putuju samo u jednoj početnoj IPC poruci, nikada argv ili okruženje; output/error prosljeđivanje ima prefiks i sanirano. Samo `ExperimentalWarning` je onemogućen u podređenim exec argumentima kako bi se izbjeglo ponavljanje čvorova SQLite upozorenja svakog cron pokretanja; ostali tipovi upozorenja ostaju vidljivi.
 
-Module odredišta mora biti moguće uvesti bez zavisnosti od Next.js-a ili zavisnosti namijenjenih samo serveru. Postojeća
-implementacija za BigQuery već ispunjava taj uslov. Predmemorije pristupnih tokena traju samo tokom izvršavanja
-podređenog procesa, ne i između izvršavanja. Node je podržano izvršno okruženje (engines u `package.json`), ali odjeljak README-a o instalaciji Buna
-i `Dockerfile.bun` također navode put kompatibilnosti za produkciju koristeći
-`bun:sqlite` (`src/lib/db/core.ts` / adapteri). Pod Bunom izvoz zato zadržava prethodni
-način rada unutar procesa i ispisuje jednokratno upozorenje: izolacija memorijske gomile i vremenskog ograničenja podređenog procesa nije dostupna. Koristite
-Node za izolaciju petlje događaja i situacija nedostatka memorije (OOM); Bun se ovdje ne smatra namijenjenim samo razvoju.
+Odredišni moduli moraju biti uvezivi bez Next.js/server-only zavisnosti. Postojeća implementacija BigQuery već ispunjava taj ugovor. Predmemorije tokena pristupa traju samo za podređeno pokretanje, a ne za niz pokretanja. Čvor je podržano vrijeme izvođenja (`package.json` motori). Postoji najbolja, nepodržana putanja kompatibilnosti Bun (`bun:sqlite` u `src/lib/db/core.ts` / adapterima i `Dockerfile.bun`), tako da se izvoz ne smije prekinuti ispod njega. Pod Bun, izvozi zadržavaju prethodnu putanju u procesu i emituju jednokratno upozorenje: heap/timeout izolacija djece nije dostupna. Koristite Node za izolaciju petlje događaja i OOM.
 
-Kada je `includeBodies` omogućen, dajte prednost rasporedu u minutnim intervalima, kao što je
-`OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`, umjesto nagomilavanja podataka za izvoz tokom jednog sata.
-Ograničenja paketa i redova i dalje ograničavaju svako izvršavanje. Trošak pokretanja procesa nastaje za svako odredište pri svakom izvršavanju;
-time se mali trošak pokretanja mijenja za izolaciju serverske petlje događaja, a ne za smanjenje ukupne upotrebe CPU-a.
+Kada je `includeBodies` omogućen, preferirajte ritam na nivou minuta, kao što je `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` umjesto da gomilate zaostatak korisnog opterećenja po satu. Ograničenja serije i reda i dalje su vezana za svako pokretanje. Pokretanje procesa se plaća po odredištu po pokretanju; ovo menja mali trošak pokretanja za izolaciju serverske petlje događaja, a ne smanjenu ukupnu upotrebu CPU.
 
-### Sadržaji podataka (upiti i generisani odgovori)
+### Korisno opterećenje (uputi i dovršenja)
 
-Prema zadanim postavkama, izvoz sadrži samo sažeta polja koja prikazuje **lista** zapisnika. Uključivanjem opcije
-**Izvoz upita i odgovora** (`includeBodies`) dodatno se šalje ono što panel **detalja**
-zapisnika prikazuje za svaki poziv:
+Podrazumevano izvoz nosi samo polja sažetka Dnevnici** lista** emisije. Uključuje se** Izvezite upite i odgovore** (`includeBodies`) dodatno šalje ono što je Dnevnik** detalj** okno prikazuje za svaki poziv:
 
-| Polje                            | Šta sadrži                                                                |
-| -------------------------------- | ------------------------------------------------------------------------- |
-| `request_body` / `response_body` | Sadržaje poziva onako kako ih prikazuje kontrolna ploča                   |
-| `pipeline_route_decision`        | Koje je odredište i model usmjerivač odabrao                              |
-| `pipeline_client_request`        | Sirovi zahtjev tačno onako kako ga je klijent poslao                      |
-| `pipeline_openai_request`        | Nakon pretvaranja u interni OpenAI format                                 |
-| `pipeline_provider_request`      | Onako kako je stvarno poslano uzvodnom servisu, u formatu pružaoca usluge |
-| `pipeline_provider_response`     | Sirovi odgovor uzvodnog servisa                                           |
-| `pipeline_client_response`       | Ono što je vraćeno pozivaocu                                              |
-| `pipeline_error`                 | Detalje greške na nivou obradnog toka za neuspjeli poziv                  |
-| `bodies_truncated`               | Tačno kada je bilo koje prethodno polje dostiglo `maxBodyBytes`           |
+| Polje                            | Šta ima                                                      |
+| -------------------------------- | ------------------------------------------------------------ |
+| `request_body` / `response_body` | Korisno opterećenje poziva kako ih prikazuje kontrolna tabla |
+| `pipeline_route_decision`        | Koji cilj i model je ruter izabrao                           |
+| `pipeline_client_request`        | Sirovi zahtjev točno onako kako ga je klijent poslao         |
+| `pipeline_openai_request`        | Nakon prevođenja u unutrašnji OpenAI oblik                   |
+| `pipeline_provider_request`      | Kao što se zapravo šalje uzvodno, na dijalektu provajdera    |
+| `pipeline_provider_response`     | Sirovi odgovor uzvodno                                       |
+| `pipeline_client_response`       | Šta je vraćeno pozivaocu                                     |
+| `pipeline_error`                 | Detalji greške na nivou cjevovoda za neuspjeli poziv         |
+| `bodies_truncated`               | Tačno kada bilo koje polje iznad pogodi `maxBodyBytes`       |
 
-Ovo je sadržaj upita, pa je **isključen prema zadanim postavkama** i namjerno se bira zasebno za svako odredište.
-Šalje se ono što prikazuje kontrolna ploča, jer izvoz i `getCallLogById` dijele način
-razrješavanja detalja: iz sadržaja su
-već uklonjeni lični identifikacijski podaci i tajne prilikom zapisivanja, a poziv izvršen pomoću
-API ključa `noLog` uopće ne pohranjuje sadržaj, pa se nema šta izvesti.
+Ovo je brz sadržaj, tako je** isključeno po defaultu** i namjerno izbor po destinaciji. Ono što se šalje je ono što pokazuje kontrolna tabla, jer izvoz i `getCallLogById` dijele rezoluciju detalja: korisni tereti su već pročišćeni od PII-a i tajno redigovani kada su napisani, a poziv napravljen pomoću `noLog` API ključa uopće ne pohranjuje korisni teret, tako da nema ništa za izvoz.
 
-Sadržaji se čitaju za svaki red iz artefakta u datotečnom sistemu, pa se učitavanje punih podataka izvršava samo za odredišta
-koja su to zatražila. Ako artefakt nedostaje ili je oštećen, izvozi se njegov sažetak s null sadržajima umjesto
-da paket ne uspije i kursor ostane zaglavljen.
+Korisno opterećenje se čita po redu iz artefakta sistema datoteka, tako da se hidratacija izvodi samo za odredišta koja su to zatražila. Artefakt koji nedostaje ili je oštećen izvozi svoj sažetak s nultim korisnim učitavanjem umjesto da ne uspije u grupi i nasuče kursor.
 
-`maxBodyBytes` (zadano 262144) ograničava svako polje. Duži sadržaji se **skraćuju umjesto
-da se odbace** — skraćeni upit i dalje odgovara na pitanje „šta je traženo“ — a red se označava sa
-`bodies_truncated`. Promjene koje se prenose u toku, dio po dio, ne izvoze se; sastavljeni odgovor
-već se nalazi u `pipeline_provider_response` i `pipeline_client_response`.
+`maxBodyBytes` (zadano 262144) zatvara svako polje. Duže nosivosti su** skraćeni, a ne ispušteni** — isječeni prompt i dalje odgovara "šta je traženo" — i red je označen sa `bodies_truncated`. Delte koje se prenose dio po dio se ne izvoze; skupljeni odgovor je već u `pipeline_provider_response` i `pipeline_client_response`.
 
 ---
 
@@ -199,139 +134,151 @@ vraćenih opisa polja, pa novo odredište ne zahtijeva izmjenu korisničkog inte
 
 Konfiguracijski ključevi (`type: "bigquery"`):
 
-| Ključ                | Napomene                                                                        |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `projectId`          | GCP projekt koji sadrži skup podataka                                           |
-| `datasetId`          | `[A-Za-z0-9_]+`                                                                 |
-| `tableId`            | `[A-Za-z0-9_]+`                                                                 |
-| `location`           | Koristi se samo kada je potrebno kreirati skup podataka (zadano `EU`)           |
-| `serviceAccountJson` | Ključ servisnog računa. Tajni podatak: šifriran u mirovanju, nikada se ne vraća |
-| `autoCreate`         | Kreiranje skupa podataka i tabele pri prvom izvozu (zadano `true`)              |
+| Ključ                | Napomene                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `projectId`          | GCP projekat koji sadrži skup podataka                                                                           |
+| `datasetId`          | `[A-Za-z0-9_]+`                                                                                                  |
+| `tableId`            | `[A-Za-z0-9_]+`                                                                                                  |
+| `location`           | Koristi se samo kada skup podataka treba biti kreiran (zadano `EU`)                                              |
+| `serviceAccountJson` | Ključ servisnog naloga. Tajna vrijednost: šifrovana u stanju mirovanja, nikada se ne vraća                       |
+| `autoCreate`         | Kreira skup podataka/tabelu koji nedostaju; uslovno dodaje nullable kolone s dokazima o upotrebi (zadano `true`) |
 
-Servisnom računu potrebna je dozvola `bigquery.tables.updateData` za ciljnu tabelu, kao i
+Servisnom nalogu je potreban `bigquery.tables.updateData` za ciljnu tabelu, kao i
 `bigquery.datasets.create` / `bigquery.tables.create` kada je `autoCreate` uključen.
+Ažuriranje postojeće tabele radi dodavanja dva nullable polja s dokazima o upotrebi također zahtijeva
+`bigquery.tables.update`. Nedostajuća dozvola prekida izvoz bez pomjeranja kursora.
 
-Konfigurirana grupa je jedinica **kursora**, a ne HTTP zahtjeva: `send()` je dijeli na insertAll
-pozive s najviše 500 redova, pa velika vrijednost `batch_size` ne može prekoračiti BigQuery ograničenje od 10 MB po zahtjevu.
-Prolazni statusi (408/429/500/502/503/504) ponavljaju se do tri puta uz eksponencijalno
-povećavanje vremena čekanja, uz ponovnu upotrebu istih insertIds vrijednosti; greške autentifikacije i sheme izazivaju izuzetak pri prvom pokušaju umjesto
-da nepotrebno troše izvršavanje.
+Konfigurisana grupa je jedinica **kursora**, a ne HTTP-a: `send()` je dijeli na pozive insertAll
+s najviše 500 redova, tako da veliki `batch_size` ne može prekoračiti BigQueryjevo ograničenje zahtjeva od 10 MB.
+Privremeni statusi (408/429/500/502/503/504) ponavljaju se najviše tri puta uz eksponencijalno
+odstupanje, uz ponovnu upotrebu istih insertId vrijednosti; greške autentifikacije i šeme izazivaju izuzetak pri prvom pokušaju
+umjesto da potroše izvršavanje.
 
-Tabela kreirana prije nekoliko trenutaka još nije vidljiva krajnjoj tački za streaming, koja nekoliko sekundi vraća 404. Taj odgovor 404 pokreće ponovni pokušaj, ali **samo ako je tabela kreirana tokom ovog izvršavanja** —
-tabela koja zaista nedostaje i dalje odmah uzrokuje neuspjeh. Imajte na umu da ponovno kreiranje tabele pod nazivom koji
-je nedavno izbrisan dovodi do toga da BigQuery nekoliko minuta odbija streaming umetanja; to je
-svojstvo postupka brisanja pa ponovnog kreiranja, stoga radije koristite novi naziv tabele nego da postojeću izbrišete i ponovo dodate.
+Tabela kreirana prije nekoliko trenutaka još nije vidljiva streaming krajnjoj tački, koja odgovara
+statusom 404 nekoliko sekundi. Taj 404 se ponavlja, ali **samo kada je ova tabela kreirana u okviru ovog izvršavanja** —
+tabela koja zaista nedostaje i dalje odmah izaziva neuspjeh. Imajte na umu da ponovno kreiranje tabele pod
+nazivom koji je nedavno obrisan dovodi do toga da BigQuery odbija streaming umetanja nekoliko minuta;
+to je svojstvo postupka brisanja pa ponovnog kreiranja, zato je bolje koristiti novi naziv tabele nego obrisati i ponovo dodati postojeću.
 
 **Djelimični neuspjeh stiže kao HTTP 200 s nepraznim `insertErrors[]`.** To se tretira kao
-neuspjeh i izaziva izuzetak, čime se sprečava da kursor napreduje preko redova koje BigQuery nikada nije
-prihvatio; `tests/unit/log-export-bigquery.test.ts` provjerava ovo ponašanje.
+neuspjeh i izaziva izuzetak, čime se zaustavlja pomjeranje kursora iznad redova koje BigQuery nikada nije prihvatio;
+`tests/unit/log-export-bigquery.test.ts` potvrđuje ovo ponašanje.
 
-Prijenos koristi obični REST — samopotpisana RS256 tvrdnja razmjenjuje se za pristupni token na
-`https://oauth2.googleapis.com/token`, a zatim se redovi šalju na `tabledata.insertAll`. Google SDK se ne
-uključuje. Pristupni tokeni keširaju se unutar procesa za svaki par (servisni račun, opseg).
+Transport je obični REST — samopotpisana RS256 tvrdnja razmjenjuje se za pristupni token na
+`https://oauth2.googleapis.com/token`, a zatim se redovi šalju u `tabledata.insertAll`. Ne uključuje se nijedan Google SDK.
+Pristupni tokeni keširaju se u okviru procesa po kombinaciji (servisni nalog, opseg).
 
-Kreirana tabela sadrži po jednu kolonu za svako polje s kartice Evidencije, uz `exported_at`, i organizirana je prema
-načinu na koji se evidencije poziva zaista pretražuju:
+Kreirana tabela sadrži po jednu kolonu za svako polje kartice Logs, kao i `exported_at`, a raspoređena je prema
+načinu na koji se dnevnici poziva stvarno upituju:
 
-- **Particionirana po danima prema `timestamp`**, tako da upit ograničen datumom skenira samo te dane.
-- **Grupirana u klastere prema `api_key_name`, `provider`, `model`, `status`** (tim redoslijedom), tako da filtriranje prema
-  tome ko je pokrenuo poziv, kamo je poslan ili je li završio neuspjehom isključuje blokove unutar svake particije. BigQuery
-  dozvoljava najviše četiri kolone za klasteriranje, a redoslijed je važan: filter samo po `api_key_name`
-  isključuje blokove, dok filter samo po `status` to ne radi.
-- **Opcionalno zadržavanje particija** putem `partitionExpirationDays` (0 zadržava sve), primjenjuje se
-  pri kreiranju tabele.
+- **Particionisana po danima na osnovu `timestamp`**, tako da upit ograničen datumom skenira samo te dane.
+- **Klasterizovana prema `api_key_name`, `provider`, `model`, `status`** (tim redoslijedom), tako da filtriranje prema
+  tome ko ju je pokrenuo, kamo je zahtjev upućen ili da li nije uspio izbacuje blokove unutar svake particije. BigQuery
+  dozvoljava najviše četiri kolone za klasterizaciju, a redoslijed je bitan: filter samo na `api_key_name` uklanja blokove,
+  dok ih filter samo na `status` ne uklanja.
+- **Opcionalno zadržavanje particija** putem `partitionExpirationDays` (0 zadržava sve), primijenjeno
+  prilikom kreiranja tabele.
 
-Obje postavke primjenjuju se pri kreiranju. Postojeća tabela zadržava svoju trenutnu organizaciju, stoga
+Obje postavke primjenjuju se prilikom kreiranja. Postojeća tabela zadržava raspored koji već ima, zato
 usmjerite odredište na novi ID tabele ako ih želite primijeniti.
 
-`tests/unit/log-export-bigquery.test.ts` provjerava da mapiranje i shema tabele ostaju
-usklađeni, tako da nijedna nova kolona evidencije poziva ne može biti neprimjetno izostavljena pri izvozu.
+`tests/unit/log-export-bigquery.test.ts` potvrđuje da mapper i šema tabele ostaju
+usklađeni, tako da nova kolona dnevnika poziva ne može neprimjetno biti izostavljena pri slanju.
 
-Grupe se dijele na dijelove prema **oba** kriterija: broju redova i serijaliziranoj veličini u bajtovima. Sam broj redova nije dovoljan
-kada se izvozi i sadržaj zahtjeva: 500 redova koji sadrže upite može zauzimati desetine megabajta, a insertAll
-odbija zahtjev veći od 10 MB. Dijelovi se zatvaraju na 500 redova ili 9 MB, zavisno od toga šta se prije dostigne.
+Grupe se dijele prema **broju redova i serijalizovanim bajtovima**. Sam broj redova nije dovoljan
+kada se izvoze sadržaji: 500 redova koji sadrže upite mogu zauzimati desetine megabajta, a insertAll
+odbija zahtjev veći od 10 MB. Grupe se zatvaraju na 500 redova ili 9 MB, šta god nastupi prvo.
 
 ---
 
 ## 5. Odredište za OTLP/HTTP tragove
 
-Konfiguracija koristi `type: "otlp-http"`. Ovo je zakazani izvoz trajno pohranjenih
-zapisa poziva koji koristi kursor, a ne odredište za prijem događaja usmjeravanja uživo po principu najboljeg napora u
-`open-sse/services/routing/otel.ts`. Ne čita niti mijenja varijable okruženja,
-tajmere ili međuspremnike tog odredišta. Omogućavanje oba može proizvesti dvije nezavisne vrste raspona;
-koristite opseg instrumentacije `omniroute.log-export` da biste razlikovali ove raspone zapisa poziva.
+Konfiguracija koristi `type: "otlp-http"`. Ovo je zakazani izvoz sa podrškom za kursor
+pohranjenih dnevnika poziva, a ne sink za usmjeravanje događaja uživo uz najbolji napor u
+`open-sse/services/routing/otel.ts`. Ne čita niti mijenja varijable okruženja, tajmere ili
+baferе tog sinka. Omogućavanje oba može proizvesti dvije nezavisne vrste spanova;
+koristite instrumentacioni opseg `omniroute.log-export` da biste razlikovali ove spanove
+dnevnika poziva.
 
-| Ključ                    | Zadana vrijednost / namjena                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------------- |
-| `endpoint`               | Obavezan puni HTTP(S) URL za tragove; sufiks `/v1/traces` se ne dodaje                        |
-| `headers`                | Opcionalni redovi `Name: value` ili JSON objekt stringova; šifrirano                          |
-| `requestHeaderAllowlist` | Prazno (isključeno); nazivi/prefiksi klijentskih zaglavlja za bilježenje kao atributi raspona |
-| `serviceName`            | `omniroute`; resurs `service.name`                                                            |
-| `langfuseMapping`        | `false`; dodaje Langfuse atribute generisanja/sesije/korisnika                                |
-| `identity`               | `pseudonymous`, `keyName` ili `none`                                                          |
-| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                                       |
-| `timeoutMs`              | `30000` po HTTP pokušaju                                                                      |
-| `environment`            | Nije postavljeno; opcionalni `langfuse.environment`                                           |
+| Ključ                    | Podrazumijevano / svrha                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `endpoint`               | Obavezni puni URL za HTTP(S) tragove; sufiks `/v1/traces` se ne dodaje                       |
+| `headers`                | Opcionalne linije `Name: value` ili JSON objekat stringova; šifrovano                        |
+| `requestHeaderAllowlist` | Prazno (isključeno); nazivi/prefiksi zaglavlja klijenta koji se hvataju kao atributi spanova |
+| `serviceName`            | `omniroute`; resurs `service.name`                                                           |
+| `langfuseMapping`        | `false`; dodaje Langfuse atribute generacije/sesije/korisnika                                |
+| `identity`               | `pseudonymous`, `keyName` ili `none`                                                         |
+| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                                      |
+| `timeoutMs`              | `30000` po HTTP pokušaju                                                                     |
+| `environment`            | Nije postavljeno; opcionalni `langfuse.environment`                                          |
 
-Generička kontrolna ploča prikazuje ova polja. `paths` prihvata API niz ili tekstualno područje
-s tačnim putanjama odvojenim novim redovima/zarezima. Putanje za ugradnje, ponovno rangiranje i ostale putanje
-preskaču se osim ako nisu izričito dozvoljene. Preskočeni redovi i dalje pomjeraju kursor; brojači
-`exported`/`exportedTotal` postojećeg izvršavača broje obrađene izvorne redove, uključujući filtrirane
-redove, umjesto prihvaćenih raspona. Filtriranje se obavlja u podređenom procesu, bez promjene njegovog
-IPC/kursor ugovora.
+Generička kontrolna tabla prikazuje ova polja. `paths` prihvata API niz ili tekstualno
+polje sa tačnim putanjama razdvojenim novim redovima/zarezima. Embeddings, rerank i druge
+putanje se preskaču osim ako nisu izričito dozvoljene. Preskočeni redovi i dalje pomjeraju
+kursor; brojači `exported`/`exportedTotal` postojećeg pokretača računaju obrađene izvorne
+redove, uključujući filtrirane redove, a ne prihvaćene spanove. Filtriranje se obavlja u
+podređenom procesu, bez mijenjanja njegovog IPC/ugovora za kursor.
 
-Validacija URL-a koristi pomoćnu funkciju `parseAndValidateNonMetadataUrl`, koja ne koristi bazu podataka, iz
-`src/shared/network/outboundUrlGuard.ts`: pravilo `block-metadata`. Ima iste
-bezuslovne provjere metapodataka/protokola/ugrađenih pristupnih podataka kao validator webhookova s
-dozvoljenim privatnim URL-ovima, ali namjerno dopušta localhost/LAN odredišta bez globalnog
-nadjačavanja zastavice funkcionalnosti. To omogućava samostalno hostovane Langfuse, Phoenix, Tempo i Collector
-krajnje tačke, uključujući privatne HTTP krajnje tačke. Hostovi metapodataka u oblaku uvijek su blokirani.
-Preusmjeravanja se ne prate, pa kolektor ne može preusmjeriti pristupne podatke na drugi host.
-Kao i postojeća leksička zaštita URL-ova, ovo ne fiksira DNS razrješavanje; konfigurirajte samo
-hostove pod kontrolom operatera. Dajte prednost HTTPS-u kad god krajnja tačka nije na pouzdanoj mreži.
+Validacija URL-a koristi pomoćnu funkciju bez baze podataka
+`parseAndValidateNonMetadataUrl` iz `src/shared/network/outboundUrlGuard.ts`: pravilo
+`block-metadata`. Ima iste bezuslovne provjere metapodataka/protokola/ugrađenih vjerodajnica
+kao validator webhooka, uz dozvoljene privatne URL-ove, ali namjerno dozvoljava localhost/LAN
+odredišta bez globalnog nadjačavanja zastavice funkcije. Ovo omogućava krajnje tačke za
+samostalno hostovane Langfuse, Phoenix, Tempo i Collector instance, uključujući privatne
+HTTP krajnje tačke. Hostovi cloud metapodataka su uvijek blokirani.
+Preusmjeravanja se ne prate, tako da kolektor ne može preusmjeriti vjerodajnice na drugi
+host. Kao i postojeća leksička zaštita URL-ova, ovo ne zaključava DNS rezoluciju; konfigurišite
+samo hostove kojima upravlja operater. Dajte prednost HTTPS-u kada krajnja tačka nije na
+pouzdanoj mreži.
 
 ### Sadržaj i isporuka
 
 OTLP/HTTP JSON (`ExportTraceServiceRequest`, `Content-Type: application/json`) prenosi jedan
-CLIENT raspon po dozvoljenom redu, nazvan prema njegovoj tačnoj putanji zahtjeva. Imenovanje prema putanji razlikuje
-Chat Completions, Responses i Messages bez uključivanja podataka o modelu ili identitetu u
-naziv raspona. Atributi resursa uključuju `service.name` i `service.version` paketa.
+CLIENT span po dozvoljenom redu, nazvan njegovom tačnom putanjom zahtjeva. Imenovanje
+putanje razlikuje Chat Completions, Responses i Messages bez ugrađivanja podataka o modelu
+ili identitetu u naziv spana. Atributi resursa uključuju `service.name` i `service.version`
+paketa.
 
-Uobičajeni zapisivač pokušaja razgovora (`open-sse/handlers/chatCore/attemptLogging.ts`) zapisuje
-`duration = Date.now() - startTime` po završetku i ne dostavlja vremensku oznaku;
-`saveCallLogOperation` u `src/lib/usage/callLogs.ts` podrazumijevano postavlja vremensku oznaku na vrijeme upisa
-(završetka). Izvoz stoga postavlja kraj = vremenska oznaka reda i početak = kraj − trajanje
-(milisekunde, pretvorene u decimalne nanosekunde). Historijske vremenske oznake koje dostavi pozivalac
-također se čuvaju kao vrijeme završetka; ne postoji oznaka po redu koja razlikuje početak od završetka.
-Trajanje null postaje nula. Nevažeće/nedostajuće vremenske oznake uzrokuju neuspjeh paketa umjesto stvaranja
-nedeterminističkih raspona. `ttftMs` može biti null i mapira se na `omniroute.ttft_ms`.
+Uobičajeni zapisivač pokušaja razgovora (`open-sse/handlers/chatCore/attemptLogging.ts`) upisuje
+`duration = Date.now() - startTime` pri završetku i ne obezbjeđuje vremensku oznaku;
+`saveCallLogOperation` u `src/lib/usage/callLogs.ts` podrazumijevano postavlja vremensku oznaku
+na vrijeme upisa (završetka). Izvoz zato postavlja kraj = vremenska oznaka reda, a početak =
+kraj − trajanje (u milisekundama, pretvoreno u decimalne nanosekunde). Vremenske oznake koje
+je pozivalac obezbijedio iz prošlosti takođe se čuvaju kao vrijeme završetka; ne postoji
+razlikovanje početka/završetka po redu. Null trajanje postaje nula. Nevažeće/nedostajuće
+vremenske oznake dovode do neuspjeha grupe umjesto stvaranja nedeterminističkih spanova.
+`ttftMs` može biti null i mapira se na `omniroute.ttft_ms`.
 
-Atributi uključuju `gen_ai.operation.name="chat"`, pružaoca usluge, traženi model/model odgovora,
-ulazne/izlazne tokene, opcionalne tokene čitanja keša/kreiranja keša/rezonovanja, HTTP status,
-kombinaciju, izvor keša, oznaku sesije i korelacijski identifikator. Cjelobrojne OTLP vrijednosti i vremenske oznake
-su decimalni stringovi; stringovi, logičke vrijednosti i razlomljeni brojevi koriste svoje izvorne OTLP
-varijante vrijednosti. Rasponi grešaka imaju status ERROR i sanitiziranu statusnu poruku. Kanonski
-zapis nema URL uzvodnog hosta, pa se `server.address` izostavlja umjesto da se
-kolektor pogrešno identificira kao server modela. Trošak se ne izvozi.
+Atributi uključuju `gen_ai.operation.name="chat"`, provajdera, zatraženi/model odgovora,
+ulazne/izlazne tokene, opcionalne tokene za čitanje keša/stvaranje keša/rezonovanje, HTTP
+status, kombinaciju, izvor keša, oznaku sesije i ID korelacije. Cjelobrojne OTLP vrijednosti
+i vremenske oznake su decimalni stringovi; stringovi, logičke vrijednosti i razlomljeni
+brojevi koriste svoje izvorne OTLP varijante vrijednosti. Spanovi grešaka imaju status
+ERROR i sanitizovanu statusnu poruku. Kanonski zapis nema URL hosta uzvodnog sistema, pa se
+`server.address` izostavlja umjesto da se kolektor netačno identifikuje kao server modela.
+Trošak se ne izvozi.
 
-Samo `includeBodies=true` učitava sadržaj. Uz `langfuseMapping=false`,
-`gen_ai.input.messages` / `gen_ai.output.messages` prenose sanitizirani JSON tijela
-zahtjeva/odgovora onako kako ga pohranjuje OmniRoute (kanoniziran kada se može parsirati), a ne preoblikovani semconv
-niz poruka. Skraćena tijela/tijela koja nisu JSON ostaju sirovi tekst. Uz `langfuseMapping=true`,
-tijela se šalju samo kao `langfuse.observation.input` / `langfuse.observation.output`;
-atributi `gen_ai.*.messages` se izostavljaju tako da se svako tijelo šalje jednom. Oba načina
-nasljeđuju `maxBodyBytes` iz postojećeg postupka učitavanja;
+Samo `includeBodies=true` učitava sadržaj. Kada je `langfuseMapping=false`,
+`gen_ai.input.messages` / `gen_ai.output.messages` sadrže sanitizovani JSON tijela
+zahtjeva/odgovora kako ga je pohranio OmniRoute (kanonizovan kada ga je moguće parsirati),
+a ne preoblikovani niz poruka semconv. Skraćena/ne-JSON tijela ostaju neobrađeni tekst.
+Kada je `langfuseMapping=true`, tijela se emituju samo kao
+`langfuse.observation.input` / `langfuse.observation.output`; atributi
+`gen_ai.*.messages` se izostavljaju kako bi svako tijelo bilo poslano jednom. Oba načina
+nasljeđuju `maxBodyBytes` iz postojeće putanje učitavanja;
 `omniroute.bodies_truncated=true` označava skraćivanje.
-Ovo odredište ne dodaje dodatne snimke stanja cjevovoda niti čitanja nesanitiziranih artefakata;
-opcionalno bilježenje zaglavlja zahtjeva koristi postojeći učitani snimak klijenta opisan u nastavku.
-Koristite interval u minutama, kao što je `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`, pri izvozu
-tijela, umjesto nakupljanja zaostalih podataka tokom jednog sata.
+Ovo odredište ne dodaje dodatne snimke cjevovoda niti čitanja nesanitizovanih artefakata;
+opcionalno hvatanje zaglavlja zahtjeva koristi postojeći učitani snimak klijenta opisan u
+nastavku. Koristite učestalost na nivou minuta, kao što je
+`OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"`, kada izvozite tijela, umjesto gomilanja
+satnog zaostatka.
 
-### Opcionalna zaglavlja klijentskih zahtjeva
+### Opcionalna zaglavlja zahtjeva klijenta
 
-Bilježenje zaglavlja je **podrazumijevano isključeno**. Postavite `requestHeaderAllowlist` u konfiguraciji odredišta
+Hvatanje zaglavlja je **podrazumijevano isključeno**. Postavite `requestHeaderAllowlist` u konfiguraciji odredišta
 i omogućite **Izvoz upita i odgovora** (`includeBodies: true` na odredištu).
-Lista dozvoljenih vrijednosti prihvata API niz ili tekstualno područje s nazivima odvojenim novim redovima/zarezima:
+Lista dozvoljenih vrijednosti prihvata API niz ili tekstualno polje sa nazivima razdvojenim
+novim redovima/zarezima:
 
 ```json
 {
@@ -339,77 +286,65 @@ Lista dozvoljenih vrijednosti prihvata API niz ili tekstualno područje s nazivi
 }
 ```
 
-Nazivi se podudaraju tačno i bez razlikovanja velikih i malih slova, osim ako jedan završni `*` odabire neprazan
-prefiks naziva zaglavlja. Samostalni `*`, ugrađeni zamjenski znakovi i nevažeći nazivi HTTP zaglavlja se odbacuju.
-Dozvoljena su najviše 64 selektora, svaki s nazivom/prefiksom od najviše 256 ASCII bajtova.
-Ova postavka je odvojena od `headers`, koji autentificira izvoznik kod kolektora.
+Imena se podudaraju bez obzira na velika i mala slova i potpuno, osim kada jedan završni `*` odabire neprazni prefiks naziva zaglavlja. Samostalni `*`, ugrađeni zamjenski znakovi i nevažeći HTTP nazivi zaglavlja odbacuju se.
+Postoji najviše 64 selektora, a svaki ima naziv/prefiks od najviše 256 ASCII bajtova.
+Ova postavka je odvojena od `headers`, koji autentifikuje izvoznik prema kolektoru.
 
-Hvatanje čita samo `pipeline_client_request`, popunjen iz `clientRawRequest` sačuvanog detaljnog toka obrade
-(ili naslijeđenog `clientRequest`). Nikada se ne koristi rezervno čitanje zaglavlja zahtjeva prema pružaocu usluge.
-Detaljno evidentiranje toka obrade moralo je biti omogućeno kada je zahtjev zabilježen. Kada je
-`includeBodies` onemogućen ili kada JSON snimka stanja klijenta nedostaje, oštećen je ili skraćen, ne emituju se
-atributi zaglavlja. Povećanje `maxBodyBytes` može spriječiti skraćivanje snimka stanja prilikom izvoza;
-ne može vratiti detalje koji nikada nisu sačuvani. Snimak stanja veći od 1 MiB ili koji sadrži više od
-256 unosa zaglavlja se zanemaruje. Postojeći izvoz upita/odgovora ostaje omogućen uz
-hvatanje zaglavlja; lista dozvoljenih stavki ne pruža režim učitavanja samo zaglavlja.
+Hvatanje čita samo `pipeline_client_request`, popunjen iz sačuvanog detaljnog pipeline-a putem
+`clientRawRequest` (ili naslijeđenog `clientRequest`). Nikada se ne vraća na zaglavlja zahtjeva provajdera.
+Detaljno evidentiranje pipeline-a moralo je biti omogućeno u trenutku zapisivanja zahtjeva. Kada je
+`includeBodies` onemogućen ili kada nedostaje, oštećen je ili skraćen JSON snimka klijenta, atributi zaglavlja se ne emituju. Povećanje vrijednosti `maxBodyBytes` može spriječiti skraćivanje snimka pri izvozu;
+ne može vratiti detalje koji nikada nisu sačuvani. Snimak veći od 1 MiB ili onaj koji sadrži više od
+256 unosa zaglavlja ignoriše se. Postojeći izvoz prompta/odgovora ostaje omogućen uz hvatanje
+zaglavlja; lista dozvoljenih ne pruža režim hidratacije samo za zaglavlja.
 
 Odabrane vrijednosti postaju OTLP nizovi stringova `http.request.header.<full lowercase header name>`,
-čak i za jedan string. Naprimjer, `X-OmniRoute-Meta-Team: example-team` postaje
-`http.request.header.x-omniroute-meta-team` s
+čak i kada postoji samo jedan string. Na primjer, `X-OmniRoute-Meta-Team: example-team` postaje
+`http.request.header.x-omniroute-meta-team` sa
 `{"arrayValue":{"values":[{"stringValue":"example-team"}]}}`.
-Puni prefiks se zadržava: ovo su obična zaglavlja, bez parsiranja poslovnih polja ili
-pretvaranja u `omniroute.metadata.*` / Langfuse metapodatke. `langfuseMapping` ne mijenja semantiku
-zaglavlja. Odabrani `User-Agent` s jednom vrijednošću također postavlja standardni skalarni atribut
-`user_agent.original`. Zarezi unutar jedne vrijednosti ne služe za razdvajanje. Varijante velikih i malih slova spajaju se prema sačuvanom
-redoslijedu unosa; bilo koja nevažeća varijanta dovodi do izostavljanja cijelog tog zaglavlja. Atributi su poredani prema nazivu malim slovima.
+Cijeli prefiks se zadržava: ovo su obična zaglavlja, bez parsiranja poslovnih polja ili pretvaranja u
+`omniroute.metadata.*` / Langfuse metapodatke. `langfuseMapping` ne mijenja semantiku zaglavlja. Odabrano zaglavlje `User-Agent` s jednom vrijednošću takođe postavlja standardni skalarni atribut
+`user_agent.original`. Zarezi unutar jedne vrijednosti ne razdvajaju se. Varijante velikih i malih slova spajaju se redoslijedom sačuvanih unosa; svaka nevažeća varijanta izostavlja cijelo zaglavlje. Atributi su poredani prema nazivu napisanim malim slovima.
 
-Authorization, Proxy-Authorization, Cookie, Set-Cookie, zaglavlja API ključeva, nazivi koji sadrže
-oznake auth/token/secret/password/credential i interne pristupne vjerodajnice mrežnog prolaza uvijek se
-isključuju, čak i ako su odabrani ili djelimično maskirani u pohrani. Poznati obrasci vjerodajnica koriste
-zajednički detektor vjerodajnica; oznake redakcije se izostavljaju, a ne izvoze kao sigurne vrijednosti.
-Prihvataju se samo stringovi i neprazni nizovi stringova; brojevi i objekti se ne pretvaraju.
-Nevažeći nazivi, ključevi prototipa, kontrolni znakovi (osim horizontalnog tabulatora) i neispravan Unicode
-zanemaruju se bez izazivanja neuspjeha grupe ili prikazivanja njihovog sadržaja u greškama.
+`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, zaglavlja API ključeva, nazivi koji sadrže
+oznake auth/token/secret/password/credential i interni pristupni podaci gatewaya uvijek se izuzimaju, čak i ako su odabrani ili djelimično maskirani u memoriji. Poznati obrasci pristupnih podataka ponovo koriste zajednički detektor pristupnih podataka; oznake redakcije se izostavljaju, a ne izvoze kao sigurne vrijednosti.
+Prihvataju se samo stringovi i neprazni nizovi stringova; brojevi i objekti se ne pretvaraju automatski.
+Nevažeći nazivi, prototipski ključevi, kontrolni znakovi (osim horizontalne tabulacije) i neispravan Unicode ignorišu se bez neuspjeha serije ili odražavanja njihovog sadržaja u greškama.
 
-Svaki raspon hvata najviše 32 zaglavlja, 16 vrijednosti po zaglavlju, 4096 UTF-8 bajtova po vrijednosti
-i ukupno 16384 UTF-8 bajta u nazivima i vrijednostima uhvaćenih zaglavlja. Prevelika/nevažeća zaglavlja
-izostavljaju se u cijelosti, ne skraćuju se. Odabir je odluka operatera u vezi s privatnošću: nazivi koji djeluju sigurno
-i dalje mogu sadržavati lične podatke, a ova ograničenja/detektori nisu opći alat za uklanjanje ličnih podataka.
+Svaki span obuhvata najviše 32 zaglavlja, 16 vrijednosti po zaglavlju, 4096 UTF-8 bajtova po vrijednosti i ukupno 16384 UTF-8 bajtova kroz uhvaćene nazive i vrijednosti zaglavlja. Prevelika/nevažeća zaglavlja izostavljaju se u cijelosti, a ne skraćuju. Odabir je odluka operatora o privatnosti: nazivi koji izgledaju bezopasno i dalje mogu sadržavati lične podatke, a ova ograničenja i detektori nisu opšti alat za uklanjanje PII-ja.
 
 ### Ograničenja isporuke
 
-Zahtjevi su ograničeni na 500 raspona i 4 MiB UTF-8 JSON-a, uključujući omotnicu.
-Veličina svakog dozvoljenog raspona provjerava se prije prvog zahtjeva grupe kursora. Pojedinačni
-raspon veći od ograničenja sprečava slanje bilo kojeg dijela te grupe i uzrokuje grešku s uputom da se smanji
-`maxBodyBytes`; ne odbacuje se neprimjetno. Prethodna provjera zadržava samo reference na zapise i
-brojeve bajtova, odbacujući svaki privremeni raspon/JSON; rasponi se ponovo grade za dijelove ograničene veličine
-umjesto zadržavanja druge serijalizirane kopije grupe. HTTP 408/429/5xx, mrežni kvarovi i isteci vremena imaju najviše
-tri pokušaja, s eksponencijalnim odgodama od 250/500 ms. `Retry-After` u sekundama ili HTTP datumima
-može produžiti odgodu do 5 sekundi. Ostali statusi odmah uzrokuju neuspjeh. Djelimično odbijanje uz OTLP 2xx također izaziva grešku umjesto
-potvrđivanja izgubljenog raspona; prihvataju se prazne potvrde ili potvrde u važećem JSON formatu, uz
+Zahtjevi su ograničeni na 500 spanova i 4 MiB UTF-8 JSON-a, uključujući omotač.
+Veličina svakog dozvoljenog spana provjerava se prije prvog zahtjeva serije kursora. Pojedinačni
+span veći od ograničenja ne šalje nijedan dio te serije i ne uspijeva uz uputstvo da se smanji
+`maxBodyBytes`; ne odbacuje se nečujno. Predprovjera zadržava samo reference zapisa i broj bajtova,
+odbacujući svaki privremeni span/JSON; spanovi se ponovo izgrađuju za ograničene dijelove umjesto
+da se zadržava druga serijalizovana kopija serije. HTTP 408/429/5xx, mrežne greške i prekoračenja vremena dobijaju najviše
+tri pokušaja, uz eksponencijalno čekanje od 250/500 ms. `Retry-After` u sekundama ili HTTP datumi
+mogu produžiti čekanje do 5 sekundi. Ostali statusi odmah uzrokuju neuspjeh. Djelimično odbijanje OTLP-a
+sa statusom 2xx takođe uzrokuje grešku umjesto potvrđivanja izgubljenog spana; prazne ili važeće JSON potvrde prihvataju se, uz
 ograničenje čitanja odgovora od 64 KiB.
 
-Greške sadrže samo činjenice koje pripadaju izvozniku: HTTP status, kategoriju ponovnog pokušaja, broj pokušaja i broj poslanih
-raspona ili fiksne poruke o neuspjehu potvrde/mreže. Tijela odgovora kolektora,
-brojevi djelimičnih uspjeha i zaglavlja odgovora nikada se ne kopiraju u greške, dnevnike ili
-kontrolnu ploču. Neuspješna ili djelimično prihvaćena grupa ne potvrđuje se: odredište prikazuje
-status neuspjeha s tim statusom, kursor ostaje na posljednjoj potvrđenoj grupi, a sljedeće pokretanje
+Greške sadrže samo činjenice kojima upravlja izvoznik: HTTP status, klasu ponovnog pokušaja, broj pokušaja i broj poslatih spanova ili fiksni tekst o neuspjehu potvrde/mreže. Tijela odgovora kolektora,
+brojevi djelimično uspješnih obrada i zaglavlja odgovora nikada se ne kopiraju u greške, dnevnike ili kontrolnu tablu. Neuspješna ili djelimično prihvaćena serija se ne potvrđuje: odredište prikazuje
+Failing sa tim statusom, kursor ostaje na posljednjoj potvrđenoj seriji, a sljedeće pokretanje
 ponovo šalje iste redove. Trajni statusi nastavljaju uzrokovati neuspjeh dok se kolektor ili konfiguracija
-ne isprave. Za detalje odgovora koristite vlastite dnevnike kolektora. Sažeci grešaka u dnevniku poziva zadržavaju
+ne poprave. Za detalje odgovora koristite vlastite dnevnike kolektora. Sažeci grešaka u dnevniku poziva zadržavaju
 svoju zasebnu redakciju.
-`prepare()` ne priprema nikakve resurse; Test šalje tačno `{"resourceSpans":[]}` i prijavljuje
-HTTP status bez upisivanja raspona u dnevnik poziva.
+`prepare()` ne obezbjeđuje ništa; Test objavljuje tačno `{"resourceSpans":[]}` i prijavljuje
+HTTP status bez upisivanja spanova dnevnika poziva.
 
-Identifikatori tragova i raspona su prvih 32/16 heksadecimalnih cifara SHA-256 vrijednosti izračunate nad
-`"omniroute.trace\\0" + callLogId` i `"omniroute.span\\0" + callLogId`. Ponovna slanja nose
-identične identifikatore. Ovo nije garancija deduplikacije: neki pozadinski sistemi, uključujući Langfuse
-v4 prijem podataka, ne uklanjaju duplikate raspona s istim identifikatorom. Pad sistema ili djelimični neuspjeh dijela može
-ponovo poslati najviše jednu nepotvrđenu grupu kursora; cijela ta grupa može biti duplicirana,
-a ne samo njen posljednji HTTP dio. Odaberite veličinu grupe kursora imajući ovaj kompromis na umu.
+ID-ovi tragova i ID-ovi spanova su prvih 32/16 heksadecimalnih cifara SHA-256 vrijednosti nad
+`"omniroute.trace\\0" + callLogId` i `"omniroute.span\\0" + callLogId`. Ponovna slanja imaju
+identične ID-ove. Ovo nije garancija uklanjanja duplikata: neki sistemi za pozadinsku obradu, uključujući Langfuse
+v4 ingestion, ne uklanjaju duplikate spanova sa istim ID-om. Pad sistema ili neuspjeh djelimičnog dijela može
+ponovo poslati najviše jednu nepotvrđenu seriju kursora; cijela ta serija može biti duplirana,
+a ne samo njen posljednji HTTP dio. Veličinu serije kursora odaberite imajući u vidu ovaj kompromis.
 
-### Primjer za Langfuse
+### Langfuse primjer
 
-Konfigurirajte ova polja za samostalno hostovanu Langfuse instancu:
+Konfigurišite ova polja za samostalno hostovanu instancu Langfusea:
 
 ```json
 {
@@ -422,44 +357,43 @@ Konfigurirajte ova polja za samostalno hostovanu Langfuse instancu:
 }
 ```
 
-Lokalno izradite vrijednost Authorization kao Base64 kodiranje doslovnog stringa `public-key:secret-key`
-(naprimjer pomoću `Buffer.from(publicKey + ":" + secretKey).toString("base64")`).
-Ne lijepite stvarne vjerodajnice u dnevnike, snimke ekrana ili prijave problema. Mapiranje automatski
+Lokalno izgradite vrijednost Authorization kao Base64 literalnog stringa `public-key:secret-key`
+(na primjer pomoću `Buffer.from(publicKey + ":" + secretKey).toString("base64")`).
+Ne unosite stvarne pristupne podatke u dnevnike, snimke ekrana ili prijave problema. Mapiranje automatski
 postavlja `x-langfuse-ingestion-version: 4`; Authorization se i dalje navodi u `headers`.
-I zaglavlja i generirana sol za identitet koriste postojeći mehanizam šifriranih tajnih polja
-i API zamjenske vrijednosti; potreban je `STORAGE_ENCRYPTION_KEY`.
+I zaglavlja i generisana sol identiteta koriste postojeći mehanizam šifrovanih tajnih polja i API rezervirana mjesta; potreban je `STORAGE_ENCRYPTION_KEY`.
 
-Mapiranje dodaje tip/model generisanja, JSON detalje o korištenju (ulaz/izlaz/ukupno i dostupne
-ključeve predmemorije), JSON snimke ulaza/izlaza, nivo ERROR/DEFAULT, pročišćenu statusnu poruku,
-naziv traga, ID sesije, opcionalno okruženje i
-`langfuse.observation.metadata.<key>` koji se može filtrirati za pružaoca usluge, traženi model, putanju, kombinaciju, izvor
-predmemorije i status. `langfuse.observation.completion_start_time` je u formatu ISO 8601 i izračunava se kao
-početak + TTFT samo kada je TTFT poznat i unutar trajanja. Atributi troškova se ne šalju.
+Mapiranje dodaje tip/model generisanja, detalje o korištenju JSON-a (ulaz/izlaz/ukupno i dostupni
+ključevi keša), snimke JSON ulaza/izlaza, nivo ERROR/DEFAULT, sanitiziranu poruku statusa,
+naziv traga, ID sesije, opcionalno okruženje i filtrabilne
+`langfuse.observation.metadata.<key>` vrijednosti za pružaoca, traženi model, putanju, kombinaciju, izvor
+keša i status. `langfuse.observation.completion_start_time` je u formatu ISO 8601 i postavlja se na
+vrijeme početka + TTFT samo kada je TTFT poznat i unutar trajanja. Atributi troška se ne šalju.
 
-Režimi identiteta primjenjuju se na `langfuse.user.id`:
+Načini identiteta primjenjuju se na `langfuse.user.id`:
 
-- `pseudonymous` (zadano): HMAC-SHA256 internog ID-a API ključa s nasumičnom
-  32-bajtnom soli za svako odredište. Sol se generiše pri kreiranju ako nije prisutna, šifrira
-  kao `identitySalt`, nikada se ne vraća i zadržava se tokom izmjena. Neobrađeni ID-ovi ključeva nikada
-  se ne stavljaju u atribute raspona. Ponovno kreiranje/rotacija soli odredišta mijenja identitete.
-- `keyName`: konfigurisani naziv API ključa, koji namjerno otkriva tu oznaku operatera.
-- `none`: nema ID-a korisnika. Oznake sesije i dalje se izvoze kada su prisutne; ovi režimi ne
-  anonimiziraju proizvoljan sadržaj upita niti oznake sesije/korelacije koje je unio operater.
+- `pseudonymous` (zadano): HMAC-SHA256 internog ID-a API ključa sa nasumičnim solima od 32 bajta
+  za svako odredište. Sól se generiše pri kreiranju ako ne postoji, šifrira kao
+  `identitySalt`, nikada se ne vraća i zadržava se tokom izmjena. Sirovi ID-ovi ključeva nikada se ne
+  stavljaju u atribute raspona. Ponovno kreiranje ili rotiranje soli odredišta mijenja identitete.
+- `keyName`: konfigurisani naziv API ključa, čime se namjerno otkriva ta oznaka operatora.
+- `none`: bez korisničkog ID-a. Oznake sesije se i dalje izvoze kada postoje; ovi načini ne
+  anonimiziraju proizvoljni sadržaj upita niti oznake sesije/korespondencije koje je naveo operator.
 
-### Pokretanje bez naknadnog učitavanja historije
+### Pokretanje bez naknadnog popunjavanja
 
-Samo pri kreiranju omogućite **Počni od trenutne pozicije (preskoči postojeće zapise)** ili proslijedite
-`startFromCurrentPosition: true` na najvišem nivou tijela zahtjeva API-ja za kreiranje. Time se inicijalizira
-`cursor_row_id` na trenutni najveći zadržani rowid dnevnika poziva pomoću postojećih pomoćnih funkcija
-za kursor, bez migracije. Zadana vrijednost je false (kursor 0 i naknadno učitavanje zadržane historije).
-Ovo nije postavka za resetovanje kursora prilikom ažuriranja.
+Samo pri kreiranju omogućite **Pokreni s trenutne pozicije (preskoči postojeće zapisnike)** ili proslijedite
+`startFromCurrentPosition: true` na najvišem nivou korisnog sadržaja zahtjeva API-ja za kreiranje. Time se
+`cursor_row_id` inicijalizuje na trenutni maksimalni zadržani rowid dnevnika poziva koristeći postojeće
+pomoćnike kursora, bez migracije. Zadana vrijednost je false (kursor 0 i naknadno popunjavanje
+zadržane historije). Ovo nije postavka za resetovanje kursora prilikom ažuriranja.
 
-Zajednički dodatak `ttftMs` također dodaje kolonu `ttft_ms` koja dopušta null vrijednosti u BigQuery mapper
-i shemu nove tabele: test sheme zahtijeva da svako polje kanonskog zapisa ima
-kolonu. Postojeće tabele nastavljaju izvoz bez promjena: `prepare()` čita shemu tabele i
-izostavlja samo `ttft_ms` kada ta kolona nedostaje. Dodajte kolonu tipa INT64 koja dopušta null vrijednosti da biste dobili TTFT
-pri sljedećem pokretanju ili koristite novu tabelu. Nisu potrebni PATCH, automatska izmjena sheme niti dodatne
-dozvole; sva ostala polja reda zadržavaju strogu provjeru sheme.
+Zajedničko dodavanje `ttftMs` takođe dodaje nullable kolonu `ttft_ms` u BigQuery mapiranje
+i shemu nove tabele: test sheme zahtijeva da svako kanonsko polje zapisa ima kolonu. Postojeće tabele nastavljaju
+izvoziti nepromijenjene podatke: `prepare()` čita shemu tabele i izostavlja samo `ttft_ms` kada ta kolona ne postoji. Dodajte nullable kolonu INT64 da biste dobili TTFT
+pri sljedećem pokretanju ili koristite novu tabelu. Opcionalna kolona TTFT ne pokreće ažuriranje sheme. Kolone s dokazima o korištenju
+slijede uslovni tok kompatibilnosti uz eksplicitno uključivanje u nastavku; ostala polja redova zadržavaju strogu
+provjeru sheme.
 
 ---
 
@@ -486,13 +420,25 @@ Dva pravila za novo odredište:
 
 ## 7. Korištenje
 
-- **Kontrolna ploča**: Integracije → Izvoz zapisnika. Dodajte odredište, pokrenite **Test** da provjerite pristupne podatke
+- **Kontrolna ploča**: Integracije → Izvoz dnevnika. Dodajte odredište, pokrenite **Testiraj** da provjerite vjerodajnice
   bez upisivanja redova, a zatim ga omogućite.
-- **Zaostali redovi**: svaka kartica odredišta prikazuje redove na čekanju i kursor; `GET
-/api/log-export/status` vraća iste podatke uz posljednjih 20 izvršavanja zadatka.
-- **Neuspjeh jednog odredišta ne uzrokuje neuspjeh ostalih** — sažetak izvršavanja bilježi status za svako odredište
-  u `last_status` / `last_error`, a historija izvršavanja zadatka čuva zbirni status.
-- **Brisanjem odredišta briše se i njegov kursor.** Ponovno dodavanje počinje od najstarijeg sačuvanog
-  zapisnika poziva, čime se ponovo šalju redovi koje odredište možda već ima. U BigQueryju vrijednost
-  `insertId` za svaki red sprečava duplikate samo unutar BigQueryjevog vlastitog vremenskog okvira za deduplikaciju, pa je bolje onemogućiti
-  odredište nego ga izbrisati.
+- **Zaostatak**: kartica svakog odredišta prikazuje redove na čekanju i kursor; `GET
+/api/log-export/status` vraća iste vrijednosti, uz posljednjih 20 pokretanja poslova.
+- **Odredište koje ne uspije ne obara ostala odredišta** — sažetak pokretanja bilježi status po odredištu
+  u `last_status` / `last_error`, a historija pokretanja poslova čuva zbirni rezultat.
+- **Brisanjem odredišta briše se njegov kursor.** Ponovno dodavanje počinje od najstarijeg zadržanog
+  dnevničkog poziva, što ponovo šalje redove koje odredište možda već sadrži. U BigQueryju `insertId` po redu
+  sprečava duplikate samo unutar BigQueryjevog vlastitog vremenskog prozora za uklanjanje duplikata, zato je bolje
+  onemogućiti odredište nego ga brisati.
+
+### Kompatibilnost sheme dokaza o korištenju
+
+Nove BigQuery tabele uključuju nullable `usage_evidence` (STRING koji sadrži JSON) i
+`usage_estimated` (BOOL). Kada je `autoCreate` omogućen, postojeća tabela može primiti
+samo ove nedostajuće nullable kolone. Izvoznik čuva punu postojeću shemu, uključujući metapodatke polja,
+i šalje uslovni PATCH koristeći vraćeni etag. Istovremena promjena sheme neuspješno završava izvoz umjesto da je prepiše;
+sljedeće pokretanje ponovo čita tabelu.
+
+Kada je `autoCreate` onemogućen, sami dodajte ove kolone prije izvoza zapisa
+s dokazima o korištenju. Nedostajući metapodaci sheme/etaga ili neuspješno ažuriranje takođe sprečavaju umetanja koja sadrže dokaze. Kursor izvoza
+ne napreduje pri tom neuspjehu i dokazi se nikad ne odbacuju nečujno. Lokalno zadržavanje dnevnika i dalje se primjenjuje dok je izvoz blokiran, zato riješite neuspjeh prije nego što zadržani izvorni redovi isteknu.

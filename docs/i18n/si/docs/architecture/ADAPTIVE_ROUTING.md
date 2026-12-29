@@ -231,15 +231,13 @@ OTel sink මඟින් GenAI/OmniRoute span attributes ලෙස නිර්
   `OTEL_EXPORTER_OTLP_ENDPOINT`) සකසා තිබිය යුතුය; එසේ නොමැති නම් sink එක
   ලියාපදිංචි නොවන අතර කිසිදු OTel කේතයක් ක්රියාත්මක නොවේ.
 
-## 5. පැහැදිලි කළ හැකි බව
+## 5. පැහැදිලි කිරීමේ හැකියාව
 
-- `GET /v1/explain/routing` මඟින් මෑතකාලීන `RoutingEvent`s (සත්ය
-  තීරණ, නවතම ඒවා පළමුව) සහ එක් එක් provider/model සඳහා වන quality snapshot එක ලබා දෙයි.
-- සත්යාපනය `/v1/combos` ආකාරයටම ක්රියා කරයි (Bearer API key එකක් හෝ dashboard session එකක්;
-  `REQUIRE_API_KEY=false` සහිත single-user local deployments සඳහා නිර්නාමික ප්රවේශය).
-- Combo මට්ටමේ, එක් එක් invocation සඳහා වන traces, දැනට පවතින
-  `decisionTrace.ts` (`X-OmniRoute-Combo-Trace` header එක) හරහා දිගටම ලබාගත හැක.
-- ආරක්ෂාව: events තුළ routing metadata පමණක් අඩංගු වන අතර, prompts/bodies/credentials කිසිවිටෙකත් අඩංගු නොවේ.
+- `GET /v1/explain/routing` මෑත කාලීන `RoutingEvent` s (සැබෑ තීරණ, අලුත්ම පළමු) සහ per-provider/model ගුණාත්මක සැණරුව ආපසු ලබා දෙයි.
+- Auth mirrors `/v1/combos` (Bearer API යතුර හෝ උපකරණ පුවරු සැසිය; `REQUIRE_API_KEY=false` සමඟ තනි-පරිශීලක දේශීය යෙදවීම් මත නිර්නාමික).
+- සිදුවීමක් එහි ඉල්ලීමේ API යතුරට අයත් වේ. සාමාන්‍ය යතුරකින් කියවෙන්නේ එහි සිදුවීම් පමණි. `manage` -scope යතුරක් සහ යතුරක් නොමැති උපකරණ පුවරු සැසියක් සියලු සිදුවීම් කියවයි. නොදන්නා හෝ අවලංගු කරන ලද යතුරකට 401 ලැබේ. `REQUIRE_API_KEY=false` සමඟින්, නිර්නාමික කියවීමකට සියලු සිදුවීම් ලැබේ, එබැවින් මෙම විෂය පථය සිදුවීම් ආරක්ෂා කරන්නේ API යතුරු අවශ්‍ය වූ විට පමණි.
+- දැනට පවතින `decisionTrace.ts` (ශීර්ෂකය `X-OmniRoute-Combo-Trace`) හරහා ඒකාබද්ධ මට්ටමේ එක් ආමන්ත්‍රණයක් හෝඩුවාවක් පවතී.
+- ආරක්‍ෂාව: සිද්ධීන් රැගෙන යන්නේ මාර්ගගත පාරදත්ත පමණි, කිසිවිටක prompts/bodies/credentials. නොවේ
 
 ## 6. ඇගයීම් තල ඒකාබද්ධ කිරීම (Future AGI සූදානම)
 
@@ -296,13 +294,15 @@ evaluator එක නොමැතිවද gateway එක සම්පූර්�
     - Rust `RoutingEvent` struct එකක් — data plane එක TypeScript වේ; TS type එක
       අනුවර්තනය කළ සමානකමයි.
 
-## 8. වින්යාස යොමුව
+## 8. වින්‍යාස යොමුව
 
-| විචල්යය                       | පෙරනිමිය    | බලපෑම                                                                               |
-| ----------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | සකසා නැත    | සකසා ඇති විට, OTLP/HTTP traces exporter සක්රීය කරයි (උදා. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | සකසා නැත    | OTLP endpoint සඳහා විකල්ප alias එකකි.                                               |
-| `OTEL_SERVICE_NAME`           | `omniroute` | `service.name` resource attribute එකයි.                                             |
+| විචල්ය                              | පෙරනිමිය    | බලපෑම                                                                                                                                                |
+| ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | සකස් නොකළ   | සැකසූ විට, OTLP/HTTP ලුහුබැඳීම් අපනයනකරු (උදා `http://collector:4318`) සක්‍රීය කරයි. යළි-යොමුවීම් අනුගමනය නොකෙරේ.                                    |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | සකස් නොකළ   | OTLP අන්ත ලක්ෂ්‍යය සඳහා Fallback අන්වර්ථය.                                                                                                           |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | සකස් නොකළ   | සියයට-කේතන ලද අගයන් සහිත `name=value` යුගල ලෙස, හෝඩුවාවන් අපනයනකරු සඳහා ශීර්ෂ.                                                                       |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | සකස් නොකළ   | ලුහුබැඳීම් ශීර්ෂයන් සඳහා ආපසු. `OMNIROUTE_OTEL_ENDPOINT` සකසා ඇති විට, `OTEL_EXPORTER_OTLP_ENDPOINT` එකම එකතු කරන්නා නම් කරන්නේ නම් පමණක් යවනු ලැබේ. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` සම්පත් ගුණාංගය.                                                                                                                       |
 
 ## 9. පරීක්ෂණ
 

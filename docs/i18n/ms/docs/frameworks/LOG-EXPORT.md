@@ -13,131 +13,66 @@ saluran pemprosesan ini menggunakan daftar, jadi destinasi tambahan boleh ditamb
 
 ---
 
-## 1. Cara ia berfungsi
+## 1. Bagaimana ia berfungsi
 
 ```
-pelayan (nyahsulit + sahkan konfigurasi, selaraskan kursor)
-  → mulakan IPC → proses OS exportChild terasing
-    → storage.sqlite baca sahaja → pertanyaan/pemetaan log panggilan dikongsi
-      → penghidratan artifak tak segerak → prepare()/send() destinasi
-        → IPC kelompok → pelayan menyimpan kursor secara kekal → IPC pengakuan
-          → kelompok seterusnya; IPC selesai → pelayan merekodkan kejayaan
+server (decrypt + validate config, reconcile cursor)
+  → start IPC → isolated exportChild OS process
+    → read-only storage.sqlite → shared call-log query/mapping
+      → async artifact hydration → destination prepare()/send()
+        → batch IPC → server persists cursor → ack IPC
+          → next batch; done IPC → server records success
 ```
 
-- **Jadual** — satu tugas cron `JobRegistry`, `log_export`, dengan nilai lalai `0 * * * *` (setiap jam,
-  UTC). Didaftarkan dalam `src/lib/initCloudSync.ts`; boleh ditindih dengan `OMNIROUTE_LOG_EXPORT_CRON`.
-  Setiap cetusan memproses semua rekod bagi setiap destinasi yang **didayakan**, secara berurutan.
-- **Kursor** — `call_logs.rowid` tersirat SQLite, disimpan secara kekal bagi setiap destinasi dalam
-  `log_export_destinations.cursor_row_id`. `timestamp` sengaja tidak digunakan sebagai kursor: pemanggil
-  boleh membekalkan nilai mereka sendiri, jadi permintaan yang perlahan mungkin ditulis selepas permintaan lebih pantas yang bermula
-  kemudian, dan kursor cap masa akan melangkaunya.
-- **Pengelompokan** — `batch_size` baris bagi setiap permintaan (lalai 500), `max_rows_per_run` baris bagi setiap pelaksanaan
-  (lalai 10000) supaya tunggakan besar diproses sepanjang beberapa cetusan dan bukannya menyekat satu cetusan.
-- **Penghantaran** — kursor bergerak ke hadapan hanya selepas `send()` selesai. Kelompok yang gagal membiarkan
-  kursor pada kedudukan asalnya, supaya baris yang sama dicuba semula pada pelaksanaan seterusnya. Jaminannya ialah
-  sekurang-kurangnya sekali berserta penyahduplikasian di pihak destinasi, bukannya tepat sekali yang sebenar: BigQuery menggunakan
-  id log panggilan sebagai kunci setiap baris, yang dipatuhinya atas dasar usaha terbaik dalam tetingkap penyahduplikasiannya sendiri.
-- **Perlindungan pertindihan** — cetusan cron dan `POST .../run` boleh berlaku serentak. Destinasi
-  yang sedang diproses akan dilangkau dan bukannya diproses dua kali (`skipped: true` dalam hasil pelaksanaan),
-  supaya pelaksanaan serentak tidak boleh menghantar semula kelompok atau mengundurkan kursor.
-- **Pemulihan selepas pengosongan** — jika `cursor_row_id` menjadi lebih tinggi daripada `MAX(rowid)` (seluruh jadual telah
-  dikosongkan dan rowid dimulakan semula), pelaksana mengundurkannya ke 0 dan bukannya terus gagal mengesan rekod baharu.
+- **Jadual** — one `JobRegistry` cron job, `log_export`, lalai kepada `0 * * * *` (setiap jam, UTC). Berdaftar dalam `src/lib/initCloudSync.ts`; boleh diganti dengan `OMNIROUTE_LOG_EXPORT_CRON`. Setiap kutu mengalirkan setiap** didayakan** destinasi, secara berurutan.
+- **Cursor** `call_logs.rowid` tersirat — SQLite, berterusan setiap destinasi dalam `log_export_destinations.cursor_row_id`. `timestamp` sengaja bukan kursor: pemanggil boleh membekalkan nilai mereka sendiri, jadi permintaan perlahan boleh ditulis selepas permintaan yang lebih pantas bermula kemudian, dan kursor cap masa akan melangkaunya.
+- **Batching** — `batch_size` baris setiap permintaan (lalai 500), `max_rows_per_run` baris setiap larian (lalai 10000) jadi tunggakan besar mengalir melalui beberapa kutu dan bukannya menyekat satu.
+- **Penghantaran** — kursor maju hanya selepas `send()` selesai. Kumpulan yang gagal meninggalkan kursor di tempatnya, jadi baris yang sama dicuba semula pada larian seterusnya. Jaminan ialah sekurang-kurangnya sekali ditambah penduaan sisi destinasi, tidak benar sekali: BigQuery mengunci setiap baris dengan id log panggilan, yang dihormatinya atas dasar usaha terbaik dalam tetingkap penyahdukannya sendiri.
+- **Bertindih pengawal** — cron tick dan `POST .../run` boleh menembak bersama. Destinasi yang sudah kehabisan dilangkau dan bukannya disalirkan dua kali (`skipped: true` dalam hasil larian), jadi larian serentak tidak boleh menghantar semula kumpulan atau menulis kursor ke belakang.
+- **Bersihkan pemulihan** — jika `cursor_row_id` berakhir di atas `MAX(rowid)` (seluruh jadual telah dibersihkan dan rowids dimulakan semula), pelari memundurkan ke 0 daripada menjadi buta kekal.
 
-### Pelaksana terasing dan had
+### Pelari terpencil dan had
 
-Setiap pelaksanaan destinasi pada Node memulakan proses anak OS berasingan yang berjangka pendek (`child_process`
-dengan IPC, bukan `worker_threads`). Pembacaan badan, penghuraian/pensirian JSON muatan,
-`prepare()` destinasi dan I/O rangkaian destinasi semuanya dijalankan di situ, bukan pada gelung peristiwa pelayan.
-Hanya konfigurasi dan mesej kemajuan kecil merentas IPC; rekod yang dieksport tidak pernah dikembalikan kepada
-pelayan. Tugas cron dan laluan Jalankan sekarang mengekalkan hasil awam dan perlindungan pertindihan yang sama.
+Setiap destinasi yang dijalankan pada Node memulakan proses anak OS yang berasingan dan jangka pendek (`child_process` dengan IPC, bukan `worker_threads`). Bacaan badan, muatan JSON parsing/serialization, `prepare()` destinasi dan I/O rangkaian destinasi semuanya dijalankan di sana, bukan pada gelung acara pelayan. Hanya konfigurasi dan mesej kemajuan kecil silang IPC; rekod yang dieksport tidak pernah kembali ke pelayan. Tugas cron dan Jalankan sekarang laluan mengekalkan keputusan awam yang sama dan pengawal bertindih.
 
-Proses anak membuka `DATA_DIR/storage.sqlite` yang telah ditentukan oleh pelayan dalam mod baca sahaja menggunakan `node:sqlite`,
-dengan `busy_timeout=5000` dan `query_only=ON`. Ia tidak mengimport sebarang singleton DB dan tidak melakukan
-migrasi, sandaran atau kemas kini SQLite. Pengurusan rekod artifak yang hilang/rosak (termasuk
-UPDATE artifak rosak) kekal hanya dalam laluan butiran papan pemuka. Kedua-dua laluan berkongsi
-pelerai butiran tulen; eksport menggunakan pembacaan sistem fail tak segerak dan tertib peleraian artifak → sebaris
-legasi → cakera legasi → tiada yang sama. Sesuatu pelaksanaan mengambil petikan rowid sisipan maksimum
-apabila proses anak membuka pembacanya; sisipan kemudian menunggu pelaksanaan seterusnya. Ini ialah sempadan
-sisipan, bukan transaksi SQLite berjangka panjang: penulis WAL dan titik semak kekal bebas semasa
-menunggu rangkaian. Kemas kini/pemadaman baris sedia ada tidak dibekukan oleh sempadan ini.
+Kanak-kanak itu membuka `DATA_DIR/storage.sqlite` yang diselesaikan pelayan baca-sahaja menggunakan `node:sqlite`, dengan `busy_timeout=5000` dan `query_only=ON`. Ia tidak mengimport DB singleton dan tidak melakukan migrasi, sandaran atau kemas kini SQLite. simpan kira artifak Missing/corrupt (termasuk UPDATE artifak rasuah ) kekal dalam laluan butiran papan pemuka sahaja. Kedua-dua laluan berkongsi penyelesai butiran tulen; eksport menggunakan bacaan sistem fail tak segerak dan artifak → warisan sebaris → cakera warisan → tiada susunan resolusi yang sama. Larian merakam tangkapan rowid sisipan maksimum apabila kanak-kanak membuka pembacanya; sisipan kemudian tunggu larian seterusnya. Ini ialah sempadan sisipan, bukan transaksi SQLite yang bertahan lama: penulis WAL dan pusat pemeriksaan kekal percuma semasa menunggu rangkaian. Updates/deletions baris sedia ada tidak dibekukan oleh sempadan ini.
 
-Selepas setiap kelompok diterima, proses anak menunggu pengakuan. Pelayan terlebih dahulu menyimpan
-kursor secara kekal dengan `advanceLogExportCursor`, kemudian menghantar `ack`; tiada kelompok seterusnya bermula sebelum itu.
-Kegagalan penghantaran, ranap atau tamat masa merekodkan kegagalan tanpa memajukan kursor bagi kelompok tersebut. Kelompok yang
-telah diakui sebelum ini kekal dikomit; paling banyak hanya satu kelompok yang belum diakui boleh dihantar semula.
-Kejayaan direkodkan hanya selepas `done` dan proses anak keluar dengan sempurna. Kegagalan menamatkan proses anak
-dengan SIGTERM, kemudian beralih kepada SIGKILL selepas 500 ms, dan pelaksana menunggu proses ditutup.
+Selepas setiap kumpulan yang diterima, kanak-kanak itu menunggu pengakuan. Pelayan mula-mula meneruskan kursor dengan `advanceLogExportCursor`, kemudian menghantar `ack`; tiada kumpulan seterusnya bermula sebelum itu. Kegagalan penghantaran, ranap atau tamat masa merekodkan kegagalan tanpa memajukan kumpulan itu. Kumpulan yang diakui sebelum ini kekal komited; paling banyak satu kumpulan yang tidak diketahui boleh dihantar semula. Kejayaan direkodkan hanya selepas `done` dan anak yang bersih keluar. Kegagalan menamatkan kanak-kanak dengan SIGTERM, meningkat kepada SIGKILL selepas 500 ms, dan pelari menunggu untuk penutupan proses.
 
-| Pemboleh ubah persekitaran                    | Lalai  | Tujuan                                 |
+| Pembolehubah persekitaran                     | Lalai  | Tujuan                                 |
 | --------------------------------------------- | ------ | -------------------------------------- |
-| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000 | Had masa sebenar bagi setiap destinasi |
-| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024   | Had old-space V8 proses anak dalam MB  |
+| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000 | Had jam dinding setiap destinasi       |
+| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024   | Had ruang lama V8 kanak-kanak dalam MB |
 
-Nilai yang tidak sah/bukan positif/bukan integer menggunakan nilai lalai. Tetapan timbunan bukan had
-jumlah RSS; kelompok yang sangat besar masih boleh menghabiskan memori proses anak dan menyebabkan pelaksanaan gagal dengan selamat.
-Nilai lalai 1024 MB menyediakan ruang tambahan untuk kelompok lalai 500 baris artifak bersaiz 512 KiB dengan
-badan didayakan, termasuk pensirian JSON BigQuery yang dipecahkan kepada cebisan mengikut bait. Ini tidak menjadikan
-kelompok 10000 baris yang menyertakan badan selamat. Kehabisan timbunan V8 merekodkan kegagalan yang boleh diambil tindakan: kecilkan saiz
-kelompok atau naikkan `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; kursor kekal pada kelompok terakhir
-yang diakui. Badan sebaris/pada cakera terdahulu tidak diliputi oleh had artifak moden.
-Pengendali mesti memperuntukkan RSS secara berasingan, terutamanya dalam bekas dengan memori terhad.
+nilai Invalid/non-positive/non-integer menggunakan lalai. Tetapan timbunan bukan jumlah had RSS ; kumpulan yang sangat besar masih boleh meletihkan ingatan kanak-kanak dan gagal larian dengan selamat. Lalai 1024 MB meninggalkan ruang utama untuk kumpulan 500 baris lalai bagi 512 artifak KiB dengan badan didayakan, termasuk siri JSON terpotong bait BigQuery. Ia tidak menjadikan kumpulan badan 10000 baris selamat. Keletihan timbunan V8 merekodkan kegagalan yang boleh diambil tindakan: saiz kelompok lebih rendah atau naikkan `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; kursor kekal pada kumpulan terakhir yang diakui. Badan inline/disk bersejarah tidak dilindungi oleh penutup artifak moden. Operator mesti belanjawan RSS secara berasingan, terutamanya di dalam bekas terhad memori.
 
-Proses anak hanya mewarisi `DATA_DIR`, `NODE_ENV` yang telah ditentukan, `TZ` eksplisit (penentuan
-waktu tempatan bagi nama fail legasi), `ELECTRON_RUN_AS_NODE` apabila tersedia, dan input keluar berikut:
-`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (serta bentuk huruf kecilnya),
-`OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`.
-Dispatcher Undici global berkongsi penentuan proksi berasaskan persekitaran semata-mata dan peraturan
-pintasan hos tempatan pelayan, termasuk `NO_PROXY`; ia tidak mengimport `proxyFetch.ts` atau bendera DB/fiturnya.
-Bukti kelayakan proksi disunting keluar daripada output yang dimajukan dan ralat yang direkodkan. Bukti kelayakan destinasi
-dihantar hanya dalam satu mesej IPC permulaan, bukan melalui argv atau persekitaran; pemajuan output/ralat
-diberi awalan dan disanitasi. Hanya `ExperimentalWarning` dinyahdayakan dalam argumen exec proses anak untuk mengelakkan
-amaran SQLite Node berulang pada setiap pelaksanaan cron; jenis amaran lain kekal dipaparkan.
+Anak itu hanya mewarisi `DATA_DIR`, `NODE_ENV`, `TZ` eksplisit (nama fail lama peleraian masa tempatan) yang telah diselesaikan), `ELECTRON_RUN_AS_NODE` apabila ada dan input keluar berikut: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (dan bentuk huruf kecilnya), `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`. Penghantar Undici global berkongsi resolusi proksi persekitaran tulen pelayan dan peraturan pintasan hos tempatan, termasuk `NO_PROXY`; ia tidak mengimport `proxyFetch.ts` atau bendera DB/feature. Bukti kelayakan proksi disunting daripada output yang dimajukan dan ralat yang direkodkan. Bukti kelayakan destinasi bergerak hanya dalam satu permulaan mesej IPC, jangan sekali-kali argv atau persekitaran; pemajuan output/error diberi awalan dan dibersihkan. Hanya `ExperimentalWarning` dilumpuhkan dalam argumen exec anak untuk mengelak daripada mengulangi amaran SQLite Node setiap cron run; jenis amaran lain kekal kelihatan.
 
-Modul destinasi mestilah boleh diimport tanpa kebergantungan Next.js/khusus pelayan. Pelaksanaan
-BigQuery sedia ada sudah memenuhi kontrak tersebut. Cache token akses hanya bertahan sepanjang pelaksanaan
-proses anak, bukan merentas pelaksanaan. Node ialah persekitaran masa jalan yang disokong (`package.json` engines), tetapi bahagian
-pemasangan Bun dalam README dan `Dockerfile.bun` turut menawarkan laluan keserasian pengeluaran menggunakan
-`bun:sqlite` (`src/lib/db/core.ts` / penyesuai). Oleh itu, di bawah Bun, eksport mengekalkan laluan
-dalam proses yang terdahulu dan mengeluarkan amaran sekali sahaja: pengasingan heap/had masa proses anak tidak tersedia. Gunakan
-Node untuk pengasingan gelung peristiwa dan OOM; Bun tidak dianggap khusus untuk pembangunan sahaja di sini.
+Modul destinasi mesti boleh diimport tanpa kebergantungan Next.js/server-only. Pelaksanaan BigQuery sedia ada sudah memenuhi kontrak tersebut. Cache token akses hanya bertahan untuk larian kanak-kanak, bukan merentasi larian. Nod ialah masa jalan yang disokong ( enjin `package.json` ). Satu usaha terbaik, laluan keserasian Bun yang tidak disokong wujud (`bun:sqlite` dalam `src/lib/db/core.ts` / penyesuai dan `Dockerfile.bun`), jadi eksport tidak boleh melanggarnya. Di bawah Bun, eksport mengekalkan laluan dalam proses sebelumnya dan mengeluarkan amaran sekali: pengasingan heap/timeout kanak-kanak tidak tersedia. Gunakan Nod untuk pengasingan gelung peristiwa dan OOM.
 
-Apabila `includeBodies` didayakan, utamakan kekerapan pada skala minit seperti
-`OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` berbanding mengumpulkan tunggakan muatan setiap jam.
-Had kelompok dan baris masih mengehadkan setiap pelaksanaan. Kos permulaan proses ditanggung bagi setiap destinasi pada setiap pelaksanaan;
-ini menukarkan kos permulaan yang kecil dengan pengasingan gelung peristiwa pelayan, bukannya mengurangkan jumlah penggunaan CPU.
+Apabila `includeBodies` didayakan, lebih suka irama peringkat minit seperti `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` daripada mengumpul tunggakan muatan setiap jam. Had kelompok dan baris masih terikat setiap larian. Permulaan proses dibayar setiap destinasi setiap larian; ini memperdagangkan kos permulaan yang kecil untuk pengasingan gelung acara pelayan, bukan mengurangkan jumlah penggunaan CPU.
 
-### Muatan (prom dan pelengkapan)
+### Muatan (gesaan dan penyiapan)
 
-Secara lalai, eksport hanya membawa medan ringkasan yang ditunjukkan oleh **senarai** Log. Menghidupkan
-**Eksport prom dan respons** (`includeBodies`) turut menghantar perkara yang ditunjukkan oleh anak tetingkap
-**butiran** Log bagi setiap panggilan:
+Secara lalai eksport hanya membawa medan ringkasan iaitu Log** senarai** menunjukkan. Menghidupkan** Eksport gesaan dan respons** (`includeBodies`) juga menghantar apa yang Log** terperinci** anak tetingkap ditunjukkan untuk setiap panggilan:
 
-| Medan                            | Kandungannya                                                          |
-| -------------------------------- | --------------------------------------------------------------------- |
-| `request_body` / `response_body` | Muatan panggilan sebagaimana dipaparkan oleh papan pemuka             |
-| `pipeline_route_decision`        | Sasaran dan model yang dipilih oleh penghala                          |
-| `pipeline_client_request`        | Permintaan mentah tepat seperti yang dihantar oleh klien              |
-| `pipeline_openai_request`        | Selepas diterjemahkan ke dalam bentuk OpenAI dalaman                  |
-| `pipeline_provider_request`      | Seperti yang benar-benar dihantar ke huluan, dalam dialek penyedia    |
-| `pipeline_provider_response`     | Respons mentah daripada huluan                                        |
-| `pipeline_client_response`       | Perkara yang dikembalikan kepada pemanggil                            |
-| `pipeline_error`                 | Butiran ralat peringkat saluran pemprosesan bagi panggilan yang gagal |
-| `bodies_truncated`               | Benar apabila mana-mana medan di atas mencapai `maxBodyBytes`         |
+| Padang                           | Apa yang dipegangnya                                              |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `request_body` / `response_body` | Muatan panggilan akan dimuatkan semasa papan pemuka memaparkannya |
+| `pipeline_route_decision`        | Sasaran dan model manakah yang dipilih oleh penghala              |
+| `pipeline_client_request`        | Permintaan mentah tepat seperti yang dihantar oleh pelanggan      |
+| `pipeline_openai_request`        | Selepas terjemahan ke dalam bentuk OpenAI dalaman                 |
+| `pipeline_provider_request`      | Seperti yang sebenarnya dihantar ke hulu, dalam dialek penyedia   |
+| `pipeline_provider_response`     | Sambutan hulu yang mentah                                         |
+| `pipeline_client_response`       | Apa yang diserahkan semula kepada si pemanggil                    |
+| `pipeline_error`                 | Butiran ralat peringkat saluran paip untuk panggilan yang gagal   |
+| `bodies_truncated`               | Benar apabila mana-mana medan di atas terkena `maxBodyBytes`      |
 
-Ini ialah kandungan prom, jadi ia **dimatikan secara lalai** dan sengaja dijadikan pilihan bagi setiap destinasi.
-Perkara yang dihantar ialah perkara yang ditunjukkan oleh papan pemuka, kerana eksport dan `getCallLogById` berkongsi penentuan
-butiran: muatan telah pun
-disanitasi untuk menyingkirkan PII dan disunting untuk menyembunyikan rahsia apabila ditulis, dan panggilan yang dibuat dengan
-kunci API `noLog` tidak menyimpan sebarang muatan, maka tiada apa-apa untuk dieksport.
+Ini kandungan segera, jadi begitu** dimatikan secara lalai** dan sengaja menjadi pilihan setiap destinasi. Apa yang dihantar ialah apa yang ditunjukkan oleh papan pemuka, kerana eksport dan `getCallLogById` berkongsi resolusi terperinci: muatan sudah dibersihkan PII dan disingkirkan secara rahsia apabila ia ditulis, dan panggilan yang dibuat dengan kunci `noLog` API menyimpan tiada muatan langsung, jadi tiada apa-apa untuk dieksport.
 
-Muatan dibaca bagi setiap baris daripada artifak sistem fail, jadi penghidratan hanya dijalankan untuk destinasi
-yang memintanya. Artifak yang hilang atau rosak menyebabkan ringkasannya dieksport dengan muatan null, bukannya
-menggagalkan kelompok dan menyebabkan kursor tersangkut.
+Muatan dibaca setiap baris daripada artifak sistem fail, jadi penghidratan hanya berjalan untuk destinasi yang memintanya. Artifak yang hilang atau rosak mengeksport ringkasannya dengan muatan nol dan bukannya gagal dalam kumpulan dan menyebabkan kursor terkandas.
 
-`maxBodyBytes` (lalai 262144) mengehadkan setiap medan. Muatan yang lebih panjang **dipangkas dan bukannya
-digugurkan** — prom yang dipendekkan masih menjawab "apa yang ditanya" — dan baris itu ditandai dengan
-`bodies_truncated`. Delta yang distrim cebisan demi cebisan tidak dieksport; respons yang telah digabungkan
-sudah tersedia dalam `pipeline_provider_response` dan `pipeline_client_response`.
+`maxBodyBytes` (lalai 262144) mengehadkan setiap medan. Muatan yang lebih panjang adalah** dipenggal dan bukannya dijatuhkan** — gesaan terpotong masih menjawab "apa yang ditanya" — dan baris dibenderakan dengan `bodies_truncated`. delta bongkah demi ketul yang distrim tidak dieksport; respons yang terhimpun sudah pun dalam `pipeline_provider_response` dan `pipeline_client_response`.
 
 ---
 
@@ -199,140 +134,150 @@ deskriptor medan yang dikembalikan, jadi destinasi baharu tidak memerlukan perub
 
 Kunci konfigurasi (`type: "bigquery"`):
 
-| Kunci                | Nota                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `projectId`          | Projek GCP yang menempatkan set data                                                    |
-| `datasetId`          | `[A-Za-z0-9_]+`                                                                         |
-| `tableId`            | `[A-Za-z0-9_]+`                                                                         |
-| `location`           | Hanya digunakan apabila set data perlu dicipta (lalai `EU`)                             |
-| `serviceAccountJson` | Kunci akaun perkhidmatan. Rahsia: disulitkan semasa disimpan, tidak pernah dikembalikan |
-| `autoCreate`         | Cipta set data dan jadual pada eksport pertama (lalai `true`)                           |
+| Kunci                | Nota                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `projectId`          | Projek GCP yang mengandungi set data                                                                       |
+| `datasetId`          | `[A-Za-z0-9_]+`                                                                                            |
+| `tableId`            | `[A-Za-z0-9_]+`                                                                                            |
+| `location`           | Hanya digunakan apabila set data perlu dicipta (lalai `EU`)                                                |
+| `serviceAccountJson` | Kunci akaun perkhidmatan. Rahsia: disulitkan semasa rehat, tidak pernah dikembalikan                       |
+| `autoCreate`         | Cipta set data/jadual yang tiada; tambah lajur bukti penggunaan boleh-null secara bersyarat (lalai `true`) |
 
 Akaun perkhidmatan memerlukan `bigquery.tables.updateData` pada jadual sasaran, serta
 `bigquery.datasets.create` / `bigquery.tables.create` apabila `autoCreate` diaktifkan.
+Mengemas kini jadual sedia ada untuk menambah dua medan bukti penggunaan boleh-null juga memerlukan
+`bigquery.tables.update`. Kebenaran yang tiada menyebabkan eksport gagal tanpa memajukan kursor.
 
-Kelompok yang dikonfigurasikan ialah unit **kursor**, bukan unit HTTP: `send()` membahagikannya kepada panggilan insertAll
-yang mengandungi paling banyak 500 baris, jadi `batch_size` yang besar tidak akan melampaui had permintaan BigQuery sebanyak 10 MB.
-Status sementara (408/429/500/502/503/504) dicuba semula sehingga tiga kali dengan sela menunggu
-eksponen, menggunakan semula insertIds yang sama; kegagalan pengesahan dan skema mencetuskan pengecualian pada percubaan pertama dan bukannya
-membazirkan pelaksanaan.
+Satu kelompok yang dikonfigurasi ialah unit **kursor**, bukan unit HTTP: `send()` membahagikannya kepada panggilan
+insertAll yang mengandungi maksimum 500 baris, jadi `batch_size` yang besar tidak boleh menyebabkan had
+permintaan BigQuery 10 MB tercapai. Status sementara (408/429/500/502/503/504) akan dicuba semula sehingga tiga kali dengan
+penangguhan eksponen, menggunakan semula insertIds yang sama; kegagalan pengesahan dan skema akan mencetuskan
+ralat pada percubaan pertama dan bukannya menghabiskan proses tersebut.
 
-Jadual yang baru dicipta belum lagi kelihatan kepada titik akhir penstriman, yang membalas dengan
-404 selama beberapa saat. Ralat 404 itu dicuba semula, tetapi **hanya apabila pelaksanaan ini yang mencipta jadual tersebut** —
-jadual yang benar-benar tiada masih gagal dengan segera. Ambil perhatian bahawa mencipta semula jadual dengan nama yang
-baru sahaja dipadam menyebabkan BigQuery menolak sisipan penstriman selama beberapa minit; itu ialah
-sifat operasi padam-kemudian-cipta-semula, jadi utamakan nama jadual baharu berbanding memadam dan menambahnya semula.
+Jadual yang baru sahaja dicipta belum kelihatan kepada titik akhir penstriman, yang mengembalikan
+404 selama beberapa saat. 404 itu akan dicuba semula, tetapi **hanya apabila jadual dicipta oleh proses ini** —
+jadual yang benar-benar tiada masih gagal dengan segera. Perhatikan bahawa mencipta semula jadual menggunakan nama
+yang baru sahaja dipadam menyebabkan BigQuery menolak sisipan penstriman selama beberapa minit; ini ialah
+sifat operasi padam-kemudian-cipta-semula, jadi lebih baik gunakan nama jadual baharu daripada memadam dan
+menambahnya semula.
 
-**Kegagalan separa diterima sebagai HTTP 200 dengan `insertErrors[]` yang tidak kosong.** Ini dianggap sebagai
-kegagalan dan mencetuskan pengecualian, yang menghalang kursor daripada bergerak melepasi baris yang tidak pernah
-diterima oleh BigQuery; `tests/unit/log-export-bigquery.test.ts` menetapkan tingkah laku ini melalui ujian.
+**Kegagalan separa diterima sebagai HTTP 200 dengan `insertErrors[]` yang tidak kosong.** Itu dianggap sebagai
+kegagalan dan mencetuskan ralat, yang menghentikan kursor daripada bergerak melangkaui baris yang tidak pernah
+diterima BigQuery; `tests/unit/log-export-bigquery.test.ts` menetapkan tingkah laku ini.
 
-Pengangkutan menggunakan REST biasa — asersi RS256 yang ditandatangani sendiri ditukar dengan token akses di
+Pengangkutan menggunakan REST biasa — pernyataan RS256 yang ditandatangani sendiri ditukar kepada token akses di
 `https://oauth2.googleapis.com/token`, kemudian baris dihantar ke `tabledata.insertAll`. Tiada Google SDK
-disertakan. Token akses dicache dalam proses bagi setiap pasangan (akaun perkhidmatan, skop).
+dimasukkan. Token akses dicache dalam proses mengikut (akaun perkhidmatan, skop).
 
-Jadual yang dicipta mengandungi satu lajur bagi setiap medan tab Logs serta `exported_at`, dan disusun mengikut
-cara log panggilan sebenarnya dikueri:
+Jadual yang dicipta mengandungi satu lajur bagi setiap medan tab Logs berserta `exported_at`, dan direka
+untuk cara log panggilan sebenarnya dibuat pertanyaan:
 
-- **Dipartisikan mengikut hari berdasarkan `timestamp`**, supaya kueri yang dihadkan mengikut tarikh hanya mengimbas hari-hari tersebut.
-- **Dikelompokkan mengikut `api_key_name`, `provider`, `model`, `status`** (dalam urutan itu), supaya penapisan mengikut
-  siapa yang menjalankannya, ke mana ia dihantar, atau sama ada ia gagal dapat mengecualikan blok dalam setiap partisi. BigQuery
-  membenarkan paling banyak empat lajur pengelompokan dan urutannya penting: penapis pada `api_key_name` sahaja
-  mengecualikan blok, manakala penapis pada `status` sahaja tidak.
-- **Pengekalan partisi pilihan** melalui `partitionExpirationDays` (0 menyimpan semuanya), diterapkan
-  semasa jadual dicipta.
+- **Dibahagikan mengikut hari pada `timestamp`**, supaya pertanyaan yang dihadkan mengikut tarikh hanya mengimbas hari tersebut.
+- **Dikumpulkan mengikut `api_key_name`, `provider`, `model`, `status`** (mengikut susunan itu), supaya penapisan mengikut
+  pihak yang menjalankannya, destinasi penghantaran, atau sama ada ia gagal memangkas blok dalam setiap partition. BigQuery
+  membenarkan maksimum empat lajur pengelompokan dan susunannya penting: penapis pada `api_key_name` sahaja
+  memangkas blok, manakala penapis pada `status` sahaja tidak.
+- **Pengekalan partition pilihan** melalui `partitionExpirationDays` (0 mengekalkan semuanya), digunakan
+  apabila jadual dicipta.
 
-Kedua-dua tetapan diterapkan semasa penciptaan. Jadual sedia ada mengekalkan susun aturnya yang asal, jadi
+Kedua-dua tetapan digunakan semasa penciptaan. Jadual sedia ada mengekalkan susun atur yang telah dimilikinya, jadi
 halakan destinasi kepada id jadual baharu jika anda mahu menggunakannya.
 
-`tests/unit/log-export-bigquery.test.ts` mengesahkan bahawa pemeta dan skema jadual kekal
-selaras, supaya lajur log panggilan baharu tidak boleh digugurkan secara senyap semasa dieksport.
+`tests/unit/log-export-bigquery.test.ts` mengesahkan pemeta dan skema jadual kekal selaras, supaya lajur log panggilan baharu
+tidak boleh tercicir secara senyap semasa dieksport.
 
-Kelompok dibahagikan berdasarkan **kedua-dua** bilangan baris dan bait yang disirikan. Bilangan baris sahaja tidak mencukupi
-apabila muatan dieksport: 500 baris yang mengandungi prom boleh mencecah puluhan megabait, dan insertAll
-menolak permintaan yang melebihi 10 MB. Setiap pecahan ditutup apabila mencapai 500 baris atau 9 MB, yang mana dicapai dahulu.
+Kelompok dibahagikan berdasarkan **kedua-dua bilangan baris dan bait bersiri**. Bilangan baris sahaja tidak mencukupi
+apabila muatan dieksport: 500 baris yang mengandungi prom boleh berukuran puluhan megabait, dan insertAll
+menolak permintaan melebihi 10 MB. Kelompok ditutup pada 500 baris atau 9 MB, yang mana berlaku dahulu.
 
 ---
 
 ## 5. Destinasi jejak OTLP/HTTP
 
-Konfigurasi menggunakan `type: "otlp-http"`. Ini ialah eksport log panggilan tersimpan yang berjadual
-dan berasaskan kursor, bukannya sink peristiwa penghalaan langsung usaha terbaik dalam
+Konfigurasi menggunakan `type: "otlp-http"`. Ini ialah eksport berjadual yang disokong kursor bagi
+log panggilan yang disimpan, bukan sink peristiwa penghalaan langsung best-effort dalam
 `open-sse/services/routing/otel.ts`. Ia tidak membaca atau mengubah pemboleh ubah persekitaran,
-pemasa atau penimbal sink tersebut. Mengaktifkan kedua-duanya boleh menghasilkan dua jenis span yang bebas;
-gunakan skop instrumentasi `omniroute.log-export` untuk membezakan span log panggilan ini.
+pemasa atau penimbal sink tersebut. Mendayakan kedua-duanya boleh menghasilkan dua jenis span
+yang berasingan; gunakan skop instrumentasi `omniroute.log-export` untuk membezakan span log
+panggilan ini.
 
-| Kunci                    | Lalai / tujuan                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `endpoint`               | URL jejak HTTP(S) penuh diperlukan; tiada akhiran `/v1/traces` ditambahkan            |
-| `headers`                | Baris `Name: value` atau objek JSON rentetan pilihan; disulitkan                      |
-| `requestHeaderAllowlist` | Kosong (dimatikan); nama/awalan pengepala klien untuk direkodkan sebagai atribut span |
-| `serviceName`            | `omniroute`; sumber `service.name`                                                    |
-| `langfuseMapping`        | `false`; menambahkan atribut penjanaan/sesi/pengguna Langfuse                         |
-| `identity`               | `pseudonymous`, `keyName`, atau `none`                                                |
-| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                               |
-| `timeoutMs`              | `30000` bagi setiap percubaan HTTP                                                    |
-| `environment`            | Tidak ditetapkan; `langfuse.environment` pilihan                                      |
+| Kunci                    | Lalai / tujuan                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `endpoint`               | URL jejak HTTP(S) penuh yang diperlukan; akhiran `/v1/traces` tidak ditambahkan      |
+| `headers`                | Baris `Name: value` pilihan atau objek JSON rentetan; disulitkan                     |
+| `requestHeaderAllowlist` | Kosong (dimatikan); nama/awalan pengepala klien untuk ditangkap sebagai atribut span |
+| `serviceName`            | `omniroute`; sumber `service.name`                                                   |
+| `langfuseMapping`        | `false`; menambah atribut generasi/sesi/pengguna Langfuse                            |
+| `identity`               | `pseudonymous`, `keyName`, atau `none`                                               |
+| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                              |
+| `timeoutMs`              | `30000` bagi setiap percubaan HTTP                                                   |
+| `environment`            | Tidak ditetapkan; `langfuse.environment` pilihan                                     |
 
 Papan pemuka generik memaparkan medan ini. `paths` menerima tatasusunan API atau kawasan teks
 dengan laluan tepat yang dipisahkan oleh baris baharu/koma. Embeddings, rerank dan laluan lain
-dilangkau melainkan dibenarkan secara eksplisit. Baris yang dilangkau masih memajukan kursor; pembilang
-`exported`/`exportedTotal` pelaksana sedia ada mengira baris sumber yang diproses, termasuk baris
-yang ditapis, bukannya span yang diterima. Penapisan dilakukan dalam proses anak, tanpa mengubah
-kontrak IPC/kursornya.
+dilangkau melainkan dibenarkan secara eksplisit. Baris yang dilangkau masih memajukan kursor;
+kaunter `exported`/`exportedTotal` pelaksana sedia ada mengira baris sumber yang diproses,
+termasuk baris yang ditapis, dan bukannya span yang diterima. Penapisan dilakukan dalam proses
+anak, tanpa mengubah kontrak IPC/kursor.
 
-Pengesahan URL menggunakan pembantu `parseAndValidateNonMetadataUrl` yang tidak bergantung pada DB daripada
-`src/shared/network/outboundUrlGuard.ts`: dasar `block-metadata`. Ia mempunyai semakan
-metadata/protokol/kelayakan terbenam tanpa syarat yang sama seperti pengesah webhook dengan
-URL peribadi dibenarkan secara pilihan, tetapi sengaja membenarkan sasaran localhost/LAN tanpa
-penggantian bendera ciri global. Ini membolehkan titik akhir Langfuse, Phoenix, Tempo dan Collector
-hos kendiri, termasuk titik akhir HTTP peribadi. Hos metadata awan sentiasa disekat.
-Pengalihan tidak diikuti, jadi pengumpul tidak boleh mengalihkan kelayakan ke hos yang berbeza.
-Seperti pengawal URL leksikal sedia ada, ini tidak menetapkan resolusi DNS secara tetap; hanya konfigurasikan
-hos yang dikawal oleh pengendali. Utamakan HTTPS apabila titik akhir tidak berada pada rangkaian yang dipercayai.
+Pengesahan URL menggunakan pembantu `parseAndValidateNonMetadataUrl` tanpa DB daripada
+`src/shared/network/outboundUrlGuard.ts`: dasar `block-metadata`. Ia mempunyai pemeriksaan
+metadata/protokol/kelayakan terbenam tanpa syarat yang sama seperti pengesah webhook, dengan
+URL peribadi dibenarkan, tetapi sengaja membenarkan sasaran localhost/LAN tanpa penggantian
+flag ciri global. Ini membolehkan endpoint Langfuse, Phoenix, Tempo dan Collector yang
+dihos sendiri, termasuk endpoint HTTP peribadi. Hos metadata awan sentiasa disekat.
+Pengalihan tidak diikuti, jadi collector tidak boleh mengalihkan kelayakan ke hos lain.
+Seperti pengawal URL leksikal sedia ada, ini tidak mengunci resolusi DNS; hanya konfigurasikan
+hos yang dikawal oleh operator. Utamakan HTTPS apabila endpoint bukan pada rangkaian yang
+dipercayai.
 
 ### Muatan dan penghantaran
 
-JSON OTLP/HTTP (`ExportTraceServiceRequest`, `Content-Type: application/json`) membawa satu
-span CLIENT bagi setiap baris yang dibenarkan, dinamakan mengikut laluan permintaannya yang tepat. Penamaan laluan membezakan
-Chat Completions, Responses dan Messages tanpa membenamkan data model atau identiti dalam
-nama span. Atribut sumber termasuk `service.name` dan `service.version` pakej.
+OTLP/HTTP JSON (`ExportTraceServiceRequest`, `Content-Type: application/json`) membawa satu
+span CLIENT bagi setiap baris yang dibenarkan, dinamakan berdasarkan laluan permintaan tepatnya.
+Penamaan laluan membezakan Chat Completions, Responses dan Messages tanpa menyematkan data
+model atau identiti dalam nama span. Atribut sumber termasuk `service.name` dan
+`service.version` pakej tersebut.
 
-Pencatat percubaan sembang biasa (`open-sse/handlers/chatCore/attemptLogging.ts`) menulis
-`duration = Date.now() - startTime` ketika selesai dan tidak membekalkan cap masa;
-`saveCallLogOperation` dalam `src/lib/usage/callLogs.ts` menetapkan cap masa secara lalai kepada masa penulisan
-(penyelesaian). Oleh itu, eksport menetapkan tamat = cap masa baris dan mula = tamat − tempoh
-(milisaat, ditukar kepada nanosaat perpuluhan). Cap masa sejarah yang dibekalkan oleh pemanggil
-juga dikekalkan sebagai masa tamat; tiada pembeza mula/penyelesaian bagi setiap baris.
-Tempoh null menjadi sifar. Cap masa yang tidak sah/tiada menyebabkan kelompok gagal dan bukannya menghasilkan
-span yang tidak deterministik. `ttftMs` boleh bernilai null dan dipetakan kepada `omniroute.ttft_ms`.
+Pengelog percubaan sembang biasa (`open-sse/handlers/chatCore/attemptLogging.ts`) menulis
+`duration = Date.now() - startTime` apabila selesai dan tidak membekalkan cap masa;
+`saveCallLogOperation` dalam `src/lib/usage/callLogs.ts` menetapkan cap masa kepada masa
+penulisan (penyelesaian) secara lalai. Oleh itu, eksport menetapkan end = cap masa baris dan
+start = end − duration (milisaat, ditukar kepada nanosaat perpuluhan). Cap masa sejarah yang
+dibekalkan oleh pemanggil juga dikekalkan sebagai masa tamat; tiada pembeza mula/penyelesaian
+bagi setiap baris. Duration null menjadi sifar. Cap masa yang tidak sah/hilang menyebabkan
+kelompok gagal dan bukannya menghasilkan span tidak deterministik. `ttftMs` boleh bernilai
+null dan dipetakan kepada `omniroute.ttft_ms`.
 
-Atribut termasuk `gen_ai.operation.name="chat"`, penyedia, model yang diminta/model respons,
-token input/output, token bacaan cache/penciptaan cache/penaakulan pilihan, status HTTP,
-kombo, sumber cache, tag sesi dan ID korelasi. Nilai integer OTLP dan cap masa
-ialah rentetan perpuluhan; rentetan, boolean dan nombor pecahan menggunakan varian nilai OTLP
-asalnya. Span ralat mempunyai status ERROR dan mesej status yang disanitasi. Rekod
-kanonik tidak mempunyai URL hos huluan, jadi `server.address` digugurkan dan bukannya tersilap
-mengenal pasti pengumpul sebagai pelayan model. Kos tidak dieksport.
+Atribut termasuk `gen_ai.operation.name="chat"`, pembekal, model yang diminta/direspons,
+token input/output, token baca cache/penciptaan cache/penaakulan pilihan, status HTTP,
+gabungan, sumber cache, tag sesi dan ID korelasi. Nilai integer OTLP dan cap masa ialah
+rentetan perpuluhan; rentetan, boolean dan nombor pecahan menggunakan varian nilai OTLP
+aslinya. Span ralat mempunyai status ERROR dan mesej status yang telah dibersihkan. Rekod
+kanonik tidak mempunyai URL hos huluan, jadi `server.address` ditinggalkan dan bukannya
+tersilap mengenal pasti collector sebagai pelayan model. Kos tidak dieksport.
 
-Hanya `includeBodies=true` memuatkan kandungan. Dengan `langfuseMapping=false`,
-`gen_ai.input.messages` / `gen_ai.output.messages` membawa JSON badan permintaan/respons
-yang disanitasi seperti yang disimpan oleh OmniRoute (dikanonikkan apabila boleh dihuraikan), bukannya tatasusunan
-mesej semconv yang dibentuk semula. Badan yang dipotong/bukan JSON kekal sebagai teks mentah. Dengan `langfuseMapping=true`,
-badan hanya dikeluarkan sebagai `langfuse.observation.input` / `langfuse.observation.output`;
-atribut `gen_ai.*.messages` digugurkan supaya setiap badan dihantar sekali sahaja. Kedua-dua mod
-mewarisi `maxBodyBytes` daripada laluan pemuatan sedia ada;
+Hanya `includeBodies=true` mengisi kandungan. Dengan `langfuseMapping=false`,
+`gen_ai.input.messages` / `gen_ai.output.messages` membawa JSON badan permintaan/respons yang
+telah dibersihkan seperti disimpan oleh OmniRoute (dikanonkan apabila boleh dihuraikan), bukan
+tatasusunan mesej semconv yang dibentuk semula. Badan yang dipotong/tidak berformat JSON kekal
+sebagai teks mentah. Dengan `langfuseMapping=true`, badan hanya dikeluarkan sebagai
+`langfuse.observation.input` / `langfuse.observation.output`; atribut
+`gen_ai.*.messages` ditiadakan supaya setiap badan dihantar sekali. Kedua-dua mod mewarisi
+`maxBodyBytes` daripada laluan pengisian sedia ada;
 `omniroute.bodies_truncated=true` menandakan pemotongan.
-Tiada petikan keadaan saluran pemprosesan tambahan atau pembacaan artifak yang tidak disanitasi ditambahkan oleh destinasi ini;
-perekodan pengepala permintaan pilihan menggunakan petikan keadaan klien termuat sedia ada yang diterangkan di bawah.
-Gunakan kekerapan pada skala minit seperti `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` apabila mengeksport
-badan, dan bukannya mengumpulkan tunggakan setiap jam.
+Tiada syot kilat saluran paip tambahan atau bacaan artifak tanpa sanitasi ditambahkan oleh
+destinasi ini; penangkapan pengepala permintaan pilihan menggunakan syot kilat klien terisi
+sedia ada yang diterangkan di bawah. Gunakan kejarapan peringkat minit seperti
+`OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` apabila mengeksport badan, bukannya mengumpulkan
+tunggakan setiap jam.
 
 ### Pengepala permintaan klien pilihan
 
-Perekodan pengepala **dimatikan secara lalai**. Tetapkan `requestHeaderAllowlist` dalam konfigurasi destinasi
-dan aktifkan **Eksport prom dan respons** (`includeBodies: true` pada destinasi).
-Senarai dibenarkan menerima tatasusunan API atau kawasan teks dengan nama yang dipisahkan oleh baris baharu/koma:
+Penangkapan pengepala **dimatikan secara lalai**. Tetapkan `requestHeaderAllowlist` dalam konfigurasi
+destinasi dan dayakan **Export prompts and responses** (`includeBodies: true` pada destinasi).
+Senarai benarkan menerima tatasusunan API atau kawasan teks dengan nama yang dipisahkan oleh
+baris baharu/koma:
 
 ```json
 {
@@ -340,77 +285,31 @@ Senarai dibenarkan menerima tatasusunan API atau kawasan teks dengan nama yang d
 }
 ```
 
-Nama dipadankan secara tepat tanpa mengira huruf besar atau kecil, melainkan satu `*` di hujung memilih awalan
-nama pengepala yang tidak kosong. `*` sahaja, kad bebas terbenam dan nama pengepala HTTP yang tidak sah ditolak.
-Terdapat paling banyak 64 pemilih, setiap satunya dengan nama/awalan sepanjang paling banyak 256 bait ASCII.
-Tetapan ini berasingan daripada `headers`, yang mengesahkan pengeksport kepada pengumpul.
+Nama dipadankan tanpa membezakan huruf besar-kecil dan mesti sepadan tepat, melainkan satu `*` di hujung memilih awalan nama pengepala yang tidak kosong. `*` tunggal, kad bebas terbenam dan nama pengepala HTTP yang tidak sah akan ditolak. Terdapat paling banyak 64 pemilih, setiap satu dengan nama/awalan sepanjang maksimum 256 bait ASCII. Tetapan ini berasingan daripada `headers`, yang mengesahkan pengeksport kepada pengumpul.
 
-Penangkapan hanya membaca `pipeline_client_request`, yang diisi daripada `clientRawRequest`
-(atau `clientRequest` legasi) dalam saluran pemprosesan terperinci yang disimpan. Ia tidak sekali-kali menggunakan pengepala permintaan penyedia sebagai sandaran.
-Pengelogan saluran pemprosesan terperinci mestilah telah didayakan semasa permintaan direkodkan. Apabila
-`includeBodies` dinyahdayakan, atau JSON petikan klien tiada, rosak atau terpotong, tiada atribut
-pengepala dikeluarkan. Meningkatkan `maxBodyBytes` boleh mengelakkan pemotongan petikan semasa eksport;
-ia tidak dapat memulihkan butiran yang tidak pernah disimpan. Petikan melebihi 1 MiB atau mengandungi lebih daripada
-256 entri pengepala diabaikan. Eksport prom/respons sedia ada kekal didayakan bersama
-penangkapan pengepala; senarai izin tidak menyediakan mod penghidratan pengepala sahaja.
+Penangkapan hanya membaca `pipeline_client_request`, yang diisi daripada `clientRawRequest` (atau `clientRequest` lama) dalam saluran paip terperinci yang disimpan. Ia tidak pernah kembali menggunakan pengepala permintaan pembekal. Pengelogan saluran paip terperinci mestilah telah didayakan ketika permintaan direkodkan. Dengan `includeBodies` dinyahdayakan, atau apabila JSON petikan klien tiada, rosak atau terpotong, tiada atribut pengepala dikeluarkan. Meningkatkan `maxBodyBytes` boleh mengelakkan pemotongan petikan pada masa eksport; ia tidak boleh memulihkan perincian yang tidak pernah disimpan. Petikan melebihi 1 MiB atau mengandungi lebih daripada 256 entri pengepala akan diabaikan. Eksport gesaan/tindak balas sedia ada kekal didayakan bersama penangkapan pengepala; senarai benarkan tidak menyediakan mod hidrasi pengepala sahaja.
 
-Nilai yang dipilih menjadi tatasusunan rentetan OTLP `http.request.header.<full lowercase header name>`,
-walaupun untuk satu rentetan sahaja. Contohnya, `X-OmniRoute-Meta-Team: example-team` menjadi
-`http.request.header.x-omniroute-meta-team` dengan
+Nilai yang dipilih menjadi tatasusunan rentetan OTLP `http.request.header.<full lowercase header name>`, walaupun untuk satu rentetan. Contohnya, `X-OmniRoute-Meta-Team: example-team` menjadi `http.request.header.x-omniroute-meta-team` dengan
 `{"arrayValue":{"values":[{"stringValue":"example-team"}]}}`.
-Awalan penuh dikekalkan: ini ialah pengepala biasa, tanpa penghuraian medan perniagaan atau
-penukaran metadata `omniroute.metadata.*` / Langfuse. `langfuseMapping` tidak mengubah semantik
-pengepala. `User-Agent` bernilai tunggal yang dipilih turut menetapkan skalar standard
-`user_agent.original`. Koma dalam satu nilai tidak digunakan untuk memisahkan nilai. Varian huruf besar/kecil digabungkan mengikut susunan
-entri yang disimpan; sebarang varian yang tidak sah menyebabkan seluruh pengepala itu digugurkan. Atribut disusun mengikut nama huruf kecil.
+Awalan penuh dikekalkan: ini ialah pengepala biasa, tanpa penghuraian medan perniagaan atau penukaran metadata `omniroute.metadata.*` / Langfuse. `langfuseMapping` tidak mengubah semantik pengepala. `User-Agent` terpilih yang mempunyai satu nilai turut menetapkan skalar standard `user_agent.original`. Koma dalam satu nilai tidak dipecahkan. Variasi huruf besar-kecil digabungkan mengikut susunan entri yang disimpan; sebarang variasi yang tidak sah akan menyebabkan keseluruhan pengepala itu diabaikan. Atribut disusun mengikut nama huruf kecil.
 
-Authorization, Proxy-Authorization, Cookie, Set-Cookie, pengepala kunci API, nama yang mengandungi
-penanda auth/token/secret/password/credential, dan kelayakan get laluan dalaman sentiasa
-dikecualikan, walaupun dipilih atau ditopeng sebahagiannya dalam storan. Corak kelayakan yang diketahui menggunakan semula
-pengesan kelayakan yang dikongsi; penanda penyuntingan digugurkan, bukan dieksport sebagai nilai yang selamat.
-Hanya rentetan dan tatasusunan rentetan yang tidak kosong diterima; nombor atau objek tidak ditukar secara paksa.
-Nama tidak sah, kunci prototaip, aksara kawalan (kecuali tab mendatar) dan Unicode yang cacat
-diabaikan tanpa menggagalkan kelompok atau memaparkan kandungannya dalam ralat.
+Authorization, Proxy-Authorization, Cookie, Set-Cookie, pengepala kunci API, nama yang mengandungi penanda auth/token/secret/password/credential dan kelayakan gerbang dalaman sentiasa dikecualikan, walaupun dipilih atau ditopeng sebahagiannya dalam storan. Corak kelayakan yang diketahui menggunakan semula pengesan kelayakan dikongsi; penanda penyuntingan diabaikan dan tidak dieksport sebagai nilai selamat. Hanya rentetan dan tatasusunan rentetan yang tidak kosong diterima; nombor atau objek tidak dipaksa menjadi rentetan. Nama yang tidak sah, kunci prototaip, aksara kawalan (kecuali tab mendatar) dan Unicode cacat diabaikan tanpa menggagalkan kelompok atau memantulkan kandungannya dalam ralat.
 
-Setiap span menangkap paling banyak 32 pengepala, 16 nilai bagi setiap pengepala, 4096 bait UTF-8 bagi setiap nilai,
-dan jumlah keseluruhan 16384 bait UTF-8 merangkumi nama dan nilai pengepala yang ditangkap. Pengepala yang terlalu besar/tidak sah
-digugurkan sepenuhnya, bukan dipotong. Pemilihan ialah keputusan privasi pengendali: nama yang kelihatan selamat
-masih boleh mengandungi data peribadi, dan had/pengesan ini bukan alat pembersihan PII umum.
+Setiap span menangkap paling banyak 32 pengepala, 16 nilai bagi setiap pengepala, 4096 bait UTF-8 bagi setiap nilai dan jumlah 16384 bait UTF-8 merentasi nama serta nilai pengepala yang ditangkap. Pengepala yang terlebih saiz/tidak sah diabaikan sepenuhnya, bukan dipotong. Pemilihan ialah keputusan privasi operator: nama yang kelihatan selamat masih boleh mengandungi data peribadi, dan had/pengesan ini bukan penyental PII umum.
 
 ### Had penghantaran
 
-Permintaan dihadkan kepada 500 span dan 4 MiB JSON UTF-8, termasuk sampul.
-Saiz setiap span yang dibenarkan diperiksa sebelum permintaan pertama bagi kelompok kursor. Satu
-span yang lebih besar daripada had menyebabkan tiada bahagian kelompok itu dihantar dan gagal dengan panduan untuk mengurangkan
-`maxBodyBytes`; ia tidak digugurkan secara senyap. Prapemeriksaan hanya mengekalkan rujukan rekod dan
-kiraan bait, sambil membuang setiap span/JSON sementara; span dibina semula untuk cebisan terhad
-dan bukannya menyimpan salinan tersiri kedua bagi kelompok tersebut. HTTP 408/429/5xx, kegagalan rangkaian dan tamat masa diberi paling banyak
-tiga percubaan, dengan sela undur eksponen 250/500 ms. Saat atau tarikh HTTP dalam `Retry-After`
-boleh memanjangkan penangguhan sehingga 5 saat. Status lain gagal serta-merta. Penolakan separa OTLP 2xx juga mencetuskan ralat dan bukannya
-mengakui span yang hilang; pengakuan kosong atau JSON yang sah diterima, dengan
-had bacaan respons 64 KiB.
+Permintaan dihadkan kepada 500 span dan 4 MiB JSON UTF-8, termasuk sampul. Setiap span yang dibenarkan disemak saiznya sebelum permintaan pertama bagi kelompok kursor. Span individu yang lebih besar daripada had menyebabkan tiada bahagian kelompok itu dihantar dan gagal dengan panduan untuk menurunkan `maxBodyBytes`; ia tidak dibuang secara senyap. Prasemakan hanya mengekalkan rujukan rekod dan kiraan bait, sambil membuang setiap span/JSON sementara; span dibina semula untuk bahagian yang dihadkan dan bukannya menyimpan salinan bersiri kedua bagi kelompok. HTTP 408/429/5xx, kegagalan rangkaian dan tamat masa mendapat paling banyak tiga percubaan, dengan backoff eksponen 250/500 ms. `Retry-After` dalam saat atau tarikh HTTP boleh memanjangkan kelewatan sehingga 5 saat. Status lain gagal serta-merta. Penolakan separa OTLP 2xx juga menghasilkan ralat dan bukannya mengakui span yang hilang; pengakuan JSON kosong atau sah diterima, dengan had bacaan respons 64 KiB.
 
-Ralat hanya mengandungi fakta milik pengeksport: status HTTP, kelas percubaan semula, bilangan percubaan dan
-bilangan span yang dihantar, atau ungkapan tetap bagi kegagalan pengakuan/rangkaian. Badan respons pengumpul,
-kiraan kejayaan separa dan pengepala respons tidak sekali-kali disalin ke dalam ralat, log atau
-papan pemuka. Kelompok yang gagal atau diterima sebahagiannya tidak diakui: destinasi memaparkan
-Gagal dengan status tersebut, kursor kekal pada kelompok terakhir yang diakui, dan pelaksanaan seterusnya
-menghantar semula baris yang sama. Status kekal terus menyebabkan kegagalan sehingga pengumpul atau konfigurasi
-dibetulkan. Gunakan log pengumpul sendiri untuk butiran respons. Ringkasan ralat log panggilan mengekalkan
-penyuntingannya yang berasingan.
-`prepare()` tidak menyediakan apa-apa; Uji menghantar tepat `{"resourceSpans":[]}` dan melaporkan
-status HTTP tanpa menulis span log panggilan.
+Ralat hanya mengandungi fakta milik pengeksport: status HTTP, kelas percubaan semula, bilangan percubaan dan kiraan span yang dihantar, atau teks tetap kegagalan pengakuan/rangkaian. Badan respons pengumpul, kiraan kejayaan separa dan pengepala respons tidak pernah disalin ke dalam ralat, log atau papan pemuka. Kelompok yang gagal atau diterima sebahagiannya tidak diakui: destinasi menunjukkan status tersebut sebagai Gagal, kursor kekal pada kelompok terakhir yang diakui dan pelaksanaan seterusnya menghantar semula baris yang sama. Status kekal akan terus gagal sehingga pengumpul atau konfigurasi diperbaiki. Gunakan log pengumpul sendiri untuk mendapatkan butiran respons. Ringkasan ralat log panggilan mengekalkan penyuntingannya yang berasingan.
+`prepare()` tidak memperuntukkan apa-apa; Test menghantar tepat `{"resourceSpans":[]}` dan melaporkan status HTTP tanpa menulis span log panggilan.
 
-ID surih dan ID span ialah 32/16 digit heks pertama SHA-256 bagi
-`"omniroute.trace\\0" + callLogId` dan `"omniroute.span\\0" + callLogId`. Penghantaran semula membawa
-ID yang sama. Ini bukan jaminan penyahduplikasian: sesetengah sistem bahagian belakang, termasuk pengingesan Langfuse
-v4, tidak menyahduplikasi span dengan ID yang sama. Ranap atau kegagalan separa cebisan boleh
-menyebabkan penghantaran semula paling banyak satu kelompok kursor yang belum diakui; seluruh kelompok itu mungkin diduplikasi,
-bukan sekadar cebisan HTTP terakhirnya. Pilih saiz kelompok kursor dengan mengambil kira pertimbangan tersebut.
+ID jejak dan ID span ialah 32/16 digit heks pertama SHA-256 ke atas
+`"omniroute.trace\\0" + callLogId` dan `"omniroute.span\\0" + callLogId`. Penghantaran semula membawa ID yang sama. Ini bukan jaminan pendupaan: sesetengah bahagian belakang, termasuk penyerapan Langfuse v4, tidak menghapuskan pendua span dengan ID yang sama. Kerosakan atau kegagalan bahagian boleh menghantar semula paling banyak satu kelompok kursor yang belum diakui; keseluruhan kelompok itu mungkin diduplikasi, bukan hanya bahagian HTTP terakhirnya. Pilih saiz kelompok kursor dengan mengambil kira pertukaran ini.
 
 ### Contoh Langfuse
 
-Konfigurasikan medan ini untuk tika Langfuse yang dihoskan sendiri:
+Konfigurasikan medan ini untuk tika Langfuse yang dihos sendiri:
 
 ```json
 {
@@ -425,42 +324,41 @@ Konfigurasikan medan ini untuk tika Langfuse yang dihoskan sendiri:
 
 Bina nilai Authorization secara setempat sebagai Base64 bagi rentetan literal `public-key:secret-key`
 (contohnya dengan `Buffer.from(publicKey + ":" + secretKey).toString("base64")`).
-Jangan tampalkan kelayakan sebenar ke dalam log, tangkapan skrin atau isu. Pemetaan secara automatik
-menetapkan `x-langfuse-ingestion-version: 4`; Authorization masih dibekalkan dalam `headers`.
-Kedua-dua pengepala dan garam identiti yang dijana menggunakan mekanisme medan rahsia tersulit
-dan pemegang tempat API yang sedia ada; `STORAGE_ENCRYPTION_KEY` diperlukan.
+Jangan tampal kelayakan sebenar ke dalam log, tangkapan skrin atau isu. Pemetaan menetapkan
+`x-langfuse-ingestion-version: 4` secara automatik; Authorization masih dibekalkan dalam `headers`.
+Kedua-dua pengepala dan garam identiti yang dijana menggunakan mekanisme medan rahsia tersulit serta ruang letak API sedia ada; `STORAGE_ENCRYPTION_KEY` diperlukan.
 
-Pemetaan menambah jenis/model penjanaan, butiran penggunaan JSON (input/output/jumlah dan
-kunci cache yang tersedia), petikan keadaan input/output JSON, tahap ERROR/DEFAULT, mesej status yang disanitasi,
-nama jejak, id sesi, persekitaran pilihan dan
-`langfuse.observation.metadata.<key>` yang boleh ditapis untuk penyedia, model yang diminta, laluan, kombo, sumber
-cache dan status. `langfuse.observation.completion_start_time` ialah ISO 8601 pada
-masa mula + TTFT hanya apabila TTFT diketahui dan berada dalam tempoh tersebut. Tiada atribut kos dihantar.
+Pemetaan menambah jenis/model penjanaan, butiran penggunaan JSON (input/output/jumlah dan kunci cache yang
+tersedia), petikan input/output JSON, tahap ERROR/DEFAULT, mesej status yang dibersihkan,
+nama jejak, id sesi, persekitaran pilihan serta
+`langfuse.observation.metadata.<key>` yang boleh ditapis untuk penyedia, model yang diminta, laluan, gabungan, sumber cache dan status. `langfuse.observation.completion_start_time` ialah dalam format ISO 8601 pada
+permulaan + TTFT hanya apabila TTFT diketahui dan berada dalam tempoh tersebut. Tiada atribut kos dihantar.
 
 Mod identiti digunakan pada `langfuse.user.id`:
 
-- `pseudonymous` (lalai): HMAC-SHA256 bagi id dalaman kunci API dengan salt rawak
-  32 bait bagi setiap destinasi. Salt dijana semasa penciptaan jika tiada, disulitkan
-  sebagai `identitySalt`, tidak pernah dikembalikan, dan dikekalkan semasa penyuntingan. Id kunci mentah tidak pernah
-  dimasukkan ke dalam atribut span. Mencipta semula/menggilirkan salt destinasi akan mengubah identiti.
-- `keyName`: nama kunci API yang dikonfigurasikan, yang sengaja mendedahkan label pengendali tersebut.
+- `pseudonymous` (lalai): HMAC-SHA256 bagi id dalaman kunci API dengan salt 32 bait rawak
+  bagi setiap destinasi. Salt dijana semasa penciptaan jika tiada, disulitkan
+  sebagai `identitySalt`, tidak pernah dikembalikan dan dikekalkan semasa pengeditan. Id kunci mentah tidak pernah
+  dimasukkan ke dalam atribut span. Mencipta semula/memutar salt destinasi akan mengubah identiti.
+- `keyName`: nama kunci API yang dikonfigurasikan, sengaja mendedahkan label operator tersebut.
 - `none`: tiada id pengguna. Tag sesi masih dieksport apabila tersedia; mod ini tidak
-  menyahnamakan kandungan prom sewenang-wenangnya atau label sesi/korelasi yang dibekalkan oleh pengendali.
+  menganonimkan kandungan gesaan arbitrari atau label sesi/korelasi yang dibekalkan operator.
 
 ### Bermula tanpa pengisian semula
 
-Semasa penciptaan sahaja, dayakan **Mula dari kedudukan semasa (langkau log sedia ada)** atau hantarkan
-`startFromCurrentPosition: true` pada peringkat teratas muatan API penciptaan. Ini memulakan
-`cursor_row_id` kepada rowid maksimum semasa bagi log panggilan yang dikekalkan menggunakan fungsi pembantu kursor
-sedia ada, tanpa migrasi. Nilai lalai ialah false (kursor 0 dan pengisian semula sejarah yang dikekalkan).
-Ini bukan tetapan penetapan semula kursor semasa kemas kini.
+Semasa penciptaan sahaja, dayakan **Mulakan dari kedudukan semasa (langkau log sedia ada)** atau hantarkan
+`startFromCurrentPosition: true` pada peringkat teratas muatan API penciptaan. Ia memulakan
+`cursor_row_id` kepada rowid maksimum log panggilan yang dikekalkan pada masa ini menggunakan pembantu kursor sedia ada,
+tanpa migrasi. Nilai lalai ialah false (kursor 0 dan pengisian semula sejarah yang dikekalkan).
+Ia bukan tetapan penetapan semula kursor pada masa kemas kini.
 
-Penambahan `ttftMs` yang dikongsi turut menambah lajur `ttft_ms` yang boleh bernilai null pada pemeta BigQuery
+Penambahan `ttftMs` dikongsi turut menambah lajur `ttft_ms` boleh nol kepada pemeta BigQuery
 dan skema jadual baharu: ujian skemanya memerlukan setiap medan rekod kanonik mempunyai
-lajur. Jadual sedia ada terus dieksport tanpa perubahan: `prepare()` membaca skema jadual dan
-hanya menggugurkan `ttft_ms` apabila lajur tersebut tiada. Tambahkan lajur INT64 yang boleh bernilai null untuk mendapatkan TTFT
-pada pelaksanaan seterusnya, atau gunakan jadual baharu. Tiada PATCH, perubahan skema automatik atau kebenaran
-tambahan diperlukan; semua medan baris lain mengekalkan pemeriksaan skema yang ketat.
+lajur. Jadual sedia ada terus mengeksport tanpa perubahan: `prepare()` membaca skema jadual
+dan hanya mengabaikan `ttft_ms` apabila lajur tersebut tiada. Tambah lajur INT64 boleh nol untuk mendapatkan TTFT
+pada larian seterusnya, atau gunakan jadual baharu. Lajur TTFT pilihan tidak mencetuskan kemas kini skema. Lajur bukti penggunaan
+mengikuti aliran keserasian bersyarat dan ikut serta di bawah; medan baris lain mengekalkan
+semakan skema yang ketat.
 
 ---
 
@@ -490,10 +388,25 @@ Dua peraturan untuk destinasi baharu:
 - **Papan pemuka**: Integrasi → Eksport log. Tambah destinasi, jalankan **Uji** untuk menyemak kelayakan
   tanpa menulis baris, kemudian dayakannya.
 - **Tunggakan**: setiap kad destinasi menunjukkan baris yang belum diproses dan kursor; `GET
-/api/log-export/status` mengembalikan angka yang sama berserta 20 pelaksanaan tugas terakhir.
-- **Destinasi yang gagal tidak menyebabkan destinasi lain gagal** — ringkasan pelaksanaan merekodkan status setiap destinasi
-  dalam `last_status` / `last_error`, dan sejarah pelaksanaan tugas menyimpan agregatnya.
-- **Memadam destinasi turut memadam kursornya.** Menambahkannya semula bermula daripada
-  log panggilan tertua yang masih disimpan, lalu menghantar semula baris yang mungkin sudah ada di destinasi. Pada BigQuery, `insertId`
-  bagi setiap baris hanya menangani pendua tersebut dalam tempoh penyahduplikasian BigQuery sendiri, jadi utamakan menyahdayakan
-  destinasi berbanding memadamkannya.
+/api/log-export/status` mengembalikan angka yang sama serta 20 pelaksanaan kerja terakhir.
+- **Destinasi yang gagal tidak menyebabkan destinasi lain gagal** — ringkasan pelaksanaan merekodkan status
+  setiap destinasi dalam `last_status` / `last_error`, manakala sejarah pelaksanaan kerja mengekalkan agregat.
+- **Memadamkan destinasi akan memadamkan kusternya.** Menambahnya semula akan bermula daripada log panggilan
+  paling lama yang masih disimpan, lalu menghantar semula baris yang mungkin telah disimpan oleh destinasi tersebut.
+  Dalam BigQuery, `insertId` bagi setiap baris hanya menyerap pendua itu dalam tetingkap deduplikasi BigQuery
+  sendiri, jadi lebih baik nyahdayakan destinasi daripada memadamkannya.
+
+### Keserasian skema bukti penggunaan
+
+Jadual BigQuery baharu merangkumi `usage_evidence` (STRING yang mengandungi JSON) dan
+`usage_estimated` (BOOL) yang boleh mengandungi nilai null. Dengan `autoCreate` didayakan, jadual
+sedia ada hanya boleh menerima lajur boleh mengandungi nilai null yang tiada ini. Pengeksport mengekalkan
+skema sedia ada sepenuhnya, termasuk metadata medan, dan menghantar PATCH bersyarat menggunakan etag
+yang dikembalikan. Perubahan skema serentak akan menyebabkan eksport gagal dan bukannya menulis gantinya;
+pelaksanaan seterusnya akan membaca jadual itu semula.
+
+Dengan `autoCreate` dinyahdayakan, tambahkan lajur ini sendiri sebelum mengeksport rekod
+dengan bukti penggunaan. Metadata skema/etag yang tiada atau kemas kini yang gagal juga menghalang
+penyisipan yang mengandungi bukti. Kursor eksport tidak bergerak ke hadapan apabila kegagalan itu berlaku
+dan bukti tidak pernah digugurkan secara senyap. Pengekalan log setempat masih terpakai sementara eksport
+disekat, jadi selesaikan kegagalan itu sebelum baris sumber yang disimpan tamat tempoh.

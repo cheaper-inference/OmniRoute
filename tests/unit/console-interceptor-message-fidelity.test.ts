@@ -25,6 +25,12 @@ process.env.APP_LOG_TO_FILE = "true";
 const { initConsoleInterceptor, __consoleInterceptorInternals } =
   await import("../../src/lib/consoleInterceptor.ts");
 
+// The stream formatter integration loads usageDb and can open its SQLite singleton.
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 function readEntries(): Array<Record<string, unknown>> {
   if (!fs.existsSync(LOG_PATH)) return [];
   return fs
@@ -214,6 +220,42 @@ test("a first argument that coincidentally contains a printf token does not swal
     assert.ok(entry.includes("boom"), "Error message was dropped");
     assert.ok(entry.includes(err.stack || ""), "Error stack was dropped");
   } finally {
+    __consoleInterceptorInternals.reset();
+    fs.rmSync(LOG_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("stream status colors are stripped from persisted log entries", async () => {
+  const { formatStreamLogLine } = await import("../../open-sse/utils/streamStatusColor.ts");
+  const statuses = [
+    "complete",
+    "client_disconnect",
+    "client_disconnect (post-abort)",
+    "aborted",
+    "error: unknown",
+  ];
+  const prefix = "[12:34:56] 🌊 [STREAM] OPENAI | model | 12ms | ";
+  const previousColors = process.env.APP_LOG_COLORS;
+  try {
+    process.env.APP_LOG_COLORS = "true";
+    initConsoleInterceptor();
+    for (const status of statuses) {
+      const line = formatStreamLogLine(prefix, status);
+      assert.ok(line.includes("\x1b"));
+      console.log(line);
+    }
+    __consoleInterceptorInternals.reset();
+    const entries = readEntries();
+    for (const status of statuses) {
+      const expected = `${prefix}${status}`;
+      const entry = entries.find((entry) => entry.message === expected);
+      assert.ok(entry, `plain stream status ${status} was not persisted`);
+      assert.equal(entry.component, "STREAM");
+      assert.ok(!String(entry.message).includes("\x1b"));
+    }
+  } finally {
+    if (previousColors === undefined) delete process.env.APP_LOG_COLORS;
+    else process.env.APP_LOG_COLORS = previousColors;
     __consoleInterceptorInternals.reset();
     fs.rmSync(LOG_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }

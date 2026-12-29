@@ -4,52 +4,34 @@
 
 ---
 
-> **Foinse na fírinne:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, agus
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Nuashonraithe go deireanach:** 2026-06-28 — v3.8.40
+> **Foinse na fírinne:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, agus `src/app/(dashboard)/dashboard/plugins/`
 
-Tagann OmniRoute le córas breiseán ar nós WordPress. Is eolairí féinchuimsitheacha
-iad na breiseáin — agus forléiriú `plugin.json` agus comhad iontrála ag gach ceann acu — a
-nascann leis an bpíblíne iarratais (`onRequest` / `onResponse` / `onError`) agus le
-teagmhais saolré (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+Cuireann OmniRoute córas breiseán ar stíl WordPress ar fáil. Is eolairí féinchuimsitheacha iad na breiseáin — gach ceann acu le léiriú `plugin.json` agus comhad iontrála — a nascann isteach sa phíblíne iarratais (`onRequest` / `onResponse` / `onError`) agus isteach in imeachtaí saolré (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-Is é **Margadh na mBreiseán** an tsraith aimsithe atá ar bharr an chórais sin. Cuireann sé
-catalóg inbhrabhsáilte de bhreiseáin insuiteáilte ar fáil. De réir réamhshocraithe, is
-clárlann síl bheag ionsuite í an chatalóg; is féidir le hoibreoir í a dhíriú ar URL clárlainne
-cianda saincheaptha, agus sa chás sin déantar an t-aisghabháil a chruachan le cosantóir SSRF
-a réitíonn DNS (féach [Slándáil](#security)).
+Tá an** Margadh Breiseán** an ciseal fionnachtana ar bharr an chórais sin. Nochtann sé catalóg inbhrabhsála de bhreiseáin inshuiteáilte. De réir réamhshocraithe is clárlann síolta ionsuite beag í an chatalóg; is féidir le hoibreoir é a chur in iúl do chianchláraitheoir saincheaptha URL, agus sa chás sin cruaíonn garda SSRF DNS-réiteach an beir (féach [Slándáil](#security) ).
 
-Is **don lúb siar amháin** gach bealach breiseáin (Sraith 1 — `LOCAL_ONLY`): lódálann
-agus ritheann breiseáin cód i bpróisis mhic, mar sin ní féidir na bealaí a bhaint amach ó
-fhoinse nach lúb siar í, beag beann ar fhíordheimhniú. Féach
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Tá gach bealach breiseán** loopback-amháin** (Sraith 1 — `LOCAL_ONLY`): déanann forlíontáin cód a luchtú agus a fhorghníomhú i bpróisis leanaí, mar sin ní féidir teacht ar na bealaí ó bhunús neamh-lúbtha beag beann ar an údarás. Féach [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
-## An chaoi a n-oibríonn sé le chéile
+## Conas a oireann sé Together
 
 ```
-Deais (/dashboard/plugins)
-  ├─ Cluaisín "Suiteáilte" → GET /api/plugins            (listPlugins)
-  │                         POST /api/plugins/scan      (pluginManager.scan)
-  │                         POST /api/plugins/{name}/activate|deactivate
-  │                         DELETE /api/plugins/{name}   (díshuiteáil)
-  └─ Cluaisín "Margadh"    → GET /api/plugins/marketplace
-                              → listMarketplacePlugins()
-                                ├─ gan URL saincheaptha → SEED_REGISTRY ionsuite
-                                └─ URL saincheaptha → cosantóir SSRF isSafeMarketplaceUrl()
-                                                    → safeOutboundFetch(guard:"public-only")
+Dashboard (/dashboard/plugins)
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
+                          → listMarketplacePlugins()
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Sraith na clárlainne** — `src/lib/plugins/marketplace.ts`: liostaíonn / cuardaíonn sí an
-  chatalóg, agus téann sí ar ais chuig an gclárlann síl má tharlaíonn aon teip.
-- **Sraith na saolré** — `src/lib/plugins/manager.ts` (aonairín `pluginManager`):
-  suiteáil, uasghrádú, gníomhachtú, díghníomhachtú, díshuiteáil, scanadh, lódáil tosaithe.
-- **Sraith an fhorléirithe** — `src/lib/plugins/manifest.ts`: scéimre Zod + luachanna réamhshocraithe do
-  `plugin.json`.
-- **Scanóir** — `src/lib/plugins/scanner.ts`: aimsíonn sé breiseáin ar an diosca faoi
-  eolaire na mbreiseán.
-- **Lódálaí** — `src/lib/plugins/loader.ts`: seolann sé gach breiseán i bpróiseas mic
-  leithlisithe agus idirghabhálann sé glaonna crúcaí thar IPC.
+- **Ciseal clárlainne** — `src/lib/plugins/marketplace.ts`: liostaíonn / cuardaigh an chatalóg, ag titim ar ais go dtí an chlár síl ar aon teip.
+- **Ciseal saolré** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): suiteáil, uasghrádú, gníomhachtú, díghníomhachtú, díshuiteáil, scanadh, ualach tosaithe.
+- **Ciseal follasach** — `src/lib/plugins/manifest.ts`: scéimre Zod + réamhshocraithe le haghaidh `plugin.json`.
+- **Scanóir** — `src/lib/plugins/scanner.ts`: aimsíonn sé forlíontáin ar diosca faoin eolaire breiseán.
+- **lódóir** — `src/lib/plugins/loader.ts`: sceitheann sé gach breiseán i bpróiseas linbh Node.js ar leith agus déanann bróicéirí glaonna thar IPC. Ní bosca gainimh é an leanbh (féach "Aonrú forghníomhaithe breiseán" thíos).
 
 ## Catalóg an Mhargaidh
 
@@ -84,36 +66,34 @@ ais chuig an liosta síl.
 > Déantar an tsuiteáil inniu trí shreabhadh suiteála an chosáin logánta
 > (`POST /api/plugins`) agus trí aimsiú ar an diosca (`POST /api/plugins/scan`).
 
-## API REST
+## REST API
 
-Éilíonn gach críochphointe fíordheimhniú bainistíochta (`requireManagementAuth`) **agus** níl siad
-inrochtana ach ón loopback — tá `/api/plugins` agus `/api/plugins/` liostaithe in
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
+Teastaíonn údarás bainistíochta (`requireManagementAuth`) ó gach críochphointe** agus** atá liostaithe in `/api/plugins` `src/server/authz/routeGuard.ts` `LOCAL_ONLY_API_PREFIXES` `/api/plugins/` — amháin.
 
-| Críochphointe                    | Modh   | Cur síos                                                              |
-| -------------------------------- | ------ | --------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Liostaigh breiseáin suiteáilte (scagaire roghnach `?status=`)         |
-| `/api/plugins`                   | POST   | Suiteáil breiseán ó chonair áitiúil absalóideach                      |
-| `/api/plugins/scan`              | POST   | Scan eolaire na mbreiseán agus cláraigh breiseáin nua                 |
-| `/api/plugins/marketplace`       | GET    | Liostaigh iontrálacha chatalóg an mhargaidh                           |
-| `/api/plugins/[name]`            | GET    | Faigh sonraí breiseáin suiteáilte                                     |
-| `/api/plugins/[name]`            | DELETE | Díshuiteáil breiseán                                                  |
-| `/api/plugins/[name]/activate`   | POST   | Gníomhachtaigh (lódáil + cláraigh crúcaí)                             |
-| `/api/plugins/[name]/deactivate` | POST   | Díghníomhachtaigh (rith `onDeactivate`, díchláraigh crúcaí)           |
-| `/api/plugins/[name]/config`     | GET    | Faigh cumraíocht breiseáin + scéimre cumraíochta                      |
-| `/api/plugins/[name]/config`     | PUT    | Nuashonraigh cumraíocht breiseáin (bailíochtaithe de réir na scéimre) |
+| Críochphointe                      | Modh   | Cur síos                                                             |
+| ---------------------------------- | ------ | -------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Liostaigh breiseán suiteáilte (scagaire `?status=` roghnach)         |
+| `/api/plugins`                     | POST   | Suiteáil breiseán ón eolaire foinsí breiseán                         |
+| `/api/plugins/scan`                | POST   | Scan an t-eolaire breiseán agus cláraigh forlíontáin nua             |
+| `/api/plugins/marketplace`         | GET    | Liostaigh iontrálacha catalóg an mhargaidh                           |
+| `/api/plugins/marketplace/install` | POST   | Suiteáil breiseán margadh de réir ainm ( leagan + )                  |
+| `/api/plugins/[name]`              | GET    | Faigh sonraí breiseán suiteáilte                                     |
+| `/api/plugins/[name]`              | DELETE | Díshuiteáil breiseán                                                 |
+| `/api/plugins/[name]/activate`     | POST   | Gníomhachtaigh (luchtaigh crúcaí clár + )                            |
+| `/api/plugins/[name]/deactivate`   | POST   | Díghníomhachtaigh (fire `onDeactivate`, crúcaí díchláraigh)          |
+| `/api/plugins/[name]/config`       | GET    | Faigh an breiseán config + config scéimre                            |
+| `/api/plugins/[name]/config`       | PUT    | Nuashonraigh cumraíocht an bhreiseáin (deimhnithe i gcoinne scéimre) |
 
-Glacann scagaire `status` `GET /api/plugins` le ceann amháin de
-`installed` / `active` / `inactive` / `error`. Seoltar `400` ar ais i gcás luach neamhbhailí.
+Glacann an scagaire `GET /api/plugins` `status` le ceann de `installed` / `active` / `inactive` / `error`. Filleann luach neamhbhailí `400`.
 
-### Liostaigh breiseáin suiteáilte
+### Liosta breiseán suiteáilte
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Suiteáil ó chonair áitiúil
+### Suiteáil ó chosán áitiúil
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -122,10 +102,9 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-Ní mór do `path` a bheith **absalóideach** agus ní ceadmhach deighleoga trasnaithe `..` ná
-bearta nialasacha a bheith ann (arna fhorfheidhmiú ag Zod). Ní mór `plugin.json`
-bailí a bheith san eolaire foinseach (nó ní mór dó bheith ina eolaire tuismitheora de cheann).
-Má éiríonn leis, is é `201` an freagra, mar aon le ró an bhreiseáin suiteáilte.
+Caithfidh an `path` a bheith ina** iomlán** cosán chuig eolaire** laistigh den eolaire foinsí breiseán** : `plugin-sources` in aice le fréamh an bhreiseáin, mar sin `~/.omniroute/plugin-sources/` de réir réamhshocraithe, nó `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` nuair a bhíonn an athróg sin socraithe (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Cóipeáil nó clónáil an breiseán ansin ar dtús. Diúltaítear don suiteáil le `400` nuair a bhíonn `..` nó beart null sa chonair, suite taobh amuigh den chomhadlann sin, réitíonn sé taobh amuigh de trí nasc simplí, nuair a bhíonn nasc nasc ann a bhfuil a sprioc lasmuigh de, nó nuair nach bhfuil an t-eolaire ann. Caithfidh `plugin.json` bailí (nó a bheith ina thuismitheoir ag duine amháin) a bheith san eolaire foinse. Nuair a éiríonn leis is é an freagra `201` leis an tsraith breiseán suiteáilte.
+
+Murab ionann agus na bealaí breiseán eile, éilíonn an ceann seo an dintiúr bainistíochta (seisiún deais nó eochair API le scóip bhainistiú) fiú nuair a bhíonn logáil isteach díchumasaithe (`requireLogin=false`): ní gníomh anaithnid é an cód a shuiteáil riamh. Baineann an rud céanna le `POST /api/plugins/marketplace/install` ( comhlacht `{ "name": "<plugin>" }`).
 
 ### Brabhsáil an margadh
 
@@ -134,7 +113,42 @@ curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### Nuashonraigh cumraíocht breiseáin
+### Suiteáil sínithe (rogha an diúltaithe)
+
+Taobh thiar de bhratach gné `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (amach de réir réamhshocraithe), ní shuiteálann `POST /api/plugins/marketplace/install` ach ó na** innéacs oifigiúil sínithe** . Gan an bhratach thíos níl aon rud thíos i gceist agus níl aon athrú ar an mbunchonradh (lena n-áirítear clárlann saincheaptha URL).
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Tá an `version` ag teastáil sa mhód seo. Céimeanna, ar fad i `src/lib/plugins/`:
+
+1. Faigh an t-innéacs agus a shíniú scoite (`marketplace.ts`, trí `safeOutboundFetch` leis an garda `public-only`, teorainn ama agus caipíní méide).
+2. seiceálann `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) síniú Ed25519 thar an** bearta cruinn** faighte, le haon eochair iontaofa faoi láthair, agus gan ach ansin iad a pharsáil le scéimre Zod dúnta: HTTPS download URL, SHA-256 éigeantach in aghaidh an phacáiste, leagan ainm uathúil +, agus fuinneog `issuedAt` / `expiresAt` nach mór an t-am reatha a chuimsiú.
+3. Féach suas an `name` + `version` cruinn san innéacs fíoraithe.
+4. Íoslódáil an pacáiste agus déanann `verifyMarketplaceArchive()` a SHA-256 a chur i gcomparáid leis na liostaí innéacs sínithe.
+5. díphacáil `extractMarketplaceArchive()` (`marketplaceArchive.ts`) na bearta céanna isteach in eolaire stáitse príobháideach. Scríobhann sé comhaid agus eolairí rialta amháin, agus diúltaíonn sé naisc, cosáin absalóideach nó `..`, backslashes, bearta NUL, cosáin dhúbailt, níos mó ná 2000 iontráil agus níos mó ná 50 MiB díphacáil. Ní mór go mbeadh `plugin.json` amháin go díreach sa chartlann , ag an bhfréamh nó eolaire amháin síos, a bhfuil `name` agus `version` comhionann leis an iontráil sínithe.
+6. Is ansin amháin a thugtar `pluginManager.install()` air, leis an eolaire asbhainte. Áirítear leis seo cosán uasghrádaithe breiseán atá suiteáilte cheana féin.
+
+Ardaíonn teip i gcéim fíoraithe `MarketplaceIntegrityError` sula sroichtear an bainisteoir, mar sin fanann breiseán suiteáilte agus a leagan cláraithe mar a bhí siad. Leanann earráid a d'ardaigh `pluginManager.install()` iompar reatha an bhainisteora agus féadann sé an breiseán a fhágáil cláraithe. Is `502` an freagra ar theip fíoraithe ná teachtaireacht sheasta (teip fíoraithe `400`, leagan `404` ainm anaithnid, innéacs + nó pacáiste dosroichte, `503` gan a bheith cumraithe) leis an gcéim theip i `error.reason`; ní thugtar ar ais óstaigh in aghaidh an tsrutha, cosáin agus rianta cruachta.** Ní cheadaíonn teip sa mhód sínithe suiteáil neamhshínithe riamh** : ní léann an mód seo an socrú `pluginMarketplaceUrl` ar chor ar bith.
+
+#### An méid a sholáthraíonn an t-úinéir sula gcuirtear an bhratach air
+
+Is é `OFFICIAL_MARKETPLACE_TRUST` in `src/lib/plugins/marketplaceIntegrity.ts` ancaire an iontaobhais. longa sé** folamh** :
+
+- `keys`: an eochair phoiblí oifigiúil Ed25519, base64 SPKI-DER nó PEM. Le haghaidh rothlú, cuir an eochair nua leis agus tabhair `notAfter` don seancheann don fhuinneog forluí; ní dhéantar eochracha scortha agus míchumtha. Ní bhaineann ach eochracha poiblí sa stór.
+- `indexUrl` agus `signatureUrl`: HTTPS URLs den innéacs JSON agus dá shíniú scoite (bonn64 Ed25519 thar na bearta innéacs cruinn).
+
+Cé go bhfuil aon cheann díobh seo folamh, má chumasaíonn an bhratach teipeann ar gach suiteáil le `503` ("gan a bheith cumraithe"): ní féidir an bhratach a úsáid chun aon rud a sheachbhóthar.
+
+#### Clárlanna saincheaptha (céim amach anseo)
+
+Clúdaíonn fíorú sínithe an t-innéacs oifigiúil amháin. Is céim ar leith níos déanaí é clárlann saincheaptha atá sínithe le heochair a roghnaíonn oibreoir: chuirfeadh sé an dara `MarketplaceTrustSource` (innéacs URL, síniú URL, eochracha) roghnaithe ag réimse sainráite den iarratas suiteála. Tá an pointe sínte doiciméadaithe i `marketplaceIntegrity.ts`; ní chuirtear i bhfeidhm é, agus ní dhéileáiltear leis an suíomh `pluginMarketplaceUrl` riamh mar fhoinse iontaobhais.
+
+### Nuashonraigh config breiseán
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -143,10 +157,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-Bailíochtaíonn `PUT .../config` gach luach a sholáthraítear de réir `configSchema`
-an bhreiseáin (arna dhearbhú sa lastliosta): cloíonn réimsí `number` le `min`/`max`,
-agus ní mór do réimsí `select` an `enum` dearbhaithe a mheaitseáil. Ceadaítear eochracha
-nach bhfuil sa scéimre.
+Déanann `PUT .../config` an comhlacht a bhailíochtú i gcoinne `configSchema` an bhreiseáin (arna dhearbhú sa léiriú) le `validatePluginConfig()` ó `src/lib/plugins/manifest.ts`: ní mór gach eochair a dhearbhú sa scéimre, ní mór luachanna a mheaitseáil leis an gcineál dearbhaithe, réimsí `number` honor `min`/`max`, agus ní mór do réimsí `select` mheaitseáil leis an `enum` dearbhaithe . Filleann aon sárú `400` agus ní stóráiltear aon rud. Níl aon eochracha inchumraithe ag breiseán a dhearbhaíonn nach bhfuil `configSchema` ann, mar sin diúltaítear don iarratas le `400` ("Ní dhearbhaíonn an breiseán aon eochracha inchumraithe").
 
 ## Cumraíocht
 
@@ -204,87 +215,58 @@ Taispeánann cluaisín "Marketplace" an deais réimse don URL seo (arna léamh a
 
 ## Slándáil
 
-### Sraith bealaigh — aisfhillte amháin
+### Sraith bealaigh — loopback amháin
 
-Ritheann breiseáin cód i bpróisis mhac-sceite, mar sin aicmítear dromchla iomlán `/api/plugins`
-mar `LOCAL_ONLY` (Sraith 1). Cuirtear srian aisfhillte i bhfeidhm
-gan choinníoll **roimh** aon seiceáil fíordheimhnithe, mar sin fiú má shroicheann
-comhartha bainistíochta sceite an meaisín trí thollán, ní féidir leis breiseán a
-shuiteáil, a ghníomhachtú ná a dhíshuiteáil. Féach
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) agus
-Rialacha Dochta #15 / #17.
+Déanann forlíontáin cód a fhorghníomhú i bpróisis leanaí sceite, agus mar sin déantar an dromchla iomlán `/api/plugins` a rangú `LOCAL_ONLY` (Sraith 1). Ritheann forfheidhmiú loopback gan choinníoll** roimhe** aon seiceáil údaraithe, mar sin ní féidir le comhartha bainistíochta sceite a shroicheann an bosca thar thollán breiseán a shuiteáil, a ghníomhachtú ná a dhíshuiteáil. Féach [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) agus Rialacha Crua #15 / #17.
 
-### Cosaint SSRF do chlárlann an mhargaidh
+### Clárlann SSRF garda
 
-Is cumraíocht í URL saincheaptha clárlainne ar féidir le hionsaitheoir tionchar
-a imirt uirthi, mar sin sula n-aisghabhann `listMarketplacePlugins()` í, cuirtear
-trí dhá shraith í:
+Is cumraíocht a bhfuil tionchar ag an ionsaitheoir uirthi é clárlann saincheaptha URL, mar sin sula n-éiríonn leat é a fháil, ritheann `listMarketplacePlugins()` trí dhá shraith é:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - Diúltaíonn sé d’aon rud nach `http:` / `https:` é.
-   - Diúltaíonn sé d’óstaigh phríobháideacha/aisfhillte/logánta naisc/ULA
-     liteartha (IPv4 **agus** IPv6, lena n-áirítear IPv4-mapáilte) tríd an
-     `isPrivateHost` canónta (`src/shared/network/outboundUrlGuard.ts`).
-   - Réitíonn sé taifid `A` **agus** `AAAA` araon agus diúltaíonn sé má tá
-     **aon** seoladh réitithe príobháideach — rud a dhúnann seachaint
-     ó óstainm poiblí → IP príobháideach.
-   - **Teipeann sé go dúnta**: má theipeann ar réiteach DNS, diúltaítear don URL.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): cuireann sé an chosaint URL
-   phoiblí-amháin i bhfeidhm arís tráth na haisghabhála agus **blocálann sé
-   atreoruithe** (ní cheadaítear maighdeog `30x` ó phoiblí → príobháideach).
+   - Diúltaíonn sé d' aon rud nach `http:` / `https:`.
+   - Diúltaíonn sé óstaigh private/loopback/link-local/ULA litriúil (IPv4** agus** IPv6, lena n-áirítear IPv4-mapped) tríd an `isPrivateHost` canonical (`src/shared/network/outboundUrlGuard.ts`).
+   - Réitíonn** araon** taifid `A` agus `AAAA` agus diúltaíonn má** ar bith** seoladh réitithe is private — an seachbhóthar public-hostname → private-IP a dhúnadh.
+   - **Theipeann dúnta** : má dhiúltaíonn teip réitigh DNS an URL.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): cuireann sé an garda URL poiblí amháin i bhfeidhm ag am beirithe agus** bloic athsheolaidh** (gan aon mhaighdeog `30x` príobháideach → poiblí).
 
-Ní chuireann URL a dteipeann ceachtar sraith air deireadh leis an iarratas —
-filleann an margadh ar chlárlann síl ionsuite gan fógra agus logálann sé rabhadh.
+Ní chuireann URL a theipeann ar cheachtar ciseal deireadh leis an iarratas titeann — the marketplace go ciúin ar ais go dtí an chlár síl ionsuite agus logálann sé rabhadh.
 
-> Neartaíodh an chosaint seo in PR #3774 go sonrach chun A + AAAA a réiteach agus
-> an `isPrivateHost` canónta a úsáid in ionad seiceáil IPv4 amháin.
+> Bhí an garda seo cruaite i PR #3774 go sonrach chun A + AAAA a réiteach agus an `isPrivateHost` canonical a úsáid in ionad seiceáil IPv4-only.
 
-### Leithlisiú fhorghníomhú breiseán
+### Leithlisiú forghníomhaithe breiseán
 
-- **Leithlisiú próisis** — sceitheann `loadPlugin()` (`src/lib/plugins/loader.ts`)
-  gach breiseán i bpróiseas mac Node.js ar leith agus déanann sé cumarsáid thar
-  IPC. Tá teorainn ama ar ghlaonna crúca, le hardú ó `SIGTERM` → `SIGKILL`.
-- **Liosta ceadaithe athróg timpeallachta** — ní fhaigheann an próiseas mac ach
-  tacar ceadaithe d’athróga timpeallachta; ní dheonaítear an tacar níos leithne
-  ach nuair a iarrann an lastliosta an cead `env`.
-- **Coinneáil conairí** — deimhníonn suiteáil/uasghrádú/díshuiteáil go réitítear
-  eolaire an bhreiseáin agus `manifest.main` **laistigh** de fhréamh bhainistithe
-  na mbreiseán sula ndéantar aon chóipeáil nó scriosadh athchúrsach (cosnaíonn
-  sé seo ar chonairí bunachair sonraí ar cuireadh isteach orthu agus ar thrasnú
-  `../` in `manifest.main`). Réitíonn gníomhachtú naisc shiombalacha trí
-  `realpath` agus diúltaíonn sé pointe iontrála a éalaíonn ó eolaire an
-  bhreiseáin a lódáil.
-- **Biorán sláine roghnach** — féadfaidh lastliosta réimse `integrity`
-  (`sha256-<base64>`, formáid SRI) a dhearbhú. Nuair atá sé i láthair,
-  fíoraíonn an lódálaí hais an chomhaid iontrála tráth lódála agus diúltaíonn sé
-  don ghníomhachtú mura meaitseálann siad. Brath roghnach ar chur isteach atá
-  ann, **ní** teorainn slándála é — is iad ródú aisfhillte amháin agus samhail
-  na gceadanna na fíortheorainneacha.
+> **Ní sandboxed breiseán de réir réamhshocraithe.** Is gnáthphróiseas Node.js é an leanbh a ritheann mar úsáideoir OmniRoute, gan comhthéacs VM agus gan aon bhratacha cead Node.js, mar sin is féidir le cód breiseán aon chomhad is féidir leis an úsáideoir a léamh agus a scríobh, cláir a rith agus an líonra a bhaint amach. ní chinneann `requires.permissions` ach cé na hathróga timpeallachta a fhaigheann an leanbh; ní chuirtear na ceadanna eile i bhfeidhm. Ritheann an bhratach gné `PLUGIN_PERMISSION_MODEL_ENABLED` rogha an diúltaithe (amach de réir réamhshocraithe) gach breiseán faoin tsamhail cead Node.js a tógadh ó na ceadanna sin, seachas `network`, nach féidir le Node.js srian a chur air (féach [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Suiteáil breiseáin a bhfuil muinín agat astu amháin. Tá tuairteanna agus crochta ag teorainn an phróisis thíos; ní teorainn slándála é.
 
-## Lastliosta (`plugin.json`)
+- **Aonrú próisis** Scaipeann — `loadPlugin()` (`src/lib/plugins/loader.ts`) gach breiseán i bpróiseas páiste Node.js ar leith agus déanann sé cumarsáid thar IPC. Bíonn teorainn ama ag glaonna Hook le méadú `SIGTERM` → `SIGKILL`.
+- **Liosta ceadaithe clúdaigh** — ní fhaigheann an leanbh ach sraith cheadaithe d’athróga timpeallachta; ní dheonaítear an tacar níos leithne ach amháin nuair a iarrann an forléiriú cead `env`.
+- **Suiteáil srianadh foinse** Ní léann — `POST /api/plugins` ach ón eolaire foinsí breiseán (féach "Suiteáil ó chosán áitiúil"): tá an cosán canónachaithe le `realpath`, ní mór fanacht go docht laistigh den eolaire sin, agus diúltaítear crann foinse a bhfuil simplíink a éalaíonn uaidh sula ndéantar aon rud a chóipeáil.
+- **Srianadh cosáin** Dearbhaíonn — install/upgrade/uninstall go réitíonn an t-eolaire breiseán agus `manifest.main`** laistigh** fréamh an bhreiseáin bainistithe roimh aon chóip nó scriosadh athchúrsach (cosanta i gcoinne cosáin a bhfuil cur isteach orthu DB agus traversal `../` i `manifest.main`). Réitíonn gníomhachtú symlinks trí `realpath` agus diúltaíonn sé pointe iontrála a lódáil a éalaíonn ón eolaire breiseán.
+- **Bioráin sláine roghnach** Féadfaidh — a léiriú réimse `integrity` (`sha256-<base64>`, SRI format) a dhearbhú. Nuair a bhíonn sé i láthair, fíoraíonn an lódóir hash an chomhaid iontrála ag an am ualaigh agus diúltaíonn sé é a ghníomhachtú ar neamhréir. Is éard atá i gceist leis rogha an diúltaithe do chur isteach a bhrath,** nach bhfuil** teorainn slándála: ní chuireann sé teorainn leis an méid is féidir le breiseán luchtaithe a dhéanamh.
+- **Níl aon dintiúir cliant sna crúcaí** — an comhthéacs a cuireadh ar aghaidh chuig `onRequest`, `onResponse` agus `onError` tá na ceanntásca `authorization`, `x-api-key`, `proxy-authorization` agus `cookie` bainte, agus níl aon luach eochrach ag taifead eochrach API (`redactPluginContext()` in `src/lib/plugins/hooks.ts`).
 
-Bailíochtaithe ag `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
+## Manifest (`plugin.json`)
 
-| Réimse             | Cineál    | Nótaí                                                                       |
-| ------------------ | --------- | --------------------------------------------------------------------------- |
-| `name`             | string    | Riachtanach; kebab-case (`^[a-z0-9-]+$`), 1–100 carachtar                   |
-| `version`          | string    | Riachtanach; semver (`MAJOR.MINOR.PATCH`)                                   |
-| `description`      | string?   | ≤ 500 carachtar                                                             |
-| `author`           | string?   | ≤ 200 carachtar                                                             |
-| `license`          | string?   | `MIT` de réir réamhshocraithe                                               |
-| `main`             | string?   | Comhad iontrála; `index.js` de réir réamhshocraithe                         |
-| `source`           | enum?     | `local` \| `marketplace` (`local` de réir réamhshocraithe)                  |
-| `tags`             | string[]? | Clibeanna cuardaigh                                                         |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                                             |
-| `hooks`            | object?   | Luachanna Boole a dhearbhaíonn na crúcaí a chuireann an breiseán i bhfeidhm |
-| `skills`           | object[]? | Sainmhínithe roghnacha scileanna                                            |
-| `enabledByDefault` | boolean?  | Gníomhachtaigh go huathoibríoch tráth suiteála                              |
-| `configSchema`     | object?   | Mapa réimsí cumraíochta (`string`/`number`/`boolean`/`select`)              |
-| `integrity`        | string?   | Biorán roghnach `sha256-<base64>` don chomhad iontrála                      |
+Arna bhailíochtú ag `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
 
-Tagann na ceadanna ón enum
-`network` / `file-read` / `file-write` / `env` / `exec`.
+| Réimse             | Cineál      | Nótaí                                                                  |
+| ------------------ | ----------- | ---------------------------------------------------------------------- |
+| `name`             | teaghrán    | Riachtanach; cás ceibeab (`^[a-z0-9-]+$`), 1–100 chars                 |
+| `version`          | teaghrán    | Riachtanach; semver (`MAJOR.MINOR.PATCH`)                              |
+| `description`      | teaghrán?   | ≤ 500 charachtair                                                      |
+| `author`           | teaghrán?   | ≤ 200 char                                                             |
+| `license`          | teaghrán?   | Réamhshocruithe le `MIT`                                               |
+| `main`             | teaghrán?   | Comhad iontrála; réamhshocraithe go `index.js`                         |
+| `source`           | áim?        | `local` \| `marketplace` (réamhshocraithe go `local`)                  |
+| `tags`             | teaghrán[]? | Cuardaigh clibeanna                                                    |
+| `requires`         | réad?       | `{ omniroute?, permissions[] }`                                        |
+| `hooks`            | réad?       | Booleans á dhearbhú cé acu crúcaí a fheidhmíonn an breiseán            |
+| `skills`           | réad[]?     | Sainmhínithe scileanna roghnacha                                       |
+| `enabledByDefault` | Boole?      | Uathghníomhachtú nuair a shuiteáil tú                                  |
+| `configSchema`     | réad?       | Léarscáil na réimsí cumraíochta (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | teaghrán?   | Biorán comhaid iontrála `sha256-<base64>` roghnach                     |
+
+Tarraingítear ceadanna ón enum `network` / `file-read` / `file-write` / `env` / `exec`. Níl ach éifeacht ama rite ag `env` (liosta ceadaithe timpeallachta-inathraithe beagán níos mó don leanbh); is dearbhuithe iad na cinn eile agus ní chuirtear i bhfeidhm iad.
 
 ## Sreabhadh Saolré
 
@@ -344,17 +326,14 @@ Déantar méadrachtaí/anailísíocht breiseán a rianú i dtáblaí breise
 
 ## Deais
 
-Tá dhá chluaisín ar leathanach na deaise ag `/dashboard/plugins`
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`):
+Soláthraíonn leathanach an deais ag `/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) dhá chluaisín:
 
-- **Suiteáilte** — liostaítear breiseáin shuiteáilte lena gcrúcaí dearbhaithe, scorán
-  gníomhachtaithe/díghníomhachtaithe, cnaipe díshuiteála, agus gníomh "Scan le haghaidh breiseán"
-  (`POST /api/plugins/scan`).
-- **Margadh** — taispeántar an chatalóg ó `GET /api/plugins/marketplace` mar aon le
-  réimse chun URL na clárlainne saincheaptha a shocrú.
+- **Suiteáilte** Liostaíonn — breiseán suiteáilte lena gcrúcaí dearbhaithe, scoránaigh activate/deactivate, cnaipe díshuiteála, agus gníomh "Scan for plugins" (`POST /api/plugins/scan`).
+- **Margadh** Taispeánann — an catalóg ó `GET /api/plugins/marketplace` le réimse chun an clárlann saincheaptha URL a shocrú .
 
-Tá leathanach cumraíochta do gach breiseán ar leith ag `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
+Taispeánann an leathanach rabhadh i gcónaí go ritheann forlíontáin le pribhléidí iomlána an phróisis OmniRoute.
+
+Tá leathanach cumraíochta in aghaidh an bhreiseáin ina chónaí ag `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
 
 ## Féach Chomh Maith
 

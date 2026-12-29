@@ -1,3 +1,4 @@
+import type { PendingUsageTokens } from "./storedUsageEvidence";
 /**
  * Usage History — extracted from usageDb.js (T-15)
  *
@@ -37,6 +38,7 @@ import {
   getCompletedDetails,
 } from "./completedRequestDetails";
 import * as sessions from "./usageHistory/agentSessionUsage";
+import { loggableSessionTurn } from "./usageHistory/sessionTurn";
 import { shouldPersistToDisk } from "./migrations";
 import {
   attemptWrite,
@@ -44,7 +46,8 @@ import {
   scheduleWriteRetry,
   type UsageWriteOptions,
 } from "./usageWriteRetry";
-import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -60,16 +63,12 @@ export type PendingRequestMetadata = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  /** API key the request authenticated with (id + display name, never the secret). */
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
 };
 export type PendingRequestDetail = {
-  tokens?: {
-    in: number;
-    out: number;
-    cacheRead: number | null;
-    cacheCreation: number | null;
-    reasoning: number | null;
-    compressed: number | null;
-  };
+  tokens?: PendingUsageTokens;
   id: string;
   /** Actual durable ID, assigned only after a successful insert. */
   persistedLogId?: string;
@@ -94,6 +93,9 @@ export type PendingRequestDetail = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
+  requestType?: string | null; // internal test tag (model-test/combo-test) for log filters
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -101,6 +103,8 @@ export type PendingRequestDetail = {
     openai?: string[];
     client?: string[];
   } | null;
+  /** Cached estimatePendingBytes(streamChunks) for delta accounting on sync. */
+  streamChunksBytes?: number;
 };
 
 export type PendingRequestOwner = Readonly<{
@@ -129,6 +133,12 @@ function normalizePendingMetadata(metadata?: PendingRequestMetadata): PendingReq
 
   if (metadata.clientEndpoint !== undefined) {
     normalized.clientEndpoint = toStringOrNull(metadata.clientEndpoint) || null;
+  }
+  if (metadata.apiKeyId !== undefined) {
+    normalized.apiKeyId = toStringOrNull(metadata.apiKeyId) || null;
+  }
+  if (metadata.apiKeyName !== undefined) {
+    normalized.apiKeyName = toStringOrNull(metadata.apiKeyName) || null;
   }
   if (metadata.providerUrl !== undefined) {
     // Live pending detail is served to the dashboard: never retain `?key=`-style credentials.
@@ -264,11 +274,12 @@ function estimatePendingBytes(value: unknown, seen = new WeakSet<object>()): num
 }
 
 /**
- * Payload fields whose size counts against the pending-map byte ceiling. Stream
+ * Variable-size fields counted against the pending-map byte ceiling. Stream
  * captures are charged too: updatePendingRequestStreamChunksById stores an owned
  * snapshot and re-measures it, so removal must subtract the same field.
  */
 const PENDING_PAYLOAD_FIELDS = [
+  "providerUrl",
   "clientRequest",
   "providerRequest",
   "providerResponse",
@@ -282,6 +293,21 @@ function pendingDetailBytes(detail: PendingRequestDetail): number {
     bytes += estimatePendingBytes(detail[field]);
   }
   return bytes;
+}
+
+/**
+ * Merge normalized metadata into a tracked detail. Only a payload field can move
+ * the retained byte total, so scalar-only updates (stage, status, tokens) skip the
+ * before/after walks over the retained previews.
+ */
+function applyPendingMetadata(detail: PendingRequestDetail, normalized: PendingRequestMetadata) {
+  if (!PENDING_PAYLOAD_FIELDS.some((field) => field in normalized)) {
+    Object.assign(detail, normalized);
+    return;
+  }
+  const before = pendingDetailBytes(detail);
+  Object.assign(detail, normalized);
+  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
 }
 
 function removePendingCorrelationFor(detail: PendingRequestDetail): void {
@@ -429,6 +455,7 @@ export function sweepStalePendingRequests(
       detail.providerResponse = undefined;
       detail.clientResponse = undefined;
       detail.streamChunks = undefined;
+      detail.streamChunksBytes = undefined;
       detail.stage = undefined;
       detail.stageUpdatedAt = undefined;
       detail.error = undefined;
@@ -600,6 +627,7 @@ export function trackPendingRequest(
         provider,
         connectionId,
         startedAt: now,
+        requestType: getCallLogRequestTypeContext() ?? null,
         ...normalizedMetadata,
       };
       pendingRequests.details[connectionId][modelKey].push(newDetail);
@@ -659,9 +687,7 @@ export function updatePendingRequest(
   const detail = details[lastIdx];
   const normalized = normalizePendingMetadata(metadata);
   if (!pendingRequests.details[connectionId]?.[modelKey]?.includes(detail)) return;
-  const before = pendingDetailBytes(detail);
-  Object.assign(detail, normalized);
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+  applyPendingMetadata(detail, normalized);
   enforcePendingByteCeiling();
 }
 
@@ -673,9 +699,7 @@ export function updatePendingRequestById(
   if (!detail) return false;
   const normalized = normalizePendingMetadata(metadata);
   if (resolvePendingIdentity(id) !== detail) return false;
-  const before = pendingDetailBytes(detail);
-  Object.assign(detail, normalized);
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(detail) - before;
+  applyPendingMetadata(detail, normalized);
   enforcePendingByteCeiling();
   return true;
 }
@@ -831,13 +855,17 @@ export function updatePendingRequestStreamChunksById(
 ): boolean {
   const entry = pendingById.get(id);
   if (!entry) return false;
-  const before = pendingDetailBytes(entry);
+  // Charge only the streamChunks delta instead of re-walking the whole
+  // detail before+after every 64 KB sync (was O(stream²) over a long stream).
+  const before = entry.streamChunksBytes ?? estimatePendingBytes(entry.streamChunks);
   entry.streamChunks = streamChunks
     ? Object.fromEntries(
         Object.entries(streamChunks).map(([key, chunks]) => [key, chunks?.slice()])
       )
     : streamChunks;
-  pendingState.totalPendingDetailBytes += pendingDetailBytes(entry) - before;
+  const after = estimatePendingBytes(entry.streamChunks);
+  entry.streamChunksBytes = after;
+  pendingState.totalPendingDetailBytes += after - before;
   enforcePendingByteCeiling();
   return true;
 }
@@ -873,6 +901,11 @@ export function getPendingRequests(): {
 
 export function getPendingById(): Map<string, PendingRequestDetail> {
   return pendingById;
+}
+
+/** Live in-flight request count for the healthz stall sampler. */
+export function getInflightRequestCount(): number {
+  return pendingById.size;
 }
 
 /**
@@ -955,9 +988,31 @@ export interface SaveRequestUsageOptions {
   deduplicate?: boolean;
 }
 
-/**
- * Save request usage entry to SQLite.
- */
+function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext["mediaWrites"]) {
+  if (
+    mediaWrites &&
+    entry.success === true &&
+    (entry.endpoint === mediaWrites.endpoint ||
+      (entry.endpoint === "video" && mediaWrites.endpoint === "/v1/videos/generations"))
+  ) {
+    mediaWrites.usage = true;
+  }
+}
+
+function resolveUsageAttribution(entry: UsageEntry) {
+  const apiKeyContext = getCallLogApiKeyContext();
+  const mediaWrites = apiKeyContext?.mediaWrites;
+  observeMediaUsage(entry, mediaWrites);
+  return {
+    ...entry,
+    timestamp: entry.timestamp || new Date().toISOString(),
+    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
+    connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
+  };
+}
+
+/** Save request usage entry to SQLite. */
 export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUsageOptions = {}) {
   if (!shouldPersistToDisk) return;
 
@@ -970,13 +1025,7 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
   // call-log row came out attributed. Attribution matters here more than in call_logs:
   // this table is what the per-key usage aggregation reads. Resolved before the write
   // so a deferred retry (outside the request's async context) keeps the attribution.
-  const apiKeyContext = getCallLogApiKeyContext();
-  const frozenEntry = {
-    ...entry,
-    timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
-    apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
-  };
+  const frozenEntry = resolveUsageAttribution(entry);
 
   // Agent-session counters are priced before the write (pricing is async) and replayed
   // unchanged by the deferred retry; requests without an agent identity skip the await.
@@ -989,7 +1038,9 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
         frozenEntry.timestamp,
         serviceTier
       );
-      writeOptions = { ...options, agentSession };
+      // The turn transcript is stored on the session, so it only matters when there is one.
+      const sessionTurn = agentSession ? await loggableSessionTurn(frozenEntry) : null;
+      writeOptions = { ...options, agentSession, sessionTurn };
     }
     attemptWrite(frozenEntry, writeOptions);
   } catch (error) {

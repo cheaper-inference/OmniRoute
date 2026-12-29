@@ -6,7 +6,6 @@ description: "Reference for 9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLing
 # Embedded Services
 
 > **Version:** v3.8.44
-> **Last updated:** 2026-10-28
 > **Audience:** Engineers adding, maintaining, or debugging embedded services (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Embedded services are locally-installed process sidecar tools that OmniRoute installs, supervises, and
@@ -499,6 +498,23 @@ instance is running, `getBifrostRoutingConfig()` (in `routingBackend.ts`) automa
 uses `http://127.0.0.1:{port}` as the relay base URL. Explicit `BIFROST_BASE_URL` env
 always takes precedence.
 
+**Requests that stay on the native pipeline:** Bifrost picks its own provider account. The
+requests that need the account or the records of OmniRoute are served by OmniRoute itself.
+On `/v1/chat/completions` and `/v1/messages` they carry the header
+`X-Routing-Fallback: bifrost-ineligible`, also when `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- a redaction switch is on (request PII, response PII or credentials);
+- a global pre-request hook or a plugin is active;
+- the key has logging off, or the request carries `x-omniroute-no-log`;
+- the model is a combo or an `auto` route, or the key or the request fixes another model;
+- the API key has allowed or preferred accounts, an outbound proxy, quota pools, a limit on
+  simultaneous sessions, a budget (its own, of its group or of its team), a token limit, or
+  a per-minute or monthly key quota.
+
+Such a request needs a provider account in OmniRoute; an account that exists only in the
+Bifrost configuration does not serve it. Models, endpoints, schedule and the request limits
+of a key are checked before the sidecar is called.
+
 ---
 
 ### 4.5 Dario endpoints (12 routes)
@@ -624,7 +640,12 @@ This proxy:
 - Rewrites HTML responses to inject `<base href>` and normalize absolute paths (`/foo` → `/dashboard/.../embed/foo`)
 
 WebSocket upgrades for the embedded dashboard are handled by a companion server on a
-dedicated port (see `src/lib/services/embedWsProxy.ts`).
+dedicated port (see `src/lib/services/embedWsProxy.ts`). Every upgrade is authorized
+before the tunnel opens, with the same rules as the HTTP embed route: the peer must be
+loopback with no reverse-proxy forwarding header, a browser `Origin` must be a dashboard
+origin (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` extend the loopback
+defaults), and the caller needs a dashboard session or a management-scope API key unless
+dashboard login is disabled.
 
 **Security:** The embed proxy routes are classified under `LOCAL_ONLY_API_PREFIXES`
 and can only be reached from loopback. An attacker who obtains a JWT via a

@@ -18,7 +18,9 @@
 
 ---
 
-## ইনস্টল করার পদ্ধতি
+<a id="install-methods"></a>
+
+## ইন্সটল পদ্ধতি
 
 ### npm (প্রস্তাবিত)
 
@@ -27,86 +29,88 @@ npm install -g omniroute
 omniroute
 ```
 
-ড্যাশবোর্ডটি `http://localhost:20128`-এ খোলে এবং API-এর বেস URL হলো `http://localhost:20128/v1`।
+ড্যাশবোর্ড `http://localhost:20128` এ খোলে এবং API বেস URL হল `http://localhost:20128/v1`।
 
-### pnpm
+> **npm ব্যবহারকারী:** যদি npm সতর্ক করে যে ইনস্টল স্ক্রিপ্টগুলি ব্লক করা হয়েছে (যেমন, `omniroute`, `better-sqlite3`), [— npm ইনস্টল-স্ক্রিপ্ট ব্লক করা সমস্যা সমাধান করা](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) দেখুন।
+
+### পিএনপিএম
 
 ```bash
 pnpm add -g omniroute@latest --allow-build=better-sqlite3 --allow-build=@swc/core
 omniroute
 ```
 
-> **pnpm ব্যবহারকারীরা:** `better-sqlite3` এবং `@swc/core`-এর নেটিভ বিল্ড স্ক্রিপ্ট সক্রিয় করতে `--allow-build` ফ্ল্যাগটি আবশ্যক। pnpm v11-এ গ্লোবাল ইনস্টলের জন্য `pnpm approve-builds -g` কমান্ডটি সমর্থিত নয়।
+> **পিএনপিএম ব্যবহারকারী:** `better-sqlite3` এবং `@swc/core` এর জন্য নেটিভ বিল্ড স্ক্রিপ্ট সক্রিয় করতে `--allow-build` পতাকা প্রয়োজন। `pnpm approve-builds -g` কমান্ড pnpm v11-এ বিশ্বব্যাপী ইনস্টলের জন্য সমর্থিত নয়।
 
-### Arch Linux (AUR)
+### আর্চ Linux (AUR)
 
 ```bash
 yay -S omniroute-bin
 systemctl --user enable --now omniroute.service
 ```
 
-[AUR প্যাকেজটি](https://aur.archlinux.org/packages/omniroute-bin) OmniRoute ইনস্টল করে এবং একটি systemd ব্যবহারকারী সার্ভিস প্রদান করে।
+[AUR প্যাকেজ](https://aur.archlinux.org/packages/omniroute-bin) OmniRoute ইনস্টল করে এবং একটি সিস্টেমড ব্যবহারকারী পরিষেবা প্রদান করে।
 
-### সোর্স থেকে
+### উৎস থেকে
 
 ```bash
 npm install
 PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm run dev
 ```
 
-> **Windows সংক্রান্ত নোট:** ডিফল্টভাবে, লিগ্যাসি `%USERPROFILE%\.omniroute` ডিরেক্টরিটি উপস্থিত না থাকলে OmniRoute `%APPDATA%\omniroute` ব্যবহার করে। ভিন্ন কোনো ডেটা-ডিরেক্টরি লোকেশন বেছে নিতে `DATA_DIR` সেট করুন।
+> **Windows নোট:** ডিফল্টরূপে, OmniRoute `%APPDATA%\omniroute` ব্যবহার করে যখন লিগ্যাসি `%USERPROFILE%\.omniroute` ডিরেক্টরি উপস্থিত না থাকে। একটি ভিন্ন ডেটা-ডিরেক্টরি অবস্থান বেছে নিতে `DATA_DIR` সেট করুন।
 
-> **নোট:** প্রথমবার চালানোর সময় `npm install`, `.env.example` থেকে স্বয়ংক্রিয়ভাবে `.env` তৈরি করে। পরবর্তী ইনস্টলগুলো বিদ্যমান `.env` ওভাররাইট করবে না, ফলে কাস্টমাইজেশনগুলো সংরক্ষিত থাকে। পুনরায় প্রাথমিক মান দিয়ে তৈরি করতে, আবার চালানোর আগে `.env` মুছে দিন।
+> **দ্রষ্টব্য:** `npm install` প্রথম রানে `.env.example` থেকে `.env` স্বয়ংক্রিয়ভাবে তৈরি করে। পরবর্তী ইনস্টলেশনগুলি বিদ্যমান `.env` ওভাররাইট করবে না, তাই কাস্টমাইজেশনগুলি সংরক্ষণ করা হয়। পুনরায় বীজের জন্য, পুনরায় চালানোর আগে `.env` মুছুন।
 
 ### Docker
 
-Compose প্রোফাইল এবং Caddy HTTPS-সহ সম্পূর্ণ Docker সেটআপের জন্য [Docker নির্দেশিকা](./DOCKER_GUIDE.md) দেখুন।
+কম্পোজ প্রোফাইল এবং Caddy HTTPS সহ সম্পূর্ণ Docker সেটআপের জন্য [Docker গাইড](./DOCKER_GUIDE.md) দেখুন।
 
 ### ডেস্কটপ অ্যাপ (Electron)
 
-OmniRoute-এর সঙ্গে Electron 41 + electron-builder 26.10-ভিত্তিক একটি ডেস্কটপ র্যাপার সরবরাহ করা হয়। উপলভ্য স্ক্রিপ্টসমূহ (ওয়ার্কস্পেস রুট):
+OmniRoute Electron 41 + ইলেক্ট্রন-বিল্ডার 26.10-এ নির্মিত একটি ডেস্কটপ র‍্যাপার পাঠায়। উপলব্ধ স্ক্রিপ্ট (ওয়ার্কস্পেস রুট):
 
 ```bash
-npm run electron:dev          # হট-রিলোডসহ ডেস্কটপ চালান
-npm run electron:build        # বর্তমান OS-এর জন্য বিল্ড করুন (স্বয়ংক্রিয়ভাবে শনাক্ত)
-npm run electron:build:win    # Windows ইনস্টলার (NSIS + পোর্টেবল)
+npm run electron:dev          # Run desktop with hot-reload
+npm run electron:build        # Build for current OS (auto-detected)
+npm run electron:build:win    # Windows installer (NSIS + portable)
 npm run electron:build:mac    # macOS (dmg + zip, arm64+x64)
 npm run electron:build:linux  # Linux (AppImage + deb + rpm)
-npm run electron:smoke:packaged  # প্যাকেজ করা বিল্ডের স্মোক টেস্ট চালান
+npm run electron:smoke:packaged  # Smoke-test packaged build
 ```
 
-ডেস্কটপ ইনস্টলারগুলোর রিলিজ GitHub Releases-এর সঙ্গে সংযুক্ত থাকে। Electron সম্পর্কে পূর্ণাঙ্গ গভীর নির্দেশিকার (সাইনিং, IPC ব্রিজ, ডিস্ট্রো) জন্য [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) দেখুন _(পরবর্তী পর্যায়ে তৈরি)_।
+ডেস্কটপ ইনস্টলারদের রিলিজ GitHub রিলিজের সাথে সংযুক্ত থাকে। সম্পূর্ণ Electron ডিপ-ডাইভের জন্য (সাইনিং, IPC ব্রিজ, ডিস্ট্রোস), [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(criado em fase posterior)_ দেখুন।
 
-### হেডলেস সার্ভার (CI/অটোমেশন)
+### হেডলেস সার্ভার (CI/automation)
 
-অনবেক্ষিত সেটআপের (Docker, Kubernetes, CI) জন্য ব্যবহার করুন:
+অনুপস্থিত সেটআপগুলির জন্য (Docker, Kubernetes, CI), ব্যবহার করুন:
 
 ```bash
 omniroute setup --non-interactive
 omniroute providers test-batch
 ```
 
-এনভায়রনমেন্ট ভেরিয়েবলের (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET` ইত্যাদি) সঙ্গে এটি ব্যবহার করলে আপনি সম্পূর্ণরূপে স্ক্রিপ্টযোগ্য উপায়ে একটি OmniRoute ইনস্ট্যান্স চালু করতে পারবেন।
+env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, ইত্যাদি) এর সাথে মিলিত, এটি আপনাকে সম্পূর্ণরূপে স্ক্রিপ্টযোগ্য একটি OmniRoute উদাহরণ স্পিন করতে দেয়।
 
-### CLI অপশন
+### CLI বিকল্প
 
-| কমান্ড                  | বিবরণ                                                                                                 |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `omniroute`             | সার্ভার চালু করুন (`PORT=20128`, একই পোর্টে API ও ড্যাশবোর্ড)                                         |
-| `omniroute setup`       | পাসওয়ার্ড ও প্রথম প্রোভাইডারের জন্য নির্দেশিত CLI অনবোর্ডিং                                          |
-| `omniroute doctor`      | সার্ভার চালু না করেই লোকাল হেলথ চেক চালান                                                             |
-| `omniroute providers`   | CLI থেকে প্রোভাইডার খুঁজুন, তালিকাভুক্ত করুন, যাচাই করুন ও পরীক্ষা করুন                               |
-| `omniroute config`      | CLI টুল কনফিগারেশন — কনফিগ তালিকাভুক্ত করুন, পান, সেট করুন ও যাচাই করুন                               |
-| `omniroute status`      | অফলাইন স্ট্যাটাস ড্যাশবোর্ড — সংস্করণ, DB, টুল, কনফিগ                                                 |
-| `omniroute logs`        | API থেকে ব্যবহারের লগ স্ট্রিম করুন (`--follow` সমর্থন করে)                                            |
-| `omniroute update`      | OmniRoute আপডেট পরীক্ষা করুন বা প্রয়োগ করুন                                                          |
-| `omniroute provider`    | প্রোভাইডার সংযোগ পরিচালনা করুন — যোগ করুন, তালিকাভুক্ত করুন, সরান, পরীক্ষা করুন, ডিফল্ট নির্ধারণ করুন |
-| `omniroute --port 3000` | ক্যানোনিক্যাল/API পোর্ট 3000-এ সেট করুন                                                               |
-| `omniroute --mcp`       | MCP সার্ভার চালু করুন (stdio ট্রান্সপোর্ট)                                                            |
-| `omniroute --no-open`   | ব্রাউজার স্বয়ংক্রিয়ভাবে খুলবেন না                                                                   |
-| `omniroute --help`      | সহায়তা দেখান                                                                                         |
+| আদেশ                    | বর্ণনা                                                                |
+| ----------------------- | -------------------------------------------------------------------- |
+| `omniroute`             | স্টার্ট সার্ভার (একই পোর্টে`PORT=20128`, API এবং ড্যাশবোর্ড)               |
+| `omniroute setup`       | পাসওয়ার্ড এবং প্রথম প্রদানকারীর জন্য নির্দেশিত CLI অনবোর্ডিং               |
+| `omniroute doctor`      | সার্ভার শুরু না করে স্থানীয় স্বাস্থ্য পরীক্ষা চালান                          |
+| `omniroute providers`   | CLI থেকে আবিস্কার করুন, তালিকা করুন, যাচাই করুন এবং পরীক্ষা করুন           |
+| `omniroute config`      | CLI টুল কনফিগারেশন — তালিকা, পেতে, সেট, কনফিগার বৈধতা                 |
+| `omniroute status`      | অফলাইন স্ট্যাটাস ড্যাশবোর্ড — সংস্করণ, DB, টুলস, কনফিগারেশন                |
+| `omniroute logs`        | API থেকে স্ট্রিম ব্যবহার লগ ( `--follow` সমর্থন করে)                     |
+| `omniroute update`      | OmniRoute আপডেটগুলি পরীক্ষা করুন বা প্রয়োগ করুন৷                          |
+| `omniroute provider`    | — যোগ, তালিকা, অপসারণ, পরীক্ষা, ডিফল্ট প্রদানকারী সংযোগগুলি পরিচালনা করুন |
+| `omniroute --port 3000` | canonical/API পোর্ট 3000 এ সেট করুন                                    |
+| `omniroute --mcp`       | MCP সার্ভার শুরু করুন (stdio পরিবহন)                                     |
+| `omniroute --no-open`   | স্বয়ংক্রিয়ভাবে ব্রাউজার খুলবেন না                                        |
+| `omniroute --help`      | সাহায্য দেখান                                                         |
 
-হেডলেস সেটআপ ফ্ল্যাগ বা এনভায়রনমেন্ট ভেরিয়েবল ব্যবহার করে স্ক্রিপ্ট করা যেতে পারে:
+হেডলেস সেটআপ পতাকা বা পরিবেশ ভেরিয়েবলের সাথে স্ক্রিপ্ট করা যেতে পারে:
 
 ```bash
 omniroute setup --non-interactive --password "$OMNIROUTE_PASSWORD"
@@ -114,7 +118,7 @@ omniroute setup --non-interactive --add-provider --provider openai --api-key "$O
 omniroute setup --non-interactive --add-provider --provider openai --api-key "$OPENAI_API_KEY" --test-provider
 ```
 
-ড্যাশবোর্ড না খুলেই লোকাল ডায়াগনস্টিক চালান:
+ড্যাশবোর্ড না খুলে স্থানীয় ডায়াগনস্টিক চালান:
 
 ```bash
 omniroute doctor
@@ -122,7 +126,7 @@ omniroute doctor --json
 omniroute doctor --no-liveness
 ```
 
-ড্যাশবোর্ড না খুলেই SSH বা স্ক্রিপ্ট থেকে প্রোভাইডার পরিচালনা করুন:
+ড্যাশবোর্ড না খুলে SSH বা স্ক্রিপ্ট থেকে প্রদানকারীদের পরিচালনা করুন:
 
 ```bash
 omniroute providers available
@@ -225,8 +229,12 @@ npm run test:protocols:e2e
 
 **Claude কোড:**
 
+Claude কোড HTTP এর সাথে সংযোগ করে, যা `omniroute --mcp` (stdio) শুরু হয় না। HTTP ট্রান্সপোর্ট ডিফল্টরূপে বন্ধ আছে: প্রথমে চলমান সার্ভারে এটি সক্রিয় করুন। যখন ড্যাশবোর্ড লগইন সক্ষম করা হয়, একটি শংসাপত্র ছাড়া একটি অনুরোধ `401` পায়, তাই একটি API কী পাস করুন যা `mcp:connect` (বা `manage`); `manage`/`admin` ছাড়া একটি কী-এরও প্রতিটি টুলের সুযোগ প্রয়োজন ( [MCP সার্ভার → MCP টুল স্কোপ](../frameworks/MCP-SERVER.md#mcp-tool-scopes) দেখুন)।
+
 ```bash
-claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream
+omniroute mcp enable --transport streamable-http
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
+  --header "Authorization: Bearer your-key"
 ```
 
 **Cursor / Cline:**
@@ -280,10 +288,10 @@ curl -X POST http://localhost:20128/a2a \
 
 অধিকাংশ ডিপ্লয়মেন্টের জন্য আপনার শুধু এই দুটি ভেরিয়েবল প্রয়োজন:
 
-| ভেরিয়েবল                | ডিফল্ট                                              | উদ্দেশ্য                                                                                                                                                |
-| ------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                                            | আপস্ট্রিম প্রতিক্রিয়া শুরু হওয়ার টাইমআউট, লুকানো Undici টাইমআউট, TLS ফিঙ্গারপ্রিন্ট অনুরোধ এবং API ব্রিজ অনুরোধ/প্রক্সি টাইমআউটের অভিন্ন ভিত্তিমাত্রা |
-| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত | OmniRoute SSE স্ট্রিম বাতিল করার আগে স্ট্রিমিং চাঙ্কগুলোর মধ্যবর্তী সর্বোচ্চ বিরতি                                                                      |
+| ভেরিয়েবল                 | ডিফল্ট                                          | উদ্দেশ্য                                                                                                                              |
+| ------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                                       | আপস্ট্রিম প্রতিক্রিয়া শুরু হওয়ার টাইমআউট, লুকানো Undici টাইমআউট, TLS ফিঙ্গারপ্রিন্ট অনুরোধ এবং API ব্রিজ অনুরোধ/প্রক্সি টাইমআউটের অভিন্ন ভিত্তিমাত্রা |
+| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত | OmniRoute SSE স্ট্রিম বাতিল করার আগে স্ট্রিমিং চাঙ্কগুলোর মধ্যবর্তী সর্বোচ্চ বিরতি                                                            |
 
 পশ্চাৎমুখী সামঞ্জস্য বজায় রাখা হয়েছে: বিদ্যমান `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` এবং অন্যান্য স্তরভিত্তিক টাইমআউট ভেরিয়েবল এখনও কাজ করে এবং অভিন্ন ভিত্তিমাত্রাকে ওভাররাইড করে।
 
@@ -295,19 +303,19 @@ Claude Code-সামঞ্জস্যপূর্ণ আপস্ট্রি�
 
 ### উন্নত টাইমআউট ওভাররাইড
 
-| ভেরিয়েবল                                | ডিফল্ট                                                          | উদ্দেশ্য                                                                                   |
-| ---------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত             | প্রতিক্রিয়া হেডার আসা পর্যন্ত ব্যবহৃত আপস্ট্রিম প্রতিক্রিয়া শুরুর টাইমআউট                |
-| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | আপস্ট্রিম প্রতিক্রিয়া হেডার পাওয়ার জন্য Undici-এর সময়সীমা                               |
+| ভেরিয়েবল                                 | ডিফল্ট                                                      | উদ্দেশ্য                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত             | প্রতিক্রিয়া হেডার আসা পর্যন্ত ব্যবহৃত আপস্ট্রিম প্রতিক্রিয়া শুরুর টাইমআউট                  |
+| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | আপস্ট্রিম প্রতিক্রিয়া হেডার পাওয়ার জন্য Undici-এর সময়সীমা                           |
 | `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | আপস্ট্রিম বডি চাঙ্কগুলোর মধ্যবর্তী সময়ের জন্য Undici-এর সময়সীমা (`0` এটি নিষ্ক্রিয় করে) |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                                         | Undici TCP সংযোগ টাইমআউট                                                                   |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                                          | Undici-এর নিষ্ক্রিয় কিপ-অ্যালাইভ সকেট টাইমআউট                                             |
-| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | `wreq-js`-এর মাধ্যমে করা TLS ফিঙ্গারপ্রিন্ট অনুরোধের টাইমআউট                               |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` বা `600000` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত | API পোর্ট থেকে ড্যাশবোর্ড পোর্টে `/v1` প্রক্সি ফরোয়ার্ডিংয়ের টাইমআউট                     |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`                      | API ব্রিজ সার্ভারে ইনকামিং অনুরোধের টাইমআউট                                                |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                                         | API ব্রিজ সার্ভারে ইনকামিং হেডারের টাইমআউট                                                 |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                                          | API ব্রিজ সার্ভারের কিপ-অ্যালাইভ টাইমআউট                                                   |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                                             | API ব্রিজ সার্ভারের সকেট নিষ্ক্রিয়তার টাইমআউট (`0` এটি নিষ্ক্রিয় করে)                    |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                                    | Undici TCP সংযোগ টাইমআউট                                                       |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                                     | Undici-এর নিষ্ক্রিয় কিপ-অ্যালাইভ সকেট টাইমআউট                                     |
+| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | `wreq-js`-এর মাধ্যমে করা TLS ফিঙ্গারপ্রিন্ট অনুরোধের টাইমআউট                        |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` বা `600000` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত | API পোর্ট থেকে ড্যাশবোর্ড পোর্টে `/v1` প্রক্সি ফরোয়ার্ডিংয়ের টাইমআউট                  |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`                 | API ব্রিজ সার্ভারে ইনকামিং অনুরোধের টাইমআউট                                       |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                                    | API ব্রিজ সার্ভারে ইনকামিং হেডারের টাইমআউট                                       |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                                     | API ব্রিজ সার্ভারের কিপ-অ্যালাইভ টাইমআউট                                          |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                                        | API ব্রিজ সার্ভারের সকেট নিষ্ক্রিয়তার টাইমআউট (`0` এটি নিষ্ক্রিয় করে)                |
 
 > **দ্রষ্টব্য:** স্ট্রিমিং অনুরোধের ক্ষেত্রে, `FETCH_TIMEOUT_MS` শুধু সংযোগ সেটআপ / প্রথম আপস্ট্রিম প্রতিক্রিয়ার জন্য অপেক্ষার সময়টুকু অন্তর্ভুক্ত করে। স্ট্রিম সক্রিয় হয়ে গেলে, OmniRoute শুধু প্রকৃত স্থবিরতা (`STREAM_IDLE_TIMEOUT_MS`) বা Undici বডির নিষ্ক্রিয়তার (`FETCH_BODY_TIMEOUT_MS`) ক্ষেত্রেই এটি বাতিল করবে।
 
@@ -343,10 +351,10 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 # Regenerate the checksum for each release with:
-#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
+#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
 checksum=PLACEHOLDER_REGENERATE_PER_RELEASE
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -419,9 +427,9 @@ post_install() {
 
 ## আনইনস্টল করা
 
-| কমান্ড                   | কার্যক্রম                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------- |
+| কমান্ড                    | কার্যক্রম                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
 | `npm run uninstall`      | সিস্টেম অ্যাপটি সরিয়ে দেয়, তবে `~/.omniroute`-এ থাকা **আপনার DB এবং কনফিগারেশন রেখে দেয়**। |
-| `npm run uninstall:full` | অ্যাপটি সরিয়ে দেয় এবং **সমস্ত কনফিগারেশন, কী ও ডেটাবেস স্থায়ীভাবে মুছে ফেলে**।             |
+| `npm run uninstall:full` | অ্যাপটি সরিয়ে দেয় এবং **সমস্ত কনফিগারেশন, কী ও ডেটাবেস স্থায়ীভাবে মুছে ফেলে**।               |
 
 > সব পদ্ধতির বিস্তারিত আনইনস্টল নির্দেশনার জন্য [UNINSTALL.md](./UNINSTALL.md) দেখুন।

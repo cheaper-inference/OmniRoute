@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Lugha:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
 Mwongozo wa kuona wa kila sehemu ya dashibodi ya OmniRoute.
-
-> 📅 **Ilisasishwa mwisho:** 2026-06-28 — **v3.8.40**
 
 ---
 
@@ -57,29 +55,19 @@ Miunganisho ya OpenRouter inaweza kuhifadhi `preset` maalumu kwa kila muunganish
 
 ---
 
-## 🎨 Michanganyiko
+## 🎨 Combos
 
-Unda michanganyiko ya uelekezaji wa modeli kwa mikakati 19 ya umma: priority, weighted, round-robin, context-relay, fill-first, p2c (uchaguzi wa nguvu-ya-mbili), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (mtoa-huduma-mzuri-wa-mwisho-anayejulikana), context-optimized, cache-optimized, **fusion** (tuma kwa kundi la modeli sambamba, kisha unganisha jibu moja kupitia mwamuzi), na **pipeline**. Kila mchanganyiko huunganisha modeli nyingi kwa ubadilishaji wa kiotomatiki endapo mojawapo itashindwa, na hujumuisha violezo vya haraka pamoja na ukaguzi wa utayari.
+Unda michanganyiko ya uelekezaji ya kielelezo na mikakati 22 ya umma: kipaumbele, uzani, robin ya pande zote, upeanaji wa muktadha, jaza-kwanza, p2c (chaguo-nguvu-ya-mbili), nasibu, isiyotumika sana, iliyoboreshwa kwa gharama, weka upya-fahamu, weka upya dirisha, kuisha-kwanza, chumba cha kulia, kuwekewa upendeleo, mpangilio maalum, otomatiki, otomatiki iliyoboreshwa kwa muktadha, iliyoboreshwa kwa akiba,** muunganisho** (shabikia jopo la mifano sambamba, kisha unganisha jibu moja kupitia jaji),** bomba** , na** jev** (kiingilio cha TypeSafe Jev juu ya orodha yako iliyoorodheshwa). Kila mchanganyiko huweka miundo mingi kwa njia mbadala ya kiotomatiki na inajumuisha violezo vya haraka na ukaguzi wa utayari.
 
-Maboresho ya hivi karibuni ya michanganyiko:
+Maboresho ya hivi majuzi ya mchanganyiko:
 
-- **Kiunda michanganyiko kilichopangwa** — unda kila hatua kwa kuchagua mtoa huduma, modeli, na akaunti/muunganisho mahususi
-- **Usaidizi wa mtoa huduma anayerudiwa** — tumia tena mtoa huduma yuleyule mara nyingi katika mchanganyiko mmoja mradi tu jozi tatu za `(provider, model, connection)` ziwe za kipekee
-- **Afya ya lengo la mchanganyiko** — sehemu za takwimu na afya sasa hutofautisha malengo/hatua mahususi za mchanganyiko badala ya kukusanya kila kitu katika mifuatano ya modeli
-- **Mpangilio wa tabaka changamani** — `defaultTier -> fallbackTier` sasa huathiri mpangilio wa utekelezaji/ubadilishaji wakati wa uendeshaji kwa hatua za kiwango cha juu za mchanganyiko
-- **Violezo vya kidokezo cha mfumo** — `system_message` ya mchanganyiko inaauni
-  vihifadhi nafasi vya upande wa seva `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` na `{{FINGERPRINT}}`,
-  vinavyopanuliwa kutoka kwenye lengo lililoelekezwa kihalisi kabla tu ya kutumwa.
-  Vimewekewa orodha ya vinavyoruhusiwa na havijirudii; vihifadhi nafasi visivyojulikana hubaki kama vilivyo; thamani tupu
-  hupanuliwa kuwa tupu; vidokezo vya mfumo vya mteja haviandikwi upya kamwe. `{{FINGERPRINT}}`
-  hutatuliwa tu kwa watoa huduma bila malipo wanaotegemea alama ya utambulisho na wenye alama ya utambulisho iliyobandikwa au
-  inayozungushwa kiotomatiki — hupanuliwa kuwa tupu kwingineko (kwa mfano,
-  miunganisho ya alama moja ya utambulisho, watoa huduma wasiotumia fp). Upanuzi unajumuisha
-  mzunguko wa kawaida wa utumaji, round-robin, na vipindi vya akiba ya muktadha vilivyobandikwa;
-  mikakati ya fusion, chaos, pipeline na nested-execute bado haipanui
-  vihifadhi nafasi.
+- **Muundo wa mjenzi wa combo** — unda kila hatua kwa kuchagua mtoaji, modeli, na account/connection halisi
+- **Usaidizi wa mtoa huduma unaorudiwa** — tumia tena mtoa huduma yule yule mara nyingi katika mchanganyiko mmoja mradi tuple `(provider, model, connection)` iwe ya kipekee
+- **Combo inalenga afya** uchanganuzi wa — na nyuso za kiafya sasa zinatofautisha targets/steps ya mtu binafsi badala ya kuporomosha kila kitu kuwa kamba za mfano
+- **Kuagiza kwa kiwango cha mchanganyiko** — `defaultTier -> fallbackTier` sasa huathiri mpangilio wa execution/fallback wa wakati wa utekelezaji kwa hatua za kiwango cha juu cha mchanganyiko
+- **Violezo vya arifa za mfumo** — combo `system_message` inaauni vishika nafasi vya upande wa seva `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` na `{{FINGERPRINT}}`, iliyopanuliwa kutoka kwa lengo la kulia lililoelekezwa kabla ya kutumwa. Zilizoruhusiwa na zisizo za kujirudia; vishika nafasi visivyojulikana hukaa halisi; maadili tupu hupanuka hadi tupu; Vidokezo vya mfumo wa mteja haziandikwi tena. `{{FINGERPRINT}}` hutatuliwa kwa watoa huduma bila malipo kulingana na alama za vidole na alama ya vidole iliyobandikwa au inayozungushwa kiotomatiki — inapanuka hadi kuwa tupu mahali pengine (km miunganisho ya alama ya kidole kimoja, watoa huduma wasio wa fp). Upanuzi unajumuisha kitanzi cha kawaida cha utumaji, mzunguko-robin, na vipindi vya akiba ya muktadha uliobandikwa; fusion, machafuko, bomba na mikakati ya kutekeleza nested haipanui vishika nafasi bado.
 
-![Dashibodi ya Michanganyiko](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -210,13 +198,13 @@ Orodha ya modeli kwenye ukurasa wa mtoa huduma sasa inajumuisha:
 
 ---
 
-## 🔧 Urekebishaji wa Env ya OAuth _(v3.6.1+)_
+## 🔧 OAuth Matengenezo ya Env _(v3.6.1 +)_
 
-Kitendo cha mbofyo mmoja cha "Rekebisha env" kwa watoa huduma wa OAuth ambacho hurejesha vigeu vya mazingira vinavyokosekana na kurekebisha hali ya uthibitishaji iliyoharibika. Kinaweza kufikiwa kupitia `Dashibodi → Watoa Huduma → [Mtoa Huduma wa OAuth] → Rekebisha env`. Hugundua na kurekebisha kiotomatiki:
+Bofya mara moja kitendo cha "Rekebisha env" kwa watoa huduma wa OAuth ambayo hurejesha vigeu vya mazingira vilivyokosekana na kurekebisha hali iliyovunjika ya uthibitishaji. Inapatikana kutoka `Dashboard → Providers → [OAuth Provider] → Repair env`. Inatambua na kurekebisha kiotomatiki:
 
-- Vitambulisho vya mteja wa OAuth vinavyokosekana
-- Maingizo ya faili ya env yaliyoharibika
-- Usafishaji wa njia ya nakala rudufu
+- Inakosa kitambulisho cha mteja wa OAuth
+- Maingizo ya faili ya env yameharibika
+- Usafishaji wa njia mbadala
 
 ---
 
@@ -316,14 +304,14 @@ Kifurushi cha usanidi huundwa na `src/lib/sync/bundle.ts`. Watumiaji hulinganish
 
 ---
 
-## 🛡️ Uletaji Salama wa Data Zinazotoka na Kinga ya SSRF _(v3.6.6+)_
+## 🛡️ Uleta Nje Salama & Walinzi wa SSRF _(v3.6.6 +)_
 
-Uthibitishaji wote wa watoa huduma na miito ya ugunduzi wa modeli sasa hupitia kinga ya safu mbili ya miunganisho inayotoka:
+Simu zote za uthibitishaji wa watoa huduma na ugunduzi wa modeli sasa zinapitia mlinzi wa nje wa safu mbili:
 
-1. **Kinga ya URL** (`src/shared/network/outboundUrlGuard.ts`) — Huzuia masafa ya anwani za IP za faragha/loopback/link-local kabla soketi haijafunguliwa.
-2. **Kifungashio salama cha uletaji** (`src/shared/network/safeOutboundFetch.ts`) — Hutumia kinga ya URL, husawazisha muda wa kuisha, na hujaribu tena hitilafu za muda kwa ongezeko la muda wa kusubiri kwa mpangilio wa eksponenti.
+1. **URL mlinzi** (`src/shared/network/outboundUrlGuard.ts`) — Hukagua jina la mpangishi wa mlengwa au IP halisi kama ilivyoandikwa kwanza; katika hali ya umma pekee kanga ya kuleta salama pia hutatua jina na kukataa majibu ya faragha. Kwa chaguomsingi huzuia miisho ya metadata ya wingu — zote za 169.254.0.0/16 pamoja na majina ya wapangishi ya metadata yanayojulikana; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` huzuia majeshi ya faragha na ya kitanzi pia; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (au legacy `OUTBOUND_SSRF_GUARD_ENABLED=false`) huzima hundi. Thamani iliyohifadhiwa kutoka kwa kugeuza dashibodi ya bendera hutanguliwa kuliko utofauti wake, na watoa huduma wa ndani waliojengewa ndani huruka ulinzi wakati wa uthibitishaji wa ufunguo. Angalia `docs/reference/ENVIRONMENT.md`.
+2. **Kanga salama ya kuchota** (`src/shared/network/safeOutboundFetch.ts`) — Hutumia ulinzi wa URL, hurekebisha muda wa kuisha, na hujaribu tena hitilafu za muda mfupi kwa kufidia kielelezo.
 
-Ukiukaji wa kinga huwasilishwa kama HTTP 422 (`URL_GUARD_BLOCKED`) na huandikwa kwenye kumbukumbu ya ukaguzi wa uzingatiaji kupitia `providerAudit.ts`.
+Ukiukaji wa walinzi hujitokeza kama `URL_GUARD_BLOCKED` — HTTP 503 kupitia `getSafeOutboundFetchErrorStatus` (400 kwenye njia ya ugunduzi wa modeli) — na vitalu halisi vya SSRF wakati wa uthibitishaji huandikwa kwa kumbukumbu ya ukaguzi kama matukio ya `provider.validation.ssrf_blocked`.
 
 ---
 

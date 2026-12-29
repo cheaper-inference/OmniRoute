@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐** Langues :** 🇺🇸 [Anglais](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [րրրրրեր](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵[日本語](../i18n/ja/docs/guides/FEATURES.md)| 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Philippin](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳[中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼[中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
 Guide visuel de chaque section du tableau de bord OmniRoute.
-
-> 📅 **Dernière mise à jour :** 2026-06-28 — **v3.8.40**
 
 ---
 
@@ -59,27 +57,17 @@ Les connexions OpenRouter peuvent stocker un `preset` par connexion dans les par
 
 ## 🎨 Combos
 
-Créez des combos de routage de modèles avec 19 stratégies publiques : priority, weighted, round-robin, context-relay, fill-first, p2c (choix entre deux possibilités), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (dernier fournisseur connu comme fonctionnel), context-optimized, cache-optimized, **fusion** (interroge en parallèle un panel de modèles, puis synthétise une réponse unique via un juge) et **pipeline**. Chaque combo enchaîne plusieurs modèles avec un repli automatique et inclut des modèles de configuration rapide ainsi que des contrôles de disponibilité.
+Créez des combinaisons de routage de modèles avec 22 stratégies publiques : priorité, pondérée, round-robin, relais de contexte, remplissage en premier, p2c (choix puissance de deux), aléatoire, moins utilisé, optimisé en termes de coût, tenant compte de la réinitialisation, réinitialisation de la fenêtre, expiration en premier, marge, pondéré par quota, strictement aléatoire, automatique, lkgp (dernier fournisseur de qualité connu), optimisé pour le contexte, optimisé pour le cache,** fusion** (se diffuser en parallèle sur un panel de modèles, puis synthétiser une réponse via un juge),** pipeline** , et** jev** (une admission TypeSafe Jev opt-in sur votre liste de classement). Chaque combo enchaîne plusieurs modèles avec un repli automatique et comprend des modèles rapides et des contrôles de préparation.
 
-Améliorations récentes des combos :
+Améliorations récentes des combos :
 
-- **Créateur de combos structuré** — créez chaque étape en sélectionnant le fournisseur, le modèle et le compte ou la connexion exacte
-- **Prise en charge des fournisseurs répétés** — réutilisez le même fournisseur plusieurs fois dans un combo, à condition que le tuple `(provider, model, connection)` soit unique
-- **État de santé des cibles de combo** — les vues d’analyse et d’état de santé distinguent désormais les différentes cibles ou étapes d’un combo au lieu de tout regrouper sous forme de chaînes de modèles
-- **Ordre des niveaux composites** — `defaultTier -> fallbackTier` influence désormais l’ordre d’exécution et de repli lors de l’exécution pour les étapes de premier niveau d’un combo
-- **Modèles d’invite système** — le `system_message` d’un combo prend en charge côté serveur les espaces réservés
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` et `{{FINGERPRINT}}`,
-  remplacés à partir de la cible effectivement sélectionnée juste avant l’envoi.
-  Ils sont soumis à une liste d’autorisation et ne sont pas récursifs ; les espaces réservés inconnus restent littéraux ; les valeurs vides
-  sont remplacées par une chaîne vide ; les invites système du client ne sont jamais réécrites. `{{FINGERPRINT}}`
-  n’est résolu que pour les fournisseurs gratuits basés sur des empreintes, avec une empreinte épinglée ou
-  automatiquement renouvelée — ailleurs, il est remplacé par une chaîne vide (par exemple
-  pour les connexions à empreinte unique ou les fournisseurs sans empreinte). Le remplacement s’applique à la
-  boucle d’envoi standard, au round-robin et aux sessions de cache de contexte épinglées ;
-  les stratégies fusion, chaos, pipeline et nested-execute ne remplacent pas encore
-  les espaces réservés.
+- **Générateur de combo structuré** — crée chaque étape en sélectionnant le fournisseur, le modèle et account/connection exact
+- **Assistance répétée du fournisseur** — réutilise le même fournisseur plusieurs fois dans une seule combinaison tant que le tuple `(provider, model, connection)` est unique
+- **Santé de la cible combinée** Les surfaces d'analyse et de santé — distinguent désormais les combos individuels targets/steps au lieu de tout réduire en chaînes de modèle.
+- **Ordre de niveau composite** — `defaultTier -> fallbackTier` influence désormais l'ordre execution/fallback d'exécution pour les étapes de combo de niveau supérieur
+- **Modèles d'invite système** — combo `system_message` prend en charge les espaces réservés `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` et `{{FINGERPRINT}}` côté serveur, développés à partir de la cible réellement acheminée juste avant l'expédition. Autorisé et non récursif ; les espaces réservés inconnus restent littéraux ; les valeurs vides deviennent vides ; les invites du système client ne sont jamais réécrites. `{{FINGERPRINT}}` résout uniquement pour les fournisseurs gratuits basés sur les empreintes digitales avec une empreinte digitale épinglée ou à rotation automatique — il s'étend pour être vide ailleurs (par exemple, connexions à empreinte unique, fournisseurs non fp). L'extension couvre les sessions de boucle de répartition standard, de round-robin et de cache contextuel épinglé ; Les stratégies de fusion, de chaos, de pipeline et d'exécution imbriquée n'étendent pas encore les espaces réservés.
 
-![Tableau de bord des combos](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -210,13 +198,13 @@ La liste des modèles sur la page du fournisseur comprend désormais :
 
 ---
 
-## 🔧 Réparation de l’environnement OAuth _(v3.6.1+)_
+## 🔧 OAuth Env Réparation _(v3.6.1 +)_
 
-Action « Réparer l’environnement » en un clic pour les fournisseurs OAuth, qui restaure les variables d’environnement manquantes et corrige les états d’authentification défectueux. Accessible depuis `Tableau de bord → Fournisseurs → [Fournisseur OAuth] → Réparer l’environnement`. Détecte et répare automatiquement :
+Action « Réparer l'environnement » en un clic pour les fournisseurs OAuth qui restaure les variables d'environnement manquantes et corrige l'état d'authentification cassé. Accessible depuis `Dashboard → Providers → [OAuth Provider] → Repair env`. Détecte et répare automatiquement :
 
-- Identifiants client OAuth manquants
-- Entrées corrompues dans le fichier d’environnement
-- Assainissement du chemin de sauvegarde
+- Informations d'identification du client OAuth manquantes
+- Entrées de fichier env corrompues
+- Nettoyage du chemin de sauvegarde
 
 ---
 
@@ -316,14 +304,14 @@ Le **comptage hybride des jetons** fait également son apparition dans la v3.6.6
 
 ---
 
-## 🛡️ Récupération sortante sécurisée et protection SSRF _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch et SSRF Guard _(v3.6.6 +)_
 
-Tous les appels de validation des fournisseurs et de découverte des modèles passent désormais par une protection sortante à deux niveaux :
+Tous les appels de validation de fournisseur et de découverte de modèle passent désormais par une garde sortante à deux couches :
 
-1. **Protection des URL** (`src/shared/network/outboundUrlGuard.ts`) — Bloque les plages d’adresses IP privées, de bouclage et locales au lien avant l’ouverture du socket.
-2. **Enveloppe de récupération sécurisée** (`src/shared/network/safeOutboundFetch.ts`) — Applique la protection des URL, normalise les délais d’expiration et retente les requêtes en cas d’erreurs transitoires avec un délai exponentiel.
+1. **garde URL** (`src/shared/network/outboundUrlGuard.ts`) — Vérifie le nom d'hôte de la cible ou le littéral IP tel qu'écrit en premier ; en mode public uniquement, le wrapper de récupération sécurisée résout également le nom et refuse les réponses privées. Par défaut, il bloque les points de terminaison de métadonnées cloud — tous les 169.254.0.0/16 ainsi que les noms d'hôtes de métadonnées connus ; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` bloque également les hôtes privés et de bouclage ; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (ou l'ancien `OUTBOUND_SSRF_GUARD_ENABLED=false`) désactive les vérifications. Une valeur enregistrée à partir du basculement du tableau de bord d'un indicateur a priorité sur sa variable, et les fournisseurs locaux intégrés ignorent la garde lors de la validation de la clé. Voir `docs/reference/ENVIRONMENT.md`.
+2. **Wrapper de récupération sécurisée** (`src/shared/network/safeOutboundFetch.ts`) — Applique la garde URL, normalise les délais d'attente et réessaye les erreurs transitoires avec un intervalle exponentiel.
 
-Les violations de la protection sont signalées par une réponse HTTP 422 (`URL_GUARD_BLOCKED`) et consignées dans le journal d’audit de conformité via `providerAudit.ts`.
+Les violations de garde apparaissent lorsque `URL_GUARD_BLOCKED` — HTTP 503 via `getSafeOutboundFetchErrorStatus` (400 sur la route de découverte de modèle) — et les véritables blocs SSRF lors de la validation sont écrits dans le journal d'audit en tant qu'événements `provider.validation.ssrf_blocked`.
 
 ---
 

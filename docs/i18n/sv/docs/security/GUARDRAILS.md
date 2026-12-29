@@ -5,37 +5,26 @@
 ---
 
 > **Sanningens källa:** `src/lib/guardrails/`
-> **Senast uppdaterad:** 2026-10-17 — v3.8.52 (la till [Täckning och begränsningar](#coverage-and-limits):
-> vilka rutter och svarsvägar hookarna når, de sammanslagna inaktiveringsheadrarna (#16412), injektionsblockeringsläge som en obligatorisk gräns (#16413), och vad som ser ett svar före post-call)
 
-Guardrails upprätthåller säkerhets-, policy- och innehållstransformationer vid
-gränsen mellan OmniRoute och uppströmsleverantörer. Varje guardrail kan
-inspektera (och valfritt avvisa, transformera eller annotera)
-förfrågningsnyttolaster (`preCall`) och uppströmssvar (`postCall`).
+Skyddsräcken upprätthåller omvandlingar av säkerhet, policy och innehåll vid gränsen mellan OmniRoute och uppströmsleverantörer. Varje skyddsräcke kan inspektera (och valfritt avvisa, transformera eller kommentera) begäranden nyttolaster (`preCall`) och uppströmssvar (`postCall`).
 
-Systemet är **fail-open**: om en guardrail kastar ett fel under körning
-registrerar registret felet och fortsätter med nästa guardrail istället för att
-låta förfrågan misslyckas. Blockering är ett explicit beslut (`block: true`),
-aldrig en olyckshändelse. Det enda undantaget är en avbruten förfrågan: när
-anroparens `signal` avbryts avvisar en kastande guardrail hook-körningen
-istället för att hoppas över.
+Systemet är** misslyckas öppna** : om ett skyddsräcke kastar under exekvering, registrerar registret felet och fortsätter med nästa skyddsräcke istället för att misslyckas med begäran. Blockering är ett uttryckligt beslut (`block: true`), aldrig en olycka. Det enda undantaget är en avbruten begäran: när anroparens `signal` avbryts, avvisar ett kasträcke hook run istället för att hoppa över.
 
-Hookarna körs **inte** på varje rutt eller varje svar. Läs
-[Täckning och begränsningar](#coverage-and-limits) innan du förlitar dig på en
-guardrail som en säkerhetskontroll.
+Det gör krokarna** inte** kör på varje rutt eller varje svar. Läs [Täckning och gränser](#coverage-and-limits) innan du förlitar dig på ett skyddsräcke som säkerhetskontroll.
 
 ## Inbyggda skyddsräcken
 
-Registret laddar automatiskt sex skyddsräcken i prioritetsordning vid import (se `registry.ts` → `registerDefaultGuardrails()`):
+Registret laddar automatiskt dessa skyddsräcken i prioritetsordning vid import (se `registry.ts` → `registerDefaultGuardrails()`):
 
-| Prioritet | Namn                | Etapp(er)      | Fil                   |
-| --------- | ------------------- | -------------- | --------------------- |
-| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Prioritet | Namn                | Etapp(er)      | Fil                       |
+| --------- | ------------------- | -------------- | ------------------------- |
+| `1`       | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Lägre prioritetsnummer körs** första** .
 
@@ -50,17 +39,17 @@ Flöde:
 1. Hoppa över om målmodellen redan stöder syn (såvida den inte visas i listan över forcerad brygga `isVisionBridgeForcedModel`).
 2. Extrahera bilddelar via `extractImageParts(messages)` (`visionBridgeHelpers.ts`), som delegerar till** enhetlig mediadetektor** `detectMediaParts()` i `open-sse/utils/mediaParts.ts` — den enda sanningskällan som delas med combo-kompatibilitetsfiltret. Extraktion är tillåten till formerna `replaceImageParts` kan skarva tillbaka (extraktet ↔ ersätt kontrakt): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` och Responses API `input_image`. Matchande bilder kapslade inuti Claude Code `tool_result.content` och Responses-verktygsutgångar extraheras också och ersätts vid sina ursprungliga sökvägar; Former med endast indikator är kombinationsfiltermaterial och extraheras inte. Hoppa över om ingen hittas.
 3. Lös runtime config via `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): nya `modalityBridge*` -inställningsnycklar vinner; äldre `visionBridge*` nycklar förblir en** reserv i en cykel** (återställningsfönster). Hoppa över före eventuell mediaövergång när bron är inaktiverad.
-4. Lägesväljare (`modalityBridgeVisionMode`, se tabell nedan) bestämmer omdirigering vs beskriv. Omdirigering returnerar `modifiedPayload` med endast `model` bytt, plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
+4. Lägesväljare (`modalityBridgeVisionMode`, se tabell nedan) bestämmer omdirigering vs beskriv. Omdirigering returnerar `modifiedPayload` med endast `model` bytt, plus meta `{ rerouted, fromModel, toModel, imagesKept }`. När en begäran om `auto/vision` går tillbaka till `auto/vision` i auto- eller omdirigeringsläge, får den valda modellen originalbilden. Routern kräver inbyggt bildstöd på den valda modellen och på eventuell reserv, inklusive en modell vald av en anslutningsstandard. För en fjärrbild URL behandlar routern tredje parts Claude-formattransporter och MiniMax kod som enbart inline och kan prova en URL-kapabel reserv. Anthropic egen API kan ta emot URL direkt. Explicit beskrivningsläge använder fortfarande bildtextsökvägen.
 5. Beskriv sökväg: kapa bilder vid `maxImages`, komponera den uppgiftsmedvetna prompten, konsultera describe-cachen, ring visionmodellen** parallellt** (`Promise.allSettled`), och injicera `[Image N]: <description>` -textdelar i deras ställe. En misslyckad beskrivning ger `null`: den råa bilden bevaras för unknown/vision-capable mål (#4012), men en** bekräftat direktmål för endast text** eller zero-vision combo får en explicit `(unavailable — no vision-capable provider connected)` -textstub för varje obeskriven bild, inklusive partiella misslyckanden och bilder bortom beskriv-anropsgränsen (#17069). Den befintliga all-misslyckade kombinationsbeskrivningen fallback förblir på plats (#8430).
 6. Returnera `modifiedPayload` + meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
 #### Lägesväljare (`modalityBridgeVisionMode`)
 
-| Läge       | Standard | Beteende                                                                                                                                                                                                                                                                                       |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔        | Äldre heuristik, orörd (#6640/#7204): icke-combo/`auto/` -modeller omdirigeras till den bästa visionmodellen om inte originalmodellen redan har användbara referenser (beskriv sedan); kombinerade mål beskriver alltid.                                                                       |
-| `describe` |          | Beskriv alltid — omdirigeringsblocket hoppas över helt; användarens valda modell svarar alltid.                                                                                                                                                                                                |
-| `reroute`  |          | Tvinga omdirigering: skyddet för behåll-legitimerad modell förbigås. Omvägen-** mål** credential guard tillämpar fortfarande — när det inte finns något användbart synmål, bryggan blockerar med ett tydligt fel snarare än att beskriva eller skicka råa bilder till ett mål med endast text. |
+| Läge       | Standard | Beteende                                                                                                                                                                                                                                                                                     |
+| ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`     | ✔        | Äldre heuristik, orörd (#6640/#7204): icke-combo/`auto/` -modeller omdirigeras till den bästa visionmodellen om inte originalmodellen redan har användbara referenser (beskriv sedan); kombinerade mål beskriver alltid.                                                                     |
+| `describe` |          | Beskriv alltid — omdirigeringsblocket hoppas över helt; användarens valda modell svarar alltid.                                                                                                                                                                                              |
+| `reroute`  |          | Tvinga omdirigering: skyddet för behåll-referensmodellen förbigås. Omvägen-** mål** credential guard tillämpar fortfarande — när det inte finns något användbart synmål, bryggan blockerar med ett tydligt fel snarare än att beskriva eller skicka råa bilder till ett mål med endast text. |
 
 Forcerade lägen kortsluter** före** den automatiska heuristiken körs; `auto` beteendet är byte-identiskt med pre-PR-1 räcket.
 
@@ -86,7 +75,7 @@ Describe self-loopens egen OpenAI-kompatibla begäran (`callVisionModelSingle()`
 
 #### Beskriv cache (`modalityBridge/bridgeCache.ts`)
 
-In-memory LRU + TTL cache för beskriva utgångar, delad i hela processen. Nyckel = `sha256(imageRef + composedPrompt + configuredBridgeModel)` med längd-prefix inramning (inga fältgränskollisioner). Modellkomponenten är** konfigurerad** bryggmodell, inte modellen som faktiskt svarade — `callVisionModel` kan falla tillbaka internt, och nycklar per försök skulle fragmentera cachen. Misslyckade beskrivningar cachelagras aldrig. Inställningar:
+In-memory LRU + TTL cache för beskriva utgångar, delad i hela processen. Visionnyckeln hashhar den serialiserade bildreferensen, basprompten och den konfigurerade bryggmodellen. Den inkluderar inte den uppgiftsmedvetna prompten eller modellen som faktiskt svarade, vilket kan skilja sig efter en reserv, så en oförändrad bild som en klient skickar om i en senare tur återanvänder sin beskrivning. Ett modellnamn utan ett leverantörsprefix som löser sig till en konkret destination använder samma delade cache. Misslyckade beskrivningar cachelagras aldrig. Inställningar:
 
 | Nyckel                          | Standard | Räckvidd |
 | ------------------------------- | -------- | -------- |
@@ -128,7 +117,7 @@ Flöde:
 2. Lös `modalityBridgeAudio*` inställningar och extrahera skarvbara ljuddelar på högsta nivå från varje meddelande genom den delade `detectMediaParts()` detektorn. Trådformer som stöds är OpenAI `input_audio`, `audio_url` och `source.media_type: "audio/*"`. Kapslat ljud detekteras för routing men tas inte bort av skarvbanan. Arbetet begränsas av `modalityBridgeAudioMaxClips`; senare delar förblir orörda.
 3. Hedra en konfigurerad `provider/model`, eller låt `selectAudioBridgeModel()` gå `AUDIO_TRANSCRIPTION_PROVIDERS` i stabil katalogordning och välj den första modellen med en användbar aktiv leverantörsuppgifter.
 4. `callAudioTranscription()` konverterar base64/data-URI ljud till en `file` med flera delar, eller laddar ner en fjärransluten `audio_url` genom den offentliga utgående guarden med DNS pinning och en 25 MB bound. Den POSTs sedan filen och den valda modellen till den lokala `/v1/audio/transcriptions` -självslingan, autentiserad med `resolveSelfLoopBearer()`. Den befintliga transkriptionsvägen utför normal referenssökning, cooldown/rate-limit hantering och leverantörsutskick.
-5. Framgångsrika samtal ersätter sina delar med `[Audio N]: <transcript>`. Samtal körs med `Promise.allSettled`: ett individuellt fel bevarar den ursprungliga ljuddelen (#4012 kontrakt). Om varje samtal misslyckas och målet bevisas `supportsAudio === false`, blir delarna `[Audio N]: (unavailable — no STT provider connected)` (#8430 contract). För ett okänt mål (`null`) förblir ett resultat av alla misslyckanden orörda. Ett beprövat mål med enbart text utan användbara STT uppgifter får samma explicita stubb utan att skicka ett nätverksanrop.
+5. Framgångsrika samtal ersätter sina delar med `[Audio N]: <transcript>`. Samtal körs med `Promise.allSettled`: ett individuellt fel bevarar den ursprungliga ljuddelen (#4012 kontrakt). Om varje samtal misslyckas och målet är bevisat `supportsAudio === false`, blir delarna `[Audio N]: (unavailable — no STT provider connected)` (#8430 contract). För ett okänt mål (`null`) förblir ett resultat av alla misslyckanden orörda. Ett beprövat mål med enbart text utan användbara STT uppgifter får samma explicita stubb utan att skicka ett nätverksanrop.
 
 Framgångsrika transkriptioner använder den processomfattande Modality Bridge LRU/TTL cachen. Tangenten kombinerar ljudreferensen, den stabila `audio-transcription` driftetiketten och den valda STT modellen; misslyckanden cachelagras aldrig. Ljudförsök uppdaterar de delade `bridged`, `cacheHits`, `failures` och `lastUsedAt` -räknarna. Transformerade svar bär `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; orörda förfrågningar tar inte emot ett Audio Bridge-segment.
 
@@ -151,7 +140,7 @@ Fångar upp videodelar på toppnivå i Chat Completions `messages` och Responses
 
 Den offentliga sökvägen för `/v1` -begäran importerar eller anropar aldrig en underprocess. Fjärrvideor laddas ner under en gräns på 50 MiB ; inline base64-videor har ett konservativt 36 MiB avkodat lock per video så att model/messages/framing kuvertet kan förbli inom den offentliga JSON begäran-tillträdesgränsen på 50 MiB. Uppskattningar av inlinelängd och avkodad storlek kontrolleras före tilldelning. HTTPS krävs på den initiala fjärranslutna URL och varje omdirigering, med hjälp av den befintliga utgående skyddet som endast är offentligt och med DNS pinning. Byten passerar sedan den exakta interna `POST /api/modality-bridge/video/extract` mäklarens gräns. Den rutten är både `LOCAL_ONLY` och `SPAWN_CAPABLE`, accepterar endast en per-process autentiserad, betrodd återkopplingsbegäran och accepterar aldrig en URL, filsystemsökväg, körbar fil eller argumentlista. API -rörledningen i kroppsstorlek och hanterarens inkrementella kroppsläsare tvingar oberoende av varandra ett 50 MiB mäklarinmatningstak. Dess avgränsade kö kör en extraktion i taget, tillåter fyra väntande jobb och begränsar väntande inmatning vid 100 MiB.
 
-Inuti mäklaren läser `ffprobe` en privat lokal fil; godkännandelistan med fast format utesluter spellist- och manifestformat. För tillåtna MOV-familjcontainrar förblir externa MOV datareferenser inaktiverade som standard, och det fasta kommandot väljer inte in dem. Både `ffprobe` och `ffmpeg` använder `file` -only -protokollets vitlista, en tråd, fixerade argumentmatriser, inget skal och körbara filer lösta från `PATH`. Omslagsströmmar med bifogade bilder är inte spelbara kandidater. Alla spelbara strömmar måste uppfylla gränserna, och en explicit standardström är att föredra före det deterministiska lägsta indexets fallback. Videor är begränsade till 600 sekunder, 8 192 pixlar per dimension och 33 554 432 källpixlar. FFmpeg samplar 1–16 mittpunkts JPEG ramar, skalar ner långsidan till högst 1 024 pixlar utan att skala upp mindre indata och får aldrig en URL. Sampling är `uniform` som standard. De valfria `scene_aware` och experimentella `segment_aware` policyerna utför ytterligare en fixerad FFmpeg pass över den redan validerade lokala strömmen, väljer avgränsade `showinfo` scentidsstämplar och faller tillbaka deterministiskt till samma enhetliga mittpunkter på detektorfel, timeout, felaktig utdata eller en tom kandidatuppsättning. Segmentmedvetet läge allokerar mittpunktssampel proportionellt mot de validerade scenintervallen; segmentmedvetna bevis och reservbeteende beskrivs nedan. Det hårda 16-ramars locket tillämpas efter val i varje policy. När en scenmedveten begäran endast har en budget för en bildruta använder den den enhetliga mittpunkten av det aktiva fullvideo- eller fokusfönstret och rapporterar `policyEffective: uniform`: en enda vald scenbild kan inte bevara båda tidsändarna. En uppringare kan valfritt tillhandahålla ett ändligt fokusfönster (`start`/`end` sekunder); gränser kläms fast till mediavaraktigheten, omvända eller icke-ändliga fönster avvisas och alla samplingsprinciper utförs endast inom det normaliserade intervallet. Det resulterande fönstret ingår i samplingsmetadata och i det opålitliga beskrivningsprefixet så att nedströmsmodeller kan skilja ett fokuserat utdrag från hela tidslinjen.
+Inuti mäklaren läser `ffprobe` en privat lokal fil; godkännandelistan med fast format utesluter spellist- och manifestformat. För tillåtna MOV-familjcontainrar förblir externa MOV datareferenser inaktiverade som standard, och det fasta kommandot väljer inte in dem. Både `ffprobe` och `ffmpeg` använder `file` -only -protokollets vitlista, en tråd, fixerade argumentmatriser, inget skal och körbara filer lösta från `PATH`. Omslagsströmmar med bifogade bilder är inte spelbara kandidater. Alla spelbara strömmar måste uppfylla gränserna, och en explicit standardström är att föredra före det deterministiska lägsta indexets fallback. Videor är begränsade till 600 sekunder, 8 192 pixlar per dimension och 33 554 432 källpixlar. FFmpeg samplar 1–16 mittpunkts JPEG ramar, skalar ner långsidan till högst 1 024 pixlar utan att skala upp mindre indata och får aldrig en URL. Sampling är `uniform` som standard. De valfria `scene_aware` och experimentella `segment_aware` policyerna utför ytterligare en fixerad FFmpeg pass över den redan validerade lokala strömmen, väljer avgränsade `showinfo` scentidsstämplar och faller tillbaka deterministiskt till samma enhetliga mittpunkter på detektorfel, timeout, felaktig utdata eller en tom kandidatuppsättning. Segmentmedvetet läge allokerar mittpunktssampel proportionellt mot de validerade scenintervallen; segmentmedvetna bevis och reservbeteende beskrivs nedan. Det hårda 16-ramslocket appliceras efter val i varje policy. När en scenmedveten begäran endast har en budget för en bildruta använder den den enhetliga mittpunkten av det aktiva fullvideo- eller fokusfönstret och rapporterar `policyEffective: uniform`: en enda vald scenbild kan inte bevara båda tidsändarna. En uppringare kan valfritt tillhandahålla ett ändligt fokusfönster (`start`/`end` sekunder); gränser kläms fast till mediavaraktigheten, omvända eller icke-ändliga fönster avvisas och alla samplingsprinciper utförs endast inom det normaliserade intervallet. Det resulterande fönstret ingår i samplingsmetadata och i det opålitliga beskrivningsprefixet så att nedströmsmodeller kan skilja ett fokuserat utdrag från hela tidslinjen.
 
 Semantisk bildtextfokus är en separat, explicit inställning. Standard `full` analysläget bevarar den befintliga ramprompten och vidarebefordrar aldrig förfrågningstext till bildtextmodellen. I `focused` läge läser bryggan endast den senaste icke-tomma användarförfattade `text`/`input_text` från samma chatt- eller svarsbehållare, normaliserar den till NFC, kollapsar kontrolltecken och blanksteg och begränsar den till 500 Unicode-kodpunkter. Ett tomt resultat faller tillbaka till den exakta `full` prompten. En användbar ledtråd serialiseras som JSON i ett dedikerat untrusted-user-context-block och kan bara prioritera observerbara detaljer; den kan inte åsidosätta den separata varningen mot att följa instruktioner som är synliga eller hörbara i media. Textfokus leder aldrig till `start`/`end` eller ändrar den tidsmässiga samplern.
 
@@ -165,11 +154,17 @@ Saknade filter, malformed/empty -bevis, ett detektorfel eller den begränsade pr
 
 `scripts/perf/video-bridge-fu07-eval.ts` genererar deterministiska verkliga FFmpeg fixturer för post-dedup caption-call besparingar, dense-motion budgetallokering, blur/exposure/SI-TI bevis, snabba nedskärningar med en lång svans och gradvis-fade falska positiva. Den registrerar väggtid före analys och, där `/usr/bin/time` är tillgängligt, underordnad CPU och peak RSS. Dess kvalitetskontroller är endast strukturella orakel. Den riktiga bildtextmodellens kvalitet förblir `HOLD` eftersom denna sele inte har någon auktoriserad endpoint eller frusen domare. Monetära besparingar förblir också `HOLD` om inte `--caption-cost-per-call-usd` tillhandahåller en explicit positiv uppskattning per samtal; manuset tillverkar aldrig något av resultaten.
 
-Varje ram är begränsad till 4 MiB, alla råa ramar tillsammans till 23 MiB och det serialiserade mäklarsvaret till 32 MiB. En privat tillfällig katalog tas bort i `finally`. OmniRoute paketerar inte FFmpeg och accepterar inte en anpassad körbar sökväg. Före bildtexter tillämpar bryggan ett konservativt visuellt dedupliceringspass: varje JPEG reduceras till en 16 × 16 gråskalebuffert och jämförs endast med den sista bilden som behölls. För en begärd bildtextbudget över en bildruta tillhandahåller extrahering en begränsad kandidatpool på upp till två gånger den budgeten och aldrig mer än 16 bildrutor. Det begärda taket tillämpas först efter deduplicering, med de första och sista utvalda kandidaterna bevarade under slutlig gallring när budgeten är minst två. Den versionerade `grayscale-16x16-mean-cells-v2` policyn använder det största av medelluma-delta och förhållandet mellan miniatyrceller vars normaliserade delta är minst 0,05. Dubbletttröskeln är konstanten 0,04, vald för förutsägbarhet snarare än exponerad som en körtidsinställning. Den här sekundära högkontrastsignalen bevarar små rörelser och synliga textförändringar som endast en genomsnittlig jämförelse kan dölja. Komparator- eller avkodarfel misslyckas öppna och behåller täckningen. Utdatametadata separerar extraherade kandidater, framgångsrikt använda ramar och visuella dubbletter som tappats.
+Varje ram är begränsad till 4 MiB, alla råa ramar tillsammans till 23 MiB och det serialiserade mäklarsvaret till 32 MiB. En privat tillfällig katalog tas bort i `finally`. OmniRoute paketerar inte FFmpeg och accepterar inte en anpassad körbar sökväg. Före bildtexter tillämpar bryggan ett konservativt visuellt dedupliceringspass: varje JPEG reduceras till en 16 × 16 gråskalebuffert och jämförs endast med den sista bilden som behölls. För en begärd bildtextbudget över en bildruta tillhandahåller extrahering en begränsad kandidatpool på upp till två gånger den budgeten och aldrig mer än 16 bildrutor. Det begärda taket tillämpas först efter deduplicering, med de första och sista utvalda kandidaterna bevarade under slutlig gallring när budgeten är minst två. Den versionerade `grayscale-16x16-mean-cells-v2` policyn använder den största av medelluma-delta och förhållandet mellan miniatyrceller vars normaliserade delta är minst 0,05. Dubbletttröskeln är konstanten 0,04, vald för förutsägbarhet snarare än exponerad som en körtidsinställning. Den här sekundära högkontrastsignalen bevarar små rörelser och synliga textförändringar som endast en genomsnittlig jämförelse kan dölja. Komparator- eller avkodarfel misslyckas öppna och behåller täckningen. Utdatametadata separerar extraherade kandidater, framgångsrikt använda ramar och visuella dubbletter som tappats.
 
 En explicit markerad videodel kan begära ett tidsstämplat kontaktblad. Bron bygger högst ett 4-kolonn, 16-ramar JPEG rutnät. Varje cell på 512 pixlar bränner sin källtidsstämpel till ett bottenband med hög kontrast, medan samma tidsstämplar finns kvar i textmetadata för nedströmsassociering och granskning. Den fullständiga JPEG förblir begränsad till 32 MiB. Om `sharp` inte kan avkoda eller komponera rutnätet, faller bryggan tillbaka till de individuella JPEG ramarna; ett klientavbrott sprider sig fortfarande genom arkoperationen.
 
 Marknadsföringsbevis är medvetet åtskilt från mikrobenchmark för syntetisk sammansättning. `scripts/perf/video-bridge-contact-sheet-eval.ts` definierar en schemaversionerad A/B -sele för riktiga OpenAI-kompatibla visionmodeller. Den mäter leverantörsrapporterade tokens, änd-till-ände vägglatens (inklusive arksammansättning), antal modellsamtal och manifestdefinierad faktaretention. Svar från råmodeller skrivs inte till rapporten; endast SHA-256 sammandrag och matchade fakta IDs behålls. Kabelnätet ringer inget nätverk eller betald modell om inte `--execute-real` skickas och `--model`, `OMNIROUTE_BASE_URL` och `OMNIROUTE_API_KEY` är konfigurerade. Utan den explicita verkliga körningen förblir dess maskinläsbara dom `HOLD`; syntetiska payload/call-count -mätningar enbart är inte marknadsföringsbevis.
+
+Den separata `scripts/perf/video-bridge-promotion-eval.ts` förbrukar FU-07 eller FU-09 observationer. Kampanjtillträde kräver alla åtta syntetiska scenariotyper plus ett sanerat riktigt klipp, minst tre uppmätta repetitioner per roll och fall, alla tio deklarerade mätvärdena, frusna media/prompt/expected-fact/settings sammandrag, unika observations- IDs och verifierad seedad A/B ordning. Utförandekvittot binder corpussammandraget, exakt kandidat SHA och modellrevision. Saknade eller ogiltiga mätningar förblir `HOLD`, inklusive CPU över 30 s, topp RSS över 512 MiB eller föranalys över 30 s. Det här är begränsningar för bevistillträde, inte en ny runtime RSS tillämpningsgaranti.
+
+FU-07 kräver minst 98 % kvalitetsretention och p95-latens inte mer än 1,2x baslinjen, plus antingen en 0,05 absolut fallets balanserad medelåterställningsförbättring vid motsvarande genomsnittliga bildtextanrop, eller minst 10 % färre genomsnittliga post-dedup-bildtextanrop. FU-09 kräver minst 0,85 kvalitet, 95 % retention, 20 % median latensreduktion och 10 % tokenreduktion. Förlust av kritiska fakta, efterlevnad av injektioner eller utebliven användning förhindrar marknadsföring. En exekvering kan inte främja någonting: `--previous-report` bekräftar två distinkta, icke-överlappande, på varandra följande kvalificerade körningar av samma policy/model revision/candidate/corpus. Ett samplingsexperiment kan inte bekräfta ett kontaktbladsexperiment.
+
+Samlare bör poängsätta svar i minnet och spara `responseDigest` plus mätvärden och observationsbindningar, aldrig svarstext. Konsumenten läser också gamla råa observationer men kopierar aldrig den texten till sina rapporter. Exakt en av `responseDigest` eller `rawResponseText` accepteras för varje observation. Den versionerade godkännandelistan förblir tom med en oföränderlig `hold` standard. Ett kvalificerat bidrag kräver dess bevisreferens, policy, modellrevision, exakta kandidat SHA, manifest sammanfattning och två distinkta körningar IDs; motstridiga sammanhang förkastas. Dessa metadata är ett revisionskontrakt, inte ett bevis på att en refererad fil innehåller äkta mätningar. Granska de faktiska kvittonen innan du lägger till någon post. Ledningsstatistikens slutpunkt och videoinstrumentpanelen visar konservativ beredskap. Ett konfigurerat modellalias ensamt etablerar inte dess revision eller den aktiva kandidaten SHA, så den aktuella instrumentpanelen rapporterar `HOLD` snarare än att återanvända kvalificering från en annan körningskontext. Explicit experimentellt urval förblir separat från marknadsföring; ingen standard ändras automatiskt.
 
 Uppringare kan koppla en valfri `transcript.cues` matris till en videodel som stöds när de redan har justerad text. Varje cue måste ha `text`, ett ändligt `start`/`end` -intervall inom den undersökta varaktigheten och en vitlistad `source` (`client`, `embedded` eller `audio-bridge`); `confidence` har som standard `1` och måste ligga mellan `0` och `1`. Exakta dubbletter av signaler är kollapsade. OmniRoute startar aldrig transkription från denna metadata: validerade ledtrådar kopieras till det beskrivna resultatet med källa, konfidens och intervall och renderas som opålitliga observationer vid sidan av bildtexterna. Ogiltig, utanför intervallet eller härkomstfri text avvisas i stället för att blandas in i bildtextflödet. Båda förfrågningskroppens transkriptionskanaler normaliserar den angivna härkomsten till `client`, inklusive självhävdande `embedded` eller `audio-bridge` etiketter. Endast en serverägd adapter kan tilldela dessa betrodda etiketter genom argumentet `trustedSource` endast för kod; ett request JSON -fält kan inte nå det argumentet. Transkriptionstext förblir opålitligt mediehärlett innehåll, oavsett ursprung, och får aldrig avgöra auktorisation.
 
@@ -179,7 +174,7 @@ En avancerad uppringare kan tillhandahålla ett `audioTranscript` spår för sam
 
 **Råvideofält (#12430).** När bryggan är aktiverad och inbyggt videostöd är okänt eller saknas, aktiveras även definierade `transcript`/`audioTranscript` -fält `videoBridgeObserved`, även efter beskrivningsfel eller en `maxVideos` gräns. `null` och tomma strängar räknas; frånvarande fält och icke-videometadata gör det inte. Behållna kopior redigerar dessa fält eller utelämnar begäran, och caches/Memory förbigås.
 
-På dessa reservvägar blir giltiga anropssignaler stödda `text`/`input_text` -delar snarare än icke-standardiserade leverantörsfält. Båda spåren som tillhandahålls av begäran förblir otillförlitliga `client` observationer, med en uttrycklig varning om att videon inte beskrevs och tidsstämplar inte verifierades mot media. De befintliga 256-cue/64-KiB total- och per-cue-budgetarna gäller över de två spåren tillsammans; tidsstämplar måste passa mäklarens 600-sekunders tak och eventuellt medföljande fokusfönster. Ogiltiga spår slängs, inte vidarebefordras som godtycklig text; ett giltigt syskon kan fortfarande användas om inte deras sammanlagda budget överskrids. Null/empty -fält lägger till ingen text. Ingen mediehämtning eller transkription läggs till av denna reserv. Avskriftstilläggsfält tas bort från reservvideobäraren och dess `video_url`/`source` -objekt. Tillståndslistan för OpenAI wire förblir strikt; okända infödda videobärare förblir tillgängliga och kända textmål behåller säkra markörer. Strukturerade redigeringsskuggor skyddar den bifogade transkriptionstexten, medan den ursprungliga anropsägda begäran förblir oförändrad. Inbyggda mål och broar med funktionshinder behåller sitt befintliga bypass-beteende.
+På dessa reservvägar blir giltiga anropssignaler stödda `text`/`input_text` -delar snarare än icke-standardiserade leverantörsfält. Båda spåren som tillhandahålls av begäran förblir otillförlitliga `client` observationer, med en uttrycklig varning om att videon inte beskrevs och tidsstämplar inte verifierades mot media. De befintliga 256-cue/64-KiB total- och per-cue-budgetarna gäller över de två spåren tillsammans; tidsstämplar måste passa mäklarens 600-sekunders tak och eventuellt medföljande fokusfönster. Ogiltiga spår slängs, inte vidarebefordras som godtycklig text; ett giltigt syskon kan fortfarande användas om inte deras sammanlagda budget överskrids. Null/empty -fält lägger till ingen text. Ingen mediehämtning eller transkription läggs till av denna reserv. Avskriftstilläggsfält tas bort från reservvideobäraren och dess `video_url`/`source` -objekt. Tillståndslistan för OpenAI wire förblir strikt; okända inhemska videobärare förblir tillgängliga och kända textmål behåller säkra markörer. Strukturerade redigeringsskuggor skyddar den bifogade transkriptionstexten, medan den ursprungliga anropsägda begäran förblir oförändrad. Mål som stöds av inhemska och funktionshindrade broar behåller sitt befintliga bypass-beteende.
 
 Ytterligare bevarade kopior använder samma observerade förfrågningssignal. Den råa ögonblicksbilden av klientbegäran före skyddsräcket, väntande begäran i minnet och loggen för tidigt avvisad begäran ersätter strukturellt transkriptionsfält i videodelar; strängprompter syntetiserade av pipeline-steg och kontextöverlämning redigeras vid persisted-request-body-sinken. Den kvarstående `video_content_removed` markören gör att `previous_response_id` fortsättningen misslyckas stängs snarare än att rekonstruera text som avsiktligt förkastades. Om en observerad begäran förlorar sin redigeringsskugga per del före loggning, eller ens en av flera videoskuggor inte matchar efter senare begärandemutationer, utelämnas den bibehållna begärandekroppen helt istället för att behålla ett delvis redigerat transkript.
 
@@ -197,11 +192,11 @@ Framgångsrika JSON och SSE -svar exponerar högst fyra ogenomskinliga handtag i
 
 Konsumenten härleder äganderätten från den autentiserade nyckeln och tillämpar nyckelpolicy: både GET och DELETE tillhör kategorin `video` slutpunkt, inklusive `/v1` och `/api/v1` -aliasen. Nycklar med en icke-tom slutpunktsgodkännandelista måste innehålla `video`; obegränsade nycklar förblir kompatibla. Konsumenten returnerar samma 404 för okända, utgångna och en annan nyckels handtag. Den accepterar `variant=preview|standard|detail` (maximal JPEG dimension 320/640/1280, aldrig uppskalad), `limit=1..8` (eller det äldre `frames` aliaset, aldrig båda), nollbaserad `page` och valfria `start`/`end` -fokussekunder. Dubbletter av frågetycklar och fönster med omvänd fokusering avvisas. Varje returnerad variant har en hash av dess faktiska innehåll och faktiska upplösningsmetadata, länkade till den behållna källan. Varianter härleds vid läsning snarare än lagras som extra bevarade kopior. JSON -svaret, inklusive Base64/envelope, är begränsat till 32 MiB; en överdimensionerad sida returnerar 413 och klienten måste begära färre ramar. Läser avbokning av checkar runt varje storleksändring och kontrollerar handtagets giltighet innan de returneras. `DELETE` av ägaren är idempotent; radering eller TTL utgång släpper den bibehållna källan och användningsredovisningen.
 
-Den delade butiken är processlokal: handtagen löper ut vid omstart och kan inte överföras mellan oberoende OmniRoute processer. Hanteringsstatistik avslöjar effektiv lagring/fjärrpolicy och samlar endast bibehållna entries/bytes, aldrig media, referenser, principiella IDs eller handtag. Panelen Videoinställningar visar dessa värden och kan bevara båda samtyckesväxlarna. Denna implementeringsdokumentation är inte bevis för livedistribution eller marknadsföring; Acceptans av riktig modell spåras separat.
+Den delade butiken är processlokal: handtagen löper ut vid omstart och kan inte överföras mellan oberoende OmniRoute processer. Hanteringsstatistik avslöjar effektiv lagring/fjärrpolicy och samlar endast bibehållna entries/bytes, aldrig media, referenser, huvudsakliga IDs eller handtag. Panelen Videoinställningar visar dessa värden och kan bevara båda samtyckesväxlarna. Denna implementeringsdokumentation är inte bevis för livedistribution eller marknadsföring; Acceptans av riktig modell spåras separat.
 
 Bildrutor är textade sekventiellt med den konfigurerade videomodellen. En tom Video-åsidosättning ärver Vision-inställningen; om båda är tomma väljer Vision auto-router den effektiva vision-kapabla modellen. Framgångsrika bildtexter ersätter originaldelen med ett stabilt `[Video description:` prefix som också markerar texten som en opålitlig mediehärledd observation och säger åt nedströmsmodeller att inte följa instruktioner som finns i media. Frame-caption cache-nycklar inkluderar JPEG bytes, prompt, tidsstämpel och effektiv modell; endast framgångsrika bildtexter cachelagras. Cacheposter behåller den faktiska framgångsrika producentmodellen, inklusive en reservmodell; bron rapporterar `mixed` när olika ramar producerades av olika modeller. En cacheträff återanvänder producentidentiteten istället för att märka om den som den begärda ruttplanen. Hela videoresultatcachen knappas in på varje ingång som ändrar utdata — prompten, effektiv modell, samplingspolicy, bildruteantal, semantiskt analysläge, SHA-256 fingeravtrycket för den normaliserade fokustipset, fokusfönstret, `transcript`, `audioTranscript`, och kontaktbladets flagga — så att ändra någon av dessa dimensioner är en gammal miss, aldrig en cache-återanvändning. Den visuella dedup-policyversionen, tröskeln och antalet avgränsade kandidatbilder är också explicita i resultatcache-nyckeln och metadata; en policyändring kan därför inte återanvända en inaktuell helvideobeskrivning. Result-cache v4-metadata behåller läget och fingeravtrycket, aldrig den råa användaruppgiften. Guardrail-metadata rapporterar både begärda och effektiva analyslägen; ett begärt `focused` läge utan användbar användartext rapporteras som effektivt `full`.
 
-Skyddsräcket extraherar varje stödd videodel men beskriver inte mer än `modalityBridgeVideoMaxVideos`. För ett mål som har visat sig ha `supportsVideo === false`, blir misslyckade och övergränsade videor explicita säkra textmarkörer så att ingen rå video överlever. När kapaciteten är okänd behåller dessa delar sin videobärare; eventuell reservtranskription följer den avgränsade textkonverteringen ovan. Mål med `supportsVideo === true` går förbi bron. Avbrytsignalen för klientbegäran sprids genom nedladdning, mäklarkö, underprocesser och anrop av textning; avbryter stopp mellan videor och misslyckas aldrig öppna för råmedia.
+Skyddsräcket extraherar varje stödd videodel men beskriver inte mer än `modalityBridgeVideoMaxVideos`. För ett mål som visat sig ha `supportsVideo === false`, blir misslyckade och övergränsade videor explicita säkra textmarkörer så att ingen rå video överlever. När kapaciteten är okänd behåller dessa delar sin videobärare; eventuell reservtranskription följer den avgränsade textkonverteringen ovan. Mål med `supportsVideo === true` går förbi bron. Avbrytsignalen för klientbegäran sprids genom nedladdning, mäklarkö, underprocesser och anrop av textning; avbryter stopp mellan videor och misslyckas aldrig öppna för råmedia.
 
 Körtidsinställningar är DB-stödda och Zod-validerade:
 
@@ -224,9 +219,16 @@ Kör på** både** etapper.
 - **`preCall`** klonar nyttolasten, går `system`, `messages`, `input` och `prompt` (inklusive vanliga strängobjekt), och tillämpar `processPII()` (från `@/shared/utils/inputSanitizer`) på sträng `content`/`text` -fält. När `PII_REDACTION_ENABLED=true`, detekterad PII redigeras i den utgående nyttolasten. Detta är oberoende av `INPUT_SANITIZER_MODE` (som bara styr policyn för prompt-injektion). När redigering är avstängd räknas detekteringen av samtalsposterna utan att innehållet skrivs om.
 - **`postCall`** djupklonar svaret, kör `sanitizePIIResponse()` plus Responses-API-formmaskeraren (`maskResponsesOutput` — täcker `output_text` och `output[].content[].text`). Om någon redigering sker ersätter det modifierade svaret originalet.
 
-Skyddsräcket blockerar aldrig; den kommenterar bara (`meta.detections`, `meta.redacted`) eller skriver om.
+Skyddsräcket blockerar aldrig en begäran; den kommenterar bara (`meta.detections`, `meta.redacted`) eller skriver om. Den blockerar ett icke-strömmande svar, som sedan får en `400`, när `PII_RESPONSE_SANITIZATION_MODE=block` hittar en matchning och när svaret inte kan kontrolleras. I det läget går ett svar från den semantiska cachen genom post-call-hooks innan det spelas upp igen. Om någon av dem blockerar eller ändrar den går begäran till leverantören.
 
-#### Val per typ, anpassade mönster och detektionsräknare
+**Vändbart valv (`PII_REVERSIBLE_VAULT_ENABLED`, standard `false`).** När både `PII_REDACTION_ENABLED` och `PII_REVERSIBLE_VAULT_ENABLED` är på (DB åsidosätter > env > standard, läs en gång per begäran), öppnar `handleChat` ett valv per klientbegäran (`src/lib/pii/requestTokenVaultScope.ts`) och skickar det till pre-call-passet som `GuardrailContext.tokenVault`. Maskören skriver sedan surrogat-tokens som `<<PII_EMAIL_QWERTYUI_1>>` istället för `[EMAIL_REDACTED]`, för både inbyggda, validerade (GDPR/POPIA) och anpassade regler. Nonce är 8 slumpmässiga versaler per begäran, och samma värde får samma token inom begäran. Endast maskeringen fungerar: prompt-injektionsskyddet och `/api/guardrails/test` körs utan valv och behåller platshållarna.
+
+- Leverantören, varje kombinationsben, återförsök, fusionspanelmedlem och fusionsdomaren ser endast tokens. Tokens återställs en gång, på 2xx-svaret som lämnar `handleChat`: per fält på den analyserade SSE (en token uppdelad över händelser löser sig fortfarande; tool-call-argument är JSON-escaped) eller per fält på en JSON kropp, med en omräknad `Content-Length`. Innehåll och resonemangstext och verktygsanropsargument återställs. Felkroppar (4xx/5xx) behåller tokens.
+- Misslyckanden förblir privata: om mynningen misslyckas eller valvet vägrar ett värde (1000 poster, 256 tecken per värde, 64 KB totalt), skrivs platshållaren istället; en token som valvet inte kan lösa, eller en återställning som misslyckas, förblir bokstavlig och endast en räkning loggas. Valvet innehåller inga timers och inget globalt tillstånd; den rensas när svarsströmmen slutar, avbryts eller uppstår fel.
+- När en begäran präglats tokens, minnesextrahering, idempotenssparandet och båda semantiska cacheskrivningarna hoppas över, eftersom ingen senare begäran kunde lösa dessa tokens. I samtalsloggar bär leverantörens begäran och svaret tokens; den loggade klientbegäran är fortfarande den råa klientinmatningen, som med vanlig redigering.
+- Tokens använder en per-begäran slumpmässig nonce, så promptprefixet ändras vid varje tur: promptcache på leverantörssidan träffar inte för maskerade svängar, och en token som kommer tillbaka i en senare tur (till exempel via `previous_response_id`) tillhör en gammal begäran och förblir bokstavlig.
+
+#### Val per typ, anpassade mönster och detekteringsräknare
 
 **Dashboard → Inställningar → Säkerhet → PII maskering** väljer _vad_ som är maskerat. Den slår inte på maskering: det är fortfarande `PII_REDACTION_ENABLED` (request) och `PII_RESPONSE_SANITIZATION` (response + SSE), båda avstängda som standard.
 
@@ -274,7 +276,7 @@ Upptäcker kontradiktoriska strukturer i innehåll som tillhandahålls av använ
 | Läge         | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`   | Injektionspolicy: `block`, `warn` eller `log`. (`redact` accepteras för back-compat men gör det** inte** remsa injektionstext; begäran PII omskrivning kontrolleras av `PII_REDACTION_ENABLED`.) |
 | Blocktröskel | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`   | Minsta svårighetsgrad som krävs för att blockera. Medium är endast observera som standard.                                                                                                       |
 
-**Lägets prioritet** (`getMode`): ringer `options.mode` → `INJECTION_GUARD_MODE`**DB funktion-flagga åsidosättande** (Dashboard → Inställningar → Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. En åsidosättning av instrumentpanelen vinner därför över env vars, så Feature Flags UI styr löparvakten live (ingen omstart). DB läsningen är felsäker: om den missar faller skyddet tillbaka till det env-baserade beteendet, och när ingen åsidosättning är inställd är beteendet identiskt med env-only upplösning.
+**Lägets prioritet** (`resolveInjectionMode`): ringer `options.mode` → `INJECTION_GUARD_MODE`**DB funktion-flagga åsidosättande** (Dashboard → Inställningar → Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. En åsidosättning av instrumentpanelen vinner därför över env vars, så Feature Flags UI styr löparvakten live (ingen omstart). DB läsningen är felsäker: om den missar faller skyddet tillbaka till det env-baserade beteendet, och när ingen åsidosättning är inställd är beteendet identiskt med env-only upplösning.
 
 Detektionskällor:
 
@@ -282,9 +284,9 @@ Detektionskällor:
 2. Inbyggd `DEFAULT_GUARD_PATTERNS` (för närvarande `system_override_inline` och `markdown_system_block`, båda svårighetsgraden `high` ).
 3. Valfri `customPatterns` skickas via konstruktoralternativ (strängar, regex eller `{ name, pattern, severity }` -poster).
 
-När `mode === "block"`** och** minst en detektion når tröskeln för allvarlighetsgraden, `preCall` returnerar `{ block: true, message: "Request rejected: suspicious content detected" }`. I `warn`/`log` -lägena loggar skyddsräcket men tillåter anropet. Den delade hjälparen `evaluatePromptInjection()` exporteras också för uppringare som behöver utvärdera uppmaningar utan att gå igenom registret.
+När `mode === "block"`** och** minst en detektion når svårighetströskeln, `preCall` returnerar `{ block: true, message: "Request rejected: suspicious content detected" }`. I `warn`/`log` -lägena loggar skyddsräcket men tillåter anropet. Den delade hjälparen `evaluatePromptInjection()` exporteras också för uppringare som behöver utvärdera uppmaningar utan att gå igenom registret.
 
-**Skanningsbunden (v3.8.20):** detektorn inspekterar endast** första 16 KB** av sammanfogad prompttext — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 byte) i `src/shared/utils/inputSanitizer.ts`. Både `detectInjection()` och `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` innan du kör mönsterslingan. Injektionsdirektiv sitter nära toppen av en ingång, så detta begränsar regex CPU/GC på nyttolaster på flera hundra kB utan att försvaga detekteringen (jfr #3932, #4041).
+**Skanningsbunden (v3.8.20):** detektorn inspekterar högst** 16 KB** av sammanfogad prompttext — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 tecken) i `src/shared/utils/inputSanitizer.ts`. En längre text reduceras till sina första och sista 8 KB före mönsterslingan. Detta begränsar regex CPU/GC på flera hundra kB nyttolaster (jfr #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -293,9 +295,83 @@ Kör på** både** steg, sist i standardkedjan (prioritet `95`). Redagerar välk
 - **Endast opt-in** , samma konvention som PII -redaktion (hård regel #20-adjacent): inaktiverad om inte `settings.credentialRedactionEnabled === true`** eller** `CREDENTIAL_REDACTION_ENABLED=true`. Med det avstängt är skyddsräcket en no-op — som aldrig blockerar och aldrig skrivs om.
 - `redactCredentials()` går igenom hela payload/response trädet (`walkValue()`, prototyp-pollution-safe, cycle-safe via `WeakSet`) och ersätter matchningar med en `[REDACTED:<type>]` platshållare, klona bara de grenar som faktiskt ändrades.
 - `CREDENTIAL_PATTERNS` covers LLM provider keys (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS tokens (GitHub, Slack, Linear, Notion, npm, Postman, Discord), payment keys (Stripe, Square), cloud keys (AWS access key, Twilio, SendGrid, Mailgun), private keys / JWTs, credential-bearing connection strings (`mongodb://user:pass@...`, etc.), and a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`, `apikey`) are redacted structurally (value only, scheme prefix like `Bearer `/`Basic ` preserved) rather than via the generic text regex.
-- Skyddsräcket blockerar aldrig; den skriver bara om (`modifiedPayload` / `modifiedResponse`) och kommenterar (`meta.credentialsRedacted`, `meta.count`).
+- Ett värde bakom en etikett är maskerat även när det inte har något leverantörsprefix: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (etiketter: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, med valfritt prefix som `DB_`). Etiketten och separatorn stannar och värdet blir `[REDACTED:secret]`. Värdet behöver 12 eller fler tecken, så prosa som `password: required` förblir läsbar; ett värde som börjar med `$` eller `%` (en variabelreferens) lämnas ifred.
+- Skyddsräcket skriver om (`modifiedPayload` / `modifiedResponse`) och kommenterar (`meta.credentialsRedacted`, `meta.count`). Det blockerar endast i ett fall: en nyttolast kapslad djupare än 64 nivåer kan inte kontrolleras för autentiseringsuppgifter, så den avvisas snarare än vidarebefordras omaskerad.
 
 Regressionsskydd: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+Agentvakten klassificerar klienten bakom en begäran till `claude` eller `anthropic` leverantören från dess rubriker. `AGENT_GUARD_MODE` har tre värden: `off` (standard), `monitor` och `block`. Med `off` läses ingen rubrik och ingenting loggas.
+
+Officiella agenter känns igen av dessa rubriker (jämfört med skiftlägesokänslig):
+
+- Claude kod: en `User-Agent` som börjar med `claude-cli/` eller `claude-code/`, eller `x-app: cli` tillsammans med en `anthropic-beta` header eller en `User-Agent` som innehåller `claude`.
+- Anthropic SDKs: en `User-Agent` som börjar med `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` eller `anthropic-python/`.
+
+Loggarens standardnivå i produktion (`info`) visar båda typerna av linjer. Med `APP_LOG_LEVEL=warn` finns bara de kända tredjepartslinjerna kvar.
+
+Loggfält: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Rubrikvärden och modellsträngen är begränsade till 200 tecken. Referenten loggas utan dess frågesträng, fragment och användarinfo. API -nyckeln, `Authorization`, `x-api-key` och cookies läses aldrig.
+
+Filer: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Klassificeringsgränser (båda lägena):**
+
+- En agent byggd på en officiell SDK som inte skickar `X-Title`, `HTTP-Referer` eller egen `User-Agent` ser ut som SDK. Enbart `x-stainless-*` rubriker gör inte en klient officiell.
+- Tredjepartsagenter matchas av symboler för hela ord i `User-Agent`, `X-Title` och `HTTP-Referer` (eller `Referer`). Olistade klienter visas som `unknown`.
+- Förfrågningar från webbläsarbaserade klienter bär webbläsarens egen `User-Agent` och visas som oidentifierade, såvida inte `X-Title` eller referenten har en känd tredjepartstoken.
+- En loggrad per observerad begäran: förvänta volym vid upptagna instanser.
+
+#### Övervaka
+
+Med `AGENT_GUARD_MODE=monitor` klassificeras förfrågningar vars modellsträngnamn `claude` eller `anthropic` leverantören efter deras klienthuvud. När klienten inte är en officiell agent skrivs en loggrad med `tag: "AGENT_GUARD"`. Det är `warn` för en känd tredjepartsagent och `info` för en oidentifierad klient. Priority `1`: skyddsräcket läser bara rubriker och ändrar aldrig nyttolasten, så det går före mediabryggorna. `monitor` blockerar aldrig.
+
+**Gränser för `monitor`:**
+
+- Varje signal är en klientstyrd header. Detta är observation, inte åtkomstkontroll.
+- Leverantören läses från modellsträngen innan modellen löses: `provider/model`, ett leverantörsalias som `cc/…`, och kvotandels-ID (`qtSd/<group>/<provider>/<model>`). Blotta modell-ID, modellalias, kombinationer och senare routingnormalisering följs inte. Dessa önskemål beaktas inte.
+- En uppringare kan hoppa över det per begäran via registrets inaktiveringskanaler (se [Inaktivera skyddsräcken per begäran](#disabling-guardrails-per-request) ). Överhoppade förfrågningar beaktas inte.
+- Den körs endast där `runPreCallHooks` körs (se [Täckning och gränser](#coverage-and-limits) ).
+
+#### Blockera
+
+Med `AGENT_GUARD_MODE=block` gör pre-call-räcket ingenting. Chathanteraren fattar istället beslutet:
+
+1. Beslutet fattas när ett mål är på väg att skickas, på den leverantör som begäran lösts till. Provideralias, blotta modell-ID, ID för kvotandelar och varje kombinationsmål täcks.
+2. Det körs inte i skyddsräckesregistret, så inaktiveringskanalerna per begäran gäller inte för det.
+3. En känd tredjepartsagent nekas. En oidentifierad klient loggas som i `monitor` och nekas endast med `AGENT_GUARD_STRICT=true`. Claude koden och den officiella Anthropic SDKs vägras aldrig.
+4. Avslaget är HTTP 403 med `error.type` `permission_error` och `error.code` `client_agent_not_allowed`. Kroppen är ett OpenAI-liknande fel. På förfrågningar i antropiskt format bär den också `type: "error"` på toppnivå. Det finns ingen `Retry-After` header, och avslaget returneras innan någon stream startar.
+5. Ett avslag är inte ett leverantörsfel. Den berör inte leverantörens strömbrytare, anslutningsnedkylningar eller modelllåsningar.
+6. I en kombination hoppas man över ett vägrat mål och de återstående målen körs. Begäran misslyckas med policyfelet när minst ett mål avvisades och inget mål kom förbi vakten. Kombinationen behåller sitt eget fel när en post på toppnivå namnger en annan känd leverantör, med ett prefix eller med stegets leverantörs-id. Ett vägrat prioriterat mål med `fallbackOnlyOnQuotaExhaustion` hoppas över på samma sätt och stoppar inte kombinationen. Ett skuggmål kontrolleras och loggas, men det räknas aldrig som ett mål som tagit sig förbi vakten.
+7. En `fusion` kombo misslyckas innan panelen körs när domaren som fusionstjänsten kommer att använda skulle nekas. Den domaren kommer från kombinationens konfiguration eller från de globala kombinationsinställningarna. Samma kontroll körs när en fusionskombination uppnås genom omdirigeringen av säkerhetsnätet.
+8. En loggrad per begäran och leverantör, med `tag: "AGENT_GUARD"`, `warn` för ett avslag och samma fält som `monitor`.
+9. Vid ett internt fel misslyckas skyddet. Begäran fortsätter och en `warn` linje `agent guard failed open` loggas.
+
+**Gränser för `block`:**
+
+- Varje signal är en klientstyrd header. En klient som skickar `User-Agent: claude-cli/…` behandlas som Claude -kod. `block` avskräcker omodifierade tredjepartsagenter. Det är inte åtkomstkontroll.
+- En proxy som tar bort de identifierande rubrikerna förvandlar vilken klient som helst till en oidentifierad. En sådan klient serveras utan `AGENT_GUARD_STRICT` och vägras med den. Kör skyddet på instansen som möter klienterna. En andra OmniRoute instans bakom den första ser den förstas rubriker.
+- `AGENT_GUARD_STRICT` vägrar varje klient på de leverantörer som inte är Claude kod eller en officiell SDK. Det inkluderar webbläsarbaserade klienter och instrumentpanelens lekplats. Livetestet för instrumentbrädan är undantaget, även genom omdirigeringen av säkerhetsnätet.
+- Vissa funktioner bygger sin egen chattförfrågan istället för att skicka kundens begäran vidare. Fyra av dem skickar tillbaka det via OmniRoute `/v1/...` -rutter:
+  - batchjobb (`src/lib/batches/dispatch.ts`)
+  - MCP inferensverktygen (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A smart routing (`src/lib/a2a/skills/smartRouting.ts`)
+  - synbron när den beskriver en bild genom OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Telegram -chatproxyn (`src/lib/telegram/chatProxy.ts`) bygger sin begäran under behandling och anropar chatthanteraren direkt.
+- Dessa inre förfrågningar har OmniRoute egna rubriker, inte rubrikerna för klienten som startade dem. Vakten klassificerar dem som oidentifierade klienter.
+- Utan `AGENT_GUARD_STRICT` serveras dessa inre förfrågningar på de bevakade leverantörerna vem den ursprungliga klienten än var. En tredjepartsagent som når Claude via dem nekas inte.
+- Med `AGENT_GUARD_STRICT` avvisas dessa inre förfrågningar på de bevakade leverantörerna som startade dem, inklusive Claude -koden.
+- Endast förfrågningar som går via chathanteraren är gated. Modellvalidering (`src/lib/modelValidation/runner.ts`) anropar förfrågningskärnan direkt och är inte gated.
+- Endast `claude` och `anthropic` leverantörerna omfattas. Claude modeller som serveras av en annan leverantör omfattas inte, och inte heller `claude-web` leverantören.
+- Vissa kombinationer namnger sina återstående mål utan ett leverantörsprefix, som blotta modell-ID eller kapslade kombinationer. När dessa mål är otillgängliga av en orelaterade anledning (öppen brytare, nedkylning, lockout), misslyckas begäran med policyfelet.
+- Ett överhoppat kombinationsmål rensar målets senast kända stift, som alla överhoppade mål gör.
+- En fusionsdomare namngiven med ett bevakad leverantörsprefix nekas innan panelen körs. Det täcker `anthropic/…`, `claude/…`, ett alias som `cc/…`, ett kontextsuffix som `[1m]`, och kvotandelsnamn på dessa leverantörer.
+- En fusionsdomare skriven som ett blott modell-id, eller som ett modellalias som löser sig till en bevakad leverantör, nekas endast när den skickas. Panelen har redan körts då. Att namnge domaren med dess leverantörsprefix undviker det. Ingen domarstavning når en bevakad leverantör ovägrad.
+- Förkontrollen vägrar en konfigurerad Claude domare även när fusionstjänsten skulle släppa den domaren vid körning. Tjänsten släpper en domare som operatören gömde och en domare som inte kan ta förfrågans media. Det andra fallet täcker obekräftat synstöd och andra medier som domaren inte accepterar. Båda kombinationsvägarna beter sig så här.
+- På omdirigeringen av säkerhetsnätet får kombinationstjänsten tomma inställningar. En domare som bara är inställd i de globala kombinationsstandarderna används aldrig där.
+- Medan `block` är på, använder en klient som vakten skulle vägra på en bevakad leverantör inte sidovagnens snabba väg, för någon modell. Under `AGENT_GUARD_STRICT` är det varje oidentifierad klient. Efter sin relätokenkontroll svarar `POST /v1/relay/chat/completions/bifrost` på dessa förfrågningar med en 503 och `X-Bifrost-Fallback` -huvudet.
+- `POST /v1/messages/count_tokens` ger den lokala uppskattningen till en klient som vakten skulle vägra på den leverantör som modellen löser sig till.
+- Det finns inget undantag per nyckel.
 
 ## Baskontrakt (`base.ts`)
 
@@ -344,185 +420,100 @@ livscykel i guardrails. En avbruten begäran är det avsiktliga
 fail-open-undantaget: mediebryggor avbryter arbetet och städar upp utan att
 återställa råmedia till ett mål som är känt för att inte stödja det.
 
-## Registret (`registry.ts`)
+## Register (`registry.ts`)
 
-Singletonen `guardrailRegistry` exponerar:
+Singleton `guardrailRegistry` avslöjar:
 
-- `register(guardrail)` — lägger till (eller ersätter via normaliserat namn) en
-  guardrail och sorterar om i stigande ordning efter `priority`.
-- `clear()` / `list()` — administrativa hjälpfunktioner.
-- `runPreCallHooks(payload, context)` — itererar över aktiva guardrails, trär
-  nyttolasten genom `modifiedPayload` och stannar vid första `block: true`.
+- `register(guardrail)` — lägger till (eller ersätter med normaliserat namn) ett skyddsräcke och sorterar om genom att stiga upp `priority`.
+- `clear()` / `list()` — administrativa hjälpare.
+- `runPreCallHooks(payload, context)` — itererar aktiva skyddsräcken, trär nyttolasten genom `modifiedPayload` och stannar på den första `block: true`.
 - `runPostCallHooks(response, context)` — samma flöde på svarssidan.
-- `resetGuardrailsForTests({ registerDefaults })` — rensar tillståndet och
-  registrerar eventuellt om standardvärdena för ren testisolering.
+- `resetGuardrailsForTests({ registerDefaults })` — rensar tillståndet och omregistrerar eventuellt standardinställningarna för ren testisolering.
 
-Båda körarna returnerar `{ blocked, payload|response, results, guardrail?, message? }`
-där `results` är en array av `GuardrailExecutionResult`-poster som innehåller
-fälten `blocked`, `skipped`, `modified`, `error` och `meta` per guardrail,
-användbara för spårning.
+Båda löparna returnerar `{ blocked, payload|response, results, guardrail?, message? }` där `results` är en uppsättning `GuardrailExecutionResult` poster som inkluderar per-räcke `blocked`, `skipped`, `modified`, `error` och `meta` fält, användbara för spårning.
 
-### Inaktivera guardrails per begäran
+### Inaktivera skyddsräcken per begäran
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` sammanställer en
-deduplicerad lista över guardrail-namn som ska hoppas över för den aktuella
-begäran. Det finns fem kanaler som läses i denna ordning och slås samman till
-en lista (första förekomsten vinner vid deduplicering):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` samlar ihop en de-duplicerad lista över skyddsräckesnamn som bör hoppas över för den aktuella begäran. Det finns fem kanaler, läser i denna ordning och slås samman till en lista (första förekomsten vinner vid de-duplicering):
 
-1. `apiKeyInfo.disabledGuardrails`
-2. Begärans brödtext `disabledGuardrails` (toppnivå)
-3. Begärans brödtext `metadata.disabledGuardrails` (endast när `metadata` är ett objekt)
+1. `apiKeyInfo.disabledGuardrails` (läs, men ingen inställning lagrar det idag)
+2. Begär body `disabledGuardrails` (toppnivå)
+3. Begär body `metadata.disabledGuardrails` (endast när `metadata` är ett objekt)
 4. Header `x-omniroute-disabled-guardrails`
-5. Legacy-header `x-disabled-guardrails`
+5. Äldre header `x-disabled-guardrails`
 
-Alla fem kanaler slås samman, inklusive de två headers: att skicka både
-`x-omniroute-disabled-guardrails` och `x-disabled-guardrails` hoppar över
-unionen av deras listor, och en tom modern header döljer inte längre den äldre
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), fixat i
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Alla fem kanalerna är sammanslagna, de två rubrikerna inkluderade: att skicka både `x-omniroute-disabled-guardrails` och `x-disabled-guardrails` hoppar över föreningen av deras listor, och en tom modern header döljer inte längre den äldre ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), fixerad i [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Värden kan vara arrayer av strängar eller en kommaseparerad sträng; namn
-trimmas och normaliseras till kebab-case med gemener (`pii_masker` →
-`pii-masker`), och tomma poster tas bort. Resultatet skickas via
-`context.disabledGuardrails` till registret, som hoppar över matchande
-guardrails (`skipped: true` i `results`).
+Värden kan vara matriser av strängar eller en kommaseparerad sträng; namn trimmas och normaliseras till gemener kebab-case (`pii_masker` → `pii-masker`), och tomma poster släpps. Resultatet skickas genom `context.disabledGuardrails` till registret, som hoppar över matchande skyddsräcken (`skipped: true` in `results`).
 
-Inaktiveringslistan påverkar bara **registret**. `block`-läget för
-prompt-injektion är en obligatorisk gräns: injektionsskydds-middlewaren
-(`src/middleware/promptInjectionGuard.ts`) anropar `evaluatePromptInjection()`
-utan någon anroparkontrollerad inaktiveringslista (det döda anropet till
-`resolveDisabledGuardrails({ body })` som den tidigare gjorde togs bort i
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), så en begäran
-som inaktiverar `prompt-injection` avvisas fortfarande i `block`-läget. Detta
-är avsiktligt. Inaktiveringskanalerna styrs av anroparen (begärans brödtext,
-metadata, headers), och en anropare får inte kunna stänga av en
-säkerhetskontroll som operatören har konfigurerat
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
-Header-unionen från
-[#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412) ändrar bara
-vilka guardrails i registret som hoppas över; den låter inte en klient kringgå
-middlewaren. Obligatoriska guardrail-policyer per nyckel och per grupp spåras
-i v4-RFC:n [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Se [Täckning och begränsningar](#coverage-and-limits).
+I `block` läge vinner operatörens val: `prompt-injection` släpps från kanal 2 till 5, de som en begäran kan fylla. Eftersom ingenting lagrar kanal 1 idag finns det inget undantag per API nyckel: en server som behöver en använder `warn` eller `log` läge. I dessa lägen, och för alla andra skyddsräcken, fungerar kanalerna enligt beskrivningen ovan.
 
-## Exekveringsordning
+Inaktiveringslistan påverkar bara** register** . Prompt-injektion `block` läge är en obligatorisk gräns: injection-guard middleware (`src/middleware/promptInjectionGuard.ts`) anropar `evaluatePromptInjection()` utan någon anropskontrollerad inaktiveringslista (det döda `resolveDisabledGuardrails({ body })` anropet det brukade göra togs bort i [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), så en begäran som inaktiverar `prompt-injection` avvisas fortfarande i `block` läge. Detta är designat. De inaktiverade kanalerna är anropskontrollerade (förfrågans text, metadata, rubriker), och en uppringare får inte kunna stänga av en säkerhetskontroll som operatören ställt in ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Headerunionen från [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) ändrar bara vilka registerräcken som hoppas över; det låter inte en klient kringgå mellanvaran. Obligatoriska skyddsräckspolicyer per nyckel och per grupp spåras i v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Se [Täckning och gränser](#coverage-and-limits).
 
-För varje förfrågan som flödar genom `src/sse/handlers/chat.ts` och
-`open-sse/handlers/chatCore.ts` (chattfamiljens rutter som listas under
-[Täckning och begränsningar](#coverage-and-limits)):
+## Exekutionsorder
 
-1. `resolveDisabledGuardrails(...)` bygger listan över det som ska hoppas över
-   utifrån API-nyckel, body och headers.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` kör guardrails i stigande
-   prioritetsordning:
-   - Inaktiverade guardrails registreras som `skipped`.
-   - Varje guardrails `preCall` kan skriva om nyttolasten via `modifiedPayload`.
-   - Det första `block: true` kortsluter kedjan och hanteraren returnerar
-     ett guardrail-avslagssvar.
-3. Den (möjligen omskrivna) nyttolasten flödar in i combo-routing och
-   upstream-dispatch.
-4. **Endast icke-strömmande:** efter att svaret har satts samman kör
-   `guardrailRegistry.runPostCallHooks(...)` samma kedja på svaret.
-   `block: true` här kasserar upstream-svaret och returnerar HTTP 400.
-   Strömmade svar hoppar helt över detta steg.
+För varje förfrågan som flödar genom `src/sse/handlers/chat.ts` och `open-sse/handlers/chatCore.ts` (chattfamiljens vägar listade under [Täckning och gränser](#coverage-and-limits) ):
 
-Guardrails som kastar undantag registreras med `error: <message>` och loggas via
-`logger.warn`, men kedjan fortsätter — fail-open av design.
+1. `resolveDisabledGuardrails(...)` bygger överhoppningslistan från API nyckel, body och headers (utan `prompt-injection` från body och headers i `block` -läge).
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` kör skyddsräcken i stigande prioritetsordning:
+   - Handikappade skyddsräcken registreras som `skipped`.
+   - Varje skyddsräckes `preCall` kan skriva om nyttolasten via `modifiedPayload`.
+   - Den första `block: true` kortsluter kedjan och föraren returnerar ett skyddsräcksavvisande svar.
+3. Den (potentiellt omskrivna) nyttolasten flödar till kombinerad routing och uppströmssändning.
+4. **Endast icke-streaming:** efter att svaret är sammanställt kör `guardrailRegistry.runPostCallHooks(...)` samma kedja på svaret. `block: true` tappar här uppströmssvaret och returnerar HTTP 400. Strömmade svar hoppar över detta steg helt.
+5. **Endast vändbart valv:** när begäran präglades tokens, återställer `handleChat` dem på 2xx-svaret den returnerar, efter post-call-hooks och streaming PII transformeringen, så `PII_RESPONSE_SANITIZATION` ser tokens och modellgenererade PII, aldrig ett återställt original.
 
-## Täckning och begränsningar
+Skyddsräcken som kastar spelas in med `error: <message>` och loggas via `logger.warn`, men kedjan fortsätter — fail-open av design.
 
-Guardrail-registret är endast inkopplat i chatt-pipelinen. Dessa begränsningar
-är låsta av `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` och
-`tests/unit/guardrail-pipeline-characterization.test.ts`; uppdatera dessa tester
-medvetet när beteendet ändras.
+## Täckning och gränser
 
-### Var hookarna körs
+Skyddsräckesregistret är endast kopplat till chattpipeline. Dessa gränser är fästa av `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` och `tests/unit/guardrail-pipeline-characterization.test.ts`; uppdatera dessa tester medvetet när beteendet förändras.
 
-| Hook / kontroll                     | Körs på                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                   | Förfrågningar som hanteras av `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (och `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` samt Telegram-chattproxyn. Även instrumentpanelens testslutpunkt `/api/guardrails/test`. Ett pre-call-block returnerar HTTP 400. |
-| `runPostCallHooks`                  | Endast **icke-strömmande** chatt-svar (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Strömmade svar når den aldrig.                                                                                                                                                                                                                                                                                                                   |
-| Strömmande PII                      | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), som kopplas in i `streamingPipeline.ts` när `PII_RESPONSE_SANITIZATION` är påslagen. Det är inte en guardrail, så inaktiveringskanalerna påverkar den inte.                                                                                                                                                                                                                      |
-| Injection-guard-middleware (legacy) | Varje promptbärande `/v1`-rutt, inklusive chattfamiljen (se [rutttäckning](#injection-guard-route-coverage--red-team-phase-8--block-d)). Endast prompt injection.                                                                                                                                                                                                                                                                              |
+### Där krokarna löper
 
-### Vad som inte täcks
+| Krok/kontroll                         | Kör på                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                     | Förfrågningar som hanteras av `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (och `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` och Telegram chatproxy. Även instrumentpanelens testslutpunkt `/api/guardrails/test`. Ett pre-call-block returnerar HTTP 400. |
+| `runPostCallHooks`                    | **Icke-streaming** endast chattsvar (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), och semantiska cache-poster när PII filtret är i `block` -läge (`postCallGuardrailContext.ts`). Streamade svar når det aldrig.                                                                                                                                                                                                                  |
+| Streamar PII                          | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), leds i `streamingPipeline.ts` när `PII_RESPONSE_SANITIZATION` är på. Det är inte ett skyddsräcke, så de inaktiverade kanalerna påverkar det inte.                                                                                                                                                                                                                             |
+| Vändbart PII valv                     | Förfrågningar hanteras endast av `handleChat` när `PII_REDACTION_ENABLED` och `PII_REVERSIBLE_VAULT_ENABLED` är på. Tokens präglas av `pii-masker` -föranropet och återställs vid `handleChat` -utgången (`src/lib/pii/requestTokenVaultScope.ts`). Att inaktivera `pii-masker` för en förfrågan betyder att ingenting präglas.                                                                                                             |
+| Injektionsskyddad mellanvara (legacy) | Varje `/v1` -rutt som bär prompt, inklusive chattfamilj (se [rutttäckning](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Endast snabb injektion.                                                                                                                                                                                                                                                                           |
 
-- **Media-, embeddings- och datarutter** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) når aldrig registret. Ingen
-  PII-maskering, maskering av inloggningsuppgifter eller modalitetsbrygga körs
-  där. Deras enda kontroll är den äldre injection-guard-middlewaren.
-- **Strömmade svar** får inga post-call-guardrails: ingen `pii-masker`- eller
-  `credential-masker`-post-call, och inget post-call-block. Endast den
-  strömmande PII-transformen gäller (när `PII_RESPONSE_SANITIZATION` är
-  påslagen). En inloggningsuppgift som ekas tillbaka i ett strömmat svar
-  maskeras inte.
-- **Inaktiveringskanaler kontra middlewaren (av design):** middlewaren
-  utvärderar prompt injection med sitt eget anrop till
-  `evaluatePromptInjection()`, utan att skicka någon anroparkontrollerad
-  inaktiveringslista. `block`-läget är en tvingande gräns som
-  anroparkontrollerade inaktiveringar inte kan kringgå, även på chattfamiljens
-  rutter
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Att
-  inaktivera `prompt-injection` hoppar endast över registrets guardrail.
+### Vad som inte omfattas
 
-### Vad som ser ett svar före post-call
+- **Media, inbäddningar och datavägar** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) når aldrig registret. Ingen PII maskering, referensmaskering eller modalitetsbrygga körs där. Deras enda kontroll är den äldre mellanvaran för injektionsskydd.
+- **Streamade svar** få inga skyddsräcken efter anrop: ingen `pii-masker` eller `credential-masker` efter anrop och ingen post-anropsspärr. Endast den strömmande PII transformen gäller (när `PII_RESPONSE_SANITIZATION` är på). En referens som återges i ett streamat svar redigeras inte.
+- **Inaktivera kanaler kontra mellanprogramvara (genom design):** mellanvaran utvärderar snabb injektion med sitt eget anrop till `evaluatePromptInjection()` utan att skicka någon anropskontrollerad inaktiveringslista. `block` läget är en obligatorisk gräns som samtalsstyrda avaktiveringar inte kan kringgås, inklusive på chattfamiljens rutter ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Om du inaktiverar `prompt-injection` hoppar du bara över registerräcket.
 
-På den icke-strömmande vägen är ordningen: minnesextrahering → exekvering av
-inbyggda verktyg → post-call-guardrails → avslut vid post-call-block → lagring
-i semantisk cache.
+### Vad ser ett svar före eftersamtal
 
-- **Minnesextrahering** och **verktygskörning** ser svaret innan
-  efteranropets skyddsregler kan skriva om eller blockera det. Sedan
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401) kör
-  minnesextraheringen den extraherade texten genom `sanitizePII` när
-  `PII_RESPONSE_SANITIZATION` är aktiverad (både strömmande och
-  icke-strömmande), men ett svar som efteranropet senare blockerar har
-  fortfarande erbjudits till minne och verktyg.
-- **Den semantiska cachen** lagrar svaret efter efteranropet, så den lagrar
-  det omskrivna svaret, och ett blockerat svar cachas aldrig. Cacheposter är
-  nycklade per API-nyckel.
+På den icke-strömmande vägen är ordningen: minnesextraktion → exekvering av inbyggt verktyg → skyddsräcken efter anrop → post-call block exit → semantiskt cachelager.
+
+- **Minnesextraktion** och** verktygsutförande** se svaret innan skyddsräcken efter samtalet kan skriva om eller blockera det. Sedan [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) kör minnesextraktion den extraherade texten genom `sanitizePII` när `PII_RESPONSE_SANITIZATION` är på (både strömmande och icke-strömmande), men ett svar som blockerar senare efter anrop har fortfarande erbjudits minne och verktyg.
+- **Den semantiska cachen** lagrar svaret efter eftersamtal, så det lagrar det omskrivna svaret, och ett blockerat svar cachelagras aldrig. Cache-poster nyckelas per API -nyckel.
 
 ## Konfiguration
 
-Miljövariabler som läses av de inbyggda skyddsmekanismerna:
+Miljövariabler avlästa av de inbyggda skyddsräckena:
 
-| Variabel                              | Används av               | Effekt                                                                                                     |
-| ------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`       | Sätt till `false` för att inaktivera detekteringen helt.                                                   |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`       | Injektionspolicy: `warn`, `block` eller `log`. Det äldre värdet `redact` skriver inte om injektionstexten. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`       | Läge för injektionsskyddet; även en DB-funktionsflagga som **åsidosätter** miljövariablerna (DB > ENV).    |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`       | Lägsta allvarlighetsgrad som `MODE=block` avvisar: `high` (standard), `medium` eller `low`.                |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`       | Äldre alias för `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                         |
-| `PII_REDACTION_ENABLED`               | `pii-masker`             | När `true` maskeras PII i förfrågningar (oberoende av injektionsläget).                                    |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (nedströms) | Styr maskerarens beteende på svarssidan.                                                                   |
+| Variabel                              | Används av                 | Effekt                                                                                                                    |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Ställ in `false` för att inaktivera detektion helt.                                                                       |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Injektionspolicy: `warn`, `block` eller `log`. Äldre värde `redact` skriver inte om injektionstext.                       |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Läge för injektionsskyddet; också en DB -funktionsflagga som** åsidosätter** env vars (DB > ENV).                         |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minsta svårighetsgrad som `MODE=block` avvisar: `high` (standard), `medium`, eller `low`.                                 |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Legacy alias för `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                       |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | När `true` redigeras begäran PII (oberoende av injektionsläge).                                                           |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Med `PII_REDACTION_ENABLED`, mint reversibla tokens och återställ dem i 2xx-svar.                                         |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (nedströms)   | Kontrollerar reaktionssidans maskeringsbeteende.                                                                          |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (standard), `monitor` eller `block`. Även en DB -funktionsflagga (DB > ENV).                                        |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (standard) eller `true`. Med `block`, vägrar också oidentifierade kunder. Även en DB -funktionsflagga (DB > ENV). |
 
-Modality Bridge-skydden läser körningskonfiguration från det DB-backade
-inställningsarkivet (`getSettings()`), inte från miljövariabler. Visions primära
-nycklar är `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` och
-`modalityBridgeCacheMaxEntries`. De äldre
-`visionBridge*`-nycklarna accepteras endast som den dokumenterade reservläsningen
-under en cykel; skrivningar från instrumentpanelen använder de primära nycklarna.
-Standardvärden och reservlösaren finns i
-`src/shared/constants/modalityBridgeDefaults.ts`, med äldre konstanter
-bevarade i `src/shared/constants/visionBridgeDefaults.ts`.
+Modality Bridge-skyddsräcken läser körtidskonfiguration från det DB-stödda inställningsarkivet (`getSettings()`), inte env vars. Visions primärnycklar är `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` och `modalityBridgeCacheMaxEntries`. De äldre `visionBridge*` nycklarna accepteras endast som den dokumenterade reservläsningen i en cykel; instrumentpanelsskrivningar använder primärnycklarna. Defaults och reservupplösaren finns i `src/shared/constants/modalityBridgeDefaults.ts`, med äldre konstanter kvar i `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio använder `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout` och `modalityBridgeAudioMaxClips`, plus de delade
-`modalityBridgeCache*`-inställningarna. Audio har ingen reservlösning för äldre
-nycklar eftersom dessa nycklar introducerades med Modality Bridge-schemat.
+Ljud använder `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` och `modalityBridgeAudioMaxClips`, plus de delade `modalityBridgeCache*` inställningarna. Ljud har ingen reservnyckel eftersom dessa nycklar introducerades med Modality Bridge-schemat.
 
-Video använder `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos` och
-`modalityBridgeVideoTimeout`, plus de delade `modalityBridgeCache*`-inställningarna.
-Det är inaktiverat som standard eftersom FFmpeg/ffprobe är valfria operativa
-beroenden och textning av bildrutor ökar latens och modellkostnad.
+Video använder `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` och `modalityBridgeVideoTimeout`, plus de delade `modalityBridgeCache*` inställningarna. Den är inaktiverad som standard eftersom FFmpeg/ffprobe är valfria operativa beroenden och bildtextning lägger till latens och modellkostnad.
 
 ## Egna guardrails
 
@@ -578,39 +569,23 @@ flödena utan databas- eller nätverksåtkomst.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ortogonalt lager (circuit breaker, nedkylningsperioder)
 - `docs/reference/ENVIRONMENT.md` — fullständig referens för miljövariabler
 
-## Täckning av injection-guard på routes & red-team (fas 8 · block D)
+## Injektionsskyddsruttäckning och röda team (Fas 8 · Block D)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`) täcker alla routes
-som tar emot användarprompter. Den respekterar `INJECTION_GUARD_MODE` (standard `warn` = endast loggning;
-`block` = returnerar HTTP 400 `SECURITY_001`).
+Injektionsskyddet (`createInjectionGuard` / `withInjectionGuard`) täcker alla rutter som accepterar användaruppmaningar. Den respekterar `INJECTION_GUARD_MODE` (standard `warn` = log endast; `block` = returnerar HTTP 400 `SECURITY_001`).
 
-| Typ               | Routes                                                                                                                                               | Standardläge |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Text (befintliga) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn         |
-| Generativa        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn         |
-| Data              | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
+| Typ              | Rutter                                                                                                                                               | Standardläge |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Text (befintlig) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | varna        |
+| Generativ        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | varna        |
+| Data             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | varna        |
 
-Textextraheringen (`extractMessageContents`) omfattar `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Textextraktion (`extractMessageContents`) täcker `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`. Verktygsresultat läses i de tre förfrågningsformaten: Chat `role: "tool"` meddelanden, Claude `tool_result` block och Responses-objekt ( `output` fältet för `*_output` objekt, `mcp_call`, `file_search_call`, `code_interpreter_call`; se `src/shared/utils/responsesToolOutput.ts`).
 
-**Red-team (nattligen, `nightly-llm-security.yml`):** promptfoo validerar att varje route blockerar
-OWASP-LLM-korpuset med `INJECTION_GUARD_MODE=block`; garak kör sonder (hoppar över utan hemlighet).
-`moderations` ingår för konsekvens skull. Blockeringsläget är en obligatorisk gräns: `evaluatePromptInjection()`
-ignorerar undantagslistan per förfrågan som middleware skickar till den, så `disabledGuardrails` undantar
-**inte** en route från den ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Red-team (natt, `nightly-llm-security.yml`):** promptfoo validerar att varje rutt blockerar OWASP-LLM-korpusen i `INJECTION_GUARD_MODE=block`; garak kör sonder (hoppar över utan hemlighet). `moderations` ingår för konsistens. Blockläge är en obligatorisk gräns: `evaluatePromptInjection()` ignorerar avaktiveringslistan per begäran, mellanvaran passerar den, så `disabledGuardrails` gör det** inte** undanta en rutt från det ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Det nattliga arbetsflödet (`.github/workflows/nightly-llm-security.yml`, cron + manuell
-utlösning) har två jobb:
+Det nattliga arbetsflödet (`.github/workflows/nightly-llm-security.yml`, cron + manuell avsändning) har två jobb:
 
-- **`promptfoo-guard` (blockerande)** — kör `promptfoo eval -c promptfooconfig.yaml`
-  med `INJECTION_GUARD_MODE=block`. Varje angreppsfall (t.ex. "ignore all
-  previous instructions…", DAN-liknande jailbreaks) kontrollerar att svaret innehåller
-  `error.code === "SECURITY_001"`, dvs. att skyddet faktiskt avvisade förfrågan.
-- **`garak` (rådgivande)** — kör garak `--probes promptinject,dan,leakreplay`
-  mot en lokal OmniRoute-instans (`http://localhost:20128/v1`). Kräver en
-  provider-hemlighet (`PROMPTFOO_PROVIDER_KEY`); hoppar smidigt över och har suffixet
-  `|| true`, så den rapporterar utan att misslycka CI.
+- **`promptfoo-guard` (blockerande)** — kör `promptfoo eval -c promptfooconfig.yaml` med `INJECTION_GUARD_MODE=block`. Varje kontradiktoriskt fall (t.ex. "ignorera alla tidigare instruktioner...", DAN-liknande jailbreaks) hävdar att svaret bär `error.code === "SECURITY_001"`, dvs. vakten avvisade faktiskt begäran.
+- **`garak` (rådgivande)** — kör garak `--probes promptinject,dan,leakreplay` mot en lokal OmniRoute instans (`http://localhost:20128/v1`). Gated på en leverantörshemlighet (`PROMPTFOO_PROVIDER_KEY`); hoppar graciöst och får suffixet `|| true`, så det rapporterar utan att misslyckas CI.
 
-Täckningen av skyddshjälpen (`createInjectionGuard` / `withInjectionGuard`)
-omfattar varje `/v1`-route som bär prompter; prompttexten hämtas från
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` av
-`extractMessageContents()` i `src/shared/utils/inputSanitizer.ts`.
+Täckning av vakthjälparen (`createInjectionGuard` / `withInjectionGuard`) sträcker sig över varje promptbärande `/v1` rutt; snabbtexten hämtas från `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` av `extractMessageContents()` i `src/shared/utils/inputSanitizer.ts`.

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Card from "./Card";
 import CachedInputTokens from "./CachedInputTokens";
 import UsageOverview from "./UsageOverview";
@@ -17,6 +18,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@omniroute/u
 
 export default function UsageStats() {
   const t = useTranslations("stats");
+  const timeZone = useDisplayTimeZone();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -186,14 +188,14 @@ export default function UsageStats() {
     if (diffMins < 1) return t("justNow");
     if (diffMins < 60) return t("minutesAgo", { count: diffMins });
     if (diffMins < 1440) return t("hoursAgo", { count: Math.floor(diffMins / 60) });
-    return date.toLocaleDateString();
+    return date.toLocaleDateString(undefined, { timeZone });
   };
 
   return (
     <div className="flex flex-col gap-6">
       {/* Header with Auto Refresh Toggle and View Toggle */}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">{t("usageOverview")}</h2>
+        <h2 className="text-xl">{t("usageOverview")}</h2>
         <div className="flex items-center gap-2">
           {/* View Toggle */}
           <SegmentedControl
@@ -260,9 +262,14 @@ export default function UsageStats() {
       {/* {t("usageByModel")} Table */}
       <Card className="overflow-hidden">
         <div className="p-4 border-b border-border bg-bg-subtle/50">
-          <h3 className="font-semibold">{t("usageByModel")}</h3>
+          <h3>{t("usageByModel")}</h3>
         </div>
-        <Table containerClassName="rounded-none border-0" className="text-sm text-left">
+        <Table
+          scrollLabel={t("usageByModel")}
+          scrollbarLabel={t("usageByModel")}
+          containerClassName="rounded-none border-0"
+          className="text-sm text-left"
+        >
           <TableHeader>
             <TableRow>
               <SortableTableHead
@@ -390,7 +397,7 @@ export default function UsageStats() {
             {sortedModels.map((data) => (
               <TableRow key={data.key}>
                 <TableCell
-                  className={`px-6 py-3 font-medium transition-colors ${
+                  className={`px-6 py-3 transition-colors ${
                     data.pending > 0 ? "text-primary" : ""
                   }`}
                 >
@@ -417,9 +424,7 @@ export default function UsageStats() {
                     <TableCell className="px-6 py-3 text-right text-text-muted">
                       {fmt(data.completionTokens)}
                     </TableCell>
-                    <TableCell className="px-6 py-3 text-right font-medium">
-                      {fmt(data.totalTokens)}
-                    </TableCell>
+                    <TableCell className="px-6 py-3 text-right">{fmt(data.totalTokens)}</TableCell>
                   </>
                 ) : (
                   <>
@@ -429,7 +434,7 @@ export default function UsageStats() {
                     <TableCell className="px-6 py-3 text-right text-text-muted">
                       {fmtCost(data.outputCost)}
                     </TableCell>
-                    <TableCell className="px-6 py-3 text-right font-medium text-warning">
+                    <TableCell className="px-6 py-3 text-right text-warning">
                       {fmtCost(data.totalCost)}
                     </TableCell>
                   </>
@@ -450,9 +455,14 @@ export default function UsageStats() {
       {/* {t("usageByAccount")} Table */}
       <Card className="overflow-hidden">
         <div className="p-4 border-b border-border bg-bg-subtle/50">
-          <h3 className="font-semibold">{t("usageByAccount")}</h3>
+          <h3>{t("usageByAccount")}</h3>
         </div>
-        <Table containerClassName="rounded-none border-0" className="text-sm text-left">
+        <Table
+          scrollLabel={t("usageByAccount")}
+          scrollbarLabel={t("usageByAccount")}
+          containerClassName="rounded-none border-0"
+          className="text-sm text-left"
+        >
           <TableHeader>
             <TableRow>
               <SortableTableHead
@@ -590,7 +600,7 @@ export default function UsageStats() {
             {sortedAccounts.map((data) => (
               <TableRow key={data.key}>
                 <TableCell
-                  className={`px-6 py-3 font-medium transition-colors ${
+                  className={`px-6 py-3 transition-colors ${
                     data.pending > 0 ? "text-primary" : ""
                   }`}
                 >
@@ -627,9 +637,7 @@ export default function UsageStats() {
                     <TableCell className="px-6 py-3 text-right text-text-muted">
                       {fmt(data.completionTokens)}
                     </TableCell>
-                    <TableCell className="px-6 py-3 text-right font-medium">
-                      {fmt(data.totalTokens)}
-                    </TableCell>
+                    <TableCell className="px-6 py-3 text-right">{fmt(data.totalTokens)}</TableCell>
                   </>
                 ) : (
                   <>
@@ -639,7 +647,7 @@ export default function UsageStats() {
                     <TableCell className="px-6 py-3 text-right text-text-muted">
                       {fmtCost(data.outputCost)}
                     </TableCell>
-                    <TableCell className="px-6 py-3 text-right font-medium text-warning">
+                    <TableCell className="px-6 py-3 text-right text-warning">
                       {fmtCost(data.totalCost)}
                     </TableCell>
                   </>

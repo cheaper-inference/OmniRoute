@@ -5,9 +5,8 @@
 ---
 
 > **Forrás:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Legutóbb frissítve:** 2026-06-28 — v3.8.40
 
-Az OmniRoute három különböző, ügynökökkel kapcsolatos felületet biztosít. Első pillantásra hasonlónak tűnnek, de eltérő problémákat oldanak meg. Ezen az oldalon kiválaszthatja a megfelelőt.
+OmniRoute három különböző, szerrel kapcsolatos felületet tesz közzé. Első pillantásra hasonlónak tűnnek, de különböző problémákat oldanak meg. Használja ezt az oldalt a megfelelő kiválasztásához.
 
 ## Röviden
 

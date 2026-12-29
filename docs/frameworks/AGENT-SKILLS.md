@@ -7,7 +7,6 @@ lastUpdated: 2026-08-02
 # OmniRoute Agent Skills Catalog
 
 > **Source of truth:** `src/lib/agentSkills/` (catalog, generator, parsers) + `skills/` directory (SKILL.md files)
-> **Last updated:** 2026-08-02 — v3.8.50
 
 Agent Skills are structured SKILL.md files that teach external agents, MCP clients, and A2A orchestrators how to use OmniRoute's REST API and CLI. Unlike [Omni Skills](./SKILLS.md) (which are LLM tool definitions executed inside OmniRoute), Agent Skills are a _documentation catalog_ — static markdown that can be fed directly into agent context.
 
@@ -20,7 +19,7 @@ The catalog contains **45 Agent Skills** (23 REST API + 21 CLI + 1 configuration
 - A **canonical ID** (`omni-auth`, `cli-serve`, etc.)
 - A **SKILL.md** file in `skills/{id}/SKILL.md` with YAML frontmatter (`name`, `description`) + rich markdown body
 - **REST endpoints** (API skills) or **CLI subcommands** (CLI skills) derived from the OpenAPI spec and CLI registry
-- A **GitHub raw URL** for live fetch: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A **GitHub raw URL** for live fetch: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -92,11 +91,13 @@ The generator preserves content between `<!-- skill:custom-start -->` and `<!-- 
 
 | Endpoint                     | Method | Description                                                      | Auth       |
 | :--------------------------- | :----- | :--------------------------------------------------------------- | :--------- |
-| `/api/agent-skills`          | GET    | List catalog (optional `?category=api\|cli\|config&area=<area>`) | none       |
-| `/api/agent-skills/{id}`     | GET    | Get single skill metadata                                        | none       |
-| `/api/agent-skills/{id}/raw` | GET    | Fetch SKILL.md as `text/markdown`                                | none       |
-| `/api/agent-skills/coverage` | GET    | Coverage stats (how many SKILL.md files exist)                   | none       |
+| `/api/agent-skills`          | GET    | List catalog (optional `?category=api\|cli\|config&area=<area>`) | management |
+| `/api/agent-skills/{id}`     | GET    | Get single skill metadata                                        | management |
+| `/api/agent-skills/{id}/raw` | GET    | Fetch SKILL.md as `text/markdown`                                | management |
+| `/api/agent-skills/coverage` | GET    | Coverage stats (how many SKILL.md files exist)                   | management |
 | `/api/agent-skills/generate` | POST   | Trigger generator (dryRun/prune/onlyIds)                         | management |
+
+When dashboard login is off, the four GET routes are open and `generate` still requires authentication. When login is on, add `-H "Authorization: Bearer YOUR_KEY"` to the `GET /api/agent-skills` examples in this guide, with an API key that has the `manage` scope. The GitHub example needs no key.
 
 Example — list all API skills:
 
@@ -170,7 +171,7 @@ See [A2A-SERVER.md](./A2A-SERVER.md) for protocol details.
 | `omni-sync-cloud`      | sync-cloud      | Cloud sync                           |
 | `omni-db-backups`      | db-backups      | Database backups                     |
 | `omni-webhooks`        | webhooks        | Webhook event dispatcher             |
-| `omni-mcp`             | mcp             | MCP server (110 tools, 3 transports) |
+| `omni-mcp`             | mcp             | MCP server (stdio, SSE, HTTP stream) |
 | `omni-agents-a2a`      | agents-a2a      | A2A agent protocol                   |
 | `omni-version-manager` | version-manager | Version and update management        |
 | `omni-inference`       | inference       | Direct inference / completions       |
@@ -185,7 +186,7 @@ See [A2A-SERVER.md](./A2A-SERVER.md) for protocol details.
 | `cli-keys`            | cli-keys           | `omniroute keys`        |
 | `cli-models`          | cli-models         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
 | `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
 | `cli-compression`     | cli-compression    | `omniroute compression` |
 | `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
@@ -195,9 +196,9 @@ See [A2A-SERVER.md](./A2A-SERVER.md) for protocol details.
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-batches        | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
@@ -246,7 +247,7 @@ table = resp.json()["result"]["artifacts"][0]["content"]
 ### 4. Direct GitHub raw fetch (no server required)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 

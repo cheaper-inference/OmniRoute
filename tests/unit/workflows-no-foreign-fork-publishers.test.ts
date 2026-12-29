@@ -39,13 +39,47 @@ const workflowDir = path.join(repoRoot, ".github/workflows");
  * `github.repository` guard and every GHCR namespace must name it.
  */
 const OWNER = "cheaper-inference";
-/** Docker Hub is a separate account that did not move with the repository. */
-const DOCKERHUB_OWNER = "diegosouzapw";
-const REGISTRY_OWNER: Record<string, string> = {
-  "ghcr.io": OWNER,
-  "docker.io": DOCKERHUB_OWNER,
-  "index.docker.io": DOCKERHUB_OWNER,
+/**
+ * Docker Hub cannot move a repository between namespaces: the legacy personal repository keeps
+ * its pull history and receives every release, and the organization repository is published in
+ * parallel (docker-org-mirror.yml).
+ */
+const DOCKERHUB_OWNERS = ["diegosouzapw", "cheaperinference"];
+/**
+ * GHCR: the organization package, plus the legacy personal package ghcr.io/diegosouzapw/omniroute
+ * that keeps receiving releases until 2027-06-30 (docker-org-mirror.yml, mirror-legacy-ghcr).
+ */
+const REGISTRY_OWNERS: Record<string, string[]> = {
+  "ghcr.io": [OWNER, "diegosouzapw"],
+  "docker.io": DOCKERHUB_OWNERS,
+  "index.docker.io": DOCKERHUB_OWNERS,
 };
+/**
+ * Third-party images a workflow only pulls and runs, never publishes to. This guard is about
+ * publishing to another owner's namespace; pulling a tool image pinned by digest is not that.
+ * An entry exempts only this exact reference (host/owner/image@sha256:digest): the same image
+ * under a tag, under another digest, or any other image of that owner still fails.
+ */
+const PULL_ONLY_PINNED_IMAGES = [
+  // ci.yml, Lint job, step "hadolint (Dockerfile)": ghcr.io because anonymous Docker Hub pulls
+  // hit 429 on the runners (2026-12-16). Same digest as the Docker Hub image it replaced.
+  "ghcr.io/hadolint/hadolint@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e",
+];
+
+/** Registry references in a workflow's text whose owner is not ours, minus the pull-only pins. */
+function foreignRegistryRefs(text: string): string[] {
+  const offenders: string[] = [];
+  // ghcr.io/<owner>/... and index.docker.io/<owner>/... — the owner is the segment
+  // right after the registry host.
+  for (const m of text.matchAll(/\b(ghcr\.io|(?:index\.)?docker\.io)\/([A-Za-z0-9_.-]+)/g)) {
+    const [, host, owner] = m;
+    if (REGISTRY_OWNERS[host].includes(owner.toLowerCase())) continue;
+    const fullRef = text.slice(m.index ?? 0).match(/^[A-Za-z0-9_.\/:@-]+/)?.[0] ?? m[0];
+    if (PULL_ONLY_PINNED_IMAGES.includes(fullRef)) continue;
+    offenders.push(m[0]);
+  }
+  return offenders;
+}
 
 function workflowFiles(): string[] {
   return fs
@@ -59,23 +93,46 @@ test("no workflow publishes to another owner's container registry", () => {
 
   for (const file of workflowFiles()) {
     const text = fs.readFileSync(file, "utf-8");
-    // ghcr.io/<owner>/... and index.docker.io/<owner>/... — the owner is the segment
-    // right after the registry host.
-    for (const m of text.matchAll(/\b(ghcr\.io|(?:index\.)?docker\.io)\/([A-Za-z0-9_.-]+)/g)) {
-      const [, host, owner] = m;
-      if (owner.toLowerCase() !== REGISTRY_OWNER[host]) {
-        offenders.push(`${path.basename(file)} → ${m[0]}`);
-      }
+    for (const ref of foreignRegistryRefs(text)) {
+      offenders.push(`${path.basename(file)} → ${ref}`);
     }
   }
 
   assert.deepEqual(
     offenders,
     [],
-    `workflow(s) target a registry namespace that is not ours (${JSON.stringify(REGISTRY_OWNER)}):\n  ${offenders.join("\n  ")}\n` +
+    `workflow(s) target a registry namespace that is not ours (${JSON.stringify(REGISTRY_OWNERS)}):\n  ${offenders.join("\n  ")}\n` +
       `A fork's publish workflow does not belong in the canonical repository — it cannot ` +
       `authenticate anyway, and it pollutes every release check board.`
   );
+});
+
+test("a pull-only pin is exempt only as its exact digest reference", () => {
+  const [pinned] = PULL_ONLY_PINNED_IMAGES;
+  const otherDigest =
+    "ghcr.io/hadolint/hadolint@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+
+  assert.deepEqual(foreignRegistryRefs(`run: docker run --rm -i ${pinned} hadolint -`), []);
+  assert.deepEqual(foreignRegistryRefs("image: ghcr.io/cheaper-inference/omniroute:next"), []);
+
+  // The same image without the digest, under a tag, or under another digest still fails.
+  assert.deepEqual(
+    foreignRegistryRefs("run: docker run --rm -i ghcr.io/hadolint/hadolint hadolint -"),
+    ["ghcr.io/hadolint"]
+  );
+  assert.deepEqual(foreignRegistryRefs("run: docker run ghcr.io/hadolint/hadolint:latest-debian"), [
+    "ghcr.io/hadolint",
+  ]);
+  assert.deepEqual(foreignRegistryRefs(`run: docker run ${otherDigest}`), ["ghcr.io/hadolint"]);
+  // A longer reference that only starts with the pin is not the pin.
+  assert.deepEqual(foreignRegistryRefs(`run: docker run ${pinned}0`), ["ghcr.io/hadolint"]);
+  // Another owner on ghcr.io, and the pinned path on another host, still fail.
+  assert.deepEqual(foreignRegistryRefs("tags: ghcr.io/someone-else/omniroute:latest"), [
+    "ghcr.io/someone-else",
+  ]);
+  assert.deepEqual(foreignRegistryRefs(`image: ${pinned.replace("ghcr.io", "docker.io")}`), [
+    "docker.io/hadolint",
+  ]);
 });
 
 test("no workflow job is gated on a different repository", () => {

@@ -216,11 +216,33 @@ export function forcedToolChoiceName(toolChoice: unknown): string | null {
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
+function formatConversationMessage(msg: Record<string, unknown>, beforeLastUser: boolean) {
+  let role = String(msg.role || "user");
+  if (role === "developer") role = "system";
+
+  let content = extractTextContent(msg);
+  if (role === "tool") {
+    if (beforeLastUser) return null;
+    const toolName = typeof msg.name === "string" ? msg.name : "unknown_tool";
+    const toolCallId = typeof msg.tool_call_id === "string" ? msg.tool_call_id : "unknown_call";
+    content = `CLIENT TOOL RESULT from caller runtime for ${toolName} (${toolCallId}). Use this result to answer; do not call the same tool again:\n${content}`;
+  } else if (role === "assistant" && Array.isArray(msg.tool_calls)) {
+    if (beforeLastUser) return null;
+    const calls = (msg.tool_calls as Array<Record<string, unknown>>).map((call) => ({
+      id: call.id,
+      function: call.function,
+    }));
+    content = [content, `Previous assistant tool calls: ${JSON.stringify(calls)}`]
+      .filter(Boolean)
+      .join("\n");
+  }
+  return content.trim() ? { role, text: content } : null;
+}
+
 export function parseOpenAIMessages(
   messages: Array<Record<string, unknown>>,
   beforeLatestUser = ""
 ): string {
-  const parts: string[] = [];
   let lastUserIdx = -1;
   let lastUserSourceIdx = -1;
 
@@ -235,47 +257,15 @@ export function parseOpenAIMessages(
   const extracted: Array<{ role: string; text: string }> = [];
 
   for (let msgIdx = 0; msgIdx < messages.length; msgIdx++) {
-    const msg = messages[msgIdx];
-    let role = String(msg.role || "user");
-    if (role === "developer") role = "system";
-
-    let content = extractTextContent(msg);
-    if (role === "tool") {
-      if (msgIdx < lastUserSourceIdx) continue;
-      const toolName = typeof msg.name === "string" ? msg.name : "unknown_tool";
-      const toolCallId = typeof msg.tool_call_id === "string" ? msg.tool_call_id : "unknown_call";
-      content = `CLIENT TOOL RESULT from caller runtime for ${toolName} (${toolCallId}). Use this result to answer; do not call the same tool again:\n${content}`;
-    } else if (role === "assistant" && Array.isArray(msg.tool_calls)) {
-      if (msgIdx < lastUserSourceIdx) continue;
-      const calls = (msg.tool_calls as Array<Record<string, unknown>>).map((call) => ({
-        id: call.id,
-        function: call.function,
-      }));
-      content = [content, `Previous assistant tool calls: ${JSON.stringify(calls)}`]
-        .filter(Boolean)
-        .join("\n");
-    }
-    if (!content.trim()) continue;
-    extracted.push({ role, text: content });
+    const message = formatConversationMessage(messages[msgIdx], msgIdx < lastUserSourceIdx);
+    if (!message) continue;
+    if (message.role === "user") lastUserIdx = extracted.length;
+    extracted.push(message);
   }
 
-  // Find last user message index
-  for (let i = extracted.length - 1; i >= 0; i--) {
-    if (extracted[i].role === "user") {
-      lastUserIdx = i;
-      break;
-    }
-  }
-
-  // Build combined message — last user message is raw, others are prefixed
-  for (let i = 0; i < extracted.length; i++) {
-    const { role, text } = extracted[i];
-    if (i === lastUserIdx) {
-      parts.push(text);
-    } else {
-      parts.push(`${role}: ${text}`);
-    }
-  }
+  const parts = extracted.map(({ role, text }, index) =>
+    index === lastUserIdx ? text : `${role}: ${text}`
+  );
 
   if (beforeLatestUser.trim()) {
     parts.push(beforeLatestUser.trim());

@@ -4,10 +4,33 @@
 
 ---
 
-Qayta urinish haqidagi qarorlar qabul qilinishidan oldin nosozliklar tasniflanadi.
+Qayta urinish qarorlari qabul qilinishidan oldin muvaffaqiyatsizliklar tasniflanadi.
 
-Vaqt tugashi, tarmoq xatolari, tezlik cheklovlari va provayderning 5xx javoblari kabi vaqtinchalik nosozliklarda boshqa provayderga oʻtilishi mumkin. Autentifikatsiya xatolari, ruxsat xatolari, notoʻgʻri soʻrovlar, mavjud boʻlmagan modellar va nomaʼlum nosozliklarda koʻr-koʻrona qayta urinilmaydi.
+Vaqtinchalik uzilishlar, tarmoq xatolari, tarif cheklovlari va provayderning 5xx javoblari kabi vaqtinchalik nosozliklar ishlamay qolishi mumkin. Tugagan kvota yoki kredit (429-kvota yoki 402-to'lov talab qilinadi) hech qachon bir xil provayderda qayta tekshirilmaydi, lekin kvotasi alohida bo'lgan boshqa provayderga o'tib ketmaydi. Autentifikatsiya xatolari, ruxsat berish xatolari, noto'g'ri so'rovlar, mavjud bo'lmagan modellar va noma'lum nosozliklar ko'r-ko'rona qayta tekshirilmaydi.
 
-Provayderlararo standart siyosat koʻpi bilan uchta provayderga urinish imkonini beradi, tezlik cheklovlari va vaqt tugashi holatlarida qayta urinadi hamda maʼmuriy oʻchirib qoʻyishni zanjirning vaqtinchalik holatidan alohida saqlaydi.
+Standart provayderlar o‘rtasidagi siyosat provayderning uchtagacha urinishlariga ruxsat beradi, tezlik chegaralarini va kutish vaqtini takrorlaydi, tugatilgan kvotada muvaffaqiyatsizlikka uchraydi va ma’muriy o‘chirib qo‘yishni vaqtinchalik sxema holatidan ajratib turadi.
 
-Zanjir holatlari: `closed`, `open` va `half_open`. Sovish davri cheklangan tekshiruvni rejalashtiradi; muvaffaqiyatli tekshiruv zanjirni yopadi, muvaffaqiyatsiz tekshiruv esa uni qayta ochadi.
+## Qaerda amal qiladi
+
+- **Kombolar** Komboning o'z strategiyasi va sozlamalariga ko'ra maqsadlari o'rtasida o'tish.
+- **Yalang'och model identifikatori** ( `provider/` prefiksi yo'q) bir nechta faol provayderlar xizmat ko'rsatadigan, aniq nomning kombinatsiyasi bo'lmagan holda, birinchi navbatda provayder xulosasiga yuboriladi. Agar bu urinish siyosatning uzilishi bilan muvaffaqiyatsiz bo'lsa, xuddi shu so'rov identifikatorga xizmat ko'rsatadigan keyingi faol provayderga yuboriladi. Javob `x-omniroute-fallback-attempts` ko'rinishida javob bergandan oldin sinab ko'rilgan provayderlar soniga ega.
+  - Har bir muqobil xuddi xulosa uni tanlagandek vakolatga ega. API kaliti bloklaydi yoki tan olmagan maqsad yuqori oqim qo'ng'irog'isiz o'tkazib yuboriladi va mijoz hech qachon nomlanmagan maqsad uchun siyosat rad etilishini emas, balki haqiqiy yuqori oqim xatosini oladi.
+  - Faqat muvaffaqiyatsiz javob davom etadi: birinchi oqim baytidan keyin hech narsa bajarilmaydi.
+  - Favqulodda zaxira modelini almashtirish faqat so'ralgan modelning har bir provayderi muvaffaqiyatsizlikka uchraganidan keyin qo'llaniladi.
+  - Ulanishga (`x-omniroute-connection`) mahkamlangan so'rov unda qoladi.
+  - Prefiksli identifikator (`provider/model`) hech qachon boshqa provayderga yo'naltirilmaydi.
+
+## Yalang'och model identifikatori o'z provayderini qanday tanlaydi
+
+`provider/` prefiksi bo'lmagan model identifikatori modelning o'z sotuvchisiga o'tadi, u erda OmniRoute buni aniqlay oladi. Qoidalar `resolveModelByProviderInference` (`open-sse/services/model.ts`) da yashaydi va ular faqat Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic va Gemini deb nomlanadi. Hech qanday qoida homiy provayderni nomlamaydi; Agar shunday qilsa `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` muvaffaqiyatsiz bo'ladi.
+
+- OpenAI katalogidagi identifikator, masalan `gpt-5.5`, sizda OpenAI aloqasi bo'lmaganda ham OpenAI ga o'tadi. Istisno Codex. Codex ulanishi faol bo'lsa, Codex CLI standart modellari, masalan `gpt-5.5`, OpenAI ham ulangan bo'lsa ham, Codex ga o'tadi va OpenAI ulanmagan bo'lsa, ikkala katalogning boshqa identifikatorlari Codex ga o'tadi.
+- Claude Code faqat siz yoqganingizda yalang'och `claude-*` identifikatorlarini oladi**Claude kodi standart** Claude Code provayder sahifasiga o'tish. U sukut bo'yicha o'chirilgan.
+- Claude Kodning `claude-sonnet-4-6` kabi tire qilingan identifikatorlari boshqa kataloglar ishlatadigan nuqtali shaklga ham mos keladi (`claude-sonnet-4.6`). Agar bitta faol provayder nuqtali shaklga xizmat qilsa, u so'rovni oladi. Agar bir nechta do va Anthropic ulardan biri bo'lsa, Anthropic uni oladi. Aks holda, siz ulangan provayder uni birinchi bo'lib oladi, qolganlari esa muvaffaqiyatsizlikka uchragan maqsadlarga aylanadi. Xuddi shu millisekundda yaratilgan ulanishlar katalog tartibini saqlaydi. Hech biri faol bo'lmasa, identifikator noaniq va prefiksga muhtoj.
+- Hech qanday qoida qo'llanilmasa, katalog tartibidagi birinchi faol provayder identifikatorga xizmat qiladi: OmniRoute o'rnatilgan model katalogi tartibi, keyin sinxronlangan modellar ro'yxatida identifikatorga ega bo'lgan provayderlar. Unga xizmat ko'rsatadigan boshqa faol provayderlar muvaffaqiyatsizlikka uchragan maqsadlarga aylanadi (yuqoriga qarang). Bir nechta nomzod bo'lsa va hech biri faol bo'lmasa, so'rov noaniq deb bajarilmaydi.
+- Identifikatorni faqat sinxronlangan yoki moslashtirilgan modellar roʻyxatida koʻrsatadigan provayderlar har biriga eng qadimgi faol ulanishingiz boʻyicha tartiblangan, shuning uchun siz birinchi boʻlib ulangan provayder yetakchilik qiladi.
+- `provider/model` prefiksi har doim g'alaba qozonadi.
+
+O'chirish holatlari `closed`, `open` va `half_open` dir. Sovutish vaqti chegaralangan zondni rejalashtiradi; muvaffaqiyatli zond zanjirni yopadi va muvaffaqiyatsiz zond uni qayta ochadi.
+
+Provayderning uzilishi shlyuz ichida ishlaydi. Qarang: [Qachon OmniRoute o'zi shlyuz uzilishi paytida mijoz xatti-harakati uchun ulanib bo'lmaydi](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

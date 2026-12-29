@@ -4,46 +4,44 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Γλώσσες:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Οπτικός οδηγός για κάθε ενότητα του πίνακα ελέγχου OmniRoute.
-
-> 📅 **Τελευταία ενημέρωση:** 2026-06-28 — **v3.8.40**
+Οπτικός οδηγός για κάθε ενότητα του πίνακα ελέγχου του OmniRoute.
 
 ---
 
-## ✨ Κυριότερα Χαρακτηριστικά v3.8.0
+## ✨ v3.8.0 Highlights
 
-Ο κύκλος v3.7.x → v3.8.0 πρόσθεσε αυτόματη δρομολόγηση χωρίς ρύθμιση, νέους παρόχους, ροές OAuth, βαθύτερη ανθεκτικότητα και μια πολύ πλουσιότερη εμπειρία CLI. Τα κύρια χαρακτηριστικά παρακάτω — πλήρεις λεπτομέρειες στη συνέχεια του εγγράφου και στις συνδεδεμένες προδιαγραφές.
+Ο κύκλος v3.7.x → v3.8.0 πρόσθεσε αυτόματη δρομολόγηση μηδενικής διαμόρφωσης, νέους παρόχους, ροές OAuth, μεγαλύτερη ανθεκτικότητα και πολύ πιο πλούσια εμπειρία CLI. Η επικεφαλίδα περιλαμβάνει πλήρεις λεπτομέρειες παρακάτω — στο έγγραφο και στις συνδεδεμένες προδιαγραφές.
 
-- 🤖 **Auto Combo / Αυτόματη δρομολόγηση χωρίς ρύθμιση** — χρησιμοποιήστε προθέματα `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Υποστηρίζεται από μηχανή βαθμολόγησης 16 παραγόντων και 6 επιμελημένα **πακέτα λειτουργιών** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Πάροχος Command Code** (#2199) — πρωτοβάθμια εγγραφή με κατάλογο μοντέλων και παρακολούθηση ποσοστώσεων
-- 🆕 **Πάροχος Z.AI** — νέος πάροχος δωρεάν βαθμίδας με ετικέτες ποσοστώσεων
-- 🎬 **Επέκταση πολυμέσων KIE** — εκτεταμένος κατάλογος συμπεριλαμβανομένων μοντέλων δημιουργίας βίντεο
-- 🔐 **Πιστοποίηση Devin** — η επιφάνεια εργασίας εισάγει υπάρχον κλειδί Devin API· το CLI χρησιμοποιεί τοπικά διαπιστευτήρια `devin auth login`
-- 🆓 **8 νέοι δωρεάν πάροχοι** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Δρομολόγηση βαθμίδων W1–W4 με επίγνωση manifest** — τα manifests παρόχων οδηγούν σταθμισμένη επιλογή βαθμίδας
-- 🎨 **Πλήρης ισοτιμία Cursor με OpenAI** — κλήσεις εργαλείων, ροή δεδομένων και διαχείριση συνεδριών από άκρο σε άκρο
-- 📊 **Χρήση πλάνου Cursor Pro** — δεδομένα ποσοστώσεων και κύκλου στον πίνακα ελέγχου ορίων παρόχων
-- ⚡ **Ανάλυση βαθμίδων υπηρεσίας / Αναλυτικά γρήγορης βαθμίδας Codex** — ορατότητα κατανάλωσης ανά βαθμίδα
-- 📌 **Σταθερή δρομολόγηση ανά συνεδρία** — οι συνεδρίες Codex καρφιτσώνονται στον ίδιο λογαριασμό μεταξύ σειρών
-- 🔊 **Βελτιώσεις Inworld TTS** — κατάλογοι φωνών, ροή δεδομένων και βελτιώσεις καθυστέρησης
-- 🔑 **Πιστοποίηση Kiro χωρίς προγράμματος περιήγησης** — σύνδεση μέσω τοπικής αποθήκης SQLite `kiro-cli`, χωρίς πρόγραμμα περιήγησης
-- 📉 **Παρακολούθηση ποσοστώσεων και ορίων DeepSeek** — ημερήσια/μηνιαία χρήση εμφανίζεται στον πίνακα ελέγχου
-- 🔄 **Στρατηγική δρομολόγησης με επίγνωση επαναφοράς** — τα combos προτιμούν πλέον λογαριασμούς με το πλησιέστερο παράθυρο επαναφοράς ποσοστώσεων
-- ⏱️ **`fallbackDelayMs`** και **δυναμική ανίχνευση ορίων εργαλείων** — πιο ακριβής χρονισμός εναλλακτικής εκτέλεσης + όρια πλήθους εργαλείων ανά πάροχο
-- 🔧 **Υποβάθμιση λειτουργίας παρασκηνίου (Responses API)** — επιστρέφει σε σύγχρονη λειτουργία με δομημένη προειδοποίηση όταν ένα upstream δεν υποστηρίζει παρακολούθηση παρασκηνίου
-- 🚦 **Κατάταξη 429 ανά πάροχο** + εναλλαγή `useUpstream429BreakerHints` — πιο λεπτομερής συμπεριφορά διακόπτη χρησιμοποιώντας υποδείξεις ορίου ρυθμού upstream
-- 🩺 **Πίνακας ελέγχου ψύξης μοντέλων** — παρακολούθηση αποκλεισμών ανά μοντέλο και χειροκίνητη επανενεργοποίηση από το περιβάλλον εργασίας
-- 🔒 **Δυναμική ανίχνευση πιστοποιητικού MITM σε Linux** — λειτουργεί σε Debian/Ubuntu, Fedora/RHEL, Arch και άλλες διανομές
-- 💻 **Σουίτα βελτιώσεων CLI** — 20+ εντολές συμπεριλαμβανομένων `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Ανακάλυψη μοντέλου ενσωμάτωσης Qdrant** — αυτόματη ανίχνευση μοντέλου διανυσματικής αποθήκης
-- 🔑 **Κλειδιά API / Κλειδιά Bearer με εύρος `manage`** — εκτέλεση διαχειριστικών λειτουργιών μέσω προγραμματισμού μέσω API
-- 🏥 **Αναλυτικά υγείας στόχων Combo** + **δομημένος κατασκευαστής combo** — υγεία ανά στόχο και κατασκευαστής περιβάλλοντος εργασίας για συναρμολόγηση βημάτων `(πάροχος, μοντέλο, σύνδεση)`
-- 🤝 **Πάροχος OAuth GitLab Duo** — σύνδεση με διαπιστευτήρια GitLab
-- 🧠 **Κρυφή μνήμη επανάληψης συλλογισμού** — υβριδική επιμονή στη μνήμη και SQLite ιχνών συλλογισμού
+- 🤖** Auto Combo / Μηδενική διαμόρφωση αυτόματης δρομολόγησης** — χρησιμοποιήστε προθέματα `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Υποστηρίζεται από μηχανή βαθμολόγησης 16 παραγόντων και επιμελείται 6** πακέτα λειτουργίας** (ταχύτητα αποστολής, εξοικονόμηση κόστους, προτεραιότητα στην ποιότητα, φιλικό εκτός σύνδεσης, πρώτο στην αξιοπιστία, λειτουργία χάους)
+- 🆕** Πάροχος κώδικα εντολών** (#2199) — εγγραφή πρώτης κατηγορίας με κατάλογο μοντέλων και παρακολούθηση ποσοστώσεων
+- 🆕** Ζ.AI πάροχος** — νέος πάροχος ελεύθερης βαθμίδας με ετικέτες ποσοστώσεων
+- 🎬** επέκταση μέσων KIE** Εκτεταμένος κατάλογος — που περιλαμβάνει μοντέλα παραγωγής βίντεο
+- 🔐** έλεγχος ταυτότητας Devin** — Desktop εισάγει ένα υπάρχον κλειδί Devin API. το CLI χρησιμοποιεί τοπικά διαπιστευτήρια `devin auth login`
+- 🆓** 8 νέοι δωρεάν πάροχοι** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
+- 🎯** Δρομολόγηση βαθμίδας Manifest-Aware W1–W4** Ο πάροχος — εμφανίζει επιλογή σταθμισμένης βαθμίδας μονάδας δίσκου
+- 🎨**Cursor πλήρης OpenAI ισοτιμία** Κλήσεις εργαλείων —, ροή, διαχείριση περιόδων σύνδεσης από άκρο σε άκρο
+- 📊** Χρήση προγράμματος Cursor Pro** Τα δεδομένα ορίου και κύκλου — εμφανίστηκαν στον πίνακα ελέγχου ορίων παρόχου
+- ⚡** Ανάλυση επιπέδου υπηρεσιών / γρήγορη ανάλυση επιπέδων Codex** — ορατότητα κατανάλωσης ανά επίπεδο
+- 📌** κολλώδης δρομολόγηση ανά συνεδρία** Οι συνεδρίες — Codex καρφιτσώνουν στον ίδιο λογαριασμό μεταξύ των στροφών
+- 🔊** Βελτιώσεις Inworld TTS** — φωνητικοί κατάλογοι, ροή και βελτιώσεις καθυστέρησης
+- 🔑**Kiro ακέφαλος αυθ** Σύνδεση — μέσω τοπικού καταστήματος `kiro-cli` SQLite, δεν απαιτείται πρόγραμμα περιήγησης
+- 📉**DeepSeek όριο και παρακολούθηση ορίων** Η χρήση — daily/monthly εκτίθεται μέσω του ταμπλό
+- 🔄** Στρατηγική δρομολόγησης με γνώση επαναφοράς** Οι συνδυασμοί — προτιμούν πλέον λογαριασμούς των οποίων το παράθυρο ορίου επαναφέρει το συντομότερο
+- ⏱️**`fallbackDelayMs`** και** ανίχνευση ορίου δυναμικού εργαλείου** — πιο ακριβής εναλλακτικός χρονισμός + όρια πλήθους εργαλείων ανά πάροχο
+- 🔧** Υποβάθμιση λειτουργίας παρασκηνίου (Απαντήσεις API)** — επιστρέφει στη σύγχρονη λειτουργία με μια δομημένη προειδοποίηση όταν ένα upstream στερείται ψηφοφορίας στο παρασκήνιο
+- 🚦** Ταξινόμηση ανά πάροχο 429** + `useUpstream429BreakerHints` εναλλάξτε τη συμπεριφορά του διακόπτη — με τη χρήση υποδείξεων ορίου ταχύτητας ανάντη
+- 🩺** Πίνακας ελέγχου μοντέλων** — παρατηρήστε τα lockouts ανά μοντέλο και ενεργοποιήστε ξανά χειροκίνητα από το UI
+- 🔒** Ανίχνευση πιστοποιητικού Linux δυναμικής MITM** — λειτουργεί σε Debian/Ubuntu, Fedora/RHEL, Arch και άλλες διανομές
+- 💻** Σουίτα βελτίωσης CLI** — 20 εντολές + συμπεριλαμβανομένων `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** Ανακάλυψη μοντέλου ενσωμάτωσης Qdrant** — αυτόματο ανιχνευτή μοντέλου διανυσματικού καταστήματος
+- 🔑**API Keys / Bearer keys with `manage` scope** — εκτελεί λειτουργίες διαχειριστή μέσω προγραμματισμού μέσω API
+- 🏥** Αναλύσεις υγείας συνδυαστικού στόχου** +** δομημένος σύνθετος οικοδόμος** — ανά στόχο υγείας & UI builder για τη συναρμολόγηση βημάτων `(provider, model, connection)`
+- 🤝** Πάροχος GitLab Duo OAuth** Σύνδεση — με διαπιστευτήρια GitLab
+- 🧠** Reasoning Replay Cache** — υβριδικό στη μνήμη + SQLite επιμονή των ιχνών συλλογισμού
 
-📚 **Σχετικά έγγραφα:** [Πλαίσιο Δεξιοτήτων](../frameworks/SKILLS.md) · [Σύστημα Μνήμης](../frameworks/MEMORY.md) · [Πράκτορες Cloud](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Κρυφή Μνήμη Επανάληψης Συλλογισμού](../routing/REASONING_REPLAY.md)
+📚** Σχετικά έγγραφα:** [Skills Framework](../frameworks/SKILLS.md) · [Σύστημα μνήμης](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -59,25 +57,15 @@
 
 ## 🎨 Combos
 
-Δημιουργήστε combos δρομολόγησης μοντέλων με 19 δημόσιες στρατηγικές: priority, weighted, round-robin, context-relay, fill-first, p2c (power-of-two choices), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (last-known-good-provider), context-optimized, cache-optimized, **fusion** (αποστολή σε ομάδα μοντέλων παράλληλα, στη συνέχεια σύνθεση μίας απάντησης μέσω κριτή) και **pipeline**. Κάθε combo συνδυάζει πολλαπλά μοντέλα με αυτόματη εναλλακτική δρομολόγηση και περιλαμβάνει γρήγορα πρότυπα και ελέγχους ετοιμότητας.
+Δημιουργήστε συνδυασμούς δρομολόγησης μοντέλων με 22 δημόσιες στρατηγικές: προτεραιότητα, σταθμισμένη, στρογγυλή, ρελέ περιβάλλοντος, συμπλήρωση πρώτου, p2c (δύο επιλογές), τυχαία, λιγότερο χρησιμοποιούμενη, βελτιστοποιημένη ως προς το κόστος, συνειδητοποίηση επαναφοράς, επαναφορά παραθύρου, πρώτα λήξης, χώρος κεφαλής, αυστηρή τυχαία βαρύτητα (τελευταίος-γνωστός-καλός-πάροχος), βελτιστοποιημένος για το περιβάλλον, βελτιστοποιημένος για προσωρινή μνήμη,** συγχώνευση** (ανεμιστήρας σε μια ομάδα μοντέλων παράλληλα και μετά συνθέστε μια απάντηση μέσω ενός κριτή)** γραμμή σωλήνων** , και** jev** (μια αποδοχή συμμετοχής TypeSafe Jev στη λίστα κατάταξης). Κάθε combo ενώνει πολλά μοντέλα με αυτόματη εναλλακτική λύση και περιλαμβάνει γρήγορα πρότυπα και ελέγχους ετοιμότητας.
 
-Πρόσφατες βελτιώσεις combo:
+Πρόσφατες βελτιώσεις συνδυασμού:
 
-- **Δομημένος κατασκευαστής combo** — δημιουργήστε κάθε βήμα επιλέγοντας πάροχο, μοντέλο και συγκεκριμένο λογαριασμό/σύνδεση
-- **Υποστήριξη επαναλαμβανόμενου παρόχου** — επαναχρησιμοποιήστε τον ίδιο πάροχο πολλές φορές σε ένα combo, εφόσον το πλειάδα `(provider, model, connection)` είναι μοναδική
-- **Υγεία στόχου combo** — τα analytics και η υγεία εμφανίζουν πλέον ξεχωριστά τους μεμονωμένους στόχους/βήματα combo αντί να τα συμπτύσσουν σε συμβολοσειρές μοντέλων
-- **Σύνθετη διάταξη επιπέδων** — το `defaultTier -> fallbackTier` επηρεάζει πλέον τη σειρά εκτέλεσης/εναλλακτικής δρομολόγησης κατά τη διάρκεια εκτέλεσης για βήματα combo κορυφαίου επιπέδου
-- **Πρότυπα system prompt** — το `system_message` του combo υποστηρίζει από την πλευρά του διακομιστή τα
-  placeholders `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` και `{{FINGERPRINT}}`,
-  τα οποία αναπτύσσονται από τον πραγματικά δρομολογημένο στόχο ακριβώς πριν την αποστολή.
-  Βρίσκονται σε λίστα επιτρεπόμενων και είναι μη αναδρομικά· άγνωστα placeholders παραμένουν κυριολεκτικά· οι κενές τιμές
-  αναπτύσσονται σε κενό· τα system prompts του πελάτη δεν επανεγγράφονται ποτέ. Το `{{FINGERPRINT}}`
-  επιλύεται μόνο για δωρεάν παρόχους βασισμένους σε fingerprint με καρφιτσωμένο ή
-  αυτόματα εναλλασσόμενο fingerprint — αναπτύσσεται σε κενό αλλού (π.χ.
-  συνδέσεις με μονό fingerprint, πάροχοι χωρίς fp). Η ανάπτυξη καλύπτει τον
-  τυπικό βρόχο αποστολής, round-robin και συνεδρίες context-cache με καρφίτσωμα·
-  οι στρατηγικές fusion, chaos, pipeline και nested-execute δεν αναπτύσσουν
-  placeholders ακόμη.
+- **Δόμηση δομημένων συνδυασμών** — δημιουργεί κάθε βήμα επιλέγοντας πάροχο, μοντέλο και ακριβές account/connection
+- **Επαναλαμβανόμενη υποστήριξη παρόχου** — επαναχρησιμοποιήστε τον ίδιο πάροχο πολλές φορές σε έναν συνδυασμό, εφόσον η πλειάδα `(provider, model, connection)` είναι μοναδική
+- **Συνδυασμός στόχος υγείας** Τα αναλυτικά στοιχεία — και οι επιφάνειες υγείας διακρίνουν πλέον μεμονωμένα combo targets/steps αντί να συμπτύσσουν τα πάντα σε σειρές μοντέλων
+- **Παραγγελία σύνθετης βαθμίδας** — `defaultTier -> fallbackTier` επηρεάζει πλέον τη σειρά execution/fallback χρόνου εκτέλεσης για σύνθετα βήματα ανώτατου επιπέδου
+- **Πρότυπα προτροπών συστήματος** — combo `system_message` υποστηρίζει σύμβολα κράτησης θέσης `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` και `{{FINGERPRINT}}` από την πλευρά του διακομιστή, επεκταμένα από τον πραγματικά δρομολογημένο στόχο ακριβώς πριν από την αποστολή. Επιτρεπόμενη και μη επαναλαμβανόμενη. Τα άγνωστα σύμβολα κράτησης θέσης παραμένουν κυριολεκτικά. κενές τιμές επεκτείνονται σε κενές. Οι προτροπές συστήματος πελάτη δεν ξαναγράφονται ποτέ. `{{FINGERPRINT}}` επιλύεται μόνο για δωρεάν παρόχους που βασίζονται σε δακτυλικά αποτυπώματα με καρφιτσωμένο ή αυτόματα περιστρεφόμενο δακτυλικό αποτύπωμα — το οποίο επεκτείνεται για να αδειάσει αλλού (π.χ. συνδέσεις με ένα δακτυλικό αποτύπωμα, παρόχους χωρίς fp). Η επέκταση καλύπτει τις τυπικές περιόδους σύνδεσης βρόχου αποστολής, κυκλικής ανάλυσης και καρφιτσωμένης κρυφής μνήμης περιβάλλοντος. Οι στρατηγικές σύντηξης, χάους, διοχέτευσης και ένθετης εκτέλεσης δεν επεκτείνουν ακόμη τα σύμβολα κράτησης θέσης.
 
 ![Combos Dashboard](../screenshots/02-combos.png)
 
@@ -314,14 +302,14 @@
 
 ---
 
-## 🛡️ Ασφαλής Εξερχόμενη Ανάκτηση & Προστασία SSRF _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch & SSRF Guard _(v3.6.6 +)_
 
-Όλες οι κλήσεις επικύρωσης παρόχων και ανακάλυψης μοντέλων διέρχονται πλέον από μια διπλής στρώσης εξερχόμενη προστασία:
+Όλες οι κλήσεις επικύρωσης παρόχου και ανακάλυψης μοντέλου περνούν τώρα από μια εξερχόμενη προστασία δύο επιπέδων:
 
-1. **Φρουρός URL** (`src/shared/network/outboundUrlGuard.ts`) — Αποκλείει ιδιωτικές/loopback/link-local περιοχές IP πριν ανοίξει το socket.
-2. **Ασφαλής περιτύλιξη fetch** (`src/shared/network/safeOutboundFetch.ts`) — Εφαρμόζει τον φρουρό URL, ομαλοποιεί τα timeouts και επαναλαμβάνει μεταβατικά σφάλματα με εκθετική υποχώρηση.
+1. **URL φύλακας** (`src/shared/network/outboundUrlGuard.ts`) — Ελέγχει το όνομα κεντρικού υπολογιστή του στόχου ή IP κυριολεκτικά όπως γράφτηκε πρώτα. σε λειτουργία μόνο δημόσιας, το περιτύλιγμα ασφαλούς ανάκτησης επιλύει επίσης το όνομα και αρνείται τις ιδιωτικές απαντήσεις. Από προεπιλογή αποκλείει τα τελικά σημεία σύννεφων μεταδεδομένων — όλα του 169.254.0.0/16 συν τα γνωστά ονόματα κεντρικών υπολογιστών μεταδεδομένων. `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` μπλοκάρει επίσης ιδιωτικούς και loopback κεντρικούς υπολογιστές. `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (ή το legacy `OUTBOUND_SSRF_GUARD_ENABLED=false`) απενεργοποιεί τις επιταγές. Μια τιμή που αποθηκεύεται από την εναλλαγή του πίνακα εργαλείων μιας σημαίας έχει προτεραιότητα έναντι της μεταβλητής της και οι ενσωματωμένοι τοπικοί πάροχοι παραλείπουν το φύλακα κατά την επικύρωση του κλειδιού. Δείτε `docs/reference/ENVIRONMENT.md`.
+2. **Ασφαλές περιτύλιγμα ανάκτησης** (`src/shared/network/safeOutboundFetch.ts`) — Εφαρμόζει τον προφυλακτήρα URL, κανονικοποιεί τα χρονικά όρια και επαναλαμβάνει μεταβατικά σφάλματα με εκθετική οπισθοδρόμηση.
 
-Οι παραβιάσεις του φρουρού εμφανίζονται ως HTTP 422 (`URL_GUARD_BLOCKED`) και καταγράφονται στο αρχείο ελέγχου συμμόρφωσης μέσω του `providerAudit.ts`.
+Οι παραβιάσεις φύλαξης εμφανίζονται ως `URL_GUARD_BLOCKED` — HTTP 503 μέσω `getSafeOutboundFetchErrorStatus` (400 στη διαδρομή ανακάλυψης μοντέλου) — και τα γνήσια μπλοκ SSRF κατά την επικύρωση εγγράφονται στο αρχείο καταγραφής ελέγχου ως συμβάντα `provider.validation.ssrf_blocked`.
 
 ---
 

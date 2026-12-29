@@ -4,7 +4,7 @@
 
 ---
 
-> **Versi:** v3.8.44** Kemas kini terakhir:** 28-10-2026** Khalayak:** Jurutera menambah, menyelenggara atau menyahpepijat perkhidmatan terbenam (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Versi:** v3.8.44** Khalayak:** Jurutera menambah, menyelenggara atau menyahpepijat perkhidmatan terbenam (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Perkhidmatan terbenam ialah alatan kereta sisi proses yang dipasang secara tempatan yang OmniRoute memasang, menyelia dan mendedahkan sebagai sasaran penghalaan kelas pertama. Tidak seperti pembekal luaran (yang dicapai melalui internet melalui kekunci API ), perkhidmatan terbenam dijalankan pada mesin yang sama seperti OmniRoute dan berkomunikasi melalui gelung balik.
 
@@ -556,6 +556,8 @@ Proksi ini:
 - Menulis semula respons HTML untuk menyuntik `<base href>` dan menormalkan laluan mutlak (`/foo` → `/dashboard/.../embed/foo`)
 
 peningkatan WebSocket untuk papan pemuka terbenam dikendalikan oleh pelayan pendamping pada port khusus (lihat `src/lib/services/embedWsProxy.ts`).
+
+Setiap peningkatan dibenarkan sebelum terowong dibuka, dengan peraturan yang sama seperti laluan benam HTTP : rakan sebaya mestilah gelung balik tanpa pengepala pemajuan proksi terbalik, `Origin` penyemak imbas mestilah asal papan pemuka (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` lanjutkan lalai gelung balik), dan pemanggil memerlukan sesi papan pemuka atau kunci API skop pengurusan melainkan log masuk papan pemuka dilumpuhkan.
 
 **Keselamatan:** Laluan proksi benam diklasifikasikan di bawah `LOCAL_ONLY_API_PREFIXES` dan hanya boleh dicapai dari gelung balik. Penyerang yang memperoleh JWT melalui terowong Cloudflare/Ngrok tidak boleh proksi ke perkhidmatan terbenam.
 

@@ -1,8 +1,11 @@
 import { after } from "next/server";
 
+import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
+
 import { getUnifiedModelsResponse } from "./catalog";
 import { getFilteredCatalogResponse } from "./catalogDiscovery";
 import { hasCatalogDiscoveryParams } from "./catalogFilters";
+import { isCatalogLaunchView, launchSessionForRequest } from "./catalogLaunchView";
 
 /**
  * Handle CORS preflight
@@ -38,20 +41,32 @@ export async function HEAD() {
  * `min_context`, `kind`, `q`. Without any of them the response is untouched.
  */
 export async function GET(request: Request) {
-  if (hasCatalogDiscoveryParams(new URL(request.url).searchParams)) {
-    return getFilteredCatalogResponse(request, (catalogRequest) =>
-      getUnifiedModelsResponse(
-        catalogRequest,
-        {},
-        { scheduleBackgroundRefresh: (task) => after(task) }
-      )
+  const params = new URL(request.url).searchParams;
+  const isDesktopCatalog = params.get("catalog") === "codex";
+  let preserveLaunchViewOrder = false;
+  const loadCatalog = async (catalogRequest: Request) => {
+    const response = await getUnifiedModelsResponse(
+      catalogRequest,
+      {},
+      { scheduleBackgroundRefresh: (task) => after(task) }
     );
-  }
-  return getUnifiedModelsResponse(
-    request,
-    {},
-    {
-      scheduleBackgroundRefresh: (task) => after(task),
+    // Reuse the exact request's active-session memo from the catalog builder,
+    // including when discovery filters created a separate request.
+    if (response.ok && isDesktopCatalog) {
+      preserveLaunchViewOrder = isCatalogLaunchView(launchSessionForRequest(catalogRequest)?.view);
     }
+    return response;
+  };
+  const response = await (hasCatalogDiscoveryParams(params)
+    ? getFilteredCatalogResponse(request, loadCatalog)
+    : loadCatalog(request));
+  if (!response.ok || !isDesktopCatalog) {
+    return withOmniRouteVersionHeader(response);
+  }
+
+  const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexDesktopCatalog");
+  // Launch sessions can carry an explicitly ordered model view. Keep that order.
+  return withOmniRouteVersionHeader(
+    await codexDesktopCatalogResponse(response, !preserveLaunchViewOrder)
   );
 }

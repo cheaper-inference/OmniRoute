@@ -149,7 +149,7 @@ export function OAuthLoopbackMismatchPanel({
             <Icon name="lan" size={20} className="text-warning" />
           </div>
           <div>
-            <h3 className="text-base font-semibold">{t("loopbackMismatchTitle")}</h3>
+            <h3 className="text-base">{t("loopbackMismatchTitle")}</h3>
             <p className="text-xs text-text-muted mt-0.5 font-mono">
               {hint.dashboardHost}:{hint.dashboardPort}
             </p>
@@ -181,7 +181,12 @@ export function OAuthLoopbackMismatchPanel({
                   <p className="text-sm">{step.body}</p>
                   {step.value && (
                     <div className="flex gap-2 mt-1.5">
-                      <Input value={step.value} readOnly className="flex-1 font-mono text-xs" />
+                      <Input
+                        value={step.value}
+                        readOnly
+                        className="flex-1"
+                        inputClassName="text-xs"
+                      />
                       <Button
                         variant="secondary"
                         icon={copied === step.copyId ? "check" : "content_copy"}
@@ -226,7 +231,7 @@ function OAuthGoogleLoopbackNotice({ hint }: { hint: GoogleLoopbackHint }) {
 
   const command = (value: string, id: string) => (
     <div className="flex gap-2 mt-1.5">
-      <Input value={value} readOnly className="flex-1 font-mono text-xs" />
+      <Input value={value} readOnly className="flex-1" inputClassName="text-xs" />
       <Button
         size="sm"
         variant="secondary"
@@ -259,17 +264,19 @@ function OAuthGoogleLoopbackNotice({ hint }: { hint: GoogleLoopbackHint }) {
         </div>
       )}
 
-      <div>
-        <p className="text-xs font-medium">{t("googleLoopbackTunnelLabel")}</p>
-        {command(hint.tunnelCommand, "google_tunnel")}
-        <p className="text-xs text-text-muted mt-1">
-          {t("googleLoopbackTunnelNote", {
-            // Angle brackets must arrive as a VALUE — next-intl parses them as tags.
-            userPlaceholder: "<user>",
-            localUrl: hint.localDashboardUrl,
-          })}
-        </p>
-      </div>
+      {hint.tunnelCommand && hint.localDashboardUrl && (
+        <div>
+          <p className="text-xs font-medium">{t("googleLoopbackTunnelLabel")}</p>
+          {command(hint.tunnelCommand, "google_tunnel")}
+          <p className="text-xs text-text-muted mt-1">
+            {t("googleLoopbackTunnelNote", {
+              // Angle brackets must arrive as a VALUE — next-intl parses them as tags.
+              userPlaceholder: "<user>",
+              localUrl: hint.localDashboardUrl,
+            })}
+          </p>
+        </div>
+      )}
 
       <p className="text-xs text-text-muted">
         {t.rich("googleLoopbackHeadlessAlt", {
@@ -302,10 +309,19 @@ function OAuthRemoteAccessNotices({
   if (isTrueLocalhost) return null;
 
   // `remoteAccessInfo` promises an error page whose URL you copy and paste. That is true
-  // for ordinary providers but false for the Google family (no redirect ever happens), so
-  // the structured notice REPLACES it rather than stacking a contradiction on top of it.
+  // for ordinary providers but false for the Google family: a loopback callback never
+  // redirects, and a configured public callback lands on OmniRoute's own callback route.
+  // Each case gets accurate copy instead of the localhost-error wording.
   if (isGoogleOAuth && googleHint) {
-    return <OAuthGoogleLoopbackNotice hint={googleHint} />;
+    if (googleHint.isLoopbackCallback) {
+      return <OAuthGoogleLoopbackNotice hint={googleHint} />;
+    }
+    return (
+      <div className="rounded-lg border border-info/30 bg-info/10 p-3 text-xs text-info">
+        <Icon name="info" size={14} className="align-middle mr-1" />
+        {t("googlePublicCallbackNotice", { redirectUri: googleHint.redirectUri })}
+      </div>
+    );
   }
 
   return (
@@ -357,7 +373,7 @@ export function OAuthManualInputPanel({
         <div>
           <p className="text-sm font-medium mb-2">{t("step1OpenUrl")}</p>
           <div className="flex gap-2">
-            <Input value={authUrl} readOnly className="flex-1 font-mono text-xs" />
+            <Input value={authUrl} readOnly className="flex-1" inputClassName="text-xs" />
             <Button
               variant="secondary"
               icon={copied === "auth_url" ? "check" : "content_copy"}
@@ -392,7 +408,7 @@ export function OAuthManualInputPanel({
                   ? "http://127.0.0.1:<port>/?user_id=...&access_token=..."
                   : placeholderUrl
             }
-            className="font-mono text-xs"
+            inputClassName="text-xs"
           />
         </div>
       </div>

@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐** Языки:** 🇺🇸 [английский](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Босански](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Чештина](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Немецкий](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Хауса](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵[日本語](../i18n/ja/docs/guides/FEATURES.md)| 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Мальти](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Нидерланды](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Норск](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Филиппинский](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Португалия)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Бразилия)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Словенская](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Словенская](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Шведская](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Кисуахили](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳[中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼[中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Наглядное руководство по всем разделам панели управления OmniRoute.
-
-> 📅 **Последнее обновление:** 2026-06-28 — **v3.8.40**
+Визуальное руководство по каждому разделу информационной панели OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 Комбинации
+## 🎨 Комбо
 
-Создавайте комбинации маршрутизации моделей с 19 общедоступными стратегиями: priority, weighted, round-robin, context-relay, fill-first, p2c (выбор из двух вариантов), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (последний заведомо исправный провайдер), context-optimized, cache-optimized, **fusion** (параллельная отправка запроса группе моделей с последующим синтезом единого ответа моделью-судьёй) и **pipeline**. Каждая комбинация объединяет несколько моделей в цепочку с автоматическим переключением при сбое, а также включает быстрые шаблоны и проверки готовности.
+Создавайте комбинации маршрутизации моделей с 22 общедоступными стратегиями: приоритет, взвешенная, циклический перебор, контекстная ретрансляция, сначала заполнение, p2c (выбор степени двух), случайный, наименее используемый, с оптимизацией по стоимости, с учетом сброса, окно сброса, сначала истечение срока действия, запас, взвешенный по квоте, строго случайный, автоматически, lkgp (последний известный хороший поставщик), контекстно-оптимизированный, оптимизированный для кэша,** слияние** (параллельно распределите группы моделей, затем синтезируйте один ответ через судью),** трубопровод** , и** Джев** (добавление TypeSafe Jev в ваш рейтинговый список). Каждая комбинация объединяет несколько моделей с автоматическим возвратом к резервной модели и включает в себя быстрые шаблоны и проверки готовности.
 
-Последние улучшения комбинаций:
+Недавние улучшения комбо:
 
-- **Структурированный конструктор комбинаций** — создавайте каждый шаг, выбирая провайдера, модель и конкретный аккаунт или подключение
-- **Поддержка повторяющихся провайдеров** — используйте одного и того же провайдера несколько раз в одной комбинации, если кортеж `(provider, model, connection)` остаётся уникальным
-- **Состояние целей комбинации** — аналитика и данные о состоянии теперь различают отдельные цели и шаги комбинации, а не объединяют всё в строки моделей
-- **Составной порядок уровней** — `defaultTier -> fallbackTier` теперь влияет на порядок выполнения и переключения при сбое для шагов комбинации верхнего уровня
-- **Шаблоны системных промптов** — `system_message` комбинации поддерживает серверные заполнители
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` и `{{FINGERPRINT}}`,
-  которые подставляются на основе фактически выбранной цели непосредственно перед отправкой.
-  Разрешены только заполнители из списка, без рекурсивной подстановки; неизвестные заполнители остаются без изменений; пустые значения
-  заменяются пустыми строками; системные промпты клиента никогда не изменяются. `{{FINGERPRINT}}`
-  разрешается только для бесплатных провайдеров на основе отпечатков с закреплённым или
-  автоматически ротируемым отпечатком — во всех остальных случаях он заменяется пустой строкой (например,
-  для подключений с одним отпечатком и провайдеров без fp). Подстановка выполняется в
-  стандартном цикле отправки, round-robin и закреплённых сессиях кэша контекста;
-  стратегии fusion, chaos, pipeline и nested-execute пока не выполняют подстановку
-  заполнителей.
+- **Структурированный комбо-конструктор** — создает каждый шаг, выбирая поставщика, модель и точный account/connection
+- **Повторная поддержка провайдера** — повторно использует одного и того же провайдера много раз в одном комбо, если кортеж `(provider, model, connection)` уникален.
+- **Комбо целевое здоровье** Аналитика — и поверхности работоспособности теперь различают отдельные комбинации targets/steps вместо того, чтобы сжимать все в строки модели.
+- **Составной порядок уровней** — `defaultTier -> fallbackTier` теперь влияет на порядок выполнения execution/fallback для шагов комбинации верхнего уровня.
+- **Шаблоны системных подсказок** — combo `system_message` поддерживает заполнители `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` и `{{FINGERPRINT}}` на стороне сервера, расширяемые из фактически маршрутизированной цели непосредственно перед отправкой. В списке разрешенных и нерекурсивный; неизвестные заполнители остаются буквальными; пустые значения расширяются до пустых; Подсказки клиентской системы никогда не перезаписываются. `{{FINGERPRINT}}` разрешается только для бесплатных поставщиков на основе отпечатков пальцев с закрепленным или автоматически поворачиваемым отпечатком пальца. — расширяется до пустого места в другом месте (например, соединения с одним отпечатком пальца, поставщики, не использующие fp). Расширение охватывает стандартный цикл диспетчеризации, циклический анализ и сеансы закрепленного контекстного кэша; Стратегии слияния, хаоса, конвейера и вложенного выполнения пока не расширяют заполнители.
 
-![Панель комбинаций](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,23 +188,23 @@
 
 ---
 
-## 👁️ Переключатель видимости моделей _(v3.5.6+)_
+## Переключатель видимости модели 👁️ _(v3.5.6 +)_
 
-Список моделей на странице провайдера теперь включает:
+Список моделей страницы поставщика теперь включает в себя:
 
-- **Панель поиска/фильтрации в реальном времени** — Позволяет быстро находить нужные модели
-- **Переключатель видимости для каждой модели** (значок 👁) — Скрытые модели отображаются серым цветом и исключаются из каталога `/v1/models`
-- **Индикатор количества активных моделей** (`N/M активно`) — Позволяет сразу увидеть, сколько моделей включено по отношению к их общему количеству
+- **search/filter -бар в реальном времени** — Быстрый поиск конкретных моделей
+- **Переключение видимости для каждой модели** (значок 👁 ) — Скрытые модели выделены серым цветом и исключены из каталога `/v1/models`
+- **Значок счетчика активных действий** (`N/M active`) — Показывает, сколько моделей включено по сравнению с общим количеством
 
 ---
 
-## 🔧 Восстановление переменных окружения OAuth _(v3.6.1+)_
+## 🔧 OAuth Env Repair _(v3.6.1 +)_
 
-Действие «Восстановить env» в один клик для провайдеров OAuth, которое восстанавливает отсутствующие переменные окружения и исправляет нарушенное состояние аутентификации. Доступно по пути `Панель управления → Провайдеры → [Провайдер OAuth] → Восстановить env`. Автоматически обнаруживает и исправляет:
+Действие «Восстановить среду» одним щелчком мыши для поставщиков OAuth, которое восстанавливает отсутствующие переменные среды и исправляет нарушенное состояние аутентификации. Доступно из `Dashboard → Providers → [OAuth Provider] → Repair env`. Автоматически обнаруживает и устраняет:
 
-- Отсутствующие учётные данные клиента OAuth
-- Повреждённые записи в файле env
-- Очистку пути резервного копирования
+- Отсутствуют учетные данные клиента OAuth
+- Поврежденные записи файла env.
+- Очистка пути резервного копирования
 
 ---
 

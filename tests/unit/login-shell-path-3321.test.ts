@@ -43,9 +43,9 @@ test("parseShellPathOutput returns null when no PATH line is present", () => {
   assert.equal(parseShellPathOutput(""), null);
 });
 
-test("getLoginShellPath returns null on win32 platform (no-op on Windows)", () => {
+test("getLoginShellPath returns null on win32 platform (no-op on Windows)", async () => {
   let called = false;
-  const result = getLoginShellPath({
+  const result = await getLoginShellPath({
     platform: "win32",
     runShell: () => {
       called = true;
@@ -56,8 +56,8 @@ test("getLoginShellPath returns null on win32 platform (no-op on Windows)", () =
   assert.equal(called, false, "must not spawn the shell on win32");
 });
 
-test("getLoginShellPath returns the login-shell PATH on linux", () => {
-  const result = getLoginShellPath({
+test("getLoginShellPath returns the login-shell PATH on linux", async () => {
+  const result = await getLoginShellPath({
     platform: "linux",
     shell: "/bin/bash",
     runShell: (sh) => {
@@ -68,8 +68,8 @@ test("getLoginShellPath returns the login-shell PATH on linux", () => {
   assert.equal(result, "/home/user/.nvm/versions/node/v22.23.1/bin:/usr/local/bin:/usr/bin");
 });
 
-test("getLoginShellPath returns the login-shell PATH on darwin (#3321)", () => {
-  const result = getLoginShellPath({
+test("getLoginShellPath returns the login-shell PATH on darwin (#3321)", async () => {
+  const result = await getLoginShellPath({
     platform: "darwin",
     shell: "/bin/zsh",
     runShell: (sh) => {
@@ -80,8 +80,8 @@ test("getLoginShellPath returns the login-shell PATH on darwin (#3321)", () => {
   assert.equal(result, "/opt/homebrew/bin:/usr/bin:/Users/x/.volta/bin");
 });
 
-test("getLoginShellPath is fail-safe — returns null if the shell probe throws", () => {
-  const result = getLoginShellPath({
+test("getLoginShellPath is fail-safe — returns null if the shell probe throws", async () => {
+  const result = await getLoginShellPath({
     platform: "darwin",
     shell: "/bin/zsh",
     runShell: () => {
@@ -91,9 +91,9 @@ test("getLoginShellPath is fail-safe — returns null if the shell probe throws"
   assert.equal(result, null);
 });
 
-test("getLoginShellPath rejects a non-shell-like $SHELL value (no spawn)", () => {
+test("getLoginShellPath rejects a non-shell-like $SHELL value (no spawn)", async () => {
   let called = false;
-  const result = getLoginShellPath({
+  const result = await getLoginShellPath({
     platform: "darwin",
     shell: "/bin/zsh; rm -rf /",
     runShell: () => {

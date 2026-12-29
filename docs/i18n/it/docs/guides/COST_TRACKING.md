@@ -60,7 +60,7 @@ Per lo stesso provider/model, i valori dei livelli con priorità più alta sovra
 | `PRICING_SYNC_INTERVAL` | `86400`     | Intervallo di sincronizzazione in secondi (giornaliero).                                            |
 | `PRICING_SYNC_SOURCES`  | `litellm`   | Selezione della sorgente solo per questa sincronizzazione; attualmente è supportato solo `litellm`. |
 
-**Sincronizzazione di models.dev** è separato dalla sincronizzazione LiteLLM ed è anche disabilitato per impostazione predefinita. Abilitalo in Impostazioni (sincronizzazione models.dev) o utilizza queste variabili:
+**Sincronizzazione di models.dev** è separato dalla sincronizzazione LiteLLM ed è anch'esso disabilitato per impostazione predefinita. Abilitalo in Impostazioni (sincronizzazione models.dev) o utilizza queste variabili:
 
 | Inv.var                    | Predefinito       | Scopo                                                                                                                                                                        |
 | -------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +85,7 @@ I nomi dei modelli vengono prima normalizzati (i prefissi del percorso del provi
 
 ### Come viene registrata la spesa
 
-- Il costo per richiesta viene calcolato dopo la risposta e registrato "fire-and-forget" in modo da non aggiungere mai latenza al client. Il consumo della quota condivisa è programmato al prossimo tick del ciclo di eventi tramite [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
+- Il costo per richiesta viene calcolato al completamento della richiesta. Il consumo della quota condivisa è programmato al prossimo tick del ciclo di eventi tramite [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - La spesa per la chiave API viene memorizzata nel buffer e scaricata in batch da [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (intervallo di scaricamento predefinito di 60 secondi, buffer di 1.000 voci). Sintonizzabile tramite:
 
   | Inv.var                             | Predefinito | Scopo                                                                  |
@@ -93,7 +93,29 @@ I nomi dei modelli vengono prima normalizzati (i prefissi del percorso del provi
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`     | Intervallo di scaricamento in millisecondi.                            |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`      | Numero massimo di voci memorizzate nel buffer prima dello svuotamento. |
 
-Le cifre sui costi del dashboard sono** non** letti da un importo in dollari memorizzato per riga — vengono ricalcolati al volo dai conteggi dei token e dalla tabella dei prezzi corrente ogni volta che viene eseguito l'endpoint di analisi. Ciò significa che la correzione di un prezzo errato (e la risincronizzazione) aggiorna retroattivamente le stime dei costi storici.
+I costi preferiscono un addebito esatto riportato dal fornitore (`provider_cost_usd`), quindi uno snapshot della richiesta con prezzo di catalogo (`calculated_cost_usd`), quindi una ripricing del token dal catalogo corrente. I costi archiviati non vengono addebitati nuovamente tramite i conteggi dei token. Le righe legacy di soli token continuano a cambiare quando cambia il prezzo del catalogo.
+
+### OCR e incorporamenti
+
+- Le richieste `/v1/ocr` riuscite utilizzano `usage_info.pages_processed` upstream, non l'intervallo di pagine richiesto o il numero di oggetti di pagina restituiti. La stima è di pagine × `ocr_cost_per_page` (assoluto USD/page,** non** USD/million).
+- Le richieste con annotazioni su documenti o riquadri richiedono una tariffa `ocr_cost_per_annotated_page` separata. Senza di essa, il costo rimane sconosciuto; la tariffa ordinaria OCR non viene tacitamente sostituita.
+- LiteLLM sync mappa il suo campo `annotation_cost_per_page` upstream in `ocr_cost_per_annotated_page`, mantenendo il valore USD/page assoluto e le voci di sola annotazione, incluso lo zero esplicito. Un campo canonico fornito ha la precedenza; i valori di alias non validi vengono ignorati. Le modifiche dei prezzi utente mantengono la loro normale priorità. Vedi [le chiavi di determinazione del prezzo OCR di LiteLLM](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
+- L'utilizzo OCR memorizza il conteggio delle pagine, il prezzo unitario, il costo USD calcolato, la chiave API e la connessione selezionata. Le pagine non sono mai rappresentate come token. I registri delle chiamate contengono metadati di fatturazione, non documenti URLs, PDF byte o testo estratto.
+- Le richieste `/v1/embeddings` riuscite registrano una riga di utilizzo per batch fisico, inclusi batch separati completati nello stesso millisecondo. Gli addebiti riportati dal fornitore hanno la precedenza sulle stime dei token; i wrapper combinati non aggiungono alcun costo.
+- La cronologia di utilizzo, l'analisi dei costi, le finestre provider/account, i limiti di spesa della chiave API, il registro dei costi delle richieste e i rollup di utilizzo giornaliero includono questi addebiti. Le chiavi no-log mantengono la contabilità numerica senza conservare il testo di origine.
+- L'utilizzo o le tariffe mancanti sono** sconosciuto** , non gratuito: l'intestazione del costo di risposta viene omessa e la politica di utilizzo senza prezzo esistente si applica alle chiavi API limitate. Le tariffe zero configurate esplicitamente rimangono valide per l'utilizzo a costo zero.
+
+Questa è la contabilità forward-only. Le vecchie chiamate OCR/embedding che non hanno mai scritto la cronologia di utilizzo non possono essere ricostruite da questa migrazione. Le stime del catalogo sono stime USD, non una fattura, e non includono conversione di valuta, tasse o sconti.
+
+### Discorso e immagini
+
+- I tentativi riusciti `/v1/audio/transcriptions`, `/v1/audio/speech` e di generazione di immagini condividono la contabilità numerica. Le chiamate dirette e combinate portano con sé il tasto API del chiamante e la connessione selezionata; un wrapper combinato non aggiunge mai un secondo addebito.
+- USD segnalata dal fornitore vince su una stima di catalogo, incluso un esplicito costo zero. OpenRouterJSON di `usage.cost` è normalizzato in `cost_usd`. In caso contrario, i token misurati utilizzano i prezzi dei token, i secondi di trascrizione utilizzano i prezzi al secondo, l'input vocale utilizza il conteggio dei caratteri Unicode e le immagini a prezzo fisso utilizzano il numero effettivamente restituito, non lo `n` richiesto.
+- Il binario OpenRouter TTS non ha un corpo di utilizzo JSON. Una volta completato l'audio o annullato dal chiamante, OmniRoute interroga la sua generazione ID sul file** Stesso** origine OpenRouter configurata. Una richiesta EU non torna mai all'origine globale. Si tratta di una ricerca limitata e di sola lettura; la sintesi non viene ritentata per la contabilità. I record di fatturazione possono essere visualizzati al termine dell'audio: i tentativi di ricerca vengono eseguiti in background per un massimo di circa 52 secondi, comprese le scadenze di rete.
+- Durante tale ricerca, la risposta audio contiene `X-OmniRoute-Cost-Status: pending` e nessuna intestazione del costo della risposta. L'addebito finale viene visualizzato nella cronologia di utilizzo, nell'analisi e nel registro delle chiavi dopo la riconciliazione. Se i metadati non sono disponibili, viene utilizzata un'istantanea tariffaria configurata; altrimenti il costo rimane sconosciuto.
+- I conteggi dei secondi, dei caratteri e delle immagini hanno campi separati per le unità di fatturazione, mai conteggi di token falsi. La contabilità conserva solo l'utilizzo numerico, non il testo vocale, le trascrizioni o i byte di immagini. Le esenzioni esistenti per le immagini senza prezzo rimangono invariate: una tariffa per immagini effettivamente mancante non blocca nuovamente una chiave limitata e la risposta omette l'intestazione del costo anziché dichiarare la chiamata gratuita. Un errore nell'archivio prezzi conserva ancora prove di utilizzo per l'applicazione con chiusura in caso di errore.
+
+Nessun addebito storico speech/image viene inventato o riempito. La fatturazione al fornitore resta il riferimento per le fatture e per le chiamate il cui addebito non è stato riportato.
 
 ---
 
@@ -153,7 +175,7 @@ Tutti questi richiedono l'autorizzazione di gestione (loopback/JWT, tramite `req
 | ------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/api/usage/analytics`   | Analisi cost/usage completa: riepilogo, tendenza giornaliera, di provider/model/API key/account/tier. Query: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
 | `GET`  | `/api/usage/utilization` | Utilizzo della quota per provider nel tempo. Domanda: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                    |
-| `GET`  | `/api/usage/history`     | Righe della cronologia di utilizzo non elaborate.                                                                                                                     |
+| `GET`  | `/api/usage/history`     | Righe della cronologia di utilizzo non elaborata.                                                                                                                     |
 | `GET`  | `/api/usage/call-logs`   | Registri delle chiamate per richiesta (modello, token, costo, latenza, stato).                                                                                        |
 | `GET`  | `/api/usage/quota`       | Stato della quota del fornitore.                                                                                                                                      |
 | `GET`  | `/api/usage/proxy-logs`  | Registri delle richieste proxy.                                                                                                                                       |
@@ -176,7 +198,7 @@ Tutti questi richiedono l'autorizzazione di gestione (loopback/JWT, tramite `req
 | `PATCH`  | `/api/pricing`          | Sostituisci i prezzi per `{ provider: { model: { input, output, cached, … } } }`.                                                                                                        |
 | `DELETE` | `/api/pricing`          | Rimuovere le sostituzioni dei prezzi utente (facoltativamente con ambito `?provider=&model=`); le tariffe sincronizzate o le impostazioni predefinite integrate rimangono come fallback. |
 | `GET`    | `/api/pricing/defaults` | Mostra i tassi di fallback per-1M predefiniti.                                                                                                                                           |
-| `GET`    | `/api/pricing/models`   | Prezzi determinati in base al modello.                                                                                                                                                   |
+| `GET`    | `/api/pricing/models`   | Prezzo basato sul modello.                                                                                                                                                               |
 | `POST`   | `/api/pricing/sync`     | Attiva una sincronizzazione manuale da fonti esterne (LiteLLM).                                                                                                                          |
 | `GET`    | `/api/pricing/sync`     | Stato di sincronizzazione attuale.                                                                                                                                                       |
 | `DELETE` | `/api/pricing/sync`     | Cancella solo i prezzi sincronizzati con LiteLLM (`pricing_synced`); I dati di models.dev sono separati.                                                                                 |
@@ -192,40 +214,41 @@ Tutti questi richiedono l'autorizzazione di gestione (loopback/JWT, tramite `req
 
 ## CLI
 
-La CLI di OmniRoute espone comandi per costi, utilizzo e prezzi (registrati in
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute di CLI espone comandi su costi, utilizzo e determinazione dei prezzi (registrati in [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Un report dei costi aggregato da `/api/usage/analytics`.
+Un rapporto sui costi aggregato da `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # ultimi 30 giorni, raggruppati per provider
-omniroute cost --period 7d              # ultimi 7 giorni
-omniroute cost --group-by model         # raggruppa per provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Colonne: gruppo, richieste, token in entrata/uscita, costo (USD) e percentuale del totale. Alla fine
-viene visualizzata una riga con il totale complessivo (omessa con `--quiet` o `--output json`).
+Colonne: gruppo, richieste, token in/out, costo (USD) e% del totale. Alla fine viene stampata una riga del totale generale (soppressa con `--quiet` o `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # riepilogo dei costi per provider
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budget
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Esegui `omniroute usage agy` sul computer su cui accedi a Antigravity CLI. Inoltra [il report sulle quote native](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) da `agy usage`. Sia `--json` che `--output json` restituiscono la risposta JSON nativa. La segnalazione appartiene all'account registrato su quello CLI locale. Per i saldi dei crediti acquistati, apri il [pannello `/credits`](https://antigravity.google/docs/cli/commands/credits/) nativo. L'utilizzo del credito è facoltativo. Abilita [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) nelle impostazioni Antigravity CLI per un account personale idoneo per spendere crediti una volta esaurita la quota del piano.
 
 ### `omniroute pricing`
 
@@ -238,8 +261,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` legge `GET /api/pricing/defaults`. Per modificare invece i prezzi dei singoli modelli,
-> utilizza la pagina **Pricing** della dashboard o `PATCH /api/pricing`.
+> `pricing defaults show` legge `GET /api/pricing/defaults`. Per modificare invece i prezzi dei singoli modelli, utilizzare il** Prezzi** pagina dashboard o `PATCH /api/pricing`.
 
 ---
 

@@ -1,36 +1,23 @@
 import "./setupPolyfill.ts";
-import { Agent, ProxyAgent, type Dispatcher } from "undici";
+import { Agent, Pool, ProxyAgent, type Dispatcher } from "undici";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
+// Re-exported for open-sse modules (executorProxy) so the src import stays in this one file.
+export { decodeUserinfo };
 import { getUpstreamTimeoutConfig } from "@/shared/utils/runtimeTimeouts";
 import { stripIpv6Brackets, detectIpLiteralFamily, parseProxyFamily } from "./proxyFamily.ts";
+import { RELAY_TYPES } from "./relayProxyTypes.ts";
 import { createSocksDispatcherWithFamily } from "./socksConnectorWithFamily.ts";
 import {
   createRoundRobinDispatcher,
-  getDefaultCachedDispatcher,
   getDispatcherCache,
-  getLocalDefaultCachedDispatcher,
-  getLocalRetryCachedDispatcher,
-  getRetryCachedDispatcher,
-  setDefaultCachedDispatcher,
+  getOrCreateDirectDispatcher,
   setDispatcherCacheEntry,
-  setLocalDefaultCachedDispatcher,
-  setLocalRetryCachedDispatcher,
-  setRetryCachedDispatcher,
 } from "./proxyDispatcherCache.ts";
 
+export { isRelayType, RELAY_TYPES } from "./relayProxyTypes.ts";
 export { __cacheProxyDispatcherForTest, clearDispatcherCache } from "./proxyDispatcherCache.ts";
 
 const SUPPORTED_PROTOCOLS = new Set(["http:", "https:", "socks5:"]);
-// Edge-relay proxy types. These do NOT go through an HTTP/SOCKS dispatcher —
-// the caller wraps the upstream URL with buildRelayHeaders() and fetches the
-// relay endpoint directly. Keep this set as the single source of truth so
-// every dispatch decision stays in sync when a new relay backend lands.
-export const RELAY_TYPES: ReadonlySet<string> = new Set(["vercel", "deno", "cloudflare"]);
-
-export function isRelayType(type: string | undefined | null): boolean {
-  return typeof type === "string" && RELAY_TYPES.has(type);
-}
-
 // Local-egress hostnames: host.docker.internal, *.internal, *.local.
 // Match the same shape the proxyFetch.ts isLocalAddress() helper uses for
 // PROXY bypass, but narrower on purpose: we only switch dispatcher options
@@ -48,6 +35,7 @@ export function isLocalEgressHostname(hostname: string | null | undefined): bool
 }
 const DEFAULT_PROXY_DISPATCHER_CONNECTIONS = 32;
 const MAX_PROXY_DISPATCHER_CONNECTIONS = 256;
+const DEFAULT_HTTP2_DISABLED_HOSTS = "amr-link.open-design.ai";
 
 type SocksDispatcherOptions = {
   type: number;
@@ -72,11 +60,27 @@ export function isUpstreamHttp2Enabled(
   return !["false", "0", "no", "off"].includes(raw);
 }
 
+export function isUpstreamHttp1Only(
+  hostname: string | undefined,
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  if (!hostname) return false;
+  const entries = (env.OMNIROUTE_UPSTREAM_HTTP2_DISABLED_HOSTS ?? DEFAULT_HTTP2_DISABLED_HOSTS)
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase().replace(/\.$/, ""))
+    .filter(Boolean);
+  if (entries.includes("none")) return false;
+  if (entries.includes("*")) return true;
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  return entries.some((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
 export function getDispatcherOptions(
   hostname?: string,
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = process.env,
+  http1Only = isUpstreamHttp1Only(hostname, env)
 ) {
-  const allowH2 = isUpstreamHttp2Enabled(env);
+  const allowH2 = !http1Only && isUpstreamHttp2Enabled(env);
   const timeouts = getUpstreamTimeoutConfig(env, (message) => {
     console.warn(`[ProxyDispatcher] ${message}`);
   });
@@ -87,6 +91,10 @@ export function getDispatcherOptions(
     headersTimeout: timeouts.fetchHeadersTimeoutMs,
     bodyTimeout: timeouts.fetchBodyTimeoutMs,
     connectTimeout: timeouts.fetchConnectTimeoutMs,
+    // undici defaults to 16 KB of response headers. A signed-in gemini.google.com
+    // page sends ~30 KB (rotated Set-Cookie values), which failed as
+    // UND_ERR_HEADERS_OVERFLOW ("fetch failed"). Browsers accept far more.
+    maxHeaderSize: 128 * 1024,
     keepAliveTimeout: timeouts.fetchKeepAliveTimeoutMs,
     // Without this, an upstream Keep-Alive: timeout=N header clamps
     // keepAliveTimeout UP to undici's default keepAliveMaxTimeout (600 s),
@@ -210,23 +218,10 @@ function createRoundRobinDirectDispatcher(connectionLimit: number, hostname?: st
 }
 
 export function getDefaultDispatcher(hostname?: string): Dispatcher {
-  if (isLocalEgressHostname(hostname)) {
-    let dispatcher = getLocalDefaultCachedDispatcher();
-    if (!dispatcher) {
-      dispatcher = createRoundRobinDirectDispatcher(
-        getDefaultDispatcherConnectionLimit(),
-        hostname
-      );
-      setLocalDefaultCachedDispatcher(dispatcher);
-    }
-    return dispatcher;
-  }
-  let dispatcher = getDefaultCachedDispatcher();
-  if (!dispatcher) {
-    dispatcher = createRoundRobinDirectDispatcher(getDefaultDispatcherConnectionLimit());
-    setDefaultCachedDispatcher(dispatcher);
-  }
-  return dispatcher;
+  const scope = isLocalEgressHostname(hostname) ? "local" : "cloud";
+  return getOrCreateDirectDispatcher(scope, "default", isUpstreamHttp1Only(hostname), () =>
+    createRoundRobinDirectDispatcher(getDefaultDispatcherConnectionLimit(), hostname)
+  );
 }
 
 /**
@@ -247,30 +242,19 @@ export function getDefaultDispatcher(hostname?: string): Dispatcher {
  * socket from the cloud-upstream pool.
  */
 export function getRetryDispatcher(hostname?: string): Dispatcher {
-  if (isLocalEgressHostname(hostname)) {
-    let dispatcher = getLocalRetryCachedDispatcher();
-    if (!dispatcher) {
-      dispatcher = new Agent({
+  const scope = isLocalEgressHostname(hostname) ? "local" : "cloud";
+  return getOrCreateDirectDispatcher(
+    scope,
+    "retry",
+    isUpstreamHttp1Only(hostname),
+    () =>
+      new Agent({
         ...getDispatcherOptions(hostname),
         keepAliveTimeout: 1,
         keepAliveMaxTimeout: 1,
         pipelining: 0,
-      });
-      setLocalRetryCachedDispatcher(dispatcher);
-    }
-    return dispatcher;
-  }
-  let dispatcher = getRetryCachedDispatcher();
-  if (!dispatcher) {
-    dispatcher = new Agent({
-      ...getDispatcherOptions(),
-      keepAliveTimeout: 1,
-      keepAliveMaxTimeout: 1,
-      pipelining: 0,
-    });
-    setRetryCachedDispatcher(dispatcher);
-  }
-  return dispatcher;
+      })
+  );
 }
 
 /**
@@ -366,6 +350,41 @@ function buildProxyUrlString(parsed: URL, port: string): string {
 export function isSocks5ProxyEnabled(): boolean {
   const raw = (process.env.ENABLE_SOCKS5_PROXY ?? "").trim().toLowerCase();
   return !["false", "0", "no", "off"].includes(raw);
+}
+
+/**
+ * Fresh-socket direct dispatcher for a request that needs a longer response
+ * window than the shared direct defaults (e.g. synchronous long video
+ * generations). Callers without a response-timeout override keep the shared
+ * pooled dispatchers.
+ */
+export function getResponseTimeoutDispatcher(
+  responseTimeoutMs: number,
+  hostname?: string
+): Dispatcher {
+  const timeoutMs = Math.max(60_000, responseTimeoutMs + 60_000);
+  const key = `response-timeout-direct:${timeoutMs}:${hostname ?? ""}`;
+  const dispatcherCache = getDispatcherCache();
+  const cached = dispatcherCache.get(key);
+  if (cached) return cached;
+  const defaults = getDispatcherOptions(hostname);
+  const dispatcher = new Agent({
+    ...defaults,
+    headersTimeout: Math.max(defaults.headersTimeout, timeoutMs),
+    bodyTimeout: Math.max(defaults.bodyTimeout, timeoutMs),
+    keepAliveTimeout: 1,
+    keepAliveMaxTimeout: 1,
+    pipelining: 0,
+    allowH2: false,
+    connect: { ...defaults.connect, allowH2: false },
+  });
+  const winner = dispatcherCache.get(key);
+  if (winner) {
+    void dispatcher.close().catch(() => {});
+    return winner;
+  }
+  setDispatcherCacheEntry(key, dispatcher);
+  return dispatcher;
 }
 
 export function proxyUrlForLogs(proxyUrl: string): string {
@@ -562,6 +581,28 @@ function buildProxyAuthorizationToken(parsed: URL): string | null {
   return `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`;
 }
 
+function createIpProxyClient(origin: URL, options: Pool.Options): Pool {
+  const { connect } = options;
+  if (typeof connect !== "function") return new Pool(origin, options);
+
+  return new Pool(origin, {
+    ...options,
+    connect(parameters, callback) {
+      // ProxyAgent passes the proxy hostname as SNI even when it is an IP
+      // literal. Node 26 rejects that. Keep the connector's hostname so TLS
+      // still verifies the proxy certificate against the IP address.
+      const { servername } = parameters;
+      connect(
+        {
+          ...parameters,
+          servername: detectIpLiteralFamily(servername ?? "") === null ? servername : undefined,
+        },
+        callback
+      );
+    },
+  });
+}
+
 /**
  * Build a ProxyAgent / socks dispatcher for a normalized proxy URL using the
  * given options. Shared by the pooled dispatcher (keep-alive)
@@ -603,6 +644,8 @@ function buildProxyDispatcher(
   // net.connect (the uri already carries the host:port), so the partial pin is
   // valid; the cast suppresses the spurious missing-`port` error.
   const proxyAuthorization = buildProxyAuthorizationToken(parsed);
+  const usesIpHttpsProxy =
+    parsed.protocol === "https:" && detectIpLiteralFamily(parsed.hostname) !== null;
   return new ProxyAgent({
     uri: cleanUri,
     // undici 8.6+ forwards plain-HTTP requests through the proxy as an origin
@@ -613,6 +656,7 @@ function buildProxyDispatcher(
     proxyTunnel: true,
     ...options,
     ...(proxyAuthorization ? { token: proxyAuthorization } : {}),
+    ...(usesIpHttpsProxy ? { clientFactory: createIpProxyClient } : {}),
     ...(family !== null
       ? {
           proxyTls: {
@@ -725,4 +769,39 @@ export function __getSocksOptionsForTest(proxyUrl: string): SocksDispatcherOptio
   if (parsed.username) socksOptions.userId = decodeUserinfo(parsed.username);
   if (parsed.password) socksOptions.password = decodeUserinfo(parsed.password);
   return socksOptions;
+}
+
+/**
+ * Proxy dispatcher variant for a per-request response-timeout override. Mirrors
+ * getDedicatedCodexImageProxyDispatcher's no-keep-alive, HTTP/1-only shape.
+ */
+export function getResponseTimeoutProxyDispatcher(
+  proxyUrl: string,
+  responseTimeoutMs: number
+): Dispatcher {
+  const normalizedUrl = normalizeProxyUrl(proxyUrl, "proxy dispatcher");
+  const timeoutMs = Math.max(60_000, responseTimeoutMs + 60_000);
+  const key = "response-timeout:" + timeoutMs + ":" + normalizedUrl;
+  const dispatcherCache = getDispatcherCache();
+  const cached = dispatcherCache.get(key);
+  if (cached) return cached;
+  const defaults = getProxyDispatcherOptions();
+  const dispatcher = buildProxyDispatcher(normalizedUrl, {
+    ...defaults,
+    headersTimeout: Math.max(defaults.headersTimeout, timeoutMs),
+    bodyTimeout: Math.max(defaults.bodyTimeout, timeoutMs),
+    keepAliveTimeout: 1,
+    keepAliveMaxTimeout: 1,
+    pipelining: 0,
+    allowH2: false,
+    requestTls: { ...defaults.requestTls, allowH2: false },
+    proxyTls: { ...defaults.proxyTls, allowH2: false },
+  });
+  const winner = dispatcherCache.get(key);
+  if (winner) {
+    void dispatcher.close().catch(() => {});
+    return winner;
+  }
+  setDispatcherCacheEntry(key, dispatcher);
+  return dispatcher;
 }

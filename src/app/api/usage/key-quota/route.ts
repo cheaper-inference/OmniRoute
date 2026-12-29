@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import {
-  getKeyQuotaStatus,
-  upsertKeyQuotaLimits,
-  clearKeyQuotaLimits,
-} from "@/lib/db/keyQuota";
+import { getKeyQuotaStatus, upsertKeyQuotaLimits, clearKeyQuotaLimits } from "@/lib/db/keyQuota";
 import { setKeyQuotaSchema } from "@/shared/validation/schemas";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { validatedJsonBody } from "@/shared/validation/helpers";
 
 /**
  * GET /api/usage/key-quota?apiKeyId=... — per-key tpm/rpm/monthly quota status
@@ -37,26 +33,9 @@ export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  let rawBody: unknown;
   try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  try {
-    const validation = validateBody(setKeyQuotaSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, setKeyQuotaSchema);
+    if (validation.success === false) return validation.response;
     const { apiKeyId, tpmLimit, rpmLimit, monthlyAmountUsd } = validation.data;
     const limits = upsertKeyQuotaLimits(apiKeyId, { tpmLimit, rpmLimit, monthlyAmountUsd });
     return NextResponse.json({ success: true, apiKeyId, limits });

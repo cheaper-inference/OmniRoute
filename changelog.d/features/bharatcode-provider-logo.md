@@ -1,0 +1,1 @@
+- **feat(providers):** BharatCode now shows its own logo in the provider cards and in the model catalog ([#24225](https://github.com/cheaper-inference/OmniRoute/pull/24225) — thanks @thenabbu).

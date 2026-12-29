@@ -71,6 +71,27 @@ describe("compact model names", () => {
     assert.equal(name, "🆓 opencode-go - beam");
   });
 
+  it("strips an upstream free glyph wherever it sits, keeping one leading marker", () => {
+    const trailing = buildModelDisplayName({
+      rawId: "cloudflare-ai/@cf/qwen/qwq-32b",
+      enrichmentName: "QwQ 32B (🆓)",
+      providerDisplayName: "Cloudflare-ai",
+      isFree: true,
+    });
+    assert.equal(trailing, "🆓 Cloudflare-ai - QwQ 32B");
+    assert.equal((trailing.match(/🆓/g) ?? []).length, 1);
+
+    const inline = buildModelDisplayName({
+      rawId: "cloudflare-ai/@cf/meta/llama-3.3-70b",
+      enrichmentName: "Llama 3.3 70B (FP8 Fast 🆓 ~150 resp/day)",
+      providerDisplayName: "Cloudflare-ai",
+      isFree: true,
+    });
+    assert.ok(inline.startsWith("🆓 Cloudflare-ai - Llama 3.3 70B"), inline);
+    assert.equal((inline.match(/🆓/g) ?? []).length, 1);
+    assert.ok(!inline.includes("(FP8 Fast 🆓"), inline);
+  });
+
   it("keeps colliding entries distinct with a route suffix", async () => {
     const raw = await entriesThroughReader([
       { id: "opencode-go/claude-haiku-5-5", owned_by: "opencode-go", context_length: 1000 },
@@ -129,6 +150,21 @@ describe("compact model names", () => {
     assert.equal(m.name, "🆓 Nvidia - Nemotron 3 Ultra");
   });
 
+  it("keeps a free marker carried on the provider prefix (CodeRabbit R4)", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "cf/open-m",
+        enrichmentName: "[Free] Cloudflare - Open Model",
+      }),
+      "🆓 Cloudflare - Open Model"
+    );
+    const m = applyEnrichment(model("cf/open-m", "cf/open-m"), {
+      name: "[Free] Cloudflare - Open Model",
+      providerDisplayName: "Cloudflare",
+    });
+    assert.equal(m.name, "🆓 Cloudflare - Open Model");
+  });
+
   it("uses a suffix marker for free entries and none otherwise", () => {
     const free = buildModelDisplayName({
       rawId: "opencode-go/beam-free",
@@ -181,6 +217,46 @@ describe("compact model names", () => {
     assert.equal(name, "🆓 opencode-go - beam");
   });
 
+  it("returns an explicit combo displayName unchanged", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "ds41-flash-fast",
+        isCombo: true,
+        displayName: "DS V4.1 Flash Fast",
+      }),
+      "DS V4.1 Flash Fast"
+    );
+  });
+
+  it("ignores a non-string combo displayName", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "ds41-flash-fast",
+        isCombo: true,
+        displayName: 42 as unknown as string,
+      }),
+      "combo - ds41-flash-fast"
+    );
+  });
+
+  it("keeps an explicit combo label ahead of an auto/* slug", () => {
+    assert.equal(
+      buildModelDisplayName({
+        rawId: "auto/best-coding",
+        isCombo: true,
+        displayName: "My Coding",
+      }),
+      "My Coding"
+    );
+  });
+
+  it("keeps auto/* slugs for combos without an explicit label", () => {
+    assert.equal(
+      buildModelDisplayName({ rawId: "auto/best-coding", isCombo: true }),
+      "auto/best-coding"
+    );
+  });
+
   it("keeps a combo name and routes the same-named model around it", async () => {
     const raw = await entriesThroughReader([
       { id: "opencode-go/dupe-combo", owned_by: "opencode-go", context_length: 1000 },
@@ -205,6 +281,27 @@ describe("compact model names", () => {
     assert.ok(entry);
     assert.equal(combo?.name, "combo - Dupe Combo");
     assert.notEqual(entry?.name, combo?.name);
+  });
+
+  it("uses an explicit combo displayName without changing the routed id", async () => {
+    const raw = await entriesThroughReader([
+      { id: "opencode-go/member", owned_by: "opencode-go", context_length: 1000 },
+    ]);
+    const collected = await collectCatalog(baseOpts, {
+      fetcher: async () => raw,
+      combosFetcher: async () => [
+        {
+          id: "combo-ds41",
+          name: "ds41-flash-fast",
+          displayName: "DS V4.1 Flash Fast",
+          models: [{ kind: "model", model: "opencode-go/member" }],
+        },
+      ],
+    });
+    const combo = collected.entries.get("omniroute/ds41-flash-fast");
+    assert.ok(combo);
+    assert.equal(combo?.id, "ds41-flash-fast");
+    assert.equal(combo?.name, "DS V4.1 Flash Fast");
   });
 
   it("drops an editor that only differs in case from the provider", () => {
@@ -270,6 +367,24 @@ describe("free budget stays in the name", () => {
       { isCombo: true }
     );
     assert.equal(m.name, "combo - Combo Fast");
+  });
+
+  it("keeps an explicit combo displayName through enrichment", () => {
+    const m = applyEnrichment(
+      model("combo-fast", "Combo Fast"),
+      { name: "Combo Fast", freeType: "recurring-monthly" as const, monthlyTokens: 1_000_000 },
+      { isCombo: true, displayName: "DS V4.1 Flash Fast" }
+    );
+    assert.equal(m.name, "DS V4.1 Flash Fast");
+  });
+
+  it("keeps an explicit combo label through pricing-only enrichment", () => {
+    const m = applyEnrichment(
+      model("auto/best-coding", "My Coding"),
+      { pricing: { input: 1, output: 2 } },
+      { isCombo: true, displayName: "My Coding" }
+    );
+    assert.equal(m.name, "My Coding");
   });
 });
 

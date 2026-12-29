@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## Riferimento API
+## API Riferimento
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Funzione factory che crea un oggetto Plugin con valori predefiniti.
+Funzione di fabbrica che crea un oggetto Plugin con valori predefiniti.
 
-**Parametri:**
+**parametri:**
 
-- `name` (string, obbligatorio) — Nome del plugin in kebab-case
-- `priority` (number, facoltativo, valore predefinito: 100) — I valori più bassi vengono eseguiti per primi
-- `enabled` (boolean, facoltativo, valore predefinito: true) — Deve essere inizialmente abilitato?
-- `onRequest` (function, facoltativo) — Viene eseguita prima del gestore della chat
-- `onResponse` (function, facoltativo) — Viene eseguita dopo il gestore della chat
-- `onError` (function, facoltativo) — Viene eseguita in caso di errore del gestore
+- `name` (stringa, richiesto) — Nome del plugin in kebab-case
+- `priority` (numero, opzionale, predefinito: 100) — Il comando inferiore viene eseguito per primo
+- `enabled` (booleano, opzionale, predefinito: true) — Avvio abilitato?
+- `onRequest` (funzione, opzionale) — Viene eseguito prima del gestore della chat
+- `onResponse` (funzione, opzionale) — Viene eseguito dopo il gestore della chat
+- `onError` (funzione, opzionale) — Viene eseguito in caso di errore del gestore
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Blocca la richiesta e, facoltativamente, restituisce una risposta personalizzata.
+Blocca la richiesta e facoltativamente restituisce una risposta personalizzata.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Modifica il corpo della richiesta prima che raggiunga il provider.
+Modificare il corpo della richiesta prima che raggiunga il provider.
 
 ```ts
 onRequest: (ctx) => {
@@ -62,9 +62,11 @@ onRequest: (ctx) => {
 };
 ```
 
+Il risultato di un hook è una patch con un ambito fisso. `stream` mantiene sempre il valore con cui è stata ammessa la richiesta, quindi un hook non può commutare una chiamata tra streaming e non streaming. Un hook che modifica `model` viene nuovamente controllato rispetto alle regole del modello della chiave API : viene applicato un modello che la chiave può utilizzare e un modello che la chiave non può utilizzare blocca la richiesta con l'etichetta 403 `plugin_block` (la riga di registro `plugin_body_patch_denied` lo registra). Una richiesta senza chiave API o una chiave senza regola del modello non è limitata. I messaggi e i campi di campionamento possono ancora essere modificati.
+
 ### `addMetadata(metadata): PluginResult`
 
-Associa metadati al contesto della richiesta.
+Allega metadati al contesto della richiesta.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +76,18 @@ onRequest: (ctx) => {
 
 ## Contesto del plugin (`PluginContext`)
 
-| Campo       | Tipo                      | Descrizione                            |
-| ----------- | ------------------------- | -------------------------------------- |
-| `requestId` | `string`                  | Identificatore univoco della richiesta |
-| `model`     | `string`                  | Nome del modello richiesto             |
-| `provider`  | `string`                  | ID del provider di destinazione        |
-| `body`      | `Record<string, unknown>` | Corpo della richiesta                  |
-| `headers`   | `Record<string, string>`  | Intestazioni della richiesta           |
-| `metadata`  | `Record<string, unknown>` | Metadati modificabili                  |
-| `timestamp` | `number`                  | Timestamp della richiesta              |
+| Campo        | Tipo                      | Descrizione                              |
+| ------------ | ------------------------- | ---------------------------------------- |
+| `requestId`  | `string`                  | Identificatore univoco della richiesta   |
+| `model`      | `string`                  | Nome del modello richiesto               |
+| `provider`   | `string`                  | Fornitore di destinazione ID             |
+| `body`       | `Record<string, unknown>` | Richiedi corpo                           |
+| `headers`    | `Record<string, string>`  | Intestazioni della richiesta (vedi nota) |
+| `metadata`   | `Record<string, unknown>` | Metadati mutabili                        |
+| `timestamp`  | `number`                  | Richiedi la data e l'ora                 |
+| `apiKeyInfo` | `object` (facoltativo)    | metadati chiave API (vedi nota)          |
+
+Il contesto non porta mai le credenziali del client: le intestazioni `authorization`, `x-api-key`, `proxy-authorization` e `cookie` vengono rimosse (qualsiasi maiuscolo e minuscolo) e `apiKeyInfo` conserva i metadati della chiave (come `id`, `name` e `scopes`) ma non il valore della chiave o la sua impronta digitale (`redactPluginContext()` in `src/lib/plugins/hooks.ts`). Questo vale per `onRequest`, `onResponse` e `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,28 +143,37 @@ Oppure come semplici valori booleani (priorità predefinita 100):
 }
 ```
 
-## Sistema di autorizzazioni
+## Sistema di autorizzazione
 
-I plugin vengono eseguiti nel contesto di una VM con sandbox. L'accesso alle risorse esterne richiede autorizzazioni esplicite:
+Per impostazione predefinita i plugin lo sono** non sandbox** . Ogni plugin attivo viene eseguito come un normale processo figlio Node.js separato (`loadPlugin()` in `src/lib/plugins/loader.ts`) sotto lo stesso utente del sistema operativo di OmniRoute, senza contesto VM e senza flag di autorizzazione Node.js. Il codice del plugin può utilizzare `node:fs`, `node:child_process`, `fetch` e ogni altro Node.js API: può leggere e scrivere qualsiasi file che l'utente OmniRoute può (inclusa la directory dei dati), eseguire programmi e raggiungere la rete.
 
-| Autorizzazione | Concede                                                      |
-| -------------- | ------------------------------------------------------------ |
-| `network`      | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`    | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write`   | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`          | Proxy `process.env` di sola lettura                          |
-| `exec`         | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` del manifest accetta `network`, `file-read`, `file-write`, `env` e `exec`. Con le impostazioni predefinite solo `env` ha effetto in fase di esecuzione.
 
-Senza un'autorizzazione, le variabili globali corrispondenti semplicemente non sono disponibili nella sandbox.
+### Modello di autorizzazione opt-in (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Il flag della funzionalità `PLUGIN_PERMISSION_MODEL_ENABLED` (categoria `security`,** disattivato per impostazione predefinita** ) avvia ogni processo di plug-in con il [modello di autorizzazione Node.js](https://nodejs.org/api/permissions.html) (`--permission`, accettato da ogni riga Node.js supportata: 22.22 +, 24 e 26). I flag vengono creati dal manifest da `buildPermissionModelArgs()` in `src/lib/plugins/permissionModel.ts`. Il flag viene letto quando un plugin viene attivato, quindi si applica ai plugin attivati dopo la modifica; disattivare e attivare un plugin in esecuzione per applicarlo.
+
+La directory dei dati del plugin è `plugin-data/<plugin-name>` accanto alla radice del plugin (`~/.omniroute/plugin-data/<plugin-name>` per impostazione predefinita, `getPluginDataDir()`). Con il flag attivo, il suo percorso viene passato al plugin come `PLUGIN_DATA_DIR`.
+
+| Autorizzazione | Flag disattivato (impostazione predefinita)                                                                                                                                                                                        | Bandiera accesa                                                                                                                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| (nessuno)      | Privilegi completi dell'utente OmniRoute.                                                                                                                                                                                          | Il file viene letto solo all'interno della directory del plugin. Nessuna scrittura di file, nessun processo figlio, nessun thread di lavoro, nessun componente aggiuntivo nativo, nessun WASI.                                                                                       |
+| `env`          | Il processo del plugin riceve anche `PORT`, `HOSTNAME`, `TZ` e `TMPDIR`. Senza di esso, riceve solo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` e `PLUGIN_NAME` (più `SystemRoot` e `windir` su Windows). | Lo stesso che con la bandiera spenta.                                                                                                                                                                                                                                                |
+| `file-read`    | Nessuno (solo dichiarazione).                                                                                                                                                                                                      | Anche la directory dei dati del plugin diventa leggibile (viene creata se mancante).                                                                                                                                                                                                 |
+| `file-write`   | Nessuno (solo dichiarazione).                                                                                                                                                                                                      | La directory dei dati del plugin diventa leggibile e scrivibile (`--allow-fs-write`). Nient'altro è scrivibile.                                                                                                                                                                      |
+| `exec`         | Nessuno (solo dichiarazione).                                                                                                                                                                                                      | Sono consentiti processi secondari (`--allow-child-process`). Node.js passa i flag di autorizzazione ai processi Node.js figlio tramite `NODE_OPTIONS`, ma qualsiasi altro programma viene eseguito senza restrizioni, quindi `exec` solleva efficacemente i limiti del file system. |
+| `network`      | Nessuno (solo dichiarazione).                                                                                                                                                                                                      | Nessuno. Il modello di autorizzazione Node.js non limita l'accesso alla rete in uscita, quindi `network` rimane una dichiarazione e non viene mai applicata.                                                                                                                         |
+
+Attivando il flag si interrompono i plugin che leggono file all'esterno della propria directory (ad esempio un modulo risolto da un genitore `node_modules`), scrivono ovunque tranne che nella directory dei dati o generano processi senza dichiarare `exec`. Anche con il flag sul plugin mantiene l'accesso alla rete e viene eseguito come utente OmniRoute, quindi installa solo plugin di cui ti fidi.
 
 ## Schema di configurazione
 
-Definisci le impostazioni configurabili in `configSchema`:
+Definire le impostazioni configurabili in `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Chiave API esterna" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -169,9 +183,13 @@ Definisci le impostazioni configurabili in `configSchema`:
 
 Tipi di campo: `string`, `number`, `boolean`, `select`
 
-Opzioni dei campi: `default`, `min`, `max`, `enum`, `description`
+Opzioni campo: `default`, `min`, `max`, `enum`, `description`
 
-I valori di configurazione vengono memorizzati nel database e sono accessibili tramite la pagina di configurazione della dashboard.
+I valori di configurazione sono persistenti nel database e accessibili tramite la pagina di configurazione del dashboard.
+
+Un plugin installato su disco riceve la propria configurazione come `ctx.config` su ogni hook: i valori predefiniti `configSchema` vengono sovrascritti dai valori salvati, letti al momento della chiamata. `onResponse` è chiamato `(ctx, response)` e `onError` `(ctx, error)`, con `error` ridotto a `{ name, message }`; entrambi i valori sono disponibili anche come `ctx.response` e `ctx.error`.
+
+Ciò che `onRequest` scrive su `ctx.metadata`, restituito o meno, è visibile a `onResponse` e `onError` della stessa richiesta client, incluso un tentativo di failover che ignora `onRequest`. L'evento di completamento dello streaming non contiene metadati: correlalo con `requestId`.
 
 ## Eventi integrati
 
@@ -194,7 +212,7 @@ I valori di configurazione vengono memorizzati nel database e sono accessibili t
 
 ## Esempi
 
-### Registratore delle richieste
+### Richiedi registratore
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +225,7 @@ export default definePlugin({
 });
 ```
 
-### Limitatore di frequenza
+### Limitatore di velocità
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +236,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minuto
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +252,7 @@ export default definePlugin({
 });
 ```
 
-### Trasformatore delle risposte
+### Trasformatore di risposta
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

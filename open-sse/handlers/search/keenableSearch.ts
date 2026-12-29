@@ -18,7 +18,9 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import { KEENABLE_APP_TITLE, KEENABLE_TITLE_HEADER } from "../../config/keenable.ts";
 import type { SearchResult } from "../search.ts";
+import { createDomainFilter, domainHost } from "./domainFilter.ts";
 import { parallelAfterDate } from "./parallelSearch.ts";
+import { resolveKeenablePassthrough } from "./providerOptionsPassthrough.ts";
 
 const KEENABLE_SEARCH_PROVIDER_ID = "keenable-search";
 const MAX_RESULTS = 50;
@@ -56,11 +58,7 @@ type MakeResult = (
 function singleIncludeDomain(domainFilter: string[] | undefined): string | undefined {
   const includes = (domainFilter ?? []).filter((d) => !d.startsWith("-"));
   if (includes.length !== 1) return undefined;
-  const host = includes[0]
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/\/.*$/, "");
-  return host || undefined;
+  return domainHost(includes[0]) || undefined;
 }
 
 export function buildKeenableSearchRequest(
@@ -79,6 +77,8 @@ export function buildKeenableSearchRequest(
   // Same calendar-day mapping as Parallel's after_date (YYYY-MM-DD, UTC).
   const publishedAfter = parallelAfterDate(params.timeRange);
   if (publishedAfter) body.published_after = publishedAfter;
+  // provider_options.keenable: allow-listed + Zod-validated; absent means the body is unchanged.
+  Object.assign(body, resolveKeenablePassthrough(params.providerOptions));
 
   return {
     // Always the registry endpoint: a configured key never follows a caller- or
@@ -107,16 +107,28 @@ interface KeenableSearchItem {
 const nonEmptyString = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim().length > 0 ? value : undefined;
 
+/** Result URLs are external data: only plain http(s) reaches the caller (no `javascript:`/`data:`). */
+const httpUrl = (value: unknown): string | undefined => {
+  const url = nonEmptyString(value);
+  return url && /^https?:\/\//i.test(url) ? url : undefined;
+};
+
 export function normalizeKeenableSearchResponse(
   data: unknown,
-  makeResult: MakeResult
+  makeResult: MakeResult,
+  domainFilter?: string[]
 ): { results: SearchResult[]; totalResults: number | null } {
   const rows = (data as { results?: unknown } | null)?.results;
   if (!Array.isArray(rows)) return { results: [], totalResults: null };
   const now = new Date().toISOString();
+  const matchesDomain = createDomainFilter(domainFilter);
   const items = rows.filter(
     (row): row is KeenableSearchItem & { url: string } =>
-      !!row && typeof row === "object" && !Array.isArray(row) && !!nonEmptyString(row.url)
+      !!row &&
+      typeof row === "object" &&
+      !Array.isArray(row) &&
+      !!httpUrl(row.url) &&
+      matchesDomain(row.url)
   );
   const results = items.map((item, idx) => {
     const text = nonEmptyString(item.snippet);
