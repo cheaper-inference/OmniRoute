@@ -58,36 +58,41 @@ export function exactValuePattern(): RegExp | null {
 }
 
 /**
- * Replace every listed value. All occurrences are found in the original text and overlapping
- * ones are merged first: a single global replace would consume one value and leave the part of
- * an overlapping value outside it in clear (`correct horse` + `horse battery staple`).
+ * Where the listed values sit in `text`, as merged [start, end) ranges. All occurrences are found
+ * in the original text and overlapping ones are merged first: a single global replace would
+ * consume one value and leave the part of an overlapping value outside it in clear
+ * (`correct horse` + `horse battery staple`).
  */
-export function redactExactValues(text: string): { text: string; count: number } {
-  if (!values.length) return { text, count: 0 };
+export function exactValueRanges(text: string): Array<[number, number]> {
   const spans: Array<[number, number]> = [];
   for (const value of values) {
     for (let at = text.indexOf(value); at !== -1; at = text.indexOf(value, at + 1)) {
       spans.push([at, at + value.length]);
     }
   }
-  if (!spans.length) return { text, count: 0 };
+  if (!spans.length) return [];
   spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged: Array<[number, number]> = [spans[0]];
+  for (const [start, end] of spans.slice(1)) {
+    const last = merged[merged.length - 1];
+    if (start < last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
+/** Replace every listed value with the placeholder. */
+export function redactExactValues(text: string): { text: string; count: number } {
+  const ranges = exactValueRanges(text);
+  if (!ranges.length) return { text, count: 0 };
   const parts: string[] = [];
   let kept = 0;
-  let count = 0;
-  let [start, end] = spans[0];
-  for (const [nextStart, nextEnd] of spans.slice(1)) {
-    if (nextStart < end) {
-      end = Math.max(end, nextEnd);
-      continue;
-    }
+  for (const [start, end] of ranges) {
     parts.push(text.slice(kept, start), EXACT_VALUE_PLACEHOLDER);
-    count++;
     kept = end;
-    [start, end] = [nextStart, nextEnd];
   }
-  parts.push(text.slice(kept, start), EXACT_VALUE_PLACEHOLDER, text.slice(end));
-  return { text: parts.join(""), count: count + 1 };
+  parts.push(text.slice(kept));
+  return { text: parts.join(""), count: ranges.length };
 }
 
 /** Start of the longest buffer suffix that begins a listed value, or undefined. */

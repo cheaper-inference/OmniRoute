@@ -1,5 +1,6 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { IMAGE_DATA } from "./credentialStreamBoundary";
+import { EXACT_VALUE_PLACEHOLDER, exactValueRanges } from "@/shared/utils/credentialExactValues";
 
 /**
  * A stretch of a text that the credential catalog masks. `mask` is where the masked part starts:
@@ -32,6 +33,11 @@ const blank = (length: number): string => "[" + ":".repeat(length - 2) + "]";
 export function credentialSpans(text: string): CredentialSpan[] {
   const spans: CredentialSpan[] = [];
   let rest = text.replace(IMAGE_DATA, (url) => blank(url.length));
+  // The operator's exact values come first, as in `redactCredentials`.
+  for (const [start, end] of exactValueRanges(text)) {
+    spans.push({ start, mask: start, end, label: EXACT_VALUE_PLACEHOLDER });
+    rest = rest.slice(0, start) + blank(end - start) + rest.slice(end);
+  }
   for (const { regex, replacement } of CREDENTIAL_PATTERNS) {
     const keepsLabel = replacement.startsWith("$1");
     rest = rest.replace(regex, (match: string, ...args: unknown[]) => {

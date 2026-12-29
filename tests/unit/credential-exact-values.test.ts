@@ -28,6 +28,7 @@ const { setCredentialExactValues } =
   await import("../../src/shared/utils/credentialExactValues.ts");
 const { createCredentialSseTransform } =
   await import("../../src/lib/streamingCredentialTransform.ts");
+const { credentialSpans, maskSpans } = await import("../../src/lib/credentialSpans.ts");
 const { updateSettingsSchema } = await import("../../src/shared/validation/settingsSchemas.ts");
 const settingsRoute = await import("../../src/app/api/settings/route.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
@@ -149,6 +150,16 @@ test("a value split across streamed chunks is masked", async () => {
   assert.ok(!text.includes("battery"), text);
   assert.ok(text.includes("[REDACTED:exact_value]"), text);
   assert.ok(text.includes("keep it safe."), text);
+});
+
+test("the span path of held stream metadata masks an exact value next to a catalog credential", () => {
+  setCredentialExactValues(SECRET);
+  // Built from parts: a made-up key with the shape of a catalog credential.
+  const key = ["sk", "-", "Q7w2E9r4T1y6U3i8".repeat(3)].join("");
+  const text = `key ${key} and ${SECRET} end`;
+  const viaSpans = maskSpans(text, credentialSpans(text));
+  assert.ok(!viaSpans.includes("battery"), viaSpans);
+  assert.equal(viaSpans, redactCredentials(text).text);
 });
 
 test("the settings API never returns the stored list, and the audit diff redacts it", async () => {
