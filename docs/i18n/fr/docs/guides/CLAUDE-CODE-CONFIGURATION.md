@@ -130,47 +130,35 @@ La variable d'environnement `EXPOSE_CC_DISCOVERY_ALIASES` force l'activation du 
 
 ---
 
-## Bloc d’intégration dans le tableau de bord
+## Bloc d'intégration sur le tableau de bord
 
-La carte de l’outil Claude (**Tableau de bord → CLI Code**) affiche le fragment `settings.json` exact
-pour cette instance, à côté du bouton d’information sur l’alias de découverte, avec un bouton de copie :
+La carte outil Claude (** Tableau de bord → CLI Code** ) restitue le fragment `settings.json` exact pour cette instance, à côté du bouton d'information sur l'alias de découverte, avec un bouton de copie :
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<votre OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<votre clé API OmniRoute>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-L’URL de base est celle résolue par la carte (y compris une valeur personnalisée que vous avez saisie), déjà
-normalisée — sans suffixe `/v1` ni barre oblique finale. **La clé n’est jamais affichée** : le bloc fournit un
-espace réservé, afin qu’une capture d’écran ou un extrait collé ne puisse pas la divulguer. Remplacez-le par votre clé.
+Le URL de base est celui résolu par la carte (y compris un remplacement personnalisé que vous avez tapé), — déjà normalisé, sans suffixe `/v1`, ni barre oblique finale.** La clé n'est jamais rendue** : le bloc contient un espace réservé, donc une capture d'écran ou un extrait collé ne peut pas en divulguer un. Collez votre clé dessus.
 
-Ajoutez `CLAUDE_CODE_AUTO_COMPACT_WINDOW` dans le même bloc `env` pour tout modèle dont la fenêtre
-de contexte réelle n’est pas de 200K — Claude Code suppose une fenêtre de 200K pour chaque identifiant qu’il ne
-reconnaît pas, si bien que la compaction automatique se déclenche autrement au mauvais moment (consultez
-l’avertissement de la section précédente). Le générateur d’extrait accepte également cette valeur, afin qu’un appelant
-connaissant la fenêtre du modèle cible puisse l’émettre directement.
+Ajoutez `CLAUDE_CODE_AUTO_COMPACT_WINDOW` sous le même bloc `env` pour tout modèle dont la fenêtre de contexte réelle n'est pas de 200 Ko — Claude Le code suppose 200 Ko pour chaque identifiant qu'il ne reconnaît pas, donc le compactage automatique se déclenche sinon au mauvais moment (voir l'avertissement dans la section précédente). Pour que le bloc l'écrive pour vous, remplissez** Fenêtre de compactage automatique (jetons, facultatif)** avec un nombre entier supérieur à 0 ; l'extrait copié inclut alors la variable. Le champ commence vide et ne prend que des chiffres ; 0 est marqué et exclu de l'extrait.
 
-Source : `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (générateur
-pur, couvert par des tests unitaires) affiché par `ClaudeGatewayOnboardingBlock`.
+Source : `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure builder, testé unitairement) rendu par `ClaudeGatewayOnboardingBlock`.
 
 ### Épingler un compte (facultatif)
 
-Pour acheminer chaque requête Claude Code via un compte fournisseur spécifique, ajoutez l’en-tête
-`x-omniroute-connection` au moyen de `ANTHROPIC_CUSTOM_HEADERS` dans le même bloc `env` :
+Pour envoyer chaque demande de code Claude via un compte fournisseur spécifique, ajoutez l'en-tête `x-omniroute-connection` via `ANTHROPIC_CUSTOM_HEADERS` dans le même bloc `env` :
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Copiez l’identifiant depuis la puce `xxxxxxxx…` sur la ligne de connexion de la page du fournisseur. L’épinglage ne
-s’applique qu’aux identifiants de modèle unique (`provider/model`), et non aux combinaisons. Consultez
-[Épinglage d’un compte par requête](../reference/API_REFERENCE.md#account-pinning-per-request) pour connaître le
-comportement de repli exact.
+Copiez l'identifiant de la puce `xxxxxxxx…` sur la ligne de connexion de la page du fournisseur. La broche s'applique uniquement aux identifiants d'un seul modèle (`provider/model`), pas aux combos. Voir [Épinglage de compte par demande](../reference/API_REFERENCE.md#account-pinning-per-request) pour connaître le comportement de secours exact.
 
 ---
 
@@ -262,11 +250,17 @@ indicateur supplémentaire n’est nécessaire. Remplacez ces paramètres pour u
 
 ## Dépannage
 
+### Définitions d'outils différées rejetées par Anthropic
+
+Un `tool_addition` à mi-conversation contenant une définition complète de l'outil nécessite la version bêta `inline-tools-2026-09-15` de Anthropic. Lorsque OmniRoute envoie ce bloc au point de terminaison officiel Anthropic Messages, il conserve la version bêta requise sur la demande finale même lorsqu'un opérateur configure d'autres jetons bêta. Cela s'applique également aux connexions compatibles qui pointent directement vers le point de terminaison officiel de Anthropic. Une référence à un outil déjà déclaré dans la requête peut à la place conserver la version bêta `mid-conversation-tool-changes-2026-07-01` négociée par le client, que OmniRoute transmet uniquement au point de terminaison officiel des messages Anthropic.
+
+Pour les points de terminaison tiers compatibles Anthropic, OmniRoute transmet les versions bêta négociées par le client prises en charge, à l'exception `mid-conversation-tool-changes-2026-07-01`, et ne déduit pas la prise en charge des outils en ligne de la demande. Consultez [le guide des modifications de l'outil de conversation intermédiaire de Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) pour connaître la disponibilité et les formats pris en charge.
+
 **Claude Code ignore la passerelle** — confirme `ANTHROPIC_BASE_URL` a** `/v1`** et redémarrez `claude` (env est lu une fois au démarrage). `omniroute launch` gère cela pour vous.
 
 **Le sélecteur `/model` est vide / modèles de passerelle manquants** — a besoin du code Claude v2.1.219 + et `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Seuls les modèles `claude*` / `anthropic*` IDs apparaissent dans le sélecteur ; forcer tout autre modèle avec `ANTHROPIC_MODEL=<id>` (c'est ce que font les profils).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Le code envoie toujours** sans préfixe** modèle IDs (par exemple `claude-opus-4-8`), donc lorsque les fournisseurs de code Claude (`cc/…`) et Claude (`claude/…`) sont connectés, l'identifiant brut correspond à deux routes et OmniRoute refuse de deviner. Corrigez-le de toute façon : épinglez un identifiant préfixé avec `ANTHROPIC_MODEL=cc/claude-opus-4-8` ou activez** Préférer le code Claude pour les modèles Claude sans préfixe** — la bascule sur la page du fournisseur Claude, ou `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (désactivé par défaut ; voir [Environment](../reference/ENVIRONMENT.md) ) — qui achemine IDs `claude-*` vers le code Claude à la place. Les préfixes de fournisseur explicites gagnent toujours.
+**`400 Ambiguous model 'claude-…'`** — Claude Le code envoie toujours** sans préfixe** modèle IDs (par exemple `claude-opus-4-8`), donc lorsque les fournisseurs de code Claude (`cc/…`) et Claude (`claude/…`) sont connectés, l'identifiant brut correspond à deux routes et OmniRoute refuse de deviner. Corrigez-le de toute façon : épinglez un identifiant préfixé avec `ANTHROPIC_MODEL=cc/claude-opus-4-8` ou activez** Code Claude par défaut** — la bascule sur la page du fournisseur de code Claude, ou `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (désactivé par défaut ; voir [Environment](../reference/ENVIRONMENT.md) ) — qui achemine `claude-*` IDs vers le code Claude à la place. Les préfixes de fournisseur explicites gagnent toujours. Sans aucun des deux connectés, un identifiant avec trait d'union tel que `claude-sonnet-4-6` correspond également à la liste en pointillés des autres fournisseurs (`claude-sonnet-4.6`) : un fournisseur actif qui le dessert reçoit la demande. Lorsque plusieurs le font, Anthropic l'obtient s'il s'agit de l'un d'entre eux, et sinon, le fournisseur que vous avez connecté le premier l'obtient, les autres étant des cibles de basculement ( [comment un identifiant de modèle nu choisit son fournisseur](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Les connexions créées dans la même milliseconde conservent l'ordre du catalogue.
 
 **"mode auto… cette session n'est pas éligible" (demandes de classificateur facturées)** — en mode automatique Claude Code demande au serveur de revoir les actions dans ses propres requêtes de modèle ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Cela nécessite la valeur `anthropic-beta` `dangerous-tool-use-2026-09-03` et le champ de corps `safeguards` pour atteindre Anthropic en tant que paire, et `safeguard_results` plus l'outil en amont utilisé IDs pour revenir inchangé. OmniRoute fait cela lorsque la requête est acheminée vers le fournisseur `claude` natif ou vers un nœud `anthropic-compatible-*`, diffusé ou non (garde de régression : `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Les autres cibles ne peuvent pas renvoyer l'avis, donc Claude Code revient à ses propres demandes de classificateur et affiche l'avis :
 

@@ -38,6 +38,28 @@ async function enableAuth() {
   await localDb.updateSettings({ requireLogin: true, password: "" });
 }
 
+// Point every home the route can read at a throwaway dir: os.homedir() follows
+// HOME on Linux but USERPROFILE on Windows, and CLI_CONFIG_HOME overrides both.
+// Without this, a Windows run would write to and delete the real ~/.deepseek.
+const HOME_ENV_KEYS = ["HOME", "USERPROFILE", "CLI_CONFIG_HOME"] as const;
+
+function useTempHome(prefix: string) {
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const saved = Object.fromEntries(HOME_ENV_KEYS.map((key) => [key, process.env[key]]));
+  process.env.HOME = tmpHome;
+  process.env.USERPROFILE = tmpHome;
+  delete process.env.CLI_CONFIG_HOME;
+
+  const restoreHome = () => {
+    for (const key of HOME_ENV_KEYS) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+    fs.rmSync(tmpHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  };
+  return { tmpHome, restoreHome };
+}
+
 test.beforeEach(async () => {
   await resetStorage();
 });
@@ -91,9 +113,7 @@ test("codewhale-settings POST: 400 when model is missing", async () => {
 // ── Test 4: POST with valid body → writes PRIMARY config.toml only (no legacy dir) ──
 
 test("codewhale-settings POST: writes primary ~/.codewhale/config.toml for a fresh install", async () => {
-  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-home-"));
-  const origHome = process.env.HOME;
-  process.env.HOME = tmpHome;
+  const { tmpHome, restoreHome } = useTempHome("codewhale-home-");
 
   try {
     const res = await POST(
@@ -127,17 +147,14 @@ test("codewhale-settings POST: writes primary ~/.codewhale/config.toml for a fre
       );
     }
   } finally {
-    process.env.HOME = origHome;
-    fs.rmSync(tmpHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    restoreHome();
   }
 });
 
 // ── Test 5: POST keeps an EXISTING legacy ~/.deepseek config in sync ────────
 
 test("codewhale-settings POST: syncs an existing legacy ~/.deepseek/config.toml", async () => {
-  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-home-legacy-"));
-  const origHome = process.env.HOME;
-  process.env.HOME = tmpHome;
+  const { tmpHome, restoreHome } = useTempHome("codewhale-home-legacy-");
 
   try {
     // Simulate an existing DeepSeek TUI install (pre-CodeWhale upgrade).
@@ -174,17 +191,14 @@ test("codewhale-settings POST: syncs an existing legacy ~/.deepseek/config.toml"
       assert.equal(primaryContent, legacyContent, "Primary and legacy configs should match");
     }
   } finally {
-    process.env.HOME = origHome;
-    fs.rmSync(tmpHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    restoreHome();
   }
 });
 
 // ── Test 6: GET reads from legacy path when only legacy config exists ───────
 
 test("codewhale-settings GET: falls back to legacy ~/.deepseek/config.toml when primary is absent", async () => {
-  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-home-getlegacy-"));
-  const origHome = process.env.HOME;
-  process.env.HOME = tmpHome;
+  const { tmpHome, restoreHome } = useTempHome("codewhale-home-getlegacy-");
 
   try {
     const legacyDir = path.join(tmpHome, ".deepseek");
@@ -202,17 +216,14 @@ test("codewhale-settings GET: falls back to legacy ~/.deepseek/config.toml when 
       assert.equal(body.hasOmniRoute, true);
     }
   } finally {
-    process.env.HOME = origHome;
-    fs.rmSync(tmpHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    restoreHome();
   }
 });
 
 // ── Test 7: DELETE → removes both primary and legacy config files ───────────
 
 test("codewhale-settings DELETE: removes primary and legacy config files", async () => {
-  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-home-del-"));
-  const origHome = process.env.HOME;
-  process.env.HOME = tmpHome;
+  const { tmpHome, restoreHome } = useTempHome("codewhale-home-del-");
 
   try {
     const primaryDir = path.join(tmpHome, ".codewhale");
@@ -239,8 +250,7 @@ test("codewhale-settings DELETE: removes primary and legacy config files", async
       assert.ok(!fs.existsSync(path.join(legacyDir, "config.toml")), "Legacy config removed");
     }
   } finally {
-    process.env.HOME = origHome;
-    fs.rmSync(tmpHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    restoreHome();
   }
 });
 

@@ -126,7 +126,7 @@ describe("injectMemory cache-safe positioning — Claude-family server-tool-resu
     // inserted right after the plain-text "turn 1 answer" assistant turn.
     assert.equal(out.messages.length, 4);
     assert.equal(out.messages[0].role, "system");
-    assert.ok(out.messages[0].content.includes("Memory context: dark mode"));
+    assert.ok(out.messages[0].content.includes("Memory context:\ndark mode"));
     assert.ok(out.messages[0].content.includes("SYSTEM PROMPT"));
     assert.equal(out.messages[1].content, "turn 1 question");
     assert.equal(out.messages[2].content, "turn 1 answer");
@@ -171,7 +171,7 @@ describe("injectMemory cache-safe positioning — Claude-family server-tool-resu
 
     assert.equal(out.messages.length, 4);
     assert.equal(out.messages[0].role, "system");
-    assert.ok(out.messages[0].content.includes("Memory context: dark mode"));
+    assert.ok(out.messages[0].content.includes("Memory context:\ndark mode"));
     assert.ok(out.messages[0].content.includes("SYSTEM PROMPT"));
   });
 

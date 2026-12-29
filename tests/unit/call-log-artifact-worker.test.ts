@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { buildSync } from "esbuild";
+import { bundleCallLogArtifactWorker } from "../../scripts/build/colocate-standalone.mjs";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-call-log-worker-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -164,14 +164,7 @@ test("worker resolution covers npm, standalone, source, and missing layouts", ()
 test("packaged JS bundles execute from standalone and scoped node_modules layouts", () => {
   const layoutRoot = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-worker-bundle-"));
   try {
-    const bundle = buildSync({
-      entryPoints: ["src/lib/usage/callLogArtifactWorker.ts"],
-      bundle: true,
-      platform: "node",
-      packages: "external",
-      format: "esm",
-      write: false,
-    }).outputFiles[0].text;
+    const mitNotice = fs.readFileSync("node_modules/zod/LICENSE", "utf8").trim();
 
     for (const scoped of [false, true]) {
       const runtimeRoot = scoped
@@ -179,7 +172,8 @@ test("packaged JS bundles execute from standalone and scoped node_modules layout
         : path.join(layoutRoot, "standalone");
       const workerFile = path.join(runtimeRoot, "src/lib/usage/callLogArtifactWorker.js");
       fs.mkdirSync(path.dirname(workerFile), { recursive: true });
-      fs.writeFileSync(workerFile, bundle);
+      bundleCallLogArtifactWorker(workerFile);
+      assert.ok(fs.readFileSync(workerFile, "utf8").includes(mitNotice));
       if (scoped) {
         fs.writeFileSync(path.join(runtimeRoot, "package.json"), '{"type":"module"}');
       }
@@ -206,23 +200,40 @@ test("packaged JS bundles execute from standalone and scoped node_modules layout
         entryFile,
       });
       assert.deepEqual(resolved, { workerFile, execArgv: [] });
-      const artifact = buildArtifact(scoped ? "scoped-bundle" : "standalone-bundle");
-      const result = spawnSync(process.execPath, [entryFile, resolved.workerFile, runtimeRoot], {
-        input: JSON.stringify(artifact),
-        encoding: "utf8",
-        timeout: 20_000,
-      });
-      assert.equal(result.status, 0, result.stderr);
-      const reply = JSON.parse(result.stdout);
-      assert.equal(reply.id, 1);
-      assert.ok(reply.result);
-      const serialized = fs.readFileSync(
-        path.join(runtimeRoot, "call_logs", reply.result.relPath),
-        "utf8"
-      );
-      assert.deepEqual(JSON.parse(serialized), artifact);
-      assert.equal(reply.result.sizeBytes, Buffer.byteLength(serialized));
-      assert.match(reply.result.sha256, /^[0-9a-f]{8}$/);
+      const validShape = {
+        messages: 2,
+        tools: 0,
+        outputLimit: true,
+        streamOptions: false,
+        reasoningOptions: false,
+      };
+      for (const accepted of [true, false]) {
+        const layout = scoped ? "scoped" : "standalone";
+        const base = buildArtifact(`${layout}-bundle-${accepted}`);
+        const artifact = {
+          ...base,
+          summary: { ...base.summary, status: 422 },
+          outboundRequestShape: accepted ? validShape : { ...validShape, extra: "fixture" },
+        };
+        const result = spawnSync(process.execPath, [entryFile, resolved.workerFile, runtimeRoot], {
+          input: JSON.stringify(artifact),
+          encoding: "utf8",
+          timeout: 20_000,
+        });
+        assert.equal(result.status, 0, result.stderr);
+        const reply = JSON.parse(result.stdout);
+        assert.equal(reply.id, 1);
+        assert.ok(reply.result);
+        const serialized = fs.readFileSync(
+          path.join(runtimeRoot, "call_logs", reply.result.relPath),
+          "utf8"
+        );
+        const { outboundRequestShape, ...withoutShape } = artifact;
+        const expected = accepted ? { ...withoutShape, outboundRequestShape } : withoutShape;
+        assert.deepEqual(JSON.parse(serialized), expected);
+        assert.equal(reply.result.sizeBytes, Buffer.byteLength(serialized));
+        assert.match(reply.result.sha256, /^[0-9a-f]{8}$/);
+      }
     }
   } finally {
     fs.rmSync(layoutRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

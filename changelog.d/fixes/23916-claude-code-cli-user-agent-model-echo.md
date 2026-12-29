@@ -1,0 +1,1 @@
+- **fix(sse):** requests from Claude Code and the Claude Agent SDK (user agent `claude-cli/<version>`) are now detected as Claude Code, so the response model echoes the model they asked for. This keeps `claude --resume` working when the request used an alias or combo name. ([#23916](https://github.com/cheaper-inference/OmniRoute/pull/23916))

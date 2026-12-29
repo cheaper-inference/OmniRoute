@@ -24,6 +24,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 
 import {
   createPreparedRequestLogger,
@@ -33,6 +34,17 @@ import {
   cloakThirdPartyToolNames,
   remapToolNamesInResponse,
 } from "../../open-sse/services/claudeCodeToolRemapper.ts";
+
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
+function assertCapturedBody(body: unknown): asserts body is { _toolNameMap?: Map<string, string> } {
+  assert.ok(body && typeof body === "object" && !Array.isArray(body));
+  if (!("_toolNameMap" in body)) return;
+  z.map(z.string(), z.string()).parse(body._toolNameMap);
+}
 
 function makeCapture() {
   const logged: unknown[] = [];
@@ -49,14 +61,14 @@ const ALIAS = "SearchWorkflows";
 const ORIGINAL = "search_workflows";
 
 function makeCloakedClaudeBody(): Record<string, unknown> {
-  const body: Record<string, unknown> = {
+  const body = {
     model: "claude-opus-4-8",
     messages: [{ role: "user", content: "hi" }],
     tools: [{ name: ORIGINAL, input_schema: { type: "object", properties: {} } }],
   };
   const map = cloakThirdPartyToolNames(body);
   // Sanity: the cloak fired and the alias matches the reporter's observed name.
-  assert.equal((body.tools as Array<{ name: string }>)[0].name, ALIAS);
+  assert.equal(body.tools[0].name, ALIAS);
   assert.ok(map instanceof Map && map.get(ALIAS) === ORIGINAL);
   return body;
 }
@@ -68,9 +80,10 @@ test("#4091 body() preserves the non-enumerable cloak map dropped by the capture
   // The fetch-capture serializes the outgoing body and rebuilds it — exactly
   // what `captureFetchRequest` does — which strips the non-enumerable map.
   const bodyString = JSON.stringify(transformedBody);
-  const captured = JSON.parse(bodyString);
+  const captured: unknown = JSON.parse(bodyString);
+  assertCapturedBody(captured);
   assert.equal(
-    (captured as Record<string, unknown>)._toolNameMap,
+    captured._toolNameMap,
     undefined,
     "precondition: JSON round-trip drops the non-enumerable _toolNameMap"
   );
@@ -83,15 +96,16 @@ test("#4091 body() preserves the non-enumerable cloak map dropped by the capture
   capture.capture(prepared);
 
   // finalBody is what chatCore feeds to mergeResponseToolNameMap.
-  const finalBody = capture.body(transformedBody) as Record<string, unknown>;
+  const finalBody = capture.body(transformedBody);
+  assertCapturedBody(finalBody);
   const map = finalBody._toolNameMap;
   assert.ok(map instanceof Map, "finalBody must still carry the per-request cloak map");
-  assert.equal((map as Map<string, string>).get(ALIAS), ORIGINAL);
+  assert.equal(map.get(ALIAS), ORIGINAL);
 
   // End-to-end: the streamed tool_use.name is un-cloaked back to the registered
   // MCP name, so Claude Code can dispatch it instead of rejecting it.
   const chunk = `event: content_block_start\ndata: {"type":"tool_use","name":"${ALIAS}"}\n\n`;
-  const restored = remapToolNamesInResponse(chunk, true, map as Map<string, string>);
+  const restored = remapToolNamesInResponse(chunk, true, map);
   assert.ok(
     restored.includes(`"name":"${ORIGINAL}"`),
     "cloaked alias must be restored to the registered MCP tool name"
@@ -111,8 +125,9 @@ test("#4091 body() preserves the map kept non-enumerable on the captured copy to
     body: JSON.parse(bodyString),
     bodyString,
   });
-  const finalBody = capture.body(transformedBody) as Record<string, unknown>;
-  assert.ok(finalBody._toolNameMap instanceof Map);
+  const finalBody = capture.body(transformedBody);
+  assertCapturedBody(finalBody);
+  assert.ok(finalBody._toolNameMap);
   assert.ok(
     !Object.keys(finalBody).includes("_toolNameMap"),
     "_toolNameMap must stay non-enumerable so it never re-serializes upstream"
@@ -137,7 +152,8 @@ test("#4091 body() leaves non-cloaked traffic untouched (no spurious map)", () =
     body: JSON.parse(bodyString),
     bodyString,
   });
-  const finalBody = capture.body(plainBody) as Record<string, unknown>;
+  const finalBody = capture.body(plainBody);
+  assertCapturedBody(finalBody);
   assert.equal(finalBody._toolNameMap, undefined);
 });
 
@@ -145,6 +161,7 @@ test("#4091 body() falls back to the original body when nothing was captured", (
   const { capture } = makeCapture();
   const transformedBody = makeCloakedClaudeBody();
   // No capture() call — body() returns the fallback, which already has the map.
-  const finalBody = capture.body(transformedBody) as Record<string, unknown>;
-  assert.ok(finalBody._toolNameMap instanceof Map);
+  const finalBody = capture.body(transformedBody);
+  assertCapturedBody(finalBody);
+  assert.ok(finalBody._toolNameMap);
 });

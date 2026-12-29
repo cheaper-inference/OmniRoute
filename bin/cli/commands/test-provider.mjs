@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { apiFetch, isServerUp } from "../api.mjs";
+import { announceServer, apiFetch, getBaseUrl, isServerUp, resolveCredential } from "../api.mjs";
 import { t } from "../i18n.mjs";
 
 export function registerTestProvider(program) {
@@ -95,9 +95,9 @@ async function _runAllProviders(opts) {
 
   if (process.stdout.isTTY && !opts.json && opts.output !== "json") {
     const { startProvidersTestTui } = await import("../tui/ProvidersTestAll.jsx");
-    const baseUrl = opts.baseUrl ?? "http://localhost:20128";
-    const apiKey = opts.apiKey ?? process.env.OMNIROUTE_API_KEY;
-    await startProvidersTestTui({ providers, baseUrl, apiKey });
+    const apiKey = await resolveCredential();
+    announceServer(); // Now, because the screen sends the tests while it is drawn.
+    await startProvidersTestTui({ providers, baseUrl: getBaseUrl(), apiKey });
     return 0;
   }
 
@@ -210,16 +210,18 @@ function _resolveConnection(connections, selector, model) {
   const normalized = String(selector || "")
     .trim()
     .toLowerCase();
-  const active = connections.filter((connection) => connection.isActive !== false);
-  return (
-    active.find((connection) => String(connection.id || "").toLowerCase() === normalized) ??
-    active.find((connection) => String(connection.name || "").toLowerCase() === normalized) ??
-    active.find(
+  const find = (rows) =>
+    rows.find((connection) => String(connection.id || "").toLowerCase() === normalized) ??
+    rows.find((connection) => String(connection.name || "").toLowerCase() === normalized) ??
+    rows.find(
       (connection) =>
         String(connection.provider || "").toLowerCase() === normalized &&
         (!model || connection.defaultModel === model || connection.model === model)
     ) ??
-    active.find((connection) => String(connection.provider || "").toLowerCase() === normalized)
+    rows.find((connection) => String(connection.provider || "").toLowerCase() === normalized);
+  // A connection is off until a test passes, so this command must also reach the ones that are off.
+  return (
+    find(connections.filter((connection) => connection.isActive !== false)) ?? find(connections)
   );
 }
 

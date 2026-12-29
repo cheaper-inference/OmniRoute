@@ -23,10 +23,8 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { analyzeRouteNamespaces, REPO_ROOT } from "./lib/routeNamespacesAnalyzer.mjs";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 const MAP_PATH = join(REPO_ROOT, "src", "i18n", "routeNamespaces.generated.json");
 const SECTIONS_ROOT = join(REPO_ROOT, "src", "app", "(dashboard)", "dashboard");
 const HOME_ROUTE_ROOT = join(REPO_ROOT, "src", "app", "(dashboard)", "home");

@@ -1,3 +1,5 @@
+import type { LogExportDestinationView } from "@/lib/logExport/presenter";
+
 export interface DestinationSubmitPayload {
   name: string;
   type: string;
@@ -30,27 +32,7 @@ export interface LogExportTypeDescriptor {
   fields: LogExportFieldDescriptor[];
 }
 
-export interface LogExportDestination {
-  id: string;
-  name: string;
-  type: string;
-  typeLabel: string;
-  typeAvailable: boolean;
-  enabled: boolean;
-  config: Record<string, unknown>;
-  batchSize: number;
-  includeBodies: boolean;
-  maxBodyBytes: number;
-  maxRowsPerRun: number;
-  cursorRowId: number;
-  exportedTotal: number;
-  pending: number;
-  lastRunAt: string | null;
-  lastStatus: "success" | "failure" | null;
-  lastError: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type LogExportDestination = LogExportDestinationView;
 
 export interface LogExportJobRun {
   id: number;

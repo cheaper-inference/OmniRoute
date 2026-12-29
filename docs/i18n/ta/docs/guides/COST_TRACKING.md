@@ -206,40 +206,41 @@
 
 ## CLI
 
-OmniRoute-இன் CLI, செலவு, பயன்பாடு மற்றும் விலை நிர்ணயக் கட்டளைகளை வழங்குகிறது (அவை
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)-இல் பதிவு செய்யப்பட்டுள்ளன).
+OmniRoute இன் CLI செலவு, பயன்பாடு மற்றும் விலைக் கட்டளைகளை வெளிப்படுத்துகிறது ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) இல் பதிவு செய்யப்பட்டுள்ளது).
 
 ### `omniroute cost`
 
-`/api/usage/analytics`-இலிருந்து ஒருங்கிணைக்கப்பட்ட செலவு அறிக்கை.
+`/api/usage/analytics` இலிருந்து திரட்டப்பட்ட செலவு அறிக்கை.
 
 ```bash
-omniroute cost                          # கடந்த 30 நாட்கள், வழங்குநரின் அடிப்படையில் தொகுக்கப்பட்டது
-omniroute cost --period 7d              # கடந்த 7 நாட்கள்
-omniroute cost --group-by model         # provider | model | combo | api-key | day அடிப்படையில் தொகுக்கவும்
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-நெடுவரிசைகள்: குழு, கோரிக்கைகள், உள்ளீடு/வெளியீட்டு டோக்கன்கள், செலவு (USD) மற்றும் மொத்தத்தின் %. இறுதியில் ஒட்டுமொத்த மொத்த வரி
-அச்சிடப்படும் (`--quiet` அல்லது `--output json` மூலம் அது தவிர்க்கப்படும்).
+நெடுவரிசைகள்: குழு, கோரிக்கைகள், டோக்கன்கள் in/out, செலவு (USD) மற்றும் மொத்தத்தில் %. ஒரு பெரிய மொத்த வரி இறுதியில் அச்சிடப்படுகிறது ( `--quiet` அல்லது `--output json` உடன் அடக்கப்பட்டது).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ஒவ்வொரு வழங்குநருக்குமான செலவுச் சுருக்கம்
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# வரவுசெலவுத் திட்டங்கள்
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+நீங்கள் Antigravity CLI இல் உள்நுழையும் கணினியில் `omniroute usage agy` இயக்கவும். இது `agy usage` இலிருந்து [சொந்த ஒதுக்கீடு அறிக்கையை](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) அனுப்புகிறது. `--json` மற்றும் `--output json` இரண்டும் சொந்த JSON பதிலை வழங்கும். அந்த உள்ளூர் CLI இல் உள்நுழைந்துள்ள கணக்கிற்கு அறிக்கை சொந்தமானது. வாங்கிய கடன் நிலுவைகளுக்கு, சொந்த [`/credits` பேனலைத்](https://antigravity.google/docs/cli/commands/credits/) திறக்கவும். கடன் பயன்பாடு விருப்பத்தேர்வாகும். உங்கள் திட்ட ஒதுக்கீடு முடிந்த பிறகு கிரெடிட்களைச் செலவழிக்க தகுதியான தனிப்பட்ட கணக்கிற்கு Antigravity CLI அமைப்புகளில் [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) இயக்கவும்.
 
 ### `omniroute pricing`
 
@@ -252,8 +253,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`, `GET /api/pricing/defaults`-ஐப் படிக்கிறது. அதற்குப் பதிலாக தனிப்பட்ட மாதிரி
-> விலைகளைத் திருத்த, **விலை நிர்ணயம்** டாஷ்போர்டு பக்கத்தை அல்லது `PATCH /api/pricing`-ஐப் பயன்படுத்தவும்.
+> `pricing defaults show` `GET /api/pricing/defaults` படிக்கிறது. தனிப்பட்ட மாடல் விலைகளைத் திருத்துவதற்கு, இதைப் பயன்படுத்தவும்** விலை நிர்ணயம்** டாஷ்போர்டு பக்கம் அல்லது `PATCH /api/pricing`.
 
 ---
 

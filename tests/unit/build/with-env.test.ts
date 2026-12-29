@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -84,7 +84,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
       skip: process.platform === "win32" ? "Requires POSIX signal delivery" : false,
       timeout: 10_000,
     },
-    async (t) => {
+    async (t: TestContext) => {
       const runner = spawn(
         process.execPath,
         [
@@ -102,7 +102,10 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
       });
       const closed = once(runner, "close");
       const ready = await Promise.race([
-        once(runner.stdout, "data").then(([data]) => String(data).trim()),
+        once(runner.stdout, "data").then(([data]: unknown[]) => {
+          assert.ok(Buffer.isBuffer(data));
+          return data.toString("utf8").trim();
+        }),
         closed.then(() => ""),
       ]);
       assert.equal(ready, "ready");
@@ -110,6 +113,10 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
       assert.deepEqual(await closed, [42, null]);
     }
   );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 test("no repository package manifest calls or declares cross-env", () => {
@@ -131,8 +138,11 @@ test("no repository package manifest calls or declares cross-env", () => {
   assert.ok(paths.includes("package.json"));
   const violations: string[] = [];
   for (const path of paths) {
-    const manifest = JSON.parse(readFileSync(join(ROOT, path), "utf8"));
-    for (const [name, command] of Object.entries(manifest.scripts ?? {})) {
+    const manifest: unknown = JSON.parse(readFileSync(join(ROOT, path), "utf8"));
+    assert.ok(isRecord(manifest), path);
+    const scripts = manifest.scripts ?? {};
+    assert.ok(isRecord(scripts), path);
+    for (const [name, command] of Object.entries(scripts)) {
       if (typeof command === "string" && /(?<![\w-])cross-env(?:-shell)?(?![\w-])/i.test(command)) {
         violations.push(`${path} scripts.${name}`);
       }
@@ -143,7 +153,9 @@ test("no repository package manifest calls or declares cross-env", () => {
       "optionalDependencies",
       "peerDependencies",
     ]) {
-      if (Object.hasOwn(manifest[field] ?? {}, "cross-env")) {
+      const dependencies: unknown = manifest[field] ?? {};
+      assert.ok(isRecord(dependencies), `${path} ${field}`);
+      if (Object.hasOwn(dependencies, "cross-env")) {
         violations.push(`${path} ${field}.cross-env`);
       }
     }

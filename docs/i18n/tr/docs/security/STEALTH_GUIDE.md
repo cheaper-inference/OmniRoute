@@ -129,9 +129,9 @@ Uygulandığı yerler: `system` blokları, tüm `messages[].content` ve `tools[]
 
 Yalnızca "gerçek Claude Kodu" trafiğini kabul eden üçüncü taraf Anthropic geçişleri için:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - varsayılan olarak `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Bağlantı başına "Redaksiyon düşünme beta'yı etkinleştir" düğmesi, CC Uyumlu bir yukarı akış özellikle düzeltilmiş düşünme akışları gerektirdiğinde `redact-thinking-2026-02-12` ekler
 - Bağlantı başına "Özetlenmiş düşünme ekranını etkinleştir" geçişi `providerSpecificData.requestDefaults.summarizeThinking` depolar ve CC `display: "summarized"` ekler Halihazırda bir görüntüleme modu ayarlamamış uyumlu düşünme istekleri
@@ -163,7 +163,7 @@ Yukarı yöndeki yaptırım açık**Google tarafı** OmniRoute önleyebileceği 
 **Bu neden kötüye kullanım tespitini yalnızca ücretsiz kullanıma göre daha agresif bir şekilde ortaya koyuyor:**
 
 - Tek bir Google hesabındaki sürekli otomatik harcama, ücretsiz seviye kota ve durdurmalardan farklı şekilde işaretlenir.
-- Kredi aşımlarının oran tavanı yoktur, dolayısıyla yanlış yapılandırılmış bir istemci birkaç yüz USD dakikalar içinde tüketebilir ve API anahtarı yeniden satışı veya bot trafiği gibi görünebilir.
+- Kredi aşımlarının herhangi bir oran tavanı yoktur, bu nedenle yanlış yapılandırılmış bir istemci birkaç yüz USD dakikalar içinde tüketebilir ve API anahtarı yeniden satışı veya bot trafiği gibi görünebilir.
 - Birden fazla OmniRoute kullanıcısının aynı harici IP paralel olarak fazla kredi alması sinyali güçlendirir.
 
 **Önerilen duruş:**
@@ -194,7 +194,7 @@ Her iki sağlayıcı da Antigravity ürünü OAuth oturumuyla kimlik doğrulamas
 | `gemini`          | Gemini (Google AI Studio) | Google AI Studio'dan Gemini API anahtarı (ücretsiz katman mevcuttur)                 |
 | `vertex`          | Tepe noktası AI           | Hizmet Hesabı JSON, OAuth erişim belirteci veya Vertex Express API anahtarı (Gemini) |
 
-Bu sağlayıcılar, Antigravity ürün oturumunun aksine, API erişimi için Google kimlik bilgilerini kullanır. Her kullanımı uyumlu hale getirmezler veya yaptırım riskini ortadan kaldırmazlar: her biri kendi şartlarına tabidir ve operatörün bunların dağıtımını kontrol etmesi gerekir. Örneğin, [Gemini API Ek Hizmet Şartları,](https://ai.google.dev/gemini-api/terms) yalnızca API istemcilerinin Avrupa Ekonomik Alanı, İsviçre veya Birleşik Krallık'taki kullanıcılara sunulması durumunda Ücretli Hizmetlere izin verir ve Ücretsiz Hizmetlere gönderilen içerik, Google ürünlerini geliştirmek için kullanılabilir. Vertex AI bunun yerine Google Cloud koşullarının ( [Hizmete Özel Koşullar](https://cloud.google.com/terms/service-terms) ) kapsamına girer. Fiyatlandırma ve kotalar, Antigravity aboneliği yerine bu API şartlarını takip eder.
+Bu sağlayıcılar, Antigravity ürün oturumunun aksine, API erişimi için Google kimlik bilgilerini kullanır. Her kullanımı uyumlu hale getirmezler veya yaptırım riskini ortadan kaldırmazlar: her biri kendi şartlarına tabidir ve operatörün bunların dağıtımını kontrol etmesi gerekir. Örneğin, [Gemini API Ek Hizmet Şartları,](https://ai.google.dev/gemini-api/terms) yalnızca API istemcilerinin Avrupa Ekonomik Alanı, İsviçre veya Birleşik Krallık'taki kullanıcılara sunulması durumunda Ücretli Hizmetlere izin verir ve Ücretsiz Hizmetlere gönderilen içerik, Google ürünlerini geliştirmek için kullanılabilir. Vertex AI bunun yerine Google Cloud koşullarının ( [Hizmete Özel Koşullar](https://cloud.google.com/terms/service-terms) ) kapsamına girer. Fiyatlandırma ve kotalar, Antigravity aboneliği yerine bu API koşullarına göre yapılır.
 
 Yukarıda açıklanan Antigravity askıya alma durumlarından kaçınmak isteyen operatörler, kullanımlarının sağlayıcının şartlarına uygun olup olmadığını kontrol ettikten sonra Gemini trafiğini `antigravity` / `agy` yerine bu sağlayıcılardan birine yönlendirmelidir.
 
@@ -203,6 +203,30 @@ Temas noktaları:
 - `open-sse/executors/antigravity.ts` — reads `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — kimlik bilgileri sıhhi tesisat
 - Orijinal olay raporu: Tartışma [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` profili için isteğe bağlı Go TLS sepeti
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` özellik bayrağı (varsayılan `false`), `antigravity` ve `agy` sağlayıcılarının `cli` istemci profilinin giden HTTP isteklerini küçük bir Go yardımcısı aracılığıyla gönderir; böylece TLS anlaşması ve HTTP/1.1 çerçeveleme, Antigravity CLI kendisi için olduğu gibi Go'nun standart kitaplığından gelir. Diğer müşteri profilleri ve diğer sağlayıcılar bunu asla kullanmaz. İsteğe bağlı bir aktarım olarak #21477 olarak gönderilir (destek incelemesi: #22565) ve yukarıdaki hesap riski notlarını değiştirmez.
+
+**Desteklenen ortamlar**
+
+- Yardımcı, x64 veya arm64'te Linux, macOS veya Windows olduğunda derleme ana bilgisayarının platformu için Go 1.22 veya daha yeni bir sürümle `open-sse/native/antigravity-go-tls/` oluşturulmuş ayrı bir ikili dosyadır. `npm run build` `go` PATH olduğunda bunu oluşturur ve onu bağımsız pakete kopyalar; Go olmadan derleme `Antigravity Go TLS sidecar skipped` kaydeder ve devam eder. Kaynak kontrolünde `npm run build:native:antigravity-go-tls` onu yerinde oluşturur.
+- Başlangıçta OmniRoute, uygulama kökü altında `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows üzerinde `antigravity-go-tls.exe` ) arar: `next.config.mjs` proje kökü kümesi veya bağımsız yapıdaki `server.js` dizini.
+- `Dockerfile` deposundan oluşturulan görseller yardımcıyı içermez çünkü oluşturma aşamasında Go araç zinciri yoktur. Orada bayrağın hiçbir etkisi yok.
+
+**Bilinen sınırlamalar**
+
+- Yardımcı yalnızca sunucu önyüklendiğinde başlar, bu nedenle bayrağın açılmasının yeniden başlatılması gerekir.
+- İkili dosya eksikse, 5 saniye içinde hazır raporu vermezse veya daha sonra çıkarsa istekler standart `fetch` yolunu kullanır. OmniRoute sunucu yeniden başlatılana kadar yardımcıyı yeniden başlatmaz.
+- Bir istek aynı zamanda bir aktarma proxy'sinden veya şeması `http`, `https`, `socks5` veya `socks5h` olmayan bir proxy'den geçtiğinde, gövdesi bir akış veya `FormData` olduğunda veya özel bir dağıtıcıya veya DNS sabitlemeye ihtiyaç duyduğunda standart `fetch` yolunu kullanır.
+- Bir istek, yardımcıya hiç ulaşmadığında veya yardımcı, yukarı yönde hiçbir şeyin gönderilmediğini gösteren bir hata bildirdiğinde standart `fetch` yoluna geri döner: bağlantı reddedildi, ana bilgisayar bulunamadı, reddedilen bir TLS sertifikası, kullanılamaz bir proxy ayarı veya okuyamadığı istek meta verileri. Arayanın iptal ettiği bir istek, giden koruma tarafından engellenen bir hedef ve isteğin yeniden yönlendirilmesi bunun yerine başarısızlığa izin vermez. Zaman aşımları da dahil olmak üzere diğer hatalardan sonra yalnızca `GET`, `HEAD` ve `OPTIONS` istekleri yeniden denenir; chat `POST` gibi diğer istekler iki kez gönderilmek yerine başarısız olur.
+- Yardımcı yalnızca OS atadığı bir bağlantı noktasındaki `127.0.0.1` dinler ve yalnızca başlangıçta OmniRoute geçişlerini kendisine taşıyan istekleri kabul eder.
+
+Temas noktaları:
+
+- Yardımcıyı kullanmayı talep eden `open-sse/utils/antigravityGoFetch.ts` — ve geri dönüş kuralları
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ikili arama ve başlatma
+- `scripts/build/build-antigravity-go-tls.mjs` — isteğe bağlı yapı
 
 ---
 
@@ -275,14 +299,16 @@ Tüm MITM uç noktaları yönetim kimlik doğrulaması (`requireCliToolsAuth`) g
 
 | Değişken            | Varsayılan                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ayarlanmadı; aşağıdaki nota bakın)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Dinamik arama aracılığıyla `open-sse/executors/base.ts::buildHeaders()` tarafından tüketilir.** Sağlayıcılar yeni CLI sürümlerini yayınladığında bunları artırın** — eski UA dizeleri, eski istemciler olarak reddedilmeye başlar.
+Dinamik arama yoluyla `open-sse/executors/base.ts::buildHeaders()` tarafından tüketilir.** Sağlayıcılar yeni CLI sürümlerini yayınladığında bunları artırın** — eski UA dizeleri, eski istemciler olarak reddedilmeye başlar.
+
+Kiro kimliğini `open-sse/shared/kiroIdentity.ts` oluşturur (`KiroIDE-<version>-<machineId>`, hesap tanımlayıcının machineId karma değeri) ve `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` yalnızca pinden daha yeni bir Kiro IDE sürümünü adlandırdığında uygular. Kiro versiyonundaki zemin tümseğini takip etmek için bunun yerine `KIRO_IDE_VERSION` ayarlayın.
 
 ## CLI Uyumluluk Modu Anahtarları (`.env.example` bölüm 13)
 

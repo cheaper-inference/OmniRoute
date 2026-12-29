@@ -22,12 +22,12 @@ async function confirm(q) {
 }
 
 const syncTokenSchema = [
-  { key: "id", header: "Token ID", width: 16 },
+  { key: "id", header: "Token ID" },
   { key: "name", header: "Name", width: 24 },
-  { key: "scope", header: "Scope", width: 22 },
   { key: "createdAt", header: "Created", formatter: fmtTs },
   { key: "expiresAt", header: "Expires", formatter: fmtTs },
-  { key: "lastUsed", header: "Last Used", formatter: fmtTs },
+  { key: "lastUsedAt", header: "Last Used", formatter: fmtTs },
+  { key: "revokedAt", header: "Revoked", formatter: fmtTs },
 ];
 
 const EXPORT_ALL_PATH = "/api/db-backups/exportAll";
@@ -339,7 +339,8 @@ export function registerSync(program) {
       process.stderr.write(`Error: ${res.status}\n`);
       process.exit(1);
     }
-    emit(await res.json(), cmd.optsWithGlobals(), syncTokenSchema);
+    const data = await res.json();
+    emit(data, cmd.optsWithGlobals(), syncTokenSchema, data.tokens);
   });
 
   tokens

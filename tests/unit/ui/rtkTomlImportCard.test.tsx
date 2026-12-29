@@ -58,7 +58,7 @@ afterEach(() => {
 
 describe("RtkTomlImportCard", () => {
   it("validates TOML without requesting installation", async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn<typeof fetch>(async () =>
       Response.json({
         sha256: "abc",
         passed: true,
@@ -93,7 +93,7 @@ describe("RtkTomlImportCard", () => {
 
   it("installs with explicit overwrite and refreshes the filter catalog", async () => {
     const onInstalled = vi.fn(async () => {});
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn<typeof fetch>(async () =>
       Response.json({
         sha256: "abc",
         passed: true,
@@ -116,6 +116,23 @@ describe("RtkTomlImportCard", () => {
     expect(onInstalled).toHaveBeenCalledOnce();
     expect(container.querySelector("[data-testid='rtk-toml-result']")?.textContent).toContain(
       "tomlBackupCreated"
+    );
+  });
+
+  it.each([
+    ["a non-Error rejection", () => Promise.reject("offline")],
+    ["a null response body", async () => Response.json(null, { status: 400 })],
+    [
+      "a non-string message",
+      async () => Response.json({ error: { message: 42 } }, { status: 400 }),
+    ],
+  ] as const)("shows the fallback for %s", async (_, request) => {
+    vi.stubGlobal("fetch", request);
+    const container = mount(<RtkTomlImportCard />);
+    await setTextarea(container, "schema_version = 1");
+    await click(container.querySelector("[data-testid='rtk-toml-validate']"));
+    expect(container.querySelector("[data-testid='rtk-toml-error']")?.textContent).toBe(
+      "tomlImportError"
     );
   });
 

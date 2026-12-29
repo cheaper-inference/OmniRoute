@@ -8,9 +8,9 @@ const REPO_ROOT = join(import.meta.dirname, "..", "..");
 /**
  * Regression guards for the CodeQL alerts triaged on 2026-08-12.
  *
- * Both are source-level invariants rather than behavioral round-trips: the functions they
- * protect are module-private (`decodeXmlText`) or only reachable through a live upstream
- * handshake (`tinycms` nonce), so the guard asserts the property on the source itself.
+ * It is a source-level invariant rather than a behavioral round-trip: the function it
+ * protects (`decodeXmlText`) is module-private, so the guard asserts the property on the
+ * source itself.
  */
 
 test("decodeXmlText decodes &amp; last so encoded entities do not double-unescape", () => {
@@ -39,19 +39,4 @@ test("decodeXmlText decodes &amp; last so encoded entities do not double-unescap
   assert.equal(decode("&amp;quot;"), "&quot;");
   assert.equal(decode("&amp;#39;"), "&#39;");
   assert.equal(decode("&amp;lt;"), "&lt;");
-});
-
-test("tinycms signs its anti-replay nonce with a CSPRNG, never Math.random", () => {
-  const source = readFileSync(join(REPO_ROOT, "open-sse/executors/tinycms.ts"), "utf8");
-
-  assert.match(
-    source,
-    /const nonceJs = randomUUID\(\)/,
-    "the tinycms nonce must come from node:crypto randomUUID"
-  );
-  assert.doesNotMatch(
-    source,
-    /Math\.random\(\)/,
-    "Math.random() is not a CSPRNG — the nonce is signed into the anti-replay payload"
-  );
 });

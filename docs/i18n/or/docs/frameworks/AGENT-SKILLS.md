@@ -143,66 +143,66 @@ A2A କୌଶଳ `list-capabilities`, ସମ୍ପୂର୍ଣ୍ଣ 45ଟି �
 
 ---
 
-## କ୍ୟାଟାଲଗ୍ — 45ଟି କୌଶଳ ID
+## କାଟାଲଗ୍ — 45 ସ୍କିଲ୍ IDs
 
-### API କୌଶଳ (23)
+### API ଦକ୍ଷତା (23)
 
-| ID                     | କ୍ଷେତ୍ର         | ପ୍ରବେଶ ବିନ୍ଦୁ                             |
-| :--------------------- | :-------------- | :---------------------------------------- |
-| `omni-auth`            | auth            | ପ୍ରାମାଣିକରଣ + ସେସନ୍ ପରିଚାଳନା              |
-| `omni-providers`       | providers       | ପ୍ରଦାତା ସଂଯୋଗ ପରିଚାଳନା                    |
-| `omni-models`          | models          | ମଡେଲ୍ କ୍ୟାଟାଲଗ୍ ଏବଂ କ୍ଷମତାଗୁଡ଼ିକ          |
-| `omni-combos-routing`  | combos-routing  | କମ୍ବୋ ରାଉଟିଂ ରଣନୀତିଗୁଡ଼ିକ                 |
-| `omni-api-keys`        | api-keys        | API କୀ ପରିଚାଳନା                           |
-| `omni-usage-logs`      | usage-logs      | ବ୍ୟବହାର ଏବଂ ଖର୍ଚ୍ଚ ଲଗ୍ଗୁଡ଼ିକ              |
-| `omni-budget`          | budget          | ବଜେଟ୍ ସୁରକ୍ଷା ବ୍ୟବସ୍ଥା                    |
-| `omni-settings`        | settings        | ବୈଶ୍ୱିକ ସେଟିଂସ୍                           |
-| `omni-proxies`         | proxies         | ପ୍ରକ୍ସି ପୁଲ୍ ପରିଚାଳନା                     |
-| `omni-cache`           | cache           | ସେମାଣ୍ଟିକ୍ + ପ୍ରମ୍ପ୍ଟ କ୍ୟାଶ୍              |
-| `omni-compression`     | compression     | କଣ୍ଟେକ୍ସ୍ଟ ସଂକୋଚନ ଇଞ୍ଜିନ୍ଗୁଡ଼ିକ           |
-| `omni-context-rtk`     | context-rtk     | RTK ସଂକୋଚନ                                |
-| `omni-resilience`      | resilience      | ସର୍କିଟ୍ ବ୍ରେକର୍ + କୁଲ୍ଡାଉନ୍ଗୁଡ଼ିକ         |
-| `omni-cli-tools`       | cli-tools       | CLI ଟୁଲ୍ଗୁଡ଼ିକର REST ପ୍ରକ୍ସି              |
-| `omni-tunnels`         | tunnels         | ଟନେଲ୍ ପରିଚାଳନା                            |
-| `omni-sync-cloud`      | sync-cloud      | କ୍ଲାଉଡ୍ ସିଙ୍କ୍                            |
-| `omni-db-backups`      | db-backups      | ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍ଗୁଡ଼ିକ                   |
-| `omni-webhooks`        | webhooks        | ୱେବ୍ହୁକ୍ ଇଭେଣ୍ଟ ଡିସ୍ପାଚର୍                 |
-| `omni-mcp`             | mcp             | MCP ସର୍ଭର୍ (110ଟି ଟୁଲ୍, 3ଟି ଟ୍ରାନ୍ସପୋର୍ଟ) |
-| `omni-agents-a2a`      | agents-a2a      | A2A ଏଜେଣ୍ଟ ପ୍ରୋଟୋକଲ୍                      |
-| `omni-version-manager` | version-manager | ସଂସ୍କରଣ ଏବଂ ଅଦ୍ୟତନ ପରିଚାଳନା               |
-| `omni-inference`       | inference       | ପ୍ରତ୍ୟକ୍ଷ ଇନ୍ଫରେନ୍ସ / କମ୍ପ୍ଲିସନ୍ଗୁଡ଼ିକ    |
+| ID                     | କ୍ଷେତ୍ର             | ପ୍ରବେଶ ପଏଣ୍ଟ।                   |
+| :--------------------- | :------------------ | :------------------------------ |
+| `omni-auth`            | auth                | Auth + ଅଧିବେଶନ ପରିଚାଳନା।        |
+| `omni-providers`       | ପ୍ରଦାନକାରୀ।         | ପ୍ରଦାନକାରୀ ସଂଯୋଗ ପରିଚାଳନା।      |
+| `omni-models`          | ମଡେଲଗୁଡିକ           | ମଡେଲ୍ କାଟାଲଗ୍ ଏବଂ ସାମର୍ଥ୍ୟ।     |
+| `omni-combos-routing`  | କମ୍ବୋ-ରାଉଟିଙ୍ଗ୍।    | କମ୍ବୋ ରାଉଟିଙ୍ଗ୍ ରଣନୀତି।         |
+| `omni-api-keys`        | api-keys            | API କି ପରିଚାଳନା                 |
+| `omni-usage-logs`      | ବ୍ୟବହାର-ଲଗଗୁଡ଼ିକ।   | ବ୍ୟବହାର ଏବଂ ମୂଲ୍ୟ ଲଗ୍।          |
+| `omni-budget`          | ବଜେଟ୍               | ବଜେଟ୍ ରାକ୍ଷୀ                    |
+| `omni-settings`        | ସେଟିଂସମୂହ           | ଗ୍ଲୋବାଲ୍ ସେଟିଙ୍ଗ୍।              |
+| `omni-proxies`         | ପ୍ରକ୍ସି             | ପ୍ରକ୍ସି ପୁଲ୍ ପରିଚାଳନା           |
+| `omni-cache`           | କ୍ୟାଚ୍              | ଅର୍ଥଗତ + ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍।       |
+| `omni-compression`     | ସଙ୍କୋଚନ             | ପ୍ରସଙ୍ଗ ସଙ୍କୋଚନ ଇଞ୍ଜିନ୍।        |
+| `omni-context-rtk`     | ପ୍ରସଙ୍ଗ- rtk        | RTK ସଙ୍କୋଚନ।                    |
+| `omni-resilience`      | ସ୍ଥିରତା             | ସର୍କିଟ ବ୍ରେକର୍ସ + କୁଲଡାଉନ୍।     |
+| `omni-cli-tools`       | ଗ୍ରାହକ-ଉପକରଣଗୁଡ଼ିକ। | CLI ସାଧନଗୁଡ଼ିକ REST ପ୍ରକ୍ସି।    |
+| `omni-tunnels`         | ଟନେଲଗୁଡିକ           | ଟନେଲ୍ ପରିଚାଳନା                  |
+| `omni-sync-cloud`      | ସିଙ୍କ-କ୍ଲାଉଡ୍।      | କ୍ଲାଉଡ୍ ସିଙ୍କ୍।                 |
+| `omni-db-backups`      | db- ବ୍ୟାକଅପ୍।       | ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍।              |
+| `omni-webhooks`        | ୱେବହକ୍ସ।            | ୱେବ୍ ହକ୍ ଇଭେଣ୍ଟ ପ୍ରେରଣକାରୀ।     |
+| `omni-mcp`             | mcp                 | MCP ସର୍ଭର (110 ଉପକରଣ, 3 ପରିବହନ) |
+| `omni-agents-a2a`      | agents-a2a          | A2A ଏଜେଣ୍ଟ ପ୍ରୋଟୋକଲ୍।           |
+| `omni-version-manager` | ସଂସ୍କରଣ-ପରିଚାଳକ     | ସଂସ୍କରଣ ଏବଂ ଅଦ୍ୟତନ ପରିଚାଳନା     |
+| `omni-inference`       | ଅନୁମାନ              | ସିଧାସଳଖ ସୂଚନା / ସମାପ୍ତି।        |
 
-### CLI କୌଶଳ (21)
+### CLI ଦକ୍ଷତା (21)
 
-| ID                    | କ୍ଷେତ୍ର            | CLI କମାଣ୍ଡ ରୁଟ୍         |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | କ୍ଷେତ୍ର                    | CLI କମାଣ୍ଡ୍ ରୁଟ୍।       |
+| :-------------------- | :------------------------- | :---------------------- |
+| `cli-serve`           | ଗ୍ରାହକ-ସେବା                | `omniroute serve`       |
+| `cli-health`          | ଗ୍ରାହକ-ସ୍ୱାସ୍ଥ୍ୟ           | `omniroute health`      |
+| `cli-providers`       | ଗ୍ରାହକ-ପ୍ରଦାନକାରୀ।         | `omniroute providers`   |
+| `cli-keys`            | କ୍ଲାଏ-କିଗୁଡ଼ିକ।            | `omniroute keys`        |
+| `cli-models`          | ଗ୍ରାହକ-ମଡେଲଗୁଡିକ।          | `omniroute models`      |
+| `cli-chat`            | କ୍ଲାଏ-ଚାଟ୍।                | `omniroute chat`        |
+| `cli-routing`         | କ୍ଲାଏ-ରାଉଟିଙ୍ଗ୍।           | `omniroute combo`       |
+| `cli-resilience`      | ଗ୍ରାହକ-ସ୍ଥିରତା।            | `omniroute resilience`  |
+| `cli-compression`     | କ୍ଲାଏ-ସଙ୍କୋଚନ।             | `omniroute compression` |
+| `cli-contexts`        | କ୍ଲାଏ-ପ୍ରସଙ୍ଗ              | `omniroute contexts`    |
+| `cli-cost-usage`      | ଗ୍ରାହକ-ମୂଲ୍ୟ-ବ୍ୟବହାର       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                    | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                    | `omniroute a2a`         |
+| `cli-tunnel`          | କ୍ଲାଏ-ଟନେଲ୍।               | `omniroute tunnel`      |
+| `cli-backup-sync`     | କ୍ଲାଏ-ବ୍ୟାକଅପ୍-ସିଙ୍କ୍।     | `omniroute backup`      |
+| `cli-policy-audit`    | ଗ୍ରାହକ-ନୀତି-ଅଡିଟ୍।         | `omniroute policy`      |
+| `cli-batches`         | ଗ୍ରାହକ-ବ୍ୟାଚ୍।             | `omniroute batches`     |
+| `cli-eval`            | ଗ୍ରାହକ-ମୂଲ୍ୟାଙ୍କନ।         | `omniroute eval`        |
+| `cli-plugins-skills`  | କ୍ଲାଏ-ପ୍ଲଗଇନ୍-କ skills ଶଳ। | `omniroute plugin`      |
+| `cli-setup`           | ଗ୍ରାହକ-ସେଟଅପ୍।             | `omniroute setup`       |
+| `cli-skill-collector` | ଗ୍ରାହକ-ସେଟଅପ୍।             | `omniroute skills`      |
 
-### ବିନ୍ୟାସ କାର୍ଯ୍ୟପ୍ରବାହ (1)
+### ବିନ୍ୟାସ କାର୍ଯ୍ୟ ପ୍ରବାହ (1)
 
-| ID                 | କ୍ଷେତ୍ର          | ପ୍ରବେଶ ବିନ୍ଦୁ                   |
-| :----------------- | :--------------- | :------------------------------ |
-| `config-codex-cli` | config-codex-cli | Codex CLI ବିନ୍ୟାସ କାର୍ଯ୍ୟପ୍ରବାହ |
+| ID                 | କ୍ଷେତ୍ର                | ପ୍ରବେଶ ପଏଣ୍ଟ।                     |
+| :----------------- | :--------------------- | :-------------------------------- |
+| `config-codex-cli` | ବିନ୍ୟାସ-କୋଡେକ୍ସ-କ୍ଲାଏ। | Codex CLI ବିନ୍ୟାସ କାର୍ଯ୍ୟ ପ୍ରବାହ। |
 
 ---
 

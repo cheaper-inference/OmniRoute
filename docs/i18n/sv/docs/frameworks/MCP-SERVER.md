@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol-server med 110 verktyg för routning, cache, komprimering, minne, färdigheter, proxy, pool, Radar och kontextkällåtgärder.
+> Model Context Protocol-server med 129 verktyg för routning, cache, komprimering, minne, färdigheter, proxy, pool, Radar och kontextkällåtgärder.
 >
-> Sanningskälla: `open-sse/mcp-server/server.ts` beräknar **110 unika verktyg** med `countUniqueMcpTools()`: 45 kanoniska definitioner (inklusive de sex CCR-livscykelverktygen, trion med agentfärdigheter, `omniroute_radar_catalog` och `omniroute_x_search`), plus minne (3), färdigheter (4), GitHub-färdigheter (3), pool (6), spelifiering (8), insticksprogram (8), Notion (6), Obsidian (22), lokal korpus (3) och två komprimeringsverktyg enbart för RTK.
+> Sanningens källa: `open-sse/mcp-server/server.ts` räknar distinkta verktygsnamn med `countUniqueMcpTools()`. Den förenar de kanoniska definitionerna i `schemas/tools.ts` med modulerna minne, färdigheter, agentfärdigheter, GitHub färdigheter, pool, gamification, plugin, Notion, Obsidian, lokal korpus, komprimering och Rosebud. Ett verktyg definierat i mer än en modul räknas en gång. För det aktuella numret, kör `npm run facts -- --key=code.mcpTools` från en källutcheckning.
 
 ## Installation
 
@@ -50,6 +50,8 @@ MCP servern exponerar tre transporter, alla med stöd av samma `createMcpServer(
 Den aktiva HTTP transporten (`sse` eller `streamable-http`) väljs av `mcpTransport` inställningen. Byte av transporter stänger befintliga sessioner på den andra transporten.
 
 ### Fjärråtkomst (manage-scope bypass)
+
+[Rosebud-tillgången och spelverktygen](../providers/ROSEBUD.md) kräver hanteringsuppgifter och en lokal eller LAN -anropare. Anslutningsbegränsningar för API nyckeln gäller också.
 
 `/api/mcp/*` är i LOCAL_ONLY nivån (`src/server/authz/routeGuard.ts`). Rutvakten känner igen loopback och betrodda privata LAN-kamrater. Andra klienter kan nå transporterna när den konfigurerade `/api/mcp/` bypassen är aktiverad och de presenterar en `Authorization: Bearer <api-key>` med `mcp:connect`, `manage` eller `admin`. En autentiserad instrumentpanelsession kan också uppfylla denna förbikoppling.
 
@@ -238,9 +240,7 @@ Se [AGENT-SKILLS.md](./AGENT-SKILLS.md) för hela katalogen och hur externa agen
 
 ## Relaterade ramverk (v3.8.0)
 
-Inventeringen av MCP-verktyg ovan (110 unika verktyg, beräknat av `countUniqueMcpTools()`) är avsiktligt
-avgränsad till åtgärder för routning, cachelagring, komprimering, minne, färdigheter, proxy och kontextkällor under körning. Två närliggande
-ramverk levereras tillsammans med MCP-servern i v3.8.0 och dokumenteras separat:
+MCP -verktygets inventering ovan (räknat av `countUniqueMcpTools()`) är avsiktligt omfånget till runtime routing/cache/compression/memory/skills/proxy/context-source operationer. Två intilliggande ramverk levereras tillsammans med MCP servern i v3.8.0 och dokumenteras separat:
 
 ### Molnagenter
 
@@ -434,7 +434,7 @@ MCP-register för verktyg, prompter och resurser kan komprimera beskrivningar vi
 
 Beskrivningskomprimering minskar metadata för varje verktyg; **minskning av verktygskardinalitet** går ett steg längre genom att minska _hur många_ verktyg som över huvud taget annonseras. Genom att annonsera färre verktyg i manifestet `tools/list` minskar tokenkostnaden per begäran som klientens modell betalar för verktygskatalogen (komprimering på ”lager 5”). Implementationen är ett rent, tillståndslöst filter i `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrerat i registreringsloopen i `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Aktiveras uttryckligen och är inaktiverat som standard.** Filtret körs endast när minst en av två miljövariabler har angetts. Om ingen av dem har angetts annonseras alla 110 verktyg oförändrade.
+**Aktiveras uttryckligen och är inaktiverat som standard.** Filtret körs endast när minst en av två miljövariabler har angetts. Om ingen av dem har angetts annonseras alla 129 verktyg oförändrade.
 
 | Variabel         | Läge                                                                                      |
 | :--------------- | :---------------------------------------------------------------------------------------- |

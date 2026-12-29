@@ -6,7 +6,10 @@ import {
   CHATGPT_WEB_CODEX_RUNTIME_HEADED,
 } from "@/shared/constants/chatgptWebCodex";
 
-import { isVerifiedNativeCodexRequest } from "../config/codexIdentity.ts";
+import {
+  isVerifiedNativeCodexRequest,
+  projectCodexRequestTraceMetadata,
+} from "../config/codexIdentity.ts";
 import { FORMATS } from "../translator/formats.ts";
 import {
   buildErrorBody,
@@ -34,6 +37,7 @@ import type {
   CodexProviderConfig,
 } from "../vendor/codex-chatgpt-web/types.ts";
 import { BaseExecutor, type ExecuteInput, type ExecutorExecuteResult } from "./base.ts";
+import type { ChatProbeIsolatingExecutor } from "./chatProbeIsolation.ts";
 import { reasoningEffortOf, requireChatGptWebCodexRoute } from "./chatgpt-web-codex/models.ts";
 import {
   connectionRuntimePaths,
@@ -115,12 +119,12 @@ function configuredString(data: Record<string, unknown>, ...keys: string[]): str
 // browser (a headless shell lacks the features it drives), so a shell-only install reads as
 // "no browser" exactly as before.
 //
-// Paths follow playwright-core 1.62's EXECUTABLE_PATHS: Linux x64 and Windows use the
-// Chrome-for-Testing layouts, Linux arm64 the non-CfT build, and macOS the CfT
-// `chrome-mac-{arm64,x64}` app. The legacy `chrome-mac/Chromium.app` and `chrome-win`
-// layouts stay for caches installed by older Playwright releases.
+// Paths follow playwright-core 1.65's EXECUTABLE_PATHS. The legacy `chrome-linux`,
+// `chrome-mac/Chromium.app` and `chrome-win` layouts stay for caches installed by older
+// Playwright releases.
 const PLAYWRIGHT_CHROMIUM_LAYOUTS: readonly (readonly string[])[] = [
   ["chrome-linux64", "chrome"],
+  ["chrome-linux-arm64", "chrome"],
   ["chrome-linux", "chrome"],
   [
     "chrome-mac-arm64",
@@ -259,7 +263,7 @@ export function resolveChatGptWebCodexPreviousResponse(
   return { body: next, ok: true };
 }
 
-function toolModeRequired(parsed: CodexParsedRequest): boolean {
+export function toolModeRequired(parsed: CodexParsedRequest): boolean {
   if (parsed.options.toolChoice === "none") return false;
   return (parsed.context.tools?.length ?? 0) > 0;
 }
@@ -339,7 +343,10 @@ function toolMaps(parsed: CodexParsedRequest) {
   return { namespace, freeform, toolSearch };
 }
 
-export class ChatGptWebCodexExecutor extends BaseExecutor {
+export class ChatGptWebCodexExecutor extends BaseExecutor implements ChatProbeIsolatingExecutor {
+  // Every turn runs on CHATGPT_TEMPORARY_CHAT_URL and assertTemporaryChatPage checks it.
+  readonly chatProbeIsolation = "temporary-chat" as const;
+
   constructor() {
     super("chatgpt-web-codex", {
       id: "chatgpt-web-codex",
@@ -349,7 +356,12 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
   }
 
   override async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
+    const requestTrace = projectCodexRequestTraceMetadata(input.body, input.clientHeaders);
+    const traceFields = requestTrace
+      ? `request=${input.correlationId ?? "none"} kind=${requestTrace.requestKind} thread=${requestTrace.threadTag} turn=${requestTrace.turnTag} session=${requestTrace.sessionTag ?? "none"} tools=${requestTrace.toolCount}`
+      : `request=${input.correlationId ?? "none"}`;
     try {
+      input.log?.info?.("CODEX_REQUEST_TRACE", `phase=executor_entered ${traceFields}`);
       const body = record(input.body);
       if (
         input.clientResponseFormat !== FORMATS.OPENAI_RESPONSES ||
@@ -404,6 +416,10 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
       responseStateNamespace(connectionId, parsed);
 
       const route = requireChatGptWebCodexRoute(input.model);
+      input.log?.info?.(
+        "CODEX_REQUEST_TRACE",
+        `phase=route_validated ${traceFields} model=${route.id}`
+      );
       const explicitEffort = reasoningEffortOf(initialBody);
       const normalizedEffort = explicitEffort === "ultra" ? "max" : explicitEffort;
       if (normalizedEffort && normalizedEffort !== route.effort) {
@@ -417,8 +433,25 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         );
       }
 
-      const storageStatePath = ensureConnectionStorageStateFromCredential(connectionId, secrets);
+      // Tool-enabled Codex turns need the tunnel credentials before we touch the
+      // browser. Auxiliary title requests have no tools and remain browser-only.
+      const routeUsesTools = toolModeRequired(parsed);
       const providerData = record(input.credentials.providerSpecificData);
+      const tunnelId =
+        configuredString(providerData, "tunnelId") ??
+        process.env.CHATGPT_WEB_CODEX_TUNNEL_ID?.trim();
+      const runtimeKey = secrets.runtimeKey ?? process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY?.trim();
+      if (routeUsesTools && (!tunnelId || !runtimeKey?.trim())) {
+        input.log?.warn?.(
+          "CODEX_REQUEST_TRACE",
+          `phase=tunnel_configuration_missing ${traceFields} tunnel_id_present=${Boolean(tunnelId)} runtime_key_present=${Boolean(runtimeKey?.trim())}`
+        );
+        throw new Error(
+          "Tool-enabled ChatGPT Web (Codex) turns require a saved Tunnel ID and matching runtime key. Update the connection with both values."
+        );
+      }
+
+      const storageStatePath = ensureConnectionStorageStateFromCredential(connectionId, secrets);
       const cdpEndpoint =
         configuredString(providerData, "browserCdpEndpoint") ??
         process.env.CHATGPT_WEB_CODEX_CDP_URL;
@@ -460,20 +493,30 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
           },
         });
       }
-      const routeUsesTools = toolModeRequired(parsed);
       if (routeUsesTools) {
-        const tunnelId =
-          configuredString(providerData, "tunnelId") ??
-          process.env.CHATGPT_WEB_CODEX_TUNNEL_ID?.trim();
-        const runtimeKey = secrets.runtimeKey ?? process.env.CHATGPT_WEB_CODEX_RUNTIME_KEY?.trim();
-        if (!tunnelId || !runtimeKey) {
-          throw new Error("ChatGPT Web (Codex) tools require Tunnel-ID and Runtime-Key");
+        input.log?.info?.("CODEX_REQUEST_TRACE", `phase=tunnel_starting ${traceFields}`);
+        try {
+          await ensureTunnelRuntimeReady({
+            tunnelId: tunnelId!,
+            runtimeKey: runtimeKey!,
+            brokerSocketPath: connectionRuntimePaths(connectionId).brokerSocketPath,
+          });
+          input.log?.info?.("CODEX_REQUEST_TRACE", `phase=tunnel_ready ${traceFields}`);
+        } catch (error) {
+          const errorText = sanitizeErrorMessage(error instanceof Error ? error.message : error);
+          const failure = /timed out/i.test(errorText)
+            ? "timeout"
+            : /runtime key|tunnel id/i.test(errorText)
+              ? "configuration"
+              : /could not launch|startup failed|not become ready/i.test(errorText)
+                ? "tunnel_client"
+                : "unknown";
+          input.log?.warn?.(
+            "CODEX_REQUEST_TRACE",
+            `phase=tunnel_failed ${traceFields} cause=${failure}`
+          );
+          throw error;
         }
-        await ensureTunnelRuntimeReady({
-          tunnelId,
-          runtimeKey,
-          brokerSocketPath: connectionRuntimePaths(connectionId).brokerSocketPath,
-        });
       }
       const provider = buildProviderConfig(
         {
@@ -493,12 +536,38 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         headers: headersFromRecord(input.clientHeaders),
         abortSignal: input.signal ?? undefined,
       };
+      // The browser may rotate cookies during the turn; hand the new storage state
+      // (with the unchanged runtime key) back to the credential store.
+      const persistBrowserStorageState = async () => {
+        try {
+          const storageState = readConnectionStorageState(storageStatePath);
+          await input.onCredentialsRefreshed?.({
+            apiKey: encodeChatGptWebCodexSecrets({
+              storageState,
+              runtimeKey: secrets.runtimeKey,
+            }),
+          });
+        } catch (refreshError) {
+          input.log?.warn?.(
+            "CHATGPT_WEB_CODEX",
+            sanitizeErrorMessage(
+              refreshError instanceof Error ? refreshError.message : refreshError
+            )
+          );
+        }
+      };
       const run = async () => {
+        input.log?.info?.("CODEX_REQUEST_TRACE", `phase=browser_turn_started ${traceFields}`);
         try {
           await adapter.runTurn(parsed, incoming, (event) => events.push(event));
+          input.log?.info?.("CODEX_REQUEST_TRACE", `phase=browser_turn_returned ${traceFields}`);
         } catch (error) {
           const message = sanitizeErrorMessage(error instanceof Error ? error.message : error);
           const status = drainAwareFailureStatus(502);
+          input.log?.warn?.(
+            "CODEX_REQUEST_TRACE",
+            `phase=browser_turn_failed ${traceFields} status=${status}`
+          );
           events.push({
             type: "error",
             message,
@@ -507,22 +576,7 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
             code: status === 499 ? "client_disconnected" : "chatgpt_web_codex_turn_failed",
           });
         } finally {
-          try {
-            const storageState = readConnectionStorageState(storageStatePath);
-            await input.onCredentialsRefreshed?.({
-              apiKey: encodeChatGptWebCodexSecrets({
-                storageState,
-                runtimeKey: secrets.runtimeKey,
-              }),
-            });
-          } catch (refreshError) {
-            input.log?.warn?.(
-              "CHATGPT_WEB_CODEX",
-              sanitizeErrorMessage(
-                refreshError instanceof Error ? refreshError.message : refreshError
-              )
-            );
-          }
+          await persistBrowserStorageState();
           events.close();
         }
       };
@@ -569,6 +623,11 @@ export class ChatGptWebCodexExecutor extends BaseExecutor {
         {
           hideThinkingSummary: parsed.options.hideThinkingSummary,
           compaction: parsed._compactionRequest,
+          onTerminal: (status) =>
+            input.log?.info?.(
+              "CODEX_REQUEST_TRACE",
+              `phase=response_terminal ${traceFields} status=${status}`
+            ),
           onCompletedResponse: (response) =>
             rememberResponseState(expandedBody, response, { force: true, namespace }),
         }

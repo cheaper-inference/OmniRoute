@@ -3,17 +3,26 @@ import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QuotaPoolSchema, type QuotaPool } from "@/lib/quota/dimensions";
 
 // ── Mock fetch globally ────────────────────────────────────────────────────
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
 // ── Lazy import after mocks ────────────────────────────────────────────────
-const { usePoolsUsageAggregate } = await import(
-  "../../../src/app/(dashboard)/dashboard/costs/quota-share/hooks/usePoolsUsageAggregate"
-);
+const { usePoolsUsageAggregate } =
+  await import("../../../src/app/(dashboard)/dashboard/costs/quota-share/hooks/usePoolsUsageAggregate");
 
 // ── Helpers ───────────────────────────────────────────────────────────────
+
+function makePool(id: string): QuotaPool {
+  return QuotaPoolSchema.parse({
+    id,
+    name: id,
+    connectionId: `connection-${id}`,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  });
+}
 
 type AggregateState = {
   avgUtilizationPercent: number;
@@ -32,10 +41,10 @@ function TestComponent({
   pools,
   onState,
 }: {
-  pools: { id: string; allocations: unknown[] }[];
+  pools: QuotaPool[];
   onState: (s: AggregateState) => void;
 }) {
-  const state = usePoolsUsageAggregate(pools as any);
+  const state = usePoolsUsageAggregate(pools);
   // Use useEffect to capture state without triggering react-hooks/globals
   const { useEffect } = React;
   useEffect(() => {
@@ -44,9 +53,10 @@ function TestComponent({
   return null;
 }
 
-async function renderHook(pools: { id: string; allocations: unknown[] }[]) {
-  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
-    true;
+async function renderHook(pools: QuotaPool[]) {
+  (
+    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   capturedState = null;
@@ -132,10 +142,7 @@ describe("usePoolsUsageAggregate", { timeout: 15000 }, () => {
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(pool1Response) })
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(pool2Response) });
 
-    const pools = [
-      { id: "pool_1", allocations: [] },
-      { id: "pool_2", allocations: [] },
-    ];
+    const pools = [makePool("pool_1"), makePool("pool_2")];
 
     await renderHook(pools);
 
@@ -159,7 +166,7 @@ describe("usePoolsUsageAggregate", { timeout: 15000 }, () => {
   it("sets error and loading=false on fetch failure (fail-soft, does not throw)", async () => {
     mockFetch.mockRejectedValueOnce(new Error("Network error"));
 
-    const pools = [{ id: "pool_fail", allocations: [] }];
+    const pools = [makePool("pool_fail")];
 
     await renderHook(pools);
 
@@ -197,7 +204,7 @@ describe("usePoolsUsageAggregate", { timeout: 15000 }, () => {
 
     mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(poolResponse) });
 
-    const pools = [{ id: "pool_zero", allocations: [] }];
+    const pools = [makePool("pool_zero")];
 
     await renderHook(pools);
 

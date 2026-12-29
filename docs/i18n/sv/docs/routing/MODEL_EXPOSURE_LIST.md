@@ -51,7 +51,7 @@ Liksom listorna ovan ändrar den bara annonsen:
 
 ## Lean katalog (`leanCatalog`)
 
-En tredje opt-in boolean, `false` som standard, för klienter som stryper en lång `/v1/models` lista full av syntetiska varianter (#9418, #13562). En växling gäller endast för den offentliga noteringen:
+En opt-in boolean, `false` som standard, för klienter som stryper en lång `/v1/models` -lista full av syntetiska varianter (#9418, #13562). En växling gäller endast för den offentliga noteringen:
 
 - `hideAutoCombos` — de inbyggda `auto/*` -kombinationerna annonseras inte;
 - `hideNoThinkVariants` — `no-think/*` speglarna annonseras inte;
@@ -60,4 +60,12 @@ En tredje opt-in boolean, `false` som standard, för klienter som stryper en lå
 
 Dina egna kombinationer stannar i listan. Slå in den** Inställningar → Routing → Modeller API listning** , eller med `PATCH /api/settings {"leanCatalog": true}`.
 
-Liksom de andra listorna på den här sidan ändrar den bara reklam: varje gömt id skickas fortfarande när det skickas explicit, och instrumentpanelens katalog (`GET /api/models/catalog`) är inte begränsad.
+Liksom de andra listorna på den här sidan ändrar den bara reklam: varje dold id skickas fortfarande när den skickas explicit, och instrumentpanelens katalog (`GET /api/models/catalog`) är inte begränsad.
+
+## Leverantör i modellnamn (`catalogProviderInName`)
+
+En opt-in boolean, `false` som standard, för klienter som bara visar en modells `name` och därför inte kan säga vilken leverantör en rad leder till (#20369, #4516). När det är `true` slutar varje leverantörsrads `name` i den offentliga noteringen med ` · <Provider>`, till exempel `Claude Haiku 5.5 · OpenRouter`. Den här etiketten kräver att `MODEL_CATALOG_INCLUDE_NAMES` flaggan är aktiverad, vilket är dess standard. När den flaggan är inaktiverad tar listningen bort `name` från varje rad, så suffixet visas inte även när `catalogProviderInName` är sant.
+
+Slå in den** Inställningar → Routing → Modeller API listning** , eller med `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Inställningen ändrar visningsnamn samtidigt som modell IDs, routing och katalogfilter bevaras. Det kan aktiveras oberoende av `leanCatalog`.

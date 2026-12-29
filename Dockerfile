@@ -2,9 +2,10 @@
 # Pinned to a patch release (Dependabot bumps it) instead of the floating `26-trixie-slim`
 # tag: the floating tag let v3.8.52 ship with node 26.12.0, whose bundled root store still
 # trusts the compromised eMudhra intermediates (https://emudhra.we-have-a-problem.com/).
-# 26.12.1 is the first 26.x that rejects them; tests/unit/build/docker-ca-baseline.test.mjs
+# 26.12.1 is the first 26.x that rejects them, and 26.15.1 fixes the V8 JSON.parse()
+# use-after-free vulnerability (CVE-2026-143945); tests/unit/build/docker-ca-baseline.test.mjs
 # keeps it from going below that.
-FROM node:26.13.0-trixie-slim AS base
+FROM node:26.15.1-trixie-slim AS base
 WORKDIR /app
 
 # Mirrors for builders whose network cannot reach the default sources
@@ -271,31 +272,52 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,targ
 # entrypoint script, child_process.exec() and the npm-based installers need; unlike Alpine it
 # is glibc, which onnxruntime-node requires. Pinned by digest (Dependabot docker bumps it);
 # `apk add` then pulls the current, patched package set at build time.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd AS runtime-os
 WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
-# working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
-# tests/unit/build/docker-ca-baseline.test.mjs enforces for the Debian base.
+# working after an upgrade. The Node floor (26.15.1, CVE-2026-143945; supersedes the 26.12.1
+# eMudhra root-store rule) matches tests/unit/build/docker-ca-baseline.test.mjs.
 # The pinned digest is only the starting point: `apk upgrade` brings the base's own packages
 # (glibc, openssl, ...) to the same index `apk add` reads at build time, so a fix published in
 # Wolfi reaches the image before the next digest bump. Code scanning alerts #1454-#1487 sat on
 # glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
 # with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
 # (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+# apk.cgr.dev refused every package download for about two minutes on 2026-12-09 ("Permission
+# denied", an HTTP 403, with the index already loaded; Publish to Docker Hub run 48321531517), so
+# the upgrade and the install retry up to three times before the build fails.
+# APK_PROXY (optional, default off) routes those apk fetches through a proxy on hosts where
+# apk.cgr.dev is unreachable directly (apk-tools honours http_proxy/https_proxy). Deliberately
+# NOT named http_proxy: Docker's predeclared proxy build-args surface in every RUN — including
+# the Node-based npm install steps — where Node's fetch would pick the proxy up globally. With
+# a custom ARG, the proxy env is exported only inside the pure-apk RUNs that read it; left
+# unset, nothing changes. The same contract applies to the optional ffmpeg step in runner-base
+# and in runner-cli-core (which runner-cli inherits).
+# The value stays in the image history, so the address must not contain a user name or password.
+ARG APK_PROXY=
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
-  && apk upgrade --no-cache \
-  && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+  && if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
-  && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
+  && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<15 || (b===15 && c<1)))) { console.error('node ' + process.version + ' is below the 26.15.1 floor'); process.exit(1); } console.log('node', process.version);" \
   && npm --version
 
 # ── Runner base ────────────────────────────────────────────────────────────
 FROM runtime-os AS runner-base
 
 # Optional for MediaRecorder WebM uploads to MiniMax ASR. Keep the default image lean.
+# Uses APK_PROXY as runtime-os does; this stage inherits the ARG from it.
 ARG OMNIROUTE_INSTALL_FFMPEG=0
 RUN if [ "$OMNIROUTE_INSTALL_FFMPEG" = "1" ]; then \
+      if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi; \
       apk add --no-cache ffmpeg; \
     fi
 
@@ -469,7 +491,12 @@ COPY --from=builder /app/node_modules/playwright-core ./node_modules/playwright-
 COPY --from=builder /app/node_modules/playwright ./node_modules/playwright
 
 # Install system dependencies required by openclaw (git+ssh references).
-RUN apk add --no-cache git openssh-client \
+# Same APK_PROXY contract as runtime-os: exported only inside the pure-apk RUNs below
+# (this step and the runner-cli package-install step, which inherits the ARG) — the
+# npm-global install RUNs in this stage run Node and must never see a proxy env.
+ARG APK_PROXY=
+RUN if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
+  && apk add --no-cache git openssh-client \
   && git config --system url."https://github.com/".insteadOf "ssh://git@github.com/"
 
 # Install CLI tools globally. Separate layer from apt for better cache reuse.
@@ -487,11 +514,11 @@ RUN apk add --no-cache git openssh-client \
 # Install the platform optionals with lifecycle scripts disabled. Claude needs
 # its launcher materialized and OpenClaw finalizes its packaged dist offline.
 RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
-  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.165.0 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.260 \
+  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.177.4 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.347 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund droid@0.212.0 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.9.1 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.63
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.12.3 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.112
 
 RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
 RUN --network=none node "$(npm root --global)/openclaw/scripts/postinstall-bundled-plugins.mjs"
@@ -517,6 +544,8 @@ FROM runner-cli-core AS runner-cli
 
 USER root
 
-RUN apk add --no-cache docker-cli docker-compose
+# APK_PROXY export is step-scoped again (pure apk RUN, no Node); unset = direct.
+RUN if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
+  && apk add --no-cache docker-cli docker-compose
 
 USER node

@@ -13,6 +13,7 @@ const electronDir = fileURLToPath(new URL("../../../electron/", import.meta.url)
 const prepareBundle = fileURLToPath(
   new URL("../../../scripts/build/prepare-electron-standalone.mjs", import.meta.url)
 );
+const stagingDir = fileURLToPath(new URL("../../../.build/electron-standalone", import.meta.url));
 const fakeExecPath = "/usr/bin/node";
 const fakeBuilder = "/opt/omniroute/electron-builder.js";
 
@@ -22,13 +23,22 @@ type SpawnCall = { command: string; args: string[]; options: SpawnOptions };
 
 function scriptSpawn(scripted: SpawnResult[]) {
   const calls: SpawnCall[] = [];
+  const trims: Array<{
+    root: string;
+    target: { platform: string; arch: string };
+    afterSpawn: number;
+  }> = [];
   const spawnSync = (command: string, args: string[], options: SpawnOptions): SpawnResult => {
     calls.push({ command, args: [...args], options });
     const next = scripted.shift();
     if (!next) throw new Error("unexpected spawnSync call");
     return next;
   };
-  return { calls, spawnSync };
+  const trimBundle = (root: string, target: { platform: string; arch: string }) => {
+    trims.push({ root, target, afterSpawn: calls.length });
+    return {};
+  };
+  return { calls, spawnSync, trims, trimBundle };
 }
 
 const storeEnv = {
@@ -37,7 +47,7 @@ const storeEnv = {
   MSSTORE_PUBLISHER_DISPLAY_NAME: "Example & Company",
 };
 
-test("builds an explicit x64 Store target with one argument per identity value", async () => {
+test("builds an explicit x64 Store target with only en-US and pt-BR Chromium locales", async () => {
   const { buildStoreArgs } = await import("../../../scripts/build/electron-store-build.mjs");
   assert.deepEqual(buildStoreArgs(storeEnv), [
     "--win",
@@ -46,6 +56,8 @@ test("builds an explicit x64 Store target with one argument per identity value",
     "--publish",
     "never",
     "-c.directories.output=../.build/electron-store",
+    "-c.electronLanguages=en-US",
+    "-c.electronLanguages=pt-BR",
     "-c.appx.identityName=Example.OmniRoute",
     "-c.appx.publisher=CN=Example Name, O=Example Organization",
     "-c.appx.publisherDisplayName=Example & Company",
@@ -137,17 +149,19 @@ test("buildStorePackage reports a missing electron-builder entry", async () => {
 
 test("buildStorePackage stops after a failed standalone prepare", async () => {
   const { buildStorePackage } = await import("../../../scripts/build/electron-store-build.mjs");
-  const { calls, spawnSync } = scriptSpawn([{ status: 1 }]);
+  const { calls, spawnSync, trims, trimBundle } = scriptSpawn([{ status: 1 }]);
   const code = buildStorePackage({
     env: storeEnv,
     platform: "win32",
     execPath: fakeExecPath,
     resolveBuilder: () => fakeBuilder,
     spawnSync,
+    trimBundle,
   });
   assert.equal(code, 1);
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].args, [prepareBundle]);
+  assert.deepEqual(trims, []);
 });
 
 test("buildStorePackage rethrows a prepare spawn error", async () => {
@@ -171,17 +185,21 @@ test("buildStorePackage rethrows a prepare spawn error", async () => {
   assert.equal(calls.length, 1);
 });
 
-test("buildStorePackage prepares the win32 bundle and then runs electron-builder", async () => {
+test("buildStorePackage trims the prepared win32 bundle before running electron-builder", async () => {
   const { buildStoreArgs, buildStorePackage } =
     await import("../../../scripts/build/electron-store-build.mjs");
   const builderStatus = 0;
-  const { calls, spawnSync } = scriptSpawn([{ status: 0 }, { status: builderStatus }]);
+  const { calls, spawnSync, trims, trimBundle } = scriptSpawn([
+    { status: 0 },
+    { status: builderStatus },
+  ]);
   const code = buildStorePackage({
     env: storeEnv,
     platform: "win32",
     execPath: fakeExecPath,
     resolveBuilder: () => fakeBuilder,
     spawnSync,
+    trimBundle,
   });
 
   assert.equal(code, builderStatus);
@@ -198,6 +216,9 @@ test("buildStorePackage prepares the win32 bundle and then runs electron-builder
     },
   });
   assert.equal(Object.hasOwn(calls[0].options, "shell"), false);
+  assert.deepEqual(trims, [
+    { root: stagingDir, target: { platform: "win32", arch: "x64" }, afterSpawn: 1 },
+  ]);
   assert.equal(calls[1].command, fakeExecPath);
   assert.deepEqual(calls[1].args, [fakeBuilder, ...buildStoreArgs(storeEnv)]);
   assert.deepEqual(calls[1].options, { cwd: electronDir, stdio: "inherit" });
@@ -206,13 +227,14 @@ test("buildStorePackage prepares the win32 bundle and then runs electron-builder
 
 test("buildStorePackage returns 1 when the builder status is null", async () => {
   const { buildStorePackage } = await import("../../../scripts/build/electron-store-build.mjs");
-  const { calls, spawnSync } = scriptSpawn([{ status: 0 }, { status: null }]);
+  const { calls, spawnSync, trimBundle } = scriptSpawn([{ status: 0 }, { status: null }]);
   const code = buildStorePackage({
     env: storeEnv,
     platform: "win32",
     execPath: fakeExecPath,
     resolveBuilder: () => fakeBuilder,
     spawnSync,
+    trimBundle,
   });
   assert.equal(code, 1);
   assert.equal(calls.length, 2);
@@ -255,7 +277,10 @@ test(
 test("buildStorePackage rethrows an electron-builder spawn error", async () => {
   const { buildStorePackage } = await import("../../../scripts/build/electron-store-build.mjs");
   const failure = new Error("builder failed");
-  const { calls, spawnSync } = scriptSpawn([{ status: 0 }, { status: null, error: failure }]);
+  const { calls, spawnSync, trimBundle } = scriptSpawn([
+    { status: 0 },
+    { status: null, error: failure },
+  ]);
   assert.throws(
     () =>
       buildStorePackage({
@@ -264,6 +289,7 @@ test("buildStorePackage rethrows an electron-builder spawn error", async () => {
         execPath: fakeExecPath,
         resolveBuilder: () => fakeBuilder,
         spawnSync,
+        trimBundle,
       }),
     (error) => {
       assert.equal(error, failure);
@@ -271,4 +297,26 @@ test("buildStorePackage rethrows an electron-builder spawn error", async () => {
     }
   );
   assert.equal(calls.length, 2);
+});
+
+test("buildStorePackage stops before electron-builder if trimming fails", async () => {
+  const { buildStorePackage } = await import("../../../scripts/build/electron-store-build.mjs");
+  const { calls, spawnSync } = scriptSpawn([{ status: 0 }]);
+  const failure = new Error("trim failed");
+  assert.throws(
+    () =>
+      buildStorePackage({
+        env: storeEnv,
+        platform: "win32",
+        execPath: fakeExecPath,
+        resolveBuilder: () => fakeBuilder,
+        spawnSync,
+        trimBundle: () => {
+          throw failure;
+        },
+      }),
+    (error) => error === failure
+  );
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].args, [prepareBundle]);
 });

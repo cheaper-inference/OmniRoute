@@ -64,3 +64,26 @@ test("#16940: single-worker sync preserves input order after a failed provider",
     ["fulfilled", "rejected", "fulfilled"]
   );
 });
+
+test("out-of-order completion keeps an opaque rejection in its original slot", async () => {
+  const failure = { status: 429 };
+  const first = Promise.withResolvers<string>();
+  const results = await settleBoundedSyncRequests(
+    ["slow", "failed", "last"],
+    (id) => {
+      if (id === "slow") return first.promise;
+      if (id === "failed") return Promise.reject(failure);
+      first.resolve("first result");
+      return Promise.resolve("last result");
+    },
+    2
+  );
+  assert.deepEqual(results, [
+    { status: "fulfilled", value: "first result" },
+    { status: "rejected", reason: failure },
+    { status: "fulfilled", value: "last result" },
+  ]);
+  const failed = results[1];
+  assert.ok(failed?.status === "rejected");
+  assert.equal(failed.reason, failure);
+});

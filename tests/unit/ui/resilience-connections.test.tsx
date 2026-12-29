@@ -272,6 +272,25 @@ describe("ConnectionsTable", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("does not describe an open circuit as available", async () => {
+    const { default: ConnectionsTable } =
+      await import("../../../src/app/(dashboard)/dashboard/resilience/connections/components/ConnectionsTable");
+    const blocked = makeConnection({
+      connectionStatus: "circuit_open",
+      breaker: { state: "OPEN", failureCount: 3, retryAfterMs: 2000, lastFailureKind: "transient" },
+    });
+    const el = render(
+      <ConnectionsTable connections={[blocked]} receivedAt={Date.now()} degraded={[]} />
+    );
+
+    expect(el.textContent).toContain("table.circuitOpen");
+    expect(el.textContent).not.toContain("Available");
+    const row = el.querySelector("tbody tr") as HTMLTableRowElement;
+    act(() => row.click());
+    expect(el.textContent).toContain("detail.retryAfterMs");
+    expect(el.textContent).toContain("2000");
+  });
+
   it("status cell shows coarse badge plus typed availability label", async () => {
     const { default: Table } =
       await import("../../../src/app/(dashboard)/dashboard/resilience/connections/components/ConnectionsTable");

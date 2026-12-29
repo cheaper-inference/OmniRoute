@@ -7,6 +7,8 @@ export interface Webhook {
   url: string;
   events: string[];
   secret: string | null;
+  /** Set only when a stored secret could not be decrypted (`secret` is then null). */
+  secretUnreadable?: true;
   enabled: boolean;
   description: string;
   created_at: string;

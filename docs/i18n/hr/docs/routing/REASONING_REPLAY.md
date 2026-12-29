@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Hvatanje se događa u `open-sse/handlers/chatCore.ts` (dva mjesta, na dva `cacheReasoningFromAssistantMessage` mjesta poziva). Reprodukcija se događa u `open-sse/translator/index.ts` nakon prisiljavanja sheme, ali prije slanja.
 
-Unosi poziva alata pohranjeni su pod `buildToolCallCacheKey()`, pregledom opsega zahtjeva i ID-a poziva alata, tako da isti ID koji koristi drugi API ključ ili sesija ne odabire unos. Opseg dolazi od `buildReasoningCacheScope()`: API ID ključa, plus ključ sesije kada ga zahtjev ima. Stupac `tool_call_id` i nadzorna ploča stoga prikazuju ovaj sažetak za te unose.
+Unosi poziva alata pohranjeni su pod `buildToolCallCacheKey()`, pregledom opsega zahtjeva, pružatelja i modela, i ID-a poziva alata, tako da isti ID koji koristi drugi API ključ, sesija ili cilj ne odabire niti prepisuje unos. Opseg dolazi od `buildReasoningCacheScope()`: API ID ključa, plus ključ sesije kada ga zahtjev ima. Stupac `tool_call_id` i nadzorna ploča stoga prikazuju ovaj sažetak za te unose. Snimanje i ponovno reproduciranje koriste traženi provider/model identitet, prije no što aliasi životnog ciklusa ili normalizacija varijante napora promijene uzvodni model, tako da obje strane uključe i potvrde isti unos.
 
-Obični (ne-poziv alata) zaokreti pomoćnika imaju drugačije ključeve: `buildAssistantMessageCacheKey()` probavlja opseg sesije plus normalizirani transkript OpenAI-formata do tog zaokreta, jer DeepSeek zahtijeva obrazloženje _svakog_ prethodnog zaokreta nakon što je `tools` prisutan. Za Responses-API ciljeve (na primjer `opencode-go/deepseek-v4-flash`, usmjeren na `/responses`) uzvodno tijelo nosi `input`, a ne `messages`, tako da `translateRequest()` (`open-sse/translator/index.ts`) izvješćuje o zaokretnom transkriptu koji je probavio putem opcije povratnog poziva, a web-mjesta za snimanje probavljaju taj isti transkript. Prolaz ponavljanja odgovora pokreće se na OpenAI stožeru za svaki izvorni format, tako da se ponovno reproduciraju i klijenti Anthropic poruka (Claude → OpenAI → odgovori).
+Obični (ne-poziv alata) zaokreti pomoćnika imaju drugačije ključeve: `buildAssistantMessageCacheKey()` probavlja opseg sesije, pružatelja i model, plus normalizirani transkript OpenAI-formata do tog zaokreta, jer DeepSeek zahtijeva obrazloženje _svakog_ prethodnog zaokreta nakon što je `tools` prisutan. Za Responses-API ciljeve (na primjer `opencode-go/deepseek-v4-flash`, usmjeren na `/responses`) uzvodno tijelo nosi `input`, a ne `messages`, tako da `translateRequest()` (`open-sse/translator/index.ts`) izvješćuje o zaokretnom transkriptu koji je probavio putem opcije povratnog poziva, a web-mjesta za snimanje probavljaju taj isti transkript. Prolaz ponavljanja odgovora pokreće se na OpenAI stožeru za svaki izvorni format, tako da se ponovno reproduciraju i klijenti Anthropic poruka (Claude → OpenAI → odgovori).
 
 ## Pohrana — hibridna memorija + SQLite
 
@@ -157,9 +157,10 @@ Predmemorija izlaže dvije krajnje točke pod `src/app/api/cache/reasoning/route
 ## Operativne bilješke
 
 - **Čišćenje:** `cleanupReasoningCache()` čisti istekle memorijske unose i pokreće `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Radnici na zdravstvenom pregledu povremeno ga zovu.
-- **Oporavak od pada:** Nakon ponovnog pokretanja, memorija je prazna, ali DB i dalje sadrži unose koji nisu istekli. Prvo pretraživanje za dati `tool_call_id` je DB pogodak; naknadna traženja su pogoci memorije.
-- **Nema razmišljanja, nema predmemorije:** `cacheReasoningFromAssistantMessage` vraća `0` kada poruka pomoćnika nema polje `reasoning_content` / `reasoning`, tako da odgovori bez razmišljanja ne koštaju ništa.
-- **Pisanje je također zatvoreno:** oba pozivna mjesta u `chatCore.ts` (ne-streaming i streaming) pozivaju samo `cacheReasoningFromAssistantMessage()` kada je `requiresReasoningReplay(provider, model)` `true` — isti predikat provjerava strana čitanja. Instalacije koje nikad ne dodiruju pružatelja replaya prestaju plaćati pisanje, ažuriranje indeksa i try/catch za svaki odgovor koji nosi argument.
+- **Oporavak od pada:** Nakon ponovnog pokretanja, memorija je prazna, ali DB još uvijek sadrži neistekle unose. Prvo pretraživanje za dati `tool_call_id` je DB pogodak; naknadna traženja su pogoci memorije.
+- **Napomena o nadogradnji:** unosi koji su postojali prije promjene prostora imena provider/model koriste prethodni pregled i više se ne podudaraju; ostaju u SQLite dok im ne istekne 2 h TTL i tada se čiste.
+- **Nema razmišljanja, nema predmemorije:** `cacheReasoningFromAssistantMessage` vraća `0` kada poruka pomoćnika nema `reasoning_content` / `reasoning` polje, tako da odgovori bez razmišljanja ne koštaju ništa.
+- **Pisanje je također zatvoreno:** oba pozivna mjesta u `chatCore.ts` (ne-streaming i streaming) pozivaju samo `cacheReasoningFromAssistantMessage()` kada je `requiresReasoningReplay(provider, model)` `true` — isti predikat provjerava strana čitanja. Instalacije koje nikada ne dotiču pružatelja replaya prestaju plaćati za pisanje, ažuriranje indeksa i try/catch za svaki razuman odgovor.
 - **Nestrogi pružatelji usluga:** Kada je `requiresReasoningReplay` `false`, a ciljni format OpenAI, prevoditelj** trake** bilo koje `reasoning_content` polje iz odlaznih poruka — OpenAI Chat Completions ga ne prihvaća.
 
 ## Muse Opaque-Reasoning Vlasništvo
