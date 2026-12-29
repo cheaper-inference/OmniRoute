@@ -700,6 +700,25 @@ test("#23854 only the plan limit of a ChatGPT account skips the repeat on the sa
   assert.equal(await shouldSkipIntraRetryFor429(common, "chatgpt"), false);
 });
 
+for (const [name, retryAfter, code, provider, skips, reads] of [
+  ["a long wait in the header answers without the body", "60", CODE, "chatgpt", true, 0],
+  ["a short wait still looks for a spent plan in the body", "1", CODE, "chatgpt", true, 1],
+  ["a short wait on a common limit keeps the repeat", "1", "slow_down", "chatgpt", false, 1],
+  ["a short wait on another provider needs no body", "1", CODE, "openai", false, 0],
+  ["without a header the body is read once", null, "slow_down", "chatgpt", false, 1],
+] as const) {
+  test(`#23854 429 repeat decision: ${name}`, async (t) => {
+    const response = Response.json(
+      { error: { type: "invalid_request_error", code, message: "refused" } },
+      { status: 429, headers: retryAfter ? { "retry-after": retryAfter } : {} }
+    );
+    // An upstream may leave the body open, and each read then waits up to 5 s.
+    const clone = t.mock.method(response, "clone");
+    assert.equal(await shouldSkipIntraRetryFor429(response, provider), skips);
+    assert.equal(clone.mock.callCount(), reads);
+  });
+}
+
 test("#23854 the client receives the code of the refusal", () => {
   const { error } = buildErrorBody(429, MESSAGE, undefined, { code: CODE });
   assert.equal(error.code, CODE);

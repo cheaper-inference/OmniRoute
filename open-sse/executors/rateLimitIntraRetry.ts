@@ -31,11 +31,16 @@ function retryAfterHeaderMs(headers: Headers | null | undefined): number | null 
  * so the caller can still consume the original body.
  */
 export async function readRateLimitRetryHintMs(response: Response): Promise<number | null> {
-  const headerMs = retryAfterHeaderMs(response.headers);
-  if (headerMs !== null) return headerMs;
-  // Capped at 64 KiB and 5 s like every upstream error body. Over the cap gives no hint. After a
-  // stall only the text read so far is parsed, so a partial body usually gives no hint.
-  const text = await readErrorBodyText(response.clone()).catch(() => "");
+  return retryAfterHeaderMs(response.headers) ?? bodyHintMs(await readBodyCopy(response));
+}
+
+// Capped at 64 KiB and 5 s like every upstream error body. Over the cap gives no hint. After a
+// stall only the text read so far is parsed, so a partial body usually gives no hint.
+async function readBodyCopy(response: Response): Promise<string> {
+  return readErrorBodyText(response.clone()).catch(() => "");
+}
+
+function bodyHintMs(text: string): number | null {
   if (!text) return null;
   return parseDetailedRetryHintFromJsonBody(text, Number.MAX_SAFE_INTEGER)?.retryAfterMs ?? null;
 }
@@ -50,14 +55,14 @@ export async function shouldSkipIntraRetryFor429(
   response: Response,
   provider?: string
 ): Promise<boolean> {
-  if (provider === "chatgpt" && (await isSpentPlan(response, provider))) return true;
-  const hintMs = await readRateLimitRetryHintMs(response);
+  const headerMs = retryAfterHeaderMs(response.headers);
+  // The body may stay open for seconds, so it is read once, and only when the header leaves a doubt.
+  if (headerMs !== null && headerMs > INTRA_RETRY_MAX_HINT_MS) return true;
+  if (headerMs !== null && provider !== "chatgpt") return false;
+  const text = await readBodyCopy(response);
+  if (isChatGPTSubscriptionSharingQuota(provider, response.status, text)) return true;
+  const hintMs = headerMs ?? bodyHintMs(text);
   return hintMs !== null && hintMs > INTRA_RETRY_MAX_HINT_MS;
-}
-
-async function isSpentPlan(response: Response, provider: string): Promise<boolean> {
-  const text = await readErrorBodyText(response.clone()).catch(() => "");
-  return isChatGPTSubscriptionSharingQuota(provider, response.status, text);
 }
 
 /**
