@@ -10,6 +10,7 @@
 // deactivate the account instead of looping every 60s.
 import { createHash } from "node:crypto";
 import { raceClientAbort, sleepWithAbort, throwIfClientAborted } from "../../utils/clientAbort.ts";
+import { waitForVacuum } from "@/lib/db/activeVacuum";
 import { isPassiveCodex } from "./passiveCodex.ts";
 import type { RefreshLogger } from "./shared.ts";
 import { isUnrecoverableRefreshError, NO_REFRESH_NEEDED } from "./shared.ts";
@@ -329,6 +330,11 @@ export async function refreshWithRetry(
       ))
     )
       return null;
+    // A VACUUM blocks saving the new token. That is no failure of the provider: do not count it.
+    if (!(await waitForVacuum(REFRESH_TIMEOUT_MS))) {
+      log?.warn?.("TOKEN_REFRESH", `Refresh for ${key} not started: a database VACUUM is running`);
+      return null;
+    }
 
     try {
       throwIfClientAborted(signal);

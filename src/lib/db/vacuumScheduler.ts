@@ -325,8 +325,8 @@ export function refresh(): VacuumSchedulerState {
 
 /**
  * `automatic` is set by the timer. A full VACUUM holds SQLite's write lock until it ends, so on a
- * large database the timer only leaves a pending request: every write in that window would fail,
- * rotated OAuth tokens included. The operator starts it from the Storage page.
+ * large database the timer only leaves a pending request: writes in that window would fail and
+ * OAuth refreshes would be held back. The operator starts it from the Storage page.
  */
 export async function runNow(options: { automatic?: boolean } = {}): Promise<{
   success: boolean;

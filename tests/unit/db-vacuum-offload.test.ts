@@ -18,8 +18,9 @@ const core = await import("../../src/lib/db/core.ts");
 const optimization = await import("../../src/lib/db/optimizationSettings.ts");
 const scheduler = await import("../../src/lib/db/vacuumScheduler.ts");
 const settings = await import("../../src/lib/db/databaseSettings.ts");
-const { cancelVacuum, getActiveVacuum, runVacuum } =
-  await import("../../src/lib/db/vacuumRunner.ts");
+const { LARGE_DB_BYTES } = await import("../../src/types/databaseSettings.ts");
+const { getActiveVacuum } = await import("../../src/lib/db/activeVacuum.ts");
+const { cancelVacuum, runVacuum } = await import("../../src/lib/db/vacuumRunner.ts");
 const { trackDbFileUser } = await import("../../src/lib/db/dbFileUsers.ts");
 
 type Db = ReturnType<typeof core.getDbInstance>;
@@ -46,7 +47,7 @@ function makeDriftedDb(): Db {
 
 function makeLarge(db: Db) {
   db.exec("CREATE TABLE filler (data BLOB)");
-  db.prepare("INSERT INTO filler VALUES (zeroblob(?))").run(optimization.LARGE_DB_BYTES);
+  db.prepare("INSERT INTO filler VALUES (zeroblob(?))").run(LARGE_DB_BYTES);
   assert.equal(optimization.isLargeDb(db), true);
 }
 

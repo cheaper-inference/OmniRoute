@@ -5,6 +5,7 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
+import { getActiveVacuum } from "@/lib/db/activeVacuum";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
 import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
 import {
@@ -398,6 +399,17 @@ export async function updateProviderCredentials(
   }
 }
 
+/**
+ * Save credentials from the request path. During a VACUUM the save ends after it: a request must not
+ * wait for that.
+ */
+export async function saveCredentialsForRequest(
+  ...args: Parameters<typeof updateProviderCredentials>
+): Promise<void> {
+  const saved = updateProviderCredentials(...args);
+  if (!getActiveVacuum()) await saved;
+}
+
 // A transient Muse remint failure says nothing about the credential: keep it, as a null refresh does.
 function keepsMuseCredentialsAfterRefreshError(provider: string, error: unknown) {
   return provider === "muse-code" && isTransientRefreshError(error);
@@ -555,7 +567,9 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    if (force || expiresAt - now < refreshLead) {
+    // During a VACUUM a new token cannot be saved: use the current one while it is valid.
+    const canWait = !force && expiresAt > now && getActiveVacuum() !== null;
+    if (!canWait && (force || expiresAt - now < refreshLead)) {
       log.info(
         "TOKEN_REFRESH",
         force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",

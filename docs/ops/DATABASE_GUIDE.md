@@ -525,11 +525,16 @@ Run monthly during low-traffic windows. (WAL mode reduces the need, but doesn't 
 The server also runs `VACUUM` itself, on the Storage page schedule or from its button
 (`src/lib/db/vacuumScheduler.ts`). A full `VACUUM` runs in a child process, so requests and
 `/healthz` keep working, but SQLite holds the write lock until it ends: **writes fail in the
-meantime**, including saved usage and refreshed OAuth tokens. Because of that:
+meantime**, including usage history, request logs and settings. Because of that:
+
+- Refreshed credentials and token limit usage are written again when the `VACUUM` ends.
+- OAuth refreshes are held back during a `VACUUM`, because some providers accept each refresh token
+  only once and the new one could not be saved. An account whose access token expires meanwhile
+  cannot be used until the `VACUUM` ends.
 
 - On a database of 128 MiB or more the schedule never starts a full `VACUUM`. It logs a warning
   and leaves the request pending. Start it from the Storage page in a quiet window, or run it
-  offline with the server stopped, which loses no writes.
+  offline with the server stopped, which loses no writes. The page asks for confirmation first.
 - A database that is already `auto_vacuum = INCREMENTAL`, with no other mode saved, needs no full
   `VACUUM`; the schedule reclaims a bounded batch of pages at any size.
 - Saving a different `auto_vacuum` mode does not rebuild the file. The change is recorded and

@@ -19,16 +19,6 @@ import {
 const WRITE_GRACE_MS = 2_000;
 const CONTENDED_BUSY_TIMEOUT_MS = 10;
 
-declare global {
-  // Shared by every bundle, like the swap guard in core.ts.
-  var __omnirouteDbVacuum: { controller: AbortController; done: Promise<void> } | undefined;
-}
-
-/** The running VACUUM, or null. */
-export function getActiveVacuum(): Promise<void> | null {
-  return globalThis.__omnirouteDbVacuum?.done ?? null;
-}
-
 /** Kill a running VACUUM and wait for its process to exit. SQLite discards the partial rebuild. */
 export async function cancelVacuum(): Promise<void> {
   const active = globalThis.__omnirouteDbVacuum;

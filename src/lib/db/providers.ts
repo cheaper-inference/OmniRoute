@@ -17,6 +17,7 @@ import {
 
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
+import { retryAfterVacuum } from "./activeVacuum";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
@@ -1333,7 +1334,7 @@ export async function updateProviderConnection(
   // and then write the consumed refresh token back over its replacement.
   // Version checks, read/merge and write share one lock. A newer failure may
   // arrive during validation; it must survive even when a valid token rotates.
-  const applied = db.transaction(() => {
+  const write = db.transaction(() => {
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
     if (!existing) {
       opts?.validateProbeState?.(null);
@@ -1364,7 +1365,10 @@ export async function updateProviderConnection(
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
     return { existing, existingCamel, merged, committedFence, wasOptedOut, isOptedOut };
-  })();
+  });
+  // A new credential may already have replaced the stored one at the provider, so it must be saved.
+  const hasNewCredential = Boolean(data.refreshToken || data.accessToken || data.apiKey);
+  const applied = hasNewCredential ? await retryAfterVacuum(write) : write();
   if (!applied) return null;
   noteLateRefreshTokenWritten(id, data.refreshToken);
   const { existing, existingCamel, merged, committedFence } = applied;

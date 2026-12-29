@@ -1,3 +1,4 @@
+import { getActiveVacuum } from "@/lib/db/activeVacuum";
 import { updateProviderConnection } from "@/lib/db/providers";
 import {
   captureCodexConnectionFence,
@@ -159,8 +160,10 @@ export async function refreshAndUpdateCredentialsWithResolver(
     };
   }
 
-  const refreshResult = (await serializeRefresh(connection.provider, () =>
-    executor.refreshCredentials(credentials, console)
+  // A VACUUM blocks saving the new token, so none is requested until it ends. Checked after the
+  // wait for the lane: the VACUUM can start during it.
+  const refreshResult = (await serializeRefresh(connection.provider, async () =>
+    getActiveVacuum() ? null : executor.refreshCredentials(credentials, console)
   )) as CredentialRefreshResult | null;
 
   // A dead refresh token surfaces as an unrecoverable sentinel, not a falsy

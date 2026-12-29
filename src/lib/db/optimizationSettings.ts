@@ -1,4 +1,8 @@
-import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
+import {
+  DEFAULT_DATABASE_SETTINGS,
+  LARGE_DB_BYTES,
+  type DatabaseSettings,
+} from "@/types/databaseSettings";
 
 import type { SqliteAdapter } from "./adapters/types";
 
@@ -33,12 +37,6 @@ const AUTO_VACUUM_MODE_TO_PRAGMA: Record<AutoVacuumMode, number> = {
   FULL: 1,
   INCREMENTAL: 2,
 };
-
-/**
- * From this size on, a full-file scan or rebuild can take minutes on a slow disk, so it never
- * runs on the event loop and an automatic full VACUUM is left to the operator.
- */
-export const LARGE_DB_BYTES = 128 * 1024 * 1024;
 
 function getDbSizeBytes(db: SqliteDatabase): number {
   return (
