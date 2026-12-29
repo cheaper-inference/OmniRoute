@@ -1,0 +1,2 @@
+- **fix(media):** generated images, audio and video stored by OmniRoute are kept for the call log age saved in Settings > Storage, up to the media size cap. They used to expire after `CALL_LOG_RETENTION_DAYS` or 7 days, even with a longer age saved.
+- **fix(compliance):** the startup cleanup entry in the audit log reports the call log age it enforced. It used to report 7 days even when a saved age was in force.

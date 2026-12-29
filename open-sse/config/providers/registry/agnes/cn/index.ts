@@ -1,0 +1,40 @@
+import type { RegistryEntry } from "../../../shared.ts";
+
+// Official Agnes chat effort vocabulary from live /v1/chat/completions probes
+// (2026-09-14, api.agnes-ai.cn and apihub.agnes-ai.com behave identically).
+// 3.0 accepts none/minimal/low/medium/high/xhigh/max and 400 on off/ultra.
+export const AGNES_CN_30_THINKING_EFFORTS = [
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+
+export const agnes_cnProvider: RegistryEntry = {
+  id: "agnes-cn",
+  alias: "agnescn",
+  format: "openai",
+  executor: "default",
+  baseUrl: "https://api.agnes-ai.cn/v1/chat/completions",
+  modelsUrl: "https://api.agnes-ai.cn/v1/models",
+  authType: "apikey",
+  authHeader: "bearer",
+  passthroughModels: true,
+  liveCatalogAuthoritative: true,
+  models: [
+    {
+      id: "agnes-3.0-flash",
+      name: "Agnes 3.0 Flash",
+      contextLength: 524288,
+      maxOutputTokens: 65536,
+      supportsReasoning: true,
+      supportedThinkingEfforts: [...AGNES_CN_30_THINKING_EFFORTS],
+      supportsVision: true,
+      toolCalling: true,
+      interleavedField: "reasoning_content",
+    },
+  ],
+};

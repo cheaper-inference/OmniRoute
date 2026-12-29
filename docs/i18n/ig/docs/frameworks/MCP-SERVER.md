@@ -1,0 +1,524 @@
+# OmniRoute MCP Server Documentation (Igbo)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/MCP-SERVER.md) · 🇪🇹 [am](../../../am/docs/frameworks/MCP-SERVER.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/MCP-SERVER.md) · 🇦🇿 [az](../../../az/docs/frameworks/MCP-SERVER.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/MCP-SERVER.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/MCP-SERVER.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/MCP-SERVER.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/MCP-SERVER.md) · 🇩🇰 [da](../../../da/docs/frameworks/MCP-SERVER.md) · 🇩🇪 [de](../../../de/docs/frameworks/MCP-SERVER.md) · 🇬🇷 [el](../../../el/docs/frameworks/MCP-SERVER.md) · 🇪🇸 [es](../../../es/docs/frameworks/MCP-SERVER.md) · 🇪🇪 [et](../../../et/docs/frameworks/MCP-SERVER.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/MCP-SERVER.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/MCP-SERVER.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/MCP-SERVER.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/MCP-SERVER.md) · 🇮🇱 [he](../../../he/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/MCP-SERVER.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/MCP-SERVER.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/MCP-SERVER.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/MCP-SERVER.md) · 🇮🇩 [id](../../../id/docs/frameworks/MCP-SERVER.md) · 🇮🇹 [it](../../../it/docs/frameworks/MCP-SERVER.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/MCP-SERVER.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/MCP-SERVER.md) · 🇰🇭 [km](../../../km/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/MCP-SERVER.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/MCP-SERVER.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/MCP-SERVER.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/MCP-SERVER.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/MCP-SERVER.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/MCP-SERVER.md) · 🇲🇲 [my](../../../my/docs/frameworks/MCP-SERVER.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/MCP-SERVER.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/MCP-SERVER.md) · 🇳🇴 [no](../../../no/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [or](../../../or/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/MCP-SERVER.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/MCP-SERVER.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/MCP-SERVER.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/MCP-SERVER.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/MCP-SERVER.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/MCP-SERVER.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/MCP-SERVER.md) · 🇱🇰 [si](../../../si/docs/frameworks/MCP-SERVER.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/MCP-SERVER.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/MCP-SERVER.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/MCP-SERVER.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/MCP-SERVER.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [te](../../../te/docs/frameworks/MCP-SERVER.md) · 🇹🇭 [th](../../../th/docs/frameworks/MCP-SERVER.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/MCP-SERVER.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/MCP-SERVER.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/MCP-SERVER.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/MCP-SERVER.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/MCP-SERVER.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/MCP-SERVER.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/MCP-SERVER.md)
+
+---
+
+> Sava Model Context Protocol nwere ngwaọrụ 129 maka ọrụ ntụgharị ụzọ, cache, mkpakọ, ebe nchekwa, nka, proxy, pool, Radar, na isi mmalite context.
+>
+> Isi mmalite nke eziokwu: `open-sse/mcp-server/server.ts` ji `countUniqueMcpTools()` gụta aha ngwá ọrụ dị iche iche. Ọ na-esonye na nkọwa nke canonical na `schemas/tools.ts` na ebe nchekwa, nka, nka onye nnọchi anya, nka GitHub, ọdọ mmiri, gamification, ngwa mgbakwunye, Notion, Obsidian, corpus mpaghara, mkpakọ na modul Rosebud. Ngwa akọwapụtara n'ihe karịrị otu modul na-agụta otu ugboro. Maka ọnụọgụgụ ugbu a, gbaa `npm run facts -- --key=code.mcpTools` site na ndenye ọpụpụ isi mmalite.
+
+## Nwụnye
+
+OmniRoute MCP arụnyere n'ime ya. Malite ya na:
+
+```bash
+omniroute --mcp
+```
+
+Ma ọ bụ site na ụgbọ njem mepere emepe:
+
+```bash
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
+```
+
+Ụgbọ njem HTTP (`sse` / `streamable-http`, nke sava dashboard na-arụ ọrụ na-arụ ọrụ) agbanyụrụ na ndabara ma na mbụ enwere ike ịgbanwe ya naanị site na ibe `/dashboard/mcp`. Dịka nke v3.8.51 CLI nwere oke:
+
+```bash
+omniroute mcp status                                  # enabled/online, transport, tool count
+omniroute mcp enable [--transport stdio|sse|streamable-http]
+omniroute mcp disable
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
+```
+
+`mcp enable`/`mcp disable` PATCH otu `mcpEnabled` (na nhọrọ `mcpTransport`) ịtọ ntọala dashboard site na `/api/settings`. `mcp restart` na-akpọ `POST /api/mcp/restart`: ọ na-akwatu nnọkọ `sse`/`streamable-http` na-arụ ọrụ ka arịrịọ na-esote ga-amaliteghachi nke ọma, weghachi `409` ma ọ bụrụ na MCP nwere nkwarụ, yana `501` maka njem `stdio` (ndị ahịa stdio nwere nke ha subprocess — enweghị njikwa usoro iji malitegharịa).
+
+## Ụgbọ njem
+
+Ihe nkesa MCP na-ekpughe ụgbọ njem atọ, nke otu ụlọ ọrụ `createMcpServer()` kwadoro:
+
+| Ụgbọ njem         | Ebee                                            | Mgbe iji                                           |
+| :---------------- | :---------------------------------------------- | :------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`                 | IDE integrations (Claude Desktop, Cursor, wdg)     |
+| `sse`             | `POST/GET /api/mcp/sse` site na `httpTransport` | Browser/agent ahịa chọrọ iyi mmemme                |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | Ndị ahịa HTTP ọtụtụ oge (nkụnye `mcp-session-id` ) |
+
+A na-ahọpụta njem HTTP na-arụ ọrụ (`sse` ma ọ bụ `streamable-http`) site na ntọala `mcpTransport`. Ụgbọ njem na-agbanwe agbanwe na-emechi nnọkọ ndị dị na njem nke ọzọ.
+
+### Nnweta dịpụrụ adịpụ (jikwaa-njefe ụzọ)
+
+[Akụrụngwa Rosebud na ngwa egwuregwu](../providers/ROSEBUD.md) chọrọ nzere njikwa yana onye na-akpọ mpaghara ma ọ bụ LAN. Amachibidoro igodo igodo API emetụtakwara.
+
+`/api/mcp/*` dị na ọkwa LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Onye nche ụzọ na-amata loopback na ndị ọgbọ nzuzo-LAN ntụkwasị obi. Ndị ahịa ndị ọzọ nwere ike iru ụgbọ njem ahụ mgbe akwadoro ụzọ `/api/mcp/` ahazi ma ha weta `Authorization: Bearer <api-key>` nwere `mcp:connect`, `manage` ma ọ bụ `admin`. Nnọkọ dashboard akwadoro nwekwara ike imeju ngafe a.
+
+Maka onye ahịa naanị MCP dịpụrụ adịpụ, nye `mcp:connect` gbakwunyere ụdị ngwaọrụ ọ chọrọ; ọmụmaatụ, `mcp:connect` na `read:health` ikike ijikọ na ịkpọ `omniroute_get_health`. Naanị njikọ ahụ anaghị enye ikike ịrụ ọrụ ngwaọrụ. Nlele nyocha nke ngwaọrụ dị mkpa maka igodo HTTP/SSE na-enweghị `manage` ma ọ bụ `admin`, n'agbanyeghị `OMNIROUTE_MCP_ENFORCE_SCOPES`.
+
+```bash
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
+
+# Then connect from a remote MCP client:
+curl -i \
+  -H "Host: your-public-host.example" \
+  -H "Authorization: Bearer sk-…" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"0"}}}' \
+  https://your-public-host.example/api/mcp/stream
+```
+
+Onye ahịa dị na mpụga nke na-enweghị ike imeju ụzọ ndabara enyere aka laghachi `403 LOCAL_ONLY`. Ịkwụsị `localOnlyManageScopeBypassEnabled` ma ọ bụ iwepụ `/api/mcp/` prefix na-egbochi ịnweta ụzọ mpụga ọbụna maka igodo njikwa. prefix nwanne `/api/cli-tools/runtime/*` bụ ụma na-agaghị agafe — hụ [Route Guard Tiers — Jikwaa-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Nkwado mmalite
+
+Mgbe nyochachara, arịrịọ ọ bụla maka `/api/mcp/*` — njem na ụzọ njikwa dị ka `status`, `tools`, `audit` na `restart` — nwere isi okwu `Origin` ya kwadoro, ihe ọ bụla onye na-akpọ oku ( igodo API, CLI token, nnọkọ dashboard, ma ọ bụ loopback na-amaghị aha nwere nkwarụ nbanye). Nke a bụ nchekwa na-emegharị DNS nke MCP Streamable HTTP spec chọrọ.
+
+- **Enweghị `Origin` eji isi mee** → ekwe. Ndị ahịa OmniRoute CLI, SDK na IDE anaghị eziga otu.
+- **ekwenyere `Origin`** → `localhost`, `127.0.0.1` ma ọ bụ `[::1]` n'ọdụ ụgbọ mmiri ọ bụla, ma ọ bụ OmniRoute si ọha na eze: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, a tụkwasara obi n'aka proxy ebugharị (`OMNIROUTE_TRUST_PROXY`, naanị mgbe enweghị ntọala URL ), ma ọ bụ onye ọbịa loopback/LAN IP kpọmkwem. Onye nkụnye eji isi `Host` naanị anaghị eme ka atụkwasị obi.
+- **`Origin` ọ bụla ọzọ, gụnyere `null`** → `403` nwere ahụ njehie JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. A ka na-anabata nnọkọ dashboard nke na-egosi akara CSRF ziri ezi, dịka maka dashboard ndị ọzọ na-ede.
+
+Onye ahịa MCP ihe nchọgharị na-eje ozi n'azụ proxy chọrọ `OMNIROUTE_PUBLIC_BASE_URL`; enweghị ndepụta ikike maka mmalite ndị ọzọ. CORS preflight (`OPTIONS`) anaghị enyocha mmalite; arịrịọ na-esote bụ.
+
+## Nhazi IDE
+
+Lee [Nhazi MCP Client](../guides/SETUP_GUIDE.md#mcp-client-configuration) maka nhazi Claude Desktop,
+Cursor, Cline, na MCP client ndị dakọtara.
+
+---
+
+## Ngwaọrụ Ndị Dị Mkpa (14) — Agba nke 1
+
+| Ngwaọrụ                         | Ikike                 | Nkọwa                                                                                                                             |
+| :------------------------------ | :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_get_health`          | `read:health`         | Oge ọrụ, ebe nchekwa, circuit breakers, oke ọsọ, ọnụ ọgụgụ cache                                                                  |
+| `omniroute_list_combos`         | `read:combos`         | Combo niile ahaziri yana usoro ha (metrics bụ nhọrọ)                                                                              |
+| `omniroute_get_combo_metrics`   | `read:combos`         | Metrics arụmọrụ maka otu combo a kapịrị ọnụ                                                                                       |
+| `omniroute_switch_combo`        | `write:combos`        | Mee ka combo rụọ ọrụ ma ọ bụ kwụsị ya                                                                                             |
+| `omniroute_create_combo`        | `write:combos`        | Mepụta combo a kwadoro site na combo API dị adị                                                                                   |
+| `omniroute_check_quota`         | `read:quota`          | Quota e ji mee ihe/ngụkọta, pasent fọdụrụ, oge nrụgharị, ọnọdụ token                                                              |
+| `omniroute_route_request`       | `execute:completions` | Zipu mmecha nkata site na ntụgharị ụzọ OmniRoute                                                                                  |
+| `omniroute_cost_report`         | `read:usage`          | Akụkọ ọnụ ahịa dịka oge si dị (nnọkọ/ụbọchị/izu/ọnwa)                                                                             |
+| `omniroute_list_models_catalog` | `read:models`         | Katalọgụ model zuru ezu nwere ikike, ọnọdụ, na ọnụ ahịa                                                                           |
+| `omniroute_radar_catalog`       | `read:radar`          | Katalọgụ Radar mpaghara e binyere aka; nzacha provider/family bụ nhọrọ                                                            |
+| `omniroute_tool_search`         | `read:tools`          | Chọpụta ngwaọrụ sitere na katalọgụ MCP edebanyere aha                                                                             |
+| `omniroute_web_search`          | `execute:search`      | Chọọ na webụ site na ndị provider ọchụchọ ahaziri. Ọ bụghị X/Twitter.                                                             |
+| `omniroute_x_search`            | `execute:search`      | Chọọ na X site na xAI/SuperGrok, ma ọ bụ họrọ `xquik-search` maka nsonaazụ Xquik API. Ọ chọrọ credentials maka backend ahọpụtara. |
+| `omniroute_web_fetch`           | `execute:search`      | Weta ọdịnaya webụ site na ndị provider fetch ahaziri                                                                              |
+
+## Ngwaọrụ Ndị Dị Elu (11) — Agba nke 2
+
+| Ngwaọrụ                            | Oke Ikike                            | Nkọwa                                                                                                 |
+| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Nnwale ịmegharị nhazi ụzọ na-enweghị mmejuputa ya, tinyere osisi ụzọ ndabere                          |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Mmefu ego nnọkọ nwere omume ibelata ọrụ/igbochi/ịdọ aka ná ntị                                        |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Melite atụmatụ combo n'oge ọ na-arụ ọrụ (priority/weighted/auto/etc.)                                 |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Tinye ntọala nnagide `aggressive` / `balanced` / `conservative`                                       |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Nnwale ozugbo nke provider ọ bụla dị na combo site n'iji ezigbo oku upstream                          |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Metrik nke provider ọ bụla nwere oge nzaghachi p50/p95/p99 na ọnọdụ circuit breaker                   |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Tụọ aro combo dabere n'ụdị ọrụ, tinyere mmachi mmefu ego/oge nzaghachi                                |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Kọwaa ihe mere e ji ziga arịrịọ na provider (ihe ndị e ji agbakọ akara + ụzọ ndabere)                 |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Nchịkọta nnọkọ zuru ezu: ụgwọ, token, model/provider ndị kachasị, njehie, onye nche mmefu ego         |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Chọpụta (ma dozie onwe ya ma achọrọ) ndahie database dịka combo refs gbajiri agbaji / ahịrị ụmụ mgbei |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Mekọrịta data ọnụahịa site na isi mmalite mpụga (LiteLLM); na-akwado `dryRun`                         |
+
+## Ngwaọrụ Cache (2)
+
+| Ngwaọrụ                 | Oke Ikike     | Nkọwa                                                     |
+| :---------------------- | :------------ | :-------------------------------------------------------- |
+| `omniroute_cache_stats` | `read:cache`  | Ndekọ semantic cache, prompt-cache, na idempotency        |
+| `omniroute_cache_flush` | `write:cache` | Hichapụ cache n'ebe niile ma ọ bụ site na signature/model |
+
+## Ngwa mkpakọ (13)
+
+| Ngwá ọrụ                            | Oke                 | Nkọwa                                                                                                                                |
+| :---------------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Ntọala mkpakọ, nchịkọta nchịkọta, na stats cache-aware (gụnyere `analytics.mcpDescriptionCompression` metadata)                      |
+| `omniroute_compression_configure`   | `write:compression` | Hazie ụdị mkpakọ, ọnụ ụzọ, oke ebumnuche, nchekwa ngwa ngwa sistemụ, mgbagharị mkpakọ nkọwa MCP                                      |
+| `omniroute_set_compression_engine`  | `write:compression` | Họrọ injin na-arụ ọrụ (off/caveman/rtk/stacked) na ike Caveman/RTK                                                                   |
+| `omniroute_list_compression_combos` | `read:compression`  | Ndepụta aha combos mkpakọ na pipeline engine ha                                                                                      |
+| `omniroute_compression_combo_stats` | `read:compression`  | Achịkọtara nchịkọta site na mkpokọta mkpakọ na injin                                                                                 |
+| `omniroute_ccr_store`               | `write:compression` | Chekwaa ọdịnaya dịpụrụ adịpụ nke onye na-akpọ oku n'ime ụlọ nchekwa CCR nwere oke wee weghachi akara gbakwunyere ntụnye aka `ccr://` |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Weghachite ọdịnaya CCR n'uju ma ọ bụ jiri isi, ọdụ, ahịrị, grep na ụdị stats                                                         |
+| `omniroute_ccr_inspect`             | `read:compression`  | Nyochaa metadata CCR nwere onye ọkpụkpọ na-eweghachiteghị ọdịnaya                                                                    |
+| `omniroute_ccr_list`                | `read:compression`  | Depụta metadata emechiri emechi maka ngọngọ CCR nwere onye ọkpụkpọ                                                                   |
+| `omniroute_ccr_delete`              | `write:compression` | Hichapụ ngọngọ CCR nwere onye ọkpụkpọ                                                                                                |
+| `omniroute_ccr_stats`               | `read:compression`  | Kpesa ojiji ebe nchekwa gbakọtara nke onye ọkpụkpọ, counter okirikiri ndụ, yana oke ụlọ ahịa                                         |
+| `omniroute_rtk_discover`            | `read:compression`  | Chọpụta mkpọtụ na-akpụgharị n'ọnụ n'ụdị mmepụta RTK                                                                                  |
+| `omniroute_rtk_learn`               | `read:compression`  | Mepụta ihe nzacha RTK nwere ike nyochaa site na nlele nnabata                                                                        |
+
+CCR entries use a two-tier store: a hot in-memory tier backed, on local non-cloud runtimes, by a durable SQLite tier (`ccr_blocks`, on by default) so a block survives eviction or a restart until its TTL runs out — except blocks over 512 KB, cloud runtimes and `COMPRESSION_CCR_DURABLE_STORE=false`, which stay memory-only. The durable write is best effort: it is dropped while 1,000 writes are already pending, and a failed SQLite write is logged, not retried, so that block is lost on restart. Each block is limited to 2 MiB, each principal to 16 MiB, and the global store to 64 MiB. Entries default to a 24-hour TTL (maximum seven days). Full MCP retrieval is limited to 256 KiB; larger blocks remain available through the ranged and grep modes. Storage, retrieval, listing, inspection, deletion, and stats are isolated by the authenticated API-key principal. Audit records contain hashes and size metadata, never content. Operator-facing details (the two markers, client prerequisites, `codemode:false`, per-tool scopes, pagination, and a diagnostic matrix) live in [Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+`omniroute_compression_status` na-akọ mkpokọta nkọwa MCP iche iche n'okpuru `analytics.mcpDescriptionCompression`. Ụkpụrụ ndị ahụ bụ atụmatụ nha metadata maka nkọwa MCP nwere ike ịkọwa (`tools`, `prompts`, `resources`, na `resourceTemplates`); ha abụghị nnata ojiji nke onye na-eweta ya ma akara ya na `source: "mcp_metadata_estimate"`.
+
+### Ihe nzacha nnweta nke osisi MCP (v3.8.0)
+
+Kewapụ na ngwaọrụ mkpakọ dị n'elu, OmniRoute gụnyere ihe nzacha mgbe emechara nke na-akpakọba ihe** nsonaazụ ngwá ọrụ** nke MCP browser/accessibility ngwá ọrụ tupu e weghachi ha na ndị nnọchiteanya. Ihe nzacha a abụghị n'onwe ya ngwá ọrụ — ọ na-agba ọsọ n'ụzọ doro anya na nsonaazụ ngwaọrụ ọ bụla nwere verbose accessibility-osisi ma ọ bụ ihe nchọgharị-snapshot ederede (≥ 2000 chars).
+
+Àgwà ndị isi:
+
+- Na-akwatu ahịrị nwanne ugboro iri atọ na-esochi ≥ n'ime nchịkọta ọdụ ọdụ + isi.
+- Na-echekwa arịlịka `[ref=eXX]` nke Playwright/computer-use chọrọ
+- Ederede siri ike buru ibu (> 50,000 chars) nwere ntụnye igodo
+- Nchekwa ndị a tụrụ anya** 60-80%** na ihe nchọgharị snapshot ugwo
+
+Nhazi: `compression.mcpAccessibility` na ntọala zuru ụwa ọnụ (mbugharị 056). Mmejuputa: `open-sse/services/compression/engines/mcpAccessibility/`. Docs zuru ezu: [Ngwa mkpakọ — MCP nnweta Osisi Filter](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+
+Hụ [Injin mkpakọ](../compression/COMPRESSION_ENGINES.md) na [RTK mkpakọ](../compression/RTK_COMPRESSION.md) maka ụdị mkpakọ oge agba n'azụ ngwaọrụ ndị a.
+
+## Ngwaọrụ 1Proxy (3)
+
+| Ngwaọrụ                     | Scopes         | Nkọwa                                                                            |
+| :-------------------------- | :------------- | :------------------------------------------------------------------------------- |
+| `omniroute_oneproxy_fetch`  | `read:proxies` | Nweta proxies efu site n'ahịa 1proxy (ihe nzacha protocol/country/quality/limit) |
+| `omniroute_oneproxy_rotate` | `read:proxies` | Nweta proxy ọzọ dịnụ site na atụmatụ (`random` / `quality` / `sequential`)       |
+| `omniroute_oneproxy_stats`  | `read:proxies` | Ndekọ ọnụ ọgụgụ pool, ọnọdụ mmekọrịta, na nkesa dịka protocol na country si dị   |
+
+## Ngwaọrụ Ebe Ncheta (3)
+
+A kọwapụtara ha na `open-sse/mcp-server/tools/memoryTools.ts`. A na-amanye auth/scope site na pipeline scope MCP ọkọlọtọ.
+
+| Ngwaọrụ                   | Scopes         | Nkọwa                                                                                                |
+| :------------------------ | :------------- | :--------------------------------------------------------------------------------------------------- |
+| `omniroute_memory_search` | `read:memory`  | Jiri query / type / API key chọọ ebe ncheta, tinyere mmanye oke token                                |
+| `omniroute_memory_add`    | `write:memory` | Tinye ndekọ ebe ncheta ọhụrụ (`factual` / `episodic` / `procedural` / `semantic`)                    |
+| `omniroute_memory_clear`  | `write:memory` | Hichapụ ebe ncheta maka API key, ma ọ bụrụ na achọrọ, jiri type ma ọ bụ timestamp `olderThan` zaa ha |
+
+## Ngwaọrụ Nka (4)
+
+A kọwapụtara ha na `open-sse/mcp-server/tools/skillTools.ts`. `src/lib/skills/registry` + `src/lib/skills/executor` na-akwado ha.
+
+| Ngwaọrụ                       | Scopes           | Nkọwa                                                                                                |
+| :---------------------------- | :--------------- | :--------------------------------------------------------------------------------------------------- |
+| `omniroute_skills_list`       | `read:skills`    | Depụta nka ndị e debanyere aha, jiri API key, name, ma ọ bụ ọnọdụ enabled zaa ha ma ọ bụrụ na achọrọ |
+| `omniroute_skills_enable`     | `write:skills`   | Mee ka otu nka akọwapụtara site na ID rụọ ọrụ ma ọ bụ kwụsị ọrụ                                      |
+| `omniroute_skills_execute`    | `execute:skills` | Jiri input e nyere mee otu nka ma weghachite ndekọ mmezu ya                                          |
+| `omniroute_skills_executions` | `read:skills`    | Depụta akụkọ mmezu nka ndị mere n'oge na-adịbeghị anya                                               |
+
+## Isi Iyi Context Notion (6)
+
+A kọwapụtara ha na `open-sse/mcp-server/tools/notionTools.ts`. A na-echekwa token na tebụl `key_value` site na `src/lib/db/notion.ts`. REST client dị na `src/lib/notion/api.ts`. Settings API dị na `src/app/api/settings/notion/route.ts`. Dashboard UI dị na `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx`.
+
+Hazie token njikọta Notion gị site na taabụ **Isi Iyi Context** dị na dashboard Endpoint, ma ọ bụ site na REST API:
+
+```bash
+# Tọọ token
+curl -X POST http://localhost:20128/api/settings/notion \
+  -H "Content-Type: application/json" \
+  -d '{"token": "ntn_..."}'
+
+# Lelee ọnọdụ
+curl http://localhost:20128/api/settings/notion
+
+# Kwụpụ njikọ
+curl -X DELETE http://localhost:20128/api/settings/notion
+```
+
+| Ngwaọrụ                      | Scopes         | Nkọwa                                                               |
+| :--------------------------- | :------------- | :------------------------------------------------------------------ |
+| `notion_search`              | `read:notion`  | Chọọ ederede zuru ezu n'ime ibe na database niile                   |
+| `notion_get_page`            | `read:notion`  | Nweta ibe site na ID tinyere properties ya                          |
+| `notion_list_block_children` | `read:notion`  | Depụta child blocks nke ibe ma ọ bụ block                           |
+| `notion_query_database`      | `read:notion`  | Jiri filters, sorts, na pagination mee query na database            |
+| `notion_get_database`        | `read:notion`  | Nweta schema database site na ID                                    |
+| `notion_append_blocks`       | `write:notion` | Tinye children blocks na parent block (nke kachasị 100 kwa request) |
+
+## Ngwa Katalọgụ Nka Ndị Agent (3)
+
+A kọwara ha na `open-sse/mcp-server/tools/agentSkillTools.ts`. `src/lib/agentSkills/catalog` na-akwado ha. Ngwa ndị a na-eme ka katalọgụ dọkụmentị Agent Skills nwere ndenye 45 dịrị ndị ahịa MCP na agent ndị dị na mpụga. Oke: `read:catalog`.
+
+| Ngwa                              | Oke            | Nkọwa                                                                                                                             |
+| :-------------------------------- | :------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | Depụta nka agent 45 niile site na nzacha `category` (api\|cli) na `area` ndị enwere ike iji; ọ na-eweghachi metadata + mkpuchi    |
+| `omniroute_agent_skills_get`      | `read:catalog` | Nweta metadata zuru ezu + ọdịnaya SKILL.md maka otu nka site na `id` canonical ya                                                 |
+| `omniroute_agent_skills_coverage` | `read:catalog` | Ọnụọgụ mkpuchi: ole n'ime nka API 23, CLI 21 na config 1 nwere faịlụ SKILL.md na filesystem ma e jiri ya tụnyere ngụkọta katalọgụ |
+
+Lee [AGENT-SKILLS.md](./AGENT-SKILLS.md) maka katalọgụ zuru ezu na otu agent ndị dị na mpụga si eji ya.
+
+## Framework Ndị Metụtara Ya (v3.8.0)
+
+Ngwa ngwa MCP dị n'elu (nke `countUniqueMcpTools()` gụrụ) bụ nke a kpachapụrụ anya maka ịrụ ọrụ routing/cache/compression/memory/skills/proxy/context-source oge ojiri gaa. Ụgbọ mmiri abụọ dị n'akụkụ n'akụkụ sava MCP na v3.8.0 ma dekọọ ya iche:
+
+### Cloud Agents
+
+Cloud Agents bụ agent AI na-ede koodu ndị na-agba ọsọ n'èzí process (codex-cloud, cursor-cloud, devin, jules), nke ejikọrọ na
+OmniRoute site n'otu ụdị njikọ a na-eji maka ndị na-eweta LLM. A na-ekpughe ha site na
+REST interface nke ha (`/api/v1/agents/*`), ha abụghịkwa **akụkụ** nke katalọgụ ngwa MCP
+— ịkpọ Cloud Agent anaghị eri oke MCP.
+
+- Mmejuputa: `src/lib/cloudAgent/` (`registry.ts`, `agents/codex.ts`, `agents/cursor.ts`, `agents/devin.ts`, `agents/jules.ts`).
+- Usoro ndụ: `createTask`, `getStatus`, `approvePlan`, `sendMessage`, `listSources`.
+- Dọkụmentị: [docs/frameworks/CLOUD_AGENT.md](./CLOUD_AGENT.md).
+
+### Guardrails
+
+Guardrails bụ nzacha tupu/mgbe mmezu (vision-bridge, pii-masker, prompt-injection)
+nke a na-etinye n'ime usoro chat. Ha na-agba ọsọ tupu e ruo na oyi akwa ngwa/route MCP
+ma na-eziga mmebi iwu a haziri ahazi na usoro audit; anaghị akpọ ha dịka ngwa MCP.
+
+- Mmejuputa: `src/lib/guardrails/`.
+- Dọkụmentị: [docs/security/GUARDRAILS.md](../security/GUARDRAILS.md).
+
+Mgbe ị na-achọpụta nsogbu oku MCP nke yiri ka egbochiri ya, lelee ma ndekọ audit MCP
+(ndenye `scope_denied:*`) ma akara audit guardrails — guardrail nwere ike ịjụ arịrịọ
+**tupu** o ruo na oyi akwa na-amanye oke MCP.
+
+---
+
+## Endpoint REST API
+
+| Endpoint               | Usoro                 | Nkọwa                                                                                                    | Nnwale njirimara       |
+| :--------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------- |
+| `/api/mcp/status`      | `GET`                 | Ọnọdụ sava: heartbeat, ọnọdụ mbufe HTTP, nchịkọta ọrụ audit                                              | Njikwa (session/admin) |
+| `/api/mcp/tools`       | `GET`                 | Katalọgụ ngwa (aha, nkọwa, oke, phase, endpoint isi mmalite)                                             | Njikwa                 |
+| `/api/mcp/sse`         | `GET` / `POST`        | Endpoint mbufe SSE (nke `mcpEnabled` + `mcpTransport === "sse"` na-achịkwa)                              | Igodo API + oke        |
+| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | Mbufe HTTP nwere ike ịgbasa data (na-eji header `mcp-session-id`; `DELETE` na-akwụsị session)            | Igodo API + oke        |
+| `/api/mcp/audit`       | `GET`                 | Ndenye ndekọ audit sitere na `mcp_tool_audit` (nzacha: `limit`, `offset`, `tool`, `success`, `apiKeyId`) | Njikwa                 |
+| `/api/mcp/audit/stats` | `GET`                 | Ọnụọgụ audit agbakọtara ọnụ (`totalCalls`, `successRate`, `avgDurationMs`, ngwa ndị kacha eji)           | Njikwa                 |
+
+Faịlụ isi mmalite: `src/app/api/mcp/{status,tools,sse,stream,audit,audit/stats}/route.ts`.
+
+A na-egbochi ma mbufe SSE ma Streamable HTTP ruo mgbe agbanyere sava MCP na Settings (`mcpEnabled`) ma họrọkwa `mcpTransport` kwesịrị ekwesị. Ọ bụrụ na ahaziri mbufe na-ezighi ezi, route ahụ na-eweghachi HTTP 400 yana ntụnye ka a gbanwee ntọala.
+
+---
+
+## Nyocha & Oke
+
+oku ngwá ọrụ MCP gụọ ụdọ dị iche iche n'aka onye na-akpọ oku. Nyocha ahụ bụ otu n'ime oghere aha atọ nọọrọ onwe ya. Ngafe sitere n'otu nlele abụghị ngafe nke ndị ọzọ. Iwu ndị a bụ [oghere aha atọ](#three-scope-namespaces). Ngwa katalọgụ bụ [MCP scopes](#mcp-tool-scopes).
+
+### Oghere aha atọ
+
+`manage` na igodo API, `read:compression` na ngwa MCP, na `read` na akara ohere `oma_live_…` bụ onyinye atọ dị iche iche. Ndị na-akpọ oku na-eziga akara ohere `read` n'ụzọ njikwa mgbanwe na-enweta HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Ọkwa ahụ bụ `scopeSatisfies`. Ọ naghị eleta tebụl MCP, ma onye na-akụ MCP anaghị agụta ya.
+
+| Oghere aha               | nzere                                                                     | Checker                   | Nfefe na-enye ohere                              |
+| :----------------------- | :------------------------------------------------------------------------ | :------------------------ | :----------------------------------------------- |
+| Njikwa igodo API         | `api_keys.scopes`                                                         | `hasManageScope`          | Njikwa REST maka igodo bearer ahụ                |
+| Ihe mgbakwunye igodo API | otu n'usoro, otu kpọmkwem eriri                                           | onye inyeaka aha n'okpuru | Naanị otu ike ahụ                                |
+| MCP ngwá ọrụ scopes      | otu n'usoro, ọzọ MCP `_meta` (HTTP/SSE naanị), ọzọ `OMNIROUTE_MCP_SCOPES` | `scopeMatches`            | Ngwá ọrụ ahụ, ozugbo etinyere mmanye             |
+| Nweta akara              | `oma_live_…`                                                              | `scopeSatisfies`          | Ụzọ njikwa nke usoro ya na ụzọ ya chọrọ ọkwa ahụ |
+
+A na-ekpuchi ngwupụta nzere ọ bụla na [njikwa njikwa](../guides/MANAGEMENT-AUTH.md).
+
+#### Oghere igodo API
+
+Otu usoro `api_keys.scopes` na-enye ọrụ abụọ. Ha na-eji ọrụ dị iche iche.
+
+**Management REST.** `manage` na `admin` bu ndi otu `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` bụ ihe na-enye ikike ụzọ njikwa maka igodo ahụ. `admin` nwere ike njikwa na ụzọ ndị ahụ. Okwu `admin` ebe a abụghị ọkwa nnabata ma ọ naghị agbasa n'ime oghere ngwaọrụ MCP.
+
+**Ụdọ mgbakwunye.** Onye ọ bụla bụ ezigbo ule otu, onye ọ bụla na-anọkwa n'èzí `MANAGEMENT_API_KEY_SCOPES`.
+
+| Oke                            | Nfefe na-enye ohere                                                                                                                                                  |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | Nke na-abụghị loopback `/api/mcp/` LOCAL_ONLY akpụpụta naanị (`hasMcpConnectOrManageScope`). Igodo nwere `manage` ma ọ bụ `admin` ka na-agafe ihe a kpụrụ akpụ.      |
+| `self:usage`                   | `GET /api/v1/me/status` maka igodo a (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` na-agbakwunye oke a na imepụta (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Oke akaụntụ na-ebuli elu n'ime ọkwa akwụ ụgwọ ahụ (`src/lib/usage/apiKeySelfService.ts`). Ụzọ ọkwa ka na-achọ `self:usage`.                                          |
+| `policy:bypass-provider-quota` | Ntụnye igodo a na-akpọ mafe amụma onye na-eweta-oke (`hasProviderQuotaBypassScope` na `src/sse/handlers/chat.ts`).                                                   |
+
+#### Dakọtara
+
+Katalọgụ bụ tebụl n'okpuru [oghere ngwá ọrụ MCP](#mcp-tool-scopes). Ejila `MCP_SCOPE_LIST` na `src/shared/constants/mcpScopes.ts` dị ka katalọgụ ahụ: ọ bụ ntinye akwụkwọ pịnye mbụ. Ngwa ndị ọzọ na-ekwupụta ọkwa ndị ọzọ n'akụkụ ya (`read:notion`, `read:skills`, `read:local-corpus`, na tebụl ndị ọzọ).
+
+`evaluateToolScopes` na `open-sse/mcp-server/scopeEnforcement.ts` na-enye ohere oku ma ọ bụrụ na mpaghara ọ bụla achọrọ dabara na mpaghara akwadoro:
+
+- `*` dabara na mpaghara ọ bụla achọrọ.
+- Oghere enyere nke na-agwụ na `*` dabara n'ogo achọrọ nke na-amalite na nganiihu n'ihu kpakpando. `read:*` dabara `read:compression`.
+- Oke ọ bụla enyere ohere dabara naanị eriri achọrọ.
+
+Igodo nke obosara ya bụ `["manage"]` adala `scopeMatches` maka `read:compression`. Otu oku a na-ada maka `admin`, `mcp:connect`, `read`, na `write` mgbe ndị ahụ bụ naanị eriri enyere. Enweghị usoro n'etiti oghere ngwá ọrụ MCP gafere `*` na-eso ya.
+
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` na-enyere mmanye mmanye n'ụwa niile ( `false` ndabara). Mmanye bụkwa iwu mgbe ọ bụla HTTP/SSE na-edozi oghere igodo site na `authInfo` na igodo enweghị `manage` ma ọ bụ `admin`, gụnyere arịrịọ ndị emere n'elu loopback. N'ime mmiri ndị fọdụrụ, ọkọlọtọ zuru ụwa ọnụ na-achịkwa ma `evaluateToolScopes` na-enyocha katalọgụ ahụ. HTTP/SSE na-ejikọta igodo onye na-ebu `api_keys.scopes` ka ọ bụrụ `authInfo` n'adabereghị na ọkọlọtọ ahụ (lee [Per-key HTTP scope binding](#per-key-http-scope-binding-7895) ). Mgbe enweghị isi ihe edozi, ihe enyere enyere ga-adaba na MCP `_meta` (nke a na-asọpụrụ naanị maka ndị na-akpọ HTTP/SSE, n'ime ọnọdụ HTTP auth; a na-eleghara `_meta` onye na-akpọ stdio anya n'ihi na onye ahịa na-ejikwa ya ma ọ dịghị ebu njirimara onye na-akpọ oku), wee `OMNIROUTE_MCP_SCOPES`.
+
+#### Oghere nnabata-token
+
+`oma_live_…` token (`src/lib/accessTokens/scopes.ts`) na-ebu `read`, `write`, ma ọ bụ `admin`. `scopeSatisfies` bụ ọkwa: `admin` na-ekpuchi `write` na `read`, na `write` na-ekpuchi `read`. Ebe amaghị ama ekpuchighị ihe ọ bụla.
+
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) tụnyere ọkwa ahụ na `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
+
+- `GET`, `HEAD`, na `OPTIONS` chọrọ `read`.
+- Usoro ọ bụla ọzọ chọrọ `write`.
+- Ụzọ na `ADMIN_SCOPE_PREFIXES` chọrọ `admin` maka usoro ọ bụla. `/api/mcp` dị na ndepụta ahụ, yabụ akara ohere `write` enweghị ike ịkpọ elu MCP HTTP.
+- Ụzọ na `ADMIN_MUTATION_PREFIXES` chọrọ `admin` naanị maka mgbanwe.
+- Ụzọ dị na `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) chọrọ `admin` naanị maka mgbanwe, na naanị n'ụzọ ahụ kpọmkwem — ọzọ `/api/settings/*` sub-ụzọ na-edebe `write`.
+
+`PATCH /api/keys/{id}` bụ ngbanwe na ọ bụghị na ndepụta nchịkwa ndị ahụ, yabụ akara `read` na-enweta 403 `Access token scope 'read' is insufficient; 'write' required.` A `write` ma ọ bụ `admin` ohere akara na-eju ụzọ ahụ. A dashboard JWT, loopback CLI igwe-id token, yana igodo API nwere `manage` ma ọ bụ `admin` were alaka ndị ọzọ ma ọ bụghị ọkwa a ka ọ dị warara.
+
+Ihe ngosi ohere nke na-agafe `scopeSatisfies` maka `/api/mcp` ekpochaala naanị ọnụ ụzọ njikwa. Oku ngwaọrụ ka na-agba `scopeMatches` megide oghere igodo API. Ọkwa ohere-token abụghị ntinye na `scopeMatches`.
+
+### MCP ngwá ọrụ scopes
+
+Achịkọbara mmanye oke na `open-sse/mcp-server/scopeEnforcement.ts`. Ngwá ọrụ ọ bụla chọrọ scopes pụrụ iche:
+
+| Oke                   | Ngwa                                                                                                                                                                         |
+| :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                            |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                    |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                       |
+| `read:quota`          | `check_quota`                                                                                                                                                                |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                       |
+| `read:models`         | `list_models_catalog`                                                                                                                                                        |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                           |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                               |
+| `read:cache`          | `cache_stats`                                                                                                                                                                |
+| `write:cache`         | `cache_flush`                                                                                                                                                                |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                   |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                            |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                        |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                             |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                       |
+| `read:memory`         | `memory_search`                                                                                                                                                              |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                 |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                           |
+| `write:skills`        | `skills_enable`                                                                                                                                                              |
+| `execute:skills`      | `skills_execute`                                                                                                                                                             |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                             |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                      |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                    |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                             |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                               |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                           |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                              |
+| `read:obsidian`       | 13 gụọ ngwaọrụ — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`,… |
+| `write:obsidian`      | 9 dee ngwaọrụ — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`,…                |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                            |
+
+A na-akwado oghere ohia: `read:*` na-enye ohere ịgụ ihe niile, `*` na-enye ohere zuru oke.
+
+### `mcp:connect` — ikike ụzọ dị warara (#7895)
+
+Irute ụgbọ njem HTTP/SSE MCP (`/api/mcp/*`) site na mpụga loopback ma ọ bụ LAN a tụkwasịrị obi na-achọ ka akpụpụta LOCAL_ONLY `/api/mcp/` lee `docs/security/ROUTE_GUARD_TIERS.md`). N'akụkọ ihe mere eme nke a kpụrụ akpụ na-anabata naanị `manage`/`admin` -scope API igodo — sara mbara maka onye na-akpọ oku na-achọ naanị ikwu okwu MCP. `src/shared/constants/managementScopes.ts` na-ebupụ `MCP_CONNECT_SCOPE = "mcp:connect"` ugbu a: ihe mgbakwunye, oghere dị warara (otu ụkpụrụ dị ka `SELF_USAGE_SCOPE`) nke na-enye ikike ONLY ngafe `/api/mcp/` na `src/server/authz/policies/management.ts` — ọ na-enyeghị ohere njikwa-ụzọ ọzọ ma kpachaara anya debe OUT nke `MANAGEMENT_API_KEY_SCOPES`. Igodo jide `manage`/`admin` ka na-agafe ihe a kpụrụ akpụ na-agbanweghi agbanwe; `mcp:connect` bụ ihe ùgwù dị ala maka ndị na-akpọ MCP dịpụrụ adịpụ, enyocha ya site na `hasMcpConnectOrManageScope()`.
+
+### Mpempe akwụkwọ HTTP kwa-igodo (#7895)
+
+N'ime HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` na-edozi ezi `api_keys.scopes` nke onye na-akpọ oku site na `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) wee nyefee ya na MCP SDK's `transport.handleRequest(req, { authInfo })`, yabụ `extra.authInfo.scopes` iru oku ngwaọrụ ọ bụla na-egosipụta scopes nke igodo bearer. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` ebutela `authInfo` ụzọ karịa `_meta` na `OMNIROUTE_MCP_SCOPES` env fallback — nke a na-ejupụta na mbụ, isi mmalite kachasị elu, bụ nke a na-enyebughị HTTP. Mgbe enweghị igodo API kpebiri (enweghị nkụnye eji isi mee, igodo na-ezighi ezi), `authInfo` na-anọ `undefined` wee daa n'agbụ `meta`/env dị adị agbanweghị. stdio enweghị njirimara onye na-akpọ oku (lee `mcpCallerIdentity.ts`) ma ọ naghị emetụta ya site na ịpị igodo ọ bụla — ọ na-awụpụ nzọụkwụ `_meta` (`_meta` na-asọpụrụ naanị n'ime HTTP auth context, #15159) ma kpebie site na igodo `OMNIROUTE_MCP_SCOPES` env naanị.
+
+**A na-amanye mmanye maka ndị na-akpọ HTTP/SSE dị warara n'agbanyeghị `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` na-atụgharị mmanye n'usoro ihe ọ bụla na-enweghị ihe ọ bụla (`shouldForceScopeEnforcement()` na `scopeEnforcement.ts`) mgbe ọ bụla `resolveCallerScopeContext()` kpebiri `source === "authInfo"` (ya bụ ezigbo onye isi HTTP ikike ikike, HTTP/SSE-only) AND igodo ahụ anaghị ejide oke `manage`/`admin` zuru ezu. Nke a na-emechi oghere ahụ ebe igodo jide ONLY dị warara `mcp:connect` gafere oghere — edepụtara n'elu ka enyeghị ikike ọ bụla ma `/api/mcp/` LOCAL_ONLY akpụpụta — nwere ike ịkpọku ngwa MCP ọ bụla ozugbo onye ọrụ nyere ohere remote/non-loopback MCP ohere, naanị n'ihi na `OMNIROUTE_MCP_ENFORCE_SCOPES` na-ebuga `false` na ndabara. Igodo `manage`/`admin` n'elu HTTP, ndị na-akpọ stdio na HTTP na-aga na-enweghị otu igodo `authInfo` na-ejigide omume ọkọlọtọ zuru ụwa ọnụ. Localhost anaghị ewepụ onye na-akpọ HTTP nwere oghere igodo dị warara na nlele mmanyere.
+
+---
+
+## Ngbanwe gburugburu
+
+| Na-agbanwe agbanwe                      | Ọdabara                                   | Ebumnuche                                                                                                                                                                                                                                             |
+| :-------------------------------------- | :---------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                  | Base URL ihe nkesa MCP na-eji mgbe ị na-akpọ OmniRoute ime APIs                                                                                                                                                                                       |
+| `OMNIROUTE_API_KEY`                     | (efu)                                     | igodo API ezigara dị ka `Authorization: Bearer` na oku ime API                                                                                                                                                                                        |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (naanị `"true"` na-enyere ya aka) | Na-eme ka nlele-nyocha ngwaọrụ zuru ụwa ọnụ; denials log `scope_denied:<reason>`. A na-amanye nlele mgbe niile maka ndị na-akpọ HTTP/SSE nwere igodo ọ bụla `authInfo` enweghị `manage`/`admin`, ọbụlagodi n'azụ azụ. Mmiri ndị ọzọ na-eji ọkọlọtọ a. |
+| `OMNIROUTE_MCP_SCOPES`                  | (efu)                                     | Ndepụta ohere nke rịkọm-kewapụrụ nke a na-ewere na ọ dị "dị" na ndabara (a na-eji ya mgbe onye na-akpọ oku enyeghị oke nke ya)                                                                                                                        |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (Udset = on)                              | Mgbe atọrọ na `0/false/off/no`, na-ewepụ mkpakọ nkọwa MCP n'oge ndebanye aha                                                                                                                                                                          |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (Udset = on)                              | Utu aha ọzọ maka otu ntụgharị dị ka nke dị n'elu                                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                   | Wepu mmefu ego maka njikwa ime ụlọ (ahụ ike, nkwụsi ike, combos, oke, ojiji)                                                                                                                                                                          |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                   | Wepụ mmefu ego maka hops na-echere onye na-eweta ya (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                      |
+| `MCP_TOOL_DENY`                         | (wepụ = enweghị filter)                   | Aha akụrụngwa nkewapụrụ rịkọm ga-adaba na `tools/list` (ngwaọrụ-kardinality mbelata — lee n'okpuru)                                                                                                                                                   |
+| `MCP_TOOL_ALLOW`                        | (wepụ = enweghị filter)                   | Aha ngwaọrụ ndị kewapụrụ rịkọm ka idowe ya naanị (ụdị ndepụta ohere — hụ n'okpuru)                                                                                                                                                                    |
+| `DATA_DIR`                              | `~/.omniroute`                            | Edere faịlụ egwu obi na `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                      |
+
+---
+
+## Mkpakọ Nkọwa
+
+Ndebanye ngwaọrụ, prompt, na akụ MCP nwere ike ịchịkọta nkọwa n'oge ndebanye/ndepụta iji belata ogo metadata a na-ekpughere ndị ahịa (ya mere, belatakwa ọnụ ahịa ọnọdụ prompt). Mmejuputa ya dị na `open-sse/mcp-server/descriptionCompressor.ts`, e jikọkwara ya na sava MCP site na `compressMcpRegistryMetadata` n'ime `createMcpServer()`.
+
+- Mkpakọ na-arụ ọrụ n'elu ederede nkọwa site n'iji usoro iwu Caveman (`getRulesForContext("all", "full")`) yana mwepụ blọk echekwara (akụkụ koodu, blọk nwere ngere, wdg.) ka ọdịnaya nhazi ghara ịgbanwe.
+- Jikwaa ya maka ntinye ọ bụla site na uru `compression.mcpDescriptionCompressionEnabled` dị na tebụl ntọala `key_value` (ndabara: agbanyere) — a na-egosi ya na UI dị ka **Nyocha → Mkpakọ nkọwa MCP**.
+- Jikwaa ya n'ofe usoro niile site na `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS=false` ma ọ bụ `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION=false`.
+- A na-egosi ọnụ ọgụgụ ozugbo site na `omniroute_compression_status` n'okpuru `analytics.mcpDescriptionCompression`, tinyekwa mkpado `source: "mcp_metadata_estimate"` iji kewapụ ya na nnata ojiji onye na-enye ọrụ n'ezie.
+
+---
+
+## Mbelata Ọnụọgụ Ngwaọrụ (F4.3)
+
+Mkpakọ nkọwa na-ebelata metadata nke ngwaọrụ ọ bụla; **mbelata ọnụọgụ ngwaọrụ** na-aga otu nzọụkwụ n'ihu site n'ibelata _ọnụọgụ_ ngwaọrụ a na-akpọsa kpamkpam. Ịkpọsa ngwaọrụ ole na ole na manifest `tools/list` na-ebelata ọnụ ahịa token kwa arịrịọ nke model nke klayenti na-akwụ maka katalọgụ ngwaọrụ (mkpakọ “layer 5”). Mmejuputa ya bụ nzacha dị ọcha, nke na-enweghị state na `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), nke etinyere n'ime loop ndebanye aha dị na `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+
+**A ga-ahọrọrịrị iji ya, agbanyụrụ ya na ndabara.** Nzacha ahụ na-arụ ọrụ naanị mgbe edobere opekata mpe otu n'ime environment variables abụọ ahụ; mgbe edoghị nke ọ bụla, a na-akpọsa ngwaọrụ 129 niile n'enweghị mgbanwe.
+
+| Variable         | Ụdị ọrụ                                                                                             |
+| :--------------- | :-------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Blacklist — aha ngwaọrụ ndị e ji rikoma kewaa nke a na-ewepụ mgbe niile na `tools/list`             |
+| `MCP_TOOL_ALLOW` | Allow-list — aha ngwaọrụ ndị e ji rikoma kewaa; naanị ndị a ka a na-ahapụ, a na-ewepụ ndị ọzọ niile |
+
+`deny` na-ebute ụzọ karịa `allow`. A na-eji rikoma ekewa aha, ewepụ oghere dị n'akụkụ ha, ma leghara ndenye efu anya. Ọmụmaatụ:
+
+```bash
+# Wepụ ngwaọrụ abụọ na katalọgụ ahụ
+MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
+
+# Kpọsaa naanị ngwaọrụ routing + quota (ụdị allow-list)
+MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
+```
+
+**Otu e si ewepụ ngwaọrụ ndị a zachara:** ndebanye aha na-aga nke ọma mgbe niile; emesịa, a na-akpọ `.disable()` na handle MCP SDK nke ngwaọrụ profile jụrụ, ya mere ọ naghị apụta na `tools/list`, mana njikọ ya ka na-adịgide (ịgbanye/ịgbanyụ n'ụzọ dị ọcha, enweghị ndebanye aha ọzọ). Parser profile ahụ bụ `readMcpToolProfileFromEnv(process.env)`, nke na-eweghachi `null` (enweghị nzacha) mgbe vars abụọ ahụ tọgbọ chakoo.
+
+Ọdịdị `ToolProfile` sara mbara nke dị n'azụ `reduceToolManifest` na-akwado nzacha site na njikọ scope (`allowScopes`, yana wildcard matching ụdị `read:*`) na oke `maxTools` a na-ekpebi n'otu ụzọ mgbe niile, mana ntọala abụọ ahụ chọrọ manifest zuru ezu n'oge ndebanye aha, ya mere **anaghị** ekpughe ha site na environment variables ugbu a (hook dị na ọkwa `tools/list` bụ ọrụ nsonazụ a na-esochi). `estimateManifestTokens()` dị iji tụnyere ọnụ ahịa token nke manifest tupu na mgbe emechara mbelata.
+
+---
+
+## Heartbeat Oge Ọrụ
+
+Transport stdio na-echekwa ozi ịdị ndụ na `${DATA_DIR}/runtime/mcp-heartbeat.json` kwa sekọnd 5. Dashboard (`/api/mcp/status`) na-agụ faịlụ a tinyere ịdị ndụ PID iji chọpụta `online`. Kama nke ahụ, HTTP transports na-akọ state site na `getMcpHttpStatus()` dị n'ime process (enweghị ide faịlụ).
+
+Snapshot heartbeat ahụ nwere:
+
+```json
+{
+  "pid": 12345,
+  "startedAt": "2026-05-13T12:34:56.000Z",
+  "lastHeartbeatAt": "2026-05-13T12:35:01.000Z",
+  "version": "1.8.1",
+  "transport": "stdio",
+  "scopesEnforced": false,
+  "allowedScopes": [],
+  "toolCount": 110
+}
+```
+
+---
+
+## Ndekọ Audit
+
+A na-edekọ oku ngwaọrụ ọ bụla na tebụl SQLite `mcp_tool_audit` site na `open-sse/mcp-server/audit.ts`:
+
+- Aha ngwaọrụ, arguments (e mere hash/belata dịka `auditLevel` nke ngwaọrụ ọ bụla si dị), result
+- Ogologo oge na ms, akara ịga nke ọma/ọdịda, ozi njehie (mgbe ọ metụtara)
+- Hash API key, timestamp
+- A na-edekọ scope denials dịka `scope_denied:<reason>` tinyere ndepụta scope ndị na-efu
+
+Jiri dashboard ma ọ bụ REST endpoints `/api/mcp/audit` na `/api/mcp/audit/stats` nyochaa oku ndị mere n'oge na-adịbeghị anya.
+
+---
+
+## Faịlụ
+
+| Faịlụ                                                                    | Ebumnuche                                                       |
+| :----------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `open-sse/mcp-server/server.ts`                                          | Ụlọ ọrụ sava MCP, ebe mbata stdio, ndebanye ngwaọrụ nwere oke   |
+| `open-sse/mcp-server/httpTransport.ts`                                   | Mbupu SSE + HTTP Streamable (njikwa nnọkọ)                      |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | Ntụle oke ngwaọrụ na ịchọpụta onye kpọrọ ya                     |
+| `open-sse/mcp-server/audit.ts`                                           | Ndekọ nyocha oku ngwaọrụ (`mcp_tool_audit`)                     |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | Onye na-ede akara obi stdio (`mcp-heartbeat.json`)              |
+| `open-sse/mcp-server/descriptionCompressor.ts`                           | Mkpakọ nkọwa maka ndekọ ngwaọrụ / prompt / akụ                  |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod schemas + ndekọ ngwaọrụ (`MCP_TOOLS`, ntinye 45)            |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | Phase 2 + cache + ndị njikwa ngwaọrụ 1proxy                     |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | Ndị njikwa ngwaọrụ mkpakọ                                       |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | Nkọwa ngwaọrụ ebe nchekwa (ngwaọrụ 3)                           |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | Nkọwa ngwaọrụ nka (ngwaọrụ 4)                                   |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Nkọwa ngwaọrụ isi iyi ọnọdụ Notion (ngwaọrụ 6)                  |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | Nkọwa ngwaọrụ ime ka ihe bụrụ egwuregwu (ngwaọrụ 8)             |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | Ngwaọrụ ndebanye na njikwa plugin (ngwaọrụ 8)                   |
+| `src/app/api/mcp/status/route.ts`                                        | Ebe njedebe `/api/mcp/status`                                   |
+| `src/app/api/mcp/tools/route.ts`                                         | Ebe njedebe `/api/mcp/tools`                                    |
+| `src/app/api/mcp/sse/route.ts`                                           | Ụzọ mbupu SSE `/api/mcp/sse`                                    |
+| `src/app/api/mcp/stream/route.ts`                                        | Ụzọ mbupu HTTP Streamable `/api/mcp/stream`                     |
+| `src/app/api/mcp/audit/route.ts`                                         | Ajụjụ ndekọ nyocha `/api/mcp/audit`                             |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | Ọtụtụ metrik nyocha agbakọtara `/api/mcp/audit/stats`           |
+| `src/lib/notion/api.ts`                                                  | Klayentị Notion REST API (nnwale ọzọ, ngafe oge, nhazi njehie)  |
+| `src/lib/db/notion.ts`                                                   | Nchekwa na-adịgide adịgide nke token Notion (tebụl `key_value`) |
+| `src/app/api/settings/notion/route.ts`                                   | API ntọala Notion (GET/POST/DELETE)                             |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | UI njikwa token Notion                                          |
+| `tests/unit/notion-api.test.ts`                                          | Nnwale klayentị Notion API (7)                                  |
+| `tests/unit/notion-tools.test.ts`                                        | Nnwale mmanye oke ngwaọrụ Notion (10)                           |
+| `tests/unit/db/notion.test.mjs`                                          | Nnwale modulu DB Notion (3)                                     |

@@ -1,0 +1,67 @@
+# OmniRoute vs Alternatives (Hausa)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇹 [am](../../../am/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇦 [ar](../../../ar/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇿 [az](../../../az/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇬 [bg](../../../bg/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇩 [bn](../../../bn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇦 [bs](../../../bs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇿 [cs](../../../cs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇰 [da](../../../da/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇪 [de](../../../de/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇷 [el](../../../el/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇸 [es](../../../es/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇪 [et](../../../et/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇷 [fa](../../../fa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇮 [fi](../../../fi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇷 [fr](../../../fr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇪 [ga](../../../ga/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [gu](../../../gu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇱 [he](../../../he/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [hi](../../../hi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇷 [hr](../../../hr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇺 [hu](../../../hu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇲 [hy](../../../hy/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇩 [id](../../../id/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ig](../../../ig/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇹 [it](../../../it/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇯🇵 [ja](../../../ja/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇪 [ka](../../../ka/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇭 [km](../../../km/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [kn](../../../kn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇷 [ko](../../../ko/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇹 [lt](../../../lt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇻 [lv](../../../lv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ml](../../../ml/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [mr](../../../mr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇾 [ms](../../../ms/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇹 [mt](../../../mt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇲 [my](../../../my/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇵 [ne](../../../ne/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇱 [nl](../../../nl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇴 [no](../../../no/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [or](../../../or/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [pa](../../../pa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇭 [phi](../../../phi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇱 [pl](../../../pl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇹 [pt](../../../pt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇴 [ro](../../../ro/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇺 [ru](../../../ru/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇰 [si](../../../si/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇰 [sk](../../../sk/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇮 [sl](../../../sl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇸 [sr](../../../sr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇪 [sv](../../../sv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇪 [sw](../../../sw/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ta](../../../ta/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [te](../../../te/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇭 [th](../../../th/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇷 [tr](../../../tr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇰 [ur](../../../ur/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇿 [uz](../../../uz/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇻🇳 [vi](../../../vi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [yo](../../../yo/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)
+
+---
+
+Maƙasudin fasalin kwatanta da mashahuran buɗaɗɗen tushen hanyar AI.
+
+> **Hanya** : An duba wuraren ajiyar jama'a 2026-Q2. Sigogi kamar yadda aka jera. Gabatar da gyara ta hanyar PR — muna son wannan ya zama daidai.
+
+| Siffar                                             |              OmniRoute 3.8               |  LiteLLM 1.x  | OpenRouter (SaaS) |  Portkey   |
+| -------------------------------------------------- | :--------------------------------------: | :-----------: | :---------------: | :--------: |
+| **Masu bayarwa**                                   |                 **329**                  |     ~100      |        ~50        |    ~30     |
+| **Masu ba da damar shiga kyauta**                  |       **78 tare da shiga kyauta**        |      n/a      |      wucewa       |    n/a     |
+| **Mai son kai**                                    |                    ✅                    |      ✅       |        ❌         |   ⚠ biya   |
+| **OAuth catalog shigarwar**                        |                  **23**                  |       m       |        ❌         |     ❌     |
+| **Haɗuwa ta atomatik**                             |              **Dabaru 22**               | tushen fifiko |  tushen matakin   |   nauyi    |
+| **Fusion (parallel panel + alkali kira)**          |                    ✅                    |      ❌       |        ❌         |     ❌     |
+| **Tier 1/2/3 fallback (subscribe → cheap → free)** |                 ✅ + UI                  |    manual     |        n/a        |   manual   |
+| **Matsa lamba**                                    | 12-inji tari (RTK + Caveman + LLMLingua) |     babu      |       babu        |    babu    |
+| **Multimodal tsara (speech/music/video)**          |                    ✅                    |      ❌       |      wucewa       |     ❌     |
+| **Sabar MCP da aka gina a ciki**                   |      ✅ 110 kayan aikin, 33 scopes       |      ❌       |        ❌         |     ❌     |
+| **A2A protocol**                                   |               ✅ 6 basira                |      ❌       |        ❌         |     ❌     |
+| **Ƙwaƙwalwar ajiya (FTS5 + vector)**               |                    ✅                    |      ❌       |        ❌         |     ❌     |
+| **Guardrails (PII, allura, hangen nesa)**          |                    ✅                    |       m       |        ❌         |  ✅ biya   |
+| **Haɗin kai wakilin Cloud**                        |       Codex, Cursor, Devin, Jules        |      ❌       |        ❌         |     ❌     |
+| **Mai jujjuyawa kowane mai bayarwa**               |      ✅ 3-jihar, malalaci farfadowa      |     asali     |        ❌         |     ✅     |
+| **TLS sawun yatsa stealth (JA3/JA4)**              |                ✅ wreq-js                |      ❌       |        ❌         |     ❌     |
+| **Tsarin Eval**                                    |               ✅ ginannen                |      ❌       |        ❌         |   ⚠ biya   |
+| **MITM wakili (intercepts Cursor/Antigravity)**    |           ✅ giciye-dandamali            |      ❌       |        ❌         |     ❌     |
+| **CLI mai tsarin tire (babu Electron)**            |                    ✅                    |      ❌       |        n/a        |    n/a     |
+| **CLI machine-ID auto-auth**                       |                    ✅                    |      ❌       |        n/a        |    n/a     |
+| **Dashboard**                                      |                Next.js 16                |     asali     |    na mallaka     | na mallaka |
+| **ina 18n**                                        |               **67 gida**                |      ❌       |        ❌         |     ⚠      |
+| **Ƙwararrun wakilin jama'a (SKILL.md)**            |                  ✅ 45                   |      ❌       |        ❌         |     ❌     |
+| **Tallafin rami (Cloudflared, Tailscale, Ngrok)**  |                    ✅                    |      ❌       |        n/a        |    n/a     |
+| **Lasisi**                                         |                   MIT                    |      MIT      |    na mallaka     | na mallaka |
+
+## Lokacin zabar OmniRoute
+
+- Kai mai masaukin baki da so** matsakaicin ɗaukar hoto** (Masu samar da 541, 78 tare da shiga kyauta)
+- Kuna buƙatar a** ginanniyar uwar garken MCP** (kayan aikin LLM, ƙwaƙwalwar ajiya, ƙwarewar da aka fallasa azaman kayan aiki)
+- Kuna bukata**A2A protocol** don wakili-zuwa-wakili ayyukan aiki
+- Kuna so** satar sawun yatsa** (JA3/JA4) don gujewa ganowa ta sama CAPTCHAs
+- Kuna bukata** fasali na kasuwanci** (gadi, evals, audit trail) ba tare da lissafin SaaS ba
+
+## Lokacin zaɓar LiteLLM
+
+- Kana **fara da Python** kuma kana buƙatar ƙaƙƙarfan haɗewa da `litellm.completion()`
+- Kana buƙatar **ingantattun girke-girken turawa zuwa samarwa** (k8s, Helm charts)
+- Tawagarka ta riga ta gudanar da ƙananan ayyukan Python
+
+## Lokacin zaɓar OpenRouter (SaaS)
+
+- Ba ka son ɗaukar nauyin kansa
+- Ka yarda da biyan kuɗi bisa kowane token tare da ƙarin farashin SaaS
+- Kana buƙatar **hanyar biyan kuɗi guda ɗaya** ga duk masu samarwa
+
+## Lokacin zabar Portkey
+
+- Kuna buƙatar a** kasuwanci SLA** tare da garanti na lokaci-lokaci
+- Kun fi son a** dashboard da aka gudanar** ba tare da ops sama ba
+- Kuna bukata** yarda da kasuwanci** fasali daga cikin akwatin
+
+---
+
+_A ƙaddamar da gyara ta hanyar PR don kiyaye wannan tebur ɗin daidai._

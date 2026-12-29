@@ -1,0 +1,348 @@
+# Authorization Guide (Հայերեն)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../architecture/AUTHZ_GUIDE.md) · 🇪🇹 [am](../../../am/docs/architecture/AUTHZ_GUIDE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/AUTHZ_GUIDE.md) · 🇦🇿 [az](../../../az/docs/architecture/AUTHZ_GUIDE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/AUTHZ_GUIDE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/AUTHZ_GUIDE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/AUTHZ_GUIDE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/AUTHZ_GUIDE.md) · 🇩🇰 [da](../../../da/docs/architecture/AUTHZ_GUIDE.md) · 🇩🇪 [de](../../../de/docs/architecture/AUTHZ_GUIDE.md) · 🇬🇷 [el](../../../el/docs/architecture/AUTHZ_GUIDE.md) · 🇪🇸 [es](../../../es/docs/architecture/AUTHZ_GUIDE.md) · 🇪🇪 [et](../../../et/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/AUTHZ_GUIDE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/AUTHZ_GUIDE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/AUTHZ_GUIDE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇱 [he](../../../he/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/AUTHZ_GUIDE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/AUTHZ_GUIDE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇩 [id](../../../id/docs/architecture/AUTHZ_GUIDE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇹 [it](../../../it/docs/architecture/AUTHZ_GUIDE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/AUTHZ_GUIDE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/AUTHZ_GUIDE.md) · 🇰🇭 [km](../../../km/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/AUTHZ_GUIDE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/AUTHZ_GUIDE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/AUTHZ_GUIDE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/AUTHZ_GUIDE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/AUTHZ_GUIDE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/AUTHZ_GUIDE.md) · 🇲🇲 [my](../../../my/docs/architecture/AUTHZ_GUIDE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/AUTHZ_GUIDE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/AUTHZ_GUIDE.md) · 🇳🇴 [no](../../../no/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [or](../../../or/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/AUTHZ_GUIDE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/AUTHZ_GUIDE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/AUTHZ_GUIDE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/AUTHZ_GUIDE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/AUTHZ_GUIDE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/AUTHZ_GUIDE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/AUTHZ_GUIDE.md) · 🇱🇰 [si](../../../si/docs/architecture/AUTHZ_GUIDE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/AUTHZ_GUIDE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/AUTHZ_GUIDE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/AUTHZ_GUIDE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/AUTHZ_GUIDE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/AUTHZ_GUIDE.md) · 🇮🇳 [te](../../../te/docs/architecture/AUTHZ_GUIDE.md) · 🇹🇭 [th](../../../th/docs/architecture/AUTHZ_GUIDE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/AUTHZ_GUIDE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/AUTHZ_GUIDE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/AUTHZ_GUIDE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/AUTHZ_GUIDE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/AUTHZ_GUIDE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/AUTHZ_GUIDE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/AUTHZ_GUIDE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/AUTHZ_GUIDE.md)
+
+---
+
+> **Ճշմարտության աղբյուրը.** `src/server/authz/`, `src/shared/constants/publicApiRoutes.ts`, `src/lib/api/requireManagementAuth.ts`, `src/shared/utils/apiAuth.ts`
+
+OmniRoute ունի երթուղու մասին տեղեկացված թույլտվության խողովակաշար, որն ապահովում է API յուրաքանչյուր հարցում: Դասակարգումն է** դետերմինիստական** և** fail-փակված** — ամեն ինչ, որը չի կարող դասակարգվել, ավարտվում է որպես `MANAGEMENT` և պահանջում է նստաշրջան կամ կառավարման կարգի նշան: Այս էջը բացատրում է երթուղիներ պահպանող կամ նոր վերջնակետեր նախագծող ինժեներների մոդելը:
+
+![AuthZ pipeline (3 route classes + policy evaluation)](../diagrams/exported/authz-pipeline.svg)
+
+> Աղբյուր՝ [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
+
+## Auth-ի երկու ռեժիմ
+
+### 1. API բանալի (Bearer)
+
+Օգտագործվում է OpenAI/Anthropic/Gemini-ի հետ համատեղելի client API-ների և կառավարման որոշ երթուղիների համար, երբ բանալին ունի `manage` scope։
+
+```
+Authorization: Bearer <api-key>
+```
+
+Վավերացվում է `src/sse/services/auth.ts`-ում գտնվող `isValidApiKey()` / `extractApiKey()` ֆունկցիաների միջոցով և վերարտահանվում է `src/shared/utils/apiAuth.ts`-ի միջոցով։ Վավերացնողը նաև ընդունում է `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars-ը՝ որպես մշտական passthrough բանալիներ (issue #1350)։
+
+### 2. Dashboard-ի սեսիա (`auth_token` cookie)
+
+Dashboard-ի էջերի և ադմինիստրատիվ գործողությունների համար։
+
+```
+Cookie: auth_token=<JWT signed with JWT_SECRET>
+```
+
+Cookie-ն սեսիա է համարվում միայն այն դեպքում, երբ JWT-ն վավերացվում է **և** պարունակում է `authenticated: true`
+(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)։ Cookie-ի յուրաքանչյուր սպառող (dashboard-ի երթուղու պաշտպանիչը (`isDashboardSessionAuthenticated()`), authz pipeline-ի թարմացումը, WebSocket handshake-ը, live server-ը, `/api/settings/require-login`, `/api/auth/status`) անցնում է այդ helper-ի միջով։
+`JWT_SECRET`-ով ստորագրված այլ JWT-ներ նույնպես գոյություն ունեն — Cursor CLI passthrough-ը բանալիներ ունեցող օգտատերերի համար ստեղծում է
+`iss "omniroute" / aud "cursor-cli"` token-ներ — և դրանք երբեք սեսիաներ չեն
+(#13298)։
+
+Վավերացվում է `src/shared/utils/apiAuth.ts`-ում գտնվող `isDashboardSessionAuthenticated()` ֆունկցիայի միջոցով։ Pipeline-ն ավտոմատ թարմացնում է JWT-ն, երբ դրա 30-օրյա գործողության ժամկետից մնում է 7 օրից պակաս։
+
+Սեսիան կարող է ավարտվել նաև մինչև իր 30 օրը լրանալը, քանի որ յուրաքանչյուր minter անցնում է `mintDashboardSessionToken`-ի միջով (`iat`-ի ստեղծման ժամանակը և `jti` նույնացուցիչը), իսկ verifier-ը ստուգում է երկու կարգավորում՝ `sessionsValidAfter`, որը սահմանվում է գաղտնաբառի փոփոխության ժամանակ, որպեսզի դրանից առաջ տրված յուրաքանչյուր սեսիա դադարի վավերացվել (գաղտնաբառը փոխած browser-ը ստանում է նոր cookie), և `revokedDashboardSessions`, որին `POST /api/auth/logout`-ը ավելացնում է դուրս եկած սեսիայի `jti`-ն։ Ավելի հին release-ի կողմից ստեղծված սեսիաները չեն պարունակում այդ claim-երից ոչ մեկը և մնում են վավեր մինչև գաղտնաբառի առաջին փոփոխությունը։ Եթե կարգավորումները հնարավոր չէ կարդալ, սեսիան վստահելի չի համարվում։
+
+Կառավարման որոշ երթուղիներ ընդունում են **ցանկացած** ռեժիմ՝ cookie ԿԱՄ `Bearer <key>`, երբ API բանալին ունի `manage` (կամ `admin`) scope։ Սա հնարավորություն է տալիս v3.8-ում ավելացված «configurable via API calls» workflow-ին։
+
+#### Ընտրովի OIDC մուտքի արգելափակում (#6973)
+
+Dashboard-ի ադմինիստրատիվ մուտքը, լռելյայն գաղտնաբառով մուտքի կողքին, աջակցում է նաև **միայն միացված լինելու դեպքում** OIDC (OpenID Connect) հոսքին — գաղտնաբառով մուտքը երբեք չի հեռացվում, այլ միայն
+լրացվում է։
+
+- Անջատված է, եթե միայն `settings.oidcEnabled === true` **և** `oidcIssuer` /
+  `oidcClientId` / `oidcClientSecret`-ը բոլորը կազմաձևված են (Կարգավորումներ → Նույնականացում)։
+  `GET /api/auth/oidc/login` հակառակ դեպքում վերադարձնում է `400`։
+- `GET /api/auth/oidc/login`-ը հայտնաբերում է `authorization_endpoint`-ը
+  issuer-ի `/.well-known/openid-configuration` հասցեից (հետ է ընկնում
+  `<issuer>/authorize`-ի վրա), վերահղման URI-ն կազմում է մուտքային հարցումից
+  (`x-forwarded-proto`-ի աջակցությամբ) և վերահղում է դեպի IdP՝ պատահական
+  `state`-ով, որը պահվում է `httpOnly` `oidc_state` cookie-ում։
+- `GET /api/auth/oidc/callback`-ը վավերացնում է `state`-ը, փոխանակում է authorization
+  code-ը և ստուգում է ID token-ի ստորագրությունը issuer-ի JWKS-ի միջոցով
+  (`jose`-ի `createRemoteJWKSet`-ով, որը պահվում է քեշում ըստ JWKS URI-ի)՝
+  `issuer`/`audience` ստուգումներով։ Dashboard մուտքի թույլտվության համար պահանջվում է
+  ոչ դատարկ `oidcAllowedSubjects` ցանկ, `oidcAdmissionClaim` քաղաքականություն կամ երկուսն էլ։
+  Subject-ների ցանկը համընկնում է `sub`-ի կամ `email`-ի հետ միայն այն դեպքում, երբ
+  `email_verified === true`։ Ընտրովի claim-ի քաղաքականությունը ընդունում է կետերով
+  բաժանված ID-token claim-ի ուղի (օրինակ՝ `realm_access.roles`) և ընդունելի արժեքների
+  զանգված. լուծված claim-ը պետք է լինի տողերի զանգված, որը պարունակում է առնվազն մեկ
+  ընդունելի արժեք։ Եթե երկու քաղաքականություններն էլ կազմաձևված են, երկուսն էլ պետք է
+  անցնեն ստուգումը։ Բացակայող կամ սխալ ձևաչափով claim-ները մերժվում են լռելյայն,
+  իսկ առանց որևէ քաղաքականության callback-ը մերժում է մուտքը (`not_configured`)։
+  Միայն subject-ով գործող առկա կազմաձևումները շարունակում են աշխատել անփոփոխ։
+- Keycloak-ը սովորաբար realm դերերը քարտեզավորում է access token-ներում, և դրանք
+  պարտադիր չէ, որ լինեն ID token-ներում։ `admin` realm դերը պահանջելու համար այս
+  client-ի համար կազմաձևեք protocol mapper, որը `realm_access.roles`-ը ներառում է
+  **ID token**-ում, ապա `oidcAdmissionClaim`-ը սահմանեք որպես
+  `{ "path": "realm_access.roles", "values": ["admin"] }`։
+  Դերերով միայն մուտքի թույլտվությունը միացնելուց առաջ ստուգեք այս client-ի փաստացի
+  ID-token claim-ը. հավելվածը չի կարդում access-token դերերը։ IdP-ի կողմից token-ի
+  մերժումը կարող է լրացնել, բայց չի փոխարինում հավելվածի կողմից կատարվող այս ստուգմանը։
+- Հաջողության դեպքում այն ստեղծում է գաղտնաբառով մուտքի կողմից տրվող **ճիշտ նույն**
+  30-օրյա `auth_token` JWT-ն (`src/app/api/auth/login/route.ts`), ուստի dashboard-ի
+  մնացած session pipeline-ը (ավտոմատ թարմացում, cookie դրոշներ) մնում է անփոփոխ —
+  OIDC-ն փոխում է միայն cookie-ի ստեղծման եղանակը, ոչ թե այն, ինչ է այն թույլատրում։
+  IdP-ի դերերի կամ խմբերի փոփոխությունները չեն անվավերացնում առկա OmniRoute session-ները։
+  Դրանց գործողության տևողությունը շարունակում են կարգավորել logout-ը, գաղտնաբառի
+  փոփոխությունը կամ session-ի ժամկետի ավարտը։
+- Յուրաքանչյուր `oidc*` կարգավորում (`oidcEnabled`, `oidcDisablePasswordLogin`,
+  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
+  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) ներառված է
+  `SECURITY_IMPACTING_SETTINGS_KEYS`-ում
+  (`src/shared/constants/securityImpactingSettings.ts`)։ `PATCH /api/settings`-ը
+  պատասխանում է `400 PASSWORD_REQUIRED`, եթե մարմինը չի պարունակում կառավարման
+  գաղտնաբառը որպես `currentPassword` (`401 PASSWORD_MISMATCH`, երբ այն սխալ է)։
+  `oidcDisablePasswordLogin`-ը մերժում է գաղտնաբառով _մուտքը_
+  (`POST /api/auth/login`), սակայն պահպանում է պահված գաղտնաբառի hash-ը, և
+  վերահաստատումը դեռ ստուգում է `currentPassword`-ը դրա դեմ։
+- `corsOrigins`-ը և `bruteForceProtection`-ը նույնպես ներառված են
+  `SECURITY_IMPACTING_SETTINGS_KEYS`-ում. դրանց թուլացումը նվազեցնում է մուտքի
+  պաշտպանության մակարդակը, ուստի դրանք պահանջում են նույն `currentPassword`
+  վերահաստատումը (Security ներդիրը պահանջում է այն), իսկ JSON ներմուծումը դրանք
+  հեռացնում է։
+- Անվտանգության քաղաքականության յուրաքանչյուր բանալի՝
+  `SECURITY_IMPACTING_SETTINGS_KEYS`-ի գրառումները, յուրաքանչյուր `oidc*` բանալի
+  և dashboard session-ի վիճակը, `PATCH /api/settings`-ում **միայն օպերատորի
+  համար** են. manage շրջանակով API key-ը կամ `oma_` access token-ը մերժվում է
+  `403`-ով, նույնիսկ եթե ուղարկում է ճիշտ `currentPassword`-ը, իսկ մերժումը
+  գրանցվում է որպես `settings.update_failed`՝ `reason: OPERATOR_REQUIRED`
+  (`requireOperatorCredential()`՝ `src/lib/api/operatorCredential.ts`-ում)։
+  Սովորական կարգավորումները (թեմա, ցուցադրման նախապատվություններ) շարունակում են
+  հասանելի լինել `manage` key-ի կամ `admin` access token-ի համար։ `/api/settings`-ի
+  յուրաքանչյուր փոփոխություն (և `/api/settings/require-login`-ի փոփոխությունը)
+  նույնպես պահանջում է `admin` access-token scope-ը
+  (`ADMIN_MUTATION_EXACT_PATHS`՝ `src/server/authz/accessScopes.ts`-ում, ճշգրիտ
+  ուղու համընկմամբ)։ `GET`-ը շարունակում է մնալ `read`, իսկ `/api/settings/*`-ի
+  մյուս ենթաուղիները (proxies, combo defaults, model aliases, compression,
+  purges…) պահպանում են մեթոդով որոշվող `write` scope-ը։
+- `POST /api/settings/import-json`-ը բաց է թողնում այդ վերահաստատումը, ուստի
+  գրելուց առաջ հեռացնում է `IMPORT_STRIPPED_SETTINGS_KEYS`-ում նշված յուրաքանչյուր
+  բանալի (նույն ֆայլում)՝ գաղտնաբառը և `currentPassword`-ը,
+  `SECURITY_IMPACTING_SETTINGS_KEYS`-ի յուրաքանչյուր գրառում և dashboard session-ի
+  վիճակը (`sessionsValidAfter`, `revokedDashboardSessions`)։ Հին պահուստի ներմուծումը
+  հետևաբար չի կարող վերականգնել session-ը, որն արդեն ավարտվել է գաղտնաբառի
+  փոփոխությամբ կամ sign-out-ով։
+
+#### Ընտրովի TOTP երկգործոն մուտք (#16619)
+
+Գրանցվում է Կարգավորումներ → Անվտանգություն բաժնից, իսկ անջատված է այնքան ժամանակ,
+մինչև օպերատորը չմիացնի այն
+(`src/server/auth/dashboardMfa.ts`)։
+
+- **Ինչ է ներառում․** գաղտնաբառով մուտք (`POST /api/auth/login`, որից հետո անհրաժեշտ է
+  `POST /api/auth/mfa/verify`) և `omniroute connect` (`POST /api/cli/connect`,
+  որը մերժում է միայն գաղտնաբառով փոխանակումը և կոդը ընդունում է որպես `totp`)։
+- **Ինչ չի ներառում․** OIDC / SSO մուտքը (`/api/auth/oidc/callback`) չի պահանջում
+  OmniRoute TOTP։ Այն հիմնվում է նույնականացման մատակարարի սեփական երկրորդ գործոնի վրա,
+  ուստի OIDC-ի միացված լինելու դեպքում MFA-ն պարտադրեք IdP-ում։
+- **Վերականգնում** (սարքը կորել է, վերականգնման կոդեր այլևս չկան կամ գործոնը հնարավոր չէ
+  այլևս հաստատել, օրինակ՝ `STORAGE_ENCRYPTION_KEY`-ի փոփոխությունից հետո)․
+  1. Վերագործարկեք սերվերը՝ `OMNIROUTE_DISABLE_MFA=true` պարամետրով։
+  2. Հենց հոսթում (loopback գործընկեր և loopback `Host`, օրինակ՝
+     `http://localhost:20128`) մուտք գործեք գաղտնաբառով։ Երկրորդ գործոնը բաց է թողնվում
+     միայն այդ origin-ի համար․ յուրաքանչյուր այլ origin-ի դեպքում կոդը դեռ անհրաժեշտ է։
+  3. Կարգավորումներ → Անվտանգություն → Անջատել բաժնում մուտքագրեք գաղտնաբառը և կոդը
+     թողեք դատարկ։ `POST /api/auth/mfa/disable`-ը առանց `code`-ի մարմին ընդունում է միայն
+     այն ժամանակ, երբ փոփոխականը սահմանված է, և հարցումը գալիս է հոսթից․ այն դեռ պահանջում է
+     dashboard-ի սեսիան և ընթացիկ գաղտնաբառը, իսկ գործողությունը գրանցվում է որպես
+     `auth.mfa.disabled`՝ `secondFactor: "recovery_switch"` արժեքով։
+  4. Չսահմանեք `OMNIROUTE_DISABLE_MFA`-ն, վերագործարկեք սերվերը և անհրաժեշտության դեպքում
+     կրկին գրանցեք գործոնը։
+
+## Երթուղու դասեր
+
+`src/server/authz/types.ts` սահմանում է երեք դաս. ցանկացած երթուղի, որը չի կարող դասակարգվել դետերմինիստորեն, վերադառնում է `MANAGEMENT`:
+
+| Դասարան      | Նկարագրություն                                                                                                                                            | Պահանջվում է վավերացում                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `PUBLIC`     | Բացահայտորեն անվտանգ երթուղիներ — մուտք, ելք, կարգավիճակ, առողջություն, ներբեռնման bootstrap:                                                             | Ոչ մեկը                                                                  |
+| `CLIENT_API` | Մոդելների սպասարկման վերջնակետեր — `/api/v1/*`, `/api/v1beta/*`, գումարած `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`. | Կրող բանալի, երբ արդյունավետ `REQUIRE_API_KEY` հատկանիշի դրոշը միացված է |
+| `MANAGEMENT` | Վահանակի էջեր, կարգավորումներ, պրովայդերներ, ստեղներ, ադմինիստրատոր և ախտորոշման վերջնակետեր:                                                             | Վահանակի նստաշրջան OR կրող `manage` շրջանակով                            |
+
+Մի քանի `MANAGEMENT` գործողություններ են** միայն օպերատորի համար** `manage` ստեղնը բավարար չէ: Պահպանված հավատարմագրերի արտահանում (`GET /api/settings/export-json`, `GET /api/db-backups/export`, `GET /api/db-backups/exportAll`), կենդանի տվյալների վրա կրկնօրինակի վերականգնում (`POST /api/db-backups/import`, ներառյալ `dryRun=true`, `POST /api/db-backups` վերականգնում ըստ id, `POST /api/settings/import-json`), վերականգնման կետերի ոչնչացում (`DELETE /api/db-backups` մաքրում և `PATCH /api/db-backups`, քանի որ այն պահպանվում է, որովհետև դրա պահպանումը մղում է ավտոմատ էտում յուրաքանչյուր պահուստային տախտակի կամ լոկալ CLI սեսիայից հետո): Համաժամացման նշան (`POST /api/sync/tokens`) թողարկելու և `admin` CLI մուտքի նշանի (`POST /api/cli/tokens`) ձևավորումը պահանջում է վահանակի նիստ կամ տեղական CLI թեմա յուրաքանչյուր մուտքի ռեժիմում: Ցանկացած տիրույթի API ստեղները և `oma_` մուտքի նշանները օպերատորի հավատարմագրեր չեն. դրանք ստանում են `403`, երբ պահանջվում է: Չեկը ապրում է `src/lib/api/operatorCredential.ts` ում (`resolveOperatorCredential()` / `requireOperatorCredential()`): Մուտքի կարգավորումները փոխելը նույնպես միայն օպերատորի համար է. `POST /api/settings/require-login` (սահմանել կառավարման գաղտնաբառը / միացնել `requireLogin`) ընդունում է միայն այդ հավատարմագրերը, երբ գաղտնաբառը գոյություն ունի — առաջին գործարկվող bootstrap պատուհանը (դեռևս գաղտնաբառ չկա) անփոփոխ է —, և վահանակի նիստը պետք է ուղարկի `currentPassword` գաղտնաբառը փոխարինելու համար (`403`, երբ այն բացակայում է կամ `settings.update_failed` է: Տեղական CLI և մուտքի անջատված օրինակը պահպանում են վերականգնման ուղին և կարող են գաղտնաբառ սահմանել առանց դրա, քանի որ երկուսն էլ կապված են տվյալների գրացուցակի սեփականատեր հոսթին:
+
+## Խողովակաշար
+
+```
+Incoming request → src/proxy.ts
+  → runAuthzPipeline() in src/server/authz/pipeline.ts
+    1. Strip trusted internal headers (x-omniroute-auth-*, x-omniroute-route-class)
+    2. Generate request id, classify route via classifyRoute()
+    3. If pathname == "/" → redirect /dashboard
+    4. If draining (graceful shutdown) and /api/* → 503
+    5. If non-GET /api/* → checkBodySize() guard
+    6. If OPTIONS → CORS preflight 204
+    7. If options.enforce == false → pass-through with route-class headers
+    8. Otherwise: POLICIES[routeClass].evaluate(ctx)
+       - allow  → stamp x-omniroute-auth-{kind,id,label,scopes} → NextResponse.next()
+       - reject → JSON error w/ correlation_id (dashboard pages → 302 /login)
+```
+
+Վստահելի ներքին վերնագրերը (սահմանված են `src/server/authz/headers.ts` ում):** զրկված է մուտքային հարցումներից** Մինչ դասակարգումը — հաճախորդները չեն կարող նախապես լրացնել `x-omniroute-auth-*` սուբյեկտի նմանակման համար:
+
+### Քաղաքական պայմանագրեր
+
+Յուրաքանչյուր երթուղու դաս ունի `src/server/authz/policies/` ի քաղաքականություն.
+
+- **`publicPolicy`** (`policies/public.ts`) — միշտ վերադարձնում է `allow({ kind: "anonymous", id: "anonymous" })`:
+- **`clientApiPolicy`** (`policies/clientApi.ts`) — քաղվածքները կրող, վավերացվում է `validateApiKey()` միջոցով: Անանուն է դառնում միայն այն դեպքում, երբ արդյունավետ `REQUIRE_API_KEY` հատկանիշի դրոշակն անջատված է: Արդյունավետ դրոշը լուծվում է `isRequireApiKeyEnabled()` (`DB feature flag override > process.env.REQUIRE_API_KEY > default`) միջոցով, այնպես որ վահանակի առանձնահատկությունների դրոշները և շրջակա միջավայրի փոփոխականները հետևողականորեն կառավարում են `/api/v1/*`, `/api/v1beta/*` և կեղծանունները. լուծիչի ձախողումները փակ են: Թույլ է տալիս dashboard-sesion հարցումներ հաճախորդի API երթուղիներում (ներառյալ `/api/v1/models`, որն օգտագործվում է վահանակի մոդելների կատալոգում): Երբ Entra ID SSO միացված է, կրողը, որը կառուցվածքային առումով Entra նշան է (երեք base64url հատվածներ, `RS*` alg, `kid`) մշակվում է SSO մասնաճյուղի կողմից:** առաջ** `validateApiKey()` և դրա վճիռը վերջնական է — այն երբեք չի անցնում API-բանալու ուղին կամ դեգրադացիայից մինչև անանուն ճյուղը, ուստի նույնականացման մատակարարի խափանումը չի կարող դառնալ բաց մուտք: Ստատիկ API ստեղները չեն ազդում: Տես [Entra ID SSO](../security/ENTRA_SSO.md).
+- **`managementPolicy`** (`policies/management.ts`) — ընդունում է վահանակի նիստը, մոդելի համաժամացման ներքին հարցումները (համընկնում է `/api/providers/[name]/(sync-models|models)` հետ) կամ ամբողջությամբ բաց է թողնում, եթե `isAuthRequired()` վերադարձնում է false: Վերադարձնում է 403 (`AUTH_001`), երբ կրող նշանն առկա է, բայց անվավեր, հակառակ դեպքում՝ 401: Նաև պարտադրում է երթուղու պահպանության մակարդակները (LOCAL_ONLY / ALWAYS_PROTECTED) նախքան որևէ auth մասնաճյուղ — տես [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) : LOCAL_ONLY ուղիները `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ում (այսօր՝ `/api/mcp/`) կարող են մուտք գործել ոչ հանգույցից, երբ կրող ստեղնը կրում է `manage`/`admin` տիրույթը կամ նեղ `mcp:connect` շրջանակը (`hasMcpConnectOrManageScope`), կամ վավերացված վահանակի նիստով. բոլոր մյուս LOCAL_ONLY ուղիները մնում են խիստ-loopback՝ անկախ շրջանակից:
+
+Հաջող քաղաքականությունը `AuthSubject` ին վերադարձնում է `kind ∈ { client_api_key, dashboard_session, management_key, anonymous, sso_user }` ով: Ներքևում գտնվող կառավարիչները կարող են այն կարդալ `assertAuth(request, "CLIENT_API")` միջոցով `src/server/authz/assertAuth.ts` ում՝ վավերացման տրամաբանությունը նորից գործարկելու փոխարեն:
+
+## Հանրային երթուղիների ցանկ
+
+`src/shared/constants/publicApiRoutes.ts` բացահայտ թույլտվությունների ցանկն է՝
+
+Ցուցակը բաժանված է** ձեւավորել** և բաժանումը կրող է (GHSA-74g9-q8f6-793h). նախածանցը համընկնում է `startsWith()` հետ, ուստի այն նաև համընկնում է յուրաքանչյուր հարևան ճանապարհին, որը կիսում է իր առաջատար նիշերը: `/api/usage/om-usage` որպես նախածանց նշել է `/api/usage/om-usage<anything>` PUBLIC, և Next-ը որոշում է, որ `/api/usage/[connectionId]` — կարգավորիչը, որը չունի սեփական հեղինակություն:
+
+```ts
+// Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).
+PUBLIC_API_ROUTE_PREFIXES = [
+  "/api/auth/oidc/",
+  "/api/v1/", // treated as CLIENT_API in classify, not as "no-auth public"
+  "/api/oauth/",
+  "/api/codex/connect/",
+  "/api/telegram/",
+  "/api/cursor-cli/",
+];
+
+// Single routes, matched EXACTLY (with or without a trailing slash).
+PUBLIC_API_ROUTES_EXACT = new Set([
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/status",
+  "/api/auth/mfa/verify", // login step 2 for opt-in TOTP; needs the MFA-pending cookie
+  "/api/sync/bundle",
+  "/api/cli/connect",
+  "/api/usage/om-usage",
+  "/api/skills/collect/chaos",
+]);
+
+// Read-only single routes that also take the CORS origin relaxation.
+PUBLIC_READONLY_CORS_API_ROUTES = [
+  "/api/health/ping",
+  "/api/monitoring/health",
+  "/api/settings/require-login",
+];
+
+// Read-only single route WITHOUT the CORS relaxation.
+PUBLIC_READONLY_API_ROUTES_EXACT = new Set(["/api/health"]);
+
+PUBLIC_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+```
+
+Միայն կարդալու երթուղիները հանրային են** միայն** անվտանգ մեթոդների համար. Նշում. `classifyRoute()` բացառում է `/api/v1/*` և `/api/v1beta/*` PUBLIC միջոցով — որոնք միշտ `CLIENT_API` են, ուստի կրող բանալի քաղաքականությունը դեռևս գործում է:
+
+## Նոր երթուղու ավելացում
+
+### Օրինակ 1 — Հանրային հաճախորդի API վերջնակետ (Bearer-auth)
+
+`/api/v1/` և `/api/v1beta/` տակ գտնվող երթուղիները ավտոմատ կերպով դասակարգվում են որպես `CLIENT_API`: Միջանկյալ ծրագիրը կիրառում է Bearer ստուգումը. երթուղու մշակողները կարիք չունեն այն կրկնելու, բայց կարող են կարդալ սուբյեկտը, եթի դա օգտակար է:
+
+```typescript
+// src/app/api/v1/your-route/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { assertAuth } from "@/server/authz/assertAuth";
+
+export async function POST(req: NextRequest) {
+  const subject = assertAuth(req, "CLIENT_API");
+  // subject.kind === "client_api_key" | "anonymous" | "dashboard_session"
+  // ... մշակողի տրամաբանություն
+}
+```
+
+### Օրինակ 2 — Կառավարման վերջնակետ (սեսիա կամ Bearer + manage)
+
+Օգտագործեք `requireManagementAuth()`-ը `src/lib/api/requireManagementAuth.ts`-ից:
+
+```typescript
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+
+export async function POST(request: Request) {
+  const rejection = await requireManagementAuth(request);
+  if (rejection) return rejection;
+  // ... մշակողի տրամաբանություն
+}
+```
+
+`requireManagementAuth()`-ը հաջողության դեպքում վերադարձնում է `null` կամ JSON սխալ `Response`:
+
+- 401 `AUTH_001` "Authentication required" — ընդհանրապես հավատարմագրեր չկան
+- 403 — անվավեր Bearer **կամ** Bearer առկա է, բայց բանալին չունի `manage` / `admin` տիրույթը
+
+`hasManageScope(scopes)`-ը վերադարձնում է true `"manage"` կամ `"admin"`-ի համար:
+
+### Օրինակ 3 — Ավելացում հանրային թույլատրված ցուցակին
+
+Ընտրեք հավաքածուն ըստ ձևի, ոչ թե հարմարության: Մեկ երթուղի մտնում է `PUBLIC_API_ROUTES_EXACT` (կամ `PUBLIC_READONLY_CORS_API_ROUTES` միայն GET-ի համար). միայն իսկական ենթածառ է մտնում `PUBLIC_API_ROUTE_PREFIXES`, և այն **պետք է ավարտվի `/` նշանով**: Միակ երթուղին նախածանցների ցուցակում տեղադրելը նաև հրապարակում է յուրաքանչյուր հարակից ուղի, որը կիսում է իր առաջատար նիշերը, ներառյալ ավելի ուշ ավելացված դինամիկ սեգմենտի քույրերը (GHSA-74g9-q8f6-793h): Թարմացրեք միավոր թեստերը `tests/unit/public-api-routes.test.ts`, `tests/unit/authz/public-route-exact-match.test.ts` և `tests/unit/authz/classify.test.ts` հասցեներում:
+
+## Շրջանակներ
+
+Երեք անվանատարածք. Յուրաքանչյուր խաղաքար կարդում է միայն իր տողերը: Կողք-կողքի, ներառյալ այն, թե ինչու `manage` ձախողում է `scopeMatches` `read:compression` համար, և ինչու `read` մուտքի նշանը չի կարող `PATCH /api/keys/{id}`, [երեք շրջանակի անվանատարածք](../frameworks/MCP-SERVER.md#three-scope-namespaces) է:
+
+API ստեղները կրում են `scopes` զանգված (պահվում է որպես JSON `api_keys.scopes` ում, տես `src/lib/db/apiKeys.ts`):
+
+### Կառավարման շրջանակը
+
+- `manage` / `admin` — `hasManageScope`. Կրողի մուտք դեպի կառավարման API երթուղիներ:
+- `mcp:connect`, `self:usage`, `self:account-quota` և `policy:bypass-provider-quota` հավելյալ ճշգրիտ համընկնման շրջանակներ են: Նրանք նստում են դուրսը `MANAGEMENT_API_KEY_SCOPES`. `mcp:connect` բացում է միայն `/api/mcp/` ոչ օղակաձեւ փորագրումը:
+
+### MCP գործիքների շրջանակներ
+
+Կատալոգ և համապատասխան կանոններ (նույնական տող կամ `*` ով ավարտվող շնորհված շրջանակ). [MCP գործիքի շրջանակներ](../frameworks/MCP-SERVER.md#mcp-tool-scopes) : `MCP_SCOPE_LIST` ն `src/shared/constants/mcpScopes.ts` ում բնօրինակ տպագրված ենթաբազմություն է, ոչ թե ամբողջական կատալոգը: Կիրառումն իրականացվում է `open-sse/mcp-server/scopeEnforcement.ts` ում այն բանից հետո, երբ `resolveCallerScopeContext()` լուծում է շրջանակները MCP ի հաստատման տեղեկություններից, հարցումների մետատվյալներից կամ `OMNIROUTE_MCP_SCOPES`: `OMNIROUTE_MCP_ENFORCE_SCOPES=true` այն միացնում է գլոբալ (կանխադրված `false`), բայց այն միշտ ուժի մեջ է մտնում HTTP/SSE զանգահարողի համար, որի API ստեղնը զուրկ է `manage`/`admin` (տես `shouldForceScopeEnforcement()` `open-sse/mcp-server/scopeEnforcement.ts` ում), անկախ դրոշից:
+
+### Մուտքի նշանի շրջանակներ
+
+`read` / `write` / `admin` `oma_live_…` նշանների վրա, դասակարգված ըստ `scopeSatisfies` (`src/lib/accessTokens/scopes.ts`): Այս վարկանիշը վերաբերում է միայն մուտքի նշանի հավատարմագրին: Տես [Կառավարման նույնականացում](../guides/MANAGEMENT-AUTH.md) :
+
+## Auth Պահանջվում է Փոխարկել
+
+`isAuthRequired()` in `src/shared/utils/apiAuth.ts` որոշում է, թե արդյոք** ցանկացած** auth-ն ուժի մեջ է մտնում խնդրանքի համար.
+
+- `settings.requireLogin === false` → auth-ը գլոբալ անջատված է, բացառությամբ միշտ պաշտպանված մակարդակի (տես [Route Guard Tiers](../security/ROUTE_GUARD_TIERS.md) ) և այն զանգերի, որոնք տրամադրում են իր կողմից ընդունված հավատարմագրերը, որոնց անհրաժեշտ է API հավատարմագիրը `requireCredentialForManagementScopedKey()` CLI `manage` `admin` `src/lib/api/requireManagementAuth.ts` Միայն եզրակացության բանալիները մնում են բաց: Պաշտպանված հատկանիշի դրոշ գրելը (`REQUIRE_API_KEY`, անվտանգության մյուս դրոշները և SSRF / TLS / MCP-scope / sandbox դրոշները, որոնք թվարկված են [Feature Flags-](../reference/FEATURE_FLAGS.md#rest-api) ում) և պահպանելով PII դիմակավորման կարգավորումները (`PUT /api/settings/pii`) նույնպես շարունակում են հավատարմագրերի կարիք ունենալ:
+- Գաղտնաբառ կազմաձևված չէ** և** no `INITIAL_PASSWORD` env var → bootstrap ռեժիմը թույլ է տալիս ներբեռնման հրաշագործին և loopback հարցումները, սակայն բացված ցանցային հարցումներին դեռևս անհրաժեշտ են հավատարմագրեր: PII `PUT /api/settings/pii`
+- DB ցանկացած սխալ → չի փակվում (անվտանգ ըստ կանխադրման):
+
+Հաճախորդի API բանալի կիրառումը `isRequireApiKeyEnabled()` ում օգտագործում է `src/shared/utils/featureFlags.ts`, ոչ թե ուղղակի `process.env.REQUIRE_API_KEY` ընթերցում: Սա կարևոր է տեղաբաշխված օրինակների համար. `REQUIRE_API_KEY` միացումը Dashboard → Feature Flags-ը պահպանում է DB վերափոխումը և անմիջապես ազդում `/v1/*`, `/v1beta/*`, `/models`, `/responses`, `/chat/completions`, `/codex/*` և հաճախորդի-API վավերացման այլ ստուգումների վրա, որոնք կիսում են այս օգնականը: Եթե առանձնահատկությունների դրոշի պահեստը հնարավոր չէ կարդալ, հաճախորդի API auth-ը չի փակվում և պահանջում է բանալի:
+
+## Փոփոխություն, որը խախտում է համատեղելիությունը — v3.8.0
+
+`/api/v1/agents/tasks/*` և `/api/resilience/model-cooldowns` էնդփոյնթերը **այժմ պահանջում են կառավարման աուտենտիֆիկացիա** (կոմիտ `588a0333`)։ Հաճախորդները, որոնք նախկինում ուղարկում էին սովորական API բանալի՝ առանց `manage` ծավալի, ստանում են `403`։ Միգրացիա. կամ տրամադրել բանալուն `manage` ծավալը API Keys վահանակում, կամ օգտագործել մուտք գործած վահանակի սեսիա։
+
+## Վարքագծի փոփոխություն — v3.8.2
+
+`/api/mcp/*` (հեռավոր MCP սերվերը) դեռևս LOCAL_ONLY է լռելյայն, բայց այժմ ընդունում է ոչ-loopback հարցումներ, երբ `Authorization: Bearer <api-key>` վերնագիրը կրում է `manage` ծավալը։ Հատվածը հստակորեն սահմանափակված է յուրաքանչյուր ուղու համար `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`-ի միջոցով `src/server/authz/routeGuard.ts`-ում. քույր LOCAL_ONLY նախածանցը `/api/cli-tools/runtime/*` դիտավորյալ չի շրջանցվում, քանի որ այն կարող է ստեղծել կամայական ենթապրոցեսներ։ Անանուն հարցումները `/api/mcp/*`-ին ոչ-loopback-ից շարունակում են վերադարձնել `403 LOCAL_ONLY` — ցանկացած նոր LOCAL_ONLY ուղու համար լռելյայնը մնում է խիստ-loopback։ Տես [Երթուղու պաշտպանության մակարդակներ](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out)։
+
+## Թեստավորում
+
+- Միավորային թեստեր (Unit tests): `tests/unit/authz/` — `classify.test.ts`, `pipeline.test.ts`, `client-api-policy.test.ts`, `management-policy.test.ts`, `public-policy.test.ts`:
+- Հանրային թույլատրված ցուցակ (Public allowlist): `tests/unit/public-api-routes.test.ts`:
+- Կենտրոնացված գործարկում (Run focused): `node --import tsx/esm --test tests/unit/authz/classify.test.ts`:
+
+## Վրիպազերծում
+
+Խողովակաշարը միշտ նշում է պատասխանները հետևյալով.
+
+```
+x-request-id:               <correlation id, echoed in error bodies>
+x-omniroute-route-class:    PUBLIC | CLIENT_API | MANAGEMENT
+```
+
+Հավաստագրված հարցումների համար վերին հոսանքով (կառավարողի կողմից) հարցումների վերնագրերը ներառում են նաև.
+
+```
+x-omniroute-auth-kind:      client_api_key | dashboard_session | management_key | anonymous | sso_user
+x-omniroute-auth-id:        key_<last-4> | "dashboard" | "anonymous" | <entra-oid>
+x-omniroute-auth-label:     (optional)
+x-omniroute-auth-scopes:    comma-separated list
+```
+
+Օգտագործեք `assertAuth(req, expectedClass)` կարգավորիչների ներսում — այն նետում է `AuthzAssertionError` `AUTHZ_NOT_INITIALIZED` կոդով, եթե միջնակարգ ծրագիրը շրջանցված է (օգտակար է թեստերում կազմաձևման ռեգրեսիաները որսալու համար):
+
+## Տես նաև
+
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — նույնականացման նշիչ յուրաքանչյուր վերջնակետի համար
+- [COMPLIANCE.md](../security/COMPLIANCE.md) — աուդիտի մատյան նույնականացման իրադարձությունների համար
+- [MCP-SERVER.md](../frameworks/MCP-SERVER.md#three-scope-namespaces) — երեք տիրույթի անվանատարածքներ և MCP գործիքի տիրույթի կատալոգ
+- Աղբյուր: `src/server/authz/`, `src/lib/api/requireManagementAuth.ts`

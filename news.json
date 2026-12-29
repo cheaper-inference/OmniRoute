@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 2,
+  "items": [
+    {
+      "id": "radar-free-2026-11",
+      "active": true,
+      "publishedAt": "2026-11-24T00:00:00.000Z",
+      "text": {
+        "en": {
+          "title": "Unlock the live catalog with a GitHub star",
+          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. In return, we ask for a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
+          "linkLabel": "Learn how to turn it on"
+        },
+        "pt-BR": {
+          "title": "Desbloqueie o catálogo ao vivo com uma estrela no GitHub",
+          "message": "O Radar mantém o catálogo de cotas grátis atualizado entre as versões. O catálogo ao vivo do Radar e o clube de ofertas são grátis. Em troca, pedimos uma estrela no GitHub. A sincronização é opcional (opt-in). O login com o GitHub não pede nenhuma permissão. O Radar nunca recebe seus prompts, suas respostas, seu tráfego de modelos nem a configuração dos provedores.",
+          "linkLabel": "Saiba como ativar"
+        }
+      },
+      "link": "https://radar.omniroute.online/",
+      "icon": "radar"
+    },
+    {
+      "id": "radar-launch-2026-08",
+      "active": false,
+      "publishedAt": "2026-08-09T00:00:00.000Z",
+      "text": {
+        "en": {
+          "title": "OmniRoute Radar",
+          "message": "An opt-in, GET-only free-model catalog overlay with no telemetry from the OmniRoute client.",
+          "linkLabel": "Learn about Radar"
+        },
+        "pt-BR": {
+          "title": "OmniRoute Radar",
+          "message": "Um catálogo opcional de modelos gratuitos, somente GET e sem telemetria enviada pelo cliente OmniRoute.",
+          "linkLabel": "Conheça o Radar"
+        }
+      },
+      "link": "https://radar.omniroute.online/",
+      "icon": "radar"
+    },
+    {
+      "id": "tomni-launch-2026-07",
+      "active": false,
+      "publishedAt": "2026-07-01T00:00:00.000Z",
+      "text": {
+        "en": {
+          "title": "New in the Omniverse",
+          "message": "tOmni is an interactive multi-agent terminal focused on developer productivity.",
+          "linkLabel": "Meet tOmni"
+        },
+        "pt-BR": {
+          "title": "Novidade no Omniverse",
+          "message": "O tOmni é um terminal interativo para múltiplos agentes, focado na produtividade de desenvolvedores.",
+          "linkLabel": "Conhecer o tOmni"
+        }
+      },
+      "link": "https://github.com/diegosouzapw/tOmni",
+      "icon": "campaign"
+    }
+  ]
+}

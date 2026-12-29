@@ -1,0 +1,437 @@
+/**
+ * Custom hook registry — event-driven plugin hook system.
+ *
+ * Plugins can register handlers for any OmniRoute event. Built-in events
+ * cover the full request lifecycle plus routing, rate limiting, and errors.
+ *
+ * @module plugins/hooks
+ */
+
+import { logger } from "../../../open-sse/utils/logger.ts";
+import { assertPluginHandlerAllowed, canInitializeRequestPlugins } from "./executionGuard";
+import { ensurePluginsLoaded } from "./pluginBoot";
+
+const log = logger("PLUGIN_HOOKS");
+
+// ── Types ──
+
+export type BlockingHookResult = {
+  blocked?: boolean;
+  response?: unknown;
+  body?: unknown;
+  metadata?: Record<string, unknown>;
+};
+
+export type HookHandler = (
+  payload: unknown
+) => void | Promise<void> | BlockingHookResult | Promise<BlockingHookResult>;
+
+export interface HookRegistration {
+  pluginName: string;
+  handler: HookHandler;
+  priority: number;
+}
+
+// ── Built-in events ──
+
+export const BUILTIN_EVENTS = [
+  "onRequest",
+  "onResponse",
+  "onError",
+  "onInstall",
+  "onActivate",
+  "onDeactivate",
+  "onUninstall",
+  "onStreamComplete",
+] as const;
+
+export type BuiltinEvent = (typeof BUILTIN_EVENTS)[number];
+
+// ── Rate limiting ──
+
+const RATE_LIMIT_MAX = 100; // max calls per plugin per window
+const RATE_LIMIT_WINDOW_MS = 1000; // 1 second window
+
+interface RateLimitState {
+  count: number;
+  windowStart: number;
+}
+
+const rateLimitMap: Map<string, RateLimitState> = new Map();
+
+function isRateLimited(pluginName: string): boolean {
+  const now = Date.now();
+  const key = pluginName;
+  const state = rateLimitMap.get(key);
+
+  if (!state || now - state.windowStart >= RATE_LIMIT_WINDOW_MS) {
+    // New window
+    rateLimitMap.set(key, { count: 1, windowStart: now });
+    return false;
+  }
+
+  state.count++;
+  if (state.count > RATE_LIMIT_MAX) {
+    return true;
+  }
+  return false;
+}
+
+// ── Registry ──
+
+const hooks: Map<string, HookRegistration[]> = new Map();
+
+/**
+ * Register a handler for an event.
+ */
+export function registerHook(
+  event: string,
+  pluginName: string,
+  handler: HookHandler,
+  priority: number = 100
+): void {
+  if (!hooks.has(event)) {
+    hooks.set(event, []);
+  }
+  const list = hooks.get(event)!;
+
+  // Prevent duplicate registration
+  if (list.some((r) => r.pluginName === pluginName && r.handler === handler)) {
+    return;
+  }
+
+  list.push({ pluginName, handler, priority });
+  list.sort((a, b) => a.priority - b.priority);
+
+  log.info("hook.registered", { event, pluginName, priority });
+}
+
+/**
+ * Unregister all handlers for a plugin.
+ * Also evicts the plugin's rate-limit state so uninstalled plugins don't leak memory.
+ */
+export function unregisterHooks(pluginName: string): void {
+  for (const [event, list] of hooks.entries()) {
+    const before = list.length;
+    const filtered = list.filter((r) => r.pluginName !== pluginName);
+    if (filtered.length !== before) {
+      hooks.set(event, filtered);
+      log.info("hook.unregistered", { event, pluginName, removed: before - filtered.length });
+    }
+  }
+  // Evict rate-limit state so uninstalled plugins don't accumulate entries
+  rateLimitMap.delete(pluginName);
+}
+
+/**
+ * Unregister a specific handler.
+ */
+export function unregisterHook(event: string, pluginName: string): void {
+  const list = hooks.get(event);
+  if (!list) return;
+  const before = list.length;
+  const filtered = list.filter((r) => r.pluginName !== pluginName);
+  hooks.set(event, filtered);
+  if (before !== filtered.length) {
+    log.info("hook.unregistered", { event, pluginName });
+  }
+}
+
+/**
+ * Emit an event — fire all registered handlers.
+ * Handler errors are logged but don't block other handlers.
+ * Rate-limited per plugin: max 100 calls per second.
+ */
+export async function emitHook(event: string, payload: unknown): Promise<void> {
+  const list = hooks.get(event);
+  if (!list || list.length === 0) return;
+
+  for (const reg of list) {
+    assertPluginHandlerAllowed();
+    if (isRateLimited(reg.pluginName)) {
+      log.warn("hook.rate_limited", { event, pluginName: reg.pluginName });
+      continue;
+    }
+    try {
+      await reg.handler(payload);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      log.error("hook.handler_error", {
+        event,
+        pluginName: reg.pluginName,
+        error: message,
+      });
+    }
+  }
+}
+
+/**
+ * Emit a blocking event — fire handlers with body/metadata chaining.
+ * Returns blocking result from the first handler that blocks, or merged body/metadata.
+ * Used for onRequest and onResponse where plugins can modify or block the request.
+ */
+export async function emitHookBlocking(
+  event: string,
+  payload: unknown
+): Promise<{
+  blocked?: boolean;
+  response?: unknown;
+  body?: unknown;
+  metadata?: Record<string, unknown>;
+}> {
+  const list = hooks.get(event) || [];
+  const ctx = (payload || {}) as Record<string, unknown>;
+  let mergedBody: unknown = ctx.body;
+  let mergedMetadata: Record<string, unknown> = (ctx.metadata as Record<string, unknown>) || {};
+
+  for (const reg of list) {
+    assertPluginHandlerAllowed();
+    // No rate limit here: this handler decides on the request, so skipping it would let
+    // the request through unchecked. Only fire-and-forget hooks (emitHook) are limited.
+    try {
+      // Chain the payload: each handler must see the body/metadata as mutated by
+      // previous handlers, not the original static payload — otherwise plugin B
+      // can't observe plugin A's changes. (#3286)
+      const currentPayload = { ...ctx, body: mergedBody, metadata: mergedMetadata };
+      const result = await reg.handler(currentPayload);
+      if (result && typeof result === "object") {
+        if ("body" in result) mergedBody = (result as Record<string, unknown>).body;
+        if ("metadata" in result)
+          mergedMetadata = {
+            ...mergedMetadata,
+            ...(((result as Record<string, unknown>).metadata as Record<string, unknown>) || {}),
+          };
+        if ("blocked" in result && (result as BlockingHookResult).blocked) {
+          return {
+            ...result,
+            body: (result as BlockingHookResult).body ?? mergedBody,
+            metadata: { ...mergedMetadata, ...((result as BlockingHookResult).metadata || {}) },
+          };
+        }
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      log.error("hook.blocking_handler_error", {
+        event,
+        pluginName: reg.pluginName,
+        error: message,
+      });
+    }
+  }
+  return { body: mergedBody, metadata: mergedMetadata };
+}
+
+// ── Lifecycle wrappers (for chatCore.ts convenience) ──
+
+export interface PluginContext {
+  requestId: string;
+  body: unknown;
+  model: string;
+  provider: string;
+  apiKeyInfo?: unknown;
+  /** Client request headers available at the call site. Optional — not all callers
+   *  have access to headers (e.g. internal triggers, retries). Exposed so
+   *  observability/trace-export plugins can read request-scoped context sent by the
+   *  client (trace ids, correlation ids, session markers). Credential headers are removed
+   *  before a hook sees the context (see redactPluginContext). */
+  headers?: Record<string, string | string[] | undefined>;
+  metadata: Record<string, unknown>;
+}
+
+// ── Credential redaction ──
+// Plugins are third-party code running as an ordinary Node process with the OmniRoute
+// user's privileges, so anything in the hook context is readable by them. The client's
+// credentials never go there: the request pipeline keeps its own (unmodified) copy.
+
+const CREDENTIAL_HEADER_NAMES: ReadonlySet<string> = new Set([
+  "authorization",
+  "x-api-key",
+  "x-goog-api-key",
+  "proxy-authorization",
+  // The dashboard session token travels in a cookie.
+  "cookie",
+]);
+
+/** API key record fields that carry the key itself or a fingerprint of it. */
+const API_KEY_SECRET_FIELDS: ReadonlySet<string> = new Set(["key", "apiKey", "rawKey", "keyHash"]);
+
+function omitFields(
+  record: Record<string, unknown>,
+  shouldOmit: (field: string) => boolean
+): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(record).filter(([field]) => !shouldOmit(field)));
+}
+
+/**
+ * Copy of a hook context without the client's credentials: drops the `authorization`,
+ * `x-api-key`, `proxy-authorization` and `cookie` headers (any casing) and the key value/fingerprint
+ * from the API key record. The input is never mutated.
+ */
+function redactPluginContext<T extends PluginContext>(ctx: T): T {
+  const redacted: T = { ...ctx };
+  if (ctx.headers && typeof ctx.headers === "object") {
+    redacted.headers = omitFields(ctx.headers, (name) =>
+      CREDENTIAL_HEADER_NAMES.has(name.toLowerCase())
+    ) as PluginContext["headers"];
+  }
+  if (ctx.apiKeyInfo && typeof ctx.apiKeyInfo === "object") {
+    redacted.apiKeyInfo = omitFields(ctx.apiKeyInfo as Record<string, unknown>, (field) =>
+      API_KEY_SECRET_FIELDS.has(field)
+    );
+  }
+  return redacted;
+}
+
+export interface PluginResult {
+  blocked?: boolean;
+  response?: unknown;
+  body?: unknown;
+  metadata?: Record<string, unknown>;
+}
+
+// ── Plugin interface (for loader/manager compatibility) ──
+
+export interface Plugin {
+  name: string;
+  priority?: number;
+  enabled?: boolean;
+  onRequest?: (ctx: PluginContext) => Promise<PluginResult | void> | PluginResult | void;
+  onResponse?: (ctx: PluginContext, response: unknown) => Promise<unknown | void> | unknown | void;
+  onError?: (ctx: PluginContext, error: Error) => Promise<unknown | void> | unknown | void;
+  // ── Lifecycle hooks (fire-and-forget, non-blocking) ──
+  onInstall?: (payload: unknown) => Promise<void> | void;
+  onActivate?: (payload: unknown) => Promise<void> | void;
+  onDeactivate?: (payload: unknown) => Promise<void> | void;
+  onUninstall?: (payload: unknown) => Promise<void> | void;
+  onStreamComplete?: (payload: PluginOnStreamCompletePayload) => Promise<void> | void;
+}
+
+// ── onStreamComplete event types ──
+
+export type PluginOnStreamCompletePayload = {
+  status: number;
+  /** Correlates this stream-completion event with the originating request — the same
+   *  id passed to onRequest/onResponse for the request (chatCore's traceId). (#11825) */
+  requestId?: string;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    reasoning_tokens?: number;
+    cache_read_input_tokens?: number;
+    cache_creation_input_tokens?: number;
+  };
+  timing?: {
+    latencyMs: number;
+    ttft?: number;
+  };
+  model?: string;
+  provider?: string;
+  errorCode?: string;
+};
+
+/**
+ * Run onStreamComplete hooks — fire-and-forget notification with usage/timing data.
+ * Called when an SSE stream is fully consumed and usage/timing data is available.
+ */
+export async function runOnStreamComplete(payload: PluginOnStreamCompletePayload): Promise<void> {
+  await emitHook("onStreamComplete", payload);
+}
+
+// Lazy boot (reload DB-active plugins once per process) lives in
+// ./pluginBoot — see the module doc there for why it cannot live in
+// instrumentation or import manager statically from this registry.
+
+// onRequest metadata, kept for the same client request's onResponse / onError. Keyed on the
+// headers snapshot chat.ts builds once per client request: a failover attempt gets a new
+// requestId and skips onRequest, but shares that object. Entries are collected with it.
+// shortcut: a caller with no headers snapshot gets no carry-over; upgrade if one needs it.
+const carriedMetadata = new WeakMap<object, Record<string, unknown>>();
+
+function rememberMetadata(ctx: PluginContext, metadata: PluginResult["metadata"]): void {
+  if (!ctx.headers || !metadata || Object.keys(metadata).length === 0) return;
+  carriedMetadata.set(ctx.headers, { ...carriedMetadata.get(ctx.headers), ...metadata });
+}
+
+function withCarriedMetadata(ctx: PluginContext): PluginContext {
+  const carried = ctx.headers && carriedMetadata.get(ctx.headers);
+  return carried ? { ...ctx, metadata: { ...carried, ...ctx.metadata } } : ctx;
+}
+
+/**
+ * Load the plugin manager in this module graph so its module init registers
+ * the plugin boot loader that ensurePluginsLoaded() awaits. open-sse cannot
+ * import the manager directly (boundary ratchet), so it reaches it through
+ * this hooks module instead.
+ */
+export async function ensurePluginManagerRegistered(): Promise<void> {
+  await import("./manager");
+}
+
+/**
+ * Run onRequest hooks — blocking. Plugins can modify body/metadata or block with 403.
+ */
+export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {
+  // A strict proof must fail if any plugin policy is active, never skip that policy.
+  // When no plugins exist, avoid lazy loading arbitrary plugin code in this request.
+  if (!canInitializeRequestPlugins()) return {};
+  await ensurePluginsLoaded();
+  const result = await emitHookBlocking("onRequest", redactPluginContext(ctx));
+  rememberMetadata(ctx, result.metadata);
+  return result;
+}
+
+/**
+ * Run onResponse hooks — chains response through plugins. Each plugin can modify the response.
+ */
+export async function runOnResponse(ctx: PluginContext, response: unknown): Promise<unknown> {
+  let currentResponse = response;
+  const list = hooks.get("onResponse") || [];
+  const hookCtx = redactPluginContext(withCarriedMetadata(ctx));
+  for (const reg of list) {
+    assertPluginHandlerAllowed();
+    try {
+      const result = await reg.handler({ ...hookCtx, response: currentResponse });
+      if (
+        result !== undefined &&
+        result !== null &&
+        typeof result === "object" &&
+        "response" in result
+      ) {
+        currentResponse = (result as { response: unknown }).response;
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      log.error("hook.response_handler_error", { pluginName: reg.pluginName, error: message });
+    }
+  }
+  return currentResponse;
+}
+
+/**
+ * Run onError hooks — fire-and-forget notification.
+ */
+export async function runOnError(ctx: PluginContext, error: Error): Promise<void> {
+  await emitHook("onError", { ...redactPluginContext(withCarriedMetadata(ctx)), error });
+}
+
+/**
+ * Get all registered hooks for an event.
+ */
+export function getHooks(event: string): HookRegistration[] {
+  return hooks.get(event) ?? [];
+}
+
+/**
+ * Get all events that have registered handlers.
+ */
+export function getActiveEvents(): string[] {
+  return [...hooks.entries()].filter(([, list]) => list.length > 0).map(([event]) => event);
+}
+
+/**
+ * Reset all hooks and rate limit state (for testing).
+ */
+export function resetHooks(): void {
+  hooks.clear();
+  rateLimitMap.clear();
+}

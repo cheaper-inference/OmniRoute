@@ -1,0 +1,209 @@
+# Obsidian Context Source (தமிழ்)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇹 [am](../../../am/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇿 [az](../../../az/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇰 [da](../../../da/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇪 [de](../../../de/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇷 [el](../../../el/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇸 [es](../../../es/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇪 [et](../../../et/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇱 [he](../../../he/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇩 [id](../../../id/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇹 [it](../../../it/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇭 [km](../../../km/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇲 [my](../../../my/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇴 [no](../../../no/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [or](../../../or/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇰 [si](../../../si/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [te](../../../te/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇭 [th](../../../th/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/OBSIDIAN_CONTEXT.md)
+
+---
+
+> **உண்மையின் மூலம்:** `src/lib/obsidian/api.ts` (REST + ஒத்திசைவு கிளையன்ட்),
+> `src/lib/db/obsidian.ts` (டோக்கன் / அடிப்படை-URL / WebDAV நிலைத்த சேமிப்பு),
+> `src/lib/obsidianSync.ts` (WebDAV வால்ட் ஒத்திசைவு), `open-sse/mcp-server/tools/obsidianTools.ts`
+> (22 MCP கருவிகள்), `src/app/api/settings/obsidian/route.ts` +
+> `src/app/api/settings/obsidian/webdav/route.ts` (அமைப்புகள் API-கள்). கருவிப் பதிவும்
+> ஸ்கோப் இணைப்பும் `open-sse/mcp-server/server.ts`-இல் உள்ளன.
+
+## இது என்ன
+
+OmniRoute ஒரு **Obsidian** வால்ட்டுடன் **சூழல் மூலமாக** இணைகிறது — உள்ளமைக்கப்பட்ட MCP
+சர்வர் வழியாக ஏஜெண்டுகள் படித்து எழுதக்கூடிய ஓர் உள்ளூர் Markdown அறிவுத் தளம். இந்த
+ஒருங்கிணைப்பு டெஸ்க்டாப் செயலிக்குள் இயங்கும் சமூகச் செருகுநிரலான **Obsidian Local REST API**
+உடன் தொடர்புகொள்கிறது. இதனால் ஏஜெண்டுகள் குறிப்புகளைத் தேடவும், கோப்புகளைப்
+படிக்கவும்/எழுதவும்/திருத்தவும், வால்ட்டைப் பட்டியலிடவும், தினசரி/வாராந்திர காலமுறை
+குறிப்புகளுடன் பணிபுரியவும், குறிச்சொற்களை நிர்வகிக்கவும், Obsidian கட்டளைகளை
+இயக்கவும், மேலும் (விருப்பத்திற்கேற்ப) இருதிசை டெஸ்க்டாப்↔மொபைல் வால்ட் ஒத்திசைவை
+ஒருங்கிணைக்கவும் முடியும்.
+
+கிளையன்ட் (`src/lib/obsidian/api.ts`) Local REST API-ஐப் பின்வரும் வசதிகளுடன்
+உறையிடுகிறது:
+
+- நிலையற்ற `5xx` பிழைகளுக்கு **பின்வாங்கலுடன் மறுமுயற்சி**, `AbortController` வழியாக
+  **30-விநாடி காலக்கெடு**.
+- **வகைப்படுத்தப்பட்ட பிழை வகைப்பாடு** — `ObsidianAuthError` (401/403),
+  `ObsidianNotFoundError` (404), `ObsidianServerError` (5xx), `ObsidianTimeoutError`.
+- பொதுவாக ஏற்படும் போர்ட் தவறைச் சுட்டிக்காட்டும் பயனுள்ள **"Obsidian-ஐ அணுக முடியவில்லை" குறிப்பு**
+  (`27123`-இல் HTTP, `27124`-இல் உள்ள MCP முனைப்புள்ளி **அல்ல**) மற்றும் Tailscale வடிவம்.
+- இடைவெளிகள்/சாய்வுக்கோடுகள் கொண்ட குறிப்புப் பாதைகள் பாதுகாப்பாக இருக்க, வால்ட்-சார்ந்த
+  **பாதைக் குறியாக்கம்**.
+
+## அமைப்பு
+
+Obsidian token அல்லது base URL-க்கான **environment variable எதுவும் இல்லை** — இரண்டும்
+`src/lib/db/obsidian.ts` மூலம் SQLite `key_value` அட்டவணையில் (namespace `obsidian`)
+சேமிக்கப்படுகின்றன. Token **சேமிக்கப்பட்ட நிலையில் குறியாக்கப்பட்டுள்ளது** (AES-256-GCM,
+plaintext பின்னோக்கிய இணக்கத்தன்மை fallback உடன்). Endpoint dashboard-இன்
+**Context Sources** தாவலில் (`ObsidianSourceCard`) அல்லது settings REST API வழியாக
+உள்ளமைக்கவும்.
+
+> [!IMPORTANT]
+> **Obsidian Local REST API** plugin நிறுவப்பட்டு இயங்கிக்கொண்டிருக்க வேண்டும். அதன் REST
+> interface **HTTP `127.0.0.1:27123`**-இல் (இயல்புநிலை base URL) கேட்கிறது. Port `27124`
+> என்பது ஒரு _தனியான_ MCP/HTTPS endpoint ஆகும்; இது settings route-ஆல் வெளிப்படையாக
+> நிராகரிக்கப்படுகிறது. வேறொரு சாதனத்திலிருந்து இணைக்கும்போது,
+> `http://<tailscale-ip>:27123`-ஐப் பயன்படுத்தவும்.
+
+### உள்ளமைவு விசைகள் (SQLite `key_value`, namespace `obsidian`)
+
+| விசை              | நோக்கம்                                             | குறியாக்கப்பட்டது |
+| ----------------- | --------------------------------------------------- | ----------------- |
+| `api_key`         | Local REST API bearer token                         | ஆம்               |
+| `base_url`        | REST base URL (இயல்புநிலை `http://127.0.0.1:27123`) | இல்லை             |
+| `vault_path`      | vault கோப்பகத்திற்கான முழுமையான பாதை (sync-க்காக)   | இல்லை             |
+| `webdav_username` | உருவாக்கப்பட்ட WebDAV பயனர்பெயர் (vault sync)       | இல்லை             |
+| `webdav_password` | உருவாக்கப்பட்ட WebDAV கடவுச்சொல் (vault sync)       | ஆம்               |
+| `webdav_enabled`  | WebDAV vault sync இயக்கப்பட்டுள்ளதா என்பது          | இல்லை             |
+
+### REST வழியாக உள்ளமைக்கவும்
+
+```bash
+# Local REST API token-ஐச் சேமித்து சரிபார்க்கவும் (POST ஒரு status check மூலம் சரிபார்க்கிறது)
+curl -X POST http://localhost:20128/api/settings/obsidian \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
+
+# இணைப்பு நிலையைச் சரிபார்க்கவும் (connected, hasToken, baseUrl, vaultPath ஆகியவற்றைத் திருப்பித் தரும்)
+curl http://localhost:20128/api/settings/obsidian
+
+# இணைப்பைத் துண்டிக்கவும் (சேமிக்கப்பட்ட token-ஐ அழிக்கும்)
+curl -X DELETE http://localhost:20128/api/settings/obsidian
+```
+
+அனைத்து முறைகளுக்கும் dashboard அங்கீகாரம் தேவை. Port `27124`-இல் உள்ள எந்த URL-ஐயும்
+`POST` நிராகரிக்கிறது; மேலும், சேமிப்பதற்கு முன் Local REST API status endpoint-ஐ
+அழைப்பதன் மூலம் token-ஐச் சரிபார்க்கிறது.
+
+### WebDAV vault ஒத்திசைவு
+
+`src/app/api/settings/obsidian/webdav/route.ts`, விருப்பமான WebDAV ஆதரவுள்ள
+vault ஒத்திசைவை நிர்வகிக்கிறது (`src/lib/obsidianSync.ts` மூலம் இயக்கப்படுகிறது). இதை
+இயக்குவது OmniRoute-ஐ ஒரு உள்ளூர் vault கோப்பகத்திற்குச் சுட்டி, சீரற்ற WebDAV
+பயனர்பெயர்/கடவுச்சொல் இணையை உருவாக்குகிறது:
+
+```bash
+# ஒரு vault கோப்பகத்திற்கான WebDAV sync-ஐ இயக்கவும் (பயனர்பெயர்/கடவுச்சொல்லை உருவாக்கும்)
+curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
+  -H "Content-Type: application/json" \
+  -d '{"vaultPath":"/home/me/MyVault"}'
+
+# WebDAV sync நிலையைப் பெறவும் (இயக்கப்பட்டிருக்கும்போது மட்டுமே சான்றுகள் திருப்பித் தரப்படும்)
+curl http://localhost:20128/api/settings/obsidian/webdav
+
+# WebDAV sync-ஐ முடக்கவும் (சான்றுகள் + நிர்வகிக்கப்படும் .stignore ஆகியவற்றை அழிக்கும்)
+curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
+```
+
+### பாதுகாப்பு மற்றும் போக்குவரத்து
+
+WebDAV அங்கீகாரம் ஒரு IP தோல்வி கண்காணிப்பு மற்றும் லாக்அவுட்டைச் செயல்படுத்துகிறது (60-வினாடி சாளரத்தில் 10 தோல்வியுற்ற முயற்சிகள் `429 Too Many Requests` மற்றும் `Retry-After` உடன் 5 நிமிட லாக்அவுட்டைத் தூண்டுகிறது). WebDAV அடிப்படை அங்கீகார நற்சான்றிதழ்களை அனுப்புவதால், TLS நிறுத்துவது (அல்லது Tailscale அல்லது Cloudflare Tunnel போன்ற பாதுகாப்பான சுரங்கப்பாதையின் வழியாக ரூட்டிங் செய்வது) லூப்பேக்கிற்கு வெளியே WebDAV எண்ட்பாயிண்ட்டை அணுகும்போது கடுமையாக பரிந்துரைக்கப்படுகிறது.
+
+### API விசை ஒன்றுக்கான context source (விருப்பத்தேர்வு)
+
+Obsidian config-ஐ `api_key_context_sources` அட்டவணை
+(`src/lib/db/apiKeyContextSources.ts`) வழியாக **ஒவ்வொரு API விசைக்கும்** தனித்தனியாக
+வரையறுக்கலாம். ஓர் MCP அழைப்பு அங்கீகரிக்கப்பட்ட API key id-ஐக் கொண்டிருக்கும்போது,
+`getObsidianConfigForApiKey()` அந்த விசைக்குரிய சொந்த token/base-URL/vault-path-ஐ
+(`source: "api_key"`) முன்னுரிமையுடன் பயன்படுத்துகிறது; இல்லையெனில் உலகளாவிய config-க்கு
+(`source: "global"`) fallback செய்கிறது.
+
+ஒத்திசைவு சாராத MCP கருவிகள், இந்த உள்ளமைவைப் படிப்பதற்கு முன் அழைப்பவரின் அடையாளத்தைத்
+தீர்மானிக்க வேண்டும். அடையாளம் இல்லாத அழைப்பவர் `Obsidian API token not configured`
+என்ற செய்தியைப் பெறுவார்; எந்த vault கோரிக்கையும் அனுப்பப்படாது. HTTP அழைப்பவர்களின்
+அடையாளம் அவர்களின் கோரிக்கைச் சான்றுகள் மூலம் தீர்மானிக்கப்படுகிறது; stdio அழைப்பவர்களின்
+அடையாளத்தை `OMNIROUTE_API_KEY` அல்லது `ROUTER_API_KEY` மூலம் தீர்மானிக்கலாம்.
+அடையாளம் தீர்மானிக்கப்படாத HTTP அழைப்பவர் server-இன் environment அடையாளத்தைப் பெற
+முடியாது. Placeholder ID-கள் மட்டும் அணுகலை அங்கீகரிக்காது; `env-key` ஆகத்
+தீர்மானிக்கப்படும் செல்லுபடியாகும் environment credential தொடர்ந்து ஆதரிக்கப்படுகிறது.
+API விசைக்கே உரிய Obsidian உள்ளமைவு இல்லாத அங்கீகரிக்கப்பட்ட விசைகள், உலகளாவிய
+fallback-ஐத் தொடர்ந்து பயன்படுத்தும். நான்கு `obsidian_sync_*` கருவிகளும் தங்களது
+தனித்துவமான sync-token நடத்தையைத் தொடர்கின்றன.
+
+## MCP கருவிகள் (22)
+
+`open-sse/mcp-server/tools/obsidianTools.ts` இல் வரையறுக்கப்பட்டுள்ளது. token/base-URL ஒரு அழைப்பிற்குத் தீர்க்கப்படும் (ஒவ்வொரு API-விசையும் முதலில், பின்னர் உலகளாவியது). OmniRoute ஐத் தாக்கும் கருவிகள்** ஒத்திசைவு சேவையகம்** (நான்கு `obsidian_sync_*` கருவிகள்) கூடுதலாக OmniRoute அமைப்புகளில் உள்ளமைக்கப்பட்ட ஒத்திசைவு அங்கீகார டோக்கன் தேவைப்படுகிறது.
+
+### வாசிப்பு கருவிகள் (`read:obsidian`)
+
+| கருவி                        | விளக்கம்                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | உள்ளூர் REST API அணுகக்கூடியதா மற்றும் அங்கீகரிக்கப்பட்டதா என்பதைச் சரிபார்க்கவும்.                        |
+| `obsidian_search_simple`     | குறிப்பு உள்ளடக்கத்தின் முழு உரை தேடல்; கோப்பு பாதைகளுடன் துணுக்குகளை வழங்குகிறது.                         |
+| `obsidian_search_structured` | JSON லாஜிக் வெளிப்பாடு (and/or/regex/path வடிகட்டிகள்) பயன்படுத்தி தேடவும்.                                |
+| `obsidian_read_note`         | வால்ட்-உறவினர் பாதை மூலம் ஒரு குறிப்பைப் படிக்கவும்; விருப்பமாக ஒரு குறிப்பிட்ட heading/block/frontmatter. |
+| `obsidian_list_vault`        | பெட்டகத்தில் உள்ள கோப்புகள் மற்றும் கோப்பகங்களை பட்டியலிடுங்கள் (உள்ளீடுகளின் மரம்).                       |
+| `obsidian_get_document_map`  | → வரி எண்களின் தலைப்புகளின் வரைபடமாக குறிப்பின் தலைப்பு அமைப்பைப் பெறவும்.                                 |
+| `obsidian_get_note_metadata` | முழு உள்ளடக்கம் இல்லாமல் முதன்மைப் பொருள், குறிச்சொற்கள், இணைப்புகள், char/word எண்ணிக்கையைப் பெறுங்கள்.   |
+| `obsidian_get_active_file`   | தற்போது செயலில் உள்ள கோப்பின் பாதை + உள்ளடக்கத்தை Obsidian இல் பெறவும்.                                    |
+| `obsidian_get_periodic_note` | ஒரு தேதிக்கான daily/weekly/monthly காலக் குறிப்பைப் பெறவும் (இன்று தவிர்க்கப்பட்டால்).                     |
+| `obsidian_get_tags`          | அனைத்து வால்ட் குறிச்சொற்களையும் அவற்றின் அதிர்வெண்களுடன் பட்டியலிடுங்கள்.                                 |
+| `obsidian_list_commands`     | கிடைக்கும் Obsidian கட்டளை IDs ( `obsidian_execute_command` உடன் பயன்படுத்தவும்) பட்டியலிடுங்கள்.          |
+| `obsidian_sync_status`       | OmniRoute ஒத்திசைவு சேவையக நிலை: இயங்கும், வால்ட் பெயர், போர்ட், இயக்க நேரம், கடைசி ஒத்திசைவு.             |
+| `obsidian_sync_conflicts`    | தீர்க்கப்படாத ஒத்திசைவு முரண்பாடுகளை பட்டியலிடவும் (பாதை, மோதல் பாதை, கண்டறியப்பட்ட இடத்தில்).             |
+
+### எழுது கருவிகள் (`write:obsidian`)
+
+| கருவி                            | விளக்கம்                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | கொடுக்கப்பட்ட மார்க் டவுன் உள்ளடக்கத்துடன் குறிப்பை உருவாக்கவும் அல்லது மேலெழுதவும்.                     |
+| `obsidian_append_note`           | ஒரு குறிப்பில் உள்ளடக்கத்தைச் சேர்க்கவும்; விருப்பமாக ஒரு குறிப்பிட்ட heading/block. க்கு                |
+| `obsidian_patch_note`            | அறுவைசிகிச்சை மூலம் ஒரு தலைப்பு, தொகுதி அல்லது முன்பகுதியில் append/prepend/replace.                     |
+| `obsidian_delete_note`           | பெட்டகத்திலிருந்து ஒரு குறிப்பை நிரந்தரமாக நீக்கவும்.                                                    |
+| `obsidian_move_note`             | பெட்டகத்திற்குள் ஒரு குறிப்பை நகர்த்தவும் அல்லது மறுபெயரிடவும்.                                          |
+| `obsidian_execute_command`       | Obsidian கட்டளையை அதன் கட்டளை ID மூலம் இயக்கவும்.                                                        |
+| `obsidian_open_file`             | Obsidian இல் கோப்பைத் திறக்கவும் (அது இல்லை என்றால் அதை உருவாக்குகிறது).                                 |
+| `obsidian_sync_trigger`          | உடனடி இருதரப்பு டெஸ்க்டாப்↔ மொபைல் வால்ட் ஒத்திசைவைத் தூண்டவும்.                                         |
+| `obsidian_sync_resolve_conflict` | ஒத்திசைவு மோதலைத் தீர்க்கவும்: `local` (மொபைல்), `remote` (டெஸ்க்டாப்) அல்லது `keep-both` வைத்திருங்கள். |
+
+> [!NOTE]
+> `obsidian_patch_note` இலக்குகள் விருப்பமான `createTargetIfMissing` உடன் `heading | block | frontmatter` இன் `targetType` மற்றும் `append | prepend | replace` இன் `operation` ஏற்கின்றன. நான்கு `obsidian_sync_*` கருவிகள் உள்ளூர் ஒத்திசைவு சேவையகத்துடன் பேசுகின்றன (இயல்புநிலையாக `http://127.0.0.1:27781` ) மற்றும் ஒத்திசைவு டோக்கன் தேவைப்படுகிறது.
+
+### நோக்கங்கள்
+
+வாசிப்பு கருவிகளுக்கு `read:obsidian` தேவை; எழுதும் கருவிகளுக்கு `write:obsidian` தேவை. அமலாக்கமானது `open-sse/mcp-server/server.ts` இல் `withScopeEnforcement()` ஆல் கையாளப்படும் Notion — ஐப் போன்றது, `OMNIROUTE_MCP_ENFORCE_SCOPES=true` இல் நுழையப்பட்டு, API விசையில் `manage`/`admin` இல்லாத HTTP/SSE அழைப்பாளர்களுக்கு கட்டாயப்படுத்தப்படுகிறது, `OMNIROUTE_MCP_SCOPES` அல்லது API விசையின் ஸ்கோப் சூழலில் இருந்து பெறப்பட்ட அனுமதிக்கப்பட்ட நோக்கங்களுடன். [MCP-SERVER.md](./MCP-SERVER.md) பார்க்கவும்.
+
+## இறுதிப்புள்ளிகள்
+
+| முறை     | பாதை                            | நோக்கம்                                                                   |
+| -------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `GET`    | `/api/settings/obsidian`        | `{ connected, hasToken, baseUrl, vaultPath }` என்பதைத் திருப்பியளிக்கும். |
+| `POST`   | `/api/settings/obsidian`        | டோக்கனைச் சேமித்து + சரிபார்க்கும் (`27124` போர்ட்டை நிராகரிக்கும்).      |
+| `DELETE` | `/api/settings/obsidian`        | இணைப்பைத் துண்டிக்கும் (சேமிக்கப்பட்ட டோக்கனை அழிக்கும்).                 |
+| `GET`    | `/api/settings/obsidian/webdav` | WebDAV ஒத்திசைவு நிலை + நற்சான்றுகள் (இயக்கப்பட்டிருக்கும்போது).          |
+| `POST`   | `/api/settings/obsidian/webdav` | ஒரு vault கோப்பகத்திற்கான WebDAV ஒத்திசைவை இயக்கும்.                      |
+| `DELETE` | `/api/settings/obsidian/webdav` | WebDAV ஒத்திசைவை முடக்கும்.                                               |
+
+> இவை dashboard அமைப்புகளுக்கான வழித்தடங்கள். vault-ஐ Obsidian
+> Local REST API (உள்ளமைக்கப்பட்ட `base_url`) மற்றும் மேலே உள்ள MCP கருவிகள் மூலம் அணுகலாம் —
+> பொதுப் பயன்பாட்டுக்கான `/v1` Obsidian proxy இறுதிப்புள்ளி எதுவும் இல்லை.
+
+## பயன்பாட்டு நிலைகள்
+
+- **Vault-ஐ ஆதாரமாகக் கொண்ட பதில்கள்** — முதலில் `obsidian_search_simple` / `obsidian_search_structured`,
+  பின்னர் `obsidian_read_note` ஆகியவற்றைப் பயன்படுத்துவதன் மூலம், ஒரு முகவர் உங்கள் உண்மையான குறிப்புகளிலிருந்து பதிலளிக்க முடியும்.
+- **குறிப்பு உருவாக்கம் / நாளேடு எழுதுதல்** — முகவரின் வெளியீடு, சுருக்கங்கள் அல்லது தினசரிக் குறிப்புகளைப்
+  பதிவு செய்ய `obsidian_write_note`, `obsidian_append_note` அல்லது துல்லியமான
+  `obsidian_patch_note` (`obsidian_get_periodic_note`) ஆகியவற்றைப் பயன்படுத்தி vault-இல் எழுதலாம்.
+- **Vault வழிசெலுத்தல்** — படிப்பதற்கு/எழுதுவதற்கு முன் கட்டமைப்பை ஆராய
+  `obsidian_list_vault`, `obsidian_get_document_map` மற்றும்
+  `obsidian_get_tags` ஆகியவற்றைப் பயன்படுத்தலாம்.
+- **Obsidian தானியக்கம்** — ஒரு முகவரிடமிருந்து செருகுநிரல்கள்/கட்டளைகளை இயக்க
+  `obsidian_list_commands` + `obsidian_execute_command`; UI-இல் ஒரு குறிப்பைக் காண்பிக்க
+  `obsidian_open_file` ஆகியவற்றைப் பயன்படுத்தலாம்.
+- **மொபைல் ஒத்திசைவு** — WebDAV ஒத்திசைவை இயக்கி, பின்னர் desktop↔mobile ஒத்திசைவை ஒருங்கிணைக்கவும்
+  முரண்பாடுகளைத் தீர்க்கவும் `obsidian_sync_trigger` /
+  `obsidian_sync_status` / `obsidian_sync_conflicts` / `obsidian_sync_resolve_conflict`
+  ஆகியவற்றைப் பயன்படுத்தலாம்.
+
+## தொடர்புடையவை
+
+- [MCP சேவையகம்](./MCP-SERVER.md) — பரிமாற்ற முறைகள், வரம்பு அமலாக்கம், முழுமையான கருவிப் பட்டியல்.
+- [Notion சூழல் மூலம்](./NOTION_CONTEXT.md) — உள்ளமைக்கப்பட்ட மற்றொரு சூழல் மூலம்.
+- [நினைவக அமைப்பு](./MEMORY.md) — நிலையான உரையாடல் நினைவகம் (நிரப்பு
+  சூழல் அடுக்கு; கருவி மூலம் பெறப்படுவதற்குப் பதிலாகத் தானாகவே உட்செலுத்தப்படும்).

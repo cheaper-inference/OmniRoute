@@ -1,0 +1,98 @@
+# Router Backends & Embedded Services — architecture contract (ADR) (Hrvatski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ROUTER_BACKENDS.md) · 🇪🇹 [am](../../../am/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ROUTER_BACKENDS.md) · 🇦🇿 [az](../../../az/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ROUTER_BACKENDS.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ROUTER_BACKENDS.md) · 🇩🇰 [da](../../../da/docs/architecture/ROUTER_BACKENDS.md) · 🇩🇪 [de](../../../de/docs/architecture/ROUTER_BACKENDS.md) · 🇬🇷 [el](../../../el/docs/architecture/ROUTER_BACKENDS.md) · 🇪🇸 [es](../../../es/docs/architecture/ROUTER_BACKENDS.md) · 🇪🇪 [et](../../../et/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ROUTER_BACKENDS.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ROUTER_BACKENDS.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇱 [he](../../../he/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ROUTER_BACKENDS.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ROUTER_BACKENDS.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇩 [id](../../../id/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇹 [it](../../../it/docs/architecture/ROUTER_BACKENDS.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ROUTER_BACKENDS.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ROUTER_BACKENDS.md) · 🇰🇭 [km](../../../km/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ROUTER_BACKENDS.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ROUTER_BACKENDS.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ROUTER_BACKENDS.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ROUTER_BACKENDS.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ROUTER_BACKENDS.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ROUTER_BACKENDS.md) · 🇲🇲 [my](../../../my/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇴 [no](../../../no/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [or](../../../or/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ROUTER_BACKENDS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ROUTER_BACKENDS.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ROUTER_BACKENDS.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ROUTER_BACKENDS.md) · 🇱🇰 [si](../../../si/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ROUTER_BACKENDS.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ROUTER_BACKENDS.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ROUTER_BACKENDS.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ROUTER_BACKENDS.md) · 🇮🇳 [te](../../../te/docs/architecture/ROUTER_BACKENDS.md) · 🇹🇭 [th](../../../th/docs/architecture/ROUTER_BACKENDS.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ROUTER_BACKENDS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ROUTER_BACKENDS.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ROUTER_BACKENDS.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ROUTER_BACKENDS.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ROUTER_BACKENDS.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ROUTER_BACKENDS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ROUTER_BACKENDS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ROUTER_BACKENDS.md)
+
+---
+
+> **Status:** Prihvaćeno ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Ugovor:** `domain/routing/routerBackends.ts` (tipkani — kod registra dolazi sa [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
+
+Ovaj ADR utvrđuje kako se `ts` (izvorni), `bifrost`, `cliproxy`, `9router` i VibeProxy-kompatibilni motori međusobno povezuju, tako da suradnici prestaju miješati dvije stvari koje su arhitektonski različite. On dokumentira tipizirani registar koji je uveo rad usmjerivača-pozadine-registra kao jedini izvor istine za taj model.
+
+## Ključna razlika — dvije ortogonalne osi
+
+Uloga mehanizma opisana je pomoću **dviju neovisnih osi**, koje su zajedno kodirane u definiciji registra `RouterBackendDefinition`:
+
+1. **Životni ciklus** (`RouterBackendLifecycle`) — _kako se mehanizam izvršava_:
+   - `in-process` — izvršava se unutar OmniRouteova Node procesa (izvorni TS protočni sustav).
+   - `supervised` — lokalni podređeni proces koji OmniRoute instalira/pokreće/zaustavlja/provjerava mu stanje putem `ServiceSupervisor`, a zatim ga koristi kao vezu s pružateljem.
+   - `external` — HTTP krajnja točka kojoj OmniRoute prosljeđuje zahtjeve, ali njome **ne** upravlja (konfigurirana putem osnovnog URL-a iz varijable okruženja).
+   - `disabled` — registriran, ali nije dostupan za odabir.
+2. **Os odabira** (pozadinski sustav usmjeravanja releja) — _prosljeđuje li relej zahtjeve tom mehanizmu_:
+   `RelayRoutingBackend = "ts" | "bifrost" | "auto"` u
+   `src/app/api/v1/relay/chat/completions/routingBackend.ts`.
+
+Pogreška koju treba izbjeći: tretiranje „ugrađene usluge” i „pozadinskog sustava usmjeravanja” kao jednog popisa. To nisu ista stvar. Mehanizam s životnim ciklusom `supervised` (9router/cliproxy) jest **veza s pružateljem koju koristi izvorni protočni sustav**, a ne alternativni pozadinski sustav za prosljeđivanje zahtjeva releja. `bifrost` je suprotan slučaj — pozadinski sustav za prosljeđivanje zahtjeva releja koji je (povijesno) bio isključivo `external`.
+
+## Registar — jedini izvor istine
+
+Ugovor `domain/routing/routerBackends.ts` (kod dolazi sa [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) jednom objavljuje svaki motor, sa svojim životnim ciklusom, mogućnostima, identitetom usluge, zadanim priključkom, konfiguracijom zdravlja i podrškom za telemetriju. Potrošači traže motore putem `getRouterBackend(id)`, `listRouterBackends()` i `listRouterBackendsByCapability(cap)` umjesto posebnog kućišta svake prikolice.
+
+| Pozadina    | Životni ciklus | Usluga (os A) | Pozadina releja (os B) | Zdravlje      | Zadani priključak |
+| ----------- | -------------- | ------------- | ---------------------- | ------------- | ----------------- |
+| `ts`        | `in-process`   | —             | `ts` (nativni)         | —             | —                 |
+| `bifrost`   | `external`¹    | —¹            | `bifrost` / `auto`     | `/health`     | —                 |
+| `cliproxy`  | `supervised`   | `cliproxy`    | — (davatelj)           | `/v1/models`  | 8317              |
+| `9router`   | `supervised`   | `9router`     | — (davatelj)           | `/api/health` | 20130             |
+| `vibeproxy` | `external`     | —             | — (adapter pružatelja) | `/v1/models`  | —                 |
+
+¹ Bifrostovo unapređenje u `supervised` ugrađenu uslugu (installable/startable od `/api/services/bifrost/`) prati se u [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; dok se ne spoji, Bifrost je `external` -only (dostupan isključivo putem `BIFROST_BASE_URL`).
+
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) dopuštaju pozivateljima da filtriraju prema onome što motor zapravo može učiniti umjesto tvrdog kodiranja grana po ID-u.
+
+## Os A — ugrađene usluge (nadzirana strana procesa)
+
+- **Registar nadziranih procesa:** `src/lib/services/bootstrap.ts` `SERVICES[]` (danas: `9router`, `cliproxy`).
+- **Vlasnik životnog ciklusa:** `src/lib/services/ServiceSupervisor.ts` — `start()` stvara dijete, ulazi na `waitForHealthy()`, dodiruje stdout/stderr u međuspremnik prstena; `stop()` SIGTERM→SIGKILL; sve serijalizirano pod ključem.
+- **Državna zajednica** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error`, plus ortogonalni `HealthState = healthy | unhealthy | unknown`.
+- **Zašto poseban proces (ne in-proc SDK)?** Izolacija procesa ono je što čini install/start/stop/health/logs neovisno kontroliranim po bočnoj prikolici i omogućuje primjenu zaštite povratne petlje. Modeliranje in-proc adaptera je budući rad. — zastavica mogućnosti `native-hot-path` je mjesto gdje bi to bilo izraženo.
+
+### Ugovor o ruti životnog ciklusa (`/api/services/<tool>/…`)
+
+Statusni kodovi su**state/verb/path-specific prema dizajnu** — ovo je ugovor, a ne nedosljednost:
+
+| Poziv                           | Stanje                             | Status                               |
+| ------------------------------- | ---------------------------------- | ------------------------------------ |
+| `POST .../start`                | usluga `not_installed`             | **409** (preduvjet)                  |
+| `POST .../stop`                 | već zaustavljeno                   | **200** (idempotent no-op)           |
+| `GET .../status`                | OK                                 | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                | spawn neuspjeh                     | **503** (prolazno)                   |
+| `GET .../status`, `.../stop`    | neuhvaćena pogreška                | **500**                              |
+| `GET /api/services/<x>/logs`    | nepoznati alat `<x>`               | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`     | nedostaje `X-Reveal-Confirm: yes`  | **403** (samo 9router)               |
+| **bilo koji** `/api/services/*` | pozivatelj ne loopback/private-LAN | **403 LOCAL_ONLY**                   |
+
+Sva tijela pogreške oblikovana su pomoću `createErrorResponse()` → `{ error: { message, type }, requestId }`, gdje je `type` izvedeno iz statusa (`500→server_error`, `404→not_found`, `409→conflict`, inače `invalid_request`) i diskriminator koji može pokrenuti stroj. Poruke su unaprijed dezinficirane (`sanitizeErrorMessage()`, Hard Rule #12).
+
+**Zaštitna petlja** je najčešći izvor `403`: `/api/services/` je u `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) i `src/server/authz/policies/management.ts` odbija bilo koji pozivatelj bez povratne petlje / koji nije privatni LAN** prije autent** , jer te rute rađaju podređene procese (tvrda pravila 15 i 17). Doći do njih kroz javni tunel je `403` po dizajnu.
+
+## Pozadina za usmjeravanje releja osi B — (strana otpreme)
+
+Samo proxy staza releja `/api/v1/relay/chat/completions` odabire pozadinu slanja; glavna `/api/v1/chat/completions` površina nikada ne konzultira `routingBackend.ts`.
+
+- **Izbor** (`resolveRelayRoutingBackend`): jedan globalni env prekidač — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ako nije postavljeno, `auto` kada je Bifrost konfiguriran + omogućen, inače `ts`.
+- **Ponašanje:**
+  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, nema povratka.
+  - `auto`: probaj Bifrost, na failure/cooldown tiho pada na native.
+  - `ts` / post-fallback: izvorni `open-sse` translator/executor cjevovod.
+- **Hlađenje:** per-`baseUrl` neuspjeh hlađenje u `bifrostCooldown.ts`.
+
+Odabir je** sve ili ništa na razini štafete danas** — ne postoji zamjena motora po pružatelju ili zahtjevu na `release/v3.8.43`. Vrata po zahtjevu dodaju se radom manifesta sidecar-a ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), koji dopušta `auto` da usmjerava samo pružatelje koji ispunjavaju uvjete za manifest kroz Bifrost.
+
+## Integracija nadzorne ploče
+
+Nadzorna ploča usluga svakih 5 s šalje upit `GET /api/services/<tool>/status` putem
+`src/app/(dashboard)/dashboard/providers/services/hooks/useServiceStatus.ts`,
+koji vraća `{ tool, state, pid, port, health, installedVersion, latestVersion,
+updateAvailable, autoStart, … }`. Ne postoji zajednički pružatelj konteksta dostupnosti —
+svaka komponenta poziva hook za pojedini alat. Pri `!res.ok` hook trenutačno prikazuje
+samo `HTTP <status>`; mapiranje polja `error.type` na razumljivo objašnjenje
+evidentirano je kao poboljšanje korisničkog iskustva, a ne kao promjena ugovora.
+
+## Posljedice
+
+- Novi mehanizmi registriraju se jednom u `ROUTER_BACKENDS`; potrošači ih dobivaju putem upita
+  o mogućnostima bez novih grananja za svaki ID.
+- Odgovor na pitanje „Je li ovo usluga ili pozadinski sustav za usmjeravanje?” daje polje `lifecycle`, a ne
+  popis na kojem se neki ID slučajno nalazi.
+- Nadzor Bifrosta (#5817) i izvorna migracija kritične putanje (#5670) nadograđuju se na ovaj
+  zajednički ugovor umjesto da zasebno obrađuju svaki pomoćni proces.

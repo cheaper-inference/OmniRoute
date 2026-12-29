@@ -1,0 +1,199 @@
+# Obsidian Context Source (Português (Brasil))
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇹 [am](../../../am/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇿 [az](../../../az/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇰 [da](../../../da/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇪 [de](../../../de/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇷 [el](../../../el/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇸 [es](../../../es/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇪 [et](../../../et/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇱 [he](../../../he/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇩 [id](../../../id/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇹 [it](../../../it/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇭 [km](../../../km/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇲 [my](../../../my/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇴 [no](../../../no/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [or](../../../or/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇰 [si](../../../si/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [te](../../../te/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇭 [th](../../../th/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/OBSIDIAN_CONTEXT.md)
+
+---
+
+> **Fonte da verdade:** `src/lib/obsidian/api.ts` (cliente REST + sincronização),
+> `src/lib/db/obsidian.ts` (persistência de token / URL base / WebDAV),
+> `src/lib/obsidianSync.ts` (sincronização do cofre via WebDAV), `open-sse/mcp-server/tools/obsidianTools.ts`
+> (22 ferramentas MCP), `src/app/api/settings/obsidian/route.ts` +
+> `src/app/api/settings/obsidian/webdav/route.ts` (APIs de configurações). O registro
+> de ferramentas e a configuração de escopos ficam em `open-sse/mcp-server/server.ts`.
+
+## O que é
+
+O OmniRoute conecta-se a um cofre do **Obsidian** como uma **fonte de contexto** — uma
+base de conhecimento local em Markdown que os agentes leem e gravam por meio do servidor
+MCP integrado. A integração se comunica com o plugin da comunidade **Obsidian Local REST API**
+em execução dentro do aplicativo para desktop, permitindo que os agentes pesquisem notas,
+leiam/gravem/apliquem patches em arquivos, listem o cofre, trabalhem com notas periódicas
+diárias/semanais, gerenciem tags, executem comandos do Obsidian e (opcionalmente) coordenem
+uma sincronização bidirecional do cofre entre desktop↔dispositivo móvel.
+
+O cliente (`src/lib/obsidian/api.ts`) encapsula a Local REST API com:
+
+- **Novas tentativas com backoff** para erros `5xx` transitórios e **timeout de 30 segundos** via `AbortController`.
+- **Classificação tipada de erros** — `ObsidianAuthError` (401/403),
+  `ObsidianNotFoundError` (404), `ObsidianServerError` (5xx), `ObsidianTimeoutError`.
+- Uma **dica amigável de "não foi possível acessar o Obsidian"** que destaca o erro comum
+  de porta (HTTP em `27123`, **não** o endpoint MCP em `27124`) e o formato do Tailscale.
+- **Codificação de caminhos** relativos ao cofre, garantindo a segurança de caminhos de notas com espaços/barras.
+
+## Configuração
+
+**Não há variável de ambiente** para o token ou a URL base do Obsidian — ambos são
+armazenados na tabela `key_value` do SQLite (namespace `obsidian`) por meio de
+`src/lib/db/obsidian.ts`. O token é **criptografado em repouso** (AES-256-GCM, com
+fallback de compatibilidade retroativa para texto simples). Faça a configuração pela
+aba **Fontes de contexto** do painel do Endpoint (`ObsidianSourceCard`) ou pela API REST
+de configurações.
+
+> [!IMPORTANT]
+> O plugin **Obsidian Local REST API** deve estar instalado e em execução. Sua interface
+> REST escuta em **HTTP `127.0.0.1:27123`** (a URL base padrão). A porta `27124` é um
+> endpoint MCP/HTTPS _separado_ e é explicitamente rejeitada pela rota de configurações.
+> Se estiver se conectando de outro dispositivo, use `http://<tailscale-ip>:27123`.
+
+### Chaves de configuração (`key_value` do SQLite, namespace `obsidian`)
+
+| Chave             | Finalidade                                                | Criptografado |
+| ----------------- | --------------------------------------------------------- | ------------- |
+| `api_key`         | Token bearer da Local REST API                            | sim           |
+| `base_url`        | URL base REST (padrão: `http://127.0.0.1:27123`)          | não           |
+| `vault_path`      | Caminho absoluto para o diretório do cofre (para sync)    | não           |
+| `webdav_username` | Nome de usuário WebDAV gerado (sincronização do cofre)    | não           |
+| `webdav_password` | Senha WebDAV gerada (sincronização do cofre)              | sim           |
+| `webdav_enabled`  | Indica se a sincronização WebDAV do cofre está habilitada | não           |
+
+### Configuração via REST
+
+```bash
+# Salva e valida o token da Local REST API (POST valida por meio de uma verificação de status)
+curl -X POST http://localhost:20128/api/settings/obsidian \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
+
+# Verifica o status da conexão (retorna connected, hasToken, baseUrl, vaultPath)
+curl http://localhost:20128/api/settings/obsidian
+
+# Desconecta (remove o token armazenado)
+curl -X DELETE http://localhost:20128/api/settings/obsidian
+```
+
+Todos os métodos exigem autenticação no painel. `POST` rejeita qualquer URL na porta
+`27124` e valida o token chamando o endpoint de status da Local REST API antes de
+persisti-lo.
+
+### Sincronização do cofre via WebDAV
+
+`src/app/api/settings/obsidian/webdav/route.ts` gerencia uma sincronização opcional do
+cofre com suporte de WebDAV (controlada por `src/lib/obsidianSync.ts`). Ao habilitá-la,
+o OmniRoute é direcionado para um diretório de cofre local e um par aleatório de nome
+de usuário/senha do WebDAV é gerado:
+
+```bash
+# Habilita a sincronização WebDAV para um diretório de cofre (gera nome de usuário/senha)
+curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
+  -H "Content-Type: application/json" \
+  -d '{"vaultPath":"/home/me/MyVault"}'
+
+# Obtém o status da sincronização WebDAV (credenciais retornadas somente enquanto estiver habilitada)
+curl http://localhost:20128/api/settings/obsidian/webdav
+
+# Desabilita a sincronização WebDAV (remove as credenciais e o .stignore gerenciado)
+curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
+```
+
+### Segurança e transporte
+
+A autenticação do WebDAV rastreia falhas por endereço IP e aplica bloqueio. Após 10 tentativas malsucedidas em 60 segundos, o bloqueio dura 5 minutos, com resposta `429 Too Many Requests` e cabeçalho `Retry-After`. Como o WebDAV transmite credenciais de autenticação básica, recomenda-se fortemente usar um ponto de terminação TLS ou um túnel seguro, como Tailscale ou Cloudflare Tunnel, ao acessar o endpoint do WebDAV fora da interface de loopback.
+
+### Fonte de contexto por chave de API (opcional)
+
+A configuração do Obsidian pode ter o escopo definido **por chave de API** por meio da
+tabela `api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Quando uma
+chamada MCP inclui um ID de chave de API autenticado, `getObsidianConfigForApiKey()`
+prioriza o token, a URL base e o caminho do cofre da própria chave (`source: "api_key"`);
+caso contrário, recorre à configuração global (`source: "global"`).
+
+As ferramentas MCP que não são de sincronização exigem uma identidade de chamador
+resolvida antes de ler essa configuração. Um chamador sem identidade recebe
+`Obsidian API token not configured`, e nenhuma solicitação é enviada ao cofre. Chamadores
+HTTP são resolvidos por meio das credenciais de suas solicitações; chamadores stdio
+podem ser resolvidos por meio de `OMNIROUTE_API_KEY` ou `ROUTER_API_KEY`. Um chamador
+HTTP não resolvido não pode herdar a identidade de ambiente do servidor. IDs de
+placeholder, por si só, não autorizam o acesso; uma credencial de ambiente válida que
+seja resolvida como `env-key` continua sendo compatível. Chaves autenticadas sem
+configuração do Obsidian por chave mantêm o fallback global. As quatro ferramentas
+`obsidian_sync_*` mantêm seu comportamento separado de token de sincronização.
+
+## ferramentas MCP (22)
+
+Definido em `open-sse/mcp-server/tools/obsidianTools.ts`. Os token/base-URL são resolvidos por chamada (primeiro por chave de API e depois global). Ferramentas que atingiram o OmniRoute** servidor de sincronização** (as quatro ferramentas `obsidian_sync_*` ) exigem adicionalmente o token de autenticação de sincronização configurado nas configurações OmniRoute.
+
+### Ferramentas de leitura (`read:obsidian`)
+
+| Ferramenta                   | Descrição                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Verifique se o REST API local está acessível e autenticado.                                                                  |
+| `obsidian_search_simple`     | Pesquisa de texto completo do conteúdo da nota; retorna trechos com caminhos de arquivo.                                     |
+| `obsidian_search_structured` | Pesquise usando uma expressão lógica JSON (filtros and/or/regex/path ).                                                      |
+| `obsidian_read_note`         | Leia uma nota por caminho relativo ao vault; opcionalmente um heading/block/frontmatter. específico                          |
+| `obsidian_list_vault`        | Lista arquivos e diretórios no vault (árvore de entradas).                                                                   |
+| `obsidian_get_document_map`  | Obtenha a estrutura do título da nota como um mapa dos títulos → números de linha.                                           |
+| `obsidian_get_note_metadata` | Obtenha frontmatter, tags, links e contagem char/word sem o conteúdo completo.                                               |
+| `obsidian_get_active_file`   | Obtenha o caminho + conteúdo do arquivo atualmente ativo em Obsidian.                                                        |
+| `obsidian_get_periodic_note` | Obtenha a nota periódica daily/weekly/monthly para uma data (hoje, se omitida).                                              |
+| `obsidian_get_tags`          | Liste todas as tags do Vault com suas frequências.                                                                           |
+| `obsidian_list_commands`     | Lista o comando Obsidian disponível IDs (use com `obsidian_execute_command`).                                                |
+| `obsidian_sync_status`       | Status do servidor de sincronização OmniRoute : em execução, nome do cofre, porta, tempo de atividade, última sincronização. |
+| `obsidian_sync_conflicts`    | Listar conflitos de sincronização não resolvidos (caminho, caminho do conflito, detectado em).                               |
+
+### Ferramentas de gravação (`write:obsidian`)
+
+| Ferramenta                       | Descrição                                                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Crie ou substitua uma nota com determinado conteúdo Markdown.                                      |
+| `obsidian_append_note`           | Anexar conteúdo a uma nota; opcionalmente para um heading/block. específico                        |
+| `obsidian_patch_note`            | Cirurgicamente append/prepend/replace em um campo de título, bloco ou frontmatter.                 |
+| `obsidian_delete_note`           | Exclua permanentemente uma nota do vault.                                                          |
+| `obsidian_move_note`             | Mova ou renomeie uma nota dentro do vault.                                                         |
+| `obsidian_execute_command`       | Execute um comando Obsidian pelo seu comando ID.                                                   |
+| `obsidian_open_file`             | Abra um arquivo no Obsidian (crie-o se não existir).                                               |
+| `obsidian_sync_trigger`          | Acione uma sincronização bidirecional imediata do cofre móvel ↔ para desktop.                      |
+| `obsidian_sync_resolve_conflict` | Resolva um conflito de sincronização: mantenha `local` (móvel), `remote` (desktop) ou `keep-both`. |
+
+> [!NOTE]
+> Os alvos `obsidian_patch_note` aceitam `targetType` de `heading | block | frontmatter` e `operation` de `append | prepend | replace`, com um `createTargetIfMissing` opcional. As quatro ferramentas `obsidian_sync_*` se comunicam com o servidor de sincronização local (`http://127.0.0.1:27781` por padrão) e exigem o token de sincronização.
+
+### Escopos
+
+As ferramentas de leitura requerem `read:obsidian`; ferramentas de gravação requerem `write:obsidian`. A aplicação é idêntica a Notion — manipulada por `withScopeEnforcement()` em `open-sse/mcp-server/server.ts`, bloqueada em `OMNIROUTE_MCP_ENFORCE_SCOPES=true` e forçada para chamadores HTTP/SSE cuja chave API não possui `manage`/`admin`, com escopos permitidos provenientes de `OMNIROUTE_MCP_SCOPES` ou do contexto de escopo da chave API. Veja [MCP-SERVER.md](./MCP-SERVER.md).
+
+## Endpoints
+
+| Método   | Caminho                         | Finalidade                                                   |
+| -------- | ------------------------------- | ------------------------------------------------------------ |
+| `GET`    | `/api/settings/obsidian`        | Retorna `{ connected, hasToken, baseUrl, vaultPath }`.       |
+| `POST`   | `/api/settings/obsidian`        | Salva e valida o token (rejeita a porta `27124`).            |
+| `DELETE` | `/api/settings/obsidian`        | Desconecta (limpa o token armazenado).                       |
+| `GET`    | `/api/settings/obsidian/webdav` | Status da sincronização WebDAV + credenciais (quando ativa). |
+| `POST`   | `/api/settings/obsidian/webdav` | Ativa a sincronização WebDAV para um diretório do cofre.     |
+| `DELETE` | `/api/settings/obsidian/webdav` | Desativa a sincronização WebDAV.                             |
+
+> Estas são rotas de configurações do painel. O próprio cofre é acessado pela API REST
+> local do Obsidian (a `base_url` configurada) e pelas ferramentas MCP acima — não há
+> nenhum endpoint de proxy público `/v1` do Obsidian.
+
+## Casos de uso
+
+- **Respostas fundamentadas no cofre** — `obsidian_search_simple` / `obsidian_search_structured`
+  e depois `obsidian_read_note`, para que um agente responda com base em suas anotações reais.
+- **Criação de notas / diário** — `obsidian_write_note`, `obsidian_append_note` ou
+  o preciso `obsidian_patch_note` para registrar no cofre a saída do agente, resumos ou notas diárias
+  (`obsidian_get_periodic_note`).
+- **Navegação pelo cofre** — `obsidian_list_vault`, `obsidian_get_document_map` e
+  `obsidian_get_tags` para explorar a estrutura antes de ler/gravar.
+- **Automação do Obsidian** — `obsidian_list_commands` + `obsidian_execute_command` para
+  controlar plugins/comandos por meio de um agente; `obsidian_open_file` para exibir uma nota na interface.
+- **Sincronização móvel** — ative a sincronização WebDAV e, em seguida, use `obsidian_sync_trigger` /
+  `obsidian_sync_status` / `obsidian_sync_conflicts` / `obsidian_sync_resolve_conflict`
+  para coordenar a sincronização entre desktop e dispositivo móvel e resolver conflitos.
+
+## Relacionados
+
+- [Servidor MCP](./MCP-SERVER.md) — transportes, aplicação de escopo e inventário completo de ferramentas.
+- [Fonte de contexto do Notion](./NOTION_CONTEXT.md) — a outra fonte de contexto integrada.
+- [Sistema de memória](./MEMORY.md) — memória conversacional persistente (camada de
+  contexto complementar, injetada automaticamente em vez de obtida por ferramentas).

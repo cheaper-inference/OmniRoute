@@ -1,0 +1,427 @@
+# Remote Mode (中文 (繁體))
+
+🌐 **Languages:** 🇺🇸 [English](../../../../guides/REMOTE-MODE.md) · 🇪🇹 [am](../../../am/docs/guides/REMOTE-MODE.md) · 🇸🇦 [ar](../../../ar/docs/guides/REMOTE-MODE.md) · 🇦🇿 [az](../../../az/docs/guides/REMOTE-MODE.md) · 🇧🇬 [bg](../../../bg/docs/guides/REMOTE-MODE.md) · 🇧🇩 [bn](../../../bn/docs/guides/REMOTE-MODE.md) · 🇧🇦 [bs](../../../bs/docs/guides/REMOTE-MODE.md) · 🇨🇿 [cs](../../../cs/docs/guides/REMOTE-MODE.md) · 🇩🇰 [da](../../../da/docs/guides/REMOTE-MODE.md) · 🇩🇪 [de](../../../de/docs/guides/REMOTE-MODE.md) · 🇬🇷 [el](../../../el/docs/guides/REMOTE-MODE.md) · 🇪🇸 [es](../../../es/docs/guides/REMOTE-MODE.md) · 🇪🇪 [et](../../../et/docs/guides/REMOTE-MODE.md) · 🇮🇷 [fa](../../../fa/docs/guides/REMOTE-MODE.md) · 🇫🇮 [fi](../../../fi/docs/guides/REMOTE-MODE.md) · 🇫🇷 [fr](../../../fr/docs/guides/REMOTE-MODE.md) · 🇮🇪 [ga](../../../ga/docs/guides/REMOTE-MODE.md) · 🇮🇳 [gu](../../../gu/docs/guides/REMOTE-MODE.md) · 🇳🇬 [ha](../../../ha/docs/guides/REMOTE-MODE.md) · 🇮🇱 [he](../../../he/docs/guides/REMOTE-MODE.md) · 🇮🇳 [hi](../../../hi/docs/guides/REMOTE-MODE.md) · 🇭🇷 [hr](../../../hr/docs/guides/REMOTE-MODE.md) · 🇭🇺 [hu](../../../hu/docs/guides/REMOTE-MODE.md) · 🇦🇲 [hy](../../../hy/docs/guides/REMOTE-MODE.md) · 🇮🇩 [id](../../../id/docs/guides/REMOTE-MODE.md) · 🇳🇬 [ig](../../../ig/docs/guides/REMOTE-MODE.md) · 🇮🇹 [it](../../../it/docs/guides/REMOTE-MODE.md) · 🇯🇵 [ja](../../../ja/docs/guides/REMOTE-MODE.md) · 🇬🇪 [ka](../../../ka/docs/guides/REMOTE-MODE.md) · 🇰🇭 [km](../../../km/docs/guides/REMOTE-MODE.md) · 🇮🇳 [kn](../../../kn/docs/guides/REMOTE-MODE.md) · 🇰🇷 [ko](../../../ko/docs/guides/REMOTE-MODE.md) · 🇱🇹 [lt](../../../lt/docs/guides/REMOTE-MODE.md) · 🇱🇻 [lv](../../../lv/docs/guides/REMOTE-MODE.md) · 🇮🇳 [ml](../../../ml/docs/guides/REMOTE-MODE.md) · 🇮🇳 [mr](../../../mr/docs/guides/REMOTE-MODE.md) · 🇲🇾 [ms](../../../ms/docs/guides/REMOTE-MODE.md) · 🇲🇹 [mt](../../../mt/docs/guides/REMOTE-MODE.md) · 🇲🇲 [my](../../../my/docs/guides/REMOTE-MODE.md) · 🇳🇵 [ne](../../../ne/docs/guides/REMOTE-MODE.md) · 🇳🇱 [nl](../../../nl/docs/guides/REMOTE-MODE.md) · 🇳🇴 [no](../../../no/docs/guides/REMOTE-MODE.md) · 🇮🇳 [or](../../../or/docs/guides/REMOTE-MODE.md) · 🇮🇳 [pa](../../../pa/docs/guides/REMOTE-MODE.md) · 🇵🇭 [phi](../../../phi/docs/guides/REMOTE-MODE.md) · 🇵🇱 [pl](../../../pl/docs/guides/REMOTE-MODE.md) · 🇵🇹 [pt](../../../pt/docs/guides/REMOTE-MODE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/REMOTE-MODE.md) · 🇷🇴 [ro](../../../ro/docs/guides/REMOTE-MODE.md) · 🇷🇺 [ru](../../../ru/docs/guides/REMOTE-MODE.md) · 🇱🇰 [si](../../../si/docs/guides/REMOTE-MODE.md) · 🇸🇰 [sk](../../../sk/docs/guides/REMOTE-MODE.md) · 🇸🇮 [sl](../../../sl/docs/guides/REMOTE-MODE.md) · 🇷🇸 [sr](../../../sr/docs/guides/REMOTE-MODE.md) · 🇸🇪 [sv](../../../sv/docs/guides/REMOTE-MODE.md) · 🇰🇪 [sw](../../../sw/docs/guides/REMOTE-MODE.md) · 🇮🇳 [ta](../../../ta/docs/guides/REMOTE-MODE.md) · 🇮🇳 [te](../../../te/docs/guides/REMOTE-MODE.md) · 🇹🇭 [th](../../../th/docs/guides/REMOTE-MODE.md) · 🇹🇷 [tr](../../../tr/docs/guides/REMOTE-MODE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/REMOTE-MODE.md) · 🇵🇰 [ur](../../../ur/docs/guides/REMOTE-MODE.md) · 🇺🇿 [uz](../../../uz/docs/guides/REMOTE-MODE.md) · 🇻🇳 [vi](../../../vi/docs/guides/REMOTE-MODE.md) · 🇳🇬 [yo](../../../yo/docs/guides/REMOTE-MODE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/REMOTE-MODE.md)
+
+---
+
+在您的筆記型電腦上執行 `omniroute` CLI，而 OmniRoute 本身則執行於其他位置
+（VPS、家用伺服器，或 Tailnet 上的另一台機器）。您只需透過
+`omniroute connect` 登入一次，之後的**每一個** CLI 命令都會以該遠端
+伺服器為目標——命令相同、輸出相同，只是在遠端執行。
+
+無須安裝第二套工具：遠端模式就是一般的 `omniroute` CLI
+搭配限定範圍的**存取權杖**。
+
+```bash
+npm install -g omniroute                 # 一般的 CLI
+omniroute connect 192.168.0.15           # 登入（密碼 → 限定範圍的權杖）
+omniroute models list                    # ← 現在會列出遠端伺服器的模型
+omniroute configure codex                # ← 根據遠端目錄寫入本機 Codex 設定檔
+```
+
+---
+
+## 運作方式
+
+```
+您的筆記型電腦                          遠端 OmniRoute（VPS）
+┌────────────────────┐                   ┌───────────────────────────────┐
+│ omniroute CLI      │  POST /api/cli/connect  （密碼 → 權杖）             │
+│  context: vps      │ ───────────────►  │ 簽發限定範圍的存取權杖           │
+│  baseUrl, token    │  Authorization: Bearer oma_live_…                  │
+│                    │ ───────────────►  │ 每個管理路由都會依權杖範圍        │
+│ 在本機寫入設定      │ ◄───────────────  │ 進行檢查                        │
+│                    │                   └───────────────────────────────┘
+└────────────────────┘
+```
+
+- **內容環境**各自儲存一部伺服器的資訊（`~/.omniroute/config.json`、`chmod 600`）。
+  `omniroute contexts use <name>` 可切換作用中的伺服器；`default` 代表本機。
+- **存取權杖**（`oma_live_…`）用於授權管理命令。它們與推論 API 金鑰
+  （`sk-…`，用於 `/v1/chat/completions`）不同。
+- 伺服器端只會儲存權杖的 SHA-256 雜湊。明文只會在建立時顯示
+  **一次**。
+
+---
+
+## 連接中
+
+### 使用管理密碼（bootstrap）
+
+```bash
+omniroute connect 192.168.0.15
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
+```
+
+密碼流程會產生一個**行政**預設情況下令牌（您持有密碼，因此您已經擁有完全控制權）。使用`--scope`下視鏡：
+
+```bash
+omniroute connect 192.168.0.15 --scope write
+```
+
+選項： `--port <p>` （主機沒有時）、 `--name <ctx>` （上下文名稱）、 `--scope read|write|admin`。完整的URL按原樣授予： `omniroute connect https://omni.example.com`。
+
+當伺服器啟用儀表板雙重認證（設定→安全性）時，僅密碼會被拒絕：然後CLI會向身份驗證器應用程式要求代碼（或恢復代碼）。使用`--totp <code>`將其預先傳遞以進行非互動式使用。
+
+密碼流程遵循儀表板的登入策略。當OIDC是唯一登入路徑，或啟用僅密碼登入時， `omniroute connect`會被`403`拒絕，就像儀表板密碼登入一樣；在僅密鑰模式下，它仍然可以從主機本身運行。請改用預先產生的令牌（下一節）。
+
+### 使用預先產生的令牌
+
+在儀表板中產生範圍令牌（或使用`omniroute tokens create`）並將其貼上到—無需密碼：
+
+```bash
+omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
+```
+
+CLI透過`GET /api/cli/whoami`驗證它並將其儲存為活動上下文。
+
+---
+
+## 權限範圍
+
+共有三個階層式等級（`admin ⊃ write ⊃ read`）：
+
+| 權限範圍 | 可執行的操作                                                               |
+| -------- | -------------------------------------------------------------------------- |
+| `read`   | 列出／檢視——`models list`、`providers status`、`logs`、`usage`、`cost`     |
+| `write`  | read **加上**設定／套用——`setup-codex`、`keys add`、`config set`、組合功能 |
+| `admin`  | write **加上**管理——`tokens` CRUD、新增提供者、服務、原則、oauth           |
+
+伺服器會根據 HTTP 方法推斷每個路由所需的權限範圍
+（`GET`→read、變更操作→write），並針對敏感介面套用 admin 允許清單
+（`/api/cli/tokens`、`/api/providers` 變更操作、`/api/oauth`、`/api/services`、……）。
+權限範圍不足的權杖會收到 `403`，並附上清楚的訊息。
+
+> 會啟動程序的路由（`/api/services/*`、`/api/mcp/*`、……）仍然
+> **僅限迴環位址**——無論權限範圍為何，遠端權杖都永遠無法存取這些路由。
+
+---
+
+## 在遠端安裝環境中連線 Antigravity
+
+Antigravity 使用 Google 的第一方／原生應用程式同意畫面。只有在**核准登入的瀏覽器能夠連線至迴送重新導向位址**
+（`http://127.0.0.1:<port>/callback`）時，Google 才會
+發放授權碼。在遠端 VPS 安裝環境中，該迴送位址位於伺服器上，
+而不是您的機器上，因此同意畫面會**永遠卡住，且絕不會
+產生授權碼**——一般的「貼上回呼 URL」備援方式沒有任何內容可
+貼上。（這是 Google 端的限制：任何使用內建 Antigravity 桌面用戶端
+的代理都會發生相同的卡住情況，並非只有 OmniRoute。）
+
+儀表板會在您卡住前偵測到此情況：從非 localhost 位址開啟 **Providers → Antigravity →
+Connect** 時，原本通用的「複製回呼 URL」提示會替換為以下兩種解決方法，
+其中已預先填入您的主機與連接埠。
+（LAN 位址也算在內——就此回呼而言，`192.168.x.x` 並不是 localhost。）
+
+有兩種支援的方法可將 Antigravity 連線至遠端 OmniRoute。
+
+### 選項 A——本機登入輔助程式（建議）
+
+請在**您自己的電腦**上執行 OAuth，因為該處可以連線至 `127.0.0.1`。輔助程式
+會直接與 Google 通訊，因此能在儀表板版本無法完成同意流程的地方
+完成該流程。
+
+**如果您已連線**（`omniroute connect <host>`），便不需要複製
+任何內容——輔助程式會替您將憑證傳送至該安裝環境：
+
+```bash
+# 在您的本機上（需要 Node.js 與瀏覽器）：
+omniroute connect 192.168.0.15        # 僅需一次——產生具管理員範圍的內容權杖
+npx omniroute login antigravity
+#   ↳ 開啟 Google 同意畫面、在本機迴送連接埠擷取回呼、
+#     交換憑證，並將憑證 POST 至作用中的內容：
+#
+#   Antigravity 已連線至 http://192.168.0.15:20128（連線 abc123）。
+#   不需要貼上任何內容——您可以關閉此終端機。
+```
+
+只要作用中的內容指向另一部機器，就會自動推送。
+可使用 `--push` / `--no-push` 強制指定是否推送，或使用
+`--context <name>` 指定特定內容。
+
+**如果您的機器無法連線至 VPS**（受防火牆阻擋、沒有 SSH、實體隔離的工作環境），
+輔助程式仍然可以運作——它實際上只_需要_ Google。請使用 `--no-push`，或直接讓
+推送失敗：它會改為列印憑證資料，而不是捨棄您已完成的
+授權。
+
+```bash
+npx omniroute login antigravity --no-push
+#   omniroute-cred-v1.eyJ2IjoxLCJ...
+```
+
+然後在**遠端**儀表板中前往：**Providers → Antigravity → Connect**，並將
+`omniroute-cred-v1.…` 憑證資料貼入 **Step 2** 欄位（該欄位接受
+回呼 URL 或憑證資料）。OmniRoute 會解碼該資料、在伺服器端執行 Cloud Code
+引導設定，並保存連線。
+
+> 該憑證資料包含重新整理權杖——請像保護密碼一樣保護它。使用推送流程時，它會
+> 透過您內容的已驗證連線傳送一次；使用貼上流程時，則透過
+> 您的儀表板連線傳送。無論哪種方式，儲存時都會加密，而且
+> 推送成功後絕不會將其列印至您的終端機。
+
+旗標：`--no-browser`（列印 URL，而不是自動開啟）、`--port <n>`
+（固定迴送連接埠）、`--timeout <ms>`、`--push` / `--no-push`（覆寫
+自動傳送行為）、`--context <name>`（以特定內容為目標）。
+
+### 選項 B——SSH 本機轉送通道
+
+如果您具有 VPS 的 SSH 存取權限，請轉送儀表板連接埠，使
+迴送回呼能夠透過通道重新到達伺服器：
+
+```bash
+# 在您的本機上：
+ssh -L 20128:127.0.0.1:20128 user@your-vps
+# 接著在您的本機瀏覽器中開啟 http://localhost:20128，並正常連線 Antigravity
+# ——現在 127.0.0.1:20128/callback 重新導向會透過 SSH 到達 VPS。
+```
+
+由於您是透過 `localhost:20128` 存取儀表板，因此 Google 同意流程
+能夠完成，而回呼也會透過相同通道傳送至伺服器——
+不需要憑證資料。請保持通道開啟，直到連線顯示為作用中。
+
+不同於下方使用固定迴送位址的提供者，這裡**只需要一個轉送**：
+Antigravity 回呼使用的就是儀表板連接埠，因此不需要轉送第二個
+提供者專用連接埠。
+
+> 完全無頭的替代方案（不使用輔助程式或通道）是設定您**自己的**
+> Google OAuth 網頁憑證與公開基底 URL；請參閱該提供者的 OAuth
+> 環境變數。上述兩個選項都不需要額外設定 Google。
+
+---
+
+## 在遠端安裝上連接Codex / Grok （固定環回提供者）
+
+Codex、 xAI (`xai-oauth`) 和Grok CLI (`grok-cli`) 註冊 a**固定的**環回`redirect_uri`及其上游OAuth應用程式。 OmniRoute無法更改它—提供者始終將瀏覽器傳回相同的硬編碼位址：
+
+| 提供者      | 修復了提供者重定向到的回調            |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
+
+`localhost`意思是**運行瀏覽器的機器**，而OmniRoute的PKCE回呼伺服器監聽**伺服器的**環回。在LAN位址（如`http://192.168.0.15:20128`開啟儀表板，兩者永遠不會相遇：授權代碼被傳遞到您自己筆記型電腦的`localhost:1455`，其中沒有任何內容正在偵聽，並且提供者無法登入而不會出現錯誤。
+
+儀表板在開啟彈出視窗之前偵測到這一點，並顯示隧道命令，而不是讓登入靜默失敗（#8046）。
+
+### 修復—轉發**兩個都**港口
+
+```bash
+# On the machine running the BROWSER:
+ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
+# then browse to http://localhost:20128 and connect Codex from there
+```
+
+需要進行兩次轉發，只轉發一次還是失敗：
+
+- **`20128`** （儀表板連接埠）使原點成為 true-localhost，這使得OmniRoute始終啟動PKCE回呼伺服器— a LAN原點永遠不會到達該分支。
+- **`1455`** （提供者的固定回調連接埠）是瀏覽器被傳送回的位置；它必須透過隧道到達伺服器的環回。
+
+連接xAI或Grok CLI時，將`1455`替換為`56121`/`56122` ，並將`20128`為實際的儀表板連接埠。保持隧道打開，直到連線顯示為活動狀態。
+
+> **沒有SSH存取權限？** Codex和Grok CLI也接受貼上的令牌—**貼上API鑰**/**導入auth.json**連線對話方塊上的選項卡。該路徑沒有環回回調，因此它可以從任何來源工作。 Codex另外接受裸訪問令牌或`~/.codex/auth.json`會話 blob。不透明的Codex個人存取權令牌 (`at-...`) 進入**訪問令牌**選項卡。在儲存令牌之前會檢查帳戶。令牌的生命週期是有限的，即使發行者沒有提供過期時間，也應該輪換。刪除本機連線不會撤銷上游令牌。在https://chatgpt.com/admin/access-tokens.上撤銷它 這是與可信任私有部署的官方憑證的兼容性，而不是背書。專用存取權杖頁面目前描述了業務和企業工作區；通用Codex身份驗證文件仍然描述 Enterprise。
+
+---
+
+## 管理權杖
+
+```bash
+omniroute tokens create --name "laptop" --scope write [--expires 30]
+#   ↳ 金鑰只會顯示一次，請立即複製
+omniroute tokens list                 # 已遮罩：id、名稱、範圍、前綴、狀態、到期時間
+omniroute tokens revoke <id|prefix>   # 立即撤銷
+omniroute tokens scopes               # 說明三種範圍
+```
+
+`tokens` 指令需要 **admin** 憑證。你也可以在儀表板的 **設定 → 存取權杖** 中管理權杖（建立、撤銷、一次性複製）。
+
+權杖的權限永遠不能超過其建立者所持有的權限。`admin` 權杖只能由操作員建立：即儀表板工作階段、伺服器本機上的 CLI，或使用密碼的 `omniroute connect`。機器憑證（`admin` 存取權杖，或具有 `manage`/`admin` 範圍的 API 金鑰）只能核發 `write` 與 `read` 權杖；若要求 `--scope admin`，則回傳 `403`。停用登入並不會開放核發權限：任何範圍的存取權杖都是始終受認證保護的路由所接受的憑證，因此匿名呼叫在任何範圍下都會得到 `401`。
+
+---
+
+## 從遠端目錄設定程式設計用 CLI
+
+`omniroute configure` 會讀取**目前啟用中伺服器**的即時模型目錄，並在**你的**機器上寫入設定。
+
+```bash
+omniroute configure codex
+#   提供者：glm, kmc, ollamacloud, opencode-go, …
+#   提供者：glm
+#   模型 ID：glm/glm-5.2
+#   ✔ 已寫入 ~/.codex/glm52.config.toml
+#   使用方式：  codex --profile glm52
+
+# 非互動式
+omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
+
+# 讓常用模型保持在互動式選擇器的最上方
+omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
+```
+
+選擇器只會在本機的 `model-preferences.json` 檔案中保存模型 ID（從不保存 URL 或憑證），並依情境與 CLI 目標分別保存。收藏的模型會排在最近選取的模型之前；使用 `--unfavorite` 可將所選模型從該情境/目標的清單中移除。
+
+寫入的設定檔會透過環境變數（`OMNIROUTE_API_KEY`）參照推論金鑰，金鑰本身從不寫入磁碟。關於一次性的基礎 Codex 設定（`[model_providers.omniroute]` 區塊），請參閱 [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)。
+
+### 從遠端啟動 CLI（不寫入設定）
+
+`omniroute run <target>` 同樣會遵循目前的啟用情境：遠端基礎 URL 與情境憑證只會注入到衍生的行程中。
+
+```bash
+omniroute connect 192.168.0.15
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → 遠端
+omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
+omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
+
+# 預覽將要衍生的確切內容（僅顯示環境變數名稱，從不顯示值）：
+omniroute run codex --dry-run --json
+```
+
+目標：`claude`、`codex`、`aider`、`goose`、`opencode`、`qwen`、`gemini`（唯一來源：`bin/cli/cli-manifest.mjs`）。Qwen 與 Gemini 會在暫時的隔離主目錄中執行，該目錄會在結束時移除，因此啟動動作絕不會觸及或洩漏到你個人的工具設定中。
+
+### 各 CLI 的設定指令
+
+每個受支援的 CLI 都有一個支援遠端的設定指令（均遵循目前的啟用情境，或使用 `--remote <url> --api-key <key>`）：
+
+| CLI         | 指令                       | 寫入內容                                                                                                                                                   |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` 設定檔（每個模型一個）                                                                                                       |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json`（每個模型一個）                                                                                                  |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`：包含目錄中所有模型的 `omniroute` openai 相容提供者（執行 `opencode -m omniroute/<model>`）                             |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json`（CLI 模式），並列印需要貼到 VS Code 擴充功能設定中的內容（OpenAI 相容，Base URL **不含** `/v1`）                |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json`（CLI）以及 VS Code 的 `kilocode.*` 設定：OpenAI 相容，Base URL **含** `/v1`                                                |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml`（VS Code/JetBrains 以及 `cn` CLI）：`provider: openai`，`apiBase` **含** `/v1`，金鑰透過 `${{ secrets.OMNIROUTE_API_KEY }}` 參照 |
+| Cursor      | `omniroute setup-cursor`   | 列印應用程式內的步驟（Settings → Models → Override OpenAI Base URL **含** `/v1` + 金鑰 + 模型）。Cursor 的設定是不透明的 SQLite，僅適用於聊天面板          |
+| Roo Code    | `omniroute setup-roo`      | 寫入 Roo 匯入 JSON（`~/.omniroute/roo-settings.json`），設定 `roo-cline.autoImportSettingsPath`，並列印介面步驟（OpenAI 相容，Base URL **含** `/v1`）      |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`：`openai-compat` 提供者，`base_url` **含** `/v1`，金鑰透過 `$OMNIROUTE_API_KEY` 參照                                          |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`：`language_models.openai_compatible.omniroute`，`api_url` **含** `/v1`，金鑰由 Zed 從 `$OMNIROUTE_API_KEY` 讀取（從不寫入）  |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml`（`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **不含** `/v1` + `GOOSE_MODEL`）+ 環境變數設定方案                                  |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml`（`openai-api-base` **不含** `/v1` + `model: openai/<id>`）+ 環境變數設定方案（`aider --message --yes`）                                |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` 項目，以及 `~/.qwen/.env` 中的 `OMNIROUTE_API_KEY`                                                      |
+
+```bash
+# OpenCode（openai 相容提供者，包含所有目錄模型，遠端 VPS）
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-opencode --only glm,kimi        # 只保留符合的模型
+opencode -m omniroute/glm/glm-5.2 "..."          # 請先匯出 OMNIROUTE_API_KEY
+```
+
+> OpenCode 還有功能更豐富的**外掛程式**整合：`omniroute setup opencode`（現已透過 `--remote` 支援遠端）會安裝 `@omniroute/opencode-plugin`。
+> `setup-opencode` 是輕量級的 openai 相容替代方案。API 金鑰透過 `{env:OMNIROUTE_API_KEY}` 參照，從不寫入磁碟。
+>
+> 在 OpenCode v2 上，請改用 `@omniroute/opencode-plugin-v2`：目錄相同，但載入器契約不同。當整合已連線時，它會從 OpenCode 自身的憑證儲存區讀取金鑰，因此遠端閘道根本不需要在 `opencode.json` 中放入金鑰。
+
+---
+
+## 管理上下文（在伺服器之間切換）
+
+**上下文**是已儲存的伺服器（baseUrl + 憑證 + 範圍）。`omniroute connect` 會建立一個並使其啟用；從那時起，每個命令都將針對它。使用 `omniroute contexts` 來管理和切換它們：
+
+```bash
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
+```
+
+```text
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
+  | default | http://localhost:20128    | ✗     |       |
+```
+
+**切換伺服器** — 每個後續命令都將遵循作用中的上下文：
+
+```bash
+omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute tokens list              #   (runs against the VPS)
+
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
+```
+
+**手動新增上下文**（而不是 `connect`）、檢查或重新命名：
+
+```bash
+omniroute contexts add staging --url https://staging.example.com:20128 \
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
+omniroute contexts rename staging stg
+```
+
+**移除上下文** — 會提示確認；傳遞 `--yes` 以跳過（腳本/非互動式 shell 所需，否則會安全地拒絕）：
+
+```bash
+omniroute contexts remove stg --yes
+```
+
+> `default` (localhost) 無法移除。移除作用中的上下文會回退到 `default`。提示：移除上下文只會刪除**本機**儲存的憑證 — 使用 `omniroute tokens revoke <id>` 在伺服器上撤銷令牌以實際終止存取。
+
+**匯出/匯入上下文**（例如，在機器之間移動它們）。匯出預設會省略憑證，包括透過檔案備用儲存的憑證。當需要可攜帶憑證的備份時，請明確使用 `--include-secrets`：
+
+```bash
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
+omniroute contexts export --include-secrets --out private-contexts.json
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
+```
+
+`--include-secrets` 在匯出前解析金鑰鏈參考，如果任何參考的憑證無法讀取，則會失敗。`--no-secrets` 始終優先。匯出檔案以 `0600` 模式原子寫入。將明確包含秘密的匯出視為秘密資料。在沒有可用作業系統金鑰鏈的無頭系統上，CLI 會回退到 `config.json` 並以 `0600` 模式儲存，並列印一次性警告；在此模式下，預設匯出仍會被編輯。
+
+---
+
+## 快速端對端檢查
+
+以下是可複製貼上的完整生命週期，用於從頭驗證遠端設定 — 連線、建立
+具範圍限制的權杖、將命令路由至遠端、切換回本機，然後清除設定。請將
+`192.168.0.15` 替換為伺服器的主機名稱/IP（Tailscale、LAN 或公開的
+`https://…` URL）。
+
+```bash
+# 1. 連線（密碼 → admin 權杖，儲存為內容並設為作用中）
+omniroute connect 192.168.0.15                 # 或：--key oma_live_xxxx（不使用密碼）
+omniroute contexts current                     # 顯示遠端伺服器 + 範圍
+
+# 2. 使用它 — 管理命令現在會針對遠端執行
+omniroute tokens create --name laptop --scope read   # 建立範圍較窄的權杖
+omniroute tokens list                                 # 來自遠端、經遮蔽的清單
+
+# 3. 來回切換
+omniroute contexts use default                 # → 本機
+omniroute contexts use 192-168-0-15            # → 再次切換至遠端（名稱取自 `contexts list`）
+
+# 4. 清除。注意：`contexts remove` 只會刪除本機憑證 —
+#    它不會撤銷伺服器上的權杖。如果想實際撤銷存取權，
+#    請先在伺服器端撤銷。
+omniroute tokens revoke <id|prefix>            # 撤銷伺服器上的存取權
+omniroute contexts remove 192-168-0-15 --yes   # 刪除本機內容（即使為作用中 → 仍會退回 default），不顯示提示
+```
+
+> `--yes` 會讓 `contexts remove` 以非互動方式執行（指令碼/CI 必須使用；若未使用，
+> 非互動式 shell 會為安全起見拒絕執行，而不會停滯）。移除
+> **作用中**的內容時，會自動退回 `default`。
+
+---
+
+## 安全性注意事項
+
+- 權杖的純文字只會顯示一次；系統僅會持久保存 SHA-256 雜湊（與 API 金鑰相同）。
+- `omniroute connect` 會沿用登入暴力破解鎖定機制與稽核日誌記錄。
+- 傳輸時建議使用 HTTPS 或 Tailnet；僅指定主機時，為方便 LAN/Tailscale 使用，預設會採用 `http://`
+  ——若要使用 TLS，請傳入完整的 `https://…` URL。
+- 建議使用的本機內容檔案為 `~/.omniroute/config.json`（`chmod 600`），
+  其中僅包含 `credentialRef`；權杖本身儲存在作業系統的
+  金鑰鏈（`keytar`）中，且絕不會列印在日誌裡。若無法使用原生
+  金鑰鏈，無周邊裝置安裝會明確改用相同的 `0600` 檔案作為後備方案，
+  並發出一次警告。安裝金鑰鏈後端後，請使用
+  `omniroute contexts migrate --yes`。
+
+---
+
+## API 端點（參考）
+
+| 方法   | 路由                  | 驗證                 | 範圍                    |
+| ------ | --------------------- | -------------------- | ----------------------- |
+| POST   | `/api/cli/connect`    | 密碼；若啟用則需 2FA | —（公開，但受密碼保護） |
+| GET    | `/api/cli/whoami`     | 存取權杖             | read                    |
+| GET    | `/api/cli/tokens`     | 存取權杖             | admin                   |
+| POST   | `/api/cli/tokens`     | 存取權杖             | admin                   |
+| DELETE | `/api/cli/tokens/:id` | 存取權杖             | admin                   |
+
+如需完整結構描述，請參閱 [openapi.yaml](../openapi.yaml)。

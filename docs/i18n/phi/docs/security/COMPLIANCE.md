@@ -1,0 +1,228 @@
+# Compliance & Audit (Filipino)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../security/COMPLIANCE.md) · 🇪🇹 [am](../../../am/docs/security/COMPLIANCE.md) · 🇸🇦 [ar](../../../ar/docs/security/COMPLIANCE.md) · 🇦🇿 [az](../../../az/docs/security/COMPLIANCE.md) · 🇧🇬 [bg](../../../bg/docs/security/COMPLIANCE.md) · 🇧🇩 [bn](../../../bn/docs/security/COMPLIANCE.md) · 🇧🇦 [bs](../../../bs/docs/security/COMPLIANCE.md) · 🇨🇿 [cs](../../../cs/docs/security/COMPLIANCE.md) · 🇩🇰 [da](../../../da/docs/security/COMPLIANCE.md) · 🇩🇪 [de](../../../de/docs/security/COMPLIANCE.md) · 🇬🇷 [el](../../../el/docs/security/COMPLIANCE.md) · 🇪🇸 [es](../../../es/docs/security/COMPLIANCE.md) · 🇪🇪 [et](../../../et/docs/security/COMPLIANCE.md) · 🇮🇷 [fa](../../../fa/docs/security/COMPLIANCE.md) · 🇫🇮 [fi](../../../fi/docs/security/COMPLIANCE.md) · 🇫🇷 [fr](../../../fr/docs/security/COMPLIANCE.md) · 🇮🇪 [ga](../../../ga/docs/security/COMPLIANCE.md) · 🇮🇳 [gu](../../../gu/docs/security/COMPLIANCE.md) · 🇳🇬 [ha](../../../ha/docs/security/COMPLIANCE.md) · 🇮🇱 [he](../../../he/docs/security/COMPLIANCE.md) · 🇮🇳 [hi](../../../hi/docs/security/COMPLIANCE.md) · 🇭🇷 [hr](../../../hr/docs/security/COMPLIANCE.md) · 🇭🇺 [hu](../../../hu/docs/security/COMPLIANCE.md) · 🇦🇲 [hy](../../../hy/docs/security/COMPLIANCE.md) · 🇮🇩 [id](../../../id/docs/security/COMPLIANCE.md) · 🇳🇬 [ig](../../../ig/docs/security/COMPLIANCE.md) · 🇮🇹 [it](../../../it/docs/security/COMPLIANCE.md) · 🇯🇵 [ja](../../../ja/docs/security/COMPLIANCE.md) · 🇬🇪 [ka](../../../ka/docs/security/COMPLIANCE.md) · 🇰🇭 [km](../../../km/docs/security/COMPLIANCE.md) · 🇮🇳 [kn](../../../kn/docs/security/COMPLIANCE.md) · 🇰🇷 [ko](../../../ko/docs/security/COMPLIANCE.md) · 🇱🇹 [lt](../../../lt/docs/security/COMPLIANCE.md) · 🇱🇻 [lv](../../../lv/docs/security/COMPLIANCE.md) · 🇮🇳 [ml](../../../ml/docs/security/COMPLIANCE.md) · 🇮🇳 [mr](../../../mr/docs/security/COMPLIANCE.md) · 🇲🇾 [ms](../../../ms/docs/security/COMPLIANCE.md) · 🇲🇹 [mt](../../../mt/docs/security/COMPLIANCE.md) · 🇲🇲 [my](../../../my/docs/security/COMPLIANCE.md) · 🇳🇵 [ne](../../../ne/docs/security/COMPLIANCE.md) · 🇳🇱 [nl](../../../nl/docs/security/COMPLIANCE.md) · 🇳🇴 [no](../../../no/docs/security/COMPLIANCE.md) · 🇮🇳 [or](../../../or/docs/security/COMPLIANCE.md) · 🇮🇳 [pa](../../../pa/docs/security/COMPLIANCE.md) · 🇵🇱 [pl](../../../pl/docs/security/COMPLIANCE.md) · 🇵🇹 [pt](../../../pt/docs/security/COMPLIANCE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/security/COMPLIANCE.md) · 🇷🇴 [ro](../../../ro/docs/security/COMPLIANCE.md) · 🇷🇺 [ru](../../../ru/docs/security/COMPLIANCE.md) · 🇱🇰 [si](../../../si/docs/security/COMPLIANCE.md) · 🇸🇰 [sk](../../../sk/docs/security/COMPLIANCE.md) · 🇸🇮 [sl](../../../sl/docs/security/COMPLIANCE.md) · 🇷🇸 [sr](../../../sr/docs/security/COMPLIANCE.md) · 🇸🇪 [sv](../../../sv/docs/security/COMPLIANCE.md) · 🇰🇪 [sw](../../../sw/docs/security/COMPLIANCE.md) · 🇮🇳 [ta](../../../ta/docs/security/COMPLIANCE.md) · 🇮🇳 [te](../../../te/docs/security/COMPLIANCE.md) · 🇹🇭 [th](../../../th/docs/security/COMPLIANCE.md) · 🇹🇷 [tr](../../../tr/docs/security/COMPLIANCE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/security/COMPLIANCE.md) · 🇵🇰 [ur](../../../ur/docs/security/COMPLIANCE.md) · 🇺🇿 [uz](../../../uz/docs/security/COMPLIANCE.md) · 🇻🇳 [vi](../../../vi/docs/security/COMPLIANCE.md) · 🇳🇬 [yo](../../../yo/docs/security/COMPLIANCE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/security/COMPLIANCE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/security/COMPLIANCE.md)
+
+---
+
+> **Pinagmulan ng katotohanan:** `src/lib/compliance/`, `src/app/api/compliance/`
+
+Itinatala OmniRoute ang mga administratibong aksyon, mga kaganapan sa pagpapatotoo, mga pagbabago sa lifecycle ng kredensyal ng provider, at mga invocation MCP tool sa mga talahanayan ng audit na sinusuportahan ng SQLite. Sinasaklaw ng page na ito kung ano ang nala-log, kung saan ito nakatira, gaano katagal ito pinananatili, paano maaaring mag-opt out ang mga API key, at kung paano i-query ang data.
+
+Ang pagpapatupad ay nabubuhay sa `src/lib/compliance/index.ts` (T-43 — "Mga Kontrol sa Pagsunod") at `src/lib/compliance/providerAudit.ts`. Ang pag-audit ay nagsusulat na hindi kailanman magtapon: sa anumang pagkabigo ang tawag ay tahimik na nilamon kaya ang pag-log ng audit ay hindi maaaring masira ang pangunahing daloy ng kahilingan.
+
+## Ano ang Naitatala
+
+### Mga event sa administrative audit (`audit_log`)
+
+Ang bawat tawag sa `logAuditEvent({ action, actor, target, details, ... })` ay gumagawa ng
+isang row. Ang mga string ng action ay sumusunod sa pattern na
+`domain.verb` (o `domain.verb.outcome`). Kabilang sa mga nakumpirmang uri ng action sa tree ang:
+
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+
+Kinukuha ng bawat entry ang `action`, `actor` (naka-default sa `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id`, at `timestamp`. Ang mga sensitibong key (`apiKey`, `accessToken`,
+`refreshToken`, `password`, anumang tumutugma sa `*token`/`*secret`/`*apikey`,
+at iba pa) ay nirerecursively na nire-redact sa `"[redacted]"` bago maisulat ang row.
+
+Itinatala ng mga row na `api_key.auth.touch` ang matagumpay na metadata ng API key at mga
+read para sa discovery (GET/HEAD) na hindi kailanman umaabot sa request log: kung aling
+key, kailan, at ang normalized na path, na pinagsasama-sama at nililimitahan sa 1,000 row.
+Nilalaktawan ang mga key na may `noLog` at ang environment key. Idinaragdag lamang ang IP address
+at user-agent ng tumatawag kapag naka-on ang feature flag na
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (naka-off bilang default).
+
+### Mga tawag sa MCP tool (`mcp_tool_audit`)
+
+Ang bawat invocation ng MCP tool ay nagsusulat ng row sa pamamagitan ng
+`open-sse/mcp-server/audit.ts`. Schema (mula sa
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+
+| Column           | Mga tala                                     |
+| ---------------- | -------------------------------------------- |
+| `id`             | awtomatikong pagtaas                         |
+| `tool_name`      | identifier ng MCP tool                       |
+| `input_hash`     | sha256 ng input (walang payload na iniimbak) |
+| `output_summary` | maikli at pinutol na buod                    |
+| `duration_ms`    | aktuwal na lumipas na oras                   |
+| `api_key_id`     | tumatawag (nullable)                         |
+| `success`        | `1` / `0`                                    |
+| `error_code`     | terminal error code kapag nabigo             |
+| `created_at`     | ISO timestamp                                |
+
+### Mga log ng request / paggamit
+
+Ito ay operational telemetry (hindi mahigpit na admin audit) ngunit gumagamit ng parehong
+pipeline ng retention:
+
+- `usage_history` — pinagsama-samang paggamit sa bawat request
+- `call_logs` — kumpletong log sa bawat request (may limitasyon sa bilang ng row, tingnan sa ibaba)
+- `proxy_logs` — log ng trapiko ng proxy (may limitasyon sa bilang ng row)
+- `request_detail_logs` — legacy na detalyadong log ng request (nililinis pa rin kung naroroon)
+
+## Schema ng Storage
+
+Ang `audit_log` ay ginagawa nang lazy ng `ensureAuditLogSchema()` sa unang paggamit:
+
+```sql
+CREATE TABLE IF NOT EXISTS audit_log (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  timestamp     TEXT NOT NULL DEFAULT (datetime('now')),
+  action        TEXT NOT NULL,
+  actor         TEXT NOT NULL DEFAULT 'system',
+  target        TEXT,
+  details       TEXT,
+  ip_address    TEXT,
+  resource_type TEXT,
+  status        TEXT,
+  request_id    TEXT,
+  metadata      TEXT
+);
+```
+
+Ginagawa ang mga index sa `timestamp`, `action`, `actor`, `resource_type`,
+`status`, at `request_id`. Ang mga nawawalang column sa mga legacy DB ay idinaragdag sa pamamagitan ng
+`ALTER TABLE` kapag kinakailangan.
+
+## Pagpapanatili at Paglilinis
+
+Dalawang magkahiwalay na retention window ang pinarangalan:
+
+| Env var                     | Default  | Nalalapat sa                                                      |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim para sa `call_logs`                                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim para sa `proxy_logs`                                 |
+
+pinapatakbo `cleanupExpiredLogs()` ang retention pass. Ito ay naka-iskedyul pagkatapos ng pagsisimula ng server mula sa `src/instrumentation-node.ts` nang hindi hinihintay, kaya ang startup ay hindi naghihintay para sa isang malaking expired `usage_history` backlog na ma-roll up at matanggal. Ang pass ay tumatakbo sa background ng isang UTC araw bawat statement at magbubunga sa pagitan ng mga araw (ang bawat araw na rollup at delete ay gumaganap pa rin nang sabay-sabay sa SQLite), at ang naka-iskedyul na retention pass ay nagse-serialize sa likod nito sa halip na mag-overlap. Ang bawat pagtakbo ay nagla-log ng isang `compliance.cleanup` audit event na may per-table delete counts, at ang usage-history pass ay nag-log ng isang progress line bawat natanggal na araw. Ang proxy log trimming ay batched (`BATCH_SIZE = 5000`) upang maiwasan ang mahabang write lock. Ang mga nag-expire na `call_logs` na row at row sa ibabaw ng `call_logs` cap ay tinatanggal nang 500 sa bawat pagkakataon. Ang pass ay magbubunga sa loop ng kaganapan pagkatapos ng bawat isa sa mga batch na ito, kaya ang mga kahilingan ay inihahatid sa pagitan.
+
+Ang manu-manong kahilingan-paglilinis ng kasaysayan ay hiwalay sa pagpapanatili. Ang pahina ng Mga Log ng Kahilingan ay tumatawag ng `POST /api/settings/purge-request-history`, na nagtatanggal ng `call_logs`, legacy `request_detail_logs`, at mga artifact ng lokal na kahilingan sa ilalim ng `${DATA_DIR}/call_logs/`.
+
+Ang mga default ay tinukoy sa `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+
+## `noLog` Opt-Out (bawat API key)
+
+Ang mga API key ay maaaring i-flag upang ang kanilang downstream na trapiko ng tawag ay hindi naka-log. Nakatira ang flag sa `api_keys` table (`no_log INTEGER DEFAULT 0`) at naka-mirror sa isang in-memory set para sa mga hot-path lookup.
+
+```bash
+# Create a no-log key (management auth required)
+curl -X POST http://localhost:20128/api/keys \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Privacy key", "noLog": true}'
+```
+
+Mga Katulong (`src/lib/compliance/index.ts`):
+
+- `setNoLog(apiKeyId, true|false)` — i-toggle ang in-memory na entry
+- `isNoLog(apiKeyId)` — na naka-check sa path ng kahilingan; bumabalik sa 30 s na naka-cache na read mula sa `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, comma-separated) — na paunang na-load sa in-memory set sa boot; kapaki-pakinabang kapag hindi mo maaaring direktang i-toggle ang column
+
+Ang mga kaganapan sa administratibong pag-audit (pag-login, mga pagbabago sa provider, mga tawag MCP tool, atbp.) ay** hindi** apektado ng `noLog` — lamang sa bawat kahilingan sa pag-log ng trapiko ang hindi pinasali.
+
+### Bawat kahilingan sa pag-opt out (`x-omniroute-no-log`)
+
+Ang isang kliyente ay maaaring mag-opt ng isang kahilingan sa paghihinuha mula sa pagtitiyaga ng payload nang hindi gumagawa ng nakalaang key. Ipadala `x-omniroute-no-log: true` sa kahilingan (`1` at `yes` ay tinatanggap din, case-insensitive). Nalalapat ito sa bawat ruta ng chat-family na tumatakbo sa tagapangasiwa ng chat: Mga Pagkumpleto ng Chat, Mga Tugon, Mga Mensahe, Mga Pagkumpleto at ang landas na tugma sa Gemini. Ang row ng call-log ay nakasulat pa rin kasama ang timestamp, modelo, provider, status, tagal at mga bilang ng token nito, ngunit inalis `request_body`, `response_body`, mga buod ng kahilingan at pipeline artifact.
+
+Ang header ay ORed na may key na flag: ang isang walang-log na key ay mananatiling walang-log anuman ang header, at ang header ay hindi maaaring muling paganahin ang pag-log para sa isang walang-log na key. Ang header ay tinanggal bago ang kahilingan ay ipasa sa upstream.
+
+Ginagawa ng header na ito** hindi** huwag paganahin ang Memory extraction o ang semantic cache. Magpadala `x-omniroute-no-memory: true` at `x-omniroute-no-cache: true` sa tabi nito kapag ang kahilingan ay hindi dapat magpatuloy sa nilalaman sa mga subsystem na iyon.
+
+## REST API
+
+| Endpoint                    | Paraan | Paglalarawan                                      | Auth       |
+| --------------------------- | ------ | ------------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`  | Mga naka-pahina at na-filter na admin audit entry | management |
+| `/api/mcp/audit`            | `GET`  | Mga naka-pahinang MCP tool audit entry            | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | Pinagsama-samang estadistika ng MCP audit         | (open-sse) |
+
+Walang kasamang endpoint para sa pag-export ng CSV sa kasalukuyan — mag-export mula sa dashboard o direktang mag-query
+sa SQLite database.
+
+### Pag-query sa `/api/compliance/audit-log`
+
+Mga sinusuportahang query param (opsyonal ang lahat, at gumagamit ang lahat ng `LIKE %value%` na pagtutugma para sa
+mga text filter):
+
+- `action`, `actor`, `target`, `resourceType` (o `resource_type`),
+  `status`, `requestId` (o `request_id`)
+- `from` / `since`, `to` / `until` — mga ISO timestamp
+- `limit` (default na `50`, min na `1`, max na `500`)
+- `offset` (default na `0`, max na `10_000`)
+
+Ang tugon ay isang JSON array. Ibinabalik sa mga header ang metadata ng pagination:
+`x-total-count`, `x-page-limit`, `x-page-offset`.
+
+```bash
+curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \
+  -H "Cookie: auth_token=..."
+```
+
+## Dashboard
+
+Inilalantad ng dashboard ang audit data sa **`/dashboard/audit`**
+(`src/app/(dashboard)/dashboard/audit/page.tsx`). May dalawang tab ang pahina:
+
+- **Pagsunod** (`ComplianceTab.tsx`) — mga admin audit event mula sa
+  `/api/compliance/audit-log`. Nagfi-filter ayon sa uri ng event, kalubhaan (info / warning
+  / critical, na hinango mula sa action + status), at saklaw ng petsa. Ang kalubhaan ay
+  kinukuwenta sa client-side mula sa mga action/status string.
+- **MCP** (`McpAuditTab.tsx`) — MCP tool audit mula sa `/api/mcp/audit`, na may
+  mga filter ayon sa pangalan ng tool at tagumpay/pagkabigo.
+
+Parehong gumagamit ng pagination ang mga tab, na may mga laki ng pahina na `50` (pagsunod) at `25` (MCP).
+
+## Mga Helper para sa Kredensyal ng Provider
+
+Nagbibigay ang `src/lib/compliance/providerAudit.ts` ng mga shaping helper na ginagamit ng mga
+route sa pamamahala ng provider kapag naglalabas ang mga ito ng mga credential event:
+
+- `summarizeProviderConnectionForAudit(connection)` — inaalis ang `apiKey`,
+  `accessToken`, `refreshToken`, `idToken`, at
+  `providerSpecificData.consoleApiKey` bago isulat ang snapshot ng koneksyon sa
+  `details`.
+- `getProviderAuditTarget(connection)` — bumubuo ng stable na
+  `"<provider>:<name|id>"` string para sa field na `target`.
+- `extractProviderWarnings(...payloads)` — sinusuri ang mga tugon ng provider para sa
+  mga babala sa patakaran/kaligtasan (`[sanitizer]`, `prompt injection detected`,
+  `content has been filtered`, `safety filter`, `policy violation`) at
+  inilalantad ang hanggang 5 tugma, na ang bawat isa ay pinaikli sa 400 character.
+
+## Mga Pinakamahusay na Kasanayan
+
+- Markahan ang mga API key na humahawak ng PII (legal, medikal, atbp.) gamit ang `noLog: true`.
+- I-tune ang `APP_LOG_RETENTION_DAYS` / `CALL_LOG_RETENTION_DAYS` upang matugunan ang inyong
+  patakaran sa pagpapanatili. Konserbatibo ang mga default na 7 araw.
+- I-export ang audit table sa labas ng platform (`sqlite3 dump`) ayon sa anumang iskedyul na
+  kinakailangan ng inyong programa sa pagsunod — walang built-in na pag-archive.
+- Subaybayan ang bilang ng `auth.login.failed` at `auth.login.locked` para sa pagtukoy ng
+  brute-force.
+- Kapag nagdaragdag ng mga bagong admin endpoint, tawagin ang `logAuditEvent({ ... })` gamit ang isang stable na
+  `domain.verb.outcome` action string at ipasa ang request context sa pamamagitan ng
+  `getAuditRequestContext(request)` upang awtomatikong makuha ang IP at `requestId`.
+
+## Tingnan Din
+
+- [`docs/security/GUARDRAILS.md`](./GUARDRAILS.md) — pagtatakip ng PII, prompt injection
+- [`docs/frameworks/MCP-SERVER.md`](../frameworks/MCP-SERVER.md) — katalogo at mga saklaw ng MCP tool
+- [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) — kumpletong sanggunian ng mga environment variable
+- Pinagmulan: `src/lib/compliance/`, `src/app/api/compliance/`,
+  `src/app/api/mcp/audit/`, `src/lib/logEnv.ts`

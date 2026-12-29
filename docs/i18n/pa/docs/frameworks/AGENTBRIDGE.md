@@ -1,0 +1,537 @@
+# AgentBridge (ਪੰਜਾਬੀ)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/AGENTBRIDGE.md) · 🇪🇹 [am](../../../am/docs/frameworks/AGENTBRIDGE.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/AGENTBRIDGE.md) · 🇦🇿 [az](../../../az/docs/frameworks/AGENTBRIDGE.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/AGENTBRIDGE.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/AGENTBRIDGE.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/AGENTBRIDGE.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/AGENTBRIDGE.md) · 🇩🇰 [da](../../../da/docs/frameworks/AGENTBRIDGE.md) · 🇩🇪 [de](../../../de/docs/frameworks/AGENTBRIDGE.md) · 🇬🇷 [el](../../../el/docs/frameworks/AGENTBRIDGE.md) · 🇪🇸 [es](../../../es/docs/frameworks/AGENTBRIDGE.md) · 🇪🇪 [et](../../../et/docs/frameworks/AGENTBRIDGE.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/AGENTBRIDGE.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/AGENTBRIDGE.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/AGENTBRIDGE.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/AGENTBRIDGE.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/AGENTBRIDGE.md) · 🇮🇱 [he](../../../he/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/AGENTBRIDGE.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/AGENTBRIDGE.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/AGENTBRIDGE.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/AGENTBRIDGE.md) · 🇮🇩 [id](../../../id/docs/frameworks/AGENTBRIDGE.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/AGENTBRIDGE.md) · 🇮🇹 [it](../../../it/docs/frameworks/AGENTBRIDGE.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/AGENTBRIDGE.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/AGENTBRIDGE.md) · 🇰🇭 [km](../../../km/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/AGENTBRIDGE.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/AGENTBRIDGE.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/AGENTBRIDGE.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/AGENTBRIDGE.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/AGENTBRIDGE.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/AGENTBRIDGE.md) · 🇲🇲 [my](../../../my/docs/frameworks/AGENTBRIDGE.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/AGENTBRIDGE.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/AGENTBRIDGE.md) · 🇳🇴 [no](../../../no/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [or](../../../or/docs/frameworks/AGENTBRIDGE.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/AGENTBRIDGE.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/AGENTBRIDGE.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/AGENTBRIDGE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/AGENTBRIDGE.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/AGENTBRIDGE.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/AGENTBRIDGE.md) · 🇱🇰 [si](../../../si/docs/frameworks/AGENTBRIDGE.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/AGENTBRIDGE.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/AGENTBRIDGE.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/AGENTBRIDGE.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/AGENTBRIDGE.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/AGENTBRIDGE.md) · 🇮🇳 [te](../../../te/docs/frameworks/AGENTBRIDGE.md) · 🇹🇭 [th](../../../th/docs/frameworks/AGENTBRIDGE.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/AGENTBRIDGE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/AGENTBRIDGE.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/AGENTBRIDGE.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/AGENTBRIDGE.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/AGENTBRIDGE.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/AGENTBRIDGE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/AGENTBRIDGE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/AGENTBRIDGE.md)
+
+---
+
+AgentBridge, OmniRoute ਦਾ MITM (Man-in-the-Middle) ਪ੍ਰਾਕਸੀ ਹੈ ਜੋ IDE AI ਏਜੰਟਾਂ ਤੋਂ ਆਉਣ ਵਾਲੇ HTTPS ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ ਇੰਟਰਸੈਪਟ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸਨੂੰ OmniRoute ਦੇ ਏਕੀਕ੍ਰਿਤ ਰਾਊਟਿੰਗ ਇੰਜਣ ਰਾਹੀਂ ਮੁੜ ਰੂਟ ਕਰਦਾ ਹੈ। ਇਹ **10 IDE ਏਜੰਟਾਂ** ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code, ਅਤੇ Trae (ਜਾਂਚ ਅਧੀਨ) — ਜਿਸ ਨਾਲ OmniRoute ਬਾਜ਼ਾਰ ਵਿੱਚ AI ਕੋਡਿੰਗ ਸਹਾਇਕਾਂ ਲਈ ਸਭ ਤੋਂ ਵਿਆਪਕ ਕਵਰੇਜ ਵਾਲਾ MITM ਪ੍ਰਾਕਸੀ ਬਣ ਜਾਂਦਾ ਹੈ।
+
+**ਡੈਸ਼ਬੋਰਡ ਟਿਕਾਣਾ:** `/dashboard/tools/agent-bridge`
+**ਸਾਈਡਬਾਰ ਸਮੂਹ:** ਟੂਲਜ਼ (Cloud Agents ਤੋਂ ਬਾਅਦ)
+**ਇਹ ਵੀ ਵੇਖੋ:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — ਸਾਰੇ ਇੰਟਰਸੈਪਟ ਕੀਤੇ ਟ੍ਰੈਫ਼ਿਕ ਦੀ ਰੀਅਲ-ਟਾਈਮ ਵਿੱਚ ਨਿਗਰਾਨੀ ਕਰੋ; `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` ਵਿੱਚ ਕੰਪਾਇਲ ਨਹੀਂ ਕੀਤਾ ਗਿਆ) — `/api/tools/agent-bridge/tproxy` ਰੂਟ ਦੁਆਰਾ ਚਲਾਇਆ ਜਾਣ ਵਾਲਾ Linux TPROXY ਪਾਰਦਰਸ਼ੀ-ਡੀਕ੍ਰਿਪਟ ਕੈਪਚਰ ਮੋਡ।
+
+---
+
+## §1 ਸੰਖੇਪ ਜਾਣਕਾਰੀ
+
+### AgentBridge ਕੀ ਹੈ?
+
+ਜਦੋਂ ਇੱਕ IDE ਏਜੰਟ (ਉਦਾਹਰਨ ਲਈ, GitHub Copilot, Cursor, Claude ਕੋਡ) ਇੱਕ API ਕਾਲ ਕਰਦਾ ਹੈ, ਇਹ ਸਿੱਧੇ ਤੌਰ 'ਤੇ ਅੱਪਸਟ੍ਰੀਮ AI ਪ੍ਰਦਾਤਾ (OpenAI, Anthropic, ਆਦਿ) ਨਾਲ ਜੁੜਦਾ ਹੈ। AgentBridge ਉਸ ਕੁਨੈਕਸ਼ਨ ਨੂੰ TLS ਪੱਧਰ 'ਤੇ ਪਾਰਦਰਸ਼ੀ ਤੌਰ 'ਤੇ — ਤੇ ਬਿਨਾਂ ਕਿਸੇ ਏਜੰਟ ਸੰਰਚਨਾ ਨੂੰ — ਬਦਲਣ ਦੀ ਲੋੜ ਤੋਂ ਰੋਕਦਾ ਹੈ ਅਤੇ OmniRoute ਰਾਹੀਂ ਬੇਨਤੀ ਨੂੰ ਦੁਬਾਰਾ ਲਿਖਦਾ ਹੈ।
+
+ਇਸਦਾ ਮਤਲਬ ਹੈ ਕਿ ਤੁਸੀਂ ਇਹ ਕਰ ਸਕਦੇ ਹੋ:
+
+- **ਕਿਸੇ ਵੀ ਏਜੰਟ ਨੂੰ ਕਿਸੇ ਵੀ ਪ੍ਰਦਾਤਾ ਨੂੰ ਰੀਰੂਟ ਕਰੋ** : Copilot OpenAI ਨਾਲ ਗੱਲ ਕਰ ਰਿਹਾ ਹੈ? ਇਸਨੂੰ Anthropic Claude, Gemini, ਜਾਂ OmniRoute ਦੇ 541 ਪ੍ਰਦਾਤਾਵਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਨੂੰ ਭੇਜੋ।
+- **ਮਾਡਲ ਮੈਪਿੰਗ ਲਾਗੂ ਕਰੋ** : ਹੈਂਡਲਰ ਪੱਧਰ 'ਤੇ ਪਾਰਦਰਸ਼ੀ ਤੌਰ 'ਤੇ `gemini-3-flash` → `claude-sonnet-4.7` ।
+- **ਸਾਰੇ ਏਜੰਟ ਟ੍ਰੈਫਿਕ ਦੀ ਨਿਗਰਾਨੀ ਕਰੋ** : ਹਰ ਰੋਕੀ ਗਈ ਬੇਨਤੀ [ਟ੍ਰੈਫਿਕ ਇੰਸਪੈਕਟਰ](./TRAFFIC_INSPECTOR.md) ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
+- **OmniRoute ਲਚਕੀਲਾਪਣ ਲਾਗੂ ਕਰੋ** : ਕੰਬੋ ਰੂਟਿੰਗ, ਸਰਕਟ ਬ੍ਰੇਕਰ, ਫਾਲਬੈਕ, ਅਤੇ IDE ਏਜੰਟ ਟ੍ਰੈਫਿਕ ਲਈ ਲਾਗਤ ਟਰੈਕਿੰਗ ਦਾ ਕੰਮ ਵੀ।
+
+### ਸਥਿਤੀ ਬਨਾਮ ਮਾਰਕੀਟ
+
+| ਵਿਸ਼ੇਸ਼ਤਾ             | 9 ਰਾਊਟਰ | ਐਂਟੀ-ਏਪੀਆਈ | llm-ਇੰਟਰਸੈਪਟਰ | **OmniRoute AgentBridge** |
+| --------------------- | :-----: | :--------: | :-----------: | :-----------------------: |
+| Antigravity           |    ✓    |     ✓      |       —       |             ✓             |
+| GitHub Copilot        |    ✓    |     ✓      |       —       |             ✓             |
+| Kiro (AWS)            |    ✓    |     ✓      |       —       |             ✓             |
+| OpenAI Codex          |    —    |     ✓      |       —       |             ✓             |
+| Cursor IDE            |    ✓    |     ✓      |       —       |             ✓             |
+| Zed ਇੰਡਸਟਰੀਜ਼         |    —    |     ✓      |       —       |             ✓             |
+| Claude ਕੋਡ            |    —    |     —      |       ✓       |             ✓             |
+| ਕੋਡ ਖੋਲ੍ਹੋ            |    —    |     —      |       ✓       |             ✓             |
+| ਟਰੇ                   |    —    |     —      |       —       |    🔍 ਜਾਂਚ ਕਰ ਰਿਹਾ ਹੈ     |
+| ਡੈਸ਼ਬੋਰਡ UI           |    ✓    |     ✗      |       ✗       |             ✓             |
+| ਟ੍ਰੈਫਿਕ ਇੰਸਪੈਕਟਰ      |    ✗    |     ✗      |       ✓       |             ✓             |
+| OmniRoute ਰੂਟਿੰਗ      |    ✗    |     ✗      |       ✗       |             ✓             |
+| ਮਾਡਲ ਮੈਪਿੰਗ UI        |    ✗    |     ✗      |       ✗       |             ✓             |
+| ਬਾਈਪਾਸ ਸੂਚੀ           |    ✗    |     ✗      |       ✓       |             ✓             |
+| ਅੱਪਸਟਰੀਮ CA ਸਰਟੀਫਿਕੇਟ |    ✗    |     ✗      |       ✓       |             ✓             |
+
+---
+
+## §2 ਆਰਕੀਟੈਕਚਰ
+
+### 2.1 ਕੰਪੋਨੈਂਟਾਂ ਦੀ ਸੰਖੇਪ ਜਾਣਕਾਰੀ
+
+```
+IDE ਏਜੰਟ (VS Code / Cursor / ਆਦਿ)
+    │  HTTPS (ਪੋਰਟ 443)
+    ▼
+/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS ਰੀਡਾਇਰੈਕਟ
+    │
+    ▼
+src/mitm/server.cjs  (ਪੋਰਟ 443, CJS ਚਾਈਲਡ ਪ੍ਰੋਸੈਸ)
+    │  Host ਹੈਡਰ SNI ਰਾਹੀਂ ਟਾਰਗੇਟ ਨੂੰ ਰਿਜ਼ਾਲਵ ਕਰਦਾ ਹੈ
+    │  AgentBridge CA ਦੁਆਰਾ ਸਾਈਨ ਕੀਤਾ ਪ੍ਰਤੀ-SNI TLS ਸਰਟੀਫਿਕੇਟ ਬਣਾਉਂਦਾ ਹੈ
+    ├── ਬਾਈਪਾਸ ਸੂਚੀ ਨਾਲ ਮੇਲ? → TCP ਪਾਸਥਰੂ (ਕੋਈ ਡਿਕ੍ਰਿਪਸ਼ਨ ਨਹੀਂ)
+    ├── ਟਾਰਗੇਟ ਨਾਲ ਮੇਲ? → fetch → OmniRoute ਰਾਊਟਰ (ਪੋਰਟ 20128)
+    │       └── handler.intercept() — TypeScript
+    │               ├── ਬੇਨਤੀ ਦੀ ਬਾਡੀ/ਹੈਡਰਾਂ ਉੱਤੇ maskSecrets()
+    │               ├── TrafficBuffer.push() — Traffic Inspector ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦਾ ਹੈ
+    │               └── fetchRouter() → /v1/chat/completions
+    └── ਕੋਈ ਮੇਲ ਨਹੀਂ? → TCP ਪਾਸਥਰੂ (ਕੋਈ ਡਿਕ੍ਰਿਪਸ਼ਨ ਨਹੀਂ)
+```
+
+### 2.2 MITM ਸਰਵਰ (`src/mitm/server.cjs`)
+
+ਮੁੱਖ MITM ਸਰਵਰ ਇੱਕ Node.js CJS ਚਾਈਲਡ ਪ੍ਰੋਸੈਸ ਵਜੋਂ ਚੱਲਦਾ ਹੈ (ਮੌਜੂਦਾ CJS ਕੋਡਬੇਸ ਨੂੰ ਮੁੜ ਲਿਖਣ ਤੋਂ ਬਚਣ ਲਈ)। ਇਹ:
+
+- ਪੋਰਟ 443 ਉੱਤੇ ਸੁਣਦਾ ਹੈ (ਵਿਸ਼ੇਸ਼ ਅਧਿਕਾਰ ਜਾਂ `authbind`/`setcap` ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ)
+- OS ਤੋਂ CONNECT ਟਨਲ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ (`/etc/hosts` DNS ਰੀਡਾਇਰੈਕਟ ਰਾਹੀਂ)
+- AgentBridge CA (`DATA_DIR/mitm/ca.crt`) ਦੁਆਰਾ ਸਾਈਨ ਕੀਤੇ ਪ੍ਰਤੀ-SNI TLS ਸਰਟੀਫਿਕੇਟ ਬਣਾਉਂਦਾ ਹੈ
+- `targets/index.ts` ਰਜਿਸਟਰੀ ਰਾਹੀਂ Host ਹੈਡਰ ਦੇ ਆਧਾਰ ਉੱਤੇ ਟਾਰਗੇਟ ਏਜੰਟ ਨੂੰ ਰਿਜ਼ਾਲਵ ਕਰਦਾ ਹੈ
+- HTTP ਰਾਹੀਂ `http://127.0.0.1:20128` ਉੱਤੇ TypeScript ਹੈਂਡਲਰ ਪਰਤ ਨੂੰ ਡਿਸਪੈਚ ਕਰਦਾ ਹੈ
+
+`TARGET_HOSTS` ਨੂੰ `DATA_DIR/mitm/targets.json` ਤੋਂ ਲੋਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (ਜਿਸਨੂੰ ਬੂਟ ਵੇਲੇ `targets/index.ts` ਦੁਆਰਾ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ), ਜਿਸ ਨਾਲ CJS ਸਰਵਰ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕੀਤੇ ਬਿਨਾਂ ਡਾਇਨਾਮਿਕ ਅੱਪਡੇਟ ਸੰਭਵ ਹੁੰਦੇ ਹਨ।
+
+> **ਰੂਟ-CA ਮਾਡਲ (#6684)।** ਉੱਪਰ ਦਿੱਤਾ ਪ੍ਰਤੀ-SNI-ਸਰਟੀਫਿਕੇਟ-ਜਿਸਨੂੰ-ਇੱਕ-CA-ਦੁਆਰਾ-ਸਾਈਨ-ਕੀਤਾ-ਗਿਆ ਹੈ ਵਰਣਨ
+> #6684 ਵਿੱਚ ਜੋੜਿਆ ਗਿਆ ਸਥਾਈ ਰੂਟ-CA ਮਾਡਲ ਹੈ (`src/mitm/cert/rootCa.ts` +
+> `src/mitm/_internal/rootCaShim.cjs`, ਜੋ `src/mitm/tproxy/dynamicCert.ts` ਵਿੱਚ TPROXY ਲਈ
+> ਪਹਿਲਾਂ ਹੀ ਸਾਬਤ ਹੋਈ CA/ਲੀਫ਼ ਕ੍ਰਿਪਟੋਗ੍ਰਾਫੀ ਨੂੰ ਮੁੜ ਵਰਤਦਾ ਹੈ) — ਇਹ ਪੁਰਾਣੇ ਇਕੱਲੇ ਸਥਿਰ
+> ਸਵੈ-ਸਾਈਨ ਕੀਤੇ ਲੀਫ਼ (`src/mitm/cert/generate.ts`, ਜੋ ਅਜੇ ਵੀ ਸਿਰਫ਼ antigravity ਹੋਸਟਾਂ ਤੱਕ
+> ਸੀਮਿਤ ਹੈ) ਨੂੰ ਬਦਲਦਾ ਹੈ, ਜਿਸਦੀ ਮੌਜੂਦਗੀ ਡਿਸਕ ਉੱਤੇ ਸਿਰਫ਼ `server.crt`/`server.key`
+> ਜੋੜਾ ਦਰਸਾਉਂਦਾ ਹੈ। **ਮਾਈਗ੍ਰੇਸ਼ਨ ਵਿਵਹਾਰ**: ਇੱਕ ਨਵੀਂ ਇੰਸਟਾਲੇਸ਼ਨ (ਕੋਈ ਪਹਿਲਾਂ ਵਾਲਾ
+> `server.crt` ਨਹੀਂ) ਨੂੰ ਰੂਟ-CA ਮਾਡਲ ਆਪਣੇ ਆਪ ਮਿਲ ਜਾਂਦਾ ਹੈ; ਜਿਸ ਇੰਸਟਾਲੇਸ਼ਨ ਨੇ ਪੁਰਾਣੇ
+> ਸਥਿਰ ਲੀਫ਼ ਉੱਤੇ ਪਹਿਲਾਂ ਹੀ ਭਰੋਸਾ ਕੀਤਾ ਹੋਇਆ ਹੈ, ਉਹ ਉਸਦੀ ਵਰਤੋਂ ਉਦੋਂ ਤੱਕ ਜਾਰੀ ਰੱਖਦੀ ਹੈ
+> ਜਦੋਂ ਤੱਕ ਆਪਰੇਟਰ `MITM_ROOT_CA_ENABLED=true` ਸੈੱਟ ਕਰਕੇ ਬ੍ਰਿਜ ਨੂੰ ਮੁੜ ਚਾਲੂ ਨਹੀਂ ਕਰਦਾ
+> (`src/mitm/cert/migration.ts` ਸ਼ੁੱਧ ਫ਼ੈਸਲਾ ਫੰਕਸ਼ਨ ਹੈ — ਇੱਕ ਭਰੋਸੇਯੋਗ MITM CA ਜੋ
+> **ਕਿਸੇ ਵੀ** ਹੋਸਟ ਲਈ ਲੀਫ਼ ਸਾਈਨ ਕਰ ਸਕਦਾ ਹੈ, ਪੁਰਾਣੇ ਸਥਿਰ-SAN ਲੀਫ਼ ਨਾਲੋਂ ਕਾਫ਼ੀ ਵੱਧ
+> ਸ਼ਕਤੀਸ਼ਾਲੀ ਹੈ, ਇਸ ਲਈ ਪਹਿਲਾਂ ਤੋਂ ਭਰੋਸੇਯੋਗ ਇੰਸਟਾਲੇਸ਼ਨ ਲਈ ਇਹ ਤਬਦੀਲੀ ਕਦੇ ਵੀ ਚੁੱਪਚਾਪ
+> ਨਹੀਂ ਹੁੰਦੀ)। CA ਸਰਟੀਫਿਕੇਟ ਉਸੇ `omniroute-mitm.crt` ਟਰੱਸਟ-ਸਟੋਰ ਸਲਾਟ ਵਿੱਚ ਇੰਸਟਾਲ
+> ਹੁੰਦਾ ਹੈ ਜਿਸਨੂੰ ਪੁਰਾਣਾ ਲੀਫ਼ ਵਰਤਦਾ ਸੀ (`cert/install.ts::installCaCert`) — ਦੋਹਰੇ-ਭਰੋਸੇ
+> ਦੀ ਸਫ਼ਾਈ ਦੀ ਕੋਈ ਲੋੜ ਨਹੀਂ।
+
+### 2.3 ਹੈਂਡਲਰ ਬੇਸ (`src/mitm/handlers/base.ts`)
+
+ਸਾਰੇ ਏਜੰਟ ਹੈਂਡਲਰ `MitmHandlerBase` ਨੂੰ ਐਕਸਟੈਂਡ ਕਰਦੇ ਹਨ:
+
+```ts
+export abstract class MitmHandlerBase {
+  abstract readonly agentId: AgentId;
+
+  abstract intercept(
+    req: IncomingMessage,
+    res: ServerResponse,
+    body: Buffer,
+    mappedModel: string
+  ): Promise<void>;
+
+  // ਸੁਰੱਖਿਅਤ ਸਹਾਇਕ: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
+}
+```
+
+ਹਰੇਕ ਹੈਂਡਲਰ ਪ੍ਰਾਕਸੀ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ `hookBufferStart()` ਅਤੇ ਪੂਰਾ ਹੋਣ ਉੱਤੇ `hookBufferUpdate()` ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ। ਇਹ `InterceptedRequest` ਐਂਟਰੀਆਂ ਨੂੰ `globalTrafficBuffer` ਵਿੱਚ ਪੁਸ਼ ਕਰਦੇ ਹਨ ([Traffic Inspector](./TRAFFIC_INSPECTOR.md) §4 ਵੇਖੋ)।
+
+### 2.4 ਟਾਰਗੇਟ ਰਜਿਸਟਰੀ (`src/mitm/targets/`)
+
+ਹਰੇਕ ਏਜੰਟ ਦੀ ਇੱਕ ਘੋਸ਼ਣਾਤਮਕ ਟਾਰਗੇਟ ਫ਼ਾਈਲ ਹੁੰਦੀ ਹੈ:
+
+```ts
+// src/mitm/targets/copilot.ts
+export const COPILOT_TARGET: MitmTarget = {
+  id: "copilot",
+  name: "GitHub Copilot",
+  hosts: ["api.githubcopilot.com", "copilot-proxy.githubusercontent.com"],
+  port: 443,
+  endpointPatterns: ["/chat/completions", "/v1/chat/completions"],
+  defaultModels: [{ id: "gpt-4o", name: "GPT-4o", alias: "gpt-4o" }],
+  handler: () => import("../handlers/copilot"),
+  riskNoticeKey: "providers.riskNotice.oauth",
+};
+```
+
+ਰਜਿਸਟਰੀ (`targets/index.ts`) `ALL_TARGETS` ਨੂੰ ਐਕਸਪੋਰਟ ਕਰਦੀ ਹੈ ਅਤੇ ਬੂਟ ਵੇਲੇ `DATA_DIR/mitm/targets.json` ਬਣਾਉਂਦੀ ਹੈ।
+
+### 2.5 ਪਾਸਥਰੂ ਅਤੇ ਬਾਈਪਾਸ ਸੂਚੀ (`src/mitm/passthrough.ts`)
+
+**ਬਾਈਪਾਸ ਸੂਚੀ** (ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ ਅਤੇ ਟਾਰਗੇਟ ਮੇਲ ਉੱਤੇ ਤਰਜੀਹ ਰੱਖਦੀ ਹੈ):
+
+- ਡਿਫਾਲਟ ਪੈਟਰਨ: ਬੈਂਕਿੰਗ ਹੋਸਟ, `.gov.`, OAuth/SSO ਪ੍ਰਦਾਤਾ (Okta, Auth0), ਆਦਿ
+- ਵਰਤੋਂਕਾਰ ਪੈਟਰਨ: DB ਟੇਬਲ `agent_bridge_bypass` ਵਿੱਚ ਸਟੋਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ
+- ਬਾਈਪਾਸ ਕੀਤੇ ਹੋਸਟਾਂ ਨੂੰ ਇੱਕ ਪਾਰਦਰਸ਼ੀ TCP ਟਨਲ ਮਿਲਦੀ ਹੈ — TLS ਨੂੰ **ਕਦੇ ਵੀ ਡਿਕ੍ਰਿਪਟ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ**
+
+**ਪਾਸਥਰੂ ਡਿਫਾਲਟ** (ਟਾਰਗੇਟ ਨਾਲ ਕੋਈ ਮੇਲ ਨਹੀਂ ਅਤੇ ਬਾਈਪਾਸ ਵਿੱਚ ਵੀ ਨਹੀਂ):
+
+- ਇਸਨੂੰ ਵੀ ਇੱਕ TCP ਟਨਲ ਮਿਲਦੀ ਹੈ — ਕਨੈਕਸ਼ਨ ਕਦੇ ਵੀ ਤੋੜੇ ਨਹੀਂ ਜਾਂਦੇ
+- AgentBridge ਨੂੰ ਸਿਸਟਮ ਦੇ ਆਮ HTTPS ਟ੍ਰੈਫ਼ਿਕ ਵਿੱਚ ਵਿਘਨ ਪਾਉਣ ਤੋਂ ਰੋਕਦਾ ਹੈ
+
+ਰਾਊਟਿੰਗ ਤਰਜੀਹ:
+
+```
+ਬਾਈਪਾਸ ਸੂਚੀ → ਟਾਰਗੇਟ ਨਾਲ ਮੇਲ → ਪਾਸਥਰੂ
+```
+
+### 2.6 ਅੱਪਸਟ੍ਰੀਮ CA ਸਰਟੀਫਿਕੇਟ (`src/mitm/upstreamTrust.ts`)
+
+ਕਸਟਮ CA ਵਾਲੇ ਕਾਰਪੋਰੇਟ ਨੈੱਟਵਰਕ ਵਾਤਾਵਰਣਾਂ ਲਈ:
+
+```bash
+AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
+```
+
+ਸੈੱਟ ਹੋਣ ਉੱਤੇ, ਇਹ ਵਾਧੂ CA ਸਰਟੀਫਿਕੇਟ ਨਾਲ `undici` ਦੇ ਗਲੋਬਲ ਡਿਸਪੈਚਰ ਨੂੰ ਸੰਰਚਿਤ ਕਰਦਾ ਹੈ, ਜਿਸ ਨਾਲ AgentBridge ਕਾਰਪੋਰੇਟ TLS ਟਰਮੀਨੇਸ਼ਨ ਪ੍ਰਾਕਸੀਆਂ ਰਾਹੀਂ ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਦਾਤਾਵਾਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦਾ ਹੈ।
+
+### 2.7 ਗੁਪਤ ਜਾਣਕਾਰੀ ਨੂੰ ਮਾਸਕ ਕਰਨਾ (`src/mitm/maskSecrets.ts`)
+
+ਸੁਤੰਤਰ ਕਲੀਨ-ਰੂਮ ਸਕੈਨਰ ਨੂੰ ਬੇਨਤੀ ਦੀਆਂ ਬਾਡੀਆਂ ਅਤੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਹੈਡਰਾਂ ਉੱਤੇ
+Traffic Inspector ਬਫ਼ਰ ਜਾਂ ਕਿਸੇ ਵੀ ਲੌਗ ਵਿੱਚ ਜਾਣ ਤੋਂ **ਪਹਿਲਾਂ** ਲਾਗੂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇਹ ਇੱਕੋ ਲੀਨੀਅਰ ਪਾਸ ਕਰਦਾ ਹੈ:
+
+- `sk-` / `ak-` / `pk-` ਪ੍ਰੀਫਿਕਸ ਵਾਲੇ ਟੋਕਨ (OpenAI/Anthropic-ਸ਼ੈਲੀ)
+- RFC 6750 `Authorization: Bearer <token>` ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ, ਪੂਰੇ-ਟੋਕਨ ਦੀ ਤਰਜੀਹ ਨਾਲ
+- ਆਮ ਲੰਮੇ ਅਪਾਰਦਰਸ਼ੀ ਟੋਕਨ (≥40 ਅੱਖਰ), ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਡੌਟ ਵਾਲੇ ਅਤੇ ਪੈਡ ਕੀਤੇ ਰੂਪ ਸ਼ਾਮਲ ਹਨ
+
+`sanitizeHeaders()` ਰੱਖੇ ਗਏ ਨਾਮਾਂ ਨੂੰ ਛੋਟੇ ਅੱਖਰਾਂ ਵਿੱਚ ਬਦਲਦਾ ਹੈ, ਐਰੇ ਮੁੱਲਾਂ ਨੂੰ ਨਿਰਧਾਰਤ ਢੰਗ ਨਾਲ ਜੋੜਦਾ ਹੈ,
+ਸਾਂਝੀ ਹੌਪ-ਬਾਈ-ਹੌਪ/ਫ੍ਰੇਮਿੰਗ ਅਸਵੀਕਾਰ ਸੂਚੀ (ਪ੍ਰਾਕਸੀ ਪ੍ਰਮਾਣਿਕਤਾ ਸਮੇਤ) ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ, `cookie` ਅਤੇ
+`set-cookie` ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਰੀਡੈਕਟ ਕਰਦਾ ਹੈ ਅਤੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਮੁੱਲਾਂ ਨੂੰ ਸਕੈਨਰ ਦੇ ਹਵਾਲੇ ਕਰਦਾ ਹੈ।
+
+---
+
+## §3 ਸੈੱਟਅੱਪ
+
+### 3.1 Start/stop MITM ਸਰਵਰ
+
+`/dashboard/tools/agent-bridge` ਤੇ AgentBridge ਸਰਵਰ ਕਾਰਡ ਦੀ ਵਰਤੋਂ ਕਰੋ:
+
+| ਕਾਰਵਾਈ                 | ਵਰਣਨ                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ਸਰਵਰ ਸ਼ੁਰੂ ਕਰੋ         | ਪੋਰਟ 443 'ਤੇ `src/mitm/server.cjs` ਸਪੌਨ ਕਰਦਾ ਹੈ। ਰੂਟ-CA ਮਾਡਲ ਦੇ ਤਹਿਤ ਇਹ ਪਹਿਲੀ ਸ਼ੁਰੂਆਤ 'ਤੇ `ca.crt` ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਜਦੋਂ ਇੱਕ sudo ਪਾਸਵਰਡ ਉਪਲਬਧ ਹੁੰਦਾ ਹੈ ਤਾਂ ਸਰਗਰਮ ਪ੍ਰਮਾਣ-ਪੱਤਰ 'ਤੇ ਭਰੋਸਾ ਕਰਦਾ ਹੈ।                                                                                                                                                                                     |
+| ਸਰਵਰ ਨੂੰ ਰੋਕੋ          | ਸੁੰਦਰਤਾ ਨਾਲ ਬੱਚੇ ਦੀ ਪ੍ਰਕਿਰਿਆ ਨੂੰ ਬੰਦ ਕਰ ਦਿੰਦਾ ਹੈ                                                                                                                                                                                                                                                                                                                                   |
+| ਸਰਵਰ ਰੀਸਟਾਰਟ ਕਰੋ       | ਸਟਾਪ + ਸਟਾਰਟ (ਟਾਰਗੇਟ ਪਰਿਵਰਤਨ ਅਤੇ ਇੱਕ ਪੁਨਰ ਉਤਪੰਨ ਸਰਟੀਫਿਕੇਟ ਚੁਣੋ)                                                                                                                                                                                                                                                                                                                    |
+| ਟਰੱਸਟ ਸਰਟੀਫਿਕੇਟ        | OS ਟਰੱਸਟ ਸਟੋਰ ਵਿੱਚ ਸਰਗਰਮ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਸਥਾਪਤ ਕਰਦਾ ਹੈ: ਰੂਟ-ਸੀਏ ਮਾਡਲ ਦੇ ਅਧੀਨ `DATA_DIR/mitm/ca.crt`, ਇੱਕ ਵਿਰਾਸਤ-ਪੱਤੀ ਸਥਾਪਨਾ 'ਤੇ `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                             |
+| ਸਰਟੀਫਿਕੇਟ ਡਾਊਨਲੋਡ ਕਰੋ  | ਦਸਤੀ ਇੰਸਟਾਲੇਸ਼ਨ ਲਈ ਸਰਗਰਮ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ (`omniroute-mitm-ca.crt` = `ca.crt`, ਜਾਂ `omniroute-mitm.crt` = `server.crt` ਇੱਕ ਵਿਰਾਸਤ-ਪੱਤੀ ਸਥਾਪਨਾ 'ਤੇ)                                                                                                                                                                                                                  |
+| ਸਰਟੀਫਿਕੇਟ ਮੁੜ ਤਿਆਰ ਕਰੋ | ਸਰਟੀਫਿਕੇਟ ਮਾਡਲ ਕਦੇ ਨਾ ਬਦਲੋ। Legacy-leaf install: mints a new `server.crt`/`server.key` (ਇਸਦੀ ਸੇਵਾ ਕਰਨ ਲਈ ਸਰਵਰ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ)। ਰੂਟ-ਸੀਏ ਮਾਡਲ: `ca.crt`/`ca.key` ਨੂੰ ਘੁੰਮਾਉਂਦਾ ਹੈ, ਸਰਵਰ ਦੇ ਚੱਲਣ ਦੌਰਾਨ ਇਨਕਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਇੱਕ ਭਰੋਸੇਮੰਦ ਪੁਰਾਣਾ CA ਪਹਿਲਾਂ ਅਵਿਸ਼ਵਾਸਯੋਗ ਹੈ (ਸੁਡੋ ਪਾਸਵਰਡ ਦੀ ਲੋੜ ਹੈ), ਜਾਂ ਰੋਟੇਸ਼ਨ ਅਧੂਰੀ ਹੈ। ਗਾਹਕਾਂ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਨਵੇਂ CA ਤੇ ਭਰੋਸਾ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ |
+
+### 3.2 ਸਰਟੀਫਿਕੇਟ 'ਤੇ ਭਰੋਸਾ ਕਰੋ
+
+AgentBridge CA ਸਰਟੀਫਿਕੇਟ OS ਦੁਆਰਾ IDEs ਦੁਆਰਾ MITM ਕਨੈਕਸ਼ਨ ਨੂੰ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਭਰੋਸੇਯੋਗ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।
+
+**Linux (NSS — Chrome/Firefox):**
+
+```bash
+certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
+```
+
+**macOS (ਕੀਚੇਨ):**
+
+```bash
+sudo security add-trusted-cert -d -r trustRoot \
+  -k /Library/Keychains/System.keychain ~/.omniroute/mitm/ca.crt
+```
+
+**Windows (certmgr):**
+
+```powershell
+certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
+```
+
+ਜਾਂ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ "ਟਰੱਸਟ ਸਰਟ" ਬਟਨ ਦੀ ਵਰਤੋਂ ਕਰੋ (ਤੁਹਾਡੇ OS ਲਈ ਢੁਕਵੀਂ ਕਮਾਂਡ ਚਲਾਉਂਦਾ ਹੈ, ਜੇਕਰ ਲੋੜ ਹੋਵੇ ਤਾਂ sudo ਪ੍ਰੋਂਪਟ ਨਾਲ)।
+
+#### ਇਲੈਕਟ੍ਰੋਨ-ਅਧਾਰਿਤ IDEs OS ਟਰੱਸਟ ਸਟੋਰ (`NODE_EXTRA_CA_CERTS`) ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ
+
+ਕੁਝ IDEs — ਖਾਸ ਤੌਰ 'ਤੇ**Antigravity IDE** , ਅਤੇ ਹੋਰ Electron / VS ਕੋਡ-ਪ੍ਰਾਪਤ ਐਪਸ — ਆਪਣੇ ਖੁਦ ਦੇ Node.js ਰਨਟਾਈਮ ਨੂੰ ਬੰਡਲ ਕਰਦੇ ਹਨ** OS ਟਰੱਸਟ ਸਟੋਰ ਨਾਲ ਸਲਾਹ ਨਹੀਂ ਕਰਦਾ** ਆਊਟਬਾਉਂਡ `fetch`/HTTPS ਲਈ . OS/NSS ਪੱਧਰ 'ਤੇ CA ਤੇ ਭਰੋਸਾ ਕਰਨਾ IDE ਦੇ ਜੱਦੀ ਲਈ ਕਾਫ਼ੀ ਹੈ** ਬੈਕਐਂਡ** (ਜਿਵੇਂ ਕਿ ਇੱਕ ਗੋ ਭਾਸ਼ਾ ਸਰਵਰ ਜੋ OS CA ਬੰਡਲ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। macOS ਤੇ Antigravity 2.25.0 ਵਿੱਚ ਇੱਕ OS-ਭਰੋਸੇਯੋਗ CA ਰੱਦ ਕਰਨ ਲਈ ਰਿਪੋਰਟ ਕੀਤਾ ਗਿਆ ਸੀ, §5 ਵਿੱਚ ਜਾਣੀਆਂ ਗਈਆਂ ਸੀਮਾਵਾਂ ਦੇਖੋ), ਪਰ**Electron ਫਰੰਟਐਂਡ** ਐਪ ਦੇ _ਲੌਗ ਆਉਟ_ ਹੋਣ ਜਾਂ _"ਕੁਨੈਕਸ਼ਨ ਗਲਤੀ"_ ਦਿਖਾਉਣ — ਬਾਵਜੂਦ TLS MITM ਬੈਕਐਂਡ ਦੇ ਬੂਟਸਟਰੈਪ ਕਾਲਾਂ ਨੂੰ `200` ਵਾਪਸ ਦਿਖਾਉਂਦਾ ਹੈ। ਦੋ ਕਦਮ ਲੋੜੀਂਦੇ ਹਨ, ਅਤੇ ਦੋਵੇਂ ਮਾਇਨੇ ਰੱਖਦੇ ਹਨ:
+
+1. ਰਨਟਾਈਮ ਨੂੰ CA ਤੇ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਪੁਆਇੰਟ ਕਰੋ:
+   ```bash
+   export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
+   ```
+2. **ਉਸ ਸ਼ੈੱਲ ਤੋਂ IDE ਲਾਂਚ ਕਰੋ।** ਇਸਨੂੰ ਡੈਸਕਟੌਪ ਆਈਕਨ / ਡੌਕ / ਸਟਾਰਟ ਮੀਨੂ ਤੋਂ ਸ਼ੁਰੂ ਕਰਨਾ ਕਰਦਾ ਹੈ** ਨਹੀਂ** inherit shell ਨਿਰਯਾਤ, ਅਤੇ `~/.config/environment.d/*.conf` ਸਿਰਫ ਇੱਕ ਤਾਜ਼ਾ ਗਰਾਫੀਕਲ ਲਾਗਇਨ ਤੋਂ ਬਾਅਦ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। IDE ਪਹਿਲੀ — Electron ਦੇ ਸਿੰਗਲਟਨ ਲਾਕ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਛੱਡੋ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਦੂਜੀ ਲਾਂਚ ਸਿਰਫ ਮੌਜੂਦਾ ਪ੍ਰਕਿਰਿਆ 'ਤੇ ਧਿਆਨ ਕੇਂਦਰਤ ਕਰਦੀ ਹੈ ਅਤੇ ਨਵੇਂ ਵਾਤਾਵਰਣ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+
+ਉਪਰੋਕਤ OS-ਟਰੱਸਟ + NSS ਕਦਮ ਜ਼ਰੂਰੀ ਰਹਿੰਦਾ ਹੈ (ਕੁਝ ਪ੍ਰਮਾਣਿਕਤਾ ਪ੍ਰਵਾਹ ਦੁਆਰਾ ਵਰਤਿਆ ਗਿਆ Chromium ਨੈੱਟਵਰਕ ਸਟੈਕ ਪ੍ਰਤੀ-ਉਪਭੋਗਤਾ NSS ਸਟੋਰ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ, ਅਤੇ `*.googleapis.com` ਲਈ ਇਸਦੇ ਆਪਣੇ ਸਥਿਰ ਪਿੰਨ ਹਨ ਜੋ ਇੱਕ ਸਥਾਨਕ-ਭਰੋਸੇਯੋਗ CA ਓਵਰਰਾਈਡ ਹੁੰਦੇ ਹਨ)। `NODE_EXTRA_CA_CERTS` ਇਸ ਦੇ ਸਿਖਰ 'ਤੇ ਨੋਡ `fetch` ਮਾਰਗ ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।
+
+### 3.3 DNS ਰੂਟਿੰਗ
+
+ਹਰੇਕ ਏਜੰਟ ਲਈ ਜਿਸਨੂੰ ਤੁਸੀਂ ਰੋਕਨਾ ਚਾਹੁੰਦੇ ਹੋ, ਇਸਦੇ API ਹੋਸਟ ਨੂੰ `127.0.0.1` ਨੂੰ ਹੱਲ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ। ਜਦੋਂ ਤੁਸੀਂ ਸੈਟਅੱਪ ਵਿਜ਼ਾਰਡ ਵਿੱਚ ਕਿਸੇ ਏਜੰਟ ਲਈ DNS ਟੌਗਲ ਕਰਦੇ ਹੋ ਤਾਂ AgentBridge ਆਪਣੇ ਆਪ `/etc/hosts` ਐਂਟਰੀਆਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰਦਾ ਹੈ।
+
+GitHub Copilot ਲਈ ਉਦਾਹਰਨ `/etc/hosts` ਐਂਟਰੀਆਂ :
+
+```
+127.0.0.1 api.githubcopilot.com
+127.0.0.1 copilot-proxy.githubusercontent.com
+```
+
+### 3.4 ਮਾਡਲ ਮੈਪਿੰਗ
+
+ਸਰੋਤ → ਟਾਰਗੇਟ ਮੈਪਿੰਗ ਨੂੰ ਪਰਿਭਾਸ਼ਿਤ ਕਰਨ ਲਈ ਹਰੇਕ ਏਜੰਟ ਕਾਰਡ ਵਿੱਚ ਮਾਡਲ ਮੈਪਿੰਗ ਟੇਬਲ ਦੀ ਵਰਤੋਂ ਕਰੋ:
+
+| ਸਰੋਤ ਮਾਡਲ (ਏਜੰਟ ਮੂਲ) | ਟਾਰਗੇਟ ਮਾਡਲ (OmniRoute) |
+| -------------------- | ----------------------- |
+| `gpt-4o`             | `claude-sonnet-4.7`     |
+| `*` (ਵਾਈਲਡਕਾਰਡ)      | `claude-haiku-4.7`      |
+
+ਵਾਈਲਡਕਾਰਡ `*` ਕਿਸੇ ਵੀ ਅਣਪਛਾਤੇ ਮਾਡਲ ਨੂੰ ਨਿਰਧਾਰਤ ਟੀਚੇ 'ਤੇ ਮੈਪ ਕਰਦਾ ਹੈ। `agent_bridge_mappings` ਸਾਰਣੀ ਵਿੱਚ ਕਾਇਮ ਹੈ।
+
+> **ਸੁਝਾਅ — ਏਜੰਟ ਦੇ ਅਸਲ ਮਾਡਲ IDs ਦੀ ਖੋਜ ਕਰੋ।** ਇੱਕ IDE ਮਾਡਲ ਨਾਮ ਭੇਜ ਸਕਦਾ ਹੈ ਜੋ ਇਸਦੇ UI ਲੇਬਲਾਂ ਤੋਂ ਵੱਖਰੇ ਹੁੰਦੇ ਹਨ ਅਤੇ ਜੋ ਮੁੱਖ ਸੰਸਕਰਣਾਂ ਵਿੱਚ ਬਦਲਦੇ ਹਨ। ਉਦਾਹਰਣ ਲਈ**Antigravity 2** `gemini-3.1-pro-low`, `gemini-pro-agent`, ਅਤੇ `gemini-3.1-flash-lite` ਤਾਰ — ਉੱਤੇ ਭੇਜਦਾ ਹੈ ਨਾ ਕਿ ਪੁਰਾਣੇ ਡੌਕਸ ਵਿੱਚ ਦਿਖਾਇਆ ਗਿਆ `gemini-2.5-pro` । ਬਿਨਾਂ ਮੇਲ ਖਾਂਦੀ ਮੈਪਿੰਗ ਦੇ ਨਾਲ ਇੱਕ ਚੈਟ ਭੇਜੋ: MITM ਆਉਣ ਵਾਲੀ ਸਹੀ `model:` ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ ਅਤੇ ਬੇਨਤੀ ਨੂੰ ਪਾਸ ਕਰਦਾ ਹੈ। ਉਸ ਸ਼ਾਬਦਿਕ ਮੁੱਲ ਨੂੰ ਮੈਪ ਕਰੋ, ਫਿਰ ਅਗਲੀ ਬੇਨਤੀ ਨੂੰ ਰੋਕਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਨਿਸ਼ਾਨੇ 'ਤੇ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ।
+
+### 3.5 ਜੋਖਮ ਨੋਟਿਸ
+
+AgentBridge ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਨੂੰ ਰੋਕਦਾ ਹੈ (OAuth ਟੋਕਨ, API ਕੁੰਜੀਆਂ) ਜੋ ਕਿ IDE ਅਪਸਟ੍ਰੀਮ ਪ੍ਰਦਾਤਾਵਾਂ ਨਾਲ ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਲਈ ਵਰਤਦਾ ਹੈ। ਇਹ** ਲੌਗਿੰਗ ਤੋਂ ਪਹਿਲਾਂ ਮਾਸਕ** (ਵੇਖੋ §2.7) ਪਰ OmniRoute ਦੀ MITM ਪਰਤ ਲਈ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ। ਹਰੇਕ ਏਜੰਟ ਦੀ ਪਹਿਲੀ ਐਕਟੀਵੇਸ਼ਨ ਇੱਕ ਬਰਖਾਸਤ ਜੋਖਮ ਨੋਟਿਸ ਮਾਡਲ ਦਿਖਾਉਂਦਾ ਹੈ।
+
+### 3.6 ਰੱਖ-ਰਖਾਅ ਅਤੇ ਡਾਇਗਨੌਸਟਿਕਸ
+
+ਡੈਸ਼ਬੋਰਡ ਨੇ ਏ** ਰੱਖ-ਰਖਾਅ ਅਤੇ ਡਾਇਗਨੌਸਟਿਕਸ** ਕਾਰਡ (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/` ਵਿੱਚ ) ਜੋ ਕਾਰਜਸ਼ੀਲ MITM ਰੂਟਾਂ ਨੂੰ ਦਰਸਾਉਂਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ ਪਹਿਲਾਂ ਕੋਈ UI ਨਹੀਂ ਸੀ। ਇਸਦਾ ਉਪਸਿਰਲੇਖ: _"ਕੈਪਚਰ ਪਾਈਪਲਾਈਨ ਦੀ ਸਵੈ-ਟੈਸਟ ਕਰੋ, ਬਚੇ ਹੋਏ ਸਿਸਟਮ ਦੀ ਸਥਿਤੀ ਨੂੰ ਅਣਡੂ ਕਰੋ, ਅਤੇ ਮਸ਼ੀਨਾਂ ਦੇ ਵਿਚਕਾਰ ਆਪਣੇ ਸੈੱਟਅੱਪ ਨੂੰ ਮੂਵ ਕਰੋ।"_ ਕਾਰਡ ਕਲਾਇੰਟ ਸਹਾਇਕ `src/lib/inspector/agentBridgeMaintenanceApi.ts` ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ।
+
+| ਬਟਨ                 | ਰੂਟ                                    | ਇਹ ਕੀ ਕਰਦਾ ਹੈ                                                                                                                                                                                            |
+| ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ਨਿਦਾਨ ਕਰੋ**       | `GET /api/tools/agent-bridge/diagnose` | ਕੈਪਚਰ-ਪਾਈਪਲਾਈਨ ਸਵੈ-ਟੈਸਟ ਚਲਾਉਂਦਾ ਹੈ ਅਤੇ ਪ੍ਰਤੀ-ਜਾਂਚ ਰਿਪੋਰਟ ਦਿਖਾਉਂਦਾ ਹੈ (✓/✗ + ਉਪਚਾਰ ਸੰਕੇਤ)।                                                                                                                |
+| **ਮੁਰੰਮਤ**          | `POST /api/tools/agent-bridge/repair`  | ਕਿਸੇ ਕਰੈਸ਼ ਜਾਂ SIGKILL ਦੁਆਰਾ ਪਿੱਛੇ ਰਹਿ ਗਈ ਅਨਾਥ MITM ਸਿਸਟਮ ਸਥਿਤੀ (DNS ਸਪੂਫ ਐਂਟਰੀਆਂ, ਰੂਟ CA, ਸਿਸਟਮ ਪ੍ਰੌਕਸੀ) ਨੂੰ ਅਣਡੂ ਕਰਦਾ ਹੈ। Idempotent — ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ "ਮੁਰੰਮਤ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ" ਜਦੋਂ ਰਾਜ ਸਾਫ਼ ਹੁੰਦਾ ਹੈ। |
+| **CA ਹਟਾਓ**         | `DELETE /api/tools/agent-bridge/cert`  | OS ਟਰੱਸਟ ਸਟੋਰ ਤੋਂ MITM ਰੂਟ CA ਅਵਿਸ਼ਵਾਸ ਕਰਦਾ ਹੈ ਅਤੇ ਹਟਾਉਂਦਾ ਹੈ (ਸਪੱਸ਼ਟ, idempotent)। ਸਿਰਫ਼ ਉਦੋਂ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ CA ਵਰਤਮਾਨ ਵਿੱਚ ਭਰੋਸੇਯੋਗ ਹੋਵੇ; ਇੱਕ ਇਨਲਾਈਨ ਦੀ ਲੋੜ ਹੈ " CA ਹਟਾਓ?" ਪੁਸ਼ਟੀ                |
+| **ਨਿਰਯਾਤ ਸੰਰਚਨਾ**   | `GET /api/tools/agent-bridge/config`   | ਪੋਰਟੇਬਲ ਸੰਰਚਨਾ JSON ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ (ਵੇਖੋ §3.7)।                                                                                                                                                     |
+| **ਸੰਰਚਨਾ ਆਯਾਤ ਕਰੋ** | `POST /api/tools/agent-bridge/config`  | ਪਹਿਲਾਂ ਤੋਂ ਨਿਰਯਾਤ ਕੀਤੀ ਸੰਰਚਨਾ JSON (§3.7 ਦੇਖੋ) ਨੂੰ ਅੱਪਲੋਡ ਕਰਦਾ ਹੈ।                                                                                                                                       |
+
+ਹਰੇਕ ਏਜੰਟ ਦਾ ਆਪਣਾ ਕਾਰਡ ਵੀ ਹੁੰਦਾ ਹੈ** ਡਿਫੌਲਟ ਰੀਸਟੋਰ ਕਰੋ** ਬਟਨ (`POST /api/tools/agent-bridge/agents/{id}/reset`) — ਇੱਕ-ਕਲਿੱਕ ਕਰੋ, ਪ੍ਰਤੀ-ਏਜੰਟ ਨੂੰ ਅਨਡੂ ਕਰੋ ਜੋ ਸਿਰਫ ਉਸ ਏਜੰਟ ਦੇ ਮੇਜ਼ਬਾਨਾਂ ਨੂੰ ਅਨ-ਸਪੂਫ ਕਰਦਾ ਹੈ, ਇਸਦੇ ਸੇਵ ਕੀਤੇ ਮਾਡਲ ਮੈਪਿੰਗ ਨੂੰ ਸਾਫ਼ ਕਰਦਾ ਹੈ, ਅਤੇ ਇਸਦੀ `dns_enabled`/`setup_completed` ਸਥਿਤੀ ਨੂੰ ਰੀਸੈਟ ਕਰਦਾ ਹੈ, ਇਸਲਈ IDE ਇੱਕ ਵਾਰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਰੀਸਟਾਰਟ ਹੋਣ ਤੋਂ ਬਾਅਦ ਅਸਲ ਅੱਪਸਟ੍ਰੀਮ ਨਾਲ ਗੱਲ ਕਰਦਾ ਹੈ। ਇਹ ਕਰਦਾ ਹੈ** ਨਹੀਂ** ਸ਼ੇਅਰਡ MITM ਸਰਵਰ ਜਾਂ ਰੂਟ CA ਨੂੰ ਛੂਹੋ (ਹੋਰ ਏਜੰਟ ਅਜੇ ਵੀ ਉਹਨਾਂ 'ਤੇ ਨਿਰਭਰ ਹੋ ਸਕਦੇ ਹਨ) — ਜੋ ਸਰਵਰ ਕਾਰਡ ਦੁਆਰਾ ਪਹੁੰਚਯੋਗ ਰਹਿੰਦੇ ਹਨ ਅਤੇ** CA ਨੂੰ ਹਟਾਓ** ਉਪਰ ਕਾਰਵਾਈ. Windows ਤੇ ਇਹ ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਸ਼ਿਸ਼ `ipconfig /flushdns` ਵੀ ਚਲਾਉਂਦਾ ਹੈ, ਕਿਉਂਕਿ Windows DNS ਕਲਾਇੰਟ ਹੋਸਟ-ਫਾਈਲ ਐਂਟਰੀਆਂ ਨੂੰ ਕੈਚ ਕਰਦਾ ਹੈ ਅਤੇ ਹੁਣੇ-ਹੁਣੇ ਹਟਾਏ ਗਏ ਸਪੂਫ ਨੂੰ ਨਹੀਂ ਛੱਡੇਗਾ।
+
+**ਡਾਇਗਨੌਸਟਿਕਸ ਜਾਂਚਾਂ** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`)। ਰੂਟ ਹਰੇਕ ਲਈ ਪ੍ਰਭਾਵੀ ਪੜਤਾਲ ਚਲਾਉਂਦਾ ਹੈ ਅਤੇ ਬੁਲੀਅਨਾਂ ਨੂੰ ਸ਼ੁੱਧ ਸੰਖੇਪ ਵਿੱਚ ਫੀਡ ਕਰਦਾ ਹੈ; ਇੱਕ ਸਿੰਗਲ `healthy` ਫੈਸਲੇ ਅਤੇ ਪ੍ਰਤੀ-ਅਸਫਲਤਾ ਸੰਕੇਤ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ:
+
+| ਨਾਮ ਦੀ ਜਾਂਚ ਕਰੋ    | ਇਹ ਕੀ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ                                       | ਅਸਫਲਤਾ 'ਤੇ ਸੰਕੇਤ                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `server-running`   | MITM ਸਰਵਰ ਪ੍ਰਕਿਰਿਆ ਕਿਰਿਆਸ਼ੀਲ ਹੈ                              | " MITM ਸਰਵਰ ਨਹੀਂ ਚੱਲ ਰਿਹਾ ਹੈ। ਇਸਨੂੰ AgentBridge ਟੈਬ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ।"                                                                                                            |
+| `server-reachable` | MITM ਸਰਵਰ ਆਪਣੇ ਪੋਰਟ (TCP ਪੜਤਾਲ) ਉੱਤੇ ਕੁਨੈਕਸ਼ਨ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ | " MITM ਸਰਵਰ ਆਪਣੇ ਪੋਰਟ 'ਤੇ ਕੁਨੈਕਸ਼ਨ ਸਵੀਕਾਰ ਨਹੀਂ ਕਰ ਰਿਹਾ ਹੈ। ਜਾਂਚ ਕਰੋ ਕਿ ਪੋਰਟ ਮੁਫ਼ਤ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਕੋਲ ਇਸ ਨੂੰ ਬੰਨ੍ਹਣ ਲਈ ਵਿਸ਼ੇਸ਼ ਅਧਿਕਾਰ ਹਨ।"                                       |
+| `cert-exists`      | MITM ਸਰਟੀਫਿਕੇਟ ਡਿਸਕ 'ਤੇ ਤਿਆਰ ਕੀਤਾ ਗਿਆ ਹੈ                     | "ਅਜੇ ਤੱਕ ਕੋਈ MITM ਸਰਟੀਫਿਕੇਟ ਨਹੀਂ ਬਣਾਇਆ ਗਿਆ ਹੈ। AgentBridge ਟੈਬ ਤੋਂ ਇੱਕ ਜਨਰੇਟ ਕਰੋ।"                                                                                             |
+| `cert-trusted`     | MITM ਰੂਟ CA OS ਟਰੱਸਟ ਸਟੋਰ ਵਿੱਚ ਹੈ                            | " MITM ਰੂਟ CA OS ਸਟੋਰ ਦੁਆਰਾ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ, ਇਸਲਈ TLS ਇੰਟਰਸੈਪਸ਼ਨ ਫੇਲ ਹੋ ਜਾਵੇਗਾ। AgentBridge ਟੈਬ ਤੋਂ ਸਰਟੀਫਿਕੇਟ 'ਤੇ ਭਰੋਸਾ ਕਰੋ।"                                                 |
+| `dns-configured`   | `/etc/hosts` ਵਿੱਚ ਟਾਰਗੇਟ ਹੋਸਟਨਾਂ ਨੂੰ ਧੋਖਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ     | "/etc/hosts ਵਿੱਚ ਟਾਰਗੇਟ ਹੋਸਟ-ਨਾਂ ਨੂੰ ਧੋਖਾ ਨਹੀਂ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਇਸਲਈ ਟਰੈਫਿਕ ਕਦੇ ਵੀ ਪ੍ਰੌਕਸੀ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦਾ ਹੈ। ਉਹਨਾਂ ਏਜੰਟਾਂ ਲਈ DNS ਸਮਰੱਥ ਬਣਾਓ ਜੋ ਤੁਸੀਂ ਕੈਪਚਰ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ।" |
+
+**ਅਨਾਥ-ਰਾਜ ਬੈਨਰ:** ਜਦੋਂ ਪੰਨਾ ਇੱਕ ਕਰੈਸ਼ (DNS spoof / CA / ਸਿਸਟਮ ਪ੍ਰੌਕਸੀ) ਦੁਆਰਾ ਪਿੱਛੇ ਰਹਿ ਗਈ ਸਥਿਤੀ ਦਾ ਪਤਾ ਲਗਾਉਂਦਾ ਹੈ, ਤਾਂ ਕਾਰਡ ਇੱਕ ਐਂਬਰ ਬੈਨਰ — ਦਿਖਾਉਂਦਾ ਹੈ _"ਪਿਛਲੇ ਸੈਸ਼ਨ ਵਿੱਚ ਸਿਸਟਮ ਸਥਿਤੀ ਨੂੰ ਪਿੱਛੇ ਛੱਡ ਦਿੱਤਾ ਗਿਆ ਸੀ (DNS spoof, CA, ਜਾਂ ਸਿਸਟਮ ਪ੍ਰੌਕਸੀ)। ਇਸਨੂੰ ਸਾਫ਼ ਕਰਨ ਲਈ ਮੁਰੰਮਤ ਚਲਾਓ।"_ — ਅਤੇ ਹਾਈਲਾਈਟ** ਮੁਰੰਮਤ** ਬਟਨ। `Repair` ProxyBridge ਦੇ `--cleanup` ਫਲੈਗ ਦਾ ਐਪਲੀਕੇਸ਼ਨ-ਲੇਅਰ ਐਨਾਲਾਗ ਹੈ (ਇਹ `src/mitm/manager.ts` ਵਿੱਚ `repairMitm()` ਨੂੰ ਸੌਂਪਦਾ ਹੈ)।
+
+> MITM ਰੂਟ CA ਵਾਰ-ਵਾਰ ਸੂਡੋ ਪ੍ਰੋਂਪਟ ਤੋਂ ਬਚਣ ਲਈ stop/start ਵਿੱਚ ਸਥਾਪਤ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ ( mitmproxy/Charles ਵਰਗਾ ਹੀ ਵਿਵਹਾਰ), ਇਸਲਈ ਇਸਨੂੰ ਹਟਾਉਣਾ ਇੱਕ ਸਪਸ਼ਟ ਹੈ** CA ਹਟਾਓ** ਕਿਸੇ ਚੀਜ਼ ਦੀ ਬਜਾਏ ਕਾਰਵਾਈ ਜੋ ਰੁਕਣ 'ਤੇ ਆਪਣੇ ਆਪ ਵਾਪਰਦੀ ਹੈ।
+
+### 3.7 ਪੋਰਟੇਬਲ ਸੰਰਚਨਾ import/export
+
+AgentBridge ਨੂੰ ਸੀਰੀਅਲਾਈਜ਼ ਕਰ ਸਕਦਾ ਹੈ** ਆਪਰੇਟਰ-ਟਿਊਨਯੋਗ** ਇੱਕ ਸੰਸਕਰਣ ਵਾਲੇ JSON ਬਲੌਬ ਵਿੱਚ ਸਟੇਟ ਕਰੋ ਤਾਂ ਕਿ ਇੱਕ ਸੈੱਟਅੱਪ ਮਸ਼ੀਨਾਂ ਵਿੱਚ ਦੁਹਰਾਇਆ ਜਾ ਸਕੇ। ਸੀਰੀਅਲਾਈਜ਼ਰ `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), `AgentBridgeConfigSchema` ਦੁਆਰਾ ਪ੍ਰਮਾਣਿਤ ਹੈ।
+
+ਨਿਰਯਾਤ ਵਿੱਚ ਬਿਲਕੁਲ ਤਿੰਨ ਟੁਕੜੇ ਸ਼ਾਮਲ ਹਨ (ਬਿਲਟ-ਇਨ ਡਿਫਾਲਟ ਜਾਣਬੁੱਝ ਕੇ ਹਨ**NOT** ਨਿਰਯਾਤ, ਇਸਲਈ ਆਯਾਤ ਕਰਨਾ ਕਦੇ ਵੀ ਉਹਨਾਂ ਦੀ ਡੁਪਲੀਕੇਟ ਜਾਂ ਲੜਾਈ ਨਹੀਂ ਕਰਦਾ):
+
+| ਖੇਤਰ             | ਸਰੋਤ                                                         | ਨੋਟਸ                                                           |
+| ---------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
+| `bypassPatterns` | ਉਪਭੋਗਤਾ ਦੁਆਰਾ ਪਰਿਭਾਸ਼ਿਤ ਬਾਈਪਾਸ ਪੈਟਰਨ (`agent_bridge_bypass`) | ਡਿਫੌਲਟ bank/gov/okta ਪੈਟਰਨਾਂ ਨੂੰ ਬਾਹਰ ਰੱਖਿਆ ਗਿਆ ਹੈ             |
+| `customHosts`    | ਟ੍ਰੈਫਿਕ ਇੰਸਪੈਕਟਰ ਕਸਟਮ ਮੇਜ਼ਬਾਨ (`inspector_custom_hosts`)     | ਹਰੇਕ: `{ host, kind: "llm"\|"app"\|"custom", label? }`         |
+| `agentMappings`  | ਪ੍ਰਤੀ-ਏਜੰਟ ਮਾਡਲ ਮੈਪਿੰਗ (`agent_bridge_mappings`)             | ਮੈਪਿੰਗ ਵਾਲੇ ਹਰੇਕ ਏਜੰਟ ਲਈ `{ [agentId]: [{ source, target }] }` |
+
+```jsonc
+// GET /api/tools/agent-bridge/config
+{
+  "version": 1,
+  "bypassPatterns": ["*.internal.example.com"],
+  "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
+}
+```
+
+**ਆਯਾਤ ਵਿਵਹਾਰ** (`POST /api/tools/agent-bridge/config`): ਬਾਈਪਾਸ ਪੈਟਰਨ ਅਤੇ ਪ੍ਰਤੀ-ਏਜੰਟ ਮੈਪਿੰਗ** ਥੋਕ ਬਦਲੋ** ; ਕਸਟਮ ਹੋਸਟ ਸ਼ਾਮਲ ਕੀਤੇ ਗਏ ਹਨ** ਨਿਰਪੱਖਤਾ ਨਾਲ** (`INSERT OR IGNORE`) ਜਵਾਬ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ ਕਿ ਹਰੇਕ ਵਿੱਚੋਂ ਕਿੰਨੇ ਨੂੰ ਲਾਗੂ ਕੀਤਾ ਗਿਆ ਸੀ:
+
+```jsonc
+{ "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
+```
+
+ਕੀ ਹੈ**NOT** ਸੰਰਚਨਾ ਵਿੱਚ: ਸਰਵਰ ਰਨਿੰਗ ਸਟੇਟ, ਸਰਟੀਫਿਕੇਟ ਪਾਥ, ਪ੍ਰਤੀ-ਏਜੰਟ DNS ਸਟੇਟ, ਅੱਪਸਟ੍ਰੀਮ CA ਮਾਰਗ, ਅਤੇ TPROXY ਸੈਟਿੰਗਾਂ — ਉਹ host/runtime ਸਟੇਟ ਹਨ, ਪੋਰਟੇਬਲ ਤਰਜੀਹਾਂ ਨਹੀਂ।
+
+---
+
+## §4 ਪ੍ਰਤੀ-ਏਜੰਟ ਹਵਾਲਾ
+
+| #   | ਏਜੰਟ               | ਸਥਿਤੀ        | ਇੰਟਰਸੈਪਟ ਕੀਤੇ ਹੋਸਟ                                                 | ਪ੍ਰਮਾਣੀਕਰਨ ਕਿਸਮ |
+| --- | ------------------ | ------------ | ------------------------------------------------------------------ | --------------- |
+| 1   | **Antigravity**    | ✅ ਸਮਰਥਿਤ    | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth  |
+| 2   | **Kiro (AWS)**     | ✅ ਸਮਰਥਿਤ    | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4       |
+| 3   | **GitHub Copilot** | ✅ ਸਮਰਥਿਤ    | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth    |
+| 4   | **OpenAI Codex**   | ✅ ਸਮਰਥਿਤ    | `api.openai.com` (Codex ਪਾਥ), `chatgpt.com`                        | OpenAI ਕੁੰਜੀ    |
+| 5   | **Cursor IDE**     | ✅ ਸਮਰਥਿਤ    | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth    |
+| 6   | **Zed Industries** | ✅ ਸਮਰਥਿਤ    | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth       |
+| 7   | **Claude Code**    | ✅ ਸਮਰਥਿਤ    | `api.anthropic.com` (ਚੋਣਵਾਂ)                                       | Anthropic ਕੁੰਜੀ |
+| 8   | **Open Code**      | ✅ ਸਮਰਥਿਤ    | `openrouter.ai`, `api.openai.com` (zen ਪਾਥ)                        | API ਕੁੰਜੀ       |
+| 9   | **Trae**           | 🔍 ਜਾਂਚ ਅਧੀਨ | TBD — §8 ਵੇਖੋ                                                      | TBD             |
+
+### ਸੈੱਟਅੱਪ ਵਿਜ਼ਾਰਡ ਦੇ ਪੜਾਅ (ਪ੍ਰਤੀ ਏਜੰਟ)
+
+ਹਰੇਕ ਏਜੰਟ ਕਾਰਡ ਵਿੱਚ 3-ਪੜਾਅ ਵਾਲਾ ਸੈੱਟਅੱਪ ਵਿਜ਼ਾਰਡ ਹੈ:
+
+1. **ਪੂਰਵ-ਲੋੜਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ** — ਸਰਵਰ ਚੱਲ ਰਿਹਾ ਹੈ? ਸਰਟੀਫਿਕੇਟ ਭਰੋਸੇਯੋਗ ਹੈ? IDE ਇੰਸਟਾਲ ਹੈ (ਆਪਣੇ-ਆਪ ਪਤਾ ਲਗਾਇਆ ਗਿਆ)?
+2. **DNS ਸਮਰੱਥ ਕਰੋ** — `/etc/hosts` ਐਂਟਰੀਆਂ ਜੋੜਦਾ ਹੈ (sudo ਦੀ ਲੋੜ ਹੈ)। ਬਿਲਕੁਲ ਉਹੀ ਲਾਈਨਾਂ ਦਿਖਾਉਂਦਾ ਹੈ ਜੋ ਜੋੜੀਆਂ ਜਾਣਗੀਆਂ।
+3. **ਮਾਡਲ ਮੈਪ ਕਰੋ** — ਵਿਕਲਪਿਕ ਮਾਡਲ ਮੈਪਿੰਗ ਸਾਰਣੀ। ਵਾਈਲਡਕਾਰਡ ਸਵੀਕਾਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।
+
+### ਏਜੰਟ ਦੀ ਪਛਾਣ
+
+ਏਜੰਟ 1–8 ਲਈ, AgentBridge IDE ਇੰਸਟਾਲੇਸ਼ਨ ਦਾ ਆਪਣੇ-ਆਪ ਪਤਾ ਲਗਾਉਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਹੈ:
+
+```ts
+export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
+// ਵਾਪਸ ਕਰਦਾ ਹੈ: { installed: boolean, version?: string, path?: string }
+```
+
+ਪਛਾਣ ਲਈ OS-ਵਿਸ਼ੇਸ਼ ਪਾਥ ਅਤੇ ਬਾਈਨਰੀ ਜਾਂਚਾਂ ਵਰਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ (ਜਿਵੇਂ Copilot ਲਈ `code --list-extensions | grep github.copilot`, ਅਤੇ Antigravity ਲਈ `~/.config/antigravity/`)।
+
+---
+
+## §5 ਸੁਰੱਖਿਆ
+
+### ਸਖ਼ਤ ਨਿਯਮ ਲਾਗੂ ਕੀਤੇ ਗਏ
+
+| ਨਿਯਮ                              | ਐਪਲੀਕੇਸ਼ਨ                                                                                             |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | ਸਾਰੀਆਂ ਹੈਂਡਲਰ ਗਲਤੀਆਂ ਨੂੰ ਜਵਾਬ ਜਾਂ ਬਫਰ ਐਂਟਰੀ ਤੋਂ ਪਹਿਲਾਂ ਰੋਗਾਣੂ-ਮੁਕਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                      |
+| **#13** ਸ਼ੈੱਲ ਐਨਵੀ-ਪਾਸਿੰਗ         | `/etc/hosts` ਸੰਪਾਦਨ `env` ਵਿਕਲਪ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ — ਮਾਰਗਾਂ ਦੀ ਕੋਈ ਸਟ੍ਰਿੰਗ ਇੰਟਰਪੋਲੇਸ਼ਨ ਨਹੀਂ             |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` LOCAL_ONLY + SPAWN_CAPABLE — ਲੂਪਬੈਕ ਪ੍ਰਮਾਣੀਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਲਾਗੂ ਕੀਤਾ ਗਿਆ ਹੈ |
+
+### ਸੰਵੇਦਨਸ਼ੀਲ ਮੇਜ਼ਬਾਨਾਂ ਲਈ ਬਾਈਪਾਸ ਸੂਚੀ
+
+ਬਾਈਪਾਸ ਸੂਚੀ ਇਹ ਯਕੀਨੀ ਬਣਾਉਂਦੀ ਹੈ ਕਿ ਵਿੱਤੀ ਸੰਸਥਾਵਾਂ, OAuth/SSO ਪ੍ਰਦਾਤਾ, ਅਤੇ ਹੋਰ ਸੰਵੇਦਨਸ਼ੀਲ ਮੇਜ਼ਬਾਨ ਹਨ** ਕਦੇ ਵੀ ਡੀਕ੍ਰਿਪਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ** . ਉਹਨਾਂ ਦਾ TLS ਟ੍ਰੈਫਿਕ ਇੱਕ ਪਾਰਦਰਸ਼ੀ TCP ਸੁਰੰਗ ਦੇ ਰੂਪ ਵਿੱਚ ਲੰਘਦਾ ਹੈ — OmniRoute ਕਦੇ ਵੀ ਪਲੇਨ ਟੈਕਸਟ ਨੂੰ ਨਹੀਂ ਦੇਖਦਾ।
+
+ਡਿਫੌਲਟ ਬਾਈਪਾਸ ਪੈਟਰਨਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹਨ:
+
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`, `*.icloud.com` (ਐਪਲ ਸਿਸਟਮ ਸੇਵਾਵਾਂ)
+
+ਉਪਭੋਗਤਾ ਦੁਆਰਾ ਜੋੜਿਆ ਗਿਆ ਬਾਈਪਾਸ ਪੈਟਰਨ `agent_bridge_bypass` ਸਾਰਣੀ ਵਿੱਚ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਹਰ ਚੀਜ਼ ਉੱਤੇ ਤਰਜੀਹ ਦਿੰਦੇ ਹਨ।
+
+### ਗੁਪਤ ਮਾਸਕਿੰਗ
+
+`src/mitm/maskSecrets.ts` ਤੋਂ`maskSecrets()` ਲਾਗੂ ਕੀਤਾ ਗਿਆ ਹੈ:
+
+- `TrafficBuffer.push()` ਅੱਗੇ ਹਰ ਬੇਨਤੀ ਸਰੀਰ 'ਤੇ
+- ਲੌਗਿੰਗ ਜਾਂ ਪ੍ਰਸਾਰਣ ਤੋਂ ਪਹਿਲਾਂ ਹਰ ਸਿਰਲੇਖ 'ਤੇ
+
+ਪੈਟਰਨ: `sk-`/`ak-`/`pk-` ਪ੍ਰੀਫਿਕਸ ਟੋਕਨ, `Bearer` ਟੋਕਨ, ਅਤੇ ਆਮ ਟੋਕਨ ≥ 40 ਅੱਖਰ।
+
+### ਅੱਪਸਟਰੀਮ CA ਸਰਟੀਫਿਕੇਟ
+
+ਜਦੋਂ `AGENTBRIDGE_UPSTREAM_CA_CERT` ਸੈੱਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਫਾਈਲ ਨੂੰ ਸਟਾਰਟਅੱਪ 'ਤੇ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ। ਜੇਕਰ ਪਾਥ ਮੌਜੂਦ ਹੈ ਪਰ ਫਾਈਲ ਪੜ੍ਹਨਯੋਗ ਨਹੀਂ ਹੈ, ਤਾਂ AgentBridge ਇੱਕ ਸਪਸ਼ਟ ਗਲਤੀ ਨੂੰ ਲੌਗ ਕਰਦਾ ਹੈ ਅਤੇ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ (ਕਾਰਪੋਰੇਟ ਵਾਤਾਵਰਣ ਵਿੱਚ ਚੁੱਪ TLS ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਰੋਕਦਾ ਹੈ)।
+
+### ਜਾਣੀਆਂ ਗਈਆਂ ਸੀਮਾਵਾਂ
+
+- **ਪੋਰਟ 443 ਨੂੰ ਵਿਸ਼ੇਸ਼ ਅਧਿਕਾਰ ਦੀ ਲੋੜ ਹੈ** : Linux ਤੇ, AgentBridge ਨੋਡ ਬਾਈਨਰੀ 'ਤੇ `setcap 'cap_net_bind_service=+ep'` ਲੋੜ ਹੁੰਦੀ ਹੈ, ਜਾਂ `authbind` ਰਾਹੀਂ ਚੱਲਦੀ ਹੈ। ਸੈੱਟਅੱਪ ਵਿਜ਼ਾਰਡ OS-ਵਿਸ਼ੇਸ਼ ਹਿਦਾਇਤਾਂ ਦਿਖਾਉਂਦਾ ਹੈ।
+- **IDE ਰੀਸਟਾਰਟ ਦੀ ਲੋੜ ਹੈ** : DNS ਰੀਡਾਇਰੈਕਟ ਤੋਂ ਬਾਅਦ, ਨਵੇਂ ਹੋਸਟ ਰੈਜ਼ੋਲਿਊਸ਼ਨ ਨੂੰ ਪ੍ਰਭਾਵੀ ਕਰਨ ਲਈ IDE ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।
+- **ਹਾਰਡਕੋਡ ਕੀਤੇ OAuth ਟੋਕਨ** : ਕੁਝ ਏਜੰਟ (Kiro, Antigravity) OAuth ਰਿਫਰੈਸ਼ ਟੋਕਨਾਂ ਨੂੰ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕਰਦੇ ਹਨ। ਇਹ AgentBridge — ਲਈ ਪਾਰਦਰਸ਼ੀ ਹਨ ਇਹ ਹਰੇਕ ਬੇਨਤੀ ਵਿੱਚ ਬੇਅਰਰ ਟੋਕਨ ਵੇਖਦਾ ਹੈ, ਜੋ ਲੌਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਮਾਸਕ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+- **Electron ਫਰੰਟੈਂਡ ਨੂੰ `NODE_EXTRA_CA_CERTS` ਲੋੜ ਹੈ** : IDEs ਜਿਸਦਾ ਫਰੰਟਐਂਡ ਇੱਕ ਬੰਡਲ Node/Electron ਰਨਟਾਈਮ 'ਤੇ ਚੱਲਦਾ ਹੈ OS/NSS ਟਰੱਸਟ ਸਟੋਰ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ ਅਤੇ `NODE_EXTRA_CA_CERTS` ਸੈੱਟ ਦੇ ਨਾਲ ਸ਼ੈੱਲ ਤੋਂ ਲਾਂਚ ਕੀਤਾ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ (ਵੇਖੋ §3.2)। ਲਾਪਤਾ ਹੋਣ 'ਤੇ ਲੱਛਣ: IDE ਬੈਕਐਂਡ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ (MITM `200` s ਨੂੰ ਦਿਖਾਉਂਦਾ ਹੈ) ਪਰ UI ਲੌਗ ਆਊਟ ਰਹਿੰਦਾ ਹੈ।
+- **macOS ਤੇAntigravity 2.25.0: ਭਾਸ਼ਾ ਸਰਵਰ ਬ੍ਰਿਜ CA ਨੂੰ ਸਵੀਕਾਰ ਨਹੀਂ ਕਰਦਾ ਹੈ** : Antigravity 2.25.0 (#18016) 'ਤੇ ਇੱਕ ਰਿਪੋਰਟ ਵਿੱਚ, Go `language_server` `x509: certificate signed by unknown authority` ਨਾਲ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਕਿ `security verify-cert` ਅਤੇ `curl` ਇੱਕੋ ਮਸ਼ੀਨ 'ਤੇ ਬ੍ਰਿਜ ਸਰਟੀਫਿਕੇਟ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ। ਬਾਈਨਰੀ ਵਿੱਚ ਇੱਕ ਏਮਬੈਡਡ Google ਰੂਟ ਸੂਚੀ ਹੁੰਦੀ ਹੈ ਅਤੇ ਇਸ ਵਿੱਚ ਕਸਟਮ ਰੂਟ ਲਈ ਕੋਈ ਫਲੈਗ ਨਹੀਂ ਹੈ। ਇਸ ਦੀਆਂ ਸਤਰਾਂ ਨੂੰ ਇੱਕ `ca_cert_path` ਫੀਲਡ ਦਾ ਨਾਮ ਦਿੱਤਾ ਗਿਆ ਹੈ, ਪਰ ਅਜਿਹਾ ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ ਜੋ ਇਸਨੂੰ ਸੈੱਟ ਕਰਦਾ ਹੈ। ਉਸ ਬਿਲਡ ਨੂੰ ਬ੍ਰਿਜ CA ਸਵੀਕਾਰ ਕਰਨ ਦਾ ਕੋਈ ਸਮਰਥਿਤ ਤਰੀਕਾ ਪਤਾ ਨਹੀਂ ਹੈ, ਇਸਲਈ AgentBridge ਇਸਨੂੰ ਰੋਕ ਨਹੀਂ ਸਕਦਾ। ਹੋਰ Antigravity ਸੰਸਕਰਣਾਂ ਅਤੇ ਹੋਰ ਪਲੇਟਫਾਰਮਾਂ ਦੀ ਜਾਂਚ ਨਹੀਂ ਕੀਤੀ ਗਈ।
+- **ਇੱਕੋ IDE ਦੀਆਂ ਕਈ ਸਥਾਪਨਾਵਾਂ ਸੁਤੰਤਰ ਹਨ** : ਇੱਕ ਸਿਸਟਮ ਇੰਸਟਾਲ (ਜਿਵੇਂ ਕਿ `/usr/share/antigravity/antigravity`) ਅਤੇ ਇੱਕ ਉਪਭੋਗਤਾ-ਸਥਾਨਕ "ਪੂਰੀ" ਸਥਾਪਨਾ (ਜਿਵੇਂ ਕਿ `~/AntigravityIDE_Full/antigravity-ide`) ਉਹਨਾਂ ਦੇ ਆਪਣੇ ਰਨਟਾਈਮ — ਨਾਲ ਵੱਖਰੀਆਂ ਪ੍ਰਕਿਰਿਆਵਾਂ ਹਨ, ਹਰੇਕ ਨੂੰ CA ਟੀਕੇ ਨਾਲ ਦੁਬਾਰਾ ਲਾਂਚ ਕੀਤਾ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਮੁੜ-ਲਾਂਚ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਪਛਾਣ ਕਰੋ ਕਿ ਕਿਹੜਾ ਇਸਦੇ ਬਾਈਨਰੀ ਮਾਰਗ ਦੁਆਰਾ ਚੱਲ ਰਿਹਾ ਹੈ।
+- **ਪਛਾਣ ਏਜੰਟ ਦੇ ਸਿਸਟਮ ਪ੍ਰੋਂਪਟ ਦੁਆਰਾ ਸੈੱਟ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਨਾ ਕਿ ਰੂਟ ਕੀਤੇ ਮਾਡਲ ਦੁਆਰਾ** : ਜਦੋਂ ਤੁਸੀਂ ਕਿਸੇ ਏਜੰਟ ਦੇ ਮਾਡਲ ਨੂੰ ਕਿਸੇ ਵੱਖਰੇ ਪ੍ਰਦਾਤਾ ਨਾਲ ਰੀਮੈਪ ਕਰਦੇ ਹੋ, ਤਾਂ ਜਵਾਬ ਅਜੇ ਵੀ ਏਜੰਟ ਦੀ ਮੂਲ ਪਛਾਣ ਦਾ ਦਾਅਵਾ ਕਰਦਾ ਹੈ (ਜਿਵੇਂ ਕਿ Antigravity ਜਵਾਬ "ਮੈਂ Gemini ਦੁਆਰਾ ਸੰਚਾਲਿਤ ਹਾਂ") ਕਿਉਂਕਿ IDE ਇਸਨੂੰ ਸਿਸਟਮ ਪ੍ਰੋਂਪਟ ਵਿੱਚ ਇੰਜੈਕਟ ਕਰਦਾ ਹੈ। `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) ਵਿੱਚ ਅਸਲ ਬੈਕਐਂਡ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ, ਮਾਡਲ ਨੂੰ ਇਹ ਪੁੱਛ ਕੇ ਨਹੀਂ ਕਿ ਇਹ ਕੌਣ ਹੈ।
+
+---
+
+## §6 ਸਮੱਸਿਆ ਨਿਪਟਾਰਾ
+
+### ਪੋਰਟ 443 ਵਿਵਾਦ
+
+ਜੇਕਰ ਕੋਈ ਹੋਰ ਪ੍ਰਕਿਰਿਆ ਪਹਿਲਾਂ ਹੀ ਪੋਰਟ 443 (ਵੈੱਬ ਸਰਵਰ, VPN, ਆਦਿ) 'ਤੇ ਸੁਣ ਰਹੀ ਹੈ:
+
+```bash
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
+```
+
+ਵਿਕਲਪਿਕ ਤੌਰ 'ਤੇ, AgentBridge ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇੱਕ ਗੈਰ-ਅਧਿਕਾਰ ਪ੍ਰਾਪਤ ਪੋਰਟ ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ ਅਤੇ `iptables` / `pf` ਰੀਡਾਇਰੈਕਟ ਨਿਯਮ ਸੈਟ ਅਪ ਕਰੋ।
+
+### ਸਰਟੀਫਿਕੇਟ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ
+
+ਜੇਕਰ IDE AgentBridge ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਬਾਅਦ TLS ਤਰੁਟੀਆਂ ਦਿਖਾਉਂਦਾ ਹੈ:
+
+1. ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ ਸਰਟੀਫਿਕੇਟ ਸਥਾਪਿਤ ਕੀਤਾ ਗਿਆ ਸੀ: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) ਜਾਂ `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. ਕੁਝ ਐਪਸ ਆਪਣੇ ਖੁਦ ਦੇ ਟਰੱਸਟ ਸਟੋਰ (Firefox, Chrome on Linux) ਨੂੰ ਕਾਇਮ ਰੱਖਦੇ ਹਨ। "ਟਰੱਸਟ ਸਰਟ" ਨੂੰ ਦੁਬਾਰਾ ਚਲਾਓ ਅਤੇ NSS/Firefox-specific ਸਰਟੀਫਿਕੇਟ ਸਟੋਰ ਦੀ ਜਾਂਚ ਕਰੋ।
+3. ਪੁਰਾਣੇ ਟਰੱਸਟ ਸਟੇਟ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋਏ — ਇਨ-ਫਲਾਈਟ TLS ਸੈਸ਼ਨਾਂ 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਬਾਅਦ IDE ਮੁੜ ਚਾਲੂ ਕਰੋ।
+
+### ਇੱਕ ਭਰੋਸੇਯੋਗ CA ਦੇ ਬਾਵਜੂਦ IDE ਲੌਗ ਆਉਟ / "ਕੁਨੈਕਸ਼ਨ ਗਲਤੀ"
+
+ਲੱਛਣ: DNS ਨੂੰ ਰੀਡਾਇਰੈਕਟ ਕਰਨ ਅਤੇ CA ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਇੱਕ ਇਲੈਕਟ੍ਰੋਨ-ਅਧਾਰਿਤ IDE (ਉਦਾਹਰਨ ਲਈ Antigravity) ਖੁੱਲ੍ਹਦਾ ਹੈ।** ਲੌਗ ਆਊਟ ਕੀਤਾ** ਜਾਂ ਇੱਕ authentication/connection ਗਲਤੀ ਦਿਖਾਉਂਦਾ ਹੈ, ਫਿਰ ਵੀ MITM ਲੌਗ ਬੂਟਸਟਰੈਪ ਕਾਲਾਂ (`loadCodeAssist`, `fetchAvailableModels`, …) `200` ਨੂੰ ਵਾਪਸੀ ਦਿਖਾਉਂਦਾ ਹੈ।
+
+ਕਾਰਨ: IDE ਦਾ** ਬੰਡਲ Node/Electron ਰਨਟਾਈਮ OS ਟਰੱਸਟ ਸਟੋਰ ਨੂੰ ਅਣਡਿੱਠ ਕਰਦਾ ਹੈ** . ਮੂਲ ਬੈਕਐਂਡ (ਇੱਕ ਗੋ ਭਾਸ਼ਾ ਸਰਵਰ) OS CA ਤੇ ਭਰੋਸਾ ਕਰਦਾ ਹੈ ਅਤੇ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ, ਪਰ Electron ਫਰੰਟਐਂਡ — ਨਹੀਂ ਕਰਦਾ ਹੈ ਇਸਲਈ UI ਵਿਸ਼ਵਾਸ ਕਰਦਾ ਹੈ ਕਿ ਇਹ ਔਫਲਾਈਨ ਹੈ।
+
+ਜੇਕਰ ਭਾਸ਼ਾ ਸਰਵਰ ਲੌਗ (`~/Library/Logs/Antigravity/language_server.log` on macOS) `x509: certificate signed by unknown authority` ਦਿਖਾਉਂਦਾ ਹੈ, ਤਾਂ ਬੈਕਐਂਡ ਆਪਣੇ ਆਪ CA ਨੂੰ ਅਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਹੇਠਾਂ ਦਿੱਤਾ ਫਿਕਸ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ। §5 ਵਿੱਚ ਜਾਣੀਆਂ ਗਈਆਂ ਸੀਮਾਵਾਂ ਦੇਖੋ।
+
+ਫਿਕਸ (ਦੋਵੇਂ ਕਦਮ): `NODE_EXTRA_CA_CERTS=<ca.crt>` ਨਿਰਯਾਤ ਕਰੋ** ਅਤੇ ਉਸ ਸ਼ੈੱਲ ਤੋਂ IDE ਮੁੜ-ਲਾਂਚ ਕਰੋ** , ਡੈਸਕਟਾਪ ਆਈਕਨ ਤੋਂ ਨਹੀਂ। IDE ਪਹਿਲੀ — Electron ਦੇ ਸਿੰਗਲਟਨ ਲਾਕ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਛੱਡੋ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਦੂਜੀ ਲਾਂਚ ਸਿਰਫ ਮੌਜੂਦਾ ਪ੍ਰਕਿਰਿਆ 'ਤੇ ਧਿਆਨ ਕੇਂਦਰਤ ਕਰਦੀ ਹੈ ਅਤੇ ਨਵੇਂ ਵਾਤਾਵਰਣ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। §3.2 ਦੇਖੋ। ਇਹ ਇੱਕ ਓਪਨ ਅੱਪਸਟ੍ਰੀਮ ਰਿਪੋਰਟ ਨੂੰ ਪ੍ਰਤੀਬਿੰਬਤ ਕਰਦਾ ਹੈ ਜਿੱਥੇ ਇੱਕ ਸਟੈਂਡਅਲੋਨ ਏਜੰਟ ਇੱਕ MITM ਦੁਆਰਾ ਕੰਮ ਕਰਦਾ ਹੈ ਪਰ IDE ਵੇਰੀਐਂਟ ਉਸੇ ਸੈੱਟਅੱਪ ਦੇ ਅਧੀਨ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ।
+
+### DNS ਦਾ ਪ੍ਰਚਾਰ ਨਹੀਂ ਕੀਤਾ ਗਿਆ
+
+ਜਾਂਚ ਕਰੋ ਕਿ `/etc/hosts` ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ ਸੀ:
+
+```bash
+grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
+```
+
+ਫਲੱਸ਼ DNS ਕੈਸ਼:
+
+```bash
+# macOS
+sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
+# Linux (systemd-resolved)
+sudo systemctl restart systemd-resolved
+# Windows
+ipconfig /flushdns
+```
+
+### IDE ਖੋਜਿਆ ਨਹੀਂ ਗਿਆ
+
+ਸਵੈ-ਖੋਜ ਆਮ ਇੰਸਟਾਲੇਸ਼ਨ ਮਾਰਗਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਜੇਕਰ ਖੋਜ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ ਪਰ IDE ਸਥਾਪਤ ਹੈ:
+
+- ਜਾਂਚ ਕਰੋ ਕਿ ਕੀ IDE ਬਾਈਨਰੀ ਗੈਰ-ਮਿਆਰੀ ਸਥਾਨ 'ਤੇ ਹੈ
+- ਸੈਟਅਪ ਵਿਜ਼ਾਰਡ ਅਜੇ ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ — ਖੋਜ ਅਸਫਲਤਾ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਬੈਜ ਇੰਸਟਾਲ ਮਾਰਗ ਨਹੀਂ ਦਿਖਾਏਗਾ
+
+### ਹੈਂਡਲਰ ਤਰੁੱਟੀਆਂ (ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਾਪਤੀ ਅਸਫਲ)
+
+ਜੇਕਰ AgentBridge ਰੋਕਦਾ ਹੈ ਪਰ ਸਾਰੀਆਂ ਬੇਨਤੀਆਂ ਅਸਫਲ ਹੁੰਦੀਆਂ ਹਨ:
+
+1. ਜਾਂਚ ਕਰੋ ਕਿ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਪ੍ਰਦਾਤਾ `/dashboard/providers` ਤੇ ਜੁੜਿਆ ਹੋਇਆ ਹੈ
+2. OmniRoute ਸਰਵਰ ਲੌਗਸ ਦੀ ਜਾਂਚ ਕਰੋ: `.env` ਵਿੱਚ `APP_LOG_LEVEL=debug`
+3. ਸਹੀ ਰਾਊਟਰ ਐਂਡਪੁਆਇੰਟ ਲਈ `OMNIROUTE_BASE_URL` ਪੁਆਇੰਟਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ (ਡਿਫੌਲਟ: `http://127.0.0.1:20128`)
+
+---
+
+## §7 API ਹਵਾਲਾ
+
+ਸਾਰੇ ਰੂਟ `LOCAL_ONLY` (ਕੇਵਲ ਲੂਪਬੈਕ, ਪ੍ਰਮਾਣੀਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਲਾਗੂ) ਅਤੇ `SPAWN_CAPABLE` ਹਨ। `src/server/authz/routeGuard.ts` ਵੇਖੋ।
+
+ਬੇਸ ਪਾਥ: `/api/tools/agent-bridge/`
+
+| ਵਿਧੀ                | ਪਾਥ                                            | ਵੇਰਵਾ                                                                                                                     |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | ਗਲੋਬਲ ਸਰਵਰ ਸਥਿਤੀ + ਪ੍ਰਤੀ-ਏਜੰਟ ਖੋਜ/ਸਥਿਤੀ                                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents`               | ਰਜਿਸਟਰਡ ਏਜੰਟਾਂ ਦੀ ਸੂਚੀ (id, ਨਾਮ, ਹੋਸਟ, ਵਿਹਾਰਕਤਾ, ਸਥਿਤੀ)                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | ਇੱਕ ਏਜੰਟ ਦੀ ਸਥਿਤੀ (ਟਾਰਗੇਟ ਸੰਰਚਨਾ + ਖੋਜ + ਸਟੋਰ ਕੀਤੀ ਸਥਿਤੀ)                                                                 |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ਏਜੰਟ ਲਈ `setup_completed` ਅੱਪਡੇਟ ਕਰੋ                                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ਏਜੰਟ ਲਈ ਖੋਜ ਪ੍ਰੋਬ ਚਲਾਓ (`installed`, `version?`, `path?`)                                                                 |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | ਏਜੰਟ ਲਈ DNS ਸਮਰੱਥ/ਅਸਮਰੱਥ ਕਰੋ (`{enabled: boolean}`)                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ਏਜੰਟ ਲਈ ਮਾਡਲ ਮੈਪਿੰਗਾਂ                                                                                                     |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ਮਾਡਲ ਮੈਪਿੰਗਾਂ ਬਦਲੋ                                                                                                        |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ਡਿਫਾਲਟ ਬਹਾਲ ਕਰੋ: ਇਸ ਏਜੰਟ ਦੇ DNS ਦੀ ਸਪੂਫਿੰਗ ਹਟਾਓ, ਇਸ ਦੀਆਂ ਮੈਪਿੰਗਾਂ ਸਾਫ਼ ਕਰੋ, ਇਸ ਦੀ ਸਥਿਤੀ ਰੀਸੈੱਟ ਕਰੋ (§3.6 ਵੇਖੋ)            |
+| POST                | `/api/tools/agent-bridge/server`               | ਸਰਵਰ ਸ਼ੁਰੂ/ਬੰਦ/ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                      |
+| GET                 | `/api/tools/agent-bridge/cert`                 | ਸਰਟੀਫਿਕੇਟ ਸਥਿਤੀ (`exists`, `trusted`, `path`)                                                                             |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM ਰੂਟ CA 'ਤੇ ਭਰੋਸਾ ਕਰੋ (ਇੰਸਟਾਲ ਕਰੋ)                                                                                    |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ਰੂਟ CA ਤੋਂ ਭਰੋਸਾ ਹਟਾਓ (ਹਟਾਓ) — ਆਈਡੈਂਪੋਟੈਂਟ (§3.6 ਵੇਖੋ)                                                               |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | ਸਰਟੀਫਿਕੇਟ ਮਾਡਲ ਬਦਲੇ ਬਿਨਾਂ ਸਰਗਰਮ ਸਰਟੀਫਿਕੇਟ ਮੁੜ ਤਿਆਰ ਕਰੋ (ਪੁਰਾਤਨ ਲੀਫ਼, ਜਾਂ ਰੂਟ-CA ਰੋਟੇਸ਼ਨ — §3.1 ਵੇਖੋ)                      |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | ਡਾਊਨਲੋਡ ਲਈ ਸਰਗਰਮ PEM ਸਰਟੀਫਿਕੇਟ ਸਟ੍ਰੀਮ ਕਰੋ (ਰੂਟ-CA ਮਾਡਲ ਅਧੀਨ `ca.crt`, ਪੁਰਾਤਨ-ਲੀਫ਼ ਇੰਸਟਾਲੇਸ਼ਨ 'ਤੇ `server.crt`)            |
+| GET                 | `/api/tools/agent-bridge/bypass`               | ਬਾਈਪਾਸ ਪੈਟਰਨਾਂ ਦੀ ਸੂਚੀ (`default` + `user`)                                                                               |
+| POST                | `/api/tools/agent-bridge/bypass`               | ਉਪਭੋਗਤਾ-ਪਰਿਭਾਸ਼ਿਤ ਬਾਈਪਾਸ ਪੈਟਰਨਾਂ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬਦਲੋ                                                                     |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | ਇੱਕ ਉਪਭੋਗਤਾ-ਪਰਿਭਾਸ਼ਿਤ ਬਾਈਪਾਸ ਪੈਟਰਨ ਹਟਾਓ                                                                                   |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | ਕੈਪਚਰ-ਪਾਈਪਲਾਈਨ ਸਵੈ-ਜਾਂਚ (§3.6 ਵੇਖੋ)                                                                                       |
+| POST                | `/api/tools/agent-bridge/repair`               | ਅਨਾਥ MITM ਸਿਸਟਮ ਸਥਿਤੀ ਨੂੰ ਵਾਪਸ ਕਰੋ (§3.6 ਵੇਖੋ)                                                                            |
+| GET                 | `/api/tools/agent-bridge/config`               | ਪੋਰਟੇਬਲ ਸੰਰਚਨਾ JSON ਐਕਸਪੋਰਟ ਕਰੋ (§3.7 ਵੇਖੋ)                                                                               |
+| POST                | `/api/tools/agent-bridge/config`               | ਪੋਰਟੇਬਲ ਸੰਰਚਨਾ JSON ਇੰਪੋਰਟ ਕਰੋ (§3.7 ਵੇਖੋ)                                                                                |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | ਸੰਰਚਿਤ ਅੱਪਸਟ੍ਰੀਮ CA ਪਾਥ ਪ੍ਰਾਪਤ ਕਰੋ                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | ਅੱਪਸਟ੍ਰੀਮ CA ਪਾਥ ਪ੍ਰਮਾਣਿਤ ਕਰੋ + ਸਥਾਈ ਤੌਰ 'ਤੇ ਸੰਭਾਲੋ                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | ਅੱਪਸਟ੍ਰੀਮ CA ਪਾਥ ਦਾ ਕੇਵਲ ਪ੍ਰਮਾਣੀਕਰਨ (ਡ੍ਰਾਈ-ਰਨ) ਕਰੋ — ਸਥਾਈ ਤੌਰ 'ਤੇ ਨਹੀਂ ਸੰਭਾਲਦਾ                                            |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY ਪਾਰਦਰਸ਼ੀ-ਡੀਕ੍ਰਿਪਟ ਕੈਪਚਰ ਮੋਡ — `docs/security/MITM-TPROXY-DECRYPT.md` ਵੇਖੋ (git; `/docs` ਵਿੱਚ ਕੰਪਾਇਲ ਨਹੀਂ ਕੀਤਾ ਗਿਆ) |
+
+ਪੂਰੀਆਂ OpenAPI ਸਕੀਮਾਵਾਂ: `docs/openapi.yaml` → ਟੈਗ `AgentBridge`.
+
+---
+
+## §8 ਰੋਡਮੈਪ
+
+### ਟਰੇ ਦੀ ਜਾਂਚ
+
+Trae ਇੱਕ ਮੁਕਾਬਲਤਨ ਨਵਾਂ AI ਕੋਡਿੰਗ ਸਹਾਇਕ ਹੈ। ਹੈਂਡਲਰ ਨੂੰ ਲਾਗੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ:
+
+1. VS ਕੋਡ / JetBrains ਬਾਜ਼ਾਰਾਂ ਵਿੱਚ ਜਾਂ ਇੱਕ ਸਟੈਂਡਅਲੋਨ ਐਪ ਵਜੋਂ binary/extension ਦੀ ਪਛਾਣ ਕਰੋ
+2. API ਹੋਸਟਾਂ ਅਤੇ ਅੰਤਮ ਬਿੰਦੂ ਆਕਾਰਾਂ ਨੂੰ ਖੋਜਣ ਲਈ mitmproxy ਨਾਲ ਟ੍ਰੈਫਿਕ ਕੈਪਚਰ ਕਰੋ
+3. ਪ੍ਰਮਾਣਿਕਤਾ ਵਿਧੀ ਨਿਰਧਾਰਤ ਕਰੋ
+4. TOS ਅਤੇ API ਖੋਜਯੋਗਤਾ ਦੇ ਅਧਾਰ ਤੇ go/no-go ਮੁਲਾਂਕਣ ਕਰੋ
+
+ਜਦੋਂ ਤੱਕ ਜਾਂਚ ਪੂਰੀ ਨਹੀਂ ਹੋ ਜਾਂਦੀ, ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਟਰੇ ਕਾਰਡ ਇੱਕ "ਰਿਪੋਰਟ ਵਿਹਾਰਕਤਾ" ਲਿੰਕ ਦੇ ਨਾਲ ਇੱਕ "ਇਨਵੈਸਟੀਗੇਟਿੰਗ" ਬੈਜ ਦਿਖਾਉਂਦਾ ਹੈ। `src/mitm/handlers/trae.ts` ਤੇ ਹੈਂਡਲਰ ਸਟੱਬ ਇੱਕ ਸਟ੍ਰਕਚਰਡ `Not yet implemented` ਗਲਤੀ ਸੁੱਟਦਾ ਹੈ।
+
+### ਬੈਕਲਾਗ ਏਜੰਟ (MITM ਲੋੜੀਂਦਾ — ਕੋਈ ਕਸਟਮ ਬੇਸ URL ਸਮਰਥਨ ਨਹੀਂ)
+
+ਨਿਮਨਲਿਖਤ ਟੂਲ ਆਪਣੇ ਮੌਜੂਦਾ ਸੰਸਕਰਣਾਂ ਵਿੱਚ ਕਸਟਮ ਬੇਸ URLs ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦੇ ਹਨ, MITM ਸਿਰਫ ਇੰਟਰਸੈਪਸ਼ਨ ਮਾਰਗ ਬਣਾਉਂਦੇ ਹਨ। ਵਿਹਾਰਕਤਾ ਮੁਲਾਂਕਣ ਲੰਬਿਤ ਹੈ:
+
+- **Windsurf** (Codeium/Cognition)
+- **ਐਮ.ਪੀ** (ਸਰੋਤਗ੍ਰਾਫ)
+- **Amazon Q / Kiro CLI** (AWS ਬੈਡਰੋਕ — Kiro IDE ਤੋਂ ਵੱਖਰਾ)
+- **ਸਹਿਕਰਮੀ** (Anthropic ਡੈਸਕਟਾਪ)
+
+ਨੋਟ: GitHub Copilot CLI ≥ v1.0.19 ਉਸ ਟੂਲ ਲਈ MITM ਦੀ ਬਜਾਏ `COPILOT_PROVIDER_BASE_URL` — ਵਰਤੋਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।

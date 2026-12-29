@@ -1,0 +1,167 @@
+# Quick Start: Get OmniRoute Running in 3 Minutes (Italiano)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../getting-started/QUICK-START.md) · 🇪🇹 [am](../../../am/docs/getting-started/QUICK-START.md) · 🇸🇦 [ar](../../../ar/docs/getting-started/QUICK-START.md) · 🇦🇿 [az](../../../az/docs/getting-started/QUICK-START.md) · 🇧🇬 [bg](../../../bg/docs/getting-started/QUICK-START.md) · 🇧🇩 [bn](../../../bn/docs/getting-started/QUICK-START.md) · 🇧🇦 [bs](../../../bs/docs/getting-started/QUICK-START.md) · 🇨🇿 [cs](../../../cs/docs/getting-started/QUICK-START.md) · 🇩🇰 [da](../../../da/docs/getting-started/QUICK-START.md) · 🇩🇪 [de](../../../de/docs/getting-started/QUICK-START.md) · 🇬🇷 [el](../../../el/docs/getting-started/QUICK-START.md) · 🇪🇸 [es](../../../es/docs/getting-started/QUICK-START.md) · 🇪🇪 [et](../../../et/docs/getting-started/QUICK-START.md) · 🇮🇷 [fa](../../../fa/docs/getting-started/QUICK-START.md) · 🇫🇮 [fi](../../../fi/docs/getting-started/QUICK-START.md) · 🇫🇷 [fr](../../../fr/docs/getting-started/QUICK-START.md) · 🇮🇪 [ga](../../../ga/docs/getting-started/QUICK-START.md) · 🇮🇳 [gu](../../../gu/docs/getting-started/QUICK-START.md) · 🇳🇬 [ha](../../../ha/docs/getting-started/QUICK-START.md) · 🇮🇱 [he](../../../he/docs/getting-started/QUICK-START.md) · 🇮🇳 [hi](../../../hi/docs/getting-started/QUICK-START.md) · 🇭🇷 [hr](../../../hr/docs/getting-started/QUICK-START.md) · 🇭🇺 [hu](../../../hu/docs/getting-started/QUICK-START.md) · 🇦🇲 [hy](../../../hy/docs/getting-started/QUICK-START.md) · 🇮🇩 [id](../../../id/docs/getting-started/QUICK-START.md) · 🇳🇬 [ig](../../../ig/docs/getting-started/QUICK-START.md) · 🇯🇵 [ja](../../../ja/docs/getting-started/QUICK-START.md) · 🇬🇪 [ka](../../../ka/docs/getting-started/QUICK-START.md) · 🇰🇭 [km](../../../km/docs/getting-started/QUICK-START.md) · 🇮🇳 [kn](../../../kn/docs/getting-started/QUICK-START.md) · 🇰🇷 [ko](../../../ko/docs/getting-started/QUICK-START.md) · 🇱🇹 [lt](../../../lt/docs/getting-started/QUICK-START.md) · 🇱🇻 [lv](../../../lv/docs/getting-started/QUICK-START.md) · 🇮🇳 [ml](../../../ml/docs/getting-started/QUICK-START.md) · 🇮🇳 [mr](../../../mr/docs/getting-started/QUICK-START.md) · 🇲🇾 [ms](../../../ms/docs/getting-started/QUICK-START.md) · 🇲🇹 [mt](../../../mt/docs/getting-started/QUICK-START.md) · 🇲🇲 [my](../../../my/docs/getting-started/QUICK-START.md) · 🇳🇵 [ne](../../../ne/docs/getting-started/QUICK-START.md) · 🇳🇱 [nl](../../../nl/docs/getting-started/QUICK-START.md) · 🇳🇴 [no](../../../no/docs/getting-started/QUICK-START.md) · 🇮🇳 [or](../../../or/docs/getting-started/QUICK-START.md) · 🇮🇳 [pa](../../../pa/docs/getting-started/QUICK-START.md) · 🇵🇭 [phi](../../../phi/docs/getting-started/QUICK-START.md) · 🇵🇱 [pl](../../../pl/docs/getting-started/QUICK-START.md) · 🇵🇹 [pt](../../../pt/docs/getting-started/QUICK-START.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/getting-started/QUICK-START.md) · 🇷🇴 [ro](../../../ro/docs/getting-started/QUICK-START.md) · 🇷🇺 [ru](../../../ru/docs/getting-started/QUICK-START.md) · 🇱🇰 [si](../../../si/docs/getting-started/QUICK-START.md) · 🇸🇰 [sk](../../../sk/docs/getting-started/QUICK-START.md) · 🇸🇮 [sl](../../../sl/docs/getting-started/QUICK-START.md) · 🇷🇸 [sr](../../../sr/docs/getting-started/QUICK-START.md) · 🇸🇪 [sv](../../../sv/docs/getting-started/QUICK-START.md) · 🇰🇪 [sw](../../../sw/docs/getting-started/QUICK-START.md) · 🇮🇳 [ta](../../../ta/docs/getting-started/QUICK-START.md) · 🇮🇳 [te](../../../te/docs/getting-started/QUICK-START.md) · 🇹🇭 [th](../../../th/docs/getting-started/QUICK-START.md) · 🇹🇷 [tr](../../../tr/docs/getting-started/QUICK-START.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/getting-started/QUICK-START.md) · 🇵🇰 [ur](../../../ur/docs/getting-started/QUICK-START.md) · 🇺🇿 [uz](../../../uz/docs/getting-started/QUICK-START.md) · 🇻🇳 [vi](../../../vi/docs/getting-started/QUICK-START.md) · 🇳🇬 [yo](../../../yo/docs/getting-started/QUICK-START.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/getting-started/QUICK-START.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/getting-started/QUICK-START.md)
+
+---
+
+> **In breve**: Installa → Connetti un provider idoneo → Configura il tuo IDE affinché utilizzi OmniRoute. Fatto.
+
+---
+
+## Passaggio 1: installa OmniRoute
+
+Scegli il tuo metodo preferito:
+
+### Opzione A: npm (consigliato)
+
+```bash
+npm install -g omniroute
+```
+
+### Opzione B: Docker
+
+```bash
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+```
+
+`:latest` è il più alto** pubblicato** SemVer stabile. Lo fa** non** traccia git `main`. Pin `cheaperinference/omniroute:X.Y.Z` per GitOps. Vedere [Tag immagine/Canali di rilascio](../guides/DOCKER_GUIDE.md#release-channels).
+
+### Opzione C: Dalla fonte
+
+```bash
+git clone https://github.com/cheaper-inference/OmniRoute.git
+cd OmniRoute
+npm install
+npm run dev
+```
+
+---
+
+## Passaggio 2: avvia OmniRoute
+
+```bash
+omniroute
+```
+
+OmniRoute si avvia all'indirizzo `http://localhost:20128`. La dashboard si apre automaticamente.
+
+---
+
+## Passaggio 3: Connettere un provider idoneo
+
+Scegli un provider i cui termini e la cui quota siano adatti alle tue esigenze. In **Dashboard → Providers**, connetti il tuo account o la tua chiave API, quindi testa la connessione. L'accesso gratuito e la disponibilità senza chiave non sono garantiti.
+
+Per impostazione predefinita, `auto` esclude i provider contrassegnati con `tos: avoid`, incluso Kiro. La connessione di un account non modifica questa politica. Il consenso esplicito in **Dashboard → Combos** si applica a tutte le combinazioni automatiche. Consulta la [Guida ai livelli gratuiti](./FREE-TIERS-GUIDE.md) prima di scegliere un provider.
+
+---
+
+## Passaggio 4: verifica che funzioni
+
+Da [Chiavi API](http://localhost:20128/dashboard/api-manager), crea una nuova chiave. Conservala, perché non verrà mostrata di nuovo. Tieni presente che questa chiave serve agli strumenti per accedere a OmniRoute, non per accedere ai provider upstream.
+
+```bash
+curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
+```
+
+Dovresti vedere l'elenco dei modelli connessi.
+
+---
+
+## Passaggio 5: punta il tuo IDE o CLI su OmniRoute
+
+Nel tuo strumento IDE o CLI, imposta:
+
+```
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
+```
+
+Questo è tutto! Il tuo IDE ora utilizza OmniRoute con la selezione automatica del provider.
+
+### IDE Esempio: VSCode/Continue.dev
+
+1. In VSCode, installa l'estensione [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Aggiorna il tuo `~/.continue/config.yaml` per aggiungere le seguenti righe:
+
+```
+  - name: OmniRoute - Auto
+    provider: openai
+    model: auto
+    apiBase: http://localhost:20128/v1
+    apiKey: <YOUR_KEY>
+```
+
+3. Nel riquadro chat di Continue.dev, seleziona `OmniRoute - Auto` e farai richieste a OmniRoute.
+4. (Opzionale) Esercizio per il lettore: chiedi a IDE di aggiornare `config.yaml` con tutte le altre configurazioni predefinite 😊
+
+### CLI Esempio: Codex CLI
+
+1. Nel tuo sistema operativo, imposta la variabile d'ambiente in modo persistente. Per macOS/Linux (aggiungi al tuo `~/.bashrc` o `~/.zshrc`):
+
+```bash
+export OMNIROUTE_API_KEY="<YOUR_KEY>"
+```
+
+Per Windows (prompt dei comandi):
+
+```
+setx OMNIROUTE_API_KEY <YOUR_KEY>
+```
+
+2. Ora lanciamo Codex, ma configurato per OmniRoute. Correre:
+
+```
+omniroute launch-codex --model auto
+```
+
+Puoi farlo manualmente tramite `codex` e i parametri della riga di comando per specificare l'endpoint e la chiave API, ma con il comando precedente, OmniRoute si prenderà cura di tutto per te.
+
+Lo stesso lancio con un solo comando funziona per altri CLIs tramite il launcher generico — `omniroute run <target>` supporta `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` e `gemini` (vedi [Integrazioni CLI](../guides/CLI-INTEGRATIONS.md) ).
+
+3. Lo CLI dovrebbe inviare richieste a OmniRoute adesso.
+
+### Verifica che il tuo strumento sia instradato verso OmniRoute
+
+Puoi vedere i dettagli della richiesta cliccando [Monitoring/Logs](http://localhost:20128/dashboard/logs) dalla barra laterale di sinistra. Facendo clic verranno visualizzati ulteriori dettagli. Come nota a margine, puoi vedere quali informazioni vengono inviate dalla tua imbracatura preferita. Ciò è utile dal punto di vista educativo e di debug.
+
+---
+
+## Quali sono i prossimi passi?
+
+- **[Guida ad Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Lascia che OmniRoute scelga la migliore IA per te
+- **[Guida ai provider](./PROVIDERS-GUIDE.md)** — Collega altri provider (gratuiti e a pagamento)
+- **[Guida ai piani gratuiti](./FREE-TIERS-GUIDE.md)** — Consulta le condizioni dei provider e i limiti dei piani gratuiti
+- **[Risoluzione dei problemi](../guides/TROUBLESHOOTING.md)** — Risolvi i problemi comuni
+
+---
+
+## Domande frequenti
+
+### "Ho bisogno di una chiave API?"
+
+La chiave API di OmniRoute autentica i tuoi strumenti. Le credenziali upstream dipendono dal provider: alcuni richiedono una chiave API o l'accesso a un account. L'accesso gratuito non è garantito.
+
+### "Che cos'è `auto`?"
+
+`auto` indica a OmniRoute di scegliere automaticamente il provider migliore per ogni richiesta. Tiene conto di velocità, costo, qualità e disponibilità. Per maggiori dettagli, consulta la [Guida ad Auto-Combo](./AUTO-COMBO-GUIDE.md).
+
+### "Quanto costa?"
+
+OmniRoute è **gratuito e open source**. Paghi solo per i provider che utilizzi. Molti provider offrono piani gratuiti: consulta la [Guida ai piani gratuiti](./FREE-TIERS-GUIDE.md).
+
+### "Posso usarlo con Claude Code / Cursor / Copilot?"
+
+**Sì!** OmniRoute funziona con qualsiasi strumento che supporti il formato OpenAI. È sufficiente impostare l'URL di base su `http://localhost:20128/v1`. Per istruzioni specifiche sulla configurazione, consulta la [Guida agli strumenti CLI](../reference/CLI-TOOLS.md).
+
+### "Cosa succede se un provider non è disponibile?"
+
+OmniRoute ignora automaticamente i provider che non rispondono e prova quello successivo. Non devi fare nulla. Per maggiori dettagli, consulta la [Guida ad Auto-Combo](./AUTO-COMBO-GUIDE.md).
+
+---
+
+## Hai bisogno di aiuto?
+
+- **[Risoluzione dei problemi](../guides/TROUBLESHOOTING.md)** — Problemi comuni e soluzioni
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Supporto comunitario
+- **[GitHub Problemi](https://github.com/cheaper-inference/OmniRoute/issues)** — Segnala bug

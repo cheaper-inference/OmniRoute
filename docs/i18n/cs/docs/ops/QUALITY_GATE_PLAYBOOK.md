@@ -1,0 +1,281 @@
+# Quality-Gate System — Critical Assessment, Catalog and Replication Playbook (Čeština)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇹 [am](../../../am/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇦 [ar](../../../ar/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇦🇿 [az](../../../az/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇬 [bg](../../../bg/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇩 [bn](../../../bn/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇦 [bs](../../../bs/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇩🇰 [da](../../../da/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇩🇪 [de](../../../de/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇬🇷 [el](../../../el/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇸 [es](../../../es/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇪 [et](../../../et/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇷 [fa](../../../fa/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇫🇮 [fi](../../../fi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇫🇷 [fr](../../../fr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇪 [ga](../../../ga/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [gu](../../../gu/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [ha](../../../ha/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇱 [he](../../../he/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [hi](../../../hi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇭🇷 [hr](../../../hr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇭🇺 [hu](../../../hu/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇦🇲 [hy](../../../hy/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇩 [id](../../../id/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [ig](../../../ig/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇹 [it](../../../it/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇯🇵 [ja](../../../ja/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇬🇪 [ka](../../../ka/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇭 [km](../../../km/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [kn](../../../kn/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇷 [ko](../../../ko/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇹 [lt](../../../lt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇻 [lv](../../../lv/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [ml](../../../ml/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [mr](../../../mr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇾 [ms](../../../ms/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇹 [mt](../../../mt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇲 [my](../../../my/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇵 [ne](../../../ne/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇱 [nl](../../../nl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇴 [no](../../../no/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [or](../../../or/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [pa](../../../pa/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇭 [phi](../../../phi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇱 [pl](../../../pl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇹 [pt](../../../pt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇴 [ro](../../../ro/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇺 [ru](../../../ru/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇰 [si](../../../si/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇰 [sk](../../../sk/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇮 [sl](../../../sl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇸 [sr](../../../sr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇪 [sv](../../../sv/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇪 [sw](../../../sw/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [ta](../../../ta/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [te](../../../te/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇭 [th](../../../th/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇷 [tr](../../../tr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇰 [ur](../../../ur/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇺🇿 [uz](../../../uz/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇻🇳 [vi](../../../vi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [yo](../../../yo/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/ops/QUALITY_GATE_PLAYBOOK.md)
+
+---
+
+> **Co je tento dokument.** Kritické posouzení systému kontrol kvality OmniRoute
+> ve srovnání s osvědčenými postupy v oboru **a zároveň** ucelený katalog všech kontrolních
+> bodů kvality a **plán replikace nezávislý na nástrojích**, podle kterého lze stejný systém použít
+> v jakémkoli projektu. Vygenerováno 2026-06-16 ze skutečného stavu repozitáře (nikoli zpaměti).
+>
+> Srovnávací rámce: OWASP DSOMM · OpenSSF Scorecard · SLSA · SonarQube „Clean as You Code“ ·
+> vzor Quality-Ratchet · DORA 2024 · OWASP LLM Top 10 (2025) · osvědčené postupy mutačního testování.
+>
+> Autoritativní popis jednotlivých kontrol (co každá kontrola ověřuje, úloha CI, ratchet vs.
+> zásada, blokující vs. informativní) najdete v dokumentu
+> [Referenční příručka kontrol kvality](../architecture/QUALITY_GATES.md).
+
+---
+
+## Část 1 — Verdikt a klasifikace splatnosti
+
+**Celková známka: A − / "Pokročilý". Nejlepší ~ 5–10 % projektů.** Systém nezávisle implementuje několik vzorů, které průmysl výslovně pojmenovává — což je nejsilnější signál zarovnání (nekopírovali jsme kontrolní seznam, sblížili jsme se se správnými postupy).
+
+| Referenční rámec                      | Kde stojíme                                                                                                                                                                                                                            | Stupeň                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **OWASP DSOMM** (5 úrovní, 5 rozměrů) | Solid Level 3, dosažení 4 v _Test Intensity_ a _Static Depth_. Většina organizací sedí na 1–2.                                                                                                                                         | **L3 → L4**               |
+| **OpenSSF Scorecard** (18 kontrol)    | Procházíme CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenience), Token-Permissions, Vulnerabilities, Dangerous-Workflow.** Mezery:** Ochrana větve na `main` OFF; některé akce nejsou připnuty. | **~7–8/10**               |
+| **SLSA** (4 úrovně)                   | `npm publish --provenance` + `id-token: write` + sestavení hostované na GitHubu =** L2** , blížící se k L3. Chybí hardened/hermetic builder pro L3 +.                                                                                  | **L2 → L3**               |
+| **SonarQube „Čistý podle kódu“**      | Identická filozofie: rohatkové brány _neregresní_ (nový kód nezhoršuje metriku).** Divergence:** Sonar doporučuje** pár** podmínky; máme ~ 46 bran (riziko únavy).                                                                     | **Zarovnané, s výhradou** |
+| **Kvalitní ráčnový vzor**             | Referenční implementace: ráčna + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Sofistikovanější než většina veřejných příkladů.                                                                              | **Příkladný**             |
+| **DORA 2024**                         | Velmi silný na ose _stability_. Riziko: těžká hradla mohou stát _náběh_ — zmírněná rozdělením rychlých hradel, ale s mezerou v pokrytí (viz část 2).                                                                                   | **Silný (stabilita)**     |
+| **OWASP LLM Top 10 (2025)**           | Pokrýváme riziko #1 (prompt-injection) runtime strážcem + promptfoo (eval) + garak (červený tým). Standardní průmyslové nástroje.                                                                                                      | **Kryté**                 |
+| **Testování mutací**                  | Stryker nightly, prahové hodnoty 70/50, 8 kritických modulů. Konsensus odvětví (60 % stávajících / 80 % nových, každý večer) —** porazili jsme to** .** Mezera:** skóre ještě není ráčna.                                              | **Skoro tam**             |
+
+---
+
+## Část 2 — kritické hodnocení (silné stránky + poctivé slabé stránky)
+
+### Silné stránky (co je nadprůměrné)
+
+1. **Vícemetrický ráčnový motor.** Srdce systému. 24 metrik v `quality-baseline.json`
+   - 4 vyhrazené základní linie, každá se směrem (`up`/`down`), tolerancí (`eps`), prověšením (`tightenSlack`) a příznakem `dedicatedGate`. Věci, které se opravují** pobyt** opraveno — je to protilátka proti entropii kódové základny.
+2. **Hloubková obrana pro dodavatelský řetězec.** SAST (CodeQL/Sonar) + secrets (gitleaks with `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licence + lockfile + SBOM + SLSA provenience + Scorecard + workflow hardening (zizmor). Jen málo kódových bází má tento kompletní zásobník.
+3. **Protijedy proti Goodhartově zákonu.** Pokrytí jako cíl je klasický anti-vzor („když se opatření stane cílem, přestane být dobrým opatřením“). Máme protiváhy:** testování mutací** (měří, zda test zachytí chybu, nejen to, zda provede řádek),**`check-test-masking`** (blokuje oslabení, aby prošel),** podlahy pokrytí na modul** (vynutí testování vysoce rizikového kódu, nejen jednoduchých částí) a**`check-pr-evidence`** (Tvrdé pravidlo #18).
+4. **Protihalucinační / konzistenční brány.** Vzácná a cenná kategorie: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` zajišťují, že dokumenty, specifikace a řetězcové odeslání ukazují na živé symboly. Chytá "hnilobu", která lint/test ne.
+5. **Poradenský životní cyklus blokování →.** Nové brány vstupují jako poradní (neblokujte sloučení během zrání), poté se na konci cyklu stanou blokujícími. Snižuje tření bez ztráty stropu.
+6. **Elegantní přeskočení, když chybí infra.** Skenery (`--ratchet`) ukončí `exit 0` pokud binary/network selže — chybějící infra nikdy neblokuje legitimní PR. Vyspělé inženýrství.
+7. **Kodifikovaná kultura.** Tvrdá pravidla + `trust-but-verify` + stale-allowlist + evidence-gate promění disciplínu v automatizované ověřování.
+
+### Upřímné slabiny (skutečné mezery)
+
+1. **🔴 Dělené rychlé brány stále zanechávají strukturální díru.** `quality.yml` (PR→ `release/**`) nyní spouští kontrolu typu, rychlé deterministické testy a poradenské produkční sestavení pro kód PRs, ale stále nespouští celý povrch release-PR ze `ci.yml` (ratchety pokrytí, artefakty balíčku, integrace, E2E, SonarQube). Motivace (rychlost) je platná, ale brána by měla být tam, kde dojde ke sloučení (shift-left).** Největší čekající strukturální oprava.**
+2. **🟠 Gate sprawl/fatigue riziko.** ~ 46 bran + 25 pracovních míst je A LOT. Sonar sám varuje: příliš mnoho podmínek způsobuje „únavu brány“ a debaty o prioritách, s rizikem, že brána bude ignorována. DORA varuje, že těžké brány stojí dodací lhůtu. Zmírňujeme pomocí poradenských úrovní a neabsolutních ráčen, ale a** pravidelná kontrola ROI na bránu** chybí (některé mikrobrány pro doc-sync jsou konsolidovatelné).
+3. **🟠 Mutation score ještě není ráčna.** Nejsilnější protilátka proti pokrytí-gaming je** poradní** . Je to nevyřízená položka s nejvyšší hodnotou (a již z 90 % vyrobena).
+4. **🟡 Rady, které by měly blokovat (se správným rozsahem).** `osv` (vulnCount) a `oasdiff` jsou poradní navzdory zmrazeným základním liniím. osv-advisory dává smysl (nové CVE na starém depu by blokovalo nesouvisející PR) —, ale existuje střední cesta (opravitelné pouze CRITICAL+, jako jsme to udělali s Trivy). oasdiff poradenství znamená, že změna porušující smlouvu může projít.
+5. **Zabezpečení běhu 🟡 je pouze v noci.** schemathesis/garak/promptfoo/chaos/k6 běh v noci. Správné rozhodnutí (pomalé, je potřeba živý server), ale PR může zavést regresi injekce, která se zachytí až následující noc.
+6. **🟡 Ochrana větve na `main` je OFF.** `BRANCH_LOCK_TOKEN` zamyká větve _release_, ale samotné `main` není chráněno. Scorecard/DSOMM ding. Je vyžadována akce vlastníka.
+7. **🟡 CodeQL default-setup; semgrep není kodifikován.** default-setup funguje (0 výstrah), ale potvrzené `codeql.yml` poskytuje větší kontrolu; semgrep běží přes externí cloudovou platformu, která nemá verzi v repo.
+
+---
+
+## Část 3 — Kompletní katalog kontrolních bodů kvality (přenosný)
+
+Níže uvedených 12 kategorií představuje „systém kvality“ v opakovaně použitelné podobě. Každý uvádí** objektivní** (co chránit),** nástroje, které používáme** a** nástroj-agnostický ekvivalent** replikovat na libovolném zásobníku.
+
+### 1. Styl a formátování (deterministické, rychlé)
+
+- **OmniRoute:** Prettier + ESLint přes lint-staged (předběžné potvrzení), 2-spaces/double-quotes/100col.
+- **Obecný:** jeden automaticky opravitelný formátovač + jeden linter, běžící v předběžném potvrzení na fázovaných souborech.
+
+### 2. Typy
+
+- **OmniRoute:** `typecheck:core` (blokování) + `typecheck:noimplicit:core` (poradní) + `type-coverage` 92,17 % + na soubor libovolný rozpočet.
+- **Obecný:** přísná kontrola typu v CI + ratcheted type-coverage metric + per-file `any`/escape-hatch budget.
+
+### 3. Testy (intenzita)
+
+- **OmniRoute:** 2 nepřekrývající se vodicí lišty (Node native + vitest), 16 úlomků jednotek, globální pokrytí 60/60/60/60 + ratchet ~ 76 % +** 8 pater na modul pro kritické moduly** + noční testy nemovitostí +** testování mutací** noční.
+- **Obecný:** zkušební běžec(y) +** absolutní** krycí podlaha (anti-zero) + pokrytí** ráčna** (antiregresní) +** patra na modul pro vysoce rizikový kód** (anti-Goodhart) + založený na vlastnostech pro čistou logiku +** testování mutací** každou noc jako skutečné měřítko kvality testu.
+
+### 4. Zásady testování (anti-gaming)
+
+- **OmniRoute:** `pr-test-policy` (kód produktu vyžaduje test), `check-test-masking` (blokuje oslabená tvrzení), `pr-evidence` (prohlášení o úspěchu vyžaduje blokování důkazů), `test-discovery` (každý test shromážděný běžcem).
+- **Obecný:** "nový kód ⇒ nový test" brána + assert-removed/tautology detektor + požadavek na důkazy (TDD nebo živý test) + záruka, že žádný test nebude osiřel mimo zeměkouli.
+
+### 5. Složitost a zdraví kódu (ráčny)
+
+- **OmniRoute:** ESLint-warnings (3769 ↓), jscpd duplikace (5,72 %↓), cyklomatická + max-lines složitost (1800 ↓), kognitivní složitost sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), cirkulární (zchlazení na soubor, soubor custom-smrštěný soubor- Tarjan, blokování).
+- **Obecný:** ráčnovat každou zdravotní metriku (varování, duplikace, cyklomatické** a** kognitivní složitost, mrtvý kód, velikost souboru, cykly importu). Směr vždy "necouvejte".
+
+### 6. Statické zabezpečení (tajemství SAST + )
+
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kritické!), SonarQube, vlastní bezpečnostní pravidla (veřejná pověření, error-helper, route-guard-membership, route-validation).
+- **Obecný:** SAST (CodeQL/Sonar/semgrep) s varovnou ráčnou + skener tajemství s** zděděná výchozí sada pravidel** (vlastní konfigurace, která přepíše výchozí roletu = ) Bezpečnostní brány Hard Rule specifické pro projekt +.
+
+### 7. Dodavatelský řetězec (závislosti)
+
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), kontrola licencí (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (allowlist + age ≥ 72h).
+- **Obecný:** vícezdrojová licence SCA + seznam povolených + kontrola integrity souboru lockfile + seznam povolených závislostí s kontrolou age/typosquatting + seskupený aktualizační bot.
+
+### 8. Dodavatelský řetězec (sestavení a uvolnění)
+
+- **OmniRoute:** SBOM (CycloneDX + syft), provenience SLSA (`--provenance`), OpenSSF Scorecard (týdenní), zpevnění pracovního postupu (zizmor: artipacked → `persist-credentials:false`, otrava mezipamětí, oprávnění tokenů).
+- **Obecný:** vygenerovat SBOM při publikování + podepsanou provenienci (SLSA L2 +) + naplánováno Scorecard + zpřísnění všech pracovních postupů (minimální tokeny oprávnění, žádné trvalé přihlašovací údaje na non-pusher pokladně, akce připnuté SHA).
+
+### 9. Smlouvy & API
+
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (contract fuzz night), openapi-coverage (% zdokumentovaných cest, ráčna 38,3 %), openapi-security-tiers (spec vs route-guard).
+- **Obecný:** breaking-change contract diff (oasdiff/buf) + property-based fuzz proti specifikaci (schemathesis) + ratched dokumentace pokrytí + spec ↔ konzistence kódu.
+
+### 10. Docs & i18n (anti-rot)
+
+- **OmniRoute:** docs-sync (zrcadlené verze), docs-counts-sync (čísla v dokumentech vs kód), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1 %).
+- **Obecný:** synchronizace versions/counts/env-vars mezi dokumenty a kódem (brána, nedůvěra) + ověření interních odkazů + ratcheted i18n pokrytí.
+
+### 11. Anti-halucinace / konzistence (vzácná kategorie)
+
+- **OmniRoute:** známé-symboly (živý symbol ⇒ odeslání řetězce), konzistence poskytovatele, cíle načítání (skutečná cesta načítání ⇒ klienta), symboly docs, pravidla db (tvrdá pravidla #2/#5), číslování migrace.
+- **Obecný:** pro každý „duplicitní zdroj pravdy“ (registr, odeslání řetězců, odkazy napříč vrstvami) brána, která dokazuje shodu obou stran. Chytá hnilobu, kterou typecheck/test ne.
+
+### 12. Odolnost a doména (specifická pro produkt)
+
+- **OmniRoute:** chaos (chyba-injekce), růst haldy (únik), k6 (promočení), promptfoo + garak (LLM red-team OWASP LLM Top 10), 3 zákony odolnosti (circuit-breaker/cooldown/lockout).
+- **Obecný:** identifikovat způsoby selhání** vaše** doménu a mít pro každou bránu (i když noční). Pro aplikace AI : injekční červený tým. Pro distribuované systémy: chaos + únik + soak.
+
+---
+
+## Část 4 — Plán replikace pro libovolný projekt
+
+Postupujte po **fázích**, přičemž každá z nich samostatně přináší hodnotu. Nesnažte se zavést všech 12 kategorií najednou —
+způsobilo by to přesně tu únavu z kontrol, před kterou varuje část 2. Každá nová kontrola začíná jako **poradní** a
+po stabilizaci se stává **blokující**.
+
+### Znovupoužitelný ústřední prvek: „anatomie západkové kontroly“
+
+Celý systém se točí kolem tohoto vzoru se 3 soubory. Nejprve zkopírujte tento vzor:
+
+1. **`baseline.json`** — zmrazená hodnota metriky + `direction` (`up`/`down`) + `eps` (ochrana proti nestabilitě) + `tightenSlack` + `dedicatedGate`.
+2. **`collect-metrics.<ext>`** — spustí nástroj, získá číselnou hodnotu a zapíše ji do `metrics.json`.
+3. **`check-ratchet.<ext>`** — porovná `metrics.json` s `baseline.json`; vrátí `exit 1` **pouze** v případě zhoršení přesahujícího `eps`; pokud nástroj nebo infrastruktura chyběly, vrátí `exit 0` (bezpečné přeskočení); s `--require-tighten` vrátí `exit 1`, pokud došlo ke **zlepšení** bez aktualizace výchozí hodnoty (tím se zlepšení uzamkne).
+
+Jakmile je toto zavedeno, **každá** nová metrika (pokrytí, složitost, varování, upozornění SAST, velikost balíčku, skóre mutací…) představuje jen jeden řádek ve výchozích hodnotách.
+
+### Fáze 0 — Základy (1. týden)
+
+CI je zavedeno; formátovač + linter + kontrola typů + 1 nástroj pro spouštění testů + **absolutní** minimální hranice pokrytí
+(např. 60 %). Pre-commit spouští rychlé kontroly s možností automatické opravy. _Výstup: žádný PR nenaruší základní funkčnost._
+
+### Fáze 1 — Západkový mechanismus (2. týden) — **základ všeho**
+
+Implementujte výše uvedené 3 soubory. Zmrazte výchozí hodnoty pro: varování, pokrytí, složitost, duplicitu,
+mrtvý kód a velikost souborů. _Výstup: od tohoto okamžiku se může kódová základna pouze zlepšovat._
+
+### Fáze 2 — Hloubková statická analýza (3. týden)
+
+SAST (CodeQL/Sonar/semgrep) se západkou upozornění; skener tajných údajů (**převezměte výchozí sadu pravidel**);
+SCA (osv/Dependabot) + seznam povolených licencí + lockfile-lint. _Výstup: známé zranitelnosti a
+uniklé tajné údaje kontrolou neprojdou._
+
+### Fáze 3 — Dodavatelský řetězec sestavení (4. týden)
+
+SBOM při publikování + podepsaný původ artefaktů (SLSA L2) + plánované spouštění Scorecard + zabezpečení workflow
+(zizmor: minimální oprávnění tokenů, žádné uchovávané přihlašovací údaje, akce připnuté ke konkrétním verzím). _Výstup: dohledatelná
+vydání odolná proti manipulaci._
+
+### Fáze 4 — Intenzita testování (5.–6. týden)
+
+Druhý nástroj pro spouštění testů, pokud je užitečný; **minimální pokrytí jednotlivých modulů pro kritické moduly** (ochrana proti Goodhartovu zákonu);
+testování založené na vlastnostech pro čistou logiku; **noční mutační testování** → jakmile dorazí první skóre,
+nastavte `mutationScore` jako západkovou metriku. _Výstup: pokrytí přestane být samoúčelnou metrikou; testy prokazatelně odhalují chyby._
+
+### Fáze 5 — Kontrakty a dynamická analýza (7. týden)
+
+Pokud existuje veřejné API: oasdiff (detekce zpětně nekompatibilních změn, **blokující**) + schemathesis (noční fuzzing).
+Noční DAST/red-team testování podle potřeb dané oblasti. _Výstup: kontrakty se neporuší bez povšimnutí._
+
+### Fáze 6 — Ochrana proti halucinacím a doménové kontroly (8. týden)
+
+Jedna kontrola konzistence pro každý případ „duplikované pravdy“ v projektu. Kontroly chybových režimů
+specifické pro danou doménu (pro AI: red-team testování injekčních útoků). _Výstup: strukturální degradace a doménová selhání mají bezpečnostní síť._
+
+### Fáze 7 — Řízení (průběžně)
+
+- Cyklus poradní→blokující pro každou novou kontrolu.
+- `stale-allowlist`: každá výjimka má odůvodnění + issue; zastaralé výjimky jsou odhaleny.
+- `evidence-gate`: tvrzení o úspěchu v PR vyžaduje důkaz (test nebo průběžně udržovaný test).
+- **Čtvrtletní vyhodnocení návratnosti každé kontroly** (zrušte nebo přestaňte financovat ty, které se nevyplácejí — omezuje to únavu).
+- Převeďte závazná pravidla svého projektu na spustitelné kontroly.
+
+### Průřezové principy (bez možnosti kompromisu)
+
+- **Západka, nikoli absolutní hodnota.** Kontrolujte _nezhoršování_, nikoli pevně stanovené číslo (s výjimkou minimálních nenulových hranic).
+- **Absolutní minimum a západka společně.** Minimum zabraňuje zhroucení; západka zabraňuje pomalé erozi.
+- **Ochrana proti Goodhartovu zákonu už v návrhu.** Každá cílová metrika potřebuje protiváhu (pokrytí ⇒ mutace + ochrana proti maskování; minimální hodnoty pro jednotlivé moduly vynucují testování obtížného kódu).
+- **Bezpečné přeskočení.** Chybějící infrastruktura nikdy neblokuje; blokuje pouze skutečné zhoršení.
+- **`dedicatedGate` pro nákladné metriky.** Metriky, které vyžadují externí binární soubor, dostanou vlastní skript (s možností přeskočení), mimo synchronní centrální západku.
+- **Kontrolujte tam, kde dochází ke sloučení.** Nenechávejte mezeru mezi rychlou kontrolou a skutečným sloučením (poučení z oddělení rychlých kontrol).
+- **Málo blokujících kontrol, ale dobře zvolených.** Sonar/DORA: příliš mnoho podmínek = únava. Upřednostněte poradní kontroly + západku před zdí blokujících kontrol.
+
+---
+
+## Část 5 — Doporučená zlepšení (prioritizovaná, kompatibilní)
+
+**P0 — nejvyšší ROI, téměř připraveno**
+
+1. **Postupné zpřísňování mutation score** (poté, co 1. noční běh Strykeru vytvoří hodnoty). Klíčový prostředek proti Goodhartovu efektu u pokrytí; hotovo z ~90 %.
+2. **Uzavřít zbývající mezeru ve fast-gates** — po týdenním zkušebním provozu povýšit produkční sestavení v `quality.yml` na blokující kontrolu a nadále přesouvat deterministické kontroly určené pouze pro release PR do cesty PR→release.
+3. **Ochrana větve `main`** (nastavení vlastníka) — zlepší Scorecard a odstraní mezeru vůči DSOMM.
+
+**P1 — přínosné** 4. **osv/oasdiff → blokující se správným rozsahem** — osv pouze CRITICAL+fixable (dvoukrokově jako Trivy); oasdiff blokuje breaking-changes. 5. **`require-tighten` → blokující** (na konci cyklu) — ukotví zlepšení metrik. 6. **Kontrola ROI/času pro každou bránu** v `ci-summary` — vyhledat a odstranit pomalé brány s nízkou přidanou hodnotou.
+
+**P2 — klesající přínosy** 7. **SLSA L3** — hermetický/reprodukovatelný builder (GitHub SLSA generator), pokud chcete postoupit z L2. 8. **Verzovaná konfigurace CodeQL v repozitáři + verzovaný semgrep** — větší kontrola/reprodukovatelnost. 9. **DAST smoke pro každý PR** — rychlá podmnožina schemathesis/promptfoo na nejrizikovějších endpointech (nejen v nočních bězích). 10. **Dashboard nestability + metriky DORA** — zajistit, aby brány nesnižovaly rychlost.
+
+---
+
+## Část 6 — Konkrétní poznatky z vydání (brány k přidání ve fázi 9)
+
+> Tato část zaznamenává skutečné incidenty při uzavírání vydání, kdy určitá brána **chyběla**,
+> včetně konkrétních důkazů a navrhované brány. Každá položka je kandidátem pro část 5.
+
+### Poznatek z v3.8.27 (2026-06-17) — „mezera ve fast-gates“ umožňuje, aby se deterministické regrese dostaly až ke dni vydání
+
+**Co se stalo.** Během `/generate-release` pro v3.8.27 byl release PR (`release/v3.8.27` → `main`)
+**prvním** spuštěním kompletní matice `ci.yml` v integrovaném cyklu. Výsledek: 12 selhání
+najednou — **3 deterministické testy** + ~9 nestabilních/env selhání. Žádné z nich nebylo regresí živého produktu, ale
+všechna zůstala nepovšimnuta, protože PR v rámci cyklu vstupují do `release/**` přes **Fast QG
+(`quality.yml`)**, která NEPOUŠTÍ kompletní sadu jednotkových testů ani `pr-test-policy` (maskování testů), ani
+kompletní integrační sadu, ani kontrolu parity schémat. Tři deterministická selhání:
+
+1. **Test zastaralý kvůli změně UI** — `permissions modal switch buttons declare button type`:
+   #4034 přidal 4. přepínač (a11y `type="button"` zůstal zachován); počet `=== 3` v testu se stal
+   zastaralým. Statická analýza to měla zachytit v PR #4034.
+2. **Test zastaralý kvůli změně balení** — `findMissingArtifactPaths ... root runtime files`:
+   `dist/http-method-guard.cjs` se stal legitimní povinnou cestou; očekávaný seznam v testu se stal
+   zastaralým.
+3. **Ztrátová divergence při modularizaci (nejzávažnější)** — `settings schemas accept ... unprefixed
+toggle`: **modularizovaný** `updateSettingsSchema` (`schemas/settings.ts`, vytvořený v #3988) se odchýlil
+   od kanonické verze (`settingsSchemas.ts`): **45 polí oproti 85 — 40 vynechaných + 6 odlišných (qdrant\*)**. Šlo o
+   **mrtvý kód** (runtime používá kanonickou verzi), takže nedošlo k dopadu na živý provoz, ale zachytil
+   to pouze ručně napsaný test parity. #4030 obnovil 16 obdobně vynechaných položek z #3988/#3993, tato však
+   proklouzla.
+
+**Navrhované brány (fáze 9):**
+
+- **G1 — Skutečně uzavřít mezeru ve fast-gates (rozšiřuje P0 #2).** V `quality.yml` (PR→`release/**`)
+  spouštět kromě typecheck + dotčených testů také **`pr-test-policy` (maskování testů) + kompletní deterministickou
+  sadu jednotkových testů** (nebo alespoň soubory se statickými testy/testy parity, které jsou rychlé a stabilní).
+  Zastaralé testy a odstranění assertů se tak zachytí v PR, který je zavádí — nikoli až v den
+  vydání. Integraci/e2e sem nezařazovat (pomalé/nestabilní), ale deterministická vrstva NESMÍ zůstat pouze
+  v PR→main.
+- **G2 — Brána parity modularizace (NOVÁ, dnes nepokrytá).** Kontrola, která pro každý symbol
+  znovu exportovaný modularizovaným barrelem (`src/shared/validation/schemas/*`, moduly
+  `providerRegistry` atd.) porovná **strukturu** (klíče `z.object`, položky registru) s kanonickým
+  zdrojem a **selže při divergenci** (vynechané/nadbytečné pole). Zachytila by vynechání 40 polí z
+  #3988 přímo v daném PR. Zobecňuje ručně psané testy parity (které existují jen tam, kde je
+  někdo nezapomněl napsat). Levná: importuje obě varianty a porovná `Object.keys(shape)`.
+- **G3 — Deterministické třídění nestabilních testů (podpůrné).** Testy LiveWS-startup a
+  integration-combo/breaker selhávají kvůli timeoutu serveru/kaskádovému selhání v CI (env), nikoli kvůli logice.
+  Označit je jako `known-flaky` (umístit do karantény s issue), aby červený stav release PR obsahoval
+  **pouze skutečné signály**, nikoli šum, který mezi nimi zakrývá deterministické regrese.
+
+**Princip:** _brána musí běžet tam, kde dochází ke sloučení_ (již uvedeno v „Průřezových principech“). Incident
+v3.8.27 ukazuje, že to platí také pro **vrstvu deterministických testů**, nikoli jen pro lint/typecheck —
+jinak se dluh v podobě zastaralých testů + ztrátové modularizace projeví až v PR→main, hromadně a v
+nejhorší možný okamžik.
+
+---
+
+## Zdroje (osvědčené postupy v odvětví)
+
+- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
+- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
+- SonarQube „Clean as You Code“ — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
+- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
+- Continuous Code Improvement Using Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
+- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
+- Osvědčené postupy mutačního testování (Stryker) — https://stryker-mutator.io
+- Pokrytí jako antivzor (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
+- OWASP Top 10 pro aplikace využívající LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
+- Testování kontraktů (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io

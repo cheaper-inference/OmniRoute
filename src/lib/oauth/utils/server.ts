@@ -1,0 +1,123 @@
+import http from "http";
+import net from "net";
+import { URL } from "url";
+
+const LOOPBACK_HOST = "127.0.0.1";
+
+/**
+ * Interface the OAuth callback server binds to: loopback, unless the operator names another
+ * address in OAUTH_CALLBACK_BIND_HOST (a container that publishes the callback port needs
+ * 0.0.0.0). A value that is not an IP address is ignored.
+ */
+export function resolveCallbackBindHost(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.OAUTH_CALLBACK_BIND_HOST?.trim();
+  return configured && net.isIP(configured) ? configured : LOOPBACK_HOST;
+}
+
+/** Page shown in the browser after the provider redirects back; it tries to close itself. */
+const CALLBACK_SUCCESS_HTML = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Authentication Successful</title>
+  <style>
+    body { font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f5f5f5; }
+    .container { text-align: center; padding: 2rem; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .success { color: #22c55e; font-size: 3rem; }
+    h1 { margin: 1rem 0; }
+    p { color: #666; }
+    #countdown { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="success">&#10003;</div>
+    <h1>Authentication Successful</h1>
+    <p id="message">Closing in <span id="countdown">3</span> seconds...</p>
+  </div>
+  <script>
+    let count = 3;
+    const countdown = document.getElementById("countdown");
+    const message = document.getElementById("message");
+    const timer = setInterval(() => {
+      count--;
+      countdown.textContent = count;
+      if (count <= 0) {
+        clearInterval(timer);
+        window.close();
+        setTimeout(() => {
+          message.textContent = "Please close this tab manually.";
+        }, 500);
+      }
+    }, 1000);
+  </script>
+</body>
+</html>`;
+
+/** The request URL, or null when the URL parser rejects the request target. */
+function parseRequestUrl(target: string | undefined): URL | null {
+  try {
+    return new URL(target || "/", "http://localhost");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Start a local HTTP server to receive OAuth callback
+ * @param {Function} onCallback - Called with query params when callback received
+ * @param {number} fixedPort - Optional fixed port number (default: random)
+ * @returns {Promise<{server: http.Server, port: number, close: Function}>}
+ */
+export function startLocalServer(
+  onCallback: (params: Record<string, string>) => void,
+  fixedPort: number | null = null
+): Promise<{ server: any; port: number; close: () => void }> {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const url = parseRequestUrl(req.url);
+      if (!url) {
+        res.writeHead(400);
+        res.end("Bad request");
+        return;
+      }
+
+      if (url.pathname === "/callback" || url.pathname === "/auth/callback") {
+        const params = Object.fromEntries(url.searchParams);
+
+        // Send success response to browser with auto-close attempt
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(CALLBACK_SUCCESS_HTML);
+
+        // Call callback with params
+        onCallback(params);
+      } else {
+        res.writeHead(404);
+        res.end("Not found");
+      }
+    });
+
+    // Listen on fixed port or find available port
+    const portToUse = fixedPort || 0;
+    server.listen(portToUse, resolveCallbackBindHost(), () => {
+      const addr = server.address() as { port: number };
+      resolve({
+        server,
+        port: addr.port,
+        close: () => server.close(),
+      });
+    });
+
+    server.on("error", (err: any) => {
+      if (err.code === "EADDRINUSE" && fixedPort) {
+        reject(
+          new Error(
+            `Port ${fixedPort} is already in use. Please close other applications using this port.`
+          )
+        );
+      } else {
+        reject(err);
+      }
+    });
+  });
+}

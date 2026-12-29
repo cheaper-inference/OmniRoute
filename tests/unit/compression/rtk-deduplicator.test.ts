@@ -1,0 +1,43 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { deduplicateRepeatedLines } from "../../../open-sse/services/compression/engines/rtk/deduplicator.ts";
+
+describe("RTK deduplicator", () => {
+  it("collapses consecutive repeated lines with counters", () => {
+    const result = deduplicateRepeatedLines(["same", "same", "same", "tail"].join("\n"), {
+      threshold: 3,
+    });
+
+    assert.equal(result.collapsed, 2);
+    assert.ok(result.text.includes("[line repeated 2x]"));
+    assert.ok(result.text.includes("[rtk:dropped 2 repeated lines]"));
+  });
+
+  it("honors configurable threshold", () => {
+    assert.equal(deduplicateRepeatedLines("a\na", { threshold: 3 }).collapsed, 0);
+    assert.equal(deduplicateRepeatedLines("a\na", { threshold: 2 }).collapsed, 1);
+  });
+});
+describe("RTK default line deduplication", () => {
+  it("keeps a pair separate from a later run across blank lines", () => {
+    const lines = ["same", "same", "", "", "", "same", "same", "same"];
+    assert.deepEqual(deduplicateRepeatedLines(lines.join("\r\n")), {
+      text: [
+        "same",
+        "same",
+        "",
+        "",
+        "",
+        "same",
+        "[line repeated 2x]",
+        "[rtk:dropped 2 repeated lines]",
+      ].join("\n"),
+      collapsed: 2,
+    });
+  });
+  it("preserves whitespace-only runs and the trailing newline", () => {
+    const text = "head\n  \n  \n  \ntail\n";
+    assert.deepEqual(deduplicateRepeatedLines(text), { text, collapsed: 0 });
+  });
+});

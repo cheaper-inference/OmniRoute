@@ -1,0 +1,496 @@
+# OmniRoute Fly.io Deployment Guide (Kiswahili)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇪🇹 [am](../../../am/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇦 [ar](../../../ar/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇦🇿 [az](../../../az/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇬 [bg](../../../bg/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇩 [bn](../../../bn/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇦 [bs](../../../bs/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇨🇿 [cs](../../../cs/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇩🇰 [da](../../../da/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇩🇪 [de](../../../de/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇬🇷 [el](../../../el/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇪🇸 [es](../../../es/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇪🇪 [et](../../../et/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇷 [fa](../../../fa/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇫🇮 [fi](../../../fi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇫🇷 [fr](../../../fr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇪 [ga](../../../ga/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [gu](../../../gu/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇬 [ha](../../../ha/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇱 [he](../../../he/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [hi](../../../hi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇭🇷 [hr](../../../hr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇭🇺 [hu](../../../hu/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇦🇲 [hy](../../../hy/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇩 [id](../../../id/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇬 [ig](../../../ig/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇹 [it](../../../it/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇯🇵 [ja](../../../ja/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇬🇪 [ka](../../../ka/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇰🇭 [km](../../../km/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [kn](../../../kn/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇰🇷 [ko](../../../ko/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇱🇹 [lt](../../../lt/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇱🇻 [lv](../../../lv/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [ml](../../../ml/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [mr](../../../mr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇲🇾 [ms](../../../ms/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇲🇹 [mt](../../../mt/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇲🇲 [my](../../../my/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇵 [ne](../../../ne/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇱 [nl](../../../nl/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇴 [no](../../../no/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [or](../../../or/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [pa](../../../pa/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇭 [phi](../../../phi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇱 [pl](../../../pl/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇹 [pt](../../../pt/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇷🇴 [ro](../../../ro/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇷🇺 [ru](../../../ru/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇱🇰 [si](../../../si/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇰 [sk](../../../sk/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇮 [sl](../../../sl/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇷🇸 [sr](../../../sr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇸🇪 [sv](../../../sv/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [ta](../../../ta/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇮🇳 [te](../../../te/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇹🇭 [th](../../../th/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇹🇷 [tr](../../../tr/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇵🇰 [ur](../../../ur/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇺🇿 [uz](../../../uz/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇻🇳 [vi](../../../vi/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇳🇬 [yo](../../../yo/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)
+
+---
+
+Hati hii inaeleza mchakato halisi wa kupeleka OmniRoute kwenye Fly.io, ikijumuisha hali mbili:
+
+- Kupeleka mradi wa sasa kwenye Fly.io kwa mara ya kwanza
+- Kuchapisha masasisho ya baadaye ya msimbo
+- Miradi mipya inayofuata mtiririko huo huo wa upelekaji
+
+Mwongozo huu unatokana na usanidi uliothibitishwa kufanya kazi kwa mradi wa sasa. Jina la programu ni `omniroute`.
+
+---
+
+## 1. Malengo ya Upelekaji
+
+- Jukwaa: Fly.io
+- Mbinu ya upelekaji: Uchapishaji wa moja kwa moja kwa kutumia `flyctl` ya ndani
+- Mazingira ya utekelezaji: Kutumia `Dockerfile` na `fly.toml` zilizopo kwenye hifadhi
+- Uhifadhi endelevu wa data: Fly Volume iliyowekwa kwenye `/data`
+- URL ya ufikiaji: `https://omniroute.fly.dev/`
+
+---
+
+## 2. Usanidi Muhimu wa Mradi wa Sasa
+
+Imethibitishwa kuwa `fly.toml` katika hifadhi ya sasa ina vipengele muhimu vifuatavyo:
+
+```toml
+app = 'omniroute'
+primary_region = 'sin'
+
+[[mounts]]
+  source = 'data'
+  destination = '/data'
+
+[processes]
+  app = 'node run-standalone.mjs'
+
+[http_service]
+  internal_port = 20128
+
+[env]
+  TZ = "Asia/Shanghai"
+  HOST = "0.0.0.0"
+  HOSTNAME = "0.0.0.0"
+  BIND = "0.0.0.0"
+```
+
+Maelezo:
+
+- `app = 'omniroute'` hubainisha programu ya Fly inayolengwa na upelekaji
+- `destination = '/data'` hubainisha saraka ya kupachika hifadhi endelevu
+- Mradi huu lazima uweke `DATA_DIR=/data`, vinginevyo hifadhidata na funguo zitaandikwa kwenye saraka ya muda ya kontena
+
+---
+
+## 3. Mahitaji ya Awali
+
+### 3.1 Kusakinisha Fly CLI
+
+Windows PowerShell:
+
+```powershell
+pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"
+```
+
+Ikiwa hati ya usakinishaji itashindwa katika mazingira yako, unaweza pia kupakua faili ya kutekelezeka ya `flyctl` mwenyewe na kuiongeza kwenye `PATH` yako.
+
+### 3.2 Kuingia kwenye Akaunti Yako ya Fly
+
+```powershell
+flyctl auth login
+```
+
+### 3.3 Kuthibitisha Hali ya Kuingia
+
+```powershell
+flyctl auth whoami
+flyctl version
+```
+
+---
+
+## 4. Usambazaji wa Mara ya Kwanza wa Mradi wa Sasa
+
+### 4.1 Funga Kanuni na Uingize Saraka
+
+```powershell
+git clone https://github.com/cheaper-inference/OmniRoute.git
+cd OmniRoute
+```
+
+### 4.2 Thibitisha Jina la Maombi
+
+Fungua `fly.toml` na uthibitishe mstari ufuatao:
+
+```toml
+app = 'omniroute'
+```
+
+Ikiwa unatuma kwa programu yako mpya, unaweza kuibadilisha kuwa jina la kipekee la kimataifa, kwa mfano:
+
+```toml
+app = 'omniroute-yourname'
+```
+
+Kumbuka:
+
+- Hakikisha programu unayoona kwenye dashibodi inalingana na thamani ya `app` katika `fly.toml`
+- Ikiwa hapo awali ulitumia jina tofauti, kama vile `oroute`, usilichanganye na `omniroute`
+
+### 4.3 Unda Programu
+
+Ikiwa programu bado haipo:
+
+```powershell
+flyctl apps create omniroute
+```
+
+Ikiwa ulibadilisha jina la programu, badilisha `omniroute` na jina lako ulilochagua.
+
+### 4.4 Usambazaji wa Kwanza
+
+```powershell
+flyctl deploy
+```
+
+---
+
+## 5. Vigezo vinavyohitajika
+
+Mradi huu unapendekeza kusanidi angalau vigezo vifuatavyo kwenye Fly.io.
+
+### 5.1 Vigezo vilivyothibitishwa
+
+Vigezo hivi vimetumika katika upelekaji halisi kwenye programu `omniroute` ya sasa:
+
+- `API_KEY_SECRET`
+- `DATA_DIR`
+- `JWT_SECRET`
+- `MACHINE_ID_SALT`
+- `NEXT_PUBLIC_BASE_URL`
+- `OMNIROUTE_WS_BRIDGE_SECRET` (inahitajika katika uzalishaji — inayotumika kwa uthibitishaji wa daraja la WebSocket )
+- `STORAGE_ENCRYPTION_KEY`
+
+### 5.2 Kuhusu `INITIAL_PASSWORD`
+
+Mradi wa sasa hauweki `INITIAL_PASSWORD` kwa sababu uwekaji huu hauhitaji.
+
+Ikiwa haijawekwa:
+
+- Unaunda nenosiri la dashibodi katika kichawi cha uwekaji kwenye ziara ya kwanza. Kamilisha hatua ya nenosiri: kuiruka huzima kuingia kwenye dashibodi, ambayo huacha dashibodi wazi kwa mtu yeyote anayeweza kufikia programu URL
+- Wakala wa Fly hufikia programu kutoka kwa anwani isiyo ya nyuma, kwa hivyo baada ya kuwasilisha nenosiri mchawi anauliza tokeni ya wakati mmoja ya bootstrap, ambayo programu huchapisha kwenye kumbukumbu yake wakati huo: `flyctl logs --no-tail -a omniroute | Select-String BOOTSTRAP`. Ikiwa laini hiyo imetoka kwenye logi, anzisha upya programu na uwasilishe mchawi tena ili kuchapisha tokeni mpya.
+
+Ili kuweka nenosiri bila kushughulikiwa badala yake, liongeze kabla ya ziara ya kwanza ya dashibodi (mara tu nenosiri limehifadhiwa, `INITIAL_PASSWORD` hupuuzwa):
+
+- `INITIAL_PASSWORD`
+
+---
+
+## 6. Vigezo Vinavyopendekezwa
+
+### 6.1 Usanidi wa Siri
+
+Vigezo vifuatavyo vinapendekezwa kwa Fly Secrets:
+
+| Kigezo                              | Pendekezo                      | Maelezo                                                            |
+| ----------------------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| `API_KEY_SECRET`                    | Kinahitajika                   | Hutumika kuzalisha na kuthibitisha Ufunguo wa API                  |
+| `JWT_SECRET`                        | Kinahitajika                   | Hutumika kwa vipindi vya kuingia na kutia saini JWT                |
+| `OMNIROUTE_WS_BRIDGE_SECRET`        | Kinahitajika katika uzalishaji | Siri ya uthibitishaji wa daraja la WebSocket                       |
+| `STORAGE_ENCRYPTION_KEY`            | Kinapendekezwa sana            | Husimba taarifa nyeti za muunganisho zilizohifadhiwa               |
+| `MACHINE_ID_SALT`                   | Kinapendekezwa                 | Huzalisha kitambulisho thabiti cha mashine                         |
+| `INITIAL_PASSWORD`                  | Si lazima                      | Huweka nenosiri la awali la backend wakati wa usambazaji wa kwanza |
+| Vitambulisho vya siri vya OAuth/API | Kulingana na mahitaji          | Usanidi wa uthibitishaji wa jukwaa la nje                          |
+
+### 6.2 Thamani Zinazopendekezwa kwa Mradi wa Sasa
+
+| Kigezo                 | Thamani Inayopendekezwa     |
+| ---------------------- | --------------------------- |
+| `DATA_DIR`             | `/data`                     |
+| `NEXT_PUBLIC_BASE_URL` | `https://omniroute.fly.dev` |
+
+Maelezo:
+
+- `DATA_DIR=/data` ni muhimu sana na lazima ilingane na sehemu ya kupachikia Fly Volume
+- `NEXT_PUBLIC_BASE_URL` hutumiwa na kipanga ratiba, callbacks za frontend, na hali zinazofanana
+
+### 6.3 Usanidi wa URL ya Callback ya OAuth
+
+Ikiwa unahitaji kuwezesha watoa huduma wanaotegemea OAuth (k.m. Antigravity, Gemini, Cursor) kwenye usambazaji wa Fly.io, hakikisha mambo mawili yafuatayo:
+
+1. **Weka `NEXT_PUBLIC_BASE_URL` kuwa kikoa chako cha umma cha HTTPS**
+
+   ```powershell
+   flyctl secrets set NEXT_PUBLIC_BASE_URL=https://omniroute.fly.dev -a omniroute
+   ```
+
+   Ikiwa unatumia kikoa maalum, kibadilishe kwa kikoa husika (k.m. `https://omniroute.yourdomain.com`).
+
+2. **Sanidi URL ya callback kwenye dashibodi ya mtoa huduma**
+
+   Watoa huduma wote wa OAuth hutumia njia moja ya callback `/callback` — HAKUNA njia tofauti ya callback kwa kila mtoa huduma:
+
+   ```text
+   <NEXT_PUBLIC_BASE_URL>/callback
+   ```
+
+   Kwa mfano, iwe ni Gemini, Antigravity, Cursor, au GitLab Duo:
+   - `https://omniroute.fly.dev/callback`
+
+   Ikiwa `NEXT_PUBLIC_BASE_URL` hailingani na URL ya callback iliyosajiliwa kwa mtoa huduma, mtiririko wa OAuth utashindwa katika hatua ya kuelekeza upya kivinjari.
+
+---
+
+## 7. Usanidi wa Siri kwa Amri Moja
+
+Amri zifuatazo huzalisha thamani salama za nasibu na kuandika vigezo vyote vinavyohitajika kwa mradi wa sasa kwenye Fly Secrets kwa hatua moja.
+
+Maelezo:
+
+- Haijumuishi `INITIAL_PASSWORD`
+- Imekusudiwa kwa mradi wa sasa `omniroute`
+
+```powershell
+$apiKeySecret = [Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 })).ToLower()
+$jwtSecret = [Convert]::ToHexString((1..64 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 })).ToLower()
+$machineIdSalt = [Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 })).ToLower()
+$storageKey = [Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 })).ToLower()
+$wsBridgeSecret = [Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 })).ToLower()
+
+flyctl secrets set `
+  API_KEY_SECRET=$apiKeySecret `
+  JWT_SECRET=$jwtSecret `
+  MACHINE_ID_SALT=$machineIdSalt `
+  STORAGE_ENCRYPTION_KEY=$storageKey `
+  OMNIROUTE_WS_BRIDGE_SECRET=$wsBridgeSecret `
+  DATA_DIR=/data `
+  NEXT_PUBLIC_BASE_URL=https://omniroute.fly.dev `
+  -a omniroute
+```
+
+Kwenye Linux / macOS, unaweza pia kutumia `openssl rand -hex 32`:
+
+```bash
+flyctl secrets set OMNIROUTE_WS_BRIDGE_SECRET=$(openssl rand -hex 32) -a omniroute
+```
+
+Maelezo:
+
+- `OMNIROUTE_WS_BRIDGE_SECRET` inahitajika katika uzalishaji; kutokuwepo kwake kutavuruga mchakato wa kuanzisha muunganisho wa daraja la WebSocket
+
+Ikiwa pia unataka kuweka nenosiri la awali:
+
+```powershell
+flyctl secrets set INITIAL_PASSWORD=your-strong-password -a omniroute
+```
+
+---
+
+## 8. Kuangalia Vigezo vya Sasa
+
+```powershell
+flyctl secrets list -a omniroute
+```
+
+Ikiwa ukurasa wa `Secrets` katika dashibodi hauonyeshi vigezo vinavyotarajiwa, hakikisha:
+
+- Kwamba unaangalia programu ya `omniroute`
+- Kwamba thamani ya `app` katika `fly.toml` inalingana na programu iliyo kwenye dashibodi
+
+---
+
+## 9. Masasisho na Matoleo Yanayofuata
+
+Baada ya sasisho za nambari, mchakato wa kutolewa ni moja kwa moja:
+
+```powershell
+git pull
+flyctl deploy
+```
+
+Ikiwa unahitaji tu kusasisha vigezo bila kubadilisha nambari:
+
+```powershell
+flyctl secrets set KEY=value -a omniroute
+```
+
+Fly itafanya usasishaji wa mashine kiotomatiki.
+
+### 9.1 Kufuatilia Usasisho wa Hazina ya Juu Huku Ukihifadhi `fly.toml` za Fork Yako
+
+Ikiwa hazina ya sasa ni uma na unataka kusasisha masasisho kutoka kwenye mkondo wa juu `https://github.com/cheaper-inference/OmniRoute`, fuata mtiririko wa kazi ulio hapa chini.
+
+Kwanza, thibitisha vidhibiti vyako vya mbali:
+
+```powershell
+git remote -v
+```
+
+Unapaswa kuona angalau:
+
+- `origin` akionyesha uma wako mwenyewe
+- `upstream` inayoelekeza kwenye hazina asili
+
+Ikiwa `upstream` haijasanidiwa, ongeza:
+
+```powershell
+git remote add upstream https://github.com/cheaper-inference/OmniRoute.git
+```
+
+Kabla ya kusawazisha na mkondo wa juu, leta ahadi na lebo za hivi punde:
+
+```powershell
+git fetch upstream --tags
+```
+
+Angalia toleo la sasa na vitambulisho vya juu:
+
+```powershell
+git describe --tags --always
+git show --no-patch --oneline v3.4.7
+```
+
+> Kumbuka: Toleo la sasa la mradi ni `v3.8.0`. Marejeleo ya `v3.4.7` hapa chini yanatunzwa kama mifano ya kihistoria pekee. Kwa matoleo halisi, tumia `:latest` au lebo ya toleo la sasa (km `:v3.8.0`).
+
+Ikiwa unataka kuunganisha `main` ya hivi punde ya juu huku ukiweka kwa nguvu `fly.toml` ya uma yako, fuata mtiririko huu wa kazi:
+
+```powershell
+git merge upstream/main
+git checkout HEAD~1 -- fly.toml
+git add -- fly.toml
+git commit -m "chore(deploy): keep fork fly.toml"
+git push origin main
+```
+
+Vidokezo:
+
+- `git merge upstream/main` husawazisha msimbo wa hivi punde kutoka kwa hazina asili
+- `git checkout HEAD~1 -- fly.toml` hurejesha `fly.toml` ya uma yako mwenyewe kutoka kabla ya kuunganishwa
+- Ikiwa mkondo wa juu haukurekebisha `fly.toml`, hatua hii haitaleta tofauti zozote
+- Iwapo mkondo wa juu ulirekebisha `fly.toml`, hatua hii inahakikisha jina lako la programu ya Fly, eneo la kupachika sauti, eneo na usanidi mwingine wa uwekaji wa uma maalum haujafutwa.
+
+Iwapo unataka kuoanisha na lebo maalum ya kutolewa (kwa mfano `v3.4.7`), kwanza thibitisha kwamba lebo hiyo tayari imejumuishwa katika `upstream/main`:
+
+```powershell
+git merge-base --is-ancestor v3.4.7 upstream/main
+```
+
+Kurejesha kwa mafanikio kunamaanisha kuwa `upstream/main` tayari ina toleo hilo; unaweza kuunganisha kwa urahisi `upstream/main`.
+
+### 9.2 Mpangilio wa Utoaji wa Kawaida Baada ya Kusawazisha Mkondo wa Juu
+
+Baada ya kusawazisha na hazina asili, fuata agizo hili la kutolewa lililopendekezwa:
+
+1. `git fetch upstream --tags`
+2. `git merge upstream/main`
+3. Rejesha `fly.toml` ya uma
+4. `git push origin main`
+5. `flyctl deploy`
+6. `flyctl status -a omniroute`
+7. `flyctl logs --no-tail -a omniroute`
+
+Huu ndio mtiririko halisi unaotumika wakati wa kusasisha mradi wa sasa hadi `v3.4.7` (mfano unarejelea toleo la kihistoria; toleo halisi la sasa ni `v3.8.0`).
+
+---
+
+## 10. Ukaguzi Baada ya Usambazaji
+
+### 10.1 Angalia Hali ya Programu
+
+```powershell
+flyctl status -a omniroute
+```
+
+### 10.2 Tazama Kumbukumbu za Uanzishaji
+
+```powershell
+flyctl logs --no-tail -a omniroute
+```
+
+### 10.3 Thibitisha Ufikiaji wa Tovuti
+
+```powershell
+try {
+  (Invoke-WebRequest -Uri "https://omniroute.fly.dev" -MaximumRedirection 5 -UseBasicParsing).StatusCode
+} catch {
+  if ($_.Exception.Response) {
+    $_.Exception.Response.StatusCode.value__
+  } else {
+    throw
+  }
+}
+```
+
+Thamani inayorejeshwa ya `200` inaonyesha kuwa tovuti inajibu kama kawaida.
+
+---
+
+## 11. Viashiria vya Mafanikio
+
+Baada ya usambazaji uliofanikiwa, kumbukumbu zinapaswa kuonyesha maudhui yanayofanana na:
+
+```text
+[bootstrap] Secrets persisted to: /data/server.env
+[DB] SQLite database ready: /data/storage.sqlite
+```
+
+Mambo haya mawili ni muhimu:
+
+- `/data/server.env` inathibitisha kuwa siri za wakati wa utekelezaji zimeandikwa kwenye hifadhi endelevu
+- `/data/storage.sqlite` inathibitisha kuwa hifadhidata imeandikwa kwenye hifadhi endelevu
+
+Ukiona `/app/data/...` badala yake, `DATA_DIR` imesanidiwa kimakosa na lazima irekebishwe mara moja.
+
+---
+
+## 12. Masuala ya Kawaida
+
+### 12.1 `Secrets` Ukurasa Ni Tupu
+
+Kawaida kuna sababu mbili:
+
+- Bado hujakimbia `flyctl secrets set`
+- Unatazama programu tofauti (km `oroute` badala ya `omniroute`)
+
+### 12.2 `flyctl deploy` Ripoti `app not found`
+
+Unda programu kwanza:
+
+```powershell
+flyctl apps create omniroute
+```
+
+### 12.3 `fly.toml` Kuchanganua Kumeshindwa
+
+Angalia yafuatayo:
+
+- Iwapo kuna wahusika walioharibika kwenye maoni
+- Iwapo TOML kunukuu na kuingiza ndani ni sahihi
+
+### 12.4 Data Haiendelei
+
+Thibitisha zote mbili zifuatazo:
+
+- `fly.toml` ina `destination = '/data'`
+- `DATA_DIR` imewekwa `/data`
+
+### 12.5 Je, Inaweza Kukimbia Bila `INITIAL_PASSWORD`?
+
+Ndiyo. `INITIAL_PASSWORD` ikiwa haijawekwa, unaunda nenosiri la dashibodi katika kichawi cha uwekaji kwenye ziara ya kwanza (sehemu ya 5.2 inashughulikia tokeni ya wakati mmoja ya bootstrap na hatua ya nenosiri).
+
+---
+
+## 13. Kutumia Tena kwa Miradi Mipya
+
+Ikiwa unasambaza mradi mpya kwa kufuata hati hii, unahitaji kubadilisha vipengee hivi pekee:
+
+1. Badilisha thamani ya `app` katika `fly.toml`
+2. Badilisha `NEXT_PUBLIC_BASE_URL`
+3. Dumisha `DATA_DIR=/data`
+4. Tengeneza upya `API_KEY_SECRET`, `JWT_SECRET`, `MACHINE_ID_SALT`, na `STORAGE_ENCRYPTION_KEY`
+5. Baada ya usambazaji wa kwanza, thibitisha kuwa kumbukumbu zinaandikwa kwenye `/data`
+
+Usitumie tena funguo kutoka kwenye mradi uliopita.
+
+---
+
+## 14. Orodha Fupi ya Ukaguzi wa Toleo kwa Mradi wa Sasa
+
+Amri zinazotumiwa mara nyingi zaidi kwa matoleo yanayofuata ni:
+
+```powershell
+flyctl auth whoami
+flyctl status -a omniroute
+flyctl secrets list -a omniroute
+flyctl deploy
+flyctl logs --no-tail -a omniroute
+```
+
+Kwa toleo la kawaida, amri kuu ni:
+
+```powershell
+flyctl deploy
+```
+
+Kwa usambazaji wa mara ya kwanza katika mazingira mapya, hatua kuu ni:
+
+1. `flyctl auth login`
+2. `flyctl apps create omniroute`
+3. `flyctl secrets set ... -a omniroute`
+4. `flyctl deploy`
+5. `flyctl logs --no-tail -a omniroute`

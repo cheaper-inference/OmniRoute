@@ -1,0 +1,583 @@
+# Radar Free-Model Catalog (Türkçe)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/RADAR.md) · 🇪🇹 [am](../../../am/docs/frameworks/RADAR.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/RADAR.md) · 🇦🇿 [az](../../../az/docs/frameworks/RADAR.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/RADAR.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/RADAR.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/RADAR.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/RADAR.md) · 🇩🇰 [da](../../../da/docs/frameworks/RADAR.md) · 🇩🇪 [de](../../../de/docs/frameworks/RADAR.md) · 🇬🇷 [el](../../../el/docs/frameworks/RADAR.md) · 🇪🇸 [es](../../../es/docs/frameworks/RADAR.md) · 🇪🇪 [et](../../../et/docs/frameworks/RADAR.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/RADAR.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/RADAR.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/RADAR.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/RADAR.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/RADAR.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/RADAR.md) · 🇮🇱 [he](../../../he/docs/frameworks/RADAR.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/RADAR.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/RADAR.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/RADAR.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/RADAR.md) · 🇮🇩 [id](../../../id/docs/frameworks/RADAR.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/RADAR.md) · 🇮🇹 [it](../../../it/docs/frameworks/RADAR.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/RADAR.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/RADAR.md) · 🇰🇭 [km](../../../km/docs/frameworks/RADAR.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/RADAR.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/RADAR.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/RADAR.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/RADAR.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/RADAR.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/RADAR.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/RADAR.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/RADAR.md) · 🇲🇲 [my](../../../my/docs/frameworks/RADAR.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/RADAR.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/RADAR.md) · 🇳🇴 [no](../../../no/docs/frameworks/RADAR.md) · 🇮🇳 [or](../../../or/docs/frameworks/RADAR.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/RADAR.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/RADAR.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/RADAR.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/RADAR.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/RADAR.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/RADAR.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/RADAR.md) · 🇱🇰 [si](../../../si/docs/frameworks/RADAR.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/RADAR.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/RADAR.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/RADAR.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/RADAR.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/RADAR.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/RADAR.md) · 🇮🇳 [te](../../../te/docs/frameworks/RADAR.md) · 🇹🇭 [th](../../../th/docs/frameworks/RADAR.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/RADAR.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/RADAR.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/RADAR.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/RADAR.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/RADAR.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/RADAR.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/RADAR.md)
+
+---
+
+> **Gerçeğin kaynağı:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Barındırılan hizmet kanıt sınırı:** Burada açıklanan sunucu tarafı kuralları, 2026-12-18 tarihinde kasıtlı olarak özel Radar sunucusuna karşı `main@13c768c1649439566a4979a67dc0b388df09d224` tam revizyonunda doğrulandı. Bu uygulama bu OSS deposunda dağıtılmamaktadır; barındırılan kullanılabilirlik ayrı bir operasyonel durum olarak kalır.
+>
+> **Genel sayfa:** [radar.omniroute.online,](https://radar.omniroute.online/) [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo) adresinde tam tabloyla birlikte canlı kataloğu İngilizce olarak gösterir. Portekizce sayfası [radar.omniroute.online/pt-br/'dir](https://radar.omniroute.online/pt-br/).
+
+Radar bir** isteğe bağlı eklenti** bu, sürüm temel çizgisinin ( `open-sse/config/freeModelCatalog.data.ts` `FREE_MODEL_BUDGETS` ) üstüne imzalı, yeni derlenmiş ücretsiz model kataloğunu yerleştirir. Bunun nedeni, ücretsiz katman ortamının sürüm ritminden daha hızlı hareket etmesi, — sağlayıcılarının sürümler arasında ücretsiz kota eklemesi, daraltması veya sonlandırması ve temel kataloğun yalnızca yeni bir sürüm gönderildiğinde yenilenebilmesidir.
+
+Sürüm kataloğu GitHub yıldızı olmadan mevcuttur. Radar, okuma sırasında sınırları ve durumu yeniler ve yeni keşfedilen modelleri sürümler arasına ekleyebilir. Operatörler modelleri yerel olarak gizleyebilir ve geri yükleyebilir. Bkz. [Okuma zamanı yer paylaşımı birleştirme kuralları](#read-time-overlay-merge-rules).
+
+---
+
+## Teslimat durumu
+
+| Alan                     | İstemci davranışı                                                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| İmzalı katalog           | `RADAR_ENABLED`, Radar'ı kullanıma sunar. Etkinleştirme, Ed25519 doğrulaması, yerel önbelleğe alma ve okuma sırasında model geçersiz kılmalarıyla sunucu taraflı indirmeleri başlatır. |
+| Yönlendirme bağlantıları | Ayrı olarak imzalanmış bir akış, kendi yenileme planına göre sabit bağlantılar ve kampanyalar sağlar.                                                                                  |
+| Promosyonlar             | İmzalı bir akış, Promosyonlar sayfasını sağlar. Kartlarda miktar, koşullar, tarihler ve doğrulama durumu gösterilir.                                                                   |
+| Intel                    | Ayrı olarak imzalanmış bir akış; sıralamaları, katalog güncelliğini ve katalog hareketlerini sağlar. Radar sayfası, önbellek kullanılabilir olduğunda Intel'e bağlantı verir.          |
+| CLI                      | `omniroute radar status` ve `omniroute radar sync` komutları yerel API'yi kullanır.                                                                                                    |
+
+---
+
+## Genel duyuru okuyucusu
+
+Genel duyuru okuyucusu Radar özellik bayrağından ayrıdır. Dashboard Ana Sayfası ve
+Değişiklik Günlüğü görüntüleyicisi, düz bir `GET` isteğiyle
+`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`) üzerinden deponun herkese açık
+`news.json` dosyasını getirir. Radar ayarı, istem, sağlayıcı yapılandırması, kullanım kaydı veya
+yerel kapatma durumu göndermezler.
+
+`news.json`, `parseNewsPayload()` tarafından uygulanan kapalı v2 şemasını kullanır:
+
+- `schemaVersion: 2` ve sınırlandırılmış bir `items[]` koleksiyonu;
+- kararlı ve benzersiz duyuru `id` değerleri;
+- açık `active` ve ISO `publishedAt` alanları;
+- zorunlu İngilizce metin ve isteğe bağlı yerelleştirilmiş metin;
+- isteğe bağlı kimlik bilgisi gerektirmeyen HTTPS bağlantıları ve izin verilenler listesindeki bir simge;
+- en yeni etkin duyurunun önce seçilmesi, yerel ayarın İngilizceye geri dönmesi ve kimlik başına yerel kapatma.
+
+Ayrıştırıcı, eski çatalların bozuk bir Değişiklik Günlüğü görünümü olmadan geçiş yapabilmesi için eski
+tekil `{ active, title, message, ... }` biçimini geçici olarak kabul eder. Geçersiz akışlar etkisizdir. Radar başlatma
+girdisi `active: false` ile gönderilir; bunun `true` olarak değiştirilmesi ayrı bir birleştirme sonrası, dağıtım sonrası
+sürüm işlemidir ve `RADAR_ENABLED` değerini veya bağımsız akış eşitleme isteğe bağlı katılımını değiştirmez.
+
+### Önem derecesi ve sona erme (v3, isteğe bağlı katılım)
+
+`ANNOUNCEMENT_SEVERITY_ENABLED` özellik bayrağı açıkken (varsayılan kapalıdır), okuyucu aynı kanalın
+`public/announcements/v3.json` konumunda yayımlanan v3 gösterimini de anlar
+(`src/shared/utils/releaseNotes.ts` içindeki `NEWS_V3_JSON_URL`). Bayrak kapalıyken dashboard, tam olarak yukarıda
+belirtildiği gibi yalnızca `news.json` dosyasını okur ve v3 dosyasını hiçbir zaman istemez.
+
+`parseSeverityNewsPayload()`, kapalı v3 şemasını doğrular:
+
+- `schemaVersion: 3`, v2 ile aynı öğe alanları ve bunlara ek olarak `info`, `warning`
+  veya `critical` değerlerinden biri olması gereken `severity` ile isteğe bağlı bir `expiresAt` (ISO tarih-saat,
+  `publishedAt` sonrasında);
+- `critical` bir giriş `expiresAt` taşımalıdır; engelleyici bir modal yoktur, critical bir giriş
+  vurgulanmış ve kapatılabilir bir banttır;
+- v2 ile aynı sınırlar: benzersiz kimlikler, kimlik bilgisi gerektirmeyen HTTPS bağlantıları, izin verilenler listesindeki bir simge ve
+  zorunlu İngilizce metin.
+
+Okuma kuralları (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- v3 isteği, bayt sınırı (64 KiB) ve zaman sınırı (5 s) olan, kimlik bilgisi gerektirmeyen bir `GET` isteğidir;
+- geçerli bir v3 akışı, boş olsa bile yetkili kabul edilir; dolayısıyla v3'te yayımlanan bir geri çekme,
+  v2 girişini yeniden göstermez; kullanılamayan, boyutu aşılmış veya geçersiz bir v3 dosyası `news.json` dosyasına
+  geri döner;
+- v2 ve eski tekil biçim davranışlarını korur ve `info` olarak okunur;
+- bir giriş `publishedAt <= now < expiresAt` aralığında görünürdür; dashboard bir sonraki
+  yayımlama veya sona erme anında (`nextNewsTransitionMs()`) yeniden değerlendirme yapar; böylece zamanla sınırlı bir duyuru,
+  yeniden yükleme veya yeni bir istek olmadan açık bir sayfadan kaldırılır;
+- Ana Sayfa, kapatılmış kimlikleri atlayarak önem derecesine ve ardından tarihe göre sıralanmış bir duyuru gösterir
+  (kapatma kimlik başına kalır); Değişiklik Günlüğü haber sekmesi kronolojik sırayı korur ve her
+  girişin önem derecesini belirtir.
+
+v3 dosyası, `news.json` ile aynı kimlikleri ve etkinleştirme durumunu korumalıdır (Radar girişleri
+`active: false` olarak kalır); `tests/unit/news-feed-contract.test.ts` bunu sabitler.
+
+---
+
+<a id="flag-radar_enabled-default-off"></a>
+
+## İşaret: `RADAR_ENABLED` (ekranlar varsayılan olarak açık; eşitleme isteğe bağlı)
+
+`RADAR_ENABLED` özellik işareti, Radar ekranlarını varsayılan olarak gösterir
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, `policies` kategorisi,
+`defaultValue: "true"`). Feed indirmeleri için ayrı onay gerekir.
+
+**İşaret açıkça kapatıldığında:**
+
+- Kimlik doğrulamadan önce, yerel model durumu uç noktaları da dahil olmak üzere Radar API okuma ve yazma işlemleri `404` döndürür.
+- Radar kataloğu, kombinasyonlar, teklifler ve Intel sayfaları `notFound()` ile işlenir.
+  Kılavuzlu kurulum, bir sağlayıcıyı yüklemeye çalıştığında işaretin devre dışı olduğunu belirten bir mesaj gösterir.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) değiştirilmemiş temel veriyi döndürür —
+  aynı girdi sayısı, aynı değerler ve her girdi `origin: "baseline"` etiketiyle — ve feed önbelleğini hiçbir zaman okumaz.
+- Her eşitleme modülü, feed hizmetiyle iletişime geçmeden önce `{ status: "disabled" }` döndürür.
+
+---
+
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
+## Veri senkronizasyonu AYRI bir isteğe bağlı özelliktir — gizlilik taahhüdü
+
+Senkronizasyon tercihi `radar_settings.opt_in` içinde saklanır (`src/lib/db/radar.ts`,
+`136_radar_cache_settings.sql` migration'ı). `syncRadar()`, feed hizmetine bağlanmadan önce
+bayrağı ve izni kontrol eder:
+
+```
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
+```
+
+İsteğe katılım öncesinde zamanlayıcı boşta kalır, katalog sürüm temel verisini sunar
+ve feed okuyucuları önbelleğe alınmış verileri ve meta verileri gizler.
+
+Bayrak ve isteğe katılım etkin olduğunda, sunucu tarafındaki senkronizasyon yayımlanmış Radar feed'lerini
+HTTPS üzerinden indirir. Katalog isteği `x-omniroute-radar-schema: 2` kullanır. Self-host kullananlar,
+şema başlığını göndermeyen istemciler için ayrıca imzalanmış bir v1 yapıtı yayımlayabilir.
+
+Feed hizmeti kaynak IP adresini görür. [Yıldız kilidini](#star-unlock) yetkilendirirseniz,
+OmniRoute GitHub token'ını yalnızca yıldızı doğrulamak için Radar'a gönderir. Her katalog,
+promosyon, teklif veya Intel senkronizasyonunda GitHub kullanıcı kimliğinizi ve giriş adınızı içeren
+saklanmış geçiş bilgisini gönderir. Health ve referrals istekleri geçiş bilgisi taşımaz.
+
+Radar senkronizasyonu hiçbir zaman istemleri, yanıtları, konuşmaları, sağlayıcı kimlik bilgilerini,
+model trafiğini, çalışma süresini, gecikmeyi veya yerel sağlayıcı yapılandırmasını göndermez. OmniRoute,
+önbelleğe almadan önce her feed yanıtını doğrular. [Güvenlik modeline](#security-model) bakın.
+
+Zamanlayıcı kataloğu, eski teklifleri ve Intel'i yaklaşık günde bir kez kontrol eder. Bu
+feed'lerde eşleşen bir sürüm, önbelleğe alınmış yükü değiştirmeden `fetchedAt` değerini yenileyebilir.
+Referrals ve promosyonlar altı saatlik güncellik aralıklarına sahiptir. Referrals okuma sırasında da
+yenilenebilir. Senkronizasyonun kapatılması imzalı feed önbelleklerini, yıldız geçiş bilgisini ve
+GitHub token'ını temizler. Yerel model geçersiz kılmaları korunur.
+
+---
+
+## İsteğe bağlı katılımdan önce gösterilen erişim ve güvenlik kuralları
+
+Etkin olmayan pano, isteğe bağlı katılım
+düğmesinden önce senkronizasyon erişimi ve gizlilik kurallarını gösterir.
+Akış sunucusunun erişim kuralları için [Yıldız kilidini açma](#star-unlock) bölümüne bakın.
+Bitiş tarihi olan promosyonların süresi, akışta belirtilen zamanda dolar.
+
+---
+
+## Uçtan uca etkinleştirme ve yönlendirmeli kurulum
+
+1. `/dashboard/radar` adresini açın ve **Kataloğu güncel tut** seçeneğini belirleyin veya
+   `/dashboard/free-tiers` üzerinde canlı güncellemeleri kabul edin. Her iki işlem de
+   `POST /api/radar/settings` ve `{ optIn: true }` ile onayınızı kaydeder.
+2. Sayfanın kataloğu eşitlemesine izin verin veya **Şimdi eşitle** seçeneğini belirleyin, ardından görüntülenen
+   sürümü ve getirme zamanını doğrulayın. Kimliği doğrulanmış bir `GET /api/radar/status`, her akış için
+   katılım durumunu ve önbellek durumunu gösterir. `POST /api/radar/sync-all` tüm akışları yenileyebilir.
+3. `/dashboard/radar/setup?provider=<provider>` adresini açın ve sağlayıcının kurulum kılavuzunu izleyin. Bağlantınızı Sağlayıcılar panosu üzerinden kaydedin, Radar'a dönün ve **Bağlantıyı test et** seçeneğini belirleyin.
+4. Uyumlu sağlayıcı bağlantıları etkinleştirildiğinde `/dashboard/radar/combos` adresini açın.
+   Önerilen aileyi gözden geçirin ve bir birleşim oluşturun.
+5. Katılım durumunun, önbelleğe alınmış kataloğun ve sağlayıcı bağlantısının kalıcı olduğunu doğrulamak için Radar'ı ve kurulum sayfasını yeniden yükleyin.
+
+## Özel yönetici paneli bağlantısı
+
+`RADAR_ADMIN_URL`, Costs kenar çubuğu bölümündeki kullanıcıya gösterilen Radar öğesinin hemen sonrasına isteğe bağlı olarak **Radar Admin ↗** ekler. Bilerek varsayılan bir değeri yoktur: değişken ayarlanmamış veya geçersiz olduğunda statik kenar çubuğunda, komut paletinde ve kenar çubuğu özelleştirme ekranında yönetici öğesi ve özel URL bulunmaz.
+
+Değer sunucu tarafında çözümlenir ve yalnızca kimliği doğrulanmış bir pano oturumuna veya yerel, giriş gerektirmeyen başlatma sırasında güvenilir döngü sahibi hesabına, yönetim kimlik doğrulamalı `GET /api/settings` yanıtı üzerinden iletilir. CLI, dahili hizmet ve manage kapsamlı API anahtarı kimlik doğrulaması bu değeri almaz. Tarayıcı, harici bağlantıyı oluşturmadan önce yanıtı tekrar doğrular ve bağlantı `noopener noreferrer` ile açılır.
+
+Kimlik bilgisi gerektirmeyen bir HTTPS tüneli/tailnet URL'si kullanın. Düz HTTP'ye yalnızca `http://127.0.0.1:9351` gibi bir loopback SSH yönlendirmesi için izin verilir; diğer şemalar, gömülü kimlik bilgileri, hatalı URL'ler ve uzak HTTP hedefleri güvenli şekilde devre dışı bırakılır ve gezinme etkisiz kalır.
+
+---
+
+## Güvenlik modeli
+
+### Tam bayt üzerinden Ed25519 imzası
+
+Feed verisi Ed25519 ile imzalanmıştır. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) imzayı doğrular** kesin yanıt baytları** — kablosu üzerinden alınan yük, doğrulamadan önce hiçbir zaman yeniden serileştirilmez, dolayısıyla bayt başına yeniden kodlama, imza kontrolünü sessizce geçersiz kılamaz veya atlayamaz. Doğrulama hatası (`invalid_signature`), veri daha ayrıştırılmadan veya önbelleğe alınmadan önce senkronizasyonu iptal eder.
+
+### Sabitlenmiş genel anahtar + rotasyonu
+
+Doğrulayan genel anahtarlar `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) içine sabitlenmiştir. Bugün imzalayan anahtar önce gelir ve bir çevrimdışı rezerve anahtarı zaten ona sabitlenmiştir, bu nedenle rotasyon istemcinin yayınlanmasını beklemez. Bir feed, sabitlenmiş bir anahtarın imzasını kabul ettiğini doğrular. Döndürme sırasında yeni imzalama anahtarı öne doğru hareket eder ve eski imzalama anahtarı, önbelleğe alınan her yayın yeniden imzalanana kadar kalır. `RADAR_FEED_PUBKEY` tüm dizinin yerini alır, dolayısıyla çatal yedek anahtarı devralmaz.
+
+### Çatal dostu ortam geçersiz kılmaları
+
+İki env değişkeni, çatalların ve kendi kendine barındırıcıların istemciyi varsayılan OmniRoute hizmeti yerine kendi akışlarına yönlendirmesine olanak tanır — Aşağıdaki [bir akışın kendi kendine barındırılması nasıl yapılır konusuna](#how-to-self-host-a-feed) bakın:
+
+| Var                 | Amaç                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Besleme tabanı URL (varsayılan `https://radar.omniroute.online`) geçersiz kılar.                                    |
+| `RADAR_FEED_PUBKEY` | Yerleşik diziyi bu tek anahtarla değiştirerek sabitlenmiş genel anahtarı (base64-DER SPKI veya PEM) geçersiz kılar. |
+
+### Versiyon katı
+
+`syncRadar()` indirilen bir kataloğun imzalı `version` önbelleğe alınmış sürümle karşılaştırır. `compareVersions()` `YYYY.MM.DD.n` her defasında bir sayısal bileşeni okur. Daha yüksek bir sürüm önbelleğin yerini alır. Daha eski veya eşit bir sürüm `{ status: "stale" }` döndürür ve önbelleğe alınan veri kalır. Bu, güvenliği ihlal edilmiş veya yanlış yapılandırılmış bir feed uç noktasının, bir istemciyi daha eski bir veri yüküne geri döndürmesini önler. Aynı katmanla sunulan eşit bir sürüm yine de `fetchedAt` yeniler.
+
+Zemindeki veya altındaki önbelleğin yerini iki uyumluluk durumu alır:
+
+- `community` olarak sunulan bir katalog, sürümü daha eski olsa bile önbelleğe alınmış bir `live` kataloğunun yerini alır.
+- Şema v2 kataloğu, önbelleğe alınmış şema v1 kataloğunu aynı sürüm ve sunulan katmanla değiştirir.
+
+### İki tarih ve neden her ikisi de tutuluyor?
+
+Önbelleğe alınmış bir özet akışı iki farklı tarih taşır ve her ikisini de saklamanın asıl amacı bunları karıştırmaktır:
+
+| Alan          | Gelen               | Cevaplar                                  |
+| ------------- | ------------------- | ----------------------------------------- |
+| `generatedAt` | imzalı feed gövdesi | kaç yaşında** veri** öyle                 |
+| `fetchedAt`   | bu kurulumun saati  | bu yükleme önbelleği en son onayladığında |
+
+Dakikalar önce getirilen bir yayın, haftalar öncesindeki rakamları taşıyabilir, dolayısıyla `fetchedAt` tek başına operatöre kaplamanın üzerinde bulunduğu taban çizgisinden daha yeni olup olmadığını söyleyemez. Her ikisi de `radar_feed_cache` kalıcıdır, `getRadarCatalog().meta` tarafından döndürülür ve `GET /api/radar/status` tarafından ayrı ayrı raporlanır. `generated_at` sütunu mevcut olmadan önce önbelleğe alınan bir satır (geçiş 163), getirme süresini ödünç almak yerine `null` — bilinmeyen bilinmeyen olarak kalır. `radar_referrals_cache` göç 142'den beri kendi `generated_at` korumuştur.
+
+Yukarıdaki versiyon tabanı her iki tarihi değil `version` karşılaştırır.
+
+Gösterge tablosu `Last fetched` gösterir. Teklifler ve Intel önbellekleri yalnızca `fetchedAt` depolar, dolayısıyla `GET /api/radar/status` içindeki girişleri `generatedAt` içermez.
+
+### Şema doğrulama
+
+İndirilen baytlar ayrıştırılır ve `RadarFeedSchema` göre doğrulanır (`src/lib/radar/feedSchema.ts`, bir Zod şeması)** sonrasında** imza doğrulaması Şema uyumsuzluğu `{ status: "invalid_schema" }` değerini döndürür ve önbelleğe dokunulmaz. Önbelleğe alınan veri, her okumada (`getRadarCatalog()`) defansif olarak yeniden doğrulanır. — bozuk veya elle düzenlenen bir önbellek satırı, sunulmak yerine taban çizgisine geri döner.
+
+### Yanıt boyutu sınırı (10 MB)
+
+`syncRadar()` bir uygulama yapar** 10 MB sert kapak** feed yanıt gövdesi — imzalı feed, KB ölçeğinde bir JSON belgesidir, dolayısıyla bunun ötesindeki herhangi bir şey, meşru bir katalog değil, yanlış yapılandırılmış veya düşmanca bir `RADAR_FEED_URL` (veya yukarı akış hizmet çöpüne) işaret eder. Uygulama iki katmanlıdır:
+
+1. `Content-Length` ön kontrol kontrolü, başlık zaten sınırın üzerinde bir değer bildirdiğinde gövdenin okunmasını tamamen atlar.
+2. Gövdeyi okurken yapılan bir toplam kontrolü, `Content-Length` olmadığında veya başlığa hiçbir zaman tek başına güvenilmeyen — gerçek boyutunu küçümsediğinde bile başlığı zorlar. Birikmiş parçaların birleştirilmesi, daha sonra Ed25519 imza kontrolü için gereken tam baytları korur.
+
+Sınırın aşılması `{ status: "too_large" }` değerini döndürür ve diğer tüm senkronizasyon hatalarında (`invalid_signature`, `invalid_schema`, `stale`) olduğu gibi aynı tahribatsız modeli izleyerek önbelleğe dokunulmaz.
+
+---
+
+## Barındırma ve yem sözleşmesi
+
+Resmi Radar sunucusu statik bir sitedir. İmzalı JSON dosyalarını yayınlar ve içerikleri hakkında istek başına karar almaz. OmniRoute bir akışı ayrıştırmadan veya önbelleğe almadan önce tam yanıt baytları üzerinden Ed25519 imzasını doğrular. Bkz. [Güvenlik modeli](#security-model).
+
+Bir yayın sunucusu bu istekleri yanıtlar. Yalnızca katalog gereklidir.
+
+| Rica etmek                  | OmniRoute ne okuyor                                     |
+| --------------------------- | ------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | İmzalı serbest model kataloğu.                          |
+| `GET /v1/referrals/latest`  | İmzalı yönlendirme bağlantıları beslenir.               |
+| `GET /v1/promotions/latest` | İmzalı promosyonlar beslenir.                           |
+| `GET /v1/offers/latest`     | İmzalanan miras feed sunuyor.                           |
+| `GET /v1/intel/latest`      | İmzalı Intel yayını.                                    |
+| `GET /health`               | `starGate` yıldız kapısı durumu. Bu yanıt imzalı değil. |
+
+Sözleşme üç başlık kullanıyor.
+
+| Başlık                       | Yön            | Sözleşme                                                                                     |
+| ---------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Cevap          | İmzalanan her yayında tam gövde baytlarının Base64 Ed25519 imzası.                           |
+| `x-omniroute-feed-tier`      | Cevap          | Uyumluluk etiketi. Bkz. [Katmanlar](#tiers-community-and-live).                              |
+| `x-omniroute-radar-schema`   | Katalog isteği | OmniRoute `2` gönderir. Resmi ana bilgisayar aynı şema v2 dosyasını onunla veya onsuz sunar. |
+
+### Sürümler ve yayın temposu
+
+Resmi yayıncı, `version` kataloğunu UTC yayın tutanağından alır. Formatı `YYYY.MM.DD.n`; burada `n`, 100 artı gece yarısından bu yana geçen dakikaları UTC. Daha sonraki bir dakika daha yüksek bir sürüm verir, böylece her yayın, katalog verileri değişmese bile [sürüm tabanını](#version-floor) geçer. Resmi sunucu günde en az bir kez yayın yapar.
+
+Kaydolduktan sonra OmniRoute her saat başı önbelleklerinin yaşını kontrol eder. Kataloğu, eski teklifleri ve Intel'i 24 saat sonra tekrar indirir. Yönlendirmeler ve promosyonların altı saatlik bir penceresi vardır.
+
+### Ek katalog alanları
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` ve `priceReference` kataloğa isteğe bağlı eklemelerdir. Bunlardan biri doğrulamada başarısız olursa müşteri bunu yokmuş gibi değerlendirir ve yine de feed'i kabul eder. `priceReference`, `yearlyUsd` ve `lifetimeUsd` olmak üzere iki pozitif sayıya ve `YYYY-MM-DD` biçiminde bir `checkedAt` tarihine sahip bir nesnedir.
+
+### Kapılı sıralar
+
+Resmi yayıncı, aylık tahsisi olmayan `gates` ve `budget.kind` `rate_only` bir katalog satırı verir. Geçitli kota bilindiğinde, satır bunu `gatedTokensPerMonth` içinde isteğe bağlı bir `gatedPoolId` ile ayrı olarak taşır. OmniRoute bu miktarı yalnızca satırın `new-accounts-only` dışında bir kapısı olduğunda kullanır.
+
+---
+
+## Katmanlar: `community` ve `live`
+
+Statik ana bilgisayar, yayın başına bir imzalı dosya yayınlar. Bir feed'i getirebilen her müşteri aynı içeriği alır. Katman bir uyumluluk etiketidir. Toplantı sahibi `community` katalog ve yönlendirmelerle, `live` ise promosyonlar, eski teklifler ve Intel ile birlikte gönderir. Katalog şeması hala her iki değeri de kabul ediyor.
+
+Yıldız uygulaması etkin durumdayken, yıldız geçişli feed'e yapılan isteğin geçerli bir geçişe ihtiyacı vardır. Hizmet, geçerli bir geçiş olmaması nedeniyle isteği reddederse senkronizasyon `star_required` döndürebilir ve mevcut önbelleği koruyabilir.
+
+### OmniRoute sunulan katmanı nasıl okur?
+
+Sunulan katman `x-omniroute-feed-tier` yanıt başlığından gelir. Resmi ana bilgisayarda, imzalı katalog gövdesinde `live` ve başlıkta `community` yazıyor. OmniRoute başlığa güvenir.
+
+Katalog ve yönlendirmeler için `parseServedTierHeader()`, `community` veya `live` kabul eder. Başlık eksik veya geçersizse, katalog okuyucusu imzalı gövdenin `tier` alanını kullanır ve yönlendirme okuyucusu `community` kullanır. OmniRoute çözümlenen değeri önbelleğe alır ve kontrol panelinde gösterir.
+
+Promosyonlar başlıkta `live` gerektirir ve diğer herhangi bir değer için `wrong_tier` değerini döndürür. Eski teklifler ve Intel başlığı okumaz. İmzalı feed'i kabul ettikten sonra `live` saklarlar.
+
+---
+
+## Yıldız kilidini aç
+
+Akışın `GET /health` `starGate` `mode` (`off` veya `enforce`) ve `enforceAfter` (zaman damgası veya `null`) ile bildirir. Erişim yalnızca besleme sunucusu `mode` `enforce` olarak ayarladığında ve herhangi bir `enforceAfter` zaman damgasına ulaşıldığında değişir. `enforceAfter` `null` olarak ayarlandığında uygulama hemen başlar.
+
+Uygulama başladıktan sonra canlı katalog güncellemeleri, promosyonlar, teklifler ve Intel [OmniRoute GitHub deposunda](https://github.com/cheaper-inference/OmniRoute) bir yıldıza ihtiyaç duyar. Genel sayfalar, katalog toplamları ve metodoloji, yönlendirmeler ve yayın sağlığı yıldız olmadan açıktır. Sürüm kataloğu da kullanılabilir durumda kalır. Yönlendirme, `/v1/models` ve `auto` sürüm kataloğunu kullanır.
+
+### Yetkilendirin ve doğrulayın
+
+1. Seçme** GitHub ile kilidini aç** Kilit açma kartı göründüğünde Radar veya Ücretsiz Seviyeler kontrol panelinde. Bir terminalde `omniroute radar star` komutunu çalıştırın.
+2. Görüntülenen kodu [github.com/login/device](https://github.com/login/device) girin ve cihazı yetkilendirin. GitHub cihaz akışı hiçbir OAuth kapsamı istemez.
+3. OmniRoute jetonu Radar yayın sunucusuna gönderir. Radar yıldızınızı kontrol eder ve imzalı bir geçiş verir. Kontrol başarılı olduğunda ve senkronizasyon etkinleştirildiğinde kontrol paneli senkronizasyonu yeniden dener. Radar yıldızı bulamazsa, depoya yıldız ekleyin ve** Tekrar kontrol edin** veya depolanan jetonu yeniden kullanmak için `--recheck` kullanın.
+
+OmniRoute kodu istemek için `POST https://github.com/login/device/code` ve belirteci yoklamak için `POST https://github.com/login/oauth/access_token` çağırır. Radar, veri havuzu yıldız kontrolünü kendi yayın sunucusunda gerçekleştirir. Senkronizasyon sırasında OmniRoute, süresi dolmak üzere olan veya feed'in süresinin dolduğunu bildirdikten sonra bir geçişi yenilemeye çalışır.
+
+### Depolama ve kaldırma
+
+OmniRoute, geçişi, GitHub jetonunu, oturum açma bilgilerini ve geçiş son kullanma tarihini yerel SQLite `radar_settings` tablosunda saklar. `STORAGE_ENCRYPTION_KEY` yapılandırıldığında, atıl durumdaki geçişi ve belirteci şifreler. Bu anahtar olmadan bunları düz metin olarak saklar. Akış sunucusu belirteci veya geçişi sürdürmez.
+
+Yetkilendirmeyi kaldırmak için `omniroute radar star --forget` çalıştırın veya kontrol paneline kimliği doğrulanmış bir `DELETE /api/radar/star` gönderin. Her ikisi de, oturum açma bilgileri ve geçiş süresinin sona ermesiyle birlikte depolanan geçiş kartını ve jetonu temizler. Radar senkronizasyonunu kapatmak onları da temizler.
+
+### CLI seçenekleri
+
+| Seçenek     | Davranış                                                    |
+| ----------- | ----------------------------------------------------------- |
+| `--status`  | Mevcut kilit açma durumunu göster.                          |
+| `--forget`  | Yerel yetkilendirmeyi temizleyin.                           |
+| `--recheck` | Saklanan jetonla yıldızı tekrar doğrulayın.                 |
+| `--json`    | Sonucu JSON olarak yazın. Cihaz istemini stderr'e gönderin. |
+
+Çağrı başına `--status`, `--forget` veya `--recheck` birini kullanın. `--json` bunlardan herhangi biriyle birleştirilebilir.
+
+### Yerel kontrol paneli rotaları
+
+Bu rotalar, kimlik doğrulama ve etkinleştirilmiş bir `RADAR_ENABLED` bayrağı gerektirir.
+
+| Yöntem   | Rota                      | Davranış                                                            |
+| -------- | ------------------------- | ------------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Cihaz yetkilendirmesini başlatın ve kullanıcı kodunu geri gönderin. |
+| `POST`   | `/api/radar/star/poll`    | Yetkilendirme için anket yapın ve yıldızı doğrulayın.               |
+| `POST`   | `/api/radar/star/recheck` | Kaydedilen jetonu kullanarak yıldızı doğrulayın.                    |
+| `DELETE` | `/api/radar/star`         | Kaydedilen yetkilendirmeyi temizleyin.                              |
+
+---
+
+## Okuma zamanındaki overlay birleştirme kuralları
+
+`applyFeed()` (`src/lib/radar/applyFeed.ts`), önbelleğe alınmış akışı **okuma zamanında**, `getRadarCatalog()` içinde statik temel kataloğun **üzerine** birleştirir. Temel dizi (`FREE_MODEL_BUDGETS`) hiçbir zaman değiştirilmez — her çağrıda yeni bir `MergedEntry[]` hesaplanır.
+
+Öncelik sırasına göre dört kural:
+
+1. **Akış, yerel geçersiz kılmayı hiçbir zaman üzerine yazmaz.** Alan bazında: operatör bir girdideki alanı özelleştirmişse (`provider:modelId` anahtarlı `localOverrides` map'i), akışın söz konusu alana ait değeri atlanır — operatörün değeri kazanır.
+2. **`enabled: false`, girdiyi devre dışı bırakır ve kaynağını belirtir.** Bir akış girdisi bir girdiyi kapattığında, birleştirilmiş sonuçta `enabled: false` ve `disabledBy: "radar"` ayarlanır; böylece kullanıcı arayüzü bir girdinin kullanılabilir durumdan neden devre dışı duruma geçtiğini açıklayabilir.
+3. **Akışta bulunmayan kullanıcı tarafından eklenmiş bir girdi korunur.** Yalnızca temelde bulunan (veya yerel olarak eklenmiş) ve karşılık gelen bir akış girdisi olmayan girdiler değiştirilmeden aktarılır.
+4. **Silinmiş bir girdi hiçbir zaman yeniden oluşturulmaz.** Operatör bir girdiyi açıkça sildiyse (`tombstones` kümesi), akışın sonraki bir sürümde bu `provider:modelId` değerini yeniden eklemesi girdiyi geri getirmez.
+
+Düzenlenebilir alanlar ve silinmiş girdiler
+`radar_local_model_state` içinde (`153_radar_local_model_state.sql` migration'ı) kalıcı olarak saklanır. Genel DB adaptörü (`src/lib/db/radar.ts`), bu satırları `applyFeed()` tarafından kullanılan `localOverrides` map'ine ve `tombstones` kümesine dönüştürür; production `getRadarCatalog()`, flag, önbellek ve şema geçitleri başarıyla geçildikten sonra bu durumu yükler. Yalnızca `displayName` ve `enabled`, operatör tarafından düzenlenebilir. Sağlayıcı/model kimliği, akış kaynağı bilgileri, kota, yetenekler, ToS ve kurulum verileri bu arayüz üzerinden yazılamaz.
+
+Dashboard dört yerel eylem sunar:
+
+- **Edit**, yerel görünen adı ve etkin durumunu değiştirir.
+- **Reset local changes**, silinmiş girdiyi değiştirmeden düzenlenebilir her iki alanı da temizler.
+- **Hide**, sonraki akış güncellemelerinin satırı yeniden oluşturamaması için bir silinmiş girdi kaydı oluşturur.
+- **Restore**, silinmiş girdi kaydını kaldırır; ayrıca kaydedilmiş bir geçersiz kılma varsa etkili olmaya devam eder.
+
+Bir akışın `enabled: false` değeri güvenlik istisnası olarak kalır: eski bir yerel
+`enabled: true` değerine üstün gelir, birleştirilmiş girdiyi devre dışı tutar ve
+`disabledBy: "radar"` kaydını oluşturur.
+
+Katalog yayınları `schemaVersion: 2` kullanır. `contextWindow` ile `tools`, `vision` ve
+`thinking` alanlarının her biri bağımsız olarak `number | null` / `boolean | null` değerleridir:
+`null`, bilinmeyen anlamına gelirken `false`, D16 tarafından doğrulanmış resmi bir sağlayıcı kaynağının
+yeteneğin bulunmadığını açıkça belirttiği anlamına gelir. Dahili OmniRoute kayıt/model-spec flag'leri
+doğrudan akış gerçeklerine dönüştürülmez. İstemci hâlâ v1 anlık görüntülerini kabul eder; eski builder
+bulunmama yer tutucusu olarak `false` kullandığından, v1 `false` bilinmeyen olarak normalleştirilirken v1
+`true` olgusal değer olarak korunur. Bilinmeyen şema sürümleri güvenli şekilde başarısız olur ve son geçerli
+önbellek kullanılabilir kalır. Null olmayan bir bağlam/yetenek değerine sahip her v2 modeli,
+kimlik bilgisi gerektirmeyen bir HTTPS `metadataEvidenceUrls[]` değeri taşımalıdır; aksi takdirde şema
+doğrulaması başarısız olur ve önbellek değiştirilmez. Katalog tablosu üç durumun tümünü `✓`, `✕` ve `?` olarak görüntüler.
+
+### Kılavuzlu kombinasyonlar ve MCP erişimi
+
+Doğrulanmış `familyId` değerleri okuma zamanındaki overlay işleminden geçer ve saf
+`buildRadarComboSuggestions()` modülünü (`src/lib/radar/comboSuggestions.ts`) yönlendirir. Bir aile yalnızca
+en az iki farklı sağlayıcının etkin bağlantıları varsa ve tam olarak seçilmiş model kimliğini sunuyorsa
+önerilir. Devre dışı modeller, etkin olmayan sağlayıcılar, eksik model kimlikleri, tekil aileler ve belirsiz
+alias/önek eşleşmeleri güvenli şekilde başarısız olur. Öneriler mevcut `priority` stratejisini kullanır ve
+en büyük yinelenen aylık bütçeyi önce sıralar; kullanıcı arayüzü bunları yalnızca `POST /api/combos`
+üzerinden oluşturur.
+
+Kılavuzlu kullanıcı arayüzü `/dashboard/radar/combos` konumunda bulunur. Yalnızca yerel
+`GET /api/radar/catalog` ve `GET /api/combos/builder/options` uç noktalarını okur. Radar senkronizasyonunu
+başlatmaz, sağlayıcı kimlik bilgilerini okumaz veya combo veritabanına doğrudan yazmaz.
+
+MCP istemcileri aynı yerel yansıtımı `omniroute_radar_catalog` (`read:radar`) ile okuyabilir. İsteğe bağlı
+`provider`, `familyId` ve `enabledOnly` filtreleri, tek bir yerel `GET /api/radar/catalog` okumasından
+sonra değerlendirilir. Kapatılmış çıktısı katalog meta verilerinin yanı sıra sağlayıcı/model, görünen ad,
+`familyId`, kota, yetenekler, etkin durumu, kaynak ve `disabledBy` bilgilerini içerir; kurulum URL'leri,
+adımları, bağlantılar, e-posta adresleri, anahtarlar ve yönlendirme verileri hiçbir zaman döndürülmez. Bu
+araç salt okunurdur ve hiçbir zaman `/api/radar/sync` çağırmaz.
+Önbelleğe alınmış akış, yüklenmiş katalogdan daha eski olduğunda `meta.olderThanRelease` değeri `true` olur ve
+araç, yerel geçersiz kılmalar ile silinmiş girdiler uygulanmış şekilde yüklenmiş katalogdaki modelleri döndürür.
+
+### Kaynak işaretleri
+
+Birleştirilen her girdi, kullanıcı arayüzünün rozet olarak görüntülediği bir `origin` alanı taşır:
+
+- `"baseline"` — statik sürüm kataloğundan değiştirilmeden alınmıştır.
+- `"radar"` — bir veya daha fazla alan akış tarafından yenilenmiştir.
+- `"local"` — operatörün bu girdi üzerinde en az bir yerel geçersiz kılması vardır (yerel
+  geçersiz kılmalar, akış ne söylerse söylesin, 1. kural uyarınca her zaman akışa üstün gelir).
+
+---
+
+## Yerel yüzeyler — asla yayın proxy'si değildir
+
+Aşağıdaki yerel Radar rota aileleri `src/app/api/radar/` kapsamında UI desteklemektedir:
+
+| Rota                                  | Yöntem | Amaç                                                                                                                                              |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Yerel önbellekten birleştirilmiş kataloğu (`getRadarCatalog()`) döndürür.                                                                         |
+| `/api/radar/sync`                     | POST   | `syncRadar()` sunucu tarafını tetikler; sonuç durumunu döndürür.                                                                                  |
+| `/api/radar/settings`                 | GET    | `{ optIn }` döndürür.                                                                                                                             |
+| `/api/radar/settings`                 | POST   | `{ optIn: boolean }` katılımı ayarlar.                                                                                                            |
+| `/api/radar/referrals`                | GET    | Yerel önbellekten `{ fixed, campaigns, tier }` döndürür — aşağıdaki [Yönlendirme bağlantılarına](#referral-links-free-credits) bakın.             |
+| `/api/radar/promotions`               | GET    | Yerel promosyonlar önbelleğinden `{ promotions, meta }` döndürür.                                                                                 |
+| `/api/radar/promotions/sync`          | POST   | Etkinleştirildiğinde `syncRadarPromotions()` sunucu tarafında çalışır.                                                                            |
+| `/api/radar/promotions/{id}/feedback` | POST   | Radar senkronizasyonu seçildiğinde anonim bir `works` veya `ended` oyu gönderir.                                                                  |
+| `/api/radar/offers`                   | GET    | Eski teklifler önbelleğindeki etkin girişleri döndürür.                                                                                           |
+| `/api/radar/offers/sync`              | POST   | Etkinleştirildiğinde `syncRadarOffers()` sunucu tarafında çalışır.                                                                                |
+| `/api/radar/intel`                    | GET    | Doğrulanmış yerel Intel'i ve önbellek meta verilerini döndürür.                                                                                   |
+| `/api/radar/intel/sync`               | POST   | Etkinleştirildiğinde `syncRadarIntel()` sunucu tarafını tetikler.                                                                                 |
+| `/api/radar/status`                   | GET    | Katalog, yönlendirmeler, teklifler ve Intel için sırlar olmadan salt okunur yerel settings/cache durumunu döndürür.                               |
+| `/api/radar/sync-all`                 | POST   | Katalog, yönlendirmeler, eski teklifler, promosyonlar ve Intel için sunucu tarafı senkronizasyonunu çalıştırır. Her feed için bir durum döndürür. |
+| `/api/radar/local-model-state`        | GET    | edit/restore kontrolleri için kalıcı geçersiz kılmaları ve mezar taşlarını listeler.                                                              |
+| `/api/radar/local-model-state`        | PATCH  | Doğrulanmış `displayName`/`enabled` geçersiz kılma alanlarını ayarlar veya temizler.                                                              |
+| `/api/radar/local-model-state`        | PUT    | `{ provider, modelId, tombstoned }` ile bir mezar taşı oluşturur veya kaldırır.                                                                   |
+| `/api/radar/local-model-state`        | DELETE | Herhangi bir mezar taşını korurken düzenlenebilir geçersiz kılma alanlarını temizler.                                                             |
+
+Tarayıcı yerel OmniRoute sunucusuyla konuşur. Özet akışı indirmeleri sunucu tarafında `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` ve `intelSync.ts` çalışır.
+
+Tüm Radar uç noktaları, `RADAR_ENABLED` kapalıyken `404` döndürür (yukarıdaki [Bayrak bölümüne](#flag-radar_enabled-default-off) bakın) ve hata yanıtlarını, repo genelinde hata temizleme kuralına (`docs/security/ERROR_SANITIZATION.md`) göre `buildErrorBody()`/`sanitizeErrorMessage()` aracılığıyla yönlendirir.
+
+### Kimlik doğrulama
+
+Tüm Radar uç noktaları, `/api/settings/*` geri kalanını koruyan aynı kapı olan `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) —, bir kontrol paneli oturum çerezi veya yönetim kapsamlı bir API anahtarı aracılığıyla kimlik doğrulaması gerektirir. İşaretleme `404` kontrolü her zaman çalışır** önce** kimlik doğrulama kontrolü, böylece `RADAR_ENABLED` kapalı olan bir kurulum baytla aynı kalır (yalnızca yüzeyi öğrenmek için kimlik doğrulama istemi mevcut değildir); bayrak açıldığında, kimliği doğrulanmamış bir istek, herhangi bir DB okuma veya yazma işleminden önce `401` alır.
+
+`GET /api/free-tier/summary` kontrol paneli tarafından kullanılan ücretsiz katmanlı kataloğu sunar. Her arayan için geçerli bir Radar katmanı mevcuttur. Sürüm kataloğu, geçerli bir katman mevcut olmadığında geri dönüş görevi görür. Mevcut toplamlar ve `perModel` `?excludeTosAvoid=1` onurlandırır. Örneğin kullanımı ve kalan belirteçler yalnızca kimlik doğrulamayla kullanılabilir.
+
+- `source` kataloğun `kind` (`release` veya `radar`), `version`, `generatedAt` ve `servedAt` UTC cinsinden verir. Bir sürüm için `version`, `null` ve `generatedAt` sürüm kataloğunun kürasyon tarihidir.
+- `realTokens` ToS-`avoid` girişleri hariç, her paylaşılan kotanın bir kez sayıldığı uygun yinelenen belirteçleri sayar. `socialGatedTokens` sosyal kapıların ardındaki ayrı toplamı rapor ediyor. Her ikisi de sunulan kataloğu kullanır ve sorgu filtresine bakılmaksızın genel başlık kurallarını uygular.
+- `rowSum` `row-sum-v1` yöntemini, `liveTokens`, `retiredTokens`, `totalTokens` ve `retiredShare` içerir. Uygun sona eren teklifler de dahil olmak üzere, yinelenen kotaları satır satır ekler. `rowSumSource` besleme veya sürüm hesaplamasını tanımlar. Eksik veya desteklenmeyen bir feed yöntemi, sürüm hesaplamasını kullanır. İstemciler, yalnızca `rowSumSource` `source.kind` ile eşleştiğinde `realTokens` yanında satır toplamını göstermelidir.
+- Sunulan Radar yayını geçerli bir referans içerdiğinde `priceReference` `{ yearlyUsd, lifetimeUsd, checkedAt }`. Aksi halde `null`. `checkedAt` `YYYY-MM-DD` kullanır.
+- Her `perModel` satırı, gönderilen ücretsiz model kataloğundaki üyelik için `inRelease` ve yerel kayıt defterindeki sağlayıcı üyeliği için `routable` içerir.
+- `activePromotions` `{ tokens, count, nextExpiry, asOf }` yerel promosyonlar önbelleğinden bildirir. Radar devre dışı bırakıldığında veya önbellek kullanılamadığında `null` olur. Uygunluk kuralları [Promosyonlar](#promotions) altında listelenmiştir.
+
+### Promosyon potansiyel müşterisi nasıl gönderilir?
+
+Bize bir sağlayıcı teklifi hakkında bilgi vermek için [GitHub Radar promosyon potansiyel müşteri formunu](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) kullanın. Sağlayıcının adını, kendi sitesindeki teklif bağlantısını ve teklifin neler içerdiğini girin. Sağlayıcının teklif sayfası yoksa ana sayfasına bağlantı verin ve teklifi nerede gördüğünüzü ayrıntılı olarak açıklayın.
+
+Biliyorsanız bitiş tarihini, teklifi gördüğünüz yeri ve varsa ayrı bir kaynak bağlantısını ekleyin. Her iki onayı da tamamlayın. Ödül onay kutusu isteğe bağlıdır. Yönlendirme bağlantısı ve yönlendirme programı şartları alanları hem isteğe bağlıdır hem de herkese açıktır.
+
+Bir kişi herhangi bir teklif yayınlanmadan önce her müşteri adayını kontrol eder.
+
+### Kulüp politikası sunar
+
+1. Bir gönderi kanıt değil, ipucudur. Listeye girmeden önce her teklifi kontrol ediyoruz. Sağlayıcının kendi sitesinde bulursak, "Doğrulandı" rozetini ve kontrol ettiğimiz tarihi alır. Orada bulamazsak, doğrulanmadı olarak işaretlenerek listeye devam edebilir.
+2. Neler kazandırıyor: kayıt kredileri, yinelenen krediler, sınırlı süreli promosyonlar, sınırlı bir süre için ücretsiz olan modeller, sağlayıcının resmi yönlendirme programından bonuslar ve kendi müzakere ettiğimiz anlaşmalar.
+3. Asla içeri girmeyenler: üçüncü taraf kodları, paylaşılan anahtarlar, kısaltılmış bağlantılar, sağlayıcının alanı dışındaki bağlantılar, çoklu hesap hileleri, faturalandırmadaki boşluklar, "cüzdanınızı bağlayın" teklifleri ve üçüncü taraf yazılımı gerektiren her şey. Yalnızca gerçek teklifler. Hile yok.
+4. Bazı bağlantılar yönlendirme bağlantılarıdır. Çoğu bizim. Onayladığımız ve kendi yönlendirme bağlantınızı da gönderdiğimiz bir teklif önerirseniz, program koşulları herkese açık paylaşıma izin verdiği sürece, bu teklife ilişkin bağlantınızı 7 gün boyunca gösteririz. Bundan sonra teklif bağlantımıza veya resmi sayfaya geri döner. Her yönlendirme bağlantısının yanında düğmenin yanında "Yönlendirme bağlantısı" yazar ve yanında resmi bağlantı bulunur. Yalnızca koşulları herkese açık paylaşıma izin veren yönlendirme programlarını listeliyoruz.
+5. Promosyonlar ücretsiz jeton numaralarımızı değiştirmez. Promosyon aktifken resmi numaranın üstünde etiketli ekstra olarak görünür ve promosyon sona erdiğinde kaybolur. Yalnızca sağlayıcının belirteçlerde belirttiği promosyonlar bu ekstraya sayılır. Dolar kredileri dolar cinsinden kalıyor.
+6. Botlar yalnızca teklifleri bulur. Bir kişi her birini teker teker onaylıyor. Bir bot, bir teklifi yalnızca süresi dolduğunda veya kontrol ettiğimiz sayfa art arda iki kez kapatıldığında reddeder.
+7. Varsayılan olarak, potansiyel müşteri gönderen kişinin adını, kullanıcı adını veya metnini saklamayız. Ödül mü istiyorsunuz? Potansiyel müşteri formundaki kutuyu işaretleyin, yönlendirme bağlantınızı ekleyin veya her ikisini birden yapın. Geçerli olduğu ortaya çıkan bir teklifi gönderen ilk kişi, teklif yayına girdiğinde bir ödül alır. Gönderdiğiniz bir yönlendirme bağlantısı 7 gün boyunca teklifte kalır (4. maddeye bakın) ve programın kayıtlar için ödediği miktar size gider. Her iki yönlendirme alanı da konunun geri kalanı gibi herkese açıktır.
+8. Herkes bir teklifi "Çalışıyor" veya "Sonlandı" olarak işaretleyebilir. Sayımlar kartta görünür ve teklif değiştiğinde veya bir ekip üyesi teklifi tekrar onayladığında sıfırlanır. Üç veya daha fazla "Sonlandı" oyu, "İşler"den daha fazla, teklifi çeklerimizin önüne taşıyın ve bir "Kontrol ediyoruz" notu ekleyin. Oylar asla bir teklifi geri çevirmez. Kimin oy verdiğini saklamıyoruz. Bir oylamada yalnızca karıştırılmış bir ID bulunur ve kötüye kullanım karşıtı limit, IP adresinizin karıştırılmış bir formunu 10 dakika boyunca tutar.
+
+---
+
+## Promosyonlar
+
+Açık** Promosyonlar** İmzalı `GET /v1/promotions/latest` akışındaki teklifleri görmek için Radar'da. Kontrol paneli sayfası `/dashboard/radar/offers`. Girişleri bitiş zamanlarında gizler ve feed'in bunları sağladığı başlangıç ve bitiş tarihlerini gösterir.
+
+Her kart, gerekli kart veya telefon numarası gibi kapılar da dahil olmak üzere koşulları listeler. Yalnızca sağlayıcının aracında mevcut olan teklifler,** Yalnızca aracın içinde** Rozet. Kartlar gösterisi** Sağlayıcının sayfasında doğrulandı** veya** Doğrulanmadı** `verified` dayanmaktadır. Kontrol tarihi şu tarihten sonra ayrı olarak görünür:** Sağlayıcının sayfasında kontrol edildi** veya** Manuel olarak kontrol edildi** , kontrol yöntemine bağlı olarak. Dolar cinsinden belirtilen krediler dolar cinsinden görüntülenir. Bir kartın yönlendirme bağlantısı olduğunda,** Yönlendirme bağlantısı** yanında görünür** Üye olmak** .** Resmi sayfa (yönlendirme yok)** bağlantı onun yanında yer alır.
+
+Tarayıcı, yerel önbelleği yüklemek için `GET /api/radar/promotions` okur. `POST /api/radar/promotions/sync` aracılığıyla yenileme talebinde bulunabilir. `syncRadarPromotions()` kaydolduktan sonra feed'i indirir ve veriyi ayrıştırıp önbelleğe almadan önce imzayı doğrular. Saatlik planlayıcı, en az altı saatlik olduğunda promosyon önbelleğini yeniler. Eşit besleme sürümü, getirme süresini günceller. Başarısız bir yenileme, önbelleği kullanılabilir durumda bırakır.
+
+`GET /api/free-tier/summary` aktif promosyonları `activePromotions` ayrı olarak sayar. Bir teklif, başlamış olması, gelecek bir bitiş tarihine sahip olması, API belirteçleri sağlaması ve hiçbir kapısı olmaması durumunda geçerli sayılır. Toplam, günlük, aylık ve tek seferlik jeton tutarlarını kabul eder. Günlük miktarlar 30 gün kullanır. Her sağlayıcı için toplam, uygun olan en büyük tutarı alır. Her iki doğrulama durumu da uygun olabilir. Yinelenen rakam, `rowSum` ve `socialGatedTokens` ücretsiz katman kataloğundan hesaplanır.
+
+Teklifler kendi imzalı yapılarını ( `GET /v1/offers/latest`) ve ayrı bir önbelleği kullanır. `syncRadarOffers()` özellik bayrağı etkinleştirildiğinde ve operatör dahil olduğunda yayını indirir. Kesimden sonra, yayın ayrıca geçerli bir Radar geçişi gerektirir.
+
+---
+
+## Radar Intel, destekçi rozeti ve CLI
+
+Intel, `GET /v1/intel/latest` imzalı bir yapıdır. Kapalı `RadarIntelFeedSchema` yalnızca özel küratör tarafından onaylanmış karşılaştırmalardan türetilen Radar'a ait ELO sıralamalarını ve imzalı katalog anlık görüntülerinden türetilen gerçek katalog age/count deltalarını kabul eder. Metodoloji başlangıç derecelendirmesi 1000 ve K = 32'de sabitlenmiştir. Hiçbir karşılaştırma onaylanmadığında boş bir sıralama geçerlidir; müşteri asla bir tane sentezlemez.
+
+`syncRadarIntel()` kaydolduktan sonra feed'i indirir ve şema doğrulamasından önce tam yanıt baytlarını Ed25519 ile doğrular. Kesimden sonra yayın aynı zamanda geçerli bir Radar geçişini de gerektirir. Daha yeni bir sürüm yerel anlık görüntünün yerini alır ve eşit bir sürüm yalnızca getirme süresini günceller. Yukarı akışlı bir `404` `{ status: "unpublished" }` döndürür ve Intel önbelleğini temizler. Diğer HTTP hataları önbelleği korur. Yerel durum kullanılabilir bir önbellek bildirdiğinde ana Radar sayfası Intel bağlantısını gösterir. `/dashboard/radar/intel` açılması, anlık görüntü olmadığında doğrudan boş durumu gösterir.
+
+`radar-supporter` rozeti, ilk Radar destekçilerini tanır. Mevcut ödüller kayıtlı kalır. Radar senkronizasyonu artık rozeti vermiyor.
+
+CLI `omniroute radar status` ve `omniroute radar sync` ortaya çıkarır. Her ikisi de yerel OmniRoute API ile iletişim kurar. `status` `GET /api/radar/status` okur. `sync` bir `POST /api/radar/sync-all` gönderir ve her besleme için sonucu yazdırır.
+
+---
+
+## Yönlendirme bağlantıları (ücretsiz krediler)
+
+Radar, bağımsız `GET /v1/referrals/latest` akışındaki yönlendirme bağlantılarını kendi zamanlamasına göre senkronize eder. Akış GitHub yıldızı olmadan açıktır.
+
+```ts
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
+{
+  feed: "omniroute-radar-referrals",
+  schemaVersion: 1,
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
+  referrals: {
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
+  },
+}
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
+```
+
+Vücut `tier` alanı taşımaz. `x-omniroute-feed-tier` yanıt üstbilgisi, sunulan katmanın (`referralsSync.ts::syncRadarReferrals`) kaynağıdır; bir absent/unrecognized başlığı, en az ayrıcalıklı varsayım olan `"community"` indirgenir. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) tüm vücudu doğrular. Her iki liste de `RadarReferralSchema` isteğe bağlı `officialUrl`, `userBenefit`, `projectBenefit` ve `termsUrl` alanlarıyla genişleten `RadarReferralWithDisclosureSchema` kullanır. Ayrıştırıcı, hatalı biçimlendirilmiş bir isteğe bağlı alanı yok sayar ve girdinin geri kalanını saklar. Her yönlendirme URL HTTPS kullanması gerekir.
+
+`RadarFeedSchema` (`feedSchema.ts`) üzerindeki OLD kataloğuna gömülü `referrals` alanı, önceden önbelleğe alınmış katalog akışlarıyla geriye dönük uyumluluk için tutulur, ancak `getRadarReferrals()` artık onu okumaz — aşağıdaki [Erişimciye](#accessor) bakın.
+
+### Senkronizasyon
+
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`), yönlendirmelere yönelik ağ isteklerini yönetir. Bayrak kapalıyken `disabled`, senkronizasyon kapalıyken `opt_out` döndürür. Katalogla aynı `RADAR_FEED_URL` ve `RADAR_FEED_PUBKEY` çatal geçersiz kılmalarını kullanarak `${RADAR_FEED_URL}/v1/referrals/latest` indirir. Yönlendirme akışı, Radar geçişi olmadan açık kalır. İstemci, Ed25519 imzasını tam yanıt baytları (`verifyFeedBytes`) üzerinden doğrular, beslemeyi `RadarReferralsFeedSchema` göre doğrular ve bunu `radar_feed_cache` ayrı olarak `radar_referrals_cache` tablosunda (geçiş `142_radar_referrals_cache.sql`) önbelleğe alır. 10 MB yanıt sınırı ve `generatedAt` tabanı, önbelleğe alınmış olandan daha eski olan bir beslemeyi reddederek daha eski imzalı bir yapının tekrar oynatılmasına karşı koruma sağlar. Eşit bir zaman damgası kabul edilir: Resmi ana makine, yayın başına bir yönlendirme dosyası yayınlar, bu dosya `community` katmanıyla sunulur ve o yayının `generatedAt` ile damgalanır; böylece aynı yayının tekrar getirilmesi aynı zaman damgasını döndürür. Hiçbir zaman — atmaz, her zaman bir durum nesnesi döndürür; hatalar hiçbir zaman `reason` yığın izlemesi taşımaz.
+
+İki tetikleyici, her ikisi de kataloğun kendi 24 saatlik temposundan bağımsız olarak yönlendirme önbelleğini sıcak tutar:
+
+- **Okuma sırasında senkronizasyon** — katılımdan sonra, `GET /api/radar/referrals` yanıtı sunmadan önce önbellek eksik olduğunda veya en azından `REFERRALS_STALE_MS` eski olduğunda (6h, `shouldSyncReferralsOnRead()`) `syncRadarReferrals()` satır içi çağrısını yapar. Bu, herhangi bir arka plan zamanlayıcısını beklemeden, bir sonraki kontrol paneli yüklemesi için sabit bağlantıları "her zaman güncel" kılan şeydir.
+- **Zamanlayıcı yan senkronizasyonu** — `radarSchedulerTick()` (`scheduler.ts`), katalog için kullanılan aynı saatlik tıklamayla yönlendirmelerin bayatlığını bağımsız olarak değerlendirir ve zamanı geldiğinde `syncRadarReferrals()` çağırır. Bu, kataloğun kendisinin bu onay işaretinden kaynaklanıp kaynaklanmadığına bakılmaksızın çalışır ve `RadarTickResult` şeklini asla etkilemez (yalnızca en iyi çaba yan etkisi, hata durumunda yutulur).
+
+### Erişimci
+
+`src/lib/radar/index.ts` iki salt okunur erişimciyi dışa aktarır. İşaret kapalı olduğunda, senkronizasyon izni olmadığında veya önbellek eksik veya geçersiz olduğunda boş sonuçlar döndürürler.
+
+- `getRadarReferrals()` `radar_referrals_cache` sabit bağlantıları ve kampanyaları okur ve bunları `RadarReferralsFeedSchema` ile doğrular. `filterLiveCampaigns()` bitiş tarihi olmayan ve `validUntil` gelecekte olan kampanyaları tutar. Bir kampanya bitiş zamanında yanıttan çıkar.
+- `getDefaultReferralFor(provider)` → o sağlayıcı için `isDefault: true` ile `fixed` yönlendirmesi veya `null`. Yalnızca `fixed` — bakıldığında bir kampanya hiçbir zaman sağlayıcının "varsayılan" bağlantısı olarak kullanılmaz.
+
+Gerçek "bir sağlayıcı için varsayılan yönlendirme hangisidir" kuralı, küçük ve saf bir işlev olan `findDefaultReferral()` (`src/lib/radar/referrals.ts`) bulunur.** DB içe aktarma yok** — bir `"use client"` bileşenine aktarmak güvenlidir. `getRadarReferrals`/ `getDefaultReferralFor` ( `index.ts` cinsinden) `@/lib/db/radar` çeker ve bu nedenle yalnızca sunucuda kalır; sağlayıcıların kontrol paneli, `better-sqlite3` tarayıcıya paketlenmesini önlemek için `index.ts` yerine doğrudan `referrals.ts` içe aktarır (aşağıya bakın).
+
+### `GET /api/radar/referrals`
+
+Diğer tüm Radar rotalarıyla tamamen aynı geçit sırasını takip eder: `RADAR_ENABLED` kapalı → `404` (önce kontrol edilir, baytla aynı atalet); kimliği doğrulanmamış → `401`; aksi takdirde eskidiğinde okuma sırasında senkronizasyonu tetikler (yukarıya bakın), ardından `{ fixed, campaigns, tier }` — `tier` ile `200` doğrudan (muhtemelen yenilenmiş) önbellek satırından gelir ve tamamen bilgilendiricidir. Besleme sunucusunu hiçbir zaman doğrudan proxy olarak kullanmaz — rotanın kendi kaynağı hiçbir `fetch(` çağrısı içermez; ağ yalnızca `syncRadarReferrals()` içinde gerçekleşir; `/api/radar/catalog` ile aynı yalnızca yerel önbellek ilkesi.
+
+### Kontrol paneli UI — `/dashboard/radar`"Ücretsiz krediler" sekmesi
+
+Sayfanın zaten getirdiği verilerin bir varyasyonu olan bir özellik için yeni bir — daha az routing/i18n yüzeyi rotası yerine mevcut Radar sayfasını (`src/app/(dashboard)/dashboard/radar/page.tsx`) ikinci bir sekme olarak yeniden kullanır. Etkinleştirildikten sonra sekme çubuğu şunları sunar:** Katalog** (mevcut tablo) ve** Ücretsiz krediler** :
+
+- `requiredAction` `Referral link · Prefer no referral?` ile başlayan kartlar gösterilir** Yönlendirme bağlantısı** yanında** Üye olmak** , ile** Resmi sayfa (yönlendirme yok)** yanında. `userBenefit` olmadığında veya `null` olduğunda resmi bağlantı birincildir. Program şartlarının mevcut olduğunda kendi bağlantıları vardır.
+- Eylemi `No referral ·` ile başlayan kartlar yalnızca resmi bağlantıyı gösterir. Eski kartlar mevcut talimatlarını ve** Kredi talep edin** bağlantı.
+- Kampanyalar mevcut olduklarında bitiş tarihini gösterir. Bağlantılar `noopener noreferrer` ile yeni bir sekmede açılır.
+
+### Sağlayıcı başlığı
+
+Sağlayıcının adı resmi web sitesine bağlantı verir. Bir yönlendirme mevcut olduğunda `ReferralDisclosure` şunu gösterir:** Yönlendirme bağlantısı** yanında** Üye olmak** . Resmi sayfa birincil eylemdir. Program şartlarının mevcut olduğunda kendi bağlantıları vardır.
+
+`ProviderDetailPageClient` `GET /api/radar/referrals` sabit listeyi okur. Bir Radar girişi, türü `fixo` olduğunda, `isDefault` doğru olduğunda, `referralDisclosureOf(requiredAction)` `"referral"` değerini döndürdüğünde ve `officialUrl` mevcut olduğunda başlık bağlantılarını sağlar. Resmi URL ve yönlendirmesi, katalog bağlantılarına göre önceliklidir.
+
+Hiçbir Radar girişi uygun değilse `resolveProviderHeaderLinks()`, `website` ve isteğe bağlı `referral` kataloğunu kullanır. Bu, devre dışı bırakılmış bir Radarı, izinsiz senkronizasyonu, boş bir önbelleği ve varsayılan yönlendirmesi olmayan bir sağlayıcıyı kapsar. Eski sponsor bağlantıları URL kataloğunu kullanır.
+
+`ProviderSchema` sağlayıcı sabitlerindeki isteğe bağlı `referral` alanını doğrular:
+
+- `url` HTTPS yönlendirmesidir URL.
+- `userBenefitKey` İngilizce UI mesajlarında veya `null` bir anahtardır.
+- `termsUrl` program koşulları için gerekli HTTPS URL.
+
+---
+
+## Bir feed'i kendi kendine barındırma
+
+Katalog üzerinde tam kontrol sahibi olmak isteyen bir fork veya kendi kendine barındırıcı, müşteri koduna dokunmadan kendi yayınlarını yayınlayabilir. Yol başına yanıt başlıklarını ayarlayan herhangi bir statik ana bilgisayar buna hizmet edebilir.
+
+1. `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) `schemaVersion: 2` ile karşılayan bir JSON kataloğu oluşturun. Her yeni anlık görüntüye öncekinden daha yüksek bir `version` verin. Bkz. [Sürüm tabanı](#version-floor).
+2. Tam dosya baytlarını Ed25519 anahtar çiftiyle imzalayın. Dosyayı `GET /v1/catalog/latest`, `x-omniroute-feed-signature` yanıt başlığındaki base64 imzasıyla birlikte sunun. OmniRoute imzasıyla eşleşmeyen bir gövdeyi reddettiği için dosyayı ve imzasını birlikte yayınlayın. `x-omniroute-feed-tier` de `community` olarak ayarlayın. Bu başlık olmadan OmniRoute, imzalı gövdenin `tier` alanını kullanır. OmniRoute `x-omniroute-radar-schema: 2` katalog isteğiyle birlikte gönderir ve statik bir ana bilgisayar bunu yok sayabilir.
+3. `RADAR_FEED_URL` yeni temel URL ve `RADAR_FEED_PUBKEY` eşleşen ortak anahtara (base64-DER SPKI veya PEM) ayarlayın — [env var referansına](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) bakın.
+4. Radar ekranları etkinken `POST /api/radar/settings` (`{ optIn: true }`) aracılığıyla kaydolun.
+
+Başka hiçbir kod değişikliğine gerek yoktur — `verifyFeedBytes()` geçersiz kılmayı otomatik olarak alır ( `src/lib/radar/pinnedKeys.ts` `getFeedPublicKeys()` ) ve sürüm karşılaştırması, şema doğrulaması ve birleştirme kuralları, şirket içinde barındırılan bir feed'e aynı şekilde uygulanır.
+
+Yönlendirme bağlantıları (yukarıdaki [Yönlendirme bağlantıları (ücretsiz krediler)](#referral-links-free-credits) bölümüne bakın) ayrı, isteğe bağlı bir yapıdır: yalnızca `/v1/catalog/latest` hizmet eden bir çatal hala tamamen çalışır — `syncRadarReferrals()` `/v1/referrals/latest` bir `404` üzerinde `{ status: "error" }` düşer ve önbellek boş kalır, böylece `GET /api/radar/referrals` sayfanın geri kalanını başarısız kılmak yerine `{ fixed: [], campaigns: [], tier: null }` döndürmeye devam eder. Ayrıca yönlendirme bağlantıları sunmak için `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) karşılayan `GET /v1/referrals/latest` sunun ve bunu katalog beslemesiyle aynı Ed25519 anahtar çiftiyle imzalayın.
+
+Promosyonlar isteğe bağlı `GET /v1/promotions/latest` yapısını kullanır. `parseRadarPromotionsFeed()` tarafından `src/lib/radar/promotionsSchema.ts` kabul edilen şekli sunun. `x-omniroute-feed-tier` yanıt başlığını `live` olarak ayarlayın ve tam baytları aynı anahtarla imzalayın.
+
+Intel de aynı şekilde isteğe bağlıdır. Kendi kendine barındırıcı, `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) kullanarak `GET /v1/intel/latest` hizmet verebilir ve paylaşılan Ed25519 anahtarıyla tam baytları imzalayabilir. Bu uç noktadan gelen bir `404` yerel Intel önbelleğini temizler.
+
+---
+
+## İlgili belgeler
+
+- [`docs/security/ERROR_SANITIZATION.md`](../security/ERROR_SANITIZATION.md) — `/api/radar/*` rotalarının izlediği hata yanıtı kalıbı.
+- [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)
+  — `RADAR_FEED_URL` / `RADAR_FEED_PUBKEY` referansı.

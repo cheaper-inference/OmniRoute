@@ -1,0 +1,194 @@
+# Obsidian Context Source (Dansk)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇹 [am](../../../am/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇿 [az](../../../az/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇪 [de](../../../de/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇷 [el](../../../el/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇸 [es](../../../es/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇪 [et](../../../et/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇱 [he](../../../he/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇩 [id](../../../id/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇹 [it](../../../it/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇭 [km](../../../km/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇲 [my](../../../my/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇴 [no](../../../no/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [or](../../../or/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇰 [si](../../../si/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [te](../../../te/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇭 [th](../../../th/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/OBSIDIAN_CONTEXT.md)
+
+---
+
+> **Autoritativ kilde:** `src/lib/obsidian/api.ts` (REST- og synkroniseringsklient),
+> `src/lib/db/obsidian.ts` (persistens af token/base-URL/WebDAV),
+> `src/lib/obsidianSync.ts` (WebDAV-synkronisering af vault), `open-sse/mcp-server/tools/obsidianTools.ts`
+> (22 MCP-værktøjer), `src/app/api/settings/obsidian/route.ts` +
+> `src/app/api/settings/obsidian/webdav/route.ts` (indstillings-API'er). Værktøjsregistrering
+> og konfiguration af scopes findes i `open-sse/mcp-server/server.ts`.
+
+## Hvad det er
+
+OmniRoute forbinder til en **Obsidian**-vault som en **kontekstkilde** — en lokal
+Markdown-vidensbase, som agenter læser og skriver til via den indbyggede MCP-server.
+Integrationen kommunikerer med community-pluginet **Obsidian Local REST API**, der
+kører i desktopappen, så agenter kan søge i noter, læse/skrive/opdatere filer, vise
+indholdet af vaulten, arbejde med daglige/ugentlige periodiske noter, administrere
+tags, køre Obsidian-kommandoer og (valgfrit) koordinere en tovejssynkronisering af
+vaulten mellem desktop og mobil.
+
+Klienten (`src/lib/obsidian/api.ts`) omfatter Local REST API'et med:
+
+- **Nye forsøg med backoff** ved midlertidige `5xx`-fejl, **timeout på 30 sekunder** via `AbortController`.
+- **Typet fejlklassificering** — `ObsidianAuthError` (401/403),
+  `ObsidianNotFoundError` (404), `ObsidianServerError` (5xx), `ObsidianTimeoutError`.
+- En **brugervenlig henvisning ved "kan ikke oprette forbindelse til Obsidian"**, som
+  fremhæver den almindelige portfejl (HTTP på `27123`, **ikke** MCP-slutpunktet på
+  `27124`) og Tailscale-formatet.
+- Vault-relative **stikodning**, så notestier med mellemrum/skråstreger håndteres sikkert.
+
+## Opsætning
+
+Der findes **ingen miljøvariabel** til Obsidian-tokenet eller basis-URL'en — begge
+gemmes i SQLite-tabellen `key_value` (namespace `obsidian`) via
+`src/lib/db/obsidian.ts`. Tokenet er **krypteret ved lagring** (AES-256-GCM med
+bagudkompatibelt fallback til klartekst). Konfigurer fra fanen **Kontekstkilder** i
+Endpoint-dashboardet (`ObsidianSourceCard`) eller via REST-API'en til indstillinger.
+
+> [!IMPORTANT]
+> Pluginet **Obsidian Local REST API** skal være installeret og køre. Dets REST-
+> grænseflade lytter på **HTTP `127.0.0.1:27123`** (standardbasis-URL'en). Port `27124`
+> er et _separat_ MCP/HTTPS-slutpunkt og afvises udtrykkeligt af indstillingsruten.
+> Hvis du opretter forbindelse fra en anden enhed, skal du bruge `http://<tailscale-ip>:27123`.
+
+### Konfigurationsnøgler (SQLite `key_value`, namespace `obsidian`)
+
+| Nøgle             | Formål                                              | Krypteret |
+| ----------------- | --------------------------------------------------- | --------- |
+| `api_key`         | Bearer-token til Local REST API                     | ja        |
+| `base_url`        | REST-basis-URL (standard `http://127.0.0.1:27123`)  | nej       |
+| `vault_path`      | Absolut sti til vault-mappen (til synkronisering)   | nej       |
+| `webdav_username` | Genereret WebDAV-brugernavn (vault-synkronisering)  | nej       |
+| `webdav_password` | Genereret WebDAV-adgangskode (vault-synkronisering) | ja        |
+| `webdav_enabled`  | Om WebDAV-synkronisering af vault er aktiveret      | nej       |
+
+### Konfigurer via REST
+
+```bash
+# Gem og valider Local REST API-tokenet (POST validerer via et statustjek)
+curl -X POST http://localhost:20128/api/settings/obsidian \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
+
+# Kontrollér forbindelsesstatus (returnerer connected, hasToken, baseUrl, vaultPath)
+curl http://localhost:20128/api/settings/obsidian
+
+# Afbryd forbindelsen (rydder det gemte token)
+curl -X DELETE http://localhost:20128/api/settings/obsidian
+```
+
+Alle metoder kræver dashboardgodkendelse. `POST` afviser enhver URL på port `27124`
+og validerer tokenet ved at kalde Local REST API'ens statusslutpunkt, før det gemmes.
+
+### WebDAV-synkronisering af vault
+
+`src/app/api/settings/obsidian/webdav/route.ts` administrerer en valgfri WebDAV-baseret
+vault-synkronisering (styret af `src/lib/obsidianSync.ts`). Aktivering peger OmniRoute på en
+lokal vault-mappe og genererer et tilfældigt WebDAV-brugernavn/adgangskode-par:
+
+```bash
+# Aktivér WebDAV-synkronisering for en vault-mappe (genererer brugernavn/adgangskode)
+curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
+  -H "Content-Type: application/json" \
+  -d '{"vaultPath":"/home/me/MyVault"}'
+
+# Hent status for WebDAV-synkronisering (legitimationsoplysninger returneres kun, mens den er aktiveret)
+curl http://localhost:20128/api/settings/obsidian/webdav
+
+# Deaktivér WebDAV-synkronisering (rydder legitimationsoplysninger + administreret .stignore)
+curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
+```
+
+### Sikkerhed & Transport
+
+WebDAV -godkendelse gennemtvinger fejlsporing og lockout pr. IP (10 mislykkede forsøg inden for et 60-sekunders vindue udløser en 5-minutters lockout med `429 Too Many Requests` og `Retry-After`). Fordi WebDAV transmitterer grundlæggende godkendelsesoplysninger, anbefales det kraftigt at afslutte TLS (eller rute over en sikker tunnel, såsom Tailscale eller Cloudflare Tunnel), når man får adgang til WebDAV endepunktet uden for loopback.
+
+### Kontekstkilde pr. API-nøgle (valgfrit)
+
+Obsidian-konfiguration kan afgrænses **pr. API-nøgle** via tabellen `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Når et MCP-kald indeholder et godkendt API-
+nøgle-id, foretrækker `getObsidianConfigForApiKey()` nøglens eget token/basis-URL/vault-sti
+(`source: "api_key"`) og falder ellers tilbage til den globale konfiguration (`source: "global"`).
+
+MCP-værktøjer uden synkronisering kræver en fastslået kalderidentitet, før denne konfiguration
+læses. En kalder uden en identitet modtager `Obsidian API token not configured`, og der sendes
+ingen vault-anmodning. HTTP-kaldere fastslås via deres anmodningslegitimationsoplysninger;
+stdio-kaldere kan fastslås via `OMNIROUTE_API_KEY` eller `ROUTER_API_KEY`. En uafklaret
+HTTP-kalder kan ikke arve serverens miljøidentitet. Pladsholder-id'er alene giver ikke adgang;
+en gyldig miljølegitimationsoplysning, der fastslås som `env-key`, understøttes fortsat.
+Godkendte nøgler uden Obsidian-konfiguration pr. nøgle beholder det globale fallback.
+De fire `obsidian_sync_*`-værktøjer beholder deres separate synkroniseringstokenadfærd.
+
+## MCP værktøjer (22)
+
+Defineret i `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL løses pr. opkald (pr. API-nøgle først, derefter global). Værktøjer, der rammer OmniRoute** synkroniseringsserver** (de fire `obsidian_sync_*` værktøjer) kræver desuden synkroniseringsgodkendelsestokenet konfigureret i OmniRoute indstillinger.
+
+### Læseværktøjer (`read:obsidian`)
+
+| Værktøj                      | Beskrivelse                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Kontroller, om den lokale REST API er tilgængelig og autentificeret.                   |
+| `obsidian_search_simple`     | Fuldtekstsøgning af noteindhold; returnerer uddrag med filstier.                       |
+| `obsidian_search_structured` | Søg ved hjælp af et JSON Logic-udtryk (and/or/regex/path -filtre).                     |
+| `obsidian_read_note`         | Læs en note efter vault-relativ sti; eventuelt en specifik heading/block/frontmatter.  |
+| `obsidian_list_vault`        | Liste filer og mapper i hvælvingen (træet med indgange).                               |
+| `obsidian_get_document_map`  | Få notens overskriftsstruktur som et kort over overskrifter → linjenumre.              |
+| `obsidian_get_note_metadata` | Få frontmatter, tags, links, char/word count uden det fulde indhold.                   |
+| `obsidian_get_active_file`   | Hent stien + indholdet af den aktuelt aktive fil i Obsidian.                           |
+| `obsidian_get_periodic_note` | Få daily/weekly/monthly periodiske note for en dato (i dag, hvis udeladt).             |
+| `obsidian_get_tags`          | Liste alle vault tags med deres frekvenser.                                            |
+| `obsidian_list_commands`     | Liste over tilgængelig Obsidian -kommando IDs (brug med `obsidian_execute_command`).   |
+| `obsidian_sync_status`       | OmniRoute sync server status: kører, vault navn, port, oppetid, sidste synkronisering. |
+| `obsidian_sync_conflicts`    | Liste uløste synkroniseringskonflikter (sti, konfliktsti, opdaget-ved).                |
+
+### Skriveværktøjer (`write:obsidian`)
+
+| Værktøj                          | Beskrivelse                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Opret eller overskriv en note med givet Markdown-indhold.                                     |
+| `obsidian_append_note`           | Føj indhold til en note; eventuelt til en specifik heading/block.                             |
+| `obsidian_patch_note`            | Kirurgisk append/prepend/replace ved et overskrifts-, blok- eller frontmatter-felt.           |
+| `obsidian_delete_note`           | Slet permanent en note fra boksen.                                                            |
+| `obsidian_move_note`             | Flyt eller omdøb en note i boksen.                                                            |
+| `obsidian_execute_command`       | Udfør en Obsidian -kommando ved dens kommando ID.                                             |
+| `obsidian_open_file`             | Åbn en fil i Obsidian (opretter den, hvis den ikke findes).                                   |
+| `obsidian_sync_trigger`          | Udløs en øjeblikkelig tovejs desktop ↔ mobile vault-synkronisering.                           |
+| `obsidian_sync_resolve_conflict` | Løs en synkroniseringskonflikt: behold `local` (mobil), `remote` (desktop) eller `keep-both`. |
+
+> [!NOTE]
+> `obsidian_patch_note` mål accepterer `targetType` af `heading | block | frontmatter` og `operation` af `append | prepend | replace`, med en valgfri `createTargetIfMissing`. De fire `obsidian_sync_*` -værktøjer taler til den lokale synkroniseringsserver (`http://127.0.0.1:27781` som standard) og kræver synkroniseringstokenet.
+
+### Omfang
+
+Læseværktøjer kræver `read:obsidian`; skriveværktøjer kræver `write:obsidian`. Håndhævelse er identisk med Notion — der håndteres af `withScopeEnforcement()` i `open-sse/mcp-server/server.ts`, gated på `OMNIROUTE_MCP_ENFORCE_SCOPES=true` og tvunget til for HTTP/SSE kaldere, hvis API nøgle mangler `manage`/`admin`, med tilladte scopes hentet fra `OMNIROUTE_MCP_SCOPES` eller API -nøglens scope-kontekst. Se [MCP-SERVER.md](./MCP-SERVER.md).
+
+## Endpoints
+
+| Metode   | Sti                             | Formål                                                                     |
+| -------- | ------------------------------- | -------------------------------------------------------------------------- |
+| `GET`    | `/api/settings/obsidian`        | Returnerer `{ connected, hasToken, baseUrl, vaultPath }`.                  |
+| `POST`   | `/api/settings/obsidian`        | Gemmer og validerer tokenet (afviser port `27124`).                        |
+| `DELETE` | `/api/settings/obsidian`        | Afbryder forbindelsen (rydder det gemte token).                            |
+| `GET`    | `/api/settings/obsidian/webdav` | WebDAV-synkroniseringsstatus og legitimationsoplysninger (mens aktiveret). |
+| `POST`   | `/api/settings/obsidian/webdav` | Aktiverer WebDAV-synkronisering for en vault-mappe.                        |
+| `DELETE` | `/api/settings/obsidian/webdav` | Deaktiverer WebDAV-synkronisering.                                         |
+
+> Disse er indstillingsruter til dashboardet. Selve vaulten tilgås via Obsidians
+> lokale REST API (den konfigurerede `base_url`) og via MCP-værktøjerne ovenfor — der er
+> ikke noget offentligt `/v1`-Obsidian-proxyendpoint.
+
+## Brugsscenarier
+
+- **Svar baseret på vaulten** — `obsidian_search_simple` / `obsidian_search_structured`
+  efterfulgt af `obsidian_read_note`, så en agent svarer ud fra dine faktiske noter.
+- **Oprettelse af noter / journalføring** — `obsidian_write_note`, `obsidian_append_note` eller
+  den målrettede `obsidian_patch_note` til at logge agentoutput, resuméer eller daglige noter
+  (`obsidian_get_periodic_note`) i vaulten.
+- **Navigation i vaulten** — `obsidian_list_vault`, `obsidian_get_document_map` og
+  `obsidian_get_tags` til at udforske strukturen før læsning/skrivning.
+- **Obsidian-automatisering** — `obsidian_list_commands` + `obsidian_execute_command` til at
+  styre plugins/kommandoer fra en agent; `obsidian_open_file` til at vise en note i brugergrænsefladen.
+- **Mobilsynkronisering** — aktivér WebDAV-synkronisering og brug derefter `obsidian_sync_trigger` /
+  `obsidian_sync_status` / `obsidian_sync_conflicts` / `obsidian_sync_resolve_conflict`
+  til at koordinere desktop↔mobil og løse konflikter.
+
+## Relateret
+
+- [MCP-server](./MCP-SERVER.md) — transporter, håndhævelse af omfang og komplet værktøjsoversigt.
+- [Notion-kontekstkilde](./NOTION_CONTEXT.md) — den anden indbyggede kontekstkilde.
+- [Hukommelsessystem](./MEMORY.md) — vedvarende samtalehukommelse (supplerende
+  kontekstlag, der injiceres automatisk i stedet for at blive hentet med værktøjer).

@@ -1,0 +1,228 @@
+# Compliance & Audit (ଓଡ଼ିଆ)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../security/COMPLIANCE.md) · 🇪🇹 [am](../../../am/docs/security/COMPLIANCE.md) · 🇸🇦 [ar](../../../ar/docs/security/COMPLIANCE.md) · 🇦🇿 [az](../../../az/docs/security/COMPLIANCE.md) · 🇧🇬 [bg](../../../bg/docs/security/COMPLIANCE.md) · 🇧🇩 [bn](../../../bn/docs/security/COMPLIANCE.md) · 🇧🇦 [bs](../../../bs/docs/security/COMPLIANCE.md) · 🇨🇿 [cs](../../../cs/docs/security/COMPLIANCE.md) · 🇩🇰 [da](../../../da/docs/security/COMPLIANCE.md) · 🇩🇪 [de](../../../de/docs/security/COMPLIANCE.md) · 🇬🇷 [el](../../../el/docs/security/COMPLIANCE.md) · 🇪🇸 [es](../../../es/docs/security/COMPLIANCE.md) · 🇪🇪 [et](../../../et/docs/security/COMPLIANCE.md) · 🇮🇷 [fa](../../../fa/docs/security/COMPLIANCE.md) · 🇫🇮 [fi](../../../fi/docs/security/COMPLIANCE.md) · 🇫🇷 [fr](../../../fr/docs/security/COMPLIANCE.md) · 🇮🇪 [ga](../../../ga/docs/security/COMPLIANCE.md) · 🇮🇳 [gu](../../../gu/docs/security/COMPLIANCE.md) · 🇳🇬 [ha](../../../ha/docs/security/COMPLIANCE.md) · 🇮🇱 [he](../../../he/docs/security/COMPLIANCE.md) · 🇮🇳 [hi](../../../hi/docs/security/COMPLIANCE.md) · 🇭🇷 [hr](../../../hr/docs/security/COMPLIANCE.md) · 🇭🇺 [hu](../../../hu/docs/security/COMPLIANCE.md) · 🇦🇲 [hy](../../../hy/docs/security/COMPLIANCE.md) · 🇮🇩 [id](../../../id/docs/security/COMPLIANCE.md) · 🇳🇬 [ig](../../../ig/docs/security/COMPLIANCE.md) · 🇮🇹 [it](../../../it/docs/security/COMPLIANCE.md) · 🇯🇵 [ja](../../../ja/docs/security/COMPLIANCE.md) · 🇬🇪 [ka](../../../ka/docs/security/COMPLIANCE.md) · 🇰🇭 [km](../../../km/docs/security/COMPLIANCE.md) · 🇮🇳 [kn](../../../kn/docs/security/COMPLIANCE.md) · 🇰🇷 [ko](../../../ko/docs/security/COMPLIANCE.md) · 🇱🇹 [lt](../../../lt/docs/security/COMPLIANCE.md) · 🇱🇻 [lv](../../../lv/docs/security/COMPLIANCE.md) · 🇮🇳 [ml](../../../ml/docs/security/COMPLIANCE.md) · 🇮🇳 [mr](../../../mr/docs/security/COMPLIANCE.md) · 🇲🇾 [ms](../../../ms/docs/security/COMPLIANCE.md) · 🇲🇹 [mt](../../../mt/docs/security/COMPLIANCE.md) · 🇲🇲 [my](../../../my/docs/security/COMPLIANCE.md) · 🇳🇵 [ne](../../../ne/docs/security/COMPLIANCE.md) · 🇳🇱 [nl](../../../nl/docs/security/COMPLIANCE.md) · 🇳🇴 [no](../../../no/docs/security/COMPLIANCE.md) · 🇮🇳 [pa](../../../pa/docs/security/COMPLIANCE.md) · 🇵🇭 [phi](../../../phi/docs/security/COMPLIANCE.md) · 🇵🇱 [pl](../../../pl/docs/security/COMPLIANCE.md) · 🇵🇹 [pt](../../../pt/docs/security/COMPLIANCE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/security/COMPLIANCE.md) · 🇷🇴 [ro](../../../ro/docs/security/COMPLIANCE.md) · 🇷🇺 [ru](../../../ru/docs/security/COMPLIANCE.md) · 🇱🇰 [si](../../../si/docs/security/COMPLIANCE.md) · 🇸🇰 [sk](../../../sk/docs/security/COMPLIANCE.md) · 🇸🇮 [sl](../../../sl/docs/security/COMPLIANCE.md) · 🇷🇸 [sr](../../../sr/docs/security/COMPLIANCE.md) · 🇸🇪 [sv](../../../sv/docs/security/COMPLIANCE.md) · 🇰🇪 [sw](../../../sw/docs/security/COMPLIANCE.md) · 🇮🇳 [ta](../../../ta/docs/security/COMPLIANCE.md) · 🇮🇳 [te](../../../te/docs/security/COMPLIANCE.md) · 🇹🇭 [th](../../../th/docs/security/COMPLIANCE.md) · 🇹🇷 [tr](../../../tr/docs/security/COMPLIANCE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/security/COMPLIANCE.md) · 🇵🇰 [ur](../../../ur/docs/security/COMPLIANCE.md) · 🇺🇿 [uz](../../../uz/docs/security/COMPLIANCE.md) · 🇻🇳 [vi](../../../vi/docs/security/COMPLIANCE.md) · 🇳🇬 [yo](../../../yo/docs/security/COMPLIANCE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/security/COMPLIANCE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/security/COMPLIANCE.md)
+
+---
+
+> **ସତ୍ୟର ଉତ୍ସ:** `src/lib/compliance/`, `src/app/api/compliance/`
+
+OmniRoute ପ୍ରଶାସନିକ କାର୍ଯ୍ୟ, ପ୍ରାମାଣିକିକରଣ ଇଭେଣ୍ଟ, ପ୍ରଦାନକାରୀ ପ୍ରମାଣପତ୍ର ଜୀବନଚକ୍ର ପରିବର୍ତ୍ତନ, ଏବଂ SQLite- ସମର୍ଥିତ ଅଡିଟ୍ ସାରଣୀଗୁଡ଼ିକରେ MCP ଉପକରଣ ନିମନ୍ତ୍ରଣ ରେକର୍ଡ କରେ। ଏହି ପୃଷ୍ଠା କ’ଣ ଲଗ୍ ହୁଏ, କେଉଁଠାରେ ବାସ କରେ, କେତେ ଦିନ ରଖାଯାଏ, API କିଗୁଡ଼ିକ କିପରି ଅପ୍ଟ ଆଉଟ୍ ହୋଇପାରିବ ଏବଂ ଡାଟା କିପରି ପଚରାଯିବ ତାହା ଏହି ପୃଷ୍ଠାକୁ ଅନ୍ତର୍ଭୁକ୍ତ କରେ।
+
+କାର୍ଯ୍ୟକାରିତା `src/lib/compliance/index.ts` (T-43 — "ନିୟନ୍ତ୍ରଣ ନିୟନ୍ତ୍ରଣ") ଏବଂ `src/lib/compliance/providerAudit.ts` ରେ ବାସ କରେ। ଅଡିଟ୍ ଲେଖେ କଦାପି ଫୋପାଡିବ ନାହିଁ: କ failure ଣସି ବିଫଳତା ଉପରେ କଲ୍ ଚୁପଚାପ୍ ଗିଳିଯାଏ ତେଣୁ ଅଡିଟ୍ ଲଗିଂ ମୁଖ୍ୟ ଅନୁରୋଧ ପ୍ରବାହକୁ ଭାଙ୍ଗି ପାରିବ ନାହିଁ।
+
+## କ’ଣ ଲଗ୍ ହୁଏ
+
+### ପ୍ରଶାସନିକ ଅଡିଟ୍ ଘଟଣା (`audit_log`)
+
+`logAuditEvent({ action, actor, target, details, ... })`-ର ପ୍ରତ୍ୟେକ କଲ୍
+ଗୋଟିଏ ଧାଡ଼ି ସୃଷ୍ଟି କରେ। ଆକ୍ସନ୍ ଷ୍ଟ୍ରିଙ୍ଗ୍ଗୁଡ଼ିକ `domain.verb` (କିମ୍ବା
+`domain.verb.outcome`) ପ୍ୟାଟର୍ନ୍ ଅନୁସରଣ କରେ। ଟ୍ରିରେ ନିଶ୍ଚିତ ହୋଇଥିବା ଆକ୍ସନ୍ ପ୍ରକାରଗୁଡ଼ିକ:
+
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+
+ପ୍ରତ୍ୟେକ ଏଣ୍ଟ୍ରିରେ `action`, `actor` (ଡିଫଲ୍ଟ ଭାବେ `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id`, ଏବଂ `timestamp` ରହେ। ସମ୍ବେଦନଶୀଳ କୀଗୁଡ଼ିକ (`apiKey`, `accessToken`,
+`refreshToken`, `password`, `*token`/`*secret`/`*apikey`-ସହ ମେଳ ଖାଉଥିବା ଯେକୌଣସି
+କୀ ଇତ୍ୟାଦି) ଧାଡ଼ି ଲେଖାଯିବା ପୂର୍ବରୁ ପୁନରାବୃତ୍ତିମୂଳକ ଭାବେ `"[redacted]"` ଦ୍ୱାରା
+ଲୁଚାଯାଏ।
+
+`api_key.auth.touch` ଧାଡ଼ିଗୁଡ଼ିକ ସଫଳ API-କୀ ମେଟାଡାଟା ଏବଂ ଅନୁସନ୍ଧାନ
+ରିଡ୍ଗୁଡ଼ିକ (GET/HEAD) ରେକର୍ଡ କରେ, ଯେଉଁଗୁଡ଼ିକ ଅନୁରୋଧ ଲଗ୍ରେ କେବେ ପହଞ୍ଚେ ନାହିଁ:
+କେଉଁ କୀ, କେବେ, ଏବଂ ସାଧାରଣୀକୃତ ପଥ; ଏଗୁଡ଼ିକୁ ଏକତ୍ର କରାଯାଇ ସର୍ବାଧିକ
+1,000 ଧାଡ଼ିରେ ସୀମିତ କରାଯାଏ। `noLog` ଥିବା କୀ ଏବଂ ପରିବେଶ କୀଗୁଡ଼ିକୁ
+ଛାଡ଼ି ଦିଆଯାଏ। କଲର୍ଙ୍କ IP ଠିକଣା ଏବଂ user-agent କେବଳ
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ଫିଚର୍ ଫ୍ଲାଗ୍ ଚାଲୁ ଥିଲେ ଯୋଡ଼ାଯାଏ
+(ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ)।
+
+### MCP ଟୁଲ୍ କଲ୍ଗୁଡ଼ିକ (`mcp_tool_audit`)
+
+ପ୍ରତ୍ୟେକ MCP ଟୁଲ୍ ଆହ୍ୱାନ `open-sse/mcp-server/audit.ts` ମାଧ୍ୟମରେ ଗୋଟିଏ
+ଧାଡ଼ି ଲେଖେ। ସ୍କିମା (ଏଠାରୁ
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+
+| Column           | Notes                                       |
+| ---------------- | ------------------------------------------- |
+| `id`             | ସ୍ୱୟଂ-ବୃଦ୍ଧିଶୀଳ                             |
+| `tool_name`      | MCP ଟୁଲ୍ ପରିଚୟକର୍ତ୍ତା                       |
+| `input_hash`     | ଇନ୍ପୁଟ୍ର sha256 (ପେଲୋଡ୍ ସଂରକ୍ଷିତ ହୁଏ ନାହିଁ) |
+| `output_summary` | ସଂକ୍ଷିପ୍ତ, କାଟଛାଟ କରାଯାଇଥିବା ସାରାଂଶ         |
+| `duration_ms`    | ୱାଲ୍ ସମୟ                                    |
+| `api_key_id`     | କଲର୍ (ନଲ୍ ହୋଇପାରେ)                          |
+| `success`        | `1` / `0`                                   |
+| `error_code`     | ବିଫଳତା ସମୟର ଚୂଡ଼ାନ୍ତ ତ୍ରୁଟି କୋଡ୍            |
+| `created_at`     | ISO ଟାଇମ୍ଷ୍ଟାମ୍ପ                            |
+
+### ଅନୁରୋଧ / ବ୍ୟବହାର ଲଗ୍ଗୁଡ଼ିକ
+
+ଏଗୁଡ଼ିକ ପରିଚାଳନାତ୍ମକ ଟେଲିମେଟ୍ରି (କଠୋର ଭାବେ ପ୍ରଶାସନିକ ଅଡିଟ୍ ନୁହେଁ), କିନ୍ତୁ
+ସମାନ ରିଟେନ୍ସନ୍ ପାଇପ୍ଲାଇନ୍ ଅଂଶୀଦାର କରେ:
+
+- `usage_history` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ବ୍ୟବହାରର ସାରାଂଶ
+- `call_logs` — ପ୍ରତ୍ୟେକ ଅନୁରୋଧର ସମ୍ପୂର୍ଣ୍ଣ ଲଗ୍ (ଧାଡ଼ି-ସୀମାର ଅଧୀନ, ନିମ୍ନରେ ଦେଖନ୍ତୁ)
+- `proxy_logs` — ପ୍ରକ୍ସି ଟ୍ରାଫିକ୍ ଲଗ୍ (ଧାଡ଼ି-ସୀମାର ଅଧୀନ)
+- `request_detail_logs` — ପୁରୁଣା ବିସ୍ତୃତ ଅନୁରୋଧ ଲଗ୍ (ଉପସ୍ଥିତ ଥିଲେ ଏବେ ମଧ୍ୟ ପ୍ରୁନ୍ କରାଯାଏ)
+
+## ସ୍ଟୋରେଜ୍ ସ୍କିମା
+
+ପ୍ରଥମ ବ୍ୟବହାର ସମୟରେ `ensureAuditLogSchema()` ଦ୍ୱାରା `audit_log` ଆବଶ୍ୟକତା ଅନୁଯାୟୀ ସୃଷ୍ଟି କରାଯାଏ:
+
+```sql
+CREATE TABLE IF NOT EXISTS audit_log (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  timestamp     TEXT NOT NULL DEFAULT (datetime('now')),
+  action        TEXT NOT NULL,
+  actor         TEXT NOT NULL DEFAULT 'system',
+  target        TEXT,
+  details       TEXT,
+  ip_address    TEXT,
+  resource_type TEXT,
+  status        TEXT,
+  request_id    TEXT,
+  metadata      TEXT
+);
+```
+
+`timestamp`, `action`, `actor`, `resource_type`, `status`, ଏବଂ `request_id` ଉପରେ ଇଣ୍ଡେକ୍ସ ସୃଷ୍ଟି କରାଯାଏ। ପୁରୁଣା DBଗୁଡ଼ିକରେ ଅନୁପସ୍ଥିତ କଲମଗୁଡ଼ିକୁ ଆବଶ୍ୟକତା ଅନୁଯାୟୀ `ALTER TABLE` ମାଧ୍ୟମରେ ଯୋଡ଼ାଯାଏ।
+
+## ଧାରଣ ଏବଂ ପରିଷ୍କାର କରିବା।
+
+ଦୁଇଟି ପୃଥକ ଧାରଣ ୱିଣ୍ଡୋକୁ ସମ୍ମାନିତ କରାଯାଇଛି:
+
+| Env var                     | ଡିଫଲ୍ଟ।  | ପାଇଁ ପ୍ରଯୁଜ୍ୟ।                                                    |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ପାଇଁ ଧାଡି-କ୍ୟାପ୍ ଟ୍ରିମ୍।                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ପାଇଁ ଧାଡି-କ୍ୟାପ୍ ଟ୍ରିମ୍।                             |
+
+`cleanupExpiredLogs()` ଧାରଣ ପାସ୍ ଚଲାଇଥାଏ। ଏହା ଅପେକ୍ଷା ନକରି `src/instrumentation-node.ts` ରୁ ସର୍ଭର ଷ୍ଟାର୍ଟଅପ୍ ପରେ ନିର୍ଦ୍ଧାରିତ ହୋଇଛି, ତେଣୁ ଷ୍ଟାର୍ଟଅପ୍ ଏକ ବୃହତ ମିଆଦ ପୂର୍ଣ୍ଣ `usage_history` ବ୍ୟାକ୍ଲଗ୍ ଗଡ଼ାଯିବା ଏବଂ ବିଲୋପ ହେବା ପାଇଁ ଅପେକ୍ଷା କରେ ନାହିଁ। ପାସ୍ ପୃଷ୍ଠଭୂମିରେ ଗୋଟିଏ UTC ଦିନ ପ୍ରତି ଷ୍ଟେଟମେଣ୍ଟରେ ଚାଲିଥାଏ ଏବଂ ଦିନ ମଧ୍ୟରେ ଅମଳ କରିଥାଏ (ପ୍ରତ୍ୟେକ ଦିନର ରୋଲଅପ୍ ଏବଂ ଡିଲିଟ୍ ତଥାପି SQLite ରେ ସିଙ୍କ୍ରୋନାଇଜ୍ ଏକଜେକ୍ୟୁଟ୍ ହୁଏ), ଏବଂ ଧାର୍ଯ୍ୟ ଧାରଣ ପାସ୍ ଓଭରଲିପ୍ କରିବା ପରିବର୍ତ୍ତେ ଏହା ପଛରେ କ୍ରମିକ ହୋଇଯାଏ। ପ୍ରତ୍ୟେକ ରନ୍ ପ୍ରତି ଟେବୁଲ୍ ଡିଲିଟ୍ ଗଣନା ସହିତ ଏକ `compliance.cleanup` ଅଡିଟ୍ ଇଭେଣ୍ଟ ଲଗ୍ କରେ, ଏବଂ ବ୍ୟବହାର-ଇତିହାସ ପାସ୍ ବିଲୋପ ଦିନରେ ଗୋଟିଏ ପ୍ରଗତି ରେଖା ଲଗ୍ କରେ। ଲମ୍ବା ଲେଖା ତାଲାକୁ ଏଡାଇବା ପାଇଁ ପ୍ରକ୍ସି ଲଗ୍ ଟ୍ରିମିଂ ବ୍ୟାଚ୍ (`BATCH_SIZE = 5000`)। `call_logs` କ୍ୟାପ୍ ଉପରେ ମିଆଦ ପୂର୍ଣ୍ଣ ହୋଇଥିବା `call_logs` ଧାଡି ଏବଂ ଧାଡିଗୁଡିକ ଏକ ସମୟରେ 500 ବିଲୋପ ହୁଏ। ଏହି ପ୍ରତ୍ୟେକ ବ୍ୟାଚ୍ ପରେ ପାସ୍ ଇଭେଣ୍ଟ ଲୁପ୍ ରେ ଅମଳ କରେ, ତେଣୁ ଅନୁରୋଧଗୁଡିକ ମଧ୍ୟରେ ପରିବେଷଣ କରାଯାଏ।
+
+ମାନୁଆଲ ଅନୁରୋଧ-ଇତିହାସ ପରିଷ୍କାର ସଂରକ୍ଷଣଠାରୁ ଅଲଗା ଅଟେ। ଅନୁରୋଧ ଲଗ ପୃଷ୍ଠା `POST /api/settings/purge-request-history` ଡାକେ, ଯାହାକି `call_logs`, ପୁରୁଣା `request_detail_logs`, ଏବଂ `${DATA_DIR}/call_logs/` ଅଧୀନରେ ସ୍ଥାନୀୟ ଅନୁରୋଧ କଳାକୃତି ବିଲୋପ କରେ।
+
+ଡିଫଲ୍ଟଗୁଡିକ `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ରେ ବ୍ୟାଖ୍ୟା କରାଯାଇଛି।
+
+## `noLog` ଅପ୍ଟ-ଆଉଟ୍ ( API କି ପ୍ରତି)
+
+API କିଗୁଡ଼ିକୁ ଫ୍ଲାଗ୍ କରାଯାଇପାରିବ ତେଣୁ ସେମାନଙ୍କର ଡାଉନ୍ଷ୍ଟ୍ରିମ୍ କଲ୍ ଟ୍ରାଫିକ୍ ଲଗ୍ ହୋଇନାହିଁ। ପତାକା `api_keys` ଟେବୁଲ (`no_log INTEGER DEFAULT 0`) ରେ ବାସ କରେ ଏବଂ ହଟ-ପଥ ସନ୍ଧାନ ପାଇଁ ଏକ ଇନ-ମେମୋରୀ ସେଟରେ ପ୍ରତିବିମ୍ବିତ।
+
+```bash
+# Create a no-log key (management auth required)
+curl -X POST http://localhost:20128/api/keys \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Privacy key", "noLog": true}'
+```
+
+ସାହାଯ୍ୟକାରୀ (`src/lib/compliance/index.ts`):
+
+- `setNoLog(apiKeyId, true|false)` — ଇନ-ମେମୋରୀ ଏଣ୍ଟ୍ରି ଟୋଗଲ୍ କରନ୍ତୁ।
+- `isNoLog(apiKeyId)` — ଅନୁରୋଧ ପଥରେ ଯାଞ୍ଚ କରାଯାଇଛି; `api_keys.no_log` ରୁ ପ read ାଯାଇଥିବା 30 s କ୍ୟାଚ୍ କୁ ଫେରିଯାଏ।
+- `NO_LOG_API_KEY_IDS` (env, କମା ଦ୍ୱାରା ପୃଥକ) — ବୁଟରେ ଇନ-ମେମୋରୀ ସେଟରେ ପ୍ରିଲୋଡ୍ ହୋଇଛି। ଯେତେବେଳେ ଆପଣ ସ୍ତମ୍ଭକୁ ସିଧାସଳଖ ଟୋଗଲ୍ କରିପାରିବେ ନାହିଁ ସେତେବେଳେ ଉପଯୋଗୀ।
+
+ପ୍ରଶାସନିକ ଅଡିଟ୍ ଇଭେଣ୍ଟଗୁଡିକ (ଲଗଇନ୍, ପ୍ରଦାନକାରୀ ପରିବର୍ତ୍ତନ, MCP ଟୁଲ୍ କଲ୍, ଇତ୍ୟାଦି)।** ନୁହେଁ** `noLog` — ଦ୍ୱାରା ପ୍ରଭାବିତ କେବଳ ପ୍ରତି-ଅନୁରୋଧ ଟ୍ରାଫିକ୍ ଲଗିଂକୁ ବାଦ୍ ଦିଆଯାଇଛି।
+
+### ପ୍ରତି ଅନୁରୋଧ ଅପ୍ଟ-ଆଉଟ୍ (`x-omniroute-no-log`)
+
+ଏକ ଗ୍ରାହକ ଏକ ଉତ୍ସର୍ଗୀକୃତ ଚାବି ସୃଷ୍ଟି ନକରି ପେଲୋଡ୍ ସ୍ଥିରତା ମଧ୍ୟରୁ ଗୋଟିଏ ଇନଫେରେନ୍ସ ଅନୁରୋଧ ଚୟନ କରିପାରିବେ। ଅନୁରୋଧ ଉପରେ `x-omniroute-no-log: true` ପଠାନ୍ତୁ (`1` ଏବଂ `yes` ମଧ୍ୟ ଗ୍ରହଣୀୟ, କେସ୍-ସମ୍ବେଦନଶୀଳ)। ଏହା ଚାଟ୍ ହ୍ୟାଣ୍ଡେଲର୍ ମାଧ୍ୟମରେ ଚାଲୁଥିବା ପ୍ରତ୍ୟେକ ଚାଟ୍-ପରିବାର ମାର୍ଗ ପାଇଁ ପ୍ରଯୁଜ୍ୟ: ଚାଟ୍ ସମାପ୍ତି, ପ୍ରତିକ୍ରିୟା, ବାର୍ତ୍ତା, ସମାପ୍ତି ଏବଂ ମିଥୁନ-ସୁସଙ୍ଗତ ପଥ। କଲ୍-ଲଗ୍ ଧାଡି ଏହାର ଟାଇମଷ୍ଟ୍ୟାମ୍ପ, ମଡେଲ୍, ପ୍ରଦାନକାରୀ, ସ୍ଥିତି, ଅବଧି ଏବଂ ଟୋକେନ୍ ଗଣନା ସହିତ ଲେଖାଯାଇଛି, କିନ୍ତୁ `request_body`, `response_body`, ଅନୁରୋଧ ସାରାଂଶ ଏବଂ ପାଇପଲାଇନ କଳାକୃତିଗୁଡିକ ବାଦ ଦିଆଯାଇଛି।
+
+କୀ ଫ୍ଲାଗ୍ ସହିତ ହେଡର୍ ହେଉଛି ORed : ନୋ-ଲଗ୍ କୀ ହେଡର୍ ନିର୍ବିଶେଷରେ ନୋ-ଲଗ୍ ରହିଥାଏ, ଏବଂ ହେଡର୍ ନୋ-ଲଗ୍ ଚାବି ପାଇଁ ଲଗିଂକୁ ପୁନ enable- ସକ୍ଷମ କରିପାରିବ ନାହିଁ। ଅନୁରୋଧ ଅପଷ୍ଟ୍ରିମକୁ ପଠାଯିବା ପୂର୍ବରୁ ହେଡର୍ ଛଡ଼ାଯାଏ।
+
+ଏହି ହେଡର୍ କରେ।** ନୁହେଁ** ମେମୋରୀ ନିଷ୍କାସନ କିମ୍ବା ଅର୍ଥଗତ କ୍ୟାଚ୍ ଅକ୍ଷମ କରନ୍ତୁ। ଏହା ସହିତ `x-omniroute-no-memory: true` ଏବଂ `x-omniroute-no-cache: true` ପଠାନ୍ତୁ ଯେତେବେଳେ ଅନୁରୋଧ ସେହି ଉପତନ୍ତ୍ରରେ ବିଷୟବସ୍ତୁକୁ ସ୍ଥାୟୀ ରଖିବା ଉଚିତ ନୁହେଁ।
+
+## REST API
+
+| ଏଣ୍ଡପଏଣ୍ଟ                   | ପଦ୍ଧତି | ବିବରଣୀ                                             | ପ୍ରାମାଣିକରଣ |
+| --------------------------- | ------ | -------------------------------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET`  | ଫିଲ୍ଟର ସହିତ ପୃଷ୍ଠାଙ୍କିତ ଆଡମିନ୍ ଅଡିଟ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ | ପରିଚାଳନା    |
+| `/api/mcp/audit`            | `GET`  | ପୃଷ୍ଠାଙ୍କିତ MCP ଟୁଲ୍ ଅଡିଟ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ           | (open-sse)  |
+| `/api/mcp/audit/stats`      | `GET`  | ସମନ୍ୱିତ MCP ଅଡିଟ୍ ପରିସଂଖ୍ୟାନ                       | (open-sse)  |
+
+ବର୍ତ୍ତମାନ କୌଣସି CSV ରପ୍ତାନି ଏଣ୍ଡପଏଣ୍ଟ ପ୍ରଦାନ କରାଯାଇନାହିଁ — ଡ୍ୟାସବୋର୍ଡରୁ ରପ୍ତାନି କରନ୍ତୁ କିମ୍ବା
+SQLite ଡାଟାବେସ୍କୁ ସିଧାସଳଖ କ୍ୱେରି କରନ୍ତୁ।
+
+### `/api/compliance/audit-log` କ୍ୱେରି କରିବା
+
+ସମର୍ଥିତ କ୍ୱେରି ପାରାମିଟରଗୁଡ଼ିକ (ସମସ୍ତ ଇଚ୍ଛାଧୀନ, ଟେକ୍ସଟ୍ ଫିଲ୍ଟର ପାଇଁ ସମସ୍ତେ
+`LIKE %value%` ମେଳକ ବ୍ୟବହାର କରନ୍ତି):
+
+- `action`, `actor`, `target`, `resourceType` (କିମ୍ବା `resource_type`),
+  `status`, `requestId` (କିମ୍ବା `request_id`)
+- `from` / `since`, `to` / `until` — ISO ଟାଇମ୍ଷ୍ଟାମ୍ପ
+- `limit` (ଡିଫଲ୍ଟ `50`, ସର୍ବନିମ୍ନ `1`, ସର୍ବାଧିକ `500`)
+- `offset` (ଡିଫଲ୍ଟ `0`, ସର୍ବାଧିକ `10_000`)
+
+ପ୍ରତିକ୍ରିୟାଟି ଏକ JSON ଆରେ। ପୃଷ୍ଠାଙ୍କନ ମେଟାଡାଟା ହେଡର୍ଗୁଡ଼ିକରେ ଫେରାଯାଏ:
+`x-total-count`, `x-page-limit`, `x-page-offset`।
+
+```bash
+curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \
+  -H "Cookie: auth_token=..."
+```
+
+## ଡ୍ୟାସବୋର୍ଡ
+
+ଡ୍ୟାସବୋର୍ଡ **`/dashboard/audit`** ଠାରେ ଅଡିଟ୍ ଡାଟା ଉପଲବ୍ଧ କରାଏ
+(`src/app/(dashboard)/dashboard/audit/page.tsx`)। ପୃଷ୍ଠାରେ ଦୁଇଟି ଟ୍ୟାବ୍ ଅଛି:
+
+- **ଅନୁପାଳନ** (`ComplianceTab.tsx`) — `/api/compliance/audit-log`ରୁ ଆଡମିନ୍ ଅଡିଟ୍ ଇଭେଣ୍ଟଗୁଡ଼ିକ।
+  ଇଭେଣ୍ଟ ପ୍ରକାର, ଗମ୍ଭୀରତା (ସୂଚନା / ଚେତାବନୀ / ଗୁରୁତର, କାର୍ଯ୍ୟ + ସ୍ଥିତିରୁ
+  ନିର୍ଦ୍ଧାରିତ), ଏବଂ ତାରିଖ ପରିସର ଅନୁଯାୟୀ ଫିଲ୍ଟର କରେ। କାର୍ଯ୍ୟ/ସ୍ଥିତି ଷ୍ଟ୍ରିଙ୍ଗରୁ
+  କ୍ଲାଏଣ୍ଟ ପାର୍ଶ୍ୱରେ ଗମ୍ଭୀରତା ଗଣନା କରାଯାଏ।
+- **MCP** (`McpAuditTab.tsx`) — `/api/mcp/audit`ରୁ MCP ଟୁଲ୍ ଅଡିଟ୍, ଯେଉଁଥିରେ
+  ଟୁଲ୍ ନାମ ଏବଂ ସଫଳତା/ବିଫଳତା ଅନୁଯାୟୀ ଫିଲ୍ଟର ରହିଛି।
+
+ଉଭୟ ଟ୍ୟାବ୍ ଯଥାକ୍ରମେ `50` (ଅନୁପାଳନ) ଏବଂ `25` (MCP) ପୃଷ୍ଠା ଆକାର ସହିତ
+ପୃଷ୍ଠାଙ୍କନ କରନ୍ତି।
+
+## ପ୍ରଦାତା କ୍ରେଡେନ୍ସିଆଲ୍ ସହାୟକଗୁଡ଼ିକ
+
+`src/lib/compliance/providerAudit.ts` ପ୍ରଦାତା-ପରିଚାଳନା ରୁଟ୍ଗୁଡ଼ିକ କ୍ରେଡେନ୍ସିଆଲ୍ ଇଭେଣ୍ଟ
+ନିର୍ଗତ କରିବାବେଳେ ବ୍ୟବହାର କରୁଥିବା ଆକୃତିକରଣ ସହାୟକଗୁଡ଼ିକ ପ୍ରଦାନ କରେ:
+
+- `summarizeProviderConnectionForAudit(connection)` — ସଂଯୋଗ ସ୍ନାପ୍ଶଟ୍ଟି
+  `details`ରେ ଲେଖାଯିବା ପୂର୍ବରୁ `apiKey`, `accessToken`, `refreshToken`, `idToken`, ଏବଂ
+  `providerSpecificData.consoleApiKey`କୁ କାଢ଼ିଦିଏ।
+- `getProviderAuditTarget(connection)` — `target` ଫିଲ୍ଡ ପାଇଁ ଏକ ସ୍ଥିର
+  `"<provider>:<name|id>"` ଷ୍ଟ୍ରିଙ୍ଗ ଗଠନ କରେ।
+- `extractProviderWarnings(...payloads)` — ନୀତି/ସୁରକ୍ଷା ଚେତାବନୀ
+  (`[sanitizer]`, `prompt injection detected`, `content has been filtered`,
+  `safety filter`, `policy violation`) ପାଇଁ ପ୍ରଦାତା ପ୍ରତିକ୍ରିୟାଗୁଡ଼ିକୁ ସ୍କାନ୍ କରେ ଏବଂ
+  ସର୍ବାଧିକ 5ଟି ମେଳ ଦେଖାଏ, ପ୍ରତ୍ୟେକକୁ 400ଟି ଅକ୍ଷରରେ ସୀମିତ କରେ।
+
+## ସର୍ବୋତ୍ତମ ଅଭ୍ୟାସଗୁଡ଼ିକ
+
+- PII (ଆଇନଗତ, ଚିକିତ୍ସାଗତ ଇତ୍ୟାଦି) ପରିଚାଳନା କରୁଥିବା API କୀଗୁଡ଼ିକୁ `noLog: true` ସହିତ ଚିହ୍ନିତ କରନ୍ତୁ।
+- ଆପଣଙ୍କର ସଂରକ୍ଷଣ ନୀତି ପୂରଣ କରିବା ପାଇଁ `APP_LOG_RETENTION_DAYS` /
+  `CALL_LOG_RETENTION_DAYS` ସମନ୍ୱୟ କରନ୍ତୁ। 7-ଦିନର ଡିଫଲ୍ଟଗୁଡ଼ିକ ସତର୍କତାମୂଳକ।
+- ଆପଣଙ୍କ ଅନୁପାଳନ କାର୍ଯ୍ୟକ୍ରମ ଆବଶ୍ୟକ କରୁଥିବା ଯେକୌଣସି ବ୍ୟବଧାନରେ ଅଡିଟ୍ ଟେବୁଲ୍କୁ
+  ପ୍ଲାଟଫର୍ମ ବାହାରକୁ (`sqlite3 dump`) ରପ୍ତାନି କରନ୍ତୁ — କୌଣସି ବିଲ୍ଟ-ଇନ୍ ଅଭିଲେଖୀକରଣ ନାହିଁ।
+- ବ୍ରୁଟ୍-ଫୋର୍ସ ଚିହ୍ନଟ ପାଇଁ `auth.login.failed` ଏବଂ `auth.login.locked` ଗଣନାଗୁଡ଼ିକୁ ଟ୍ରାକ୍ କରନ୍ତୁ।
+- ନୂତନ ଆଡମିନ୍ ଏଣ୍ଡପଏଣ୍ଟ ଯୋଗ କରିବାବେଳେ, ଏକ ସ୍ଥିର `domain.verb.outcome` କାର୍ଯ୍ୟ ଷ୍ଟ୍ରିଙ୍ଗ ସହିତ
+  `logAuditEvent({ ... })` କଲ୍ କରନ୍ତୁ ଏବଂ `getAuditRequestContext(request)` ମାଧ୍ୟମରେ
+  ଅନୁରୋଧ ପ୍ରସଙ୍ଗ ପାସ୍ କରନ୍ତୁ, ଯାହାଦ୍ୱାରା IP ଏବଂ `requestId` ସ୍ୱୟଂଚାଳିତ ଭାବେ
+  ଧରାଯାଏ।
+
+## ଏହା ମଧ୍ୟ ଦେଖନ୍ତୁ
+
+- [`docs/security/GUARDRAILS.md`](./GUARDRAILS.md) — PII ମାସ୍କିଂ, ପ୍ରମ୍ପ୍ଟ ଇଞ୍ଜେକ୍ସନ୍
+- [`docs/frameworks/MCP-SERVER.md`](../frameworks/MCP-SERVER.md) — MCP ଟୁଲ୍ କ୍ୟାଟାଲଗ୍ ଏବଂ ସ୍କୋପ୍ଗୁଡ଼ିକ
+- [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) — ସମ୍ପୂର୍ଣ୍ଣ env var ସନ୍ଦର୍ଭ
+- ଉତ୍ସ: `src/lib/compliance/`, `src/app/api/compliance/`,
+  `src/app/api/mcp/audit/`, `src/lib/logEnv.ts`

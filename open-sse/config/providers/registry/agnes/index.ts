@@ -1,0 +1,48 @@
+import type { RegistryEntry } from "../../shared.ts";
+
+// Official Agnes chat contract from live /v1/chat/completions probes
+// (2026-09-14, apihub.agnes-ai.com). 3.0 accepts none/minimal/low/medium/high/
+// xhigh/max and 400 on off/ultra. HuggingFace's Agnes-3.0-Flash card lists four of these
+// (none/low/medium/high); live 3.0 also takes minimal and xhigh, so the
+// registry follows the live API rather than the shorter card.
+export const AGNES_30_THINKING_EFFORTS = [
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+
+export const agnesProvider: RegistryEntry = {
+  id: "agnes",
+  format: "openai",
+  executor: "default",
+  baseUrl: "https://apihub.agnes-ai.com/v1/chat/completions",
+  modelsUrl: "https://apihub.agnes-ai.com/v1/models",
+  authType: "apikey",
+  authHeader: "bearer",
+  // Same live catalog as agnes-cn: a model 404 locks that model, not the connection.
+  passthroughModels: true,
+  models: [
+    // Wiki (2026-09-10): agnes-3.0-flash is 512k context / 65,536
+    // output, same window as 2.5-flash. Live /v1/models lists it.
+    {
+      id: "agnes-3.0-flash",
+      name: "Agnes 3.0 Flash",
+      contextLength: 524288,
+      maxOutputTokens: 65536,
+      supportsReasoning: true,
+      supportedThinkingEfforts: [...AGNES_30_THINKING_EFFORTS],
+      // apihub lists agnes-3.0-flash-max as its own id. Free keys get 403
+      // "insufficient quota" on that SKU, while the base model accepts
+      // reasoning_effort=max. Fold only this suffix; other tiers are not
+      // separate catalog ids.
+      effortSuffixesThatFoldDespiteLiveCatalog: ["max"],
+      supportsVision: true,
+      toolCalling: true,
+      interleavedField: "reasoning_content",
+    },
+  ],
+};

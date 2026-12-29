@@ -1,0 +1,67 @@
+# OmniRoute vs Alternatives (العربية)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇹 [am](../../../am/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇿 [az](../../../az/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇬 [bg](../../../bg/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇩 [bn](../../../bn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇦 [bs](../../../bs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇿 [cs](../../../cs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇰 [da](../../../da/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇪 [de](../../../de/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇷 [el](../../../el/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇸 [es](../../../es/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇪 [et](../../../et/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇷 [fa](../../../fa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇮 [fi](../../../fi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇷 [fr](../../../fr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇪 [ga](../../../ga/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [gu](../../../gu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ha](../../../ha/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇱 [he](../../../he/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [hi](../../../hi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇷 [hr](../../../hr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇺 [hu](../../../hu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇲 [hy](../../../hy/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇩 [id](../../../id/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ig](../../../ig/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇹 [it](../../../it/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇯🇵 [ja](../../../ja/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇪 [ka](../../../ka/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇭 [km](../../../km/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [kn](../../../kn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇷 [ko](../../../ko/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇹 [lt](../../../lt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇻 [lv](../../../lv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ml](../../../ml/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [mr](../../../mr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇾 [ms](../../../ms/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇹 [mt](../../../mt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇲 [my](../../../my/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇵 [ne](../../../ne/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇱 [nl](../../../nl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇴 [no](../../../no/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [or](../../../or/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [pa](../../../pa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇭 [phi](../../../phi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇱 [pl](../../../pl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇹 [pt](../../../pt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇴 [ro](../../../ro/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇺 [ru](../../../ru/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇰 [si](../../../si/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇰 [sk](../../../sk/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇮 [sl](../../../sl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇸 [sr](../../../sr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇪 [sv](../../../sv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇪 [sw](../../../sw/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ta](../../../ta/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [te](../../../te/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇭 [th](../../../th/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇷 [tr](../../../tr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇰 [ur](../../../ur/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇿 [uz](../../../uz/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇻🇳 [vi](../../../vi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [yo](../../../yo/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)
+
+---
+
+مقارنة الميزات الموضوعية مقابل أجهزة توجيه AI الشائعة مفتوحة المصدر.
+
+> **المنهجية** : اتفاقيات إعادة الشراء العامة المدققة للربع الثاني من عام 2026. الإصدارات كما هو مدرج. إرسال التصحيحات عبر PR — نريد أن يكون هذا دقيقًا.
+
+| ميزة                                                |                OmniRoute 3.8                |    LiteLLM 1.x    | OpenRouter (SaaS) |   بورتكي    |
+| --------------------------------------------------- | :-----------------------------------------: | :---------------: | :---------------: | :---------: |
+| **مقدمي الخدمات**                                   |                   **329**                   |       ~100        |        ~50        |     ~30     |
+| **مقدمي الخدمة مع حرية الوصول**                     |            **78 مع حرية الوصول**            |        n/a        |      العبور       |     n/a     |
+| **استضافة ذاتية**                                   |                     ✅                      |        ✅         |        ❌         | ⚠ المدفوعة  |
+| **إدخالات كتالوج OAuth**                            |                   **23**                    |       جزئي        |        ❌         |     ❌      |
+| **المجموعات الاحتياطية التلقائية**                  |              **22 استراتيجية**              | على أساس الأولوية |  على أساس الطبقة  |    موزون    |
+| **الانصهار (لوحة متوازية + القاضي التوليف)**        |                     ✅                      |        ❌         |        ❌         |     ❌      |
+| **الطبقة الاحتياطية 1/2/3 (اشتراك → رخيص → مجاني)** |                   ✅ + UI                   |       يدوي        |        n/a        |    يدوي     |
+| **ضغط الرمز المميز**                                | مكدس ذو 12 محرك (RTK + Caveman + LLMLingua) |      لا أحد       |      لا أحد       |   لا أحد    |
+| **توليد الوسائط المتعددة (speech/music/video)**     |                     ✅                      |        ❌         |      العبور       |     ❌      |
+| **خادم MCP المدمج**                                 |           ✅ 110 أدوات، 33 نطاقًا           |        ❌         |        ❌         |     ❌      |
+| **بروتوكول A2A**                                    |                 ✅ 6 مهارات                 |        ❌         |        ❌         |     ❌      |
+| **الذاكرة (ناقل FTS5 + )**                          |                     ✅                      |        ❌         |        ❌         |     ❌      |
+| **حواجز الحماية (PII، الحقن، الرؤية)**              |                     ✅                      |       جزئي        |        ❌         | ✅ المدفوعة |
+| **تكامل وكيل السحابة**                              |         Codex, Cursor, Devin, Jules         |        ❌         |        ❌         |     ❌      |
+| **قاطع الدائرة لكل مزود**                           |           ✅ 3-حالة، انتعاش كسول            |       أساسي       |        ❌         |     ✅      |
+| **تقنية بصمة الإصبع TLS (JA3/JA4)**                 |                 ✅ wreq-js                  |        ❌         |        ❌         |     ❌      |
+| **إطار التقييم**                                    |                   ✅ مدمج                   |        ❌         |        ❌         | ⚠ المدفوعة  |
+| **وكيل MITM (يعترض Cursor/Antigravity)**            |                 ✅ عبر منصة                 |        ❌         |        ❌         |     ❌      |
+| **CLI مع علبة النظام (لا يوجد Electron)**           |                     ✅                      |        ❌         |        n/a        |     n/a     |
+| **المصادقة التلقائية لمعرف الجهاز CLI**             |                     ✅                      |        ❌         |        n/a        |     n/a     |
+| **لوحة القيادة**                                    |                 Next.js 16                  |       أساسي       |      الملكية      |   الملكية   |
+| **i18n**                                            |                 **67 لغة**                  |        ❌         |        ❌         |      ⚠      |
+| **مهارات الوكيل العام (SKILL.md)**                  |                    ✅ 45                    |        ❌         |        ❌         |     ❌      |
+| **دعم الأنفاق (Cloudflared، Tailscale، Ngrok)**     |                     ✅                      |        ❌         |        n/a        |     n/a     |
+| **رخصة**                                            |                     MIT                     |        MIT        |      الملكية      |   الملكية   |
+
+## متى تختار OmniRoute
+
+- أنت تستضيف نفسك وتريد** الحد الأقصى لتغطية المزود** (541 مزودًا، 78 مع وصول مجاني)
+- أنت بحاجة إلى** خادم MCP المدمج** (أدوات LLM ، الذاكرة، المهارات المكشوفة كأدوات)
+- تحتاج** بروتوكول A2A** لسير العمل من وكيل إلى وكيل
+- تريد** خفية بصمة** (JA3/JA4) لتجنب الكشف عن طريق CAPTCHAs المنبع
+- تحتاج** ميزات المؤسسة** (الدرابزين، التقييمات، مسار التدقيق) بدون فاتورة SaaS
+
+## متى تختار LiteLLM
+
+- إذا كنت تعتمد **Python أولًا** وتحتاج إلى تكامل وثيق مع `litellm.completion()`
+- إذا كنت تحتاج إلى **وصفات ناضجة للنشر في بيئة الإنتاج** (k8s، ومخططات Helm)
+- إذا كان فريقك يشغّل بالفعل خدمات Python مصغّرة
+
+## متى تختار OpenRouter (SaaS)
+
+- إذا كنت لا تريد الاستضافة الذاتية
+- إذا لم تكن تمانع الدفع لكل رمز مع هامش سعر إضافي لخدمة SaaS
+- إذا كنت تحتاج إلى **طريقة دفع واحدة** عبر جميع المزوّدين
+
+## متى تختار بورتكي
+
+- أنت بحاجة إلى** SLA التجارية** مع ضمانات الجهوزية
+- تفضل أ** لوحة التحكم المُدارة** دون العمليات العامة
+- تحتاج** امتثال المؤسسة** ميزات خارج منطقة الجزاء
+
+---
+
+_أرسل التصحيحات عبر PR للحفاظ على دقة هذا الجدول._

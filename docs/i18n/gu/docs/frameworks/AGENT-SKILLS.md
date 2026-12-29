@@ -1,0 +1,314 @@
+# OmniRoute Agent Skills Catalog (ગુજરાતી)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/AGENT-SKILLS.md) · 🇪🇹 [am](../../../am/docs/frameworks/AGENT-SKILLS.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/AGENT-SKILLS.md) · 🇦🇿 [az](../../../az/docs/frameworks/AGENT-SKILLS.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/AGENT-SKILLS.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/AGENT-SKILLS.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/AGENT-SKILLS.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/AGENT-SKILLS.md) · 🇩🇰 [da](../../../da/docs/frameworks/AGENT-SKILLS.md) · 🇩🇪 [de](../../../de/docs/frameworks/AGENT-SKILLS.md) · 🇬🇷 [el](../../../el/docs/frameworks/AGENT-SKILLS.md) · 🇪🇸 [es](../../../es/docs/frameworks/AGENT-SKILLS.md) · 🇪🇪 [et](../../../et/docs/frameworks/AGENT-SKILLS.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/AGENT-SKILLS.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/AGENT-SKILLS.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/AGENT-SKILLS.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/AGENT-SKILLS.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/AGENT-SKILLS.md) · 🇮🇱 [he](../../../he/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/AGENT-SKILLS.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/AGENT-SKILLS.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/AGENT-SKILLS.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/AGENT-SKILLS.md) · 🇮🇩 [id](../../../id/docs/frameworks/AGENT-SKILLS.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/AGENT-SKILLS.md) · 🇮🇹 [it](../../../it/docs/frameworks/AGENT-SKILLS.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/AGENT-SKILLS.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/AGENT-SKILLS.md) · 🇰🇭 [km](../../../km/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/AGENT-SKILLS.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/AGENT-SKILLS.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/AGENT-SKILLS.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/AGENT-SKILLS.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/AGENT-SKILLS.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/AGENT-SKILLS.md) · 🇲🇲 [my](../../../my/docs/frameworks/AGENT-SKILLS.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/AGENT-SKILLS.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/AGENT-SKILLS.md) · 🇳🇴 [no](../../../no/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [or](../../../or/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/AGENT-SKILLS.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/AGENT-SKILLS.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/AGENT-SKILLS.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/AGENT-SKILLS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/AGENT-SKILLS.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/AGENT-SKILLS.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/AGENT-SKILLS.md) · 🇱🇰 [si](../../../si/docs/frameworks/AGENT-SKILLS.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/AGENT-SKILLS.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/AGENT-SKILLS.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/AGENT-SKILLS.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/AGENT-SKILLS.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [te](../../../te/docs/frameworks/AGENT-SKILLS.md) · 🇹🇭 [th](../../../th/docs/frameworks/AGENT-SKILLS.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/AGENT-SKILLS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/AGENT-SKILLS.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/AGENT-SKILLS.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/AGENT-SKILLS.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/AGENT-SKILLS.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/AGENT-SKILLS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/AGENT-SKILLS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/AGENT-SKILLS.md)
+
+---
+
+> **સત્યનો સ્ત્રોત:** `src/lib/agentSkills/` (કેટલોગ, જનરેટર, પાર્સર્સ) + `skills/` ડિરેક્ટરી (SKILL.md ફાઇલો)
+
+એજન્ટ સ્કિલ્સ એ સ્ટ્રક્ચર્ડ SKILL.md ફાઇલો છે જે બાહ્ય એજન્ટો, MCP ક્લાયન્ટ્સ અને A2A ઓર્કેસ્ટ્રેટર્સને OmniRoute's REST API અને CLI નો ઉપયોગ કેવી રીતે કરવો તે શીખવે છે. [ઓમ્ની સ્કીલ્સથી](./SKILLS.md) વિપરીત (જે OmniRoute અંદર LLM ટૂલની વ્યાખ્યા કરવામાં આવે છે), એજન્ટ કૌશલ્ય એ એક _દસ્તાવેજીકરણ સૂચિ_ — સ્ટેટિક માર્કડાઉન છે જે સીધા એજન્ટ સંદર્ભમાં ખવડાવી શકાય છે.
+
+---
+
+## વિહંગાવલોકન
+
+કેટલોગ સમાવે છે** 45 એજન્ટ કૌશલ્યો** (23 REST API + 21 CLI + 1 ગોઠવણી વર્કફ્લો). દરેક કુશળતા ધરાવે છે:
+
+- એ** પ્રમાણભૂત ID** (`omni-auth`, `cli-serve`, વગેરે)
+- એ**SKILL.md** `skills/{id}/SKILL.md` માં ફાઇલ YAML ફ્રન્ટમેટર (`name`, `description`) + રિચ માર્કડાઉન બોડી સાથે
+- **REST અંતિમ બિંદુઓ** (API કુશળતા) અથવા**CLI સબકમાન્ડ્સ** (CLI કૌશલ્ય) OpenAPI સ્પેક અને CLI રજિસ્ટ્રીમાંથી મેળવેલ
+- એ**GitHub કાચો URL** જીવંત આનયન માટે: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+
+---
+
+## આર્કિટેક્ચર
+
+```
+src/shared/constants/agentSkills.ts    — 45-એન્ટ્રીની ક્યુરેટ કરેલી સૂચિ (નામ/વર્ણન/કૅટેગરી/વિસ્તાર/આઇકન)
+src/lib/agentSkills/
+  catalog.ts                           — getCatalog(), getSkillById(), filterCatalog(), computeCoverage()
+  generator.ts                         — generateAgentSkills() SKILL.mdને skills/{id}/માં લખે છે
+  openapiParser.ts                     — docs/openapi.yamlમાંથી REST એન્ડપોઇન્ટ્સ કાઢે છે
+  cliRegistryParser.ts                 — bin/cli-registry.tsમાંથી CLI સબકમાન્ડ્સ કાઢે છે
+  schemas.ts                           — Zod સ્કીમા: AgentSkillSchema, SkillCoverageSchema, વગેરે
+  types.ts                             — TypeScript ઇન્ટરફેસ: AgentSkill, SkillCoverage, વગેરે
+
+skills/{id}/SKILL.md                   — જનરેટ કરેલી + ક્યુરેટ કરેલી markdown ફાઇલો (કુલ 45)
+
+src/app/api/agent-skills/
+  route.ts                             — GET /api/agent-skills
+  [id]/route.ts                        — GET /api/agent-skills/{id}
+  [id]/raw/route.ts                    — GET /api/agent-skills/{id}/raw (text/markdown)
+  coverage/route.ts                    — GET /api/agent-skills/coverage
+  generate/route.ts                    — POST /api/agent-skills/generate (પ્રમાણીકરણ જરૂરી)
+
+open-sse/mcp-server/tools/agentSkillTools.ts  — 3 MCP ટૂલ્સ (સૂચિ, મેળવો, કવરેજ)
+src/lib/a2a/skills/listCapabilities.ts        — A2A સ્કિલ: list-capabilities
+```
+
+---
+
+## SKILL.md ફોર્મેટ
+
+```markdown
+---
+name: omni-providers
+description: "પ્રોવાઇડર કનેક્શન્સ મેનેજ કરો: ઓળખપત્રો ઉમેરો, પરીક્ષણ કરો, રોટેટ કરો અને દૂર કરો."
+---
+
+<!-- src/lib/agentSkills/generator.ts દ્વારા જનરેટ કરેલ; મેન્યુઅલ ફેરફારો ઓવરરાઇટ થઈ જશે -->
+
+## અવલોકન
+
+...
+
+## પ્રમાણીકરણ
+
+...
+
+## એન્ડપોઇન્ટ્સ
+
+...
+
+<!-- skill:custom-start -->
+
+## કસ્ટમ વિભાગ (ફરીથી જનરેટ કરવા દરમિયાન જાળવવામાં આવે છે)
+
+...
+
+<!-- skill:custom-end -->
+```
+
+ફરીથી જનરેટ કરતી વખતે જનરેટર `<!-- skill:custom-start -->` અને `<!-- skill:custom-end -->` વચ્ચેની સામગ્રી જાળવી રાખે છે. દસ સ્કિલ્સમાં ક્યુરેટ કરેલા કસ્ટમ બ્લૉક્સ છે:
+
+`omni-mcp`, `omni-compression`, `cli-providers`, `cli-eval`, `omni-agents-a2a`, `omni-combos-routing`, `omni-auth`, `omni-resilience`, `omni-inference`, `cli-serve`.
+
+---
+
+## REST API શોધ
+
+| એન્ડપોઇન્ટ                   | પદ્ધતિ | વર્ણન                                                             | પ્રમાણીકરણ |
+| :--------------------------- | :----- | :---------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET    | કેટલોગની સૂચિ (વૈકલ્પિક `?category=api\|cli\|config&area=<area>`) | કોઈ નહીં   |
+| `/api/agent-skills/{id}`     | GET    | એકલ સ્કિલનું મેટાડેટા મેળવો                                       | કોઈ નહીં   |
+| `/api/agent-skills/{id}/raw` | GET    | SKILL.md ને `text/markdown` તરીકે મેળવો                           | કોઈ નહીં   |
+| `/api/agent-skills/coverage` | GET    | કવરેજ આંકડા (કેટલી SKILL.md ફાઇલો અસ્તિત્વમાં છે)                 | કોઈ નહીં   |
+| `/api/agent-skills/generate` | POST   | જનરેટર ટ્રિગર કરો (dryRun/prune/onlyIds)                          | સંચાલન     |
+
+ઉદાહરણ — તમામ API સ્કિલ્સની સૂચિ:
+
+```bash
+curl "http://localhost:20128/api/agent-skills?category=api"
+```
+
+ઉદાહરણ — એક SKILL.md મેળવો:
+
+```bash
+curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
+```
+
+---
+
+## MCP શોધ
+
+`read:catalog` સ્કોપ હેઠળ ત્રણ MCP ટૂલ્સ નોંધાયેલાં છે:
+
+| ટૂલ                               | વર્ણન                                                  |
+| :-------------------------------- | :----------------------------------------------------- |
+| `omniroute_agent_skills_list`     | સ્કિલ્સની સૂચિ (વૈકલ્પિક `category` / `area` ફિલ્ટર્સ) |
+| `omniroute_agent_skills_get`      | `id` દ્વારા એક સ્કિલ માટે મેટાડેટા + SKILL.md મેળવો    |
+| `omniroute_agent_skills_coverage` | કવરેજ આંકડા (API/CLI ઉપલબ્ધ/કુલ)                       |
+
+સ્કોપ વાયરિંગ અને પ્રમાણીકરણ માટે [MCP-SERVER.md](./MCP-SERVER.md) જુઓ.
+
+---
+
+## A2A શોધ
+
+A2A સ્કિલ `list-capabilities` સંપૂર્ણ 45-સ્કિલ કેટલોગને markdown કોષ્ટક આર્ટિફેક્ટ તરીકે પરત કરે છે. બાહ્ય ઓર્કેસ્ટ્રેટર્સ તેને આ રીતે ઇન્વોક કરી શકે છે:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "method": "message/send",
+  "params": {
+    "skill": "list-capabilities",
+    "messages": [{ "role": "user", "content": "List all capabilities" }]
+  }
+}
+```
+
+પ્રોટોકોલની વિગતો માટે [A2A-SERVER.md](./A2A-SERVER.md) જુઓ.
+
+---
+
+## કેટલોગ — 45 કૌશલ્ય IDs
+
+### API કૌશલ્ય (23)
+
+| ID                     | વિસ્તાર         | એન્ટ્રી પોઈન્ટ                  |
+| :--------------------- | :-------------- | :------------------------------ |
+| `omni-auth`            | પ્રમાણીકરણ      | ઓથ + સત્ર સંચાલન                |
+| `omni-providers`       | પ્રદાતાઓ        | પ્રદાતા કનેક્શન મેનેજમેન્ટ      |
+| `omni-models`          | મોડેલો          | મોડલ સૂચિ અને ક્ષમતાઓ           |
+| `omni-combos-routing`  | કોમ્બોઝ-રાઉટીંગ | કોમ્બો રૂટીંગ વ્યૂહરચના         |
+| `omni-api-keys`        | api-કીઓ         | API કી મેનેજમેન્ટ               |
+| `omni-usage-logs`      | વપરાશ-લોગ       | વપરાશ અને ખર્ચ લોગ              |
+| `omni-budget`          | બજેટ            | બજેટ રક્ષકો                     |
+| `omni-settings`        | સેટિંગ્સ        | વૈશ્વિક સેટિંગ્સ                |
+| `omni-proxies`         | પ્રોક્સીઓ       | પ્રોક્સી પૂલ મેનેજમેન્ટ         |
+| `omni-cache`           | કેશ             | સિમેન્ટીક + પ્રોમ્પ્ટ કેશ       |
+| `omni-compression`     | સંકોચન          | સંદર્ભ કમ્પ્રેશન એન્જિન         |
+| `omni-context-rtk`     | સંદર્ભ-RTK      | RTK કમ્પ્રેશન                   |
+| `omni-resilience`      | સ્થિતિસ્થાપકતા  | સર્કિટ બ્રેકર્સ + cooldowns     |
+| `omni-cli-tools`       | cli-ટૂલ્સ       | CLI ટૂલ્સ REST પ્રોક્સી         |
+| `omni-tunnels`         | ટનલ             | ટનલ મેનેજમેન્ટ                  |
+| `omni-sync-cloud`      | સિંક-ક્લાઉડ     | મેઘ સમન્વયન                     |
+| `omni-db-backups`      | ડીબી-બેકઅપ્સ    | ડેટાબેઝ બેકઅપ્સ                 |
+| `omni-webhooks`        | વેબહુક્સ        | વેબહૂક ઇવેન્ટ ડિસ્પેચર          |
+| `omni-mcp`             | mcp             | MCP સર્વર (110 સાધનો, 3 પરિવહન) |
+| `omni-agents-a2a`      | agents-a2a      | A2A એજન્ટ પ્રોટોકોલ             |
+| `omni-version-manager` | વર્ઝન મેનેજર    | સંસ્કરણ અને અપડેટ મેનેજમેન્ટ    |
+| `omni-inference`       | અનુમાન          | પ્રત્યક્ષ અનુમાન / પૂર્ણતાઓ     |
+
+### CLI કૌશલ્ય (21)
+
+| ID                    | વિસ્તાર              | CLI આદેશ રુટ            |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-સર્વ             | `omniroute serve`       |
+| `cli-health`          | cli-સ્વાસ્થ્ય        | `omniroute health`      |
+| `cli-providers`       | cli-પ્રદાતાઓ         | `omniroute providers`   |
+| `cli-keys`            | cli-કીઓ              | `omniroute keys`        |
+| `cli-models`          | cli-મોડલ્સ           | `omniroute models`      |
+| `cli-chat`            | cli-chat             | `omniroute chat`        |
+| `cli-routing`         | ક્લાઇ-રાઉટીંગ        | `omniroute combo`       |
+| `cli-resilience`      | cli-સ્થિતિસ્થાપકતા   | `omniroute resilience`  |
+| `cli-compression`     | cli-સંકોચન           | `omniroute compression` |
+| `cli-contexts`        | cli-સંદર્ભ           | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ખર્ચ-ઉપયોગ       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-ટનલ              | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-બેકઅપ-સિંક       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-નીતિ-ઓડિટ        | `omniroute policy`      |
+| `cli-batches`         | cli-બેચ              | `omniroute batches`     |
+| `cli-eval`            | cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-પ્લગઇન્સ-કૌશલ્યો | `omniroute plugin`      |
+| `cli-setup`           | cli-સેટઅપ            | `omniroute setup`       |
+| `cli-skill-collector` | cli-સેટઅપ            | `omniroute skills`      |
+
+### રૂપરેખાંકન વર્કફ્લો (1)
+
+| ID                 | વિસ્તાર          | એન્ટ્રી પોઈન્ટ                |
+| :----------------- | :--------------- | :---------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI રૂપરેખાંકન વર્કફ્લો |
+
+---
+
+## કેવી રીતે બાહ્ય એજન્ટો કૌશલ્યનો ઉપયોગ કરે છે
+
+### 1. REST દ્વારા શોધ
+
+```bash
+# Get the full catalog
+curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+
+# Get SKILL.md for context injection
+curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+```
+
+### 2. MCP દ્વારા શોધ
+
+```typescript
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
+```
+
+### 3. A2A દ્વારા શોધ
+
+```python
+import requests
+
+resp = requests.post("http://your-omniroute/a2a", json={
+    "jsonrpc": "2.0", "id": "1",
+    "method": "message/send",
+    "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
+})
+table = resp.json()["result"]["artifacts"][0]["content"]
+# table is a markdown table with all 45 skill IDs + rawUrl columns
+```
+
+### 4. ડાયરેક્ટ GitHub રો આનયન (કોઈ સર્વર જરૂરી નથી)
+
+```bash
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
+curl "${BASE}/omni-providers/SKILL.md"
+```
+
+---
+
+## જનરેટર
+
+જનરેટર ક્યુરેટેડ કેટલોગ + OpenAPI સ્પેસિફિકેશન + CLI રજિસ્ટ્રી વાંચે છે અને દરેક એન્ટ્રી માટે `skills/{id}/SKILL.md` લખે છે:
+
+```bash
+# પૂર્વાવલોકન (ડ્રાય રન, કોઈ લખાણ નહીં)
+curl -X POST http://localhost:20128/api/agent-skills/generate \
+  -H "Authorization: Bearer <admin-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"dryRun":true}'
+
+# સંપૂર્ણ પુનઃજનન
+curl -X POST http://localhost:20128/api/agent-skills/generate \
+  -H "Authorization: Bearer <admin-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"dryRun":false,"prune":false}'
+
+# ચોક્કસ ID ફરીથી જનરેટ કરો
+curl -X POST http://localhost:20128/api/agent-skills/generate \
+  -H "Authorization: Bearer <admin-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"dryRun":false,"onlyIds":["omni-providers","cli-serve"]}'
+```
+
+જનરેટરનો પ્રતિસાદ `GeneratorReport` છે:
+
+```json
+{
+  "generated": ["omni-providers", "cli-serve"],
+  "unchanged": [],
+  "pruned": [],
+  "orphansDetected": [],
+  "errors": []
+}
+```
+
+---
+
+## કવરેજ API
+
+```bash
+curl "http://localhost:20128/api/agent-skills/coverage"
+```
+
+```json
+{
+  "api": { "have": 23, "total": 23 },
+  "cli": { "have": 21, "total": 21 },
+  "config": { "have": 1, "total": 1 },
+  "totalSkills": 45,
+  "generatedAt": "2026-08-02T00:00:00.000Z"
+}
+```
+
+---
+
+## સંબંધિત
+
+- [SKILLS.md](./SKILLS.md) — Omni Skills ફ્રેમવર્ક (LLM ટૂલ ઇન્જેક્શન + માર્કેટપ્લેસ)
+- [MCP-SERVER.md](./MCP-SERVER.md) — MCP ટૂલ કેટલોગ (`omniroute_agent_skills_*` ટૂલ્સ)
+- [A2A-SERVER.md](./A2A-SERVER.md) — A2A પ્રોટોકોલ (`list-capabilities` સ્કિલ)
+- `src/lib/agentSkills/` — કેટલોગ, જનરેટર, પાર્સર્સ
+- `skills/` — જનરેટ કરેલી SKILL.md ફાઇલો (45 એન્ટ્રીઓ)

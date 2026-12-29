@@ -1,0 +1,203 @@
+"use server";
+
+import { NextResponse } from "next/server";
+import fs from "fs/promises";
+import path from "path";
+import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
+import {
+  ensureCliConfigWriteAllowed,
+  getCliPrimaryConfigPath,
+  getCliRuntimeStatus,
+} from "@/shared/services/cliRuntime";
+import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
+import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
+import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import {
+  configClobberRefusalResponse,
+  parseJsonObject,
+  readExistingConfig,
+} from "../_lib/readExistingConfig";
+import { readCliModelConfig } from "../_lib/readCliModelConfig";
+
+const TOOL_ID = "smelt";
+
+const getSmeltConfigPath = (): string =>
+  getCliPrimaryConfigPath(TOOL_ID) ?? path.join(process.env.HOME ?? "~", ".smelt", "config.json");
+
+const getSmeltDir = () => path.dirname(getSmeltConfigPath());
+
+/**
+ * Check if the config file contains OmniRoute settings.
+ */
+const hasOmniRouteConfig = (settings: Record<string, unknown> | null): boolean => {
+  if (!settings) return false;
+  return (
+    typeof settings.baseUrl === "string" &&
+    settings.baseUrl.length > 0 &&
+    settings._managedBy === "omniroute"
+  );
+};
+
+// Read current config.json
+const readConfig = async (): Promise<Record<string, unknown> | null> => {
+  try {
+    const content = await fs.readFile(getSmeltConfigPath(), "utf-8");
+    return JSON.parse(content) as Record<string, unknown>;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+};
+
+// GET — check smelt CLI and return current config
+export async function GET(request: Request) {
+  const authError = await requireCliToolsAuth(request);
+  if (authError) return authError;
+
+  try {
+    const runtime = await getCliRuntimeStatus(TOOL_ID);
+
+    if (!runtime.installed || !runtime.runnable) {
+      return NextResponse.json({
+        installed: runtime.installed,
+        runnable: runtime.runnable,
+        command: runtime.command,
+        commandPath: runtime.commandPath,
+        runtimeMode: runtime.runtimeMode,
+        reason: runtime.reason,
+        config: null,
+        message:
+          runtime.installed && !runtime.runnable
+            ? "Smelt CLI is installed but not runnable"
+            : "Smelt CLI is not installed",
+      });
+    }
+
+    const config = await readConfig();
+
+    return NextResponse.json({
+      installed: runtime.installed,
+      runnable: runtime.runnable,
+      command: runtime.command,
+      commandPath: runtime.commandPath,
+      runtimeMode: runtime.runtimeMode,
+      reason: runtime.reason,
+      config,
+      hasOmniRoute: hasOmniRouteConfig(config),
+      configPath: getSmeltConfigPath(),
+    });
+  } catch (err) {
+    return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
+  }
+}
+
+// POST — write OmniRoute settings to Smelt config.json
+export async function POST(request: Request) {
+  const authError = await requireCliToolsAuth(request);
+  if (authError) return authError;
+
+  try {
+    const configInput = await readCliModelConfig(request);
+    if (configInput instanceof Response) return configInput;
+    const { baseUrl, model, apiKey: suppliedKey } = configInput.data;
+    const apiKey = await resolveApiKey(configInput.keyId, suppliedKey);
+
+    const configPath = getSmeltConfigPath();
+    const smeltDir = getSmeltDir();
+
+    // Ensure directory exists
+    await fs.mkdir(smeltDir, { recursive: true });
+
+    // Backup current config before modifying
+    await createBackup(TOOL_ID, configPath);
+
+    // Read existing config or start fresh. Only a missing file starts fresh —
+    // an unreadable/unparsable one is refused (409) instead of being replaced.
+    const existing: Record<string, unknown> =
+      (await readExistingConfig(configPath, parseJsonObject)) ?? {};
+
+    // Merge OmniRoute settings (smelt uses OpenAI-compatible config)
+    const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
+    const updated: Record<string, unknown> = {
+      ...existing,
+      baseUrl: normalizedBaseUrl,
+      apiKey,
+      model,
+      _managedBy: "omniroute",
+    };
+
+    await writeOwnerOnlyFile(configPath, JSON.stringify(updated, null, 2));
+
+    // Persist last-configured timestamp
+    try {
+      saveCliToolLastConfigured(TOOL_ID);
+    } catch {
+      /* non-critical */
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Smelt settings applied successfully!",
+      configPath,
+    });
+  } catch (err) {
+    const refusal = configClobberRefusalResponse(err);
+    if (refusal) return refusal;
+    return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
+  }
+}
+
+// DELETE — remove OmniRoute settings from Smelt config
+export async function DELETE(request: Request) {
+  const authError = await requireCliToolsAuth(request);
+  if (authError) return authError;
+
+  try {
+    const writeGuard = ensureCliConfigWriteAllowed();
+    if (writeGuard) {
+      return NextResponse.json({ error: writeGuard }, { status: 403 });
+    }
+
+    const configPath = getSmeltConfigPath();
+
+    // Backup before modifying
+    await createBackup(TOOL_ID, configPath);
+
+    // Read existing config
+    let existing: Record<string, unknown> = {};
+    try {
+      const raw = await fs.readFile(configPath, "utf-8");
+      existing = JSON.parse(raw) as Record<string, unknown>;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+        return NextResponse.json({ success: true, message: "No config file to reset" });
+      }
+      throw err;
+    }
+
+    // Remove OmniRoute-managed fields
+    delete existing.baseUrl;
+    delete existing.apiKey;
+    delete existing.model;
+    delete existing._managedBy;
+
+    if (Object.keys(existing).length === 0) {
+      await fs.rm(configPath, { force: true });
+    } else {
+      await writeOwnerOnlyFile(configPath, JSON.stringify(existing, null, 2));
+    }
+
+    // Clear last-configured timestamp
+    try {
+      deleteCliToolLastConfigured(TOOL_ID);
+    } catch {
+      /* non-critical */
+    }
+
+    return NextResponse.json({ success: true, message: "Smelt OmniRoute settings removed" });
+  } catch (err) {
+    return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 500 });
+  }
+}

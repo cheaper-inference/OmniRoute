@@ -1,0 +1,579 @@
+# open-sse Architecture (Slovenčina)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/OPEN_SSE_ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/OPEN_SSE_ARCHITECTURE.md)
+
+---
+
+> **TL;DR**: `open-sse/` je základný streamovací engine, ktorý zabezpečuje každú požiadavku na LLM v OmniRoute. Obsahuje približne 1 400 súborov implementujúcich spracovanie požiadaviek, exekútory, služby, server MCP a prekladovú vrstvu. Táto príručka vysvetľuje, ako jednotlivé časti spolupracujú.
+
+**Zdroj:** `open-sse/` (balík pracovného priestoru, približne 1 440 netestovacích súborov `.ts`)
+
+---
+
+## Prečo samostatný balík pracovného priestoru?
+
+`open-sse/` je **samostatný pracovný priestor** v monorepozitári OmniRoute z niekoľkých dôvodov:
+
+1. **Opätovná použiteľnosť** — `open-sse` je publikovaný na npm ako `@omniroute/open-sse`, takže ho môžu nezávisle používať aj iné projekty
+2. **Jasné hranice** — streamovací engine je oddelený od vrstvy používateľského rozhrania/databázy špecifickej pre OmniRoute
+3. **Výkon** — engine nemá žiadne závislosti od Next.js, čo umožňuje rýchlejšie studené štarty v prostrediach CLI/serverless
+4. **Verzovanie** — `open-sse` môže vydávať nové verzie podľa vlastného harmonogramu
+
+```json
+// package.json
+"workspaces": ["open-sse"]
+```
+
+---
+
+## Štruktúra najvyššej úrovne
+
+```
+open-sse/
+├── index.ts              # Verejný vstupný bod
+├── types.d.ts            # Verejné exporty typov
+├── package.json          # @omniroute/open-sse
+├── config/               # Konfigurácie poskytovateľov, konštanty, registre
+├── executors/            # HTTP exekútory jednotlivých poskytovateľov (150 modulov + base.ts/index.ts)
+├── handlers/             # Obslužné rutiny požiadaviek (chatCore, responses atď.)
+├── lib/                  # Interné pomocné nástroje
+├── mcp-server/           # Server protokolu Model Context Protocol
+├── services/             # ~298 modulov služieb
+├── transformer/          # Transformátor formátu Responses API
+├── translator/           # Preklad formátov (OpenAI ↔ Claude ↔ Gemini)
+└── utils/                # Zdieľané pomocné nástroje (protokolovanie, chyby, streamy atď.)
+```
+
+### Počty modulov
+
+| Adresár | Súbory | Účel |
+| `executors/` | 167 | HTTP exekútory jednotlivých poskytovateľov (zjednotené prostredníctvom továrne DefaultExecutor) |
+| `handlers/` | 157 | Vstupné body požiadaviek (chatCore, responses, embeddings) |
+| `services/` | ~536 | Smerovanie, ukladanie do vyrovnávacej pamäte, obmedzovanie frekvencie požiadaviek, obnovovanie atď. |
+| `translator/` | 56 | Konverzia formátov (OpenAI ↔ Claude ↔ Gemini) |
+| `mcp-server/` | 44 | Nástroje a transporty MCP |
+| `utils/` | ~108 | Prierezové pomocné nástroje (protokolovanie, chyby, streamy) |
+| `config/` | ~339 | Konfigurácie poskytovateľov, konštanty, registre |
+
+---
+
+## Spracovanie požiadavky
+
+Každá požiadavka na LLM prechádza **5-fázovým procesom**:
+
+```
+                              ┌──────────────┐
+   HTTP požiadavka             │  1. SMEROVAŤ│   rozlíšenie kombinácie, výber modelu
+   (trasa Next.js)             └──────┬───────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │  2. PRELOŽIŤ │   konverzia formátu (OpenAI ↔ Claude ↔ Gemini)
+                              └──────┬───────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │  3. VYKONAŤ  │   exekútor poskytovateľa, HTTP, opakovanie, istič
+                              └──────┬───────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │  4. STREAMOVAŤ│  transformácia SSE, spätný tlak
+                              └──────┬───────┘
+                                     │
+                                     ▼
+                              ┌──────────────┐
+                              │  5. ZAZNAMENAŤ│  sledovanie využitia, záznam volania, klasifikácia chýb
+                              └──────┬───────┘
+                                     │
+                                     ▼
+                              HTTP odpoveď (SSE alebo JSON)
+```
+
+### Fáza 1: Smerovanie (services/combo.ts)
+
+**Vstupný bod**: `handleComboChat()` v `services/combo.ts`
+
+Prevedie požiadavku na konkrétnu n-ticu `(provider, model, account, credentials)`:
+
+- Vyhľadá kombináciu podľa ID (alebo vytvorí virtuálnu kombináciu pre modely `auto/*`)
+- Použije stratégiu smerovania (prioritná, vážená, cyklická atď.)
+- Odfiltruje poskytovateľov, ktorí nie sú v poriadku (istič)
+- Vyberie ďalší použiteľný cieľ
+
+Pre modely `auto/*` táto fáza tiež:
+
+- Spustí **16-faktorový bodovací** algoritmus (`services/autoCombo/`)
+- Vyberie dvojicu `provider+model` na základe stavu, ceny, latencie atď.
+
+### Fáza 2: Preklad (translator/)
+
+Ak sa zdrojový formát (napr. OpenAI) líši od cieľového formátu (napr. Claude), požiadavka sa **preloží**:
+
+- Systémová výzva → systémová správa
+- Definície nástrojov → formát nástrojov špecifický pre poskytovateľa
+- Parametre uvažovania/premýšľania → ekvivalenty špecifické pre poskytovateľa
+- Normalizácia rolí správ (`developer` → `system` pre systémy iné ako OpenAI)
+
+Súbor `translator/index.ts` sprístupňuje:
+
+```ts
+translateRequest(body, sourceFormat, targetFormat): TranslatedRequest
+needsTranslation(source, target): boolean
+```
+
+### Fáza 3: Vykonanie (executors/)
+
+**Vstupný bod**: `getExecutor(providerId).execute(request, options)`
+
+Všetci poskytovatelia používajú `DefaultExecutor` (`executors/default.ts`) prostredníctvom záložného mechanizmu továrne `getExecutor()`. Exekútor:
+
+- Zostaví nadradenú URL adresu (`buildUrl()`)
+- Pridá hlavičky špecifické pre poskytovateľa (`buildHeaders()`)
+- Transformuje telo požiadavky (`transformRequest()`)
+- Odošle HTTP požiadavku s opakovaním a exponenciálnym predlžovaním intervalov
+- V prípade potreby spracuje obnovenie autentifikácie (poskytovatelia OAuth)
+
+Všetky exekútory rozširujú `BaseExecutor` (`executors/base.ts`, 1170 riadkov kódu), ktorý poskytuje:
+
+- Spoločnú logiku opakovania
+- Integráciu proxy
+- Integráciu ističa
+- Hooky na zaznamenávanie využitia
+
+### Fáza 4: Streamovanie (utils/stream.ts)
+
+Pri streamovaných odpovediach exekútor vráti **ReadableStream**. Obslužná rutina:
+
+- Presmeruje dáta cez transformáciu SSE (`createSSETransformStreamWithLogger`)
+- Používa kontrolné signály heartbeat na detekciu neaktívnych pripojení
+- Korektne spracuje odpojenie klienta (`pipeWithDisconnect`)
+- Transformuje SSE → JSON pre klientov bez podpory streamovania
+
+Pri nestreamovaných odpovediach exekútor vráti spracovaný objekt JSON, ktorý sa ďalej odovzdá bez zmien.
+
+### Fáza 5: Zaznamenanie (services/usage.ts)
+
+Po odpovedi (úspešnej alebo neúspešnej) sa zaznamenajú údaje o použití:
+
+- `prompt_tokens`, `completion_tokens`, `cached_tokens` z odpovede
+- `cost_usd` vypočítané z cenových údajov
+- `latency_ms`, `status`, `error_class` v prípade zlyhania
+- Uložené v tabuľke `usage_history`
+
+Artefakty protokolov volaní (ak sú povolené) sa zapisujú do `${DATA_DIR}/call_logs/`.
+
+---
+
+## Kľúčové súbory Deep-Dive
+
+### chatCore.ts (5977 riadkov)
+
+The** hlavný spracovateľ žiadostí** . Napriek svojej veľkosti má jasnú štruktúru:
+
+```ts
+// Pseudo-structure of chatCore.ts
+export async function handleChat(request: NextRequest) {
+  // 1. Auth + CORS
+  await authenticateRequest(request);
+  applyCorsHeaders(response);
+
+  // 2. Body validation
+  const body = await parseRequestBody(request);
+
+  // 3. Format detection + translation
+  const sourceFormat = detectFormat(request);
+  const targetFormat = getTargetFormat(providerId);
+  if (needsTranslation(sourceFormat, targetFormat)) {
+    body = translateRequest(body, sourceFormat, targetFormat);
+  }
+
+  // 4. Combo routing
+  const targets = await resolveComboTargets(comboId, body);
+  for (const target of targets) {
+    try {
+      const result = await executeOnTarget(target, body);
+      await recordUsage(result);
+      return result;
+    } catch (err) {
+      // Continue to next target
+    }
+  }
+
+  // 5. Emergency fallback
+  return await emergencyFallback(body);
+}
+```
+
+Napriek tomu, že ide o jednu obrovskú funkciu, je usporiadaná do** komentované časti** že mapuje 5-stupňový plynovod.
+
+### combo.ts (4456 LOC)
+
+The** smerovací motor** ktorý rieši kombináciu na objednané ciele.
+
+```ts
+// services/combo.ts
+export async function handleComboChat(body, comboId): Promise<ChatResult> {
+  const targets = await resolveComboTargets(comboId, body);
+  for (const target of targets) {
+    try {
+      return await handleSingleModel(target, body);
+    } catch (err) {
+      log.warn("target failed, trying next", { target, err });
+    }
+  }
+  throw new ComboExhaustedError("All targets failed");
+}
+```
+
+Podporuje** 22 stratégií smerovania** (pozri `src/shared/constants/routingStrategies.ts`):
+
+| Stratégia           | Správanie                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `priority`          | Zoradený zoznam prvého cieľa                                                                 |
+| `weighted`          | Pravdepodobnosť podľa cieľovej hmotnosti                                                     |
+| `round-robin`       | Cyklujte cez ciele v poradí                                                                  |
+| `context-relay`     | Odovzdajte kontext medzi cieľmi                                                              |
+| `fill-first`        | Pred prechodom na ďalšiu vyplňte kvótu                                                       |
+| `p2c`               | Sila dvoch možností                                                                          |
+| `random`            | Čerstvé náhodné miešanie na požiadanie                                                       |
+| `least-used`        | Vyberte tú s najmenším počtom zaznamenaných žiadostí                                         |
+| `cost-optimized`    | Najprv najnižšia katalógová vstupná cena                                                     |
+| `reset-aware`       | Zvyšná kvóta + resetovať naliehavosť                                                         |
+| `reset-window`      | Okno kvóty, ktoré sa resetuje najskôr                                                        |
+| `expiry-first`      | Najprv miňte účet, ktorého kvóta vyprší, nevyužitá                                           |
+| `headroom`          | Najprv väčšina zostávajúcej kvóty                                                            |
+| `quota-weighted`    | Preskočte vyčerpané účty a potom čerpajte podľa zostávajúcej kvóty ÷ počas letu              |
+| `strict-random`     | Zamiešaný balíček: každý cieľ sa raz opakuje                                                 |
+| `auto`              | Použite 16-faktorové skórovanie (`autoCombo/`)                                               |
+| `lkgp`              | Najprv posledný známy dobrý poskytovateľ                                                     |
+| `context-optimized` | Najprv najväčšie známe kontextové okno                                                       |
+| `cache-optimized`   | Uprednostnite účet, ktorý pravdepodobne obsahuje predponu výzvy vo vyrovnávacej pamäti       |
+| `fusion`            | Paralelne rozviňte do panelu a potom syntetizujte prostredníctvom porotcu (`fusion.ts`)      |
+| `pipeline`          | Reťazové kroky — výstup každého cieľa napája ďalší                                           |
+| `jev`               | Prihlásenie: TypeSafe Jev pripúšťa, ktoré položky v poradí sa spúšťajú; inak vaša objednávka |
+
+### base.ts (1170 LOC)
+
+The** abstraktný vykonávateľ** že každá trieda vykonávateľa sa rozširuje (priamo alebo prostredníctvom `DefaultExecutor` a iných podtried). Obsahuje:
+
+- `buildUrl()` — predvolená konštrukcia URL (podtriedy prepíšu pre vlastné)
+- `buildHeaders()` — predvolené hlavičky (auth, content-type)
+- `transformRequest()` — pass-through štandardne
+- `execute()` — hlavná slučka HTTP so retry/backoff/breaker
+
+```ts
+// open-sse/executors/default.ts
+export class DefaultExecutor extends BaseExecutor {
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
+}
+```
+
+Správanie špecifické pre poskytovateľa (autorizačné hlavičky, základná URL, hlavičky verzií) sa konfiguruje cez register poskytovateľa, nie cez samostatné triedy spúšťačov.
+
+````
+
+---
+
+## Služby (117 modulov)
+
+Služby sú** zamerané, jednoúčelové moduly** že psovodi skladajú. Veľké kategórie:
+
+### Smerovanie a kombinácia
+
+- `combo.ts` — vstupný bod pre kombinované-smerované požiadavky
+- `services/autoCombo/` — 16-faktorové bodovanie, 8 stratégií automatického smerovania
+- `wildcardRouter.ts` — zodpovedá zástupným trasám (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 v rámci rodiny
+
+### Obmedzenie a kvóta sadzieb
+
+- Skupina tokenov `rateLimitManager.ts` — na kľúčového poskytovateľa +
+- záznam používania `usage.ts` —
+- `quotaCache.ts` — snímky kvóty v pamäti
+
+### Účet a token
+
+- `tokenRefresh.ts` — OAuth obnoviť na 401
+- `accountFallback.ts` — prepnúť na alternatívny účet
+- `sessionManager.ts` — viacotáčkový stav relácie
+
+### Inteligencia
+
+- `intentClassifier.ts` — klasifikovať zámer požiadavky
+- `taskAwareRouter.ts` — trasa podľa typu úlohy
+- `thinkingBudget.ts` — prideľovať žetóny myslenia
+- `contextManager.ts` — vložiť kontext smerovania
+
+### Odolnosť
+
+- `resilience.ts` — retry, backoff, breaker orchestration
+- `emergencyFallback.ts` — záložná možnosť poslednej možnosti
+- `modelDeprecation.ts` — automatické smerovanie k nástupníckym modelom
+
+### štátu
+
+- `signatureCache.ts` — dedup podpisom žiadosti
+- `volumeDetector.ts` — uvoľnenie záťaže
+- `contextHandoff.ts` — serializácia relácie
+
+### Kompresia
+
+- `compression/` (podadresár) — úplné kompresné potrubie
+- 39 súborov pokrývajúcich motory, balíky pravidiel, adaptéry
+
+### Zručnosti
+
+- (zahrnuté v [SKILLS.md](./SKILLS.md) )
+
+### pamäť
+
+- (zahrnuté v [MEMORY.md](./MEMORY.md) )
+
+---
+
+## Vykonávatelia (150 modulov)
+
+Väčšinou jeden súbor na poskytovateľa. Všetky triedy exekútorov rozširujú `BaseExecutor` a prepisujú to, čo sa líši; ostatné moduly sú pomocníkmi pre jednotlivých poskytovateľov (schémy nástrojov, adaptéry fetch/TTS, manipulátory quirk).
+
+### Bežné vzory
+
+Poskytovatelia sa riešia cez `getExecutor(providerId)`, ktorá vráti nakonfigurovaný spúšťač. poskytovatelia OpenAI/Anthropic-compatible používajú `DefaultExecutor` (`executors/default.ts`). Správanie špecifické pre poskytovateľa (základné URL, auth hlavičky, verzia API ) je nakonfigurované v `open-sse/config/providers/`, zatiaľ čo transformácie tela požiadavky sú spracované v `open-sse/translator/`.
+
+**Vlastné URL** sa nastavuje cez konfiguráciu poskytovateľa:
+
+```ts
+// Provider config in open-sse/config/providers/
+export default {
+  id: "together",
+  baseURL: "https://api.together.xyz/v1/chat/completions",
+}
+````
+
+**Vlastné overenie** sa spracováva prostredníctvom konfigurácie autorizácie registra poskytovateľa (kľúč API, OAuth, profily hlavičky).
+
+**Vlastné telo požiadavky** transformácie (napr. Anthropic oddeľujúce `system` od `messages`) sú registrované na poskytovateľa v `open-sse/translator/`.
+
+````
+
+### The Executor Factory
+
+`executors/index.ts` exports `getExecutor(providerId)`:
+
+```ts
+import { getExecutor } from "@omniroute/open-sse/executors";
+
+const executor = getExecutor("anthropic");
+const result = await executor.execute({
+  model: "claude-sonnet-4-5",
+  messages: [...],
+});
+````
+
+Rozlíšenie prechádza cez `ExecutorRegistry` (`executors/registry.ts`): každý špecializovaný spúšťač je deklarovaný v zabudovanej tabuľke `executors/index.ts` a zaregistrovaný cez `registerExecutor(alias, instance)` pri načítaní modulu; `getExecutor()` nahliadne do registra a vráti sa späť k zapamätanému `DefaultExecutor` pre každého poskytovateľa bez špecializovaného záznamu. Úplné mapovanie alias → exekutora je charakterizované zlatým testom `tests/unit/executor-map-golden.test.ts`.
+
+---
+
+## Prekladače
+
+Preklad medzi **3 formátmi**: OpenAI, Anthropic, Gemini a navyše nové Responses API.
+
+### Kedy dochádza k prekladu
+
+```ts
+import { needsTranslation, translateRequest } from "@omniroute/open-sse/translator";
+
+if (needsTranslation(sourceFormat, targetFormat)) {
+  body = translateRequest(body, sourceFormat, targetFormat);
+}
+```
+
+Bežné preklady:
+
+- `OpenAI → Anthropic`: samostatné pole `system`, hlavička `x-api-key`
+- `OpenAI → Gemini`: `contents` namiesto `messages`, `systemInstruction`
+- `OpenAI → Responses API`: pole `input`, stav `previous_response_id`
+
+### Ošetrené okrajové prípady
+
+- rola `developer` → `system` pre iné systémy ako OpenAI
+- rola `system` → zlúčená do prvej správy používateľa pre GLM/ERNIE
+- `json_schema` → `responseMimeType` + `responseSchema` systému Gemini
+- `tools` → formát nástrojov špecifický pre poskytovateľa
+- Parametre uvažovania (o1, Claude) → ekvivalenty špecifické pre poskytovateľa
+
+---
+
+## Server MCP
+
+`open-sse/mcp-server/` implementuje server protokolu **Model Context Protocol**:
+
+- **110 nástrojov** (správa poskytovateľov, kombinácie, pamäť, vyrovnávacia pamäť, kompresia, proxy, zručnosti, gamifikácia, pluginy, Notion, Obsidian, lokálny korpus)
+- **3 transporty**: stdio, SSE, Streamable HTTP
+- **33 rozsahov** na jemne odstupňovanú autorizáciu
+
+### Registrácia nástrojov
+
+Nástroje sú registrované ako samostatné súbory v `open-sse/mcp-server/tools/`, pričom každý exportuje názov, schému, obslužnú funkciu a rozsah:
+
+```ts
+// open-sse/mcp-server/tools/getHealth.ts
+import { z } from "zod";
+export default {
+  name: "omniroute_get_health",
+  description: "Získať snímku stavu systému",
+  scope: "read:health",
+  inputSchema: z.object({}),
+  handler: async (_args, ctx) => {
+    return await getSystemHealth();
+  },
+};
+```
+
+### Transporty
+
+```ts
+// stdio (použitie v CLI)
+startMcpStdio(server);
+
+// SSE (streamovanie založené na HTTP)
+startMcpSse(server, port);
+
+// Streamovateľné HTTP (moderné MCP)
+startMcpStreamable(server, port);
+```
+
+### Autorizácia
+
+Každé volanie nástroja prechádza kontrolami rozsahu (`open-sse/mcp-server/auth/`):
+
+```ts
+if (!hasScope(apiKey, "providers:read")) {
+  throw new Error("Nedostatočný rozsah");
+}
+```
+
+---
+
+## Transformátory
+
+`open-sse/transformer/` konvertuje medzi formátmi **Chat Completions** a **Responses API**.
+
+### Prečo samostatný transformátor?
+
+Responses API je nový formát OpenAI so **stavovými konverzáciami** (`previous_response_id`). Keď klient odošle požiadavku Responses, OmniRoute:
+
+1. Interne konvertuje Responses → Chat Completions
+2. Odošle ju poskytovateľovi (ľubovoľnému poskytovateľovi, ktorý podporuje Chat Completions)
+3. Konvertuje odpoveď späť do formátu Responses
+4. Streamuje konvertovanú odpoveď klientovi
+
+Transformátor (`transformer/responsesTransformer.ts`) poskytuje:
+
+```ts
+createResponsesApiTransformStream(): TransformStream
+```
+
+Ten spracováva:
+
+- udalosti `response.output_item.added`
+- udalosti `response.output_text.delta`
+- udalosť `response.completed`
+- Mapovanie volaní nástrojov (`function_call` ↔ `tool_calls`)
+
+---
+
+## Konfigurácia
+
+`open-sse/config/` obsahuje konfiguračnú vrstvu:
+
+| Súbor                         | Účel                                                |
+| ----------------------------- | --------------------------------------------------- |
+| `providerRegistry.ts`         | Register modelu chatu cez katalóg poskytovateľa 541 |
+| `providerModels.ts`           | Aliasy modelov, mapovanie formátov                  |
+| `constants.ts`                | Časové limity, limity, stavové kódy                 |
+| `defaultThinkingSignature.ts` | Predvolený podpis myslenia Claude                   |
+| `modelStrip.ts` (v službách)  | Odizolovanie polí podľa poskytovateľa               |
+
+### Schéma registra poskytovateľa
+
+```ts
+interface ProviderConfig {
+  id: string;
+  name: string;
+  baseUrl: string;
+  authType: "bearer" | "api-key" | "oauth" | "cookie";
+  executorClass: string;
+  defaultModel: string;
+  capabilities: ProviderCapabilities;
+  models: ModelDefinition[];
+}
+```
+
+Overenie Zod pri načítaní modulu zaisťuje, že všetky konfigurácie poskytovateľa sú platné.
+
+---
+
+## Výkonnostné obmedzenia
+
+Smerovací engine má prísne výkonnostné limity:
+
+| Operácia                                               | Cieľ  | Meranie                                |
+| ------------------------------------------------------ | ----- | -------------------------------------- |
+| Vyhodnotenie kombinácie                                | <10ms | Pre 50 cieľov                          |
+| Kontrola obmedzenia frekvencie                         | <1ms  | Token bucket v pamäti                  |
+| Záložný výber rodiny modelov                           | <5ms  | Definície rodín vo vyrovnávacej pamäti |
+| Odoslanie požiadavky na smerovanie                     | <2ms  | Kritická cesta                         |
+| **Žiadne blokujúce I/O na kritickej ceste smerovania** | —     | Všetko asynchrónne                     |
+
+---
+
+## Antivzory
+
+❌ **Synchrónne volania databázy v `combo.ts`** — vykonajte predbežný výpočet a použite vyrovnávaciu pamäť
+❌ **Logika opakovania v obslužných rutinách** — použite `retry()` zo služby odolnosti
+❌ **Priamy prístup ku konfigurácii poskytovateľa** — použite gettery `providerRegistry`
+❌ **Natvrdo zakódované reťazce záložných možností** — definujte ich v `modelFamilyFallback.ts`
+❌ **Mutácie stavu medzi súbežnými požiadavkami** — používajte iba kontext viazaný na požiadavku
+
+---
+
+## Pridanie nového komponentu
+
+### Pridanie novej služby
+
+1. Vytvorte `open-sse/services/[serviceName].ts` s jasne vymedzenou zodpovednosťou
+2. Exportujte hlavnú obslužnú funkciu a všetky konštanty
+3. Pridajte jednotkové testy do `tests/unit/services/[serviceName].test.mjs`
+4. Integrujte službu do procesu spracovania požiadaviek v `handlers/chatCore.ts` (ak súvisí so smerovaním)
+5. Ak služba ovplyvňuje výber cieľa, aktualizujte logiku smerovania v `combo.ts`
+6. Zdokumentujte ju v tomto súbore
+
+### Pridanie nového vykonávateľa
+
+1. Vytvorte `open-sse/executors/[provider].ts`, ktorý rozširuje `BaseExecutor`
+2. Zaregistrujte ho v `config/providerRegistry.ts`
+3. Pridajte ho do továrne v `executors/index.ts`
+4. Pridajte jednotkové testy vykonávateľa
+5. Zdokumentujte ho v `docs/architecture/ARCHITECTURE.md`
+
+### Pridanie nového nástroja MCP
+
+1. Vytvorte alebo aktualizujte `open-sse/mcp-server/tools/[category]Tools.ts`
+2. Definujte schému Zod pre vstupy
+3. Zaregistrujte nástroj v `mcp-server/index.ts`
+4. Pridajte ho do matice rozsahov v `mcp-server/auth/`
+5. Pridajte jednotkové testy
+
+---
+
+## Pozrite tiež
+
+- [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) — architektúra na vysokej úrovni
+- [CODEBASE_DOCUMENTATION.md](../architecture/CODEBASE_DOCUMENTATION.md) — technická referencia
+- [REPOSITORY_MAP.md](../architecture/REPOSITORY_MAP.md) — prehľad jednotlivých adresárov
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — hodnotenie podľa 16 faktorov
+- [MCP-SERVER.md](./MCP-SERVER.md) — server MCP
+- [A2A-SERVER.md](./A2A-SERVER.md) — server A2A
+- Zdroj: `open-sse/` (viac ako 400 súborov, ~143K riadkov kódu)

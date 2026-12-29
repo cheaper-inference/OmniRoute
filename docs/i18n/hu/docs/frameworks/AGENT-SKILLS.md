@@ -1,0 +1,314 @@
+# OmniRoute Agent Skills Catalog (Magyar)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/AGENT-SKILLS.md) · 🇪🇹 [am](../../../am/docs/frameworks/AGENT-SKILLS.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/AGENT-SKILLS.md) · 🇦🇿 [az](../../../az/docs/frameworks/AGENT-SKILLS.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/AGENT-SKILLS.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/AGENT-SKILLS.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/AGENT-SKILLS.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/AGENT-SKILLS.md) · 🇩🇰 [da](../../../da/docs/frameworks/AGENT-SKILLS.md) · 🇩🇪 [de](../../../de/docs/frameworks/AGENT-SKILLS.md) · 🇬🇷 [el](../../../el/docs/frameworks/AGENT-SKILLS.md) · 🇪🇸 [es](../../../es/docs/frameworks/AGENT-SKILLS.md) · 🇪🇪 [et](../../../et/docs/frameworks/AGENT-SKILLS.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/AGENT-SKILLS.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/AGENT-SKILLS.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/AGENT-SKILLS.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/AGENT-SKILLS.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/AGENT-SKILLS.md) · 🇮🇱 [he](../../../he/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/AGENT-SKILLS.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/AGENT-SKILLS.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/AGENT-SKILLS.md) · 🇮🇩 [id](../../../id/docs/frameworks/AGENT-SKILLS.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/AGENT-SKILLS.md) · 🇮🇹 [it](../../../it/docs/frameworks/AGENT-SKILLS.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/AGENT-SKILLS.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/AGENT-SKILLS.md) · 🇰🇭 [km](../../../km/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/AGENT-SKILLS.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/AGENT-SKILLS.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/AGENT-SKILLS.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/AGENT-SKILLS.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/AGENT-SKILLS.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/AGENT-SKILLS.md) · 🇲🇲 [my](../../../my/docs/frameworks/AGENT-SKILLS.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/AGENT-SKILLS.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/AGENT-SKILLS.md) · 🇳🇴 [no](../../../no/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [or](../../../or/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/AGENT-SKILLS.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/AGENT-SKILLS.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/AGENT-SKILLS.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/AGENT-SKILLS.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/AGENT-SKILLS.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/AGENT-SKILLS.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/AGENT-SKILLS.md) · 🇱🇰 [si](../../../si/docs/frameworks/AGENT-SKILLS.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/AGENT-SKILLS.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/AGENT-SKILLS.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/AGENT-SKILLS.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/AGENT-SKILLS.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/AGENT-SKILLS.md) · 🇮🇳 [te](../../../te/docs/frameworks/AGENT-SKILLS.md) · 🇹🇭 [th](../../../th/docs/frameworks/AGENT-SKILLS.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/AGENT-SKILLS.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/AGENT-SKILLS.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/AGENT-SKILLS.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/AGENT-SKILLS.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/AGENT-SKILLS.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/AGENT-SKILLS.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/AGENT-SKILLS.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/AGENT-SKILLS.md)
+
+---
+
+> **Az igazság forrása:** `src/lib/agentSkills/` (katalógus, generátor, elemző) + `skills/` könyvtár (SKILL.md fájlok)
+
+Az Agent Skills strukturált SKILL.md fájlok, amelyek megtanítják a külső ügynököket, MCP klienseket és A2A hangszerelőket OmniRouteREST API és CLI használatára. [Az Omni Skills-](./SKILLS.md) től eltérően (amelyek OmniRoute belül végrehajtott LLM eszközdefiníciók), az ügynökkészségek egy _dokumentációs katalógus_ — statikus leértékelés, amely közvetlenül az ügynök környezetébe betáplálható.
+
+---
+
+## Áttekintés
+
+A katalógus tartalmazza** 45 Ügynöki készségek** (23 REST API + 21 CLI + 1 konfigurációs munkafolyamat). Mindegyik készség rendelkezik:
+
+- A** kanonikus ID** (`omni-auth`, `cli-serve` stb.)
+- A**SKILL.md** fájl `skills/{id}/SKILL.md` ben YAML frontmatter (`name`, `description`) + rich markdown szöveggel
+- **REST végpontok** (API készségek) ill**CLI alparancsok** (CLI skill ) a OpenAPI spec és CLI nyilvántartásból származik
+- A**GitHub nyers URL** élő letöltéshez: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+
+---
+
+## Architektúra
+
+```
+src/shared/constants/agentSkills.ts    — 45 elemből álló, gondosan összeállított lista (név/leírás/kategória/terület/ikon)
+src/lib/agentSkills/
+  catalog.ts                           — getCatalog(), getSkillById(), filterCatalog(), computeCoverage()
+  generator.ts                         — a generateAgentSkills() SKILL.md fájlokat ír a skills/{id}/ könyvtárba
+  openapiParser.ts                     — REST-végpontokat nyer ki a docs/openapi.yaml fájlból
+  cliRegistryParser.ts                 — CLI-alparancsokat nyer ki a bin/cli-registry.ts fájlból
+  schemas.ts                           — Zod-sémák: AgentSkillSchema, SkillCoverageSchema stb.
+  types.ts                             — TypeScript-interfészek: AgentSkill, SkillCoverage stb.
+
+skills/{id}/SKILL.md                   — Generált és gondozott markdown-fájlok (összesen 45)
+
+src/app/api/agent-skills/
+  route.ts                             — GET /api/agent-skills
+  [id]/route.ts                        — GET /api/agent-skills/{id}
+  [id]/raw/route.ts                    — GET /api/agent-skills/{id}/raw (text/markdown)
+  coverage/route.ts                    — GET /api/agent-skills/coverage
+  generate/route.ts                    — POST /api/agent-skills/generate (hitelesítés szükséges)
+
+open-sse/mcp-server/tools/agentSkillTools.ts  — 3 MCP-eszköz (listázás, lekérés, lefedettség)
+src/lib/a2a/skills/listCapabilities.ts        — A2A-skill: list-capabilities
+```
+
+---
+
+## A SKILL.md formátuma
+
+```markdown
+---
+name: omni-providers
+description: "Szolgáltatói kapcsolatok kezelése: hitelesítő adatok hozzáadása, tesztelése, rotálása és eltávolítása."
+---
+
+<!-- a src/lib/agentSkills/generator.ts generálta; a kézi módosítások felül lesznek írva -->
+
+## Áttekintés
+
+...
+
+## Hitelesítés
+
+...
+
+## Végpontok
+
+...
+
+<!-- skill:custom-start -->
+
+## Egyéni szakasz (újrageneráláskor megmarad)
+
+...
+
+<!-- skill:custom-end -->
+```
+
+A generátor újrageneráláskor megőrzi a `<!-- skill:custom-start -->` és `<!-- skill:custom-end -->` közötti tartalmat. Tíz skill rendelkezik gondozott egyéni blokkokkal:
+
+`omni-mcp`, `omni-compression`, `cli-providers`, `cli-eval`, `omni-agents-a2a`, `omni-combos-routing`, `omni-auth`, `omni-resilience`, `omni-inference`, `cli-serve`.
+
+---
+
+## REST API-felderítés
+
+| Végpont                      | Metódus | Leírás                                                                     | Hitelesítés |
+| :--------------------------- | :------ | :------------------------------------------------------------------------- | :---------- |
+| `/api/agent-skills`          | GET     | Katalógus listázása (opcionális: `?category=api\|cli\|config&area=<area>`) | nincs       |
+| `/api/agent-skills/{id}`     | GET     | Egy készség metaadatainak lekérése                                         | nincs       |
+| `/api/agent-skills/{id}/raw` | GET     | A SKILL.md lekérése `text/markdown` formátumban                            | nincs       |
+| `/api/agent-skills/coverage` | GET     | Lefedettségi statisztikák (hány SKILL.md fájl létezik)                     | nincs       |
+| `/api/agent-skills/generate` | POST    | A generátor elindítása (dryRun/prune/onlyIds)                              | felügyeleti |
+
+Példa — az összes API-készség listázása:
+
+```bash
+curl "http://localhost:20128/api/agent-skills?category=api"
+```
+
+Példa — egyetlen SKILL.md lekérése:
+
+```bash
+curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
+```
+
+---
+
+## MCP-felderítés
+
+Három MCP-eszköz van regisztrálva a `read:catalog` hatókörben:
+
+| Eszköz                            | Leírás                                                                |
+| :-------------------------------- | :-------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | Készségek listázása (opcionális `category` / `area` szűrők)           |
+| `omniroute_agent_skills_get`      | Egy készség metaadatainak és SKILL.md fájljának lekérése `id` alapján |
+| `omniroute_agent_skills_coverage` | Lefedettségi statisztikák (API/CLI meglévő/összes)                    |
+
+A hatókörök bekötésével és a hitelesítéssel kapcsolatban lásd az [MCP-SERVER.md](./MCP-SERVER.md) dokumentumot.
+
+---
+
+## A2A-felderítés
+
+A `list-capabilities` A2A-készség a teljes, 45 készséget tartalmazó katalógust Markdown-táblázatos műtermékként adja vissza. Külső vezénylők a következő módon hívhatják meg:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "method": "message/send",
+  "params": {
+    "skill": "list-capabilities",
+    "messages": [{ "role": "user", "content": "Az összes képesség listázása" }]
+  }
+}
+```
+
+A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
+
+---
+
+## Katalógus — 45 Skill IDs
+
+### API készségek (23)
+
+| ID                     | Terület           | Belépési pont                            |
+| :--------------------- | :---------------- | :--------------------------------------- |
+| `omni-auth`            | auth              | Auth + munkamenet-kezelés                |
+| `omni-providers`       | szolgáltatók      | Szolgáltatói kapcsolatkezelés            |
+| `omni-models`          | modellek          | Modellkatalógus és képességek            |
+| `omni-combos-routing`  | combos-routing    | Kombinált útválasztási stratégiák        |
+| `omni-api-keys`        | api-kulcsok       | API kulcskezelés                         |
+| `omni-usage-logs`      | használati naplók | Használati és költségnaplók              |
+| `omni-budget`          | költségvetés      | Költségvetési őrök                       |
+| `omni-settings`        | beállításokat     | Globális beállítások                     |
+| `omni-proxies`         | proxyk            | Proxy pool kezelése                      |
+| `omni-cache`           | gyorsítótár       | Szemantikus + prompt gyorsítótár         |
+| `omni-compression`     | tömörítés         | Kontextus-kompressziós motorok           |
+| `omni-context-rtk`     | kontextus-rtk     | RTK tömörítés                            |
+| `omni-resilience`      | rugalmasság       | Megszakítók + cooldowns                  |
+| `omni-cli-tools`       | kli-szerszámok    | CLI tools REST proxy                     |
+| `omni-tunnels`         | alagutak          | Alagútkezelés                            |
+| `omni-sync-cloud`      | szinkronfelhő     | Felhő szinkronizálás                     |
+| `omni-db-backups`      | db-backups        | Adatbázis biztonsági mentések            |
+| `omni-webhooks`        | webhookok         | Webhook esemény diszpécsere              |
+| `omni-mcp`             | mcp               | MCP szerver (110 szerszám, 3 transzport) |
+| `omni-agents-a2a`      | agents-a2a        | A2A ügynöki protokoll                    |
+| `omni-version-manager` | verziókezelő      | Verzió- és frissítéskezelés              |
+| `omni-inference`       | következtetés     | Közvetlen következtetés / befejezések    |
+
+### CLI készségek (21)
+
+| ID                    | Terület               | CLI Command Root        |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-serve             | `omniroute serve`       |
+| `cli-health`          | kli-egészség          | `omniroute health`      |
+| `cli-providers`       | klipszolgáltatók      | `omniroute providers`   |
+| `cli-keys`            | gombokat              | `omniroute keys`        |
+| `cli-models`          | kli-modellek          | `omniroute models`      |
+| `cli-chat`            | klip-csevegés         | `omniroute chat`        |
+| `cli-routing`         | cli-routing           | `omniroute combo`       |
+| `cli-resilience`      | kli-resiliencia       | `omniroute resilience`  |
+| `cli-compression`     | kli-kompresszió       | `omniroute compression` |
+| `cli-contexts`        | kli-kontextusok       | `omniroute contexts`    |
+| `cli-cost-usage`      | kli-költség-használat | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-alagút            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit      | `omniroute policy`      |
+| `cli-batches`         | klip-kötegek          | `omniroute batches`     |
+| `cli-eval`            | kli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills    | `omniroute plugin`      |
+| `cli-setup`           | klip-beállítás        | `omniroute setup`       |
+| `cli-skill-collector` | klip-beállítás        | `omniroute skills`      |
+
+### Konfigurációs munkafolyamat (1)
+
+| ID                 | Terület          | Belépési pont                         |
+| :----------------- | :--------------- | :------------------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfigurációs munkafolyamat |
+
+---
+
+## Hogyan használnak fel készségeket a külső ügynökök
+
+### 1. Felfedezés REST segítségével
+
+```bash
+# Get the full catalog
+curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+
+# Get SKILL.md for context injection
+curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+```
+
+### 2. Felfedezés MCP segítségével
+
+```typescript
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
+```
+
+### 3. Felfedezés A2A segítségével
+
+```python
+import requests
+
+resp = requests.post("http://your-omniroute/a2a", json={
+    "jsonrpc": "2.0", "id": "1",
+    "method": "message/send",
+    "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
+})
+table = resp.json()["result"]["artifacts"][0]["content"]
+# table is a markdown table with all 45 skill IDs + rawUrl columns
+```
+
+### 4. Közvetlen GitHub nyers lekérés (nincs szükség szerverre)
+
+```bash
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
+curl "${BASE}/omni-providers/SKILL.md"
+```
+
+---
+
+## Generátor
+
+A generátor beolvassa a gondozott katalógust, az OpenAPI-specifikációt és a CLI-nyilvántartást, majd minden bejegyzéshez létrehozza a `skills/{id}/SKILL.md` fájlt:
+
+```bash
+# Előnézet (próbafuttatás, írás nélkül)
+curl -X POST http://localhost:20128/api/agent-skills/generate \
+  -H "Authorization: Bearer <admin-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"dryRun":true}'
+
+# Teljes újragenerálás
+curl -X POST http://localhost:20128/api/agent-skills/generate \
+  -H "Authorization: Bearer <admin-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"dryRun":false,"prune":false}'
+
+# Meghatározott azonosítók újragenerálása
+curl -X POST http://localhost:20128/api/agent-skills/generate \
+  -H "Authorization: Bearer <admin-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"dryRun":false,"onlyIds":["omni-providers","cli-serve"]}'
+```
+
+A generátor válasza egy `GeneratorReport`:
+
+```json
+{
+  "generated": ["omni-providers", "cli-serve"],
+  "unchanged": [],
+  "pruned": [],
+  "orphansDetected": [],
+  "errors": []
+}
+```
+
+---
+
+## Lefedettség API
+
+```bash
+curl "http://localhost:20128/api/agent-skills/coverage"
+```
+
+```json
+{
+  "api": { "have": 23, "total": 23 },
+  "cli": { "have": 21, "total": 21 },
+  "config": { "have": 1, "total": 1 },
+  "totalSkills": 45,
+  "generatedAt": "2026-08-02T00:00:00.000Z"
+}
+```
+
+---
+
+## Kapcsolódó dokumentumok
+
+- [SKILLS.md](./SKILLS.md) — Omni Skills keretrendszer (LLM-eszközinjektálás + piactér)
+- [MCP-SERVER.md](./MCP-SERVER.md) — MCP-eszközkatalógus (`omniroute_agent_skills_*` eszközök)
+- [A2A-SERVER.md](./A2A-SERVER.md) — A2A-protokoll (`list-capabilities` készség)
+- `src/lib/agentSkills/` — katalógus, generátor, elemzők
+- `skills/` — generált SKILL.md fájlok (45 bejegyzés)

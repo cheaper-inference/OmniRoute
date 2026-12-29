@@ -1,0 +1,477 @@
+# Log export (मराठी)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/LOG-EXPORT.md) · 🇪🇹 [am](../../../am/docs/frameworks/LOG-EXPORT.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/LOG-EXPORT.md) · 🇦🇿 [az](../../../az/docs/frameworks/LOG-EXPORT.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/LOG-EXPORT.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/LOG-EXPORT.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/LOG-EXPORT.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/LOG-EXPORT.md) · 🇩🇰 [da](../../../da/docs/frameworks/LOG-EXPORT.md) · 🇩🇪 [de](../../../de/docs/frameworks/LOG-EXPORT.md) · 🇬🇷 [el](../../../el/docs/frameworks/LOG-EXPORT.md) · 🇪🇸 [es](../../../es/docs/frameworks/LOG-EXPORT.md) · 🇪🇪 [et](../../../et/docs/frameworks/LOG-EXPORT.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/LOG-EXPORT.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/LOG-EXPORT.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/LOG-EXPORT.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/LOG-EXPORT.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/LOG-EXPORT.md) · 🇮🇱 [he](../../../he/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/LOG-EXPORT.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/LOG-EXPORT.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/LOG-EXPORT.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/LOG-EXPORT.md) · 🇮🇩 [id](../../../id/docs/frameworks/LOG-EXPORT.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/LOG-EXPORT.md) · 🇮🇹 [it](../../../it/docs/frameworks/LOG-EXPORT.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/LOG-EXPORT.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/LOG-EXPORT.md) · 🇰🇭 [km](../../../km/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/LOG-EXPORT.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/LOG-EXPORT.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/LOG-EXPORT.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/LOG-EXPORT.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/LOG-EXPORT.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/LOG-EXPORT.md) · 🇲🇲 [my](../../../my/docs/frameworks/LOG-EXPORT.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/LOG-EXPORT.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/LOG-EXPORT.md) · 🇳🇴 [no](../../../no/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [or](../../../or/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/LOG-EXPORT.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/LOG-EXPORT.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/LOG-EXPORT.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/LOG-EXPORT.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/LOG-EXPORT.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/LOG-EXPORT.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/LOG-EXPORT.md) · 🇱🇰 [si](../../../si/docs/frameworks/LOG-EXPORT.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/LOG-EXPORT.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/LOG-EXPORT.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/LOG-EXPORT.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/LOG-EXPORT.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/LOG-EXPORT.md) · 🇮🇳 [te](../../../te/docs/frameworks/LOG-EXPORT.md) · 🇹🇭 [th](../../../th/docs/frameworks/LOG-EXPORT.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/LOG-EXPORT.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/LOG-EXPORT.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/LOG-EXPORT.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/LOG-EXPORT.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/LOG-EXPORT.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/LOG-EXPORT.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/LOG-EXPORT.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/LOG-EXPORT.md)
+
+---
+
+OmniRoute कॉल लॉगचे बाह्य विश्लेषणात्मक डेटा स्टोअरमध्ये सातत्यपूर्ण, वाढीव निर्यात.
+
+लॉग डॅशबोर्डचा टॅब विनंत्यांचा इतिहास SQLite (`call_logs`) मध्ये ठेवतो, ज्याला
+रोटेशन आणि धारणा कालावधीच्या मर्यादा लागू होतात. लॉग निर्यात हाच रेकॉर्ड संच नियोजित वेळापत्रकानुसार बाहेर पाठवते, जेणेकरून तो
+स्थानिक डेटाबेसपेक्षा अधिक काळ टिकू शकेल आणि इतर डेटासोबत जोडता येईल. BigQuery हे पहिले गंतव्य आहे;
+पाइपलाइन ही एक रजिस्ट्री असल्यामुळे, अधिक गंतव्ये विद्यमान व्यवस्थेत भर म्हणून जोडता येतात.
+
+---
+
+## 1. ते कसे कार्य करते
+
+```
+server (decrypt + validate config, reconcile cursor)
+  → start IPC → isolated exportChild OS process
+    → read-only storage.sqlite → shared call-log query/mapping
+      → async artifact hydration → destination prepare()/send()
+        → batch IPC → server persists cursor → ack IPC
+          → next batch; done IPC → server records success
+```
+
+- **वेळापत्रक** — वन `JobRegistry` क्रॉन जॉब, `log_export`, `0 * * * *` (तासाने, UTC) वर डिफॉल्टिंग. `src/lib/initCloudSync.ts` मध्ये नोंदणीकृत; `OMNIROUTE_LOG_EXPORT_CRON` सह ओव्हररिडेबल प्रत्येक टिक निचरा प्रत्येक** सक्षम** गंतव्य, क्रमशः.
+- **Cursor** — SQLite चे निहित `call_logs.rowid`, `log_export_destinations.cursor_row_id` मध्ये प्रति गंतव्य कायम आहे. `timestamp` मुद्दाम कर्सर नाही: कॉलर त्यांचे स्वतःचे मूल्य पुरवू शकतात, म्हणून नंतर सुरू झालेल्या वेगवान विनंतीनंतर हळू विनंती लिहिली जाऊ शकते आणि टाइमस्टॅम्प कर्सर ते वगळेल.
+- **बॅचिंग** — `batch_size` पंक्ती प्रति विनंती (डिफॉल्ट 500), `max_rows_per_run` पंक्ती प्रति रन (डीफॉल्ट 10000) त्यामुळे एक अवरोधित करण्याऐवजी अनेक टिक्सवर मोठा अनुशेष निचरा होतो.
+- **डिलिव्हरी** — कर्सर `send()` निराकरण झाल्यानंतरच पुढे जाईल. अयशस्वी बॅच कर्सर जिथे होता तिथे सोडते, त्यामुळे पुढील रनवर त्याच पंक्तींचा पुन्हा प्रयत्न केला जातो. गॅरंटी किमान-एकदा प्लस डेस्टिनेशन-साइड डी-डुप्लिकेशन आहे, अगदी एकदाच सत्य नाही: कॉल-लॉग आयडीद्वारे प्रत्येक पंक्ती BigQuery की करते, ज्याचा तो स्वतःच्या डीडअप विंडोमध्ये सर्वोत्तम-प्रयत्नाच्या आधारावर सन्मान करतो.
+- **ओव्हरलॅप गार्ड** — क्रॉन टिक आणि `POST .../run` एकत्र फायर करू शकतात. आधीच निचरा होणारे गंतव्यस्थान दोनदा निचरा होण्याऐवजी वगळले आहे ( रन रिझल्टमध्ये`skipped: true` ), त्यामुळे समवर्ती रन बॅच पुन्हा पाठवू शकत नाही किंवा कर्सर मागे लिहू शकत नाही.
+- **पुनर्प्राप्ती शुद्ध करा** — जर `cursor_row_id` `MAX(rowid)` वर संपला (संपूर्ण टेबल साफ केले गेले आणि rowids रीस्टार्ट झाले), धावणारा कायमचा आंधळा होण्याऐवजी 0 वर रिवाइंड करतो.
+
+### पृथक धावपटू आणि मर्यादा
+
+नोडवर चालणारे प्रत्येक गंतव्यस्थान स्वतंत्र, अल्पकालीन OS चाइल्ड प्रक्रिया सुरू करते (`child_process` सह IPC, `worker_threads` नाही). बॉडी रीड्स, पेलोड JSON parsing/serialization, गंतव्य `prepare()` आणि गंतव्य नेटवर्क I/O सर्व तेथे चालतात, सर्व्हरच्या इव्हेंट लूपवर नाही. फक्त कॉन्फिगरेशन आणि लहान प्रगती संदेश IPC ओलांडतात; निर्यात केलेले रेकॉर्ड सर्व्हरवर परत येत नाहीत. क्रॉन जॉब आणि रन नाऊ मार्ग समान सार्वजनिक परिणाम आणि ओव्हरलॅप गार्ड ठेवतात.
+
+मूल `busy_timeout=5000` आणि `query_only=ON` सह `node:sqlite` वापरून सर्व्हरचे निराकरण केलेले `DATA_DIR/storage.sqlite` केवळ वाचनीय उघडते. हे कोणतेही DB सिंगलटन आयात करत नाही आणि कोणतेही स्थलांतर, बॅकअप किंवा SQLite अद्यतने करत नाही. Missing/corrupt आर्टिफॅक्ट बुककीपिंग (भ्रष्ट-आर्टिफॅक्ट UPDATE सह) फक्त डॅशबोर्ड तपशील मार्गामध्ये राहते. दोन्ही मार्ग शुद्ध तपशील निराकरणकर्ता सामायिक करतात; निर्यात एसिंक्रोनस फाइलसिस्टम रीड वापरते आणि समान आर्टिफॅक्ट → लेगसी इनलाइन → लेगसी डिस्क → काहीही रिझोल्यूशन ऑर्डर नाही. जेव्हा मूल त्याचे रीडर उघडते तेव्हा रन जास्तीत जास्त इन्सर्शन रोविड स्नॅपशॉट घेतो; नंतर इन्सर्ट पुढील रनची वाट पहा. ही अंतर्भूत सीमा आहे, दीर्घकालीन SQLite व्यवहार नाही: नेटवर्क प्रतीक्षा दरम्यान WAL लेखक आणि चेकपॉईंट्स विनामूल्य राहतात. विद्यमान पंक्तींचे Updates/deletions या सीमारेषेने गोठलेले नाहीत.
+
+प्रत्येक स्वीकृत बॅचनंतर, मूल पावतीची वाट पाहत आहे. सर्व्हर प्रथम `advanceLogExportCursor` सह कर्सर कायम ठेवतो, नंतर `ack` पाठवतो; त्याच्या आधी पुढील बॅच सुरू होत नाही. पाठवणे अयशस्वी, क्रॅश किंवा कालबाह्यतेची नोंद त्या बॅचला पुढे न करता अपयशी ठरते. पूर्वी कबूल केलेल्या बॅचेस वचनबद्ध राहतात; जास्तीत जास्त एक न कळलेली बॅच पुन्हा पाठवली जाऊ शकते. `done` आणि स्वच्छ मूल बाहेर पडल्यानंतरच यशाची नोंद केली जाते. अयशस्वी झाल्यामुळे मुलाला SIGTERM ने समाप्त केले जाते, 500 ms नंतर SIGKILL वर वाढते आणि धावणारा प्रक्रिया बंद होण्याची वाट पाहतो.
+
+| पर्यावरण परिवर्तनशील                          | डीफॉल्ट | उद्देश                              |
+| --------------------------------------------- | ------- | ----------------------------------- |
+| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000  | प्रति-गंतव्य भिंत-घड्याळ मर्यादा    |
+| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024    | MB मधील चाइल्ड V8 जुनी-जागा मर्यादा |
+
+Invalid/non-positive/non-integer मूल्ये डीफॉल्ट वापरतात. हीप सेटिंग एकूण RSS मर्यादा नाही; खूप मोठ्या बॅचेस अजूनही मुलांची स्मृती संपुष्टात आणू शकतात आणि सुरक्षितपणे धावणे अयशस्वी होऊ शकतात. 1024 MB डीफॉल्ट 512 KiB आर्टिफॅक्ट्सच्या डीफॉल्ट 500-पंक्ती बॅचसाठी हेडरूम सोडते ज्यामध्ये BigQuery च्या बाइट-चंक्ड JSON सीरियलायझेशनसह बॉडी सक्षम आहेत. हे 10000-रो बॉडीज बॅच सुरक्षित करत नाही. व्ही 8 हीप एक्झास्टेशन कारवाई करण्यायोग्य अपयशाची नोंद करते: बॅचचा आकार कमी करा किंवा `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` वाढवा; कर्सर शेवटच्या मान्य बॅचवर राहतो. ऐतिहासिक inline/disk मृतदेह आधुनिक कलाकृती कॅपने झाकलेले नाहीत. ऑपरेटरने स्वतंत्रपणे RSS बजेट करणे आवश्यक आहे, विशेषत: मेमरी-मर्यादित कंटेनरमध्ये.
+
+मुलाला फक्त निराकरण केलेले `DATA_DIR`, `NODE_ENV`, स्पष्ट `TZ` (वारसा फाइलनाव स्थानिक-वेळ रिझोल्यूशन), `ELECTRON_RUN_AS_NODE` जेव्हा उपस्थित असेल आणि खालील आउटबाउंड इनपुट वारसा मिळतात: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (आणि त्यांचे लोअरकेस फॉर्म), `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE` `SSL_CERT_DIR` जागतिक Undici डिस्पॅचर सर्व्हरचे शुद्ध पर्यावरण-प्रॉक्सी रिझोल्यूशन आणि `NO_PROXY` सह स्थानिक-होस्ट बायपास नियम सामायिक करतो; ते `proxyFetch.ts` किंवा त्याचे DB/feature ध्वज आयात करत नाही. प्रॉक्सी क्रेडेन्शियल फॉरवर्ड केलेल्या आउटपुट आणि रेकॉर्ड केलेल्या त्रुटींमधून सुधारित केले जातात. डेस्टिनेशन क्रेडेन्शियल्स फक्त एका स्टार्ट IPC मेसेजमध्ये प्रवास करतात, कधीही argv किंवा पर्यावरण नाही; output/error फॉरवर्डिंग प्रीफिक्स्ड आणि सॅनिटाइज्ड आहे. प्रत्येक क्रॉन रन चेतावणी देणारे नोडच्या SQLite चे पुनरावृत्ती टाळण्यासाठी चाइल्ड एक्झीक वितर्कांमध्ये फक्त `ExperimentalWarning` अक्षम केले जाते; इतर चेतावणी प्रकार दृश्यमान राहतात.
+
+गंतव्य मॉड्यूल Next.js/server-only अवलंबनाशिवाय आयात करण्यायोग्य असणे आवश्यक आहे. विद्यमान BigQuery अंमलबजावणी आधीच त्या कराराची पूर्तता करते. ॲक्सेस-टोकन कॅशे फक्त लहान मुलांच्या धावांसाठी टिकतात, धावांवर नाही. नोड समर्थित रनटाइम आहे (`package.json` इंजिन). सर्वोत्तम-प्रयत्न, असमर्थित Bun सुसंगतता मार्ग अस्तित्वात आहे (`bun:sqlite` मध्ये `src/lib/db/core.ts` / अडॅप्टर, आणि `Dockerfile.bun`), त्यामुळे निर्यात त्या अंतर्गत खंडित होऊ नये. Bun अंतर्गत, निर्यात मागील प्रक्रियेतील मार्ग राखून ठेवते आणि एक-वेळ चेतावणी देते: चाइल्ड heap/timeout अलगाव अनुपलब्ध आहे. इव्हेंट-लूप आणि OOM अलगावसाठी नोड वापरा.
+
+`includeBodies` सक्षम असताना, एक तासाचा पेलोड बॅकलॉग जमा करण्यापेक्षा `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` सारख्या मिनिट-स्तरीय कॅडेन्सला प्राधान्य द्या. बॅच आणि पंक्ती मर्यादा अजूनही प्रत्येक धावांना बांधील आहेत. प्रक्रिया स्टार्टअप प्रति रन प्रति गंतव्य प्रति पैसे दिले जाते; हे सर्व्हर इव्हेंट-लूप आयसोलेशनसाठी एक लहान स्टार्टअप खर्च करते, एकूण CPU वापर कमी होत नाही.
+
+### पेलोड (प्रॉम्प्ट आणि पूर्णता)
+
+डीफॉल्टनुसार एक्सपोर्टमध्ये फक्त सारांश फील्ड लॉग असतात** यादी** दाखवते. चालू करत आहे** प्रॉम्प्ट आणि प्रतिसाद निर्यात करा** (`includeBodies`) याव्यतिरिक्त लॉग काय पाठवते** तपशील** प्रत्येक कॉलसाठी उपखंड दर्शवितो:
+
+| फील्ड                            | ते काय ठेवते                                             |
+| -------------------------------- | -------------------------------------------------------- |
+| `request_body` / `response_body` | डॅशबोर्ड रेंडर करतो म्हणून कॉल पेलोड होतो                |
+| `pipeline_route_decision`        | राउटरने कोणते लक्ष्य आणि मॉडेल निवडले                    |
+| `pipeline_client_request`        | क्लायंटने पाठवलेली कच्ची विनंती                          |
+| `pipeline_openai_request`        | अंतर्गत OpenAI आकारात भाषांतर केल्यानंतर                 |
+| `pipeline_provider_request`      | प्रत्यक्षात अपस्ट्रीम पाठवल्याप्रमाणे, प्रदाता बोलीमध्ये |
+| `pipeline_provider_response`     | कच्चा अपस्ट्रीम प्रतिसाद                                 |
+| `pipeline_client_response`       | कॉलरला काय परत दिले                                      |
+| `pipeline_error`                 | अयशस्वी कॉलसाठी पाइपलाइन-स्तरीय त्रुटी तपशील             |
+| `bodies_truncated`               | वरील कोणतेही फील्ड `maxBodyBytes` दाबल्यावर खरे          |
+
+ही तत्पर सामग्री आहे, म्हणून ती आहे** डीफॉल्टनुसार बंद** आणि जाणीवपूर्वक प्रति-गंतव्य निवड. डॅशबोर्ड काय दाखवतो ते जहाज काय आहे, कारण निर्यात आणि `getCallLogById` सामायिक तपशील रिझोल्यूशन: पेलोड्स आधीपासूनच PII-सॅनिटाईझ केलेले असतात आणि ते लिहिल्यावर गुप्त-रिडॅक्ट केलेले असतात आणि `noLog` API की सह केलेला कॉल अजिबात पेलोड ठेवत नाही, त्यामुळे निर्यात करण्यासाठी काहीही नाही.
+
+फाइलसिस्टम आर्टिफॅक्टमधून पेलोड प्रति पंक्ती वाचले जातात, त्यामुळे हायड्रेशन फक्त ते मागणाऱ्या गंतव्यांसाठी चालते. गहाळ किंवा दूषित आर्टिफॅक्ट बॅच अयशस्वी होण्याऐवजी आणि कर्सर अडकण्याऐवजी शून्य पेलोडसह त्याचा सारांश निर्यात करते.
+
+`maxBodyBytes` (डिफॉल्ट 262144) प्रत्येक फील्ड कॅप करते. लांब पेलोड आहेत** सोडण्याऐवजी कापले** — एक क्लिप केलेला प्रॉम्प्ट अजूनही "काय विचारले गेले" — उत्तर देतो आणि पंक्ती `bodies_truncated` सह ध्वजांकित केली जाते. प्रवाहित भाग-बाय-चंक डेल्टा निर्यात केले जात नाहीत; एकत्रित प्रतिसाद आधीच `pipeline_provider_response` आणि `pipeline_client_response` मध्ये आहे.
+
+---
+
+## 2. फाइल्स
+
+| घटक                   | स्थान                                        |
+| --------------------- | -------------------------------------------- |
+| गंतव्य करार           | `src/lib/logExport/types.ts`                 |
+| नोंदणी                | `src/lib/logExport/registry.ts`              |
+| गुपितांची हाताळणी     | `src/lib/logExport/secrets.ts`               |
+| रनर (पालक IPC)        | `src/lib/logExport/runner.ts`                |
+| प्रक्रियेचे जीवनचक्र  | `src/lib/logExport/childRunner.ts`           |
+| चाइल्ड प्रवेशबिंदू    | `src/lib/logExport/exportChild.ts`           |
+| केवळ-वाचन उघडणारा घटक | `src/lib/db/logExportReadOnly.ts`            |
+| सामायिक क्वेरी/मॅपिंग | `src/lib/usage/callLogExportQueries.ts`      |
+| तपशील निराकरणकर्ता    | `src/lib/usage/callLogDetailResolver.ts`     |
+| API प्रक्षेपण         | `src/lib/logExport/presenter.ts`             |
+| BigQuery गंतव्य       | `src/lib/logExport/destinations/bigquery.ts` |
+| Google SA प्रमाणीकरण  | `src/lib/logExport/googleServiceAccount.ts`  |
+| कॉल-लॉग स्रोत         | `src/lib/usage/callLogExportSource.ts`       |
+| कायमस्वरूपी साठवण     | `src/lib/db/logExportDestinations.ts`        |
+| Cron कार्य            | `src/lib/jobs/logExportJob.ts`               |
+| REST स्तर             | `src/app/api/log-export/`                    |
+| डॅशबोर्ड पृष्ठ        | `src/app/(dashboard)/dashboard/log-export/`  |
+
+स्कीमा: `src/lib/db/migrations/170_log_export_destinations.sql`.
+
+---
+
+## 3. REST API
+
+सर्व मार्गांसाठी व्यवस्थापन प्रमाणीकरण केले जाते (`requireManagementAuth`). गुपिते कधीही परत केली जात नाहीत:
+साठवलेले गुपित अक्षरशः `__stored__` या मूल्यासह परत येते आणि अद्यतन करताना तेच मूल्य परत पाठवल्यास
+साठवलेले क्रेडेन्शियल कायम राहते.
+
+ज्या गंतव्याच्या प्रकारात गुपित घोषित केलेले आहे, ते तयार किंवा अद्यतनित करण्यासाठी **`STORAGE_ENCRYPTION_KEY`
+आवश्यक आहे**. त्याशिवाय `encrypt()` कोणताही बदल न करता डेटा पुढे पाठवते, त्यामुळे क्रेडेन्शियल SQLite मध्ये साध्या मजकुरात साठवण्याऐवजी
+लेखन 400 प्रतिसादासह नाकारले जाते (Telegram webhook मध्येही हाच सुरक्षा प्रतिबंध
+लागू केला जातो).
+
+| पद्धत    | पथ                                       | उद्देश                                                                |
+| -------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| `GET`    | `/api/log-export/types`                  | गंतव्य प्रकार + त्यांच्या कॉन्फिगरेशन फील्डची यादी                    |
+| `GET`    | `/api/log-export/destinations`           | गंतव्यांची यादी (गुपिते लपवलेली)                                      |
+| `POST`   | `/api/log-export/destinations`           | गंतव्य तयार करणे                                                      |
+| `GET`    | `/api/log-export/destinations/{id}`      | एक गंतव्य वाचणे                                                       |
+| `PUT`    | `/api/log-export/destinations/{id}`      | नाव / सक्षम स्थिती / कॉन्फिगरेशन / बॅचिंग अद्यतनित करणे               |
+| `DELETE` | `/api/log-export/destinations/{id}`      | हटवणे                                                                 |
+| `POST`   | `/api/log-export/destinations/{id}/test` | क्रेडेन्शियल तपासणे, काहीही न लिहिणे                                  |
+| `POST`   | `/api/log-export/destinations/{id}/run`  | प्रलंबित डेटा आत्ताच पाठवणे, नियोजित अंमलबजावणीप्रमाणेच मार्ग वापरून  |
+| `GET`    | `/api/log-export/status`                 | Cron स्थिती, अलीकडील अंमलबजावण्या, प्रत्येक लक्ष्यासाठी प्रलंबित डेटा |
+
+`GET /api/log-export/types` मुळे UI सर्वसाधारण स्वरूपाचा राहतो: परत मिळालेल्या
+फील्ड वर्णनांवरून डॅशबोर्ड फॉर्म तयार केला जातो, त्यामुळे नवीन गंतव्यासाठी UI मध्ये बदल करण्याची गरज नसते.
+
+---
+
+## 4. BigQuery गंतव्य
+
+कॉन्फिगरेशन की (`type: "bigquery"`):
+
+| Key                  | Notes                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `projectId`          | डेटासेट असलेला GCP प्रोजेक्ट                                                               |
+| `datasetId`          | `[A-Za-z0-9_]+`                                                                            |
+| `tableId`            | `[A-Za-z0-9_]+`                                                                            |
+| `location`           | डेटासेट तयार करणे आवश्यक असतानाच वापरले जाते (डीफॉल्ट `EU`)                                |
+| `serviceAccountJson` | सेवा-खाते की. गुप्त: स्थिर स्थितीत एन्क्रिप्ट केलेली, कधीही परत केली जात नाही              |
+| `autoCreate`         | नसलेले डेटासेट/टेबल तयार करा; nullable usage-evidence स्तंभ सशर्तपणे जोडा (डीफॉल्ट `true`) |
+
+सेवा खात्याला लक्ष्य टेबलवर `bigquery.tables.updateData` परवानगी आवश्यक आहे. `autoCreate`
+सुरू असल्यास `bigquery.datasets.create` / `bigquery.tables.create` परवानग्याही आवश्यक आहेत.
+अस्तित्वात असलेल्या टेबलमध्ये दोन nullable usage-evidence फील्ड जोडण्यासाठी
+`bigquery.tables.update` देखील आवश्यक आहे. आवश्यक परवानगी नसल्यास export अयशस्वी होतो आणि
+त्याचा कर्सर पुढे सरकत नाही.
+
+कॉन्फिगर केलेला बॅच हा HTTP युनिट नसून **कर्सर युनिट** आहे: `send()` त्याचे जास्तीत जास्त
+500 पंक्तींच्या insertAll कॉल्समध्ये भाग करते, त्यामुळे मोठे `batch_size` BigQuery ची 10 MB
+विनंती मर्यादा ओलांडू शकत नाही. तात्पुरत्या स्थितींसाठी (408/429/500/502/503/504) समान
+insertIds पुन्हा वापरून exponential backoff सह जास्तीत जास्त तीन वेळा पुन्हा प्रयत्न केले जातात;
+प्रमाणीकरण आणि स्कीमा त्रुटी पहिल्याच प्रयत्नात अपवाद निर्माण करतात आणि रनचा वेळ वाया घालवत नाहीत.
+
+काही क्षणांपूर्वी तयार केलेले टेबल streaming endpoint ला लगेच दिसत नाही आणि काही सेकंदांसाठी
+404 उत्तर देतो. त्या 404 साठी पुन्हा प्रयत्न केला जातो, पण **फक्त या रनने टेबल तयार केले
+असल्यास** — खरोखर नसलेले टेबल त्वरित अयशस्वी होते. लक्षात ठेवा, अलीकडे हटवलेल्या टेबलच्या
+नावाखाली पुन्हा टेबल तयार केल्यास BigQuery काही मिनिटांसाठी streaming inserts नाकारतो; ही
+delete-then-recreate ची वैशिष्ट्यपूर्ण बाब आहे, त्यामुळे एखादे टेबल हटवून पुन्हा जोडण्याऐवजी
+नवीन टेबलचे नाव वापरणे अधिक योग्य आहे.
+
+**आंशिक अपयश HTTP 200 आणि रिकाम्या नसलेल्या `insertErrors[]` सह येते.** हे अपयश म्हणून
+हाताळले जाते आणि अपवाद निर्माण करते. त्यामुळे BigQuery ने स्वीकारलेल्या नसलेल्या पंक्तींपुढे
+कर्सर पुढे जाणे थांबते; `tests/unit/log-export-bigquery.test.ts` हे वर्तन निश्चित करते.
+
+ट्रान्सपोर्ट साधा REST आहे — स्व-स्वाक्षरी केलेले RS256 assertion
+`https://oauth2.googleapis.com/token` येथे access token साठी बदलले जाते, त्यानंतर पंक्ती
+`tabledata.insertAll` कडे पाठवल्या जातात. कोणतेही Google SDK समाविष्ट केले जात नाही.
+Access tokens प्रक्रिया-स्तरावर प्रत्येक (सेवा खाते, scope) साठी कॅश केले जातात.
+
+तयार केलेल्या टेबलमध्ये Logs-tab मधील प्रत्येक फील्डसाठी एक स्तंभ आणि `exported_at` असतो,
+आणि प्रत्यक्षात call logs ज्या प्रकारे क्वेरी केल्या जातात त्यासाठी त्याची रचना केलेली असते:
+
+- **`timestamp` वर दिवसानुसार partition केलेले**, त्यामुळे तारखेने मर्यादित केलेली क्वेरी
+  फक्त त्या दिवसांचे स्कॅन करते.
+- **`api_key_name`, `provider`, `model`, `status` नुसार (याच क्रमाने) clustered**, त्यामुळे
+  ते कोणी चालवले, ते कुठे पाठवले गेले किंवा ते अयशस्वी झाले की नाही यानुसार केलेले फिल्टर
+  प्रत्येक partition मधील ब्लॉक्स कमी करतात. BigQuery जास्तीत जास्त चार clustering स्तंभांना
+  परवानगी देते आणि क्रम महत्त्वाचा असतो: केवळ `api_key_name` वरील फिल्टर pruning करतो,
+  तर केवळ `status` वरील फिल्टर तसे करत नाही.
+- `partitionExpirationDays` द्वारे **ऐच्छिक partition retention** (`0` सर्वकाही ठेवते),
+  टेबल तयार केले जाते तेव्हा लागू केली जाते.
+
+दोन्ही सेटिंग्ज निर्मितीच्या वेळी लागू होतात. अस्तित्वात असलेले टेबल आधीचीच रचना ठेवते, त्यामुळे
+ती स्वीकारायची असल्यास गंतव्य नवीन table id कडे निर्देशित करा.
+
+`tests/unit/log-export-bigquery.test.ts` mapper आणि टेबल स्कीमा यांचा समन्वय कायम असल्याचे
+तपासते, त्यामुळे नवीन call-log स्तंभ बाहेर पाठवताना शांतपणे गाळला जाऊ शकत नाही.
+
+बॅचेस **पंक्तींची संख्या आणि serialised bytes या दोन्हींनुसार** विभागले जातात. payloads export
+केल्यानंतर केवळ पंक्तींची संख्या पुरेशी राहत नाही: prompts असलेल्या 500 पंक्तींचे आकारमान
+दहा मेगाबाइट्सपर्यंत पोहोचू शकते आणि insertAll 10 MB पेक्षा मोठी विनंती नाकारते. जे आधी
+येईल त्यानुसार, 500 पंक्तींवर किंवा 9 MB वर chunks बंद होतात.
+
+---
+
+## 5. OTLP/HTTP ट्रेसेस गंतव्य
+
+कॉन्फिगरेशनमध्ये `type: "otlp-http"` वापरले जाते. हा जतन केलेल्या कॉल लॉग्सचा नियोजित,
+कर्सर-आधारित एक्सपोर्ट आहे; `open-sse/services/routing/otel.ts` मधील सर्वोत्तम-प्रयत्न
+लाइव्ह रूटिंग-इव्हेंट सिंक नाही. हे त्या सिंकचे पर्यावरणीय चल, टाइमर किंवा बफर्स वाचत
+किंवा बदलत नाही. दोन्ही सक्षम केल्यास दोन स्वतंत्र प्रकारचे स्पॅन्स तयार होऊ शकतात;
+हे कॉल-लॉग स्पॅन्स वेगळे ओळखण्यासाठी `omniroute.log-export` इन्स्ट्रुमेंटेशन स्कोप
+वापरा.
+
+| Key                      | Default / purpose                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `endpoint`               | आवश्यक पूर्ण HTTP(S) ट्रेसेस URL; शेवटी `/v1/traces` जोडले जात नाही                   |
+| `headers`                | पर्यायी `Name: value` ओळी किंवा स्ट्रिंग्सचा JSON ऑब्जेक्ट; एन्क्रिप्टेड              |
+| `requestHeaderAllowlist` | रिकामी (बंद); स्पॅन अॅट्रिब्यूट्स म्हणून कॅप्चर करण्यासाठी क्लायंट हेडरची नावे/उपसर्ग |
+| `serviceName`            | `omniroute`; रिसोर्स `service.name`                                                   |
+| `langfuseMapping`        | `false`; Langfuse generation/session/user अॅट्रिब्यूट्स जोडते                         |
+| `identity`               | `pseudonymous`, `keyName`, किंवा `none`                                               |
+| `paths`                  | `/v1/chat/completions`, `/v1/responses`, `/v1/messages`                               |
+| `timeoutMs`              | प्रत्येक HTTP प्रयत्नासाठी `30000`                                                    |
+| `environment`            | सेट केलेले नाही; पर्यायी `langfuse.environment`                                       |
+
+सामान्य डॅशबोर्ड ही फील्ड्स रेंडर करतो. `paths` API अॅरे किंवा अचूक पाथ
+नवीन ओळी/स्वल्पविरामांनी वेगळे केलेल्या टेक्स्टएरियाच्या स्वरूपात स्वीकारते. Embeddings,
+rerank आणि इतर पाथ्स स्पष्टपणे अनुमती दिल्याशिवाय वगळले जातात. वगळलेल्या ओळी तरीही
+कर्सर पुढे नेतात; विद्यमान रनरचे `exported`/`exportedTotal` काउंटर स्वीकारलेल्या
+स्पॅन्सऐवजी प्रक्रिया केलेल्या स्रोत ओळी मोजतात, ज्यामध्ये फिल्टर केलेल्या ओळींचाही
+समावेश असतो. फिल्टरिंग चाइल्डमध्ये केले जाते आणि त्याचा IPC/कर्सर करार बदलला जात नाही.
+
+URL प्रमाणीकरण `src/shared/network/outboundUrlGuard.ts` मधील DB-विरहित
+`parseAndValidateNonMetadataUrl` हेल्पर वापरते: `block-metadata` धोरण. वेबहुक
+व्हॅलिडेटरप्रमाणेच मेटाडेटा/प्रोटोकॉल/एम्बेडेड-क्रेडेन्शियल तपासण्या नेहमी केल्या जातात,
+परंतु खाजगी URL साठी अनुमती देण्यात येते; तसेच जागतिक फीचर-फ्लॅग ओव्हरराइडशिवाय
+localhost/LAN लक्ष्यांना जाणीवपूर्वक अनुमती दिली जाते. यामुळे खाजगी HTTP एंडपॉइंट्ससह
+स्वतः-होस्ट केलेले Langfuse, Phoenix, Tempo आणि Collector एंडपॉइंट्स वापरता येतात.
+क्लाउड-मेटाडेटा होस्ट्स नेहमी ब्लॉक केले जातात. रीडायरेक्ट्सचे अनुसरण केले जात नाही,
+त्यामुळे कलेक्टर क्रेडेन्शियल्स वेगळ्या होस्टकडे रीडायरेक्ट करू शकत नाही. विद्यमान
+लेक्सिकल URL गार्डप्रमाणेच, हा DNS रिझोल्यूशन पिन करत नाही; त्यामुळे ऑपरेटरच्या
+नियंत्रणातील होस्ट्सच कॉन्फिगर करा. एंडपॉइंट विश्वसनीय नेटवर्कवर नसल्यास HTTPS ला
+प्राधान्य द्या.
+
+### पेलोड आणि वितरण
+
+OTLP/HTTP JSON (`ExportTraceServiceRequest`, `Content-Type: application/json`) प्रत्येक
+अनुमत ओळीसाठी एक CLIENT स्पॅन पाठवते; त्याचे नाव अचूक रिक्वेस्ट पाथवरून दिले जाते.
+पाथचे नामकरण Chat Completions, Responses आणि Messages यांमध्ये फरक करते आणि स्पॅन
+नावामध्ये मॉडेल किंवा ओळखविषयक डेटा एम्बेड करत नाही. रिसोर्स अॅट्रिब्यूट्समध्ये
+`service.name` आणि पॅकेजचा `service.version` समाविष्ट असतो.
+
+सामान्य चॅट प्रयत्न लॉगर (`open-sse/handlers/chatCore/attemptLogging.ts`) पूर्णतेच्या
+वेळी `duration = Date.now() - startTime` लिहितो आणि टाइमस्टॅम्प देत नाही;
+`src/lib/usage/callLogs.ts` मधील `saveCallLogOperation` टाइमस्टॅम्पला लेखनाच्या
+(पूर्णतेच्या) वेळेवर डीफॉल्ट करते. त्यामुळे एक्सपोर्टमध्ये end = ओळीचा टाइमस्टॅम्प आणि
+start = end − duration असे सेट केले जाते (मिलिसेकंदांचे दशांश नॅनोसेकंदांमध्ये रूपांतर
+करून). कॉलरने दिलेले ऐतिहासिक टाइमस्टॅम्पदेखील end time म्हणून जतन केले जातात; प्रत्येक
+ओळीसाठी start/completion वेगळे ओळखण्याची सुविधा नाही. Null duration चे मूल्य शून्य
+होते. अवैध/गहाळ टाइमस्टॅम्पमुळे अनिश्चित स्पॅन्स तयार करण्याऐवजी बॅच अयशस्वी होते.
+`ttftMs` nullable आहे आणि ते `omniroute.ttft_ms` शी मॅप केले जाते.
+
+अॅट्रिब्यूट्समध्ये `gen_ai.operation.name="chat"`, provider, विनंती केलेले/प्रतिसादाचे
+मॉडेल, इनपुट/आउटपुट टोकन्स, पर्यायी cache-read/cache-creation/reasoning टोकन्स,
+HTTP स्थिती, combo, cache source, session tag आणि correlation id समाविष्ट असतात.
+पूर्णांक OTLP मूल्ये आणि टाइमस्टॅम्प दशांश स्ट्रिंग्स असतात; स्ट्रिंग्स, बुलियन्स आणि
+अपूर्णांक संख्या त्यांच्या मूळ OTLP value variants वापरतात. एरर स्पॅन्समध्ये ERROR
+स्थिती आणि स्वच्छ केलेला status message असतो. कॅनॉनिकल रेकॉर्डमध्ये upstream host URL
+नसल्यामुळे `server.address` वगळले जाते; त्यामुळे कलेक्टरला चुकीने मॉडेल सर्व्हर म्हणून
+ओळखले जात नाही. Cost एक्सपोर्ट केली जात नाही.
+
+केवळ `includeBodies=true` असल्यासच कंटेंट हायड्रेट केला जातो. `langfuseMapping=false`
+असताना, `gen_ai.input.messages` / `gen_ai.output.messages` मध्ये OmniRoute ने जतन
+केलेला स्वच्छ केलेला request/response body JSON असतो (पार्स करता आल्यास कॅनॉनिकलाइज्ड);
+तो पुन्हा आकार दिलेला semconv messages array नसतो. कापलेले/JSON नसलेले body raw text
+म्हणूनच राहतात. `langfuseMapping=true` असताना, bodies केवळ
+`langfuse.observation.input` / `langfuse.observation.output` म्हणून उत्सर्जित केले
+जातात; `gen_ai.*.messages` अॅट्रिब्यूट्स वगळले जातात, जेणेकरून प्रत्येक body एकदाच
+पाठवला जाईल. दोन्ही मोड विद्यमान hydration path मधील `maxBodyBytes` वारशाने घेतात;
+कापलेले कंटेंट दर्शवण्यासाठी `omniroute.bodies_truncated=true` वापरले जाते.
+या गंतव्यामुळे कोणतेही अतिरिक्त pipeline snapshots किंवा स्वच्छ न केलेल्या artifact
+reads जोडले जात नाहीत; पर्यायी request-header capture खाली वर्णन केलेल्या विद्यमान
+hydrated client snapshot चा वापर करते. bodies एक्सपोर्ट करताना तासाभराचा backlog
+साठवण्याऐवजी `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` सारखी मिनिट-स्तरीय वारंवारता
+वापरा.
+
+### पर्यायी क्लायंट रिक्वेस्ट हेडर्स
+
+हेडर कॅप्चर **डीफॉल्टनुसार बंद** असते. गंतव्य कॉन्फिगरेशनमध्ये
+`requestHeaderAllowlist` सेट करा आणि **Export prompts and responses** सक्षम करा
+(गंतव्यावर `includeBodies: true`).
+
+ही allowlist API array किंवा नवीन ओळी/स्वल्पविरामांनी विभक्त केलेली नावे असलेल्या
+textarea च्या स्वरूपात स्वीकारली जाते:
+
+```json
+{
+  "requestHeaderAllowlist": ["User-Agent", "X-Project", "X-OmniRoute-Meta-*"]
+}
+```
+
+नावे केस-असंवेदनशील पद्धतीने आणि तंतोतंत जुळतात, जोपर्यंत एकच शेवटचा `*` नॉन-एम्प्टी
+header-name prefix निवडत नाही. स्वतंत्र `*`, एम्बेडेड वाइल्डकार्ड आणि अमान्य HTTP header नावे
+नाकारली जातात. जास्तीत जास्त 64 selectors असू शकतात; प्रत्येक selector चे नाव/prefix जास्तीत
+जास्त 256 ASCII bytes चे असते. ही सेटिंग `headers` पेक्षा स्वतंत्र आहे; `headers` exporter ला
+collector कडे authenticate करते.
+
+Capture केवळ `pipeline_client_request` वाचते; ते जतन केलेल्या detailed pipeline मधील
+`clientRawRequest` (किंवा legacy `clientRequest`) मधून भरले जाते. ते provider request headers कडे
+कधीही fallback होत नाही. Request नोंदवला गेला तेव्हा detailed pipeline logging सक्षम असणे आवश्यक
+होते. `includeBodies` अक्षम असल्यास, किंवा client-snapshot JSON अनुपस्थित, दूषित किंवा clipped
+असल्यास, कोणतेही header attributes emit केले जात नाहीत. `maxBodyBytes` वाढवल्याने export-time
+snapshot clipping टाळता येऊ शकते; परंतु कधीही जतन न केलेला तपशील पुनर्संचयित करता येत नाही.
+1 MiB पेक्षा मोठा किंवा 256 पेक्षा अधिक header entries असलेला snapshot दुर्लक्षित केला जातो.
+विद्यमान prompt/response export header capture सोबत सक्षमच राहतो; allowlist headers-only
+hydration mode पुरवत नाही.
+
+निवडलेली मूल्ये `http.request.header.<full lowercase header name>` OTLP string arrays म्हणून
+रूपांतरित होतात, एकच string असला तरीही. उदाहरणार्थ, `X-OmniRoute-Meta-Team: example-team`
+हे `http.request.header.x-omniroute-meta-team` बनते आणि
+`{"arrayValue":{"values":[{"stringValue":"example-team"}]}}` असे असते.
+संपूर्ण prefix जतन केला जातो: ही सामान्य headers आहेत; त्यांचे business-field parsing किंवा
+`omniroute.metadata.*` / Langfuse metadata conversion केले जात नाही. `langfuseMapping` header
+semantics बदलत नाही. निवडलेला single-valued `User-Agent` standard scalar
+`user_agent.original` देखील सेट करतो. एका value मधील स्वल्पविरामांवर split केले जात नाही.
+Case variants जतन केलेल्या entry order मध्ये merge होतात; कोणताही अमान्य variant आढळल्यास
+तो संपूर्ण header वगळला जातो. Attributes lowercase name नुसार क्रमबद्ध केले जातात.
+
+Authorization, Proxy-Authorization, Cookie, Set-Cookie, API-key headers, auth/token/secret/password/credential
+markers असलेली नावे आणि internal gateway credentials नेहमी वगळली जातात, जरी ती निवडलेली
+असोत किंवा storage मध्ये अंशतः masked असोत. ज्ञात credential patterns साठी shared credential
+detector पुन्हा वापरला जातो; redaction markers वगळले जातात, safe values म्हणून export केले जात
+नाहीत. फक्त strings आणि nonempty string arrays स्वीकारले जातात; numbers किंवा objects coerce
+केले जात नाहीत. अमान्य नावे, prototype keys, control characters (horizontal tab वगळता) आणि
+malformed Unicode दुर्लक्षित केले जातात; यामुळे batch fail होत नाही किंवा त्यांचा content errors
+मध्ये reflect होत नाही.
+
+प्रत्येक span मध्ये जास्तीत जास्त 32 headers, प्रत्येक header साठी 16 values, प्रत्येक value
+साठी 4096 UTF-8 bytes आणि captured header names व values मिळून एकूण 16384 UTF-8 bytes असू
+शकतात. आकाराने मोठे/अमान्य headers पूर्णपणे वगळले जातात, clipped केले जात नाहीत. Selection हा
+operator privacy decision आहे: सुरक्षित दिसणाऱ्या नावांमध्येही personal data असू शकतो, आणि या
+मर्यादा/detectors सामान्य PII scrubber नाहीत.
+
+### Delivery limits
+
+Requests 500 spans आणि envelope सहित 4 MiB UTF-8 JSON पर्यंत मर्यादित आहेत. Cursor batch च्या
+पहिल्या request पूर्वी प्रत्येक allowed span चा size-check केला जातो. मर्यादेपेक्षा मोठा
+individual span त्या batch चा कोणताही भाग पाठवत नाही आणि `maxBodyBytes` कमी करण्याचे guidance
+देऊन fail होतो; तो शांतपणे drop केला जात नाही. Preflight मध्ये केवळ record references आणि
+byte counts ठेवले जातात; प्रत्येक temporary span/JSON टाकून दिले जाते. Batch ची दुसरी
+serialized copy memory मध्ये ठेवण्याऐवजी bounded chunks साठी spans पुन्हा बांधले जातात.
+HTTP 408/429/5xx, network failures आणि timeouts साठी जास्तीत जास्त तीन attempts मिळतात आणि
+250/500 ms exponential backoff वापरला जातो. `Retry-After` seconds किंवा HTTP dates मुळे delay
+5 seconds पर्यंत वाढू शकतो. इतर statuses त्वरित fail होतात. OTLP 2xx partial rejection देखील
+lost span acknowledge करण्याऐवजी throw करते; empty किंवा valid JSON acknowledgements स्वीकारले
+जातात आणि response-read cap 64 KiB असतो.
+
+Errors मध्ये केवळ exporter-owned facts असतात: HTTP status, retry class, attempts आणि sent span
+counts, किंवा fixed acknowledgement/network failure wording. Collector response bodies,
+partial-success counts आणि response headers errors, logs किंवा dashboard मध्ये कधीही copy केले
+जात नाहीत. Failed किंवा partially accepted batch acknowledge केला जात नाही: destination त्या
+statusसह Failing दाखवते, cursor शेवटच्या acknowledged batch वरच राहतो आणि पुढील run त्याच rows
+पुन्हा पाठवतो. Permanent statuses collector किंवा configuration दुरुस्त होईपर्यंत failing
+राहतात. Response details साठी collector चे स्वतःचे logs वापरा. Call-log error summaries मध्ये
+त्यांची स्वतंत्र redaction कायम राहते.
+`prepare()` काहीही provision करत नाही; Test नेमके `{"resourceSpans":[]}` post करते आणि
+call-log spans लिहिल्याशिवाय HTTP status report करते.
+
+Trace ids आणि span ids हे SHA-256 मधील अनुक्रमे पहिले 32/16 hex digits आहेत; SHA-256 साठी
+`"omniroute.trace\\0" + callLogId` आणि `"omniroute.span\\0" + callLogId` वापरले जाते. Re-sends
+मध्ये समान ids असतात. ही deduplication ची हमी नाही: Langfuse v4 ingestion सहित काही backends
+समान-id spans deduplicate करत नाहीत. Crash किंवा partial chunk failure मुळे जास्तीत जास्त एक
+unacknowledged cursor batch पुन्हा पाठवला जाऊ शकतो; केवळ शेवटचा HTTP chunk नव्हे, तर तो संपूर्ण
+batch duplicate होऊ शकतो. हा tradeoff लक्षात घेऊन cursor batch size निवडा.
+
+### Langfuse example
+
+Self-hosted Langfuse instance साठी ही fields configure करा:
+
+```json
+{
+  "endpoint": "https://langfuse.example.com/api/public/otel/v1/traces",
+  "headers": "Authorization: Basic <base64-of-public-key:secret-key>",
+  "serviceName": "omniroute",
+  "langfuseMapping": true,
+  "identity": "pseudonymous",
+  "environment": "production"
+}
+```
+
+Authorization value स्थानिक पातळीवर literal `public-key:secret-key` string चे Base64 म्हणून
+बांधा (उदाहरणार्थ `Buffer.from(publicKey + ":" + secretKey).toString("base64")` वापरून).
+प्रत्यक्ष credentials logs, screenshots किंवा issues मध्ये paste करू नका. Mapping आपोआप
+`x-langfuse-ingestion-version: 4` सेट करते; Authorization तरीही `headers` मध्ये पुरवले जाते.
+Headers आणि generated identity salt दोन्ही विद्यमान encrypted secret-field mechanism आणि API
+placeholders वापरतात; `STORAGE_ENCRYPTION_KEY` आवश्यक आहे.
+
+मॅपिंगमध्ये जनरेशन प्रकार/मॉडेल, JSON वापराचे तपशील (इनपुट/आउटपुट/एकूण आणि उपलब्ध
+कॅशे की), JSON इनपुट/आउटपुट स्नॅपशॉट्स, ERROR/DEFAULT स्तर, स्वच्छ केलेला
+स्थिती संदेश, ट्रेस नाव, सेशन आयडी, तसेच प्रदाता, विनंती केलेले मॉडेल, पथ, कॉम्बो, कॅशे
+स्रोत आणि स्थितीसाठी पर्यायी पर्यावरण व फिल्टर करता येणारे
+`langfuse.observation.metadata.<key>` जोडले जातात. `langfuse.observation.completion_start_time` हे
+ISO 8601 स्वरूपात असते; TTFT माहीत असल्यास आणि तो कालावधीच्या आत असल्यासच
+सुरुवातीच्या वेळेत TTFT जोडले जाते. कोणतीही खर्च-संबंधित attributes पाठवली जात नाहीत.
+
+ओळख मोड `langfuse.user.id` वर लागू होतात:
+
+- `pseudonymous` (डीफॉल्ट): API कीच्या अंतर्गत आयडीचा HMAC-SHA256, प्रत्येक गंतव्याकरिता यादृच्छिक
+  32-बाइट salt वापरून. salt अनुपस्थित असल्यास निर्मितीच्या वेळी तयार केला जातो,
+  `identitySalt` म्हणून एन्क्रिप्ट केला जातो, कधीही परत केला जात नाही आणि संपादनांदरम्यान
+  जतन केला जातो. कच्चे की आयडी span attributes मध्ये कधीही ठेवले जात नाहीत. गंतव्याचा salt
+  पुन्हा तयार करणे/फिरवणे यामुळे ओळखी बदलतात.
+- `keyName`: कॉन्फिगर केलेले API की नाव; ऑपरेटरचा तो लेबल जाणूनबुजून उघड करते.
+- `none`: कोणताही user id नाही. उपलब्ध असल्यास सेशन टॅग्स तरीही एक्सपोर्ट केले जातात; हे मोड
+  अनियंत्रित प्रॉम्प्ट मजकूर किंवा ऑपरेटरने दिलेले सेशन/सहसंबंध लेबल अनामित करत नाहीत.
+
+### बॅकफिलशिवाय सुरुवात करणे
+
+फक्त निर्मितीच्या वेळी **सध्याच्या स्थानापासून सुरू करा (विद्यमान लॉग वगळा)** सक्षम करा किंवा
+create API payload च्या शीर्ष स्तरावर
+`startFromCurrentPosition: true` पास करा. हे विद्यमान cursor helpers वापरून, migration शिवाय,
+`cursor_row_id` चे मूल्य सध्या राखून ठेवलेल्या call-log मधील कमाल rowid वर आरंभ करते.
+डीफॉल्ट false आहे (cursor 0 आणि राखून ठेवलेल्या इतिहासाचा बॅकफिल).
+ही अपडेटच्या वेळी cursor रीसेट करण्याची सेटिंग नाही.
+
+सामायिक `ttftMs` जोडणीमुळे BigQuery mapper आणि नवीन-टेबल schema मध्ये nullable
+`ttft_ms` column देखील जोडला जातो: त्याच्या schema चाचणीसाठी प्रत्येक canonical record field साठी
+एक column असणे आवश्यक आहे. विद्यमान टेबल्समधून एक्सपोर्ट अपरिवर्तित राहतो:
+`prepare()` टेबल schema वाचते आणि तो column अनुपस्थित असल्यास फक्त `ttft_ms` वगळते.
+पुढील रनमध्ये TTFT मिळवण्यासाठी nullable INT64 column जोडा किंवा नवीन टेबल वापरा.
+पर्यायी TTFT column मुळे schema update सुरू होत नाही. Usage-evidence columns खालील
+सशर्त, निवडकपणे-सक्षम compatibility flow चे अनुसरण करतात; इतर row fields साठी strict
+schema checking कायम राहते.
+
+---
+
+## 6. गंतव्यस्थान जोडणे
+
+1. `LogExportDestinationType` एक्सपोर्ट करणारी `src/lib/logExport/destinations/<name>.ts` फाइल तयार करा:
+   एक Zod `configSchema`, UI साठी `fields` वर्णनकर्ता अ‍ॅरे, `secretFields`, आणि
+   `test()` / `prepare()` / `send(records)` परत करणारे `createClient(config)`.
+2. ते `src/lib/logExport/registry.ts` मधील `DESTINATIONS` अ‍ॅरेमध्ये जोडा.
+3. `tests/unit/` अंतर्गत चाचण्या लिहा.
+
+एवढाच संपूर्ण बदल आहे: कायमस्वरूपी संचयन, cron जॉब, REST स्तर, गुपितांचे एन्क्रिप्शन आणि
+डॅशबोर्ड फॉर्म हे सर्व रजिस्ट्री वाचतात.
+
+नवीन गंतव्यस्थानासाठी दोन नियम:
+
+- अंशतः अपयश आल्यास `send()` ने **अपवाद फेकलाच पाहिजे**. यशस्वीरीत्या पूर्ण होणे म्हणजे "गंतव्यस्थानाकडे या पंक्ती आहेत",
+  आणि कर्सर कायमचा त्यांच्या पुढे सरकतो.
+- वापरकर्त्याने दिलेला URL स्वीकारणाऱ्या गंतव्यस्थानाने फेच करण्यापूर्वी
+  `parseAndValidateWebhookUrl` (`src/shared/network/outboundUrlGuardPolicy.ts`) द्वारे त्याची पडताळणी केली पाहिजे,
+  जशी वेबहुक्स करतात. BigQuery ला याची गरज नाही: त्याचे होस्ट स्थिर आहेत.
+
+---
+
+## ७. ते चालवणे
+
+- **डॅशबोर्ड**: एकत्रीकरणे → लॉग निर्यात. गंतव्यस्थान जोडा, क्रेडेन्शियल्स तपासण्यासाठी **चाचणी** चालवा
+  (पंक्ती लिहिल्याशिवाय), त्यानंतर ते सक्षम करा.
+- **अनुशेष**: प्रत्येक गंतव्यस्थान कार्डमध्ये प्रलंबित पंक्ती आणि कर्सर दिसतो; `GET
+/api/log-export/status` समान आकडेवारी तसेच शेवटच्या २० जॉब रन परत करते.
+- **अपयशी गंतव्यस्थानामुळे इतर गंतव्यस्थाने अपयशी होत नाहीत** — रन सारांशात प्रत्येक गंतव्यस्थानाची
+  स्थिती `last_status` / `last_error` मध्ये नोंदवली जाते आणि जॉब रन इतिहास एकत्रित स्थिती ठेवतो.
+- **गंतव्यस्थान हटवल्याने त्याचा कर्सर हटतो.** ते पुन्हा जोडल्यास सर्वांत जुना जतन केलेला
+  कॉल लॉगपासून सुरुवात होते, त्यामुळे गंतव्यस्थानाकडे आधीपासून असलेल्या पंक्ती पुन्हा पाठवल्या जाऊ शकतात. BigQuery वर प्रत्येक पंक्तीचा
+  `insertId` हे फक्त BigQuery च्या स्वतःच्या डुप्लिकेट-वगळण्याच्या कालावधीतच परिणाम शोषून घेतो, त्यामुळे
+  गंतव्यस्थान हटवण्याऐवजी ते अक्षम करणे पसंत करा.
+
+### वापर-पुरावा स्कीमा सुसंगतता
+
+नवीन BigQuery सारण्यांमध्ये nullable `usage_evidence` (JSON असलेली STRING) आणि
+`usage_estimated` (BOOL) समाविष्ट असतात. `autoCreate` सक्षम असल्यास, विद्यमान सारणीमध्ये
+फक्त ही गहाळ nullable स्तंभ जोडले जाऊ शकतात. निर्यातकर्ता फील्ड मेटाडेटासह संपूर्ण विद्यमान
+स्कीमा जतन करतो आणि परत मिळालेल्या etag चा वापर करून सशर्त PATCH सादर करतो. एकाच वेळी झालेला स्कीमा बदल
+निर्यात अयशस्वी करतो, त्यावर अधिलिखित करत नाही; पुढील रनमध्ये सारणी पुन्हा वाचली जाते.
+
+`autoCreate` अक्षम असल्यास, वापर-पुरावा असलेले रेकॉर्ड निर्यात करण्यापूर्वी हे स्तंभ स्वतः जोडा.
+गहाळ स्कीमा/etag मेटाडेटा किंवा अयशस्वी अपडेटमुळे पुरावा असलेली इन्सर्ट्स देखील थांबतात. त्या अपयशावर
+निर्यात कर्सर पुढे सरकत नाही आणि पुरावा कधीही शांतपणे टाकून दिला जात नाही. निर्यात अडवलेले असतानाही
+स्थानिक लॉग जतन नियम लागू राहतात, त्यामुळे जतन केलेल्या स्रोत पंक्ती कालबाह्य होण्यापूर्वी अपयशाचे निराकरण करा.

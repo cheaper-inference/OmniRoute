@@ -1,0 +1,436 @@
+# 📖 Setup Guide — OmniRoute (Eesti)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../guides/SETUP_GUIDE.md) · 🇪🇹 [am](../../../am/docs/guides/SETUP_GUIDE.md) · 🇸🇦 [ar](../../../ar/docs/guides/SETUP_GUIDE.md) · 🇦🇿 [az](../../../az/docs/guides/SETUP_GUIDE.md) · 🇧🇬 [bg](../../../bg/docs/guides/SETUP_GUIDE.md) · 🇧🇩 [bn](../../../bn/docs/guides/SETUP_GUIDE.md) · 🇧🇦 [bs](../../../bs/docs/guides/SETUP_GUIDE.md) · 🇨🇿 [cs](../../../cs/docs/guides/SETUP_GUIDE.md) · 🇩🇰 [da](../../../da/docs/guides/SETUP_GUIDE.md) · 🇩🇪 [de](../../../de/docs/guides/SETUP_GUIDE.md) · 🇬🇷 [el](../../../el/docs/guides/SETUP_GUIDE.md) · 🇪🇸 [es](../../../es/docs/guides/SETUP_GUIDE.md) · 🇮🇷 [fa](../../../fa/docs/guides/SETUP_GUIDE.md) · 🇫🇮 [fi](../../../fi/docs/guides/SETUP_GUIDE.md) · 🇫🇷 [fr](../../../fr/docs/guides/SETUP_GUIDE.md) · 🇮🇪 [ga](../../../ga/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [gu](../../../gu/docs/guides/SETUP_GUIDE.md) · 🇳🇬 [ha](../../../ha/docs/guides/SETUP_GUIDE.md) · 🇮🇱 [he](../../../he/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [hi](../../../hi/docs/guides/SETUP_GUIDE.md) · 🇭🇷 [hr](../../../hr/docs/guides/SETUP_GUIDE.md) · 🇭🇺 [hu](../../../hu/docs/guides/SETUP_GUIDE.md) · 🇦🇲 [hy](../../../hy/docs/guides/SETUP_GUIDE.md) · 🇮🇩 [id](../../../id/docs/guides/SETUP_GUIDE.md) · 🇳🇬 [ig](../../../ig/docs/guides/SETUP_GUIDE.md) · 🇮🇹 [it](../../../it/docs/guides/SETUP_GUIDE.md) · 🇯🇵 [ja](../../../ja/docs/guides/SETUP_GUIDE.md) · 🇬🇪 [ka](../../../ka/docs/guides/SETUP_GUIDE.md) · 🇰🇭 [km](../../../km/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [kn](../../../kn/docs/guides/SETUP_GUIDE.md) · 🇰🇷 [ko](../../../ko/docs/guides/SETUP_GUIDE.md) · 🇱🇹 [lt](../../../lt/docs/guides/SETUP_GUIDE.md) · 🇱🇻 [lv](../../../lv/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [ml](../../../ml/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [mr](../../../mr/docs/guides/SETUP_GUIDE.md) · 🇲🇾 [ms](../../../ms/docs/guides/SETUP_GUIDE.md) · 🇲🇹 [mt](../../../mt/docs/guides/SETUP_GUIDE.md) · 🇲🇲 [my](../../../my/docs/guides/SETUP_GUIDE.md) · 🇳🇵 [ne](../../../ne/docs/guides/SETUP_GUIDE.md) · 🇳🇱 [nl](../../../nl/docs/guides/SETUP_GUIDE.md) · 🇳🇴 [no](../../../no/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [or](../../../or/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [pa](../../../pa/docs/guides/SETUP_GUIDE.md) · 🇵🇭 [phi](../../../phi/docs/guides/SETUP_GUIDE.md) · 🇵🇱 [pl](../../../pl/docs/guides/SETUP_GUIDE.md) · 🇵🇹 [pt](../../../pt/docs/guides/SETUP_GUIDE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/SETUP_GUIDE.md) · 🇷🇴 [ro](../../../ro/docs/guides/SETUP_GUIDE.md) · 🇷🇺 [ru](../../../ru/docs/guides/SETUP_GUIDE.md) · 🇱🇰 [si](../../../si/docs/guides/SETUP_GUIDE.md) · 🇸🇰 [sk](../../../sk/docs/guides/SETUP_GUIDE.md) · 🇸🇮 [sl](../../../sl/docs/guides/SETUP_GUIDE.md) · 🇷🇸 [sr](../../../sr/docs/guides/SETUP_GUIDE.md) · 🇸🇪 [sv](../../../sv/docs/guides/SETUP_GUIDE.md) · 🇰🇪 [sw](../../../sw/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [ta](../../../ta/docs/guides/SETUP_GUIDE.md) · 🇮🇳 [te](../../../te/docs/guides/SETUP_GUIDE.md) · 🇹🇭 [th](../../../th/docs/guides/SETUP_GUIDE.md) · 🇹🇷 [tr](../../../tr/docs/guides/SETUP_GUIDE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/SETUP_GUIDE.md) · 🇵🇰 [ur](../../../ur/docs/guides/SETUP_GUIDE.md) · 🇺🇿 [uz](../../../uz/docs/guides/SETUP_GUIDE.md) · 🇻🇳 [vi](../../../vi/docs/guides/SETUP_GUIDE.md) · 🇳🇬 [yo](../../../yo/docs/guides/SETUP_GUIDE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/SETUP_GUIDE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/SETUP_GUIDE.md)
+
+---
+
+> OmniRoute’i täielik seadistusjuhend. Kiirversiooni leiate [README kiirjuhendist](../README.md#-quick-start).
+
+## Sisukord
+
+- [Paigaldusmeetodid](#install-methods)
+- [CLI-tööriista seadistamine](#cli-tool-configuration)
+- [Protokollide seadistamine (MCP + A2A)](#protocol-setup-mcp--a2a)
+- [Ajalõpu seadistamine](#timeout-configuration)
+- [Eraldi portide režiim](#split-port-mode)
+- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Desinstallimine](#uninstalling)
+
+---
+
+<a id="install-methods"></a>
+
+## Installimeetodid
+
+### npm (soovitatav)
+
+```bash
+npm install -g omniroute
+omniroute
+```
+
+Armatuurlaud avaneb `http://localhost:20128` juures ja API baasi URL on `http://localhost:20128/v1`.
+
+> **npm kasutajad:** Kui npm hoiatab, et installiskriptid on blokeeritud (nt `omniroute`, `better-sqlite3`), vaadake [tõrkeotsingut — npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+
+### pnpm
+
+```bash
+pnpm add -g omniroute@latest --allow-build=better-sqlite3 --allow-build=@swc/core
+omniroute
+```
+
+> **pnpm kasutajad:** `--allow-build` lipp on vajalik natiivsete ehitusskriptide lubamiseks `better-sqlite3` ja `@swc/core` jaoks. `pnpm approve-builds -g` käsku ei toetata pnpm v11 globaalsete installide korral.
+
+### Arch Linux (AUR)
+
+```bash
+yay -S omniroute-bin
+systemctl --user enable --now omniroute.service
+```
+
+[AUR pakett](https://aur.archlinux.org/packages/omniroute-bin) installib OmniRoute ja pakub süsteemset kasutajateenust.
+
+### Allikast
+
+```bash
+npm install
+PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm run dev
+```
+
+> **Windows märkus:** Vaikimisi kasutab OmniRoute `%APPDATA%\omniroute`, kui `%USERPROFILE%\.omniroute` pärandkataloogi pole. Määrake `DATA_DIR`, et valida muu andmekataloogi asukoht.
+
+> **Märkus.** `npm install` genereerib `.env` -st automaatselt `.env.example` esimesel käivitamisel. Järgmised installid ei kirjuta üle olemasolevat `.env`, seega säilivad kohandused. Uuesti külvamiseks kustutage `.env` enne uuesti käivitamist.
+
+### Docker
+
+Vaadake [Docker juhendist](./DOCKER_GUIDE.md) Docker täielikku seadistamist, sealhulgas koostamisprofiile ja Caddy HTTPS.
+
+### Töölauarakendus (Electron)
+
+OmniRoute tarnib töölaua ümbrist, mis on ehitatud Electron 41 + electron-builderile 26.10. Saadaolevad skriptid (tööruumi juur):
+
+```bash
+npm run electron:dev          # Run desktop with hot-reload
+npm run electron:build        # Build for current OS (auto-detected)
+npm run electron:build:win    # Windows installer (NSIS + portable)
+npm run electron:build:mac    # macOS (dmg + zip, arm64+x64)
+npm run electron:build:linux  # Linux (AppImage + deb + rpm)
+npm run electron:smoke:packaged  # Smoke-test packaged build
+```
+
+Töölaua installiprogrammide versioonid on lisatud GitHub väljaannetele. Täieliku Electron -sügavsukeldumise (allkirjastamine, IPC -sild, distributsioonid) leiate jaotisest [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(criado em fase posterior)_.
+
+### Peata server (CI/automation)
+
+Järelevalveta seadistuste jaoks (Docker, Kubernetes, CI) kasutage:
+
+```bash
+omniroute setup --non-interactive
+omniroute providers test-batch
+```
+
+Koos env vars-idega (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET` jne) võimaldab see teil keerutada OmniRoute eksemplari, mis on täielikult skriptitav.
+
+### CLI Valikud
+
+| Käsk                    | Kirjeldus                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `omniroute`             | Käivitage server (`PORT=20128`, API ja armatuurlaud samas pordis)                    |
+| `omniroute setup`       | Juhendatud CLI kasutuselevõtt parooli ja esimese pakkuja jaoks                       |
+| `omniroute doctor`      | Käivitage kohalik tervisekontroll ilma serverit käivitamata                          |
+| `omniroute providers`   | Avastage, loendage, kinnitage ja testige CLI teenusepakkujaid                        |
+| `omniroute config`      | CLI tööriista konfiguratsioon — loend, hankige, määrake, kinnitage konfiguratsioonid |
+| `omniroute status`      | Võrguühenduseta oleku armatuurlaud — versioon, DB, tööriistad, konfiguratsioon       |
+| `omniroute logs`        | Voogesitage API kasutusloge (toetab `--follow`)                                      |
+| `omniroute update`      | Kontrollige OmniRoute värskendusi või rakendage neid                                 |
+| `omniroute provider`    | Halda teenusepakkuja ühendusi — lisada, loetleda, eemaldada, testida, vaikimisi      |
+| `omniroute --port 3000` | Seadke canonical/API port väärtuseks 3000                                            |
+| `omniroute --mcp`       | Käivita MCP server (stdio transport)                                                 |
+| `omniroute --no-open`   | Ärge avage brauserit automaatselt                                                    |
+| `omniroute --help`      | Näita abi                                                                            |
+
+Peata seadistust saab skriptida lippude või keskkonnamuutujatega:
+
+```bash
+omniroute setup --non-interactive --password "$OMNIROUTE_PASSWORD"
+omniroute setup --non-interactive --add-provider --provider openai --api-key "$OPENAI_API_KEY"
+omniroute setup --non-interactive --add-provider --provider openai --api-key "$OPENAI_API_KEY" --test-provider
+```
+
+Käivitage kohalik diagnostika ilma armatuurlauda avamata:
+
+```bash
+omniroute doctor
+omniroute doctor --json
+omniroute doctor --no-liveness
+```
+
+Pakkujate haldamine SSH või skriptide kaudu armatuurlauda avamata.
+
+```bash
+omniroute providers available
+omniroute providers available --search openai
+omniroute providers available --category api-key
+omniroute providers list
+omniroute providers test <id-or-name>
+omniroute providers test-all
+omniroute providers validate
+```
+
+---
+
+## CLI-tööriista seadistamine
+
+### 1) Ühendage teenusepakkujad ja looge API-võti
+
+1. Avage Dashboard → `Providers` ja ühendage vähemalt üks teenusepakkuja (OAuth või API-võti).
+2. Avage Dashboard → `Endpoints` ja looge API-võti.
+3. (Valikuline) Avage Dashboard → `Combos` ja määrake varuahel.
+
+### 2) Suunake oma programmeerimistööriist
+
+```txt
+Baas-URL: http://localhost:20128/v1
+API-võti: [kopeerige lehelt Endpoint]
+Mudel:    if/qwen3.8-max-preview (või mis tahes teenusepakkuja/mudeli prefiks)
+```
+
+Kui teie redaktor ei saa saata päist `Authorization: Bearer ...`, kasutage selle asemel tokeniseeritud ühilduvuse baas-URL-i:
+
+```txt
+Baas-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Mudelite URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Vestluse URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama siltide URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Töötab Claude Code'i, Codex CLI, Cursori, Cline'i, OpenClaw', OpenCode'i ja OpenAI-ga ühilduvate SDK-dega.
+
+#### Automaatne seadistamine käsuga `setup-*`
+
+Baas-URL-i ja võtme käsitsi kleepimise asemel laske OmniRoute'il kirjutada iga tööriista
+konfiguratsioon aktiivse mudelikataloogi põhjal. Üks käsk tööriista kohta:
+
+```bash
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiilid
+omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-ga ühilduv)
+omniroute setup-cline        # Cline CLI + VS Code'i laienduse sätted
+omniroute setup-kilo         # Kilo Code
+omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
+omniroute setup-cursor       # kuvab Cursoris tehtavad sammud
+omniroute setup-roo          # Roo Code'i import + autoImport viit
+omniroute setup-crush        # ~/.config/crush/crush.json
+omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
+omniroute setup-goose        # ~/.config/goose/config.yaml
+omniroute setup-aider        # ~/.aider.conf.yml
+omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
+```
+
+Iga käsk aktsepteerib suvandeid `--remote <url> --api-key <key>`, et seadistada kohalik tööriist
+**kaugserveris** töötava OmniRoute'i kasutamiseks, ning eelvaateks suvandit `--dry-run`. Õigete
+keskkonnamuutujatega CLI käivitamiseks ilma konfiguratsiooni kirjutamata kasutage üldist käivitajat
+`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
+pärandkäivitajad `omniroute launch` (Claude Code) ja
+`omniroute launch-codex` (Codex) on endiselt saadaval.
+
+Täieliku tabeli (mida iga käsk kirjutab, kõik lipud, kohalik või kaugühendus, baas-URL-i
+`/v1` tavad) leiate jaotisest **[CLI-integratsioonid](./CLI-INTEGRATIONS.md)**.
+
+Üksikasjalikud tööriistapõhised seadistusjuhised (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ja teised) leiate eraldi juhendist **[CLI-tööriistade juhend](../reference/CLI-TOOLS.md)**.
+
+---
+
+## Protokolli seadistamine (MCP + A2A)
+
+### MCP seadistamine (mudeli kontekstiprotokoll)
+
+Käivitage MCP transport stdio režiimis:
+
+```bash
+omniroute --mcp
+```
+
+Soovitatav valideerimisvoog:
+
+```bash
+# 1. Start MCP server
+omniroute --mcp
+
+# 2. From your MCP client, call:
+omniroute_get_health        # Should return system health
+omniroute_list_combos       # Should return active combos
+
+# 3. Or run the full E2E suite:
+npm run test:protocols:e2e
+```
+
+#### MCP kliendi konfiguratsioon
+
+**Claude kood:**
+
+Claude kood ühendab HTTP kaudu, mida `omniroute --mcp` (stdio) ei käivitu. HTTP transport on vaikimisi välja lülitatud: esmalt lubage see töötavas serveris. Kui armatuurlauale sisselogimine on lubatud, saab päring ilma mandaadita `401`, seega edastage API klahv, mis sisaldab `mcp:connect` (või `manage`); võti ilma `manage`/`admin` vajab samuti iga tööriista ulatust (vt [MCP Server → MCP tööriista ulatused](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+
+```bash
+omniroute mcp enable --transport streamable-http
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
+  --header "Authorization: Bearer your-key"
+```
+
+**Cursor / Cline:**
+
+Lisage oma MCP seadetesse (stdio, klahviga, et helistajal oleks põhiline):
+
+```json
+{
+  "mcpServers": {
+    "omniroute": {
+      "command": "omniroute",
+      "args": ["--mcp"],
+      "env": {
+        "OMNIROUTE_API_KEY": "your-key",
+        "OMNIROUTE_BASE_URL": "http://localhost:20128"
+      }
+    }
+  }
+}
+```
+
+Või kui `mcpTransport` on `streamable-http` (seadke see `/dashboard/mcp` või `omniroute mcp enable --transport streamable-http`-le), suunake kliendi kaug- MCP serveri kirje `http://localhost:20128/api/mcp/stream`.
+
+Võti liigub `Authorization: Bearer <api-key>` (vt [MCP Server → Kaughostide kaugjuurdepääs](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) ; kaugvõti vajab `mcp:connect` ja selle read/write ulatuseid).
+
+**Täielik MCP dokumentatsioon:** [MCP server README](../../open-sse/mcp-server/README.md) — 110 tööriistad, IDE konfiguratsioonid, Python/TS/Go kliendid. Operaatori viide CCR/dedup tihendustööriistadele (markerid, eeltingimused, tööriistapõhised ulatused, otsingu leheküljed, diagnostika): [Compression Engines → Eeltingimused / kasutaja juhend](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+### A2A seadistamine (agent-agendi protokoll)
+
+Kinnitage agendikaart:
+
+```bash
+curl http://localhost:20128/.well-known/agent.json
+```
+
+Saada ülesanne:
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
+```
+
+**Täielik A2A dokumentatsioon:** [A2A Server README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, oskused, voogesitus, ülesannete elutsükkel.
+
+---
+
+## Ajalõpu seadistus
+
+### Põhilised ajalõpud
+
+Enamiku juurutuste puhul vajate ainult neid kahte muutujat:
+
+| Muutuja                  | Vaikeväärtus                        | Otstarve                                                                                                                                                        |
+| ------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                            | Ühine lähtetase ülesvoolu vastuse alguse ajalõpu, peidetud Undici ajalõppude, TLS-sõrmejäljepäringute ning API-silla päringu- ja puhverserveri ajalõppude jaoks |
+| `STREAM_IDLE_TIMEOUT_MS` | pärib väärtuse `REQUEST_TIMEOUT_MS` | Maksimaalne ajavahemik voogedastuse andmeplokkide vahel, enne kui OmniRoute katkestab SSE-voo                                                                   |
+
+Tagasiühilduvus säilib: olemasolevad `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` ja muud kihipõhised ajalõpumuutujad töötavad endiselt ning alistavad ühise lähtetaseme.
+
+### Teenusepakkujapõhised märkused
+
+Claude Code'iga ühilduvate ülesvooluteenuste (`anthropic-compatible-cc-*`) puhul tuletab OmniRoute väljamineva `X-Stainless-Timeout` päise lahendatud päringu ajalõpust, et teenusepakkujapoolsed lugemise ajalõpud oleksid teie keskkonnaseadistusega kooskõlas.
+
+Kolmandate osapoolte Claude Code'iga ühilduvate pöördpuhverserverite puhul hoiab OmniRoute vaikimisi `anthropic-beta` väärtuste komplekti konservatiivsena ja kui `Client Cache Control` on jäetud väärtusele `Auto`, edastab ainult kliendi määratud `cache_control` markerid. Lubage ühendusepõhine lüliti „Enable redact-thinking beta” ainult siis, kui ülesvooluteenus nõuab konkreetselt redigeeritud Claude'i mõttekäigu vooge.
+
+### Täpsemad ajalõpu alistused
+
+| Muutuja                                  | Vaikeväärtus                                     | Otstarve                                                                        |
+| ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | pärib väärtuse `REQUEST_TIMEOUT_MS`              | Ülesvoolu vastuse alguse ajalõpp, mida kasutatakse vastusepäiste saabumiseni    |
+| `FETCH_HEADERS_TIMEOUT_MS`               | pärib väärtuse `FETCH_TIMEOUT_MS`                | Undici ajapiirang ülesvoolu vastusepäiste vastuvõtmiseks                        |
+| `FETCH_BODY_TIMEOUT_MS`                  | pärib väärtuse `FETCH_TIMEOUT_MS`                | Undici ajapiirang ülesvoolu vastuse sisu andmeplokkide vahel (`0` keelab selle) |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                          | Undici TCP-ühenduse loomise ajalõpp                                             |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                           | Undici jõudeoleva keep-alive-sokli ajalõpp                                      |
+| `TLS_CLIENT_TIMEOUT_MS`                  | pärib väärtuse `FETCH_TIMEOUT_MS`                | `wreq-js` kaudu tehtavate TLS-sõrmejäljepäringute ajalõpp                       |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | pärib väärtuse `REQUEST_TIMEOUT_MS` või `600000` | API-pordist töölauaporti suunatava `/v1` puhverserveriliikluse ajalõpp          |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`       | API-silla serveri sissetuleva päringu ajalõpp                                   |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                          | API-silla serveri sissetulevate päiste ajalõpp                                  |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                           | API-silla serveri keep-alive-ajalõpp                                            |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                              | API-silla serveri sokli tegevusetuse ajalõpp (`0` keelab selle)                 |
+
+> **Märkus:** Voogedastuspäringute puhul hõlmab `FETCH_TIMEOUT_MS` ainult ühenduse loomist / esimese ülesvoolu vastuse ootamist. Kui voog on aktiivne, katkestab OmniRoute selle ainult tegeliku seiskumise (`STREAM_IDLE_TIMEOUT_MS`) või Undici vastuse sisu tegevusetuse (`FETCH_BODY_TIMEOUT_MS`) korral.
+
+### Pöördpuhverserveri ühilduvus
+
+Kui käitate OmniRoute'i Nginxi, Caddy, Cloudflare'i või mõne muu pöördpuhverserveri taga, veenduge, et ka puhverserveri ajalõpud oleksid pikemad kui OmniRoute'i voo-/päringuajalõpud.
+
+---
+
+## Eraldi portide režiim
+
+Käivitage API ja töölaud eraldi portides täiustatud kasutusjuhtude jaoks (pöördpuhverserver, konteinerivõrk):
+
+```bash
+PORT=20128 DASHBOARD_PORT=20129 omniroute
+# API:       http://localhost:20128/v1
+# Töölaud:   http://localhost:20129
+```
+
+---
+
+## Kehtetu Linux (xbps-src) mall
+
+Void Linux kasutajate jaoks saate luua algpaketi, kasutades `xbps-src`. Salvestage see plokk `srcpkgs/omniroute/template`:
+
+```bash
+# Template file for 'omniroute'
+pkgname=omniroute
+version=3.8.0
+revision=1
+hostmakedepends="nodejs python3 make"
+depends="openssl"
+short_desc="Universal AI gateway with smart routing for multiple LLM providers"
+maintainer="zenobit <zenobit@disroot.org>"
+license="MIT"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+# Regenerate the checksum for each release with:
+#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
+checksum=PLACEHOLDER_REGENERATE_PER_RELEASE
+system_accounts="_omniroute"
+omniroute_homedir="/var/lib/omniroute"
+export NODE_ENV=production
+export npm_config_engine_strict=false
+export npm_config_loglevel=error
+export npm_config_fund=false
+export npm_config_audit=false
+
+do_build() {
+	local _gyp_arch
+	case "$XBPS_TARGET_MACHINE" in
+		aarch64*) _gyp_arch=arm64 ;;
+		armv7*|armv6*) _gyp_arch=arm ;;
+		i686*) _gyp_arch=ia32 ;;
+		*) _gyp_arch=x64 ;;
+	esac
+
+	NODE_ENV=development npm ci --ignore-scripts
+	npm run build
+	cp -r .next/static .next/standalone/.next/static
+	[ -d public ] && cp -r public .next/standalone/public || true
+
+	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+
+	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+	mkdir -p "$_bs3_release"
+	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+
+	rm -rf .next/standalone/node_modules/@img
+
+	for _mod in pino-abstract-transport split2 process-warning; do
+		cp -r "node_modules/$_mod" .next/standalone/node_modules/
+	done
+}
+
+do_check() {
+	npm run test:unit
+}
+
+do_install() {
+	vmkdir usr/lib/omniroute/.next
+	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+
+	for _d in \
+		.next/standalone/.next/server/app/dashboard \
+		.next/standalone/.next/server/app/dashboard/settings \
+		.next/standalone/.next/server/app/dashboard/providers; do
+		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+	done
+
+	cat > "${WRKDIR}/omniroute" <<'EOF'
+#!/bin/sh
+export PORT="${PORT:-20128}"
+export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
+export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
+mkdir -p "${DATA_DIR}"
+exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
+EOF
+	vbin "${WRKDIR}/omniroute"
+}
+
+post_install() {
+	vlicense LICENSE
+}
+```
+
+---
+
+## Desinstallimine
+
+| Käsk                     | Toiming                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Eemaldab süsteemirakenduse, kuid **säilitab teie andmebaasi ja seadistused** kataloogis `~/.omniroute`. |
+| `npm run uninstall:full` | Eemaldab rakenduse JA **kustutab jäädavalt kõik seadistused, võtmed ja andmebaasid**.                   |
+
+> Kõigi meetodite üksikasjalikud desinstallimisjuhised leiate failist [UNINSTALL.md](./UNINSTALL.md).

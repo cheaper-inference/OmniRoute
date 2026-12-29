@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: omniroute
+
+resources:
+  - ../../base
+
+# The Ingress is opt-in. Applying this overlay as-is gives a ClusterIP Service
+# and nothing reachable from outside the cluster; #21008 was the other way
+# round. Uncomment to publish it, and read the host and TLS notes in
+# ../../components/ingress-nginx/ingress.yaml first.
+#
+# components:
+#   - ../../components/ingress-nginx
+
+patches:
+  - path: pvc-storageclass.yaml
+    target:
+      kind: PersistentVolumeClaim
+      name: omniroute-data

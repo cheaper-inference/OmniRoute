@@ -1,0 +1,67 @@
+# OmniRoute vs Alternatives (मराठी)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇹 [am](../../../am/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇦 [ar](../../../ar/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇿 [az](../../../az/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇬 [bg](../../../bg/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇩 [bn](../../../bn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇦 [bs](../../../bs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇿 [cs](../../../cs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇰 [da](../../../da/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇪 [de](../../../de/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇷 [el](../../../el/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇸 [es](../../../es/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇪 [et](../../../et/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇷 [fa](../../../fa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇮 [fi](../../../fi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇷 [fr](../../../fr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇪 [ga](../../../ga/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [gu](../../../gu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ha](../../../ha/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇱 [he](../../../he/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [hi](../../../hi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇷 [hr](../../../hr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇺 [hu](../../../hu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇲 [hy](../../../hy/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇩 [id](../../../id/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ig](../../../ig/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇹 [it](../../../it/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇯🇵 [ja](../../../ja/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇪 [ka](../../../ka/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇭 [km](../../../km/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [kn](../../../kn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇷 [ko](../../../ko/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇹 [lt](../../../lt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇻 [lv](../../../lv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ml](../../../ml/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇾 [ms](../../../ms/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇹 [mt](../../../mt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇲 [my](../../../my/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇵 [ne](../../../ne/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇱 [nl](../../../nl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇴 [no](../../../no/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [or](../../../or/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [pa](../../../pa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇭 [phi](../../../phi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇱 [pl](../../../pl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇹 [pt](../../../pt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇴 [ro](../../../ro/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇺 [ru](../../../ru/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇰 [si](../../../si/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇰 [sk](../../../sk/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇮 [sl](../../../sl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇸 [sr](../../../sr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇪 [sv](../../../sv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇪 [sw](../../../sw/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ta](../../../ta/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [te](../../../te/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇭 [th](../../../th/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇷 [tr](../../../tr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇰 [ur](../../../ur/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇿 [uz](../../../uz/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇻🇳 [vi](../../../vi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [yo](../../../yo/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)
+
+---
+
+वस्तुनिष्ठ वैशिष्ट्य तुलना वि लोकप्रिय मुक्त-स्रोत AI राउटर.
+
+> **कार्यपद्धती** : सार्वजनिक रिपो ऑडिट 2026-Q2. सूचीबद्ध केल्याप्रमाणे आवृत्त्या. PR — द्वारे सुधारणा सबमिट करा आम्हाला हे अचूक हवे आहे.
+
+| वैशिष्ट्य                                           |                OmniRoute 3.8                |   LiteLLM 1.x    | OpenRouter (SaaS) |   पोर्टकी   |
+| --------------------------------------------------- | :-----------------------------------------: | :--------------: | :---------------: | :---------: |
+| **प्रदाते**                                         |                   **329**                   |       ~100       |        ~50        |     ~30     |
+| **मोफत प्रवेश प्रदाते**                             |         **78 विनामूल्य प्रवेशासह**          |       n/a        |      पासथ्रू      |     n/a     |
+| **स्वत: होस्ट करण्यायोग्य**                         |                     ✅                      |        ✅        |        ❌         |   ⚠ दिले    |
+| **OAuth कॅटलॉग नोंदी**                              |                   **23**                    |      आंशिक       |        ❌         |     ❌      |
+| **स्वयं-फॉलबॅक कॉम्बो**                             |                **22 धोरणे**                 | प्राधान्य-आधारित |    स्तर-आधारित    |    भारित    |
+| **फ्यूजन (समांतर पॅनेल + न्यायाधीश संश्लेषण)**      |                     ✅                      |        ❌        |        ❌         |     ❌      |
+| **टियर 1/2/3 फॉलबॅक (सदस्यता→ स्वस्त → मोफत)**      |                   ✅ + UI                   |     मॅन्युअल     |        n/a        |  मॅन्युअल   |
+| **टोकन कॉम्प्रेशन**                                 | 12-इंजिन स्टॅक (RTK + केव्हमॅन + LLMLingua) |   काहीही नाही    |    काहीही नाही    | काहीही नाही |
+| **मल्टीमोडल जनरेशन (speech/music/video)**           |                     ✅                      |        ❌        |      पासथ्रू      |     ❌      |
+| **अंगभूत MCP सर्व्हर**                              |           ✅ 110 साधने, 33 स्कोप            |        ❌        |        ❌         |     ❌      |
+| **A2A प्रोटोकॉल**                                   |                ✅ 6 कौशल्ये                 |        ❌        |        ❌         |     ❌      |
+| **मेमरी (FTS5 + वेक्टर)**                           |                     ✅                      |        ❌        |        ❌         |     ❌      |
+| **रेलिंग (PII, इंजेक्शन, दृष्टी)**                  |                     ✅                      |      आंशिक       |        ❌         |   ✅ दिले   |
+| **क्लाउड एजंट एकत्रीकरण**                           |         Codex, Cursor, Devin, Jules         |        ❌        |        ❌         |     ❌      |
+| **प्रति प्रदाता सर्किट ब्रेकर**                     |       ✅ 3-राज्य, आळशी पुनर्प्राप्ती        |      मूलभूत      |        ❌         |     ✅      |
+| **TLS फिंगरप्रिंट स्टिल्थ (JA3/JA4)**               |                 ✅ wreq-js                  |        ❌        |        ❌         |     ❌      |
+| **Eval फ्रेमवर्क**                                  |                  ✅ अंगभूत                  |        ❌        |        ❌         |   ⚠ दिले    |
+| **MITM प्रॉक्सी ( Cursor/Antigravity इंटरसेप्ट )**  |             ✅ क्रॉस-प्लॅटफॉर्म             |        ❌        |        ❌         |     ❌      |
+| **सिस्टम ट्रेसह CLI ( Electron नाही)**              |                     ✅                      |        ❌        |        n/a        |     n/a     |
+| **CLI मशीन-आयडी ऑटो-ऑथ**                            |                     ✅                      |        ❌        |        n/a        |     n/a     |
+| **डॅशबोर्ड**                                        |                 Next.js 16                  |      मूलभूत      |       मालकी       |    मालकी    |
+| **i18n**                                            |                 **67 लोकल**                 |        ❌        |        ❌         |      ⚠      |
+| **सार्वजनिक एजंट कौशल्ये (SKILL.md)**               |                    ✅ 45                    |        ❌        |        ❌         |     ❌      |
+| **टनेल सपोर्ट (क्लाउडफ्लारेड, Tailscale, एनग्रोक)** |                     ✅                      |        ❌        |        n/a        |     n/a     |
+| **परवाना**                                          |                     MIT                     |       MIT        |       मालकी       |    मालकी    |
+
+## OmniRoute कधी निवडायचे
+
+- आपण स्वत: ची यजमान आणि इच्छित** जास्तीत जास्त प्रदाता कव्हरेज** (५४१ प्रदाता, ७८ विनामूल्य प्रवेशासह)
+- तुम्हाला ए** अंगभूत MCP सर्व्हर** (LLM टूल्स, मेमरी, कौशल्ये टूल्स म्हणून उघड)
+- तुम्हाला गरज आहे**A2A प्रोटोकॉल** एजंट-टू-एजंट वर्कफ्लोसाठी
+- तुम्हाला पाहिजे** फिंगरप्रिंट चोरी** (JA3/JA4) अपस्ट्रीम CAPTCHAs द्वारे शोध टाळण्यासाठी
+- तुम्हाला गरज आहे** एंटरप्राइझ वैशिष्ट्ये** (गार्डरेल्स, इव्हल्स, ऑडिट ट्रेल) SaaS बिलाशिवाय
+
+## LiteLLM कधी निवडावे
+
+- तुम्ही **Python-प्रथम** आहात आणि तुम्हाला `litellm.completion()` सोबत घट्ट एकत्रीकरण आवश्यक आहे
+- तुम्हाला **परिपक्व उत्पादन डिप्लॉयमेंट कृती-पद्धती** (k8s, Helm charts) आवश्यक आहेत
+- तुमची टीम आधीपासूनच Python मायक्रोसर्व्हिसेस चालवते
+
+## OpenRouter (SaaS) कधी निवडावे
+
+- तुम्हाला स्वतः होस्ट करायचे नाही
+- SaaS अधिभारासह प्रति-टोकन शुल्क देणे तुम्हाला मान्य आहे
+- सर्व प्रदात्यांसाठी तुम्हाला **एकच पेमेंट पद्धत** आवश्यक आहे
+
+## पोर्टकी कधी निवडायची
+
+- तुम्हाला ए** व्यावसायिक SLA** अपटाइम हमीसह
+- तुम्ही प्राधान्य द्या** व्यवस्थापित डॅशबोर्ड** ओव्हरहेड ऑपरेशनशिवाय
+- तुम्हाला गरज आहे** एंटरप्राइझ अनुपालन** बॉक्सच्या बाहेर वैशिष्ट्ये
+
+---
+
+_हा तक्ता अचूक ठेवण्यासाठी PR द्वारे सुधारणा सबमिट करा._

@@ -1,0 +1,12 @@
+# GEMINI.md (മലയാളം)
+
+🌐 **Languages:** 🇺🇸 [English](../../../GEMINI.md) · 🇪🇹 [am](../am/GEMINI.md) · 🇸🇦 [ar](../ar/GEMINI.md) · 🇦🇿 [az](../az/GEMINI.md) · 🇧🇬 [bg](../bg/GEMINI.md) · 🇧🇩 [bn](../bn/GEMINI.md) · 🇧🇦 [bs](../bs/GEMINI.md) · 🇨🇿 [cs](../cs/GEMINI.md) · 🇩🇰 [da](../da/GEMINI.md) · 🇩🇪 [de](../de/GEMINI.md) · 🇬🇷 [el](../el/GEMINI.md) · 🇪🇸 [es](../es/GEMINI.md) · 🇪🇪 [et](../et/GEMINI.md) · 🇮🇷 [fa](../fa/GEMINI.md) · 🇫🇮 [fi](../fi/GEMINI.md) · 🇫🇷 [fr](../fr/GEMINI.md) · 🇮🇪 [ga](../ga/GEMINI.md) · 🇮🇳 [gu](../gu/GEMINI.md) · 🇳🇬 [ha](../ha/GEMINI.md) · 🇮🇱 [he](../he/GEMINI.md) · 🇮🇳 [hi](../hi/GEMINI.md) · 🇭🇷 [hr](../hr/GEMINI.md) · 🇭🇺 [hu](../hu/GEMINI.md) · 🇦🇲 [hy](../hy/GEMINI.md) · 🇮🇩 [id](../id/GEMINI.md) · 🇳🇬 [ig](../ig/GEMINI.md) · 🇮🇹 [it](../it/GEMINI.md) · 🇯🇵 [ja](../ja/GEMINI.md) · 🇬🇪 [ka](../ka/GEMINI.md) · 🇰🇭 [km](../km/GEMINI.md) · 🇮🇳 [kn](../kn/GEMINI.md) · 🇰🇷 [ko](../ko/GEMINI.md) · 🇱🇹 [lt](../lt/GEMINI.md) · 🇱🇻 [lv](../lv/GEMINI.md) · 🇮🇳 [mr](../mr/GEMINI.md) · 🇲🇾 [ms](../ms/GEMINI.md) · 🇲🇹 [mt](../mt/GEMINI.md) · 🇲🇲 [my](../my/GEMINI.md) · 🇳🇵 [ne](../ne/GEMINI.md) · 🇳🇱 [nl](../nl/GEMINI.md) · 🇳🇴 [no](../no/GEMINI.md) · 🇮🇳 [or](../or/GEMINI.md) · 🇮🇳 [pa](../pa/GEMINI.md) · 🇵🇭 [phi](../phi/GEMINI.md) · 🇵🇱 [pl](../pl/GEMINI.md) · 🇵🇹 [pt](../pt/GEMINI.md) · 🇧🇷 [pt-BR](../pt-BR/GEMINI.md) · 🇷🇴 [ro](../ro/GEMINI.md) · 🇷🇺 [ru](../ru/GEMINI.md) · 🇱🇰 [si](../si/GEMINI.md) · 🇸🇰 [sk](../sk/GEMINI.md) · 🇸🇮 [sl](../sl/GEMINI.md) · 🇷🇸 [sr](../sr/GEMINI.md) · 🇸🇪 [sv](../sv/GEMINI.md) · 🇰🇪 [sw](../sw/GEMINI.md) · 🇮🇳 [ta](../ta/GEMINI.md) · 🇮🇳 [te](../te/GEMINI.md) · 🇹🇭 [th](../th/GEMINI.md) · 🇹🇷 [tr](../tr/GEMINI.md) · 🇺🇦 [uk-UA](../uk-UA/GEMINI.md) · 🇵🇰 [ur](../ur/GEMINI.md) · 🇺🇿 [uz](../uz/GEMINI.md) · 🇻🇳 [vi](../vi/GEMINI.md) · 🇳🇬 [yo](../yo/GEMINI.md) · 🇨🇳 [zh-CN](../zh-CN/GEMINI.md) · 🇹🇼 [zh-TW](../zh-TW/GEMINI.md)
+
+---
+
+> മാറ്റങ്ങൾ വരുത്തുന്നതിന് മുമ്പ് [AGENTS.md](../../../AGENTS.md) വായിക്കുക. എല്ലാ സംഭാവകരും പങ്കിടുന്ന നിയമങ്ങൾ ഇതിൽ അടങ്ങിയിരിക്കുന്നു: 23 ഹാർഡ് റൂൾസ്, ക്വാളിറ്റി ഗേറ്റുകൾ, കോഡ് കൺവെൻഷനുകൾ, ഓരോ ഫയലും എവിടെ പോകുന്നു, റിപ്പോസിറ്ററിയുടെ മാപ്പ്, പ്രാദേശിക വികസന പരിതസ്ഥിതിയിൽ എങ്ങനെ ആക്സസ് ചെയ്യാം.
+
+Gemini ക്ക് മാത്രം ബാധകമായ കുറിപ്പുകൾ:
+
+- `activate_skill` ടൂൾ ഉപയോഗിച്ച് കഴിവുകൾ സജീവമാക്കുന്നു (സെഷൻ ആരംഭിക്കുമ്പോൾ നൈപുണ്യങ്ങളുടെ മെറ്റാഡാറ്റ ലോഡുചെയ്യുന്നു, കൂടാതെ മുഴുവൻ ഉള്ളടക്കവും ആവശ്യാനുസരണം സജീവമാക്കുന്നു).
+- ഇന്ന് Gemini ന് മാത്രം ബാധകമായ മറ്റ് നിയമങ്ങളൊന്നുമില്ല. ഈ ഫയലിലേക്ക് വീണ്ടും പദ്ധതി നിയമങ്ങൾ ചേർക്കരുത്. പകരം ഫയൽ `AGENTS.md` എഡിറ്റ് ചെയ്യുക, അതുവഴി എല്ലാ സഹായിയും ഒരേ നിർദ്ദേശങ്ങൾ കാണും.

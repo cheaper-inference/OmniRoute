@@ -1,0 +1,445 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Alert } from "@omniroute/ui-kit/alert";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+
+import { Button, Card } from "@/shared/components";
+import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
+import Textarea from "@/shared/components/Textarea";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+
+// ─── Sample payloads ──────────────────────────────────────────────────────────
+
+const SAMPLE_TEXT = `data: {"id":"chatcmpl_demo","object":"chat.completion.chunk","created":1745366400,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{"role":"assistant","content":"Hello"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl_demo","object":"chat.completion.chunk","created":1745366400,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{"content":" from OmniRoute"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl_demo","object":"chat.completion.chunk","created":1745366400,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":12,"completion_tokens":4,"total_tokens":16}}
+
+data: [DONE]
+`;
+
+const SAMPLE_TOOL = `data: {"id":"chatcmpl_tool","object":"chat.completion.chunk","created":1745366400,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_123","type":"function","function":{"name":"lookup_weather","arguments":"{\\"city\\":\\"Tok"}}]},"finish_reason":null}]}
+
+data: {"id":"chatcmpl_tool","object":"chat.completion.chunk","created":1745366400,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"yo\\"}"}}]},"finish_reason":null}]}
+
+data: {"id":"chatcmpl_tool","object":"chat.completion.chunk","created":1745366400,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":23,"completion_tokens":9,"total_tokens":32}}
+
+data: [DONE]
+`;
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function getFramePreview(data: unknown): string {
+  if (typeof data === "string") return data;
+  if (!data || typeof data !== "object") return "";
+
+  const record = data as Record<string, unknown>;
+  const delta = record.delta;
+  if (typeof delta === "string") return delta;
+
+  const item = record.item;
+  if (item && typeof item === "object") {
+    const itemRecord = item as Record<string, unknown>;
+    const type = itemRecord.type;
+    const text = itemRecord.text;
+    const name = itemRecord.name;
+    if (typeof text === "string" && text) return text;
+    if (typeof name === "string" && name) return `${type || "item"}: ${name}`;
+    if (typeof type === "string" && type) return type;
+  }
+
+  const text = record.text;
+  if (typeof text === "string" && text) return text;
+
+  return JSON.stringify(data).slice(0, 140);
+}
+
+function parseSseFrames(rawSse: string): Array<{ event: string; preview: string }> {
+  return rawSse
+    .split("\n\n")
+    .map((frame) => frame.trim())
+    .filter(Boolean)
+    .map((frame) => {
+      const eventLine = frame
+        .split("\n")
+        .find((line) => line.startsWith("event:"))
+        ?.replace(/^event:\s*/, "")
+        .trim();
+      const dataLine = frame
+        .split("\n")
+        .find((line) => line.startsWith("data:"))
+        ?.replace(/^data:\s*/, "");
+
+      if (dataLine === "[DONE]") {
+        return { event: "done", preview: "[DONE]" };
+      }
+
+      let parsedData: unknown = dataLine || "";
+      try {
+        parsedData = dataLine ? JSON.parse(dataLine) : "";
+      } catch {
+        parsedData = dataLine || "";
+      }
+
+      return {
+        event: eventLine || "message",
+        preview: getFramePreview(parsedData),
+      };
+    });
+}
+
+// ─── MiniStat ────────────────────────────────────────────────────────────────
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <Card>
+      <div className="p-4">
+        <p className="text-lg font-semibold text-text-main">{value}</p>
+        <p className="ci-eyebrow" data-size="3xs">
+          {label}
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+// ─── Props ───────────────────────────────────────────────────────────────────
+
+export interface StreamTransformerAccordionProps {
+  forceOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+/**
+ * Refactor of StreamTransformerMode wrapped in a Collapsible-style header with
+ * lazy-render guard (D7): content only mounts after the section is first opened.
+ *
+ * Visual structure matches @/shared/components/Collapsible (variant="default") so
+ * F9 can swap to the shared component without layout changes once Collapsible
+ * gains an onOpenChange callback.
+ */
+export default function StreamTransformerAccordion({
+  forceOpen,
+  onOpenChange,
+}: StreamTransformerAccordionProps) {
+  const t = useTranslations("translator");
+
+  const translateOrFallback = useCallback(
+    (key: string, fallback: string, values?: Record<string, unknown>) => {
+      try {
+        const translated = t(key, values);
+        return translated === key || translated === `translator.${key}` ? fallback : translated;
+      } catch {
+        return fallback;
+      }
+    },
+    [t]
+  );
+
+  // ── Open state (controlled by forceOpen; local toggle otherwise) ──────────
+  const [open, setOpen] = useState(Boolean(forceOpen));
+  // D7 lazy-render guard: once mounted, keep content in DOM.
+  const [hasOpened, setHasOpened] = useState(Boolean(forceOpen));
+  // Track previous forceOpen so the effect only reacts to false→true transitions.
+  // Without this, a manual close while forceOpen stays true would re-open the accordion
+  // on the very next render.
+  const prevForceOpen = useRef(Boolean(forceOpen));
+
+  // Sync forceOpen changes from parent after mount (deep-link / back-forward navigation).
+  useEffect(() => {
+    const prev = prevForceOpen.current;
+    prevForceOpen.current = Boolean(forceOpen);
+    if (!prev && forceOpen) {
+      setOpen(true);
+      setHasOpened(true);
+      onOpenChange?.(true);
+    }
+  }, [forceOpen, onOpenChange]);
+
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      if (next) setHasOpened(true);
+      onOpenChange?.(next);
+    },
+    [onOpenChange]
+  );
+
+  // ── Transform state (only matters once content is mounted) ────────────────
+  const [rawSse, setRawSse] = useState(SAMPLE_TEXT);
+  const [transformedSse, setTransformedSse] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
+  const [error, setError] = useState<string | null>(null);
+
+  const transformedFrames = useMemo(() => parseSseFrames(transformedSse), [transformedSse]);
+  const eventCount = transformedFrames.length;
+  const uniqueEventCount = new Set(transformedFrames.map((frame) => frame.event)).size;
+
+  const runTransform = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/translator/transform-stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawSse }),
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        transformed?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.success) {
+        // Hard Rule #12: display only the sanitized error string from buildErrorBody — no stack.
+        throw new Error(
+          extractApiErrorMessage(data, translateOrFallback("requestFailed", "Request failed"))
+        );
+      }
+
+      setTransformedSse(data.transformed || "");
+    } catch (err) {
+      const raw =
+        err instanceof Error
+          ? err.message
+          : translateOrFallback("streamTransformFailed", "Failed to transform stream");
+      // Defence-in-depth: strip any accidental stack-trace suffix.
+      setError(raw.replace(/\s+at\s+\/.*/g, ""));
+    } finally {
+      setLoading(false);
+    }
+  }, [rawSse, translateOrFallback]);
+
+  // ── Titles (computed once per render for readability) ─────────────────────
+  const title = translateOrFallback(
+    "advancedStreamTransformTitle",
+    "Stream Transformer (Chat → Responses SSE)"
+  );
+  const subtitle = translateOrFallback(
+    "advancedStreamTransformSubtitle",
+    "Converte SSE Chat Completions em Responses API."
+  );
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  return (
+    <Disclosure
+      open={open}
+      onOpenChange={handleOpenChange}
+      className="rounded-lg border border-border bg-surface"
+    >
+      <DisclosureTrigger className="gap-3 p-4">
+        <span className="flex min-w-0 items-center gap-3">
+          <Icon name="swap_horiz" size={18} className="text-text-muted" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-text-main">{title}</span>
+            <span className="block truncate text-xs text-text-muted">{subtitle}</span>
+          </span>
+        </span>
+      </DisclosureTrigger>
+
+      {/* ── Content: lazy-render guard (D7) — mounted on first open, then kept (hidden)
+          so the pasted SSE and the last result survive closing the section. ───── */}
+      <DisclosureContent keepMounted={hasOpened} className="border-t border-border">
+        <div className="p-4">
+          <div className="space-y-5 min-w-0">
+            {/* Info banner */}
+            <Alert
+              variant="info"
+              dismissible={false}
+              icon={<Icon name="swap_horiz" size={18} />}
+              title={translateOrFallback("streamTransformerTitle", "Responses Stream Transformer")}
+              description={translateOrFallback(
+                "streamTransformerDescription",
+                "Paste a chat completions SSE stream, run it through OmniRoute's Responses transformer, and inspect the emitted response.* events before wiring a client."
+              )}
+            />
+
+            <Card>
+              <div className="p-4 flex flex-col gap-4">
+                {/* Action buttons */}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRawSse(SAMPLE_TEXT)}
+                    aria-label={translateOrFallback("loadTextSample", "Load text sample")}
+                  >
+                    {translateOrFallback("loadTextSample", "Load text sample")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRawSse(SAMPLE_TOOL)}
+                    aria-label={translateOrFallback("loadToolSample", "Load tool-call sample")}
+                  >
+                    {translateOrFallback("loadToolSample", "Load tool-call sample")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    icon="play_arrow"
+                    onClick={runTransform}
+                    loading={loading}
+                    aria-label={translateOrFallback(
+                      "transformToResponses",
+                      "Transform to Responses"
+                    )}
+                  >
+                    {translateOrFallback("transformToResponses", "Transform to Responses")}
+                  </Button>
+                </div>
+
+                {/* Error display — Hard Rule #12: never show raw err.stack */}
+                {error && (
+                  <Notice variant="critical" data-testid="error-display">
+                    {error}
+                  </Notice>
+                )}
+
+                {/* Input / Output panels */}
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  {/* Raw SSE input */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="ci-heading" data-size="sm">
+                        {translateOrFallback("rawChatSseInput", "Raw chat completions SSE")}
+                      </h3>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void copy(rawSse, "input")}
+                        aria-label={translateOrFallback("copyInput", "Copy input")}
+                      >
+                        <Icon name={copied === "input" ? "check" : "content_copy"} size={14} />
+                      </Button>
+                    </div>
+                    <Textarea
+                      value={rawSse}
+                      onChange={(e) => setRawSse(e.target.value)}
+                      data-testid="raw-sse-input"
+                      mono
+                      className="min-h-[360px] w-full"
+                      spellCheck={false}
+                      aria-label={translateOrFallback(
+                        "rawChatSseInput",
+                        "Raw chat completions SSE"
+                      )}
+                    />
+                  </div>
+
+                  {/* Transformed SSE output */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="ci-heading" data-size="sm">
+                        {translateOrFallback(
+                          "transformedResponsesSse",
+                          "Transformed Responses API SSE"
+                        )}
+                      </h3>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void copy(transformedSse, "output")}
+                        disabled={!transformedSse}
+                        aria-label={translateOrFallback("copyOutput", "Copy output")}
+                      >
+                        <Icon name={copied === "output" ? "check" : "content_copy"} size={14} />
+                      </Button>
+                    </div>
+                    <pre
+                      data-testid="transformed-output"
+                      className="min-h-[360px] overflow-auto rounded-lg border border-border bg-bg-subtle px-3 py-3 text-xs font-mono whitespace-pre-wrap break-all"
+                    >
+                      {transformedSse || translateOrFallback("noResultsYet", "No results yet")}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {/* Stats grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <MiniStat
+                label={translateOrFallback("transformedEvents", "Transformed events")}
+                value={eventCount}
+              />
+              <MiniStat
+                label={translateOrFallback("uniqueEventTypes", "Unique event types")}
+                value={uniqueEventCount}
+              />
+              <MiniStat
+                label={translateOrFallback("inputLines", "Input lines")}
+                value={rawSse.split("\n").length}
+              />
+              <MiniStat
+                label={translateOrFallback("outputLines", "Output lines")}
+                value={transformedSse ? transformedSse.split("\n").length : 0}
+              />
+            </div>
+
+            {/* Event timeline */}
+            <Card>
+              <div className="p-4 space-y-3">
+                <h3 className="ci-heading" data-size="sm">
+                  {translateOrFallback("transformedEventTimeline", "Transformed event timeline")}
+                </h3>
+
+                {transformedFrames.length === 0 ? (
+                  <p className="text-sm text-text-muted">
+                    {translateOrFallback(
+                      "transformerTimelineHint",
+                      "Run the transformer to inspect emitted response.output_* events in order."
+                    )}
+                  </p>
+                ) : (
+                  <Table
+                    scrollbarLabel={translateOrFallback("eventType", "Event type")}
+                    scrollLabel={translateOrFallback("eventType", "Event type")}
+                    variant="plain"
+                  >
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>#</TableHead>
+                        <TableHead>{translateOrFallback("eventType", "Event type")}</TableHead>
+                        <TableHead>{translateOrFallback("eventPreview", "Preview")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {transformedFrames.map((frame, index) => (
+                        <TableRow key={`${frame.event}_${index}`} className="align-top">
+                          <TableCell className="text-xs text-text-muted">{index + 1}</TableCell>
+                          <TableCell className="font-mono text-xs text-primary">
+                            {frame.event}
+                          </TableCell>
+                          <TableCell className="break-all text-xs text-text-muted">
+                            {frame.preview}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </DisclosureContent>
+    </Disclosure>
+  );
+}

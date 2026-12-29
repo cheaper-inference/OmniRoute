@@ -1,0 +1,111 @@
+# Self-Hosted Runner Box Operations (.113 pool) (አማርኛ)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../ops/RUNNER_BOX.md) · 🇸🇦 [ar](../../../ar/docs/ops/RUNNER_BOX.md) · 🇦🇿 [az](../../../az/docs/ops/RUNNER_BOX.md) · 🇧🇬 [bg](../../../bg/docs/ops/RUNNER_BOX.md) · 🇧🇩 [bn](../../../bn/docs/ops/RUNNER_BOX.md) · 🇧🇦 [bs](../../../bs/docs/ops/RUNNER_BOX.md) · 🇨🇿 [cs](../../../cs/docs/ops/RUNNER_BOX.md) · 🇩🇰 [da](../../../da/docs/ops/RUNNER_BOX.md) · 🇩🇪 [de](../../../de/docs/ops/RUNNER_BOX.md) · 🇬🇷 [el](../../../el/docs/ops/RUNNER_BOX.md) · 🇪🇸 [es](../../../es/docs/ops/RUNNER_BOX.md) · 🇪🇪 [et](../../../et/docs/ops/RUNNER_BOX.md) · 🇮🇷 [fa](../../../fa/docs/ops/RUNNER_BOX.md) · 🇫🇮 [fi](../../../fi/docs/ops/RUNNER_BOX.md) · 🇫🇷 [fr](../../../fr/docs/ops/RUNNER_BOX.md) · 🇮🇪 [ga](../../../ga/docs/ops/RUNNER_BOX.md) · 🇮🇳 [gu](../../../gu/docs/ops/RUNNER_BOX.md) · 🇳🇬 [ha](../../../ha/docs/ops/RUNNER_BOX.md) · 🇮🇱 [he](../../../he/docs/ops/RUNNER_BOX.md) · 🇮🇳 [hi](../../../hi/docs/ops/RUNNER_BOX.md) · 🇭🇷 [hr](../../../hr/docs/ops/RUNNER_BOX.md) · 🇭🇺 [hu](../../../hu/docs/ops/RUNNER_BOX.md) · 🇦🇲 [hy](../../../hy/docs/ops/RUNNER_BOX.md) · 🇮🇩 [id](../../../id/docs/ops/RUNNER_BOX.md) · 🇳🇬 [ig](../../../ig/docs/ops/RUNNER_BOX.md) · 🇮🇹 [it](../../../it/docs/ops/RUNNER_BOX.md) · 🇯🇵 [ja](../../../ja/docs/ops/RUNNER_BOX.md) · 🇬🇪 [ka](../../../ka/docs/ops/RUNNER_BOX.md) · 🇰🇭 [km](../../../km/docs/ops/RUNNER_BOX.md) · 🇮🇳 [kn](../../../kn/docs/ops/RUNNER_BOX.md) · 🇰🇷 [ko](../../../ko/docs/ops/RUNNER_BOX.md) · 🇱🇹 [lt](../../../lt/docs/ops/RUNNER_BOX.md) · 🇱🇻 [lv](../../../lv/docs/ops/RUNNER_BOX.md) · 🇮🇳 [ml](../../../ml/docs/ops/RUNNER_BOX.md) · 🇮🇳 [mr](../../../mr/docs/ops/RUNNER_BOX.md) · 🇲🇾 [ms](../../../ms/docs/ops/RUNNER_BOX.md) · 🇲🇹 [mt](../../../mt/docs/ops/RUNNER_BOX.md) · 🇲🇲 [my](../../../my/docs/ops/RUNNER_BOX.md) · 🇳🇵 [ne](../../../ne/docs/ops/RUNNER_BOX.md) · 🇳🇱 [nl](../../../nl/docs/ops/RUNNER_BOX.md) · 🇳🇴 [no](../../../no/docs/ops/RUNNER_BOX.md) · 🇮🇳 [or](../../../or/docs/ops/RUNNER_BOX.md) · 🇮🇳 [pa](../../../pa/docs/ops/RUNNER_BOX.md) · 🇵🇭 [phi](../../../phi/docs/ops/RUNNER_BOX.md) · 🇵🇱 [pl](../../../pl/docs/ops/RUNNER_BOX.md) · 🇵🇹 [pt](../../../pt/docs/ops/RUNNER_BOX.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/ops/RUNNER_BOX.md) · 🇷🇴 [ro](../../../ro/docs/ops/RUNNER_BOX.md) · 🇷🇺 [ru](../../../ru/docs/ops/RUNNER_BOX.md) · 🇱🇰 [si](../../../si/docs/ops/RUNNER_BOX.md) · 🇸🇰 [sk](../../../sk/docs/ops/RUNNER_BOX.md) · 🇸🇮 [sl](../../../sl/docs/ops/RUNNER_BOX.md) · 🇷🇸 [sr](../../../sr/docs/ops/RUNNER_BOX.md) · 🇸🇪 [sv](../../../sv/docs/ops/RUNNER_BOX.md) · 🇰🇪 [sw](../../../sw/docs/ops/RUNNER_BOX.md) · 🇮🇳 [ta](../../../ta/docs/ops/RUNNER_BOX.md) · 🇮🇳 [te](../../../te/docs/ops/RUNNER_BOX.md) · 🇹🇭 [th](../../../th/docs/ops/RUNNER_BOX.md) · 🇹🇷 [tr](../../../tr/docs/ops/RUNNER_BOX.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/ops/RUNNER_BOX.md) · 🇵🇰 [ur](../../../ur/docs/ops/RUNNER_BOX.md) · 🇺🇿 [uz](../../../uz/docs/ops/RUNNER_BOX.md) · 🇻🇳 [vi](../../../vi/docs/ops/RUNNER_BOX.md) · 🇳🇬 [yo](../../../yo/docs/ops/RUNNER_BOX.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/ops/RUNNER_BOX.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/ops/RUNNER_BOX.md)
+
+---
+
+በራሱ የሚስተናገደው ገንዳ በ ላይ ይሰራል** .113** ሳጥን (`tomni-proxmox-113`)። ከ2026-10-18 ጀምሮ እያንዳንዱ OmniRoute ሯጭ አለው።** አንድ ሚና** ፣ አንድ መለያ እና የ memory/CPU በጀት የሥራ ጫናው በሚለካው መጠን። የ Turbopack ማስገቢያ ለግንባታው የሚያስፈልገውን ነገር ያገኛል; የተቀሩት ክፍተቶች እስከ የተለኩ ቁንጮቻቸው መጠን ያላቸው ናቸው። ሳጥኑ የሚያሸንፈው የ Turbopack ግንባታ ከተለቀቀው አረንጓዴ ዌብፓክ ግንባታ እና ከተሸፈነ ሥራ ጋር ሲገጣጠም ብቻ ነው። አስተናጋጅ ስዋፕ (16 GB) ያንን ይቀበላል፣ እና የፑል-ጥያቄ ግንቦች የሚስተናገዱ ስለሆነ፣ የ Turbopack ማስገቢያ ብዙ ጊዜ ስራ ፈትቷል
+
+| ሯጭ                   | መለያ            | ሚና                                                                                                                                       | `MemoryHigh` / `MemoryMax` | `CPUQuota`    |
+| -------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------- |
+| `omniroute-113-5`    | `omni-build`   | Turbopack ይገነባል `ci.yml` `Build` (push/dispatch ብቻ)፣ Docker amd64፣ `npm-publish`፣ `nightly-v4-build`፣ `preview-artifact`፣ የሌሊት a11y ግንባታ | 56 GB / 60 GB (ስዋፕ 0)      | 1600 %        |
+| `omniroute-113-6`    | `omni-release` | መልቀቅ-አረንጓዴ (`release-green` + `main-green`)፣ የዌብፓክ ግንባታ                                                                                  | 20 GB / 24 GB (4 GB ይቀያይሩ) | 800 %         |
+| `omniroute-113-2`    | `omni-light`   | የምሽት ምሽት (Schemathesis፣ Quickfoo፣ጋራክ፣ k6)                                                                                                | 12 GB / 16 GB (4 GB ይቀያይሩ) | 600 %         |
+| `omniroute-113`      | `omni-light`   | ከላይ ካለው ተመሳሳይ ገንዳ                                                                                                                        | 8 GB / 12 GB               | 400 %         |
+| OmniHeuris, OmniMind | (የእነሱ ቦታ)      | ጥገኛቦት ብቻ (ከፍተኛው 155 MB እያንዳንዳቸው፣ 2026-10-18)                                                                                             | 4 GB / 6 GB                | እያንዳንዳቸው 200% |
+
+የተለካው 2026-10-18፡
+
+| ምንጭ       | ዋጋ                       | ለማቀድ ምን ማለት ነው                                                                                                                                                                                                                                                                                                       |
+| --------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU | **78 GB / 32 ኮር**        | የ Turbopack ምርት ግንባታ በ 49 GB ያልተሸፈነ (`tests/unit/ci-build-bundler-webpack.test.ts`) ላይ ከፍተኛ ደረጃ ላይ ደርሷል; በሚቀጥለው 16.3.8 የማጠናቀር ደረጃ ብቻ ~ 40 GB ይይዛል (36 GB RSS በ `next-build` እና 17 ሎደር ሰራተኞች በ 3 GB, 2026-10-18 ይለካሉ); የዌብፓክ ግንባታ በ ~ 14–16 GB። አንድ Turbopack + አንድ የዌብፓክ ግንባታ አንድ ላይ ይጣጣማል; ሁለት Turbopack ግንቦች አይደሉም |
+| መለዋወጥ     | 16 GB                    | `omniroute-113-5` በስዋፕ አጥፋ (`MemorySwapMax=0`) ስለሚሮጥ የሸሸ ግንባታ ሳጥኑን ከመቀየር ይልቅ ቆብ ላይ ይቆርጣል                                                                                                                                                                                                                             |
+| `/tmp`    | **12 GB tmpfs = RAM**    | እዚያ የቆመ ማንኛውም ነገር ማህደረ ትውስታ አለ; ተረፈ ምርቶች ከ 3 ሰዓታት በኋላ ይታጠባሉ።                                                                                                                                                                                                                                                         |
+| CPU       | ጭነት 60 በ 32 ኮሮች ላይ ታይቷል  | ከኮታዎቹ በፊት አንድ Turbopack ግንባታ (~ 1166% CPU) እና በተመሳሳይ ሳጥን ላይ ያለው የሽፋን ስብስብ የሌሎችን አድማጮች የልብ ትርታ ረሃብ ነበር (`The self-hosted runner lost communication`፣ #16853)                                                                                                                                                          |
+| ሯጮች       | **7 አድማጮች** (2026-10-28) | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` ደግሞ `omni-build` ይይዛል; `omniroute-113-3/-4/-8` ከሪፖ ተሰርዟል (2026-10-28)                                                                                                                                                                                         |
+
+ገደቦቹ በእያንዳንዱ ክፍል `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` ውስጥ ይኖራሉ (የቀደሙት እሴቶች እንደ `override.conf.bak-20261018` ተጠብቀው ነበር) እና በቀጥታ በ `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — ተተግብረዋል ምንም ዳግም መጀመር የለም፣ ስለዚህ ምንም የሩጫ ስራ አልተነካም። መለያዎች በሩጫዎች API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`) በኩል ይቀየራሉ፣ እንዲሁም በቀጥታ።
+
+## ጽዳት አስተዳዳሪውን ይጫኑ (አንድ ጊዜ፣ በማሽኑ ላይ)
+
+```bash
+scp scripts/ops/runner-janitor.sh root@192.168.0.113:/opt/omniroute-ops/runner-janitor.sh
+ssh root@192.168.0.113 'chmod +x /opt/omniroute-ops/runner-janitor.sh; apt-get install -y lsof'
+# cron (root)፦ በየ30 ደቂቃው፣ ወደ /var/log/runner-janitor.log መዝግብ
+*/30 * * * * MAX_ACTIVE_RUNNERS=8 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
+```
+
+`lsof` ያስፈልጋል፦ ጽዳት አስተዳዳሪው አንድን ዱካ ከማስወገዱ በፊት የተከፈቱ
+ፋይሎችን አንድ ጊዜ በመመልከት ዱካው ስራ ፈት መሆኑን ያረጋግጣል፤ ይህ መሣሪያ ከሌለ
+ምንም ነገር አያስወግድም፣ ይህንንም ይገልጻል
+(exit 1)። ማንኛውንም ለውጥ በመጀመሪያ በ`--dry-run` ይሞክሩ — ምን እንደሚያደርግ
+በትክክል ያትማል፣ ምንም ነገርም አይለውጥም።
+
+በእያንዳንዱ አሂድ የሚያደርገው፦ የራሳችንን ቅሪቶች (`runner-*`፣ `omniroute-*`፣
+`next-build*`፣ `e2e-build.tar.gz`) **በtmpfs ላይ ከ3 ሰዓት** እና በዲስክ
+`_work/_temp` ላይ ከ24 ሰዓት በኋላ ያጸዳል፤ ከ75 ደቂቃ በላይ የቆየ `next-build`ን
+ያቋርጣል (ምንም job ይህን ያህል ጊዜ አይሰራም — በ2026-08-27 GitHub የእሱ job
+እንደጠፋ ካወጀ በኋላ አንዱ ለ70 ደቂቃ ሰርቷል)፤ unit-ቸው **የቆመ**
+runner-ዎችን ከ48 ሰዓት በላይ የቆዩ checkouts ይቀንሳል፤ የዲስክ አጠቃቀም ≥ 85 %፣
+የማህደረ ትውስታ PSI `full/avg60` ≥ 10 %፣ እና የlisteners ብዛት ከ`MAX_ACTIVE_RUNNERS`
+ሲበልጥ (ከomniroute/other ዝርዝር ክፍፍል ጋር) ማንቂያ ይሰጣል። Exit 1 = ትኩረት
+ያስፈልጋል፤ log-ውን ያንብቡ።
+
+የ75 ደቂቃው ሕግ GitHub አስቀድሞ ተስፋ የቆረጠበትን build አይይዝም።
+`Runner.Listener` job-ውን ማደስ ሳይችል ሲቀር፣ `_diag/Runner_*.log` ውስጥ
+`POST request to …/renewjob timed out after 100 seconds` ይታያል፣ API-ው ከመጨረሻው
+የተሳካ renewal በኋላ በአስር ደቂቃ ገደማ job-ውን `completed`
+(failure) ብሎ ያሳውቃል፣ እና `next-build` ምንም job ሳይያያዝበት መስራቱን ይቀጥላል
+(2026-10-18፦ የ#17066 Build በ19:43 እንዳልተሳካ ተመዝግቦ ነበር፣ ነገር ግን build-ው
+ከአምስት ደቂቃ በኋላም 40 GB ይዞ ነበር)። በአዲሱ `_diag/Worker_*.log` ውስጥ
+ref-ውን ያረጋግጡ፣ ከዚያ የbuild tree-ውን ብቻ በPID SIGTERM ይላኩ — `next-build`፣
+`npm run build`፣ `build-next-isolated.mjs` እና የ`_work` workers። `Runner.Listener`፣
+`RunnerService.js` ወይም `Runner.Worker`ን በፍጹም አይንኩ፦ worker-ው job-ው
+እንደተሰረዘ ሪፖርት ያደርጋል፣ listener-ውም በራሱ እንደገና online ይሆናል።
+
+## የRunner units፦ KillMode
+
+የrunner-ው ነባሪ `KillMode=process`፣ unit ሲቆም ወይም እንደገና ሲጀምር
+`Runner.Worker → npm → next-build`ን እንደተነሳ ይተዋል — ወላጅ አልባ build ምንም
+job ሳይያያዝበት RAM እና CPU መጠቀሙን ይቀጥላል። እያንዳንዱ OmniRoute unit
+`KillMode=mixed` ያለው drop-in
+(`/etc/systemd/system/actions.runner.diegosouzapw-OmniRoute.<name>.service.d/10-killmode.conf`)
+ይዟል፦ መጀመሪያ SIGTERM ወደ listener-ው፣ ከዚያ `TimeoutStop` ላይ SIGKILL ወደ
+ጠቅላላው cgroup ይላካል። ይህ በunit-ው ቀጣይ restart ላይ ተግባራዊ ይሆናል —
+**አንድ runner በአንድ ጊዜ፣ ስራ ፈት ሲሆን ብቻ**፣ የስራ ፈትነት ማረጋገጫውን
+እና restart-ውን በአንድ command ውስጥ በማድረግ እንደገና ያስጀምሩ።
+
+## የአሠራር ደንቦች
+
+- **አንድ Turbopack ግንባታ በአንድ ጊዜ — በመለያ ተፈጻሚ ነው።** ሙሉ Turbopack `next build` የሚያሄድ እያንዳንዱ ስራ `[self-hosted, omni-build]` ያነጣጠረ ነው፣ እና ብቻ**`omniroute-113-5`** ያንን መለያ ይይዛል `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, the nightly a11y build (#16853) እና `docker-publish.yml`** amd64** (webpack in BuildKit — Turbopack እዚያ ደነገጠ፣ 33253576569 አሂድ)። የክንድ64 Docker እግር `ubuntu-24.04-arm` ላይ ይቆያል። `docker-publish` amd64 የ `heavy-build-main` concurrency ቡድንን `ci.yml` `Build` (`cancel-in-progress: false`) ጋር ይጋራል። Docker ሞተር `omniroute-113-5` ላይ መሆን አለበት። ሁለተኛ Turbopack ማስገቢያ 78 GB (2 × 33-37 GB እና የተቀረው ሳጥን) አይገጥምም; ሁለተኛ ማስገቢያ ለድር ጥቅል ግንባታ ብቻ ደህንነቱ የተጠበቀ ነው።
+- **የፑል-ጥያቄ ግንባታዎች ተስተናግደዋል (2026-10-18)።** `ci.yml` `Build` ለ `push` እና `workflow_dispatch` ብቻ ወደ `omni-build` ይደርሳል; እያንዳንዱ `pull_request` (የራሱ መነሻ ወይም ሹካ) እና `merge_group` Build በ `ubuntu-latest` ላይ ከድር ጥቅል ጋር ይሰራል። እያንዳንዱ የራሱ መነሻ PR ወደ ማስገቢያው በመዞር፣ የ Turbopack ግንብ ከ29–58 ደቂቃ ያዘ፣ 18 ግንቦች እስከ 18 ሰአታት ተሰልፈዋል፣ እና የተለቀቀው መስመር የራሱ የግፋ ግንባታ በ40 ስራዎች ውስጥ አንድ ጊዜ ቀዳዳ አገኘ። የተስተናገደው፣ ተመሳሳይ PR ግንባታ ከ PR ሌሎች ስራዎች ቀጥሎ 8–12 ደቂቃ ይወስዳል። Turbopack፣ የቅርጫቱ `npm-publish` መርከቦች፣ በምሽት a11y የነባሪው ቅርንጫፍ ግንባታ (04:41 UTC)፣ በእያንዳንዱ ግፋ ወይም መላኪያ ግንባታ፣ እና በራሱ `npm-publish` በሚለቀቅበት መስመር ላይ ተለማምዶ ይቆያል። `tests/unit/build/heavy-build-queue.test.ts` ባለአራት-አንቀፅ በርን ይሰኩት።
+- **የ Turbopack ማስገቢያ ከሚለካው ፍላጎት በታች በሆነ መጠን በጭራሽ አይስጡ።** እ.ኤ.አ. በ2026-10-18 በ18፡06 ክፍተቱ ለ `omni-release` ቦታ ለመስጠት ከዝ 56G/60G ወደ 40G/44G ዝቅ ብሏል። የማጠናቀቂያው ምዕራፍ ለሙሉ ሩጫ በ `MemoryHigh` ላይ ተቀምጧል (ትውስታ PSI `full` 30–43%)፣ እና ቡድኑን የሚጋራው `Runner.Listener` ስራውን ማደስ አልቻለም። የ2026-10-17 የባለቤቱ 56G/60G በተመሳሳይ ቀን ወደነበረበት ተመልሷል። ከዚያ ዋጋ በታች ግንባታው አይወድቅም; ያበሳጫል, እና ስራው ይጠፋል.
+- **Release-Green has its own slot (2026-10-18).** Until then both Release-Green validations ran on `omni-build`: on every push (~10/hour, 97 of 100 push runs cancelled mid-work in one day) and three ~2 h full sweeps a day (the 05:29 sweep waited 6 h for the slot) — the single build slot was oversubscribed several times over and own-origin PR Builds waited for hours. `release-green` and `main-green` now target `omni-release` (`omniroute-113-6` only) with `OMNIROUTE_USE_TURBOPACK=0`, and a started run is no longer cancelled by a newer push (the pending slot still collapses the storm). `tests/unit/build/runner-capacity-routing.test.ts` pins the routing, the webpack switch and that nothing on `omni-release` builds with Turbopack.
+- **የመብራት ገንዳ `omni-light`.** `omniroute-113` እና `omniroute-113-2` ከኋላ ብቻ የሆነ `next build` (~ 5–6 GB፣ webpack) የሚያስፈልጋቸውን የምሽት ምሽቶችን ያካሂዳሉ። `omniroute-113` እስከ እ.ኤ.አ. እስከ 2026-10-18 — ድረስ `MemoryHigh=4G` ነበረው የ Quickfoo ግንብ እዛው ለ54 ደቂቃዎች መንገዱን አስመለሰ። 8 GB ስሮትሉን ያስወግዳል።
+- **ሆን ተብሎ ጥቂት አድማጮች።** አራት OmniRoute ክፍሎች በ2026-08-29 — ተሰናክለዋል እያንዳንዱ ተጨማሪ አድማጭ ከላይ ላለው የማስታወሻ በጀት ሌላ ተከራይ ነው። የጽዳት ጣሪያው 8 (`MAX_ACTIVE_RUNNERS=8` in cron) ነው፡ እያንዳንዱን `Runner.Listener` በሳጥኑ ላይ ይቆጥራል፣ እና OmniHeuris + OmniMind በአምስታችን ላይ ሁለት ይጨምራል።
+- **ክፍል እና Vitest ስራዎች እንደተስተናገዱ ይቆያሉ።** `ci.yml` የንጥል ፍርስራሹን እና የ Vitest ስራውን ወደ `[self-hosted, omni-ci]` የማጠራቀሚያው ተለዋዋጭ `vars.USE_VPS_TEST_RUNNER` `true` ሲሆን ከዚያም ለተመሳሳይ ማከማቻ `pull_request` ሲሮጥ ብቻ ነው። ሹካ፣ `merge_group` እና መግፋት `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`) ላይ ይቆያሉ። ተለዋዋጭው `false` ነው. እ.ኤ.አ. በ2026-10-28 ሶስት ባለ 4-ኮር `omni-ci` አድማጮች ለ `npm ci` 250–270 ሴኮንድ ወስደዋል እና እያንዳንዱ አሃድ ሻርድ የ30 ደቂቃ የስራ ገደቡን ~ 634 s ጋር በማነፃፀር ለተስተናገደ ሻርድ፣ ሳጥኑ 17–24 ጭኖ ነበር። አድማጮቹ ተሰርዘዋል። ተለዋዋጩን መልሰው አያብሩት ያለአድማጮች ለአንድ ክፍል ሻርድ መጠን።
+- **የክፍል ሽፋን በአንድ የፍተሻ ዱካ ላይ እያንዳንዱን ሸርተቴ ያስፈልገዋል።** እያንዳንዱ ክፍል ሻርድ የራሱን V8 ሽፋን ከፊል ያዋህዳል እና `Coverage` ስራ 16ቱን ክፍሎች ያጠፋል (`docs/architecture/QUALITY_GATES.md`፣ "Unit cover: merged per shard")። ከፊል ምንም የመለወጥ ማስረጃ የለውም፣ ስለዚህ `prepare-v8-coverage.mjs combine` በተለያየ የቼክ መውጫ ስር (`partial-checkout-roots-differ`) ስር የተዋሃዱ ከፊል ክፍሎችን አይቀበልም። ከተለዋዋጭው ጋር፣ የተመሳሳይ ማከማቻ መጎተቻ ጥያቄ ፍርስራሾች በራሳቸው `_work` ዱካዎች ስር በራሳቸው በሚስተናገዱ ክፍተቶች ላይ ይሰራሉ፣ እና የእንደዚህ አይነት የመጎተት ጥያቄ `Coverage` ፍተሻ በዚያ እምቢተኛነት አይሳካም። ተለዋዋጩን ከማብራትዎ በፊት፣ ወይም `ci.yml` በመቀየር የአሃዱ ፍርስራሾች እንደተስተናገዱ እንዲቆዩ ያድርጉ (ተለዋዋጩ እንዲሁ የ Vitest ስራን ያንቀሳቅሳል) ወይም በከፊል `combine` አንዱን አቀማመጥ ወደ ሌላ ለመቅረጽ የሚያስፈልገው ማስረጃ እንዲሸከሙ ያድርጉ።
+- **ማንኛውም ሯጭ ስራ በሚበዛበት ጊዜ `/tmp` ወይም `_work` በእጅ አያጽዱ።** ቼክ-ከዚያ-ሰርዝ በሁለቱ መካከል ክፍተት ያለው የቀጥታ የግንባታ ስራ በ2026-08-27 እንዴት `_work` እንደጠፋ ነው። የፅዳት ሰራተኛው ቼኩን እና መወገድን በአንድ ደረጃ ይሠራል; ይፍቀዱለት።
+- ሯጭን በስራ መሃል ማቆም ስራውን ይሰርዛል (በቀጥታ የታየ): `systemctl stop` አድማጩ ምንም `Runner.Worker` ልጅ — ከሌለው እና በአንድ ትዕዛዝ ሲሰራ ብቻ ነው።
+- የስራ ፍሰቶች በ `/tmp` ውስጥ ቅርሶችን ማቆም የለባቸውም ( RAM ነው)። ወደ `$RUNNER_TEMP` ያውርዱ (በዲስክ ላይ፣ በአንድ ሯጭ) — 1.3 GB `next-build` artefact በtmpfs ላይ ለማረፍ ከ27-32 ደቂቃዎች እና ከዲስክ ለመስቀል 2 ደቂቃ ፈጅቷል።
+- `.15` VPS ግብረ-ሰዶማዊ ነው-ብቻ — CI ሯጮችን በጭራሽ አያስኬድም።
+
+## የተስተናገደ መስመር (GitHub-የተስተናገዱ ሯጮች)
+
+ማከማቻው `cheaper-inference` ድርጅት ነው፣ በ** ቡድን** እቅድ፡-** 60 በአንድ ጊዜ የሚስተናገዱ ስራዎች** ፣ በድርጅቱ ውስጥ ባሉ እያንዳንዱ ማከማቻዎች የተጋራ ፣ እያንዳንዱ PR ቼክ ፣ እያንዳንዱ የግፋ-ቀስቃሽ የስራ ፍሰት እና CodeQL ነባሪ ማዋቀር። ከታች ያሉት ምስሎች በ ላይ ይለካሉ** ፕሮ** እቅድ (40 በአንድ ጊዜ የሚስተናገዱ ስራዎች). በ2026-10-18 በውህደት ዘመቻ ጊዜ (~ 10 merges/hour on `release/v3.8.52`):** በ24 ሰአት ውስጥ 2,500 የስራ ሂደት ተፈጥሯል።** በ 6 ሰዓት ውስጥ 44 ወደ ቅርንጫፉ ይገፋፋል ፣** 106 የተስተናገዱ ስራዎች ተሰልፈዋል** PR ቼኮች ለሰዓታት ሲጠበቁ እና PRs ያለ እነርሱ ተቀላቅለዋል. በእያንዳንዱ ግፋ ወደ ቅርንጫፉ ላይ ዘጠኝ የስራ ፍሰቶች ተኮሱ፡-
+
+| በአንድ ግፊት ወደ `release/v*`                    | የተስተናገዱ ስራዎች | በአውሎ ነፋሱ ስር ያለው ውጤት                                            | ከ2026-10-18 ጀምሮ                                                     |
+| ------------------------------------------- | -----------: | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `ci.yml` (ሙሉ ማትሪክስ)                         |       እስከ 30 | በአንድ ቀን ውስጥ 24 ከ 24 በሚቀጥለው ግፊት ተሰርዟል።                          | በ `release/**` ግፊቶች ላይ አልተጀመረም (PR run + መልቀቅ-አረንጓዴ)                |
+| `quality.yml`                               |           ~6 | ተሰርዟል፣ 23 ከ23                                                  | በ `release/**` ግፊት አልተጀመረም።                                         |
+| `Release-Green` `--quick`                   |            0 | `omni-build` ላይ ሮጦ፣ 97 ከ100 ተሰርዟል።                             | `omni-release` ማስገቢያ፣ በጭራሽ አልተሰረዘም፣ በመጠባበቅ ላይ ያለ ሩጫ ይወድቃል           |
+| `Lock released branch`, `OpenSSF Scorecard` |            2 | አንድ ወረፋ ሩጫ በአንድ ግፊት                                            | አንድ ሩጫ በአንድ ሪፍ (`tests/unit/build/hosted-lane-concurrency.test.ts`) |
+| `Release acceptance` (የጥላ ዘገባ)              |            1 | አንድ የተስተናገደ `npm ci` በአንድ ግፊት፣ በጭራሽ አልተሰረዘም                    | ለ `paths:` ማጣሪያ ያልተለወጠ — እጩ                                         |
+| `Publish to Docker Hub` → `Deploy to VPS`   |            2 | በአንድ ግፊት ተሰርዟል; amd64 እግር `omni-build` ላይ ይወዳደራል።              | ያልተለወጠ — ባለቤት የማሰማራት ሰርጥ                                            |
+| CodeQL ነባሪ ማዋቀር (`dynamic`)                 |            4 | `javascript-typescript`, `actions`, `c-cpp`, `python` በአንድ ግፊት | ያልተለወጠ — ቅንብሮች → ኮድ ደህንነት; `c-cpp`/`python` እዚህ ምንም አይቃኝም።          |
+
+`tests/unit/build/push-storm-diet.test.ts` የ `main` -only የግፋ ማስጀመሪያን የዝቅድ እና `ci.yml` ፒን ያያል `quality.yml` የጎንዮሽ ጉዳት: Codecov ከአሁን በኋላ የመሠረት ሰቀላ በእያንዳንዱ ልቀት ግፊት አይቀበልም (እርምጃው መረጃዊ እና `continue-on-error` ነው); የውስጠ-repo ሽፋን በር እና PR አስተያየት አልተነኩም።
+
+**የበለጠ በራሱ የሚስተናገድ አቅም የተስተናገደውን ወረፋ አያስተካክለውም።** ዴቭቦክስ (`devbox-vm-06-dev002`፣ 24 vCPU / 54 GB) ሯጭን ሊያስተናግድ ይችላል፣ ነገር ግን የወኪሉ ክፍለ ጊዜዎች ጭነቱን በ20-26 ያቆዩታል፣ የወኪሉ መያዣ ምንም Docker ዴሞን የለውም፣ እና የሳቹሬትድ ሌይን የሚስተናገደው ነው። የ `.113` ሳጥኑ 71 GB ነፃ እና በተመሳሳይ ጊዜ 5-8 ጭነት ነበረው; እገዳው ከላይ ያለው የአድማጭ ማህደረ ትውስታ በጀት ነው (ጣሪያ 6 አድማጮች) እንጂ CPU አይደለም። የተቀሩት ዘንጎች የሂደቱ ናቸው፡ የመሬት ዘመቻ PRs በ Mergify ወረፋ (`label=queue`፣ batches share share one `merge_group` CI run a run per PR plus one per push)፣ CodeQL ነባሪ ማዋቀሪያ ቋንቋዎችን ይከርክሙ እና `release-acceptance.yml` በሚያነቡ ፋይሎች ያጣሩ።
+
+> **2026-11-19፡ የመርግፋይ ውህደት ወረፋ ጡረታ ወጥቷል።** (የባለቤቱ ውሳኔ). `.mergify.yml` ከአሁን በኋላ ወረፋን አይገልጽም እና የመሳብ ጥያቄን የሚያዋህዱ ወይም የሚጽፉ የ Mergify ትዕዛዞችን አይቀበልም። ልቀቅ PRs በማከማቻ ደንቡ መሠረት "በነቃ ልቀቱ ላይ አረንጓዴ በሮች ጠይቅ" (`Gate / CI` + `Gate / Quality`) omni-ወረፋ በቀጥታ ሁነታ ላይ እስኪሄድ ድረስ እና ከዚያ በኋላ በኦምኒ ወረፋ ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ) ስር ይደባለቃሉ። ከላይ ያለው የሜርጂፋይ ዱላ ከአሁን በኋላ የለም።

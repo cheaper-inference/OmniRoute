@@ -1,0 +1,522 @@
+# OmniRoute MCP Server Documentation (ଓଡ଼ିଆ)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/MCP-SERVER.md) · 🇪🇹 [am](../../../am/docs/frameworks/MCP-SERVER.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/MCP-SERVER.md) · 🇦🇿 [az](../../../az/docs/frameworks/MCP-SERVER.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/MCP-SERVER.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/MCP-SERVER.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/MCP-SERVER.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/MCP-SERVER.md) · 🇩🇰 [da](../../../da/docs/frameworks/MCP-SERVER.md) · 🇩🇪 [de](../../../de/docs/frameworks/MCP-SERVER.md) · 🇬🇷 [el](../../../el/docs/frameworks/MCP-SERVER.md) · 🇪🇸 [es](../../../es/docs/frameworks/MCP-SERVER.md) · 🇪🇪 [et](../../../et/docs/frameworks/MCP-SERVER.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/MCP-SERVER.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/MCP-SERVER.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/MCP-SERVER.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/MCP-SERVER.md) · 🇮🇱 [he](../../../he/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/MCP-SERVER.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/MCP-SERVER.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/MCP-SERVER.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/MCP-SERVER.md) · 🇮🇩 [id](../../../id/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/MCP-SERVER.md) · 🇮🇹 [it](../../../it/docs/frameworks/MCP-SERVER.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/MCP-SERVER.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/MCP-SERVER.md) · 🇰🇭 [km](../../../km/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/MCP-SERVER.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/MCP-SERVER.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/MCP-SERVER.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/MCP-SERVER.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/MCP-SERVER.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/MCP-SERVER.md) · 🇲🇲 [my](../../../my/docs/frameworks/MCP-SERVER.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/MCP-SERVER.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/MCP-SERVER.md) · 🇳🇴 [no](../../../no/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/MCP-SERVER.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/MCP-SERVER.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/MCP-SERVER.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/MCP-SERVER.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/MCP-SERVER.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/MCP-SERVER.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/MCP-SERVER.md) · 🇱🇰 [si](../../../si/docs/frameworks/MCP-SERVER.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/MCP-SERVER.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/MCP-SERVER.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/MCP-SERVER.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/MCP-SERVER.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [te](../../../te/docs/frameworks/MCP-SERVER.md) · 🇹🇭 [th](../../../th/docs/frameworks/MCP-SERVER.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/MCP-SERVER.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/MCP-SERVER.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/MCP-SERVER.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/MCP-SERVER.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/MCP-SERVER.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/MCP-SERVER.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/MCP-SERVER.md)
+
+---
+
+> ରାଉଟିଂ, କ୍ୟାଶ୍, କମ୍ପ୍ରେସନ୍, ମେମୋରି, ସ୍କିଲ୍, ପ୍ରକ୍ସି, ପୁଲ୍, Radar ଏବଂ କଣ୍ଟେକ୍ସ୍ଟ ସୋର୍ସ ଅପରେସନ୍ଗୁଡ଼ିକରେ 129ଟି ଟୁଲ୍ ସହିତ Model Context Protocol ସର୍ଭର୍।
+>
+> ସତ୍ୟର ଉତ୍ସ: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` ସହିତ ପୃଥକ ଉପକରଣ ନାମ ଗଣନା କରେ। ଏହା ସ୍ମୃତି, କ skills ଶଳ, ଏଜେଣ୍ଟ କ skills ଶଳ, GitHub skills ଶଳ, ପୁଲ୍, ଗେମିଫିକେସନ୍, ପ୍ଲଗଇନ୍, Notion, Obsidian, ସ୍ଥାନୀୟ କର୍ପସ୍, ସଙ୍କୋଚନ ଏବଂ ରୋଜବୁଡ୍ ମଡ୍ୟୁଲ୍ ସହିତ `schemas/tools.ts` ରେ କାନୋନିକାଲ୍ ସଂଜ୍ଞା ସହିତ ଯୋଗ କରେ। ଏକରୁ ଅଧିକ ମଡ୍ୟୁଲରେ ବ୍ୟାଖ୍ୟା କରାଯାଇଥିବା ଏକ ଉପକରଣ ଥରେ ଗଣନା କରେ। ସାମ୍ପ୍ରତିକ ସଂଖ୍ୟା ପାଇଁ, ଉତ୍ସ ଚେକଆଉଟ୍ ରୁ `npm run facts -- --key=code.mcpTools` ଚଲାନ୍ତୁ।
+
+## ସ୍ଥାପନ
+
+OmniRoute MCP ବିଲ୍ଟ-ଇନ୍ ଅଟେ। ଏହା ସହିତ ଆରମ୍ଭ କରନ୍ତୁ:
+
+```bash
+omniroute --mcp
+```
+
+କିମ୍ବା ଖୋଲା sse ପରିବହନ ମାଧ୍ୟମରେ:
+
+```bash
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
+```
+
+HTTP ପରିବହନ (`sse` / `streamable-http`, ଡ୍ୟାସବୋର୍ଡ ସର୍ଭର ଦ୍ୱାରା ପ୍ରୋ-ପ୍ରୋସେସ୍) ଡିଫଲ୍ଟ ଭାବରେ ବନ୍ଦ ଅଛି ଏବଂ ଏହା ପୂର୍ବରୁ କେବଳ `/dashboard/mcp` ପୃଷ୍ଠାରୁ ଟୋଗଲ୍ ହୋଇପାରିବ। V3.8.51 ସୁଦ୍ଧା CLI ସମାନତା ଅଛି:
+
+```bash
+omniroute mcp status                                  # enabled/online, transport, tool count
+omniroute mcp enable [--transport stdio|sse|streamable-http]
+omniroute mcp disable
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
+```
+
+`mcp enable`/`mcp disable` PATCH ସମାନ `mcpEnabled` (ଏବଂ ବ ally କଳ୍ପିକ ଭାବରେ `mcpTransport`) `/api/settings` ମାଧ୍ୟମରେ ଡ୍ୟାସବୋର୍ଡ ଟୋଗଲ୍ ସେଟିଂ କରେ। `mcp restart` `POST /api/mcp/restart` `sse` `streamable-http` `409` MCP `501` `stdio` —
+
+## ପରିବହନ
+
+MCP ସର୍ଭର ତିନୋଟି ପରିବହନକୁ ଉନ୍ମୋଚନ କରେ, ସମସ୍ତ ସମାନ `createMcpServer()` କାରଖାନା ଦ୍ୱାରା ସମର୍ଥିତ:
+
+| ପରିବହନ             | କେଉଁଠାରେ                                        | କେତେବେଳେ ବ୍ୟବହାର କରିବେ।                              |
+| :---------------- | :--------------------------------------------- | :------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`                | IDE ଏକୀକରଣ (Claude ଡେସ୍କଟପ୍, Cursor, ଇତ୍ୟାଦି)          |
+| `sse`             | `httpTransport` ମାଧ୍ୟମରେ`POST/GET /api/mcp/sse` | Browser/agent କ୍ଲାଏଣ୍ଟ ଯାହା ଏକ ଇଭେଣ୍ଟ ଷ୍ଟ୍ରିମ୍ ଆବଶ୍ୟକ କରେ। |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | ମଲ୍ଟି ଅଧିବେଶନ HTTP କ୍ଲାଏଣ୍ଟ (`mcp-session-id` ହେଡର୍)     |
+
+ସକ୍ରିୟ HTTP ପରିବହନ (`sse` କିମ୍ବା `streamable-http`) `mcpTransport` ସେଟିଂ ଦ୍ୱାରା ମନୋନୀତ। ପରିବହନ ପରିବହନ ସୁଇଚ୍ ଅନ୍ୟ ପରିବହନରେ ବିଦ୍ୟମାନ ଅଧିବେଶନଗୁଡ଼ିକୁ ବନ୍ଦ କରିଥାଏ।
+
+### ସୁଦୂର ପ୍ରବେଶ (ପରିଚାଳନା-ପରିସର ବାଇପାସ୍)
+
+[ରୋଜବୁଡ୍ ସମ୍ପତ୍ତି ଏବଂ ଖେଳ ଉପକରଣଗୁଡିକ](../providers/ROSEBUD.md) ଏକ ପରିଚାଳନା ପ୍ରମାଣପତ୍ର ଏବଂ ଏକ ସ୍ଥାନୀୟ କିମ୍ବା LAN କଲର୍ ଆବଶ୍ୟକ କରେ। API କି ସଂଯୋଗ ପ୍ରତିବନ୍ଧକ ମଧ୍ୟ ପ୍ରଯୁଜ୍ୟ।
+
+`/api/mcp/*` LOCAL_ONLY ସ୍ତରରେ (`src/server/authz/routeGuard.ts`) ଅଛି। ରୁଟ୍ ଗାର୍ଡ ଲୁପ୍ ବ୍ୟାକ୍ ଏବଂ ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଗତ- LAN ସାଥୀମାନଙ୍କୁ ଚିହ୍ନିଥାଏ। ବିନ୍ୟାସିତ `/api/mcp/` ବାଇପାସ୍ ସକ୍ଷମ ହେଲେ ଅନ୍ୟ ଗ୍ରାହକମାନେ ପରିବହନରେ ପହଞ୍ଚିପାରିବେ ଏବଂ ସେମାନେ `mcp:connect`, `manage` କିମ୍ବା `admin` ସହିତ ଏକ `Authorization: Bearer <api-key>` ଉପସ୍ଥାପନ କରିବେ। ଏକ ପ୍ରାମାଣିକ ଡ୍ୟାସବୋର୍ଡ ଅଧିବେଶନ ମଧ୍ୟ ଏହି ବାଇପାସ୍କୁ ସନ୍ତୁଷ୍ଟ କରିପାରିବ।
+
+ଏକ ସୁଦୂର MCP- କେବଳ କ୍ଲାଏଣ୍ଟ ପାଇଁ, `mcp:connect` ପ୍ଲସ୍ ଏବଂ ଏହା ଆବଶ୍ୟକ କରୁଥିବା ଉପକରଣଗୁଡ଼ିକର ପରିସର ପ୍ରଦାନ କରନ୍ତୁ; ଉଦାହରଣ ସ୍ୱରୂପ, `mcp:connect` ଏବଂ `read:health` ସଂଯୋଗ ଏବଂ `omniroute_get_health` କୁ ଅନୁମତି ଦେଇଥାଏ। କେବଳ ସଂଯୋଗ ପରିସର ସାଧନ କାର୍ଯ୍ୟକୁ ଅନୁମତି ଦିଏ ନାହିଁ। `manage` କିମ୍ବା `admin` ବିନା HTTP/SSE କିଗୁଡ଼ିକ ପାଇଁ ଉପକରଣ-ପରିସର ଯାଞ୍ଚ ବାଧ୍ୟତାମୂଳକ `OMNIROUTE_MCP_ENFORCE_SCOPES`
+
+```bash
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
+
+# Then connect from a remote MCP client:
+curl -i \
+  -H "Host: your-public-host.example" \
+  -H "Authorization: Bearer sk-…" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"0"}}}' \
+  https://your-public-host.example/api/mcp/stream
+```
+
+ଏକ ବାହ୍ୟ କ୍ଲାଏଣ୍ଟ ଯାହା ସକ୍ଷମ ବାଇପାସ୍କୁ ସନ୍ତୁଷ୍ଟ କରିପାରିବ ନାହିଁ `403 LOCAL_ONLY` ରିଟର୍ନ କରେ। `localOnlyManageScopeBypassEnabled` ଅକ୍ଷମ କରିବା କିମ୍ବା `/api/mcp/` ଉପସର୍ଗ ଅପସାରଣ କରିବା ଏକ ପରିଚାଳନା ଚାବି ପାଇଁ ମଧ୍ୟ ବାହ୍ୟ ମାର୍ଗ ପ୍ରବେଶକୁ ଅକ୍ଷମ କରିଥାଏ। ଭାଇଭାଇନ୍ ଉପସର୍ଗ `/api/cli-tools/runtime/*` ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବରେ ବାଇପାସ୍ ହୋଇପାରିବ ନାହିଁ — [ରୁଟ୍ ଗାର୍ଡ ଟାୟର୍ସ — ପରିଚାଳନା-ପରିସର ଖୋଦନ-](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out) ଦେଖନ୍ତୁ।
+
+### ମୂଳ ବ valid ଧତା।
+
+ପ୍ରାମାଣିକିକରଣ ପରେ, `/api/mcp/*` — ପରିବହନ ଏବଂ ପରିଚାଳନା ମାର୍ଗ ଯେପରିକି `status`, `tools`, `audit` ଏବଂ `restart` — ଏହାର `Origin` ହେଡର୍ ବ valid ଧ ହୋଇଛି, କଲ୍ କରୁଥିବା ବ୍ୟକ୍ତି (API କି, CLI ଟୋକେନ୍, ଡ୍ୟାସବୋର୍ଡ ଅଧିବେଶନ, କିମ୍ବା ଲଗଇନ୍ ଅକ୍ଷମ ସହିତ ଅଜ୍ଞାତ ଲୁପ୍ ବ୍ୟାକ୍)। MCP ଷ୍ଟ୍ରିମେବଲ୍ HTTP ନିର୍ଦ୍ଦିଷ୍ଟ ଆବଶ୍ୟକ କରୁଥିବା ଏହା ହେଉଛି DNS- ପୁନ ind ସଂରକ୍ଷଣ ସୁରକ୍ଷା।
+
+- **`Origin` ହେଡର୍ ନାହିଁ।** → ଅନୁମତିପ୍ରାପ୍ତ। OmniRoute CLI, SDK ଏବଂ IDE ଗ୍ରାହକ ଗୋଟିଏ ପଠାନ୍ତି ନାହିଁ।
+- **`Origin` ଅନୁମୋଦିତ।** ଯେକ port ଣସି ବନ୍ଦରରେ → `localhost`, `127.0.0.1` କିମ୍ବା `[::1]`, କିମ୍ବା OmniRoute ର ନିଜସ୍ୱ ସାର୍ବଜନୀନ ଉତ୍ପତ୍ତି: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, ଏକ ବିଶ୍ୱସ୍ତ ଓଲଟା ପ୍ରକ୍ସିର ଅଗ୍ରଗାମୀ ଉତ୍ପତ୍ତି (`OMNIROUTE_TRUST_PROXY`, ଯେତେବେଳେ କ base ଣସି ଆଧାର URL ସେଟ୍ ହୋଇନଥାଏ), କିମ୍ବା ପ୍ରତ୍ୟକ୍ଷ loopback/LAN IP ହୋଷ୍ଟ। କେବଳ `Host` ହେଡର୍ ଏକ ଉତ୍ପତ୍ତି ବିଶ୍ trust ାସ କରେ ନାହିଁ।
+- **`null` ଅନ୍ତର୍ଭୁକ୍ତ କରି ଅନ୍ୟ `Origin`** → `403` ଏକ JSON-RPC ତ୍ରୁଟି ଶରୀର ସହିତ: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`। ଏକ ଡ୍ୟାସବୋର୍ଡ ଅଧିବେଶନ ଯାହା ଏକ ବ valid CSRF ଟୋକେନ୍ ଉପସ୍ଥାପନ କରେ, ଅନ୍ୟ ଡ୍ୟାସବୋର୍ଡ ଲେଖିବା ପରି ଏପର୍ଯ୍ୟନ୍ତ ଗ୍ରହଣୀୟ।
+
+ଏକ ଓଲଟା ପ୍ରକ୍ସି ପଛରେ `OMNIROUTE_PUBLIC_BASE_URL` ଆବଶ୍ୟକ କରୁଥିବା ଏକ ବ୍ରାଉଜର୍ MCP କ୍ଲାଏଣ୍ଟ; ଅନ୍ୟ ଉତ୍ପତ୍ତି ପାଇଁ କ allow ଣସି ଅନୁମତି ତାଲିକା ନାହିଁ। CORS preflight (`OPTIONS`) ଉତ୍ପତ୍ତି-ଯାଞ୍ଚ ନୁହେଁ; ଅନୁସରଣ କରୁଥିବା ଅନୁରୋଧ ହେଉଛି।
+
+## IDE ବିନ୍ୟାସ
+
+Claude Desktop, Cursor, Cline ଏବଂ ସୁସଙ୍ଗତ MCP କ୍ଲାଏଣ୍ଟ ସେଟଅପ୍ ପାଇଁ [MCP କ୍ଲାଏଣ୍ଟ ବିନ୍ୟାସ](../guides/SETUP_GUIDE.md#mcp-client-configuration) ଦେଖନ୍ତୁ।
+
+---
+
+## ଅତ୍ୟାବଶ୍ୟକ ଟୁଲ୍ଗୁଡ଼ିକ (14) — ପର୍ଯ୍ୟାୟ 1
+
+| ଟୁଲ୍                              | ସ୍କୋପ୍                  | ବର୍ଣ୍ଣନା                                                                                                             |
+| :------------------------------ | :-------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| `omniroute_get_health`          | `read:health`         | ଅପ୍ଟାଇମ୍, ମେମୋରୀ, ସର୍କିଟ୍ ବ୍ରେକର୍, ରେଟ୍ ସୀମା, କ୍ୟାଶ୍ ପରିସଂଖ୍ୟାନ                                                                |
+| `omniroute_list_combos`         | `read:combos`         | କୌଶଳ ସହିତ ବିନ୍ୟାସିତ ସମସ୍ତ କମ୍ବୋ (ଇଚ୍ଛାଧୀନ ମେଟ୍ରିକ୍ସ)                                                                         |
+| `omniroute_get_combo_metrics`   | `read:combos`         | ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ କମ୍ବୋ ପାଇଁ କାର୍ଯ୍ୟଦକ୍ଷତା ମେଟ୍ରିକ୍ସ                                                                               |
+| `omniroute_switch_combo`        | `write:combos`        | ଏକ କମ୍ବୋକୁ ସକ୍ରିୟ କିମ୍ବା ନିଷ୍କ୍ରିୟ କରନ୍ତୁ                                                                                      |
+| `omniroute_create_combo`        | `write:combos`        | ବିଦ୍ୟମାନ କମ୍ବୋ API ମାଧ୍ୟମରେ ଏକ ବୈଧୀକୃତ କମ୍ବୋ ସୃଷ୍ଟି କରନ୍ତୁ                                                                    |
+| `omniroute_check_quota`         | `read:quota`          | ବ୍ୟବହୃତ/ମୋଟ କୋଟା, ଅବଶିଷ୍ଟ ପ୍ରତିଶତ, ରିସେଟ୍ ସମୟ, ଟୋକନ୍ର ସ୍ଥିତି                                                                   |
+| `omniroute_route_request`       | `execute:completions` | OmniRoute ରାଉଟିଂ ମାଧ୍ୟମରେ ଏକ ଚାଟ୍ କମ୍ପ୍ଲିସନ୍ ପଠାନ୍ତୁ                                                                        |
+| `omniroute_cost_report`         | `read:usage`          | ଅବଧି ଅନୁସାରେ ଖର୍ଚ୍ଚ ରିପୋର୍ଟ (ସେସନ୍/ଦିନ/ସପ୍ତାହ/ମାସ)                                                                          |
+| `omniroute_list_models_catalog` | `read:models`         | କ୍ଷମତା, ସ୍ଥିତି ଏବଂ ମୂଲ୍ୟ ସହିତ ସମ୍ପୂର୍ଣ୍ଣ ମଡେଲ୍ କ୍ୟାଟାଲଗ୍                                                                         |
+| `omniroute_radar_catalog`       | `read:radar`          | ସ୍ଥାନୀୟ ଭାବେ ସ୍ୱାକ୍ଷରିତ Radar କ୍ୟାଟାଲଗ୍; ଇଚ୍ଛାଧୀନ ପ୍ରଦାତା/ଫ୍ୟାମିଲି ଫିଲ୍ଟର୍                                                       |
+| `omniroute_tool_search`         | `read:tools`          | ପଞ୍ଜୀକୃତ MCP କ୍ୟାଟାଲଗ୍ରୁ ଟୁଲ୍ଗୁଡ଼ିକ ଖୋଜନ୍ତୁ                                                                                    |
+| `omniroute_web_search`          | `execute:search`      | ବିନ୍ୟାସିତ ସନ୍ଧାନ ପ୍ରଦାତାଙ୍କ ମାଧ୍ୟମରେ ୱେବ୍ ସନ୍ଧାନ। X/Twitter ନୁହେଁ।                                                            |
+| `omniroute_x_search`            | `execute:search`      | xAI/SuperGrok ମାଧ୍ୟମରେ X ସନ୍ଧାନ କରନ୍ତୁ, କିମ୍ବା Xquik API ଫଳାଫଳ ପାଇଁ `xquik-search` ବାଛନ୍ତୁ। ଚୟନିତ ବ୍ୟାକଏଣ୍ଡ ପାଇଁ ପରିଚୟପତ୍ର ଆବଶ୍ୟକ। |
+| `omniroute_web_fetch`           | `execute:search`      | ବିନ୍ୟାସିତ ଫେଚ୍ ପ୍ରଦାତାଙ୍କ ମାଧ୍ୟମରେ ୱେବ୍ ବିଷୟବସ୍ତୁ ଆଣନ୍ତୁ                                                                        |
+
+## ଉନ୍ନତ ଟୁଲ୍ଗୁଡ଼ିକ (11) — ପର୍ଯ୍ୟାୟ 2
+
+| ଟୁଲ୍                                 | ସ୍କୋପ୍                                 | ବର୍ଣ୍ଣନା                                                                                  |
+| :--------------------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | ଫଲ୍ବ୍ୟାକ୍ ଟ୍ରି ସହିତ ଡ୍ରାଏ-ରନ୍ ରାଉଟିଂ ସିମୁଲେସନ୍                                                      |
+| `omniroute_set_budget_guard`       | `write:budget`                       | ଡିଗ୍ରେଡ୍/ବ୍ଲକ୍/ଆଲର୍ଟ କାର୍ଯ୍ୟ ସହିତ ସେସନ୍ ବଜେଟ୍                                                      |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | ରନ୍ଟାଇମ୍ରେ କମ୍ବୋ ରଣନୀତି ଅପଡେଟ୍ କରନ୍ତୁ (ପ୍ରାଥମିକତା/ଭାରିତ/ସ୍ୱୟଂଚାଳିତ/ଇତ୍ୟାଦି)                           |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` ରେଜିଲିଏନ୍ସ ପ୍ରିସେଟ୍ ପ୍ରୟୋଗ କରନ୍ତୁ                     |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | ଏକ ବାସ୍ତବ ଅପ୍ଷ୍ଟ୍ରିମ୍ କଲ୍ ବ୍ୟବହାର କରି କମ୍ବୋର ପ୍ରତ୍ୟେକ ପ୍ରଦାତାଙ୍କ ଲାଇଭ୍ ପରୀକ୍ଷଣ                          |
+| `omniroute_get_provider_metrics`   | `read:health`                        | p50/p95/p99 ବିଳମ୍ବତା ଏବଂ ସର୍କିଟ୍ ବ୍ରେକର୍ ସ୍ଥିତି ସହିତ ପ୍ରତି-ପ୍ରଦାତା ମେଟ୍ରିକ୍ସ                             |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | ବଜେଟ୍/ବିଳମ୍ବତା ସୀମାବଦ୍ଧତା ସହିତ କାର୍ଯ୍ୟ ପ୍ରକାର ଅନୁଯାୟୀ କମ୍ବୋ ସୁପାରିଶ କରନ୍ତୁ                            |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | ଏକ ଅନୁରୋଧ କାହିଁକି ଜଣେ ପ୍ରଦାତାଙ୍କ ପାଖକୁ ରାଉଟ୍ ହେଲା ତାହା ବ୍ୟାଖ୍ୟା କରନ୍ତୁ (ସ୍କୋରିଂ ଫ୍ୟାକ୍ଟର୍ + ଫଲ୍ବ୍ୟାକ୍)      |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | ସମ୍ପୂର୍ଣ୍ଣ ସେସନ୍ ସ୍ନାପ୍ଶଟ୍: ଖର୍ଚ୍ଚ, ଟୋକନ୍, ଶୀର୍ଷ ମଡେଲ୍/ପ୍ରଦାତା, ତ୍ରୁଟି, ବଜେଟ୍ ଗାର୍ଡ୍                        |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | ଭଙ୍ଗା କମ୍ବୋ ରେଫରେନ୍ସ/ଅନାଥ ରୋ ପରି ଡାଟାବେସ୍ ଡ୍ରିଫ୍ଟ ନିଦାନ କରନ୍ତୁ (ଏବଂ ଇଚ୍ଛାନୁସାରେ ସ୍ୱୟଂଚାଳିତ ମରାମତି କରନ୍ତୁ) |
+| `omniroute_sync_pricing`           | `pricing:write`                      | ବାହ୍ୟ ଉତ୍ସଗୁଡ଼ିକରୁ ମୂଲ୍ୟ ତଥ୍ୟ ସିଙ୍କ୍ କରନ୍ତୁ (LiteLLM); `dryRun` ସମର୍ଥିତ                                 |
+
+## କ୍ୟାଶ୍ ଟୁଲ୍ଗୁଡ଼ିକ (2)
+
+| ଟୁଲ୍                      | ସ୍କୋପ୍          | ବର୍ଣ୍ଣନା                                              |
+| :---------------------- | :------------ | :-------------------------------------------------- |
+| `omniroute_cache_stats` | `read:cache`  | ସେମାଣ୍ଟିକ୍ କ୍ୟାଶ୍, ପ୍ରମ୍ପ୍ଟ-କ୍ୟାଶ୍ ଏବଂ ଆଇଡେମ୍ପୋଟେନ୍ସି ପରିସଂଖ୍ୟାନ   |
+| `omniroute_cache_flush` | `write:cache` | ବିଶ୍ୱବ୍ୟାପୀ ଭାବେ କିମ୍ବା ସିଗ୍ନେଚର୍/ମଡେଲ୍ ଅନୁଯାୟୀ କ୍ୟାଶ୍ ଫ୍ଲଶ୍ କରନ୍ତୁ |
+
+## ସଙ୍କୋଚନ ଉପକରଣ (13)
+
+| ସାଧନ                                | ପରିସର                | ବର୍ଣ୍ଣନା                                                                                                                |
+| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | ସଙ୍କୋଚନ ସେଟିଂସମୂହ, ଆନାଲିଟିକ୍ସ ସାରାଂଶ, ଏବଂ କ୍ୟାଚ୍-ସଚେତନ ପରିସଂଖ୍ୟାନ ( `analytics.mcpDescriptionCompression` ମେଟାଡାଟା ଅନ୍ତର୍ଭୂକ୍ତ କରେ) |
+| `omniroute_compression_configure`   | `write:compression` | ସଙ୍କୋଚନ ମୋଡ୍, ଥ୍ରେସହୋଲ୍ଡ, ଟାର୍ଗେଟ୍ ଅନୁପାତ, ସିଷ୍ଟମ୍-ପ୍ରମ୍ପ୍ଟ ସଂରକ୍ଷଣ, MCP ବର୍ଣ୍ଣନା ସଙ୍କୋଚନ ଟୋଗଲ୍ ବିନ୍ୟାସ କରନ୍ତୁ।                             |
+| `omniroute_set_compression_engine`  | `write:compression` | ସକ୍ରିୟ ଇଞ୍ଜିନ୍ (off/caveman/rtk/stacked) ଏବଂ Caveman/RTK ତୀବ୍ରତା ବାଛନ୍ତୁ।                                                     |
+| `omniroute_list_compression_combos` | `read:compression`  | ସଙ୍କୋଚନ କମ୍ବୋ ଏବଂ ସେମାନଙ୍କର ଇଞ୍ଜିନ୍ ପାଇପଲାଇନ ନାମିତ ତାଲିକା।                                                                    |
+| `omniroute_compression_combo_stats` | `read:compression`  | ଆନାଲିଟିକ୍ସ ସଙ୍କୋଚନ କମ୍ବୋ ଏବଂ ଇଞ୍ଜିନ୍ ଦ୍ୱାରା ଗ୍ରୁପ୍ ହୋଇଛି।                                                                          |
+| `omniroute_ccr_store`               | `write:compression` | କଲର୍-ବିଚ୍ଛିନ୍ନ ବିଷୟବସ୍ତୁକୁ ସୀମିତ ଇନ-ମେମୋରୀ CCR ଷ୍ଟୋର୍ରେ ଷ୍ଟୋର୍ କରନ୍ତୁ ଏବଂ ଏକ ମାର୍କର୍ ପ୍ଲସ୍ `ccr://` ରେଫରେନ୍ସ ଫେରସ୍ତ କରନ୍ତୁ।                   |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR ବିଷୟବସ୍ତୁକୁ ସମ୍ପୂର୍ଣ୍ଣ କିମ୍ବା ମୁଣ୍ଡ, ଲାଞ୍ଜ, ରେଖା, grep, ଏବଂ ପରିସଂଖ୍ୟାନ ମୋଡ୍ ସହିତ ପୁନରୁଦ୍ଧାର କରନ୍ତୁ।                                     |
+| `omniroute_ccr_inspect`             | `read:compression`  | ବିଷୟବସ୍ତୁ ଫେରସ୍ତ ନକରି କଲ୍-ମାଲିକାନା CCR ମେଟାଡାଟା ଯାଞ୍ଚ କରନ୍ତୁ।                                                                   |
+| `omniroute_ccr_list`                | `read:compression`  | କଲର୍-ମାଲିକାନା CCR ବ୍ଲକଗୁଡିକ ପାଇଁ ପୃଷ୍ଠା ମେଟାଡାଟା ତାଲିକା କର।                                                                    |
+| `omniroute_ccr_delete`              | `write:compression` | ଏକ କଲର୍-ମାଲିକାନା CCR ବ୍ଲକ ବିଲୋପ କରନ୍ତୁ।                                                                                     |
+| `omniroute_ccr_stats`               | `read:compression`  | କଲର୍-ସ୍କୋପିଡ୍ ମେମୋରୀ ବ୍ୟବହାର, ଲାଇଫ୍ ସାଇକେଲ କାଉଣ୍ଟର ଏବଂ ଷ୍ଟୋର ସୀମା ରିପୋର୍ଟ କରନ୍ତୁ।                                                 |
+| `omniroute_rtk_discover`            | `read:compression`  | ଅପ୍ଟ-ଇନ୍ RTK ଆଉଟପୁଟ୍ ନମୁନାରେ ବାରମ୍ବାର ଶବ୍ଦ ଆବିଷ୍କାର କରନ୍ତୁ।                                                                      |
+| `omniroute_rtk_learn`               | `read:compression`  | ଅପ୍ଟ-ଇନ୍ ନମୁନାରୁ ଏକ ସମୀକ୍ଷା ଯୋଗ୍ୟ RTK ଫିଲ୍ଟର ଡ୍ରାଫ୍ଟ ସୃଷ୍ଟି କରନ୍ତୁ।                                                                  |
+
+CCR SQLite `ccr_blocks` TTL — KB `COMPRESSION_CCR_DURABLE_STORE=false` ସ୍ଥାୟୀ ଲେଖା ହେଉଛି ସର୍ବୋତ୍ତମ ପ୍ରୟାସ: 1000 ଲେଖା ବିଚାରାଧୀନ ଥିବାବେଳେ ଏହା ଡ୍ରପ୍ ହୋଇଯାଇଛି, ଏବଂ ଏକ ବିଫଳ SQLite ଲେଖା ଲଗ୍ ହୋଇଛି, ପୁନ ry ଚେଷ୍ଟା କରାଯାଇ ନାହିଁ, ଯାହା ଦ୍ block ାରା ପୁନ rest ଆରମ୍ଭରେ ବ୍ଲକ ହଜିଯାଏ। ପ୍ରତ୍ୟେକ ବ୍ଲକ୍ 2 MiB, ପ୍ରତ୍ୟେକ ପ୍ରିନ୍ସିପାଲ୍ 16 MiB ଏବଂ ଗ୍ଲୋବାଲ୍ ଷ୍ଟୋର୍ 64 MiB ରେ ସୀମିତ। 24 ଘଣ୍ଟିଆ TTL (ସର୍ବାଧିକ ସାତ ଦିନ) ପାଇଁ ଡିଫଲ୍ଟ ଏଣ୍ଟ୍ରିଗୁଡିକ। ସମ୍ପୂର୍ଣ୍ଣ MCP ପୁନରୁଦ୍ଧାର 256 KiB ରେ ସୀମିତ; ବୃହତ ବ୍ଲକଗୁଡିକ ରେଞ୍ଜ ଏବଂ grep ମୋଡ୍ ମାଧ୍ୟମରେ ଉପଲବ୍ଧ। ଷ୍ଟୋରେଜ୍, ପୁନରୁଦ୍ଧାର, ତାଲିକା, ଯାଞ୍ଚ, ବିଲୋପ, ଏବଂ ପରିସଂଖ୍ୟାନ ପ୍ରାମାଣିକୃତ API- କି ପ୍ରିନ୍ସିପାଲ୍ ଦ୍ୱାରା ପୃଥକ। ଅଡିଟ୍ ରେକର୍ଡଗୁଡିକ ହ୍ୟାସ୍ ଏବଂ ସାଇଜ୍ ମେଟାଡାଟା ଧାରଣ କରେ, କଦାପି ବିଷୟବସ୍ତୁ ନୁହେଁ। ଅପରେଟର୍ ମୁହାଁ ହୋଇଥିବା ବିବରଣୀଗୁଡିକ (ଦୁଇଟି ମାର୍କର୍, କ୍ଲାଏଣ୍ଟ୍ ଆବଶ୍ୟକତା, `codemode:false`, ପ୍ରତି ଟୁଲ୍ ସ୍କୋପ୍, ପେଜିନେସନ୍, ଏବଂ ଏକ ଡାଇଗ୍ନୋଷ୍ଟିକ୍ ମ୍ୟାଟ୍ରିକ୍ସ) [ସଙ୍କୋଚନ ଇଞ୍ଜିନଗୁଡ଼ିକରେ → ଆବଶ୍ୟକତା / ଅପରେଟର ଗାଇଡ୍](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) ରେ ରୁହନ୍ତି।
+
+`omniroute_compression_status` MCP ବର୍ଣ୍ଣନା ସଙ୍କୋଚନକୁ `analytics.mcpDescriptionCompression` ଅଧୀନରେ ପୃଥକ ଭାବରେ ରିପୋର୍ଟ କରେ। ସେହି ମୂଲ୍ୟଗୁଡ଼ିକ ହେଉଛି MCP ତାଲିକାଭୁକ୍ତ ବର୍ଣ୍ଣନାଗୁଡ଼ିକ ପାଇଁ ମେଟାଡାଟା-ଆକାର ଆକଳନ (`tools`, `prompts`, `resources`, ଏବଂ `resourceTemplates`); ସେଗୁଡ଼ିକ ପ୍ରଦାନକାରୀ ବ୍ୟବହାର ରସିଦ ନୁହଁନ୍ତି ଏବଂ `source: "mcp_metadata_estimate"` ସହିତ ଚିହ୍ନିତ।
+
+### MCP ଅଭିଗମ୍ୟତା ବୃକ୍ଷ ଫିଲ୍ଟର୍ (v3.8.0)
+
+ଉପରୋକ୍ତ ସଙ୍କୋଚନ ଉପକରଣଗୁଡ଼ିକଠାରୁ ପୃଥକ, OmniRoute ଏକ ପରବର୍ତ୍ତୀ ନିର୍ବାହ ଫିଲ୍ଟର୍ ଅନ୍ତର୍ଭୂକ୍ତ କରେ ଯାହା ସଙ୍କୋଚନ କରେ।** ଉପକରଣ ଫଳାଫଳ** MCP browser/accessibility ସାଧନଗୁଡ଼ିକ ଏଜେଣ୍ଟକୁ ଫେରିବା ପୂର୍ବରୁ। ଏହି ଫିଲ୍ଟର୍ ନିଜେ ଏକ ଉପକରଣ — ନୁହେଁ ଏହା ଯେକ any ଣସି ଉପକରଣ ଫଳାଫଳ ଉପରେ ସ୍ୱଚ୍ଛ ଭାବରେ ଚାଲିଥାଏ ଯେଉଁଥିରେ ଭର୍ବୋଜ୍ ଆକ୍ସେସିବିଲିଟି-ଟ୍ରି କିମ୍ବା ବ୍ରାଉଜର୍-ସ୍ନାପସଟ୍ ଟେକ୍ସଟ୍ (≥ 2000 ଅକ୍ଷର) ଥାଏ।
+
+ମୁଖ୍ୟ ଆଚରଣ:
+
+- ≥ 30 କ୍ରମାଗତ ବାରମ୍ବାର ଭାଇଭାଇନ୍ ଲାଇନଗୁଡିକ ମୁଣ୍ଡ + ଲାଞ୍ଜ ସାରାଂଶରେ ଭାଙ୍ଗିଯାଏ।
+- Playwright/computer-use ଦ୍ୱାରା ଆବଶ୍ୟକ `[ref=eXX]` ଆଙ୍କର୍ ସଂରକ୍ଷଣ କରେ।
+- ଏକ ନାଭିଗେସନ୍ ଇଙ୍ଗିତ ସହିତ ହାର୍ଡ-ଟ୍ରାନ୍କେଟ୍ ଓଭରାଇଜ୍ ଟେକ୍ସଟ୍ (> 50,000 ଅକ୍ଷର)।
+- ଆଶାକରାଯାଇଥିବା ସଞ୍ଚୟ:** 60-80%** ବ୍ରାଉଜର୍ ସ୍ନାପସଟ୍ ପେଲୋଡ୍ ଉପରେ।
+
+ବିନ୍ୟାସ: ଗ୍ଲୋବାଲ୍ ସେଟିଂସମୂହରେ `compression.mcpAccessibility` (ସ୍ଥାନାନ୍ତରଣ 056)। କାର୍ଯ୍ୟାନ୍ୱୟନ: `open-sse/services/compression/engines/mcpAccessibility/` ପୂର୍ଣ୍ଣ ଡକସ୍: [ସଙ୍କୋଚନ ଇଞ୍ଜିନ୍ — MCP ଆକ୍ସେସିବିଲିଟି ଟ୍ରି ଫିଲ୍ଟର୍](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter)।
+
+ଏହି ଉପକରଣଗୁଡ଼ିକ ପଛରେ ଚାଲୁଥିବା ସମୟ ସଙ୍କୋଚନ ମଡେଲ ପାଇଁ [ସଙ୍କୋଚନ ଇଞ୍ଜିନ](../compression/COMPRESSION_ENGINES.md) ଏବଂ [RTK ସଙ୍କୋଚନ](../compression/RTK_COMPRESSION.md) ଦେଖନ୍ତୁ।
+
+## 1Proxy ଟୁଲ୍ଗୁଡ଼ିକ (3)
+
+| ଟୁଲ୍                          | ସ୍କୋପ୍           | ବିବରଣୀ                                                                      |
+| :-------------------------- | :------------- | :------------------------------------------------------------------------- |
+| `omniroute_oneproxy_fetch`  | `read:proxies` | 1proxy ମାର୍କେଟ୍ପ୍ଲେସ୍ରୁ ମାଗଣା ପ୍ରକ୍ସି ଆଣନ୍ତୁ (ପ୍ରୋଟୋକଲ୍/ଦେଶ/ଗୁଣବତ୍ତା/ସୀମା ଫିଲ୍ଟର୍)          |
+| `omniroute_oneproxy_rotate` | `read:proxies` | କୌଶଳ (`random` / `quality` / `sequential`) ଅନୁଯାୟୀ ପରବର୍ତ୍ତୀ ଉପଲବ୍ଧ ପ୍ରକ୍ସି ପାଆନ୍ତୁ |
+| `omniroute_oneproxy_stats`  | `read:proxies` | ପୁଲ୍ ପରିସଂଖ୍ୟାନ, ସିଙ୍କ୍ ସ୍ଥିତି, ପ୍ରୋଟୋକଲ୍ ଏବଂ ଦେଶ ଅନୁଯାୟୀ ବଣ୍ଟନ                          |
+
+## ମେମୋରି ଟୁଲ୍ଗୁଡ଼ିକ (3)
+
+`open-sse/mcp-server/tools/memoryTools.ts`ରେ ପରିଭାଷିତ। ପ୍ରମାଣୀକରଣ/ସ୍କୋପ୍ ମାନକ MCP ସ୍କୋପ୍ ପାଇପ୍ଲାଇନ୍ ମାଧ୍ୟମରେ ପ୍ରବର୍ତ୍ତନ କରାଯାଏ।
+
+| ଟୁଲ୍                        | ସ୍କୋପ୍           | ବିବରଣୀ                                                                                       |
+| :------------------------ | :------------- | :------------------------------------------------------------------------------------------ |
+| `omniroute_memory_search` | `read:memory`  | ଟୋକେନ୍-ବଜେଟ୍ ପ୍ରବର୍ତ୍ତନ ସହିତ କ୍ୱେରୀ / ପ୍ରକାର / API କୀ ଆଧାରରେ ମେମୋରିଗୁଡ଼ିକ ଖୋଜନ୍ତୁ                         |
+| `omniroute_memory_add`    | `write:memory` | ଏକ ନୂତନ ମେମୋରି ଏଣ୍ଟ୍ରି (`factual` / `episodic` / `procedural` / `semantic`) ଯୋଡ଼ନ୍ତୁ                |
+| `omniroute_memory_clear`  | `write:memory` | ଏକ API କୀ ପାଇଁ ମେମୋରିଗୁଡ଼ିକ ସଫା କରନ୍ତୁ, ଇଚ୍ଛାନୁସାରେ ପ୍ରକାର କିମ୍ବା `olderThan` ଟାଇମ୍ଷ୍ଟାମ୍ପ ଦ୍ୱାରା ଫିଲ୍ଟର୍ କରନ୍ତୁ |
+
+## ସ୍କିଲ୍ ଟୁଲ୍ଗୁଡ଼ିକ (4)
+
+`open-sse/mcp-server/tools/skillTools.ts`ରେ ପରିଭାଷିତ। `src/lib/skills/registry` + `src/lib/skills/executor` ଦ୍ୱାରା ସମର୍ଥିତ।
+
+| ଟୁଲ୍                            | ସ୍କୋପ୍             | ବିବରଣୀ                                                                        |
+| :---------------------------- | :--------------- | :--------------------------------------------------------------------------- |
+| `omniroute_skills_list`       | `read:skills`    | API କୀ, ନାମ କିମ୍ବା ସକ୍ଷମ ସ୍ଥିତି ଅନୁଯାୟୀ ଇଚ୍ଛାଧୀନ ଫିଲ୍ଟରିଂ ସହିତ ପଞ୍ଜୀକୃତ ସ୍କିଲ୍ଗୁଡ଼ିକର ତାଲିକା କରନ୍ତୁ |
+| `omniroute_skills_enable`     | `write:skills`   | ID ଦ୍ୱାରା ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ ସ୍କିଲ୍କୁ ସକ୍ଷମ କିମ୍ବା ଅକ୍ଷମ କରନ୍ତୁ                                  |
+| `omniroute_skills_execute`    | `execute:skills` | ପ୍ରଦତ୍ତ ଇନ୍ପୁଟ୍ ସହିତ ଏକ ସ୍କିଲ୍ ନିଷ୍ପାଦନ କରନ୍ତୁ ଏବଂ ନିଷ୍ପାଦନ ରେକର୍ଡ ଫେରାନ୍ତୁ                    |
+| `omniroute_skills_executions` | `read:skills`    | ସାମ୍ପ୍ରତିକ ସ୍କିଲ୍ ନିଷ୍ପାଦନ ଇତିହାସର ତାଲିକା କରନ୍ତୁ                                         |
+
+## Notion ପ୍ରସଙ୍ଗ ଉତ୍ସ (6)
+
+`open-sse/mcp-server/tools/notionTools.ts`ରେ ପରିଭାଷିତ। ଟୋକେନ୍ଟି `src/lib/db/notion.ts` ମାଧ୍ୟମରେ `key_value` ଟେବୁଲ୍ରେ ସଂରକ୍ଷିତ ହୁଏ। REST କ୍ଲାଏଣ୍ଟ୍ `src/lib/notion/api.ts`ରେ ଅଛି। ସେଟିଂସ୍ API `src/app/api/settings/notion/route.ts`ରେ ଅଛି। ଡ୍ୟାସ୍ବୋର୍ଡ UI `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx`ରେ ଅଛି।
+
+Endpoint ଡ୍ୟାସ୍ବୋର୍ଡର **ପ୍ରସଙ୍ଗ ଉତ୍ସଗୁଡ଼ିକ** ଟ୍ୟାବ୍ରୁ କିମ୍ବା REST API ମାଧ୍ୟମରେ ଆପଣଙ୍କ Notion ଇଣ୍ଟିଗ୍ରେସନ୍ ଟୋକେନ୍ ବିନ୍ୟାସ କରନ୍ତୁ:
+
+```bash
+# ଟୋକେନ୍ ସେଟ୍ କରନ୍ତୁ
+curl -X POST http://localhost:20128/api/settings/notion \
+  -H "Content-Type: application/json" \
+  -d '{"token": "ntn_..."}'
+
+# ସ୍ଥିତି ଯାଞ୍ଚ କରନ୍ତୁ
+curl http://localhost:20128/api/settings/notion
+
+# ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ କରନ୍ତୁ
+curl -X DELETE http://localhost:20128/api/settings/notion
+```
+
+| ଟୁଲ୍                           | ସ୍କୋପ୍           | ବିବରଣୀ                                                         |
+| :--------------------------- | :------------- | :------------------------------------------------------------ |
+| `notion_search`              | `read:notion`  | ସମସ୍ତ ପୃଷ୍ଠା ଏବଂ ଡାଟାବେସ୍ରେ ପୂର୍ଣ୍ଣ-ପାଠ୍ୟ ସନ୍ଧାନ କରନ୍ତୁ                  |
+| `notion_get_page`            | `read:notion`  | ଏକ ପୃଷ୍ଠାକୁ ତାହାର ଗୁଣଧର୍ମ ସହିତ ID ଦ୍ୱାରା ପାଆନ୍ତୁ                       |
+| `notion_list_block_children` | `read:notion`  | ଏକ ପୃଷ୍ଠା କିମ୍ବା ବ୍ଲକ୍ର ଚାଇଲ୍ଡ ବ୍ଲକ୍ଗୁଡ଼ିକର ତାଲିକା କରନ୍ତୁ                    |
+| `notion_query_database`      | `read:notion`  | ଫିଲ୍ଟର୍, ସର୍ଟ୍ ଏବଂ ପୃଷ୍ଠାଙ୍କନ ସହିତ ଏକ ଡାଟାବେସ୍ କ୍ୱେରୀ କରନ୍ତୁ               |
+| `notion_get_database`        | `read:notion`  | ID ଦ୍ୱାରା ଡାଟାବେସ୍ ସ୍କିମା ପାଆନ୍ତୁ                                   |
+| `notion_append_blocks`       | `write:notion` | ଏକ ପ୍ୟାରେଣ୍ଟ୍ ବ୍ଲକ୍ରେ ଚାଇଲ୍ଡ ବ୍ଲକ୍ଗୁଡ଼ିକ ଯୋଡ଼ନ୍ତୁ (ପ୍ରତି ଅନୁରୋଧରେ ସର୍ବାଧିକ 100ଟି) |
+
+## Agent Skill କ୍ୟାଟାଲଗ୍ ଟୁଲ୍ଗୁଡ଼ିକ (3)
+
+`open-sse/mcp-server/tools/agentSkillTools.ts`-ରେ ପରିଭାଷିତ। `src/lib/agentSkills/catalog` ଦ୍ୱାରା ସମର୍ଥିତ। ଏହି ଟୁଲ୍ଗୁଡ଼ିକ 45ଟି ଏଣ୍ଟ୍ରି ବିଶିଷ୍ଟ Agent Skills ଡକ୍ୟୁମେଣ୍ଟେସନ୍ କ୍ୟାଟାଲଗ୍କୁ MCP କ୍ଲାଏଣ୍ଟ ଏବଂ ବାହ୍ୟ ଏଜେଣ୍ଟମାନଙ୍କ ପାଇଁ ଉପଲବ୍ଧ କରାନ୍ତି। ସ୍କୋପ୍: `read:catalog`।
+
+| ଟୁଲ୍                                | ସ୍କୋପ୍           | ବର୍ଣ୍ଣନା                                                                                                           |
+| :-------------------------------- | :------------- | :--------------------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | ବୈକଳ୍ପିକ `category` (api\|cli) ଏବଂ `area` ଫିଲ୍ଟର୍ ସହିତ ସମସ୍ତ 45ଟି ଏଜେଣ୍ଟ ସ୍କିଲ୍ର ତାଲିକା ଦିଏ; ମେଟାଡାଟା + କଭରେଜ୍ ଫେରାଏ            |
+| `omniroute_agent_skills_get`      | `read:catalog` | କ୍ୟାନନିକାଲ୍ `id` ଦ୍ୱାରା ଗୋଟିଏ ସ୍କିଲ୍ ପାଇଁ ସମ୍ପୂର୍ଣ୍ଣ ମେଟାଡାଟା + SKILL.md ବିଷୟବସ୍ତୁ ପ୍ରାପ୍ତ କରେ                                     |
+| `omniroute_agent_skills_coverage` | `read:catalog` | କଭରେଜ୍ ପରିସଂଖ୍ୟାନ: କ୍ୟାଟାଲଗ୍ର ମୋଟ ସଂଖ୍ୟା ତୁଳନାରେ 23ଟି API, 21ଟି CLI ଏବଂ 1ଟି config ସ୍କିଲ୍ରୁ କେତୋଟିର SKILL.md ଫାଇଲ୍ ଫାଇଲ୍ସିଷ୍ଟମ୍ରେ ଅଛି |
+
+ସମ୍ପୂର୍ଣ୍ଣ କ୍ୟାଟାଲଗ୍ ଏବଂ ବାହ୍ୟ ଏଜେଣ୍ଟମାନେ ଏହାକୁ କିପରି ବ୍ୟବହାର କରନ୍ତି, ସେଥିପାଇଁ [AGENT-SKILLS.md](./AGENT-SKILLS.md) ଦେଖନ୍ତୁ।
+
+## ସମ୍ବନ୍ଧିତ ଫ୍ରେମ୍ୱର୍କଗୁଡ଼ିକ (v3.8.0)
+
+ଉପରୋକ୍ତ MCP ଟୁଲ୍ ଇନଭେଣ୍ଟୋରୀ ( `countUniqueMcpTools()` ଦ୍ୱାରା ଗଣାଯାଏ) ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବରେ ଚାଲିବା ସମୟ routing/cache/compression/memory/skills/proxy/context-source ଅପରେସନ୍ ପାଇଁ ସ୍କୋପ୍ ହୋଇଛି। ଦୁଇଟି ସଂଲଗ୍ନ framework ାଞ୍ଚା v3.8.0 ରେ MCP ସର୍ଭର ସହିତ ପଠାଯାଏ ଏବଂ ପୃଥକ ଭାବରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ହେଲା:
+
+### Cloud Agents
+
+Cloud Agents ହେଉଛନ୍ତି ଆଉଟ୍-ଅଫ୍-ପ୍ରୋସେସ୍ AI କୋଡିଂ ଏଜେଣ୍ଟ (codex-cloud, cursor-cloud, devin, jules), ଯେଉଁମାନେ LLM ପ୍ରଦାତାମାନଙ୍କ ପାଇଁ ବ୍ୟବହୃତ ସମାନ ସଂଯୋଗ ମଡେଲ୍ ମାଧ୍ୟମରେ
+OmniRoute ସହିତ ସଂଯୁକ୍ତ। ସେମାନଙ୍କୁ ସେମାନଙ୍କର ନିଜସ୍ୱ REST ସର୍ଫେସ୍ (`/api/v1/agents/*`) ମାଧ୍ୟମରେ ଉପଲବ୍ଧ କରାଯାଏ ଏବଂ ସେମାନେ MCP ଟୁଲ୍ କ୍ୟାଟାଲଗ୍ର ଅଂଶ **ନୁହଁନ୍ତି**
+— ଏକ Cloud Agent-କୁ କଲ୍ କରିବା ଦ୍ୱାରା କୌଣସି MCP ସ୍କୋପ୍ ବ୍ୟବହୃତ ହୁଏ ନାହିଁ।
+
+- କାର୍ଯ୍ୟାନ୍ୱୟନ: `src/lib/cloudAgent/` (`registry.ts`, `agents/codex.ts`, `agents/cursor.ts`, `agents/devin.ts`, `agents/jules.ts`)।
+- ଲାଇଫ୍ସାଇକେଲ୍: `createTask`, `getStatus`, `approvePlan`, `sendMessage`, `listSources`।
+- ଡକ୍ୟୁମେଣ୍ଟେସନ୍: [docs/frameworks/CLOUD_AGENT.md](./CLOUD_AGENT.md)।
+
+### Guardrails
+
+Guardrails ହେଉଛି ପୂର୍ବ/ପରବର୍ତ୍ତୀ-ନିଷ୍ପାଦନ ଫିଲ୍ଟର୍ (vision-bridge, pii-masker, prompt-injection),
+ଯାହା ଚାଟ୍ ପାଇପ୍ଲାଇନ୍ ଭିତରେ ପ୍ରୟୋଗ କରାଯାଏ। MCP ଟୁଲ୍/ରୁଟ୍ ସ୍ତରରେ ପହଞ୍ଚିବା ପୂର୍ବରୁ ସେଗୁଡ଼ିକ ଚାଲେ
+ଏବଂ ଅଡିଟ୍ ପାଇପ୍ଲାଇନ୍କୁ ସଂରଚିତ ଉଲ୍ଲଂଘନ ସୂଚନା ପଠାଏ; ସେଗୁଡ଼ିକୁ MCP ଟୁଲ୍ ଭାବେ ଆହ୍ୱାନ କରାଯାଏ ନାହିଁ।
+
+- କାର୍ଯ୍ୟାନ୍ୱୟନ: `src/lib/guardrails/`।
+- ଡକ୍ୟୁମେଣ୍ଟେସନ୍: [docs/security/GUARDRAILS.md](../security/GUARDRAILS.md)।
+
+ଅବରୋଧ କରାଯାଇଥିବା ପରି ଦେଖାଯାଉଥିବା ଏକ MCP କଲ୍କୁ ଡିବଗ୍ କରିବା ସମୟରେ, MCP ଅଡିଟ୍ ଲଗ୍
+(`scope_denied:*` ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ) ଏବଂ guardrails ଅଡିଟ୍ ଟ୍ରେଲ୍—ଉଭୟ ଯାଞ୍ଚ କରନ୍ତୁ—କୌଣସି ଅନୁରୋଧ MCP ସ୍କୋପ୍ ଏନ୍ଫୋର୍ସମେଣ୍ଟ ସ୍ତରରେ ପହଞ୍ଚିବା **ପୂର୍ବରୁ**
+ଏକ guardrail ଦ୍ୱାରା ପ୍ରତ୍ୟାଖ୍ୟାନ ହୋଇପାରେ।
+
+---
+
+## REST API ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ
+
+| ଏଣ୍ଡପଏଣ୍ଟ                | ପଦ୍ଧତି                  | ବର୍ଣ୍ଣନା                                                                                     | ପ୍ରମାଣୀକରଣ               |
+| :--------------------- | :-------------------- | :----------------------------------------------------------------------------------------- | :---------------------- |
+| `/api/mcp/status`      | `GET`                 | ସର୍ଭର୍ ସ୍ଥିତି: ହାର୍ଟବିଟ୍, HTTP ଟ୍ରାନ୍ସପୋର୍ଟ ସ୍ଥିତି, ଅଡିଟ୍ କାର୍ଯ୍ୟକଳାପ ସାରାଂଶ                                 | ପରିଚାଳନା (session/admin) |
+| `/api/mcp/tools`       | `GET`                 | ଟୁଲ୍ କ୍ୟାଟାଲଗ୍ (ନାମ, ବର୍ଣ୍ଣନା, ସ୍କୋପ୍, ପର୍ଯ୍ୟାୟ, ଉତ୍ସ ଏଣ୍ଡପଏଣ୍ଟ)                                        | ପରିଚାଳନା                 |
+| `/api/mcp/sse`         | `GET` / `POST`        | SSE ଟ୍ରାନ୍ସପୋର୍ଟ ଏଣ୍ଡପଏଣ୍ଟ (`mcpEnabled` + `mcpTransport === "sse"` ଦ୍ୱାରା ନିୟନ୍ତ୍ରିତ)               | API କି + ସ୍କୋପ୍            |
+| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | Streamable HTTP ଟ୍ରାନ୍ସପୋର୍ଟ (`mcp-session-id` ହେଡର୍ ବ୍ୟବହାର କରେ; `DELETE` ସେସନ୍କୁ ସମାପ୍ତ କରେ)     | API କି + ସ୍କୋପ୍            |
+| `/api/mcp/audit`       | `GET`                 | `mcp_tool_audit`-ରୁ ଅଡିଟ୍ ଲଗ୍ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ (ଫିଲ୍ଟର୍: `limit`, `offset`, `tool`, `success`, `apiKeyId`) | ପରିଚାଳନା                 |
+| `/api/mcp/audit/stats` | `GET`                 | ସମନ୍ୱିତ ଅଡିଟ୍ ପରିସଂଖ୍ୟାନ (`totalCalls`, `successRate`, `avgDurationMs`, ଶୀର୍ଷ ଟୁଲ୍ଗୁଡ଼ିକ)              | ପରିଚାଳନା                 |
+
+ଉତ୍ସ ଫାଇଲ୍ଗୁଡ଼ିକ: `src/app/api/mcp/{status,tools,sse,stream,audit,audit/stats}/route.ts`।
+
+Settings-ରେ MCP ସର୍ଭର୍ ସକ୍ଷମ (`mcpEnabled`) ହେବା ଏବଂ ଉପଯୁକ୍ତ `mcpTransport` ଚୟନ କରାଯିବା ପର୍ଯ୍ୟନ୍ତ SSE ଏବଂ Streamable HTTP—ଉଭୟ ଟ୍ରାନ୍ସପୋର୍ଟ ଅବରୋଧିତ ରହେ। ଯଦି ଭୁଲ୍ ଟ୍ରାନ୍ସପୋର୍ଟ କନ୍ଫିଗର୍ କରାଯାଇଥାଏ, ତେବେ ରୁଟ୍ ସେଟିଂସ୍ ପରିବର୍ତ୍ତନ କରିବାର ସଙ୍କେତ ସହିତ HTTP 400 ଫେରାଏ।
+
+---
+
+## ପ୍ରାମାଣିକିକରଣ ଏବଂ ପରିସର।
+
+MCP ଟୁଲ୍ କଲ୍ କଲର୍ ଠାରୁ ପଠନ ପରିସର ଷ୍ଟ୍ରିଙ୍ଗ୍। ସେହି ଚେକ୍ ତିନୋଟି ସ୍ independent ାଧୀନ ନାମ ସ୍ଥାନ ମଧ୍ୟରୁ ଗୋଟିଏ। ଗୋଟିଏ ଚେକର୍ ଠାରୁ ପାସ୍ ଅନ୍ୟମାନଙ୍କଠାରୁ ପାସ୍ ନୁହେଁ। ନିୟମଗୁଡ଼ିକ ହେଉଛି [ତିନୋଟି ପରିସର ନାମ ସ୍ଥାନ](#three-scope-namespaces)। ଟୁଲ୍ କାଟାଲଗ୍ ହେଉଛି [MCP ଟୁଲ୍ ସ୍କୋପ୍](#mcp-tool-scopes)।
+
+### ତିନୋଟି ପରିସର ନାମ ସ୍ଥାନ।
+
+API କି ଉପରେ`manage`, MCP ଉପକରଣରେ `read:compression`, ଏବଂ `oma_live_…` ପ୍ରବେଶ ଟୋକେନ୍ ଉପରେ `read` ତିନୋଟି ଭିନ୍ନ ଅନୁଦାନ ଅଟେ। ଏକ ପରିବର୍ତ୍ତନକାରୀ ପରିଚାଳନା ମାର୍ଗକୁ ଏକ `read` ଆକସେସ୍ ଟୋକେନ୍ ପଠାଉଥିବା କଲର୍ମାନେ HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` ପାଆନ୍ତି ସେହି ପଦବୀ ହେଉଛି `scopeSatisfies`। ଏହା MCP ଟେବୁଲ୍ ସହିତ ପରାମର୍ଶ କରେ ନାହିଁ, ଏବଂ MCP ମ୍ୟାଚର୍ ଏହାକୁ ପରାମର୍ଶ କରେ ନାହିଁ।
+
+| ନାମ ସ୍ଥାନ       | ପରିଚୟପତ୍ର                                                                | ଚେକର୍              | ଏକ ପାସ୍ ଅନୁମତି ଦିଏ।                                    |
+| :------------- | :--------------------------------------------------------------------- | :---------------- | :------------------------------------------------- |
+| API- କି ପରିଚାଳନା | `api_keys.scopes`                                                      | `hasManageScope`  | ସେହି ବିୟର ଚାବି ପାଇଁ ପରିଚାଳନା REST                       |
+| API- କି ଯୋଗୀ।   | ସମାନ ଆରେ, ଗୋଟିଏ ସଠିକ୍ ଷ୍ଟ୍ରିଙ୍ଗ୍।                                              | ନିମ୍ନରେ ନାମିତ ହେଲପର। | କେବଳ ଗୋଟିଏ ସାମର୍ଥ୍ୟ।                                  |
+| MCP ଟୁଲ୍ ସ୍କୋପ୍।   | ସମାନ ଆରେ, ଅନ୍ୟ MCP `_meta` (କେବଳ HTTP/SSE ), ଅନ୍ୟ `OMNIROUTE_MCP_SCOPES` | `scopeMatches`    | ଥରେ କାର୍ଯ୍ୟକାରୀ ହେବା ପରେ ସେହି ଉପକରଣ।                  |
+| ଆକ୍ସେସ୍ ଟୋକନ୍।    | `oma_live_…`                                                           | `scopeSatisfies`  | ପରିଚାଳନା ମାର୍ଗ ଯାହାର ପଦ୍ଧତି ଏବଂ ପଥ ସେହି ପଦବୀ ଆବଶ୍ୟକ କରେ। |
+
+ପ୍ରତ୍ୟେକ ପ୍ରମାଣପତ୍ରକୁ ମେଣ୍ଟ କରିବା [ମ୍ୟାନେଜମେଣ୍ଟ ପ୍ରାମାଣିକିକରଣରେ](../guides/MANAGEMENT-AUTH.md) ଅନ୍ତର୍ଭୁକ୍ତ।
+
+#### API- କି ପରିସରଗୁଡିକ।
+
+ଗୋଟିଏ `api_keys.scopes` ଆରେ ଦୁଇଟି କାମକୁ ଫିଡ୍ କରେ। ସେମାନେ ବିଭିନ୍ନ କାର୍ଯ୍ୟ ବ୍ୟବହାର କରନ୍ତି।
+
+**ପରିଚାଳନା REST** `manage` ଏବଂ `admin` ହେଉଛି `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) ର ସଦସ୍ୟ। `hasManageScope` ହେଉଛି ସେହି ଚାବି ପାଇଁ ପରିଚାଳନା ମାର୍ଗକୁ ଅନୁମତି ଦିଏ। `admin` ସେହି ମାର୍ଗଗୁଡ଼ିକରେ ପରିଚାଳନା-ସକ୍ଷମ ଅଟେ। ଏଠାରେ `admin` ଶବ୍ଦ ଆକ୍ସେସ୍-ଟୋକେନ୍ ର୍ୟାଙ୍କ ନୁହେଁ ଏବଂ ଏହା MCP ଟୁଲ୍ ସ୍କୋପରେ ବିସ୍ତାର ହୁଏ ନାହିଁ।
+
+**ଯୋଗୀ ଷ୍ଟ୍ରିଙ୍ଗ୍।** ପ୍ରତ୍ୟେକଟି ଏକ ସଠିକ ସଦସ୍ୟତା ପରୀକ୍ଷା, ଏବଂ ପ୍ରତ୍ୟେକଟି `MANAGEMENT_API_KEY_SCOPES` ବାହାରେ ରହିଥାଏ।
+
+| ପରିସର                           | ଏକ ପାସ୍ ଅନୁମତି ଦିଏ।                                                                                                                                           |
+| :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | ଅଣ-ଲୁପବ୍ୟାକ୍ `/api/mcp/` LOCAL_ONLY କେବଳ ଖୋଲା (`hasMcpConnectOrManageScope`)। `manage` କିମ୍ବା `admin` ସହିତ ଏକ ଚାବି ତଥାପି ସେହି ଖୋଦିତ ପାସ୍ କରେ।                        |
+| `self:usage`                   | ଏହି କି ପାଇଁ`GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`)। `POST /api/keys` ସୃଷ୍ଟି (`normalizeSelfServiceScopesForCreate`) ଉପରେ ଏହି ପରିସର ଯୋଗ କରେ। |
+| `self:account-quota`           | ସେହି ସ୍ଥିତି ପେଲୋଡ୍ (`src/lib/usage/apiKeySelfService.ts`) ଭିତରେ ଅପଷ୍ଟ୍ରିମ୍ ଆକାଉଣ୍ଟ୍ କୋଟା। ସ୍ଥିତି ମାର୍ଗ ତଥାପି `self:usage` ଆବଶ୍ୟକ କରେ।                                       |
+| `policy:bypass-provider-quota` | ଏହି ଚାବିର ଇନଫେରେନ୍ସ କଲ୍ ପ୍ରଦାନକାରୀ-କୋଟା ପଲିସି ( `src/sse/handlers/chat.ts` ରେ`hasProviderQuotaBypassScope` ) କୁ ଛାଡିଦିଅ।                                            |
+
+#### ମେଳ ଖାଉଛି
+
+[MCP ଟୁଲ୍ ସ୍କୋପ୍](#mcp-tool-scopes) ଅନ୍ତର୍ଗତ କାଟାଲଗ୍ ହେଉଛି ଟେବୁଲ୍। `src/shared/constants/mcpScopes.ts` ରେ `MCP_SCOPE_LIST` ସେହି କାଟାଲଗ୍ ଭାବରେ ବ୍ୟବହାର କରନ୍ତୁ ନାହିଁ: ଏହା ହେଉଛି ମୂଳ ଟାଇପ୍ ହୋଇଥିବା ସବ୍ସେଟ୍। ପରବର୍ତ୍ତୀ ସାଧନଗୁଡ଼ିକ ଏହା ପାଖରେ ଅଧିକ ସ୍କୋପ୍ ଘୋଷଣା କରେ (`read:notion`, `read:skills`, `read:local-corpus`, ଏବଂ ବାକି ଟେବୁଲ୍)।
+
+`open-sse/mcp-server/scopeEnforcement.ts` ରେ`evaluateToolScopes` ଏକ କଲ୍ କୁ ଅନୁମତି ଦିଏ ଯେତେବେଳେ ପ୍ରତ୍ୟେକ ଆବଶ୍ୟକୀୟ ପରିସର କିଛି ମଞ୍ଜୁର ପରିସର ସହିତ ମେଳ ହୁଏ:
+
+- `*` ପ୍ରତ୍ୟେକ ଆବଶ୍ୟକୀୟ ପରିସର ସହିତ ମେଳ ଖାଏ।
+- ଏକ ମଞ୍ଜୁର ପରିସର ଯାହା `*` ରେ ଶେଷ ହୁଏ ଏକ ଆବଶ୍ୟକୀୟ ପରିସର ସହିତ ମେଳ ହୁଏ ଯାହା ତାରା ପୂର୍ବରୁ ଉପସର୍ଗରୁ ଆରମ୍ଭ ହୁଏ। `read:*` `read:compression` ସହିତ ମେଳ ଖାଉଛି।
+- ଅନ୍ୟ ସମସ୍ତ ମଞ୍ଜୁର ପରିସର କେବଳ ସମାନ ଆବଶ୍ୟକୀୟ ଷ୍ଟ୍ରିଙ୍ଗ ସହିତ ମେଳ ହୁଏ।
+
+ଏକ ଚାବି ଯାହାର ପରିସର `["manage"]` `read:compression` ପାଇଁ `scopeMatches` ବିଫଳ ହୁଏ। `admin`, `mcp:connect`, `read`, ଏବଂ `write` ପାଇଁ ସମାନ କଲ୍ ବିଫଳ ହୁଏ ଯେତେବେଳେ ସେଗୁଡ଼ିକ କେବଳ ମଞ୍ଜୁର ହୋଇଥିବା ଷ୍ଟ୍ରିଙ୍ଗ୍। MCP ଟୁଲ୍ ସ୍କୋପଗୁଡିକ ମଧ୍ୟରେ ଟ୍ରେଲିଂ `*` ବାହାରେ କ ier ଣସି ହାଇରାର୍କି ନାହିଁ।
+
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` ସର୍ବଭାରତୀୟ ସ୍ତରରେ କାର୍ଯ୍ୟକାରିତାକୁ ସକ୍ଷମ କରିଥାଏ (ଡିଫଲ୍ଟ `false`)। ଯେତେବେଳେ HTTP/SSE `authInfo` ରୁ ଏକ ଚାବିର ସ୍କୋପ୍ ସମାଧାନ କରେ ଏବଂ ଚାବିରେ `manage` କିମ୍ବା `admin` ଅଭାବ ରହିଥାଏ, ଲୁପବ୍ୟାକ୍ ଉପରେ କରାଯାଇଥିବା ଅନୁରୋଧକୁ ଅନ୍ତର୍ଭୁକ୍ତ କରି ବାଧ୍ୟତାମୂଳକ ମଧ୍ୟ ବାଧ୍ୟତାମୂଳକ ଅଟେ। ଅବଶିଷ୍ଟ ପ୍ରବାହରେ, ବିଶ୍ୱସ୍ତରୀୟ ପତାକା `evaluateToolScopes` କାଟାଲଗ୍ ଯାଞ୍ଚ କରେ କି ନାହିଁ ନିୟନ୍ତ୍ରଣ କରେ। HTTP/SSE ସେହି ପତାକା ଠାରୁ ସ୍ ently ାଧୀନ ଭାବରେ Bearer ଚାବିର `api_keys.scopes` କୁ `authInfo` ସହିତ ବାନ୍ଧେ ( [Per-key HTTP ପରିସର ବାନ୍ଧିବା](#per-key-http-scope-binding-7895) ଦେଖନ୍ତୁ)। ଯେତେବେଳେ କ key ଣସି ଚାବିର ସମାଧାନ ହୁଏ ନାହିଁ, ମଞ୍ଜୁର ହୋଇଥିବା ସେଟ୍ MCP `_meta` (କେବଳ HTTP/SSE କଲ୍ ପାଇଁ ସମ୍ମାନିତ, ଏକ HTTP auth ପ୍ରସଙ୍ଗ ଭିତରେ ସମ୍ମାନିତ ହୁଏ; ଏକ stdio କଲର୍ ର `_meta` ଅଣଦେଖା କରାଯାଏ କାରଣ ଗ୍ରାହକ ଏହାକୁ ନିୟନ୍ତ୍ରଣ କରନ୍ତି ଏବଂ ଏହା କ per ଣସି କଲର୍ ପରିଚୟ ବହନ କରେ ନାହିଁ), ତାପରେ `OMNIROUTE_MCP_SCOPES`।
+
+#### ଆକ୍ସେସ୍-ଟୋକନ୍ ସ୍କୋପ୍।
+
+`oma_live_…` ଟୋକେନ୍ (`src/lib/accessTokens/scopes.ts`) `read`, `write`, କିମ୍ବା `admin` ବହନ କରେ। `scopeSatisfies` ହେଉଛି ଏକ ମାନ୍ୟତା: `admin` `write` ଏବଂ `read` କୁ ଆବୃତ କରେ, ଏବଂ `write` `read` କୁ ଆବୃତ କରେ। ଅଜ୍ଞାତ ପରିସର କିଛି ଆଚ୍ଛାଦନ କରେ ନାହିଁ।
+
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ସେହି ମାନ୍ୟତାକୁ `inferRequiredScope` (`src/server/authz/accessScopes.ts`) ସହିତ ତୁଳନା କରେ:
+
+- `GET`, `HEAD`, ଏବଂ `OPTIONS` `read` ଆବଶ୍ୟକ କରେ।
+- ଅନ୍ୟ ପ୍ରତ୍ୟେକ ପଦ୍ଧତି `write` ଆବଶ୍ୟକ କରେ।
+- `ADMIN_SCOPE_PREFIXES` ରେ ଥିବା ପଥଗୁଡ଼ିକ ପ୍ରତ୍ୟେକ ପଦ୍ଧତି ପାଇଁ `admin` ଆବଶ୍ୟକ କରେ। `/api/mcp` ସେହି ତାଲିକାରେ ଅଛି, ତେଣୁ ଏକ `write` ଆକ୍ସେସ୍ ଟୋକନ୍ ଏପର୍ଯ୍ୟନ୍ତ MCP HTTP ପୃଷ୍ଠକୁ କଲ୍ କରିପାରିବ ନାହିଁ।
+- `ADMIN_MUTATION_PREFIXES` ରେ ଥିବା ପଥଗୁଡ଼ିକ କେବଳ ପରିବର୍ତ୍ତନ ପାଇଁ `admin` ଆବଶ୍ୟକ କରେ।
+- `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) ରେ ଥିବା ପଥଗୁଡ଼ିକ କେବଳ ପରିବର୍ତ୍ତନ ପାଇଁ `admin` ଆବଶ୍ୟକ କରନ୍ତି, ଏବଂ କେବଳ ସେହି ସଠିକ୍ ପଥରେ — ଅନ୍ୟ `/api/settings/*` ଉପ-ମାର୍ଗଗୁଡ଼ିକ `write` ରଖନ୍ତି।
+
+`PATCH /api/keys/{id}` ହେଉଛି ଏକ ପରିବର୍ତ୍ତନ ଏବଂ ସେହି ବ୍ୟବସ୍ଥାପକ ତାଲିକାରେ ନାହିଁ, ତେଣୁ ଏକ `read` ଟୋକେନ୍ 403 `Access token scope 'read' is insufficient; 'write' required.` A `write` କିମ୍ବା `admin` ଆକସେସ୍ ଟୋକେନ୍ ସେହି ମାର୍ଗକୁ ସନ୍ତୁଷ୍ଟ କରେ। ଏକ ଡ୍ୟାସବୋର୍ଡ JWT, ଲୁପବ୍ୟାକ୍ CLI ମେସିନ୍- id ଟୋକେନ୍, ଏବଂ `manage` କିମ୍ବା `admin` ସହିତ API କି ଅନ୍ୟ ଶାଖାଗୁଡ଼ିକୁ ନେଇଥାଏ ଏବଂ ଏହି ମାନ୍ୟତା ଦ୍ୱାରା ସଂକୀର୍ଣ୍ଣ ହୋଇନଥାଏ।
+
+ଏକ ଆକ୍ସେସ୍ ଟୋକନ୍ ଯାହା `/api/mcp` ପାଇଁ `scopeSatisfies` ପାସ୍ କରେ କେବଳ ମ୍ୟାନେଜମେଣ୍ଟ ଗେଟ୍ ସଫା କରିଛି। ଟୁଲ୍ କଲ୍ ଗୁଡିକ ଏପର୍ଯ୍ୟନ୍ତ API- କି ସ୍କୋପଗୁଡିକ ବିରୁଦ୍ଧରେ `scopeMatches` ଚଲାଇଥାଏ। ଆକ୍ସେସ୍-ଟୋକେନ୍ ର୍ୟାଙ୍କ୍ `scopeMatches` ପାଇଁ ଏକ ଇନପୁଟ୍ ନୁହେଁ।
+
+### MCP ଟୁଲ୍ ସ୍କୋପ୍।
+
+ପରିସର କାର୍ଯ୍ୟକାରୀତା `open-sse/mcp-server/scopeEnforcement.ts` ରେ କେନ୍ଦ୍ରୀଭୂତ ହୋଇଛି। ପ୍ରତ୍ୟେକ ଉପକରଣ ନିର୍ଦ୍ଦିଷ୍ଟ ପରିସର ଆବଶ୍ୟକ କରେ:
+
+| ପରିସର                  | ସାଧନଗୁଡ଼ିକ।                                                                                                                                                                              |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                     |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                             |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                                |
+| `read:quota`          | `check_quota`                                                                                                                                                                         |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                                |
+| `read:models`         | `list_models_catalog`                                                                                                                                                                 |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                         |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                                 |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                                    |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                           |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                        |
+| `read:cache`          | `cache_stats`                                                                                                                                                                         |
+| `write:cache`         | `cache_flush`                                                                                                                                                                         |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                            |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                     |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                                 |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                      |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                                |
+| `read:memory`         | `memory_search`                                                                                                                                                                       |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                          |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                    |
+| `write:skills`        | `skills_enable`                                                                                                                                                                       |
+| `execute:skills`      | `skills_execute`                                                                                                                                                                      |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                      |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                               |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                             |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                      |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                        |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                    |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                       |
+| `read:obsidian`       | 13 ପ tools ଼ୁଥିବା ଉପକରଣଗୁଡ଼ିକ — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`,… |
+| `write:obsidian`      | 9 ଲେଖିବା ଉପକରଣଗୁଡ଼ିକ — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`,…                      |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                     |
+
+ୱାଇଲ୍ଡକାର୍ଡ ସ୍କୋପଗୁଡିକ ସମର୍ଥିତ: `read:*` ସମସ୍ତ ପଠନ-ସ୍କୋପଗୁଡିକ, `*` ପୂର୍ଣ୍ଣ ପ୍ରବେଶ ଅନୁଦାନ ପ୍ରଦାନ କରେ।
+
+### `mcp:connect` — ସଂକୀର୍ଣ୍ଣ ମାର୍ଗ କ୍ଷମତା (#7895)
+
+HTTP/SSE MCP ପରିବହନ (`/api/mcp/*`) କୁ ବାହ୍ୟ ଲୁପବ୍ୟାକ୍ କିମ୍ବା ବିଶ୍ୱସ୍ତ LAN ରୁ ପହଞ୍ଚିବା ପାଇଁ `/api/mcp/` LOCAL_ONLY କାର୍ଭ ଆଉଟ୍ ଆବଶ୍ୟକ ( `docs/security/ROUTE_GUARD_TIERS.md` ଦେଖନ୍ତୁ)। Histor ତିହାସିକ ଭାବରେ ସେହି ଖୋଦନ କେବଳ ଏକ ସମ୍ପୂର୍ଣ୍ଣ `manage`/`admin` -scope API କି — କୁ ଏକ କଲ୍ ପାଇଁ ଗ୍ରହଣ କରେ ଯାହା କେବଳ MCP କଥା ହେବା ଆବଶ୍ୟକ। `src/shared/constants/managementScopes.ts` `MCP_CONNECT_SCOPE = "mcp:connect"` `SELF_USAGE_SCOPE` ONLY `/api/mcp/` `src/server/authz/policies/management.ts` — OUT `MANAGEMENT_API_KEY_SCOPES` `manage`/`admin` ଧାରଣ କରିଥିବା ଏକ ଚାବି ଏପର୍ଯ୍ୟନ୍ତ ଖୋଦିତ-ଅପରିବର୍ତ୍ତିତ ଭାବରେ ପାସ୍ କରେ। `mcp:connect` ସୁଦୂର MCP- କେବଳ କଲ୍ କରୁଥିବା ବ୍ୟକ୍ତିଙ୍କ ପାଇଁ ଏକ ନିମ୍ନ-ସୁବିଧା ବିକଳ୍ପ, `hasMcpConnectOrManageScope()` ମାଧ୍ୟମରେ ଯାଞ୍ଚ କରାଯାଇଥାଏ।
+
+### ପ୍ରତି-କି HTTP ପରିସର ବନ୍ଧନ (#7895)
+
+HTTP/SSE ଉପରେ, `open-sse/mcp-server/httpTransport.ts` ବର୍ତ୍ତମାନ କଲର୍ ର ପ୍ରକୃତ `api_keys.scopes` `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ମାଧ୍ୟମରେ ସମାଧାନ କରେ ଏବଂ ଏହାକୁ MCP SDK ର `transport.handleRequest(req, { authInfo })` କୁ ପଠାଇଥାଏ, ତେଣୁ `extra.authInfo.scopes` ପ୍ରତ୍ୟେକ ଟୁଲ୍ କଲ୍ ରେ ପହଞ୍ଚିବା ବିୟର ଚାବିର ନିଜସ୍ୱ ସ୍କୋପ୍ ପ୍ରତିଫଳିତ କରେ। `scopeEnforcement.ts` ର `resolveCallerScopeContext()` ପୂର୍ବରୁ `authInfo` `_meta` ଉପରେ ପ୍ରାଥମିକତା ଦେଇଛି ଏବଂ `OMNIROUTE_MCP_SCOPES` env fallback — ଏହା କେବଳ ସେହି ପ୍ରଥମ, ସର୍ବୋଚ୍ଚ-ପ୍ରାଥମିକ ଉତ୍ସକୁ ସ୍ଥାନିତ କରେ, ଯାହା ପୂର୍ବରୁ HTTP ଉପରେ ଖୋଲା ନଥିଲା। ଯେତେବେଳେ କ z ଣସି API କି ସମାଧାନ ହୁଏ ନାହିଁ (କ head ଣସି ହେଡର୍, ଅବ alid ଧ ଚାବି), `authInfo` `undefined` ରହିଥାଏ ଏବଂ ରେଜୋଲୁସନ ବିଦ୍ୟମାନ `meta`/ env ଶୃଙ୍ଖଳାକୁ ଅପରିବର୍ତ୍ତିତ ରହିଥାଏ। stdio ର କ per ଣସି କଲର୍ ପରିଚୟ ନାହିଁ ( `mcpCallerIdentity.ts` ଦେଖନ୍ତୁ) ଏବଂ ପ୍ରତି-କି ବାନ୍ଧିବା — ଦ୍ୱାରା ପ୍ରଭାବିତ ନୁହେଁ ଏହା `_meta` ଷ୍ଟେପ୍ କୁ ଛାଡିଦିଏ (`_meta` କେବଳ HTTP auth ପ୍ରସଙ୍ଗ, #15159 ଭିତରେ ସମ୍ମାନିତ) ଏବଂ କେବଳ `OMNIROUTE_MCP_SCOPES` env ଚାବିରୁ ସମାଧାନ ହୁଏ।
+
+**Enforcement is forced on for narrow-scoped HTTP/SSE callers regardless of `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` turns per-tool scope enforcement on unconditionally (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) whenever `resolveCallerScopeContext()` resolved `source === "authInfo"` (i.e. a real per-key HTTP Authorization header, HTTP/SSE-only) AND that key does not hold full `manage`/`admin` scope. This closes the gap where a key holding ONLY the narrow `mcp:connect` bypass scope — documented above as authorizing nothing but the `/api/mcp/` LOCAL_ONLY carve-out — could otherwise invoke every MCP tool once an operator enabled remote/non-loopback MCP access, simply because `OMNIROUTE_MCP_ENFORCE_SCOPES` ships `false` by default. A `manage`/`admin` key over HTTP, stdio callers and HTTP flows without per-key `authInfo` retain the global flag's behavior. Localhost does not exempt an HTTP caller with narrow key scopes from the mandatory check.
+
+---
+
+## ପରିବେଶ ଭେରିଏବଲ୍।
+
+| ଭେରିଏବଲ୍                                  | ଡିଫଲ୍ଟ।                                 | ଉଦ୍ଦେଶ୍ୟ                                                                                                                                                                                                                           |
+| :-------------------------------------- | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | OmniRoute ଆଭ୍ୟନ୍ତରୀଣ APIs କୁ କଲ କରିବା ସମୟରେ ଆଧାର URL MCP ସର୍ଭର ବ୍ୟବହାର କରିଥାଏ।                                                                                                                                                          |
+| `OMNIROUTE_API_KEY`                     | (ଖାଲି)                                 | API କି `Authorization: Bearer` ଭାବରେ ଆଭ୍ୟନ୍ତରୀଣ API କଲ୍ କୁ ପଠାଗଲା।                                                                                                                                                                    |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (କେବଳ `"true"` ଏହାକୁ ସକ୍ଷମ କରେ) | ଗ୍ଲୋବାଲ୍ ଟୁଲ୍-ସ୍କୋପ୍ ଚେକ୍ ସକ୍ଷମ କରେ; log `scope_denied:<reason>` କୁ ଅସ୍ୱୀକାର କରେ। HTTP/SSE କଲ୍ କରୁଥିବା ବ୍ୟକ୍ତିଙ୍କ ପାଇଁ ଚେକ୍ ସବୁବେଳେ ବାଧ୍ୟତାମୂଳକ ହୋଇଥାଏ, ପ୍ରତି କି- `authInfo` ସହିତ `manage`/`admin` ଅଭାବ, ଏପରିକି ଲୁପବ୍ୟାକ୍ ଉପରେ। ଅନ୍ୟ ପ୍ରବାହ ଏହି ପତାକା ବ୍ୟବହାର କରନ୍ତି। |
+| `OMNIROUTE_MCP_SCOPES`                  | (ଖାଲି)                                 | ଡିଫଲ୍ଟ ଭାବରେ "ଉପଲବ୍ଧ" ବିବେଚନା କରାଯାଉଥିବା ସ୍କୋପର କମା ଦ୍ୱାରା ପୃଥକ ଅନୁମତି ତାଲିକା (ଯେତେବେଳେ କଲର୍ ନିଜର ସ୍କୋପ୍ ପ୍ରଦାନ କରେ ନାହିଁ ବ୍ୟବହୃତ ହୁଏ)                                                                                                                |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = ଅନ୍ ସେଟ୍ କରନ୍ତୁ)                      | ଯେତେବେଳେ `0/false/off/no` କୁ ସେଟ୍ କରାଯାଏ, ପଞ୍ଜୀକରଣ ସମୟରେ MCP ବର୍ଣ୍ଣନା ସଙ୍କୋଚନକୁ ଅକ୍ଷମ କରିଥାଏ।                                                                                                                                             |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = ଅନ୍ ସେଟ୍ କରନ୍ତୁ)                      | ଉପରୋକ୍ତ ସମାନ ଟୋଗଲ୍ ପାଇଁ ବିକଳ୍ପ ଛଦ୍ମନାମ।                                                                                                                                                                                                |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | ଆଭ୍ୟନ୍ତରୀଣ ପରିଚାଳନା ପାଇଁ ବଜେଟ୍ ପରିତ୍ୟାଗ କରନ୍ତୁ (ସ୍ୱାସ୍ଥ୍ୟ, ସ୍ଥିରତା, କମ୍ବୋ, କୋଟା, ବ୍ୟବହାର)                                                                                                                                                        |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | ଏକ ପ୍ରଦାନକାରୀଙ୍କ ଉପରେ ଅପେକ୍ଷା କରୁଥିବା ହପ୍ସ ପାଇଁ ବଜେଟ୍ ପରିତ୍ୟାଗ କରନ୍ତୁ (`route_request`, `web_search`, `web_fetch`)                                                                                                                           |
+| `MCP_TOOL_DENY`                         | ( = ଫିଲ୍ଟର ସେଟ୍ କରନ୍ତୁ ନାହିଁ)                | `tools/list` ରୁ ଡ୍ରପ୍ ହେବାକୁ କମା ଦ୍ୱାରା ପୃଥକ ଉପକରଣ ନାମଗୁଡିକ (ଟୁଲ୍-କାର୍ଡିନାଲିଟି ହ୍ରାସ — ନିମ୍ନରେ ଦେଖନ୍ତୁ)।                                                                                                                                            |
+| `MCP_TOOL_ALLOW`                        | ( = ଫିଲ୍ଟର ସେଟ୍ କରନ୍ତୁ ନାହିଁ)                | ସ୍ୱତନ୍ତ୍ର ଭାବରେ ରଖିବା ପାଇଁ କମା ଦ୍ୱାରା ପୃଥକ ଉପକରଣ ନାମଗୁଡିକ (ଅନୁମତି-ତାଲିକା ମୋଡ୍ — ନିମ୍ନରେ ଦେଖନ୍ତୁ)                                                                                                                                                  |
+| `DATA_DIR`                              | `~/.omniroute`                        | ହାର୍ଟବିଟ୍ ଫାଇଲ୍ `${DATA_DIR}/runtime/mcp-heartbeat.json` କୁ ଲେଖାଯାଇଛି।                                                                                                                                                                 |
+
+---
+
+## ବର୍ଣ୍ଣନା ସଙ୍କୋଚନ
+
+କ୍ଲାଏଣ୍ଟମାନଙ୍କୁ ପ୍ରକାଶିତ ମେଟାଡାଟାର ପରିମାଣ (ଏବଂ ତେଣୁ ପ୍ରମ୍ପ୍ଟ ପ୍ରସଙ୍ଗ ଖର୍ଚ୍ଚ) ହ୍ରାସ କରିବା ପାଇଁ MCP ଟୁଲ୍, ପ୍ରମ୍ପ୍ଟ ଏବଂ ରିସୋର୍ସ ରେଜିଷ୍ଟ୍ରିଗୁଡ଼ିକ ପଞ୍ଜୀକରଣ/ତାଲିକାକରଣ ସମୟରେ ବର୍ଣ୍ଣନାଗୁଡ଼ିକୁ ସଙ୍କୋଚିତ କରିପାରନ୍ତି। କାର୍ଯ୍ୟାନ୍ୱୟନଟି `open-sse/mcp-server/descriptionCompressor.ts`ରେ ରହିଛି ଏବଂ `createMcpServer()` ଭିତରେ `compressMcpRegistryMetadata` ମାଧ୍ୟମରେ MCP ସର୍ଭର ସହିତ ସଂଯୋଜିତ ହୋଇଛି।
+
+- ସଙ୍କୋଚନଟି ସଂରକ୍ଷିତ-ବ୍ଲକ୍ ନିଷ୍କାସନ (କୋଡ୍ ସ୍ପାନ୍, ଫେନ୍ସ୍ଡ୍ ବ୍ଲକ୍ ଇତ୍ୟାଦି) ସହିତ Caveman ନିୟମାବଳୀ (`getRulesForContext("all", "full")`) ବ୍ୟବହାର କରି ବର୍ଣ୍ଣନା ପାଠ୍ୟ ଉପରେ ଚାଲେ, ଯାହାଦ୍ୱାରା ଗଠନାତ୍ମକ ବିଷୟବସ୍ତୁ ପରିବର୍ତ୍ତିତ ହୁଏ ନାହିଁ।
+- `key_value` ସେଟିଂସ୍ ଟେବୁଲ୍ରେ ଥିବା `compression.mcpDescriptionCompressionEnabled` ମୂଲ୍ୟ ମାଧ୍ୟମରେ ପ୍ରତ୍ୟେକ ଡିପ୍ଲୟମେଣ୍ଟ ପାଇଁ ଟଗଲ୍ କରନ୍ତୁ (ଡିଫଲ୍ଟ: ସକ୍ଷମ) — UIରେ **ବିଶ୍ଳେଷଣ → MCP ବର୍ଣ୍ଣନା ସଙ୍କୋଚନ** ଭାବରେ ଉପଲବ୍ଧ।
+- `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS=false` କିମ୍ବା `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION=false` ମଧ୍ୟରୁ ଯେକୌଣସି ଗୋଟିଏ ମାଧ୍ୟମରେ ସମଗ୍ର ପ୍ରକ୍ରିୟା ପାଇଁ ଟଗଲ୍ କରନ୍ତୁ।
+- ବାସ୍ତବ-ସମୟ ପରିସଂଖ୍ୟାନଗୁଡ଼ିକ `analytics.mcpDescriptionCompression` ଅଧୀନରେ `omniroute_compression_status` ମାଧ୍ୟମରେ ପ୍ରଦର୍ଶିତ ହୁଏ ଏବଂ ପ୍ରକୃତ ପ୍ରଦାନକାରୀ ବ୍ୟବହାର ରସିଦରୁ ପୃଥକ କରିବା ପାଇଁ `source: "mcp_metadata_estimate"` ଟ୍ୟାଗ୍ ଯୋଡ଼ାଯାଏ।
+
+---
+
+## ଟୁଲ୍ କାର୍ଡିନାଲିଟି ହ୍ରାସ (F4.3)
+
+ବର୍ଣ୍ଣନା ସଂକୋଚନ ପ୍ରତ୍ୟେକ ଟୁଲ୍ର ମେଟାଡାଟାକୁ ସଙ୍କୁଚିତ କରେ; **ଟୁଲ୍-କାର୍ଡିନାଲିଟି ହ୍ରାସ** ଘୋଷଣା କରାଯାଉଥିବା ଟୁଲ୍ର _ସଂଖ୍ୟା_ ହ୍ରାସ କରି ଏହାକୁ ଆଉ ଗୋଟିଏ ପାଦ ଆଗକୁ ନେଇଯାଏ। `tools/list` ମ୍ୟାନିଫେଷ୍ଟରେ କମ୍ ଟୁଲ୍ର ବିଜ୍ଞାପନ କରିବା ଫଳରେ ଟୁଲ୍ କ୍ୟାଟାଲଗ୍ ପାଇଁ କ୍ଲାଏଣ୍ଟର ମଡେଲ୍କୁ ଦେବାକୁ ପଡ଼ୁଥିବା ପ୍ରତି-ଅନୁରୋଧ ଟୋକନ୍ ଖର୍ଚ୍ଚ ("layer 5" ସଂକୋଚନ) କମିଯାଏ। ଏହାର ରୂପାୟଣ `open-sse/mcp-server/toolCardinality.ts` ଭିତରେ ଥିବା ଏକ ବିଶୁଦ୍ଧ, ଅବସ୍ଥାବିହୀନ ଫିଲ୍ଟର୍ (`reduceToolManifest`), ଯାହାକୁ `createMcpServer()` (`open-sse/mcp-server/server.ts`) ଭିତରେ ଥିବା ପଞ୍ଜୀକରଣ ଲୁପ୍ ସହ ସଂଯୋଗ କରାଯାଇଛି।
+
+**ଇଚ୍ଛାଧୀନ, ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ।** ଦୁଇଟି ପରିବେଶ ଭେରିଏବଲ୍ରୁ ଅତି କମରେ ଗୋଟିଏ ସେଟ୍ ହୋଇଥିଲେ ହିଁ ଫିଲ୍ଟର୍ ଚାଲେ; କୌଣସିଟି ସେଟ୍ ହୋଇନଥିଲେ, ସମସ୍ତ 129ଟି ଟୁଲ୍ ଅପରିବର୍ତ୍ତିତ ଭାବେ ଘୋଷଣା କରାଯାଏ।
+
+| ଭେରିଏବଲ୍           | ମୋଡ୍                                                                             |
+| :--------------- | :------------------------------------------------------------------------------ |
+| `MCP_TOOL_DENY`  | ବ୍ଲାକ୍ଲିଷ୍ଟ — କମା ଦ୍ୱାରା ପୃଥକ କରାଯାଇଥିବା ଟୁଲ୍ ନାମ, ଯାହାକୁ ସର୍ବଦା `tools/list`ରୁ ବାଦ ଦିଆଯାଏ   |
+| `MCP_TOOL_ALLOW` | ଅନୁମତି-ତାଲିକା — କମା ଦ୍ୱାରା ପୃଥକ କରାଯାଇଥିବା ଟୁଲ୍ ନାମ; କେବଳ ଏଗୁଡ଼ିକ ରହିଥାଏ, ଅନ୍ୟ ସବୁକୁ ବାଦ ଦିଆଯାଏ |
+
+`deny`, `allow` ଅପେକ୍ଷା ଅଗ୍ରାଧିକାର ପାଏ। ନାମଗୁଡ଼ିକ କମା ଦ୍ୱାରା ପୃଥକ କରାଯାଏ, ଚାରିପାଖର ଖାଲି ସ୍ଥାନ କାଟି ଦିଆଯାଏ ଏବଂ ଖାଲି ଏଣ୍ଟ୍ରିଗୁଡ଼ିକୁ ଅଣଦେଖା କରାଯାଏ। ଉଦାହରଣ:
+
+```bash
+# କ୍ୟାଟାଲଗ୍ରୁ ଦୁଇଟି ଟୁଲ୍ ବାଦ ଦିଅନ୍ତୁ
+MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
+
+# କେବଳ ରାଉଟିଂ + କୋଟା ଟୁଲ୍ଗୁଡ଼ିକୁ ଘୋଷଣା କରନ୍ତୁ (ଅନୁମତି-ତାଲିକା ମୋଡ୍)
+MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
+```
+
+**ଫିଲ୍ଟର୍ ହୋଇଥିବା ଟୁଲ୍ଗୁଡ଼ିକ କିପରି ଅପସାରଣ କରାଯାଏ:** ପଞ୍ଜୀକରଣ ସର୍ବଦା ସଫଳ ହୁଏ; ପ୍ରୋଫାଇଲ୍ ପ୍ରତ୍ୟାଖ୍ୟାନ କରୁଥିବା ଟୁଲ୍କୁ ପରେ MCP SDK ହ୍ୟାଣ୍ଡଲ୍ରେ `.disable()` କରାଯାଏ, ତେଣୁ ଏହା କେବେବି `tools/list`ରେ ଦେଖାଯାଏ ନାହିଁ, କିନ୍ତୁ ୱାୟାରିଂ ଅକ୍ଷୁଣ୍ଣ ରହେ (ସ୍ୱଚ୍ଛ ସକ୍ଷମ/ଅକ୍ଷମ କରଣ, ପୁନଃ-ପଞ୍ଜୀକରଣ ନାହିଁ)। ପ୍ରୋଫାଇଲ୍ ପାର୍ସର୍ ହେଉଛି `readMcpToolProfileFromEnv(process.env)`, ଯାହା ଉଭୟ ଭେରିଏବଲ୍ ଖାଲି ଥିଲେ `null` (କୌଣସି ଫିଲ୍ଟରିଂ ନାହିଁ) ଫେରାଏ।
+
+`reduceToolManifest` ପଛରେ ଥିବା ଅଧିକ ସମୃଦ୍ଧ `ToolProfile` ଗଠନ ସ୍କୋପ୍-ଇଣ୍ଟରସେକ୍ସନ୍ ଫିଲ୍ଟରିଂ (`allowScopes`, `read:*`-ଶୈଳୀର ୱାଇଲ୍ଡକାର୍ଡ ମେଳ ସହିତ) ଏବଂ ଏକ ନିର୍ଦ୍ଧାରିତ `maxTools` ସୀମାକୁ ମଧ୍ୟ ସମର୍ଥନ କରେ, କିନ୍ତୁ ଏହି ଦୁଇଟି ନିୟନ୍ତ୍ରଣ ପାଇଁ ପଞ୍ଜୀକରଣ ସମୟରେ ସମ୍ପୂର୍ଣ୍ଣ ମ୍ୟାନିଫେଷ୍ଟ ଆବଶ୍ୟକ ଏବଂ ଆଜି ପରିବେଶ ଭେରିଏବଲ୍ଗୁଡ଼ିକ ମାଧ୍ୟମରେ ଏଗୁଡ଼ିକୁ ପ୍ରକାଶ କରାଯାଇ **ନାହିଁ** (ଏକ `tools/list`-ସ୍ତରୀୟ ହୁକ୍ ହେଉଛି ଟ୍ରାକ୍ କରାଯାଇଥିବା ପରବର୍ତ୍ତୀ କାର୍ଯ୍ୟ)। ହ୍ରାସ ପୂର୍ବରୁ ଏବଂ ପରେ ମ୍ୟାନିଫେଷ୍ଟ ଟୋକନ୍ ଖର୍ଚ୍ଚ ତୁଳନା କରିବା ପାଇଁ `estimateManifestTokens()` ଉପଲବ୍ଧ।
+
+---
+
+## ରନ୍ଟାଇମ୍ ହାର୍ଟବିଟ୍
+
+stdio ଟ୍ରାନ୍ସପୋର୍ଟ ପ୍ରତି 5 ସେକେଣ୍ଡରେ `${DATA_DIR}/runtime/mcp-heartbeat.json`ରେ ସକ୍ରିୟତା ଅବସ୍ଥା ସଂରକ୍ଷଣ କରେ। ଡ୍ୟାସ୍ବୋର୍ଡ (`/api/mcp/status`) `online` ନିର୍ଣ୍ଣୟ କରିବା ପାଇଁ ଏହି ଫାଇଲ୍ ସହିତ PIDର ସକ୍ରିୟତା ଅବସ୍ଥା ପଢ଼େ। ଏହା ପରିବର୍ତ୍ତେ HTTP ଟ୍ରାନ୍ସପୋର୍ଟଗୁଡ଼ିକ ଇନ୍-ପ୍ରୋସେସ୍ `getMcpHttpStatus()`ରୁ ଅବସ୍ଥା ରିପୋର୍ଟ କରନ୍ତି (କୌଣସି ଫାଇଲ୍ ଲେଖା ନାହିଁ)।
+
+ହାର୍ଟବିଟ୍ ସ୍ନାପ୍ଶଟ୍ରେ ଏଗୁଡ଼ିକ ରହିଥାଏ:
+
+```json
+{
+  "pid": 12345,
+  "startedAt": "2026-05-13T12:34:56.000Z",
+  "lastHeartbeatAt": "2026-05-13T12:35:01.000Z",
+  "version": "1.8.1",
+  "transport": "stdio",
+  "scopesEnforced": false,
+  "allowedScopes": [],
+  "toolCount": 110
+}
+```
+
+---
+
+## ଅଡିଟ୍ ଲଗିଂ
+
+ପ୍ରତ୍ୟେକ ଟୁଲ୍ କଲ୍କୁ `open-sse/mcp-server/audit.ts` ଦ୍ୱାରା SQLite `mcp_tool_audit` ଟେବୁଲ୍ରେ ଲଗ୍ କରାଯାଏ:
+
+- ଟୁଲ୍ ନାମ, ଆର୍ଗୁମେଣ୍ଟ୍ଗୁଡ଼ିକ (ପ୍ରତି-ଟୁଲ୍ `auditLevel` ଅନୁଯାୟୀ ହ୍ୟାଶ୍ କରାଯାଇଥିବା/ସଂକ୍ଷିପ୍ତ କରାଯାଇଥିବା), ଫଳାଫଳ
+- ମିଲିସେକେଣ୍ଡରେ ଅବଧି, ସଫଳତା/ବିଫଳତା ଫ୍ଲାଗ୍, ତ୍ରୁଟି ବାର୍ତ୍ତା (ଯେତେବେଳେ ପ୍ରଯୁଜ୍ୟ)
+- API କି ହ୍ୟାଶ୍, ଟାଇମ୍ଷ୍ଟାମ୍ପ
+- ସ୍କୋପ୍ ପ୍ରତ୍ୟାଖ୍ୟାନଗୁଡ଼ିକୁ ଅନୁପସ୍ଥିତ ସ୍କୋପ୍ ତାଲିକା ସହିତ `scope_denied:<reason>` ଭାବେ ଲଗ୍ କରାଯାଏ
+
+ସାମ୍ପ୍ରତିକ କଲ୍ଗୁଡ଼ିକ ଯାଞ୍ଚ କରିବା ପାଇଁ ଡ୍ୟାସ୍ବୋର୍ଡ କିମ୍ବା `/api/mcp/audit` ଏବଂ `/api/mcp/audit/stats` REST ଏଣ୍ଡପଏଣ୍ଟ୍ଗୁଡ଼ିକ ବ୍ୟବହାର କରନ୍ତୁ।
+
+---
+
+## ଫାଇଲ୍ଗୁଡ଼ିକ
+
+| ଫାଇଲ୍                                                                     | ଉଦ୍ଦେଶ୍ୟ                                                   |
+| :----------------------------------------------------------------------- | :------------------------------------------------------- |
+| `open-sse/mcp-server/server.ts`                                          | MCP ସର୍ଭର ଫ୍ୟାକ୍ଟରୀ, stdio ଏଣ୍ଟ୍ରି ପଏଣ୍ଟ, ସ୍କୋପ୍-ଆଧାରିତ ଟୁଲ୍ ପଞ୍ଜୀକରଣ |
+| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + Streamable HTTP ପରିବହନ (ସେସନ୍ ପରିଚାଳନା)               |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | ଟୁଲ୍ ସ୍କୋପ୍ ମୂଲ୍ୟାଙ୍କନ ଏବଂ କଲର୍ ନିର୍ଦ୍ଧାରଣ                          |
+| `open-sse/mcp-server/audit.ts`                                           | ଟୁଲ୍ କଲ୍ ଅଡିଟ୍ ଲଗିଂ (`mcp_tool_audit`)                         |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio ହାର୍ଟବିଟ୍ ରାଇଟର୍ (`mcp-heartbeat.json`)                |
+| `open-sse/mcp-server/descriptionCompressor.ts`                           | ଟୁଲ୍ / ପ୍ରମ୍ପ୍ଟ / ରିସୋର୍ସ ରେଜିଷ୍ଟ୍ରିଗୁଡ଼ିକ ପାଇଁ ବର୍ଣ୍ଣନା ସଙ୍କୋଚନ           |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod ସ୍କିମା + ଟୁଲ୍ ରେଜିଷ୍ଟ୍ରି (`MCP_TOOLS`, 45ଟି ଏଣ୍ଟ୍ରି)             |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | ପର୍ଯ୍ୟାୟ 2 + କ୍ୟାଶ୍ + 1proxy ଟୁଲ୍ ହ୍ୟାଣ୍ଡଲର୍ଗୁଡ଼ିକ                   |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | ସଙ୍କୋଚନ ଟୁଲ୍ ହ୍ୟାଣ୍ଡଲର୍ଗୁଡ଼ିକ                                     |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | ମେମୋରି ଟୁଲ୍ ସଂଜ୍ଞାଗୁଡ଼ିକ (3ଟି ଟୁଲ୍)                                |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | ଦକ୍ଷତା ଟୁଲ୍ ସଂଜ୍ଞାଗୁଡ଼ିକ (4ଟି ଟୁଲ୍)                                |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion କଣ୍ଟେକ୍ସ୍ଟ ଉତ୍ସ ଟୁଲ୍ ସଂଜ୍ଞାଗୁଡ଼ିକ (6ଟି ଟୁଲ୍)                   |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | ଗେମିଫିକେସନ୍ ଟୁଲ୍ ସଂଜ୍ଞାଗୁଡ଼ିକ (8ଟି ଟୁଲ୍)                             |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | ପ୍ଲଗଇନ୍ ପଞ୍ଜୀକରଣ ଏବଂ ପରିଚାଳନା ଟୁଲ୍ଗୁଡ଼ିକ (8ଟି ଟୁଲ୍)                  |
+| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` ଏଣ୍ଡପଏଣ୍ଟ                                |
+| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` ଏଣ୍ଡପଏଣ୍ଟ                                 |
+| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE ପରିବହନ ରୁଟ୍                              |
+| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` Streamable HTTP ପରିବହନ ରୁଟ୍               |
+| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` ଅଡିଟ୍ ଲଗ୍ କ୍ୱେରୀ                            |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` ସମନ୍ୱିତ ଅଡିଟ୍ ମେଟ୍ରିକ୍ସ                  |
+| `src/lib/notion/api.ts`                                                  | Notion REST API କ୍ଲାଏଣ୍ଟ (ପୁନଃପ୍ରୟାସ, ସମୟସୀମା, ତ୍ରୁଟି ବର୍ଗୀକରଣ)  |
+| `src/lib/db/notion.ts`                                                   | Notion ଟୋକେନ୍ ସ୍ଥାୟୀ ସଂରକ୍ଷଣ (`key_value` ଟେବୁଲ୍)             |
+| `src/app/api/settings/notion/route.ts`                                   | Notion ସେଟିଂସ୍ API (GET/POST/DELETE)                       |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion ଟୋକେନ୍ ପରିଚାଳନା UI                                  |
+| `tests/unit/notion-api.test.ts`                                          | Notion API କ୍ଲାଏଣ୍ଟ ପରୀକ୍ଷାଗୁଡ଼ିକ (7)                          |
+| `tests/unit/notion-tools.test.ts`                                        | Notion ଟୁଲ୍ଗୁଡ଼ିକର ସ୍କୋପ୍ ପ୍ରବର୍ତ୍ତନ ପରୀକ୍ଷାଗୁଡ଼ିକ (10)                |
+| `tests/unit/db/notion.test.mjs`                                          | Notion DB ମଡ୍ୟୁଲ୍ ପରୀକ୍ଷାଗୁଡ଼ିକ (3)                             |

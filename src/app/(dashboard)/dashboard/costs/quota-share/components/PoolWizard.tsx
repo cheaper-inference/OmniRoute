@@ -1,0 +1,1056 @@
+"use client";
+
+/**
+ * PoolWizard — 3-step guided pool creation wizard.
+ *
+ * Step 1 · Conta   — connection picker + pool name + default policy
+ * Step 2 · Limite  — editable plan dimensions for the chosen connection (PUT /api/quota/plans/[id])
+ * Step 3 · Chaves  — allocation rows + "exclusive" checkbox + quotaModelName preview
+ *
+ * On finish:
+ *   1. POST /api/quota/pools           → get new pool id
+ *   2. PUT  /api/quota/plans/[connId]  → only when user edited dimensions
+ *   3. PATCH /api/quota/pools/[id]     → allocations + exclusive flag
+ *
+ * Rendered with the kit Wizard (progress, per-step heading and the Back/Next actions).
+ *
+ * Phase C1 — Quota Share Redesign.
+ */
+
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useTranslations } from "next-intl";
+import { Button, Modal } from "@/shared/components";
+import ModalWizard, { MODAL_WIZARD_BODY_CLASS } from "@/shared/components/ModalWizard";
+import Badge from "@/shared/components/Badge";
+import Checkbox from "@/shared/components/Checkbox";
+import Input from "@/shared/components/Input";
+import NumberInput from "@/shared/components/NumberInput";
+
+import SegmentedControl from "@/shared/components/SegmentedControl";
+import Select from "@/shared/components/Select";
+import { getSeriesColor } from "@/shared/components/analytics/chartColors";
+import Icon from "@/shared/components/Icon";
+import MemberBreakdownField from "./MemberBreakdownField";
+import useEmailPrivacyStore from "@/store/emailPrivacyStore";
+import { maskEmailLikeValue } from "@/shared/utils/maskEmail";
+import { getKnownPlan } from "@/lib/quota/planRegistry";
+import { quotaModelName } from "@/lib/quota/quotaModelNaming";
+import type {
+  BorrowMode,
+  Policy,
+  PoolAllocation,
+  QuotaDimension,
+  QuotaUnit,
+  QuotaWindow,
+} from "@/lib/quota/dimensions";
+import type { QuotaPool } from "@/lib/db/quotaPools";
+import Card from "@/shared/components/Card";
+import BorrowModeField from "./BorrowModeField";
+
+// ────────────────────────────────────────────────────────────────────────────
+// Types (mirror what CreatePoolModal/EditAllocationsModal expect)
+// ────────────────────────────────────────────────────────────────────────────
+
+interface Connection {
+  id: string;
+  provider: string;
+  name?: string;
+  displayName?: string;
+  email?: string;
+}
+
+interface ApiKey {
+  id: string;
+  name?: string;
+}
+
+interface PlanInfo {
+  dimensions: QuotaDimension[];
+  source: "auto" | "manual";
+}
+
+interface QuotaGroup {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface PoolWizardProps {
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+  connections: Connection[];
+  apiKeys: ApiKey[];
+  plans: Record<string, PlanInfo>;
+  existingPoolConnectionIds: Set<string>;
+  groups?: QuotaGroup[];
+  selectedGroupId?: string;
+  /** When provided, the wizard enters edit mode — pre-fills from the pool and PATCHes instead of POSTing. */
+  editPool?: QuotaPool;
+  /** Whether the pool being edited is currently exclusive. Used to pre-fill the exclusive checkbox in edit mode. */
+  editPoolExclusive?: boolean;
+  /** Whether the pool being edited shows member usage bars. Pre-fills that checkbox in edit mode. */
+  editPoolMemberBreakdown?: boolean;
+  /** connectionId → name of the pool it already belongs to, for the "already used" hint. */
+  connectionPoolName?: Record<string, string>;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Constants
+// ────────────────────────────────────────────────────────────────────────────
+
+const UNIT_OPTIONS: QuotaUnit[] = ["percent", "requests", "tokens", "usd"];
+const WINDOW_OPTIONS: QuotaWindow[] = ["5h", "hourly", "daily", "weekly", "monthly"];
+
+/** A few representative model names to show in the preview. */
+const PREVIEW_MODELS_BY_PROVIDER: Record<string, string[]> = {
+  openai: ["gpt-6-luna"],
+  anthropic: ["claude-opus-4-5", "claude-sonnet-4-5", "claude-haiku-3-5"],
+  gemini: ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.0-flash"],
+  cx: ["gpt-6-luna"],
+  codex: ["gpt-6-luna"],
+  glm: ["glm-4", "glm-4v", "glm-z1-airx"],
+  minimax: ["minimax-m1", "minimax-text-01"],
+  kimi: ["moonshot-v1-8k", "moonshot-v1-32k"],
+  default: ["model-a", "model-b", "model-c"],
+};
+
+function getPreviewModels(provider: string): string[] {
+  return PREVIEW_MODELS_BY_PROVIDER[provider] ?? PREVIEW_MODELS_BY_PROVIDER["default"];
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Main component
+// ────────────────────────────────────────────────────────────────────────────
+
+// Pure helpers hoisted out of the component to keep its cognitive budget flat
+// (check:cognitive-complexity new-code mode).
+function pickWizardDimensions(
+  primaryConnectionId: string | undefined,
+  plans: Record<string, { dimensions: QuotaDimension[] } | undefined>,
+  catalogDimensions: QuotaDimension[] | null
+): QuotaDimension[] {
+  if (!primaryConnectionId) return [];
+  const existingPlan = plans[primaryConnectionId];
+  if (existingPlan && existingPlan.dimensions.length > 0) return [...existingPlan.dimensions];
+  return catalogDimensions ? [...catalogDimensions] : [];
+}
+
+// Pure predicate hoisted out of the component to keep its cognitive budget flat
+// (check:cognitive-complexity new-code mode): snap the group Select to a real,
+// selectable option in create mode once groups load.
+function poolWizardNeedsGroupSnap(
+  open: boolean,
+  isEditing: boolean,
+  groups: Array<{ id: string }>,
+  groupId: string
+): boolean {
+  if (!open || isEditing || groups.length === 0) return false;
+  return groupId === "all" || !groups.some((g) => g.id === groupId);
+}
+
+type WizardSetters = {
+  setStep: Dispatch<SetStateAction<1 | 2 | 3>>;
+  setConnectionIds: Dispatch<SetStateAction<string[]>>;
+  setPoolName: Dispatch<SetStateAction<string>>;
+  setDefaultPolicy: Dispatch<SetStateAction<Policy>>;
+  setEditDimensions: Dispatch<SetStateAction<QuotaDimension[]>>;
+  setDimensionsEdited: Dispatch<SetStateAction<boolean>>;
+  setAllocations: Dispatch<SetStateAction<PoolAllocation[]>>;
+  setExclusive: Dispatch<SetStateAction<boolean>>;
+  setMemberBreakdown: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setGroupId: Dispatch<SetStateAction<string>>;
+  setBorrowMode: Dispatch<SetStateAction<BorrowMode>>;
+};
+
+/** The edited pool's borrow mode. A pool read without one is in saturation mode. */
+function poolBorrowMode(pool: QuotaPool): BorrowMode {
+  return pool.borrowMode === "consent" ? "consent" : "saturation";
+}
+
+// Render-time state adjustment (react-hooks/set-state-in-effect): reload the editable
+// dimensions when the primary connection changes. Lives in a hook so the component's
+// complexity budget stays flat (check:complexity new-code mode).
+function useWizardDimensionsAdjustment({
+  primaryConnectionId,
+  selectedProvider,
+  plans,
+  setEditDimensions,
+  setDimensionsEdited,
+}: {
+  primaryConnectionId: string | undefined;
+  selectedProvider: string | undefined;
+  plans: Record<string, { dimensions: QuotaDimension[] } | undefined>;
+} & Pick<WizardSetters, "setEditDimensions" | "setDimensionsEdited">) {
+  const [prevPrimaryConnectionId, setPrevPrimaryConnectionId] = useState(primaryConnectionId);
+  if (primaryConnectionId !== prevPrimaryConnectionId) {
+    setPrevPrimaryConnectionId(primaryConnectionId);
+    const catalogPlan = selectedProvider ? getKnownPlan(selectedProvider) : null;
+    setEditDimensions(
+      pickWizardDimensions(primaryConnectionId, plans, catalogPlan?.dimensions ?? null)
+    );
+    setDimensionsEdited(false);
+  }
+}
+
+// Render-time state adjustment keyed on the (open, editPool) pair — reset on close,
+// pre-fill on edit open — mirroring the old effect's deps (react-hooks/set-state-in-effect).
+function useWizardOpenCloseAdjustment({
+  open,
+  editPool,
+  editPoolExclusive,
+  editPoolMemberBreakdown,
+  initialGroupId,
+  plans,
+  ...set
+}: {
+  open: boolean;
+  editPool?: QuotaPool;
+  editPoolExclusive?: boolean;
+  editPoolMemberBreakdown?: boolean;
+  initialGroupId: string;
+  plans: Record<string, { dimensions: QuotaDimension[] } | undefined>;
+} & WizardSetters) {
+  const [prevWizardKey, setPrevWizardKey] = useState<{ open: boolean; editPool?: QuotaPool }>({
+    open,
+    editPool,
+  });
+  const changed = prevWizardKey.open !== open || prevWizardKey.editPool !== editPool;
+  if (changed) setPrevWizardKey({ open, editPool });
+  if (changed && !open) {
+    // Closing: always reset to defaults.
+    set.setStep(1);
+    set.setConnectionIds([]);
+    set.setPoolName("");
+    set.setDefaultPolicy("hard");
+    set.setEditDimensions([]);
+    set.setDimensionsEdited(false);
+    set.setAllocations([]);
+    set.setExclusive(false);
+    set.setMemberBreakdown(false);
+    set.setError(null);
+    set.setSaving(false);
+    set.setGroupId(initialGroupId);
+    set.setBorrowMode("saturation");
+  }
+  if (changed && open && editPool) {
+    // Opening in edit mode: pre-fill from the existing pool. Preserves the pool's
+    // exclusivity so editing an exclusive pool does not silently un-exclusive it;
+    // dimensionsEdited stays false so the PUT is skipped unless the user edits.
+    const ids =
+      Array.isArray(editPool.connectionIds) && editPool.connectionIds.length > 0
+        ? editPool.connectionIds
+        : [editPool.connectionId];
+    const existingPlan = plans[ids[0]];
+    set.setConnectionIds(ids);
+    set.setPoolName(editPool.name);
+    set.setGroupId(editPool.groupId ?? initialGroupId);
+    set.setAllocations(editPool.allocations ?? []);
+    set.setExclusive(editPoolExclusive ?? false);
+    set.setBorrowMode(poolBorrowMode(editPool));
+    set.setMemberBreakdown(editPoolMemberBreakdown === true);
+    set.setEditDimensions(
+      existingPlan && existingPlan.dimensions.length > 0 ? [...existingPlan.dimensions] : []
+    );
+    set.setDimensionsEdited(false);
+    set.setError(null);
+    set.setSaving(false);
+    set.setStep(1);
+  }
+  // When open && !editPool (create mode): the close-reset above already restored defaults.
+}
+
+export default function PoolWizard({
+  open,
+  onClose,
+  onSaved,
+  connections,
+  apiKeys,
+  plans,
+  existingPoolConnectionIds,
+  groups = [],
+  selectedGroupId: initialGroupId = "group-demo",
+  editPool,
+  editPoolExclusive,
+  editPoolMemberBreakdown,
+  connectionPoolName = {},
+}: PoolWizardProps) {
+  const t = useTranslations("quotaShare");
+  const tPlans = useTranslations("quotaPlans");
+  const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
+
+  // ── Wizard step ───────────────────────────────────────────────────────────
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // ── Step 1 state ──────────────────────────────────────────────────────────
+  // Multi-select: ordered array of selected connection IDs. First element is primary.
+  const [connectionIds, setConnectionIds] = useState<string[]>([]);
+  const [poolName, setPoolName] = useState("");
+  const [defaultPolicy, setDefaultPolicy] = useState<Policy>("hard");
+  const [borrowMode, setBorrowMode] = useState<BorrowMode>("saturation");
+
+  // ── Step 2 state ──────────────────────────────────────────────────────────
+  const [editDimensions, setEditDimensions] = useState<QuotaDimension[]>([]);
+  const [dimensionsEdited, setDimensionsEdited] = useState(false);
+
+  // ── Step 3 state ──────────────────────────────────────────────────────────
+  const [allocations, setAllocations] = useState<PoolAllocation[]>([]);
+  const [exclusive, setExclusive] = useState(false);
+  const [memberBreakdown, setMemberBreakdown] = useState(false);
+
+  // ── Group selection ───────────────────────────────────────────────────────
+  const [groupId, setGroupId] = useState<string>(initialGroupId);
+
+  // ── Saving ────────────────────────────────────────────────────────────────
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // ── Derived state ─────────────────────────────────────────────────────────
+  // The first selected connection is the "primary" — used for plan fetch/PUT.
+  const primaryConnectionId = connectionIds[0] ?? "";
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  const connLabel = (c: Connection) => {
+    const detail = c.name || c.email || c.displayName || c.id.slice(0, 12);
+    const maskedDetail = emailsVisible ? detail : maskEmailLikeValue(detail);
+    return `${c.provider} / ${maskedDetail}`;
+  };
+
+  const selectedConn = useMemo(
+    () => connections.find((c) => c.id === primaryConnectionId),
+    [connections, primaryConnectionId]
+  );
+
+  // Locked provider: once the first connection is selected, all subsequent
+  // selections must use the same provider (single-provider rule, Task 3).
+  const lockedProvider = useMemo(() => {
+    const first = connections.find((c) => c.id === connectionIds[0]);
+    return first?.provider ?? null;
+  }, [connections, connectionIds]);
+
+  const availableConnections = useMemo(
+    () =>
+      connections.filter(
+        (c) =>
+          !existingPoolConnectionIds.has(c.id) &&
+          (lockedProvider ? c.provider === lockedProvider : true)
+      ),
+    [connections, existingPoolConnectionIds, lockedProvider]
+  );
+
+  useWizardDimensionsAdjustment({
+    primaryConnectionId,
+    selectedProvider: selectedConn?.provider,
+    plans,
+    setEditDimensions,
+    setDimensionsEdited,
+  });
+  useWizardOpenCloseAdjustment({
+    open,
+    editPool,
+    editPoolExclusive,
+    editPoolMemberBreakdown,
+    initialGroupId,
+    plans,
+    setStep,
+    setConnectionIds,
+    setPoolName,
+    setDefaultPolicy,
+    setEditDimensions,
+    setDimensionsEdited,
+    setAllocations,
+    setExclusive,
+    setMemberBreakdown,
+    setError,
+    setSaving,
+    setGroupId,
+    setBorrowMode,
+  });
+  // Keep the group Select on a real, selectable option (create mode) — self-
+  // extinguishing state adjustment during render (react-hooks/set-state-in-effect).
+  if (poolWizardNeedsGroupSnap(open, Boolean(editPool), groups, groupId)) {
+    setGroupId(groups[0].id);
+  }
+
+  // ── Step 2 — dimension editors ────────────────────────────────────────────
+
+  const addDimension = () => {
+    setEditDimensions((prev) => [...prev, { unit: "percent", window: "daily", limit: 100 }]);
+    setDimensionsEdited(true);
+  };
+
+  const removeDimension = (i: number) => {
+    setEditDimensions((prev) => prev.filter((_, idx) => idx !== i));
+    setDimensionsEdited(true);
+  };
+
+  const updateDimension = (i: number, patch: Partial<QuotaDimension>) => {
+    setEditDimensions((prev) => prev.map((d, idx) => (idx === i ? { ...d, ...patch } : d)));
+    setDimensionsEdited(true);
+  };
+
+  // ── Step 3 — allocation editors ───────────────────────────────────────────
+
+  const totalWeight = allocations.reduce(
+    (s, a) => s + (Number.isFinite(a.weight) ? a.weight : 0),
+    0
+  );
+
+  const availableKeys = apiKeys.filter((k) => !allocations.some((a) => a.apiKeyId === k.id));
+
+  const keyLabel = (id: string) => apiKeys.find((k) => k.id === id)?.name || id.slice(0, 12) + "…";
+
+  const addKey = (id: string) => {
+    setAllocations((prev) => {
+      const next = [...prev, { apiKeyId: id, weight: 0, policy: defaultPolicy }];
+      // Equal-split: after adding, recompute weights so no key starts at 0.
+      const n = next.length;
+      const each = Math.floor(100 / n);
+      const remainder = 100 - each * n;
+      return next.map((a, i) => ({ ...a, weight: each + (i < remainder ? 1 : 0) }));
+    });
+  };
+
+  const updateWeight = (id: string, value: number) => {
+    setAllocations((prev) =>
+      prev.map((a) => (a.apiKeyId === id ? { ...a, weight: Math.max(0, Math.min(100, value)) } : a))
+    );
+  };
+
+  const updateAllocationPolicy = (id: string, policy: Policy) => {
+    setAllocations((prev) => prev.map((a) => (a.apiKeyId === id ? { ...a, policy } : a)));
+  };
+
+  const updateCapValue = (id: string, capValue: number | undefined) => {
+    setAllocations((prev) => prev.map((a) => (a.apiKeyId === id ? { ...a, capValue } : a)));
+  };
+
+  const removeAllocation = (id: string) => {
+    setAllocations((prev) => prev.filter((a) => a.apiKeyId !== id));
+  };
+
+  const equalSplit = () => {
+    if (allocations.length === 0) return;
+    const each = Math.floor(100 / allocations.length);
+    const remainder = 100 - each * allocations.length;
+    setAllocations((prev) =>
+      prev.map((a, i) => ({ ...a, weight: each + (i < remainder ? 1 : 0) }))
+    );
+  };
+
+  // ── Preview model names ───────────────────────────────────────────────────
+
+  // Per-provider preview: { provider, names[], totalModels }
+  const previewByProvider = useMemo(() => {
+    const name = poolName.trim();
+    if (connectionIds.length === 0 || !name) return [];
+
+    const group = groups.find((g) => g.id === groupId);
+    const effectiveGroupName = group?.name || name;
+
+    const MAX_PER_PROVIDER = 3;
+    return connectionIds
+      .map((cid) => {
+        const conn = connections.find((c) => c.id === cid);
+        if (!conn) return null;
+        const allModels = getPreviewModels(conn.provider);
+        const names = allModels
+          .slice(0, MAX_PER_PROVIDER)
+          .map((m) => quotaModelName(effectiveGroupName, conn.provider, m));
+        return { provider: conn.provider, names, totalModels: allModels.length };
+      })
+      .filter(Boolean) as Array<{ provider: string; names: string[]; totalModels: number }>;
+  }, [connectionIds, connections, poolName, groupId, groups]);
+
+  // Flat list (for legacy single-provider path, kept for step-3 rendering simplicity)
+  const previewNames = useMemo(
+    () => previewByProvider.flatMap((p) => p.names),
+    [previewByProvider]
+  );
+
+  // Default pool name uses provider slug — NOT the raw connection label/email.
+  const effectivePoolName = poolName.trim() || (selectedConn ? selectedConn.provider : "");
+
+  // ── Save sequence ─────────────────────────────────────────────────────────
+
+  const handleFinish = async () => {
+    if (!selectedConn || connectionIds.length === 0) return;
+    setSaving(true);
+    setError(null);
+
+    // Never persist the "all" filter sentinel (or an unknown id) as a real group.
+    // Fall back to the first real group — the seed "group-demo" always exists (migration 088).
+    const resolvedGroupId =
+      groupId && groupId !== "all" && groups.some((g) => g.id === groupId)
+        ? groupId
+        : (groups[0]?.id ?? "group-demo");
+
+    try {
+      if (!editPool) {
+        // ── Create mode: POST → optional PUT → PATCH ──────────────────────
+
+        // 1. POST /api/quota/pools → get new pool id
+        const createRes = await fetch("/api/quota/pools", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            connectionId: primaryConnectionId,
+            connectionIds,
+            name: effectivePoolName,
+            allocations: [],
+            groupId: resolvedGroupId,
+            borrowMode,
+          }),
+        });
+        if (!createRes.ok) {
+          const errBody = await createRes.json().catch(() => null);
+          throw new Error(
+            errBody?.error?.message || `POST /api/quota/pools failed: HTTP ${createRes.status}`
+          );
+        }
+        const createData = (await createRes.json()) as { pool: { id: string } };
+        const newPoolId = createData.pool.id;
+
+        // 2. PUT /api/quota/plans/[primaryConnectionId] — only when user edited dimensions
+        if (dimensionsEdited && editDimensions.length > 0) {
+          const planRes = await fetch(`/api/quota/plans/${primaryConnectionId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dimensions: editDimensions }),
+          });
+          if (!planRes.ok) {
+            const errBody = await planRes.json().catch(() => null);
+            throw new Error(
+              errBody?.error?.message || `PUT /api/quota/plans failed: HTTP ${planRes.status}`
+            );
+          }
+        }
+
+        // 3. PATCH /api/quota/pools/[id] — allocations, exclusive flag and member breakdown
+        const patchRes = await fetch(`/api/quota/pools/${newPoolId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ allocations, exclusive, memberBreakdown }),
+        });
+        if (!patchRes.ok) {
+          const errBody = await patchRes.json().catch(() => null);
+          throw new Error(
+            errBody?.error?.message || `PATCH /api/quota/pools failed: HTTP ${patchRes.status}`
+          );
+        }
+      } else {
+        // ── Edit mode: single PATCH (folds name, groupId, connectionIds, allocations, exclusive)
+        // + optional PUT for plan dimensions when user edited them.
+
+        // 1. PATCH /api/quota/pools/[id] — all editable fields in one call
+        const editPatchRes = await fetch(`/api/quota/pools/${editPool.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: effectivePoolName,
+            groupId: resolvedGroupId,
+            connectionIds,
+            allocations,
+            exclusive,
+            borrowMode,
+            memberBreakdown,
+          }),
+        });
+        if (!editPatchRes.ok) {
+          const errBody = await editPatchRes.json().catch(() => null);
+          throw new Error(
+            errBody?.error?.message || `PATCH /api/quota/pools failed: HTTP ${editPatchRes.status}`
+          );
+        }
+
+        // 2. PUT /api/quota/plans/[primaryConnectionId] — only when user actually edited dimensions
+        if (dimensionsEdited && editDimensions.length > 0) {
+          const planRes = await fetch(`/api/quota/plans/${primaryConnectionId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ dimensions: editDimensions }),
+          });
+          if (!planRes.ok) {
+            const errBody = await planRes.json().catch(() => null);
+            throw new Error(
+              errBody?.error?.message || `PUT /api/quota/plans failed: HTTP ${planRes.status}`
+            );
+          }
+        }
+      }
+
+      onSaved();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create pool");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  if (!open) return null;
+
+  const dialogTitle = editPool ? t("editPoolTitle") : t("wizardTitle");
+  const stepHeading = {
+    1: { title: t("wizardStep1Title"), subtitle: t("wizardStep1Subtitle") },
+    2: { title: t("wizardStep2Title"), subtitle: t("wizardStep2Subtitle") },
+    3: { title: t("wizardStep3Title"), subtitle: t("wizardStep3Subtitle") },
+  }[step];
+  const nextBlocked = step === 1 ? connectionIds.length === 0 : step === 3 && totalWeight > 100;
+  const createLabel = editPool ? t("saveChanges") : t("wizardCreatePool");
+  const finishLabel = step === 3 ? createLabel : undefined;
+  const handleNext = () => {
+    if (step === 3) void handleFinish();
+    else setStep(step === 1 ? 2 : 3);
+  };
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={dialogTitle}
+      size="lg"
+      bodyClassName={MODAL_WIZARD_BODY_CLASS}
+    >
+      <ModalWizard
+        steps={[
+          { id: "account", title: t("wizardStep1Label") },
+          { id: "limit", title: t("wizardStep2Label") },
+          { id: "keys", title: t("wizardStep3Label") },
+        ]}
+        activeStep={step - 1}
+        completedSteps={["account", "limit", "keys"].slice(0, step - 1)}
+        title={stepHeading.title}
+        description={stepHeading.subtitle}
+        busy={saving}
+        error={error ?? undefined}
+        onBack={() => setStep((current) => (current === 3 ? 2 : 1))}
+        allowBack={step > 1}
+        onNext={handleNext}
+        nextBlocked={nextBlocked}
+        nextLabel={finishLabel}
+        labels={{
+          progress: dialogTitle,
+          back: t("wizardBack"),
+          next: t("wizardNext"),
+          saving: t("loading"),
+        }}
+      >
+        {/* ── Step 1: Conta ───────────────────────────────────────────── */}
+        {step === 1 && (
+          <div className="space-y-4">
+            {/* Connection multi-select (checkboxes) */}
+            <div>
+              <span
+                id="pool-wizard-connections-label"
+                className="ci-eyebrow mb-1 block"
+                data-size="2xs"
+                data-weight="medium"
+              >
+                {t("wizardConnectionsLabel")}
+              </span>
+              {lockedProvider && (
+                <p className="text-xs text-warning mb-1.5">
+                  {t("wizardSingleProviderNote")} ({lockedProvider})
+                </p>
+              )}
+              <div
+                role="group"
+                aria-labelledby="pool-wizard-connections-label"
+                className="max-h-48 space-y-1.5 overflow-y-auto rounded border border-border bg-bg px-3 py-2"
+              >
+                {availableConnections.map((c) => {
+                  const checked = connectionIds.includes(c.id);
+                  const isPrimary = connectionIds[0] === c.id;
+                  return (
+                    <Checkbox
+                      key={c.id}
+                      checked={checked}
+                      onChange={() => {
+                        setConnectionIds((prev) => {
+                          if (prev.includes(c.id)) {
+                            const next = prev.filter((id) => id !== c.id);
+                            if (next.length === 0) setPoolName("");
+                            return next;
+                          } else {
+                            return [...prev, c.id];
+                          }
+                        });
+                      }}
+                      label={
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm">{connLabel(c)}</span>
+                          {isPrimary && (
+                            <Badge size="sm" variant="primary" className="shrink-0">
+                              {t("wizardPrimaryBadge")}
+                            </Badge>
+                          )}
+                        </span>
+                      }
+                    />
+                  );
+                })}
+                {connections
+                  .filter((c) => existingPoolConnectionIds.has(c.id))
+                  .map((c) => (
+                    <Checkbox
+                      key={c.id}
+                      disabled
+                      checked={false}
+                      readOnly
+                      className="opacity-60"
+                      label={
+                        <span className="truncate text-sm">
+                          {connLabel(c)} {t("alreadyUsedSuffix")}
+                          {connectionPoolName[c.id] ? ` — ${connectionPoolName[c.id]}` : ""}
+                        </span>
+                      }
+                    />
+                  ))}
+              </div>
+              {connections.length === 0 && (
+                <p className="text-xs text-warning mt-1">{t("noEligibleConnections")}</p>
+              )}
+            </div>
+
+            {/* Pool name */}
+            {connectionIds.length > 0 && (
+              <div>
+                <Input
+                  type="text"
+                  label={t("wizardPoolNameLabel")}
+                  value={poolName}
+                  onChange={(e) => setPoolName(e.target.value)}
+                  placeholder={
+                    selectedConn ? selectedConn.provider : t("wizardPoolNamePlaceholder")
+                  }
+                />
+              </div>
+            )}
+
+            {/* Group picker */}
+            {connectionIds.length > 0 && groups.length > 0 && (
+              <div>
+                <Select
+                  label={t("wizardGroupLabel")}
+                  value={groupId}
+                  onChange={(e) => setGroupId(e.target.value)}
+                >
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+
+            {/* Default policy */}
+            {connectionIds.length > 0 && (
+              <div>
+                <span className="ci-eyebrow mb-1 block" data-size="2xs" data-weight="medium">
+                  {t("policyLabel")}
+                </span>
+                <SegmentedControl
+                  semantics="radio"
+                  aria-label={t("policyLabel")}
+                  size="sm"
+                  value={defaultPolicy}
+                  onChange={(value) => setDefaultPolicy(value as Policy)}
+                  options={(["hard", "soft", "burst"] as Policy[]).map((p) => ({
+                    value: p,
+                    label:
+                      p === "hard"
+                        ? t("policyHard")
+                        : p === "soft"
+                          ? t("policySoft")
+                          : t("policyBurst"),
+                  }))}
+                />
+              </div>
+            )}
+
+            {/* Borrow mode */}
+            {connectionIds.length > 0 && (
+              <BorrowModeField value={borrowMode} onChange={setBorrowMode} />
+            )}
+          </div>
+        )}
+
+        {/* ── Step 2: Limite ──────────────────────────────────────────── */}
+        {step === 2 && (
+          <div className="space-y-4">
+            {/* Dimensions editor (ported from ProviderPlanConfigClient) */}
+            <Card.Section>
+              <div className="flex items-center justify-between mb-2">
+                <span className="ci-eyebrow" data-size="2xs" data-weight="medium">
+                  {tPlans("dimensionLabel")}
+                </span>
+                <Button variant="ghost" size="sm" icon="add" onClick={addDimension}>
+                  {tPlans("addDimension")}
+                </Button>
+              </div>
+
+              {editDimensions.length === 0 && (
+                <div className="text-xs text-text-muted italic py-3 text-center">
+                  {tPlans("unconfiguredLabel")} — {tPlans("addDimension")}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {editDimensions.map((dim, i) => (
+                  <div
+                    key={i}
+                    className="grid items-center gap-2"
+                    style={{ gridTemplateColumns: "1fr 1fr 90px 24px" }}
+                  >
+                    <Select
+                      aria-label={tPlans("dimensionLabel")}
+                      value={dim.unit}
+                      onChange={(e) => updateDimension(i, { unit: e.target.value as QuotaUnit })}
+                      nativeSize="sm"
+                      selectClassName="text-xs"
+                    >
+                      {UNIT_OPTIONS.map((u) => (
+                        <option key={u} value={u}>
+                          {tPlans(`unitOptions.${u}`)}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select
+                      aria-label={tPlans(`windowOptions.${dim.window}`)}
+                      value={dim.window}
+                      onChange={(e) =>
+                        updateDimension(i, { window: e.target.value as QuotaWindow })
+                      }
+                      nativeSize="sm"
+                      selectClassName="text-xs"
+                    >
+                      {WINDOW_OPTIONS.map((w) => (
+                        <option key={w} value={w}>
+                          {tPlans(`windowOptions.${w}`)}
+                        </option>
+                      ))}
+                    </Select>
+                    <NumberInput
+                      size="xs"
+                      min={0}
+                      precision={6}
+                      aria-label={tPlans("limitLabel")}
+                      value={dim.limit}
+                      onValueChange={(limit) => updateDimension(i, { limit: limit ?? 0 })}
+                      placeholder={tPlans("limitLabel")}
+                      inputClassName="text-right"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon-2xs"
+                      tone="muted"
+                      onClick={() => removeDimension(i)}
+                      aria-label={t("wizardRemoveDimension")}
+                      className="hover:bg-error/10 hover:text-error"
+                    >
+                      <Icon name="close" size={16} />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </Card.Section>
+
+            {dimensionsEdited && (
+              <p className="text-xs text-warning">{t("wizardDimensionsEditedNotice")}</p>
+            )}
+
+            {/* Helper note when pool has multiple connections */}
+            {connectionIds.length > 1 && (
+              <p className="rounded border border-border bg-bg-subtle px-3 py-2 text-xs text-text-muted">
+                {t("wizardAdditionalConnectionsNote")}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* ── Step 3: Chaves ──────────────────────────────────────────── */}
+        {step === 3 && (
+          <div className="space-y-4">
+            {/* Allocation rows (ported from EditAllocationsModal) */}
+            {allocations.length === 0 ? (
+              <div className="rounded-md bg-bg-subtle py-4 text-center text-[12px] italic text-text-muted">
+                {t("noKeysAdded")}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {allocations.map((a, i) => {
+                  const color = getSeriesColor(i);
+                  return (
+                    <div
+                      key={a.apiKeyId}
+                      className="grid items-center gap-2"
+                      style={{ gridTemplateColumns: "12px minmax(0,1fr) 70px 80px 90px 24px" }}
+                    >
+                      <span
+                        className="inline-block w-3 h-3 rounded-sm"
+                        style={{ background: color }}
+                      />
+                      <span className="text-[12px] font-mono truncate">{keyLabel(a.apiKeyId)}</span>
+                      <NumberInput
+                        size="xs"
+                        min={0}
+                        max={100}
+                        precision={6}
+                        value={a.weight}
+                        onValueChange={(weight) => updateWeight(a.apiKeyId, weight ?? 0)}
+                        inputClassName="text-right"
+                        title={t("weightPercent")}
+                        aria-label={t("weightPercent")}
+                      />
+                      <NumberInput
+                        size="xs"
+                        min={0}
+                        precision={6}
+                        value={a.capValue ?? null}
+                        onValueChange={(cap) => updateCapValue(a.apiKeyId, cap ?? undefined)}
+                        placeholder={t("policyCapAbsolutePlaceholder")}
+                        title={t("policyCapAbsoluteLabel")}
+                        aria-label={t("policyCapAbsoluteLabel")}
+                      />
+                      <Select
+                        aria-label={t("policyLabel")}
+                        value={a.policy}
+                        onChange={(e) =>
+                          updateAllocationPolicy(a.apiKeyId, e.target.value as Policy)
+                        }
+                        nativeSize="sm"
+                        selectClassName="text-xs"
+                      >
+                        <option value="hard">{t("policyHard")}</option>
+                        <option value="soft">{t("policySoft")}</option>
+                        <option value="burst">{t("policyBurst")}</option>
+                      </Select>
+                      <Button
+                        variant="ghost"
+                        size="icon-2xs"
+                        tone="muted"
+                        onClick={() => removeAllocation(a.apiKeyId)}
+                        aria-label={t("wizardRemoveKey")}
+                        className="hover:bg-error/10 hover:text-error"
+                      >
+                        <Icon name="close" size={16} />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Add key + equal split controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-1 text-2xs">
+              <span
+                className={`font-semibold tabular-nums ${
+                  totalWeight === 100
+                    ? "text-success"
+                    : totalWeight > 100
+                      ? "text-error"
+                      : "text-warning"
+                }`}
+              >
+                {t("totalLabel", { percent: totalWeight })}{" "}
+                {totalWeight > 100 && t("totalExceeded")}
+              </span>
+              <div className="flex items-center gap-2">
+                {availableKeys.length > 0 && (
+                  <Select
+                    aria-label={t("addKey")}
+                    value=""
+                    onChange={(e) => e.target.value && addKey(e.target.value)}
+                    nativeSize="sm"
+                    selectClassName="text-xs"
+                  >
+                    <option value="">{t("addKey")}</option>
+                    {availableKeys.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.name || k.id.slice(0, 12) + "…"}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={equalSplit}
+                  disabled={allocations.length === 0}
+                >
+                  {t("equalSplit")}
+                </Button>
+              </div>
+            </div>
+
+            {/* Exclusive checkbox */}
+            <div className="border-t border-border pt-2">
+              <Checkbox
+                checked={exclusive}
+                onChange={(e) => setExclusive(e.target.checked)}
+                label={
+                  <span className="flex flex-col">
+                    <span className="text-sm font-semibold text-text-main">
+                      {t("wizardExclusiveLabel")}
+                    </span>
+                    <span className="mt-0.5 text-2xs text-text-muted">
+                      {t("wizardExclusiveHint")}
+                    </span>
+                  </span>
+                }
+              />
+            </div>
+
+            <MemberBreakdownField
+              checked={memberBreakdown}
+              onChange={setMemberBreakdown}
+              keyCount={allocations.length}
+            />
+
+            {/* quotaModelName preview — grouped by provider */}
+            {previewByProvider.length > 0 && (
+              <Card.Section className="text-2xs">
+                <div className="ci-eyebrow mb-1.5" data-size="3xs" data-weight="medium">
+                  {t("wizardPreviewLabel")}
+                </div>
+                <div className="space-y-2">
+                  {previewByProvider.map(({ provider, names, totalModels }) => {
+                    const extra = totalModels - names.length;
+                    return (
+                      <div key={provider}>
+                        {previewByProvider.length > 1 && (
+                          <div className="ci-eyebrow mb-0.5" data-size="3xs" data-weight="medium">
+                            {provider}
+                          </div>
+                        )}
+                        <div className="space-y-0.5">
+                          {names.map((name) => (
+                            <div key={name} className="font-mono text-text-main truncate">
+                              {name}
+                            </div>
+                          ))}
+                          {extra > 0 && (
+                            <div className="text-text-muted italic">
+                              {t("wizardPreviewMoreModels", { count: extra })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card.Section>
+            )}
+          </div>
+        )}
+      </ModalWizard>
+    </Modal>
+  );
+}

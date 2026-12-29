@@ -1,0 +1,67 @@
+# OmniRoute vs Alternatives (Slovenščina)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇹 [am](../../../am/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇦 [ar](../../../ar/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇿 [az](../../../az/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇬 [bg](../../../bg/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇩 [bn](../../../bn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇦 [bs](../../../bs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇿 [cs](../../../cs/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇰 [da](../../../da/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇩🇪 [de](../../../de/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇷 [el](../../../el/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇸 [es](../../../es/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇪🇪 [et](../../../et/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇷 [fa](../../../fa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇮 [fi](../../../fi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇫🇷 [fr](../../../fr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇪 [ga](../../../ga/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [gu](../../../gu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ha](../../../ha/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇱 [he](../../../he/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [hi](../../../hi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇷 [hr](../../../hr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇭🇺 [hu](../../../hu/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇦🇲 [hy](../../../hy/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇩 [id](../../../id/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [ig](../../../ig/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇹 [it](../../../it/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇯🇵 [ja](../../../ja/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇬🇪 [ka](../../../ka/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇭 [km](../../../km/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [kn](../../../kn/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇷 [ko](../../../ko/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇹 [lt](../../../lt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇻 [lv](../../../lv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ml](../../../ml/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [mr](../../../mr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇾 [ms](../../../ms/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇹 [mt](../../../mt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇲🇲 [my](../../../my/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇵 [ne](../../../ne/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇱 [nl](../../../nl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇴 [no](../../../no/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [or](../../../or/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [pa](../../../pa/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇭 [phi](../../../phi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇱 [pl](../../../pl/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇹 [pt](../../../pt/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇴 [ro](../../../ro/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇺 [ru](../../../ru/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇱🇰 [si](../../../si/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇰 [sk](../../../sk/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇷🇸 [sr](../../../sr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇸🇪 [sv](../../../sv/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇰🇪 [sw](../../../sw/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [ta](../../../ta/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇮🇳 [te](../../../te/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇭 [th](../../../th/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇷 [tr](../../../tr/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇵🇰 [ur](../../../ur/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇺🇿 [uz](../../../uz/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇻🇳 [vi](../../../vi/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇳🇬 [yo](../../../yo/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)
+
+---
+
+Objektivna primerjava funkcij s priljubljenimi odprtokodnimi usmerjevalniki AI.
+
+> **Metodologija** : Revidirani javni repo posli 2026-Q2. Različice, kot so navedene. Predložite popravke prek PR — želimo, da je to točno.
+
+| Funkcija                                                  |                OmniRoute 3.8                 |     LiteLLM 1.x      | OpenRouter (SaaS) |  Portkey  |
+| --------------------------------------------------------- | :------------------------------------------: | :------------------: | :---------------: | :-------: |
+| **Ponudniki**                                             |                   **329**                    |         ~100         |        ~50        |    ~30    |
+| **Ponudniki z brezplačnim dostopom**                      |          **78 s prostim dostopom**           |         n/a          |      prehod       |    n/a    |
+| **Samostojno gostovanje**                                 |                      ✅                      |          ✅          |        ❌         | ⚠ plačan  |
+| **vnosi v katalog OAuth**                                 |                    **23**                    |        delno         |        ❌         |    ❌     |
+| **Samodejne nadomestne kombinacije**                      |               **22 strategij**               | na podlagi prioritet |     na ravni      |  tehtano  |
+| **Fuzija (vzporedna plošča + sodnik sinteza)**            |                      ✅                      |          ❌          |        ❌         |    ❌     |
+| **Tier 1/2/3 backback (naročnina → poceni → brezplačno)** |                   ✅ + UI                    |      priročnik       |        n/a        | priročnik |
+| **Stiskanje žetonov**                                     | 12-motorni sklop (RTK + Caveman + LLMLingua) |         nič          |        nič        |    nič    |
+| **Multimodalna generacija (speech/music/video)**          |                      ✅                      |          ❌          |      prehod       |    ❌     |
+| **Vgrajen strežnik MCP**                                  |        ✅ 110 orodij, 33 daljnogledov        |          ❌          |        ❌         |    ❌     |
+| **protokol A2A**                                          |               ✅ 6 spretnosti                |          ❌          |        ❌         |    ❌     |
+| **Pomnilnik (vektor FTS5 + )**                            |                      ✅                      |          ❌          |        ❌         |    ❌     |
+| **Zaščitne ograje (PII, injekcija, vid)**                 |                      ✅                      |        delno         |        ❌         | ✅ plačan |
+| **Integracije agentov v oblaku**                          |         Codex, Cursor, Devin, Jules          |          ❌          |        ❌         |    ❌     |
+| **Odklopnik na ponudnika**                                |         ✅ 3-stanje, lena obnovitev          |       osnovni        |        ❌         |    ✅     |
+| **prikrit prstni odtis TLS (JA3/JA4)**                    |                  ✅ wreq-js                  |          ❌          |        ❌         |    ❌     |
+| **Eval okvir**                                            |                  ✅ vgrajen                  |          ❌          |        ❌         | ⚠ plačan  |
+| **MITM proxy (prestreže Cursor/Antigravity)**             |              ✅ med platformami              |          ❌          |        ❌         |    ❌     |
+| **CLI s sistemsko vrstico (brez Electron)**               |                      ✅                      |          ❌          |        n/a        |    n/a    |
+| **CLI samodejno preverjanje strojnega ID-ja**             |                      ✅                      |          ❌          |        n/a        |    n/a    |
+| **Nadzorna plošča**                                       |                  Next.js 16                  |       osnovni        |     lastniški     | lastniški |
+| **i18n**                                                  |                **67 krajev**                 |          ❌          |        ❌         |     ⚠     |
+| **Veščine javnega agenta (SKILL.md)**                     |                    ✅ 45                     |          ❌          |        ❌         |    ❌     |
+| **Podpora za tunel (Cloudflared, Tailscale, Ngrok)**      |                      ✅                      |          ❌          |        n/a        |    n/a    |
+| **Licenca**                                               |                     MIT                      |         MIT          |     lastniški     | lastniški |
+
+## Kdaj izbrati OmniRoute
+
+- Sami gostite in želite** največja pokritost ponudnika** (541 ponudnikov, 78 z brezplačnim dostopom)
+- Potrebujete a** vgrajen strežnik MCP** (LLM orodja, spomin, spretnosti, izpostavljene kot orodja)
+- Potrebujete** protokol A2A** za poteke dela od agenta do agenta
+- hočeš** prikriti prstni odtis** (JA3/JA4), da bi se izognili odkrivanju z zgornjim CAPTCHAs
+- Potrebujete** funkcije podjetja** (zaščitne ograje, evals, revizijska sled) brez računa SaaS
+
+## Kdaj izbrati LiteLLM
+
+- Prednost dajete **Pythonu** in potrebujete tesno integracijo z `litellm.completion()`
+- Potrebujete **zrele recepte za produkcijsko uvajanje** (k8s, grafikoni Helm)
+- Vaša ekipa že uporablja mikrostoritve Python
+
+## Kdaj izbrati OpenRouter (SaaS)
+
+- Ne želite lastnega gostovanja
+- Ustreza vam plačevanje po žetonih s pribitkom za SaaS
+- Potrebujete **enotno plačilno sredstvo** za vse ponudnike
+
+## Kdaj izbrati Portkey
+
+- Potrebujete a** komercialni SLA** z garancijami za neprekinjeno delovanje
+- Raje imate a** upravljana nadzorna plošča** brez operativnih stroškov
+- Potrebujete** skladnost podjetja** funkcije takoj po namestitvi
+
+---
+
+_Pošljite popravke prek PR, da bo ta tabela točna._

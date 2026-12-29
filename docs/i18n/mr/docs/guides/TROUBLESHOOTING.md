@@ -1,0 +1,821 @@
+# Troubleshooting (मराठी)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../guides/TROUBLESHOOTING.md) · 🇪🇹 [am](../../../am/docs/guides/TROUBLESHOOTING.md) · 🇸🇦 [ar](../../../ar/docs/guides/TROUBLESHOOTING.md) · 🇦🇿 [az](../../../az/docs/guides/TROUBLESHOOTING.md) · 🇧🇬 [bg](../../../bg/docs/guides/TROUBLESHOOTING.md) · 🇧🇩 [bn](../../../bn/docs/guides/TROUBLESHOOTING.md) · 🇧🇦 [bs](../../../bs/docs/guides/TROUBLESHOOTING.md) · 🇨🇿 [cs](../../../cs/docs/guides/TROUBLESHOOTING.md) · 🇩🇰 [da](../../../da/docs/guides/TROUBLESHOOTING.md) · 🇩🇪 [de](../../../de/docs/guides/TROUBLESHOOTING.md) · 🇬🇷 [el](../../../el/docs/guides/TROUBLESHOOTING.md) · 🇪🇸 [es](../../../es/docs/guides/TROUBLESHOOTING.md) · 🇪🇪 [et](../../../et/docs/guides/TROUBLESHOOTING.md) · 🇮🇷 [fa](../../../fa/docs/guides/TROUBLESHOOTING.md) · 🇫🇮 [fi](../../../fi/docs/guides/TROUBLESHOOTING.md) · 🇫🇷 [fr](../../../fr/docs/guides/TROUBLESHOOTING.md) · 🇮🇪 [ga](../../../ga/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [gu](../../../gu/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [ha](../../../ha/docs/guides/TROUBLESHOOTING.md) · 🇮🇱 [he](../../../he/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [hi](../../../hi/docs/guides/TROUBLESHOOTING.md) · 🇭🇷 [hr](../../../hr/docs/guides/TROUBLESHOOTING.md) · 🇭🇺 [hu](../../../hu/docs/guides/TROUBLESHOOTING.md) · 🇦🇲 [hy](../../../hy/docs/guides/TROUBLESHOOTING.md) · 🇮🇩 [id](../../../id/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [ig](../../../ig/docs/guides/TROUBLESHOOTING.md) · 🇮🇹 [it](../../../it/docs/guides/TROUBLESHOOTING.md) · 🇯🇵 [ja](../../../ja/docs/guides/TROUBLESHOOTING.md) · 🇬🇪 [ka](../../../ka/docs/guides/TROUBLESHOOTING.md) · 🇰🇭 [km](../../../km/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [kn](../../../kn/docs/guides/TROUBLESHOOTING.md) · 🇰🇷 [ko](../../../ko/docs/guides/TROUBLESHOOTING.md) · 🇱🇹 [lt](../../../lt/docs/guides/TROUBLESHOOTING.md) · 🇱🇻 [lv](../../../lv/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [ml](../../../ml/docs/guides/TROUBLESHOOTING.md) · 🇲🇾 [ms](../../../ms/docs/guides/TROUBLESHOOTING.md) · 🇲🇹 [mt](../../../mt/docs/guides/TROUBLESHOOTING.md) · 🇲🇲 [my](../../../my/docs/guides/TROUBLESHOOTING.md) · 🇳🇵 [ne](../../../ne/docs/guides/TROUBLESHOOTING.md) · 🇳🇱 [nl](../../../nl/docs/guides/TROUBLESHOOTING.md) · 🇳🇴 [no](../../../no/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [or](../../../or/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [pa](../../../pa/docs/guides/TROUBLESHOOTING.md) · 🇵🇭 [phi](../../../phi/docs/guides/TROUBLESHOOTING.md) · 🇵🇱 [pl](../../../pl/docs/guides/TROUBLESHOOTING.md) · 🇵🇹 [pt](../../../pt/docs/guides/TROUBLESHOOTING.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/TROUBLESHOOTING.md) · 🇷🇴 [ro](../../../ro/docs/guides/TROUBLESHOOTING.md) · 🇷🇺 [ru](../../../ru/docs/guides/TROUBLESHOOTING.md) · 🇱🇰 [si](../../../si/docs/guides/TROUBLESHOOTING.md) · 🇸🇰 [sk](../../../sk/docs/guides/TROUBLESHOOTING.md) · 🇸🇮 [sl](../../../sl/docs/guides/TROUBLESHOOTING.md) · 🇷🇸 [sr](../../../sr/docs/guides/TROUBLESHOOTING.md) · 🇸🇪 [sv](../../../sv/docs/guides/TROUBLESHOOTING.md) · 🇰🇪 [sw](../../../sw/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [ta](../../../ta/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [te](../../../te/docs/guides/TROUBLESHOOTING.md) · 🇹🇭 [th](../../../th/docs/guides/TROUBLESHOOTING.md) · 🇹🇷 [tr](../../../tr/docs/guides/TROUBLESHOOTING.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/TROUBLESHOOTING.md) · 🇵🇰 [ur](../../../ur/docs/guides/TROUBLESHOOTING.md) · 🇺🇿 [uz](../../../uz/docs/guides/TROUBLESHOOTING.md) · 🇻🇳 [vi](../../../vi/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [yo](../../../yo/docs/guides/TROUBLESHOOTING.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/TROUBLESHOOTING.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/TROUBLESHOOTING.md)
+
+---
+
+> **वापरकर्त्यांसाठी**: त्वरित उपाय शोधत आहात? खालील [त्वरित संदर्भ](#quick-reference) पहा.
+
+🌐 **भाषा:** 🇺🇸 [English](./TROUBLESHOOTING.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/TROUBLESHOOTING.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/TROUBLESHOOTING.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/TROUBLESHOOTING.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/TROUBLESHOOTING.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/TROUBLESHOOTING.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/TROUBLESHOOTING.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/TROUBLESHOOTING.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/TROUBLESHOOTING.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/TROUBLESHOOTING.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/TROUBLESHOOTING.md) | 🇪🇸 [Español](../i18n/es/docs/guides/TROUBLESHOOTING.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/TROUBLESHOOTING.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/TROUBLESHOOTING.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/TROUBLESHOOTING.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/TROUBLESHOOTING.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/TROUBLESHOOTING.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/TROUBLESHOOTING.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/TROUBLESHOOTING.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/TROUBLESHOOTING.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/TROUBLESHOOTING.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/TROUBLESHOOTING.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/TROUBLESHOOTING.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/TROUBLESHOOTING.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/TROUBLESHOOTING.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/TROUBLESHOOTING.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/TROUBLESHOOTING.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/TROUBLESHOOTING.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/TROUBLESHOOTING.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/TROUBLESHOOTING.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/TROUBLESHOOTING.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/TROUBLESHOOTING.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/TROUBLESHOOTING.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/TROUBLESHOOTING.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/TROUBLESHOOTING.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/TROUBLESHOOTING.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/TROUBLESHOOTING.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/TROUBLESHOOTING.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/TROUBLESHOOTING.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/TROUBLESHOOTING.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/TROUBLESHOOTING.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/TROUBLESHOOTING.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/TROUBLESHOOTING.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/TROUBLESHOOTING.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/TROUBLESHOOTING.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/TROUBLESHOOTING.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/TROUBLESHOOTING.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/TROUBLESHOOTING.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/TROUBLESHOOTING.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/TROUBLESHOOTING.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/TROUBLESHOOTING.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/TROUBLESHOOTING.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/TROUBLESHOOTING.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/TROUBLESHOOTING.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/TROUBLESHOOTING.md)
+
+OmniRoute साठी सामान्य समस्या आणि उपाय.
+
+---
+
+## झटपट संदर्भ
+
+**OmniRoute प्रथमच वापरत आहात?** येथून सुरुवात करा — यामुळे 90% समस्यांचे निराकरण होते:
+
+| मला हे दिसते                | याचा अर्थ                                           | काय करावे                                                                                           |
+| ------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| "कनेक्ट करता येत नाही"       | OmniRoute चालू नाही                                 | `omniroute` किंवा `docker restart omniroute` चालवा                                                  |
+| "अवैध API key"             | तुमची key चुकीची आहे किंवा कालबाह्य झाली आहे             | प्रदात्याच्या वेबसाइटवरून key पुन्हा कॉपी करा                                                             |
+| "दरमर्यादा ओलांडली"         | तुम्ही खूप जास्त विनंत्या पाठवत आहात                     | 1 मिनिट प्रतीक्षा करा किंवा स्वयंचलित fallback साठी `model: "auto"` वापरा                               |
+| "कोटा ओलांडला"             | तुम्ही तुमचा मोफत/सशुल्क कोटा पूर्णपणे वापरला आहे           | आणखी प्रदाते कनेक्ट करा किंवा मोफत प्रदाते (Kiro, Pollinations) वापरा                                     |
+| "प्रतिसाद संथ आहेत"          | प्रदाता व्यस्त आहे किंवा दूर आहे                          | `model: "auto/fast"` वापरा किंवा अधिक वेगवान प्रदाता (Groq, Cerebras) कनेक्ट करा                        |
+| "चुकीचा प्रदाता वापरला गेला" | `auto` ने वेगळा प्रदाता निवडला                        | हे सामान्य आहे! `auto` सर्वोत्तम प्रदाता निवडते. `model: "openai/gpt-4o"` वापरून विशिष्ट प्रदाता सक्तीने निवडा |
+| "502 Bad Gateway"         | प्रदाता बंद आहे                                       | प्रतीक्षा करून पुन्हा प्रयत्न करा किंवा प्रदाता बदलण्यासाठी `model: "auto"` वापरा                            |
+| "401 Unauthorized"        | तुमची प्रमाणीकरण माहिती चुकीची आहे                     | तुमची API key तपासा किंवा OAuth द्वारे पुन्हा प्रमाणीकरण करा                                              |
+| "omniroute ओळखले जात नाही" | Windows PATH मध्ये global node modules समाविष्ट नाहीत | तुमचा npm global prefix Windows PATH मध्ये जोडा. तो शोधण्यासाठी `npm config get prefix` वापरा.         |
+| "429 Too Many Requests"   | दरमर्यादा लागू झाली आहे                               | 1 मिनिट प्रतीक्षा करा किंवा आणखी प्रदाते कनेक्ट करा                                                       |
+
+**तरीही अडचण येत आहे?** खालील [तपशीलवार समस्या निवारण](#detailed-troubleshooting) पहा किंवा [Discord](https://discord.gg/U47eFqAXCn) वर विचारा.
+
+---
+
+## तपशीलवार समस्यानिवारण
+
+---
+
+### मोफत प्रदात्यांवर दर मर्यादा (४२९/४००/४०१)
+
+**लक्षण** : free/no-auth प्रदात्यांसोबत `model: "auto"` वापरताना (auggie, इ.), तुम्हाला मधूनमधून उत्तरांऐवजी `HTTP 429`, `400`, किंवा `401` मिळतात. त्याच प्रॉम्प्ट क्षणांनंतर पुन्हा प्रयत्न करताना विनंत्या यशस्वी होतात, परंतु ऑटोमेशन (क्रॉन जॉब्स, एजंट्स, स्क्रिप्ट्स) पहिल्या अपयशावर खंडित होतात.
+
+**मूळ कारण** : तीन स्वतंत्र अपयश मोड स्टॅक अप:
+
+1. **प्रदाता दर-मर्यादा (`429`)** : विनामूल्य स्तर प्रति-विंडो कोटा लागू करू शकतात. समांतर कॉल्सचा एक स्फोट ते थकवतो, म्हणून विंडो रीसेट होईपर्यंत पुढील विनंती नाकारली जाते.
+2. **पासथ्रूमध्ये तुटलेले मॉडेल (`400`/`401`)** : `auto/*` पूल्समध्ये पासथ्रू मॉडेल समाविष्ट असू शकतात जे कॅटलॉगमध्ये नोंदणीकृत आहेत परंतु त्यांच्याकडे कोणतेही थेट क्रेडेन्शियल्स नाहीत (→ `401`). ऑटो-राउटर एक प्रयत्न करतो, अयशस्वी होतो आणि फॉलबॅक सुरू होण्यापूर्वी त्रुटी पसरते.
+3. **समवर्ती प्रवर्धन (`429` अंडर लोड)** : जेव्हा अनेक agent/cron सत्रे एकाच वेळी `auto` आदळतात, तेव्हा एकूण विनंती दर विनामूल्य प्रदाते सहन करतात त्यापेक्षा जास्त असतो, त्यामुळे कायदेशीर कॉल अपमानास्पद म्हणून ध्वजांकित केले जातात.
+
+**सत्यापित निराकरण (समुदाय-अहवाल, 2026-08-10)** : तीन एनवायरमेंट व्हेरिएबल्स ट्यून करा जेणेकरून रोटेशन, कॉन्करन्सी आणि फॉलबॅक फ्री-टियर मंथन त्यावर मरण्याऐवजी शोषून घेतील:
+
+```bash
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
+```
+
+हे OmniRoute प्रक्रिया वातावरणात सेट करा (डिमन, उदा. LaunchAgent plist किंवा `systemctl edit` द्वारे), नंतर OmniRoute रीस्टार्ट करा. रोटेशन ध्वज हा एकच सर्वोच्च-लीव्हरेज लीव्हर आहे: तो पूलमधील निरोगी प्रदात्याच्या विरूद्ध पारदर्शक पुनर्प्रयत्नामध्ये कठोर अपयशाचे रूपांतर करतो.
+
+**नोंद** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` कॅप्स किती हेवीवेट — दीर्घ-संदर्भ — विनंत्या एकाच वेळी चालतात; बंधन एक प्रवेश द्वार आहे, प्रदाता दर मर्यादा नाही.**#503-fanout अद्यतन:** हा var यापुढे डीफॉल्टनुसार सेट केलेला नाही (वरीलप्रमाणे स्पष्टपणे कॉन्फिगर केल्यावरच तो बांधला जातो) — हेवीवेट प्रवेश त्याऐवजी स्वयं-व्युत्पन्न बाइट बजेट (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) द्वारे गेट केला जातो जो होस्टच्या रिअल मेमरी कमाल मर्यादेपासून स्वतःला मोजतो, म्हणून नवीन तैनाती `503 chat_admission_busy` वर या सेटिंग्जशिवाय खूपच कमी दिसली पाहिजे; येथे स्पष्टपणे सेट करणे अद्याप दस्तऐवजीकरण केल्याप्रमाणे कार्य करते. स्पष्ट बाइट-बजेट क्लॅम्पला 8 MiB–2 GiB वर ओव्हरराइड करते. एक `413 body_exceeds_budget` क्षणिक नाही: ते बाइट बजेट वाढवा, कमी `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` किंवा सेव्ह केलेली विनंती मुख्य भाग मर्यादा वाढवा किंवा प्रक्रिया मेमरी कमाल मर्यादा वाढवा. `inflight_bytes_budget` शेड हा तात्पुरता वाद आहे आणि तो पुन्हा प्रयत्न करण्यायोग्य राहतो. प्रति-प्रदाता दर मर्यादा (`open-sse/services/rateLimitManager.ts`) स्वतंत्रपणे `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` आणि `RATE_LIMIT_AUTO_ENABLE` — पहा `.env.example` द्वारे नियंत्रित केली जाते.
+
+**अपग्रेड टीप: जतन केलेली विनंती मुख्य मर्यादा आता चॅटवर देखील लागू होते.** सेटिंग्ज > Advanced > Request Body Limit (`maxBodySizeMb`) अंतर्गत जतन केलेली मर्यादा आता `/v1/chat/completions` आणि `/v1/responses` ला देखील लागू होते. या बदलापूर्वी त्या दोन मार्गांनी जे काही सेव्ह केले होते ते 50 MB पर्यंत स्वीकारले होते, त्यामुळे कमी सेव्ह केलेल्या मर्यादेसह इन्स्टॉल वरील चॅट बॉडी नाकारण्यास सुरुवात करते. कधीही मर्यादा जतन न केलेले इंस्टॉल 50 MB डीफॉल्ट ठेवते.
+
+नकार HTTP `413` आहे ज्यात `error.code` `PAYLOAD_TOO_LARGE` वर सेट आहे आणि `error.type` `payload_too_large` वर सेट आहे. संदेश मर्यादेला सक्तीचे नाव देतो: घोषित `Content-Length` संपल्यावर `Request body too large. Maximum allowed: 10 MB`, किंवा `Request body too large for chat completions (max 10 MB).` जेव्हा बाइट्स प्रत्यक्षात वाचले जातात. हे वरील `413 body_exceeds_budget` सारखे नाही, जे मेमरी बजेटमधून येते आणि या सेटिंगद्वारे बदलले जात नाही.
+
+मर्यादा वाढवण्यासाठी, `/dashboard/settings/advanced` वर उच्च मूल्य जतन करा किंवा `{"maxBodySizeMb": 50}` सह `PATCH /api/settings` पाठवा. 1 ते 500 MB मधील मूल्ये स्वीकारली जातात, ती रीस्टार्ट न करता लागू होते आणि 50 मागील चॅट मर्यादा पुनर्संचयित करते. आणखी दोन मर्यादा अजूनही मोठ्या बॉडीला थांबवू शकतात: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, सेट केल्यावर, सेव्ह केलेली मर्यादा देखील कॅप करते, आणि Kubernetes इंग्रेस एनोटेशन `proxy-body-size` ( शिप केलेल्या मॅनिफेस्टमध्ये`50m` ) 50 MB वरील कोणत्याही गोष्टीसाठी स्वतंत्रपणे वाढवावे लागते.
+
+**विनंती मुख्य भाग मर्यादा प्रत्यक्षात वाचलेल्या बाइट्स मोजतात.** `Content-Length` (चंक केलेला) शिवाय पाठवलेला बॉडी आता `/v1/embeddings`, `/v1/messages/count_tokens` आणि `/v1beta/models/*` वर मार्ग मर्यादा ओलांडल्यानंतर `413` सह नकार दिला जातो.
+
+**ते कसे कार्य केले याची पडताळणी कशी करावी** : तुमचा agent/cron सलग दोनदा चालवा आणि दोन्ही यशस्वी झाल्याची पुष्टी करा. निराकरण करण्यापूर्वी, दुसरी धाव सामान्यत: `429`/`401` फेकते. निराकरण केल्यानंतर, अपयश (असल्यास) पारदर्शकपणे पुन्हा प्रयत्न केले जातात आणि कॉल पूर्ण होतो. तुम्ही प्रदाता कनेक्शनवर `rateLimitedUntil` फील्ड देखील `curl /monitoring/health` करू शकता आणि पाहू शकता आणि प्रभावित प्रदात्यांसाठी `circuitBreakers.providerBreakers[].state` — राज्य हे `CLOSED`, `DEGRADED`, `OPEN`, किंवा `HALF_OPEN` पैकी एक आहे ( `src/shared/utils/circuitBreaker.ts` पहा), आणि जो प्रदाता अपयशी राहतो तो probeqn lets विंडोच्या आधी `CLOSED → DEGRADED → OPEN` `HALF_OPEN` करेल.
+
+**आपण अद्याप 429 पाहिल्यास** : त्या प्रदात्याच्या सक्रिय खात्याने त्याचा _कोटा_ (फक्त दर नाही) संपवला आहे. OmniRoute डॅशबोर्ड → प्रदाता → खात्यांमध्ये त्याच प्रदात्यासाठी दुसरे खाते जोडा किंवा दुसऱ्या विनामूल्य प्रदात्यामध्ये मिसळा (उदा. `routeway`, `auggie`). रोटेशन केवळ क्षणिक rate/400/401 सह मदत करते; हार्ड कोटा संपवण्यासाठी दुसरा क्रेडेन्शियल किंवा वेगळा प्रदाता आवश्यक आहे.
+
+**तुम्हाला व्हिजन मॉडेल्सवर 403 दिसल्यास (`auto/vision`, `bazaarlink/*`)** : कनेक्ट केलेल्या खात्यामध्ये सशुल्क योजनेचा अभाव आहे ज्यामध्ये दृष्टी समाविष्ट आहे किंवा API कीला अपुऱ्या परवानग्या आहेत. प्रदाता डॅशबोर्डमध्ये सत्यापित करा की की स्कोपमध्ये vision/multimodal समाविष्ट आहे, किंवा पेड टियर खाते कनेक्ट करा आणि ते दृष्टी लक्ष्य म्हणून ठेवा.
+
+---
+
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
+## npm install चेतावण्या (ERESOLVE / peer / deprecated)
+
+तुम्ही `npm install -g omniroute` चालवता तेव्हा तुम्हाला `npm warn ERESOLVE`, peer-dependency सूचना आणि `deprecated` संदेश अशा अनेक चेतावण्या दिसू शकतात. **या अपेक्षित आणि निरुपद्रवी आहेत.** आउटपुटमध्ये `added <N> packages` दिसल्यास तुमची स्थापना यशस्वी झाली आहे.
+
+peer-dependency निराकरणासंबंधी चेतावण्या दडपण्यासाठी OmniRoute चे समर्थित स्थापना स्वरूप वापरा:
+
+```bash
+npm install -g omniroute --legacy-peer-deps
+```
+
+`--legacy-peer-deps` केवळ `ERESOLVE` आणि peer-dependency सूचना दडपते. कालबाह्यतेच्या सूचना दृश्यमान राहतात, कारण त्या transitive तृतीय-पक्षीय packages मधून येतात; त्यांचा अर्थ स्थापना अयशस्वी झाली असा होत नाही.
+
+या चेतावण्या OmniRoute च्या नियंत्रणाबाहेरील तृतीय-पक्षीय packages मधील कालबाह्य peer-dependency ranges मुळे येतात:
+
+1. **`marked-terminal` ला `marked >=1 <16` हवे आहे, परंतु `marked@18` आढळले** — प्रत्यक्ष वापरात हे व्यवस्थित कार्य करते; upstream peer range फक्त कालबाह्य आहे.
+2. **`deprecated prebuild-install@7.1.3`** — हा transitive native-binary fetch helper आहे. pinned `wreq-js` transport binding स्थापित करण्यासाठी तो
+   वापरला जात नाही आणि web-cookie provider transport चे सेटअप अयशस्वी झाल्याचे तो दर्शवत नाही.
+
+**कोणतीही कृती आवश्यक नाही** — upstream packages fork केल्याशिवाय या चेतावण्या पूर्णपणे दडपता येत नाहीत.
+
+---
+
+## npm install-scripts अवरोधित चेतावणी (जागतिक स्थापना)
+
+<a name="npm-install-scripts-blocked-warning-global-install"></a>
+
+नवीन npm आवृत्त्या अवरोधित अवलंबित्व हुक बद्दल चेतावणी देऊ शकतात. प्लॅटफॉर्म पर्याय सक्षम आणि लाइफसायकल हुक अवरोधित करून स्थापित करा.
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+निदान आउटपुटमधील `better-sqlite3.serverReady` अहवाल देतो की सर्व्हर npm इंस्टॉलवरून `better-sqlite3` लोड करू शकतो, `:memory:` उघडू शकतो आणि क्वेरी पूर्ण करू शकतो. प्रकाशित पॅकेज ग्राहकांच्या `node_modules` वरील अवलंबित्वांचे निराकरण करते. जुळणारे wreq बाइंडिंग पर्यायी प्लॅटफॉर्म म्हणून येते.
+
+### सिस्टम कीचेनमध्ये विद्यमान क्रेडेन्शियल
+
+तुम्ही आधीच CLI क्रेडेन्शियल्ससाठी कीचेन वापरत असल्यास, ते संदर्भ वापरण्यापूर्वी स्थापित `keytar@7.9.0` बाइंडिंग तयार करा:
+
+```bash
+omniroute runtime repair --keytar
+```
+
+हे स्पष्ट सुसंगतता ऑपरेशन npm च्या पॅकेज-अखंडता तपासणीच्या बाहेर GitHub मधून keytar चे प्रीबिल्ड मिळवू शकते. प्रीबिल्ड अनुपलब्ध असल्यास, कीटार हुक स्थानिक टूलचेन वापरू शकतो. npm 12 वर, तुम्ही जागतिक इंस्टॉलेशन दरम्यान फक्त पुनरावलोकन केलेल्या आवृत्तीची निवड करू शकता.
+
+```bash
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
+```
+
+### पर्यायी ONNX CPU रनटाइम
+
+ONNX पॅकेजमध्ये त्याच्या CPU बायनरी समाविष्ट आहेत. लाइफसायकल सक्षम असलेल्या जुन्या एनपीएम रिलीझवर, Linux x64 ONNX हुक NuGet वरून CUDA डाउनलोड करण्याचा प्रयत्न करू शकतो. हुक अयशस्वी झाल्यास npm ती पर्यायी अवलंबित्व साखळी सोडू शकते. पॅकेज केलेला CPU रनटाइम वापरण्यासाठी `--ignore-scripts --include=optional` सह पुन्हा स्थापित करा. तुम्हाला लीगेसी लाइफसायकल ॲक्टिव्हसह चाचणी करायची असल्यास, एनपीएम चालवण्यापूर्वी `ONNXRUNTIME_NODE_INSTALL=skip` पर्यावरण व्हेरिएबल सेट करा.
+
+ONNX रनटाइम 1.30.0 मध्ये Linux glibc साठी CPU बाइंडिंग आहेत आणि x64 आणि arm64 वर Windows आणि arm64 वर macOS. Intel macOS, Linux musl आणि Android/Termux हे CPU बायनरी सेटच्या बाहेर आहेत. पर्यायी रनटाइम अनुपलब्ध असल्यास LLMLingua कॉम्प्रेशन अयशस्वी होते. कोर सर्व्हर आणि wreq स्वतंत्रपणे ऑपरेट करू शकतात.
+
+### स्रोत चेकआउटवरून
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+चेकआउट लाइफसायकल हुक डीफॉल्टनुसार ब्लॉक करते. `setup:dev` पुनरावलोकन केलेली डेव्ह टूल्स तयार करते, मूळ अवलंबित्व प्रमाणित करते, `.env.example` वरून `.env` समक्रमित करते आणि Git हुक स्थापित करते.
+
+---
+
+<a id="gemini-web-and-playwright-chromium"></a>
+
+## Gemini Web आणि Playwright Chromium
+
+Gemini Web विनंतीने Playwright Chromium इंस्टॉल केलेले नसल्याचा संदेश देत `503` प्रतिसाद दिल्यास, npm पॅकेज उपलब्ध आहे, परंतु ब्राउझर बायनरी उपलब्ध नाही.
+Playwright जाणीवपूर्वक ब्राउझर डाउनलोड npm पॅकेजच्या
+इंस्टॉलेशनपासून वेगळे ठेवते, त्यामुळे ब्राउझर इंस्टॉल होईपर्यंत हा प्रतिसाद अपेक्षित आहे.
+
+जागतिक npm इंस्टॉलेशनसाठी, OmniRoute पॅकेजच्या
+डिरेक्टरीमधून Chromium इंस्टॉल करा, जेणेकरून ब्राउझर कॅश त्याच Playwright इंस्टॉलेशनशी संबंधित राहील:
+
+```bash
+cd "$(npm root -g)/omniroute"
+npx playwright install chromium
+```
+
+इंस्टॉलेशननंतर OmniRoute रीस्टार्ट करा आणि मग Gemini Web विनंतीचा पुन्हा प्रयत्न करा. तुम्ही
+Docker इमेजमधून OmniRoute चालवत असल्यास, Chromium आणि त्याच्या अवलंबिता समाविष्ट असलेली `-web` इमेज (किंवा `runner-web`
+बिल्ड लक्ष्य) वापरा; बेस इमेजमध्ये
+त्या समाविष्ट नाहीत.
+
+---
+
+## झटपट उपाय
+
+| समस्या                                                      | उपाय                                                                                                                                                                   |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| पहिले लॉगिन कार्य करत नाही                                   | `.env` मध्ये `INITIAL_PASSWORD` सेट करा (हार्डकोड केलेले डीफॉल्ट नाही)                                                                                                         |
+| डॅशबोर्ड चुकीच्या पोर्टवर उघडतो                                 | `PORT=20128` आणि `NEXT_PUBLIC_BASE_URL=http://localhost:20128` सेट करा                                                                                                  |
+| डिस्कवर लॉग लिहिले जात नाहीत                                 | `APP_LOG_TO_FILE=true` सेट करा आणि कॉल लॉग कॅप्चर सक्षम असल्याची खात्री करा                                                                                                  |
+| EACCES: परवानगी नाकारली                                    | `~/.omniroute` ओव्हरराइड करण्यासाठी `DATA_DIR=/path/to/writable/dir` सेट करा                                                                                              |
+| रूटिंग धोरण सेव्ह होत नाही                                     | नवीनतम v3.x रिलीजवर अपडेट करा (सेटिंग्ज टिकवून ठेवण्यासाठीचा Zod स्कीमा सुधार आधीच्या आवृत्त्यांमध्ये पाठवण्यात आला होता)                                                               |
+| लॉगिन क्रॅश / रिकामे पृष्ठ                                      | Node.js आवृत्ती तपासा — खालील [Node.js सुसंगतता](#nodejs-compatibility) पहा                                                                                                |
+| `dlopen` / `slice is not valid mach-o file` (macOS)        | `cd $(npm root -g)/omniroute/app && npm rebuild better-sqlite3 && omniroute` चालवा — खालील [macOS नेटिव्ह मॉड्यूल रीबिल्ड](#macos-native-module-rebuild) पहा                |
+| प्रॉक्सीमध्ये "fetch failed"                                   | प्रॉक्सी कॉन्फिगरेशन योग्य स्तरावर सेट केले आहे याची खात्री करा — खालील [प्रॉक्सी समस्या](#proxy-issues) पहा                                                                         |
+| Docker `curl: (56) Recv failure: Connection reset by peer` | तुमचे Docker पोर्ट बाइंड IPv6 वर लागू होत असू शकते. IPv4 सक्तीने वापरण्यासाठी `-p 127.0.0.1:20128:20128` वापरा किंवा `curl -4` ने चाचणी करा. खालील [Docker IPv6](#docker-ipv6) पहा |
+| अँटीव्हायरस `README.md` क्वारंटाइन करतो                        | चुकीचा सकारात्मक निष्कर्ष — खालील [अँटीव्हायरसचे चुकीचे सकारात्मक निष्कर्ष](#antivirus-false-positives) पहा                                                                        |
+| Kaspersky डेस्कटॉप अॅपला Trojan म्हणून चिन्हांकित करते             | स्वाक्षरी नसलेल्या इंस्टॉलरवरील वर्तनात्मक चुकीचा सकारात्मक निष्कर्ष — खालील [अँटीव्हायरसचे चुकीचे सकारात्मक निष्कर्ष](#antivirus-false-positives) पहा                                     |
+
+---
+
+## अँटीव्हायरस खोटे सकारात्मक
+
+<a name="antivirus-false-positives"></a>
+
+### Avast/AVG क्वारंटाइन `README.md` सह `MD:HttpRequest-inf[Susp]`
+
+**हे चुकीचे सकारात्मक आहे. काहीही संक्रमित नाही, आणि कोणतीही क्रिया आवश्यक नाही.**
+
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
+
+हे नुकतेच सुरू झाले असल्यास: फाइल प्रकारात बदलली नाही. README त्याचे एंडपॉइंट टेबल वाढवले (MCP HTTP + SSE + A2A जोडले गेले) आणि आणखी `curl` उदाहरणे, ज्याने ते उंबरठ्याच्या पुढे ढकलले.
+
+फाइल शून्य एक्झिक्युटेबल सामग्रीसह निष्क्रिय दस्तऐवजीकरण आहे. तुम्ही क्वारंटाइनमधून ते सुरक्षितपणे पुनर्संचयित करू शकता.
+
+**काय करावे:**
+
+1. **सूचना थांबवा** — तुमच्या अँटीव्हायरसमधील इन्स्टॉल डिरेक्टरी वगळा (Avast: सेटिंग्ज → अपवाद), तुमचा ग्लोबल `node_modules` पाथ and/or the OmniRoute डेटा dir (`~/.omniroute/`) जोडून.
+2. **खोट्या सकारात्मक अहवाल द्या** — <https://www.avast.com/false-positive-file-form.php>, अलग ठेवणे `README.md` संलग्न करणे. मजकूर फाईलवर विक्रेत्याचे हेरिस्टिक ओव्हर रिॲक्टिंग असल्याने हे निराकरण प्रत्येकास मदत करते.
+
+**आम्ही आमच्या बाजूने हे "निराकरण" का करत नाही:** उदाहरणे सर्व `http://localhost` आहेत, आणि लोकलहोस्ट स्व-स्वाक्षरी-प्रमाणपत्र घर्षणाशिवाय `https` असू शकत नाही. एका विक्रेत्याच्या ह्युरिस्टिकला चकमा देण्यासाठी दस्तऐवजांची हाताळणी केल्याने स्कॅनर बगचे समाधान करण्यासाठी प्रत्येक वाचकाला त्रास होईल.
+
+### Kaspersky डेस्कटॉप ॲपला `PDM:Trojan.Win32.Generic` म्हणून ध्वजांकित करते
+
+**हे वर्तणूक ह्युरिस्टिककडून चुकीचे सकारात्मक आहे. कशाचीही लागण नाही.** कॅस्परस्कीचा `PDM:` उपसर्ग म्हणजे निकाल त्याच्या प्रोएक्टिव्ह डिफेन्स मॉड्यूल (सिस्टम वॉचर) वरून येतो, जो ज्ञात मालवेअरशी जुळण्याऐवजी इंस्टॉलर काय करतो_ याचा न्याय करतो. जेव्हा ते सुरू होते, तेव्हा कॅस्परस्की संपूर्ण इन्स्टॉलेशन — — लिहिलेल्या फाइल्स हटवते त्यामुळे ॲप तुटतो किंवा गहाळ होतो.
+
+ते ध्वजांकित केलेल्या फाइल्स डेस्कटॉप ॲपसह एकत्रित केलेल्या घोषित, मुक्त-स्रोत अवलंबनांचे स्टॉक भाग आहेत, उदाहरणार्थ:
+
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` आणि `workerProcessEntry.js` — [Playwright](https://playwright.dev), ब्राउझर-ऑटोमेशन लायब्ररी ॲप-मधील प्रदाता लॉगिन आणि ब्राउझर-बॅक्ड चॅटसाठी वापरली जाते.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — पिन केलेले `wreq-js` नेटिव्ह बाइंडिंग वेब-कुकी प्रदात्यांवर ब्राउझर-फिंगरप्रिंट केलेल्या HTTP साठी वापरले जाते (`<arch>` हे `x64` किंवा `arm64` आहे).
+
+**ते का पेटते:** Windows इंस्टॉलर आहे** अद्याप कोड-स्वाक्षरी केलेले नाही** , म्हणून स्वाक्षरी न केलेल्या NSIS इंस्टॉलरची प्रतिष्ठा शून्य आहे आणि वर्तणूक ह्युरिस्टिक्स जास्तीत जास्त आक्रमकतेने चालतात. बंडल केलेले मूळ DLL आणि `%LOCALAPPDATA%\Programs\OmniRoute` अंतर्गत लिहिलेल्या शेकडो `.js` फाईल्स ( Next.js स्टँडअलोन बिल्डमधील हॅश-सफिक्स्ड पॅकेज डिरेक्टरीसह) सह एकत्रित केलेले, हे ह्युरिस्टिकला ट्रिप करण्यासाठी पुरेसे आहे. कोड साइनिंग नियोजित आहे; तो उतरेपर्यंत, नवीन रिलीझ याची पुनरावृत्ती करू शकतात.
+
+**काय करावे:**
+
+1. **प्रथम तुमचे डाउनलोड सत्यापित करा** (छेडछाड केलेल्या फाइलला प्रतिबंधित करते). प्रत्येक प्रकाशन `latest.yml` प्रकाशित करते, ज्याचे `sha512` फील्ड (base64) `OmniRoute.Setup.<version>.exe` इंस्टॉलरला कव्हर करते. PowerShell मध्ये, इंस्टॉलर असलेल्या फोल्डरमधून:
+   ```powershell
+   $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
+     [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
+   [Convert]::ToBase64String($b)
+   ```
+   आउटपुट `latest.yml` → `sha512` शी जुळले पाहिजे. तसे न झाल्यास, फाइल हटवा आणि फक्त [GitHub प्रकाशन पृष्ठावरून](https://github.com/cheaper-inference/OmniRoute/releases) पुन्हा डाउनलोड करा.
+2. **+ वगळून पुनर्संचयित करा** — क्वारंटाइनमधून रोल-बॅक आयटम पुनर्संचयित करा आणि `%LOCALAPPDATA%\Programs\OmniRoute` साठी एक अपवाद जोडा (कॅस्परस्की → सेटिंग्ज → धमकी आणि बहिष्कार), नंतर पुन्हा स्थापित करा.
+3. **खोट्या सकारात्मक अहवाल द्या** — <https://opentip.kaspersky.com/> वापरकर्ता-सबमिट केलेले FP अहवाल खरोखर अनुमत सूची वाढवतात.
+
+---
+
+## Node.js सुसंगतता
+
+<a name="nodejs-compatibility"></a>
+
+### लॉगिन पृष्ठ क्रॅश होते किंवा "मॉड्यूल स्व-नोंदणी" त्रुटी दर्शवते
+
+**कारण:** तुम्ही OmniRoute च्या मंजूर सुरक्षित रनटाइम फ्लोअरच्या बाहेर Node.js आवृत्ती चालवत आहात. सर्वात सामान्य केस म्हणजे जुने नोड 22 किंवा 24 पॅच स्तर चालवणे जे पॅच केलेल्या सुरक्षा मजल्याच्या OmniRoute आवश्यक आहे.
+
+**लक्षणे:**
+
+- लॉगिन पृष्ठ रिक्त स्क्रीन किंवा सर्व्हर त्रुटी दर्शवते
+- कन्सोल `Error: Module did not self-register` किंवा तत्सम मूळ बंधनकारक त्रुटी दाखवते
+- लॉगिन पृष्ठ एक दर्शविते** नारंगी चेतावणी बॅनर** रनटाइम समर्थित सुरक्षित धोरणाच्या बाहेर असल्यास तुमच्या नोड आवृत्तीसह
+
+**निराकरण:**
+
+1. समर्थित Node.js LTS रिलीझ स्थापित करा (शिफारस केलेले: Node.js 24.x):
+   ```bash
+   nvm install 24
+   nvm use 24
+   ```
+2. तुमची आवृत्ती सत्यापित करा: `node --version` 24.x LTS लाईनवर `v24.0.0` किंवा नवीन दर्शविले पाहिजे
+3. OmniRoute पुन्हा स्थापित करा : `npm install -g omniroute`
+4. रीस्टार्ट करा: `omniroute`
+
+> **समर्थित सुरक्षित आवृत्त्या:** `>=22.22.2 <23` किंवा `>=24.0.0 <27`. Node.js 24.x LTS (क्रिप्टन) आणि Node.js 26 पूर्णपणे समर्थित आहेत.
+
+### npm v11 +: `better-sqlite3` स्थापित नाही (मॉड्यूल शोधू शकत नाही)
+
+<a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
+
+इंस्टॉलेशनने पर्यायी अवलंबित्व वगळल्यास पर्यायी पॅकेज गहाळ होऊ शकते. समर्थित प्लॅटफॉर्म आणि आर्किटेक्चरसाठी वापरण्यायोग्य प्रीबिल्ड `better-sqlite3` पॅकेजमध्ये येते.
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+अपेक्षित पॅकेज स्थापित केले असल्यास आणि त्याची मूळ क्वेरी अयशस्वी झाल्यास, सर्व्हर थांबवा आणि `omniroute runtime repair` चालवा. हे स्थापित SQLite पॅकेजमध्ये पुनरावलोकन केलेले स्त्रोत बिल्ड चालवते आणि परिणामी बंधन तपासते. स्त्रोत बिल्डला त्या पॅकेजमध्ये लेखन प्रवेश, C ++ टूलचेन आणि Node.js शीर्षलेख आवश्यक आहेत. टर्मक्सवर, दुरुस्तीची विनंती करण्यापूर्वी स्थानिक बिल्ड टूल्स (`pkg install python clang make`) स्थापित करा.
+
+OmniRoute इतर उपलब्ध SQLite ड्रायव्हर्सकडे परत येऊ शकते. फॉलबॅक ऑर्डरसाठी [SQLite रनटाइम रिझोल्यूशन](../ops/SQLITE_RUNTIME.md) पहा.
+
+### macOS: `dlopen` / "स्लाइस वैध mach-o फाइल नाही"
+
+<a name="macos-native-module-rebuild"></a>
+
+वेगळ्या CPU आर्किटेक्चरचे बंधन `slice is not valid mach-o file` सह अयशस्वी होऊ शकते. स्थापित आणि सर्व्ह करण्यासाठी समान Node.js आर्किटेक्चर वापरा. Apple Silicon वर, पुन्हा स्थापित करण्यापूर्वी `process.arch` तपासा.
+
+```bash
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+अपेक्षित SQLite पॅकेज उपस्थित असल्यास आणि बंधनकारक तरीही त्याची क्वेरी अयशस्वी झाल्यास, Xcode कमांड लाइन टूल्स स्थापित करा आणि `omniroute runtime repair` चालवा.
+
+---
+
+## प्रॉक्सी समस्या
+
+<a name="proxy-issues"></a>
+
+### प्रदाता प्रमाणीकरणात "fetch failed" दिसते
+
+**कारण:** API की प्रमाणीकरण एंडपॉइंट (`POST /api/providers/validate`) पूर्वी प्रॉक्सी कॉन्फिगरेशन वगळत होता, ज्यामुळे प्रॉक्सी राउटिंग आवश्यक असलेल्या वातावरणांमध्ये अपयश येत होते.
+
+**निराकरण (v3.5.5+):** ही समस्या आता दुरुस्त करण्यात आली आहे. प्रदाता प्रमाणीकरण आता `runWithProxyContext` द्वारे रूट केले जाते आणि प्रदाता-स्तरीय तसेच जागतिक प्रॉक्सी सेटिंग्जचा आपोआप आदर करते.
+
+### टोकनची स्थिती तपासताना "fetch failed" त्रुटी येते
+
+**कारण:** पार्श्वभूमीतील OAuth टोकन रिफ्रेश प्रत्येक कनेक्शनसाठी प्रॉक्सी कॉन्फिगरेशन निर्धारित करत नव्हते.
+
+**निराकरण (v3.5.5+):** टोकन स्थिती तपासणी शेड्युलर आता रिफ्रेश करण्याचा प्रयत्न करण्यापूर्वी प्रत्येक कनेक्शनसाठी प्रॉक्सी कॉन्फिगरेशन निर्धारित करते. v3.5.5+ वर अपडेट करा.
+
+### SOCKS5 प्रॉक्सी "invalid onRequestStart method" त्रुटी देते
+
+**कारण:** Node.js 22 वर, undici@8 डिस्पॅचर Node च्या अंगभूत `fetch()` अंमलबजावणीशी सुसंगत नाही.
+
+**निराकरण (v3.5.5+):** प्रॉक्सी डिस्पॅचर सक्रिय असताना OmniRoute आता undici चे स्वतःचे `fetch()` फंक्शन वापरते, ज्यामुळे सुसंगत वर्तन सुनिश्चित होते. v3.5.5+ वर अपडेट करा.
+
+### WSL अंतर्गत MITM प्रॉक्सी: Windows होस्टवरील डेस्कटॉप अॅप्स इंटरसेप्ट होत नाहीत
+
+**कारण:** MITM प्रॉक्सी आणि त्याचे CA प्रमाणपत्र OmniRoute ज्या वातावरणात चालते त्या वातावरणात इन्स्टॉल केले जातात. WSL अंतर्गत ते वातावरण Linux गेस्ट असते, तर AI डेस्कटॉप अॅप्स (Kiro, Trae, Copilot, Zed, …) Windows होस्टवर चालतात. होस्ट अॅप्स गेस्टच्या प्रमाणपत्र स्टोअरवर विश्वास ठेवत नाहीत आणि गेस्टच्या सिस्टम प्रॉक्सीद्वारे रूट होत नाहीत, त्यामुळे तेथे डेस्कटॉप इंटरसेप्शन सक्रिय होत नाही.
+
+**शिफारस:** तुम्हाला इंटरसेप्ट करायची असलेली डेस्कटॉप अॅप्स ज्या OS वर आहेत, त्याच OS वर OmniRoute नेटिव्हरीत्या चालवा (Windows अॅप्ससाठी Windows; तसेच macOS/Linux साठीही). होस्ट अॅप्सना लक्ष्य करताना OmniRoute WSL मध्येच ठेवण्यासाठी, व्युत्पन्न केलेल्या CA प्रमाणपत्रावर Windows होस्टमध्ये व्यक्तिचलितरीत्या विश्वास ठेवावा लागतो आणि प्रत्येक होस्ट अॅपची नेटवर्क/प्रॉक्सी सेटिंग्ज WSL प्रॉक्सी एंडपॉइंटकडे निर्देशित करावी लागतात — ही असमर्थित आणि अविश्वसनीय व्यवस्था आहे.
+
+---
+
+## प्रदाता समस्या
+
+### "Language model did not provide messages"
+
+**कारण:** प्रदात्याचा कोटा संपला आहे.
+
+**निराकरण:**
+
+1. डॅशबोर्डमधील कोटा ट्रॅकर तपासा
+2. फॉलबॅक स्तरांसह कॉम्बो वापरा
+3. स्वस्त/मोफत स्तरावर स्विच करा
+
+### दर मर्यादा
+
+**कारण:** सबस्क्रिप्शनचा कोटा संपला आहे.
+
+**निराकरण:**
+
+- फॉलबॅक जोडा: `cc/claude-opus-4-6 → glm/glm-4.7 → if/qwen3.8-max-preview`
+- स्वस्त बॅकअप म्हणून GLM/MiniMax वापरा
+
+### OAuth टोकन कालबाह्य झाले
+
+OmniRoute टोकन आपोआप रिफ्रेश करते. समस्या कायम राहिल्यास:
+
+1. डॅशबोर्ड → प्रदाता → पुन्हा कनेक्ट करा
+2. प्रदाता कनेक्शन हटवून पुन्हा जोडा
+
+### Kiro बहु-खाते: दुसरे खाते पहिले खाते अवैध करते
+
+**कारण:** Kiro ची बॅकएंड प्रणाली प्रत्येक OIDC क्लायंट नोंदणीसाठी फक्त एक सक्रिय सत्र लागू करते.
+जेव्हा दोन खाती एकाच नोंदणीकृत क्लायंटचा वापर करतात (v3.8.0 पूर्वी इंपोर्ट केलेली कनेक्शन्स),
+तेव्हा एका खात्याचे टोकन रिफ्रेश केल्याने दुसऱ्या खात्याचे रिफ्रेश टोकन अवैध होते.
+
+**निराकरण (v3.8.0+):** प्रभावित कनेक्शन्स पुन्हा इंपोर्ट करा.
+v3.8.0 पासून, **टोकन इंपोर्ट करा**,
+**Google/GitHub सोशल लॉगिन**, किंवा **स्वयं-इंपोर्ट** द्वारे तयार केलेले प्रत्येक नवीन Kiro कनेक्शन स्वतःच्या
+समर्पित OIDC क्लायंटची आपोआप नोंदणी करते. त्यामुळे कनेक्शन पूर्णपणे विलग राहते आणि एका
+खात्याचे रिफ्रेशिंग इतर कोणत्याही खात्यावर परिणाम करत नाही.
+
+v3.8.0 _पूर्वी_ इंपोर्ट केलेल्या कनेक्शन्समध्ये प्रत्येक कनेक्शनसाठी स्वतंत्र क्लायंट
+नोंदणी नसते. ती कनेक्शन्स सामायिक सोशल-ऑथ रिफ्रेश एंडपॉइंट वापरणे सुरू ठेवतात.
+विलगीकरण मिळवण्यासाठी, डॅशबोर्ड → प्रदाते येथून जुने कनेक्शन हटवा आणि तीनपैकी कोणत्याही
+इंपोर्ट प्रक्रियेद्वारे ते पुन्हा जोडा.
+
+संपूर्ण तपशील आणि दोन Kiro खाती एकत्र जोडण्यासाठी टप्प्याटप्प्याने सूचना पाहण्यासाठी,
+[`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md) पहा.
+
+---
+
+## क्लाउड समस्या
+
+### क्लाउड सिंक त्रुटी
+
+1. `BASE_URL` तुमच्या चालू इंस्टन्सकडे निर्देश करत असल्याची खात्री करा (उदा., `http://localhost:20128`)
+2. `CLOUD_URL` तुमच्या क्लाउड एंडपॉइंटकडे निर्देश करत असल्याची खात्री करा (उदा., `https://omniroute.dev`)
+3. `NEXT_PUBLIC_*` मूल्ये सर्व्हर-साइड मूल्यांशी सुसंगत ठेवा
+
+### क्लाउडवर `stream=false` मुळे 500 प्रतिसाद मिळतो
+
+**लक्षण:** नॉन-स्ट्रीमिंग कॉलसाठी क्लाउड एंडपॉइंटवर `Unexpected token 'd'...` दिसते.
+
+**कारण:** क्लायंटला JSON अपेक्षित असताना अपस्ट्रीम SSE पेलोड परत करते.
+
+**तात्पुरता उपाय:** क्लाउडवरील थेट कॉलसाठी `stream=true` वापरा. स्थानिक रनटाइममध्ये SSE→JSON फॉलबॅक समाविष्ट आहे.
+
+### क्लाउड कनेक्ट झाल्याचे दाखवते, पण "Invalid API key" दिसते
+
+1. स्थानिक डॅशबोर्डवरून नवीन की तयार करा (`/api/keys`)
+2. क्लाउड सिंक चालवा: Cloud सक्षम करा → Sync Now
+3. जुन्या/सिंक न केलेल्या की अजूनही क्लाउडवर `401` परत करू शकतात
+
+---
+
+## Docker समस्या
+
+### Docker IPv6 / कनेक्शन रीसेट
+
+<a name="docker-ipv6"></a>
+
+**लक्षणे:** `curl http://localhost:20128/v1/models` हे `curl: (56) Recv failure: Connection reset by peer` परत करते. डॅशबोर्ड आणि प्रमाणीकरण न लागणारे एंडपॉइंट कार्य करतात, परंतु प्रमाणीकृत एंडपॉइंट अयशस्वी होतात — ही प्रमाणीकरणाची समस्या असल्यासारखे दिसते, पण प्रत्यक्षात तसे नसते.
+
+**कारण:** `docker run -p 20128:20128` हे `0.0.0.0` (IPv4) आणि `::` (IPv6) या दोन्हींवर प्रकाशित होते, परंतु कंटेनरमधील प्रोसेस फक्त IPv4 वर ऐकते. ज्या होस्टवर `localhost` प्रथम `::1` मध्ये रिझॉल्व्ह होते, तिथे कनेक्शन IPv6 प्रकाशित पोर्टवर पोहोचते, पण त्यामागे कोणताही लिसनर नसतो → कनेक्शन रीसेट होते.
+
+**उपाय:**
+
+1. **द्रुत निदान:** `curl -4 http://localhost:20128/v1/models` चालवा. ते `-4` सह कार्य करत असेल, पण त्याशिवाय अयशस्वी होत असेल, तर IPv6 बाइंड जुळत नाही.
+2. **कायमस्वरूपी उपाय:** तुमच्या `docker run` कमांडमध्ये `-p 127.0.0.1:20128:20128` वापरून स्पष्टपणे IPv4 शी बाइंड करा:
+   ```bash
+   docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
+   ```
+   यामुळे IPv4 बाइंड सक्तीने वापरला जातो आणि सर्व होस्ट इंटरफेसवर प्रॉक्सी उघडी पडणेही टाळले जाते.
+
+---
+
+### CLI साधन इंस्टॉल नसल्याचे दाखवते
+
+1. रनटाइम फील्ड तपासा: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. पोर्टेबल मोडसाठी: `runner-cli` इमेज टार्गेट वापरा (CLIs समाविष्ट आहेत)
+3. होस्ट माउंट मोडसाठी: `CLI_EXTRA_PATHS` सेट करा आणि होस्टची bin डायरेक्टरी केवळ-वाचनीय म्हणून माउंट करा
+4. जर `installed=true` आणि `runnable=false` असेल: बायनरी सापडली, पण हेल्थचेक अयशस्वी झाला
+
+### रनटाइमचे द्रुत प्रमाणीकरण
+
+```bash
+curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
+curl -s http://localhost:20128/api/cli-tools/claude-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
+curl -s http://localhost:20128/api/cli-tools/openclaw-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
+```
+
+---
+
+## खर्चाशी संबंधित समस्या
+
+### जास्त खर्च
+
+1. Dashboard → Usage मध्ये वापराची आकडेवारी तपासा
+2. प्राथमिक मॉडेल GLM/MiniMax वर स्विच करा
+3. महत्त्वपूर्ण नसलेल्या कामांसाठी मोफत स्तर (Qoder, Kiro) वापरा
+4. प्रत्येक API कीसाठी खर्चाचे बजेट सेट करा: Dashboard → API Keys → Budget
+
+---
+
+## डीबगिंग
+
+### लॉग फाइल्स सक्षम करा
+
+तुमच्या `.env` फाइलमध्ये `APP_LOG_TO_FILE=true` सेट करा. ॲप्लिकेशन लॉग `logs/` अंतर्गत लिहिले जातात.
+सेटिंग्जमध्ये कॉल लॉग पाइपलाइन सक्षम असताना विनंतीशी संबंधित आर्टिफॅक्ट `${DATA_DIR}/call_logs/` अंतर्गत संग्रहित केले जातात.
+पाइपलाइन कॅप्चर सक्षम असताना, स्ट्रीम चंक पेलोड वगळण्यासाठी `CALL_LOG_PIPELINE_CAPTURE_STREAM_CHUNKS=false` सेट करा किंवा KB मधील आर्टिफॅक्ट मर्यादा बदलण्यासाठी `CALL_LOG_PIPELINE_MAX_SIZE_KB` समायोजित करा.
+
+### प्रोव्हायडरची स्थिती तपासा
+
+```bash
+# स्थिती डॅशबोर्ड
+http://localhost:20128/dashboard/health
+
+# API स्थिती तपासणी
+curl http://localhost:20128/api/monitoring/health
+```
+
+### रनटाइम स्टोरेज
+
+- मुख्य स्थिती: `${DATA_DIR}/storage.sqlite` (प्रोव्हायडर, कॉम्बो, उपनावे, की, सेटिंग्ज)
+- वापर: `storage.sqlite` मधील SQLite टेबल्स (`usage_history`, `call_logs`, `proxy_logs`) + पर्यायी `${DATA_DIR}/call_logs/`
+- ॲप्लिकेशन लॉग: `<repo>/logs/...` (`APP_LOG_TO_FILE=true` असताना)
+- कॉल लॉग आर्टिफॅक्ट: कॉल लॉग पाइपलाइन सक्षम असताना `${DATA_DIR}/call_logs/YYYY-MM-DD/...`
+
+Request Logs पृष्ठावरील **Clean history** कृती `call_logs`, लेगसी
+`request_detail_logs` आणि स्थानिक `${DATA_DIR}/call_logs/` आर्टिफॅक्ट डायरेक्टरी साफ करते.
+
+---
+
+## सर्किट ब्रेकर समस्या
+
+### प्रदाता OPEN स्थितीत अडकला आहे
+
+प्रदात्याचा सर्किट ब्रेकर OPEN असताना, कूलडाउन कालावधी संपेपर्यंत विनंत्या अवरोधित केल्या जातात.
+
+**निराकरण:**
+
+1. **डॅशबोर्ड → सेटिंग्ज → लवचिकता** येथे जा
+2. प्रभावित प्रदात्यासाठी सर्किट ब्रेकर कार्ड तपासा
+3. सर्व ब्रेकर साफ करण्यासाठी **सर्व रीसेट करा** वर क्लिक करा किंवा कूलडाउन कालावधी संपेपर्यंत प्रतीक्षा करा
+4. रीसेट करण्यापूर्वी प्रदाता प्रत्यक्षात उपलब्ध असल्याची खात्री करा
+
+### प्रदाता वारंवार सर्किट ब्रेकर ट्रिगर करतो
+
+प्रदाता वारंवार OPEN स्थितीत जात असल्यास:
+
+1. बिघाडाचा पॅटर्न पाहण्यासाठी **डॅशबोर्ड → आरोग्य → प्रदाता आरोग्य** तपासा
+2. **सेटिंग्ज → लवचिकता → प्रदाता प्रोफाइल्स** येथे जाऊन बिघाडाची मर्यादा वाढवा
+3. प्रदात्याने API मर्यादा बदलल्या आहेत किंवा पुन्हा प्रमाणीकरण आवश्यक आहे का ते तपासा
+4. विलंबाची टेलिमेट्री तपासा — जास्त विलंबामुळे टाइमआउट-आधारित बिघाड होऊ शकतात
+
+---
+
+## ऑडिओ लिप्यंतरण समस्या
+
+### "असमर्थित मॉडेल" त्रुटी
+
+- ज्याचा पहिला विभाग असा प्रदाता आहे की ज्यासाठी तुमच्याकडे क्रेडेन्शियल्स आहेत, असा मॉडेल आयडी वापरा (`openai/whisper-1`, `openrouter/deepgram/nova-3`). स्वतंत्र `deepgram/nova-3` साठी मूळ Deepgram की आवश्यक आहे.
+- प्रदाता **डॅशबोर्ड → प्रदाते** मध्ये कनेक्ट केलेला असल्याची खात्री करा
+
+### लिप्यंतरण रिकामे मिळते किंवा अयशस्वी होते
+
+- समर्थित ऑडिओ स्वरूपे तपासा: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- फाइलचा आकार प्रदात्याच्या मर्यादेत असल्याची खात्री करा (सामान्यतः < 25MB)
+- प्रदाता कार्डमध्ये प्रदात्याच्या API कीची वैधता तपासा
+
+---
+
+## अनुवादक डीबगिंग
+
+स्वरूप अनुवादाशी संबंधित समस्या डीबग करण्यासाठी **डॅशबोर्ड → अनुवादक** वापरा:
+
+| मोड              | केव्हा वापरावे                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| **प्लेग्राउंड**      | इनपुट/आउटपुट स्वरूपांची शेजारी-शेजारी तुलना करा — विनंतीचे भाषांतर कसे होते हे पाहण्यासाठी अयशस्वी विनंती पेस्ट करा |
+| **चॅट टेस्टर**      | थेट संदेश पाठवा आणि हेडर्ससह संपूर्ण विनंती/प्रतिसाद पेलोड तपासा                                            |
+| **टेस्ट बेंच**       | कोणती भाषांतरे सदोष आहेत हे शोधण्यासाठी स्वरूपांच्या विविध संयोजनांवर बॅच चाचण्या चालवा                       |
+| **लाइव्ह मॉनिटर** | अधूनमधून उद्भवणाऱ्या अनुवाद समस्या शोधण्यासाठी रिअल-टाइम विनंती प्रवाह पाहा                               |
+
+### स्वरूपाशी संबंधित सामान्य समस्या
+
+- **विचार टॅग दिसत नाहीत** — लक्ष्य प्रदाता विचार प्रक्रियेला समर्थन देतो का आणि विचार बजेट सेटिंग तपासा
+- **टूल कॉल्स गहाळ होतात** — काही स्वरूप अनुवाद असमर्थित फील्ड काढून टाकू शकतात; प्लेग्राउंड मोडमध्ये पडताळणी करा
+- **सिस्टम प्रॉम्प्ट गहाळ आहे** — Claude आणि Gemini सिस्टम प्रॉम्प्ट वेगवेगळ्या प्रकारे हाताळतात; अनुवादाचे आउटपुट तपासा
+- **SDK ऑब्जेक्टऐवजी रॉ स्ट्रिंग परत करते** — v1.x मध्ये निराकरण केले आहे; प्रतिसाद सॅनिटायझर OpenAI SDK Pydantic प्रमाणीकरण बिघाडास कारणीभूत असलेली मानक-बाह्य फील्ड (`x_groq`, `usage_breakdown`, इ.) काढून टाकतो. तरीही v3.x+ वर ही समस्या दिसत असल्यास, कृपया समस्या नोंदवा.
+- **GLM/ERNIE `system` भूमिका नाकारते** — v1.x मध्ये निराकरण केले आहे; विसंगत मॉडेल्ससाठी भूमिका नॉर्मलायझर सिस्टम संदेश आपोआप वापरकर्ता संदेशांमध्ये विलीन करतो. तरीही v3.x+ वर ही समस्या दिसत असल्यास, कृपया समस्या नोंदवा.
+- **`developer` भूमिका ओळखली जात नाही** — v1.x मध्ये निराकरण केले आहे; OpenAI व्यतिरिक्त इतर प्रदात्यांसाठी ती आपोआप `system` मध्ये रूपांतरित केली जाते. तरीही v3.x+ वर ही समस्या दिसत असल्यास, कृपया समस्या नोंदवा.
+- **`json_schema` Gemini सोबत कार्य करत नाही** — v1.x मध्ये निराकरण केले आहे; `response_format` आता Gemini च्या `responseMimeType` + `responseSchema` मध्ये रूपांतरित केले जाते. तरीही v3.x+ वर ही समस्या दिसत असल्यास, कृपया समस्या नोंदवा.
+
+---
+
+## लवचिकता सेटिंग्ज
+
+### स्वयंचलित दर-मर्यादा ट्रिगर होत नाही
+
+- स्वयंचलित दर-मर्यादा केवळ API की प्रदात्यांना लागू होते (OAuth/सदस्यतेला नाही)
+- **सेटिंग्ज → लवचिकता → प्रदाता प्रोफाइल्स** मध्ये स्वयंचलित दर-मर्यादा सक्षम असल्याची खात्री करा
+- प्रदाता `429` स्थिती कोड किंवा `Retry-After` हेडर्स परत करतो का ते तपासा
+
+### एक्स्पोनेन्शियल बॅकऑफचे ट्यूनिंग
+
+प्रदाता प्रोफाइल्समध्ये या सेटिंग्ज उपलब्ध आहेत:
+
+- **मूलभूत विलंब** — पहिल्या अपयशानंतरचा प्रारंभिक प्रतीक्षा कालावधी (डीफॉल्ट: 1s)
+- **कमाल विलंब** — कमाल प्रतीक्षा कालावधीची मर्यादा (डीफॉल्ट: 30s)
+- **गुणक** — प्रत्येक सलग अपयशानंतर विलंब किती वाढवायचा (डीफॉल्ट: 2x)
+
+### अँटी-थंडरिंग हर्ड
+
+अनेक समकालीन विनंत्या दर-मर्यादित प्रदात्यापर्यंत पोहोचतात तेव्हा, विनंत्या क्रमवार हाताळण्यासाठी आणि साखळी स्वरूपातील अपयशे टाळण्यासाठी OmniRoute म्युटेक्स + स्वयंचलित दर-मर्यादा वापरते. API की प्रदात्यांसाठी हे स्वयंचलित असते.
+
+### चॅट विनंत्या 503 / chat_admission_busy सह अयशस्वी होतात
+
+**लक्षणे:**
+
+- चॅट पूर्णता एंडपॉइंट पुन्हा प्रयत्न करता येण्याजोगा `503` प्रतिसाद परत करतो, ज्याचा त्रुटी कोड
+  `chat_admission_busy` असतो.
+- प्रतिसादात `Retry-After` समाविष्ट असतो. #12135 पासून त्याचे मूल्य निरीक्षण केलेल्या
+  व्यापलेपणावरून ठरवले जाते — विनंतीने आधीच प्रतीक्षा केलेली `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS`
+  विंडो आणि सध्याच्या हेवीवेट लीजेस धारण केलेला कालावधी, यांपैकी मोठे मूल्य — पूर्ण
+  सेकंदांपर्यंत वरच्या दिशेने पूर्णांकित करून 60 वर मर्यादित केले जाते. निष्क्रिय गेटवर ते ऐतिहासिक
+  किमान मर्यादा कायम ठेवते: बाइट-आधारित मार्गावर 2 सेकंद, संरचना-आधारित मार्गावर 1 सेकंद
+  (ज्यामध्ये `reason: "structure_limit"` देखील समाविष्ट असते).
+- दुसरे हेवीवेट चॅट किंवा दीर्घकाळ चालणारा स्ट्रीमिंग प्रतिसाद अद्याप
+  सुरू असताना असे होऊ शकते.
+
+बाइट-आधारित प्रतिसादाचा मुख्य भाग असा आहे:
+
+```json
+{
+  "error": {
+    "message": "Chat admission capacity is temporarily unavailable. Retry shortly.",
+    "type": "server_error",
+    "code": "chat_admission_busy"
+  }
+}
+```
+
+संरचना-आधारित प्रतिसादामध्ये समान प्रकार आणि कोड वापरला जातो, तसेच संदेश
+`Local chat admission capacity is busy for this structurally heavy request; upstream provider routing was not attempted. Retry shortly.`
+आणि `reason: "structure_limit"` असतात.
+डीफॉल्ट थ्रेशोल्ड्सनुसार, एखाद्या विनंतीमध्ये किमान `200` संदेश,
+किमान `64` टूल्स किंवा किमान `32,000` अंदाजित टोकन्स असल्यास, किंवा मर्यादित संरचना अंदाजाने
+भेट दिलेल्या `10,000` नोड्सची किंवा `12` खोलीची मर्यादा संपवल्यास, ती विनंती संरचनात्मकदृष्ट्या हेवी मानली जाते.
+
+**कारण:** हे OmniRoute अंतर्गत हेतुपुरस्सर केलेले लोड शेडिंग आहे, अपस्ट्रीम-प्रदाता अपयश नाही.
+मोठ्या विनंतीचा मुख्य भाग राखून ठेवण्यापूर्वी आणि पार्स करण्यापूर्वी मर्यादित हेवीवेट क्षमता आरक्षित
+करण्यासाठी प्रत्येक प्रक्रिया प्रक्रिया-स्थानिक गार्ड वापरते. SSE प्रतिसादाच्या संपूर्ण जीवनकाळात
+हेवीवेट लीज धारण केली जाते.
+
+**#503-फॅनआउट:** या निराकरणापूर्वी, होस्ट मेमरीचा विचार न करता गार्ड समवर्तीपणाला विनंत्यांच्या निश्चित COUNT पर्यंत
+(`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`, डीफॉल्ट `1`) मर्यादित करत होता, त्यामुळे कोडिंग-एजंट
+फॅन-आउट (अनेक सबएजंट्स/CLIs, नियमितपणे 256 KB पेक्षा मोठे मुख्य भाग) प्रभावी
+समवर्तीपणा ~1 पर्यंत घसरवत असे आणि पूर्णपणे सामान्य लोडमध्येही 503 त्रुटी देत असे. आता गार्ड स्वतःचे ट्यूनिंग
+करतो: तो प्रक्रियेच्या वास्तविक मेमरी कमाल मर्यादेवरून आकार दिलेल्या, स्वयंचलितपणे व्युत्पन्न केलेल्या इनजेस्ट BYTE बजेटने
+(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) नियंत्रित केला जातो आणि तो थेट संसाधन-दबाव सिग्नलचाही
+विचार करतो — त्यामुळे एकाच वेळी एकापेक्षा अधिक हेवी विनंत्या आल्या म्हणून नव्हे, तर होस्टवर खरोखरच
+मेमरीचा दबाव असेल तेव्हाच तो लोड कमी करतो. जुनी संख्या मर्यादा (`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`)
+अद्याप पाळली जाते, परंतु तुम्ही ती स्पष्टपणे सेट केली असेल तरच.
+
+क्षमता व्यस्त असताना, हेवीवेट विनंती पुन्हा प्रयत्न करता येण्याजोगा `503` प्रतिसाद देण्यापूर्वी
+स्लॉट मोकळा होण्यासाठी प्रथम `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS` पर्यंत प्रतीक्षा करते
+(डीफॉल्ट `RATE_LIMIT_MAX_WAIT_MS`; `0` प्रतीक्षा अक्षम करते).
+ही मर्यादित प्रतीक्षा यासाठी आहे की समकालीनपणे हेवी उप-विनंत्यांचा फॅन-आउट करणारे एजंट-शैलीतील क्लायंट्स
+(OpenCode, Claude Code, Cursor), तात्काळ नकारांवर त्यांचे संपूर्ण पुनर्प्रयत्न बजेट खर्च करून
+कार्याच्या मध्यात बंद पडण्याऐवजी, त्या बर्स्टला क्रमवार हाताळतील.
+सध्याचे हेवीवेट लीज व्यापलेपण, निश्चित केलेले बाइट बजेट आणि थेट दबावाची तीव्रता
+`GET /api/monitoring/health` → `chatAdmission` (`inflightBytes`, `maxInflightBytes`,
+`budgetSource`, `pressureSeverity`, `countCapEnabled`) येथे दर्शवली जाते — कोणतेही env var बदलण्यापूर्वी
+हे तपासा.
+सेटिंग्ज → लवचिकता → विनंती रांग → समकालीन विनंत्या हे नियंत्रित करत नाही; ती सेटिंग
+स्वतंत्र प्रदाता विनंती-रांग यंत्रणा नियंत्रित करते.
+
+**निराकरण:**
+
+1. प्रथम पुन्हा प्रयत्न करा. क्लायंट्सनी विनंती त्वरित
+   पुन्हा पाठवण्याऐवजी `Retry-After` चे पालन करावे आणि बॅकऑफ वापरावा.
+2. काहीही ट्यून करण्यापूर्वी `/api/monitoring/health` → `chatAdmission` तपासा. `countCapEnabled:
+false` आणि पुरेसे मोठे `maxInflightBytes` यांचा अर्थ स्वयंचलितपणे व्युत्पन्न केलेले बजेट आधीच आपले
+   काम करत आहे; `high`/`critical` `pressureSeverity` याचा अर्थ होस्टकडे खरोखरच कमी मेमरी आहे —
+   हे अॅडमिशन env var ने दुरुस्त करता येत नाही; यासाठी अधिक RAM किंवा कमी कार्यभार आवश्यक आहे.
+3. `/api/monitoring/health` मध्ये स्वयंचलितपणे व्युत्पन्न केलेले बजेट तुमच्या होस्टसाठी खरोखरच खूप कमी
+   असल्याचे दिसल्यासच (हे दुर्मीळ आहे — ते आधीच कंटेनरपासून बेअर-मेटलपर्यंत स्केल होते), लेगसी विनंती-संख्या मर्यादेकडे परत
+   जाण्याऐवजी ते थेट `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` ने ओव्हरराइड करा.
+
+अधिकृत अॅडमिशन सेटिंग्जसाठी [पर्यावरण-चल संदर्भ](../reference/ENVIRONMENT.md#4-security--authentication)
+पहा.
+
+---
+
+## पर्यायी RAG / LLM अपयश वर्गीकरण (16 समस्या)
+
+काही OmniRoute वापरकर्ते RAG किंवा एजंट स्टॅकच्या पुढे गेटवे ठेवतात. अशा सेटअपमध्ये एक विचित्र नमुना सामान्यपणे दिसतो: OmniRoute व्यवस्थित कार्यरत असल्याचे दिसते (प्रदाते उपलब्ध, रूटिंग प्रोफाइल योग्य, दर-मर्यादेच्या सूचना नाहीत), परंतु अंतिम उत्तर तरीही चुकीचे असते.
+
+प्रत्यक्षात, या घटना सहसा स्वतः गेटवेमुळे नव्हे, तर डाउनस्ट्रीम RAG पाइपलाइनमुळे घडतात.
+
+त्या अपयशांचे वर्णन करण्यासाठी तुम्हाला सामायिक शब्दावली हवी असल्यास, तुम्ही WFGY ProblemMap वापरू शकता. हे MIT परवान्याअंतर्गत उपलब्ध असलेले बाह्य मजकूर संसाधन असून, त्यात वारंवार आढळणाऱ्या सोळा RAG / LLM अपयश नमुन्यांची व्याख्या केली आहे. व्यापक स्तरावर त्यात पुढील बाबी समाविष्ट आहेत:
+
+- पुनर्प्राप्तीतील विचलन आणि तुटलेल्या संदर्भ सीमा
+- रिक्त किंवा कालबाह्य निर्देशांक आणि व्हेक्टर स्टोअर्स
+- एम्बेडिंग आणि अर्थविषयक जुळणीतील विसंगती
+- प्रॉम्प्ट संरचना आणि संदर्भ विंडोशी संबंधित समस्या
+- तर्कशक्तीचे अपयश आणि अतिआत्मविश्वासाने दिलेली उत्तरे
+- लांब साखळी आणि एजंट समन्वयातील अपयश
+- एकाधिक एजंटमधील स्मृती आणि भूमिकेचे विचलन
+- डिप्लॉयमेंट आणि बूटस्ट्रॅप क्रमाशी संबंधित समस्या
+
+कल्पना सोपी आहे:
+
+1. एखाद्या चुकीच्या प्रतिसादाची तपासणी करताना, पुढील माहिती नोंदवा:
+   - वापरकर्त्याचे कार्य आणि विनंती
+   - OmniRoute मधील रूट किंवा प्रदाता संयोजन
+   - डाउनस्ट्रीममध्ये वापरलेला कोणताही RAG संदर्भ (पुनर्प्राप्त केलेले दस्तऐवज, टूल कॉल्स इत्यादी)
+2. घटनेची एक किंवा दोन WFGY ProblemMap क्रमांकांशी (`No.1` … `No.16`) सांगड घाला.
+3. OmniRoute लॉगच्या शेजारी हा क्रमांक तुमच्या स्वतःच्या डॅशबोर्ड, रनबुक किंवा घटना ट्रॅकरमध्ये साठवा.
+4. तुमच्या RAG स्टॅक, रिट्रीव्हर किंवा रूटिंग धोरणात बदल करण्याची आवश्यकता आहे का हे ठरवण्यासाठी संबंधित WFGY पृष्ठ वापरा.
+
+संपूर्ण मजकूर आणि ठोस कृतीपद्धती येथे उपलब्ध आहेत (MIT परवाना, केवळ मजकूर):
+
+[WFGY ProblemMap README](https://github.com/onestardao/WFGY/blob/main/ProblemMap/README.md)
+
+तुम्ही OmniRoute च्या मागे RAG किंवा एजंट पाइपलाइन चालवत नसल्यास, तुम्ही हा विभाग दुर्लक्षित करू शकता.
+
+---
+
+## v3.8.0 मधील ज्ञात समस्या
+
+v3.8.0 रिलीझसाठी विशिष्ट समस्या आणि त्यावरील सध्याचे पर्यायी उपाय. नंतरच्या पॅचमध्ये दुरुस्ती समाविष्ट झाल्यास, संबंधित नोंद अद्ययावत केली जाईल किंवा काढून टाकली जाईल.
+
+### Devin CLI प्रमाणीकरणातील अपयश
+
+**लक्षणे:**
+
+- Devin-आधारित टूल्स वापरताना "Devin CLI सापडले नाही" किंवा "प्रमाणीकरण अयशस्वी झाले"
+- CLI रनटाइम तपासणीत `installed=false` नोंदवले जाते
+
+**कारणे:**
+
+- `CLI_DEVIN_BIN` अस्तित्वात नसलेल्या पाथकडे निर्देश करते
+- होस्टवर Devin CLI इंस्टॉल केलेले नाही
+
+**उपाय:**
+
+1. तुमच्या प्लॅटफॉर्मसाठी Devin CLI इंस्टॉल करा
+2. `.env` मध्ये `CLI_DEVIN_BIN=/usr/local/bin/devin` (किंवा वास्तविक पाथ) सेट करा
+3. OmniRoute रीस्टार्ट करा आणि **Dashboard → CLI Tools** मधून पुन्हा चाचणी करा
+
+### मॉडेल कूलडाउन अडकलेले आहे (मॅन्युअल रीसेट)
+
+**लक्षणे:**
+
+- कालबाह्यता वेळ उलटून गेल्यानंतरही मॉडेल कूलडाउनमध्ये असल्याचे दाखवले जाते
+- टाइमस्टॅम्प भूतकाळातील असूनही कॉम्बो रूटिंगमधील विनंत्या त्या मॉडेलला वगळतात
+
+**मॅन्युअल रीसेट:**
+
+- **डॅशबोर्ड:** **Settings → Model Cooldowns** → प्रभावित कार्डवरील **Re-enable** वर क्लिक करा
+- **API:** व्यवस्थापन प्रमाणीकरण हेडर्ससह `DELETE /api/resilience/model-cooldowns`
+
+### Command Code प्रदात्याचे कनेक्शन 403 सह अयशस्वी होते
+
+**लक्षणे:**
+
+- Command Code प्रदात्याच्या कनेक्शनची चाचणी करताना 403
+- नवीन प्रदाता जोडल्यानंतर प्रदाता कार्डवर "अनधिकृत" दाखवले जाते
+
+**कारण:** OAuth प्रवाह पूर्ण झाला नाही (कॉलबॅक प्राप्त झाला नाही किंवा टोकन कायमस्वरूपी साठवले गेले नाही).
+
+**उपाय:**
+
+- OAuth प्रवाह पुन्हा सुरू करण्यासाठी CLI मधून `omniroute providers` चालवा, किंवा
+- **Dashboard → Providers → Command Code → Reconnect** मधून OAuth पुन्हा चालवा
+
+### ModelScope कडून आक्रमक 429 कूलडाउन मिळतात
+
+**लक्षणे:**
+
+- विनंत्यांच्या छोट्या बर्स्टनंतर ModelScope वर अतिशय लहान किंवा त्वरित कूलडाउन
+- कॉम्बो रूटिंग अपेक्षेपेक्षा लवकर ModelScope वगळते
+
+**कारण:** ModelScope प्रदाता-विशिष्ट `Retry-After` हेडर्स पाठवते. v3.8.0 मध्ये त्या हेडर्ससाठी विशेष हाताळणी समाविष्ट आहे, त्यामुळे जुन्या आवृत्त्या त्यांचा सामान्य दर-मर्यादा सूचनांप्रमाणे चुकीचा अर्थ लावतात.
+
+**उपाय:**
+
+- तुम्ही v3.8.0 किंवा त्यानंतरची आवृत्ती वापरत असल्याची खात्री करा
+- **Settings → Resilience** अंतर्गत `useUpstream429BreakerHints` टॉगल सक्षम असल्याची खात्री करा
+
+### उत्पादन वातावरणात OMNIROUTE_WS_BRIDGE_SECRET उपलब्ध नाही
+
+**लक्षणे:**
+
+- रिमोट उत्पादन होस्टवर चालवताना प्रत्येक Codex/Responses WebSocket ब्रिज विनंतीवर 401
+- कनेक्ट झाल्यानंतर WebSocket ब्रिज हँडशेक त्वरित बंद होते
+
+**कारण:** उत्पादन वातावरणातून `OMNIROUTE_WS_BRIDGE_SECRET` पर्यावरण चल उपलब्ध नाही.
+
+**उपाय:**
+
+1. यादृच्छिक गुपित निर्माण करा: `openssl rand -hex 32`
+2. उत्पादन सर्व्हरच्या वातावरणात (आणि ब्रिजशी संवाद साधणाऱ्या कोणत्याही क्लायंटमध्ये) `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` सेट करा
+3. OmniRoute रीस्टार्ट करा
+
+### Responses API: पार्श्वभूमी मोड सिंक्रोनस मोडमध्ये अवनत झाला
+
+**लक्षणे:**
+
+- लॉग केलेली चेतावणी: `background mode degraded to synchronous`
+- `background: true` विनंती पार्श्वभूमी जॉब हँडलऐवजी सामान्य सिंक्रोनस प्रतिसाद देते
+
+**कारण:** v3.8.0 मध्ये चेतावणी पाठवताना Responses API वरील `background: true` हेतुपुरस्सर सिंक्रोनस अंमलबजावणीत अवनत केले जाते. पूर्ण असिंक्रोनस पार्श्वभूमी अंमलबजावणी भविष्यात उपलब्ध होईल.
+
+**उपाय:**
+
+- `background` शिवाय कॉल करण्यासाठी क्लायंट समायोजित करा, किंवा
+- पूर्ण असिंक्रोनस पार्श्वभूमी मोडसह येणाऱ्या नंतरच्या रिलीझची प्रतीक्षा करा (चेंजलॉगचा मागोवा घ्या)
+
+---
+
+## संथ प्रारंभ / सज्जता कालबाह्यता
+
+जर CLI वर `⚠ Server did not respond within 60s` असे दिसत असेल, परंतु सर्व्हर
+प्रत्यक्षात कार्यरत असेल, तर तुमच्या वातावरणासाठी सज्जता तपासणीची कालमर्यादा खूप कमी आहे.
+
+हे सामान्यतः Windows वर (अँटीव्हायरस, फाइलसिस्टम निरीक्षक) किंवा प्रारंभाच्या वेळी
+मोठा कार्यभार असलेल्या कंटेनर्समध्ये घडते.
+
+**उपाय — कालमर्यादा वाढवा:**
+
+```bash
+# पर्यावरण चलाद्वारे (पुढील प्रारंभांमध्येही कायम राहते):
+export OMNIROUTE_READY_TIMEOUT_MS=180000   # 3 मिनिटे
+omniroute serve
+
+# CLI फ्लॅगद्वारे (फक्त एकदाच):
+omniroute serve --ready-timeout 180000
+```
+
+डीफॉल्ट मूल्य 60 000 ms (60 s) आहे. ही चेतावणी केवळ माहितीसाठी आहे; सर्व्हर
+पार्श्वभूमीत सुरू होत राहतो आणि बूट पूर्ण झाल्यावर उपलब्ध होईल.
+
+`OMNIROUTE_READY_TIMEOUT_MS` विषयी संपूर्ण तपशीलांसाठी
+[`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) पहा.
+
+---
+
+## CCR / dedup समस्या
+
+कॉम्प्रेशन CCR (`ccr`) आणि `session-dedup` टूल्ससाठी डायग्नोस्टिक मॅट्रिक्स. संपूर्ण ऑपरेटर संदर्भासाठी (मार्कर, पूर्वस्थिती, प्रति-टूल स्कोप, पुनर्प्राप्ती पृष्ठांकन) पहा [Compression Engines → पूर्वतयारी / ऑपरेटर मार्गदर्शक](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+| लक्षण                                                                              | संभाव्य कारण                                                                                                                           | सत्यापित करा                                                                                                 | निराकरण करा                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                    | मार्ग-रक्षक लूपबॅक प्रमाणीकरण, वाहतूक बग नाही. `Bearer`, किंवा `mcp:connect`/`manage`/`admin` शिवाय एक की `/api/mcp/` मार्गावर पोहोचली नाही. | विनंतीमध्ये no/invalid `Authorization` शीर्षलेख आहे.                                                              | वैध `Bearer` पाठवा. रिमोट की `mcp:connect` धारण करू शकते (केवळ `/api/mcp/` स्थानिक-कार्व-आउट अधिकृत करते) तसेच त्याला आवश्यक असलेला विशिष्ट read/write स्कोप.                                                                                                           |
+| **ब्लॉक सापडला नाही** — `omniroute_ccr_retrieve` हॅश नाकारतो                        | हॅश हे 24-हेक्स मूल्य नाही किंवा ते चुकीचे कॉपी केले गेले किंवा ब्लॉक आधीच कालबाह्य झाला / बाहेर काढला गेला.                                            | `[CCR retrieve hash=…]` मार्करमधील 24-हेक्स मूल्याशी हॅशची तुलना करा; स्टोअर स्थितीसाठी `omniroute_ccr_stats` तपासा. | मार्करमधून 24-हेक्स हॅश शब्दशः कॉपी करा. जर ब्लॉक खरोखरच निघून गेला असेल, तर तो त्याच्या TTL ओलांडून गेला होता किंवा कधीही टिकाऊ स्टोअरमध्ये पोहोचला नाही (512 KB पेक्षा जास्त ब्लॉक , आणि क्लाउड रनटाइमवर प्रत्येक ब्लॉक, फक्त मेमरीसाठी राहा आणि रीस्टार्ट करून टिकू नका).                |
+| **CCR no-op** — ब्लॉक संकुचित नाही (मजकूर अपरिवर्तित परत येतो)                          | कॉम्प्रेशन थ्रेशोल्डच्या खाली ब्लॉक करा किंवा CCR इंजिन / मोड निष्क्रिय आहे.                                                                      | सक्रिय कॉम्प्रेशन `strategy`/`enabled` आणि ब्लॉक आकार वि थ्रेशोल्ड तपासा.                                           | CCR (किंवा ते चालवणारा स्टॅक केलेला मोड) सक्षम करा आणि ब्लॉक संचयित करण्याइतका मोठा आहे याची पुष्टी करा. नो-ऑप ही एरर — नाही ती "संकुचित करण्यासाठी काहीही नाही."                                                                                                         |
+| **dedup मार्कर** — `[dedup:ref sha=…]` आउटपुटमध्ये दिसते                               | **जाणूनबुजून पाहणे** , तोटा किंवा त्रुटी नाही. `session-dedup` त्याच सत्राच्या आधीच्या वळणावर आधीच पाठवलेला मजकूर काढून टाकला आहे.                  | सत्रापूर्वी समान मजकूर दिसल्याची पुष्टी करा.                                                                       | काहीही करू नका — साधन कॉल करू नका आणि ते पुन्हा तयार करण्याचा प्रयत्न करू नका. पहिली घटना म्हणजे प्रमाणिक प्रत; वर्तमान वळण कधीही पुन्हा लिहिले जात नाही, ते नंतरच्या वळणावर कमी केले जाते.                                                                                      |
+| **कोड मोड** — `omniroute_ccr_*` साधने `tools[]` / CCR सूचनेतून अनुपस्थित आहेत (OpenCode) | OpenCode कोड मोड (डीफॉल्ट) `tools[]` वरून MCP साधने लपवून, मॉडेलवर फक्त मूळ साधनांची जाहिरात करते.                                            | `codemode` साठी OpenCode MCP सर्व्हर एंट्री तपासा.                                                              | सर्व्हर एंट्रीवर `codemode: false` सेट करा (a** ग्राहक** सेटिंग) म्हणून MCP टूल्सची जाहिरात केली जाते. `omniroute` नावाचा सर्व्हर `omniroute_omniroute_ccr_retrieve` उघड करतो; `_` हा जुळलेला विभाजक आहे, म्हणून विनंतीमध्ये CCR मार्कर आल्यावर CCR सूचना त्या नावाखाली इंजेक्ट केली जाते. |
+
+अधिक लक्षणे:
+
+| लक्षण                                                                                         | संभाव्य कारण                                                                                                                                                    | निराकरण करा                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                      | MCP टूल एरर रिझल्ट (`isError: true`), HTTP 403 नाही. कॉलरच्या कीला आवश्यक स्कोप नाही.                                                                              | प्रति-टूल सारणीमधून स्कोप जोडा (ऑपरेटर मार्गदर्शक पहा). उदा. `omniroute_ccr_retrieve` `read:compression` आवश्यक आहे.                                                               |
+| `Unknown Mcp-Session-Id`                                                                     | स्ट्रीम करण्यायोग्य-HTTP सत्र निष्क्रिय झाले आणि कापणी झाली (`OMNIROUTE_MCP_SESSION_IDLE_MS`); सर्व्हर HTTP 404 ला उत्तर देतो.                                            | — do सत्र पुन्हा कनेक्ट करा किंवा रीस्टार्ट करा** नाही** की फिरवा, स्कोप बदला किंवा टूलचे नाव बदला. हे 401/403. नाही                                                                   |
+| साधन परिणामात `JSON Parse error` / `Unterminated string`                                     | MCP टूल मजकूर `mcpAccessibility.maxTextChars` (डिफॉल्ट `50000`) मधल्या JSON च्या आसपास क्लिप केलेला आहे.                                                               | बेअर फुल ऐवजी पेज्ड `mode` वापरा: `mode:"grep"`, `mode:"lines"`, `mode:"head"`, `mode:"tail"`, किंवा `mode:"stats"`. अंगठ्याचा नियम: `chars > 40000` → एक `mode` वापरा.          |
+| `Failed to open SSE stream`                                                                  | ट्रान्सपोर्ट `streamable` असताना क्लायंट लेगेसी `/api/mcp/sse` सिंगलटनला मारला.                                                                                       | क्लायंटला `/api/mcp/sse` ऐवजी `/api/mcp/stream` (स्ट्रीम करण्यायोग्य एंडपॉइंट) वर निर्देशित करा.                                                                                    |
+| **मृत stdio हृदयाचा ठोका** HTTP वाहतूक सुरू असताना — `mcp-heartbeat.json` `pidAlive: false` दाखवते | हृदयाचा ठोका फाईल एक stdio शिल्लक आहे (stale PID, किंवा वेगळी आवृत्ती); HTTP वाहतूक प्रक्रियेत आहे आणि त्याऐवजी `getMcpHttpStatus()` कडून स्थितीचा अहवाल द्या (फाइल लिहू नका). | कोणतीही कारवाई न — वाहतूक आरोग्यदायी आहे. सत्य हे `/api/mcp/status` वरून `httpTransport.online` / `startedAt` आहे, हृदयाचा ठोका फाईल नाही. सर्व्हर रीस्टार्ट करू नका किंवा की फिरवू नका. |
+
+---
+
+## तरीही अडकले?
+
+- **GitHub समस्या** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **आर्किटेक्चर** : अंतर्गत तपशीलांसाठी [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) पहा
+- **API संदर्भ** : सर्व एंडपॉइंट्ससाठी [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) पहा
+- **आरोग्य डॅशबोर्ड** : तपासा** डॅशबोर्ड → आरोग्य** रिअल-टाइम सिस्टम स्थितीसाठी
+- **अनुवादक** : वापरा** डॅशबोर्ड → अनुवादक** स्वरूप समस्या डीबग करण्यासाठी

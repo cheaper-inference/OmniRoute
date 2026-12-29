@@ -1,0 +1,191 @@
+# Obsidian Context Source (中文 (繁體))
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇹 [am](../../../am/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇿 [az](../../../az/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇰 [da](../../../da/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇩🇪 [de](../../../de/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇷 [el](../../../el/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇸 [es](../../../es/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇪🇪 [et](../../../et/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇱 [he](../../../he/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇩 [id](../../../id/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇹 [it](../../../it/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇭 [km](../../../km/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇲🇲 [my](../../../my/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇴 [no](../../../no/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [or](../../../or/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇱🇰 [si](../../../si/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇮🇳 [te](../../../te/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇭 [th](../../../th/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/OBSIDIAN_CONTEXT.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/OBSIDIAN_CONTEXT.md)
+
+---
+
+> **真實來源：** `src/lib/obsidian/api.ts`（REST + 同步用戶端）、
+> `src/lib/db/obsidian.ts`（權杖 / 基礎 URL / WebDAV 持久化）、
+> `src/lib/obsidianSync.ts`（WebDAV 儲存庫同步）、`open-sse/mcp-server/tools/obsidianTools.ts`
+> （22 個 MCP 工具）、`src/app/api/settings/obsidian/route.ts` +
+> `src/app/api/settings/obsidian/webdav/route.ts`（設定 API）。工具註冊
+> 與作用域連接位於 `open-sse/mcp-server/server.ts`。
+
+## 這是什麼
+
+OmniRoute 將 **Obsidian** 儲存庫連接為**上下文來源**——這是一個本機 Markdown
+知識庫，代理程式可透過內建的 MCP 伺服器讀取及寫入內容。此整合會與桌面
+應用程式中執行的 **Obsidian Local REST API** 社群外掛程式通訊，讓代理程式能夠
+搜尋筆記、讀取/寫入/修補檔案、列出儲存庫內容、處理每日/每週週期性筆記、
+管理標籤、執行 Obsidian 命令，以及（可選）協調桌面裝置↔行動裝置之間的
+雙向儲存庫同步。
+
+用戶端（`src/lib/obsidian/api.ts`）封裝了 Local REST API，並提供：
+
+- 對暫時性 `5xx` 錯誤進行**帶退避機制的重試**，並透過 `AbortController` 設定 **30 秒逾時**。
+- **具類型的錯誤分類**——`ObsidianAuthError`（401/403）、
+  `ObsidianNotFoundError`（404）、`ObsidianServerError`（5xx）、`ObsidianTimeoutError`。
+- 友善的**「無法連線至 Obsidian」提示**，會指出常見的連接埠錯誤
+  （HTTP 使用 `27123`，**而不是**位於 `27124` 的 MCP 端點），以及 Tailscale 格式。
+- 儲存庫相對**路徑編碼**，確保包含空格/斜線的筆記路徑可安全使用。
+
+## 設定
+
+Obsidian 權杖或基礎 URL **沒有對應的環境變數**——兩者皆透過
+`src/lib/db/obsidian.ts` 儲存在 SQLite 的 `key_value` 資料表中（命名空間為 `obsidian`）。
+權杖會**以加密形式靜態儲存**（AES-256-GCM，並提供明文向後相容備援）。請從 Endpoint
+儀表板的 **Context Sources** 分頁（`ObsidianSourceCard`）進行設定，或透過設定 REST API 設定。
+
+> [!IMPORTANT]
+> 必須安裝並執行 **Obsidian Local REST API** 外掛程式。其 REST
+> 介面會在 **HTTP `127.0.0.1:27123`**（預設基礎 URL）上監聽。連接埠 `27124`
+> 是另一個獨立的 MCP/HTTPS 端點，設定路由會明確拒絕該端點。
+> 若要從其他裝置連線，請使用 `http://<tailscale-ip>:27123`。
+
+### 設定鍵值（SQLite `key_value`，命名空間為 `obsidian`）
+
+| 鍵值              | 用途                                             | 是否加密 |
+| ----------------- | ------------------------------------------------ | -------- |
+| `api_key`         | Local REST API bearer 權杖                       | 是       |
+| `base_url`        | REST 基礎 URL（預設為 `http://127.0.0.1:27123`） | 否       |
+| `vault_path`      | vault 目錄的絕對路徑（用於同步）                 | 否       |
+| `webdav_username` | 產生的 WebDAV 使用者名稱（vault 同步）           | 否       |
+| `webdav_password` | 產生的 WebDAV 密碼（vault 同步）                 | 是       |
+| `webdav_enabled`  | 是否啟用 WebDAV vault 同步                       | 否       |
+
+### 透過 REST 設定
+
+```bash
+# 儲存並驗證 Local REST API 權杖（POST 會透過狀態檢查進行驗證）
+curl -X POST http://localhost:20128/api/settings/obsidian \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
+
+# 檢查連線狀態（傳回 connected、hasToken、baseUrl、vaultPath）
+curl http://localhost:20128/api/settings/obsidian
+
+# 中斷連線（清除已儲存的權杖）
+curl -X DELETE http://localhost:20128/api/settings/obsidian
+```
+
+所有方法都需要儀表板驗證。`POST` 會拒絕連接埠 `27124` 上的任何 URL，
+並在持久化儲存前，透過呼叫 Local REST API 狀態端點來驗證權杖。
+
+### WebDAV vault 同步
+
+`src/app/api/settings/obsidian/webdav/route.ts` 管理選用的 WebDAV 後端
+vault 同步（由 `src/lib/obsidianSync.ts` 驅動）。啟用後，會將 OmniRoute 指向
+本機 vault 目錄，並產生一組隨機的 WebDAV 使用者名稱與密碼：
+
+```bash
+# 為 vault 目錄啟用 WebDAV 同步（產生使用者名稱與密碼）
+curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
+  -H "Content-Type: application/json" \
+  -d '{"vaultPath":"/home/me/MyVault"}'
+
+# 取得 WebDAV 同步狀態（僅在啟用時傳回憑證）
+curl http://localhost:20128/api/settings/obsidian/webdav
+
+# 停用 WebDAV 同步（清除憑證與受管理的 .stignore）
+curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
+```
+
+### 安全與交通
+
+WebDAV驗證強制執行每個 IP 的故障追蹤和鎖定（60 秒視窗內 10 次失敗嘗試會觸發`429 Too Many Requests`和`Retry-After`的 5 分鐘鎖定）。由於WebDAV傳輸基本驗證憑證，因此強烈建議在存取環回外部的WebDAV端點時終止TLS （或透過Tailscale或Cloudflare Tunnel等安全隧道進行路由）。
+
+### 個別 API 金鑰的內容來源（選用）
+
+Obsidian 設定可透過 `api_key_context_sources` 資料表，將範圍限定為**個別 API 金鑰**
+（`src/lib/db/apiKeyContextSources.ts`）。當 MCP 呼叫帶有已驗證的 API
+金鑰 ID 時，`getObsidianConfigForApiKey()` 會優先使用該金鑰自身的權杖、基礎 URL 與 vault 路徑
+（`source: "api_key"`），否則會退回使用全域設定（`source: "global"`）。
+
+非同步 MCP 工具在讀取此設定前，需要先解析呼叫者身分。
+沒有身分的呼叫者會收到 `Obsidian API token not configured`，且不會送出任何 vault
+請求。HTTP 呼叫者透過其請求憑證進行解析；stdio 呼叫者可透過
+`OMNIROUTE_API_KEY` 或 `ROUTER_API_KEY` 進行解析。無法解析的 HTTP 呼叫者
+不能繼承伺服器的環境身分。僅有預留位置 ID 並不會授權存取；
+能解析為 `env-key` 的有效環境憑證仍受支援。
+沒有個別 Obsidian 設定的已驗證金鑰仍會保留全域備援。
+四個 `obsidian_sync_*` 工具會維持其獨立的同步權杖行為。
+
+## MCP工具 (22)
+
+在`open-sse/mcp-server/tools/obsidianTools.ts`中定義。 token/base-URL每次呼叫都會解析（首先是每個 API 金鑰，然後是全域）。影響OmniRoute的工具**同步伺服器**（四個`obsidian_sync_*`工具）也需要在OmniRoute設定中配置同步身份驗證令牌。
+
+### 閱讀工具（`read:obsidian`）
+
+| 工具                         | 描述                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | 檢查本地REST API是否可達且已通過認證。                                          |
+| `obsidian_search_simple`     | 筆記內容全文檢索；傳回帶有檔案路徑的片段。                                      |
+| `obsidian_search_structured` | 使用JSON邏輯表達式（and/or/regex/path過濾器）進行搜尋。                         |
+| `obsidian_read_note`         | 按保管庫相對路徑閱讀註釋；可選的特定heading/block/frontmatter.                  |
+| `obsidian_list_vault`        | 列出 Vault 中的檔案和目錄（條目樹）。                                           |
+| `obsidian_get_document_map`  | 取得筆記的標題結構作為標題→行號的對應。                                         |
+| `obsidian_get_note_metadata` | 取得 frontmatter、標籤、連結、 char/word計數，而無需完整內容。                  |
+| `obsidian_get_active_file`   | 取得Obsidian中目前活動檔案的路徑+內容。                                         |
+| `obsidian_get_periodic_note` | 取得某個日期的daily/weekly/monthly定期記錄（如果省略，則為今天）。              |
+| `obsidian_get_tags`          | 列出所有保管庫標籤及其頻率。                                                    |
+| `obsidian_list_commands`     | 列出可用的Obsidian指令IDs （與`obsidian_execute_command`一起使用）。            |
+| `obsidian_sync_status`       | OmniRoute同步伺服器狀態：正在運作、保管庫名稱、連接埠、正常運作時間、上次同步。 |
+| `obsidian_sync_conflicts`    | 列出未解決的同步衝突（路徑、衝突路徑、偵測到）。                                |
+
+### 編寫工具（`write:obsidian`）
+
+| 工具                             | 描述                                                                  |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `obsidian_write_note`            | 使用給定的 Markdown 內容建立或覆蓋筆記。                              |
+| `obsidian_append_note`           | 將內容附加到註釋；可選擇特定的heading/block.                          |
+| `obsidian_patch_note`            | 在標題、區塊或前沿領域進行外科手術append/prepend/replace 。           |
+| `obsidian_delete_note`           | 從保管庫中永久刪除註解。                                              |
+| `obsidian_move_note`             | 在庫中移動或重新命名註釋。                                            |
+| `obsidian_execute_command`       | 透過命令ID執行Obsidian命令。                                          |
+| `obsidian_open_file`             | 在Obsidian中開啟檔案（如果不存在則建立它）。                          |
+| `obsidian_sync_trigger`          | 立即觸發雙向桌面↔行動保管庫同步。                                     |
+| `obsidian_sync_resolve_conflict` | 解決同步衝突：保留`local` （移動）、 `remote` （桌面）或`keep-both`。 |
+
+> [!NOTE]
+> `obsidian_patch_note`目標接受`heading | block | frontmatter`的`targetType`和`append | prepend | replace`的`operation` ，並帶有可選的`createTargetIfMissing`。四個`obsidian_sync_*`工具與本機同步伺服器（預設為`http://127.0.0.1:27781` ）通訊並需要同步代幣。
+
+### 範圍
+
+讀取工具需要`read:obsidian`；編寫工具需要`write:obsidian`。強制執行與Notion —相同，由`open-sse/mcp-server/server.ts`中的`withScopeEnforcement()`處理，在`OMNIROUTE_MCP_ENFORCE_SCOPES=true`上進行門控，並對API密鑰缺少`manage`/`admin`的HTTP/SSE呼叫者強制執行，允許的範圍源自`OMNIROUTE_MCP_SCOPES`或API密鑰的範圍上下文。參見[MCP-SERVER.md](./MCP-SERVER.md) 。
+
+## 端點
+
+| 方法     | 路徑                            | 用途                                                 |
+| -------- | ------------------------------- | ---------------------------------------------------- |
+| `GET`    | `/api/settings/obsidian`        | 傳回 `{ connected, hasToken, baseUrl, vaultPath }`。 |
+| `POST`   | `/api/settings/obsidian`        | 儲存並驗證權杖（拒絕連接埠 `27124`）。               |
+| `DELETE` | `/api/settings/obsidian`        | 中斷連線（清除已儲存的權杖）。                       |
+| `GET`    | `/api/settings/obsidian/webdav` | WebDAV 同步狀態與認證資訊（啟用時）。                |
+| `POST`   | `/api/settings/obsidian/webdav` | 為保管庫目錄啟用 WebDAV 同步。                       |
+| `DELETE` | `/api/settings/obsidian/webdav` | 停用 WebDAV 同步。                                   |
+
+> 這些是儀表板設定路由。保管庫本身透過 Obsidian
+> Local REST API（已設定的 `base_url`）以及上述 MCP 工具存取——並沒有
+> 公開的 `/v1` Obsidian 代理端點。
+
+## 使用案例
+
+- **以保管庫內容為依據的回答** — 先使用 `obsidian_search_simple` / `obsidian_search_structured`，
+  再使用 `obsidian_read_note`，讓代理程式根據您的實際筆記回答。
+- **筆記撰寫／日誌記錄** — 使用 `obsidian_write_note`、`obsidian_append_note`，或
+  精準操作的 `obsidian_patch_note`，將代理程式輸出、摘要或每日筆記
+  （`obsidian_get_periodic_note`）記錄至保管庫。
+- **保管庫導覽** — 使用 `obsidian_list_vault`、`obsidian_get_document_map` 和
+  `obsidian_get_tags`，在讀取／寫入前探索其結構。
+- **Obsidian 自動化** — 使用 `obsidian_list_commands` + `obsidian_execute_command`，
+  由代理程式驅動外掛程式／命令；使用 `obsidian_open_file` 在 UI 中顯示筆記。
+- **行動裝置同步** — 啟用 WebDAV 同步，然後使用 `obsidian_sync_trigger` /
+  `obsidian_sync_status` / `obsidian_sync_conflicts` / `obsidian_sync_resolve_conflict`
+  協調桌面裝置↔行動裝置的同步並解決衝突。
+
+## 相關文件
+
+- [MCP 伺服器](./MCP-SERVER.md) — 傳輸方式、範圍強制執行、完整工具清單。
+- [Notion 上下文來源](./NOTION_CONTEXT.md) — 另一個內建的上下文來源。
+- [記憶系統](./MEMORY.md) — 持久化的對話記憶（互補的上下文層，
+  會自動注入，而非透過工具擷取）。

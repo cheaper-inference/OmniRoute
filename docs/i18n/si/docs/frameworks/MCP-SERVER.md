@@ -1,0 +1,523 @@
+# OmniRoute MCP Server Documentation (සිංහල)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../frameworks/MCP-SERVER.md) · 🇪🇹 [am](../../../am/docs/frameworks/MCP-SERVER.md) · 🇸🇦 [ar](../../../ar/docs/frameworks/MCP-SERVER.md) · 🇦🇿 [az](../../../az/docs/frameworks/MCP-SERVER.md) · 🇧🇬 [bg](../../../bg/docs/frameworks/MCP-SERVER.md) · 🇧🇩 [bn](../../../bn/docs/frameworks/MCP-SERVER.md) · 🇧🇦 [bs](../../../bs/docs/frameworks/MCP-SERVER.md) · 🇨🇿 [cs](../../../cs/docs/frameworks/MCP-SERVER.md) · 🇩🇰 [da](../../../da/docs/frameworks/MCP-SERVER.md) · 🇩🇪 [de](../../../de/docs/frameworks/MCP-SERVER.md) · 🇬🇷 [el](../../../el/docs/frameworks/MCP-SERVER.md) · 🇪🇸 [es](../../../es/docs/frameworks/MCP-SERVER.md) · 🇪🇪 [et](../../../et/docs/frameworks/MCP-SERVER.md) · 🇮🇷 [fa](../../../fa/docs/frameworks/MCP-SERVER.md) · 🇫🇮 [fi](../../../fi/docs/frameworks/MCP-SERVER.md) · 🇫🇷 [fr](../../../fr/docs/frameworks/MCP-SERVER.md) · 🇮🇪 [ga](../../../ga/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [gu](../../../gu/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [ha](../../../ha/docs/frameworks/MCP-SERVER.md) · 🇮🇱 [he](../../../he/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [hi](../../../hi/docs/frameworks/MCP-SERVER.md) · 🇭🇷 [hr](../../../hr/docs/frameworks/MCP-SERVER.md) · 🇭🇺 [hu](../../../hu/docs/frameworks/MCP-SERVER.md) · 🇦🇲 [hy](../../../hy/docs/frameworks/MCP-SERVER.md) · 🇮🇩 [id](../../../id/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [ig](../../../ig/docs/frameworks/MCP-SERVER.md) · 🇮🇹 [it](../../../it/docs/frameworks/MCP-SERVER.md) · 🇯🇵 [ja](../../../ja/docs/frameworks/MCP-SERVER.md) · 🇬🇪 [ka](../../../ka/docs/frameworks/MCP-SERVER.md) · 🇰🇭 [km](../../../km/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [kn](../../../kn/docs/frameworks/MCP-SERVER.md) · 🇰🇷 [ko](../../../ko/docs/frameworks/MCP-SERVER.md) · 🇱🇹 [lt](../../../lt/docs/frameworks/MCP-SERVER.md) · 🇱🇻 [lv](../../../lv/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [ml](../../../ml/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [mr](../../../mr/docs/frameworks/MCP-SERVER.md) · 🇲🇾 [ms](../../../ms/docs/frameworks/MCP-SERVER.md) · 🇲🇹 [mt](../../../mt/docs/frameworks/MCP-SERVER.md) · 🇲🇲 [my](../../../my/docs/frameworks/MCP-SERVER.md) · 🇳🇵 [ne](../../../ne/docs/frameworks/MCP-SERVER.md) · 🇳🇱 [nl](../../../nl/docs/frameworks/MCP-SERVER.md) · 🇳🇴 [no](../../../no/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [or](../../../or/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [pa](../../../pa/docs/frameworks/MCP-SERVER.md) · 🇵🇭 [phi](../../../phi/docs/frameworks/MCP-SERVER.md) · 🇵🇱 [pl](../../../pl/docs/frameworks/MCP-SERVER.md) · 🇵🇹 [pt](../../../pt/docs/frameworks/MCP-SERVER.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/frameworks/MCP-SERVER.md) · 🇷🇴 [ro](../../../ro/docs/frameworks/MCP-SERVER.md) · 🇷🇺 [ru](../../../ru/docs/frameworks/MCP-SERVER.md) · 🇸🇰 [sk](../../../sk/docs/frameworks/MCP-SERVER.md) · 🇸🇮 [sl](../../../sl/docs/frameworks/MCP-SERVER.md) · 🇷🇸 [sr](../../../sr/docs/frameworks/MCP-SERVER.md) · 🇸🇪 [sv](../../../sv/docs/frameworks/MCP-SERVER.md) · 🇰🇪 [sw](../../../sw/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [ta](../../../ta/docs/frameworks/MCP-SERVER.md) · 🇮🇳 [te](../../../te/docs/frameworks/MCP-SERVER.md) · 🇹🇭 [th](../../../th/docs/frameworks/MCP-SERVER.md) · 🇹🇷 [tr](../../../tr/docs/frameworks/MCP-SERVER.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/frameworks/MCP-SERVER.md) · 🇵🇰 [ur](../../../ur/docs/frameworks/MCP-SERVER.md) · 🇺🇿 [uz](../../../uz/docs/frameworks/MCP-SERVER.md) · 🇻🇳 [vi](../../../vi/docs/frameworks/MCP-SERVER.md) · 🇳🇬 [yo](../../../yo/docs/frameworks/MCP-SERVER.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/frameworks/MCP-SERVER.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/frameworks/MCP-SERVER.md)
+
+---
+
+> මාර්ගගත කිරීම, හැඹිලිය, සම්පීඩනය, මතකය, කුසලතා, ප්රොක්සි, සංචිතය, Radar සහ සන්දර්භ මූලාශ්ර මෙහෙයුම් හරහා මෙවලම් 129ක් සහිත Model Context Protocol සේවාදායකයකි.
+>
+> සත්‍යයේ මූලාශ්‍රය: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` සමඟ වෙනස් මෙවලම් නම් ගණන් කරයි. එය මතකය, කුසලතා, නියෝජිත කුසලතා, GitHub කුසලතා, සංචිතය, සූදුකරණය, ප්ලගිනය, Notion, Obsidian, දේශීය corpus, සම්පීඩනය සහ Rosebud මොඩියුල සමඟ `schemas/tools.ts` හි කැනොනිකල් නිර්වචනවලට සම්බන්ධ වේ. මොඩියුල එකකට වඩා වැඩි ගණනක අර්ථ දක්වා ඇති මෙවලමක් වරක් ගණන් කරයි. වත්මන් අංකය සඳහා, මූලාශ්‍ර පිටවීමකින් `npm run facts -- --key=code.mcpTools` ධාවනය කරන්න.
+
+## ස්ථාපනය
+
+OmniRoute MCP ගොඩනඟා ඇත. එය ආරම්භ කරන්න:
+
+```bash
+omniroute --mcp
+```
+
+හෝ විවෘත ප්‍රවාහනය හරහා:
+
+```bash
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
+```
+
+HTTP ප්‍රවාහනය (`sse` / `streamable-http`, උපකරණ පුවරු සේවාදායකය මඟින් ක්‍රියාවලියේ දී සේවය කරනු ලැබේ) පෙරනිමියෙන් ක්‍රියා විරහිත කර ඇති අතර පෙර ටොගල් කළ හැක්කේ `/dashboard/mcp` පිටුවෙන් පමණි. v3.8.51 වන විට CLI හි සමානාත්මතාවය ඇත:
+
+```bash
+omniroute mcp status                                  # enabled/online, transport, tool count
+omniroute mcp enable [--transport stdio|sse|streamable-http]
+omniroute mcp disable
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
+```
+
+`mcp enable`/`mcp disable` PATCH එම `mcpEnabled` (සහ විකල්ප වශයෙන් `mcpTransport`) උපකරණ පුවරුව `/api/settings` හරහා ටොගල් සැකසීම. `mcp restart` `POST /api/mcp/restart` අමතයි: එය සක්‍රිය `sse`/`streamable-http` සැසි ඉරා දමයි, එවිට ඊළඟ ඉල්ලීම පිරිසිදුව නැවත ආරම්භ වේ, MCP අක්‍රිය නම් `409` ආපසු ලබා දෙයි, සහ `stdio` ප්‍රවාහනය සඳහා `501` (stdio සේවාලාභීන්ට ඔවුන්ගේම උපක්‍රියාවලි — නැවත ආරම්භ කිරීමට ක්‍රියාවලියේ හැසිරවීමක් නොමැත).
+
+## ප්රවාහන
+
+MCP සේවාදායකය එකම `createMcpServer()` කම්හලකින් ප්‍රවාහන තුනක් නිරාවරණය කරයි:
+
+| ප්රවාහන            | කොහෙද                                        | භාවිතා කළ යුත්තේ කවදාද                           |
+| :---------------- | :------------------------------------------- | :-------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`              | IDE ඒකාබද්ධ කිරීම් (Claude ඩෙස්ක්ටොප්, Cursor, ආදිය)  |
+| `sse`             | `POST/GET /api/mcp/sse` හරහා `httpTransport` | සිදුවීම් ප්‍රවාහයක් අවශ්‍ය Browser/agent සේවාදායකයින්  |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | බහු-සැසි HTTP සේවාලාභීන් (`mcp-session-id` ශීර්ෂකය) |
+
+සක්‍රීය HTTP ප්‍රවාහනය (`sse` හෝ `streamable-http`) තෝරාගනු ලබන්නේ `mcpTransport` සැකසුම මගිනි. ප්‍රවාහනය මාරු කිරීම අනෙක් ප්‍රවාහනයේ පවතින සැසි වසා දමයි.
+
+### දුරස්ථ ප්‍රවේශය (පථය මඟ හැරීම කළමනාකරණය කරන්න)
+
+[Rosebud වත්කම් සහ ක්‍රීඩා මෙවලම්](../providers/ROSEBUD.md) සඳහා කළමනාකරණ අක්තපත්‍රයක් සහ දේශීය හෝ LAN අමතන්නෙකු අවශ්‍ය වේ. API යතුරු සම්බන්ධතා සීමාවන් ද අදාළ වේ.
+
+`/api/mcp/*` යනු LOCAL_ONLY ස්ථරයේ (`src/server/authz/routeGuard.ts`) වේ. මාර්ග ආරක්ෂකයා ලූප්බැක් සහ විශ්වාසදායක පුද්ගලික-LAN මිතුරන් හඳුනා ගනී. වින්‍යාස කරන ලද `/api/mcp/` බයිපාස් සක්‍රීය කර ඇති විට සහ ඔවුන් `mcp:connect`, `manage` හෝ `admin` සමඟ `Authorization: Bearer <api-key>` ඉදිරිපත් කරන විට අනෙකුත් සේවාලාභීන්ට ප්‍රවාහන වෙත ළඟා විය හැක. සත්‍යාපිත උපකරණ පුවරු සැසියකට ද මෙම මග හැරීම තෘප්තිමත් කළ හැක.
+
+දුරස්ථ MCP-පමණක් සේවාලාභියෙකු සඳහා, `mcp:connect` සහ එයට අවශ්‍ය මෙවලම්වල විෂය පථයන් ප්‍රදානය කරන්න; උදාහරණයක් ලෙස, `mcp:connect` සහ `read:health` අවසරය `omniroute_get_health` සම්බන්ධ කිරීමට සහ ඇමතීමට . සම්බන්ධතා විෂය පථය පමණක් මෙවලම් මෙහෙයුම් අනුමත නොකරයි. `OMNIROUTE_MCP_ENFORCE_SCOPES` නොතකා `manage` හෝ `admin` නොමැති HTTP/SSE යතුරු සඳහා මෙවලම් විෂය පථය පරීක්ෂා කිරීම අනිවාර්ය වේ.
+
+```bash
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
+
+# Then connect from a remote MCP client:
+curl -i \
+  -H "Host: your-public-host.example" \
+  -H "Authorization: Bearer sk-…" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"0"}}}' \
+  https://your-public-host.example/api/mcp/stream
+```
+
+සබල කළ බයිපාස් තෘප්තිමත් කළ නොහැකි බාහිර සේවාලාභියෙකු `403 LOCAL_ONLY` ආපසු ලබා දෙයි. `localOnlyManageScopeBypassEnabled` අක්‍රිය කිරීම හෝ `/api/mcp/` උපසර්ගය ඉවත් කිරීම කළමනාකරණ යතුරක් සඳහා පවා එම බාහිර මාර්ග ප්‍රවේශය අක්‍රීය කරයි. සහෝදර උපසර්ගය `/api/cli-tools/runtime/*` හිතාමතාම මග හැරිය නොහැක — බලන්න [මාර්ග ආරක්ෂක මට්ටම් — කළමනාකරණය-පථය කැටයම් කිරීම](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### මූලාරම්භය තහවුරු කිරීම
+
+සත්‍යාපනය කිරීමෙන් පසුව, ප්‍රවාහන සහ `status`, `tools`, `audit` සහ `restart` — වැනි කළමනාකරණ මාර්ග `/api/mcp/*` — සඳහා වන සෑම ඉල්ලීමක්ම එහි `Origin` ශීර්ෂය වලංගු කර ඇත, අමතන්නා කුමක් වුවත් (API යතුර, CLI ටෝකනය, උපකරණ පුවරු සැසිය, හෝ login disable loopback සමඟ). MCP ප්‍රවාහ කළ හැකි HTTP පිරිවිතර සඳහා අවශ්‍ය DNS-rebinding ආරක්ෂාව මෙයයි.
+
+- **`Origin` ශීර්ෂයක් නැත** → අවසර ඇත. OmniRoute CLI, SDK සහ IDE සේවාදායකයින් එකක් එවන්නේ නැත.
+- **අවසර ලත් `Origin`** → `localhost`, `127.0.0.1` හෝ `[::1]` ඕනෑම වරායක් මත, හෝ OmniRoute ගේම පොදු සම්භවය: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, විශ්වාසදායී ප්‍රතිලෝම ප්‍රොක්සියේ යොමු කරන ලද සම්භවයක් (`OMNIROUTE_TRUST_PROXY`, URL පාදයක් සකසා නොමැති විට පමණි) හෝ සෘජු loopback/LAN IP ධාරකයකි. `Host` ශීර්ෂය පමණක් කිසිදා සම්භවයක් විශ්වාස නොකරයි.
+- **`null` ඇතුළුව වෙනත් ඕනෑම `Origin`** → `403` JSON-RPC දෝෂ සහිත ශරීරයක් සමඟ: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. අනෙකුත් උපකරණ පුවරු ලිවීම් සඳහා වලංගු CSRF ටෝකනයක් ඉදිරිපත් කරන උපකරණ පුවරු සැසියක් තවමත් පිළිගනු ලැබේ.
+
+ප්‍රතිලෝම ප්‍රොක්සියක් පිටුපස සේවය කරන බ්‍රවුසර MCP සේවාලාභියෙකුට `OMNIROUTE_PUBLIC_BASE_URL` අවශ්‍ය වේ; වෙනත් මූලයන් සඳහා අවසර ලැයිස්තුවක් නොමැත. CORS preflight (`OPTIONS`) මූලාරම්භය පරීක්ෂා කර නැත; පහත දැක්වෙන ඉල්ලීම වේ.
+
+## IDE වින්යාසය
+
+Claude Desktop, Cursor, Cline සහ අනුකූල MCP සේවාලාභීන් පිහිටුවීම සඳහා [MCP සේවාලාභී වින්යාසය](../guides/SETUP_GUIDE.md#mcp-client-configuration) බලන්න.
+
+---
+
+## අත්යවශ්ය මෙවලම් (14) — අදියර 1
+
+| මෙවලම                           | විෂය පථ                | විස්තරය                                                                                                             |
+| :------------------------------ | :-------------------- | :---------------------------------------------------------------------------------------------------------------- |
+| `omniroute_get_health`          | `read:health`         | ක්රියාකාරී කාලය, මතකය, පරිපථ බිඳුම්කාරක, අනුපාත සීමා, හැඹිලි සංඛ්යාලේඛන                                                       |
+| `omniroute_list_combos`         | `read:combos`         | උපායමාර්ග සහිත සියලු වින්යාස කළ combos (විකල්ප ප්රමිතික සමඟ)                                                                 |
+| `omniroute_get_combo_metrics`   | `read:combos`         | නිශ්චිත combo එකක් සඳහා කාර්යසාධන ප්රමිතික                                                                                |
+| `omniroute_switch_combo`        | `write:combos`        | combo එකක් සක්රිය හෝ අක්රිය කිරීම                                                                                        |
+| `omniroute_create_combo`        | `write:combos`        | පවතින combo API හරහා වලංගු කළ combo එකක් නිර්මාණය කිරීම                                                                  |
+| `omniroute_check_quota`         | `read:quota`          | භාවිත කළ/මුළු කෝටාව, ඉතිරි ප්රතිශතය, යළි සැකසීමේ වේලාව, token සෞඛ්යය                                                        |
+| `omniroute_route_request`       | `execute:completions` | OmniRoute මාර්ගගත කිරීම හරහා chat completion එකක් යැවීම                                                                |
+| `omniroute_cost_report`         | `read:usage`          | කාලසීමාව අනුව පිරිවැය වාර්තාව (සැසිය/දිනය/සතිය/මාසය)                                                                      |
+| `omniroute_list_models_catalog` | `read:models`         | හැකියාවන්, තත්ත්වය සහ මිල ගණන් සහිත සම්පූර්ණ model නාමාවලිය                                                                  |
+| `omniroute_radar_catalog`       | `read:radar`          | දේශීයව අත්සන් කළ Radar නාමාවලිය; විකල්ප provider/family පෙරහන්                                                           |
+| `omniroute_tool_search`         | `read:tools`          | ලියාපදිංචි MCP නාමාවලියෙන් මෙවලම් සොයාගැනීම                                                                              |
+| `omniroute_web_search`          | `execute:search`      | වින්යාස කළ සෙවුම් සපයන්නන් හරහා වෙබ් සෙවීම. X/Twitter නොවේ.                                                               |
+| `omniroute_x_search`            | `execute:search`      | xAI/SuperGrok හරහා X සොයන්න, නැතහොත් Xquik API ප්රතිඵල සඳහා `xquik-search` තෝරන්න. තෝරාගත් backend සඳහා අක්තපත්ර අවශ්ය වේ. |
+| `omniroute_web_fetch`           | `execute:search`      | වින්යාස කළ fetch සපයන්නන් හරහා වෙබ් අන්තර්ගතය ලබාගැනීම                                                                    |
+
+## උසස් මෙවලම් (11) — අදියර 2
+
+| මෙවලම                              | විෂය පථ                               | විස්තරය                                                                                   |
+| :--------------------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | පසුබැසීමේ ගසක් සහිත, සැබෑ ඉල්ලීමක් නොයවන මාර්ගගත කිරීමේ අනුකරණය                                    |
+| `omniroute_set_budget_guard`       | `write:budget`                       | තත්ත්වය පහත හෙළීමේ/අවහිර කිරීමේ/අනතුරු ඇඟවීමේ ක්රියාව සහිත සැසි අයවැය                                |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | ධාවන කාලයේදී සංයෝජන උපායමාර්ගය යාවත්කාලීන කිරීම (ප්රමුඛතා/බර තැබූ/ස්වයංක්රීය/ආදිය)                   |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` ප්රත්යස්ථතා පෙරසැකසුම යෙදීම                       |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | සැබෑ upstream ඇමතුමක් භාවිතයෙන් සංයෝජනයක සෑම සැපයුම්කරුවෙකුම සජීවීව පරීක්ෂා කිරීම                     |
+| `omniroute_get_provider_metrics`   | `read:health`                        | p50/p95/p99 ප්රමාදය සහ circuit breaker තත්ත්වය සහිත සැපයුම්කරු-අනුව ප්රමිතික                       |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | අයවැය/ප්රමාද සීමා සහිතව කාර්ය වර්ගය අනුව සංයෝජනයක් නිර්දේශ කිරීම                                   |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | ඉල්ලීමක් සැපයුම්කරුවෙකු වෙත මාර්ගගත කළේ ඇයි දැයි පැහැදිලි කිරීම (ලකුණුකරණ සාධක + පසුබැසීම්)                |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | පූර්ණ සැසි සැණරුව: පිරිවැය, ටෝකන, ප්රමුඛ ආකෘති/සැපයුම්කරුවන්, දෝෂ, අයවැය ආරක්ෂකය                      |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | බිඳුණු සංයෝජන යොමු / අනාථ පේළි වැනි දත්ත සමුදා අපගමනය නිර්ණය කිරීම (සහ විකල්පව ස්වයංක්රීයව අලුත්වැඩියා කිරීම) |
+| `omniroute_sync_pricing`           | `pricing:write`                      | බාහිර මූලාශ්රවලින් (LiteLLM) මිල දත්ත සමමුහුර්ත කිරීම; `dryRun` සඳහා සහාය දක්වයි                      |
+
+## හැඹිලි මෙවලම් (2)
+
+| මෙවලම                   | විෂය පථ        | විස්තරය                                            |
+| :---------------------- | :------------ | :----------------------------------------------- |
+| `omniroute_cache_stats` | `read:cache`  | අර්ථාර්ථ හැඹිලි, ප්රේරක හැඹිලි සහ idempotency සංඛ්යාලේඛන |
+| `omniroute_cache_flush` | `write:cache` | ගෝලීයව හෝ අත්සන/ආකෘතිය අනුව හැඹිලිය හිස් කිරීම             |
+
+## සම්පීඩන මෙවලම් (13)
+
+| මෙවලම                               | විෂය පථයන්            | විස්තරය                                                                                                      |
+| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | සම්පීඩන සැකසීම්, විශ්ලේෂණ සාරාංශය, සහ හැඹිලි-දැනුවත් සංඛ්‍යාලේඛන ( `analytics.mcpDescriptionCompression` පාරදත්ත ඇතුළත්) |
+| `omniroute_compression_configure`   | `write:compression` | සම්පීඩන මාදිලිය, එළිපත්ත, ඉලක්ක අනුපාතය, පද්ධති-ක්ෂණික සංරක්ෂණය, MCP විස්තර සම්පීඩන ටොගල් වින්‍යාස කරන්න                        |
+| `omniroute_set_compression_engine`  | `write:compression` | ක්රියාකාරී එන්ජිම (off/caveman/rtk/stacked) සහ Caveman/RTK තීව්රතාවය තෝරන්න                                        |
+| `omniroute_list_compression_combos` | `read:compression`  | සම්පීඩන සංයෝජන සහ ඒවායේ එන්ජින් නල මාර්ග නම් කර ඇති ලැයිස්තුව                                                         |
+| `omniroute_compression_combo_stats` | `read:compression`  | සම්පීඩන සංයෝජනය සහ එන්ජිම මගින් කාණ්ඩගත කරන ලද විශ්ලේෂණ                                                             |
+| `omniroute_ccr_store`               | `write:compression` | සීමා කරන ලද මතකයේ ඇති CCR ගබඩාවේ ඇමතුම්කරු-හුදකලා අන්තර්ගතය ගබඩා කර ලකුණුකරයක් සහ `ccr://` යොමුවක් ආපසු දෙන්න             |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR අන්තර්ගතය සම්පූර්ණයෙන් හෝ හිස, වලිගය, රේඛා, grep සහ සංඛ්‍යාලේඛන මාතයන් සමඟ ලබා ගන්න                               |
+| `omniroute_ccr_inspect`             | `read:compression`  | අන්තර්ගතය ආපසු නොදී ඇමතුම්කරු සතු CCR පාරදත්ත පරීක්ෂා කරන්න                                                            |
+| `omniroute_ccr_list`                | `read:compression`  | ඇමතුම්කරු සතු CCR කුට්ටි සඳහා පිටුගත පාරදත්ත ලැයිස්තුගත කරන්න                                                            |
+| `omniroute_ccr_delete`              | `write:compression` | අමතන්නා සතු CCR බ්ලොක් එකක් මකන්න                                                                                |
+| `omniroute_ccr_stats`               | `read:compression`  | අමතන්නාගේ විෂය පථය මතක භාවිතය, ජීවන චක්‍ර කවුන්ටර සහ ගබඩා සීමාවන් වාර්තා කරන්න                                        |
+| `omniroute_rtk_discover`            | `read:compression`  | RTK ප්‍රතිදාන නියැදි තෝරා ගැනීමේදී පුනරාවර්තන ශබ්දය සොයා ගන්න                                                        |
+| `omniroute_rtk_learn`               | `read:compression`  | තේරීම් සාම්පල වලින් සමාලෝචනය කළ හැකි RTK පෙරහන් කෙටුම්පතක් ජනනය කරන්න                                                 |
+
+CCR ප්‍රවේශයන් ද්වි-ස්ථර වෙළඳසැලක් භාවිතා කරයි: දේශීය වලාකුළු නොවන ධාවන කාලවලදී, කල්පවත්නා SQLite ස්ථරයකින් (`ccr_blocks`, පෙරනිමියෙන්) සහය දක්වන උණුසුම් මතක ස්ථරයක්, එම නිසා බ්ලොක් එකක් ඉවත් කිරීම හෝ නැවත ආරම්භ කිරීම නොනැසී පවතී, එහි TTL රැඳීම — අවසන් වන තුරු, KB 51 ට වැඩි වලාකුළු හැර `COMPRESSION_CCR_DURABLE_STORE=false` මතකය පමණි. කල්පවත්නා ලිවීම හොඳම උත්සාහයයි: ලිවීම් 1,000ක් දැනටමත් ඉතිරිව තිබියදී එය අතහැර දමනු ලැබේ, අසාර්ථක වූ SQLite ලිවීමක් ලොග් වී ඇත, නැවත උත්සාහ නොකරයි, එවිට නැවත ආරම්භ කිරීමේදී අවහිරය නැති වී යයි. සෑම බ්ලොක් එකක්ම MiB 2 කටද, එක් එක් ප්‍රධාන 16 MiB දක්වාද, ගෝලීය ගබඩාව MiB 64 දක්වාද සීමා වේ. ඇතුළත් කිරීම් පැය 24 TTL (උපරිම දින හත) වෙත පෙරනිමි වේ. සම්පූර්ණ MCP ලබා ගැනීම 256 KiB ට සීමා වේ; විශාල කොටස් පරාසයක සහ grep මාතයන් හරහා පවතී. ගබඩා කිරීම, ලබා ගැනීම, ලැයිස්තුගත කිරීම, පරීක්ෂා කිරීම, මකා දැමීම සහ සංඛ්‍යාලේඛන සත්‍යාපනය කරන ලද API-යතුරු ප්‍රධානය විසින් හුදකලා කරනු ලැබේ. විගණන වාර්තාවල හෑෂ් සහ ප්‍රමාණයේ පාර-දත්ත අඩංගු වේ, කිසිවිටෙක අන්තර්ගත නොවේ. ක්‍රියාකරු මුහුණ දෙන විස්තර (සලකුණු දෙක, සේවාදායක පූර්වාවශ්‍යතා, `codemode:false`, එක් මෙවලමක් සඳහා විෂය පථයන්, පිටුකරණය සහ රෝග විනිශ්චය අනුකෘතියක්) [සම්පීඩන එන්ජින් → පූර්වාවශ්‍යතා / ක්‍රියාකරු මාර්ගෝපදේශය](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) තුළ ජීවත් වේ.
+
+`omniroute_compression_status` `analytics.mcpDescriptionCompression` යටතේ වෙන වෙනම MCP විස්තර සම්පීඩනය වාර්තා කරයි. එම අගයන් MCP ලැයිස්තුගත කළ හැකි විස්තර සඳහා පාර-දත්ත ප්‍රමාණයේ ඇස්තමේන්තු වේ (`tools`, `prompts`, `resources`, සහ `resourceTemplates`); ඒවා සපයන්නාගේ භාවිත කුවිතාන්සි නොවන අතර `source: "mcp_metadata_estimate"` ලෙස සලකුණු කර ඇත.
+
+### MCP ප්‍රවේශ්‍යතා ගස් පෙරහන (v3.8.0)
+
+ඉහත සම්පීඩන මෙවලම් වලින් වෙන්ව, OmniRoute හි සංකෝචනය කරන පශ්චාත්-ක්‍රියාත්මක කිරීමේ පෙරහන ඇතුළත් වේ.** මෙවලම් ප්රතිඵල** MCP browser/accessibility මෙවලම් නියෝජිතයා වෙත ආපසු ලබා දීමට පෙර. මෙම පෙරහන — මෙවලමක් නොවේ, එය වාචික ප්‍රවේශ්‍යතා-ගසක් හෝ බ්‍රව්සර්-ස්නැප්ෂොට් පෙළ (≥ 2000 අක්ෂර) අඩංගු ඕනෑම මෙවලම් ප්‍රතිඵලයක් මත විනිවිද පෙනෙන ලෙස ක්‍රියා කරයි.
+
+ප්රධාන හැසිරීම්:
+
+- ≥ 30 අඛණ්ඩව පුනරාවර්තන සහෝදර පේළි හිස + වලිග සාරාංශයට හකුළයි
+- Playwright/computer-use මගින් අවශ්‍ය `[ref=eXX]` නැංගුරම් සංරක්ෂණය කරයි
+- සංචාලන ඉඟියක් සහිත විශාල පෙළ (> 50,000 අකුරු) දැඩි ලෙස කප්පාදු කරයි
+- අපේක්ෂිත ඉතිරිකිරීම්:** 60-80%** බ්‍රවුසර ස්නැප්ෂොට් ගෙවීම් මත
+
+වින්‍යාසය: ගෝලීය සැකසුම් තුළ `compression.mcpAccessibility` (සංක්‍රමණය 056). ක්රියාත්මක කිරීම: `open-sse/services/compression/engines/mcpAccessibility/`. සම්පූර්ණ ලේඛනය: [සම්පීඩන එන්ජින් — MCP ප්‍රවේශ්‍යතා ගස පෙරහන](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+
+මෙම මෙවලම් පිටුපස ධාවන කාල සම්පීඩන ආකෘතිය සඳහා [සම්පීඩන එන්ජින්](../compression/COMPRESSION_ENGINES.md) සහ [RTK සම්පීඩනය](../compression/RTK_COMPRESSION.md) බලන්න.
+
+## 1Proxy මෙවලම් (3)
+
+| මෙවලම                       | විෂය පථ         | විස්තරය                                                                           |
+| :-------------------------- | :------------- | :------------------------------------------------------------------------------ |
+| `omniroute_oneproxy_fetch`  | `read:proxies` | 1proxy වෙළඳපොළෙන් නොමිලේ ප්රොක්සි ලබාගන්න (ප්රොටෝකෝලය/රට/ගුණාත්මකභාවය/සීමාව අනුව පෙරහන්)    |
+| `omniroute_oneproxy_rotate` | `read:proxies` | උපායමාර්ගය අනුව ඊළඟ ලබාගත හැකි ප්රොක්සිය ලබාගන්න (`random` / `quality` / `sequential`) |
+| `omniroute_oneproxy_stats`  | `read:proxies` | සංචිත සංඛ්යාලේඛන, සමමුහුර්තකරණ තත්ත්වය, ප්රොටෝකෝලය සහ රට අනුව ව්යාප්තිය                     |
+
+## මතක මෙවලම් (3)
+
+`open-sse/mcp-server/tools/memoryTools.ts` තුළ අර්ථ දක්වා ඇත. සත්යාපනය/විෂය පථය සම්මත MCP විෂය පථ නල මාර්ගය හරහා බලාත්මක කෙරේ.
+
+| මෙවලම                     | විෂය පථ         | විස්තරය                                                                           |
+| :------------------------ | :------------- | :------------------------------------------------------------------------------ |
+| `omniroute_memory_search` | `read:memory`  | ටෝකන අයවැය බලාත්මක කරමින් විමසුම / වර්ගය / API යතුර අනුව මතකයන් සොයන්න                    |
+| `omniroute_memory_add`    | `write:memory` | නව මතක ඇතුළත් කිරීමක් එක් කරන්න (`factual` / `episodic` / `procedural` / `semantic`)   |
+| `omniroute_memory_clear`  | `write:memory` | වර්ගය හෝ `olderThan` කාලමුද්රාව අනුව විකල්ප ලෙස පෙරහන් කර, API යතුරක් සඳහා මතකයන් හිස් කරන්න |
+
+## කුසලතා මෙවලම් (4)
+
+`open-sse/mcp-server/tools/skillTools.ts` තුළ අර්ථ දක්වා ඇත. `src/lib/skills/registry` + `src/lib/skills/executor` මඟින් සහාය සපයයි.
+
+| මෙවලම                         | විෂය පථ           | විස්තරය                                                                       |
+| :---------------------------- | :--------------- | :-------------------------------------------------------------------------- |
+| `omniroute_skills_list`       | `read:skills`    | API යතුර, නම හෝ සක්රීය තත්ත්වය අනුව විකල්ප පෙරහන් කිරීම සමඟ ලියාපදිංචි කුසලතා ලැයිස්තුගත කරන්න |
+| `omniroute_skills_enable`     | `write:skills`   | ID අනුව නිශ්චිත කුසලතාවක් සක්රීය හෝ අක්රීය කරන්න                                       |
+| `omniroute_skills_execute`    | `execute:skills` | සපයා ඇති ආදානය සමඟ කුසලතාවක් ක්රියාත්මක කර ක්රියාත්මක කිරීමේ වාර්තාව ආපසු ලබා දෙන්න       |
+| `omniroute_skills_executions` | `read:skills`    | මෑත කුසලතා ක්රියාත්මක කිරීම් ඉතිහාසය ලැයිස්තුගත කරන්න                                   |
+
+## Notion සන්දර්භ මූලාශ්රය (6)
+
+`open-sse/mcp-server/tools/notionTools.ts` තුළ අර්ථ දක්වා ඇත. ටෝකනය `src/lib/db/notion.ts` හරහා `key_value` වගුවේ ගබඩා කර ඇත. REST සේවාලාභියා `src/lib/notion/api.ts` තුළ ඇත. සැකසුම් API එක `src/app/api/settings/notion/route.ts` තුළ ඇත. උපකරණ පුවරු පරිශීලක අතුරුමුහුණත `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` තුළ ඇත.
+
+Endpoint උපකරණ පුවරුවේ **සන්දර්භ මූලාශ්ර** පටිත්තෙන් හෝ REST API හරහා ඔබේ Notion ඒකාබද්ධකරණ ටෝකනය වින්යාස කරන්න:
+
+```bash
+# ටෝකනය සකසන්න
+curl -X POST http://localhost:20128/api/settings/notion \
+  -H "Content-Type: application/json" \
+  -d '{"token": "ntn_..."}'
+
+# තත්ත්වය පරීක්ෂා කරන්න
+curl http://localhost:20128/api/settings/notion
+
+# විසන්ධි කරන්න
+curl -X DELETE http://localhost:20128/api/settings/notion
+```
+
+| මෙවලම                        | විෂය පථ         | විස්තරය                                                 |
+| :--------------------------- | :------------- | :---------------------------------------------------- |
+| `notion_search`              | `read:notion`  | සියලු පිටු සහ දත්ත සමුදා හරහා පූර්ණ-පෙළ සෙවීමක් සිදු කරන්න         |
+| `notion_get_page`            | `read:notion`  | පිටුවක් එහි ගුණාංග සමඟ ID මඟින් ලබාගන්න                       |
+| `notion_list_block_children` | `read:notion`  | පිටුවක හෝ බ්ලොක් එකක අනුබද්ධ බ්ලොක් ලැයිස්තුගත කරන්න              |
+| `notion_query_database`      | `read:notion`  | පෙරහන්, අනුපිළිවෙළ සහ පිටුකරණය සමඟ දත්ත සමුදායක් විමසන්න         |
+| `notion_get_database`        | `read:notion`  | ID මඟින් දත්ත සමුදා පරිපාටිය ලබාගන්න                         |
+| `notion_append_blocks`       | `write:notion` | මව් බ්ලොක් එකකට අනුබද්ධ බ්ලොක් එක් කරන්න (එක් ඉල්ලීමකට උපරිම 100ක්) |
+
+## Agent Skill නාමාවලි මෙවලම් (3)
+
+`open-sse/mcp-server/tools/agentSkillTools.ts` තුළ අර්ථ දක්වා ඇත. `src/lib/agentSkills/catalog` මඟින් සහාය සපයයි. මෙම මෙවලම් MCP සේවාලාභීන් සහ බාහිර නියෝජිතයන් වෙත ඇතුළත් කිරීම් 45කින් යුත් Agent Skills ප්රලේඛන නාමාවලිය නිරාවරණය කරයි. විෂය පථය: `read:catalog`.
+
+| මෙවලම                             | විෂය පථ         | විස්තරය                                                                                                                    |
+| :-------------------------------- | :------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | විකල්ප `category` (api\|cli) සහ `area` පෙරහන් සමඟ නියෝජිත කුසලතා 45ම ලැයිස්තුගත කරයි; පාරදත්ත + ආවරණය ආපසු ලබා දෙයි                   |
+| `omniroute_agent_skills_get`      | `read:catalog` | සම්මත `id` අනුව තනි කුසලතාවක් සඳහා සම්පූර්ණ පාරදත්ත + SKILL.md අන්තර්ගතය ලබා ගනී                                                     |
+| `omniroute_agent_skills_coverage` | `read:catalog` | ආවරණ සංඛ්යාලේඛන: API කුසලතා 23න්, CLI කුසලතා 21න් සහ config කුසලතාව 1න්, නාමාවලි එකතුවට සාපේක්ෂව ගොනු පද්ධතියේ SKILL.md ගොනු ඇති සංඛ්යාව |
+
+සම්පූර්ණ නාමාවලිය සහ බාහිර නියෝජිතයන් එය භාවිත කරන ආකාරය සඳහා [AGENT-SKILLS.md](./AGENT-SKILLS.md) බලන්න.
+
+## සම්බන්ධිත රාමු (v3.8.0)
+
+ඉහත MCP මෙවලම් ඉන්වෙන්ටරිය ( `countUniqueMcpTools()` මගින් ගණන් කරනු ලැබේ) හිතාමතාම ධාවන කාල routing/cache/compression/memory/skills/proxy/context-source මෙහෙයුම් සඳහා විෂය පථය වේ. යාබද රාමු දෙකක් v3.8.0 හි MCP සේවාදායකය සමඟ නැව්ගත කර වෙන වෙනම ලේඛනගත කර ඇත:
+
+### Cloud Agents
+
+Cloud Agents යනු LLM සැපයුම්කරුවන් සඳහා භාවිත කරන සම්බන්ධතා ආකෘතියම ඔස්සේ
+OmniRoute වෙත සම්බන්ධ කර ඇති ක්රියාවලියෙන් බැහැර AI කේතකරණ නියෝජිතයන් (codex-cloud, cursor-cloud, devin, jules) වේ. ඒවා
+තමන්ගේම REST අතුරුමුහුණත (`/api/v1/agents/*`) හරහා නිරාවරණය කෙරෙන අතර MCP මෙවලම් නාමාවලියේ කොටසක් **නොවේ**
+— Cloud Agent එකක් ඇමතීම MCP විෂය පථයක් පරිභෝජනය නොකරයි.
+
+- ක්රියාත්මක කිරීම: `src/lib/cloudAgent/` (`registry.ts`, `agents/codex.ts`, `agents/cursor.ts`, `agents/devin.ts`, `agents/jules.ts`).
+- ජීවන චක්රය: `createTask`, `getStatus`, `approvePlan`, `sendMessage`, `listSources`.
+- ප්රලේඛනය: [docs/frameworks/CLOUD_AGENT.md](./CLOUD_AGENT.md).
+
+### Guardrails
+
+Guardrails යනු කතාබස් නල මාර්ගය තුළ යොදන පූර්ව/පසු-ක්රියාත්මක කිරීමේ පෙරහන් (vision-bridge, pii-masker, prompt-injection) වේ.
+ඒවා MCP මෙවලම්/මාර්ග ස්තරයට ළඟා වීමට පෙර ක්රියාත්මක වන අතර විගණන නල මාර්ගයට ව්යුහගත උල්ලංඝන නිකුත් කරයි;
+ඒවා MCP මෙවලම් ලෙස ආමන්ත්රණය නොකෙරේ.
+
+- ක්රියාත්මක කිරීම: `src/lib/guardrails/`.
+- ප්රලේඛනය: [docs/security/GUARDRAILS.md](../security/GUARDRAILS.md).
+
+අවහිර වී ඇති බව පෙනෙන MCP ඇමතුමක් නිදොස් කිරීමේදී, MCP විගණන ලොගය
+(`scope_denied:*` ඇතුළත් කිරීම්) සහ guardrails විගණන සටහන යන දෙකම පරීක්ෂා කරන්න — ඉල්ලීමක් MCP විෂය පථ
+බලාත්මක කිරීමේ ස්තරයට ළඟා වීමට **පෙර** guardrail එකක් මඟින් ප්රතික්ෂේප කළ හැක.
+
+---
+
+## REST API අන්ත ලක්ෂ්ය
+
+| අන්ත ලක්ෂ්යය              | ක්රමය                  | විස්තරය                                                                                             | සත්යාපනය                |
+| :--------------------- | :-------------------- | :------------------------------------------------------------------------------------------------ | :--------------------- |
+| `/api/mcp/status`      | `GET`                 | සේවාදායක තත්ත්වය: හෘදස්පන්දනය, HTTP ප්රවාහන තත්ත්වය, විගණන ක්රියාකාරකම් සාරාංශය                              | කළමනාකරණය (සැසිය/admin) |
+| `/api/mcp/tools`       | `GET`                 | මෙවලම් නාමාවලිය (නම, විස්තරය, විෂය පථ, අදියර, මූලාශ්ර අන්ත ලක්ෂ්ය)                                           | කළමනාකරණය              |
+| `/api/mcp/sse`         | `GET` / `POST`        | SSE ප්රවාහන අන්ත ලක්ෂ්යය (`mcpEnabled` + `mcpTransport === "sse"` මඟින් පාලනය වේ)                       | API යතුර + විෂය පථ       |
+| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | ප්රවාහනය කළ හැකි HTTP ප්රවාහනය (`mcp-session-id` ශීර්ෂකය භාවිත කරයි; `DELETE` සැසිය අවසන් කරයි)             | API යතුර + විෂය පථ       |
+| `/api/mcp/audit`       | `GET`                 | `mcp_tool_audit` වෙතින් විගණන ලොග් ඇතුළත් කිරීම් (පෙරහන්: `limit`, `offset`, `tool`, `success`, `apiKeyId`) | කළමනාකරණය              |
+| `/api/mcp/audit/stats` | `GET`                 | සමූහගත විගණන සංඛ්යාලේඛන (`totalCalls`, `successRate`, `avgDurationMs`, ප්රමුඛ මෙවලම්)                   | කළමනාකරණය              |
+
+මූලාශ්ර ගොනු: `src/app/api/mcp/{status,tools,sse,stream,audit,audit/stats}/route.ts`.
+
+සැකසීම් තුළ MCP සේවාදායකය සබල කරන (`mcpEnabled`) තෙක් සහ සුදුසු `mcpTransport` තෝරන තෙක් SSE සහ Streamable HTTP ප්රවාහන දෙකම අවහිර කර ඇත. වැරදි ප්රවාහනය වින්යාස කර ඇත්නම්, සැකසීම් මාරු කිරීමට ඉඟියක් සමඟ මාර්ගය HTTP 400 ආපසු ලබා දෙයි.
+
+---
+
+## සත්‍යාපනය සහ විෂය පථයන්
+
+MCP මෙවලම් ඇමතුම් ඇමතුම්කරුගෙන් විෂය පථය තන්තු කියවයි. එම චෙක්පත ස්වාධීන නාම අවකාශ තුනෙන් එකකි. එක් චෙක් කරන්නෙකුගේ සාමාර්ථයක් අනෙක් අයගෙන් පාස් නොවේ. රීති [තුන විෂය පථ නාම අවකාශ](#three-scope-namespaces) වේ. මෙවලම් නාමාවලිය [MCP මෙවලම් විෂය පථයන්](#mcp-tool-scopes) වේ.
+
+### විෂය පථ නාම අවකාශ තුනක්
+
+API යතුරක් මත `manage`, MCP මෙවලමක් මත `read:compression` සහ `oma_live_…` ප්‍රවේශ ටෝකනයක `read` වෙනස් ප්‍රදාන තුනකි. විකෘති කළමණාකරණ මාර්ගයකට `read` ප්‍රවේශ ටෝකනයක් යවන ඇමතුම්කරුවන්ට HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` ලැබේ එම ශ්‍රේණිය `scopeSatisfies` වේ. එය MCP වගුව පරිශීලනය නොකරන අතර MCP ගැලපුම එය පරිශීලනය නොකරයි.
+
+| නාම අවකාශය         | අක්තපත්ර                                                                 | පරීක්ෂක                | අවසර පත්රයක් ඉඩ දෙයි                                  |
+| :----------------- | :--------------------------------------------------------------------- | :------------------- | :------------------------------------------------- |
+| API-යතුරු කළමනාකරණය  | `api_keys.scopes`                                                      | `hasManageScope`     | එම Bearer යතුර සඳහා කළමනාකරණ REST                   |
+| API-යතුරු ආකලන       | එකම අරාව, එක් නිශ්චිත තන්තුවක්                                                | පහත නම් කර ඇති සහායකයා | එකම එක හැකියාවයි                                     |
+| MCP මෙවලම් විෂය පථයන් | එකම අරාව, වෙනත් MCP `_meta` (HTTP/SSE පමණි), වෙනත් `OMNIROUTE_MCP_SCOPES` | `scopeMatches`       | එම මෙවලම, බලාත්මක කිරීම ක්‍රියාත්මක වූ පසු                 |
+| ප්රවේශ ටෝකනය        | `oma_live_…`                                                           | `scopeSatisfies`     | ක්‍රමයට සහ මාර්ගයට එම ශ්‍රේණිය අවශ්‍ය වන කළමනාකරණ මාර්ගය |
+
+එක් එක් අක්තපත්‍ර සකස් කිරීම [කළමනාකරණ සත්‍යාපනය](../guides/MANAGEMENT-AUTH.md) තුළ ආවරණය කෙරේ.
+
+#### API-යතුරු විෂය පථයන්
+
+එක් `api_keys.scopes` අරාවක් රැකියා දෙකක් පෝෂණය කරයි. ඔවුන් විවිධ කාර්යයන් භාවිතා කරයි.
+
+**REST.** `manage` සහ `admin` යනු `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) හි සාමාජිකයන් වේ. `hasManageScope` යනු එම යතුර සඳහා කළමනාකරණ මාර්ග සඳහා අවසර ලබා දෙයි. `admin` එම මාර්ගවල කළමනාකරණ හැකියාව ඇත. මෙහි `admin` යන වචනය ප්‍රවේශ-ටෝකන් ශ්‍රේණිය නොවන අතර එය MCP මෙවලම් විෂය පථයන් දක්වා ව්‍යාප්ත නොවේ.
+
+**ආකලන නූල්.** සෑම එකක්ම නිශ්චිත සාමාජිකත්ව පරීක්ෂණයක් වන අතර, ඒ සෑම එකක්ම `MANAGEMENT_API_KEY_SCOPES` පිටත රැඳී සිටියි.
+
+| විෂය පථය                        | අවසර පත්රයක් ඉඩ දෙයි                                                                                                                                                 |
+| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | ලූප්බැක් නොවන `/api/mcp/` LOCAL_ONLY කැටයම් කිරීම පමණි (`hasMcpConnectOrManageScope`). `manage` හෝ `admin` සහිත යතුරක් තවමත් එම කැටයම් ඉවත් කරයි.                               |
+| `self:usage`                   | මෙම යතුර සඳහා`GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` නිර්මාණය (`normalizeSelfServiceScopesForCreate`) මත මෙම විෂය පථය එක් කරයි. |
+| `self:account-quota`           | එම තත්ත්‍වයේ ගෙවීම (`src/lib/usage/apiKeySelfService.ts`) තුළ උඩුගංගත ගිණුම් කෝටාවන්. තත්ව මාර්ගයට තවමත් `self:usage` අවශ්‍යයි .                                                |
+| `policy:bypass-provider-quota` | මෙම යතුරේ අනුමාන ඇමතුම් සපයන්නාගේ කෝටා ප්‍රතිපත්තිය මග හරියි (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                                  |
+
+#### ගැලපීම
+
+නාමාවලිය යනු [MCP මෙවලම් විෂය පථයන්](#mcp-tool-scopes) යටතේ ඇති වගුවයි. එම නාමාවලිය ලෙස `src/shared/constants/mcpScopes.ts` හි `MCP_SCOPE_LIST` නොසලකන්න: එය මුල් ටයිප් කළ උප කුලකයයි. පසුකාලීන මෙවලම් එය අසල තවත් විෂය පථයන් ප්‍රකාශ කරයි (`read:notion`, `read:skills`, `read:local-corpus`, සහ වගුවේ ඉතිරි කොටස).
+
+`open-sse/mcp-server/scopeEnforcement.ts` හි`evaluateToolScopes` මඟින් අවශ්‍ය සෑම විෂය පථයක්ම යම් යම් ප්‍රදානය කරන ලද විෂය පථයට ගැළපෙන විට ඇමතුමක් ලබා දේ:
+
+- `*` අවශ්‍ය සෑම විෂය පථයකටම ගැලපේ.
+- `*` වලින් අවසන් වන ප්‍රදානය කරන ලද විෂය පථයක් තරුවට පෙර උපසර්ගයෙන් ආරම්භ වන අවශ්‍ය විෂය පථයට ගැලපේ. `read:*` ගැලපෙන්නේ `read:compression`.
+- අනෙකුත් ලබා දී ඇති සෑම විෂය පථයක්ම සමාන අවශ්‍ය තන්තුවට පමණක් ගැලපේ.
+
+`["manage"]` විෂය පථය වන යතුරක් `read:compression` සඳහා `scopeMatches` අසමත් වේ. එකම ඇමතුම `admin`, `mcp:connect`, `read`, සහ `write` සඳහා පමණක් ලබා දී ඇති තන්තු වන විට අසාර්ථක වේ. MCP මෙවලම් විෂය පථයන් අතර පසුපස `*` වලින් ඔබ්බට ධුරාවලියක් නොමැත.
+
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` ගෝලීය වශයෙන් බලාත්මක කිරීම සක්‍රීය කරයි (පෙරනිමි `false`). HTTP/SSE `authInfo` වෙතින් යතුරක විෂය පථයන් විසඳන විට සහ යතුරෙහි `manage` හෝ `admin` නොමැති විට, ලූප්බැක් හරහා කරන ලද ඉල්ලීම් ඇතුළුව බලාත්මක කිරීම ද අනිවාර්ය වේ. ඉතිරි ප්‍රවාහවලදී, ගෝලීය ධජය `evaluateToolScopes` නාමාවලිය පරීක්ෂා කරන්නේද යන්න පාලනය කරයි. HTTP/SSE එම ධජයෙන් ස්වාධීනව දරන්නා යතුරේ `api_keys.scopes` `authInfo` වෙත බැඳේ ( [එක් එක් යතුර HTTP විෂය පථය බන්ධනය](#per-key-http-scope-binding-7895) බලන්න). ප්‍රධාන විෂය පථයන් විසඳා නොගත් විට, ලබා දී ඇති කට්ටලය MCP `_meta` දක්වා වැටේ ( HTTP auth සන්දර්භය තුළ HTTP/SSE අමතන්නන් සඳහා පමණි; stdio ඇමතුම්කරුගේ `_meta` නොසලකා හරිනු ලබන්නේ සේවාලාභියා එය පාලනය කරන අතර එය එක් ඇමතුම්කරුගේ අනන්‍යතාවයක් නොමැති නිසා), පසුව `OMNIROUTE_MCP_SCOPES`.
+
+#### ප්‍රවේශ-ටෝකන විෂය පථයන්
+
+`oma_live_…` ටෝකන (`src/lib/accessTokens/scopes.ts`) `read`, `write`, හෝ `admin` දරයි. `scopeSatisfies` යනු ශ්‍රේණියකි: `admin` `write` සහ `read` ආවරණය කරයි, සහ `write` `read` ආවරණය කරයි. නොදන්නා විෂය පථයන් කිසිවක් ආවරණය නොකරයි.
+
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) එම ශ්‍රේණිය `inferRequiredScope` (`src/server/authz/accessScopes.ts`) සමඟ සංසන්දනය කරයි:
+
+- `GET`, `HEAD` සහ `OPTIONS` සඳහා `read` අවශ්‍ය වේ.
+- අනෙක් සෑම ක්රමයක් සඳහාම `write` අවශ්ය වේ.
+- `ADMIN_SCOPE_PREFIXES` හි ඇති මාර්ග සෑම ක්‍රමයක් සඳහාම `admin` අවශ්‍ය වේ. `/api/mcp` එම ලැයිස්තුවේ ඇත, එබැවින් `write` ප්‍රවේශ ටෝකනයකට තවමත් MCP HTTP මතුපිට ඇමතීමට නොහැක.
+- `ADMIN_MUTATION_PREFIXES` හි ඇති මාර්ග සඳහා `admin` අවශ්‍ය වන්නේ විකෘති සඳහා පමණි.
+- `ADMIN_MUTATION_EXACT_PATHS` හි ඇති මාර්ග (`/api/settings`, `/api/settings/require-login`) සඳහා `admin` අවශ්‍ය වන්නේ විකෘති සඳහා පමණක් වන අතර, එම නිශ්චිත මාර්ගයේ පමණක් — අනෙකුත් `/api/settings/*` උප මාර්ග `write` තබා ගනී.
+
+`PATCH /api/keys/{id}` යනු විකෘතියක් වන අතර එම පරිපාලක ලැයිස්තුවේ නොමැත, එබැවින් `read` ටෝකනයකට `Access token scope 'read' is insufficient; 'write' required.` A `write` 403ක් ලැබේ හෝ `admin` ප්‍රවේශ ටෝකනය එම මාර්ගය තෘප්තිමත් කරයි. උපකරණ පුවරුව JWT, loopback CLI යන්ත්‍ර-ID ටෝකනය සහ `manage` හෝ `admin` සහිත API යතුර වෙනත් ශාඛා ගන්නා අතර මෙම ශ්‍රේණියෙන් පටු නොවේ.
+
+`/api/mcp` සඳහා `scopeSatisfies` පසු කරන ප්‍රවේශ ටෝකනයක් කළමනාකරණ ගේට්ටුව පමණක් ඉවත් කර ඇත. මෙවලම් ඇමතුම් තවමත් API-යතුරු විෂය පථවලට එරෙහිව `scopeMatches` ධාවනය වේ. ප්‍රවේශ-ටෝකන් ශ්‍රේණිය `scopeMatches` වෙත ආදානයක් නොවේ.
+
+### MCP මෙවලම් විෂය පථයන්
+
+විෂය පථය බලාත්මක කිරීම `open-sse/mcp-server/scopeEnforcement.ts` හි මධ්‍යගත කර ඇත. සෑම මෙවලමකටම නිශ්චිත විෂය පථයන් අවශ්‍ය වේ:
+
+| විෂය පථය               | මෙවලම්                                                                                                                                                                           |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                               |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                       |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                          |
+| `read:quota`          | `check_quota`                                                                                                                                                                   |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                          |
+| `read:models`         | `list_models_catalog`                                                                                                                                                           |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                   |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                           |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                              |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                     |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                                  |
+| `read:cache`          | `cache_stats`                                                                                                                                                                   |
+| `write:cache`         | `cache_flush`                                                                                                                                                                   |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                      |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                               |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                           |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                          |
+| `read:memory`         | `memory_search`                                                                                                                                                                 |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                    |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                              |
+| `write:skills`        | `skills_enable`                                                                                                                                                                 |
+| `execute:skills`      | `skills_execute`                                                                                                                                                                |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                         |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                       |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                  |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                              |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                 |
+| `read:obsidian`       | 13 කියවීමට මෙවලම් — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, ... |
+| `write:obsidian`      | 9 ලිවීමේ මෙවලම් — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, ...                 |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                               |
+
+Wildcard විෂය පථ සඳහා සහය දක්වයි: `read:*` සියලු කියවීම් විෂය පථයන් ලබා දෙයි, `*` සම්පූර්ණ ප්‍රවේශය ලබා දෙයි.
+
+### `mcp:connect` — පටු මාර්ග හැකියාව (#7895)
+
+පිටත ලූප්බැක් හෝ විශ්වාසනීය LAN වෙතින් HTTP/SSE MCP ප්‍රවාහනය (`/api/mcp/*`) වෙත ළඟා වීමට `/api/mcp/` LOCAL_ONLY කැටයම් කිරීම අවශ්‍ය වේ ( `docs/security/ROUTE_GUARD_TIERS.md` බලන්න). ඓතිහාසිකව එම කැටයම පිළිගත්තේ සම්පූර්ණ `manage`/`admin` -scope API යතුර — MCP පමණක් කතා කිරීමට අවශ්‍ය ඇමතුම්කරුවෙකුට ඉතා පුළුල් ය. `src/shared/constants/managementScopes.ts` දැන් `MCP_CONNECT_SCOPE = "mcp:connect"` අපනයනය කරයි: ආකලන, පටු විෂය පථයක් ( `SELF_USAGE_SCOPE` වැනි පූර්වාදර්ශයක්) ONLY `src/server/authz/policies/management.ts` — `/api/mcp/` බයිපාස් සඳහා අවසර ලබා දෙන එය වෙනත් කළමනාකරණ මාර්ග ප්‍රවේශයක් ලබා නොදෙන අතර හිතාමතාම `MANAGEMENT_API_KEY_SCOPES` හි OUT තබා ඇත. `manage`/`admin` රඳවන යතුරක් තවමත් නොවෙනස්ව කැටයම් කිරීම පසු කරයි; `mcp:connect` යනු දුරස්ථ MCP පමණක් අමතන්නන් සඳහා අඩු වරප්‍රසාද සහිත විකල්පයකි, `hasMcpConnectOrManageScope()` හරහා පරීක්ෂා කර ඇත.
+
+### එක්-යතුර HTTP විෂය පථය බැඳීම (#7895)
+
+HTTP/SSE හරහා, `open-sse/mcp-server/httpTransport.ts` දැන් `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) හරහා ඇමතුම්කරුගේ සැබෑ `api_keys.scopes` විසඳා එය MCP SDK හි `transport.handleRequest(req, { authInfo })` වෙත යවයි, එබැවින් `extra.authInfo.scopes` සෑම මෙවලම් ඇමතුමකටම ළඟා වීම දරන්නාගේ යතුරේ විෂය පථයන් පිළිබිඹු කරයි. `scopeEnforcement.ts` හි `resolveCallerScopeContext()` දැනටමත් `_meta` සහ `OMNIROUTE_MCP_SCOPES` env Fallback — ට වඩා `authInfo` ප්‍රමුඛත්වය ලබා දී ඇත, මෙය කලින් HTTP වඩා පෝෂණය නොකළ පළමු, ඉහළම ප්‍රමුඛතා මූලාශ්‍රය පමණක් ජනනය කරයි. API යතුරක් විසඳා නොගත් විට (ශීර්ෂකයක් නැත, වලංගු නොවන යතුරක්), `authInfo` `undefined` පවතින අතර විභේදනය පවතින `meta`/env දාමයට නොවෙනස්ව වැටේ. stdio හට එක්-ඇමතුම්කරුවෙකුගේ අනන්‍යතාවයක් නොමැත ( `mcpCallerIdentity.ts` බලන්න) සහ එක්-යතුර බන්ධන — මගින් බල නොපායි එය `_meta` පියවර මඟ හරියි (`_meta` ගෞරව කරනු ලබන්නේ HTTP auth සන්දර්භය තුළ පමණි, #15159) සහ `OMNIROUTE_MCP_SCOPES` env යතුරෙන් පමණක් විසඳයි.
+
+**`OMNIROUTE_MCP_ENFORCE_SCOPES` නොතකා පටු විෂය පථය සහිත HTTP/SSE අමතන්නන් සඳහා බලාත්මක කිරීම බල කෙරේ.** `resolveCallerScopeContext()` `source === "authInfo"` විසඳන විට (එනම් නියම HTTP බලය පැවරීමේ ශීර්ෂයක්, HTTP/SSE-only) AND එම යතුර සම්පූර්ණ `manage`/`admin` විෂය පථය නොපවත්වන සෑම විටම `open-sse/mcp-server/server.ts::withScopeEnforcement()` එක් මෙවලමක් විෂය පථය බලාත්මක කිරීම කොන්දේසි විරහිතව ක්‍රියාත්මක කරයි ( `scopeEnforcement.ts` හි`shouldForceScopeEnforcement()` ). ඉහත ලේඛනගත කර ඇති පටු `mcp:connect` `OMNIROUTE_MCP_ENFORCE_SCOPES` MCP පථය ONLY රඳවාගෙන සිටින යතුරක් `/api/mcp/` LOCAL_ONLY කැටයම්- — හැර MCP `false` අවසර නොදී remote/non-loopback පරතරය මෙය වසා දමයි — HTTP හරහා `manage`/`admin` යතුරක්, stdio ඇමතුම් කරන්නන් සහ HTTP එක් යතුරකින් තොරව ගලා යයි `authInfo` ගෝලීය ධජයේ හැසිරීම රඳවා ගනී. Localhost පටු යතුරු විෂය පථයන් සහිත HTTP ඇමතුම්කරුවෙකු අනිවාර්ය පරීක්ෂාවෙන් නිදහස් නොකරයි.
+
+---
+
+## පාරිසරික විචල්යයන්
+
+| විචල්ය                                    | පෙරනිමිය                                | අරමුණ                                                                                                                                                                                                                           |
+| :-------------------------------------- | :------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | පදනම් URL MCP සේවාදායකය OmniRoute අභ්‍යන්තර APIs ඇමතීමේ දී භාවිතා කරයි                                                                                                                                                                |
+| `OMNIROUTE_API_KEY`                     | (හිස්)                                  | API යතුර `Authorization: Bearer` ලෙස අභ්‍යන්තර API ඇමතුම් වෙත යොමු කරන ලදී                                                                                                                                                            |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` ( `"true"` පමණක් එය සක්‍රීය කරයි) | ගෝලීය මෙවලම් විෂය පථය පරීක්ෂා කිරීම සබල කරයි; ප්රතික්ෂේප කිරීම් ලොග් `scope_denied:<reason>`. ලූප්බැක් හරහා වුවද, `manage`/`admin` නොමැති එක්-යතුර `authInfo` සහිත HTTP/SSE ඇමතුම්කරුවන් සඳහා සෑම විටම චෙක්පත් බලාත්මක කෙරේ. අනෙකුත් ප්රවාහයන් මෙම ධජය භාවිතා කරයි. |
+| `OMNIROUTE_MCP_SCOPES`                  | (හිස්)                                  | පෙරනිමියෙන් "තිබේ" යැයි සලකනු ලබන විෂය පථවල කොමාවෙන් වෙන් කළ අවසර ලැයිස්තුව (ඇමතුම්කරු තමන්ගේම විෂය පථ ලබා නොදෙන විට භාවිතා කරයි)                                                                                                                  |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = නොසකසන්න)                          | `0/false/off/no` ලෙස සකසා ඇති විට, ලියාපදිංචි වේලාවේදී MCP විස්තර සම්පීඩනය අක්‍රීය කරයි                                                                                                                                                     |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = නොසකසන්න)                          | ඉහත ටොගලය සඳහා විකල්ප අන්වර්ථය                                                                                                                                                                                                     |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | අභ්‍යන්තර කළමනාකරණ කියවීම් සඳහා අයවැය අවලංගු කරන්න (සෞඛ්‍යය, ඔරොත්තු දීමේ හැකියාව, සංයෝජන, කෝටාව, භාවිතය)                                                                                                                                   |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | සැපයුම්කරුවෙකු මත රැඳී සිටින hops සඳහා අයවැය නවත්වන්න (`route_request`, `web_search`, `web_fetch`)                                                                                                                                      |
+| `MCP_TOOL_DENY`                         | ( = පෙරහන ඉවත් නොකරන්න)                 | කොමාවෙන් වෙන් කළ මෙවලම් නම් `tools/list` වෙතින් පහත වැටීමට (මෙවලම්-කාර්ඩිනලිටි අඩු කිරීම — පහත බලන්න)                                                                                                                                          |
+| `MCP_TOOL_ALLOW`                        | ( = පෙරහන ඉවත් නොකරන්න)                 | කොමාවෙන් වෙන් කළ මෙවලම් නම් පමණක් තබා ගැනීමට (අවසර-ලැයිස්තු මාදිලිය — පහත බලන්න)                                                                                                                                                           |
+| `DATA_DIR`                              | `~/.omniroute`                        | හෘද ස්පන්දන ගොනුව `${DATA_DIR}/runtime/mcp-heartbeat.json` වෙත ලියා ඇත                                                                                                                                                             |
+
+---
+
+## විස්තර සම්පීඩනය
+
+සේවාලාභීන් වෙත නිරාවරණය වන පාරදත්ත ප්රමාණය (සහ ඒ අනුව ප්රේරක සන්දර්භ පිරිවැය) අඩු කිරීම සඳහා, MCP මෙවලම්, ප්රේරක සහ සම්පත් රෙජිස්ට්රිවලට ලියාපදිංචි කිරීමේ/ලැයිස්තුගත කිරීමේ අවස්ථාවේ විස්තර සම්පීඩනය කළ හැක. ක්රියාත්මක කිරීම `open-sse/mcp-server/descriptionCompressor.ts` තුළ පවතින අතර, `createMcpServer()` තුළ ඇති `compressMcpRegistryMetadata` හරහා MCP සේවාදායකයට සම්බන්ධ කර ඇත.
+
+- ව්යුහාත්මක අන්තර්ගතය වෙනස් නොවන ලෙස සංරක්ෂිත-බ්ලොක් නිස්සාරණය (කේත පරාස, වැට යෙදූ බ්ලොක් ආදිය) සමඟ Caveman රීති කට්ටලය (`getRulesForContext("all", "full")`) භාවිතයෙන් විස්තර පෙළ මත සම්පීඩනය ක්රියාත්මක වේ.
+- `key_value` සැකසුම් වගුවේ `compression.mcpDescriptionCompressionEnabled` අගය හරහා එක් එක් යෙදවීම සඳහා ටොගල් කරන්න (පෙරනිමිය: සක්රීයයි) — UI තුළ **විශ්ලේෂණ → MCP විස්තර සම්පීඩනය** ලෙස පෙන්වයි.
+- `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS=false` හෝ `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION=false` යන දෙකෙන් එකක් භාවිතයෙන් සමස්ත ක්රියාවලිය සඳහා ටොගල් කරන්න.
+- තත්යකාලීන සංඛ්යාලේඛන `analytics.mcpDescriptionCompression` යටතේ `omniroute_compression_status` හරහා පෙන්වන අතර, සැබෑ සැපයුම්කරු භාවිත ලදුපත්වලින් වෙන්කර හඳුනා ගැනීම සඳහා `source: "mcp_metadata_estimate"` ලෙස ටැග් කර ඇත.
+
+---
+
+## මෙවලම් සංඛ්යාත්මකත්වය අඩු කිරීම (F4.3)
+
+විස්තර සම්පීඩනය මඟින් එක් එක් මෙවලමෙහි පාරදත්ත කුඩා කරයි; **මෙවලම් සංඛ්යාත්මකත්වය අඩු කිරීම** එයින් තවත් පියවරක් ඉදිරියට ගොස්, ප්රකාශයට පත් කරන මෙවලම් _ගණන_ අඩු කරයි. `tools/list` ප්රකාශනයෙහි මෙවලම් අඩුවෙන් දැන්වීමෙන්, මෙවලම් නාමාවලිය සඳහා සේවාලාභියාගේ ආකෘතිය විසින් එක් එක් ඉල්ලීමකට ගෙවනු ලබන ටෝකන පිරිවැය අඩු වේ ("ස්තර 5" සම්පීඩනය). ක්රියාත්මක කිරීම `open-sse/mcp-server/toolCardinality.ts` තුළ ඇති (`reduceToolManifest`) පිරිසිදු, තත්ත්ව රහිත පෙරහනක් වන අතර, එය `createMcpServer()` (`open-sse/mcp-server/server.ts`) තුළ ඇති ලියාපදිංචි කිරීමේ ලූපයට සම්බන්ධ කර ඇත.
+
+**තෝරා සක්රිය කළ යුතු අතර පෙරනිමියෙන් අක්රියයි.** පරිසර විචල්ය දෙකෙන් අවම වශයෙන් එකක් හෝ සකසා ඇති විට පමණක් පෙරහන ක්රියාත්මක වේ; දෙකම සකසා නොමැති විට, මෙවලම් 129ම වෙනසකින් තොරව ප්රකාශයට පත් කෙරේ.
+
+| විචල්යය            | ප්රකාරය                                                                         |
+| :--------------- | :----------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | අසාදු ලේඛනය — `tools/list` වෙතින් සැමවිටම ඉවත් කරන, කොමා මඟින් වෙන් කළ මෙවලම් නම්        |
+| `MCP_TOOL_ALLOW` | අවසර ලේඛනය — කොමා මඟින් වෙන් කළ මෙවලම් නම්; මේවා පමණක් ඉතිරි වන අතර අනෙක් සියල්ල ඉවත් කෙරේ |
+
+`deny`, `allow`ට වඩා ප්රමුඛත්වය ගනී. නම් කොමා මඟින් වෙන් කර, ඉදිරිපස සහ පසුපස හිස්තැන් ඉවත් කරන අතර හිස් ඇතුළත් කිරීම් නොසලකා හරිනු ලැබේ. උදාහරණ:
+
+```bash
+# නාමාවලියෙන් මෙවලම් දෙකක් ඉවත් කරන්න
+MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
+
+# මාර්ගගත කිරීමේ සහ කෝටා මෙවලම් පමණක් ප්රකාශයට පත් කරන්න (අවසර-ලේඛන ප්රකාරය)
+MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
+```
+
+**පෙරහන් කළ මෙවලම් ඉවත් කරන ආකාරය:** ලියාපදිංචිය සෑමවිටම සාර්ථක වේ; පැතිකඩ විසින් ප්රතික්ෂේප කරන මෙවලමක් ඉන්පසු MCP SDK හැඬලය මත `.disable()` කරනු ලැබේ. එබැවින් එය කිසිවිටෙකත් `tools/list` තුළ නොපෙන්වන නමුත් සම්බන්ධකරණය නොවෙනස්ව පවතී (පිරිසිදු සක්රිය/අක්රිය කිරීම, නැවත ලියාපදිංචි කිරීමක් නැත). පැතිකඩ විග්රහකය `readMcpToolProfileFromEnv(process.env)` වන අතර, විචල්ය දෙකම හිස් වූ විට එය `null` (පෙරහන් කිරීමක් නැත) ආපසු ලබා දෙයි.
+
+`reduceToolManifest` පිටුපස ඇති වඩාත් සවිස්තරාත්මක `ToolProfile` හැඩය, විෂයපථ-ඡේදන පෙරහන් කිරීම (`allowScopes`, `read:*` ආකාරයේ අනුලකුණු ගැළපීම සමඟ) සහ නියතිවාදී `maxTools` සීමාවක් ද සහාය කරයි. එහෙත් එම පාලක දෙක සඳහා ලියාපදිංචි කිරීමේ අවස්ථාවේ සම්පූර්ණ ප්රකාශනය අවශ්ය වන අතර, අද ඒවා පරිසර විචල්ය හරහා **නිරාවරණය කර නොමැත** (`tools/list` මට්ටමේ හුක් එකක් පසු විපරම් කාර්යයක් ලෙස සටහන් කර ඇත). අඩු කිරීමට පෙර සහ පසු ප්රකාශනයේ ටෝකන පිරිවැය සැසඳීමට `estimateManifestTokens()` භාවිත කළ හැක.
+
+---
+
+## ධාවනකාල හෘදස්පන්දනය
+
+stdio ප්රවාහනය සෑම තත්පර 5කට වරක් සජීවීභාවය `${DATA_DIR}/runtime/mcp-heartbeat.json` වෙත ස්ථිර කරයි. උපකරණ පුවරුව (`/api/mcp/status`) `online` තත්ත්වය නිර්ණය කිරීමට මෙම ගොනුව සහ PID සජීවීභාවය කියවයි. ඒ වෙනුවට HTTP ප්රවාහන, ක්රියාවලිය තුළ ඇති `getMcpHttpStatus()` වෙතින් තත්ත්වය වාර්තා කරයි (ගොනුවකට ලිවීමක් නැත).
+
+හෘදස්පන්දන සැණරුවෙහි පහත දෑ අඩංගු වේ:
+
+```json
+{
+  "pid": 12345,
+  "startedAt": "2026-05-13T12:34:56.000Z",
+  "lastHeartbeatAt": "2026-05-13T12:35:01.000Z",
+  "version": "1.8.1",
+  "transport": "stdio",
+  "scopesEnforced": false,
+  "allowedScopes": [],
+  "toolCount": 110
+}
+```
+
+---
+
+## විගණන ලොග්කරණය
+
+සෑම මෙවලම් ඇමතුමක්ම `open-sse/mcp-server/audit.ts` මඟින් SQLite `mcp_tool_audit` වගුවට ලොග් කරනු ලැබේ:
+
+- මෙවලම් නාමය, තර්ක (එක් එක් මෙවලමෙහි `auditLevel` අනුව හැෂ් කළ/කප්පාදු කළ), ප්රතිඵලය
+- මිලි තත්පරවලින් කාලසීමාව, සාර්ථක/අසාර්ථක ධජය, දෝෂ පණිවිඩය (අදාළ විට)
+- API යතුරු හැෂ් අගය, කාලමුද්රාව
+- විෂයපථ ප්රතික්ෂේප කිරීම්, නොමැති විෂයපථ ලැයිස්තුව සමඟ `scope_denied:<reason>` ලෙස ලොග් කෙරේ
+
+මෑත ඇමතුම් පරීක්ෂා කිරීමට උපකරණ පුවරුව හෝ `/api/mcp/audit` සහ `/api/mcp/audit/stats` REST අන්තලක්ෂ්ය භාවිත කරන්න.
+
+---
+
+## ගොනු
+
+| ගොනුව                                                                     | අරමුණ                                                                   |
+| :----------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| `open-sse/mcp-server/server.ts`                                          | MCP සේවාදායක කර්මාන්තශාලාව, stdio ප්රවේශ ස්ථානය, විෂයපථගත මෙවලම් ලියාපදිංචි කිරීම් |
+| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + Streamable HTTP ප්රවාහනය (සැසි කළමනාකරණය)                          |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | මෙවලම් විෂයපථ ඇගයීම සහ ඇමතුම්කරු නිරාකරණය                                     |
+| `open-sse/mcp-server/audit.ts`                                           | මෙවලම් ඇමතුම් විගණන ලොග්කරණය (`mcp_tool_audit`)                             |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio හෘදස්පන්දන ලේඛකය (`mcp-heartbeat.json`)                            |
+| `open-sse/mcp-server/descriptionCompressor.ts`                           | මෙවලම් / ප්රේරක / සම්පත් රෙජිස්ට්රි සඳහා විස්තර සම්පීඩනය                           |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod ස්කීමා + මෙවලම් රෙජිස්ට්රිය (`MCP_TOOLS`, ඇතුළත් කිරීම් 45ක්)                   |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | අදියර 2 + හැඹිලිය + 1proxy මෙවලම් හසුරුවන්නන්                                  |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | සම්පීඩන මෙවලම් හසුරුවන්නන්                                                    |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | මතක මෙවලම් නිර්වචන (මෙවලම් 3ක්)                                             |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | කුසලතා මෙවලම් නිර්වචන (මෙවලම් 4ක්)                                           |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion සන්දර්භ මූලාශ්ර මෙවලම් නිර්වචන (මෙවලම් 6ක්)                              |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | ක්රීඩාකරණ මෙවලම් නිර්වචන (මෙවලම් 8ක්)                                         |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | ප්ලගින ලියාපදිංචි කිරීමේ සහ කළමනාකරණ මෙවලම් (මෙවලම් 8ක්)                         |
+| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` අන්ත ලක්ෂ්යය                                            |
+| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` අන්ත ලක්ෂ්යය                                             |
+| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE ප්රවාහන මාර්ගය                                        |
+| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` Streamable HTTP ප්රවාහන මාර්ගය                         |
+| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` විගණන ලොග් විමසුම                                         |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` සමූහගත විගණන ප්රමිතික                                |
+| `src/lib/notion/api.ts`                                                  | Notion REST API අනුග්රාහකය (නැවත උත්සාහ කිරීම, කාලසීමාව ඉක්මවීම, දෝෂ වර්ගීකරණය)  |
+| `src/lib/db/notion.ts`                                                   | Notion ටෝකන ස්ථායිකරණය (`key_value` වගුව)                                 |
+| `src/app/api/settings/notion/route.ts`                                   | Notion සැකසුම් API (GET/POST/DELETE)                                     |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion ටෝකන කළමනාකරණ පරිශීලක අතුරුමුහුණත                                     |
+| `tests/unit/notion-api.test.ts`                                          | Notion API අනුග්රාහක පරීක්ෂණ (7)                                           |
+| `tests/unit/notion-tools.test.ts`                                        | Notion මෙවලම් විෂයපථ බලාත්මක කිරීමේ පරීක්ෂණ (10)                              |
+| `tests/unit/db/notion.test.mjs`                                          | Notion DB මොඩියුල පරීක්ෂණ (3)                                              |

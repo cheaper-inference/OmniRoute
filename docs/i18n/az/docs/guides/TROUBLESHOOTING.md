@@ -1,0 +1,815 @@
+# Troubleshooting (Azərbaycan dili)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../guides/TROUBLESHOOTING.md) · 🇪🇹 [am](../../../am/docs/guides/TROUBLESHOOTING.md) · 🇸🇦 [ar](../../../ar/docs/guides/TROUBLESHOOTING.md) · 🇧🇬 [bg](../../../bg/docs/guides/TROUBLESHOOTING.md) · 🇧🇩 [bn](../../../bn/docs/guides/TROUBLESHOOTING.md) · 🇧🇦 [bs](../../../bs/docs/guides/TROUBLESHOOTING.md) · 🇨🇿 [cs](../../../cs/docs/guides/TROUBLESHOOTING.md) · 🇩🇰 [da](../../../da/docs/guides/TROUBLESHOOTING.md) · 🇩🇪 [de](../../../de/docs/guides/TROUBLESHOOTING.md) · 🇬🇷 [el](../../../el/docs/guides/TROUBLESHOOTING.md) · 🇪🇸 [es](../../../es/docs/guides/TROUBLESHOOTING.md) · 🇪🇪 [et](../../../et/docs/guides/TROUBLESHOOTING.md) · 🇮🇷 [fa](../../../fa/docs/guides/TROUBLESHOOTING.md) · 🇫🇮 [fi](../../../fi/docs/guides/TROUBLESHOOTING.md) · 🇫🇷 [fr](../../../fr/docs/guides/TROUBLESHOOTING.md) · 🇮🇪 [ga](../../../ga/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [gu](../../../gu/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [ha](../../../ha/docs/guides/TROUBLESHOOTING.md) · 🇮🇱 [he](../../../he/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [hi](../../../hi/docs/guides/TROUBLESHOOTING.md) · 🇭🇷 [hr](../../../hr/docs/guides/TROUBLESHOOTING.md) · 🇭🇺 [hu](../../../hu/docs/guides/TROUBLESHOOTING.md) · 🇦🇲 [hy](../../../hy/docs/guides/TROUBLESHOOTING.md) · 🇮🇩 [id](../../../id/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [ig](../../../ig/docs/guides/TROUBLESHOOTING.md) · 🇮🇹 [it](../../../it/docs/guides/TROUBLESHOOTING.md) · 🇯🇵 [ja](../../../ja/docs/guides/TROUBLESHOOTING.md) · 🇬🇪 [ka](../../../ka/docs/guides/TROUBLESHOOTING.md) · 🇰🇭 [km](../../../km/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [kn](../../../kn/docs/guides/TROUBLESHOOTING.md) · 🇰🇷 [ko](../../../ko/docs/guides/TROUBLESHOOTING.md) · 🇱🇹 [lt](../../../lt/docs/guides/TROUBLESHOOTING.md) · 🇱🇻 [lv](../../../lv/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [ml](../../../ml/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [mr](../../../mr/docs/guides/TROUBLESHOOTING.md) · 🇲🇾 [ms](../../../ms/docs/guides/TROUBLESHOOTING.md) · 🇲🇹 [mt](../../../mt/docs/guides/TROUBLESHOOTING.md) · 🇲🇲 [my](../../../my/docs/guides/TROUBLESHOOTING.md) · 🇳🇵 [ne](../../../ne/docs/guides/TROUBLESHOOTING.md) · 🇳🇱 [nl](../../../nl/docs/guides/TROUBLESHOOTING.md) · 🇳🇴 [no](../../../no/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [or](../../../or/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [pa](../../../pa/docs/guides/TROUBLESHOOTING.md) · 🇵🇭 [phi](../../../phi/docs/guides/TROUBLESHOOTING.md) · 🇵🇱 [pl](../../../pl/docs/guides/TROUBLESHOOTING.md) · 🇵🇹 [pt](../../../pt/docs/guides/TROUBLESHOOTING.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/TROUBLESHOOTING.md) · 🇷🇴 [ro](../../../ro/docs/guides/TROUBLESHOOTING.md) · 🇷🇺 [ru](../../../ru/docs/guides/TROUBLESHOOTING.md) · 🇱🇰 [si](../../../si/docs/guides/TROUBLESHOOTING.md) · 🇸🇰 [sk](../../../sk/docs/guides/TROUBLESHOOTING.md) · 🇸🇮 [sl](../../../sl/docs/guides/TROUBLESHOOTING.md) · 🇷🇸 [sr](../../../sr/docs/guides/TROUBLESHOOTING.md) · 🇸🇪 [sv](../../../sv/docs/guides/TROUBLESHOOTING.md) · 🇰🇪 [sw](../../../sw/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [ta](../../../ta/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [te](../../../te/docs/guides/TROUBLESHOOTING.md) · 🇹🇭 [th](../../../th/docs/guides/TROUBLESHOOTING.md) · 🇹🇷 [tr](../../../tr/docs/guides/TROUBLESHOOTING.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/TROUBLESHOOTING.md) · 🇵🇰 [ur](../../../ur/docs/guides/TROUBLESHOOTING.md) · 🇺🇿 [uz](../../../uz/docs/guides/TROUBLESHOOTING.md) · 🇻🇳 [vi](../../../vi/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [yo](../../../yo/docs/guides/TROUBLESHOOTING.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/TROUBLESHOOTING.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/TROUBLESHOOTING.md)
+
+---
+
+> **İstifadəçilər üçün**: Sürətli həllər axtarırsınız? Aşağıdakı [Qısa arayışa](#quick-reference) baxın.
+
+🌐 **Dillər:** 🇺🇸 [English](./TROUBLESHOOTING.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/TROUBLESHOOTING.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/TROUBLESHOOTING.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/TROUBLESHOOTING.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/TROUBLESHOOTING.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/TROUBLESHOOTING.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/TROUBLESHOOTING.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/TROUBLESHOOTING.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/TROUBLESHOOTING.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/TROUBLESHOOTING.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/TROUBLESHOOTING.md) | 🇪🇸 [Español](../i18n/es/docs/guides/TROUBLESHOOTING.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/TROUBLESHOOTING.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/TROUBLESHOOTING.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/TROUBLESHOOTING.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/TROUBLESHOOTING.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/TROUBLESHOOTING.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/TROUBLESHOOTING.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/TROUBLESHOOTING.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/TROUBLESHOOTING.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/TROUBLESHOOTING.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/TROUBLESHOOTING.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/TROUBLESHOOTING.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/TROUBLESHOOTING.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/TROUBLESHOOTING.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/TROUBLESHOOTING.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/TROUBLESHOOTING.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/TROUBLESHOOTING.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/TROUBLESHOOTING.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/TROUBLESHOOTING.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/TROUBLESHOOTING.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/TROUBLESHOOTING.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/TROUBLESHOOTING.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/TROUBLESHOOTING.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/TROUBLESHOOTING.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/TROUBLESHOOTING.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/TROUBLESHOOTING.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/TROUBLESHOOTING.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/TROUBLESHOOTING.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/TROUBLESHOOTING.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/TROUBLESHOOTING.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/TROUBLESHOOTING.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/TROUBLESHOOTING.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/TROUBLESHOOTING.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/TROUBLESHOOTING.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/TROUBLESHOOTING.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/TROUBLESHOOTING.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/TROUBLESHOOTING.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/TROUBLESHOOTING.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/TROUBLESHOOTING.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/TROUBLESHOOTING.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/TROUBLESHOOTING.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/TROUBLESHOOTING.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/TROUBLESHOOTING.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/TROUBLESHOOTING.md)
+
+OmniRoute üçün ümumi problemlər və həllər.
+
+---
+
+## Qısa arayış
+
+**OmniRoute-da yenisiniz?** Buradan başlayın — bunlar problemlərin 90%-ni həll edir:
+
+| Bunu görürəm                       | Mənası                                       | Nə etməli                                                                                               |
+| ---------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| "Qoşulmaq mümkün deyil"            | OmniRoute işləmir                            | `omniroute` və ya `docker restart omniroute` əmrini icra edin                                           |
+| "Etibarsız API açarı"              | Açarınız yanlışdır və ya vaxtı bitib         | Açarı provayderin veb-saytından yenidən köçürün                                                         |
+| "Sorğu limiti aşılıb"              | Həddindən artıq çox sorğu göndərirsiniz      | 1 dəqiqə gözləyin və ya avtomatik alternativə keçid üçün `model: "auto"` istifadə edin                  |
+| "Kvota aşılıb"                     | Pulsuz/ödənişli kvotanızı bitirmisiniz       | Daha çox provayder qoşun və ya pulsuz provayderlərdən (Kiro, Pollinations) istifadə edin                |
+| "Yavaş cavablar"                   | Provayder məşğuldur və ya uzaqdadır          | `model: "auto/fast"` istifadə edin və ya daha sürətli provayder (Groq, Cerebras) qoşun                  |
+| "Yanlış provayder istifadə edildi" | `auto` fərqli provayder seçdi                | Bu, normaldır! `auto` ən yaxşısını seçir. `model: "openai/gpt-4o"` ilə konkret provayderi məcburi seçin |
+| "502 Bad Gateway"                  | Provayder işləmir                            | Gözləyib yenidən cəhd edin və ya provayderləri dəyişmək üçün `model: "auto"` istifadə edin              |
+| "401 Unauthorized"                 | Giriş məlumatlarınız yanlışdır               | API açarınızı yoxlayın və ya OAuth ilə yenidən autentifikasiyadan keçin                                 |
+| "omniroute tanınmır"               | Windows PATH-də qlobal node modulları yoxdur | npm qlobal prefiksinizi Windows PATH-ə əlavə edin. Onu `npm config get prefix` ilə tapın.               |
+| "429 Too Many Requests"            | Sorğu tezliyi məhdudlaşdırılıb               | 1 dəqiqə gözləyin və ya daha çox provayder qoşun                                                        |
+
+**Hələ də ilişib qalmısınız?** Aşağıdakı [ətraflı problemlərin aradan qaldırılması](#detailed-troubleshooting) bölməsinə baxın və ya [Discord](https://discord.gg/U47eFqAXCn) üzərindən soruşun.
+
+---
+
+## Ətraflı Problemlərin aradan qaldırılması
+
+---
+
+### Pulsuz Provayderlər üzrə Məhdudiyyət dərəcəsi (429/400/401)
+
+**Simptom** : `model: "auto"` free/no-auth provayderləri (auggie və s.) ilə istifadə edərkən, cavablar əvəzinə ara-sıra `HTTP 429`, `400` və ya `401` alırsınız. Sorğular bir neçə dəqiqə sonra təkrar cəhd edildikdə uğur qazanır, lakin avtomatlaşdırma (cron işləri, agentlər, skriptlər) ilk uğursuzluqda pozulur.
+
+**Kök səbəb** : Three independent failure modes stack up:
+
+1. **Provider rate-limit (`429`)** : Free tiers can enforce a per-window quota. Paralel zənglərin partlaması onu tükəndirir, buna görə də pəncərə sıfırlanana qədər növbəti sorğu rədd edilir.
+2. **Broken model in passthrough (`400`/`401`)** : `auto/*` hovuzlarına kataloqda qeydiyyatdan keçmiş, lakin canlı etimadnaməsi olmayan keçid modelləri daxil ola bilər (→ `401`). Avtomatik marşrutlaşdırıcı birini sınayır, uğursuz olur və səhv geri qaytarılmadan əvvəl yayılır.
+3. **Concurrency amplification (`429` under load)** : Birdən çox agent/cron seansı `auto` vurduqda, ümumi sorğu dərəcəsi pulsuz provayderlərin dözümlülüyünü üstələyir, beləliklə, qanuni zənglər sui-istifadə kimi qeyd olunur.
+
+**Verified fix (community-reported, 2026-08-10)** : üç mühit dəyişənini elə tənzimləyin ki, fırlanma, paralellik və geri qayıtma, ölmək əvəzinə sərbəst səviyyəli çaxnaşmaları qəbul etsin:
+
+```bash
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
+```
+
+Bunları OmniRoute proses mühitində (daemon, məsələn LaunchAgent plist və ya `systemctl edit` vasitəsilə) təyin edin, sonra OmniRoute yenidən başladın. Fırlanma bayrağı yeganə ən yüksək rıçaqdır: o, çətin bir uğursuzluğu hovuzdakı sağlam provayderə qarşı şəffaf təkrar cəhdə çevirir.
+
+**Qeyd** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps neçə ağır çəkili — uzun kontekstli — sorğularının eyni vaxtda yerinə yetirilməsini; bağlanma provayder dərəcəsi məhdudlaşdırıcısı deyil, qəbul qapısıdır.**#503-fanout yeniləməsi:** bu var artıq defolt olaraq təyin edilmir (indi yalnız yuxarıda göstərildiyi kimi açıq şəkildə konfiqurasiya edildikdə bağlanır) — ağır çəkili qəbul əvəzinə özünü hostun real yaddaş tavanından miqyaslayan avtomatik törəmə bayt büdcəsi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ilə bağlanır, beləliklə, yeni yerləşdirmə bu var parametrini təyin etmədən daha az `503 chat_admission_busy` rədd görməlidir; burada açıq şəkildə qurulması hələ də tam olaraq sənədləşdirildiyi kimi işləyir. Açıq bayt-büdcə ləğvləri 8 MiB–2 GiB. `413 body_exceeds_budget` keçici deyil: bu bayt büdcəsini artırın, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` və ya saxlanmış sorğunun əsas limitini aşağı salın və ya proses yaddaş tavanını artırın. `inflight_bytes_budget` anbarı müvəqqəti mübahisədir və yenidən cəhd edilə bilər. Hər provayder üçün tarif məhdudiyyəti (`open-sse/services/rateLimitManager.ts`) `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` və `RATE_LIMIT_AUTO_ENABLE` — tərəfindən ayrıca idarə olunur `.env.example`.
+
+**Təkmilləşdirmə qeydi: yadda saxlanmış sorğunun əsas limiti indi söhbətə də aiddir.** Əvvəllər Parametrlər > Qabaqcıl > Sorğu Əsas Limiti (`maxBodySizeMb`) altında saxlanmış limit indi `/v1/chat/completions` və `/v1/responses` üçün də tətbiq edilir . Bu dəyişiklikdən əvvəl bu iki marşrut 50 MB qədər saxlanılırdı, beləliklə, daha aşağı saxlanmış limiti olan quraşdırma yuxarıdakı söhbət orqanlarını rədd etməyə başlayır. Heç vaxt limit saxlamayan quraşdırma 50 MB standartını saxlayır.
+
+Rədd `PAYLOAD_TOO_LARGE` `error.code` `error.type` `payload_too_large` təyin edilmiş HTTP `413` dir. Mesaj qüvvədə olan limiti adlandırır: elan edilmiş `Content-Length` onu keçdikdə `Request body too large. Maximum allowed: 10 MB` və ya həqiqətən oxunan baytlar olduqda `Request body too large for chat completions (max 10 MB).`. Bu, yaddaş büdcəsindən gələn və bu parametrlə dəyişdirilməyən yuxarıdakı `413 body_exceeds_budget` ilə eyni deyil.
+
+Limiti artırmaq üçün `/dashboard/settings/advanced`-da daha yüksək dəyəri yadda saxlayın və ya `{"maxBodySizeMb": 50}` ilə `PATCH /api/settings` göndərin. 1-dən 500 MB a qədər olan dəyərlər qəbul edilir, yenidən başlamadan tətbiq edilir və 50 əvvəlki söhbət limitini bərpa edir. Digər iki limit hələ də daha böyük gövdəni dayandıra bilər: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, təyin edildikdə, həmçinin saxlanmış limiti əhatə edir və Kubernetes giriş annotasiyası `proxy-body-size` (göndərilmiş manifestlərdə `50m` ) 50 MB dən yuxarı olan hər şey üçün ayrıca qaldırılmalıdır.
+
+**Sorğu orqanının məhdudiyyətləri əslində oxunan baytları hesablayır.** `Content-Length` olmadan göndərilən bədən indi `/v1/embeddings`, `/v1/messages/count_tokens` və `/v1beta/models/*`-də marşrut limitini keçdikdən sonra `413` ilə rədd edilir.
+
+**İşlədiyini necə yoxlamaq olar** : agent/cron nı iki dəfə ardıcıl olaraq işlədin və hər ikisinin uğur qazandığını təsdiqləyin. Düzəlişdən əvvəl, ikinci qaçış adətən `429`/`401` atır. Düzəlişdən sonra uğursuzluqlar (əgər varsa) şəffaf şəkildə yenidən yoxlanılır və zəng tamamlanır. Siz həmçinin `curl /monitoring/health` və provayder bağlantılarında `rateLimitedUntil` sahəsinə və təsirə məruz qalmış provayderlər üçün `circuitBreakers.providerBreakers[].state` baxa bilərsiniz — dövlət `CLOSED`, `DEGRADED`, `OPEN` və ya `HALF_OPEN` -dan biridir (bax: `src/shared/utils/circuitBreaker.ts`) və uğursuzluğa davam edən provayder sıfırlama pəncərəsindən əvvəl `CLOSED → DEGRADED → OPEN` çevirəcək ( imkan verir `HALF_OPEN`).
+
+**Əgər hələ də 429 görürsünüzsə** : həmin provayder üçün aktiv hesab öz _quota_-nı həqiqətən tükətdi (yalnız tarif deyil). OmniRoute tablosuna → Provayderlər → Hesablarında eyni provayder üçün ikinci hesab əlavə edin və ya başqa pulsuz provayderdə qarışdırın (məsələn `routeway`, `auggie`). Rotation only helps with transient rate/400/401; sərt kvota tükənməsi ikinci etimadnaməsini və ya fərqli bir provayder tələb edir.
+
+**Əgər görmə modellərində 403 görürsünüzsə (`auto/vision`, `bazaarlink/*`)** : qoşulmuş hesabın görmə qabiliyyətini ehtiva edən ödənişli planı yoxdur və ya API açarının kifayət qədər icazələri yoxdur. Provayderin idarə panelində əsas əhatə dairəsinə vision/multimodal daxil olduğunu yoxlayın və ya ödənişli səviyyəli hesabı birləşdirin və onu görmə hədəfi kimi saxlayın.
+
+---
+
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
+## npm install Xəbərdarlıqları (ERESOLVE / peer / deprecated)
+
+`npm install -g omniroute` əmrini işlətdiyiniz zaman `npm warn ERESOLVE`, peer-asılılıq bildirişləri və `deprecated` mesajları kimi çoxlu sayda xəbərdarlıq görə bilərsiniz. **Bunlar gözləniləndir və zərərsizdir.** Çıxışda `added <N> packages` görürsünüzsə, quraşdırma uğurla tamamlanıb.
+
+Peer-asılılıqların həlli ilə bağlı xəbərdarlıqları gizlətmək üçün OmniRoute tərəfindən dəstəklənən aşağıdakı quraşdırma formasından istifadə edin:
+
+```bash
+npm install -g omniroute --legacy-peer-deps
+```
+
+`--legacy-peer-deps` yalnız `ERESOLVE` və peer-asılılıq bildirişlərini gizlədir. Köhnəlmə bildirişləri keçidli üçüncü tərəf paketlərindən gəldiyi üçün görünməyə davam edir; onlar quraşdırmanın uğursuz olduğunu göstərmir.
+
+Xəbərdarlıqlar OmniRoute-un nəzarət etmədiyi üçüncü tərəf paketlərindəki köhnəlmiş peer-asılılıq diapazonlarından qaynaqlanır:
+
+1. **`marked-terminal` paketi `marked >=1 <16` tələb edir, lakin `marked@18` tapılıb** — praktikada problemsiz işləyir; yuxarı axındakı peer diapazonu sadəcə köhnəlib.
+2. **`deprecated prebuild-install@7.1.3`** — keçidli yerli ikili fayl əldəetmə köməkçisidir. O,
+   sabitlənmiş `wreq-js` nəqliyyat bağlamasını quraşdırmaq üçün istifadə edilmir və veb-kuki
+   provayderinin nəqliyyat sazlamasının uğursuz olduğunu göstərmir.
+
+**Heç bir tədbir tələb olunmur** — yuxarı axın paketlərini fork etmədən xəbərdarlıqları tamamilə gizlətmək mümkün deyil.
+
+---
+
+## npm install-scripts Bloklanmış Xəbərdarlıq (qlobal quraşdırma)
+
+<a name="npm-install-scripts-blocked-warning-global-install"></a>
+
+Daha yeni npm versiyaları bloklanmış asılılıq qarmaqları haqqında xəbərdarlıq edə bilər. Platforma opsiyaları aktivləşdirilmiş və həyat dövrü qarmaqları bloklanmış halda quraşdırın.
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+Diaqnostik çıxışda `better-sqlite3.serverReady` serverin npm quraşdırmasından `better-sqlite3` yükləyə, `:memory:` aça və sorğunu tamamlaya bildiyini bildirir. Nəşr edilmiş paket istehlakçının `node_modules` dən asılılıqları həll edir. Uyğun zəbt bağlaması isteğe bağlı platforma kimi gəlir.
+
+### Sistem açar zəncirində mövcud etimadnamələr
+
+Əgər siz artıq CLI etimadnamələri üçün açar zəncirindən istifadə edirsinizsə, həmin kontekstlərdən istifadə etməzdən əvvəl quraşdırılmış `keytar@7.9.0` bağlamasını hazırlayın:
+
+```bash
+omniroute runtime repair --keytar
+```
+
+Bu açıq uyğunluq əməliyyatı npm paketinin bütövlüyü yoxlanışından kənar GitHub -dan keytar-ın əvvəlcədən qurulmasını əldə edə bilər. Əvvəlcədən qurulma mövcud deyilsə, klaviatura çəngəl yerli alətlər silsiləsi istifadə edə bilər. npm 12-də siz qlobal quraşdırma zamanı sadəcə nəzərdən keçirilmiş versiyanı seçə bilərsiniz.
+
+```bash
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
+```
+
+### Könüllü ONNX CPU iş vaxtı
+
+ONNX paketinə onun CPU ikili faylları daxildir. Həyat dövrləri aktivləşdirilmiş köhnə npm buraxılışlarında Linux x64 ONNX çəngəl NuGet dən CUDA endirməyə cəhd edə bilər. Qarmaq uğursuz olarsa, npm həmin isteğe bağlı asılılıq zəncirini buraxa bilər. Paketlənmiş CPU iş vaxtından istifadə etmək üçün `--ignore-scripts --include=optional` ilə yenidən quraşdırın. Aktiv köhnə həyat dövrləri ilə test etmək lazımdırsa, npm-i işə salmazdan əvvəl `ONNXRUNTIME_NODE_INSTALL=skip` mühit dəyişənini təyin edin.
+
+ONNX Runtime 1.30.0 x64 və arm64-də Linux glibc və Windows, arm64-də macOS üçün CPU bağlamalarına malikdir. Intel macOS, Linux musl və Android/Termux həmin CPU ikili çoxluğun xaricindədir. LLMLingua sıxılma onun isteğe bağlı işləmə müddəti mövcud deyilsə, açılmır. Əsas server və wreq müstəqil işləyə bilər.
+
+### Mənbə yoxlamasından
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Ödəmə standart olaraq həyat dövrü qarmaqlarını bloklayır. `setup:dev` nəzərdən keçirilmiş inkişaf alətlərini hazırlayır, yerli asılılıqları təsdiqləyir, `.env.example` dən `.env` sinxronlaşdırır və Git qarmaqlarını quraşdırır.
+
+---
+
+<a id="gemini-web-and-playwright-chromium"></a>
+
+## Gemini Web və Playwright Chromium
+
+Gemini Web sorğusu Playwright Chromium-un quraşdırılmadığını bildirən mesajla `503` qaytarırsa, npm paketi mövcuddur, lakin brauzerin binar faylı yoxdur.
+Playwright brauzer endirmələrini qəsdən npm paketinin quraşdırılmasından ayrı saxlayır, buna görə də brauzer quraşdırılana qədər bu cavab gözləniləndir.
+
+Qlobal npm quraşdırması üçün Chromium-u OmniRoute paketinin qovluğundan quraşdırın ki, brauzer keşi eyni Playwright quraşdırmasına aid olsun:
+
+```bash
+cd "$(npm root -g)/omniroute"
+npx playwright install chromium
+```
+
+Quraşdırmadan sonra OmniRoute-u yenidən başladın, sonra Gemini Web sorğusunu təkrar edin. OmniRoute-u Docker obrazından işlədirsinizsə, Chromium və onun asılılıqlarını ehtiva edən `-web` obrazından (və ya `runner-web` yığım hədəfindən) istifadə edin; baza obrazı bunları ehtiva etmir.
+
+---
+
+## Sürətli həllər
+
+| Problem                                                    | Həll                                                                                                                                                                                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| İlk giriş işləmir                                          | `.env` faylında `INITIAL_PASSWORD` təyin edin (sərt kodlaşdırılmış standart dəyər yoxdur)                                                                                                                             |
+| İdarəetmə paneli yanlış portda açılır                      | `PORT=20128` və `NEXT_PUBLIC_BASE_URL=http://localhost:20128` təyin edin                                                                                                                                              |
+| Diskə heç bir jurnal yazılmır                              | `APP_LOG_TO_FILE=true` təyin edin və çağırış jurnalının qeydə alınmasının aktiv olduğunu yoxlayın                                                                                                                     |
+| EACCES: icazə rədd edildi                                  | `~/.omniroute` yolunu əvəz etmək üçün `DATA_DIR=/path/to/writable/dir` təyin edin                                                                                                                                     |
+| Marşrutlaşdırma strategiyası yadda saxlanmır               | Ən son v3.x buraxılışına yeniləyin (parametrlərin davamlı saxlanması üçün Zod sxemi düzəlişi əvvəlki versiyalarda təqdim edilib)                                                                                      |
+| Giriş zamanı çökmə / boş səhifə                            | Node.js versiyasını yoxlayın — aşağıdakı [Node.js uyğunluğu](#nodejs-compatibility) bölməsinə baxın                                                                                                                   |
+| `dlopen` / `slice is not valid mach-o file` (macOS)        | `cd $(npm root -g)/omniroute/app && npm rebuild better-sqlite3 && omniroute` əmrini icra edin — aşağıdakı [macOS yerli modulunun yenidən yığılması](#macos-native-module-rebuild) bölməsinə baxın                     |
+| Proksi üçün "fetch failed"                                 | Proksi konfiqurasiyasının düzgün səviyyədə təyin olunduğuna əmin olun — aşağıdakı [Proksi problemləri](#proxy-issues) bölməsinə baxın                                                                                 |
+| Docker `curl: (56) Recv failure: Connection reset by peer` | Docker port əlaqələndirməniz IPv6 üzərinə yönələ bilər. IPv4-ü məcbur etmək üçün `-p 127.0.0.1:20128:20128` istifadə edin və ya `curl -4` ilə sınaqdan keçirin. Aşağıdakı [Docker IPv6](#docker-ipv6) bölməsinə baxın |
+| Antivirus `README.md` faylını karantinə alır               | Yanlış müsbət nəticə — aşağıdakı [Antivirusun yanlış müsbət nəticələri](#antivirus-false-positives) bölməsinə baxın                                                                                                   |
+| Kaspersky Masaüstü tətbiqini troyan kimi işarələyir        | İmzalanmamış quraşdırıcıya görə davranış əsaslı yanlış müsbət nəticə — aşağıdakı [Antivirusun yanlış müsbət nəticələri](#antivirus-false-positives) bölməsinə baxın                                                   |
+
+---
+
+## Antivirus yalançı pozitivlər
+
+<a name="antivirus-false-positives"></a>
+
+### Avast/AVG karantin `README.md` `MD:HttpRequest-inf[Susp]` ilə
+
+**Bu yanlış müsbətdir. Heç bir şey yoluxmamışdır və heç bir tədbir tələb olunmur.**
+
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
+
+Əgər bu yaxınlarda başlayıbsa: fayl naturada dəyişməyib. README son nöqtələr cədvəlini böyütdü (MCP HTTP + SSE + A2A əlavə edildi) və daha çox `curl` nümunələri, bu da onu eşikdən kənara çıxardı.
+
+Fayl icra edilə bilən məzmunu olmayan inert sənəddir. Onu karantindən etibarlı şəkildə bərpa edə bilərsiniz.
+
+**Nə etməli:**
+
+1. **Bildirişləri dayandırın** — antivirusunuzda quraşdırma qovluğunu istisna edin (Avast: Parametrlər → İstisnaları), qlobal `node_modules` yolunuzu and/or OmniRoute data dir (`~/.omniroute/`) əlavə edin.
+2. **Yanlış müsbəti bildirin** — <https://www.avast.com/false-positive-file-form.php>, karantin qoyulmuş `README.md` əlavə olunur. Bu, hər kəsə kömək edən düzəlişdir, çünki bu, satıcının mətn faylına heuristik reaksiyasıdır.
+
+**Niyə bunu öz tərəfimizdən “düzəltmirik”:** nümunələr hamısı `http://localhost` və localhost öz imzalı sertifikat sürtünməsi olmadan `https` ola bilməz. Bir satıcının evristikasından yayınmaq üçün sənədləri qarışdırmaq skaner səhvini təmin etmək üçün hər bir oxucuya zərər verər.
+
+### Kaspersky Desktop proqramını `PDM:Trojan.Win32.Generic` kimi qeyd edir
+
+**Bu davranış heuristikindən yanlış müsbətdir. Heç bir şey yoluxmamışdır.** Kaspersky-nin `PDM:` prefiksi o deməkdir ki, qərar onun Proaktiv Müdafiə Modulundan (Sistem İzləyicisi) gəlir və bu, quraşdırıcının onu məlum zərərli proqrama uyğunlaşdırmaq əvəzinə nə etdiyini mühakimə edir. Yandırılan zaman Kaspersky bütün quraşdırma — "geri çəkir" və artıq — yazdığı faylları silir, beləliklə proqram xarab və ya itkin olur.
+
+Onun işarələdiyi fayllar masaüstü proqramla birləşdirilmiş elan edilmiş, açıq mənbəli asılılıqların ehtiyat hissələridir, məsələn:
+
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` və `workerProcessEntry.js` — [Playwright](https://playwright.dev), proqramdaxili provayderə daxil olmaq və brauzer tərəfindən dəstəklənən söhbət üçün istifadə edilən brauzer avtomatlaşdırma kitabxanası.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — veb-kuki provayderlərində brauzer-barmaq izi olan HTTP üçün istifadə edilən bərkidilmiş `wreq-js` yerli bağlama (`<arch>` `x64` və ya `arm64` dir).
+
+**Niyə atəş edir:** Windows quraşdırıcısıdır** hələ kod imzalanmamışdır** , buna görə də imzasız NSIS quraşdırıcısının reputasiyası sıfırdır və davranış evristikası maksimum təcavüzlə işləyir. Toplanmış yerli DLL və `%LOCALAPPDATA%\Programs\OmniRoute` altında yazılmış yüzlərlə `.js` faylı ( Next.js müstəqil quruluşundan hash-şəkilli paket qovluqları daxil olmaqla) ilə birlikdə bu, evristikanı keçmək üçün kifayətdir. Kodun imzalanması planlaşdırılır; enənə qədər yeni buraxılışlar bunu təkrarlaya bilər.
+
+**Nə etməli:**
+
+1. **Əvvəlcə yükləmənizi yoxlayın** (saxlanılmış faylı istisna edir). Hər buraxılış `sha512` sahəsini (base64) `OmniRoute.Setup.<version>.exe` quraşdırıcısını əhatə edən `latest.yml` nəşr edir. PowerShell-də quraşdırıcının olduğu qovluqdan:
+   ```powershell
+   $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
+     [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
+   [Convert]::ToBase64String($b)
+   ```
+   Çıxış `latest.yml` → `sha512` ilə uyğun olmalıdır. Əgər belə deyilsə, faylı silin və yalnız [GitHub buraxılışlar səhifəsindən](https://github.com/cheaper-inference/OmniRoute/releases) yenidən yükləyin.
+2. **+ istisna bərpa edin** — geri qaytarılmış elementləri karantindən bərpa edin və `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Parametrləri → Təhdidlər və İstisnalar) üçün istisna əlavə edin, sonra yenidən quraşdırın.
+3. **Yanlış müsbəti bildirin** — <https://opentip.kaspersky.com/>. İstifadəçi tərəfindən təqdim edilən FP hesabatları icazəli siyahıları həqiqətən sürətləndirir.
+
+---
+
+## Node.js Uyğunluğu
+
+<a name="nodejs-compatibility"></a>
+
+### Giriş səhifəsi çökür və ya "Modulun özünü qeydiyyatı" xətası göstərir
+
+**Səbəb:** Siz OmniRoute-nin təsdiq edilmiş təhlükəsiz iş vaxtı mərtəbəsindən kənar Node.js versiyasını işlədirsiniz. Ən çox rast gəlinən hal OmniRoute tələb etdiyi yamaqlanmış təhlükəsizlik mərtəbəsindən aşağı düşən köhnə Node 22 və ya 24 yamaq səviyyəsini idarə etməkdir.
+
+**Simptomlar:**
+
+- Giriş səhifəsində boş ekran və ya server xətası göstərilir
+- Konsol `Error: Module did not self-register` və ya oxşar yerli bağlama xətalarını göstərir
+- Giriş səhifəsində bir göstərilir** narıncı xəbərdarlıq banneri** iş vaxtı dəstəklənən təhlükəsiz siyasətdən kənardırsa, Node versiyanızla
+
+**Düzəlt:**
+
+1. Dəstəklənən Node.js LTS buraxılışını quraşdırın (tövsiyə olunur: Node.js 24.x):
+   ```bash
+   nvm install 24
+   nvm use 24
+   ```
+2. Versiyanızı yoxlayın: `node --version` 24.x LTS xəttində `v24.0.0` və ya daha yenisini göstərməlidir.
+3. OmniRoute yenidən quraşdırın: `npm install -g omniroute`
+4. Yenidən başladın: `omniroute`
+
+> **Dəstəklənən təhlükəsiz versiyalar:** `>=22.22.2 <23` və ya `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) və Node.js 26 tam dəstəklənir.
+
+### npm v11 +: `better-sqlite3` quraşdırılmayıb (modulu tapmaq mümkün deyil)
+
+<a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
+
+Quraşdırma isteğe bağlı asılılıqları buraxıbsa, isteğe bağlı paket itkin ola bilər. Dəstəklənən platforma və arxitektura üçün `better-sqlite3` paketində istifadə edilə bilən əvvəlcədən qurulma gəlir.
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+Gözlənilən paket quraşdırılıbsa və onun yerli sorğusu uğursuz olarsa, serveri dayandırın və `omniroute runtime repair` işə salın. Bu, quraşdırılmış SQLite paketi daxilində nəzərdən keçirilən mənbə quruluşunu işə salır və nəticədə bağlanmanı yoxlayır. Mənbə quruluşuna həmin paketə, C ++ alətlər silsiləsində və Node.js başlıqlarına yazma girişi lazımdır. Termux-da təmir tələb etməzdən əvvəl yerli qurma alətlərini (`pkg install python clang make`) quraşdırın.
+
+OmniRoute digər mövcud SQLite sürücülərinə geri düşə bilər. Yedek sifariş üçün [SQLite Runtime Resolution-a](../ops/SQLITE_RUNTIME.md) baxın.
+
+### macOS: `dlopen` / "dilim etibarlı mach-o faylı deyil"
+
+<a name="macos-native-module-rebuild"></a>
+
+Fərqli CPU arxitekturasından bağlama `slice is not valid mach-o file` ilə uğursuz ola bilər. Quraşdırmaq və xidmət etmək üçün eyni Node.js arxitekturasından istifadə edin. Apple Silicon-da yenidən quraşdırmadan əvvəl `process.arch` yoxlayın.
+
+```bash
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+Əgər gözlənilən SQLite paketi mövcuddursa və bağlama hələ də öz sorğusunu yerinə yetirmirsə, Xcode Command Line Tools-u quraşdırın və `omniroute runtime repair` işə salın.
+
+---
+
+## Proksi problemləri
+
+<a name="proxy-issues"></a>
+
+### Provayder doğrulaması "fetch failed" xətasını göstərir
+
+**Səbəb:** API açarının doğrulama son nöqtəsi (`POST /api/providers/validate`) əvvəllər proksi konfiqurasiyasından yan keçirdi və bu, proksi marşrutlaşdırması tələb edən mühitlərdə xətalara səbəb olurdu.
+
+**Həll (v3.5.5+):** Bu problem artıq aradan qaldırılıb. Provayder doğrulaması `runWithProxyContext` vasitəsilə marşrutlaşdırılır və provayder səviyyəli, eləcə də qlobal proksi parametrləri avtomatik olaraq nəzərə alınır.
+
+### Tokenin işləkliyinin yoxlanması "fetch failed" xətası ilə uğursuz olur
+
+**Səbəb:** Arxa fonda OAuth tokeninin yenilənməsi hər bağlantı üçün proksi konfiqurasiyasını müəyyən etmirdi.
+
+**Həll (v3.5.5+):** Tokenin işləkliyini yoxlayan planlaşdırıcı indi yeniləməyə cəhd etməzdən əvvəl hər bağlantı üçün proksi konfiqurasiyasını müəyyən edir. v3.5.5+ versiyasına yeniləyin.
+
+### SOCKS5 proksisi "invalid onRequestStart method" xətasını qaytarır
+
+**Səbəb:** Node.js 22-də undici@8 dispetçeri Node-un daxili `fetch()` implementasiyası ilə uyğun deyil.
+
+**Həll (v3.5.5+):** OmniRoute indi proksi dispetçeri aktiv olduqda undici-nin öz `fetch()` funksiyasından istifadə edir və beləliklə ardıcıl davranışı təmin edir. v3.5.5+ versiyasına yeniləyin.
+
+### WSL altında MITM proksisi: Windows hostundakı masaüstü tətbiqləri ələ keçirilmir
+
+**Səbəb:** MITM proksisi və onun CA sertifikatı OmniRoute-un işlədiyi mühitə quraşdırılır. WSL altında həmin mühit Linux qonaq sistemidir, AI masaüstü tətbiqləri (Kiro, Trae, Copilot, Zed, …) isə Windows hostunda işləyir. Host tətbiqləri qonaq sisteminin sertifikat deposuna etibar etmir və qonaq sisteminin sistem proksisi vasitəsilə marşrutlaşdırılmır, buna görə də masaüstü trafikinin ələ keçirilməsi burada işə düşmür.
+
+**Tövsiyə:** OmniRoute-u ələ keçirmək istədiyiniz masaüstü tətbiqləri ilə eyni əməliyyat sistemində yerli şəkildə işə salın (Windows tətbiqləri üçün Windows; macOS/Linux üçün də müvafiq olaraq). Host tətbiqlərini hədəfləyərkən OmniRoute-u WSL daxilində saxlamaq üçün yaradılmış CA sertifikatına Windows hostunda əl ilə etibar etmək və hər bir host tətbiqinin şəbəkə/proksi parametrlərini WSL proksi son nöqtəsinə yönəltmək tələb olunur — bu, dəstəklənməyən və etibarsız bir konfiqurasiyadır.
+
+---
+
+## Provayder problemləri
+
+### "Language model did not provide messages"
+
+**Səbəb:** Provayder kvotası tükənib.
+
+**Həll:**
+
+1. İdarə panelindəki kvota izləyicisini yoxlayın
+2. Ehtiyat səviyyələri olan kombinasiyadan istifadə edin
+3. Daha ucuz/pulsuz səviyyəyə keçin
+
+### Sorğu tezliyinin məhdudlaşdırılması
+
+**Səbəb:** Abunəlik kvotası tükənib.
+
+**Həll:**
+
+- Ehtiyat keçid əlavə edin: `cc/claude-opus-4-6 → glm/glm-4.7 → if/qwen3.8-max-preview`
+- Ucuz ehtiyat variant kimi GLM/MiniMax istifadə edin
+
+### OAuth tokeninin müddəti bitib
+
+OmniRoute tokenləri avtomatik yeniləyir. Problemlər davam edərsə:
+
+1. İdarə paneli → Provayder → Yenidən qoşul
+2. Provayder bağlantısını silin və yenidən əlavə edin
+
+### Kiro-da birdən çox hesab: ikinci hesab birincini etibarsız edir
+
+**Səbəb:** Kiro-nun server tərəfi hər OIDC müştəri qeydiyyatı üçün yalnız bir aktiv sessiyaya icazə verir.
+İki hesab eyni qeydiyyatdan keçmiş müştərini paylaşdıqda (v3.8.0-dan əvvəl idxal edilmiş bağlantılar),
+bir hesabın tokeninin yenilənməsi digərinin yeniləmə tokenini etibarsız edir.
+
+**Həll (v3.8.0+):** Təsirlənmiş bağlantıları yenidən idxal edin.
+v3.8.0-dan başlayaraq **Tokeni idxal et**,
+**Google/GitHub sosial girişi** və ya **Avtomatik idxal** vasitəsilə yaradılan hər yeni Kiro bağlantısı avtomatik olaraq özünə
+məxsus OIDC müştərisini qeydiyyatdan keçirir. Beləliklə, bağlantı tamamilə təcrid olunur və bir
+hesabın yenilənməsi digər hesablara təsir etmir.
+
+v3.8.0-dan _əvvəl_ idxal edilmiş bağlantılarda hər bağlantıya ayrıca müştəri
+qeydiyyatı yoxdur. Həmin bağlantılar ortaq sosial autentifikasiya yeniləmə son nöqtəsindən istifadə etməyə davam edir.
+Təcridi təmin etmək üçün köhnə bağlantını İdarə paneli → Provayderlər bölməsindən silin və onu
+üç idxal üsulundan hər hansı biri vasitəsilə yenidən əlavə edin.
+
+İki Kiro hesabını paralel şəkildə əlavə etmək üçün ətraflı məlumat və addım-addım təlimatlara
+[`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md) sənədində baxın.
+
+---
+
+## Bulud Problemləri
+
+### Bulud Sinxronizasiya Xətaları
+
+1. `BASE_URL` dəyərinin işləyən instansiyanıza yönəldiyini yoxlayın (məsələn, `http://localhost:20128`)
+2. `CLOUD_URL` dəyərinin bulud son nöqtənizə yönəldiyini yoxlayın (məsələn, `https://omniroute.dev`)
+3. `NEXT_PUBLIC_*` dəyərlərini server tərəfi dəyərləri ilə uyğun saxlayın
+
+### Buludda `stream=false` 500 Xətası Qaytarır
+
+**Əlamət:** Axınsız çağırışlar üçün bulud son nöqtəsində `Unexpected token 'd'...` xətası görünür.
+
+**Səbəb:** Müştəri JSON gözlədiyi halda yuxarı axın SSE faydalı yükü qaytarır.
+
+**Müvəqqəti həll:** Buluda birbaşa çağırışlar üçün `stream=true` istifadə edin. Lokal icra mühiti SSE→JSON ehtiyat mexanizmini ehtiva edir.
+
+### Bulud Qoşulduğunu Göstərir, Lakin "Yanlış API açarı" Deyir
+
+1. Lokal idarəetmə panelindən (`/api/keys`) yeni açar yaradın
+2. Bulud sinxronizasiyasını başladın: Buludu Aktivləşdir → İndi Sinxronlaşdır
+3. Köhnə/sinxronlaşdırılmamış açarlar buludda hələ də `401` qaytara bilər
+
+---
+
+## Docker Problemləri
+
+### Docker IPv6 / Bağlantının Sıfırlanması
+
+<a name="docker-ipv6"></a>
+
+**Əlamətlər:** `curl http://localhost:20128/v1/models` əmri `curl: (56) Recv failure: Connection reset by peer` qaytarır. İdarəetmə paneli və autentifikasiya tələb etməyən son nöqtələr işləyir, lakin autentifikasiya tələb edən son nöqtələr uğursuz olur — bu, autentifikasiya problemi kimi görünsə də, əslində belə deyil.
+
+**Səbəb:** `docker run -p 20128:20128` portu həm `0.0.0.0` (IPv4), həm də `::` (IPv6) üzərində dərc edir, lakin konteyner daxilindəki proses yalnız IPv4 üzərindən dinləyir. `localhost` ünvanının əvvəlcə `::1` kimi həll edildiyi hostlarda bağlantı arxasında dinləyici olmayan dərc edilmiş IPv6 portuna yönəlir → bağlantı sıfırlanır.
+
+**Həll:**
+
+1. **Sürətli diaqnostika:** `curl -4 http://localhost:20128/v1/models` əmrini icra edin. `-4` ilə işləyib onsuz uğursuz olursa, IPv6 ünvanına bağlanma uyğunsuzluğu var.
+2. **Daimi həll:** `docker run` əmrinizdə `-p 127.0.0.1:20128:20128` istifadə edərək açıq şəkildə IPv4 ünvanına bağlayın:
+   ```bash
+   docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
+   ```
+   Bu, IPv4 ünvanına bağlanmanı məcburi edir və həmçinin proksinin hostun bütün interfeyslərində əlçatan olmasının qarşısını alır.
+
+---
+
+### CLI Aləti Quraşdırılmayıb Kimi Göstərilir
+
+1. İcra mühiti sahələrini yoxlayın: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Portativ rejim üçün: `runner-cli` image hədəfindən istifadə edin (CLI alətləri daxildir)
+3. Host qoşma rejimi üçün: `CLI_EXTRA_PATHS` təyin edin və hostun bin kataloqunu yalnız oxuma rejimində qoşun
+4. Əgər `installed=true` və `runnable=false` olarsa: binar fayl tapılıb, lakin sağlamlıq yoxlamasından keçməyib
+
+### İcra Mühitinin Sürətli Yoxlanması
+
+```bash
+curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
+curl -s http://localhost:20128/api/cli-tools/claude-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
+curl -s http://localhost:20128/api/cli-tools/openclaw-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
+```
+
+---
+
+## Xərc Problemləri
+
+### Yüksək Xərclər
+
+1. İstifadə statistikasını İdarəetmə Paneli → İstifadə bölməsində yoxlayın
+2. Əsas modeli GLM/MiniMax ilə əvəz edin
+3. Kritik olmayan tapşırıqlar üçün pulsuz tarifdən (Qoder, Kiro) istifadə edin
+4. Hər API açarı üçün xərc büdcəsi təyin edin: İdarəetmə Paneli → API Açarları → Büdcə
+
+---
+
+## Sazlama
+
+### Jurnal Fayllarını Aktivləşdirin
+
+`.env` faylınızda `APP_LOG_TO_FILE=true` təyin edin. Tətbiq jurnalları `logs/` altında yazılır.
+Çağırış jurnalı konveyeri parametrlərdə aktivləşdirildikdə sorğu artefaktları `${DATA_DIR}/call_logs/` altında saxlanılır.
+Konveyer qeydəalması aktiv olduqda, axın hissələrinin faydalı yüklərini buraxmaq üçün `CALL_LOG_PIPELINE_CAPTURE_STREAM_CHUNKS=false` təyin edin və ya artefaktın KB ilə limitini dəyişmək üçün `CALL_LOG_PIPELINE_MAX_SIZE_KB` dəyərini tənzimləyin.
+
+### Provayderin Sağlamlığını Yoxlayın
+
+```bash
+# Sağlamlıq idarəetmə paneli
+http://localhost:20128/dashboard/health
+
+# API sağlamlıq yoxlaması
+curl http://localhost:20128/api/monitoring/health
+```
+
+### İcra Mühiti Yaddaşı
+
+- Əsas vəziyyət: `${DATA_DIR}/storage.sqlite` (provayderlər, kombinasiyalar, aliaslar, açarlar, parametrlər)
+- İstifadə: `storage.sqlite` daxilindəki SQLite cədvəlləri (`usage_history`, `call_logs`, `proxy_logs`) + istəyə bağlı `${DATA_DIR}/call_logs/`
+- Tətbiq jurnalları: `<repo>/logs/...` (`APP_LOG_TO_FILE=true` olduqda)
+- Çağırış jurnalı artefaktları: çağırış jurnalı konveyeri aktiv olduqda `${DATA_DIR}/call_logs/YYYY-MM-DD/...`
+
+Sorğu Jurnalları səhifəsindəki **Tarixçəni təmizlə** əməliyyatı `call_logs`, köhnə `request_detail_logs` və lokal `${DATA_DIR}/call_logs/` artefakt kataloqunu təmizləyir.
+
+---
+
+## Avtomatik açarın problemləri
+
+### Provayder OPEN vəziyyətində ilişib qalıb
+
+Provayderin avtomatik açarı OPEN vəziyyətində olduqda, soyuma müddəti bitənədək sorğular bloklanır.
+
+**Həll:**
+
+1. **İdarə paneli → Parametrlər → Dayanıqlılıq** bölməsinə keçin
+2. Təsirə məruz qalan provayder üçün avtomatik açar kartını yoxlayın
+3. Bütün avtomatik açarları sıfırlamaq üçün **Hamısını sıfırla** düyməsinə klikləyin və ya soyuma müddətinin bitməsini gözləyin
+4. Sıfırlamadan əvvəl provayderin həqiqətən əlçatan olduğunu yoxlayın
+
+### Provayder avtomatik açarı davamlı işə salır
+
+Əgər provayder dəfələrlə OPEN vəziyyətinə keçirsə:
+
+1. Xəta ardıcıllığını görmək üçün **İdarə paneli → Sağlamlıq → Provayderin sağlamlığı** bölməsini yoxlayın
+2. **Parametrlər → Dayanıqlılıq → Provayder profilləri** bölməsinə keçərək xəta həddini artırın
+3. Provayderin API limitlərini dəyişib-dəyişmədiyini və ya yenidən autentifikasiya tələb edib-etmədiyini yoxlayın
+4. Gecikmə telemetriyasını nəzərdən keçirin — yüksək gecikmə zaman aşımı əsaslı xətalara səbəb ola bilər
+
+---
+
+## Audio transkripsiyası problemləri
+
+### "Dəstəklənməyən model" xətası
+
+- İlk seqmenti giriş məlumatlarına sahib olduğunuz provayder olan model id-sindən istifadə edin (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Sadəcə `deepgram/nova-3` istifadəsi yerli Deepgram açarı tələb edir.
+- Provayderin **İdarə paneli → Provayderlər** bölməsində qoşulduğunu yoxlayın
+
+### Transkripsiya boş nəticə qaytarır və ya uğursuz olur
+
+- Dəstəklənən audio formatlarını yoxlayın: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Fayl ölçüsünün provayder limitləri daxilində olduğunu yoxlayın (adətən < 25MB)
+- Provayder kartında API açarının etibarlılığını yoxlayın
+
+---
+
+## Tərcüməçi sazlaması
+
+Format tərcüməsi problemlərini sazlamaq üçün **İdarə paneli → Tərcüməçi** bölməsindən istifadə edin:
+
+| Rejim                | Nə zaman istifadə edilməlidir                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Sınaq meydançası** | Giriş/çıxış formatlarını yan-yana müqayisə edin — necə tərcümə edildiyini görmək üçün uğursuz sorğunu yapışdırın |
+| **Söhbət testeri**   | Canlı mesajlar göndərin və başlıqlar daxil olmaqla tam sorğu/cavab məlumat yükünü yoxlayın                       |
+| **Test stendi**      | Hansı tərcümələrin pozulduğunu müəyyən etmək üçün format kombinasiyaları üzrə toplu testlər icra edin            |
+| **Canlı monitor**    | Fasilələrlə baş verən tərcümə problemlərini aşkarlamaq üçün real vaxt rejimində sorğu axınını izləyin            |
+
+### Ümumi format problemləri
+
+- **Düşünmə teqləri görünmür** — Hədəf provayderin düşünməni dəstəkləyib-dəstəkləmədiyini və düşünmə büdcəsi parametrini yoxlayın
+- **Alət çağırışları itir** — Bəzi format tərcümələri dəstəklənməyən sahələri silə bilər; bunu Sınaq meydançası rejimində yoxlayın
+- **Sistem göstərişi yoxdur** — Claude və Gemini sistem göstərişlərini fərqli şəkildə emal edir; tərcümə çıxışını yoxlayın
+- **SDK obyekt əvəzinə emal edilməmiş sətir qaytarır** — v1.x versiyasında həll edilib; cavab təmizləyicisi OpenAI SDK Pydantic doğrulama xətalarına səbəb olan qeyri-standart sahələri (`x_groq`, `usage_breakdown` və s.) silir. Bunu v3.x+ versiyasında hələ də görürsünüzsə, xəta hesabatı yaradın.
+- **GLM/ERNIE `system` rolunu rədd edir** — v1.x versiyasında həll edilib; rol normallaşdırıcısı uyğun olmayan modellər üçün sistem mesajlarını avtomatik olaraq istifadəçi mesajları ilə birləşdirir. Bunu v3.x+ versiyasında hələ də görürsünüzsə, xəta hesabatı yaradın.
+- **`developer` rolu tanınmır** — v1.x versiyasında həll edilib; OpenAI olmayan provayderlər üçün avtomatik olaraq `system` roluna çevrilir. Bunu v3.x+ versiyasında hələ də görürsünüzsə, xəta hesabatı yaradın.
+- **`json_schema` Gemini ilə işləmir** — v1.x versiyasında həll edilib; `response_format` artıq Gemini-nin `responseMimeType` + `responseSchema` formatına çevrilir. Bunu v3.x+ versiyasında hələ də görürsünüzsə, xəta hesabatı yaradın.
+
+---
+
+## Dayanıqlılıq Parametrləri
+
+### Avtomatik sorğu tezliyi məhdudiyyətinin işə düşməməsi
+
+- Avtomatik sorğu tezliyi məhdudiyyəti yalnız API açarı provayderlərinə tətbiq olunur (OAuth/abunəlik üçün deyil)
+- **Settings → Resilience → Provider Profiles** bölməsində avtomatik sorğu tezliyi məhdudiyyətinin aktiv olduğunu yoxlayın
+- Provayderin `429` status kodları və ya `Retry-After` başlıqları qaytarıb-qaytarmadığını yoxlayın
+
+### Eksponensial gecikmənin tənzimlənməsi
+
+Provayder profilləri bu parametrləri dəstəkləyir:
+
+- **Baza gecikməsi** — İlk xətadan sonrakı ilkin gözləmə müddəti (standart: 1s)
+- **Maksimum gecikmə** — Maksimum gözləmə müddəti həddi (standart: 30s)
+- **Vuruq** — Hər ardıcıl xəta üçün gecikmənin nə qədər artırılacağı (standart: 2x)
+
+### Kütləvi eyni vaxtlı sorğuların qarşısının alınması
+
+Çoxsaylı paralel sorğular sorğu tezliyi məhdudlaşdırılmış provayderə göndərildikdə, OmniRoute sorğuları ardıcıl icra etmək və zəncirvari xətaların qarşısını almaq üçün mutex + avtomatik sorğu tezliyi məhdudiyyətindən istifadə edir. API açarı provayderləri üçün bu, avtomatik həyata keçirilir.
+
+### Söhbət sorğuları 503 / chat_admission_busy xətası ilə uğursuz olur
+
+**Əlamətlər:**
+
+- Söhbət tamamlamaları son nöqtəsi xəta kodu
+  `chat_admission_busy` olan, yenidən sınaqdan keçirilə bilən `503` cavabı qaytarır.
+- Cavaba `Retry-After` daxildir. #12135 versiyasından etibarən dəyər müşahidə olunan
+  doluluq əsasında hesablanır — sorğunun artıq gözlədiyi `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS`
+  pəncərəsi ilə cari ağır yük icarələrinin saxlanma müddətindən daha böyük olanı seçilir —
+  tam saniyəyə yuxarı yuvarlaqlaşdırılır və 60 ilə məhdudlaşdırılır. Giriş mexanizmi boş olduqda
+  tarixi minimumlar qorunur: bayt əsaslı yolda 2 saniyə, struktur əsaslı yolda isə 1 saniyə
+  (bu yola həmçinin `reason: "structure_limit"` daxildir).
+- Bu, başqa bir ağır yüklü söhbət və ya uzunmüddətli axın cavabı hələ icra olunarkən baş verə
+  bilər.
+
+Bayt əsaslı cavab gövdəsi:
+
+```json
+{
+  "error": {
+    "message": "Chat admission capacity is temporarily unavailable. Retry shortly.",
+    "type": "server_error",
+    "code": "chat_admission_busy"
+  }
+}
+```
+
+Struktur əsaslı cavab eyni növ və koddan istifadə edir, lakin mesaj
+`Local chat admission capacity is busy for this structurally heavy request; upstream provider routing was not attempted. Retry shortly.`
+və `reason: "structure_limit"` olur.
+Standart hədlərdə sorğuda ən azı `200` mesaj, ən azı `64` alət və ya ən azı `32,000`
+təxmini token olduqda, yaxud məhdudlaşdırılmış struktur qiymətləndirilməsi `10,000` ziyarət
+edilmiş qovşaq və ya `12` dərinlik hədlərini tükətdikdə sorğu struktur baxımından ağır hesab olunur.
+
+**Səbəb:** Bu, yuxarı axın provayderinin xətası deyil, OmniRoute daxilində məqsədli yükün
+azaldılmasıdır. Hər proses böyük sorğu gövdəsini yaddaşda saxlamazdan və təhlil etməzdən əvvəl
+məhdud ağır yük tutumunu rezerv etmək üçün prosesə lokal qoruyucudan istifadə edir. Ağır yük
+icarəsi SSE cavabının bütün ömrü boyunca saxlanılır.
+
+**#503-fanout:** bu düzəlişdən əvvəl qoruyucu, host yaddaşından asılı olmayaraq paralelliyi sabit
+sorğu SAYI ilə (`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`, standart `1`) məhdudlaşdırırdı, buna görə
+kodlaşdırma agentlərinin sorğuları şaxələndirməsi (çoxsaylı subagentlər/CLI-lər, adətən > 256 KB
+olan gövdələr) faktiki paralelliyi təxminən 1-ə endirir və tamamilə normal yük altında 503 xətalarına
+səbəb olurdu. Qoruyucu indi özünü avtomatik tənzimləyir: prosesin real yaddaş həddindən hesablanan
+avtomatik müəyyənləşdirilmiş qəbul BAYT büdcəsi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ilə idarə
+olunur və həmçinin real vaxt resurs təzyiqi siqnalını nəzərə alır — beləliklə, sadəcə birdən çox
+ağır sorğunun eyni vaxtda gəlməsinə görə deyil, yalnız host həqiqətən yaddaş təzyiqi altında
+olduqda yükü azaldır. Köhnə say həddi (`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`) hələ də nəzərə
+alınır, lakin yalnız onu açıq şəkildə təyin etdikdə.
+
+Tutum dolu olduqda, ağır yük sorğusu yenidən sınaqdan keçirilə bilən `503` cavabını qaytarmazdan
+əvvəl yerin boşalması üçün maksimum `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS` müddəti qədər gözləyir
+(standart dəyər `RATE_LIMIT_MAX_WAIT_MS`; `0` gözləməni deaktiv edir). Məhdud gözləmə ona görə
+mövcuddur ki, ağır alt sorğuları paralel şəkildə şaxələndirən agent tipli müştərilər
+(OpenCode, Claude Code, Cursor) dərhal rədd cavabları alaraq bütün təkrar sınaq büdcəsini
+tükətmək və tapşırığın ortasında dayanmaq əvəzinə sorğu partlayışını ardıcıl icra etsinlər.
+Cari ağır yük icarələrinin doluluğu, müəyyənləşdirilmiş bayt büdcəsi və real vaxt təzyiq
+dərəcəsi `GET /api/monitoring/health` → `chatAdmission` bölməsində (`inflightBytes`,
+`maxInflightBytes`, `budgetSource`, `pressureSeverity`, `countCapEnabled`) göstərilir — hər
+hansı mühit dəyişənini dəyişməzdən əvvəl bunları yoxlayın.
+Settings → Resilience → Request Queue → Concurrent Requests bunu idarə etmir; həmin parametr
+ayrıca provayder sorğu növbəsi mexanizmini idarə edir.
+
+**Həll:**
+
+1. Əvvəlcə yenidən cəhd edin. Müştərilər sorğunu dərhal təkrarlamaq əvəzinə `Retry-After`
+   başlığına əməl etməli və gecikmədən istifadə etməlidir.
+2. Nəyisə tənzimləməzdən əvvəl `/api/monitoring/health` → `chatAdmission` bölməsini yoxlayın.
+   `countCapEnabled: false` və böyük `maxInflightBytes` dəyəri avtomatik müəyyənləşdirilmiş
+   büdcənin artıq düzgün işlədiyini göstərir; `high`/`critical` `pressureSeverity` dəyəri hostda
+   həqiqətən yaddaş çatışmazlığı olduğunu göstərir — bunu qəbul mexanizminin mühit dəyişəni ilə
+   düzəltmək mümkün deyil, daha çox RAM və ya daha kiçik iş yükü tələb olunur.
+3. Yalnız `/api/monitoring/health` avtomatik müəyyənləşdirilmiş büdcənin hostunuz üçün həqiqətən
+   çox kiçik olduğunu göstərirsə (bu nadir haldır — büdcə artıq konteynerdən fiziki serverə qədər
+   miqyaslanır), köhnə sorğu sayı həddinə qayıtmaq əvəzinə onu birbaşa
+   `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` ilə əvəzləyin.
+
+Rəsmi qəbul parametrləri üçün [mühit dəyişənləri arayışına](../reference/ENVIRONMENT.md#4-security--authentication)
+baxın.
+
+---
+
+## İstəyə bağlı RAG / LLM xəta taksonomiyası (16 problem)
+
+Bəzi OmniRoute istifadəçiləri şlüzü RAG və ya agent steklərinin önündə yerləşdirirlər. Belə konfiqurasiyalarda qəribə bir vəziyyətə tez-tez rast gəlinir: OmniRoute sağlam görünür (provayderlər işləyir, marşrutlaşdırma profilləri qaydasındadır, sürət məhdudiyyəti xəbərdarlıqları yoxdur), lakin yekun cavab yenə də səhv olur.
+
+Təcrübədə bu insidentlər adətən şlüzün özündən deyil, sonrakı RAG konveyerindən qaynaqlanır.
+
+Bu xətaları təsvir etmək üçün ortaq terminologiyadan istifadə etmək istəyirsinizsə, təkrarlanan on altı RAG / LLM xəta modelini müəyyənləşdirən, MIT lisenziyalı xarici mətn resursu olan WFGY ProblemMap-dən istifadə edə bilərsiniz. Ümumi səviyyədə bu resurs aşağıdakıları əhatə edir:
+
+- axtarış sapması və pozulmuş kontekst sərhədləri
+- boş və ya köhnəlmiş indekslər və vektor anbarları
+- embeddinq və semantika uyğunsuzluğu
+- promptun yığılması və kontekst pəncərəsi problemləri
+- məntiqin çökməsi və həddindən artıq əminliklə verilən cavablar
+- uzun zəncir və agent koordinasiyası xətaları
+- çoxagentli yaddaş və rol sapması
+- yerləşdirmə və ilkin işəsalma ardıcıllığı problemləri
+
+İdeya sadədir:
+
+1. Səhv cavabı araşdırarkən aşağıdakıları qeydə alın:
+   - istifadəçi tapşırığı və sorğusu
+   - OmniRoute daxilindəki marşrut və ya provayder kombinasiyası
+   - sonrakı mərhələdə istifadə olunan hər hansı RAG konteksti (əldə edilmiş sənədlər, alət çağırışları və s.)
+2. İnsidenti bir və ya iki WFGY ProblemMap nömrəsi (`No.1` … `No.16`) ilə uyğunlaşdırın.
+3. Nömrəni öz idarə panelinizdə, əməliyyat təlimatınızda və ya insident izləmə sisteminizdə OmniRoute jurnallarının yanında saxlayın.
+4. RAG stekinizi, axtarış komponentinizi və ya marşrutlaşdırma strategiyanızı dəyişdirməli olub-olmadığınızı müəyyənləşdirmək üçün müvafiq WFGY səhifəsindən istifadə edin.
+
+Tam mətn və konkret reseptlər burada yerləşir (MIT lisenziyası, yalnız mətn):
+
+[WFGY ProblemMap README](https://github.com/onestardao/WFGY/blob/main/ProblemMap/README.md)
+
+OmniRoute arxasında RAG və ya agent konveyerləri işlətmirsinizsə, bu bölməni nəzərə almaya bilərsiniz.
+
+---
+
+## v3.8.0 Məlum problemlər
+
+v3.8.0 buraxılışına xas problemlər və onların cari müvəqqəti həlləri. Düzəliş sonrakı yamaq versiyasında təqdim olunarsa, müvafiq qeyd yenilənəcək və ya silinəcək.
+
+### Devin CLI autentifikasiya xətaları
+
+**Əlamətlər:**
+
+- Devin əsaslı alətlər çağırılarkən "Devin CLI not found" və ya "auth failed" xətası
+- CLI icra mühiti yoxlaması `installed=false` nəticəsini göstərir
+
+**Səbəblər:**
+
+- `CLI_DEVIN_BIN` mövcud olmayan yola işarə edir
+- Devin CLI hostda quraşdırılmayıb
+
+**Həll:**
+
+1. Platformanız üçün Devin CLI-ni quraşdırın
+2. `.env` faylında `CLI_DEVIN_BIN=/usr/local/bin/devin` (və ya faktiki yol) təyin edin
+3. OmniRoute-u yenidən başladın və **Dashboard → CLI Tools** bölməsindən təkrar sınaqdan keçirin
+
+### Modelin gözləmə müddəti ilişib qalır (əl ilə sıfırlama)
+
+**Əlamətlər:**
+
+- Bitmə vaxtı keçdikdən sonra belə model gözləmə rejimində göstərilməyə davam edir
+- Vaxt möhürü keçmişdə olsa da, kombinasiya üzrə marşrutlaşdırma sorğuları modeli ötürməyə davam edir
+
+**Əl ilə sıfırlama:**
+
+- **İdarə paneli:** **Settings → Model Cooldowns** → təsirlənmiş kartda **Re-enable** düyməsinə klikləyin
+- **API:** idarəetmə autentifikasiya başlıqları ilə `DELETE /api/resilience/model-cooldowns`
+
+### Command Code provayderinə qoşulma 403 xətası ilə uğursuz olur
+
+**Əlamətlər:**
+
+- Command Code provayderi ilə əlaqə yoxlanılarkən 403 xətası
+- Yeni əlavə edildikdən sonra provayder kartında "unauthorized" göstərilir
+
+**Səbəb:** OAuth axını tamamlanmayıb (əks çağırış qəbul edilməyib və ya token saxlanılmayıb).
+
+**Həll:**
+
+- OAuth axınını yenidən başlatmaq üçün CLI-dan `omniroute providers` əmrini icra edin və ya
+- OAuth prosesini **Dashboard → Providers → Command Code → Reconnect** bölməsindən yenidən başladın
+
+### ModelScope aqressiv 429 gözləmə müddətləri qaytarır
+
+**Əlamətlər:**
+
+- Kiçik sorğu sıçrayışından sonra ModelScope-da çox qısa və ya dərhal başlayan gözləmə müddətləri
+- Kombinasiya üzrə marşrutlaşdırma ModelScope-u gözləniləndən daha tez ötürür
+
+**Səbəb:** ModelScope provayderə xas `Retry-After` başlıqları göndərir. v3.8.0 bu başlıqlar üçün xüsusi emal mexanizmi ilə təchiz olunur, buna görə də daha köhnə versiyalar onları ümumi sürət məhdudiyyəti göstərişləri kimi yanlış şərh edir.
+
+**Həll:**
+
+- v3.8.0 və ya daha yeni versiyadan istifadə etdiyinizə əmin olun
+- **Settings → Resilience** bölməsində `useUpstream429BreakerHints` keçidinin aktiv olduğunu yoxlayın
+
+### OMNIROUTE_WS_BRIDGE_SECRET istehsal mühitində yoxdur
+
+**Əlamətlər:**
+
+- Uzaq istehsal hostunda işləyərkən hər Codex/Responses WebSocket körpüsü sorğusunda 401 xətası
+- WebSocket körpüsünün əl sıxışması bağlantı qurulduqdan dərhal sonra bağlanır
+
+**Səbəb:** İstehsal mühitində `OMNIROUTE_WS_BRIDGE_SECRET` mühit dəyişəni yoxdur.
+
+**Həll:**
+
+1. Təsadüfi məxfi dəyər yaradın: `openssl rand -hex 32`
+2. İstehsal serverinin mühitində (və körpü ilə əlaqə saxlayan bütün klientlərdə) `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` təyin edin
+3. OmniRoute-u yenidən başladın
+
+### Responses API: fon rejimi sinxron rejimə endirilib
+
+**Əlamətlər:**
+
+- Jurnala xəbərdarlıq yazılır: `background mode degraded to synchronous`
+- `background: true` sorğusu fon tapşırığı identifikatoru əvəzinə adi sinxron cavab qaytarır
+
+**Səbəb:** v3.8.0 xəbərdarlıq göndərməklə yanaşı, Responses API-də `background: true` parametrini qəsdən sinxron icraya endirir. Tam asinxron fon icrası gələcəkdə təqdim ediləcək funksionallıqdır.
+
+**Həll:**
+
+- Klienti `background` parametri olmadan çağırış etməyə uyğunlaşdırın və ya
+- Tam asinxron fon rejimini təqdim edən sonrakı buraxılışı gözləyin (dəyişiklik jurnalını izləyin)
+
+---
+
+## Yavaş işə salınma / Hazırlıq müddəti
+
+Əgər CLI `⚠ Server did not respond within 60s` çap edirsə, lakin server həqiqətən işləyirsə, hazırlığın yoxlanılması büdcəsi mühitiniz üçün çox qısadır.
+
+Bu, adətən Windows (antivirus, fayl sistemi izləyiciləri) və ya ağır başlanğıc iş yükləri olan konteynerlərdə olur.
+
+**Büdcəni artırmağı — :**
+
+```bash
+# Via env var (persists across starts):
+export OMNIROUTE_READY_TIMEOUT_MS=180000   # 3 minutes
+omniroute serve
+
+# Via CLI flag (one-off):
+omniroute serve --ready-timeout 180000
+```
+
+Varsayılan olaraq 60 000 ms (60 s) təşkil edir. Xəbərdarlıq yalnız məlumat xarakteri daşıyır; server arxa planda işə davam edir və yükləmə tamamlandıqdan sonra əlçatan olacaq.
+
+`OMNIROUTE_READY_TIMEOUT_MS` haqqında tam məlumat üçün [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) baxın.
+
+---
+
+## CCR / dedup məsələləri
+
+Sıxılma CCR (`ccr`) və `session-dedup` alətləri üçün diaqnostik matrisa. Tam operator arayışı (markerlər, ilkin şərtlər, alət üzrə əhatə dairələri, axtarış səhifələri) üçün [Sıxılma Mühərrikləri → İlkin şərtlər / operator təlimatına](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) baxın.
+
+| Simptom                                                                                   | Mümkün səbəb                                                                                                                                   | Doğrulayın                                                                                                                        | Düzəlt                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                            | Route-guard loopback auth, nəqliyyat səhvi deyil. Heç `Bearer` və ya `mcp:connect`/`manage`/`admin` olmayan açar `/api/mcp/` marşrutuna çatdı. | Sorğu no/invalid `Authorization` başlığını daşıyırdı.                                                                             | Etibarlı `Bearer` açarı göndərin. Uzaqdan idarəetmə açarı `mcp:connect` (yalnız `/api/mcp/` yerli kəsilməsinə icazə verir) və ona lazım olan xüsusi read/write əhatəsini saxlaya bilər.                                                                                                              |
+| **blok tapılmadı** — `omniroute_ccr_retrieve` hashı rədd edir                             | Hash 24 hex dəyər deyil və ya səhv kopyalanıb və ya blok artıq vaxtı keçib/çıxarılıb.                                                          | `[CCR retrieve hash=…]` markerindəki 24 hex dəyəri ilə hashı müqayisə edin; mağaza vəziyyəti üçün `omniroute_ccr_stats` yoxlayın. | Markerdən 24 hex hex-i hərfi kopyalayın. Əgər blok həqiqətən yox olubsa, o, TTL nı keçmişdir və ya heç vaxt dayanıqlı mağazaya çatmayıb (512 KB dən çox bloklar və bulud işləmə müddətindəki hər blok, yalnız yaddaşda qalır və yenidən işə salındıqda sağ qalmır).                                  |
+| **CCR no-op** — blok sıxılmayıb (mətn dəyişməz olaraq geri qayıdır)                       | Sıxılma həddinin altında bloklayın və ya CCR mühərriki / rejimi qeyri-aktivdir.                                                                | Aktiv sıxılma `strategy`/`enabled` və blok ölçüsünü eşiklə müqayisə edin.                                                         | CCR (və ya onu işlədən yığılmış rejimi) aktivləşdirin və blokun saxlamağa dəyər olacaq qədər böyük olduğunu təsdiqləyin. A no-op səhv deyil — o "sıxışdırmaq üçün heç bir şeydir."                                                                                                                   |
+| **deup marker** — `[dedup:ref sha=…]` çıxışda görünür                                     | **Qəsdən geriyə baxmaq** , itki və ya səhv deyil. `session-dedup` elided mətn artıq eyni sessiyanın əvvəlki növbəsində göndərilmişdir.         | Eyni mətnin sessiyada daha əvvəl göründüyünü təsdiqləyin.                                                                         | Heç bir şey etməyin — aləti çağırmayın və onu yenidən qurmağa çalışmayın. İlk rast gəlinən kanonik nüsxədir; cari növbə heç vaxt yenidən yazılmır, sonrakı döngədə deupsiya edilir.                                                                                                                  |
+| **Kod rejimi** — `omniroute_ccr_*` alətləri `tools[]` / CCR təlimatında yoxdur (OpenCode) | OpenCode Kod Modu (standart) MCP alətlərini `tools[]`-dən gizlədərək modelə yalnız yerli alətləri reklam edir.                                 | OpenCode MCP server girişini `codemode` üçün yoxlayın.                                                                            | Server girişində `codemode: false` təyin edin (a** müştəri** parametr) beləliklə MCP alətləri reklam olunur. `omniroute` adlı server `omniroute_omniroute_ccr_retrieve` ifşa edir; `_` uyğun separatordur, ona görə də sorğu CCR markerini daşıdıqdan sonra CCR təlimatı həmin ad altında yeridilir. |
+
+Daha çox simptomlar:
+
+| Simptom                                                                                              | Mümkün səbəb                                                                                                                                                                                      | Düzəlt                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                              | HTTP 403 deyil, MCP aləti xətası nəticəsi (`isError: true`). Zəng edənin açarında tələb olunan əhatə dairəsi yoxdur.                                                                              | Hər alət cədvəlindən əhatə dairəsini əlavə edin (operator təlimatına baxın). Məsələn, `omniroute_ccr_retrieve` `read:compression` lazımdır.                                                     |
+| `Unknown Mcp-Session-Id`                                                                             | Streamable-HTTP sessiyası boş qaldı və biçildi (`OMNIROUTE_MCP_SESSION_IDLE_MS`); server HTTP 404 cavab verir.                                                                                    | Yenidən qoşulun və ya — yenidən başladın** yox** düyməni fırladın, əhatə dairəsini dəyişdirin və ya alətin adını dəyişdirin. Bu 401/403. deyil                                                  |
+| alət nəticəsində `JSON Parse error` / `Unterminated string`                                          | MCP alət mətni `mcpAccessibility.maxTextChars` (defolt `50000`) JSON ortasında kəsilmişdir.                                                                                                       | Çılpaq tam əvəzinə səhifələnmiş `mode` istifadə edin: `mode:"grep"`, `mode:"lines"`, `mode:"head"`, `mode:"tail"` və ya `mode:"stats"`. Əsas qayda: `chars > 40000` → a `mode` istifadə edin.   |
+| `Failed to open SSE stream`                                                                          | Nəqliyyat `streamable` olarkən müştəri miras `/api/mcp/sse` singletonunu vurdu.                                                                                                                   | Müştərini `/api/mcp/sse` yerinə `/api/mcp/stream` (axın edilə bilən son nöqtə) üzərinə yönəldin.                                                                                                |
+| **Ölü stdio ürək döyüntüsü** — `mcp-heartbeat.json` HTTP nəqli işləyərkən `pidAlive: false` göstərir | Ürək döyüntüsü faylı stdio qalıqlarıdır (köhnəlmiş PID və ya başqa versiya); HTTP nəqlləri prosesdədir və bunun əvəzinə `getMcpHttpStatus()` dən vəziyyət haqqında hesabat verir (fayl yazılmır). | Heç bir hərəkət — nəqliyyat sağlamdır. Həqiqət ürək döyüntüsü faylı deyil, `/api/mcp/status` dən `httpTransport.online` / `startedAt` dir. Serveri yenidən başlatmayın və ya açarı döndərməyin. |
+
+---
+
+## Hələ də yapışmısınız?
+
+- **GitHub Məsələləri** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Memarlıq** : Daxili təfərrüatlar üçün [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) baxın
+- **API İstinad** : Bütün son nöqtələr üçün [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) baxın
+- **Sağlamlıq Paneli** : Yoxlayın** Dashboard → Health** real vaxt sistem statusu üçün
+- **Tərcüməçi** : İstifadə edin** Dashboard → Translator** format problemlərini aradan qaldırmaq üçün
