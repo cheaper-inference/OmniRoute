@@ -1,4 +1,8 @@
 import { projectProviderValidationResultForPublicResponse } from "@/lib/providers/validation/transport";
+import {
+  isCommandCodePlanRefusal,
+  PLAN_NOT_ACCEPTED,
+} from "@omniroute/open-sse/services/planHarnessRefusal.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { makeDiagnosis } from "./codexAppServerHealth";
 import { classifyAmbiguousOrAuthError, type ClassifyFailureArgs } from "./mistralAmbiguousAuth";
@@ -49,6 +53,10 @@ export function classifyFailure({
   // the generic 401/403 branch below would mark it "upstream_auth_error".
   if (isAccountDeactivatedMessage(normalized)) {
     return makeDiagnosis("account_deactivated", "account", message, "account_deactivated");
+  }
+
+  if (isCommandCodePlanRefusal(provider, message)) {
+    return makeDiagnosis(PLAN_NOT_ACCEPTED, "upstream", message, PLAN_NOT_ACCEPTED);
   }
 
   if (numericStatus === 401 || numericStatus === 403) {

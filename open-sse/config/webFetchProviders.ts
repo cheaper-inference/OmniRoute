@@ -13,6 +13,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "aimlapi",
   "outcrawl",
   "fastcrw",
+  "epochal-search",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];
@@ -52,6 +53,9 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // The 1,000 free credits are granted once per account, not monthly, and shared with search.
   // https://docs.fastcrw.com/credit-costs/
   fastcrw: { monthly: 0, unit: "credits", sharedWithSearch: true },
+  // $10/mo trial credit is shared and dollar-denominated; fetches bill $1/1k from credit.
+  // https://docs.epochal.com/docs/get-started/pricing
+  "epochal-search": { monthly: 0, unit: "requests" },
 };
 
 /** Monthly fetch allowances per unit. A balance shared with search is already counted there. */

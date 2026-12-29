@@ -7,28 +7,11 @@ import {
 } from "@omniroute/open-sse/services/twinmindModels.ts";
 import { ensureTwinmindAccessToken } from "@omniroute/open-sse/services/twinmindAuth.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { toDiscoveryFailure, type DiscoveryFailure } from "@/shared/discovery/degradedCause";
+import { toDiscoveryFailure } from "@/shared/discovery/degradedCause";
+import type { DiscoveryRouteOptions, DiscoveryWarnings } from "./discoveryRouteOptions";
 
-interface DiscoveryWarnings {
-  cacheWarning?: string;
-  localWarning?: string;
-  /** Why the discovery failed — a code or an HTTP status, never a message. */
-  failure?: DiscoveryFailure;
-}
-
-interface TwinmindDiscoveryRouteOptions {
-  provider: string;
-  connectionId: string;
-  apiKey: unknown;
-  accessToken: unknown;
+interface TwinmindDiscoveryRouteOptions extends DiscoveryRouteOptions<TwinmindCatalogModel> {
   refreshToken: unknown;
-  providerSpecificData: unknown;
-  proxy: unknown;
-  maybeReturnCachedDiscovery: () => Response | null;
-  maybeReturnAutoFetchDisabled: () => Response | null;
-  buildDiscoveryFallbackResponse: (warnings: DiscoveryWarnings) => Response | null;
-  buildResponse: (payload: Record<string, unknown>) => Response;
-  buildApiDiscoveryResponse: (models: TwinmindCatalogModel[]) => Promise<Response>;
   onCredentialsRefreshed?: (patch: Record<string, unknown>) => Promise<void> | void;
 }
 

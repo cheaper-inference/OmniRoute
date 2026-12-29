@@ -10,7 +10,9 @@
  *  - the no-same-connection replay marker (`noSameConnectionReplayResponse`), so a custom
  *    OpenAI-compatible chat node that produced no usable answer, or a provider that bills per
  *    request, fails over to another key or combo target without hitting the connection that
- *    dispatched it again.
+ *    dispatched it again;
+ *  - the local key-policy marker (`resolvedModelAccess`, a symbol on the Response), so a combo
+ *    does not read OmniRoute's own refusal as a provider failure and lock the model.
  *
  * Extracted so the frozen chat.ts / chatHelpers.ts do not grow (file-size gate).
  */
@@ -20,6 +22,7 @@ import {
   getTrustedLocalRateLimitError,
   getTrustedLocalRateLimitResponse,
 } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
+import { inheritLocalModelPolicyResponse } from "@omniroute/open-sse/services/resolvedModelAccess.ts";
 import { inheritEmptyTurnPolicy } from "@omniroute/open-sse/utils/emptyTurnPolicy.ts";
 import {
   inheritNoReplayResponse,
@@ -45,7 +48,10 @@ export function inheritResponsePolicies(source: Response, target: Response): Res
       source,
       inheritNoReplayResponse(
         source,
-        inheritEmptyTurnPolicy(source, inheritProviderProbeResponse(source, target))
+        inheritEmptyTurnPolicy(
+          source,
+          inheritProviderProbeResponse(source, inheritLocalModelPolicyResponse(source, target))
+        )
       )
     )
   );

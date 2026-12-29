@@ -163,15 +163,10 @@ import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
 import * as streamFailure from "../utils/streamFailureFinalization.ts";
 import { normalizeUsage } from "../utils/usageTracking.ts";
-import {
-  refreshWithRetry,
-  runWithOnPersist,
-  runWithCasGuard,
-  isUnrecoverableRefreshError,
-} from "../services/tokenRefresh.ts";
+import { refreshWithRetry, runWithOnPersist, runWithCasGuard } from "../services/tokenRefresh.ts";
 import type { TokenRefreshBreakerOptions } from "../services/tokenRefresh/circuitBreaker.ts";
 import type { RefreshLogger } from "../services/tokenRefresh/shared.ts";
-import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
+import { createRevokedRefreshDeactivator } from "./chatCore/revokedRefresh.ts";
 import { raceClientAbort, throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
@@ -187,7 +182,14 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
-import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
+import {
+  executeProviderRequest as executeProviderRequestLeaf,
+  prepareFirstAttempt,
+} from "./chatCore/executeProviderRequest.ts";
+import {
+  captureGeminiWebEffortIntent,
+  hasGeminiWebEffortPolicy,
+} from "./chatCore/requestedModelValidation.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
 import {
   supportsMaxTokens,
@@ -301,7 +303,7 @@ import {
 import { mergeCompressionComboIntoConfig } from "./chatCore/compressionComboConfig.ts";
 import { emitOutputStyleTelemetry } from "./chatCore/outputStyleTelemetry.ts";
 import {
-  writeCompressionAnalytics,
+  writeCompressionOutcome,
   writeCompressionSkip,
 } from "./chatCore/compressionAnalyticsWrite.ts";
 import { runPluginRequestGate } from "./chatCore/pluginRequestGate.ts";
@@ -939,7 +941,11 @@ async function handleChatCoreInner({
     log,
     videoTranscriptSensitive: videoBridgeObserved,
   };
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
+  const deferGeminiWebCache = hasGeminiWebEffortPolicy(provider);
+  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache({
+    ...idempotencyContext,
+    deferRead: deferGeminiWebCache,
+  });
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -972,7 +978,7 @@ async function handleChatCoreInner({
   // prettier-ignore
   try {
   // A previous turn may have cached its response while this request waited for the slot.
-  if (idempotencyKey) {
+  if (idempotencyKey && !deferGeminiWebCache) {
     const replay = await readIdempotencyResponse(idempotencyKey, idempotencyContext);
     if (replay) return replay;
   }
@@ -1604,9 +1610,9 @@ async function handleChatCoreInner({
   const bodyForCacheWrite = semanticCacheEnabled ? snapshotBodyForCacheWrite(body) : body;
 
   // ── Phase 9.1: Semantic cache check (temp=0, any streaming mode) ──
-  const cacheHit = await checkSemanticCache({
+  const semanticCacheLookup = {
     semanticCacheEnabled,
-    body,
+    body: bodyForCacheWrite,
     clientRawRequest,
     model,
     provider,
@@ -1625,10 +1631,9 @@ async function handleChatCoreInner({
       ?.cacheDefaultMode,
     videoTranscriptSensitive: videoBridgeObserved,
     echoModel,
-  });
-  if (cacheHit) {
-    return cacheHit;
-  }
+  };
+  const cacheHit = deferGeminiWebCache ? null : await checkSemanticCache(semanticCacheLookup);
+  if (cacheHit) return cacheHit;
 
   // Reasoning-continuation input policy extracted to chatCore/reasoningInputGate.ts (chatCore
   // slice 2); it may rewrite carried reasoning in place, and reports an incompatible target.
@@ -2300,49 +2305,25 @@ async function handleChatCoreInner({
             });
           }
 
-          if (result.compressed || result.stats.fallbackApplied || cavemanOutputModeApplied) {
-            trackCompressionStats(result.stats);
-            compressionAnalyticsRecorded = true;
-            compressionAnalyticsWritePromise = writeCompressionAnalytics({
-              stats: result.stats,
-              provider,
-              effectiveModel,
-              effectiveServiceTier,
-              comboName,
-              mode,
-              reportedMode,
-              compressionComboId: config.compressionComboId,
-              skillRequestId,
-              cavemanOutputModeApplied,
-              cavemanOutputModeIntensity,
-              log,
-            });
-            await compressionAnalyticsWritePromise;
-          } else {
-            // Compression was attempted (mode active, engines ran) but produced no
-            // recordable saving — e.g. a Stacked RTK→Caveman pipeline on already-compact
-            // context. Record a skip row so analytics can distinguish "ran but saved
-            // nothing" from "never ran" instead of dropping it silently (#4268).
-            compressionAnalyticsRecorded = true;
-            compressionAnalyticsWritePromise = writeCompressionSkip(
-              {
-                stats: result.stats,
-                provider,
-                effectiveModel,
-                effectiveServiceTier,
-                comboName,
-                mode,
-                reportedMode,
-                compressionComboId: config.compressionComboId,
-                skillRequestId,
-                cavemanOutputModeApplied,
-                cavemanOutputModeIntensity,
-                log,
-              },
-              "no_savings"
-            );
-            await compressionAnalyticsWritePromise;
-          }
+          const hasSaving =
+            result.compressed || result.stats.fallbackApplied || cavemanOutputModeApplied;
+          if (hasSaving) trackCompressionStats(result.stats);
+          compressionAnalyticsRecorded = true;
+          compressionAnalyticsWritePromise = writeCompressionOutcome(hasSaving, {
+            stats: result.stats,
+            provider,
+            effectiveModel,
+            effectiveServiceTier,
+            comboName,
+            mode,
+            reportedMode,
+            compressionComboId: config.compressionComboId,
+            skillRequestId,
+            cavemanOutputModeApplied,
+            cavemanOutputModeIntensity,
+            log,
+          });
+          await compressionAnalyticsWritePromise;
 
           if (result.compressed) {
             recordCompressionCacheStats({
@@ -2791,17 +2772,6 @@ async function handleChatCoreInner({
     );
   }
   body = outputBudget.body;
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-    modelServiceTier,
-    modelRequestDefaultsById,
-    modelRequestDefaultsOutputLimit: Math.min(
-      modelOutputCap ?? Infinity,
-      outputBudget.availableOutputTokens
-    ),
-  });
 
   let translatedBody = body;
 
@@ -2939,6 +2909,12 @@ async function handleChatCoreInner({
       log
     );
 
+  const requestedUnavailableGeminiWebEffort = captureGeminiWebEffortIntent(
+    provider,
+    bodyForCacheWrite,
+    sourceFormat,
+    applyReasoningRuleDirective
+  );
   try {
     if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
       enforceResponsesToolHistory(body as Record<string, unknown>);
@@ -3248,6 +3224,72 @@ async function handleChatCoreInner({
   // Anthropic picks streaming from the body, not the Accept header.
   if (streamForFirstOutput) translatedBody.stream = true;
 
+  const buildExecutionCredentials = () =>
+    withApiKeyCodexServiceMode(
+      provider,
+      withReasoningRuleContext(
+        resolveExecutionCredentialsFor({
+          credentials,
+          nativeCodexPassthrough: nativeResponsesPassthrough,
+          endpointPath,
+          targetFormat,
+          provider,
+          ccSessionId,
+          modelInfo,
+          requestBody: body,
+        }),
+        reasoningRuleDirective
+      ),
+      apiKeyCodexServiceMode
+    );
+  const getExecutionCredentials = () => {
+    const executionCredentials = buildExecutionCredentials();
+    beforeUpstreamAttempt?.(executionCredentials);
+    return executionCredentials;
+  };
+
+  const trustedEffortContext = Object.freeze({
+    requestedUnavailableGeminiWebEffort,
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    modelServiceTier,
+    modelRequestDefaultsById,
+    modelRequestDefaultsOutputLimit: Math.min(
+      modelOutputCap ?? Infinity,
+      outputBudget.availableOutputTokens
+    ),
+  });
+  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  const attemptPreparation = {
+    cachePrincipalId,
+    clientRawRequest,
+    getExecutionCredentials,
+    isOpencodeClient,
+    log,
+    provider,
+    rawBody: body,
+    targetFormat,
+    translatedBody,
+    trustedEffortContext,
+    toolDisclosure: resolveToolDisclosureConfig(settings),
+  };
+  const preparedAttempt = deferGeminiWebCache
+    ? await prepareFirstAttempt(attemptPreparation, effectiveModel, buildExecutionCredentials)
+    : undefined;
+  if (preparedAttempt) {
+    // Finish preparing the Gemini Web body before checking for a reusable response.
+    const replay = idempotencyKey
+      ? await readIdempotencyResponse(idempotencyKey, idempotencyContext)
+      : null;
+    if (replay) {
+      finalizePendingRow();
+      return replay;
+    }
+    const hit = await checkSemanticCache(semanticCacheLookup);
+    if (hit) return hit;
+  }
+
   // Resolve executor with optional upstream proxy routing. The native / cliproxyapi / dario /
   // fallback modes and the #6339 per-connection override live in chatCore/executorProxy.ts.
   const resolveExecutorWithProxy = createExecutorResolver(log, credentials, validationExecutorFence);
@@ -3291,27 +3333,6 @@ async function handleChatCoreInner({
     finalizePendingRow();
     return rejected;
   }
-  const getExecutionCredentials = () => {
-    const executionCredentials = withApiKeyCodexServiceMode(
-      provider,
-      withReasoningRuleContext(
-        resolveExecutionCredentialsFor({
-          credentials,
-          nativeCodexPassthrough: nativeResponsesPassthrough,
-          endpointPath,
-          targetFormat,
-          provider,
-          ccSessionId,
-          modelInfo,
-          requestBody: body,
-        }),
-        reasoningRuleDirective
-      ),
-      apiKeyCodexServiceMode
-    );
-    beforeUpstreamAttempt?.(executionCredentials);
-    return executionCredentials;
-  };
 
   // A replay receipt is optional. Keep executing the turn when it cannot
   // be reserved, but never cache that response through either response tail.
@@ -3342,7 +3363,7 @@ async function handleChatCoreInner({
   releaseClientAbortListener = streamController.releaseClientAbortListener;
 
   const dedupRequestBody: Record<string, unknown> = {
-    ...translatedBody,
+    ...(preparedAttempt?.body ?? translatedBody),
     model: `${provider}/${model}`,
     stream,
   };
@@ -3372,17 +3393,16 @@ async function handleChatCoreInner({
       )
     : null;
 
-  const toolDisclosure = resolveToolDisclosureConfig(settings);
-  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  const { toolDisclosure } = attemptPreparation;
   const executeProviderRequestDeps = {
     isOpenAIResponsesStoreEnabled,
     automaticOpenAIResponses,
     trustedComboLiveTest,
-    cachePrincipalId,
+    ...attemptPreparation,
+    preparedAttempt,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,
-    clientRawRequest,
     clientResponseFormat,
     connectionId,
     contextEditingEnabled,
@@ -3393,19 +3413,14 @@ async function handleChatCoreInner({
     effectiveModel,
     executor,
     extendedContext,
-    getExecutionCredentials,
     getExecutorClientHeaders,
     isModelScope,
-    isOpencodeClient,
-    log,
     model,
     onCredentialsRefreshed,
     pendingScope,
     pendingConnId,
     pendingRequestId,
-    provider,
     providerRequestCapture,
-    rawBody: body,
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
@@ -3418,12 +3433,8 @@ async function handleChatCoreInner({
     accountFailoverAvailable,
     stream,
     streamController,
-    targetFormat,
     trace,
     traceId,
-    translatedBody,
-    trustedEffortContext,
-    toolDisclosure,
     upstreamStream,
     userAgent,
     onUpstreamFirstOutput: comboFirstOutput?.onFirstOutput ?? null,
@@ -3619,57 +3630,14 @@ async function handleChatCoreInner({
     return null;
   };
 
-  // Tells the caller (chat.ts revokedCredentialFailover) that this account's refresh token was
-  // rejected. Its own function so deactivateOnRevokedRefresh keeps its complexity.
-  const reportRefreshRejected = (code: string) => {
-    if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
-  };
-
-  // The pipeline path drops a non-token refresh result, so a revoked refresh token
-  // (refresh_token_invalidated / _reused / invalid_grant) never reached the legacy
-  // "park as expired" branch: the connection stayed active and every short cooldown
-  // re-selected it for another guaranteed 401. Park it here, unless a concurrent
-  // refresh or a re-login already replaced the token we presented.
-  // Codex only: for every other provider an unrecoverable refresh result (invalid_request,
-  // invalid_grant and the other config sentinels) keeps the connection active, as before.
-  const deactivateOnRevokedRefresh = async (
-    result: unknown,
-    targetConnectionId: string,
-    attemptedRefreshToken: string | null
-  ) => {
-    if (provider !== "codex") return;
-    if (!targetConnectionId || !isUnrecoverableRefreshError(result)) return;
-    if ((result as { error?: string }).error === "no_refresh_needed") return;
-    if (isPassiveCodex(provider)) return;
-    if (await shouldIsolateProbeFailures()) return;
-    try {
-      const latest = await readLatestRefreshToken(targetConnectionId);
-      if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
-      const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
-      // The pipeline returns the original upstream failure (often a plain 401), which says
-      // nothing about revocation: let the caller know this account's credential is dead.
-      reportRefreshRejected(code);
-      await writeTerminalStatus(
-        targetConnectionId,
-        {
-          testStatus: "expired",
-          isActive: false,
-          lastError: `Refresh token rejected (${code}); re-authentication required`,
-          lastErrorType: "unauthorized",
-          errorCode: "401",
-        },
-        "production",
-        // A live request parked the account: its connection.auth_failed event is a request-stage one.
-        { stage: "request", status: 401, code }
-      );
-      log?.warn?.(
-        "TOKEN",
-        `${provider?.toUpperCase()} | refresh token rejected (${code}) — connection ${targetConnectionId.slice(0, 8)} deactivated, re-authentication required`
-      );
-    } catch (error) {
-      log?.warn?.("TOKEN", `Revoked-refresh deactivation failed (non-fatal): ${error}`);
-    }
-  };
+  const deactivateOnRevokedRefresh = createRevokedRefreshDeactivator({
+    provider,
+    log,
+    readLatestRefreshToken,
+    shouldIsolateProbeFailures,
+    writeTerminalStatus,
+    onCredentialRefreshRejected,
+  });
 
   const handleCredentialsRefreshed = async (refreshed: Record<string, unknown>) => {
     Object.assign(credentials, refreshed);

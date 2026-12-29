@@ -23,6 +23,11 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import {
+  EPOCHAL_SEARCH_COST_USD,
+  EPOCHAL_SEARCH_PROVIDER_ID,
+  EPOCHAL_SEARCH_URL,
+} from "./epochal.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -804,6 +809,32 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 0,
     fixedBaseUrl: true,
   },
+
+  [EPOCHAL_SEARCH_PROVIDER_ID]: {
+    id: EPOCHAL_SEARCH_PROVIDER_ID,
+    name: "Epochal",
+    baseUrl: EPOCHAL_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // $5 per 1k Live Search requests up to 10 results (default 5 keeps typical calls here),
+    // +$1 per 1k for each returned result above 10; `max_results` up to 20 is honored.
+    // Epochal bills every 2xx including zero-result searches. $10/mo trial credit is shared.
+    // https://docs.epochal.com/docs/get-started/pricing
+    costPerQuery: EPOCHAL_SEARCH_COST_USD,
+    includedResults: 10,
+    extraResultCost: 0.001,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-28",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    // Its terms let results be kept only for the user who asked, and every caller shares the
+    // search cache.
+    cacheTTLMs: 0,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */
@@ -881,6 +912,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   parallel: "parallel-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  epochal: EPOCHAL_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

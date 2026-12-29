@@ -612,6 +612,14 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
+  gemini: {
+    id: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "gemini-omni",
+    models: [{ id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" }],
+  },
   // https://platform.vidu.com/docs. viduq3-pro-fast only animates an image.
   vidu: {
     id: "vidu",

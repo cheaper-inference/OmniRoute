@@ -57,10 +57,10 @@ function classifyBodyPrefix(text: string): "sse" | "non-sse" | "unknown" {
 
 async function sniffJsonBodyForSse(
   providerResponse: Response,
+  reader: ReadableStreamDefaultReader<Uint8Array>,
   ctx: { log?: LoggerLike; provider: string | null | undefined; model: string | null | undefined },
   deps: JsonBodyToSseDeps
 ): Promise<{ sseResponse?: Response; jsonBody: Response }> {
-  const reader = providerResponse.body!.getReader();
   const bufferedChunks: Uint8Array[] = [];
   const decoder = new TextDecoder();
   let sniffed = "";
@@ -114,8 +114,9 @@ export async function maybeConvertJsonBodyToSse(
   deps: JsonBodyToSseDeps = DEFAULT_DEPS
 ): Promise<Response> {
   const upstreamContentType = (providerResponse.headers.get("content-type") || "").toLowerCase();
+  const body = providerResponse.body;
   const isNonSseJsonBody =
-    !!providerResponse.body &&
+    !!body &&
     upstreamContentType.includes("application/json") &&
     !upstreamContentType.includes("text/event-stream") &&
     !upstreamContentType.includes("application/x-ndjson");
@@ -123,7 +124,12 @@ export async function maybeConvertJsonBodyToSse(
     return providerResponse;
   }
 
-  const { sseResponse, jsonBody } = await sniffJsonBodyForSse(providerResponse, ctx, deps);
+  const { sseResponse, jsonBody } = await sniffJsonBodyForSse(
+    providerResponse,
+    body.getReader(),
+    ctx,
+    deps
+  );
   if (sseResponse) return inheritEmptyTurnPolicy(providerResponse, sseResponse);
 
   const jsonText = await deps.withBodyTimeout<string>(readResponseTextWithinCap(jsonBody));
@@ -195,7 +201,7 @@ export async function convertJsonBodyWithinCap(
 }> {
   try {
     return { response: await maybeConvertJsonBodyToSse(providerResponse, ctx), overCap: null };
-  } catch (error) {
+  } catch (error: unknown) {
     if (!(error instanceof NonStreamingResponseTooLargeError)) throw error;
     const overCap = overCapReadiness(error);
     return { response: overCap.response, overCap };
