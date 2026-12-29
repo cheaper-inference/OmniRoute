@@ -218,7 +218,10 @@ function targetTimeoutResponse(
  * upstream 5xx that merely reads like one (utils/localExecutionFailureResponse.ts).
  */
 function dispatchRejectionResponse(err: unknown): Response {
-  const message = (err as { message?: string } | null | undefined)?.message;
+  const message =
+    typeof err === "string" && err
+      ? err
+      : (err as { message?: string } | null | undefined)?.message;
   const response = errorResponse(502, message ?? "Upstream model error");
   return isLocalExecutionFailureError(err) ? markLocalExecutionFailureResponse(response) : response;
 }

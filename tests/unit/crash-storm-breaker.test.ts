@@ -40,6 +40,7 @@ const trace = await import("../../open-sse/services/combo/decisionTrace.ts");
 const { evaluateExecuteTargetGates } =
   await import("../../open-sse/services/combo/executeTargetGates.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const { inheritResponsePolicies } = await import("../../src/sse/handlers/chat/responsePolicies.ts");
 const eventBus = await import("../../src/lib/events/eventBus.ts");
 
 function setFlag(enabled: boolean | null) {
@@ -52,6 +53,11 @@ function freshEnv(threshold?: string, windowMs?: string) {
   delete process.env[WINDOW_MS];
   if (threshold !== undefined) process.env[THRESHOLD] = threshold;
   if (windowMs !== undefined) process.env[WINDOW_MS] = windowMs;
+}
+
+/** A two-letter word per index: digits would fold into the same `#` signature. */
+function letters(i: number): string {
+  return String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
 }
 
 function restoreEnv() {
@@ -135,10 +141,14 @@ test("4. bounded maps: signature families are capped, diagnostics report actives
   freshEnv();
   breaker.resetCrashStormBreaker();
   for (let i = 0; i < 300; i++) {
-    breaker.recordCrashFailure("prov-f", `distinct failure number ${i}`, 500);
+    breaker.recordCrashFailure("prov-f", `distinct failure ${letters(i)}`, 500);
+    breaker.recordCrashFailure("prov-f", `distinct failure ${letters(i)}`, 500);
   }
   const status = breaker.crashStormStatus();
-  assert.ok(status.length <= 256, "tracked signature families stay bounded");
+  assert.equal(status.length, 256, "300 distinct signatures keep only the newest 256");
+  const kept = new Set(status.map((entry) => entry.signature));
+  assert.equal(kept.has(`distinct failure ${letters(0)}`), false, "the oldest one was evicted");
+  assert.equal(kept.has(`distinct failure ${letters(299)}`), true, "the newest one is kept");
   for (const entry of status) {
     assert.equal(entry.provider, "prov-f");
     assert.ok(entry.count >= 2);
@@ -151,11 +161,7 @@ test("4b. eviction drops the least recently seen signature, not the storming one
   breaker.resetCrashStormBreaker();
   breaker.recordCrashFailure("prov-g", "hot signature", 500);
   for (let i = 0; i < 255; i++) {
-    breaker.recordCrashFailure(
-      "prov-h",
-      `filler signature ${String.fromCharCode(97 + (i % 26))}${i}`,
-      500
-    );
+    breaker.recordCrashFailure("prov-h", `filler signature ${letters(i)}`, 500);
   }
   breaker.recordCrashFailure("prov-g", "hot signature", 500);
   breaker.recordCrashFailure("prov-h", "one more signature", 500);
@@ -215,6 +221,12 @@ test("4d. provenance: only a thrown local execution error brands the Response it
   assert.equal(provenance.isMarkedLocalExecutionFailureResponse(inherited), true);
   const notInherited = provenance.inheritLocalExecutionFailureResponse(notBranded, response(502));
   assert.equal(provenance.isMarkedLocalExecutionFailureResponse(notInherited), false);
+
+  // chat.ts re-wraps a Response whose headers are immutable; the wrapper keeps the brand.
+  const rewrapped = inheritResponsePolicies(branded, response(502));
+  assert.equal(provenance.isMarkedLocalExecutionFailureResponse(rewrapped), true);
+  const plainWrap = inheritResponsePolicies(notBranded, response(502));
+  assert.equal(provenance.isMarkedLocalExecutionFailureResponse(plainWrap), false);
 
   // The combo feed reads the brand and nothing else: local-looking upstream prose is not enough.
   assert.equal(predicates.isSelfInflictedComboFailure(branded), true);
@@ -408,6 +420,22 @@ test("6. flag on: self-inflicted failures trip the gate and the next request ski
     [healthy],
     "the storming target is skipped exactly once, never dispatched"
   );
+});
+
+test("6b. a string thrown by the dispatch keeps its text in the signature", async () => {
+  freshEnv("2");
+  setFlag(true);
+  breaker.resetCrashStormBreaker();
+  const { provider, failing, healthy } = uniqueModels("str");
+  for (let i = 0; i < 2; i++) {
+    await runCombo([failing, healthy], failing, () => {
+      throw "spawn codex-cli ENOENT";
+    });
+  }
+  const status = breaker.crashStormStatus();
+  assert.equal(status.length, 1);
+  assert.equal(status[0].provider, provider);
+  assert.match(status[0].signature, /spawn codex-cli ENOENT/);
 });
 
 test("7. flag on: a genuine upstream 5xx never feeds the breaker, whatever its text", async () => {

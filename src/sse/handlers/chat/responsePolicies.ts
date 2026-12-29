@@ -9,7 +9,9 @@
  *    business request on another target;
  *  - the no-same-connection replay marker (`noSameConnectionReplayResponse`), so a custom
  *    OpenAI-compatible chat node that produced no usable answer fails over to another key or
- *    combo target without hitting the connection that dispatched it again.
+ *    combo target without hitting the connection that dispatched it again;
+ *  - the local execution failure brand (`localExecutionFailureResponse`), so the combo's
+ *    crash-storm breaker still sees that this process, not the upstream, failed.
  *
  * Extracted so the frozen chat.ts / chatHelpers.ts do not grow (file-size gate).
  */
@@ -21,6 +23,7 @@ import {
   isNoReplayResponse,
   markNoReplayResponse,
 } from "@omniroute/open-sse/utils/noReplayResponse.ts";
+import { inheritLocalExecutionFailureResponse } from "@omniroute/open-sse/utils/localExecutionFailureResponse.ts";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
 import { inheritProviderProbeResponse } from "@/shared/utils/providerProbeResult";
 import {
@@ -37,7 +40,10 @@ export function inheritResponsePolicies(source: Response, target: Response): Res
       source,
       inheritNoReplayResponse(
         source,
-        inheritEmptyTurnPolicy(source, inheritProviderProbeResponse(source, target))
+        inheritEmptyTurnPolicy(
+          source,
+          inheritLocalExecutionFailureResponse(source, inheritProviderProbeResponse(source, target))
+        )
       )
     )
   );
