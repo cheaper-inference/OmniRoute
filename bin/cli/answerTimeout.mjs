@@ -1,4 +1,4 @@
-import { httpTimeoutFromEnv, parseTimeoutMs, warnInvalidTimeout } from "./utils/timeoutMs.mjs";
+import { httpTimeoutFromEnv, readTimeoutMs, warnInvalidTimeout } from "./utils/timeoutMs.mjs";
 
 /**
  * How long a command waits for one model answer when the user did not choose a time. The server
@@ -21,7 +21,7 @@ export function answerTimeout(cmd, whenUnset) {
   // Commander fills the global --timeout with "30000" even when the user did not type it.
   const typed = cmd.getOptionValueSourceWithGlobals?.("timeout") !== "default";
   const raw = typed ? cmd.optsWithGlobals().timeout : undefined;
-  const { timeout, invalid } = parseTimeoutMs(raw);
+  const { timeout, invalid } = readTimeoutMs(raw);
   if (invalid) warnInvalidTimeout("--timeout", raw);
   return timeout ?? httpTimeoutFromEnv() ?? whenUnset;
 }

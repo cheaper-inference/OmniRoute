@@ -97,7 +97,7 @@ export function createBoundedEventStream(
     try {
       flush();
       return true;
-    } catch (error) {
+    } catch (error: unknown) {
       fail(error);
       return false;
     }
@@ -121,7 +121,7 @@ export function createBoundedEventStream(
               else cleanups.add(dispose);
             },
           });
-        } catch (error) {
+        } catch (error: unknown) {
           fail(error);
         }
       },

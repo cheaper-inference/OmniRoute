@@ -265,11 +265,11 @@ Modul tingkat atas yang perlu diketahui:
 | Jalur                 | Tujuan                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (penjurnalan WAL )                                                                       |
-| `db/migrations/`      | Migrasi `.sql` idempoten bernomor (236 file pada saat penulisan; penomoran penjaga `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Migrasi `.sql` idempoten bernomor (281 file pada saat penulisan; penomoran penjaga `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Pelari migrasi                                                                                                       |
 | `db/adapters/`        | adaptor driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                              |
 | `db/repositories/`    | implementasi repositori SQLite (kombo, preset taman bermain, konfigurasi perutean)                                   |
-| `db/<domain>.ts`      | Sekitar 175 modul domain (penyedia, kombo, apiKeys, pengaturan, penggunaan,…) — selalu mengimpornya secara langsung  |
+| `db/<domain>.ts`      | Sekitar 213 modul domain (penyedia, kombo, apiKeys, pengaturan, penggunaan,…) — selalu mengimpornya secara langsung  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

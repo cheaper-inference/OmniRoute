@@ -95,6 +95,8 @@ O sinalizador de recurso `RADAR_ENABLED` exibe as telas do Radar por padrão
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## A sincronização de dados é uma adesão SEPARADA — o compromisso com a privacidade
 
 A adesão à sincronização é armazenada em `radar_settings.opt_in` (`src/lib/db/radar.ts`,

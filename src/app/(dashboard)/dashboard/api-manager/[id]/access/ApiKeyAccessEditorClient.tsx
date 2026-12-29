@@ -17,7 +17,8 @@ import IconChip from "@/shared/components/IconChip";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { getProviderDisplayName } from "@/lib/display/names";
-import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
+import { compareTr } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import type { ProviderConnection } from "@/app/(dashboard)/dashboard/api-manager/components/ProviderConnectionPermissionList";
 import {
@@ -227,15 +228,11 @@ function useAccessModelGroups(
 
   const filteredModelsByProvider = useMemo((): ProviderGroup[] => {
     if (!debouncedSearchModel.trim()) return modelsByProvider;
+    const matchesQuery = createModelSearch(debouncedSearchModel);
     return modelsByProvider
       .map(([provider, models]): ProviderGroup => [
         provider,
-        models.filter(
-          (m) =>
-            matchesSearch(m.id, debouncedSearchModel) ||
-            matchesSearch(m.name || "", debouncedSearchModel) ||
-            matchesSearch(provider, debouncedSearchModel)
-        ),
+        models.filter((m) => matchesQuery([m.id, m.name, provider])),
       ])
       .filter(([, models]) => models.length > 0);
   }, [modelsByProvider, debouncedSearchModel]);

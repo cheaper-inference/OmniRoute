@@ -199,6 +199,7 @@ function ReplApp({ initialOptions, onExit }) {
         body: payload,
         baseUrl: initialOptions.baseUrl,
         apiKey: initialOptions.apiKey,
+        inferenceOnly: true,
         timeout: initialOptions.timeout,
         signal: leaving.signal,
       });

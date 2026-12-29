@@ -75,6 +75,8 @@ Cheklovni oshirish uchun `/dashboard/settings/advanced` da yuqoriroq qiymatni sa
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## npm install ogohlantirishlari (ERESOLVE / peer / deprecated)
 
 `npm install -g omniroute` buyrugʻini ishga tushirganingizda, `npm warn ERESOLVE`, peer-bogʻliqlik bildirishnomalari va `deprecated` xabarlari kabi koʻplab ogohlantirishlarni koʻrishingiz mumkin. **Bular kutilgan va zararsiz ogohlantirishlardir.** Agar chiqishda `added <N> packages` yozuvini koʻrsangiz, oʻrnatish muvaffaqiyatli yakunlangan.
@@ -141,6 +143,8 @@ npm run setup:dev
 To'lov sukut bo'yicha hayot aylanish ilgaklarini bloklaydi. `setup:dev` ko'rib chiqilgan ishlab chiquvchi vositalarni tayyorlaydi, mahalliy bog'liqliklarni tasdiqlaydi, `.env.example` dan `.env` sinxronlashtiradi va Git ilgaklarini o'rnatadi.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web va Playwright Chromium
 

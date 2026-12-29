@@ -27,7 +27,7 @@ import {
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
 import { normalizeArrayContentChunk } from "../utils/arrayContentDelta.ts";
 import { assignAliasCacheWrite } from "../utils/pickCacheCreationTokens.ts";
-import { findBalancedJsonEnd } from "./responseSanitizer/balancedJson.ts";
+import { stripInternalToolEnvelopeText } from "./responseSanitizer/toolEnvelope.ts";
 import { copyUrlCitationAnnotations } from "./responseSanitizer/urlCitations.ts";
 import { normalizeResponsesContextUsage } from "../utils/normalizeResponsesContextUsage.ts";
 export {
@@ -122,38 +122,6 @@ function stripZeroWidthValue(value: unknown): unknown {
     );
   }
   return value;
-}
-
-function stripInternalToolEnvelopeText(content: string): string {
-  let sanitized = stripZeroWidthText(content);
-  const markerRegex =
-    /to=(?:functions\.[A-Za-z0-9_.-]+|multi_tool_use\.[A-Za-z0-9_.-]+|[A-Za-z_][A-Za-z0-9_]*)/g;
-
-  while (true) {
-    const match = markerRegex.exec(sanitized);
-    if (!match || match.index < 0) break;
-
-    const searchWindowEnd = Math.min(sanitized.length, match.index + 1200);
-    const jsonStart = sanitized.indexOf("{", match.index);
-    if (jsonStart < 0 || jsonStart >= searchWindowEnd) {
-      sanitized = `${sanitized.slice(0, match.index)}${sanitized.slice(match.index + match[0].length)}`;
-      markerRegex.lastIndex = 0;
-      continue;
-    }
-
-    const jsonEnd = findBalancedJsonEnd(sanitized, jsonStart);
-    if (jsonEnd < 0) {
-      sanitized = sanitized.slice(0, match.index);
-      break;
-    }
-
-    const prefix = sanitized.slice(0, match.index).replace(/[ \t]+$/g, "");
-    const suffix = sanitized.slice(jsonEnd + 1).replace(/^[ \t]+/g, "");
-    sanitized = `${prefix}${suffix}`;
-    markerRegex.lastIndex = 0;
-  }
-
-  return sanitized.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function parseTextualToolCallContent(content: unknown): { name: string; args: unknown } | null {

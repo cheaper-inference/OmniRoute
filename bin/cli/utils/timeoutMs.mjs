@@ -6,7 +6,8 @@ export const MAX_TIMEOUT_MS = 2_147_483_647;
 const CANONICAL_TIMEOUT_MS = /^(0|[1-9]\d*)$/;
 
 /**
- * Parse a --timeout value, or either value for `mcp call`.
+ * Read a --timeout value, or either value for `mcp call`. The options that must be positive use
+ * parseTimeoutMs() from positiveInteger.mjs, which stops the command on anything else.
  *
  * - missing → undefined
  * - a canonical non-negative integer (no sign, no leading zeros, no surrounding
@@ -15,7 +16,7 @@ const CANONICAL_TIMEOUT_MS = /^(0|[1-9]\d*)$/;
  * - anything else (blank, " 50 ", "00", "007", "abc", "-1", "300ms", "1e3", "0.5")
  *   → { invalid: true }: the caller warns and treats it like a missing value
  */
-export function parseTimeoutMs(raw) {
+export function readTimeoutMs(raw) {
   if (raw == null) return { timeout: undefined, invalid: false };
   const s = String(raw);
   if (!CANONICAL_TIMEOUT_MS.test(s)) return { timeout: undefined, invalid: true };

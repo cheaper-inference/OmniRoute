@@ -42,6 +42,8 @@ Disse tal beskriver separate tredjepartskonti og berettigelsesbetingelser på tv
 
 Størst** dokumenteret** bidragydere til det reelle tal i dag: `groq` 24M (4 caps pr. model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` tæller ikke længere: dens listede gratis modeller blev trukket tilbage fra kataloget. `longcat` tæller heller ikke længere: dets LongCat-2.0-tilbud er markeret som udgået.
 
+<a id="correction-november-2026"></a>
+
 ## Rettelse, november 2026
 
 Indtil denne udgivelse sagde denne side og README 1,62 milliarder gratis tokens om måneden. Det var forkert. Fire puljer havde 93 % af det, og alle fire var skiftet hos udbyderen, mens vores katalog forblev det samme. Det reelle tal i dag er ~ 135M gratis tokens om måneden. Tabellen sætter, hvad der er ændret hos hver udbyder, ud for det, vi fejlede.
@@ -80,6 +82,8 @@ Hvad hver offentlig tælling betyder:
 - **Markeret med et gratis tilbud** (140 + i dag): hver udbyder, hvis registreringspost indeholder `hasFree`, inklusive søge-, tale- og medieudbydere, prøveversioner og tilmeldingskreditter.
 
 Hver optælling er katalogiseret, ikke testet pr. opkald: den siger, hvad kataloget viser, ikke at hver rute svarer lige nu.
+
+<a id="how-we-count"></a>
 
 ## Hvordan vi tæller
 

@@ -31,6 +31,10 @@ omniroute add-key openai sk-xxx       # ❌ hyphen at the top level
 - Booleans: `--no-foo` (negative) and `--foo` (positive). Default `false` unless
   documented.
 - Multi-value: repeat the flag (`--header X-A=1 --header X-B=2`).
+- Do not give a command an option or a short flag that the program has (`program.mjs`): the program
+  takes it, wherever it was typed. Only `--timeout`, `--base-url`, `--context` and `--api-key` are
+  handed back to the command, and `--timeout` only when it was typed after the command. Read them
+  from the `opts` of the action: `optsWithGlobals()` has the values of the program.
 
 ## 3. Output (`--output`)
 
@@ -68,11 +72,14 @@ Helper: `exitWith(code, message?)` from `bin/cli/exit.mjs` (added under
 
 All API calls go through `apiFetch(path, opts)` (`bin/cli/api.mjs`), which:
 
-- Reads base URL from `OMNIROUTE_BASE_URL` env or `~/.omniroute/config.json`
-  (active profile).
-- Injects `Authorization: Bearer ${OMNIROUTE_API_KEY}` when available.
+- Sends the request to the server the user chose, with its credential (the order is in
+  `docs/guides/REMOTE-MODE.md`). A command does not pass `--base-url`, `--context` and
+  `--api-key` on, and never builds the address or the credential itself: `getBaseUrl()` and
+  `resolveCredential()` do.
+- Prints the address of another server before it changes something there.
 - Injects `x-omniroute-cli-token` when applicable (see task 8.12).
-- Applies a per-attempt timeout (`--timeout 30000`, default 30s).
+- Applies a per-attempt timeout (`--timeout 30000`, default 30s) covering connection and
+  response headers; response body streaming/reading continues past that deadline.
 - Maps status → exit code (401→4, 429→5, 5xx→1, etc.).
 - Never exposes `err.stack` (CLAUDE.md hard rule #12).
 - Applies exponential backoff with jitter on retryable statuses.
@@ -99,8 +106,9 @@ export const RETRY_DEFAULTS = {
 
 ### Global flags wired
 
-- `--timeout <ms>` (default 30000) — per attempt. `0` means no limit in `chat`, `stream`, `repl`,
-  `eval run` and `mcp call`.
+- `--timeout <ms>` (default 30000) — per-attempt connection/response-header timeout (not response body
+  streaming). `0` means no limit in `chat`, `stream`, `repl`, `eval run`, `mcp call` and the generated
+  `omniroute api` commands.
 - A command that waits for a whole model answer takes its time from `answerTimeout()`
   (`bin/cli/answerTimeout.mjs`): `--timeout`, then `OMNIROUTE_HTTP_TIMEOUT_MS`, then its own default.
   `chat` and `repl` wait 21 minutes and `eval run` has no limit.
@@ -177,9 +185,10 @@ await withRuntime(async ({ kind, api, db }) => {
 });
 ```
 
-- `kind: "http"` when server is up (preferred). `api` is `apiFetch` bound to
-  the current profile/base-URL.
-- `kind: "db"` when server is offline. `db` exposes typed module exports:
+- `kind: "http"` when server is up (preferred), and always when the target is not
+  this machine's server. `api` is `apiFetch` bound to the current profile/base-URL.
+- `kind: "db"` when this machine's server is the target and is offline. `db` exposes
+  typed module exports:
   - `db.combos` → `src/lib/db/combos.ts` (getCombos, getComboByName, createCombo,
     deleteComboByName, setActiveCombo, …)
   - `db.recovery` → `src/lib/db/recovery.ts` (countEncryptedCredentials,

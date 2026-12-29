@@ -1,6 +1,6 @@
 // Drives the real chat pipeline: the key-quota rpm limit must hold for calls in flight, and
 // every way a call can end must give its slot back.
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createComboRoutingHarness } from "./_comboRoutingHarness.ts";
 
@@ -26,12 +26,32 @@ async function keyWithRpm(rpmLimit: number, extra: Record<string, unknown> = {})
   return key;
 }
 
+// The rpm counter has one bucket per clock minute and weighs the previous one down, so a call
+// recorded in one minute and read in the next counts as 0.99998. Every test therefore runs inside
+// a single minute: the clock starts at its first millisecond and never passes its last one. It
+// is not frozen, because waitFor measures its timeout with it.
+let restoreClock = () => {};
+function stayInOneMinute() {
+  const realNow = Date.now;
+  const startedAt = realNow();
+  const window = keyQuotaDb.KEY_QUOTA_WINDOW_MS;
+  const minuteStart = startedAt - (startedAt % window);
+  const clock = mock.method(
+    Date,
+    "now",
+    () => minuteStart + Math.min(realNow() - startedAt, window - 1)
+  );
+  restoreClock = () => clock.mock.restore();
+}
+
 test.beforeEach(async () => {
   BaseExecutor.RETRY_CONFIG.delayMs = 0;
   await resetStorage();
   await seedConnection("openai", { apiKey: "sk-test-" + "x".repeat(12) });
+  stayInOneMinute();
 });
 test.afterEach(async () => {
+  restoreClock();
   BaseExecutor.RETRY_CONFIG.delayMs = h.originalRetryDelayMs;
   await resetStorage();
 });

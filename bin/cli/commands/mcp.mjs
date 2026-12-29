@@ -3,7 +3,7 @@ import { apiFetch, isServerUp } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
-import { MAX_TIMEOUT_MS, parseTimeoutMs as resolveMcpCallTimeoutMs } from "../utils/timeoutMs.mjs";
+import { MAX_TIMEOUT_MS, readTimeoutMs as resolveMcpCallTimeoutMs } from "../utils/timeoutMs.mjs";
 
 export { MAX_TIMEOUT_MS, resolveMcpCallTimeoutMs };
 

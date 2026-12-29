@@ -108,6 +108,8 @@ Funktionsflaggan `RADAR_ENABLED` visar Radar-skärmarna som standard
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Datasynkronisering är ett SEPARAT aktivt val — integritetslöftet
 
 Det aktiva valet för synkronisering lagras i `radar_settings.opt_in` (`src/lib/db/radar.ts`,

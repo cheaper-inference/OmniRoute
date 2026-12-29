@@ -172,6 +172,8 @@ Zwei häufige Fallstricke:
 
 Siehe [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) und [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) für die ursprüngliche Verwirrung dieser Dokumente.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## So funktioniert es (Persistente Auto-Combos)
 
 Die Auto-Combo Engine bewertet provider/model Kandidaten dynamisch mit** 16 deklarierte Faktoren** (definiert in `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Die Standardgewichte summieren sich auf `1.0`; Benutzerdefinierte Gewichtungen werden durch `normalizeScoringWeights()` renormiert. Drei Faktoren haben standardmäßig eine Gewichtung von Null: `cacheAffinity`, `resetWindowAffinity` und `reliability`. Moduspakete geben `reliability` ein Gewicht von `0.03` oder `0.04` in `reliability-first`; `quality` trägt standardmäßig `0.03` und in `quality-first` sowie `0.02` in den anderen Paketen. `cacheAffinity` begrenzt auch die Prompt-Cache-Deduplizierung außerhalb der gewichteten Bewertung.
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Auto-Router-Strategien
 

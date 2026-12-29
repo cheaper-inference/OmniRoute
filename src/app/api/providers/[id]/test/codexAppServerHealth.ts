@@ -100,10 +100,10 @@ async function checkAppServerTransportAndAuth(
  * falls through to the normal token validation).
  */
 export async function testCodexAppServerConnection(
-  connection: any
+  connection:
+    { provider?: string; providerSpecificData?: Record<string, unknown> | null } | null | undefined
 ): Promise<CodexAppServerHealth | null> {
-  const psd =
-    (connection?.providerSpecificData as Record<string, unknown> | undefined) || undefined;
+  const psd = connection?.providerSpecificData || undefined;
   // Fire the /readyz probe when EITHER (a) the connection opted into the
   // app-server transport via the per-connection flag (a `codex` provider
   // connection with codexTransport==="app-server"), OR (b) this is the

@@ -59,7 +59,7 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     return NextResponse.json({ plans: merged });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to list plans";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
