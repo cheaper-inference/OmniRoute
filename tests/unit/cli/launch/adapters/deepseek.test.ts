@@ -12,6 +12,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { LaunchErrorCode, LaunchPlan } from "../../../../../bin/cli/launch/contract.d.ts";
 import adapter from "../../../../../bin/cli/launch/adapters/deepseek.mjs";
 import { fixtureCtx } from "../_helpers/fixtureCtx.mjs";
 import { assertGolden, checkPlanInvariants } from "../_helpers/golden.mjs";
@@ -23,26 +24,40 @@ const looseView = {
   filter: { ...view.filter, minContextTokens: undefined },
 };
 
-function injectedIds(plan) {
-  const patch = plan.tempFiles[0].contents;
-  const ids = [];
+function hasCode<T extends LaunchErrorCode>(err: unknown, code: T): err is { code: T } {
+  return typeof err === "object" && err !== null && "code" in err && err.code === code;
+}
+
+function patchText(plan: LaunchPlan) {
+  const text = plan.tempFiles[0]?.contents;
+  assert.ok(typeof text === "string", "Expected DeepSeek patch contents");
+  return text;
+}
+
+function injectedIds(plan: LaunchPlan) {
+  const patch = patchText(plan);
+  const ids: string[] = [];
   const lines = patch.split("\n");
   const start = lines.findIndex((line) => line.trim() === "models:");
+  assert.notEqual(start, -1, "Missing models section");
   for (let i = start + 1; i < lines.length; i++) {
     const match = /^\s+- id: (.+)$/.exec(lines[i]);
     if (!match) {
       if (/^- id:/.test(lines[i])) break;
       continue;
     }
-    ids.push(JSON.parse(match[1].startsWith('"') ? match[1] : JSON.stringify(match[1])));
+    const raw = match[1];
+    const id: unknown = raw.startsWith('"') ? JSON.parse(raw) : raw;
+    assert.ok(typeof id === "string", "Expected a string model ID");
+    ids.push(id);
   }
   return ids;
 }
 
-function run(caseName: string, overrides = {}) {
+function run(caseName: string, overrides: Parameters<typeof fixtureCtx>[0] = {}) {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, ...overrides });
   const plan = adapter.plan(ctx);
-  checkPlanInvariants(plan, ctx, { adapter, injectedIds });
+  checkPlanInvariants(plan, ctx, { adapter, injectedIds: injectedIds(plan) });
   assertGolden("deepseek", caseName, plan);
   return plan;
 }
@@ -56,12 +71,12 @@ test("default: web profile, patch file, key via env, telemetry off", () => {
   assert.equal(plan.preflight[0].kind, "node-version");
   assert.equal(plan.teardown.length, 0);
   assert.equal(plan.postExitChecks.length, 0);
-  assert.ok(!plan.tempFiles[0].contents.includes("${TOKEN}"));
+  assert.ok(!patchText(plan).includes("${TOKEN}"));
 });
 
 test("model without known context", () => {
   const plan = run("unknown-context", { model: "mystery/unknown-context" });
-  assert.match(plan.tempFiles[0].contents, /agent-default-model/);
+  assert.match(patchText(plan), /agent-default-model/);
 });
 
 test("win32", () => {
@@ -79,9 +94,10 @@ test("user --patch and --profile are rejected", () => {
     const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, args });
     assert.throws(
       () => adapter.plan(ctx),
-      (err: { code?: string; hint?: string }) => err.code === "ConfigConflict"
+      (err: unknown) => hasCode(err, "ConfigConflict")
     );
   }
+  assert.ok(adapter.capabilities.passthrough);
   const flags = adapter.capabilities.passthrough.map((r) => [r.flag, r.action]);
   assert.deepEqual(flags, [
     ["--patch", "reject"],
@@ -93,8 +109,7 @@ test("empty view throws ModelNotFound", () => {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, rows: [] });
   assert.throws(
     () => adapter.plan(ctx),
-    (err: { code?: string; hint?: string }) =>
-      err.code === "ModelNotFound" && typeof err.hint === "string"
+    (err: unknown) => hasCode(err, "ModelNotFound") && "hint" in err && typeof err.hint === "string"
   );
 });
 
@@ -102,7 +117,7 @@ test("no model throws ModelRequired", () => {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, model: null });
   assert.throws(
     () => adapter.plan(ctx),
-    (err: { code?: string; hint?: string }) => err.code === "ModelRequired"
+    (err: unknown) => hasCode(err, "ModelRequired")
   );
 });
 
@@ -110,7 +125,7 @@ test("explicit model below minContextTokens throws ModelUnsuitable", () => {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: looseView, model: "small/ctx-32k" });
   assert.throws(
     () => adapter.plan(ctx),
-    (err: { code?: string; hint?: string }) => err.code === "ModelUnsuitable"
+    (err: unknown) => hasCode(err, "ModelUnsuitable")
   );
 });
 

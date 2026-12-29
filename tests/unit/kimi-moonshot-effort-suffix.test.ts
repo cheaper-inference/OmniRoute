@@ -6,6 +6,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { createTempDataDir } from "../_setup/tempDataDir.ts";
+
+const { cleanup } = createTempDataDir("omniroute-kimi-effort-suffix-");
+test.after(cleanup);
+
 const { getModelInfo } = await import("../../src/sse/services/model.ts");
 
 for (const prefix of ["kimi", "moonshot"]) {
