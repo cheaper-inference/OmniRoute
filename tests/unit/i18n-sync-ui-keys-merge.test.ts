@@ -70,3 +70,17 @@ test("keeps the existing value on shape mismatch", () => {
     nested: { b: "__MISSING__:Bravo" },
   });
 });
+
+test("a blank translation counts as missing unless the English is blank too", () => {
+  const { merged, addedPaths } = mergeMissing(
+    { a: "Alpha", nested: { b: "Bravo" }, c: "", d: "Delta" },
+    { a: "", nested: { b: " \n" }, c: "", d: "Delta traduzido" }
+  );
+  assert.deepEqual(addedPaths, ["a", "nested.b"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(merged)), {
+    a: "__MISSING__:Alpha",
+    nested: { b: "__MISSING__:Bravo" },
+    c: "",
+    d: "Delta traduzido",
+  });
+});
