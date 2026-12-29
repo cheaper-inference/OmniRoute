@@ -3,13 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b171",
+    "batchId": "b172",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b171-9003f1ebc6ee",
-    "candidateSha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
-    "baseSha": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
-    "treeSha": "029024b13c696ecaae250d05c9213b4f22c0eba6",
+    "candidateRef": "omni-queue/release-v3.8.57/b172-606f702db1e5",
+    "candidateSha": "606f702db1e51c2054a9b45409614a6827540ebd",
+    "baseSha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
+    "treeSha": "fe7bdc559c4f5cf47226f45ddeb189569ffc6acd",
     "prs": [
+      {
+        "n": 24525,
+        "head": "a766fc016df7a6e52009f49ca0e8bbd1da0f146d",
+        "title": "refactor: cover compression benchmarks and retention boundaries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T02:25:41Z"
+      },
+      {
+        "n": 24560,
+        "head": "e5d7513bacbad7f02155a4ba925438e68a513a54",
+        "title": "fix(combo): do not count Quota Share refusals as attempts",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-29T02:25:44Z"
+      },
+      {
+        "n": 24563,
+        "head": "8f85f65d53c86822bce57df582299ab18610ac63",
+        "title": "feat(cli): let a model opt in to Code Mode in the Codex catalog",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-29T02:25:47Z"
+      },
+      {
+        "n": 24034,
+        "head": "fef0c48bbadfc8975f6f5003f551b683fdf673c9",
+        "title": "fix(compression): explain markers inside Claude tool results",
+        "author": "KeakReleaseBot",
+        "labeledAt": "2026-12-29T02:25:50Z"
+      },
+      {
+        "n": 21640,
+        "head": "2c069dd5d770aa6d48e8544b6861d7e77e8a53f2",
+        "title": "feat(k8s): make the Ingress opt-in and add a default-deny NetworkPolicy",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-29T02:25:54Z"
+      },
+      {
+        "n": 21847,
+        "head": "e5f465b7905c1365b2ace33a2180f85526b88cd3",
+        "title": "feat(providers): per-connection tool-list cap (providerSpecificData.maxTools) (#21743)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-29T02:25:57Z"
+      },
+      {
+        "n": 21326,
+        "head": "08dc0e2579e9f9f9cb1e743aee1cca799cbf8d39",
+        "title": "feat(cli): add private opt-in cache diagnostics",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-29T02:26:00Z"
+      },
+      {
+        "n": 24132,
+        "head": "127c841e9ac263eced521bb97f4317d766635cb8",
+        "title": "fix(cli): send a write once when the server is slow",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T02:26:03Z"
+      },
+      {
+        "n": 24492,
+        "head": "076bf2058d1440322fcd6cc775e3e6cb40f9cc94",
+        "title": "refactor: type catalog filters and combo request failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T02:26:06Z"
+      },
+      {
+        "n": 24493,
+        "head": "ba8cb5cdf6c304ff1d7e6b382808118eaaa61596",
+        "title": "refactor: type comparison results and orchestration labels",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T02:26:10Z"
+      },
+      {
+        "n": 24495,
+        "head": "016139506f99270255d010647c8db46d47929119",
+        "title": "refactor: narrow playground preset and prompt improvement errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T02:26:13Z"
+      },
+      {
+        "n": 24496,
+        "head": "b6d0445235f16e807ef553173a106b7562eb92c4",
+        "title": "refactor: type provider file import feedback and failures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T02:26:16Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T02:44:00.829Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
+    "chainPrs": [
       {
         "n": 24507,
         "head": "d7b15ac2568a752d6a0fa6a6d9f81d7746e0caa2",
@@ -94,14 +185,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T02:25:37Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T02:43:46.350Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
+      "ref": "omni-queue/release-v3.8.57/b171-9003f1ebc6ee",
+      "status": "green",
+      "startedAt": "2026-12-29T02:43:46.350Z",
+      "signatures": []
+    },
     {
       "baseSha": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
       "ref": "omni-queue/release-v3.8.57/b170-c5ff451db7ff",
@@ -164,82 +257,21 @@
       "status": "green",
       "startedAt": "2026-12-28T19:52:44.811Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6937745d28336d788d32e81145737fefad5036a0",
-      "ref": "omni-queue/release-v3.8.57/b146-6937745d2833",
-      "status": "green",
-      "startedAt": "2026-12-28T19:23:00.899Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 172,
-    "ciRuns": 175,
-    "landedPrs": 635,
-    "landedBatches": 134,
+    "batchSeq": 173,
+    "ciRuns": 176,
+    "landedPrs": 647,
+    "landedBatches": 135,
     "redBatches": 29,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T06:22:08.884Z",
-      "type": "checks-red",
-      "batchId": "b122",
-      "prs": [
-        24116
-      ],
-      "sha": "41c5ab2c7ca6c1ff770a3f0b284428cf4b16d3d6",
-      "detail": "Gate / CI, Unit Tests (6/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52238732181"
-    },
-    {
-      "at": "2026-12-28T06:22:11.566Z",
-      "type": "culprit-found",
-      "batchId": "b122",
-      "prs": [
-        24116
-      ],
-      "sha": "41c5ab2c7ca6c1ff770a3f0b284428cf4b16d3d6",
-      "detail": "Gate / CI, Unit Tests (6/16)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52238732181"
-    },
-    {
-      "at": "2026-12-28T06:22:30.659Z",
-      "type": "batch-started",
-      "batchId": "b123",
-      "prs": [
-        23292
-      ],
-      "sha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
-      "detail": "bisect of b120: 1 PR(s) on 9e383c01daae",
-      "labeledAt": {
-        "23292": "2026-12-28T05:03:34Z"
-      },
-      "kind": "segment",
-      "root": "b120",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52238732181"
-    },
     {
       "at": "2026-12-28T06:50:22.542Z",
       "type": "checks-green",
@@ -3916,102 +3948,184 @@
       ],
       "sha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52438994081"
+    },
+    {
+      "at": "2026-12-29T03:12:39.590Z",
+      "type": "land-blessed",
+      "batchId": "b171",
+      "prs": [
+        24507,
+        24513,
+        24470,
+        24514,
+        24515,
+        24516,
+        24517,
+        24518,
+        24519,
+        24573,
+        24522,
+        24523
+      ],
+      "sha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52438994081"
+    },
+    {
+      "at": "2026-12-29T03:12:42.838Z",
+      "type": "landed",
+      "batchId": "b171",
+      "prs": [
+        24507,
+        24513,
+        24470,
+        24514,
+        24515,
+        24516,
+        24517,
+        24518,
+        24519,
+        24573,
+        24522,
+        24523
+      ],
+      "sha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52438994081"
+    },
+    {
+      "at": "2026-12-29T03:14:29.339Z",
+      "type": "batch-started",
+      "batchId": "b173",
+      "prs": [
+        24526,
+        24527,
+        24531,
+        24533,
+        24534,
+        24535,
+        24571,
+        24133,
+        24355,
+        24530,
+        24575,
+        21506
+      ],
+      "sha": "7dcf5801e56c7e565b3bafc61263365d9290dcde",
+      "detail": "12 PR(s) on 606f702db1e5; window 12; stacked on b172, compared with c5ff451db7ff",
+      "labeledAt": {
+        "21506": "2026-12-29T02:29:21Z",
+        "24133": "2026-12-29T02:28:55Z",
+        "24355": "2026-12-29T02:29:02Z",
+        "24526": "2026-12-29T02:26:18Z",
+        "24527": "2026-12-29T02:26:21Z",
+        "24530": "2026-12-29T02:29:08Z",
+        "24531": "2026-12-29T02:26:25Z",
+        "24533": "2026-12-29T02:26:28Z",
+        "24534": "2026-12-29T02:26:31Z",
+        "24535": "2026-12-29T02:26:34Z",
+        "24571": "2026-12-29T02:28:48Z",
+        "24575": "2026-12-29T02:29:14Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52438994081"
     }
   ],
-  "updatedAt": "2026-12-29T03:12:37.504Z",
+  "updatedAt": "2026-12-29T03:14:30.727Z",
   "batchWindow": 12,
+  "lastFullReadAt": "2026-12-29T03:13:10.927Z",
   "stack": [
     {
-      "batchId": "b172",
-      "candidateRef": "omni-queue/release-v3.8.57/b172-606f702db1e5",
-      "candidateSha": "606f702db1e51c2054a9b45409614a6827540ebd",
-      "baseSha": "9003f1ebc6eef7870e3af19fefdeb187fde32efd",
+      "batchId": "b173",
+      "candidateRef": "omni-queue/release-v3.8.57/b173-7dcf5801e56c",
+      "candidateSha": "7dcf5801e56c7e565b3bafc61263365d9290dcde",
+      "baseSha": "606f702db1e51c2054a9b45409614a6827540ebd",
       "compareSha": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
-      "treeSha": "fe7bdc559c4f5cf47226f45ddeb189569ffc6acd",
+      "treeSha": "fdca2855274d42d0cbec16f09732dad661ec1272",
       "prs": [
         {
-          "n": 24525,
-          "head": "a766fc016df7a6e52009f49ca0e8bbd1da0f146d",
-          "title": "refactor: cover compression benchmarks and retention boundaries",
+          "n": 24526,
+          "head": "402c232f5fe45c6150a8d6370c83a313ea74fa28",
+          "title": "refactor: cover output style defaults and token boundaries",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T02:25:41Z"
+          "labeledAt": "2026-12-29T02:26:18Z"
         },
         {
-          "n": 24560,
-          "head": "e5d7513bacbad7f02155a4ba925438e68a513a54",
-          "title": "fix(combo): do not count Quota Share refusals as attempts",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-29T02:25:44Z"
+          "n": 24527,
+          "head": "def8ed5869c1562cdc5b274c64a967c620bcfdaa",
+          "title": "refactor: type GLM reset cards and Syntx quota windows",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:21Z"
         },
         {
-          "n": 24563,
-          "head": "8f85f65d53c86822bce57df582299ab18610ac63",
-          "title": "feat(cli): let a model opt in to Code Mode in the Codex catalog",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-29T02:25:47Z"
+          "n": 24531,
+          "head": "afb772f93320f292a937c3e64d331238074c1763",
+          "title": "test: validate Pi launch plans and version diagnostics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:25Z"
         },
         {
-          "n": 24034,
-          "head": "fef0c48bbadfc8975f6f5003f551b683fdf673c9",
-          "title": "fix(compression): explain markers inside Claude tool results",
-          "author": "KeakReleaseBot",
-          "labeledAt": "2026-12-29T02:25:50Z"
+          "n": 24533,
+          "head": "74685430b60737725340b73fb16a21451b8786ea",
+          "title": "refactor: cover schema coercion and Claude nesting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:28Z"
         },
         {
-          "n": 21640,
-          "head": "2c069dd5d770aa6d48e8544b6861d7e77e8a53f2",
-          "title": "feat(k8s): make the Ingress opt-in and add a default-deny NetworkPolicy",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-29T02:25:54Z"
+          "n": 24534,
+          "head": "f671897f9d06098833b8055dd58d5a0973f74545",
+          "title": "refactor: check Kiro message helpers and alias boundaries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:31Z"
         },
         {
-          "n": 21847,
-          "head": "e5f465b7905c1365b2ace33a2180f85526b88cd3",
-          "title": "feat(providers): per-connection tool-list cap (providerSpecificData.maxTools) (#21743)",
-          "author": "rafacpti23",
-          "labeledAt": "2026-12-29T02:25:57Z"
+          "n": 24535,
+          "head": "8a7f76efe6e8fba4577557741ebd695815b648c2",
+          "title": "refactor: simplify request timeline lane allocation and type detail state",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:34Z"
         },
         {
-          "n": 21326,
-          "head": "08dc0e2579e9f9f9cb1e743aee1cca799cbf8d39",
-          "title": "feat(cli): add private opt-in cache diagnostics",
-          "author": "KiaroSama",
-          "labeledAt": "2026-12-29T02:26:00Z"
+          "n": 24571,
+          "head": "4e468c3c45cbc93fd81e37224d34e811776b1137",
+          "title": "fix(cache): keep client cache_control markers in auto mode for upstreams that accept them",
+          "author": "costajohnt",
+          "labeledAt": "2026-12-29T02:28:48Z"
         },
         {
-          "n": 24132,
-          "head": "127c841e9ac263eced521bb97f4317d766635cb8",
-          "title": "fix(cli): send a write once when the server is slow",
+          "n": 24133,
+          "head": "10dc16eb4077180d577339499c48a175c1402fc6",
+          "title": "fix(cli): stop doctor from waiting for every tool's version",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T02:26:03Z"
+          "labeledAt": "2026-12-29T02:28:55Z"
         },
         {
-          "n": 24492,
-          "head": "076bf2058d1440322fcd6cc775e3e6cb40f9cc94",
-          "title": "refactor: type catalog filters and combo request failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T02:26:06Z"
+          "n": 24355,
+          "head": "28ee7df6416f6bf0564294393902be7fd7860fa9",
+          "title": "fix(providers): explain ChatGPT Web Codex browser prerequisite in setup",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-29T02:29:02Z"
         },
         {
-          "n": 24493,
-          "head": "ba8cb5cdf6c304ff1d7e6b382808118eaaa61596",
-          "title": "refactor: type comparison results and orchestration labels",
+          "n": 24530,
+          "head": "1eb33c64ca0b3f1c4991dd76f9f731f20b947f3b",
+          "title": "test: validate launch plans and reserved adapter flags",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T02:26:10Z"
+          "labeledAt": "2026-12-29T02:29:08Z"
         },
         {
-          "n": 24495,
-          "head": "016139506f99270255d010647c8db46d47929119",
-          "title": "refactor: narrow playground preset and prompt improvement errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T02:26:13Z"
+          "n": 24575,
+          "head": "deccf12c79250084a4452e511e8abcce5de40726",
+          "title": "chore(quality): remove stale file and CLI skill lint suppressions",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-29T02:29:14Z"
         },
         {
-          "n": 24496,
-          "head": "b6d0445235f16e807ef553173a106b7562eb92c4",
-          "title": "refactor: type provider file import feedback and failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T02:26:16Z"
+          "n": 21506,
+          "head": "d414c444653d42ed12fd90b7452a3b96bfc30df1",
+          "title": "feat(cli): disambiguate duplicate model names in generated opencode.json",
+          "author": "alx72n",
+          "labeledAt": "2026-12-29T02:29:21Z"
         }
       ],
       "chainPrs": [
@@ -4098,14 +4212,94 @@
           "title": "refactor: type routing strategy configuration and evaluation cache",
           "author": "JxnLexn",
           "labeledAt": "2026-12-29T02:25:37Z"
+        },
+        {
+          "n": 24525,
+          "head": "a766fc016df7a6e52009f49ca0e8bbd1da0f146d",
+          "title": "refactor: cover compression benchmarks and retention boundaries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:25:41Z"
+        },
+        {
+          "n": 24560,
+          "head": "e5d7513bacbad7f02155a4ba925438e68a513a54",
+          "title": "fix(combo): do not count Quota Share refusals as attempts",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-29T02:25:44Z"
+        },
+        {
+          "n": 24563,
+          "head": "8f85f65d53c86822bce57df582299ab18610ac63",
+          "title": "feat(cli): let a model opt in to Code Mode in the Codex catalog",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-29T02:25:47Z"
+        },
+        {
+          "n": 24034,
+          "head": "fef0c48bbadfc8975f6f5003f551b683fdf673c9",
+          "title": "fix(compression): explain markers inside Claude tool results",
+          "author": "KeakReleaseBot",
+          "labeledAt": "2026-12-29T02:25:50Z"
+        },
+        {
+          "n": 21640,
+          "head": "2c069dd5d770aa6d48e8544b6861d7e77e8a53f2",
+          "title": "feat(k8s): make the Ingress opt-in and add a default-deny NetworkPolicy",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-29T02:25:54Z"
+        },
+        {
+          "n": 21847,
+          "head": "e5f465b7905c1365b2ace33a2180f85526b88cd3",
+          "title": "feat(providers): per-connection tool-list cap (providerSpecificData.maxTools) (#21743)",
+          "author": "rafacpti23",
+          "labeledAt": "2026-12-29T02:25:57Z"
+        },
+        {
+          "n": 21326,
+          "head": "08dc0e2579e9f9f9cb1e743aee1cca799cbf8d39",
+          "title": "feat(cli): add private opt-in cache diagnostics",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-29T02:26:00Z"
+        },
+        {
+          "n": 24132,
+          "head": "127c841e9ac263eced521bb97f4317d766635cb8",
+          "title": "fix(cli): send a write once when the server is slow",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T02:26:03Z"
+        },
+        {
+          "n": 24492,
+          "head": "076bf2058d1440322fcd6cc775e3e6cb40f9cc94",
+          "title": "refactor: type catalog filters and combo request failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:06Z"
+        },
+        {
+          "n": 24493,
+          "head": "ba8cb5cdf6c304ff1d7e6b382808118eaaa61596",
+          "title": "refactor: type comparison results and orchestration labels",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:10Z"
+        },
+        {
+          "n": 24495,
+          "head": "016139506f99270255d010647c8db46d47929119",
+          "title": "refactor: narrow playground preset and prompt improvement errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:13Z"
+        },
+        {
+          "n": 24496,
+          "head": "b6d0445235f16e807ef553173a106b7562eb92c4",
+          "title": "refactor: type provider file import feedback and failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T02:26:16Z"
         }
       ],
-      "startedAt": "2026-12-29T02:44:00.829Z",
+      "startedAt": "2026-12-29T03:14:23.452Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T03:12:37.504Z"
-  }
+  ]
 }
