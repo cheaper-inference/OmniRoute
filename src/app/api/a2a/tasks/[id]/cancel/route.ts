@@ -14,7 +14,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const tm = getTaskManager();
     const task = tm.cancelTask(id, auth.owner);
     return NextResponse.json({ task: { id: task.id, state: task.state } });
-  } catch (error) {
+  } catch (error: unknown) {
     const message = sanitizeErrorMessage(
       error instanceof Error ? error.message : "Failed to cancel A2A task"
     );
