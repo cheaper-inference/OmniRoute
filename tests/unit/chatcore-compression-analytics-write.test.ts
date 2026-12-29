@@ -12,7 +12,7 @@ const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-comp-analytics-t
 process.env.DATA_DIR = testDataDir;
 
 const coreDb = await import("../../src/lib/db/core.ts");
-const { writeCompressionAnalytics, writeCompressionSkip } =
+const { writeCompressionAnalytics, writeCompressionOutcome, writeCompressionSkip } =
   await import("../../open-sse/handlers/chatCore/compressionAnalyticsWrite.ts");
 
 type Stats = Parameters<typeof writeCompressionAnalytics>[0]["stats"];
@@ -188,6 +188,26 @@ test("inserts the analytics row when calculateCost throws", async () => {
   assert.ok(row, "expected a compression_analytics row despite the cost-estimate failure");
   assert.equal(row!.saved, 120);
   assert.equal(row!.usd, null);
+});
+
+function skipReason(requestId: string): unknown {
+  const row = coreDb
+    .getDbInstance()
+    .prepare("SELECT skip_reason AS reason FROM compression_analytics WHERE request_id = ?")
+    .get(requestId) as { reason: unknown } | undefined;
+  return row?.reason;
+}
+
+test("an outcome with a saving is recorded as a saving row", async () => {
+  await writeCompressionOutcome(true, baseOpts("ca-req-outcome-saving"));
+  assert.equal(analyticsRow("ca-req-outcome-saving")!.saved, 120);
+  assert.equal(skipReason("ca-req-outcome-saving"), null);
+});
+
+test("an outcome without a saving is recorded as a no_savings skip (#4268)", async () => {
+  await writeCompressionOutcome(false, baseOpts("ca-req-outcome-skip"));
+  assert.equal(analyticsRow("ca-req-outcome-skip")!.saved, 0);
+  assert.equal(skipReason("ca-req-outcome-skip"), "no_savings");
 });
 
 test("never rejects even on a bad write (fail-open)", async () => {
