@@ -145,6 +145,20 @@ test("Cohere image batch switches the field and the default input_type", () => {
   });
 });
 
+test("Cohere preserves existing image data URLs, batch order and explicit options", () => {
+  const jpeg = "data:image/jpeg;base64,QUJD";
+  const body = buildBedrockEmbeddingBody(
+    "cohere",
+    [{ imageBase64: jpeg }, { imageBase64: "REVG" }],
+    { inputType: "search_query", dimensions: 512 }
+  );
+  assert.deepEqual(body, {
+    images: [jpeg, "data:image/png;base64,REVG"],
+    input_type: "search_query",
+    output_dimension: 512,
+  });
+});
+
 test("Cohere refuses a mixed text+image batch", () => {
   assert.throws(
     () => buildBedrockEmbeddingBody("cohere", [{ text: "a" }, { imageBase64: "QUJD" }]),
