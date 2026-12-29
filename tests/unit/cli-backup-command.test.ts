@@ -13,8 +13,22 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
+
+function readBackupInfo(backupPath: string) {
+  const infoPath = path.join(backupPath, "backup-info.json");
+  assert.ok(fs.existsSync(infoPath));
+  const info: unknown = JSON.parse(fs.readFileSync(infoPath, "utf8"));
+  return z
+    .object({
+      timestamp: z.iso.datetime(),
+      encrypted: z.boolean(),
+      files: z.array(z.string()),
+    })
+    .parse(info);
+}
 
 function createTempDataDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-backup-"));
@@ -59,11 +73,9 @@ test("backup creates backup-info.json when storage.sqlite exists", async () => {
     assert.ok(fs.existsSync(backupDir));
     const entries = fs.readdirSync(backupDir).filter((d) => d.startsWith("omniroute-backup-"));
     assert.ok(entries.length > 0);
-    const infoPath = path.join(backupDir, entries[0], "backup-info.json");
-    assert.ok(fs.existsSync(infoPath));
-    const info = JSON.parse(fs.readFileSync(infoPath, "utf8"));
-    assert.ok(info.timestamp);
-    assert.ok(Array.isArray(info.files));
+    const info = readBackupInfo(path.join(backupDir, entries[0]));
+    assert.equal(info.encrypted, false);
+    assert.ok(info.files.includes("storage.sqlite"));
   });
 });
 
@@ -81,6 +93,9 @@ test("encrypted backup removes temporary ciphertext files", async () => {
     const entries = fs.readdirSync(backupDir).filter((d) => d.startsWith("omniroute-backup-"));
     assert.ok(entries.length > 0);
     const backupPath = path.join(backupDir, entries[0]);
+    const info = readBackupInfo(backupPath);
+    assert.equal(info.encrypted, true);
+    assert.ok(info.files.includes("settings.json.enc"));
     assert.deepEqual(
       fs.readdirSync(backupPath).filter((name) => name.endsWith(".ciphertext")),
       []

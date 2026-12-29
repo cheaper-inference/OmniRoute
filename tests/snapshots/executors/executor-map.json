@@ -210,6 +210,11 @@
       "configSource": "<custom-config>",
       "provider": "copilot-web"
     },
+    "coze-cn": {
+      "className": "CozeCnExecutor",
+      "configSource": "coze-cn",
+      "provider": "coze-cn"
+    },
     "cpa": {
       "className": "CliproxyapiExecutor",
       "configSource": "<custom-config>",
@@ -756,6 +761,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 151,
+  "keyCount": 152,
   "sharedInstances": []
 }
