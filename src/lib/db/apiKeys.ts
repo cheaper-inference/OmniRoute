@@ -7,6 +7,7 @@ import {
   type ApiKeyCodexServiceMode,
 } from "../../shared/constants/codexServiceMode";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
+import { skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { v4 as uuidv4 } from "uuid";
 import { getDbInstance } from "./core";
@@ -382,11 +383,14 @@ function markApiKeyUsed(db: ApiKeysDbLike, id: unknown, now: number): void {
   const lastUpdate = _lastUsedUpdateCache.get(id);
   if (lastUpdate && now - lastUpdate < LAST_USED_UPDATE_TTL) return;
 
-  db.prepare("UPDATE api_keys SET last_used_at = @lastUsedAt WHERE id = @id").run({
-    id,
-    lastUsedAt: new Date(now).toISOString(),
+  // Throttled only after a write, so a use skipped during a VACUUM is recorded by the next check.
+  skipDuringVacuum(() => {
+    db.prepare("UPDATE api_keys SET last_used_at = @lastUsedAt WHERE id = @id").run({
+      id,
+      lastUsedAt: new Date(now).toISOString(),
+    });
+    _lastUsedUpdateCache.set(id, now);
   });
-  _lastUsedUpdateCache.set(id, now);
 }
 
 function evictIfNeeded<TKey, TValue>(cache: Map<TKey, TValue>) {

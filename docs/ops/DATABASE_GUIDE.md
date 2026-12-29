@@ -527,7 +527,13 @@ The server also runs `VACUUM` itself, on the Storage page schedule or from its b
 `/healthz` keep working, but SQLite holds the write lock until it ends: **writes fail in the
 meantime**, including usage history, request logs and settings. Because of that:
 
-- Refreshed credentials and token limit usage are written again when the `VACUUM` ends.
+- Refreshed credentials, token limit usage, budget spend and the cooldown or last error of an
+  account are saved when the `VACUUM` ends. Until then a limit does not count that usage, and an
+  account that refused one request can be tried again by the next.
+- The last use of an account or API key, the session affinity pin and the model a combo used in a
+  session are not saved, so round-robin can pick the same account again.
+- After a `401` a request waits up to 30 seconds for the `VACUUM` before it tries the next account.
+- A request that holds an exclusive connection lease fails, because the lease cannot be checked.
 - OAuth refreshes are held back during a `VACUUM`, because some providers accept each refresh token
   only once and the new one could not be saved. An account whose access token expires meanwhile
   cannot be used until the `VACUUM` ends.

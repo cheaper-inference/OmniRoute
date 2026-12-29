@@ -9,6 +9,8 @@ import path from "node:path";
 import test from "node:test";
 import Database from "better-sqlite3";
 
+import { holdVacuumLock } from "../helpers/vacuumLock.ts";
+
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vacuum-writes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
@@ -31,34 +33,7 @@ const { BaseExecutor } = await import("../../open-sse/executors/base.ts");
 const originalFetch = globalThis.fetch;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Hold the write lock the way a VACUUM in the child process does. */
-function startVacuum() {
-  const db = core.getDbInstance();
-  const busyTimeout = db.pragma("busy_timeout", { simple: true });
-  db.pragma("busy_timeout = 10");
-  const writer = new Database(db.name);
-  writer.exec("BEGIN IMMEDIATE");
-  let finish = () => {};
-  const done = new Promise<void>((resolve) => (finish = resolve)).finally(() => {
-    globalThis.__omnirouteDbVacuum = undefined;
-  });
-  let ended = false;
-  const end = () => {
-    if (ended) return;
-    ended = true;
-    writer.exec("ROLLBACK");
-    writer.close();
-    db.pragma(`busy_timeout = ${busyTimeout}`);
-    finish();
-  };
-  const controller = new AbortController();
-  controller.signal.addEventListener("abort", end);
-  globalThis.__omnirouteDbVacuum = { controller, done };
-  return async () => {
-    end();
-    await done;
-  };
-}
+const startVacuum = () => holdVacuumLock(core.getDbInstance());
 
 /** Answer every refresh with a new token, and count them. */
 function countRefreshes() {

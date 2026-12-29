@@ -17,7 +17,7 @@ import {
 
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
-import { retryAfterVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
+import { retryAfterVacuum, skipDuringVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
@@ -1506,18 +1506,22 @@ export async function touchConnectionLastUsed(
   if (!id) return;
   const db = getDbInstance() as unknown as DbLike;
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE provider_connections SET
+  skipDuringVacuum(() =>
+    db
+      .prepare(
+        `UPDATE provider_connections SET
       last_used_at = @lastUsedAt,
       consecutive_use_count = @consecutiveUseCount,
       updated_at = @updatedAt
     WHERE id = @id`
-  ).run({
-    lastUsedAt: now,
-    consecutiveUseCount,
-    updatedAt: now,
-    id,
-  });
+      )
+      .run({
+        lastUsedAt: now,
+        consecutiveUseCount,
+        updatedAt: now,
+        id,
+      })
+  );
 }
 
 /**

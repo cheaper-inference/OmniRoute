@@ -35,6 +35,19 @@ export async function retryAfterVacuum<T>(write: () => T | Promise<T>): Promise<
 }
 
 /**
+ * Run a small write that the request can do without. While a VACUUM holds the write lock it is
+ * skipped and the result is undefined.
+ */
+export function skipDuringVacuum<T>(write: () => T): T | undefined {
+  try {
+    return write();
+  } catch (error) {
+    if (!getActiveVacuum() || !isBusyError(error)) throw error;
+    return undefined;
+  }
+}
+
+/**
  * Wait for a running VACUUM, at most `maxMs`. False when it is still running, or when shutdown
  * cancelled it: the database is about to close.
  */
