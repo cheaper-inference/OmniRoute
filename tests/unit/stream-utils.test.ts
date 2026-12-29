@@ -264,7 +264,8 @@ for (const mode of ["passthrough", "translate"]) {
         },
       });
       assert.match(output, /Hello/);
-      const truncated = isTranslated && tail === "";
+      // #23333: a cut answer is a failure in both modes, so it carries no terminal evidence.
+      const truncated = tail === "";
       assert.equal(status, truncated ? 502 : 200);
       assert.equal(terminalObserved, truncated ? undefined : observed);
     });

@@ -209,7 +209,8 @@ test("a provider stream without a terminal event cannot make a model look compli
   const cutRows = getDbInstance()
     .prepare("SELECT status FROM call_logs WHERE model = ? AND reasoning_effort_requested = 'none'")
     .all(model);
-  assert.deepEqual(cutRows, [{ status: 200 }, { status: 200 }, { status: 200 }]);
+  // #23333: an answer the provider cuts off is logged as a failed call.
+  assert.deepEqual(cutRows, [{ status: 502 }, { status: 502 }, { status: 502 }]);
 
   upstream = `${content}data: [DONE]\n`;
   await call();
