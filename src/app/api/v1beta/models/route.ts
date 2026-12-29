@@ -3,17 +3,19 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import {
   getAllCustomModels,
   getAllSyncedAvailableModels,
+  getHiddenModelsByProvider,
   getSyncedAvailableModels,
 } from "@/lib/db/models";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
+import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { getSyncedCapabilities } from "@/lib/modelsDevSync";
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
 import { resolveBuiltInAliasPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
-import { getProviderPrefixIndex } from "@/lib/providerNodePrefixes";
+import { getProviderPrefixIndex, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
 import { isChatSelectableModel } from "@omniroute/open-sse/services/modelEndpointPolicy";
 import { getModelCatalogAuthRejection } from "../../v1/models/catalogRequest";
 import { GEMINI_SERVED_METHODS } from "./[...path]/geminiRouteHelpers";
@@ -96,6 +98,16 @@ async function getPublicProviderIdResolver(): Promise<(providerId: string) => st
   return (providerId: string) => providerIdToPrefix[providerId] || providerId;
 }
 
+/** Tells whether a model was hidden in the dashboard, with the lookup that /v1/models uses. */
+async function getHiddenModelCheck(resolvePublicProviderId: (providerId: string) => string) {
+  const nodes = (await getCachedProviderNodes()) as CompatibleNodeLike[];
+  const isHidden = createHiddenModelLookup(getHiddenModelsByProvider("chat"), nodes);
+  return (providerId: string, ...modelIds: string[]): boolean =>
+    [providerId, resolvePublicProviderId(providerId)].some((key) =>
+      modelIds.some((modelId) => isHidden(key, modelId))
+    );
+}
+
 /**
  * Handle CORS preflight
  */
@@ -140,6 +152,7 @@ export async function GET(request: Request) {
     // #16207: public naming resolver — compatible-provider node UUIDs become the
     // operator-configured prefix, exactly what /v1/models publishes as owned_by.
     const resolvePublicProviderId = await getPublicProviderIdResolver();
+    const isHidden = await getHiddenModelCheck(resolvePublicProviderId);
     // Compatible nodes that do not uniquely own a non-reserved prefix are not
     // runtime-routable under any public name, so they are not advertised at all.
     const { compatibleNodeIds, eligibleNodeIds } = await getProviderPrefixIndex();
@@ -151,7 +164,7 @@ export async function GET(request: Request) {
       if (!activeKeys.has(provider)) continue;
       for (const model of providerModels) {
         const name = `models/${provider}/${model.id}`;
-        if (existingNames.has(name)) continue;
+        if (existingNames.has(name) || isHidden(provider, model.id)) continue;
         const resolved = getResolvedModelCapabilities({ provider, model: model.id });
         models.push({
           name,
@@ -185,6 +198,7 @@ export async function GET(request: Request) {
         ? await getSyncedAvailableModels("gemini")
         : [];
       for (const m of syncedGeminiModels) {
+        if (isHidden("gemini", m.id)) continue;
         models.push({
           name: `models/gemini/${m.id}`,
           displayName: m.name || m.id,
@@ -217,7 +231,7 @@ export async function GET(request: Request) {
           if (!m || typeof m.id !== "string") continue;
           const bareModelId = normalizeV1BetaModelId(providerId, publicProviderId, m.id);
           const name = `models/${publicProviderId}/${bareModelId}`;
-          if (existingNames.has(name)) continue;
+          if (existingNames.has(name) || isHidden(providerId, m.id, bareModelId)) continue;
           const resolved = getResolvedModelCapabilities({
             provider: providerId,
             model: bareModelId,
@@ -268,6 +282,7 @@ export async function GET(request: Request) {
           const m = model as Record<string, unknown>;
           if (m.isHidden === true) continue;
           const bareModelId = normalizeV1BetaModelId(providerId, publicProviderId, String(m.id));
+          if (isHidden(providerId, String(m.id), bareModelId)) continue;
           const resolved = getResolvedModelCapabilities({
             provider: providerId,
             model: bareModelId,
