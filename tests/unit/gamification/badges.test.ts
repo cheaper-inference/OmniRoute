@@ -1,6 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
+
 import { BUILTIN_BADGES } from "../../../src/lib/gamification/badges";
+
+const thresholdCriteria = z.object({
+  type: z.string(),
+  threshold: z.number(),
+});
+
+function readCriteria(badge: (typeof BUILTIN_BADGES)[number]): unknown {
+  assert.ok(badge.criteria, `Badge ${badge.id} missing criteria`);
+  return JSON.parse(badge.criteria);
+}
 
 describe("Badge Definitions", () => {
   describe("BUILTIN_BADGES", () => {
@@ -27,10 +39,9 @@ describe("Badge Definitions", () => {
 
     it("all criteria are valid JSON", () => {
       for (const badge of BUILTIN_BADGES) {
-        assert.doesNotThrow(
-          () => JSON.parse(badge.criteria),
-          `Badge ${badge.id} has invalid criteria JSON`
-        );
+        assert.doesNotThrow(() => {
+          readCriteria(badge);
+        }, `Badge ${badge.id} has invalid criteria JSON`);
       }
     });
 
@@ -53,7 +64,7 @@ describe("Badge Definitions", () => {
     it("usage badges have action_count criteria", () => {
       const usageBadges = BUILTIN_BADGES.filter((b) => b.category === "usage");
       for (const badge of usageBadges) {
-        const criteria = JSON.parse(badge.criteria);
+        const criteria = thresholdCriteria.parse(readCriteria(badge));
         assert.equal(
           criteria.type,
           "action_count",
@@ -66,7 +77,7 @@ describe("Badge Definitions", () => {
     it("streak badges have streak criteria", () => {
       const streakBadges = BUILTIN_BADGES.filter((b) => b.category === "streak");
       for (const badge of streakBadges) {
-        const criteria = JSON.parse(badge.criteria);
+        const criteria = thresholdCriteria.parse(readCriteria(badge));
         assert.equal(criteria.type, "streak", `Badge ${badge.id} should have streak type`);
         assert.ok(criteria.threshold > 0, `Badge ${badge.id} threshold should be positive`);
       }
@@ -75,7 +86,7 @@ describe("Badge Definitions", () => {
     it("sharing badges have action_count criteria", () => {
       const sharingBadges = BUILTIN_BADGES.filter((b) => b.category === "sharing");
       for (const badge of sharingBadges) {
-        const criteria = JSON.parse(badge.criteria);
+        const criteria = thresholdCriteria.parse(readCriteria(badge));
         assert.equal(
           criteria.type,
           "action_count",

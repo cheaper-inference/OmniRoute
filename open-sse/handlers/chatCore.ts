@@ -163,15 +163,10 @@ import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
 import * as streamFailure from "../utils/streamFailureFinalization.ts";
 import { normalizeUsage } from "../utils/usageTracking.ts";
-import {
-  refreshWithRetry,
-  runWithOnPersist,
-  runWithCasGuard,
-  isUnrecoverableRefreshError,
-} from "../services/tokenRefresh.ts";
+import { refreshWithRetry, runWithOnPersist, runWithCasGuard } from "../services/tokenRefresh.ts";
 import type { TokenRefreshBreakerOptions } from "../services/tokenRefresh/circuitBreaker.ts";
 import type { RefreshLogger } from "../services/tokenRefresh/shared.ts";
-import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
+import { createRevokedRefreshDeactivator } from "./chatCore/revokedRefresh.ts";
 import { raceClientAbort, throwIfClientAborted } from "../utils/clientAbort.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
@@ -301,7 +296,7 @@ import {
 import { mergeCompressionComboIntoConfig } from "./chatCore/compressionComboConfig.ts";
 import { emitOutputStyleTelemetry } from "./chatCore/outputStyleTelemetry.ts";
 import {
-  writeCompressionAnalytics,
+  writeCompressionOutcome,
   writeCompressionSkip,
 } from "./chatCore/compressionAnalyticsWrite.ts";
 import { runPluginRequestGate } from "./chatCore/pluginRequestGate.ts";
@@ -2300,49 +2295,25 @@ async function handleChatCoreInner({
             });
           }
 
-          if (result.compressed || result.stats.fallbackApplied || cavemanOutputModeApplied) {
-            trackCompressionStats(result.stats);
-            compressionAnalyticsRecorded = true;
-            compressionAnalyticsWritePromise = writeCompressionAnalytics({
-              stats: result.stats,
-              provider,
-              effectiveModel,
-              effectiveServiceTier,
-              comboName,
-              mode,
-              reportedMode,
-              compressionComboId: config.compressionComboId,
-              skillRequestId,
-              cavemanOutputModeApplied,
-              cavemanOutputModeIntensity,
-              log,
-            });
-            await compressionAnalyticsWritePromise;
-          } else {
-            // Compression was attempted (mode active, engines ran) but produced no
-            // recordable saving — e.g. a Stacked RTK→Caveman pipeline on already-compact
-            // context. Record a skip row so analytics can distinguish "ran but saved
-            // nothing" from "never ran" instead of dropping it silently (#4268).
-            compressionAnalyticsRecorded = true;
-            compressionAnalyticsWritePromise = writeCompressionSkip(
-              {
-                stats: result.stats,
-                provider,
-                effectiveModel,
-                effectiveServiceTier,
-                comboName,
-                mode,
-                reportedMode,
-                compressionComboId: config.compressionComboId,
-                skillRequestId,
-                cavemanOutputModeApplied,
-                cavemanOutputModeIntensity,
-                log,
-              },
-              "no_savings"
-            );
-            await compressionAnalyticsWritePromise;
-          }
+          const hasSaving =
+            result.compressed || result.stats.fallbackApplied || cavemanOutputModeApplied;
+          if (hasSaving) trackCompressionStats(result.stats);
+          compressionAnalyticsRecorded = true;
+          compressionAnalyticsWritePromise = writeCompressionOutcome(hasSaving, {
+            stats: result.stats,
+            provider,
+            effectiveModel,
+            effectiveServiceTier,
+            comboName,
+            mode,
+            reportedMode,
+            compressionComboId: config.compressionComboId,
+            skillRequestId,
+            cavemanOutputModeApplied,
+            cavemanOutputModeIntensity,
+            log,
+          });
+          await compressionAnalyticsWritePromise;
 
           if (result.compressed) {
             recordCompressionCacheStats({
@@ -3619,57 +3590,14 @@ async function handleChatCoreInner({
     return null;
   };
 
-  // Tells the caller (chat.ts revokedCredentialFailover) that this account's refresh token was
-  // rejected. Its own function so deactivateOnRevokedRefresh keeps its complexity.
-  const reportRefreshRejected = (code: string) => {
-    if (typeof onCredentialRefreshRejected === "function") onCredentialRefreshRejected(code);
-  };
-
-  // The pipeline path drops a non-token refresh result, so a revoked refresh token
-  // (refresh_token_invalidated / _reused / invalid_grant) never reached the legacy
-  // "park as expired" branch: the connection stayed active and every short cooldown
-  // re-selected it for another guaranteed 401. Park it here, unless a concurrent
-  // refresh or a re-login already replaced the token we presented.
-  // Codex only: for every other provider an unrecoverable refresh result (invalid_request,
-  // invalid_grant and the other config sentinels) keeps the connection active, as before.
-  const deactivateOnRevokedRefresh = async (
-    result: unknown,
-    targetConnectionId: string,
-    attemptedRefreshToken: string | null
-  ) => {
-    if (provider !== "codex") return;
-    if (!targetConnectionId || !isUnrecoverableRefreshError(result)) return;
-    if ((result as { error?: string }).error === "no_refresh_needed") return;
-    if (isPassiveCodex(provider)) return;
-    if (await shouldIsolateProbeFailures()) return;
-    try {
-      const latest = await readLatestRefreshToken(targetConnectionId);
-      if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
-      const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
-      // The pipeline returns the original upstream failure (often a plain 401), which says
-      // nothing about revocation: let the caller know this account's credential is dead.
-      reportRefreshRejected(code);
-      await writeTerminalStatus(
-        targetConnectionId,
-        {
-          testStatus: "expired",
-          isActive: false,
-          lastError: `Refresh token rejected (${code}); re-authentication required`,
-          lastErrorType: "unauthorized",
-          errorCode: "401",
-        },
-        "production",
-        // A live request parked the account: its connection.auth_failed event is a request-stage one.
-        { stage: "request", status: 401, code }
-      );
-      log?.warn?.(
-        "TOKEN",
-        `${provider?.toUpperCase()} | refresh token rejected (${code}) — connection ${targetConnectionId.slice(0, 8)} deactivated, re-authentication required`
-      );
-    } catch (error) {
-      log?.warn?.("TOKEN", `Revoked-refresh deactivation failed (non-fatal): ${error}`);
-    }
-  };
+  const deactivateOnRevokedRefresh = createRevokedRefreshDeactivator({
+    provider,
+    log,
+    readLatestRefreshToken,
+    shouldIsolateProbeFailures,
+    writeTerminalStatus,
+    onCredentialRefreshRejected,
+  });
 
   const handleCredentialsRefreshed = async (refreshed: Record<string, unknown>) => {
     Object.assign(credentials, refreshed);

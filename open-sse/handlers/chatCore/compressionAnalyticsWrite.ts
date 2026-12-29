@@ -193,3 +193,13 @@ export function writeCompressionAnalytics(
     }
   })();
 }
+
+/**
+ * Record a finished compression run: a saving row when it saved something, otherwise a skip row.
+ * Compression that was attempted (mode active, engines ran) but produced no recordable saving,
+ * e.g. a Stacked RTK→Caveman pipeline on already-compact context, still gets its row so analytics
+ * can distinguish "ran but saved nothing" from "never ran" instead of dropping it silently (#4268).
+ */
+export function writeCompressionOutcome(hasSaving: boolean, opts: WriteOpts): Promise<void> {
+  return hasSaving ? writeCompressionAnalytics(opts) : writeCompressionSkip(opts, "no_savings");
+}

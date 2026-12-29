@@ -4,6 +4,7 @@
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { FetchTimeoutError } from "@/shared/utils/fetchTimeout";
 import { DEEPSEEK_SEARCH_URL } from "@omniroute/open-sse/config/deepseekSearch.ts";
+import { EPOCHAL_SEARCH_URL } from "@omniroute/open-sse/config/epochal.ts";
 import {
   dataforseoAuthorization,
   dataforseoEnvelopeStatus,
@@ -44,6 +45,24 @@ const STRICT_BAD_REQUEST_ERRORS: Record<string, string> = {
 const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
   "google-pse-search": "Google PSE validation failed. Check the base URL.",
 };
+
+// Providers whose 403 can refuse where the request came from instead of the key. The key check is
+// a search, and outside Fetch Epochal uses this type only for that:
+// https://docs.epochal.com/docs/resources/errors. Fixed messages only.
+const LOCATION_REFUSALS: Record<string, { type: string; error: string }> = {
+  "epochal-search": {
+    type: "url_not_allowed",
+    error:
+      "Epochal only serves requests from the United States for now, so it refused this request without checking the key.",
+  },
+};
+
+/** The error for a 401 or 403: a rejected key, unless the provider refused the location. */
+async function rejectedKeyError(response: Response, providerId = ""): Promise<string> {
+  const refusal = response.status === 403 ? LOCATION_REFUSALS[providerId] : undefined;
+  const body = refusal ? await response.json().catch(() => null) : null;
+  return refusal && body?.error?.type === refusal.type ? refusal.error : "Invalid API key";
+}
 
 // Providers that answer HTTP 200 to every request and put the outcome in the body.
 const ENVELOPE_STATUS: Record<string, (data: unknown) => number> = {
@@ -101,7 +120,8 @@ export async function validateSearchProvider(
     const status = await answerStatus(response, url, providerId);
     if (status >= 200 && status < 300) return { valid: true, error: null, unsupported: false };
     if (status === 401 || status === 403) {
-      return { valid: false, error: "Invalid API key", unsupported: false };
+      const error = await rejectedKeyError(response, providerId);
+      return { valid: false, error, unsupported: false };
     }
     const strictError = strictStatusError(status, providerId);
     if (strictError) return { valid: false, error: strictError, unsupported: false };
@@ -128,6 +148,16 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       redirect: "error",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ query: "DeepSeek", count: 1 }),
+    },
+  }),
+  // One-result search so a wrong key cannot pass on an unexpected empty-query answer.
+  "epochal-search": (apiKey) => ({
+    url: EPOCHAL_SEARCH_URL,
+    init: {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+      body: JSON.stringify({ query: "Epochal", num_results: 1 }),
     },
   }),
   // This endpoint checks the connection's key without running a billable tool.
