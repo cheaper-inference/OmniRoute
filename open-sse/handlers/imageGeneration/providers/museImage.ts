@@ -77,13 +77,21 @@ async function toImagePart(
     try {
       const remote = await deps.fetchRemoteImage(trimmed, { signal: signal ?? undefined });
       return { bytes: remote.buffer, mime: remote.contentType || "image/png" };
-    } catch (err) {
+    } catch (err: unknown) {
       throw new ReferenceImageError(
         `Reference image could not be loaded: ${sanitizeErrorMessage(err)}`
       );
     }
   }
   return { mime: "image/png", bytes: Buffer.from(trimmed, "base64") };
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
 }
 
 async function collectImageParts(
@@ -100,7 +108,7 @@ async function collectImageParts(
     });
   }
   const inputs = [
-    ...(Array.isArray(body.images) ? body.images : []),
+    ...(isList(body.images) ? body.images : []),
     ...(body.image !== undefined && body.image !== null ? [body.image] : []),
   ].filter(Boolean);
   for (const input of inputs) parts.push(await toImagePart(input, deps, signal));
@@ -108,27 +116,26 @@ async function collectImageParts(
 }
 
 function normalizeEntries(data: unknown): MuseImageEntry[] {
-  if (!Array.isArray(data)) return [];
+  if (!isList(data)) return [];
   return data
     .map((item): MuseImageEntry | null => {
       if (typeof item === "string") {
         return /^https?:\/\//i.test(item) ? { url: item } : { b64_json: item };
       }
-      if (!item || typeof item !== "object") return null;
-      const record = item as Record<string, unknown>;
+      if (!isObject(item)) return null;
       const entry: MuseImageEntry = {};
-      if (typeof record.b64_json === "string" && record.b64_json) entry.b64_json = record.b64_json;
-      if (typeof record.url === "string" && record.url) entry.url = record.url;
-      if (typeof record.revised_prompt === "string") entry.revised_prompt = record.revised_prompt;
+      if (typeof item.b64_json === "string" && item.b64_json) entry.b64_json = item.b64_json;
+      if (typeof item.url === "string" && item.url) entry.url = item.url;
+      if (typeof item.revised_prompt === "string") entry.revised_prompt = item.revised_prompt;
       return entry.b64_json || entry.url ? entry : null;
     })
     .filter((entry): entry is MuseImageEntry => entry !== null);
 }
 
 function upstreamErrorMessage(payload: unknown, status: number): string {
-  const error = (payload as { error?: unknown } | null)?.error;
+  const error = isObject(payload) ? payload.error : undefined;
   if (typeof error === "string" && error) return error;
-  const message = (error as { message?: unknown } | null | undefined)?.message;
+  const message = isObject(error) ? error.message : undefined;
   if (typeof message === "string" && message) return message;
   return `Muse Image API returned HTTP ${status}`;
 }
@@ -259,10 +266,11 @@ async function sendMuseRequest(
   }
   if (!response.ok) return fail(response.status, upstreamErrorMessage(payload, response.status));
 
-  const images = normalizeEntries((payload as { data?: unknown } | null)?.data);
+  const responseBody = isObject(payload) ? payload : {};
+  const images = normalizeEntries(responseBody.data);
   if (!images.length) return fail(502, "No images returned from Muse Image");
   if (options.responseFormat === "b64_json") await inlineSignedUrls(images, deps, signal);
-  const created = (payload as { created?: unknown }).created;
+  const created = responseBody.created;
   return {
     success: true as const,
     data: {
@@ -310,7 +318,7 @@ export async function handleMuseImageGeneration({
   let parts: ImagePart[];
   try {
     parts = await collectImageParts(body, deps, signal);
-  } catch (err) {
+  } catch (err: unknown) {
     return fail(400, err instanceof ReferenceImageError ? err.message : err);
   }
 
