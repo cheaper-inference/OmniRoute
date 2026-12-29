@@ -176,9 +176,11 @@ only Kimi's models.
 > `context_length`. For ids that start with `claude-`, this needs v2.1.324 or later.
 > For ids that contain `[1m]`, this variable alone is not enough: see
 > [which ids it applies to](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to).
-> The profiles that `omniroute setup-claude` writes already set it when the catalog
-> lists a window under 200K. Otherwise they compact at 190,000 tokens and leave it unset,
-> so set it yourself if the model's window is smaller than that.
+> The profiles that `omniroute setup-claude` writes take the window from the catalog or,
+> if it lists none, from a built-in list of a few models. They set this variable when that
+> window is under 200K. In any other case they compact at 190,000 tokens and leave it unset,
+> so set it yourself if the model's window is smaller than that. Generating the profiles
+> again, with the command or through auto-sync, rewrites the file and drops a value you added.
 
 ---
 
