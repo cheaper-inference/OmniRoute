@@ -48,11 +48,12 @@
 import { promises as fs, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { execFileSync } from "node:child_process";
 
 import { findStaleTranslations, flattenLeaves } from "./check-ui-value-drift.mjs";
+import { realpathSync } from "node:fs";
 import {
   ROUTE_HANDLER_MESSAGES_PATH,
   ROUTE_HANDLER_MESSAGE_KEYS,
@@ -280,12 +281,22 @@ export function markIdenticalAsMissing(merged, source, untranslatable, prefix = 
 // safety net.
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
+/** A blank string where the source has text: the screen shows nothing instead of English. */
+function isBlankTranslation(sourceValue, value) {
+  return (
+    typeof sourceValue === "string" &&
+    sourceValue.trim() !== "" &&
+    typeof value === "string" &&
+    value.trim() === ""
+  );
+}
+
 /**
  * Walks the source tree key-by-key. For each leaf in `source` that is not
  * present in `target` (or whose corresponding target path is an object when
  * source is a leaf, etc.), copies the source value into a new merged object,
  * prefixing scalar values with PLACEHOLDER_PREFIX. Existing translated keys
- * are preserved verbatim.
+ * are preserved verbatim; a blank one whose source has text counts as missing.
  *
  * Returns { merged, addedPaths, extraPaths } so the caller can report the
  * additions and (optionally) translate them. `extraPaths` lists the target
@@ -312,7 +323,7 @@ export function mergeMissing(source, target, { pruneExtra = true } = {}) {
   function walk(srcNode, tgtNode, prefix) {
     if (!isPlainObject(srcNode)) {
       // Source is a leaf. If target is missing or shape-mismatched, insert.
-      if (tgtNode === undefined) {
+      if (tgtNode === undefined || isBlankTranslation(srcNode, tgtNode)) {
         addedPaths.push(prefix);
         return typeof srcNode === "string" ? `${PLACEHOLDER_PREFIX}${srcNode}` : srcNode;
       }
@@ -1060,6 +1071,12 @@ export async function syncUiKeys(options = {}) {
           previousStale.set(key, value);
         }
       }
+      // A stored blank that fails again stays blank until the next run: check-key-completeness
+      // reads a removed key as a lost translation.
+      for (const key of addedPaths) {
+        const value = leafAt(heads.get(code), key);
+        if (value !== undefined) previousStale.set(key, value);
+      }
     }
     const markedRewritten = markRewrittenAsMissing(merged, staleByLocale.get(code), sourceFlat);
     let stats = { translated: 0, failed: 0 };
@@ -1369,8 +1386,7 @@ async function writeLocaleResult(locale, merged, addedPaths, stats, opts) {
   return { addedPaths, translated: stats.translated };
 }
 
-const isDirectRun =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) {
   main().catch((err) => {
     logError(err?.stack || err?.message || String(err));

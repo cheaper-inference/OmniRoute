@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Verschlüsselung ruhender Daten
+## Verschlüsselung im Ruhezustand
 
-Sensible Felder (API-Schlüssel, OAuth-Token, Verbindungszeichenfolgen) werden im Ruhezustand mit **AES-256-GCM** verschlüsselt.
+Sensible Felder (API -Schlüssel, OAuth Tokens, Verbindungszeichenfolgen) werden im Ruhezustand mit verschlüsselt**AES-256-GCM** .
 
-### Funktionsweise
+### Wie es funktioniert
 
 ```ts
-// src/lib/db/encryption.ts (vereinfacht)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Verwendungsorte
+### Wo es verwendet wird
 
-- `provider_connections.api_key` — auf Anwendungsebene verschlüsselt
+- `provider_connections.api_key` — verschlüsselt auf Anwendungsebene
 - `provider_connections.access_token`, `refresh_token`, `id_token` — auf Anwendungsebene verschlüsselt
-- `key_value`-Einträge mit `namespace = "secrets"` — auf Anwendungsebene verschlüsselt
-- `proxy_registry.auth` — auf Anwendungsebene verschlüsselt (falls vorhanden)
+- `key_value` Einträge mit `namespace = "secrets"` — -Verschlüsselung auf Anwendungsebene
+- `proxy_registry.password` — verschlüsselt auf Anwendungsebene
+- `webhooks.secret` — verschlüsselt auf Anwendungsebene (der Schlüssel, mit dem die Webhook-Signatur erstellt wird)
+
+Proxy-Passwörter und Webhook-Geheimnisse werden verschlüsselt, wenn sie mit `STORAGE_ENCRYPTION_KEY` set gespeichert werden. Zeilen, die vor dem Festlegen des Schlüssels gespeichert wurden, werden beim Start nicht neu geschrieben: Sie bleiben im Klartext, bis sie erneut bearbeitet und gespeichert werden, und funktionieren in der Zwischenzeit weiter. Um eine alte Zeile zu verschlüsseln, öffnen Sie den Proxy oder Webhook im Dashboard und speichern Sie ihn erneut.
 
 ### Verschlüsselungsschlüssel
 
-Der Verschlüsselungsschlüssel wird aus einer **Passphrase** (festgelegt über die Umgebungsvariable `STORAGE_ENCRYPTION_KEY`) und einem **Salt** (in der Datenbank gespeichert) abgeleitet. Beide sind erforderlich, um Daten zu entschlüsseln.
+Der Verschlüsselungsschlüssel wird von a abgeleitet** Passphrase** (eingestellt über `STORAGE_ENCRYPTION_KEY` env var) und a** Salz** (im DB gespeichert). Beide werden zum Entschlüsseln von Daten benötigt.
 
 ```bash
-# Eine sichere Passphrase generieren
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# In .env festlegen
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritisch**: Der Verlust des Verschlüsselungsschlüssels bedeutet, dass der Zugriff auf alle verschlüsselten Daten verloren geht. **Sichern Sie den Schlüssel getrennt von der Datenbank**.
+> **Kritisch** : Der Verlust des Verschlüsselungsschlüssels bedeutet den Verlust des Zugriffs auf alle verschlüsselten Daten.** Sichern Sie den Schlüssel getrennt von der Datenbank** .
 
-### Nicht verschlüsselte Daten
+### Was ist NOT Verschlüsselung?
 
-Aus Leistungsgründen werden folgende Daten im Klartext gespeichert:
+Aus Performancegründen werden im Klartext gespeichert:
 
 - Anzeigenamen der Anbieter
 - Modelldefinitionen (bereits öffentlich)
-- Routingregeln
-- Nutzungsdatensätze (keine personenbezogenen Daten)
+- Routing-Regeln
+- Nutzungsdatensätze (kein PII)
 
 ---
 

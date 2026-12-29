@@ -25,7 +25,10 @@ function asRecord(value: unknown): Readonly<Record<string, unknown>> {
 }
 
 function getLegacyCooldownMap(connection: LegacyStateOwner): Readonly<Record<string, unknown>> {
-  return asRecord(connection.providerSpecificData.codexScopeRateLimitedUntil);
+  const data = asRecord(connection.providerSpecificData);
+  // #2997 follow-up: a child cooldown never parks an opted-out connection.
+  if (data.disableCooling === true) return {};
+  return asRecord(data.codexScopeRateLimitedUntil);
 }
 
 function getLegacyCooldown(account: CodexChildAccount): string | null {

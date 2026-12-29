@@ -88,7 +88,10 @@ function streamImageResult(
   };
 
   const abortFromRequest = () => {
-    if (!upstreamAbort.signal.aborted) upstreamAbort.abort(request.signal.reason);
+    if (!upstreamAbort.signal.aborted) {
+      const reason: unknown = request.signal.reason;
+      upstreamAbort.abort(reason);
+    }
     closeWithoutResult();
   };
 
@@ -145,7 +148,7 @@ function streamImageResult(
         });
     },
 
-    cancel(reason) {
+    cancel(reason: unknown) {
       if (!upstreamAbort.signal.aborted) upstreamAbort.abort(reason);
       closed = true;
       stop();

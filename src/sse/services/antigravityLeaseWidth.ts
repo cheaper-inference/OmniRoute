@@ -80,8 +80,8 @@ function warnAntigravityLeaseWidth(
   // Bounded, not a permanent shutdown: past the cap the least-recently-used
   // signature is forgotten, so a NEW misconfiguration is still reported.
   if (widthWarnings.size >= MAX_WIDTH_WARNINGS) {
-    const oldest = widthWarnings.values().next().value;
-    if (oldest !== undefined) widthWarnings.delete(oldest);
+    const oldest = widthWarnings.values().next();
+    if (oldest.done === false) widthWarnings.delete(oldest.value);
   }
   widthWarnings.add(signature);
   console.warn(
@@ -93,6 +93,10 @@ export function __resetAntigravityLeaseWidthWarningsForTests(): void {
   widthWarnings.clear();
 }
 
+function isConfigRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /**
  * Accept either a materialized object or the JSON text form. Connection config
  * reaches this layer from the database and from operator-supplied JSON, and
@@ -101,7 +105,6 @@ export function __resetAntigravityLeaseWidthWarningsForTests(): void {
  * catch is still required for truncated objects.
  */
 export function asAntigravityConfigRecord(value: unknown): Record<string, unknown> | null {
-  if (value === null || value === undefined) return null;
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (!trimmed.startsWith("{")) return null;
@@ -112,8 +115,7 @@ export function asAntigravityConfigRecord(value: unknown): Record<string, unknow
       return null;
     }
   }
-  if (typeof value !== "object" || Array.isArray(value)) return null;
-  return value as Record<string, unknown>;
+  return isConfigRecord(value) ? value : null;
 }
 
 /** Own-property read that never invokes a getter or lets a proxy trap escape. */
@@ -121,7 +123,11 @@ export function ownAntigravityConfigValue(record: Record<string, unknown>, key: 
   try {
     // Accessor properties have no `.value`, so a hostile getter yields undefined
     // instead of executing; a throwing proxy degrades to "not configured".
-    return Object.getOwnPropertyDescriptor(record, key)?.value;
+    const descriptor: { value?: unknown } | undefined = Object.getOwnPropertyDescriptor(
+      record,
+      key
+    );
+    return descriptor?.value;
   } catch {
     return undefined;
   }

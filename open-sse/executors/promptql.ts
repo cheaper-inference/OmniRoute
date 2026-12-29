@@ -95,8 +95,7 @@ export {
 const PLAYGROUND_GQL =
   process.env.PROMPTQL_GRAPHQL_ENDPOINT ||
   "https://data.prompt.ql.app/promptql/playground-v2-hge/v1/graphql";
-const CREDITS_GQL =
-  process.env.PROMPTQL_CREDITS_ENDPOINT || "https://data.pro.ql.app/v1/graphql";
+const CREDITS_GQL = process.env.PROMPTQL_CREDITS_ENDPOINT || "https://data.pro.ql.app/v1/graphql";
 const TOKEN_REFRESH_URL =
   process.env.PROMPTQL_TOKEN_REFRESH_URL || "https://auth.pro.ql.app/ddn/project/token";
 const USER_AGENT =
@@ -292,10 +291,7 @@ export async function tryRefreshPromptQlToken(opts: {
     try {
       const j = JSON.parse(trimmed) as Record<string, unknown>;
       const t =
-        readStr(j.token) ||
-        readStr(j.accessToken) ||
-        readStr(j.access_token) ||
-        readStr(j.jwt);
+        readStr(j.token) || readStr(j.accessToken) || readStr(j.access_token) || readStr(j.jwt);
       return t ? normalizePromptQlToken(t) : null;
     } catch {
       return null;
@@ -308,9 +304,7 @@ export async function tryRefreshPromptQlToken(opts: {
 // ─── OpenAI response helpers ────────────────────────────────────────────────
 
 function estimateUsage(messages: ChatMessage[] | undefined, content: string) {
-  const prompt = (messages || [])
-    .map((m) => extractMessageText(m.content))
-    .join("\n");
+  const prompt = (messages || []).map((m) => extractMessageText(m.content)).join("\n");
   const prompt_tokens = Math.max(1, Math.ceil(prompt.length / 4));
   const completion_tokens = Math.max(1, Math.ceil(content.length / 4));
   return {
@@ -389,6 +383,31 @@ function pseudoStreamResponse(content: string, model: string, threadId?: string)
 
 // ─── Poll assistant ─────────────────────────────────────────────────────────
 
+interface AssistantPollResult {
+  text: string;
+  lastEventId: string;
+  events: ThreadEvent[];
+}
+
+function collectAssistantBatch(
+  batch: ThreadEvent[],
+  result: AssistantPollResult
+): "sent" | "final" | "pending" {
+  let sawFinal = false;
+  for (const ev of batch) {
+    result.events.push(ev);
+    result.lastEventId = String(ev.thread_event_id);
+    if (eventKind(ev.event_data) !== "AgentMessage") continue;
+    const msg = extractFinalResponseMessage(ev.event_data);
+    if (msg) result.text = msg;
+    if (isFinalAgentEvent(ev.event_data) && msg) sawFinal = true;
+    if (JSON.stringify(ev.event_data || {}).includes("final_response_sent") && result.text) {
+      return "sent";
+    }
+  }
+  return sawFinal ? "final" : "pending";
+}
+
 export async function pollAssistantText(opts: {
   token: string;
   threadId: string;
@@ -396,14 +415,15 @@ export async function pollAssistantText(opts: {
   signal?: AbortSignal | null;
   timeoutMs?: number;
   intervalMs?: number;
-}): Promise<{ text: string; lastEventId: string; events: ThreadEvent[] }> {
+}): Promise<AssistantPollResult> {
   const timeoutMs = opts.timeoutMs ?? POLL_TIMEOUT_MS;
   const intervalMs = opts.intervalMs ?? POLL_INTERVAL_MS;
   const start = Date.now();
-  let cursor = String(opts.afterEventId || "0");
-  let best = "";
-  let sawFinal = false;
-  const collected: ThreadEvent[] = [];
+  const result: AssistantPollResult = {
+    text: "",
+    lastEventId: String(opts.afterEventId || "0"),
+    events: [],
+  };
 
   while (Date.now() - start < timeoutMs) {
     if (opts.signal?.aborted) throw new Error("aborted");
@@ -411,36 +431,19 @@ export async function pollAssistantText(opts: {
       PLAYGROUND_GQL,
       opts.token,
       QUERY_THREAD_EVENTS,
-      { thread_id: opts.threadId, after_event_id: cursor },
+      { thread_id: opts.threadId, after_event_id: result.lastEventId },
       "QueryThreadEvents",
       opts.signal
     );
-    const batch = data.thread_events || [];
-    for (const ev of batch) {
-      collected.push(ev);
-      cursor = String(ev.thread_event_id);
-      if (eventKind(ev.event_data) !== "AgentMessage") continue;
-      const msg = extractFinalResponseMessage(ev.event_data);
-      if (msg) best = msg;
-      if (isFinalAgentEvent(ev.event_data) && msg) {
-        sawFinal = true;
-      }
-      // Strict stop: final_response_sent
-      if (JSON.stringify(ev.event_data || {}).includes("final_response_sent") && best) {
-        return { text: best, lastEventId: cursor, events: collected };
-      }
-    }
-    if (sawFinal && best) {
-      // one extra idle poll to catch trailing metadata
-      await new Promise((r) => setTimeout(r, intervalMs));
-      return { text: best, lastEventId: cursor, events: collected };
-    }
+    const status = collectAssistantBatch(data.thread_events || [], result);
+    if (status === "sent") return result;
     await new Promise((r) => setTimeout(r, intervalMs));
+    if (status === "final") return result;
   }
 
-  if (best) return { text: best, lastEventId: cursor, events: collected };
+  if (result.text) return result;
   throw new Error(
-    `PromptQL stream timeout after ${timeoutMs}ms (thread ${opts.threadId}, events=${collected.length})`
+    `PromptQL stream timeout after ${timeoutMs}ms (thread ${opts.threadId}, events=${result.events.length})`
   );
 }
 
@@ -514,8 +517,7 @@ export class PromptQlExecutor extends BaseExecutor {
     const inboundHeaders =
       (input.clientHeaders as Record<string, string> | null | undefined) ??
       ((input as { headers?: Record<string, string> }).headers as
-        | Record<string, string>
-        | undefined);
+        Record<string, string> | undefined);
     const clientThreadId = readClientThreadId(requestBody, inboundHeaders ?? undefined);
     const binding = resolvePromptQlThreadBinding(projectId, messages, clientThreadId);
 
@@ -645,9 +647,7 @@ export class PromptQlExecutor extends BaseExecutor {
           );
           threadId = data.start_thread.thread_id;
           const seed = data.start_thread.thread_events || [];
-          afterEventId = seed.length
-            ? String(seed[seed.length - 1]!.thread_event_id)
-            : "0";
+          afterEventId = seed.length ? String(seed[seed.length - 1]!.thread_event_id) : "0";
         }
       }
 
@@ -659,12 +659,7 @@ export class PromptQlExecutor extends BaseExecutor {
       });
 
       if (!text) {
-        return makeErrorResult(
-          502,
-          "PromptQL returned empty content",
-          body,
-          PLAYGROUND_GQL
-        );
+        return makeErrorResult(502, "PromptQL returned empty content", body, PLAYGROUND_GQL);
       }
 
       // Sticky for next OpenAI multi-turn request (prefix = this full history)
@@ -687,8 +682,11 @@ export class PromptQlExecutor extends BaseExecutor {
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      const status =
-        /JWT|expired|unauthorized|401/i.test(msg) ? 401 : /timeout/i.test(msg) ? 504 : 502;
+      const status = /JWT|expired|unauthorized|401/i.test(msg)
+        ? 401
+        : /timeout/i.test(msg)
+          ? 504
+          : 502;
       return makeErrorResult(status, `PromptQL: ${msg}`, body, PLAYGROUND_GQL);
     }
   }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryRecord } from "@/app/api/_shared/videoDrilldownQuery";
 
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -61,20 +62,6 @@ const ReadQuerySchema = z
     "focus end must follow start"
   );
 const DeleteQuerySchema = z.object({ handle: HandleSchema }).strict();
-
-function queryRecord(searchParams: URLSearchParams): Record<string, string | string[]> {
-  const values: Record<string, string | string[]> = {};
-  for (const [key, value] of searchParams) {
-    const existing = values[key];
-    values[key] =
-      existing === undefined
-        ? value
-        : Array.isArray(existing)
-          ? [...existing, value]
-          : [existing, value];
-  }
-  return values;
-}
 
 function corsJson(status: number, body: unknown): Response {
   const json = JSON.stringify(body);

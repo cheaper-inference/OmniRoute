@@ -59,9 +59,19 @@ Tijek rada npm-publish više ne objavljuje izravno: pokreće zapakirani tarball 
 
 **Docker Hub `latest` (potrebno na svakoj stabilnoj SemVer objavi):** tijek rada `docker-publish` mora označiti** oba** `X.Y.Z` i, kada se `should-promote-latest.sh` složi ovo je najviši stabilni SemVer, `:latest` s** isti sažetak** . Nakon posla: Hub `latest` digest jednak je novom SemVer digestu i `last_updated` premješten. Ne ostavljajte `:latest` na starijoj verziji dok bilješke o izdanju govore o popravcima koji postoje samo na git-u. Sastavite brzi početak korištenja `:latest`; GitOps bi trebao nastaviti pričvršćivati `X.Y.Z`. Pogledajte [Docker kanale izdanja](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
 
-**repozitorij organizacije Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati repozitorij između prostora imena, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` a kopira svaku izdanu verziju (i `:latest` kada je promaknut) iz `ghcr.io/cheaper-inference/omniroute` u repozitorij organizacije. Treba `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` tajne; bez njih posao ostaje zelen s upozorenjem "Docker Hub org mirror skipped" i ostali registri objavljuju normalno. Da biste tamo kasnije objavili izdanu verziju, pokrenite** Akcije → Zrcaljenje Docker slike na Docker Hub org → Run workflow** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez ponovne izgradnje. Pregled Docker čvorišta tog repozitorija postavljen je ručno: API koji ga uređuje odbija tokene za pristup organizaciji.
+**repozitorij organizacije Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati repozitorij između prostora imena, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` a kopira svaku izdanu verziju (i `:latest` kada je promaknut) iz `ghcr.io/cheaper-inference/omniroute` u repozitorij organizacije. Treba `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` tajne; bez njih posao ostaje zelen s upozorenjem "Docker Hub org mirror skipped" i ostali registri objavljuju normalno. Da biste tamo kasnije objavili izdanu verziju, pokrenite** Akcije → Zrcaljenje Docker slike na Docker Hub org → Run workflow** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez ponovne izgradnje. Pregled Docker čvorišta tog repozitorija postavljen je ručno: API koji ga uređuje odbija tokene za pristup organizaciji. Zalijepite sadržaj `deploy/dockerhub/README.md`, iste datoteke koju tijek rada objave šalje `diegosouzapw/omniroute`.
 
 Isti tijek rada također kopira svako izdanje u naslijeđeni GHCR paket `ghcr.io/diegosouzapw/omniroute` do 2027-06-30, tako da se instalacije koje su još uvijek prikvačene na njega stalno ažuriraju; njegov indeks nosi opis "premješteno u `ghcr.io/cheaper-inference/omniroute`". Treba `GHCR_LEGACY_TOKEN` tajnu (klasični osobni pristupni token `diegosouzapw` sa `write:packages`); bez njega taj posao preskače s upozorenjem "Legacy GHCR mirror skipped".
+
+### Slika kandidata za smrznuto izdanje
+
+`docker-publish` preskače guranja u granu izdanja nakon što prestane biti zadana grana. Prije označavanja, ručno pokrenite** slika kandidata Docker** sa `ref` postavljenim na granu smrznutog izdanja ili potpuno uvrštavanje SHA. Tijek rada izrađuje sliku, testira prijavu i pristupne ključeve i prema zadanim postavkama čuva sliku kao trodnevni artefakt bez objavljivanja.
+
+### DigitalOcean Marketplace slika
+
+Nakon što tijek rada dosegne zadanu granu, [tijek rada slike DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) može slijediti uspješan** Objavi na Docker Hubu** pokrenuti za stabilnu oznaku. Varijabla spremišta `DO_MARKETPLACE_AUTO` zadana je za ručno slanje samo kada nije postavljena ili `off`. Koristite `build` za snimku i HTTPS dimni test ili `submit` da također pošaljete testiranu snimku na pregled. Automatsko pokretanje preskače verzije s postojećom snimkom.
+
+Ručno slanje s verzijom izdanja za ponovnu izgradnju. Zadana `submit=false` verzija i dimni testovi; `submit=true` također podnosi. Oba okidača zahtijevaju podudarne sažetke za oznaku izdanja i `cheaperinference/omniroute:latest`. Pogledajte [komplet slika](../../deploy/digitalocean/README.md) za vjerodajnice i potvrdu popisa.
 
 ## Ubrzana staza za hitne ispravke (oznaka `hotfix`)
 
@@ -93,7 +103,7 @@ matricu, bez ikakve oznake.
 - [ ] Sve otvorene Linear/issue stavke za ovu verziju su zatvorene ili gurnute na sljedeću prekretnicu
 - [ ] CI zeleno na `release/vX.Y.0` grani
 - [ ] Nema `TODO(release)` oznaka u kodu: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker osnovna slika ažurirana (trenutno `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` osnovna slika ažurirana (trenutno `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Verzija & Dnevnik promjena
 
@@ -171,7 +181,7 @@ Prijelomne promjene: dodajte `BREAKING CHANGE:` podnožje ili `!` nakon opsega (
 - [ ] Ako su se izvorni engleski dokumenti promijenili, pokrenite `npm run i18n:run` (zahtijeva `OMNIROUTE_TRANSLATION_API_KEY` u `.env`) prije označavanja
 - [ ] Doprinosi prijevoda mogu se odgoditi za sljedeće izdanje ako su manji (trag u CHANGELOG)
 
-### Migracije baza podataka
+### Migracije baze podataka
 
 - [ ] Ako `src/lib/db/migrations/` ima nove datoteke:
   - [ ] Svaka migracija je idempotentna (`CREATE TABLE IF NOT EXISTS`, itd.)
@@ -231,7 +241,7 @@ Pokrenite NOT `npm run build` nakon čega slijedi zasebni `npm run build:cli` za
 - [ ] `npm run build:release` uspijeva i `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` čisto — bez `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ili drugih lokalnih ostataka
 - [ ] `dist/server.js` postoji nakon izgradnje
-- [ ] Izborni lokalni dim zapakirano vrijeme izvođenja: `npm run dev:candidate -- validate` nakon `npm run dev:candidate -- build` pokreće zapakirani tarball na izoliranom `DATA_DIR` i provjerava `/api/health` + `/v1/models` (pogledajte [Zlatni put doprinosa](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Izborni lokalni dim za pakirano vrijeme izvođenja: `npm run dev:candidate -- validate` nakon `npm run dev:candidate -- build` pokreće zapakirani tarball na izoliranom `DATA_DIR` i provjerava `/api/health` + `/v1/models` (pogledajte [Zlatni put doprinosa](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Označavanje i otpuštanje
 

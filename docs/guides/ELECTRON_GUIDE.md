@@ -40,7 +40,7 @@ Confirmed from `electron/package.json`:
 
 | Package            | Version                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^45.7.0`                                                 |
+| `electron`         | `^45.8.2`                                                 |
 | `electron-builder` | `^26.18.0`                                                |
 | `electron-updater` | `^6.8.11`                                                 |
 | `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
@@ -322,6 +322,11 @@ method handled by the management policy, including `GET`. Installed plugins and 
 local folders remain available. Local status reads for cloudflared and AgentBridge remain
 available. The built-in skills `eval_code` and `execute_command` reject requests before
 starting a sandbox container.
+
+Where a control is disabled, the dashboard shows "Unavailable in the Microsoft Store edition."
+instead of letting the action fail. The notice appears on the Antigravity MITM card, the Cloudflare
+tunnel and Tailscale install actions, the Agent Bridge, Traffic Inspector and embedded services
+pages, and the skills sandbox.
 
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)

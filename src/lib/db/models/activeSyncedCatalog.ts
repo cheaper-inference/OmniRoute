@@ -1,3 +1,5 @@
+import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { codexAccountEligibility } from "@/shared/services/codexAccountEligibility";
 import {
   antigravityClientEffortEnabled,
   withAntigravityClientEffortModels,
@@ -69,7 +71,7 @@ type ProviderConnectionRef = {
 };
 
 function resolveStoredProviderId(aliasOrId: string): string {
-  const normalized = aliasOrId.trim();
+  const normalized = aliasOrId.trim() === "moonshot" ? "kimi" : aliasOrId.trim();
   if (!normalized) return "";
 
   if (Object.prototype.hasOwnProperty.call(PROVIDER_ID_TO_ALIAS, normalized)) {
@@ -91,6 +93,8 @@ function resolveStoredProviderId(aliasOrId: string): string {
  * persist catalogs under `agy:` and the IDE card under `antigravity:`.
  */
 const CATALOG_SIBLING_IDS: Record<string, string[]> = {
+  kimi: ["moonshot"],
+  moonshot: ["kimi"],
   antigravity: ["agy"],
   agy: ["antigravity"],
 };
@@ -136,7 +140,7 @@ function readConnectionRef(connection: unknown): ProviderConnectionRef | null {
   };
 }
 
-function collectModelsForConnections(
+export function collectModelsForConnections(
   modelsByConnection: Record<string, SyncedAvailableModel[]>,
   connectionIds: Iterable<string>
 ): SyncedAvailableModel[] {
@@ -195,20 +199,26 @@ async function unionCustomModels(
   providerId: string,
   models: SyncedAvailableModel[]
 ): Promise<SyncedAvailableModel[]> {
-  let customRows: SyncedAvailableModel[] = [];
-  const endpointOnlyIds = new Set<string>();
   try {
-    const rawCustom = await getCustomModels(providerId);
-    for (const row of Array.isArray(rawCustom) ? rawCustom : []) {
-      if (row?.source === "endpoint-override" && typeof row.id === "string") {
-        endpointOnlyIds.add(row.id);
-      }
-    }
-    customRows = normalizeSyncedAvailableModels(rawCustom, providerId);
+    return overlayCustomModels(providerId, models, await getCustomModels(providerId));
   } catch {
     // Fail open: a customModels read/parse miss must not empty the synced catalog.
     return models;
   }
+}
+
+export function overlayCustomModels(
+  providerId: string,
+  models: SyncedAvailableModel[],
+  rawCustom: unknown
+): SyncedAvailableModel[] {
+  const endpointOnlyIds = new Set<string>();
+  for (const row of Array.isArray(rawCustom) ? rawCustom : []) {
+    if (row?.source === "endpoint-override" && typeof row.id === "string") {
+      endpointOnlyIds.add(row.id);
+    }
+  }
+  const customRows = normalizeSyncedAvailableModels(rawCustom, providerId);
   if (customRows.length === 0) return models;
 
   const merged = new Map<string, SyncedAvailableModel>();
@@ -573,16 +583,48 @@ async function readListingCustomModels(
   return {};
 }
 
+// Filter before the provider union. An account with a stale or hidden
+// offer must not mask a current offer from another account.
+function filterCodexOffers(
+  connections: Array<Record<string, unknown>>,
+  connectionIds: ReadonlySet<string>,
+  modelsByConnection: Record<string, SyncedAvailableModel[]>
+) {
+  for (const account of connections) {
+    const id = String(account.id);
+    if (!connectionIds.has(id) || !modelsByConnection[id]) continue;
+    modelsByConnection[id] = modelsByConnection[id].filter(
+      (offer) =>
+        !isAstraSlug(offer.id) ||
+        (offer.visibility !== "hide" &&
+          codexAccountEligibility(offer, {
+            syncedModelsAt: account.syncedModelsAt,
+            providerSpecificData: account.providerSpecificData,
+            authType: account.authType,
+            testStatus: account.testStatus,
+            rateLimitedUntil: account.rateLimitedUntil,
+          }) === "available")
+    );
+  }
+}
+
+function activeListingAccounts() {
+  return getRawProviderConnections({ isActive: true }, undefined, undefined, [
+    "id",
+    "provider",
+    "synced_models_at",
+    "provider_specific_data",
+    "test_status",
+    "auth_type",
+    "rate_limited_until",
+  ]);
+}
+
 export async function getAllActiveSyncedModels(
   options: GetAllActiveSyncedModelsOptions = {}
 ): Promise<Record<string, SyncedAvailableModel[]>> {
   try {
-    const connections = await getRawProviderConnections({ isActive: true }, undefined, undefined, [
-      "id",
-      "provider",
-      "synced_models_at",
-      "provider_specific_data",
-    ]);
+    const connections = await activeListingAccounts();
 
     const { connectionIdsByProvider, admissionRefsByProvider } =
       groupListableConnections(connections);
@@ -599,6 +641,9 @@ export async function getAllActiveSyncedModels(
           await getSyncedAvailableModelsByConnection(providerId),
           admissionRefsByProvider.get(providerId) ?? []
         ).byConnection;
+
+        if (providerId === "codex")
+          filterCodexOffers(connections, connectionIds, modelsByConnection);
 
         // Dispatch (getActiveSyncedCatalog) unions registry dispatch-tagged
         // rows into discovery; listing must agree, or model pickers fed by
@@ -673,7 +718,8 @@ export async function getAllActiveSyncedModels(
  */
 export async function reconcileProvidersWithActiveSyncedCatalog(
   providerIds: string[],
-  modelId: string
+  modelId: string,
+  catalogCache?: Map<string, Promise<ActiveSyncedCatalog>>
 ): Promise<ProviderCatalogReconciliation> {
   const uniqueProviders = Array.from(
     new Set(
@@ -684,10 +730,15 @@ export async function reconcileProvidersWithActiveSyncedCatalog(
   );
 
   const states = await Promise.all(
-    uniqueProviders.map(async (provider) => ({
-      provider,
-      catalog: await getActiveSyncedCatalog(provider),
-    }))
+    uniqueProviders.map(async (provider) => {
+      // Optional caller-owned cache: one catalog read per provider across many calls.
+      let catalog = catalogCache?.get(provider);
+      if (!catalog) {
+        catalog = getActiveSyncedCatalog(provider);
+        catalogCache?.set(provider, catalog);
+      }
+      return { provider, catalog: await catalog };
+    })
   );
 
   const providers: string[] = [];

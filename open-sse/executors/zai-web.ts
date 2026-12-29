@@ -107,7 +107,7 @@ async function resolveZaiBrowserAttachments(
         };
       }),
     };
-  } catch (error) {
+  } catch (error: unknown) {
     const message =
       error instanceof CursorImageError
         ? error.message
@@ -330,7 +330,7 @@ export class ZaiWebExecutor extends BaseExecutor {
         body: JSON.stringify(payload),
         signal: input.signal,
       });
-    } catch (error) {
+    } catch (error: unknown) {
       const message = sanitizeErrorMessage(
         error instanceof Error ? error.message : "unknown network error"
       );
@@ -384,7 +384,7 @@ export class ZaiWebExecutor extends BaseExecutor {
         body: JSON.stringify(reqBody),
         signal,
       });
-    } catch (error) {
+    } catch (error: unknown) {
       const message = sanitizeErrorMessage(
         error instanceof Error ? error.message : "unknown network error"
       );
@@ -424,7 +424,7 @@ export class ZaiWebExecutor extends BaseExecutor {
     let result: Awaited<ReturnType<typeof browserBackedChat>>;
     try {
       result = await browserBackedChat(buildZaiBrowserChatOptions({ ...input, attachments }));
-    } catch (error) {
+    } catch (error: unknown) {
       const rawMessage = error instanceof Error ? error.message : "browser transport unavailable";
       // #13232: a missing Playwright browser binary is a host/config problem, not a transient
       // upstream fault (same class as #3516 in gemini-web.ts). Surface an actionable message and
@@ -612,7 +612,7 @@ export class ZaiWebExecutor extends BaseExecutor {
     let reasoning: string;
     try {
       ({ answer, reasoning } = await collectZaiNonStreaming(sourceBody));
-    } catch (error) {
+    } catch (error: unknown) {
       const message = sanitizeErrorMessage(
         error instanceof Error ? error.message : "invalid upstream stream"
       );

@@ -4,58 +4,27 @@
 
 ---
 
-Ligeann `devin-cli-agentic` d'fhíor-thimpeallacht rite Claude Code críochphointe áitiúil
-Anthropic Messages de chuid OmniRoute a úsáid, agus soláthraíonn Devin CLI oifigiúil freagraí
-samhla thar ACP stdio. Ní mhodhnaíonn sé na soláthraithe Anthropic, Claude OAuth, Claude Web,
-ná `devin-cli` atá ann cheana.
+Ligeann `devin-cli-agentic` don fhíor-am rite Cód Claude úsáid a bhaint as críochphointe Teachtaireachtaí Anthropic áitiúil OmniRoute agus soláthraíonn an Devin CLI oifigiúil freagraí samhail thar ACP stdio. Ní athraíonn sé na soláthraithe Anthropic, Claude OAuth, Claude Web, nó `devin-cli` atá ann cheana féin.
 
-I gcás glaonna uirlise atá faoi úinéireacht an chliaint, déan iad a ródú trí
-`devin-cli-agentic` (ailias `dva`), an soláthraí i bhformáid Claude atá in ann uirlisí a úsáid.
-Is riteoir ACP téacsamháin é an `devin-cli` (`dv`) oidhreachta: ritheann sé achoimreoir gan
-uirlisí Devin agus ní féidir leis glaonna uirlise a thabhairt ar ais. Tá meiteashonraí a
-shamhla marcáilte dá réir ionas go seachnóidh ródú teaglama a éilíonn uirlisí é.
+I gcás glaonna uirlis faoi úinéireacht cliant, déan bealach trí `devin-cli-agentic` (alias `dva`), an soláthraí atá in ann uirlisí i bhformáid Claude. Is téacs amháin atá an seiceadóir oidhreachta `devin-cli` (`dv`) ACP : ritheann sé achoimreoir gan uirlisí Devin agus ní féidir leis glaonna uirlisí a sheoladh ar ais. Déantar meiteashonraí na samhla a mharcáil dá réir ionas go seachnófar ródú teaglama a theastaíonn ó uirlisí.
 
-> **Stádas reatha: Claude Code `2.1.258` fosaithe; bailíochtú as líne agus beo taifeadta
-> go deireanach ar `2.1.220`.** Chuir an leagan fosaithe `2.1.220` trí chás leithlisithe i gcrích
-> trí Devin CLI `3000.2.17` agus samhail `swe-1-7-lightning`; chruthaigh an rith beo deiridh sin
-> babhtaí `Read`, `Edit`, agus `Bash` faoi úinéireacht an chliaint, torthaí rathúla `npm test`,
-> aimsiú orduithe agus scileanna tionscadail, ródú trí Devin amháin, agus gan aon trácht amach
-> chuig Claude. Ardaíodh an leagan fosaithe ansin go `2.1.258` (an ghlúin CLI a ndéanann
-> aitheantas Claude de chuid OmniRoute aithris uirthi, agus an chéad líne a sholáthraíonn
-> sraith Fable 5.1 go dúchasach). Ar an leagan fosaithe nua fíoraíodh an ciseal suiteála agus
-> `claude --version` ar an íomhá bhunaidh fhosaithe, agus éiríonn le sraith aonad an droichid,
-> `compose config`, agus an cruthúnas statach leithlisithe — ach níor ritheadh an cás bréige as
-> líne ná an tsraith bheo trí chás arís fós. Rith arís iad (féach "Uirlisí fosaithe a nuashonrú")
-> sula mbraitheann tú ar an droichead leis an leagan fosaithe seo.
+> **Stádas reatha: pinned Claude Cód `2.1.337` agus Devin CLI `3000.16.16`; as líne agus bailíochtú beo a taifeadadh an uair dheireanach ar `2.1.220`.** Chríochnaigh an bioráin `2.1.220` trí chás scoite trí Devin CLI `3000.2.17` agus model `swe-1-7-lightning`; gur chruthaigh an rith beo deiridh sin `Read`, `Edit`, agus casadh `Bash` faoi úinéireacht an chliaint, torthaí rathúla `npm test`, ceannas tionscadail agus fionnachtain scileanna, ródú Devin amháin, agus bealach amach Claude nialasach. Ardaíodh na bioráin ansin go `2.1.258` agus níos déanaí go `2.1.337` le Devin CLI `3000.16.16` agus Nód `26.15.1`. Chlúdaigh bailíochtú áitiúil níos luaithe ar an mbuníomhá pinned (linux/arm64) na sraitheanna uirlis-shuiteála, seiceálacha cartlainne Devin, `claude --version` / `devin --version`, agus `compose config`; tá bailíochtú ar Node `26.15.1` fós ar feitheamh. Níor athríodh an cás bréige as líne agus an tsraith trí chás beo ó `2.1.220`. Déan iad a ath-reáchtáil (féach "Uirlisí pinned a nuashonrú") sula dtéann tú ag brath ar an droichead leis na bioráin seo.
 
 ## Ailtireacht
 
 ```text
-Claude Code 2.1.258 (coimeádán Linux leithlisithe neamh-root)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (i bhformáid Claude, soláthraí gan fíordheimhniú)
-  -> devin acp --agent-type summarizer (ACP stdio oifigiúil, gan uirlisí Devin)
-  -> Cuntas Devin san imleabhar tiomnaithe devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Is féidir le gníomhaire ACP réamhshocraithe an CLI oifigiúil a chuid uirlisí féin a rith, mar
-sin ní úsáideann an droichead seo é. Tosaíonn sé an gníomhaire seasta ACP `summarizer`, nach
-bhfuil aon uirlisí aige i mód oifigiúil an CLI, agus frámaíonn sé an t-iarratas sraitheachaithe
-Anthropic mar rian rite. Nuair is gá gníomh eile faoi úinéireacht Claude, ní mór go mbeadh
-go díreach aon imchlúdach uirlise cliaint amháin sa fhreagra. Diúltaítear d'aon `tool_call` nó
-`tool_call_update` ACP sular féidir freagra a thuairisciú mar fhreagra rathúil.
+Is féidir leis an ngníomhaire ACP réamhshocraithe CLI oifigiúil a chuid uirlisí féin a fhorghníomhú, mar sin ní úsáideann an droichead seo é. Tosaíonn sé an gníomhaire seasta `summarizer` ACP, nach bhfuil aon uirlisí ag a mhodh oifigiúil CLI, agus frámaíonn sé an t-iarratas sraitheach Anthropic mar rian forghníomhaithe. Nuair a bhíonn gníomh eile faoi úinéireacht Claude ag teastáil, ní mór clúdach uirlis cliaint amháin a bheith sa fhreagra. Diúltaítear aon ACP `tool_call` nó `tool_call_update` sular féidir a thuairisciú gur éirigh leis an bhfreagra.
 
-Caomhnaíonn an sraitheoir in `open-sse/executors/devin-agentic/serializer.ts` `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, agus na
-huirlisí a sholáthraíonn Claude Code. Teipeann íomhánna agus bloic anaithnide go sainráite.
-Úsáideann torthaí móra uirlise marcóir infheicthe teasctha.
+Caomhnaíonn an serializer i `open-sse/executors/devin-agentic/serializer.ts` `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, agus na huirlisí arna soláthar ag Cód Claude. Teipeann ar íomhánna agus bloic anaithnid go sainráite. Úsáideann torthaí uirlisí móra marcóir teasctha sofheicthe.
 
-Glacann an parsálaí le himchlúdach neamhspleách amháin `<tool>{...}</tool>` in aghaidh gach
-babhta samhla. Seiceálann sé an t-ainm i gcoinne liosta uirlisí an iarratais, bailíochtaíonn
-sé na hargóintí i gcoinne Scéimre JSON na huirlise sin, diúltaíonn sé do mheascán insinte agus
-gníomhartha, agus ceadaíonn sé aon deisiú teoranta amháin. Ansin ritheann Claude Code an
-`tool_use` Anthropic a eascraíonn as go háitiúil agus seolann sé an `tool_result` ar ais trí
-OmniRoute.
+Glacann an parsálaí clúdach aonair `<tool>{...}</tool>` amháin in aghaidh an mhúnla. Seiceálann sé an t-ainm i gcoinne liosta uirlisí an iarratais, bailíochtaíonn sé argóintí i gcoinne Scéimre JSON na huirlise sin, diúltaíonn sé narrative/actions measctha, agus ceadaíonn sé deisiúchán teoranta amháin. Ansin déanann Cód Claude an Anthropic `tool_use` mar thoradh air a fhorghníomhú go háitiúil agus cuireann sé an `tool_result` ar ais trí OmniRoute.
 
 ## Uathródú
 
@@ -193,15 +162,9 @@ Bain an timpeallacht iomlán atá faoi úinéireacht an droichid, lena n-áirít
 
 ## Teorainneacha
 
-- Braitheann an droichead ar ról seasta `summarizer` gan uirlisí toisc nach nochtann Devin CLI `3000.2.17`
-  gníomhaire neodrach ACP gan uirlisí. Cúitíonn an cuibheoir as freagraí idirmheánacha
-  atá i gcruth achoimre, ach is féidir le deisiú teorantaithe amháin teip go sainráite fós.
-- Is féidir le glaonna beo ACP freagraí sealadacha `502`/`504` a thabhairt ar ais. Cuireann an leas a bhaint as na cásanna
-  amach óna chéile; má mhaireann an teip, teipeann sé go dúnta agus ní roghnaíonn sé soláthraí eile riamh.
-- Atógtar comhthéacs ACP ó gach iarratas Anthropic; níl aon chleamhnas
-  próisis/seisiúin ann.
-- Tacaítear le glao uirlise amháin in aghaidh gach freagra ón tsamhail; diúltaítear do ghlaonna comhthreomhara.
-- Ní thacaítear go sainráite le híomhánna. Ní fhógraítear fís, aschur smaointeoireachta, rialuithe díchill, ná fuinneog
-  chomhthéacs 1M.
-- Úsáideann SSE teagmhais bhailí shaolré Anthropic ach astaítear é tar éis an seal teorantaithe ACP a
-  bhailiú; ní chuirtear smutáin ACP ar aghaidh go hin incriminteach.
+- Braitheann an droichead ar an ról seasta gan uirlisí `summarizer` toisc nach nochtar Devin CLI (seiceáilte ar `3000.2.17`) gníomhaire neodrach gan uirlisí ACP. Déanann an t-oiriúnóir cúiteamh ar fhreagraí idirmheánacha achoimre-chruthach, ach is féidir go dteipeann ar dheisiú teoranta amháin go sainráite fós.
+- Is féidir le glaonna ACP beo freagraí neamhbhuan `502`/`504` a thabhairt ar ais. Cásanna na spásanna úmacha; tá teip leanúnach fós dúnta agus ní roghnaíonn sé soláthraí eile riamh.
+- déantar comhthéacs ACP a athchruthú ó gach iarratas Anthropic ; níl aon chleamhnas process/session ann.
+- Tacaítear le glao uirlis amháin in aghaidh an fhreagra samhla; diúltaítear glaonna comhthreomhara.
+- Ní thacaítear le híomhánna go follasach. Ní fhógraítear fís, aschur smaointeoireachta, rialuithe iarrachta, agus fuinneog chomhthéacs 1M.
+- úsáideann SSE imeachtaí saolré Anthropic bailí ach astaítear é tar éis an cas teorainn ACP a bhailiú; Ní chuirtear smután ACP ar aghaidh go hincriminteach.

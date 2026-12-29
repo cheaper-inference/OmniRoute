@@ -36,10 +36,30 @@ export function extractMessageText(content: unknown): string {
       .filter(Boolean)
       .join("\n");
   }
-  if (content && typeof content === "object" && typeof (content as { text?: string }).text === "string") {
+  if (
+    content &&
+    typeof content === "object" &&
+    typeof (content as { text?: string }).text === "string"
+  ) {
     return (content as { text: string }).text;
   }
   return "";
+}
+
+function formatFunctionCall(fn: object, prefix: "tool_call" | "function_call"): string | null {
+  const f = fn as Record<string, unknown>;
+  const name = typeof f.name === "string" ? f.name : "";
+  const args = typeof f.arguments === "string" ? f.arguments : JSON.stringify(f.arguments ?? {});
+  return name ? `${prefix}:${name}:${args}` : null;
+}
+
+function formatToolCall(call: unknown): string | null {
+  if (!call || typeof call !== "object") return null;
+  const rec = call as Record<string, unknown>;
+  const fn = rec.function;
+  if (fn && typeof fn === "object") return formatFunctionCall(fn, "tool_call");
+  if (typeof rec.name !== "string") return null;
+  return `tool_call:${rec.name}:${JSON.stringify(rec.arguments ?? rec.input ?? {})}`;
 }
 
 /** Serialize OpenAI tool_calls / function_call into stable fingerprint text. */
@@ -49,25 +69,14 @@ export function extractToolCallsText(message: ChatMessage | null | undefined): s
   const tcs = message.tool_calls;
   if (Array.isArray(tcs)) {
     for (const tc of tcs) {
-      if (!tc || typeof tc !== "object") continue;
-      const rec = tc as Record<string, unknown>;
-      const fn = rec.function;
-      if (fn && typeof fn === "object") {
-        const f = fn as Record<string, unknown>;
-        const name = typeof f.name === "string" ? f.name : "";
-        const args = typeof f.arguments === "string" ? f.arguments : JSON.stringify(f.arguments ?? {});
-        if (name) parts.push(`tool_call:${name}:${args}`);
-      } else if (typeof rec.name === "string") {
-        parts.push(`tool_call:${rec.name}:${JSON.stringify(rec.arguments ?? rec.input ?? {})}`);
-      }
+      const text = formatToolCall(tc);
+      if (text) parts.push(text);
     }
   }
   const fc = message.function_call;
   if (fc && typeof fc === "object") {
-    const f = fc as Record<string, unknown>;
-    const name = typeof f.name === "string" ? f.name : "";
-    const args = typeof f.arguments === "string" ? f.arguments : JSON.stringify(f.arguments ?? {});
-    if (name) parts.push(`function_call:${name}:${args}`);
+    const text = formatFunctionCall(fc, "function_call");
+    if (text) parts.push(text);
   }
   return parts.join("\n");
 }

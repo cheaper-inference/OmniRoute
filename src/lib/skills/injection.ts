@@ -444,29 +444,12 @@ function getToolNameFromDef(tool: unknown): string {
   return "";
 }
 
-export function injectSkillsWithMetadata(
-  options: InjectionOptions
-): InjectSkillsWithMetadataResult {
+function selectAutoSkills(autoCandidates: Skill[], options: InjectionOptions): Skill[] {
+  if (autoCandidates.length === 0) return [];
   const contextText = buildContextText(options);
   const contextTokens = extractTokens(contextText);
   const backgroundTokens = extractTokens(toLowerText(options.backgroundReason));
-  const selectedSkills = skillRegistry.list(options.apiKeyId).filter((s) => {
-    const mode = s.mode || (s.enabled ? "on" : "off");
-    if (mode === "off") return false;
-    return s.enabled;
-  });
-
-  const alwaysOnSkills = selectedSkills.filter((s) => {
-    const mode = s.mode || (s.enabled ? "on" : "off");
-    return mode === "on";
-  });
-
-  const autoCandidates = selectedSkills.filter((s) => {
-    const mode = s.mode || (s.enabled ? "on" : "off");
-    return mode === "auto";
-  });
-
-  const autoSkills = autoCandidates
+  return autoCandidates
     .map((skill) => ({
       skill,
       score: scoreAutoSkill(skill, options, contextText, contextTokens, backgroundTokens),
@@ -481,6 +464,36 @@ export function injectSkillsWithMetadata(
     })
     .slice(0, AUTO_MAX_SKILLS)
     .map((entry) => entry.skill);
+}
+
+export function injectSkillsWithMetadata(
+  options: InjectionOptions
+): InjectSkillsWithMetadataResult {
+  const selectedSkills = skillRegistry.list(options.apiKeyId).filter((s) => {
+    const mode = s.mode || (s.enabled ? "on" : "off");
+    if (mode === "off") return false;
+    return s.enabled;
+  });
+
+  if (selectedSkills.length === 0) {
+    log.info("skills.injection.skipped", {
+      apiKeyId: options.apiKeyId,
+      reason: "no_enabled_skills",
+    });
+    return { tools: options.existingTools || [], injectedNames: [] };
+  }
+
+  const alwaysOnSkills = selectedSkills.filter((s) => {
+    const mode = s.mode || (s.enabled ? "on" : "off");
+    return mode === "on";
+  });
+
+  const autoCandidates = selectedSkills.filter((s) => {
+    const mode = s.mode || (s.enabled ? "on" : "off");
+    return mode === "auto";
+  });
+
+  const autoSkills = selectAutoSkills(autoCandidates, options);
 
   const skills = [...alwaysOnSkills, ...autoSkills];
 

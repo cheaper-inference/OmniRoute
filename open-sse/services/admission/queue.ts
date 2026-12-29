@@ -80,19 +80,7 @@ export class FairCostQueue<T> {
     if (this.count === 0) return undefined;
     const n = this.order.length;
 
-    // Bounded anti-starvation: prefer the oldest aged unfittable head once reserved.
-    let reserved: { idx: number; entry: QueueEntry<T> } | undefined;
-    for (let i = 0; i < n; i++) {
-      const idx = (this.cursor + i) % n;
-      const tenant = this.order[idx];
-      const entry = this.buckets.get(tenant)?.[0];
-      if (!entry) continue;
-      if ((entry.skipCount ?? 0) >= MAX_UNFITTABLE_SKIPS) {
-        if (!reserved || entry.enqueuedAtMs < reserved.entry.enqueuedAtMs) {
-          reserved = { idx, entry };
-        }
-      }
-    }
+    const reserved = this.oldestReservedHead();
     if (reserved) {
       if (reserved.entry.cost > maxCost) return undefined;
       return this.takeAt(reserved.idx);
@@ -117,6 +105,24 @@ export class FairCostQueue<T> {
       return this.takeAt(idx);
     }
     return undefined;
+  }
+
+  /** Scan from the cursor so equally old reservations retain round-robin order. */
+  private oldestReservedHead(): { idx: number; entry: QueueEntry<T> } | undefined {
+    let reserved: { idx: number; entry: QueueEntry<T> } | undefined;
+    const n = this.order.length;
+    for (let i = 0; i < n; i++) {
+      const idx = (this.cursor + i) % n;
+      const entry = this.buckets.get(this.order[idx])?.[0];
+      if (!entry) continue;
+      if (
+        (entry.skipCount ?? 0) >= MAX_UNFITTABLE_SKIPS &&
+        (!reserved || entry.enqueuedAtMs < reserved.entry.enqueuedAtMs)
+      ) {
+        reserved = { idx, entry };
+      }
+    }
+    return reserved;
   }
 
   private takeAt(idx: number): QueueEntry<T> | undefined {

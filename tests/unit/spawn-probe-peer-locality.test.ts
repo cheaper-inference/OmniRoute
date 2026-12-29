@@ -249,6 +249,43 @@ test("tailscale status: a remote peer still sees a funnel the operator enabled",
   }
 });
 
+test("tailscale status: only a local peer makes the server read the recorded tailscaled", async (t) => {
+  const cliPath = path.join(TEST_DATA_DIR, "tailscale-cli");
+  const recordDir = path.join(TEST_DATA_DIR, "tailscale");
+  t.after(() => {
+    delete process.env.TAILSCALE_BIN;
+    fs.rmSync(recordDir, { recursive: true, force: true });
+  });
+  // The record names a live process, and macOS is where reading one takes a command.
+  fs.mkdirSync(recordDir, { recursive: true });
+  fs.writeFileSync(path.join(recordDir, ".tailscaled.pid"), String(process.pid));
+  fs.writeFileSync(
+    path.join(recordDir, "state.json"),
+    JSON.stringify({ daemonPid: process.pid, daemonCommandLine: "recorded" })
+  );
+  fs.writeFileSync(cliPath, "");
+  process.env.TAILSCALE_BIN = cliPath;
+  t.mock.method(os, "platform", () => "darwin");
+
+  for (const { pathname, handler } of TAILSCALE_ROUTES) {
+    const { body, calls } = await callWith(
+      "remote",
+      pathname,
+      handler as (request: Request) => Promise<Response>
+    );
+    assert.deepEqual(calls, [], `remote GET ${pathname} must not spawn`);
+    assert.equal(body.daemonRunning, true, "the record was there to be read");
+  }
+
+  const [{ pathname, handler }] = TAILSCALE_ROUTES;
+  const { calls } = await callWith(
+    "loopback",
+    pathname,
+    handler as (request: Request) => Promise<Response>
+  );
+  assert.ok(calls.some(({ command }) => command === "/bin/ps"));
+});
+
 test("cloudflared status: a remote peer gets the unprobed status without any spawn", async () => {
   const { status, body, calls } = await callWith(
     "remote",

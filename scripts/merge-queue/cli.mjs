@@ -68,6 +68,7 @@ import {
   stateFilePath,
   validateState,
 } from "./contracts.mjs";
+import { realpathSync } from "node:fs";
 import { parallelView, preflightLine, preflightMode, roundDecisionText } from "./dashboard.mjs";
 import { createGit } from "./gitexec.mjs";
 import { createGitHubClient, readLandingFiles } from "./github.mjs";
@@ -1364,7 +1365,7 @@ export async function runCli(argv, deps = {}) {
   return 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   runCli(process.argv.slice(2)).then((code) => {
     process.exitCode = code;
   });

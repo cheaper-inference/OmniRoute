@@ -38,7 +38,7 @@ password on every invocation.
 | **Loopback-only**                | Accepted only when the server's trusted peer-locality stamp (derived from the real TCP peer address) says loopback. The client-controlled `Host` header is never trusted for locality. |
 | **Constant-time compare**        | `crypto.timingSafeEqual` prevents timing attacks.                                                                                                                                      |
 | **Non-reversible**               | HMAC output cannot recover the machine-id.                                                                                                                                             |
-| **No `always`-protected bypass** | `isAlwaysProtectedPath()` is evaluated before the CLI token check. `/api/shutdown` and `/api/settings/database` always require JWT.                                                    |
+| **On `always`-protected routes** | Accepted, as on the other management routes: the token is checked before `isAlwaysProtectedPath()`, which only keeps these routes locked when login is disabled.                       |
 | **Non-exportable**               | Token is never written to disk or logged.                                                                                                                                              |
 
 ## Default salt (random per install)
