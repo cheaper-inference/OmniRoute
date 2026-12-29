@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Um resultado de gancho é um patch com escopo fixo. `stream` sempre mantém o valor com o qual a solicitação foi admitida, portanto, um gancho não pode alternar uma chamada entre streaming e não streaming. Um gancho que altera `model` é verificado novamente em relação às regras do modelo da chave API : um modelo que a chave pode usar é aplicado e um modelo que a chave não pode usar bloqueia a solicitação com o rotulado 403 `plugin_block` (a linha de log `plugin_body_patch_denied` o registra). Uma solicitação sem chave API ou uma chave sem regra de modelo não é restrita. Mensagens e campos de amostragem ainda podem ser alterados.
+
 ### `addMetadata(metadata): PluginResult`
 
 Anexe metadados ao contexto da solicitação.
@@ -164,14 +166,14 @@ O diretório de dados do plugin é `plugin-data/<plugin-name>` próximo à raiz 
 
 Ativar o sinalizador interrompe plug-ins que leem arquivos fora de seu próprio diretório (por exemplo, um módulo resolvido a partir de um pai `node_modules`), escrevem em qualquer lugar, exceto seu diretório de dados, ou geram processos sem declarar `exec`. Mesmo com a flag no plugin mantém o acesso à rede e roda como usuário OmniRoute, portanto instale apenas plugins cuja fonte você confia.
 
-## Esquema de Configuração
+## Esquema de configuração
 
-Defina as configurações ajustáveis em `configSchema`:
+Defina configurações configuráveis em `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Chave da API externa" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Tipos de campo: `string`, `number`, `boolean`, `select`
 
 Opções de campo: `default`, `min`, `max`, `enum`, `description`
 
-Os valores de configuração são persistidos no banco de dados e podem ser acessados pela página de configuração do painel.
+Os valores de configuração são mantidos no banco de dados e acessíveis por meio da página de configuração do painel.
+
+Um plugin instalado em disco recebe sua própria configuração como `ctx.config` em cada gancho: os padrões `configSchema` substituídos pelos valores salvos, lidos no momento da chamada. `onResponse` é chamado de `(ctx, response)` e `onError` de `(ctx, error)`, com `error` reduzido a `{ name, message }`; ambos os valores também estão disponíveis como `ctx.response` e `ctx.error`.
+
+O que `onRequest` grava em `ctx.metadata`, retornado ou não, é visível para `onResponse` e `onError` da mesma solicitação do cliente, incluindo uma tentativa de failover que ignora `onRequest`. O evento de conclusão de fluxo não carrega metadados: correlacione-os por `requestId`.
 
 ## Eventos Integrados
 

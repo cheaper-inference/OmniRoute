@@ -69,6 +69,31 @@ test("preparing a mixed stylesheet removes Switzer and preserves the allowed fac
   assert.equal(fs.readFileSync(stylesheet, "utf8"), allowed);
 });
 
+const SWITZER_FILES = ["FFL.txt", "Switzer-Variable.woff2", "Switzer-VariableItalic.woff2"];
+
+test("preparing a snapshot leaves no empty fonts directory behind", (t) => {
+  const { src } = snapshotFixture(t);
+  fs.mkdirSync(path.join(src, "fonts"));
+  for (const name of SWITZER_FILES) fs.writeFileSync(path.join(src, "fonts", name), "x");
+  fs.writeFileSync(path.join(src, "index.ts"), "export {};\n");
+
+  prepareUiKitSnapshot(src);
+
+  assert.deepEqual(fs.readdirSync(src), ["index.ts"]);
+});
+
+test("preparing a snapshot keeps a fonts directory that still holds another file", (t) => {
+  const { src } = snapshotFixture(t);
+  fs.mkdirSync(path.join(src, "fonts"));
+  for (const name of [...SWITZER_FILES, "Inter.woff2"]) {
+    fs.writeFileSync(path.join(src, "fonts", name), "x");
+  }
+
+  prepareUiKitSnapshot(src);
+
+  assert.deepEqual(fs.readdirSync(path.join(src, "fonts")), ["Inter.woff2"]);
+});
+
 test("preparing a snapshot rejects Switzer references in SVG", (t) => {
   const { src } = snapshotFixture(t);
   fs.writeFileSync(path.join(src, "mark.svg"), '<svg font-family="Switzer"/>');

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
-import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { PROVIDERS } from "../config/constants.ts";
 import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
@@ -20,8 +20,13 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import {
+  anthropicMessagesOverride,
+  resolveAnthropicMessagesUrl,
+} from "../config/anthropicMessagesUrl.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
+import { preparePublicPersistentExecution } from "./codex/persistentMode.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -71,8 +76,15 @@ import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
-import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import {
+  AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  normalizeOpenAIToolCallIds,
+} from "./default/openaiToolCallIds.ts";
+import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { applyMistralAffinity } from "./default/mistralAffinity.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -181,6 +193,9 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
   fireworks: ["reasoning"],
+  // #23258: Meldport answers 400 "Unsupported Chat Completions parameter" to replayed assistant
+  // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
+  meldport: ["reasoning_details"],
 };
 
 export class DefaultExecutor extends BaseExecutor {
@@ -359,8 +374,13 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
-      case "siliconflow": {
+      case "siliconflow":
+      case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);
+        // The Bearer key goes to this URL, so Infomaniak never runs over plain http.
+        if (this.provider === "infomaniak" && !/^https:\/\//i.test(baseUrl.trim())) {
+          throw new Error("Infomaniak requires an https:// Base URL");
+        }
         return normalizeOpenAIChatUrl(baseUrl);
       }
       case "ollama-local":
@@ -423,6 +443,11 @@ export class DefaultExecutor extends BaseExecutor {
           messagesUrl: this.config.messagesUrl,
           defaultChatUrl: this.config.baseUrl,
         });
+      }
+      case "anthropic": {
+        const entry = getRegistryEntry("anthropic");
+        const stockUrl = `${this.config.baseUrl ?? ""}${entry?.urlSuffix ?? ""}`;
+        return resolveAnthropicMessagesUrl(anthropicMessagesOverride(credentials), stockUrl);
       }
       case "claude":
       case "glm":
@@ -717,9 +742,14 @@ export class DefaultExecutor extends BaseExecutor {
    * DeepSeek V4 Flash rejects it with HTTP 400 `Invalid input: response_format`,
    * verified live 2026-08-15 — same class as #9992's opencode fix). Gated so
    * providers with native Structured Output support keep the native
-   * `json_schema` path.
+   * `json_schema` path. A connection whose upstream does support native
+   * `json_schema` (and may reject `json_object`) opts out per connection via
+   * `providerSpecificData.nativeJsonSchema: true`.
    */
-  applyJsonSchemaFallback<T>(body: T): T {
+  applyJsonSchemaFallback<T>(
+    body: T,
+    credentials?: { providerSpecificData?: Record<string, unknown> | null } | null
+  ): T {
     const provider = this.provider ?? "";
     const isOpenAiCompatible = provider.startsWith("openai-compatible-");
     const isDeepSeek = provider === "deepseek";
@@ -731,6 +761,10 @@ export class DefaultExecutor extends BaseExecutor {
     const rf = record.response_format as
       { type?: string; json_schema?: { schema?: unknown } } | undefined;
     if (!rf) return body;
+    // The opt-out covers json_schema only; text/json_object keep their provider handling
+    // (kilocode still has to drop a json_object it would reject).
+    if (rf.type === "json_schema" && credentials?.providerSpecificData?.nativeJsonSchema === true)
+      return body;
 
     // openai-compatible-* accept json_object natively; only json_schema needs downgrading there.
     // kilocode rejects BOTH forms, so it strips below. Non-JSON formats (text/unknown/malformed)
@@ -840,19 +874,32 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = ensureToolMessageNames(withDefaults as Record<string, unknown>);
     }
 
-    withDefaults = this.applyJsonSchemaFallback(withDefaults);
+    withDefaults = this.applyJsonSchemaFallback(withDefaults, credentials);
     withDefaults = this.defaultResponsesTextFormat(withDefaults, credentials);
     if (this.provider === "perplexity-agent") {
       withDefaults = defaultPerplexityAgentMaxOutputTokens(withDefaults);
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults);
+
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
-      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      // The cap follows the endpoint buildUrl resolves: Responses allows 64 characters, Chat Completions 40.
+      const onResponses = /\/responses\/?(?:[?#]|$)/.test(
+        this.buildUrl(model, stream, 0, credentials)
+      );
+      withDefaults = normalizeOpenAIToolCallIds(
+        withDefaults,
+        onResponses ? OPENAI_TOOL_CALL_ID_MAX_LENGTH : OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH
+      );
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
     if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
+    if (this.provider === "openai") withDefaults = normalizeOpenAIBodyToolSchemas(withDefaults);
+    if (this.provider === "azure-openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults, AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH);
+    }
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422
@@ -906,14 +953,11 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
-    // Per-message reasoning fields the upstream rejects (the generic top-level 400/field-downgrade
-    // retry does not reach per-message fields). 9router#1649: Mistral answers 422 extra_forbidden to
-    // `reasoning_content`; Cerebras answers 400 wrong_api_format to it (Qwen Code issue 11045);
-    // Fireworks takes `reasoning_content` but answers 400 to the mirrored `reasoning` (issue 11657).
-    // DeepSeek, which requires replayed reasoning_content, is not listed.
+    // The generic top-level 400/field-downgrade retry does not reach per-message fields.
+    // 9router#1649: Mistral answers 422 extra_forbidden to `reasoning_content`.
     const rejectedMessageFields = REJECTED_MESSAGE_REASONING_FIELDS[this.provider];
     if (
-      rejectedMessageFields &&
+      Array.isArray(rejectedMessageFields) &&
       withDefaults &&
       typeof withDefaults === "object" &&
       !Array.isArray(withDefaults) &&
@@ -986,12 +1030,13 @@ export class DefaultExecutor extends BaseExecutor {
         withDefaults = withoutStreamOptions;
       }
 
-      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models
+      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models, and for Moondream,
+      // which only documents the new name.
       if (targetFormat === "openai") {
-        const isRecentOpenAI = /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(
-          model
-        );
-        if (isRecentOpenAI && withDefaults && typeof withDefaults === "object") {
+        const usesNewLimitName =
+          this.provider === "moondream" ||
+          /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(model);
+        if (usesNewLimitName && withDefaults && typeof withDefaults === "object") {
           const defaultsRecord = withDefaults as Record<string, unknown>;
           if ("max_tokens" in defaultsRecord) {
             defaultsRecord.max_completion_tokens = defaultsRecord.max_tokens;
@@ -1190,22 +1235,35 @@ export class DefaultExecutor extends BaseExecutor {
     );
   }
 
+  private async resolveOpenRouterExecuteInput(
+    input: ExecuteInput
+  ): Promise<{ input: ExecuteInput } | { errorResponse: Response }> {
+    const body = input.body as Record<string, unknown>;
+    const preset =
+      body.preset === undefined
+        ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+        : body.preset;
+    const routing = await applyOpenRouterRouting(
+      { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+      "completion"
+    );
+    if ("error" in routing) {
+      return { errorResponse: errorResponse(routing.status, routing.error) };
+    }
+    return { input: { ...input, body: routing.body } };
+  }
+
   async execute(input: ExecuteInput) {
+    const persistent = preparePublicPersistentExecution(input, this.provider);
+    if (persistent.errorResponse) return { response: persistent.errorResponse };
+    input = persistent.input;
     if (!this.hasUpstreamUrl(input)) {
       return { response: errorResponse(400, `No upstream URL configured for ${this.provider}`) };
     }
     if (this.provider === "openrouter") {
-      const body = input.body as Record<string, unknown>;
-      const preset =
-        body.preset === undefined
-          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
-          : body.preset;
-      const routing = await applyOpenRouterRouting(
-        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
-        "completion"
-      );
-      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
-      input = { ...input, body: routing.body };
+      const resolved = await this.resolveOpenRouterExecuteInput(input);
+      if ("errorResponse" in resolved) return { response: resolved.errorResponse };
+      input = resolved.input;
     }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.

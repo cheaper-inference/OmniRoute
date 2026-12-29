@@ -365,6 +365,12 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 OpenRouter `anthropic/*` 모델에 대해서만 캐싱 공급자로 간주됩니다. Claude 코드 요청은 `cache_control` 중단점(최대 4개)을 유지하고 가드는 접두사를 보호하는 반면 다른 모든 OpenRouter 제품군(`openai/`, `google/`, `qwen/`, …)은 제거되고 보호되지 않은 상태로 유지됩니다.
 
+#### 접두사 안정성(롤링 중단점)
+
+공급자는 중단점이 — 위치에 있는 것이 아니라 중단점이 캐시되는 접두사를 결정하는 것이 아니라 콘텐츠별로 캐시된 접두사와 일치합니다.** 조금도** . 클라이언트가 매 턴마다 중단점을 이동할 때(Claude 코드는 마지막에서 두 번째 메시지를 표시함) 표시된 블록에서 다르게 동작하는 변환은 마커가 진행됨에 따라 초기 메시지가 변경되는 본문을 생성합니다. 그런 다음 공급자는 — 와 여전히 일치하는 마지막 중단점까지만 일치하며 일반적으로 시스템은 — 프롬프트를 표시하고 그 이후의 모든 항목을 다시 청구합니다.
+
+따라서 압축은 일정 수준을 유지해야 합니다.** 콘텐츠의 순수한 기능** : `cache_control` 그대로 전달되는 메타데이터이므로 블록을 건너뛸 이유가 없습니다. 해당 규칙은 메시지별 엔진을 바인딩합니다. `session-dedup` (콘텐츠가 이미 이 세션을 전송함), `read-lifecycle` (나중에 read/write 동일한 경로에 도달한 후에만) 및 점진적 에이징(회전 거리)은 메시지만의 기능이 아니므로 해당 ID는 결정적 메모 허용 목록(`open-sse/services/compression/resultMemo.ts:59`) 외부에 있습니다. `open-sse/services/compression/engines/rtk/index.ts` 이러한 이유로 표시되지 않은 zqg와 정확하게 동일한 `tool_result` 압축하고(회귀: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) 라이브 영역(`liveZone.ts`)은 고정된 바이트 안정 접두사를 재사용하고 현재 요청의 마커만 오버레이하여 동일한 규칙을 한 수준 위로 적용합니다.
+
 ### 점진적인 노화
 
 긴 대화에는 많은 메시지 차례가 누적되지만 오래된 차례는 관련성이 떨어집니다. `progressiveAging.ts` 모듈** 회전 거리에 따라 메시지 품질이 저하됩니다.** (대화 종료 시점부터 측정된 거리) 제공된 기본값(`verbatim: 2, light: 2, moderate: 3`):
@@ -440,15 +446,15 @@ const { messages: aged, saved } = applyAging(messages, {
 
 위의 Caveman 출력 모드는** 레거시 단일 스타일 경로** . 4단계에서는 이를 구성 가능한 출력 스타일의 카탈로그인 `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts` 로 일반화했습니다. 각 스타일은 모델 자체에 더 저렴한 출력을 요청하는 시스템 프롬프트 명령입니다. 스타일은 함께 활성화할 수 있으며 카탈로그 순서대로 삽입됩니다.
 
-| 스타일                                  | `id`            | 기능                                                                                                                                                                                                                                   | 지시 언어                                     |
-| --------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 간결한 산문                             | `terse-prose`   | 드롭 filler/articles/hedging; 기술적 내용을 정확하게 유지하세요. 레거시 원시인 출력 모드와 동일한 텍스트(참조되고 다시 입력되지 않음)                                                                                                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| 적은 코드                               | `less-code`     | YAGNI ladder: 최소한의 작업 변경, 요청되지 않은 추상화 없음.                                                                                                                                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| 포니테일(게으른 선배 개발자)            | `ponytail`      | "가장 좋은 코드는 전혀 작성되지 않은 코드입니다.": > 재작성 재사용, > 증상의 근본 원인, 최단 작업 diff.                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| 나는 ADHD (행동 우선)를 가지고 있습니다 | `i-have-adhd`   | 작업 우선(산문 앞의 command/path/snippet ), 번호가 지정된 제한된 단계, ONE 구체적인 다음 단계, preamble/recap/closers. 없음 [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) 에서 적응(MIT).                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| 미끄럼 방지 UI 필터                     | `antislop-ui`   | 모든 시각적 기술은 목적 테스트(계층 구조, 정체성, 가독성)를 통과해야 합니다. 기본 gradients/glass/glow 없음, 제한된 팔레트, 템플릿 레이아웃 없음. 두 가지 안티 슬롭 스타일 모두 데드 컨트롤 없음/조작된 클레임 없음 경계를 추가합니다. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| 안티 슬롭 카피 및 휴먼 필터             | `antislop-copy` | 특정 카피(엠 대시 없음, 일반 CTAs, 유행어, 챗봇 클로저, 발명된 사실)와 사람 규칙: WCAG AA 대비, 시각적 초점, 키보드 범위, empty/loading/error 상태, 모바일 리플로우.                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Terse CJK (文言)                        | `terse-cjk`     | `full`/`ultra` 답변(중국어 고전(文言)); `lite` 기능어, 인사말 또는 장식 없이 간단한 답변만 요구합니다.                                                                                                                                 | zh(로케일 지정, 아래 참조)                    |
+| 스타일                                  | `id`            | 기능                                                                                                                                                                                                                                  | 지시언어                                      |
+| --------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 간결한 산문                             | `terse-prose`   | 드롭 filler/articles/hedging; 기술적 내용을 정확하게 유지하세요. 레거시 원시인 출력 모드와 동일한 텍스트(참조되고 다시 입력되지 않음)                                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| 적은 코드                               | `less-code`     | YAGNI ladder: 가장 작은 작업 변경, 요청되지 않은 추상화 없음.                                                                                                                                                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| 포니테일(게으른 선배 개발자)            | `ponytail`      | "가장 좋은 코드는 전혀 작성되지 않은 코드입니다.": > 재작성 재사용, > 증상의 근본 원인, 최단 작업 diff.                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| 나는 ADHD (행동 우선)를 가지고 있습니다 | `i-have-adhd`   | 작업 우선(산문 앞의 command/path/snippet ), 번호가 지정된 제한된 단계, ONE 구체적인 다음 단계, preamble/recap/closers. 없음 [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) 에서 적응(MIT).                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| 미끄럼 방지 UI 필터                     | `antislop-ui`   | 모든 시각적 기술은 목적 테스트(계층 구조, 정체성, 가독성)를 통과해야 합니다. 기본 gradients/glass/glow 없음, 제한된 팔레트, 템플릿 레이아웃 없음. 두 가지 안티슬롭 스타일 모두 데드 컨트롤 없음/조작된 클레임 없음 경계를 추가합니다. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| 안티 슬롭 카피 및 휴먼 필터             | `antislop-copy` | 특정 카피(엠 대시 없음, 일반 CTAs, 유행어, 챗봇 클로저, 발명된 사실)와 사람 규칙: WCAG AA 대비, 시각적 초점, 키보드 범위, empty/loading/error 상태, 모바일 리플로우.                                                                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)                        | `terse-cjk`     | `full`/`ultra` 답변(중국어 고전(文言)); `lite` 기능어, 인사말 또는 장식 없이 간단한 답변만 요구합니다.                                                                                                                                | zh(로케일 지정, 아래 참조)                    |
 
 모든 스타일은 세 가지 강도 수준 — `lite`, `full`, `ultra` — 제공하며 모든 수준은 코드 블록, 파일 경로, 명령, 오류 및 URLs 정확하게 유지하는 공유 경계 절(`SHARED_BOUNDARIES` in `outputMode.ts`)로 끝납니다. `terse-prose` 및 `terse-cjk` 레벨 텍스트는 해당 목록에 식별자를 추가합니다.
 
@@ -458,16 +464,18 @@ const { messages: aged, saved } = applyAging(messages, {
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`)는 카탈로그에 대해 선택 사항을 확인합니다(알 수 없는 ID 및 로캘이 일치하지 않는 스타일은 삭제되고 오류가 발생하지 않습니다. 스타일이 없는 것으로 확인되는 선택은 본문을 변경하지 않고 `no_styles` 로 건너뜁니다). 선택한 명령을 카탈로그 순서로 연결하고 경계 절을 추가합니다.** 한 번** ( `less-code` 또는 `ponytail` 선택된 경우 안전 조항, `SAFETY_BOUNDARIES` 또는 해당 번역 포함) 단일 멱등성 마커(`[OmniRoute Output Styles]`)로 블록을 시작하므로 다시 적용하는 것은 아무 작업도 하지 않습니다. 확인된 언어(아래 언어 선택 참조)에 번역이 있는 경우 영어 대신 현지화된 지침이 삽입됩니다.
 
-비어 있지 않은 `messages` 배열이 있는 본문에서는 콘텐츠 우회 전에 멱등성 검사가 실행됩니다. `[OmniRoute Output Styles]` 마커가 이미 최상위 `system` 필드(문자열 또는 콘텐츠 블록 배열)에 있거나 문자열 콘텐츠가 있는 시스템 메시지에 있는 경우 본문은 `already_applied` 로 변경되지 않고 그대로 유지되며 키워드 확인은 실행되지 않습니다. 그렇지 않으면 콘텐츠 우회( `open-sse/services/compression/outputMode.ts` 의 `shouldBypassCavemanOutputMode()` )는 역할에 관계없이 마지막 세 메시지의 텍스트를 확인 `drop` 해당 텍스트 `after that` 보안, 되돌릴 수 `then` 작업 또는 설명 키워드 또는 `rollback` 구분 `delete` 와 일치할 때 전체 차례 `release` 대한 `backup` `first` 건너뜁니다 `before` `migrate` `deploy` 바이패스가 실행되는 동안** 자동 선명도 우회** 토글(`cavemanOutputMode.autoClarity`, 기본적으로 on)이 켜져 있습니다. 토글을 끄면 키워드 확인을 건너뜁니다.
+멱등성 검사는 콘텐츠 우회 전에 실행됩니다. `[OmniRoute Output Styles]` 마커가 최상위 `system` 필드, 문자열 내용이 포함된 시스템 메시지 또는 해당 요청 형식에 대한 응답 `instructions` 필드에 이미 나타나는 경우 본문은 `already_applied` 로 변경되지 않고 그대로 유지됩니다. 그만큼** 자동 선명도 우회** 토글(`cavemanOutputMode.autoClarity`, 기본적으로 on)은 사용자 텍스트에서 보안, 되돌릴 수 없는 작업, 설명 또는 순서에 민감한 키워드를 확인합니다. 보조 응답, 도구 출력을 건너뛰고 사용자 텍스트 내의 `<system-reminder>` 세그먼트를 활용합니다. 원래 알림 텍스트는 여전히 모델에 전달됩니다. 기본적으로 최신 인간 텍스트가 매 턴마다 결정됩니다. `cavemanOutputMode.cacheStableDecision` 켜면(기본적으로 꺼짐, `PUT /api/settings/compression` 통해 설정) 대상이 프롬프트 캐싱을 지원하거나 캐시 마커를 전달하는 요청을 통해 첫 번째 인간 프롬프트가 대화에 대한 선택을 설정할 수 있습니다. 이후의 텍스트 프롬프트는 동일한 시스템 접두사와 스타일의 기존 안전 경계를 유지합니다. 자동 명확성을 끄면 키워드 확인을 건너뜁니다. 다중 모드 접지를 유지하기 위해 미디어를 전달하는 요청은 여전히 스타일 주입을 건너뜁니다.
 
-우회가 통과할 때 새 `messages[0]` 생성하지 않는 `placeSystemInstruction()` (동일 파일)는 발견한 첫 번째 블록에 블록을 배치합니다.
+우회가 메시지 통과를 허용하면 `placeSystemInstruction()` 첫 번째로 일치하는 위치를 사용합니다.
 
 1. 문자열 내용이 포함된 선행 시스템 메시지: 해당 텍스트 뒤에 블록이 추가됩니다.
 2. 최상위 `system` 필드: 블록은 문자열 텍스트 뒤에 추가되거나 콘텐츠 블록 배열에 새 텍스트 블록으로 추가됩니다.
 3. 문자열 내용이 포함된 첫 번째 이후 시스템 메시지: 해당 텍스트 뒤에 블록이 추가됩니다.
-4. 위의 어느 것도 해당되지 않습니다. 블록은 `messages` 끝에 새로운 시스템 메시지로 들어갑니다.
+4. `cacheStableDecision` 활성화된 시스템 프롬프트 없이 캐시 가능한 Claude 메시지 요청: 새로운 최상위 `system` 필드는 블록을 접두사에 유지합니다.
+5. `cacheStableDecision` 활성화된 시스템 프롬프트 없이 캐시 가능한 채팅 완료 요청: 선행 시스템 메시지는 블록을 동일한 위치에 유지합니다.
+6. 그렇지 않으면 후행 시스템 메시지를 추가합니다. Claude 번역은 경로의 시스템 전환 정책에 따라 이를 처리합니다.
 
-`messages` 배열이 없는(또는 빈 배열이 있는) 본문에서는 콘텐츠 우회가 실행되지 않으며 최상위 `system` 필드가 참조되지 않습니다. 블록은 문자열 `instructions` 필드의 텍스트 뒤에 추가됩니다. 단, 해당 필드에 이미 `[OmniRoute Output Styles]` 마커가 포함되어 있지 않은 경우 본문은 `already_applied` 로 변경되지 않은 상태로 유지됩니다. 본문에 문자열 `instructions` 필드가 없지만 `input` (문자열 또는 배열)가 있으면 블록은 `instructions` 되어 필드에 포함된 문자열이 아닌 값을 대체합니다. 문자열 `instructions` 필드도 없고 문자열이나 배열 `input` 도 없는 본문은 변경되지 않은 채로 남아 있으며 `no_messages` 로 건너뜁니다.
+응답 본문의 경우 Auto-Clarity는 `input` 문자열을 확인하거나 사용자가 `input` 배열을 제출합니다. 블록은 `instructions` 문자열에 추가되거나, 본문에 `input` 있고 `instructions` 문자열이 없으면 `instructions` 가 됩니다. 문자열 `instructions` 필드도 없고 문자열이나 배열 `input` 없는 본문은 변경되지 않고 그대로 남아 있으며 `no_messages` 로 건너뜁니다.
 
 #### 활성화 방법
 
@@ -484,7 +492,7 @@ const { messages: aged, saved } = applyAging(messages, {
 
 역호환: `outputStyles` 비어 있는 동안 레거시 `cavemanOutputMode.enabled` 설정은 `cavemanOutputMode.intensity` 에서 `terse-prose` 에 매핑됩니다. 그런 다음 블록은 레거시 `applyCavemanOutputMode()` 인젝터가 `[OmniRoute Caveman Output Mode]` 쓴 `[OmniRoute Output Styles]` 마커로 시작합니다. 마커 아래의 텍스트는 en, pt-BR, es, de, fr, it, ru, id 및 vi의 레거시 삽입과 일치합니다. ja 및 zh에서는 경계 절 앞에 하나의 추가 공간이 있습니다. `terse-prose` 는 pt-BR, es, de, fr, it, ru, zh, ja, id 및 vi로 변환되므로 해결 언어가 `hu` 인 요청은 레거시 인젝터가 헝가리어를 사용한 영어 텍스트를 가져옵니다.
 
-출력 스타일 언어 선택( `outputStyles/apply.ts` 의 `resolveOutputStyleLanguage()` ): `languageConfig.enabled` 켜져 있으면 `autoDetect` 요청의 `messages` 배열에서 텍스트(문자열 콘텐츠 또는 해당 콘텐츠 부분의 `text` )가 있는 최신 사용자 메시지를 샘플링하고 거기에서 Caveman 엔진 감지기(`detectCompressionLanguage()`)를 실행합니다. 감지기는 Han 문자가 있고 가나가 없는 텍스트에 대해 `zh` 반환합니다. 그렇지 않으면 `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` 및 `id` 중 힌트 일치가 가장 많은 항목을 반환하고 `en` 분류할 수 없는 — 텍스트와 일치하지 않으면 영어를 가져오고 `defaultLanguage` 절대 얻지 않으며 스타일이 `vi` 텍스트를 제공하더라도 `vi` 감지되지 않습니다. 응답 API 본문은 샘플링되지 않은 `input` 에서 순서를 유지하므로 `defaultLanguage` 얻은 다음 영어를 얻습니다. `messages` 에 텍스트가 있는 사용자 메시지가 없거나 `autoDetect` 가 꺼진 경우 `defaultLanguage` 적용되고 영어가 적용됩니다. `languageConfig.enabled` 끄면 압축 콤보가 요청에 적용되지 않는 한 언어는 영어 — 입니다(요청의 라우팅 콤보에 할당된 콤보 또는 기본 제공 스택 파이프라인에 대해 chatCore 대체되는 기본 압축 콤보). 콤보를 적용하면 해당 요청에 대해 `languageConfig.enabled` 켜지고 콤보의 언어 팩에서 `defaultLanguage` 설정됩니다(콤보 팩 중 하나인 경우 저장된 값, 그렇지 않으면 콤보의 첫 번째 팩, 기본값은 `en`). 저장된 `autoDetect` (기본적으로 켜져 있음)는 계속 적용됩니다. Caveman 입력 엔진은 텍스트 부분별로 규칙 팩 언어를 다르게 — 선택하고 자동 감지를 끄면 `enabledPacks` 에 대해 게이트됩니다.
+출력 스타일 언어 선택( `outputStyles/apply.ts` 의 `resolveOutputStyleLanguage()` ): `languageConfig.enabled` 켜면 `autoDetect` `messages` 또는 Responses `input` 에서 인간 사용자 텍스트를 샘플링하고 Caveman 엔진의 언어 감지기(`detectCompressionLanguage()`)를 실행합니다. 최신 텍스트가 포함된 사용자 프롬프트 또는 `cavemanOutputMode.cacheStableDecision` 켜져 있을 때 캐시 가능한 요청의 첫 번째 프롬프트를 읽습니다. 감지기는 Han 문자가 있고 가나가 없는 텍스트에 대해 `zh` 반환합니다. 그렇지 않으면 `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` 및 `id` 중 힌트 일치가 가장 많은 항목을 반환하고 `en` 분류할 수 없는 — 텍스트와 일치하지 않으면 영어를 가져오고 `defaultLanguage` 얻지 못하며 스타일이 `vi` 텍스트를 제공하더라도 `vi` 감지되지 않습니다. 요청에 인간 사용자 텍스트가 없거나 `autoDetect` 가 꺼진 경우 `defaultLanguage` 적용되고 영어가 적용됩니다. `languageConfig.enabled` 끄면 압축 콤보가 요청에 적용되지 않는 한 언어는 영어 — 입니다(요청의 라우팅 콤보에 할당된 콤보 또는 기본 제공 스택 파이프라인에 대해 chatCore 대체되는 기본 압축 콤보). 콤보를 적용하면 해당 요청에 대해 `languageConfig.enabled` 켜지고 콤보 언어 팩에서 `defaultLanguage` 설정됩니다(콤보 팩 중 하나인 경우 저장된 값, 그렇지 않으면 콤보의 첫 번째 팩, 기본값은 `en`). `autoDetect` (기본적으로 켜져 있음)는 계속 적용됩니다. Caveman 입력 엔진은 텍스트 부분별로 규칙 팩 언어를 다르게 — 선택하고 자동 감지 기능을 끄면 `enabledPacks` 에 게이트됩니다.
 
 스타일 × 언어 매트릭스는 `tests/unit/compression/output-styles-i18n-matrix.test.ts` 에 의해 고정됩니다. 모든 카탈로그 스타일은 테스트의 `BASELINE_LANGUAGES` 에 항목이 필요합니다. 로케일 지정되지 않은 스타일은 `KNOWN_ENGLISH_ONLY` 에 나열되지 않는 한 pt-BR 번역을 제공해야 합니다(로케일 지정 `terse-cjk` 이 규칙에서 제외됩니다). 이는 번역이 전혀 없는 스타일만 보유할 수 있습니다. — 번역이 있는 나열된 스타일은 테스트에 실패합니다. `BASELINE_LANGUAGES` 항목에 나열된 언어가 손실되면 스타일이 테스트에 실패합니다. 스타일을 추가하려면 [EXTENDING_COMPRESSION.md 를](./EXTENDING_COMPRESSION.md#adding-an-output-style) 참조하세요.
 
@@ -498,7 +506,7 @@ const { messages: aged, saved } = applyAging(messages, {
 4. **`json`** : `{` 또는 `[` (선택적 공백 뒤)로 시작하고 구문 분석하는 2,000자를 초과하는 JSON 페이로드가 요약됩니다. 7개가 넘는 항목의 배열은 처음 5개와 마지막 2개의 항목과 총 개수를 유지하고, 객체는 처음 20개의 키를 유지합니다. 각 중첩된 객체 또는 배열 값은 `{…N keys}` 자리 표시자(배열의 경우 N은 길이)로 대체되고 처음 20개를 지나 떨어진 키를 계산하는 `_remaining_<N>_keys` 마커가 있습니다. 스칼라 값은 전체로 복사되므로 중첩된 값이 없는 키가 20개 이하인 객체는 — 만 다시 들여쓰기됩니다. 축소된 객체는 문자를 얻고 변경되지 않은 상태로 유지됩니다.
 5. **`errorMessage`**: output that contains, anywhere and in any letter case, `error:`, `error ` (the word followed by a space, as in `no error found`), `[error]`, `exception:`, `exception `, `[exception]` or `traceback` keeps its first line, the next 10 lines and the last 3, with a `… [N frames elided] …` marker in place of the lines between them. The marker appears only when more than 13 lines follow the first line, so error output of 14 lines or fewer is not shortened (at 12 or 13 lines the last 3 repeat lines already kept).
 
-전략이 일치하면 아무 것도 저장하지 않는 전략이라도 이후 전략은 시도되지 않습니다. 일치 전략이 예상 토큰(길이 ÷ 4, 반올림)을 저장하지 않는 경우 — 예: 25줄 이하의 코드 유사 파일 또는 7개 이하의 항목이 있는 2,000자를 초과하는 JSON 배열 — 공격적인 엔진은 원래 도구 결과를 유지합니다. `saved` 가 0 이하일 때 두 호출자(`compressAggressive()` 및 `compressAnthropicToolResultBlock()`)는 원본을 유지하지만 `compressToolResult()` 자체는 여전히 해당 전략의 출력을 반환합니다. 도구 결과 단계는 마지막 단어가 아닙니다. 엔진의 대체 요약자는 여전히 8,192자(`maxTokensPerMessage`, 2,048, 4배)보다 긴 `tool` 또는 `function` 메시지를 줄일 수 있습니다.
+전략이 일치하면 아무것도 저장하지 않는 전략이라도 이후 전략은 시도되지 않습니다. 일치 전략이 예상 토큰(길이 ÷ 4, 반올림)을 저장하지 않는 경우 — 예: 25줄 이하의 코드 유사 파일 또는 7개 이하의 항목이 있는 2,000자를 초과하는 JSON 배열 — 공격적인 엔진은 원래 도구 결과를 유지합니다. `saved` 가 0 이하일 때 두 호출자(`compressAggressive()` 및 `compressAnthropicToolResultBlock()`)는 원본을 유지하지만 `compressToolResult()` 자체는 여전히 해당 전략의 출력을 반환합니다. 도구 결과 단계는 마지막 단어가 아닙니다. 엔진의 대체 요약자는 여전히 8,192자(`maxTokensPerMessage`, 2,048, 4배)보다 긴 `tool` 또는 `function` 메시지를 줄일 수 있습니다.
 
 #### 언제 사용하나요?
 
@@ -506,7 +514,7 @@ const { messages: aged, saved } = applyAging(messages, {
 
 ### 스택형 파이프라인
 
-스택 모드가 실행됩니다.** 여러 엔진을 순차적으로** — 일반적으로 먼저 RTK 사용하고(도구 출력에서 60-90% 절감) 나머지 텍스트에서는 Caveman을 사용합니다(~ 46% 입력 절감). 작곡, 그것이다** 78-95% 적격 범위** (위의 업스트림 절감 계산 참조): `1 - (1 - 0.60..0.90) × (1 - 0.46)` 는 평균 ≈ 89%입니다.
+스택 모드가 실행됩니다.** 여러 엔진을 순차적으로** — 일반적으로 먼저 RTK (도구 출력에서 60-90% 절감), 나머지 텍스트에서 Caveman(~ 46% 입력 절감)을 수행합니다. 작곡, 그것이다** 78-95% 적격 범위** (위의 업스트림 절감 계산 참조): `1 - (1 - 0.60..0.90) × (1 - 0.46)` 는 평균 ≈ 89%입니다.
 
 #### 작동 원리
 

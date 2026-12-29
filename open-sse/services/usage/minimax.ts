@@ -233,15 +233,7 @@ export async function getMiniMaxUsage(apiKey: string, provider: "minimax" | "min
       });
 
       const rawText = await response.text();
-      let payload: JsonRecord = {};
-      if (rawText) {
-        try {
-          payload = toRecord(JSON.parse(rawText));
-        } catch {
-          payload = {};
-        }
-      }
-
+      const payload = parseMiniMaxPayload(rawText);
       const baseResp = toRecord(getFieldValue(payload, "base_resp", "baseResp"));
       const apiStatusCode = toNumber(getFieldValue(baseResp, "status_code", "statusCode"), 0);
       const apiStatusMessage = String(
@@ -262,79 +254,15 @@ export async function getMiniMaxUsage(apiKey: string, provider: "minimax" | "min
 
       if (!response.ok) {
         lastErrorMessage = getMiniMaxErrorSummary(response.status, combinedMessage);
-        if (
-          (response.status === 404 || response.status === 405 || response.status >= 500) &&
-          canFallback
-        ) {
+        if (allowsMiniMaxFallback(response.status) && canFallback) {
           continue;
         }
         return { message: `MiniMax connected. ${lastErrorMessage}` };
       }
 
-      if (rawText && Object.keys(payload).length === 0) {
-        return { message: "MiniMax connected. Unable to parse usage response." };
-      }
-
-      if (apiStatusCode !== 0) {
-        if (apiStatusMessage) {
-          return { message: `MiniMax connected. ${apiStatusMessage}` };
-        }
-        return { message: "MiniMax connected. Upstream quota API returned an error." };
-      }
-
-      const capturedAtMs = Date.now();
-      const modelRemains = getFieldValue(payload, "model_remains", "modelRemains");
-      const allModels = Array.isArray(modelRemains)
-        ? modelRemains.map((item) => toRecord(item))
-        : [];
-      const textModels = allModels.filter((model) => {
-        const modelName = String(getFieldValue(model, "model_name", "modelName") ?? "");
-        return isMiniMaxTextQuotaModel(modelName);
-      });
-
-      if (textModels.length === 0) {
-        return { message: "MiniMax connected. No text quota data was returned." };
-      }
-
-      const countMeansRemaining = usageUrl.includes("/coding_plan/remains");
-      const quotas: Record<string, UsageQuota> = {};
-
-      const sessionQuota = buildMiniMaxWindow(
-        textModels,
-        getMiniMaxSessionTotal,
-        ["current_interval_usage_count", "currentIntervalUsageCount"],
-        ["current_interval_remaining_percent", "currentIntervalRemainingPercent"],
-        ["remains_time", "remainsTime", "end_time", "endTime"],
-        capturedAtMs,
-        countMeansRemaining
-      );
-      if (sessionQuota) {
-        quotas["session (5h)"] = sessionQuota;
-      }
-
-      const weeklyQuota = buildMiniMaxWindow(
-        textModels,
-        getMiniMaxWeeklyTotal,
-        ["current_weekly_usage_count", "currentWeeklyUsageCount"],
-        ["current_weekly_remaining_percent", "currentWeeklyRemainingPercent"],
-        ["weekly_remains_time", "weeklyRemainsTime", "weekly_end_time", "weeklyEndTime"],
-        capturedAtMs,
-        countMeansRemaining
-      );
-      if (weeklyQuota) {
-        quotas["weekly (7d)"] = weeklyQuota;
-      }
-
-      if (Object.keys(quotas).length === 0) {
-        return { message: "MiniMax connected. Unable to extract text quota usage." };
-      }
-
-      return { plan: getMiniMaxPlanLabel(payload, textModels), quotas };
+      return readMiniMaxUsage(payload, rawText, apiStatusCode, apiStatusMessage, usageUrl);
     } catch (error) {
       lastErrorMessage = (error as Error).message;
-      if (!canFallback) {
-        break;
-      }
     }
   }
 
@@ -343,4 +271,83 @@ export async function getMiniMaxUsage(apiKey: string, provider: "minimax" | "min
       ? `MiniMax connected. Unable to fetch usage: ${lastErrorMessage}`
       : "MiniMax connected. Unable to fetch usage.",
   };
+}
+
+function parseMiniMaxPayload(rawText: string): JsonRecord {
+  if (!rawText) return {};
+  try {
+    return toRecord(JSON.parse(rawText));
+  } catch {
+    return {};
+  }
+}
+
+function readMiniMaxUsage(
+  payload: JsonRecord,
+  rawText: string,
+  apiStatusCode: number,
+  apiStatusMessage: string,
+  usageUrl: string
+) {
+  if (rawText && Object.keys(payload).length === 0) {
+    return { message: "MiniMax connected. Unable to parse usage response." };
+  }
+
+  if (apiStatusCode !== 0) {
+    if (apiStatusMessage) {
+      return { message: `MiniMax connected. ${apiStatusMessage}` };
+    }
+    return { message: "MiniMax connected. Upstream quota API returned an error." };
+  }
+
+  const capturedAtMs = Date.now();
+  const modelRemains = getFieldValue(payload, "model_remains", "modelRemains");
+  const allModels = Array.isArray(modelRemains) ? modelRemains.map((item) => toRecord(item)) : [];
+  const textModels = allModels.filter((model) => {
+    const modelName = String(getFieldValue(model, "model_name", "modelName") ?? "");
+    return isMiniMaxTextQuotaModel(modelName);
+  });
+
+  if (textModels.length === 0) {
+    return { message: "MiniMax connected. No text quota data was returned." };
+  }
+
+  const countMeansRemaining = usageUrl.includes("/coding_plan/remains");
+  const quotas: Record<string, UsageQuota> = {};
+
+  const sessionQuota = buildMiniMaxWindow(
+    textModels,
+    getMiniMaxSessionTotal,
+    ["current_interval_usage_count", "currentIntervalUsageCount"],
+    ["current_interval_remaining_percent", "currentIntervalRemainingPercent"],
+    ["remains_time", "remainsTime", "end_time", "endTime"],
+    capturedAtMs,
+    countMeansRemaining
+  );
+  if (sessionQuota) {
+    quotas["session (5h)"] = sessionQuota;
+  }
+
+  const weeklyQuota = buildMiniMaxWindow(
+    textModels,
+    getMiniMaxWeeklyTotal,
+    ["current_weekly_usage_count", "currentWeeklyUsageCount"],
+    ["current_weekly_remaining_percent", "currentWeeklyRemainingPercent"],
+    ["weekly_remains_time", "weeklyRemainsTime", "weekly_end_time", "weeklyEndTime"],
+    capturedAtMs,
+    countMeansRemaining
+  );
+  if (weeklyQuota) {
+    quotas["weekly (7d)"] = weeklyQuota;
+  }
+
+  if (Object.keys(quotas).length === 0) {
+    return { message: "MiniMax connected. Unable to extract text quota usage." };
+  }
+
+  return { plan: getMiniMaxPlanLabel(payload, textModels), quotas };
+}
+
+function allowsMiniMaxFallback(status: number): boolean {
+  return status === 404 || status === 405 || status >= 500;
 }

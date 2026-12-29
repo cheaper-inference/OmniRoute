@@ -25,6 +25,7 @@ import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
   getAntigravityOnboardUrls,
 } from "../config/antigravityUpstream.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 
 const LOAD_CODE_ASSIST_PATH = "/v1internal:loadCodeAssist";
 const BOOTSTRAP_TIMEOUT_MS = 8_000;
@@ -126,10 +127,11 @@ async function tryLoadCodeAssist(
   fetchImpl: FetchLike,
   clientProfile: AntigravityClientProfile,
   signal?: AbortSignal,
-  onAgeRestriction?: OnAgeRestriction
+  onAgeRestriction?: OnAgeRestriction,
+  authMethod?: unknown
 ): Promise<LoadCodeAssistResult> {
   const urls = getAntigravityLoadCodeAssistUrls();
-  const headers = getAntigravityContentHeaders(clientProfile, accessToken);
+  const headers = getAntigravityContentHeaders(clientProfile, accessToken, authMethod);
 
   for (let i = 0; i < urls.length; i++) {
     const url = urls[i];
@@ -227,10 +229,11 @@ async function tryOnboardUser(
   fetchImpl: FetchLike,
   clientProfile: AntigravityClientProfile,
   tierId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  authMethod?: unknown
 ): Promise<AntigravityOnboardStatus> {
   const urls = getAntigravityOnboardUrls();
-  const headers = getAntigravityContentHeaders(clientProfile, accessToken);
+  const headers = getAntigravityContentHeaders(clientProfile, accessToken, authMethod);
   const body = JSON.stringify({
     tier_id: tierId,
     metadata: getAntigravityLoadCodeAssistMetadata(clientProfile),
@@ -337,6 +340,15 @@ function isOnboardOnBackoff(key: string): boolean {
   return true;
 }
 
+function createProjectBootstrapFetch(
+  fetchImpl: FetchLike,
+  clientProfile: AntigravityClientProfile
+) {
+  return clientProfile === "cli" && fetchImpl === fetch
+    ? createAntigravityCliFetch("cli", { provider: "antigravity", fallbackFetch: fetchImpl })
+    : fetchImpl;
+}
+
 /**
  * Ensure a project is assigned to the given access token by calling
  * loadCodeAssist if not already cached. Idempotent — repeated calls
@@ -353,8 +365,10 @@ export async function ensureAntigravityProjectAssigned(
   fetchImpl: FetchLike = fetch,
   clientProfile: AntigravityClientProfile = "ide",
   signal?: AbortSignal,
-  onAgeRestriction?: OnAgeRestriction
+  onAgeRestriction?: OnAgeRestriction,
+  authMethod?: unknown
 ): Promise<string | undefined> {
+  const bootFetch = createProjectBootstrapFetch(fetchImpl, clientProfile);
   const cacheKey = getProjectCacheKey(accessToken, clientProfile);
   if (projectCache.has(cacheKey)) {
     const cached = projectCache.get(cacheKey)!;
@@ -365,7 +379,7 @@ export async function ensureAntigravityProjectAssigned(
   }
 
   const loadCodeAssist = () =>
-    tryLoadCodeAssist(accessToken, fetchImpl, clientProfile, signal, onAgeRestriction);
+    tryLoadCodeAssist(accessToken, bootFetch, clientProfile, signal, onAgeRestriction, authMethod);
   const { projectId, tierId, ageRestricted } = await loadCodeAssist();
   if (ageRestricted) return undefined;
 
@@ -391,10 +405,11 @@ export async function ensureAntigravityProjectAssigned(
         try {
           const status = await tryOnboardUser(
             accessToken,
-            fetchImpl,
+            bootFetch,
             clientProfile,
             tierId,
-            signal
+            signal,
+            authMethod
           );
           if (status === "requires_manual_project") {
             markRequiresManualProject(cacheKey);

@@ -1,7 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { XaiExecutor } from "../../open-sse/executors/xai.ts";
+const dataDir = mkdtempSync(join(tmpdir(), "omniroute-xai-replay-"));
+process.env.DATA_DIR = dataDir;
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+test.after(() => {
+  resetDbInstance();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+const { XaiExecutor } = await import("../../open-sse/executors/xai.ts");
 
 // xAI refuses a Responses request that replays a reasoning `encrypted_content` another provider
 // produced: `400 Could not decrypt the provided encrypted_content. Ensure the value is the
@@ -53,6 +63,40 @@ test("xai keeps its own encrypted reasoning next to a foreign item", () => {
   ]);
 
   assert.deepEqual(out, [user, own, { type: "reasoning", summary: [], id: OPENAI_ID }, user]);
+});
+
+test("xai sends native reasoning intact and strips the foreign blob in a Responses replay", async (t) => {
+  const upstream = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: RequestInfo | URL, _init?: RequestInit) => Response.json({ output: [] })
+  );
+  const model = "grok-4.6";
+  const nativeBlob = "U16FEQIOxM-grok";
+  const result = await new XaiExecutor().execute({
+    model,
+    stream: false,
+    credentials: { apiKey: "test-key" },
+    body: {
+      model,
+      store: false,
+      input: [user, reasoning(XAI_ID, nativeBlob), reasoning(OPENAI_ID, "gAAAAABo-openai"), user],
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(upstream.mock.callCount(), 1);
+  const [url, init] = upstream.mock.calls[0].arguments;
+  assert.equal(String(url), "https://api.x.ai/v1/responses");
+  const serializedBody = init?.body;
+  assert.ok(typeof serializedBody === "string");
+  const sent = JSON.parse(serializedBody) as { input: unknown[] };
+  assert.deepEqual(sent.input, [
+    user,
+    reasoning(XAI_ID, nativeBlob),
+    { type: "reasoning", summary: [], id: OPENAI_ID },
+    user,
+  ]);
 });
 
 test("xai drops a blob with no id (fails closed, like grok-cli)", () => {

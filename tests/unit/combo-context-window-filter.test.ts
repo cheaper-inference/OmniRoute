@@ -719,3 +719,486 @@ test("#19257: Auto keeps score order of fitting targets when an undersized targe
     removeModelContextOverride("unit-19257-c", "luna");
   }
 });
+
+// #23630: the output-headroom demotion applies only to a reasoning request on a
+// target that supports reasoning, so the capped fixtures below declare reasoning.
+function reasoningEntry(
+  limitInput: number | null,
+  limitContext: number | null,
+  limitOutput: number | null
+) {
+  return {
+    ...capabilityEntryWithLimits(limitInput, limitContext),
+    limit_output: limitOutput,
+    reasoning: true,
+  };
+}
+
+/** The demotion is an opt-in combo option, so every case here turns it on. */
+function orderWithHeadroomOption(
+  ...[pool, body, log, label, options]: Parameters<typeof filterTargetsByRequestCompatibility>
+) {
+  return filterTargetsByRequestCompatibility(pool, body, log, label, {
+    ...options,
+    demoteZeroOutputHeadroom: true,
+  });
+}
+
+function reasoningBody(content: string) {
+  return { messages: [{ role: "user", content }], max_tokens: 1024, reasoning_effort: "high" };
+}
+
+test("zero-headroom demotion never moves a catalog-only target ahead of an override-verified one", () => {
+  saveModelsDevCapabilities({
+    "unit-zero-headroom": {
+      manual: reasoningEntry(1_000_000, 1_000_000, 1024),
+      catalog: capabilityEntryWithLimits(1_000_000, 1_000_000, 4096),
+      small: capabilityEntryWithLimits(1_000_000, 8_000, 4096),
+    },
+  });
+  setModelContextOverride("unit-zero-headroom", "manual", 1_000_000, "manual");
+
+  try {
+    const manual = target("unit-zero-headroom/manual");
+    const catalog = target("unit-zero-headroom/catalog");
+    const small = target("unit-zero-headroom/small");
+    const ordered = orderWithHeadroomOption(
+      [manual, catalog, small],
+      reasoningBody("x".repeat(40_000)),
+      noopLog
+    );
+
+    // #23630 review (point 4): the partition stays inside each context subtier, so the
+    // override-verified target keeps its place ahead of the catalog-only one (#13870).
+    assert.deepEqual(
+      ordered.map((entry) => entry.modelStr),
+      [manual.modelStr, catalog.modelStr, small.modelStr],
+      "a catalog-only target with output headroom does not pass an override-verified target without it"
+    );
+  } finally {
+    removeModelContextOverride("unit-zero-headroom", "manual");
+  }
+});
+
+test("zero-headroom demotion applies when the capped target has unknown context", () => {
+  saveModelsDevCapabilities({
+    "unit-equal-headroom": {
+      capped: reasoningEntry(null, null, 1024),
+      available: capabilityEntryWithLimits(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const capped = target("unit-equal-headroom/capped");
+  const available = target("unit-equal-headroom/available");
+
+  const ordered = orderWithHeadroomOption([capped, available], reasoningBody("hello"), noopLog);
+
+  assert.deepEqual(
+    ordered.map((entry) => entry.modelStr),
+    [available.modelStr, capped.modelStr]
+  );
+});
+
+test("priority combo dispatches to a target with output headroom first", async () => {
+  saveModelsDevCapabilities({
+    "unit-request-headroom": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      available: capabilityEntryWithLimits(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const calls: string[] = [];
+  const response = await handleComboChat({
+    body: reasoningBody("hello"),
+    combo: {
+      name: "zero-headroom-request",
+      strategy: "priority",
+      config: { demoteZeroOutputHeadroom: true },
+      models: ["unit-request-headroom/capped", "unit-request-headroom/available"],
+    },
+    handleSingleModel: async (_body: Record<string, unknown>, modelStr: string) => {
+      calls.push(modelStr);
+      return new Response(JSON.stringify({ choices: [{ message: { content: "answer" } }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    log: noopLog,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ["unit-request-headroom/available"]);
+});
+
+test("a request without reasoning keeps the strategy order when a target has no output headroom", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-plain": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const pool = [target("unit-23630-plain/capped"), target("unit-23630-plain/roomy")];
+
+  for (const body of [
+    { messages: [{ role: "user", content: "hello" }], max_tokens: 1024 },
+    { ...reasoningBody("hello"), reasoning_effort: "none" },
+    { ...reasoningBody("hello"), reasoning_effort: "off" },
+    {
+      messages: [{ role: "user", content: "hello" }],
+      max_tokens: 1024,
+      thinking: { type: "disabled" },
+    },
+  ]) {
+    assert.deepEqual(
+      orderWithHeadroomOption(pool, body, noopLog).map((entry) => entry.modelStr),
+      ["unit-23630-plain/capped", "unit-23630-plain/roomy"]
+    );
+  }
+});
+
+test("a target that does not support reasoning is not demoted for a reasoning request", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-noreason": {
+      capped: capabilityEntryWithLimits(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const pool = [target("unit-23630-noreason/capped"), target("unit-23630-noreason/roomy")];
+
+  assert.deepEqual(
+    orderWithHeadroomOption(pool, reasoningBody("hello"), noopLog).map((entry) => entry.modelStr),
+    ["unit-23630-noreason/capped", "unit-23630-noreason/roomy"]
+  );
+});
+
+test("reasoning_effort, reasoning.effort and an enabled or adaptive thinking block all ask for reasoning", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-asks": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const pool = [target("unit-23630-asks/capped"), target("unit-23630-asks/roomy")];
+  const base = { messages: [{ role: "user", content: "hello" }], max_tokens: 1024 };
+
+  for (const body of [
+    { ...base, reasoning_effort: "high" },
+    { ...base, reasoning: { effort: "medium" } },
+    { ...base, thinking: { type: "enabled", budget_tokens: 512 } },
+    { ...base, thinking: { type: "adaptive" } },
+  ]) {
+    assert.deepEqual(
+      orderWithHeadroomOption(pool, body, noopLog).map((entry) => entry.modelStr),
+      ["unit-23630-asks/roomy", "unit-23630-asks/capped"]
+    );
+  }
+});
+
+// #23630 review (point 2): inside a subtier the order is kept up to the first target
+// without output headroom. From there, targets with a known larger ceiling go first
+// and every other target (no headroom, unknown ceiling) keeps its relative order.
+const headroomOrderCases: Array<{ name: string; input: string[]; expected: string[] }> = [
+  {
+    name: "no target without headroom leaves the order as is",
+    input: ["mid", "unknown", "big"],
+    expected: ["mid", "unknown", "big"],
+  },
+  {
+    name: "an unknown ceiling ahead of a larger one stays ahead",
+    input: ["unknown", "big"],
+    expected: ["unknown", "big"],
+  },
+  {
+    name: "a target without headroom after an unknown one moves behind the larger one",
+    input: ["unknown", "capped", "big"],
+    expected: ["unknown", "big", "capped"],
+  },
+  {
+    name: "a target without headroom in front lets only the larger one pass",
+    input: ["capped", "unknown", "big"],
+    expected: ["big", "capped", "unknown"],
+  },
+  {
+    name: "a target without headroom ahead of an unknown ceiling stays ahead",
+    input: ["capped", "unknown"],
+    expected: ["capped", "unknown"],
+  },
+];
+
+for (const { name, input, expected } of headroomOrderCases) {
+  test(`output headroom order: ${name}`, () => {
+    const provider = `unit-23630-order-${input.join("-")}`;
+    saveModelsDevCapabilities({
+      [provider]: {
+        capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+        mid: reasoningEntry(1_000_000, 1_000_000, 2048),
+        big: reasoningEntry(1_000_000, 1_000_000, 4096),
+        unknown: reasoningEntry(1_000_000, 1_000_000, null),
+      },
+    });
+
+    const ordered = orderWithHeadroomOption(
+      input.map((model) => target(`${provider}/${model}`)),
+      reasoningBody("hello"),
+      noopLog
+    );
+
+    assert.deepEqual(
+      ordered.map((entry) => entry.modelStr),
+      expected.map((model) => `${provider}/${model}`)
+    );
+  });
+}
+
+test("context tiering that keeps the order still bounds the headroom demotion", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-tier": {
+      fitting: reasoningEntry(1_000_000, 1_000_000, 1024),
+      unknownctx: reasoningEntry(null, null, 8192),
+      small: reasoningEntry(8_000, 8_000, 4096),
+    },
+  });
+  const pool = ["fitting", "unknownctx", "small"].map((model) =>
+    target(`unit-23630-tier/${model}`)
+  );
+
+  const ordered = orderWithHeadroomOption(pool, reasoningBody("x".repeat(40_000)), noopLog);
+
+  // #23630 review (point 3): the tier context tiering computed holds only the target
+  // known to fit, so an unknown-context target never outranks it.
+  assert.deepEqual(
+    ordered.map((entry) => entry.modelStr),
+    pool.map((entry) => entry.modelStr)
+  );
+});
+
+test("an unknown-context target does not pass a fitting one when context tiering does not run", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-untiered": {
+      fitting: reasoningEntry(1_000_000, 1_000_000, 1024),
+      unknownctx: reasoningEntry(null, null, 8192),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const order = (...models: string[]) =>
+    orderWithHeadroomOption(
+      models.map((model) => target(`unit-23630-untiered/${model}`)),
+      reasoningBody("x".repeat(40_000)),
+      noopLog
+    ).map((entry) => entry.modelStr.split("/")[1]);
+
+  // No small target in the pool, so nothing here is known to be too small.
+  assert.deepEqual(order("fitting", "unknownctx"), ["fitting", "unknownctx"]);
+  assert.deepEqual(order("fitting", "unknownctx", "roomy"), ["roomy", "fitting", "unknownctx"]);
+});
+
+test("a target that only yields on quota exhaustion is a barrier for the headroom demotion", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-barrier": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      other: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const plain = (model: string) => target(`unit-23630-barrier/${model}`);
+  const guarded = (model: string) => ({ ...plain(model), fallbackOnlyOnQuotaExhaustion: true });
+  const order = (...pool: Array<ReturnType<typeof target>>) =>
+    orderWithHeadroomOption(pool, reasoningBody("hello"), noopLog).map(
+      (entry) => entry.modelStr.split("/")[1]
+    );
+
+  assert.deepEqual(order(guarded("capped"), plain("roomy")), ["capped", "roomy"]);
+  assert.deepEqual(order(plain("other"), guarded("capped"), plain("roomy")), [
+    "other",
+    "capped",
+    "roomy",
+  ]);
+  // A protected target keeps its own place too, even with a larger ceiling.
+  assert.deepEqual(order(plain("capped"), guarded("roomy")), ["capped", "roomy"]);
+  // Behind the barrier the demotion still applies.
+  assert.deepEqual(order(guarded("capped"), plain("other"), plain("roomy")), [
+    "capped",
+    "roomy",
+    "other",
+  ]);
+});
+
+/** Run each body through one combo and return the model that served each request. */
+async function servedModels(
+  combo: Record<string, unknown>,
+  bodies: Array<Record<string, unknown>>
+): Promise<string[]> {
+  const calls: string[] = [];
+  for (const body of bodies) {
+    const response = await handleComboChat({
+      body,
+      combo,
+      handleSingleModel: async (_body: Record<string, unknown>, modelStr: string) => {
+        calls.push(modelStr.split("/")[1]);
+        return new Response(JSON.stringify({ choices: [{ message: { content: "answer" } }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+      log: noopLog,
+    });
+    assert.equal(response.status, 200);
+  }
+  return calls;
+}
+
+test("priority serves a healthy quota-protected target even when a later one has output headroom", async () => {
+  saveModelsDevCapabilities({
+    "unit-23630-guard": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const body = {
+    messages: [{ role: "user", content: "hello" }],
+    max_tokens: 1024,
+    thinking: { type: "adaptive" },
+  };
+
+  assert.deepEqual(
+    await servedModels(
+      {
+        name: "headroom-23630-guard",
+        strategy: "priority",
+        config: { demoteZeroOutputHeadroom: true },
+        models: [
+          {
+            kind: "model",
+            model: "unit-23630-guard/capped",
+            fallbackOnlyOnQuotaExhaustion: true,
+          },
+          { kind: "model", model: "unit-23630-guard/roomy" },
+        ],
+      },
+      [body]
+    ),
+    ["capped"]
+  );
+});
+
+test("round-robin keeps alternating when reasoning and plain requests are mixed", async () => {
+  saveModelsDevCapabilities({
+    "unit-23630-rr": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const request = (index: number) => ({
+    messages: [{ role: "user", content: `hello ${index}` }],
+    max_tokens: 1024,
+    ...(index % 2 === 1 ? { reasoning_effort: "high" } : {}),
+  });
+
+  assert.deepEqual(
+    await servedModels(
+      {
+        name: "headroom-23630-rr",
+        strategy: "round-robin",
+        config: {
+          stickyRoundRobinLimit: 1,
+          disableSessionStickiness: true,
+          demoteZeroOutputHeadroom: true,
+        },
+        models: ["unit-23630-rr/capped", "unit-23630-rr/roomy"],
+      },
+      [0, 1, 2, 3].map(request)
+    ),
+    ["capped", "roomy", "capped", "roomy"]
+  );
+});
+
+test("zero output headroom is still demoted inside a single context subtier", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-subtier": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+      small: reasoningEntry(8_000, 8_000, 4096),
+    },
+  });
+  const [capped, roomy, small] = ["capped", "roomy", "small"].map((model) =>
+    target(`unit-23630-subtier/${model}`)
+  );
+
+  const ordered = orderWithHeadroomOption(
+    [capped, roomy, small],
+    reasoningBody("x".repeat(40_000)),
+    noopLog
+  );
+
+  assert.deepEqual(
+    ordered.map((entry) => entry.modelStr),
+    [roomy.modelStr, capped.modelStr, small.modelStr]
+  );
+});
+
+test("a ceiling below the requested output is filtered, and advisory mode keeps the saved order", () => {
+  saveModelsDevCapabilities({
+    "unit-23630-below": {
+      low: reasoningEntry(1_000_000, 1_000_000, 512),
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const pool = ["low", "capped", "roomy"].map((model) => target(`unit-23630-below/${model}`));
+
+  assert.deepEqual(
+    orderWithHeadroomOption(pool, reasoningBody("hello"), noopLog).map((entry) => entry.modelStr),
+    ["unit-23630-below/roomy", "unit-23630-below/capped"]
+  );
+  assert.deepEqual(
+    orderWithHeadroomOption(pool, reasoningBody("hello"), noopLog, undefined, {
+      outputLimitAdvisory: true,
+    }).map((entry) => entry.modelStr),
+    pool.map((entry) => entry.modelStr)
+  );
+});
+
+test("a weighted combo keeps a weight 0 target as a reserve even when it has output headroom", async () => {
+  saveModelsDevCapabilities({
+    "unit-23630-weighted": {
+      capped: reasoningEntry(1_000_000, 1_000_000, 1024),
+      roomy: reasoningEntry(1_000_000, 1_000_000, 4096),
+    },
+  });
+  // Weights 1 and 0 make the weighted pick land on the capped target every time
+  // (selectWeightedTarget), so no random source needs to be fixed.
+  const run = async (name: string, body: Record<string, unknown>) => {
+    const calls: string[] = [];
+    const response = await handleComboChat({
+      body,
+      combo: {
+        name,
+        strategy: "weighted",
+        config: { demoteZeroOutputHeadroom: true },
+        models: [
+          { model: "unit-23630-weighted/capped", weight: 1 },
+          { model: "unit-23630-weighted/roomy", weight: 0 },
+        ],
+      },
+      handleSingleModel: async (_body: Record<string, unknown>, modelStr: string) => {
+        calls.push(modelStr);
+        return new Response(JSON.stringify({ choices: [{ message: { content: "answer" } }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+      log: noopLog,
+    });
+    assert.equal(response.status, 200);
+    return calls;
+  };
+
+  assert.deepEqual(
+    await run("weighted-23630-plain", {
+      messages: [{ role: "user", content: "hello" }],
+      max_tokens: 1024,
+    }),
+    ["unit-23630-weighted/capped"]
+  );
+  assert.deepEqual(await run("weighted-23630-reasoning", reasoningBody("hello")), [
+    "unit-23630-weighted/capped",
+  ]);
+});

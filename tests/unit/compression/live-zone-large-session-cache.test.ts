@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { afterEach, beforeEach, it } from "node:test";
 
 import {
@@ -22,11 +21,11 @@ function result(body: Record<string, unknown>): CompressionResult {
   return { body, compressed: true, stats: null };
 }
 
-function messagePrefixHash(run: CompressionResult, length: number): string {
-  const messages = run.body.messages as Message[];
-  return createHash("sha256")
-    .update(JSON.stringify(messages.slice(0, length)))
-    .digest("hex");
+/** Whether two runs dispatch the same first `length` messages (compared as JSON, without echoing MiBs on failure). */
+function sameMessagePrefix(a: CompressionResult, b: CompressionResult, length: number): boolean {
+  const prefix = (run: CompressionResult) =>
+    JSON.stringify((run.body.messages as Message[]).slice(0, length));
+  return prefix(a) === prefix(b);
 }
 
 beforeEach(resetLiveZoneCache);
@@ -63,16 +62,13 @@ for (const preserveRawPrefixOnMiss of [false, true]) {
     };
     const second = await applyLiveZoneCompression(secondRequest, mode, compress);
     assert.equal(second.stats?.liveZone?.cacheHit, true);
-    assert.equal(
-      messagePrefixHash(second, messages.length),
-      messagePrefixHash(first, messages.length)
-    );
+    assert.ok(sameMessagePrefix(second, first, messages.length), "second run reuses the prefix");
     assert.equal((second.body.messages as Message[])[3].content, `compressed:${runs}`);
     assert.equal(secondRequest.messages[3].content, "next output");
 
     const third = await applyLiveZoneCompression(secondRequest, mode, compress);
     assert.equal(third.stats?.liveZone?.cacheHit, true);
-    assert.equal(messagePrefixHash(third, 4), messagePrefixHash(second, 4));
+    assert.ok(sameMessagePrefix(third, second, 4), "third run reuses the prefix");
     assert.ok(getLiveZoneCacheStats().bytes < MIB / 100, "retain patches rather than raw copies");
   });
 }
@@ -252,9 +248,9 @@ for (const preserveRawPrefixOnMiss of [false, true]) {
       mode,
       compress
     );
-    assert.equal(
-      messagePrefixHash(firstFallback, warmMessages.length),
-      messagePrefixHash(warm, warmMessages.length)
+    assert.ok(
+      sameMessagePrefix(firstFallback, warm, warmMessages.length),
+      "first fallback keeps the warm prefix"
     );
     assert.equal(firstFallback.body.system, warm.body.system);
     assert.ok(
@@ -277,9 +273,9 @@ for (const preserveRawPrefixOnMiss of [false, true]) {
       compress
     );
     assert.equal(secondFallback.stats?.liveZone?.frozenItems, firstOverflow.length);
-    assert.equal(
-      messagePrefixHash(secondFallback, firstOverflow.length),
-      messagePrefixHash(firstFallback, firstOverflow.length)
+    assert.ok(
+      sameMessagePrefix(secondFallback, firstFallback, firstOverflow.length),
+      "second fallback keeps the first fallback prefix"
     );
     assert.ok(
       (secondFallback.body.messages as Message[]).at(-1)?.content === "overflow-two",

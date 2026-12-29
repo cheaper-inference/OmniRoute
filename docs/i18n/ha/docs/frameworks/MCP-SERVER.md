@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol uwar garken tare da kayan aikin 110 a duk faɗin hanyar tuƙi, cache, matsawa, ƙwaƙwalwa, ƙwarewa, wakili, tafkin, Radar, da ayyukan tushen mahallin.
+> Model Context Protocol uwar garken tare da kayan aikin 129 a duk faɗin hanyar tuƙi, cache, matsawa, ƙwaƙwalwa, ƙwarewa, wakili, tafkin, Radar, da ayyukan tushen mahallin.
 >
-> Tushen gaskiya: `open-sse/mcp-server/server.ts` lissafta** 110 na musamman kayan aiki** tare da `countUniqueMcpTools()`: 45 ma'anoni na canonical (ciki har da kayan aikin rayuwa CCR shida, gwanin wakili uku, `omniroute_radar_catalog`, da `omniroute_x_search`), da ƙwaƙwalwar ajiya (3), basira (4), ƙwarewar GitHub (3), tafkin (6), gamification (8), plugins (8), Notion (6), Obsidian (22), na gida corpus (3), da kayan aiki na RTK guda biyu.
+> Tushen gaskiya: `open-sse/mcp-server/server.ts` yana ƙirga sunayen kayan aiki daban-daban tare da `countUniqueMcpTools()`. Yana haɗuwa da ma'anar canonical a cikin `schemas/tools.ts` tare da ƙwaƙwalwar ajiya, ƙwarewa, ƙwarewar wakili, ƙwarewar GitHub, tafkin, gamification, plugin, Notion, Obsidian, corpus na gida, matsawa da kayayyaki na Rosebud. Kayan aiki da aka ayyana a cikin juzu'i fiye da ɗaya yana ƙirga sau ɗaya. Don lambar yanzu, gudanar da `npm run facts -- --key=code.mcpTools` daga wurin biya na tushe.
 
 ## Shigarwa
 
@@ -50,6 +50,8 @@ Sabar MCP tana fallasa abubuwan jigilar kayayyaki guda uku, duk masana'antar `cr
 An zaɓi jigilar HTTP mai aiki (`sse` ko `streamable-http`) ta saitin `mcpTransport`. Canjawar sufuri yana rufe zaman da ake da shi akan ɗayan jigilar kaya.
 
 ### Samun nisa (sarrafa hanyar wucewa)
+
+[Kadara ta Rosebud da kayan aikin wasan](../providers/ROSEBUD.md) suna buƙatar shaidar gudanarwa da mai kiran gida ko LAN. Hakanan ana amfani da ƙuntatawa na maɓalli API.
 
 `/api/mcp/*` yana cikin matakin LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Mai gadin hanya yana gane madauki da amintattun takwarorinsu-LAN masu zaman kansu. Sauran abokan ciniki na iya isa abubuwan jigilar kaya lokacin da aka kunna keɓancewar hanyar `/api/mcp/` kuma suna gabatar da `Authorization: Bearer <api-key>` tare da `mcp:connect`, `manage` ko `admin`. Ingantaccen zaman dashboard shima zai iya gamsar da wannan wucewar.
 
@@ -237,7 +239,7 @@ Dubi [AGENT-SKILLS.md](./AGENT-SKILLS.md) don cikakken kasida da yadda wakilai n
 
 ## Tsarukan da ke da alaƙa (v3.8.0)
 
-Ƙirar kayan aikin MCP da ke sama (kayan aiki na musamman 110, wanda `countUniqueMcpTools()` ya ƙididdige shi) da gangan an keɓe shi don ayyukan routing/cache/compression/memory/skills/proxy/context-source na lokaci. Jigilar gine-gine guda biyu kusa da sabar MCP a v3.8.0 kuma an rubuta su daban:
+Kayan kayan aikin MCP da ke sama (ƙidaya ta `countUniqueMcpTools()`) an keɓe shi da gangan don gudanar da ayyukan routing/cache/compression/memory/skills/proxy/context-source. Jigilar gine-gine guda biyu kusa da sabar MCP a v3.8.0 kuma an rubuta su daban:
 
 ### Cloud Agents
 
@@ -424,7 +426,7 @@ MCP kayan aiki, gaggawa, da albarkatun albarkatun suna iya damfara kwatance a lo
 
 Matsa bayanin yana raguwa kowane metadata na kayan aiki;** kayan aiki-kardinality rage** ya wuce mataki daya ta hanyar rage _nawa_ kayan aikin da aka sanar kwata-kwata. Tallan kayan aikin ƙanƙanta a cikin bayanin `tools/list` yana rage ƙimar buƙatun kowane ƙima na abokin ciniki yana biyan kundin kayan aiki (matsi "Layer 5"). Aiwatar da tsaftataccen tacewa mara jiha a cikin `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), wanda aka haɗa cikin madaukin rajista a cikin `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Ficewa, kashe ta tsohuwa.** Tace tana gudana ne kawai lokacin da aka saita aƙalla ɗaya daga cikin masu canjin yanayi biyu; ba tare da saiti ba, duk kayan aikin 110 an sanar da su ba canzawa.
+**Ficewa, kashe ta tsohuwa.** Tace tana gudana ne kawai lokacin da aka saita aƙalla ɗaya daga cikin masu canjin yanayi biyu; ba tare da saiti ba, duk kayan aikin 129 an sanar da su ba canzawa.
 
 | Mai canzawa      | Yanayin                                                                                     |
 | :--------------- | :------------------------------------------------------------------------------------------ |

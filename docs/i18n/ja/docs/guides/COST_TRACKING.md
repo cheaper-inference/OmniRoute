@@ -197,38 +197,41 @@ Costs エリアには、以下のページもあります（すべて `/dashboar
 
 ## CLI
 
-OmniRoute の CLI は、コスト、使用状況、料金に関するコマンドを提供します（[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) で登録されています）。
+OmniRouteのCLI 、コスト、使用量、および価格設定コマンド ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)に登録されている) を公開します。
 
 ### `omniroute cost`
 
-`/api/usage/analytics` から集計されたコストレポートです。
+`/api/usage/analytics`から集計されたコスト レポート。
 
 ```bash
-omniroute cost                          # 過去 30 日間、プロバイダー別にグループ化
-omniroute cost --period 7d              # 過去 7 日間
-omniroute cost --group-by model         # provider | model | combo | api-key | day でグループ化
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-列：グループ、リクエスト数、入出力トークン数、コスト（USD）、合計に占める割合（%）。末尾には総合計行が出力されます（`--quiet` または `--output json` を指定すると省略されます）。
+列: グループ、リクエスト、トークンin/out、コスト (USD)、および合計の %。総計行は最後に出力されます ( `--quiet`または`--output json`で抑制されます)。
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # プロバイダー別のコスト概要
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# 予算
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Antigravity CLIにサインインするマシンで`omniroute usage agy`実行します。 `agy usage`から[ネイティブ クォータ レポート](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)を転送します。 `--json`と`--output json`どちらもネイティブのJSON応答を返します。レポートは、ローカルCLIにサインインしたアカウントに属します。購入したクレジット残高については、ネイティブ[`/credits`パネル](https://antigravity.google/docs/cli/commands/credits/)を開きます。クレジットの使用はオプトインです。対象となる個人アカウントのAntigravity CLI設定で[`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration)を有効にし、プランの割り当てがなくなった後にクレジットを使用できるようにします。
 
 ### `omniroute pricing`
 
@@ -241,7 +244,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` は `GET /api/pricing/defaults` を読み取ります。代わりに個々のモデルの料金を編集するには、ダッシュボードの **Pricing** ページまたは `PATCH /api/pricing` を使用してください。
+> `pricing defaults show` `GET /api/pricing/defaults`読みます。個々のモデルの価格を編集するには、代わりに**価格設定**ダッシュボード ページまたは`PATCH /api/pricing`。
 
 ---
 

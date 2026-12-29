@@ -21,6 +21,11 @@ import {
   parseGrokBuildConfig,
   resolveGrokBuildConfigPath,
 } from "@/shared/services/grokBuildConfig";
+import {
+  parseMistralVibeConfig,
+  resolveMistralVibeConfigPath,
+} from "@/shared/services/mistralVibeConfig";
+import { readAtomCodeOmniRouteBaseUrl } from "@/shared/services/cliRuntimeAtomCode";
 import { getCached, setCached } from "@/lib/cliTools/batchStatusCache";
 import type { ToolBatchStatus, ToolBatchStatusMap } from "@/shared/types/cliBatchStatus";
 
@@ -50,7 +55,9 @@ function createSlots(limit: number) {
 const getConfigPath = (toolId: string): string | null =>
   toolId === "grok-build"
     ? resolveGrokBuildConfigPath(process.env, getCliConfigHome())
-    : getCliPrimaryConfigPath(toolId);
+    : toolId === "mistral-vibe"
+      ? resolveMistralVibeConfigPath(process.env)
+      : getCliPrimaryConfigPath(toolId);
 
 /**
  * Attempt to extract the endpoint from a config file for a given toolId.
@@ -65,6 +72,14 @@ async function extractEndpointFromConfig(
 
     if (toolId === "grok-build") {
       return parseGrokBuildConfig(content).model?.base_url ?? null;
+    }
+
+    if (toolId === "mistral-vibe") {
+      return parseMistralVibeConfig(content).provider?.api_base ?? null;
+    }
+
+    if (toolId === "atomcode") {
+      return readAtomCodeOmniRouteBaseUrl(content);
     }
 
     // TOML-based tools (codex, WhyCodes) — do a best-effort text search
@@ -223,7 +238,7 @@ export async function GET(request: Request): Promise<Response> {
               installed: runtime.installed,
               runnable: runtime.runnable,
               version: (runtime as Record<string, unknown>).version as string | undefined,
-              command: runtime.command ?? undefined,
+              command: "command" in runtime ? runtime.command : undefined,
               commandPath: (runtime as Record<string, unknown>).commandPath as string | undefined,
               reason: runtime.reason ?? undefined,
             },

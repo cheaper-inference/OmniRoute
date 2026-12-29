@@ -4,11 +4,12 @@ import { readdir, stat } from "fs/promises";
 import { resolveDataDir } from "@/lib/dataPaths";
 import {
   getAppLogRetentionDays,
-  getCallLogRetentionDays,
+  getCallLogMaxTotalBytes,
   getCallLogsTableMaxRows,
   getProxyLogsTableMaxRows,
 } from "@/lib/logEnv";
 import { getDbBackupMaxFiles, getDbBackupRetentionDays } from "@/lib/db/backup";
+import { resolveCallLogRetentionDays } from "@/lib/usage/callLogRetention";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 /**
@@ -61,12 +62,13 @@ export async function GET() {
       backupCount,
       retentionDays: {
         app: getAppLogRetentionDays(),
-        call: getCallLogRetentionDays(),
+        call: resolveCallLogRetentionDays(),
       },
       tableMaxRows: {
         callLogs: getCallLogsTableMaxRows(),
         proxyLogs: getProxyLogsTableMaxRows(),
       },
+      callLogsMaxTotalBytes: getCallLogMaxTotalBytes(),
       backupRetention: {
         maxFiles: getDbBackupMaxFiles(),
         days: getDbBackupRetentionDays(),
