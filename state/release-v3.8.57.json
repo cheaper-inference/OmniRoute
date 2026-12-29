@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-29T18:23:33Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T18:44:09.748Z",
     "attempts": 0,
     "bisect": null,
@@ -185,7 +185,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T18:18:07Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -272,32 +273,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T21:47:06.466Z",
-      "type": "batch-started",
-      "batchId": "b154",
-      "prs": [
-        24462,
-        24463,
-        24464,
-        24465,
-        24529,
-        22925
-      ],
-      "sha": "fac1de2af2eb9aedae570bc68308262cfc7eb2ef",
-      "detail": "bisect of b151: 6 PR(s) on 7825a70efbe1; prefix 6 of 12 (parallel round)",
-      "labeledAt": {
-        "22925": "2026-12-28T20:27:39Z",
-        "24462": "2026-12-28T20:25:05Z",
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z",
-        "24465": "2026-12-28T20:25:33Z",
-        "24529": "2026-12-28T20:25:43Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52392158042"
-    },
     {
       "at": "2026-12-28T21:47:41.028Z",
       "type": "batch-started",
@@ -4033,9 +4008,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593429425"
+    },
+    {
+      "at": "2026-12-29T19:13:47.522Z",
+      "type": "checks-green",
+      "batchId": "b202",
+      "prs": [
+        24681,
+        24687,
+        24659,
+        24660,
+        24661,
+        24665,
+        24679,
+        24682,
+        24675,
+        24678,
+        24688,
+        24689
+      ],
+      "sha": "0b445e6d3260a3d3f5d21da6782d3ee6375797fd",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52593809809"
     }
   ],
-  "updatedAt": "2026-12-29T19:13:21.449Z",
+  "updatedAt": "2026-12-29T19:14:43.124Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T19:12:26.441Z",
   "stack": [
@@ -4256,5 +4252,9 @@
       "startedAt": "2026-12-29T19:13:13.241Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T19:14:43.124Z"
+  }
 }
