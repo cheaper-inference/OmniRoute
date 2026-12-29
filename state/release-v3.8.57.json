@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b190",
+    "batchId": "b191",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b190-671862aa35d2",
-    "candidateSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
-    "baseSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
-    "treeSha": "11d51d51127f07f38a207a6e06c547e08c20ee96",
+    "candidateRef": "omni-queue/release-v3.8.57/b191-6672f3c5999c",
+    "candidateSha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
+    "baseSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+    "treeSha": "2d61b25c77bcfcf466d6ebff928bdc058202a88e",
     "prs": [
+      {
+        "n": 24656,
+        "head": "43420ecef8b03dff13c3d5fd77da7e5fdc143fb9",
+        "title": "fix(sse): give Chat clients one ending when a provider stream fails",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T15:18:08Z"
+      },
+      {
+        "n": 24393,
+        "head": "8f193ee8f10b4a4034c0d263cdeb4a48514aa08d",
+        "title": "test: cover quota window readings, reset hints and burn rates",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:21:18Z"
+      },
+      {
+        "n": 24372,
+        "head": "6fcd14db437ab29c8e25fd32b1e1d3bb474661d7",
+        "title": "test(sse): cover quota window aliases, scope and reset handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:21:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T15:22:14.989Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
+    "chainPrs": [
       {
         "n": 24598,
         "head": "820b44116b684b43377d1b2d911b415a5537e351",
@@ -17,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-29T15:13:43Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T15:14:55.588Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+      "ref": "omni-queue/release-v3.8.57/b190-671862aa35d2",
+      "status": "green",
+      "startedAt": "2026-12-29T15:14:55.588Z",
+      "signatures": []
+    },
     {
       "baseSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
       "ref": "omni-queue/release-v3.8.57/b189-1dfd7663af34",
@@ -87,102 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-29T05:21:10.898Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c3e2a2acdd15474cc62f8e22740ab624d6d18ce7",
-      "ref": "omni-queue/release-v3.8.57/b180-c3e2a2acdd15",
-      "status": "green",
-      "startedAt": "2026-12-29T05:08:07.570Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 191,
-    "ciRuns": 194,
-    "landedPrs": 733,
-    "landedBatches": 153,
+    "batchSeq": 192,
+    "ciRuns": 195,
+    "landedPrs": 734,
+    "landedBatches": 154,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T18:10:52.369Z",
-      "type": "batch-started",
-      "batchId": "b141",
-      "prs": [
-        24414,
-        24432,
-        24433,
-        24435,
-        24438,
-        24439,
-        24440,
-        24441,
-        24445
-      ],
-      "sha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
-      "detail": "9 PR(s) on 4e386f9101b9; window 11",
-      "labeledAt": {
-        "24414": "2026-12-28T18:07:15Z",
-        "24432": "2026-12-28T18:07:31Z",
-        "24433": "2026-12-28T18:07:47Z",
-        "24435": "2026-12-28T18:08:05Z",
-        "24438": "2026-12-28T18:08:24Z",
-        "24439": "2026-12-28T18:08:45Z",
-        "24440": "2026-12-28T18:09:06Z",
-        "24441": "2026-12-28T18:09:26Z",
-        "24445": "2026-12-28T18:09:45Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52354888221"
-    },
-    {
-      "at": "2026-12-28T18:16:51.807Z",
-      "type": "batch-started",
-      "batchId": "b142",
-      "prs": [
-        24446,
-        24350,
-        24380,
-        24381,
-        24382
-      ],
-      "sha": "f064b82bbab62063f715a585f280fe7458261c54",
-      "detail": "5 PR(s) on 4f953cb8b9ec; window 11; stacked on b141, compared with 4e386f9101b9",
-      "labeledAt": {
-        "24350": "2026-12-28T18:14:32Z",
-        "24380": "2026-12-28T18:14:51Z",
-        "24381": "2026-12-28T18:15:10Z",
-        "24382": "2026-12-28T18:15:29Z",
-        "24446": "2026-12-28T18:10:03Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52355843064"
-    },
-    {
-      "at": "2026-12-28T18:38:59.911Z",
-      "type": "checks-green",
-      "batchId": "b141",
-      "prs": [
-        24414,
-        24432,
-        24433,
-        24435,
-        24438,
-        24439,
-        24440,
-        24441,
-        24445
-      ],
-      "sha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52359976856"
-    },
     {
       "at": "2026-12-28T18:39:46.541Z",
       "type": "land-blessed",
@@ -3947,20 +3896,172 @@
       ],
       "sha": "671862aa35d20507bf4223f4dc48063a41a025a1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52555578865"
+    },
+    {
+      "at": "2026-12-29T15:45:08.667Z",
+      "type": "land-blessed",
+      "batchId": "b190",
+      "prs": [
+        24598
+      ],
+      "sha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52555578865"
+    },
+    {
+      "at": "2026-12-29T15:45:12.308Z",
+      "type": "landed",
+      "batchId": "b190",
+      "prs": [
+        24598
+      ],
+      "sha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52555578865"
+    },
+    {
+      "at": "2026-12-29T15:46:58.603Z",
+      "type": "batch-started",
+      "batchId": "b192",
+      "prs": [
+        24408,
+        24434,
+        19714,
+        24385,
+        24387,
+        20807,
+        23400,
+        23549,
+        21022,
+        24627,
+        24628,
+        24629
+      ],
+      "sha": "94dcc59531dd1d25adafbc66d73792c094a7b5e1",
+      "detail": "12 PR(s) on 6672f3c5999c; window 12; stacked on b191, compared with 1dfd7663af34",
+      "labeledAt": {
+        "19714": "2026-12-29T15:21:35Z",
+        "20807": "2026-12-29T15:23:59Z",
+        "21022": "2026-12-29T15:25:52Z",
+        "23400": "2026-12-29T15:24:21Z",
+        "23549": "2026-12-29T15:24:40Z",
+        "24385": "2026-12-29T15:22:28Z",
+        "24387": "2026-12-29T15:22:42Z",
+        "24408": "2026-12-29T15:21:27Z",
+        "24434": "2026-12-29T15:21:31Z",
+        "24627": "2026-12-29T15:25:55Z",
+        "24628": "2026-12-29T15:25:58Z",
+        "24629": "2026-12-29T15:26:01Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52555578865"
     }
   ],
-  "updatedAt": "2026-12-29T15:45:06.220Z",
+  "updatedAt": "2026-12-29T15:47:00.030Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T15:21:40.887Z",
+  "lastFullReadAt": "2026-12-29T15:45:17.344Z",
   "stack": [
     {
-      "batchId": "b191",
-      "candidateRef": "omni-queue/release-v3.8.57/b191-6672f3c5999c",
-      "candidateSha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
-      "baseSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+      "batchId": "b192",
+      "candidateRef": "omni-queue/release-v3.8.57/b192-94dcc59531dd",
+      "candidateSha": "94dcc59531dd1d25adafbc66d73792c094a7b5e1",
+      "baseSha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
       "compareSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
-      "treeSha": "2d61b25c77bcfcf466d6ebff928bdc058202a88e",
+      "treeSha": "dda543a284a0920a5dacc56df07c38d580f892ce",
       "prs": [
+        {
+          "n": 24408,
+          "head": "a3c9d92b640581cf66a4cdea28f5c051c69140f9",
+          "title": "test(cli): cover launch catalog filters, saved models and cleanup failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:21:27Z"
+        },
+        {
+          "n": 24434,
+          "head": "3a9cbf1f3829625c2617ccbe7cbb57fb97daa69d",
+          "title": "refactor: narrow OTLP header snapshots and span payloads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:21:31Z"
+        },
+        {
+          "n": 19714,
+          "head": "03ce6ff971199842a5ae3305822104351195e38c",
+          "title": "perf(api): cache the encoded model catalog and reuse the filtered specialty lists",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T15:21:35Z"
+        },
+        {
+          "n": 24385,
+          "head": "98f038cfb9ecf9b6029b1a7bd936ddfc5c31829a",
+          "title": "test: cover tool declaration conversion and duplicate names",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:22:28Z"
+        },
+        {
+          "n": 24387,
+          "head": "78609bae7f2fd43ddcd0ec9f48633d34de97d781",
+          "title": "test: cover dashboard task states, filters and overview ordering",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:22:42Z"
+        },
+        {
+          "n": 20807,
+          "head": "aae61a4aabc0bcd67acc851035dbc2bdcb8519f8",
+          "title": "chore(deps): bump trunk-io/analytics-uploader from 2.1.6 to 2.1.8",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-29T15:23:59Z"
+        },
+        {
+          "n": 23400,
+          "head": "b23fbd540ee9e58890fc921fdb1100271819aa84",
+          "title": "refactor(api): share video drilldown query parsing",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:24:21Z"
+        },
+        {
+          "n": 23549,
+          "head": "472cc1ce8f15e8ac975b339d1ade85d6926c0941",
+          "title": "refactor(dashboard): share initial settings loading and cleanup",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:24:40Z"
+        },
+        {
+          "n": 21022,
+          "head": "69369ba79e41b3a8d73948e1dec11fe0a48b7607",
+          "title": "refactor(db): move agent bridge and inspector host state behind repositories",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-29T15:25:52Z"
+        },
+        {
+          "n": 24627,
+          "head": "aab2ed610137c630c3fc1aebdc8100be00d825b0",
+          "title": "test: type SSE heartbeat fixtures and stream assertions",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:25:55Z"
+        },
+        {
+          "n": 24628,
+          "head": "e7dc9bf33185193d08ab3ba20ad41e2231c68bb0",
+          "title": "refactor: handle missing eviction keys in bounded caches",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:25:58Z"
+        },
+        {
+          "n": 24629,
+          "head": "b26983eedd402f33593710d095a9dff52f6963fb",
+          "title": "test: cover quoted values and line boundaries in CLI environment templates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:26:01Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24598,
+          "head": "820b44116b684b43377d1b2d911b415a5537e351",
+          "title": "feat(providers): add eight services that document their API",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T15:13:43Z"
+        },
         {
           "n": 24656,
           "head": "43420ecef8b03dff13c3d5fd77da7e5fdc143fb9",
@@ -3983,21 +4084,8 @@
           "labeledAt": "2026-12-29T15:21:22Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 24598,
-          "head": "820b44116b684b43377d1b2d911b415a5537e351",
-          "title": "feat(providers): add eight services that document their API",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T15:13:43Z"
-        }
-      ],
-      "startedAt": "2026-12-29T15:22:14.989Z",
+      "startedAt": "2026-12-29T15:46:52.110Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T15:45:06.220Z"
-  }
+  ]
 }
