@@ -17,7 +17,8 @@ import IconChip from "@/shared/components/IconChip";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { getProviderDisplayName } from "@/lib/display/names";
-import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
+import { compareTr } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import type { ProviderConnection } from "@/app/(dashboard)/dashboard/api-manager/components/ProviderConnectionPermissionList";
 import {
@@ -227,15 +228,11 @@ function useAccessModelGroups(
 
   const filteredModelsByProvider = useMemo((): ProviderGroup[] => {
     if (!debouncedSearchModel.trim()) return modelsByProvider;
+    const matchesQuery = createModelSearch(debouncedSearchModel);
     return modelsByProvider
       .map(([provider, models]): ProviderGroup => [
         provider,
-        models.filter(
-          (m) =>
-            matchesSearch(m.id, debouncedSearchModel) ||
-            matchesSearch(m.name || "", debouncedSearchModel) ||
-            matchesSearch(provider, debouncedSearchModel)
-        ),
+        models.filter((m) => matchesQuery([m.id, m.name, provider])),
       ])
       .filter(([, models]) => models.length > 0);
   }, [modelsByProvider, debouncedSearchModel]);
@@ -264,7 +261,7 @@ function useSaveAccessKey({
   // keeps showing what was just saved, so it must not surface as a save error.
   const refreshSavedKey = async () => {
     try {
-      const res = await fetch(keyUrl);
+      const res = await fetch(keyUrl, { cache: "no-store" });
       if (res.ok) setApiKey(await res.json());
     } catch (err) {
       console.warn("Could not refresh the API key after saving:", err);
@@ -316,6 +313,7 @@ function AccessGeneralPanelPanelContent({ context }: { context: AccessFormContex
       setIsBanned={form.setIsBanned}
       setExpiresAt={form.setExpiresAt}
       setManageEnabled={form.setManageEnabled}
+      setMcpPermission={form.setMcpPermission}
       setSelfUsageEnabled={form.setSelfUsageEnabled}
       setSelfAccountQuotaEnabled={form.setSelfAccountQuotaEnabled}
       setAllowAllEndpoints={form.setAllowAllEndpoints}
@@ -390,9 +388,10 @@ function AccessConnectionsPanelPanelContent({ context }: { context: AccessFormCo
 }
 
 function AccessLimitsPanelPanelContent({ context }: { context: AccessFormContext }) {
-  const { form } = context;
+  const { apiKey, form } = context;
   return (
     <LimitsTab
+      keyId={apiKey.id}
       formState={form.formState}
       setMaxSessions={form.setMaxSessions}
       setThrottleDelayMs={form.setThrottleDelayMs}
@@ -422,6 +421,7 @@ function AccessBehaviourPanelPanelContent({ context }: { context: AccessFormCont
       setAutoResolve={form.setAutoResolve}
       setStreamDefaultMode={form.setStreamDefaultMode}
       setCompressionEnabled={form.setCompressionEnabled}
+      setCompressionEngines={form.setCompressionEngines}
       setChaosModeEnabled={form.setChaosModeEnabled}
       setAllowUsageCommand={form.setAllowUsageCommand}
       setBypassProviderQuotaPolicyEnabled={form.setBypassProviderQuotaPolicyEnabled}
@@ -709,7 +709,9 @@ function useAccessEditorData(apiKeyId: string, t: ReturnType<typeof useTranslati
       setNotFound(false);
 
       try {
-        const keyRes = await fetch(`/api/keys/${encodeURIComponent(apiKeyId)}`);
+        const keyRes = await fetch(`/api/keys/${encodeURIComponent(apiKeyId)}`, {
+          cache: "no-store",
+        });
         if (cancelled) return;
 
         if (keyRes.status === 404) {

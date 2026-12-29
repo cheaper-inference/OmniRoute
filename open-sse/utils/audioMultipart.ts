@@ -18,6 +18,10 @@ export function getUploadedFileName(file: Blob & { name?: unknown }): string {
     : "audio.wav";
 }
 
+function isRepeatedField(value: string | readonly string[]): value is readonly string[] {
+  return Array.isArray(value);
+}
+
 /**
  * `body` is `Uint8Array<ArrayBuffer>`, not bare `Uint8Array`: `new Uint8Array(n)`
  * is always ArrayBuffer-backed, and only that narrower form satisfies `BodyInit`
@@ -25,19 +29,22 @@ export function getUploadedFileName(file: Blob & { name?: unknown }): string {
  */
 export async function buildMultipartBody(
   file: Blob & { name?: unknown },
-  fields: Record<string, string>,
+  fields: Record<string, string | readonly string[]>,
   fileFieldName = "file"
 ): Promise<{ body: Uint8Array<ArrayBuffer>; contentType: string }> {
-  const boundary = "----OmniRouteAudioBoundary" + Date.now().toString(36);
+  const boundary = "----OmniRouteAudioBoundary" + crypto.randomUUID();
   const parts: Uint8Array[] = [];
   const encoder = new TextEncoder();
 
   for (const [name, value] of Object.entries(fields)) {
-    parts.push(
-      encoder.encode(
-        `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`
-      )
-    );
+    const values = isRepeatedField(value) ? value : [value];
+    for (const item of values) {
+      parts.push(
+        encoder.encode(
+          `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${item}\r\n`
+        )
+      );
+    }
   }
 
   const fileName = getUploadedFileName(file)

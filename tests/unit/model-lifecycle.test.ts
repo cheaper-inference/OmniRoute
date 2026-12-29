@@ -86,11 +86,9 @@ test("selectability can include deprecated models without reviving shutdown mode
   );
 });
 
-test("the conflicted gpt-4-1106-preview date is not guessed", () => {
-  assert.equal(
-    MODEL_LIFECYCLE_RECORDS.some((record) => record.model === "gpt-4-1106-preview"),
-    false
-  );
+test("gpt-4-1106-preview has the single date the deprecations page now gives", () => {
+  const record = MODEL_LIFECYCLE_RECORDS.find((entry) => entry.model === "gpt-4-1106-preview");
+  assert.equal(record?.shutdownAt, "2026-10-23");
 });
 
 test("a non-lowercase spelling of a shut-down model gets the dated record verdict", () => {
@@ -167,5 +165,22 @@ test("a non-lowercase id before its shutdown date still warns", () => {
   assert.deepEqual(decision.replacement, {
     provider: "openai",
     model: "gpt-5.6-terra",
+  });
+});
+
+test("prefixed retired ids keep the requested spelling and the vendor replacement", () => {
+  const decision = getModelLifecycleDecision(
+    " Proxy ",
+    " gateway/CLAUDE-OPUS-4-1-20250805 ",
+    CURRENT_DATE
+  );
+  assert.deepEqual(decision, {
+    provider: "proxy",
+    model: "gateway/CLAUDE-OPUS-4-1-20250805",
+    status: "shutdown",
+    action: "reject",
+    shutdownAt: "2026-08-05",
+    replacement: { provider: "anthropic", model: "claude-opus-4-8" },
+    source: "config/quality/model-lifecycle.json",
   });
 });

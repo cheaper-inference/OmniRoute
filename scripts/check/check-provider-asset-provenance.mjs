@@ -199,14 +199,25 @@ function inspectGitCommit(objectId) {
   return null;
 }
 
-function verifyAuditedCommitAncestry(commit) {
-  const result = spawnSync("git", ["-C", repoRoot, "merge-base", "--is-ancestor", commit, "HEAD"], {
-    encoding: "utf8",
-  });
-  if (result.error || ![0, 1].includes(result.status)) {
-    return `unable to verify auditedCommit ancestry with Git: ${result.error?.message || result.stderr.trim() || "git merge-base failed"}`;
+/**
+ * The release reaches main as one squash commit, so main's history does not contain the commit
+ * audited during the cycle. The release branch of the same version still does.
+ */
+async function verifyAuditedCommitAncestry(commit) {
+  const checkAncestorOf = (ref) =>
+    spawnSync("git", ["-C", repoRoot, "merge-base", "--is-ancestor", commit, ref], {
+      encoding: "utf8",
+    });
+  const head = checkAncestorOf("HEAD");
+  if (head.error || ![0, 1].includes(head.status)) {
+    return `unable to verify auditedCommit ancestry with Git: ${head.error?.message || head.stderr.trim() || "git merge-base failed"}`;
   }
-  return result.status === 0 ? null : `auditedCommit must be an ancestor of HEAD: ${commit}`;
+  if (head.status === 0) return null;
+
+  const { version } = JSON.parse(await readFile(join(repoRoot, "package.json"), "utf8"));
+  const releaseBranch = `origin/release/v${version}`;
+  if (checkAncestorOf(`refs/remotes/${releaseBranch}`).status === 0) return null;
+  return `auditedCommit must be an ancestor of HEAD or of ${releaseBranch}: ${commit}`;
 }
 
 function verifyAuditedProviderSnapshot(commit, physicalFiles) {
@@ -340,7 +351,7 @@ async function main() {
         failures.push(gitCommitFailure);
       } else if (providersDir === defaultProvidersDir) {
         failures.push(...verifyAuditedProviderSnapshot(header.auditedCommit, physicalFiles));
-        const ancestryFailure = verifyAuditedCommitAncestry(header.auditedCommit);
+        const ancestryFailure = await verifyAuditedCommitAncestry(header.auditedCommit);
         if (ancestryFailure) failures.push(ancestryFailure);
       }
     }

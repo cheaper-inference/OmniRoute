@@ -22,7 +22,8 @@ const providers = [
 // Re-checked 2026-11-23: naga-ai is a duplicate of naga-ac (same api.naga.ac
 // endpoint) and the chat-oripe API host answers HTTP 530, so neither is a free
 // offer of its own any more.
-const NOT_FREE_TODAY = new Set<string>(["naga-ai", "chat-oripe"]);
+// Auriko's Free platform plan still requires prepaid credit for hosted inference.
+const NOT_FREE_TODAY = new Set<string>(["naga-ai", "chat-oripe", "auriko"]);
 
 for (const [id, endpoint] of providers) {
   test(`${id} is wired through registry, metadata, endpoint and default executor`, async () => {
@@ -50,9 +51,12 @@ for (const [id, endpoint] of providers) {
 
 test("Wave 3 metadata preserves the audited legal, quota and privacy warnings", () => {
   assert.match(APIKEY_PROVIDERS.chatanywhere.freeNote ?? "", /commercial traffic/i);
-  assert.match(APIKEY_PROVIDERS.zerolimitai.freeNote ?? "", /3 and 7 days/i);
+  assert.match(APIKEY_PROVIDERS.zerolimitai.freeNote ?? "", /25 calls\/day for 7 days/i);
   assert.match(APIKEY_PROVIDERS.helyxai.freeNote ?? "", /100,000 tokens\/day/i);
-  assert.match(APIKEY_PROVIDERS.auriko.freeNote ?? "", /not a free-token pool/i);
+  assert.match(
+    APIKEY_PROVIDERS.auriko.freeNote ?? "",
+    /hosted inference requires prepaid credits/i
+  );
   assert.match(APIKEY_PROVIDERS["poixe-ai"].freeNote ?? "", /2 RPM\/5 RPD/i);
   assert.match(APIKEY_PROVIDERS["naga-ai"].apiHint ?? "", /training/i);
   assert.match(APIKEY_PROVIDERS["naga-ai"].freeNote ?? "", /Naga\.ac/);

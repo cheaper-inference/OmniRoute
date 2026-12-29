@@ -3,9 +3,9 @@
 import Icon from "@/shared/components/Icon";
 
 import { type ReactNode } from "react";
-import { useTranslations } from "next-intl";
 import { Card } from "@/shared/components";
 import type { AdvancedSlug } from "../../types";
+import { useTranslatorLabels } from "../useTranslatorLabels";
 
 export interface AdvancedSectionProps {
   /** Slug to force-open on initial mount (deep-link from URL). */
@@ -24,22 +24,13 @@ export interface AdvancedSectionProps {
  * accordion child can read it via props passed down by F9's TranslateTab.
  */
 export default function AdvancedSection({ forceOpenSlug, children }: AdvancedSectionProps) {
-  const t = useTranslations("translator");
-
-  /** Safe i18n with inline fallback — pattern from TranslatorPageClient. */
-  const tr = (key: string, fallback: string): string => {
-    try {
-      const v = t(key as Parameters<typeof t>[0]);
-      // When next-intl returns the key itself (missing key), use fallback.
-      if (v === key || v === `translator.${key}`) return fallback;
-      return v as string;
-    } catch {
-      return fallback;
-    }
-  };
+  const { tr } = useTranslatorLabels();
 
   return (
-    <Card id="translator-advanced-section" className="border-warning/20 bg-warning/[0.02]">
+    <Card
+      id="translator-advanced-section"
+      className="w-full min-w-0 border-warning/20 bg-warning/[0.02] max-sm:p-0"
+    >
       <div className="p-4 space-y-3">
         {/* Header */}
         <div className="flex items-start gap-3">
@@ -57,9 +48,9 @@ export default function AdvancedSection({ forceOpenSlug, children }: AdvancedSec
           </div>
         </div>
 
-        {/* Accordion slots — children provided by F9 (TranslateTab) */}
+        {/* Let accordion and disclosure headings and subtitles wrap on phones. */}
         <div
-          className="space-y-2"
+          className="min-w-0 space-y-2 max-sm:[&_:is([data-slot=accordion-trigger],[data-slot=disclosure-trigger])_.truncate]:whitespace-normal max-sm:[&_:is([data-slot=accordion-trigger],[data-slot=disclosure-trigger])_.truncate]:wrap-anywhere"
           data-advanced-container="true"
           data-slug={forceOpenSlug ?? "none"}
         >

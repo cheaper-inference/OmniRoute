@@ -24,6 +24,15 @@ const READ_ONLY: Usage = {
   output_tokens: 7,
 };
 
+/** Anthropic client projection: prompt_tokens is accounting-only (iid 265). */
+function clientUsage(usage: Usage | undefined): Usage | undefined {
+  if (!usage) return usage;
+  const client = { ...usage };
+  delete client.prompt_tokens;
+  delete client.total_tokens;
+  return client;
+}
+
 function expectedClaudeUsage(usage: Usage): Usage {
   const out: Usage = { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens };
   if (usage.cache_read_input_tokens > 0)
@@ -54,7 +63,7 @@ function streamRoundTrip(usage: Usage): Usage | undefined {
 
   const toClaude: Record<string, unknown> & { usage?: Usage } = { toolCalls: new Map() };
   for (const chunk of openaiChunks) openaiToClaudeResponse(chunk, toClaude);
-  return toClaude.usage;
+  return clientUsage(toClaude.usage);
 }
 
 function nonStreamRoundTrip(usage: Usage): unknown {
@@ -124,7 +133,7 @@ describe("OpenAI usage that already includes the cache write", () => {
   test("streaming: the write is subtracted when no marker says it is outside", () => {
     const state: Record<string, unknown> & { usage?: Usage } = { toolCalls: new Map() };
     openaiToClaudeResponse({ choices: [], usage: folded }, state);
-    assert.deepEqual(state.usage, {
+    assert.deepEqual(clientUsage(state.usage), {
       ...expectedClaudeUsage(WRITE_HEAVY),
       cache_read_input_tokens: 0,
     });
@@ -174,7 +183,7 @@ describe("Anthropic-keyed Responses usage reaches a Claude client exactly", () =
     );
     const state: Record<string, unknown> & { usage?: Usage } = { toolCalls: new Map() };
     openaiToClaudeResponse(openaiChunk, state);
-    assert.deepEqual(state.usage, WRITE_HEAVY);
+    assert.deepEqual(clientUsage(state.usage), WRITE_HEAVY);
   });
 
   test("non-streaming: Responses -> OpenAI -> Claude", () => {

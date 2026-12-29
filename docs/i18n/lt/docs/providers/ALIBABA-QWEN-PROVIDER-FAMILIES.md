@@ -4,9 +4,7 @@
 
 ---
 
-Šiame dokumente užfiksuotas įgyvendinimo sprendimas, susijęs su
-[problema #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Viešieji produktai
-pateikiami kaip keturios teikėjų šeimos. Regionas yra ryšio duomenų dalis, o ne atskiras produktas.
+Šiame dokumente įrašytas [#7854 leidimo](https://github.com/cheaper-inference/OmniRoute/issues/7854) įgyvendinimo sprendimas. Viešieji produktai pateikiami kaip keturios tiekėjų šeimos. Regionas yra ryšio duomenys, o ne atskiras produktas.
 
 ## Sprendimas
 
@@ -26,17 +24,16 @@ vykdymo aplinkos pagrindinius kompiuterius, tačiau jie išlieka atskirais teik�
 paskyras per skirtingas produktų sąsajas. Alibaba ir Qwen Cloud Token Plan produktai naudoja
 skirtingas galinių taškų šeimas, todėl visi keturi produktai išlieka atskirais teikėjų ID.
 
-## Galinių taškų matrica
+## Galinio taško matrica
 
-| Teikėjų šeima           | `global-sg`                                                              | `china-beijing`                                                      | Duomenų perdavimo formatas |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                     |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic                  |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                     |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                     |
+| Tiekėjo šeima           | `global-sg`                                                              | `china-beijing`                                                      | Laido formatas |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | -------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic      |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI         |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI         |
 
-API raktas ir galinis taškas turi priklausyti tam pačiam produktui ir regionui. Pasirinkus regioną, pakeičiamas
-iš anksto nustatytas galinis taškas, naudojamas tikrinimo ir įprastoms užklausoms.
+API raktas ir galutinis taškas turi priklausyti tam pačiam produktui ir regionui. Pasirinkus regioną, pakeičiamas iš anksto nustatytas galutinis taškas, naudojamas tikrinant ir įprastose užklausose.
 
 ## Ryšio sutartis
 

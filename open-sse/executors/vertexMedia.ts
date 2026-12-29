@@ -5,8 +5,7 @@
  * (Lyria) and video (Veo) — but through the same `aiplatform.googleapis.com`
  * surface that the chat executor authenticates against, NOT through the
  * third-party media registries (kie/suno/deepgram/…). This module reuses the
- * Vertex chat executor's auth (Service Account JSON → OAuth bearer, or Express
- * API key) and implements the verified per-model contracts:
+ * Vertex chat executor's auth (OAuth bearer from Service Account JSON or ADC, or Express API key) and implements the verified per-model contracts:
  *
  * - Speech:        `{model}:generateContent` + responseModalities:["AUDIO"] → PCM L16 → WAV
  * - Transcription: `{model}:generateContent` with inline audio + text prompt → text
@@ -16,17 +15,20 @@
  */
 
 import { Buffer } from "node:buffer";
+import { getVertexHost } from "../config/vertexModels.ts";
 import { sleep } from "../utils/sleep.ts";
 import {
   parseSAFromApiKey,
   getAccessToken,
   looksLikeServiceAccountJson,
   isExpressApiKey,
-} from "./vertex.ts";
+  resolveVertexAdcCredentials,
+} from "./vertexAuth.ts";
 
 export interface VertexMediaCredentials {
   apiKey?: string | null;
   accessToken?: string | null;
+  projectId?: string | null;
   providerSpecificData?: Record<string, unknown> | null;
 }
 
@@ -35,6 +37,8 @@ interface ResolvedVertexAuth {
   region: string;
   bearerToken: string | null;
   expressKey: string | null;
+  host: string;
+  quotaProjectId?: string;
 }
 
 const DEFAULT_REGION = "us-central1";
@@ -57,6 +61,17 @@ async function resolveVertexAuth(
     typeof credentials?.accessToken === "string" && credentials.accessToken.trim().length > 0
       ? credentials.accessToken.trim()
       : null;
+  if (!apiKey && !bearerToken) {
+    const adc = await resolveVertexAdcCredentials(credentials ?? {});
+    return {
+      project: adc.projectId,
+      region: adc.region,
+      bearerToken: adc.accessToken,
+      expressKey: null,
+      host: getVertexHost(adc.region),
+      quotaProjectId: adc.quotaProjectId,
+    };
+  }
   let project = "";
   let expressKey: string | null = null;
 
@@ -68,7 +83,7 @@ async function resolveVertexAuth(
     expressKey = apiKey;
   }
 
-  return { project, region, bearerToken, expressKey };
+  return { project, region, bearerToken, expressKey, host: `${region}-aiplatform.googleapis.com` };
 }
 
 /**
@@ -85,8 +100,9 @@ function buildModelRequest(
 
   if (auth.bearerToken && auth.project) {
     headers["Authorization"] = `Bearer ${auth.bearerToken}`;
+    if (auth.quotaProjectId) headers["x-goog-user-project"] = auth.quotaProjectId;
     return {
-      url: `https://${auth.region}-aiplatform.googleapis.com/v1/projects/${auth.project}/locations/${auth.region}/publishers/google/models/${model}:${action}`,
+      url: `https://${auth.host}/v1/projects/${auth.project}/locations/${auth.region}/publishers/google/models/${model}:${action}`,
       headers,
     };
   }

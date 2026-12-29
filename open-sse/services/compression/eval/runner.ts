@@ -13,6 +13,8 @@ export interface RunEvalOptions {
   corpus: EvalCase[];
   client: ModelClient;
   config: CompressionConfig;
+  /** Apply the runtime's lossy request opt-in to an explicitly supplied eval pipeline. */
+  allowLossy?: boolean;
   comboId: string | null;
   combos: Record<string, CompressionConfig["stackedPipeline"]>;
   answerModel: string;
@@ -31,8 +33,31 @@ export interface RunEvalResult {
   report: EvalReport | null;
 }
 
-/** Build a one-question chat body the pipeline + model both accept. */
-function buildBody(context: string, question: string): Record<string, unknown> {
+/** Build the chat body passed to the compression pipeline. */
+export function buildBody(
+  context: string,
+  question: string,
+  asToolResult = false
+): Record<string, unknown> {
+  if (asToolResult) {
+    return {
+      messages: [
+        { role: "user", content: question },
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: "call_eval_1",
+              type: "function",
+              function: { name: "read_source", arguments: "{}" },
+            },
+          ],
+        },
+        { role: "tool", tool_call_id: "call_eval_1", content: context },
+      ],
+    };
+  }
   return { messages: [{ role: "user", content: `${context}\n\nQuestion: ${question}` }] };
 }
 
@@ -59,7 +84,8 @@ async function evaluateCase(
     estimatedTokens,
     fullBody,
     undefined,
-    opts.combos
+    opts.combos,
+    opts.allowLossy ? "allow-lossy" : null
   );
   const compressedResult = await applyCompressionAsync(fullBody, plan.mode as CompressionMode, {
     config: {
@@ -142,7 +168,7 @@ export async function runEval(opts: RunEvalOptions): Promise<RunEvalResult> {
       break;
     }
 
-    const fullBody = buildBody(c.context, c.question);
+    const fullBody = buildBody(c.context, c.question, c.asToolResult);
     try {
       records.push(await evaluateCase(c, fullBody, opts, meter));
     } catch (err) {

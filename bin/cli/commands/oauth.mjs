@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const PROVIDERS_WITH_OAUTH = [
   { id: "gemini", name: "Google Gemini", flow: "browser" },
@@ -233,9 +234,7 @@ async function safeErrorBody(res) {
 // the check runs before any terminal-error exit.
 function isPendingPollBody(body) {
   return (
-    body?.pending === true ||
-    body?.error === "slow_down" ||
-    body?.error === "authorization_pending"
+    body?.pending === true || body?.error === "slow_down" || body?.error === "authorization_pending"
   );
 }
 
@@ -311,6 +310,7 @@ async function runSocialFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${backendKey}/social-exchange`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: { deviceCode, provider: social },
     });
     if (!pollRes.ok) {
@@ -405,6 +405,7 @@ async function runCallbackFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${backendKey}/poll-callback`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: {},
     });
     if (!pollRes.ok) {
@@ -501,6 +502,7 @@ async function runDeviceFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${providerKey}/poll`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: { deviceCode, ...(codeVerifier ? { codeVerifier } : {}) },
     });
     if (!pollRes.ok) continue;
@@ -624,7 +626,7 @@ export function registerOAuth(program) {
     .option("--no-browser", t("oauth.start.no_browser"))
     .option("--import-from-system", t("oauth.start.import_system"))
     .option("--social <s>", t("oauth.start.social"))
-    .option("--timeout <ms>", t("oauth.start.timeout"), parseInt, 300000)
+    .option("--timeout <ms>", t("oauth.start.timeout"), parseTimeoutMs, 300000)
     .action(runOAuthStart);
 
   oauth

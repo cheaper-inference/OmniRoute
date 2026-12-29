@@ -1,6 +1,8 @@
+import { PROXY_FETCH_NO_REPLAY } from "../../utils/proxyFetchTransportSupport.ts";
 import { normalizeImageOutput } from "./outputFormat.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
-import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { parseUpstreamError, sanitizeErrorMessage } from "../../utils/error.ts";
+import { isDigitalOceanPausedKey } from "../../utils/digitaloceanError.ts";
 import { isJsonObject } from "../../utils/kieTask.ts";
 import { buildImageEndpointSuccess, type ImageEndpointResult } from "./result.ts";
 
@@ -15,6 +17,8 @@ type ImageFetchFailure = Extract<ImageEndpointResult, { success: false }>;
 export type ImageFetchOptions = {
   /** Deadline for the whole exchange — response headers AND body read. Always set by the caller. */
   timeoutMs: number;
+  /** Committed paid requests must not replay after an ambiguous transport failure. */
+  noReplay?: boolean;
   /**
    * Container the caller asked for explicitly via `output_format`. Only then is the response
    * labelled with the detected `mime_type`/`output_format`; otherwise it passes through as-is.
@@ -57,6 +61,16 @@ async function readImageResponse(
   requestedOutputFormat?: string
 ): Promise<ImageEndpointResult> {
   if (!response.ok) {
+    if (provider === "digitalocean" || provider === "lumenfall") {
+      const { message } = await parseUpstreamError(response, provider);
+      return {
+        success: false,
+        status: response.status,
+        error: sanitizeErrorMessage(message),
+        upstreamHeaders: response.headers,
+        retryable: isDigitalOceanPausedKey(provider, response.status, message),
+      };
+    }
     const errorText = await response.text();
     log?.error?.("IMAGE", `${provider} error ${response.status}: ${errorText.slice(0, 200)}`);
     return { success: false, status: response.status, error: errorText };
@@ -143,6 +157,8 @@ export async function fetchImageEndpoint(
       method: "POST",
       headers,
       body,
+      ...(options.noReplay ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+      ...(provider === "lumenfall" ? { redirect: "error" as const } : {}),
       ...(fetchSignal ? { signal: fetchSignal } : {}),
     });
     const result = await readImageResponse(response, provider, log, options.requestedOutputFormat);

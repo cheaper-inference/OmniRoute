@@ -4,11 +4,9 @@
 
 ---
 
-> **Status:** Diterima · **Konteks:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Kontrak:** `domain/routing/routerBackends.ts`
-> (registri bertipe — kode disertakan dalam [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Diterima ·** Konteks:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Kontrak:** `domain/routing/routerBackends.ts` (kode — registri yang diketik mendarat dengan [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR ini menetapkan hubungan antara mesin `ts` (native), `bifrost`, `cliproxy`, `9router`, dan mesin yang kompatibel dengan VibeProxy, sehingga kontributor tidak lagi mencampuradukkan dua hal yang berbeda secara arsitektural. Dokumen ini menetapkan registri bertipe yang diperkenalkan oleh pekerjaan router-backend-registry sebagai satu-satunya sumber kebenaran untuk model tersebut.
+ADR ini menjelaskan bagaimana mesin yang kompatibel dengan `ts` (asli), `bifrost`, `cliproxy`, `9router`, dan VibeProxy berhubungan satu sama lain, sehingga kontributor berhenti menggabungkan dua hal yang berbeda secara arsitektur. Ini mendokumentasikan registri yang diketik yang diperkenalkan oleh pekerjaan registri-backend router sebagai satu-satunya sumber kebenaran untuk model itu.
 
 ## Perbedaan utama — dua sumbu ortogonal
 
@@ -27,19 +25,19 @@ Kesalahan yang harus dihindari: memperlakukan "layanan tertanam" dan "backend pe
 
 ## Registri — satu-satunya sumber kebenaran
 
-Kontrak `domain/routing/routerBackends.ts` (kode disertakan dalam [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) mendeklarasikan setiap mesin satu kali, beserta siklus hidup, kapabilitas, identitas layanan, port default, konfigurasi kesehatan, dan dukungan telemetrinya. Konsumen mencari mesin melalui `getRouterBackend(id)`, `listRouterBackends()`, dan `listRouterBackendsByCapability(cap)`, alih-alih menangani setiap sidecar secara khusus.
+Kontrak `domain/routing/routerBackends.ts` (kode dimasukkan dengan [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) mendeklarasikan setiap mesin satu kali, dengan siklus hidup, kemampuan, identitas layanan, port default, konfigurasi kesehatan, dan dukungan telemetri. Konsumen mencari mesin melalui `getRouterBackend(id)`, `listRouterBackends()`, dan `listRouterBackendsByCapability(cap)` alih-alih menggunakan casing khusus untuk setiap sespan.
 
-| Backend     | Siklus hidup | Layanan (sumbu A) | Backend relay (sumbu B) | Kesehatan     | Port default |
-| ----------- | ------------ | ----------------- | ----------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —                 | `ts` (native)           | —             | —            |
-| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`      | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`        | — (penyedia)            | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`         | — (penyedia)            | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —                 | — (adapter penyedia)    | `/v1/models`  | —            |
+| Bagian belakang | Siklus hidup | Layanan (sumbu A) | Relai backend (sumbu B) | Kesehatan     | Pelabuhan bawaan |
+| --------------- | ------------ | ----------------- | ----------------------- | ------------- | ---------------- |
+| `ts`            | `in-process` | —                 | `ts` (asli)             | —             | —                |
+| `bifrost`       | `external`¹  | —¹                | `bifrost` / `auto`      | `/health`     | —                |
+| `cliproxy`      | `supervised` | `cliproxy`        | — (penyedia)            | `/v1/models`  | 8317             |
+| `9router`       | `supervised` | `9router`         | — (penyedia)            | `/api/health` | 20130            |
+| `vibeproxy`     | `external`   | —                 | — (adaptor penyedia)    | `/v1/models`  | —                |
 
-¹ Promosi Bifrost menjadi layanan tertanam `supervised` (dapat diinstal/dimulai dari `/api/services/bifrost/`) dilacak dalam [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); hingga perubahan tersebut digabungkan, Bifrost hanya bersifat `external` (hanya dapat dijangkau melalui `BIFROST_BASE_URL`).
+¹ Promosi Bifrost ke layanan tersemat `supervised` (installable/startable dari `/api/services/bifrost/`) dilacak di [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; hingga menyatu, Bifrost adalah `external` -only (hanya dapat dijangkau melalui `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) memungkinkan pemanggil memfilter berdasarkan kemampuan aktual mesin, alih-alih mengodekan cabang per ID secara langsung.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) biarkan penelepon memfilter berdasarkan apa yang sebenarnya dapat dilakukan mesin daripada melakukan hard-coding per-id cabang.
 
 ## Sumbu A — layanan tertanam (sisi proses yang diawasi)
 
@@ -84,27 +82,18 @@ pembeda yang dapat ditindaklanjuti oleh mesin. Pesan telah disanitasi sebelumnya
 **sebelum autentikasi**, karena rute-rute ini membuat proses anak (Aturan Keras 15
 dan 17). Mengaksesnya melalui tunnel publik menghasilkan `403` berdasarkan desain.
 
-## Sumbu B — backend perutean relay (sisi dispatch)
+## Backend perutean relai — Axis B (sisi pengiriman)
 
-Hanya path proxy relay `/api/v1/relay/chat/completions` yang memilih backend
-dispatch; antarmuka utama `/api/v1/chat/completions` tidak pernah menggunakan
-`routingBackend.ts`.
+Hanya jalur proxy relai `/api/v1/relay/chat/completions` yang memilih backend pengiriman; permukaan `/api/v1/chat/completions` utama tidak pernah berkonsultasi dengan `routingBackend.ts`.
 
-- **Pemilihan** (`resolveRelayRoutingBackend`): satu toggle env global —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Jika tidak ditetapkan, gunakan `auto` ketika Bifrost dikonfigurasi+diaktifkan, selain itu `ts`.
+- **Pilihan** (`resolveRelayRoutingBackend`): satu saklar env global — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jika tidak disetel, `auto` saat Bifrost dikonfigurasi + diaktifkan, jika tidak `ts`.
 - **Perilaku:**
-  - `bifrost` (dipaksakan): kegagalan Bifrost → `502` mutlak, tanpa fallback.
-  - `auto`: coba Bifrost, jika terjadi kegagalan/cooldown, lanjutkan secara diam-diam ke implementasi native.
-  - `ts` / setelah fallback: pipeline penerjemah/pelaksana `open-sse` native.
-- **Cooldown:** cooldown kegagalan per-`baseUrl` di `bifrostCooldown.ts`.
+  - `bifrost` (dipaksa): Kegagalan bifrost → hard `502`, tidak ada fallback.
+  - `auto`: coba Bifrost, di failure/cooldown diam-diam beralih ke asli.
+  - `ts` / pasca-fallback: pipa `open-sse` translator/executor asli.
+- **Masa tenang:** per- cooldown kegagalan `baseUrl` di `bifrostCooldown.ts`.
 
-Saat ini, pemilihan bersifat **semua-atau-tidak-sama-sekali pada tingkat relay** — tidak ada pertukaran engine
-per penyedia atau per permintaan pada `release/v3.8.43`. Gate per permintaan sedang ditambahkan
-melalui pekerjaan manifes sidecar
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifes +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-yang memungkinkan `auto` merutekan hanya penyedia yang memenuhi syarat manifes melalui Bifrost.
+Seleksi adalah** semua atau tidak sama sekali di level estafet hari ini** — tidak ada pertukaran mesin per penyedia atau per permintaan di `release/v3.8.43`. Gerbang per permintaan ditambahkan oleh pekerjaan manifes sespan ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), yang memungkinkan `auto` merutekan hanya penyedia yang memenuhi syarat manifes melalui Bifrost.
 
 ## Integrasi dashboard
 

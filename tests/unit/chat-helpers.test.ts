@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-chat-helpers-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -43,6 +44,7 @@ async function resetStorage() {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
 }
 
 async function seedConnection(provider, overrides = {}) {
@@ -830,7 +832,7 @@ test("withSessionHeader adds headers to mutable and immutable responses", async 
   assert.equal(await immutable.text(), "");
 });
 
-test("resolveModelOrError returns model_not_found error for unrecognised bare model names", async () => {
+test("resolveModelOrError returns 404 model_not_found for unrecognised bare model names", async () => {
   const result = await resolveModelOrError(
     "completely-unknown-model-xyz",
     { messages: [{ role: "user", content: "hello" }] },
@@ -838,8 +840,9 @@ test("resolveModelOrError returns model_not_found error for unrecognised bare mo
   );
 
   assert.ok(result.error);
-  assert.equal(result.error.status, 400);
+  assert.equal(result.error.status, 404);
   const json = (await result.error.json()) as ApiErrorJson;
+  assert.equal(json.error?.code, "model_not_found");
   assert.match(json.error.message, /Unable to determine provider/i);
   assert.match(json.error.message, /completely-unknown-model-xyz/i);
 });

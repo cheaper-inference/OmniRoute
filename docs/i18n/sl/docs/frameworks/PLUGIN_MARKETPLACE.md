@@ -4,27 +4,13 @@
 
 ---
 
-> **Vir resnice:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` in
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Nazadnje posodobljeno:** 2026-06-28 — v3.8.40
+> **Vir resnice:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` in `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute vključuje sistem vtičnikov po vzoru WordPressa. Vtičniki so samostojni
-imeniki — vsak z manifestom `plugin.json` in vstopno datoteko — ki se vključujejo
-v cevovod zahtev (`onRequest` / `onResponse` / `onError`) in dogodke
-življenjskega cikla (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute ponuja sistem vtičnikov v slogu WordPress. Vtičniki so samostojni imeniki — vsak z manifestom `plugin.json` in vnosno datoteko —, ki se povezujejo s cevovodom zahtev (`onRequest` / `onResponse` / `onError`) in dogodki življenjskega cikla (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Tržnica vtičnikov** je plast za odkrivanje nad tem sistemom. Ponuja katalog
-vtičnikov, ki jih je mogoče namestiti in pregledovati. Katalog je privzeto
-majhen, vgrajen začetni register; skrbnik ga lahko usmeri na URL oddaljenega
-registra po meri. V tem primeru pridobivanje varuje zaščita pred SSRF, ki
-razrešuje DNS (glejte [Varnost](#security)).
+The** Tržnica vtičnikov** je sloj odkrivanja na vrhu tega sistema. Izpostavlja brskalni katalog vtičnikov, ki jih je mogoče namestiti. Privzeto je katalog majhen vgrajen register semen; operater ga lahko usmeri na oddaljeni register po meri URL, v tem primeru je pridobivanje utrjeno z varovalom SSRF, ki razrešuje DNS (glejte [Varnost](#security) ).
 
-Vse poti vtičnikov so **dostopne samo prek povratne zanke** (1. raven —
-`LOCAL_ONLY`): vtičniki nalagajo in izvajajo kodo v podrejenih procesih, zato
-poti niso dosegljive iz izvora, ki ni povratna zanka, ne glede na preverjanje
-pristnosti. Glejte
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Vsaka pot vtičnika je** samo povratna zanka** (Raven 1 — `LOCAL_ONLY`): vtičniki nalagajo in izvajajo kodo v podrejenih procesih, tako da so poti nedosegljive iz izvora brez povratne zanke, ne glede na avtorizacijo. Glej [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Kako se prilega Together
 
@@ -85,18 +71,19 @@ seznam.
 
 Vse končne točke zahtevajo avtorizacijo upravljanja (`requireManagementAuth`)** in** sta samo povratna zanka — `/api/plugins` in `/api/plugins/` sta navedena v `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Končna točka                     | Metoda | Opis                                                        |
-| -------------------------------- | ------ | ----------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Seznam nameščenih vtičnikov (izbirni filter `?status=` )    |
-| `/api/plugins`                   | POST   | Namestite vtičnik iz izvornega imenika vtičnikov            |
-| `/api/plugins/scan`              | POST   | Preglejte imenik vtičnikov in registrirajte nove vtičnike   |
-| `/api/plugins/marketplace`       | GET    | Seznam vnosov v katalog tržnice                             |
-| `/api/plugins/[name]`            | GET    | Pridobite podrobnosti nameščenega vtičnika                  |
-| `/api/plugins/[name]`            | DELETE | Odstranite vtičnik                                          |
-| `/api/plugins/[name]/activate`   | POST   | Aktiviraj (naloži kljuke registra + )                       |
-| `/api/plugins/[name]/deactivate` | POST   | Deaktiviraj (proži `onDeactivate`, odjavi kljuke)           |
-| `/api/plugins/[name]/config`     | GET    | Pridobite konfiguracijsko + za konfiguracijo vtičnika       |
-| `/api/plugins/[name]/config`     | PUT    | Posodobi konfiguracijo vtičnika (preverjeno glede na shemo) |
+| Končna točka                       | Metoda | Opis                                                        |
+| ---------------------------------- | ------ | ----------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Seznam nameščenih vtičnikov (izbirni filter `?status=` )    |
+| `/api/plugins`                     | POST   | Namestite vtičnik iz izvornega imenika vtičnikov            |
+| `/api/plugins/scan`                | POST   | Preglejte imenik vtičnikov in registrirajte nove vtičnike   |
+| `/api/plugins/marketplace`         | GET    | Seznam vnosov v katalog tržnice                             |
+| `/api/plugins/marketplace/install` | POST   | Namestite vtičnik tržnice po imenu (različica + )           |
+| `/api/plugins/[name]`              | GET    | Pridobite podrobnosti nameščenega vtičnika                  |
+| `/api/plugins/[name]`              | DELETE | Odstranite vtičnik                                          |
+| `/api/plugins/[name]/activate`     | POST   | Aktiviraj (naloži kljuke registra + )                       |
+| `/api/plugins/[name]/deactivate`   | POST   | Deaktiviraj (proži `onDeactivate`, odjavi kljuke)           |
+| `/api/plugins/[name]/config`       | GET    | Pridobite konfiguracijsko + za konfiguracijo vtičnika       |
+| `/api/plugins/[name]/config`       | PUT    | Posodobi konfiguracijo vtičnika (preverjeno glede na shemo) |
 
 Filter `GET /api/plugins` `status` sprejme enega od `installed` / `active` / `inactive` / `error`. Neveljavna vrednost vrne `400`.
 
@@ -118,7 +105,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 `path` mora biti** absolutno** pot do imenika** znotraj imenika virov vtičnika** : `plugin-sources` poleg korena vtičnika, torej `~/.omniroute/plugin-sources/` privzeto ali `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` ko je ta spremenljivka nastavljena (`getPluginSourcesDir()` v `src/lib/plugins/installSource.ts`). Tam najprej kopirajte ali klonirajte vtičnik. Namestitev je z `400` zavrnjena, če pot vsebuje `..` ali ničelni bajt, leži zunaj tega imenika, se razreši zunaj njega prek simbolne povezave, vsebuje simbolno povezavo, katere cilj je zunaj njega, ali ko imenik ne obstaja. Izvorni imenik mora vsebovati veljaven `plugin.json` (ali biti nadrejeni enemu). Ob uspehu je odgovor `201` z nameščeno vrstico vtičnika.
 
-Za razliko od drugih poti vtičnika ta zahteva poverilnico za upravljanje (sejo nadzorne plošče ali ključ API z obsegom upravljanja), tudi če je prijava onemogočena (`requireLogin=false`): namestitev kode ni nikoli anonimno dejanje.
+Za razliko od drugih poti vtičnika ta zahteva poverilnico za upravljanje (sejo nadzorne plošče ali ključ API z obsegom upravljanja), tudi če je prijava onemogočena (`requireLogin=false`): namestitev kode ni nikoli anonimno dejanje. Enako velja za `POST /api/plugins/marketplace/install` (telo `{ "name": "<plugin>" }`).
 
 ### Pobrskajte po tržnici
 
@@ -126,6 +113,41 @@ Za razliko od drugih poti vtičnika ta zahteva poverilnico za upravljanje (sejo 
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Podpisana namestitev (opt-in)
+
+Za zastavico funkcije `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (privzeto izklopljeno) se `POST /api/plugins/marketplace/install` namesti samo iz** uradno podpisano kazalo** . Če je zastavica ugasnjena, nič od spodaj ne velja in prvotna pogodba (vključno z registrom po meri URL) ostane nespremenjena.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+V tem načinu je potreben `version`. Koraki, vse v `src/lib/plugins/`:
+
+1. Pridobite indeks in njegov ločeni podpis (`marketplace.ts`, prek `safeOutboundFetch` z varovalom `public-only`, časovnimi omejitvami in omejitvami velikosti).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) preveri podpis Ed25519 nad** natančni bajti** prejel, s katerim koli trenutno zaupanja vrednim ključem, in jih šele nato razčleni z zaprto shemo Zod : prenos HTTPS URL, obvezen SHA-256 na paket, edinstveno ime različica + in okno `issuedAt` / `expiresAt`, ki mora vsebovati trenutni čas.
+3. Poiščite natančen `name` + `version` v preverjenem indeksu.
+4. Prenesite paket in `verifyMarketplaceArchive()` primerja svoj SHA-256 s povzetkom podpisanih seznamov indeksov.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) razpakira iste bajte v zasebni uprizoritveni imenik. Zapisuje samo navadne datoteke in imenike ter zavrača povezave, absolutne ali `..` poti, poševnice nazaj, NUL bajte, podvojene poti, več kot 2000 vnosov in več kot 50 nepakiranih MiB. Arhiv mora vsebovati točno en `plugin.json` v korenu ali en imenik navzdol, katerega `name` in `version` sta enaka podpisanemu vnosu.
+6. Šele nato se pokliče `pluginManager.install()` z ekstrahiranim imenikom. To vključuje pot nadgradnje že nameščenega vtičnika.
+
+Napaka v koraku preverjanja sproži `MarketplaceIntegrityError`, preden je dosežen upravitelj, tako da nameščeni vtičnik in njegova registrirana različica ostaneta nespremenjena. Napaka, ki jo sproži `pluginManager.install()` sledi obstoječemu vedenju upravitelja in lahko pusti vtičnik registriran. Odgovor za neuspešno preverjanje je fiksno sporočilo (`400` preverjanje ni uspelo, `404` neznano ime + različica, `502` indeks ali paket nedosegljiv, `503` ni konfiguriran) z neuspelim korakom v `error.reason`; gostitelji navzgor, poti in sledi skladov niso nikoli vrnjeni.** Napaka podpisanega načina nikoli ne omogoči nepodpisane namestitve** : ta način sploh ne bere nastavitve `pluginMarketplaceUrl`.
+
+#### Kaj zagotovi lastnik, preden prižge zastavo
+
+Sidro zaupanja je `OFFICIAL_MARKETPLACE_TRUST` v `src/lib/plugins/marketplaceIntegrity.ts`. Pošilja se** prazno** :
+
+- `keys`: uradni javni ključ(-i) Ed25519, base64 SPKI-DER ali PEM. Za rotacijo dodajte nov ključ in dajte staremu `notAfter` za okno prekrivanja; umaknjeni in napačno oblikovani ključi so preskočeni. V repozitorij sodijo samo javni ključi.
+- `indexUrl` in `signatureUrl`: HTTPS URLs indeksa JSON in njegovega ločenega podpisa (base64 Ed25519 nad bajti natančnega indeksa).
+
+Čeprav je katera koli od teh prazna, omogočanje zastavice povzroči neuspeh vsake namestitve z `503` (»not configured«): zastavice ni mogoče uporabiti za obhod ničesar.
+
+#### Registri po meri (prihodnji korak)
+
+Podpisano preverjanje zajema samo uradni indeks. Register po meri, ki je podpisan s ključem, ki ga izbere operater, je ločen, kasnejši korak: dodal bi drugi `MarketplaceTrustSource` (indeks URL, podpis URL, ključi), izbran z eksplicitnim poljem zahteve za namestitev. Razširitvena točka je dokumentirana v `marketplaceIntegrity.ts`; ni implementiran in nastavitev `pluginMarketplaceUrl` se nikoli ne obravnava kot vir zaupanja.
 
 ### Posodobite konfiguracijo vtičnika
 
@@ -136,7 +158,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` preveri vsako podano vrednost glede na `configSchema` vtičnika (deklarirano v manifestu): polja `number` upoštevajo `min`/`max`, polja `select` se morajo ujemati z deklariranim `enum`. Ključi, ki niso prisotni v shemi, so dovoljeni skozi.
+`PUT .../config` potrdi telo glede na `configSchema` vtičnika (deklarirano v manifestu) z `validatePluginConfig()` iz `src/lib/plugins/manifest.ts`: vsak ključ mora biti deklariran v shemi, vrednosti se morajo ujemati z deklariranim tipom, polja `number` spoštujejo `min`/`max` in polja `select` se morajo ujemati z deklariranim `enum`. Vsaka kršitev vrne `400` in nič ni shranjeno. Vtičnik, ki izjavi, da ni `configSchema` nima nastavljivih ključev, zato je zahteva z `400` zavrnjena ("Vtičnik ne izjavi nobenih nastavljivih ključev").
 
 ## Konfiguracija
 
@@ -198,7 +220,7 @@ Zavihek »Tržnica« na nadzorni plošči vsebuje polje za ta URL (ki se prebere
 
 ### Samo povratna zanka ravni —
 
-Vtičniki izvajajo kodo v ustvarjenih podrejenih procesih, zato je celotna površina `/api/plugins` razvrščena kot `LOCAL_ONLY` (stopnja 1). Uveljavljanje povratne zanke teče brezpogojno** prej** kakršno koli preverjanje pristnosti, tako da žeton upravljanja, ki je ušel, doseže polje preko tunela, še vedno ne more namestiti, aktivirati ali odstraniti vtičnika. Glejte [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) in trda pravila #15 / #17.
+Vtičniki izvajajo kodo v ustvarjenih podrejenih procesih, zato je celotna površina `/api/plugins` razvrščena kot `LOCAL_ONLY` (stopnja 1). Uveljavljanje povratne zanke teče brezpogojno** prej** kakršno koli preverjanje pristnosti, tako da žeton upravljanja, ki je ušel v polje preko tunela, še vedno ne more namestiti, aktivirati ali odstraniti vtičnika. Glejte [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) in trda pravila #15 / #17.
 
 ### Tržni register SSRF guard
 
@@ -217,7 +239,7 @@ URL ki ne uspe na kateri koli plasti, ne prekine zahteve — tržnica se tiho vr
 
 ### Izolacija izvajanja vtičnika
 
-> **Vtičniki niso v peskovniku.** Otrok je navaden proces Node.js ki se izvaja kot uporabnik OmniRoute, brez konteksta VM in zastavic za dovoljenje Node.js, tako da lahko koda vtičnika bere in piše katero koli datoteko, ki jo lahko uporabnik, izvaja programe in doseže omrežje. `requires.permissions` samo odloči, katere spremenljivke okolja otrok prejme; druga dovoljenja niso uveljavljena. Namestite samo vtičnike, ki jim zaupate. Spodnja meja procesa vsebuje zrušitve in zastoje; to ni varnostna meja.
+> **Vtičniki privzeto niso v peskovniku.** Otrok je navaden proces Node.js ki se izvaja kot uporabnik OmniRoute, brez konteksta VM in zastavic za dovoljenje Node.js, tako da lahko koda vtičnika bere in piše katero koli datoteko, ki jo lahko uporabnik, izvaja programe in doseže omrežje. `requires.permissions` samo odloči, katere spremenljivke okolja otrok prejme; druga dovoljenja niso uveljavljena. Zastavica funkcije opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` (privzeto izklopljena) zažene vsak vtičnik pod modelom dovoljenj Node.js, zgrajenim iz teh dovoljenj, razen `network`, ki ga Node.js ne more omejiti (glejte [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Namestite samo vtičnike, ki jim zaupate. Spodnja meja procesa vsebuje zrušitve in zastoje; to ni varnostna meja.
 
 - **Izolacija procesa** — `loadPlugin()` (`src/lib/plugins/loader.ts`) sproži vsak vtičnik v ločenem podrejenem procesu Node.js in komunicira prek IPC. Klici na kljukico imajo časovno omejitev z `SIGTERM` → `SIGKILL` stopnjevanjem.
 - **Env dovoljeni seznam** — otrok prejme samo niz dovoljenih spremenljivk okolja; širši nabor je odobren le, ko manifest zahteva dovoljenje `env`.

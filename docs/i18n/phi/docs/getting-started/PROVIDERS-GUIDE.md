@@ -26,6 +26,23 @@ Isipin ang provider bilang isang **telecommunications carrier**. Kung paanong ka
 Tingnan ang **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para sa mga pangkalahatang tagubilin sa pag-setup, mga limitasyon, pag-troubleshoot, at gabay sa authentication na partikular sa bawat provider.
 ---
 
+## Kimi API compatibility
+
+Ginagamit ng Moonshot Open Platform API ang provider ID at modelong prefix `kimi`, halimbawa `kimi/k3`. Gumagana pa rin ang mga kasalukuyang kahilingan `moonshot/...`. Kimi Code, Kimi Code API-key at Kimi Web ay nananatiling magkahiwalay na pagsasama.
+
+Kimi Code at Kimi Code API-key na mga koneksyon ay maaari ding gumamit ng Kimi's Responses endpoint. I-edit ang koneksyon at itakda**API protocol** sa** Mga tugon-katugma** . Ang mga koneksyon na walang pagpipiliang iyon ay nagpapanatili ng kanilang kasalukuyang protocol.
+
+Sa pag-upgrade, pinapanatili ng migration `20261115232030_canonical_kimi_provider` ang koneksyon IDs, mga kredensyal at custom na base URLs habang pinagsasama ang mga naka-save na setting ng API provider, mga target sa pagruruta, mga panuntunan sa pag-access at mga badyet ng provider. Ang makasaysayang paggamit at mga log ng tawag ay nagpapanatili ng kanilang mga naitala na pangalan. Ang mga tahasang setting Kimi ay nanalo ng mga ordinaryong salungatan; pinapanatili ng mga manu-manong modelo ang priyoridad. Ang mga badyet ng token ng provider ay nagpapanatili ng ginastos na paggamit at ang mas mahigpit na naka-enable na cap. Ang mga patakaran sa token ng modelo ay nagpapanatili ng mga eksaktong string ng saklaw, IDs, caps, iskedyul, counter at pag-reset ng mga log nang hiwalay. Ang mga hindi tugmang naka-enable na iskedyul ng pag-reset ng provider, magkasalungat na aktibong Kimi quota window, o isang Chaos selector conflict na magpapalawak sa pagpili ng account ay huminto sa paglipat nang atomically; lutasin ang mga salungatan na iyon bago subukang muli ang pag-upgrade. Ang hindi nababasang legacy JSON ay nananatiling napanatili. Ang isang naka-imbak na Chaos na override na pinangalanang `kimi` o `moonshot` ay humihinto din sa paglipat kapag ang isang koneksyon ID ay tumugma sa pangalang iyon at ang isa pang pre-upgrade na koneksyon ay gumagamit ng parehong raw na pangalan ng provider, kabilang ang mga hindi pinaganang pag-override at mga hindi aktibong koneksyon; palitan ang pangalan ng nagbabanggang koneksyon o lutasin ang override bago muling subukan.
+
+Ginagamit ng pagtuklas ng modelo ang base ng napiling koneksyon URL, kabilang ang mga CN na endpoint. Parehong gumagamit ng stream at nonstream na kliyente ang upstream na SSE; ang mga nonstream na kliyente ay tumatanggap ng buffered JSON.
+
+## Mga provider na ginagamit ng prefix
+
+Gumagamit ang mga provider na ito ng koneksyon API key, at kailangan ng kanilang mga modelo ng chat ang prefix ng provider:
+
+- **LunaRoute** Sinasaklaw ng (`lunaroute/` o `lr/`) ang chat, Mga Tugon, Mga Mensahe, pag-embed, muling pagraranggo, transkripsyon ng audio, pagbuo ng larawan at pag-edit ng larawan gamit ang isang susi. Halimbawa, gumagana ang `lunaroute/glm-5.3-flash` sa `/v1/chat/completions`. Tumatanggap ang pag-edit ng larawan ng hanggang 4 na reference na larawan. Ang mga modelo ng desisyon nito ay nakalista sa ilalim ng [Typed Decisions](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) ay nag - aalok ng `scaledown/summarize` at `scaledown/extract` sa `/v1/chat/completions`.
+
 ## Mabilisang Pagsisimula: Ikonekta ang Iyong Unang Provider
 
 ### Opsyonal na pag-setup ng libreng provider sa unang paggamit

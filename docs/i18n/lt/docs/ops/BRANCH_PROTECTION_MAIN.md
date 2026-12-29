@@ -4,10 +4,10 @@
 
 ---
 
-Savininko veiksmas. Pritaikykite per Nustatymai → Šakos → Pridėti taisyklę arba:
+Savininko veiksmas. Taikyti per Nustatymai → Filialai → Pridėti taisyklę arba:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Padidina „Scorecard“ šakos apsaugos įvertį nuo 0. `enforce_admins:false` leidžia išlaikyti veikiančią esamą tiesioginio suliejimo eigą; kai ji taps stabili, pakeiskite į `true`.
+Pakelia rezultatų kortelės šakų apsaugą nuo 0. `enforce_admins:false` palaiko esamą pirmyn sujungimo srautą veiksmingą; priveržkite iki `true` kai tik bus stabilus.

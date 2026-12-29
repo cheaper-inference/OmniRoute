@@ -26,21 +26,19 @@ Monitorování  ← REORGANIZOVÁNO (skupina B, plán 16)
 
 ---
 
-## Sekce Náklady (nová, úroveň 1)
+## Sekce nákladů (nová, úroveň 1)
 
-Prefix cesty: `/dashboard/costs/`
+Předpona cesty: `/dashboard/costs/`
 
-| Položka           | URL                                  | Popis                                            |
-| ----------------- | ------------------------------------ | ------------------------------------------------ |
-| Přehled           | `/dashboard/costs`                   | Souhrnný přehled nákladů (přesunuto z Analytiky) |
-| Ceny              | `/dashboard/costs/pricing`           | Tabulka cen jednotlivých modelů                  |
-| Rozpočet          | `/dashboard/costs/budget`            | Prahové hodnoty rozpočtu + upozornění            |
-| Sdílení kvóty     | `/dashboard/costs/quota-share`       | Fondy sdílení kvóty + využití                    |
-| Konfigurace plánu | `/dashboard/costs/quota-share/plans` | Přepsání plánu pro jednotlivé poskytovatele      |
+| Položka           | URL                                  | Popis                                             |
+| ----------------- | ------------------------------------ | ------------------------------------------------- |
+| Přehled           | `/dashboard/costs`                   | Panel agregovaných nákladů (přesunut z Analytics) |
+| Ceny              | `/dashboard/costs/pricing`           | Tabulka cen za model                              |
+| Rozpočet          | `/dashboard/costs/budget`            | Upozornění na prahové hodnoty rozpočtu +          |
+| Sdílení kvót      | `/dashboard/costs/quota-share`       | Kvóta sdílení bazénů + využití                    |
+| Konfigurace plánu | `/dashboard/costs/quota-share/plans` | Přepsání plánu podle poskytovatele                |
 
-**Odůvodnění**: Ceny, Rozpočet a Sdílení kvóty se dříve nacházely v části
-`Monitorování > Parametry nákladů`. Přesunutím do samostatné sekce nejvyšší úrovně
-jsou snadno dostupné bez nutnosti procházet nástroje pro observabilitu.
+**Odůvodnění** : Ceny, rozpočet a sdílení kvót byly dříve pod `Monitoring > Costs Parameters`. Přesunete-li je do vyhrazené sekce nejvyšší úrovně, budou zjistitelné, aniž byste museli procházet nástroji pozorovatelnosti.
 
 ---
 
@@ -74,44 +72,38 @@ Monitorování
 
 ---
 
-## Aktivita vs. Protokol auditu
+## Aktivita vs protokol auditu
 
-Tyto dvě položky jsou nyní odlišné:
+Tyto dva jsou nyní odlišné:
 
-| Dimenze                | Aktivita (`/dashboard/activity`)                             | Protokol auditu (`/dashboard/audit`)                 |
-| ---------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| **Účel**               | Uživatelský kanál událostí („co se nedávno stalo“)           | Protokol pro účely souladu s předpisy / zabezpečení  |
-| **Zdroj dat**          | `GET /api/compliance/audit-log?level=high`                   | `GET /api/compliance/audit-log?level=all`            |
-| **Formát**             | Časová osa seskupená podle dnů, srozumitelná slovesa + ikony | Kompaktní stránkovaná tabulka, 50 položek na stránku |
-| **Filtry**             | Kategorie typu události                                      | Akce, závažnost, aktér, rozsah dat                   |
-| **Export**             | Není k dispozici                                             | Export JSON                                          |
-| **Filtr aktéra**       | Nelze použít                                                 | Lze filtrovat podle aktéra                           |
-| **Zobrazené události** | Pouze akce vysoké úrovně (seznam povolených akcí)            | Všechny události auditu                              |
+| Dimenze                | Aktivita (`/dashboard/activity`)                                  | Protokol auditu (`/dashboard/audit`)      |
+| ---------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| **Účel**               | Zdroj událostí pro uživatele („co se nedávno stalo“)              | Protokol shody / zabezpečení              |
+| **Zdroj dat**          | `GET /api/compliance/audit-log?level=high`                        | `GET /api/compliance/audit-log?level=all` |
+| **Formát**             | Časová osa, seskupená podle dne, člověkem čitelná slovesa + ikony | Hustý stránkovaný stůl, 50/page           |
+| **Filtry**             | Kategorie typu události                                           | Akce, závažnost, herec, časové období     |
+| **Vývozní**            | Není k dispozici                                                  | JSON export                               |
+| **Filtr herců**        | Nelze použít                                                      | Filtrovatelné podle herce                 |
+| **Zobrazené události** | Pouze akce na vysoké úrovni (seznam povolených)                   | Všechny auditní události                  |
 
-### Seznam povolených akcí vysoké úrovně
+### Seznam povolených akcí na vysoké úrovni
 
-Je definován v `src/lib/audit/highLevelActions.ts`. Určuje, které události se zobrazí
-v kanálu Aktivity. Seznam povolených akcí zahrnuje:
+Definováno v `src/lib/audit/highLevelActions.ts`. Určuje, které události se zobrazí ve zdroji aktivity. Seznam povolených obsahuje:
 
-- Události přidání/odebrání/testování poskytovatele
-- Vytvoření/aktualizaci/odstranění kombinace
-- Životní cyklus klíče API (vytvoření, odvolání, rotace)
-- Dosažení prahové hodnoty rozpočtu
-- Přihlášení/odhlášení v rámci autentizace
-- Vytvoření relace cloudového agenta
-- Registraci nástroje MCP
-- Vytvoření/odstranění webhooku
-- Změny fondu/plánu kvóty (akce `quota.*`, skupina B)
-- Události platformy (aktualizace, nasazení)
-- Instalaci/odebrání dovednosti
+- Vytvořené, použité, aktualizované, odvolané, importované nebo exportované přihlašovací údaje poskytovatele a blokované pokusy SSRF
+- API klíče vytvořené, regenerované, odstraněné, zakázané, odbanované, aktivované nebo deaktivované a změny rozsahu
+- Kombinace, která ztratila nebo stále používají model, který opustil katalog poskytovatele, nalezený synchronizací modelu. Vytváření, úpravy a mazání komba nezaznamenává žádnou událost
+- Přihlášení pomocí hesla, většina neúspěšných pokusů a odhlášení. Události `auth.passkey.*`, `auth.mfa.*` a `cli.connect.*` jsou pouze v protokolu auditu
+- Aktualizace nastavení, včetně těch, které se nezdařily
+- Webhook create/update/delete
+- Fond kvót, změny plánu a ukládání (akce `quota.*`, skupina B)
+- Vytvořené nebo zrušené synchronizační tokeny a odhalení klíče API služby
 
-Události, které nejsou na tomto seznamu, se zobrazují pouze v Protokolu auditu.
+Události, které nejsou v tomto seznamu, se zobrazují pouze v protokolu auditu.
 
-### Přidání nové akce vysoké úrovně
+### Přidání nové akce na vysoké úrovni
 
-Upravte `src/lib/audit/highLevelActions.ts` a přidejte řetězec akce do
-`HIGH_LEVEL_ACTIONS`. To vyžaduje PR (seznam je součástí kódu a nelze jej konfigurovat
-prostřednictvím databáze). Odpovídající ikonu lze přidat do `src/lib/audit/activityIcons.ts`.
+Upravte `src/lib/audit/highLevelActions.ts` a přidejte řetězec akce do `HIGH_LEVEL_ACTIONS`. To vyžaduje PR (seznam je kód, nelze konfigurovat DB). Odpovídající ikonu lze přidat do `src/lib/audit/activityIcons.ts`.
 
 ---
 

@@ -93,71 +93,69 @@
 
 ---
 
-## ਭਾਗ 3 — ਗੁਣਵੱਤਾ ਜਾਂਚ-ਬਿੰਦੂਆਂ ਦੀ ਸੰਪੂਰਨ ਸੂਚੀ (ਪੋਰਟੇਬਲ)
+## ਭਾਗ 3 — ਕੁਆਲਿਟੀ ਚੈਕਪੁਆਇੰਟਸ (ਪੋਰਟੇਬਲ) ਦਾ ਪੂਰਾ ਕੈਟਾਲਾਗ
 
-ਹੇਠਾਂ ਦਿੱਤੀਆਂ 12 ਸ਼੍ਰੇਣੀਆਂ ਮੁੜ ਵਰਤਣਯੋਗ ਰੂਪ ਵਿੱਚ "ਗੁਣਵੱਤਾ ਪ੍ਰਣਾਲੀ" ਹਨ। ਹਰ ਇੱਕ ਵਿੱਚ
-**ਉਦੇਸ਼** (ਕੀ ਸੁਰੱਖਿਅਤ ਕਰਨਾ ਹੈ), **ਸਾਡੇ ਵੱਲੋਂ ਵਰਤੇ ਜਾਂਦੇ ਟੂਲ** ਅਤੇ ਕਿਸੇ ਵੀ ਸਟੈਕ ਉੱਤੇ ਇਸਨੂੰ ਦੁਹਰਾਉਣ ਲਈ **ਟੂਲ-ਨਿਰਪੱਖ ਸਮਕੱਖ**
-ਦਿੱਤੇ ਗਏ ਹਨ।
+ਹੇਠਾਂ ਦਿੱਤੀਆਂ 12 ਸ਼੍ਰੇਣੀਆਂ ਮੁੜ ਵਰਤੋਂ ਯੋਗ ਰੂਪ ਵਿੱਚ "ਗੁਣਵੱਤਾ ਪ੍ਰਣਾਲੀ" ਹਨ। ਹਰ ਇੱਕ ਨੂੰ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ** ਉਦੇਸ਼** (ਕੀ ਸੁਰੱਖਿਆ ਕਰਨੀ ਹੈ), the** ਸਾਧਨ ਜੋ ਅਸੀਂ ਵਰਤਦੇ ਹਾਂ** ਅਤੇ** ਟੂਲ-ਅਗਨੋਸਟਿਕ ਬਰਾਬਰ** ਕਿਸੇ ਵੀ ਸਟੈਕ 'ਤੇ ਨਕਲ ਕਰਨ ਲਈ.
 
-### 1. ਸ਼ੈਲੀ ਅਤੇ ਫਾਰਮੈਟਿੰਗ (ਨਿਰਧਾਰਿਤ, ਤੇਜ਼)
+### 1. ਸ਼ੈਲੀ ਅਤੇ ਫਾਰਮੈਟਿੰਗ (ਨਿਰਧਾਰਤ, ਤੇਜ਼)
 
-- **OmniRoute:** lint-staged ਰਾਹੀਂ Prettier + ESLint (pre-commit), 2-spaces/double-quotes/100col।
-- **ਆਮ:** ਇੱਕ ਆਪਣੇ-ਆਪ ਠੀਕ ਕੀਤਾ ਜਾ ਸਕਣ ਵਾਲਾ ਫਾਰਮੈਟਰ + ਇੱਕ ਲਿੰਟਰ, ਜੋ staged ਫਾਈਲਾਂ ਉੱਤੇ pre-commit ਵਿੱਚ ਚੱਲੇ।
+- **OmniRoute:** Prettier + ESLint via lint-steged (pre-commit), 2-spaces/double-quotes/100col.
+- **ਆਮ:** ਇੱਕ ਆਟੋ-ਫਿਕਸਬਲ ਫਾਰਮੈਟਰ + ਇੱਕ ਲਿੰਟਰ, ਸਟੇਜਡ ਫਾਈਲਾਂ 'ਤੇ ਪ੍ਰੀ-ਕਮਿਟ ਵਿੱਚ ਚੱਲ ਰਿਹਾ ਹੈ।
 
-### 2. ਟਾਈਪ
+### 2. ਕਿਸਮਾਂ
 
-- **OmniRoute:** `typecheck:core` (ਰੋਕਣ ਵਾਲਾ) + `typecheck:noimplicit:core` (ਸਲਾਹਕਾਰ) + `type-coverage` ਰੈਚਟ 92.17% + ਪ੍ਰਤੀ-ਫਾਈਲ any-ਬਜਟ।
-- **ਆਮ:** CI ਵਿੱਚ ਸਖ਼ਤ ਟਾਈਪ-ਜਾਂਚ + ਰੈਚਟ ਕੀਤਾ type-coverage ਮੈਟ੍ਰਿਕ + ਪ੍ਰਤੀ-ਫਾਈਲ `any`/escape-hatch ਬਜਟ।
+- **OmniRoute:** `typecheck:core` (ਬਲਾਕਿੰਗ) + `typecheck:noimplicit:core` (ਸਲਾਹਕਾਰ) + `type-coverage` ਰੈਚੇਟ 92.17% + ਪ੍ਰਤੀ-ਫਾਈਲ ਕੋਈ-ਬਜਟ।
+- **ਆਮ:** CI + ਰੈਚੇਟਿਡ ਟਾਈਪ-ਕਵਰੇਜ ਮੀਟ੍ਰਿਕ + ਪ੍ਰਤੀ-ਫਾਈਲ `any`/escape-hatch ਬਜਟ ਵਿੱਚ ਸਖਤ ਟਾਈਪਚੈੱਕ।
 
 ### 3. ਟੈਸਟ (ਤੀਬਰਤਾ)
 
-- **OmniRoute:** 2 ਗੈਰ-ਓਵਰਲੈਪਿੰਗ ਰਨਰ (Node native + vitest), 8 shards, ਗਲੋਬਲ ਕਵਰੇਜ 60/60/60/60 + ਰੈਚਟ ~76% + **ਨਾਜ਼ੁਕ ਮੋਡੀਊਲਾਂ ਲਈ 8 ਪ੍ਰਤੀ-ਮੋਡੀਊਲ ਘੱਟੋ-ਘੱਟ ਹੱਦਾਂ** + ਰਾਤਰੀ property ਟੈਸਟ + ਰਾਤਰੀ **mutation testing**।
-- **ਆਮ:** ਟੈਸਟ ਰਨਰ + **ਪੂਰਨ** ਕਵਰੇਜ ਦੀ ਘੱਟੋ-ਘੱਟ ਹੱਦ (ਜ਼ੀਰੋ-ਵਿਰੋਧੀ) + ਕਵਰੇਜ **ਰੈਚਟ** (ਰਿਗ੍ਰੈਸ਼ਨ-ਵਿਰੋਧੀ) + **ਉੱਚ-ਜੋਖਮ ਕੋਡ ਲਈ ਪ੍ਰਤੀ-ਮੋਡੀਊਲ ਘੱਟੋ-ਘੱਟ ਹੱਦਾਂ** (Goodhart-ਵਿਰੋਧੀ) + ਸ਼ੁੱਧ ਲੌਜਿਕ ਲਈ property-based ਟੈਸਟਿੰਗ + ਟੈਸਟ ਗੁਣਵੱਤਾ ਦੇ ਅਸਲ ਮਾਪ ਵਜੋਂ ਰਾਤਰੀ **mutation testing**।
+- **OmniRoute:** 2 ਗੈਰ-ਓਵਰਲੈਪਿੰਗ ਦੌੜਾਕ (ਨੋਡ ਨੇਟਿਵ + vitest), 16 ਯੂਨਿਟ ਸ਼ਾਰਡਸ, ਗਲੋਬਲ ਕਵਰੇਜ 60/60/60/60 + ਰੈਚੇਟ ~ 76% +** ਨਾਜ਼ੁਕ ਮੋਡੀਊਲਾਂ ਲਈ 8 ਪ੍ਰਤੀ-ਮੋਡਿਊਲ ਮੰਜ਼ਿਲਾਂ** + ਨਾਈਟਲੀ ਪ੍ਰਾਪਰਟੀ ਟੈਸਟ +** ਪਰਿਵਰਤਨ ਟੈਸਟਿੰਗ** ਰਾਤ ਨੂੰ
+- **ਆਮ:** ਟੈਸਟ ਦੌੜਾਕ (ਜ਼) +** ਪੂਰਨ** ਕਵਰੇਜ ਫਲੋਰ (ਐਂਟੀ-ਜ਼ੀਰੋ) + ਕਵਰੇਜ** ਰੈਚੇਟ** (ਐਂਟੀ-ਰਿਗਰੈਸ਼ਨ) +** ਉੱਚ-ਜੋਖਮ ਕੋਡ ਲਈ ਪ੍ਰਤੀ-ਮੋਡਿਊਲ ਮੰਜ਼ਿਲਾਂ** (ਐਂਟੀ-ਗੁਡਹਾਰਟ) ਸ਼ੁੱਧ ਤਰਕ + ਲਈ + ਜਾਇਦਾਦ-ਅਧਾਰਿਤ** ਪਰਿਵਰਤਨ ਟੈਸਟਿੰਗ** ਰਾਤ ਨੂੰ ਟੈਸਟ ਦੀ ਗੁਣਵੱਤਾ ਦੇ ਅਸਲ ਮਾਪ ਵਜੋਂ.
 
-### 4. ਟੈਸਟ ਨੀਤੀ (ਹੇਰਾਫੇਰੀ-ਵਿਰੋਧੀ)
+### 4. ਟੈਸਟ ਨੀਤੀ (ਐਂਟੀ-ਗੇਮਿੰਗ)
 
-- **OmniRoute:** `pr-test-policy` (ਪ੍ਰੋਡਕਸ਼ਨ ਕੋਡ ਲਈ ਟੈਸਟ ਲਾਜ਼ਮੀ), `check-test-masking` (ਕਮਜ਼ੋਰ ਕੀਤੀਆਂ assertions ਨੂੰ ਰੋਕਦਾ ਹੈ), `pr-evidence` (ਸਫਲਤਾ ਦੇ ਦਾਅਵੇ ਲਈ evidence block ਲਾਜ਼ਮੀ), `test-discovery` (ਹਰ ਟੈਸਟ ਕਿਸੇ ਰਨਰ ਵੱਲੋਂ ਇਕੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ)।
-- **ਆਮ:** "ਨਵਾਂ ਕੋਡ ⇒ ਨਵਾਂ ਟੈਸਟ" ਗੇਟ + ਹਟਾਈ ਗਈ assertion/tautology ਡਿਟੈਕਟਰ + ਸਬੂਤ ਦੀ ਲੋੜ (TDD ਜਾਂ living test) + ਇਹ ਗਾਰੰਟੀ ਕਿ ਕੋਈ ਟੈਸਟ globs ਤੋਂ ਬਾਹਰ orphan ਨਾ ਹੋਵੇ।
+- **OmniRoute:** `pr-test-policy` (ਪ੍ਰੋਡ ਕੋਡ ਲਈ ਇੱਕ ਟੈਸਟ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ), `check-test-masking` (ਬਲਾਕ ਕਮਜ਼ੋਰ ਦਾਅਵੇ), `pr-evidence` (ਸਫਲਤਾ ਦੇ ਦਾਅਵੇ ਲਈ ਸਬੂਤ ਬਲਾਕ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ), `test-discovery` (ਇੱਕ ਦੌੜਾਕ ਦੁਆਰਾ ਇਕੱਤਰ ਕੀਤੇ ਹਰੇਕ ਟੈਸਟ)।
+- **ਆਮ:** "ਨਵਾਂ ਕੋਡ ⇒ ਨਵਾਂ ਟੈਸਟ" ਗੇਟ + assert-removed/tautology ਡਿਟੈਕਟਰ + ਸਬੂਤ ਲੋੜ (TDD ਜਾਂ ਲਿਵਿੰਗ ਟੈਸਟ) + ਗਾਰੰਟੀ ਦਿੰਦਾ ਹੈ ਕਿ ਕੋਈ ਵੀ ਟੈਸਟ ਗਲੋਬ ਤੋਂ ਬਾਹਰ ਅਨਾਥ ਨਹੀਂ ਹੈ।
 
-### 5. ਜਟਿਲਤਾ ਅਤੇ ਕੋਡ ਸਿਹਤ (ਰੈਚਟ)
+### 5. ਜਟਿਲਤਾ ਅਤੇ ਕੋਡ ਦੀ ਸਿਹਤ (ਰੈਚੈਟਸ)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), ਪ੍ਰਤੀ-ਫਾਈਲ file-size (ਸਥਿਰ, ਸਿਰਫ਼ ਘਟਾਉਣਯੋਗ), circular-deps (ਕਸਟਮ Tarjan, ਰੋਕਣ ਵਾਲਾ)।
-- **ਆਮ:** ਹਰ ਸਿਹਤ ਮੈਟ੍ਰਿਕ ਨੂੰ ਰੈਚਟ ਕਰੋ (ਚੇਤਾਵਨੀਆਂ, ਦੁਹਰਾਅ, cyclomatic **ਅਤੇ** cognitive ਜਟਿਲਤਾ, dead code, ਫਾਈਲ ਆਕਾਰ, import cycles)। ਦਿਸ਼ਾ ਹਮੇਸ਼ਾ "ਪਿੱਛੇ ਨਾ ਹਟੋ" ਹੋਵੇ।
+- **OmniRoute:** ESLint-ਚੇਤਾਵਨੀਆਂ (3769 ↓), jscpd ਡੁਪਲੀਕੇਸ਼ਨ (5.72%↓), ਸਾਈਕਲੋਮੈਟਿਕ + ਅਧਿਕਤਮ-ਲਾਈਨਾਂ ਦੀ ਗੁੰਝਲਤਾ (1800 ↓), ਬੋਧਾਤਮਕ ਜਟਿਲਤਾ ਸੋਨਾਰਜਜ਼ (753 ↓), dead-code/unused-exports knip (339 ,s-↓-file) ਸਿਰਫ਼ ਸੁੰਗੜੋ), ਸਰਕੂਲਰ-ਡੈਪਸ (ਕਸਟਮ ਟਾਰਜਨ, ਬਲਾਕਿੰਗ)।
+- **ਆਮ:** ਹਰ ਸਿਹਤ ਮੈਟ੍ਰਿਕ (ਚੇਤਾਵਨੀਆਂ, ਡੁਪਲੀਕੇਸ਼ਨ, ਸਾਈਕਲੋਮੈਟਿਕ** ਅਤੇ** ਬੋਧਾਤਮਕ ਜਟਿਲਤਾ, ਡੈੱਡ ਕੋਡ, ਫਾਈਲ ਦਾ ਆਕਾਰ, ਆਯਾਤ ਚੱਕਰ)। ਦਿਸ਼ਾ ਹਮੇਸ਼ਾ "ਪਿੱਛੇ ਨਾ ਜਾਓ"।
 
-### 6. ਸਥਿਰ ਸੁਰੱਖਿਆ (SAST + ਗੁਪਤ ਜਾਣਕਾਰੀ)
+### 6. ਸਥਿਰ ਸੁਰੱਖਿਆ (SAST + ਰਾਜ਼)
 
-- **OmniRoute:** CodeQL (ਰੈਚਟ alerts = 0), gitleaks (`[extend] useDefault=true` — ਬਹੁਤ ਮਹੱਤਵਪੂਰਨ!), SonarQube, ਕਸਟਮ ਸੁਰੱਖਿਆ ਨਿਯਮ (public-creds, error-helper, route-guard-membership, route-validation)।
-- **ਆਮ:** alert ਰੈਚਟ ਸਮੇਤ SAST (CodeQL/Sonar/semgrep) + **ਵਿਰਾਸਤ ਵਿੱਚ ਮਿਲੇ ਡਿਫਾਲਟ ruleset** ਵਾਲਾ secrets scanner (ਡਿਫਾਲਟ ਨੂੰ override ਕਰਨ ਵਾਲੀ ਕਸਟਮ config = ਅੰਨ੍ਹਾਪਣ) + ਪ੍ਰੋਜੈਕਟ-ਵਿਸ਼ੇਸ਼ Hard Rule ਸੁਰੱਖਿਆ ਗੇਟ।
+- **OmniRoute:** CodeQL (ਰੈਚੈਟ ਅਲਰਟ = 0), gitleaks (`[extend] useDefault=true` — ਨਾਜ਼ੁਕ!), SonarQube, ਕਸਟਮ ਸੁਰੱਖਿਆ ਨਿਯਮ (ਜਨਤਕ-ਕ੍ਰੈਡਿਟ, ਗਲਤੀ-ਸਹਾਇਕ, ਰੂਟ-ਗਾਰਡ-ਮੈਂਬਰਸ਼ਿਪ, ਰੂਟ-ਪ੍ਰਮਾਣਿਕਤਾ)।
+- **ਆਮ:** SAST (CodeQL/Sonar/semgrep) ਅਲਰਟ ਰੈਚੈਟ + ਸੀਕਰੇਟਸ ਸਕੈਨਰ ਨਾਲ** ਵਿਰਾਸਤੀ ਮੂਲ ਨਿਯਮ ਸੈੱਟ** (ਕਸਟਮ ਸੰਰਚਨਾ ਜੋ ਡਿਫਾਲਟ = ਬਲਾਇੰਡ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦੀ ਹੈ) + ਪ੍ਰੋਜੈਕਟ-ਵਿਸ਼ੇਸ਼ ਹਾਰਡ ਨਿਯਮ ਸੁਰੱਖਿਆ ਗੇਟਸ।
 
-### 7. ਸਪਲਾਈ-ਚੇਨ (ਨਿਰਭਰਤਾਵਾਂ)
+### 7. ਸਪਲਾਈ-ਚੇਨ (ਨਿਰਭਰਤਾ)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + ਉਮਰ ≥72h)।
-- **ਆਮ:** ਬਹੁ-ਸਰੋਤ SCA + ਲਾਇਸੈਂਸ allowlist + lockfile ਅਖੰਡਤਾ ਜਾਂਚ + ਉਮਰ/typosquatting ਜਾਂਚ ਵਾਲੀ dependency allowlist + ਸਮੂਹਬੱਧ update bot।
+- **OmniRoute:** osv-ਸਕੈਨਰ + npm-ਆਡਿਟ + Trivy + Dependabot (SCA), ਲਾਇਸੈਂਸ-ਚੈਕਰ (SPDX ਅਨੁਮਤੀ ਸੂਚੀ ), lockfile-lint (HTTPS+ sha512 + ਰਜਿਸਟਰੀ ), `check-deps` ਐਂਟੀ-ਸਲੋਪਸਕੁਏਟਿੰਗ (ਐੱਲੋਲਿਸਟ + ≥)।
+- **ਆਮ:** ਮਲਟੀ-ਸਰੋਤ SCA + ਲਾਇਸੈਂਸ ਅਨੁਮਤੀ ਸੂਚੀ + ਲਾਕਫਾਈਲ ਇੰਟੈਗਰਿਟੀ ਚੈੱਕ + ਨਿਰਭਰਤਾ ਅਨੁਮਤੀ ਸੂਚੀ age/typosquatting ਚੈੱਕ + ਸਮੂਹਬੱਧ ਅੱਪਡੇਟ ਬੋਟ ਨਾਲ।
 
 ### 8. ਸਪਲਾਈ-ਚੇਨ (ਬਿਲਡ ਅਤੇ ਰਿਲੀਜ਼)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (ਹਫ਼ਤਾਵਾਰੀ), workflow ਮਜ਼ਬੂਤੀ (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions)।
-- **ਆਮ:** publish ਕਰਨ ਵੇਲੇ SBOM ਬਣਾਓ + ਦਸਤਖ਼ਤਸ਼ੁਦਾ provenance (SLSA L2+) + ਨਿਰਧਾਰਤ ਸਮੇਂ ਅਨੁਸਾਰ Scorecard + ਸਾਰੇ workflows ਨੂੰ ਮਜ਼ਬੂਤ ਕਰੋ (ਘੱਟੋ-ਘੱਟ ਵਿਸ਼ੇਸ਼-ਅਧਿਕਾਰ ਵਾਲੇ tokens, non-pusher checkout ਉੱਤੇ ਕੋਈ persisted credentials ਨਹੀਂ, actions ਨੂੰ SHA ਰਾਹੀਂ pin ਕੀਤਾ ਹੋਇਆ)।
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA ਪ੍ਰੋਵੇਨੈਂਸ (`--provenance`), OpenSSF ਸਕੋਰਕਾਰਡ (ਹਫ਼ਤਾਵਾਰ), ਵਰਕਫਲੋ ਹਾਰਡਨਿੰਗ (ਜ਼ੀਜ਼ਮੋਰ: ਆਰਟੀਪੈਕਡ → `persist-credentials:false`, ਕੈਚ-ਪੋਇਜ਼ਨਿੰਗ, ਟੋਕਨ-ਅਨੁਮਾਨਾਂ)।
+- **ਆਮ:** ਪ੍ਰਕਾਸ਼ਿਤ + ਹਸਤਾਖਰਿਤ ਪ੍ਰੋਵੇਨੈਂਸ (SLSA L2 +) + ਅਨੁਸੂਚਿਤ ਸਕੋਰਕਾਰਡ + ਸਾਰੇ ਵਰਕਫਲੋ ਨੂੰ ਸਖ਼ਤ ਕਰਨ 'ਤੇ SBOM ਤਿਆਰ ਕਰੋ (ਘੱਟੋ-ਘੱਟ ਵਿਸ਼ੇਸ਼ ਅਧਿਕਾਰ ਟੋਕਨ, ਗੈਰ-ਪੁਸ਼ਰ ਚੈੱਕਆਉਟ 'ਤੇ ਕੋਈ ਨਿਰੰਤਰ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨਹੀਂ, SHA ਦੁਆਰਾ ਪਿੰਨ ਕੀਤੀਆਂ ਕਾਰਵਾਈਆਂ)।
 
-### 9. ਕੰਟਰੈਕਟ ਅਤੇ API
+### 9. ਇਕਰਾਰਨਾਮੇ ਅਤੇ API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (ਰਾਤਰੀ contract fuzz), openapi-coverage (% ਦਸਤਾਵੇਜ਼ਬੱਧ routes, ਰੈਚਟ 38.3%), openapi-security-tiers (spec ਬਨਾਮ route-guard)।
-- **ਆਮ:** breaking-change contract diff (oasdiff/buf) + spec ਦੇ ਵਿਰੁੱਧ property-based fuzz (schemathesis) + ਰੈਚਟ ਕੀਤੀ documentation coverage + spec↔code ਇਕਸਾਰਤਾ।
+- **OmniRoute:** oasdiff (ਬ੍ਰੇਕਿੰਗ-ਚੇਂਜ OpenAPI), ਸਕੀਮੇਥੀਸਿਸ (ਕੰਟਰੈਕਟ ਫਜ਼ ਰਾਤ ਨੂੰ), ਓਪਨੈਪੀ-ਕਵਰੇਜ (% ਦਸਤਾਵੇਜ਼ੀ ਰੂਟ, ਰੈਚੇਟ 38.3%), ਓਪਨੈਪੀ-ਸੁਰੱਖਿਆ-ਟੀਅਰ (ਸਪੈਕ ਬਨਾਮ ਰੂਟ-ਗਾਰਡ)।
+- **ਆਮ:** ਬ੍ਰੇਕਿੰਗ-ਚੇਂਜ ਕੰਟਰੈਕਟ ਡਿਫ (oasdiff/buf) + ਪ੍ਰਾਪਰਟੀ-ਅਧਾਰਿਤ ਫਜ਼ ਵਿਰੁਧ ਸਪੇਕ (ਸਕੀਮੈਥੇਸਿਸ) + ਰੈਚੇਟਡ ਡੌਕੂਮੈਂਟੇਸ਼ਨ ਕਵਰੇਜ + spec ↔ ਕੋਡ ਇਕਸਾਰਤਾ।
 
-### 10. ਦਸਤਾਵੇਜ਼ ਅਤੇ i18n (ਪੁਰਾਣੇ ਪੈਣ ਤੋਂ ਰੋਕਥਾਮ)
+### 10. ਡੌਕਸ ਅਤੇ i18n (ਐਂਟੀ-ਰੋਟ)
 
-- **OmniRoute:** docs-sync (ਪ੍ਰਤੀਬਿੰਬਤ versions), docs-counts-sync (ਦਸਤਾਵੇਜ਼ਾਂ ਬਨਾਮ ਕੋਡ ਵਿੱਚ ਗਿਣਤੀਆਂ), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ਰੈਚਟ 80.1%)।
-- **ਆਮ:** ਦਸਤਾਵੇਜ਼ਾਂ ਅਤੇ ਕੋਡ ਵਿਚਕਾਰ versions/counts/env-vars ਨੂੰ ਸਿੰਕ ਕਰੋ (ਗੇਟ, ਭਰੋਸਾ ਨਹੀਂ) + ਅੰਦਰੂਨੀ links ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ + ਰੈਚਟ ਕੀਤੀ i18n coverage।
+- **OmniRoute:** docs-sync (ਮਿਰਰ ਕੀਤੇ ਸੰਸਕਰਣ), docs-counts-sync (ਡੌਕਸ ਬਨਾਮ ਕੋਡ ਵਿੱਚ ਨੰਬਰ), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)।
+- **ਆਮ:** ਡੌਕਸ ਅਤੇ ਕੋਡ (ਗੇਟ, ਟਰੱਸਟ ਨਹੀਂ) ਦੇ ਵਿਚਕਾਰ versions/counts/env-vars ਸਿੰਕ ਕਰੋ + ਅੰਦਰੂਨੀ ਲਿੰਕਾਂ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰੋ + ratcheted i18n ਕਵਰੇਜ।
 
-### 11. ਮਨਘੜਤ ਜਾਣਕਾਰੀ-ਵਿਰੋਧੀ / ਇਕਸਾਰਤਾ (ਦੁਰਲੱਭ ਸ਼੍ਰੇਣੀ)
+### 11. ਵਿਰੋਧੀ-ਭਰਮ / ਇਕਸਾਰਤਾ (ਦੁਰਲੱਭ ਸ਼੍ਰੇਣੀ)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ ਜੀਵੰਤ symbol), provider-consistency, fetch-targets (client fetch ⇒ ਅਸਲ route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering।
-- **ਆਮ:** ਹਰ "duplicated source of truth" (registry, string dispatch, cross-layer references) ਲਈ ਇੱਕ ਅਜਿਹਾ ਗੇਟ ਜੋ ਸਾਬਤ ਕਰੇ ਕਿ ਦੋਵੇਂ ਪਾਸੇ ਮੇਲ ਖਾਂਦੇ ਹਨ। ਇਹ ਉਸ ਖਰਾਬੀ ਨੂੰ ਫੜਦਾ ਹੈ ਜੋ typecheck/test ਨਹੀਂ ਫੜਦੇ।
+- **OmniRoute:** ਜਾਣੇ-ਪਛਾਣੇ ਚਿੰਨ੍ਹ (ਸਟ੍ਰਿੰਗ ਡਿਸਪੈਚ ⇒ ਲਿਵਿੰਗ ਪ੍ਰਤੀਕ), ਪ੍ਰਦਾਤਾ-ਇਕਸਾਰਤਾ, ਪ੍ਰਾਪਤ ਕਰਨ-ਨਿਸ਼ਾਨਾ (ਕਲਾਇੰਟ ⇒ ਅਸਲ ਰੂਟ ਪ੍ਰਾਪਤ ਕਰੋ), ਡੌਕਸ-ਸਿੰਬਲ, db-ਨਿਯਮ (ਹਾਰਡ ਨਿਯਮ #2/#5), ਮਾਈਗ੍ਰੇਸ਼ਨ-ਨੰਬਰਿੰਗ।
+- **ਆਮ:** ਹਰੇਕ "ਸੱਚ ਦੇ ਡੁਪਲੀਕੇਟ ਸਰੋਤ" (ਰਜਿਸਟਰੀ, ਸਟ੍ਰਿੰਗ ਡਿਸਪੈਚ, ਕਰਾਸ-ਲੇਅਰ ਰੈਫਰੈਂਸ), ਇੱਕ ਗੇਟ ਜੋ ਦੋਵਾਂ ਪਾਸਿਆਂ ਦੇ ਮੇਲ ਨੂੰ ਸਾਬਤ ਕਰਦਾ ਹੈ। ਉਸ ਸੜਨ ਨੂੰ ਫੜਦਾ ਹੈ ਜੋ typecheck/test ਨਹੀਂ ਕਰਦਾ।
 
-### 12. ਲਚੀਲਾਪਣ ਅਤੇ ਡੋਮੇਨ (ਉਤਪਾਦ-ਵਿਸ਼ੇਸ਼)
+### 12. ਲਚਕਤਾ ਅਤੇ ਡੋਮੇਨ (ਉਤਪਾਦ-ਵਿਸ਼ੇਸ਼)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), ਲਚੀਲਾਪਣ ਦੇ 3 ਨਿਯਮ (circuit-breaker/cooldown/lockout)।
-- **ਆਮ:** **ਆਪਣੇ** ਡੋਮੇਨ ਦੇ failure modes ਦੀ ਪਛਾਣ ਕਰੋ ਅਤੇ ਹਰੇਕ ਲਈ ਇੱਕ ਗੇਟ ਰੱਖੋ (ਭਾਵੇਂ ਉਹ ਰਾਤ ਨੂੰ ਹੀ ਚੱਲੇ)। AI apps ਲਈ: injection red-team। ਵੰਡੀਆਂ ਹੋਈਆਂ ਪ੍ਰਣਾਲੀਆਂ ਲਈ: chaos + leak + soak।
+- **OmniRoute:** ਅਰਾਜਕਤਾ (ਨੁਕਸ-ਇੰਜੈਕਸ਼ਨ), ਹੀਪ-ਗਰੋਥ (ਲੀਕ), k6 (ਸੋਕ), ਪ੍ਰੋਂਪਟਫੂ+ ਗਾਰਕ (LLM ਰੈੱਡ-ਟੀਮ OWASP LLM ਸਿਖਰ 10), 3 ਲਚਕੀਲੇ ਕਾਨੂੰਨ (circuit-breaker/cooldown/lockout)।
+- **ਆਮ:** ਦੇ ਅਸਫਲ ਢੰਗਾਂ ਦੀ ਪਛਾਣ ਕਰੋ** ਤੁਹਾਡਾ** ਡੋਮੇਨ ਅਤੇ ਹਰੇਕ ਲਈ ਇੱਕ ਗੇਟ (ਭਾਵੇਂ ਰਾਤ ਨੂੰ) ਹੋਵੇ। AI ਐਪਸ ਲਈ: ਇੰਜੈਕਸ਼ਨ ਰੈੱਡ-ਟੀਮ। ਵਿਤਰਿਤ ਪ੍ਰਣਾਲੀਆਂ ਲਈ: ਹਫੜਾ-ਦਫੜੀ + ਲੀਕ + ਸੋਕ.
 
 ---
 

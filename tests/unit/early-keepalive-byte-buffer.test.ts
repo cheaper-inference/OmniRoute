@@ -49,3 +49,26 @@ test("a pathologically long-lived slow path does not grow the buffer unbounded",
   assert.ok(chunks.length < 1000, "buffer must cap well below an unbounded 1000 items");
   assert.ok(chunks.length > 0, "capping must not silently drop everything");
 });
+
+test("expiry uses the first write and preserves younger buffers at the ten-minute boundary", (t) => {
+  let now = 1_700_000_000_000;
+  t.mock.method(Date, "now", () => now);
+  recordEarlyKeepaliveBytes("buf-expiring", "first");
+  now += 1;
+  recordEarlyKeepaliveBytes("buf-younger", "second");
+  now += 10 * 60 * 1000 - 1;
+  recordEarlyKeepaliveBytes("buf-expiring", "late");
+  now += 1;
+  assert.deepEqual(takeEarlyKeepaliveBytes("buf-expiring"), []);
+  assert.deepEqual(takeEarlyKeepaliveBytes("buf-younger"), ["second"]);
+});
+
+test("reusing an expired correlation id starts a fresh buffer", (t) => {
+  let now = 1_700_000_000_000;
+  t.mock.method(Date, "now", () => now);
+  const id = "buf-reused";
+  recordEarlyKeepaliveBytes(id, "old");
+  now += 10 * 60 * 1000 + 1;
+  recordEarlyKeepaliveBytes(id, "new");
+  assert.deepEqual(takeEarlyKeepaliveBytes(id), ["new"]);
+});

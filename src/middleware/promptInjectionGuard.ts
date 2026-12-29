@@ -11,6 +11,12 @@ import {
   type PromptInjectionGuardrailOptions,
 } from "@/lib/guardrails/promptInjection";
 import { CORS_HEADERS } from "@/shared/utils/cors";
+import {
+  RequestBodyTooLargeError,
+  bodyTooLargeResponse,
+  parseJsonBytes,
+  readRouteBodyBytes,
+} from "@/shared/middleware/bodySizeGuard";
 
 /**
  * Create a prompt injection guard middleware.
@@ -70,7 +76,13 @@ export function withInjectionGuard(handler: any, options: any = {}) {
     try {
       // Clone request so body can still be read by handler
       const cloned = request.clone();
-      parsedBody = await cloned.json().catch(() => null);
+      try {
+        // Count the bytes read: a chunked body has no Content-Length to check.
+        parsedBody = parseJsonBytes(await readRouteBodyBytes(cloned));
+      } catch (error) {
+        if (error instanceof RequestBodyTooLargeError) return bodyTooLargeResponse(error.limit);
+        parsedBody = null;
+      }
 
       if (parsedBody) {
         const { blocked, result }: any = guard(parsedBody);
@@ -95,10 +107,7 @@ export function withInjectionGuard(handler: any, options: any = {}) {
         if (result.flagged) {
           try {
             request.headers.set("X-Injection-Flagged", "true");
-            request.headers.set(
-              "X-Injection-Detections",
-              String(result.detections.length)
-            );
+            request.headers.set("X-Injection-Detections", String(result.detections.length));
           } catch {
             // immutable headers: detection still applied; metadata is best-effort
           }

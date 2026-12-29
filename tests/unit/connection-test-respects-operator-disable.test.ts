@@ -20,6 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+import { waitForConnectionFollowUps } from "../../src/lib/providers/connectionFollowUps.ts";
 import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 settleConnectionFollowUpsAfterEachTest();
@@ -37,10 +38,12 @@ const originalFetch = globalThis.fetch;
 // When set, every validation probe waits on this promise before answering, so a
 // test can hold a connection test mid-probe while the operator acts.
 let probeGate: Promise<void> | null = null;
+let probesStarted = 0;
 const probeFetch = (async (input: string | URL | Request) => {
   const url =
     typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
   if (url === `${VALIDATION_BASE_URL}/models`) {
+    probesStarted++;
     if (probeGate) await probeGate;
     return new Response(JSON.stringify({ data: [] }), { status: 200 });
   }
@@ -48,6 +51,7 @@ const probeFetch = (async (input: string | URL | Request) => {
 }) as typeof fetch;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const providerNodesRoute = await import("../../src/app/api/provider-nodes/route.ts");
 const providersRoute = await import("../../src/app/api/providers/route.ts");
 const providerByIdRoute = await import("../../src/app/api/providers/[id]/route.ts");
@@ -106,14 +110,25 @@ async function setActive(connectionId: string, isActive: boolean): Promise<void>
   assert.equal(response.status, 200, `PUT isActive failed: ${await response.text()}`);
 }
 
-function readRow(connectionId: string): { isActive: number; psd: Record<string, unknown> } {
+function readRow(connectionId: string): {
+  isActive: number;
+  psd: Record<string, unknown>;
+  lastTested: string | null;
+} {
   const row = core
     .getDbInstance()
-    .prepare("SELECT is_active, provider_specific_data FROM provider_connections WHERE id = ?")
-    .get(connectionId) as { is_active: number; provider_specific_data: string | null };
+    .prepare(
+      "SELECT is_active, provider_specific_data, last_tested FROM provider_connections WHERE id = ?"
+    )
+    .get(connectionId) as {
+    is_active: number;
+    provider_specific_data: string | null;
+    last_tested: string | null;
+  };
   return {
     isActive: row.is_active,
     psd: row.provider_specific_data ? JSON.parse(row.provider_specific_data) : {},
+    lastTested: row.last_tested,
   };
 }
 
@@ -139,7 +154,18 @@ test("operator-disable intent remains authoritative if isActive is true", () => 
 
 test("a passing test does not re-enable a connection the operator switched off", async () => {
   const nodeId = await createCompatibleNode("opdisable-single");
-  const connectionId = await createConnection(nodeId, "Operator Disable Single");
+  // Seed without the create route's background probe; this test owns the first verdict.
+  const connection = await createProviderConnection({
+    provider: nodeId,
+    authType: "apikey",
+    apiKey: "sk-operator-disable-test",
+    name: "Operator Disable Single",
+    isActive: false,
+    testStatus: "unknown",
+    providerSpecificData: { baseUrl: VALIDATION_BASE_URL },
+  });
+  assert.ok(connection);
+  const connectionId = connection.id;
 
   // Never activated: the first passing test still activates it (#11446).
   const first = await testSingleConnection(connectionId);
@@ -170,7 +196,7 @@ test("a passing test does not re-enable a connection the operator switched off",
 test("bulk deactivation is also respected by a later passing test", async () => {
   const nodeId = await createCompatibleNode("opdisable-bulk");
   const connectionId = await createConnection(nodeId, "Operator Disable Bulk");
-  await testSingleConnection(connectionId);
+  assert.equal(await waitForConnectionFollowUps(10_000), true);
   assert.equal(readRow(connectionId).isActive, 1);
 
   const response = await providersRoute.PATCH(
@@ -218,6 +244,109 @@ test("a skipped (unverifiable) test does not re-enable an operator-disabled conn
   );
 });
 
+test("an explicit test waits for the auto-test of the same connection", async () => {
+  // POST /api/providers starts an auto-test as a follow-up and the onboarding wizard asks for the
+  // explicit test right after it answers. Probing twice at once makes the second probe snapshot
+  // health the first has not persisted, so its guarded write is deferred and a working key is
+  // reported as failed. Holding the first probe shows whether the second waits or races it.
+  let releaseProbe: () => void = () => {};
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  try {
+    const nodeId = await createCompatibleNode("probe-wait");
+    const connectionId = await createConnection(nodeId, "Probe Wait");
+
+    const explicit = testSingleConnection(connectionId);
+    // Let the explicit test reach its wait while the auto-test probe is still held.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    releaseProbe();
+    const result = await explicit;
+    assert.equal(await waitForConnectionFollowUps(10_000), true, "the auto-test settles");
+
+    assert.notEqual(result.skipped, true, `expected a real probe, got ${JSON.stringify(result)}`);
+    assert.equal(result.valid, true, `expected the key to pass, got ${JSON.stringify(result)}`);
+    assert.ok(result.testedAt, "the explicit test reports its own timestamp");
+    assert.equal(typeof readRow(connectionId).lastTested, "string");
+  } finally {
+    releaseProbe();
+    probeGate = null;
+  }
+});
+
+test("two explicit tests behind the auto-test run one after the other", async () => {
+  let releaseProbe: () => void = () => {};
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  try {
+    const nodeId = await createCompatibleNode("probe-queue");
+    const connectionId = await createConnection(nodeId, "Probe Queue");
+
+    const explicit = [testSingleConnection(connectionId), testSingleConnection(connectionId)];
+    // Let both reach their wait while the auto-test probe is still held.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    releaseProbe();
+    const results = await Promise.all(explicit);
+    assert.equal(await waitForConnectionFollowUps(10_000), true, "the auto-test settles");
+
+    for (const result of results) {
+      assert.notEqual(result.skipped, true, `expected a real probe, got ${JSON.stringify(result)}`);
+      assert.equal(result.valid, true, `expected the key to pass, got ${JSON.stringify(result)}`);
+    }
+    assert.equal(readRow(connectionId).lastTested, results[1].testedAt, "the last in line wins");
+  } finally {
+    releaseProbe();
+    probeGate = null;
+  }
+});
+
+// Takes about 10 s: it goes through the real wait limit. The 60 s below only ends a broken run.
+test("a stuck probe holds back later tests only up to the wait limit", async () => {
+  let releaseProbe: () => void = () => {};
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  let explicit: ReturnType<typeof testSingleConnection>[] = [];
+  probeGate = new Promise<void>((resolve) => {
+    releaseProbe = resolve;
+  });
+  try {
+    const nodeId = await createCompatibleNode("probe-stuck");
+    const startedBefore = probesStarted;
+    const connectionId = await createConnection(nodeId, "Probe Stuck");
+    for (let i = 0; i < 1200 && probesStarted === startedBefore; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(probesStarted, startedBefore + 1, "the auto-test probe is held");
+    probeGate = null; // only the auto-test stays held
+
+    explicit = [testSingleConnection(connectionId), testSingleConnection(connectionId)];
+    const results = await Promise.race([
+      Promise.all(explicit),
+      new Promise<null>((resolve) => {
+        limit = setTimeout(() => resolve(null), 60_000);
+      }),
+    ]);
+    assert.ok(results, "later tests must not wait for the stuck probe forever");
+    for (const result of results) {
+      assert.notEqual(result.skipped, true, `expected a real probe, got ${JSON.stringify(result)}`);
+      assert.equal(result.valid, true, `expected the key to pass, got ${JSON.stringify(result)}`);
+    }
+
+    releaseProbe();
+    assert.equal(await waitForConnectionFollowUps(10_000), true, "the auto-test settles");
+    assert.equal(
+      readRow(connectionId).lastTested,
+      results[1].testedAt,
+      "the stuck probe must not overwrite the newer verdict"
+    );
+  } finally {
+    clearTimeout(limit);
+    releaseProbe();
+    probeGate = null;
+    await Promise.allSettled(explicit);
+  }
+});
+
 test("an operator disable during an in-flight probe is not undone when the probe passes", async () => {
   // The probe of a connection test can take seconds, and POST /api/providers
   // fires one in the background on create. When the operator switched the
@@ -243,8 +372,12 @@ test("an operator disable during an in-flight probe is not undone when the probe
     releaseProbe();
     const result = await inFlight;
     assert.equal(result.valid, true, `expected a passing test, got ${JSON.stringify(result)}`);
+    // The probe that was held is the creation auto-test; this explicit call waited for it and
+    // then ran on its own, so it reports its own timestamp. What must not change is the row:
+    // the held probe's write was suppressed, and the operator disable still stands.
+    assert.equal(typeof result.testedAt, "string");
     // The create route's background auto-test was held by the same gate.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(await waitForConnectionFollowUps(10_000), true);
 
     const row = readRow(connectionId);
     assert.equal(row.isActive, 0, "an in-flight passing probe must not undo an operator disable");

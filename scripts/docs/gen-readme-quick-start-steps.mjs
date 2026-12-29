@@ -3,8 +3,7 @@
 //
 //   node scripts/docs/gen-readme-quick-start-steps.mjs [--out path.svg]
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { realpathSync, readFileSync, writeFileSync } from "node:fs";
 import { esc, gridDefs, svgOpen } from "./readme-diagram-theme.mjs";
 import { outlineSvg } from "./readme-outline.mjs";
 
@@ -100,8 +99,8 @@ function card({ place, title, lines }, i) {
   return [
     `  <g class="quick-start-step" transform="translate(${x},${y})">`,
     `    <rect width="${CARD_W}" height="${CARD_H}" rx="12" class="surface"/>`,
-    '    <circle cx="36" cy="36" r="16" class="ok-bg"/>',
-    `    <text x="36" y="42" text-anchor="middle" class="h3" style="fill:var(--ok)">${i + 1}</text>`,
+    '    <circle cx="36" cy="36" r="16" class="surface-muted"/>',
+    `    <text x="36" y="42" text-anchor="middle" class="h3">${i + 1}</text>`,
     `    <text x="64" y="41" class="label" style="font-size:15px">${esc(place)}</text>`,
     `    <text x="20" y="86" class="h3" style="font-size:23px">${esc(title)}</text>`,
     ...lines.map(
@@ -134,7 +133,7 @@ export async function renderReadmeQuickStartSteps() {
   );
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const i = process.argv.indexOf("--out");
   if (i >= 0 && !process.argv[i + 1]) throw new Error("--out requires a path");
   const out = i >= 0 ? process.argv[i + 1] : "docs/diagrams/quick-start-steps.svg";

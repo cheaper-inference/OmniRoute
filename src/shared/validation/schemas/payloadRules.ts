@@ -21,6 +21,22 @@ export const payloadRuleModelSpecSchema = z
   })
   .strict();
 
+// A rule path is walked key by key through the request payload. `__proto__`, `constructor` and
+// `prototype` do not name a payload field, and `__proto__` would reach Object.prototype.
+const UNSAFE_PAYLOAD_PATH_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
+
+const isSafePayloadRulePath = (value: string) =>
+  !value.split(".").some((segment) => UNSAFE_PAYLOAD_PATH_SEGMENTS.has(segment.trim()));
+
+const UNSAFE_PAYLOAD_PATH_MESSAGE =
+  "path must not contain __proto__, constructor or prototype segments";
+
+const payloadRulePathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(isSafePayloadRulePath, UNSAFE_PAYLOAD_PATH_MESSAGE);
+
 // Optional guard on a rule. `eq` / `neq` / `in` need a `value` (`in` a list); `exists` / `missing`
 // take none. All conditions of a rule must hold.
 // The path needs at least one nonempty dot segment, the same check the runtime normalizer applies:
@@ -34,7 +50,8 @@ export const payloadRuleConditionSchema = z
       .refine(
         (value) => value.split(".").some((segment) => segment.trim().length > 0),
         "path needs at least one nonempty segment"
-      ),
+      )
+      .refine(isSafePayloadRulePath, UNSAFE_PAYLOAD_PATH_MESSAGE),
     op: z.enum(["eq", "neq", "in", "exists", "missing"]),
     value: z.unknown().optional(),
   })
@@ -62,7 +79,7 @@ export const payloadMutationRuleSchema = z
   .object({
     models: z.array(payloadRuleModelSpecSchema).min(1),
     params: z
-      .record(z.string().trim().min(1), z.unknown())
+      .record(payloadRulePathSchema, z.unknown())
       .refine((value) => Object.keys(value).length > 0, "params must contain at least one path"),
     when: z.array(payloadRuleConditionSchema).min(1).optional(),
   })
@@ -71,7 +88,7 @@ export const payloadMutationRuleSchema = z
 export const payloadFilterRuleSchema = z
   .object({
     models: z.array(payloadRuleModelSpecSchema).min(1),
-    params: z.array(z.string().trim().min(1)).min(1),
+    params: z.array(payloadRulePathSchema).min(1),
     when: z.array(payloadRuleConditionSchema).min(1).optional(),
   })
   .strict();
