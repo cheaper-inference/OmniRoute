@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-restore-waits-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -107,6 +108,7 @@ test("a restore waits for a log export", async () => {
     .run();
   __setLogExportChildOptionsForTest({
     modulePath: path.join(import.meta.dirname, "fixtures/logExportTestDestination.ts"),
+    coveragePreload: nativeCoverageArgs()[1],
   });
   const order: string[] = [];
   try {
