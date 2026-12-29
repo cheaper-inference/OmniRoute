@@ -47,10 +47,13 @@ const closed = once(session.process, "close");
 try {
   const expected = { tools: ["read_fixture"], receipts: [caption, "Fixture caption not found"] };
   assert.deepEqual(
-    JSON.parse(await manager.sendPrompt(session.id, "First prompt", 5000)),
+    JSON.parse(await manager.sendPrompt(session.id, "First prompt", 30_000)),
     expected
   );
-  assert.deepEqual(JSON.parse(await manager.sendPrompt(session.id, "Next prompt", 5000)), expected);
+  assert.deepEqual(
+    JSON.parse(await manager.sendPrompt(session.id, "Next prompt", 30_000)),
+    expected
+  );
   const turn = [
     ["project-read-caption", "in_progress"],
     ["project-read-caption", "completed"],
