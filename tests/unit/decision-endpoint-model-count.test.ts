@@ -14,17 +14,15 @@ test("counts distinct compatible catalogue models only", () => {
   }
 });
 
-test("counts the native Gemini model even when absent from the chat catalogue", () => {
-  assert.equal(decisionEndpointModelCount([], "/v1beta/decisions"), 1);
-  assert.equal(
-    decisionEndpointModelCount(
-      [
-        { id: "gemini/gemini-decision-1" },
-        { id: "gemini-decision-1", owned_by: "gemini" },
-        { id: "vertex/gemini-decision-1" },
-      ],
-      "/v1beta/decisions"
-    ),
-    1
-  );
+test("System One counts every catalogue row served by /v1/systemone", () => {
+  // Row shape written by upsertDecisionCatalogModel and appendDecisionsCatalogModels.
+  const systemOne = { api_format: "systemone", supported_endpoints: ["decisions"] };
+  const models = [
+    { id: "subq/subq-snap-preview", owned_by: "subq", ...systemOne },
+    { id: "eu-jev/eu-jeff-latest", owned_by: "eu-jev", ...systemOne },
+    { id: "typesafe/jev-preview", owned_by: "typesafe", ...systemOne },
+    { id: "openai/gpt-6-luna", owned_by: "openai" },
+  ];
+  assert.equal(decisionEndpointModelCount(models, "/v1/systemone"), 3);
+  assert.equal(decisionEndpointModelCount(models, "/v1/decisions"), 1);
 });

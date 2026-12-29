@@ -35,7 +35,6 @@ import VscodeTokenAliasCard from "./VscodeTokenAliasCard";
 
 const DECISION_ENDPOINTS = [
   { title: "OpenAI Decisions", path: "/v1/decisions" },
-  { title: "Gemini Decisions", path: "/v1beta/decisions" },
   { title: "System One", path: "/v1/systemone" },
 ] as const;
 
@@ -2065,7 +2064,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                   title={title}
                   path={path}
                   modelCount={decisionEndpointModelCount(allModels, path)}
-                  modelsLoading={path !== "/v1beta/decisions" && modelsLoading}
+                  modelsLoading={modelsLoading}
                   copy={copy}
                   copied={copied}
                   baseUrl={currentEndpoint}

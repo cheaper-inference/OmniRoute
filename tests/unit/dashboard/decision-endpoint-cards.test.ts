@@ -6,11 +6,11 @@ const source = readFileSync(
   "src/app/(dashboard)/dashboard/endpoint/EndpointPageClient.tsx",
   "utf8"
 );
-test("the dashboard renders and counts all three public decision routes", () => {
+test("the dashboard renders and counts the two public decision routes", () => {
   const catalog = source.match(/const DECISION_ENDPOINTS = \[([\s\S]*?)\] as const/)?.[1] ?? "";
   assert.deepEqual(
     [...catalog.matchAll(/path: "([^"]+)"/g)].map((m) => m[1]),
-    ["/v1/decisions", "/v1beta/decisions", "/v1/systemone"]
+    ["/v1/decisions", "/v1/systemone"]
   );
   assert.match(source, /DECISION_ENDPOINTS\.map\([\s\S]*?<EndpointCard[\s\S]*?path=\{path\}/);
   assert.match(source, /const availableEndpointCount[\s\S]*?\+\s*DECISION_ENDPOINTS\.length/);
