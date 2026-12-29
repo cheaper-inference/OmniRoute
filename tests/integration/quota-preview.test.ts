@@ -17,7 +17,21 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+
+const previewResponse = z.object({
+  decision: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("allow"), deprioritize: z.boolean().optional() }),
+    z.object({
+      kind: z.literal("block"),
+      reason: z.string(),
+      httpStatus: z.literal(429),
+      retryAfterSeconds: z.number().optional(),
+    }),
+  ]),
+});
+const errorResponse = z.object({ error: z.object({ message: z.string().min(1) }) });
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-quota-preview-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -70,8 +84,8 @@ test("GET /api/quota/preview without required query params → 400", async () =>
   );
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 400);
-  const body = await res.json();
-  assert.ok(body.error?.message, "Should have error message");
+  const body: unknown = await res.json();
+  errorResponse.parse(body);
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 400 response");
 });
 
@@ -81,7 +95,8 @@ test("GET /api/quota/preview with nonexistent poolId → 404", async () => {
   );
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 404);
-  const body = await res.json();
+  const body: unknown = await res.json();
+  errorResponse.parse(body);
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 404 response");
 });
 
@@ -96,12 +111,7 @@ test("GET /api/quota/preview with valid params → { decision } with kind", asyn
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 200);
 
-  const body = (await res.json()) as { decision: { kind: string } };
-  assert.ok(body.decision, "Response should have decision field");
-  assert.ok(
-    ["allow", "block"].includes(body.decision.kind),
-    `decision.kind must be "allow" or "block", got: ${body.decision.kind}`
-  );
+  previewResponse.parse(await res.json());
 });
 
 test("GET /api/quota/preview is dry-run: store counters unchanged after call", async () => {
@@ -119,7 +129,9 @@ test("GET /api/quota/preview is dry-run: store counters unchanged after call", a
   const req = await makeManagementSessionRequest(
     `http://localhost/api/quota/preview?apiKeyId=dryrun-key&poolId=${pool.id}&estimatedTokens=500`
   );
-  await previewRoute.GET(req);
+  const res = await previewRoute.GET(req);
+  assert.equal(res.status, 200);
+  previewResponse.parse(await res.json());
 
   // Post-peek value — must equal pre-peek (no consumption occurred)
   const after = await store.peek("dryrun-key", dim);
@@ -135,6 +147,5 @@ test("GET /api/quota/preview accepts optional estimatedUsd and estimatedRequests
   );
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { decision: unknown };
-  assert.ok(body.decision, "Should return decision");
+  previewResponse.parse(await res.json());
 });

@@ -16,7 +16,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+import { ProviderPlanSchema, QuotaDimensionSchema } from "@/lib/quota/dimensions";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+
+// Resolved plans can be empty until a provider is configured.
+const resolvedPlan = ProviderPlanSchema.extend({ dimensions: z.array(QuotaDimensionSchema) });
+const planResponse = z.object({ plan: resolvedPlan });
+const listResponse = z.object({ plans: z.array(resolvedPlan) });
+const revertedMetadata = z.object({ reverted: z.literal(true) });
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-quota-plans-crud-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -65,8 +73,7 @@ test("GET /api/quota/plans returns catalog providers (codex, kimi, etc.)", async
   const req = await makeManagementSessionRequest("http://localhost/api/quota/plans");
   const res = await plansRoute.GET(req);
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { plans: Array<{ provider: string; source: string }> };
-  assert.ok(Array.isArray(body.plans), "plans should be an array");
+  const body = listResponse.parse(await res.json());
   // Known providers from planRegistry
   const providers = body.plans.map((p) => p.provider);
   assert.ok(providers.includes("codex"), "Should include codex from catalog");
@@ -92,9 +99,7 @@ test("GET /api/quota/plans includes DB override plans", async () => {
   // List should include the override
   const listReq = await makeManagementSessionRequest("http://localhost/api/quota/plans");
   const listRes = await plansRoute.GET(listReq);
-  const body = (await listRes.json()) as {
-    plans: Array<{ connectionId: string | null; source: string }>;
-  };
+  const body = listResponse.parse(await listRes.json());
   const override = body.plans.find((p) => p.connectionId === "conn-override-1");
   assert.ok(override, "Override plan should appear in list");
   assert.equal(override?.source, "manual");
@@ -112,7 +117,7 @@ test("GET /api/quota/plans/[connectionId] returns catalog plan when no override"
     params: Promise.resolve({ connectionId: "conn-no-override" }),
   });
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { plan: { source: string } };
+  const body = planResponse.parse(await res.json());
   // No DB override, no catalog match → source="manual" (empty plan)
   assert.ok(["auto", "manual"].includes(body.plan.source), "Source should be auto or manual");
 });
@@ -137,9 +142,7 @@ test("GET /api/quota/plans/[connectionId] returns DB override when present", asy
   );
   const getRes = await planIdRoute.GET(getReq, { params: Promise.resolve({ connectionId }) });
   assert.equal(getRes.status, 200);
-  const body = (await getRes.json()) as {
-    plan: { source: string; dimensions: Array<{ unit: string; limit: number }> };
-  };
+  const body = planResponse.parse(await getRes.json());
   assert.equal(body.plan.source, "manual");
   assert.equal(body.plan.dimensions[0]?.unit, "requests");
   assert.equal(body.plan.dimensions[0]?.limit, 200);
@@ -171,7 +174,8 @@ test("PUT /api/quota/plans/[connectionId] with invalid body → 400", async () =
     params: Promise.resolve({ connectionId: "conn-bad-body" }),
   });
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body: unknown = await res.json();
+  z.object({ error: z.object({ message: z.string().min(1) }) }).parse(body);
   // Hard Rule #12
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 400 response");
 });
@@ -189,19 +193,12 @@ test("PUT /api/quota/plans/[connectionId] with valid body → source=manual + au
   );
   const res = await planIdRoute.PUT(req, { params: Promise.resolve({ connectionId }) });
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { plan: { source: string } };
+  const body = planResponse.parse(await res.json());
   assert.equal(body.plan.source, "manual");
 
   // Audit event
-  const logs = compliance.getAuditLog({ action: "quota.plan.updated", limit: 10 });
-  const events = Array.isArray(logs) ? logs : [];
-  const evt = events.find(
-    (e) =>
-      typeof e === "object" &&
-      e !== null &&
-      (e as Record<string, unknown>).action === "quota.plan.updated" &&
-      (e as Record<string, unknown>).target === connectionId
-  );
+  const events = compliance.getAuditLog({ action: "quota.plan.updated", limit: 10 });
+  const evt = events.find((e) => e.action === "quota.plan.updated" && e.target === connectionId);
   assert.ok(evt, "quota.plan.updated audit event must be present");
 });
 
@@ -236,21 +233,18 @@ test("DELETE /api/quota/plans/[connectionId] clears override → 204; GET revert
     `http://localhost/api/quota/plans/${connectionId}`
   );
   const getRes = await planIdRoute.GET(getReq, { params: Promise.resolve({ connectionId }) });
-  const body = (await getRes.json()) as { plan: { source: string; dimensions: unknown[] } };
+  const body = planResponse.parse(await getRes.json());
   // After delete, should fall back to catalog or empty (source=auto or manual-empty)
   // For a connectionId with no catalog match, source=manual + dimensions=[]
   assert.ok(["auto", "manual"].includes(body.plan.source));
 
   // B26: DELETE must emit logAuditEvent with quota.plan.updated + metadata.reverted=true
-  const logs = compliance.getAuditLog({ action: "quota.plan.updated", limit: 20 });
-  const events = Array.isArray(logs) ? logs : [];
+  const events = compliance.getAuditLog({ action: "quota.plan.updated", limit: 20 });
   const deleteEvt = events.find(
     (e) =>
-      typeof e === "object" &&
-      e !== null &&
-      (e as Record<string, unknown>).action === "quota.plan.updated" &&
-      (e as Record<string, unknown>).target === connectionId &&
-      (e as { metadata?: { reverted?: boolean } }).metadata?.reverted === true
+      e.action === "quota.plan.updated" &&
+      e.target === connectionId &&
+      revertedMetadata.safeParse(e.metadata).success
   );
   assert.ok(
     deleteEvt,

@@ -16,7 +16,24 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+import { QuotaStoreSettingsSchema } from "@/shared/schemas/quota";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+
+const settingsResponse = QuotaStoreSettingsSchema.extend({
+  redisUrlConfigured: z.boolean(),
+  redisUrl: z.null(),
+});
+const errorResponse = z.object({ error: z.object({ message: z.string().min(1) }) });
+
+async function readSettings(res: Response) {
+  const raw: unknown = await res.json();
+  // Check all fields before parsing strips unknown keys.
+  const text = JSON.stringify(raw);
+  assert.doesNotMatch(text, /redis:\/\//, "Redis URL must not appear in response");
+  assert.doesNotMatch(text, /\s+at\s+\//, "No stack trace in response");
+  return settingsResponse.parse(raw);
+}
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-quota-store-settings-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -72,29 +89,14 @@ test("GET /api/settings/quota-store returns driver + redisUrlConfigured (not URL
   const req = await makeManagementSessionRequest("http://localhost/api/settings/quota-store");
   const res = await settingsRoute.GET(req);
   assert.equal(res.status, 200);
-  const body = (await res.json()) as {
-    driver: string;
-    redisUrlConfigured: boolean;
-    redisUrl: null | string;
-  };
-
-  assert.ok(["sqlite", "redis"].includes(body.driver), "driver must be sqlite or redis");
-  assert.ok(typeof body.redisUrlConfigured === "boolean", "redisUrlConfigured must be boolean");
-
-  // Hard Rule #12 / #1 — URL must NEVER be returned
-  assert.equal(body.redisUrl, null, "Redis URL must be null (never returned)");
-
-  // Verify the raw Redis URL string is not anywhere in the response text
-  const responseText = JSON.stringify(body);
-  assert.doesNotMatch(responseText, /redis:\/\//, "Redis URL must not appear in response");
-  assert.doesNotMatch(responseText, /\s+at\s+\//, "No stack trace in response");
+  await readSettings(res);
 });
 
 test("GET /api/settings/quota-store redisUrlConfigured=false when no URL configured", async () => {
   delete process.env.QUOTA_STORE_REDIS_URL;
   const req = await makeManagementSessionRequest("http://localhost/api/settings/quota-store");
   const res = await settingsRoute.GET(req);
-  const body = (await res.json()) as { redisUrlConfigured: boolean };
+  const body = await readSettings(res);
   assert.equal(body.redisUrlConfigured, false);
 });
 
@@ -120,9 +122,8 @@ test("PUT /api/settings/quota-store driver=sqlite → 200", async () => {
   });
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { driver: string; redisUrl: null };
+  const body = await readSettings(res);
   assert.equal(body.driver, "sqlite");
-  assert.equal(body.redisUrl, null);
 });
 
 test("PUT /api/settings/quota-store driver=redis without URL → 400", async () => {
@@ -132,8 +133,8 @@ test("PUT /api/settings/quota-store driver=redis without URL → 400", async () 
   });
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 400);
-  const body = await res.json();
-  assert.ok(body.error?.message, "Should have error message");
+  const body: unknown = await res.json();
+  errorResponse.parse(body);
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 400 response");
 });
 
@@ -144,25 +145,13 @@ test("PUT /api/settings/quota-store driver=redis with valid URL → 200 + audit 
   });
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 200);
-  const body = (await res.json()) as {
-    driver: string;
-    redisUrlConfigured: boolean;
-    redisUrl: null;
-  };
+  const body = await readSettings(res);
   assert.equal(body.driver, "redis");
   assert.equal(body.redisUrlConfigured, true);
-  // Hard Rule #12 / #1 — URL NEVER in response
-  assert.equal(body.redisUrl, null);
 
   // Audit event
-  const logs = compliance.getAuditLog({ action: "quota.store.driver_changed", limit: 10 });
-  const events = Array.isArray(logs) ? logs : [];
-  const evt = events.find(
-    (e) =>
-      typeof e === "object" &&
-      e !== null &&
-      (e as Record<string, unknown>).action === "quota.store.driver_changed"
-  );
+  const events = compliance.getAuditLog({ action: "quota.store.driver_changed", limit: 10 });
+  const evt = events.find((e) => e.action === "quota.store.driver_changed");
   assert.ok(evt, "quota.store.driver_changed audit event must be present");
 
   // Verify the actual Redis URL was NOT logged in audit metadata
@@ -181,7 +170,7 @@ test("PUT /api/settings/quota-store with invalid driver → 400 (Zod)", async ()
   });
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 400);
-  const body = await res.json();
-  assert.ok(body.error?.message, "Should have error message");
+  const body: unknown = await res.json();
+  errorResponse.parse(body);
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 400 response");
 });
