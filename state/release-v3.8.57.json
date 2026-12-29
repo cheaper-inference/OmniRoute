@@ -3,30 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b178",
+    "batchId": "b179",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b178-4de129ca7ed6",
-    "candidateSha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
-    "baseSha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
-    "treeSha": "d258dbd5769c209fb67bcac3aa9dbb6be7923c8c",
+    "candidateRef": "omni-queue/release-v3.8.57/b179-344dea56cfef",
+    "candidateSha": "344dea56cfef0e5213646edf4dfd881ba5c18e8d",
+    "baseSha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+    "treeSha": "374742cb3fe0ea09e1ce5ad2d13db930ea9be360",
     "prs": [
       {
-        "n": 24597,
-        "head": "66da7c804bb9928fd06c805015035a9ce19d1bad",
-        "title": "fix(mcp): read Perplexity research events that end with a carriage return",
+        "n": 24556,
+        "head": "8fbc1d7c00e58a151a10e14d42ad76fd7feb7c3e",
+        "title": "fix(sse): accept harmless extra frames in Claude-format streams",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:30:10Z"
+        "labeledAt": "2026-12-29T04:45:48Z"
       },
       {
-        "n": 24600,
-        "head": "5d22fb7508e2b7be3c829a91a6a90c3c7fa55017",
-        "title": "test(combo): leave room for a stalled machine in the two-model wait case",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:33:52Z"
+        "n": 22878,
+        "head": "d88abe49d6cf193e09693cd4859e414effd16c62",
+        "title": "feat(dashboard): grant individual MCP tool scopes from the API key UI",
+        "author": "hadagalberto",
+        "labeledAt": "2026-12-29T04:46:29Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T04:35:10.596Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T04:51:12.808Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "475c8d1c20349ebcf92749975077ee9a82cd592b",
@@ -205,22 +205,31 @@
         "title": "feat(api): add a per-combo Logging toggle to the payload opt-out chain",
         "author": "adivekar-utexas",
         "labeledAt": "2026-12-29T04:09:13Z"
+      },
+      {
+        "n": 24597,
+        "head": "66da7c804bb9928fd06c805015035a9ce19d1bad",
+        "title": "fix(mcp): read Perplexity research events that end with a carriage return",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T04:30:10Z"
+      },
+      {
+        "n": 24600,
+        "head": "5d22fb7508e2b7be3c829a91a6a90c3c7fa55017",
+        "title": "test(combo): leave room for a stalled machine in the two-model wait case",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T04:33:52Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b178-4de129ca7ed6",
-      "requestedAt": "2026-12-29T05:03:51.773Z",
-      "afterMs": 1798520609000,
-      "runIds": [
-        52449832117
-      ],
-      "jobs": [
-        "Gate / Quality"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+      "ref": "omni-queue/release-v3.8.57/b178-4de129ca7ed6",
+      "status": "green",
+      "startedAt": "2026-12-29T04:35:10.596Z",
+      "signatures": []
+    },
     {
       "baseSha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
       "ref": "omni-queue/release-v3.8.57/b177-48e68cb9007b",
@@ -283,65 +292,21 @@
       "status": "green",
       "startedAt": "2026-12-29T01:42:22.871Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3e6bfdb717854ae0d5e4b9418ee5b6148eab3391",
-      "ref": "omni-queue/release-v3.8.57/b168-3e6bfdb71785",
-      "status": "green",
-      "startedAt": "2026-12-29T00:48:35.254Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 179,
-    "ciRuns": 182,
-    "landedPrs": 708,
-    "landedBatches": 141,
+    "batchSeq": 180,
+    "ciRuns": 183,
+    "landedPrs": 710,
+    "landedBatches": 142,
     "redBatches": 30,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T11:09:52.949Z",
-      "type": "checks-green",
-      "batchId": "b129",
-      "prs": [
-        24266,
-        24345,
-        24329
-      ],
-      "sha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52282412169"
-    },
-    {
-      "at": "2026-12-28T11:10:16.522Z",
-      "type": "land-blessed",
-      "batchId": "b129",
-      "prs": [
-        24266,
-        24345,
-        24329
-      ],
-      "sha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52282412169"
-    },
-    {
-      "at": "2026-12-28T11:10:19.965Z",
-      "type": "landed",
-      "batchId": "b129",
-      "prs": [
-        24266,
-        24345,
-        24329
-      ],
-      "sha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52282412169"
-    },
     {
       "at": "2026-12-28T11:13:55.703Z",
       "type": "checks-green",
@@ -4240,33 +4205,101 @@
         "Gate / Quality"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
+    },
+    {
+      "at": "2026-12-29T05:06:16.920Z",
+      "type": "land-blessed",
+      "batchId": "b178",
+      "prs": [
+        24597,
+        24600
+      ],
+      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
+    },
+    {
+      "at": "2026-12-29T05:06:20.639Z",
+      "type": "landed",
+      "batchId": "b178",
+      "prs": [
+        24597,
+        24600
+      ],
+      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
+    },
+    {
+      "at": "2026-12-29T05:08:13.568Z",
+      "type": "batch-started",
+      "batchId": "b180",
+      "prs": [
+        24120,
+        24602,
+        24436,
+        21374,
+        24437
+      ],
+      "sha": "c3e2a2acdd15474cc62f8e22740ab624d6d18ce7",
+      "detail": "5 PR(s) on 344dea56cfef; window 12; stacked on b179, compared with 475c8d1c2034",
+      "labeledAt": {
+        "21374": "2026-12-29T04:56:36Z",
+        "24120": "2026-12-29T04:52:34Z",
+        "24436": "2026-12-29T04:56:19Z",
+        "24437": "2026-12-29T05:02:36Z",
+        "24602": "2026-12-29T04:52:51Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453575932"
     }
   ],
-  "updatedAt": "2026-12-29T05:06:13.906Z",
+  "updatedAt": "2026-12-29T05:08:15.222Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T04:50:28.880Z",
+  "lastFullReadAt": "2026-12-29T05:07:24.367Z",
   "stack": [
     {
-      "batchId": "b179",
-      "candidateRef": "omni-queue/release-v3.8.57/b179-344dea56cfef",
-      "candidateSha": "344dea56cfef0e5213646edf4dfd881ba5c18e8d",
-      "baseSha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+      "batchId": "b180",
+      "candidateRef": "omni-queue/release-v3.8.57/b180-c3e2a2acdd15",
+      "candidateSha": "c3e2a2acdd15474cc62f8e22740ab624d6d18ce7",
+      "baseSha": "344dea56cfef0e5213646edf4dfd881ba5c18e8d",
       "compareSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-      "treeSha": "374742cb3fe0ea09e1ce5ad2d13db930ea9be360",
+      "treeSha": "3fd8be624fbc9b71dfa7b77aea8bc4f23591a376",
       "prs": [
         {
-          "n": 24556,
-          "head": "8fbc1d7c00e58a151a10e14d42ad76fd7feb7c3e",
-          "title": "fix(sse): accept harmless extra frames in Claude-format streams",
+          "n": 24120,
+          "head": "dd97df48ab65a2145c7eabbe457ac00facbdd8e7",
+          "title": "test: make timing-dependent tests independent of machine speed",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T04:45:48Z"
+          "labeledAt": "2026-12-29T04:52:34Z"
         },
         {
-          "n": 22878,
-          "head": "d88abe49d6cf193e09693cd4859e414effd16c62",
-          "title": "feat(dashboard): grant individual MCP tool scopes from the API key UI",
-          "author": "hadagalberto",
-          "labeledAt": "2026-12-29T04:46:29Z"
+          "n": 24602,
+          "head": "1779c7136ada54f8e975b59bee175d122095541e",
+          "title": "docs(claude): correct the context window Claude Code assumes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T04:52:51Z"
+        },
+        {
+          "n": 24436,
+          "head": "4d945685ce92aa98b96cf5dcdbb2e23ccc3cc0b8",
+          "title": "refactor: narrow RTK import errors and response values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:56:19Z"
+        },
+        {
+          "n": 21374,
+          "head": "003ea37d579c1756af2bf236e53099b21cf02295",
+          "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-provider",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-29T04:56:36Z"
+        },
+        {
+          "n": 24437,
+          "head": "be37fe052d336cf7731178046502e3005a70e107",
+          "title": "refactor(dashboard): narrow stored sidebar pin values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T05:02:36Z"
         }
       ],
       "chainPrs": [
@@ -4458,14 +4491,24 @@
           "title": "test(combo): leave room for a stalled machine in the two-model wait case",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-29T04:33:52Z"
+        },
+        {
+          "n": 24556,
+          "head": "8fbc1d7c00e58a151a10e14d42ad76fd7feb7c3e",
+          "title": "fix(sse): accept harmless extra frames in Claude-format streams",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T04:45:48Z"
+        },
+        {
+          "n": 22878,
+          "head": "d88abe49d6cf193e09693cd4859e414effd16c62",
+          "title": "feat(dashboard): grant individual MCP tool scopes from the API key UI",
+          "author": "hadagalberto",
+          "labeledAt": "2026-12-29T04:46:29Z"
         }
       ],
-      "startedAt": "2026-12-29T04:51:12.808Z",
+      "startedAt": "2026-12-29T05:08:07.570Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T05:06:13.906Z"
-  }
+  ]
 }
