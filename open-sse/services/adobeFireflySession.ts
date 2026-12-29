@@ -12,10 +12,11 @@
  *     The durable browser profile holds Adobe SSO; Playwright is not required.
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensureSecureDir, writeSecureFile } from "../utils/secureFileWrite.ts";
+import { hasRequiredProxyContext } from "../utils/proxyFetch.ts";
 import { buildAdobeArpSessionId, extractAdobeArpSessionId } from "./adobeFireflyArp.ts";
 import {
   AdobeFireflyError,
@@ -431,6 +432,8 @@ export function estimateAdobeTokenExpiry(accessToken: string): number {
  * runner alive for the full 75s warm timeout.
  */
 function browserRefreshEnabled(): boolean {
+  // CDP uses its own network path; never warm or join a warm in a required-egress edit.
+  if (hasRequiredProxyContext()) return false;
   if (process.env.ADOBE_FIREFLY_BROWSER_REFRESH === "0") return false;
   if (process.env.NODE_ENV === "test") return false;
   if (process.env.VITEST || process.env.NODE_TEST_CONTEXT) return false;

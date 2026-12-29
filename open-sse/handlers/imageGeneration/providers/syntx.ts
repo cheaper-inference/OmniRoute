@@ -18,6 +18,7 @@ import {
 } from "../../../services/syntxMedia.ts";
 import { looksLikeJwt } from "../../../services/syntxAuth.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
+import { inheritImageDispatchFallbackClassification } from "../fallbackClassification.ts";
 
 type ImageBody = Record<string, unknown> & {
   prompt?: unknown;
@@ -205,13 +206,16 @@ export async function handleSyntxImageGeneration({
     providerSpecificData: credentials?.providerSpecificData,
   });
   if (!looksLikeJwt(token)) {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 401,
-      startTime,
-      error: "Missing SYNTX JWT — paste the Authorization Bearer token from syntx.ai",
-    });
+    return {
+      ...saveImageErrorResult({
+        provider,
+        model,
+        status: 401,
+        startTime,
+        error: "Missing SYNTX JWT — paste the Authorization Bearer token from syntx.ai",
+      }),
+      submissionState: "not-submitted" as const,
+    };
   }
   try {
     return await runSyntxImageJob({
@@ -229,12 +233,15 @@ export async function handleSyntxImageGeneration({
     const status = error instanceof SyntxMediaError ? error.status : 502;
     const message = sanitizeErrorMessage(error instanceof Error ? error.message : error);
     log?.error?.("IMAGE", `SYNTX image generation failed: ${message}`);
-    return saveImageErrorResult({
-      provider,
-      model,
-      status,
-      startTime,
-      error: message || "SYNTX image generation failed",
-    });
+    return inheritImageDispatchFallbackClassification(
+      error,
+      saveImageErrorResult({
+        provider,
+        model,
+        status,
+        startTime,
+        error: message || "SYNTX image generation failed",
+      })
+    );
   }
 }

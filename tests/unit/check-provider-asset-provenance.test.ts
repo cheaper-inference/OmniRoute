@@ -711,7 +711,8 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // Deepgram brand update (#23900) moves one proven theSVG mark to the current
     // contributor-supplied mark with no pinned upstream source: proven 74 → 73,
     // unresolved 6 → 7.
-    /152\/152 registered; proven=73 probable=72 unresolved=7; duplicate-groups=1/
+    // BharatCode (#24225) adds one unresolved contributor-supplied logomark: 152 → 153.
+    /153\/153 registered; proven=73 probable=72 unresolved=8; duplicate-groups=1/
   );
 });
 

@@ -1,0 +1,1 @@
+- **feat(pricing):** add `freetheai` as an opt-in pricing sync source that reads the keyless FreeTheAi public price list; user-set prices still win ([#24286](https://github.com/cheaper-inference/OmniRoute/pull/24286)) — thanks @Rahulsharma0810

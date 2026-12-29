@@ -345,7 +345,7 @@ async function resolveSystemOneCredentials(
     target.provider,
     null,
     narrowed.allowedConnections,
-    target.backend === "gemini" ? target.upstreamModel : null
+    target.backend === "gemini" || target.backend === "evren" ? target.upstreamModel : null
   );
   if (!credentials || isDisallowedGeminiEnvCredential(target, credentials)) {
     return {

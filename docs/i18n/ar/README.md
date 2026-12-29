@@ -72,7 +72,7 @@
 <div align="center">
   <b>🌐 بـ 67 لغة</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="الإنجليزية (en)" title="الإنجليزية (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="الإنجليزية (en)" title="الإنجليزية (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="البرتغالية — البرازيل (pt-BR)" title="البرتغالية — البرازيل (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="البرتغالية (pt)" title="البرتغالية (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="الإسبانية (es)" title="الإسبانية (es)"></a>
@@ -1484,7 +1484,7 @@ Quadlet على Linux/systemd.
   <tr><td nowrap><b>بيئة التشغيل</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (الإصدار 22.x بدءًا من 22.22.2، والإصدارات من 24.x إلى 26.x). تم تثبيت Bun 1.4.5 لتشغيل بعض نصوص البناء فقط ومسار توافق يُبذل فيه أفضل جهد؛ ولا تُعد بيئة تشغيل مدعومة</td></tr>
   <tr><td nowrap><b>اللغة</b></td><td>TypeScript 6 للتطبيق ومحرك البث (<code>src/</code> و<code>open-sse/</code>)؛ أما واجهة سطر الأوامر <code>omniroute</code> في <code>bin/</code> فهي JavaScript بوحدات ES</td></tr>
   <tr><td nowrap><b>إطار العمل</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، مع Keak CI UI Kit المضمّنة في المستودع (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>قاعدة البيانات</b></td><td>SQLite مع تسجيل WAL من خلال better-sqlite3، مع سلسلة احتياطية لبرامج التشغيل — 178 وحدة في <code>src/lib/db/</code>، و281 عملية ترحيل</td></tr>
+  <tr><td nowrap><b>قاعدة البيانات</b></td><td>SQLite مع تسجيل WAL من خلال better-sqlite3، مع سلسلة احتياطية لبرامج التشغيل — 213 وحدة في <code>src/lib/db/</code>، و281 عملية ترحيل</td></tr>
   <tr><td nowrap><b>الذاكرة</b></td><td>بحث كامل النصوص باستخدام SQLite FTS5 + تضمينات متجهية مكمّمة إلى int8 مع اضمحلال مُنمّط؛ وQdrant اختياري</td></tr>
   <tr><td nowrap><b>المخططات</b></td><td>Zod 4 — عقود API والتحقق من مدخلات/مخرجات أدوات MCP</td></tr>
   <tr><td nowrap><b>البروتوكولات</b></td><td>MCP (stdio / SSE / Streamable HTTP، ‏129 أدوات) + A2A v0.3 (JSON-RPC 2.0 + SSE) مع توافق عميل A2A v1.0</td></tr>

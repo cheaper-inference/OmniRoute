@@ -215,7 +215,6 @@
     "magnific",
     "maritalk",
     "maxai",
-    "megabrain",
     "meganova-ai",
     "meta-llama",
     "minimax",
@@ -297,7 +296,6 @@
     "recraft",
     "regolo",
     "reka",
-    "renderhour",
     "replicate",
     "requesty",
     "rev-ai",
@@ -1999,6 +1997,92 @@
         "url": "https://dataforseo.com/terms-of-service",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "fastrun",
+      "addedOn": "2026-12-18",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.fastrun.si/api-reference/introduction",
+      "checkedAt": "2026-12-18",
+      "checkedExcerpt": "The fastrun API follows OpenAI's API. Requests and responses have the same shape, so OpenAI SDKs and tools work with only the base URL, key and model changed."
+    },
+    {
+      "providerId": "pinecone",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.pinecone.io/reference/api/database-limits/rate-limits.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The Starter plan includes 5 million embedding tokens per model and 500 rerank requests every month.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.pinecone.io/legal/master-subscription-agreement/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "contextual-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.contextual.ai/admin-setup/pricing-billing.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts start with a single credit of 25 US dollars.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://contextual.ai/legal/terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "lumenfall",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://lumenfall.ai/models/black-forest-labs/flux.1-schnell-fp8",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The flux.1-schnell-fp8 model is offered free of charge at up to 1024x1024.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://lumenfall.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "moondream",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://moondream.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Each workspace gets 5 US dollars of credit every month.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://moondream.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "vidu",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://platform.vidu.com/docs/overview/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Vidu bills video by the second in prepaid credits, and no free credit is confirmed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://platform.vidu.com/docs/terms-and-policies/terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "varosity",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://varosity.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts can get one credit of 1.50 US dollars after confirming an email, one per company email domain.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://varosity.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
     }
   ],
   "contributorPending": [
@@ -2033,6 +2117,7 @@
     "inf-code",
     "aigrow",
     "dagon",
+    "telnyx",
     "wavespeed",
     "mistral-vibe",
     "deepseek-search",
@@ -12739,6 +12824,801 @@
         }
       ],
       "historicalGaps": []
+    },
+    "fastrun": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/api-reference/introduction",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/authentication",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/models",
+          "checkedAt": "2026-12-18"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-35b-a3b",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
+          "checkedAt": "2026-12-18"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "evren": {
+      "evidence": [
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-asr-1.7b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "voxcpm2", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-embedding-8b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-reranker-8b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-guard-4b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "pinecone": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.pinecone.io/legal/master-subscription-agreement/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/pinecone-io/pinecone-api/refs/heads/main/2026-10/inference_2026-10.oas.yaml",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/pinecone-io/pinecone-api/refs/heads/main/2026-10/inference_2026-10.oas.yaml",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "contextual-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://contextual.ai/legal/terms-of-use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.contextual.ai/api-reference/openapi.json",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.contextual.ai/api-reference/openapi.json",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "lumenfall": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://lumenfall.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lumenfall.ai/quickstart.md",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lumenfall.ai/quickstart.md",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "moondream": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://moondream.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moondream3.1-9B-A2B",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://moondream.ai/pricing",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "vidu": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/terms-and-policies/terms-of-use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/api-reference/video-models/vidu-q3/text-to-video",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/api-reference/video-models/vidu-q3/text-to-video",
+          "checkedAt": "2026-12-26"
+        }
+      ]
+    },
+    "varosity": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/docs/agent-video-sdk",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/docs/agent-video-sdk",
+          "checkedAt": "2026-12-25"
+        }
+      ]
     }
   }
 }

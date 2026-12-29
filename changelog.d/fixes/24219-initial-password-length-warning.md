@@ -1,0 +1,1 @@
+- **fix(auth):** The server warns at startup when `INITIAL_PASSWORD` is longer than the 200 characters the dashboard login accepts, and says how to set a shorter password ([#24219](https://github.com/cheaper-inference/OmniRoute/pull/24219)).

@@ -237,6 +237,13 @@ export interface RegistryEntry {
    * that the provider can route.
    */
   liveCatalogAuthoritative?: boolean;
+  /**
+   * Unit of the `pricing` object in the provider's `/v1/models` entries. Set it only when the
+   * provider documents that unit: catalogs use the same keys for USD per token and per million.
+   * Synced models then carry their price, below the operator's own prices and above every other
+   * source. "usd-per-token" is OpenRouter's shape (`prompt`, `completion`, `input_cache_read`).
+   */
+  catalogPricing?: "usd-per-token";
   /** Default context window for all models in this provider (can be overridden per-model) */
   defaultContextLength?: number;
   /**

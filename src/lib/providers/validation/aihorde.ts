@@ -43,11 +43,11 @@ export async function validateAiHordeProvider({
       return { valid: false, error: `Horde validation failed (${response.status})` };
     }
 
-    const body = await response.json().catch(() => null);
+    const body: unknown = await response.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return { valid: false, error: "Horde validation returned an unexpected body" };
     }
-    const username = (body as { username?: unknown }).username;
+    const username = "username" in body ? body.username : undefined;
     if (typeof username !== "string" || !username.trim()) {
       return { valid: false, error: "Invalid API key" };
     }
@@ -57,7 +57,7 @@ export async function validateAiHordeProvider({
       error: null,
       method: key === AI_HORDE_ANONYMOUS_KEY ? "aihorde_anonymous" : "aihorde_find_user",
     };
-  } catch (error) {
+  } catch (error: unknown) {
     return toValidationErrorResult(error);
   }
 }

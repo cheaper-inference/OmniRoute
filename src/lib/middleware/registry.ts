@@ -400,6 +400,11 @@ export function withPauseState(hook: HookConfig): HookConfig {
   return { ...hook, disabledUntil: live.disabledUntil, lastError: live.lastError };
 }
 
+/** Whether `runHooks()` would run at least one hook on a request that is not a combo. */
+export function hasActiveGlobalHook(): boolean {
+  return getAllHooks().some((h) => h.enabled && !isPaused(h) && h.scope.type === "global");
+}
+
 /**
  * Get all registered hooks.
  */
@@ -526,18 +531,6 @@ export async function runHooks(
   }
 
   return { context };
-}
-
-/**
- * Get execution logs.
- */
-export function getHookLogs(hookName?: string, limit = 50): HookLogEntry[] {
-  const state = getRegistryState();
-  let logs = state.logs;
-  if (hookName) {
-    logs = logs.filter((l) => l.hookName === hookName);
-  }
-  return logs.slice(-limit);
 }
 
 /**

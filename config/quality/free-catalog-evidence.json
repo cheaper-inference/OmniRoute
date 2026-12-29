@@ -5021,6 +5021,18 @@
       "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
       "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
       "modelId": "gemini-3.8-flash"
+    },
+    {
+      "provider": "moondream",
+      "modelId": "moondream3.1-9B-A2B",
+      "catalogHash": "4ea4ab1514306020f28f18fa8d20ede5788c8813ad98b17ec72215fe0ec01e8b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://moondream.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "Each workspace gets 5 US dollars of credit every month. The pricing page lists this model.",
+      "limitations": "The credit is a dollar balance, so there is no fixed token allowance. Whether a card is required was not checked."
     }
   ]
 }

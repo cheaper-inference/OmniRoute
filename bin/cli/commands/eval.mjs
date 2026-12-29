@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { apiFetch } from "../api.mjs";
+import { apiFetch, getBaseUrl, resolveCredential } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -145,8 +145,8 @@ export async function runEvalRun(suiteId, opts, cmd) {
       await startEvalWatchTui({
         runId: run.id,
         suiteId: opts.suite,
-        baseUrl: globalOpts.baseUrl ?? "http://localhost:20128",
-        apiKey: globalOpts.apiKey ?? process.env.OMNIROUTE_API_KEY,
+        baseUrl: getBaseUrl(globalOpts),
+        apiKey: await resolveCredential(globalOpts),
       });
     } else {
       process.stderr.write("\nWatching run... (Ctrl+C to detach)\n");

@@ -23,13 +23,26 @@ import { TierTour } from "./steps/TierTour";
 const STEP_IDS = ["welcome", "tiers", "security", "provider", "test", "done"];
 const STEP_ICONS = ["waving_hand", "layers", "lock", "dns", "play_circle", "check_circle"];
 
-const COMMON_PROVIDERS = [
-  { id: "openai", name: "OpenAI", color: "#10A37F" },
-  { id: "anthropic", name: "Anthropic", color: "#D97757" },
+type CommonProvider = {
+  id: string;
+  name: string;
+  color: string;
+  /** What a custom address looks like. A provider without one is added at its own address. */
+  urlExample?: string;
+};
+
+const COMMON_PROVIDERS: CommonProvider[] = [
+  { id: "openai", name: "OpenAI", color: "#10A37F", urlExample: "https://api.openai.com/v1" },
+  {
+    id: "anthropic",
+    name: "Anthropic",
+    color: "#D97757",
+    urlExample: "https://api.anthropic.com/v1/messages",
+  },
   { id: "gemini", name: "Google AI", color: "#4285F4" },
   { id: "openrouter", name: "OpenRouter", color: "#6B21A8" },
-  { id: "groq", name: "Groq", color: "#F55036" },
-  { id: "mistral", name: "Mistral", color: "#FF7000" },
+  { id: "groq", name: "Groq", color: "#F55036", urlExample: "https://api.groq.com/openai/v1" },
+  { id: "mistral", name: "Mistral", color: "#FF7000", urlExample: "https://api.mistral.ai/v1" },
 ];
 
 /**
@@ -123,6 +136,7 @@ export default function OnboardingWizard() {
   }));
 
   const currentStep = STEPS[step];
+  const urlExample = COMMON_PROVIDERS.find((p) => p.id === selectedProvider)?.urlExample;
   const isLastStep = step === STEPS.length - 1;
 
   const handleNext = () => {
@@ -220,23 +234,16 @@ export default function OnboardingWizard() {
     setErrorMessage("");
     try {
       const provider = COMMON_PROVIDERS.find((p) => p.id === selectedProvider);
-      const defaultUrls = {
-        openai: "https://api.openai.com",
-        anthropic: "https://api.anthropic.com",
-        gemini: "https://generativelanguage.googleapis.com",
-        openrouter: "https://openrouter.ai/api",
-        groq: "https://api.groq.com/openai",
-        mistral: "https://api.mistral.ai",
-      };
+      const baseUrl = providerUrl.trim();
       const res = await fetch("/api/providers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: selectedProvider,
           name: providerName || provider?.name || selectedProvider,
-          url: providerUrl || defaultUrls[selectedProvider] || "",
           apiKey: providerKey,
           isActive: true,
+          ...(baseUrl ? { providerSpecificData: { baseUrl } } : {}),
         }),
       });
       if (!res.ok) {
@@ -537,6 +544,7 @@ export default function OnboardingWizard() {
                     onValueChange={(id) => {
                       const provider = COMMON_PROVIDERS.find((p) => p.id === id);
                       setSelectedProvider(id);
+                      setProviderUrl("");
                       if (provider) setProviderName(provider.name);
                     }}
                     className="[&_.ci-radio-group__items]:grid-cols-2 sm:[&_.ci-radio-group__items]:grid-cols-3 [&_.ci-radio-group__items]:gap-2"
@@ -561,13 +569,16 @@ export default function OnboardingWizard() {
                       value={providerKey}
                       onChange={(e) => setProviderKey(e.target.value)}
                     />
-                    <Input
-                      type="text"
-                      placeholder={t("customUrlOptional")}
-                      aria-label={t("customUrlOptional")}
-                      value={providerUrl}
-                      onChange={(e) => setProviderUrl(e.target.value)}
-                    />
+                    {urlExample && (
+                      <Input
+                        type="text"
+                        placeholder={t("customUrlOptional")}
+                        aria-label={t("customUrlOptional")}
+                        hint={urlExample}
+                        value={providerUrl}
+                        onChange={(e) => setProviderUrl(e.target.value)}
+                      />
+                    )}
                   </div>
                 )}
               </div>

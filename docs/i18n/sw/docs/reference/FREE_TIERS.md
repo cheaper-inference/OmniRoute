@@ -42,6 +42,8 @@ Takwimu hizi zinaelezea akaunti tofauti za watu wengine na masharti ya ustahiki 
 
 Kubwa zaidi** kumbukumbu** wachangiaji wa takwimu halisi leo: `groq` 24M (kofia 4 kwa kila mfano), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` haihesabiwi tena: miundo yake isiyolipishwa iliyoorodheshwa iliondolewa kwenye katalogi. `longcat` haihesabiki tena: ofa yake ya LongCat-2.0 imetiwa alama kuwa imekomeshwa.
 
+<a id="correction-november-2026"></a>
+
 ## Marekebisho, Novemba 2026
 
 Hadi toleo hili, ukurasa huu na README walisema tokeni za bure bilioni 1.62 kwa mwezi. Hilo lilikuwa kosa. Mabwawa manne yalibeba 93% yake, na zote nne zilikuwa zimebadilika kwa mtoa huduma huku katalogi yetu ikisalia sawa. Takwimu halisi leo ni tokeni za bure za ~ 135M kwa mwezi. Jedwali linaweka kilichobadilika kwa kila mtoa huduma karibu na tulichokosea.
@@ -80,6 +82,8 @@ Nini maana ya kila hesabu ya umma:
 - **Imealamishwa na ofa isiyolipishwa** (+ 140 leo): kila mtoa huduma ambaye ingizo lake la usajili hubeba `hasFree`, ikijumuisha utafutaji, watoa huduma za sauti na maudhui, majaribio na salio la kujisajili.
 
 Kila hesabu imeorodheshwa, haijajaribiwa kwa kila simu: inasema orodha hiyo inaorodhesha nini, sio kwamba kila njia inajibu hivi sasa.
+
+<a id="how-we-count"></a>
 
 ## Jinsi tunavyohesabu
 
