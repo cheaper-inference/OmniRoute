@@ -67,6 +67,8 @@ The rejection is an HTTP `413` with `error.code` set to `PAYLOAD_TOO_LARGE` and 
 
 To raise the limit, save a higher value at `/dashboard/settings/advanced`, or send `PATCH /api/settings` with `{"maxBodySizeMb": 50}`. Values from 1 to 500 MB are accepted, it applies without a restart, and 50 restores the previous chat limit. Two other limits can still stop a larger body: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, when set, also caps a saved limit, and the Kubernetes ingress annotation `proxy-body-size` (`50m` in the shipped manifests) has to be raised separately for anything above 50 MB.
 
+**Request body limits count the bytes actually read.** A body sent without a `Content-Length` (chunked) is now refused with `413` once it passes the route limit, on `/v1/embeddings`, `/v1/messages/count_tokens` and `/v1beta/models/*`.
+
 **How to verify it worked**: run your agent/cron twice in quick succession and confirm both succeed. Before the fix, the second run typically throws `429`/`401`. After the fix, failures (if any) are retried transparently and the call completes. You can also `curl /monitoring/health` and watch the `rateLimitedUntil` field on the provider connections and the `circuitBreakers.providerBreakers[].state` for the affected providers — the state is one of `CLOSED`, `DEGRADED`, `OPEN`, or `HALF_OPEN` (see `src/shared/utils/circuitBreaker.ts`), and a provider that keeps failing will flip `CLOSED → DEGRADED → OPEN` before the reset window lets a probe through (`HALF_OPEN`).
 
 **If you still see 429**: the active account for that provider has genuinely exhausted its _quota_ (not just rate). Add a second account for the same provider in the OmniRoute dashboard → Providers → Accounts, or mix in another free provider (e.g. `routeway`, `auggie`). Rotation only helps with transient rate/400/401; a hard quota exhaustion requires a second credential or a different provider.
@@ -265,13 +267,16 @@ until it lands, new releases can repeat this.
 1. **Verify your download first** (rules out a tampered file). Every release publishes
    `latest.yml`, whose `sha512` field (base64) covers the `OmniRoute.Setup.<version>.exe`
    installer. In PowerShell, from the folder containing the installer:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    The output must match `latest.yml` → `sha512`. If it does not, delete the file and
    re-download only from the [GitHub releases page](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Restore + exclude** — restore the rolled-back items from quarantine and add an exclusion
    for `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
    then reinstall.
@@ -297,10 +302,12 @@ until it lands, new releases can repeat this.
 **Fix:**
 
 1. Install a supported Node.js LTS release (recommended: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verify your version: `node --version` should show `v24.0.0` or newer on the 24.x LTS line
 3. Reinstall OmniRoute: `npm install -g omniroute`
 4. Restart: `omniroute`
@@ -467,10 +474,12 @@ see [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 1. **Quick diagnostic:** Run `curl -4 http://localhost:20128/v1/models`. If it works with `-4` but fails without, you have an IPv6 bind mismatch.
 2. **Permanent fix:** Bind to IPv4 explicitly by using `-p 127.0.0.1:20128:20128` in your `docker run` command:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
+
    This forces the IPv4 bind and also avoids exposing the proxy on all host interfaces.
 
 ---
@@ -563,7 +572,7 @@ If a provider repeatedly enters OPEN state:
 
 ### "Unsupported model" error
 
-- Use a model id whose first segment is a provider you have credentials for (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Bare `deepgram/nova-3` requires a native Deepgram key.
+- Use a model id whose first segment is a provider you have credentials for (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), or one that another connected provider also lists.
 - Verify the provider is connected in **Dashboard → Providers**
 
 ### Transcription returns empty or fails

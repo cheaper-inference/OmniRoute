@@ -380,13 +380,19 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 OpenRouter נחשב כספק מטמון רק עבור דגמי `anthropic/*` : בקשות קוד Claude שומרות על נקודות השבירה `cache_control` שלהן (4 לכל היותר) והשומר מגן על הקידומת, בעוד שכל משפחת OpenRouter אחרת (`openai/`, `google/`, `qwen/`, ...) נשארת מופשטת וללא שמירה.
 
+#### יציבות קידומת (נקודות שבירה מתגלגלות)
+
+ספק תואם קידומת שמור לפי תוכן, לא לפי המקום שבו נקודת הפסיקה יושבת — אלא נקודת הפריצה מחליטה איזו קידומת מאוחסנת במטמון** בִּכלָל** . כאשר לקוח מזיז את נקודת השבירה שלו בכל סיבוב (קוד Claude מסמן את ההודעה השנייה-לאחרונה), טרנספורמציה שמתנהגת אחרת בבלוק מסומן מייצרת גוף שההודעות המוקדמות שלו משתנות ככל שהסמן מתקדם. לאחר מכן, הספק מתאים רק עד לנקודת השבירה האחרונה שעדיין תואמת —, בדרך כלל המערכת מבקשת — ומחייבת מחדש את הכל אחריו.
+
+לכן הדחיסה צריכה להישאר א** פונקציה טהורה של התוכן** : `cache_control` הם מטא נתונים שמועברים ללא נגיעה, אף פעם לא סיבה לדלג על בלוק. כלל זה מחייב את המנועים לכל הודעה; `session-dedup` (התוכן כבר נשלח בהפעלה זו), `read-lifecycle` (רק לאחר ש- read/write מאוחר יותר נוגע באותו נתיב) והזדקנות מתקדמת (מרחק פנייה) אינם פונקציות של ההודעה בלבד, וזו הסיבה שאותם מזהים נמצאים מחוץ לרשימת הלבנים של התזכירים הדטרמיניסטיים (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` דוחס `tool_result` מסומן בדיוק כמו אחד לא מסומן מסיבה זו (רגרסיה: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), והאזור החי (`liveZone.ts`) אוכף את אותו כלל רמה אחת למעלה על ידי שימוש חוזר בקידומת קפואה, יציבה בתים ושכבת-על רק על סמני הבקשה הנוכחית.
+
 ### הזדקנות מתקדמת
 
 שיחות ארוכות צוברות תפניות רבות של מסרים, אך פניות ישנות הופכות לפחות רלוונטיות. `progressiveAging.ts`** משפיל הודעות לפי מרחק פנייה** (מרחק נמדד מסוף השיחה). עם ברירות המחדל הנשלחות (`verbatim: 2, light: 2, moderate: 3`):
 
 - **2 פניות אחרונות (מרחק ≤ 2)** : נשמר מילה במילה
 - **מרחק 3** : דחיסה של איש מערות (הסרת מילוי)
-- **מרחק 4 +** : הודעות עוזר מסוכמות; הודעות משתמש מופחתות לשורה הראשונה שלהן, מוגבלת ל-120 תווים; תפקידים אחרים ללא פגע. הנחיות מערכת, הודעות שכבר ישנו והודעת המשתמש העדכנית נשמרות תמיד מילה במילה ללא קשר למרחק. שום דבר לא נשמט באופן מוחלט, ולא ניתן להגיע לרצועת `light` עם ברירות המחדל שנשלחו (`light` שווה `verbatim`).
+- **מרחק 4 +** : הודעות עוזר מסוכמות; הודעות משתמש מופחתות לשורה הראשונה שלהן, מוגבלת ל-120 תווים; תפקידים אחרים ללא פגע. הנחיות מערכת, הודעות שכבר ישנו והודעת המשתמש העדכנית נשמרות תמיד מילה במילה ללא קשר למרחק. שום דבר לא נשמט לחלוטין, ולא ניתן להגיע לרצועת `light` עם ברירות המחדל שנשלחו (`light` שווה `verbatim`).
 
 #### דוגמה לקוד
 
@@ -473,20 +479,22 @@ Caveman output mode adds **system prompt instructions** that ask the model itsel
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) פותרת את הבחירה מול הקטלוג (מזהים לא ידועים וסגנונות לא תואמים לאזור נשמטים, אף פעם לא שגיאה; בחירה שפותרת ללא סגנון משאירה את הגוף ללא שינוי, מדלגת כ- `no_styles`), משרשרת את ההוראות שנבחרו בסדר הקטלוגי, מצרף את פסקת הגבולות** פַּעַם** (בתוספת סעיף הבטיחות, `SAFETY_BOUNDARIES` או התרגום שלו, כאשר `less-code` או `ponytail` נבחרים), ומתחיל את הבלוק עם סמן אימפוטנציה בודד (`[OmniRoute Output Styles]`), כך שהחלה מחדש היא לא-אופ. כאשר לשפה שנפתרה (ראה בחירת שפה למטה) יש תרגום, ההוראה המקומית מוזרקת במקום אנגלית.
 
-On a body with a non-empty `messages` array, the idempotency check runs before the content bypass: when the `[OmniRoute Output Styles]` marker is already in the top-level `system` field (a string or a content-block array) or in a system message with string content, the body is left unchanged as `already_applied` and no keyword check runs. Otherwise a content bypass (`shouldBypassCavemanOutputMode()` in `open-sse/services/compression/outputMode.ts`) checks the text of the last three messages, whatever their role, and skips the styles for the whole turn when that text matches its security, irreversible-action or clarification keywords, or an order-sensitive sequence: `first`, `then`, `after that`, `before`, `rollback` or `backup` followed within 240 characters by `delete`, `drop`, `migrate`, `deploy` or `release`. The bypass runs while the **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, on by default) is on; turning the toggle off skips the keyword check.
+בדיקת האימפוטנציה פועלת לפני מעקף התוכן. אם סמן `[OmniRoute Output Styles]` כבר מופיע בשדה `system` ברמה העליונה, הודעת מערכת עם תוכן מחרוזת, או השדה Responses `instructions` עבור פורמט הבקשה המתאים, הגוף נשאר ללא שינוי כ- `already_applied`. ה** מעקף בהירות אוטומטית** toggle (`cavemanOutputMode.autoClarity`, פועל כברירת מחדל) בודק טקסט משתמש אנושי לאבטחה, פעולה בלתי הפיכה, הבהרה או מילות מפתח רגישות לסדר. הוא מדלג על תשובות עוזר, פלט כלי ורתום מקטעי `<system-reminder>` בתוך טקסט של משתמש. טקסט התזכורת המקורי עדיין מגיע לדגם. כברירת מחדל, הטקסט האנושי האחרון מחליט בכל סיבוב. עם `cavemanOutputMode.cacheStableDecision` מופעל (כבוי כברירת מחדל; הגדר אותו דרך `PUT /api/settings/compression`), בקשה שהיעד שלה תומך ב-prompt caching או הנושאת סמן מטמון מאפשרת להנחיה האנושית הראשונה להגדיר את הבחירה לשיחה. הודעות טקסט מאוחרות יותר שומרות על אותה קידומת מערכת ועל גבולות הבטיחות הקיימים של הסגנון. כיבוי של Auto-Clarity מדלג על בדיקת מילות המפתח. בקשות נושאות מדיה עדיין מדלגות על הזרקה בסגנון כדי לשמר הארקה מולטי-מודאלית.
 
-כאשר המעקף נותן לפנייה לעבור, `placeSystemInstruction()` (אותו קובץ), שלעולם לא יוצר `messages[0]` חדש, ממקם את הבלוק בראשון שבהם הוא מוצא:
+כאשר המעקף מאפשר פנייה עם הודעות לעבור, `placeSystemInstruction()` משתמש במיקום התואם הראשון:
 
 1. הודעת מערכת מובילה עם תוכן מחרוזת: הבלוק מצורף אחרי הטקסט שלו.
 2. שדה `system` ברמה העליונה: הבלוק מצורף אחרי הטקסט של מחרוזת, או מתווסף כגוש טקסט חדש למערך בלוק תוכן.
 3. הודעת המערכת הראשונה מאוחרת יותר עם תוכן מחרוזת: הבלוק מצורף אחרי הטקסט שלו.
-4. אף אחד מהאמור לעיל: הבלוק נכנס להודעת מערכת חדשה בסוף `messages`.
+4. בקשת Claude Messages הניתנת למטמון ללא הנחית מערכת, עם `cacheStableDecision` מופעל: שדה `system` החדש ברמה העליונה שומר את הבלוק בקידומת.
+5. בקשת השלמות צ'אט הניתנת למטמון ללא הנחית מערכת, כאשר `cacheStableDecision` מופעלת: הודעת מערכת מובילה שומרת את החסימה באותו מיקום.
+6. אחרת הוסף הודעת מערכת נגררת. תרגום Claude מטפל בו על פי מדיניות פניית המערכת של המסלול.
 
-בגוף ללא מערך `messages` (או עם מערך ריק), לא פועל מעקף תוכן ולא מתייעצים עם שדה `system` ברמה העליונה. הבלוק מצורף אחרי הטקסט של שדה `instructions` מחרוזת, אלא אם השדה הזה כבר מכיל את הסמן `[OmniRoute Output Styles]`, ובמקרה זה הגוף נשאר ללא שינוי כ- `already_applied`. כאשר לגוף אין שדה `instructions` של מחרוזת אבל נושא `input` (מחרוזת או מערך), הבלוק הופך ל- `instructions`, ומחליף כל ערך שאינו מחרוזת שהשדה החזיק בו. גוף ללא שדה `instructions` של מחרוזת ולא מחרוזת או מערך `input` נותר ללא שינוי ומדלג כ- `no_messages`.
+עבור גוף תגובות, Auto-Clarity בודק את מחרוזת `input` או שהמשתמש האנושי מפנה מערך `input`. הבלוק מצורף למחרוזת `instructions`, או הופך ל- `instructions` אם הגוף נושא `input` ואין לו מחרוזת `instructions`. גוף ללא שדה `instructions` של מחרוזת ולא מחרוזת או מערך `input` נותר ללא שינוי ומדלג כ- `no_messages`.
 
 #### כיצד להפעיל
 
-בלוח המחוונים:** Context דחיסה → הגדרות דחיסה** (`/dashboard/context/settings`), קטע סגנונות פלט: שורה אחת לכל סגנון עם מתג on/off ובורר רמות. סגנונות מזריקים בזמן שהדחיסה עצמה פועלת (החלפת מאסטר של הדף, `enabled`). ה** מעקף בהירות אוטומטית** מתג נמצא על** איש מערות** דף (`/dashboard/context/caveman`), בתוכו** מצב פלט** כַּרְטִיס. מבחינה תכנותית, תצורת הדחיסה ממשיכה את הבחירה כ:
+בלוח המחוונים:** Context דחיסה → הגדרות דחיסה** (`/dashboard/context/settings`), קטע סגנונות פלט: שורה אחת לכל סגנון עם מתג on/off ובורר רמות. סגנונות מזריקים בזמן שהדחיסה עצמה פועלת (החלפת מאסטר של הדף, `enabled`). ה** מעקף בהירות אוטומטית** מתג נמצא על** איש מערות** עמוד (`/dashboard/context/caveman`), בתוכו** מצב פלט** כַּרְטִיס. מבחינה תכנותית, תצורת הדחיסה ממשיכה את הבחירה כ:
 
 ```json
 {
@@ -499,7 +507,7 @@ On a body with a non-empty `messages` array, the idempotency check runs before t
 
 Back-compat: בעוד `outputStyles` ריק, הגדרת `cavemanOutputMode.enabled` מדור קודם ממפה ל- `terse-prose` ב- `cavemanOutputMode.intensity`. לאחר מכן הבלוק מתחיל עם הסמן `[OmniRoute Output Styles]`, כאשר מזרק `applyCavemanOutputMode()` מדור קודם כתב `[OmniRoute Caveman Output Mode]`. מתחת לסמן, הטקסט תואם את ההזרקה מדור קודם ב-en, pt-BR, es, de, fr, it, ru, id ו-vi; ב-ja ו-zh זה נושא רווח אחד נוסף לפני סעיף הגבולות. `terse-prose` מתורגם ל-pt-BR, es, de, fr, it, ru, zh, ja, id ו-vi, כך שבקשה שהשפה הפתורה שלה היא `hu` מקבלת את הטקסט האנגלי שבו המזרק מדור קודם השתמש בהונגרית.
 
-בחירת שפה בסגנון פלט (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): כאשר `languageConfig.enabled` פועל, `autoDetect` דוגמת את הודעת המשתמש העדכנית ביותר במערך `messages` של הבקשה הכוללת טקסט (תוכן מחרוזת, או `text` של חלקי התוכן שלה) ומפעילה עליו את גלאי מנוע המערות (`detectCompressionLanguage()`). הגלאי מחזיר `zh` עבור טקסט עם תווי האן וללא קאנה; אחרת הוא מחזיר את מה מבין `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ו- `id` שיש לו הכי הרבה רמזים, ו- `en` כאשר אף אחד לא תואם — טקסט שהוא לא יכול לסווג מקבל אנגלית, לעולם לא `defaultLanguage`, ו- `vi` לעולם לא מזוהה למרות שהטקסטים נשלחים `vi`. גוף Responses API שומר את התורות שלו ב- `input`, שאינו נדגם, אז הוא מקבל `defaultLanguage`, ולאחר מכן אנגלית. כאשר לאף הודעת משתמש ב- `messages` אין טקסט, או עם `autoDetect` כבוי, `defaultLanguage` חל, ולאחר מכן אנגלית. עם `languageConfig.enabled` כבוי, השפה היא — באנגלית אלא אם משולבת דחיסה חלה על הבקשה (משולבת שהוקצתה למשולבת הניתוב של הבקשה, או ששילוב ברירת המחדל של הדחיסה chatCore נופל בחזרה עבור הצינור המובנה המוערם): החלת משולבת מפעילה את `languageConfig.enabled` עבור הבקשה הזו ומגדירה `defaultLanguage` מה-pack את השפה שלו (scom't is it. מהחבילות של המשולבת, אחרת החבילה הראשונה של המשולבת, שברירת המחדל היא `en`), בעוד שה- `autoDetect` השמור (מופעל כברירת מחדל) עדיין תקף. מנוע הקלט של Caveman בוחר את שפת חבילת החוקים שלו באופן שונה — לכל חלק טקסט, וכאשר הזיהוי האוטומטי כבוי, מוגדר ב- `enabledPacks`.
+בחירת שפה בסגנון פלט (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): כאשר `languageConfig.enabled` פועל, `autoDetect` דוגמת טקסט של משתמש אנושי מ- `messages` או Responses `input` ומפעילה את גלאי השפה של מנוע Caveman (`detectCompressionLanguage()`). הוא קורא את ההנחיה האחרונה של משתמש הנושאת טקסט, או את הבקשה הראשונה בבקשת מטמון כאשר `cavemanOutputMode.cacheStableDecision` פועל. הגלאי מחזיר `zh` עבור טקסט עם תווי האן וללא קאנה; אחרת הוא מחזיר את מה מבין `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ו- `id` שיש לו הכי הרבה רמזים, ו- `en` כאשר אף אחד לא תואם — טקסט שהוא לא יכול לסווג מקבל אנגלית, לעולם לא `defaultLanguage`, ו- `vi` לעולם לא מזוהה למרות שהסגנונות נשלחים `vi`. כאשר לבקשה אין טקסט של משתמש אנושי, או עם `autoDetect` כבוי, `defaultLanguage` חל, ולאחר מכן אנגלית. עם `languageConfig.enabled` כבוי, השפה היא — באנגלית אלא אם משולבת דחיסה חלה על הבקשה (משולבת שהוקצתה למשולבת הניתוב של הבקשה, או ששילוב ברירת המחדל של הדחיסה chatCore נופל עבור הצינור המובנה המוערם): החלת משולבת מפעילה את `languageConfig.enabled` עבור הבקשה הזו ומגדירה `defaultLanguage` הערך של zcombo'ed זה של ה-zcombo'd זה. החבילות של combo, אחרת החבילה הראשונה של המשולבת, שברירת המחדל היא `en`), בעוד שה- `autoDetect` השמור (מופעל כברירת מחדל) עדיין תקף. מנוע הקלט Caveman בוחר את שפת חבילת החוקים שלו באופן שונה — לכל חלק טקסט, וכאשר הזיהוי האוטומטי כבוי, מגודרים ב- `enabledPacks`.
 
 מטריצת שפת הסגנון × מוצמדת על ידי `tests/unit/compression/output-styles-i18n-matrix.test.ts`: כל סגנון קטלוגי צריך ערך ב- `BASELINE_LANGUAGES` של המבחן; סגנון שאינו מוגבל ל-loce חייב לשלוח תרגום pt-BR ( `terse-cjk` עם locale-gated פטור מכלל זה) אלא אם כן הוא רשום ב- `KNOWN_ENGLISH_ONLY`, אשר עשוי להחזיק רק סגנונות ללא תרגומים כלל — סגנון רשום שיש לו תרגום כלשהו נכשל במבחן; וסגנון נכשל במבחן כאשר הוא מאבד שפה שהערך שלו ב- `BASELINE_LANGUAGES` מפרט. להוספת סגנון, ראה [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
@@ -521,7 +529,7 @@ Back-compat: בעוד `outputStyles` ריק, הגדרת `cavemanOutputMode.enabl
 
 ### צינור מוערם
 
-מצב מוערם פועל** מספר מנועים ברצף** — בדרך כלל תחילה RTK (חיסכון של 60-90% בפלט הכלי), ואז Caveman על הטקסט הנותר (~ 46% חיסכון בקלט). מורכב, זה ה** טווח כשיר של 78-95%.** (ראה מתמטיקה של חיסכון במעלה הזרם למעלה): `1 - (1 - 0.60..0.90) × (1 - 0.46)` הוא ממוצע של ≈ 89%.
+מצב מוערם פועל** מספר מנועים ברצף** — בדרך כלל תחילה RTK (חיסכון של 60-90% בפלט הכלי), ואז Caveman על הטקסט הנותר (~ 46% חיסכון בקלט). מורכב, זה ה** טווח כשיר של 78-95%.** (ראה מתמטיקה של חיסכון במעלה הזרם למעלה): `1 - (1 - 0.60..0.90) × (1 - 0.46)` בממוצע ≈ 89%.
 
 #### איך זה עובד
 

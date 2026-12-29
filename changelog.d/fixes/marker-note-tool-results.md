@@ -1,0 +1,1 @@
+- **fix(compression):** the note that explains `[CCR retrieve hash=…]` and `[dedup:ref sha=…]` markers is now added when a marker is inside a Claude tool result. On Claude Messages requests it goes in the top-level `system` field. Text that only looks like a marker no longer adds it.

@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute setup` prints its results in the selected language, using the translations the catalogs already had, and its prompts go through the catalog as well ([#24047](https://github.com/cheaper-inference/OmniRoute/pull/24047))

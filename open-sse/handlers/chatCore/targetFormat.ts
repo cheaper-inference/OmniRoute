@@ -21,17 +21,49 @@ import { FORMATS } from "../../translator/formats.ts";
 
 const AGENTROUTER_RESPONSES_MODELS = new Set(["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol"]);
 
-export function resolveChatCoreTargetFormat(opts: {
+type TargetFormatOptions = {
   provider: string;
   resolvedModel: string;
   apiFormat: string | undefined;
   sourceFormat?: string;
+  isResponsesRequest?: boolean;
   customModelTargetFormat: string | undefined;
   providerSpecificData: unknown;
   supportedFormats?: readonly string[];
   nativeXaiResponsesPassthrough?: boolean;
   nativeOpenAICompatibleResponsesPassthrough?: boolean;
-}) {
+};
+
+export function isPublicOpenAIConnection(providerSpecificData: unknown): boolean {
+  const connection = providerSpecificData as Record<string, unknown> | null | undefined;
+  return !connection?.targetFormat && !connection?.apiType && !connection?.baseUrl;
+}
+
+function preferOpenAIResponses(opts: TargetFormatOptions): boolean {
+  if (opts.provider !== "openai" || !opts.isResponsesRequest) return false;
+  if (
+    opts.sourceFormat !== FORMATS.OPENAI_RESPONSES ||
+    opts.apiFormat ||
+    opts.customModelTargetFormat
+  )
+    return false;
+  return (
+    isPublicOpenAIConnection(opts.providerSpecificData) &&
+    getRegistryEntry("openai")?.models?.some(
+      (model) => model.id === opts.resolvedModel && model.supportsResponses
+    ) === true
+  );
+}
+
+export function resolveChatCoreTargetFormat(opts: TargetFormatOptions): ChatCoreTargetFormat {
+  const configured = resolveConfiguredTargetFormat(opts);
+  if (configured.targetFormat !== FORMATS.OPENAI || !preferOpenAIResponses(opts)) {
+    return configured;
+  }
+  return { ...configured, targetFormat: FORMATS.OPENAI_RESPONSES, automaticOpenAIResponses: true };
+}
+
+function resolveConfiguredTargetFormat(opts: TargetFormatOptions) {
   const {
     provider,
     resolvedModel,
@@ -93,7 +125,18 @@ export function resolveChatCoreTargetFormat(opts: {
     targetFormat = FORMATS.OPENAI_RESPONSES;
   }
   if (targetFormat === FORMATS.OPENAI_RESPONSE) targetFormat = FORMATS.OPENAI_RESPONSES;
+  // Kimi Code speaks Responses only when the connection saved that choice; the executor reads the
+  // same answer, so the translator and the executor cannot disagree.
+  if (
+    (provider === "kimi-coding" || provider === "kimi-coding-apikey") &&
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    declaredConnectionAlternate?.format !== FORMATS.OPENAI_RESPONSES
+  ) {
+    targetFormat = providerTargetFormat;
+  }
   return { alias, targetFormat };
 }
 
-export type ChatCoreTargetFormat = ReturnType<typeof resolveChatCoreTargetFormat>;
+export type ChatCoreTargetFormat = ReturnType<typeof resolveConfiguredTargetFormat> & {
+  automaticOpenAIResponses?: boolean;
+};

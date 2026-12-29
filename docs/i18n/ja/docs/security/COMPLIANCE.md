@@ -100,29 +100,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status`、`request_id` に作成されます。レガシーDBに存在しない列は、必要に応じて
 `ALTER TABLE` によって追加されます。
 
-## 保持期間とクリーンアップ
+## 保持とクリーンアップ
 
-2つの異なる保持期間が適用されます。
+2 つの個別の保持期間が尊重されます。
 
-| 環境変数                    | デフォルト | 適用対象                                                          |
+| 環境変数                    | デフォルト | に適用されます                                                    |
 | --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`、`mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`、`call_logs`、`proxy_logs`、`request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` の行数上限によるトリミング                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` の行数上限によるトリミング                           |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs`用のロウキャップトリム                                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs`用のロウキャップトリム                                |
 
-`cleanupExpiredLogs()` が保持期間に基づく処理を実行します。これはサーバー起動時に
-`src/instrumentation-node.ts` から呼び出されます。実行のたびに、テーブルごとの削除件数を含む
-`compliance.cleanup` 監査イベントが記録されます。プロキシ／呼び出しログの
-トリミングは、長時間の書き込みロックを避けるため、バッチ処理（`BATCH_SIZE = 5000`）されます。
+`cleanupExpiredLogs()`保持パスを実行します。これは、 `src/instrumentation-node.ts`からのサーバーの起動後に待機されることなくスケジュールされるため、起動は、期限切れの大きな`usage_history`バックログがロールアップされて削除されるのを待ちません。パスはステートメントごとにUTC日に 1 日バックグラウンドで実行され、日をまたいで実行されます (毎日のロールアップと削除は引き続きSQLiteで同期的に実行されます)。また、スケジュールされた保持パスは、重複するのではなくその背後でシリアル化されます。実行ごとに、テーブルごとの削除数を含む`compliance.cleanup`監査イベントが記録され、使用履歴パスでは、削除された日ごとに 1 つの進行状況行が記録されます。プロキシ ログのトリミングは、長時間の書き込みロックを回避するためにバッチ処理 (`BATCH_SIZE = 5000`) されます。期限切れの`call_logs`行と`call_logs`上限を超える行は、一度に 500 行削除されます。これらの各バッチの後にパスがイベント ループに渡されるため、リクエストはその間に処理されます。
 
-リクエスト履歴の手動クリーンアップは、保持期間に基づく処理とは別に行われます。Request Logs
-ページは `POST /api/settings/purge-request-history` を呼び出し、`call_logs`、
-レガシーの `request_detail_logs`、および
-`${DATA_DIR}/call_logs/` 配下のローカルリクエスト成果物を削除します。
+手動のリクエスト履歴のクリーンアップは、保持とは別のものです。 [リクエスト ログ] ページでは、 `POST /api/settings/purge-request-history`呼び出します。これにより、 `call_logs`、レガシー`request_detail_logs`、および`${DATA_DIR}/call_logs/`の下のローカル リクエスト アーティファクトが削除されます。
 
-デフォルト値は `src/lib/logEnv.ts`
-（`DEFAULT_APP_LOG_RETENTION_DAYS = 7`、`DEFAULT_CALL_LOG_RETENTION_DAYS = 7`）で定義されています。
+デフォルトは`src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`、 `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) で定義されます。
 
 ## `noLog`オプトアウト ( APIキーごと)
 

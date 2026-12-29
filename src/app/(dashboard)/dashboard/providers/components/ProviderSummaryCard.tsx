@@ -10,10 +10,7 @@ import { CategoryDot } from "./CategoryDot";
 import ProviderDisplayModeControl from "./ProviderDisplayModeControl";
 import ProviderBulkModelSync, { type ProviderBulkModelSyncProps } from "./ProviderBulkModelSync";
 import NewModelsButton from "./NewModelsButton";
-
-type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
-  has?: (key: string) => boolean;
-};
+import { providerText, type ProviderMessageTranslator } from "../[id]/providerCredentialText";
 
 type SummaryStat = {
   configured: number;
@@ -60,24 +57,6 @@ interface ProviderSummaryCardProps {
   t: ProviderMessageTranslator;
   tc: ProviderMessageTranslator;
   testingMode: string | null;
-}
-
-function providerText(
-  t: ProviderMessageTranslator,
-  key: string,
-  fallback: string,
-  values?: Record<string, unknown>
-): string {
-  if (typeof t.has === "function" && t.has(key)) {
-    return t(key, values);
-  }
-  if (values) {
-    return Object.entries(values).reduce(
-      (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-      fallback
-    );
-  }
-  return fallback;
 }
 
 const SERVICE_KIND_CHIPS: Array<{ key: string; icon: string; labelKey: string; fallback: string }> =

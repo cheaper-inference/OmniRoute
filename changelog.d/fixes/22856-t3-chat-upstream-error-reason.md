@@ -1,1 +1,0 @@
-- **fix(providers):** t3.chat errors now show the reason t3.chat gave (for example a plan or model limit) after the fixed message, sanitized, instead of only "rate limited" or "API error (N)" ([#22856](https://github.com/cheaper-inference/OmniRoute/pull/22856), refs #22416)

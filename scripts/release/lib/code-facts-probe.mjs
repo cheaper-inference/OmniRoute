@@ -59,6 +59,7 @@ const MCP_COLLECTIONS = [
   ["obsidianTools", "open-sse/mcp-server/tools/obsidianTools.ts"],
   ["localCorpusTools", "open-sse/mcp-server/tools/localCorpusTools.ts"],
   ["compressionTools", "open-sse/mcp-server/tools/compressionTools.ts"],
+  ["rosebudTools", "open-sse/mcp-server/tools/rosebudTools.ts"],
 ];
 
 // The SAME provider collections gen-provider-reference.ts unions, so the doc-vs-live provider
@@ -116,6 +117,8 @@ async function main() {
     typeof summarizeSearchFreeQuotas === "function"
       ? summarizeSearchFreeQuotas(Object.values(SEARCH_PROVIDERS)).total
       : null;
+  const { summarizeWebFetchFreeQuotas } = await load("open-sse/config/webFetchProviders.ts");
+  const { summarizeMediaFreeQuotas } = await load("open-sse/config/mediaFreeQuota.ts");
   const audioQuotas = Object.values(PROV.AUDIO_ONLY_PROVIDERS || {})
     .filter((p) => p && p.hasFree === true && p.freeQuota)
     .map((p) => p.freeQuota);
@@ -207,6 +210,8 @@ async function main() {
       catalog: catalogModule,
       budget: freeCatalogFacts.publicFreeTierBudget,
     }),
+    freeFetchProviders: summarizeWebFetchFreeQuotas(),
+    freeMediaProviders: summarizeMediaFreeQuotas(Object.values(PROV.APIKEY_PROVIDERS)),
   };
   process.stdout.write("@@" + JSON.stringify(facts) + "\n");
 }

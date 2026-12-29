@@ -469,6 +469,57 @@ test("both retry selections stay inside the key's connection allowlist", async (
   ]);
 });
 
+test("retry credentials keep failover-only connections excluded on both selections", async () => {
+  const requests: Array<{ exclude: string | null; excluded: string[] }> = [];
+  const select = async (
+    _provider: string,
+    excludeConnectionId: string | null,
+    _allowedConnections: string[] | null,
+    _model: string | null,
+    options?: { excludeConnectionIds?: string[] | null }
+  ) => {
+    const excluded = new Set(
+      [excludeConnectionId, ...(options?.excludeConnectionIds ?? [])].filter(
+        (id): id is string => typeof id === "string"
+      )
+    );
+    requests.push({
+      exclude: excludeConnectionId,
+      excluded: [...(options?.excludeConnectionIds ?? [])],
+    });
+    const pool = [{ connectionId: "conn-a" }, { connectionId: "conn-b" }];
+    return pool.find((credential) => !excluded.has(credential.connectionId)) ?? null;
+  };
+  const next = await pickEmptyTurnRetryCredentials(select, {
+    ...unconstrained,
+    provider: "custom",
+    model: "custom-model",
+    current: { connectionId: "conn-b" },
+    usedConnectionIds: new Set(["conn-a"]),
+  });
+  assert.deepEqual(
+    next,
+    { connectionId: "conn-b" },
+    "the fallback keeps conn-a excluded and replays only the untouched current key"
+  );
+  assert.deepEqual(requests, [
+    { exclude: "conn-b", excluded: ["conn-a"] },
+    { exclude: null, excluded: ["conn-a"] },
+  ]);
+});
+
+test("retry credentials never accept a selector result that was already used", async () => {
+  const select = async () => ({ connectionId: "conn-a" });
+  const next = await pickEmptyTurnRetryCredentials(select, {
+    ...unconstrained,
+    provider: "custom",
+    model: "custom-model",
+    current: { connectionId: "conn-b" },
+    usedConnectionIds: ["conn-a"],
+  });
+  assert.equal(next, null);
+});
+
 test("retry credentials are null when no selection yields a connection", async () => {
   const { calls, select } = recordingSelector({});
   const next = await pickEmptyTurnRetryCredentials(select, {
@@ -529,4 +580,32 @@ test("swapping credentials onto themselves is a no-op", () => {
   target.accessToken = "refreshed";
   restore();
   assert.deepEqual(target, { connectionId: "conn-a", accessToken: "refreshed" });
+});
+
+test("hasUsableContentText rejects standalone tool rejection banners", () => {
+  const banners = [
+    "⚠ Could not execute tool call(s): unsupported format",
+    "⚠ Could not execute tool(s): invalid argument",
+    "Could not execute tool call(s): unsupported format",
+    "Could not execute tool(s): invalid argument",
+  ];
+
+  for (const banner of banners) {
+    assert.equal(hasUsableContentText(banner), false);
+  }
+});
+
+test("hasUsableContentText preserves normal assistant responses", () => {
+  assert.equal(hasUsableContentText("Normal answer."), true);
+});
+
+test("hasUsableContentText preserves quoted rejection banners", () => {
+  assert.equal(
+    hasUsableContentText("I saw the banner:\n⚠ Could not execute tool(s): invalid argument"),
+    true
+  );
+});
+
+test("hasUsableContentText rejects empty content", () => {
+  assert.equal(hasUsableContentText("   "), false);
 });

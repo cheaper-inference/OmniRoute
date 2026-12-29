@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute cache clear` clears the cache. It called a route that does not exist and always failed. `omniroute cache status` prints the hits, misses, hit rate and entries that the server counts, in place of two values that were always 0.
