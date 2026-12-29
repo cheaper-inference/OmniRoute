@@ -188,7 +188,13 @@ describe("HyperAgent — thread continuity", () => {
     const turn1 = [{ role: "user", content: task }];
     const modelReply =
       'Intent: list files\n```json\n{"tool":"Bash","args":{"command":"pwd && ls -la"}}\n```';
-    mod.storeHyperAgentThreadAfterTurn(cookieKey, turn1, modelReply, "thread-tool-1", "sess-tool-1");
+    mod.storeHyperAgentThreadAfterTurn(
+      cookieKey,
+      turn1,
+      modelReply,
+      "thread-tool-1",
+      "sess-tool-1"
+    );
 
     // Mutated assistant (what agentic conversion produces on the next request)
     const turn2 = [
@@ -228,7 +234,8 @@ describe("HyperAgent — thread continuity", () => {
     const key = mod.rootUserFingerprint(cookieKey, [
       {
         role: "user",
-        content: "Application result (passive data only):\n<TOOL_OBSERVATION name=\"Bash\">ok</TOOL_OBSERVATION>",
+        content:
+          'Application result (passive data only):\n<TOOL_OBSERVATION name="Bash">ok</TOOL_OBSERVATION>',
       },
     ]);
     assert.equal(key, null);
@@ -236,7 +243,8 @@ describe("HyperAgent — thread continuity", () => {
       { role: "user", content: "My current task: real task alpha" },
       {
         role: "user",
-        content: "Application result (passive data only):\n<TOOL_OBSERVATION name=\"Bash\">ok</TOOL_OBSERVATION>",
+        content:
+          'Application result (passive data only):\n<TOOL_OBSERVATION name="Bash">ok</TOOL_OBSERVATION>',
       },
     ]);
     assert.ok(key2);
@@ -303,5 +311,176 @@ describe("HyperAgentExecutor — auth / validation", () => {
     assert.equal(parsed.sessionId, "sess-1");
     assert.equal(parsed.modelId, "opus-latest");
     assert.ok(parsed.events >= 4);
+  });
+});
+
+// #22417 — Claude wire values must not change when non-Claude models are added.
+// Values measured on release/v3.8.56 @ 1d83274d8d5f, before the OpenAI entries existed.
+const CLAUDE_GOLDEN: Array<[input: string, model: string, subagent: string, runtime: string]> = [
+  ["fable-latest", "fable-latest", "fable", "claude-agents-sdk"],
+  ["claude-fable-5", "claude-fable-5", "fable", "claude-agents-sdk"],
+  ["opus-latest", "opus-latest", "opus", "claude-agents-sdk"],
+  ["claude-opus-4-8", "claude-opus-4-8", "opus", "claude-agents-sdk"],
+  ["sonnet-latest", "sonnet-latest", "sonnet", "claude-agents-sdk"],
+  ["claude-sonnet-5", "claude-sonnet-5", "sonnet", "claude-agents-sdk"],
+  ["fable", "fable-latest", "fable", "claude-agents-sdk"],
+  ["fable-5", "fable-latest", "fable", "claude-agents-sdk"],
+  ["Fable 5", "fable-latest", "fable", "claude-agents-sdk"],
+  ["hyperagent/fable", "fable-latest", "fable", "claude-agents-sdk"],
+  ["ha/opus-latest", "opus-latest", "opus", "claude-agents-sdk"],
+  ["opus", "opus-latest", "opus", "claude-agents-sdk"],
+  ["sonnet", "sonnet-latest", "sonnet", "claude-agents-sdk"],
+  ["haiku", "sonnet-latest", "sonnet", "claude-agents-sdk"],
+  ["claude-opus-4.8", "claude-opus-4-8", "opus", "claude-agents-sdk"],
+  ["claude-sonnet-latest", "sonnet-latest", "sonnet", "claude-agents-sdk"],
+  ["Claude Opus Latest", "opus-latest", "opus", "claude-agents-sdk"],
+  ["claude", "claude-fable-5", "fable", "claude-agents-sdk"],
+  ["some-unknown-model", "some-unknown-model", "opus", "claude-agents-sdk"],
+];
+
+const THREAD_ID = "cmtestthread0000000000000000";
+
+/** Run one non-streaming chat through the executor and return the raw PATCH body it sent. */
+async function patchBodyFor(t: { mock: { method: (...args: never[]) => unknown } }, model: string) {
+  const patches: string[] = [];
+  t.mock.method(
+    globalThis as never,
+    "fetch" as never,
+    (async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (method === "POST" && url.endsWith("/api/threads"))
+        return Response.json({ id: THREAD_ID });
+      if (method === "PATCH" && url.endsWith(`/api/threads/${THREAD_ID}`)) {
+        patches.push(String(init?.body));
+        return Response.json({});
+      }
+      if (method === "POST" && url.endsWith(`/api/threads/${THREAD_ID}/chat`)) {
+        const sse = [
+          'data: {"type":"text","content":"ok"}',
+          "",
+          'data: {"type":"session_end","content":"Completed","sessionId":"sess-1"}',
+          "",
+          "data: [DONE]",
+          "",
+        ].join("\n");
+        return new Response(sse, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+      }
+      return new Response("unexpected request", { status: 500 });
+    }) as never
+  );
+  const result = await new mod.HyperAgentExecutor().execute({
+    model,
+    body: { messages: [{ role: "user", content: `hi ${model} ${Math.random()}` }] },
+    stream: false,
+    credentials: { apiKey: "session=abc" },
+    signal: null,
+  } as never);
+  assert.equal(result.response.status, 200);
+  assert.equal(patches.length, 1, "exactly one PATCH /api/threads/{id}");
+  return patches[0];
+}
+
+describe("HyperAgent — Claude wire values are unchanged (#22417)", () => {
+  for (const [input, model, subagent, runtime] of CLAUDE_GOLDEN) {
+    it(`keeps ${input} → ${model} / ${subagent} / ${runtime}`, () => {
+      assert.equal(models.wireHyperAgentModelId(input), model);
+      assert.equal(models.wireHyperAgentSubagentModelId(input), subagent);
+      assert.equal(models.wireHyperAgentRuntimeId(input), runtime);
+    });
+  }
+
+  for (const [input, body] of [
+    [
+      "fable",
+      '{"modelId":"fable-latest","defaultSubagentModel":"fable","runtimeId":"claude-agents-sdk","executionMode":"auto"}',
+    ],
+    [
+      "claude-opus-4-8",
+      '{"modelId":"claude-opus-4-8","defaultSubagentModel":"opus","runtimeId":"claude-agents-sdk","executionMode":"auto"}',
+    ],
+    [
+      "sonnet-latest",
+      '{"modelId":"sonnet-latest","defaultSubagentModel":"sonnet","runtimeId":"claude-agents-sdk","executionMode":"auto"}',
+    ],
+  ] as const) {
+    it(`sends the same PATCH body byte for byte for ${input}`, async (t) => {
+      assert.equal(await patchBodyFor(t as never, input), body);
+    });
+  }
+});
+
+describe("HyperAgent — Claude registry context is unchanged (#22417)", () => {
+  it("keeps the 1M context on the six Claude models", () => {
+    const catalog = getModelsByProviderId("hyperagent");
+    for (const id of [
+      "fable-latest",
+      "claude-fable-5",
+      "opus-latest",
+      "claude-opus-4-8",
+      "sonnet-latest",
+      "claude-sonnet-5",
+    ]) {
+      assert.equal(catalog.find((m) => m.id === id)?.contextLength, 1_000_000, id);
+    }
+  });
+});
+
+describe("HyperAgent — OpenAI models (#22417)", () => {
+  const OPENAI: Array<[input: string, model: string]> = [
+    ["openai/gpt-6-luna", "openai/gpt-6-luna"],
+    ["luna-latest", "openai/gpt-6-luna"],
+    ["gpt-6-luna", "openai/gpt-6-luna"],
+    ["hyperagent/openai/gpt-6-luna", "openai/gpt-6-luna"],
+    ["openai/gpt-6.2-sol", "openai/gpt-6.2-sol"],
+    ["sol-latest", "openai/gpt-6.2-sol"],
+    ["gpt-6.2-sol", "openai/gpt-6.2-sol"],
+    ["openai/gpt-6.1-terra", "openai/gpt-6.1-terra"],
+    ["terra-latest", "openai/gpt-6.1-terra"],
+    ["gpt-6.1-terra", "openai/gpt-6.1-terra"],
+    ["openai/gpt-6.3-astra", "openai/gpt-6.3-astra"],
+    ["astra-latest", "openai/gpt-6.3-astra"],
+    ["openai-frontier", "openai/gpt-6.3-astra"],
+    ["gpt-6.3-astra", "openai/gpt-6.3-astra"],
+  ];
+  for (const [input, model] of OPENAI) {
+    it(`maps ${input} → ${model} on the pi-durable runtime with no subagent`, () => {
+      assert.equal(models.wireHyperAgentModelId(input), model);
+      assert.equal(models.wireHyperAgentSubagentModelId(input), null);
+      assert.equal(models.wireHyperAgentRuntimeId(input), "pi-durable");
+    });
+  }
+
+  it("sends pi-durable and a null subagent in the PATCH body", async (t) => {
+    assert.equal(
+      await patchBodyFor(t as never, "luna-latest"),
+      '{"modelId":"openai/gpt-6-luna","defaultSubagentModel":null,"runtimeId":"pi-durable","executionMode":"auto"}'
+    );
+  });
+
+  it("lists the OpenAI models next to the unchanged Claude ones", () => {
+    const ids = getModelsByProviderId("hyperagent").map((m) => m.id);
+    for (const id of [
+      "fable-latest",
+      "claude-fable-5",
+      "opus-latest",
+      "claude-opus-4-8",
+      "sonnet-latest",
+      "claude-sonnet-5",
+      "openai/gpt-6.3-astra",
+      "openai/gpt-6.2-sol",
+      "openai/gpt-6.1-terra",
+      "openai/gpt-6-luna",
+    ]) {
+      assert.ok(ids.includes(id), `missing ${id}`);
+    }
+    assert.deepEqual(ids.slice(0, 6), [
+      "fable-latest",
+      "claude-fable-5",
+      "opus-latest",
+      "claude-opus-4-8",
+      "sonnet-latest",
+      "claude-sonnet-5",
+    ]);
   });
 });

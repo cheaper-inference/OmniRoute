@@ -9,11 +9,10 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import { Progress } from "@omniroute/ui-kit/progress";
 import Card from "@/shared/components/Card";
-import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Icon from "@/shared/components/Icon";
-
 import { Spinner } from "@/shared/components/Loading";
 
 interface SearchStats {
@@ -26,6 +25,34 @@ interface SearchStats {
   last24h: Array<{ hour: string; count: number }>;
   cacheHitRate: number;
   avgDurationMs: number;
+  freeTier?: unknown;
+}
+
+interface FreeTierSummary {
+  list: string;
+  total: number;
+}
+
+function isFreeTierSummary(value: unknown): value is FreeTierSummary {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<FreeTierSummary>;
+  return typeof candidate.list === "string" && isFiniteNumber(candidate.total);
+}
+
+function FreeTierNote({ freeTier }: { freeTier: unknown }) {
+  const t = useTranslations("analytics");
+  if (!isFreeTierSummary(freeTier) || freeTier.total <= 0) return null;
+  return (
+    <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
+      <Icon name="check_circle" size={16} className="text-success mt-0.5" />
+      <span>
+        {t("searchAnalyticsFreeTierSummary", {
+          list: freeTier.list,
+          total: freeTier.total.toLocaleString("en-US"),
+        })}
+      </span>
+    </div>
+  );
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -247,14 +274,7 @@ export default function SearchAnalyticsTab() {
         </Card>
       )}
 
-      {/* Free tier note */}
-      <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
-        <Icon name="check_circle" size={16} className="text-success mt-0.5" />
-        <span>
-          <strong>{t("freeTierAvailable")}:</strong> Serper (2,500/mo), Brave (2,000/mo), Exa
-          (1,000/mo), Tavily (1,000/mo) — total 6,500+ free searches/month with automatic failover.
-        </span>
-      </div>
+      <FreeTierNote freeTier={stats.freeTier} />
     </div>
   );
 }

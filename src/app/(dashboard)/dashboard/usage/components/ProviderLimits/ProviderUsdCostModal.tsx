@@ -8,6 +8,7 @@ import Modal from "@/shared/components/Modal";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import Card from "@/shared/components/Card";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface ProviderWindowCostRow {
   apiKeyKey: string;
@@ -38,6 +39,7 @@ interface ProviderWindowCostPayload {
   quotaUsedPercent: number | null;
   quotaRemainingPercent: number | null;
   totalCostUsd: number;
+  unpricedRequests?: number;
   estimatedFullQuotaUsd: number | null;
   rows: ProviderWindowCostRow[];
 }
@@ -87,6 +89,7 @@ export default function ProviderUsdCostModal({
   accountLabel,
 }: Props) {
   const t = useTranslations("usageLimits");
+  const tCosts = useTranslations("teamCosts");
   const [payload, setPayload] = useState<ProviderWindowCostPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +108,7 @@ export default function ProviderUsdCostModal({
         const response = await fetch(`/api/usage/provider-window-costs?${params.toString()}`);
         if (!response.ok) {
           const body = await response.json().catch(() => ({}));
-          throw new Error(body.error || `HTTP ${response.status}`);
+          throw new Error(extractApiErrorMessage(body, `HTTP ${response.status}`));
         }
         const data = (await response.json()) as ProviderWindowCostPayload;
         if (alive) setPayload(data);
@@ -154,6 +157,12 @@ export default function ProviderUsdCostModal({
           </div>
         ) : payload ? (
           <div className="flex flex-col gap-4">
+            <p className="text-xs text-text-muted">{t("apiValueNotice")}</p>
+            {(payload.unpricedRequests ?? 0) > 0 && (
+              <p role="status" className="text-xs text-warning">
+                {tCosts("unpricedReport")} ({payload.unpricedRequests})
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               <Card.Section>
                 <div className="ci-eyebrow" data-size="3xs">

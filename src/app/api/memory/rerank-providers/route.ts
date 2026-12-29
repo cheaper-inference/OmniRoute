@@ -6,6 +6,7 @@ import {
   buildRerankProviderListing,
   mergeRerankProviderListings,
 } from "@/lib/memory/embedding/rerankListings";
+import type { EmbeddingProviderListing } from "@/lib/memory/embedding/types";
 import { listProviderNodeModalityListings } from "@/lib/memory/embedding/nodeModalityListings";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const curated = [];
+    const curated: EmbeddingProviderListing[] = [];
     for (const [providerId, config] of Object.entries(RERANK_PROVIDERS)) {
       let hasKey = false;
       try {

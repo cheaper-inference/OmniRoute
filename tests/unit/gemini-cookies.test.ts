@@ -105,3 +105,45 @@ test("validation returns null when the PSID is missing or empty", () => {
 test("the PSID name is matched without regard to case", () => {
   assert.equal(normalizeGeminiValidationCookie("__secure-1psid=FAKE-1"), "__secure-1psid=FAKE-1");
 });
+
+// #22589: pairs separated by commas, spaces or newlines (in either order) used to be sent as one
+// malformed cookie. Cookie values cannot contain those characters, so they are split into a header.
+test("pairs separated by commas, spaces or newlines become a cookie header", () => {
+  const header = "__Secure-1PSID=FAKE-1; __Secure-1PSIDTS=FAKE-2";
+  for (const raw of [
+    "__Secure-1PSID=FAKE-1, __Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1,__Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1 __Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1\n__Secure-1PSIDTS=FAKE-2\n",
+    "__Secure-1PSID=FAKE-1,\r\n  __Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1;\n__Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1;\r\n__Secure-1PSIDTS=FAKE-2",
+  ]) {
+    assert.equal(normalizeGeminiCookieInput(raw), header, JSON.stringify(raw));
+    assert.equal(normalizeGeminiValidationCookie(raw), header, JSON.stringify(raw));
+  }
+});
+
+test("validation finds the PSID in a comma paste that lists PSIDTS first", () => {
+  assert.equal(
+    normalizeGeminiValidationCookie("__Secure-1PSIDTS=FAKE-2, __Secure-1PSID=FAKE-1"),
+    "__Secure-1PSIDTS=FAKE-2; __Secure-1PSID=FAKE-1"
+  );
+});
+
+test("a semicolon header is kept byte-for-byte", () => {
+  for (const raw of ["a=1; b=2", "a=1;b=2", "__Secure-1PSID=FAKE-1==; NID=511=x"]) {
+    assert.equal(normalizeGeminiCookieInput(raw), raw);
+  }
+});
+
+test("the shared normalizer strips a pasted Cookie: prefix, as validation does", () => {
+  const header = "__Secure-1PSID=FAKE-1; __Secure-1PSIDTS=FAKE-2";
+  assert.equal(normalizeGeminiCookieInput(`Cookie: ${header}`), header);
+  assert.equal(normalizeGeminiCookieInput(`cookie:${header}`), header);
+  assert.equal(
+    normalizeGeminiCookieInput("Cookie: __Secure-1PSID=FAKE-1, __Secure-1PSIDTS=FAKE-2"),
+    header
+  );
+  assert.equal(normalizeGeminiCookieInput("Cookie: FAKE-BARE"), "__Secure-1PSID=FAKE-BARE");
+});

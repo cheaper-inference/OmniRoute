@@ -18,11 +18,14 @@ const versionCheck = await import("../../src/lib/system/versionCheck.ts");
 const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const { APP_CONFIG } = await import("../../src/shared/constants/appConfig.ts");
+const { NEWS_JSON_URL } = await import("../../src/shared/utils/releaseNotes.ts");
 
 const ENV_KEY = "OMNIROUTE_NO_UPDATE_NOTIFIER";
+const STORE_ENV_KEY = "OMNIROUTE_STORE_EDITION";
 const originalFetch = globalThis.fetch;
 const originalPath = process.env.PATH;
 const originalOptOut = process.env[ENV_KEY];
+const originalStoreEdition = process.env[STORE_ENV_KEY];
 
 // A fake `npm` first on PATH records every spawn, so the npm-CLI lookup path is observable
 // (and can never reach the real registry from this test).
@@ -54,6 +57,7 @@ test.before(async () => {
 });
 
 test.beforeEach(() => {
+  delete process.env[STORE_ENV_KEY];
   versionCheck.clearLatestVersionCache();
   fs.rmSync(npmMarker, { force: true });
   fetchCalls = [];
@@ -69,6 +73,8 @@ test.after(() => {
   globalThis.fetch = originalFetch;
   process.env.PATH = originalPath;
   restoreOptOut();
+  if (originalStoreEdition === undefined) delete process.env[STORE_ENV_KEY];
+  else process.env[STORE_ENV_KEY] = originalStoreEdition;
   versionCheck.clearLatestVersionCache();
   core.resetDbInstance();
   fs.rmSync(fakeBin, { recursive: true, force: true });
@@ -128,8 +134,9 @@ test("GET /api/system/version hides the banner even when a newer version is alre
   assert.deepEqual(externalFetchCalls(), []);
 });
 
-test("GET /api/system/version still reports a newer release when the opt-out is unset", async () => {
+test("GET /api/system/version still reports a newer release in the standard edition", async () => {
   delete process.env[ENV_KEY];
+  process.env[STORE_ENV_KEY] = "0";
   const newer = newerThanCurrent();
   await versionCheck.resolveLatestVersionCached({ lookup: async () => newer });
   await versionCheck.resolveDistTagsCached({ lookup: async () => ({ latest: newer }) });
@@ -139,4 +146,22 @@ test("GET /api/system/version still reports a newer release when the opt-out is 
   assert.equal(body.latest, newer);
   assert.equal(body.updateAvailable, true);
   assert.equal(body.updateCheckDisabled, false);
+  assert.deepEqual(body.channels, { latest: newer });
+  assert.deepEqual(externalFetchCalls(), [NEWS_JSON_URL]);
+});
+
+test("GET /api/system/version skips release lookups in the Store edition and still fetches news", async () => {
+  delete process.env[ENV_KEY];
+  process.env[STORE_ENV_KEY] = "1";
+
+  const body = await getVersionBody();
+
+  assert.deepEqual(externalFetchCalls(), [NEWS_JSON_URL]);
+  assert.equal(fs.existsSync(npmMarker), false);
+  assert.equal(body.current, APP_CONFIG.version);
+  assert.equal(body.latest, "unavailable");
+  assert.equal(body.updateCheckDisabled, true);
+  assert.equal(body.updateAvailable, false);
+  assert.equal(body.autoUpdateSupported, false);
+  assert.deepEqual(body.channels, { latest: "unavailable" });
 });

@@ -253,3 +253,106 @@ for (const wrapped of [false, true]) {
     });
   });
 }
+
+const sseFrame = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
+const chatChunk = (extra: Record<string, unknown>) =>
+  sseFrame({ id: "c1", object: "chat.completion.chunk", choices: [], ...extra });
+const halfAnswer = chatChunk({
+  choices: [{ index: 0, delta: { content: "The first half" }, finish_reason: null }],
+});
+const usage = { prompt_tokens: 7, completion_tokens: 3, total_tokens: 10 };
+
+for (const [name, targetFormat, errorFrame] of [
+  [
+    "a Kiro ThrottlingException frame",
+    "kiro",
+    chatChunk({ usage }) +
+      sseFrame({ error: { message: "Rate exceeded", status: 429, code: "throttling" } }),
+  ],
+  [
+    "an error frame with an empty choices list",
+    "openai",
+    chatChunk({ error: { message: "Rate exceeded", status: 429 } }),
+  ],
+] as const) {
+  test(`text and then ${name} fails the non-stream call`, async () => {
+    const res = await parseNonStreamingResponseBody({
+      ...baseOpts,
+      targetFormat,
+      providerResponse: makeResponse(
+        halfAnswer + errorFrame + "data: [DONE]\n\n",
+        "text/event-stream"
+      ),
+    });
+    assert.equal(res.kind, "invalid_sse");
+    if (res.kind !== "invalid_sse") return;
+    assert.equal(res.status, 429);
+    assert.match(res.message, /Rate exceeded/);
+  });
+}
+
+test("a usage chunk with an empty choices list and an empty error field is not an error", async () => {
+  const finish = chatChunk({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+  for (const targetFormat of ["openai", "kiro"]) {
+    for (const error of [null, false, ""]) {
+      const res = await parseNonStreamingResponseBody({
+        ...baseOpts,
+        targetFormat,
+        providerResponse: makeResponse(
+          halfAnswer + finish + chatChunk({ usage, error }) + "data: [DONE]\n\n",
+          "text/event-stream"
+        ),
+      });
+      assert.equal(res.kind, "ok", `${targetFormat} ${JSON.stringify(error)}`);
+    }
+  }
+});
+
+for (const targetFormat of ["gemini", "antigravity"]) {
+  test(`text and then an error frame fails the non-stream call (${targetFormat})`, async () => {
+    const res = await parseNonStreamingResponseBody({
+      ...baseOpts,
+      targetFormat,
+      providerResponse: makeResponse(
+        sseFrame({ candidates: [{ content: { parts: [{ text: "The first half" }] } }] }) +
+          sseFrame({ error: { code: 503, message: "Overloaded", status: "UNAVAILABLE" } }),
+        "text/event-stream"
+      ),
+    });
+    assert.equal(res.kind, "invalid_sse");
+    if (res.kind !== "invalid_sse") return;
+    assert.equal(res.status, 503);
+    assert.match(res.message, /Overloaded/);
+  });
+}
+
+test("text and then an error frame with a blank message fails the non-stream call", async () => {
+  const res = await parseNonStreamingResponseBody({
+    ...baseOpts,
+    targetFormat: "openai",
+    providerResponse: makeResponse(
+      halfAnswer + chatChunk({ error: { message: "", status: 429 } }) + "data: [DONE]\n\n",
+      "text/event-stream"
+    ),
+  });
+  assert.equal(res.kind, "invalid_sse");
+  if (res.kind !== "invalid_sse") return;
+  assert.equal(res.status, 429);
+});
+
+test("text and then a wrapped Antigravity error fails the non-stream call", async () => {
+  const candidates = [{ content: { parts: [{ text: "The first half" }] } }];
+  const res = await parseNonStreamingResponseBody({
+    ...baseOpts,
+    targetFormat: "antigravity",
+    providerResponse: makeResponse(
+      sseFrame({ response: { candidates } }) +
+        sseFrame({ response: { error: { code: 503, message: "Overloaded" } } }),
+      "text/event-stream"
+    ),
+  });
+  assert.equal(res.kind, "invalid_sse");
+  if (res.kind !== "invalid_sse") return;
+  assert.equal(res.status, 503);
+  assert.match(res.message, /Overloaded/);
+});

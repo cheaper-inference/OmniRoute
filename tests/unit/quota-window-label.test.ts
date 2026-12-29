@@ -10,6 +10,11 @@ import { __clearForTests, setQuotaCache } from "../../src/domain/quotaCache.ts";
 import { evaluateQuotaLimitPolicy } from "../../src/sse/services/auth.ts";
 import { buildCodexUsageQuotas } from "../../open-sse/services/codexUsageQuotas.ts";
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 test("formatQuotaWindowLabel keeps the routing key when no duration metadata exists", () => {
   assert.equal(formatQuotaWindowLabel({ key: "session" }), "session");
   assert.equal(formatQuotaUsageReason({ key: "session" }, 100), "session usage 100%");
@@ -98,4 +103,24 @@ test("collectQuotaWindowExclusions lists redacted-safe quota windows for 503 bod
   assert.match(rows[0].reason, /quota:Monthly \(30d\) 100%/);
   assert.match(rows[0].reason, /conn:abcd1234/);
   assert.equal(rows[0].reason.includes(connectionId), false);
+});
+
+test("quota diagnostics deduplicate per model and apply the threshold before rounding", (t) => {
+  __clearForTests();
+  t.after(() => __clearForTests());
+  const connectionId = "abcdefgh-private";
+  setQuotaCache(connectionId, "example", {
+    session: { remainingPercentage: 1 },
+    weekly: { remainingPercentage: 1.1 },
+  });
+  const targets = [
+    { connectionId, model: "first" },
+    { connectionId, modelStr: "first", model: "ignored" },
+    { connectionId, modelStr: "second" },
+    { connectionId: null },
+  ];
+  assert.deepEqual(collectQuotaWindowExclusions(targets), [
+    { provider: "unknown", model: "first", reason: "quota:session 99% conn:abcdefgh" },
+    { provider: "unknown", model: "second", reason: "quota:session 99% conn:abcdefgh" },
+  ]);
 });

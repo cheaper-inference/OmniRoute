@@ -1,0 +1,1 @@
+- **fix(settings):** the CLIProxyAPI section of Settings shows real sentences instead of key names such as "Cliproxyapi Lifecycle Notice Before", an import reports how many accounts it added and skipped, and a healthy service reads "Healthy" instead of `{count} healthy`. ([#24021](https://github.com/cheaper-inference/OmniRoute/pull/24021))

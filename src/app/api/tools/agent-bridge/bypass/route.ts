@@ -1,6 +1,6 @@
 /**
  * GET    /api/tools/agent-bridge/bypass           — list all patterns (default + user)
- * POST   /api/tools/agent-bridge/bypass           — replace user patterns
+ * PUT    /api/tools/agent-bridge/bypass           — replace user patterns (POST does the same)
  * DELETE /api/tools/agent-bridge/bypass?pattern=X — remove a single user pattern
  * LOCAL_ONLY: registered in routeGuard.ts
  */
@@ -49,6 +49,8 @@ export async function POST(request: Request): Promise<Response> {
     return createErrorResponse({ status: 500, message: msg });
   }
 }
+
+export const PUT = POST;
 
 export async function DELETE(request: Request): Promise<Response> {
   const url = new URL(request.url);

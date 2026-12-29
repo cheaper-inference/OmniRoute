@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { SignJWT } from "jose";
+import { z } from "zod";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-radar-offers-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -52,7 +53,7 @@ test.after(() => {
 
 test("offers routes are inert before auth when the feature flag is off", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
   const { GET } = await import("../../src/app/api/radar/offers/route.ts");
   const { POST } = await import("../../src/app/api/radar/offers/sync/route.ts");
 
@@ -85,12 +86,21 @@ test("GET offers returns only the local cache and never exposes supporter key ma
     fetchedAt: "2026-08-09T12:05:00.000Z",
   });
   const { GET } = await import("../../src/app/api/radar/offers/route.ts");
-  const response = await GET(request("/api/radar/offers", "GET", await authHeaders()));
-  const body = await response.json();
+  const headers = await authHeaders();
+  const beforeOptIn = await GET(request("/api/radar/offers", "GET", headers));
+  assert.equal(beforeOptIn.status, 200);
+  assert.deepEqual(await beforeOptIn.json(), { offers: [], meta: null });
+
+  radarDb.setRadarOptIn(true);
+  const response = await GET(request("/api/radar/offers", "GET", headers));
+  const body: unknown = await response.json();
 
   assert.equal(response.status, 200);
-  assert.equal(body.offers.length, 2);
-  assert.equal(body.meta.tier, "live");
+  const feed = z
+    .object({ offers: z.array(z.unknown()), meta: z.object({ tier: z.string() }) })
+    .parse(body);
+  assert.equal(feed.offers.length, 2);
+  assert.equal(feed.meta.tier, "live");
   assert.ok(!JSON.stringify(body).includes("omr_"));
 });
 

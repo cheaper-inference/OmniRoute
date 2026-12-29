@@ -13,6 +13,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
+const tierConfig = z.object({
+  freeProviders: z.array(z.string()),
+  providerOverrides: z.array(
+    z.strictObject({
+      provider: z.string(),
+      tier: z.enum(["free", "cheap", "premium"]),
+    })
+  ),
+});
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-tier-config-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -51,20 +62,18 @@ function getRequest() {
 test("PUT sets a tier override for a custom (non-registry) provider id, and GET returns it", async () => {
   const customProviderId = "my-custom-endpoint-123";
 
-  const putRes = (await route.PUT(
-    putRequest({ provider: customProviderId, tier: "premium" })
-  )) as Response;
+  const putRes = await route.PUT(putRequest({ provider: customProviderId, tier: "premium" }));
   assert.equal(putRes.status, 200, "PUT should succeed");
-  const putBody = await putRes.json();
+  const putBody = tierConfig.parse(await putRes.json());
   assert.deepEqual(
     putBody.providerOverrides,
     [{ provider: customProviderId, tier: "premium" }],
     "PUT response should reflect the new override"
   );
 
-  const getRes = (await route.GET(getRequest())) as Response;
+  const getRes = await route.GET(getRequest());
   assert.equal(getRes.status, 200);
-  const getBody = await getRes.json();
+  const getBody = tierConfig.parse(await getRes.json());
   assert.deepEqual(
     getBody.providerOverrides,
     [{ provider: customProviderId, tier: "premium" }],
@@ -76,9 +85,9 @@ test("PUT with tier: null clears an existing override without touching others", 
   await route.PUT(putRequest({ provider: "custom-a", tier: "cheap" }));
   await route.PUT(putRequest({ provider: "custom-b", tier: "free" }));
 
-  const clearRes = (await route.PUT(putRequest({ provider: "custom-a", tier: null }))) as Response;
+  const clearRes = await route.PUT(putRequest({ provider: "custom-a", tier: null }));
   assert.equal(clearRes.status, 200);
-  const body = await clearRes.json();
+  const body = tierConfig.parse(await clearRes.json());
   assert.deepEqual(
     body.providerOverrides,
     [{ provider: "custom-b", tier: "free" }],
@@ -87,9 +96,10 @@ test("PUT with tier: null clears an existing override without touching others", 
 });
 
 test("PUT with an invalid tier value is rejected with 400", async () => {
-  const res = (await route.PUT(putRequest({ provider: "custom-a", tier: "gold" }))) as Response;
+  const res = await route.PUT(putRequest({ provider: "custom-a", tier: "gold" }));
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body: unknown = await res.json();
+  assert.ok(body && typeof body === "object" && "error" in body);
   assert.ok(body.error, "should return a structured error body");
   assert.ok(
     !JSON.stringify(body).includes("at /"),
@@ -98,7 +108,7 @@ test("PUT with an invalid tier value is rejected with 400", async () => {
 });
 
 test("PUT with an empty provider string is rejected with 400", async () => {
-  const res = (await route.PUT(putRequest({ provider: "", tier: "free" }))) as Response;
+  const res = await route.PUT(putRequest({ provider: "", tier: "free" }));
   assert.equal(res.status, 400);
 });
 
@@ -113,9 +123,9 @@ test("route round-trips cleanly against an already-populated tier_config table (
     providerOverrides: [{ provider: "pre-existing-provider", tier: "cheap" }],
   });
 
-  const getRes = (await route.GET(getRequest())) as Response;
+  const getRes = await route.GET(getRequest());
   assert.equal(getRes.status, 200);
-  const getBody = await getRes.json();
+  const getBody = tierConfig.parse(await getRes.json());
   assert.ok(
     Array.isArray(getBody.freeProviders),
     "should still expose the DEFAULT_TIER_CONFIG shape"
@@ -124,15 +134,13 @@ test("route round-trips cleanly against an already-populated tier_config table (
     { provider: "pre-existing-provider", tier: "cheap" },
   ]);
 
-  const putRes = (await route.PUT(
-    putRequest({ provider: "my-custom-endpoint-999", tier: "free" })
-  )) as Response;
+  const putRes = await route.PUT(putRequest({ provider: "my-custom-endpoint-999", tier: "free" }));
   assert.equal(
     putRes.status,
     200,
     "PUT should round-trip without error against a pre-populated row"
   );
-  const putBody = await putRes.json();
+  const putBody = tierConfig.parse(await putRes.json());
   assert.deepEqual(putBody.providerOverrides, [
     { provider: "pre-existing-provider", tier: "cheap" },
     { provider: "my-custom-endpoint-999", tier: "free" },

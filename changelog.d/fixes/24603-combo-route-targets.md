@@ -1,0 +1,1 @@
+- **fix(dashboard):** Show configured route targets on routes-only combo cards, open Edit on the first configured capability, and keep Guided Steps visible when switching routes ([#24603](https://github.com/cheaper-inference/OmniRoute/pull/24603)) — thanks @fabioKoruja00

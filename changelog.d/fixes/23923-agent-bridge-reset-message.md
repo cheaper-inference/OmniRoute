@@ -1,0 +1,1 @@
+- **fix(dashboard):** After restoring the default DNS of an agent, Agent Bridge shows the instruction to quit and reopen the app, where it showed the raw key `agentBridge.resetDone`. ([#23923](https://github.com/cheaper-inference/OmniRoute/pull/23923))

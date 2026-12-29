@@ -19,7 +19,8 @@ export interface ApiModel {
 
 export interface ModelSelectFieldProps {
   value: string;
-  onChange: (value: string) => void;
+  /** With `commitOnBlur`, return the save's promise: the field shows `value` again once it settles. */
+  onChange: (value: string) => void | Promise<unknown>;
   disabled?: boolean;
   label?: React.ReactNode;
   placeholder?: string;
@@ -39,6 +40,13 @@ export interface ModelSelectFieldProps {
    * vision model for the Modality Bridge Vision picker (#10703).
    */
   allowCustomInput?: boolean;
+  /**
+   * For owners that save on change: when the model list cannot be loaded and the field falls back
+   * to free text, call `onChange` once, when the edit ends (blur or Enter), not on every key.
+   */
+  commitOnBlur?: boolean;
+  /** Ids to list before the models, for owners that also accept combos or `auto/*` intents. */
+  extraIds?: string[];
   /** Optional test id forwarded to the underlying control. */
   testId?: string;
   className?: string;
@@ -47,6 +55,12 @@ export interface ModelSelectFieldProps {
 interface FetchState {
   status: "loading" | "ready" | "error";
   options: { value: string; label: string }[];
+}
+
+/** Puts `extraIds` first, each id once. */
+function withExtraIds(extraIds: string[], options: FetchState["options"]): FetchState["options"] {
+  const extras = [...new Set(extraIds)].filter((id) => !options.some((o) => o.value === id));
+  return [...extras.map((id) => ({ value: id, label: id })), ...options];
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -95,23 +109,29 @@ export function readCatalogModels(value: unknown): ApiModel[] {
     return undefined;
   };
 
+  function readCatalogModel(provider: string, rawModel: unknown): ApiModel | null {
+    const model = asRecord(rawModel);
+    const id = typeof model?.id === "string" ? model.id : "";
+    if (!id) return null;
+    const providerPrefix = `${provider}/`;
+    const prefixed = id.startsWith(providerPrefix);
+    const fullId = prefixed ? id : `${providerPrefix}${id}`;
+    return {
+      provider,
+      model: prefixed ? id.slice(providerPrefix.length) : id,
+      fullModel: fullId,
+      type: typeof model?.type === "string" ? model.type : undefined,
+      subtype: typeof model?.subtype === "string" ? model.subtype : undefined,
+      supportsVision: resolvesVisible(model, fullId, model.custom === true),
+    };
+  }
+
   for (const [provider, rawBucket] of Object.entries(catalog)) {
     const bucket = asRecord(rawBucket);
     if (!Array.isArray(bucket?.models)) continue;
     for (const rawModel of bucket.models) {
-      const model = asRecord(rawModel);
-      const id = typeof model?.id === "string" ? model.id : "";
-      if (!id) continue;
-      const providerPrefix = `${provider}/`;
-      const fullId = id.startsWith(providerPrefix) ? id : `${providerPrefix}${id}`;
-      models.push({
-        provider,
-        model: id.startsWith(providerPrefix) ? id.slice(providerPrefix.length) : id,
-        fullModel: fullId,
-        type: typeof model?.type === "string" ? model.type : undefined,
-        subtype: typeof model?.subtype === "string" ? model.subtype : undefined,
-        supportsVision: resolvesVisible(model, fullId, model.custom === true),
-      });
+      const model = readCatalogModel(provider, rawModel);
+      if (model) models.push(model);
     }
   }
   return models;
@@ -137,11 +157,15 @@ export default function ModelSelectField({
   modelFilter,
   modelSource = "available",
   allowCustomInput = false,
+  commitOnBlur = false,
+  extraIds,
   testId,
   className,
 }: ModelSelectFieldProps) {
   const t = useTranslations("common");
   const [state, setState] = useState<FetchState>({ status: "loading", options: [] });
+  // The unsaved text of the `commitOnBlur` fallback; `undefined` follows `value`.
+  const [draft, setDraft] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -170,25 +194,39 @@ export default function ModelSelectField({
     };
   }, [modelFilter, modelSource]);
 
+  const commitDraft = async () => {
+    const next = draft?.trim();
+    try {
+      if (next !== undefined && next !== value) await onChange(next);
+    } finally {
+      setDraft(undefined);
+    }
+  };
+
   if (state.status === "error" && allowCustom) {
-    return (
-      <Input
-        label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        className={className}
-      />
-    );
+    const inputProps = { label, placeholder, disabled, "aria-label": ariaLabel, className };
+    if (commitOnBlur) {
+      return (
+        <Input
+          {...inputProps}
+          value={draft ?? value}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => void commitDraft()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur();
+          }}
+        />
+      );
+    }
+    return <Input {...inputProps} value={value} onChange={(e) => onChange(e.target.value)} />;
   }
 
-  const hasKnownValue = value === "" || state.options.some((o) => o.value === value);
+  const listed = extraIds?.length ? withExtraIds(extraIds, state.options) : state.options;
+  const hasKnownValue = value === "" || listed.some((o) => o.value === value);
   const options =
     !hasKnownValue && allowCustom
-      ? [{ value, label: `${value} (${t("custom")})` }, ...state.options]
-      : state.options;
+      ? [{ value, label: `${value} (${t("custom")})` }, ...listed]
+      : listed;
 
   // Editable custom-input mode (#10703): an operator may need a vision model
   // that is not (yet) in the catalog (self-hosted Ollama/vLLM, unlisted

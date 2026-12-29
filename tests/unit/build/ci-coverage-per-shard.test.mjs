@@ -44,6 +44,8 @@ const commands = (step) =>
 // The identity arguments every evidence command takes after its input, output and shard.
 const BINDING = '"$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"';
 const UPLOAD = /^actions\/upload-artifact@[a-f0-9]{40}$/;
+const root = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+const posix = { skip: process.platform === "win32" };
 
 test("each unit shard merges the artifact it sealed and uploads the partial, on every event", () => {
   const positions = UNIT_STEPS.map((name) => indexOf(unit, name));
@@ -62,7 +64,7 @@ test("each unit shard merges the artifact it sealed and uploads the partial, on 
   const sealed = / pack \S+ (\S+) /.exec(pack.run)[1];
   // The whole command of the step, so its exit status is the step's.
   assert.deepEqual(commands(merge), [
-    "node scripts/ci/prepare-v8-coverage.mjs merge-shard " +
+    "timeout --kill-after=30s 300 node scripts/ci/prepare-v8-coverage.mjs merge-shard " +
       sealed +
       ' coverage-partial-upload "$TEST_SHARD" ' +
       BINDING,
@@ -73,7 +75,8 @@ test("each unit shard merges the artifact it sealed and uploads the partial, on 
   assert.ok(merge["timeout-minutes"] < unit["timeout-minutes"]);
   assert.equal(merge.env.TEST_SHARD, pack.env.TEST_SHARD);
   assert.equal(merge.env.NODE_V8_COVERAGE, undefined);
-  assert.equal(merge.env.NODE_OPTIONS, named(coverage, "Merge + report + gate").env.NODE_OPTIONS);
+  // Its own heap, not the Coverage job's (see the next test).
+  assert.match(merge.env.NODE_OPTIONS, /^--max-old-space-size=\d+$/);
   assert.match(upload.uses, UPLOAD);
   assert.equal(upload.with.name, "coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}");
   assert.equal(upload.with.path, "coverage-partial-upload/");
@@ -94,6 +97,84 @@ test("each unit shard merges the artifact it sealed and uploads the partial, on 
   assert.equal(unit["timeout-minutes"], 35);
   assert.equal(unit["continue-on-error"], undefined);
 });
+
+// b156, shard 3 (job 142010779551): the merge hung from 16:52 until the job limit cancelled
+// the job at 17:22; the step's timeout-minutes never fired and the failure() fallback never ran.
+test("a hung or runaway merge fails its own step, from inside the job's shell", async () => {
+  const merge = named(unit, "Merge shard coverage into a partial");
+  const ceiling = /^timeout --kill-after=(\d+)s (\d+) node /.exec(commands(merge)[0]);
+  assert.ok(ceiling, "the command carries its own ceiling");
+  const [killAfter, seconds] = [Number(ceiling[1]), Number(ceiling[2])];
+  // Measured 39–57 s over 823 merges (2026-11-29/30): at least 4× the slowest.
+  assert.ok(seconds >= 4 * 57, String(seconds));
+  // SIGKILL lands before the agent's own ceiling, which stays as the backstop.
+  assert.ok(seconds + killAfter < merge["timeout-minutes"] * 60);
+  assert.ok(merge["timeout-minutes"] < unit["timeout-minutes"]);
+
+  // Every isolate takes the heap limit: the main thread and each verification thread "auto"
+  // starts, however many cores the runner has. Together they must fit the 16 GB runner with
+  // 4 GB left for the system, the young generations and the off-heap buffers.
+  const heap = Number(/^--max-old-space-size=(\d+)$/.exec(merge.env.NODE_OPTIONS)[1]);
+  const { resolveVerificationWorkers } = await import(
+    pathToFileURL(join(root, "scripts/ci/prepare-v8-coverage.mjs")).href
+  );
+  const isolates =
+    1 + resolveVerificationWorkers({ requested: "auto", files: 1_000_000, parallelism: 1024 });
+  assert.ok(heap * isolates <= 12 * 1024, heap + " MB × " + isolates + " isolates");
+  // The fold of a real shard (2,377 raw inputs, 5.3 GB) peaked at 322 MB of heap: 4× that.
+  assert.ok(heap >= 4 * 322, String(heap));
+});
+
+test("the merge's heap limit binds its verification threads too", posix, () => {
+  const merge = named(unit, "Merge shard coverage into a partial");
+  const heap = Number(/^--max-old-space-size=(\d+)$/.exec(merge.env.NODE_OPTIONS)[1]);
+  const probe =
+    'const { Worker } = require("node:worker_threads");' +
+    'const limit = () => require("node:v8").getHeapStatistics().heap_size_limit;' +
+    "const worker = new Worker(\"require('node:worker_threads').parentPort" +
+    ".postMessage(require('node:v8').getHeapStatistics().heap_size_limit)\", { eval: true });" +
+    'worker.on("message", (inner) => { console.log(JSON.stringify([limit(), inner])); worker.terminate(); });';
+  const run = spawnSync(process.execPath, ["-e", probe], {
+    encoding: "utf8",
+    timeout: 30_000,
+    env: { ...process.env, NODE_OPTIONS: merge.env.NODE_OPTIONS },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const MB = 1024 * 1024;
+  for (const limit of JSON.parse(run.stdout)) {
+    // heap_size_limit adds the young generation to the old-space limit.
+    assert.ok(limit >= heap * MB && limit < (heap + 256) * MB, String(limit / MB));
+  }
+});
+
+test(
+  "the merge's ceiling kills a process that ignores SIGTERM and fails the step",
+  posix,
+  async (t) => {
+    const merge = named(unit, "Merge shard coverage into a partial");
+    // The workflow's own command with its delays shortened, around a merge that never ends.
+    const command = commands(merge)[0]
+      .replace(/--kill-after=\d+s \d+ /, "--kill-after=1s 1 ")
+      .replace(
+        / node .*$/,
+        " node -e 'process.on(\"SIGTERM\", () => undefined); setInterval(() => undefined, 1000)'"
+      );
+    assert.match(command, /^timeout --kill-after=1s 1 node -e /);
+    // As the runner runs a step: a script file under bash -eo pipefail.
+    const dir = await mkdtemp(join(tmpdir(), "ci-merge-ceiling-"));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    await writeFile(join(dir, "step.sh"), command + "\n");
+    const started = Date.now();
+    const run = spawnSync("/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "step.sh"], {
+      cwd: dir,
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    // 128 + SIGKILL: the step fails on its own, and failure() keeps the raw files.
+    assert.equal(run.status, 137, run.stderr);
+    assert.ok(Date.now() - started < 10_000);
+  }
+);
 
 test("the Coverage job folds the chosen partials into the report that decides", () => {
   const positions = COVERAGE_STEPS.map((name) => indexOf(coverage, name));
@@ -167,8 +248,6 @@ test("no step of the coverage path can fail without failing its job", () => {
 });
 
 // ── The steps themselves, run as the workflow writes them ──
-const root = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
-const posix = { skip: process.platform === "win32" };
 
 test("the steps that decide run end to end and fail closed", posix, async (t) => {
   const { packCoverageShard, prepareCoverageShards } = await import(

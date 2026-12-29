@@ -1,4 +1,6 @@
 import { getDbInstance } from "./core";
+import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
+import { parseApiKeyUsageLimitFields } from "./apiKeyUsageLimitFields";
 import { hasColumn } from "./schemaColumns";
 
 interface UsageCostRow {
@@ -16,9 +18,44 @@ interface UsageCostRow {
   oldestTimestamp: string | null;
 }
 
+/** Read only the policy fields needed for spend gauges. */
+export function getApiKeySpendLimitMetadata(nowMs: number) {
+  const db = getDbInstance();
+  ensureApiKeyFallbackColumns(db);
+  const rows = db
+    .prepare(
+      `SELECT id, usage_limit_enabled, daily_usage_limit_usd, weekly_usage_limit_usd,
+              five_hour_usage_limit_usd, expires_at
+       FROM api_keys
+       WHERE usage_limit_enabled = 1
+         AND COALESCE(is_active, 1) <> 0
+         AND COALESCE(is_banned, 0) <> 1
+         AND NULLIF(TRIM(revoked_at), '') IS NULL
+       ORDER BY id`
+    )
+    .all() as Array<Record<string, unknown> & { id: string; expires_at: string | null }>;
+
+  return rows.flatMap((row) => {
+    if (Date.parse(row.expires_at ?? "") <= nowMs) return [];
+    const limits = parseApiKeyUsageLimitFields(row);
+    if (
+      !limits.dailyUsageLimitUsd &&
+      !limits.weeklyUsageLimitUsd &&
+      !limits.fiveHourUsageLimitUsd
+    ) {
+      return [];
+    }
+    return [{ id: row.id, ...limits }];
+  });
+}
+
 /**
  * Search and rerank use the ledger for key limits. Successful requests with no
  * measured billing unit or cost can still be counted in usage analytics.
+ * Groups without a stored cost also split on the per-request token vector: long-context
+ * tiers and cache clipping are request-local, so the caller prices one request and
+ * multiplies (#20153). Rows with a stored cost only add to storedCost, so they keep one
+ * group per provider/model/tier.
  */
 export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCostRow[] {
   const db = getDbInstance();
@@ -49,7 +86,15 @@ export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCos
           OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL
         )
         AND (success = 1 OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL)
-      GROUP BY LOWER(provider), LOWER(model), serviceTier
+      GROUP BY
+        LOWER(provider),
+        LOWER(model),
+        serviceTier,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_input, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_output, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_read, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_creation, 0) END,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_reasoning, 0) END
     `
     )
     .all({ apiKeyId, sinceIso }) as UsageCostRow[];

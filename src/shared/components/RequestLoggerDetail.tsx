@@ -6,6 +6,7 @@ import { sortRelatedLogs } from "./requestLoggerGroups";
 
 import { useState, useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { Sheet, SheetContent, SheetTitle } from "@omniroute/ui-kit/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import JsonTree from "@/shared/components/JsonTree";
@@ -30,7 +31,9 @@ import {
   useTransientFlag,
 } from "@/shared/components/RequestLoggerDetail.sections";
 import { getResilienceBadges } from "@/shared/components/requestLoggerResilience";
+import { getQuotaBadge } from "@/shared/components/requestLoggerQuota";
 import { cn } from "@/shared/utils/cn";
+import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import Badge from "./Badge";
 import Button from "./Button";
 import Icon from "./Icon";
@@ -395,6 +398,39 @@ function getRequestTimeRange(log: TimelineLog & { detailState?: string }) {
   );
 }
 
+function RequestLogGenerationMetrics({
+  generationMs,
+  maxOutputGapMs,
+  tokens,
+}: {
+  generationMs?: number | null;
+  maxOutputGapMs?: number | null;
+  tokens?: { out?: number | null; reasoning?: number | null };
+}) {
+  const t = useTranslations("requestLogger.detail");
+  if (generationMs == null || generationMs <= 0) return null;
+  const rate = computeLogTps(tokens?.out, tokens?.reasoning, null, null, generationMs);
+  const metrics = [
+    { label: t("generationWindow"), value: formatDuration(generationMs) },
+    {
+      label: t("maxOutputGap"),
+      value: maxOutputGapMs == null ? null : formatDuration(maxOutputGapMs),
+    },
+    {
+      label: t("outputRate"),
+      value: rate > 0 ? t("outputRateValue", { value: formatLogRate(rate) }) : null,
+    },
+  ];
+  return metrics.map(({ label, value }) =>
+    value == null ? null : (
+      <div key={label}>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{label}</div>
+        <div className="text-sm font-medium">{value}</div>
+      </div>
+    )
+  );
+}
+
 function RelatedAttemptAccount({
   log,
   endMs,
@@ -440,6 +476,7 @@ export function RequestLoggerDetailPanel({
   const tColumns = useTranslations("requestLogger.columns");
   const tEvidence = useTranslations("common.usageEvidence");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const [selectedTab, setSelectedTab] = useState<DetailTab>(initialTab);
   const timingLog = { ...log, ...detail };
   const { startMs, endMs } = getRequestTimeRange(timingLog);
@@ -508,6 +545,7 @@ export function RequestLoggerDetailPanel({
       const d = new Date(iso);
       if (!Number.isFinite(d.getTime())) return "\u2014";
       return d.toLocaleString(locale, {
+        timeZone,
         dateStyle: "short",
         timeStyle: "medium",
         hour12: false,
@@ -602,6 +640,10 @@ export function RequestLoggerDetailPanel({
   const resilienceBadges = getResilienceBadges(
     log.resilienceActions || detail?.resilienceActions || null,
     (key, values) => t(key as never, values as never)
+  );
+  // #21831: the provider-reported quota window of a rate-limited attempt.
+  const quotaBadge = getQuotaBadge(log.quota ?? detail?.quota ?? null, (key, values) =>
+    t(key as never, values as never)
   );
   const accountLabel = formatLogAccount(
     detail?.account || log.account,
@@ -832,15 +874,17 @@ export function RequestLoggerDetailPanel({
             </div>
             {typeof log.ttft === "number" && log.ttft > 0 && (
               <div>
-                <div
-                  className="text-3xs text-text-muted uppercase tracking-wider mb-1"
-                  title={`${tColumns("ttft")}: time to first forwarded stream token; generation ran for ${formatDuration(Math.max(0, (log.duration || 0) - log.ttft))} (#13130)`}
-                >
+                <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
                   {tColumns("ttft")}
                 </div>
                 <div className="text-sm font-medium">{formatDuration(log.ttft)}</div>
               </div>
             )}
+            <RequestLogGenerationMetrics
+              generationMs={timingLog.generationMs}
+              maxOutputGapMs={timingLog.maxOutputGapMs}
+              tokens={timingLog.tokens}
+            />
             <div>
               <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
                 {t("input")}
@@ -958,6 +1002,11 @@ export function RequestLoggerDetailPanel({
                   {badge.label}
                 </span>
               ))}
+              {quotaBadge && (
+                <span key={quotaBadge.key} title={quotaBadge.title}>
+                  {quotaBadge.label}
+                </span>
+              )}
             </div>
             <CallContentProvenanceBadges
               hasContent={detail?.hasContent ?? log.hasContent}
@@ -1134,7 +1183,7 @@ export function RequestLoggerDetailPanel({
                     <RelatedAttemptAccount log={r} endMs={endMs} emailsVisible={emailsVisible} />
                     <span className="text-text-muted text-3xs">
                       {Number.isFinite(startMs)
-                        ? new Date(startMs).toLocaleTimeString(locale, { hour12: false })
+                        ? new Date(startMs).toLocaleTimeString(locale, { hour12: false, timeZone })
                         : "—"}
                     </span>
                     <span className="text-text-muted ml-auto">{formatDuration(r.duration)}</span>

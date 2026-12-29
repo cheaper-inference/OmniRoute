@@ -24,7 +24,7 @@ const RELAY_AUTH = "deadbeefcafe";
 
 describe("cloudflare relay worker — no string-concat SSRF hole", () => {
   it("does not append relayPath to the target by string concatenation", () => {
-    const worker = buildCloudflareWorkerScript(RELAY_AUTH);
+    const worker = buildCloudflareWorkerScript();
     assert.ok(
       !worker.includes("+ relayPath"),
       "Cloudflare worker must not contain `+ relayPath` string concatenation"
@@ -33,7 +33,7 @@ describe("cloudflare relay worker — no string-concat SSRF hole", () => {
   });
 
   it("embeds the shared guard and fetches the resolved url", () => {
-    const worker = buildCloudflareWorkerScript(RELAY_AUTH);
+    const worker = buildCloudflareWorkerScript();
     assert.ok(
       worker.includes("resolveRelayTarget"),
       "the Cloudflare worker must call the shared resolveRelayTarget guard"
@@ -45,8 +45,9 @@ describe("cloudflare relay worker — no string-concat SSRF hole", () => {
   });
 
   it("keeps the auth check and the private-host guard", () => {
-    const worker = buildCloudflareWorkerScript(RELAY_AUTH);
-    assert.ok(worker.includes(RELAY_AUTH), "relayAuth secret must still be embedded");
+    const worker = buildCloudflareWorkerScript();
+    assert.ok(worker.includes("OMNIROUTE_RELAY_AUTH"));
+    assert.ok(!worker.includes(RELAY_AUTH));
     assert.ok(
       worker.includes("isPrivateHostname"),
       "the private/loopback target guard must be preserved"
@@ -57,7 +58,7 @@ describe("cloudflare relay worker — no string-concat SSRF hole", () => {
   // declaration would emit the MANGLED name on a minified standalone build
   // while the template still calls the literal `resolveRelayTarget`.
   it("binds the guard to a literal const name so minification cannot break the call", () => {
-    const worker = buildCloudflareWorkerScript(RELAY_AUTH);
+    const worker = buildCloudflareWorkerScript();
     assert.ok(
       /const\s+resolveRelayTarget\s*=/.test(worker),
       "the guard must be bound to a literal `const resolveRelayTarget =` name"

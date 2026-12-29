@@ -28,7 +28,8 @@ test("history tool calls with no declared tools get non-callable stub tools", ()
   };
   assert.deepEqual(
     out.tools?.map((tool) => tool.name),
-    [`${CLAUDE_OAUTH_TOOL_PREFIX}tool_search`, `${CLAUDE_OAUTH_TOOL_PREFIX}read_file`]
+    // Sorted by name, not by first use in the history: the tools block is the first cached block.
+    [`${CLAUDE_OAUTH_TOOL_PREFIX}read_file`, `${CLAUDE_OAUTH_TOOL_PREFIX}tool_search`]
   );
   assert.equal(out.tools?.[0].input_schema.type, "object");
   assert.deepEqual(out.tool_choice, { type: "none" });
@@ -65,7 +66,7 @@ test("a request with no tool history gets no tools", () => {
   assert.equal(out.tool_choice, undefined);
 });
 
-test("a history tool name Anthropic would reject is not stubbed", () => {
+test("a history tool name Anthropic would reject is sent under a legal alias, with a stub for it", () => {
   const out = openaiToClaudeRequest(
     "claude-sonnet-4-5",
     {
@@ -83,5 +84,13 @@ test("a history tool name Anthropic would reject is not stubbed", () => {
     },
     false
   );
-  assert.equal(out.tools, undefined);
+  const [stub] = out.tools as Array<{ name: string }>;
+  assert.equal(out.tools?.length, 1);
+  assert.match(stub.name, /^[a-zA-Z0-9_-]{1,64}$/);
+  const used = (out.messages as Array<{ content: unknown }>)
+    .flatMap((m) => (Array.isArray(m.content) ? m.content : []))
+    .filter((b: { type?: string }) => b.type === "tool_use")
+    .map((b: { name: string }) => b.name);
+  assert.deepEqual(used, [stub.name]);
+  assert.deepEqual(out.tool_choice, { type: "none" });
 });

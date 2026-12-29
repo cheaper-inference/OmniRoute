@@ -121,8 +121,12 @@ After a dequeue, a push does not always requeue the PR. Comment `@mergifyio queu
 event, which GitHub sends for two different things:
 
 - **A base change** (a retarget, as at every release-freeze). The event carries
-  `changes.base`. The run validates the head on its new base exactly like a `synchronize`, in
-  the shared concurrency group, so it cancels the stale run on the old base.
+  `changes.base`. The run uses the shared concurrency group, so it cancels the stale run on the
+  old base. Like a `synchronize`, it tests GitHub's test merge of the PR, but a retarget does not
+  always rebuild that merge: at a release-freeze GitHub keeps one younger than 12 hours, and the
+  run tests the old base again. `scripts/release/rehome-open-prs.mjs` waits for those 12 hours,
+  and its `--recheck` lists the PRs whose CI last ran on the old base. The rule is in
+  `scripts/release/lib/test-merge.mjs`.
 - **A title or body edit** (`changes.title` or `changes.body`, no `changes.base`). Bots make
   several per pull request: Mergify writes its queue summary into its drafts, CodeRabbit its
   summary, the Blacksmith app its footer. Such a run takes its own concurrency group
@@ -130,6 +134,12 @@ event, which GitHub sends for two different things:
   job is skipped, `Merge integrity` included. The run concludes `skipped`.
 
 An `edited` event that names neither change runs everything.
+
+The two checks that read the text run again on a title or body edit, in a small workflow of their
+own, `pr-metadata-checks.yml` (check `PR metadata checks`): `check-ai-attribution.mjs` on the title
+and body, and `check-pr-evidence.mjs` on the body. It skips drafts and closed pull requests. No
+branch rule or queue requires it, and it does not change the verdict of `Gate / CI`: a pull request
+that is red there because of its body still needs a push after the edit.
 
 A skipped job is named by its unevaluated `name:` expression, so each job whose check a
 consumer reads by name (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
@@ -139,8 +149,9 @@ branch rules, Mergify and omni-queue. A skipped check with the required name wou
 passed to the branch rules and as failed to Mergify, which dequeued #18961 on one (2026-11-04).
 omni-queue does not let a run that concluded `skipped` supersede the real runs
 on that head ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
-The contract is pinned by `tests/unit/ci-mergify-candidate.test.mjs` and
-`tests/unit/merge-queue/workflows.test.mjs`.
+The contract is pinned by `tests/unit/ci-mergify-candidate.test.mjs`,
+`tests/unit/merge-queue/workflows.test.mjs` and
+`tests/unit/pr-metadata-checks-workflow.test.mjs`.
 
 ### Retained evidence in the acceptance reducer
 
@@ -195,12 +206,12 @@ dispatch and merge groups. PRs use path-filtered fast checks. The permanently
 disabled duplicate build was removed; the real build/package/boot checks remain in CI.
 The unit suite and vitest run only in CI (`Unit Tests (N/16)` and `Vitest`).
 
-| Job                                              | Scope                                                                                                            | Blocking             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                        | Yes                  |
-| `Fast Quality Gates`                             | Code PRs; static checks, typecheck, dashboard typecheck, impacted unit tests, forgotten sibling tests (advisory) |
-| `No new ESLint warnings`                         | Code PRs; suppressions-aware lint guard                                                                          | Yes, including forks |
-| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                | Yes, including forks |
+| Job                                              | Scope                                                                                                              | Blocking             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                          | Yes                  |
+| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, forgotten sibling tests (advisory) | Yes                  |
+| `Impacted unit tests (TIA shadow)`               | Code PRs; the unit tests the change impacts, as evidence for #8084 (outside `Gate / Quality`)                      | No                   |
+| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                  | Yes, including forks |
 
 #### Forgotten sibling tests report
 
@@ -234,24 +245,24 @@ Runs for code changes in admitted PRs to `main` or `release/**`. Blocks merge on
 | `check:model-lifecycle`           | The three hand-maintained routing tables stay consistent with the checked-in lifecycle snapshot (#11503): `FITNESS_TABLE` (`taskFitness.ts`) scores no retired id that `REGISTRY` can route; every `BUILT_IN_ALIASES` target is present in `REGISTRY` and absent from the retired-id snapshot; every retired id still in `REGISTRY` is forwarded or listed in `allowedRetiredInCatalog`; and no `DEFAULT_DEGRADATION_MAP` source or target appears retired in that snapshot. This does not prove that a model is currently served by a live upstream. Offline — compares against `config/quality/model-lifecycle.json`, refreshed by hand with `npm run quality:refresh-model-lifecycle` (network; not wired into CI). `allowedRetiredInCatalog` is a burn-down ratchet: add an entry only with a tracking issue.                                                                                  | Yes                                      |
 | `check:fetch-targets`             | Every `fetch("/api/...")` in client-side `src/` resolves to a real `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Yes                                      |
 | `check:deps`                      | All `npm install`-able deps across every `package.json` in the repo are in `dependency-allowlist.json`; new unpinned or slopsquatted packages flagged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Yes                                      |
-| `audit:deps`                      | npm audit of all five independent lockfiles (root, Electron, OpenCode plugins v1/v2 and provider). High and critical advisories block. Missing or failed audits are INCOMPLETE and block. Per-scope lock hashes and reports are retained.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Yes                                      |
-| `check:lockfile`                  | `package-lock.json` integrity — https registry, integrity hashes, no host overrides                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Yes                                      |
+| `audit:deps`                      | npm audit of all five independent lockfiles (root, Electron, OpenCode plugins v1/v2 and provider). High and critical advisories block a pull request that changes a `package.json` or `package-lock.json` of those roots, and every non-PR run (the nightly Release-Green opens base-red); other pull requests get a warning. Reviewed, expiring exceptions in `config/quality/dependency-audit-exceptions.json` (shared with `check:vuln-ratchet`) can cover listed, non-critical advisories of a dev-only package; see "Dependency advisory exceptions" below. Missing or failed audits are INCOMPLETE and block. Per-scope lock hashes and reports are retained.                                                                                                                                                                                                                                | Yes                                      |
+| `check:lockfile`                  | Integrity of every tracked `package-lock.json` (root, Electron and the OpenCode packages) — https registry, integrity hashes, addresses that match the package name, no host overrides                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Yes                                      |
 | `check:licenses`                  | SPDX license allowlist for production dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Yes                                      |
 | `check:tracked-artifacts`         | No build artifacts / committed `node_modules` symlinks (also runs in husky pre-commit; pre-push is intentionally light — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Yes                                      |
-| `check:ai-attribution`            | No AI/bot `Co-Authored-By` trailer or AI-generation footer in PR commits, title or body — Hard Rule #16 (in the `quality.yml` fast-gates loop for PR→`release/**` — reads the event payload, no-op off PRs — and a PR-only step in `ci.yml` lint for PR→`main`; also the husky `commit-msg` hook; human co-authors allowed; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:ai-attribution`            | No AI/bot `Co-Authored-By` trailer or AI-generation footer in PR commits, title or body — Hard Rule #16 (in the `quality.yml` fast-gates loop for PR→`release/**` — reads the event payload, no-op off PRs — and a PR-only step in `ci.yml` lint for PR→`main`; also the husky `commit-msg` hook; human co-authors allowed; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Yes (when applicable)                    |
 | `check:vitest-exclusions`         | Every Vitest exclusion names a tracking issue and appears in `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Yes                                      |
 | `check:file-size`                 | Source files (`.ts`/`.tsx` in `src/`, `open-sse/`, `electron/`, `bin/`) stay within `cap` and test files (`*.test.ts(x)`) within `testCap`; files frozen in `file-size-baseline.json` (`frozen` / `testFrozen`) must not grow past their recorded size                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Yes                                      |
 | `check:error-helper`              | Error responses in executors/handlers use `buildErrorBody()` / `sanitizeErrorMessage()` (Hard Rule #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                      |
-| `check:migration-numbering`       | Migration file names: the old `001`–`241` series is frozen and new files are `YYYYMMDDHHMMSS_<description>.sql`. Against the PR base it rejects a removed migration, a renamed one without a compatibility entry, and an out-of-order or edited one whose final schema does not commute. Also runs in the husky pre-commit hook when the commit stages a file under `src/lib/db/migrations/` (names, duplicates and the frozen series only; the comparison with the base stays in CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `check:migration-numbering`       | Migration file names: the old `001`–`241` series is frozen and new files are `YYYYMMDDHHMMSS_<description>.sql`. Against the PR base it rejects a removed migration, a renamed one without a compatibility entry, and an out-of-order or edited one whose final schema does not commute. Also runs in the husky pre-commit hook when the commit stages a file under `src/lib/db/migrations/` (names, duplicates and the frozen series only; the comparison with the base stays in CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                     | Yes                                      |
 | `check:public-creds`              | No literal OAuth `client_id`/`client_secret` or Firebase Web keys outside `publicCreds.ts` (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Yes                                      |
 | `check:db-rules`                  | No raw SQL outside `src/lib/db/` modules; no barrel-imports from `localDb.ts` (Hard Rules #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Yes                                      |
 | `check:known-symbols`             | Provider executors, routing strategies, and translators registered in their dispatch tables match the files on disk — no orphaned or undeclared symbols                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                      |
 | `check:route-guard-membership`    | Every route that spawns a child process is classified by `isLocalOnlyPath()` (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Yes                                      |
 | `check:test-discovery`            | Every `*.test.ts` / `*.spec.ts` file in the repo is collected by at least one test runner (ratchet: orphan list in `test-discovery-baseline.json` can only shrink)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Yes                                      |
 | `check:test-tla-order`            | No `node:test` file under `tests/unit` registers a test, hits a top-level `await`, then registers more (#18045; ratchet: `test-tla-order-allowlist.json` can only shrink)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Yes                                      |
-| `check:agent-skills-sync`         | Generated agent-skills artifacts match their source catalog (no drift). Release mode checks every skill; a feature PR (`pr` mode) checks only the skills whose generated text it edits — see [Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `check:provider-asset-provenance` | Provider logos/assets carry a recorded provenance entry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `lint:json`                       | JSON config files parse and satisfy the repo lint rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `check:agent-skills-sync`         | Generated agent-skills artifacts match their source catalog (no drift). Release mode checks every skill; a feature PR (`pr` mode) checks only the skills whose generated text it edits — see [Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Yes (when applicable)                    |
+| `check:provider-asset-provenance` | Provider logos/assets carry a recorded provenance entry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                      |
+| `lint:json`                       | JSON config files parse and satisfy the repo lint rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                      |
 | `typecheck:core`                  | TypeScript compilation without errors (advisory warnings only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Yes                                      |
 | `typecheck:noimplicit:core`       | Strict `noImplicitAny` — forward-looking; many pre-existing call sites still need annotations                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **Advisory** (`continue-on-error: true`) |
 | `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-file allowlist does not include any dashboard TSX, and `next build` never type-checks it either (`next.config.mjs` sets `ignoreBuildErrors: true`), so orphaned-identifier regressions there (#6625/#6909) were invisible to CI. Diffs against a frozen per-file/per-TS-code count baseline (`config/quality/dashboard-typecheck-baseline.json`, same stale-enforcement pattern as `check:known-symbols`) — only NEW errors beyond the baselined count fail the gate; ratchet down with `--update` when a pre-existing error is fixed.                                                                                                                                                                                                                                                                            | Yes                                      |
@@ -331,8 +342,8 @@ candidate, `merge_group`, a dispatch):
   `coverage-partial-<attempt>-<shard>`. The partial carries the sealed raw manifest it was folded
   from (`pack-manifest.json`, byte for byte). A green shard uploads nothing else; a red shard
   still uploads its raw files as `failed-unit-coverage-<attempt>-<shard>`;
-- `test-coverage` picks the producer of each shard with `select-v8-coverage.mjs <receipt> 16
-partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
+- `test-coverage` picks the producer of each shard with
+  `select-v8-coverage.mjs <receipt> 16 partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
   steps done: the rule the raw artifacts followed, under its own receipt policy
   `v8-shard-partial-provenance-v1`), downloads those 16 partials by artifact id, folds them
   (`prepare-v8-coverage.mjs combine`) and renders the c8 report with the thresholds and the
@@ -353,9 +364,13 @@ passes, as a forged raw artifact passed before. `tests/unit/build/v8-shard-parti
 Measured on the real runs (46251359087 and 46277472990): a partial weighs 25–29 MB where the raw
 artifact of the shard weighed 2.6–2.8 GB. A shard runs 40–70 s longer: `merge-shard` takes
 55–90 s and the raw upload it replaces took 15–26 s. The slowest shard measured with the merge
-inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event); the merge
-step has its own 6-minute ceiling, so a hung merge fails the step and the shard still keeps its
-raw files. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
+inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event). The merge
+step has two ceilings, so a hung merge fails the step and the shard still keeps its raw files: the
+command runs under `timeout --kill-after=30s 300` inside the job's shell, and the step's 6-minute
+`timeout-minutes` stays as the runner agent's backstop. The agent's ceiling alone did not fire
+when shard 3 of candidate b156 hung (job 142010779551, cancelled at the job limit 30 minutes
+later). Its heap is 2048 MB per V8 isolate: the main thread and up to 4 verification threads stay
+inside the runner's 16 GB, where 8192 MB each allowed 40 GB. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
 (126–259 s; 211 MB of partials instead of 21.8 GB), no longer frees runner disk first (52–147 s;
 a hosted runner had 87 GB free before that step ran), and no longer runs the raw fold, which made
 Merge + report + gate take 711–764 s; `combine` took 26–29 s.
@@ -414,26 +429,44 @@ measurement is missing.
 | `check:workflows`        | Workflow lint (actionlint + zizmor); missing/broken scanners, invalid reports or missing ratchet baseline fail as INCOMPLETE. Valid findings follow the selected strict/advisory/ratchet policy | Execution required; zizmor ratchet blocking in CI |
 | `check:openapi-breaking` | Public API contract against pinned event commits (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); required measurement fails closed                      | **Blocking with --ratchet**                       |
 
+#### Secret scan coverage and Git history
+
+`check:secrets` scans the bounded directory list (`SECRET_SCAN_DIRS`) plus, in a temporary
+directory, the tracked files at the repository root. The list includes `tests/` and `docs/`.
+The temporary root directory keeps `node_modules/` and every other directory out of the walk,
+so the gate stays inside the job's time budget. A regression test fails when one of these
+locations is dropped from the scan. Known fake values in test fixtures and documentation
+examples are allowlisted individually in `.gitleaks.toml`, each with its reason; a new value
+still counts as a finding.
+
+The full Git history is **not** scanned on a schedule. The CI working-tree scan covers every
+tracked location above and the pre-commit `--staged` scan covers each commit's staged files,
+but neither claims historical coverage. A recurring `gitleaks git` history walk would rescan
+every historical blob on every run, would need its own baseline for test fixtures whose paths
+have changed since they were committed, and grows without bound as history grows; that ongoing cost was not accepted for
+this gate. If a leak is suspected in history, run `gitleaks git` locally against the affected
+range and rotate the credential.
+
 ### Job: `docs-sync-strict`
 
 Runs for docs or code changes in admitted PRs to `main` or `release/**`. Blocks merge on failure.
 The `docs-gates` job in `quality.yml` also runs `check:docs-all` for those changes.
 
-| Script                         | Validates                                                                                                                                         | Blocking                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check:docs-all`               | Meta-gate that runs the 6 sub-gates below sequentially                                                                                            | Yes                        |
-| ↳ `check:docs-sync`            | CHANGELOG and OpenAPI version consistency, strict `llm.txt` mirrors when the PR edits the root, and full mirror checks in release mode            | Yes                        |
-| ↳ `check:docs-counts`          | Counts in prose (provider count, migration count, etc.). Two modes: `pr` on feature PRs, `release` elsewhere — see "Derived values" below         | Yes                        |
-| ↳ `check:env-doc-sync`         | Every env var in `.env.example` is documented in a docs table, and vice versa                                                                     | Yes                        |
-| ↳ `check:deprecated-versions`  | Flags versions explicitly attributed to OmniRoute (3.6.x and earlier). Ignores dates.                                                             | Only with `--strict`       |
-| ↳ `check:doc-links`            | Internal markdown links in docs resolve to real files (`[text]`/`(path)` form)                                                                    | Yes                        |
-| ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, hook names, and file paths cited in docs exist in the codebase. Hard gate via `--strict`; soft-fail without flag. | Yes (via `--strict` in CI) |
-| `check:cli-i18n`               | CLI `t()` keys exist in `bin/cli/locales/en.json` (both modes); pt-BR / zh-CN / zh-TW parity with `en.json` in release mode only                  | Yes                        |
-| `check:openapi-coverage`       | OpenAPI spec covers at least a ratcheted floor of real routes                                                                                     | Yes                        |
-| `check:openapi-security-tiers` | Security tier annotations in `openapi.yaml` are consistent with `routeGuard.ts` classifications                                                   | **Advisory**               |
-| `check:openapi-routes`         | Every path in `openapi.yaml` resolves to a real `route.ts` (anti-hallucination)                                                                   | Yes                        |
-| `check:docs-symbols`           | Every `/api/...` reference in `docs/**/*.md` resolves to a real `route.ts` (anti-hallucination)                                                   | Yes                        |
-| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — advisory on PRs (mirrors are refreshed by the translation wave), strict on push and nightly        | **Advisory** on PRs        |
+| Script                         | Validates                                                                                                                                         | Blocking                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `check:docs-all`               | Meta-gate that runs the 6 sub-gates below sequentially                                                                                            | Yes                          |
+| ↳ `check:docs-sync`            | CHANGELOG and OpenAPI version consistency, strict `llm.txt` mirrors when the PR edits the root, and full mirror checks in release mode            | Yes                          |
+| ↳ `check:docs-counts`          | Counts in prose (provider count, migration count, etc.). Two modes: `pr` on feature PRs, `release` elsewhere — see "Derived values" below         | Yes                          |
+| ↳ `check:env-doc-sync`         | Every env var in `.env.example` is documented in a docs table, and vice versa                                                                     | Yes                          |
+| ↳ `check:deprecated-versions`  | Flags versions explicitly attributed to OmniRoute (3.6.x and earlier). Ignores dates.                                                             | Only with `--strict`         |
+| ↳ `check:doc-links`            | Internal markdown links in docs resolve to real files (`[text]`/`(path)` form)                                                                    | Yes                          |
+| ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, hook names, and file paths cited in docs exist in the codebase. Hard gate via `--strict`; soft-fail without flag. | Yes (via `--strict` in CI)   |
+| `check:cli-i18n`               | CLI `t()` keys exist in `bin/cli/locales/en.json` (both modes); pt-BR / zh-CN / zh-TW parity with `en.json` in release mode only                  | Yes                          |
+| `check:openapi-coverage`       | OpenAPI spec covers at least a ratcheted floor of real routes                                                                                     | Yes                          |
+| `check:openapi-security-tiers` | Security tier annotations in `openapi.yaml` are consistent with `routeGuard.ts` classifications                                                   | **Blocking (one direction)** |
+| `check:openapi-routes`         | Every path in `openapi.yaml` resolves to a real `route.ts` (anti-hallucination)                                                                   | Yes                          |
+| `check:docs-symbols`           | Every `/api/...` reference in `docs/**/*.md` resolves to a real `route.ts` (anti-hallucination)                                                   | Yes                          |
+| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — advisory on PRs (mirrors are refreshed by the translation wave), strict on push and nightly        | **Advisory** on PRs          |
 
 #### Translation mirrors are derived files (PR mode vs release mode)
 
@@ -464,7 +497,7 @@ resolve their mode through `scripts/check/lib/gateMode.mjs` in this order, `--mo
   `docs/*-locales`) — release mode asserts every locale. PR mode asserts only the mirrors that are
   current with the English source according to `.i18n-state.json` (whole-file hash, or the recorded
   section hash of the section the test pins) and skips the stale ones with a reason. The
-  `target_hash` provenance checks run for every locale in both modes. Freshness is per `## `
+  `target_hash` provenance checks run for every locale in both modes. Freshness is per `##` plus a space
   section, the unit `run-translation.mjs` hashes; a long section (the gate inventory of this file
   is about half of it) means any edit in it leaves those mirrors stale, and their PR-mode
   assertions skip until the next wave. An anchor the English source no longer contains falls back
@@ -701,10 +734,10 @@ Runs on pull requests only.
 
 Runs after `build`. Blocks merge on failure.
 
-| Suite            | Validates                                                | Blocking                                                                                                      |
-| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                           |
-| `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
+| Suite            | Validates                                    | Blocking                                                                                                      |
+| ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP server, autoCombo, cache — vitest runner | Yes                                                                                                           |
+| `test:vitest:ui` | UI component tests — vitest runner           | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
 
 ### Job: `test-doc-pinned`
 
@@ -826,6 +859,10 @@ measured from a `git archive` export, and the PR fails only when its `open-sse �
 count exceeds the larger of `metrics.boundaryOpenSseToSrc` and the count on the base. Base drift
 above the ceiling is reported (`base drift herdado`) but never reds an innocent PR; push → main
 keeps the absolute ceiling, and an unresolvable base SHA falls back to it with a warning.
+On a relative failure, the gate lists up to ten import edges that are absent from the base as
+`[boundary] new edge: <from> → <to>` before the verdict and reports how many it omitted. In
+GitHub Actions, each listed edge also produces an error annotation, linked to the importing
+file when its path fits within the 200-character display limit and contains no legacy `##[` workflow-command marker.
 
 An omni-queue candidate (a push to `omni-queue/**`, see [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))
 gets the same treatment as a pull request: both workflows pass the candidate base
@@ -883,12 +920,36 @@ passes; a regression fails in both modes. During the velocity phase it is adviso
 
 ### CodeQL ratchet: refresh cadence and manual trigger
 
-`check:codeql-ratchet` reads **repo state, refreshed on a schedule — not per PR.**
+**Scope.** On a pull request (`CODEQL_RATCHET_SCOPE: auto` in `ci.yml` → `quality-gate` and
+`quality.yml` → `lint-guard`) the gate judges what the PR introduces: the open CodeQL alerts of the
+PR's own analysis (`refs/pull/N/head`, at the head commit) whose alert number is not open on the
+base branch. It fails only when the PR introduces at least one alert and the base count plus the
+introduced ones passes `metrics.codeqlAlerts.value`. It waits up to
+`CODEQL_RATCHET_WAIT_SECONDS` (900 in both workflows; `--wait` wins over it), polling every 60 s,
+for the head's analysis. A 5xx is retried once. With no analysis, or another API error, it falls
+back to the release scope below and says so in the log. When the base is already over the
+ceiling, the PR scope prints a `::warning` annotation ("release over the CodeQL ceiling: N > M")
+on the PR check without failing the PR. Reproduce a PR verdict locally with
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+**Where the release scope blocks.** The release scope counts the open alerts of the default branch
+against the ceiling. It blocks on pushes to `main` only: `ci.yml` and `quality.yml` run on push
+only for `main` and `omni-queue/**`, the step is `continue-on-error` on an omni-queue candidate,
+and Release-Green records it as a DRIFT item, which never opens a base-red. So before `main`, a
+release over the ceiling blocks nothing: two PRs that each add one alert to a base at 5 both pass,
+and the release reaches 7 with no red check, only the `::warning` on later PRs. The opt-in
+`validate-release-green.mjs --codeql-hard` (off by default; the owner's call) makes a measured count
+over the ceiling HARD, so it opens the base-red issue that holds merges. A skipped measurement stays
+DRIFT. Turning it on in `nightly-release-green.yml` also needs `security-events: read` and
+`GH_TOKEN` on the validation step. Without them the ratchet skips and the item reports "not
+measured".
+
+The release scope reads **repo state, refreshed on a schedule — not per PR.**
 `gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` reports
 `state: configured`, `schedule: weekly`: GitHub's default-setup scan, not a per-push
-analysis. Consequence: after a PR that FIXES alerts merges, the ratchet keeps reading
-the old, higher count until the next scheduled scan runs — so it reports a regression
-on every open PR, including the fixing PR's own follow-ups, until the scan catches up.
+analysis. Consequence: after a PR that FIXES alerts merges, the release scope keeps reading
+the old, higher count until the next scheduled scan runs. Open PRs are judged in the PR
+scope, so the stale release count no longer reds them.
 
 **Manual refresh**: `gh workflow run codeql.yml --ref release/vX.Y.Z` re-runs the
 analysis and republishes alerts within minutes. Read `.github/workflows/codeql.yml`
@@ -1129,7 +1190,23 @@ Each candidate was validated against the live gate state on 2026-06-17 (trust-bu
 several "obvious" merges turned out to hide debt and are **not** clean drop-ins.
 
 - **`check:docs-sync` runs twice** — standalone in the `lint` job and again inside `check:docs-all` (`docs-sync-strict`) and the husky pre-commit hook. ✅ **DONE** — standalone `lint` invocation removed.
-- **CVE scanning** — ❌ **NOT a clean merge.** `audit:deps` blocks high and critical advisories and incomplete audits across all five lockfiles. `check:vuln-ratchet` (osv) fails on a _regression_ vs the checked-in baseline and rejects missing measurements when required. Keep both to retain the fixed npm severity threshold, independent package audit receipts, and the OSV baseline check.
+- **CVE scanning** — ❌ **NOT a clean merge.** `audit:deps` blocks high and critical advisories (on non-PR runs and on pull requests that change a dependency manifest) and incomplete audits across all five lockfiles. `check:vuln-ratchet` (osv) fails on a _regression_ vs the checked-in baseline and rejects missing measurements when required. Keep both to retain the fixed npm severity threshold, independent package audit receipts, and the OSV baseline check.
+
+### Dependency advisory exceptions
+
+`config/quality/dependency-audit-exceptions.json` holds the advisories that `audit:deps` and
+`check:vuln-ratchet` set aside while a fix cannot land (`scripts/lib/dependency-audit-exceptions.mjs`).
+An entry names one package below one version, the GHSA ids it covers, the dev parents allowed
+to require it, an `expiresAt`, a tracking issue and the reason. An entry applies only while:
+
+- every copy of the package below the fix in that lockfile is `dev: true` and required only by
+  the listed dev parents (a production path makes the gate fail);
+- the advisory is listed and not critical (a new or critical advisory still blocks);
+- it has not expired, and the latest releases in `retireWhenLatest` do not yet depend on the
+  fixed major.
+
+Adding or extending an entry is the owner's decision. Current entry: `tar` below 8.0.0 (#21921).
+
 - **Cycle detection** — ✅ **DONE** (#15159 G-01/G-02). The old text here called `check:cycles` "the green, curated" gate and justified keeping it blocking because `check:circular-deps` (dpdm) reported 91 cycles. That green was a **false green**: `check:cycles` scanned 5 subdirectories (450 files), matched only static `import|export … from`, and dropped every `@/` and `@omniroute/open-sse/` specifier, so it could not see the dynamic-import + alias cycles that dominated the repo. Fixed: the gate now walks `src` + `open-sse` (5023 files), collects specifiers from the TypeScript AST (so `import("…")` counts and type-position `typeof import("…")` does not), and resolves tsconfig `paths`. It finds **14** cycles, not 0. Because 14 pre-existing cycles cannot be fixed in a gate PR, `check:cycles` is now a **ratchet** (`--ratchet`, ceiling `metrics.cycles.value = 14` in `quality-baseline.json`, `direction: down`) — it blocks any _regression_ and the count can only fall. CI runs `npm run check:cycles:ratchet`. Burn-down rides with **A-01**. `check:circular-deps` (dpdm) stays advisory as the broader second opinion.
 - **Complexity** — ✅ **DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): one ESLint walk, counts by ruleId so cyclomatic+max-lines and cognitive baselines stay independent; individual `check:complexity` / `check:cognitive-complexity` remain for local `--update`.
 - **`/api` anti-hallucination** — ✅ **DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): one FS inventory of `src/app/api`, openapi-routes + docs-symbols still report independently; individuals remain for local runs.
@@ -1151,7 +1228,7 @@ several "obvious" merges turned out to hide debt and are **not** clean drop-ins.
 
 - Supply-chain (provenance, SBOM, Trivy, Scorecard): [`docs/security/SUPPLY_CHAIN.md`](../security/SUPPLY_CHAIN.md)
 
-#### `check-key-completeness` — key-set parity gate
+### `check-key-completeness` — key-set parity gate
 
 `scripts/i18n/check-key-completeness.mjs` (`npm run i18n:check-keys`, job `i18n-ui-coverage`).
 Compares the leaf key set of every `src/i18n/messages/<locale>.json` with `en.json` and fails
@@ -1172,7 +1249,7 @@ sees `SKIP reason=pr-mode` and the fix runs in the release refresh or a translat
 a feature PR; a PR that changes locale catalogs has each of them judged against the merge base
 instead (see "Two modes" under job `i18n-ui-coverage`).
 
-#### `check-new-key-coverage` — new-key i18n gate
+### `check-new-key-coverage` — new-key i18n gate
 
 Sibling of `check-ui-value-drift`. That one catches an English value that was **rewritten**
 while its translations were left behind; this one catches an English key that was **added**
@@ -1206,7 +1283,7 @@ detached-safe, refuses to start without the `OMNIROUTE_TRANSLATION_*` env). A ke
 English (a pinned product/engine/flag name) belongs in `scripts/i18n/untranslatable-keys.json`,
 never behind a marker. `vi` bans markers outright (`tests/unit/i18n-vi-completeness.test.ts`).
 
-#### `check-vitest-exclusions` — parked-test gate
+### `check-vitest-exclusions` — parked-test gate
 
 A file in `vitest.config.ts`'s `exclude` list is a test that does not run, and it looks like
 coverage to whoever reads the tree. Sixty-two files accumulated behind the comment

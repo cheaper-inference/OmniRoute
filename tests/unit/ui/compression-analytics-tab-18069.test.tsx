@@ -13,7 +13,10 @@ const translate = Object.assign(
     params ? `${key}:${JSON.stringify(params)}` : key,
   { rich: (key: string) => key }
 );
-vi.mock("next-intl", () => ({ useTranslations: () => translate }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => translate,
+  useFormatter: () => ({ number: (value: number) => String(value) }),
+}));
 
 const CompressionAnalyticsTab = (
   await import("../../../src/app/(dashboard)/dashboard/analytics/CompressionAnalyticsTab")
@@ -31,7 +34,7 @@ const STATS = {
   avgSavingsPct: 42,
   avgDurationMs: 12,
   byMode: { lite: { count: 300, tokensSaved: 30000, avgSavingsPct: 42, skipped: 4 } },
-  byProvider: {},
+  byProvider: { openai: { count: 100, tokensSaved: 10000 } },
   last24h: HOURS,
   totalSkipped: 4,
   validationFallbacks: 2,
@@ -45,6 +48,18 @@ const STATS = {
     estimatedUsdSaved: 0,
     bySource: {},
   },
+};
+
+const TOKEN_TOTALS = {
+  input: 60,
+  output: 20,
+  messages: 30,
+  context: 10,
+  tools: 8,
+  mcp: 6,
+  skills: 4,
+  memory: 2,
+  deferred: 80,
 };
 
 let el: HTMLDivElement;
@@ -68,8 +83,49 @@ describe("CompressionAnalyticsTab at narrow widths (#18069)", () => {
       "fetch",
       vi.fn(async (url: string) => ({
         ok: true,
-        json: async () => (String(url).includes("/api/analytics/compression") ? STATS : {}),
+        json: async () => {
+          if (String(url).includes("tokenWindow=")) {
+            return {
+              tokenBreakdown: {
+                requests: 2,
+                totals: TOKEN_TOTALS,
+                averages: Object.fromEntries(
+                  Object.entries(TOKEN_TOTALS).map(([key, value]) => [key, value / 2])
+                ),
+              },
+            };
+          }
+          return String(url).includes("/api/analytics/compression") ? STATS : {};
+        },
       }))
+    );
+  });
+
+  it("switches the token chart between totals and averages, and queries the selected period", async () => {
+    await mount();
+    const chart = el.querySelector('[aria-label="contextTokenBreakdownTitle"]');
+    expect(chart).not.toBeNull();
+    expect(chart?.querySelector('[aria-label="messages"]')?.getAttribute("aria-valuetext")).toBe(
+      "30"
+    );
+
+    const radio = (label: string) =>
+      Array.from(chart?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []).find(
+        (button) => button.textContent === label
+      );
+    await act(async () => {
+      radio("averages")!.click();
+    });
+    expect(chart?.querySelector('[aria-label="messages"]')?.getAttribute("aria-valuetext")).toBe(
+      "15"
+    );
+
+    await act(async () => {
+      radio("session")!.click();
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/analytics/compression?tokenWindow=session",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 
@@ -107,6 +163,21 @@ describe("CompressionAnalyticsTab at narrow widths (#18069)", () => {
     expect(values).toContain((304).toLocaleString());
     expect(values).toContain("42%");
     expect(values).toContain("12ms");
+  });
+
+  it("shows each share with a label and keeps skipped runs specific to modes", async () => {
+    await mount();
+    const mode = el.querySelector('[aria-label="lite"][aria-valuetext="100%"]');
+    const provider = el.querySelector('[aria-label="openai"][aria-valuetext="33%"]');
+    expect(mode).toBeTruthy();
+    expect(provider).toBeTruthy();
+    const labels = Array.from(el.querySelectorAll("span"));
+    const modeLabel = labels.find((span) => span.textContent === "lite");
+    const providerLabel = labels.find((span) => span.textContent === "openai");
+    expect(modeLabel?.classList.contains("capitalize")).toBe(true);
+    expect(providerLabel?.classList.contains("capitalize")).toBe(false);
+    expect(modeLabel?.parentElement?.textContent).toContain("compressionAnalyticsSkipped");
+    expect(providerLabel?.parentElement?.textContent).not.toContain("compressionAnalyticsSkipped");
   });
 
   it("keeps the skipped note at full muted contrast", async () => {

@@ -351,7 +351,8 @@ test("A2/G: settings uses IconChip, InlineCode, Progress and Notice for the smal
     classed(["div", "span"], /^p-2 rounded-lg bg-[\w/-]+ text-[\w-]+( h-fit| shrink-0)?$/),
     []
   );
-  assert.equal(elements(["IconChip"]).length, 30);
+  // 32: the Antigravity credits card (#20847) and the Task-Aware Routing card (#19880) add one each.
+  assert.equal(elements(["IconChip"]).length, 32);
 
   // Chip-like <code>: its own fill and padding. Plain <code> inside text stays.
   assert.deepEqual(classed(["code"], /\bbg-[\w/-]+\b.*\bpx?-|\bpx?-.*\bbg-[\w/-]+\b/), []);

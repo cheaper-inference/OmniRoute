@@ -20,6 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-api-key-policy-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -63,6 +64,7 @@ async function resetStorage() {
   }
 
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(coreDb, TEST_DATA_DIR);
 }
 
 async function loadPolicy(label) {
@@ -538,6 +540,33 @@ test("enforceApiKeyPolicy rejects disallowed models and exhausted budgets", asyn
   );
 });
 
+test("a budget refusal by another period sends that period's reset as Retry-After", async () => {
+  const key = await createKeyWithPolicy();
+  const policy = await loadPolicy("budget-other-period-reset");
+  const meta = await apiKeysDb.getApiKeyMetadata(key.key);
+  // The daily limit refuses; the budget's own period is the month.
+  costRules.setBudget(meta.id, {
+    dailyLimitUsd: 1,
+    monthlyLimitUsd: 100,
+    resetInterval: "monthly",
+  });
+  costRules.recordCost(meta.id, 2);
+
+  const refused = await policy.enforceApiKeyPolicy(makePolicyRequest(key.key), "openai/gpt-4.1");
+
+  assert.equal(refused.rejection.status, 429);
+  const body = await readErrorBody(refused.rejection);
+  assert.match(String(body.error?.message), /Daily budget exceeded/);
+  // The daily limit resets at the next UTC midnight. The monthly reset is that
+  // close only on the last day of a month, when both are the same instant.
+  const untilResetMs = Date.parse(String(body.error?.reset_at)) - Date.now();
+  assert.ok(
+    untilResetMs > 0 && untilResetMs <= 24 * 60 * 60 * 1000 + 60_000,
+    `reset_at ${body.error?.reset_at} should be within a day`
+  );
+  assert.equal(refused.rejection.headers.get("Retry-After"), String(body.error?.retry_after));
+});
+
 test("enforceApiKeyPolicy returns the token-limit reset instant", async () => {
   const limitedKey = await createKeyWithPolicy();
   const metadata = await apiKeysDb.getApiKeyMetadata(limitedKey.key);
@@ -681,6 +710,10 @@ test("enforceApiKeyPolicy enforces custom multi-window rate limits", async () =>
   assert.equal(second.rejection.headers.get("Retry-After"), String(rateBody.error?.retry_after));
 });
 
+// These requests model the chat pipeline, which routes combos (glob mappings included)
+// and passes comboRouting "full" (src/sse/handlers/chat.ts).
+const CHAT_COMBO_ROUTING = { comboRouting: "full" } as const;
+
 test("enforceApiKeyPolicy enforces combo allowlists separately from model allowlists", async () => {
   const allowedKey = await createKeyWithPolicy({
     allowedModels: ["openai/*"],
@@ -709,20 +742,23 @@ test("enforceApiKeyPolicy enforces combo allowlists separately from model allowl
 
   const allowed = await policy.enforceApiKeyPolicy(
     makePolicyRequest(allowedKey.key),
-    "combo/fast-chat"
+    "combo/fast-chat",
+    CHAT_COMBO_ROUTING
   );
   assert.equal(allowed.rejection, null);
 
   const blocked = await policy.enforceApiKeyPolicy(
     makePolicyRequest(blockedKey.key),
-    "combo/fast-chat"
+    "combo/fast-chat",
+    CHAT_COMBO_ROUTING
   );
   assert.equal(blocked.rejection.status, 403);
   assert.match(await readErrorMessage(blocked.rejection), /Combo "fast-chat" is not allowed/);
 
   const mapped = await policy.enforceApiKeyPolicy(
     makePolicyRequest(allowedKey.key),
-    "mapped-model-1"
+    "mapped-model-1",
+    CHAT_COMBO_ROUTING
   );
   assert.equal(mapped.rejection, null);
 });

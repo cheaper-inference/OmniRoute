@@ -10,7 +10,12 @@ export const CLI_RUNTIME_PROVIDER_MAP: Record<string, string> = {
   qoder: "qoder",
 };
 
-export function hasQoderToken(connection: any): boolean {
+interface QoderConnection {
+  apiKey?: unknown;
+  providerSpecificData?: unknown;
+}
+
+export function hasQoderToken(connection: QoderConnection | null | undefined): boolean {
   if (typeof connection?.apiKey === "string" && connection.apiKey.trim().length > 0) return true;
   const psd = connection?.providerSpecificData;
   if (psd && typeof psd === "object") {

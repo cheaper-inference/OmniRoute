@@ -26,7 +26,7 @@ export async function GET(_request: Request, ctx: RouteCtx) {
     const sub = await getSubscriptionById(id);
     if (!sub) return Response.json({ error: "Subscription not found" }, { status: 404 });
     return Response.json(redactSubscriptionRecord(sub));
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to load proxy subscription");
   }
 }
@@ -36,7 +36,7 @@ export async function PATCH(request: Request, ctx: RouteCtx) {
   if (authError) return authError;
   try {
     const { id } = await ctx.params;
-    const body = await request.json().catch(() => null);
+    const body: unknown = await request.json().catch(() => null);
     const parsed = proxySubscriptionUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json({ error: firstIssueMessage(parsed.error) }, { status: 400 });
@@ -45,7 +45,7 @@ export async function PATCH(request: Request, ctx: RouteCtx) {
     const updated = await updateSubscription(id, parsed.data);
     if (!updated) return Response.json({ error: "Subscription not found" }, { status: 404 });
     return Response.json(redactSubscriptionRecord(updated));
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to update proxy subscription");
   }
 }
@@ -58,7 +58,7 @@ export async function DELETE(request: Request, ctx: RouteCtx) {
     const ok = await deleteSubscription(id);
     if (!ok) return Response.json({ error: "Subscription not found" }, { status: 404 });
     return Response.json({ deleted: true });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to delete proxy subscription");
   }
 }

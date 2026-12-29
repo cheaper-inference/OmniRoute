@@ -209,7 +209,7 @@ Regras para o formato do timestamp (aplicado por `npm run check:migration-number
 
 **O carimbo de data/hora é a ordem de criação, não a ordem de fusão.** Se a sua migração depender de uma tabela ou coluna criada por uma migração com um** mais recente** timestamp (por exemplo, um de outro PR que foi fundido primeiro), uma nova base de dados executaria a sua primeira e falharia. Enquanto o seu PR ainda estiver aberto, gere novamente o nome do ficheiro com `npm run db:new-migration` para obter um carimbo de data/hora mais recente ou torne-o independente. `npm run test:migrations:fresh` aplica todas as migrações a uma base de dados vazia e captura isso.
 
-### Uma migração fundida nunca é eliminada ou renomeada
+### Uma migração combinada nunca é eliminada ou renomeada
 
 Uma vez que um ficheiro de migração está numa ramificação de lançamento ou `main`, já foi executado em bases de dados homólogas e de programador, em instalações VPS e na sincronização empresarial. A partir daí:
 
@@ -307,7 +307,7 @@ Utilize as cláusulas `IF NOT EXISTS`, `IF EXISTS` e `OR IGNORE` / `OR REPLACE` 
 1. **Crie o ficheiro com o gerador** : `npm run db:new-migration -- <description>` (por exemplo `npm run db:new-migration -- add combo priority`). Escreve `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` com a hora UTC atual e um cabeçalho de comentário, avança um segundo se esse carimbo de data e hora for obtido e nunca sobrescreve um ficheiro. Não escolha um número manualmente.
 2. **Use DDL seguro** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Preencha os dados com cuidado** : utilizar `UPDATE ... WHERE ...` para lidar com linhas existentes
-4. **Verifique a ordem e a nomenclatura** : `npm run test:migrations:fresh` (todas as migrações numa base de dados vazia) e `npm run check:migration-numbering`
+4. **Verifique a ordem e a nomenclatura** : `npm run test:migrations:fresh` (todas as migrações numa base de dados vazia) e `npm run check:migration-numbering`. O gancho de pré-confirmação husky executa `check:migration-numbering` por si só quando o commit prepara um ficheiro em `src/lib/db/migrations/`, pelo que um nome escolhido a dedo ou mal formado (por exemplo `242_x.sql`) falha o commit localmente com a mesma mensagem CI impressa. O gancho verifica nomes, duplicados e apenas as séries `001`–`241` congeladas; a comparação com a base PR (migrações removidas, renomeadas ou fora de ordem) ainda é executada em CI
 5. **Teste numa cópia** : nunca execute migrações não testadas em produção
 6. **Uma tabela criada a partir de código também necessita de migração** : se um módulo também cria a tabela de forma preguiçosa (`CREATE TABLE IF NOT EXISTS`, mantida como um caminho de auto-correcção), uma migração deve criá-la com o mesmo DDL. Caso contrário, uma instalação limpa e uma instalação atualizada resultarão em esquemas diferentes, dependendo se o caminho do código foi executado. `tests/unit/db/lazy-table-migration-guard.test.ts` verifica `src/` e `open-sse/` e falha um `CREATE` preguiçoso sem migração (#20557). Exemplo: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Encriptação de Dados em Repouso
+## Encriptação em repouso
 
-Os campos confidenciais (chaves de API, tokens OAuth, cadeias de ligação) são encriptados em repouso através de **AES-256-GCM**.
+Os campos confidenciais (chaves API, tokens OAuth, cadeias de ligação) são encriptados em repouso utilizando**AES-256-GCM** .
 
-### Como Funciona
+### Como funciona
 
 ```ts
-// src/lib/db/encryption.ts (simplificado)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Onde É Utilizada
+### Onde é utilizado
 
-- `provider_connections.api_key` — encriptado ao nível da aplicação
-- `provider_connections.access_token`, `refresh_token`, `id_token` — encriptados ao nível da aplicação
-- Entradas `key_value` com `namespace = "secrets"` — encriptadas ao nível da aplicação
-- `proxy_registry.auth` — encriptado ao nível da aplicação (se existir)
+- `provider_connections.api_key` — encriptado ao nível do aplicativo
+- `provider_connections.access_token`, `refresh_token`, `id_token` — encriptado ao nível da aplicação
+- entradas `key_value` com `namespace = "secrets"` — encriptadas ao nível da aplicação
+- `proxy_registry.password` — encriptado ao nível do aplicativo
+- `webhooks.secret` — encriptado ao nível da aplicação (a chave com a qual a assinatura do webhook é feita)
 
-### Chave de Encriptação
+As palavras-passe de proxy e os segredos de webhook são encriptados quando guardados com `STORAGE_ENCRYPTION_KEY` set. As linhas guardadas antes da chave ser definida não são reescritas no arranque: permanecem em texto não encriptado até serem editadas e guardadas novamente, e continuam a funcionar entretanto. Para encriptar uma linha antiga, abra o proxy ou webhook no painel e guarde-o novamente.
 
-A chave de encriptação é derivada de uma **frase secreta** (definida através da variável de ambiente `STORAGE_ENCRYPTION_KEY`) e de um **salt** (armazenado na base de dados). Ambos são necessários para desencriptar os dados.
+### Chave de encriptação
+
+A chave de encriptação é derivada de um** senha** (definido através de `STORAGE_ENCRYPTION_KEY` env var) e um** sal** (armazenado no DB). Ambos são necessários para desencriptar dados.
 
 ```bash
-# Gerar uma frase secreta segura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Definir em .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Crítico**: perder a chave de encriptação significa perder o acesso a todos os dados encriptados. **Crie uma cópia de segurança da chave separadamente da base de dados**.
+> **Crítico** : Perder a chave de encriptação significa perder o acesso a todos os dados encriptados.** Faça o backup da chave separadamente da base de dados** .
 
-### O Que NÃO É Encriptado
+### O que é NOT encriptado
 
-Por motivos de desempenho, os seguintes elementos são armazenados em texto simples:
+Por motivos de desempenho, o seguinte é armazenado em texto não encriptado:
 
-- Nomes de apresentação dos fornecedores
-- Definições de modelos (já são públicas)
+- Nomes de visualização do provedor
+- Definições do modelo (já públicas)
 - Regras de encaminhamento
-- Registos de utilização (sem dados pessoais)
+- Registos de utilização (sem PII)
 
 ---
 

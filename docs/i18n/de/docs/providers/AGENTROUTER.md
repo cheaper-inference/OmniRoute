@@ -120,24 +120,23 @@ Fallback und Kontingente zu verwalten.
 
 ---
 
-## Details zum Wire Image
+## Details zum Drahtbild
 
-Als Referenz sendet die cc-kompatible Bridge bei jeder Upstream-Anfrage Folgendes
-(siehe `open-sse/services/claudeCodeCompatible.ts`):
+Als Referenz sendet die CC-kompatible Bridge bei jeder Upstream-Anfrage Folgendes (siehe `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                                       | Wert                                                                                                                 |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                              | `Bearer <api-key>`                                                                                                   |
-| `User-Agent`                                                 | `claude-cli/2.1.280 (external, sdk-cli)`                                                                             |
-| `anthropic-version`                                          | `2023-06-01`                                                                                                         |
-| `anthropic-beta`                                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                             |
-| Verbindungsbezogener Redact-Thinking-Beta-Schalter           | Fügt für Upstreams, die ausdrücklich redigierte Thinking-Streams erfordern, `redact-thinking-2026-02-12` hinzu       |
-| Verbindungsbezogener Schalter für zusammengefasstes Thinking | Fügt CC-Compatible-Thinking-Anfragen, für die noch kein Anzeigemodus festgelegt wurde, `display: "summarized"` hinzu |
-| `anthropic-dangerous-direct-browser-access`                  | `true`                                                                                                               |
-| `x-app`                                                      | `cli`                                                                                                                |
-| `X-Stainless-*`                                              | Verschiedene Stainless-SDK-Header (Sprache, Paketversion, Betriebssystem, Architektur usw.)                          |
+| Kopfzeile                                           | Wert                                                                                                                    |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                     | `Bearer <api-key>`                                                                                                      |
+| `User-Agent`                                        | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                |
+| `anthropic-version`                                 | `2023-06-01`                                                                                                            |
+| `anthropic-beta`                                    | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                |
+| Beta-Umschaltung für Redact-Thinking pro Verbindung | Fügt `redact-thinking-2026-02-12` für Upstreams hinzu, die speziell redigierte Denkströme benötigen                     |
+| Zusammenfassendes Denken pro Verbindung umschalten  | Fügt `display: "summarized"` zu CC kompatiblen Denkanforderungen hinzu, für die noch kein Anzeigemodus festgelegt wurde |
+| `anthropic-dangerous-direct-browser-access`         | `true`                                                                                                                  |
+| `x-app`                                             | `cli`                                                                                                                   |
+| `X-Stainless-*`                                     | Verschiedene rostfreie SDK Header (Lang, Paketversion, OS, Arch usw.)                                                   |
 
-Dadurch können Anfragen die Upstream-WAF bzw. die Client-Whitelist passieren.
+Dies ermöglicht es Anfragen, die Upstream- WAF /Client-Whitelist zu passieren.
 
 ---
 

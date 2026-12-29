@@ -26,9 +26,9 @@ Cả hai đều chấp nhận tối đa 500 mục nhập, mỗi mục có tối 
 
 ## Hai điểm nghẽn, không phải một
 
-Bài học từ #6512 (bộ lọc danh mục `hidePaidModels` -only vẫn cho phép `auto/*` định tuyến đến mô hình trả phí vì nhóm ứng viên kết hợp được xây dựng độc lập) áp dụng giống hệt ở đây. Vị từ phù hợp `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) được gọi từ BOTH:
+Bài học từ #6512 (bộ lọc danh mục `hidePaidModels` -only vẫn cho phép `auto/*` tuyến đến mô hình trả phí vì nhóm ứng viên kết hợp được xây dựng độc lập) áp dụng giống hệt ở đây. Vị từ phù hợp `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) được gọi từ BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — chính danh sách `/v1/models`, tại cùng 5 điểm chokepoint trên mỗi nguồn `shouldHidePaid()` đã có cổng ( `PROVIDER_MODELS` tĩnh, hàng nhà cung cấp được đồng bộ hóa, hàng tùy chỉnh, hàng được hỗ trợ bí danh, hàng dự phòng được quản lý).
+- `src/app/api/v1/models/catalog.ts` — bản thân danh sách `/v1/models`, tại cùng 5 cổng chokepoint cho mỗi nguồn `shouldHidePaid()` đã có cổng ( `PROVIDER_MODELS` tĩnh, hàng nhà cung cấp được đồng bộ hóa, hàng tùy chỉnh, hàng được hỗ trợ bí danh, hàng dự phòng được quản lý), cộng với vòng lặp id trần gốc Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) và các hàng trò chuyện trong danh mục trực tiếp OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — được gọi từ `virtualFactory.ts::buildPreparedPool`, ngay sau lệnh gọi `filterPaidOnlyCandidates()` tương đương, do đó, một mô hình bị từ chối cũng không bao giờ có thể được chọn vào nhóm ứng viên `auto/*`.
 
 ## Lọc NOT là gì
@@ -48,3 +48,24 @@ Giống như các danh sách trên, nó chỉ thay đổi quảng cáo:
 - một id `provider/model` rõ ràng vẫn gửi đi và `GET /v1/models/{id}` vẫn giải quyết nó;
 - danh mục bảng điều khiển (`GET /api/models/catalog`, được người chọn mô hình sử dụng) không bị thu hẹp;
 - nó không được phản ánh vào nhóm ứng cử viên `auto/*`, vì vậy các combo `auto/*` sẽ giữ nguyên nhóm đầy đủ của chúng.
+
+## Danh mục tinh gọn (`leanCatalog`)
+
+Một boolean chọn tham gia, `false` theo mặc định, dành cho những khách hàng bị nghẹt thở trong danh sách `/v1/models` dài đầy các biến thể tổng hợp (#9418, #13562). Một chuyển đổi chỉ áp dụng cho danh sách công khai:
+
+- `hideAutoCombos` — các combo `auto/*` tích hợp không được quảng cáo;
+- `hideNoThinkVariants` — gương `no-think/*` không được quảng cáo;
+- không có biến thể hậu tố nỗ lực (`-low` / `-medium` / `-high`), tác dụng tương tự như `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- tiền tố chuẩn chỉ có — mỗi mô hình được liệt kê một lần dưới id nhà cung cấp thực sự thay vì hai lần (bí danh + canonical). Truy vấn `?prefix=alias|canonical|dual` rõ ràng vẫn thắng.
+
+Combo của riêng bạn vẫn còn trong danh sách. Chuyển nó vào** Cài đặt → Định tuyến → Mô hình danh sách API** , hoặc với `PATCH /api/settings {"leanCatalog": true}`.
+
+Giống như các danh sách khác trên trang này, nó chỉ thay đổi quảng cáo: mọi id ẩn vẫn định tuyến khi được gửi rõ ràng và danh mục trang tổng quan (`GET /api/models/catalog`) không bị thu hẹp.
+
+## Nhà cung cấp tên model (`catalogProviderInName`)
+
+Một boolean chọn tham gia, `false` theo mặc định, dành cho các máy khách chỉ hiển thị `name` của mô hình và do đó không thể biết nhà cung cấp nào định tuyến hàng tới (#20369, #4516). Khi đó là `true`, `name` của mỗi hàng nhà cung cấp trong danh sách công khai đều kết thúc bằng ` · <Provider>`, ví dụ `Claude Haiku 5.5 · OpenRouter`. Nhãn này cần bật cờ `MODEL_CATALOG_INCLUDE_NAMES`, đây là cờ mặc định của nó. Khi cờ đó bị vô hiệu hóa, danh sách sẽ xóa `name` khỏi mọi hàng, do đó hậu tố không xuất hiện ngay cả khi `catalogProviderInName` đúng.
+
+Chuyển nó vào** Cài đặt → Định tuyến → Mô hình danh sách API** , hoặc với `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Cài đặt thay đổi tên hiển thị trong khi vẫn giữ nguyên các bộ lọc mô hình IDs, định tuyến và danh mục. Nó có thể được kích hoạt độc lập với `leanCatalog`.
