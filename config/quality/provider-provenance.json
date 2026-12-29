@@ -2287,6 +2287,19 @@
       }
     },
     {
+      "providerId": "coze-cn",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.coze.cn/developer_guides_coze_api_overview.md",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "Each account has 500 free API calls in total, and they do not renew.",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://docs.coze.cn/guides_terms-of-service.md",
+        "checkedAt": "2026-12-26"
+      }
+    },
+    {
       "providerId": "iask",
       "addedOn": "2026-12-25",
       "discoveredVia": "provider-page",
@@ -14082,6 +14095,28 @@
           "source": "official-doc",
           "sourceUrl": "https://www.mojeek.com/about/legal/api-terms.html",
           "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "coze-cn": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.coze.cn/guides_terms-of-service.md",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.coze.cn/developer_guides_chat_v3.md",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.coze.cn/developer_guides_chat_v3.md",
+          "checkedAt": "2026-12-26"
         }
       ]
     },

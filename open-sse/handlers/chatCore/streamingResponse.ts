@@ -977,6 +977,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               skipSameUrl429Retry,
               contextEditing: { enabled: contextEditingEnabled },
               correlationId,
+              apiKeyId: cachePrincipalId,
             })
           )
         );
