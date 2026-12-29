@@ -749,7 +749,7 @@ export function shouldSkipConnDisable(
   hasExtraKeys: boolean,
   provider: string,
   model?: string | null,
-  connectionPassthroughModels?: boolean
+  passthroughModels?: boolean
 ): boolean {
   let errorText = "";
   if (typeof result.rawMessage === "string") {
@@ -819,13 +819,7 @@ export function shouldSkipConnDisable(
         code: result.errorCode,
         type: result.errorType,
       })) ||
-    shouldSkipSelfInflictedUpstreamTimeout(
-      result,
-      provider,
-      model,
-      connectionPassthroughModels,
-      errorText
-    ) ||
+    shouldSkipSelfInflictedUpstreamTimeout(result, provider, model, passthroughModels, errorText) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||
     isReqScoped400
