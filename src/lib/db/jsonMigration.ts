@@ -21,7 +21,8 @@ import { getApiKeyImportColumns, importApiKeyRecord } from "./jsonMigration/apiK
 import {
   decideComboSync,
   isConfigHashSyncEnabled,
-  recordComboHash,
+  keepDatabaseCombo,
+  recordComboSync,
 } from "./jsonMigration/configHashSync";
 import { importProviderConnectionRecord } from "./jsonMigration/connectionsImport";
 import {
@@ -212,9 +213,8 @@ export function runJsonMigration(
       validateComboInvariant(normalizedCombo);
       // Opt-in (OMNIROUTE_CONFIG_HASH_SYNC): keep a database copy edited since the last sync.
       const sync = hashSync ? decideComboSync(db, normalizedCombo) : null;
-      if (sync?.direction === "db-kept") continue;
-      if (sync?.direction === "in-sync") {
-        recordComboHash(db, String(normalizedCombo.id), sync.fileHash);
+      if (sync && sync.direction !== "file-to-db") {
+        keepDatabaseCombo(db, normalizedCombo, sync);
         continue;
       }
       insertCombo.run({
@@ -225,7 +225,7 @@ export function runJsonMigration(
         createdAt: normalizedCombo.createdAt ?? new Date().toISOString(),
         updatedAt: normalizedCombo.updatedAt ?? new Date().toISOString(),
       });
-      if (sync) recordComboHash(db, String(normalizedCombo.id), sync.fileHash);
+      if (sync) recordComboSync(db, normalizedCombo, sync.fileHash);
     }
 
     // 6. API Keys — lossless for every carried column; a restore never re-activates a

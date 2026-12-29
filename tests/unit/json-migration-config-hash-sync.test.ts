@@ -154,6 +154,61 @@ test("flag on: an existing combo with no recorded baseline and different content
   );
 });
 
+test("flag on: a file combo with another id does not delete an edited combo of the same name", () => {
+  process.env[FLAG] = "1";
+  const db = core.getDbInstance();
+  runJsonMigration(db, { combos: [combo()] });
+  editInDatabase(["openai/edited-in-db"]);
+  const { lines } = capture(() =>
+    runJsonMigration(db, { combos: [combo({ id: "other-id", models: ["openai/from-file"] })] })
+  );
+  assert.deepEqual(storedModels(), ["openai/edited-in-db"], "the database copy survives");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM combos").get().n, 1);
+  assert.ok(
+    lines.some((l) => l.includes("other-id") && l.includes("direction=db-kept")),
+    lines.join("\n")
+  );
+});
+
+test("flag on: a file combo with another id replaces an unchanged combo of the same name", () => {
+  process.env[FLAG] = "1";
+  const db = core.getDbInstance();
+  runJsonMigration(db, { combos: [combo()] });
+  runJsonMigration(db, { combos: [combo({ id: "other-id" })] });
+  assert.deepEqual(
+    db
+      .prepare("SELECT id FROM combos")
+      .all()
+      .map((row) => row.id),
+    ["other-id"]
+  );
+});
+
+test("flag on: a new order in the file is applied, unless the database order changed too", () => {
+  process.env[FLAG] = "1";
+  const db = core.getDbInstance();
+  const first = combo({ id: "first", name: "first" });
+  const second = combo({ id: "second", name: "second" });
+  const order = () =>
+    db
+      .prepare("SELECT id FROM combos ORDER BY sort_order")
+      .all()
+      .map((row) => row.id);
+  runJsonMigration(db, { combos: [first, second] });
+  assert.deepEqual(order(), ["first", "second"]);
+
+  const { lines } = capture(() => runJsonMigration(db, { combos: [second, first] }));
+  assert.deepEqual(order(), ["second", "first"]);
+  assert.ok(
+    lines.some((l) => l.includes("direction=order-to-db")),
+    lines.join("\n")
+  );
+
+  db.prepare("UPDATE combos SET sort_order = 3 - sort_order").run();
+  runJsonMigration(db, { combos: [second, first] });
+  assert.deepEqual(order(), ["first", "second"], "the order set in the database survives");
+});
+
 test("the hash ignores key order and timestamps but not content", () => {
   assert.ok(sync);
   const a = sync.configHash({

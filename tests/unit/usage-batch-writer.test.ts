@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import Database from "better-sqlite3";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-usage-batch-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -119,6 +120,51 @@ test("flag on: one failing row is logged and the other rows of its batch are kep
     seen.join("\n")
   );
   assert.equal(batch.getUsageBatchStats().failed, 1);
+});
+
+/** Another process holds the write lock. The gateway waits 20 ms for it instead of 2 s. */
+function lockDatabase(): () => void {
+  core.getDbInstance().pragma("busy_timeout = 20");
+  const other = new Database(path.join(TEST_DATA_DIR, "storage.sqlite"));
+  other.exec("BEGIN IMMEDIATE");
+  return () => {
+    other.exec("ROLLBACK");
+    other.close();
+  };
+}
+
+test("a normal stop waits for a locked database and loses no row", async () => {
+  const unlock = lockDatabase();
+  for (let i = 0; i < 3; i++) batch.enqueueUsageWrite(entry(i), {});
+  const flushed = batch.flushUsageBatchOnShutdown();
+  unlock();
+  await flushed;
+  assert.equal(count(), 3);
+});
+
+test("a lock stops the batch at its first row, and the deferred retry saves every row", async () => {
+  const unlock = lockDatabase();
+  let secondRowReads = 0;
+  batch.enqueueUsageWrite(entry(1), {});
+  batch.enqueueUsageWrite(
+    entry(2, {
+      tokens: {
+        get input() {
+          secondRowReads++;
+          return 1;
+        },
+        output: 5,
+      },
+    }),
+    {}
+  );
+  assert.equal(await batch.flushUsageBatch(), 0);
+  assert.equal(secondRowReads, 0, "the lock is not waited for once per row");
+  unlock();
+  for (let i = 0; i < 100 && count() < 2; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.equal(count(), 2);
 });
 
 test("flushUsageBatch on an empty queue returns 0", async () => {
