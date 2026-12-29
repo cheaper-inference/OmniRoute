@@ -76,58 +76,55 @@ Ini tidak mengubah penormalan tahap usaha untuk laluan Claude langsung, yang ser
 atau Vertex. Ketersediaan masih bergantung pada katalog dan kelayakan akaun Cursor
 yang dipilih.
 
-## Laluan terus Cursor CLI
+## Penggunaan token dan token cache
 
-Laluan: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Awalan `/api/cursor-cli/`
-didaftarkan dalam `src/shared/constants/publicApiRoutes.ts` kerana pengendali
-melaksanakan pengesahannya sendiri:
+Cursor melaporkan kiraan token yang tepat, cache membaca dan cache menulis hanya dalam kemas kini `turn_ended` yang menutup satu pusingan, dan kemas kini itu menjumlahkan keseluruhan larian. Segmen yang menjeda pada `tool_calls` dan menyambung semula pada strim yang sama tidak mempunyai kemas kini sedemikian, jadi OmniRoute menganggarkan penggunaannya: `usage.estimated` ialah `true`, gesaan dikira daripada permintaan dan `prompt_tokens_details.cached_tokens` ialah gesaan segmen sebelumnya, dihadkan pada gesaan segmen ini (segmen pertama tidak melaporkan token cache). Segmen akhir pusingan yang disambung semula dianggarkan dengan cara yang sama: ia mengabaikan jumlah larian Cursor dan melaporkan gesaannya sendiri (`buildCursorUsage` dalam `open-sse/executors/cursor.ts`). Jumlah larian tolak amaun yang dilaporkan oleh segmen terdahulu ialah baki pengebilan, bukan saiz gesaan segmen itu dan pelanggan mengukur konteks mereka daripada `prompt_tokens`. Rawat `cached_tokens` pada segmen dengan `estimated: true` sebagai anggaran, bukan sebagai angka Cursor sendiri.
 
-| Laluan                                                                                                                         | Pengesahan yang dijangkakan daripada CLI | Tindakan OmniRoute                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <kunci API OmniRoute>`           | Mengesahkan kunci, menjana JWT HS256 selama 1 jam (ditandatangani dengan `JWT_SECRET`) dan mengembalikannya                                                                                   |
-| setiap laluan lain (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <JWT tersebut>`                  | Mengesahkan pengeluar/khalayak/tempoh luput, memilih sambungan `cursor-api` yang aktif, menggantikan pengepala Authorization dengan token Cursor yang ditukar dan menstrimkan respons kembali |
+## laluan masuk Cursor CLI
 
-CLI menyahkod `exp` daripada apa-apa token yang diterimanya, jadi pemberian token
-legap menyebabkannya membuat pertukaran semula sebelum hampir setiap permintaan;
-JWT yang dijana mengelakkan perkara tersebut. Respons 401 daripada OmniRoute
-menyebabkan CLI membuat pertukaran semula.
+Laluan: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Awalan `/api/cursor-cli/` didaftarkan dalam `src/shared/constants/publicApiRoutes.ts` kerana pengendali menguatkuasakan pengesahannya sendiri:
+
+| Laluan                                                                                                                         | Auth dijangka daripada CLI   | Apa yang OmniRoute buat                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API key>` | Mengesahkan kunci, mencetak 1j HS256 JWT (ditandatangani dengan `JWT_SECRET`) dan mengembalikannya                                                                      |
+| setiap laluan lain (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Mengesahkan issuer/audience/expiry, memilih sambungan `cursor-api` yang aktif, menukar pengepala Kebenaran untuk token Cursor yang ditukar dan menstrim balasan kembali |
+
+Hanya `/aiserver.v1.*`, `/agent.v1.*` dan `/v1/traces` dimajukan. Mana-mana laluan lain menjawab 404 dan tidak pernah dihantar ke Cursor. Sambungan dipilih daripada sambungan `cursor-api` kekunci OmniRoute API dibenarkan untuk digunakan (senarai `allowedConnections`, seperti untuk sembang); kunci tanpa senarai itu boleh menggunakan mana-mana daripadanya.
+
+CLI menyahkod `exp` daripada apa sahaja token yang diterimanya, jadi memberikannya token legap menjadikannya bertukar semula sebelum hampir setiap permintaan; JWT yang ditempa mengelakkannya. A 401 dari OmniRoute membuat pertukaran CLI semula.
 
 ### Persediaan
 
-1. Cipta kunci API OmniRoute (Dashboard → API keys) dan sambungan `cursor-api`.
-2. Tetapkan CLI supaya menggunakan HTTP/1.1 untuk strim ejen. Dalam
-   `~/.cursor/cli-config.json`:
+1. Cipta kekunci OmniRoute API (Kekunci → API papan pemuka) dan sambungan `cursor-api`.
+2. Beritahu CLI untuk menggunakan HTTP/1.1 untuk aliran ejen. Dalam `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Tanpa tetapan ini, CLI membuka giliran ejen melalui HTTP/2 kepada hos ejen
-   yang dikonfigurasikan secara berasingan dan hanya RPC satah kawalan melalui
-   titik akhir tersebut.
+   Tanpa ini CLI membuka ejen menukar HTTP/2 kepada hos ejen yang dikonfigurasikan secara berasingan dan hanya RPCs satah kawalan yang melalui titik akhir.
 
-3. Jalankan CLI dengan OmniRoute:
+3. Jalankan CLI melawan OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
    export CURSOR_API_KEY=<omniroute-api-key>
-   agent -p --trust "Balas dengan tepat OK"
+   agent -p --trust "Reply with exactly OK"
    ```
 
-Setiap hop direkodkan dalam Logs dengan penyedia `cursor-api`, jenis permintaan
-`cursor-cli`, laluan `/api/cursor-cli/<rpc>`, dan dikaitkan dengan kunci API
-OmniRoute serta sambungan yang mengendalikannya.
+Setiap lompatan tiba di Log sebagai penyedia `cursor-api`, jenis permintaan `cursor-cli`, laluan `/api/cursor-cli/<rpc>`, dikaitkan dengan kunci OmniRoute API dan sambungan yang menyampaikannya.
 
 ### Mod kegagalan
 
-| Situasi                                                    | Respons kepada CLI                                  |
-| ---------------------------------------------------------- | --------------------------------------------------- |
-| Kunci OmniRoute tidak diketahui dan `REQUIRE_API_KEY=true` | 401 `unauthenticated` semasa pertukaran             |
-| `REQUIRE_API_KEY=false`                                    | sesi tanpa nama (mencerminkan tingkah laku `/v1/*`) |
-| JWT sesi luput / asing / diusik                            | 401, CLI membuat pertukaran semula                  |
-| Kunci API OmniRoute dibatalkan selepas pertukaran          | 401 pada RPC seterusnya                             |
-| Tiada sambungan `cursor-api` yang aktif                    | 503 `unavailable`                                   |
-| Cursor menolak kunci sambungan                             | 401 `unauthenticated`, sesi cache digugurkan        |
-| Huluan tidak dapat dicapai                                 | 502 `unavailable` (mesej dinyahpekakan)             |
-| `JWT_SECRET` tidak ditetapkan                              | 503 semasa pertukaran                               |
+| Situasi                                                    | Tindak balas kepada CLI                              |
+| ---------------------------------------------------------- | ---------------------------------------------------- |
+| Kunci OmniRoute dan `REQUIRE_API_KEY=true` tidak diketahui | 401 `unauthenticated` pada pertukaran                |
+| `REQUIRE_API_KEY=false`                                    | sesi tanpa nama (mencerminkan tingkah laku `/v1/*` ) |
+| Sesi tamat tempoh / asing / diusik JWT                     | 401, CLI bertukar semula                             |
+| kunci OmniRoute API dibatalkan selepas pertukaran          | 401 pada RPC seterusnya                              |
+| Tiada sambungan `cursor-api` aktif                         | 503 `unavailable`                                    |
+| Kunci dibenarkan hanya sambungan lain                      | 403 `permission_denied`                              |
+| Laluan di luar awalan yang dimajukan                       | 404 `unimplemented`                                  |
+| Cursor menolak kunci sambungan                             | 401 `unauthenticated`, sesi cache digugurkan         |
+| Hulu tidak dapat dicapai                                   | 502 `unavailable` (mesej dibersihkan)                |
+| `JWT_SECRET` tidak ditetapkan                              | 503 sebagai pertukaran                               |

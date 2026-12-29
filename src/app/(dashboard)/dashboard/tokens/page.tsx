@@ -19,6 +19,7 @@ import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import EmptyState from "@/shared/components/EmptyState";
 import Input from "@/shared/components/Input";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface TokenLedgerEntry {
   id: number;
@@ -153,7 +154,10 @@ export default function TokensPage() {
         setReason("");
         await fetchData();
       } else {
-        setTransferMsg({ type: "error", text: data.error || t("tokensTransferFailed") });
+        setTransferMsg({
+          type: "error",
+          text: extractApiErrorMessage(data, t("tokensTransferFailed")),
+        });
       }
     } catch (err) {
       setTransferMsg({
@@ -184,7 +188,7 @@ export default function TokensPage() {
         setNewInviteCode(data.code);
         await fetchData();
       } else {
-        setInviteError(data.error || t("tokensCreateInviteFailed"));
+        setInviteError(extractApiErrorMessage(data, t("tokensCreateInviteFailed")));
       }
     } catch (error) {
       setInviteError(error instanceof Error ? error.message : t("tokensCreateInviteFailed"));
@@ -228,7 +232,10 @@ export default function TokensPage() {
         setRedeemCode("");
         await fetchData();
       } else {
-        setRedeemMsg({ type: "error", text: data.error || t("tokensRedeemFailed") });
+        setRedeemMsg({
+          type: "error",
+          text: extractApiErrorMessage(data, t("tokensRedeemFailed")),
+        });
       }
     } catch (err) {
       setRedeemMsg({
@@ -258,7 +265,7 @@ export default function TokensPage() {
         await fetchData();
       } else {
         const data = await res.json().catch(() => null);
-        setServerError(data?.error || t("tokensConnectServerFailed"));
+        setServerError(extractApiErrorMessage(data, t("tokensConnectServerFailed")));
       }
     } catch (error) {
       setServerError(error instanceof Error ? error.message : t("tokensConnectServerFailed"));

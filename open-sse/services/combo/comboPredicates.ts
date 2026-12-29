@@ -28,12 +28,15 @@ import {
   PARAM_VALIDATION_PATTERNS,
   RATE_LIMIT_TEXT_PATTERNS,
   AUTH_CREDENTIAL_ERROR_PATTERNS,
+  isModelPermanentlyUnavailable,
   isProviderModelUnsupported400,
+  capErrorText,
   cooldownUntilMs,
 } from "../accountFallback.ts";
 import { isModelNotFound404 } from "../accountFallback/perModelFailureScope.ts";
 import { isRequestScoped400 } from "../accountFallback/requestScoped400.ts";
 import { isAssistantPrefillUnsupported400 } from "../assistantPrefillError.ts";
+import { isCodexChatgptUnsupportedModelText } from "../codexChatgptModelRejections.ts";
 import { isResourceNotFoundResponse } from "../errorClassifier.ts";
 import { isOpencodeFreeTierRefusal } from "../../executors/opencodeGeoBlock.ts";
 import { isChatGptWebBridgeFailure } from "../../utils/chatgptWebBridgeFailure.ts";
@@ -48,8 +51,14 @@ import {
   type ComboOutcomeKind,
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
+import { isModelScoped400 } from "../modelAccessDenied.ts";
+import {
+  isChatGPTSubscriptionSharingQuota,
+  isChatGPTSubscriptionSharingQuotaCode,
+  isChatGPTSubscriptionSharingQuotaFailure,
+} from "../accountFallback/chatgptSubscriptionQuota.ts";
 
-export { isModelScoped400 } from "../modelAccessDenied.ts";
+export { isModelScoped400 };
 
 // Status codes that should mark round-robin target semaphores as cooling down.
 export const TRANSIENT_FOR_SEMAPHORE = [429, 502, 503, 504];
@@ -198,6 +207,11 @@ export function hasIdenticalModelErrorStreak(
   const tail = comboErrors.slice(-streak);
   const [first, ...rest] = tail;
   if (first.kind !== "model" || first.status !== 400) return false;
+  // Media support varies by selected transport, even when several targets decline it.
+  if (tail.some((error) => error.code === "unsupported_media_input")) return false;
+  // #23767: identical text from one gateway or model family can still be about the target, and
+  // the rest of the combo may serve the request.
+  if (isModelAvailability400(first.error) || isContextLimit400(first.error)) return false;
   return rest.every(
     (e) => e.kind === first.kind && e.status === first.status && e.error === first.error
   );
@@ -341,6 +355,8 @@ export function shouldRecordProviderBreakerFailure(args: {
    * HTTP 200). Overrides the `isStreamReadinessFailure` exemption only; every other
    * AND-term below still gates the trip. */
   isStreamEarlyEof?: boolean;
+  /** Opt-in flag allowing stream readiness timeouts to count toward the provider breaker. */
+  trackStreamReadinessInCircuitBreaker?: boolean;
   status: number;
   sameProviderNext: boolean;
   skipProviderBreaker?: boolean;
@@ -353,7 +369,9 @@ export function shouldRecordProviderBreakerFailure(args: {
 }): boolean {
   return (
     !args.providerCircuitOpen &&
-    (!args.isStreamReadinessFailure || args.isStreamEarlyEof === true) &&
+    (!args.isStreamReadinessFailure ||
+      args.isStreamEarlyEof === true ||
+      args.trackStreamReadinessInCircuitBreaker === true) &&
     // Overloaded 502 (STREAM_EARLY_EOF wrapping "Overloaded") must not trip
     // the whole-provider breaker. The status=529 check is defense in depth:
     // 529 is not in PROVIDER_BREAKER_FAILURE_STATUSES today, but a later
@@ -372,6 +390,8 @@ export function shouldRecordProviderBreakerFailure(args: {
 const CREDENTIAL_AUTH_ERROR_CODES = new Set([
   "token_expired",
   "expired_token",
+  "token_invalidated",
+  "token_revoked",
   "invalid_token",
   "invalid_api_key",
   "authentication_error",
@@ -396,6 +416,15 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   upstream_request_cancelled: true,
   // Local combo per-target timer (targetTimeoutRunner) — not a connection health signal.
   combo_target_timeout: true,
+  // OmniRoute's own SSE idle-timeout guard (open-sse/utils/stream.ts, STREAM_IDLE_TIMEOUT_MS)
+  // closes the response and surfaces HTTP 504 with this code when the UPSTREAM has gone
+  // quiet longer than the configured idle window. That is a duration cut we impose on
+  // ourselves, not a signal that the provider connection is unhealthy — a long-but-alive
+  // reasoning stream (e.g. Codex effort=max) that simply exceeds the window must not
+  // degrade the whole-provider circuit breaker. See RESILIENCE_GUIDE.md's provider
+  // circuit breaker trip codes (408/500/502/503/504) — 504 is in that set, so without this
+  // exclusion every idle-timeout cut on a 504-tripping provider counts as a real failure.
+  stream_idle_timeout: true,
   // A hedge loser superseded by a sibling target (streamingResponse sentinel) —
   // no failure of the provider or the connection.
   hedge_cancelled: true,
@@ -422,6 +451,20 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // markAccountUnavailable, the provider breaker, or the #1731/#1731v2 combo
   // skip-marking — in a combo it only skips this one target.
   quota_share_blocked: true,
+  // OUR OWN refusal (src/sse/handlers/chat/revokedCredentialFailover.ts): the opt-in
+  // revokedCredentialFailover setting blocked this account after a sibling was revoked
+  // earlier in the same request. The blocked account was never dialed, so it is not a
+  // connection, model or provider health signal; in a combo it only skips this target.
+  revoked_credential_failover_blocked: true,
+  // The caller key's connection scope emptied the provider's pool
+  // (getProviderCredentials sentinel → handleNoCredentials /
+  // keyScopeBlockedResponse 403). Decided locally before any upstream call, so
+  // it is not upstream evidence at all: a bare 403 is in
+  // modelLockoutSettings.errorCodes and used to ratchet the process-global
+  // (provider, connection, model) lockout plus the provider cooldown — one
+  // restricted key then parked the lane for every unrestricted key during a
+  // quota-wall window. Request-scoped: the combo only skips this one target.
+  blocked_by_key_policy: true,
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
@@ -433,7 +476,8 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   requestScoped: boolean;
 } {
   const upstream = quality.upstreamFailure;
-  if (!upstream) return { status: 502, kind: "quality", requestScoped: false };
+  if (!upstream)
+    return { status: 502, kind: "quality", requestScoped: Boolean(quality.requestScoped) };
   const kind: ComboOutcomeKind = classifyComboOutcome(
     upstream.status,
     upstream.type || upstream.message || ""
@@ -441,32 +485,49 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   return { status: upstream.status, kind, requestScoped: upstream.requestScoped };
 }
 
+function isAccountScopedAuthErrorCode(code: string): boolean {
+  return CREDENTIAL_AUTH_ERROR_CODES.has(code) || isChatGPTSubscriptionSharingQuotaCode(code);
+}
+
 export function isRequestScopedUpstreamFailure(error?: {
   code?: string | null;
   type?: string | null;
+  status?: number | null;
 }): boolean {
   const code = typeof error?.code === "string" ? error.code.toLowerCase() : "";
   const type = typeof error?.type === "string" ? error.type.toLowerCase() : "";
 
-  // OpenAI/Codex wraps some credential failures in the generic
-  // `invalid_request_error` type (notably `code=token_expired`). Those are
-  // connection-scoped auth failures: the current account must be excluded so
-  // sibling-account fallback can continue. Letting the generic type win here
-  // stops rotation after the first such account and leaks its 401 to the client.
-  if (CREDENTIAL_AUTH_ERROR_CODES.has(code)) return false;
-
-  return (
+  // Explicit request-scoped codes/types keep their meaning even when a provider
+  // wraps them in an HTTP 401. The 401 fallback below is for credential failures
+  // only; a 401 carrying a context-length/queue-capacity code is still a
+  // request-shape problem, not a dead account (#20814 review).
+  const explicitRequestScoped =
     REQUEST_SCOPED_UPSTREAM_ERROR_CODES[code] === true ||
     isContentPolicyRefusal(error) ||
-    type === "invalid_request_error" ||
     type === "context_length_exceeded" ||
     type === "local_queue_capacity" ||
     type === "account_semaphore_capacity" ||
     // #14313: OpenCode free-tier refusal (FreeTierError) — same verdict on every
     // account for the same request; never a connection/model health signal.
     type === "freetiererror" ||
-    code === "freetiererror"
-  );
+    code === "freetiererror";
+  if (explicitRequestScoped) return true;
+
+  // A 401 is a credential failure even when OpenAI/Codex wraps it in the generic
+  // `invalid_request_error` type. Treating it as request-scoped stops account
+  // rotation and leaves the revoked connection in the pool (#20814).
+  if (error?.status === 401) return false;
+
+  // OpenAI/Codex wraps some credential failures in the generic
+  // `invalid_request_error` type (notably `code=token_expired`). Those are
+  // connection-scoped auth failures: the current account must be excluded so
+  // sibling-account fallback can continue. Letting the generic type win here
+  // stops rotation after the first such account and leaks its 401 to the client.
+  // #23854: a ChatGPT quota-cap code is likewise account scoped even when OpenAI
+  // wraps it in the generic `invalid_request_error` type.
+  if (isAccountScopedAuthErrorCode(code)) return false;
+
+  return type === "invalid_request_error";
 }
 
 /**
@@ -551,10 +612,14 @@ export function isComboRequestScopedFailure(
   errorText: string,
   error?: { code?: string | null; type?: string | null }
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuotaFailure(response.status, errorText, error)) {
+    return false;
+  }
   return (
+    response.status === 413 ||
     isLocalModelPolicyResponse(response) ||
     getTrustedLocalRateLimitResponse(response) !== null ||
-    isRequestScopedUpstreamFailure(error) ||
+    isRequestScopedUpstreamFailure({ ...error, status: response.status }) ||
     (response.status === 404 && isResourceNotFoundResponse(errorText)) ||
     // #14313: body-only free-tier refusals (relayed sentence, no error.type kept).
     isOpencodeFreeTierRefusal(response.status, errorText) ||
@@ -591,6 +656,38 @@ export function isInputBoundRequestFailure(error?: {
   const code = typeof error?.code === "string" ? error.code.toLowerCase() : "";
   const type = typeof error?.type === "string" ? error.type.toLowerCase() : "";
   return INPUT_BOUND_ERROR_CODES.has(code) || INPUT_BOUND_ERROR_CODES.has(type);
+}
+
+/**
+ * #10460's provider-wide unsupported 400, without the codex ChatGPT-account refusal. #10460
+ * excludes the ambiguous access/permission phrasing, but its strict subset still matches
+ * "…model is not supported when using Codex with a ChatGPT account.", which is an ACCOUNT-scoped
+ * refusal: a sibling codex account may serve the model. Read as request-scoped, it would skip the
+ * connection disable and stop rotation dead.
+ */
+function isProviderWideUnsupported400(
+  status: number,
+  errorText: string,
+  provider: string,
+  errorCode: string | null | undefined
+): boolean {
+  if (isCodexChatgptUnsupportedModelText(errorText, provider)) return false;
+  return isProviderModelUnsupported400(status, errorText, provider, errorCode);
+}
+
+/**
+ * A provider circuit-breaker-open refusal (providerCircuitOpenResponse: 503 + the
+ * X-OmniRoute-Provider-Breaker header) is the breaker
+ * speaking about itself — no upstream was dialled, so it is not account or provider
+ * evidence. The breaker feed already exempts it (shouldTripProviderBreakerForResult,
+ * shouldRecordProviderBreakerFailure and the executeTargetAttempt / roundRobinCombo
+ * intercepts); the account-cooldown / model-lock gate must stay symmetric, so the
+ * refusal cannot reach markAccountUnavailable and lock the exact model for up to
+ * maxCooldownMs while the breaker itself self-heals in 30-60s. Only the header counts:
+ * the error text can come from a provider, and its failures must keep cooling the account.
+ */
+function isBreakerOpenRefusalResult(result: { response?: Response }): boolean {
+  return result.response ? isProviderCircuitOpenResult(result.response, "") : false;
 }
 
 /**
@@ -636,9 +733,10 @@ export function shouldSkipConnDisable(
       errorText = errObj.error;
     }
   }
+  errorText = capErrorText(errorText);
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
-    isProviderModelUnsupported400(result.status, errorText, provider, result.errorCode) ||
+    isProviderWideUnsupported400(result.status, errorText, provider, result.errorCode) ||
     isParamValidation400(errorText) ||
     (result.status === 400 &&
       !RATE_LIMIT_TEXT_PATTERNS.some((p) => p.test(errorText)) &&
@@ -651,6 +749,8 @@ export function shouldSkipConnDisable(
     // Local turn deduplication is not an account or provider failure.
     (result.status === 409 &&
       (result.errorCode === "turn_in_progress" || result.errorType === "turn_in_progress")) ||
+    // A breaker-open refusal is the breaker's own voice — never account evidence.
+    isBreakerOpenRefusalResult(result) ||
     result.status === 499 ||
     result.errorCode === "client_disconnected" ||
     result.errorType === "client_disconnected" ||
@@ -664,11 +764,28 @@ export function shouldSkipConnDisable(
     // #14815: translation fails locally on the client's body — no account is at fault.
     result.errorCode === TRANSLATION_FAILURE_CODE ||
     (is401 && hasExtraKeys) ||
-    // Cursor's typed model-unavailable 404 is not a malformed request. Reuse
-    // the same model attribution predicate as failure persistence; ordinary
+    // Cursor's typed model-unavailable 404 and retired-model 410 / permanent-404
+    // responses (#21882) are model-scoped lockouts, not malformed requests: let them
+    // reach markAccountUnavailable so only the dead model is locked while ordinary
     // invalid_request_error (including 400) remains request-scoped.
-    (isRequestScopedUpstreamFailure({ code: result.errorCode, type: result.errorType }) &&
-      !(provider === "cursor" && isModelNotFound404(result.status, errorText))) ||
+    (isRequestScopedUpstreamFailure({
+      code: result.errorCode,
+      type: result.errorType,
+      status: result.status,
+    }) &&
+      !(provider === "cursor" && isModelNotFound404(result.status, errorText)) &&
+      !(
+        result.status === 410 ||
+        (result.status === 404 && isModelPermanentlyUnavailable(errorText))
+      ) &&
+      // The codex ChatGPT-account refusal often arrives typed `invalid_request_error`; it is
+      // still ACCOUNT-scoped, so it must not skip the rotation the text check above allows.
+      !isCodexChatgptUnsupportedModelText(errorText, provider) &&
+      // #23854: ChatGPT's Subscription Sharing usage limit is a connection quota window.
+      !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, {
+        code: result.errorCode,
+        type: result.errorType,
+      })) ||
     isSelfInflictedUpstreamTimeout(result.status, result.errorType, provider) ||
     // #14948: a ChatGPT Web browser-bridge failure is local, not an account failure.
     isChatGptWebBridgeFailure(provider, result.error) ||
@@ -1016,5 +1133,32 @@ export function isParamValidation400(errorText: string | null | undefined): bool
     /\bparameter is illegal\b/i.test(text) ||
     /\bis illegal.*range\b/i.test(text) ||
     PARAM_VALIDATION_PATTERNS.some((p) => p.test(text))
+  );
+}
+
+/** The target does not serve this model. A rejected parameter that names the model is not that. */
+function isModelAvailability400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return (
+    isModelScoped400(text) &&
+    !/\b(?:parameters?|arguments?|fields?|propert(?:y|ies)|extra inputs?|invalid value)\b/i.test(
+      text
+    )
+  );
+}
+
+/**
+ * The request does not fit this target's context window. isContextOverflow400() also matches text
+ * that only names a token or context field ("Unknown field: max_tokens"), so that needs explicit
+ * context wording too.
+ */
+function isContextLimit400(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  return (
+    isContextOverflow400(text) &&
+    (/\bcontext (?:length|window|limit)\b|\bcontext_(?:length|window)_exceeded\b|\bexceed\w*\b.{0,80}\bcontext/i.test(
+      text
+    ) ||
+      !/\bmax[_\s-]?(?:(?:completion|output)[_\s-]?)?tokens|\bcontext_/i.test(text))
   );
 }

@@ -11,6 +11,7 @@
  *   - per-event xAI SSE → OpenAI ChatCompletion stream chunks
  */
 import { normalizeXaiReasoningEffort } from "../thinking.ts";
+import { genId, resolveToolCallId } from "./responseIds.ts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -127,10 +128,6 @@ interface XaiCompleted {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function genId(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 14)}`;
-}
 
 /**
  * Convert OpenAI message content (string | array of parts) into xAI input
@@ -282,7 +279,7 @@ function extractAssistantTextAndCalls(completed: XaiCompleted): {
       }
     } else if (item.type === "function_call") {
       toolCalls.push({
-        id: item.call_id ?? item.id ?? genId("call"),
+        id: resolveToolCallId(item, "call"),
         type: "function",
         function: { name: item.name ?? "", arguments: item.arguments ?? "" },
       });

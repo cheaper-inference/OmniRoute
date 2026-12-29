@@ -24,6 +24,7 @@ import {
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
@@ -141,6 +142,17 @@ export async function GET(request: Request) {
   }
 }
 
+// Only what the catalog declares for the model is written; Pi's own defaults stand for the rest.
+const catalogModelFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  return {
+    ...(caps.contextWindow && { contextWindow: caps.contextWindow }),
+    ...(caps.maxOutputTokens && { maxTokens: caps.maxOutputTokens }),
+    ...(caps.supportsVision === true && { input: ["text", "image"] }),
+    ...(caps.supportsThinking === true && { reasoning: true }),
+  };
+};
+
 // POST — write the OmniRoute provider into Pi's models.json
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -204,6 +216,7 @@ export async function POST(request: Request) {
       baseUrl,
       apiKey,
       model,
+      modelFields: catalogModelFields(model),
       // Opt-in: Pi then sends its session id as x-session-id, which OmniRoute reads as the session key.
       providerCompat: isFeatureFlagEnabled("SESSION_AFFINITY_EXTRA_CLIENT_HEADERS_ENABLED")
         ? { sendSessionAffinityHeaders: true, sessionAffinityFormat: "openrouter" }

@@ -143,64 +143,64 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## កាតាឡុក — ID ជំនាញចំនួន 45
+## កាតាឡុក — 45 Skill IDs
 
 ### ជំនាញ API (23)
 
-| ID                     | Area            | Entry Point                                     |
-| :--------------------- | :-------------- | :---------------------------------------------- |
-| `omni-auth`            | auth            | ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ + ការគ្រប់គ្រងសម័យ     |
-| `omni-providers`       | providers       | ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវា             |
-| `omni-models`          | models          | កាតាឡុកម៉ូដែល និងសមត្ថភាព                       |
-| `omni-combos-routing`  | combos-routing  | យុទ្ធសាស្ត្រកំណត់ផ្លូវបន្សំ                     |
-| `omni-api-keys`        | api-keys        | ការគ្រប់គ្រង API key                            |
-| `omni-usage-logs`      | usage-logs      | កំណត់ហេតុការប្រើប្រាស់ និងថ្លៃចំណាយ             |
-| `omni-budget`          | budget          | របាំងការពារថវិកា                                |
-| `omni-settings`        | settings        | ការកំណត់សកល                                     |
-| `omni-proxies`         | proxies         | ការគ្រប់គ្រងបណ្តុំប្រូកស៊ី                      |
-| `omni-cache`           | cache           | ឃ្លាំងសម្ងាត់សេម៉ង់ទិក + ព្រំផ្តល់បញ្ជា         |
-| `omni-compression`     | compression     | ម៉ាស៊ីនបង្ហាប់បរិបទ                             |
-| `omni-context-rtk`     | context-rtk     | ការបង្ហាប់ RTK                                  |
-| `omni-resilience`      | resilience      | ឧបករណ៍ផ្តាច់សៀគ្វី + រយៈពេលសម្រាក               |
-| `omni-cli-tools`       | cli-tools       | ប្រូកស៊ី REST សម្រាប់ឧបករណ៍ CLI                 |
-| `omni-tunnels`         | tunnels         | ការគ្រប់គ្រងផ្លូវរូង                            |
-| `omni-sync-cloud`      | sync-cloud      | ការធ្វើសមកាលកម្មក្លោដ                           |
-| `omni-db-backups`      | db-backups      | ការបម្រុងទុកមូលដ្ឋានទិន្នន័យ                    |
-| `omni-webhooks`        | webhooks        | កម្មវិធីបញ្ជូនព្រឹត្តិការណ៍ Webhook             |
-| `omni-mcp`             | mcp             | ម៉ាស៊ីនមេ MCP (ឧបករណ៍ 110, មធ្យោបាយដឹកជញ្ជូន 3) |
-| `omni-agents-a2a`      | agents-a2a      | ពិធីការភ្នាក់ងារ A2A                            |
-| `omni-version-manager` | version-manager | ការគ្រប់គ្រងកំណែ និងការអាប់ដេត                  |
-| `omni-inference`       | inference       | ការសន្និដ្ឋានដោយផ្ទាល់ / ការបំពេញ               |
+| ID                     | តំបន់                  | ចំណុចចូល                                  |
+| :--------------------- | :--------------------- | :---------------------------------------- |
+| `omni-auth`            | សិទ្ធិ                 | ការគ្រប់គ្រងសម័យ +                        |
+| `omni-providers`       | អ្នកផ្តល់សេវា          | ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវា       |
+| `omni-models`          | ម៉ូដែល                 | កាតាឡុកគំរូ និងសមត្ថភាព                   |
+| `omni-combos-routing`  | បន្សំ - ផ្លូវ          | យុទ្ធសាស្ត្រកំណត់ទិសដៅរួម                 |
+| `omni-api-keys`        | api-keys               | ការគ្រប់គ្រងគន្លឹះAPI                     |
+| `omni-usage-logs`      | កំណត់ហេតុការប្រើប្រាស់ | កំណត់ហេតុនៃការប្រើប្រាស់ និងការចំណាយ      |
+| `omni-budget`          | ថវិកា                  | អ្នកការពារថវិកា                           |
+| `omni-settings`        | ការកំណត់               | ការកំណត់សកល                               |
+| `omni-proxies`         | ប្រូកស៊ី               | ការគ្រប់គ្រងអាងប្រូកស៊ី                   |
+| `omni-cache`           | ឃ្លាំងសម្ងាត់          | ឃ្លាំងសម្ងាត់រហ័ស + អត្ថន័យ               |
+| `omni-compression`     | ការបង្ហាប់             | ម៉ាស៊ីនបង្ហាប់បរិបទ                       |
+| `omni-context-rtk`     | បរិបទ-rtk              | ការបង្ហាប់RTK                             |
+| `omni-resilience`      | ភាពធន់                 | ឧបករណ៍បំបែកសៀគ្វី + cooldowns             |
+| `omni-cli-tools`       | ឧបករណ៍ cli             | ឧបករណ៍CLI REST ប្រូកស៊ី                   |
+| `omni-tunnels`         | ផ្លូវរូងក្រោមដី        | ការគ្រប់គ្រងផ្លូវរូងក្រោមដី               |
+| `omni-sync-cloud`      | sync-cloud             | សមកាលកម្មលើពពក                            |
+| `omni-db-backups`      | db-បម្រុងទុក           | ការបម្រុងទុកមូលដ្ឋានទិន្នន័យ              |
+| `omni-webhooks`        | webhooks               | អ្នកបញ្ជូនព្រឹត្តិការណ៍ Webhook           |
+| `omni-mcp`             | mcp                    | ម៉ាស៊ីនមេMCP (ឧបករណ៍ 110, ការដឹកជញ្ជូន 3) |
+| `omni-agents-a2a`      | agents-a2a             | ពិធីការភ្នាក់ងារ A2A                      |
+| `omni-version-manager` | កម្មវិធីគ្រប់គ្រងកំណែ  | កំណែ និងការគ្រប់គ្រងបច្ចុប្បន្នភាព        |
+| `omni-inference`       | ការសន្និដ្ឋាន          | ការសន្និដ្ឋានដោយផ្ទាល់ / ការបញ្ចប់        |
 
 ### ជំនាញ CLI (21)
 
-| ID                    | Area               | CLI Command Root        |
+| ID                    | តំបន់              | CLI ពាក្យបញ្ជា Root     |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
+| `cli-health`          | cli-សុខភាព         | `omniroute health`      |
+| `cli-providers`       | អ្នកផ្តល់គ្លីនិច   | `omniroute providers`   |
+| `cli-keys`            | គ្រាប់ចុច cli-key  | `omniroute keys`        |
+| `cli-models`          | ម៉ូដែល cli         | `omniroute models`      |
+| `cli-chat`            | ការជជែកកំសាន្ត     | `omniroute chat`        |
+| `cli-routing`         | cli-នាំផ្លូវ       | `omniroute combo`       |
+| `cli-resilience`      | ភាពធន់នឹងអាកាសធាតុ | `omniroute resilience`  |
 | `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-contexts`        | លក្ខខណ្ឌអាកាសធាតុ  | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-batches        | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | ការកំណត់ cli       | `omniroute setup`       |
+| `cli-skill-collector` | ការកំណត់ cli       | `omniroute skills`      |
 
-### លំហូរការងារកំណត់រចនាសម្ព័ន្ធ (1)
+### ការកំណត់រចនាសម្ព័ន្ធលំហូរការងារ (1)
 
-| ID                 | ផ្នែក            | ចំណុចចូល                               |
+| ID                 | តំបន់            | ចំណុចចូល                               |
 | :----------------- | :--------------- | :------------------------------------- |
 | `config-codex-cli` | config-codex-cli | លំហូរការងារកំណត់រចនាសម្ព័ន្ធ Codex CLI |
 

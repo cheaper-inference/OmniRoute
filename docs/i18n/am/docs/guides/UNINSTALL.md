@@ -8,103 +8,120 @@
 
 ይህ መመሪያ OmniRouteን ከስርዓትዎ በንጹሕ ሁኔታ እንዴት እንደሚያስወግዱ ይገልጻል።
 
-## የደንበኛ ውቅረትን መመለስ
+## የደንበኛ ውቅረትን አድህር
 
-የማራገፊያ መሣሪያው በPM2 የሚተዳደረውን የOmniRoute ሂደት፣ ካለ፣ ያቆማል፤ የደንበኛ ውቅረቱን ግን በቦታው ይተዋል። አሁንም ወደ OmniRoute የሚያመለክቱ ደንበኞች እሱ ከቆመ በኋላ ግንኙነታቸውን ያጣሉ። ሙሉ በሙሉ ማስወገድ የውሂብ ማውጫውን፣ በነባሪነት `~/.omniroute`፣ ከደንበኛ ውቅረት ምትኬዎቹ ጋር ይሰርዛል።
+ማራገፊያው በ PM2 የሚተዳደረውን OmniRoute ሂደት ያቆማል፣ ካለ እና የደንበኛ ውቅርን ያስቀምጣል። አሁንም ወደ OmniRoute የሚጠቁሙ ደንበኞች አንዴ ከቆመ ግንኙነታቸው ይጠፋል። ሙሉ በሙሉ መወገድ OmniRoute የሚጠቀመውን የውሂብ ማውጫ ይሰርዛል ( [የውሂብ ማውጫዎችን](#data-directories) ይመልከቱ)። በመጀመሪያ የደንበኛ ውቅር ምትኬዎችን ከ `<DATA_DIR>/backups/<tool>/` ወደ አጠገቡ ወዳለው አቃፊ እንደ `~/.omniroute-client-backups-<timestamp>` ይገለብጣል እና ያንን መንገድ ያትማል። አይመልሰውም. ቅጂው API ቁልፎችን እና ቶከኖችን ይይዛል እና ተጠቃሚዎ ብቻ ሊያነበው ይችላል; አንዴ ካላስፈለገዎት ይሰርዙት።
 
-### 1. OmniRoute እየሰራ ሳለ ዳሽቦርዱን ይጠቀሙ
+### 1. CLI ን ተጠቀም፣ በ OmniRoute ቆሞም ቢሆን
 
-በዳሽቦርዱ ውስጥ **CLI Code** (`/dashboard/cli-code`) ይክፈቱና **Claude Code** ካርዱን ያግኙ።
-**Apply** በነባሪነት ወደ OmniRoute አስተናጋጁ የClaude Code ቅንብሮች ፋይል፣ `~/.claude/settings.json`፣ ይጽፋል።
-የOmniRoute ቅንብሮችን ከመተግበርዎ በፊት የተወሰደ ምትኬ ካለዎት **Backups** ይክፈቱና ይመልሱት። ካልሆነ፣ የጌትዌይ ቅንብሮችን ከ`env` ለማስወገድ **Reset** ይምረጡ።
-**Apply** እና **Reset** ነባሩን ፋይል መጀመሪያ ምትኬ ያስቀምጣሉ። ምትኬዎች በ`<DATA_DIR>/backups` ስር ይቀመጣሉ።
+ለ Claude Code እና Codex ደንበኛው በሚሰራበት ማሽን ላይ ትዕዛዙን ያሂዱ፡-
 
-`CLI_ALLOW_CONFIG_WRITES=false` ከሆነ ወይም ዳሽቦርዱ የማይገኝ ከሆነ፣ ፋይሉን በእጅ ይመልሱ።
-OmniRoute በDocker ውስጥ የሚሰራ እና ደንበኛው በአስተናጋጁ ላይ የሚሰራ ከሆነ፣ የአስተናጋጁን ውቅረት ይመልሱ።
-በማይተላለፍ የኮንቴይነር የቤት ማውጫ ውስጥ ያሉ ፋይሎች በአስተናጋጁ ደንበኛ ላይ ምንም ተፅዕኖ የላቸውም።
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. የቀሩትን ለውጦች በእጅ ይመልሱ
+ትዕዛዙ መግቢያውን አያስፈልገውም. የደንበኛውን የውቅር ፋይል ያስተካክላል እና እያንዳንዱን ሌላ መቼት እንደዚያ ያቆያል፡-
 
-ለClaude Code፣ `~/.claude/settings.json`፣ ከተቀናበረ `CLAUDE_CONFIG_DIR` ውስጥ ያለውን `settings.json`፣ እና የፕሮጀክቱን `.claude/settings.json` ይመርምሩ። Reset የሚከተሉትን ቁልፎች ከ`env` ያስወግዳል። ለOmniRoute ያከሏቸውን እሴቶች ያስወግዱ ወይም የቀድሞ እሴቶችዎን ይመልሱ።
+- Claude ኮድ፡ በደረጃ 3 የተዘረዘሩት የ `env` ቁልፎች OmniRoute ከመተግበሩ በፊት ወደ ተወሰደው አዲሱ ምትኬ ወደ ነበራቸው እሴቶች ይመለሳሉ። ምትኬ የሌላቸው ቁልፎች ተወግደዋል።
+- Codex: `model_provider`, `model` እና `model_context_window` በተመሳሳይ መንገድ ይመለሳሉ, እና `[model_providers.omniroute]` ይወገዳሉ. OmniRoute ወደ `~/.codex/auth.json` `OPENAI_API_KEY` ቁልፉ ይወገዳል። ChatGPT በመለያ የመግባት ምልክቶች ይቆያሉ።
 
-- `"ANTHROPIC_BASE_URL"`፣ `"ANTHROPIC_AUTH_TOKEN"`፣ እና `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`፣ `"ANTHROPIC_DEFAULT_SONNET_MODEL"`፣ እና
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+ከመጻፍዎ በፊት ትዕዛዙ ፋይሉን ወደ `<DATA_DIR>/backups/<tool>/` ይደግፈዋል። ከዚያ በኋላ ደንበኛው ጥያቄዎቹን በቀጥታ ወደ አቅራቢው ይልካል ፣ በራስዎ መለያ ፣ ከ OmniRoute በጀቶች ፣ ቁልፍ ፖሊሲዎች እና የጥያቄ ምዝግብ ማስታወሻዎች ። ወደ ኋላ ለመቀየር `omniroute config reconnect claude` ወይም `omniroute config reconnect codex` ያሂዱ። ደንበኛው በሚገናኝበት ጊዜ ከተወሰደው አዲሱ ምትኬ የ OmniRoute ቅንብሮችን ይቀዳል። የትኛውንም ትዕዛዝ እንደገና ማስኬድ ምንም ለውጥ የለውም።
+
+ዳሽቦርዱ በአንድ ፋይል አምስት ምትኬዎችን ያስቀምጣል። ከብዙ አፕሊኬሽን እና ዳግም አስጀምር ዙሮች በኋላ፣ OmniRoute በፊት ያለው ምትኬ ሊጠፋ ይችላል፣ እና `disconnect` የቆዩ እሴቶችን ከመመለስ ይልቅ የ OmniRoute ቅንብሮችን ያስወግዳል። `auth.json` Codex በፊት የእራስዎን `OPENAI_API_KEY` ከያዘ፣ በእጅ መልሰው ያክሉት።
+
+### 2. OmniRoute በሚሰራበት ጊዜ ዳሽቦርዱን ይጠቀሙ
+
+ክፈት**CLI ኮድ** (`/dashboard/cli-code`) በዳሽቦርዱ ውስጥ እና ያግኙት።**Claude ኮድ** ካርድ.** ያመልክቱ** ወደ OmniRoute አስተናጋጅ Claude Code settings ፋይል ይጽፋል፣ `~/.claude/settings.json` በነባሪ። የ OmniRoute መቼቶችን ከመተግበሩ በፊት ምትኬ ካለዎት ይክፈቱት።** ምትኬዎች** እና እነበረበት መልስ. አለበለዚያ, ይምረጡ** ዳግም አስጀምር** የመተላለፊያ መንገዶችን ከ `env` ለማስወገድ . ያመልክቱ እና መጀመሪያ ያለውን ፋይል ምትኬ ያስቀምጡ። ምትኬዎች በ `<DATA_DIR>/backups` ስር ይቀመጣሉ።
+
+`CLI_ALLOW_CONFIG_WRITES=false` ወይም ዳሽቦርዱ የማይገኙ ከሆኑ CLI ከደረጃ 1 ይጠቀሙ ወይም ፋይሉን በእጅ ይመልሱት። OmniRoute በ Docker ውስጥ የሚሄድ ከሆነ እና ደንበኛው በአስተናጋጁ ላይ የሚሄድ ከሆነ የአስተናጋጁን ውቅረት ይመልሱ። ባልተሰቀለ መያዣ ቤት ውስጥ ያሉ ፋይሎች በአስተናጋጁ ደንበኛ ላይ ምንም ተጽእኖ አይኖራቸውም.
+
+### 3. የቀሩትን ለውጦች በእጅ ይመልሱ
+
+ለ Claude ኮድ፣ `~/.claude/settings.json`፣ `settings.json` በ `CLAUDE_CONFIG_DIR` ከተዋቀረ እና የፕሮጀክቱን `.claude/settings.json` ያረጋግጡ። ዳግም ማስጀመር የሚከተሉትን ቁልፎች ከ `env` ያስወግዳል። ለ OmniRoute ያከሏቸውን እሴቶች ያስወግዱ ወይም የቀድሞ እሴቶችዎን ወደነበሩበት ይመልሱ።
+
+- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, እና `"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, እና `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset በ`env` ውስጥ `ANTHROPIC_MODEL` እና ከላይኛው ደረጃ ያሉትን `model` እና `apiKeyHelper` ቅንብሮች በቦታቸው ይተዋል። እነዚህ የOmniRoute ሞዴል ወይም ማረጋገጫ መረጃ እንዲመርጡ ካደረጉ፣ በእጅ ያስወግዷቸው ወይም ይመልሷቸው።
-በ`~/.claude/profiles/<name>/` ስር `omniroute setup-claude` የፈጠረውን የOmniRoute መገለጫ መጠቀም ያቁሙ፣ ወይም `settings.json` ፋይሉን ይመልሱ። የማዋቀሪያ ትዕዛዙ ነባሩን የቅንብሮች ፋይል ሳይቀይር ወይም ቶከን ሳያስቀምጥ መገለጫውን ይጽፋል።
-በሼል መነሻ ፋይሎችዎ ውስጥ ያሉ ተመሳሳይ ኤክስፖርቶችን ያስወግዱ ወይም ይመልሱ፣ እና ከአሁኑ ሼል ውስጥ የቆዩ እሴቶችን ያጽዱ። `omniroute launch` እና `omniroute run claude` የጌትዌይ URL እና ቶከኑን የልጅ ሂደቱ ብቻ እንዲጠቀም ያደርጋሉ።
+`ANTHROPIC_MODEL` በ `env` ውስጥ ዳግም ያስጀምሩ እና የከፍተኛ ደረጃ `model` እና `apiKeyHelper` ቅንጅቶች በቦታው ላይ። የ OmniRoute ሞዴል ወይም ምስክርነት ከመረጡ በእጅ እነዚያን ያስወግዱ ወይም ይመልሱ። በ `omniroute setup-claude` የተፈጠረ ማንኛውንም OmniRoute ፕሮፋይል በ `~/.claude/profiles/<name>/` ስር መጠቀም ያቁሙ ወይም `settings.json` ን ይመልሱ። የማዋቀር ትዕዛዙ ነባሪውን የቅንብሮች ፋይል ሳይለውጥ ወይም ማስመሰያ ሳያስቀምጥ መገለጫውን ይጽፋል። በእርስዎ የሼል ማስጀመሪያ ፋይሎች ውስጥ ተዛማጅ ወደ ውጭ የሚላኩ ምርቶችን ያስወግዱ ወይም ይመልሱ እና የቆዩ እሴቶችን አሁን ካለው ሼል ያጽዱ። `omniroute launch` እና `omniroute run claude` የመግቢያ መንገዱን URL እና ማስመሰያ አዘጋጅተው ለልጁ ሂደት ብቻ።
 
-ለCodex፣ `model_provider = "omniroute"` ከያዘ `~/.codex/config.toml` ውስጥ የቀድሞውን አቅራቢ እና ሞዴል ይመልሱ። ለዚህ ጌትዌይ ከተጨመረ `[model_providers.omniroute]` ያስወግዱ። OmniRouteን የሚያመለክት `openai_base_url` ካለ ይመልሱት ወይም ያስወግዱት።
-ለOpenAI-ተኳሃኝ ደንበኞች፣ ለOmniRoute ያቀናበሩትን `OPENAI_BASE_URL` በተቀናበረበት ሁሉ ይመልሱት ወይም ያጽዱት።
+ለ Codex፣ የቀደመውን አቅራቢ እና ሞዴል `model_provider = "omniroute"` ከያዘ በ `~/.codex/config.toml` ወደነበረበት ይመልሱ። ለዚህ መግቢያ በር ከተጨመረ `[model_providers.omniroute]` ያስወግዱ። `openai_base_url` ወደ OmniRoute የሚያመለክት ከሆነ ወደነበረበት ይመልሱ ወይም ያስወግዱት። ከOpenAI ጋር ተኳሃኝ ለሆኑ ደንበኞች `OPENAI_BASE_URL` ለ OmniRoute ባዘጋጁት ቦታ ወደነበረበት ይመልሱ ወይም ያጽዱ።
 
-### 3. OmniRoute ቆሞ ሳለ ደንበኛው እንደሚሰራ ያረጋግጡ
+### 4. ደንበኛው በ OmniRoute ቆሞ መስራቱን ያረጋግጡ
 
-ነባሪውን የClaude Code ቅንብሮች እና የአሁኑን የሼል አካባቢ ይመርምሩ።
+ነባሪውን Claude ኮድ ቅንብሮችን እና የአሁኑን የሼል አካባቢን ያረጋግጡ።
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-ከሁለቱም ምርመራዎች ውስጥ `ANTHROPIC_BASE_URL` ወደ OmniRoute እንደሚያመለክት መታየት የለበትም። መገለጫ ወይም የፕሮጀክት ቅንብሮች የሚጠቀሙ ከሆነ፣ እነዚያን ፋይሎችም ይመርምሩ። OmniRoute ቆሞ እና የተለመደው የማረጋገጫ ዘዴዎ ተመልሶ ሳለ፣ Claude Codeን በቀጥታ ያስኪዱ።
+የትኛውም ቼክ `ANTHROPIC_BASE_URL` ወደ OmniRoute ሲያመለክት ማሳየት የለበትም። የመገለጫ ወይም የፕሮጀክት ቅንጅቶችን ከተጠቀሙ፣ እነዚያን ፋይሎችም ያረጋግጡ። በ OmniRoute ቆሞ እና የተለመደው ማረጋገጫዎ ወደነበረበት ተመልሷል፣ Claude ኮድን በቀጥታ ያሂዱ።
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code የተመለሰውን ውቅረት በመጠቀም ምላሽ መስጠት አለበት። አሁንም ወደ የቆመው ጌትዌይ የሚያመለክት ከሆነ፣ ጥያቄው በግንኙነት ስህተት ይሳካል።
+Claude ኮድ የተመለሰውን ውቅር በመጠቀም ምላሽ መስጠት አለበት። አሁንም ወደቆመው መግቢያ በር የሚያመለክት ከሆነ፣ ጥያቄው በግንኙነት ስህተት አይሳካም።
 
 ---
 
-## ፈጣን ማራገፍ (v3.6.2+)
+## ፈጣን ማራገፍ (v3.6.2 +)
 
-> OmniRoute አሁንም እየሰራ እያለ፣ መጀመሪያ [የደንበኛ ውቅረትን ይመልሱ](#revert-client-configuration)።
+> OmniRoute አሁንም እየሰራ ሳለ መጀመሪያ [የደንበኛ ውቅረትን አድህር](#revert-client-configuration) ።
 
-OmniRoute በንጹህ ሁኔታ ለማስወገድ ሁለት አብሮገነብ ስክሪፕቶችን ያቀርባል፦
+ዓለም አቀፍ የ npm ጫኝ የ `omniroute uninstall` ትዕዛዝ አለው (v3.8.56 +)። አንድ ካለ የ `omniroute` PM2 ሂደቱን ይሰርዛል እና የአለምአቀፍ npm ጥቅልን ያስወግዳል። ከምንጩ ፍተሻ፣ ያው ማራገፊያ እንደ `npm run uninstall` እና `npm run uninstall:full` ይሰራል። `npm run uninstall` ዓለም አቀፋዊውን ጥቅል ይዘላል፣ ስለዚህ አንዱን በ `npm uninstall -g omniroute` ያስወግዱት።
 
-### ውሂብዎን ያስቀምጡ
+### የእርስዎን ውሂብ ያስቀምጡ
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-ይህ የOmniRoute መተግበሪያን ያስወግዳል፣ ነገር ግን የውሂብ ጎታዎን፣ ውቅረቶችዎን፣ የAPI ቁልፎችዎን እና የአቅራቢ ቅንብሮችዎን በ`~/.omniroute/` ውስጥ **ያስቀራል**። ወደፊት እንደገና ለመጫን ካቀዱ እና ያለዎትን ዝግጅት ማስቀመጥ ከፈለጉ ይህን ይጠቀሙ።
+ይህ የ OmniRoute መተግበሪያን ያስወግዳል ነገር ግን** ያስቀምጣል።** የውሂብ ጎታህ፣ አወቃቀሮችህ፣ API ቁልፎች እና የአቅራቢ ቅንጅቶች በውሂብ ማውጫው ውስጥ ያሉ እና ያ መዝገብ ያለበትን ያትማል። በኋላ እንደገና ለመጫን ካሰቡ እና ማዋቀርዎን መቀጠል ከፈለጉ ይህንን ይጠቀሙ።
 
-### ሙሉ ማስወገድ
+### ሙሉ በሙሉ መወገድ
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-ይህ መተግበሪያውን **እና** ሁሉንም ውሂብ በቋሚነት ያጠፋል፦
+`omniroute uninstall --full` የውሂብ ማውጫውን ከማጥፋቱ በፊት ይጠይቃል። ጥያቄውን ለመዝለል `--yes` ያክሉ; ያለ ተርሚናል፣ ልክ እንደ ስክሪፕት፣ `--yes` ካልተሰጠ በስተቀር ትዕዛዙ ይቆማል። ማራገፊያው የፋይል ሲስተም ሩትን፣ የቤት ማውጫውን ወይም በውስጡ የያዘውን ማውጫ ለመሰረዝ ፈቃደኛ አልሆነም (ለምሳሌ `DATA_DIR` ወደ `/` ወይም `$HOME` ተቀናብሯል) እና ምንም ነገር ከመቀየሩ በፊት ይቆማል።
+
+ይሄ መተግበሪያውን ያስወግዳል** እና በቋሚነት ይደመሰሳል** ሁሉም ውሂብ:
 
 - የውሂብ ጎታ (`storage.sqlite`)
-- የአቅራቢ ውቅረቶች እና የAPI ቁልፎች
-- የመጠባበቂያ ፋይሎች
-- የሎግ ፋይሎች
-- በ`~/.omniroute/` ማውጫ ውስጥ ያሉ ሁሉም ፋይሎች
+- የአቅራቢ አወቃቀሮች እና API ቁልፎች
+- የውሂብ ጎታ ምትኬዎች (የደንበኛ ውቅር ምትኬዎች መጀመሪያ ይገለበጣሉ፣ [በደንበኛ ውቅር](#revert-client-configuration) ላይ እንደተገለጸው)
+- የመዝገብ ፋይሎች
+- በመረጃ ማውጫው ውስጥ ያሉ ሁሉም ሌሎች ፋይሎች። ማራገፊያው መተግበሪያው በሚያደርግበት መንገድ ያገኘዋል ( [የውሂብ ማውጫዎችን](#data-directories) ይመልከቱ)።
 
-> ⚠️ **ማስጠንቀቂያ፦** `npm run uninstall:full` ሊቀለበስ አይችልም። ሁሉም የአቅራቢ ግንኙነቶችዎ፣ ጥምረቶችዎ፣ የAPI ቁልፎችዎ እና የአጠቃቀም ታሪክዎ በቋሚነት ይሰረዛሉ።
+> ⚠️** ማስጠንቀቂያ፡-** `omniroute uninstall --full` እና `npm run uninstall:full` የማይመለሱ ናቸው። ሁሉም የአቅራቢዎ ግንኙነቶች፣ ጥንብሮች፣ API ቁልፎች እና የአጠቃቀም ታሪክ እስከመጨረሻው ይሰረዛሉ።
 
 ---
 
 ## በእጅ ማራገፍ
 
-> OmniRoute አሁንም እየሰራ ሳለ፣ መጀመሪያ [የደንበኛ ውቅረትን ይመልሱ](#revert-client-configuration)።
+> OmniRoute አሁንም እየሰራ ሳለ መጀመሪያ [የደንበኛ ውቅረትን አድህር](#revert-client-configuration) ።
 
-### የNPM ዓለም አቀፍ መጫኛ
+### NPM ግሎባል ጫን
+
+`omniroute uninstall --full` ከታች ያሉትን ሁለቱንም ደረጃዎች ያከናውናል እና የደንበኛ ውቅር ምትኬዎችን ያስቀምጣል ( [ሙሉ ማስወገድን](#full-removal) ይመልከቱ). በእጅ:
 
 ```bash
-# ዓለም አቀፉን ፓኬጅ ያራግፉ
+# Remove the global package
 npm uninstall -g omniroute
 
-# (አማራጭ) የውሂብ ማውጫውን ያስወግዱ
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### የpnpm ዓለም አቀፍ መጫኛ
+### pnpm ዓለም አቀፍ ጫን
 
 ```bash
 pnpm uninstall -g omniroute
@@ -114,53 +131,53 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# ኮንቴይነሩን ያቁሙና ያስወግዱ
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# ቮሊዩሙን ያስወግዱ (ሁሉንም ውሂብ ይሰርዛል)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (አማራጭ) ኢሜጁን ያስወግዱ
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# የቆዩ መጫኛዎች የቀድሞውን ስም ይጠቀሙ ነበር፦
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker ጻፍ
 
 ```bash
-# ኮንቴይነሮቹን ያቁሙና ያስወግዱ
+# Stop and remove containers
 docker compose down
 
-# ቮሊዩሞችንም ያስወግዱ (ሁሉንም ውሂብ ይሰርዛል)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### የElectron ዴስክቶፕ መተግበሪያ
+### Electron ዴስክቶፕ መተግበሪያ
 
 **Windows:**
 
-- `Settings → Apps → OmniRoute → Uninstall` ይክፈቱ
-- ወይም ከመጫኛ ማውጫው ውስጥ ያለውን NSIS አራጋፊ ያስኪዱ
+- `Settings → Apps → OmniRoute → Uninstall` ን ይክፈቱ
+- ወይም NSIS ማራገፊያውን ከመጫኛ ማውጫው ያሂዱ
 
 **macOS:**
 
-- `OmniRoute.app` ከ`/Applications` ወደ መጣያ ይጎትቱ
-- ውሂብን ያስወግዱ፦ `rm -rf ~/Library/Application Support/omniroute`
+- `OmniRoute.app` ከ `/Applications` ወደ መጣያ ይጎትቱ
+- ውሂብ አስወግድ: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- የAppImage ፋይሉን ያስወግዱ
-- ውሂብን ያስወግዱ፦ `rm -rf ~/.omniroute`
+- የ AppImage ፋይልን ያስወግዱ
+- ውሂብ አስወግድ: `rm -rf ~/.omniroute`
 
-### ከምንጭ መጫኛ (git clone)
+### ምንጭ ጫን (git clone)
 
 ```bash
-# የተከለለውን ማውጫ ያስወግዱ
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (አማራጭ) የውሂብ ማውጫውን ያስወግዱ
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -168,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## የውሂብ ማውጫዎች
 
-OmniRoute በነባሪነት ውሂብን በሚከተሉት ቦታዎች ያከማቻል፦
+OmniRoute በነባሪነት መረጃን በሚከተሉት ቦታዎች ያከማቻል
 
-| መድረክ     | ነባሪ ዱካ                        | መተኪያ                          |
-| -------- | ----------------------------- | ----------------------------- |
-| Linux    | `~/.omniroute/`               | `DATA_DIR` የአካባቢ ተለዋዋጭ        |
-| macOS    | `~/.omniroute/`               | `DATA_DIR` የአካባቢ ተለዋዋጭ        |
-| Windows  | `%APPDATA%/omniroute/`        | `DATA_DIR` የአካባቢ ተለዋዋጭ        |
-| Docker   | `/app/data/` (የተጫነ ቮልዩም)      | `DATA_DIR` የአካባቢ ተለዋዋጭ        |
-| XDG-ተኳሃኝ | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` የአካባቢ ተለዋዋጭ |
+| መድረክ       | ነባሪ መንገድ                      | መሻር                       |
+| ---------- | ----------------------------- | ------------------------- |
+| Linux      | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS      | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows    | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker     | `/app/data/` (የተጫነ ድምጽ)       | `DATA_DIR` env var        |
+| XDG የሚያከብር | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
-### በውሂብ ማውጫው ውስጥ ያሉ ፋይሎች
+### በመረጃ ማውጫው ውስጥ ያሉ ፋይሎች
 
-| ፋይል/ማውጫ              | መግለጫ                                    |
-| -------------------- | --------------------------------------- |
-| `storage.sqlite`     | ዋና የውሂብ ጎታ (አቅራቢዎች፣ ጥምረቶች፣ ቅንብሮች፣ ቁልፎች) |
-| `storage.sqlite-wal` | SQLite ቅድመ-ጽሑፍ ምዝግብ ማስታወሻ (ጊዜያዊ)        |
-| `storage.sqlite-shm` | SQLite የጋራ ማህደረ ትውስታ (ጊዜያዊ)             |
-| `call_logs/`         | የጥያቄ ውሂብ ማህደሮች                          |
-| `backups/`           | ራስ-ሰር የውሂብ ጎታ ምትኬዎች                     |
-| `log.txt`            | የቀድሞ ስሪት የጥያቄ ምዝግብ ማስታወሻ (አማራጭ)         |
+| File/Directory       | መግለጫ                                 |
+| -------------------- | ------------------------------------ |
+| `storage.sqlite`     | ዋና ዳታቤዝ (አቅራቢዎች፣ ጥንብሮች፣ ቅንብሮች፣ ቁልፎች) |
+| `storage.sqlite-wal` | SQLite ወደፊት የሚጻፍ መዝገብ (ጊዜያዊ)         |
+| `storage.sqlite-shm` | SQLite የጋራ ማህደረ ትውስታ (ጊዜያዊ)          |
+| `call_logs/`         | የመጫኛ ማህደሮችን ይጠይቁ                     |
+| `backups/`           | የውሂብ ጎታ ምትኬዎች እና የደንበኛ ውቅር ምትኬዎች     |
+| `log.txt`            | የቆየ የጥያቄ መዝገብ (አማራጭ)                 |
 
 ---
 

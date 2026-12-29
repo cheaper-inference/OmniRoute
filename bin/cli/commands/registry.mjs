@@ -69,6 +69,7 @@ import { registerRun } from "./run.mjs";
 import { registerSetupCodex } from "./setup-codex.mjs";
 import { registerSetupClaude } from "./setup-claude.mjs";
 import { registerSetupOpencode } from "./setup-opencode.mjs";
+import { registerSetupOmp } from "./setup-omp.mjs";
 import { registerSetupCline } from "./setup-cline.mjs";
 import { registerSetupKilo } from "./setup-kilo.mjs";
 import { registerSetup5dive } from "./setup-5dive.mjs";
@@ -90,6 +91,7 @@ import { registerApiCommands } from "../api-commands/registry.mjs";
 import { registerPlugin } from "./plugin.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
+import { limitLocalCommands } from "../local-only.mjs";
 
 export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerMemory(program);
@@ -164,6 +166,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerSetupCodex(program);
   registerSetupClaude(program);
   registerSetupOpencode(program);
+  registerSetupOmp(program);
   registerSetupCline(program);
   registerSetupKilo(program);
   registerSetup5dive(program);
@@ -185,4 +188,5 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerPlugin(program);
   registerRadar(program);
   registerPacks(program);
+  limitLocalCommands(program);
 }

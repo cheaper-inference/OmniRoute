@@ -39,9 +39,7 @@ test("Aion's daily API allowance requires card verification", () => {
 
 test("credit allowances without a verified model conversion and the withdrawn keyless path stay out", () => {
   assert.ok(
-    !FREE_MODEL_BUDGETS.some((row) =>
-      ["electronhub", "openadapter", "megabrain"].includes(row.provider)
-    )
+    !FREE_MODEL_BUDGETS.some((row) => ["electronhub", "openadapter"].includes(row.provider))
   );
 });
 

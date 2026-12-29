@@ -2,13 +2,20 @@
 import { DEFAULT_THINKING_CLAUDE_SIGNATURE } from "../../config/defaultThinkingSignature.ts";
 import {
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
 } from "../../services/reasoningCache.ts";
 import { getModelTargetFormat } from "../../config/providerModels.ts";
-import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
+import {
+  NON_ANTHROPIC_THINKING_PLACEHOLDER,
+  requiresReasoningContentPresence,
+} from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
-import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStore.ts";
+import {
+  dropTrailingHistoricalThinking,
+  isRestoredClaudeThinkingBlock,
+} from "../../services/claudeThinkingStore.ts";
 import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { CLAUDE_CACHE_HONOR_CLIENT_TTL_FLAG } from "../../services/claudeCodeConstraints.ts";
@@ -55,7 +62,7 @@ function lastAssistantIndex(messages: ClaudeMessage[]): number {
   return -1;
 }
 
-function dropClearThinkingEdits(body: ClaudeRequestBody): void {
+export function dropClearThinkingEdits(body: ClaudeRequestBody): void {
   const cm = body.context_management as { edits?: Array<{ type?: unknown }> } | undefined;
   if (!cm || !Array.isArray(cm.edits)) return;
   const edits = cm.edits.filter((e) => !String(e?.type || "").startsWith("clear_thinking"));
@@ -526,9 +533,19 @@ export function createDefaultClaudeCacheControl(
   type: string;
   ttl?: string;
 } {
-  return provider === "vertex" || provider === "vertex-partner" || honorClientTtl
+  return provider === "vertex" ||
+    provider === "vertex-partner" ||
+    honorClientTtl ||
+    glmCacheMarkersEnabled(provider)
     ? { type: "ephemeral" }
     : { type: "ephemeral", ttl: "1h" };
+}
+
+export const ZCODE_PROMPT_CACHE_MARKERS_FLAG = "ZCODE_PROMPT_CACHE_MARKERS";
+
+/** Opt-in: the `glm` Anthropic transport takes OmniRoute-managed markers, 5m like ZCode's own. */
+function glmCacheMarkersEnabled(provider?: string | null): boolean {
+  return provider === "glm" && isRegisteredFeatureFlagEnabled(ZCODE_PROMPT_CACHE_MARKERS_FLAG);
 }
 
 /** The first cache marker the client wrote, in Anthropic's order: tools, system, then messages. */
@@ -700,6 +717,7 @@ export function prepareClaudeRequest(
     reasoningCacheScope?: string | null;
     /** clientAsksDefaultCacheTtl of the client's body: OmniRoute's markers carry no ttl. */
     honorClientTtl?: boolean;
+    preserveThinkingSignatures?: boolean;
   } = {}
 ): ClaudeRequestBody {
   // 0. Strip Anthropic `output_config` for providers that reject it on their
@@ -727,6 +745,9 @@ export function prepareClaudeRequest(
   // 1. System: remove all cache_control, add only to the last block with the provider TTL
   // In passthrough mode, preserve existing cache_control markers
   const supportsPromptCaching = acceptsClaudeCacheBreakpoints(provider);
+  // Marker placement only. glm stays out of supportsPromptCaching: that also picks the
+  // redacted_thinking replay, which Z.ai cannot validate.
+  const addsCacheMarkers = supportsPromptCaching || glmCacheMarkersEnabled(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -744,7 +765,9 @@ export function prepareClaudeRequest(
   // endpoint that validates signatures — so it needs redacted_thinking too.
   const modelTargetsClaude =
     !!provider && !!model && getModelTargetFormat(provider, model) === "claude";
-  const supportsRedactedThinking = !isKimiCoding && (supportsPromptCaching || modelTargetsClaude);
+  const supportsRedactedThinking =
+    !isKimiCoding &&
+    (supportsPromptCaching || modelTargetsClaude || opts.preserveThinkingSignatures === true);
 
   // Per-node thinking-replay declaration (modelCompatOverrides entry field
   // `thinkingReplay`) overrides the provider-prefix assumption:
@@ -763,7 +786,7 @@ export function prepareClaudeRequest(
     const anchorIndex = volatileStart > 0 ? volatileStart - 1 : systemBlocks.length - 1;
     body.system = systemBlocks.map((block, i) => {
       const { cache_control, ...rest } = block;
-      if (i === anchorIndex && supportsPromptCaching) {
+      if (i === anchorIndex && addsCacheMarkers) {
         return {
           ...rest,
           cache_control: createDefaultClaudeCacheControl(provider, opts.honorClientTtl),
@@ -870,6 +893,15 @@ export function prepareClaudeRequest(
     // Each tool_use must have tool_result in the NEXT message (not same message with other content)
     filtered = fixToolUseOrdering(filtered);
 
+    // Anthropic 400s on a past assistant turn that ends in thinking; an emptied turn goes here.
+    // A "none" node declared that it does not validate thinking: drop nothing.
+    if (thinkingReplayOverride !== "none") {
+      filtered = dropTrailingHistoricalThinking(filtered);
+    }
+    filtered = filtered.filter(
+      (msg) => !(msg.role === "assistant" && Array.isArray(msg.content) && msg.content.length === 0)
+    );
+
     body.messages = filtered;
     dropIncompatibleClaudeThinking(body, provider, model, thinkingReplayOverride);
 
@@ -883,7 +915,7 @@ export function prepareClaudeRequest(
     // - cache the last assistant turn so the next user turn can reuse it
     // Skip in passthrough mode to preserve client's cache_control markers
     const tailCacheTtl = createClaudeTailCacheControl(provider, opts.honorClientTtl).ttl;
-    if (!preserveCacheControl && supportsPromptCaching) {
+    if (!preserveCacheControl && addsCacheMarkers) {
       const userMessageIndexes = filtered.reduce<number[]>((indexes, msg, index) => {
         if (msg?.role === "user") indexes.push(index);
         return indexes;
@@ -934,7 +966,7 @@ export function prepareClaudeRequest(
         // Skip in passthrough mode to preserve client's cache_control markers
         if (
           !preserveCacheControl &&
-          supportsPromptCaching &&
+          addsCacheMarkers &&
           !lastAssistantProcessed &&
           markMessageCacheControl(msg, tailCacheTtl)
         ) {
@@ -1069,9 +1101,21 @@ export function prepareClaudeRequest(
                 if (!text) {
                   const pairedToolUseId = toolUseIds[thinkingBlockIdx];
                   if (pairedToolUseId) {
-                    const cached = lookupReasoning(
-                      buildToolCallCacheKey(opts.reasoningCacheScope, pairedToolUseId)
+                    const toolCacheKey = buildToolCallCacheKey(
+                      opts.reasoningCacheScope,
+                      pairedToolUseId,
+                      provider,
+                      model
                     );
+                    const legacyToolCacheKey = buildToolCallCacheKey(
+                      opts.reasoningCacheScope,
+                      pairedToolUseId
+                    );
+                    const cached =
+                      lookupReasoning(toolCacheKey, provider, model) ??
+                      (legacyToolCacheKey !== toolCacheKey
+                        ? lookupReasoning(legacyToolCacheKey, provider, model)
+                        : null);
                     if (cached) {
                       text = cached;
                       recordReplay();
@@ -1079,7 +1123,11 @@ export function prepareClaudeRequest(
                   }
                 }
                 block.type = "thinking";
-                block.thinking = text || NON_ANTHROPIC_THINKING_PLACEHOLDER;
+                const placeholderAllowed =
+                  !isPreserveOnlyReasoningReplayModel(model) ||
+                  requiresReasoningContentPresence(provider, model);
+                block.thinking =
+                  text || (placeholderAllowed ? NON_ANTHROPIC_THINKING_PLACEHOLDER : "");
               } else {
                 // latestHasExistingThinking + non-empty text: preserve text, still clean up fields
                 block.type = "thinking";
@@ -1112,18 +1160,35 @@ export function prepareClaudeRequest(
             let text = "";
             const firstToolUseId = toolUseIds[0];
             if (firstToolUseId) {
-              const cached = lookupReasoning(
-                buildToolCallCacheKey(opts.reasoningCacheScope, firstToolUseId)
+              const toolCacheKey = buildToolCallCacheKey(
+                opts.reasoningCacheScope,
+                firstToolUseId,
+                provider,
+                model
               );
+              const legacyToolCacheKey = buildToolCallCacheKey(
+                opts.reasoningCacheScope,
+                firstToolUseId
+              );
+              const cached =
+                lookupReasoning(toolCacheKey, provider, model) ??
+                (legacyToolCacheKey !== toolCacheKey
+                  ? lookupReasoning(legacyToolCacheKey, provider, model)
+                  : null);
               if (cached) {
                 text = cached;
                 recordReplay();
               }
             }
-            content.unshift({
-              type: "thinking",
-              thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
-            });
+            const injectPlaceholder =
+              !isPreserveOnlyReasoningReplayModel(model) ||
+              requiresReasoningContentPresence(provider, model);
+            if (text || injectPlaceholder) {
+              content.unshift({
+                type: "thinking",
+                thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
+              });
+            }
           }
         }
       }
@@ -1140,7 +1205,7 @@ export function prepareClaudeRequest(
       const { cache_control, ...rest } = tool;
       return rest;
     });
-    if (supportsPromptCaching) {
+    if (addsCacheMarkers) {
       for (let i = body.tools.length - 1; i >= 0; i--) {
         if (!body.tools[i].defer_loading) {
           body.tools[i].cache_control = createDefaultClaudeCacheControl(
@@ -1159,10 +1224,10 @@ export function prepareClaudeRequest(
   // the upstream API, not caching policy, so preserveCacheControl does not
   // exempt them (they were the 400 sources on claude 5.x since 2026-09-29).
   hoistToolResultCacheControl(body);
-  if (!preserveCacheControl && supportsPromptCaching) {
+  if (!preserveCacheControl && addsCacheMarkers) {
     markFinalToolResults(body, createClaudeTailCacheControl(provider, opts.honorClientTtl).ttl);
   }
-  if (supportsPromptCaching) {
+  if (addsCacheMarkers) {
     enforceCacheControlBlockLimit(body);
   }
 

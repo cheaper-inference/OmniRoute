@@ -6,7 +6,7 @@
 
 > **Tiesos šaltinis:** `electron/` darbo vieta
 
-OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 41** +** elektronų statytojas 26.10** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
+OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 45** +** elektronų statytojas 26.18** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
 
 ## Architektūra
 
@@ -35,11 +35,11 @@ Patvirtinta iš `electron/package.json`:
 
 | Paketas              | Versija                                                              |
 | -------------------- | -------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                            |
-| `electron-builder`   | `^26.15.3`                                                           |
-| `electron-updater`   | `^6.8.9`                                                             |
-| `better-sqlite3`     | root `^13.0.2` (mazgas API iš anksto sukuria — be Electron atkūrimo) |
-| Programos versija    | `3.8.0`                                                              |
+| `electron`           | `^45.8.2`                                                            |
+| `electron-builder`   | `^26.18.0`                                                           |
+| `electron-updater`   | `^6.8.11`                                                            |
+| `better-sqlite3`     | root `^13.0.3` (mazgas API iš anksto sukuria — be Electron atkūrimo) |
+| Programos versija    | `3.8.56`                                                             |
 | Programos ID         | `online.omniroute.desktop`                                           |
 | Produkto pavadinimas | `OmniRoute`                                                          |
 
@@ -236,6 +236,44 @@ Paleiskite `npm ci --ignore-scripts` į `electron/`. Darbalaukio užrakinimo fai
 | Linux   | AppImage + DEB (x64 + arm64)                |
 
 NSIS nustatymai: `oneClick: false`, leidžia vartotojui pasirinkti diegimo katalogą, sukuria darbalaukio ir pradžios meniu nuorodas.
+
+### Microsoft Store leidimas
+
+Sukurkite x64 MSIX ant Windows. Rezervavę programą Partnerių centre, iš išsamios programos tapatybės informacijos nukopijuokite paketo tapatybės pavadinimą, išskirtinį leidėjo pavadinimą ir leidėjo rodomą pavadinimą. Įdiegę šakninę ir Electron priklausomybę, paleiskite šias komandas iš repo šaknies PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Parduotuvės kūrimas sujungia atskirą paketą ir įrašo `.msix` į `.build/electron-store/`. Parduotuvė pasirašo pateiktą pakuotę, kai nebuvo pateiktas pasirašymo sertifikatas. Pakeitę programos piktogramą naudodami `node scripts/build/generate-appx-tiles.mjs`, iš naujo sugeneruokite plytelių vaizdus.
+
+Parduotuvės paketai įgalina šį leidimą automatiškai. Norėdami naudoti parduotuvės apribojimus įprastoje darbalaukio versijoje, prieš paleisdami Electron pagrindinio proceso aplinkoje nustatykite `OMNIROUTE_STORE_EDITION=1` arba `true`. Pagrindinis procesas nustato įterptojo serverio leidimą. Šiai vėliavai naudokite `.env` arba `server.env` tik tada, kai veikia vienas serveris.
+
+„Store“ leidimas išjungia darbalaukio automatinį paleidimą, MITM ir eismo perėmimo valdiklius, valdomą „cloudflared“ tunelį (dvejetainį atsisiuntimą ir paleidimą) ir Tailscale diegimo programą. ngrok ir Tailscale klientas, kuris jau įdiegtas, lieka pasiekiami. Jis blokuoja visas užklausas įterptųjų paslaugų tvarkytojams pagal `/api/services`, praleidžia įterptosios paslaugos automatinį paleidimą ir pažymi, kad jų saugomi modeliai nepasiekiami. Jis taip pat blokuoja mutacijas pagal `/api/local` (vietinių paslaugų paleidimo priemonės), `/api/vnc-session` ir `/api/system/version`.
+
+„Store“ leidimas blokuoja papildinių prekyvietės diegimus per `POST /api/plugins/marketplace/install` ir blokuoja CLIProxyAPI naujinimų paiešką `/api/version-manager/check-update` kiekvienam HTTP metodui, kurį tvarko valdymo politika, įskaitant `GET`. Įdiegti papildiniai ir papildiniai iš vietinių aplankų lieka prieinami. Vietos „Cloudflared“ ir AgentBridge būsenos skaitymai išlieka pasiekiami. Integruoti įgūdžiai `eval_code` ir `execute_command` atmeta užklausas prieš paleidžiant smėlio dėžės konteinerį.
+
+Kai valdiklis išjungtas, prietaisų skydelyje rodoma „Nepasiekiama Microsoft Store leidime“. užuot leidę veiksmui žlugti. Pranešimas rodomas Antigravity MITM kortelėje, Cloudflare tunelyje ir Tailscale diegimo veiksmuose, Agent Bridge, Eismo inspektoriaus ir įterptųjų paslaugų puslapiuose bei įgūdžių smėlio dėžėje.
+
+Microsoft Store“ pristato programų naujinius. Prietaisų skydelis praleidžia leidimų paieškas ir paslepia atnaujinimo reklamjuostę bei atsisiuntimo nuorodą. [Microsoft parduotuvės politika](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Prietaisų skydelyje taip pat slepiasi partnerių kortelės pagrindiniame puslapyje (Kimi, Cheaper Inference ir OmniCopilot) ir Kimi kodavimo iš anksto nustatytas Combos puslapyje.
+
+„Store“ leidime norint automatiškai ieškoti Claude Code“, GitHub Copilot CLI ir Codex CLI versijų, reikalingas aktyvus atitinkamo teikėjo ryšys. OpenRouter teikėjo statistika atnaujinama pagal poreikį, o paleidimo modelio-katalogo apšilimas praleidžia tiesioginį AI Horde atnaujinimą. Prietaisų skydelyje ir dokumentacijos kalbos parinkikliuose naudojamos supakuotos vėliavėlės, o npm visuotinio priešdėlio aptikimas išjungia npm naujinimo pranešiklį.
+
+#### .msix kūrimas
+
+Kai darbo eiga yra numatytojoje saugyklos šakoje, atidarykite** Veiksmai → Build Microsoft Store MSIX → Vykdykite darbo eigą** . Nukopijuokite reikšmes iš savo programos** Produkto valdymas → Produkto tapatybė** puslapyje Partnerių centre.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Kai bėgimas pavyks, atsisiųskite `omniroute-store-msix` iš** Artefaktai** . Jame yra nepasirašytas x64 `.msix` ir jis saugomas tris dienas.
 
 ## Dūmų bandymo supakuota konstrukcija
 
