@@ -1,1 +1,1 @@
-- **Gemini Web:** Map effective reasoning efforts `xhigh` and `max` to `high` instead of rejecting the request. Thinking budget and payload rules still take precedence.
+- **Gemini Web:** Requests with reasoning effort `xhigh` or `max` now turn on Extended Thinking, as `high`. Until now the effort was ignored. If the account does not offer Extended Thinking, these requests now fail with a 400 error. Thinking budget and payload rules still take precedence.
