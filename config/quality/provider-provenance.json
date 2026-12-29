@@ -1999,6 +1999,14 @@
       }
     },
     {
+      "providerId": "llmbridge",
+      "addedOn": "2026-12-29",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://llmbridge.org/en/docs",
+      "checkedAt": "2026-12-29",
+      "checkedExcerpt": "Any OpenAI-compatible SDK works unchanged"
+    },
+    {
       "providerId": "fastrun",
       "addedOn": "2026-12-18",
       "discoveredVia": "contributor-pr",
@@ -12963,6 +12971,35 @@
           "source": "official-doc",
           "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
           "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "llmbridge": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://llmbridge.org/en/docs",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://llmbridge.org/en/docs",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://llmbridge.org/en/docs",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "z-ai/glm-5.3-flash", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://llmbridge.org/en/docs",
+          "checkedAt": "2026-12-29"
         }
       ],
       "historicalGaps": []

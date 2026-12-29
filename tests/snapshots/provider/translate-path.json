@@ -5700,6 +5700,29 @@
       "stream": "https://api.llm7.io/v1/chat/completions"
     }
   },
+  "llmbridge": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://llmbridge.org/v1/chat/completions",
+      "stream": "https://llmbridge.org/v1/chat/completions"
+    }
+  },
   "llmgateway": {
     "format": "openai",
     "headers": {

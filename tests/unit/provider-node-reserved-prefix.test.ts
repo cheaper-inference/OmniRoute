@@ -317,7 +317,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // renderhour is retired at its operator's request. It served media only, so it was never in
   // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
   // Moondream registers id == alias (608 → 609).
-  assert.equal(RESERVED_PREFIX_COUNT, 609);
+  // LLM Bridge reserves id == alias (609 → 610).
+  assert.equal(RESERVED_PREFIX_COUNT, 610);
+  assert.equal(isReservedProviderPrefix("llmbridge"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);

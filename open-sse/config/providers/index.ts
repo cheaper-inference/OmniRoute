@@ -415,6 +415,7 @@ import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
 import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
 import { aigrowProvider } from "./registry/aigrow/index.ts";
 import { dagonProvider } from "./registry/dagon/index.ts";
+import { llmbridgeProvider } from "./registry/llmbridge/index.ts";
 import { telnyxProvider } from "./registry/telnyx/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
@@ -858,6 +859,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   jembatanai: jembatanaiProvider,
   aigrow: aigrowProvider,
   dagon: dagonProvider,
+  llmbridge: llmbridgeProvider,
   telnyx: telnyxProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,

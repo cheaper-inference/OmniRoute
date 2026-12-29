@@ -110,7 +110,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // fastrun adds its own apikey/fastrun.ts (397 → 398).
 // Pinecone, Contextual AI, Lumenfall and Moondream (apikey/coverage-m3.ts), then Vidu and
 // Varosity (apikey/coverage-m4.ts) (398 → 404).
-const APIKEY_PROVIDER_COUNT = 404;
+// LLM Bridge adds one API-key inference host (404 → 405).
+const APIKEY_PROVIDER_COUNT = 405;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

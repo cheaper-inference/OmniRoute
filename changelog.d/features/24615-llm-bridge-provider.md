@@ -1,0 +1,1 @@
+- **feat(providers):** Add LLM Bridge as an API-key OpenAI-compatible chat provider, with dynamic model discovery and streaming support (Related [#24615](https://github.com/cheaper-inference/OmniRoute/issues/24615) — thanks @fabioKoruja00).
