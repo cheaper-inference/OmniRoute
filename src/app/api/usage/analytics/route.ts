@@ -566,7 +566,8 @@ async function computeAnalyticsResponse(
       apiKeyMetadata,
       currentApiKeyNames,
       apiKeyRowCost,
-      dailyTrend.map((row) => toStringValue(row.date))
+      // Summaries keep no API key, so a day that only they cover has no per-key cost to show.
+      dailyTrend.map((row) => toStringValue(row.date)).filter((date) => date >= rawCutoffDate)
     );
 
     const serviceTierMap = new Map<
