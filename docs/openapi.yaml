@@ -18823,6 +18823,7 @@ paths:
                       keenable-search,
                       deepseek-search,
                       aimlapi,
+                      ollama-search,
                       outcrawl,
                       fastcrw,
                     ]
