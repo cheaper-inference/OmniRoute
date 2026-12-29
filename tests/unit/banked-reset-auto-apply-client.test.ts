@@ -80,6 +80,22 @@ test("merge: out-of-range numbers are clamped to the schema bounds", () => {
   assert.equal(merged.schedule.endHourUtc, 24);
 });
 
+test("merge: a 10-minute expiring-credit threshold round-trips (#24165)", () => {
+  const stored = { enabled: true, expiringCreditHours: 0, expiringCreditMinutes: 10 };
+  const client = mergeBankedResetAutoApplyClient(stored);
+  assert.equal(client.expiringCreditMinutes, 10);
+  assert.equal(client.expiringCreditHours, 0);
+  // The server merge agrees, so a saved minute value survives a reload.
+  const server = mergeBankedResetAutoApplySettings(stored);
+  assert.equal(server.expiringCreditMinutes, 10);
+  assert.equal(server.expiringCreditHours, 0);
+});
+
+test("merge: out-of-range expiring minutes clamp to the bound on the client (#24165)", () => {
+  const merged = mergeBankedResetAutoApplyClient({ expiringCreditMinutes: 5000 });
+  assert.equal(merged.expiringCreditMinutes, 1440);
+});
+
 test("scope: all mode includes everything except an explicit false", () => {
   const s = { accountScope: "all" as const, connections: { off: false, on: true } };
   assert.equal(isConnectionInScope(s, "off"), false);

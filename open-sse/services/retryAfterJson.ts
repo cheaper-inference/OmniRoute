@@ -89,7 +89,7 @@ function compoundDurationMs(str: string): number | null {
  * `src/shared/utils/classify429.ts::parseDelaySeconds` mirrors this grammar.
  */
 export function parseDelayString(value: unknown): number | null {
-  if (!value) return null;
+  if (!value || (typeof value !== "string" && typeof value !== "number")) return null;
   const str = String(value).trim();
   const msMatch = /^(\d+(?:\.\d+)?)\s*ms$/i.exec(str);
   if (msMatch) return Math.round(Number.parseFloat(msMatch[1]));
@@ -109,14 +109,15 @@ export function parseDelayString(value: unknown): number | null {
 // Gemini/Google RPC 429 bodies embed the short throttle hint as
 // `error.details[].{"@type": ".../google.rpc.RetryInfo", "retryDelay": "26s"}`.
 export function retryInfoDetailsMs(details: unknown): number | null {
+  let longestMs = 0;
   for (const detail of Array.isArray(details) ? details : []) {
     const detailRecord = objectRecord(detail);
-    const type = String(detailRecord["@type"] ?? "");
-    if (!type.includes("RetryInfo")) continue;
+    const type = detailRecord["@type"];
+    if (typeof type !== "string" || !type.includes("RetryInfo")) continue;
     const ms = parseDelayString(detailRecord.retryDelay);
-    if (ms !== null && ms > 0) return Math.min(ms, MAX_SHORT_RETRY_HINT_MS);
+    if (ms !== null) longestMs = Math.max(longestMs, ms);
   }
-  return null;
+  return longestMs > 0 ? Math.min(longestMs, MAX_SHORT_RETRY_HINT_MS) : null;
 }
 
 // Google RPC quota-exhaustion 429s (Antigravity / Cloud Code) can carry the long-lived
@@ -126,17 +127,21 @@ export function retryInfoDetailsMs(details: unknown): number | null {
 // caller's maxMs instead of MAX_SHORT_RETRY_HINT_MS. The absolute timestamp wins over
 // the relative delay when both are present.
 function errorInfoQuotaResetMs(details: unknown, maxMs: number): number | null {
+  let longestMs: number | null = null;
   for (const detail of Array.isArray(details) ? details : []) {
     const detailRecord = objectRecord(detail);
-    const type = String(detailRecord["@type"] ?? "");
-    if (!type.includes("ErrorInfo")) continue;
+    const type = detailRecord["@type"];
+    if (typeof type !== "string" || !type.includes("ErrorInfo")) continue;
     const metadata = objectRecord(detailRecord.metadata);
-    const timestampMs = futureTimestampMs(metadata.quotaResetTimeStamp, maxMs);
-    if (timestampMs !== null) return timestampMs;
-    const delayMs = parseDelayString(metadata.quotaResetDelay);
-    if (delayMs !== null && delayMs > 0) return Math.min(delayMs, maxMs);
+    const delayMs =
+      futureTimestampMs(metadata.quotaResetTimeStamp, maxMs) ??
+      parseDelayString(metadata.quotaResetDelay);
+    if (delayMs !== null && delayMs > 0) {
+      const cappedMs = Math.min(delayMs, maxMs);
+      longestMs = Math.max(longestMs ?? cappedMs, cappedMs);
+    }
   }
-  return null;
+  return longestMs;
 }
 
 /**
@@ -148,15 +153,17 @@ function errorInfoQuotaResetMs(details: unknown, maxMs: number): number | null {
  * Response headers and prose hints are handled by the callers (headers first, prose last).
  */
 export function parseDetailedRetryHintFromJsonBody(
-  body: string,
+  body: unknown,
   maxMs: number,
   options: { readDataEnvelope?: boolean } = {}
 ): DetailedJsonRetryHint | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return null;
+  let parsed = body;
+  if (typeof body === "string") {
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      return null;
+    }
   }
 
   const root = objectRecord(parsed);
@@ -228,36 +235,75 @@ const PER_DAY_QUOTA_ID_RE = /perday/i;
 // negated class keep it linear on untrusted input (ReDoS rule).
 const PER_DAY_QUOTA_ID_TEXT_RE = /"quotaId"\s{0,8}:\s{0,8}"[^"]{0,200}perday/i;
 
-function detailsDailyQuotaIds(details: unknown): string[] {
-  const quotaIds: string[] = [];
-  for (const detail of Array.isArray(details) ? details : []) {
-    const detailRecord = objectRecord(detail);
-    if (!QUOTA_FAILURE_TYPE_RE.test(String(detailRecord["@type"] ?? ""))) continue;
-    const violations = detailRecord.violations;
-    for (const violation of Array.isArray(violations) ? violations : []) {
-      const quotaId = objectRecord(violation).quotaId;
-      if (typeof quotaId === "string" && PER_DAY_QUOTA_ID_RE.test(quotaId)) quotaIds.push(quotaId);
-    }
-  }
-  return quotaIds;
-}
-
 /**
  * The daily (`quotaId` ...PerDay...) quota ids a Google-shaped 429 body reports in its
  * `google.rpc.QuotaFailure` details. Accepts a parsed body or its JSON text; [] otherwise.
  */
 export function googleDailyQuotaIds(body: unknown): string[] {
+  const dailyIds: string[] = [];
+  for (const quotaId of googleQuotaIds(body)) {
+    if (PER_DAY_QUOTA_ID_RE.test(quotaId)) dailyIds.push(quotaId);
+  }
+  return dailyIds;
+}
+
+export type GoogleQuotaWindow = "per_minute" | "per_day" | "unknown";
+
+export type GoogleQuotaViolation = {
+  quotaId: string;
+  window: GoogleQuotaWindow;
+};
+
+// A quota id is a short provider identifier; anything longer is not one. Bound matches the
+// text fallback above and keeps the persisted call-log column predictable.
+const MAX_QUOTA_ID_LENGTH = 200;
+const MAX_QUOTA_VIOLATIONS = 8;
+const PER_MINUTE_QUOTA_ID_RE = /perminute/i;
+
+function quotaWindowForId(quotaId: string): GoogleQuotaWindow {
+  if (PER_DAY_QUOTA_ID_RE.test(quotaId)) return "per_day";
+  if (PER_MINUTE_QUOTA_ID_RE.test(quotaId)) return "per_minute";
+  return "unknown";
+}
+
+function* googleQuotaIds(body: unknown): Generator<string> {
   let parsed = body;
   if (typeof body === "string") {
     try {
       parsed = JSON.parse(body);
     } catch {
-      return [];
+      return;
     }
   }
-  if (!parsed || typeof parsed !== "object") return [];
   const root = objectRecord(parsed);
-  return detailsDailyQuotaIds(objectRecord(root.error).details ?? root.details);
+  const details = objectRecord(root.error).details ?? root.details;
+  for (const detail of Array.isArray(details) ? details : []) {
+    const record = objectRecord(detail);
+    const type = record["@type"];
+    if (typeof type !== "string" || !QUOTA_FAILURE_TYPE_RE.test(type)) continue;
+    for (const violation of Array.isArray(record.violations) ? record.violations : []) {
+      const quotaId = objectRecord(violation).quotaId;
+      if (typeof quotaId === "string") yield quotaId;
+    }
+  }
+}
+
+/** Bounded quota metadata for the call log. Preserve a daily violation even past the cap. */
+export function parseGoogleQuotaViolations(body: unknown): GoogleQuotaViolation[] {
+  const violations: GoogleQuotaViolation[] = [];
+  for (const quotaId of googleQuotaIds(body)) {
+    if (quotaId.length === 0 || quotaId.length > MAX_QUOTA_ID_LENGTH) continue;
+    const violation = { quotaId, window: quotaWindowForId(quotaId) };
+    if (violations.length < MAX_QUOTA_VIOLATIONS) {
+      violations.push(violation);
+    } else if (violation.window === "per_day") {
+      if (!violations.some((entry) => entry.window === "per_day")) {
+        violations[MAX_QUOTA_VIOLATIONS - 1] = violation;
+      }
+      break;
+    }
+  }
+  return violations;
 }
 
 /**

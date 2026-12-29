@@ -37,7 +37,7 @@ export async function buildComboHealthDashboardResponse(
       comboId: options.comboId,
       now: options.now,
       combos: allCombos,
-    }).catch((error) => {
+    }).catch((error: unknown): null => {
       console.error("[ComboHealthDashboard] Forecast build failed:", error);
       errors.forecast = "Failed to fetch combo forecast data";
       return null;
@@ -68,7 +68,7 @@ export async function buildComboHealthDashboardResponse(
         healthResponse: health,
         forecastResponse: forecast,
       });
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("[ComboHealthDashboard] Autopilot build failed:", error);
       errors.autopilot = "Failed to fetch combo health autopilot data";
     }
@@ -91,7 +91,7 @@ export async function buildComboHealthDashboardResponse(
         autopilotReport: autopilot ?? undefined,
         skipAutopilot: Boolean(errors.autopilot),
       });
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("[ComboHealthDashboard] Scoring inspector build failed:", error);
       errors.scoring = "Failed to fetch intelligent scoring inspector data";
     }

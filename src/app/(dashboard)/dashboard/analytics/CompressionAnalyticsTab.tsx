@@ -17,6 +17,7 @@ import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProvid
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
+import ContextTokenChart from "./ContextTokenChart";
 
 interface CompressionAnalyticsSummary {
   totalRequests: number;
@@ -75,14 +76,16 @@ function StatCard({
   );
 }
 
-function ModeBar({
-  mode,
+function CompressionBar({
+  label,
+  capitalize = false,
   count,
   total,
   tokensSaved,
   skipped = 0,
 }: {
-  mode: string;
+  label: string;
+  capitalize?: boolean;
   count: number;
   total: number;
   tokensSaved: number;
@@ -93,7 +96,13 @@ function ModeBar({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex justify-between text-sm">
-        <span className="font-medium text-text-main capitalize">{mode}</span>
+        <span
+          className={
+            capitalize ? "font-medium text-text-main capitalize" : "font-medium text-text-main"
+          }
+        >
+          {label}
+        </span>
         <span className="text-text-muted">
           {t("compressionAnalyticsModeStats", {
             count,
@@ -108,37 +117,7 @@ function ModeBar({
           )}
         </span>
       </div>
-      <Progress aria-label={mode} aria-valuetext={`${pct}%`} value={pct} animate={false} />
-      <div className="text-xs text-text-muted text-right">{pct}%</div>
-    </div>
-  );
-}
-
-function ProviderBar({
-  provider,
-  count,
-  total,
-  tokensSaved,
-}: {
-  provider: string;
-  count: number;
-  total: number;
-  tokensSaved: number;
-}) {
-  const t = useTranslations("analytics");
-  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex justify-between text-sm">
-        <span className="font-medium text-text-main">{provider}</span>
-        <span className="text-text-muted">
-          {t("compressionAnalyticsModeStats", {
-            count,
-            tokens: tokensSaved.toLocaleString(),
-          })}
-        </span>
-      </div>
-      <Progress aria-label={provider} aria-valuetext={`${pct}%`} value={pct} animate={false} />
+      <Progress aria-label={label} aria-valuetext={`${pct}%`} value={pct} animate={false} />
       <div className="text-xs text-text-muted text-right">{pct}%</div>
     </div>
   );
@@ -250,6 +229,8 @@ export default function CompressionAnalyticsTab() {
         />
       </StatRow>
 
+      <ContextTokenChart />
+
       {stats.realUsage.requestsWithReceipts > 0 && (
         <Card className="p-5">
           <h3 className="text-text-main mb-4 flex items-center gap-2">
@@ -304,9 +285,10 @@ export default function CompressionAnalyticsTab() {
           </h3>
           <div className="flex flex-col gap-4">
             {modes.map(([mode, data]) => (
-              <ModeBar
+              <CompressionBar
                 key={mode}
-                mode={mode}
+                label={mode}
+                capitalize
                 count={data.count}
                 total={stats.totalRequests}
                 tokensSaved={data.tokensSaved}
@@ -326,9 +308,9 @@ export default function CompressionAnalyticsTab() {
           </h3>
           <div className="flex flex-col gap-4">
             {providers.map(([prov, data]) => (
-              <ProviderBar
+              <CompressionBar
                 key={prov}
-                provider={resolveProviderName(prov, nodeMap)}
+                label={resolveProviderName(prov, nodeMap)}
                 count={data.count}
                 total={stats.totalRequests}
                 tokensSaved={data.tokensSaved}
@@ -354,7 +336,7 @@ export default function CompressionAnalyticsTab() {
             role="region"
             aria-label={t("compressionAnalyticsLast24HoursActivity")}
             tabIndex={0}
-            className="min-w-0 overflow-x-auto pt-6 pb-6 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="min-w-0 overflow-x-auto pt-6 pb-6 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <div className="flex items-end gap-2 h-48 min-w-[36rem]">
               {stats.last24h.map((entry, idx) => {

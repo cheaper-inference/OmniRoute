@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateResponseValidation } from "../../../open-sse/services/combo/responseValidation.ts";
+import {
+  evaluateResponseValidation,
+  extractContentText,
+} from "../../../open-sse/services/combo/responseValidation.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -150,5 +153,29 @@ test("function name bounds and legacy prose remain unchanged", () => {
       { minContentLength: 10 }
     ).valid,
     false
+  );
+});
+
+test("response text respects format precedence even when a text part is empty", () => {
+  const output = [{ content: "ignored" }, { content: [null, { text: "response" }] }];
+  const message = {
+    type: "message",
+    role: "assistant",
+    content: [
+      { type: "tool_use", text: "ignored" },
+      { type: "text", text: "message" },
+    ],
+    output,
+  };
+  assert.equal(extractContentText({ output }), "response");
+  assert.equal(extractContentText({ ...message, choices: [null] }), "message");
+  assert.equal(extractContentText({ ...message, choices: [{ message: { content: "" } }] }), "");
+  assert.equal(extractContentText({ ...message, content: [{ type: "text", text: "" }] }), "");
+  assert.equal(
+    extractContentText({
+      ...message,
+      choices: [{ message: { content: "a" } }, { message: { content: [null, { text: "b" }] } }],
+    }),
+    "ab"
   );
 });

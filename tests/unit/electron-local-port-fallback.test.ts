@@ -16,6 +16,10 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// Match the published runtime closure; boot must not fall back to source builds.
+const { buildResponsesPii, RESPONSES_PII_BUNDLE } =
+  await import("../../scripts/dev/responses-pii.mjs");
+const responsesPiiBytes = buildResponsesPii(ROOT).bytes;
 
 const {
   ATTEMPT_TOKEN_ENV,
@@ -480,15 +484,15 @@ describe("embedded server port fallback: wiring", () => {
   });
 
   it("registers an opt-in flag that needs a restart, outside the main catalog file", async () => {
-    const { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } =
-      await import("../../src/shared/constants/featureFlagDefinitionsElectronPortFallback.ts");
-    const { EXTRA_FEATURE_FLAG_DEFINITIONS } =
-      await import("../../src/shared/constants/featureFlagDefinitionsExtras.ts");
+    const { default: ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } =
+      await import("../../src/shared/constants/featureFlags/ELECTRON_LOCAL_PORT_FALLBACK_ENABLED.ts");
+    const { FEATURE_FLAG_DEFINITIONS } =
+      await import("../../src/shared/constants/featureFlagDefinitions.ts");
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.key, FALLBACK_FLAG_ENV);
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.defaultValue, "false");
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.type, "boolean");
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.requiresRestart, true);
-    assert.ok(EXTRA_FEATURE_FLAG_DEFINITIONS.includes(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG));
+    assert.ok(FEATURE_FLAG_DEFINITIONS.includes(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG));
     assert.doesNotMatch(read("src/shared/constants/featureFlagDefinitions.ts"), /ELECTRON_LOCAL/);
   });
 
@@ -564,6 +568,7 @@ const SIBLINGS: Array<[string, string]> = [
   ["scripts/dev/http-method-guard.cjs", "http-method-guard.cjs"],
   ["scripts/dev/head-response-guard.cjs", "head-response-guard.cjs"],
   ["scripts/dev/h2c-upgrade-guard.cjs", "h2c-upgrade-guard.cjs"],
+  ["scripts/dev/responses-pii.mjs", "responses-pii.mjs"],
   ["scripts/dev/responses-ws-proxy.mjs", "responses-ws-proxy.mjs"],
   ["src/shared/utils/httpClientAbortGuard.mjs", "httpClientAbortGuard.mjs"],
   ["scripts/dev/webdav-handler.mjs", "webdav-handler.mjs"],
@@ -586,6 +591,7 @@ function makeWrapperDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-embedded-bind-"));
   fs.copyFileSync(WRAPPER_SOURCE, path.join(dir, "server-ws.mjs"));
   for (const [src, dest] of SIBLINGS) fs.copyFileSync(path.join(ROOT, src), path.join(dir, dest));
+  fs.writeFileSync(path.join(dir, RESPONSES_PII_BUNDLE), responsesPiiBytes);
   fs.writeFileSync(path.join(dir, "server.js"), FAKE_NEXT_SERVER);
   return dir;
 }

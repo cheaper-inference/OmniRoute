@@ -4,6 +4,7 @@ import {
   classifyAdaptiveResourcePressure,
   classifyAdaptiveResourcePressureWithHistory,
   createResourcePressureTracker,
+  readResourcePressureThresholdsFromEnv,
   resolveResourcePressureThresholds,
   type PressureReason,
   type PressureSeverity,
@@ -43,6 +44,84 @@ const fastThresholds: Partial<ResourcePressureThresholds> = {
   sustainedSamplesRecovery: 2,
   heapAbsoluteThresholdMb: null,
 };
+
+describe("resource pressure thresholds from the environment", () => {
+  it("keeps the existing defaults when no thresholds are set", () => {
+    const overrides = readResourcePressureThresholdsFromEnv({});
+    assert.deepEqual(overrides, {});
+    assert.deepEqual(resolveResourcePressureThresholds(overrides), {
+      highRatio: 0.85,
+      criticalRatio: 0.92,
+      recoveryRatio: 0.75,
+      highPsiAvg10: 30,
+      criticalPsiAvg10: 60,
+      recoveryPsiAvg10: 15,
+      sustainedSamplesHigh: 2,
+      sustainedSamplesCritical: 2,
+      sustainedSamplesRecovery: 1,
+      heapAbsoluteThresholdMb: null,
+    });
+  });
+
+  it("reads only the threshold overrides supplied by the operator", () => {
+    assert.deepEqual(
+      readResourcePressureThresholdsFromEnv({
+        OMNIROUTE_PRESSURE_HIGH_RATIO: " 0.80 ",
+        OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_HIGH: "3",
+        OMNIROUTE_PRESSURE_PSI_DISABLED: "true",
+      }),
+      { highRatio: 0.8, sustainedSamplesHigh: 3 }
+    );
+    assert.deepEqual(
+      readResourcePressureThresholdsFromEnv({
+        OMNIROUTE_PRESSURE_HIGH_RATIO: "0.85",
+        OMNIROUTE_PRESSURE_CRITICAL_RATIO: "1",
+        OMNIROUTE_PRESSURE_RECOVERY_RATIO: "0.8",
+        OMNIROUTE_PRESSURE_PSI_HIGH_AVG10: "20.5",
+        OMNIROUTE_PRESSURE_PSI_CRITICAL_AVG10: "100",
+        OMNIROUTE_PRESSURE_PSI_RECOVERY_AVG10: "0",
+        OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_HIGH: "1",
+        OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL: "10000",
+        OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_RECOVERY: "3",
+      }),
+      {
+        highRatio: 0.85,
+        criticalRatio: 1,
+        recoveryRatio: 0.8,
+        highPsiAvg10: 20.5,
+        criticalPsiAvg10: 100,
+        recoveryPsiAvg10: 0,
+        sustainedSamplesHigh: 1,
+        sustainedSamplesCritical: 10_000,
+        sustainedSamplesRecovery: 3,
+      }
+    );
+  });
+
+  it("rejects malformed numbers, invalid bounds, and invalid ordering against defaults", () => {
+    const invalid = [
+      { OMNIROUTE_PRESSURE_CRITICAL_RATIO: "0.92junk" },
+      { OMNIROUTE_PRESSURE_PSI_RECOVERY_AVG10: "   " },
+      { OMNIROUTE_PRESSURE_HIGH_RATIO: "Infinity" },
+      { OMNIROUTE_PRESSURE_RECOVERY_RATIO: "0" },
+      { OMNIROUTE_PRESSURE_CRITICAL_RATIO: "1.01" },
+      { OMNIROUTE_PRESSURE_HIGH_RATIO: "0.92" },
+      { OMNIROUTE_PRESSURE_PSI_RECOVERY_AVG10: "-1" },
+      { OMNIROUTE_PRESSURE_PSI_CRITICAL_AVG10: "101" },
+      { OMNIROUTE_PRESSURE_PSI_HIGH_AVG10: "15" },
+      { OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_HIGH: "0" },
+      { OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL: "1.5" },
+      { OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_RECOVERY: "10001" },
+    ];
+    for (const env of invalid) {
+      assert.throws(
+        () => readResourcePressureThresholdsFromEnv(env),
+        RangeError,
+        JSON.stringify(env)
+      );
+    }
+  });
+});
 
 describe("resource pressure threshold validation", () => {
   it("accepts every valid boundary", () => {

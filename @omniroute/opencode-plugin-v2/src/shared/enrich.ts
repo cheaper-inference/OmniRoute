@@ -552,6 +552,8 @@ export interface EnrichmentDisplayContext {
   /** Combos never carry a provider label: they route across providers. */
   isCombo?: boolean;
   isAutoCombo?: boolean;
+  /** Explicit combo display name; overrides the `combo - <slug>` fallback. */
+  displayName?: string;
   /** Original gateway model id, used to derive the provider when enrichment lacks a label. */
   rawModelId?: string;
   /** Whether to render the editor in a trailing parenthesis (default true). */
@@ -605,6 +607,7 @@ export function applyEnrichment(
     creditTokens: enrichment.creditTokens,
     isCombo: context.isCombo,
     isAutoCombo: context.isAutoCombo,
+    displayName: typeof context.displayName === "string" ? context.displayName : undefined,
   });
   if (built.trim().length > 0) {
     model.name = built;

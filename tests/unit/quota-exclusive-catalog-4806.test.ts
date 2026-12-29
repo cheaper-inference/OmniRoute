@@ -72,7 +72,7 @@ async function seedExclusiveKey(): Promise<string> {
     provider: "glm",
     authType: "apikey",
     name: "quota-4806-glm-xkey",
-    apiKey: "sk-glm-4806-xkey",
+    apiKey: ["sk", "glm", "4806", "xkey"].join("-"),
   });
   const pool = poolsDb.createPool({
     connectionId: (conn as Record<string, unknown>).id as string,

@@ -116,4 +116,36 @@ describe("policy editing state", () => {
     expect(result.current.policy.key.fiveHourUsageLimitUsd).toBe(0.125);
     expect(result.current.policy.key.maxSessions).toBe(2);
   });
+  it("finds a model by words typed in any order, provider included", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (url: string) =>
+          new Response(
+            JSON.stringify({
+              data: String(url).includes("models")
+                ? [
+                    { id: "one/v4.1-flash", name: "V4.1 Flash", owned_by: "deepseek" },
+                    { id: "one/v4.1-pro", name: "V4.1 Pro", owned_by: "deepseek" },
+                  ]
+                : [],
+              combos: [],
+              connections: [],
+              pools: [],
+              items: [],
+              groups: [],
+            }),
+            { status: 200 }
+          )
+      )
+    );
+    const policy = createDefaultClientKeyTemplatePolicy();
+    const { result } = renderHook(() => useKeyPolicyEditorModel({ policy, onChange: () => {} }));
+    const listed = () =>
+      result.current.filteredModelsByProvider.flatMap(([, models]) => models.map((m) => m.id));
+    await waitFor(() => expect(listed()).toHaveLength(2));
+
+    act(() => result.current.setSearchModel("flash deepseek"));
+    expect(listed()).toEqual(["one/v4.1-flash"]);
+  });
 });

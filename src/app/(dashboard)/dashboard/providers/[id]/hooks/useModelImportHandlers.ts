@@ -20,12 +20,15 @@
 
 import React, { useState } from "react";
 import { settleBoundedSyncRequests } from "@/lib/providerModels/immediateSyncBatch";
+import { completedModelImportStatus, describeModelDiscovery } from "./modelDiscoveryDiagnostics";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { providerText, type ProviderMessageTranslator } from "../providerPageHelpers";
 import {
   classifyModelImport,
   classifyModelSync,
+  extractPrefixOnlyModelIds,
   phaseOfModelSync,
+  planBareAliases,
   resolveNoNewModelsPhase,
 } from "./modelImportWarning";
 
@@ -186,7 +189,7 @@ export function useModelImportHandlers({
           ...prev,
           phase: "error",
           status: t("failedFetchModels"),
-          error: data.error || t("failedImportModels"),
+          error: extractApiErrorMessage(data, t("failedImportModels")),
         }));
         return;
       }
@@ -270,6 +273,7 @@ export function useModelImportHandlers({
         ],
       }));
 
+      const prefixOnly = extractPrefixOnlyModelIds(data);
       let importedCount = 0;
       const failures: string[] = [];
       for (let i = 0; i < newModels.length; i++) {
@@ -340,7 +344,7 @@ export function useModelImportHandlers({
           }));
           continue;
         }
-        if (!modelAliases[baseAlias]) {
+        if (!modelAliases[baseAlias] && !prefixOnly.has(modelId)) {
           await handleSetAlias(modelId, baseAlias, providerStorageAlias);
         }
         importedCount += 1;
@@ -429,6 +433,7 @@ export function useModelImportHandlers({
       });
       const data = await response.json().catch(() => null);
       const outcome = classifyModelSync(response.ok, response.status, data);
+      const diagnostic = describeModelDiscovery(data?.discoveryReconciliation, t);
 
       if (outcome.kind === "failed") {
         setImportProgress((prev) => ({
@@ -436,6 +441,7 @@ export function useModelImportHandlers({
           phase: phaseOfModelSync(outcome),
           status: t("importFailed"),
           error: outcome.error,
+          logs: diagnostic.logs,
         }));
         return;
       }
@@ -450,7 +456,7 @@ export function useModelImportHandlers({
           status: t("noNewModelsAdded"),
           degraded: true,
           ...(outcome.cause ? { degradedCause: outcome.cause } : {}),
-          logs: outcome.warning ? [outcome.warning] : [],
+          logs: [...(outcome.warning ? [outcome.warning] : []), ...diagnostic.logs],
         }));
         return;
       }
@@ -463,7 +469,7 @@ export function useModelImportHandlers({
           ...prev,
           phase: "done",
           status: t("noFreeModelsFound"),
-          logs: [t("noFreeModelsFound")],
+          logs: [t("noFreeModelsFound"), ...diagnostic.logs],
         }));
         return;
       }
@@ -471,23 +477,22 @@ export function useModelImportHandlers({
       const added = outcome.addedModelIds;
       const removed = outcome.kind === "synced" ? outcome.removedModelIds : [];
       // A model the import adds keeps its bare-id alias, as the per-model import did.
-      // Two added ids can share a last segment (`a/foo`, `b/foo`): the first one
-      // keeps the alias, and the import never overwrites one it just set.
-      const claimedAliases = new Set(Object.keys(modelAliases));
-      for (const modelId of added) {
-        const baseAlias = modelId.split("/").pop() || modelId;
-        if (claimedAliases.has(baseAlias)) continue;
-        claimedAliases.add(baseAlias);
-        await handleSetAlias(modelId, baseAlias, providerStorageAlias);
+      const bareAliases = planBareAliases(
+        added,
+        extractPrefixOnlyModelIds(data),
+        Object.keys(modelAliases)
+      );
+      for (const { modelId, alias } of bareAliases) {
+        await handleSetAlias(modelId, alias, providerStorageAlias);
       }
       await fetchAliases();
 
-      const status =
-        added.length > 0
-          ? t("importSuccessCount", { count: added.length })
-          : outcome.kind === "no-listing"
-            ? t("providerPublishesNoModelList")
-            : t("allModelsAlreadyImported");
+      const status = completedModelImportStatus(
+        t,
+        added.length,
+        outcome.kind,
+        diagnostic.excludedHeadline
+      );
       setImportProgress((prev) => ({
         ...prev,
         phase: "done",
@@ -497,6 +502,7 @@ export function useModelImportHandlers({
         status,
         logs: [
           ...(outcome.kind === "no-listing" && outcome.warning ? [outcome.warning] : []),
+          ...diagnostic.logs,
           ...added.map((modelId) => t("importingModelById", { modelId })),
           ...(removed.length > 0 ? [t("modelsNoLongerListed", { count: removed.length })] : []),
           ...removed.map((modelId) => `− ${modelId}`),

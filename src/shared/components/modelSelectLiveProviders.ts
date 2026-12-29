@@ -14,17 +14,17 @@ function isCustomCompatibleProvider(providerId: string): boolean {
 }
 
 /**
- * Registered providers whose picker catalogs come from discovery, including
- * Nous Research, which keeps a static fallback. The picker only renders alias
- * and custom rows for passthrough providers.
+ * Discover models for registered providers with empty catalogs, for Nous Research
+ * with its static fallback, and for Command Code alongside its static catalog.
+ * The picker only renders alias and custom rows for passthrough providers.
  */
 function isLiveCatalogProvider(providerId: string): boolean {
   const uiEntry = (AI_PROVIDERS as Record<string, { passthroughModels?: boolean }>)[providerId];
   if (!uiEntry || uiEntry.passthroughModels) return false;
   const entry = getRegistryEntry(providerId);
-  return (
-    !!entry && (providerId === "nous-research" || (entry.models.length === 0 && !!entry.modelsUrl))
-  );
+  if (!entry) return false;
+  if (providerId === "nous-research") return true;
+  return !!entry.modelsUrl && (entry.models.length === 0 || providerId === "command-code");
 }
 
 /** Whether the picker should fetch this provider's live catalog when it opens. */

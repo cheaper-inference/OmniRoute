@@ -3,7 +3,7 @@
  * fallback (`noAuthFallbackDisabledProviders`).
  *
  * API-key gateway providers whose static definition declares
- * `anonymousFallback: true` (pollinations, kilocode, …) get a
+ * `anonymousFallback: true` (kilocode) get a
  * synthetic "noauth" connection whenever all real configured connections are
  * terminal (expired/banned/credits_exhausted) or all unavailable. Upstream
  * endpoints now reject anonymous requests with 401 Missing API key, so operators
@@ -58,11 +58,11 @@ function assertSyntheticNoAuth(creds: unknown, providerId: string): void {
   assert.equal((creds as { apiKey?: unknown }).apiKey, null, "anonymous access carries no api key");
 }
 
-test("a. backward compat default: no setting → terminal pollinations falls back to noauth", async () => {
+test("a. backward compat default: no setting → terminal kilocode falls back to noauth", async () => {
   await setNoAuthFallbackDisabledProviders(null);
-  await deleteProviderConnectionsByProvider("pollinations");
+  await deleteProviderConnectionsByProvider("kilocode");
   await createProviderConnection({
-    provider: "pollinations",
+    provider: "kilocode",
     authType: "apikey",
     name: "expired-key-default",
     apiKey: "sk-expired-default",
@@ -70,15 +70,15 @@ test("a. backward compat default: no setting → terminal pollinations falls bac
     testStatus: "expired",
   });
 
-  const creds = await getProviderCredentials("pollinations");
-  assertSyntheticNoAuth(creds, "pollinations");
+  const creds = await getProviderCredentials("kilocode");
+  assertSyntheticNoAuth(creds, "kilocode");
 });
 
 test("b. disabled + all terminal → allExpired result, never noauth", async () => {
-  await setNoAuthFallbackDisabledProviders(["pollinations"]);
-  await deleteProviderConnectionsByProvider("pollinations");
+  await setNoAuthFallbackDisabledProviders(["kilocode"]);
+  await deleteProviderConnectionsByProvider("kilocode");
   await createProviderConnection({
-    provider: "pollinations",
+    provider: "kilocode",
     authType: "apikey",
     name: "expired-key-disabled",
     apiKey: "sk-expired-disabled",
@@ -86,7 +86,7 @@ test("b. disabled + all terminal → allExpired result, never noauth", async () 
     testStatus: "expired",
   });
 
-  const result = (await getProviderCredentials("pollinations")) as Record<string, unknown> | null;
+  const result = (await getProviderCredentials("kilocode")) as Record<string, unknown> | null;
   assert.ok(result, "must return a structured result (allExpired), not null");
   assert.equal(result.allExpired, true, "terminal connections should surface as allExpired");
   assert.notEqual(
@@ -97,7 +97,7 @@ test("b. disabled + all terminal → allExpired result, never noauth", async () 
 });
 
 test("c. disabled + zero connections → null, never noauth", async () => {
-  await setNoAuthFallbackDisabledProviders(["pollinations", "kilocode"]);
+  await setNoAuthFallbackDisabledProviders(["kilocode"]);
   await deleteProviderConnectionsByProvider("kilocode");
 
   const result = await getProviderCredentials("kilocode");
@@ -105,41 +105,38 @@ test("c. disabled + zero connections → null, never noauth", async () => {
 });
 
 test("d. disabled + healthy real connection → real credentials still selected", async () => {
-  await setNoAuthFallbackDisabledProviders(["pollinations"]);
-  await deleteProviderConnectionsByProvider("pollinations");
+  await setNoAuthFallbackDisabledProviders(["kilocode"]);
+  await deleteProviderConnectionsByProvider("kilocode");
   const created = await createProviderConnection({
-    provider: "pollinations",
+    provider: "kilocode",
     authType: "apikey",
     name: "healthy-key",
-    apiKey: "sk-pollinations-live",
+    apiKey: "sk-kilocode-live",
     isActive: true,
     testStatus: "active",
   });
 
-  const result = (await getProviderCredentials("pollinations")) as Record<string, unknown> | null;
+  const result = (await getProviderCredentials("kilocode")) as Record<string, unknown> | null;
   assert.ok(result, "healthy keyed connection must still resolve to credentials");
   assert.equal(result.connectionId, created.id, "must select the real DB connection");
-  assert.equal(result.apiKey, "sk-pollinations-live", "real api key must be returned");
+  assert.equal(result.apiKey, "sk-kilocode-live", "real api key must be returned");
   assert.notEqual(result.connectionId, "noauth");
 });
 
 test("e. recovery: rate-limited → allRateLimited; quota recovered → real connection again", async () => {
-  await setNoAuthFallbackDisabledProviders(["pollinations"]);
-  await deleteProviderConnectionsByProvider("pollinations");
+  await setNoAuthFallbackDisabledProviders(["kilocode"]);
+  await deleteProviderConnectionsByProvider("kilocode");
   const created = await createProviderConnection({
-    provider: "pollinations",
+    provider: "kilocode",
     authType: "apikey",
     name: "recovering-key",
-    apiKey: "sk-pollinations-recover",
+    apiKey: "sk-kilocode-recover",
     isActive: true,
     testStatus: "active",
     rateLimitedUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   });
 
-  const exhausted = (await getProviderCredentials("pollinations")) as Record<
-    string,
-    unknown
-  > | null;
+  const exhausted = (await getProviderCredentials("kilocode")) as Record<string, unknown> | null;
   assert.ok(exhausted, "rate-limited connection must produce a structured result");
   assert.equal(
     exhausted.allRateLimited,
@@ -150,31 +147,28 @@ test("e. recovery: rate-limited → allRateLimited; quota recovered → real con
 
   await updateProviderConnection(created.id as string, { rateLimitedUntil: null });
 
-  const recovered = (await getProviderCredentials("pollinations")) as Record<
-    string,
-    unknown
-  > | null;
+  const recovered = (await getProviderCredentials("kilocode")) as Record<string, unknown> | null;
   assert.ok(recovered, "recovered connection must resolve to credentials again");
   assert.equal(
     recovered.connectionId,
     created.id,
     "once quota recovers the real connection must be selected again"
   );
-  assert.equal(recovered.apiKey, "sk-pollinations-recover");
+  assert.equal(recovered.apiKey, "sk-kilocode-recover");
 });
 
 test("f. true no-auth provider unaffected: duckduckgo-web still returns synthetic noauth", async () => {
-  await setNoAuthFallbackDisabledProviders(["duckduckgo-web", "pollinations", "kilocode"]);
+  await setNoAuthFallbackDisabledProviders(["duckduckgo-web", "kilocode"]);
 
   const creds = await getProviderCredentials("duckduckgo-web");
   assertSyntheticNoAuth(creds, "duckduckgo-web");
 });
 
 test("g. re-enable: removing provider from the list restores the fallback", async () => {
-  await setNoAuthFallbackDisabledProviders(["kilocode"]);
-  await deleteProviderConnectionsByProvider("pollinations");
+  await setNoAuthFallbackDisabledProviders([]);
+  await deleteProviderConnectionsByProvider("kilocode");
   await createProviderConnection({
-    provider: "pollinations",
+    provider: "kilocode",
     authType: "apikey",
     name: "expired-key-reenabled",
     apiKey: "sk-expired-reenabled",
@@ -182,6 +176,24 @@ test("g. re-enable: removing provider from the list restores the fallback", asyn
     testStatus: "expired",
   });
 
-  const creds = await getProviderCredentials("pollinations");
-  assertSyntheticNoAuth(creds, "pollinations");
+  const creds = await getProviderCredentials("kilocode");
+  assertSyntheticNoAuth(creds, "kilocode");
+});
+
+// https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+test("Pollinations cannot synthesize anonymous credentials", async () => {
+  await setNoAuthFallbackDisabledProviders(null);
+  await deleteProviderConnectionsByProvider("pollinations");
+  assert.equal(await getProviderCredentials("pollinations"), null);
+  await createProviderConnection({
+    provider: "pollinations",
+    authType: "apikey",
+    name: "expired-pollinations-key",
+    apiKey: "sk-expired-pollinations",
+    isActive: false,
+    testStatus: "expired",
+  });
+  const result = await getProviderCredentials("pollinations");
+  assert.equal(result?.allExpired, true);
+  assert.notEqual(result.connectionId, "noauth");
 });

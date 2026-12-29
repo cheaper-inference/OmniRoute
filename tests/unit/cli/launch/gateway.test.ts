@@ -23,6 +23,7 @@ import {
   pidAlive,
   reaperPids,
   removeDir,
+  reportForcedKills,
   sleep,
   snapshotPids,
   spawnFakeGateway,
@@ -31,11 +32,38 @@ import {
 
 const gw = await import(pathToFileURL(join(CORE, "gateway.mjs")).href);
 const stateMod = await import(pathToFileURL(join(CORE, "gateway", "state.mjs")).href);
+const { classifyPidIdentity } = await import(
+  pathToFileURL(join(CORE, "..", "..", "utils", "pid.mjs")).href
+);
 
 const allPids = createPidTracker();
 const usedPorts = new Set<number>();
 
 type Handle = { baseUrl: string; owned: boolean; release: () => Promise<void> };
+
+/** Remembers what the launcher learned about each pid, to explain a start that fails. */
+function createWitness(dir: string) {
+  const seen = new Map<number, string>();
+  return {
+    // The real check, with a note of the command line it read.
+    classify(pid: number) {
+      let commandLine: string | undefined;
+      const identity = classifyPidIdentity(pid, {
+        readFileSync: (file: string) => (commandLine = readFileSync(file, "utf8")),
+      });
+      const shown = JSON.stringify(commandLine?.replace(/\0+/g, " ").trimEnd());
+      seen.set(pid, `${identity}, from the command line ${shown}`);
+      return identity;
+    },
+    report() {
+      const pids = [...seen].map(
+        ([pid, identity]) => `pid ${pid}: ${identity}, alive now: ${pidAlive(pid)}`
+      );
+      const checked = pids.join("; ") || "no pid was checked";
+      return `gateway.json: ${JSON.stringify(gatewayJson(dir))}; ${checked}`;
+    },
+  };
+}
 
 async function setup(t: TestContext) {
   const dir = makeTempDir("launch-gw-");
@@ -44,11 +72,12 @@ async function setup(t: TestContext) {
   const tracker = createPidTracker();
   const handles: Handle[] = [];
   const extraKill: Array<() => void> = [];
+  const witness = createWitness(dir);
   t.after(async () => {
     for (const h of handles) await h.release().catch(() => {});
     snapshotPids(dir, tracker);
     for (const pid of reaperPids(dir)) tracker.track(pid);
-    tracker.killAll();
+    reportForcedKills(`gateway.test: ${t.name}`, await tracker.stopAll());
     for (const fn of extraKill) fn();
     for (const pid of tracker.seen) allPids.track(pid);
     await waitFor(() => tracker.alive().length === 0, { timeoutMs: 5000 });
@@ -59,13 +88,18 @@ async function setup(t: TestContext) {
       flags?: Record<string, unknown>;
       overrides?: Record<string, unknown>;
     };
-    const handle: Handle = await gw.acquireGateway({
-      target: { kind: "local" },
-      flags: { port, startTimeoutMs: 15_000, ...flags },
-      stateDir: dir,
-      overrides: acquireOverrides(overrides),
-      ...rest,
-    });
+    const handle: Handle = await gw
+      .acquireGateway({
+        target: { kind: "local" },
+        flags: { port, startTimeoutMs: 15_000, ...flags },
+        stateDir: dir,
+        overrides: acquireOverrides({ classifyPidIdentity: witness.classify, ...overrides }),
+        ...rest,
+      })
+      .catch((error: { code?: string }) => {
+        if (error.code === "GatewayStartTimeout") t.diagnostic(witness.report());
+        throw error;
+      });
     handles.push(handle);
     snapshotPids(dir, tracker);
     return handle;
@@ -320,22 +354,55 @@ test("a gateway whose /health answers after 2.5 s on the first call is healthy, 
 });
 
 test("an auto-started gateway that exits at once fails fast with its log tail, redacted", async (t) => {
-  const { port, acquire } = await setup(t);
+  const { dir, port, tracker, acquire } = await setup(t);
   const script =
     "console.error('Server not found at: /x/app/server.js key sk-abcdefghijklmnopqrstuv'); process.exit(1)";
-  const started = Date.now();
+  const startTimeoutMs = 60_000;
+  const realFetch = globalThis.fetch;
+  const realSetTimeout = globalThis.setTimeout;
+  let reaperExited: Promise<boolean> | undefined;
+  let elapsedMs = 0;
+
+  // Finish the first readiness probe after the real reaper has reported the exit. Waiting for
+  // the OS to schedule the reaper and its child is outside the exit-detection budget.
+  t.mock.method(globalThis, "fetch", async (...args: Parameters<typeof fetch>) => {
+    await reaperExited;
+    return realFetch(...args);
+  });
   const err = await acquire({
-    flags: { startTimeoutMs: 60_000 },
+    flags: { startTimeoutMs },
     overrides: { gatewayCommand: [process.execPath, "-e", script] },
-  }).then(
-    () => null,
-    (error: unknown) => error as { code?: string; message?: string; exitCode?: number }
-  );
-  const elapsed = Date.now() - started;
+    log: () => {
+      snapshotPids(dir, tracker);
+      reaperExited = waitFor(() => gatewayJson(dir) === null, { timeoutMs: startTimeoutMs }).then(
+        (exited: boolean) => {
+          const now = Date.now();
+          // Charge any further readiness waits to the budget without sleeping in real time.
+          t.mock.method(Date, "now", () => now + elapsedMs);
+          t.mock.method(
+            globalThis,
+            "setTimeout",
+            (callback: (...args: unknown[]) => void, delay = 0, ...args: unknown[]) =>
+              realSetTimeout(() => {
+                elapsedMs += delay;
+                callback(...args);
+              }, 0)
+          );
+          return exited;
+        }
+      );
+    },
+  })
+    .then(
+      () => null,
+      (error: unknown) => error as { code?: string; message?: string; exitCode?: number }
+    )
+    .finally(() => t.mock.restoreAll());
+  assert.equal(await reaperExited, true, "the reaper recorded the child exit");
   assert.ok(err, "acquire rejected");
   assert.equal(err.code, "GatewayStartTimeout");
   assert.equal(err.exitCode, 75);
-  assert.ok(elapsed < 5000, `failed in ${elapsed} ms`);
+  assert.ok(elapsedMs < 5000, `failed after ${elapsedMs} ms of virtual readiness waits`);
   assert.match(err.message ?? "", /exited before it became ready on port \d+/);
   assert.match(err.message ?? "", /Server not found at/);
   assert.match(err.message ?? "", /sk-\[REDACTED\]/);

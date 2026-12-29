@@ -150,7 +150,8 @@ test("combo test route marks a model healthy only when it returns assistant text
   assert.match(fetchCalls[0].init.headers["X-Request-Id"], /^combo-test-/);
   assert.equal(forwardedBody.model, "openrouter/openai/gpt-5.4");
   assert.equal(forwardedBody.messages[0].content, "Reply with exactly: pong");
-  assert.equal(forwardedBody.max_tokens, 64);
+  // A thinking model that cannot disable thinking needs room past its hidden reasoning.
+  assert.equal(forwardedBody.max_tokens, 256);
   assert.equal(forwardedBody.stream, true);
   assert.equal(fetchCalls[0].init.headers["X-OmniRoute-Compression"], "off");
   assert.equal(body.testMode, "target-health-check");

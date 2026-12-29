@@ -1,0 +1,1 @@
+- **fix(search):** long pages read through Keenable are no longer cut at 50,000 characters without a word. They go up to our own limit of 100,000, and `truncated` is set when the page is longer ([#24657](https://github.com/cheaper-inference/OmniRoute/pull/24657)) — thanks @ask33r

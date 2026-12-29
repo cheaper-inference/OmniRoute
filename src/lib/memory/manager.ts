@@ -45,7 +45,7 @@ class MemoryManager {
     if (backend?.shutdown) {
       backend
         .shutdown()
-        .catch((e) => log.error(`Shutdown error for ${backendId}`, { error: String(e) }));
+        .catch((e: unknown) => log.error(`Shutdown error for ${backendId}`, { error: String(e) }));
     }
     this.backends.delete(backendId);
     log.info("Unregistered backend", { id: backendId });
@@ -95,7 +95,7 @@ class MemoryManager {
         try {
           await backend.initialize();
           log.info("Initialized backend", { id });
-        } catch (e) {
+        } catch (e: unknown) {
           log.error(`Failed to initialize backend ${id}`, { error: String(e) });
         }
       }
@@ -109,7 +109,7 @@ class MemoryManager {
       if (backend.shutdown) {
         try {
           await backend.shutdown();
-        } catch (e) {
+        } catch (e: unknown) {
           log.error(`Shutdown error for ${id}`, { error: String(e) });
         }
       }
@@ -146,7 +146,9 @@ class MemoryManager {
     for (const backend of this.getFallbackBackends()) {
       backend
         .update(id, updates)
-        .catch((e) => log.warn(`Fallback update failed for ${backend.id}`, { error: String(e) }));
+        .catch((e: unknown) =>
+          log.warn(`Fallback update failed for ${backend.id}`, { error: String(e) })
+        );
     }
     return updated;
   }
@@ -159,7 +161,9 @@ class MemoryManager {
     for (const backend of this.getFallbackBackends()) {
       backend
         .delete(id)
-        .catch((e) => log.warn(`Fallback delete failed for ${backend.id}`, { error: String(e) }));
+        .catch((e: unknown) =>
+          log.warn(`Fallback delete failed for ${backend.id}`, { error: String(e) })
+        );
     }
     return deleted;
   }
@@ -177,13 +181,13 @@ class MemoryManager {
     const primary = this.getPrimaryBackend();
     try {
       return await primary.search(config);
-    } catch (primaryError) {
+    } catch (primaryError: unknown) {
       log.warn("Primary search failed, trying fallbacks", { error: String(primaryError) });
 
       for (const backend of this.getFallbackBackends()) {
         try {
           return await backend.search(config);
-        } catch (fallbackError) {
+        } catch (fallbackError: unknown) {
           log.warn(`Fallback ${backend.id} search failed`, { error: String(fallbackError) });
         }
       }

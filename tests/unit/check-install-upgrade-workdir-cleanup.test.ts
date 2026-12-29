@@ -38,6 +38,7 @@ const { DatabaseSync } = require("node:sqlite");
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 const db = new DatabaseSync(path.join(process.env.DATA_DIR, "storage.sqlite"));
 db.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)");
+db.exec("CREATE TABLE IF NOT EXISTS key_value (namespace TEXT, key TEXT, value TEXT, PRIMARY KEY (namespace, key))");
 db.close();
 http
   .createServer((req, res) => {
@@ -122,6 +123,7 @@ test(
     assert.equal(run.status, 0, output);
     assert.match(run.stdout, /clean install healthy on v3\.8\.55/);
     assert.match(run.stdout, /upgrade path: omniroute@3\.8\.54 → v3\.8\.55/);
+    assert.match(run.stdout, /existing debugMode setting survived the upgrade/);
     assert.match(run.stdout, /PASS — clean install and upgrade path both boot/);
     assert.deepEqual(leftovers(workDir), [], output);
   })

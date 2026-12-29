@@ -22,6 +22,7 @@ import { resolveUsageProvenance } from "./callContentProvenance";
 import { getDbInstance } from "../db/core";
 import { resolveBillingTeamIdForApiKeyAt } from "../db/teams";
 import { resolveProviderId } from "@/shared/constants/providers";
+import { recordPersistedUsageMetrics } from "@/lib/observability/usageMetrics";
 import {
   resolveOrphanedUsageAccountIdentity,
   resolveUsageAccountIdentity,
@@ -96,8 +97,8 @@ type SessionTurn = Parameters<typeof saveSessionTurn>[2];
  * Single write attempt. Throws on failure so the caller decides between a
  * deferred retry (lock) and an immediate log (anything else).
  *
- * `deduplicate: false` is the image-attempt opt-out: two real upstream calls
- * can share every natural-key field, including the millisecond timestamp.
+ * `deduplicate: false` is for callers that write each request or attempt once, as chat and
+ * media do: two real calls can share every natural-key field, including the millisecond.
  */
 export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {}): void {
   const db = getDbInstance();
@@ -119,6 +120,7 @@ export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {})
   // Only emit when a row was actually inserted — not on dedup no-ops.
   if (inserted) {
     emitUsageRecorded(entry.provider, entry.connectionId);
+    recordPersistedUsageMetrics(entry, prepared.serviceTier);
   }
 }
 
@@ -165,10 +167,8 @@ function prepareEntry(
   };
 }
 
-// Dedup guard: skip INSERT when an identical row already exists in the same
-// second. This prevents double-counting when onRequestSuccess fires more
-// than once (e.g. combo routing calling the callback from both the
-// streaming and non-streaming paths for the same underlying request).
+// Dedup guard: skip INSERT when an identical row already exists. It only recognizes a
+// repeated write that carries the same timestamp, such as the request start time.
 // Keyed on the natural identity of a request: timestamp + provider + model
 // + connectionId + apiKeyId + token counts. If only the endpoint is missing
 // on the existing row, fill it in rather than inserting a duplicate.
@@ -259,7 +259,8 @@ function toFinite(value: unknown): number {
   return Number.isFinite(Number(value)) ? Number(value) : 0;
 }
 
-function toFirstToken(entry: UsageEntry): number {
+function toFirstToken(entry: UsageEntry): number | null {
+  if (entry.timeToFirstTokenMs === null) return null;
   if (Number.isFinite(Number(entry.timeToFirstTokenMs))) return Number(entry.timeToFirstTokenMs);
   return toFinite(entry.latencyMs);
 }

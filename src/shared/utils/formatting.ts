@@ -6,6 +6,7 @@
  */
 
 import { maskEmail } from "./maskEmail";
+import { dateKeyInTimeZone } from "./displayTimeZone";
 
 /**
  * Format an ISO date string to a localized time string (HH:MM:SS).
@@ -55,7 +56,7 @@ function toLocaleStringWithFallback(
 
 /**
  * Format a request/proxy log timestamp for a table cell (KEA-9522).
- * - same calendar day as `now` (local time zone): `HH:MM:SS`, like formatTime
+ * - same calendar day as `now` in the display zone: `HH:MM:SS`, like formatTime
  * - another day of the same year: `Nov 21, 07:43:42`
  * - another year: `Nov 21, 2025, 07:43:42`
  * Invalid input keeps formatTime's output. `now` is injectable for tests.
@@ -63,18 +64,20 @@ function toLocaleStringWithFallback(
 export function formatLogTimestamp(
   value: string | number | Date | null | undefined,
   now: Date = new Date(),
-  locale?: string
+  locale?: string,
+  timeZone?: string
 ) {
   const d = parseLogDate(value);
   if (!d) return formatTime(typeof value === "string" ? value : null);
-  const sameYear = d.getFullYear() === now.getFullYear();
-  const sameDay = sameYear && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-  if (sameDay) return toLocaleStringWithFallback(d, locale, LOG_TIME_OPTIONS);
+  const day = dateKeyInTimeZone(d, timeZone);
+  const today = Number.isFinite(now.getTime()) ? dateKeyInTimeZone(now, timeZone) : "";
+  const options = { ...LOG_TIME_OPTIONS, timeZone };
+  if (day === today) return toLocaleStringWithFallback(d, locale, options);
   return toLocaleStringWithFallback(d, locale, {
     month: "short",
     day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-    ...LOG_TIME_OPTIONS,
+    ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    ...options,
   });
 }
 
@@ -84,7 +87,8 @@ export function formatLogTimestamp(
  */
 export function formatLogTimestampTitle(
   value: string | number | Date | null | undefined,
-  locale?: string
+  locale?: string,
+  timeZone?: string
 ) {
   const d = parseLogDate(value);
   if (!d) return undefined;
@@ -93,6 +97,7 @@ export function formatLogTimestampTitle(
     month: "short",
     day: "numeric",
     ...LOG_TIME_OPTIONS,
+    timeZone,
     timeZoneName: "short",
   });
 }

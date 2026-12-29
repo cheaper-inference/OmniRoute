@@ -83,7 +83,7 @@ const redis = new Redis(REDIS_URL, {
 
 **प्रमुख व्यापार-अफहरू:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — उत्पादनको लागि रुचाइएको छ त्यसैले क्षणिक Redis पुन: सुरु गर्दा प्रत्येक अनुरोध तुरुन्तै असफल हुँदैन। `checkRateLimit()` मा इन-मेमोरी फलब्याकले असफलताको बाटो अवशोषित गर्दछ।
+- `maxRetriesPerRequest: null` + `retryStrategy` — उत्पादनको लागि रुचाइएको छ त्यसैले क्षणिक Redis पुन: सुरु गर्दा तुरुन्तै प्रत्येक अनुरोध असफल हुँदैन। `checkRateLimit()` मा इन-मेमोरी फलब्याकले असफलताको बाटो अवशोषित गर्दछ।
 - `lazyConnect: true` — सर्भरले जडानहरू स्वीकार गर्न सुरु गर्नु अघि Redis मा स्टार्टअप निर्भरतालाई बेवास्ता गर्छ।
 - `enableAutoPipelining: true` — समवर्ती दर-सीमा जाँचहरूको लागि राउन्ड-ट्रिपहरू घटाउँछ; एकल जडानमा > 50 RPS मा लाभदायक।
 
@@ -113,11 +113,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker रचना सेटिङहरू
 
-प्रोड कम्पोज (`docker-compose.prod.yml`) ले `redis:8.6.2-alpine` प्रयोग गर्दछ। थप्नुहोस्:
+प्रोड कम्पोज (`docker-compose.prod.yml`) ले `redis:8.8.5-alpine` प्रयोग गर्दछ। थप्नुहोस्:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -196,7 +196,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | प्रमाणीकरण क्यास — Redis→SQLite फलब्याक                    |
 | `src/lib/quota/redisQuotaStore.ts` | वैकल्पिक कोटा स्टोरको लागि अलग Redis ग्राहक                |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` र `redis` कोटा ड्राइभरहरू बीच स्विच गर्दछ         |
-| `docker-compose.prod.yml`          | प्रोड Redis कन्टेनर (छवि `redis:8.6.2-alpine`)             |
+| `docker-compose.prod.yml`          | प्रोड Redis कन्टेनर (छवि `redis:8.8.5-alpine`)             |
 | `.env.example`                     | Redis env vars दस्तावेज                                    |
 | `src/app/api/local/redis/`         | देव कन्टेनर अर्केस्ट्रेसनको लागिAPI मार्गहरू               |
 | `bin/cli/commands/redis.mjs`       | देव कन्टेनर अर्केस्ट्रेसनको लागिCLI आदेशहरू                |

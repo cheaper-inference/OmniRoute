@@ -2,9 +2,12 @@
 // each composed on the commit of the one below and naming the landed tip in Omni-Queue-Base, so
 // its CI judges the whole chain against the tip. Links land in order, each through the usual
 // landing once the tip is the commit it was composed on, with the composition check walking the
-// whole chain. A red link abandons itself and the links above (decision 14: their runs are
-// cancelled by a later tick); a candidate in flight that leaves without landing abandons the
-// chain. A hotfix is the next link. Without the key (or with 1) nothing of this exists.
+// whole chain; a link stacked on a promoted link names the tip the chain started from. A red link
+// stays, red, and the links above it are abandoned (decision 14: their runs are cancelled by a
+// later tick); it is classified as the candidate in flight once the link below lands. A candidate
+// in flight that leaves without landing abandons the chain, except that a green first link lands
+// with a candidate that failed on infrastructure. A hotfix is the next link. Without the key (or
+// with 1) nothing of this exists.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -187,20 +190,23 @@ test("red at the bottom (#1): the chain is abandoned, its runs cancelled by the 
   );
 });
 
-test("red in the middle (#3), read while the bottom runs: link 2 and link 3 leave, link 1 lands", async () => {
+test("red in the middle (#3), read while the bottom runs: link 2 stays red, link 3 leaves; link 1 lands, then link 2 is bisected", async () => {
   const h = await queued(range(1, 6), [3]);
   const { links } = await chained(h);
   let state = await step(h, { skip: [links[0].batchId] });
   assert.deepEqual(
-    state.stack.map((l) => nums(l.prs)),
-    [[5, 6]],
-    "link 2 red abandons itself and link 3; [5, 6] is stacked again, [3, 4] waits"
+    state.stack.map((l) => [nums(l.prs), l.status]),
+    [[[3, 4], "red"]],
+    "link 2 stays, red; link 3 (it holds [3, 4]) leaves; nothing is stacked on a red link"
   );
-  assert.deepEqual(state.inFlight.stackRedPrs, [3, 4]);
-  assert.match(ofType(state, "checks-red").at(-1).detail, /^link 2 of the chain: abandoned/);
+  assert.deepEqual(
+    state.abandoned.map((a) => a.batchId),
+    [links[2].batchId]
+  );
   assert.equal(state.inFlight.batchId, links[0].batchId, "the bottom stays");
   state = await step(h);
   assert.deepEqual(merged(h), [1, 2]);
+  assert.equal(state.inFlight.batchId, links[1].batchId, "the red link is the candidate in flight");
   state = await drain(h);
   assert.deepEqual(merged(h), [1, 2, 4, 5, 6]);
   assert.deepEqual(
@@ -209,18 +215,18 @@ test("red in the middle (#3), read while the bottom runs: link 2 and link 3 leav
   );
 });
 
-test("red at the top (#5): only link 3 leaves; links 1 and 2 land", async () => {
+test("red at the top (#5): link 3 stays red above links 1 and 2, which land; then it is bisected", async () => {
   const h = await queued(range(1, 6), [5]);
   const { links } = await chained(h);
   let state = await step(h, { skip: [links[0].batchId] });
   assert.deepEqual(
     state.stack.map((l) => [l.batchId, l.status]),
-    [[links[1].batchId, "green"]]
+    [
+      [links[1].batchId, "green"],
+      [links[2].batchId, "red"],
+    ]
   );
-  assert.deepEqual(
-    state.abandoned.map((a) => a.batchId),
-    [links[2].batchId]
-  );
+  assert.equal(state.abandoned, undefined);
   state = await drain(h);
   assert.deepEqual(merged(h), [1, 2, 3, 4, 6]);
   assert.deepEqual(
@@ -268,13 +274,22 @@ test("a PR of link 2 moves its head with the chain in flight: link 2 never lands
   for (const n of [1, 2, 4, 5, 6]) assert.ok(merged(h).includes(n), `#${n} landed`);
 });
 
-test("a link whose run is cancelled or fails on infrastructure counts as red: it leaves, nobody is blamed", async () => {
+test("a link whose run is cancelled or fails on infrastructure stays red, is retried once the link below lands, and nobody is blamed", async () => {
   const h = await queued(range(1, 6));
   const { links } = await chained(h);
   h.ranShas = new Set([links[1].candidateSha]);
   h.runCi(links[1].candidateSha, { infra: true });
   let state = await step(h, { skip: [links[0].batchId] });
-  assert.ok(!state.stack?.some((l) => l.prs.some((p) => p.n === 3)), "[3, 4] waits");
+  assert.deepEqual(
+    state.stack.map((l) => [nums(l.prs), l.status]),
+    [[[3, 4], "red"]],
+    "[3, 4] stays above the bottom, red; link 3 leaves"
+  );
+  state = await step(h); // the bottom lands, the red link is promoted
+  assert.equal(state.inFlight.batchId, links[1].batchId);
+  state = await step(h); // classified as the candidate in flight: infrastructure, a retry
+  assert.equal(state.inFlight.attempts, 1, "the same SHA is retried, not recomposed");
+  h.runCi(state.inFlight.candidateSha); // the retry run (step() reports each SHA once)
   state = await drain(h);
   assert.deepEqual(merged(h), range(1, 6));
   assert.deepEqual(ofType(state, "culprit-found"), []);
@@ -457,4 +472,261 @@ test("inFlightSnapshot batch extends the chain as full does: a link is composed 
     "the scenario extends the chain on a tick that starts with a candidate in flight"
   );
   assert.deepEqual(batch, full);
+});
+
+// ──────────────── a chain that rolls on (a link stacked on a promoted link) ────────────────
+
+test("K = 2, all green: a link stacked on a promoted link names the tip the chain started from, and every link lands as composed", async () => {
+  const h = await queued(range(1, 8), [], { stacked: 2 });
+  const { links } = await chained(h);
+  assert.equal(links.length, 2);
+  let state = await step(h); // link 1 lands, link 2 is promoted and [5, 6] is stacked on it
+  assert.deepEqual(merged(h), [1, 2]);
+  assert.equal(state.inFlight.batchId, links[1].batchId);
+  assert.deepEqual(nums(state.stack[0].prs), [5, 6]);
+  assert.equal(state.stack[0].baseSha, links[1].candidateSha, "on the promoted link");
+  assert.equal(state.stack[0].compareSha, BASE0, "its merges name the tip the chain started from");
+  assert.deepEqual(nums(state.stack[0].chainPrs), [1, 2, 3, 4]);
+  assert.equal(h.world.composeCalls.at(-1).trailerBaseSha, BASE0);
+  state = await drain(h);
+  assert.deepEqual(merged(h), range(1, 8));
+  assert.deepEqual(ofType(state, "composition-mismatch"), [], "no link refused at its landing");
+  assert.equal(h.world.pushes.length, 4, "every batch ran once: nothing recomposed");
+  assert.deepEqual(
+    h.world.verifications.map((v) => [v.expectedBaseSha, v.prs]),
+    [
+      [BASE0, [1, 2]],
+      [BASE0, [1, 2, 3, 4]],
+      [BASE0, [1, 2, 3, 4, 5, 6]],
+      [BASE0, range(1, 8)],
+    ],
+    "each landing walks the chain from the tip its merges name"
+  );
+});
+
+test("a rolling chain stops growing at MAX_STACK_DEPTH x batch.maxSize PRs from its tip: the next chain starts on the landed tip", async () => {
+  // batches of 2: at most 4 x 2 = 8 PRs from the tip a chain names, the new link included
+  const h = await queued(range(1, 12), [], { stacked: 2 });
+  await chained(h); // [1, 2] + [3, 4]
+  await step(h); // [3, 4] promoted, [5, 6] on it (6 PRs from BASE0)
+  let state = await step(h); // [5, 6] promoted, [7, 8] on it (8 PRs)
+  assert.deepEqual(nums(state.stack[0].prs), [7, 8]);
+  assert.equal(state.stack[0].compareSha, BASE0);
+  // [5, 6] lands and [7, 8] is promoted: [9, 10] would make 10 PRs from BASE0
+  for (const f of [state.inFlight, ...state.stack]) {
+    h.ranShas.add(f.candidateSha);
+    h.runCi(f.candidateSha);
+  }
+  const result = await h.tick();
+  state = await h.state();
+  assert.deepEqual(nums(state.inFlight.prs), [7, 8]);
+  assert.equal(state.stack, undefined, "the chain does not grow past the bound");
+  assert.ok(
+    result.decisions.some((line) => /chain not extended: 8 PR\(s\)/.test(line)),
+    "the tick says why"
+  );
+  state = await drain(h);
+  assert.deepEqual(merged(h), range(1, 12));
+  const tipOf78 = h.world.lands.find((l) => l.prs.includes(7)).candidateSha;
+  const call = h.world.composeCalls.find((c) => c.prs.includes(11));
+  assert.equal(call.trailerBaseSha, tipOf78, "the new chain names the tip [7, 8] left");
+  assert.deepEqual(ofType(state, "composition-mismatch"), []);
+});
+
+// ──────────────── the verdict of a link next to the verdict below it ────────────────
+
+test("K = 2, the link above is red while the link below runs: it stays, and is bisected once the link below lands, without a new run of its batch", async () => {
+  const h = await queued(range(1, 6), [3], { stacked: 2 });
+  const { links } = await chained(h);
+  let state = await step(h, { skip: [links[0].batchId] }); // only link 2 reports: red
+  assert.deepEqual(
+    state.stack.map((l) => [l.batchId, l.status]),
+    [[links[1].batchId, "red"]],
+    "the red link stays above the link below"
+  );
+  assert.equal(state.abandoned, undefined, "nothing abandoned");
+  assert.equal(h.world.pushes.length, 2, "nothing stacked on a red link");
+  state = await step(h); // link 1 green: lands, the red link is the candidate in flight
+  assert.deepEqual(merged(h), [1, 2]);
+  assert.equal(state.inFlight.batchId, links[1].batchId);
+  assert.equal(state.inFlight.baseSha, links[0].candidateSha);
+  assert.equal(state.stack, undefined, "nothing stacked on a candidate already red");
+  state = await drain(h);
+  assert.deepEqual(merged(h), [1, 2, 4, 5, 6]);
+  assert.deepEqual(
+    ofType(state, "culprit-found").map((e) => e.prs),
+    [[3]]
+  );
+  const rootsOf34 = h.world.composeCalls.filter(
+    (c) => c.prs.length === 2 && c.prs.includes(3) && c.prs.includes(4)
+  );
+  assert.equal(
+    rootsOf34.length,
+    1,
+    "[3, 4] ran once, as link 2: its red is bisected, not run again"
+  );
+  const redOf34 = ofType(state, "checks-red").filter((e) => e.batchId === links[1].batchId);
+  assert.equal(redOf34.length, 1, "classified once, as the candidate in flight");
+});
+
+test("the link below fails on infrastructure and the link above is green: they land as one candidate, without the retry run", async () => {
+  for (const order of ["link above green first", "link below red first", "both in one tick"]) {
+    const h = await queued(range(1, 4), [], { stacked: 2 });
+    const { links } = await chained(h);
+    h.ranShas = new Set([links[0].candidateSha]); // step() never reports the link below
+    if (order === "link above green first") {
+      const state = await step(h); // the link above reports green
+      assert.deepEqual(
+        state.stack.map((l) => l.status),
+        ["green"],
+        order
+      );
+      h.runCi(links[0].candidateSha, { infra: true });
+    } else if (order === "link below red first") {
+      h.runCi(links[0].candidateSha, { infra: true });
+      await step(h, { skip: [links[1].batchId] }); // the infra red: a retry of the same SHA
+      const retrying = await h.state();
+      assert.equal(retrying.inFlight.attempts, 1, order);
+      assert.equal(retrying.stack[0].batchId, links[1].batchId, order + ": the link stays");
+    } else {
+      h.runCi(links[0].candidateSha, { infra: true });
+    }
+    const state = await drain(h);
+    assert.deepEqual(merged(h), range(1, 4), order);
+    assert.deepEqual(
+      h.world.lands.map((l) => [l.candidateSha, l.prs]),
+      [[links[1].candidateSha, [1, 2, 3, 4]]],
+      order + ": one landing, the green link above with the PRs below it"
+    );
+    assert.deepEqual(
+      h.world.verifications.map((v) => [v.expectedBaseSha, v.prs]),
+      [[BASE0, [1, 2, 3, 4]]],
+      order
+    );
+    assert.deepEqual(ofType(state, "culprit-found"), [], order);
+    assert.equal(ofType(state, "landed").at(-1).batchId, links[1].batchId, order);
+  }
+});
+
+test("the link below is red on its own PRs and the link above is green: the red names the flake signal, and nothing lands on the link above", async () => {
+  const h = await queued(range(1, 4), [], { stacked: 2 });
+  const { links } = await chained(h);
+  h.ranShas = new Set([links[0].candidateSha]);
+  let state = await step(h); // only the link above reports: green
+  assert.deepEqual(
+    state.stack.map((l) => l.status),
+    ["green"]
+  );
+  // the link below then fails a test that the link above, holding the same PRs, passed
+  h.world.culprits.add(1);
+  h.runCi(links[0].candidateSha);
+  h.world.culprits.delete(1);
+  state = await step(h);
+  const red = ofType(state, "checks-red").find((e) => e.batchId === links[0].batchId);
+  assert.match(red.detail, /flake signal: .* green/);
+  assert.equal(state.stack, undefined, "the chain is abandoned as before");
+  state = await drain(h);
+  assert.ok(!h.world.lands.some((l) => l.candidateSha === links[1].candidateSha));
+  assert.deepEqual(merged(h), range(1, 4));
+});
+
+// ──────────────── the lean tick with a chain (config.inFlightSnapshot "batch") ────────────────
+
+test("inFlightSnapshot batch with K = 2: a tick that cannot grow the chain reads only the PRs of the chain; the tick that promotes a link reads them all", async () => {
+  const pulled = (h) =>
+    h.gh.reads
+      .filter((r) => r.method === "getPull")
+      .map((r) => r.args[0])
+      .sort((a, b) => a - b);
+  const h = await queued(range(1, 10), [], { stacked: 2 });
+  h.config.inFlightSnapshot = "batch";
+  const { links } = await chained(h);
+  assert.equal(links.length, 2);
+  h.gh.reads.length = 0;
+  await step(h, { ci: false }); // the chain is full: nothing to compose
+  assert.deepEqual(pulled(h), [1, 2, 3, 4], "the chain's PRs only");
+  h.gh.reads.length = 0;
+  // link 1 lands, link 2 (still running) is promoted, [5, 6] is stacked on it
+  let state = await step(h, { skip: [links[1].batchId] });
+  assert.equal(state.inFlight.batchId, links[1].batchId);
+  assert.deepEqual(nums(state.stack[0].prs), [5, 6]);
+  assert.ok(pulled(h).includes(10), "the promoting tick reads every labeled PR");
+  h.gh.reads.length = 0;
+  await step(h, { ci: false });
+  assert.deepEqual(pulled(h), [3, 4, 5, 6]);
+
+  // a chain that cannot grow for want of PRs is not read in full on every tick either
+  const lone = await queued(range(1, 2), [], { stacked: 2 });
+  lone.config.inFlightSnapshot = "batch";
+  await chained(lone);
+  lone.addPr(3, { minute: 30 });
+  lone.gh.reads.length = 0;
+  state = await step(lone, { ci: false });
+  assert.deepEqual(pulled(lone), [1, 2], "the next landing reads the rest, as with K = 1");
+  assert.equal(state.stack, undefined);
+});
+
+// ──────────────── review follow-ups ────────────────
+
+test("a red link whose run still goes on is cancelled when the chain leaves: its jobs do not run to the end for nothing", async () => {
+  const h = await queued(range(1, 4), [1], { stacked: 2 });
+  const { links } = await chained(h);
+  h.ranShas = new Set([links[0].candidateSha, links[1].candidateSha]);
+  // link 2 turns red at its first failed job while its other jobs still run
+  h.runCi(links[1].candidateSha, { concluded: false });
+  let state = await step(h);
+  assert.deepEqual(
+    state.stack.map((l) => [l.batchId, l.status]),
+    [[links[1].batchId, "red"]]
+  );
+  h.runCi(links[0].candidateSha); // link 1 is red on its PRs: bisected, the chain leaves
+  state = await step(h, { ci: false });
+  assert.equal(state.stack, undefined);
+  assert.ok(
+    (state.abandoned ?? []).some((a) => a.batchId === links[1].batchId),
+    "the red link is abandoned like a link still testing"
+  );
+  await step(h, { ci: false }); // the next tick cancels the runs of what was abandoned
+  assert.equal(h.writesOf("cancelWorkflowRun").length, 1, "the red link's run is cancelled");
+});
+
+test("the infra retry below went green and waits at the landing stage: the green link above does not replace it", async () => {
+  const h = await queued(range(1, 4), [], { stacked: 2 });
+  const { links } = await chained(h);
+  h.ranShas = new Set([links[0].candidateSha, links[1].candidateSha]);
+  h.runCi(links[0].candidateSha, { infra: true });
+  let state = await step(h); // infra: a retry of the same SHA
+  assert.equal(state.inFlight.attempts, 1);
+  const retry = state.inFlight.batchId;
+  // the retry and the link above report green in the same tick; the push is refused once
+  h.runCi(links[0].candidateSha);
+  h.runCi(links[1].candidateSha);
+  const landMergeFf = h.modules.land.landMergeFf;
+  let refusals = 1;
+  h.modules.land.landMergeFf = (input) => {
+    if (!refusals) return landMergeFf(input);
+    refusals -= 1;
+    h.calls.push({ name: "landMergeFf", args: [input] });
+    const detail =
+      `remote: GH013: Repository rule violations found for refs/heads/${BASE}. | ` +
+      'remote: - Required status check "omni-queue/land-other" is expected.';
+    return { ok: false, reason: "rejected", merged: [], detail };
+  };
+  state = await step(h);
+  assert.equal(state.inFlight.batchId, retry, "the retry stays the candidate in flight");
+  assert.equal(state.inFlight.stage, "landing");
+  assert.deepEqual(
+    state.stack.map((l) => [l.batchId, l.status]),
+    [[links[1].batchId, "green"]]
+  );
+  state = await drain(h);
+  assert.deepEqual(
+    h.world.lands.filter((l) => l.prs).map((l) => [l.candidateSha, l.prs]),
+    [
+      [links[0].candidateSha, [1, 2]],
+      [links[1].candidateSha, [3, 4]],
+    ],
+    "the retry lands, then the link above"
+  );
+  assert.deepEqual(merged(h), range(1, 4));
 });

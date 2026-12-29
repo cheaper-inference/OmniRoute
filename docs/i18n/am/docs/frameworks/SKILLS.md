@@ -4,74 +4,74 @@
 
 ---
 
-> **የእውነት ምንጭ:** `src/lib/skills/` እና `src/app/api/skills/`
-> **ለመጨረሻ ጊዜ የተዘመነው:** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `src/lib/skills/` እና `src/app/api/skills/`
 
-OmniRoute የቋንቋ ሞዴሎች (እና ኦፕሬተሮች) እንደገና ጥቅም ላይ የሚውሉ ችሎታዎችን — ከፋይል ስርዓት ንባብ እና HTTP ጥያቄዎች እስከ በsandbox የተገደበ የኮድ አፈጻጸም እና በጥንቃቄ የተመረጡ የገበያ ቦታ ክህሎቶች — እንዲያቀናብሩ የሚያስችል ሊስፋፋ የሚችል የSkills ማዕቀፍ ያቀርባል።
+OmniRoute የቋንቋ ሞዴሎች (እና ኦፕሬተሮች) እንደገና ጥቅም ላይ ሊውሉ የሚችሉ ችሎታዎች — ከፋይል ሲስተም ንባብ እና HTTP ጥያቄዎችን በማጠሪያ ኮድ አፈፃፀም እና በገቢያ ቦታ ላይ ክህሎትን እንዲያዘጋጁ የሚያስችል የችሎታ ማዕቀፍ ያጋልጣል።
 
-አንድ skill በስሪት የሚተዳደር፣ በschema የተገለጸ የሥራ አሃድ ነው። OmniRoute በወጪ ጥያቄዎች ውስጥ skillsን እንደ tool definitions ሊያስገባ፣ ከሞዴሉ ተመልሰው የሚመጡ tool callsን ሊያቋርጥ፣ ተዛማጁን handler ሊያስኬድ እና ውይይቱ እንዲቀጥል ውጤቱን መልሶ ለሞዴሉ ሊያቀርብ ይችላል። ሞዴሉ implementationን ፈጽሞ አያይም — የtool interfaceን ብቻ ነው የሚያየው።
+ክህሎት የተሻሻለ፣ በሼማ የተገለጸ የስራ ክፍል ነው። OmniRoute ችሎታን እንደ መሳሪያ ትርጓሜ ወደ ውጭ ለሚደረጉ ጥያቄዎች ማስገባት፣ ከሞዴሉ የሚመለሱ የመሣሪያ ጥሪዎችን ማቋረጥ፣ ተዛማጅ ተቆጣጣሪውን ማስኬድ እና በአገልጋዩ ባለቤትነት የተያዘው የመሳሪያ ምልልስ በርቶ የማሰራጨት ጥያቄ ሲቀርብ ውጤቱን ወደ ሞዴሉ በመመለስ ውይይቱ እንዲቀጥል ( [ዥረትን እና በአገልጋዩ ባለቤትነት የተያዘውን የመሳሪያ ዑደት](#streaming-and-the-server-owned-tool-loop) ይመልከቱ)። ሞዴሉ የትግበራውን — የመሳሪያውን በይነገጽ ብቻ አይመለከትም.
 
 ---
 
-## Agent Skills ከ Omni Skills ጋር ሲነጻጸሩ
+## ወኪል ችሎታ vs Omni ችሎታ
 
-OmniRoute ሁለት የተለያዩ ግን እርስ በርስ የሚደጋገፉ የskill ስርዓቶች አሉት፦
+OmniRoute ሁለት የተለያዩ ግን ተጨማሪ የክህሎት ሥርዓቶች አሉት።
 
-| መለኪያ         | **Omni Skills** (ይህ ሰነድ)                              | **Agent Skills**                                                                            |
-| :----------- | :---------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| ዓላማ          | የLLM tool ማስገባት + በsandbox የተገደበ አፈጻጸም                | ውጫዊ agents እንዲያገኙትና እንዲጠቀሙበት የSKILL.md ካታሎግ                                                 |
-| የእውነት ምንጭ    | `src/lib/skills/` + የገበያ ቦታ                           | `src/lib/agentSkills/` + `skills/` ማውጫ                                                      |
-| የruntime ሁነታ | ወደ ውጪ በሚላኩ ጥያቄዎች ውስጥ ይገባል፣ በtool-call events ላይ ይፈጸማል | የማይለወጥ markdown ካታሎግ + REST/MCP/A2A የማግኛ endpoints                                          |
-| ማን ይጠቀምበታል   | OmniRoute ራሱ (combo routing፣ ገቢ LLM calls)            | ውጫዊ agents፣ MCP clients፣ A2A orchestrators                                                  |
-| ብዛት          | ተለዋዋጭ (በገበያ ቦታ የሚመራ)                                  | 45 የካታሎግ ግቤቶች (23 API + 21 CLI + 1 config)                                                  |
-| ቅርጸት         | `SkillDefinition` ከtool schema + handler ጋር           | `SKILL.md` frontmatter + markdown body                                                      |
-| ማግኘት         | `/api/skills/*` REST + `omniroute_skills_*` MCP tools | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tools + A2A `list-capabilities` |
+| ልኬት         | **የኦምኒ ችሎታዎች** (ይህ ሰነድ)                                 | **ወኪል ችሎታዎች**                                                                                |
+| :---------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| ዓላማ         | LLM መሣሪያ መርፌ + ማጠሪያ አፈጻጸም                               | SKILL.md ካታሎግ ለውጫዊ ወኪሎች ፈልጎ ማግኘት እና መጠቀም                                                     |
+| የእውነት ምንጭ   | `src/lib/skills/` + የገበያ ቦታ                             | `src/lib/agentSkills/` + `skills/` ማውጫ                                                       |
+| የአሂድ ጊዜ ሁነታ | ወደ ውጪ የሚወጡ ጥያቄዎች ውስጥ ገብቷል፣ በመሳሪያ ጥሪ ዝግጅቶች ላይ ተፈፃሚ ይሆናል። | የማይንቀሳቀስ ምልክት ማድረጊያ ካታሎግ + REST/MCP/A2A የግኝት የመጨረሻ ነጥቦች                                      |
+| ማን ይጠቀምበታል። | OmniRoute ራሱ (ጥምር ማዘዋወር፣የገባ LLM ጥሪዎች)                   | የውጭ ወኪሎች፣ MCP ደንበኞች፣ A2A ኦርኬስትራዎች                                                            |
+| መቁጠር        | ተለዋዋጭ (በገበያ ቦታ የሚመራ)                                    | 45 ካታሎግ ግቤቶች (23 API + 21 CLI + 1 ውቅር)                                                       |
+| ቅርጸት        | `SkillDefinition` ከመሳሪያ ንድፍ + ተቆጣጣሪ ጋር                  | `SKILL.md` frontmatter + markdown አካል                                                        |
+| ግኝት         | `/api/skills/*` REST + `omniroute_skills_*` MCP መሳሪያዎች  | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP መሳሪያዎች + A2A `list-capabilities` |
 
-**Omni Skills** የአፈጻጸም ሞተር ናቸው — አንድ LLM toolን ሲጠራ OmniRoute _ምን ማድረግ እንደሚችል_ ይገልጻሉ።
+**የኦምኒ ችሎታዎች** የማስፈጸሚያ ሞተር — ናቸው አንድ LLM መሳሪያ ሲጠራ OmniRoute _ ማድረግ የሚችለውን ይገልፃሉ።
 
-**Agent Skills** የሰነድ ካታሎግ ናቸው — በቀጥታ ወደ agent prompts ሊገቡ በሚችሉ የተዋቀሩ SKILL.md ፋይሎች አማካኝነት፣ ውጫዊ agents የOmniRouteን REST API እና CLI _እንዴት መጠቀም እንዳለባቸው_ ያብራራሉ።
+**ወኪል ችሎታዎች** የዶክመንቴሽን ካታሎግ ናቸው — ለውጭ ወኪሎች _እንዴት_ OmniRoute's REST API እና CLI እንዴት እንደሚጠቀሙ ያብራራሉ፣ የተዋቀሩ SKILL.md ፋይሎችን በቀጥታ ወደ ወኪል መጠየቂያዎች ሊመገቡ ይችላሉ።
 
-ስለ Agent Skills ካታሎግ፣ generator፣ MCP tools እና A2A skill፣ [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)ን ይመልከቱ።
+ለኤጀንት ክህሎት ካታሎግ፣ ጀነሬተር፣ MCP መሳሪያዎች እና A2A ችሎታ፣ [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) ይመልከቱ።
 
 ---
 
 ## ጽንሰ-ሐሳቦች
 
-### የSkill ምንጮች
+### የክህሎት ምንጮች
 
-ሦስት የskills ምንጮች በአንድ registry ውስጥ አብረው ይኖራሉ፦
+በተመሳሳይ መዝገብ ቤት ውስጥ ሶስት የችሎታ ምንጮች አብረው ይኖራሉ፡-
 
-1. **አብሮገነብ skills** (`src/lib/skills/builtins.ts`) — ከOmniRoute ጋር ይቀርባሉ። የተለመዱ አጠቃቀሞችን ይሸፍናሉ፦
-   - `file_read`, `file_write` — በእያንዳንዱ API key የተለየ sandbox workspace በ`<DATA_DIR>/skills/workspaces/<hashed-key>/` ስር
-   - `http_request` — በ`safeOutboundFetch` በኩል ወደ ውጪ የሚላክ HTTP፣ ከ`guard: "public-only"` ጋር
-   - `web_search` — ከcaching (`executeWebSearch`) ጋር ሊቀየር የሚችል search provider
-   - `eval_code` — በDocker sandbox የተገደበ `node` ወይም `python` አፈጻጸም
-   - `execute_command` — በDocker sandbox የተገደበ የshell command
-   - `browser` — በPlaywright የሚደገፍ scaffolding፣ በነባሪ የተሰናከለ (`builtin/browser.ts`)
-2. **SkillsMP** (የOmniRoute የገበያ ቦታ) — ከ`https://skillsmp.com/api/v1/skills/search` ይመጣል። በSettings ውስጥ `skillsmpApiKey` ያስፈልጋል።
-3. **SkillsSH** (`skills.sh` የማህበረሰብ ካታሎግ) — ከ`https://skills.sh/api/search` ይመጣል። ማረጋገጫ አያስፈልግም፤ የSKILL.md ይዘት ከGitHub raw ይወሰዳል።
+1. **አብሮገነብ ችሎታዎች** (`src/lib/skills/builtins.ts`) — በ OmniRoute ተልኳል። የተለመዱ ጉዳዮችን ይሸፍኑ:
+   - `file_read`፣ `file_write` — በኤፒአይ-ቁልፍ ማጠሪያ ቦታ በ `<DATA_DIR>/skills/workspaces/<hashed-key>/` ስር
+   - `http_request` — ወደ ውጭ የሚወጣ HTTP በ `safeOutboundFetch` `guard: "public-only"` ጋር
+   - `web_search` — ሊሰካ የሚችል የፍለጋ አቅራቢ በመሸጎጥ (`executeWebSearch`)
+   - `eval_code` — Docker-ማጠሪያ `node` ወይም `python` አፈጻጸም
+   - `execute_command` — ዶከር-ማጠሪያ ያለው የሼል ትዕዛዝ
+2. **SkillsMP** (የ OmniRoute የገበያ ቦታ) — ከ `https://skillsmp.com/api/v1/skills/search` ተገኘ። በቅንብሮች ውስጥ `skillsmpApiKey` ያስፈልገዋል።
+3. **SkillsSH** (`skills.sh` የማህበረሰብ ካታሎግ) — ከ `https://skills.sh/api/search` የተገኘ። ምንም ማረጋገጫ አያስፈልግም; SKILL.md ይዘት ከ GitHub ጥሬ ተወስዷል።
 
-አንድ "active provider" dashboardው ከየትኛው ካታሎግ እንደሚጭን ይቆጣጠራል (`src/lib/skills/providerSettings.ts`)። በ**Settings → Memory & Skills** ስር ይቀይሩት። ነባሪ፦ `skillsmp`።
+ነጠላ "ንቁ አቅራቢ" ዳሽቦርዱ ከ (`src/lib/skills/providerSettings.ts`) የሚጫንበትን ካታሎግ ይቆጣጠራል። ከስር ቀይር** ቅንብሮች → ማህደረ ትውስታ እና ችሎታዎች** . ነባሪ `skillsmp`.
 
-### የSkill ማንነት
+### የክህሎት ማንነት
 
-Skills በin-memory registry (`src/lib/skills/registry.ts`) ውስጥ በ`name@version` ቁልፍ ይመዘገባሉ። ስሪቱ semver (`^\d+\.\d+\.\d+$`) መሆን አለበት። `resolveVersion()` የ`^`፣ `~`፣ `>`፣ `>=`፣ `<`፣ `<=`፣ `==` እና ትክክለኛ ተዛማጅ ገደቦችን ይረዳል።
+በማህደረ ትውስታ መዝገብ (`src/lib/skills/registry.ts`) ውስጥ ችሎታዎች በ `name@version` ተከፍተዋል። ሥሪት ሴምቨር (`^\d+\.\d+\.\d+$`) መሆን አለበት። `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, እና ትክክለኛ ተዛማጅ ገደቦችን ይረዳል።
 
-### የSkill ሁነታ
+### የክህሎት ሁነታ
 
-እያንዳንዱ skill መቼ እንደሚገባ የሚቆጣጠር runtime ሁነታ አለው፦
+እያንዳንዱ ክህሎት ሲወጋ የሚቆጣጠረው የሩጫ ሁነታ አለው፡-
 
-| ሁነታ    | ባህሪ                                                                 |
-| ------ | ------------------------------------------------------------------- |
-| `on`   | ሁልጊዜ እንደ tool definition ይገባል                                       |
-| `off`  | ፈጽሞ አይገባም፣ ፈጽሞም ሊፈጸም አይችልም                                          |
-| `auto` | ከገቢው ጥያቄ አንጻር ነጥብ ይሰጠዋል፤ ነጥቡ ≥ `AUTO_MIN_SCORE` (ነባሪ 3) ከሆነ ብቻ ይገባል |
+| ሁነታ    | ባህሪ                                                            |
+| ------ | -------------------------------------------------------------- |
+| `on`   | ሁልጊዜ እንደ መሳሪያ ፍቺ የተወጋ                                          |
+| `off`  | በፍፁም አልተወጋም ፣ በጭራሽ አይፈፀምም።                                     |
+| `auto` | በመጪው ጥያቄ ላይ ነጥብ አስመዝግቧል; መርፌ ≥ `AUTO_MIN_SCORE` ከሆነ ብቻ (ነባሪ 3) |
 
-`auto` ከገበያ ቦታ ለተጫኑ skills ነባሪው ነው። `enabled=true` እና `mode="off"` አብረው "የተመዘገበ ግን ንቁ ያልሆነ" ማለት ነው — በlegacy column በኩል `enabled`ን መቀያየር የቆዩ codepaths ወጥነታቸውን እንዲጠብቁ `mode`ንም ያሻሽላል (`src/app/api/skills/[id]/route.ts`)።
+`auto` በገበያ ቦታ ለተጫኑ ክህሎቶች ነባሪ ነው። `enabled=true` እና `mode="off"` አንድ ላይ ማለት "የተመዘገበ ነገር ግን የቦዘነ" — የሚቀያየር `enabled` በትሩፋት አምድ በኩል ደግሞ `mode` ያደናቅፋል ስለዚህ የቆዩ ኮድ ዱካዎች ወጥ ሆነው ይቆያሉ (`src/app/api/skills/[id]/route.ts`)።
 
-### ሁኔታ (አፈጻጸሞች)
+ክህሎት የሚወጋው OmniRoute ከዥረት ውጪ በሚሰራባቸው ጥያቄዎች ላይ ብቻ ነው፣ ስለዚህ ከ `"stream": true` ጋር የሚቀርብ ጥያቄ ምንም አይነት ሁነታ ምንም ይሁን ምን በመደበኛነት ምንም አያገኝም። [በዥረት መልቀቅ እና በአገልጋዩ ባለቤትነት የተያዘውን የመሳሪያ ዑደት](#streaming-and-the-server-owned-tool-loop) ይመልከቱ።
 
-የSkill አፈጻጸሞች በ`skill_executions` table ውስጥ በሚከተሉት ሁኔታዎች ይከታተላሉ (`src/lib/skills/types.ts`)፦
+### ሁኔታ (ተፈፃሚዎች)
+
+የክህሎት አፈፃፀም በ `skill_executions` ሰንጠረዥ ውስጥ ከሚከተሉት ሁኔታዎች (`src/lib/skills/types.ts`) ጋር ተከታትሏል
 
 ```ts
 enum SkillStatus {
@@ -83,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### የRegistry Cache
+### የመመዝገቢያ መሸጎጫ
 
-`SkillRegistry` የ60 ሰከንድ TTL cache (`registry.ts:14`) ያለው singleton ነው። `loadFromDatabase()` idempotent ሲሆን በ`pendingLoad` አማካኝነት በተመሳሳይ ጊዜ የሚደረጉ ጥሪዎችን ያስወግዳል። ማንኛውም write (`register`/`unregister`/`unregisterById`) cacheን ዋጋ አልባ ያደርገዋል። ስሪቶችን በ`getSkillVersions(name)` እና `resolveVersion(name, constraint)` ይፈልጉ።
+`SkillRegistry` ባለ 60 ሰከንድ TTL መሸጎጫ (`registry.ts:14`) ያለው ነጠላ ቶን ነው። `loadFromDatabase()` ኃይለኛ ነው እና በ `pendingLoad` በኩል የሚደረጉ ጥሪዎችን ይቀንሳል። ማንኛውም መፃፍ (`register`/`unregister`/`unregisterById`) መሸጎጫውን ያበላሻል። ስሪቶችን በ `getSkillVersions(name)` እና `resolveVersion(name, constraint)` ይፈልጉ።
 
-### Providerን ያገናዘበ ማስገባት
+### አቅራቢ-አወቀ መርፌ
 
-በ`src/lib/skills/injection.ts` ውስጥ ያለው `injectSkills()` የተመዘገቡ skillsን ወደ provider-specific tool definitions የሚቀይር የመግቢያ ነጥብ ነው፦
+`injectSkills()` በ `src/lib/skills/injection.ts` ውስጥ የተመዘገቡ ክህሎቶችን ወደ አቅራቢ-ተኮር የመሳሪያ ትርጓሜዎች የሚቀይር የመግቢያ ነጥብ ነው
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-ሞዴሉ መልሶ ሲጠራው ተቆጣጣሪው ትክክለኛውን ስሪት መምረጥ እንዲችል የመሣሪያው ስም እንደ `name@version` ይቀመጣል።
+የመሳሪያው ስም `name@version` ተብሎ ተቀምጧል ስለዚህ ተቆጣጣሪው አምሳያው መልሶ ሲደውል ትክክለኛውን ስሪት መምረጥ ይችላል።
 
-### AUTO ውጤት አሰጣጥ
+### AUTO ማስቆጠር
 
-`mode="auto"` በሚሆንበት ጊዜ፣ እያንዳንዱ ዕጩ ክህሎት ከጥያቄው ዐውድ አንጻር ውጤት ያገኛል (`scoreAutoSkill()` በ-`injection.ts` ውስጥ)፦
+`mode="auto"` ሲሆን፣ እያንዳንዱ እጩ ክህሎት ከጥያቄው አውድ (`scoreAutoSkill()` በ `injection.ts`) ጋር ይመደባል።
 
-| ምልክት                                         | ነጥቦች          |
-| -------------------------------------------- | ------------- |
-| የክህሎቱ ስም በዐውዱ ውስጥ ሳይለወጥ ይገኛል                 | +6            |
-| እያንዳንዱ የስም ቃል ከዐውዱ ቃል ጋር ይዛመዳል               | +2            |
-| እያንዳንዱ የመለያ ንዑስ-ሕብረቁምፊ ከዐውዱ ጋር ይዛመዳል         | +3            |
-| እያንዳንዱ የመግለጫ ቃል ከዐውዱ ጋር ይዛመዳል                | +1            |
-| የበስተጀርባ ምክንያት ከስም ቃል ጋር ይዛመዳል                | ለእያንዳንዱ ቃል +2 |
-| የበስተጀርባ ምክንያት ከመለያ ጋር ይዛመዳል                  | ለእያንዳንዱ ቃል +2 |
-| በመለያዎች ውስጥ ያለው የአቅራቢ ፍንጭ ከጥያቄው አቅራቢ ጋር ይዛመዳል | +2 / −2       |
+| ሲግናል                                        | ነጥቦች           |
+| ------------------------------------------- | -------------- |
+| የክህሎት ስም በአውድ ውስጥ በቃላት ይታያል                 | +6             |
+| እያንዳንዱ የስም ማስመሰያ ከአውድ ማስመሰያ ጋር ይዛመዳል        | +2             |
+| እያንዳንዱ መለያ ንዑስ ሕብረቁምፊ ከአውድ ጋር ይዛመዳል         | +3             |
+| እያንዳንዱ መግለጫ ማስመሰያ ከአውድ ጋር ይዛመዳል             | +1             |
+| የበስተጀርባ ምክንያት ከስም ማስመሰያ ጋር ይዛመዳል            | + 2 በአንድ ማስመሰያ |
+| ዳራ ምክንያት ከመለያ ጋር ይዛመዳል                      | + 2 በአንድ ማስመሰያ |
+| በመለያዎች ውስጥ ያለው የአቅራቢ ፍንጭ ከጥያቄ አቅራቢ ጋር ይዛመዳል | +2 / −2        |
 
-`score >= AUTO_MIN_SCORE = 3` ያላቸው ከፍተኛዎቹ `AUTO_MAX_SKILLS = 5` ክህሎቶች ይካተታሉ። እኩል ውጤቶች በ`installCount` (ከከፍተኛ ወደ ዝቅተኛ)፣ ከዚያም በፊደል ቅደም ተከተል ስም ይወሰናሉ (`injection.ts:225-235`)።
+ከፍተኛ `AUTO_MAX_SKILLS = 5` ችሎታዎች ከ `score >= AUTO_MIN_SCORE = 3` ጋር በመርፌ ገብተዋል። ማሰሪያዎች በ `installCount` (desc)፣ ከዚያም በፊደል ስም (`injection.ts:225-235`) ተሰብረዋል።
 
-### የመሣሪያ ጥሪ መጥለፍ
+### የመሳሪያ ጥሪ መጥለፍ
 
-በ`src/lib/skills/interception.ts` ውስጥ ያለው `handleToolCallExecution()`፣ ከላይኛው አገልግሎት የመሣሪያ ጥሪ ምላሽ ከተመለሰ በኋላ በውይይት ተቆጣጣሪው ይጠራል፦
+`handleToolCallExecution()` in `src/lib/skills/interception.ts` በቻት ተቆጣጣሪው የተጠራው የላይኛው ዥረቱ የመሳሪያ ጥሪ ምላሽ ከመለሰ በኋላ፡-
 
-1. `extractToolCalls()` ለእያንዳንዱ አቅራቢ የተለዩ ቅርጾችን ያነባል (OpenAI `tool_calls` / Responses `function_call`፣ Anthropic `tool_use`፣ Gemini `functionCalls`)።
-2. አብሮገነብ የመሣሪያ ተለዋጭ ስሞች (ለምሳሌ፣ `omniroute_web_search` → `web_search`) በመጀመሪያ ይፈታሉ። አብሮገነብ ተቆጣጣሪዎች በቦታው ይሰራሉ።
-3. ሌላ ማንኛውም ነገር በ`skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` በኩል ይመራል።
-4. ውጤቶች እንደአግባቡ መልሰው በምላሹ ውስጥ ይገባሉ — `tool_results`፣ `function_call_output` ንጥሎች፣ ወይም Anthropic `tool_result` ብሎኮች።
+1. `extractToolCalls()` አቅራቢ-ተኮር ቅርጾችን ያነባል (OpenAI `tool_calls` / ምላሾች `function_call`፣ Anthropic `tool_use`፣ Gemini `functionCalls`)።
+2. አብሮገነብ የመሳሪያ ተለዋጭ ስሞች (ለምሳሌ `omniroute_web_search` → `web_search`) መጀመሪያ መፍትሄ ያገኛሉ። አብሮገነብ ተቆጣጣሪዎች በመስመር ውስጥ ይሰራሉ።
+3. ሌላ ማንኛውም ነገር በ `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` በኩል ይሄዳል።
+4. ውጤቶቹ በምላሹ ውስጥ ተከፋፍለዋል `tool_results` ድርድር በውይይት ማጠናቀቂያ ላይ፣ `function_call_output` ንጥሎች በምላሾች API እና በ Anthropic መልዕክቶች ላይ ግልጽ ረዳት የጽሁፍ እገዳዎች፣ ምክንያቱም Anthropic `tool_result` ብሎኮችን በተጠቃሚ መልእክት ውስጥ ብቻ ይቀበላል። ልዩነቱ `omniroute_web_search` ነው፣ እሱም `server_tool_use` + `web_search_tool_result` ጥንድ ይሆናል።
 
-በማስፈጸሚያ ዐውድ ውስጥ ያለው `customSkillExecutionEnabled`፣ አብሮገነብ መጥለፍን ብቻ ለመፍቀድ `false` ሊደረግ ይችላል (በተጠቃሚ የተወሰኑ ተቆጣጣሪዎችን በግልጽ ሁኔታ በሚያሰናክሉ የጥያቄ መንገዶች ይጠቀማል)።
+አብሮገነብ መጥለፍን ብቻ ለመፍቀድ በአፈጻጸም አውድ `customSkillExecutionEnabled` ወደ `false` ሊዋቀር ይችላል (በተጠቃሚ የተገለጹ ተቆጣጣሪዎችን በግልፅ በሚያሰናክሉ የጥያቄ ዱካዎች ጥቅም ላይ ይውላል)።
+
+### ዥረት እና በአገልጋይ ባለቤትነት የተያዘው የመሳሪያ ዑደት
+
+ክህሎት እና አብሮገነብ የማህደረ ትውስታ መሳሪያዎች OmniRoute ዥረት ላልሆነ (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) እንዲሰራ በሚጠይቁ ጥያቄዎች ላይ ብቻ ይወጋሉ። OmniRoute የመሳሪያ ጥሪዎችን በዥረት በሌለው መንገድ ላይ ብቻ ይቋረጣል፣ እና የዥረት መልቀቅ ደንበኛ መሳሪያዎቹን ራሱ ይሰራል፣ ስለዚህ `"stream": true` ጋር የሚቀርብ ጥያቄ ምንም አይነት መርፌ መሳሪያ አያገኝም እና ያላወጀው መሳሪያ በጭራሽ አይሰጠውም። ልዩነቱ የዥረት ምላሾች API ደንበኛ ወይም Claude ደንበኛ ወደ Cursor ተላልፏል፣የ `web_search` መሣሪያ OmniRoute በራሱ ውድቀት እንደሚተካ ያውጃል OmniRoute ዥረት አለማድረግ የሚጠይቅ እና የመጨረሻውን መልስ SSE (`open-sse/handlers/chatCore.ts`) በማለት ይደግማል፣ ስለዚህ ከዚህ በታች ያሉትን የዥረት ያልሆኑ ህጎች ይከተላል። ችሎታን ወይም ማህደረ ትውስታን የሚፈልግ የዥረት ወኪል በ `omniroute_skills_*` መሳሪያዎች ( [MCP Tools](#mcp-tools) ይመልከቱ) እና በ `omniroute_memory_*` መሳሪያዎች በምትኩ በ MCP ሊጠራቸው ይችላል።
+
+በዥረት መልቀቅ ባልሆነ ጥያቄ፣ ሞዴሉ ከጠራ በኋላ ምን ይከሰታል የተወጋ ክህሎት በነባሪ በጠፋው `SERVER_OWNED_TOOL_LOOP_ENABLED` ባህሪ ባንዲራ ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) ይወሰናል
+
+- **ባንዲራ አጥፋ (ነባሪ)።** OmniRoute ክህሎትን ያካሂዳል እና ውጤቱን ወደ ምላሹ ያክላል, [በመሳሪያ ጥሪ መጥለፍ](#tool-call-interception) ውስጥ እንደተገለጸው, ነገር ግን ሞዴሉን እንደገና አይጠራውም, ስለዚህ ሞዴሉ ውጤቱን ፈጽሞ አያየውም. በውይይት ሲጠናቀቅ ምላሹ አሁንም በአምሳያው የመሳሪያ ጥሪ (`finish_reason: "tool_calls"`) ያበቃል እና ውጤቱን በ `tool_results` ውስጥ ይይዛል። ለመቀጠል ደንበኛው ውጤቱን ወደ ራሱ መላክ አለበት.
+- **ጠቁም።** ለቻት ማጠናቀቂያዎች (`/v1/chat/completions`) እና Anthropic መልእክቶች (`/v1/messages`)፣ OmniRoute የክህሎት ውጤቱን ወደ ሞዴሉ ይልካል እና የአምሳያው ቀጣዩን መልስ (`src/lib/skills/serverOwnedToolLoop.ts`) ይመልሳል። በ120 ሰከንድ ባጀት (`LOOP_BUDGET_MS`) ውስጥ ቢበዛ 3 ተከታታይ ጥሪዎችን ያደርጋል (`MAX_FOLLOW_UPS`)። ምልክቱ ቀደም ብሎ ይቆማል፣ እና ምላሹ እስካሁን የተሰበሰበውን የችሎታ ውጤት ይይዛል፣ ሞዴሉ እንዲሁ ደንበኛው ያሳወቀውን መሳሪያ ሲጠራ፣ የመሳሪያው ውጤት የመጠን ገደቡ ላይ ሲደርስ ወይም የክትትል ቆጠራው ወይም የበጀት ጊዜው ሲያልቅ።
+
+ምልክቱ የሚሄደው ለእነዚያ ሁለት APIs ብቻ ነው። ለዥረት ጥያቄዎች ወይም ለ ምላሾች API (`/v1/responses`)፣ ባንዲራ ምንም ቢልም (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`) በጭራሽ አይሰራም። በዥረት መልቀቅ ጥያቄዎች ላይ ማስኬድ በ [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) ውስጥ ክትትል ይደረግበታል።
 
 ---
 
@@ -184,12 +195,6 @@ enum SkillStatus {
 
 ---
 
-## ድብልቅ አስፈጻሚ (ቅድመ ዕይታ)
-
-`src/lib/skills/hybrid.ts` በእያንዳንዱ ጥሪ `direct` (በሂደት ውስጥ) እና `sandbox` አፈጻጸም መካከል የሚወስን `HybridExecutor` ይገልጻል፤ በጊዜ ማብቂያ/የማህደረ ትውስታ ስህተቶች ጊዜ `autoUpgrade` የዳግም ሙከራ መንገድ አለው። አብረው የተገናኙት `directExecutor` / `sandboxRunner` አተገባበሮች ጊዜያዊ ናቸው (`executeDirect`፣ `executeInSandbox` ጊዜያዊ ነገሮችን ይመልሳሉ) — ይህን ሞጁል በግንባታ ላይ እንዳለ ውል ይቁጠሩት። እውነተኛው አፈጻጸም አሁንም በ`skillExecutor` + `SandboxRunner` በኩል ይከናወናል።
-
----
-
 ## ማከማቻ
 
 ስኪማው በሁለት ማይግሬሽኖች ውስጥ ይገኛል፦
@@ -203,24 +208,24 @@ enum SkillStatus {
 
 ## REST API
 
-ሁሉም የመዳረሻ ነጥቦች በ`src/app/api/skills/` ስር ይገኛሉ። የአስተዳደር መዳረሻ ነጥቦች (`/api/skills`፣ `/api/skills/[id]`፣ `/api/skills/install`) በ`requireManagementAuth()` በኩል **የአስተዳደር ማረጋገጫ** ይፈልጋሉ። የገበያ/ጭነት ፍሰቶቹ ቀለል ያለውን `isAuthenticated()` (ክፍለ ጊዜ ወይም API ቁልፍ) ይጠቀማሉ።
+ሁሉም የመጨረሻ ነጥቦች በ `src/app/api/skills/` ስር ይኖራሉ። የአስተዳደር የመጨረሻ ነጥቦች (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ያስፈልጋቸዋል** አስተዳደር auth** በ `requireManagementAuth()` በኩል . የ marketplace/install ፍሰቶች ቀለሉ `isAuthenticated()` (ክፍለ ጊዜ ወይም API ቁልፍ) ይጠቀማሉ።
 
-| የመዳረሻ ነጥብ | ሜተድ | ዓላማ |
+| የመጨረሻ ነጥብ | ዘዴ | ዓላማ |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | የተመዘገቡ ክህሎቶችን ዘርዝር። `?q=`፣ `?mode=onን                        | off | auto`፣ `?source=skillsmp | skillssh | local`፣ ገጽ ከፈላ |
-| `/api/skills/[id]` | PUT | `enabled` ወይም `mode`ን አዘምን |
-| `/api/skills/[id]` | DELETE | በመታወቂያ ምዝገባውን ሰርዝ |
-| `/api/skills/install` | POST | ብጁ ክህሎት ጫን (የማስተናገጃ ኮድ + ስኪማ) |
-| `/api/skills/marketplace` | GET | የSkillsMP ካታሎግን ፈልግ (`q` ባዶ ሲሆን ታዋቂ ነባሪዎችን ይመልሳል) |
-| `/api/skills/marketplace/install` | POST | የSkillsMP ክህሎት ጫን (ንቁ አቅራቢ = `skillsmp` መሆን ያስፈልጋል) |
-| `/api/skills/skillssh` | GET | የskills.sh ካታሎግን ፈልግ (`?q=&limit=`፣ ከፍተኛው 100) |
-| `/api/skills/skillssh/install` | POST | የskills.sh ክህሎት ጫን (ንቁ አቅራቢ = `skillssh` መሆን ያስፈልጋል) |
-| `/api/skills/executions` | GET | በገጽ የተከፋፈለ የአፈጻጸም ታሪክ (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | የተመዘገበ ክህሎትን እንደ አስፈላጊነቱ አስፈጽም |
+| `/api/skills` | GET | የተመዘገቡ ክህሎቶችን ይዘርዝሩ. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination ይደግፋል |
+| `/api/skills/[id]` | PUT | `enabled` ወይም `mode` ያዘምኑ |
+| `/api/skills/[id]` | DELETE | በመታወቂያ መመዝገብ ውጣ |
+| `/api/skills/install` | POST | ብጁ ክህሎት ጫን (አስተዳዳሪ ኮድ + schema) |
+| `/api/skills/marketplace` | GET | የ SkillsMP ካታሎግ ፈልግ ( `q` ባዶ ሲሆን ታዋቂ ነባሪዎችን ይመልሳል) |
+| `/api/skills/marketplace/install` | POST | የ SkillsMP ችሎታን ጫን (ገቢር አቅራቢ = `skillsmp` ያስፈልገዋል) |
+| `/api/skills/skillssh` | GET | የ skills.sh ካታሎግ ፈልግ (`?q=&limit=`፣ በ 100 ተሸፍኗል) |
+| `/api/skills/skillssh/install` | POST | የ skills.sh ችሎታን ጫን (ገቢር አቅራቢ = `skillssh` ያስፈልገዋል) |
+| `/api/skills/executions` | GET | የተለጠፈ የአፈጻጸም ታሪክ (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | የተመዘገበ ክህሎት ማስታወቂያ ያስፈጽሙ |
 
-`settings.skillsEnabled === false` ሲሆን፣ `POST /api/skills/executions` መዳረሻ ነጥቡ HTTP `503`ን ከ`{ error: "Skills execution is disabled..." }` ጋር ይመልሳል (`executor.ts:42-45`)። ኦፕሬተሮች ዋናውን መቀየሪያ ከ**ቅንብሮች → AI** ማብራት ይችላሉ።
+`POST /api/skills/executions` የመጨረሻ ነጥብ `settings.skillsEnabled === false` (`executor.ts:42-45`) በሚሆንበት ጊዜ HTTP `503` በ `{ error: "Skills execution is disabled..." }` ይመልሳል። ኦፕሬተሮች የማስተር ማብሪያ / ማጥፊያውን ከ መገልበጥ ይችላሉ።** ቅንብሮች → AI** .
 
-### ምሳሌ፦ ብጁ ክህሎት መጫን
+### ምሳሌ፡ ብጁ ክህሎት ጫን
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-የ`handlerCode` ሕብረቁምፊ **የማስተናገጃ ስም ፍለጋ** ነው — ሊፈጸም የሚችል ኮድ አይደለም። አስፈጻሚው `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`)ን በመጠቀም ያዛምደዋል። የገበያ ጭነቶች የSKILL.md ጽሑፍን እንደ ሰነድ በዚህ መስክ ያከማቻሉ፣ እና አፈጻጸሙን በሞዴል በተፈጠሩ የመሣሪያ ጥሪዎች በኩል ያስተላልፋሉ። በተጠቃሚ የቀረበ የዘፈቀደ ምንጭ eval አይደረግም።
+የ `handlerCode` ሕብረቁምፊ ሀ** ተቆጣጣሪ ስም ፍለጋ** — ሊተገበር የማይችል ኮድ። ፈጻሚው ካርታውን በ `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) በኩል ያደርገዋል። የገበያ ቦታ መጫዎቻዎች በዚህ መስክ ላይ የ `SKILL.md` ጽሑፍን ያከማቻሉ፡ ሞዴሉ እንደዚህ አይነት መሳሪያ ሲደውል OmniRoute ያንን ጽሑፍ እንደ መሳሪያ ውጤት እስከ 32,000 ቁምፊዎች እና ሲቆረጥ በማስታወቂያ ይመልሳል። በዘፈቀደ በተጠቃሚ የቀረበ ምንጭ አልተገመገመም፣ እና ከገበያ ቦታ ምንም ኮድ አይተገበርም።
 
 ---
 
@@ -258,21 +263,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## A2A ውህደት
+## አዲስ አብሮ የተሰራ ችሎታ ማከል
 
-`src/lib/skills/a2a.ts` የ`memory_aware_routing` A2A ክህሎት ገላጭን እና የ`registerA2ASkill(registry)` አጋዥን ወደ ውጭ ይልካል። ብጁ A2A ክህሎቶች በ`src/lib/a2a/skills/` ውስጥ ይገኛሉ፣ እና በ`A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) በኩል ይላካሉ። ለሙሉው የተግባር የሕይወት ዑደት [A2A-SERVER.md](./A2A-SERVER.md)ን ይመልከቱ።
-
----
-
-## አዲስ አብሮገነብ ክህሎት ማከል
-
-1. **handlerን ይግለጹ** በ`src/lib/skills/builtins.ts` (ወይም በ`src/lib/skills/builtin/` ሥር ባለ ተጓዳኝ ፋይል)። ፊርማ፦ `(input, { apiKeyId, sessionId }) => Promise<output>`።
-2. **Sandbox የተደረገ የኮድ መንገድ ነው?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))`ን ይጥሩ። ከallowlist ጋር `normalizeImage()`ን ይጠቀሙ።
-3. **የፋይል ስርዓት መንገድ ነው?** ዲስኩን ከመንካትዎ በፊት ሁልጊዜ በ`resolveWorkspacePath(input, context)` ያሳልፉት።
-4. **የአውታረ መረብ ጥሪ ነው?** `safeOutboundFetch`ን ከ`guard: "public-only"` ጋር ይጠቀሙ፤ headersን በ`sanitizeHeaders()` ያጽዱ።
-5. **ይመዝግቡ** ግቤቱን ወደ `builtinSkills` በማከል (ወይም በሚነሳበት ጊዜ እንደ `registerBrowserSkill(executor)` ያለውን በመጥራት)።
-6. **አብሮገነብ የመሣሪያ ተለዋጭ ስሞችን ያገናኙ** (አማራጭ)፤ upstream model የተለየ ስም የሚያወጣ ከሆነ በ`BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ውስጥ።
-7. **ሙከራዎች** በ`src/lib/skills/__tests__/` (Vitest)።
+1. **ተቆጣጣሪውን ይግለጹ** `src/lib/skills/builtins.ts` ውስጥ . ፊርማ `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **ማጠሪያ ኮድ ዱካ?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` ይደውሉ. ከተፈቀደ ዝርዝር አንጻር `normalizeImage()` ይጠቀሙ።
+3. **የፋይል ስርዓት ዱካ?** ዲስክን ከመንካትዎ በፊት ሁል ጊዜ በ `resolveWorkspacePath(input, context)` በኩል ይለፉ።
+4. **የአውታረ መረብ ጥሪ?** `safeOutboundFetch` በ `guard: "public-only"` ተጠቀም; ራስጌዎችን በ `sanitizeHeaders()` በኩል ያፅዱ።
+5. **ይመዝገቡ** መግቢያውን ወደ `builtinSkills` በማከል .
+6. **በሽቦ ውስጥ አብሮ የተሰራ መሳሪያ ተለዋጭ ስሞች** (አማራጭ) በ `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ላይ ያለው ሞዴል የተለየ ስም ካወጣ.
+7. **ሙከራዎች** `src/lib/skills/__tests__/` (Vitest) ውስጥ።
 
 ---
 
@@ -298,93 +297,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## የአፈጻጸም የሕይወት ዑደት (v3.8.16+)
+## የማስፈጸሚያ የህይወት ዑደት (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) እያንዳንዱን የክህሎት ጥሪ የሚያስተዳድር **ነጠላ ኢንስታንስ (singleton)** ነው። የጊዜ ማብቃቶችን፣ ዳግም ሙከራዎችን እና የአፈጻጸም ሁኔታን ለማረም የሕይወት ዑደቱን መረዳት ወሳኝ ነው።
+`SkillExecutor` (`src/lib/skills/executor.ts`) ሀ** ነጠላ ቶን** እያንዳንዱን የክህሎት ጥሪ የሚያስተዳድር። የእድሜ ዑደቱን መረዳት የጊዜ ማብቂያዎችን፣ ሙከራዎችን እና የአፈጻጸም ሁኔታን ለማረም ወሳኝ ነው።
 
-### ባለ 5-ደረጃ የሕይወት ዑደት
+### ባለ 5-ደረጃ የህይወት ዑደት
 
 ```
-   execute() ተጠራ
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← ወረፋ ላይ፣ ገና አልተጀመረም (የDB ረድፍ ተፈጥሯል)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ አስተናጋጁን አስጀምር
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← አስተናጋጁ ከጊዜ ማብቂያ ጋር ተጠርቷል
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (ሌላ መንገድ የለም — በወላጅ ሂደቱ ተቋርጧል)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   የDB ረድፍ በሁኔታ፣ ውጤት፣ durationMs ተዘምኗል
+   DB row updated with status, output, durationMs
 ```
 
 ### ነባሪ ውቅር
 
-| ቅንብር         | ነባሪ           | በዚህ ሊዋቀር ይችላል                        |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| በማቀናበር ላይ | ነባሪ            | በ በኩል ሊዋቀር የሚችል                |
+| --------- | -------------- | ------------------------------ |
+| `timeout` | `30000` (30ዎቹ) | `skillExecutor.setTimeout(ms)` |
 
-> **አስፈላጊ**፦ አስፈጻሚው ነጠላ ኢንስታንስ ነው — `setTimeout()`ን መጥራት በዓለም አቀፍ ደረጃ ሁሉንም ቀጣይ ጥሪዎች ይነካል። ለእያንዳንዱ ክህሎት የተለየ የጊዜ ማብቂያ በአሁኑ ጊዜ አይደገፍም፤ ለእያንዳንዱ ክህሎት የተለያዩ የጊዜ ማብቂያዎች ካስፈለጉዎት፣ የተለያዩ ሂደቶችን ያስገቡ ወይም አስፈጻሚውን fork ያድርጉ።
+> **አስፈላጊ** : ፈፃሚው ነጠላ ቶን — በመጥራት `setTimeout()` በአለም አቀፍ ደረጃ የሚደረጉትን ሁሉንም ጥሪዎች ይነካል። የክህሎት ጊዜ ማብቂያዎች በአሁኑ ጊዜ አይደገፉም; በእያንዲንደ ክህሎት የተሇያዩ የጊዜ ማብቂያ ሇሚያስፇሌጉ ከሆነ, የተሇያዩ ሂደቶችን ያቅርቡ ወይም አስፈፃሚውን ሹካ ያድርጉ.
 
 ### የሁኔታ እሴቶች
 
-ከ`src/lib/skills/types.ts`፦
+ከ `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // ወረፋ ላይ፣ ገና አልተጀመረም
-  RUNNING = "running", // አስተናጋጁ ተጠርቷል
-  SUCCESS = "success", // አስተናጋጁ ትክክለኛ ውጤት መልሷል
-  ERROR = "error", // አስተናጋጁ ልዩ ሁኔታ አስነስቷል
-  TIMEOUT = "timeout", // የአስፈጻሚውን የጊዜ ማብቂያ አልፏል
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **ማስታወሻ**፦ የ`TIMEOUT` ሁኔታ በenum ውስጥ ተገልጿል፣ ነገር ግን በአሁኑ የአስፈጻሚ ትግበራ **በተግባር ወደ DB አይጻፍም** — የጊዜ ማብቃቶች `"Skill execution timed out"` ከሚለው መልዕክት ጋር እንደ `ERROR` ይታያሉ። የሁኔታ enum ለወደፊት አጠቃቀም ተይዟል።
+> **ማስታወሻ** `TIMEOUT` ሁኔታ በቁጥር ውስጥ ይገለጻል ግን ግን ነው።** በትክክል ለ DB አልተጻፈም።** አሁን ባለው አስፈፃሚ አተገባበር — የጊዜ ማብቂያዎች ገጽ እንደ `ERROR` ከመልእክቱ ጋር `"Skill execution timed out"`. የሁኔታ ዝርዝር ለወደፊት ጥቅም ላይ ይውላል።
 
-### አፈጻጸሞችን መመርመር
+### አፈጻጸሞችን መፈተሽ
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// አንድን የተወሰነ አፈጻጸም በID አግኝ
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// ለአንድ API ቁልፍ የቅርብ ጊዜ አፈጻጸሞችን ዘርዝር
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// አጠቃላይ አፈጻጸሞችን ቁጠር
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### የዳግም ሙከራ ባህሪ
+### ባህሪን እንደገና ይሞክሩ
 
-የ`maxRetries` ቅንብር ይቀመጣል፣ ነገር ግን በአስፈጻሚው `execute()` ዘዴ **በአሁኑ ጊዜ ጥቅም ላይ አይውልም** — አንድ ሙከራ ብቻ ያከናውናል። የ`maxRetries` እሴት ለወደፊት ትግበራ እና ሊያነቡት ለሚፈልጉ hooks ተጋልጧል።
+ፈጻሚው እንደገና አይሞክርም። የእሱ `execute()` ዘዴ አንድ ሙከራ ያደርጋል. `maxRetries` አሁንም የክህሎት ውቅረት መስክ ነው (`SkillConfigSchema` በ `src/lib/skills/schemas.ts`፣ ነባሪ `3`)፣ ግን ፈፃሚው አያነበውም።
 
-ለአሁን፣ ዳግም ሙከራዎች በክህሎት አስተናጋጁ ውስጥ መተግበር አለባቸው። አብሮገነብ
-ክህሎቶች በአስፈጻሚው ላይ ይመዘገባሉ (ለምሳሌ፣ `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` በ`src/lib/skills/builtin/` ውስጥ)፤ የትኛውንም አስተናጋጅ
-ቢመዘግቡ፣ የራሱን የዳግም ሙከራ ዑደት ማካተት ይችላል፦
+ለአሁን፣ ሙከራዎች በራሱ በክህሎት ተቆጣጣሪው ውስጥ መተግበር አለባቸው። አብሮገነብ ችሎታዎች በአስፈፃሚው ላይ ተመዝግበዋል (ለምሳሌ `registerBuiltinSkills(executor)`); የትኛውም ተቆጣጣሪ ተመዝግበው የራሱን የድጋሚ ሙከራ ዑደት መጠቅለል ይችላል፡-
 
 ```ts
-// በክህሎት አስተናጋጅ ውስጥ
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -440,38 +435,23 @@ enum SkillMode {
 
 ---
 
-## አብረው የተካተቱ ክህሎቶች ካታሎግ
+## አብሮ የተሰራ የችሎታ ካታሎግ
 
-OmniRoute በ`src/lib/skills/builtin/` ውስጥ በጥንቃቄ የተመረጡ አብረው የተካተቱ ክህሎቶችን ይዞ ይመጣል። በጣም የተለመዱት፦
+OmniRoute አብሮገነብ የችሎታ ስብስብ (`src/lib/skills/builtins.ts`) ያቀፈ ነው። በጣም የተለመዱት:
 
-### የአሳሽ ራስ-ሰር ማስኬጃ ክህሎት
+### ሌሎች አብሮገነብ ምድቦች
 
-የአሳሽ ክህሎቱ (`src/lib/skills/builtin/browser.ts`) በPlaywright/Puppeteer በኩል ያለ ግራፊክ በይነገጽ የአሳሽ ራስ-ሰር ማስኬጃን ይሰጣል። **ተተግብሯል፣ ነገር ግን በነባሪው የክህሎቶች ካታሎግ ውስጥ አልተካተተም** — ለመጠቀም የአሳሽ ቅጥያ ፕለጊኑን ለብቻው ይጫኑ።
+| ምድብ     | ችሎታዎች                                       | ሁነታ    |
+| ------- | ------------------------------------------- | ------ |
+| ፋይል I/O | `file_read`, `file_write`                   | AUTO   |
+| HTTP    | `http_request`                              | AUTO   |
+| ፈልግ     | `web_search`                                | AUTO   |
+| ኮድ Exec | `eval_code` (በማጠሪያ የተደረገ JavaScript/Python) | HYBRID |
+| ስርዓት    | `execute_command` (በማጠሪያ የተደረገ CLI አፈፃፀም)   | MANUAL |
 
-```ts
-// በውቅርዎ ውስጥ ያንቁ
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // ሁልጊዜ ግልጽ ጥሪ እንዲኖር ይጠይቁ
-  allowedSkills: ["browser"],
-  timeout: 60000, // ለገጽ ጭነቶች 60 ሰከንድ
-  maxRetries: 1,
-};
-```
+### ብጁ ክህሎት መጨመር
 
-### ሌሎች አብረው የተካተቱ ምድቦች
-
-| ምድብ      | ክህሎቶች                                           | ሁነታ    |
-| -------- | ----------------------------------------------- | ------ |
-| የፋይል I/O | `file_read`, `file_write`                       | AUTO   |
-| HTTP     | `http_request`                                  | AUTO   |
-| ፍለጋ      | `web_search`                                    | AUTO   |
-| ኮድ ማስፈጸም | `eval_code` (በተገደበ አካባቢ የሚሰራ JavaScript/Python) | HYBRID |
-| ስርዓት     | `execute_command` (በተገደበ አካባቢ የሚሰራ CLI አፈጻጸም)   | MANUAL |
-
-### ብጁ ክህሎት ማከል
-
-በፕለጊን ስርዓቱ አማካኝነት ብጁ ክህሎት እንዴት ማከል እንደሚቻል [የPlugin SDK እና የክህሎቶች ውህደት](./PLUGIN_SDK.md)ን ይመልከቱ።
+በፕለጊን ሲስተም ብጁ ክህሎትን እንዴት ማከል እንደሚቻል [Plugin SDK & Skills Integrationን](./PLUGIN_SDK.md) ይመልከቱ።
 
 ---
 

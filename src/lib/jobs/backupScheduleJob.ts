@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { matchesCron } from "@/lib/jobs/cronMatch";
 // Reuses the CLI's own backup implementation rather than duplicating it — the
 // `omniroute backup auto enable` schedule this job executes is written by
-// exactly that CLI, with the exact same cloud/encrypt/retention semantics.
+// exactly that CLI, with the exact same encrypt/retention semantics.
 // `runBackupCommand`/`resolveDataDir` are plain functions with no Commander
 // or process.exit() coupling (verified), and `resolveDataDir()` here is
 // algorithmically identical to `src/lib/dataPaths.ts`'s server-side resolver
@@ -69,10 +69,14 @@ function alreadyRanThisMinute(schedule: BackupSchedule, now: Date): boolean {
 }
 
 async function runScheduledBackup(schedule: BackupSchedule, now: Date): Promise<void> {
+  if (schedule.cloud) {
+    console.warn(
+      "[BackupSchedule] Ignored cloud:true from an old schedule: --cloud never worked. The backup stays on this machine."
+    );
+  }
   try {
     // runBackupCommand reports failure through its exit code, not by throwing.
     const exitCode = await runBackupCommand({
-      cloud: !!schedule.cloud,
       encrypt: !!schedule.encrypt,
       keyFile: schedule.encrypt ? schedule.keyFile : undefined,
       retention: schedule.retention || undefined,

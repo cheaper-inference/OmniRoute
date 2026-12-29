@@ -3,6 +3,7 @@ import { FORMATS } from "../formats.ts";
 import { buildGeminiUsageMetadata } from "./geminiUsageMetadata.ts";
 import { resolveToolCallIndex } from "./openai-to-gemini-sse.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
+import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 
 type AntigravityCandidate = {
   content: {
@@ -19,6 +20,65 @@ type AntigravityUsageMetadata = {
   thoughtsTokenCount?: number;
   cachedContentTokenCount?: number;
 };
+
+type ToolCall = { id?: string; index?: number; function?: { name?: string; arguments?: string } };
+type ToolCallState = {
+  _toolCallAccum: Record<string, { id: string; name: string; arguments: string }>;
+};
+
+function collectDeltaParts(
+  delta: { content?: string; tool_calls?: ToolCall[] },
+  state: ToolCallState
+) {
+  const parts: AntigravityCandidate["content"]["parts"] = [];
+
+  // Thinking/reasoning → thought part. OpenRouter and Groq name the field `reasoning`;
+  // reasoning_content wins, and a value that is not a string is not a thought.
+  const reasoningText = getReadableReasoningValue(delta);
+  if (reasoningText) {
+    parts.push({ thought: true, text: reasoningText });
+  }
+
+  // Text content
+  if (delta.content) {
+    parts.push({ text: delta.content });
+  }
+
+  // Accumulate tool calls silently (no emit until finish)
+  if (delta.tool_calls) {
+    for (const tc of delta.tool_calls) {
+      const idx = resolveToolCallIndex(state._toolCallAccum, tc);
+      if (!state._toolCallAccum[idx]) {
+        state._toolCallAccum[idx] = { id: "", name: "", arguments: "" };
+      }
+      const accum = state._toolCallAccum[idx];
+      if (tc.id) accum.id = tc.id;
+      appendToolCallFragment(state, accum, tc);
+    }
+  }
+  return parts;
+}
+
+function flushToolCalls(state: ToolCallState, parts: AntigravityCandidate["content"]["parts"]) {
+  const indices = Object.keys(state._toolCallAccum);
+  for (const idx of indices) {
+    const accum = state._toolCallAccum[idx];
+    let args = {};
+    try {
+      args = JSON.parse(accum.arguments);
+    } catch {
+      // Preserve the existing empty argument object for incomplete JSON.
+    }
+    parts.push({
+      functionCall: {
+        name: accum.name,
+        args,
+      },
+    });
+  }
+  // A repeated finish chunk must not emit the same calls again.
+  state._toolCallAccum = {};
+}
 
 // Convert OpenAI SSE chunk to Antigravity SSE format
 // Real Antigravity format:
@@ -38,61 +98,12 @@ export function openaiToAntigravityResponse(chunk, state) {
   if (!state._responseId) state._responseId = chunk.id || `resp_${Date.now()}`;
   if (!state._modelVersion) state._modelVersion = chunk.model || "";
 
-  const parts = [];
-
-  // Thinking/reasoning → thought part
-  if (delta.reasoning_content) {
-    parts.push({ thought: true, text: delta.reasoning_content });
-  }
-
-  // Text content
-  if (delta.content) {
-    parts.push({ text: delta.content });
-  }
-
-  // Accumulate tool calls silently (no emit until finish)
-  if (delta.tool_calls) {
-    for (const tc of delta.tool_calls) {
-      const idx = resolveToolCallIndex(state._toolCallAccum, tc);
-      if (!state._toolCallAccum[idx]) {
-        state._toolCallAccum[idx] = { id: "", name: "", arguments: "" };
-      }
-      const accum = state._toolCallAccum[idx];
-      if (tc.id) accum.id = tc.id;
-      appendToolCallFragment(state, accum, tc);
-    }
-    // Skip emit — wait for finish_reason
-    if (parts.length === 0 && !finishReason) return null;
-  }
-
-  // On finish, emit accumulated tool calls as complete functionCall parts
+  const parts = collectDeltaParts(delta, state);
   if (finishReason) {
-    const indices = Object.keys(state._toolCallAccum);
-    for (const idx of indices) {
-      const accum = state._toolCallAccum[idx];
-      let args = {};
-      try {
-        args = JSON.parse(accum.arguments);
-      } catch {
-        /* empty */
-      }
-      parts.push({
-        functionCall: {
-          name: accum.name,
-          args,
-        },
-      });
-    }
-    // A repeated finish chunk must not emit the same calls again.
-    state._toolCallAccum = {};
-  }
-
-  // Skip empty non-finish chunks
-  if (parts.length === 0 && !finishReason) return null;
-
-  // Ensure at least empty text part on finish with no content
-  if (parts.length === 0 && finishReason) {
-    parts.push({ text: "" });
+    flushToolCalls(state, parts);
+    if (parts.length === 0) parts.push({ text: "" });
+  } else if (parts.length === 0) {
+    return null;
   }
 
   // Build candidate

@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       null,
       scope.allowedConnections,
       null,
-      { excludeConnectionIds: excludedConnectionIds }
+      { serviceKind: "webFetch", excludeConnectionIds: excludedConnectionIds }
     );
     if (isKeyScopeBlockedCredentials(selection) && excludedConnectionIds.length === 0) {
       return keyScopeBlockedResponse("firecrawl", selection);

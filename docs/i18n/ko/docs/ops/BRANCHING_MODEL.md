@@ -50,10 +50,10 @@ flowchart LR
 - 다음 주기의 `release/vX+1` 얼어붙은 팁에서 절단되므로 기여자는 계속 랜딩 작업을 수행합니다.
 - 여전히 고정된 분기를 대상으로 하는 오픈 PRs 다음과 같아야 합니다.** 재타겟팅됨** 활성(가장 높은) `release/v*` 분기로 이동합니다.
 
-원하는 분기가 병합 가능하다고 가정하기 전에 공개 동결을 확인하세요.
+원하는 분기가 병합 가능하다고 가정하기 전에 공개 동결을 확인하십시오.
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 병합 메커니즘(소유자 `queue` 레이블 → Mergify)은 [MERGE_TRAIN.md](./MERGE_TRAIN.md) 에 문서화되어 있습니다.

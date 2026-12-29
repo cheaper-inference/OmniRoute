@@ -1,1 +1,0 @@
-- **feat(usage):** Analytics costs are shown in CNY for Chinese UI locales. (thanks @techysy)

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+El resultado de un gancho es un parche con un alcance fijo. `stream` siempre mantiene el valor con el que se admitió la solicitud, por lo que un enlace no puede cambiar una llamada entre transmisión y no transmisión. Un gancho que cambia `model` se compara nuevamente con las reglas del modelo de la clave API : se aplica un modelo que la clave puede usar y un modelo que la clave no puede usar bloquea la solicitud con la etiqueta 403 `plugin_block` (la línea de registro `plugin_body_patch_denied` lo registra). Una solicitud sin clave API o una clave sin regla modelo no está restringida. Los mensajes y campos de muestreo aún se pueden cambiar.
+
 ### `addMetadata(metadata): PluginResult`
 
 Adjunte metadatos al contexto de la solicitud.
@@ -143,25 +145,35 @@ O como valores booleanos simples (prioridad predeterminada: 100):
 
 ## Sistema de permisos
 
-Los complementos son** no en la zona de pruebas** . Cada complemento activo se ejecuta como un proceso secundario Node.js ordinario e independiente (`loadPlugin()` en `src/lib/plugins/loader.ts`) bajo el mismo usuario del sistema operativo que OmniRoute, sin contexto VM ni indicadores de permiso Node.js. El código de complemento puede usar `node:fs`, `node:child_process`, `fetch` y cualquier otro Node.js API: puede leer y escribir cualquier archivo que el usuario OmniRoute pueda (incluido el directorio de datos), ejecutar programas y acceder a la red.
+Por defecto los complementos son** no en la zona de pruebas** . Cada complemento activo se ejecuta como un proceso secundario Node.js ordinario e independiente (`loadPlugin()` en `src/lib/plugins/loader.ts`) bajo el mismo usuario del sistema operativo que OmniRoute, sin contexto VM ni indicadores de permiso Node.js. El código de complemento puede usar `node:fs`, `node:child_process`, `fetch` y cualquier otro Node.js API: puede leer y escribir cualquier archivo que el usuario OmniRoute pueda (incluido el directorio de datos), ejecutar programas y acceder a la red.
 
-El `requires.permissions` del manifiesto acepta `network`, `file-read`, `file-write`, `env` y `exec`, pero hoy en día solo `env` tiene efecto en tiempo de ejecución:
+El `requires.permissions` del manifiesto acepta `network`, `file-read`, `file-write`, `env` y `exec`. Con la configuración predeterminada, solo `env` tiene efecto en tiempo de ejecución.
 
-| Permiso                                      | Efecto hoy                                                                                                                                                                                                                        |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | El proceso del complemento también recibe `PORT`, `HOSTNAME`, `TZ` y `TMPDIR`. Sin él, recibe solo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` y `PLUGIN_NAME` (más `SystemRoot` y `windir` en Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Ninguno. Son sólo declaraciones: no se bloquea nada cuando faltan.                                                                                                                                                                |
+### Modelo de permiso de participación (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Instalar un complemento es como instalar cualquier otro programa en el host. Instale solo complementos cuya fuente confíe.
+El indicador de función `PLUGIN_PERMISSION_MODEL_ENABLED` (categoría `security`,** desactivado por defecto** ) inicia cada proceso de complemento con el [modelo de permiso Node.js](https://nodejs.org/api/permissions.html) (`--permission`, aceptado por todas las líneas Node.js admitidas: 22.22 +, 24 y 26). Las banderas se crean a partir del manifiesto mediante `buildPermissionModelArgs()` en `src/lib/plugins/permissionModel.ts`. La bandera se lee cuando se activa un complemento, por lo que se aplica a los complementos activados después del cambio; desactivar y activar un complemento en ejecución para aplicarlo.
+
+El directorio de datos del complemento es `plugin-data/<plugin-name>` junto a la raíz del complemento (`~/.omniroute/plugin-data/<plugin-name>` por defecto, `getPluginDataDir()`). Con la bandera encendida, su ruta se pasa al complemento como `PLUGIN_DATA_DIR`.
+
+| Permiso      | Marcar desactivado (predeterminado)                                                                                                                                                                                               | Bandera encendida                                                                                                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ninguno)    | Privilegios completos del usuario OmniRoute.                                                                                                                                                                                      | El archivo solo se lee dentro del directorio del complemento. Sin escritura de archivos, sin procesos secundarios, sin subprocesos de trabajo, sin complementos nativos, sin WASI.                                                                                                                         |
+| `env`        | El proceso del complemento también recibe `PORT`, `HOSTNAME`, `TZ` y `TMPDIR`. Sin él, recibe solo `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` y `PLUGIN_NAME` (más `SystemRoot` y `windir` en Windows). | Lo mismo que con la bandera apagada.                                                                                                                                                                                                                                                                       |
+| `file-read`  | Ninguno (solo declaración).                                                                                                                                                                                                       | El directorio de datos del complemento también se vuelve legible (se crea si falta).                                                                                                                                                                                                                       |
+| `file-write` | Ninguno (solo declaración).                                                                                                                                                                                                       | El directorio de datos del complemento se vuelve legible y escribible (`--allow-fs-write`). No se puede escribir nada más.                                                                                                                                                                                 |
+| `exec`       | Ninguno (solo declaración).                                                                                                                                                                                                       | Se permiten procesos secundarios (`--allow-child-process`). Node.js pasa los indicadores de permiso a los procesos Node.js secundarios a través de `NODE_OPTIONS`, pero cualquier otro programa se ejecuta sin restricciones, por lo que `exec` efectivamente elimina los límites del sistema de archivos. |
+| `network`    | Ninguno (solo declaración).                                                                                                                                                                                                       | Ninguno. El modelo de permisos Node.js no restringe el acceso a la red saliente, por lo que `network` sigue siendo una declaración y nunca se aplica.                                                                                                                                                      |
+
+Al activar la bandera se interrumpen los complementos que leen archivos fuera de su propio directorio (por ejemplo, un módulo resuelto desde un `node_modules` principal), escriben en cualquier lugar que no sea su directorio de datos o generan procesos sin declarar `exec`. Incluso con la bandera en el complemento, mantiene el acceso a la red y se ejecuta como usuario OmniRoute, así que instale solo complementos en cuya fuente confíe.
 
 ## Esquema de configuración
 
-Define los ajustes configurables en `configSchema`:
+Defina ajustes configurables en `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Clave de API externa" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -173,7 +185,11 @@ Tipos de campo: `string`, `number`, `boolean`, `select`
 
 Opciones de campo: `default`, `min`, `max`, `enum`, `description`
 
-Los valores de configuración se conservan en la base de datos y se puede acceder a ellos desde la página de configuración del panel.
+Los valores de configuración persisten en la base de datos y se puede acceder a ellos a través de la página de configuración del panel.
+
+Un complemento instalado en el disco recibe su propia configuración como `ctx.config` en cada enlace: los valores predeterminados `configSchema` se reemplazan por los valores guardados y se leen en el momento de la llamada. `onResponse` se llama `(ctx, response)` y `onError` como `(ctx, error)`, con `error` reducido a `{ name, message }`; ambos valores también están disponibles como `ctx.response` y `ctx.error`.
+
+Lo que `onRequest` escribe en `ctx.metadata`, devuelto o no, es visible para `onResponse` y `onError` de la misma solicitud del cliente, incluido un intento de conmutación por error que omite `onRequest`. El evento de finalización de la transmisión no contiene metadatos: correlacionelo mediante `requestId`.
 
 ## Eventos integrados
 
