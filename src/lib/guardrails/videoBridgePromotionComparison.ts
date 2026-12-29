@@ -10,7 +10,6 @@
  * failing the corresponding soft gate.
  */
 
-import type { PromotionVerdict } from "./videoBridgePromotionEvaluator";
 import type { Fu07PromotionInput, Fu09PromotionInput } from "./videoBridgePromotionEvaluator";
 import type { VideoBridgePromotionMetricName } from "./videoBridgePromotionManifest";
 
@@ -21,8 +20,6 @@ export interface PromotionComparisonAggregate {
   medians: Partial<Record<VideoBridgePromotionMetricName, number>>;
   p95: Partial<Record<VideoBridgePromotionMetricName, number>>;
 }
-
-export type { PromotionVerdict };
 
 function retentionRatio(
   baseline: number | undefined,

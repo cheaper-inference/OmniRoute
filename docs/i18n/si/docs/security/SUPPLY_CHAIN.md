@@ -10,7 +10,7 @@ OmniRoute npm + Docker පුරාවස්තු ප්‍රකාශයට �
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------ | ----------------------------------------------- |
 | SLSA මූලාරම්භය (npm)   | `npm --provenance` (OIDC)                                                            | `npm-publish.yml`                                | ප්‍රකාශනය අසාර්ථක වුවහොත් පමණි | ලාංඡනය npmjs / `npm audit signatures`           |
 | SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                           | `npm-publish.yml`                                | පරම්පරාව අසාර්ථක වුවහොත් පමණි  | වත්කම් + කෞතුක වස්තුව මුදා හරින්න               |
-| SBOM රූපය              | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (ඒකාබද්ධ)                   | උපදේශන                         | CycloneDX කෞතුක වස්තුව                          |
+| SBOM රූපය              | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (ඒකාබද්ධ)                   | උපදේශන                         | CycloneDX වැඩ ප්‍රවාහ ධාවන කෞතුක වස්තුව         |
 | SBOM රූප සහතික කිරීම   | BuildKit `docker/build-push-action` හරහා (`sbom: generator=…`, පින් කළ syft ස්කෑනරය) | `docker-publish.yml` (ඉදිකිරීම, සියලු ප්‍රභේද 4) | ගොඩනැගීම අසාර්ථක වුවහොත් පමණි  | SPDX SBOM රෙජිස්ට්‍රියේ රූප දර්ශකයට අමුණා ඇත    |
 | ප්‍රභව රූප සහතික කිරීම | BuildKit හරහා `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (ඉදිකිරීම, සියලු ප්‍රභේද 4) | ගොඩනැගීම අසාර්ථක වුවහොත් පමණි  | SLSA ප්‍රභවය රෙජිස්ට්‍රියේ රූප දර්ශකයට අමුණා ඇත |
 | Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                          | `docker-publish.yml` (ඒකාබද්ධ)                   | උපදේශන                         | SARIF (HIGH+CRITICAL) → ආරක්ෂක පටිත්ත           |
@@ -24,7 +24,7 @@ OmniRoute npm + Docker පුරාවස්තු ප්‍රකාශයට �
 
 ## රූප සහතික කිරීම් සත්‍යාපනය කිරීම
 
-සහතික කළ SPDX SBOM අවසන් රූප අදියර ආවරණය කරයි, එය BuildKit පෙරනිමිය වේ. `merge` කාර්යය තවමත් `main` හැර වෙනත් අනුවාද සඳහා කාර්ය ප්‍රවාහ ධාවන කෞතුක වස්තුවක් ලෙස අනුපූරක CycloneDX SBOM ප්‍රකාශනය කිරීමට `anchore/sbom-action` භාවිතා කරයි.
+සහතික කළ SPDX SBOM අවසාන රූප අදියර ආවරණය කරයි, එය BuildKit පෙරනිමිය වේ. `merge` කාර්යය තවමත් `main` හැර වෙනත් අනුවාද සඳහා කාර්ය ප්‍රවාහ ධාවන කෞතුක වස්තුවක් ලෙස අනුපූරක CycloneDX SBOM ප්‍රකාශනය කිරීමට `anchore/sbom-action` භාවිතා කරයි. එය GitHub නිකුතුවට අමුණා නැත: කාර්යයට ඇත්තේ `contents: read` පමණි, එබැවින් ක්‍රියාවේ මුදා හැරීමේ උඩුගත කිරීම අක්‍රිය කර ඇත.
 
 සහතික කිරීම් ඇතුළත් ප්‍රකාශිත අනුවාදයක් සමඟ `<version>` ප්‍රතිස්ථාපනය කර මෙම විධාන ක්‍රියාත්මක කරන්න.
 

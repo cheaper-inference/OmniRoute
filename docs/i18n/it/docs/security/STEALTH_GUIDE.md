@@ -123,9 +123,9 @@ Applicato a: blocchi `system`, tutti `messages[].content` e `tools[].description
 
 Per i relè Anthropic di terze parti che accettano solo traffico "codice Claude reale":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` per impostazione predefinita
 - L'interruttore "Abilita pensiero redatto in beta" per connessione aggiunge `redact-thinking-2026-02-12` quando un upstream compatibile CC richiede specificamente flussi di pensiero redatto
 - L'interruttore "Abilita visualizzazione pensiero riepilogativo" per connessione memorizza `providerSpecificData.requestDefaults.summarizeThinking` e aggiunge `display: "summarized"` a CC Richieste di pensiero compatibili che non hanno già impostato una modalità di visualizzazione
@@ -198,6 +198,30 @@ Punti di contatto:
 - `src/lib/oauth/providers/antigravity.ts` — impianto idraulico delle credenziali
 - Rapporto originale sull'incidente: Discussione [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
+### Sidecar Go TLS opzionale per il profilo `cli`
+
+Il flag della funzionalità `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (default `false`) invia le richieste HTTP in uscita del profilo client `cli` dei provider `antigravity` e `agy` attraverso un piccolo helper Go, quindi l'handshake TLS e il framing HTTP/1.1 provengono dalla libreria standard di Go, come fanno per lo stesso Antigravity CLI. Altri profili cliente e altri fornitori non lo utilizzano mai. È stato spedito in #21477 come trasporto opt-in (revisione del supporto: #22565) e non modifica le note sui rischi dell'account di cui sopra.
+
+**Ambienti supportati**
+
+- L'helper è un binario separato creato da `open-sse/native/antigravity-go-tls/` con Go 1.22 o versione successiva, per la piattaforma dell'host di compilazione quando è Linux, macOS o Windows su x64 o arm64. `npm run build` lo crea quando `go` è su PATH e lo copia nel bundle autonomo; senza Go, la build registra `Antigravity Go TLS sidecar skipped` e va avanti. In un checkout del sorgente, `npm run build:native:antigravity-go-tls` lo crea sul posto.
+- All'avvio, OmniRoute cerca `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` su Windows) nella radice dell'app: la radice del progetto impostata in `next.config.mjs` o la directory di `server.js` nella build autonoma.
+- Le immagini create dal repository `Dockerfile` non contengono l'helper, perché la fase di creazione non ha una toolchain Go. Lì la bandiera non ha alcun effetto.
+
+**Limitazioni note**
+
+- L'helper si avvia solo all'avvio del server, quindi l'attivazione del flag richiede un riavvio.
+- Se il file binario manca, non viene segnalato come pronto entro 5 secondi o esce più tardi, le richieste utilizzano il percorso `fetch` standard. OmniRoute non riavvia l'helper finché non si riavvia il server.
+- Una richiesta utilizza anche il percorso `fetch` standard quando passa attraverso un proxy di inoltro o un proxy il cui schema non è `http`, `https`, `socks5` o `socks5h`, quando il suo corpo è uno stream o `FormData` o quando necessita di un dispatcher personalizzato o di un blocco DNS.
+- Una richiesta ritorna al percorso `fetch` standard quando non ha mai raggiunto l'helper o quando l'helper segnala un errore che mostra che non è stato inviato nulla a monte: connessione rifiutata, host non trovato, certificato TLS rifiutato, impostazione proxy inutilizzabile o metadati della richiesta che non è in grado di leggere. Una richiesta annullata dal chiamante, una destinazione bloccata dalla guardia in uscita e un reindirizzamento non consentito dalla richiesta falliscono invece. Dopo qualsiasi altro errore, timeout inclusi, vengono ritentate solo le richieste `GET`, `HEAD` e `OPTIONS` ; qualsiasi altra richiesta, come una chat `POST`, fallisce invece di essere inviata due volte.
+- L'helper ascolta solo su `127.0.0.1`, su una porta assegnata da OS e accetta solo richieste che trasportano il token OmniRoute che gli passa all'avvio.
+
+Punti di contatto:
+
+- `open-sse/utils/antigravityGoFetch.ts` — le cui richieste utilizzano l'helper e le regole di fallback
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ricerca binaria e avvio
+- `scripts/build/build-antigravity-go-tls.mjs` — la build opzionale
+
 ---
 
 ## Registro delle fingerprint CLI — `open-sse/config/cliFingerprints.ts`
@@ -269,14 +293,16 @@ Tutti gli endpoint MITM richiedono l'autenticazione di gestione (`requireCliTool
 
 | Variabile           | Predefinito                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(non impostato; vedi nota sotto)_            |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumato da `open-sse/executors/base.ts::buildHeaders()` tramite ricerca dinamica.** Aumentateli quando i provider rilasciano nuove versioni CLI** Le stringhe — UA obsolete iniziano a essere rifiutate come client obsoleti.
+
+Kiro costruisce la propria identità in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId un hash dell'identificatore dell'account) e applica `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` solo quando nomina una versione Kiro IDE più recente del pin. Per seguire un bump della versione Kiro, impostare invece `KIRO_IDE_VERSION`.
 
 ## Opzioni della modalità di compatibilità CLI (sezione 13 di `.env.example`)
 

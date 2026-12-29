@@ -4,7 +4,7 @@
  */
 
 const DEFAULT_TIMEOUT_MS = 180000;
-const DEFAULT_REQUEST_TIMEOUT_MS = 2000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 5000;
 const DEFAULT_POLL_INTERVAL_MS = 500;
 
 function buildReadinessUrl(baseUrl) {
@@ -69,6 +69,7 @@ async function waitForServer(url, timeoutMs = DEFAULT_TIMEOUT_MS, options = {}) 
 }
 
 module.exports = {
+  DEFAULT_REQUEST_TIMEOUT_MS,
   buildReadinessUrl,
   probeServer,
   waitForServer,

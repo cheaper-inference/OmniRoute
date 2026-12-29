@@ -12,7 +12,7 @@
 | **Fi sori ẹrọ (Ṣi VSX)**    | [Ṣii VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — nbeere olupese awoṣe ede-ibaramu ati iwiregbe APIs |
 | **Orisun / oran**           | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                      |
 | **Nbeere**                  | koodu VS 1.104 + (1.122 + lati lo laisi iwọle GitHub tabi ero Copilot )                                                 |
-| **Itusilẹ lọwọlọwọ**        | OmniCopilot v1.5.3 lori awọn ile itaja mejeeji (ti a tu silẹ 2026-11-29)                                                |
+| **Itusilẹ lọwọlọwọ**        | OmniCopilot v1.5.5 lori awọn ile itaja mejeeji (ti a tu silẹ 2026-12-13)                                                |
 
 Fi aworan pamọ sori** 2026-12-02 (13:25 UTC)** , itusilẹ lọwọlọwọ:** 54.469 Ibi ọja fifi sori ẹrọ** ati** 23.856 Ṣii awọn igbasilẹ VSX** . Iwọnyi jẹ awọn metiriki itaja ti o yatọ, kii ṣe iṣiro olumulo apapọ. Awọn orisun: [Ibi ọja](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ati [Ṣii VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

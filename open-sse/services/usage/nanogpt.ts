@@ -15,6 +15,21 @@ const NANOGPT_CONFIG = {
   usageUrl: "https://nano-gpt.com/api/subscription/v1/usage",
 };
 
+function readQuota(value: unknown): UsageQuota | null {
+  const quota = toRecord(value);
+  if (quota.remaining === undefined) return null;
+  const used = toNumber(quota.used, 0);
+  const remaining = toNumber(quota.remaining, 0);
+  return {
+    used,
+    total: used + remaining,
+    remaining,
+    remainingPercentage: clampPercentage(100 - toNumber(quota.percentUsed, 0) * 100),
+    resetAt: parseResetTime(quota.resetAt),
+    unlimited: false,
+  };
+}
+
 /**
  * NanoGPT Usage
  * Fetches subscription-level quota from the NanoGPT API.
@@ -38,55 +53,18 @@ export async function getNanoGptUsage(apiKey: string) {
     const data = toRecord(await res.json());
     const quotas: Record<string, UsageQuota> = {};
 
-    // active -> PRO, otherwise FREE
-    const plan = data.active ? "PRO" : "FREE";
+    if (!data.active) return { plan: "FREE", quotas };
+    const plan = "PRO";
+    const daily = toRecord(data.dailyInputTokens);
+    const weekly = daily.resetAt ? null : readQuota(data.weeklyInputTokens);
+    const tokens = weekly ?? readQuota(daily);
+    if (tokens) quotas[weekly ? "Weekly Tokens" : "Daily Tokens"] = tokens;
 
-    if (data.active) {
-      // 1. Tokens limit
-      // dailyInputTokens if exists, else weeklyInputTokens
-      let tokenQuota = toRecord(data.dailyInputTokens);
-      let tokenLabel = "Daily Tokens";
-      if (!tokenQuota.resetAt) {
-        const weeklyQuota = toRecord(data.weeklyInputTokens);
-        if (weeklyQuota.remaining !== undefined) {
-          tokenQuota = weeklyQuota;
-          tokenLabel = "Weekly Tokens";
-        }
-      }
+    const images = readQuota(data.dailyImages);
+    if (images) quotas["Daily Images"] = images;
 
-      if (tokenQuota.remaining !== undefined) {
-        const used = toNumber(tokenQuota.used, 0);
-        const remaining = toNumber(tokenQuota.remaining, 0);
-        const total = used + remaining;
-        quotas[tokenLabel] = {
-          used,
-          total,
-          remaining,
-          remainingPercentage: clampPercentage(100 - toNumber(tokenQuota.percentUsed, 0) * 100),
-          resetAt: parseResetTime(tokenQuota.resetAt),
-          unlimited: false,
-        };
-      }
-
-      // 2. Images limit
-      const imageQuota = toRecord(data.dailyImages);
-      if (imageQuota.remaining !== undefined) {
-        const used = toNumber(imageQuota.used, 0);
-        const remaining = toNumber(imageQuota.remaining, 0);
-        const total = used + remaining;
-        quotas["Daily Images"] = {
-          used,
-          total,
-          remaining,
-          remainingPercentage: clampPercentage(100 - toNumber(imageQuota.percentUsed, 0) * 100),
-          resetAt: parseResetTime(imageQuota.resetAt),
-          unlimited: false,
-        };
-      }
-
-      if (Object.keys(quotas).length === 0) {
-        return { plan, message: "NanoGPT connected, but no active limits found." };
-      }
+    if (Object.keys(quotas).length === 0) {
+      return { plan, message: "NanoGPT connected, but no active limits found." };
     }
 
     return { plan, quotas };

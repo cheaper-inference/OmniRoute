@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -94,4 +95,39 @@ test("runBackupScheduleTick — enabled + matching time: fires exactly once, upd
     const secondRun = await runBackupScheduleTick(dueAt);
     assert.equal(secondRun, false, "same minute must not fire twice");
   });
+});
+
+test("runBackupScheduleTick — an old schedule with cloud:true keeps the local copy and sends nothing", async () => {
+  const requests: string[] = [];
+  const server = createServer((req, res) => {
+    requests.push(`${req.method} ${req.url}`);
+    res.end("{}");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = process.env.OMNIROUTE_BASE_URL;
+  process.env.OMNIROUTE_BASE_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const { warn } = console;
+  const warnings: string[] = [];
+  console.warn = (line) => void warnings.push(line);
+  try {
+    await withTmpDataDir(async (dataDir) => {
+      writeFileSync(join(dataDir, "settings.json"), "{}");
+      writeFileSync(
+        join(dataDir, "backup-schedule.json"),
+        JSON.stringify({ enabled: true, cron: "0 3 * * *", cloud: true })
+      );
+      const { runBackupScheduleTick } = await import("@/lib/jobs/backupScheduleJob");
+      assert.equal(await runBackupScheduleTick(new Date(2026, 6, 25, 3, 0, 0)), true);
+      const [backup] = readdirSync(join(dataDir, "backups"));
+      assert.ok(existsSync(join(dataDir, "backups", backup, "settings.json")));
+    });
+  } finally {
+    console.warn = warn;
+    if (baseUrl === undefined) delete process.env.OMNIROUTE_BASE_URL;
+    else process.env.OMNIROUTE_BASE_URL = baseUrl;
+    await new Promise((resolve) => server.close(resolve));
+  }
+  assert.deepEqual(requests, []);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /^\[BackupSchedule\] .*cloud/);
 });

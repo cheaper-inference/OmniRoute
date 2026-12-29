@@ -43,3 +43,8 @@ test("every hideable id survives a round trip in canonical order", () => {
 test("ids are matched exactly, without trimming or case folding", () => {
   assert.deepEqual(normalizeHiddenSidebarGroupLabels([" tools", "Tools", "TOOLS"]), []);
 });
+
+test("nested arrays and objects that stringify to group ids do not hide groups", () => {
+  const stored = Object.freeze([["tools"], { toString: (): string => "logs" }, "audit"]);
+  assert.deepEqual(normalizeHiddenSidebarGroupLabels(stored), ["audit"]);
+});

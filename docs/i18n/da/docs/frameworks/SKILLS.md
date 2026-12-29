@@ -8,7 +8,7 @@
 
 OmniRoute afslører en udvidelig Skills-ramme, der lader sprogmodeller (og operatører) komponere genanvendelige funktioner — fra filsystemlæsninger og HTTP -anmodninger til udførelse af sandbox-kode og kuraterede markedspladsfærdigheder.
 
-En færdighed er en versioneret, skemadefineret arbejdsenhed. OmniRoute kan injicere færdigheder som værktøjsdefinitioner i udgående anmodninger, opsnappe værktøjsopkald, der kommer tilbage fra modellen, køre den matchende behandler og føre resultatet tilbage til modellen, så samtalen kan fortsætte. Modellen ser aldrig implementeringen — kun værktøjsgrænsefladen.
+En færdighed er en versioneret, skemadefineret arbejdsenhed. OmniRoute kan injicere færdigheder som værktøjsdefinitioner i udgående anmodninger, opsnappe værktøjsopkald, der kommer tilbage fra modellen, køre den matchende behandler, og på ikke-streaming-anmodninger med den server-ejede værktøjsløkke slået til, føre resultatet tilbage til modellen, så samtalen kan fortsætte (se [Streaming og server-ejet værktøjsløkke](#streaming-and-the-server-owned-tool-loop) ). Modellen ser aldrig implementeringen — kun værktøjsgrænsefladen.
 
 ---
 
@@ -36,41 +36,42 @@ For Agent Skills-kataloget, generator, MCP værktøjer og A2A færdigheder, se [
 
 ## Begreber
 
-### Skill-kilder
+### Færdighedskilder
 
-Tre kilder til skills eksisterer side om side i det samme register:
+Tre kilder til færdigheder eksisterer side om side i det samme register:
 
-1. **Indbyggede skills** (`src/lib/skills/builtins.ts`) — leveres med OmniRoute. Dækker de mest almindelige anvendelser:
-   - `file_read`, `file_write` — sandbox-arbejdsområde pr. API-nøgle under `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — udgående HTTP via `safeOutboundFetch` med `guard: "public-only"`
-   - `web_search` — udskiftelig søgeudbyder med caching (`executeWebSearch`)
-   - `eval_code` — Docker-sandboxbaseret kørsel af `node` eller `python`
-   - `execute_command` — Docker-sandboxbaseret shell-kommando
-   - `browser` — Playwright-baseret grundstruktur, deaktiveret som standard (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute Marketplace) — hentes fra `https://skillsmp.com/api/v1/skills/search`. Kræver `skillsmpApiKey` under Indstillinger.
-3. **SkillsSH** (`skills.sh`-fællesskabskataloget) — hentes fra `https://skills.sh/api/search`. Ingen godkendelse kræves; SKILL.md-indhold hentes direkte fra GitHub raw.
+1. **Indbyggede færdigheder** (`src/lib/skills/builtins.ts`) — leveres med OmniRoute. Dæk de almindelige tilfælde:
+   - `file_read`, `file_write` — pr-API-nøgle sandkasse arbejdsområde under `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — udgående HTTP gennem `safeOutboundFetch` med `guard: "public-only"`
+   - `web_search` — pluggbar søgeudbyder med caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` eller `python` udførelse
+   - `execute_command` — Docker-sandboxed shell-kommando
+2. **SkillsMP** ( OmniRoute Marketplace) — hentet fra `https://skillsmp.com/api/v1/skills/search`. Kræver `skillsmpApiKey` i Indstillinger.
+3. **SkillsSH** (`skills.sh` fællesskabskatalog) — hentet fra `https://skills.sh/api/search`. Ingen godkendelse nødvendig; SKILL.md indhold hentet fra GitHub rå.
 
-En enkelt "aktiv udbyder" styrer, hvilket katalog dashboardet installerer fra (`src/lib/skills/providerSettings.ts`). Skift det under **Indstillinger → Hukommelse og skills**. Standard: `skillsmp`.
+En enkelt "aktiv udbyder" kontrollerer, hvilket katalog dashboardet installeres fra (`src/lib/skills/providerSettings.ts`). Skift det under** Indstillinger → Hukommelse og færdigheder** . Standard: `skillsmp`.
 
-### Skill-identitet
+### Færdighedsidentitet
 
-Skills identificeres med `name@version` i registret i hukommelsen (`src/lib/skills/registry.ts`). Versionen skal følge semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` forstår begrænsningerne `^`, `~`, `>`, `>=`, `<`, `<=`, `==` og nøjagtige match.
+Færdigheder indtastes af `name@version` i in-memory-registret (`src/lib/skills/registry.ts`). Version skal være semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` forstår `^`, `~`, `>`, `>=`, `<`, `<=`, `==` og eksakt match-begrænsninger.
 
-### Skill-tilstand
+### Færdighedstilstand
 
-Hver skill har en kørselstilstand, som styrer, hvornår den indsættes:
+Hver færdighed har en runtime-tilstand, der styrer, hvornår den injiceres:
 
-| Tilstand | Adfærd                                                                                         |
-| -------- | ---------------------------------------------------------------------------------------------- |
-| `on`     | Indsættes altid som en værktøjsdefinition                                                      |
-| `off`    | Indsættes aldrig og kan aldrig køres                                                           |
-| `auto`   | Scores mod den indgående anmodning; indsættes kun, hvis scoren ≥ `AUTO_MIN_SCORE` (standard 3) |
+| Mode   | Opførsel                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------ |
+| `on`   | Altid injiceret som en værktøjsdefinition                                                        |
+| `off`  | Aldrig injiceret, aldrig eksekverbar                                                             |
+| `auto` | Scorede mod den indkommende anmodning; injiceres kun, hvis score ≥ `AUTO_MIN_SCORE` (standard 3) |
 
-`auto` er standarden for skills, der installeres fra marketplace. `enabled=true` og `mode="off"` betyder tilsammen "registreret, men inaktiv" — når `enabled` ændres via den ældre kolonne, opdateres `mode` også, så ældre kodestier forbliver konsistente (`src/app/api/skills/[id]/route.ts`).
+`auto` er standard for markedsplads-installerede færdigheder. `enabled=true` og `mode="off"` betyder sammen "registreret, men inaktiv" — skifter `enabled` via den gamle kolonne bumps også `mode` så ældre kodestier forbliver konsistente (`src/app/api/skills/[id]/route.ts`).
 
-### Status (kørsler)
+Færdigheder injiceres kun i anmodninger, som OmniRoute kører ikke-streaming, så en anmodning med `"stream": true` får normalt ingen, uanset tilstanden. Se [Streaming og den serverejede værktøjsløkke](#streaming-and-the-server-owned-tool-loop).
 
-Skill-kørsler spores i tabellen `skill_executions` med følgende statusser (`src/lib/skills/types.ts`):
+### Status (henrettelser)
+
+Færdighedsudførelser spores i `skill_executions` tabellen med følgende statusser (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Registercache
+### Registry Cache
 
-`SkillRegistry` er en singleton med en TTL-cache på 60 sekunder (`registry.ts:14`). `loadFromDatabase()` er idempotent og deduplikerer samtidige kald via `pendingLoad`. Enhver skrivehandling (`register`/`unregister`/`unregisterById`) invaliderer cachen. Slå versioner op via `getSkillVersions(name)` og `resolveVersion(name, constraint)`.
+`SkillRegistry` er en singleton med en 60-sekunders TTL cache (`registry.ts:14`). `loadFromDatabase()` er idempotent og dedupper samtidige opkald via `pendingLoad`. Enhver skrivning (`register`/`unregister`/`unregisterById`) ugyldiggør cachen. Slå versioner op via `getSkillVersions(name)` og `resolveVersion(name, constraint)`.
 
-### Udbyderbevidst indsættelse
+### Leverandørbevidst injektion
 
-`injectSkills()` i `src/lib/skills/injection.ts` er indgangspunktet, der omdanner registrerede skills til udbyderspecifikke værktøjsdefinitioner:
+`injectSkills()` i `src/lib/skills/injection.ts` er indgangspunktet, der gør registrerede færdigheder til udbyderspecifikke værktøjsdefinitioner:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Værktøjsnavnet kodes som `name@version`, så handleren kan vælge den korrekte version, når modellen kalder værktøjet.
+Værktøjsnavnet er kodet som `name@version`, så handleren kan vælge den rigtige version, når modellen kalder den tilbage.
 
-### AUTO-scoring
+### AUTO Scoring
 
-Når `mode="auto"`, scores hver kandidat-skill i forhold til anmodningskonteksten (`scoreAutoSkill()` i `injection.ts`):
+Når `mode="auto"`, scores hver kandidatfærdighed i forhold til anmodningskonteksten (`scoreAutoSkill()` i `injection.ts`):
 
-| Signal                                            | Point        |
-| ------------------------------------------------- | ------------ |
-| Skill-navnet forekommer ordret i konteksten       | +6           |
-| Hver navnetoken matcher en konteksttoken          | +2           |
-| Hver tag-understreng matcher konteksten           | +3           |
-| Hver beskrivelsestoken matcher konteksten         | +1           |
-| Baggrundsårsagen matcher en navnetoken            | +2 pr. token |
-| Baggrundsårsagen matcher et tag                   | +2 pr. token |
-| Provider-hint i tags matcher anmodningsprovideren | +2 / −2      |
+| Signal                                      | Points        |
+| ------------------------------------------- | ------------- |
+| Færdighedsnavn vises ordret i kontekst      | +6            |
+| Hvert navnetoken matcher et konteksttoken   | +2            |
+| Hver tag-understreng matcher konteksten     | +3            |
+| Hvert beskrivelsestoken matcher konteksten  | +1            |
+| Baggrundsårsagen matcher et navnetoken      | + 2 pr. token |
+| Baggrundsårsagen matcher et tag             | + 2 pr. token |
+| Udbydertip i tags matcher anmodningsudbyder | +2 / −2       |
 
-De øverste `AUTO_MAX_SKILLS = 5` skills med `score >= AUTO_MIN_SCORE = 3` injiceres. Ved pointlighed sorteres der først efter `installCount` (faldende) og derefter efter alfabetisk navn (`injection.ts:225-235`).
+Top `AUTO_MAX_SKILLS = 5` færdigheder med `score >= AUTO_MIN_SCORE = 3` er injiceret. Forbindelser brydes af `installCount` (desc), derefter alfabetisk navn (`injection.ts:225-235`).
 
-### Opsnapning af værktøjskald
+### Værktøjsopkaldsaflytning
 
-`handleToolCallExecution()` i `src/lib/skills/interception.ts` kaldes af chat-handleren, efter upstream-tjenesten returnerer et svar med et værktøjskald:
+`handleToolCallExecution()` i `src/lib/skills/interception.ts` påkaldes af chatbehandleren, efter at upstream returnerer et værktøjskaldende svar:
 
-1. `extractToolCalls()` læser providerspecifikke strukturer (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Indbyggede værktøjsaliasser (f.eks. `omniroute_web_search` → `web_search`) opløses først. Indbyggede handlers køres inline.
-3. Alt andet dirigeres gennem `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Resultaterne indsættes igen i svaret — `tool_results`, `function_call_output`-elementer eller Anthropic `tool_result`-blokke, alt efter hvad der er relevant.
+1. `extractToolCalls()` læser udbyderspecifikke former (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Indbyggede værktøjsaliaser (f.eks. `omniroute_web_search` → `web_search`) løses først. Indbyggede handlere kører inline.
+3. Alt andet går gennem `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Resultater splejses tilbage i svaret: en `tool_results` array på Chat-afslutninger, `function_call_output` elementer på Responses API og almindelige assistenttekstblokke på Anthropic -meddelelser, fordi Anthropic kun accepterer `tool_result` blokke i brugermeddelelser. Undtagelsen er `omniroute_web_search`, som bliver et `server_tool_use` + `web_search_tool_result` par.
 
-`customSkillExecutionEnabled` i eksekveringskonteksten kan sættes til `false` for kun at tillade indbygget opsnapning (bruges af anmodningsstier, der eksplicit deaktiverer brugerdefinerede handlers).
+`customSkillExecutionEnabled` i udførelseskonteksten kan indstilles til `false` for kun at tillade indbygget aflytning (bruges af anmodningsstier, der eksplicit deaktiverer brugerdefinerede handlere).
+
+### Streaming og den serverejede værktøjsløkke
+
+Færdigheder og de indbyggede hukommelsesværktøjer injiceres kun i anmodninger, som OmniRoute kører ikke-streaming (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute opsnapper kun værktøjsopkald på ikke-streamingstien, og en streamingklient kører selv sine værktøjer, så en anmodning med `"stream": true` får ingen injicerede værktøjer og får aldrig udleveret et værktøj, som den ikke har erklæret. Undtagelsen er en streaming Responses API klient, eller en Claude klient, der er dirigeret til Cursor, der erklærer et `web_search` værktøj OmniRoute erstatter med sit eget fallback: OmniRoute kører den anmodning om ikke-streaming og afspiller det endelige svar som SSE (`open-sse/handlers/chatCore.ts`), så det følger ikke-streaming-reglerne nedenfor. En streamingagent, der har brug for færdigheder eller hukommelse, kan kalde dem over MCP i stedet med `omniroute_skills_*` -værktøjerne (se [MCP værktøjer](#mcp-tools) ) og `omniroute_memory_*` værktøjerne.
+
+På en ikke-streaming-anmodning afhænger hvad der sker, efter at modellen kalder en injiceret færdighed, af `SERVER_OWNED_TOOL_LOOP_ENABLED` -funktionsflaget ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), som er slået fra som standard:
+
+- **Flag fra (standard).** OmniRoute kører færdigheden og tilføjer resultatet til svaret, som beskrevet i [Tool Call Interception](#tool-call-interception), men det kalder ikke modellen igen, så modellen ser aldrig resultatet. Ved Chat-afslutninger ender svaret stadig med modellens værktøjskald (`finish_reason: "tool_calls"`) og bærer output i `tool_results`. For at fortsætte skal klienten selv sende resultatet tilbage.
+- **Flag på.** For chat-afslutninger (`/v1/chat/completions`) og Anthropic -meddelelser (`/v1/messages`), sender OmniRoute færdighedsresultaterne tilbage til modellen og returnerer modellens næste svar (`src/lib/skills/serverOwnedToolLoop.ts`). Den foretager højst 3 opfølgende opkald (`MAX_FOLLOW_UPS`) inden for et 120-sekunders budget (`LOOP_BUDGET_MS`). Sløjfen stopper tidligt, og svaret bærer de færdighedsresultater, der er indsamlet hidtil, når modellen også kalder et værktøj, som klienten har erklæret, når værktøjsoutputtet når sin størrelsesgrænse, eller når opfølgningsantallet eller tidsbudgettet løber ud.
+
+Løkken kører kun for de to APIs. Den kører aldrig for streaminganmodninger eller for svarene API (`/v1/responses`), hvad end flaget siger (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). At køre det på streaminganmodninger spores i [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Som standard er følgende images tilladt: `alpine:3.20`, `node:22-alpine`, `pyth
 
 ---
 
-## Hybrid Executor (forhåndsvisning)
-
-`src/lib/skills/hybrid.ts` definerer en `HybridExecutor`, der for hvert kald vælger mellem `direct`-udførelse (i processen) og `sandbox`-udførelse med en `autoUpgrade`-sti, som forsøger igen ved timeout-/hukommelsesfejl. De integrerede `directExecutor`- / `sandboxRunner`-implementeringer er stubbe (`executeDirect`, `executeInSandbox` returnerer pladsholderobjekter) — betragt dette modul som en kontrakt under udvikling. Reel udførelse foregår stadig gennem `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Lagring
 
 Skemaet findes i to migreringer:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` -strengen er en** Opslag på handlernavn** — ikke eksekverbar kode. Eksekveren kortlægger det via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installationer gemmer SKILL.md teksten i dette felt som dokumentation og rutekørsel gennem modelgenererede værktøjskald. Vilkårlig brugerleveret kilde er ikke eval'd.
+`handlerCode` -strengen er en** Opslag på handlernavn** — ikke eksekverbar kode. Eksekveren kortlægger det via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Markedspladsinstallationer gemmer i stedet `SKILL.md` teksten i dette felt: når modellen kalder et sådant værktøj, returnerer OmniRoute den tekst som værktøjsresultatet, op til 32.000 tegn og med en meddelelse, når den blev afkortet. Vilkårlig brugerleveret kilde evalueres ikke, og ingen kode fra en markedsplads udføres.
 
 ---
 
@@ -257,20 +263,14 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for opsætning af transport og tildeling af 
 
 ---
 
-## A2A-integration
+## Tilføjelse af en ny indbygget færdighed
 
-`src/lib/skills/a2a.ts` eksporterer A2A-skill-deskriptoren `memory_aware_routing` og en hjælpefunktion `registerA2ASkill(registry)`. Brugerdefinerede A2A-skills findes i `src/lib/a2a/skills/` og videresendes via `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Se [A2A-SERVER.md](./A2A-SERVER.md) for hele opgavens livscyklus.
-
----
-
-## Tilføjelse af en ny indbygget skill
-
-1. **Definér handleren** i `src/lib/skills/builtins.ts` (eller en sideordnet fil under `src/lib/skills/builtin/`). Signatur: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Sandbox-baseret kodesti?** Kald `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Brug `normalizeImage()` mod tilladelseslisten.
-3. **Filsystemsti?** Før den altid gennem `resolveWorkspacePath(input, context)`, før disken tilgås.
-4. **Netværkskald?** Brug `safeOutboundFetch` med `guard: "public-only"`; rens headers via `sanitizeHeaders()`.
-5. **Registrér** ved at føje posten til `builtinSkills` (eller ved opstart at kalde noget i stil med `registerBrowserSkill(executor)`).
-6. **Forbind indbyggede værktøjsaliasser** (valgfrit) i `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), hvis upstream-modellen udsender et andet navn.
+1. **Definer handleren** `src/lib/skills/builtins.ts`. Signatur: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Sandboxed kodesti?** Ring til `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Brug `normalizeImage()` mod tilladelseslisten.
+3. **Filsystemsti?** Kør altid gennem `resolveWorkspacePath(input, context)`, før du rører ved disken.
+4. **Netværksopkald?** Brug `safeOutboundFetch` med `guard: "public-only"`; rense headere via `sanitizeHeaders()`.
+5. **Register** ved at tilføje posten til `builtinSkills`.
+6. **Tråd indbyggede værktøjsaliaser** (valgfrit) i `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), hvis opstrømsmodellen udsender et andet navn.
 7. **Tests** i `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,44 +297,43 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for opsætning af transport og tildeling af 
 
 ---
 
-## Eksekveringslivscyklus (v3.8.16+)
+## Udførelseslivscyklus (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) er en **singleton**, der håndterer hvert kald af en skill. Det er afgørende at forstå dens livscyklus ved fejlfinding af timeouts, genforsøg og eksekveringstilstand.
+`SkillExecutor` (`src/lib/skills/executor.ts`) er en** singleton** der styrer enhver færdighedspåkaldelse. Forståelse af dens livscyklus er afgørende for fejlfinding af timeouts, genforsøg og udførelsestilstand.
 
-### Livscyklussens 5 faser
+### 5-trins livscyklus
 
 ```
-   execute() kaldes
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← sat i kø, endnu ikke startet (DB-række oprettet)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
          │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler kaldt med timeout
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (ingen anden sti — afsluttet af overordnet proces)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB-række opdateret med status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Standardkonfiguration
 
-| Indstilling  | Standard       | Kan konfigureres via                 |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Indstilling | Misligholdelse    | Konfigurerbar via              |
+| ----------- | ----------------- | ------------------------------ |
+| `timeout`   | `30000` (30'erne) | `skillExecutor.setTimeout(ms)` |
 
-> **Vigtigt**: Eksekveringskomponenten er en singleton — et kald til `setTimeout()` påvirker globalt alle efterfølgende kald. Timeouts pr. skill understøttes ikke i øjeblikket. Hvis du har brug for forskellige timeouts for hver skill, skal du starte separate processer eller forgrene eksekveringskomponenten.
+> **Vigtig** : Eksekveren er en singleton —, der kalder `setTimeout()` påvirker alle efterfølgende påkald globalt. Timeouts pr. færdighed understøttes ikke i øjeblikket; hvis du har brug for forskellige timeouts pr. færdighed, skal du indsende separate processer eller udskifte udføreren.
 
 ### Statusværdier
 
@@ -342,48 +341,45 @@ Fra `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Sat i kø, endnu ikke startet
-  RUNNING = "running", // Handler kaldt
-  SUCCESS = "success", // Handler returnerede gyldigt output
-  ERROR = "error", // Handler udløste en undtagelse
-  TIMEOUT = "timeout", // Overskred eksekveringskomponentens timeout
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Bemærk**: Statussen `TIMEOUT` er defineret i enum'en, men **skrives faktisk ikke til DB'en** af den nuværende implementering af eksekveringskomponenten — timeouts vises som `ERROR` med meddelelsen `"Skill execution timed out"`. Status-enum'en er reserveret til fremtidig brug.
+> **Note** : `TIMEOUT` status er defineret i enum, men er** faktisk ikke skrevet til DB** ved den aktuelle eksekveringsimplementering vises — timeouts som `ERROR` med meddelelsen `"Skill execution timed out"`. Statusoversigten er reserveret til fremtidig brug.
 
-### Inspektion af eksekveringer
+### Inspicering af henrettelser
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Hent en bestemt eksekvering efter ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
-  console.log(`${exec.skillName}: ${exec.status} på ${exec.durationMs}ms`);
+  console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Vis de seneste eksekveringer for en API-nøgle
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Optæl alle eksekveringer
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Genforsøgsadfærd
+### Prøv adfærd igen
 
-Indstillingen `maxRetries` gemmes, men **bruges i øjeblikket ikke** af eksekveringskomponentens `execute()`-metode — den udfører kun ét forsøg. Værdien `maxRetries` er eksponeret med henblik på fremtidig implementering og hooks, der ønsker at aflæse den.
+Eksekutoren forsøger ikke igen. Dens `execute()` metode gør et enkelt forsøg. `maxRetries` er stadig et felt i færdighedskonfigurationen (`SkillConfigSchema` i `src/lib/skills/schemas.ts`, standard `3`), men udføreren læser det ikke.
 
-Indtil videre skal genforsøg implementeres i selve skill-handleren. Indbyggede
-skills registreres hos eksekveringskomponenten (f.eks. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` i `src/lib/skills/builtin/`); den handler, du
-registrerer, kan ombryde sin egen genforsøgsløkke:
+Indtil videre skal genforsøg implementeres i selve færdighedshandleren. Indbyggede færdigheder registreres mod bobestyreren (f.eks. `registerBuiltinSkills(executor)`); Uanset hvilken handler, du registrerer, kan den indpakke sin egen genforsøgsløkke:
 
 ```ts
-// inde i en skill-handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ dokument; der findes ingen tærskel med decimaltal som `0.6` og ingen scoring i 
 
 ---
 
-## Katalog over indbyggede skills
+## Indbygget færdighedskatalog
 
-OmniRoute leveres med et kurateret sæt indbyggede skills i `src/lib/skills/builtin/`. De mest almindelige er:
-
-### Skill til browserautomatisering
-
-Browserskillen (`src/lib/skills/builtin/browser.ts`) tilbyder automatisering af en headless browser via Playwright/Puppeteer. **Den er implementeret, men findes ikke i standardkataloget over skills** — for at bruge den skal browserudvidelsespluginet installeres separat.
-
-```ts
-// Aktivér i din konfiguration
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Kræv altid eksplicit aktivering
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 sek. til sideindlæsninger
-  maxRetries: 1,
-};
-```
+OmniRoute afsendes med et udvalgt sæt indbyggede færdigheder (`src/lib/skills/builtins.ts`). De mest almindelige:
 
 ### Andre indbyggede kategorier
 
-| Kategori   | Skills                                    | Tilstand |
-| ---------- | ----------------------------------------- | -------- |
-| Fil-I/O    | `file_read`, `file_write`                 | AUTO     |
-| HTTP       | `http_request`                            | AUTO     |
-| Søgning    | `web_search`                              | AUTO     |
-| Kodekørsel | `eval_code` (sandboxet JavaScript/Python) | HYBRID   |
-| System     | `execute_command` (sandboxet CLI-kørsel)  | MANUAL   |
+| Kategori  | Færdigheder                                  | Mode   |
+| --------- | -------------------------------------------- | ------ |
+| Fil I/O   | `file_read`, `file_write`                    | AUTO   |
+| HTTP      | `http_request`                               | AUTO   |
+| Søge      | `web_search`                                 | AUTO   |
+| Code Exec | `eval_code` (sandboxed JavaScript/Python)    | HYBRID |
+| System    | `execute_command` (sandboxed CLI -udførelse) | MANUAL |
 
-### Tilføjelse af en brugerdefineret skill
+### Tilføjelse af en tilpasset færdighed
 
-Se [Plugin-SDK og integration af skills](./PLUGIN_SDK.md) for at få oplysninger om, hvordan du tilføjer en brugerdefineret skill via pluginsystemet.
+Se [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) for, hvordan du tilføjer en brugerdefineret færdighed via plugin-systemet.
 
 ---
 

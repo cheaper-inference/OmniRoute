@@ -37,97 +37,75 @@ Ushbu kod bazasida o'lchangan: `coding-safe` va `balanced` `minCompressChars` ni
 
 Paket o'zining model doirasini va profilini o'z muhit konfiguratsiyasidan hal qiladi. OmniRoute hech qachon qarorni delegatsiya qilmaydi: adapter model darvozasini paketning eng cheklovchi doirasiga bog'laydi, shuning uchun xost muhiti sozlamalari faqat ruxsat berilganlar ro'yxatini toraytirishi mumkin, OmniRoute o'lchagan kvitansiyalardan tashqariga kengaytira olmaydi.
 
-## Dvigatellar reyestri
+## Dvigatel reestri
 
-Reyestr `open-sse/services/compression/engines/registry.ts` faylida joylashgan. Dvigatellar umumiy
-shartnomani taqdim etadi:
+Ro'yxatga olish kitobi `open-sse/services/compression/engines/registry.ts` yashaydi. Dvigatellar umumiy shartnomani ochib beradi:
 
-- `id`: `caveman` yoki `rtk` kabi barqaror dvigatel identifikatori
-- `apply(text, config)`: ketma-ket quvurlar tomonidan ishlatiladigan eski bajarish yoʻli
-- `compress(input, config)`: matn + statistikani qaytaruvchi asosiy bajarish yoʻli
-- `getConfigSchema()`: yaroqli konfiguratsiyaning JSON-Schema-ga oʻxshash shaklini qaytaradi
+- `id`: `caveman` yoki `rtk` kabi barqaror vosita identifikatori
+- `apply(text, config)`: yig'ilgan quvurlar tomonidan ishlatiladigan eski ijro yo'li
+- `compress(input, config)`: matn + statistikasini qaytaruvchi asosiy ijro yo‘li
+- `getConfigSchema()`: joriy konfiguratsiyaning JSON-sxemaga o'xshash shaklini qaytaradi
 - `validateConfig(config)`: `{ valid, errors[] }` ni qaytaradi
 
-Roʻyxatdan oʻtkazishda `registerCompressionEngine(engine)` (yoki murakkab holatlar uchun `registerEngine`)
-ishlatiladi; u qabul qilishdan oldin `assertValidEngine()` va `validateConfig(defaultConfig)` ni chaqiradi.
-Dvigatelni bajarilish vaqtida olib tashlash uchun `unregisterCompressionEngine(id)` dan foydalaning.
+Roʻyxatdan oʻtishda qabul qilishdan oldin `assertValidEngine()` va `validateConfig(defaultConfig)` ni chaqiruvchi `registerCompressionEngine(engine)` (yoki ilgʻor holatlar uchun `registerEngine` ) ishlatiladi. Dvigatelni ish vaqtida olib tashlash uchun `unregisterCompressionEngine(id)` foydalaning.
 
-`strategySelector.ts` siqish bajarilishidan oldin ichki dvigatellarni roʻyxatdan oʻtkazadi. Bu dastlabki koʻrish,
-bajarilish vaqtidagi siqish, ketma-ket rejim, testlar va kelajakdagi dvigatellarga bir xil bajarish yoʻlidan foydalanish imkonini beradi.
+`strategySelector.ts` o'rnatilgan dvigatellarni siqish boshlanishidan oldin ro'yxatdan o'tkazadi. Bu oldindan ko'rish, ish vaqtini siqish, to'plangan rejim, testlar va kelajakdagi dvigatellar bir xil bajarish yo'lidan foydalanish imkonini beradi.
 
-### MCP tavsifini siqish (aloqador)
+### MCP tavsifini siqish (bog'liq)
 
-Alohida reyestr MCP vositalari tavsifi metamaʼlumotlarini reyestr darajasida siqadi — qarang:
-`open-sse/mcp-server/descriptionCompressor.ts` va [MCP-SERVER.md](../frameworks/MCP-SERVER.md). U Caveman
-qoidalarini qayta ishlatadi, ammo soʻrov foydali yuklari bilan emas, vosita metamaʼlumotlari bilan ishlaydi.
+Alohida ro'yxatga olish kitobi MCP vositasi tavsifi metama'lumotlarini registr darajasidagi — siqib chiqaradi, qarang `open-sse/mcp-server/descriptionCompressor.ts` va [MCP-SERVER.md](../frameworks/MCP-SERVER.md). U Caveman qoidalarini qayta ishlatadi, lekin foydali yuklarni so'ramaydi, balki asbob metama'lumotlarida ishlaydi.
 
-### Qoʻshimcha ichki dvigatellar
+### Qo'shimcha o'rnatilgan dvigatellar
 
-Caveman, RTK va LLMLingua-2 dan tashqari, reyestr bir nechta ixtisoslashgan yoʻqotishsiz /
-tuzilmaviy dvigatellarni ham taqdim etadi (ular ketma-ket quvurlar, sinov maydonchasi va testlarda ishlatiladi):
+Caveman, RTK va LLMLingua-2 dan tashqari, ro'yxatga olish kitobi bir nechta ixtisoslashgan yo'qotishsiz / tizimli dvigatellarni (to'plangan quvurlar, o'yin maydonchalari va sinovlar tomonidan qo'llaniladi) yuboradi:
 
-| Dvigatel      | Id              | Nima qiladi                                                                                                                                                                                                |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): yirik uzluksiz matn bloklarini kontentga asoslangan havolalar bilan almashtiradi, natijada takroriy/yirik bloklar bir marta yuborilib, keyinchalik ularga havola qilinadi. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): bir xil tuzilishga ega JSON massiv foydali yuklarini ustunli `[N rows]` shakliga yoʻqotishsiz jadvalli ixchamlaydi.                                                                |
-| ionizer       | `ionizer`       | Juda katta bir xil tuzilishga ega bloklardan bosh/oʻrta/oxir qatorlarni tanlab oladi va chiqarib tashlangan oʻrta qismni CCR kontentga asoslangan havolasi sifatida saqlaydi.                              |
-| session-dedup | `session-dedup` | Seans davomida navbatlararo kontentga asoslangan takrorlarni olib tashlash (TokenMizer-dan ilhomlangan): ayni seansning oldingi navbatlarida allaqachon uchragan matnni chiqarib tashlaydi.                |
+| Dvigatel            | Id               | Nima qiladi                                                                                                                                                                                                      |
+| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): katta qo'shni matn bloklarini kontent manzilli havolalar bilan almashtiradi, shuning uchun repeated/large bloklari bir marta yuboriladi va undan keyin havola qilinadi.          |
+| bosh joyi           | `headroom`       | SmartCrusher (H3 + N5): bir hil JSON massividagi foydali yuklarni ustunli `[N rows]` shakliga yo'qotishsiz jadvalli siqish.                                                                                      |
+| ionlashtiruvchi     | `ionizer`        | juda katta bir hil bloklar uchun Head/middle/tail qator namuna olish, CCR kontent manzilli ma'lumotnoma sifatida elided o'rta saqlash.                                                                           |
+| seans-deup          | `session-dedup`  | Kontentga asoslangan oʻzaro burilishli deduplikatsiya (TokenMizer tomonidan ilhomlantirilgan): xuddi shu seansning oldingi burilishlarida allaqachon koʻrilgan matnni elaydi.                                    |
+| o'qish-hayot tsikli | `read-lifecycle` | Roʻyxatdan oʻtish, birlamchi oʻchirilgan. O'qish vositasi-natijasini qat'iy keyinroq Read/Write xuddi shu yo'lga tegsa, qisqa stubga yig'adi. Yo'qotilgan va semantik: u ilgari yuborilgan xabarni qayta yozadi. |
 
-**CCR olish protokoli koʻrsatmasi (#8033):** CCR soʻrovdagi ≥1 blokni birinchi marta
-almashtirganda, dvigatel marker → vosita shartnomasini chaqiruvchiga tushuntiruvchi yagona, idempotent
-`system` xabarini (`[CCR protocol]` sentinelidan boshlanadigan) boshiga qoʻshadi:
-`[CCR retrieve hash=<24hex> chars=N]` markeri nimani anglatishi, xesh aynan oʻz holicha
-(barcha 24 ta oʻn oltilik belgi — notoʻgʻri koʻchirilgan xeshlar "blok topilmadi"
-xatolarining ehtimoliy sababidir) koʻchirilishi shartligi va `[dedup:ref sha=...]` markeri
-"vositani chaqirish" emas, balki "tarixga qaytib qarash" maʼnosini anglatishi tushuntiriladi.
-Izoh **faqat chaqiruvchi eʼlon qilgan `tools[]` uning haqiqatan ham
-`omniroute_ccr_retrieve` ga kira olishini tasdiqlaganda** (`callerSupportsCcrRetrieve()` funksiyasi
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts` ichida) kiritiladi — bu vositasiz oddiy
-OpenAI-mos chaqiruvchi oʻzi kira olmaydigan narsani chaqirish koʻrsatmasini hech qachon olmaydi.
-Idempotentlik kiritishdan oldin xabarlar tarixida sentinelni qidirish orqali taʼminlanadi,
-shuning uchun koʻp navbatli soʻrovlarda (oldingi xabarlar qayta uzatiladi) izoh har bir navbatda
-ustma-ust qoʻshilmaydi.
+**CCR olish-protokol ko'rsatmasi (#8033):** CCR birinchi marta so‘rovda ≥ 1 blokini almashtirganda, vosita qo‘ng‘iroq qiluvchiga → belgisini o‘rgatish uchun yagona, idempotent `system` xabarini ( `[CCR protocol]` sentinel bilan olib boradi) qo‘yadi: `[CCR retrieve hash=<24hex> chars=N]` belgisi nimani anglatadi, xeshni so‘zma-so‘z ko‘chirib olish kerak (barcha 24 hexqihepi noto‘g‘ri sabab bo‘lishi mumkin" topilmadi" o'tkazib yuborilgan) va — belgisi " `[dedup:ref sha=...]` chaqirish" emas, balki "tarixga nazar tashlash" degan ma'noni anglatadi. Eslatma in'ektsiya qilinadi** faqat qo'ng'iroq qiluvchining e'lon qilingan `tools[]` haqiqatda `omniroute_ccr_retrieve` erishish mumkinligini isbotlaganida** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — oddiy OpenAI-ga mos keladigan qo'ng'iroq qiluvchi ushbu vositasiz hech qachon u erisha olmaydigan narsaga qo'ng'iroq qilish ko'rsatmasini olmaydi. Idempotentlik in'ektsiyadan oldin sentinel uchun xabarlar tarixini skanerlash orqali amalga oshiriladi, shuning uchun ko'p navbatli so'rovlar (oldingi xabarlarni takrorlaydigan) eslatmani har bir navbatga bir marta to'plamaydi.
 
-## Caveman
+### Muvofiqlik
 
-Caveman rejimi odatiy nasriy matnni semantik jihatdan ixchamlashtirishga qaratilgan:
+`compressToolResults` step sozlamalari sukut bo'yicha o'chirilgan. Ushbu yo'qotilgan qo'shilish faqat matnli OpenAI chat va Anthropic vositasi natijalarini matn bilan oxirgi foydalanuvchi navbatiga nisbatan kamida 1000 belgidan iborat bo'ladi. U xatolar sifatida belgilangan natijalarni saqlaydi va manba kodi buzilmagandek ko'rinadi. Bo'sh satrlar, Markdown sarlavhalari, ichki kod, o'ralgan kod bloklari va raqamlar, yo'llar, URLs, xato prefikslari, stek ramkalari yoki `key=value` juftlari bo'lgan satrlar belgilar byudjetidan tashqarida saqlanadi.
 
-- kod bloklari, URL manzillar, JSON, yoʻllar va tuzilmaviy maʼlumotlarni saqlab qoladi
-- ortiqcha soʻzlar, noaniq ifodalar, takrorlangan kontekst va choʻziq bogʻlovchi iboralarni olib tashlaydi
-- `open-sse/services/compression/rules/` ichidagi tilga mos fayl qoidalari toʻplamlarini qoʻllab-quvvatlaydi
-- eski `standard`, `aggressive` va `ultra` rejimlari orqali ham foydalanish mumkin
+## G'or odami
 
-Boshqaruv panelidagi joylashuvi: `Dashboard -> Context & Cache -> Caveman`.
+G'or odami rejimi oddiy nasrning semantik kondensatsiyasiga e'tibor qaratadi:
 
-Caveman upstream hisobotlariga koʻra, chiqish tokenlari `~75%` ga kamayadi, benchmarklarda chiqish hajmi oʻrtacha `65%` ga tejaladi,
-diapazon esa `22-87%` ni tashkil qiladi; kirishni siqish vositasi uchun bu koʻrsatkich `~46%`. OmniRoute ustma-ust qoʻllanilgan prompt/kontekst tejashlarini
-hujjatlashtirishda Cavemanʼning kirish tomonidagi koʻrsatkichidan foydalanadi; Caveman chiqish rejimi esa alohida
-javob xatti-harakati xususiyati boʻlib qoladi.
+- o'ralgan kod bloklari, URLs, JSON, yo'llar va tuzilgan ma'lumotlarni saqlaydi; to'siqsiz ko'p qatorli kod faqat uning aksariyat satrlari kodga (`caveman.ts:241`) o'xshasagina himoyalanadi.
+- toʻldiruvchini, himoyalanishni, takrorlangan kontekstni va batafsil bogʻlovchi iboralarni olib tashlaydi
+- `open-sse/services/compression/rules/` da tilni biladigan fayl qoidalari paketlarini qo'llab-quvvatlaydi
+- eski `standard`, `aggressive` va `ultra` rejimlari orqali mavjud bo'lib qoladi
+
+Boshqaruv paneli yuzasi `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream `~75%` kamroq chiqish tokenlari, `22-87%` diapazoniga ega benchmarklarda `65%` o'rtacha ishlab chiqarish tejamkorligi va `~46%` kiritish-siqish vositasi haqida xabar beradi. OmniRoute yig'ilgan prompt/context jamg'armalarini hujjatlashtirishda Caveman kiritish tomoni raqamidan foydalanadi; Caveman chiqish rejimi alohida javob-xulq-atvor xususiyati bo'lib qoladi.
 
 ## RTK
 
-RTK rejimi buyruq va vosita chiqishlariga qaratilgan:
+RTK rejimi buyruq va asboblar chiqishiga qaratilgan:
 
-- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testlari, TypeScript/Vite/Webpack buildlari, ESLint, npm audit/oʻrnatishlari, Docker loglari,
-  shell `find`/`grep`, stek izlari va umumiy loglar kabi chiqish sinflarini aniqlaydi
-- `open-sse/services/compression/engines/rtk/filters/` ichidagi 49 ta JSON filtrini qoʻllaydi
-- RTK uslubidagi deklarativ konveyerni qoʻllab-quvvatlaydi: ANSIʼni olib tashlash, almashtirish, chiqish mos kelganda qisqa tutashuv,
-  satrlarni olib tashlash/saqlash, har bir satrni qisqartirish, bosh/oxir/maksimal satr boʻyicha qisqartirish va natija boʻsh boʻlgandagi zaxira variant
-- `.rtk/filters.json` ichidagi ishonch bilan cheklangan loyiha filtrlarini va
-  `DATA_DIR/rtk/filters.json` ichidagi global filtrlarni qoʻllab-quvvatlaydi
-- ANSI ketma-ketliklari, jarayon shovqini, takroriy satrlar va foydasiz andozaviy matnlarni olib tashlaydi
-- amaliy choralar koʻrish mumkin boʻlgan xatolar, ogohlantirishlar, xulosalar, oʻzgartirilgan fayllar va yakuniy kontekstni saqlab qoladi
-- tiklash/nosozliklarni aniqlash uchun autentifikatsiyalangan boshqaruv
-  marshrutlari orqali tahrirlangan xom chiqishni ixtiyoriy ravishda saqlab qolishi mumkin
+- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testlari, TypeScript/Vite/Webpack tuzilmalari, ESLint, npm audit/installs, Docker jurnallari, qobiq `find`/`grep`, stek izlari va umumiy jurnallar kabi chiqish sinflarini aniqlaydi
+- `open-sse/services/compression/engines/rtk/filters/` dan o'rnatilgan JSON filtrlarini qo'llaydi (hisoblash uchun `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` ishga tushiring)
+- RTK uslubidagi deklarativ quvur liniyasini qo'llab-quvvatlaydi: ANSI o'chirish, almashtirish, mos chiqish qisqa tutashuvi, strip/keep liniyalari, har bir satrda kesish, head/tail/max-line qirqish va bo'sh orqaga qaytarish
+- `.rtk/filters.json` -da ishonchli himoyalangan loyiha filtrlarini va `DATA_DIR/rtk/filters.json`-da global filtrlarni qo'llab-quvvatlaydi
+- chiziqlar ANSI ketma-ketligi, harakat shovqini, takroriy satrlar va foydasiz qozon plitasi
+- harakat qilish mumkin bo'lgan nosozliklar, ogohlantirishlar, xulosalar, o'zgartirilgan fayllar va kontekstni saqlaydi
+- Chiziq bosqichlari boʻylab natijalar qatorlarini (`VET_OK`, `exit code 0`, `SUCCESS`, oʻzining `[rtk:...]` belgilarini) saqlaydi: avval faqat `error`/`fail` uslubidagi diagnostika himoyalangan edi, shuning uchun bitta `warning:` qatoriga mos keladigan roʻyxat yugurish oʻtganligi haqidagi yagona dalilni oʻchirib tashladi.
+- filtrning satrni oʻchirish bosqichlarini (`includePatterns` / `dropPatterns` / `collapsePatterns`) faqat buyruq tasdiqlanganida (detektor ishonchi `>= 0.5` yoki filtrning oʻz buyruq namunasi mos keladi) ishga tushiradi, chunki filtr tanlash ham kontent regexlariga qaytadi va bitta `git-branch` urishi ishonch `0.25` hisoblanadi: `cat README.md` mos keladigan qator qaytib `* bullet`
+- har bir fayl uchun bir nechta fayllarni (`--- path ---`, `=== path ===`, `<file path=...>`) birlashtiruvchi vosita natijasini elides qiladi, shuning uchun oʻrtadagi fayllar bitta toʻliq head/tail kesmasi ortida yoʻq boʻlib ketish oʻrniga oʻz sarlavhasi va mazmunini saqlaydi.
+- ixtiyoriy ravishda autentifikatsiya qilingan boshqaruv marshrutlari orqali recovery/debugging uchun tahrirlangan xom ashyoni saqlab qolishi mumkin
 
-Boshqaruv panelidagi joylashuvi: `Dashboard -> Context & Cache -> RTK`.
+Boshqaruv paneli yuzasi `Dashboard -> Context & Cache -> RTK`.
 
-Maxsus filtrlar, ishonch, tekshirish va xom chiqishni tiklash boʻyicha operatsion tafsilotlar
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) ichida keltirilgan.
+Maxsus filtrlar, ishonch, tekshirish va xom-ashyoni qayta tiklash uchun operatsion tafsilotlar [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) -da mavjud.
 
-RTK upstream hisobotlariga koʻra, buyruq chiqishini siqishda `60-90%` tejaladi. Uning README misolida
-30 daqiqalik Claude Code seansi `~118,000` tokendan `~23,900` tokengacha qisqargani, yaʼni `79.7%` tejalishi koʻrsatilgan.
+RTK upstream buyruq-chiqarish siqish uchun `60-90%` tejash haqida xabar beradi. Uning README misolida `~118,000` tokenlaridan `~23,900` ga yoki `79.7%` saqlangan 30 daqiqalik Claude Code seansi ko‘rsatilgan.
 
 ## LLMLingua-2 (semantik kesish)
 

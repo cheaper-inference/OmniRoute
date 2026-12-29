@@ -149,7 +149,7 @@ test("video generation applies the connection proxy to submission and polling", 
     credentials: { apiKey: "test-kie", connectionId },
     log: null,
   });
-  assert.equal(result.success, true);
+  assert.equal(result.success, true, JSON.stringify({ result, upstream }));
   assert.deepEqual(upstream, [
     { path: "/api/v1/jobs/createTask", proxyUrl: `http://127.0.0.1:${port}` },
     { path: "/api/v1/jobs/recordInfo", proxyUrl: `http://127.0.0.1:${port}` },
