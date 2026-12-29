@@ -1655,14 +1655,14 @@ verdicts; the second stage can still produce its requested visible reasoning as 
 
 ### Routing & Config
 
-| Endpoint              | Method   | Description                   |
-| --------------------- | -------- | ----------------------------- |
-| `/api/models`         | GET/PUT  | Model list / alias update     |
-| `/api/models/alias`   | GET/POST | Model aliases                 |
-| `/api/models/catalog` | GET      | All models by provider + type |
-| `/api/combos*`        | Various  | Combo management              |
-| `/api/keys*`          | Various  | API key management            |
-| `/api/pricing`        | GET      | Model pricing                 |
+| Endpoint              | Method         | Description                   |
+| --------------------- | -------------- | ----------------------------- |
+| `/api/models`         | GET/PUT        | Model list / alias update     |
+| `/api/models/alias`   | GET/PUT/DELETE | Model aliases                 |
+| `/api/models/catalog` | GET            | All models by provider + type |
+| `/api/combos*`        | Various        | Combo management              |
+| `/api/keys*`          | Various        | API key management            |
+| `/api/pricing`        | GET            | Model pricing                 |
 
 #### Model limit provenance
 
@@ -1909,9 +1909,9 @@ GET response includes `agents[]` (id, name, binary, version, installed, protocol
 
 ### Policies
 
-| Endpoint        | Method          | Description             |
-| --------------- | --------------- | ----------------------- |
-| `/api/policies` | GET/POST/DELETE | Manage routing policies |
+| Endpoint        | Method   | Description                                                                                                |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | List identifiers locked out by failed attempts (GET) or unlock one (POST `{action: "unlock", identifier}`) |
 
 ### Compliance
 
@@ -2325,7 +2325,7 @@ Outbound HTTP(S)/SOCKS proxies that can be assigned to providers, accounts, or g
 
 **Auth:** management session/API key on every route (`requireManagementAuth`).
 
-> The task description's `POST /api/v1/management/proxies/[id]/assignments` and `POST /api/v1/management/proxies/[id]/health` are served by the flat `/assignments` and `/health` routes shown above — there are no per-id subroutes in the codebase.
+> There are no per-id subroutes. Use the flat `/assignments` and `/health` routes above.
 
 ---
 
@@ -2371,8 +2371,7 @@ Skill framework for extending OmniRoute with custom executable handlers, plus ma
 | Method | Path                              | Description                                                                                                                |
 | ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/skills`                     | List installed skills — filterable by `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, paginated         |
-| GET    | `/api/skills/[id]`                | Retrieve one skill                                                                                                         |
-| PUT    | `/api/skills/[id]`                | Update skill (name, description, mode, schema, handler, tags)                                                              |
+| PUT    | `/api/skills/[id]`                | Enable or disable a skill, or set its mode (`enabled`, `mode`)                                                             |
 | DELETE | `/api/skills/[id]`                | Uninstall a skill                                                                                                          |
 | POST   | `/api/skills/install`             | Install a skill from a raw manifest — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
 | GET    | `/api/skills/executions`          | List recent skill executions (audit trail with inputs/outputs/duration)                                                    |
@@ -2483,7 +2482,7 @@ Returns the public A2A agent card (name, description, capabilities, skill catalo
 | Method | Path | Description |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
 | POST | `/api/cloud/auth` | Verify a Bearer key and return masked provider connections + model aliases for cloud sync clients |
-| POST | `/api/cloud/credentials/update` | Update encrypted credentials for a cloud-synced provider |
+| PUT | `/api/cloud/credentials/update` | Update encrypted credentials for a cloud-synced provider |
 | POST | `/api/cloud/model/resolve` | Resolve a logical model id to a concrete provider/model using the local routing table |
 | GET | `/api/cloud/models/alias` | List model aliases as exposed to cloud sync |
 | GET | `/api/assess` | Read latest assessment categorizations (per-provider/model) |
@@ -2666,7 +2665,8 @@ devin-cli, etc.). See [Provider Reference](./PROVIDER_REFERENCE.md) for the full
 | POST   | `/api/cli-tools/backups`                | Create a backup of all CLI tool configurations                                                                                                    |
 | POST   | `/api/cli-tools/backups`                | Restore: same endpoint with `{tool, backupId}` in the body restores that backup                                                                   |
 | GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM proxy status (the "antigravity-mitm" CLI tool)                                                                                   |
-| POST   | `/api/cli-tools/antigravity-mitm/alias` | Configure antigravity-mitm aliases                                                                                                                |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | List antigravity-mitm aliases (`?tool=` limits them to one tool)                                                                                  |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Configure antigravity-mitm aliases                                                                                                                |
 
 **Auth:** Requires management session.
 
@@ -2674,19 +2674,17 @@ devin-cli, etc.). See [Provider Reference](./PROVIDER_REFERENCE.md) for the full
 
 ## Agent Skills
 
-Manage AI agent skills (similar to OpenAI's custom GPTs but for agents).
+A catalog of `SKILL.md` files that teach external agents how to use OmniRoute's REST API and CLI. The catalog is read-only through the API: you cannot create, edit or delete a skill here. For skills that run inside OmniRoute, see [Skills](#skills). Guide: [Agent Skills Catalog](../frameworks/AGENT-SKILLS.md).
 
-| Method | Path                         | Description                                                                             |
-| ------ | ---------------------------- | --------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | List all agent skills (built-in + custom)                                               |
-| GET    | `/api/agent-skills/[id]`     | Get a specific agent skill                                                              |
-| POST   | `/api/agent-skills`          | Create a custom agent skill — body: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Update a custom agent skill                                                             |
-| DELETE | `/api/agent-skills/[id]`     | Delete a custom agent skill                                                             |
-| GET    | `/api/agent-skills/[id]/raw` | Get raw prompt + metadata (no execution)                                                |
-| POST   | `/api/agent-skills/generate` | AI-generate a new skill from a natural language description                             |
+| Method | Path                         | Description                                                                                                                                                                                                                                                                  |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | List the catalog. Filters: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                            |
+| GET    | `/api/agent-skills/[id]`     | Metadata of one skill                                                                                                                                                                                                                                                        |
+| GET    | `/api/agent-skills/[id]/raw` | The skill's `SKILL.md` as `text/markdown`                                                                                                                                                                                                                                    |
+| GET    | `/api/agent-skills/coverage` | How many catalog skills have a `SKILL.md` file on this server                                                                                                                                                                                                                |
+| POST   | `/api/agent-skills/generate` | Regenerate the `SKILL.md` files. Body: `{dryRun?, prune?, onlyIds?}`. `dryRun` defaults to `true`; `prune: true` with `dryRun: false` deletes every folder in the output directory whose name is not a catalog ID, with or without a `SKILL.md`; `onlyIds` does not limit it |
 
-**Auth:** Requires management session or management-scoped API key.
+**Auth:** Management session, management-scoped API key or CLI access token. When dashboard login is off, the four GET routes are open. `generate` always requires it.
 
 ---
 
