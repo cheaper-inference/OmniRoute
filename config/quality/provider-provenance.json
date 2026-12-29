@@ -2226,6 +2226,15 @@
         "url": "https://cloud.google.com/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "nexroute",
+      "addedOn": "2026-12-29",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://nexroute.run/docs",
+      "checkedAt": "2026-12-29",
+      "checkedExcerpt": "OpenCode and LiteLLM Both work with the OpenAI-compatible API with no separate integration — the base URL and the key are all it takes.",
+      "tos": { "verdict": "ok", "url": "https://nexroute.run/terms", "checkedAt": "2026-12-29" }
     }
   ],
   "contributorPending": [
@@ -13885,6 +13894,167 @@
           "source": "official-doc",
           "sourceUrl": "https://cloud.google.com/terms",
           "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "nexroute": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/docs",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/docs",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/docs",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/terms",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-a4b-it", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-a4b-it", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-sea-lion-v4-27b-it", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-sea-lion-v4-27b-it", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-4.7-flash", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "glm-4.7-flash", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-oss-120b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-oss-120b", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-oss-20b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gpt-oss-20b", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "granite-4.0-h-micro", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "granite-4.0-h-micro", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "llama-3.3-70b-instruct-fp8-fast", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "llama-3.3-70b-instruct-fp8-fast", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "llama-4-scout-17b-16e-instruct", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "llama-4-scout-17b-16e-instruct", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "phonellm-mini-alpha-2", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "phonellm-mini-alpha-2", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen2.5-coder-32b-instruct", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen2.5-coder-32b-instruct", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-27b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-27b", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://nexroute.run/v1/models",
+          "checkedAt": "2026-12-29"
         }
       ],
       "historicalGaps": []
