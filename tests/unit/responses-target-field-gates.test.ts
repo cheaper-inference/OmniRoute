@@ -1,14 +1,17 @@
 /**
  * A strict gateway refuses the nested `reasoning` object by name, or the object form of
- * `response_format.json_schema` by shape (its model wants a string). The field downgrade drops
- * the refused field and retries once.
+ * `response_format.json_schema` by shape (its model wants a string). The field downgrade retries
+ * once: without `reasoning`, or with the schema moved into the prompt and `json_object`.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
-import { applyFieldDowngradeRecovery } from "../../open-sse/executors/base/fieldDowngradeRecovery.ts";
+import {
+  applyFieldDowngradeRecovery,
+  reapplyStrippedFields,
+} from "../../open-sse/executors/base/fieldDowngradeRecovery.ts";
 import {
   detectRejectedTopLevelFields,
   findOffendingField,
@@ -42,6 +45,18 @@ const OBJECT_SCHEMA = {
     schema: { type: "object", properties: { a: { type: "string" } } },
   },
 };
+
+/** The retried request still asks for JSON and still carries the schema. */
+function assertAsksForSchemaInPrompt(sent: Body, original: Body) {
+  const { response_format: format, messages, ...rest } = sent;
+  const { response_format: _format, messages: originalMessages, ...originalRest } = original;
+  assert.deepEqual(rest, originalRest);
+  assert.deepEqual(format, { type: "json_object" });
+  const [system, ...others] = messages as Array<{ role: string; content: string }>;
+  assert.equal(system.role, "system");
+  assert.ok(system.content.includes(JSON.stringify(OBJECT_SCHEMA.json_schema.schema, null, 2)));
+  assert.deepEqual(others, originalMessages);
+}
 
 async function recover(body: Body, firstBody: string, status = 400) {
   const sent: Body[] = [];
@@ -98,15 +113,69 @@ test("reasoning near-misses are not refusals of the reasoning object", () => {
   }
 });
 
-test("only a string-type error on response_format.json_schema names response_format", () => {
-  assert.deepEqual(detectRejectedTopLevelFields(SCHEMA_SHAPE_V1), ["response_format"]);
-  assert.deepEqual(detectRejectedTopLevelFields(SCHEMA_SHAPE_V2), ["response_format"]);
+test("only a string-type error on response_format.json_schema rewrites the request", async () => {
+  assert.deepEqual(detectRejectedTopLevelFields(SCHEMA_SHAPE_V1), []);
+  assert.deepEqual(detectRejectedTopLevelFields(SCHEMA_SHAPE_V2), []);
   for (const [type, loc] of [
     ["missing", ["body", "response_format", "json_schema"]],
     ["string_type", ["body", "response_format", "json_schema", "name"]],
     ["string_type", ["body", "metadata", "json_schema"]],
   ]) {
-    assert.deepEqual(detectRejectedTopLevelFields(JSON.stringify({ detail: [{ type, loc }] })), []);
+    const { sent } = await recover(
+      { model: "m", messages: [], response_format: OBJECT_SCHEMA },
+      JSON.stringify({ detail: [{ type, loc }] }),
+      422
+    );
+    assert.equal(sent.length, 0, `${type} ${String(loc)}`);
+  }
+});
+
+test("a rebuilt body gets the schema moved again, once", () => {
+  const body: Body = {
+    model: "m",
+    messages: [{ role: "user", content: "hi" }],
+    response_format: OBJECT_SCHEMA,
+  };
+  const original = structuredClone(body);
+  const stripped = new Set(["response_format.json_schema"]);
+  reapplyStrippedFields(body, stripped);
+  reapplyStrippedFields(body, stripped);
+  assertAsksForSchemaInPrompt(body, original);
+});
+
+test("a rebuilt body keeps the schema when response_format itself was refused too", () => {
+  const body: Body = {
+    model: "m",
+    messages: [{ role: "user", content: "hi" }],
+    response_format: OBJECT_SCHEMA,
+  };
+  reapplyStrippedFields(body, new Set(["response_format.json_schema", "response_format"]));
+  assert.equal("response_format" in body, false);
+  const [system] = body.messages as Array<{ role: string; content: string }>;
+  assert.ok(system.content.includes(JSON.stringify(OBJECT_SCHEMA.json_schema.schema, null, 2)));
+});
+
+test("a plural refusal of several arguments still names reasoning", () => {
+  assert.equal(
+    findOffendingField("Unrecognized request arguments supplied: reasoning, foo"),
+    "reasoning"
+  );
+});
+
+test("a body without a schema to move, or in the Responses shape, is not retried", async () => {
+  for (const body of [
+    { model: "m", messages: [], response_format: { type: "json_schema", json_schema: {} } },
+    {
+      model: "m",
+      input: "hi",
+      text: { format: { type: "json_schema", name: "answer", schema: { type: "object" } } },
+    },
+  ]) {
+    const before = structuredClone(body);
+    const { response, sent } = await recover(body, SCHEMA_SHAPE_V1, 422);
+    assert.equal(response.status, 422);
+    assert.equal(sent.length, 0);
+    assert.deepEqual(body, before);
   }
 });
 
@@ -135,7 +204,7 @@ for (const [label, refusal, status] of [
   ["v2 wording on a 422", SCHEMA_SHAPE_V2, 422],
   ["v1 wording on a 400", SCHEMA_SHAPE_V1, 400],
 ] as const) {
-  test(`object json_schema refused (${label}): one retry without response_format`, async () => {
+  test(`object json_schema refused (${label}): one retry with the schema in the prompt`, async () => {
     const body: Body = {
       model: "m",
       messages: [{ role: "user", content: "hi" }],
@@ -145,8 +214,7 @@ for (const [label, refusal, status] of [
     const { response, sent } = await recover(structuredClone(body), refusal, status);
     assert.equal(response.status, 200);
     assert.equal(sent.length, 1);
-    const { response_format: _format, ...rest } = body;
-    assert.deepEqual(sent[0], rest);
+    assertAsksForSchemaInPrompt(sent[0], body);
   });
 }
 
@@ -174,9 +242,11 @@ for (const [field, value, refusal, status, provider] of [
   ["reasoning", { effort: "low" }, REASONING_TEXT, 400, "openai-compatible-strict"],
   ["response_format", OBJECT_SCHEMA, SCHEMA_SHAPE_V1, 422, "fireworks"],
 ] as const) {
-  test(`end to end: ${field} is dropped for the retry only, the next request is sent whole`, async () => {
+  test(`end to end: ${field} changes for the retry only, the next request is sent whole`, async () => {
     const send = async () => {
       const bodies: Body[] = [];
+      const input = { model: "m", messages: [{ role: "user", content: "hi" }], [field]: value };
+      const asGiven = structuredClone(input);
       const original = globalThis.fetch;
       globalThis.fetch = (async (_url: unknown, init: { body?: unknown } = {}) => {
         bodies.push(JSON.parse(String(init.body ?? "{}")));
@@ -188,7 +258,7 @@ for (const [field, value, refusal, status, provider] of [
       try {
         const { response } = await new DefaultExecutor(provider).execute({
           model: "m",
-          body: { model: "m", messages: [{ role: "user", content: "hi" }], [field]: value },
+          body: input,
           stream: false,
           credentials: {
             apiKey: "synthetic-test-key",
@@ -196,6 +266,8 @@ for (const [field, value, refusal, status, provider] of [
           },
         });
         assert.equal(response.status, 200);
+        // A combo sends the same object to its next target.
+        assert.deepEqual(input, asGiven);
       } finally {
         globalThis.fetch = original;
       }
@@ -204,7 +276,8 @@ for (const [field, value, refusal, status, provider] of [
     for (const bodies of [await send(), await send()]) {
       assert.equal(bodies.length, 2);
       assert.deepEqual(bodies[0][field], value);
-      assert.equal(field in bodies[1], false);
+      if (field === "reasoning") assert.equal(field in bodies[1], false);
+      else assertAsksForSchemaInPrompt(bodies[1], bodies[0]);
     }
   });
 }
