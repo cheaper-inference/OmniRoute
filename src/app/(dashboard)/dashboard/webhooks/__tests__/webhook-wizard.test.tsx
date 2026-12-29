@@ -131,6 +131,7 @@ describe("Step1ChooseIntegration", () => {
     renderIntoBody(<Step1ChooseIntegration selected="telegram" onSelect={onSelect} t={t} />);
 
     const slackButton = getButton("Slack");
+    expect(slackButton.disabled).toBe(false);
     act(() => slackButton.click());
     expect(onSelect).toHaveBeenCalledWith("slack");
   });
@@ -140,6 +141,7 @@ describe("Step1ChooseIntegration", () => {
     renderIntoBody(<Step1ChooseIntegration selected="slack" onSelect={onSelect} t={t} />);
 
     const emailButton = getButton("Email", true);
+    expect(emailButton.disabled).toBe(true);
     act(() => emailButton.click());
     expect(onSelect).not.toHaveBeenCalled();
   });
@@ -177,6 +179,7 @@ describe("Step3EventsAndTest — test ping", () => {
     );
 
     const sendBtn = getButton("Send Test");
+    expect(sendBtn.disabled).toBe(false);
     await act(async () => sendBtn.click());
 
     expect(mockFetch).toHaveBeenCalledWith(
@@ -211,6 +214,7 @@ describe("Step3EventsAndTest — test ping", () => {
     );
 
     const sendBtn = getButton("Send Test");
+    expect(sendBtn.disabled).toBe(false);
     await act(async () => sendBtn.click());
 
     expect(document.body.textContent).toContain("Connection refused");
@@ -237,6 +241,7 @@ describe("AddWebhookWizard — step 2→3 creates webhook with correct kind", ()
 
     // Step 1: default is "slack", click Next
     const nextBtn1 = getButton("Next");
+    expect(nextBtn1.disabled).toBe(false);
     await act(async () => nextBtn1.click());
 
     // Now in step 2 (Slack config), fill in the URL using the native setter
@@ -255,6 +260,7 @@ describe("AddWebhookWizard — step 2→3 creates webhook with correct kind", ()
 
     // Click Next to go to step 3 (the button becomes enabled after value is set)
     const nextBtn2 = getButton("Next");
+    expect(nextBtn2.isConnected).toBe(true);
     expect(nextBtn2.disabled).toBe(false);
     await act(async () => nextBtn2.click());
 
