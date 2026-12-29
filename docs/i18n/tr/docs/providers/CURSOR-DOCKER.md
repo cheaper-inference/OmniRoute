@@ -92,17 +92,9 @@ içerir. Sınırlar boş görünüyorsa **Cursor ile Oturum Aç** işlemini yeni
 gerçekleştirin veya token'ları yeniden içe aktarın (artık yalnızca IDE'den içe
 aktarma gerekli değildir).
 
-## Boş yanıtlar / kullanım hakkının tükenmesi
+## Boş dönüşler / kullanım dışı
 
-Cursor bir Run isteğini kabul edip hiçbir asistan metni döndürmediğinde (premium
-kullanım hakkı tükendiğinde sık görülür), OmniRoute yalnızca “Sağlayıcı boş içerik
-döndürdü” mesajı yerine, işlem yapılabilir bir **429** (kota ipuçlarıyla) veya
-yönlendirme içeren bir **502** hatası gösterir. `not_found: AI Model Not Found`
-(kullanım aralığı tükendi) gibi akış hataları **Cursor hız sınırı / kullanım
-aşıldı** olarak sınıflandırılır ve bu mesaj SSE işlem hattı boyunca korunur
-(paylaşılan boş akış koruması, daha önce yayımlanmış bir hatanın üzerine yazmaz).
-Sağlayıcı Sınırları'nı kontrol edin, **`auto`** modelini deneyin veya Cursor plan
-sınırlarını yükseltin.
+Cursor bir Çalıştırmayı kabul ettiğinde ancak yardımcı metin döndürmediğinde (premium kullanımı tükendiğinde veya plan modeli içermediğinde yaygındır), OmniRoute eyleme dönüştürülebilir bir bildirimi ortaya çıkarır** 429** (kota ipuçları) veya** 404** — rehberliği ile çıplak bir "Sağlayıcı boş içerik döndürdü" değil. 404'ün kapsamı bu bağlantı ve modele (kısa model kilitleme) göre ayarlanmıştır, böylece diğer Cursor modelleri yönlendirmeye devam eder ve sağlayıcı devre kesici tetiklenmez. `not_found: AI Model Not Found` (kullanım penceresinin tükenmesi) gibi akış hataları şu şekilde sınıflandırılır:**Cursor hız sınırı / kullanım aşıldı** ve bu mesajı SSE boru hattı boyunca saklayın (paylaşılan boş akış koruması, zaten yayılmış bir hatanın üzerine yazmaz). Sağlayıcı Sınırlarını kontrol edin, modeli deneyin**`auto`** veya Cursor planı sınırlarını yükseltin.
 
 ## İstemci sürümü (başsız)
 

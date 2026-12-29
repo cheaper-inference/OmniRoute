@@ -16,6 +16,9 @@ const RETIRED_GITHUB_COPILOT_MODEL_IDS = new Set([
   "gemini-3.6-flash",
   "kimi-k2.7-code",
   "claude-opus-4.7",
+  // Retired upstream on 2026-12-18, replaced by MAI Code 2 Flash.
+  // https://github.blog/changelog/2026-11-17-upcoming-deprecation-of-mai-code-1-1-flash-in-december
+  "mai-code-1.1-flash",
   // Removed from OmniRoute's curated Copilot catalog by operator choice.
   // These entries do not imply that GitHub has retired the models upstream.
   "claude-sonnet-4.6",

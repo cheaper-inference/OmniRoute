@@ -7,6 +7,7 @@ import {
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { v1betaGeminiGenerateSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import { convertGeminiToInternal } from "./convertGeminiToInternal";
 import { estimateGeminiCountTokens, parseGeminiModelPath } from "./geminiRouteHelpers";
 
@@ -53,20 +54,20 @@ export async function OPTIONS() {
 export async function POST(request, { params }) {
   await ensureInitialized();
 
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return Response.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
-        },
-      },
-      { status: 400 }
-    );
-  }
+  const rawBody = await readRouteJsonBody(request, (tooLarge) =>
+    Response.json(
+      tooLarge
+        ? { error: { message: "Request body too large", details: [] } }
+        : {
+            error: {
+              message: "Invalid request",
+              details: [{ field: "body", message: "Invalid JSON body" }],
+            },
+          },
+      { status: tooLarge ? 413 : 400 }
+    )
+  );
+  if (rawBody instanceof Response) return rawBody;
 
   try {
     const { path } = await params;

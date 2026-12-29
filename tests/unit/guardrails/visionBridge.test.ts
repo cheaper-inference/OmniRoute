@@ -304,61 +304,76 @@ test("VB-S04: passthroughs when messages array is empty", async () => {
   assert.strictEqual(result.block, false);
 });
 
-// ── VB-S12: Auto-prefix skip ────────────────────────────────────────────────
+// ── VB-S12: Built-in `auto` routes ─────────────────────────────────────────
 
-test("VB-S12: reroutes auto/ prefix model to vision model (auto/vision)", async () => {
-  const guardrail = createGuardrail();
-
-  const payload = createPayload({
-    model: "auto/vision",
+const imagePayloadFor = (model: string) =>
+  createPayload({
+    model,
     messages: [
       {
         role: "user",
         content: [
           { type: "text", text: "What is in this image?" },
-          { type: "image_url", image_url: { url: "https://example.com/image.png" } },
+          { type: "image_url", image_url: { url: "https://example.com/auto-route.png" } },
         ],
       },
     ],
   });
 
-  const result = await guardrail.preCall(payload, createContext({ model: "auto/vision" }));
-  assert.strictEqual(result.block, false);
-  assert.ok(result.modifiedPayload, "auto/vision should reroute to vision model");
-  assert.strictEqual(
-    result.modifiedPayload?.model,
-    "openai/gpt-4o-mini",
-    "should reroute to configured vision model"
+test("VB-S12: an auto route that reads images keeps them, whatever model is configured", async () => {
+  const guardrail = createGuardrail({
+    deps: { planAutoRouteImages: async () => ({ reader: "route" }) },
+  });
+
+  const result = await guardrail.preCall(
+    imagePayloadFor("auto/vision"),
+    createContext({ model: "auto/vision" })
   );
-  assert.strictEqual(result.meta?.rerouted, true, "rerouted meta should be set");
-  assert.strictEqual(visionCallCount, 0, "should NOT call vision API (reroute, not describe)");
+
+  assert.deepEqual(result, { block: false, meta: { requireNativeVision: true } });
+  assert.strictEqual(visionCallCount, 0, "should NOT call vision API");
 });
 
-test("VB-S12b: reroutes auto prefix to best vision model when images present", async () => {
-  const guardrail = createGuardrail();
-
-  const payload = createPayload({
-    model: "auto",
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "text", text: "What is in this image?" },
-          { type: "image_url", image_url: { url: "https://example.com/image.png" } },
-        ],
+test("VB-S12b: a text-only auto route gets the image described by the models it may use", async () => {
+  const describers = [{ model: "gemini/gemini-2.5-flash", connectionId: "account-1" }];
+  const asked: unknown[] = [];
+  const guardrail = createGuardrail({
+    deps: {
+      planAutoRouteImages: async (route, query) => {
+        asked.push(route, query?.preferredModel);
+        return { reader: "bridge", describers };
       },
-    ],
+      callVisionModel: async (_image: string, config: VisionModelConfig) => {
+        asked.push(config.describers);
+        return mockVisionResponse;
+      },
+    },
   });
 
-  const result = await guardrail.preCall(payload, createContext({ model: "auto" }));
+  const result = await guardrail.preCall(imagePayloadFor("auto"), createContext({ model: "auto" }));
+
+  assert.deepEqual(asked, ["auto", "openai/gpt-4o-mini", describers]);
   assert.strictEqual(result.block, false);
-  assert.ok(result.modifiedPayload, "auto should reroute to vision model");
-  assert.strictEqual(
-    result.modifiedPayload?.model,
-    "openai/gpt-4o-mini",
-    "should reroute to configured vision model"
-  );
-  assert.strictEqual(result.meta?.rerouted, true, "rerouted meta should be set");
+  assert.strictEqual(result.modifiedPayload?.model, "auto", "the route still answers");
+  assert.match(JSON.stringify(result.modifiedPayload), /A beautiful sunset over the ocean/);
+  assert.doesNotMatch(JSON.stringify(result.modifiedPayload), /example\.com/);
+});
+
+test("VB-S12c: with no permitted vision model, only reroute mode refuses the auto request", async () => {
+  const guardrail = createGuardrail({
+    deps: { planAutoRouteImages: async () => ({ reader: "bridge", describers: [] }) },
+  });
+  const send = () => guardrail.preCall(imagePayloadFor("auto"), createContext({ model: "auto" }));
+
+  const reason = "no_permitted_vision_model";
+  assert.deepEqual(await send(), {
+    block: false,
+    meta: { skipped: true, reason, requestedModel: "auto" },
+  });
+
+  mockSettings.modalityBridgeVisionMode = "reroute";
+  assert.strictEqual((await send()).block, true, "reroute mode promises a vision model");
+  assert.strictEqual(visionCallCount, 0, "should NOT call vision API");
 });
 
 // ── VB-S01: Single image → reroute (individual non-vision model) ───────────

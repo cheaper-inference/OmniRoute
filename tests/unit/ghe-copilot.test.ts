@@ -209,12 +209,13 @@ test("models this PR did not move keep chat-completions bodies and URLs", () => 
     assert.equal(sent.input, undefined, `${model} must not be rewritten to Responses input`);
   }
 
-  // github.com Copilot did not gain the gpt-6 URL regex. Its body stays chat.
-  assert.equal(getModelTargetFormat("gh", "gpt-6-luna"), null);
-  assert.equal(getModelTargetFormat("github", "gpt-6-luna"), null);
+  // github.com Copilot did not gain the gpt-6 URL regex: an id outside its curated
+  // catalog (gpt-6-sol; gpt-6-luna is curated since #18825) keeps a chat body.
+  assert.equal(getModelTargetFormat("gh", "gpt-6-sol"), null);
+  assert.equal(getModelTargetFormat("github", "gpt-6-sol"), null);
   const github = new GithubExecutor();
   assert.equal(
-    github.buildUrl("gpt-6-luna", true, 0, { apiKey: "test-token" }),
+    github.buildUrl("gpt-6-sol", true, 0, { apiKey: "test-token" }),
     "https://api.githubcopilot.com/chat/completions"
   );
 });

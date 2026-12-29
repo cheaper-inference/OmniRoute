@@ -17,6 +17,37 @@ interface LineResult {
   parsed?: unknown;
 }
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateOpenAiFields(
+  parsed: Record<string, unknown>,
+  endpoint: SupportedBatchEndpoint,
+  lineNo: number,
+  errors: JsonlLineError[]
+): void {
+  if (parsed.method !== "POST") {
+    errors.push({ lineNumber: lineNo, reason: "method must be POST", field: "method" });
+  }
+  if (typeof parsed.url !== "string" || !OPENAI_LIKE.has(parsed.url)) {
+    errors.push({
+      lineNumber: lineNo,
+      reason: `url must be one of the supported batch endpoints`,
+      field: "url",
+    });
+  } else if (parsed.url !== endpoint) {
+    errors.push({
+      lineNumber: lineNo,
+      reason: `url "${parsed.url}" differs from batch endpoint "${endpoint}"`,
+      field: "url",
+    });
+  }
+  if (!isJsonObject(parsed.body)) {
+    errors.push({ lineNumber: lineNo, reason: "body must be an object", field: "body" });
+  }
+}
+
 function validateOneLine(
   raw: string,
   endpoint: SupportedBatchEndpoint,
@@ -32,7 +63,7 @@ function validateOneLine(
     return { errors: [{ lineNumber: lineNo, reason: "invalid JSON" }] };
   }
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  if (!isJsonObject(parsed)) {
     return { errors: [{ lineNumber: lineNo, reason: "line is not a JSON object" }] };
   }
 
@@ -43,11 +74,7 @@ function validateOneLine(
   // Anthropic native batch shape: { custom_id, params }
   // OpenAI batch shape: { custom_id, method, url, body }
   if ("params" in parsed) {
-    if (
-      typeof parsed.params !== "object" ||
-      parsed.params === null ||
-      Array.isArray(parsed.params)
-    ) {
+    if (!isJsonObject(parsed.params)) {
       errors.push({
         lineNumber: lineNo,
         reason: "params must be an object (Anthropic batch shape)",
@@ -55,25 +82,7 @@ function validateOneLine(
       });
     }
   } else {
-    if (parsed.method !== "POST") {
-      errors.push({ lineNumber: lineNo, reason: "method must be POST", field: "method" });
-    }
-    if (typeof parsed.url !== "string" || !OPENAI_LIKE.has(parsed.url)) {
-      errors.push({
-        lineNumber: lineNo,
-        reason: `url must be one of the supported batch endpoints`,
-        field: "url",
-      });
-    } else if (parsed.url !== endpoint) {
-      errors.push({
-        lineNumber: lineNo,
-        reason: `url "${parsed.url}" differs from batch endpoint "${endpoint}"`,
-        field: "url",
-      });
-    }
-    if (typeof parsed.body !== "object" || parsed.body === null || Array.isArray(parsed.body)) {
-      errors.push({ lineNumber: lineNo, reason: "body must be an object", field: "body" });
-    }
+    validateOpenAiFields(parsed, endpoint, lineNo, errors);
   }
 
   return {
@@ -81,6 +90,14 @@ function validateOneLine(
     errors,
     parsed: errors.length === 0 ? parsed : undefined,
   };
+}
+
+function sampleLineIndices(total: number, maxHead: number, maxTail: number): number[] {
+  // Build index set: head N + tail M (deduplicated, in order)
+  const indexSet = new Set<number>();
+  for (let i = 0; i < Math.min(maxHead, total); i++) indexSet.add(i);
+  for (let i = Math.max(maxHead, total - maxTail); i < total; i++) indexSet.add(i);
+  return Array.from(indexSet).sort((a, b) => a - b);
 }
 
 /**
@@ -112,11 +129,7 @@ export function validateJsonl(
 
   const total = lines.length;
 
-  // Build index set: head N + tail M (deduplicated, in order)
-  const indexSet = new Set<number>();
-  for (let i = 0; i < Math.min(maxHead, total); i++) indexSet.add(i);
-  for (let i = Math.max(maxHead, total - maxTail); i < total; i++) indexSet.add(i);
-  const indices = Array.from(indexSet).sort((a, b) => a - b);
+  const indices = sampleLineIndices(total, maxHead, maxTail);
 
   const customIds = new Set<string>();
   const duplicates = new Set<string>();
@@ -129,13 +142,12 @@ export function validateJsonl(
     if (result.customId) {
       if (customIds.has(result.customId)) {
         duplicates.add(result.customId);
-      } else {
-        customIds.add(result.customId);
       }
+      customIds.add(result.customId);
     }
 
-    for (const err of result.errors) {
-      if (errors.length < 50) errors.push(err);
+    if (result.errors.length && errors.length < 50) {
+      errors.push(...result.errors.slice(0, 50 - errors.length));
     }
 
     if (preview.length < 5 && result.parsed != null) {

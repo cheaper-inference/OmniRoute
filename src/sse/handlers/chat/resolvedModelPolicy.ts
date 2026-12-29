@@ -8,6 +8,8 @@
  */
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { supportsNativeVision } from "@/lib/providerModels/nativeVision";
+import { isConnectionDefaultPlaceholder } from "@omniroute/open-sse/services/model.ts";
 import { isModelAllowedForKey, isModelBlockedByPatterns } from "@/lib/db/apiKeys";
 import { resolveEnforcedPolicyKey } from "@/shared/utils/apiKeyPolicy";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
@@ -23,6 +25,8 @@ import {
 import {
   isComboNamedForKey,
   isExplicitlyAllowedComboForKey,
+  keyGroupsAllowComboTarget,
+  oidcGroupAllowsComboTarget,
   type ComboTargetKeyPolicyInfo,
 } from "./comboTargetKeyPolicy.ts";
 
@@ -105,15 +109,50 @@ async function blockedModelForms(resolvedModel: string): Promise<string[]> {
   return [...forms];
 }
 
-/** A combo-granted target skips the allow-list; the gate passes the blockedModels that apply. */
+type ResolvedModelCheck = {
+  hasApiKeyMetadata: boolean;
+  apiKey: string | null | undefined;
+  scopedKeyId?: string;
+  requestedModel: string;
+  resolvedModels: Iterable<string>;
+  grantedTargets?: Set<string> | null;
+  blockedModels?: string[] | null;
+  /** The target as the combo wrote it, with the key it runs for. */
+  comboTarget?: { apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined; modelStr: string };
+};
+
+/** The refusal of the key's groups for a combo target, or null when they admit it. */
+async function keyGroupRefusal(
+  { apiKey, scopedKeyId, comboTarget }: ResolvedModelCheck,
+  resolvedModel: string
+) {
+  if (!comboTarget) return null;
+  const oidcAnswer = await oidcGroupAllowsComboTarget({
+    apiKey,
+    apiKeyInfo: comboTarget.apiKeyInfo,
+    targetModelStr: comboTarget.modelStr,
+    isModelAllowedForKey: (key, model, resolved) =>
+      isModelAllowedForKey(key, model, resolved, scopedKeyId),
+  });
+  if (oidcAnswer ?? (await keyGroupsAllowComboTarget(comboTarget.apiKeyInfo, resolvedModel)))
+    return null;
+  return apiKey ? "denied" : "unavailable";
+}
+
+/**
+ * A combo-granted target skips the key's allow-list, never its groups; the gate passes the
+ * blockedModels that apply.
+ */
 async function grantedTargetPermission(
-  blockedModels: string[] | null | undefined,
+  opts: ResolvedModelCheck,
   resolvedModel: string
 ): Promise<"allowed" | "denied" | "unavailable"> {
   try {
-    if (!blockedModels?.length) return "allowed";
+    const refusal = await keyGroupRefusal(opts, resolvedModel);
+    if (refusal) return refusal;
+    if (!opts.blockedModels?.length) return "allowed";
     for (const form of await blockedModelForms(resolvedModel)) {
-      if (await isModelBlockedByPatterns(blockedModels, form)) return "denied";
+      if (await isModelBlockedByPatterns(opts.blockedModels, form)) return "denied";
     }
     return "allowed";
   } catch {
@@ -122,18 +161,12 @@ async function grantedTargetPermission(
 }
 
 /** Returns a marked local policy rejection for the first target the key does not admit. */
-export async function rejectUnauthorizedResolvedModels(opts: {
-  hasApiKeyMetadata: boolean;
-  apiKey: string | null | undefined;
-  scopedKeyId?: string;
-  requestedModel: string;
-  resolvedModels: Iterable<string>;
-  grantedTargets?: Set<string> | null;
-  blockedModels?: string[] | null;
-}): Promise<Response | null> {
+export async function rejectUnauthorizedResolvedModels(
+  opts: ResolvedModelCheck
+): Promise<Response | null> {
   for (const resolvedModel of opts.resolvedModels) {
     const permission = opts.grantedTargets?.has(resolvedModel)
-      ? await grantedTargetPermission(opts.blockedModels, resolvedModel)
+      ? await grantedTargetPermission(opts, resolvedModel)
       : await checkResolvedModelPermission(
           {
             hasApiKeyMetadata: opts.hasApiKeyMetadata,
@@ -224,6 +257,10 @@ export function createResolvedModelGate(opts: {
       opts.modelStr
     ),
     blockedModels: grantedBlockedModels(opts.apiKeyInfo, requestedModel),
+    comboTarget: {
+      apiKeyInfo: opts.apiKeyInfo as ComboTargetKeyPolicyInfo | null | undefined,
+      modelStr: opts.modelStr,
+    },
   };
   return async (resolvedModels) => {
     if (hasApiKeyMetadata) identity ??= resolveGateApiKey(opts.request);
@@ -249,4 +286,32 @@ export function createVisibleResolvedModelGate(
   opts: Parameters<typeof createResolvedModelGate>[0]
 ): (resolvedModels: Iterable<string>) => Promise<Response | null> {
   return withHiddenModelGate(createResolvedModelGate(opts), opts.modelStr);
+}
+
+/** Chat dispatch must also preserve native image support when the connection changes the model. */
+export function createDispatchModelGate(
+  opts: Parameters<typeof createResolvedModelGate>[0] & { requireNativeVision?: boolean }
+) {
+  const gate = createVisibleResolvedModelGate(opts);
+  // A bare alias can still take its selected connection's concrete default.
+  const isBarePlaceholder = (model: string) =>
+    !opts.modelStr.includes("/") && isConnectionDefaultPlaceholder(model);
+  const waitsForConnectionDefault = isBarePlaceholder(opts.model);
+  const nativeVisionRejection = (model: string) =>
+    opts.requireNativeVision &&
+    (isBarePlaceholder(model) || !supportsNativeVision(opts.provider, model))
+      ? errorResponse(HTTP_STATUS.BAD_REQUEST, "This target cannot receive native images", {
+          code: "unsupported_media_input",
+          type: "invalid_request_error",
+        })
+      : null;
+
+  return {
+    initial: async () =>
+      (await gate([`${opts.provider}/${opts.model}`])) ??
+      (waitsForConnectionDefault ? null : nativeVisionRejection(opts.model)),
+    effective: async (model: string, requestBodyModel: unknown, incomingModel: unknown) =>
+      (await gate(effectivePolicyTargets(opts.provider, model, requestBodyModel, incomingModel))) ??
+      (waitsForConnectionDefault || model !== opts.model ? nativeVisionRejection(model) : null),
+  };
 }

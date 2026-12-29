@@ -147,5 +147,3 @@ export function SkillPreviewPane({
     </div>
   );
 }
-
-export default SkillPreviewPane;

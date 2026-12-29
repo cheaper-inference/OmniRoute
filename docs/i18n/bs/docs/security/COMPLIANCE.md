@@ -102,20 +102,20 @@ Indeksi se kreiraju na `timestamp`, `action`, `actor`, `resource_type`, `status`
 
 ## Zadržavanje i čišćenje
 
-Poštuju se dva odvojena perioda zadržavanja:
+Poštuju se dva odvojena prozora za zadržavanje:
 
-| Env var                     | Zadano   | Odnosi se na                                                      |
+| Env var                     | Default  | Odnosi se na                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Obrezivanje prema broju redova za `call_logs`                     |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Obrezivanje prema broju redova za `proxy_logs`                    |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Ugaona kapa za `call_logs`                                        |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Ugaona kapa za `proxy_logs`                                       |
 
-`cleanupExpiredLogs()` pokreće prolaz zadržavanja. Poziva se pri pokretanju servera iz `src/instrumentation-node.ts`. Svako pokretanje bilježi `compliance.cleanup` revizijski događaj sa brojem obrisanih stavki po tabeli. Obrezivanje proxy/call logova se vrši serijski (`BATCH_SIZE = 5000`) kako bi se izbjeglo dugo zaključavanje upisa.
+`cleanupExpiredLogs()` pokreće prolaz za zadržavanje. Zakazuje se nakon pokretanja servera sa `src/instrumentation-node.ts` bez čekanja, tako da pokretanje ne čeka da se veliki istekli `usage_history` zaostatak skupi i izbriše. Prolaz se izvodi u pozadini jedan UTC dan po naredbi i daje između dana (svakodnevno zbrajanje i brisanje i dalje se izvršavaju sinhrono na SQLite), a zakazani prolaz zadržavanja se serijalizira iza njega umjesto da se preklapa. Svako pokretanje bilježi `compliance.cleanup` događaj revizije s brojkama brisanja po tablici, a prolaz istorije korištenja evidentira jednu liniju napretka po obrisanom danu. Sjecanje dnevnika proxyja je grupno (`BATCH_SIZE = 5000`) kako bi se izbjegla duga zaključavanja pisanja. Istekli `call_logs` redovi i redovi iznad `call_logs` cap brišu se 500 odjednom. Prolaz se prepušta petlji događaja nakon svake od ovih grupa, tako da se zahtjevi poslužuju između.
 
-Ručno čišćenje historije zahtjeva je odvojeno od zadržavanja. Stranica Request Logs poziva `POST /api/settings/purge-request-history`, što briše `call_logs`, naslijeđene `request_detail_logs` i lokalne artefakte zahtjeva unutar `${DATA_DIR}/call_logs/`.
+Ručno čišćenje historije zahtjeva je odvojeno od zadržavanja. Stranica evidencije zahtjeva poziva `POST /api/settings/purge-request-history`, koji briše `call_logs`, naslijeđeni `request_detail_logs` i lokalne artefakte zahtjeva pod `${DATA_DIR}/call_logs/`.
 
-Zadane vrijednosti su definisane u `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Zadane postavke su definirane u `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (po API ključu)
 

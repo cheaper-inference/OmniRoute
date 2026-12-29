@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import React from "react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -106,6 +107,67 @@ describe("ApiKeyAccessEditorClient", () => {
   let fetchUrls: string[] = [];
   let keyGetCount = 0;
 
+  it("edits independent MCP scopes, retains failed input, and reloads saved explicit grants", async () => {
+    installFetch(
+      { patch: () => jsonResponse({ error: "Synthetic save failure" }, 500) },
+      {
+        ...sampleKey,
+        scopes: ["self:usage", "custom:keep"],
+      }
+    );
+    await renderLoaded();
+    const connect = screen.getByRole("switch", { name: "Connect to MCP" }) as HTMLInputElement;
+    const read = screen.getByRole("switch", { name: "Read CCR content" }) as HTMLInputElement;
+    expect(connect.checked).toBe(false);
+    expect(read.checked).toBe(false);
+    connect.focus();
+    expect(document.activeElement).toBe(connect);
+    await userEvent.setup().keyboard(" ");
+    fireEvent.click(read);
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls.length).toBe(1));
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "Connect to MCP" }).hasAttribute("disabled")).toBe(
+        false
+      )
+    );
+    expect(
+      (screen.getByRole("switch", { name: "Connect to MCP" }) as HTMLInputElement).checked
+    ).toBe(true);
+    expect(patchCalls[0].body.scopes).toEqual([
+      "self:usage",
+      "custom:keep",
+      "mcp:connect",
+      "read:compression",
+    ]);
+    cleanup();
+    installFetch(
+      {},
+      {
+        ...sampleKey,
+        scopes: ["admin", "self:usage", "custom:keep", "mcp:connect", "read:compression"],
+      }
+    );
+    await renderLoaded();
+    expect(
+      (screen.getByRole("switch", { name: "Read CCR content" }) as HTMLInputElement).checked
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("switch", { name: "Connect to MCP" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls.length).toBe(2));
+    expect(patchCalls[1].body.scopes).toEqual([
+      "admin",
+      "self:usage",
+      "custom:keep",
+      "read:compression",
+    ]);
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("switch", { name: "Connect to MCP" }) as HTMLInputElement).checked
+      ).toBe(false)
+    );
+  });
+
   function installFetch(options: FetchOptions = {}, initialKey: KeyRecord = sampleKey) {
     let serverKey: KeyRecord = { ...initialKey };
     keyGetCount = 0;
@@ -138,6 +200,15 @@ describe("ApiKeyAccessEditorClient", () => {
       }
       if (urlStr.includes("/api/providers")) {
         return jsonResponse({ connections: [] });
+      }
+      if (urlStr.includes("/api/budget-rules/effective")) {
+        return jsonResponse({
+          exempt: false,
+          allowances: [],
+          pools: [],
+          replaced: [],
+          otherLimits: [],
+        });
       }
       return jsonResponse({});
     });
@@ -667,6 +738,33 @@ describe("ApiKeyAccessEditorClient", () => {
     });
     expect(await modelButton("openai/gpt-4o-mini")).toBeNull();
     expect(await modelButton("anthropic/claude-3-5-sonnet")).not.toBeNull();
+  });
+
+  it("finds a model by words typed in any order, provider included", async () => {
+    installFetch({
+      models: () =>
+        jsonResponse({
+          data: [
+            { id: "one/v4.1-flash", name: "V4.1 Flash", owned_by: "deepseek" },
+            { id: "two/v5-flash", name: "V5 Flash", owned_by: "openai" },
+          ],
+        }),
+    });
+    currentSearch = "tab=models";
+    await renderLoaded();
+    fireEvent.click(screen.getByRole("button", { name: /restrict/i }));
+
+    const search = await screen.findByPlaceholderText(messages.apiManager.searchModels);
+    // Each provider group has one expand button named after it; a group with no match is dropped.
+    const group = (provider: RegExp) =>
+      screen
+        .queryAllByRole("button", { name: provider })
+        .filter((button) => button.hasAttribute("aria-expanded"));
+    await waitFor(() => expect(group(/^openai$/i)).toHaveLength(1));
+
+    fireEvent.change(search, { target: { value: "flash deepseek" } });
+    await waitFor(() => expect(group(/^openai$/i)).toHaveLength(0));
+    expect(group(/^deepseek$/i)).toHaveLength(1);
   });
 
   it("shows the model selection cap inline on the Models tab", async () => {

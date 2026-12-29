@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol-server met 110 tools voor routering, cache, compressie, geheugen, skills, proxy, pool, Radar en contextbronbewerkingen.
+> Model Context Protocol-server met 129 tools voor routering, cache, compressie, geheugen, skills, proxy, pool, Radar en contextbronbewerkingen.
 >
-> Gezaghebbende bron: `open-sse/mcp-server/server.ts` berekent **110 unieke tools** met `countUniqueMcpTools()`: 45 canonieke definities (inclusief de zes CCR-levenscyclustools, het agent-skills-trio, `omniroute_radar_catalog` en `omniroute_x_search`), plus geheugen (3), skills (4), GitHub-skills (3), pool (6), gamificatie (8), plug-ins (8), Notion (6), Obsidian (22), lokaal corpus (3) en twee compressietools die alleen voor RTK beschikbaar zijn.
+> Bron van waarheid: `open-sse/mcp-server/server.ts` telt verschillende gereedschapsnamen met `countUniqueMcpTools()`. Het voegt zich bij de canonieke definities in `schemas/tools.ts` met de modules geheugen, vaardigheden, agentvaardigheden, GitHub vaardigheden, pool, gamification, plug-in, Notion, Obsidian, lokaal corpus, compressie en Rosebud. Een tool gedefinieerd in meer dan één module telt één keer mee. Voor het huidige nummer voert u `npm run facts -- --key=code.mcpTools` uit vanuit een bronafhandeling.
 
 ## Installatie
 
@@ -50,6 +50,8 @@ De MCP server stelt drie transporten beschikbaar, allemaal ondersteund door deze
 Het actieve HTTP transport (`sse` of `streamable-http`) wordt geselecteerd door de `mcpTransport` instelling. Door van transport te wisselen, worden bestaande sessies op het andere transport afgesloten.
 
 ### Toegang op afstand (omzeilen van scope)
+
+Voor de [Rosebud-middelen en gametools](../providers/ROSEBUD.md) zijn een managementreferentie en een lokale of LAN -beller vereist. Er zijn ook API sleutelverbindingsbeperkingen van toepassing.
 
 `/api/mcp/*` bevindt zich in de LOCAL_ONLY laag (`src/server/authz/routeGuard.ts`). De routebewaker herkent loopback- en vertrouwde privé-LAN-peers. Andere clients kunnen de transporten bereiken wanneer de geconfigureerde `/api/mcp/` bypass is ingeschakeld en zij een `Authorization: Bearer <api-key>` presenteren met `mcp:connect`, `manage` of `admin`. Een geauthenticeerde dashboardsessie kan ook aan deze omzeiling voldoen.
 
@@ -238,9 +240,7 @@ Zie [AGENT-SKILLS.md](./AGENT-SKILLS.md) voor de volledige catalogus en hoe exte
 
 ## Gerelateerde frameworks (v3.8.0)
 
-De bovenstaande inventaris van MCP-tools (110 unieke tools, berekend door `countUniqueMcpTools()`) is bewust
-beperkt tot runtimebewerkingen voor routering, cache, compressie, geheugen, skills, proxy's en contextbronnen. Twee aangrenzende
-frameworks worden in v3.8.0 samen met de MCP-server geleverd en worden afzonderlijk gedocumenteerd:
+De MCP toolinventaris hierboven (geteld door `countUniqueMcpTools()`) is opzettelijk gericht op runtime routing/cache/compression/memory/skills/proxy/context-source bewerkingen. Twee aangrenzende raamwerken worden naast de MCP server geleverd in v3.8.0 en worden afzonderlijk gedocumenteerd:
 
 ### Cloud Agents
 
@@ -434,7 +434,7 @@ Registers voor MCP-tools, prompts en resources kunnen beschrijvingen tijdens reg
 
 Beschrijvingcompressie verkleint de metadata van elke tool; **reductie van toolcardinaliteit** gaat nog een stap verder door te verminderen _hoeveel_ tools überhaupt worden aangekondigd. Door minder tools in het `tools/list`-manifest te publiceren, dalen de tokenkosten per aanvraag die het model van de client voor de toolcatalogus betaalt ("laag 5"-compressie). De implementatie is een zuiver, statusloos filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), dat is geïntegreerd in de registratielus in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, standaard uitgeschakeld.** Het filter wordt alleen uitgevoerd wanneer ten minste één van twee omgevingsvariabelen is ingesteld; als geen van beide is ingesteld, worden alle 110 tools ongewijzigd aangekondigd.
+**Opt-in, standaard uitgeschakeld.** Het filter wordt alleen uitgevoerd wanneer ten minste één van twee omgevingsvariabelen is ingesteld; als geen van beide is ingesteld, worden alle 129 tools ongewijzigd aangekondigd.
 
 | Variabele        | Modus                                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------- |

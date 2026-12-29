@@ -135,7 +135,7 @@ class GeneratedContentTracker {
     if (typeof event.type === "string" && event.type.startsWith("response."))
       return this.responses(event);
     if (Array.isArray(event.choices))
-      return event.choices.forEach((choice, index) => this.choice(choice, index));
+      return event.choices.forEach((choice: unknown, index) => this.choice(choice, index));
     const candidates = event.candidates ?? record(event.response).candidates;
     if (Array.isArray(candidates)) return this.gemini(candidates);
     this.claude(event);

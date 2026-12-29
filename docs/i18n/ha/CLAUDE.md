@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Duk dokokin aikin suna rayuwa a cikin [`AGENTS.md`](AGENTS.md)** — tushen gaskiya guda ɗaya ga kowane mataimaki AI ; shigo da kayan da ke sama ya riga ya loda shi. Kada a sake ƙara dokokin aikin nan. Duk abin da ke ƙasa ya shafi ONLY zuwa Claude Code — gyare-gyaren aiki na ƙa'idodin da aka riga aka ayyana a `AGENTS.md`.
-
-## Keɓewar aiki — Claude Code ƙayyadaddun bayanai
-
-- Tabbatar da reshen tushe tare da mai aiki ta hanyar `AskUserQuestion` (Hard Rule #19) sai dai idan sun riga sun faɗa muku.
-- Ƙirƙirar itacen aiki tare da `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (ta sauka ƙarƙashin `.claude/worktrees/`, hard-links `node_modules` da kwafi `.husky/_`), sannan a kira `EnterWorktree` tare da `path`. Koyaushe wuce tushe: ba tare da shi rubutun yana ɗaukar `release/*` mafi girma ba, wanda ƙila ba shine wanda mai aiki ya tabbatar ba. Itacen aikin da `EnterWorktree` ke ƙirƙira da kansa ba shi da maɗauran haɗin kai ko ƙugiya, don haka babu wata ƙofar da ta riga ta ƙaddamar da ita.
+Dokokin da duk masu ba da gudummawa suka raba suna cikin [AGENTS.md](../../../AGENTS.md). Shigo da ke sama yana lodinsu.
 
 ## Subagents da git
 
-Duk wani wakilin da ya taɓa git (Agent Tool or Workflow script) yana samun Hard Rule #22 a's `git stash` ban verbatim a cikin gaggawar — da aka yi rikodin sake aukuwar lamarin ya zo ta hanyar mai magana.
-
-## Shirye-shiryen kayan tarihi — yana da iko ya wuce hanya
-
-Superpowers skills announce defaults under `docs/superpowers/plans/`, `docs/superpowers/specs/` and `docs/research/`. Sake rubuta kowanne zuwa `_tasks/` daidai yake a cikin `AGENTS.md` → "Tsarin Tsare-tsare & Bincike Abubuwan Kaya" kafin rubutawa, kuma yi shi da `git -C _tasks …`, ba a cikin babban repo ba.
-
-## Scratch fayiloli — `_artifacts/`, ba `/tmp`
-
-Wannan aikin yana ƙetare ɓangarorin ɗorawa na kayan aiki (`/tmp/claude-*/…`). Rubuta fayilolin wucin gadi — fitarwa, samar da zips, matsakaicin fitowar — zuwa `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/` na lokaci-lokaci: hanyar `_*` mai gitignored, don haka mai aiki ya nemo kuma yana share duk wani karce a wuri guda. Tsare-tsare masu dorewa, ƙayyadaddun bayanai, bincike da kashewa suna zuwa `_tasks/` maimakon (Hard Dokokin #23).
-
-## Red tushe
-
-Don matse jajayen da aka tara (tushe tip + ja PRs), yi amfani da fasaha `/sweep-reds`.
+Lokacin da kuka ba Git aiki ga mai ba da izini, haɗa a cikin umarninsa haramcin `git stash` daga ƙaƙƙarfan ƙa'idar #22a.

@@ -406,7 +406,11 @@ export default function AuthzSection() {
                   )}
                 </div>
               </div>
-              <p className="text-sm text-text-muted mb-3">{tier.description}</p>
+              <p className="text-sm text-text-muted mb-3">
+                {typeof t.has === "function" && t.has(`authz.tierDescription.${tier.name}`)
+                  ? t(`authz.tierDescription.${tier.name}`)
+                  : tier.description}
+              </p>
               <ul className="flex flex-col gap-2">
                 {tier.prefixes.map((prefix) => {
                   const badge = tierBadgeVariant(

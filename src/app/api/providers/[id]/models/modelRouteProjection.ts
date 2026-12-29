@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
 import { filterChatSelectableModels } from "@omniroute/open-sse/services/modelEndpointPolicy.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getModelIsHidden } from "@/lib/db/models";
@@ -16,8 +17,8 @@ import { recordDiscoveryOutcome } from "./discovery/discoveryOutcome";
 
 export function filterModelsForRoute<
   T extends { id: string; supportedEndpoints?: readonly string[] },
->(provider: string, models: readonly T[], chatOnly: boolean): T[] {
-  const selectable = filterSelectableModels(provider, models);
+>(provider: string, models: readonly T[], chatOnly: boolean, baseUrl?: unknown): T[] {
+  const selectable = filterSelectableModels(provider, models, { includeDeprecated: true, baseUrl });
   return chatOnly ? filterChatSelectableModels(provider, selectable) : selectable;
 }
 
@@ -45,14 +46,15 @@ function toLiveModel(item: Record<string, unknown>): { id: string; name: string 
   return { id: itemId, name: itemName };
 }
 
+type NoAuthPayload = Record<string, unknown> & { models: Array<{ id: string }> };
+
 /**
  * The outcome of a live no-auth discovery: the live catalog, or the reason the
  * live catalog could not be used. The reason is a code or an HTTP status —
  * never a message, a body or an URL.
  */
 type NoAuthLiveOutcome =
-  | { kind: "live"; payload: Record<string, unknown> }
-  | { kind: "failed"; failure: DiscoveryFailure };
+  { kind: "live"; payload: NoAuthPayload } | { kind: "failed"; failure: DiscoveryFailure };
 
 async function fetchLiveNoAuthModels(
   modelsUrl: string,
@@ -110,7 +112,7 @@ export async function buildNoAuthModelsResponse(
       ? registryEntry.modelsUrl
       : null;
   let liveFailure: DiscoveryFailure | undefined;
-  let livePayload: Record<string, unknown> | null = null;
+  let livePayload: NoAuthPayload | null = null;
   if (modelsUrl) {
     const live = await fetchLiveNoAuthModels(
       modelsUrl,
@@ -137,7 +139,11 @@ export async function buildNoAuthModelsResponse(
     });
   // Keep the outcome of this discovery: the response carrying it is gone on the next read.
   recordDiscoveryOutcome(payload);
-  return NextResponse.json(payload);
+  const prefixOnlyModelIds = selectPrefixOnlyModelIds(
+    providerId,
+    payload.models.map((model) => model.id)
+  );
+  return NextResponse.json({ ...payload, prefixOnlyModelIds });
 }
 
 function buildLocalCatalogPayload(
@@ -146,7 +152,7 @@ function buildLocalCatalogPayload(
   excludeHidden: boolean,
   chatOnly: boolean,
   hasModelsUrl: boolean
-): Record<string, unknown> {
+): NoAuthPayload {
   const catalog = mergeLocalCatalogModels(
     getModelsByProviderId(providerId) || [],
     getStaticModelsForProvider(providerId) || []

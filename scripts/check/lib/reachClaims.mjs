@@ -12,6 +12,11 @@ const DISTRIBUTION_ROWS = new Map([
   ["Docker pulls, both images", "dockerPulls"],
   ["All GitHub release asset downloads", "releaseDownloads"],
 ]);
+const COMMUNITY_ROWS = new Map([
+  ["Discord members", "discordMembers"],
+  ["Telegram members", "telegramMembers"],
+  ["WhatsApp followers", "whatsappFollowers"],
+]);
 const VIDEO_ROWS = new Map([
   ["YouTube", ["youtubeVideos", "youtubeViews"]],
   ["Instagram", ["instagramVideos", "instagramViews"]],
@@ -30,6 +35,7 @@ const SNAPSHOT_FIELDS = [
 const CLAIMS = [
   { id: "distributionCollectedOn", key: "collectedOn", format: "date" },
   ...Array.from(DISTRIBUTION_ROWS.values(), (key) => ({ id: key, key, format: "floor" })),
+  ...Array.from(COMMUNITY_ROWS.values(), (key) => ({ id: key, key, format: "exact" })),
   ...Array.from(VIDEO_ROWS.values()).flatMap((keys) =>
     keys.map((key) => ({ id: key, key, format: "exact", video: true }))
   ),
@@ -192,7 +198,7 @@ function claimsOnLine(line, offset, section, distance) {
   if (cells.length < 5 || cells.at(-1).trim() !== "") return [];
   const label = cells[1].trim();
   if (section === DISTRIBUTION_HEADING) {
-    const id = DISTRIBUTION_ROWS.get(label);
+    const id = DISTRIBUTION_ROWS.get(label) ?? COMMUNITY_ROWS.get(label);
     return id ? [cellClaim(cells, 2, id, offset)] : [];
   }
   const keys = VIDEO_ROWS.get(label);

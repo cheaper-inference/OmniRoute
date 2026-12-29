@@ -10,7 +10,7 @@ OmniRoute publicerar npm + Docker artefakter. Dessa grindar tillhandahåller hä
 | -------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
 | SLSA härkomst (npm)  | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                             | endast om publiceringen misslyckas | märke npmjs / `npm audit signatures`               |
 | SBOM npm             | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                             | bara om generationen misslyckas    | Släpp tillgången + artefakt                        |
-| SBOM bild            | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (sammanfoga)             | rådgivande                         | CycloneDX artefakt                                 |
+| SBOM bild            | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (sammanfoga)             | rådgivande                         | CycloneDX arbetsflödeskörningsartefakt             |
 | SBOM bildbevis       | BuildKit via `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (bygg, alla 4 varianter) | bara om bygget misslyckas          | SPDX SBOM bifogas bildindexet i registret          |
 | Härkomstbildintyg    | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (bygg, alla 4 varianter) | bara om bygget misslyckas          | SLSA härkomst bifogad till bildindexet i registret |
 | Trivy CVE (SARIF)    | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (sammanfoga)             | rådgivande                         | SARIF (HIGH+CRITICAL) → Säkerhetsfliken            |
@@ -24,7 +24,7 @@ Bilden CVE Ratchet använder** två steg** i `docker-publish.yml`: steget SARIF 
 
 ## Verifierar bildintyg
 
-Den attesterade SPDX SBOM täcker det sista bildstadiet, vilket är BuildKit standarden. `merge` jobbet använder fortfarande `anchore/sbom-action` för att publicera en kompletterande CycloneDX SBOM som ett arbetsflödeskörningsartefakt för andra versioner än `main`.
+Den attesterade SPDX SBOM täcker det sista bildstadiet, vilket är BuildKit standarden. `merge` jobbet använder fortfarande `anchore/sbom-action` för att publicera en kompletterande CycloneDX SBOM som ett arbetsflödeskörningsartefakt för andra versioner än `main`. Den är inte kopplad till GitHub Release: jobbet har bara `contents: read`, så handlingens releaseuppladdning är avstängd.
 
 Ersätt `<version>` med en publicerad version som innehåller intyg och kör dessa kommandon.
 

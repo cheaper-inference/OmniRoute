@@ -226,7 +226,7 @@ test("a first argument that coincidentally contains a printf token does not swal
 });
 
 test("stream status colors are stripped from persisted log entries", async () => {
-  const { formatStreamStatus } = await import("../../open-sse/utils/streamStatusColor.ts");
+  const { formatStreamLogLine } = await import("../../open-sse/utils/streamStatusColor.ts");
   const statuses = [
     "complete",
     "client_disconnect",
@@ -234,24 +234,28 @@ test("stream status colors are stripped from persisted log entries", async () =>
     "aborted",
     "error: unknown",
   ];
+  const prefix = "[12:34:56] 🌊 [STREAM] OPENAI | model | 12ms | ";
+  const previousColors = process.env.APP_LOG_COLORS;
   try {
+    process.env.APP_LOG_COLORS = "true";
     initConsoleInterceptor();
     for (const status of statuses) {
-      // Force coloring on (as APP_LOG_COLORS=true or a TTY would) to prove the file stays plain.
-      console.log(
-        `[12:34:56] 🌊 [STREAM] OPENAI | model | 12ms | ${formatStreamStatus(status, true)}`
-      );
+      const line = formatStreamLogLine(prefix, status);
+      assert.ok(line.includes("\x1b"));
+      console.log(line);
     }
     __consoleInterceptorInternals.reset();
     const entries = readEntries();
     for (const status of statuses) {
-      const expected = `[12:34:56] 🌊 [STREAM] OPENAI | model | 12ms | ${status}`;
+      const expected = `${prefix}${status}`;
       const entry = entries.find((entry) => entry.message === expected);
       assert.ok(entry, `plain stream status ${status} was not persisted`);
       assert.equal(entry.component, "STREAM");
       assert.ok(!String(entry.message).includes("\x1b"));
     }
   } finally {
+    if (previousColors === undefined) delete process.env.APP_LOG_COLORS;
+    else process.env.APP_LOG_COLORS = previousColors;
     __consoleInterceptorInternals.reset();
     fs.rmSync(LOG_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }

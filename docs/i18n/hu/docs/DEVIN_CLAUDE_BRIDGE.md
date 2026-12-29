@@ -4,54 +4,27 @@
 
 ---
 
-A `devin-cli-agentic` lehetővé teszi, hogy a valódi Claude Code futtatókörnyezet az OmniRoute helyi Anthropic
-Messages végpontját használja, miközben a hivatalos Devin CLI ACP stdio kapcsolaton keresztül biztosítja a modellválaszokat. Ez
-nem módosítja a meglévő Anthropic-, Claude OAuth-, Claude Web- vagy `devin-cli`-szolgáltatókat.
+`devin-cli-agentic` lehetővé teszi, hogy a valódi Claude kód futtatókörnyezete használja OmniRoute helyi Anthropic Messages végpontját, míg a hivatalos Devin CLI modellválaszokat ad ACP stdio-n keresztül. Nem módosítja a meglévő Anthropic, Claude OAuth, Claude Web vagy `devin-cli` szolgáltatókat.
 
-A kliens által kezelt eszközhívásokat a `devin-cli-agentic` (álneve `dva`),
-Claude-formátumú, eszközhasználatra képes szolgáltatón keresztül irányítsa. A régi `devin-cli` (`dv`) ACP-végrehajtó
-csak szöveges: a Devin eszközök nélküli összegzőjét futtatja, és nem tud eszközhívásokat visszaadni. A modell
-metaadatai ennek megfelelően vannak megjelölve, így az eszközöket igénylő kombinált útválasztás elkerüli.
+Az ügyfél tulajdonában lévő eszközhívásokhoz `devin-cli-agentic` (alias `dva`), a Claude-formátumú eszköz-képes szolgáltatón keresztül haladjon. Az örökölt `devin-cli` (`dv`) ACP végrehajtó csak szöveges: futtatja a Devin eszköz nélküli összesítőjét, és nem ad vissza eszközhívásokat. A modell metaadatai ennek megfelelően vannak megjelölve, így az eszközigényes kombinált útválasztás elkerüli.
 
-> **Jelenlegi állapot: rögzített Claude Code `2.1.258`; az offline és élő ellenőrzés legutóbb
-> a `2.1.220` verzión lett rögzítve.** A `2.1.220` rögzítés három elkülönített forgatókönyvet
-> hajtott végre a Devin CLI `3000.2.17` és az `swe-1-7-lightning` modell használatával; ez az utolsó élő futtatás igazolta a kliens által kezelt `Read`,
-> `Edit` és `Bash` köröket, a sikeres `npm test` eredményeket, a projektparancsok és készségek
-> felderítését, a kizárólag Devinre történő útválasztást, valamint azt, hogy nem történt kimenő Claude-forgalom. A rögzített verziót ezután `2.1.258`-ra
-> emelték (ez az a CLI-generáció, amelynek a Claude-identitását az OmniRoute megszemélyesíti, és az első olyan kiadási vonal, amely
-> natívan tartalmazza a Fable 5.1 szintet). Az új rögzített verzión a telepítési réteget és a `claude --version` parancsot
-> ellenőrizték a rögzített alaplemezképen, továbbá a híd egységtesztcsomagja, a `compose config` és a
-> statikus elkülönítési bizonyítás is sikeres — az offline szimulált forgatókönyvet és az élő, három forgatókönyvből álló
-> tesztcsomagot azonban még nem futtatták újra. Futtassa újra ezeket (lásd „A rögzített eszközök frissítése” című részt), mielőtt
-> ezzel a rögzített verzióval támaszkodna a hídra.
+> **Jelenlegi állapot: rögzítve Claude Kód `2.1.337` és Devin CLI `3000.16.16`; offline és élő ellenőrzés utoljára `2.1.220` rögzítették.** A `2.1.220` tű három elszigetelt forgatókönyvet hajtott végre Devin CLI `3000.2.17` és `swe-1-7-lightning` modell révén; az utolsó élő futtatás az ügyfél tulajdonában lévő `Read`, `Edit` és `Bash` fordulatokat, sikeres `npm test` eredményeket, projektparancs- és képességfeltárást, csak Devin-útválasztást és nulla Claude kilépést eredményezett. A csapokat ezután `2.1.258` -ra, majd később `2.1.337` re emeltük Devin CLI `3000.16.16` és Node `26.15.1` segítségével. A rögzített alapkép (linux/arm64) korábbi helyi érvényesítése az eszköztelepítési rétegekre, a Devin archívum ellenőrző összegére, `claude --version` / `devin --version` és `compose config` elemre terjedt ki; A `26.15.1` csomópont érvényesítése még függőben van. Az offline álforgatókönyvet és az élő három forgatókönyvből álló csomagot `2.1.220` óta nem futtatták újra. Futtassa újra őket (lásd: "Rögzített eszközök frissítése"), mielőtt a hídra hagyatkozna ezekkel a csapokkal.
 
-## Architektúra
+## Építészet
 
 ```text
-Claude Code 2.1.258 (elkülönített, nem root jogosultságú Linux-konténer)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-formátumú, hitelesítést nem igénylő szolgáltató)
-  -> devin acp --agent-type summarizer (hivatalos ACP stdio, Devin-eszközök nélkül)
-  -> Devin-fiók a dedikált devin-auth kötetben
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-A hivatalos CLI alapértelmezett ACP-ügynöke képes a saját eszközeit végrehajtani, ezért ez a híd nem azt
-használja. Ehelyett a rögzített `summarizer` ACP-ügynököt indítja el, amelynek hivatalos CLI-módja nem rendelkezik eszközökkel, és
-a szerializált Anthropic-kérést végrehajtási nyomként keretezi. Ha további, Claude által kezelt
-műveletre van szükség, a válasznak pontosan egy kliensoldali eszközborítékot kell tartalmaznia. Minden ACP
-`tool_call` vagy `tool_call_update` elutasításra kerül, mielőtt a válasz
-sikeresként lenne jelenthető.
+A hivatalos CLI alapértelmezett ACP ügynöke képes végrehajtani a saját eszközeit, így ez a híd nem használja. Elindítja a rögzített `summarizer` ACP ügynököt, amelynek hivatalos CLI módjában nincsenek eszközök, és végrehajtási nyomként keretezi a soros Anthropic kérést. Ha egy másik Claude-tulajdonú műveletre van szükség, a válasznak pontosan egy ügyféleszköz-borítékot kell tartalmaznia. Bármely ACP `tool_call` vagy `tool_call_update` visszautasításra kerül, mielőtt a választ sikeresnek lehetne jelenteni.
 
-Az `open-sse/executors/devin-agentic/serializer.ts` fájlban található szerializáló megőrzi a `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` elemeket, valamint a
-Claude Code által biztosított eszközöket. A képek és az ismeretlen blokkok kifejezett hibát eredményeznek. A nagy méretű eszközeredmények
-látható csonkolási jelölőt használnak.
+A `open-sse/executors/devin-agentic/serializer.ts` szerializálója megőrzi `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` fájlokat és a Claude Code által biztosított eszközöket. A képek és az ismeretlen blokkok kifejezetten meghibásodnak. A nagy szerszámeredmények látható csonkításjelzőt használnak.
 
-Az elemző modellkörönként egyetlen önálló `<tool>{...}</tool>` borítékot fogad el. Ellenőrzi
-a nevet a kérés eszközlistája alapján, validálja az argumentumokat az adott eszköz JSON
-Schema sémája szerint, elutasítja az elbeszélő szöveg és a műveletek keverését, és egy korlátozott javítási kísérletet engedélyez. A Claude Code ezután
-helyben végrehajtja az eredményül kapott Anthropic `tool_use` műveletet, és a `tool_result` eredményt az OmniRoute-on keresztül
-visszaküldi.
+Az elemző modellfordulatonként egy önálló `<tool>{...}</tool>` borítékot fogad el. Ellenőrzi a nevet a kérés eszközlistájában, ellenőrzi az eszköz JSON sémájával szembeni argumentumokat, elutasítja a vegyes narrative/actions, és engedélyez egy korlátozott javítást. Claude Code ezután helyileg végrehajtja a kapott Anthropic `tool_use`, és visszaküldi a `tool_result` OmniRoute keresztül.
 
 ## Automatikus útválasztás
 
@@ -190,15 +163,9 @@ Távolítsa el a hídhoz tartozó teljes környezetet, beleértve a névvel ell�
 
 ## Korlátok
 
-- A híd a rögzített, eszközök nélküli `summarizer` szerepkörre támaszkodik, mivel a Devin CLI `3000.2.17`
-  nem biztosít semleges, eszközök nélküli ACP-ügynököt. Az adapter kompenzálja az összefoglaló jellegű
-  köztes válaszokat, de egy korlátozott javítási kísérlet továbbra is explicit módon sikertelen lehet.
-- Az élő ACP-hívások átmeneti `502`/`504` válaszokat adhatnak vissza. A tesztkeretrendszer időben
-  elkülöníti a forgatókönyveket; a tartós hiba továbbra is biztonságosan leállítja a folyamatot,
-  és soha nem választ másik szolgáltatót.
-- Az ACP-környezet minden Anthropic-kérésből újra létrejön; nincs folyamat- vagy munkamenet-affinitás.
+- A híd a rögzített szerszám nélküli `summarizer` szerepre támaszkodik, mert Devin CLI (ellenőrizve `3000.2.17`) nem tesz közzé semleges, szerszám nélküli ACP ügynököt. Az adapter kompenzálja az összefoglaló alakú köztes válaszokat, de egy korlátozott javítás még mindig meghiúsulhat.
+- Az élő ACP hívások tranziens `502`/`504` válaszokat adhatnak vissza. A hevederek forgatókönyvei; a tartós hiba továbbra is hibamentes marad, és soha nem választ másik szolgáltatót.
+- ACP kontextus minden Anthropic kérésből rekonstruálva van; nincs process/session affinitás.
 - Modellválaszonként egy eszközhívás támogatott; a párhuzamos hívások elutasításra kerülnek.
-- A képek kifejezetten nem támogatottak. A vizuális feldolgozás, a gondolkodási kimenet,
-  az erőfeszítés-szabályozás és az 1M méretű kontextusablak nincs meghirdetve.
-- Az SSE érvényes Anthropic-életcikluseseményeket használ, de csak a korlátozott ACP-forduló
-  összegyűjtése után kerül kibocsátásra; az ACP-adatdarabok továbbítása nem fokozatos.
+- A képek kifejezetten nem támogatottak. A jövőképet, a gondolkodási teljesítményt, az erőfeszítés-vezérlőket és az 1 millió kontextusablakot nem hirdetik.
+- SSE érvényes Anthropic életciklus-eseményeket használ, de a korlátos ACP kör összegyűjtése után kerül kibocsátásra; ACP darabok továbbítása nem növekményesen történik.

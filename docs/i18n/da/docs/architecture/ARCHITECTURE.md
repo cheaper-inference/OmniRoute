@@ -13,7 +13,7 @@ Den leverer et enkelt OpenAI-kompatibelt endpoint (`/v1/*`) og dirigerer trafik 
 
 Kernek funktioner:
 
-- OpenAI-kompatibel API-overflade til CLI/værktøjer (423 udbydere, 159 eksekveringsmoduler)
+- OpenAI-kompatibel API-overflade til CLI/værktøjer (541 udbydere, 159 eksekveringsmoduler)
 - Oversættelse af anmodninger/svar på tværs af udbyderformater
 - Fallback for modelkombinationer (sekvens med flere modeller)
 - Strukturerede kombinationstrin (`provider + model + connection`) med runtime-rækkefølge via `compositeTiers`
@@ -33,7 +33,7 @@ Kernek funktioner:
 - Sanering af svar for streng kompatibilitet med OpenAI SDK
 - Normalisering af roller (developer→system, system→user) for kompatibilitet på tværs af udbydere
 - Konvertering af struktureret output (json_schema → Gemini responseSchema)
-- Lokal persistens for udbydere, nøgler, aliaser, kombinationer, indstillinger og priser (122 DB-moduler)
+- Lokal persistens for udbydere, nøgler, aliaser, kombinationer, indstillinger og priser (213 DB-moduler)
 - Sporing af brug/omkostninger og logning af anmodninger
 - Valgfri cloud-synkronisering til synkronisering af flere enheder/tilstand
 - IP-allowlist/blocklist til adgangskontrol for API

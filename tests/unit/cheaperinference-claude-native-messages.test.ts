@@ -84,6 +84,22 @@ test("all catalog Claude models use the native Claude format", () => {
   }
 });
 
+test("Claude ids missing from the seed catalog still use the native Claude format", () => {
+  for (const id of ["claude-fable-5.2", "claude-opus-5.5", "claude-opus-5.5-fast"]) {
+    assert.equal(
+      CHEAPERINFERENCE_MODELS.some((model) => model.id === id),
+      false,
+      id
+    );
+    assert.equal(getModelTargetFormat("cinf", id), "claude", id);
+    assert.equal(getModelTargetFormat("cheaperinference", `cinf/${id}`), "claude", id);
+  }
+  // Batch variants are served only by the batch endpoint, never by /v1/messages.
+  assert.equal(getModelTargetFormat("cinf", "claude-opus-5.5-batch"), null);
+  // The rule is scoped to this provider.
+  assert.equal(getModelTargetFormat("openai", "claude-opus-5.5"), null);
+});
+
 test("non-Claude catalog models keep their Chat and Responses formats", () => {
   assert.equal(getModelTargetFormat("cinf", CHAT_MODEL), null);
   assert.equal(getModelTargetFormat("cinf", RESPONSES_MODEL), "openai-responses");
@@ -93,7 +109,8 @@ test("executor routes to Messages, Chat or Responses using the model format", ()
   const executor = new CheaperInferenceExecutor();
   assert.match(executor.buildUrl(CLAUDE_MODEL, true), /\/v1\/messages$/);
   assert.match(executor.buildUrl(CHAT_MODEL, true), /\/v1\/chat\/completions$/);
-  assert.match(executor.buildUrl(CUSTOM_CLAUDE_MODEL, true), /\/v1\/chat\/completions$/);
+  assert.match(executor.buildUrl(CUSTOM_CLAUDE_MODEL, true), /\/v1\/messages$/);
+  assert.match(executor.buildUrl("claude-opus-5.5-batch", true), /\/v1\/chat\/completions$/);
   assert.match(executor.buildUrl(RESPONSES_MODEL, true), /\/v1\/responses$/);
 });
 

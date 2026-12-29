@@ -23,41 +23,41 @@ Profaịlụ abụọ a bụ **nhọrọ maka ịgbasa nhazi ndị ruru oke SQLi
 
 ## Profaịlụ abụọ ahụ
 
-### `memory` — Sidecar Ebe Nchekwa Vector Qdrant
+### `memory` — Qdrant Vector ebe nchekwa Sidecar
 
-**Mgbe a ga-eme ka ọ rụọ ọrụ:**
+**Mgbe ị ga-atụgharị:**
 
-- > embeddings 1M n'otu nhazi (sqlite-vec na-amalite iji nwayọọ mgbe ọnụ ọgụgụ buru ibu).
-- Nhazi nwere ọtụtụ oyiri nke chọrọ ka `omniroute-1/2/3` kerịta ọnọdụ vector.
-- Ị nweelarị cluster Qdrant mpụga (Qdrant Cloud, nke dị n'ime ụlọ ọrụ).
+- > 1M agbakwunyere n'otu ntinye (sqlite-vec na-amalite iji nwayọọ na ọnụ ọgụgụ).
+- Mbugharị ọtụtụ oyiri chọrọ steeti vector nkekọrịta gafee `omniroute-1/2/3`.
+- Ị nweela ụyọkọ Qdrant mpụga (Qdrant Cloud, on-prem).
 
-**Ihe ọ na-agbakwunye:**
+**Ihe ọ na-agbakwụnye:**
 
-| Ọrụ      | Image                   | Ports       | Nkọwa                                                         |
-| -------- | ----------------------- | ----------- | ------------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Index HNSW; volume na-adịgide adịgide `omniroute_qdrant_data` |
+| Ọrụ      | Onyonyo                 | ọdụ ụgbọ mmiri | Ihe ndetu                                                  |
+| -------- | ----------------------- | -------------- | ---------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP    | HNSW index; olu na-adịgide adịgide `omniroute_qdrant_data` |
 
-**Ime ka ọ rụọ ọrụ:** mee ka `qdrantEnabled = true` na UI Ntọala **ma ọ bụ** tọọ mgbanwe env `QDRANT_HOST=qdrant`. Lee [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) maka iwu usoro ebute ụzọ (tebụl ntọala → mgbanwe env → ndabara).
+**Nkwalite:** tụgharịa `qdrantEnabled = true` na Ntọala UI** ma ọ bụ** setịpụrụ `QDRANT_HOST=qdrant` env. Hụ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) maka iwu izizi (tebulu ntọala → env var → ndabara).
 
-**Mgbanwe env:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lee ahịrị 1672-1683 na `.env.example`).
+**Ihe atụ:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lee ahịrị `.env.example` 1672-1683).
 
-### `bifrost` — Sidecar Router Tier-1 Bifrost
+### `bifrost` — Bifrost Tier-1 rawụta Sidecar
 
-**Mgbe a ga-eme ka ọ rụọ ọrụ:**
+**Mgbe ị ga-atụgharị:**
 
-- Ị na-eji oyiri `omniroute` ≥3 ma chọọ ka e jikọta ntụgharị ndị na-eweta ọrụ n'otu usoro Go.
-- Ị chọrọ otu ebe maka audit/ndekọ log nke arịrịọ ndị na-aga n'aka ndị na-eweta ọrụ upstream n'ofe oyiri niile.
-- Ị chọrọ ịgbasa oyi akwa routing Tier-1 n'ụzọ kwụ ọtọ, na-adabereghị na oyiri OmniRoute.
+- Ị na-agba ọsọ ≥ 3 `omniroute` oyiri ma chọọ ntụgharị onye na-eweta ya n'otu usoro Go.
+- Ịchọrọ otu elu audit/logging maka arịrịọ ndị na-eweta ihe n'ofe niile.
+- Ịchọrọ nlegharị anya kwụ ọtọ nke oyi akwa ntụgharị Tier-1 na-adabereghị na ụdị OmniRoute.
 
-**Ihe ọ na-agbakwunye:**
+**Ihe ọ na-agbakwụnye:**
 
-| Ọrụ       | Image                             | Ports  | Nkọwa                                                                              |
-| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Router Tier-1 e wuru na Go; volume log na-adịgide adịgide `omniroute_bifrost_logs` |
+| Ọrụ       | Onyonyo                           | ọdụ ụgbọ mmiri | Ihe ndetu                                                                                       |
+| --------- | --------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`         | Onye rawụta Tier-1 dabere na aga; akwụkwọ ndekọ na-adịgide adịgide olu `omniroute_bifrost_logs` |
 
-**Ime ka ọ rụọ ọrụ:** tọọ `BIFROST_BASE_URL=http://bifrost:8080` na `.env.example`. Ụzọ proxy sidecar dị ugbu a na [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (nke agbakwunyere na PR #4381) ga-achọpụta nke a na-akpaghị aka.
+**Nkwalite:** tọọ `BIFROST_BASE_URL=http://bifrost:8080` na `.env.example`. Ụzọ proxy sidecar dị na [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (agbakwunyere na PR #4381) ga-ebulite nke a na-akpaghị aka.
 
-**Mgbanwe env:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lee ahịrị 1685-1695 na `.env.example`).
+**Ihe atụ:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lee ahịrị `.env.example` 1685-1695).
 
 ## Ihe PR a na-ekwupụta hoo haa na ọ naghị eme
 

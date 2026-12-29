@@ -8,7 +8,7 @@
  * the caller to pass through unchanged.
  */
 
-const DATA_URL_BASE64_PATTERN = /^data:([^;]+);base64,(.+)$/;
+import { parseBase64DataUrl, stripBase64Whitespace } from "../utils/dataUrl.ts";
 
 /** Returns a Claude block for an OpenAI media part, or null for non-media blocks. */
 export function convertOpenAiMediaBlock(
@@ -24,31 +24,36 @@ export function convertOpenAiMediaBlock(
     return claudeImageBlockFromUrl(record.image);
   }
 
-  if (record.type === "file") {
-    const file = readRecord(record.file);
-    const fileData = toNonEmptyString(file?.file_data) || toNonEmptyString(file?.data);
-    if (!fileData) return null;
-    const title = toNonEmptyString(file?.filename);
-    const match = fileData.match(DATA_URL_BASE64_PATTERN);
-    if (match) {
-      const mediaType = match[1];
-      const source = { type: "base64", media_type: mediaType, data: match[2] };
-      if (mediaType === "application/pdf") {
-        return { type: "document", source, ...(title ? { title } : {}) };
-      }
-      if (mediaType.startsWith("image/")) {
-        return { type: "image", source };
-      }
-      return null;
+  return record.type === "file" ? claudeFileBlock(record.file) : null;
+}
+
+function claudeFileBlock(value: unknown): Record<string, unknown> | null {
+  const file = readRecord(value);
+  const fileData = toNonEmptyString(file?.file_data) || toNonEmptyString(file?.data);
+  if (!fileData) return null;
+  const title = toNonEmptyString(file?.filename);
+  const parsed = parseBase64DataUrl(fileData);
+  if (parsed) {
+    const mediaType = parsed.mediaType;
+    const source = {
+      type: "base64",
+      media_type: mediaType,
+      data: stripBase64Whitespace(parsed.data),
+    };
+    if (mediaType === "application/pdf") {
+      return { type: "document", source, ...(title ? { title } : {}) };
     }
-    if (/^https?:\/\//i.test(fileData)) {
-      return {
-        type: "document",
-        source: { type: "url", url: fileData },
-        ...(title ? { title } : {}),
-      };
+    if (mediaType.startsWith("image/")) {
+      return { type: "image", source };
     }
     return null;
+  }
+  if (/^https?:\/\//i.test(fileData)) {
+    return {
+      type: "document",
+      source: { type: "url", url: fileData },
+      ...(title ? { title } : {}),
+    };
   }
 
   return null;
@@ -81,9 +86,16 @@ export function collectClaudeMediaBlocks(content: unknown): Array<Record<string,
 function claudeImageBlockFromUrl(rawUrl: unknown): Record<string, unknown> | null {
   const url = toNonEmptyString(rawUrl);
   if (!url) return null;
-  const match = url.match(DATA_URL_BASE64_PATTERN);
-  if (match) {
-    return { type: "image", source: { type: "base64", media_type: match[1], data: match[2] } };
+  const parsed = parseBase64DataUrl(url);
+  if (parsed) {
+    return {
+      type: "image",
+      source: {
+        type: "base64",
+        media_type: parsed.mediaType,
+        data: stripBase64Whitespace(parsed.data),
+      },
+    };
   }
   return { type: "image", source: { type: "url", url } };
 }

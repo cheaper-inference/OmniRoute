@@ -127,3 +127,48 @@ test("normalizeClaudeUpstreamMessages drops unsupported parts and logs via the b
   assert.equal(logged.length, 1);
   assert.match(logged[0], /Dropped unsupported content part type="thinking"/);
 });
+
+test("system extraction retains unmarked text references in order across developer turns", () => {
+  const block = { type: "text", text: "keep" };
+  const user = { role: "user", content: "hello" };
+  const payload = {
+    system: [{ type: "text", text: "base" }],
+    messages: [
+      { role: "SYSTEM", content: [{ type: "text", text: "" }, block] },
+      user,
+      { role: "Developer", content: "end" },
+    ],
+  };
+  extractSystemMessagesToBody(payload);
+  assert.equal(payload.system[1], block);
+  assert.deepEqual(
+    payload.system.map((part) => part.text),
+    ["base", "keep", "end"]
+  );
+  assert.deepEqual(payload.messages, [user]);
+});
+
+test("inlined attachments and collapsed tool results retain cache markers in order", () => {
+  const cache_control = { type: "ephemeral" };
+  const payload = {
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "file", file: { name: "notes", content: "first" }, cache_control },
+          {
+            type: "tool_result",
+            tool_use_id: "t",
+            content: [{ type: "text", text: "second" }],
+            cache_control,
+          },
+        ],
+      },
+    ],
+  };
+  normalizeClaudeUpstreamMessages(payload);
+  assert.deepEqual(payload.messages[0].content, [
+    { type: "text", text: "[notes]\nfirst", cache_control },
+    { type: "text", text: "[Tool Result: t]\nsecond", cache_control },
+  ]);
+});

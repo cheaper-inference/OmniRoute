@@ -72,8 +72,9 @@ export default function GetStarted() {
 
               {/* Terminal content */}
               <div className="p-6 font-mono text-sm leading-relaxed overflow-x-hidden">
-                <div
-                  className="flex items-center gap-2 mb-4 group cursor-pointer min-w-0"
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 mb-4 group cursor-pointer min-w-0 text-left"
                   onClick={() => void copy(command)}
                 >
                   <span className="text-[var(--ci-code-string)]">$</span>
@@ -81,7 +82,7 @@ export default function GetStarted() {
                   <span className="ml-auto text-text-muted text-xs opacity-0 group-hover:opacity-100">
                     {copied ? t("copied") : t("copy")}
                   </span>
-                </div>
+                </button>
 
                 <div className="text-text-muted mb-6">
                   <span className="text-primary">&gt;</span> {t("startingOmniRoute")}

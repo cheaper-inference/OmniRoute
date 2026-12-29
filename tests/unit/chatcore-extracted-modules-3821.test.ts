@@ -165,3 +165,32 @@ test("checkIdempotencyCache resolves a null key when no idempotency headers are 
   assert.equal(result.hit, null);
   assert.equal(result.idempotencyKey, null);
 });
+
+test("checkIdempotencyCache scopes a Gemini Web /v1/messages replay key by API key", async () => {
+  const lookup = (apiKeyId: string) =>
+    checkIdempotencyCache({
+      clientRawRequest: {
+        endpoint: "/v1/messages",
+        headers: new Headers({
+          "idempotency-key": "idem-gweb-3821",
+          "x-claude-code-session-id": "fixture-session-3821",
+          accept: "text/event-stream",
+        }),
+      },
+      provider: "gemini-web",
+      model: "gemini-3.1-pro",
+      body: { stream: true, messages: [{ role: "user", content: "hi" }] },
+      apiKeyId,
+      geminiMessages: { disabled: false, forcedConnectionId: null, isPrivate: async () => false },
+      effectiveServiceTier: undefined,
+      startTime: 0,
+      log: undefined,
+    });
+  const first = await lookup("key-row-a");
+  const again = await lookup("key-row-a");
+  const other = await lookup("key-row-b");
+  assert.equal(first.hit, null);
+  assert.match(first.idempotencyKey ?? "", /^gemini-messages-sse:[0-9a-f]{64}$/);
+  assert.equal(again.idempotencyKey, first.idempotencyKey);
+  assert.notEqual(other.idempotencyKey, first.idempotencyKey);
+});

@@ -258,8 +258,11 @@ export async function runAcpTurn(args: {
       args.log?.debug?.("DEVIN_AGENTIC", `stderr: ${chunk.toString("utf8").slice(0, 200)}`);
     });
 
-    child.stdout.on("data", (chunk: Buffer) => {
-      buffer += chunk.toString("utf8");
+    // Decode as a stream: a multi-byte character split across two pipe reads must not
+    // turn into U+FFFD replacement characters.
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      buffer += chunk;
       if (buffer.length + text.length > MAX_ACP_OUTPUT_CHARS) {
         finish(
           new DevinAgenticBridgeError(

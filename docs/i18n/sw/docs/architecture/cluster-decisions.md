@@ -21,43 +21,43 @@ Muundo uliopo wa usanidi wa OmniRoute tayari ni mwepesi na umethibitishwa:
 
 Profaili hizi mbili ni **chaguo za kupanua uwezo kwa usawa kwa usanidi unaofikia kikomo cha SQLite** — si uhamishaji. Zote zimezimwa kwa chaguomsingi.
 
-## Profaili hizi mbili
+## Profaili hizo mbili
 
-### `memory` — Huduma Saidizi ya Kumbukumbu ya Vekta ya Qdrant
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Wakati wa kuiwasha:**
+**Wakati wa kuwasha:**
 
-- Zaidi ya embeddings 1M kwa kila usanidi (sqlite-vec huanza kupungua kasi inapofikia kiwango kikubwa).
-- Usanidi wenye nakala nyingi unaohitaji hali ya vekta inayoshirikiwa kwenye `omniroute-1/2/3`.
-- Tayari una cluster ya nje ya Qdrant (Qdrant Cloud, on-prem).
+- > 1M upachikaji kwa kila uwekaji (sqlite-vec huanza kupungua kwa kiwango).
+- Usambazaji wa nakala nyingi ambao unahitaji hali ya vekta iliyoshirikiwa kote `omniroute-1/2/3`.
+- Tayari una kundi la Qdrant la nje (Qdrant Cloud, on-prem).
 
-**Inachoongeza:**
+**Inaongeza nini:**
 
-| Huduma   | Image                   | Porti       | Maelezo                                                    |
-| -------- | ----------------------- | ----------- | ---------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Fahirisi ya HNSW; volume ya kudumu `omniroute_qdrant_data` |
+| Huduma   | Picha                   | Bandari     | Vidokezo                                                 |
+| -------- | ----------------------- | ----------- | -------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; kiasi kinachoendelea `omniroute_qdrant_data` |
 
-**Uwezeshaji:** weka `qdrantEnabled = true` katika kiolesura cha Mipangilio **au** weka kigezo cha mazingira `QDRANT_HOST=qdrant`. Tazama [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) kwa kanuni za kipaumbele (jedwali la mipangilio → kigezo cha mazingira → chaguomsingi).
+**Uwezeshaji:** geuza `qdrantEnabled = true` katika Mipangilio UI** au** weka `QDRANT_HOST=qdrant` env. Tazama [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) kwa sheria za utangulizi (jedwali la mipangilio → env var → chaguomsingi).
 
-**Vigezo vya mazingira:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (tazama mistari ya 1672-1683 katika `.env.example`).
+**Viwango vya env:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (tazama mistari ya `.env.example` 1672-1683).
 
-### `bifrost` — Huduma Saidizi ya Kipanga Njia cha Tier-1 cha Bifrost
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Wakati wa kuiwasha:**
+**Wakati wa kuwasha:**
 
-- Unaendesha nakala ≥3 za `omniroute` na unataka mzunguko wa watoa huduma uwe katika mchakato mmoja wa Go.
-- Unataka sehemu moja ya ukaguzi/uwekaji kumbukumbu kwa maombi kwa watoa huduma wa juu kutoka kwenye nakala zote.
-- Unataka upanuzi wa usawa wa safu ya upangaji njia ya Tier-1 bila kutegemea nakala za OmniRoute.
+- Unaendesha nakala za ≥ 3 `omniroute` na unataka mzunguko wa mtoa huduma uwe kati katika mchakato mmoja wa Go.
+- Unataka eneo moja audit/logging kwa maombi ya mtoaji wa juu kwenye nakala zote.
+- Unataka kuongeza mlalo wa safu ya uelekezaji ya Tier-1 bila ya nakala OmniRoute.
 
-**Inachoongeza:**
+**Inaongeza nini:**
 
-| Huduma    | Image                             | Porti  | Maelezo                                                                                          |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Kipanga njia cha Tier-1 kinachotumia Go; volume ya kudumu ya kumbukumbu `omniroute_bifrost_logs` |
+| Huduma    | Picha                             | Bandari | Vidokezo                                                                         |
+| --------- | --------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go-msingi Tier-1 router; magogo yanayoendelea kiasi cha `omniroute_bifrost_logs` |
 
-**Uwezeshaji:** weka `BIFROST_BASE_URL=http://bifrost:8080` katika `.env.example`. Njia iliyopo ya proksi ya huduma saidizi katika [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (iliyoongezwa katika PR #4381) itaitambua hii kiotomatiki.
+**Uwezeshaji:** weka `BIFROST_BASE_URL=http://bifrost:8080` katika `.env.example`. Njia iliyopo ya proksi ya kando katika [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (imeongezwa katika PR #4381) itachukua hii kiotomatiki.
 
-**Vigezo vya mazingira:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (tazama mistari ya 1685-1695 katika `.env.example`).
+**Viwango vya env:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (tazama mistari `.env.example` 1685-1695).
 
 ## Mambo ambayo PR hii kwa uwazi HAIFANYI
 

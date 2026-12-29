@@ -131,13 +131,22 @@ function sourceFromPart(part: JsonRecord): GeminiWebAttachmentSource {
   return sourceFromFilePart(part);
 }
 
+/**
+ * Raw base64 `file_data` is wrapped as a data URL. A data URL stays as it is, and an http(s)
+ * URL there (the Gemini → OpenAI translator puts `fileData.fileUri` in `file_data`) is
+ * fetched like `file_url`, through the SSRF-guarded media fetcher.
+ */
+function isRawBase64FileData(value: string): boolean {
+  return !/^(?:data:|https?:\/\/)/i.test(value);
+}
+
 function sourceFromFilePart(part: JsonRecord): GeminiWebAttachmentSource {
   const file = isRecord(part.file) ? part.file : part;
   const mimeType = str(file.mime_type ?? part.mime_type)?.toLowerCase();
   const data = str(file.file_data ?? part.file_data);
   const url = str(file.file_url ?? part.file_url ?? file.url);
   const ref =
-    data && !data.toLowerCase().startsWith("data:")
+    data && isRawBase64FileData(data)
       ? `data:${mimeType ?? "application/octet-stream"};base64,${data}`
       : (data ?? url);
   if (!ref) {
@@ -259,6 +268,17 @@ function decodeDataUrl(ref: string): { bytes: Buffer; mimeType: string } {
   return { bytes: Buffer.from(payload, "base64"), mimeType: header.split(";")[0].toLowerCase() };
 }
 
+/**
+ * Download limit of an attachment URL, decided on the first bytes of its body by the same
+ * signature check that decides its final type: a video keeps the video limit, anything else
+ * gets the file limit.
+ */
+function downloadLimitFor(head: Buffer): number {
+  return sniffMimeType(head)?.startsWith("video/")
+    ? MAX_GEMINI_WEB_VIDEO_BYTES
+    : MAX_GEMINI_WEB_FILE_BYTES;
+}
+
 async function fetchRemote(
   ref: string,
   fetchMedia: typeof fetchRemoteMedia,
@@ -267,11 +287,16 @@ async function fetchRemote(
   if (!/^https?:\/\//i.test(ref)) {
     throw new GeminiWebAttachmentError("Attachment must be an http(s) URL or a base64 data URL");
   }
+  let limit = MAX_GEMINI_WEB_VIDEO_BYTES;
   try {
     const remote = await fetchMedia(ref, {
       guard: "public-only",
       pinDns: true,
       maxBytes: MAX_GEMINI_WEB_VIDEO_BYTES,
+      resolveMaxBytes: (head) => {
+        limit = downloadLimitFor(head);
+        return limit;
+      },
       maxRedirects: 3,
       timeoutMs: REMOTE_FETCH_TIMEOUT_MS,
       signal,
@@ -282,7 +307,12 @@ async function fetchRemote(
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/byte limit/i.test(message)) throw new GeminiWebAttachmentError("Attachment is too large");
+    if (/byte limit/i.test(message)) {
+      throw new GeminiWebAttachmentError(
+        `Attachment is too large for Gemini Web (max ${limit} bytes)`,
+        413
+      );
+    }
     const status = /fetch error (\d{3})/i.exec(message)?.[1];
     throw new GeminiWebAttachmentError(
       status

@@ -52,7 +52,7 @@ test("DEFAULT_CC_BRIDGE_PIPELINE places billing header at [0] and identity at [1
     DEFAULT_CC_BRIDGE_PIPELINE
   );
   const blocks = result.body.system as any[];
-  assert.ok(blocks[0].text.startsWith("x-anthropic-billing-header: cc_version=2.1.280.1e2;"));
+  assert.ok(blocks[0].text.startsWith("x-anthropic-billing-header: cc_version=2.1.347.fc7;"));
   assert.equal(blocks[1].text, CLAUDE_AGENT_SDK_IDENTITY);
 });
 
@@ -280,6 +280,20 @@ test("inject_billing_header xxhash64-body uses 00000 placeholder", () => {
 });
 
 // ── Algorithm primitives ───────────────────────────────────────────────────
+
+test("first user text skips media-only messages but accepts an empty text block", () => {
+  const mediaOnly = { role: "user", content: [{ type: "image", text: "caption" }] };
+  const later = { role: "user", content: "later" };
+  assert.equal(extractFirstUserMessageText([mediaOnly, later]), "later");
+  assert.equal(
+    extractFirstUserMessageText([
+      mediaOnly,
+      { role: "user", content: [{ type: "text" }, { type: "text", text: "" }] },
+      later,
+    ]),
+    ""
+  );
+});
 
 test("extractFirstUserMessageText handles string and block content", () => {
   assert.equal(extractFirstUserMessageText([{ role: "user", content: "hello" }] as any), "hello");

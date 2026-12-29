@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## ගබඩා කර ඇති දත්ත සංකේතනය
+## විවේකයේදී සංකේතනය කිරීම
 
-සංවේදී ක්ෂේත්ර (API යතුරු, OAuth tokens, connection strings) ගබඩා කර ඇති විට **AES-256-GCM** භාවිතයෙන් සංකේතනය කෙරේ.
+සංවේදී ක්ෂේත්‍ර (API යතුරු, OAuth ටෝකන, සම්බන්ධතා නූල්) විවේකයේදී සංකේතනය කර ඇත**AES-256-GCM** .
 
 ### එය ක්රියා කරන ආකාරය
 
 ```ts
-// src/lib/db/encryption.ts (සරල කළ)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### එය භාවිත වන ස්ථාන
+### එය භාවිතා කරන තැන
 
-- `provider_connections.api_key` — යෙදුම් මට්ටමේදී සංකේතනය කෙරේ
-- `provider_connections.access_token`, `refresh_token`, `id_token` — යෙදුම් මට්ටමේදී සංකේතනය කෙරේ
-- `namespace = "secrets"` සහිත `key_value` ඇතුළත් කිරීම් — යෙදුම් මට්ටමේදී සංකේතනය කෙරේ
-- `proxy_registry.auth` — පවතී නම් යෙදුම් මට්ටමේදී සංකේතනය කෙරේ
+- `provider_connections.api_key` — යෙදුම් මට්ටමින් සංකේතනය කර ඇත
+- `provider_connections.access_token`, `refresh_token`, `id_token` — යෙදුම් මට්ටමින් සංකේතනය කර ඇත
+- යෙදුම් මට්ටමින් සංකේතනය කරන ලද `namespace = "secrets"` — සමඟ `key_value` ඇතුළත් කිරීම්
+- `proxy_registry.password` — යෙදුම් මට්ටමින් සංකේතනය කර ඇත
+- `webhooks.secret` — යෙදුම් මට්ටමින් සංකේතනය කර ඇත (webhook අත්සන සාදා ඇති යතුර)
 
-### සංකේතන යතුර
+ප්‍රොක්සි මුරපද සහ වෙබ්හුක් රහස් `STORAGE_ENCRYPTION_KEY` කට්ටලය සමඟ සුරකින විට සංකේතනය වේ. යතුර සැකසීමට පෙර සුරකින ලද පේළි ආරම්භයේදී නැවත ලියන්නේ නැත: ඒවා සංස්කරණය කර නැවත සුරකින තෙක් ඒවා සාමාන්‍ය පෙළේ පවතින අතර ඒ අතරතුර ඒවා ක්‍රියා කරයි. පැරණි පේළියක් සංකේතනය කිරීමට, උපකරණ පුවරුවේ ප්‍රොක්සි හෝ වෙබ්හුක් විවෘත කර එය නැවත සුරකින්න.
 
-සංකේතන යතුර **passphrase** එකකින් (`STORAGE_ENCRYPTION_KEY` env var හරහා සකසන) සහ **salt** එකකින් (DB තුළ ගබඩා කරන) ව්යුත්පන්න කෙරේ. දත්ත විකේතනය කිරීමට දෙකම අවශ්ය වේ.
+### සංකේතාංකන යතුර
+
+සංකේතාංකන යතුර a වලින් ලබාගෙන ඇත** මුරපදය** ( `STORAGE_ENCRYPTION_KEY` env var හරහා සකසා ඇත) සහ a** ලුණු** ( DB හි ගබඩා කර ඇත). දත්ත විකේතනය කිරීමට දෙකම අවශ්‍ය වේ.
 
 ```bash
-# ආරක්ෂිත passphrase එකක් ජනනය කරන්න
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env තුළ සකසන්න
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **අතිශයින් වැදගත්**: සංකේතන යතුර නැතිවීමෙන් සියලුම සංකේතනය කළ දත්ත වෙත ඇති ප්රවේශය අහිමි වේ. **යතුර database එකෙන් වෙන්ව backup කරන්න**.
+> **විවේචනාත්මක** : සංකේතාංකන යතුර අහිමි වීම යනු සියලු සංකේතාත්මක දත්ත වෙත ප්රවේශය අහිමි වීමයි.** යතුර දත්ත සමුදායෙන් වෙන වෙනම උපස්ථ කරන්න** .
 
-### සංකේතනය නොකරන දෑ
+### NOT සංකේතනය කර ඇති දේ
 
-කාර්ය සාධන හේතු මත, පහත දෑ plaintext ලෙස ගබඩා කෙරේ:
+කාර්ය සාධන හේතූන් මත, පහත සඳහන් දෑ සරල පෙළෙහි ගබඩා කර ඇත:
 
-- Provider දර්ශන නාම
-- Model අර්ථ දැක්වීම් (දැනටමත් පොදුය)
-- Routing නීති
-- භාවිත වාර්තා (PII නොමැත)
+- සපයන්නාගේ සංදර්ශක නම්
+- ආකෘති නිර්වචන (දැනටමත් පොදු)
+- මාර්ග නීති
+- භාවිත වාර්තා ( PII නැත)
 
 ---
 

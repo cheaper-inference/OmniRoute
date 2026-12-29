@@ -1,6 +1,12 @@
 import { createResponsesApiTransformStream } from "@omniroute/open-sse/transformer/responsesTransformer.ts";
+import { extractToolSchemaMap } from "@omniroute/open-sse/translator/response/openai-responses/toolSchemas.ts";
 
-export async function transformChatCompletionSseToResponses(rawSse: string): Promise<string> {
+// `tools` are the request's tool declarations: with them an optional empty argument is dropped,
+// without them every argument is kept.
+export async function transformChatCompletionSseToResponses(
+  rawSse: string,
+  tools?: unknown[]
+): Promise<string> {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
@@ -11,7 +17,11 @@ export async function transformChatCompletionSseToResponses(rawSse: string): Pro
     },
   });
 
-  const outputStream = inputStream.pipeThrough(createResponsesApiTransformStream());
+  const outputStream = inputStream.pipeThrough(
+    createResponsesApiTransformStream(null, undefined, {
+      toolSchemas: extractToolSchemaMap({ tools }),
+    })
+  );
   const reader = outputStream.getReader();
 
   let output = "";

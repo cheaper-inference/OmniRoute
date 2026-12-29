@@ -129,15 +129,55 @@ export function recordKeyCooldown(
   keyId: string,
   cooldownMs: number
 ): KeyHealth {
-  const health = getOrCreateHealth(connectionId, keyId);
-  health.cooldownUntil = new Date(Date.now() + Math.max(cooldownMs, 0)).toISOString();
-  health.totalRequests++;
-  return { ...health };
+  const current = getOrCreateHealth(connectionId, keyId);
+  const updated = applyKeyHealthVerdict(current, { cooldownMs });
+  Object.assign(current, updated);
+  return updated;
 }
 
 /**
  * Get or create health status for a specific key within a connection scope.
  */
+function emptyKeyHealth(): KeyHealth {
+  return {
+    status: "active",
+    failures: 0,
+    lastFailure: null,
+    lastSuccess: null,
+    totalRequests: 0,
+    totalFailures: 0,
+    cooldownUntil: null,
+  };
+}
+
+type KeyHealthVerdict = "failure" | "terminal" | "success" | { cooldownMs: number };
+
+/** Stage a verdict without updating the rotator before its DB write is accepted. */
+export function applyKeyHealthVerdict(
+  previous: KeyHealth | undefined,
+  verdict: KeyHealthVerdict,
+  now = new Date().toISOString()
+): KeyHealth {
+  const health = { ...(previous ?? emptyKeyHealth()) };
+  health.totalRequests++;
+  if (typeof verdict === "object") {
+    health.cooldownUntil = new Date(Date.now() + Math.max(verdict.cooldownMs, 0)).toISOString();
+  } else if (verdict === "success") {
+    health.failures = 0;
+    health.lastSuccess = now;
+    health.status = "active";
+    // A genuine success proves the key works again — clear any 429 cooldown (#14573).
+    health.cooldownUntil = null;
+  } else {
+    health.failures++;
+    if (verdict === "terminal") health.failures = Math.max(health.failures, FAILURE_THRESHOLD);
+    health.totalFailures++;
+    health.lastFailure = now;
+    health.status = health.failures >= FAILURE_THRESHOLD ? "invalid" : "warning";
+  }
+  return health;
+}
+
 function getOrCreateHealth(connectionId: string, keyId: string): KeyHealth {
   const scopedKey = `${connectionId}:${keyId}`;
   if (!_keyHealth.has(scopedKey)) {
@@ -145,15 +185,7 @@ function getOrCreateHealth(connectionId: string, keyId: string): KeyHealth {
       const oldest = _keyHealth.keys().next().value;
       if (oldest !== undefined) _keyHealth.delete(oldest);
     }
-    _keyHealth.set(scopedKey, {
-      status: "active",
-      failures: 0,
-      lastFailure: null,
-      lastSuccess: null,
-      totalRequests: 0,
-      totalFailures: 0,
-      cooldownUntil: null,
-    });
+    _keyHealth.set(scopedKey, emptyKeyHealth());
   }
   return _keyHealth.get(scopedKey)!;
 }
@@ -246,19 +278,10 @@ export function getRotatingApiKey(
  * @returns Updated health status
  */
 export function recordKeyFailure(connectionId: string, keyId: string): KeyHealth {
-  const health = getOrCreateHealth(connectionId, keyId);
-  health.failures++;
-  health.totalRequests++;
-  health.totalFailures++;
-  health.lastFailure = new Date().toISOString();
-
-  if (health.failures >= FAILURE_THRESHOLD) {
-    health.status = "invalid";
-  } else if (health.failures > 0) {
-    health.status = "warning";
-  }
-
-  return { ...health };
+  const current = getOrCreateHealth(connectionId, keyId);
+  const updated = applyKeyHealthVerdict(current, "failure");
+  Object.assign(current, updated);
+  return updated;
 }
 
 /**
@@ -274,14 +297,10 @@ export function recordKeyFailure(connectionId: string, keyId: string): KeyHealth
  * @returns Updated health status
  */
 export function recordKeyTerminal(connectionId: string, keyId: string): KeyHealth {
-  const health = getOrCreateHealth(connectionId, keyId);
-  health.failures = Math.max(health.failures + 1, FAILURE_THRESHOLD);
-  health.totalRequests++;
-  health.totalFailures++;
-  health.lastFailure = new Date().toISOString();
-  health.status = "invalid";
-
-  return { ...health };
+  const current = getOrCreateHealth(connectionId, keyId);
+  const updated = applyKeyHealthVerdict(current, "terminal");
+  Object.assign(current, updated);
+  return updated;
 }
 
 /**
@@ -293,15 +312,10 @@ export function recordKeyTerminal(connectionId: string, keyId: string): KeyHealt
  * @returns Updated health status
  */
 export function recordKeySuccess(connectionId: string, keyId: string): KeyHealth {
-  const health = getOrCreateHealth(connectionId, keyId);
-  health.failures = 0;
-  health.totalRequests++;
-  health.lastSuccess = new Date().toISOString();
-  health.status = "active";
-  // A genuine success proves the key works again — clear any 429 cooldown (#14573).
-  health.cooldownUntil = null;
-
-  return { ...health };
+  const current = getOrCreateHealth(connectionId, keyId);
+  const updated = applyKeyHealthVerdict(current, "success");
+  Object.assign(current, updated);
+  return updated;
 }
 
 /**
@@ -411,12 +425,12 @@ export function syncHealthFromDB(connectionId: string, health?: Record<string, K
   }
 }
 
-/** Recover one authoritatively validated key without changing sibling-key health. */
-export function recoverKeyHealth(
-  connectionId: string,
+/** Prepare one key's probe recovery without publishing it before the DB accepts it. */
+export function prepareKeyHealthRecovery(
   keyId: string,
-  providerSpecificData: unknown
-): Record<string, unknown> | undefined {
+  providerSpecificData: unknown,
+  now: string
+): (Record<string, unknown> & { apiKeyHealth: Record<string, KeyHealth> }) | undefined {
   const data =
     providerSpecificData && typeof providerSpecificData === "object"
       ? (providerSpecificData as Record<string, unknown>)
@@ -427,11 +441,8 @@ export function recoverKeyHealth(
     return undefined;
   }
 
-  syncHealthFromDB(connectionId, health);
-  return {
-    ...data,
-    apiKeyHealth: { ...health, [keyId]: recordKeySuccess(connectionId, keyId) },
-  };
+  const recovered = applyKeyHealthVerdict(currentHealth, "success", now);
+  return { ...data, apiKeyHealth: { ...health, [keyId]: recovered } };
 }
 
 /**

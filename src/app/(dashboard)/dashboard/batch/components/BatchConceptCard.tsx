@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
-import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import { cn } from "@/shared/utils/cn";
+import ConceptCardHeader from "./ConceptCardHeader";
 
 const LS_KEY = "omniroute:concept-batch-collapsed";
 
@@ -43,27 +43,12 @@ export default function BatchConceptCard({ className = "" }: Props) {
 
   return (
     <Card padding="sm" className={cn("flex flex-col gap-3", className)}>
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Icon name="info" size={20} className="text-accent" />
-          <span className="font-semibold text-sm text-text-main">{t("batchConceptTitle")}</span>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggle}
-          tone="muted"
-          className="gap-1 text-xs"
-          aria-expanded={!collapsed}
-        >
-          {t("batchConceptHowItWorks")}
-          <Icon name={collapsed ? "expand_more" : "expand_less"} size={14} />
-        </Button>
-      </div>
-
-      {/* Subtitle — always visible */}
-      <p className="text-sm text-text-muted">{t("batchConceptSubtitle")}</p>
+      <ConceptCardHeader
+        title={t("batchConceptTitle")}
+        subtitle={t("batchConceptSubtitle")}
+        collapsed={collapsed}
+        onToggle={toggle}
+      />
 
       {/* Expandable bullets — keys from §3.5 */}
       {!collapsed && (

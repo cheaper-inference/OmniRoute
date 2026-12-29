@@ -122,6 +122,12 @@ Tuto funkci lze vypnout nastavením `"geminiSanitization": false`.
 
 Proměnné prostředí se musí dostat do procesu serveru s otevřeným kódem: když hostitel běží jako služba, prostředí, na kterém běží `opencode models`, a prostředí serveru se liší, takže exportujte klíč tam, kde jej server čte.
 
+### nástavce PDF na modelech Codex OAuth
+
+OpenCode v2 používá vstupní modality inzerované vaší OmniRoute bránou. Přímé připojení OpenAI má svůj vlastní katalog, takže stejný název modelu může vykazovat různé možnosti. Předpona `cx/` vybírá poskytovatele OmniRouteCodex OAuth, nikoli přímé OpenAI API.
+
+Pokud položka `cx/` v `GET /v1/models` vaší brány uvádí pouze `text` a `image` v `input_modalities`, plugin pro tuto položku neinzeruje vstup PDF. Příznak obrazové přílohy neznamená podporu PDF. Pokud brána již uvádí `pdf`, ale OpenCode nikoli, povolte pluginu obnovit svůj katalog v mezipaměti a poté restartujte OpenCode pokud je výběr stále zastaralý. Samotná změna vstupních modalit může aktualizovat katalog uložený v mezipaměti bez spuštění opětovného načtení v běžícím hostiteli. Pokud brána neuvádí `pdf`, nepřidá jej ani obnovení, ani restart. Když potřebujete přílohy PDF, použijte cestu, která explicitně inzeruje vstup PDF.
+
 ## Viz také
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — všechny integrace CLI `setup-*` včetně

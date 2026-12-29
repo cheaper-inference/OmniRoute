@@ -18,10 +18,55 @@ function sessionToken(cookies: Cookie[]): string {
     .join("");
 }
 
+// `_puid` is `user-<id>:<timestamp>-<sig>`; the user part stays fixed while ChatGPT rotates the
+// session token, so a pasted cookie can be matched to the dedicated browser's account.
+function puidUser(cookies: Cookie[]): string {
+  const value = cookies.find(
+    (cookie) =>
+      cookie.name === "_puid" &&
+      (cookie.domain === "chatgpt.com" || cookie.domain === ".chatgpt.com")
+  )?.value;
+  if (!value) return "";
+  let user: string;
+  try {
+    user = decodeURIComponent(value).split(":")[0];
+  } catch {
+    // A malformed cookie names no user, so it never matches.
+    return "";
+  }
+  return /^user-[A-Za-z0-9]+$/.test(user) ? user : "";
+}
+
+function sameSecret(left: string, right: string): boolean {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+}
+
+function accountCookie(cookies: Cookie[]): string | undefined {
+  return cookies.find(
+    (cookie) =>
+      cookie.name === "_account" &&
+      (cookie.domain === ".chatgpt.com" || cookie.domain === "chatgpt.com")
+  )?.value;
+}
+
+// `_puid` names the person, and one person can be signed in to several workspaces (personal and
+// team). When both sides carry `_account`, it must name the same workspace.
+function sameWorkspace(expected: Cookie[], actual: Cookie[]): boolean {
+  const left = accountCookie(expected);
+  const right = accountCookie(actual);
+  return !left || !right || left === right;
+}
+
 export function assertMatchingChatGptSession(expected: Cookie[], actual: Cookie[]): void {
-  const a = Buffer.from(sessionToken(expected));
-  const b = Buffer.from(sessionToken(actual));
-  if (!a.length || a.length !== b.length || !timingSafeEqual(a, b)) {
+  // An identical session token is accepted without reading any other cookie.
+  if (sameSecret(sessionToken(expected), sessionToken(actual))) return;
+  const sameUser =
+    Boolean(sessionToken(actual)) &&
+    sameWorkspace(expected, actual) &&
+    sameSecret(puidUser(expected), puidUser(actual));
+  if (!sameUser) {
     throw new Error(
       "ChatGPT dedicated browser account does not match this connection. Import the current session from that browser before retrying."
     );
@@ -49,16 +94,10 @@ async function assertPersistentAccountMatches(
     const session = await response.json();
     return typeof session.user?.id === "string" ? session.user.id : null;
   });
-  const account = (cookies: Cookie[]) =>
-    cookies.find(
-      (cookie) =>
-        cookie.name === "_account" &&
-        (cookie.domain === ".chatgpt.com" || cookie.domain === "chatgpt.com")
-    )?.value;
   if (
     userId !== state.omnirouteUserId ||
-    !account(state.cookies) ||
-    account(state.cookies) !== account(currentCookies)
+    !accountCookie(state.cookies) ||
+    accountCookie(state.cookies) !== accountCookie(currentCookies)
   ) {
     throw new Error("ChatGPT dedicated browser account does not match this connection");
   }

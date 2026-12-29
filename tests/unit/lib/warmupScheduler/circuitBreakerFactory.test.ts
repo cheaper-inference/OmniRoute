@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import net from "node:net";
+import { INFO_REPLY, startFakeRedis } from "../../../_helpers/fakeRedisServer.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-warmup-factory-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -50,28 +50,11 @@ test("REDIS_URL unset → SqliteCircuitBreakerStore", async () => {
  * caches -- an unreachable port only exercises the connect-time fallback, not
  * the far more likely case of Redis going away after we already cached it.
  */
-function startFlakyRedis(): Promise<{ port: number; close: () => void }> {
-  return new Promise((resolve) => {
-    const server = net.createServer((socket) => {
-      socket.on("data", (buf) => {
-        const cmd = buf.toString().toLowerCase();
-        if (cmd.includes("hgetall") || cmd.includes("hset") || cmd.includes("hget")) {
-          socket.destroy(); // the outage: connection drops mid-command
-          return;
-        }
-        if (cmd.includes("info")) {
-          const body = "redis_version:7.0.0\r\n";
-          socket.write(`$${body.length}\r\n${body}\r\n`);
-          return;
-        }
-        socket.write("+PONG\r\n");
-      });
-      socket.on("error", () => {});
-    });
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as { port: number };
-      resolve({ port, close: () => server.close() });
-    });
+function startFlakyRedis() {
+  return startFakeRedis(([cmd]) => {
+    if (cmd === "hgetall" || cmd === "hset" || cmd === "hget") return "destroy"; // the outage
+    if (cmd === "info") return INFO_REPLY;
+    return cmd === "ping" ? "+PONG\r\n" : "+OK\r\n";
   });
 }
 

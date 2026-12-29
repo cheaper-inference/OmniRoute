@@ -202,6 +202,36 @@ function idList(value: unknown): string[] {
     : [];
 }
 
+/**
+ * The models of an import or listing that answer only as `<provider>/<id>`, as the server
+ * reports them. The import gives them no bare alias: an alias wins over the normal provider
+ * choice, so it would take the name from the provider that serves it today.
+ */
+export function extractPrefixOnlyModelIds(data: unknown): Set<string> {
+  return new Set(idList(record(data).prefixOnlyModelIds));
+}
+
+/**
+ * The bare aliases a model sync creates for the models it added. Two added ids can share a
+ * last segment (`a/foo`, `b/foo`): the first one keeps the alias, and a taken alias is never
+ * overwritten.
+ */
+export function planBareAliases(
+  addedModelIds: string[],
+  prefixOnly: Set<string>,
+  takenAliases: string[]
+): Array<{ modelId: string; alias: string }> {
+  const taken = new Set(takenAliases);
+  const planned: Array<{ modelId: string; alias: string }> = [];
+  for (const modelId of addedModelIds) {
+    const alias = modelId.split("/").pop() || modelId;
+    if (prefixOnly.has(modelId) || taken.has(alias)) continue;
+    taken.add(alias);
+    planned.push({ modelId, alias });
+  }
+  return planned;
+}
+
 function failureMessage(data: Record<string, unknown>, status: number): string {
   const error = data.error;
   if (typeof error === "string" && error.trim()) return error.trim();

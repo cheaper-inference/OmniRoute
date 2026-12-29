@@ -3,9 +3,53 @@ import { getQuotaCacheState } from "./quotaCacheState";
 
 type State = ReturnType<typeof getQuotaCacheState>;
 const readView = new AsyncLocalStorage<State>();
+const boundedParkCache = new WeakMap<State, boolean>();
+const codexOwnerCache = new WeakMap<State, Map<string, unknown>>();
+const snapshotMissCache = new WeakMap<State, Set<string>>();
 
 export function getRequestQuotaCacheState(): State {
   return readView.getStore() ?? getQuotaCacheState();
+}
+
+export function getReadViewBoundedParkEnabled(loader: () => boolean): boolean {
+  const store = readView.getStore();
+  if (!store) return loader();
+  let cached = boundedParkCache.get(store);
+  if (cached === undefined) {
+    cached = loader();
+    boundedParkCache.set(store, cached);
+  }
+  return cached;
+}
+
+export function getReadViewCodexOwner<T>(connectionId: string, loader: () => T): T {
+  const store = readView.getStore();
+  if (!store) return loader();
+  let map = codexOwnerCache.get(store);
+  if (!map) {
+    map = new Map();
+    codexOwnerCache.set(store, map);
+  }
+  if (map.has(connectionId)) return map.get(connectionId) as T;
+  const value = loader();
+  map.set(connectionId, value);
+  return value;
+}
+
+export function hasReadViewSnapshotMiss(connectionId: string): boolean {
+  const store = readView.getStore();
+  return store ? (snapshotMissCache.get(store)?.has(connectionId) ?? false) : false;
+}
+
+export function markReadViewSnapshotMiss(connectionId: string): void {
+  const store = readView.getStore();
+  if (!store) return;
+  let set = snapshotMissCache.get(store);
+  if (!set) {
+    set = new Set();
+    snapshotMissCache.set(store, set);
+  }
+  set.add(connectionId);
 }
 
 /**

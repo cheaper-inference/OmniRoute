@@ -98,3 +98,27 @@ test("default writer clears both persisted pins in the real DB, no warning", asy
   assert.equal(await getLKGP("combo-db", "ek-db"), null);
   assert.deepEqual(warnings, []);
 });
+
+test("a sibling failure clears the target pin but keeps the successful combo connection", async () => {
+  const { recordLkgpPin } = await import("../../../open-sse/services/combo/recordLkgpPin.ts");
+  const comboName = "scoped-combo";
+  const comboId = "scoped-id";
+  const executionKey = "scoped-target";
+  const provider = "openai";
+  const connectionId = "healthy";
+  const { log, warnings } = captureWarn();
+  await recordLkgpPin({ comboName, comboId, executionKey, provider, connectionId, log });
+  assert.equal((await getLKGP(comboName, executionKey))?.connectionId, connectionId);
+  await clearStaleLKGP(comboName, executionKey, comboId, log, "COMBO", undefined, {
+    provider,
+    connectionId: "sibling",
+  });
+  assert.equal(await getLKGP(comboName, executionKey), null);
+  assert.equal((await getLKGP(comboName, comboId))?.connectionId, connectionId);
+  await clearStaleLKGP(comboName, null, comboId, log, "COMBO", undefined, {
+    provider,
+    connectionId,
+  });
+  assert.equal(await getLKGP(comboName, comboId), null);
+  assert.deepEqual(warnings, []);
+});

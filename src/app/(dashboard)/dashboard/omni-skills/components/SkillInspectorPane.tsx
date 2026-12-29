@@ -14,7 +14,9 @@ import {
 import Icon from "@/shared/components/Icon";
 import Button from "@/shared/components/Button";
 import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
 import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
 import { cn } from "@/shared/utils/cn";
 import type { OmniSkill } from "./OmniSkillCard";
@@ -62,6 +64,7 @@ export function SkillInspectorPane({
   const [executions, setExecutions] = useState<SkillExecution[]>([]);
   const [loadingExecs, setLoadingExecs] = useState(false);
   const executionsLocalOnly = useLocalOnlyBlocked(EXECUTIONS_API_PATH);
+  const storeEdition = useStoreEdition();
 
   useEffect(() => {
     let cancelled = false;
@@ -260,33 +263,36 @@ export function SkillInspectorPane({
           </div>
         )}
 
-        {activeTab === "sandbox" && (
-          <div className="space-y-2">
-            <p className="ci-eyebrow mb-1.5" data-weight="medium">
-              {t("sandboxConfig")}
-            </p>
-            {[
-              { label: t("cpuLimit"), desc: t("cpuLimitDesc"), value: "100ms" },
-              { label: t("memoryLimit"), desc: t("memoryLimitDesc"), value: "256MB" },
-              { label: t("timeout"), desc: t("timeoutDesc"), value: "30s" },
-              { label: t("networkAccess"), desc: t("networkAccessDesc"), value: t("disabled") },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-between p-2.5 rounded-lg bg-bg-subtle"
-              >
-                <div>
-                  <p className="text-xs font-medium">{item.label}</p>
-                  <p className="text-xs text-text-muted">{item.desc}</p>
+        {activeTab === "sandbox" &&
+          (storeEdition ? (
+            <StoreEditionNotice />
+          ) : (
+            <div className="space-y-2">
+              <p className="ci-eyebrow mb-1.5" data-weight="medium">
+                {t("sandboxConfig")}
+              </p>
+              {[
+                { label: t("cpuLimit"), desc: t("cpuLimitDesc"), value: "100ms" },
+                { label: t("memoryLimit"), desc: t("memoryLimitDesc"), value: "256MB" },
+                { label: t("timeout"), desc: t("timeoutDesc"), value: "30s" },
+                { label: t("networkAccess"), desc: t("networkAccessDesc"), value: t("disabled") },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-bg-subtle"
+                >
+                  <div>
+                    <p className="text-xs font-medium">{item.label}</p>
+                    <p className="text-xs text-text-muted">{item.desc}</p>
+                  </div>
+                  <span className="text-xs font-mono text-text-muted">{item.value}</span>
                 </div>
-                <span className="text-xs font-mono text-text-muted">{item.value}</span>
-              </div>
-            ))}
-            <Button variant="outline" size="sm" tone="muted" fullWidth className="mt-3 text-xs">
-              {t("runTestPlaceholder")}
-            </Button>
-          </div>
-        )}
+              ))}
+              <Button variant="outline" size="sm" tone="muted" fullWidth className="mt-3 text-xs">
+                {t("runTestPlaceholder")}
+              </Button>
+            </div>
+          ))}
       </div>
 
       {/* Inspector action buttons */}

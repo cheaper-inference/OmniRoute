@@ -89,9 +89,9 @@ describe("KimiExecutor", () => {
     assert.equal(headers.Authorization, "Bearer oauth-token");
     assert.equal(headers["x-api-key"], undefined);
     assert.equal(headers["X-Msh-Platform"], "kimi_code_cli");
-    assert.equal(headers["X-Msh-Version"], "2.1.1");
+    assert.equal(headers["X-Msh-Version"], "2.10.0");
     assert.equal(headers["X-Msh-Device-Id"], "12345678-1234-1234-1234-1234567890ab");
-    assert.equal(headers["User-Agent"], "kimi-code-cli/2.1.1");
+    assert.equal(headers["User-Agent"], "kimi-code-cli/2.10.0");
   });
 
   it("routes Anthropic-protocol models to beta Messages with x-api-key", () => {
@@ -309,5 +309,47 @@ describe("KimiExecutor", () => {
     ) as TransformedBody;
 
     assert.deepEqual(transformed.thinking, { type: "disabled" });
+  });
+
+  it("routes a Responses connection to /responses with Bearer auth and keeps the Responses body", () => {
+    const executor = new KimiExecutor();
+    const creds = credentials(FORMATS.OPENAI_RESPONSES);
+    const responsesUrl = "https://api.kimi.com/coding/v1/responses";
+
+    assert.equal(executor.buildUrl("kimi-for-coding", true, 0, creds), responsesUrl);
+    const headers = executor.buildHeaders(creds);
+    assert.equal(headers.Authorization, "Bearer oauth-token");
+    assert.equal(headers["x-api-key"], undefined);
+
+    const transformed = executor.transformRequest(
+      "kimi-for-coding",
+      { input: "hi", max_output_tokens: 256 },
+      true,
+      creds
+    ) as TransformedBody & { input?: unknown };
+    assert.equal(transformed.input, "hi");
+    assert.equal(transformed.messages, undefined);
+    assert.equal(transformed.max_completion_tokens, undefined);
+    assert.equal(transformed.stream, true);
+  });
+
+  it("keeps a non-streaming Responses request non-streaming", () => {
+    const executor = new KimiExecutor();
+    const transformed = executor.transformRequest(
+      "kimi-for-coding",
+      { input: "hi", stream: false },
+      false,
+      credentials(FORMATS.OPENAI_RESPONSES)
+    ) as TransformedBody;
+
+    assert.equal(transformed.stream, false);
+  });
+
+  it("keeps the chat URL when a connection has no Responses target format", () => {
+    const executor = new KimiExecutor();
+    assert.equal(
+      executor.buildUrl("kimi-for-coding", true, 0, credentials(FORMATS.OPENAI)),
+      KIMI_CODING_OPENAI_URL
+    );
   });
 });

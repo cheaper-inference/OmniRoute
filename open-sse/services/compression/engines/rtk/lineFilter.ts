@@ -1,7 +1,7 @@
 import type { RtkFilterDefinition } from "./filterSchema.ts";
 import { smartTruncate } from "./smartTruncate.ts";
 import { deduplicateRepeatedLines } from "./deduplicator.ts";
-import { severityPattern } from "./severityVocabulary.ts";
+import { isOutcomeLine, severityPattern } from "./severityVocabulary.ts";
 
 /**
  * The shared severity vocabulary, compiled once (see severityVocabulary.ts for why it is
@@ -9,6 +9,13 @@ import { severityPattern } from "./severityVocabulary.ts";
  * stage below.
  */
 const SEVERITY_PATTERN = severityPattern();
+
+/**
+ * The outcome vocabulary ("VET_OK", "exit code 0", `[rtk:truncated …]`, …). Every line-dropping
+ * stage below consults it: a run's only evidence that it SUCCEEDED is one short line, and the
+ * include-only keep stage used to delete it whenever some other line matched. Additive — no stage
+ * drops more because this exists.
+ */
 
 export interface LineFilterResult {
   text: string;
@@ -105,17 +112,11 @@ function truncateUnicodeSafe(line: string, maxChars: number): string {
   return `${chars.slice(0, maxChars - 3).join("")}...`;
 }
 
-export function applyLineFilter(text: string, filter: RtkFilterDefinition): LineFilterResult {
-  const stripPatterns = compilePatterns(filter.stripPatterns);
-  const keepPatterns = compilePatterns(filter.keepPatterns);
-  const collapsePatterns = compilePatterns(filter.collapsePatterns);
-  const priorityPatterns = compilePatterns(filter.priorityPatterns);
-  const appliedRules: string[] = [];
-
-  let lines = text.split(/\r?\n/);
-  if (filter.sourceFormat === "rtk-toml-v1" && lines.at(-1) === "") lines.pop();
-  const originalLineCount = lines.length;
-
+function normalizeFilterLines(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[]
+): string[] {
   if (filter.stripAnsi) {
     const stripped = lines.map(stripAnsi);
     if (stripped.join("\n") !== lines.join("\n")) {
@@ -141,7 +142,15 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
     }
     lines = replaced;
   }
+  return lines;
+}
 
+function matchFilterOutput(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[],
+  originalLineCount: number
+): LineFilterResult | null {
   if (filter.matchOutput.length > 0) {
     const blob = lines.join("\n");
     for (const rule of filter.matchOutput) {
@@ -158,9 +167,24 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
       };
     }
   }
+  return null;
+}
 
+function selectFilterLines(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[],
+  stripPatterns: RegExp[],
+  keepPatterns: RegExp[],
+  originalLineCount: number
+): string[] {
   if (stripPatterns.length > 0) {
-    lines = lines.filter((line) => !stripPatterns.some((pattern) => pattern.test(line)));
+    // Outcome lines are exempt from an explicit drop list too: a filter that strips "noise" also
+    // matched `PASS`/`exit code 0`/its own `[rtk:…]` markers, and losing those turns a green run
+    // into an empty result that reads like a crash.
+    lines = lines.filter(
+      (line) => isOutcomeLine(line) || !stripPatterns.some((pattern) => pattern.test(line))
+    );
     if (lines.length !== originalLineCount) appliedRules.push(`${filter.id}:strip`);
   }
 
@@ -173,18 +197,30 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
     //
     // A filter with an EMPTY includePatterns keeps skipping this stage entirely (the guard
     // above), so no non-severity line starts being dropped where it previously survived.
-    const kept = lines.filter(
-      (line) => keepPatterns.some((pattern) => pattern.test(line)) || SEVERITY_PATTERN.test(line)
-    );
-    if (kept.length > 0) {
-      lines = kept;
+    //
+    // Outcome lines ride along only once a keep/severity line matched: when nothing matched, the
+    // stage leaves the text alone, and an outcome line on its own (a summary's `(+9 omitted)`)
+    // must not turn that no-op into "keep only the outcome lines".
+    const matched = (line: string) =>
+      keepPatterns.some((pattern) => pattern.test(line)) || SEVERITY_PATTERN.test(line);
+    if (lines.some(matched)) {
+      lines = lines.filter((line) => matched(line) || isOutcomeLine(line));
       appliedRules.push(`${filter.id}:keep`);
     }
   }
+  return lines;
+}
 
+function compactFilterLines(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[],
+  collapsePatterns: RegExp[]
+): string[] {
   if (collapsePatterns.length > 0) {
     const seen = new Set<string>();
     lines = lines.filter((line) => {
+      if (isOutcomeLine(line)) return true;
       if (!collapsePatterns.some((pattern) => pattern.test(line))) return true;
       const key = line.trim();
       if (seen.has(key)) return false;
@@ -212,6 +248,33 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
       appliedRules.push(`${filter.id}:deduplicate`);
     }
   }
+  return lines;
+}
+
+export function applyLineFilter(text: string, filter: RtkFilterDefinition): LineFilterResult {
+  const stripPatterns = compilePatterns(filter.stripPatterns);
+  const keepPatterns = compilePatterns(filter.keepPatterns);
+  const collapsePatterns = compilePatterns(filter.collapsePatterns);
+  const priorityPatterns = compilePatterns(filter.priorityPatterns);
+  const appliedRules: string[] = [];
+
+  let lines = text.split(/\r?\n/);
+  if (filter.sourceFormat === "rtk-toml-v1" && lines.at(-1) === "") lines.pop();
+  const originalLineCount = lines.length;
+
+  lines = normalizeFilterLines(lines, filter, appliedRules);
+  const match = matchFilterOutput(lines, filter, appliedRules, originalLineCount);
+  if (match) return match;
+
+  lines = selectFilterLines(
+    lines,
+    filter,
+    appliedRules,
+    stripPatterns,
+    keepPatterns,
+    originalLineCount
+  );
+  lines = compactFilterLines(lines, filter, appliedRules, collapsePatterns);
 
   if (filter.sourceFormat === "rtk-toml-v1") {
     lines = applyRtkTomlLineLimits(lines, filter, appliedRules);

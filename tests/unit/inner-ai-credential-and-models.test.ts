@@ -7,6 +7,7 @@ import path from "node:path";
 const { InnerAiExecutor, findModel } = await import("../../open-sse/executors/inner-ai.ts");
 const { validateInnerAiProvider } =
   await import("../../src/lib/providers/validation/webProvidersB.ts");
+const { parseInnerAiCredential } = await import("../../open-sse/utils/innerAiCredential.ts");
 
 const jwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(
   JSON.stringify({ device_id: "d1", sub: "u@x.com", exp: 4102444800 })
@@ -88,11 +89,12 @@ test("validation accepts the same pasted cookie line", async () => {
 
 test("validation does not treat a later cookie that contains @ as the email", async () => {
   const token = credentialJwt({ device_id: "d1", sub: "device-user", exp: 4102444800 });
-  const result = await validateInnerAiProvider({
-    apiKey: `token=${token}; _ga=1; session=SENTINEL@evil.example`,
-  } as never);
-  assert.equal(result.valid, false, JSON.stringify(result));
-  assert.match(result.error ?? "", /email is required/i);
+  const apiKey = `token=${token}; _ga=1; session=SENTINEL@evil.example`;
+  const result = await validateInnerAiProvider({ apiKey } as never);
+  // The email is optional, so the token alone is valid...
+  assert.equal(result.valid, true, JSON.stringify(result));
+  // ...and a cookie value that contains @ is still never taken as the email.
+  assert.equal(parseInnerAiCredential(apiKey).credEmail, "");
 });
 
 test("findModel skips an entry without llm_model", () => {
@@ -353,5 +355,43 @@ test("catalog refresh hides the credential when model discovery fails", async ()
     else process.env.DATA_DIR = previousDataDir;
     if (previousPrivate === undefined) delete process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
     else process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = previousPrivate;
+  }
+});
+
+test("auth error messages point to the session token in the request headers, never echo it", async () => {
+  const missing = await new InnerAiExecutor().execute({
+    model: "gpt-4o",
+    body: { messages: [{ role: "user", content: "hi" }] },
+    stream: false,
+    credentials: { apiKey: "" },
+    signal: null,
+  } as never);
+  assert.equal(missing.response.status, 401);
+  const missingMessage = ((await missing.response.json()) as { error: { message: string } }).error
+    .message;
+  assert.match(missingMessage, /session token from the request headers/);
+  assert.doesNotMatch(missingMessage, /Application → Cookies/);
+
+  const token = credentialJwt({ device_id: "d9", sub: "msg-user", exp: 4102444800 });
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: unknown) =>
+    String(url).includes("/chat")
+      ? new Response("", { status: 401 })
+      : new Response("{}", { status: 200 })) as typeof fetch;
+  try {
+    const rejected = await new InnerAiExecutor().execute({
+      model: "gpt-4o",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      stream: false,
+      credentials: { apiKey: `Authorization: Bearer ${token} msg@x.com` },
+      signal: null,
+    } as never);
+    assert.equal(rejected.response.status, 401);
+    const text = await rejected.response.text();
+    assert.match(text, /re-paste your session token from the request headers/);
+    assert.ok(!text.includes(token), "the token never appears in the error body");
+    assert.ok(!text.includes("signature1"), "no piece of the token appears either");
+  } finally {
+    globalThis.fetch = original;
   }
 });

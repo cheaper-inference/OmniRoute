@@ -1,0 +1,30 @@
+#!/usr/bin/with-contenv bash
+
+# OmniRoute: republish Chromium's loopback DevTools (127.0.0.1:9222) onto
+# 0.0.0.0:9223 so the host can harvest cookies. The base image launches
+# Chromium through its own Selkies service, so this is registered as a
+# separate s6-rc longrun instead of replacing a base `svc-de` service (the
+# refreshed base image no longer ships one).
+#
+# SECURITY (#13679): only start the bridge when CDP_BRIDGE_TOKEN is
+# configured. cdp-bridge.py already fails closed when it is unset (#12571),
+# but an unconfigured container should not bind an always-listening 9223.
+if [ -z "${CDP_BRIDGE_TOKEN:-}" ]; then
+  echo "[svc-cdp-bridge] CDP_BRIDGE_TOKEN is not set; bridge disabled"
+  exec sleep infinity
+fi
+
+# Wait until Chromium's loopback DevTools endpoint is accepting connections.
+until python3 -c '
+import socket, sys
+sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+sock.settimeout(1)
+try:
+    sys.exit(0 if sock.connect_ex(("127.0.0.1", 9222)) == 0 else 1)
+finally:
+    sock.close()
+'; do
+  sleep 1
+done
+
+exec python3 /usr/local/bin/cdp-bridge.py

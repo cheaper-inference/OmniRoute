@@ -23,41 +23,41 @@ De to profiler her er **muligheder for skalering af installationer, der rammer S
 
 ## De to profiler
 
-### `memory` — Qdrant-sidecar til vektorhukommelse
+### `memory` — Qdrant Vector Memory Sidevogn
 
-**Hvornår den bør aktiveres:**
+**Hvornår skal du slå på:**
 
-- > 1 mio. embeddings pr. installation (sqlite-vec begynder at blive langsommere i stor skala).
-- Installation med flere replikaer, som har brug for delt vektortilstand på tværs af `omniroute-1/2/3`.
-- Du har allerede en ekstern Qdrant-klynge (Qdrant Cloud, lokalt).
+- > 1M indlejringer pr. implementering (sqlite-vec begynder at blive langsommere i skala).
+- Multi-replik-implementering, der kræver delt vektortilstand på tværs af `omniroute-1/2/3`.
+- Du har allerede en ekstern Qdrant klynge (Qdrant Cloud, on-prem).
 
-**Hvad den tilføjer:**
+**Hvad det tilføjer:**
 
-| Tjeneste | Image                   | Porte       | Bemærkninger                                             |
-| -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW-indeks; permanent diskenhed `omniroute_qdrant_data` |
+| Service  | Billede                 | Havne       | Noter                                                   |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; vedvarende volumen `omniroute_qdrant_data` |
 
-**Aktivering:** angiv `qdrantEnabled = true` i brugerfladen under Settings, **eller** indstil miljøvariablen `QDRANT_HOST=qdrant`. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) for prioritetsreglerne (indstillingstabel → miljøvariabel → standardværdi).
+**Aktivering:** vend `qdrantEnabled = true` i Indstillinger UI** eller** sæt `QDRANT_HOST=qdrant` env. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) for forrangsreglerne (indstillingstabel → env var → standard).
 
-**Miljøvariabler:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (se linje 1672-1683 i `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (se `.env.example` linjer 1672-1683).
 
-### `bifrost` — Bifrost-sidecar til Tier-1-routing
+### `bifrost` — Bifrost Tier-1 Router Sidevogn
 
-**Hvornår den bør aktiveres:**
+**Hvornår skal du slå på:**
 
-- Du kører ≥3 `omniroute`-replikaer og ønsker providerrotation centraliseret i én Go-proces.
-- Du ønsker én samlet grænseflade til revision og logføring af forespørgsler til upstream-providere på tværs af alle replikaer.
-- Du ønsker horisontal skalering af Tier-1-routinglaget uafhængigt af OmniRoute-replikaerne.
+- Du kører ≥ 3 `omniroute` replikaer og ønsker udbyderrotation centraliseret i en enkelt Go-proces.
+- Du vil have en enkelt audit/logging overflade til upstream-udbyderanmodninger på tværs af alle replikaer.
+- Du ønsker vandret skalering af Tier-1 routinglaget uafhængigt af OmniRoute replikaerne.
 
-**Hvad den tilføjer:**
+**Hvad det tilføjer:**
 
-| Tjeneste  | Image                             | Porte  | Bemærkninger                                                              |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-baseret Tier-1-router; permanent logdiskenhed `omniroute_bifrost_logs` |
+| Service   | Billede                           | Havne  | Noter                                                                      |
+| --------- | --------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-baseret Tier-1 router; vedvarende logs volumen `omniroute_bifrost_logs` |
 
-**Aktivering:** angiv `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Den eksisterende sidecar-proxyrute i [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (tilføjet i PR #4381) registrerer automatisk denne værdi.
+**Aktivering:** sæt `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Den eksisterende sidevogns proxy-rute ved [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (tilføjet i PR #4381) vil opfange dette automatisk.
 
-**Miljøvariabler:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (se linje 1685-1695 i `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (se `.env.example` linjer 1685-1695).
 
 ## Hvad denne PR udtrykkeligt IKKE gør
 

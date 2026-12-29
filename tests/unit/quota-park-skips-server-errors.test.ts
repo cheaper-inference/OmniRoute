@@ -19,7 +19,7 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const quotaCache = await import("../../src/domain/quotaCache.ts");
-const { CURSOR_EMPTY_TURN_MESSAGE } =
+const { CURSOR_EMPTY_TURN_MESSAGE, resolveCursorEmptyTurnError } =
   await import("../../open-sse/executors/cursor/cursorErrors.ts");
 
 test.after(() => {
@@ -89,6 +89,39 @@ test("a 5xx does not park on a spent pool either (e.g. Cursor's API pool)", TEST
 
   assert.ok(result.cooldownMs < 60 * 60 * 1000, `cooldown ${result.cooldownMs}ms`);
 });
+
+test(
+  "a bare Cursor empty turn (404, model-scoped) does not park until the cached reset",
+  TEST_OPTS,
+  async () => {
+    const connectionId = await cursorConnection();
+    // A spent window with a cached reset: a quota verdict would park until it.
+    quotaCache.setQuotaCache(connectionId, "cursor", {
+      Total: { remainingPercentage: 40, resetAt: cycleEnd() },
+      API: {
+        remainingPercentage: 0,
+        resetAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      },
+    });
+    const emptyTurn = resolveCursorEmptyTurnError({});
+    assert.equal(emptyTurn.status, 404);
+
+    const result = await auth.markAccountUnavailable(
+      connectionId,
+      emptyTurn.status,
+      emptyTurn.message,
+      "cursor",
+      "claude-fable-5-1-thinking-max"
+    );
+    const after = await providersDb.getProviderConnectionById(connectionId);
+    const parkedMs = after.rateLimitedUntil
+      ? new Date(after.rateLimitedUntil).getTime() - Date.now()
+      : 0;
+
+    assert.ok(result.cooldownMs < 60 * 60 * 1000, `cooldown ${result.cooldownMs}ms`);
+    assert.ok(parkedMs < 60 * 60 * 1000, `parked until ${after.rateLimitedUntil}`);
+  }
+);
 
 test(
   "a real quota error (429) still parks the connection until the cached reset",

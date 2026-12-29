@@ -96,6 +96,64 @@ inside your feature branch (a base-red fix is its own freeze-gated `fix/release-
 PR); and if you must open a PR anyway, add `⚠️ base-red inherited: #<issue>` to the PR body so
 reviewers and CI babysitters do not chase ghosts.
 
+## Runner-queue check before a mass operation on pull requests
+
+Run the check before each batch of a mass retarget, mass branch update, or mass reopen that starts
+CI on many pull requests at once. On 2026-12-06, a mass retarget started about 1,300 CI runs in a
+burst. A merge-queue candidate waited 24.5 minutes for a runner, and its CI took 78 minutes.
+
+```bash
+node scripts/ops/actions-queue-guard.mjs --repo cheaper-inference/OmniRoute
+```
+
+- `--max-queued-runs N` sets the limit to a positive safe integer (default `10`).
+- `--json` prints the result as JSON.
+
+The read-only check requests up to 100 runs per status from the Actions REST API, starting with
+`requested` and continuing through `pending`, `waiting`, `queued`, and `in_progress`. For each
+candidate ID it reports the `omni-queue/` branch it saw and the status of the last list that showed
+the run, and it reads one jobs page for each of up to six candidates, oldest first. Candidates
+are runs seen on a branch starting with `omni-queue/`. The budget is 12 requests, or 11 with
+`--repo` to skip the lookup.
+
+- `go` (exit `0`) requires that all five lists and every candidate's jobs page pass the checks
+  behind the `could not read` reasons below (counts that match the page, statuses that match the
+  list, no repeated ID), the sum of the first four list totals (`queuedRuns` in JSON) below the
+  limit, and every candidate in `in_progress` with no job in `requested`, `pending`, `waiting`,
+  or `queued`.
+- `wait` (exit `3`) applies if any of those conditions fails.
+- Exit `2` indicates a usage error.
+
+The reason appears after `wait:` in plain text or in the `reason` field with `--json`.
+
+- `at least <N> candidate runs seen, only 6 read`
+- `<N> queued runs (limit <N>)`
+- `candidate run <N> on <branch> is <status>`
+- `<N> candidate jobs queued in <branch>` (branches are comma-separated)
+- `could not read all <status> workflow runs: only the first 100 requested`
+- `could not read <what>: <error>`, where `<what>` is `repository`, `<status> workflow runs`,
+  `candidate workflow runs`, or `jobs for candidate run <N>`.
+  The `<error>` text can be `gh executable unavailable`, `gh exited with status <N>`,
+  `gh command failed`, `invalid JSON`, `missing or invalid nameWithOwner`,
+  `missing or invalid total_count`, `missing or invalid workflow_runs array`,
+  `expected <N> workflow runs, received <N>`, `run <N> reports another status`,
+  `run <N> listed twice`, `run <N> has no readable head_branch` (the ID may be `<unknown>` in
+  all three `run <N>` messages),
+  `invalid candidate id or created_at`,
+  `invalid candidate workflow name or status`, `missing or invalid jobs array`,
+  `jobs page is incomplete`, `total_count is smaller than jobs array length`,
+  `jobs page is larger than the page size`, `missing or invalid job id`, `job <N> listed twice`,
+  `missing or invalid job status`, or `unknown job status`.
+
+Work in batches of at most 30 pull requests and run the check before each batch. On `wait`, hold
+the batch and run the check again after waiting. Never cancel a run to make room. The five lists
+are read one after another at different times, so the check can miss a run created during the read
+or a run whose status changes against the reading order. Each candidate's jobs page is read
+after the lists, at yet another time, so the check misses a job queued after its page was read.
+The result reflects what the check observed at the time and provides no guarantee.
+If the reason includes `expected <N> workflow runs, received <N>`, the API's count and its page
+disagreed. This can happen briefly while a run changes status, so run the check again.
+
 ## Sync-back landings are merge commits, never squash
 
 A `main → release/vX+1` sync-back (Phase 5 of `/generate-release`, or any later "bring main's
@@ -103,10 +161,21 @@ post-release commits over" PR) reaches the release branch through a pull request
 lands as a **merge commit**. `release/vX+1` is the repository's default branch, and ruleset
 21899981 ("Require PR on default branch", no bypass actors) refuses a direct push to it.
 
-`node scripts/release/sync-next-cycle.mjs <X+1>` does the merge in a temporary detached
-worktree, runs `validate-release-green.mjs --quick` on the merged tree (unless
+After a release that reached `main` by squash, the sync-back is two merges made by hand in an
+isolated worktree (`/generate-release` phase 5, step 20.0): first the shipped `release/vX`
+branch, then `main` with `-s ours` for the ancestry, with what `main` has beyond the shipped
+release applied as a 3-way delta and every path of that delta recorded as taken or not taken in
+the PR body. A single `git merge origin/main` after a squash starts from the previous cycle's
+merge base: 1,385 conflicting files on v3.8.55, against 237 (none in code) with the release
+branch first. The branch is named `chore/derived-sync-back-main-<first 12 hex of the tagged
+main commit>`: `check:pr-derived-paths` accepts derived files and translation mirrors only from
+a branch that matches a `writers` glob of `config/quality/derived-paths/*.json`.
+
+For a small incremental sync, once `main` is already in the ancestry of `release/vX+1`,
+`node scripts/release/sync-next-cycle.mjs <X+1>` does one merge of `origin/main` in a temporary
+detached worktree, runs `validate-release-green.mjs --quick` on the merged tree (unless
 `--skip-green-gate`), pushes the merge commit to the side branch
-`chore/sync-back-main-<first 12 hex of origin/main>` and opens a PR from it into
+`chore/derived-sync-back-main-<first 12 hex of origin/main>` and opens a PR from it into
 `release/vX+1`. It never pushes to the release branch and never merges the PR. Re-running it
 after the side branch reached origin prints the open PR (or opens it) and stops. Its
 `--direct-push` flag keeps the old push to the release branch for a repository without such a
@@ -118,10 +187,13 @@ Landing the PR:
    the release branch's ancestry and the next sync-back re-conflicts on every file main touched
    (551 conflicts on the v3.8.50 → v3.8.51 sync before the two-step merge).
 2. The required gates must be green on the PR head before landing.
-3. After landing, `git merge-base --is-ancestor origin/main origin/release/vX+1` must be true —
-   and check that `config/quality/eslint-suppressions.json` / `quality-baseline.json` carried
-   main's freezes (they merge as "ours" silently).
+3. After landing, `git merge-base --is-ancestor origin/main origin/release/vX+1` must be true.
+   That proves the ancestry only: after the `-s ours` merge of the two-merge recipe, what proves
+   that nothing of `main` was left out is the taken / not-taken table in the PR body. Also check
+   that `config/quality/eslint-suppressions.json` / `quality-baseline.json` carried main's
+   freezes (they merge as "ours" silently).
 
-A sync-back done by hand follows the same path: merge `origin/main` on a side branch, open a PR
-into `release/vX+1`, land it as a merge commit (#20522 is the v3.8.54 → v3.8.55 example).
+A sync-back done by hand follows the same path: the merges on a `chore/derived-sync-back-main-*`
+side branch, a PR into `release/vX+1`, landed as a merge commit (#22320 is the v3.8.55 → v3.8.56
+example, with the two merges; #20522 is the v3.8.54 → v3.8.55 one).
 Details: `.agents/skills/generate-release/phases/phase-5-next-cycle.md`.

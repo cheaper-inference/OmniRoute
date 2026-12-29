@@ -26,6 +26,23 @@ Zie een provider als een **telecomprovider**. Net zoals je een telecomprovider n
 Zie **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** voor algemene installatie-instructies, beperkingen, probleemoplossing en providerspecifieke richtlijnen voor authenticatie.
 ---
 
+## Kimi API compatibiliteit
+
+Het Moonshot Open Platform API gebruikt de provider ID en het modelvoorvoegsel `kimi`, bijvoorbeeld `kimi/k3`. Bestaande `moonshot/...` -aanvragen werken nog steeds. Kimi Code, Kimi Code API-key en Kimi Web blijven afzonderlijke integraties.
+
+Kimi Code en Kimi Code API-sleutelverbindingen kunnen ook het Responses-eindpunt van Kimi gebruiken. Bewerk de verbinding en stel in**API -protocol** naar** Compatibel met reacties** . Verbindingen zonder die keuze behouden hun huidige protocol.
+
+Bij de upgrade behoudt de migratie `20261115232030_canonical_kimi_provider` de verbinding IDs, de inloggegevens en de aangepaste basis URLs terwijl de opgeslagen API providerinstellingen, routeringsdoelen, toegangsregels en providerbudgetten worden samengevoegd. Historische gebruiks- en oproeplogboeken behouden hun opgenomen namen. Expliciete Kimi -instellingen winnen gewone conflicten; handmatige modeloverschrijvingen behouden prioriteit. Providertokenbudgetten behouden het uitgegeven gebruik en de strengere ingeschakelde limiet. Modeltokenbeleid houdt exacte scopestrings, IDs, caps, schema's, tellers en resetlogboeken onafhankelijk bij. Incompatibele resetschema's voor providers, conflicterende actieve Kimi quotavensters of een chaos-selectorconflict dat de accountselectie zou verbreden, stopt de migratie atomair; los deze conflicten op voordat u de upgrade opnieuw probeert. Onleesbare erfenis JSON blijft behouden. Een opgeslagen Chaos-overschrijving met de naam `kimi` of `moonshot` stopt ook de migratie wanneer een verbinding ID overeenkomt met die naam en een andere verbinding van vóór de upgrade dezelfde onbewerkte providernaam gebruikt, inclusief uitgeschakelde overschrijvingen en inactieve verbindingen; hernoem de botsende verbinding of los de overschrijving op voordat u het opnieuw probeert.
+
+Modeldetectie maakt gebruik van de basis URL van de geselecteerde verbinding, inclusief CN eindpunten. Zowel stream- als niet-streamclients gebruiken upstream SSE; niet-stream-clients ontvangen gebufferde JSON.
+
+## Providers gebruikt op voorvoegsel
+
+Deze providers gebruiken een API sleutelverbinding en hun chatmodellen hebben het providervoorvoegsel nodig:
+
+- **LunaRoute** (`lunaroute/` of `lr/`) omvat chat, reacties, berichten, insluitingen, herrangschikking, audiotranscriptie, het genereren van afbeeldingen en het bewerken van afbeeldingen met één sleutel. `lunaroute/glm-5.3-flash` werkt bijvoorbeeld op `/v1/chat/completions`. Beeldbewerking accepteert maximaal 4 referentiebeelden. De beslismodellen staan vermeld onder [Getypte Beslissingen](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) biedt `scaledown/summarize` en `scaledown/extract` aan op `/v1/chat/completions`.
+
 ## Snel aan de slag: verbind uw eerste provider
 
 ### Optionele configuratie van gratis providers bij de eerste uitvoering

@@ -11,6 +11,7 @@ import Badge from "@/shared/components/Badge";
 import Icon from "@/shared/components/Icon";
 import Select from "@/shared/components/Select";
 import { cn } from "@/shared/utils/cn";
+import { formatComboOptionLabel } from "./comboOptionLabel";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@ interface Combo {
   name: string;
   strategy: string;
   targets: string;
-  isActive: boolean;
+  isActive?: boolean;
 }
 
 const formatTokens = (value: number) =>
@@ -154,7 +155,7 @@ export default function ComboPlaygroundClient() {
               placeholder={combos.length === 0 ? t("playgroundNoCombosConfigured") : undefined}
               options={combos.map((c) => ({
                 value: c.id,
-                label: `${c.name} (${c.strategy}, ${c.isActive ? t("active") : t("inactive")})`,
+                label: formatComboOptionLabel(c, { active: t("active"), inactive: t("inactive") }),
               }))}
             />
 

@@ -280,6 +280,32 @@ test("provider totals include only visible quota rows from the same provider", (
   assert.equal(codex.remaining, 90);
 });
 
+test("deactivated accounts are left out of the combined quota and its account count (#22420)", () => {
+  const totals = providerQuotaTotalsByProvider(
+    [
+      { id: "kiro-on", provider: "kiro", isActive: true },
+      { id: "kiro-legacy", provider: "kiro" },
+      { id: "kiro-off", provider: "kiro", isActive: false },
+      { id: "codex-on", provider: "codex", isActive: true },
+      { id: "codex-off", provider: "codex", isActive: false },
+    ],
+    {
+      "kiro-on": { quotas: [{ name: "session", used: 5, total: 20 }] },
+      "kiro-legacy": { quotas: [{ name: "session", used: 10, total: 30 }] },
+      "kiro-off": { quotas: [{ name: "session", used: 50, total: 100 }] },
+      "codex-on": { quotas: [{ name: "session", used: 10, total: 100 }] },
+      "codex-off": { quotas: [{ name: "session", used: 0, total: 100 }] },
+    }
+  );
+
+  const kiro = one(totals.get("kiro") ?? [], "session");
+  assert.equal(kiro.accountCount, 2);
+  assert.equal(kiro.total, 50);
+  assert.equal(kiro.remaining, 35);
+  // One active account left: below the two-account threshold that shows the combined box.
+  assert.equal(one(totals.get("codex") ?? [], "session").accountCount, 1);
+});
+
 test("percentage totals use numeric strings and exclude accounts without a reported fraction", () => {
   const totals = aggregateProviderQuotas([
     { quotas: [{ name: "session", isPercentageOnly: true, used: "2", total: "10" }] },

@@ -111,7 +111,7 @@ describe("mapComboToModelV2", () => {
     );
     assert.equal(blankName.id, "combo-b");
   });
-  it("trims surrounding whitespace from the name used as the model id", () => {
+  it("trims the routed id but keeps the legacy name fallback", () => {
     const m = mapComboToModelV2(
       { id: "uuid-9", name: "  auto/best-coding  ", models: [{ kind: "model", model: "a" }] },
       [{ ...member("a") }],
@@ -119,5 +119,105 @@ describe("mapComboToModelV2", () => {
       "https://gw.example.com"
     );
     assert.equal(m.id, "auto/best-coding");
+    assert.equal(m.name, "  auto/best-coding  ");
+  });
+  it("uses displayName for the picker while keeping the routed name as the id", () => {
+    const m = mapComboToModelV2(
+      {
+        id: "uuid-display",
+        name: "ds41-flash-fast",
+        displayName: " DS V4.1 Flash Fast ",
+        models: [{ kind: "model", model: "a" }],
+      },
+      [{ ...member("a") }],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.equal(m.id, "ds41-flash-fast");
+    assert.equal(m.name, "DS V4.1 Flash Fast");
+  });
+  it("publishes variants from the members' effort_tiers intersection (#22505)", () => {
+    const m = mapComboToModelV2(
+      {
+        id: "combo-tiers",
+        name: "Tiers Combo",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "b" },
+        ],
+      },
+      [
+        { ...member("a"), capabilities: { effort_tiers: ["none", "low", "high", "max"] } },
+        { ...member("b"), capabilities: { effort_tiers: ["low", "high", "max"] } },
+      ],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.deepEqual(m.variants, {
+      low: { reasoningEffort: "low" },
+      high: { reasoningEffort: "high" },
+      max: { reasoningEffort: "max" },
+    });
+  });
+  it("omits variants when any member lacks effort_tiers or intersection is empty", () => {
+    const missingMember = mapComboToModelV2(
+      {
+        id: "combo-partial",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "b" },
+        ],
+      },
+      [
+        { ...member("a"), capabilities: { effort_tiers: ["low", "high"] } },
+        { ...member("b"), capabilities: {} },
+      ],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.ok(!("variants" in missingMember));
+
+    const disjoint = mapComboToModelV2(
+      {
+        id: "combo-disjoint",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "b" },
+        ],
+      },
+      [
+        { ...member("a"), capabilities: { effort_tiers: ["low"] } },
+        { ...member("b"), capabilities: { effort_tiers: ["high"] } },
+      ],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.ok(!("variants" in disjoint));
+
+    const empty = mapComboToModelV2(
+      { id: "combo-empty" },
+      [],
+      "omniroute",
+      "https://gw.example.com"
+    );
+    assert.ok(!("variants" in empty));
+  });
+  it("omits variants when hasSkippedStep is set even if resolved members share tiers", () => {
+    const m = mapComboToModelV2(
+      {
+        id: "combo-skipped",
+        name: "Skipped Combo",
+        models: [
+          { kind: "model", model: "a" },
+          { kind: "model", model: "missing" },
+        ],
+      },
+      [{ ...member("a"), capabilities: { effort_tiers: ["low", "high", "max"] } }],
+      "omniroute",
+      "https://gw.example.com",
+      undefined,
+      { hasSkippedStep: true }
+    );
+    assert.ok(!("variants" in m));
   });
 });

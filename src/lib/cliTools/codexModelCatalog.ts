@@ -1,4 +1,7 @@
-import { resolveProviderId } from "@/shared/constants/providers";
+import { getCodexWireEfforts, readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
+import { GPT_6_3_ASTRA, isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { getProviderByAlias, resolveProviderId } from "@/shared/constants/providers";
+import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 
 // Each listed entry carries a full system prompt (~60 KB with Codex 0.162), so the
 // picker is capped to keep the catalog file bounded on deployments with thousands of
@@ -18,6 +21,18 @@ const CODE_MODE_OVERRIDES = {
   experimental_supported_tools: [],
 };
 
+const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+const DEFAULT_EFFORT_DESCRIPTIONS: Record<string, string> = {
+  none: "No additional reasoning",
+  minimal: "Minimal reasoning for quick responses",
+  low: "Fast responses with lighter reasoning",
+  medium: "Balances speed and reasoning depth for everyday tasks",
+  high: "Greater reasoning depth for complex problems",
+  xhigh: "Extra high reasoning depth for complex problems",
+  max: "Maximum reasoning depth for the hardest problems",
+};
+
 export type CodexCatalogEntry = Record<string, unknown> & {
   slug: string;
   priority?: number;
@@ -26,7 +41,7 @@ export type CodexCatalogEntry = Record<string, unknown> & {
 
 export type CodexModelCatalog = { models: CodexCatalogEntry[] };
 
-export type CatalogModelInput = string | { id?: unknown; context_length?: unknown } | null;
+export type CatalogModelInput = string | CatalogListEntry | null;
 export type CodexContextWindowOverride = { model: string; tokens: number };
 
 const isValidEntry = (entry: unknown): entry is CodexCatalogEntry =>
@@ -75,6 +90,157 @@ const normalizeModel = (model: CatalogModelInput) => {
   return null;
 };
 
+function catalogTemplate(
+  id: string,
+  bySlug: ReadonlyMap<string, CodexCatalogEntry>,
+  fallback: CodexCatalogEntry
+) {
+  const slug = id.slice(id.lastIndexOf("/") + 1);
+  const isAstra = isAstraSlug(slug);
+  const match = bySlug.get(slug) ?? (isAstra ? bySlug.get(GPT_6_3_ASTRA) : undefined);
+  if (isAstra && (!isCodexProviderModel(id) || !match || match.supported_in_api === false))
+    return null;
+  return { entry: structuredClone(match ?? fallback), matched: !!match, isAstra };
+}
+
+function applyCatalogProfile(
+  choice: NonNullable<ReturnType<typeof catalogTemplate>>,
+  model: { id: string; contextLength: number | null },
+  raw: CatalogModelInput,
+  override?: CodexContextWindowOverride
+) {
+  const { entry, matched, isAstra } = choice;
+  const source = typeof raw === "object" ? raw : null;
+  if (!isAstra)
+    return applyModelCapabilities(entry, matched, model.contextLength, source, override);
+  applyAstraEfforts(entry, source);
+  applyAstraSpeed(entry, source);
+  applyAstraContext(entry, source, model, override);
+}
+
+function readEffortTiers(source: CatalogListEntry | null): string[] {
+  const raw = source?.capabilities?.effort_tiers;
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const tiers: string[] = [];
+  for (const tier of raw) {
+    if (typeof tier === "string") {
+      const value = tier.trim();
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        tiers.push(value);
+      }
+    }
+  }
+  return tiers;
+}
+
+function pickDefaultEffort(tiers: string[], templateDefault: string): string {
+  const nonNone = tiers.filter((tier) => tier !== "none");
+  if (!nonNone.length) return tiers[0];
+
+  const templateRank = EFFORT_ORDER.indexOf(templateDefault);
+  if (templateRank >= 0) {
+    let bestAbove: string | null = null;
+    let bestRank = Infinity;
+    for (const tier of nonNone) {
+      const rank = EFFORT_ORDER.indexOf(tier);
+      if (rank > templateRank && rank < bestRank) {
+        bestRank = rank;
+        bestAbove = tier;
+      }
+    }
+    if (bestAbove) return bestAbove;
+  }
+
+  return nonNone.includes("medium") ? "medium" : nonNone[0];
+}
+
+function applyModelEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const tiers = readEffortTiers(source);
+  if (!tiers.length) return;
+
+  const existing = new Map<string, unknown>();
+  if (Array.isArray(entry.supported_reasoning_levels)) {
+    for (const level of entry.supported_reasoning_levels) {
+      const effort = typeof level === "string" ? level : (level as { effort?: unknown })?.effort;
+      if (typeof effort === "string" && !existing.has(effort)) {
+        existing.set(effort, level);
+      }
+    }
+  }
+
+  entry.supported_reasoning_levels = tiers.map(
+    (effort) =>
+      existing.get(effort) ?? {
+        effort,
+        description: Object.hasOwn(DEFAULT_EFFORT_DESCRIPTIONS, effort)
+          ? DEFAULT_EFFORT_DESCRIPTIONS[effort]
+          : `${effort} reasoning effort`,
+      }
+  );
+
+  if (
+    typeof entry.default_reasoning_level === "string" &&
+    !tiers.includes(entry.default_reasoning_level)
+  ) {
+    entry.default_reasoning_level = pickDefaultEffort(tiers, entry.default_reasoning_level);
+  }
+}
+
+function applyAstraEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const tiers = source?.capabilities?.effort_tiers;
+  const advertised = readCodexReasoningMetadata(entry).supportedThinkingEfforts ?? [];
+  const allowed = getCodexWireEfforts(advertised, GPT_6_3_ASTRA).filter(
+    (tier) => !Array.isArray(tiers) || tiers.includes(tier)
+  );
+  if (Array.isArray(entry.supported_reasoning_levels)) {
+    entry.supported_reasoning_levels = entry.supported_reasoning_levels.filter((level) =>
+      allowed.includes(typeof level === "string" ? level : level?.effort)
+    );
+  }
+}
+
+function applyAstraSpeed(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const fast =
+    (Array.isArray(source?.additional_speed_tiers) &&
+      source.additional_speed_tiers.includes("fast")) ||
+    (Array.isArray(source?.service_tiers) &&
+      source.service_tiers.some((tier) => tier?.id === "priority"));
+  if (!fast) {
+    entry.service_tiers = [];
+    entry.additional_speed_tiers = [];
+  }
+}
+
+function applyAstraContext(
+  entry: CodexCatalogEntry,
+  source: CatalogListEntry | null,
+  model: { id: string; contextLength: number | null },
+  contextWindowOverride?: CodexContextWindowOverride
+) {
+  const requested =
+    contextWindowOverride?.model === model.id ? contextWindowOverride.tokens : undefined;
+  const limits = [
+    entry.max_context_window,
+    model.contextLength,
+    source?.max_context_window,
+    requested,
+  ].filter((n): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0);
+  if (limits.length) {
+    const max = Math.min(...limits);
+    entry.max_context_window = max;
+    entry.context_window = Math.min(
+      requested ?? (typeof entry.context_window === "number" ? entry.context_window : max),
+      requested ??
+        (typeof source?.context_window === "number" && source.context_window > 0
+          ? source.context_window
+          : max),
+      max
+    );
+  }
+}
+
 /**
  * Build a Codex `model_catalog_json` document listing OmniRoute models.
  *
@@ -102,10 +268,9 @@ export function buildCodexModelCatalog(
     if (!model?.id || seen.has(model.id)) continue;
     seen.add(model.id);
 
-    const baseSlug = model.id.slice(model.id.lastIndexOf("/") + 1);
-    const matched = bySlug.get(baseSlug);
-    const entry = structuredClone(matched || defaultTemplate);
-
+    const choice = catalogTemplate(model.id, bySlug, defaultTemplate);
+    if (!choice) continue;
+    const { entry, matched } = choice;
     entry.slug = model.id;
     entry.display_name = model.id;
     entry.description = matched
@@ -118,7 +283,7 @@ export function buildCodexModelCatalog(
     entry.upgrade = null;
     entry.availability_nux = null;
 
-    applyModelCapabilities(entry, !!matched, model.contextLength, contextWindowOverride);
+    applyCatalogProfile(choice, model, raw, contextWindowOverride);
 
     listedEntries.push(entry);
   }
@@ -144,11 +309,13 @@ function applyModelCapabilities(
   entry: CodexCatalogEntry,
   matched: boolean,
   modelContextLength: number | null,
+  source: CatalogListEntry | null,
   override?: CodexContextWindowOverride
 ) {
   // Use the plain shell toolset for non-Codex providers, including matched model names.
   if (!isCodexProviderModel(entry.slug)) {
     Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
+    applyModelEfforts(entry, source);
   }
   // Service tiers only apply to the matched bundled models.
   if (!matched) {
@@ -163,11 +330,70 @@ function applyModelCapabilities(
   entry.max_context_window = tokens;
 }
 
-type CatalogListEntry = { id?: unknown; type?: unknown; context_length?: unknown };
+type CatalogListEntry = {
+  id?: unknown;
+  type?: unknown;
+  owned_by?: unknown;
+  custom?: unknown;
+  context_length?: unknown;
+  context_window?: unknown;
+  max_context_window?: unknown;
+  capabilities?: { effort_tiers?: unknown };
+  additional_speed_tiers?: unknown;
+  service_tiers?: unknown;
+};
 
-export function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
+/** The catalog groups compatible nodes by their public owner prefix, not the internal node ID. */
+function isCustomCatalogRow(row: CatalogListEntry): boolean {
+  if (row.custom === true) return true;
+  const owner = row.owned_by;
+  return (
+    typeof owner === "string" &&
+    owner !== "combo" &&
+    typeof row.id === "string" &&
+    row.id.startsWith(`${owner}/`) &&
+    getProviderByAlias(owner) === null &&
+    !isReservedProviderPrefix(owner)
+  );
+}
+
+/** Combos stay first, as in the listing. Custom rows follow, then the built-in providers. */
+function orderForPickerCap(rows: CatalogListEntry[]): CatalogListEntry[] {
+  const combos: CatalogListEntry[] = [];
+  const custom: CatalogListEntry[] = [];
+  const builtIn: CatalogListEntry[] = [];
+  for (const row of rows) {
+    if (row.owned_by === "combo") combos.push(row);
+    else if (isCustomCatalogRow(row)) custom.push(row);
+    else builtIn.push(row);
+  }
+  return [...combos, ...custom, ...builtIn];
+}
+
+export function readCatalogChatModels(
+  body: { data?: unknown },
+  prioritizeCustom = false
+): CatalogModelInput[] {
   if (!Array.isArray(body?.data)) return [];
-  return (body.data as CatalogListEntry[])
-    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
-    .map((m) => ({ id: m.id, context_length: m.context_length }));
+  const rows = (body.data as CatalogListEntry[]).filter(
+    (m) => typeof m?.id === "string" && (!m.type || m.type === "chat")
+  );
+  // A long Desktop catalog otherwise exhausts the bounded picker on built-ins
+  // before its custom-provider groups. Reorder only the already authorized rows.
+  const ordered =
+    prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS ? orderForPickerCap(rows) : rows;
+  return ordered.map((m) => {
+    if (
+      typeof m.id === "string" &&
+      isCodexProviderModel(m.id) &&
+      isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
+    ) {
+      return m;
+    }
+    const base: CatalogListEntry = { id: m.id, context_length: m.context_length };
+    if (Array.isArray(m.capabilities?.effort_tiers)) {
+      base.capabilities = { effort_tiers: m.capabilities.effort_tiers };
+    }
+    return base;
+  });
 }

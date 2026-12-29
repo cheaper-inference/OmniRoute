@@ -146,6 +146,9 @@ test("handleSearch maps AnySearch results into the unified search response", asy
     assert.equal(result.data?.results[0].title, "OmniRoute");
     assert.equal(result.data?.results[0].url, "https://github.com/cheaper-inference/OmniRoute");
     assert.equal(result.data?.results[0].snippet, "AI gateway for multi-provider LLM");
+    assert.equal(result.data?.results[0].position, 1);
+    assert.equal(result.data?.results[0].citation.rank, 1);
+    assert.equal(result.data?.results[0].citation.provider, "anysearch-search");
   } finally {
     globalThis.fetch = originalFetch;
   }

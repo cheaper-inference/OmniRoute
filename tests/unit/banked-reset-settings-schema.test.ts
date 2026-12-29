@@ -54,6 +54,15 @@ test("schema accepts the defaults and an empty object", () => {
   assert.equal(bankedResetAutoApplySchema.safeParse({}).success, true);
 });
 
+test("schema accepts a minute-precision expiring-credit window (#24165)", () => {
+  const parsed = bankedResetAutoApplySchema.safeParse({
+    expiringCreditHours: 0,
+    expiringCreditMinutes: 10,
+  });
+  assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
+  assert.deepEqual(parsed.data, { expiringCreditHours: 0, expiringCreditMinutes: 10 });
+});
+
 const rejected: Array<[string, Record<string, unknown>]> = [
   ["unknown mode", { mode: "always" }],
   ["unknown scope", { accountScope: "some" }],
@@ -66,6 +75,8 @@ const rejected: Array<[string, Record<string, unknown>]> = [
   ["hours above 168", { weeklyResetGuardHours: 169 }],
   ["expiring hours above 168", { expiringCreditHours: 200 }],
   ["minutes above 1440", { sessionResetGuardMinutes: 1441 }],
+  ["expiring minutes above 1440", { expiringCreditMinutes: 1441 }],
+  ["expiring minutes negative", { expiringCreditMinutes: -1 }],
   ["spacing above 1440", { minSpacingMinutes: 2000 }],
   ["per-account cap above 50", { maxPerAccountPerDay: 51 }],
   ["pool cap negative", { maxPerDay: -1 }],

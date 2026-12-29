@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Sử dụng thanh toán với cây phụ thuộc riêng để cài đặt. Để khớp với phiên bản npm của CI, hãy sử dụng mã pin trong [config/ci/toolchain.json](config/ci/toolchain.json).
+Sử dụng thanh toán với cây phụ thuộc riêng để cài đặt. Để khớp với phiên bản npm của CI, hãy sử dụng mã pin trong [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` chuẩn bị tệp thực thi Bun bị khóa, xác minh thời gian chạy gốc đã cài đặt, đồng bộ hóa `.env` và cài đặt móc Husky. Chuẩn bị tệp thực thi OpenCode trước khi chạy bộ tích hợp cục bộ.
 
@@ -43,13 +43,13 @@ Chạy `npm run env:sync` để tạo `.env` từ mẫu hoặc thêm các mục 
 
 Các biến chính cho sự phát triển:
 
-| Biến                   | Mặc định phát triển      | Sự miêu tả                         |
-| ---------------------- | ------------------------ | ---------------------------------- |
-| `PORT`                 | `20128`                  | Cổng máy chủ                       |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | URL cơ sở cho giao diện người dùng |
-| `JWT_SECRET`           | (được tạo khi khởi động) | bí mật ký JWT                      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Mật khẩu đăng nhập lần đầu         |
-| `APP_LOG_LEVEL`        | `info`                   | Mức độ chi tiết của nhật ký        |
+| Biến                   | Mặc định phát triển      | Sự miêu tả                                                                                                                                |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Cổng máy chủ                                                                                                                              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | URL cơ sở cho giao diện người dùng                                                                                                        |
+| `JWT_SECRET`           | (được tạo khi khởi động) | bí mật ký JWT                                                                                                                             |
+| `INITIAL_PASSWORD`     | _(chưa đặt)_             | Tùy chọn mật khẩu khởi động lần đầu; không đặt cho trình hướng dẫn giới thiệu (mã thông báo khởi động một lần trong nhật ký tắt vòng lặp) |
+| `APP_LOG_LEVEL`        | `info`                   | Mức độ chi tiết của nhật ký                                                                                                               |
 
 ### Cài đặt trang tổng quan
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Ghi chú bảo hiểm:
 
 - `npm run test:coverage` xóa `coverage/` trước khi chạy `c8`. Nó đo mức độ bao phủ nguồn cho bộ thử nghiệm đơn vị chính, không bao gồm `tests/**` và bao gồm `open-sse/**`.
-- Yêu cầu kéo phải giữ cổng bảo hiểm ở mức** 60%+** statements/lines/functions/branches
+- Cờ `--check-coverage` của nó thực thi 60% statements/lines/functions/branches. Đó là tầng tuyệt đối của Quy tắc cứng 9 trong [`AGENTS.md`](../../../AGENTS.md), không phải thanh quyết định yêu cầu kéo.
+- Thanh chặn là phạm vi bao phủ: số liệu `coverage.*` trong [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), được đánh giá bởi CI** Bảo hiểm** kiểm tra. Đọc các giá trị hiện tại từ tệp đó, không phải từ tài liệu: bản phát hành thắt chặt chúng bằng `npm run quality:ratchet -- --update`. Chạy vượt qua tầng 60% vẫn có thể làm hỏng bánh cóc.
+- Trên một máy phát triển điển hình, `npm run test:coverage` nguyên khối có thể không hoàn thành. Toàn bộ bộ phần mềm ghi hàng chục gigabyte vùng phủ sóng V8 thô và `c8` sẽ gấp tất cả số đó vào cuối quá trình chạy. CI không chạy theo cách đó. Mỗi phân đoạn đơn vị sẽ gấp phạm vi bảo hiểm của riêng mình và công việc Bảo hiểm kết hợp các kết quả phân đoạn thành một báo cáo ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), các phần "Phạm vi bảo hiểm đơn vị: được hợp nhất trên mỗi phân đoạn" và "Bánh cóc bảo hiểm chạy trong `test-coverage`").
+- Để đọc kết quả quyết định yêu cầu kéo, hãy mở nó** Bảo hiểm** kiểm tra. Bản tóm tắt công việc chứa báo cáo phạm vi bảo hiểm và kết quả bánh cóc, đồng thời tạo phẩm `coverage-report` chứa `coverage-summary.json` và `coverage-report.md`. Công việc chỉ chạy khi mọi phân đoạn đơn vị đều chạy và vượt qua. Theo yêu cầu kéo nháp, theo yêu cầu kéo, CI phân loại là không có thay đổi mã hoặc sau phân đoạn màu đỏ,** Bảo hiểm** hiển thị dưới dạng bị bỏ qua, không có tóm tắt hoặc tạo tác. Trên một yêu cầu kéo không phải bản nháp thay đổi mã và được mở từ một nhánh của kho lưu trữ này,**PR Bảo hiểm Bình luận** job đăng báo cáo dưới dạng bình luận. Khi Bảo hiểm không chạy, nhận xét đó cho biết tạo phẩm bảo hiểm không có sẵn.
 - Nếu PR thay đổi mã sản xuất trong `src/`, `open-sse/`, `electron/` hoặc `bin/`, nó phải thêm hoặc cập nhật các thử nghiệm tự động trong cùng một PR
 - `npm run coverage:report` in báo cáo chi tiết theo từng tệp từ lần chạy bảo hiểm mới nhất
 - `npm run test:coverage:legacy` bảo tồn số liệu cũ hơn để so sánh lịch sử
@@ -219,7 +222,7 @@ Ghi chú bảo hiểm:
 
 ### Yêu cầu yêu cầu kéo
 
-Trước khi mở PR, hãy sử dụng [Con đường vàng đóng góp](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) để chạy vòng lặp tập trung cho những gì bạn đã thay đổi. Bộ đơn vị đầy đủ (4 phân đoạn CI ), Vitest,** 60%+** cổng bảo hiểm và bản dựng sản xuất là trách nhiệm của CI— chạy chúng cục bộ sẽ không thêm tín hiệu nào mà kiểm tra PR sẽ chưa cung cấp cho bạn và trên các máy nhỏ hơn, nó có thể làm bão hòa máy chủ (#8084):
+Trước khi mở PR, hãy sử dụng [Con đường vàng đóng góp](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) để chạy vòng lặp tập trung cho những gì bạn đã thay đổi. Bộ đơn vị đầy đủ (được phân chia trong CI, xem [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, tầng phủ sóng và bánh cóc (xem "Ghi chú bảo hiểm" ở trên) và bản dựng sản xuất là trách nhiệm của CI— chạy chúng cục bộ sẽ không thêm tín hiệu nào khi kiểm tra PR sẽ chưa cung cấp cho bạn và trên các máy nhỏ hơn, nó có thể bão hòa máy chủ (#8084):
 
 - Chạy các tệp kiểm tra bao gồm thay đổi của bạn: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Chạy `npm run lint`
@@ -420,7 +423,7 @@ Viết các kiểm thử đơn vị trong `tests/unit/`, tối thiểu bao gồm
 - [ ] Các phản hồi lỗi được xử lý qua `buildErrorBody()` / `sanitizeErrorMessage()` — không đưa stack trace thô vào nội dung phản hồi (xem [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Các lệnh shell (`exec` / `spawn`) truyền giá trị tại thời điểm chạy qua `env`, không dùng phép nội suy chuỗi
 - [ ] Tất cả đầu vào đều được xác thực bằng schema Zod
-- [ ] Đã thêm **fragment** changelog vào `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` đối với các thay đổi ảnh hưởng đến người dùng (xem [`changelog.d/README.md`](./changelog.d/README.md)) — **không** chỉnh sửa trực tiếp `CHANGELOG.md`; các fragment được tổng hợp khi phát hành và không bao giờ gây xung đột giữa các PR
+- [ ] Đã thêm **fragment** changelog vào `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` đối với các thay đổi ảnh hưởng đến người dùng (xem [`changelog.d/README.md`](../../../changelog.d/README.md)) — **không** chỉnh sửa trực tiếp `CHANGELOG.md`; các fragment được tổng hợp khi phát hành và không bao giờ gây xung đột giữa các PR
 - [ ] Đã cập nhật tài liệu (nếu áp dụng)
 - [ ] Không phát sinh cảnh báo CodeQL / Secret-Scanning mới, hoặc mỗi cảnh báo đều đã được loại bỏ kèm giải thích kỹ thuật có tham chiếu đến tài liệu liên quan trong `docs/security/`
 - [ ] Các route khởi chạy tiến trình con (`/api/mcp/`, `/api/cli-tools/runtime/`) được phân loại là `isLocalOnlyPath()` trong `src/server/authz/routeGuard.ts` — xem [Quy tắc bắt buộc #15](docs/security/ROUTE_GUARD_TIERS.md)

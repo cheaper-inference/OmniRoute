@@ -240,3 +240,31 @@ test("alias and provider identity follow combo dispatch visibility", async () =>
   ]);
   assert.equal(await storedShape("alias-mix"), before);
 });
+
+// /api/combos and /v1/models must agree on a combo's window: a hidden member
+// never bounds it (getVisibleComboTargets drops the seat before the minimum).
+test("the computed context length ignores a hidden member, matching /v1/models", async () => {
+  const providersDb = await import("../../src/lib/db/providers.ts");
+  await providersDb.createProviderConnection({
+    provider: "glm",
+    authType: "apikey",
+    name: "hidden-member-glm",
+    apiKey: "test-key",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  await combosDb.createCombo({
+    name: "hidden-window",
+    models: ["glm/glm-4.5", "glm/glm-5.2"], // registry windows 128000 and 1000000
+  });
+
+  const windowOf = (combo: ListedCombo) =>
+    (combo as ListedCombo & { computed_context_length?: number }).computed_context_length;
+
+  // Baseline: both seats visible, the 128k member bounds the combo.
+  assert.equal(windowOf(comboNamed(await listCombos(), "hidden-window")), 128000);
+
+  hide("glm", "glm-4.5");
+  assert.equal(windowOf(comboNamed(await listCombos(), "hidden-window")), 1000000);
+});

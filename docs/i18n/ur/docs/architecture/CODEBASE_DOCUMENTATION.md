@@ -18,12 +18,12 @@
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | ویب فریم ورک | **Next.js 16** (App Router، standalone output، کوئی global middleware نہیں)                                              |
 | زبان         | **TypeScript 6.0+** — ہدف `ES2022`، `module: esnext`، `moduleResolution: bundler`، `strict: false`                       |
-| رَن ٹائم     | **Node.js** `>=22.22.2 <23` یا `>=24.0.0 <27` (`engines` + `SUPPORTED_NODE_RANGE` کے ذریعے نافذ کردہ)                    |
+| رَن ٹائم      | **Node.js** `>=22.22.2 <23` یا `>=24.0.0 <27` (`engines` + `SUPPORTED_NODE_RANGE` کے ذریعے نافذ کردہ)                    |
 | ڈیٹابیس      | **SQLite** بذریعہ `better-sqlite3` (singleton، WAL journaling)                                                           |
 | ڈیسک ٹاپ     | **Electron 41** + `electron-builder` 26.10 (`electron/` میں علیحدہ workspace)                                            |
 | ٹیسٹس        | **Node native test runner** (unit/integration)، **Vitest** (MCP، autoCombo، cache)، **Playwright** (e2e + protocols-e2e) |
 | بلڈ          | Next.js standalone بذریعہ `scripts/build/build-next-isolated.mjs`                                                        |
-| لِنٹ/فارمیٹ  | ESLint flat config + Prettier (Husky pre-commit کے ذریعے `lint-staged`)                                                  |
+| لِنٹ/فارمیٹ   | ESLint flat config + Prettier (Husky pre-commit کے ذریعے `lint-staged`)                                                  |
 | ماڈیول سسٹم  | ہر جگہ ESM (`"type": "module"`)                                                                                          |
 | ڈیش بورڈ UI  | **Tailwind CSS 4** + وینڈر کردہ **Keak CI UI Kit** (`packages/ui-kit`)، Lucide icons — `DESIGN_SYSTEM.md` دیکھیں         |
 | ورک اسپیسز   | npm workspaces — `open-sse`، `packages/browser-pool`، `packages/ui-kit`                                                  |
@@ -100,7 +100,7 @@ src/
 | `(dashboard)/`                                                                | ڈیش بورڈ UI (روٹ گروپ، کوئی URL سابقہ نہیں)    |
 | `auth/`, `login/`, `forgot-password/`, `callback/`                            | تصنیف بہتی ہے۔                                 |
 | `landing/`                                                                    | Marketing/landing صفحہ                         |
-| `docs/`                                                                       | ایمبیڈڈ API دستاویزات کا ناظر                  |
+| `docs/`                                                                       | ایمبیڈڈ API دستاویزات ناظر                     |
 | `status/`, `maintenance/`, `offline/`                                         | آپریشنل صفحات                                  |
 | `privacy/`, `terms/`                                                          | قانونی صفحات                                   |
 | `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | جامد خرابی والے صفحات                          |
@@ -202,7 +202,7 @@ src/app/api/services/
     └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-متعلقہ ڈیش بورڈ UI: `src/app/(dashboard)/dashboard/providers/services/` — دو ٹیب صفحہ (CLIProxyAPI + 9Router)۔ 9 راؤٹر ایمبیڈڈ UI کے لیے ریورس پراکسی: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
+متعلقہ ڈیش بورڈ UI: `src/app/(dashboard)/dashboard/providers/services/` — دو ٹیب صفحہ (CLIProxyAPI + 9 راؤٹر)۔ 9 راؤٹر ایمبیڈڈ UI کے لیے ریورس پراکسی: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
 گہرائی میں غوطہ لگانا: `docs/frameworks/EMBEDDED-SERVICES.md`
 
@@ -280,9 +280,9 @@ Route → CORS preflight → Zod body validation → optional auth
 | `resilience/`     | سرکٹ بریکر، کولڈاؤن، لاک آؤٹ کے لیے `settings.ts` — ترتیبات                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `runtime/`        | رن ٹائم فیچر کا پتہ لگانا                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `services/`       | ایمبیڈڈ سروسز کا فریم ورک: `ServiceSupervisor.ts` (آپریشن لاک کے ساتھ عمومی چائلڈ پروسیس سپروائزر، رِنگ بفر، ہیلتھ چیکر)، `bootstrap.ts` (پراسیس لیول رجسٹریشن اور آٹو اسٹارٹ)، `registry.ts` (ٹول → سپروائزر میپ)، `apiKey.ts` (AES-256-GCM کلیدی اسٹور) `ringBuffer.ts` `modelSync.ts` MB سرکلر سنک 5)، `healthCheck.ts` (HTTP ہیلتھ پروب) , `types.ts`, `embedWsProxy.ts` (WebSocket proxy ) , `installers/{ninerouter,cliproxy}.ts` `docs/frameworks/EMBEDDED-SERVICES.md` دیکھیں                                                                                                                                                                                                              |
+| `services/`       | ایمبیڈڈ سروسز کا فریم ورک: `ServiceSupervisor.ts` (آپریشن لاک کے ساتھ عمومی چائلڈ پروسیس سپروائزر، رِنگ بفر، ہیلتھ چیکر)، `bootstrap.ts` (پراسیس لیول رجسٹریشن اور آٹو اسٹارٹ)، `registry.ts` (ٹول → سپروائزر میپ)، `apiKey.ts` (AES-256-GCM کلیدی اسٹور) `ringBuffer.ts` `modelSync.ts` MB سرکلر سنک 5)، `healthCheck.ts` (HTTP ہیلتھ پروب) , `types.ts`, `embedWsProxy.ts` (WebSocket proxy ) , `installers/{ninerouter,cliproxy}.ts` `docs/frameworks/EMBEDDED-SERVICES.md` دیکھیں                                                                                                                                                                                                               |
 | `agentSkills/`    | ایجنٹ اسکلز کیٹلاگ + جنریٹر: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage) , `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` لکھتا ہے ) , `openapiParser.ts` ( OpenAPI spec سے REST اختتامی نکات نکالتا ہے ) , `cliRegistryParser.ts` ( bin/cli-registry سے CLI ذیلی کمان نکالتا ہے , `schemas.ts` : ,Zod) AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport) GenerateBodySchemaREST روٹس (`/api/agent-skills/*`) , MCP ٹولز (`omniroute_agent_skills_*`) اور A2A مہارت `list-capabilities` کے ذریعے استعمال کیا جاتا ہے۔ [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) دیکھیں۔ |
-| `skills/`         | ہنر کا فریم ورک: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `skills/`         | ہنر کا فریم ورک: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `spend/`          | `batchWriter.ts` (لکھنے کے پیچھے بفر)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`، `tokens.ts` (کلاؤڈ سنک)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `system/`         | سسٹم لیول کے مددگار                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ڈومین ماڈیولز (ہر `databaseSettings.ts` کے پاس ایک یا زیادہ ٹیبلز ہیں): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `evals.ts` `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`
 
-`migrations/` کے پاس 168 ورژن والی `.sql` فائلیں ہیں (آئیڈیمپوٹینٹ، ٹرانزیکشنل) اور اسے بوٹ پر `migrationRunner.ts` کے ذریعے عمل میں لایا جاتا ہے۔
+`migrations/` کے پاس 281 ورژن والی `.sql` فائلیں ہیں (آئیڈیمپوٹینٹ، ٹرانزیکشنل) اور اسے بوٹ پر `migrationRunner.ts` کے ذریعے عمل میں لایا جاتا ہے۔
 
 ہجرت کے دوران بنائی گئی میزیں (کل 123):
 
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -423,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `vertex` `devin-desktop` plus `claudeIdentity.ts` (مشترکہ شناخت مددگار) اور `index.ts` `qoder` رجسٹری)۔
 
-> نوٹ: فراہم کنندگان جو یہاں درج نہیں ہیں وہ `default.ts` کے ذریعہ عام OpenAI- موافق ایگزیکیوٹر کا استعمال کرتے ہوئے پیش کیے جاتے ہیں۔ مکمل فراہم کنندہ کیٹلاگ (423 فراہم کنندگان) `src/shared/constants/providers.ts` میں رہتے ہیں۔
+> نوٹ: فراہم کنندگان جو یہاں درج نہیں ہیں وہ `default.ts` کے ذریعہ عام OpenAI- موافق ایگزیکیوٹر کا استعمال کرتے ہوئے پیش کیے جاتے ہیں۔ مکمل فراہم کنندہ کیٹلاگ (541 فراہم کنندگان) `src/shared/constants/providers.ts` میں رہتے ہیں۔
 
 ### 4.3 `open-sse/translator/`
 
@@ -461,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 منفرد ٹولز** `server.ts` میں وائرڈ ( `schemas/tools.ts` + میموری میں 45 کینونیکل، مہارت، GitHub-Skills، pool، gamification، plugin، Notion، Obsidian، لوکل کارپس اور کمپریشن ماڈیولز — یونین جن کا شمار `countUniqueMcpTools` کے ذریعے کیا جاتا ہے)۔
+- **اوزار** `server.ts` میں وائرڈ: `schemas/tools.ts` میں کینونیکل سیٹ کے علاوہ میموری، مہارت، ایجنٹ کی مہارت، GitHub-Skills، pool، gamification، plugin، Notion، Obsidian، لوکل کارپس، کمپریشن اور روز بڈ ماڈیولز۔ `countUniqueMcpTools` ہر ٹول کے نام کو ایک بار شمار کرتا ہے۔
 - **3 ٹرانسپورٹ** : stdio، HTTP اسٹریم ایبل، SSE۔
-- **33 دائرہ کار** `src/shared/constants/mcpScopes.ts` میں رن ٹائم — بیس لسٹ پر نافذ، مکمل سیٹ ہر ٹول ماڈیول کے ذریعہ اعلان کردہ اسکوپس کا اتحاد ہے۔
+- **دائرہ کار** رن ٹائم پر نافذ: بنیادی فہرست `src/shared/constants/mcpScopes.ts` میں ہے، اور مکمل سیٹ ہر ٹول ماڈیول کے ذریعہ اعلان کردہ اسکوپس کا اتحاد ہے۔
 - آڈٹ ٹیبل: `mcp_tool_audit` ( `audit.ts` سے آباد)۔
 - فائلیں: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus `__tests__/` کے تحت ٹیسٹ۔
 - مکمل ٹول کیٹلاگ کے لیے [MCP-SERVER.md](../frameworks/MCP-SERVER.md) دیکھیں۔

@@ -15,7 +15,10 @@ import {
   resolveFreeAccessType,
   type ProviderAccessMembership,
 } from "@omniroute/open-sse/config/freeModelCatalog.counts.ts";
-import { buildFreeCatalogFacts } from "../../scripts/release/lib/free-catalog-facts.mjs";
+import {
+  buildFreeCatalogFacts,
+  sumMonthlyAudioQuota,
+} from "../../scripts/release/lib/free-catalog-facts.mjs";
 import { membershipFromProviderConstants } from "./_helpers/providerAccessMembership.ts";
 
 type Row = FreeModelBudget & { enabled?: boolean };
@@ -137,6 +140,8 @@ test("the free-catalog facts are the canonical functions, formatted by the one f
     hasFreeIds: new Set(["k", "a", "w", "search-1", "audio-1"]),
     searchIds: new Set(["search-1"]),
     audioIds: new Set(["audio-1"]),
+    searchQuota: 1500,
+    audioQuotas: [{ amount: 100, unit: "credits", period: "month" }],
     displayName: (id: string) => id.toUpperCase(),
   });
   const pub = computePublicFreeHeadline({ entries: FIXTURE });
@@ -183,8 +188,12 @@ test("the free-catalog facts are the canonical functions, formatted by the one f
   assert.equal(facts.freeAccessRows, counts.accessRows);
   assert.equal(facts.freePublishedPools, counts.publishedQuotaPools);
   assert.equal(facts.hasFreeProviders, 5);
-  assert.equal(facts.freeSearchProviders, 1);
-  assert.equal(facts.freeAudioProviders, 1);
+  assert.deepEqual(facts.freeSearchProviders, { providers: 1, unit: "requests", quota: 1500 });
+  assert.deepEqual(facts.freeAudioProviders, {
+    providers: 1,
+    unit: "native",
+    quota: { credits: 100 },
+  });
   assert.equal(facts.headlineSteadyLabel, formatTokenHeadline(facts.headlineSteady));
   assert.equal(facts.headlineFirstLabel, formatTokenHeadline(facts.headlineFirst));
   assert.equal(facts.rowSumLiveLabel, formatTokenHeadline(facts.rowSumLive));
@@ -195,4 +204,65 @@ test("the free-catalog facts are the canonical functions, formatted by the one f
     computeFreeModelTotals({ entries: FIXTURE }).steadyRecurringTokens,
     facts.publicFreeTierBudget.steady
   );
+});
+
+test("free-service facts keep the provider counts when quota inputs are omitted", () => {
+  const facts = buildFreeCatalogFacts({
+    lib: { catalog: catalogLib, counts: countsLib },
+    entries: [],
+    retired: [],
+    membershipOf,
+    hasFreeIds: new Set(["search-1", "audio-1"]),
+    searchIds: new Set(["search-1"]),
+    audioIds: new Set(["audio-1"]),
+    displayName: (id: string) => id,
+  });
+  assert.deepEqual(facts.freeSearchProviders, { providers: 1, unit: "requests", quota: null });
+  assert.deepEqual(facts.freeAudioProviders, { providers: 1, unit: "native", quota: {} });
+});
+
+test("sumMonthlyAudioQuota excludes one-time credits in the same unit", () => {
+  const quotas = [
+    { amount: 100, unit: "credits", period: "month" },
+    { amount: 50, unit: "credits", period: "once" },
+  ];
+  assert.deepEqual(sumMonthlyAudioQuota(quotas), { credits: 100 });
+});
+
+test("sumMonthlyAudioQuota counts only absent, null or empty-array gates", () => {
+  const quota = { amount: 10, unit: "minutes", period: "month" };
+  const quotas = [
+    quota,
+    { ...quota, gates: null },
+    { ...quota, gates: [] },
+    { ...quota, gates: ["card"] },
+    { ...quota, gates: false },
+  ];
+  assert.deepEqual(sumMonthlyAudioQuota(quotas), { minutes: 30 });
+});
+
+test("sumMonthlyAudioQuota totals units separately and orders keys alphabetically", () => {
+  const quotas = [
+    { amount: 30, unit: "minutes", period: "month" },
+    { amount: 100, unit: "credits", period: "month" },
+    { amount: 15, unit: "minutes", period: "month" },
+  ];
+  const totals = sumMonthlyAudioQuota(quotas);
+  assert.deepEqual(totals, { credits: 100, minutes: 45 });
+  assert.deepEqual(Object.keys(totals), ["credits", "minutes"]);
+});
+
+test("sumMonthlyAudioQuota skips missing units and nonpositive or nonfinite amounts", () => {
+  const quota = { unit: "credits", period: "month" };
+  const quotas = [
+    quota,
+    ...[0, -1, NaN, Infinity].map((amount) => ({ ...quota, amount })),
+    { amount: 1, period: "month" },
+    { ...quota, amount: 1, unit: "" },
+  ];
+  assert.deepEqual(sumMonthlyAudioQuota(quotas), {});
+});
+
+test("sumMonthlyAudioQuota returns an empty object for an empty list", () => {
+  assert.deepEqual(sumMonthlyAudioQuota([]), {});
 });

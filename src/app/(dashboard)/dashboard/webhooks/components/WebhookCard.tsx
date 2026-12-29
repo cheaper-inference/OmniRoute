@@ -6,6 +6,7 @@ import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { WebhookDeliveriesPanel } from "./WebhookDeliveriesPanel";
+import { webhookDisplayStatus } from "../webhookDisplayStatus";
 
 export type WebhookKind = "slack" | "telegram" | "discord" | "custom";
 
@@ -38,12 +39,6 @@ const KIND_COLORS: Record<WebhookKind, string> = {
   custom: "text-chart-4",
 };
 
-function getStatus(wh: WebhookItem): "active" | "inactive" | "errored" {
-  if (!wh.enabled) return "inactive";
-  if (wh.failure_count > 0 || (wh.last_status !== null && wh.last_status >= 400)) return "errored";
-  return "active";
-}
-
 interface WebhookCardProps {
   webhook: WebhookItem;
   t: (key: string, opts?: Record<string, unknown>) => string;
@@ -64,7 +59,7 @@ export function WebhookCard({
   onDelete,
 }: WebhookCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const status = getStatus(webhook);
+  const status = webhookDisplayStatus(webhook);
   const isTesting = testingId === webhook.id;
 
   return (

@@ -26,6 +26,23 @@
 Bendrąsias sąrankos instrukcijas, apribojimus, trikčių šalinimo informaciją ir konkretiems teikėjams skirtas autentifikavimo gaires rasite faile **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## Kimi API suderinamumas
+
+Moonshot Open Platform API naudoja teikėją ID ir modelio priešdėlį `kimi`, pavyzdžiui `kimi/k3`. Esamos `moonshot/...` užklausos vis dar veikia. Kimi kodas, Kimi kodo API raktas ir Kimi Web lieka atskiros integracijos.
+
+Kimi kodo ir Kimi kodo API rakto ryšiai taip pat gali naudoti Kimi atsakų galutinį tašką. Redaguokite ryšį ir nustatykite**API protokolas** į** Suderinami atsakymai** . Ryšiai be šio pasirinkimo išlaiko savo dabartinį protokolą.
+
+Atnaujinant, perkėlimas `20261115232030_canonical_kimi_provider` išsaugo ryšio IDs, kredencialus ir pasirinktinį bazinį URLs kartu sujungiant išsaugotus API teikėjo nustatymus, maršruto parinkimo tikslus, prieigos taisykles ir teikėjo biudžetus. Istorinis naudojimas ir skambučių žurnalai išsaugo įrašytus vardus. Aiškūs Kimi nustatymai laimi įprastus konfliktus; rankinio modelio nepaisymas išlaiko prioritetą. Teikėjo žetonų biudžetuose išlaikomas išleistas naudojimas ir griežtesnė įgalinta riba. Modelio atpažinimo taisyklės atskirai saugo tikslios apimties eilutes, IDs, caps, tvarkaraščius, skaitiklius ir iš naujo nustato žurnalus. Nesuderinami įgalinto teikėjo iš naujo nustatymo tvarkaraščiai, prieštaraujantys aktyvūs Kimi kvotos langai arba chaoso parinkiklio konfliktas, dėl kurio būtų išplėstas paskyros pasirinkimas, perkėlimas visiškai sustabdytas; prieš bandydami naujovinti iš naujo, išspręskite tuos konfliktus. Išliko neįskaitomas senas JSON. Išsaugotas chaoso nepaisymas, pavadintas `kimi` arba `moonshot` taip pat sustabdo perkėlimą, kai ryšys ID atitinka tą pavadinimą, o kitas išankstinio atnaujinimo ryšys naudoja tą patį neapdorotą teikėjo pavadinimą, įskaitant išjungtus nepaisymus ir neaktyvius ryšius; pervardykite susidūrusį ryšį arba išspręskite nepaisymą prieš bandydami dar kartą.
+
+Modelio aptikimas naudoja pasirinkto ryšio bazę URL, įskaitant CN galinius taškus. Tiek srautiniai, tiek ne srautiniai klientai naudoja SSE prieš srovę; ne srautiniai klientai gauna buferinį JSON.
+
+## Teikėjai, naudojami priešdėliu
+
+Šie teikėjai naudoja API rakto ryšį, o jų pokalbių modeliams reikalingas teikėjo priešdėlis:
+
+- **LunaRoute** (`lunaroute/` arba `lr/`) apima pokalbius, atsakymus, pranešimus, įterpimus, perskirstymą, garso transkripciją, vaizdo generavimą ir vaizdo redagavimą vienu klavišu. Pavyzdžiui, `lunaroute/glm-5.3-flash` veikia su `/v1/chat/completions`. Vaizdo redagavimas priima iki 4 etaloninių vaizdų. Jo sprendimų modeliai yra išvardyti skiltyje [„Tipiniai sprendimai“](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) siūlo `scaledown/summarize` ir `scaledown/extract` `/v1/chat/completions`.
+
 ## Greitoji pradžia: prijunkite pirmąjį teikėją
 
 ### Pasirenkama nemokamo teikėjo sąranka pirmojo paleidimo metu

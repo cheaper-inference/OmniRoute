@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch, isServerUp } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const A2A_SKILLS = [
   { id: "smart-routing", name: "Smart Request Routing" },
@@ -84,7 +85,7 @@ export function registerA2a(program) {
     .option("--input <json>", t("a2a.invoke.input"))
     .option("--input-file <path>", t("a2a.invoke.input_file"))
     .option("--wait", t("a2a.invoke.wait"))
-    .option("--timeout <ms>", t("a2a.invoke.timeout"), parseInt, 60000)
+    .option("--timeout <ms>", t("a2a.invoke.timeout"), parseTimeoutMs, 60000)
     .action(async (skill, opts, cmd) => {
       const globalOpts = cmd.optsWithGlobals();
       const input = opts.input
@@ -207,15 +208,11 @@ export function registerA2a(program) {
   tasks
     .command("stream <id>")
     .description(t("a2a.tasks.stream.description"))
-    .action(async (id, opts, cmd) => {
-      const globalOpts = cmd.optsWithGlobals();
-      const baseUrl = globalOpts.baseUrl ?? "http://localhost:20128";
-      const apiKey = globalOpts.apiKey ?? "";
-      const res = await fetch(`${baseUrl}/api/a2a/tasks/${id}?stream=true`, {
-        headers: {
-          Accept: "text/event-stream",
-          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-        },
+    .action(async (id) => {
+      const res = await apiFetch(`/api/a2a/tasks/${id}?stream=true`, {
+        headers: { accept: "text/event-stream" },
+        retry: false,
+        timeout: 0,
       });
       if (!res.ok) {
         process.stderr.write(`HTTP ${res.status}\n`);

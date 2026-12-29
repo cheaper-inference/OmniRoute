@@ -1,13 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Button as KitButton } from "@omniroute/ui-kit/button";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { CHEAPERINFERENCE_BRAND_COLOR } from "./providers/featuredProviders";
+import { useBannerDismissal } from "./useBannerDismissal";
 
 // The URL in README.md's Open Source Friends section. This used to go through
 // our own link.omniroute.online shortener for click metrics, but that domain no
@@ -16,29 +17,7 @@ import { CHEAPERINFERENCE_BRAND_COLOR } from "./providers/featuredProviders";
 const CHEAPER_INFERENCE_URL = "https://cheaperinference.com/?utm_source=omniroute";
 
 const DISMISS_STORAGE_KEY = "omniroute-cheaperinference-sponsor-banner-dismissed-v1";
-// Same-tab signal for the dismiss button, since writing localStorage doesn't
-// fire a "storage" event in the tab that wrote it.
 const DISMISS_EVENT = "omniroute:cheaperinference-sponsor-banner-dismissed";
-
-function isNotDismissed(): boolean {
-  try {
-    return !localStorage.getItem(DISMISS_STORAGE_KEY);
-  } catch {
-    return true;
-  }
-}
-
-function subscribe(callback: () => void) {
-  window.addEventListener(DISMISS_EVENT, callback);
-  return () => window.removeEventListener(DISMISS_EVENT, callback);
-}
-
-// SSR has no localStorage, so the server always renders the banner visible;
-// useSyncExternalStore reconciles that against the real client-side value
-// right after hydration, mirroring KimiSponsorBanner's pattern.
-function getServerSnapshot() {
-  return true;
-}
 
 /**
  * Dismissable banner announcing the Cheaper Inference OmniRoute partnership on
@@ -48,20 +27,12 @@ function getServerSnapshot() {
  */
 export default function CheaperInferenceSponsorBanner() {
   const t = useTranslations("cheaperInferenceSponsorBanner");
-  const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
+  const storeEdition = useStoreEdition();
+  const { visible, dismiss } = useBannerDismissal(DISMISS_STORAGE_KEY, DISMISS_EVENT);
 
-  if (!visible) {
+  if (storeEdition || !visible) {
     return null;
   }
-
-  const dismiss = () => {
-    try {
-      localStorage.setItem(DISMISS_STORAGE_KEY, "true");
-    } catch {
-      // ignore — worst case the banner reappears next visit
-    }
-    window.dispatchEvent(new Event(DISMISS_EVENT));
-  };
 
   // The partner brand is the Card's tint, never the text or the CTA fill: the kit derives an AA
   // ink and border for it in every look. The note under the CTA uses full-strength text-muted at

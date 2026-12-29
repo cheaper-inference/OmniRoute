@@ -2,6 +2,10 @@
 // perplexity-web, blackbox-web. Extracted from validation.ts (god-file decomposition) — top-level
 // functions with no dispatcher-state captures.
 import { applyCustomUserAgent } from "./headers";
+import {
+  DEEPSEEK_WEB_CLIENT_VERSION,
+  DEEPSEEK_WEB_USER_AGENT,
+} from "@omniroute/open-sse/executors/deepseek-web/clientVersion.ts";
 import { pplxUserAgent } from "@omniroute/open-sse/executors/perplexity-web/protocol.ts";
 import { normalizePerplexitySessionCookie } from "@omniroute/open-sse/utils/perplexitySessionCookie.ts";
 import { toValidationErrorResult, validationRead, validationWrite } from "./transport";
@@ -112,14 +116,14 @@ export async function validateDeepSeekWebProvider({ apiKey }: any) {
         Accept: "*/*",
         Origin: "https://chat.deepseek.com",
         Referer: "https://chat.deepseek.com/",
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
-        // Match the current chat.deepseek.com web client (v2.0.0): the legacy
-        // X-App-Version build stamp was dropped, X-Client-Bundle-Id was added.
-        // Keep aligned with FAKE_HEADERS in open-sse/executors/deepseek-web.ts.
+        "User-Agent": DEEPSEEK_WEB_USER_AGENT,
+        // Match the chat.deepseek.com web client; the client version and UA are shared
+        // with the executor so inference and the connection test report one identity.
         "X-Client-Bundle-Id": "com.deepseek.chat",
+        "X-Client-Locale": "en-US",
         "X-Client-Platform": "web",
-        "X-Client-Version": "2.0.0",
+        "X-Client-Timezone-Offset": String(new Date().getTimezoneOffset() * -60),
+        "X-Client-Version": DEEPSEEK_WEB_CLIENT_VERSION,
       },
     });
     if (resp.status === 401 || resp.status === 403) {

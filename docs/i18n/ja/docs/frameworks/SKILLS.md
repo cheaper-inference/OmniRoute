@@ -8,7 +8,7 @@
 
 OmniRoute 、言語モデル (および演算子) がファイル システムの読み取りやHTTPリクエストからサンドボックス コードの実行や厳選されたマーケットプレイス スキルまで、再利用可能な機能—を構成できるようにする拡張可能なスキル フレームワークを公開します。
 
-スキルは、バージョン管理され、スキーマ定義された作業単位です。 OmniRoute 、アウトバウンド リクエストにツール定義としてスキルを挿入し、モデルから返されるツール呼び出しをインターセプトし、一致するハンドラーを実行して、結果をモデルにフィードバックして、会話を続行できるようにします。モデルは実装—決して参照せず、ツール インターフェイスのみを参照します。
+スキルは、バージョン管理され、スキーマ定義された作業単位です。 OmniRoute 、アウトバウンド リクエストにツール定義としてスキルを挿入し、モデルから返されるツール呼び出しをインターセプトし、一致するハンドラーを実行し、サーバー所有のツール ループがオンになっている非ストリーミング リクエストでは結果をモデルにフィードバックして、会話を続行できるようにします ( [「ストリーミングとサーバー所有のツール ループ](#streaming-and-the-server-owned-tool-loop)」を参照)。モデルは実装—決して参照せず、ツール インターフェイスのみを参照します。
 
 ---
 
@@ -34,43 +34,44 @@ OmniRouteは、2 つの異なる、しかし補完的なスキル システム�
 
 ---
 
-## 概念
+## コンセプト
 
-### スキルのソース
+### スキルソース
 
-同じレジストリ内に、次の 3 つのスキルソースが共存します。
+スキルの 3 つのソースが同じレジストリ内に共存します。
 
-1. **組み込みスキル**（`src/lib/skills/builtins.ts`）— OmniRoute に同梱されています。一般的なユースケースをカバーします。
-   - `file_read`, `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/` 配下にある API キーごとのサンドボックスワークスペース
-   - `http_request` — `guard: "public-only"` を指定した `safeOutboundFetch` 経由の送信 HTTP リクエスト
-   - `web_search` — キャッシュ機能を備えた差し替え可能な検索プロバイダー（`executeWebSearch`）
-   - `eval_code` — Docker でサンドボックス化された `node` または `python` の実行
-   - `execute_command` — Docker でサンドボックス化されたシェルコマンド
-   - `browser` — Playwright ベースのスキャフォールディング。デフォルトでは無効（`builtin/browser.ts`）
-2. **SkillsMP**（OmniRoute マーケットプレイス）— `https://skillsmp.com/api/v1/skills/search` から取得されます。Settings で `skillsmpApiKey` を設定する必要があります。
-3. **SkillsSH**（`skills.sh` コミュニティカタログ）— `https://skills.sh/api/search` から取得されます。認証は不要です。SKILL.md の内容は GitHub raw から取得されます。
+1. **内蔵スキル**(`src/lib/skills/builtins.ts`) — OmniRouteに同梱されます。一般的なケースをカバーします。
+   - `file_read`、 `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/`下の API キーごとのサンドボックス ワークスペース
+   - `http_request` —アウトバウンドHTTP `safeOutboundFetch`経由、 `guard: "public-only"`
+   - `web_search` —キャッシュを備えたプラガブル検索プロバイダー (`executeWebSearch`)
+   - `eval_code` — Docker サンドボックス化された`node`または`python`実行
+   - `execute_command` — Docker サンドボックス化されたシェル コマンド
+2. **SkillsMP** ( OmniRouteマーケットプレイス) `https://skillsmp.com/api/v1/skills/search`から取得した— 。設定で`skillsmpApiKey`が必要です。
+3. **SkillsSH** (`skills.sh`コミュニティ カタログ) `https://skills.sh/api/search`から取得した— 。認証は必要ありません。 GitHub raw から抽出されたSKILL.mdコンテンツ。
 
-単一の「アクティブプロバイダー」によって、ダッシュボードがどのカタログからインストールするかが制御されます（`src/lib/skills/providerSettings.ts`）。**Settings → Memory & Skills** で切り替えます。デフォルトは `skillsmp` です。
+単一の「アクティブプロバイダー」は、ダッシュボードがどのカタログからインストールされるかを制御します (`src/lib/skills/providerSettings.ts`)。それを下に切り替えます**設定→メモリとスキル**。デフォルト: `skillsmp`。
 
-### スキルの識別
+### スキルのアイデンティティ
 
-スキルは、メモリ内レジストリ（`src/lib/skills/registry.ts`）で `name@version` をキーとして管理されます。バージョンは semver（`^\d+\.\d+\.\d+$`）でなければなりません。`resolveVersion()` は、`^`、`~`、`>`、`>=`、`<`、`<=`、`==`、および完全一致制約を解釈します。
+スキルは、メモリ内レジストリ (`src/lib/skills/registry.ts`) の`name@version`によってキー設定されます。バージョンは semver (`^\d+\.\d+\.\d+$`) である必要があります。 `resolveVersion()` 、 `^`、 `~`、 `>`、 `>=`、 `<`、 `<=`、 `==`、および完全一致制約を理解します。
 
 ### スキルモード
 
-各スキルには、いつ注入されるかを制御するランタイムモードがあります。
+各スキルには、いつ挿入されるかを制御するランタイム モードがあります。
 
-| モード | 動作                                                                                                          |
+| モード | 行動                                                                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------- |
-| `on`   | 常にツール定義として注入される                                                                                |
-| `off`  | 注入されず、実行もされない                                                                                    |
-| `auto` | 受信リクエストに対してスコアリングされ、スコアが `AUTO_MIN_SCORE`（デフォルトは 3）以上の場合にのみ注入される |
+| `on`   | 常にツール定義として挿入される                                                                                |
+| `off`  | 決して注入されず、決して実行可能ではない                                                                      |
+| `auto` | 受信リクエストに対してスコアが付けられます。スコア≥ `AUTO_MIN_SCORE`の場合にのみ挿入されます (デフォルトは 3) |
 
-`auto` は、マーケットプレイスからインストールされたスキルのデフォルトです。`enabled=true` と `mode="off"` の組み合わせは、「登録済みだが非アクティブ」を意味します。レガシーカラムを介して `enabled` を切り替えると `mode` も更新されるため、古いコードパスとの整合性が維持されます（`src/app/api/skills/[id]/route.ts`）。
+`auto`は、マーケットプレイスにインストールされたスキルのデフォルトです。 `enabled=true`と`mode="off"`共に「登録されているが非アクティブ」を意味します。レガシー列を介して— `enabled`を切り替えると、 `mode`もバンプされるため、古いコードパスの一貫性が維持されます (`src/app/api/skills/[id]/route.ts`)。
+
+スキルは、 OmniRoute非ストリーミングで実行されるリクエストにのみ挿入されるため、モードに関係なく、 `"stream": true`を使用したリクエストは通常何も取得されません。 [「ストリーミングとサーバー所有のツール ループ」](#streaming-and-the-server-owned-tool-loop)を参照してください。
 
 ### ステータス（実行）
 
-スキルの実行は、次のステータスとともに `skill_executions` テーブルで追跡されます（`src/lib/skills/types.ts`）。
+スキルの実行は、次のステータス (`src/lib/skills/types.ts`) で`skill_executions`テーブルで追跡されます。
 
 ```ts
 enum SkillStatus {
@@ -84,44 +85,55 @@ enum SkillStatus {
 
 ### レジストリキャッシュ
 
-`SkillRegistry` は、60 秒の TTL キャッシュを持つシングルトンです（`registry.ts:14`）。`loadFromDatabase()` は冪等であり、`pendingLoad` を介して同時呼び出しを重複排除します。書き込み操作（`register`/`unregister`/`unregisterById`）が行われると、キャッシュは無効化されます。バージョンを検索するには、`getSkillVersions(name)` および `resolveVersion(name, constraint)` を使用します。
+`SkillRegistry`は、60 秒のTTLキャッシュ (`registry.ts:14`) を備えたシングルトンです。 `loadFromDatabase()`はべき等であり、 `pendingLoad`を介して同時呼び出しを重複排除します。書き込み (`register`/`unregister`/`unregisterById`) を行うとキャッシュが無効になります。 `getSkillVersions(name)`および`resolveVersion(name, constraint)`を介してバージョンを検索します。
 
-### プロバイダー対応の注入
+### プロバイダー対応のインジェクション
 
-`src/lib/skills/injection.ts` の `injectSkills()` は、登録済みスキルをプロバイダー固有のツール定義へ変換するエントリーポイントです。
+`src/lib/skills/injection.ts`の`injectSkills()`は、登録されたスキルをプロバイダー固有のツール定義に変換するエントリ ポイントです。
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-ツール名は `name@version` としてエンコードされるため、モデルがツールを呼び出した際に、ハンドラーが適切なバージョンを選択できます。
+ツール名は`name@version`としてエンコードされるため、モデルがコールバックするときにハンドラーは正しいバージョンを選択できます。
 
-### AUTO スコアリング
+### AUTOスコアリング
 
-`mode="auto"` の場合、各スキル候補はリクエストコンテキストに対してスコアリングされます（`injection.ts` の `scoreAutoSkill()`）。
+`mode="auto"`の場合、各候補スキルはリクエスト コンテキスト ( `injection.ts`の`scoreAutoSkill()` ) に対してスコア付けされます。
 
-| シグナル                                                       | ポイント          |
+| 信号                                                           | ポイント          |
 | -------------------------------------------------------------- | ----------------- |
-| スキル名がコンテキスト内にそのまま出現する                     | +6                |
-| 名前の各トークンがコンテキストのトークンと一致する             | +2                |
-| 各タグの部分文字列がコンテキストと一致する                     | +3                |
-| 説明の各トークンがコンテキストと一致する                       | +1                |
-| バックグラウンド理由が名前のトークンと一致する                 | トークンごとに +2 |
-| バックグラウンド理由がタグと一致する                           | トークンごとに +2 |
-| タグ内のプロバイダーヒントがリクエストのプロバイダーと一致する | +2 / −2           |
+| スキル名は文脈内でそのまま表示されます                         | +6                |
+| 各名前トークンはコンテキスト トークンと一致します              | +2                |
+| 各タグの部分文字列はコンテキストと一致します                   | +3                |
+| 各説明トークンはコンテキストと一致します                       | +1                |
+| バックグラウンドの理由が名前トークンと一致する                 | +トークンごとに 2 |
+| バックグラウンド理由がタグと一致する                           | +トークンごとに 2 |
+| タグ内のプロバイダー ヒントがリクエスト プロバイダーと一致する | +2 / −2           |
 
-`score >= AUTO_MIN_SCORE = 3` を満たすスキルのうち、上位 `AUTO_MAX_SKILLS = 5` 件が挿入されます。同点の場合は、`installCount` の降順、次に名前のアルファベット順で順位が決まります（`injection.ts:225-235`）。
+`score >= AUTO_MIN_SCORE = 3`を備えたトップ`AUTO_MAX_SKILLS = 5`スキルが注入されます。同点は`installCount` (desc)、次にアルファベット順の名前 (`injection.ts:225-235`) によって分割されます。
 
-### ツール呼び出しのインターセプト
+### ツールコールインターセプト
 
-`src/lib/skills/interception.ts` の `handleToolCallExecution()` は、アップストリームがツール呼び出しレスポンスを返した後、チャットハンドラーによって呼び出されます。
+`src/lib/skills/interception.ts`の`handleToolCallExecution()`は、アップストリームがツール呼び出し応答を返した後、チャット ハンドラーによって呼び出されます。
 
-1. `extractToolCalls()` がプロバイダー固有の形式（OpenAI の `tool_calls` / Responses の `function_call`、Anthropic の `tool_use`、Gemini の `functionCalls`）を読み取ります。
-2. 組み込みツールのエイリアス（例：`omniroute_web_search` → `web_search`）が最初に解決されます。組み込みハンドラーはインラインで実行されます。
-3. それ以外はすべて、`skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` を介してルーティングされます。
-4. 結果は必要に応じて、`tool_results`、`function_call_output` 項目、または Anthropic の `tool_result` ブロックとしてレスポンスに組み込まれます。
+1. `extractToolCalls()`プロバイダー固有の形状 (OpenAI `tool_calls` / 応答`function_call`、 Anthropic `tool_use`、 Gemini `functionCalls`) を読み取ります。
+2. 組み込みツールのエイリアス (例: `omniroute_web_search` → `web_search`) が最初に解決されます。組み込みハンドラーはインラインで実行されます。
+3. それ以外のものはすべて`skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`経由でルーティングされます。
+4. Anthropicユーザー メッセージ内でのみ`tool_result`ブロックを受け入れるため、結果は応答に結合されます。チャット コンプリーションの`tool_results`配列、応答APIの`function_call_output`項目、 Anthropicメッセージのプレーン アシスタント テキスト ブロックです。例外は`omniroute_web_search`で、これは`server_tool_use` + `web_search_tool_result`ペアになります。
 
-実行コンテキスト内の `customSkillExecutionEnabled` を `false` に設定すると、組み込みのインターセプトのみを許可できます（ユーザー定義ハンドラーを明示的に無効化するリクエストパスで使用されます）。
+実行コンテキストの`customSkillExecutionEnabled` `false`に設定すると、組み込みインターセプトのみを許可できます (ユーザー定義のハンドラーを明示的に無効にするリクエスト パスによって使用されます)。
+
+### ストリーミングとサーバー所有のツール ループ
+
+スキルと組み込みメモリ ツールは、 OmniRoute非ストリーミング (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) で実行されるリクエストにのみ挿入されます。 OmniRoute非ストリーミング パス上でのみツール呼び出しをインターセプトし、ストリーミング クライアントはそのツール自体を実行するため、 `"stream": true`によるリクエストは挿入されたツールを取得せず、宣言していないツールが渡されることはありません。例外は、ストリーミング応答APIクライアント、またはCursorにルーティングされたClaudeクライアントで、 OmniRoute独自のフォールバックに置き換える`web_search`ツールを宣言します。 OmniRoute非ストリーミングを要求して実行され、最終応答をSSE (`open-sse/handlers/chatCore.ts`) として再生するため、以下の非ストリーミング ルールに従います。スキルやメモリが必要なストリーミング エージェントは、代わりに`omniroute_skills_*`ツール ( [MCPツール」](#mcp-tools)を参照) および`omniroute_memory_*`ツールを使用して、 MCP経由でそれらを呼び出すことができます。
+
+非ストリーミング リクエストの場合、モデルが挿入されたスキルを呼び出した後に何が起こるかは、デフォルトではオフになっている`SERVER_OWNED_TOOL_LOOP_ENABLED`機能フラグ ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) によって異なります。
+
+- **フラグをオフにします (デフォルト)。** [「ツール呼び出しインターセプト」](#tool-call-interception)で説明されているように、 OmniRouteスキルを実行し、結果を応答に追加しますが、モデルを再度呼び出すことはないため、モデルが結果を確認することはありません。チャット完了でも、応答はモデルのツール呼び出し (`finish_reason: "tool_calls"`) で終了し、出力は`tool_results`に送信されます。続行するには、クライアント自体が結果を送り返す必要があります。
+- **フラグを立てます。**チャット完了 (`/v1/chat/completions`) およびAnthropicメッセージ (`/v1/messages`) の場合、 OmniRouteスキルの結果をモデルに送り返し、モデルの次の回答 (`src/lib/skills/serverOwnedToolLoop.ts`) を返します。 120 秒のバジェット (`LOOP_BUDGET_MS`) 内で最大 3 回のフォローアップ コール (`MAX_FOLLOW_UPS`) を実行します。モデルがクライアントが宣言したツールも呼び出すとき、ツールの出力がサイズ制限に達するとき、またはフォローアップ数または時間予算が使い果たされるとき、ループは早期に停止し、応答にはそれまでに収集されたスキル結果が含まれます。
+
+ループはこれら 2 つのAPIsに対してのみ実行されます。フラグ (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`) が何であれ、ストリーミング リクエストやレスポンスAPI (`/v1/responses`) に対しては実行されません。ストリーミングリクエストでの実行は[#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478)で追跡されます。
 
 ---
 
@@ -183,12 +195,6 @@ enum SkillStatus {
 
 ---
 
-## ハイブリッドエグゼキューター（プレビュー）
-
-`src/lib/skills/hybrid.ts` は、呼び出しごとに `direct`（プロセス内）実行と `sandbox` 実行のどちらを使用するかを決定し、タイムアウト／メモリエラー発生時には `autoUpgrade` による再試行を行う `HybridExecutor` を定義しています。組み込まれている `directExecutor` / `sandboxRunner` の実装はスタブです（`executeDirect`、`executeInSandbox` はプレースホルダーオブジェクトを返します）。このモジュールは構築途中のコントラクトとして扱ってください。実際の実行は、引き続き `skillExecutor` + `SandboxRunner` を通じて行われます。
-
----
-
 ## ストレージ
 
 スキーマは、次の2つのマイグレーションにあります。
@@ -202,7 +208,7 @@ enum SkillStatus {
 
 ## REST API
 
-すべてのエンドポイントは`src/app/api/skills/`の下に存在します。管理エンドポイント (`/api/skills`、 `/api/skills/[id]`、 `/api/skills/install`) には以下が必要です**管理認証**`requireManagementAuth()`経由で。 marketplace/installフローは、より軽量な`isAuthenticated()` (セッションまたはAPIキー) を使用します。
+すべてのエンドポイントは`src/app/api/skills/`の下に存在します。管理エンドポイント (`/api/skills`、 `/api/skills/[id]`、 `/api/skills/install`) には以下が必要です**管理認証**`requireManagementAuth()`経由で。 marketplace/installフローは、より軽い`isAuthenticated()` (セッションまたはAPIキー) を使用します。
 
 | 終点 | 方法 | 目的 |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
@@ -217,7 +223,7 @@ enum SkillStatus {
 | `/api/skills/executions` | GET | ページ分割された実行履歴 (`?apiKeyId=`) |
 | `/api/skills/executions` | POST | 登録されたスキルをアドホックに実行する |
 
-`POST /api/skills/executions`エンドポイントは、 `settings.skillsEnabled === false` (`executor.ts:42-45`) の場合、 `{ error: "Skills execution is disabled..." }`とともにHTTP `503`を返します。オペレータはマスター スイッチを次から切り替えることができます。**設定→ AI** 。
+`POST /api/skills/executions`エンドポイントは、 `settings.skillsEnabled === false` (`executor.ts:42-45`) の場合は`{ error: "Skills execution is disabled..." }`とともにHTTP `503`を返します。オペレータはマスター スイッチを次から切り替えることができます。**設定→ AI** 。
 
 ### 例: カスタムスキルをインストールする
 
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode`文字列は**ハンドラー名の検索**—実行可能コードではありません。エグゼキューターは`skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) を介してそれをマップします。マーケットプレイス インストールでは、 SKILL.mdテキストがドキュメントとしてこのフィールドに保存され、モデルで生成されたツール呼び出しを通じて実行がルーティングされます。ユーザーが指定した任意のソースは評価されません。
+`handlerCode`文字列は**ハンドラー名の検索**—実行可能コードではありません。エグゼキューターは`skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) を介してそれをマップします。マーケットプレイス インストールでは、代わりに`SKILL.md`テキストがこのフィールドに保存されます。モデルがそのようなツールを呼び出すと、 OmniRouteツールの結果としてそのテキストを最大 32,000 文字で返し、切り捨てられた場合は通知を付けます。ユーザーが指定した任意のソースは評価されず、マーケットプレイスからのコードは実行されません。
 
 ---
 
@@ -257,21 +263,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## A2A 統合
-
-`src/lib/skills/a2a.ts` は、`memory_aware_routing` A2A スキル記述子と `registerA2ASkill(registry)` ヘルパーをエクスポートします。カスタム A2A スキルは `src/lib/a2a/skills/` に配置され、`A2A_SKILL_HANDLERS`（`src/lib/a2a/taskExecution.ts`）を介してディスパッチされます。タスクのライフサイクル全体については、[A2A-SERVER.md](./A2A-SERVER.md)を参照してください。
-
----
-
 ## 新しい組み込みスキルの追加
 
-1. **ハンドラーを定義**します。`src/lib/skills/builtins.ts`（または `src/lib/skills/builtin/` 配下の同階層ファイル）に追加します。シグネチャ: `(input, { apiKeyId, sessionId }) => Promise<output>`。
-2. **サンドボックス化されたコードパスですか？** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` を呼び出します。許可リストに対して `normalizeImage()` を使用します。
-3. **ファイルシステムパスですか？** ディスクにアクセスする前に、必ず `resolveWorkspacePath(input, context)` を通します。
-4. **ネットワーク呼び出しですか？** `guard: "public-only"` を指定して `safeOutboundFetch` を使用し、`sanitizeHeaders()` でヘッダーをサニタイズします。
-5. **登録**するには、`builtinSkills` にエントリを追加します（または起動時に `registerBrowserSkill(executor)` 形式で呼び出します）。
-6. **組み込みツールのエイリアスを接続**します（任意）。上流モデルが異なる名前を出力する場合は、`BUILTIN_TOOL_ALIASES`（`interception.ts:23`）に追加します。
-7. **テスト**は `src/lib/skills/__tests__/` に追加します（Vitest）。
+1. **ハンドラーを定義する**`src/lib/skills/builtins.ts`で。署名: `(input, { apiKeyId, sessionId }) => Promise<output>`。
+2. **サンドボックス化されたコードパス?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))`に電話します。ホワイトリストに対して`normalizeImage()`使用します。
+3. **ファイルシステムのパス?**ディスクに触れる前に必ず`resolveWorkspacePath(input, context)`を通過してください。
+4. **ネットワーク通話?** `safeOutboundFetch` `guard: "public-only"`とともに使用します。 `sanitizeHeaders()`経由でヘッダーをサニタイズします。
+5. **登録する**`builtinSkills`にエントリを追加します。
+6. **組み込みツールのエイリアスをワイヤリングする**(オプション) 上流モデルが別の名前を発行する場合、 `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) 内。
+7. **テスト**`src/lib/skills/__tests__/` (Vitest) で。
 
 ---
 
@@ -297,93 +297,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## 実行ライフサイクル (v3.8.16+)
+## 実行ライフサイクル (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) は、すべてのスキル呼び出しを管理する**シングルトン**です。そのライフサイクルを理解することは、タイムアウト、再試行、実行状態をデバッグするうえで重要です。
+`SkillExecutor` (`src/lib/skills/executor.ts`) は**シングルトン**すべてのスキルの呼び出しを管理します。ライフサイクルを理解することは、タイムアウト、再試行、および実行状態をデバッグするために重要です。
 
-### 5段階のライフサイクル
+### 5 段階のライフサイクル
 
 ```
-   execute() が呼び出される
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← キューに登録済み、まだ開始されていない（DB行を作成）
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ ハンドラーを開始
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← タイムアウト付きでハンドラーを呼び出し
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   （他の経路はなし — 親によって強制終了）
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   ステータス、出力、durationMs でDB行を更新
+   DB row updated with status, output, durationMs
 ```
 
 ### デフォルト設定
 
-| 設定         | デフォルト値   | 設定方法                             |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30秒) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| 設定      | デフォルト       | 経由で設定可能                 |
+| --------- | ---------------- | ------------------------------ |
+| `timeout` | `30000` （30代） | `skillExecutor.setTimeout(ms)` |
 
-> **重要**: executor はシングルトンです。`setTimeout()` を呼び出すと、それ以降のすべての呼び出しにグローバルに影響します。スキルごとのタイムアウトは現在サポートされていません。スキルごとに異なるタイムアウトが必要な場合は、別々のプロセスを起動するか、executor をフォークしてください。
+> **重要**: エグゼキュータは、 `setTimeout()`を呼び出すシングルトン—であり、後続のすべての呼び出しにグローバルに影響します。スキルごとのタイムアウトは現在サポートされていません。スキルごとに異なるタイムアウトが必要な場合は、別のプロセスを送信するか、エグゼキューターをフォークします。
 
 ### ステータス値
 
-`src/lib/skills/types.ts` より:
+`src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // キューに登録済み、まだ開始されていない
-  RUNNING = "running", // ハンドラーが呼び出された
-  SUCCESS = "success", // ハンドラーが有効な出力を返した
-  ERROR = "error", // ハンドラーが例外をスローした
-  TIMEOUT = "timeout", // executor のタイムアウト時間を超過した
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **注記**: `TIMEOUT` ステータスは enum で定義されていますが、現在の executor 実装では**実際にはDBに書き込まれません**。タイムアウトは、メッセージ `"Skill execution timed out"` を伴う `ERROR` として表面化します。このステータス enum は将来の使用のために予約されています。
+> **注記**: `TIMEOUT`ステータスは列挙型で定義されていますが、**実際にはDBに書き込まれません**現在のエグゼキュータの実装では、 —タイムアウトは、メッセージ`"Skill execution timed out"`を伴う`ERROR`として表示されます。ステータス列挙型は将来の使用のために予約されています。
 
-### 実行の確認
+### 実行の検査
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// IDで特定の実行を取得
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// APIキーの最近の実行を一覧表示
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// 実行総数を取得
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### 再試行の動作
+### 再試行動作
 
-`maxRetries` 設定は保存されますが、現在 executor の `execute()` メソッドでは**使用されていません**。実行されるのは1回の試行のみです。`maxRetries` の値は、将来の実装と、この値を読み取る必要があるフックのために公開されています。
+実行者は再試行しません。その`execute()`メソッドは 1 回の試行を行います。 `maxRetries`は依然としてスキル設定のフィールド ( `src/lib/skills/schemas.ts`の`SkillConfigSchema` 、デフォルトの`3`) ですが、エグゼキューターはそれを読み取りません。
 
-現時点では、再試行はスキルハンドラー内で実装する必要があります。組み込み
-スキルは executor に対して登録されます（例: `src/lib/skills/builtin/` 内の
-`registerBuiltinSkills(executor)` / `registerBrowserSkill(executor)`）。登録する
-ハンドラーは、それ自体の再試行ループで処理をラップできます。
+現時点では、再試行はスキル ハンドラー自体の内部で実装する必要があります。組み込みスキルは実行者 (例: `registerBuiltinSkills(executor)`) に対して登録されます。どのハンドラーを登録しても、独自の再試行ループをラップできます。
 
 ```ts
-// スキルハンドラー内
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -441,38 +437,23 @@ enum SkillMode {
 
 ---
 
-## 組み込みスキルカタログ
+## 内蔵スキルカタログ
 
-OmniRoute には、`src/lib/skills/builtin/` に厳選された組み込みスキルのセットが付属しています。最も一般的なものは次のとおりです。
+OmniRouteには、厳選された組み込みスキルのセット (`src/lib/skills/builtins.ts`) が付属しています。最も一般的なもの:
 
-### ブラウザー自動化スキル
+### その他の組み込みカテゴリ
 
-ブラウザースキル（`src/lib/skills/builtin/browser.ts`）は、Playwright/Puppeteer を介したヘッドレスブラウザー自動化を提供します。**実装済みですが、デフォルトのスキルカタログには含まれていません**。使用するには、ブラウザー拡張プラグインを別途インストールしてください。
-
-```ts
-// 設定で有効化
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // 常に明示的な呼び出しを要求
-  allowedSkills: ["browser"],
-  timeout: 60000, // ページ読み込み用に 60 秒
-  maxRetries: 1,
-};
-```
-
-### その他の組み込みカテゴリー
-
-| カテゴリー   | スキル                                                  | モード |
-| ------------ | ------------------------------------------------------- | ------ |
-| ファイル I/O | `file_read`, `file_write`                               | AUTO   |
-| HTTP         | `http_request`                                          | AUTO   |
-| 検索         | `web_search`                                            | AUTO   |
-| コード実行   | `eval_code`（サンドボックス化された JavaScript/Python） | HYBRID |
-| システム     | `execute_command`（サンドボックス化された CLI 実行）    | MANUAL |
+| カテゴリ    | スキル                                                | モード |
+| ----------- | ----------------------------------------------------- | ------ |
+| ファイルI/O | `file_read`, `file_write`                             | AUTO   |
+| HTTP        | `http_request`                                        | AUTO   |
+| 検索        | `web_search`                                          | AUTO   |
+| コード実行  | `eval_code` (サンドボックス化されたJavaScript/Python) | HYBRID |
+| システム    | `execute_command` (サンドボックス化されたCLI実行)     | MANUAL |
 
 ### カスタムスキルの追加
 
-プラグインシステムを介してカスタムスキルを追加する方法については、[プラグイン SDK とスキルの統合](./PLUGIN_SDK.md)を参照してください。
+プラグイン システム経由でカスタム スキルを追加する方法については、 [「プラグインSDKとスキルの統合」](./PLUGIN_SDK.md)を参照してください。
 
 ---
 

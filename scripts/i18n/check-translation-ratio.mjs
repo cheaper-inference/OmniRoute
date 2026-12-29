@@ -29,9 +29,11 @@
 import { promises as fs, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { skipInPrMode } from "./lib/release-mode.mjs";
+import { realpathSync } from "node:fs";
+import { findWrongText, formatWrongTextAdvisory } from "./lib/wrong-text.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SCRIPT_DIR, "..", "..");
@@ -126,6 +128,7 @@ async function main() {
 
   const measured = {};
   const rows = [];
+  const localeFlats = new Map();
   for (const code of codes) {
     const file = path.join(MESSAGES_DIR, `${code}.json`);
     if (!existsSync(file)) {
@@ -133,7 +136,9 @@ async function main() {
       measured[code] = 100;
       continue;
     }
-    const m = measureLocale(enFlat, flattenLeaves(await loadJson(file)), allow);
+    const localeFlat = flattenLeaves(await loadJson(file));
+    localeFlats.set(code, localeFlat);
+    const m = measureLocale(enFlat, localeFlat, allow);
     measured[code] = m.ratio;
     rows.push({ locale: code, ...m, baseline: baselineDoc.locales[code] ?? null });
   }
@@ -166,7 +171,18 @@ async function main() {
     console.log(`[i18n-ratio] baseline updated: ${path.relative(ROOT, BASELINE_PATH)}`);
     return;
   }
-  if (opts.report || opts.json) return;
+  if (opts.json) return;
+
+  // KEA-10562: values that differ from today's English yet are no translation (the key name as
+  // words, the raw key, English en.json dropped) pass the ratio above. Advisory only, and only on
+  // a run over every locale: stale English is told apart by how many locales share it.
+  if (!opts.locales) {
+    const advisory = formatWrongTextAdvisory(
+      findWrongText(enFlat, localeFlats, { untranslatable: allow })
+    );
+    if (advisory) console.log(`[i18n-ratio] ${advisory}`);
+  }
+  if (opts.report) return;
 
   const regressions = compareToBaseline(measured, baselineDoc.locales, slack);
   if (regressions.length === 0) {
@@ -181,7 +197,7 @@ async function main() {
   if (!opts.warn) process.exit(1);
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) {
   main().catch((err) => {
     console.error("[i18n-ratio] ERROR", err?.stack || err?.message || String(err));

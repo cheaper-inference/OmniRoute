@@ -14,7 +14,7 @@ import type {
   QuotaGroup,
   QuotaGroupRepository,
 } from "@/domain/persistence/quotaDefinitionRepositories";
-import { invalidateModelCatalogCache } from "./readCache";
+import { invalidateModelCatalogCache } from "./cacheInvalidation";
 import { quotaDefinitionRepositories } from "./repositories/quotaDefinitionRepositories";
 
 export type { QuotaGroup } from "@/domain/persistence/quotaDefinitionRepositories";

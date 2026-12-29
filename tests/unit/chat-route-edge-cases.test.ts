@@ -36,6 +36,33 @@ test.after(async () => {
   await harness.cleanup();
 });
 
+for (const stream of [false, true]) {
+  const mode = stream ? " (streaming)" : "";
+  test(`single-model upstream 404 includes the requested provider and model${mode}`, async (t) => {
+    const connection = await seedConnection("openai");
+    const upstream = t.mock.method(globalThis, "fetch", async () => {
+      return new Response("Model not found", { status: 404 });
+    });
+
+    const response = await handleChat(
+      buildRequest({
+        headers: { "x-omniroute-connection": connection.id },
+        body: {
+          model: "openai/gpt-4.1",
+          stream,
+          messages: [{ role: "user", content: "Hello" }],
+        },
+      })
+    );
+
+    assert.ok(upstream.mock.callCount() > 0);
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("X-OmniRoute-Selected-Connection-Id"), connection.id);
+    const { error } = await response.json();
+    assert.match(error.message, /Model not found \(provider: openai, model: gpt-4\.1\)/);
+  });
+}
+
 test("handleChat resolves model alias before routing", async () => {
   await seedConnection("openai", { apiKey: "sk-openai" });
   // setModelAlias writes to key_value namespace='modelAliases', which is the

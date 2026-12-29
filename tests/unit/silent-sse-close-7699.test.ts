@@ -212,3 +212,57 @@ test("#7699 createDisconnectAwareStream still errors when upstream ends with NO 
 function createNoopAbortWritableStream(): { getWriter: () => { abort: () => Promise<void> } } {
   return { getWriter: () => ({ abort: () => Promise.resolve() }) };
 }
+
+/** Upstream that forwards `frames` one per pull, then fails the pipe. */
+function failingUpstream(frames: string[]): ReadableStream<Uint8Array> {
+  const queue = [...frames];
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const next = queue.shift();
+      if (next === undefined) controller.error(new Error("upstream socket reset"));
+      else controller.enqueue(new TextEncoder().encode(next));
+    },
+  });
+}
+
+async function wrapClaude(upstream: ReadableStream<Uint8Array>): Promise<string> {
+  const sc = createStreamController({
+    provider: "test",
+    model: "test-model",
+    clientResponseFormat: FORMATS.CLAUDE,
+  });
+  const wrapped = createDisconnectAwareStream(
+    {
+      readable: upstream.pipeThrough(buildPassthroughTransform()),
+      writable: createNoopAbortWritableStream(),
+    },
+    sc
+  );
+  return drainStream(wrapped);
+}
+
+const PARTIAL =
+  'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"text":"partial"}}\n\n';
+
+// A forwarded Claude error with a payload is the client terminal (streamTerminal.ts): a later
+// socket failure must not add a second error for the same failure.
+test("#7699 a forwarded Claude error with a payload is not repeated after a socket failure", async () => {
+  const text = await wrapClaude(
+    failingUpstream([
+      PARTIAL,
+      'event: error\ndata: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}\n\n',
+    ])
+  );
+  assert.equal((text.match(/event: error/g) ?? []).length, 1, text);
+  assert.match(text, /"message":"Overloaded"/);
+});
+
+// A bare `event: error` line gives the client nothing to read, so it is not a terminal: the
+// generated error, with its payload and the #7699 message_stop, still follows it.
+test("#7699 a bare `event: error` with no data still gets the generated error and message_stop", async () => {
+  const text = await wrapClaude(failingUpstream([PARTIAL, "event: error\n\n"]));
+  assert.equal((text.match(/event: error/g) ?? []).length, 2, text);
+  assert.match(text, /event: error\ndata: \{"type":"error"/);
+  assert.match(text, /event: message_stop\r?\n/);
+  assert.ok(text.lastIndexOf("event: error") < text.indexOf("event: message_stop"), text);
+});

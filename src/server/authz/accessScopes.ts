@@ -13,8 +13,8 @@ import { type AccessScope } from "@/lib/accessTokens/scopes";
  *   - ADMIN_MUTATION_EXACT_PATHS: same as above, but for one route only (no sub-routes).
  *
  * This covers every existing management route with zero per-route edits. A NEW
- * mutating route nasce exigindo `write` por padrão (não `admin`) — quando uma
- * rota nova for sensível, adicione seu prefixo a uma das listas abaixo.
+ * mutating route requires `write` by default (not `admin`) — when a
+ * new route is sensitive, add its prefix to one of the lists below.
  *
  * Note: this only governs the access-token credential path. Dashboard JWT, the
  * loopback CLI machine-id token, and manage-scope API keys remain full-access.
@@ -42,6 +42,8 @@ export const ADMIN_MUTATION_PREFIXES: readonly string[] = [
   "/api/keys",
   // Reusable policies can grant the same authority as direct key administration.
   "/api/key-templates",
+  // Per-person spend budgets and overrides: write tokens must not rewrite them.
+  "/api/budget-rules",
 ];
 
 /**

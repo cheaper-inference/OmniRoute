@@ -52,6 +52,13 @@ describe("buildAutoCandidateFilter — vision category", () => {
     expect(filter?.({ provider: "acme", model: "acme-text" })).toBe(false);
   });
 
+  it("rejects text-only chat transports like duckduckgo-web / ddgw (#21703)", () => {
+    const filter = buildAutoCandidateFilter("vision");
+    expect(filter?.({ provider: "duckduckgo-web", model: "gpt-5.4-mini" })).toBe(false);
+    expect(filter?.({ provider: "ddgw", model: "claude-haiku-4-5" })).toBe(false);
+    expect(filter?.({ provider: "cloudflare-playground", model: "gpt-4o" })).toBe(false);
+  });
+
   it("non-vision categories are unaffected", () => {
     const filter = buildAutoCandidateFilter("coding");
     expect(filter).toBeNull();

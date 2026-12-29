@@ -1,3 +1,5 @@
+import { getNativeAgyCommand } from "./storageKeyProvision.mjs";
+
 /**
  * Decide whether stdout carries machine-readable data for this invocation, so the
  * entry point must send console.log/warn to stderr before anything else runs.
@@ -20,6 +22,7 @@
  * @returns {boolean}
  */
 export function isStdoutData(argv) {
+  if (getNativeAgyCommand(argv)) return true;
   if (argv.includes("--mcp") || /^(deploy|launch|gateway)$/.test(argv[2])) return true;
   const radarArg = argv.indexOf("radar", 2);
   return (

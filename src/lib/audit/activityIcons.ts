@@ -35,6 +35,31 @@ export const ACTIVITY_ICONS: Record<string, ActivityIconSpec> = {
   },
   "provider.credentials.imported": { icon: "upload", i18nKeyVerb: "providerCredentialsImported" },
   "provider.validation.ssrf_blocked": { icon: "block", i18nKeyVerb: "providerSsrfBlocked" },
+  "provider.credentials.exported": {
+    icon: "file_export",
+    i18nKeyVerb: "providerCredentialsExported",
+  },
+
+  // API keys
+  "apiKey.create": { icon: "vpn_key", i18nKeyVerb: "apiKeyCreated" },
+  "apiKey.regenerate": { icon: "autorenew", i18nKeyVerb: "apiKeyRotated" },
+  "apiKey.ban": { icon: "block", i18nKeyVerb: "apiKeyBanned" },
+  "apiKey.unban": { icon: "lock_open", i18nKeyVerb: "apiKeyUnbanned" },
+  "apiKey.activate": { icon: "toggle_on", i18nKeyVerb: "apiKeyActivated" },
+  "apiKey.deactivate": { icon: "toggle_off", i18nKeyVerb: "apiKeyDeactivated" },
+  "apiKey.scopes.grant": { icon: "admin_panel_settings", i18nKeyVerb: "apiKeyScopesGranted" },
+  "apiKey.scopes.revoke": { icon: "lock", i18nKeyVerb: "apiKeyScopesRevoked" },
+  "apiKey.scopes.update": { icon: "manage_accounts", i18nKeyVerb: "apiKeyScopesUpdated" },
+  "apiKey.delete": { icon: "delete", i18nKeyVerb: "apiKeyDeleted" },
+
+  // combos
+  "combo.stale_model_ref.pruned": { icon: "link_off", i18nKeyVerb: "comboStaleModelPruned" },
+  "combo.stale_model_refs.flagged": { icon: "flag", i18nKeyVerb: "comboStaleModelsFlagged" },
+
+  // webhooks
+  "webhook.create": { icon: "webhook", i18nKeyVerb: "webhookCreated" },
+  "webhook.update": { icon: "edit", i18nKeyVerb: "webhookUpdated" },
+  "webhook.delete": { icon: "delete", i18nKeyVerb: "webhookDeleted" },
 
   // auth
   "auth.login.success": { icon: "login", i18nKeyVerb: "authLoginSuccess" },

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
+import { UnknownContextError } from "../contexts.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -50,6 +51,7 @@ export async function runSimulateCommand(promptArg, opts, cmd) {
   ]);
 
   if (combosRes.status === "rejected") {
+    if (combosRes.reason instanceof UnknownContextError) throw combosRes.reason;
     process.stderr.write(t("common.serverOffline") + "\n");
     process.exit(3);
   }
@@ -60,7 +62,7 @@ export async function runSimulateCommand(promptArg, opts, cmd) {
 
   const targetCombo = opts.combo
     ? combos.find((c) => c.id === opts.combo || c.name === opts.combo)
-    : combos.find((c) => c.enabled !== false);
+    : combos.find((c) => c.isActive !== false);
 
   if (!targetCombo) {
     process.stderr.write(t("simulate.noCombo") + "\n");

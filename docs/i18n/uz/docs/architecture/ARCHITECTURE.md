@@ -13,7 +13,7 @@ U yagona OpenAI bilan mos keluvchi (`/v1/*`) endpointni taqdim etadi hamda trafi
 
 Asosiy imkoniyatlar:
 
-- CLI vositalari uchun OpenAI bilan mos keluvchi API yuzasi (423 ta provayder, 159 ta executor moduli)
+- CLI vositalari uchun OpenAI bilan mos keluvchi API yuzasi (541 ta provayder, 159 ta executor moduli)
 - Provayder formatlari bo‘ylab so‘rov/javob tarjimasi
 - Modellar kombinatsiyasi bo‘yicha zaxira yo‘naltirish (ko‘p modelli ketma-ketlik)
 - Strukturaviy kombinatsiya bosqichlari (`provider + model + connection`), `compositeTiers` orqali bajarilish vaqtida tartiblash
@@ -33,7 +33,7 @@ Asosiy imkoniyatlar:
 - OpenAI SDK bilan qat’iy moslik uchun javoblarni sanitizatsiya qilish
 - Provayderlararo moslik uchun rollarni normallashtirish (developer→system, system→user)
 - Strukturaviy chiqishni o‘zgartirish (json_schema → Gemini responseSchema)
-- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar va narxlar uchun mahalliy saqlash (122 ta DB moduli)
+- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar va narxlar uchun mahalliy saqlash (213 ta DB moduli)
 - Foydalanish/xarajatlarni kuzatish va so‘rovlarni qayd etish
 - Ko‘p qurilma/holat sinxronizatsiyasi uchun ixtiyoriy bulutli sinxronizatsiya
 - API kirishini boshqarish uchun IP ruxsat berilganlar/qora ro‘yxati

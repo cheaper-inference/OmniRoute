@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ComponentProps } from "react";
 import Icon from "@/shared/components/Icon";
 import { Card, Button, Badge, Modal, Input, ModelSelectModal } from "@/shared/components";
 import Select from "@/shared/components/Select";
@@ -12,6 +12,9 @@ import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardizatio
 import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Notice from "@/shared/components/Notice";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
+import CliApiKeyRow from "./CliApiKeyRow";
 
 // Reasoning-effort override per Antigravity model row (ported from upstream
 // decolua/9router#2584). Empty value ("") means "Default" — preserve whatever
@@ -28,11 +31,24 @@ function getMappingEntry(mappings: Record<string, unknown>, alias: string) {
   return {};
 }
 
-export default function AntigravityToolCard({
+export default function AntigravityToolCard(props: ComponentProps<typeof AntigravityMitmCard>) {
+  const storeEdition = useStoreEdition();
+  if (!storeEdition) return <AntigravityMitmCard {...props} />;
+
+  return (
+    <Card padding="sm">
+      <h3 className="ci-heading" data-size="sm">
+        {props.tool.name}
+      </h3>
+      <StoreEditionNotice className="mt-2" />
+    </Card>
+  );
+}
+
+function AntigravityMitmCard({
   tool,
   isExpanded = false,
   onToggle = () => {},
-  baseUrl,
   apiKeys,
   activeProviders,
   hasActiveProviders,
@@ -341,31 +357,12 @@ export default function AntigravityToolCard({
           {/* When running: API Key + Model Mappings */}
           {isRunning && (
             <>
-              <div className="flex items-center gap-2">
-                <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                  {t("apiKey")}
-                </span>
-                <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                {apiKeys.length > 0 ? (
-                  <Select
-                    value={effectiveApiKeyId}
-                    onChange={(e) => setSelectedApiKeyId(e.target.value)}
-                    aria-label={t("apiKey")}
-                    className="min-w-0 w-auto flex-1"
-                    nativeSize="xs"
-                  >
-                    {apiKeys.map((key) => (
-                      <option key={key.id} value={key.id}>
-                        {key.key}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <span className="flex-1 text-xs text-text-muted px-2 py-1.5">
-                    {cloudEnabled ? t("noApiKeysCreateOne") : t("defaultOmnirouteKey")}
-                  </span>
-                )}
-              </div>
+              <CliApiKeyRow
+                apiKeys={apiKeys}
+                value={effectiveApiKeyId}
+                onChange={setSelectedApiKeyId}
+                cloudEnabled={cloudEnabled}
+              />
 
               {(tool.defaultModels || []).map((model) => {
                 const entry = getMappingEntry(modelMappings, model.alias);

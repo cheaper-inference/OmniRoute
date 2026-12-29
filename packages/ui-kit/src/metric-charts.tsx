@@ -16,6 +16,8 @@ export function MetricChartFrame({ className, animate = true, ...props }: Metric
 
 export interface MetricFunnelDatum {
   label: string;
+  /** Decorative mark before the label, hidden from assistive technology; the label stays the step's name. */
+  icon?: ReactNode;
   /** null is unavailable, distinct from a measured zero. Counts must be finite and nonnegative. */
   value: number | null;
   color?: string;
@@ -38,7 +40,13 @@ export function MetricFunnel({ data, label, note, unavailableLabel = "unavailabl
   return <MetricChartFrame {...props} className={cn("ci-metric-funnel", className)}
     aria-label={`${label}: ${data.map((item) => `${item.label}: ${measured(item.value) ? item.value : unavailableLabel}`).join(", ")}`}>
     {data.map((item, index) => <div className="ci-metric-funnel__step" key={item.label}>
-      <div className="ci-metric-funnel__label"><span>{item.label}</span><strong>{measured(item.value) ? item.value : "—"}</strong></div>
+      <div className="ci-metric-funnel__label">
+        {/* `show && <Icon />` passes false, and "" renders nothing: neither is an icon, so neither
+            reserves an empty slot. 0 is a renderable value and keeps one. */}
+        {item.icon != null && typeof item.icon !== "boolean" && item.icon !== ""
+          ? <span className="ci-metric-funnel__name"><span className="ci-metric-funnel__icon" aria-hidden="true">{item.icon}</span>{item.label}</span>
+          : <span>{item.label}</span>}
+        <strong>{measured(item.value) ? item.value : "—"}</strong></div>
       {!measured(item.value) ? <div className="ci-metric-funnel__unavailable" aria-hidden /> :
         <div className="ci-metric-funnel__track" aria-hidden>
           <span key={replay} style={{

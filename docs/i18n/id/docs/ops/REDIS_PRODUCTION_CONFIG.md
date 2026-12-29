@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Pengaturan Penulisan Docker
 
-Pembuatan prod (`docker-compose.prod.yml`) menggunakan `redis:8.6.2-alpine`. Menambahkan:
+Pembuatan prod (`docker-compose.prod.yml`) menggunakan `redis:8.8.5-alpine`. Menambahkan:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache autentikasi — Redis→SQLite cadangan                            |
 | `src/lib/quota/redisQuotaStore.ts` | Pisahkan klien Redis untuk penyimpanan kuota opsional                |
 | `src/lib/quota/storeFactory.ts`    | Beralih antara driver kuota `sqlite` dan `redis`                     |
-| `docker-compose.prod.yml`          | Wadah produksi Redis (gambar `redis:8.6.2-alpine`)                   |
+| `docker-compose.prod.yml`          | Wadah produksi Redis (gambar `redis:8.8.5-alpine`)                   |
 | `.env.example`                     | dokumentasi Redis env vars                                           |
 | `src/app/api/local/redis/`         | rute API untuk orkestrasi kontainer dev                              |
 | `bin/cli/commands/redis.mjs`       | perintah CLI untuk orkestrasi wadah dev                              |

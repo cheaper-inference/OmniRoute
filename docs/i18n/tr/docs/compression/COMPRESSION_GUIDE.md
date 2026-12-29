@@ -344,36 +344,22 @@ RTK modu, **[RTK AI](https://github.com/rtk-ai)** tarafından geliştirilen **[R
 
 ## Gelişmiş Sıkıştırma Sistemleri
 
-Yukarıda açıklanan 7 modun ötesinde (kaynak ayrıca bu kılavuzda ele alınmayan
-`codex-responses` ve `omniglyph` modlarını da kabul eder), aşağıdaki bölümlerde
-bu modların içinde veya yanında çalışan özellikler ele alınmaktadır: Tool Result Compression ve Progressive Aging,
-aggressive motorunun 1. ve 2. adımlarıdır (Aggressive modu ve yığınlanmış bir işlem hattının
-`aggressive` adımı), Stacked Pipeline, Stacked modunun çalışma şeklidir, Cache-Aware Compression
-sıkıştırma açıkken önbelleğe alma sağlayıcıları için `aggressive` ve `ultra` modlarını
-`standard` moduna düşürür; Caveman Output Mode ve Output Styles ise varsayılan olarak
-kapalı olan, isteği sıkıştırmak yerine modelin çıktısını şekillendiren, isteğe bağlı sistem istemi
-talimatlarıdır.
+Yukarıda açıklanan 7 modun ötesinde (kaynak aynı zamanda bu kılavuzun kapsamadığı `codex-responses` ve `omniglyph` modlarını da kabul eder), aşağıdaki bölümler bu modların içinde veya yanında çalışan özellikleri kapsar: Araç Sonucu Sıkıştırma ve Aşamalı Yaşlandırma, agresif motorun 1. ve 2. adımlarıdır (Agresif mod ve yığılmış bir ardışık düzenin `aggressive` adımı), Yığılmış İşlem Hattı Yığınlanmış modun nasıl çalıştığını gösterir, Önbelleğe Duyarlı Sıkıştırma `aggressive` ve `ultra` `standard` düşürür sıkıştırma açıkken sağlayıcıları önbelleğe almak için ve Caveman Çıkış Modu ve Çıkış Stilleri isteğe bağlı sistem istemi talimatlarıdır, varsayılan olarak kapalıdır ve isteği sıkıştırmak yerine modelin çıkışını şekillendirir.
 
-### Önbellek Farkındalıklı Sıkıştırma
+### Önbelleğe Duyarlı Sıkıştırma
 
-Bazı sağlayıcılar (istem önbelleğe alma özelliğine sahip Anthropic gibi) **istem önbelleğe almayı**
-destekler. Bu özellik, maliyetleri ve gecikmeyi azaltmak için istemin bazı bölümlerini
-önbelleğe almalarını sağlar. Önbelleğe alma etkin olduğunda, aggressive sıkıştırma, önbelleğe
-alınan belirteçleri değiştirdiği ve önbelleği geçersiz kıldığı için performansı gerçekten
-**olumsuz etkileyebilir**.
+Bazı sağlayıcılar (hızlı önbelleğe alma özelliğine sahip Anthropic gibi) desteği sağlar** istemi önbelleğe alma** Bu da maliyetleri ve gecikmeyi azaltmak için istemin bazı bölümlerini önbelleğe almalarına olanak tanır. Önbelleğe alma etkinleştirildiğinde, agresif sıkıştırma aslında** acıtmak** çünkü önbelleğe alınmış belirteçleri değiştirerek önbelleği geçersiz kılar.
 
-`cachingAware.ts` modülü bunu **önbelleğe alma bağlamını algılayarak** ve
-**sıkıştırma stratejisini buna göre ayarlayarak** çözer.
+`cachingAware.ts` modülü bunu şu şekilde çözer:** önbelleğe alma bağlamını algılama** Ve** sıkıştırma stratejisini ayarlama** buna göre.
 
 #### Nasıl çalışır?
 
-1. **Önbelleğe alma bağlamını algılar** — İstek gövdesini `cache_control` işaretçileri için tarar
-2. **Önbelleğe alma sağlayıcılarını belirler** — Hedef sağlayıcının önbelleğe almayı destekleyip desteklemediğini kontrol eder
-3. **Stratejiyi ayarlar** — Önbelleğe alma sağlayıcıları için `aggressive`/`ultra` modlarını `standard` moduna düşürür
-4. **Sistem istemini atlar** — Sistem istemleri genellikle önbelleğe alınır, bu nedenle sıkıştırılmaz
+1. **Önbelleğe alma bağlamını algıla** — `cache_control` işaretçileri için istek gövdesini tarar
+2. **Önbelleğe alma sağlayıcılarını tanımlama** — Hedef sağlayıcının önbelleğe almayı destekleyip desteklemediğini kontrol eder
+3. **Stratejiyi ayarlayın** — Sağlayıcıları önbelleğe almak için `aggressive`/`ultra` sürümünü `standard` düşürür
+4. **Sistem istemini atla** — Sistem istemleri genellikle önbelleğe alınır, bu nedenle bunları sıkıştırmayın
 
-Strateji yardımcısı ayrıca bir `deterministicOnly` işareti döndürür; ancak plan oluşturucu
-yalnızca stratejiyi kullanır — bugün aşağı akışta bu işareti okuyan hiçbir bileşen yoktur.
+Strateji yardımcısı aynı zamanda bir `deterministicOnly` bayrağı döndürür, ancak plan oluşturucu yalnızca — stratejisini tüketir ve bugün aşağı yöndeki hiçbir şey bayrağı okumaz.
 
 #### Kod örneği
 
@@ -386,7 +372,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Önbellek işaretçisi
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -396,30 +382,25 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Ne zaman kullanılmalı?
+#### Ne zaman kullanılmalı
 
-Önbellek farkındalıklı sıkıştırma **her zaman açıktır** — yapılandırma gerekmez. Sıkıştırma
-açık olduğunda ve hedef sağlayıcı istem önbelleğe almayı desteklediğinde (Anthropic, OpenAI,
-vb.) devreye girer; açık `cache_control` işaretçileri gerekli değildir — yalnızca önbelleğe alma
-sağlayıcısı düşürmeyi tetikler ve işaretçiler tek başına hiçbir zaman bunu yapmaz (işaretçi algılama,
-strateji kararını değil, önbellek telemetrisini besler).
+Önbelleğe duyarlı sıkıştırma** her zaman açık** — yapılandırmaya gerek yok. Sıkıştırma açık olduğunda ve hedef sağlayıcı hızlı önbelleğe almayı desteklediğinde devreye girer (Anthropic, OpenAI, vb.); açık `cache_control` işaretleyicileri gerekli değildir — yalnızca bir önbellekleme sağlayıcısı sürüm düşürmeyi tetikler ve işaretleyiciler tek başına asla tetiklemez (işaretçi tespiti, strateji kararını değil, önbellek telemetrisini besler).
 
-OpenRouter, yalnızca `anthropic/*` modelleri için önbelleğe alma sağlayıcısı olarak sayılır: Claude Code istekleri `cache_control` kesme noktalarını (en fazla 4 tane) korur ve koruma öneki güvence altına alır; diğer tüm OpenRouter aileleri (`openai/`, `google/`, `qwen/`, …) ise ayıklanmış ve korumasız kalır.
+OpenRouter yalnızca `anthropic/*` modelleri için bir önbellek sağlayıcısı olarak sayılır: Claude Kod istekleri, `cache_control` kesme noktalarını (en fazla 4) korur ve koruma, öneki korurken diğer tüm OpenRouter aileleri (`openai/`, `google/`, `qwen/`, …) korumasız ve korumasız kalır.
 
-### Aşamalı Eskitme
+#### Önek kararlılığı (dönen kesme noktaları)
 
-Uzun konuşmalarda çok sayıda ileti dönüşü birikir, ancak eski dönüşler daha az
-ilgili hâle gelir. `progressiveAging.ts` modülü, **dönüş uzaklığına göre iletilerin
-kalitesini düşürür** (uzaklık, konuşmanın sonundan itibaren ölçülür). Gönderilen varsayılanlarla
-(`verbatim: 2, light: 2, moderate: 3`):
+Sağlayıcı, önbelleğe alınmış bir öneki içeriğe göre eşleştirir; kesme noktasının — bulunduğu yere göre değil, hangi önekin önbelleğe alınacağına kesme noktası karar verir** hiç** . Bir istemci her dönüşte kesme noktasını taşıdığında (Claude Kodu sondan ikinci mesajı işaretler), işaretli bir blokta farklı davranan bir dönüşüm, işaretçi ilerledikçe ilk mesajları değişen bir gövde üretir. Sağlayıcı daha sonra yalnızca — (genellikle sistem istemi — eşleşen son kesme noktasına kadar eşleşir ve ondan sonraki her şeyi yeniden faturalandırır.
 
-- **Son 2 dönüş (uzaklık ≤ 2)**: Olduğu gibi korunur
-- **Uzaklık 3**: Caveman sıkıştırması (dolgu ifadelerinin kaldırılması)
-- **Uzaklık 4+**: Assistant iletileri özetlenir; user iletileri 120 karakterle sınırlı olacak
-  şekilde ilk satırlarına indirgenir; diğer roller değiştirilmeden bırakılır. Sistem istemleri,
-  zaten esktilmiş iletiler ve en son user iletisi, uzaklık ne olursa olsun her zaman olduğu gibi korunur.
-  Hiçbir şey doğrudan atılmaz ve gönderilen varsayılanlarla `light`
-  bandına erişilemez (`light`, `verbatim` değerine eşittir).
+Compression therefore has to stay a **pure function of the content**: `cache_control` is metadata that is carried through untouched, never a reason to skip a block. That rule binds the per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only after a later read/write touches the same path) and progressive aging (turn distance) are not functions of the message alone, which is why those ids are outside the deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly like an unmarked one for this reason (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone (`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and overlaying only the current request's markers.
+
+### İlerleyen Yaşlanma
+
+Uzun konuşmalar birçok mesaj dönüşünü biriktirir, ancak daha eski dönüşler daha az alakalı hale gelir. `progressiveAging.ts` modülü** mesajları dönüş mesafesine göre azaltır** (konuşmanın sonundan itibaren ölçülen mesafe). Gönderilen varsayılanlarla (`verbatim: 2, light: 2, moderate: 3`):
+
+- **Son 2 dönüş ( ≤ 2 mesafesi)** : Kelimesi kelimesine tutuldu
+- **Mesafe 3** : Mağara adamı sıkıştırması (dolgu maddesinin çıkarılması)
+- **Mesafe 4 +** : Asistan mesajları özetlendi; kullanıcı mesajları ilk satıra indirildi ve maksimum 120 karakter; diğer rollere dokunulmadı. Sistem uyarıları, eski mesajlar ve en son kullanıcı mesajları, mesafeye bakılmaksızın her zaman kelimesi kelimesine saklanır. Hiçbir şey doğrudan düşürülmez ve `light` bandına gönderilen varsayılan ayarlarla erişilemez (`light` eşittir `verbatim`).
 
 #### Kod örneği
 
@@ -434,63 +415,43 @@ const messages = [
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // son 3 dönüş: olduğu gibi
-  light: 8, // uzaklık <= 8: hafif sıkıştırma
-  moderate: 20, // uzaklık <= 20: caveman sıkıştırması
-  fullSummary: 5, // tür tarafından gerekli, bant oluşturma kodu tarafından okunmaz
-  // uzaklık > 20: özetlenir (assistant) / ilk satır korunur (user)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = kaydedilen belirteçlerin sayısı
+// saved = number of tokens saved
 ```
-
-#### Ne zaman kullanılmalı?
-
-Aşamalı eskitme, `aggressive` modu için **her zaman açıktır** — `compressAggressive()` işlevinin 2. adımıdır. Ultra modu bunu çalıştırmaz. Özellikle şunlar için
-etkilidir:
-
-- Uzun süren kodlama oturumları
-- Birden çok güne yayılan konuşmalar
-- Çok sayıda araç çağrısı içeren aracı tabanlı iş akışları
-
-### Caveman Çıktı Modu
-
-Caveman çıktı modu, modelin kendisinden kısa çıktı isteyen **sistem istemi talimatları**
-ekler — `lite` düzeyi, tam cümleleri koruyan özlü yanıtlar ister, `full`
-modelden "akıllı bir mağara adamı gibi kısa yanıt vermesini" ister ve
-`ultra` telgrafik çıktı ister; talimatlar yalnızca istekte bulunur, bunu garanti edemez. İstekler bunları
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) aracılığıyla alır:
-`open-sse/handlers/chatCore.ts`, önce seçimi geriye dönük uyumluluk katmanıyla
-(`open-sse/services/compression/outputStyles/backCompat.ts` içindeki
-`resolveOutputStyleSelection()`) çözümler. Bu katman, `outputStyles`
-boş olduğu sürece etkin bir `cavemanOutputMode` değerini
-`cavemanOutputMode.intensity` düzeyindeki `terse-prose` çıktı stiline eşler (aşağıdaki Geriye dönük uyumluluk bölümüne bakın);
-boş olmayan bir `outputStyles` seçimi olduğu gibi kullanılır ve bu durumda
-`cavemanOutputMode.enabled` ile `intensity` artık etkili olmaz, ancak `autoClarity` geçişi yine uygulanır. `outputMode.ts`,
-talimat metinlerini (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), içerik atlamasını ve ekleyicinin
-kullandığı yerleştirme yardımcısını barındırır; kendi `applyCavemanOutputMode()` ekleyicisini
-üretim ortamında çağıran bir bileşen yoktur.
-
-#### Nasıl çalışır?
-
-Bu mod girdiyi sıkıştırmaz. Sistem istemine bir talimat bloğu ekler
-(aşağıdaki Enjeksiyon nasıl çalışır bölümüne bakın) ve istek için seçilen tüm girdi sıkıştırma modu
-daha sonra, artık bloğu taşıyan gövde üzerinde çalışmaya devam eder. Her düzeyin sonunda yer alan
-ortak sınırlar ifadesinden önce, İngilizce `full` düzeyi şöyledir:
-
-> "Akıllı mağara adamı gibi kısa yanıt ver. Artikelleri (a/an/the), dolgu sözcüklerini (just/really/basically/actually/simply), nezaket ifadelerini ve ihtiyat belirten ifadeleri çıkar. Parçalı ifadeler uygun. Kısa eş anlamlılar kullan (extensive yerine big, implement yerine fix). Tüm teknik içeriği, kodu, hataları, URL'leri ve tanımlayıcıları olduğu gibi koru."
-
-Bu özellikle şu alanlarda iyi çalışır:
-
-- Kod oluşturma (daha kısa çıktı = daha az belirteç)
-- Hızlı soru-cevap (ayrıntılı açıklamalara gerek yok)
-- Toplu işleme (iş hacmini en üst düzeye çıkarma)
 
 #### Ne zaman kullanılmalı
 
-Mağara adamı çıktı modu **isteğe bağlıdır**. Sıkıştırma açıkken (`enabled: true`, Compression Settings sayfasındaki
-ana açma/kapama düğmesi), modu `cavemanOutputMode.enabled` ile açın; `intensity`
-`lite`, `full` veya `ultra` seçeneklerinden birini belirler:
+Progresif yaşlanma** her zaman açık** `aggressive` modu — için `compressAggressive()` 2. adımıdır. Ultra mod çalıştırmıyor. Özellikle aşağıdakiler için etkilidir:
+
+- Uzun süren kodlama oturumları
+- Çok günlü görüşmeler
+- Birçok araç çağrısı içeren aracı iş akışları
+
+### Mağara Adamı Çıkış Modu
+
+Mağara adamı çıkış modu eklendi** sistem istemi talimatları** modelin kendisinden kısa çıktı ister — `lite` seviyesi tam cümleleri tutan kısa yanıtlar ister, `full` ondan "akıllı mağara adamı gibi kısa yanıt vermesini" ister ve `ultra` telgraf çıktısı ister; talimatlar sadece sorar, bunu garanti edemezler. İstekler bunları `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) aracılığıyla alır: `open-sse/handlers/chatCore.ts` ilk önce seçimi geri uyumluluk dolgusu ( `open-sse/services/compression/outputStyles/backCompat.ts` `resolveOutputStyleSelection()` ) ile çözer; bu, `outputStyles` boşken, etkinleştirilmiş bir `cavemanOutputMode` `cavemanOutputMode.intensity` `terse-prose` çıktı stiliyle eşler (aşağıdaki Geri uyumluluk bölümüne bakın); boş olmayan bir `outputStyles` seçimi olduğu gibi kullanılır ve `cavemanOutputMode.enabled` ve `intensity` hiçbir etkisi olmaz, ancak `autoClarity` geçişi hala geçerlidir. `outputMode.ts` talimat metinlerini (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), içerik atlama işlemini ve enjeksiyonun kullandığı yerleştirme yardımcısını içerir; kendi `applyCavemanOutputMode()` enjektörünün üretim çağırıcısı yoktur.
+
+#### Nasıl çalışır?
+
+Bu mod girişi sıkıştırmaz. Sistem istemine bir talimat bloğu ekler (aşağıdaki Enjeksiyon nasıl çalışır konusuna bakın) ve istek için seçilen herhangi bir giriş sıkıştırma modu, bloğu taşıyan gövdede daha sonra çalışmaya devam eder. Her seviyenin bittiği paylaşılan sınırlar maddesinin ilerisinde, İngilizce `full` seviyesi şu şekildedir:
+
+> "Akıllı mağara adamı gibi kısa ve öz yanıt verin. Makaleleri (a/an/the), dolgu maddelerini (just/really/basically/actually/simply), şakaları, riskten korunmayı bırakın. Parçalar OK. Kısa eş anlamlılar (büyük, kapsamlı değil, düzeltme değil uygulama). Tüm teknik içeriği, kodu, hataları, URLs ve tanımlayıcıları tam olarak koruyun."
+
+Bu özellikle aşağıdaki durumlarda işe yarar:
+
+- Kod oluşturma (terser çıktısı = daha az jeton)
+- Hızlı Soru-Cevap (ayrıntılı açıklamalara gerek yok)
+- Toplu işleme (verimliliği en üst düzeye çıkarın)
+
+#### Ne zaman kullanılmalı
+
+Mağara adamı çıkış modu** katılım** . Sıkıştırma açıkken (`enabled: true`, Sıkıştırma Ayarları sayfasındaki ana geçiş), `cavemanOutputMode.enabled` ile açın; `intensity` `lite`, `full` veya `ultra` seçer:
 
 ```json
 {
@@ -502,61 +463,46 @@ ana açma/kapama düğmesi), modu `cavemanOutputMode.enabled` ile açın; `inten
 }
 ```
 
-Bir sıkıştırma birleşiminin **Çıktı Modu** düğmesi (`outputMode`, düzeyi `outputModeIntensity` içinde)
-bu birleşimin uygulandığı istekler için aynı anahtarı ayarlar ve
-`omniroute_set_compression_engine` MCP aracı bunu boolean `outputMode`
-bağımsız değişkeni üzerinden yazar. Boş olmayan bir `outputStyles` seçimi bu anahtara öncelik tanır. Kontrol panelinde **Kısa
-düzyazı** çıktı stilinin etkinleştirilmesi aynı bloğu ekler (aşağıdaki Çıktı
-Stilleri bölümüne bakın).
+Bir sıkıştırma kombinasyonu** Çıkış Modu** toggle (`outputMode`, `outputModeIntensity` seviye), kombonun uygulandığı istekler için aynı anahtarı ayarlar ve `omniroute_set_compression_engine` MCP aracı, bunu boolean `outputMode` argümanı aracılığıyla yazar. Boş olmayan bir `outputStyles` seçimi bu anahtara göre önceliklidir. Kontrol panelinde, etkinleştirilmesi** Kısa düzyazı** çıkış stili aynı bloğu enjekte eder (aşağıdaki Çıkış Stillerine bakın).
 
 ### Çıktı Stilleri (katalog)
 
-Yukarıdaki mağara adamı çıktı modu **eski tek stil yoludur**. Aşama 4 bunu, birleştirilebilir çıktı stillerinden oluşan
-bir kataloğa dönüştürdü: `open-sse/services/compression/outputStyles/catalog.ts` içindeki
-`OUTPUT_STYLE_CATALOG`. Her stil, modelin kendisinden daha düşük maliyetli çıktı isteyen bir sistem istemi
-talimatıdır; stiller birlikte etkinleştirilebilir ve katalog sırasına göre eklenir.
+Yukarıdaki mağara adamı çıkış modu** eski tek stil yolu** . Aşama 4, bunu birleştirilebilir çıktı stilleri kataloğu halinde genelleştirdi: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Her stil, modelin kendisinden daha ucuz çıktı isteyen bir sistem komut istemidir; stiller birlikte etkinleştirilebilir ve katalog sırasına göre enjekte edilebilir.
 
-| Stil                                    | `id`            | Ne yapar                                                                                                                                                                                                                                           | Talimat dilleri                               |
-| --------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Kısa düzyazı                            | `terse-prose`   | Dolgu sözcüklerini/artikelleri/ihtiyat belirten ifadeleri çıkarır; teknik içeriği olduğu gibi korur. Eski mağara adamı çıktı moduyla aynı metni kullanır (yeniden yazılmaz, ona başvurulur).                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Daha az kod                             | `less-code`     | YAGNI merdiveni: çalışan en küçük değişiklik, istenmeyen soyutlamalar yok.                                                                                                                                                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| At kuyruğu (tembel kıdemli geliştirici) | `ponytail`      | "En iyi kod, hiç yazılmamış koddur": yeniden yazma yerine yeniden kullanma, belirti yerine temel neden, çalışan en kısa fark.                                                                                                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| DEHB'im var (eylem öncelikli)           | `i-have-adhd`   | Önce eylem (düzyazıdan önce komut/yol/parçacık), numaralandırılmış ve sınırlandırılmış adımlar, TEK somut sonraki adım, önsöz/özet/kapanış yok. [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) kaynağından uyarlanmıştır (MIT).       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Antislop kullanıcı arayüzü filtresi     | `antislop-ui`   | Her görsel teknik bir amaç testini (hiyerarşi, kimlik, okunabilirlik) geçmelidir; varsayılan degradeler/cam/parıltı yok, sınırlı palet, şablon düzenleri yok. Her iki antislop stili de ölü denetimler / uydurma iddialar olmayan bir sınır ekler. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Antislop metin ve insan filtresi        | `antislop-copy` | Özgül metin (uzun tire, genel CTA'lar, moda sözcükler, sohbet robotu kapanışları ve uydurulmuş gerçekler yok) ile insan kuralları: WCAG AA kontrastı, görünür odak, klavyeyle erişim, boş/yükleniyor/hata durumları, mobil yeniden akış.           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Kısa CJK (文言)                         | `terse-cjk`     | `full`/`ultra` yanıtını Klasik Çince (文言) verir; `lite` yalnızca işlev sözcükleri, nezaket ifadeleri veya süsleme olmadan kısa yanıtlar ister.                                                                                                   | zh (yerel ayar kısıtlı, aşağıya bakın)        |
+| Stil                                    | `id`            | Ne işe yarar                                                                                                                                                                                                                                                              | Öğretim dilleri                               |
+| --------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Kısa düzyazı                            | `terse-prose`   | filler/articles/hedging bırakın; Teknik içeriği tam olarak koruyun. Eski mağara adamı çıkış moduyla aynı metin (referans alınmış, yeniden yazılmamış).                                                                                                                    | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Daha az kod                             | `less-code`     | YAGNI merdiveni: en küçük çalışma değişikliği, talep edilmeyen soyutlamalar yok.                                                                                                                                                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| At kuyruğu (tembel kıdemli geliştirici) | `ponytail`      | "En iyi kod, hiç yazılmayan koddur": > yeniden yazılması, temel neden > belirtisi, en kısa çalışma farkı.                                                                                                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| ADHD var (önce eylem)                   | `i-have-adhd`   | Önce eylem (düz yazıdan önce command/path/snippet ), numaralandırılmış sınırlı adımlar, ONE somut sonraki adım, preamble/recap/closers. yok [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT) uyarlanmıştır.                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filtresi                    | `antislop-ui`   | Her görsel tekniğin bir amaç testinden (hiyerarşi, kimlik, okunabilirlik) geçmesi gerekir; varsayılan gradients/glass/glow yok, kapalı palet yok, şablon düzeni yok. Her iki antislop stili de ölü olmayan kontroller / uydurulmuş hak talepleri olmayan bir sınır ekler. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop kopya ve insan filtresi        | `antislop-copy` | Özel kopya (uzun çizgi yok, genel CTAs, moda sözcükler, sohbet robotu kapatıcıları, icat edilmiş gerçekler) artı kişi kuralları: WCAG AA kontrastı, görünür odak, klavye erişimi, empty/loading/error durumları, mobil yeniden akış.                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Kısa CJK (文言)                         | `terse-cjk`     | Klasik Çince'de `full`/`ultra` cevabı (文言); `lite` işlev sözcükleri, hoş sözler veya süslemeler olmadan yalnızca kısa yanıtlar ister.                                                                                                                                   | zh (yerel ayarlı, aşağıya bakın)              |
 
-Her stil üç yoğunluk düzeyiyle gelir — `lite`, `full`, `ultra` — ve her düzey
-ortak sınırlar ifadesiyle sona erer (`outputMode.ts` içindeki `SHARED_BOUNDARIES`); bu ifade
-kod bloklarını, dosya yollarını, komutları, hataları ve URL'leri olduğu gibi korur. `terse-prose` ve
-`terse-cjk` düzey metinleri bu listeye tanımlayıcıları da ekler.
+Her stil, — `lite`, `full`, `ultra` — olmak üzere üç yoğunluk düzeyi sunar ve her düzey, kod bloklarını, dosya yollarını, komutları, hataları ve URLs tam olarak tutan paylaşılan sınırlar cümlesiyle ( `outputMode.ts` `SHARED_BOUNDARIES` ) biter. `terse-prose` ve `terse-cjk` düzeyindeki metinler bu listeye tanımlayıcılar ekler.
 
-`terse-cjk`, iki yerde `zh` yerel ayarıyla sınırlandırılmıştır. Compression Settings sayfası
-satırını yalnızca kontrol paneli kullanıcı arayüzü dili Çince (`zh-CN` veya `zh-TW`) olduğunda gösterir ve
-`applyOutputStyles()` bunu yalnızca isteğin çözümlenen dili (aşağıdaki Dil
-seçimine bakın) `zh` olduğunda ekler. Satırın gizlenmesi, kaydedilmiş bir `terse-cjk` seçimini silmez:
-ayarlar API'si herhangi bir stil kimliğini kabul eder ve sayfada başka stillerin kaydedilmesi onu korur. İstek
-zamanında `applyOutputStyles()` dil denetimi tek yerel ayar sınırıdır.
+`terse-cjk` iki yerde `zh` yerel ayarlıdır. Sıkıştırma Ayarları sayfası, satırını yalnızca kontrol paneli UI dili Çince (`zh-CN` veya `zh-TW`) olduğunda listeler ve `applyOutputStyles()`, bunu yalnızca isteğin çözümlenen dili (aşağıdaki Dil seçimine bakın) `zh` olduğunda enjekte eder. Satırı gizlemek kayıtlı bir `terse-cjk` seçimini temizlemez: API ayarları herhangi bir stil kimliğini kabul eder ve sayfaya diğer stilleri kaydetmek onu korur. İstek zamanında `applyOutputStyles()` dil kontrolü tek yerel ayar kapısıdır.
 
-#### Enjeksiyon nasıl çalışır
+#### Enjeksiyon nasıl çalışır?
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`), seçimi katalogla eşleştirir (bilinmeyen kimlikler ve yerel ayarı eşleşmeyen stiller bırakılır; bu hiçbir zaman hata oluşturmaz; hiçbir stile çözümlenmeyen bir seçim gövdeyi değiştirmeden bırakır ve `no_styles` olarak atlanır), seçilen talimatları katalog sırasına göre birleştirir, sınırlar cümlesini **bir kez** ekler (`less-code` veya `ponytail` seçildiğinde güvenlik cümlesi olan `SAFETY_BOUNDARIES` ya da çevirisiyle birlikte) ve bloğu tek bir idempotency işaretçisiyle (`[OmniRoute Output Styles]`) başlatır; böylece yeniden uygulama işlem yapmaz. Çözümlenen dilin (aşağıdaki Dil seçimine bakın) bir çevirisi varsa İngilizce yerine yerelleştirilmiş talimat eklenir.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`), seçimi kataloğa göre çözer (bilinmeyen kimlikler ve yerel ayarlarla eşleşmeyen stiller çıkarılır, hiçbir zaman hata olmaz; hiçbir stili çözümlemeyen bir seçim, gövdeyi değiştirmeden bırakır, `no_styles` olarak atlanır), seçilen talimatları katalog sırasına göre birleştirir, sınırlar cümlesini ekler** bir kere** (artı güvenlik maddesi, `SAFETY_BOUNDARIES` veya `less-code` veya `ponytail` seçildiğinde bunun çevirisi) ve bloğu tek bir eksiklik işaretleyicisiyle (`[OmniRoute Output Styles]`) başlatır, dolayısıyla yeniden uygulamak işlem gerektirmez. Çözümlenen dilin (aşağıdaki Dil seçimine bakın) bir çevirisi olduğunda, İngilizce yerine yerelleştirilmiş talimat enjekte edilir.
 
-Boş olmayan bir `messages` dizisine sahip gövdede idempotency denetimi içerik atlamasından önce çalışır: `[OmniRoute Output Styles]` işaretçisi üst düzey `system` alanında (bir dize veya içerik bloğu dizisi) ya da dize içerikli bir sistem mesajında zaten bulunuyorsa gövde `already_applied` olarak değiştirilmeden bırakılır ve anahtar sözcüğü denetimi çalıştırılmaz. Aksi durumda bir içerik atlaması (`open-sse/services/compression/outputMode.ts` içindeki `shouldBypassCavemanOutputMode()`), rolü ne olursa olsun son üç mesajın metnini denetler ve bu metin güvenlik, geri döndürülemez eylem veya açıklama isteme anahtar sözcükleriyle ya da sıralamaya duyarlı şu dizilerden biriyle eşleştiğinde stilleri tüm tur için atlar: `first`, `then`, `after that`, `before`, `rollback` veya `backup` sözcüklerinden birinin 240 karakter içinde `delete`, `drop`, `migrate`, `deploy` veya `release` sözcüklerinden biri tarafından izlenmesi. Atlama, **Otomatik Netlik Atlama** geçişi (`cavemanOutputMode.autoClarity`, varsayılan olarak açık) açıkken çalışır; geçişin kapatılması anahtar sözcüğü denetimini atlar.
+Eksiklik kontrolü içerik atlamadan önce çalışır. `[OmniRoute Output Styles]` işaretçisi zaten üst düzey `system` alanında, dize içeriğine sahip bir sistem mesajında veya karşılık gelen istek biçimi için Yanıtlar `instructions` alanında görünüyorsa, gövde `already_applied` olarak değişmeden kalır.** Otomatik Netlik Baypası** toggle (`cavemanOutputMode.autoClarity`, varsayılan olarak açık) insan kullanıcı metnini güvenlik, geri alınamaz eylem, açıklama veya sıraya duyarlı anahtar kelimeler açısından kontrol eder. Asistan yanıtlarını, araç çıktısını ve kullanıcı metni içindeki `<system-reminder>` bölümlerini atlar. Orijinal hatırlatma metni hala modele ulaşıyor. Varsayılan olarak en son insan metni her fırsatta karar verir. `cavemanOutputMode.cacheStableDecision` açıkken (varsayılan olarak kapalı; `PUT /api/settings/compression` aracılığıyla ayarlayın), hedefi bilgi istemini önbelleğe almayı destekleyen veya bir önbellek işaretleyicisi taşıyan bir istek, ilk insan isteminin konuşma seçimini belirlemesine olanak tanır. Daha sonraki metin istemleri aynı sistem önekini ve stilin mevcut güvenlik sınırlarını korur. Otomatik Netlik'in kapatılması anahtar kelime kontrolünü atlar. Medya taşıyan istekler, çok modlu topraklamayı korumak için hala stil enjeksiyonunu atlıyor.
 
-Atlama turu geçirdiğinde, yeni bir `messages[0]` oluşturmayan `placeSystemInstruction()` (aynı dosyada), bloğu bulduğu şu alanların ilkine yerleştirir:
+Baypas mesajların iletilmesine izin verdiğinde `placeSystemInstruction()` ilk eşleşen konumu kullanır:
 
-1. Dize içerikli baştaki sistem mesajı: blok, metninin arkasına eklenir.
-2. Üst düzey `system` alanı: bir dizenin metninin arkasına eklenir veya içerik bloğu dizisine yeni bir metin bloğu olarak eklenir.
-3. Dize içerikli, daha sonra gelen ilk sistem mesajı: blok, metninin arkasına eklenir.
-4. Yukarıdakilerin hiçbiri yoksa: blok `messages` dizisinin sonuna yeni bir sistem mesajı olarak eklenir.
+1. Dize içeriğine sahip önde gelen sistem mesajı: blok, metninden sonra eklenir.
+2. Üst düzey `system` alanı: blok, bir dizenin metninden sonra eklenir veya içerik bloğu dizisine yeni bir metin bloğu olarak eklenir.
+3. Dize içeriğine sahip daha sonraki ilk sistem mesajı: blok, metninden sonra eklenir.
+4. `cacheStableDecision` etkinken, sistem istemi olmadan önbelleğe alınabilir Claude Mesajları isteği: yeni üst düzey `system` alanı, bloğu önekte tutar.
+5. `cacheStableDecision` etkinken, sistem istemi olmadan önbelleğe alınabilir bir Sohbet Tamamlama isteği: önde gelen bir sistem mesajı bloğu aynı konumda tutar.
+6. Aksi halde takip eden bir sistem mesajı ekleyin. Claude Translation bunu rotanın sistem dönüş politikasına göre halleder.
 
-`messages` dizisi olmayan (veya boş olan) bir gövdede içerik atlaması çalışmaz ve üst düzey `system` alanına başvurulmaz. Blok, dize türündeki `instructions` alanının metninin arkasına eklenir; ancak bu alan zaten `[OmniRoute Output Styles]` işaretçisini içeriyorsa gövde `already_applied` olarak değiştirilmeden bırakılır. Gövdede dize türünde bir `instructions` alanı yoksa ancak `input` (bir dize veya dizi) varsa blok `instructions` olur ve bu alanın taşıdığı dize olmayan değer değiştirilir. Ne dize türünde bir `instructions` alanı ne de dize veya dizi türünde bir `input` taşıyan gövde değiştirilmeden bırakılır ve `no_messages` olarak atlanır.
+Bir Yanıt gövdesi için Otomatik Netlik, `input` dizesini kontrol eder veya insan kullanıcı bir `input` dizisini açar. Blok, `instructions` dizisine eklenir veya gövde `input` taşıyorsa ve `instructions` dizisi yoksa `instructions` olur. `instructions` dizesi alanına veya `input` dizisine veya dizisine sahip olmayan bir gövde değişmeden bırakılır ve `no_messages` olarak atlanır.
 
 #### Nasıl etkinleştirilir
 
-Kontrol panelinde: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), Output styles bölümü: her stil için bir açma/kapatma geçişi ve bir seviye seçici bulunur. Stiller yalnızca sıkıştırmanın kendisi (sayfanın `enabled` adlı ana geçişi) açıkken eklenir. **Otomatik Netlik Atlama** geçişi **Caveman** sayfasındaki (`/dashboard/context/caveman`) **Output Mode** kartındadır. Programatik olarak sıkıştırma yapılandırması seçimi şu şekilde kalıcı hale getirir:
+Kontrol panelinde:** Sıkıştırma Bağlamı → Sıkıştırma Ayarları** (`/dashboard/context/settings`), Çıktı stilleri bölümü: on/off geçiş düğmesi ve düzey seçiciyle stil başına bir satır. Stiller sıkıştırmanın kendisi açıkken enjekte edilir (sayfanın ana düğmesi `enabled`).** Otomatik Netlik Baypası** geçiş açık** Mağara adamı** sayfa (`/dashboard/context/caveman`), kendi içinde** Çıkış Modu** kart. Programlı olarak, sıkıştırma yapılandırması seçimi şu şekilde sürdürür:
 
 ```json
 {
@@ -567,61 +513,50 @@ Kontrol panelinde: **Compression Context → Compression Settings**
 }
 ```
 
-Geriye dönük uyumluluk: `outputStyles` boşken eski `cavemanOutputMode.enabled` ayarı, `cavemanOutputMode.intensity` değerinde `terse-prose` stiline eşlenir. Blok daha sonra `[OmniRoute Output Styles]` işaretçisiyle başlar; eski `applyCavemanOutputMode()` ekleyicisi ise `[OmniRoute Caveman Output Mode]` yazıyordu. İşaretçinin altındaki metin en, pt-BR, es, de, fr, it, ru, id ve vi dillerinde eski eklemeyle eşleşir; ja ve zh dillerinde sınırlar cümlesinden önce bir fazladan boşluk taşır. `terse-prose`, pt-BR, es, de, fr, it, ru, zh, ja, id ve vi dillerine çevrilir; bu nedenle çözümlenen dili `hu` olan bir istek, eski ekleyicinin Macarca metin kullandığı yerde İngilizce metin alır.
+Geriye dönük uyumluluk: `outputStyles` boşken, eski `cavemanOutputMode.enabled` ayarı `cavemanOutputMode.intensity` adresindeki `terse-prose` ile eşleşir. Blok daha sonra eski `applyCavemanOutputMode()` enjektörünün `[OmniRoute Caveman Output Mode]` yazdığı `[OmniRoute Output Styles]` işaretçisiyle başlar. İşaretçinin altındaki metin, en, pt-BR, es, de, fr, it, ru, id ve vi'deki eski enjeksiyonla eşleşir; ja ve zh'de sınırlar cümleciğinden önce fazladan bir boşluk taşır. `terse-prose` pt-BR, es, de, fr, it, ru, zh, ja, id ve vi'ye çevrilir, dolayısıyla çözümlenen dili `hu` olan bir istek, eski enjektörün Macarca dilini kullandığı İngilizce metni alır.
 
-Çıktı stili dil seçimi (`outputStyles/apply.ts` içindeki `resolveOutputStyleLanguage()`): `languageConfig.enabled` açıkken `autoDetect`, isteğin `messages` dizisinde metin içeren en son kullanıcı mesajını (dize içeriği veya içerik parçalarının `text` alanı) örnekler ve Caveman altyapısının algılayıcısını (`detectCompressionLanguage()`) bu metin üzerinde çalıştırır. Algılayıcı, kana içermeyen Han karakterlerine sahip metinler için `zh` döndürür; aksi halde `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ve `id` dilleri arasından en fazla ipucu eşleşmesine sahip olanı döndürür, hiçbir eşleşme yoksa `en` döndürür — sınıflandıramadığı metinler İngilizce alır, hiçbir zaman `defaultLanguage` kullanmaz ve stiller `vi` metniyle birlikte sunulsa da `vi` hiçbir zaman algılanmaz. Responses API gövdesi turlarını `input` içinde tuttuğundan örneklenmez; bu nedenle `defaultLanguage`, ardından İngilizce kullanılır. `messages` içinde hiçbir kullanıcı mesajında metin olmadığında veya `autoDetect` kapalıyken `defaultLanguage`, ardından İngilizce uygulanır. `languageConfig.enabled` kapalıyken dil İngilizcedir — ancak isteğe bir sıkıştırma kombinasyonu uygulanıyorsa (isteğin yönlendirme kombinasyonuna atanmış bir kombinasyon veya yerleşik yığılmış işlem hattı için chatCore'un geri dönüş olarak kullandığı varsayılan sıkıştırma kombinasyonu): bir kombinasyonun uygulanması, o istek için `languageConfig.enabled` değerini açar ve `defaultLanguage` değerini kombinasyonun dil paketlerinden belirler (kayıtlı değer kombinasyonun paketlerinden biriyse bu değer, değilse varsayılan olarak `en` olan kombinasyonun ilk paketi); bu sırada kayıtlı `autoDetect` ayarı (varsayılan olarak açık) uygulanmaya devam eder. Caveman giriş altyapısı kural paketi dilini farklı şekilde seçer — metin parçası başına ve otomatik algılama kapalıyken `enabledPacks` değerine göre sınırlandırılmış olarak.
+Çıkış tarzı dil seçimi ( `outputStyles/apply.ts` `resolveOutputStyleLanguage()` ): `languageConfig.enabled` açıkken `messages` `autoDetect` Yanıtlar `input` insan kullanıcı metnini örnekler ve Caveman motorunun dil algılayıcısını (`detectCompressionLanguage()`) çalıştırır. `cavemanOutputMode.cacheStableDecision` açıkken, en son metin içeren kullanıcı istemini veya önbelleğe alınabilir bir istekteki ilk istemi okur. Dedektör, Han karakterleri içeren ve kana içermeyen metinler için `zh` değerini döndürür; aksi takdirde `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ve `id` hangisi en çok ipucu eşleşmesine sahipse onu döndürür ve `en`, sınıflandıramadığı — metniyle eşleşmediğinde İngilizce olur, hiçbir zaman `defaultLanguage` olmaz ve stiller `vi` metni gönderse de `vi` hiçbir zaman algılanmaz. İstekte insan kullanıcı metni olmadığında veya `autoDetect` kapalıyken `defaultLanguage` uygulanır, ardından İngilizce. `languageConfig.enabled` kapalıyken, isteğe bir sıkıştırma kombinasyonu uygulanmadığı sürece dil İngilizce — (isteğin yönlendirme kombinasyonuna atanan bir kombinasyon veya yerleşik yığılmış ardışık düzen için varsayılan sıkıştırma kombinasyonu chatCore geri döner): bir kombinasyon uygulamak bu istek için `languageConfig.enabled` açar ve kombinasyonun dil paketlerinden `defaultLanguage` ayarlar (kombinasyon paketlerinden biriyse kaydedilen değer, aksi takdirde kombinin ilk paketi, varsayılan olarak `en` olur), kaydedilen `autoDetect` (varsayılan olarak açık) hala geçerlidir. Caveman giriş motoru, kural paketi dilini metin bölümü başına — olarak farklı şekilde seçer ve otomatik algılama kapalıyken `enabledPacks` bağlanır.
 
-Stil × dil matrisi
-`tests/unit/compression/output-styles-i18n-matrix.test.ts` tarafından sabitlenir: her katalog stili testin
-`BASELINE_LANGUAGES` içinde bir girdiye sahip olmalıdır; yerel ayara bağlı olmayan bir stil, bu kuraldan muaf olan yerel ayara bağlı `terse-cjk` dışında, `KNOWN_ENGLISH_ONLY` içinde listelenmediği sürece bir
-pt-BR çevirisiyle birlikte sunulmalıdır. `KNOWN_ENGLISH_ONLY` yalnızca hiç çevirisi olmayan stilleri içerebilir —
-çevirisi olan listelenmiş bir stil testi geçemez; ayrıca bir stil, `BASELINE_LANGUAGES` girdisinin listelediği bir dili kaybettiğinde testi geçemez. Stil eklemek için
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) dosyasına bakın.
+The style × language matrix is pinned by `tests/unit/compression/output-styles-i18n-matrix.test.ts`: every catalog style needs an entry in the test's `BASELINE_LANGUAGES`; a style that is not locale-gated must ship a pt-BR translation (the locale-gated `terse-cjk` is exempt from this rule) unless it is listed in `KNOWN_ENGLISH_ONLY`, which may hold only styles with no translations at all — a listed style that has any translation fails the test; and a style fails the test when it loses a language that its `BASELINE_LANGUAGES` entry lists. To add a style, see [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Araç Sonucu Sıkıştırma
+### Araç Sonuç Sıkıştırma
 
-`compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts`
-araç sonucu metnini **5 strateji** ile sıkıştırır. Bunları bu sırayla dener ve denetimi içerikle eşleşen ilk etkin strateji sonucu belirler:
+`open-sse/services/compression/toolResultCompressor.ts` `compressToolResult()` araç sonucu metnini şununla sıkıştırır:** 5 strateji** . Bunları bu sırayla dener ve kontrolü içerikle eşleşen ilk etkin strateji sonuca karar verir:
 
-1. **`fileContent`**: En az 3 satırdan oluşan ve en az bir satırında, baştaki girinti yok sayıldığında, `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` veya `return ` ile (anahtar sözcük ve ardından bir boşluk gelecek şekilde) ya da `if`,
-   `for` veya `while` ile ardından `(` veya ` (` gelecek şekilde başlayan içerik, ilk 20 ve son 5 satırını korur ve aradaki çıkarılmış bölümü işaretler.
-2. **`grepSearch`**: `<path>:<digits>:` biçiminde en az bir satır içeren; ilk iki nokta üst üste işaretinden önceki metinde boşluk bulunmayan içerik yalnızca bu satırları, en fazla 30 tane olacak şekilde korur; ardından sonraki eşleşmelerin sayısını ve eşleşen dosyaların listesini ekler; diğer tüm satırlar atılır. Böyle bir satırın bulunması stratejiyi tetiklemek için yeterlidir; bu nedenle `12:30:45` gibi zaman damgasıyla başlayan bir günlük satırı da sayılır.
-3. **`shellOutput`**: Herhangi bir yerde ANSI CSI dizisi (`ESC[` ardından renk kodlarındaki gibi rakamlar veya noktalı virgüller ve sonra bir harf) ya da `$` işaretinin ardından herhangi bir boşluk içeren çıktı, bu dizileri kaybeder ( `ESC[?25l` gibi diğer kaçışlar veya OSC pencere başlığı dizisi korunur) ve son 50 satırını korur; art arda yinelenen satırlar birleştirilir. Bu denetim `json` ve `errorMessage` stratejilerinden önce çalıştığından, böyle bir `$` içeren JSON veya hata çıktısı `shellOutput` açıkken onlara ulaşmaz.
-4. **`json`**: 2.000 karakterden uzun olan, (isteğe bağlı boşluklardan sonra) `{` veya `[` ile başlayan ve ayrıştırılan JSON yükü özetlenir: 7'den fazla öğe içeren bir dizi ilk 5 ve son 2 öğesini ve toplam sayısını korur; bir nesne ise ilk 20 anahtarını korur ve her iç içe nesne veya dizi değeri `{…N keys}` yer tutucusuyla değiştirilir (dizi için N, dizinin uzunluğudur); ayrıca ilk 20 anahtardan sonra atılan anahtarları sayan bir `_remaining_<N>_keys` işareti eklenir. Skaler değerler bütünüyle kopyalanır; bu nedenle iç içe değerleri olmayan 20 veya daha az anahtarlı bir nesne yalnızca yeniden girintilenir — küçültülmüş bir nesne karakter kazanır ve değişmeden kalır.
-5. **`errorMessage`**: Herhangi bir yerde ve harf büyüklüğünden bağımsız olarak `error:`, `error ` ( `no error found` örneğinde olduğu gibi, sözcüğün ardından bir boşluk gelir), `[error]`,
-   `exception:`, `exception `, `[exception]` veya `traceback` içeren çıktı ilk satırını, sonraki 10 satırı ve son 3 satırı korur; aralarındaki satırların yerine `… [N frames elided] …` işaretini koyar. İşaret yalnızca ilk satırın ardından 13'ten fazla satır olduğunda görünür; bu nedenle 14 veya daha az satırdan oluşan hata çıktısı kısaltılmaz (12 veya 13 satırda son 3 satır zaten korunmuş satırları tekrar eder).
+1. **`fileContent`** : Baş girintiyi göz ardı ederek en az bir satırın `import `, `export `, `function `, `class `, `const `, `let `, `var ` veya `return ` (anahtar kelime artı bir boşluk) ile başladığı veya `if`, `for` veya `while` ve ardından `(` veya ` (` ile başladığı, ilk 20 ve son 5 satırının ortası işaretlenmiş olarak korunduğu 3 veya daha fazla satırdan oluşan içerik.
+2. **`grepSearch`** : `<path>:<digits>:` biçiminde en az bir satır içeren içerik; burada ilk iki nokta üst üsteden önceki metinde boşluk yoktur, yalnızca bu satırları (en fazla 30) tutar ve ardından diğer eşleşmelerin sayısı ve eşleşen dosyaların listesi gelir; diğer tüm satırlar iptal edilir. Böyle bir satır stratejiyi tetiklemek için yeterlidir, dolayısıyla `12:30:45` gibi bir zaman damgasıyla başlayan bir günlük satırı da sayılır.
+3. **`shellOutput`**: output that contains an ANSI CSI sequence (`ESC[` then digits or semicolons then a letter, as in color codes) or a `$` followed by whitespace anywhere in the text loses those sequences (other escapes, such as `ESC[?25l` or an OSC window-title sequence, are kept) and keeps its last 50 lines, with consecutive repeated lines collapsed. Because this check runs before `json` and `errorMessage`, JSON or error output that contains such a `$` never reaches them while `shellOutput` is on.
+4. **`json`** : `{` veya `[` (isteğe bağlı boşluktan sonra) ile başlayan ve ayrıştırılan 2.000 karakterden fazla bir JSON yükü özetlenir: 7'den fazla öğeden oluşan bir dizi, ilk 5 ve son 2 öğesini ve toplam sayısını tutar ve bir nesne, ilk 20 anahtarını tutar; her yuvalanmış nesne veya dizi değeri, bir `{…N keys}` yer tutucusu (bir dizi için N, uzunluğudur) ve ilk 20'yi geçen tuşları sayan bir `_remaining_<N>_keys` işaretçisi ile değiştirilir. Skaler değerler bütün olarak kopyalanır, bu nedenle iç içe değerleri olmayan 20 veya daha az anahtardan oluşan bir nesne yalnızca yeniden girintilidir — küçültülmüş bir nesne karakter kazanır ve değişmeden kalır.
+5. **`errorMessage`** : herhangi bir yerde ve herhangi bir harf durumunda `error:`, `error ` ( `no error found` olduğu gibi ardından boşluk gelen kelime), `[error]`, `exception:`, `exception `, `[exception]` veya `traceback` içeren çıktı, ilk satırını, sonraki 10 satırı ve son 3 satırını, aralarındaki satırların yerine `… [N frames elided] …` işaretiyle tutar. İşaretçi yalnızca ilk satırı 13'ten fazla satır takip ettiğinde görünür, bu nedenle 14 veya daha az satırın hata çıktısı kısaltılmaz (12 veya 13 satırda son 3 tekrar satırı zaten tutulur).
 
-Bir strateji eşleştikten sonra, hiçbir tasarruf sağlamasa bile sonraki stratejiler denenmez. Eşleşen strateji tahmini belirteç sayısında (uzunluk ÷ 4, yukarı yuvarlanmış) hiç tasarruf sağlamadığında — örneğin 25 veya daha az satırlı kod benzeri bir dosyada ya da 2.000 karakterden uzun ve 7 veya daha az öğe içeren bir JSON dizisinde — agresif motor özgün araç sonucunu korur: her iki çağıran (`compressAggressive()` ve `compressAnthropicToolResultBlock()`), `saved` değeri 0 veya daha düşük olduğunda özgün sonucu korur; `compressToolResult()` ise yine de o stratejinin çıktısını döndürür. Araç sonucu adımı son söz değildir: motorun geri dönüş özetleyicisi, 8.192 karakterden uzun (`maxTokensPerMessage`, 2.048 × 4) bir `tool` veya `function` mesajını hâlâ kısaltabilir.
+Bir strateji eşleştikten sonra, hiçbir şey kurtarmasa bile daha sonraki stratejiler denenmez. Eşleştirme stratejisi tahmini belirteçleri kaydetmediğinde (uzunluk ÷ 4, yukarı yuvarlanmış) — örneğin 25 satır veya daha az kod benzeri bir dosya veya 7 öğe veya daha az — içeren 2.000 karakterin üzerinde bir JSON dizisi, agresif motor orijinal araç sonucunu korur: `saved` 0 veya altında olduğunda her iki arayan (`compressAggressive()` ve `compressAnthropicToolResultBlock()`) orijinali korur, `compressToolResult()` kendisi ise yine bu stratejinin çıktısını döndürür. Araç-sonuç adımı son söz değildir: Motorun geri dönüş özetleyicisi 8.192 karakterden (`maxTokensPerMessage`, 2.048, çarpı 4) daha uzun bir `tool` veya `function` mesajını yine de kısaltabilir.
 
-#### Ne zaman kullanılmalı?
+#### Ne zaman kullanılmalı
 
-Araç sonucu sıkıştırma, agresif motorun 1. adımıdır (`compressAggressive()` in
-`open-sse/services/compression/aggressive.ts`); bu nedenle Aggressive modunda ve yığılmış bir işlem hattının `aggressive` adımında çalışır. OpenAI biçimindeki `tool` ve `function` mesajlarını ve Anthropic `tool_result` bloklarının içindeki metni sıkıştırır. Her stratejinin `aggressive.toolStrategies` altında kendi anahtarı vardır ve tümü varsayılan olarak açıktır. Gösterge panelinde bu anahtarlar, sıkıştırma açıkken ve varsayılan mod Aggressive iken Caveman sayfasının **Advanced** görünümünde bulunur.
+Araç sonucu sıkıştırma, agresif motorun 1. adımıdır ( `open-sse/services/compression/aggressive.ts` `compressAggressive()` ), dolayısıyla Agresif modda ve yığılmış bir ardışık düzenin `aggressive` adımında çalışır. OpenAI şeklindeki `tool` ve `function` mesajlarını ve Anthropic `tool_result` bloklarının içindeki metni sıkıştırır. Her stratejinin `aggressive.toolStrategies` altında kendi anahtarı vardır ve tümü varsayılan olarak açıktır. Kontrol panelindeki anahtarlar Mağara Adamı sayfasındadır.** Gelişmiş** sıkıştırma açıkken ve varsayılan mod Agresif iken görüntülenir.
 
-### Yığılmış İşlem Hattı
+### Yığılmış Boru Hattı
 
-Yığılmış mod **birden çok motoru art arda** çalıştırır — genellikle önce RTK
-(araç çıktısında %60-90 tasarruf), ardından kalan metin üzerinde Caveman (girdide yaklaşık %46 tasarruf). Birlikte bu, **uygun içerik için %78-95 aralığı** anlamına gelir (yukarıdaki Upstream Savings Math bölümüne bakın): `1 - (1 - 0.60..0.90) × (1 - 0.46)` ortalama ≈%89'dur.
+Yığılmış mod çalışır** birden fazla motor sırayla** — genellikle önce RTK (araç çıktısında %60-90 tasarruf), ardından kalan metinde Caveman (~%46 girdi tasarrufu). Oluşan şey budur** %78-95 uygun aralık** (yukarıdaki Yukarı Akış Tasarruf Matematiğine bakın): `1 - (1 - 0.60..0.90) × (1 - 0.46)` ortalamaları ≈%89'dur.
 
 #### Nasıl çalışır?
 
 ```
-Girdi (1000 belirteç)
-  → RTK (komut farkındalıklı filtre) → 200 belirteç
-    → Caveman (dolgu kaldırma) → 108 belirteç
-  → Çıktı (108 belirteç, yaklaşık %89 tasarruf)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Ne zaman kullanılmalı?
+#### Ne zaman kullanılmalı
 
-Yığılmış modu şu durumlarda kullanın:
+Yığılmış modu aşağıdakiler için kullanın:
 
-- Araç ağırlıklı iş akışları (ajan tabanlı kodlama, araştırma)
+- Araç ağırlıklı iş akışları (ajans kodlaması, araştırma)
 - Maliyete duyarlı toplu işleme
-- En yüksek belirteç tasarrufuna ihtiyaç duyduğunuzda
+- Maksimum jeton tasarrufuna ihtiyacınız olduğunda
 
-Yığılmış işlem hatları, genel `stackedPipeline` sıkıştırma ayarı üzerinden veya bir yönlendirme kombinasyonuna atanmış adlandırılmış bir sıkıştırma kombinasyonu aracılığıyla yapılandırılır (yukarıdaki Per-Combo Override bölümüne bakın) — bir otomatik kombinasyon `modePack`'i üzerinden değil (bu alan yalnızca otomatik kombinasyon model seçimini yeniden ağırlıklandırır ve `stacked` geçerli bir paket adı değildir).
+Yığılmış işlem hatları, genel `stackedPipeline` sıkıştırma ayarı aracılığıyla veya bir yönlendirme kombinasyonuna atanan adlandırılmış bir sıkıştırma kombinasyonu aracılığıyla yapılandırılır (yukarıdaki Kombine Başına Geçersiz Kılma'ya bakın) — otomatik kombinasyon `modePack` aracılığıyla değil (bu alan yalnızca otomatik kombinasyon modeli seçimini yeniden ağırlıklandırır ve `stacked` geçerli bir paket adı değildir).
 
 ---
 

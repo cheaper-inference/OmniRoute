@@ -4,9 +4,9 @@
 
 ---
 
-> रूटिंग, कॅशे, कॉम्प्रेशन, मेमरी, स्किल्स, प्रॉक्सी, पूल, रडार आणि संदर्भ स्रोत ऑपरेशन्समध्ये 110 टूल्ससह मॉडेल कॉन्टेक्स्ट प्रोटोकॉल सर्व्हर.
+> रूटिंग, कॅशे, कॉम्प्रेशन, मेमरी, स्किल्स, प्रॉक्सी, पूल, रडार आणि संदर्भ स्रोत ऑपरेशन्समध्ये 129 टूल्ससह मॉडेल कॉन्टेक्स्ट प्रोटोकॉल सर्व्हर.
 >
-> सत्याचा स्रोत: `open-sse/mcp-server/server.ts` computes** 110 अद्वितीय साधने** `countUniqueMcpTools()` सह : 45 कॅनोनिकल व्याख्या (सहा CCR लाइफसायकल टूल्ससह, एजंट-कौशल्य त्रिकूट, `omniroute_radar_catalog`, आणि `omniroute_x_search`), अधिक मेमरी (3), कौशल्ये (4), GitHub कौशल्ये (3), पूल (6), गेमिफिकेशन (8), प्लगइन (8), Notion (6), स्थानिक (6), Obsidian (6), स्थानिक RTK-केवळ कॉम्प्रेशन टूल्स.
+> सत्याचा स्त्रोत: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` सह भिन्न टूल नावांची गणना करते. हे मेमरी, कौशल्ये, एजंट कौशल्ये, GitHub कौशल्ये, पूल, गेमिफिकेशन, प्लगइन, Notion, Obsidian, स्थानिक कॉर्पस, कॉम्प्रेशन आणि रोझबड मॉड्यूल्ससह `schemas/tools.ts` मधील कॅनोनिकल व्याख्यांमध्ये सामील होते. एकापेक्षा जास्त मॉड्यूलमध्ये परिभाषित केलेले साधन एकदा मोजले जाते. वर्तमान क्रमांकासाठी, स्रोत चेकआउटवरून `npm run facts -- --key=code.mcpTools` चालवा.
 
 ## स्थापना
 
@@ -41,15 +41,17 @@ omniroute mcp restart                                 # resets active sse/stream
 
 MCP सर्व्हर तीन वाहतूक उघड करतो, सर्व समान `createMcpServer()` कारखान्याद्वारे समर्थित आहेत:
 
-| वाहतूक            | कुठे                                           | कधी वापरायचे                                                 |
-| :---------------- | :--------------------------------------------- | :----------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`                | IDE एकत्रीकरण (Claude डेस्कटॉप, Cursor इ.)                   |
+| वाहतूक             | कुठे                                           | कधी वापरायचे                                        |
+| :---------------- | :------------------------------------------- | :------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`              | IDE एकत्रीकरण (Claude डेस्कटॉप, Cursor इ.)            |
 | `sse`             | `POST/GET /api/mcp/sse` द्वारे `httpTransport` | Browser/agent क्लायंट ज्यांना इव्हेंट प्रवाहाची आवश्यकता आहे |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | मल्टी-सेशन HTTP क्लायंट (`mcp-session-id` शीर्षलेख)          |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`            | मल्टी-सेशन HTTP क्लायंट (`mcp-session-id` शीर्षलेख)      |
 
 सक्रिय HTTP वाहतूक (`sse` किंवा `streamable-http`) `mcpTransport` सेटिंगद्वारे निवडली जाते. ट्रान्सपोर्ट स्विच केल्याने इतर ट्रान्सपोर्टवरील विद्यमान सत्रे बंद होतात.
 
 ### रिमोट ऍक्सेस (मॅनेज-स्कोप बायपास)
+
+[Rosebud मालमत्ता आणि गेम टूल्ससाठी](../providers/ROSEBUD.md) व्यवस्थापन क्रेडेन्शियल आणि स्थानिक किंवा LAN कॉलर आवश्यक आहे. API की कनेक्शन निर्बंध देखील लागू होतात.
 
 `/api/mcp/*` LOCAL_ONLY टियर (`src/server/authz/routeGuard.ts`) मध्ये आहे. मार्ग रक्षक लूपबॅक आणि विश्वसनीय खाजगी-लॅन समवयस्कांना ओळखतो. जेव्हा कॉन्फिगर केलेला `/api/mcp/` बायपास सक्षम केला असेल आणि ते `mcp:connect`, `manage` किंवा `admin` सह `Authorization: Bearer <api-key>` सादर करतात तेव्हा इतर क्लायंट वाहतुकीपर्यंत पोहोचू शकतात. प्रमाणीकृत डॅशबोर्ड सत्र देखील या बायपासचे समाधान करू शकते.
 
@@ -89,63 +91,63 @@ Claude डेस्कटॉप, Cursor, Cline आणि सुसंगत MCP 
 
 ## आवश्यक साधने (14) — फेज 1
 
-| साधन                            | व्याप्ती              | वर्णन                                                                                                                             |
-| :------------------------------ | :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_get_health`          | `read:health`         | अपटाइम, मेमरी, सर्किट ब्रेकर्स, दर मर्यादा, कॅशे आकडेवारी                                                                         |
-| `omniroute_list_combos`         | `read:combos`         | धोरणांसह सर्व कॉन्फिगर केलेले कॉम्बो (पर्यायी मेट्रिक्स)                                                                          |
-| `omniroute_get_combo_metrics`   | `read:combos`         | विशिष्ट कॉम्बोसाठी कार्यप्रदर्शन मेट्रिक्स                                                                                        |
-| `omniroute_switch_combo`        | `write:combos`        | कॉम्बो सक्रिय किंवा निष्क्रिय करा                                                                                                 |
-| `omniroute_create_combo`        | `write:combos`        | विद्यमान कॉम्बो API द्वारे प्रमाणित कॉम्बो तयार करा                                                                               |
-| `omniroute_check_quota`         | `read:quota`          | कोटा used/total, टक्के शिल्लक, रीसेट वेळ, टोकन आरोग्य                                                                             |
-| `omniroute_route_request`       | `execute:completions` | OmniRoute रूटिंगद्वारे चॅट पूर्ण करण्यासाठी पाठवा                                                                                 |
-| `omniroute_cost_report`         | `read:usage`          | कालावधीनुसार खर्च अहवाल (session/day/week/month)                                                                                  |
-| `omniroute_list_models_catalog` | `read:models`         | क्षमता, स्थिती, किंमतीसह पूर्ण मॉडेल कॅटलॉग                                                                                       |
-| `omniroute_radar_catalog`       | `read:radar`          | स्थानिक स्वाक्षरी केलेले रडार कॅटलॉग; पर्यायी provider/family फिल्टर                                                              |
-| `omniroute_tool_search`         | `read:tools`          | नोंदणीकृत MCP कॅटलॉगमधून साधने शोधा                                                                                               |
-| `omniroute_web_search`          | `execute:search`      | कॉन्फिगर केलेल्या शोध प्रदात्यांद्वारे वेब शोध. X/Twitter. नाही                                                                   |
+| साधन                            | व्याप्ती                | वर्णन                                                                                                               |
+| :------------------------------ | :-------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| `omniroute_get_health`          | `read:health`         | अपटाइम, मेमरी, सर्किट ब्रेकर्स, दर मर्यादा, कॅशे आकडेवारी                                                                   |
+| `omniroute_list_combos`         | `read:combos`         | धोरणांसह सर्व कॉन्फिगर केलेले कॉम्बो (पर्यायी मेट्रिक्स)                                                                      |
+| `omniroute_get_combo_metrics`   | `read:combos`         | विशिष्ट कॉम्बोसाठी कार्यप्रदर्शन मेट्रिक्स                                                                                 |
+| `omniroute_switch_combo`        | `write:combos`        | कॉम्बो सक्रिय किंवा निष्क्रिय करा                                                                                       |
+| `omniroute_create_combo`        | `write:combos`        | विद्यमान कॉम्बो API द्वारे प्रमाणित कॉम्बो तयार करा                                                                      |
+| `omniroute_check_quota`         | `read:quota`          | कोटा used/total, टक्के शिल्लक, रीसेट वेळ, टोकन आरोग्य                                                                    |
+| `omniroute_route_request`       | `execute:completions` | OmniRoute रूटिंगद्वारे चॅट पूर्ण करण्यासाठी पाठवा                                                                          |
+| `omniroute_cost_report`         | `read:usage`          | कालावधीनुसार खर्च अहवाल (session/day/week/month)                                                                     |
+| `omniroute_list_models_catalog` | `read:models`         | क्षमता, स्थिती, किंमतीसह पूर्ण मॉडेल कॅटलॉग                                                                               |
+| `omniroute_radar_catalog`       | `read:radar`          | स्थानिक स्वाक्षरी केलेले रडार कॅटलॉग; पर्यायी provider/family फिल्टर                                                        |
+| `omniroute_tool_search`         | `read:tools`          | नोंदणीकृत MCP कॅटलॉगमधून साधने शोधा                                                                                     |
+| `omniroute_web_search`          | `execute:search`      | कॉन्फिगर केलेल्या शोध प्रदात्यांद्वारे वेब शोध. X/Twitter. नाही                                                              |
 | `omniroute_x_search`            | `execute:search`      | xAI/SuperGrok द्वारे X शोधा, किंवा Xquik API परिणामांसाठी `xquik-search` निवडा. निवडलेल्या बॅकएंडसाठी क्रेडेन्शियल्स आवश्यक आहेत. |
-| `omniroute_web_fetch`           | `execute:search`      | कॉन्फिगर केलेल्या फेच प्रदात्यांद्वारे वेब सामग्री मिळवा                                                                          |
+| `omniroute_web_fetch`           | `execute:search`      | कॉन्फिगर केलेल्या फेच प्रदात्यांद्वारे वेब सामग्री मिळवा                                                                       |
 
 ## प्रगत साधने (11) — फेज 2
 
-| साधन                               | व्याप्ती                             | वर्णन                                                                                                      |
-| :--------------------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | फॉलबॅक ट्रीसह ड्राय-रन रूटिंग सिम्युलेशन                                                                   |
-| `omniroute_set_budget_guard`       | `write:budget`                       | degrade/block/alert कृतीसह सत्राचे बजेट                                                                    |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | रनटाइमवर कॉम्बो स्ट्रॅटेजी अपडेट करा (priority/weighted/auto/etc.)                                         |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` लवचिकता प्रीसेट लागू करा                                        |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | वास्तविक अपस्ट्रीम कॉल वापरून कॉम्बोमधील प्रत्येक प्रदात्याची थेट चाचणी                                    |
-| `omniroute_get_provider_metrics`   | `read:health`                        | p50/p95/p99 विलंबता आणि सर्किट ब्रेकर स्थितीसह प्रति-प्रदाता मेट्रिक्स                                     |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | budget/latency मर्यादांसह कार्य प्रकारानुसार कॉम्बोची शिफारस करा                                           |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | प्रदात्याकडे विनंती का पाठवली गेली ते स्पष्ट करा (स्कोअरिंग घटक + फॉलबॅक)                                  |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | पूर्ण सत्र स्नॅपशॉट: खर्च, टोकन, शीर्ष models/providers, त्रुटी, बजेट गार्ड                                |
+| साधन                               | व्याप्ती                               | वर्णन                                                                                  |
+| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------ |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | फॉलबॅक ट्रीसह ड्राय-रन रूटिंग सिम्युलेशन                                                      |
+| `omniroute_set_budget_guard`       | `write:budget`                       | degrade/block/alert कृतीसह सत्राचे बजेट                                                   |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | रनटाइमवर कॉम्बो स्ट्रॅटेजी अपडेट करा (priority/weighted/auto/etc.)                          |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` लवचिकता प्रीसेट लागू करा                      |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | वास्तविक अपस्ट्रीम कॉल वापरून कॉम्बोमधील प्रत्येक प्रदात्याची थेट चाचणी                          |
+| `omniroute_get_provider_metrics`   | `read:health`                        | p50/p95/p99 विलंबता आणि सर्किट ब्रेकर स्थितीसह प्रति-प्रदाता मेट्रिक्स                          |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | budget/latency मर्यादांसह कार्य प्रकारानुसार कॉम्बोची शिफारस करा                            |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | प्रदात्याकडे विनंती का पाठवली गेली ते स्पष्ट करा (स्कोअरिंग घटक + फॉलबॅक)                        |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | पूर्ण सत्र स्नॅपशॉट: खर्च, टोकन, शीर्ष models/providers, त्रुटी, बजेट गार्ड                      |
 | `omniroute_db_health_check`        | `read:health`, `write:resilience`    | तुटलेल्या कॉम्बो रेफ / अनाथ पंक्ती सारख्या डेटाबेस ड्रिफ्टचे निदान (आणि वैकल्पिकरित्या स्वयं-दुरुस्ती) करा |
-| `omniroute_sync_pricing`           | `pricing:write`                      | बाह्य स्त्रोतांकडून किंमत डेटा समक्रमित करा (LiteLLM); `dryRun` समर्थन करते                                |
+| `omniroute_sync_pricing`           | `pricing:write`                      | बाह्य स्त्रोतांकडून किंमत डेटा समक्रमित करा (LiteLLM); `dryRun` समर्थन करते                     |
 
 ## कॅशे टूल्स (2)
 
-| साधन                    | व्याप्ती      | वर्णन                                                     |
-| :---------------------- | :------------ | :-------------------------------------------------------- |
-| `omniroute_cache_stats` | `read:cache`  | सिमेंटिक कॅशे, प्रॉम्प्ट-कॅशे आणि इडेम्पोटेन्सी आकडेवारी  |
+| साधन                    | व्याप्ती        | वर्णन                                               |
+| :---------------------- | :------------ | :------------------------------------------------- |
+| `omniroute_cache_stats` | `read:cache`  | सिमेंटिक कॅशे, प्रॉम्प्ट-कॅशे आणि इडेम्पोटेन्सी आकडेवारी         |
 | `omniroute_cache_flush` | `write:cache` | जागतिक स्तरावर किंवा signature/model द्वारे कॅशे फ्लश करा |
 
 ## कॉम्प्रेशन टूल्स (१३)
 
-| साधन                                | व्याप्ती            | वर्णन                                                                                                                       |
-| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------- |
+| साधन                                | व्याप्ती              | वर्णन                                                                                                       |
+| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------- |
 | `omniroute_compression_status`      | `read:compression`  | कम्प्रेशन सेटिंग्ज, विश्लेषण सारांश आणि कॅशे-जागरूक आकडेवारी ( `analytics.mcpDescriptionCompression` मेटाडेटा समाविष्ट आहे) |
-| `omniroute_compression_configure`   | `write:compression` | कॉम्प्रेशन मोड, थ्रेशोल्ड, लक्ष्य प्रमाण, सिस्टम-प्रॉम्प्ट संरक्षण, MCP वर्णन कॉम्प्रेशन टॉगल कॉन्फिगर करा                  |
-| `omniroute_set_compression_engine`  | `write:compression` | सक्रिय इंजिन (off/caveman/rtk/stacked) आणि Caveman/RTK तीव्रता निवडा                                                        |
-| `omniroute_list_compression_combos` | `read:compression`  | कॉम्प्रेशन कॉम्बो आणि त्यांच्या इंजिन पाइपलाइन नावाची यादी करा                                                              |
-| `omniroute_compression_combo_stats` | `read:compression`  | कॉम्प्रेशन कॉम्बो आणि इंजिनद्वारे गटबद्ध केलेले विश्लेषण                                                                    |
-| `omniroute_ccr_store`               | `write:compression` | कॉलर-पृथक सामग्री बाउंडेड इन-मेमरी CCR स्टोअरमध्ये संचयित करा आणि मार्कर अधिक `ccr://` संदर्भ परत करा                       |
-| `omniroute_ccr_retrieve`            | `read:compression`  | CCR सामग्री पूर्ण किंवा डोके, शेपटी, रेषा, grep आणि आकडेवारी मोडसह पुनर्प्राप्त करा                                         |
-| `omniroute_ccr_inspect`             | `read:compression`  | सामग्री परत न करता कॉलरच्या मालकीच्या CCR मेटाडेटाची तपासणी करा                                                             |
-| `omniroute_ccr_list`                | `read:compression`  | कॉलरच्या मालकीच्या CCR ब्लॉक्ससाठी पृष्ठांकित मेटाडेटा सूचीबद्ध करा                                                         |
-| `omniroute_ccr_delete`              | `write:compression` | कॉलरच्या मालकीचा CCR ब्लॉक हटवा                                                                                             |
-| `omniroute_ccr_stats`               | `read:compression`  | कॉलर-स्कोप्ड मेमरी वापर, लाइफसायकल काउंटर आणि स्टोअर मर्यादा नोंदवा                                                         |
-| `omniroute_rtk_discover`            | `read:compression`  | RTK आउटपुट नमुन्यांमध्ये आवर्ती आवाज शोधा                                                                                   |
-| `omniroute_rtk_learn`               | `read:compression`  | निवडलेल्या नमुन्यांमधून पुनरावलोकन करण्यायोग्य RTK फिल्टर मसुदा तयार करा                                                    |
+| `omniroute_compression_configure`   | `write:compression` | कॉम्प्रेशन मोड, थ्रेशोल्ड, लक्ष्य प्रमाण, सिस्टम-प्रॉम्प्ट संरक्षण, MCP वर्णन कॉम्प्रेशन टॉगल कॉन्फिगर करा                     |
+| `omniroute_set_compression_engine`  | `write:compression` | सक्रिय इंजिन (off/caveman/rtk/stacked) आणि Caveman/RTK तीव्रता निवडा                                          |
+| `omniroute_list_compression_combos` | `read:compression`  | कॉम्प्रेशन कॉम्बो आणि त्यांच्या इंजिन पाइपलाइन नावाची यादी करा                                                     |
+| `omniroute_compression_combo_stats` | `read:compression`  | कॉम्प्रेशन कॉम्बो आणि इंजिनद्वारे गटबद्ध केलेले विश्लेषण                                                                |
+| `omniroute_ccr_store`               | `write:compression` | कॉलर-पृथक सामग्री बाउंडेड इन-मेमरी CCR स्टोअरमध्ये संचयित करा आणि मार्कर अधिक `ccr://` संदर्भ परत करा                  |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR सामग्री पूर्ण किंवा डोके, शेपटी, रेषा, grep आणि आकडेवारी मोडसह पुनर्प्राप्त करा                                    |
+| `omniroute_ccr_inspect`             | `read:compression`  | सामग्री परत न करता कॉलरच्या मालकीच्या CCR मेटाडेटाची तपासणी करा                                                 |
+| `omniroute_ccr_list`                | `read:compression`  | कॉलरच्या मालकीच्या CCR ब्लॉक्ससाठी पृष्ठांकित मेटाडेटा सूचीबद्ध करा                                                   |
+| `omniroute_ccr_delete`              | `write:compression` | कॉलरच्या मालकीचा CCR ब्लॉक हटवा                                                                              |
+| `omniroute_ccr_stats`               | `read:compression`  | कॉलर-स्कोप्ड मेमरी वापर, लाइफसायकल काउंटर आणि स्टोअर मर्यादा नोंदवा                                               |
+| `omniroute_rtk_discover`            | `read:compression`  | RTK आउटपुट नमुन्यांमध्ये आवर्ती आवाज शोधा                                                                         |
+| `omniroute_rtk_learn`               | `read:compression`  | निवडलेल्या नमुन्यांमधून पुनरावलोकन करण्यायोग्य RTK फिल्टर मसुदा तयार करा                                              |
 
 CCR नोंदी द्वि-स्तरीय स्टोअर वापरतात: एक हॉट इन-मेमरी टियर समर्थित, स्थानिक नॉन-क्लाउड रनटाइमवर, टिकाऊ SQLite टियरद्वारे (`ccr_blocks`, ऑन बाय डीफॉल्ट) त्यामुळे ब्लॉक TTL संपेपर्यंत — संपत नाही तोपर्यंत टिकून राहतो किंवा रीस्टार्ट होतो, 512 पेक्षा जास्त ब्लॉक्स वगळता, जे क्लाउड रनटाईम KB आणि `COMPRESSION_CCR_DURABLE_STORE=false` पेक्षा जास्त क्लाउड चालू असतात फक्त स्मृती. टिकाऊ लेखन हा सर्वोत्तम प्रयत्न आहे: 1,000 लेखन आधीच प्रलंबित असताना ते वगळले जाते, आणि अयशस्वी SQLite लेखन लॉग केले जाते, पुन्हा प्रयत्न केले जात नाही, त्यामुळे तो ब्लॉक रीस्टार्ट झाल्यावर गमावला जातो. प्रत्येक ब्लॉक 2 MiB, प्रत्येक प्रिन्सिपल 16 MiB, आणि जागतिक स्टोअर 64 MiB पर्यंत मर्यादित आहे . नोंदी 24-तास TTL (जास्तीत जास्त सात दिवस) वर डीफॉल्ट असतात. पूर्ण MCP पुनर्प्राप्ती 256 KiB पर्यंत मर्यादित आहे; मोठे ब्लॉक रेंज्ड आणि ग्रेप मोडद्वारे उपलब्ध राहतात. स्टोरेज, पुनर्प्राप्ती, सूची, तपासणी, हटवणे आणि आकडेवारी प्रमाणीकृत API-की प्रिन्सिपलद्वारे विलग केली जाते. ऑडिट रेकॉर्डमध्ये हॅश आणि आकाराचा मेटाडेटा असतो, कधीही सामग्री नसते. ऑपरेटर-फेसिंग तपशील (दोन मार्कर, क्लायंट पूर्वतयारी, `codemode:false`, प्रति-टूल स्कोप, पृष्ठांकन आणि डायग्नोस्टिक मॅट्रिक्स) [कॉम्प्रेशन इंजिन → पूर्वतयारी / ऑपरेटर मार्गदर्शकामध्ये](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) राहतात.
 
@@ -168,32 +170,32 @@ CCR नोंदी द्वि-स्तरीय स्टोअर वाप
 
 ## 1प्रॉक्सी साधने (3)
 
-| साधन                        | व्याप्ती       | वर्णन                                                                                       |
-| :-------------------------- | :------------- | :------------------------------------------------------------------------------------------ |
+| साधन                        | व्याप्ती         | वर्णन                                                                            |
+| :-------------------------- | :------------- | :------------------------------------------------------------------------------ |
 | `omniroute_oneproxy_fetch`  | `read:proxies` | 1प्रॉक्सी मार्केटप्लेसमधून विनामूल्य प्रॉक्सी मिळवा (protocol/country/quality/limit फिल्टर) |
-| `omniroute_oneproxy_rotate` | `read:proxies` | धोरणानुसार पुढील उपलब्ध प्रॉक्सी मिळवा (`random` / `quality` / `sequential`)                |
-| `omniroute_oneproxy_stats`  | `read:proxies` | पूल आकडेवारी, समक्रमण स्थिती, प्रोटोकॉल आणि देशानुसार वितरण                                 |
+| `omniroute_oneproxy_rotate` | `read:proxies` | धोरणानुसार पुढील उपलब्ध प्रॉक्सी मिळवा (`random` / `quality` / `sequential`)         |
+| `omniroute_oneproxy_stats`  | `read:proxies` | पूल आकडेवारी, समक्रमण स्थिती, प्रोटोकॉल आणि देशानुसार वितरण                            |
 
 ## मेमरी टूल्स (3)
 
 `open-sse/mcp-server/tools/memoryTools.ts` मध्ये परिभाषित केले आहे. Auth/scope अंमलबजावणी मानक MCP स्कोप पाइपलाइनद्वारे केली जाते.
 
-| साधन                      | व्याप्ती       | वर्णन                                                                                     |
-| :------------------------ | :------------- | :---------------------------------------------------------------------------------------- |
-| `omniroute_memory_search` | `read:memory`  | टोकन-बजेट अंमलबजावणीसह क्वेरी / टाइप / API की द्वारे आठवणी शोधा                           |
-| `omniroute_memory_add`    | `write:memory` | नवीन मेमरी एंट्री जोडा (`factual` / `episodic` / `procedural` / `semantic`)               |
+| साधन                      | व्याप्ती         | वर्णन                                                                            |
+| :------------------------ | :------------- | :------------------------------------------------------------------------------ |
+| `omniroute_memory_search` | `read:memory`  | टोकन-बजेट अंमलबजावणीसह क्वेरी / टाइप / API की द्वारे आठवणी शोधा                       |
+| `omniroute_memory_add`    | `write:memory` | नवीन मेमरी एंट्री जोडा (`factual` / `episodic` / `procedural` / `semantic`)        |
 | `omniroute_memory_clear`  | `write:memory` | API की साठी मेमरी साफ करा, पर्यायाने प्रकार किंवा `olderThan` टाइमस्टॅम्पनुसार फिल्टर करा |
 
 ## कौशल्य साधने (4)
 
 `open-sse/mcp-server/tools/skillTools.ts` मध्ये परिभाषित केले आहे. `src/lib/skills/registry` + `src/lib/skills/executor` द्वारे समर्थित.
 
-| साधन                          | व्याप्ती         | वर्णन                                                                                   |
-| :---------------------------- | :--------------- | :-------------------------------------------------------------------------------------- |
+| साधन                          | व्याप्ती           | वर्णन                                                                      |
+| :---------------------------- | :--------------- | :------------------------------------------------------------------------ |
 | `omniroute_skills_list`       | `read:skills`    | API की, नाव किंवा सक्षम स्थितीनुसार वैकल्पिक फिल्टरिंगसह नोंदणीकृत कौशल्ये सूचीबद्ध करा |
-| `omniroute_skills_enable`     | `write:skills`   | ID द्वारे विशिष्ट कौशल्य सक्षम किंवा अक्षम करा                                          |
-| `omniroute_skills_execute`    | `execute:skills` | प्रदान केलेल्या इनपुटसह कौशल्य कार्यान्वित करा आणि अंमलबजावणी रेकॉर्ड परत करा           |
-| `omniroute_skills_executions` | `read:skills`    | अलीकडील कौशल्य अंमलबजावणी इतिहास सूचीबद्ध करा                                           |
+| `omniroute_skills_enable`     | `write:skills`   | ID द्वारे विशिष्ट कौशल्य सक्षम किंवा अक्षम करा                                   |
+| `omniroute_skills_execute`    | `execute:skills` | प्रदान केलेल्या इनपुटसह कौशल्य कार्यान्वित करा आणि अंमलबजावणी रेकॉर्ड परत करा        |
+| `omniroute_skills_executions` | `read:skills`    | अलीकडील कौशल्य अंमलबजावणी इतिहास सूचीबद्ध करा                                 |
 
 ## Notion संदर्भ स्रोत (6)
 
@@ -214,30 +216,30 @@ curl http://localhost:20128/api/settings/notion
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-| साधन                         | व्याप्ती       | वर्णन                                                          |
-| :--------------------------- | :------------- | :------------------------------------------------------------- |
-| `notion_search`              | `read:notion`  | सर्व पृष्ठे आणि डेटाबेसमध्ये पूर्ण-मजकूर शोध                   |
+| साधन                         | व्याप्ती         | वर्णन                                                  |
+| :--------------------------- | :------------- | :---------------------------------------------------- |
+| `notion_search`              | `read:notion`  | सर्व पृष्ठे आणि डेटाबेसमध्ये पूर्ण-मजकूर शोध                     |
 | `notion_get_page`            | `read:notion`  | त्याच्या गुणधर्मांसह ID द्वारे पृष्ठ मिळवा                     |
-| `notion_list_block_children` | `read:notion`  | पेज किंवा ब्लॉकच्या चाइल्ड ब्लॉक्सची यादी करा                  |
+| `notion_list_block_children` | `read:notion`  | पेज किंवा ब्लॉकच्या चाइल्ड ब्लॉक्सची यादी करा                |
 | `notion_query_database`      | `read:notion`  | फिल्टर, प्रकार आणि पृष्ठांकनासह डेटाबेसची क्वेरी करा           |
-| `notion_get_database`        | `read:notion`  | ID द्वारे डेटाबेस स्कीमा मिळवा                                 |
+| `notion_get_database`        | `read:notion`  | ID द्वारे डेटाबेस स्कीमा मिळवा                             |
 | `notion_append_blocks`       | `write:notion` | मुलांच्या ब्लॉकला पालक ब्लॉकमध्ये जोडा (प्रति विनंती कमाल 100) |
 
 ## एजंट कौशल्य कॅटलॉग साधने (3)
 
 `open-sse/mcp-server/tools/agentSkillTools.ts` मध्ये परिभाषित केले आहे. `src/lib/agentSkills/catalog` द्वारे समर्थित. ही साधने 45-एंट्री एजंट स्किल दस्तऐवजीकरण कॅटलॉग MCP क्लायंट आणि बाह्य एजंट्सना उघड करतात. व्याप्ती: `read:catalog`.
 
-| साधन                              | व्याप्ती       | वर्णन                                                                                                                   |
-| :-------------------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_agent_skills_list`     | `read:catalog` | पर्यायी `category` (api\| cli) आणि `area` फिल्टरसह सर्व 45 एजंट कौशल्यांची यादी करा; मेटाडेटा + कव्हरेज परत करते        |
-| `omniroute_agent_skills_get`      | `read:catalog` | कॅनॉनिकल `id` द्वारे एकाच कौशल्यासाठी संपूर्ण मेटाडेटा + SKILL.md सामग्री मिळवा                                         |
+| साधन                              | व्याप्ती         | वर्णन                                                                                                       |
+| :-------------------------------- | :------------- | :--------------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | पर्यायी `category` (api\| cli) आणि `area` फिल्टरसह सर्व 45 एजंट कौशल्यांची यादी करा; मेटाडेटा + कव्हरेज परत करते      |
+| `omniroute_agent_skills_get`      | `read:catalog` | कॅनॉनिकल `id` द्वारे एकाच कौशल्यासाठी संपूर्ण मेटाडेटा + SKILL.md सामग्री मिळवा                                      |
 | `omniroute_agent_skills_coverage` | `read:catalog` | कव्हरेज आकडेवारी: 23 API, 21 CLI आणि 1 कॉन्फिगरेशन कौशल्यांपैकी किती SKILL.md फाइल्स फाइल सिस्टम वि कॅटलॉग बेरीजवर आहेत |
 
 संपूर्ण कॅटलॉग आणि बाह्य एजंट ते कसे वापरतात यासाठी [AGENT-SKILLS.md](./AGENT-SKILLS.md) पहा.
 
 ## संबंधित फ्रेमवर्क (v3.8.0)
 
-वरील MCP टूल इन्व्हेंटरी (110 अनन्य साधने, `countUniqueMcpTools()` द्वारे गणना केलेली) जाणूनबुजून रनटाइम routing/cache/compression/memory/skills/proxy/context-source ऑपरेशन्ससाठी व्यापलेली आहे. दोन समीप फ्रेमवर्क MCP सर्व्हरच्या बाजूने v3.8.0 मध्ये पाठवले जातात आणि स्वतंत्रपणे दस्तऐवजीकरण केले जातात:
+वरील MCP टूल इन्व्हेंटरी ( `countUniqueMcpTools()` द्वारे मोजलेली) जाणूनबुजून रनटाइम routing/cache/compression/memory/skills/proxy/context-source ऑपरेशन्ससाठी व्यापलेली आहे. दोन समीप फ्रेमवर्क MCP सर्व्हरच्या बाजूने v3.8.0 मध्ये पाठवले जातात आणि स्वतंत्रपणे दस्तऐवजीकरण केले जातात:
 
 ### क्लाउड एजंट
 
@@ -260,12 +262,12 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ## REST API एंडपॉइंट्स
 
-| शेवटचा बिंदू           | पद्धत                 | वर्णन                                                                                            | प्रमाण                     |
-| :--------------------- | :-------------------- | :----------------------------------------------------------------------------------------------- | :------------------------- |
-| `/api/mcp/status`      | `GET`                 | सर्व्हर स्थिती: हृदयाचा ठोका, HTTP वाहतूक स्थिती, ऑडिट क्रियाकलाप सारांश                         | व्यवस्थापन (session/admin) |
-| `/api/mcp/tools`       | `GET`                 | टूल कॅटलॉग (नाव, वर्णन, स्कोप, फेज, स्त्रोत एंडपॉइंट)                                            | व्यवस्थापन                 |
-| `/api/mcp/sse`         | `GET` / `POST`        | SSE ट्रान्सपोर्ट एंडपॉइंट ( `mcpEnabled` + `mcpTransport === "sse"` द्वारे गेट केलेले)           | API की + स्कोप             |
-| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | प्रवाह करण्यायोग्य HTTP वाहतूक ( `mcp-session-id` शीर्षलेख वापरते; `DELETE` सत्र समाप्त करते)    | API की + स्कोप             |
+| शेवटचा बिंदू              | पद्धत                  | वर्णन                                                                                         | प्रमाण                    |
+| :--------------------- | :-------------------- | :------------------------------------------------------------------------------------------- | :----------------------- |
+| `/api/mcp/status`      | `GET`                 | सर्व्हर स्थिती: हृदयाचा ठोका, HTTP वाहतूक स्थिती, ऑडिट क्रियाकलाप सारांश                             | व्यवस्थापन (session/admin) |
+| `/api/mcp/tools`       | `GET`                 | टूल कॅटलॉग (नाव, वर्णन, स्कोप, फेज, स्त्रोत एंडपॉइंट)                                                 | व्यवस्थापन                 |
+| `/api/mcp/sse`         | `GET` / `POST`        | SSE ट्रान्सपोर्ट एंडपॉइंट ( `mcpEnabled` + `mcpTransport === "sse"` द्वारे गेट केलेले)                  | API की + स्कोप            |
+| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | प्रवाह करण्यायोग्य HTTP वाहतूक ( `mcp-session-id` शीर्षलेख वापरते; `DELETE` सत्र समाप्त करते)          | API की + स्कोप            |
 | `/api/mcp/audit`       | `GET`                 | `mcp_tool_audit` कडून ऑडिट लॉग एंट्री (फिल्टर: `limit`, `offset`, `tool`, `success`, `apiKeyId`) | व्यवस्थापन                 |
 | `/api/mcp/audit/stats` | `GET`                 | एकत्रित ऑडिट आकडेवारी (`totalCalls`, `successRate`, `avgDurationMs`, शीर्ष साधने)                | व्यवस्थापन                 |
 
@@ -283,12 +285,12 @@ MCP टूल कॉल कॉलरकडून स्कोप स्ट्र
 
 API की वर `manage`, MCP टूलवर `read:compression` आणि `oma_live_…` ऍक्सेस टोकनवर `read` हे तीन वेगवेगळे अनुदान आहेत. बदलत्या व्यवस्थापन मार्गावर `read` ऍक्सेस टोकन पाठवणाऱ्या कॉलरला HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` मिळते ती रँक `scopeSatisfies` आहे. हे MCP टेबलचा सल्ला घेत नाही आणि MCP जुळणारा त्याचा सल्ला घेत नाही.
 
-| नेमस्पेस          | ओळखपत्र                                                                   | तपासक                  | एक पास परवानगी देतो                                                |
-| :---------------- | :------------------------------------------------------------------------ | :--------------------- | :----------------------------------------------------------------- |
-| API-की व्यवस्थापन | `api_keys.scopes`                                                         | `hasManageScope`       | त्या वाहक की साठी व्यवस्थापन REST                                  |
-| API-की ऍडिटीव्ह   | समान ॲरे, एक अचूक स्ट्रिंग                                                | खाली नाव दिलेले मदतनीस | फक्त एकच क्षमता                                                    |
-| MCP टूल स्कोप     | समान ॲरे, बाकी MCP `_meta` ( फक्त HTTP/SSE ), बाकी `OMNIROUTE_MCP_SCOPES` | `scopeMatches`         | ते साधन, एकदा अंमलबजावणी चालू आहे                                  |
-| प्रवेश टोकन       | `oma_live_…`                                                              | `scopeSatisfies`       | व्यवस्थापन मार्ग ज्याच्या पद्धती आणि मार्गाला ती श्रेणी आवश्यक आहे |
+| नेमस्पेस           | ओळखपत्र                                                                  | तपासक                | एक पास परवानगी देतो                                      |
+| :-------------- | :---------------------------------------------------------------------- | :------------------- | :------------------------------------------------------ |
+| API-की व्यवस्थापन | `api_keys.scopes`                                                       | `hasManageScope`     | त्या वाहक की साठी व्यवस्थापन REST                          |
+| API-की ऍडिटीव्ह  | समान ॲरे, एक अचूक स्ट्रिंग                                                   | खाली नाव दिलेले मदतनीस | फक्त एकच क्षमता                                           |
+| MCP टूल स्कोप     | समान ॲरे, बाकी MCP `_meta` ( फक्त HTTP/SSE ), बाकी `OMNIROUTE_MCP_SCOPES` | `scopeMatches`       | ते साधन, एकदा अंमलबजावणी चालू आहे                           |
+| प्रवेश टोकन       | `oma_live_…`                                                            | `scopeSatisfies`     | व्यवस्थापन मार्ग ज्याच्या पद्धती आणि मार्गाला ती श्रेणी आवश्यक आहे |
 
 [व्यवस्थापन प्रमाणीकरणामध्ये](../guides/MANAGEMENT-AUTH.md) प्रत्येक क्रेडेन्शियल मिंट करणे समाविष्ट आहे.
 
@@ -300,12 +302,12 @@ API की वर `manage`, MCP टूलवर `read:compression` आणि `om
 
 **ॲडिटीव्ह स्ट्रिंग्स.** प्रत्येक एक अचूक सदस्यत्व चाचणी आहे आणि प्रत्येकजण `MANAGEMENT_API_KEY_SCOPES` बाहेर राहतो.
 
-| व्याप्ती                       | एक पास परवानगी देतो                                                                                                                                      |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | नॉन-लूपबॅक `/api/mcp/` LOCAL_ONLY कोरव्ह-आउट फक्त (`hasMcpConnectOrManageScope`). `manage` किंवा `admin` असलेली की अजूनही ती कोरून काढते.                |
+| व्याप्ती                         | एक पास परवानगी देतो                                                                                                                                    |
+| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | नॉन-लूपबॅक `/api/mcp/` LOCAL_ONLY कोरव्ह-आउट फक्त (`hasMcpConnectOrManageScope`). `manage` किंवा `admin` असलेली की अजूनही ती कोरून काढते.                      |
 | `self:usage`                   | या कीसाठी`GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` हे स्कोप तयार (`normalizeSelfServiceScopesForCreate`) वर जोडते. |
-| `self:account-quota`           | त्या स्टेटस पेलोडमध्ये अपस्ट्रीम खाते कोटा (`src/lib/usage/apiKeySelfService.ts`). स्थिती मार्गासाठी अद्याप `self:usage` आवश्यक आहे.                     |
-| `policy:bypass-provider-quota` | या कीचे अनुमान प्रदाता-कोटा धोरण वगळा (`hasProviderQuotaBypassScope` मध्ये `src/sse/handlers/chat.ts`) कॉल करते.                                         |
+| `self:account-quota`           | त्या स्टेटस पेलोडमध्ये अपस्ट्रीम खाते कोटा (`src/lib/usage/apiKeySelfService.ts`). स्थिती मार्गासाठी अद्याप `self:usage` आवश्यक आहे.                                |
+| `policy:bypass-provider-quota` | या कीचे अनुमान प्रदाता-कोटा धोरण वगळा (`hasProviderQuotaBypassScope` मध्ये `src/sse/handlers/chat.ts`) कॉल करते.                                            |
 
 #### जुळणारे
 
@@ -341,41 +343,41 @@ API की वर `manage`, MCP टूलवर `read:compression` आणि `om
 
 व्याप्ती अंमलबजावणी `open-sse/mcp-server/scopeEnforcement.ts` मध्ये केंद्रीकृत आहे. प्रत्येक साधनाला विशिष्ट स्कोप आवश्यक आहेत:
 
-| व्याप्ती              | साधने                                                                                                                                                                        |
-| :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                            |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                    |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                       |
-| `read:quota`          | `check_quota`                                                                                                                                                                |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                       |
-| `read:models`         | `list_models_catalog`                                                                                                                                                        |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                           |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                               |
-| `read:cache`          | `cache_stats`                                                                                                                                                                |
-| `write:cache`         | `cache_flush`                                                                                                                                                                |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                   |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                            |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                        |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                             |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                       |
-| `read:memory`         | `memory_search`                                                                                                                                                              |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                 |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                           |
-| `write:skills`        | `skills_enable`                                                                                                                                                              |
-| `execute:skills`      | `skills_execute`                                                                                                                                                             |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                             |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                      |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                    |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                             |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                               |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                           |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                              |
+| व्याप्ती                | साधने                                                                                                                                                                        |
+| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                           |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                   |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                      |
+| `read:quota`          | `check_quota`                                                                                                                                                               |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                      |
+| `read:models`         | `list_models_catalog`                                                                                                                                                       |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                               |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                       |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                          |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                 |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                              |
+| `read:cache`          | `cache_stats`                                                                                                                                                               |
+| `write:cache`         | `cache_flush`                                                                                                                                                               |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                  |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                           |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                       |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                            |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                      |
+| `read:memory`         | `memory_search`                                                                                                                                                             |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                          |
+| `write:skills`        | `skills_enable`                                                                                                                                                             |
+| `execute:skills`      | `skills_execute`                                                                                                                                                            |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                            |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                     |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                   |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                            |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                              |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                          |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                             |
 | `read:obsidian`       | 13 वाचन साधने — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 लेखन साधने — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                            |
+| `write:obsidian`      | 9 लेखन साधने — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                 |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                           |
 
 वाइल्डकार्ड स्कोप समर्थित आहेत: `read:*` सर्व वाचन-स्कोप मंजूर करते, `*` पूर्ण प्रवेश मंजूर करते.
 
@@ -393,19 +395,19 @@ HTTP/SSE वर, `open-sse/mcp-server/httpTransport.ts` आता कॉलर�
 
 ## पर्यावरण परिवर्तने
 
-| चल                                      | डीफॉल्ट                               | उद्देश                                                                                                                                                                                                                 |
-| :-------------------------------------- | :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | OmniRoute अंतर्गत APIs कॉल करताना MCP सर्व्हर बेस URL वापरतो                                                                                                                                                           |
-| `OMNIROUTE_API_KEY`                     | (रिक्त)                               | API की अंतर्गत API कॉलवर `Authorization: Bearer` म्हणून अग्रेषित केली जाते                                                                                                                                             |
+| चल                                      | डीफॉल्ट                            | उद्देश                                                                                                                                                                                               |
+| :-------------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`          | OmniRoute अंतर्गत APIs कॉल करताना MCP सर्व्हर बेस URL वापरतो                                                                                                                                            |
+| `OMNIROUTE_API_KEY`                     | (रिक्त)                            | API की अंतर्गत API कॉलवर `Authorization: Bearer` म्हणून अग्रेषित केली जाते                                                                                                                                 |
 | `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (केवळ `"true"` ते सक्षम करते) | जागतिक टूल-स्कोप तपासणी सक्षम करते; नकार लॉग `scope_denied:<reason>`. प्रत्येक-की `authInfo` मध्ये `manage`/`admin` नसलेल्या HTTP/SSE कॉलरसाठी चेक नेहमी लागू केले जातात, अगदी लूपबॅकवरही. इतर प्रवाह हा ध्वज वापरतात. |
-| `OMNIROUTE_MCP_SCOPES`                  | (रिक्त)                               | डीफॉल्टनुसार "उपलब्ध" मानल्या जाणाऱ्या स्कोपची स्वल्पविरामाने विभक्त केलेली अनुमत सूची (जेव्हा कॉलर स्वतःचे स्कोप प्रदान करत नाही तेव्हा वापरले जाते)                                                                  |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = अनसेट करा)                        | `0/false/off/no` वर सेट केल्यावर, नोंदणीच्या वेळी MCP वर्णन कॉम्प्रेशन अक्षम करते                                                                                                                                      |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = अनसेट करा)                        | वरीलप्रमाणे समान टॉगलसाठी पर्यायी उपनाव                                                                                                                                                                                |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | अंतर्गत व्यवस्थापन वाचनासाठी बजेट रद्द करा (आरोग्य, लवचिकता, कॉम्बो, कोटा, वापर)                                                                                                                                       |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | प्रदात्यावर वाट पाहणाऱ्या हॉप्ससाठी बजेट रद्द करा (`route_request`, `web_search`, `web_fetch`)                                                                                                                         |
-| `MCP_TOOL_DENY`                         | ( = नो फिल्टर अनसेट करा)              | स्वल्पविरामाने विभक्त केलेल्या साधनांची नावे `tools/list` मधून टाकली जातील (टूल-कार्डिनॅलिटी रिडक्शन — खाली पहा)                                                                                                       |
-| `MCP_TOOL_ALLOW`                        | ( = नो फिल्टर अनसेट करा)              | केवळ ठेवण्यासाठी स्वल्पविरामाने विभक्त केलेल्या साधनांची नावे (अनुमती-सूची मोड — खाली पहा)                                                                                                                             |
-| `DATA_DIR`                              | `~/.omniroute`                        | हार्टबीट फाइल `${DATA_DIR}/runtime/mcp-heartbeat.json` वर लिहिली आहे                                                                                                                                                   |
+| `OMNIROUTE_MCP_SCOPES`                  | (रिक्त)                            | डीफॉल्टनुसार "उपलब्ध" मानल्या जाणाऱ्या स्कोपची स्वल्पविरामाने विभक्त केलेली अनुमत सूची (जेव्हा कॉलर स्वतःचे स्कोप प्रदान करत नाही तेव्हा वापरले जाते)                                                                      |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = अनसेट करा)                     | `0/false/off/no` वर सेट केल्यावर, नोंदणीच्या वेळी MCP वर्णन कॉम्प्रेशन अक्षम करते                                                                                                                              |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = अनसेट करा)                     | वरीलप्रमाणे समान टॉगलसाठी पर्यायी उपनाव                                                                                                                                                               |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                           | अंतर्गत व्यवस्थापन वाचनासाठी बजेट रद्द करा (आरोग्य, लवचिकता, कॉम्बो, कोटा, वापर)                                                                                                                           |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                           | प्रदात्यावर वाट पाहणाऱ्या हॉप्ससाठी बजेट रद्द करा (`route_request`, `web_search`, `web_fetch`)                                                                                                           |
+| `MCP_TOOL_DENY`                         | ( = नो फिल्टर अनसेट करा)            | स्वल्पविरामाने विभक्त केलेल्या साधनांची नावे `tools/list` मधून टाकली जातील (टूल-कार्डिनॅलिटी रिडक्शन — खाली पहा)                                                                                                 |
+| `MCP_TOOL_ALLOW`                        | ( = नो फिल्टर अनसेट करा)            | केवळ ठेवण्यासाठी स्वल्पविरामाने विभक्त केलेल्या साधनांची नावे (अनुमती-सूची मोड — खाली पहा)                                                                                                                       |
+| `DATA_DIR`                              | `~/.omniroute`                    | हार्टबीट फाइल `${DATA_DIR}/runtime/mcp-heartbeat.json` वर लिहिली आहे                                                                                                                                 |
 
 ---
 
@@ -424,11 +426,11 @@ MCP टूल, प्रॉम्प्ट आणि रिसोर्स र�
 
 वर्णन कॉम्प्रेशन प्रत्येक टूलचा मेटाडेटा संकुचित करते;** साधन-कार्डिनॅलिटी घट** _किती_ साधने जाहीर केली आहेत ते कमी करून एक पाऊल पुढे जाते. `tools/list` मॅनिफेस्टमध्ये कमी टूल्सची जाहिरात केल्याने क्लायंटचे मॉडेल टूल कॅटलॉग ("लेयर 5" कॉम्प्रेशन) साठी देणाऱ्या प्रति-विनंती टोकन खर्चात कपात करते. अंमलबजावणी हे `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`) मधील शुद्ध, स्टेटलेस फिल्टर आहे, जे `createMcpServer()` (`open-sse/mcp-server/server.ts`) मधील नोंदणी लूपमध्ये वायर्ड आहे.
 
-**निवड करा, डीफॉल्टनुसार बंद करा.** फिल्टर फक्त तेव्हाच चालतो जेव्हा दोनपैकी किमान एक पर्यावरण व्हेरिएबल्स सेट केले जातात; कोणत्याही सेटसह, सर्व 110 साधने अपरिवर्तित घोषित केली जातात.
+**निवड करा, डीफॉल्टनुसार बंद करा.** फिल्टर फक्त तेव्हाच चालतो जेव्हा दोनपैकी किमान एक पर्यावरण व्हेरिएबल्स सेट केले जातात; कोणत्याही सेटसह, सर्व 129 साधने अपरिवर्तित घोषित केली जातात.
 
-| चल               | मोड                                                                                                          |
-| :--------------- | :----------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | — स्वल्पविरामाने विभक्त केलेल्या साधनांची नावे ब्लॅकलिस्ट करा जी नेहमी `tools/list` मधून वगळली जातात         |
+| चल               | मोड                                                                                          |
+| :--------------- | :------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | — स्वल्पविरामाने विभक्त केलेल्या साधनांची नावे ब्लॅकलिस्ट करा जी नेहमी `tools/list` मधून वगळली जातात       |
 | `MCP_TOOL_ALLOW` | — स्वल्पविरामाने विभक्त केलेल्या साधनांच्या नावांना परवानगी द्या; फक्त हेच टिकतात, बाकी सर्व काही सोडले जाते |
 
 `deny` `allow` पेक्षा प्राधान्य घेते. नावे स्वल्पविरामाने विभक्त केलेली आहेत, ट्रिम केलेली आहेत आणि रिक्त नोंदी दुर्लक्षित केल्या आहेत. उदाहरणे:
@@ -483,32 +485,32 @@ stdio वाहतूक दर 5 सेकंदांनी `${DATA_DIR}/runti
 
 ## फाईल्स
 
-| फाईल                                                                     | उद्देश                                                                  |
-| :----------------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| `open-sse/mcp-server/server.ts`                                          | MCP सर्व्हर फॅक्टरी, stdio एंट्री पॉइंट, स्कोप्ड टूल नोंदणी             |
-| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + प्रवाह करण्यायोग्य HTTP वाहतूक (सत्र व्यवस्थापन)                  |
-| `open-sse/mcp-server/scopeEnforcement.ts`                                | टूल स्कोप मूल्यांकन आणि कॉलर रिझोल्यूशन                                 |
-| `open-sse/mcp-server/audit.ts`                                           | टूल कॉल ऑडिट लॉगिंग (`mcp_tool_audit`)                                  |
-| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio हृदयाचा ठोका लेखक (`mcp-heartbeat.json`)                          |
+| फाईल                                                                     | उद्देश                                                          |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------ |
+| `open-sse/mcp-server/server.ts`                                          | MCP सर्व्हर फॅक्टरी, stdio एंट्री पॉइंट, स्कोप्ड टूल नोंदणी              |
+| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + प्रवाह करण्यायोग्य HTTP वाहतूक (सत्र व्यवस्थापन)               |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | टूल स्कोप मूल्यांकन आणि कॉलर रिझोल्यूशन                              |
+| `open-sse/mcp-server/audit.ts`                                           | टूल कॉल ऑडिट लॉगिंग (`mcp_tool_audit`)                          |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio हृदयाचा ठोका लेखक (`mcp-heartbeat.json`)                  |
 | `open-sse/mcp-server/descriptionCompressor.ts`                           | टूल / प्रॉम्प्ट / संसाधन नोंदणीसाठी वर्णन कॉम्प्रेशन                    |
-| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod स्कीमा + टूल रेजिस्ट्री (`MCP_TOOLS`, 45 नोंदी)                     |
-| `open-sse/mcp-server/tools/advancedTools.ts`                             | फेज 2 + कॅशे + 1प्रॉक्सी टूल हँडलर                                      |
-| `open-sse/mcp-server/tools/compressionTools.ts`                          | कॉम्प्रेशन टूल हँडलर                                                    |
-| `open-sse/mcp-server/tools/memoryTools.ts`                               | मेमरी टूल व्याख्या (3 साधने)                                            |
-| `open-sse/mcp-server/tools/skillTools.ts`                                | कौशल्य साधन व्याख्या (4 साधने)                                          |
-| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion संदर्भ स्रोत साधन व्याख्या (6 साधने)                             |
-| `open-sse/mcp-server/tools/gamificationTools.ts`                         | गेमिफिकेशन टूल व्याख्या (8 साधने)                                       |
-| `open-sse/mcp-server/tools/pluginTools.ts`                               | प्लगइन नोंदणी आणि व्यवस्थापन साधने (8 साधने)                            |
-| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` एंडपॉइंट                                              |
-| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` एंडपॉइंट                                               |
-| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE वाहतूक मार्ग                                         |
-| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` प्रवाही HTTP वाहतूक मार्ग                             |
-| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` ऑडिट लॉग क्वेरी                                        |
-| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` एकत्रित ऑडिट मेट्रिक्स                           |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod स्कीमा + टूल रेजिस्ट्री (`MCP_TOOLS`, 45 नोंदी)                 |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | फेज 2 + कॅशे + 1प्रॉक्सी टूल हँडलर                                   |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | कॉम्प्रेशन टूल हँडलर                                               |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | मेमरी टूल व्याख्या (3 साधने)                                       |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | कौशल्य साधन व्याख्या (4 साधने)                                    |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion संदर्भ स्रोत साधन व्याख्या (6 साधने)                         |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | गेमिफिकेशन टूल व्याख्या (8 साधने)                                   |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | प्लगइन नोंदणी आणि व्यवस्थापन साधने (8 साधने)                        |
+| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` एंडपॉइंट                                      |
+| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` एंडपॉइंट                                       |
+| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE वाहतूक मार्ग                                 |
+| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` प्रवाही HTTP वाहतूक मार्ग                      |
+| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` ऑडिट लॉग क्वेरी                                |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` एकत्रित ऑडिट मेट्रिक्स                     |
 | `src/lib/notion/api.ts`                                                  | Notion REST API क्लायंट (पुन्हा प्रयत्न करा, कालबाह्य, त्रुटी वर्गीकरण) |
-| `src/lib/db/notion.ts`                                                   | Notion टोकन पर्सिस्टन्स (`key_value` टेबल)                              |
-| `src/app/api/settings/notion/route.ts`                                   | Notion सेटिंग्ज API (GET/POST/DELETE)                                   |
-| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion टोकन व्यवस्थापन UI                                               |
-| `tests/unit/notion-api.test.ts`                                          | Notion API क्लायंट चाचण्या (7)                                          |
-| `tests/unit/notion-tools.test.ts`                                        | Notion टूल्स स्कोप अंमलबजावणी चाचण्या (10)                              |
-| `tests/unit/db/notion.test.mjs`                                          | Notion DB मॉड्यूल चाचण्या (3)                                           |
+| `src/lib/db/notion.ts`                                                   | Notion टोकन पर्सिस्टन्स (`key_value` टेबल)                        |
+| `src/app/api/settings/notion/route.ts`                                   | Notion सेटिंग्ज API (GET/POST/DELETE)                            |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion टोकन व्यवस्थापन UI                                       |
+| `tests/unit/notion-api.test.ts`                                          | Notion API क्लायंट चाचण्या (7)                                   |
+| `tests/unit/notion-tools.test.ts`                                        | Notion टूल्स स्कोप अंमलबजावणी चाचण्या (10)                         |
+| `tests/unit/db/notion.test.mjs`                                          | Notion DB मॉड्यूल चाचण्या (3)                                    |
