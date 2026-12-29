@@ -39,6 +39,7 @@ const quota = {
 };
 const tr = (_key: string, fallback: string) => fallback;
 const notify = { error: vi.fn() };
+const NOW = Date.UTC(2026, 11, 29);
 let saved: QuotaVisibilityMap;
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -56,6 +57,7 @@ function Harness({ data = quota }: { data?: typeof quota }) {
             error={null}
             emailsVisible={true}
             providerLabel="Antigravity"
+            now={NOW}
             onRefresh={() => {}}
             onOpenCutoff={() => {}}
             onToggleActive={() => {}}
