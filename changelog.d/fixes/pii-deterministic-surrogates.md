@@ -1,0 +1,1 @@
+- Added opt-in deterministic PII surrogates to preserve provider prompt caching across requests. Random per-request tokens remain the default. (#22920)
