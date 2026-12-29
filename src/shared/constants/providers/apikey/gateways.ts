@@ -1598,6 +1598,20 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "The public /v1/models catalog lists each model's context window and maximum output tokens; " +
       "server-side web search is not supported.",
   },
+  gutsverse: {
+    id: "gutsverse",
+    serviceKinds: ["llm"],
+    alias: "gutsverse",
+    name: "Guts Verse",
+    icon: "hub",
+    color: "#111111",
+    textIcon: "GV",
+    passthroughModels: true,
+    website: "https://gutsverse.com",
+    apiKeyUrl: "https://gutsverse.com/console",
+    apiHint:
+      "Create an API key (sk-guts-...) at https://gutsverse.com/console. OpenAI-compatible API at https://api.gutsverse.com/v1. Requests are passed to third-party model providers.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],

@@ -1,0 +1,1 @@
+- **feat(providers):** add Guts Verse as an OpenAI-compatible API-key gateway, with live model discovery and the prices its model list publishes
