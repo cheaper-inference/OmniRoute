@@ -1,0 +1,1 @@
+- **feat(cache):** Add an opt-in exact response cache for eligible masked, non-streaming requests. ([#23168](https://github.com/cheaper-inference/OmniRoute/pull/23168)) — thanks @HouMinXi

@@ -316,6 +316,9 @@ OmniRoute provides a two-layer defense: request-side injection scanning and resp
 | `INJECTION_GUARD_BLOCK_THRESHOLD` | _(unset)_ | `src/shared/utils/injectionSeverity.ts`  | Legacy alias for `INPUT_SANITIZER_BLOCK_THRESHOLD` — same behavior.                                                                                                             |
 | `PII_REDACTION_ENABLED`           | `false`   | `src/lib/guardrails/piiMasker.ts`        | When `true`, redact PII in incoming requests (independent of injection mode).                                                                                                   |
 | `PII_REVERSIBLE_VAULT_ENABLED`    | `false`   | `src/lib/pii/requestTokenVaultScope.ts`  | With `PII_REDACTION_ENABLED`, mask request PII as per-request reversible tokens and restore them in 2xx responses. Also a DB feature flag (DB > ENV).                           |
+| `PII_TOKEN_MODE`                  | `random`  | `open-sse/utils/piiTokenVault.ts`        | `random` keeps the legacy per-request nonce (prompt caching cannot hit). `deterministic` (aliases: `det`, `1`, `true`) uses a keyed digest of the scope, type, retry counter and value to keep prompt prefixes stable. |
+| `PII_TOKEN_SECRET`                | _(empty)_ | `open-sse/utils/piiTokenVault.ts`        | Secret for `PII_TOKEN_MODE=deterministic` (at least 16 characters after trimming, with two distinct characters). Treat as a PII key: holders can confirm guessed values against logged surrogates. Without it the vault keeps the legacy random behaviour. |
+| `PII_TOKEN_SCOPE`                 | `global`  | `open-sse/utils/piiTokenVault.ts`        | Scope mixed into the deterministic surrogate. `global` gives instance-wide stability (best cache hits). Shared by all principals in the deployment; does not isolate users within it. Distinct scopes require separate deployment configurations. Use random mode when cross-request linkability is unacceptable. |
 | `CREDENTIAL_REDACTION_ENABLED`    | `false`   | `src/lib/guardrails/credentialMasker.ts` | Redact well-known API-key / secret-token patterns from request/response payloads. Opt-in; mirrors `PII_REDACTION_ENABLED`.                                                      |
 
 ### Request-Side: Agent Guard
@@ -331,6 +334,7 @@ OmniRoute provides a two-layer defense: request-side injection scanning and resp
 | -------------------------------- | -------- | ------------------------- | ----------------------------------------------------------------------- |
 | `PII_RESPONSE_SANITIZATION`      | `false`  | `src/lib/piiSanitizer.ts` | Scan HTTP streaming responses for leaked PII before returning them. This flag does not cover Responses WebSocket frames. |
 | `PII_RESPONSE_SANITIZATION_MODE` | `redact` | `src/lib/piiSanitizer.ts` | `redact` = mask PII, `warn` = log only, `block` = drop entire response. |
+| `PII_RESPONSE_CACHE_ENABLED` | `0` | `open-sse/handlers/chatCore/piiExactCache.ts` | Set to `1` to opt into the single-process cache for eligible masked, non-streaming text responses. Bypassed when credential redaction is active. |
 
 ### VS Code Tokenized-Route Context Sanitizer
 

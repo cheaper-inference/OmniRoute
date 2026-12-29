@@ -76,6 +76,7 @@ export function classifyProviderBreakerResult(
   result: {
     success?: boolean;
     status: number;
+    providerEvidence?: "cache-replay";
     response?: Response;
     errorCode?: string | null;
     errorType?: string | null;
@@ -85,7 +86,7 @@ export function classifyProviderBreakerResult(
   forceLiveComboTest: boolean,
   provider?: string | null
 ): ProviderBreakerResultOutcome {
-  if (forceLiveComboTest || isCombo) return "ignore";
+  if (forceLiveComboTest || isCombo || result.providerEvidence === "cache-replay") return "ignore";
   if (result.success) return "success";
   return shouldTripProviderBreakerForResult(result, isCombo, forceLiveComboTest, provider)
     ? "failure"

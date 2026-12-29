@@ -8,7 +8,10 @@ import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
-import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
+import {
+  createComboCredentialPreflight,
+  type ComboAvailabilityTarget,
+} from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
   comboConnectionAdmissionOptions,
@@ -173,6 +176,7 @@ import {
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
+import { captureHostPiiCacheInput } from "@/lib/pii/captureExactCacheInput";
 import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
   resolveModelOrError,
@@ -458,21 +462,6 @@ function hasAgentGuardLiveTestExemption(options: {
 type ComboTargetSelectionFlags = {
   allowRateLimitedConnection?: boolean;
   allowModelLockedConnection?: boolean;
-};
-
-/** The combo target fields the availability check reads. */
-type ComboAvailabilityTarget = {
-  allowRateLimitedConnection?: boolean;
-  ignoreCachedQuotaExhaustion?: boolean;
-  connectionId?: string | null;
-  expandedConnection?: boolean;
-  pinnedSessionAdmission?: boolean;
-  stickyConnection?: boolean;
-  stickyPreferredConnectionId?: string | null;
-  allowedConnectionIds?: string[] | null;
-  executionKey?: string | null;
-  providerId?: string | null;
-  trafficType?: "production" | "shadow";
 };
 
 /**
@@ -1035,6 +1024,14 @@ async function handleAdmittedChat(
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
+  // Auto-generated tracking IDs do not imply session-dependent input. Explicit
+  // sessions do. Only fingerprint complete inputs, never the bounded log copy.
+  const clientSessionId = resolveClientSessionId(request.headers, body);
+  const sessionDependent =
+    externalSessionId ||
+    clientSessionId ||
+    (sessionAffinityKey && !sessionAffinityKey.startsWith("input:sha256:"));
+  captureHostPiiCacheInput(sessionDependent ? null : body);
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
     disabledGuardrails: resolveDisabledGuardrails({
@@ -2987,7 +2984,10 @@ async function handleSingleModelChat(
       // An in-pipeline account rotation rewrites refreshedCredentials, not credentials.
       const servedConnectionId = refreshedCredentials?.connectionId || credentials.connectionId;
       if (result.success) {
-        if (isCodexResponseCurrent(result.response, true)) {
+        if (
+          result.providerEvidence !== "cache-replay" &&
+          isCodexResponseCurrent(result.response, true)
+        ) {
           settleLockoutsAfterSuccess(provider, servedConnectionId, model, request?.headers);
           // The account just served the model it previously rejected: drop the exact-model
           // rejection (in memory and persisted, so a restart does not re-materialize it) for
