@@ -107,6 +107,51 @@ function compileRule(rule: FileRule, source: string): CavemanRule {
   }
 }
 
+function validatePattern(entry: Partial<FileRule>, index: number, errors: string[]): void {
+  const flags = typeof entry.flags === "string" ? entry.flags : "gi";
+  if (typeof entry.pattern !== "string" || !entry.pattern.trim()) {
+    errors.push(`rules[${index}].pattern must be a non-empty string`);
+  } else {
+    try {
+      new RegExp(entry.pattern, flags);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push(`rules[${index}].pattern is invalid: ${message}`);
+    }
+  }
+  if (entry.flags !== undefined && typeof entry.flags !== "string") {
+    errors.push(`rules[${index}].flags must be a string`);
+  }
+}
+
+function validateReplacement(entry: Partial<FileRule>, index: number, errors: string[]): void {
+  if (entry.replacement !== undefined && typeof entry.replacement !== "string") {
+    errors.push(`rules[${index}].replacement must be a string`);
+  }
+  if (entry.replacementMap === undefined) {
+    if (typeof entry.replacement !== "string") {
+      errors.push(`rules[${index}] must define replacement or replacementMap`);
+    }
+    return;
+  }
+  if (
+    !entry.replacementMap ||
+    typeof entry.replacementMap !== "object" ||
+    Array.isArray(entry.replacementMap)
+  ) {
+    errors.push(`rules[${index}].replacementMap must be an object`);
+    return;
+  }
+  Object.entries(entry.replacementMap).forEach(([key, replacement]) => {
+    if (!key.trim()) {
+      errors.push(`rules[${index}].replacementMap contains an empty key`);
+    }
+    if (typeof replacement !== "string") {
+      errors.push(`rules[${index}].replacementMap.${key} must be a string`);
+    }
+  });
+}
+
 export function validateRulePack(pack: unknown): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   if (!pack || typeof pack !== "object") {
@@ -129,47 +174,11 @@ export function validateRulePack(pack: unknown): { valid: boolean; errors: strin
         return;
       }
       const entry = rule as Partial<FileRule>;
-      const flags = typeof entry.flags === "string" ? entry.flags : "gi";
       if (typeof entry.name !== "string" || !entry.name.trim()) {
         errors.push(`rules[${index}].name must be a non-empty string`);
       }
-      if (typeof entry.pattern !== "string" || !entry.pattern.trim()) {
-        errors.push(`rules[${index}].pattern must be a non-empty string`);
-      } else {
-        try {
-          new RegExp(entry.pattern, flags);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          errors.push(`rules[${index}].pattern is invalid: ${message}`);
-        }
-      }
-      if (entry.flags !== undefined && typeof entry.flags !== "string") {
-        errors.push(`rules[${index}].flags must be a string`);
-      }
-      if (entry.replacement !== undefined && typeof entry.replacement !== "string") {
-        errors.push(`rules[${index}].replacement must be a string`);
-      }
-      if (entry.replacementMap !== undefined) {
-        if (
-          !entry.replacementMap ||
-          typeof entry.replacementMap !== "object" ||
-          Array.isArray(entry.replacementMap)
-        ) {
-          errors.push(`rules[${index}].replacementMap must be an object`);
-        } else {
-          Object.entries(entry.replacementMap).forEach(([key, replacement]) => {
-            if (!key.trim()) {
-              errors.push(`rules[${index}].replacementMap contains an empty key`);
-            }
-            if (typeof replacement !== "string") {
-              errors.push(`rules[${index}].replacementMap.${key} must be a string`);
-            }
-          });
-        }
-      }
-      if (typeof entry.replacement !== "string" && entry.replacementMap === undefined) {
-        errors.push(`rules[${index}] must define replacement or replacementMap`);
-      }
+      validatePattern(entry, index, errors);
+      validateReplacement(entry, index, errors);
       if (entry.context !== undefined && !VALID_CONTEXTS.has(entry.context)) {
         errors.push(`rules[${index}].context is invalid`);
       }

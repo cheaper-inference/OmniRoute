@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Alle Projektregeln leben in [`AGENTS.md`](AGENTS.md)** — die zentrale Informationsquelle für jeden AI Assistenten. Der obige Import lädt es bereits. Fügen Sie hier keine Projektregeln erneut hinzu. Alles Folgende gilt ONLY für Claude Code — operative Verfeinerungen von Regeln, die bereits in `AGENTS.md` definiert sind.
-
-## Worktree-Isolation — Claude Code-Besonderheiten
-
-- Bestätigen Sie den Basiszweig mit dem Operator über `AskUserQuestion` (Hard Rule #19), sofern er Ihnen dies nicht bereits mitgeteilt hat.
-- Erstellen Sie den Arbeitsbaum mit `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (er landet unter `.claude/worktrees/`, verknüpft `node_modules` fest und kopiert `.husky/_`) und rufen Sie dann `EnterWorktree` mit seinem `path` auf. Übergeben Sie immer die Basis: Ohne sie wählt das Skript den höchsten `release/*` aus, der möglicherweise nicht derjenige ist, der vom Operator bestätigt wurde. Ein Arbeitsbaum, den `EnterWorktree` selbst erstellt, verfügt weder über feste Links noch über Hooks, sodass darin kein Pre-Commit-Gate ausgeführt wird.
+Die von allen Mitwirkenden geteilten Regeln sind in [AGENTS.md](../../../AGENTS.md) enthalten. Der obige Import lädt sie.
 
 ## Subagenten und Git
 
-Jeder Subagent, der Git (Agent-Tool oder Workflow-Skript) berührt, erhält die harte Regel #22 a's `git stash` ban wörtlich in seiner Eingabeaufforderung — Die aufgezeichnete Wiederholung des Stash-Vorfalls kam durch einen Subagenten.
-
-## Planungsartefakte — Supermächte-Pfadüberschreibungen
-
-Superkräftefähigkeiten kündigen Standardeinstellungen unter `docs/superpowers/plans/`, `docs/superpowers/specs/` und `docs/research/` an. Schreiben Sie jedes vor dem Schreiben in sein `_tasks/` Äquivalent in `AGENTS.md` → „Planning & Research Artifacts“ um und schreiben Sie es mit `git -C _tasks …` fest, niemals im Haupt-Repo.
-
-## Scratch-Dateien — `_artifacts/`, nicht `/tmp`
-
-Dieses Projekt überschreibt das Sitzungs-Scratchpad (`/tmp/claude-*/…`) des Harness. Schreiben Sie temporäre Dateien, — Exporte, generierte ZIP-Dateien und einmalige Zwischenausgaben — nach `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: einen gitignorierten Root `_*` Pfad, damit der Operator alle Kratzer an einem Ort findet und löscht. Dauerhafte Pläne, Spezifikationen, Recherchen und Übergaben gehen stattdessen an `_tasks/` (harte Regel #23).
-
-## Rote Basis
-
-Um einen angesammelten roten Zustand (Basisspitze + rot PRs) zu entleeren, verwenden Sie die Fähigkeit `/sweep-reds`.
+Wenn Sie einem Subagenten Git-Arbeit geben, nehmen Sie in seine Anweisungen das Verbot von `git stash` aus der harten Regel #22a auf.

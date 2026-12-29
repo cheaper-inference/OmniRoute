@@ -26,21 +26,19 @@ Ilé
 
 ---
 
-## Abala Àwọn Ìnáwó (tuntun, ipele 1)
+## Awọn idiyele apakan (tuntun, ipele 1)
 
-Àkọ́kọ́ ọ̀nà: `/dashboard/costs/`
+Ipilẹṣẹ ọna: `/dashboard/costs/`
 
-| Ohun         | URL                                  | Àpèjúwe                                      |
-| ------------ | ------------------------------------ | -------------------------------------------- |
-| Àkótán       | `/dashboard/costs`                   | Dashboard àpapọ̀ ìnáwó (a gbé e láti Ìtúpalẹ̀) |
-| Ìdíyelé      | `/dashboard/costs/pricing`           | Tábìlì ìdíyelé fún model kọ̀ọ̀kan              |
-| Ìṣúná        | `/dashboard/costs/budget`            | Àwọn ààlà ìṣúná + àwọn ìkìlọ̀                 |
-| Pínpín Quota | `/dashboard/costs/quota-share`       | Àwọn pool Quota Share + ìlò                  |
-| Ààtò Plan    | `/dashboard/costs/quota-share/plans` | Àwọn ìyípadà àkóso plan fún olùpèsè kọ̀ọ̀kan   |
+| Nkan         | URL                                  | Apejuwe                                             |
+| ------------ | ------------------------------------ | --------------------------------------------------- |
+| Akopọ        | `/dashboard/costs`                   | Dasibodu iye owo akojọpọ (ti gbe lati Awọn atupale) |
+| Ifowoleri    | `/dashboard/costs/pricing`           | Fun-awoṣe ifowoleri tabili                          |
+| Isuna        | `/dashboard/costs/budget`            | Isuna ala awọn itaniji +                            |
+| Pipin ipin   | `/dashboard/costs/quota-share`       | Quota Share adagun + lilo                           |
+| Eto iṣeto ni | `/dashboard/costs/quota-share/plans` | Fun-olupese ètò idojuk                              |
 
-**Ìdí**: Ìdíyelé, Ìṣúná, àti Pínpín Quota wà tẹ́lẹ̀ lábẹ́
-`Àbójútó > Àwọn Pàràmítà Ìnáwó`. Gbigbé wọn lọ sí abala ipele-ókè tí a yà sọ́tọ̀
-mú kí ó rọrùn láti rí wọn láìlọ kiri nínú àwọn irinṣẹ́ ìṣàkíyèsí.
+**Idi** Ifowoleri, Isuna, ati Pipin Quota wa tẹlẹ labẹ `Monitoring > Costs Parameters`. Gbigbe wọn si apakan oke-ipele igbẹhin jẹ ki wọn ṣe awari laisi lilọ kiri nipasẹ ohun elo akiyesi.
 
 ---
 
@@ -74,44 +72,38 @@ Abala Àbójútó ní **Ìṣe ní òkè** báyìí, tí **àwọn ẹgbẹ́ k�
 
 ---
 
-## Ìṣe àti Àkọsílẹ̀ Àyẹ̀wò
+## Iṣẹ-ṣiṣe vs Ayẹwo Wọle
 
-Àwọn méjèèjì yìí yàtọ̀ báyìí:
+Awọn meji wọnyi jẹ iyatọ bayi:
 
-| Ìwọ̀n                       | Ìṣe (`/dashboard/activity`)                                                 | Àkọsílẹ̀ Àyẹ̀wò (`/dashboard/audit`)        |
-| -------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
-| **Ète**                    | Feed ìṣẹ̀lẹ̀ fún olùlò ("kí ló ṣẹlẹ̀ láìpẹ́")                                   | Àkọsílẹ̀ ìbámu / ààbò                      |
-| **Orísun dátà**            | `GET /api/compliance/audit-log?level=high`                                  | `GET /api/compliance/audit-log?level=all` |
-| **Ọ̀nà ìgbékalẹ̀**           | Ìlà-àkókò, tí a pín nípa ọjọ́, àwọn ọ̀rọ̀-ìṣe tó ṣeé kà fún ènìyàn + àwọn aami | Tábìlì pípẹ́ tó ní ojú-ewé, 50/ojú-ewé     |
-| **Àwọn àsẹ̀**               | Ẹ̀ka irú ìṣẹ̀lẹ̀                                                               | Ìṣe, bí ó ṣe le tó, olùṣe, àárín ọjọ́      |
-| **Ìkójáde**                | Kò sí                                                                       | Ìkójáde JSON                              |
-| **Àlẹ̀mọ́ olùṣe**            | Kò kan sí i                                                                 | Ó ṣeé ṣe àlẹ̀mọ́ nípa olùṣe                 |
-| **Àwọn ìṣẹ̀lẹ̀ tí a fi hàn** | Àwọn ìṣe ipele-gíga nìkan (allowlist)                                       | Gbogbo àwọn ìṣẹ̀lẹ̀ àyẹ̀wò                   |
+| Iwọn               | Iṣẹ ṣiṣe (`/dashboard/activity`)                         | Àkọọlẹ àyẹwò (`/dashboard/audit`)         |
+| ------------------ | -------------------------------------------------------- | ----------------------------------------- |
+| **Idi**            | Ifunni iṣẹlẹ ti nkọju si olumulo (“kini o ṣẹlẹ laipẹ”)   | Ibamu / aabo log                          |
+| **Orisun data**    | `GET /api/compliance/audit-log?level=high`               | `GET /api/compliance/audit-log?level=all` |
+| **Ọna kika**       | Ago, akojọpọ nipasẹ ọjọ, awọn aami-ọrọ + ti eniyan le ka | Ipon paginaged tabili, 50/page            |
+| **Ajọ**            | Iṣẹlẹ iru ẹka                                            | Action, idibajẹ, osere, ọjọ ibiti         |
+| **Si ilẹ okeere**  | Ko si                                                    | JSON okeere                               |
+| **Oṣere àlẹmọ**    | Ko ṣiṣẹ fun                                              | Filterable nipa osere                     |
+| **Awọn iṣẹlẹ han** | Awọn iṣe ipele giga nikan (akojọ gbigba)                 | Gbogbo awọn iṣẹlẹ iṣayẹwo                 |
 
-### Allowlist Àwọn Ìṣe Ipele-Gíga
+### Atokọ gbigba Awọn iṣe Ipele giga
 
-A ṣàlàyé rẹ̀ nínú `src/lib/audit/highLevelActions.ts`. Ó ń ṣàkóso àwọn ìṣẹ̀lẹ̀ tí yóò fara hàn nínú
-feed Ìṣe. Allowlist náà ní:
+Ti tumọ si ni `src/lib/audit/highLevelActions.ts`. Ṣakoso awọn iṣẹlẹ wo ni yoo han ninu kikọ iṣẹ ṣiṣe. Akojọ iyọọda pẹlu:
 
-- Àwọn ìṣẹ̀lẹ̀ fífi olùpèsè kún/un kúrò/dán an wò
-- Ṣíṣẹ̀dá/ìmúdójúìwọ̀n/píparẹ́ àkójọpọ̀
-- Ìgbésí-ayé kọ́kọ́rọ́ API (ṣẹ̀dá, fagilé, yípo)
-- Dídé ààlà ìṣúná
-- Wíwọlé/jíjáde ìfàṣẹsí
-- Ṣíṣẹ̀dá session cloud agent
-- Ìforúkọsílẹ̀ irinṣẹ́ MCP
-- Ṣíṣẹ̀dá/píparẹ́ webhook
-- Àwọn ìyípadà pool/plan Quota (`quota.*` actions, Group B)
-- Àwọn ìṣẹ̀lẹ̀ platform (ìmúdójúìwọ̀n, deploy)
-- Fífì skill sori ẹrọ/yíyọ kúrò
+- Awọn ijẹrisi olupese ti ṣẹda, loo, imudojuiwọn, fagilee, gbe wọle tabi gbejade, ati dina awọn igbiyanju SSRF
+- awọn bọtini API ti a ṣẹda, tun ṣe, paarẹ, ti fi ofin de, ti ko fi ofin de, mu ṣiṣẹ tabi mu maṣiṣẹ, ati awọn iyipada iwọn
+- Combos ti o padanu tabi ṣi nlo awoṣe ti o kuro ni katalogi olupese, ti a rii nipasẹ imuṣiṣẹpọ awoṣe. Ṣiṣẹda, ṣiṣatunkọ ati piparẹ awọn igbasilẹ akojọpọ ko si iṣẹlẹ
+- Wọle ọrọ igbaniwọle, awọn igbiyanju ti o kuna julọ ati ijade jade. Awọn iṣẹlẹ `auth.passkey.*`, `auth.mfa.*` ati `cli.connect.*` wa ninu Iwe Ayẹwo nikan
+- Awọn imudojuiwọn eto, pẹlu awọn ti o kuna
+- Webhook create/update/delete
+- Adagun pipọ, ero ati awọn iyipada ile itaja (awọn iṣe `quota.*`, Ẹgbẹ B)
+- Awọn ami amuṣiṣẹpọ ti o ṣẹda tabi fagile, ati awọn ifihan ti bọtini iṣẹ API kan
 
-Àwọn ìṣẹ̀lẹ̀ tí kò sí nínú àtòjọ yìí yóò fara hàn nínú Àkọsílẹ̀ Àyẹ̀wò nìkan.
+Awọn iṣẹlẹ ti ko si ninu atokọ yii han nikan ni Akọọlẹ Ayẹwo.
 
-### Fífi ìṣe ipele-gíga tuntun kún un
+### Nfi titun kan ga-ipele igbese
 
-Ṣàtúnṣe `src/lib/audit/highLevelActions.ts`, kí o sì fi ọ̀rọ̀ ìṣe náà kún
-`HIGH_LEVEL_ACTIONS`. Èyí nílò PR (àtòjọ náà jẹ́ code, kì í ṣe ohun tí a lè ṣètò nínú DB).
-A lè fi aami tó bá a mu kún `src/lib/audit/activityIcons.ts`.
+Ṣatunkọ `src/lib/audit/highLevelActions.ts` ki o ṣafikun okun iṣẹ si `HIGH_LEVEL_ACTIONS`. Eyi nilo PR kan (akojọ jẹ koodu, kii ṣe atunto DB). Aami ti o baamu le ṣe afikun si `src/lib/audit/activityIcons.ts`.
 
 ---
 

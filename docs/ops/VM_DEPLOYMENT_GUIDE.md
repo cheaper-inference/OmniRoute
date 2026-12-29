@@ -82,7 +82,7 @@ ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Tip**: For maximum security, restrict ports 80 and 443 to Cloudflare IPs only. See the [Advanced Security](#advanced-security) section.
+> **Tip**: For maximum security, restrict ports 80 and 443 to Cloudflare IPs only. The [Advanced Security](#6-advanced-security) section configures trusted proxy addresses in nginx, but does not restrict access to these ports. Apply that firewall restriction separately.
 
 ---
 

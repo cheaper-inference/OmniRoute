@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` huruhusu mazingira halisi ya utekelezaji ya Claude Code kutumia endpoint ya ndani ya
-Anthropic Messages ya OmniRoute huku Devin CLI rasmi ikitoa majibu ya modeli kupitia ACP stdio. Haiwabadilishi
-watoa huduma waliopo wa Anthropic, Claude OAuth, Claude Web, au `devin-cli`.
+`devin-cli-agentic` huruhusu wakati halisi wa kukimbia wa Msimbo Claude utumie mwisho wa OmniRoute wa karibu Anthropic Messages huku Devin CLI rasmi inatoa majibu ya kielelezo juu ya ACP stdio. Haibadilishi Anthropic, Claude OAuth, Claude Web, au watoa huduma `devin-cli` waliopo.
 
-Kwa miito ya zana inayomilikiwa na mteja, pitisha kupitia `devin-cli-agentic` (jina mbadala `dva`), yaani
-mtoa huduma mwenye uwezo wa kutumia zana katika muundo wa Claude. Kitekelezaji cha zamani cha ACP cha `devin-cli` (`dv`)
-ni cha maandishi pekee: huendesha kifupishaji cha Devin kisicho na zana na hakiwezi kurudisha miito ya zana. Metadata ya
-modeli yake imetiwa alama ipasavyo ili uelekezaji wa mseto unaohitaji zana uiepuke.
+Kwa simu za zana zinazomilikiwa na mteja, pitia `devin-cli-agentic` (pak `dva`), mtoaji anayeweza kutumia zana ya umbizo la Claude. Kitekelezaji cha urithi `devin-cli` (`dv`) ACP ni cha maandishi pekee: kinaendesha muhtasari wa zana za Devin na hakiwezi kurudisha simu za zana. Metadata yake ya kielelezo imewekwa alama ipasavyo kwa hivyo uelekezaji wa mseto unaohitajika na zana utaepuka.
 
-> **Hali ya sasa: Claude Code iliyofungwa kwenye toleo `2.1.258`; uthibitishaji wa nje ya mtandao na wa moja kwa moja ulirekodiwa mara ya mwisho
-> kwenye `2.1.220`.** Toleo lililofungwa la `2.1.220` lilikamilisha hali tatu zilizotengwa kupitia Devin CLI
-> `3000.2.17` na modeli `swe-1-7-lightning`; utekelezaji huo wa mwisho wa moja kwa moja ulithibitisha zamu za `Read`,
-> `Edit`, na `Bash` zinazomilikiwa na mteja, matokeo yaliyofaulu ya `npm test`, ugunduzi wa amri na ujuzi wa
-> mradi, uelekezaji kupitia Devin pekee, na trafiki sifuri inayotoka kwenda Claude. Kisha toleo lililofungwa lilipandishwa hadi `2.1.258`
-> (kizazi cha CLI ambacho utambulisho wa Claude wa OmniRoute huiga, na laini ya kwanza inayojumuisha
-> daraja la Fable 5.1 moja kwa moja). Kwenye toleo jipya lililofungwa, safu ya usakinishaji na `claude --version`
-> zilithibitishwa kwenye image ya msingi iliyofungwa, na mkusanyiko wa majaribio ya kitengo wa daraja, `compose config` pamoja na
-> uthibitisho tuli wa utengaji hufaulu — lakini hali ya mock ya nje ya mtandao na mkusanyiko wa moja kwa moja wa hali tatu
-> bado hazijatekelezwa tena. Zitekeleze tena (angalia "Kusasisha zana zilizofungwa") kabla ya kutegemea
-> daraja likiwa na toleo hili lililofungwa.
+> **Hali ya sasa: imebandikwa Claude Msimbo `2.1.337` na Devin CLI `3000.16.16`; nje ya mtandao na uthibitishaji wa moja kwa moja uliorekodiwa mwisho kwenye `2.1.220`.** Pini ya `2.1.220` ilikamilisha matukio matatu pekee kupitia Devin CLI `3000.2.17` na mfano `swe-1-7-lightning`; ukimbiaji huo wa mwisho wa moja kwa moja ulithibitisha zamu zinazomilikiwa na mteja `Read`, `Edit`, na `Bash`, matokeo ya `npm test` yaliyofaulu, amri ya mradi na ugunduzi wa ujuzi, uelekezaji wa Devin-only, na sifuri Claude egress. Kisha pini ziliinuliwa hadi `2.1.258` na baadaye kuwa `2.1.337` na Devin CLI `3000.16.16` na Node `26.15.1`. Uthibitishaji wa awali wa ndani kwenye picha ya msingi iliyobandikwa (linux/arm64) ulifunika safu za kusakinisha zana, ukaguzi wa kumbukumbu wa Devin, `claude --version` / `devin --version`, na `compose config`; uthibitisho kwenye Node `26.15.1` bado unasubiri. Hali ya kejeli ya nje ya mtandao na mfululizo wa matukio matatu ya moja kwa moja hayajaendeshwa tena tangu `2.1.220`. Ziendesha tena (angalia "Kusasisha zana zilizobandikwa") kabla ya kutegemea daraja na pini hizi.
 
 ## Usanifu
 
 ```text
-Claude Code 2.1.258 (kontena la Linux lililotengwa lisilo la root)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (muundo wa Claude, mtoa huduma asiye na uthibitishaji)
-  -> devin acp --agent-type summarizer (ACP stdio rasmi, bila zana za Devin)
-  -> Akaunti ya Devin katika volume maalumu ya devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Ajenti chaguo-msingi wa ACP wa CLI rasmi anaweza kutekeleza zana zake mwenyewe, kwa hivyo daraja hili halitumii
-ajenti huyo. Huanzisha ajenti maalumu wa ACP wa `summarizer`, ambaye hali yake rasmi ya CLI haina zana, na
-hufungasha ombi la Anthropic lililoserialishwa kama ufuatiliaji wa utekelezaji. Wakati kitendo kingine kinachomilikiwa na Claude
-kinahitajika, jibu lazima liwe na bahasha moja tu ya zana ya mteja. `tool_call` au
-`tool_call_update` yoyote ya ACP hukataliwa kabla ya jibu kuripotiwa kuwa
-limefaulu.
+Wakala rasmi wa CLI wa ACP anaweza kutekeleza zana zake mwenyewe, kwa hivyo daraja hili halitumii. Huanzisha wakala maalum `summarizer` ACP, ambaye modi yake rasmi CLI haina zana, na inaweka ombi la Anthropic mfululizo kama ufuatiliaji wa utekelezaji. Wakati hatua nyingine inayomilikiwa na Claude inahitajika, jibu lazima liwe na bahasha moja ya zana ya mteja. ACP `tool_call` au `tool_call_update` yoyote imekataliwa kabla ya jibu kuripotiwa kuwa limefaulu.
 
-Kisarialishaji katika `open-sse/executors/devin-agentic/serializer.ts` huhifadhi `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, na
-zana zinazotolewa na Claude Code. Picha na vizuizi visivyojulikana hushindwa kwa uwazi. Matokeo makubwa ya zana
-hutumia alama inayoonekana ya ufupishaji.
+Siri katika `open-sse/executors/devin-agentic/serializer.ts` huhifadhi `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, na zana zinazotolewa na Claude Code. Picha na vizuizi visivyojulikana vinashindwa kwa uwazi. Matokeo ya zana kubwa hutumia alama ya kukata inayoonekana.
 
-Kichanganuzi hukubali bahasha moja huru ya `<tool>{...}</tool>` kwa kila zamu ya modeli. Hukagua
-jina dhidi ya orodha ya zana ya ombi, huthibitisha hoja dhidi ya JSON Schema ya zana hiyo,
-hukataa mchanganyiko wa maelezo na vitendo, na kuruhusu jaribio moja la urekebishaji lenye kikomo. Kisha Claude Code
-hutekeleza `tool_use` ya Anthropic inayotokana na hilo ndani ya mazingira ya ndani na kutuma `tool_result` kupitia
-OmniRoute.
+Kichanganuzi kinakubali bahasha moja `<tool>{...}</tool>` inayojitegemea kwa kila zamu ya modeli. Hukagua jina dhidi ya orodha ya zana ya ombi, inathibitisha hoja dhidi ya Schema JSON ya chombo hicho, inakataa mchanganyiko narrative/actions, na kuruhusu urekebishaji mmoja ulio na mipaka. Claude Code kisha kutekeleza Anthropic `tool_use` inayosababisha ndani ya nchi na kutuma `tool_result` nyuma kupitia OmniRoute.
 
 ## Uelekezaji otomatiki
 
@@ -187,16 +160,11 @@ Ondoa mazingira yote yanayomilikiwa na daraja, ikijumuisha ujazo wenye majina:
 ./scripts/devin-bridge/clean --all
 ```
 
-## Vikomo
+## Mipaka
 
-- Daraja hutegemea jukumu lisilobadilika la `summarizer` lisilo na zana kwa sababu Devin CLI `3000.2.17`
-  haitoi wakala wa ACP usioegemea upande wowote na usio na zana. Adapta hufidia majibu ya kati
-  yenye muundo wa muhtasari, lakini jaribio moja la kurekebisha lenye kikomo bado linaweza kushindwa waziwazi.
-- Miito ya moja kwa moja ya ACP inaweza kurudisha majibu ya muda ya `502`/`504`. Kiendeshaji cha majaribio hutenganisha hali kwa muda;
-  kushindwa kunakoendelea hubaki katika hali ya kufungwa inaposhindwa na kamwe hakichagui mtoa huduma mwingine.
-- Muktadha wa ACP huundwa upya kutoka kwa kila ombi la Anthropic; hakuna uhusiano wa kudumu na mchakato/kikao.
-- Mwito mmoja wa zana unatumika kwa kila jibu la modeli; miito sambamba hukataliwa.
-- Taswira hazitumiki kabisa. Uwezo wa kuona, matokeo ya kufikiri, vidhibiti vya kiwango cha juhudi na dirisha la muktadha la 1M
-  havitangazwi.
-- SSE hutumia matukio halali ya mzunguko wa maisha wa Anthropic lakini hutolewa baada ya zamu ya ACP yenye kikomo
-  kukusanywa; vipande vya ACP havitumwi hatua kwa hatua.
+- Daraja linategemea jukumu lisilobadilika `summarizer` kwa sababu Devin CLI (imeangaziwa `3000.2.17`) haifichui wakala wa ACP asiyeegemea upande wowote. Adapta hufidia majibu ya kati yenye umbo la muhtasari, lakini urekebishaji mmoja wenye mipaka bado unaweza kushindwa kwa uwazi.
+- Simu ACP za moja kwa moja zinaweza kurudisha majibu ya muda mfupi `502`/`504`. matukio ya nafasi ya kuunganisha; kutofaulu mara kwa mara kunasalia kuwa halijafungwa na kamwe hachagui mtoa huduma mwingine.
+- muktadha ACP unaundwa upya kutoka kwa kila ombi la Anthropic ; hakuna mshikamano process/session.
+- Simu moja ya zana inasaidiwa kwa jibu la mfano; simu sambamba zimekataliwa.
+- Picha hazitumiki kwa uwazi. Maono, matokeo ya kufikiri, vidhibiti vya juhudi, na dirisha la muktadha wa 1M hazitangazwi.
+- SSE hutumia matukio halali ya mzunguko wa maisha Anthropic lakini hutolewa baada ya zamu ya ACP iliyopakana kukusanywa; vipande vya ACP havisambazwi kwa nyongeza.

@@ -29,6 +29,7 @@ import {
   resolveCandidateBudget,
 } from "./candidateBudget.ts";
 import { restoreIncomingOrder } from "./rungOrder.ts";
+import { orderByStrategyRanking, type StrategyRankingEntry } from "./strategyRankingOrder.ts";
 import {
   getModelContextLimitForModelString,
   providerSupportsEmulatedToolCalling,
@@ -43,9 +44,17 @@ import {
   promptCacheTargetIdentity,
   resolveOccupancySessionKey,
 } from "./promptCacheAffinity.ts";
+import {
+  findHeldTarget,
+  normalizeStickinessMessages,
+  resolveDisableSessionStickiness,
+} from "./sessionStickiness.ts";
+import { splitFingerprintPin } from "./fingerprintExpansion.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import {
   _registerExecutionCandidates,
+  _unregisterExecutionCandidates,
+  nextExecutionCandidateToken,
   expandAutoComboCandidatePool,
   extractPromptForIntent,
   getIntentConfig,
@@ -78,6 +87,8 @@ type BuildAutoCandidates = (
 
 export interface ResolveAutoStrategyDeps {
   orderedTargets: ResolvedComboTarget[];
+  /** Token owned by the outer dispatch, before target resolution starts. */
+  candidateToken?: number;
   body: Record<string, unknown>;
   combo: ComboLike;
   settings: Record<string, unknown> | null | undefined;
@@ -91,6 +102,7 @@ export interface ResolveAutoStrategyDeps {
     bypassProviderQuotaPolicy?: boolean;
     sessionId?: string | null;
     occupancySessionKey?: string | null;
+    apiKeyId?: string | null;
     /** Per-request X-OmniRoute-Mode value (#6024/#6025). */
     mode?: string | null;
     /** Per-request X-OmniRoute-Budget value in USD (#6023). */
@@ -113,6 +125,8 @@ export type ResolveAutoStrategyResult =
       autoUsedExplicitRouter: boolean;
       primaryTierKeys?: ReadonlySet<string>;
       familyRecoveryBudget?: ComboFamilyBudget;
+      /** Token owning this execution's candidate bucket; the caller releases it when done. */
+      candidateToken?: number;
     };
 
 export interface EvaluateAutoCandidatesOptions {
@@ -257,6 +271,37 @@ function getAutoFallbackTargets(
 }
 
 /**
+ * The candidate already serving this conversation, or null when the draw is free to pick: a new
+ * conversation, stickiness turned off, or an account that cannot serve this caller's next turn.
+ */
+async function findHeldCandidate(
+  deps: ResolveAutoStrategyDeps,
+  targets: ResolvedComboTarget[],
+  candidates: AutoProviderCandidate[]
+): Promise<AutoProviderCandidate | null> {
+  const { body, combo, config, settings, relayOptions } = deps;
+  if (resolveDisableSessionStickiness(config, settings)) return null;
+  const target = await findHeldTarget(targets, normalizeStickinessMessages(body), combo.name, {
+    sessionKey: relayOptions?.occupancySessionKey,
+    callerScope: relayOptions?.apiKeyId,
+  });
+  if (!target) return null;
+  const account = target.connectionId ?? target.stickyPreferredConnectionId ?? "";
+  const keyScope = normalizeAutoConnectionScope(deps.apiKeyAllowedConnections);
+  if (keyScope && !keyScope.has(splitFingerprintPin(account)?.realConnectionId ?? account)) {
+    return null;
+  }
+  // A step that names no account becomes one candidate per account, with the account in its key.
+  const keys = [target.executionKey, `${target.executionKey}@${account}`];
+  return (
+    candidates.find(
+      (candidate) =>
+        keys.includes(candidate.executionKey) && candidate.circuitBreakerState !== "OPEN"
+    ) ?? null
+  );
+}
+
+/**
  * Resolve target ordering for the `auto` combo strategy.
  *
  * Extracted verbatim from `handleComboChat`'s auto-strategy branch (now selected by the
@@ -381,7 +426,7 @@ export async function resolveAutoStrategyOrder(
     if (
       mediaRequirements.requiresVision &&
       combo.type === "auto" &&
-      isVisionCategoryAutoRoute(combo.id)
+      (combo.nativeVisionOnly === true || isVisionCategoryAutoRoute(combo.id))
     ) {
       eligibleTargets = eligibleTargets.filter((target) =>
         supportsNativeVision(target.providerId || target.provider, target.modelStr)
@@ -584,13 +629,17 @@ export async function resolveAutoStrategyOrder(
     healthyCandidates.length > 0 ? healthyCandidates : routableCandidates,
     accountPreferences
   );
+  const heldCandidate = await findHeldCandidate(deps, eligibleTargets, selectionCandidates);
   // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
-  _registerExecutionCandidates(routableCandidates);
+  // The token names this execution's bucket: only this request can release it.
+  const candidateToken = deps.candidateToken ?? nextExecutionCandidateToken();
+  _registerExecutionCandidates(routableCandidates, candidateToken);
   if (routableCandidates.length > 0) {
     let selectedProvider: string | null = null;
     let selectedModel: string | null = null;
     let selectedConnectionId: string | null = null;
     let selectionReason = "";
+    let strategyRanking: StrategyRankingEntry[] | undefined;
 
     if (routingStrategy !== "rules") {
       try {
@@ -610,6 +659,7 @@ export async function resolveAutoStrategyOrder(
             sla: slaPolicy,
             weights,
             explorationRate,
+            heldCandidate,
             manifestHint: autoManifestHint,
             messages: body.messages,
             nadir: nadirConfig,
@@ -626,6 +676,7 @@ export async function resolveAutoStrategyOrder(
         selectedModel = decision.model;
         selectedConnectionId = decision.connectionId ?? null;
         selectionReason = decision.reason;
+        strategyRanking = decision.ranking;
         autoUsedExplicitRouter = true;
       } catch (err) {
         log.warn(
@@ -650,6 +701,7 @@ export async function resolveAutoStrategyOrder(
             budgetFallback,
             estimatedInputTokens,
             explorationRate,
+            heldCandidate,
             manifestHint: autoManifestHint,
           },
           selectionCandidates,
@@ -660,8 +712,10 @@ export async function resolveAutoStrategyOrder(
         // exceeds `budgetCap` — surface a clear cost-exceeds-budget response
         // instead of letting it propagate as an unhandled 500.
         if (err instanceof BudgetExceededError) {
+          _unregisterExecutionCandidates([candidateToken]);
           return { earlyResponse: errorResponse(402, err.message) };
         }
+        _unregisterExecutionCandidates([candidateToken]);
         throw err;
       }
       selectedProvider = selection.provider;
@@ -690,6 +744,7 @@ export async function resolveAutoStrategyOrder(
       rankedTargets[0] ||
       (!(softBudget || strictBudgetCap) ? eligibleTargets[0] : undefined);
     if (!selectedTarget) {
+      _unregisterExecutionCandidates([candidateToken]);
       return {
         earlyResponse: unavailableResponse(
           429,
@@ -712,7 +767,7 @@ export async function resolveAutoStrategyOrder(
     }
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
-      : [selectedTarget, ...rankedTargets];
+      : [selectedTarget, ...orderByStrategyRanking(rankedTargets, strategyRanking)];
     const fallbackTargets = getAutoFallbackTargets(
       eligibleTargets,
       candidates,
@@ -757,5 +812,6 @@ export async function resolveAutoStrategyOrder(
       estimatedInputTokens,
       routableCandidates
     ),
+    candidateToken,
   };
 }

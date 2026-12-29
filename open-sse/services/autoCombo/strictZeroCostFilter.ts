@@ -55,10 +55,34 @@ import {
   type FreeModelBudget,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { FREE_TIER_TOS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
+import { toNumber } from "../../utils/numeric.ts";
 import { recordAutoExclusion } from "./autoEvaluationTrace";
 import { SYNTHETIC_NOAUTH_CONNECTION_ID } from "./resilienceCandidateFilter";
 
 export type FreeAccessStatus = "SAFE" | "EXHAUSTED" | "UNKNOWN";
+
+/**
+ * Live overage proof for ONE connection, resolved by `freeAccessQuota.ts` from
+ * the provider's usage payload. Fail-closed tri-state (#20061):
+ *
+ * - `hard-stop` — the payload positively proves this account cannot meter past
+ *   its plan (Grok auto top-up read back as available + disabled; Kimi Extra
+ *   Usage read back as `disabled`). Admits an unknown-overage catalog entry
+ *   to strict `auto/subscription`.
+ * - `meters-to-paid` — the payload proves past-plan billing is on. Never safe.
+ * - `unknown` — anything else: unavailable, frozen, missing, or stale-by-
+ *   construction. Treated exactly like `meters-to-paid` by the strict filter.
+ *
+ * Optional: resolvers that cannot answer overage leave it absent, which every
+ * consumer reads as `unknown`.
+ */
+export type FreeAccessOverage = "hard-stop" | "meters-to-paid" | "unknown";
+
+/** One quota window: what is left of it, and when it resets. */
+export interface QuotaWindow {
+  percentLeft: number;
+  resetAt: string | null;
+}
 
 /** Live-checked allowance state for one (provider, connection) pair. Resolved
  * and cached by `freeAccessQuota.ts`; passed in here as plain data so this
@@ -71,8 +95,12 @@ export interface FreeAccessState {
   remainingFreeAllowance: number | null;
   /** When the allowance next resets, if the provider reports it. */
   resetAt: string | null;
+  /** The windows behind the allowance. Absent when the provider names one date for the account. */
+  windows?: readonly QuotaWindow[];
   /** When this state was fetched (ISO 8601) — used to detect staleness. */
   checkedAt: string;
+  /** Live overage proof, when the provider payload can answer it. Absent = unknown. */
+  overage?: FreeAccessOverage;
 }
 
 /** A candidate as this module needs to see it — a structural subset of
@@ -122,6 +150,19 @@ export interface StrictZeroCostOptions {
    * ignored — fixed alongside the connection-safety review).
    */
   catalog?: readonly FreeModelBudget[];
+}
+
+/** The limits a pool build applies to a quota reading under the operator's settings. */
+export function strictZeroCostThresholds(
+  settings: Record<string, unknown>
+): Pick<StrictZeroCostOptions, "minRemainingAllowance" | "maxStateAgeMs"> {
+  return {
+    // 1 percentage point of headroom, not 0: `freeAccessQuota.ts` reports
+    // remaining allowance as a percentage, and a raw ">0" comparison would
+    // let a reading of e.g. 0.3% (rounding noise, not real headroom) pass.
+    minRemainingAllowance: 1,
+    maxStateAgeMs: toNumber(settings.autoRefreshProviderQuotaInterval, 180) * 1000,
+  };
 }
 
 export function findBudgetEntry(
@@ -244,6 +285,14 @@ export function classifyStrictZeroCostCandidate(
   // trust regardless of its answer.
   if (budgetEntry.hardStopGuaranteed !== true) return { outcome: "no-hard-stop" };
 
+  return classifyQuotaConnections(candidate, resolveFreeAccessState, options);
+}
+
+function classifyQuotaConnections(
+  candidate: StrictZeroCostCandidate,
+  resolveFreeAccessState: StrictZeroCostOptions["resolveFreeAccessState"],
+  options: Pick<StrictZeroCostOptions, "minRemainingAllowance" | "maxStateAgeMs" | "now">
+): StrictZeroCostVerdict {
   const candidateConnectionIds = candidate.connectionId
     ? [candidate.connectionId]
     : (candidate.allowedConnectionIds ?? []);

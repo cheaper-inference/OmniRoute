@@ -32,9 +32,10 @@
  */
 import { isLoopbackHostname } from "../utils/urlHost.ts";
 import { parseSSEToOpenAIResponse, parseSSEToResponsesOutput } from "../handlers/sseParser.ts";
-import { readSyncedOpencodeFamilyModelIds } from "@/lib/db/models";
-import { getModelCatalogCacheVersion } from "@/lib/db/readCache";
-import { getModelsDevPricing, getSyncedCapability } from "@/lib/modelsDevSync";
+import {
+  readOpencodeFamilyCatalog,
+  type OpencodeFreeCatalog,
+} from "@/lib/db/opencodeFamilyCatalog";
 import {
   confirmBorrowedToolNames,
   getObservedToolNames,
@@ -126,16 +127,6 @@ export interface FreeTierContractAttempt {
  * over. `OPENCODE_LEGACY_FREE_MODELS` is therefore retained only as that fallback.
  *
  * For `opencode-go`, there is no free tier — ALL models require an API key.
- */
-interface OpencodeFreeCatalog {
-  /** Catalog version this snapshot was built from; a bump invalidates it. */
-  readonly version: number;
-  /** Free ids from the synced catalog, or `null` when no catalog has been synced. */
-  readonly free: ReadonlySet<string> | null;
-}
-
-/**
- * Legacy free ids kept only as the unsynced-catalog fallback (see the block above).
  *
  * `deepseek-v4.1-flash-free` replaced the delisted `deepseek-v4-flash-free` in the zen
  * registry and `mimo-v2.6-flash-free` replaced the deprecated `mimo-v2.5-free`; the
@@ -149,9 +140,6 @@ const OPENCODE_LEGACY_FREE_MODELS = new Set([
   "nemotron-3-ultra-free",
   "north-mini-code-free",
 ]);
-
-/** Provider ids whose live catalog feeds the `opencode` family (canonical + aliases). */
-const OPENCODE_CATALOG_PROVIDER_IDS = ["opencode-zen", "opencode"] as const;
 
 let freeCatalogCache: OpencodeFreeCatalog | null = null;
 
@@ -167,39 +155,12 @@ export function _setOpencodeFreeModelsForTests(ids: readonly string[] | null): v
   freeCatalogCache = null;
 }
 
-/** The free ids the synced catalog implies, or `null` when nothing has been synced. */
-function deriveFreeIdsFromCatalog(): Set<string> | null {
-  try {
-    const available = readSyncedOpencodeFamilyModelIds();
-    if (available.size === 0) return null;
-    const free = new Set<string>();
-    const pricing = getModelsDevPricing();
-    const byProvider =
-      pricing[OPENCODE_CATALOG_PROVIDER_IDS[0]] ?? pricing[OPENCODE_CATALOG_PROVIDER_IDS[1]];
-    for (const id of available) {
-      const cost = byProvider?.[id];
-      if (!cost || cost.input !== 0 || cost.output !== 0) continue;
-      const status = getSyncedCapability(OPENCODE_CATALOG_PROVIDER_IDS[0], id)?.status;
-      if (status === "deprecated") continue;
-      free.add(id);
-    }
-    return free;
-  } catch {
-    // No DB / no synced pricing yet: no catalog, fall back to the legacy heuristic.
-    return null;
-  }
-}
-
 /** Build (or reuse) the free-model snapshot for the current catalog version. */
 function opencodeFreeModelCatalog(): ReadonlySet<string> | null {
   if (testFreeModelsOverride) return testFreeModelsOverride;
 
-  const version = getModelCatalogCacheVersion();
-  if (freeCatalogCache && freeCatalogCache.version === version) return freeCatalogCache.free;
-
-  const free = deriveFreeIdsFromCatalog();
-  freeCatalogCache = { version, free };
-  return free;
+  freeCatalogCache = readOpencodeFamilyCatalog(freeCatalogCache);
+  return freeCatalogCache.free;
 }
 
 /**

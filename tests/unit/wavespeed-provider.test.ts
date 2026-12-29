@@ -87,8 +87,13 @@ function mockWavespeed(respond: Responder) {
   };
 }
 
+// Called directly: the image dispatcher floors poll_interval_ms at 500 ms (pollOptions.ts),
+// which would make every pending status read in these cases wait half a second.
 function generateImage(body: Record<string, unknown>) {
-  return handleImageGeneration({
+  return handleWavespeedImageGeneration({
+    model: IMAGE_MODEL,
+    provider: "wavespeed",
+    providerConfig: IMAGE_PROVIDERS.wavespeed,
     body: { model: `wavespeed/${IMAGE_MODEL}`, poll_interval_ms: 1, ...body },
     credentials: CREDENTIALS,
     log: null,
@@ -335,7 +340,12 @@ test("n > 1 runs one prediction per image", async () => {
   });
 
   try {
-    const result = await generateImage({ prompt: "a red kite", n: 2 });
+    // Through the dispatcher: it runs the one-prediction-per-image fan-out.
+    const result = await handleImageGeneration({
+      body: { model: `wavespeed/${IMAGE_MODEL}`, prompt: "a red kite", n: 2 },
+      credentials: CREDENTIALS,
+      log: null,
+    });
     assert.equal(result.success, true);
     assert.equal(api.posts().length, 2);
     assert.deepEqual(result.data.data.map((item: { url: string }) => item.url).sort(), [

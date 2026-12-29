@@ -151,3 +151,45 @@ test("quotaStillExhausted needs every window spent with a reset ahead", () => {
     true
   );
 });
+
+test("quotaStillExhausted ignores display-only windows", () => {
+  const now = Date.now();
+  const ahead = new Date(now + HOUR).toISOString();
+  const entry = (quotas: Record<string, unknown> | null) => ({
+    quotas,
+    plan: null,
+    message: null,
+    fetchedAt: new Date(now).toISOString(),
+  });
+
+  // A spent display-only window alone must not count as exhaustion evidence.
+  assert.equal(
+    quotaStillExhausted(
+      entry({
+        codingPlan_byteplus_sub_a_monthly: {
+          remaining: 0,
+          resetAt: ahead,
+          displayOnly: true,
+        },
+      }),
+      now
+    ),
+    false
+  );
+
+  // A real spent window alongside a display-only one still counts.
+  assert.equal(
+    quotaStillExhausted(
+      entry({
+        credit: { remaining: 0, resetAt: ahead },
+        codingPlan_byteplus_sub_a_monthly: {
+          remaining: 0,
+          resetAt: ahead,
+          displayOnly: true,
+        },
+      }),
+      now
+    ),
+    true
+  );
+});

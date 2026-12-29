@@ -103,11 +103,19 @@ export type NonStreamingSseTerminalState = {
   pendingLine: string;
 };
 
+function isEventObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCandidateList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function hasClaudeTerminalMessageDelta(parsed: unknown, eventType: string): boolean {
-  if (eventType !== "message_delta" || !parsed || typeof parsed !== "object") return false;
-  const delta = (parsed as { delta?: unknown }).delta;
-  if (!delta || typeof delta !== "object") return false;
-  const stopReason = (delta as { stop_reason?: unknown }).stop_reason;
+  if (eventType !== "message_delta" || !isEventObject(parsed)) return false;
+  const delta = parsed.delta;
+  if (!isEventObject(delta)) return false;
+  const stopReason = delta.stop_reason;
   return typeof stopReason === "string" ? stopReason.length > 0 : stopReason != null;
 }
 
@@ -115,13 +123,9 @@ function hasClaudeTerminalMessageDelta(parsed: unknown, eventType: string): bool
 // streamGenerateContent have candidates at the top level (no
 // "response" wrapper).  Any non-empty string signals stream end.
 function hasGeminiTerminalFinishReason(parsed: unknown): boolean {
-  if (!parsed || typeof parsed !== "object") return false;
-  // Top-level candidates (streamGenerateContent?alt=sse)
-  const obj = parsed as Record<string, unknown>;
-  const candidates = obj.candidates as unknown[] | undefined;
-  if (!Array.isArray(candidates) || candidates.length === 0) return false;
-  const candidate = candidates[0] as Record<string, unknown> | undefined;
-  if (!candidate || typeof candidate !== "object") return false;
+  if (!isEventObject(parsed) || !isCandidateList(parsed.candidates)) return false;
+  const candidate = parsed.candidates[0];
+  if (!isEventObject(candidate)) return false;
   const finishReason = candidate.finishReason;
   return typeof finishReason === "string" && finishReason.length > 0;
 }
@@ -171,11 +175,9 @@ function processNonStreamingSseTerminalLine(
   }
 
   try {
-    const parsed = JSON.parse(data);
+    const parsed: unknown = JSON.parse(data);
     const eventType =
-      parsed && typeof parsed === "object" && typeof parsed.type === "string"
-        ? parsed.type
-        : state.currentEvent;
+      isEventObject(parsed) && typeof parsed.type === "string" ? parsed.type : state.currentEvent;
     return (
       isNonStreamingSseTerminalType(eventType) ||
       hasClaudeTerminalMessageDelta(parsed, eventType) ||

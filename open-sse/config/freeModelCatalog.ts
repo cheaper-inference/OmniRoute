@@ -506,7 +506,6 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   byteplus: "tokens",
   alibaba: "tokens",
   "alibaba-cn": "tokens",
-  logfare: "requests",
   gigachat: "tokens",
   kiosapi: "requests",
   plugsky: "tokens",

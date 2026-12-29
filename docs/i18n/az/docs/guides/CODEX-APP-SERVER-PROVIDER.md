@@ -49,24 +49,45 @@ Köməkçi konteyner ilk dəfə başladıqda öz WS imkan tokenini yaradır (pay
 
 ## 3. + girişini birləşdirin
 
-1. İdarə panelində üçün əlaqə əlavə edin**OpenAI Codex (Tətbiq-Server)** . Heç API açarı və ya işarəsi tələb olunmur (bu, auth-auth təminatçısıdır — sidecarın auth sahibidir).
-2. Yan arabanın Codex CLI olarsa** hələ daxil deyil** , əlaqə sağlamlığı yoxlanışı _"işləyir, lakin daxil deyil"_ hesabat verir (qırmızı doğrulama xətası deyil). istifadə edin** ChatGPT ilə daxil olun** : bu, brauzerinizdə standart Codex cihaz-OAuth-u işlədir və sonra `~/.codex/auth.json` paylaşılan həcmə yazır.** Doğrulama tətbiq edin** (eyni giriş həm `codex`, həm də `codex-app-server` provayderlərinə xidmət edir).
-3. Daxil olduqdan sonra sağlamlıq yoxlaması yaşıl olur (hər iki `/readyz`** və** `account/read` — ie up _and_ authenticated) və işi çevirir.
+1. İdarə panelində üçün əlaqə əlavə edin**OpenAI Codex (Tətbiq-Server)** . Heç API açarı və ya işarəsi tələb olunmur (bu, auth-auth təminatçısıdır — yan arabanın auth sahibidir).
+2. Yan arabanın Codex CLI olarsa** hələ daxil deyil** , əlaqə sağlamlığı yoxlanışı _"işləyir, lakin daxil deyil"_ hesabat verir (qırmızı doğrulama xətası deyil). istifadə edin** ChatGPT ilə daxil olun** : bu, brauzerinizdə standart Codex cihaz-OAuth-u işlədir və sonra `~/.codex/auth.json` vasitəsilə paylaşılan həcmə yazır.** Doğrulama tətbiq edin** (eyni giriş həm `codex`, həm də `codex-app-server` provayderlərinə xidmət edir).
+3. Daxil olduqdan sonra əlaqə testini işə salın. Bunun üçün HTTP 200 və OmniRoute-nin WebSocket nəqliyyatını qaytarmaq üçün `/readyz` tələb olunur. O, `account/read` yoxlayır və CLI çıxdığı məlumdursa, daxil olma tələbini bildirir. Nəticəsiz hesab araşdırması hələ də testi yaşıl qoya bilər.
 
-Tablosu heç vaxt sağlam mövcud `~/.codex/auth.json` — sındırmır, yalnız fayl olmadıqda və ya onun nişanı köhnəldikdə (yedək həmişə alınır).
+İdarə paneli heç vaxt sağlam mövcud `~/.codex/auth.json` — sındırmır, o, yalnız fayl olmadıqda və ya onun işarəsi köhnəldikdə (yedək həmişə alınır) yazır.
+
+### Hesabdan istifadə və kreditlər
+
+Açıq** İstifadə → Provayder Limitləri** Codex tərəfindən təmin edildikdə daxil olmuş Codex App Server hesabının istifadə pəncərələrini, ödənilmiş kredit balansını və banklaşdırılmış sıfırlama kreditlərini görmək üçün. Bu, həmçinin App Server nəqliyyatından istifadə etmək üçün açıq şəkildə konfiqurasiya edilmiş Codex əlaqələri üçün işləyir. İdarə panelinə daxil olun, sonra App Server hesabının istifadə limitlərini sıfırlamaq üçün kredit seçicisində banklaşdırılmış krediti seçin və təsdiqləyin. API müştəriləri banklaşdırılmış kreditləri siyahıya almaq və ya geri qaytarmaq üçün idarəetmə etimadnaməsinə ehtiyac duyurlar. Sıfırlama-kredit təfərrüatlarını buraxan Tətbiq Server versiyaları və ya hesablar sıfırlama təklif etmədən say göstərə bilər.
+
+Təsdiqlənmiş sıfırlama, defolt olaraq, OmniRoute nın yerli kvota soyutma müddətini bağlamır: soyutma müddəti sonuna qədər davam edir. Eyni demondan və hesabdan yeni oxunuş adi istifadəyə yenidən icazə verildiyini bildirən kimi onu təmizləmək üçün `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funksiyası bayrağını və əlaqənin Codex kvota-ailə modeli kilidini yandırın.
+
+### Davamlı rejim
+
+Dönüşün 24 saata qədər davam etməsi üçün `persistent_mode: true` (və ya `reasoning.effort: "persistent"`) kodunu `POST /v1/responses` -ə göndərin. Tətbiq-server Codex CLI 0.178.0 və ya daha yeni versiyada işləməli, daxil olmalı və modelin dəstəklənən səyləri arasında `persistent` qeyd etməlidir. Əks halda növbə başlamazdan əvvəl sorğu `persistent_*` səhv kodu ilə uğursuz olur.
+
+Yayım olmayan sorğuda növbə işləməyə davam edərkən cavab identifikatorunu geri almaq üçün `background: true` əlavə edin. Statusu oxumaq, dönüşü ləğv etmək və ya onu idarə etmək üçün həmin id-dən istifadə edin. [Fon və Davamlı cavablara](../reference/API_REFERENCE.md#background-and-persistent-responses) baxın.
 
 ## 4. Yerləşdirmə ssenariləri
 
-- **Artıq autentifikasiya olunmuş Codex CLI-yə sahib operator** — hostunuzdakı
-  `~/.codex` qovluğunu köməkçi konteynerə (`codex-appserver-home`) mount edin və
-  sessiya açma addımını keçin.
-- **İctimai istifadəçi, lokalda codex quraşdırılmayıb** — bunun əhəmiyyəti yoxdur:
-  köməkçi konteynerdə CLI mövcuddur. İstifadəçi yalnız idarəetmə paneli vasitəsilə
-  autentifikasiya olunur.
-- **Bare-metal OmniRoute (köməkçi konteyner yoxdur, hostda codex var)** —
-  `OMNIROUTE_CODEX_APPSERVER_WS` dəyişənini öz `codex app-server` xidmətinizə
-  yönəldin və hostdakı codex sessiyasının açıq olduğuna əmin olun; binar fayl
-  mövcud deyilsə, "codex quraşdırılmayıb" ipucu göstərilir.
+- **Artıq təsdiqlənmiş Codex CLI ilə operator** — host `~/.codex` yan arabaya (`codex-appserver-home`) quraşdırın və giriş addımını keçin.
+- **İctimai istifadəçi, yerli olaraq quraşdırılmış kodeks yoxdur** — əhəmiyyətsiz: yan arabada CLI var. İstifadəçi yalnız tablosundan autentifikasiya edir.
+- **Çılpaq metal OmniRoute (yanacaq yoxdur, host kodu)** öz `codex app-server` -də — nöqtəsi `OMNIROUTE_CODEX_APPSERVER_WS` və host kodeksinin daxil olduğundan əmin olun; binar yoxdursa, "kodeks quraşdırılmayıb" işarəsi görünür.
+
+### Daha yeni model uğursuz olduqda bərpa edin
+
+Əvvəlcə təsirlənmiş əlaqə üzərində nəqliyyatı müəyyənləşdirin. OmniRoute -ə sorğu göndərmək üçün konfiqurasiya edilmiş yerli Codex CLI a** müştəri** ; onun versiyasını işə saldığınız maşında yoxlayın. `codex-app-server` provayderi (və ya proqram-server nəqliyyatından istifadə edən `codex` bağlantısı) əvəzinə konfiqurasiya edilmiş proqram serverinin arxasında CLI istifadə edir URL. İş stansiyanızda və ya OmniRoute proqram konteynerində fərqli `codex` deyil, işləmə müddətini yoxlayın. HTTP və ya Responses WebSocket istifadə edən sadə `codex` bağlantısı yuxarı axın sorğuları üçün host CLI istifadə etmir.
+
+- **Göndərilən Compose yan arabası:** Layihə tərtib qovluğundan yan arabada quraşdırılmış CLI yoxlayın:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Öz proqram serveriniz:** xidməti işə salan eyni istifadəçi və mühit altında öz hostunda `codex --version` işə salın. Əgər onun işə salınması əmri açıq icra edilə bilən yoldan istifadə edirsə, yerinə `--version` ilə icra olunanı işə salın.
+
+İş vaxtının köhnəldiyini təsdiq edirsinizsə, onu mövcud quraşdırma metodu ilə yeniləyin. Göndərilən yan araba [Dockerfile-](../../Dockerfile) dən dəqiq `@openai/codex` pinini miras alır, ona görə də eyni mənbənin yenidən qurulması eyni CLI versiyasını saxlayır. Artıq yeni CLI olan uyğun şəkildən yan arabanı yenidən yaradın və ya onu yenidən yaratmazdan əvvəl mənbədən daha yeni pinlə yenidən qurun. Host quraşdırması üçün icra olunanı yenilədikdən sonra proqram-server xidmətini yenidən başladın. Versiyanı yenidən yoxlayın, eyni OmniRoute bağlantısını yoxlayın və eyni modeli yenidən cəhd edin.
+
+Yaşıl əlaqə testi hazırlığı təsdiqləyir, daxil olmaq və ya modelə giriş tələb etmir. Eyni model hələ də uğursuz olarsa, CLI köhnəldiyini qəbul etməzdən əvvəl CLI daxil olduğunu və modelin həmin əlaqə və hesab üçün əlçatan olduğunu yoxlayın.
 
 ## 5. Məişət / UDP çıxış trafiki (operator üçün əlavə, paketə daxil deyil)
 

@@ -20,7 +20,11 @@ import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
  * - Vercel AI Gateway: POST { text, outputFormat } to /v4/ai/speech-model → { audio: base64 }
  */
 
-import { getSpeechProvider, parseSpeechModel } from "../config/audioRegistry.ts";
+import {
+  AUDIO_SPEECH_PROVIDERS,
+  getSpeechProvider,
+  parseSpeechModel,
+} from "../config/audioRegistry.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { kieExecutor } from "../executors/kie.ts";
 import { extractSpeechInstruction, vertexGenerateSpeech } from "../executors/vertexMedia.ts";
@@ -44,7 +48,8 @@ import {
   upstreamErrorResponse,
 } from "../utils/audioResponse.ts";
 import { handleSyntxSpeech } from "./syntxAudio.ts";
-import { handleRenderhourSpeech } from "./renderhourSpeech.ts";
+import { SPEECH_FORMAT_ADAPTERS } from "./audioProviderAdapters.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import {
   UPSTREAM_MEDIA_LIMITS,
   downloadUpstreamMedia,
@@ -443,11 +448,22 @@ async function handleNvidiaTtsSpeech(providerConfig, body, modelId, token) {
 
 /**
  * Handle HuggingFace Inference TTS
- * POST {baseUrl}/{model_id} with { inputs: text } → audio binary
+ *
+ * The hf-inference provider serves no text-to-speech model. The catalog models (Orpheus,
+ * Chatterbox, Kokoro) are served by other providers on the Hugging Face router, so they go
+ * to the deepinfra route: POST {router}/deepinfra/v1/openai/audio/speech with
+ * { model, input } (and voice / response_format when the caller sets them) → audio binary.
+ * Same route shape as the official Hugging Face client. A model id outside the catalog (a
+ * custom id) keeps the hf-inference route: POST {baseUrl}/{model_id} with { inputs: text }.
  */
+const HF_ROUTER_TTS_PROVIDER = "deepinfra";
+
 async function handleHuggingFaceTtsSpeech(providerConfig, body, modelId, token) {
   if (!isValidPathSegment(modelId)) {
     return errorResponse(400, "Invalid model ID");
+  }
+  if (providerConfig.models.some((m) => m.id === modelId)) {
+    return handleHuggingFaceRouterProviderSpeech(providerConfig, body, modelId, token);
   }
   const url = `${providerConfig.baseUrl}/${modelId}`;
 
@@ -465,6 +481,31 @@ async function handleHuggingFaceTtsSpeech(providerConfig, body, modelId, token) 
   }
 
   return audioStreamResponse(res, "audio/wav");
+}
+
+async function handleHuggingFaceRouterProviderSpeech(providerConfig, body, modelId, token) {
+  const routerOrigin = new URL(providerConfig.baseUrl).origin;
+  const payload: Record<string, unknown> = { model: modelId, input: body.input };
+  if (body.voice) payload.voice = body.voice;
+  if (body.response_format) {
+    payload.response_format = normalizeSpeechResponseFormat(body.response_format);
+  }
+  if (typeof body.speed === "number") payload.speed = body.speed;
+
+  const res = await fetch(`${routerOrigin}/${HF_ROUTER_TTS_PROVIDER}/v1/openai/audio/speech`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...buildAuthHeaders(providerConfig, token),
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    return upstreamErrorResponse(res, await res.text());
+  }
+
+  return audioStreamResponse(res);
 }
 
 /**
@@ -995,6 +1036,7 @@ async function handleAudioSpeech({
   resolvedProvider = null,
   resolvedModel = null,
 }) {
+  body = clampPollBody(body);
   if (!body.model) {
     return errorResponse(400, "model is required");
   }
@@ -1015,7 +1057,7 @@ async function handleAudioSpeech({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No speech provider found for model "${body.model}". Use format provider/model. Available: azure-speech, openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen, vercel-ai-gateway`
+      `No speech provider found for model "${body.model}". Use format provider/model. Available: ${Object.keys(AUDIO_SPEECH_PROVIDERS).join(", ")}`
     );
   }
 
@@ -1151,10 +1193,6 @@ async function handleAudioSpeech({
       return handleTortoiseSpeech(providerConfig, body);
     }
 
-    if (providerConfig.format === "renderhour-tts") {
-      return handleRenderhourSpeech({ providerConfig, body, modelId, credentials });
-    }
-
     if (providerConfig.format === "ollama-tts") {
       return handleOllamaSpeech(providerConfig, body, modelId);
     }
@@ -1165,6 +1203,11 @@ async function handleAudioSpeech({
         body,
         credentials,
       });
+    }
+
+    const speechAdapter = SPEECH_FORMAT_ADAPTERS.get(providerConfig.format);
+    if (speechAdapter) {
+      return await speechAdapter({ providerConfig, body, modelId, token, credentials });
     }
 
     // Default: OpenAI-compatible JSON → audio stream proxy (also used by Qwen3)

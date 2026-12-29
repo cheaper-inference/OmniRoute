@@ -32,6 +32,9 @@ const specializedCredentialExecutors: Record<string, CredentialExecutorLoader> =
   qwenwork: () => import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork")),
   "qwenwork-enterprise": () =>
     import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork-enterprise")),
+  "google-ai-ultra-hermes": () =>
+    import("./googleAiUltra.ts").then((m) => new m.GoogleAiUltraExecutor()),
+  gau: () => import("./googleAiUltra.ts").then((m) => new m.GoogleAiUltraExecutor()),
 };
 
 const credentialExecutorCache = new Map<string, Promise<BaseExecutor>>();
