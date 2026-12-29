@@ -1123,6 +1123,9 @@ async function handleAdmittedChat(
           log.info("PROMPT-TAG", `[${promptTag.tag}] -> combo "${promptTagComboName}"`);
           body = { ...promptTag.body, model: promptTagComboName };
           resolvedModelStr = promptTagComboName;
+          // resolveChatCombo reads its routing object, not resolvedModelStr; keep the
+          // tag-resolved name there so dispatch, authorization and logs use one identity.
+          reasoningRouting.modelStr = promptTagComboName;
         } else {
           log.warn("PROMPT-TAG", `[${promptTag.tag}] resolved to missing combo "${promptTag.combo}"`);
         }
@@ -1139,10 +1142,7 @@ async function handleAdmittedChat(
 
   // Check if model is a combo (has multiple models with fallback)
   telemetry.startPhase("resolve");
-  const comboRouting = await resolveChatCombo(request, apiKeyInfo, autoRouting, {
-    modelStr: resolvedModelStr,
-    reasoningDecision,
-  });
+  const comboRouting = await resolveChatCombo(request, apiKeyInfo, autoRouting, reasoningRouting);
   if (comboRouting instanceof Response) return comboRouting;
   let { combo } = comboRouting;
   if (combo) {
