@@ -75,11 +75,11 @@ for (const provider of ["antigravity", "agy"]) {
 }
 
 const ARGON_PROMO_ROW = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 const FLASH_3_8_PROMO_ROW = {
   input: 0.75,

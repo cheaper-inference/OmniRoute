@@ -10,6 +10,7 @@ import {
   GPT_6_SOL_PRICING,
   GPT_6_TERRA_PRICING,
   GEMINI_3_7_FLASH_PROMO_PRICING,
+  GEMINI_3_8_FLASH_PROMO_PRICING,
   GEMINI_4_ARGON_PROMO_PRICING,
   GEMINI_4_CARBON_PROMO_PRICING,
   GEMINI_4_HYDROGEN_PRICING,
@@ -208,13 +209,7 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 15.0,
       cache_creation: 3.0,
     },
-    "claude-opus-4-5-20251101": {
-      input: 15.0,
-      output: 75.0,
-      cached: 7.5,
-      reasoning: 112.5,
-      cache_creation: 15.0,
-    },
+    "claude-opus-4-5-20251101": CLAUDE_OPUS_46_PRICING,
     "claude-sonnet-4-5-20250929": {
       input: 3.0,
       output: 15.0,
@@ -313,13 +308,9 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 18.0,
       cache_creation: 2.0,
     },
-    "gemini-2.5-pro": {
-      input: 2.0,
-      output: 12.0,
-      cached: 0.25,
-      reasoning: 18.0,
-      cache_creation: 2.0,
-    },
+    // The Gemini API routes this id to 3.8 Flash and bills it at those rates (1.50/7.50 from
+    // 2027-01-01): https://ai.google.dev/gemini-api/docs/changelog
+    "gemini-2.5-pro": GEMINI_3_8_FLASH_PROMO_PRICING,
     "gemini-2.5-flash": {
       input: 0.3,
       output: 2.5,
@@ -352,7 +343,14 @@ export const DEFAULT_PRICING_FRONTIER = {
     },
   },
   vertex: {
-    "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
+    // Vertex has its own price list and no newer rate is recorded for it: unchanged.
+    "gemini-4-argon": {
+      input: 2.0,
+      output: 10.0,
+      cached: 0.1,
+      reasoning: 10.0,
+      cache_creation: 2.0,
+    },
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
     "gemini-3.1-pro": {
       input: 2.0,

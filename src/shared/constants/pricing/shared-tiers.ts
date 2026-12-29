@@ -116,27 +116,27 @@ export const GEMINI_3_7_FLASH_PROMO_PRICING = {
   cache_creation: 0.75,
 };
 
-// Gemini 4 Argon introductory paid-tier pricing through 2026-11-30; standard
-// becomes $4/$20/$0.20 (input/output/cached input) on 2026-12-01.
-// https://ai.google.dev/gemini-api/docs/pricing
+// Gemini 4 Argon: since 2026-12-15 the Gemini API routes this id to Gemini 4 Carbon and bills it
+// at the Carbon rates. The constant keeps its old name.
+// https://ai.google.dev/gemini-api/docs/changelog
 export const GEMINI_4_ARGON_PROMO_PRICING = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 
-// Gemini 4 Carbon launched at the same introductory paid-tier price as Argon through
-// 2026-11-30; standard becomes $4/$20 (input/output) on 2026-12-01. Kept separate from
-// Argon so the two rate cards can diverge.
-// https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available
+// Gemini 4 Carbon paid-tier pricing, $4/$20/$0.20 (input/output/cached input). The introductory
+// price has ended; the constant keeps its old name. Kept separate from Argon so the two rate
+// cards can diverge.
+// https://ai.google.dev/gemini-api/docs/pricing
 export const GEMINI_4_CARBON_PROMO_PRICING = {
-  input: 2.0,
-  output: 10.0,
-  cached: 0.1,
-  reasoning: 10.0,
-  cache_creation: 2.0,
+  input: 4.0,
+  output: 20.0,
+  cached: 0.2,
+  reasoning: 20.0,
+  cache_creation: 4.0,
 };
 
 // Gemini 4 Hydrogen flat paid-tier pricing ($1.50/$7.50/$0.075 input/output/cached input).
