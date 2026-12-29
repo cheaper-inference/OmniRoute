@@ -45,9 +45,23 @@ export interface ForceClientStreamingContext {
   acceptHeader?: string | null;
   /** The request's idempotency key, when it sent one. */
   idempotencyKey?: string | null;
+  /** `x-omniroute-quota-recovery`: `auto` parks a failed turn, on the JSON path only. */
+  quotaRecovery?: string | null;
   /** The calling API key's stream default mode, when it has one. */
   streamDefaultMode?: unknown;
   env?: { [k: string]: string | undefined };
+}
+
+/** Weight the Accept header gives SSE: the most specific matching range decides, q=0 refuses it. */
+function sseAcceptWeight(acceptHeader: string): number {
+  const ranges = acceptHeader.split(",").map((range) => range.split(";").map((p) => p.trim()));
+  for (const wanted of ["text/event-stream", "text/*", "*/*"]) {
+    const match = ranges.find(([type]) => type === wanted);
+    if (!match) continue;
+    const q = match.find((param) => param.startsWith("q="));
+    return q ? Number(q.slice(2)) : 1;
+  }
+  return 0;
 }
 
 /**
@@ -60,19 +74,21 @@ function acceptHeaderAdmitsSse(acceptHeader: string | null | undefined): boolean
   if (typeof acceptHeader !== "string") return false;
   const normalized = acceptHeader.toLowerCase();
   if (normalized.includes("application/json")) return false;
-  return /text\/event-stream|text\/\*|\*\/\*/.test(normalized);
+  return sseAcceptWeight(normalized) > 0;
 }
 
 /**
  * Request-level gate around maybeForceClientStreaming. Leaves the body alone
  * when the caller cannot take SSE or needs what only the JSON path provides:
- * an idempotency replay is stored on the non-streaming path only, and an
- * explicit non-stream alias or a per-key JSON mode is a stated JSON preference.
+ * an idempotency replay is stored, and a quota-recovery turn is parked, on the
+ * non-streaming path only, and an explicit non-stream alias or a per-key JSON
+ * mode is a stated JSON preference.
  */
 export function applyForceClientStreaming<T>(body: T, context: ForceClientStreamingContext): T {
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
   if (!acceptHeaderAdmitsSse(context.acceptHeader)) return body;
   if (context.idempotencyKey) return body;
+  if (context.quotaRecovery === "auto") return body;
   if (normalizeStreamDefaultMode(context.streamDefaultMode) === "json") return body;
   if (resolveExplicitStreamAlias(body) === false) return body;
   return maybeForceClientStreaming(body as { stream?: boolean }, context.env) as T;

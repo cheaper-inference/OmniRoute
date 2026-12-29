@@ -76,6 +76,33 @@ test("request gate: no Accept header stays JSON (in-process dispatchers send non
   }
 });
 
+test("request gate: a range the client refuses with q=0 does not admit SSE", () => {
+  for (const acceptHeader of [
+    "text/event-stream;q=0",
+    "text/event-stream; q=0.0, */*",
+    "text/*;q=0, */*;q=0.8",
+    "*/*;q=0",
+  ]) {
+    const body = nonStreaming();
+    assert.equal(applyForceClientStreaming(body, { acceptHeader, env: ON }), body, acceptHeader);
+  }
+  for (const acceptHeader of [
+    "text/event-stream;q=0.5",
+    "text/event-stream, */*;q=0",
+    "text/html;q=0, */*;q=0.1",
+  ]) {
+    const out = applyForceClientStreaming(nonStreaming(), { acceptHeader, env: ON });
+    assert.equal(out.stream, true, acceptHeader);
+  }
+});
+
+test("request gate: a turn that opted into quota recovery stays JSON", () => {
+  const body = nonStreaming();
+  const context = { acceptHeader: "*/*", env: ON };
+  assert.equal(applyForceClientStreaming(body, { ...context, quotaRecovery: "auto" }), body);
+  assert.equal(applyForceClientStreaming(body, { ...context, quotaRecovery: null }).stream, true);
+});
+
 test("request gate: an idempotency key stays JSON, only that path stores a replay", () => {
   const body = nonStreaming();
   const out = applyForceClientStreaming(body, {

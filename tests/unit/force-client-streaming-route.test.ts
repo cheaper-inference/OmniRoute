@@ -143,6 +143,14 @@ test("flag on: a request with an idempotency key keeps JSON", async () => {
   );
 });
 
+test("flag on: a request that opted into quota recovery keeps JSON", async () => {
+  process.env[FLAG] = "1";
+  await assertJson(
+    await chatRoute.POST(chatRequest({ Accept: "*/*", "x-omniroute-quota-recovery": "auto" }))
+  );
+  assert.deepEqual(upstreamStreamFlags, [false]);
+});
+
 test("flag on: an API key in JSON stream-default mode keeps JSON", async () => {
   process.env[FLAG] = "1";
   const created = await apiKeysDb.createApiKey("json-mode-key", "machine-force-stream");

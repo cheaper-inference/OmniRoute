@@ -148,6 +148,7 @@ async function forceClientStreamingForRequest(body: unknown, request: Request) {
     return applyForceClientStreaming(body, {
       acceptHeader: request.headers.get("accept"),
       idempotencyKey: getIdempotencyKey(request.headers),
+      quotaRecovery: request.headers.get("x-omniroute-quota-recovery"),
       streamDefaultMode: apiKeyInfo?.streamDefaultMode,
     });
   } catch {
