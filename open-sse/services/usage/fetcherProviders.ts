@@ -45,7 +45,6 @@ export const USAGE_FETCHER_PROVIDERS = [
   "ollama-cloud",
   "minimax",
   "minimax-cn",
-  "crof",
   // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
   "mistral",
   // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
@@ -61,6 +60,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "evren",
   "apmix",
   "deepseek",
+  "cheaperinference",
   "moonshot",
   "kimi",
   "opencode-zen",

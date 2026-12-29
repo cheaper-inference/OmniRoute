@@ -17,9 +17,10 @@ export type SingleTextEmbeddingProtocol = "clova-v2";
  * Providers reached through a non-OpenAI, model-specific invoke API rather than
  * an OpenAI-compatible `/v1/embeddings` endpoint. The request body and response
  * shape are chosen per MODEL family, not per provider — see
- * `open-sse/handlers/embeddings.ts` for the four Bedrock shapes.
+ * `open-sse/handlers/embeddings.ts` for the four Bedrock shapes. Pinecone has one
+ * shape for every model: `open-sse/handlers/pineconeEmbeddings.ts`.
  */
-export type NativeInvokeEmbeddingProtocol = "bedrock-invoke";
+export type NativeInvokeEmbeddingProtocol = "bedrock-invoke" | "pinecone-embed";
 
 export interface EmbeddingModel {
   id: string;
@@ -65,7 +66,7 @@ export interface EmbeddingProvider {
    * Set when the provider is NOT OpenAI-compatible and each model family has its
    * own invoke body/response shape (Amazon Bedrock). `baseUrl` is then a URL
    * TEMPLATE containing `{region}` and `{model}` placeholders rather than a
-   * ready-to-use endpoint.
+   * ready-to-use endpoint. Pinecone keeps a fixed `baseUrl`.
    */
   nativeInvokeProtocol?: NativeInvokeEmbeddingProtocol;
   /**
@@ -755,6 +756,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
         name: "Nomic Embed Text (TrustedRouter)",
         dimensions: 768,
       },
+    ],
+  },
+
+  pinecone: {
+    id: "pinecone",
+    baseUrl: "https://api.pinecone.io/embed",
+    authType: "apikey",
+    authHeader: "api-key",
+    nativeInvokeProtocol: "pinecone-embed",
+    models: [
+      { id: "llama-text-embed-v2", name: "Llama Text Embed v2", dimensions: 1024 },
+      { id: "multilingual-e5-large", name: "Multilingual E5 Large", dimensions: 1024 },
     ],
   },
 };

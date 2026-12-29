@@ -195,3 +195,24 @@ test("never rejects even on a bad write (fail-open)", async () => {
   await assert.doesNotReject(writeCompressionAnalytics(baseOpts("ca-req-4")));
   await coreDb.ensureDbInitialized();
 });
+
+test("a non-Error cost rejection is logged without losing the saved tokens", async () => {
+  const debug: unknown[][] = [];
+  const requestId = "ca-req-numeric-rejection";
+  await writeCompressionAnalytics(
+    {
+      ...baseOpts(requestId),
+      log: {
+        debug: (...args: unknown[]) => {
+          debug.push(args);
+        },
+      },
+    },
+    { calculateCost: () => Promise.reject(503) }
+  );
+  assert.deepEqual(debug, [["COMPRESSION", "Compression cost estimate skipped: 503"]]);
+  const row = analyticsRow(requestId);
+  assert.ok(row);
+  assert.equal(row.saved, 120);
+  assert.equal(row.usd, null);
+});

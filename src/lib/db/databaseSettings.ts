@@ -197,6 +197,11 @@ function mergeDatabaseSettingsNamespace(
   }
 }
 
+/** The clean-up switch. A backup import can store `null` or `0`: both mean off. */
+export function isAutoCleanupEnabled(retention: { autoCleanupEnabled: unknown }): boolean {
+  return Boolean(retention.autoCleanupEnabled);
+}
+
 function getWalSizeBytes(): number {
   if (!SQLITE_FILE) return 0;
 

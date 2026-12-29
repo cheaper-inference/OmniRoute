@@ -164,6 +164,27 @@ Other providers use their own prefix (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `op
 
 ---
 
+## Code Mode and multi-agent for other providers' models
+
+In the model catalog that OmniRoute gives to Codex (`/v1/models?catalog=codex`, and the file written
+from the Codex card), only `codex/*` models offer Code Mode and multi-agent. Other models get plain
+shell tools, because some of them can't use the Code Mode tools.
+
+If a model handles them well, opt it in with a `code_mode` override. The request needs a management
+login or key:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Use `auto/cheap` as the target for that auto route, and `combo/<name>` for a combo or for plain
+`auto`. To undo it, send `DELETE` with the same `target` and `key` as query parameters. Apply the
+Codex card again if Codex reads the catalog from a file.
+
+---
+
 ## Reasoning Effort
 
 Controls how much the model "thinks" before responding.

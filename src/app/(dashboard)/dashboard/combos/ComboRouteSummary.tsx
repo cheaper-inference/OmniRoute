@@ -3,7 +3,10 @@
 import { useTranslations } from "next-intl";
 
 import Badge from "@/shared/components/Badge";
-import { capabilityRouteEndpoints } from "@/lib/combos/capabilityRoutes";
+import {
+  capabilityRouteEndpoints,
+  type ComboCapabilityRoutes,
+} from "@/lib/combos/capabilityRoutes";
 
 /**
  * What a combo with no chat models shows on its card (#23977). A combo may serve only
@@ -14,6 +17,7 @@ import { capabilityRouteEndpoints } from "@/lib/combos/capabilityRoutes";
 export default function ComboRouteSummary({ routes }: { routes: unknown }) {
   const t = useTranslations("combos");
   const endpoints = capabilityRouteEndpoints(routes);
+  const plans = routes as ComboCapabilityRoutes;
   if (endpoints.length === 0) {
     return <span className="text-xs text-text-muted italic">{t("noModels")}</span>;
   }
@@ -26,7 +30,10 @@ export default function ComboRouteSummary({ routes }: { routes: unknown }) {
           variant="info"
           data-testid={`combo-route-summary-${endpoint}`}
         >
-          {t(`endpointTabs.${endpoint}`)}
+          {t("routeTargetCount", {
+            endpoint: t(`endpointTabs.${endpoint}`),
+            count: plans[endpoint]?.models.length ?? 0,
+          })}
         </Badge>
       ))}
     </>

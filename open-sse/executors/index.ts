@@ -76,6 +76,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   cerebrium: () => import("./cerebrium.ts").then((m) => new m.CerebriumExecutor()),
   inferbase: () => import("./inferbase.ts").then((m) => new m.InferbaseExecutor()),
   jamaibase: () => import("./jamaibase.ts").then((m) => new m.JamaiBaseExecutor()),
+  "coze-cn": () => import("./coze-cn.ts").then((m) => new m.CozeCnExecutor()),
+  iask: () => import("./iask.ts").then((m) => new m.IaskExecutor()),
   oneminai: () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()),
   "1min": () => import("./oneminai.ts").then((m) => new m.OneMinAiExecutor()), // Alias
   pollinations: () => import("./pollinations.ts").then((m) => new m.PollinationsExecutor()),
