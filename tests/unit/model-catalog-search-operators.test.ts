@@ -32,7 +32,9 @@ test("an invalid regular expression falls back to plain text and does not throw"
 
 test("queries without an operator keep the old behaviour", () => {
   assert.equal(matchesModelCatalogQuery("claude sonnet", sonnet), true);
-  assert.equal(matchesModelCatalogQuery("sonnet claude", sonnet), false);
+  // Words match in any order, as the release's search does.
+  assert.equal(matchesModelCatalogQuery("sonnet claude", sonnet), true);
+  assert.equal(matchesModelCatalogQuery("sonnet haiku", sonnet), false);
   // `-pro` stays a plain substring (not a negation): it must still find ids that contain "-pro".
   assert.equal(matchesModelCatalogQuery("-pro", { modelId: "x/a-pro" }), true);
   assert.equal(matchesModelCatalogQuery("-pro", { modelId: "x/a-flash" }), false);

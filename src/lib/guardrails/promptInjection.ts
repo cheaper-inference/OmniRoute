@@ -308,7 +308,7 @@ export async function evaluatePromptInjectionWithClassifier(
     { pattern: "semantic_classifier", severity, match: "" } as Detection,
   ];
   const result = { ...decision.result, detections, flagged: true };
-  const mode = getMode(options);
+  const mode = resolveInjectionMode(options.mode);
   const blocked = mode === "block" && shouldBlock(detections, getThreshold(options));
   logClassifierOutcome(getLogger(options, context), mode, blocked, severity, result);
   return { blocked, result };
