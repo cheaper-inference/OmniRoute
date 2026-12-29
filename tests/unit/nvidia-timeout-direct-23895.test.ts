@@ -40,7 +40,7 @@ test("default direct retry settings return the 504 after the same-account retry 
   assert.equal(retrySettings.maxRetries, 3, "the test keeps the default requestRetry of 3");
 
   const conn = await seedConnection(PROVIDER, {
-    apiKey: "sk-nvidia-23895-direct",
+    apiKey: crypto.randomUUID(),
     name: "nvidia-23895-direct",
     providerSpecificData: { timeoutMs: 20 },
   });

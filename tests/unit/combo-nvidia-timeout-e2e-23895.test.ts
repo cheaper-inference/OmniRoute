@@ -66,7 +66,7 @@ test.after(async () => {
 
 test("priority combo stops trying a header-timed-out first member first without a provider breaker", async () => {
   const nvidia = await seedConnection("nvidia", {
-    apiKey: "sk-nvidia-23895",
+    apiKey: crypto.randomUUID(),
     name: "nvidia-23895",
     providerSpecificData: { timeoutMs: 60 },
   });

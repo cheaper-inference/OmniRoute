@@ -188,7 +188,7 @@ test("NVIDIA 504 timeout locks only the dead model, escalates on repeats, and de
     provider: PROVIDER,
     authType: "apikey",
     name: "nvidia-23895",
-    apiKey: "sk-nvidia-23895",
+    apiKey: crypto.randomUUID(),
     isActive: true,
     testStatus: "active",
     providerSpecificData: {},
