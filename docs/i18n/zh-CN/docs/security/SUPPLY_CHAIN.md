@@ -10,7 +10,7 @@ OmniRoute发布 npm + Docker工件。这些门提供出处、库存 (SBOM) 和CV
 | ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------- | -------------- | -------------------------------------- |
 | SLSA出处 (npm)    | `npm --provenance` (OIDC)                                                        | `npm-publish.yml`                            | 仅当发布失败时 | 徽章 npmjs / `npm audit signatures`    |
 | SBOM npm          | `@cyclonedx/cyclonedx-npm`                                                       | `npm-publish.yml`                            | 仅当生成失败时 | 发布资产+神器                          |
-| SBOM图像          | `anchore/sbom-action` (syft)                                                     | `docker-publish.yml` （合并）                | 咨询           | CycloneDX神器                          |
+| SBOM图像          | `anchore/sbom-action` (syft)                                                     | `docker-publish.yml` （合并）                | 咨询           | CycloneDX工作流程运行神器              |
 | SBOM图像认证      | BuildKit通过`docker/build-push-action` （`sbom: generator=…`，固定 syft 扫描仪） | `docker-publish.yml` （构建，所有 4 个变体） | 仅当构建失败时 | SPDX SBOM附加到注册表中的图像索引      |
 | 来源图像证明      | BuildKit通过`docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` （构建，所有 4 个变体） | 仅当构建失败时 | SLSA出处附加到注册表中的图像索引       |
 | Trivy CVE (SARIF) | `aquasecurity/trivy-action`                                                      | `docker-publish.yml` （合并）                | 咨询           | SARIF (HIGH+CRITICAL) →安全选项卡      |
@@ -20,11 +20,11 @@ OmniRoute发布 npm + Docker工件。这些门提供出处、库存 (SBOM) 和CV
 
 `audit:deps`和`check:vuln-ratchet`都会跳过`config/quality/dependency-audit-exceptions.json`中经过审查的过期条目所涵盖的建议（仅限开发路径，仅列出和非关键建议）。请参阅`docs/architecture/QUALITY_GATES.md` → 《依赖建议异常》。
 
-CVE棘轮使用的图像**两步**在`docker-publish.yml`中： SARIF步骤（`HIGH,CRITICAL`、 `exit-code: 0`）使HIGH+CRITICAL在“安全”选项卡中可见而不被阻止； _CRITICAL gateway_ 步骤（`severity: CRITICAL`、 `ignore-unfixed: true`、 `exit-code: 1`）在CRITICAL CVE上释放失败**有可用的修复**。 `ignore-unfixed`可以防止在没有上游补丁的情况下阻止基础映像CVE的发布。
+CVE棘轮使用的图像**两步**在`docker-publish.yml`中： SARIF步骤（`HIGH,CRITICAL`、 `exit-code: 0`）使HIGH+CRITICAL在“安全”选项卡中可见而不被阻止； _CRITICAL gateway_ 步骤（`severity: CRITICAL`、 `ignore-unfixed: true`、 `exit-code: 1`）在CRITICAL CVE上释放失败**有可用的修复程序**。 `ignore-unfixed`可以防止在没有上游补丁的情况下阻止基础映像CVE的发布。
 
 ## 验证图像证明
 
-经过证明的SPDX SBOM涵盖了最终图像阶段，这是BuildKit默认值。 `merge`作业仍使用`anchore/sbom-action`发布补充的CycloneDX SBOM作为`main`以外版本的工作流运行工件。
+经过证明的SPDX SBOM涵盖了最终图像阶段，这是BuildKit默认值。 `merge`作业仍使用`anchore/sbom-action`发布补充的CycloneDX SBOM作为`main`以外版本的工作流运行工件。它不附加到GitHub Release：该作业只有`contents: read`，因此该操作的发布上传被关闭。
 
 将`<version>`替换为包含证明的已发布版本并运行这些命令。
 

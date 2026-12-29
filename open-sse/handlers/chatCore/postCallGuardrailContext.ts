@@ -9,6 +9,8 @@
  * the untyped request boundary to the public guardrail contract.
  */
 import {
+  guardrailRegistry,
+  refusesPiiResponses,
   resolveDisabledGuardrails as defaultResolveDisabled,
   type GuardrailContext,
 } from "@/lib/guardrails";
@@ -58,4 +60,19 @@ export function buildPostCallGuardrailContext(
     stream: false,
     targetFormat: optionalString(args.clientResponseFormat),
   };
+}
+
+/**
+ * Whether `block` mode refuses a response that was stored earlier, in another mode or by a
+ * request that skipped the filters. Any change by a filter counts too: only the entry as it was
+ * stored can be replayed.
+ */
+export async function isStoredResponseRefused(
+  response: unknown,
+  args: Parameters<typeof buildPostCallGuardrailContext>[0]
+): Promise<boolean> {
+  if (!refusesPiiResponses()) return false;
+  const context = buildPostCallGuardrailContext(args);
+  const result = await guardrailRegistry.runPostCallHooks(response, context);
+  return result.blocked || result.response !== response;
 }

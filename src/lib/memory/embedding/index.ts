@@ -20,6 +20,9 @@ import { embedTransformers } from "./transformersLocal";
 import { buildCacheKey, get as cacheGet, set as cacheSet } from "./cache";
 import { resolveMemoryCustomEmbeddingProvider } from "./customProvider";
 import { listProviderNodeModalityListings } from "./nodeModalityListings";
+import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
+import { getAllCustomModels } from "@/lib/db/models";
+import { inferKnownEmbeddingDimensions } from "@/lib/providerModels/modelDiscovery";
 
 const STATIC_MODEL = process.env.MEMORY_STATIC_MODEL || "minishlab/potion-base-8M";
 const TRANSFORMERS_MODEL = process.env.MEMORY_TRANSFORMERS_MODEL || "Xenova/all-MiniLM-L6-v2";
@@ -328,94 +331,192 @@ export async function embedWithRetry(
   return last as EmbeddingResult | EmbeddingError;
 }
 
-/**
- * List providers that have embedding models, marking which ones have a configured API key.
- * Aggregates from EMBEDDING_PROVIDERS + local provider_nodes.
- */
-export async function listEmbeddingProviders(): Promise<EmbeddingProviderListing[]> {
-  // Local provider nodes, listed with the embedding-typed models they expose
-  // (synced + custom rows; see nodeModalityListings.ts).
-  const nodeListings = await listProviderNodeModalityListings("embeddings");
+interface DiscoveredEmbeddingRow {
+  id?: unknown;
+  name?: unknown;
+  source?: unknown;
+  modelType?: unknown;
+  apiFormat?: unknown;
+  supportedEndpoints?: unknown;
+  endpointCapabilitySource?: unknown;
+  dimensions?: unknown;
+}
 
-  const result: EmbeddingProviderListing[] = [];
+type ListedEmbeddingModel = { id: string; name: string; dimensions: number | null };
 
-  // Process hardcoded EMBEDDING_PROVIDERS
-  for (const [providerId, config] of Object.entries(EMBEDDING_PROVIDERS)) {
-    let hasKey = false;
-    try {
-      const creds = await getProviderCredentials(providerId, null, null, null, {
-        serviceKind: "embedding",
-      });
-      hasKey = !!(
-        creds &&
-        !("allRateLimited" in creds && creds.allRateLimited) &&
-        (("apiKey" in creds ? !!creds.apiKey : false) ||
-          ("accessToken" in creds ? !!creds.accessToken : false))
-      );
-    } catch {
-      hasKey = false;
-    }
+function hasOperatorNonEmbeddingOverride(row: DiscoveredEmbeddingRow): boolean {
+  const isOperatorOverride =
+    row.endpointCapabilitySource === "operator" || row.source === "endpoint-override";
+  if (!isOperatorOverride) return false;
+  if (Array.isArray(row.supportedEndpoints)) {
+    return !row.supportedEndpoints.includes("embeddings");
+  }
+  return (
+    (typeof row.modelType === "string" && row.modelType !== "embedding") ||
+    (typeof row.apiFormat === "string" && row.apiFormat !== "embeddings")
+  );
+}
 
-    result.push({
-      provider: providerId,
-      hasKey,
-      models: config.models.map((m) => ({
-        id: `${providerId}/${m.id}`,
-        name: m.name,
-        dimensions: m.dimensions ?? null,
-      })),
+function isEmbeddingDiscoveredRow(row: DiscoveredEmbeddingRow): boolean {
+  if (row.endpointCapabilitySource === "operator" && Array.isArray(row.supportedEndpoints)) {
+    return row.supportedEndpoints.includes("embeddings");
+  }
+  if (row.modelType === "embedding" || row.apiFormat === "embeddings") return true;
+  return Array.isArray(row.supportedEndpoints) && row.supportedEndpoints.includes("embeddings");
+}
+
+function applyDiscoveredEmbeddingRow(
+  byRawId: Map<string, ListedEmbeddingModel>,
+  providerId: string,
+  row: DiscoveredEmbeddingRow
+): void {
+  if (!row || typeof row !== "object" || typeof row.id !== "string") return;
+  const rawId = row.id.trim();
+  if (!rawId) return;
+
+  if (hasOperatorNonEmbeddingOverride(row)) {
+    byRawId.delete(rawId);
+    return;
+  }
+
+  const existing = byRawId.get(rawId);
+  if (!existing && !isEmbeddingDiscoveredRow(row)) return;
+
+  const rowDims =
+    typeof row.dimensions === "number" && Number.isFinite(row.dimensions) && row.dimensions > 0
+      ? row.dimensions
+      : null;
+  const name = (typeof row.name === "string" && row.name.trim()) || existing?.name || rawId;
+  byRawId.set(rawId, {
+    id: `${providerId}/${rawId}`,
+    name,
+    dimensions: rowDims ?? existing?.dimensions ?? inferKnownEmbeddingDimensions(rawId) ?? null,
+  });
+}
+
+function applyDiscoveredEmbeddingRows(
+  byRawId: Map<string, ListedEmbeddingModel>,
+  providerId: string,
+  rows: DiscoveredEmbeddingRow[] | undefined
+): void {
+  if (!Array.isArray(rows)) return;
+  for (const row of rows) {
+    applyDiscoveredEmbeddingRow(byRawId, providerId, row);
+  }
+}
+
+function mergeDiscoveredEmbeddingModels(
+  providerId: string,
+  curatedModels: Array<{ id: string; name: string; dimensions?: number }>,
+  syncedRows: DiscoveredEmbeddingRow[] | undefined,
+  customRows: DiscoveredEmbeddingRow[] | undefined
+): ListedEmbeddingModel[] {
+  const byRawId = new Map<string, ListedEmbeddingModel>();
+  for (const m of curatedModels) {
+    byRawId.set(m.id, {
+      id: `${providerId}/${m.id}`,
+      name: m.name,
+      dimensions: m.dimensions ?? inferKnownEmbeddingDimensions(m.id) ?? null,
     });
   }
+  applyDiscoveredEmbeddingRows(byRawId, providerId, syncedRows);
+  applyDiscoveredEmbeddingRows(byRawId, providerId, customRows);
+  return Array.from(byRawId.values());
+}
 
-  // Local provider nodes (curated entries win on prefix collisions).
-  const curatedIds = new Set(result.map((p) => p.provider));
-  for (const listing of nodeListings) {
-    if (curatedIds.has(listing.provider)) continue;
-    curatedIds.add(listing.provider);
-    result.push(listing);
+async function readSyncedEmbeddingCatalog(): Promise<
+  Record<string, DiscoveredEmbeddingRow[] | undefined>
+> {
+  try {
+    return (await getAllActiveSyncedModels()) as Record<string, DiscoveredEmbeddingRow[]>;
+  } catch {
+    return {};
   }
+}
 
-  // Generic fallback: configured OpenAI-compatible chat providers without a
-  // curated embedding entry (groq, mistral, vercel-ai-gateway, ...) expose a
-  // derivable /embeddings endpoint. They appear with an empty model catalog —
-  // the UI offers free-text input for the model id. Curated + local nodes win.
+async function readCustomEmbeddingCatalog(): Promise<
+  Record<string, DiscoveredEmbeddingRow[] | undefined>
+> {
+  const out: Record<string, DiscoveredEmbeddingRow[] | undefined> = {};
+  try {
+    const raw = (await getAllCustomModels()) as Record<string, unknown>;
+    for (const [providerId, rows] of Object.entries(raw)) {
+      if (Array.isArray(rows)) out[providerId] = rows as DiscoveredEmbeddingRow[];
+    }
+  } catch {
+    return {};
+  }
+  return out;
+}
+
+async function hasEmbeddingProviderCredentials(providerId: string): Promise<boolean> {
+  try {
+    const creds = await getProviderCredentials(providerId, null, null, null, {
+      serviceKind: "embedding",
+    });
+    if (!creds || ("allRateLimited" in creds && creds.allRateLimited)) return false;
+    return ("apiKey" in creds && !!creds.apiKey) || ("accessToken" in creds && !!creds.accessToken);
+  } catch {
+    return false;
+  }
+}
+
+async function collectDerivableEmbeddingProviders(): Promise<EmbeddingProviderListing[]> {
+  const listings: EmbeddingProviderListing[] = [];
   try {
     const { REGISTRY } = await import("@omniroute/open-sse/config/providerRegistry.ts");
     const chatRegistry = REGISTRY as Record<string, { baseUrl?: string } | undefined>;
     // Cheap sync pass first: which providers CAN derive an endpoint at all.
-    const derivable: string[] = [];
-    for (const id of Object.keys(chatRegistry)) {
-      if (
-        !getEmbeddingProvider(id) &&
-        deriveEmbeddingProviderForChatProvider(id, chatRegistry[id])
-      ) {
-        derivable.push(id);
-      }
-    }
-    // Credential lookups only for derivable candidates (a handful), not the
-    // whole registry.
+    const derivable = Object.keys(chatRegistry).filter(
+      (id) =>
+        !getEmbeddingProvider(id) && deriveEmbeddingProviderForChatProvider(id, chatRegistry[id])
+    );
+    // Credential lookups only for derivable candidates (a handful), not the whole registry.
     for (const id of derivable) {
-      let hasKey = false;
-      try {
-        const creds = await getProviderCredentials(id, null, null, null, {
-          serviceKind: "embedding",
-        });
-        hasKey = !!(
-          creds &&
-          !("allRateLimited" in creds && creds.allRateLimited) &&
-          (("apiKey" in creds ? creds.apiKey : undefined) ||
-            ("accessToken" in creds ? creds.accessToken : undefined))
-        );
-      } catch {
-        hasKey = false;
-      }
-      if (hasKey) {
-        result.push({ provider: id, hasKey: true, models: [] });
+      if (await hasEmbeddingProviderCredentials(id)) {
+        listings.push({ provider: id, hasKey: true, models: [] });
       }
     }
   } catch {
     // Listing enhancement is best-effort; never fail the endpoint.
   }
+  return listings;
+}
 
+/**
+ * List providers that have embedding models, marking which ones have a configured API key.
+ * Aggregates from EMBEDDING_PROVIDERS (enriched with synced/custom embedding models) + local provider_nodes.
+ */
+export async function listEmbeddingProviders(): Promise<EmbeddingProviderListing[]> {
+  const [nodeListings, syncedByProvider, customByProvider] = await Promise.all([
+    listProviderNodeModalityListings("embeddings"),
+    readSyncedEmbeddingCatalog(),
+    readCustomEmbeddingCatalog(),
+  ]);
+
+  const result: EmbeddingProviderListing[] = [];
+  const seenProviders = new Set<string>();
+
+  for (const [providerId, config] of Object.entries(EMBEDDING_PROVIDERS)) {
+    seenProviders.add(providerId);
+    result.push({
+      provider: providerId,
+      hasKey: await hasEmbeddingProviderCredentials(providerId),
+      models: mergeDiscoveredEmbeddingModels(
+        providerId,
+        config.models,
+        syncedByProvider[providerId],
+        customByProvider[providerId]
+      ),
+    });
+  }
+
+  for (const listing of nodeListings) {
+    if (seenProviders.has(listing.provider)) continue;
+    seenProviders.add(listing.provider);
+    result.push(listing);
+  }
+
+  result.push(...(await collectDerivableEmbeddingProviders()));
   return result;
 }

@@ -10,11 +10,11 @@ OmniRoute npm + Docker कलाकृती प्रकाशित करत�
 | --------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------ | ----------------------------------------------------- |
 | SLSA उद्गम (npm)            | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                           | प्रकाशन अयशस्वी झाल्यासच | बॅज npmjs / `npm audit signatures`                    |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                           | पिढी अयशस्वी झाली तरच    | मालमत्ता + आर्टिफॅक्ट रिलीज करा                       |
-| SBOM प्रतिमा                | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (विलीन)                | सल्लागार                 | CycloneDX कलाकृती                                     |
+| SBOM प्रतिमा                | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (विलीन)                | सल्लागार                 | CycloneDX वर्कफ्लो रन आर्टिफॅक्ट                      |
 | SBOM प्रतिमा प्रमाणीकरण     | BuildKit द्वारे `docker/build-push-action` (`sbom: generator=…`, पिन केलेला syft स्कॅनर) | `docker-publish.yml` (बिल्ड, सर्व 4 प्रकार) | बिल्ड अयशस्वी झाल्यासच   | SPDX SBOM रेजिस्ट्रीमधील इमेज इंडेक्सशी संलग्न आहे    |
 | उत्पत्ती प्रतिमा प्रमाणीकरण | BuildKit द्वारे `docker/build-push-action` (`provenance: mode=max`)                      | `docker-publish.yml` (बिल्ड, सर्व 4 प्रकार) | बिल्ड अयशस्वी झाल्यासच   | रेजिस्ट्रीमधील इमेज इंडेक्सशी जोडलेलेSLSA प्रोव्हेन्स |
 | Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (विलीन)                | सल्लागार                 | SARIF (HIGH+CRITICAL) → सुरक्षा टॅब                   |
-| त्रिवेणी CRITICAL गेट       | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (विलीन)                | **अवरोधित करणे**         | निश्चित करण्यायोग्य CRITICAL वर `exit-code: '1'`      |
+| त्रिवि CRITICAL गेट         | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (विलीन)                | **अवरोधित करणे**         | निश्चित करण्यायोग्य CRITICAL वर `exit-code: '1'`      |
 | osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)               | **अवरोधित करणे**         | ratchets `metrics.vulnCount` (दिशा:खाली)              |
 | OpenSSF स्कोअरकार्ड         | `ossf/scorecard-action`                                                                  | `scorecard.yml` (क्रॉन)                     | सल्लागार                 | SARIF → सुरक्षा + बॅज                                 |
 
@@ -24,9 +24,9 @@ OmniRoute npm + Docker कलाकृती प्रकाशित करत�
 
 ## प्रतिमा साक्ष्यीकरणे पडताळत आहे
 
-साक्षांकित SPDX SBOM अंतिम इमेज स्टेजला कव्हर करते, जे BuildKit डीफॉल्ट आहे. `merge` जॉब अजूनही `main` व्यतिरिक्त इतर आवृत्त्यांसाठी वर्कफ्लो रन आर्टिफॅक्ट म्हणून पूरक CycloneDX SBOM प्रकाशित करण्यासाठी `anchore/sbom-action` वापरते.
+साक्षांकित SPDX SBOM अंतिम इमेज स्टेजला कव्हर करते, जे BuildKit डीफॉल्ट आहे. `merge` जॉब अजूनही `main` व्यतिरिक्त इतर आवृत्त्यांसाठी वर्कफ्लो रन आर्टिफॅक्ट म्हणून पूरक CycloneDX SBOM प्रकाशित करण्यासाठी `anchore/sbom-action` वापरते. हे GitHub रिलीझशी संलग्न केलेले नाही: जॉबमध्ये फक्त `contents: read` आहे, त्यामुळे कृतीचे प्रकाशन अपलोड बंद केले आहे.
 
-`<version>` एका प्रकाशित आवृत्तीसह पुनर्स्थित करा ज्यात साक्ष्यीकरण समाविष्ट आहे आणि या आदेश चालवा.
+`<version>` एका प्रकाशित आवृत्तीसह पुनर्स्थित करा ज्यामध्ये साक्ष्यीकरण समाविष्ट आहे आणि या आदेश चालवा.
 
 ```sh
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'

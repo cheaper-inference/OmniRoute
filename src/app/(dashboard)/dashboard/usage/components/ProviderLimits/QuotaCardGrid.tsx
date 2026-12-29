@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { PROVIDER_ORDER } from "./constants";
+import { PROVIDER_ORDER, canonicalQuotaProviderGroup } from "./constants";
 import { useProviderOrder } from "./useProviderOrder";
 import { ProviderSortContext, SortableProviderBlock } from "./ProviderRowSort";
 import QuotaCard from "./QuotaCard";
@@ -31,6 +31,8 @@ interface Props {
   lastRefreshedAt: Record<string, string | undefined>;
   emailsVisible: boolean;
   providerLabels: Record<string, string>;
+  /** Shared page clock (epoch ms) so every card countdown follows one refreshed clock. */
+  now: number;
   renderInlineQuotaSummary?: (quota: any) => ReactNode;
   onRefresh: (id: string, provider: string) => void;
   onOpenCutoff: (connection: any) => void;
@@ -134,9 +136,10 @@ function buildProviderGroups(
 ) {
   const groups = new Map<string, typeof connections>();
   for (const conn of connections) {
-    const list = groups.get(conn.provider) ?? [];
+    const groupKey = canonicalQuotaProviderGroup(conn.provider);
+    const list = groups.get(groupKey) ?? [];
     list.push(conn);
-    groups.set(conn.provider, list);
+    groups.set(groupKey, list);
   }
 
   return [...groups.entries()]
@@ -230,6 +233,7 @@ function ProviderQuotaSection({
   lastRefreshedAt,
   emailsVisible,
   providerLabels,
+  now,
   onRefresh,
   onOpenCutoff,
   onOpenResetCredits,
@@ -277,6 +281,7 @@ function ProviderQuotaSection({
               refreshedAt={lastRefreshedAt[conn.id]}
               emailsVisible={emailsVisible}
               providerLabel={providerLabels[conn.provider] || conn.provider}
+              now={now}
               onRefresh={() => onRefresh(conn.id, conn.provider)}
               onOpenCutoff={() => onOpenCutoff(conn)}
               onOpenResetCredits={() => onOpenResetCredits?.(conn.id, conn.provider)}
@@ -303,6 +308,7 @@ export default function QuotaCardGrid({
   lastRefreshedAt,
   emailsVisible,
   providerLabels,
+  now,
   renderInlineQuotaSummary: _renderInlineQuotaSummary,
   onRefresh,
   onOpenCutoff,
@@ -320,9 +326,13 @@ export default function QuotaCardGrid({
   summaryFailed,
 }: Props) {
   const t = useTranslations("usage");
-  const { order, custom, reset, reorder } = useProviderOrder(connections.map((c) => c.provider));
+  const { order, custom, reset, reorder } = useProviderOrder(
+    connections.map((c) => canonicalQuotaProviderGroup(c.provider))
+  );
   const orderedConnections = [...connections].sort(
-    (a, b) => order.indexOf(a.provider) - order.indexOf(b.provider)
+    (a, b) =>
+      order.indexOf(canonicalQuotaProviderGroup(a.provider)) -
+      order.indexOf(canonicalQuotaProviderGroup(b.provider))
   );
   if (connections.length === 0) return null;
 
@@ -336,6 +346,7 @@ export default function QuotaCardGrid({
       refreshedAt={lastRefreshedAt[conn.id]}
       emailsVisible={emailsVisible}
       providerLabel={providerLabels[conn.provider] || conn.provider}
+      now={now}
       onRefresh={() => onRefresh(conn.id, conn.provider)}
       onOpenCutoff={() => onOpenCutoff(conn)}
       onOpenResetCredits={() => onOpenResetCredits?.(conn.id, conn.provider)}
@@ -421,6 +432,7 @@ export default function QuotaCardGrid({
                 lastRefreshedAt={lastRefreshedAt}
                 emailsVisible={emailsVisible}
                 providerLabels={providerLabels}
+                now={now}
                 onRefresh={onRefresh}
                 onOpenCutoff={onOpenCutoff}
                 onOpenResetCredits={onOpenResetCredits}

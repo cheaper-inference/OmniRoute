@@ -5,7 +5,8 @@
  * vs. applying OmniRoute's own caching strategy.
  *
  * Client-side caching (e.g., Claude Code) is preserved when:
- * 1. Client is Claude Code or similar caching-aware client
+ * 1. Client is Claude Code or similar caching-aware client, or sent explicit markers that the
+ *    destination honors (see clientSentHonoredCacheControl)
  * 2. Provider supports prompt caching (Anthropic, etc.)
  *
  * Combo membership / routing strategy no longer gates preservation: rewriting a
@@ -109,7 +110,10 @@ const CACHING_PROVIDERS = new Set([
   // `prompt_cache_key` cache-routing hint for OpenAI in chatCore.
   "openai",
   "codex",
+  "chatgpt",
   "azure",
+  // `azure` is only the alias; the Azure OpenAI provider id (and its model prefix) is `azure-openai`.
+  "azure-openai",
   // Mistral caches the longest matching prefix automatically (64-token blocks, cached
   // tokens billed at 10%) and `prompt_cache_key` raises the hit chance. It rejects
   // explicit cache_control markers, so it stays out of OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS.
@@ -155,7 +159,15 @@ const OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS = new Set([
 /** Providers whose cache is populated from the longest matching prefix without
  * an explicit `cache_control` breakpoint. This is deliberately narrower than
  * CACHING_PROVIDERS, which also includes explicit-breakpoint providers. */
-const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set(["openai", "codex", "azure", "mistral"]);
+const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set([
+  "openai",
+  "codex",
+  "chatgpt",
+  "azure",
+  "azure-openai",
+  "mistral",
+  "deepseek",
+]);
 
 // #18787: these provider lanes contain both caching and non-caching upstream models.
 // Enable the implicit-cache guard only for a verified model, or a per-connection
@@ -384,7 +396,7 @@ export function providerSupportsCaching(
   return isClaudeTargetFormat(targetFormat);
 }
 
-function allowsAutomaticPrefixCaching(override?: ConnectionCacheOverride | null): boolean {
+export function allowsAutomaticPrefixCaching(override?: ConnectionCacheOverride | null): boolean {
   const passthrough = override?.cacheControlPassthrough;
   return (
     override?.supportsPromptCaching !== false &&
@@ -448,7 +460,12 @@ const EXPLICIT_CLIENT_MARKER_PROVIDERS = new Set(["digitalocean"]);
 function blocksCarryCacheControl(blocks: unknown): boolean {
   return (
     Array.isArray(blocks) &&
-    blocks.some((block) => !!block && typeof block === "object" && "cache_control" in block)
+    blocks.some(
+      (block) =>
+        !!block &&
+        typeof block === "object" &&
+        (block as { cache_control?: unknown }).cache_control != null
+    )
   );
 }
 
@@ -498,12 +515,23 @@ function countMarkersInBlock(block: unknown): number {
   return own + countMarkersInBlocks((block as { content?: unknown }).content);
 }
 
-/** True when this provider honors client markers and the request body carries at least one. */
+/**
+ * True when the request body carries at least one marker and this destination honors it: a
+ * provider listed above, or an OpenAI-format upstream that accepts `cache_control` (#24555).
+ */
 export function clientSentHonoredCacheControl(
   provider: string | null | undefined,
-  body: unknown
+  body: unknown,
+  targetFormat?: string | null,
+  connectionCacheOverride?: ConnectionCacheOverride | null,
+  model?: string | null
 ): boolean {
-  if (!provider || !EXPLICIT_CLIENT_MARKER_PROVIDERS.has(provider.toLowerCase())) return false;
+  if (!provider) return false;
+  const honorsClientMarkers =
+    EXPLICIT_CLIENT_MARKER_PROVIDERS.has(provider.toLowerCase()) ||
+    (targetFormat?.toLowerCase() === "openai" &&
+      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model));
+  if (!honorsClientMarkers) return false;
   const { system, messages, tools } = (body ?? {}) as Record<string, unknown>;
   return (
     blocksCarryCacheControl(system) ||

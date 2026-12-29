@@ -11,6 +11,7 @@ import { cliAuthOnlyConfigSchema } from "@/shared/validation/schemas/cli";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { createMultiBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import {
   configClobberRefusalResponse,
   parseJsonObject,
@@ -191,7 +192,7 @@ async function prepareLettaAuthFile(
   // Back up existing lmstudio provider before overwriting
   if (existingProvider && !isOmniRouteUrl(existingProvider.base_url)) {
     const backupPath = getBackupPath();
-    await fs.writeFile(backupPath, JSON.stringify(existingProvider, null, 2));
+    await writeOwnerOnlyFile(backupPath, JSON.stringify(existingProvider, null, 2));
   }
 
   return { authFile, authPath };
@@ -255,7 +256,7 @@ export async function POST(request: Request) {
       updated_at: new Date().toISOString(),
     };
 
-    await fs.writeFile(authPath, JSON.stringify(authFile, null, 2));
+    await writeOwnerOnlyFile(authPath, JSON.stringify(authFile, null, 2));
 
     return NextResponse.json({
       success: true,
@@ -311,7 +312,7 @@ export async function DELETE(request: Request) {
     }
 
     if (changed) {
-      await fs.writeFile(authPath, JSON.stringify(authFile, null, 2));
+      await writeOwnerOnlyFile(authPath, JSON.stringify(authFile, null, 2));
     }
 
     // ── 2. Reset backend mode to api in settings.json ──

@@ -12,7 +12,7 @@
 | **ติดตั้ง (เปิด VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ต้องการผู้ให้บริการโมเดลภาษาที่เข้ากันได้และแชท APIs |
 | **ที่มา/ประเด็น**      | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                         |
 | **กำหนดให้มี**         | รหัส VS 1.104 + (1.122 + เพื่อใช้งานโดยไม่ต้องลงชื่อเข้าใช้ GitHub หรือแผน Copilot )                                       |
-| **รุ่นปัจจุบัน**       | OmniCopilot v1.5.3 บนทั้งสองร้านค้า (เผยแพร่ 29-11-2569)                                                                   |
+| **รุ่นปัจจุบัน**       | OmniCopilot v1.5.5 บนทั้งสองร้านค้า (เผยแพร่ 13-12-2569)                                                                   |
 
 เปิดสแนปชอตของร้านค้า** 02-12-2569 (13:25 UTC)** , รุ่นปัจจุบัน:** การติดตั้ง Marketplace 54,469 ครั้ง** และ** 23,856 เปิดการดาวน์โหลด VSX** . สิ่งเหล่านี้เป็นตัวชี้วัดร้านค้าที่แตกต่างกัน ไม่ใช่จำนวนผู้ใช้รวมกัน ที่มา: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) และ [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest)
 

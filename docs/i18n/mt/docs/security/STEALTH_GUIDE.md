@@ -121,9 +121,9 @@ Applikat għal: blokki `system`, kollha `messages[].content`, u `tools[].descrip
 
 Għal relays Anthropic ta' partijiet terzi li jaċċettaw biss traffiku ta' "Kodiċi Claude reali":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` awtomatikament
 - It-toggle għal kull konnessjoni "Ippermetti redact-thinking beta" żżid `redact-thinking-2026-02-12` meta CC Kompatibbli upstream speċifikament teħtieġ flussi ta' ħsieb rediġjati
 - Il-konnessjoni għal kull konnessjoni "Enable summarized thinking display" toggle stores `providerSpecificData.requestDefaults.summarizeThinking` u żżid `display: "summarized"` ma' CC Talbiet ta' ħsieb kompatibbli li ma kinux diġà stabbilixxew mod ta' wiri
@@ -160,10 +160,10 @@ L-infurzar upstream huwa mixgħul** in-naha ta Google** , xejn OmniRoute jista j
 
 **Pożizzjoni rakkomandata:**
 
-1. Żomm `ANTIGRAVITY_CREDITS=off` default sakemm l-operatur ma jaċċettax b'mod espliċitu kreditu mħallas u riskju ta' infurzar tal-kont. `retry` l-ewwel jibgħat it-talba normali u jinjetta l-krediti l-aktar darba wara kwota eliġibbli 429; `always` jinjetta krediti fuq l-ewwel talba.
+1. Żomm iż- `ANTIGRAVITY_CREDITS=off` default sakemm l-operatur ma jaċċettax b'mod espliċitu kreditu mħallas u riskju ta' infurzar tal-kont. `retry` l-ewwel jibgħat it-talba normali u jinjetta l-krediti l-aktar darba wara kwota eliġibbli 429; `always` jinjetta krediti fuq l-ewwel talba.
 2. **Ifrex it-tagħbija bejn il-fornituri permezz ta' Auto-Combo** (`model: "auto"` jew `kr/glm/etc` -combo) minflok satura kont Antigravity wieħed.
 3. **Issettja limiti RPM kull konnessjoni** fil-paġna tal-editjar tal-fornitur Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM huwa limitu ta' fuq difiżibbli għal użu sostnut.
-4. **Uża netwerking upstream stabbli, ikkontrollat mill-operatur** u tevita li taqsam kont wieħed bejn utenti jew tagħbija tax-xogħol mhux relatati.
+4. **Uża netwerking upstream stabbli u kkontrollat mill-operatur** u tevita li taqsam kont wieħed bejn utenti jew tagħbija tax-xogħol mhux relatati.
 5. **Jekk ipprojbit** : appell permezz ta `support.google.com` → "Restore Workspace/Account access" bl-eżatt `quota_exceeded` / `service disabled` response body Google mibgħut. Ir-restawr mhuwiex garantit.
 
 Ir-referenza tal-ambjent tiddokumenta l-implikazzjonijiet tal-kont u tal-infiq ta’ kull mod ta’ krediti.
@@ -195,6 +195,30 @@ Punti ta' kuntatt:
 - `open-sse/executors/antigravity.ts` — jaqra `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — credential plumbing
 - Rapport oriġinali tal-inċident: Diskussjoni [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Fakultattiv Go TLS sidecar għall-profil `cli`
+
+Il-bandiera tal-karatteristika `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (default `false`) tibgħat it-talbiet HTTP 'il barra tal-profil tal-klijent `cli` tal-fornituri `antigravity` u `agy` permezz ta' helper Go żgħir, għalhekk il-handshake TLS u l-qafas HTTP/1.1 jiġu mil-librerija standard ta' Go, kif jagħmlu għall- Antigravity CLI innifsu. Profili oħra tal-klijenti u fornituri oħra qatt ma jużawha. Ġie mibgħut #21477 bħala trasport opt-in (reviżjoni ta 'appoġġ: #22565), u ma jbiddilx in-noti tar-riskju tal-kont hawn fuq.
+
+**Ambjenti appoġġjati**
+
+- L-helper huwa binarju separat mibni minn `open-sse/native/antigravity-go-tls/` b'Go 1.22 jew aktar ġdid, għall-pjattaforma tal-host tal-bini meta dik hija Linux, macOS jew Windows fuq x64 jew arm64. `npm run build` jibniha meta `go` ikun fuq iż- PATH u tikkopjah fil-pakkett waħdu; mingħajr Go, il-bini zkuk `Antigravity Go TLS sidecar skipped` u tkompli. Fi checkout tas-sors, `npm run build:native:antigravity-go-tls` jibniha fil-post.
+- Fl-istartjar, OmniRoute tfittex `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` fuq Windows) taħt l-għerq tal-app: l-għerq tal-proġett stabbilit `next.config.mjs`, jew id-direttorju ta ' `server.js` fil-bini waħdu.
+- Stampi mibnija mir-repożitorju `Dockerfile` ma fihomx il-helper, għax l-istadju tal-bini m'għandux Go toolchain. Hemmhekk il-bandiera m'għandha l-ebda effett.
+
+**Limitazzjonijiet magħrufa**
+
+- Il-helper jibda biss meta s-server jibda, għalhekk it-tidwir tal-bandiera jeħtieġ li jerġa 'jibda.
+- Jekk il-binarju huwa nieqes, ma jirrapportax lest fi żmien 5 sekondi, jew joħroġ aktar tard, it-talbiet jużaw il-mogħdija `fetch` standard. OmniRoute ma jerġax jibda l-helper sakemm is-server jerġa' jibda.
+- Talba tuża wkoll il-mogħdija `fetch` standard meta tgħaddi minn relay proxy jew proxy li l-iskema tiegħu mhix `http`, `https`, `socks5` jew `socks5h`, meta l-korp tagħha jkun stream jew `FormData`, jew meta teħtieġ dispatcher personalizzat jew DNS pinning.
+- Talba taqa' lura għall-mogħdija `fetch` standard meta qatt ma laħqet lill-helper, jew meta l-helper jirrapporta żball li juri li ma ntbagħat xejn upstream: konnessjoni miċħuda, host ma nstabx, ċertifikat TLS miċħud, setting ta' proxy li ma jistax jintuża, jew metadata talba li ma tistax taqra. Talba li min iċempel ikkanċella, destinazzjoni imblukkata mill-gwardja 'l barra, u direzzjoni mill-ġdid it-talba ma tippermettix tfalli minflok. Wara kwalunkwe żball ieħor, timeouts inklużi, it-talbiet `GET`, `HEAD` u `OPTIONS` biss jerġgħu jiġu ppruvati; kwalunkwe talba oħra, bħal chat `POST`, tonqos minflok tintbagħat darbtejn.
+- Il-helper jisma' biss fuq `127.0.0.1`, fuq port li OS jassenja, u jaċċetta biss talbiet li jġorru t-token OmniRoute jgħaddilu mal-istartjar.
+
+Punti ta' kuntatt:
+
+- `open-sse/utils/antigravityGoFetch.ts` — liema talbiet jużaw il-helper, u r-regoli fallback
+- `open-sse/utils/antigravityGoTlsStartup.ts` — tfittxija binarja u l-istartjar
+- `scripts/build/build-antigravity-go-tls.mjs` — il-bini fakultattiv
 
 ---
 
@@ -265,14 +289,16 @@ L-endpoints MITM kollha jeħtieġu awtentikazzjoni tal-ġestjoni (`requireCliToo
 
 | Varjabbli           | Default                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(mitfi; ara n-nota hawn taħt)_               |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Ikkunsmat minn `open-sse/executors/base.ts::buildHeaders()` permezz ta' tfittxija dinamika.** Bump dawn meta l-fornituri jirrilaxxaw verżjonijiet ġodda CLI** — stale UA kordi jibdew jiġu miċħuda bħala klijenti antikwati.
+
+Kiro jibni l-identità tiegħu `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, iż- machineId a hash tal-identifikatur tal-kont) u japplika `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` biss meta jsemmi Kiro IDE verżjoni aktar ġdida mill-pin. Biex issegwi Kiro version-floor bump, issettja `KIRO_IDE_VERSION` minflok.
 
 ## Swiċċijiet tal-Mod ta’ Kompatibbiltà tas-CLI (`.env.example` taqsima 13)
 

@@ -28,6 +28,43 @@ async function resolve(after: string, body = after) {
 test.beforeEach(() => cache.__resetCatalogBuilderRunsForTest());
 test.after(cleanup);
 
+test("includeGenerated splits cache entries in both request orders", async () => {
+  for (const firstGenerated of [false, true]) {
+    cache.__resetCatalogBuilderRunsForTest();
+    let builds = 0;
+    const read = async (includeGenerated?: string) => {
+      const url = new URL("http://localhost/v1/models?prefix=canonical&configuredOnly=true");
+      if (includeGenerated !== undefined)
+        url.searchParams.set("includeGenerated", includeGenerated);
+      const request = new Request(url, {
+        headers: { authorization: "Bearer catalog-generated-fixture" },
+      });
+      const response = await cache.resolveCachedCatalogResponse(
+        request,
+        headers,
+        async (incoming) => {
+          builds++;
+          const optedIn = new URL(incoming.url).searchParams.get("includeGenerated") === "true";
+          return payload(optedIn ? "with marker" : "default");
+        }
+      );
+      return response.text();
+    };
+
+    assert.equal(
+      await read(firstGenerated ? "true" : undefined),
+      firstGenerated ? "with marker" : "default"
+    );
+    assert.equal(
+      await read(firstGenerated ? undefined : "true"),
+      firstGenerated ? "default" : "with marker"
+    );
+    assert.equal(await read("false"), "default");
+    assert.equal(await read("true"), "with marker");
+    assert.equal(builds, 2);
+  }
+});
+
 test("retention regression: response cache evicts after 64 distinct unknown cursors", async () => {
   for (let i = 0; i < 65; i++) await resolve(`unknown-${i}`);
   assert.equal(await resolve("unknown-0", "rebuilt"), "rebuilt");

@@ -94,6 +94,14 @@ export const COOLDOWN_MS = {
   // until the operator enters a Project ID, so keep the connection excluded
   // from selection for a long window (mirrors the geo-blocked treatment).
   gcpProjectRequired: 24 * 60 * 60 * 1000,
+  // Plan-harness refusal (#22914): nothing changes until the operator fixes the
+  // plan, so keep the connection excluded for a long window (mirrors
+  // geoBlocked/gcpProjectRequired). Not used for relay client allowlists, which
+  // depend on the calling client.
+  planHarnessRefusal: 24 * 60 * 60 * 1000,
+  // Kimi Coding login refused because the membership was not verified or the client was not
+  // accepted. Kimi's own advice for the first one is to wait a moment and retry.
+  kimiAccountRefusal: 2 * 60 * 1000,
 };
 
 /**

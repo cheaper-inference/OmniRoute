@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { imageFormatSchema } from "./outputFormat.ts";
+
 type ImagePart = { bytes: Buffer; mime?: string | null };
 type AppendField = (name: string, value: string) => void;
 type AppendFile = (name: string, filename: string, mime: string, bytes: Buffer) => void;
@@ -36,6 +39,27 @@ function appendNativeOpenAIEditFiles(
   if (mask) appendFile("mask", "mask.png", "image/png", mask);
 }
 
+// A blank output_format means "not requested", as before validation existed.
+const blankAsAbsent = (value: unknown) =>
+  typeof value === "string" && !value.trim() ? undefined : value;
+
+const nativeOpenAIEditOptionsSchema = z.object({
+  output_format: z.preprocess(
+    blankAsAbsent,
+    z.string().trim().toLowerCase().pipe(imageFormatSchema).nullish()
+  ),
+  frame_count: z.number().int().nullish(),
+  frame_duration_ms: z.number().int().nullish(),
+});
+
+/** Null when the native OpenAI edit options are valid; otherwise the 400 message naming the field. */
+export function invalidNativeOpenAIEditOptions(options: Record<string, unknown>): string | null {
+  const parsed = nativeOpenAIEditOptionsSchema.safeParse(options);
+  if (parsed.success) return null;
+  const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
+  return `Invalid OpenAI image edit options: ${fields.join(", ")}`;
+}
+
 export function appendNativeOpenAIEditOptions(
   appendField: AppendField,
   options: Record<string, unknown>
@@ -61,6 +85,33 @@ export function appendNativeOpenAIEditOptions(
   ) {
     appendField("output_compression", String(compression));
   }
+}
+
+/** The text fields of an OpenAI-compatible multipart edit, in the order the upstream gets them. */
+export function appendOpenAIEditFields(
+  appendField: AppendField,
+  fields: {
+    controls: { quality?: string; background?: string };
+    model: string;
+    prompt: string;
+    size?: string | null;
+    responseFormat?: string | null;
+    count: number;
+    nativeOpenAI: boolean;
+    options?: Record<string, unknown> | null;
+  }
+) {
+  const { controls, model, prompt, size, responseFormat, count, nativeOpenAI, options } = fields;
+  if (controls.quality) appendField("quality", controls.quality);
+  if (controls.background) appendField("background", controls.background);
+  appendField("model", model);
+  appendField("prompt", prompt);
+  if (size) appendField("size", size);
+  if (responseFormat && usesOpenAIEditResponseFormat(nativeOpenAI, model)) {
+    appendField("response_format", responseFormat);
+  }
+  appendField("n", String(count));
+  if (nativeOpenAI && options) appendNativeOpenAIEditOptions(appendField, options);
 }
 
 export function finishOpenAIEditMultipart(
