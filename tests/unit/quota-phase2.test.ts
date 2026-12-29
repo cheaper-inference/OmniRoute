@@ -60,7 +60,9 @@ test("parseProviderQuotaHeaders: parses Anthropic rate limit headers", () => {
   assert.equal(parsed?.windowResetMs, 30000);
 });
 
-test("applyQuotaHeadersToState & getQuotaAnalyticsSummary: records and aggregates quota analytics", () => {
+test("applyQuotaHeadersToState & getQuotaAnalyticsSummary: records and aggregates quota analytics", (t) => {
+  // Usage is counted per clock window, so the write and the read must share the same instant.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const connId = "test-conn-p2-01";
   const model = "gpt-4o";
   const headers = {
