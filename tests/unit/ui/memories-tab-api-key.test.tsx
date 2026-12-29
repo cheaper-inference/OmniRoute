@@ -204,6 +204,18 @@ const MEMORIES = [
     updatedAt: "2026-01-03T00:00:00Z",
     expiresAt: null,
   },
+  {
+    id: "mem-env",
+    apiKeyId: "env-key",
+    sessionId: null,
+    type: "factual",
+    key: "user.role",
+    content: "admin",
+    metadata: {},
+    createdAt: "2026-01-04T00:00:00Z",
+    updatedAt: "2026-01-04T00:00:00Z",
+    expiresAt: null,
+  },
 ];
 
 type FetchCall = [string, { method?: string; body?: string }?];
@@ -277,9 +289,14 @@ describe("MemoriesTab API key ownership (#23114)", () => {
           ok: true,
           json: async () => ({
             data: MEMORIES,
-            total: 3,
+            total: MEMORIES.length,
             totalPages: 1,
-            stats: { total: 3, tokensUsed: 0, hitRate: 0, cacheStats: { hits: 0, misses: 0 } },
+            stats: {
+              total: MEMORIES.length,
+              tokensUsed: 0,
+              hitRate: 0,
+              cacheStats: { hits: 0, misses: 0 },
+            },
           }),
         });
       }
@@ -307,6 +324,13 @@ describe("MemoriesTab API key ownership (#23114)", () => {
     // A key that was deleted can never send a request, so its memories are not injected either.
     expect(container.querySelector("[data-testid='memory-api-key-mem-stale']")?.textContent).toBe(
       "notInjected"
+    );
+  });
+
+  it("does not flag memories of the environment key, which GET /api/keys never lists", async () => {
+    const container = await renderTab();
+    expect(container.querySelector("[data-testid='memory-api-key-mem-env']")?.textContent).toBe(
+      "env-key"
     );
   });
 
@@ -394,6 +418,9 @@ describe("MemoriesTab API key ownership (#23114)", () => {
           { key: "a", content: "no key" },
           { key: "b", content: "own key", apiKeyId: "key-1" },
           { key: "c", content: "deleted key", apiKeyId: "key-gone" },
+          { key: "d", content: "environment key", apiKeyId: "env-key" },
+          { key: "e", content: "internal key", apiKeyId: "self-loop" },
+          { key: "f", content: "padded id", apiKeyId: " env-key " },
         ]),
       ],
       "memories.json",
@@ -412,6 +439,40 @@ describe("MemoriesTab API key ownership (#23114)", () => {
       ["a", "key-2"],
       ["b", "key-1"],
       ["c", "key-2"],
+      ["d", "env-key"],
+      ["e", "key-2"],
+      ["f", "key-2"],
+    ]);
+  });
+
+  // The API updates a memory that has the same API key and key, so a field left out is erased.
+  it("keeps the session and the expiry of an imported memory", async () => {
+    const container = await renderTab();
+    const expiresAt = "2027-01-01T00:00:00.000Z";
+    nextImportFile = new File(
+      [
+        JSON.stringify([
+          { key: "a", content: "expires", sessionId: "session-1", expiresAt },
+          { key: "b", content: "exported without them", sessionId: null, expiresAt: null },
+          { key: "c", content: "written by hand" },
+        ]),
+      ],
+      "memories.json",
+      { type: "application/json" }
+    );
+    await choose(
+      container.querySelector("[data-testid='memory-import-key']") as HTMLSelectElement,
+      "key-2"
+    );
+    await act(async () => {
+      (container.querySelector("[data-testid='memory-import']") as HTMLButtonElement).click();
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    expect(postBodies().map((b) => [b.key, b.sessionId, b.expiresAt])).toEqual([
+      ["a", "session-1", expiresAt],
+      ["b", "", null],
+      ["c", "", null],
     ]);
   });
 });

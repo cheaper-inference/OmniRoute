@@ -233,7 +233,16 @@ export default function MemoriesTab() {
         const res = await fetch("/api/memory", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type, key, content, metadata, apiKeyId }),
+          body: JSON.stringify({
+            type,
+            key,
+            content,
+            metadata,
+            apiKeyId,
+            // The API updates a memory whose key already exists, and erases what is left out.
+            sessionId: typeof m.sessionId === "string" ? m.sessionId : "",
+            expiresAt: m.expiresAt || null,
+          }),
         });
         if (res.ok) imported++;
         else skipped++;
