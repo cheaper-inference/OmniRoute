@@ -14,22 +14,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { z } from "zod";
+
+import type { LaunchContext, LaunchPlan } from "../../../../../bin/cli/launch/contract.d.ts";
 import adapter from "../../../../../bin/cli/launch/adapters/aider.mjs";
 import { fixtureCtx } from "../_helpers/fixtureCtx.mjs";
 import { assertGolden, checkPlanInvariants } from "../_helpers/golden.mjs";
 
 const view = adapter.capabilities.modelList.view;
 
-function metadataIds(plan) {
+const metadataSchema = z.record(
+  z.string(),
+  z.looseObject({ max_input_tokens: z.number().optional() })
+);
+
+function readMetadata(plan: LaunchPlan) {
   const file = plan.tempFiles.find((f) => f.path === "aider.model.metadata.json");
-  return Object.keys(JSON.parse(file.contents)).map((key) => key.replace(/^openai\//, ""));
+  assert.ok(typeof file?.contents === "string");
+  return metadataSchema.parse(JSON.parse(file.contents));
 }
 
-function check(plan, ctx) {
-  checkPlanInvariants(plan, ctx, { adapter, injectedIds: metadataIds });
+function metadataIds(plan: LaunchPlan) {
+  return Object.keys(readMetadata(plan)).map((key) => key.replace(/^openai\//, ""));
 }
 
-function planFor(caseName, overrides = {}) {
+function check(plan: LaunchPlan, ctx: LaunchContext) {
+  checkPlanInvariants(plan, ctx, { adapter, injectedIds: metadataIds(plan) });
+}
+
+function planFor(
+  caseName: string,
+  overrides: Pick<
+    NonNullable<Parameters<typeof fixtureCtx>[0]>,
+    "model" | "platform" | "shell" | "args"
+  > = {}
+) {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, ...overrides });
   const plan = adapter.plan(ctx);
   check(plan, ctx);
@@ -42,6 +61,7 @@ test("aider: static capabilities", () => {
   assert.equal(adapter.capabilities.tier, "core");
   assert.equal(adapter.capabilities.protocol, "openai-chat");
   assert.equal(adapter.capabilities.modelList.strategy, "inject");
+  assert.ok(adapter.capabilities.versionGate);
   assert.equal(adapter.capabilities.versionGate.min, undefined);
   assert.equal(adapter.capabilities.versionGate.recommended, undefined);
 });
@@ -62,6 +82,7 @@ test("aider: default plan pins models, env file and metadata", () => {
   assert.ok(!plan.argv.some((a) => a.includes("${TOKEN}")));
   assert.deepEqual(plan.secretSites, [{ kind: "file", key: "aider.env" }]);
   const env = plan.tempFiles.find((f) => f.path === "aider.env");
+  assert.ok(typeof env?.contents === "string");
   assert.match(env.contents, /AIDER_OPENAI_API_BASE="http:\/\/127\.0\.0\.1:20128\/v1"/);
   assert.match(env.contents, /AIDER_OPENAI_API_KEY="\$\{TOKEN\}"/);
   assert.equal(env.mode, 0o600);
@@ -72,8 +93,7 @@ test("aider: default plan pins models, env file and metadata", () => {
 
 test("aider: model without known context omits max_input_tokens", () => {
   const { plan } = planFor("unknown-context", { model: "mystery/unknown-context" });
-  const file = plan.tempFiles.find((f) => f.path === "aider.model.metadata.json");
-  const meta = JSON.parse(file.contents);
+  const meta = readMetadata(plan);
   assert.equal(meta["openai/mystery/unknown-context"].max_input_tokens, undefined);
   assert.equal(meta["openai/openai/gpt-5.2"].max_input_tokens, 400000);
 });
@@ -113,6 +133,7 @@ test("aider: user pinned weak model is kept", () => {
 });
 
 test("aider: reject rules declared for routing flags", () => {
+  assert.ok(adapter.capabilities.passthrough);
   const flags = adapter.capabilities.passthrough.map((r) => r.flag);
   assert.deepEqual(flags, ["--openai-api-base", "--openai-api-key", "--env-file", "--api-key"]);
   assert.ok(adapter.capabilities.passthrough.every((r) => r.action === "reject"));
@@ -122,7 +143,13 @@ test("aider: empty view throws ModelNotFound", () => {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, rows: [] });
   assert.throws(
     () => adapter.plan(ctx),
-    (err) => err.code === "ModelNotFound" && typeof err.hint === "string"
+    (err: unknown) =>
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      err.code === "ModelNotFound" &&
+      "hint" in err &&
+      typeof err.hint === "string"
   );
 });
 
@@ -130,6 +157,7 @@ test("aider: no model throws ModelRequired", () => {
   const ctx = fixtureCtx({ tool: adapter.id, viewSpec: view, model: null });
   assert.throws(
     () => adapter.plan(ctx),
-    (err) => err.code === "ModelRequired"
+    (err: unknown) =>
+      typeof err === "object" && err !== null && "code" in err && err.code === "ModelRequired"
   );
 });
