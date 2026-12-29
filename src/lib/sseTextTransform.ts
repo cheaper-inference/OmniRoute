@@ -108,12 +108,15 @@ export function nextEnvelopeLocation(
 
 /**
  * True when an object/array property at `location` is a real envelope metering/telemetry
- * subtree rather than model-generated or tool-input payload (#22303).
+ * or infrastructure subtree rather than model-generated or tool-input payload (#22303, #24564).
  *
- * Scoped strictly by path from the event root so nested tool inputs (e.g.
- * `tool_use.input.usage_evidence`, `tool_use.input.message.usage`) stay traversed and
- * redacted while envelope `usage` / `usageMetadata` / `timings` / `usage_evidence`
- * subtrees are never buffered into `delta.content`.
+ * Scoped strictly by path from the event root so nested tool inputs or payload fields
+ * (e.g. `tool_use.input.usage_evidence`, `tool_use.input.message.usage`,
+ * `tool_use.input.routing`, `tool_use.input.latency_checkpoint`) stay traversed and
+ * redacted while root envelope `usage` / `usageMetadata` / `timings` / `usage_evidence` /
+ * `usageEvidence` / `routing` / `latency_checkpoint` subtrees (and `usage` /
+ * `usage_evidence` / `usageEvidence` under `message` / `response` / `x_groq`) are never
+ * buffered into `delta.content`.
  */
 export function isMetadataSubtree(key: string, location: EnvelopeLocation = "payload"): boolean {
   if (location === "root") {
@@ -122,7 +125,9 @@ export function isMetadataSubtree(key: string, location: EnvelopeLocation = "pay
       key === "usageMetadata" ||
       key === "timings" ||
       key === "usage_evidence" ||
-      key === "usageEvidence"
+      key === "usageEvidence" ||
+      key === "routing" ||
+      key === "latency_checkpoint"
     );
   }
   if (ENVELOPE_USAGE_CONTAINERS.has(location)) {
