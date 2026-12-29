@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { getParamFilterConfig, setParamFilterConfig } from "../../src/lib/db/paramFilters.ts";
 import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 import {
   applyFieldDowngradeRecovery,
@@ -279,5 +280,46 @@ for (const [field, value, refusal, status, provider] of [
       if (field === "reasoning") assert.equal(field in bodies[1], false);
       else assertAsksForSchemaInPrompt(bodies[1], bodies[0]);
     }
+  });
+}
+
+// Auto-learn reads "Unsupported parameter" only. For any other wording the new rule still acts.
+for (const [refusal, provider, calls, learned] of [
+  ["Unsupported parameter: reasoning", "openai-compatible-learning", 4, ["reasoning"]],
+  [REASONING_TEXT, "openai-compatible-not-learning", 6, undefined],
+] as const) {
+  test(`auto-learn on, three requests cost ${calls} upstream calls: ${refusal}`, async () => {
+    setParamFilterConfig(provider, { block: [], allow: [], autoLearn: true });
+    const bodies: Body[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (_url: unknown, init: { body?: unknown } = {}) => {
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      return "reasoning" in body
+        ? new Response(refusal, { status: 400 })
+        : new Response("{}", { status: 200 });
+    }) as typeof globalThis.fetch;
+    try {
+      for (let request = 0; request < 3; request++) {
+        const { response } = await new DefaultExecutor(provider).execute({
+          model: "m",
+          body: {
+            model: "m",
+            messages: [{ role: "user", content: "hi" }],
+            reasoning: { effort: "low" },
+          },
+          stream: false,
+          credentials: {
+            apiKey: "synthetic-test-key",
+            providerSpecificData: { baseUrl: "https://strict.example/v1" },
+          },
+        });
+        assert.equal(response.status, 200);
+      }
+    } finally {
+      globalThis.fetch = original;
+    }
+    assert.equal(bodies.length, calls);
+    assert.deepEqual(getParamFilterConfig(provider)?.models?.m?.block, learned);
   });
 }
