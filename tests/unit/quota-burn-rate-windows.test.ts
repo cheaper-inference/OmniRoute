@@ -7,12 +7,12 @@ test("computeBurnRateFromWindow distinguishes zero remaining from an unknown bal
   t.mock.method(Date, "now", () => 125_000);
   for (const remaining of [undefined, -1]) {
     assert.deepEqual(computeBurnRateFromWindow(50, 60_000, remaining), {
-      tokensPerSecond: 10,
+      tokensPerSecond: 50 / 60,
       timeToExhaustionMs: null,
     });
   }
   assert.deepEqual(computeBurnRateFromWindow(50, 60_000, 0), {
-    tokensPerSecond: 10,
+    tokensPerSecond: 50 / 60,
     timeToExhaustionMs: 0,
   });
 });
