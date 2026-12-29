@@ -26,6 +26,7 @@ import {
 } from "./base.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { peekCommandCodeCliStream } from "./commandCode/cliEmbeddedError.ts";
 import { commandCodeSessionId, providerConversationParams } from "./commandCode/sessionId.ts";
 import { MalformedToolCallArgumentsError } from "../handlers/chatCore/malformedToolCallArguments.ts";
@@ -1154,6 +1155,7 @@ export class CommandCodeExecutor extends BaseExecutor {
       fetchOptions,
       fetchFn,
     });
+    const strippedFields = new Set<string>();
     const downgraded = await applyFieldDowngradeRecovery({
       response: recovery.response,
       url: input.url,
@@ -1163,8 +1165,9 @@ export class CommandCodeExecutor extends BaseExecutor {
       fetchOptions,
       fetchFn,
       serializeBody: (retryBody) => JSON.stringify(retryBody),
-      strippedFields: new Set<string>(),
+      strippedFields,
     });
+    recordDroppedRequestFields(downgraded, strippedFields);
     return { response: downgraded, body: recovery.body };
   }
 

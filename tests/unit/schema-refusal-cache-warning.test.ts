@@ -10,6 +10,8 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 
 const harness = await createChatPipelineHarness("schema-refusal-cache-warning");
 const { buildRequest, handleChat, resetStorage, seedConnection } = harness;
+// After the harness: it sets DATA_DIR before the database modules load.
+const { registerSupervisor } = await import("../../src/lib/services/registry.ts");
 
 test.beforeEach(async () => {
   await resetStorage();
@@ -64,11 +66,11 @@ function gateway(strict: boolean, stream: boolean, delayMs = 0) {
   return sent;
 }
 
-async function ask(stream: boolean) {
+async function ask(stream: boolean, model = MODEL) {
   const response = await handleChat(
     buildRequest({
       body: {
-        model: MODEL,
+        model,
         stream,
         temperature: 0,
         messages: [{ role: "user", content: "hi" }],
@@ -101,6 +103,39 @@ for (const stream of [false, true]) {
     }
     assert.equal(sent.length, 4);
   });
+}
+
+// These executors run the field retry on their own, not through the base executor.
+registerSupervisor({
+  getStatus: () => ({ tool: "9router", state: "running", port: 20130 }),
+} as unknown as Parameters<typeof registerSupervisor>[0]);
+
+for (const [executor, provider, model, providerSpecificData] of [
+  ["glm", "glm", "glm/glm-5", {}],
+  ["cliproxyapi", "fireworks", MODEL, { cliproxyapiMode: "claude-native" }],
+  ["9router", "9router", "9router/strict-test", {}],
+  ["command-code", "command-code", "command-code/strict-test", {}],
+] as const) {
+  for (const stream of [false, true]) {
+    test(`${executor}, stream=${stream}: a downgraded answer has the warning and is not cached`, async () => {
+      await seedConnection(provider, { apiKey: "test-key", providerSpecificData });
+      const sent = gateway(true, stream);
+      const first = await ask(stream, model);
+      const second = await ask(stream, model);
+      assert.deepEqual(
+        {
+          first: first.get("x-omniroute-dropped-fields"),
+          second: second.get("x-omniroute-dropped-fields"),
+          upstreamCalls: sent.length,
+        },
+        {
+          first: "response_format.json_schema",
+          second: "response_format.json_schema",
+          upstreamCalls: 4,
+        }
+      );
+    });
+  }
 }
 
 test("two identical requests at the same time: each answer keeps the warning", async () => {
