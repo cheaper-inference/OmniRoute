@@ -89,6 +89,45 @@ describe("Radar opt-in page", () => {
     vi.clearAllMocks();
   });
 
+  it("shows empty referral sections only on the free credits tab", async () => {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      switch (String(input)) {
+        case "/api/radar/settings":
+          return response({ optIn: true });
+        case "/api/radar/catalog":
+          return response({ entries: [], meta: null });
+        case "/api/radar/referrals":
+          return response({ fixed: [], campaigns: [] });
+        case "/api/radar/status":
+          return response({ feeds: {} });
+        default:
+          throw new Error("Unexpected request: " + String(input));
+      }
+    });
+    await act(async () => {
+      root.render(<RadarPage />);
+    });
+    await settle();
+    const tabs = Array.from(container.querySelectorAll<HTMLElement>('[role="tab"]'));
+    const credits = tabs.find((tab) => tab.textContent === "freeCreditsTab");
+    const catalog = tabs.find((tab) => tab.textContent === "catalogTab");
+    expect(container.textContent).toContain("emptyState");
+    expect(container.textContent).not.toContain("fixedLinksEmpty");
+    await act(async () => {
+      if (!credits) throw new Error("Missing free credits tab");
+      credits.click();
+    });
+    expect(container.textContent).toContain("fixedLinksEmpty");
+    expect(container.textContent).toContain("campaignsEmpty");
+    expect(container.textContent).not.toContain("emptyState");
+    await act(async () => {
+      if (!catalog) throw new Error("Missing catalog tab");
+      catalog.click();
+    });
+    expect(container.textContent).toContain("emptyState");
+    expect(container.textContent).not.toContain("campaignsEmpty");
+  });
+
   it("renders activation when the feature exists but the owner has not opted in", async () => {
     await act(async () => {
       root.render(<RadarPage />);

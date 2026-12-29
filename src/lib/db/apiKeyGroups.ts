@@ -13,7 +13,7 @@ import {
 
 import { getDbInstance } from "@/lib/db/core";
 import { randomUUID } from "crypto";
-import { invalidateModelCatalogCache } from "./cacheInvalidation";
+import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./cacheInvalidation";
 import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 import { seedBudgetCounters, seedBudgetCountersChunked } from "@/lib/budget/backfill";
 import { deleteRulesForGroup } from "./budgetRules";
@@ -324,22 +324,15 @@ export interface ModelAccessCheck {
   deniedBy: GroupModelPermission | null;
 }
 
-/**
- * Check if an API key has access to a specific model.
- * All member groups retain deny rules, but only active groups grant access.
- * Membership requires an explicit allow; keys without groups remain unrestricted.
- */
-export function checkKeyModelAccess(
-  keyId: string,
-  model: string,
-  provider?: string,
-  inputKind: "wire" | "local-qualified" = "wire"
-): ModelAccessCheck {
+/** The groups of one key, inactive ones included, and the model rules of all of them. */
+interface KeyGroupRules {
+  groups: KeyGroup[];
+  permissions: GroupModelPermission[];
+}
+
+function readKeyGroupRules(keyId: string): KeyGroupRules {
   const groups = getKeyGroupsForApiKey(keyId, true);
-  if (groups.length === 0) {
-    // No groups = no restrictions
-    return { allowed: true, matchedRules: [], deniedBy: null };
-  }
+  if (groups.length === 0) return { groups, permissions: [] };
 
   const db = getDbInstance() as any;
   const groupIds = groups.map((g) => g.id);
@@ -355,7 +348,49 @@ export function checkKeyModelAccess(
     )
     .all(...groupIds) as any[];
 
-  const permissions = rules.map(rowToPermission);
+  return { groups, permissions: rules.map(rowToPermission) };
+}
+
+/**
+ * Check if an API key has access to a specific model.
+ * All member groups retain deny rules, but only active groups grant access.
+ * Membership requires an explicit allow; keys without groups remain unrestricted.
+ */
+export function checkKeyModelAccess(
+  keyId: string,
+  model: string,
+  provider?: string,
+  inputKind: "wire" | "local-qualified" = "wire"
+): ModelAccessCheck {
+  return decideModelAccess(readKeyGroupRules(keyId), model, provider, inputKind);
+}
+
+/**
+ * A `checkKeyModelAccess` for one listing: it reads the groups of the key at the first model and
+ * decides the others from that reading. Create one per listing and drop it with the listing. A
+ * group change moves the catalog version, so the next model reads the groups again.
+ */
+export function createListingGroupAccess(): typeof checkKeyModelAccess {
+  let reading: { keyId: string; version: number; rules: KeyGroupRules } | null = null;
+  return (keyId, model, provider, inputKind = "wire") => {
+    const version = getModelCatalogCacheVersion();
+    if (reading?.keyId !== keyId || reading.version !== version) {
+      reading = { keyId, version, rules: readKeyGroupRules(keyId) };
+    }
+    return decideModelAccess(reading.rules, model, provider, inputKind);
+  };
+}
+
+function decideModelAccess(
+  { groups, permissions }: KeyGroupRules,
+  model: string,
+  provider: string | undefined,
+  inputKind: "wire" | "local-qualified"
+): ModelAccessCheck {
+  if (groups.length === 0) {
+    // No groups = no restrictions
+    return { allowed: true, matchedRules: [], deniedBy: null };
+  }
 
   // Check deny rules first (they take precedence)
   const denyRules = permissions.filter(

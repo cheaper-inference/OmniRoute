@@ -2651,6 +2651,7 @@ function ComboFormModal({
   const switchCapability = useCallback(
     (endpoint: ComboEndpoint) => {
       if (endpoint === activeEndpoint) return;
+      ++resetSortGenerationRef.current;
       capabilityDraftsRef.current[activeEndpoint] = {
         models: models as ComboStep[],
         strategy,
@@ -2676,7 +2677,9 @@ function ComboFormModal({
       );
       setSortMethod(nextSort);
       sortMethodRef.current = nextSort;
-      setBuilderStage(next.models.length > 0 ? "strategy" : "steps");
+      setBuilderStage((current) =>
+        current === "steps" || next.models.length === 0 ? "steps" : "strategy"
+      );
       setBuilderError("");
       setManualModelError("");
     },
@@ -2736,7 +2739,11 @@ function ComboFormModal({
           COMBO_ENDPOINTS.filter((endpoint) => (nextDrafts[endpoint]?.models.length ?? 0) > 0)
         )
       );
-      setActiveEndpoint("chat");
+      const initialEndpoint =
+        COMBO_ENDPOINTS.find((endpoint) => nextDrafts[endpoint]?.models.length) ?? "chat";
+      const initialDraft = nextDrafts[initialEndpoint] ?? nextChat;
+      setActiveEndpoint(initialEndpoint);
+      if (nextCombo && initialDraft.models.length > 0) setBuilderStage("steps");
       const nextDefaults =
         nextCombo || comboDefaults
           ? {
@@ -2744,41 +2751,42 @@ function ComboFormModal({
             }
           : {};
       const nextConfig =
-        Object.keys(nextChat.config).length > 0
-          ? sanitizeComboRuntimeConfig(nextChat.config)
+        Object.keys(initialDraft.config).length > 0
+          ? sanitizeComboRuntimeConfig(initialDraft.config)
           : sanitizeComboRuntimeConfig(
               Object.fromEntries(Object.entries(nextDefaults).filter(([key]) => key !== "strategy"))
             );
 
       // Validate persisted enum; tolerate hand-edited DB values.
-      const loadedMethod = normalizeSortMethod(nextChat.config?.modelSort?.method);
+      const loadedMethod = normalizeSortMethod(
+        (initialDraft.config?.modelSort as { method?: unknown } | undefined)?.method
+      );
       // Generation guard so a stale score fetch can't clobber the next combo.
       const myGen = ++resetSortGenerationRef.current;
       setSortMethod(loadedMethod);
       sortMethodRef.current = loadedMethod;
       setName(nextCombo?.name || "");
       setDescription(nextCombo?.description || "");
-      // Branch so only one setModels runs (no raw-then-sorted double set).
-      // Score branch is async; guard with generation + cancelled from the caller's effect.
-      if (loadedMethod === "manual") {
-        setModels(nextChat.models);
+      // Non-Chat routes keep their saved priority until the user explicitly sorts.
+      if (initialEndpoint !== "chat" || loadedMethod === "manual") {
+        setModels(initialDraft.models);
       } else if (loadedMethod === "score") {
-        const base = nextChat.models;
+        const base = initialDraft.models;
+        setModels(base);
         fetchProviderRankings()
           .then((rk) => sortComboStepsByScore(base, rk))
           .then((sorted) => {
             if (resetSortGenerationRef.current !== myGen) return;
-            setModels(sorted as typeof base);
+            setModels((current) => (current === base ? (sorted as typeof base) : current));
           })
           .catch(() => {
-            if (resetSortGenerationRef.current !== myGen) return;
-            setModels(base);
+            // The persisted order is already visible.
           });
       } else {
-        const base = nextChat.models;
+        const base = initialDraft.models;
         setModels(sortComboStepsSync(base, loadedMethod));
       }
-      setStrategy(nextChat.strategy);
+      setStrategy(initialDraft.strategy);
       setConfig(nextConfig);
       setShowAdvanced(isExpertMode);
       setNameError("");
@@ -3315,6 +3323,28 @@ function ComboFormModal({
     setBuilderError("");
   };
 
+  // Persist the append in the active draft before fetching rankings. Only reorder
+  // that exact snapshot; changing routes, sort method or entries invalidates it.
+  const applyLegacyModelAddition = async (next: typeof models, method: SortMethod) => {
+    const myGen = ++resetSortGenerationRef.current;
+    const base =
+      method === "manual" || method === "score"
+        ? next
+        : sortComboStepsSync(next as ComboStep[], method);
+    modelsRef.current = base as typeof models;
+    setModels(base as typeof models);
+    setBuilderError("");
+    if (method !== "score") return;
+    try {
+      const rankings = await fetchProviderRankings();
+      const sorted = await sortComboStepsByScore(base as ComboStep[], rankings);
+      if (resetSortGenerationRef.current !== myGen) return;
+      setModels((current) => (current === base ? (sorted as typeof models) : current));
+    } catch {
+      // The append is already visible in the originating route.
+    }
+  };
+
   const handleAddModel = async (model) => {
     // Use refs to avoid stale closure when awaiting a score fetch.
     const currentModels = (modelsRef.current ?? models) as typeof models;
@@ -3342,22 +3372,7 @@ function ComboFormModal({
       );
       return;
     }
-    const added = [...currentModels, nextEntry];
-    if (currentMethod === "manual") {
-      setModels(added);
-    } else if (currentMethod === "score") {
-      try {
-        const rankings = await fetchProviderRankings();
-        // Single-user modal; rapid double-add while fetch is in flight is low-probability.
-        const sorted = await sortComboStepsByScore(added, rankings);
-        setModels(sorted);
-      } catch {
-        setModels(added);
-      }
-    } else {
-      setModels(sortComboStepsSync(added, currentMethod as "provider" | "name"));
-    }
-    setBuilderError("");
+    await applyLegacyModelAddition([...currentModels, nextEntry], currentMethod);
   };
 
   const handleRemoveModel = (index) => {
@@ -3390,24 +3405,7 @@ function ComboFormModal({
     const currentMethod = sortMethodRef.current;
     const { next, addedAny } = computeBatchAddModelSteps(currentModels, selected, builderProviders);
     if (!addedAny) return;
-    if (currentMethod === "manual") {
-      setModels(next);
-    } else if (currentMethod === "score") {
-      try {
-        const rankings = await fetchProviderRankings();
-        // Functional note: `next` is the post-batch snapshot. Concurrent single-add
-        // racing this batch is low-probability single-user; last write wins.
-        const sorted = await sortComboStepsByScore(next as ComboStep[], rankings);
-        setModels(sorted as typeof next);
-      } catch {
-        setModels(next);
-      }
-    } else {
-      setModels(
-        sortComboStepsSync(next as ComboStep[], currentMethod as "provider" | "name") as typeof next
-      );
-    }
-    setBuilderError("");
+    await applyLegacyModelAddition(next as typeof models, currentMethod);
   };
 
   const handleDeselectModels = (toRemove) => {
@@ -3552,6 +3550,7 @@ function ComboFormModal({
 
   const handleSortChange = async (next: SortMethod) => {
     if (!isValidSortMethod(next)) return;
+    const myGen = ++resetSortGenerationRef.current;
     setSortMethod(next);
     sortMethodRef.current = next;
     setConfig((prev) => ({ ...prev, modelSort: { method: next } }));
@@ -3565,6 +3564,7 @@ function ComboFormModal({
         // previous models if the rankings fetch fails (mirrors load path).
         const snapshot = (modelsRef.current ?? models) as ComboStep[];
         const sorted = await sortComboStepsByScore(snapshot, rankings);
+        if (resetSortGenerationRef.current !== myGen) return;
         setModels(sorted as typeof models);
       } catch {
         // Keep previous models; same silent-fallback precedent as load path.
