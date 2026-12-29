@@ -15,7 +15,11 @@ const catalog = await import("../../src/app/api/v1/models/catalog.ts");
 const providerModelsRoute = await import("../../src/app/api/providers/[id]/models/route.ts");
 const syncModelsRoute = await import("../../src/app/api/providers/[id]/sync-models/route.ts");
 const scheduler = await import("../../src/shared/services/modelSyncScheduler.ts");
-const { getModelLifecycleDecision } = await import("../../open-sse/services/modelLifecycle.ts");
+const { getModelLifecycleDecision, __setModelLifecycleClockForTests } =
+  await import("../../open-sse/services/modelLifecycle.ts");
+
+// These tests are about the shutdown dates, so they read `Date` instead of the suite's fixed day.
+__setModelLifecycleClockForTests(null);
 
 const OWN_SERVER = "https://llm.example.com";
 const MISTRAL_API = "https://api.mistral.ai";
@@ -155,6 +159,39 @@ test("the catalogs and the request drop a model together on its shutdown date", 
   assert.equal((await dashboardIds(connection.id)).includes("codestral-latest"), false);
   assert.deepEqual(await chat("mistral/codestral-latest"), { status: 410, code: "model_shutdown" });
 });
+
+test("image, speech and transcription models leave /v1/models on their shutdown date", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-30T00:00:00.000Z") });
+  await seedConnection("openai");
+  const media = ["gpt-image-1.5", "tts-1", "gpt-image-2", "whisper-1"];
+  const listedOn = async (day: string) => {
+    t.mock.timers.setTime(Date.parse(day));
+    const listed = await listedIds();
+    return media.filter((id) => listed.has(`openai/${id}`));
+  };
+
+  assert.deepEqual(await listedOn("2026-11-30"), media);
+  assert.deepEqual(await listedOn("2026-12-01"), ["tts-1", "gpt-image-2", "whisper-1"]);
+  assert.deepEqual(await listedOn("2027-01-06"), ["gpt-image-2", "whisper-1"]);
+  assert.deepEqual(await listedOn("2027-02-10"), ["whisper-1"]);
+  assert.deepEqual(await listedOn("2027-02-26"), []);
+});
+
+for (const [where, baseUrl, listedAfter] of [
+  ["OpenAI", undefined, false],
+  ["its own server", `${OWN_SERVER}/v1`, true],
+] as const) {
+  test(`a model listed only by a saved alias ${listedAfter ? "stays" : "leaves"} on its shutdown date, on ${where}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-13T23:58:00.000Z") });
+    await seedConnection("openai", baseUrl ? { providerSpecificData: { baseUrl } } : {});
+    await modelsDb.setModelAlias("fast", "openai/gpt-4o-2024-08-06");
+    assert.ok((await listedIds()).has("openai/gpt-4o-2024-08-06"));
+
+    t.mock.timers.setTime(Date.parse("2027-01-14T00:00:00.000Z"));
+
+    assert.equal((await listedIds()).has("openai/gpt-4o-2024-08-06"), listedAfter);
+  });
+}
 
 test("an openai connection on its own server keeps a model OpenAI shut down", async () => {
   const connection = await seedConnection("openai", {

@@ -105,6 +105,8 @@ Bendera fitur `RADAR_ENABLED` menampilkan layar Radar secara default
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Sinkronisasi data adalah opt-in TERPISAH — komitmen privasi
 
 Opt-in sinkronisasi disimpan di `radar_settings.opt_in` (`src/lib/db/radar.ts`,

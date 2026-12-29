@@ -8,7 +8,8 @@
  * `paidModelFilter.ts` and `candidateOverrides.ts` in this directory.
  */
 import { TERMINAL_TEST_STATUSES as TERMINAL_CONNECTION_STATUSES } from "../../utils/parkedStatus.ts";
-import { isAccountUnavailable, isModelLocked } from "../accountFallback.ts";
+import { cooldownUntilMs, isModelLocked } from "../accountFallback.ts";
+import { readStoredVerificationUrl } from "../antigravityVerification.ts";
 import { isOpencodeFreeTierSkipped } from "../opencodeFreeTierSkip.ts";
 import { recordAutoExclusion } from "./autoEvaluationTrace";
 
@@ -40,6 +41,7 @@ export interface ConnectionResilienceView {
   id: string;
   rateLimitedUntil?: string | null;
   testStatus?: string | null;
+  providerSpecificData?: unknown;
 }
 
 /** Index connection resilience views by id, for the O(1) lookups this filter needs. */
@@ -51,12 +53,23 @@ export function buildConnectionResilienceMap(
   return byId;
 }
 
-function isConnectionResilienceBlocked(connection: ConnectionResilienceView): boolean {
-  if (isAccountUnavailable(connection.rateLimitedUntil)) return true;
+/**
+ * A pause ends with its date, as it does for a request by model name. The `unavailable` label can
+ * outlive it by up to one recovery pass, so it counts only when the account has no date, or when
+ * Google still wants it verified.
+ */
+function isPaused(connection: ConnectionResilienceView): boolean {
+  const untilMs = cooldownUntilMs(connection.rateLimitedUntil);
+  if (untilMs > Date.now()) return true;
+  if (connection.testStatus !== "unavailable") return false;
+  if (!Number.isFinite(untilMs)) return true;
+  return readStoredVerificationUrl(connection.providerSpecificData) !== null;
+}
+
+export function isConnectionResilienceBlocked(connection: ConnectionResilienceView): boolean {
+  if (isPaused(connection)) return true;
   const status = connection.testStatus;
-  if (status === "unavailable") return true;
-  if (typeof status === "string" && TERMINAL_CONNECTION_STATUSES.has(status)) return true;
-  return false;
+  return typeof status === "string" && TERMINAL_CONNECTION_STATUSES.has(status);
 }
 
 function isConnectionEligibleForModel(

@@ -72,7 +72,7 @@ OmniRoute 將數十個 AI 提供者的免費方案置於單一 `/v1` API 之後�
 <div align="center">
   <b>🌐 67 種語言</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="英語 (en)" title="英語 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="英語 (en)" title="英語 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="葡萄牙語 — 巴西 (pt-BR)" title="葡萄牙語 — 巴西 (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="葡萄牙語 (pt)" title="葡萄牙語 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="西班牙語 (es)" title="西班牙語 (es)"></a>
@@ -868,8 +868,8 @@ Provider 的限制與資格可能變更；依賴配額前請先確認 Provider�
 | npm 近 30 天下載量               |   249,000+ | `omniroute`，收集日期前的 30 天                                                               |
 | Docker 下載次數，兩個映像檔      | 2,688,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, 自 2026 年 2 月起                  |
 | 所有 GitHub 發行資產下載量       |   775,000+ | 安裝程式、更新資訊清單、原始碼封存檔、SBOM 和選用套件                                         |
-| Discord 成員                     |      2,572 | 專案 Discord 伺服器的成員                                                                     |
-| Telegram 成員                    |      2,410 | 專案 Telegram 群組的成員                                                                      |
+| Discord 成員                     |      2,578 | 專案 Discord 伺服器的成員                                                                     |
+| Telegram 成員                    |      2,414 | 專案 Telegram 群組的成員                                                                      |
 | WhatsApp 追蹤者                  |        379 | 專案 WhatsApp 頻道的追蹤者                                                                    |
 | npm 自首次發布以來的下載量       | 1,450,000+ | `omniroute`，2026 年 2 月 14 日 – 11 月 15 日                                                 |
 | Docker 歷史映像拉取次數          |  2,167,893 | `diegosouzapw/omniroute`，2026 年 2 月 – 11 月 29 日                                          |
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet 設定。
 
 | <img width="2000" height="0" alt=""> 平台 |    影片數 |   已知觀看次數 |
 | ----------------------------------------- | --------: | -------------: |
-| YouTube                                   |     2,528 |     17,527,377 |
-| Instagram                                 |       675 |     18,210,203 |
-| TikTok                                    |       825 |     13,668,846 |
-| **總計**                                  | **4,028** | **49,406,426** |
+| YouTube                                   |     2,547 |     17,527,377 |
+| Instagram                                 |       680 |     18,210,203 |
+| TikTok                                    |       838 |     13,668,846 |
+| **總計**                                  | **4,065** | **49,406,426** |
 
-2026-12-23 的快照：**4,028 部不重複影片**（YouTube 2,528 · TikTok 825 · Instagram 675）、**49,406,426 次已知觀看**、**2,481 個頻道與個人檔案**。重複項目會依標準 URL 合併，並保留最高計數；尚未有觀看次數的影片不列入計算。各平台的收集時間有所不同。
+2026-12-23 的快照：**4,065 部不重複影片**（YouTube 2,547 · TikTok 838 · Instagram 680）、**49,406,426 次已知觀看**、**2,505 個頻道與個人檔案**。重複項目會依標準 URL 合併，並保留最高計數；尚未有觀看次數的影片不列入計算。各平台的收集時間有所不同。
 
 ### 如果你製作了影片
 
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet 設定。
   <tr><td nowrap><b>執行環境</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x 從 22.22.2 起，以及 24.x 至 26.x）。Bun 1.4.5 僅固定用於執行少數建置指令碼及盡力而為的相容性路徑；不屬於支援的執行環境</td></tr>
   <tr><td nowrap><b>語言</b></td><td>應用程式與串流引擎（<code>src/</code> 和 <code>open-sse/</code>）使用 TypeScript 6；<code>omniroute</code> CLI 位於 <code>bin/</code>，使用 ES 模組 JavaScript</td></tr>
   <tr><td nowrap><b>框架</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4，搭配內嵌的 Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>資料庫</b></td><td>透過 better-sqlite3 使用具 WAL 日誌功能的 SQLite，並具備驅動程式後備鏈 — <code>src/lib/db/</code> 中有 178 個模組、281 個遷移</td></tr>
+  <tr><td nowrap><b>資料庫</b></td><td>透過 better-sqlite3 使用具 WAL 日誌功能的 SQLite，並具備驅動程式後備鏈 — <code>src/lib/db/</code> 中有 213 個模組、281 個遷移</td></tr>
   <tr><td nowrap><b>記憶體</b></td><td>SQLite FTS5 全文搜尋 + 具類型衰減的 int8 量化向量嵌入；可選用 Qdrant</td></tr>
   <tr><td nowrap><b>結構描述</b></td><td>Zod 4 — API 合約及 MCP 工具輸入／輸出驗證</td></tr>
   <tr><td nowrap><b>通訊協定</b></td><td>MCP（stdio / SSE / Streamable HTTP，129 個工具）+ A2A v0.3（JSON-RPC 2.0 + SSE），並具備 A2A v1.0 用戶端相容性</td></tr>

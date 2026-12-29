@@ -1562,3 +1562,40 @@ test("Chat -> Responses defaults AI SDK image detail to auto", () => {
     detail: "auto",
   });
 });
+
+test("Responses -> Chat keeps both texts of two assistant items with string content", () => {
+  const user = { type: "message", role: "user", content: "hi" };
+  const earlier = (content: unknown) => ({ type: "message", role: "assistant", content });
+  const parts = (text: string) => [{ type: "output_text", text }];
+  for (const [first, second] of [
+    ["First answer.", "Second answer."],
+    ["First answer.", parts("Second answer.")],
+    [parts("First answer."), "Second answer."],
+  ]) {
+    const result = openaiResponsesToOpenAIRequest(
+      "gpt-4o",
+      { input: [user, earlier(first), earlier(second), user] },
+      false,
+      null
+    ) as { messages: Array<{ role: string; content: unknown }> };
+    assert.deepEqual(
+      result.messages.filter((m) => m.role === "assistant").map((m) => m.content),
+      [
+        [
+          { type: "text", text: "First answer." },
+          { type: "text", text: "Second answer." },
+        ],
+      ]
+    );
+  }
+});
+
+test("Responses -> Chat keeps one assistant string content as a string", () => {
+  const result = openaiResponsesToOpenAIRequest(
+    "gpt-4o",
+    { input: [{ type: "message", role: "assistant", content: "Only answer." }] },
+    false,
+    null
+  ) as { messages: Array<{ role: string; content: unknown }> };
+  assert.equal(result.messages[0].content, "Only answer.");
+});

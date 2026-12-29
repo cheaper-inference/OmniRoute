@@ -158,6 +158,35 @@ test("pricing layers merge synced, models.dev and user overrides", async () => {
   assert.deepEqual(await settingsDb.resetAllPricing(), {});
 });
 
+test("getPricingForModel uses the shared pricing cache and refreshes after writes", async () => {
+  await settingsDb.resetAllPricing();
+  const db = core.getDbInstance();
+
+  db.prepare("INSERT INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+    "pricing",
+    "cache-provider",
+    JSON.stringify({ "model-a": { prompt: 1 } })
+  );
+
+  const first = await settingsDb.getPricingForModel("cache-provider", "model-a");
+  assert.equal((first as { prompt?: number } | null)?.prompt, 1);
+
+  // A direct DB write bypasses touchPricing, so the shared cache must still serve
+  // the old table (the previous raw read would re-query and see 9 here).
+  db.prepare("UPDATE key_value SET value = ? WHERE namespace = ? AND key = ?").run(
+    JSON.stringify({ "model-a": { prompt: 9 } }),
+    "pricing",
+    "cache-provider"
+  );
+  const cached = await settingsDb.getPricingForModel("cache-provider", "model-a");
+  assert.equal((cached as { prompt?: number } | null)?.prompt, 1);
+
+  // Pricing writes invalidate the cache through touchPricing.
+  await settingsDb.updatePricing({ "cache-provider": { "model-a": { prompt: 11 } } });
+  const refreshed = await settingsDb.getPricingForModel("cache-provider", "model-a");
+  assert.equal((refreshed as { prompt?: number } | null)?.prompt, 11);
+});
+
 test("getPricingWithSources reports the winning layer for each provider/model", async () => {
   const db = core.getDbInstance();
 

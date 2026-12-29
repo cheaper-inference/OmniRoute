@@ -51,6 +51,22 @@ const LOCAL_EMBEDDINGS_NODE: ProviderNodeRow = {
   apiType: "embeddings",
 };
 
+const LEGACY_RETIRED_PREFIX_NODE: ProviderNodeRow = {
+  id: "openai-compatible-chat-legacy-retired-prefix",
+  prefix: "renderhour",
+  name: "Legacy node with a retired prefix",
+  baseUrl: "http://127.0.0.1:9000/v1",
+  apiType: "chat",
+};
+
+const LEGACY_RETIRED_ID_NODE: ProviderNodeRow = {
+  id: "renderhour",
+  prefix: "locallegacy",
+  name: "Legacy node with a retired id",
+  baseUrl: "http://127.0.0.1:9001/v1",
+  apiType: "chat",
+};
+
 function select(nodes: ProviderNodeRow[], allowRemote = false) {
   return selectAudioProviderNodes(nodes, {
     audioPath: "/audio/transcriptions",
@@ -78,6 +94,17 @@ test("chat/responses gateways stay eligible (no regression)", () => {
 
 test("unrelated node types are never eligible", () => {
   assert.equal(select([LOCAL_EMBEDDINGS_NODE]).length, 0);
+});
+
+test("a legacy node loses a retired prefix but keeps its row id; a retired row id drops it", () => {
+  // Combos and /v1/models store the row id, which never named the retired provider.
+  assert.deepEqual(idsOf(select([LEGACY_RETIRED_PREFIX_NODE])), [LEGACY_RETIRED_PREFIX_NODE.id]);
+  assert.deepEqual(select([LEGACY_RETIRED_ID_NODE]), []);
+  // A control node alongside them still resolves, so the filter is not swallowing all nodes.
+  const mixed = idsOf(
+    select([LEGACY_RETIRED_PREFIX_NODE, LEGACY_RETIRED_ID_NODE, LOCAL_CHAT_NODE])
+  );
+  assert.deepEqual(mixed, ["localchat", LOCAL_CHAT_NODE.id, LEGACY_RETIRED_PREFIX_NODE.id].sort());
 });
 
 test("remote nodes are excluded by default (fail-closed egress)", () => {

@@ -17,27 +17,27 @@ it.each([
   {
     name: "live cacheCreation count",
     tokens: { cacheCreation: 17 },
-    expected: "17 (reported)",
+    expected: "17",
   },
   {
     name: "live zero cacheCreation count",
     tokens: { cacheCreation: 0 },
-    expected: "0 (reported)",
+    expected: "0",
   },
   {
     name: "live count when cacheWrite is null",
     tokens: { cacheWrite: null, cacheCreation: 17 },
-    expected: "17 (reported)",
+    expected: "17",
   },
   {
     name: "explicit zero cacheWrite ahead of cacheCreation",
     tokens: { cacheWrite: 0, cacheCreation: 17 },
-    expected: "0 (reported)",
+    expected: "0",
   },
   {
     name: "persisted cacheWrite ahead of cacheCreation",
     tokens: { cacheWrite: 23, cacheCreation: 17 },
-    expected: "23 (reported)",
+    expected: "23",
   },
   {
     name: "missing cache write count",

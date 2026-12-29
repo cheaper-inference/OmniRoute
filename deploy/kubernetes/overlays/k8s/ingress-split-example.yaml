@@ -3,16 +3,21 @@
 # The default single Ingress exposes the dashboard on the same host, with the
 # same authentication, as `/v1`. That is fine on a private cluster. On a
 # reachable one it means the dashboard is only as protected as whatever you set
-# `INITIAL_PASSWORD` to — and the published image defaults it to `CHANGEME`.
+# `INITIAL_PASSWORD` to. The published image sets no default for it, so put a
+# strong value in the Secret.
 #
 # Splitting the API from the dashboard cannot be expressed in one Ingress
 # resource, because the two need different authentication. Reported from a
 # production deployment in #12400.
 #
-# To use this, replace ingress.yaml in the overlay's `resources:` with this file
-# and set both hosts. The dashboard Ingress below assumes an external auth
-# provider (oauth2-proxy shown); drop those annotations if you front it another
-# way.
+# To use this, enable the ingress-nginx component, which also lets the controller
+# through the base's default-deny NetworkPolicy, add this file to the overlay's
+# `resources:`, delete the component's own Ingress with a patch, and set both
+# hosts. The guide has the full kustomization ("Exposing the dashboard
+# separately" in docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+#
+# The dashboard Ingress below assumes an external auth provider (oauth2-proxy
+# shown); drop those annotations if you front it another way.
 ---
 # API — no browser auth. Protect it with REQUIRE_API_KEY=true and the /v1 key.
 apiVersion: networking.k8s.io/v1

@@ -265,11 +265,11 @@ Moduli za kiwango cha juu zinazostahili kujua:
 | Njia                  | Kusudi                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL uandishi wa habari)                                                                                 |
-| `db/migrations/`      | Uhamaji wa `.sql` wenye nambari, wasio na uwezo (faili 236 wakati wa kuandika; nambari za walinzi `check-migration-numbering.mjs` )  |
+| `db/migrations/`      | Uhamaji wa `.sql` wenye nambari, wasio na uwezo (faili 281 wakati wa kuandika; nambari za walinzi `check-migration-numbering.mjs` )  |
 | `db/migrationRunner/` | Mkimbiaji wa uhamiaji                                                                                                                |
 | `db/adapters/`        | adapta za viendesha SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | Utekelezaji wa hazina SQLite (combos, usanidi wa uwanja wa michezo, usanidi wa njia)                                                 |
-| `db/<domain>.ts`      | Takriban moduli 175 za kikoa (watoa huduma, mchanganyiko, apiKeys, mipangilio, matumizi, ...) — huagiza hizi moja kwa moja kila mara |
+| `db/<domain>.ts`      | Takriban moduli 213 za kikoa (watoa huduma, mchanganyiko, apiKeys, mipangilio, matumizi, ...) — huagiza hizi moja kwa moja kila mara |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

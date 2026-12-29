@@ -20,7 +20,11 @@ import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
  * - Vercel AI Gateway: POST { text, outputFormat } to /v4/ai/speech-model → { audio: base64 }
  */
 
-import { getSpeechProvider, parseSpeechModel } from "../config/audioRegistry.ts";
+import {
+  AUDIO_SPEECH_PROVIDERS,
+  getSpeechProvider,
+  parseSpeechModel,
+} from "../config/audioRegistry.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { kieExecutor } from "../executors/kie.ts";
 import { extractSpeechInstruction, vertexGenerateSpeech } from "../executors/vertexMedia.ts";
@@ -44,7 +48,7 @@ import {
   upstreamErrorResponse,
 } from "../utils/audioResponse.ts";
 import { handleSyntxSpeech } from "./syntxAudio.ts";
-import { handleRenderhourSpeech } from "./renderhourSpeech.ts";
+import { SPEECH_FORMAT_ADAPTERS } from "./audioProviderAdapters.ts";
 import { clampPollBody } from "../utils/pollOptions.ts";
 import {
   UPSTREAM_MEDIA_LIMITS,
@@ -1053,7 +1057,7 @@ async function handleAudioSpeech({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No speech provider found for model "${body.model}". Use format provider/model. Available: azure-speech, openai, hyperbolic, deepgram, nvidia, elevenlabs, huggingface, inworld, cartesia, fishaudio, playht, kie, aws-polly, xiaomi-mimo, gtts, coqui, tortoise, qwen, vercel-ai-gateway`
+      `No speech provider found for model "${body.model}". Use format provider/model. Available: ${Object.keys(AUDIO_SPEECH_PROVIDERS).join(", ")}`
     );
   }
 
@@ -1189,10 +1193,6 @@ async function handleAudioSpeech({
       return handleTortoiseSpeech(providerConfig, body);
     }
 
-    if (providerConfig.format === "renderhour-tts") {
-      return handleRenderhourSpeech({ providerConfig, body, modelId, credentials });
-    }
-
     if (providerConfig.format === "ollama-tts") {
       return handleOllamaSpeech(providerConfig, body, modelId);
     }
@@ -1203,6 +1203,11 @@ async function handleAudioSpeech({
         body,
         credentials,
       });
+    }
+
+    const speechAdapter = SPEECH_FORMAT_ADAPTERS.get(providerConfig.format);
+    if (speechAdapter) {
+      return await speechAdapter({ providerConfig, body, modelId, token, credentials });
     }
 
     // Default: OpenAI-compatible JSON → audio stream proxy (also used by Qwen3)

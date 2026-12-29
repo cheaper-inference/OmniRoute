@@ -172,6 +172,8 @@ Dve bežné úskalia:
 
 Pôvodný zmätok v týchto dokumentoch nájdete [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) a [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111).
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Ako to funguje (trvalé automatické kombá)
 
 Auto-Combo Engine dynamicky hodnotí kandidátov provider/model pomocou** 16 deklarovaných faktorov** (definované v `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Súčet predvolených váh je `1.0`; vlastné váhy sú renormalizované pomocou `normalizeScoringWeights()`. Tri faktory majú štandardne nulovú váhu: `cacheAffinity`, `resetWindowAffinity` a `reliability`. Balíky režimov dávajú `reliability` váhu `0.03` alebo `0.04` v `reliability-first`; `quality` nesie `0.03` štandardne a v `quality-first` a `0.02` v ostatných balíkoch. `cacheAffinity` tiež zabezpečuje deduplikáciu rýchlej vyrovnávacej pamäte mimo váženého skóre.
@@ -521,6 +523,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Stratégie automatického smerovača
 

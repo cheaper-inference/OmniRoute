@@ -10,20 +10,8 @@ import { getProviderAuditTarget } from "@/lib/compliance/providerAudit";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { importCodexAuthBulkSchema } from "@/shared/validation/schemas";
 import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
-import { sanitizeProviderSpecificDataForResponse } from "@/lib/providers/requestDefaults";
+import { sanitizeConnectionForResponse } from "../../sanitizeConnectionForResponse";
 import { startConnectionModelSync } from "@/shared/services/modelSyncScheduler";
-
-function sanitizeConnectionForResponse(connection: Record<string, unknown>) {
-  const safe = { ...connection };
-  delete safe.accessToken;
-  delete safe.refreshToken;
-  delete safe.idToken;
-  delete safe.apiKey;
-  if (safe.providerSpecificData) {
-    safe.providerSpecificData = sanitizeProviderSpecificDataForResponse(safe.providerSpecificData);
-  }
-  return safe;
-}
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);

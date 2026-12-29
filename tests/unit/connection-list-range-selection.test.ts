@@ -8,6 +8,7 @@ import test from "node:test";
 import {
   applyConnectionRangeSelection,
   buildConnectionListView,
+  isConnectionListSort,
   priorityNeighbor,
   sortProviderConnections,
 } from "../../src/app/(dashboard)/dashboard/providers/[id]/connectionListSelection.ts";
@@ -217,4 +218,44 @@ test("priority neighbors ignore the display sort", () => {
   assert.equal(priorityNeighbor(byName, "off", -1)?.id, "ok");
   assert.equal(priorityNeighbor(byName, "off", 1)?.id, "ban");
   assert.equal(priorityNeighbor(byName, "err", -1), undefined);
+});
+
+test("only exact sort keys are accepted and missing rows have no priority neighbor", () => {
+  assert.equal(isConnectionListSort("healthy-first"), true);
+  assert.equal(isConnectionListSort("name"), true);
+  assert.equal(isConnectionListSort("Name"), false);
+  assert.equal(isConnectionListSort("priority "), false);
+  assert.equal(priorityNeighbor(MIXED, undefined, 1), undefined);
+  assert.equal(priorityNeighbor(MIXED, "missing", 1), undefined);
+});
+
+test("name sorting falls back through email, display name and ID with priority breaking ties", () => {
+  const rows = [
+    row({ id: "delta" }),
+    row({ id: "first", displayName: "Charlie" }),
+    row({ id: "second", email: "alpha@example.org", displayName: "Zulu" }),
+    row({ id: "third", name: "Charlie", priority: -1 }),
+  ];
+  assert.deepEqual(ids(sortProviderConnections(rows, "name")), [
+    "second",
+    "third",
+    "first",
+    "delta",
+  ]);
+});
+
+test("a clamped last page keeps filtered tag totals but omits groups with no visible rows", () => {
+  const rows = ["beta", "alpha", " beta ", "beta"].map((tag, index) =>
+    row({ id: String(index), priority: index, providerSpecificData: { tag } })
+  );
+  const view = buildConnectionListView(rows, {
+    sort: "priority",
+    healthFilter: "all",
+    query: "",
+    page: 8,
+    pageSize: 2,
+  });
+  assert.equal(view.clampedPage, 1);
+  assert.deepEqual(view.pageGroups, [{ tag: "beta", total: 3, rows: [rows[2], rows[3]] }]);
+  assert.deepEqual(ids(view.visibleItems), ["2", "3"]);
 });

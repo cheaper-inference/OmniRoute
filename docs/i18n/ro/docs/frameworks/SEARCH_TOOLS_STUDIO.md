@@ -101,6 +101,8 @@ Rulează același query/URL până la** 4 furnizori în paralel** (D22):
 
 ## Catalogul furnizorilor
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Căutare și preluare
 
 The**DeepSeek Căutare** cardul aparține sub** Căutați furnizori** la `/dashboard/providers`, cu funcții de căutare și preluare. Utilizează instrumentele DeepSeek independente APIs, independent de modelul de chat DeepSeek. Adăugați o cheie DeepSeek API la `deepseek-search` sau lăsați rutele de căutare și preluare să reutiliza o conexiune de chat `deepseek` activă. Restricțiile de conectare cu cheia API se aplică în continuare pentru acea rezervă.
