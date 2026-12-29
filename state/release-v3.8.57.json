@@ -3,23 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b183",
+    "batchId": "b184",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b183-87a63718fb29",
-    "candidateSha": "87a63718fb2943c0010599ecb46431905a0c552c",
-    "baseSha": "aec30323418ffba886b56ab453d51daf3f72b343",
-    "treeSha": "e2276ebb3e997b9d2e7ab7cddac70a93c0e4a1a0",
+    "candidateRef": "omni-queue/release-v3.8.57/b184-c5977053a4d7",
+    "candidateSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
+    "baseSha": "87a63718fb2943c0010599ecb46431905a0c552c",
+    "treeSha": "43b594f63549b68dd40de0d018a0ce7444b76a35",
     "prs": [
       {
-        "n": 24610,
-        "head": "352cf78142a69fc57545a156ace9e29cd2f90210",
-        "title": "fix(cli): remove the policy subcommands that the server has no route for",
+        "n": 24357,
+        "head": "ff3389ad7d2ac7d934d01fe7b886467f3e8356e2",
+        "title": "fix(providers): align web-session setup guides with accepted credential formats",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-29T05:57:41Z"
+      },
+      {
+        "n": 24614,
+        "head": "58dc0d53344cfeabf5f7684e9e707b43571fda6f",
+        "title": "docs(skills): match the cli-eval guide with the eval command",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:48:45Z"
+        "labeledAt": "2026-12-29T06:05:49Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T05:50:51.266Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T06:09:21.890Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "475c8d1c20349ebcf92749975077ee9a82cd592b",
@@ -317,11 +324,24 @@
         "title": "test: cover compression of test output, tables and JSON",
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T05:35:14Z"
+      },
+      {
+        "n": 24610,
+        "head": "352cf78142a69fc57545a156ace9e29cd2f90210",
+        "title": "fix(cli): remove the policy subcommands that the server has no route for",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T05:48:45Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "87a63718fb2943c0010599ecb46431905a0c552c",
+      "ref": "omni-queue/release-v3.8.57/b183-87a63718fb29",
+      "status": "green",
+      "startedAt": "2026-12-29T05:50:51.266Z",
+      "signatures": []
+    },
     {
       "baseSha": "aec30323418ffba886b56ab453d51daf3f72b343",
       "ref": "omni-queue/release-v3.8.57/b182-aec30323418f",
@@ -384,77 +404,21 @@
       "status": "green",
       "startedAt": "2026-12-29T03:17:17.032Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7dcf5801e56c7e565b3bafc61263365d9290dcde",
-      "ref": "omni-queue/release-v3.8.57/b173-7dcf5801e56c",
-      "status": "green",
-      "startedAt": "2026-12-29T03:14:23.452Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 184,
-    "ciRuns": 187,
-    "landedPrs": 725,
-    "landedBatches": 146,
+    "batchSeq": 185,
+    "ciRuns": 188,
+    "landedPrs": 726,
+    "landedBatches": 147,
     "redBatches": 30,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T14:26:23.552Z",
-      "type": "checks-red",
-      "batchId": "b134",
-      "prs": [
-        24536
-      ],
-      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
-      "detail": "Gate / CI, Candidate Pre-flight (static)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Candidate Pre-flight (static)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52314916643"
-    },
-    {
-      "at": "2026-12-28T14:26:23.552Z",
-      "type": "flaky-rerun",
-      "batchId": "b134",
-      "prs": [
-        24536
-      ],
-      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
-      "detail": "re-running the failed jobs of b134 once (Gate / CI, Candidate Pre-flight (static)) before dequeuing #24536",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52314916643"
-    },
-    {
-      "at": "2026-12-28T14:29:43.298Z",
-      "type": "checks-green",
-      "batchId": "b134",
-      "prs": [
-        24536
-      ],
-      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
-      "detail": "green after re-running Gate / CI, Candidate Pre-flight (static) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Candidate Pre-flight (static)"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52315496001"
-    },
     {
       "at": "2026-12-28T14:30:03.327Z",
       "type": "land-blessed",
@@ -4392,33 +4356,63 @@
       ],
       "sha": "87a63718fb2943c0010599ecb46431905a0c552c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52463235818"
+    },
+    {
+      "at": "2026-12-29T06:19:21.544Z",
+      "type": "land-blessed",
+      "batchId": "b183",
+      "prs": [
+        24610
+      ],
+      "sha": "87a63718fb2943c0010599ecb46431905a0c552c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52463235818"
+    },
+    {
+      "at": "2026-12-29T06:19:24.741Z",
+      "type": "landed",
+      "batchId": "b183",
+      "prs": [
+        24610
+      ],
+      "sha": "87a63718fb2943c0010599ecb46431905a0c552c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52463235818"
+    },
+    {
+      "at": "2026-12-29T06:20:20.344Z",
+      "type": "batch-started",
+      "batchId": "b185",
+      "prs": [
+        21375
+      ],
+      "sha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
+      "detail": "1 PR(s) on c5977053a4d7; window 12; stacked on b184, compared with 475c8d1c2034",
+      "labeledAt": {
+        "21375": "2026-12-29T06:19:03Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52463235818"
     }
   ],
-  "updatedAt": "2026-12-29T06:19:19.241Z",
+  "updatedAt": "2026-12-29T06:20:21.709Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T06:08:43.597Z",
+  "lastFullReadAt": "2026-12-29T06:19:29.387Z",
   "stack": [
     {
-      "batchId": "b184",
-      "candidateRef": "omni-queue/release-v3.8.57/b184-c5977053a4d7",
-      "candidateSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
-      "baseSha": "87a63718fb2943c0010599ecb46431905a0c552c",
+      "batchId": "b185",
+      "candidateRef": "omni-queue/release-v3.8.57/b185-d00664cc0cca",
+      "candidateSha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
+      "baseSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
       "compareSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-      "treeSha": "43b594f63549b68dd40de0d018a0ce7444b76a35",
+      "treeSha": "b3143138b7ffa1408f49ebcea71c5038cdc0aaf9",
       "prs": [
         {
-          "n": 24357,
-          "head": "ff3389ad7d2ac7d934d01fe7b886467f3e8356e2",
-          "title": "fix(providers): align web-session setup guides with accepted credential formats",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-29T05:57:41Z"
-        },
-        {
-          "n": 24614,
-          "head": "58dc0d53344cfeabf5f7684e9e707b43571fda6f",
-          "title": "docs(skills): match the cli-eval guide with the eval command",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T06:05:49Z"
+          "n": 21375,
+          "head": "6067b739015d59c597d6a463bee284a58bc385e6",
+          "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-plugin",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-29T06:19:03Z"
         }
       ],
       "chainPrs": [
@@ -4722,14 +4716,24 @@
           "title": "fix(cli): remove the policy subcommands that the server has no route for",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-29T05:48:45Z"
+        },
+        {
+          "n": 24357,
+          "head": "ff3389ad7d2ac7d934d01fe7b886467f3e8356e2",
+          "title": "fix(providers): align web-session setup guides with accepted credential formats",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-29T05:57:41Z"
+        },
+        {
+          "n": 24614,
+          "head": "58dc0d53344cfeabf5f7684e9e707b43571fda6f",
+          "title": "docs(skills): match the cli-eval guide with the eval command",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T06:05:49Z"
         }
       ],
-      "startedAt": "2026-12-29T06:09:21.890Z",
+      "startedAt": "2026-12-29T06:20:16.402Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T06:19:19.240Z"
-  }
+  ]
 }
