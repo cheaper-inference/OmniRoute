@@ -976,10 +976,25 @@ async function observeRefreshOutcome(
   return result;
 }
 
+/**
+ * True when the stored login rotated again after this cached rotation. The cached tokens are used
+ * by then, and a caller that saves them would undo the newer login.
+ */
+async function storedLoginMovedPast(cached: { refreshToken: string }, credentials) {
+  if (!credentials.connectionId) return false;
+  try {
+    const { getProviderConnectionById } = await import("@/lib/db/providers");
+    const stored = (await getProviderConnectionById(credentials.connectionId))?.refreshToken;
+    return !!stored && stored !== credentials.refreshToken && stored !== cached.refreshToken;
+  } catch {
+    return false; // unreadable row: keep the cached tokens, as without this check
+  }
+}
+
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
   const identity = refreshIdentity(provider, credentials);
   const rotated = lookupRotation(identity, credentials.refreshToken);
-  if (rotated) {
+  if (rotated && !(await storedLoginMovedPast(rotated.result, credentials))) {
     log?.info?.(
       "TOKEN_REFRESH",
       `Rotation map hit for ${provider}. Returning cached rotated tokens (avoids family-revoke).`
