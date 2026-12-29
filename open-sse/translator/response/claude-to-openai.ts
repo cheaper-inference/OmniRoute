@@ -417,6 +417,28 @@ export function claudeToOpenAIResponse(chunk, state) {
   return results.length > 0 ? results : null;
 }
 
+/**
+ * End of a Claude stream that never sent `message_stop`, for a Chat client. Nothing after this step
+ * can notice the cut: the `[DONE]` that closes every Chat stream reads as a normal end.
+ */
+export function endClaudeTurnForChat(state) {
+  if (state.finishReasonSent || state.upstreamError) return [];
+  if (!state.finishReason) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "stream_early_eof",
+      message: "Upstream stream ended without a terminal marker",
+    };
+    return [];
+  }
+  // A turn that stopped without any output already gets the "empty content" error (#8649).
+  // A finish_reason here would give the client two ends.
+  const hasOutput =
+    state.accumulatedContent || state.accumulatedReasoning || state.toolCalls?.size > 0;
+  return hasOutput ? (claudeToOpenAIResponse({ type: "message_stop" }, state) ?? []) : [];
+}
+
 // Convert Claude stop_reason to OpenAI finish_reason
 export function convertStopReason(reason) {
   switch (reason) {

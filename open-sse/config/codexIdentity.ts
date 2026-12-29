@@ -2,7 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { normalizeCodexSessionId } from "./codexClient.ts";
 import { isCrossAccountCodexTurnState, readCodexTurnStateHeader } from "./codexTurnState.ts";
-import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
 const CODEX_INSTALLATION_SALT = "omniroute-codex-installation";
@@ -449,45 +448,37 @@ export function resolveCodexFingerprintIdentity(input: {
     {
       accountKey: credentials.connectionId ?? null,
       isOAuth,
-      clientPresentedIdentity:
-        hasCodexIdentityHeaders(input.clientHeaders) || getClientBodySessionId(input.body) !== null,
+      // Another client's session (an alias header, or `prompt_cache_key` / `session_id` in the
+      // body) only feeds the prompt cache. The ChatGPT backend rejects a Codex envelope built
+      // from it with "Potentially unintended activity" (#22910).
+      clientPresentedIdentity: hasCodexIdentityHeaders(input.clientHeaders),
     }
   );
 }
 
 /**
- * True when the inbound request carries a native Codex identity header or a
- * valid client session alias. Used to gate session-scoped identity convergence
- * so OmniRoute never fabricates a session envelope for a client with no identity.
+ * True when the inbound request carries one of Codex's own identity headers. Used to gate
+ * session-scoped identity convergence, so OmniRoute never builds a Codex envelope for another
+ * client. `x-client-request-id` alone does not count: any OpenAI client may send it, and Codex
+ * always sends it next to `session-id` and `thread-id`.
  */
 export function hasCodexIdentityHeaders(
   headers?: Headers | Record<string, unknown> | null
 ): boolean {
-  return (
-    getCodexClientSessionId(headers) !== null ||
-    CODEX_IDENTITY_HEADER_NAMES.some((name) => readNamedHeader(headers, name) !== "")
+  return CODEX_IDENTITY_HEADER_NAMES.some(
+    (name) => name !== "x-client-request-id" && readNamedHeader(headers, name) !== ""
   );
 }
 
 /**
- * A client may present its Codex session through the request BODY
- * (`prompt_cache_key` / `session_id` / `conversation_id`) without sending any
- * identity header. That still counts as a presented identity, so convergence
- * keeps headers and body metadata consistent.
+ * True when session convergence is on but the client is not Codex: it gets no identity envelope,
+ * so its session headers must come from the prompt cache key instead.
  */
-function getClientBodySessionId(body: unknown): string | null {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const record = body as Record<string, unknown>;
-  // OmniRoute's synthesized authenticated-session key is not a session the client presented.
-  const promptCacheKey = isSynthesizedSessionPromptCacheKey(record.prompt_cache_key)
-    ? null
-    : record.prompt_cache_key;
-  return (
-    normalizeCodexSessionId(promptCacheKey) ||
-    normalizeCodexSessionId(record.session_id) ||
-    normalizeCodexSessionId(record.conversation_id) ||
-    null
-  );
+export function isCodexIdentityWithheld(
+  providerSpecificData?: Record<string, unknown> | null
+): boolean {
+  const identity = providerSpecificData?.codexClientIdentity as CodexClientIdentity | undefined;
+  return Boolean(identity && identity.mode !== "device" && !identity.clientPresentedIdentity);
 }
 
 export function withCodexFingerprintCredentials<T extends CodexCredentialIdentityInput>(

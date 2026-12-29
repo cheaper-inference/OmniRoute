@@ -514,13 +514,6 @@ export class DefaultExecutor extends BaseExecutor {
       case "gigachat":
         headers["Authorization"] = `Bearer ${credentials.accessToken || effectiveKey}`;
         break;
-      case "clarifai": {
-        const clarifaiToken = effectiveKey || credentials.accessToken;
-        if (clarifaiToken) {
-          headers["Authorization"] = `Key ${clarifaiToken}`;
-        }
-        break;
-      }
       case "azure-ai":
         if (effectiveKey || credentials.accessToken) {
           headers["api-key"] = effectiveKey || credentials.accessToken;

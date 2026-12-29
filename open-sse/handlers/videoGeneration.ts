@@ -25,6 +25,7 @@ import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
 import { handleVarosityVideoGeneration } from "./videoGeneration/varosityHandler.ts";
 import { handleViduVideoGeneration } from "./videoGeneration/viduHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
+import { handleCheaperInferenceVideoGeneration } from "./videoGeneration/cheaperinferenceVideo.ts";
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
@@ -548,6 +549,19 @@ async function handleVideoGeneration({
       log,
       signal,
       recordCall: recordVideoJobCall,
+    });
+  }
+  if (providerConfig.format === "cheaperinference-video") {
+    return handleCheaperInferenceVideoGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+      signal,
+      saveCallLog,
+      saveRequestUsage,
     });
   }
   if (resolvedProvider) {

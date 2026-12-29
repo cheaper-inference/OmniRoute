@@ -32,7 +32,7 @@ async function validateCatalogApiKey(apiKey: string): Promise<boolean> {
  * install exposed on the network — public IP, LAN, or a Docker bridge gateway,
  * which is deliberately NOT loopback (#14296) — keeps requiring a credential.
  */
-async function hasNoCredentialSurface(settings: Record<string, any>): Promise<boolean> {
+async function hasNoCredentialSurface(settings: Record<string, unknown>): Promise<boolean> {
   if (hasConfiguredPassword(settings) || hasConfiguredOidc(settings)) return false;
   if (process.env.INITIAL_PASSWORD) return false;
   try {
@@ -46,7 +46,7 @@ async function hasNoCredentialSurface(settings: Record<string, any>): Promise<bo
 
 export async function getModelCatalogAuthRejection(
   request: Request,
-  settings: Record<string, any>,
+  settings: Record<string, unknown>,
   headers: Record<string, string>
 ): Promise<Response | null> {
   const authRequired = await isAuthRequired(request);

@@ -67,13 +67,17 @@ export const zaiProvider: RegistryEntry = {
     // default Anthropic path z.ai rejects any request that declares tools with
     // `[400]: tools[0].type:type is illegal`, while the same request succeeds
     // with targetFormat "openai" (verified live 2026-11-25, 1-tool request 400 -> 200
-    // with tool_calls). Context 1M / output 128K per docs.z.ai/guides/llm/glm-5.4.
+    // with tool_calls). Context 1M / output 128K and image input per
+    // docs.z.ai/guides/llm/glm-5.4; the efforts per docs.z.ai/api-reference/llm/chat-completion.
     {
       id: "glm-5.4",
       name: "GLM 5.4",
       contextLength: 1000000,
       maxOutputTokens: 131072,
       toolCalling: true,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "high", "max"],
+      supportsVision: true,
       targetFormat: "openai",
     },
   ],

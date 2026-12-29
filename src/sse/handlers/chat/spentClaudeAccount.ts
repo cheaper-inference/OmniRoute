@@ -12,6 +12,15 @@ import { ACTIVE_TTL_MS } from "@/domain/quotaCacheState";
 // Anchored: a 400 can echo the caller's own text further on.
 const OUT_OF_EXTRA_USAGE_RE = /^\s*(?:\[400\]:\s*)?you['’]re out of extra usage\b/i;
 
+/** Whether this is the "You're out of extra usage" refusal, as received or as stored on a login. */
+export function isOutOfExtraUsageRefusal(
+  provider: string,
+  status: number | undefined,
+  errorText: string
+): boolean {
+  return provider === "claude" && status === 400 && OUT_OF_EXTRA_USAGE_RE.test(errorText);
+}
+
 /** The pause for a Claude login whose refusal is confirmed by a spent window, or null. */
 export function readSpentClaudeAccount(input: {
   provider: string;
@@ -20,8 +29,7 @@ export function readSpentClaudeAccount(input: {
   connectionId: string;
   providerSpecificData: unknown;
 }): ClaudeQuotaScopeDecision | null {
-  if (input.provider !== "claude" || input.status !== 400) return null;
-  if (!OUT_OF_EXTRA_USAGE_RE.test(input.errorText)) return null;
+  if (!isOutOfExtraUsageRefusal(input.provider, input.status, input.errorText)) return null;
   const now = Date.now();
   const reading = getQuotaCache(input.connectionId);
   if (!reading || now - reading.fetchedAt >= ACTIVE_TTL_MS) return null;
