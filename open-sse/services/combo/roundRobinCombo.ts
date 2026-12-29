@@ -17,6 +17,7 @@ import {
   unavailableResponse,
   errorResponseWithComboDiagnostics,
   logRetryHintUnreadable,
+  parseRetryAfterHeader,
   readProseRetryAfter,
 } from "../../utils/error.ts";
 import {
@@ -65,9 +66,14 @@ import {
   redactConnectionLabel,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
-  settleAccountLimits,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
+import { resolveAndRecordPersistedCooldown } from "./persistedConnectionCooldown.ts";
+import {
+  recordSkippedConnectionCooldown,
+  recordStatedWait,
+  settleCreditsRefusal,
+} from "./skippedConnectionCooldown.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
 import {
   resolveResilienceSettings,
@@ -126,7 +132,6 @@ import {
   toRecordedTarget,
   getExhaustedTargetSkipReason,
   requestScopedReplayKey,
-  resolvePersistedConnectionCooldownSkipReason,
 } from "./comboPredicates.ts";
 import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
@@ -551,6 +556,11 @@ export async function handleRoundRobinCombo({
   // terminal message lists each distinct reason separately (see the quality path
   // and the "Done with this model" path below), mirroring handleComboChat.
   const rrOutcomes: Array<ComboErrorEntry> = [];
+  // When the other accounts are back. It only settles an account's size refusal at the end.
+  const rrWaits: {
+    skippedConnectionCooldownUntil?: number;
+    earliestRetryAfter: ComboRetryAfter | null;
+  } = { earliestRetryAfter: null };
 
   const trace = createRoundRobinTrace(invocationId);
   // The loop's finally is not the end of the function: a compat-rejected target can still
@@ -731,7 +741,8 @@ export async function handleRoundRobinCombo({
       let allowRateLimitedConnection =
         Boolean(provider && provider !== "unknown") && transientRateLimitedProviders.has(provider);
       if (allowRateLimitedConnection && target.connectionId) {
-        const persistedSkip = await resolvePersistedConnectionCooldownSkipReason(
+        const persistedSkip = await resolveAndRecordPersistedCooldown(
+          rrWaits,
           target,
           (id) => getCachedProviderConnectionById(id),
           allowRateLimitedConnection
@@ -761,6 +772,7 @@ export async function handleRoundRobinCombo({
       if (isModelAvailable) {
         const available = await isModelAvailable(modelStr, targetForAttempt);
         if (available !== true) {
+          recordSkippedConnectionCooldown(rrWaits, available);
           trace.skip(target, modelStr, "availability");
           log.debug?.(
             "COMBO-RR",
@@ -1296,6 +1308,7 @@ export async function handleRoundRobinCombo({
           ) {
             earliestRetryAfter = retryAfter;
           }
+          recordStatedWait(rrWaits, retryAfter || parseRetryAfterHeader(result.headers));
 
           if (typeof errorText !== "string") {
             try {
@@ -1674,7 +1687,10 @@ export async function handleRoundRobinCombo({
 
   // #10501: same terminal-status policy as handleComboChat — see
   // comboErrorAggregation.ts::resolveComboTerminalStatus.
-  const outcomes = settleAccountLimits(rrOutcomes, earliestRetryAfter);
+  const settled = { ...rrWaits, comboErrors: rrOutcomes, lastError };
+  settleCreditsRefusal(settled);
+  const outcomes = settled.comboErrors;
+  if (outcomes !== rrOutcomes) earliestRetryAfter = settled.earliestRetryAfter;
   const status = resolveComboTerminalStatus(outcomes, lastStatus);
   // #10314: same structured per-target aggregation as handleComboChat — list each
   // distinct reason separately (redacted), fall back to lastError when no outcome.

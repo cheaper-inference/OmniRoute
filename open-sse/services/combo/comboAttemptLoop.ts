@@ -292,6 +292,7 @@ export async function dispatchWithCooldownRetry(opts: {
       state.skippedForCircuitOpen = false;
       state.earliestCircuitOpenRetryMs = 0;
       state.skippedConnectionCooldownUntil = undefined;
+      state.skippedModelLockUntil = undefined;
       state.accountQueueSkips?.clear();
       state.accountQueueCapacityStop = undefined;
       if (setTry > 0) {

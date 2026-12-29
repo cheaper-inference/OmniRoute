@@ -47,6 +47,8 @@ export type AttemptLoopState = {
   earliestRetryAfter: ComboRetryAfter | null;
   /** Deadline from a target skipped by the credential availability gate. */
   skippedConnectionCooldownUntil?: number;
+  /** Deadline from a target skipped because its model is locked. Settles a size refusal only. */
+  skippedModelLockUntil?: number;
   comboExpired: boolean;
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;

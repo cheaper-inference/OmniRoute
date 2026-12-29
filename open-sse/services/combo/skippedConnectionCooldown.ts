@@ -18,12 +18,42 @@ export function recordSkippedConnectionCooldown(
   state.skippedConnectionCooldownUntil = previous > now ? Math.min(previous, until) : until;
 }
 
-/** Settle an account's size refusal with the earliest wait among the other accounts. */
-export function settleCreditsRefusal(
-  state: CooldownState & Pick<AttemptLoopState, "comboErrors" | "lastError" | "earliestRetryAfter">,
+/**
+ * When a target skipped because its model is locked is back. It is kept apart from the connection
+ * deadline above, which also turns another account's 402 into a 429.
+ */
+export function recordSkippedModelLock(
+  state: Pick<AttemptLoopState, "skippedModelLockUntil">,
+  remainingMs: number | null | undefined,
   now = Date.now()
 ): void {
-  const until = state.skippedConnectionCooldownUntil;
+  if (!remainingMs || !(remainingMs > 0)) return;
+  const until = now + remainingMs;
+  state.skippedModelLockUntil = Math.min(state.skippedModelLockUntil ?? until, until);
+}
+
+/** Keep the earliest wait that a refusing target stated. */
+export function recordStatedWait(
+  state: Pick<AttemptLoopState, "earliestRetryAfter">,
+  retryAfter: AttemptLoopState["earliestRetryAfter"]
+): void {
+  if (!retryAfter) return;
+  const known = state.earliestRetryAfter;
+  if (!known || new Date(retryAfter) < new Date(known)) state.earliestRetryAfter = retryAfter;
+}
+
+/** Settle an account's size refusal with the earliest wait among the other accounts. */
+export function settleCreditsRefusal(
+  state: CooldownState &
+    Pick<
+      AttemptLoopState,
+      "comboErrors" | "lastError" | "earliestRetryAfter" | "skippedModelLockUntil"
+    >,
+  now = Date.now()
+): void {
+  const skipped = [state.skippedConnectionCooldownUntil, state.skippedModelLockUntil];
+  const deadlines = skipped.filter((deadline) => deadline !== undefined);
+  const until = deadlines.length ? Math.min(...deadlines) : undefined;
   const known = new Date(state.earliestRetryAfter ?? NaN).getTime();
   // A 429 that came without a time can end sooner than any known wait.
   const untimed = !state.earliestRetryAfter && state.comboErrors.some((e) => e.status === 429);

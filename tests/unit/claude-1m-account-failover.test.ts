@@ -651,6 +651,103 @@ for (const strategy of ["priority", "round-robin"]) {
   });
 }
 
+for (const strategy of ["priority", "round-robin"]) {
+  for (const asker of ["the suffix", "the client"]) {
+    const client1m = asker === "the client";
+    const model = client1m ? SONNET : `${SONNET}[1m]`;
+
+    test(`no credits, 1M asked for by ${asker}, ${strategy}: the request right after a 429 is told to wait too`, async () => {
+      const accounts = [await seedAccount("pro", ALLOWS_EXTRA), await seedAccount("busy")];
+      const combo = await createCombo("after-429", model, accounts, strategy);
+      const calls = stubLongConversation([]);
+      const first = await ask(combo, { client1m });
+      assert.equal(first.status, 429, first.body);
+      assert.ok(Number(first.retryAfter) > 60, "the time that upstream gave");
+
+      calls.length = 0;
+      const { status, body, retryAfter } = await ask(combo, { client1m });
+      assert.equal(status, 429, body);
+      assert.ok(Number(retryAfter) > 0 && Number(retryAfter) <= 120, String(retryAfter));
+      assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+      // The busy account is not asked again: its model is locked after the 429.
+      assert.deepEqual(calls, ["pro:200k"]);
+    });
+
+    test(`no credits, 1M asked for by ${asker}, ${strategy}: a 429 that gives days ends in the size refusal`, async () => {
+      busyRetryAfter = String(DAYS * 60);
+      const accounts = [await seedAccount("pro", ALLOWS_EXTRA), await seedAccount("busy")];
+      const combo = await createCombo("days-429", model, accounts, strategy);
+      const calls = stubLongConversation([]);
+
+      const { status, body, retryAfter } = await ask(combo, { client1m });
+      assert.equal(status, 400, body);
+      assert.equal(retryAfter, null);
+      assert.match(body, NEEDS_CREDITS);
+      assert.deepEqual(calls, ["pro:1m", "pro:200k", "busy"]);
+    });
+
+    test(`no credits, 1M asked for by ${asker}, ${strategy}: a skipped account back sooner than the 429 says`, async () => {
+      busyRetryAfter = String(DAYS * 60);
+      const max = await seedAccount("max", ALLOWS_EXTRA);
+      await coolDown(max, 2);
+      const accounts = [await seedAccount("pro", ALLOWS_EXTRA), await seedAccount("busy"), max];
+      const combo = await createCombo("sooner", model, accounts, strategy);
+      stubLongConversation(["max"]);
+
+      const { status, body, retryAfter } = await ask(combo, { client1m });
+      assert.equal(status, 429, body);
+      assert.ok(Number(retryAfter) > 60 && Number(retryAfter) <= 120, String(retryAfter));
+    });
+
+    for (const [wait, minutes, expected] of [
+      ["2 minutes", 2, 429],
+      ["days", DAYS, 400],
+    ] as const) {
+      test(`no credits, 1M asked for by ${asker}, ${strategy}, the other account back in ${wait}: ${expected}`, async () => {
+        const pro = await seedAccount("pro", ALLOWS_EXTRA);
+        const max = await seedAccount("max", ALLOWS_EXTRA);
+        await coolDown(max, minutes);
+        const combo = await createCombo("skipped", model, [pro, max], strategy);
+        const calls = stubLongConversation(["max"]);
+
+        const { status, body, retryAfter } = await ask(combo, { client1m });
+        assert.equal(status, expected, body);
+        if (expected === 429) {
+          assert.ok(Number(retryAfter) > 60 && Number(retryAfter) <= 120, String(retryAfter));
+        } else {
+          assert.equal(retryAfter, null);
+          assert.match(body, NEEDS_CREDITS);
+        }
+        assert.deepEqual(calls, ["pro:1m", "pro:200k"]);
+      });
+    }
+  }
+
+  for (const [account, expected] of [
+    ["b", 400],
+    ["401", 401],
+    ["402", 402],
+    ["404", 404],
+    ["503", 503],
+  ] as const) {
+    test(`another failure next to an account locked by its 429, ${strategy}: the ${expected} stays as it is`, async () => {
+      const busy = await seedAccount("busy");
+      const failing = await seedAccount(account);
+      const calls = stubLongConversation([]);
+      const alone = await ask(await createCombo("lock", SONNET, [busy], strategy));
+      assert.equal(alone.status, 429, alone.body);
+      assert.equal(alone.retryAfter === null, strategy === "round-robin", "as before");
+
+      calls.length = 0;
+      const combo = await createCombo("next", SONNET, [busy, failing], strategy);
+      const { status, body, retryAfter } = await ask(combo);
+      assert.equal(status, expected, body);
+      assert.equal(retryAfter, null);
+      assert.deepEqual(calls, [account === "b" ? "b:200k" : account]);
+    });
+  }
+}
+
 test("a plain size refusal stays a 400 with another step cooling down", async () => {
   const cooling = await seedAccount("a", ALLOWS_EXTRA);
   await coolDown(cooling);
