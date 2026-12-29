@@ -1217,7 +1217,7 @@ export function getQuotaWindowStatus(
     reachedThreshold:
       windowExpired ||
       window.fractionReported === false ||
-      (remainingPercentage <= 0 && isStaleSampleWithoutReset(observedAt, resetAt, now)) ||
+      isStaleSampleWithoutReset(remainingPercentage, observedAt, resetAt, now) ||
       (entry.provider !== "codex" && isWindowParkReleased(entry, now))
         ? false
         : remainingPercentage <= 0

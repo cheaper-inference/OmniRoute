@@ -61,8 +61,14 @@ export const ACTIVE_TTL_MS = 5 * 60 * 1000; // 5 minutes for active accounts
 // reset time, last observed over STALE_NO_RESET_RELEASE_MS ago, reads as unknown, not as reached. A
 // paused account gets no fresh quota headers, so one old sample would otherwise pause it forever.
 const STALE_NO_RESET_RELEASE_MS = 2 * 60 * 60 * 1000;
-export function isStaleSampleWithoutReset(observedAt: number, resetAt: string | null, now: number) {
+export function isStaleSampleWithoutReset(
+  remainingPercentage: number,
+  observedAt: number,
+  resetAt: string | null,
+  now: number
+) {
   return (
+    remainingPercentage <= 0 &&
     resetAt === null &&
     now - observedAt >= STALE_NO_RESET_RELEASE_MS &&
     /^(1|true|on)$/i.test(process.env.QUOTA_STALE_SAMPLE_RELEASE?.trim() ?? "")
