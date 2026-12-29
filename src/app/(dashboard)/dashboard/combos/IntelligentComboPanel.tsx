@@ -1,5 +1,6 @@
 "use client";
 
+import type { TranslationValues } from "next-intl";
 import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import { Progress } from "@omniroute/ui-kit/progress";
 import Icon from "@/shared/components/Icon";
@@ -18,17 +19,35 @@ import {
 } from "@/lib/combos/intelligentRouting";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 
+type PanelTranslator = {
+  (key: string, values?: TranslationValues): string;
+  has?: (key: string) => boolean;
+};
+
+type ActiveProvider = {
+  providerId?: string;
+  provider?: string;
+  displayName?: string | null;
+};
+
+type IntelligentCombo = {
+  id: string;
+  name: string;
+  config?: Record<string, unknown> | null;
+  weights?: Record<string, number>;
+};
+
 function getI18nOrFallback(
-  t: any,
+  t: PanelTranslator,
   key: string,
   fallback: string,
-  values?: Record<string, unknown>
+  values?: TranslationValues
 ) {
   if (typeof t?.has === "function" && t.has(key)) return t(key, values);
   return fallback;
 }
 
-function formatProviderLabel(providerId: string, activeProviders: any[] = []) {
+function formatProviderLabel(providerId: string, activeProviders: readonly ActiveProvider[] = []) {
   const matchedProvider = activeProviders.find(
     (provider) => provider?.providerId === providerId || provider?.provider === providerId
   );
@@ -37,10 +56,10 @@ function formatProviderLabel(providerId: string, activeProviders: any[] = []) {
     return matchedProvider.displayName.trim();
   }
 
-  return (AI_PROVIDERS as Record<string, any>)[providerId]?.name || providerId;
+  return (AI_PROVIDERS as Record<string, { name?: string }>)[providerId]?.name || providerId;
 }
 
-function countProvidersInScope(activeProviders: any[] = []) {
+function countProvidersInScope(activeProviders: readonly ActiveProvider[] = []) {
   const providerIds = new Set<string>();
 
   for (const provider of activeProviders) {
@@ -63,11 +82,11 @@ export default function IntelligentComboPanel({
   activeProviders,
   onComboUpdated,
 }: {
-  t: any;
-  combo: any;
-  allCombos: any[];
-  activeProviders: any[];
-  onComboUpdated?: (combo: any) => void;
+  t: PanelTranslator;
+  combo: IntelligentCombo;
+  allCombos: readonly IntelligentCombo[];
+  activeProviders: readonly ActiveProvider[];
+  onComboUpdated?: (combo: IntelligentCombo) => void;
 }) {
   const notify = useNotificationStore();
   const [savingModePack, setSavingModePack] = useState<string | null>(null);
@@ -102,7 +121,7 @@ export default function IntelligentComboPanel({
         );
       }
 
-      const updatedCombo = await response.json();
+      const updatedCombo: IntelligentCombo = await response.json();
       onComboUpdated?.(updatedCombo);
       notify.success(
         getI18nOrFallback(t, "modePackUpdated", "Mode pack updated to {pack}.", {

@@ -1,6 +1,8 @@
 "use client";
 
+import type { z } from "zod";
 import Input from "@/shared/components/Input";
+import type { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
 import { FieldLabelWithHelp } from "./parts";
 
 type TranslationFn = {
@@ -8,9 +10,11 @@ type TranslationFn = {
   has?: (key: string) => boolean;
 };
 
+type ComboRuntimeConfig = z.output<typeof comboRuntimeConfigSchema>;
+
 type Props = {
-  config: Record<string, any>;
-  setConfig: (config: Record<string, any>) => void;
+  config: ComboRuntimeConfig;
+  setConfig: (config: ComboRuntimeConfig) => void;
   t: TranslationFn;
   showHelp?: boolean;
 };

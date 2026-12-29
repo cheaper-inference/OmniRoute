@@ -13,6 +13,19 @@ describe("ComboTimeoutFields", () => {
     cleanup();
   });
 
+  it("rounds and caps the target timeout without changing other settings", () => {
+    const captured: Record<string, unknown>[] = [];
+    const config = { comboTimeoutMs: 120_000, maxRetries: 2 };
+    const { getByTestId } = render(
+      <ComboTimeoutFields config={config} setConfig={(next) => captured.push(next)} t={t} />
+    );
+    const target = getByTestId("combo-target-timeout-ms");
+    fireEvent.change(target, { target: { value: "1.5" } });
+    expect(captured.at(-1)).toEqual({ ...config, targetTimeoutMs: 2_000 });
+    fireEvent.change(target, { target: { value: "86401" } });
+    expect(captured.at(-1)).toEqual({ ...config, targetTimeoutMs: 86_400_000 });
+  });
+
   it("renders both timeout inputs and stores comboTimeoutMs in milliseconds", () => {
     const captured: Record<string, unknown>[] = [];
     const { getByTestId } = render(
