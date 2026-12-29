@@ -20,7 +20,7 @@ Wakati wakala wa IDE (km, GitHub Copilot, Cursor, Claude Code) anapiga simu API,
 
 Hii inamaanisha kuwa unaweza:
 
-- **Rudisha wakala yeyote kwa mtoa huduma yeyote** : Copilot kuzungumza na OpenAI? Ielekeze upya kwa Anthropic Claude, Gemini, au yeyote kati ya watoa huduma 541 wa OmniRoute.
+- **Rudisha wakala yeyote kwa mtoa huduma yeyote** : Copilot kuzungumza na OpenAI? Ielekeze upya kwa Anthropic Claude, Gemini, au watoa huduma wowote wa OmniRoute's 541.
 - **Tumia michoro za kielelezo** : `gemini-3-flash` → `claude-sonnet-4.7` kwa uwazi katika kiwango cha kidhibiti.
 - **Angalia trafiki yote ya wakala** : kila ombi lililoingiliwa huchapishwa kwa [Mkaguzi wa Trafiki](./TRAFFIC_INSPECTOR.md).
 - **Tumia ustahimilivu wa OmniRoute** : uelekezaji wa mseto, vivunja saketi, vikwazo, na kazi ya kufuatilia gharama kwa trafiki ya wakala IDE pia.
@@ -184,24 +184,24 @@ orodha ya pamoja ya kukataza vichwa vya hop-by-hop/uundaji wa fremu (ikijumuisha
 
 ---
 
-## §3 Usanidi
+## §3 Kuweka
 
-### 3.1 Kuwasha/kuzima seva ya MITM
+### 3.1 Start/stop seva ya MITM
 
-Tumia Kadi ya Seva ya AgentBridge katika `/dashboard/tools/agent-bridge`:
+Tumia Kadi ya Seva ya AgentBridge kwa `/dashboard/tools/agent-bridge`:
 
-| Kitendo         | Maelezo                                                                                                                                                                                                                                                                                                                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Washa Seva      | Huanzisha `src/mitm/server.cjs` kwenye porti 443. Chini ya muundo wa root-CA, huunda `ca.crt` inapowashwa kwa mara ya kwanza na kuamini cheti kinachotumika wakati nenosiri la sudo linapatikana                                                                                                                                                                                                                |
-| Zima Seva       | Huzima mchakato-toto kwa utaratibu                                                                                                                                                                                                                                                                                                                                                                              |
-| Washa Seva Upya | Zima + washa (hutumia mabadiliko ya lengo na cheti kilichoundwa upya)                                                                                                                                                                                                                                                                                                                                           |
-| Amini Cheti     | Husakinisha cheti kinachotumika kwenye hifadhi ya uaminifu ya OS: `DATA_DIR/mitm/ca.crt` chini ya muundo wa root-CA, `DATA_DIR/mitm/server.crt` kwenye usakinishaji wa zamani wa legacy-leaf                                                                                                                                                                                                                    |
-| Pakua Cheti     | Hupakua cheti kinachotumika ili kisakinishwe mwenyewe (`omniroute-mitm-ca.crt` = `ca.crt`, au `omniroute-mitm.crt` = `server.crt` kwenye usakinishaji wa zamani wa legacy-leaf)                                                                                                                                                                                                                                 |
-| Unda Cheti Upya | Kamwe haibadilishi muundo wa cheti. Usakinishaji wa legacy-leaf: hutengeneza `server.crt`/`server.key` mpya (washa seva upya ili iitumie). Muundo wa root-CA: huzungusha `ca.crt`/`ca.key`, na hukataliwa wakati seva inaendelea kufanya kazi; CA ya zamani inayoaminika huondolewa uaminifu kwanza (inahitaji nenosiri la sudo), la sivyo uzungushaji husitishwa. Baadaye, wateja lazima waiamini CA mpya tena |
+| Kitendo              | Maelezo                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anzisha Seva         | Hutoa `src/mitm/server.cjs` kwenye bandari 443. Chini ya modeli ya mzizi-CA huunda `ca.crt` mwanzoni mwa kwanza na huamini cheti amilifu wakati nenosiri la sudo linapatikana.                                                                                                                                                                                                     |
+| Simamisha Seva       | Kwa neema hufunga mchakato wa mtoto                                                                                                                                                                                                                                                                                                                                                |
+| Anzisha tena Seva    | Acha kuanza + (huchukua mabadiliko lengwa na cheti kilichoundwa upya)                                                                                                                                                                                                                                                                                                              |
+| Hati ya Uaminifu     | Husakinisha cert amilifu kwenye duka la OS trust: `DATA_DIR/mitm/ca.crt` chini ya root-CA model, `DATA_DIR/mitm/server.crt` kwenye usakinishaji wa legacy-leaf                                                                                                                                                                                                                     |
+| Pakua Cheti          | Inapakua cert amilifu kwa usakinishaji mwenyewe (`omniroute-mitm-ca.crt` = `ca.crt`, au `omniroute-mitm.crt` = `server.crt` kwenye usakinishaji wa jani la urithi)                                                                                                                                                                                                                 |
+| Tengeneza Upya Cheti | Kamwe usibadilishe muundo wa cert. Usakinishaji wa jani la urithi: hutengeneza `server.crt`/`server.key` mpya (anzisha upya seva ili kuitumikia). Mfano wa Root-CA: huzunguka `ca.crt`/`ca.key`, imekataliwa wakati seva inaendesha; CA ya zamani inayoaminika haiaminiki kwanza (inahitaji nenosiri la sudo), au mzunguko umesitishwa. Wateja lazima waamini CA mpya tena baadaye |
 
-### 3.2 Kuamini cheti
+### 3.2 Amini cheti
 
-Cheti cha CA cha AgentBridge lazima kiaminiwe na OS kabla ya IDE kukubali muunganisho wa MITM.
+Cheti cha AgentBridge CA lazima kiaminiwe na OS kabla IDEs kukubali muunganisho MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -209,7 +209,7 @@ Cheti cha CA cha AgentBridge lazima kiaminiwe na OS kabla ya IDE kukubali muunga
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (keychain):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -222,112 +222,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Au tumia kitufe cha "Amini Cheti" kwenye dashibodi (huendesha amri inayofaa kwa OS yako, ikiwa na ombi la sudo inapohitajika).
+Au tumia kitufe cha "Trust Cert" kwenye dashibodi (huendesha amri inayofaa OS yako, kwa haraka ya sudo ikihitajika).
 
-#### IDE zinazotegemea Electron hupuuza hifadhi ya uaminifu ya OS (`NODE_EXTRA_CA_CERTS`)
+#### IDEs inayotokana na elektroni hupuuza duka la uaminifu la OS (`NODE_EXTRA_CA_CERTS`)
 
-Baadhi ya IDE — hasa **Antigravity IDE**, na programu nyingine zinazotokana na Electron / VS Code — hujumuisha
-mazingira yao wenyewe ya utekelezaji ya Node.js ambayo **hayatumii hifadhi ya uaminifu ya OS** kwa miunganisho ya nje ya
-`fetch`/HTTPS. Kuiamini CA katika kiwango cha OS/NSS kunatosha kwa **backend** asilia ya IDE
-(k.m. seva ya lugha ya Go, ambayo hutumia kifurushi cha CA cha OS), lakini **frontend ya Electron** bado
-itashindwa kutumia TLS — hali hii huonekana kama programu kuwa _imetolewa kwenye akaunti_ au kuonyesha _"hitilafu ya muunganisho"_
-hata kama kumbukumbu ya MITM inaonyesha miito ya uanzishaji ya backend ikirejesha `200`. Hatua mbili
-zinahitajika, na zote ni muhimu:
+Baadhi ya IDEs — haswa**Antigravity IDE** , na programu zingine za Electron / VS zinazotokana na msimbo — hukusanya muda wao wa utekelezaji wa Node.js ambao** haishauriwi na duka la uaminifu OS** kwa `fetch`/HTTPS zinazotoka. Kuiamini CA katika kiwango cha OS/NSS inatosha kwa mzaliwa wa IDE** nyuma** (km seva ya lugha ya Go inayotumia kifurushi cha OS CA. Ile iliyo katika Antigravity 2.25.0 kwenye macOS iliripotiwa kukataa CA inayoaminika na OS, angalia Vikomo vinavyojulikana katika §5), lakini**Electron sehemu ya mbele** bado itashindwa TLS — inaonekana kama programu _logged out_ au kuonyesha _"kosa la muunganisho"_ ingawa logi ya MITM inaonyesha simu za bootstrap za backend zinazorudi `200`. Hatua mbili zinahitajika, na zote mbili ni muhimu:
 
-1. Elekeza mazingira ya utekelezaji kwenye CA moja kwa moja:
+1. Elekeza wakati wa utekelezaji kwenye CA kwa uwazi:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Washa IDE kutoka kwenye shell hiyo.** Kuiwasha kutoka kwenye ikoni ya eneo-kazi / Dock / menyu ya Start
-   **hakurithi** thamani zilizosafirishwa za shell, na `~/.config/environment.d/*.conf` hutumika tu baada ya
-   kuingia upya kikamilifu kwenye mazingira ya picha. Kwanza funga IDE kabisa — kufuli ya singleton ya Electron humaanisha kuwa jaribio la pili la
-   kuiwasha litaweka tu dirisha la mchakato uliopo mbele na mazingira mapya yatapuuzwa.
+2. **Zindua IDE kutoka kwa ganda hilo.** Kuianzisha kutoka kwa ikoni ya eneo-kazi / Dock / menyu ya Anza hufanya** sivyo** kurithi mauzo ya nje ya shell, na `~/.config/environment.d/*.conf` inatumika tu baada ya kuingia upya kwa picha. Acha kabisa kufuli ya singleton ya IDE kwanza — Electron inamaanisha kuwa uzinduzi wa pili unalenga tu mchakato uliopo na mazingira mapya yamepuuzwa.
 
-Hatua ya uaminifu wa OS + NSS iliyo hapo juu bado ni muhimu (mrundiko wa mtandao wa Chromium unaotumiwa na baadhi ya
-mitiririko ya uthibitishaji husoma hifadhi ya NSS ya kila mtumiaji, na una pin zake tuli za `*.googleapis.com` ambazo
-CA inayoaminika ndani ya mfumo huzibatilisha). `NODE_EXTRA_CA_CERTS` hushughulikia njia ya `fetch` ya Node juu ya hatua hiyo.
+Hatua ya OS-trust + NSS hapo juu inasalia kuwa muhimu (bunda la mtandao wa Chromium linalotumiwa na baadhi ya mtiririko wa auth husoma hifadhi NSS ya kila mtumiaji, na ina pini zake tuli za `*.googleapis.com` ambazo CA inayoaminika ndani ya nchi hubatilisha). `NODE_EXTRA_CA_CERTS` inashughulikia njia ya Node `fetch` juu yake.
 
-### 3.3 Uelekezaji wa DNS
+### 3.3 DNS uelekezaji
 
-Kwa kila agenti unayotaka kunasa, hosti yake ya API lazima itafsiriwe kuwa `127.0.0.1`. AgentBridge hudhibiti maingizo ya `/etc/hosts` kiotomatiki unapowasha au kuzima DNS kwa agenti katika Mchawi wa Usanidi.
+Kwa kila wakala unayetaka kukatiza, mwenyeji/wapangishi wake wa API lazima asuluhishe `127.0.0.1`. AgentBridge hudhibiti maingizo ya `/etc/hosts` kiotomatiki unapogeuza DNS kwa wakala katika Mchawi wa Kuweka.
 
-Mfano wa maingizo ya `/etc/hosts` kwa GitHub Copilot:
+Mfano maingizo ya `/etc/hosts` ya GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Ulinganishaji wa modeli
+### 3.4 Uchoraji ramani wa kielelezo
 
-Tumia Jedwali la Ulinganishaji wa Modeli katika kila kadi ya agenti kufafanua ulinganishaji wa chanzo → lengo:
+Tumia Jedwali la Kuchora Mfano katika kila kadi ya wakala ili kufafanua upangaji wa → lengwa wa chanzo:
 
-| Modeli ya chanzo (asilia ya agenti) | Modeli lengwa (OmniRoute) |
-| ----------------------------------- | ------------------------- |
-| `gpt-4o`                            | `claude-sonnet-4.7`       |
-| `*` (wildcard)                      | `claude-haiku-4.7`        |
+| Mfano wa chanzo (asili ya wakala) | Mfano lengwa (OmniRoute) |
+| --------------------------------- | ------------------------ |
+| `gpt-4o`                          | `claude-sonnet-4.7`      |
+| `*` (kadi ya mwitu)               | `claude-haiku-4.7`       |
 
-Wildcard `*` hulinganisha modeli yoyote isiyotambuliwa na lengo lililobainishwa. Huhifadhiwa katika jedwali la `agent_bridge_mappings`.
+Wildcard `*` huweka muundo wowote usiotambulika kwa lengo maalum. Inaendelea kwenye jedwali la `agent_bridge_mappings`.
 
-> **Kidokezo — gundua vitambulisho halisi vya modeli vya ajenti.** IDE inaweza kutuma majina ya modeli yanayotofautiana na
-> lebo zake za UI na yanayobadilika kati ya matoleo makuu. Kwa mfano **Antigravity 2** hutuma
-> `gemini-3.1-pro-low`, `gemini-pro-agent`, na `gemini-3.1-flash-lite` kupitia mtandao — si
-> `gemini-2.5-pro` iliyoonyeshwa katika nyaraka za zamani. Tuma gumzo moja bila ulinganishaji unaolingana: MITM
-> hurekodi `model:` halisi inayoingia na kupitisha ombi bila kulibadilisha. Linganisha thamani hiyo halisi, kisha
-> ombi linalofuata litanaswa na kuelekezwa kwenye lengo lako.
+> **Kidokezo — gundua muundo halisi wa wakala IDs.** IDE inaweza kutuma majina ya miundo ambayo ni tofauti na lebo zake UI na mabadiliko hayo kati ya matoleo makuu. Kwa mfano**Antigravity 2** hutuma `gemini-3.1-pro-low`, `gemini-pro-agent`, na `gemini-3.1-flash-lite` juu ya waya — sio `gemini-2.5-pro` iliyoonyeshwa kwenye hati za zamani. Tuma soga moja bila ramani inayolingana: MITM huweka `model:` halisi inayoingia na kupitisha ombi. Ramani hiyo thamani halisi, kisha ombi linalofuata linakatizwa na kuelekezwa kwa lengo lako.
 
-### 3.5 Ilani ya hatari
+### 3.5 Notisi ya hatari
 
-AgentBridge hunasa vitambulisho vya uthibitishaji (tokeni za OAuth, funguo za API) ambavyo IDE hutumia kujithibitisha kwa watoa huduma wa upstream. Hivi **hufichwa kabla ya kurekodiwa** (angalia §2.7) lakini vinaonekana kwa safu ya MITM ya OmniRoute. Uanzishaji wa kwanza wa kila ajenti huonyesha dirisha la ilani ya hatari linaloweza kufungwa.
+AgentBridge hukatiza vitambulisho ( tokeni za OAuth, vitufe vya API ) ambavyo IDE hutumia kuthibitisha na watoa huduma wa juu. Hizi ni** masked kabla ya kukata magogo** (tazama §2.7) lakini zinaonekana kwa safu ya OmniRoute ya MITM. Uanzishaji wa kwanza wa kila wakala unaonyesha modi ya notisi ya hatari inayoondolewa.
 
 ### 3.6 Matengenezo na Uchunguzi
 
-Dashibodi inaonyesha kadi ya **Matengenezo na Uchunguzi** (`AgentBridgeMaintenanceCard`, katika `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) inayowasilisha njia za uendeshaji za MITM ambazo hapo awali hazikuwa na UI. Kichwa chake kidogo: _"Jipime mwenyewe bomba la kunasa, tengua hali ya mfumo iliyosalia, na hamisha usanidi wako kati ya mashine."_ Vitendaji saidizi vya mteja vya kadi vinapatikana katika `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Dashibodi inafichua a** Matengenezo na Uchunguzi** kadi (`AgentBridgeMaintenanceCard`, katika `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) ambayo inahusu njia za uendeshaji MITM ambazo hapo awali hazikuwa na UI. Kichwa chake kidogo: _"Jipime mwenyewe bomba la kunasa, tengua hali ya mfumo iliyosalia, na usogeze usanidi wako kati ya mashine."_ Wasaidizi wa mteja wa kadi wanaishi `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Kitufe              | Njia                                   | Kinachofanya                                                                                                                                                                                                                       |
-| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chunguza**        | `GET /api/tools/agent-bridge/diagnose` | Huendesha jaribio binafsi la bomba la kunasa na kuonyesha ripoti ya kila ukaguzi (✓/✗ + kidokezo cha kurekebisha).                                                                                                                 |
-| **Rekebisha**       | `POST /api/tools/agent-bridge/repair`  | Hutengua hali yatima ya mfumo wa MITM (maingizo ya uigaji wa DNS, CA ya msingi, proksi ya mfumo) iliyoachwa na kuanguka kwa programu au SIGKILL. Huweza kurudiwa bila madhara — huripoti "Hakuna cha kurekebisha" hali ikiwa safi. |
-| **Ondoa CA**        | `DELETE /api/tools/agent-bridge/cert`  | Huondoa uaminifu na kuondoa CA ya msingi ya MITM kutoka hifadhi ya uaminifu ya OS (kwa uwazi, na inaweza kurudiwa bila madhara). Huonyeshwa tu wakati CA inaaminika kwa sasa; huhitaji uthibitisho wa ndani wa "Ondoa CA?".        |
-| **Hamisha usanidi** | `GET /api/tools/agent-bridge/config`   | Hupakua JSON ya usanidi inayohamishika (angalia §3.7).                                                                                                                                                                             |
-| **Leta usanidi**    | `POST /api/tools/agent-bridge/config`  | Hupakia JSON ya usanidi iliyohamishwa awali (angalia §3.7).                                                                                                                                                                        |
+| Kitufe              | Njia                                   | Inafanya nini                                                                                                                                                                                     |
+| ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tambua**          | `GET /api/tools/agent-bridge/diagnose` | Huendesha jaribio la kujipima la kunasa bomba na kuonyesha ripoti ya kila ukaguzi ( kidokezo cha kurekebisha ✓/✗ + ).                                                                             |
+| **Rekebisha**       | `POST /api/tools/agent-bridge/repair`  | Inatengua hali ya mfumo wa MITM yatima ( maingizo ya DNS spoof, mzizi CA, proksi ya mfumo) iliyoachwa nyuma na ajali au SIGKILL. Idempotent — anaripoti "Hakuna cha kutengeneza" hali ikiwa safi. |
+| **Ondoa CA**        | `DELETE /api/tools/agent-bridge/cert`  | Haiamini na kuondoa MITM mzizi CA kutoka kwa duka la uaminifu OS (wazi, lisilo na uwezo). Inaonyeshwa tu wakati CA inaaminika kwa sasa; inahitaji inline "Ondoa CA?" uthibitisho.                 |
+| **Hamisha usanidi** | `GET /api/tools/agent-bridge/config`   | Inapakua usanidi unaobebeka wa JSON (ona §3.7).                                                                                                                                                   |
+| **Ingiza usanidi**  | `POST /api/tools/agent-bridge/config`  | Inapakia JSON iliyosafirishwa awali (ona §3.7).                                                                                                                                                   |
 
-Kila kadi ya ajenti pia ina kitufe chake cha **Rejesha chaguo-msingi** (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — utenguaji wa mbofyo mmoja kwa kila ajenti ambao huondoa uigaji wa hosts za
-ajenti huyo pekee, hufuta ulinganishaji wa modeli uliohifadhiwa, na kuweka upya hali yake ya `dns_enabled`/`setup_completed`,
-ili IDE iwasiliane tena na upstream halisi baada ya kuanzishwa upya kikamilifu. **Haigusi**
-seva ya MITM inayoshirikiwa wala CA ya msingi (ajenti wengine bado wanaweza kuzitegemea) — hizi hubaki kufikiwa
-kupitia Kadi ya Seva na kitendo cha **Ondoa CA** kilicho hapo juu. Kwenye Windows pia hujaribu, kadiri inavyowezekana, kuendesha
-`ipconfig /flushdns`, kwa sababu Kiteja cha DNS cha Windows huhifadhi maingizo ya faili la hosts kwenye kache na hakitaondoa
-uigaji ulioondolewa hivi punde bila kufanya hivyo.
+Kila kadi ya wakala pia ina yake** Rejesha chaguomsingi** kitufe (`POST /api/tools/agent-bridge/agents/{id}/reset`) — mbofyo mmoja, kila wakala kutendua ambayo huiba wapangishi wa wakala huyo tu, hufuta upangaji wa muundo wake uliohifadhiwa, na kuweka upya hali yake ya `dns_enabled`/`setup_completed`, ili IDE izungumze na mkondo halisi wa juu tena mara tu itakapoanzishwa upya kikamilifu. Inafanya** sivyo** gusa seva MITM iliyoshirikiwa au mzizi CA (mawakala wengine bado wanaweza kuwategemea) — hizo hukaa kufikiwa kupitia Kadi ya Seva na** Ondoa CA** kitendo hapo juu. Kwenye Windows pia ni juhudi bora zaidi `ipconfig /flushdns`, kwa kuwa Windows DNS Mteja huweka akiba maingizo ya faili-hosts na haitaangusha upotovu ulioondolewa tu vinginevyo.
 
-**Ukaguzi wa uchunguzi** (`summarizeDiagnostics()` katika `src/mitm/inspector/diagnostics.ts`). Njia huendesha uchunguzi wenye athari kwa kila ukaguzi na kuingiza thamani za boole kwenye kifupishaji kisicho na athari; uamuzi mmoja wa `healthy` pamoja na kidokezo kwa kila hitilafu hurejeshwa:
+**Uchunguzi wa uchunguzi** (`summarizeDiagnostics()` katika `src/mitm/inspector/diagnostics.ts`). Njia huendesha uchunguzi unaofaa kwa kila moja na kulisha booleans kwenye muhtasari safi; uamuzi wa `healthy` moja pamoja na dokezo la kutofaulu hurejeshwa:
 
-| Jina la ukaguzi    | Kinachothibitishwa                                                      | Kidokezo wakati wa hitilafu                                                                                                           |
-| ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Mchakato wa seva ya MITM unafanya kazi                                  | "Seva ya MITM haifanyi kazi. Ianzishe kutoka kichupo cha AgentBridge."                                                                |
-| `server-reachable` | Seva ya MITM inakubali miunganisho kwenye porti yake (uchunguzi wa TCP) | "Seva ya MITM haikubali miunganisho kwenye porti yake. Hakikisha porti iko huru na una ruhusa za kuifungamanisha."                    |
-| `cert-exists`      | Cheti cha MITM kimetengenezwa kwenye diski                              | "Bado hakuna cheti cha MITM kilichotengenezwa. Tengeneza kimoja kutoka kichupo cha AgentBridge."                                      |
-| `cert-trusted`     | CA ya msingi ya MITM ipo katika hifadhi ya uaminifu ya OS               | "CA ya msingi ya MITM haiaminiki na hifadhi ya OS, kwa hivyo unasaji wa TLS utashindwa. Amini cheti kutoka kichupo cha AgentBridge."  |
-| `dns-configured`   | Majina lengwa ya hosts yanaigwa katika `/etc/hosts`                     | "Majina lengwa ya hosts hayaigwi katika /etc/hosts, kwa hivyo trafiki haifikii kamwe proksi. Washa DNS kwa ajenti unaotaka kuwanasa." |
+| Angalia jina       | Inathibitisha nini                                              | Dokezo la kushindwa                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `server-running`   | Mchakato wa seva ya MITM unafanya kazi                          | "Seva MITM haifanyi kazi. Ianzishe kutoka kwa kichupo cha AgentBridge."                                                                                |
+| `server-reachable` | Seva MITM inakubali miunganisho kwenye bandari yake (TCP probe) | "Seva MITM haikubali miunganisho kwenye bandari yake. Hakikisha kwamba bandari ni ya bure na kwamba una mapendeleo ya kuifunga."                       |
+| `cert-exists`      | Cheti MITM kimetolewa kwenye diski                              | "Hakuna cheti cha MITM ambacho kimetolewa bado. Tengeneza moja kutoka kwa kichupo cha AgentBridge."                                                    |
+| `cert-trusted`     | Mzizi wa MITM CA uko kwenye duka la uaminifu OS                 | "Mzizi wa MITM CA hauaminiwi na duka OS, kwa hivyo uingiliaji TLS hautafaulu. Amini cheti kutoka kwa kichupo AgentBridge."                             |
+| `dns-configured`   | Majina ya wapangishaji lengwa yameibiwa kwa `/etc/hosts`        | "Majina ya wapangishaji lengwa hayajaibiwa ndani /etc/wapangishi, kwa hivyo trafiki huwa haifikii seva mbadala. Washa DNS kwa wakala unaotaka kunasa." |
 
-**Bango la hali yatima:** ukurasa unapogundua hali iliyoachwa na kuanguka kwa programu (uigaji wa DNS / CA / proksi ya mfumo), kadi huonyesha bango la kaharabu — _"Kikao cha awali kiliacha hali ya mfumo (uigaji wa DNS, CA, au proksi ya mfumo). Endesha Rekebisha ili kuisafisha."_ — na huangazia kitufe cha **Rekebisha**. `Repair` ni kilinganishi cha safu ya programu cha alama ya ProxyBridge ya `--cleanup` (hukabidhi kazi kwa `repairMitm()` katika `src/mitm/manager.ts`).
+**Bango la nchi yatima:** ukurasa unapotambua hali iliyoachwa nyuma na hitilafu (DNS spoof / CA / proksi ya mfumo), kadi inaonyesha bango la kahawia — _"Kipindi cha awali kiliacha hali ya mfumo nyuma (DNS spoof, CA, au proksi ya mfumo). Endesha Urekebishaji ili kuisafisha."_ — na kuangazia** Rekebisha** kitufe. `Repair` ni safu-matumizi analog ya bendera ya `--cleanup` ya ProxyBridge(inawakilisha `repairMitm()` katika `src/mitm/manager.ts`).
 
-> CA mzizi ya MITM husalia ikiwa imesakinishwa baada ya kusimamisha/kuanzisha ili kuepuka maombi ya sudo
-> yanayojirudia (tabia sawa na mitmproxy/Charles), kwa hivyo kuiondoa ni kitendo cha wazi cha
-> **Ondoa CA** badala ya jambo linalotokea kiotomatiki wakati wa kusimamisha.
+> Mzizi wa MITM CA huwekwa ukiwa umesanikishwa kote stop/start ili kuepusha ushawishi wa sudo unaorudiwa (tabia sawa na mitmproxy/Charles), kwa hivyo kuiondoa ni wazi.** Ondoa CA** kitendo badala ya kitu kinachotokea kiotomatiki kikiwa kimesimama.
 
-### 3.7 Uingizaji/usafirishaji wa usanidi unaohamishika
+### 3.7 Usanidi unaobebeka import/export
 
-AgentBridge inaweza kusirisha hali **inayoweza kurekebishwa na mwendeshaji** kuwa blob ya JSON yenye toleo ili usanidi uweze kuigwa kwenye mashine mbalimbali. Kisirisha ni `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), na kinathibitishwa na `AgentBridgeConfigSchema`.
+AgentBridge inaweza kusasisha** mwendeshaji-uwezekano** weka toleo la JSON blob ili usanidi unaweza kuigwa kwenye mashine zote. Kisakinishi ni `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), kilichothibitishwa na `AgentBridgeConfigSchema`.
 
-Usafirishaji unajumuisha vipengele vitatu pekee (mipangilio chaguo-msingi iliyojengewa ndani kwa makusudi **HAISAFIRISHWI**, kwa hivyo uingizaji hauwezi kamwe kuiiga au kukinzana nayo):
+Uhamishaji unajumuisha vipande vitatu haswa (chaguo-msingi zilizojengwa ni za kukusudia**NOT** inasafirishwa nje, kwa hivyo kuagiza kamwe hakuna nakala au kupigana nazo):
 
-| Sehemu           | Chanzo                                                                   | Maelezo                                                                      |
-| ---------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `bypassPatterns` | ruwaza za kupitisha zilizofafanuliwa na mtumiaji (`agent_bridge_bypass`) | ruwaza chaguo-msingi za benki/serikali/okta hazijumuishwi                    |
-| `customHosts`    | vipangishi maalum vya Traffic Inspector (`inspector_custom_hosts`)       | kila moja: `{ host, kind: "llm"\|"app"\|"custom", label? }`                  |
-| `agentMappings`  | ulinganishaji wa modeli kwa kila ajenti (`agent_bridge_mappings`)        | `{ [agentId]: [{ source, target }] }` kwa kila ajenti iliyo na ulinganishaji |
+| Shamba           | Chanzo                                                               | Vidokezo                                                               |
+| ---------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `bypassPatterns` | mifumo ya bypass iliyofafanuliwa na mtumiaji (`agent_bridge_bypass`) | mifumo chaguo-msingi bank/gov/okta haijajumuishwa                      |
+| `customHosts`    | Wapangishaji maalum wa Mkaguzi wa Trafiki (`inspector_custom_hosts`) | kila: `{ host, kind: "llm"\|"app"\|"custom", label? }`                 |
+| `agentMappings`  | uundaji wa miundo ya kila wakala (`agent_bridge_mappings`)           | `{ [agentId]: [{ source, target }] }` kwa kila wakala aliye na michoro |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -335,19 +310,17 @@ Usafirishaji unajumuisha vipengele vitatu pekee (mipangilio chaguo-msingi iliyoj
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Tabia ya uingizaji** (`POST /api/tools/agent-bridge/config`): ruwaza za kupitisha na ulinganishaji kwa kila ajenti **hubadilishwa kwa jumla**; vipangishi maalum huongezwa kwa njia **isiyobadilisha matokeo ikirudiwa** (`INSERT OR IGNORE`). Jibu huripoti idadi ya kila aina iliyotumika:
+**Ingiza tabia** (`POST /api/tools/agent-bridge/config`): ruwaza za kukwepa na ramani za kila wakala** badala ya jumla** ; wapangishi maalum huongezwa** bila kujua** (`INSERT OR IGNORE`). Majibu yanaripoti ni ngapi kati ya hizo zilitumika:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Yasiyokuwemo **katika** usanidi: hali ya uendeshaji wa seva, njia za vyeti, hali ya DNS kwa kila ajenti, njia ya CA ya upstream, na mipangilio ya TPROXY — hayo ni hali ya kipangishi/wakati wa utekelezaji, si mapendeleo yanayohamishika.
+Ni nini**NOT** katika usanidi: hali inayoendesha seva, njia za cert, hali ya DNS ya kila wakala, njia CA ya juu, na mipangilio TPROXY — hizo ni hali host/runtime, si mapendeleo ya kubebeka.
 
 ---
 
@@ -388,96 +361,91 @@ Utambuzi hutumia njia maalum za mfumo wa uendeshaji na ukaguzi wa faili tekelezi
 
 ## §5 Usalama
 
-### Kanuni Imara zinazotumika
+### Sheria Ngumu zinatumika
 
-| Kanuni                                   | Matumizi                                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`           | Hitilafu zote za vishughulikiaji husafishwa kabla ya jibu au kuingizwa kwenye bafa                      |
-| **#13** Upitishaji wa mazingira ya shell | Uhariri wa `/etc/hosts` hutumia chaguo la `env` — hakuna uchopekaji wa njia kwenye mifuatano            |
-| **#15 + #17** `isLocalOnlyPath()`        | `/api/tools/agent-bridge/` ni LOCAL_ONLY + SPAWN_CAPABLE — loopback hulazimishwa kabla ya uthibitishaji |
+| Kanuni                            | Maombi                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Hitilafu zote za vidhibiti husafishwa kabla ya majibu au kuingia kwa bafa                      |
+| **#13** Shell env-passing         | uhariri wa `/etc/hosts` hutumia chaguo la `env` — hakuna ukalimani wa njia                     |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` ni LOCAL_ONLY + SPAWN_CAPABLE — loopback imetekelezwa kabla ya auth |
 
-### Orodha ya kupitisha kwa seva pangishi nyeti
+### Orodha ya kupita kwa seva pangishi nyeti
 
-Orodha ya kupitisha huhakikisha kwamba taasisi za kifedha, watoa huduma wa OAuth/SSO, na seva pangishi nyingine nyeti **hazisimbuliwi kamwe**. Trafiki yao ya TLS hupita kama handaki la TCP lililo wazi — OmniRoute haioni kamwe maandishi ghafi.
+Orodha ya njia za kupita inahakikisha kuwa taasisi za fedha, watoa huduma OAuth/SSO, na wapangishi wengine nyeti wanafanya hivyo** haijawahi kusimbwa** . Trafiki yao TLS inapita huku njia ya uwazi TCP — OmniRoute isiwahi kuona maandishi wazi.
 
-Miundo chaguomsingi ya kupitisha inajumuisha:
+Miundo chaguomsingi ya kupita ni pamoja na:
 
-- `*.bank.*`, `*.gov.*` (fedha/serikali)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/utambulisho)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (huduma za mfumo wa Apple)
 
-Miundo ya kupitisha inayoongezwa na mtumiaji huhifadhiwa katika jedwali la `agent_bridge_bypass` na hupewa kipaumbele kuliko kila kitu.
+Miundo ya bypass iliyoongezwa na mtumiaji huhifadhiwa katika jedwali `agent_bridge_bypass` na hutanguliwa juu ya kila kitu.
 
-### Kuficha siri
+### Masking ya siri
 
-`maskSecrets()` kutoka `src/mitm/maskSecrets.ts` hutumika:
+`maskSecrets()` kutoka `src/mitm/maskSecrets.ts` inatumika:
 
-- Kwenye mwili wa kila ombi kabla ya `TrafficBuffer.push()`
-- Kwenye kila kichwa kabla ya kurekodi au kutangaza
+- Kwa kila chombo cha ombi kabla ya `TrafficBuffer.push()`
+- Kwenye kila kichwa kabla ya kuingia au kutangaza
 
-Miundo: tokeni zenye viambishi awali vya `sk-`/`ak-`/`pk-`, tokeni za `Bearer`, na tokeni za jumla zenye vibambo ≥40.
+Sampuli: `sk-`/`ak-`/`pk-` tokeni za kiambishi awali, tokeni `Bearer`, na tokeni za jumla ≥ vibambo 40.
 
-### Cheti cha CA cha upstream
+### Cheti CA cha juu
 
-`AGENTBRIDGE_UPSTREAM_CA_CERT` inapowekwa, faili husomwa wakati wa kuanza. Ikiwa njia ipo lakini faili haisomeki, AgentBridge hurekodi hitilafu iliyo wazi na hukataa kuanza (huzuia kushindwa kwa TLS kimyakimya katika mazingira ya kampuni).
+Wakati `AGENTBRIDGE_UPSTREAM_CA_CERT` imewekwa, faili inasomwa wakati wa kuanza. Ikiwa njia iko lakini faili haisomeki, AgentBridge huweka makosa wazi na inakataa kuanza (huzuia kushindwa TLS kimya katika mazingira ya ushirika).
 
 ### Vikwazo vinavyojulikana
 
-- **Port 443 inahitaji mamlaka**: Kwenye Linux, AgentBridge inahitaji `setcap 'cap_net_bind_service=+ep'` kwenye faili tekelezi ya Node, au iendeshwe kupitia `authbind`. Kiratibu cha Usanidi huonyesha maagizo maalum ya mfumo wa uendeshaji.
-- **IDE lazima iwashwe upya**: Baada ya uelekezaji upya wa DNS, IDE lazima iwashwe upya ili utatuzi mpya wa seva pangishi uanze kutumika.
-- **Tokeni za OAuth zilizowekwa moja kwa moja**: Baadhi ya ajenti (Kiro, Antigravity) huhifadhi tokeni za kuonyesha upya za OAuth ndani ya kifaa. Hizi ni wazi kwa AgentBridge — huona tokeni ya Bearer katika kila ombi, ambayo hufichwa kabla ya kurekodiwa.
-- **Miingiliano ya Electron inahitaji `NODE_EXTRA_CA_CERTS`**: IDE ambazo miingiliano yake huendeshwa kwenye mazingira yaliyojumuishwa ya Node/Electron hupuuza hifadhi ya uaminifu ya OS/NSS na lazima zianzishwe kutoka kwenye shell huku `NODE_EXTRA_CA_CERTS` ikiwa imewekwa (angalia §3.2). Dalili ikiwa haipo: sehemu ya nyuma ya IDE huthibitishwa (MITM huonyesha `200`) lakini UI hubaki ikiwa haijaingia.
-- **Usakinishaji mwingi wa IDE ileile hufanya kazi kivyake**: usakinishaji wa mfumo (kwa mfano, `/usr/share/antigravity/antigravity`) na usakinishaji wa "Full" wa mtumiaji (kwa mfano, `~/AntigravityIDE_Full/antigravity-ide`) ni michakato tofauti yenye mazingira yake yenyewe ya utekelezaji — kila mmoja lazima uzinduliwe upya huku CA ikiwa imechopekwa. Tambua ni upi unaoendeshwa kwa njia yake ya faili tekelezi kabla ya kuuzindua upya.
-- **Utambulisho huwekwa na kidokezo cha mfumo cha ajenti, si muundo ulioelekezwa**: unapopanga upya muundo wa ajenti kwenda kwa mtoa huduma tofauti, jibu bado hudai utambulisho asilia wa ajenti (kwa mfano, Antigravity hujibu "Ninaendeshwa na Gemini") kwa sababu IDE huchopeka hilo kwenye kidokezo cha mfumo. Thibitisha mfumo halisi wa nyuma katika `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), si kwa kuuliza muundo huo ni nani.
+- **Bandari 443 inahitaji upendeleo** : Kwenye Linux, AgentBridge inahitaji `setcap 'cap_net_bind_service=+ep'` kwenye Njia ya jozi, au endesha kupitia `authbind`. Mchawi wa Kuweka huonyesha maagizo mahususi ya OS.
+- **IDE kuanzisha upya inahitajika** : Baada ya DNS kuelekeza upya, IDE lazima iwashwe upya ili azimio jipya la mwenyeji kuanza kutumika.
+- **Ishara za OAuth zilizo na nambari ngumu** : Baadhi ya mawakala (Kiro, Antigravity) huhifadhi tokeni za kuonyesha upya OAuth ndani ya nchi. Hizi ni wazi kwa AgentBridge — inaona ishara ya Mbebaji katika kila ombi, ambalo limefunikwa kabla ya kukata miti.
+- **Electron sehemu za mbele zinahitaji `NODE_EXTRA_CA_CERTS`** : IDEs ambayo sehemu yake ya mbele inaendeshwa kwa muda wa utekelezaji wa Node/Electron uliounganishwa bila kujali hifadhi ya uaminifu ya OS/NSS na lazima izinduliwe kutoka kwa ganda lenye seti `NODE_EXTRA_CA_CERTS` (ona §3.2). Dalili inapokosekana: mazingira ya nyuma ya IDE yanathibitisha (MITM inaonyesha `200` s) lakini UI hubakia nje.
+- **Antigravity 2.25.0 kwenye macOS: seva ya lugha haikubali daraja CA** : katika ripoti ya Antigravity 2.25.0 (#18016), Go `language_server` inashindwa na `x509: certificate signed by unknown authority` wakati `security verify-cert` na `curl` zinakubali cheti cha daraja kwenye mashine hiyo hiyo. Mfumo wa jozi hubeba orodha ya mizizi Google iliyopachikwa na haina bendera ya mizizi maalum. Kamba zake huita uwanja `ca_cert_path`, lakini hakuna kitu kilichopatikana kinachoiweka. Hakuna njia inayoungwa mkono ya kufanya ujenzi huo ukubali daraja CA inajulikana, kwa hivyo AgentBridge haiwezi kuikata. Matoleo mengine Antigravity na majukwaa mengine hayakuangaliwa.
+- **Sakinisho nyingi za IDE sawa zinajitegemea** : usakinishaji wa mfumo (km `/usr/share/antigravity/antigravity`) na usakinishaji wa "Kamili" wa karibu na mtumiaji (km `~/AntigravityIDE_Full/antigravity-ide`) ni michakato tofauti yenye nyakati zao za kukimbia — kila moja lazima izinduliwe upya kwa CA kudungwa. Tambua ni ipi inayoendeshwa kwa njia yake ya jozi kabla ya kuzindua upya.
+- **Utambulisho umewekwa na kidokezo cha mfumo wa wakala, si mtindo uliopitishwa** : unapopanga upya kielelezo cha wakala kwa mtoa huduma tofauti, jibu bado linadai utambulisho asili wa wakala (km Antigravity hujibu "Ninatumia Gemini") kwa sababu IDE huingiza hiyo kwenye arifa ya mfumo. Thibitisha mandharinyuma halisi katika `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), si kwa kumuuliza mwanamitindo huyo ni nani.
 
 ---
 
 ## §6 Utatuzi wa matatizo
 
-### Mgongano wa port 443
+### Mgogoro wa bandari 443
 
-Ikiwa mchakato mwingine tayari unasikiliza kwenye port 443 (seva ya wavuti, VPN, n.k.):
+Ikiwa mchakato mwingine tayari unasikiza kwenye bandari 443 (seva ya wavuti, VPN, nk):
 
 ```bash
-lsof -i :443          # tafuta mchakato
-sudo fuser -k 443/tcp  # simamisha kwa lazima (tumia kwa tahadhari)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Vinginevyo, sanidi port isiyohitaji ruhusa za juu katika mipangilio ya AgentBridge na uweke sheria za kuelekeza upya za `iptables` / `pf`.
+Vinginevyo, sanidi bandari isiyo ya upendeleo katika mipangilio AgentBridge na usanidi sheria za kuelekeza kwingine `iptables` / `pf`.
 
 ### Cheti hakiaminiki
 
-Ikiwa IDE inaonyesha hitilafu za TLS baada ya kuanzisha AgentBridge:
+Ikiwa IDE inaonyesha makosa TLS baada ya kuanza AgentBridge:
 
 1. Thibitisha kuwa cheti kilisakinishwa: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) au `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Baadhi ya programu hudumisha hifadhi yao wenyewe ya uaminifu (Firefox, Chrome kwenye Linux). Endesha "Amini Cheti" tena na ukague hifadhi ya cheti maalum ya NSS/Firefox.
-3. Anzisha upya IDE baada ya kuamini cheti — vipindi vya TLS vinavyoendelea hutumia hali ya zamani ya uaminifu.
+2. Baadhi ya programu hudumisha duka lao la uaminifu (Firefox, Chrome kwenye Linux). Endesha "Trust Cert" tena na uangalie duka la NSS/Firefox-specific cert.
+3. Anzisha tena IDE baada ya kuamini vipindi TLS — ya ndege tumia hali ya zamani ya uaminifu.
 
-### IDE imetoka kwenye akaunti / "hitilafu ya muunganisho" licha ya CA inayoaminika
+### IDE imetoka / "kosa la muunganisho" licha ya CA inayoaminika
 
-Dalili: baada ya kuelekeza upya DNS na kuamini CA, IDE inayotumia Electron (k.m. Antigravity)
-hufunguka **ikiwa imetoka kwenye akaunti** au huonyesha hitilafu ya uthibitishaji/muunganisho, ilhali kumbukumbu ya MITM inaonyesha
-miito ya uanzishaji (`loadCodeAssist`, `fetchAvailableModels`, …) ikirudisha `200`.
+Dalili: baada ya kuelekeza DNS na kuamini CA, IDE yenye msingi wa Elektroni (km Antigravity) inafungua.** umetoka nje** au inaonyesha hitilafu authentication/connection, bado logi MITM inaonyesha simu za bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) zikirudisha `200`.
 
-Sababu: **mazingira ya utekelezaji ya Node/Electron yaliyopakiwa pamoja na IDE hupuuza hifadhi ya uaminifu ya OS**. Mfumo asilia
-wa upande wa nyuma (seva ya lugha ya Go) huamini CA ya OS na kuthibitisha utambulisho, lakini kiolesura cha mbele cha Electron
-hakifanyi hivyo — kwa hiyo UI huamini kuwa hakijaunganishwa.
+Sababu: IDE's** wakati wa utekelezaji wa Node/Electron ulipuuza duka la uaminifu OS** . Mazingira asilia (seva ya lugha ya Go) inaamini OS CA na kuthibitisha, lakini mazingira ya mbele Electron si — kwa hivyo UI inaamini kuwa iko nje ya mtandao.
 
-Suluhisho (hatua zote mbili): hamisha `NODE_EXTRA_CA_CERTS=<ca.crt>` **na uzindue upya IDE kutoka kwenye
-shell hiyo**, si kutoka kwenye ikoni ya eneo-kazi. Funga IDE kabisa kwanza — kufuli la nakala moja la Electron humaanisha
-uzinduzi wa pili huangazia tu mchakato uliopo na mazingira mapya hupuuzwa. Angalia §3.2.
-Hii inafanana na ripoti iliyo wazi ya mfumo wa chanzo ambako wakala wa kujitegemea hufanya kazi kupitia MITM lakini toleo la IDE
-hushindwa chini ya usanidi huohuo.
+Ikiwa kumbukumbu ya seva ya lugha (`~/Library/Logs/Antigravity/language_server.log` kwenye macOS) inaonyesha `x509: certificate signed by unknown authority`, mandhari ya nyuma yenyewe inakataa CA na urekebishaji ulio hapa chini hautumiki. Tazama vikwazo vinavyojulikana katika §5.
 
-### DNS haijasambazwa
+Rekebisha (hatua zote mbili): usafirishaji nje `NODE_EXTRA_CA_CERTS=<ca.crt>`** na uzindue tena IDE kutoka kwa ganda hilo** , sio kutoka kwa ikoni ya eneo-kazi. Acha kabisa kufuli ya singleton ya IDE kwanza — Electron inamaanisha kuwa uzinduzi wa pili unalenga tu mchakato uliopo na mazingira mapya yamepuuzwa. Tazama §3.2. Hii inaakisi ripoti ya mkondo wazi ambapo wakala anayejitegemea hufanya kazi kupitia MITM lakini kibadala cha IDE kinashindwa chini ya usanidi sawa.
 
-Hakikisha kuwa `/etc/hosts` ilisasishwa:
+### DNS haijaenezwa
+
+Angalia kuwa `/etc/hosts` ilisasishwa:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Futa akiba ya DNS:
+Osha akiba DNS :
 
 ```bash
 # macOS
@@ -490,18 +458,18 @@ ipconfig /flushdns
 
 ### IDE haijatambuliwa
 
-Utambuzi wa kiotomatiki hutumia njia za kawaida za usakinishaji. Ikiwa utambuzi utashindwa lakini IDE imesakinishwa:
+Utambuzi wa kiotomatiki hutumia njia za usakinishaji za kawaida. Ikiwa ugunduzi utashindwa lakini IDE imewekwa:
 
-- Angalia ikiwa faili tekelezi ya IDE iko katika eneo lisilo la kawaida
-- Mchawi wa Usanidi bado hufanya kazi — kushindwa kwa utambuzi kunamaanisha tu kuwa beji haitaonyesha njia ya usakinishaji
+- Angalia ikiwa jozi ya IDE iko katika eneo lisilo la kawaida
+- Mchawi wa Kuweka bado unafanya kazi kutofaulu kwa ugunduzi wa — inamaanisha tu kwamba beji haitaonyesha njia ya kusakinisha
 
-### Hitilafu za kishughulikiaji (uchotaji kutoka chanzo cha juu unashindwa)
+### Makosa ya kidhibiti (uchotaji wa mkondo wa juu umeshindwa)
 
-Ikiwa AgentBridge inanaswa lakini maombi yote yanashindwa:
+Ikiwa AgentBridge itakata lakini maombi yote yatashindwa:
 
-1. Thibitisha kuwa angalau mtoa huduma mmoja ameunganishwa kwenye `/dashboard/providers`
-2. Angalia kumbukumbu za seva ya OmniRoute: `APP_LOG_LEVEL=debug` katika `.env`
-3. Thibitisha kuwa `OMNIROUTE_BASE_URL` inaelekeza kwenye ncha sahihi ya kipanga njia (chaguo-msingi: `http://127.0.0.1:20128`)
+1. Thibitisha angalau mtoa huduma mmoja ameunganishwa kwenye `/dashboard/providers`
+2. Angalia kumbukumbu za seva ya OmniRoute : `APP_LOG_LEVEL=debug` katika `.env`
+3. Thibitisha alama za `OMNIROUTE_BASE_URL` kwa mwisho sahihi wa kipanga njia (chaguo-msingi: `http://127.0.0.1:20128`)
 
 ---
 

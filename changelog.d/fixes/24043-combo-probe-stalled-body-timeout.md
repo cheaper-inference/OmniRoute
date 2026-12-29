@@ -1,0 +1,1 @@
+- **fix(combos):** a chat probe error (non-2xx) body that stalls past the deadline now aborts with a 504 timeout instead of hanging the combo Test request ([#24043](https://github.com/cheaper-inference/OmniRoute/pull/24043))

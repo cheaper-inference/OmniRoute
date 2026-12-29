@@ -1,3 +1,5 @@
+import { PROMPT_COMPACTED_HEADER } from "@omniroute/open-sse/config/responseHeaders.ts";
+
 export const OMNIROUTE_RESPONSE_HEADERS = {
   cache: "X-OmniRoute-Cache",
   cacheHit: "X-OmniRoute-Cache-Hit",
@@ -20,6 +22,7 @@ export const OMNIROUTE_RESPONSE_HEADERS = {
   latencyMs: "X-OmniRoute-Latency-Ms",
   model: "X-OmniRoute-Model",
   progress: "X-OmniRoute-Progress",
+  promptCompacted: PROMPT_COMPACTED_HEADER,
   provider: "X-OmniRoute-Provider",
   requestId: "X-OmniRoute-Request-Id",
   responseCost: "X-OmniRoute-Response-Cost",

@@ -51,7 +51,11 @@ async function resolveWith(providers: string[]) {
   for (const provider of ["anthropic", "cheaperinference", NON_SPONSOR_PEER]) {
     await deletion.deleteProviderConnectionsByProvider(provider);
   }
-  for (const provider of providers) await connect(provider);
+  for (const provider of providers) {
+    await connect(provider);
+    // Keep creation timestamps apart so the connection order is unambiguous.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
   const info = (await getModelInfoCore("claude-sonnet-5-5", null)) as Record<string, unknown>;
   return { provider: info.provider, model: info.model, errorType: info.errorType };
 }
@@ -69,8 +73,13 @@ test("Anthropic keeps a bare Claude id whether its peer is the sponsor or not", 
 
 test("without the model maker, a sponsor peer gets no tie-break on a bare Claude id", async () => {
   const both = await resolveWith(["cheaperinference", NON_SPONSOR_PEER]);
-  assert.equal(both.provider, null);
-  assert.equal(both.errorType, "ambiguous_model");
+  const reversed = await resolveWith([NON_SPONSOR_PEER, "cheaperinference"]);
+  // KEA-6305: the provider connected first keeps the bare id, in either order.
+  assert.equal(both.errorType, undefined);
+  assert.equal(reversed.errorType, undefined);
+  assert.equal(both.provider, "cheaperinference");
+  assert.equal(reversed.provider, NON_SPONSOR_PEER);
+  assert.equal(both.model, reversed.model);
   // A single active server resolves the same way for the sponsor and the peer.
   const sponsorOnly = await resolveWith(["cheaperinference"]);
   const peerOnly = await resolveWith([NON_SPONSOR_PEER]);

@@ -6,7 +6,6 @@
  * every other in-page expression resolves to `null`, so the executor keeps taking the
  * StreamGenerate-only path these legacy fakes were written for.
  */
-
 const MENU_BUTTON = '[data-test-id="bard-mode-menu-button"]';
 
 export interface GeminiMenuStubOptions {

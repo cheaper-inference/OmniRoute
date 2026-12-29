@@ -132,34 +132,34 @@ Kết quả khớp đầu tiên sẽ được sử dụng. Điều này có ngh�
 
 ---
 
-## Sổ đăng ký Proxy (CRUD)
+## Đăng ký proxy (CRUD)
 
-Sổ đăng ký proxy là một bảng SQLite (`proxy_registry`) lưu trữ tất cả proxy của bạn. Mỗi proxy có:
+Sổ đăng ký proxy là một bảng SQLite (`proxy_registry`) lưu trữ tất cả các proxy của bạn. Mỗi proxy có:
 
-| Trường     | Kiểu      | Mô tả                                             |
-| ---------- | --------- | ------------------------------------------------- |
-| `id`       | UUID      | Mã định danh duy nhất                             |
-| `name`     | Chuỗi     | Nhãn dễ đọc                                       |
-| `type`     | Chuỗi     | Giao thức: `http`, `https`, `socks5`              |
-| `host`     | Chuỗi     | Tên máy chủ hoặc IP của proxy                     |
-| `port`     | Số nguyên | Số cổng                                           |
-| `username` | Chuỗi     | Tên người dùng xác thực (được mã hóa khi lưu trữ) |
-| `password` | Chuỗi     | Mật khẩu xác thực (được mã hóa khi lưu trữ)       |
-| `region`   | Chuỗi     | Nhãn khu vực địa lý                               |
-| `notes`    | Chuỗi     | Ghi chú dạng văn bản tự do                        |
-| `status`   | Chuỗi     | `active` hoặc `inactive`                          |
-| `source`   | Chuỗi     | `manual` hoặc `oneproxy`                          |
+| Cánh đồng  | Kiểu      | Sự miêu tả                                           |
+| ---------- | --------- | ---------------------------------------------------- |
+| `id`       | UUID      | Mã định danh duy nhất                                |
+| `name`     | Sợi dây   | Nhãn có thể đọc được                                 |
+| `type`     | Sợi dây   | Giao thức: `http`, `https`, `socks5`                 |
+| `host`     | Sợi dây   | Tên máy chủ proxy hoặc IP                            |
+| `port`     | số nguyên | Số cổng                                              |
+| `username` | Sợi dây   | Tên người dùng xác thực (được mã hóa ở phần còn lại) |
+| `password` | Sợi dây   | Mật khẩu xác thực (được mã hóa ở phần còn lại)       |
+| `region`   | Sợi dây   | Nhãn khu vực địa lý                                  |
+| `notes`    | Sợi dây   | Ghi chú văn bản tự do                                |
+| `status`   | Sợi dây   | `active` hoặc `inactive`                             |
+| `source`   | Sợi dây   | `manual` hoặc `oneproxy`                             |
 
-### Tạo Proxy
+### Tạo một proxy
 
-**Qua Dashboard:**
+**Thông qua Bảng điều khiển:**
 
-1. Đi tới **Cài đặt → Proxy**
-2. Nhấp vào **Thêm Proxy**
-3. Điền loại, máy chủ, cổng và thông tin xác thực tùy chọn
-4. Lưu
+1. đi đến** Cài đặt → Proxy**
+2. nhấp chuột** Thêm proxy**
+3. Điền vào loại, máy chủ, cổng và thông tin xác thực tùy chọn
+4. Cứu
 
-**Qua API:**
+**Thông qua API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Cập nhật Proxy
+### Cập nhật proxy
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,44 +187,48 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Lưu ý:** Thông tin xác thực được giữ nguyên trừ khi bạn gửi rõ ràng các giá trị thay thế không rỗng. Việc gửi chuỗi rỗng cho `username`/`password` sẽ giữ nguyên các giá trị đã lưu.
+Đối với HTTP, HTTPS và SOCKS5, hãy bỏ qua `username` và `password` để giữ thông tin đăng nhập được lưu trữ. Một chuỗi trống rõ ràng sẽ xóa trường đó.
 
-### Xóa Proxy
+### Chỉnh sửa rơle
+
+Đối với Cloudflare, Vercel và Deno, chỉ thay đổi máy chủ thành điểm cuối đáng tin cậy cho cùng một rơle. OmniRoute gửi thông tin xác thực của rơle đó đến máy chủ được định cấu hình. Các chỉnh sửa thông thường sẽ giữ nguyên nó, bao gồm cả phần trình bày được mã hóa của nó. Bảng điều khiển chỉnh sửa ghi chú của người vận hành một cách riêng biệt. Ghi chú trống hoặc không chỉ xóa văn bản đó. Giới hạn 1.000 ký tự bao gồm mọi siêu dữ liệu riêng tư. Để chuyển đổi phần phụ trợ, hãy tạo một mục riêng.
+
+### Xóa proxy
 
 ```bash
-# Thất bại nếu proxy được gán cho bất kỳ phạm vi nào
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Buộc xóa (đồng thời xóa các phép gán)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Liệt kê Proxy
+### Liệt kê proxy
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Gán Proxy cho các phạm vi
+### Gán proxy cho phạm vi
 
 ```bash
-# Gán cho phạm vi toàn cục
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Gán cho một nhà cung cấp cụ thể
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Gán cho một kết nối/khóa cụ thể
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Phân giải Proxy có hiệu lực
+### Giải quyết Proxy hiệu quả
 
 Kiểm tra proxy nào sẽ được sử dụng cho một kết nối nhất định:
 
@@ -232,11 +236,11 @@ Kiểm tra proxy nào sẽ được sử dụng cho một kết nối nhất đ�
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Trả về proxy đã phân giải cùng với cấp của proxy đó (`account`, `provider` hoặc `global`) và nguồn.
+Trả về proxy đã giải quyết với cấp độ (`account`, `provider` hoặc `global`) và nguồn của nó.
 
-### Gán hàng loạt
+### Bài tập hàng loạt
 
-Gán một proxy cho nhiều nhà cung cấp hoặc kết nối cùng lúc:
+Chỉ định một proxy cho nhiều nhà cung cấp hoặc kết nối cùng một lúc:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Nhập/Xuất
+### Import/Export
 
-Các proxy được bao gồm trong hệ thống **Sao lưu/Khôi phục**. Khi bạn xuất cấu hình OmniRoute:
+Proxy được bao gồm trong**Backup/Restore** hệ thống. Khi bạn xuất cấu hình OmniRoute của mình:
 
-1. Đi tới **Dashboard → Cài đặt → Sao lưu**
-2. Nhấp vào **Xuất** — sổ đăng ký proxy và các phép gán đều được bao gồm
-3. Để khôi phục, nhấp vào **Nhập** và tải tệp sao lưu lên
+1. đi đến** Bảng điều khiển → Cài đặt → Sao lưu**
+2. nhấp chuột** Xuất khẩu** đăng ký proxy — và các bài tập được bao gồm
+3. Để khôi phục, hãy nhấp vào** Nhập khẩu** và tải lên tập tin sao lưu
 
-Sổ đăng ký proxy cũng hỗ trợ **upsert theo host+port** — nếu bạn nhập một proxy đã tồn tại (cùng máy chủ và cổng), proxy đó sẽ được cập nhật thay vì tạo bản sao trùng lặp.
+Cơ quan đăng ký proxy cũng hỗ trợ** upsert bởi cổng + máy chủ** — nếu bạn nhập một proxy đã tồn tại (cùng máy chủ và cổng), nó sẽ cập nhật thay vì tạo một bản sao.
 
-### Di chuyển dữ liệu cũ
+### Di chuyển kế thừa
 
-Nếu bạn đã cấu hình proxy trong phiên bản cũ hơn (trước khi có registry), OmniRoute sẽ tự động di chuyển chúng:
+Nếu bạn đã định cấu hình proxy ở phiên bản cũ hơn (đăng ký trước), OmniRoute sẽ tự động di chuyển chúng:
 
 ```
-Kho key_value cũ → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Quá trình này diễn ra một lần trong lần khởi động đầu tiên sau khi nâng cấp. Sử dụng `migrateLegacyProxyConfigToRegistry({ force: true })` để chạy lại.
+Điều này xảy ra một lần trong lần khởi động đầu tiên sau khi nâng cấp. Sử dụng `migrateLegacyProxyConfigToRegistry({ force: true })` để chạy lại.
 
 ---
 

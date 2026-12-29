@@ -11,19 +11,7 @@ import { getProviderAuditTarget } from "@/lib/compliance/providerAudit";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { importAgyAuthBulkSchema } from "@/shared/validation/schemas";
 import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
-import { sanitizeProviderSpecificDataForResponse } from "@/lib/providers/requestDefaults";
-
-function sanitizeConnectionForResponse(connection: Record<string, unknown>) {
-  const safe = { ...connection };
-  delete safe.accessToken;
-  delete safe.refreshToken;
-  delete safe.idToken;
-  delete safe.apiKey;
-  if (safe.providerSpecificData) {
-    safe.providerSpecificData = sanitizeProviderSpecificDataForResponse(safe.providerSpecificData);
-  }
-  return safe;
-}
+import { sanitizeConnectionForResponse } from "../../sanitizeConnectionForResponse";
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);

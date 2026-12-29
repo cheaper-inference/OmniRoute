@@ -9,9 +9,20 @@
  */
 
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
+import { toAnthropicErrorType } from "@omniroute/open-sse/utils/streamErrorFormat.ts";
 
+/** Anthropic's documented `error.type` values. */
 export type AnthropicErrorType =
-  "authentication_error" | "permission_error" | "invalid_request_error";
+  | "invalid_request_error"
+  | "authentication_error"
+  | "billing_error"
+  | "permission_error"
+  | "not_found_error"
+  | "request_too_large"
+  | "rate_limit_error"
+  | "timeout_error"
+  | "api_error"
+  | "overloaded_error";
 
 export interface AnthropicErrorBody {
   type: "error";
@@ -96,4 +107,101 @@ export async function withAnthropicErrorType(response: Response): Promise<Respon
     statusText: response.statusText,
     headers,
   });
+}
+
+// ── Every error status on /v1/messages ─────────────────────────────────────────────────
+//
+// withAnthropicErrorType covers the OmniRoute JSON error. An error that reaches the route
+// as plain text (a proxy's "Bad Gateway"), as JSON with no `error` object, or with no body
+// at all used to leave with a body the Anthropic SDK cannot read, so Claude Code showed a
+// malformed response instead of the error. Those get a body from buildAnthropicErrorBody,
+// so the message goes through sanitizeErrorMessage.
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function anthropicTypeForStatus(status: number): AnthropicErrorType {
+  return toAnthropicErrorType(undefined, status) as AnthropicErrorType;
+}
+
+/** A body that already is `{type:"error", error:{type, message}}`. */
+function isCompleteEnvelope(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    value.type === "error" &&
+    isRecord(value.error) &&
+    typeof value.error.type === "string" &&
+    typeof value.error.message === "string"
+  );
+}
+
+function pickMessage(raw: unknown, text: string, status: number): string {
+  if (isRecord(raw)) {
+    const error = raw.error;
+    if (isRecord(error) && typeof error.message === "string" && error.message.trim()) {
+      return error.message;
+    }
+    if (typeof error === "string" && error.trim()) return error;
+    if (typeof raw.message === "string" && raw.message.trim()) return raw.message;
+  } else if (raw === undefined && text.trim()) {
+    return text.trim();
+  }
+  return `Upstream request failed (HTTP ${status})`;
+}
+
+function jsonResponse(source: Response, body: unknown): Response {
+  const headers = new Headers(source.headers);
+  headers.delete("Content-Length");
+  headers.delete("Content-Encoding");
+  headers.set("Content-Type", "application/json");
+  return new Response(JSON.stringify(body), {
+    status: source.status,
+    statusText: source.statusText,
+    headers,
+  });
+}
+
+/**
+ * The envelope of an error body: an existing `{type:"error", error:{...}}` keeps every key
+ * and only gains the `error.type` (from the status) or `error.message` it lacks; anything
+ * else becomes a new body from buildAnthropicErrorBody.
+ */
+function envelopeFor(raw: unknown, text: string, status: number): object {
+  if (isRecord(raw) && isRecord(raw.error) && (raw.type === "error" || raw.type === undefined)) {
+    const error = { ...raw.error };
+    if (typeof error.type !== "string") error.type = anthropicTypeForStatus(status);
+    if (typeof error.message !== "string") {
+      error.message = sanitizeErrorMessage(pickMessage(raw, text, status));
+    }
+    return { ...raw, type: "error", error };
+  }
+  return buildAnthropicErrorBody(anthropicTypeForStatus(status), pickMessage(raw, text, status));
+}
+
+/**
+ * Every error status that leaves `/v1/messages` carries the Anthropic envelope: the
+ * OmniRoute JSON error through withAnthropicErrorType, and the bodies it leaves alone
+ * (plain text, JSON with no `error` object, no body at all) through buildAnthropicErrorBody.
+ * Status and headers are kept. A success or an SSE response is returned as it is, unread,
+ * so a committed keepalive or a relayed stream is never buffered here.
+ */
+export async function toAnthropicErrorResponse(response: Response): Promise<Response> {
+  if (response.status < 400) return response;
+  if ((response.headers.get("content-type") ?? "").toLowerCase().includes("text/event-stream")) {
+    return response;
+  }
+  const wrapped = await withAnthropicErrorType(response);
+  const text = wrapped.body ? await wrapped.clone().text() : "";
+  const raw = parseJson(text);
+  if (isCompleteEnvelope(raw)) return wrapped;
+  return jsonResponse(wrapped, envelopeFor(raw, text, wrapped.status));
 }

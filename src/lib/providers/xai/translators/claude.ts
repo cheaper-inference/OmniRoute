@@ -14,6 +14,7 @@
  */
 
 import { restoreDeclaredToolName } from "@omniroute/open-sse/services/declaredToolCasing";
+import { genId, resolveToolCallId } from "./responseIds.ts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -151,10 +152,6 @@ interface XaiCompleted {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function genId(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 14)}`;
-}
 
 /**
  * Translate Anthropic content blocks into xAI input content blocks.
@@ -332,7 +329,7 @@ export function xaiCompletedToClaudeJson(
       const correctedName = restoreDeclaredToolName(item.name, null, origReq?.tools ?? null);
       content.push({
         type: "tool_use",
-        id: item.call_id ?? item.id ?? genId("toolu"),
+        id: resolveToolCallId(item, "toolu"),
         name: correctedName,
         input: inputObj,
       });

@@ -21,7 +21,7 @@ import {
   flushPendingThinking,
   type KiroThinkingState,
 } from "./kiroThinking.ts";
-import { ByteQueue, TEXT_ENCODER, parseEventFrame } from "./kiro/eventstream.ts";
+import { ByteQueue, TEXT_ENCODER, parseEventFrame, readFrameFailure } from "./kiro/eventstream.ts";
 import { readKiroReasoningText } from "./kiro/reasoning.ts";
 import {
   kiroApiKeyRuntimeHost,
@@ -747,13 +747,21 @@ export class KiroExecutor extends BaseExecutor {
       controller.terminate();
     };
 
+    // An AWS exception/error frame (e.g. ThrottlingException) or a MALFORMED stop ends the turn as
+    // an error, not as a normal stop with whatever text arrived before it.
     const failStream = (
       controller: TransformStreamDefaultController,
-      status: number,
-      code: string,
-      message: string
+      failure: { code: string; message: string; status: number; type?: string }
     ) => {
-      const error = { error: { message, type: "server_error", code, status_code: status } };
+      const error = {
+        error: {
+          message: sanitizeErrorMessage(failure.message),
+          type: failure.type ?? (failure.status === 429 ? "rate_limit_error" : "upstream_error"),
+          code: failure.code,
+          status: failure.status,
+          status_code: failure.status,
+        },
+      };
       state.finishEmitted = true;
       // The call is billed and logged from the usage Kiro sent: put it ahead of the error frame.
       ensureKiroUsage(state, model);
@@ -812,6 +820,11 @@ export class KiroExecutor extends BaseExecutor {
 
             const event = parseEventFrame(eventData);
             if (!event) continue;
+
+            // Before the start chunk: a stream whose first frame is an exception stays
+            // un-started, so the readiness gate can still fail over to another account.
+            const failure = readFrameFailure(event);
+            if (failure) return failStream(controller, failure);
 
             // Emit a role-only start chunk on the FIRST successfully-parsed AWS
             // EventStream frame. CodeWhisperer sends framing/metadata events before
@@ -1187,7 +1200,8 @@ export class KiroExecutor extends BaseExecutor {
                 const cacheCreationTokens = readNumber(
                   (metrics as JsonRecord).cacheWriteInputTokens,
                   (metrics as JsonRecord).cacheCreationTokens,
-                  (metrics as JsonRecord).cache_creation_input_tokens
+                  (metrics as JsonRecord).cache_creation_input_tokens,
+                  (metrics as JsonRecord).cacheCreationInputTokens
                 );
 
                 if (inputTokens > 0 || outputTokens > 0) {
@@ -1279,7 +1293,12 @@ export class KiroExecutor extends BaseExecutor {
           }
 
           if (state.stopReason?.startsWith("MALFORMED")) {
-            failStream(controller, 502, "kiro_malformed_stop", `Kiro stopped: ${state.stopReason}`);
+            failStream(controller, {
+              status: 502,
+              code: "kiro_malformed_stop",
+              message: `Kiro stopped: ${state.stopReason}`,
+              type: "server_error",
+            });
             return;
           }
 

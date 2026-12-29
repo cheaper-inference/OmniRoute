@@ -104,29 +104,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 `status` እና `request_id` ላይ ይፈጠራሉ። በቀድሞ DBዎች ላይ የጎደሉ ዓምዶች እንደ አስፈላጊነቱ
 በ`ALTER TABLE` በኩል ይጨመራሉ።
 
-## የማቆያ ጊዜ እና ማጽዳት
+## ማቆየት እና ማጽዳት
 
-ሁለት የተለያዩ የማቆያ ጊዜያት ይከበራሉ፦
+ሁለት የተለያዩ የማቆያ መስኮቶች ይከበራሉ፡-
 
-| የአካባቢ ተለዋዋጭ                 | ነባሪ      | ተፈጻሚ የሚሆንባቸው                                                      |
+| ኢንቭ var                     | ነባሪ      | የሚመለከተው                                                           |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | ለ`call_logs` የረድፍ ገደብ ቅነሳ                                         |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | ለ`proxy_logs` የረድፍ ገደብ ቅነሳ                                        |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | የረድፍ ቆብ `call_logs`                                               |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | የረድፍ ቆብ `proxy_logs`                                              |
 
-`cleanupExpiredLogs()` የማቆያ ሂደቱን ያከናውናል። ከ`src/instrumentation-node.ts`
-በአገልጋዩ መነሳት ወቅት ይጠራል። እያንዳንዱ አሂድ የእያንዳንዱን ሰንጠረዥ የስረዛ ብዛት የያዘ
-የ`compliance.cleanup` የኦዲት ክስተት ይመዘግባል። ረጅም የመጻፍ መቆለፊያዎችን ለማስወገድ የፕሮክሲ/ጥሪ
-ምዝግብ ቅነሳ በቡድን (`BATCH_SIZE = 5000`) ይከናወናል።
+`cleanupExpiredLogs()` የማቆያ ማለፊያውን ይሰራል። ሳይጠበቅ ከ `src/instrumentation-node.ts` ሰርቨር ከጀመረ በኋላ መርሐግብር ተይዞለታል፣ ስለዚህ ጅምር ትልቅ የአገልግሎት ጊዜው ያለፈበት `usage_history` መዝገብ ተጠቀልሎ እስኪሰረዝ ድረስ አይጠብቅም። ማለፊያው በአንድ መግለጫ አንድ UTC ቀን ከበስተጀርባ ይሰራል እና በቀናት መካከል ምርት ይሰጣል (የእያንዳንዱ ቀን ጥቅል እና ሰርዝ አሁንም በ SQLite ላይ በተመሳሳይ መልኩ ይፈፀማል) እና የታቀደው የማቆያ ማለፊያ ከመደራረብ ይልቅ ከኋላው ተከታታይነት ይኖረዋል። እያንዳንዱ ሩጫ የ `compliance.cleanup` ኦዲት ክስተትን በየጠረጴዛው መሰረዝ ይቆጥራል፣ እና የአጠቃቀም ታሪክ ማለፊያ በተሰረዘ ቀን አንድ የሂደት መስመር ይመዘግባል። ረጅም የመጻፍ መቆለፊያዎችን ለማስወገድ የተኪ ሎግ መከርከም (`BATCH_SIZE = 5000`) ተዘጋጅቷል። ጊዜው ያለፈባቸው `call_logs` ረድፎች እና ረድፎች በ `call_logs` ካፕ ላይ 500 በአንድ ጊዜ ይሰረዛሉ። ማለፊያው ከእያንዳንዱ እነዚህ ስብስቦች በኋላ ለክስተቱ ዑደት ይሰጣል፣ ስለዚህ ጥያቄዎች በመካከላቸው ይቀርባሉ።
 
-በእጅ የሚከናወን የጥያቄ ታሪክ ማጽዳት ከማቆያ ሂደቱ የተለየ ነው። የጥያቄ ምዝግቦች
-ገጽ `POST /api/settings/purge-request-history`ን ይጠራል፤ ይህም `call_logs`ን፣
-የቆዩ `request_detail_logs`ን እና በ
-`${DATA_DIR}/call_logs/` ስር ያሉ የአካባቢ ጥያቄ ቅሪቶችን ይሰርዛል።
+በእጅ ጥያቄ-ታሪክ ማጽዳት ከማቆየት የተለየ ነው። የጥያቄ ምዝግብ ማስታወሻው ገጽ `POST /api/settings/purge-request-history` ይጠራል፣ ይህም `call_logs`፣ የቆየ `request_detail_logs` እና በ `${DATA_DIR}/call_logs/` ስር ያሉ ቅርሶችን ይሰርዛል።
 
-ነባሪዎች በ`src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ውስጥ ተገልጸዋል።
+ነባሪዎች በ `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ውስጥ ተገልጸዋል.
 
 ## `noLog` መርጦ ውጣ (በ API ቁልፍ)
 

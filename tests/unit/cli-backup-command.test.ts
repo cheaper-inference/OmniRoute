@@ -13,8 +13,22 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
+
+function readBackupInfo(backupPath: string) {
+  const infoPath = path.join(backupPath, "backup-info.json");
+  assert.ok(fs.existsSync(infoPath));
+  const info: unknown = JSON.parse(fs.readFileSync(infoPath, "utf8"));
+  return z
+    .object({
+      timestamp: z.iso.datetime(),
+      encrypted: z.boolean(),
+      files: z.array(z.string()),
+    })
+    .parse(info);
+}
 
 function createTempDataDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-backup-"));
@@ -59,11 +73,9 @@ test("backup creates backup-info.json when storage.sqlite exists", async () => {
     assert.ok(fs.existsSync(backupDir));
     const entries = fs.readdirSync(backupDir).filter((d) => d.startsWith("omniroute-backup-"));
     assert.ok(entries.length > 0);
-    const infoPath = path.join(backupDir, entries[0], "backup-info.json");
-    assert.ok(fs.existsSync(infoPath));
-    const info = JSON.parse(fs.readFileSync(infoPath, "utf8"));
-    assert.ok(info.timestamp);
-    assert.ok(Array.isArray(info.files));
+    const info = readBackupInfo(path.join(backupDir, entries[0]));
+    assert.equal(info.encrypted, false);
+    assert.ok(info.files.includes("storage.sqlite"));
   });
 });
 
@@ -81,6 +93,9 @@ test("encrypted backup removes temporary ciphertext files", async () => {
     const entries = fs.readdirSync(backupDir).filter((d) => d.startsWith("omniroute-backup-"));
     assert.ok(entries.length > 0);
     const backupPath = path.join(backupDir, entries[0]);
+    const info = readBackupInfo(backupPath);
+    assert.equal(info.encrypted, true);
+    assert.ok(info.files.includes("settings.json.enc"));
     assert.deepEqual(
       fs.readdirSync(backupPath).filter((name) => name.endsWith(".ciphertext")),
       []
@@ -106,4 +121,24 @@ test("restore returns 1 when backup id not found", async () => {
     console.error = originalError;
     assert.equal(result, 1);
   });
+});
+
+test("--cloud is refused before anything is written or sent", async () => {
+  const { dataDir, fakeServer, omniroute } = await import("./_helpers/cliSandbox.ts");
+  const server = await fakeServer();
+  process.env.DATA_DIR = dataDir;
+  process.env.PORT = String(server.port);
+  try {
+    fs.writeFileSync(path.join(dataDir, "settings.json"), "{}");
+    for (const line of ["backup create --cloud", "backup auto enable --cloud"]) {
+      const { code, err } = await omniroute(...line.split(" "));
+      assert.equal(code, 2, line);
+      assert.match(err, /--cloud/, line);
+      assert.deepEqual(fs.readdirSync(dataDir), ["settings.json"], line);
+      assert.deepEqual(server.requests, [], line);
+    }
+  } finally {
+    await server.close();
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });

@@ -60,12 +60,6 @@ test("resolvePublicCred('openference_id') returns the public PKCE client id shap
   assert.equal(v.length, 9);
 });
 
-test("resolvePublicCred('renderhour_id') returns the RenderHour public PKCE client id shape", () => {
-  const v = resolvePublicCred("renderhour_id");
-  assert.match(v, /^rhc_[a-z]+$/);
-  assert.equal(v.length, 13);
-});
-
 test("resolvePublicCred('muse_id') returns the public Meta Muse CLI numeric client id", () => {
   const v = resolvePublicCred("muse_id");
   assert.match(v, /^\d+$/);
@@ -74,6 +68,13 @@ test("resolvePublicCred('muse_id') returns the public Meta Muse CLI numeric clie
 
 test("QwenWork resolves a UUID-shaped public PKCE client ID", () => {
   assert.match(resolvePublicCred("qwenwork_id"), /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
+});
+
+test("resolvePublicCred('google_ai_ultra_id') returns a Google OAuth client ID format", () => {
+  assert.match(
+    resolvePublicCred("google_ai_ultra_id"),
+    /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/
+  );
 });
 
 test("encode/decode roundtrip is stable across arbitrary plaintexts", () => {

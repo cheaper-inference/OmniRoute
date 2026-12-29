@@ -1,0 +1,1 @@
+- **fix(i18n):** the automatic translation no longer saves a blank when Google answers a text with nothing. It asks for that text again on its own, and a new text that still comes back blank stays in English. Blanks saved before are translated again on the next run. ([#24771](https://github.com/cheaper-inference/OmniRoute/pull/24771))

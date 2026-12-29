@@ -1,1 +1,0 @@
-- **fix(gemini):** Gemini-format streams (`/v1beta` `:streamGenerateContent`) now add a `google.rpc.RetryInfo` detail with the upstream retry delay to an in-band error frame, so the Gemini CLI waits for the delay and classifies the quota error. ([#22847](https://github.com/cheaper-inference/OmniRoute/pull/22847))

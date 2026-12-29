@@ -1,1 +1,0 @@
-- **fix(executors):** Meldport requests no longer fail with 400 "Unsupported Chat Completions parameter" when the chat history carries assistant `reasoning_details` (e.g. after an OpenRouter turn in a combo); the field is dropped for Meldport and `reasoning_content` is kept ([#23261](https://github.com/cheaper-inference/OmniRoute/pull/23261)) — thanks @gaurav0107

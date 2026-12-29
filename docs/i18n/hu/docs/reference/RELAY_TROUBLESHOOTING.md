@@ -4,7 +4,21 @@
 
 ---
 
-A relayek (Vercel, Deno, Cloudflare) egy serverless háttérrendszeren lezárják a külső szolgáltató felé irányuló kapcsolatot, így az OmniRoute stabil régióból indíthat kimenő kapcsolatokat, miközben a szolgáltató API-kulcsa a szerveroldalon marad. Ez a dokumentum a két olyan hibamódot, valamint az egyes hibákhoz az OmniRoute által biztosított helyreállítási eljárásokat ismerteti, amelyekkel az üzemeltetők éles környezetben találkozhatnak.
+A továbbítók (Vercel, Deno, Cloudflare) megszüntetik a felfelé irányuló kapcsolatot egy kiszolgáló nélküli háttérrendszeren, így OmniRoute ki tud lépni egy stabil régióból, miközben a szolgáltató API kulcsa a szerveroldalon marad. Ez a dokumentum a helyi hitelesítő adatok ellenőrzését, a közvetlen Cloudflare kihívás diagnosztizálását és a helyreállítási útvonalakat tartalmazza.
+
+## Először ellenőrizze a kiválasztott sort
+
+In** Beállítások → Proxy Pool** , keresse meg a feladat által használt végpontot, és kattintson a gombra** Teszt** (`POST /api/settings/proxy/test` a `proxyId`). `proxyId` megadása esetén a vizsgáló a mentett gazdagép-, típus- és kiszolgálóoldali hitelesítő adatokat együtt oldja fel az adatbázisból, ahelyett, hogy a hívó által megadott mezőket hagyná felülírni a célt.
+
+| Megtalálás                                   | Jelentése / `authStatus`                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hiányzó hitelesítés vagy maszkolt            | Üres vagy szerkesztett (`***`) érték — `authStatus: "missing"` mielőtt kapcsolatba lépne a relével.                                                    |
+| Helyileg nem dekódolható                     | A tárolt `relayAuthEnc` nem dekódolható `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` segítségével, mielőtt kapcsolatba lépne a relével.    |
+| A relé visszautasította a hitelesítő adatait | Cloudflare Worker elutasította a közvetlen, célpont nélküli kihívást (`x-omniroute-relay-check`) `401` — `authStatus: "rejected"` vel.                 |
+| A közvetítő elfogadta a megbízólevelét       | Cloudflare Dolgozó teljesítette a közvetlen kihívást (`204`) — `authStatus: "accepted"` (401/403 a hosting szabályzatból vagy upstreamből származott). |
+| A 401 vagy 403 eredete ismeretlen            | Nem küldtek vissza kihívási igazolást (pl. idősebb dolgozó, Deno, Vercel) — `authStatus: "unknown"`.                                                   |
+
+A frissített Cloudflare Workers a továbbítási titkot a Worker `secret_text` `OMNIROUTE_RELAY_AUTH` kötéssel köti össze, ahelyett, hogy a tokent a feltöltött parancsfájl törzsébe ágyaznák be, és válaszolnak a `x-omniroute-relay-check` hordozó közvetlen, cél nélküli `GET` próbára.
 
 ## A relay-hitelesítés tárolása
 
@@ -16,52 +30,47 @@ Amikor relayt telepít a **Beállítások → Proxykészlet → Relay telepíté
 
 A kérések feldolgozásakor az `extractRelayAuth(notes)` a jelen lévő formát adja vissza, így a relay az újraindításokat követően is működőképes marad.
 
-## 1. hibamód — kulcsrotáció után nem visszafejthető token
+## Hibamód 1 — visszafejthetetlen token kulcsforgatás után
 
-**Tünet:** a korábban működő relayek most külső szolgáltatói `401`/hitelesítési hibákat adnak vissza, miután a `STORAGE_ENCRYPTION_KEY` rotációjára sor került a környezetben vagy a titokkezelőben. A tárolt `relayAuthEnc` adatblokk már nem fejthető vissza, ezért az `extractRelayAuth` üres karakterláncot ad vissza, a relay pedig nem küld hitelesítési adatokat.
+**Tünet:** A korábban működő relék `STORAGE_ENCRYPTION_KEY` környezet vagy titkos kezelő elforgatása után felfelé irányuló `401`/auth hibákat adnak vissza. A tárolt `relayAuthEnc` blobot már nem lehet visszafejteni, ezért `extractRelayAuth` az üres karakterláncot adja vissza, és a relé nem küld hitelesítést.
 
-**Helyreállítás — helyben történő javítás (újbóli telepítés nélkül):**
+**Helyreállítási — javítás (nincs újratelepítés):**
 
-1. Nyissa meg a **Beállítások → Proxykészlet** oldalt.
-2. Azoknál a relaysoroknál, amelyekből hiányzik a hitelesítés, egy sárga `hitelesítés hiányzik` jelvény és egy **Javítás** gomb jelenik meg.
-3. Kattintson a **Javítás** gombra. Az OmniRoute meghívja a
-   `POST /api/settings/proxies/[id]/repair-relay` végpontot, amely:
-   - az **aktuális** kulccsal visszafejti a `relayAuthEnc` értékét,
-   - visszaírja az egyszerű szöveges `relayAuth` értéket a `notes` mezőbe,
-   - visszaadja a `{ repaired: true, mode: "recovered" }` választ.
+1. Nyitott** Beállítások → Proxy Pool** .
+2. A hiányzó hitelesítésű váltósorok sárga `auth missing` jelvényt és a** Javítás** gomb.
+3. Kattintson** Javítás** . OmniRoute meghívja `POST /api/settings/proxies/[id]/repair-relay` helyi olvashatóság ellenőrzéséhez:
+   - ha létezik olvasható egyszerű szöveges vagy titkosított hitelesítő adat, akkor a tárolt jegyzetek mutációja nélkül adja vissza `200 { repaired: false, mode: "noop" }` ;
+   - ha a hitelesítő adat hiányzik vagy nem dekódolható (`STORAGE_ENCRYPTION_KEY` eltérés vagy elvesztés), akkor `409` `error.details.mode: "redeploy"` vel és `error.details.authState` vel adja vissza, így a helyreállítás kifejezetten újratelepíthető.
 
-A relay a telepítési hitelesítő adatok újbóli megadása nélkül folytatja a kiszolgálást.
+Ez csak akkor működik, ha a jelenlegi `STORAGE_ENCRYPTION_KEY` továbbra is képes visszafejteni a blobot. Ha elforgatta a kulcsot** nélkül** migráció, a folt helyreállíthatatlan.
 
-Ez csak akkor működik, ha az aktuális `STORAGE_ENCRYPTION_KEY` még képes visszafejteni az adatblokkot. Ha a kulcsot migráció **nélkül** rotálta, az adatblokk nem állítható helyre.
+## Hibamód 2 — helyreállíthatatlan token (kulcs el van forgatva)
 
-## 2. hibamód — nem helyreállítható token (a kulcsot lecserélték)
+**Tünet:** kattintottál** Javítás** és megvan `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-**Tünet:** a **Javítás** gombra kattintott, és a következő választ kapta:
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+**Recovery — újratelepítés:**
 
-**Helyreállítás — újbóli telepítés:**
+A tárolt tokent nem lehet visszaállítani az aktuális kulccsal. Telepítse újra a relét ugyanabból a módból, amelyet eredetileg használt (** Relé telepítése** menü → Vercel / Deno / Cloudflare). A telepítési folyamat új tokent ír (az aktuális kulccsal titkosítva), és a sor `auth missing` jelvénye törlődik.
 
-A tárolt token az aktuális kulccsal nem állítható helyre. Telepítse újra a relayt ugyanabból a modális ablakból, amelyet eredetileg használt (**Relay telepítése** menü → Vercel / Deno / Cloudflare). A telepítési folyamat új tokent ír be, amelyet az aktuális kulccsal titkosít, és eltűnik a sor `hitelesítés hiányzik` jelvénye.
+A UI ban a** Javítás** A gomb maga indítja el az újratelepítési módot, ha a token nem állítható vissza, így soha nem kell manuálisan keresni.
 
-A felhasználói felületen a **Javítás** gomb maga nyitja meg az újbóli telepítés modális ablakát, ha a token nem állítható helyre, így azt nem kell manuálisan megkeresnie.
+## Hibamód 3 — relé elérhető, de egészségtelen
 
-## 3. hibamód — a relay elérhető, de nem működik megfelelően
+**Tünet:** a proxy teszt (`speed` gomb ) a relét felfelé mutatja, de a kérések továbbra is időszakosan meghiúsulnak.
 
-**Tünet:** a proxyteszt (`sebesség` gomb) szerint a relay elérhető, de a kérések továbbra is időszakosan meghiúsulnak.
+Ellenőrizze a OmniRoute automatikus tesztszondája által visszaadott relé tudatosság fejléceket (lásd** Beállítások → Proxy Pool** és a `relayTested` / `relayAlive` számlálók):
 
-Ellenőrizze az OmniRoute automatikus tesztelési próbája által visszaadott relay-állapotjelző fejléceket (lásd: **Beállítások → Proxykészlet**, valamint a `relayTested` / `relayAlive` számlálók):
+- `x-relay-url` — melyik relé backend válaszolt.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` ehhez a kéréshez.
+- `x-relay-attempts` — hány relé ugrást próbáltak ki a siker előtt.
+- `x-relay-fallback` — `true` amikor a kérés visszaesett az előnyben részesített háttérrendszerről a TypeScript közvetítőre.
 
-- `x-relay-url` — melyik relay-háttérrendszer válaszolt.
-- `x-relay-mode` — az adott kéréshez tartozó `ts` | `bifrost` | `auto` mód.
-- `x-relay-attempts` — hány relay-ugrást próbált meg a rendszer a sikeres teljesítés előtt.
-- `x-relay-fallback` — `true`, ha a kérés az előnyben részesített háttérrendszerről a TypeScript-relayre váltott vissza.
+A magas `x-relay-fallback` arány alacsony `relayAlive` mellett azt jelenti, hogy az oldalkocsis háttérrendszer egészségtelen, és vagy javítania kell, vagy át kell állítania a relé háttérstratégiáját `ts` re (lásd `RELAY_BACKEND_STRATEGY.md`).
 
-A magas `x-relay-fallback` arány és az alacsony `relayAlive` érték azt jelzi, hogy a sidecar-háttérrendszer nem működik megfelelően; ilyenkor vagy javítsa ki, vagy állítsa a relay háttérrendszer-stratégiáját `ts` értékre (lásd: `RELAY_BACKEND_STRATEGY.md`).
+## API hivatkozás
 
-## API-referencia
+| Módszer | Útvonal                                   | Test                    | Siker                                                                                                          | Hiba                                                                                                              |
+| ------- | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` ha az egyszerű szöveg vagy a titkosított hitelesítés helyben olvasható | `409 { mode: "redeploy", details: { authState } }` helyreállíthatatlan; `400` nem relé típus; `404` nem található |
 
-| Metódus | Útvonal                                   | Törzs                   | Siker                                                                                                                                                      | Hiba                                                                                      |
-| ------- | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` újbóli előállítás esetén; `200 { repaired: false, mode: "noop" }`, ha az egyszerű szöveges érték már jelen van | `409 { mode: "redeploy" }` nem helyreállítható; `400` nem relaytípus; `404` nem található |
-
-A `GET /api/settings/proxies` listázási útvonal minden elemhez hozzáad egy titkos adatokat nem tartalmazó `relayInfo: { isRelay, authMissing, repairMode }` objektumot, így az irányítópult a token felfedése nélkül jelenítheti meg a javítási lehetőséget.
+A `GET /api/settings/proxies` listaútvonal minden elemhez egy titkos `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` csatol, így az irányítópult javítási lehetőségeket jeleníthet meg és felhasználói megjegyzéseket szerkeszthet anélkül, hogy a token felfedné.

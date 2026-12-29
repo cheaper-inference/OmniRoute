@@ -1,1 +1,0 @@
-- **fix(images):** the image count `n` is now clamped to the fan-out limit of 10 (and a non-integer becomes 1) for Segmind, SD WebUI and ComfyUI, which sent the caller's value upstream unchecked ([#22926](https://github.com/cheaper-inference/OmniRoute/pull/22926))

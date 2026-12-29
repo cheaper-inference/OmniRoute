@@ -41,6 +41,7 @@ import { SEARCH_VALIDATOR_CONFIGS } from "@/lib/providers/validation/searchProvi
 const BACKOFF_SCHEDULE = [300_000, 600_000, 1_800_000, 7_200_000]; // 5min, 10min, 30min, 2h
 const INITIAL_DELAY_MS = 30_000; // Wait for server boot
 const CONCURRENCY_LIMIT = 5; // Max simultaneous connection tests
+const MAX_TIMER_DELAY_MS = 2_147_483_647; // Node setTimeout max; larger delays overflow to 1ms
 const LOG_PREFIX = "[CredentialHealth]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
 
@@ -161,7 +162,11 @@ export function getConnIntervalMs(
   globalIntervalMs = DEFAULT_SWEEP_INTERVAL_MS
 ): number | null {
   const minutes = conn.healthCheckInterval;
-  if (minutes === null || minutes === undefined) return globalIntervalMs;
+  if (minutes === null || minutes === undefined) {
+    // Global 0 explicitly disables the sweep for connections without their
+    // own override; never treat it as an always-due interval.
+    return Number.isFinite(globalIntervalMs) && globalIntervalMs > 0 ? globalIntervalMs : null;
+  }
   if (minutes <= 0) return null;
   return minutes * 60_000;
 }
@@ -330,6 +335,10 @@ export async function sweep(): Promise<void> {
     } catch {
       globalIntervalMs = resolveCredentialHealthSweepInterval(null);
     }
+    // Remember the cadence this cycle ran at even when the sweep exits early
+    // (0 = disabled, no due connections): scheduleSweep must not re-arm at 0
+    // and a later operator settings change must take effect on the next cycle.
+    lastGlobalIntervalMs = globalIntervalMs;
 
     // #20343: a quota lock that outlives a day gets one probe a day (opt-in), so
     // an early upstream reset — or a lock derived from a bad parse — stops parking
@@ -458,9 +467,6 @@ export async function sweep(): Promise<void> {
         )
       );
     }
-    // Remember the cadence this cycle ran at so scheduleSweep can re-arm with
-    // the operator's configured interval instead of the built-in default.
-    lastGlobalIntervalMs = globalIntervalMs;
   } finally {
     state.sweepInProgress = false;
     scheduleSweep();
@@ -482,8 +488,15 @@ function scheduleSweep(): void {
   // Use a stable sweep interval — per-connection retry timing is now managed
   // independently via perConnTiming, so one failed connection should not delay
   // the global sweep for all connections. Prefer the operator-configured
-  // cadence observed during the last sweep; fall back to env/default.
-  const interval = lastGlobalIntervalMs ?? getSweepInterval();
+  // cadence observed during the last sweep; fall back to env/default when it
+  // is disabled (0) so per-connection overrides and later settings changes
+  // keep waking up instead of arming a 0ms tight loop.
+  const configured = lastGlobalIntervalMs;
+  const requestedInterval =
+    typeof configured === "number" && Number.isFinite(configured) && configured > 0
+      ? configured
+      : getSweepInterval();
+  const interval = Math.min(requestedInterval, MAX_TIMER_DELAY_MS);
 
   state.sweepTimer = setTimeout(sweep, interval);
 }

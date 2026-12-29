@@ -1,1 +1,0 @@
-- **fix(proxy):** Keep relay credentials intact when a proxy is edited. Repair now only checks that the stored credential is readable and no longer rewrites it. ([#22839](https://github.com/cheaper-inference/OmniRoute/pull/22839)) — thanks @KiaroSama

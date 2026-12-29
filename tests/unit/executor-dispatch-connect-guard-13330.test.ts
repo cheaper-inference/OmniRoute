@@ -17,6 +17,7 @@ import {
   CONNECT_GUARD_BLOCKED_CODE,
   createGuardedLookup,
   getGuardedDispatcher,
+  type ConnectGuardMode,
 } from "../../open-sse/utils/connectGuardDispatcher.ts";
 
 const ENV_KEYS = [
@@ -134,7 +135,7 @@ async function withConnectionAttempts(fn: (attempts: () => number) => Promise<vo
 
 // --- createGuardedLookup ---------------------------------------------------------------------
 
-function lookupWith(guard: "public-only" | "block-metadata", addresses: string[]) {
+function lookupWith(guard: ConnectGuardMode, addresses: string[]) {
   return createGuardedLookup(guard, (_h, _o, cb) =>
     cb(
       null,
@@ -173,6 +174,25 @@ test("guarded lookup: public-only blocks private, block-metadata allows a LAN ad
   const lax = await runLookup(lookupWith("block-metadata", ["192.168.1.10"]), { all: true });
   assert.equal(lax.err, null);
   assert.deepEqual(lax.address, [{ address: "192.168.1.10", family: 4 }]);
+});
+
+test("guarded lookup allows loopback while rejecting LAN and metadata under local-only", async () => {
+  const allowed = await runLookup(lookupWith("local-only", ["127.0.0.1", "::1", "93.184.216.34"]), {
+    all: true,
+  });
+  assert.equal(allowed.err, null);
+  assert.deepEqual(allowed.address, [
+    { address: "127.0.0.1", family: 4 },
+    { address: "::1", family: 6 },
+    { address: "93.184.216.34", family: 4 },
+  ]);
+
+  for (const address of ["10.0.0.5", "192.168.1.50", "fc00::5", "169.254.169.254"]) {
+    const { err } = await runLookup(lookupWith("local-only", ["127.0.0.1", address]), {
+      all: true,
+    });
+    assert.equal(err?.code, CONNECT_GUARD_BLOCKED_CODE, address);
+  }
 });
 
 test("guarded lookup passes a public answer through in both callback shapes", async () => {
