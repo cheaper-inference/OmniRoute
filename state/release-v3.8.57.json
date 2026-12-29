@@ -120,6 +120,21 @@
       "landed": [],
       "steps": 12,
       "hang": false
+    },
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b165-fc2b2d5126d7",
+      "requestedAt": "2026-12-29T00:09:59.170Z",
+      "afterMs": 1798502974000,
+      "runIds": [
+        52410423371,
+        52410423407
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Electron Package Smoke (ubuntu-latest)",
+        "Gate / Quality",
+        "Fast Quality Gates"
+      ]
     }
   },
   "baseChecks": [
@@ -202,36 +217,11 @@
     "ciRuns": 168,
     "landedPrs": 588,
     "landedBatches": 129,
-    "redBatches": 26,
+    "redBatches": 27,
     "bisections": 4,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-28T00:49:46.685Z",
-      "type": "bisect-split",
-      "batchId": "b111",
-      "prs": [
-        24315,
-        24314,
-        24311
-      ],
-      "sha": "c6b32536017ef066fa4c447b5bd598bd67677098",
-      "detail": "prefix of 2 green, lands first; the culprit is within #24311",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52197690381"
-    },
-    {
-      "at": "2026-12-28T00:50:05.304Z",
-      "type": "land-blessed",
-      "batchId": "b111",
-      "prs": [
-        24315,
-        24314
-      ],
-      "sha": "c6b32536017ef066fa4c447b5bd598bd67677098",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52197690381"
-    },
     {
       "at": "2026-12-28T00:50:08.637Z",
       "type": "landed",
@@ -3718,8 +3708,49 @@
       "kind": "segment",
       "root": "b151",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52410221212"
+    },
+    {
+      "at": "2026-12-29T00:09:59.171Z",
+      "type": "checks-red",
+      "batchId": "b165",
+      "prs": [
+        24463
+      ],
+      "sha": "fc2b2d5126d72737ad7eb11e09f7a42e71854e3f",
+      "detail": "Gate / CI, Electron Package Smoke (ubuntu-latest), Gate / Quality, Fast Quality Gates",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Electron Package Smoke (ubuntu-latest)",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Gate / Quality",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Fast Quality Gates",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52414461668"
+    },
+    {
+      "at": "2026-12-29T00:09:59.172Z",
+      "type": "flaky-rerun",
+      "batchId": "b165",
+      "prs": [
+        24463
+      ],
+      "sha": "fc2b2d5126d72737ad7eb11e09f7a42e71854e3f",
+      "detail": "re-running the failed jobs of b165 once (Gate / CI, Electron Package Smoke (ubuntu-latest), Gate / Quality, Fast Quality Gates) before dequeuing #24463",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52414461668"
     }
   ],
-  "updatedAt": "2026-12-28T23:42:39.362Z",
+  "updatedAt": "2026-12-29T00:10:06.433Z",
   "batchWindow": 11
 }
