@@ -1057,7 +1057,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       const stopped = translateOrFallback("tailscaleStopped", "Tailscale Funnel disabled");
       setTailscaleNotice({
         type: notes.length > 0 ? "info" : "success",
-        message: [stopped, ...notes].join(". "),
+        message: notes.length > 0 ? `${stopped}. ${notes.join(" ")}` : stopped,
       });
     } catch (error) {
       setTailscaleNotice({

@@ -77,7 +77,9 @@ it("stops the Funnel after the question and shows what is still running", async 
   await click(within(dialog).getByRole("button", { name: text.tailscaleDisable }));
 
   const notice = await screen.findByText(new RegExp(text.tailscaleOpenElsewhere));
-  expect(notice.textContent).toContain(text.tailscaleDaemonNeedsPassword);
+  expect(notice.textContent).toContain(
+    `${text.tailscaleStopped}. ${text.tailscaleOpenElsewhere} ${text.tailscaleDaemonNeedsPassword}`
+  );
   expect(callsTo(DISABLE)).toBe(1);
 });
 
