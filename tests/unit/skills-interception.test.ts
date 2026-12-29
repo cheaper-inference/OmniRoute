@@ -743,7 +743,7 @@ test("Responses hosted search returns cited snippets while preserving client-own
       const call = response.output.find(
         (item: Record<string, unknown>) => item.type === "web_search_call"
       );
-      assert.equal(call.action.type, "web_search");
+      assert.equal(call.action.type, "search");
       assert.equal(call.status, "completed");
       assert.deepEqual(
         call.action.sources.map((source: Record<string, unknown>) => [source.type, source.url]),

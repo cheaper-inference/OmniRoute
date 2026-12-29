@@ -347,7 +347,7 @@ export function buildWebSearchCallItem(
     type: "web_search_call",
     status: "completed",
     action: {
-      type: "web_search",
+      type: "search",
       query: searchQuery(call, result),
       sources: webSearchSources(result),
     },
@@ -393,7 +393,7 @@ function buildResponsesWebSearchOutput(call: ToolCall, result: unknown): Record<
     id: `ws_${call.id}`,
     type: "web_search_call",
     status: "failed",
-    action: { type: "web_search", query, sources: [] },
+    action: { type: "search", query, sources: [] },
   };
   const content = sources.length
     ? citedSearchText(query, sources)
