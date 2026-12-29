@@ -98,6 +98,7 @@ import {
   validateRunwayProvider,
   validateNousResearchProvider,
   validatePoeProvider,
+  VOICE_KEY_VALIDATORS,
 } from "./validation/audioMiscProviders";
 import { validateTypesafeProvider } from "./validation/typesafe";
 import { withMistralVibePlanWarning } from "./validation/mistralVibePlan";
@@ -424,6 +425,7 @@ async function dispatchProviderValidation({
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,
     soniox: validateSonioxProvider,
+    ...VOICE_KEY_VALIDATORS,
     "fal-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "fal-ai", apiKey, providerSpecificData }),
     "stability-ai": ({ apiKey, providerSpecificData }: any) =>

@@ -2083,6 +2083,149 @@
         "url": "https://varosity.ai/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "speechify",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://speechify.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with 500,000 characters per month, or 333,000 on simba-3.5, and no card.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://speechify.com/terms-ai-voice-api/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "speechflow",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://speechflow.io/pricing/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with 30 minutes of API transcription per month and no card.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://speechflow.io/user-service.html",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "lemonfox",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.lemonfox.ai",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Speech and transcription APIs on a $5 monthly plan whose first month is free.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.lemonfox.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "unreal-speech",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://unrealspeech.com",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "Free characters are reset on the 1st of every month, and published audio needs a link to the site. The pricing page gives 250,000 characters.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://unrealspeech.com/terms",
+        "checkedAt": "2026-12-26"
+      }
+    },
+    {
+      "providerId": "rime",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://rime.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with $50 of credit renewed every month and no card.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://rime.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "typecast",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://typecast.ai/pricing/api/",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free API plan with 15,000 credits per month for non-commercial use with attribution.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://help.typecast.ai/en/articles/11872662-typecast-api-terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "camb-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.camb.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Free plan with 20,000 credits granted once and up to 500 characters per generation.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.camb.ai/terms-conditions",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "smallest-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.smallest.ai/overview/administration/subscription-plans.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Pay-as-you-go accounts start with $1 in credits.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://smallest.ai/terms-of-service",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "voicegain",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.voicegain.ai/developers",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts get $50 in credits without a card.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://github.com/voicegain/platform/blob/043da5903d3f7b9e9b664bae99c556a5a0d5a3fb/TERMS-OF-SERVICE.md",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "google-cloud-tts",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://cloud.google.com/text-to-speech/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Monthly free characters by voice family, from 1 million to 4 million, on projects with billing enabled.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://cloud.google.com/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "google-cloud-speech",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://cloud.google.com/speech-to-text/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The first 60 minutes of each month are free on projects with billing enabled.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://cloud.google.com/terms",
+        "checkedAt": "2026-12-25"
+      }
     }
   ],
   "contributorPending": [
@@ -13618,6 +13761,133 @@
           "checkedAt": "2026-12-25"
         }
       ]
+    },
+    "speechify": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://speechify.com/terms-ai-voice-api/",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "speechflow": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://speechflow.io/user-service.html",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "lemonfox": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.lemonfox.ai/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "unreal-speech": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://unrealspeech.com/terms",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "unreal-speech-v8", "field": "freeEligibility" },
+          "source": "official-doc",
+          "sourceUrl": "https://unrealspeech.com/pricing",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "rime": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://rime.ai/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "typecast": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://help.typecast.ai/en/articles/11872662-typecast-api-terms-of-use",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "camb-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.camb.ai/terms-conditions",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "smallest-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://smallest.ai/terms-of-service",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "voicegain": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/voicegain/platform/blob/043da5903d3f7b9e9b664bae99c556a5a0d5a3fb/TERMS-OF-SERVICE.md",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "google-cloud-tts": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://cloud.google.com/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "google-cloud-speech": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://cloud.google.com/terms",
+          "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }

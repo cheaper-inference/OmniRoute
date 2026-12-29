@@ -25,7 +25,12 @@ import {
 } from "@omniroute/open-sse/config/maritalk.ts";
 import { signAwsRequest } from "@omniroute/open-sse/utils/awsSigV4.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
+import { SAFE_OUTBOUND_FETCH_PRESETS } from "@/shared/network/safeOutboundFetch";
+import { FetchTimeoutError } from "@/shared/utils/fetchTimeout";
 import { resolveAzureSpeechVoicesUrl } from "@omniroute/open-sse/executors/azureSpeechTts.ts";
+import { serviceAccountHeaders } from "@omniroute/open-sse/executors/googleCloudTts.ts";
+import { speechflowHeaders } from "@omniroute/open-sse/executors/speechflowStt.ts";
+import { validateMediaRead } from "./mediaCoverageProviders";
 
 /** Validate an Azure Speech key against the connection's regional voices endpoint. */
 export async function validateAzureSpeechProvider({ apiKey, providerSpecificData = {} }: any) {
@@ -126,6 +131,68 @@ export async function validateSonioxProvider({ apiKey, providerSpecificData = {}
     return toValidationErrorResult(error);
   }
 }
+
+interface VoiceKey {
+  apiKey: string;
+  providerSpecificData?: Record<string, unknown>;
+}
+
+/** SpeechFlow has no account route, so the key is checked by asking for a task nobody created. */
+async function validateSpeechflowKey({ apiKey }: VoiceKey) {
+  const url = "https://api.speechflow.io/asr/file/v1/query?taskId=key-check&resultType=4";
+  const { timeoutMs } = SAFE_OUTBOUND_FETCH_PRESETS.validationRead;
+  const body = new AbortController();
+  const response = await validationRead(url, {
+    method: "GET",
+    headers: speechflowHeaders(apiKey),
+    signal: body.signal,
+  });
+  // The preset times each attempt up to its headers, so the body needs a limit of its own.
+  const bodyTimer = setTimeout(() => body.abort(), timeoutMs);
+  const reply = await response
+    .json()
+    .catch((error: Error) => {
+      // A body that is not JSON has no code, so the HTTP status speaks for it.
+      if (error.name !== "AbortError") return null;
+      throw new FetchTimeoutError(
+        `Request to ${url} timed out after ${timeoutMs}ms`,
+        timeoutMs,
+        url
+      );
+    })
+    .finally(() => clearTimeout(bodyTimer));
+  const code = typeof reply?.code === "number" ? reply.code : response.status;
+  // 11401 is an unknown task, which only a valid key gets to hear.
+  if (code === 11401) return { valid: true, error: null };
+  if (code === 1000) return { valid: false, error: "Invalid API key" };
+  return { valid: false, error: `Validation failed: ${code}` };
+}
+
+type AuthHeaders = Record<string, string>;
+
+/** A key check that lists voices, which spends no credit. */
+function voiceListCheck(url: string, authOf: (key: string) => AuthHeaders | Promise<AuthHeaders>) {
+  return async ({ apiKey, providerSpecificData }: VoiceKey) =>
+    validateMediaRead(url, await authOf(apiKey), providerSpecificData);
+}
+
+const bearerAuth = (key: string) => ({ Authorization: `Bearer ${key}` });
+const xApiKeyAuth = (key: string) => ({ "x-api-key": key });
+
+export const VOICE_KEY_VALIDATORS = {
+  speechflow: validateSpeechflowKey,
+  speechify: voiceListCheck("https://api.speechify.ai/v1/voices?limit=1", bearerAuth),
+  typecast: voiceListCheck("https://api.typecast.ai/v3/voices?model=ssfm-v31", xApiKeyAuth),
+  "camb-ai": voiceListCheck("https://client.camb.ai/apis/list-voices", xApiKeyAuth),
+  "smallest-ai": voiceListCheck(
+    "https://api.smallest.ai/waves/v1/lightning-v3.1-pro/get_voices",
+    bearerAuth
+  ),
+  "google-cloud-tts": voiceListCheck(
+    "https://texttospeech.googleapis.com/v1/voices",
+    async (key) => (await serviceAccountHeaders(key)) ?? { "x-goog-api-key": key }
+  ),
+};
 
 export async function validateElevenLabsProvider({ apiKey, providerSpecificData = {} }: any) {
   try {

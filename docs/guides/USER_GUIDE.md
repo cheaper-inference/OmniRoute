@@ -1234,6 +1234,10 @@ through OpenRouter if only OpenRouter has a key.
 - `nvidia/` (Parakeet, Canary)
 - `huggingface/` (whisper variants)
 - `qwen/`
+- `lemonfox/` (Whisper large-v3)
+- `speechflow/` (reads the audio as English unless the request names a language)
+- `voicegain/` (up to 60 seconds of audio)
+- `google-cloud-speech/` (about one minute of audio, and no MP3)
 
 **Text-to-Speech (`POST /v1/audio/speech`)** providers:
 
@@ -1251,6 +1255,8 @@ through OpenRouter if only OpenRouter has a key.
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
 
 Supported audio formats for transcription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS output formats depend on the provider (mp3, wav, opus, pcm, mulaw).
 
