@@ -116,7 +116,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Coze China (apikey/coverage-w12.ts) (404 → 405).
 // Fluence adds one API-key gateway (405 → 406).
 // Atlara adds one apikey/gateways entry (406 → 407).
-const APIKEY_PROVIDER_COUNT = 407;
+// Scenepond adds one apikey/gateways entry (407 → 408).
+const APIKEY_PROVIDER_COUNT = 408;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

@@ -2337,6 +2337,19 @@
         "url": "https://akashml.com/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "scenepond",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://open.scenepond.ai/en/docs",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Connect your application to an enabled model using the gateway URL and a Scenepond API key.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://open.scenepond.ai/en/user-agreement",
+        "checkedAt": "2026-12-29"
+      }
     }
   ],
   "contributorPending": [
@@ -14246,6 +14259,107 @@
           "checkedAt": "2026-12-25"
         }
       ]
+    },
+    "scenepond": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/user-agreement",
+          "checkedAt": "2026-12-29"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/docs",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/openapi.json",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://open.scenepond.ai/en/docs",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6.1-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://open.scenepond.ai/api/pricing",
+          "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }
