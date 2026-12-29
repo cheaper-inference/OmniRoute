@@ -197,41 +197,37 @@ OmniRoute stores only a hash of the password in its database, so you cannot read
 
 If you still know the password and only want to change it, use **Settings** → **Security** in the dashboard.
 
-### npm
+Run the command for your install and type the new password twice. A few seconds later you can sign in with it. You do not need to restart OmniRoute, although the command suggests it. If the sign-in page says "Too many failed attempts", wait 15 minutes or restart OmniRoute, then sign in.
 
-Stop OmniRoute, set the new password, then start it again:
+### npm or source
+
+Run this on the computer where OmniRoute is installed:
 
 ```bash
-omniroute stop
-omniroute reset-password
-omniroute
+npx omniroute reset-password
 ```
 
 ### Docker
 
-The container has to be running for the first command. Replace `omniroute` if your container has another name:
+With the container running, run this on the computer that hosts it. Replace `omniroute` if your container has another name:
 
 ```bash
 docker exec -it omniroute node bin/reset-password.mjs
-docker restart omniroute
 ```
+
+The image includes this command from v3.8.57 on. If you see `Cannot find module`, your image is older: update it, then run the command again.
 
 ### Desktop app
 
-The app does not install the `omniroute` command. With a [supported Node.js version](#nodejs-compatibility) on the same computer, npx can run it without a global install. npx downloads the whole package the first time, so this can take several minutes.
+The app does not install the `omniroute` command, so npx downloads it. You need a [supported Node.js version](#nodejs-compatibility) on the same computer, and the first download can take several minutes. Run this in a terminal and answer `y` if npx asks to install the package:
 
-1. Quit the app from its tray menu (**Quit**). Closing the window leaves it running.
-2. Run:
-
-   ```bash
-   npx -y --ignore-scripts omniroute@latest reset-password
-   ```
-
-3. Open the app and sign in with the new password.
+```bash
+npx omniroute reset-password
+```
 
 ### "Database not found"
 
-The command looks in the same data folder as the server and the desktop app, and the message shows which one. If you start OmniRoute with a custom `DATA_DIR`, set the same `DATA_DIR` in the terminal before you run the command.
+The command looks in the same data folder as the server and the desktop app, and the message shows which one. If you start OmniRoute with a custom `DATA_DIR`, set the same `DATA_DIR` in the terminal before you run the command. In the desktop app, the **Forgot password?** page shows the folder it uses.
 
 ---
 

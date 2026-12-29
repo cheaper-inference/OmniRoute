@@ -259,14 +259,14 @@ sections for copy-paste reverse-proxy configs.
 
   Restore with `./bin/restore-data.sh`.
 
-- **Reset the dashboard password**:
+- **Reset the dashboard password** (v3.8.57 or later):
 
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
-  docker restart omniroute
   ```
 
-  For npm and the desktop app, see
+  A few seconds later you can sign in with the new password. For older images,
+  npm and the desktop app, see
   [Forgot the Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 - **Reset policies** (routing/failover/quota to factory defaults):
