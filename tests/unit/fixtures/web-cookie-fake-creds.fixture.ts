@@ -34,5 +34,4 @@ export const FAKE_CREDS: Record<string, string> = {
   "doubao-web": "sessionid=fake-audit-sweep; ttwid=fake-audit-sweep; s_v_web_id=verify_fake",
   "duckduckgo-web": "",
   "veoaifree-web": "",
-  "tencent-aistudio-web": "",
 };

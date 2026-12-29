@@ -33,7 +33,7 @@ export async function PUT(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  const rawBody = await request.json().catch(() => null);
+  const rawBody: unknown = await request.json().catch(() => null);
   const parsed = tierOverridePutSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(buildErrorBody(400, "Invalid tier override payload"), {

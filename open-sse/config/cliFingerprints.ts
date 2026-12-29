@@ -274,6 +274,7 @@ export const EXECUTOR_CONSUMED_BODY_FIELDS: readonly string[] = [
   "_nativeCodexPassthrough",
   "_nativeXaiResponsesPassthrough",
   "_nativeOpenAICompatibleResponsesPassthrough",
+  "_nativeOpenAICompatiblePreserveAgentMessageItems",
 ];
 
 const INTERNAL_BODY_FIELDS: readonly string[] = [...EXECUTOR_CONSUMED_BODY_FIELDS];

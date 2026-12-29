@@ -856,7 +856,7 @@ test("a working directory name with escape sequences is escaped in every env mes
       stderr.includes(`LC_MESSAGES in "${dirs.tmp}/repo${shown}/.env" is ignored, "`),
       stderr
     );
-    assert.ok(stdout.includes(`Loaded env from "`) && stdout.includes(shown), stdout);
+    assert.ok(stderr.includes(`Loaded env from "`) && stderr.includes(shown), stderr);
   } finally {
     rm(dirs.tmp);
   }
@@ -866,7 +866,9 @@ test("a read error that repeats an escaped path is escaped too", async () => {
   const dirs = layout();
   // A Unix socket named .env: existsSync() is true and readFileSync() fails
   // with ENXIO, whose message repeats the path. Root cannot read it either.
-  const cwd = path.join(dirs.tmp, "r\u001b[2K\u202e");
+  // The socket path has a limit near 100 bytes, which a long TMPDIR alone can exceed.
+  const shortTmp = fs.mkdtempSync(path.join(fs.existsSync("/tmp") ? "/tmp" : os.tmpdir(), "or-"));
+  const cwd = path.join(shortTmp, "r\u001b[2K\u202e");
   fs.mkdirSync(cwd);
   const sock = net.createServer();
   await new Promise<void>((resolve) => sock.listen(path.join(cwd, ".env"), resolve));
@@ -889,6 +891,7 @@ test("a read error that repeats an escaped path is escaped too", async () => {
   } finally {
     await new Promise<void>((r) => sock.close(() => r()));
     rm(dirs.tmp);
+    rm(shortTmp);
   }
 });
 

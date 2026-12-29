@@ -48,18 +48,26 @@ interface ModelsBody {
 }
 
 // provider → the upstream /models URL the route resolves from its registry baseUrl.
-const LIVE_CASES: Array<{ provider: string; liveUrl: string; source?: string }> = [
+const LIVE_CASES: Array<{
+  provider: string;
+  liveUrl: string;
+  source?: string;
+  advertisedProvider?: string;
+}> = [
   { provider: "venice", liveUrl: "https://api.venice.ai/api/v1/models" },
   { provider: "deepinfra", liveUrl: "https://api.deepinfra.com/v1/openai/models" },
   { provider: "wandb", liveUrl: "https://api.inference.wandb.ai/v1/models" },
   { provider: "pollinations", liveUrl: "https://gen.pollinations.ai/v1/models" },
   { provider: "nscale", liveUrl: "https://inference.api.nscale.com/v1/models" },
   { provider: "inference-net", liveUrl: "https://api.inference.net/v1/models" },
-  { provider: "hetzner", liveUrl: "https://inference.hetzner.com/api/v1/models" },
+  { provider: "hetzner", liveUrl: "https://inference.hetzner.com/v1/models" },
   { provider: "grokified", liveUrl: "https://api.grokified.com/v1/models" },
-  { provider: "moonshot", liveUrl: "https://api.moonshot.ai/v1/models" },
+  {
+    provider: "moonshot",
+    liveUrl: "https://api.moonshot.ai/v1/models",
+    advertisedProvider: "kimi",
+  },
   // GPU-cloud / aggregator marketplaces (sweep cont.).
-  { provider: "crof", liveUrl: "https://crof.ai/v1/models" },
   { provider: "featherless-ai", liveUrl: "https://api.featherless.ai/v1/models" },
   { provider: "ovhcloud", liveUrl: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models" },
   { provider: "sambanova", liveUrl: "https://api.sambanova.ai/v1/models" },
@@ -78,7 +86,7 @@ const LIVE_CASES: Array<{ provider: string; liveUrl: string; source?: string }> 
   { provider: "api-airforce", liveUrl: "https://api.airforce/v1/models" },
 ];
 
-for (const { provider, liveUrl, source = "api" } of LIVE_CASES) {
+for (const { provider, liveUrl, source = "api", advertisedProvider = provider } of LIVE_CASES) {
   test(`sweep: ${provider} import fetches the live /models catalog`, async () => {
     await resetStorage();
     const connection = await providersDb.createProviderConnection({
@@ -88,6 +96,7 @@ for (const { provider, liveUrl, source = "api" } of LIVE_CASES) {
       apiKey: "sweep-key",
     });
 
+    const modelId = provider === "wandb" ? "publisher/new-model" : `${provider}-live-a`;
     let fetched = false;
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (url) => {
@@ -95,7 +104,7 @@ for (const { provider, liveUrl, source = "api" } of LIVE_CASES) {
         fetched = true;
         return Response.json({
           object: "list",
-          data: [{ id: `${provider}-live-a` }, { id: `${provider}-live-b` }],
+          data: [{ id: modelId }, { id: `${provider}-live-b` }],
         });
       }
       // Bogus probe variants (…/v1/v1/models, …/chat/completions/models) → 404.
@@ -109,7 +118,7 @@ for (const { provider, liveUrl, source = "api" } of LIVE_CASES) {
       );
       assert.equal(response.status, 200);
       const body = (await response.json()) as ModelsBody;
-      assert.equal(body.provider, provider);
+      assert.equal(body.provider, advertisedProvider);
       assert.ok(fetched, `should have probed ${liveUrl}`);
       assert.equal(
         body.source,
@@ -118,7 +127,7 @@ for (const { provider, liveUrl, source = "api" } of LIVE_CASES) {
       );
       const ids = body.models.map((m) => m.id);
       assert.ok(
-        ids.includes(`${provider}-live-a`) && ids.includes(`${provider}-live-b`),
+        ids.includes(modelId) && ids.includes(`${provider}-live-b`),
         `live models missing from catalog: ${ids.join(",")}`
       );
     } finally {

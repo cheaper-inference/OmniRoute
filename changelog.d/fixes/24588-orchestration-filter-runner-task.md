@@ -1,0 +1,1 @@
+- **fix(dashboard):** on the Orchestration page, a search, state or source filter that keeps a Conductor runner also keeps the task it is running. The task used to disappear, with its link to the runner ([#24588](https://github.com/cheaper-inference/OmniRoute/pull/24588))

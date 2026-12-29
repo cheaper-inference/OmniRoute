@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
-import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import { getRangeEndIso, getRangeStartIso } from "@/lib/usage/analyticsDateRange";
 import {
   dateKeyInTimeZone,
   fromDisplayDateTime,
@@ -12,12 +12,13 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
 import { getApiKeys } from "@/lib/db/apiKeys";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 import {
-  buildUnifiedSource,
   buildPresetUnifiedSource,
   buildRawBillingFilterWhere,
   getUsageSummary,
   getDailyUsage,
+  dailyUsageFromCostRows,
   getDailyCostRows,
   getHeatmapRows,
   getProviderUsageRows,
@@ -26,8 +27,12 @@ import {
   getApiKeyUsageRows,
   getApiKeyTotalsRows,
   getApiKeyMetadataRows,
+  weeklyPatternFromDailyUsage,
   getWeeklyPatternRows,
+  providerDailyUsageFromCostRows,
   getPresetCostModelRows,
+  materializeAnalyticsRollup,
+  type AnalyticsRollup,
 } from "@/lib/db/usageAnalytics";
 import { analyticsBillingFilterSchema } from "@/lib/usage/subscriptionBilling";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
@@ -40,6 +45,7 @@ import {
   computeUsageRowCost,
   computeUsageRowStandardCost,
   computeUsageSavingsTokens,
+  splitUsageRowCost,
   type PricingResolutionContext,
 } from "@/lib/usage/analyticsPricing";
 import { getCachedInputAnalytics } from "@/lib/db/cachedInputAnalytics";
@@ -97,6 +103,7 @@ async function computeAnalyticsResponse(
   request: Request,
   misses?: { count: number }
 ): Promise<Response> {
+  let rollup: AnalyticsRollup | null = null;
   try {
     const { searchParams } = new URL(request.url);
     const zone = displayTimeZoneQuerySchema.safeParse(searchParams.get("timeZone"));
@@ -126,7 +133,7 @@ async function computeAnalyticsResponse(
     const includeFlatRateEstimates = searchParams.get("includeFlatRateEstimates") === "true";
 
     const sinceIso = startDate || getRangeStartIso(range, zone.data);
-    const untilIso = endDate || null;
+    const untilIso = getRangeEndIso(endDate ?? null);
     const presetsParam = searchParams.get("presets");
 
     const apiKeys = await getApiKeys();
@@ -140,7 +147,9 @@ async function computeAnalyticsResponse(
     // Raw-data cutoff: must match cleanupUsageHistory's rollup/delete boundary —
     // retention.usageHistory (src/lib/db/cleanup.ts), NOT aggregation.rawDataRetentionDays.
     const dbSettings = getUserDatabaseSettings();
-    const rawRetentionDays = dbSettings.retention?.usageHistory ?? 30;
+    const rawRetentionDays = getEffectiveUsageHistoryRetentionDays(
+      dbSettings.retention?.usageHistory ?? 30
+    );
     const rawCutoff = new Date();
     rawCutoff.setDate(rawCutoff.getDate() - rawRetentionDays);
     const rawCutoffIso = rawCutoff.toISOString();
@@ -177,22 +186,22 @@ async function computeAnalyticsResponse(
     const callLogWhereClause =
       callLogConditions.length > 0 ? `WHERE ${callLogConditions.join(" AND ")}` : "";
 
-    // Build the UNION data source that merges recent raw rows with older aggregated history.
-    // SQL is encapsulated in usageAnalytics.ts — the route only supplies filter parameters.
+    // The window over recent raw rows and older aggregated history. SQL is encapsulated in
+    // usageAnalytics.ts — the route only supplies filter parameters.
     const rawCutoffDate = rawCutoffIso.split("T")[0];
     const apiKeyParamEntries: Record<string, string> = {};
     apiKeyIds.forEach((key, i) => {
       apiKeyParamEntries[`apiKey${i}`] = key;
     });
 
-    const { unifiedSource, unifiedParams } = buildUnifiedSource({
+    const sourceOptions = {
       sinceIso: sinceIso ?? null,
       untilIso: untilIso ?? null,
       rawCutoffDate,
       apiKeyWhere,
       apiKeyParams: apiKeyParamEntries,
       billingFilter,
-    });
+    };
 
     // Fetch pricing data for cost calculation (no rows loaded)
     const { getPricing } = await import("@/lib/db/settings");
@@ -238,15 +247,22 @@ async function computeAnalyticsResponse(
       return NextResponse.json({ byApiKey });
     }
 
-    const summaryRow = getUsageSummary(unifiedSource, unifiedParams) as unknown as Record<
+    // Every query below that reads the unified source reads it grouped once instead of
+    // re-scanning raw usage rows per query (#22825).
+    rollup = materializeAnalyticsRollup(sourceOptions, timeZone);
+    const rollupSource = rollup.unifiedSource;
+    const rollupParams = rollup.unifiedParams;
+
+    const summaryRow = getUsageSummary(rollupSource, rollupParams) as unknown as Record<
       string,
       unknown
     >;
 
-    const dailyRows = getDailyUsage(unifiedSource, unifiedParams, timeZone);
     // One grouped scan at day x provider x model x service tier feeds the daily cost, model,
     // provider cost and service-tier views below. Each used to run the same scan on its own.
-    const dailyCostRows = getDailyCostRows(unifiedSource, unifiedParams, timeZone);
+    const dailyCostRows = getDailyCostRows(rollupSource, rollupParams, timeZone);
+    const dailyRows =
+      dailyUsageFromCostRows(dailyCostRows) ?? getDailyUsage(rollupSource, rollupParams, timeZone);
 
     const today = dateKeyInTimeZone(new Date(), timeZone);
     const heatmapStart = fromDisplayDateTime(`${shiftDateKey(today, -364)}T00:00:00.000`, timeZone);
@@ -275,20 +291,17 @@ async function computeAnalyticsResponse(
 
     const providerCostRows = dailyCostRows;
 
-    const providerRows = getProviderUsageRows(unifiedSource, unifiedParams);
+    const providerRows = getProviderUsageRows(rollupSource, rollupParams);
 
-    const accountCostWhereClause = whereClause
-      .replace(/timestamp/g, "usage_history.timestamp")
-      .replace(/api_key_/g, "usage_history.api_key_");
-    const accountCostRows = getAccountCostRows(accountCostWhereClause, params);
+    const accountCostRows = getAccountCostRows(rollup.rawSource, rollupParams);
 
-    const accountRows = getAccountUsageRows(accountCostWhereClause, params);
+    const accountRows = getAccountUsageRows(rollup.rawSource, rollupParams);
 
-    const apiKeyRows = getApiKeyUsageRows(apiKeyWhereClause, params);
+    const apiKeyRows = getApiKeyUsageRows(rollup.rawSource, rollupParams);
 
     const serviceTierRows = dailyCostRows;
 
-    const apiKeyMetadataRows = getApiKeyMetadataRows(apiKeyWhereClause, params);
+    const apiKeyMetadataRows = getApiKeyMetadataRows(rollup.rawSource, rollupParams);
 
     const apiKeyMetadata = new Map<string, { latestName: string; aliases: Set<string> }>();
     for (const row of apiKeyMetadataRows) {
@@ -305,7 +318,9 @@ async function computeAnalyticsResponse(
       apiKeyMetadata.set(groupKey, existing);
     }
 
-    const weeklyRows = getWeeklyPatternRows(unifiedSource, unifiedParams, timeZone);
+    const weeklyRows =
+      weeklyPatternFromDailyUsage(dailyRows) ??
+      getWeeklyPatternRows(rollupSource, rollupParams, timeZone);
 
     const fallbackRow = getFallbackStats(callLogWhereClause, params) as unknown as Record<
       string,
@@ -313,17 +328,7 @@ async function computeAnalyticsResponse(
     >;
     const errorBreakdown = getErrorTypeBreakdown(callLogWhereClause, params);
 
-    const cachedInput = getCachedInputAnalytics(
-      {
-        sinceIso: sinceIso ?? null,
-        untilIso: untilIso ?? null,
-        rawCutoffDate,
-        apiKeyWhere,
-        apiKeyParams: apiKeyParamEntries,
-        billingFilter,
-      },
-      normalizeModelName
-    );
+    const cachedInput = getCachedInputAnalytics(sourceOptions, normalizeModelName, rollup);
     const summary = {
       estimated: Number(summaryRow?.estimatedRequests || 0) > 0,
       unknownEvidence: Number(summaryRow?.unknownEvidenceRequests || 0) > 0,
@@ -348,6 +353,9 @@ async function computeAnalyticsResponse(
           : 0,
       avgLatencyMs: Math.round(Number(summaryRow?.avgLatencyMs || 0)),
       totalCost: 0,
+      costReported: 0,
+      costEstimated: 0,
+      costUnknown: 0,
       firstRequest: summaryRow?.firstRequest || "",
       lastRequest: summaryRow?.lastRequest || "",
       fallbackCount: Number(fallbackRow?.fallbacks || 0),
@@ -386,12 +394,17 @@ async function computeAnalyticsResponse(
     const allModels = new Set<string>();
 
     const dailyCostByDate = new Map<string, number>();
+    let costReportedTotal = 0;
+    let costEstimatedTotal = 0;
+    let costUnknownTotal = 0;
     for (const row of dailyCostRows) {
       const date = toStringValue(row.date);
       if (!date) continue;
 
-      // Calculate costs
-      const cost = computeUsageRowCost(
+      // Calculate costs, keeping the provider-reported, catalog-priced and
+      // unknown-provenance (archived rollup) parts apart so the summary can say
+      // how much of the figure is a bill.
+      const split = splitUsageRowCost(
         row,
         pricingByProvider,
         PROVIDER_ID_TO_ALIAS,
@@ -400,7 +413,10 @@ async function computeAnalyticsResponse(
         !includeFlatRateEstimates,
         pricingContext
       );
-      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + cost);
+      costReportedTotal += split.reported;
+      costEstimatedTotal += split.estimated;
+      costUnknownTotal += split.unknown;
+      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + split.total);
 
       // Group tokens by model for the day
       const model = normalizeModelName(row.model as string);
@@ -411,18 +427,20 @@ async function computeAnalyticsResponse(
       allModels.add(model);
     }
 
-    const dailyTrend = dailyRows.map((row) => ({
-      date: row.date,
-      requests: Number(row.requests),
-      promptTokens: Number(row.promptTokens),
-      completionTokens: Number(row.completionTokens),
-      totalTokens: Number(row.totalTokens),
-      cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
-    }));
+    const dailyTrend = dailyRows
+      .filter((row) => row.date)
+      .map((row) => ({
+        date: row.date,
+        requests: Number(row.requests),
+        promptTokens: Number(row.promptTokens),
+        completionTokens: Number(row.completionTokens),
+        totalTokens: Number(row.totalTokens),
+        cost: roundCost(dailyCostByDate.get(toStringValue(row.date)) || 0),
+      }));
 
     const activityMap: Record<string, number> = {};
     for (const row of heatmapRows) {
-      activityMap[row.date as string] = Number(row.totalTokens);
+      if (row.date) activityMap[row.date] = Number(row.totalTokens);
     }
     summary.streak = computeActivityStreak(activityMap, today);
 
@@ -502,6 +520,9 @@ async function computeAnalyticsResponse(
 
     const totalCost = Array.from(dailyCostByDate.values()).reduce((sum, cost) => sum + cost, 0);
     summary.totalCost = roundCost(totalCost);
+    summary.costReported = roundCost(costReportedTotal);
+    summary.costEstimated = roundCost(costEstimatedTotal);
+    summary.costUnknown = roundCost(costUnknownTotal);
 
     const providerCostByProvider = new Map<string, number>();
     for (const row of providerCostRows) {
@@ -654,6 +675,7 @@ async function computeAnalyticsResponse(
       totalTokens: 0,
     }));
     for (const row of weeklyRows) {
+      if (row.dayOfWeek == null) continue;
       const dayIdx = Number(row.dayOfWeek);
       if (dayIdx >= 0 && dayIdx <= 6) {
         const totalTokens = Number(row.totalTokens);
@@ -697,10 +719,16 @@ async function computeAnalyticsResponse(
       billingType: billingFilter,
       hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),
       includesFlatRateEstimates: includeFlatRateEstimates,
+      ...(searchParams.get("includeProviderDailyUsage") === "true" &&
+      !apiKeyWhere &&
+      !startDate &&
+      !endDate
+        ? { providerDailyUsage: providerDailyUsageFromCostRows(dailyCostRows) ?? undefined }
+        : {}),
     } as any;
 
     if (presetsParam) {
-      const allowedRanges = new Set(["1d", "7d", "30d", "90d", "ytd", "all"]);
+      const allowedRanges = new Set(["1d", "7d", "30d", "90d", "mtd", "ytd", "all"]);
       const presetRanges = presetsParam
         .split(",")
         .map((preset) => preset.trim())
@@ -757,5 +785,7 @@ async function computeAnalyticsResponse(
     return NextResponse.json(buildErrorBody(500, message || "Failed to compute analytics"), {
       status: 500,
     });
+  } finally {
+    rollup?.dispose();
   }
 }

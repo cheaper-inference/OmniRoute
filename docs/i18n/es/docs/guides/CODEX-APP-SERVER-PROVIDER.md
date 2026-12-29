@@ -50,19 +50,43 @@ compartido `codex-appserver-token`) y la aplicación lee el mismo token mediante
 
 1. En el panel, agregue una conexión para**OpenAI Codex (servidor de aplicaciones)** . No se requiere ninguna clave o token API (es un proveedor sin autenticación — el sidecar posee la autenticación).
 2. Si el Codex CLI del sidecar es** aún no ha iniciado sesión** , la verificación del estado de la conexión informa _"en ejecución pero sin iniciar sesión"_ (no es un error de autenticación rojo). Usar** Iniciar sesión con ChatGPT** : esto ejecuta el dispositivo Codex estándar-OAuth en su navegador y luego escribe `~/.codex/auth.json` en el volumen compartido a través de** Aplicar autenticación** (el mismo inicio de sesión sirve para los proveedores `codex` y `codex-app-server` ).
-3. Una vez que haya iniciado sesión, la verificación de estado se vuelve verde (verifica tanto `/readyz`** y** `account/read` — es decir, _y_ autenticado) y funciona.
+3. Ejecute la prueba de conexión después de iniciar sesión. Requiere que `/readyz` devuelva HTTP 200 y que el transporte WebSocket de OmniRoute esté disponible. Sondea `account/read` e informa un requisito de inicio de sesión si se sabe que CLI está desconectado. Una investigación de cuenta no concluyente aún puede dejar la prueba en verde.
 
 El panel nunca daña un `~/.codex/auth.json` — existente en buen estado; escribe solo cuando el archivo está ausente o su token está obsoleto (siempre se realiza una copia de seguridad).
 
+### Uso de cuenta y créditos
+
+Abierto** Límites del proveedor de uso →** para ver las ventanas de uso de la cuenta del servidor de aplicaciones Codex que ha iniciado sesión, el saldo de crédito pagado y los créditos de restablecimiento bancario cuando los proporciona Codex. Esto también funciona para conexiones Codex configuradas explícitamente para usar el transporte del servidor de aplicaciones. Inicie sesión en el panel, luego seleccione y confirme un crédito bancario en el selector de crédito para restablecer los límites de uso de la cuenta del servidor de aplicaciones. Los clientes API necesitan una credencial de gestión para cotizar o canjear créditos bancarios. Las versiones o cuentas de App Server que omiten los detalles del crédito de reinicio pueden mostrar un recuento sin ofrecer un reinicio.
+
+Un reinicio confirmado no borra el tiempo de reutilización de la cuota local de OmniRoute para la conexión de forma predeterminada: el tiempo de reutilización se ejecuta hasta el final. Active el indicador de función `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` para borrarlo y el bloqueo del modelo de familia de cuotas Codex de la conexión, tan pronto como una nueva lectura del mismo demonio y cuenta informe que se permite nuevamente el uso normal.
+
+### Modo persistente
+
+Envíe `persistent_mode: true` (o `reasoning.effort: "persistent"`) a `POST /v1/responses` para permitir que se ejecute un turno durante hasta 24 horas. El servidor de aplicaciones debe ejecutar Codex CLI 0.178.0 o posterior, iniciar sesión y incluir `persistent` entre los esfuerzos admitidos del modelo. De lo contrario, la solicitud falla con un código de error `persistent_*` antes de que comience el turno.
+
+En una solicitud que no sea de transmisión, agregue `background: true` para obtener una identificación de respuesta mientras el turno continúa ejecutándose. Utilice esa identificación para leer el estado, cancelar el giro o dirigirlo. Consulte [Antecedentes y respuestas persistentes](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
 ## 4. Escenarios de implementación
 
-- **Operador con una Codex CLI ya autenticada** — monta el directorio
-  `~/.codex` del host en el sidecar (`codex-appserver-home`) y omite el paso de inicio de sesión.
-- **Usuario público sin codex instalado localmente** — no importa: el sidecar incluye la
-  CLI. El usuario solo se autentica mediante el panel.
-- **OmniRoute en equipo físico (sin sidecar, codex en el host)** — configura
-  `OMNIROUTE_CODEX_APPSERVER_WS` para que apunte a tu propio `codex app-server` y asegúrate de que
-  codex en el host haya iniciado sesión; si falta el binario, aparece el aviso «codex no está instalado».
+- **Operador con Codex CLI ya autenticado** — monte su host `~/.codex` en el sidecar (`codex-appserver-home`) y omita el paso de inicio de sesión.
+- **Usuario público, sin códice instalado localmente** — irrelevante: el sidecar tiene el CLI. El usuario solo se autentica a través del panel.
+- **OmniRoute bare-metal (sin sidecar, códice anfitrión)** — apunte `OMNIROUTE_CODEX_APPSERVER_WS` a su propio `codex app-server` y asegúrese de que el códice del host esté registrado; La sugerencia "códice no instalado" aparece si falta el binario.
+
+### Recuperarse cuando falla un modelo más nuevo
+
+Primero identifique el transporte en la conexión afectada. Un Codex CLI local configurado para enviar solicitudes a OmniRoute es un** cliente** ; verifique su versión en la máquina donde lo inicia. El proveedor `codex-app-server` (o una conexión `codex` que utiliza el transporte del servidor de aplicaciones) utiliza en su lugar el CLI detrás del servidor de aplicaciones URL configurado. Verifique ese tiempo de ejecución, no un `codex` diferente en su estación de trabajo o en el contenedor de la aplicación OmniRoute. Una conexión `codex` simple que usa HTTP o Responses WebSocket no usa un host CLI para solicitudes ascendentes.
+
+- **Sidecar Compose enviado:** Desde el directorio del proyecto Compose, verifique el CLI instalado en el sidecar:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Su propio servidor de aplicaciones:** Ejecute `codex --version` en su host con el mismo usuario y entorno que inicia el servicio. Si su comando de inicio utiliza una ruta ejecutable explícita, ejecute ese ejecutable con `--version` en su lugar.
+
+Si confirma que el tiempo de ejecución está desactualizado, actualícelo mediante su método de instalación existente. El sidecar enviado hereda el pin `@openai/codex` exacto del [Dockerfile](../../Dockerfile), por lo que la reconstrucción de la misma fuente mantiene la misma versión CLI. Vuelva a crear el sidecar a partir de una imagen compatible que ya contenga el CLI más nuevo, o reconstrúyalo desde el código fuente con un pin más nuevo antes de recrearlo. Para una instalación de host, reinicie el servicio del servidor de aplicaciones después de actualizar el ejecutable. Vuelva a verificar la versión, pruebe la misma conexión OmniRoute y vuelva a intentar con el mismo modelo.
+
+Una prueba de conexión verde confirma la preparación, no necesariamente el inicio de sesión o el acceso al modelo. Si el mismo modelo aún falla, verifique que CLI haya iniciado sesión y que el modelo esté disponible para esa conexión y cuenta antes de asumir que CLI está desactualizado.
 
 ## 5. Salida residencial / UDP (opción adicional para el operador, no incluida)
 

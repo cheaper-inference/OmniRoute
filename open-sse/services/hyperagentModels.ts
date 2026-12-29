@@ -8,6 +8,11 @@
  *
  * Pricing keys like bare "fable" are NOT valid chat modelIds (API returns model_unknown).
  * Model is applied on the THREAD via PATCH, not in the /chat body.
+ *
+ * OpenAI models (#22417), from a thread captured by a user on 2026-12-14: GPT-6 Luna ran as
+ * modelId "openai/gpt-6-luna" on runtimeId "pi-durable" with defaultSubagentModel null. The
+ * server's modelSeriesTargets mapped luna-latest / sol-latest / terra-latest / astra-latest
+ * (and openai-frontier) to the openai/* ids below.
  */
 
 export interface HyperAgentModel {
@@ -15,9 +20,9 @@ export interface HyperAgentModel {
   id: string;
   /** Pretty picker / /v1/models name. */
   name: string;
-  /** Short subagent override (defaultSubagentModel). */
-  subagent: "fable" | "opus" | "sonnet" | "haiku";
-  /** Agent runtime for Claude family models. */
+  /** Short subagent override (defaultSubagentModel); null for models that run without one. */
+  subagent: "fable" | "opus" | "sonnet" | "haiku" | null;
+  /** Agent runtime: claude-agents-sdk for Claude, pi-durable for OpenAI. */
   runtimeId?: string;
   /** Context window for OmniRoute getTokenLimit / compression (Claude-family → 1M). */
   contextLength?: number;
@@ -70,6 +75,13 @@ export const HYPERAGENT_FALLBACK_MODELS: HyperAgentModel[] = [
     runtimeId: "claude-agents-sdk",
     contextLength: HYPERAGENT_DEFAULT_CONTEXT_LENGTH,
   },
+  // OpenAI (#22417). Kept after the Claude entries: resolveHyperAgentModel searches in order,
+  // so every input that resolved to a Claude model before still does. No contextLength:
+  // HyperAgent does not publish one, so the registry default applies.
+  { id: "openai/gpt-6.3-astra", name: "GPT-6.3 Astra", subagent: null, runtimeId: "pi-durable" },
+  { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", subagent: null, runtimeId: "pi-durable" },
+  { id: "openai/gpt-6.1-terra", name: "GPT-6.1 Terra", subagent: null, runtimeId: "pi-durable" },
+  { id: "openai/gpt-6-luna", name: "GPT-6 Luna", subagent: null, runtimeId: "pi-durable" },
 ];
 
 export function stripHyperAgentModelPrefix(model: string): string {
@@ -107,6 +119,16 @@ const ALIASES: Record<string, string> = {
   haiku: "sonnet-latest",
   "haiku-4": "sonnet-latest",
   "claude-haiku-4": "sonnet-latest",
+  // OpenAI series names (HyperAgent modelSeriesTargets) and unprefixed ids
+  "luna-latest": "openai/gpt-6-luna",
+  "sol-latest": "openai/gpt-6.2-sol",
+  "terra-latest": "openai/gpt-6.1-terra",
+  "astra-latest": "openai/gpt-6.3-astra",
+  "openai-frontier": "openai/gpt-6.3-astra",
+  "gpt-6-luna": "openai/gpt-6-luna",
+  "gpt-6.2-sol": "openai/gpt-6.2-sol",
+  "gpt-6.1-terra": "openai/gpt-6.1-terra",
+  "gpt-6.3-astra": "openai/gpt-6.3-astra",
 };
 
 export function resolveHyperAgentModel(model: unknown): HyperAgentModel | null {
@@ -159,10 +181,11 @@ export function wireHyperAgentModelId(model: unknown): string {
  * Short subagent family for defaultSubagentModel.
  * Live API accepts only: fable | opus | sonnet | haiku (not *-latest).
  * User request: subagent matches the selected model family.
+ * Catalog models without a subagent (OpenAI) return null, sent as-is in the PATCH body.
  */
-export function wireHyperAgentSubagentModelId(model: unknown): string {
+export function wireHyperAgentSubagentModelId(model: unknown): string | null {
   const resolved = resolveHyperAgentModel(model);
-  if (resolved?.subagent) return resolved.subagent;
+  if (resolved) return resolved.subagent;
 
   const wire = wireHyperAgentModelId(model).toLowerCase();
   if (wire.includes("fable")) return "fable";

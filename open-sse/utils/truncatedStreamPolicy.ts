@@ -14,7 +14,10 @@
  * the Response object. No header or body field carries it, so a client never sees it and
  * an upstream cannot forge it.
  */
-const truncatedStreamResponses = new WeakSet<Response>();
+const truncatedStreamResponses: {
+  add(response: Response): void;
+  has(candidate: object): boolean;
+} = new WeakSet<object>();
 
 export function markTruncatedStreamResponse(response: Response): Response {
   truncatedStreamResponses.add(response);
@@ -23,9 +26,7 @@ export function markTruncatedStreamResponse(response: Response): Response {
 
 export function isTruncatedStreamResponse(response: unknown): boolean {
   return (
-    typeof response === "object" &&
-    response !== null &&
-    truncatedStreamResponses.has(response as Response)
+    typeof response === "object" && response !== null && truncatedStreamResponses.has(response)
   );
 }
 

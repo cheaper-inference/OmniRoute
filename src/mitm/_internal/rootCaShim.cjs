@@ -72,8 +72,8 @@ async function loadOrCreateMitmCa(certDir) {
 
   const ca = await generateMitmCa("OmniRoute MITM CA");
 
-  if (!fs.existsSync(certDir)) fs.mkdirSync(certDir, { recursive: true });
-  fs.writeFileSync(keyPath, ca.key);
+  if (!fs.existsSync(certDir)) fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(keyPath, ca.key, { mode: 0o600 });
   fs.writeFileSync(certPath, ca.cert);
   fs.chmodSync(keyPath, 0o600);
 

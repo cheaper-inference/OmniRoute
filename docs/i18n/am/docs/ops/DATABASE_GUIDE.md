@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## በማከማቻ ውስጥ ምስጠራ
+## በእረፍት ጊዜ ምስጠራ
 
-ሚስጥራዊ fields (API keys፣ OAuth tokens፣ connection strings) **AES-256-GCM**ን በመጠቀም በማከማቻ ውስጥ ይመሰጠራሉ።
+ሚስጥራዊነት ያላቸው መስኮች (API ቁልፎች፣ OAuth ቶከኖች፣ የግንኙነት ሕብረቁምፊዎች) በእረፍት ጊዜ የተመሰጠሩ ናቸው**AES-256-GCM** .
 
-### እንዴት እንደሚሠራ
+### እንዴት እንደሚሰራ
 
 ```ts
-// src/lib/db/encryption.ts (ቀለል ያለ)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### የት እንደሚጠቀም
+### የት ጥቅም ላይ ይውላል
 
-- `provider_connections.api_key` — በapplication ደረጃ የተመሰጠረ
-- `provider_connections.access_token`, `refresh_token`, `id_token` — በapplication ደረጃ የተመሰጠሩ
-- `namespace = "secrets"` ያላቸው `key_value` entries — በapplication ደረጃ የተመሰጠሩ
-- `proxy_registry.auth` — ካለ በapplication ደረጃ የተመሰጠረ
+- `provider_connections.api_key` — በመተግበሪያ ደረጃ የተመሰጠረ
+- `provider_connections.access_token`፣ `refresh_token`፣ `id_token` — በመተግበሪያ ደረጃ የተመሰጠረ
+- `key_value` ግቤቶች ከ `namespace = "secrets"` — ጋር በመተግበሪያ ደረጃ የተመሰጠሩ
+- `proxy_registry.password` — በመተግበሪያ ደረጃ የተመሰጠረ
+- `webhooks.secret` — በመተግበሪያ ደረጃ የተመሰጠረ (የዌብ መንጠቆው ፊርማ የተሠራበት ቁልፍ)
+
+የተኪ የይለፍ ቃሎች እና የዌብ መንጠቆ ሚስጥሮች በ `STORAGE_ENCRYPTION_KEY` ስብስብ ሲቀመጡ የተመሰጠሩ ናቸው። ቁልፉ ከመዘጋጀቱ በፊት የተቀመጡ ረድፎች በሚነሳበት ጊዜ እንደገና አይጻፉም፡ ተስተካክለው እና እንደገና እስኪቀመጡ ድረስ ግልጽ ሆነው ይቆያሉ፣ እና እስከዚያው ድረስ መስራታቸውን ይቀጥላሉ። የድሮውን ረድፍ ለማመስጠር በዳሽቦርዱ ውስጥ ፕሮክሲውን ወይም የድር መንጠቆውን ይክፈቱ እና እንደገና ያስቀምጡት።
 
 ### የምስጠራ ቁልፍ
 
-የምስጠራ ቁልፉ ከ**passphrase** (በ`STORAGE_ENCRYPTION_KEY` env var በኩል ከሚዘጋጅ) እና ከ**salt** (በDB ውስጥ ከሚከማች) ይመነጫል። ውሂብን ለመፍታት ሁለቱም ያስፈልጋሉ።
+የምስጠራ ቁልፉ ከ ሀ** የይለፍ ሐረግ** ( `STORAGE_ENCRYPTION_KEY` env var በኩል የተዘጋጀ) እና ሀ** ጨው** (በ DB ውስጥ ተከማችቷል). ሁለቱም መረጃዎችን ዲክሪፕት ለማድረግ ይጠየቃሉ።
 
 ```bash
-# ደህንነቱ የተጠበቀ passphrase ይፍጠሩ
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# በ.env ውስጥ ያዘጋጁ
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **ወሳኝ**፦ የምስጠራ ቁልፉን ማጣት ሁሉንም የተመሰጠረ ውሂብ የመድረስ ችሎታን ማጣት ማለት ነው። **ቁልፉን ከdatabaseው ተለይቶ ምትኬ ይያዙ**።
+> **ወሳኝ** የምስጠራ ቁልፉን ማጣት ማለት ሁሉንም የተመሰጠረ መረጃ ማግኘትን ማጣት ማለት ነው።** ቁልፉን ከመረጃ ቋቱ ለየብቻ ያስቀምጡ** .
 
-### የማይመሰጠሩ ነገሮች
+### NOT ምንድን ነው የተመሰጠረው።
 
-ለአፈጻጸም ሲባል፣ የሚከተሉት በplaintext ይከማቻሉ፦
+ለአፈጻጸም ምክንያቶች፣ የሚከተሉት በግልጽ ጽሑፍ ውስጥ ይቀመጣሉ፡
 
-- የProvider ማሳያ ስሞች
-- የModel ትርጓሜዎች (ከወዲሁ ይፋዊ ናቸው)
-- የRouting ደንቦች
-- የUsage መዝገቦች (PII የለም)
+- የአቅራቢዎች ማሳያ ስሞች
+- የሞዴል ትርጓሜዎች (ቀድሞውኑ ይፋዊ)
+- የማስተላለፊያ ደንቦች
+- የአጠቃቀም መዝገቦች ( PII የለም)
 
 ---
 

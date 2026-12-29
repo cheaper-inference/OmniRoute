@@ -6,25 +6,29 @@
 
 type JsonRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
 }
 
 export function extractToolSchemaMap(body: unknown): Map<string, JsonRecord> | null {
-  const record = asRecord(body);
-  const tools = record?.tools;
-  if (!Array.isArray(tools)) return null;
+  if (!isRecord(body)) return null;
+  const rawTools = body.tools;
+  if (!Array.isArray(rawTools)) return null;
+  const tools: unknown[] = rawTools;
 
   const map = new Map<string, JsonRecord>();
   for (const tool of tools) {
-    const item = asRecord(tool);
-    if (!item) continue;
-    const fn = asRecord(item.function);
+    if (!isRecord(tool)) continue;
+    const fn = asRecord(tool.function);
     const name = (
-      typeof fn?.name === "string" ? fn.name : typeof item.name === "string" ? item.name : ""
+      typeof fn?.name === "string" ? fn.name : typeof tool.name === "string" ? tool.name : ""
     ).trim();
     if (!name) continue;
-    const schema = asRecord(fn?.parameters ?? item.parameters ?? item.input_schema);
+    const schema = asRecord(fn?.parameters ?? tool.parameters ?? tool.input_schema);
     if (schema) map.set(name, schema);
   }
   return map.size > 0 ? map : null;

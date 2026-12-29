@@ -1,27 +1,39 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { mergeKimiPricingTables, normalizeKimiPricingLayer } from "../../kimiPricing";
 /**
- * db/settings/pricing.ts — Pricing data CRUD (user overrides, LiteLLM sync, models.dev sync).
+ * db/settings/pricing.ts — Pricing data CRUD (user overrides, LiteLLM sync, models.dev sync,
+ * prices from the providers' own model lists).
  */
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
-import { getCachedPricing, invalidateDbCache } from "../readCache";
+import { invalidateDbCache, pricingCache, registerDbReadCacheLoaders } from "../cacheInvalidation";
+import {
+  getSyncedCatalogPricing,
+  pricingKeysOf,
+  withPricingAliases,
+} from "../models/syncedCatalogPricing";
 import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
 import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
 import { type JsonRecord, toRecord } from "./shared";
+import {
+  notifyTierCacheClear,
+  registerTierCatalogPricingFn,
+  registerTierDbPricingFn,
+} from "@omniroute/open-sse/services/tierPricingBridge.ts";
 
 type PricingModels = Record<string, JsonRecord>;
 type PricingByProvider = Record<string, PricingModels>;
-export type PricingSource = "default" | "litellm" | "modelsDev" | "user";
+export type PricingSource = "default" | "litellm" | "modelsDev" | "catalog" | "user";
 export type PricingSourceMap = Record<string, Record<string, PricingSource>>;
 
 async function touchPricing(): Promise<void> {
   invalidateDbCache("pricing");
   invalidateUserPricingMemo();
   try {
-    const { clearTierCache } = await import("@omniroute/open-sse/services/tierResolver");
-    clearTierCache();
+    notifyTierCacheClear();
   } catch {
     // fail-open: a missed tier invalidation must never break a price write
   }
@@ -71,19 +83,28 @@ function mergePricingLayers(layers: PricingByProvider[]): PricingByProvider {
   return mergedPricing;
 }
 
-function buildPricingSourceMap(layers: {
+interface PricingLayers {
   defaults: PricingByProvider;
   litellm: PricingByProvider;
   modelsDev: PricingByProvider;
+  catalog: PricingByProvider;
   user: PricingByProvider;
-}): PricingSourceMap {
-  const sourceMap: PricingSourceMap = {};
-  const mergedPricing = mergePricingLayers([
+}
+
+/** defaults → LiteLLM → models.dev → provider catalog → user; each layer overrides the previous. */
+function mergeLayers(layers: PricingLayers): PricingByProvider {
+  return mergePricingLayers([
     layers.defaults,
     layers.litellm,
     layers.modelsDev,
+    layers.catalog,
     layers.user,
   ]);
+}
+
+function buildPricingSourceMap(layers: PricingLayers): PricingSourceMap {
+  const sourceMap: PricingSourceMap = {};
+  const mergedPricing = mergeLayers(layers);
 
   for (const [provider, models] of Object.entries(mergedPricing)) {
     sourceMap[provider] = {};
@@ -91,6 +112,8 @@ function buildPricingSourceMap(layers: {
     for (const model of Object.keys(models)) {
       if (layers.user[provider]?.[model]) {
         sourceMap[provider][model] = "user";
+      } else if (layers.catalog[provider]?.[model]) {
+        sourceMap[provider][model] = "catalog";
       } else if (layers.modelsDev[provider]?.[model]) {
         sourceMap[provider][model] = "modelsDev";
       } else if (layers.litellm[provider]?.[model]) {
@@ -104,7 +127,7 @@ function buildPricingSourceMap(layers: {
   return sourceMap;
 }
 
-async function getPricingLayers() {
+async function getPricingLayers(): Promise<PricingLayers> {
   const db = getDbInstance();
 
   // Layer 1: Hardcoded defaults (lowest priority)
@@ -112,17 +135,24 @@ async function getPricingLayers() {
   const litellm = readPricingNamespace(db, "pricing_synced");
   remapHistoricalLitellmRows(litellm);
   return {
-    defaults: getDefaultPricing(),
-    litellm,
-    modelsDev: readPricingNamespace(db, "models_dev_pricing"),
-    user: readPricingNamespace(db, "pricing"),
+    defaults: normalizeKimiPricingLayer(getDefaultPricing()),
+    litellm: withPricingAliases(normalizeKimiPricingLayer(litellm)),
+    modelsDev: withPricingAliases(
+      normalizeKimiPricingLayer(readPricingNamespace(db, "models_dev_pricing"))
+    ),
+    catalog: getSyncedCatalogPricing() as unknown as PricingByProvider,
+    user: withPricingAliases(normalizeKimiPricingLayer(readPricingNamespace(db, "pricing"))),
   };
 }
 
+registerTierDbPricingFn((provider, model) => getPricingForModel(provider, model));
+registerTierCatalogPricingFn(getSyncedCatalogPricing);
+registerDbReadCacheLoaders({
+  getPricing: () => getPricing(),
+});
+
 export async function getPricing() {
-  const layers = await getPricingLayers();
-  // Merge: defaults → LiteLLM → models.dev → user (each layer overrides the previous)
-  return mergePricingLayers([layers.defaults, layers.litellm, layers.modelsDev, layers.user]);
+  return mergeLayers(await getPricingLayers());
 }
 
 export async function getPricingWithSources(): Promise<{
@@ -131,7 +161,7 @@ export async function getPricingWithSources(): Promise<{
 }> {
   const layers = await getPricingLayers();
   return {
-    pricing: mergePricingLayers([layers.defaults, layers.litellm, layers.modelsDev, layers.user]),
+    pricing: mergeLayers(layers),
     sourceMap: buildPricingSourceMap(layers),
   };
 }
@@ -162,8 +192,14 @@ export function findProviderPricing(
   provider: string,
   find: PricingKeyFinder = findKeyInsensitive
 ): PricingModels | null {
-  const pLower = (provider || "").toLowerCase();
-  let providerPricing = find<PricingModels>(pricing, pLower);
+  const pLower = canonicalKimiProvider((provider || "").toLowerCase());
+  let providerPricing =
+    pLower === "kimi"
+      ? mergeKimiPricingTables(
+          find<PricingModels>(pricing, "moonshot"),
+          find<PricingModels>(pricing, "kimi")
+        )
+      : find<PricingModels>(pricing, pLower);
 
   if (!providerPricing) {
     const alias = find<string>(PROVIDER_ID_TO_ALIAS, pLower);
@@ -204,7 +240,10 @@ export function findModelPricing(
 }
 
 export async function getPricingForModel(provider: string, model: string) {
-  const pricing = (await getCachedPricing()) as PricingByProvider;
+  // Hot path (sortModelsByCost calls once per target): reuse the shared 30s
+  // pricing table cache invalidated by touchPricing, instead of re-reading all
+  // pricing namespaces and re-merging per lookup.
+  const pricing = (await pricingCache.load("pricing", () => getPricing())) as PricingByProvider;
   let providerPricing = findProviderPricing(pricing, provider);
   // #22027: a custom provider node is addressed by its internal id in usage and
   // execution, but operators often key pricing by the routing prefix they see in
@@ -237,9 +276,15 @@ export async function updatePricing(pricingData: PricingByProvider) {
     existing[key] = toRecord(JSON.parse(rawValue)) as PricingModels;
   }
 
+  const nativeUpdate = Object.hasOwn(pricingData, "kimi") || Object.hasOwn(pricingData, "moonshot");
+  const previous = nativeUpdate ? normalizeKimiPricingLayer(existing) : existing;
+  const incoming = withPricingAliases(normalizeKimiPricingLayer(pricingData));
   const tx = db.transaction(() => {
-    for (const [provider, models] of Object.entries(pricingData)) {
-      insert.run(provider, JSON.stringify({ ...(existing[provider] || {}), ...models }));
+    for (const [provider, models] of Object.entries(incoming)) {
+      insert.run(provider, JSON.stringify({ ...(previous[provider] || {}), ...models }));
+    }
+    if (nativeUpdate) {
+      db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = 'moonshot'").run();
     }
   });
   tx();
@@ -260,27 +305,36 @@ export async function updatePricing(pricingData: PricingByProvider) {
 export async function resetPricing(provider: string, model?: string) {
   const db = getDbInstance();
 
-  if (model) {
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = 'pricing' AND key = ?")
-      .get(provider);
-    if (row) {
-      const rowRecord = toRecord(row);
-      const value = typeof rowRecord.value === "string" ? rowRecord.value : "{}";
-      const models = toRecord(JSON.parse(value));
-      delete models[model];
-      if (Object.keys(models).length === 0) {
-        db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = ?").run(provider);
+  const providers =
+    canonicalKimiProvider(provider) === "kimi" ? ["kimi", "moonshot"] : pricingKeysOf(provider);
+  db.transaction(() => {
+    for (const targetProvider of providers) {
+      if (model) {
+        const row = db
+          .prepare("SELECT value FROM key_value WHERE namespace = 'pricing' AND key = ?")
+          .get(targetProvider);
+        if (row) {
+          const rowRecord = toRecord(row);
+          const value = typeof rowRecord.value === "string" ? rowRecord.value : "{}";
+          const models = toRecord(JSON.parse(value));
+          delete models[model];
+          if (Object.keys(models).length === 0) {
+            db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = ?").run(
+              targetProvider
+            );
+          } else {
+            db.prepare(
+              "UPDATE key_value SET value = ? WHERE namespace = 'pricing' AND key = ?"
+            ).run(JSON.stringify(models), targetProvider);
+          }
+        }
       } else {
-        db.prepare("UPDATE key_value SET value = ? WHERE namespace = 'pricing' AND key = ?").run(
-          JSON.stringify(models),
-          provider
+        db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = ?").run(
+          targetProvider
         );
       }
     }
-  } else {
-    db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = ?").run(provider);
-  }
+  })();
 
   backupDbFile("pre-write");
   await touchPricing();

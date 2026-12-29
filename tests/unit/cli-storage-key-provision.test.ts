@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { shouldProvisionStorageKey } from "../../bin/cli/utils/storageKeyProvision.mjs";
 
 // argv shape is [node, script, ...args]
@@ -23,6 +27,13 @@ test("storage key: --help/--version anywhere in the args still skips", () => {
   assert.equal(shouldProvisionStorageKey(argv("serve", "--help")), false);
   assert.equal(shouldProvisionStorageKey(argv("keys", "list", "-h")), false);
   assert.equal(shouldProvisionStorageKey(argv("--lang", "en", "--version")), false);
+});
+
+test("storage key: uninstall does not provision a key on its way out", () => {
+  assert.equal(shouldProvisionStorageKey(argv("uninstall")), false);
+  assert.equal(shouldProvisionStorageKey(argv("uninstall", "--full", "--yes")), false);
+  assert.equal(shouldProvisionStorageKey(argv("--lang", "pt-BR", "uninstall", "--full")), false);
+  assert.equal(shouldProvisionStorageKey(argv("--output=json", "uninstall")), false);
 });
 
 test("storage key: real commands DO provision (preserves #1622 persistence)", () => {
@@ -51,3 +62,56 @@ test("storage key: only the parsed native Antigravity commands skip provisioning
   assert.equal(shouldProvisionStorageKey(argv("runtime", "check")), true);
   assert.equal(shouldProvisionStorageKey(argv("usage", "quota")), true);
 });
+
+test(
+  "storage key: omniroute uninstall --full refused without a terminal writes nothing to DATA_DIR",
+  { skip: process.platform === "win32" ? "uses POSIX shell stubs for pm2 and npm" : false },
+  () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-uninstall-bootstrap-"));
+    const home = path.join(root, "home");
+    const bin = path.join(root, "bin");
+    const calls = path.join(root, "calls.log");
+    const dataDir = path.join(root, "fresh-data");
+    fs.mkdirSync(home, { recursive: true });
+    fs.mkdirSync(bin, { recursive: true });
+    // Fake pm2 and npm first on PATH, in case the command ever reached the uninstaller.
+    for (const name of ["pm2", "npm"]) {
+      const stub = path.join(bin, name);
+      fs.writeFileSync(stub, `#!/bin/sh\necho "${name} $*" >> "${calls}"\nexit 0\n`);
+      fs.chmodSync(stub, 0o755);
+    }
+
+    // Keep the rest of the environment (the CI coverage preloads in NODE_OPTIONS, as in
+    // cli-storage-key-bootstrap.test.ts), but never a key that would skip the bootstrap.
+    const inherited: NodeJS.ProcessEnv = { ...process.env };
+    for (const name of ["STORAGE_ENCRYPTION_KEY", "DATA_DIR", "XDG_CONFIG_HOME"]) {
+      delete inherited[name];
+    }
+    // The real CLI entry point, so the bootstrap that provisions the key runs too.
+    const result = spawnSync(
+      process.execPath,
+      [path.resolve("bin/omniroute.mjs"), "uninstall", "--full"],
+      {
+        cwd: root,
+        env: {
+          ...inherited,
+          PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`,
+          HOME: home,
+          USERPROFILE: home,
+          DATA_DIR: dataDir,
+          OMNIROUTE_SKIP_UNINSTALL_HOOK: "1",
+          OMNIROUTE_CLI_SKIP_REPO_ENV: "1",
+          NO_UPDATE_NOTIFIER: "1",
+        },
+        input: "",
+        encoding: "utf8",
+        timeout: 120_000,
+      }
+    );
+
+    assert.equal(result.status, 2, result.stdout + result.stderr);
+    assert.equal(fs.existsSync(path.join(dataDir, ".env")), false, "no storage key was written");
+    assert.equal(fs.existsSync(dataDir), false, "the data directory was not created");
+    assert.equal(fs.existsSync(calls), false, "neither pm2 nor npm ran: the stubs logged nothing");
+  }
+);

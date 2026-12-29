@@ -119,24 +119,23 @@ kvoodihaldust nagu iga teise teenusepakkuja puhul.
 
 ---
 
-## Võrgupäringu signatuuri üksikasjad
+## Juhtme pildi üksikasjad
 
-Teadmiseks: cc-ühilduv sild saadab iga ülesvoolupäringuga järgmise teabe
-(vt `open-sse/services/claudeCodeCompatible.ts`):
+Võrdluseks saadab cc-ga ühilduv sild iga ülesvoolu päringu korral järgmise (vt `open-sse/services/claudeCodeCompatible.ts`):
 
-| Päis                                           | Väärtus                                                                                                     |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                | `Bearer <api-key>`                                                                                          |
-| `User-Agent`                                   | `claude-cli/2.1.280 (external, sdk-cli)`                                                                    |
-| `anthropic-version`                            | `2023-06-01`                                                                                                |
-| `anthropic-beta`                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                    |
-| Ühendusepõhine varjatud mõttekäigu beetalüliti | Lisab `redact-thinking-2026-02-12` ülesvooluteenustele, mis nõuavad spetsiaalselt varjatud mõttekäigu vooge |
-| Ühendusepõhine kokkuvõtliku mõttekäigu lüliti  | Lisab CC Compatible'i mõttekäigupäringutele, kus kuvarežiimi pole veel määratud, `display: "summarized"`    |
-| `anthropic-dangerous-direct-browser-access`    | `true`                                                                                                      |
-| `x-app`                                        | `cli`                                                                                                       |
-| `X-Stainless-*`                                | Mitmesugused Stainless SDK päised (keel, paketiversioon, operatsioonisüsteem, arhitektuur jne)              |
+| Päis                                                        | Väärtus                                                                                                   |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                             | `Bearer <api-key>`                                                                                        |
+| `User-Agent`                                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                  |
+| `anthropic-version`                                         | `2023-06-01`                                                                                              |
+| `anthropic-beta`                                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                  |
+| Ühendusepõhine redigeerimis-mõtlemise beetaversiooni lüliti | Lisab `redact-thinking-2026-02-12` ülesvoolude jaoks, mis nõuavad konkreetselt redigeeritud mõtlemisvooge |
+| Ühendusepõhine kokkuvõtliku mõtlemise lüliti                | Lisab `display: "summarized"` CC Ühilduvad mõtlemispäringud, mis pole juba kuvamisrežiimi määranud        |
+| `anthropic-dangerous-direct-browser-access`                 | `true`                                                                                                    |
+| `x-app`                                                     | `cli`                                                                                                     |
+| `X-Stainless-*`                                             | Erinevad roostevabast terasest SDK päised (lang, paketi versioon, OS, arch jne)                           |
 
-See võimaldab päringutel läbida ülesvooluteenuse WAF-i / kliendi lubatute loendit.
+See võimaldab päringutel edastada ülesvoolu WAF / kliendi lubatud loendit.
 
 ---
 

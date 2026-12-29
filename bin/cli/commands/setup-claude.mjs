@@ -23,12 +23,13 @@ import { printHeading, printInfo, printSuccess, printError, printWarning } from 
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 import { detectLocalCliProvider } from "../utils/localCliAvailability.mjs";
 import { loadAvailableProviders } from "../provider-catalog.mjs";
-import { isLoopbackUrl } from "../api.mjs";
+import { isLocalServer } from "../api.mjs";
 import { claudeWindowEnv } from "../utils/claudeWindowEnv.mjs";
 import {
   categoriseModel,
   isCodexCompatibleTextModel,
   profileNameFromModelId,
+  resolveModelSource,
 } from "./setup-codex.mjs";
 
 // Claude Code effortLevel values, lowest first. `minimal`/`none` are catalog tiers but not
@@ -273,15 +274,11 @@ export function formatUnavailableSummary(unavailable) {
 }
 
 /**
- * @param {{remote?:string, port?:string, apiKey?:string, claudeHome?:string, dryRun?:boolean, only?:string, includeLocal?:boolean, all?:boolean}} opts
+ * @param {{remote?:string, context?:string, port?:string, apiKey?:string, claudeHome?:string, dryRun?:boolean, only?:string, includeLocal?:boolean, all?:boolean}} opts
  * @returns {Promise<number>}
  */
 export async function runSetupClaudeCommand(opts = {}) {
-  const port = Number(opts.port ?? process.env.PORT ?? 20128) || 20128;
-  const baseUrl = (opts.remote ?? `http://localhost:${port}`)
-    .replace(/\/+$/, "")
-    .replace(/\/v1$/, "");
-  const apiKey = opts.apiKey ?? opts["api-key"] ?? process.env.OMNIROUTE_API_KEY ?? "";
+  const { baseUrl, apiKey } = resolveModelSource(opts);
   const claudeHome = opts.claudeHome ?? opts["claude-home"] ?? join(os.homedir(), ".claude");
   const profilesRoot = join(claudeHome, "profiles");
   const dryRun = Boolean(opts.dryRun ?? opts["dry-run"]);
@@ -332,7 +329,8 @@ export async function runSetupClaudeCommand(opts = {}) {
   // this machine. Against a remote OmniRoute the binaries live on the server,
   // and a local probe would drop profiles that work there (#14363).
   const includeLocalFlag = Boolean(opts.includeLocal ?? opts["include-local"] ?? opts.all);
-  const remoteTarget = !isLoopbackUrl(baseUrl);
+  const portHere = opts.port && !opts.remote && !opts.context;
+  const remoteTarget = !portHere && !isLocalServer({ baseUrl });
   if (remoteTarget && !includeLocalFlag) {
     printInfo("Remote target: local-CLI provider availability is not checked on this host");
   }
@@ -387,7 +385,7 @@ export function registerSetupClaude(program) {
       "Fetch the live model catalog from OmniRoute (local or remote VPS) and generate " +
         "~/.claude/profiles/<name>/ Claude Code profiles (CLAUDE_CONFIG_DIR) for each model"
     )
-    .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
+    .option("--port <port>", "Local OmniRoute port (default: 20128, ignored when --remote is set)")
     .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.0.15:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
     .option("--claude-home <dir>", "Claude home dir (default: ~/.claude)")

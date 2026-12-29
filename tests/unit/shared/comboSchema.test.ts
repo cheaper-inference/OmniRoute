@@ -66,3 +66,56 @@ describe("reserved automatic route names", () => {
     });
   }
 });
+
+describe("embeddings-only capability combos", () => {
+  const embeddingsRoute = {
+    models: ["openai/text-embedding-3-small"],
+    strategy: "priority",
+  };
+
+  it("accepts create with only routes.embeddings", () => {
+    const parsed = createComboSchema.parse({
+      name: "embeddings-only",
+      routes: { embeddings: embeddingsRoute },
+    });
+    assert.deepEqual(parsed.models, []);
+    assert.equal(parsed.routes?.embeddings?.models.length, 1);
+  });
+
+  it("accepts create with an empty chat plan alongside routes.embeddings", () => {
+    const result = createComboSchema.safeParse({
+      name: "embeddings-only",
+      models: [],
+      routes: { embeddings: embeddingsRoute },
+    });
+    assert.equal(result.success, true);
+  });
+
+  it("still rejects a combo with no models and no capability route targets", () => {
+    assert.equal(createComboSchema.safeParse({ name: "empty", models: [] }).success, false);
+    assert.equal(createComboSchema.safeParse({ name: "empty" }).success, false);
+    assert.equal(
+      createComboSchema.safeParse({
+        name: "empty",
+        routes: { embeddings: { models: [] } },
+      }).success,
+      false
+    );
+  });
+
+  it("allows clearing chat models on update when routes.embeddings remains", () => {
+    assert.equal(
+      updateComboSchema.safeParse({
+        models: [],
+        routes: { embeddings: embeddingsRoute },
+      }).success,
+      true
+    );
+    assert.equal(updateComboSchema.safeParse({ models: [] }).success, false);
+  });
+
+  it("rejects clearing the chat models together with every capability route", () => {
+    assert.equal(updateComboSchema.safeParse({ models: [], routes: null }).success, false);
+    assert.equal(updateComboSchema.safeParse({ models: [], routes: {} }).success, false);
+  });
+});
