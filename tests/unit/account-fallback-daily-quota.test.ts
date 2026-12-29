@@ -159,6 +159,26 @@ test("flag on: an upstream Retry-After header is the reset time; flag off ignore
   );
 });
 
+for (const retryAfter of ["0", "Thu, 15 Jan 2026 11:00:00 GMT"]) {
+  test(`flag on: Retry-After "${retryAfter}" gives no wait, so X-RateLimit-Reset sets it`, () => {
+    setFlag("true");
+    const cooldown = (headers: Record<string, string>) =>
+      checkFallbackError(429, DAILY_TEXT, 0, "gpt-4o", "openai", headers, null, null, null, {
+        nowMs: NOW,
+      }).cooldownMs;
+    const reset = String((NOW + 2 * HOUR_MS) / 1000);
+    const withReset = cooldown({ "retry-after": retryAfter, "x-ratelimit-reset": reset });
+    assert.ok(
+      Math.abs(withReset - 2 * HOUR_MS) < 60_000,
+      `cooldown ${withReset} ms, expected the 2 h X-RateLimit-Reset`
+    );
+    // Without another reset time the 429 keeps the short cooldown.
+    const alone = cooldown({ "retry-after": retryAfter });
+    assert.ok(alone > 0 && alone <= 0.5 * HOUR_MS, `cooldown ${alone} ms, expected the short one`);
+    setFlag(undefined);
+  });
+}
+
 test("flag on: a non-429 daily-quota error keeps the host-midnight fallback", () => {
   setFlag("true");
   const result = checkFallbackError(
