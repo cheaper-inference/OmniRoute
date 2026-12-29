@@ -9,6 +9,7 @@
 import {
   getAlwaysSubscriptionProviderIds,
   getCatalogSubscriptionProviderIds,
+  getPrepaidCreditProviderIds,
   type AnalyticsBillingFilter,
 } from "@/lib/usage/subscriptionBilling";
 
@@ -20,26 +21,35 @@ function sqlStringList(ids: readonly string[]): string {
 }
 
 const ALWAYS_SUBSCRIPTION_SQL_LIST = sqlStringList(getAlwaysSubscriptionProviderIds());
+const PREPAID_CREDIT_SQL_LIST = sqlStringList(getPrepaidCreditProviderIds());
 const CATALOG_SUBSCRIPTION_SQL_LIST = sqlStringList(getCatalogSubscriptionProviderIds());
+
+function connectionsSignedInWith(...authTypes: string[]): string {
+  return `(SELECT id FROM provider_connections WHERE LOWER(auth_type) IN (${sqlStringList(authTypes)}))`;
+}
 
 /**
  * Boolean SQL expression over a table containing `provider` and `connection_id`
  * columns (e.g. `usage_history` or `call_logs`) that evaluates to true when the
- * row belongs to subscription billing (flat-rate coding plans, web-cookie
- * sessions, OAuth connections, or OAuth catalog providers when the connection
- * row is no longer present).
+ * row belongs to subscription billing, in the order of `isSubscriptionBilledUsage`.
+ *
+ * It is never NULL: a row whose connection is missing or was deleted would
+ * otherwise fail both the filter and its negation, and leave both views.
  */
-export function buildRawSubscriptionPredicate(tablePrefix?: string): string {
-  const prefix = tablePrefix ? `${tablePrefix}.` : "";
-  const providerExpr = `LOWER(COALESCE(${prefix}provider, ''))`;
-  const connIdExpr = `${prefix}connection_id`;
-  const connAuthSubquery = `(SELECT LOWER(COALESCE(pc.auth_type, '')) FROM provider_connections pc WHERE pc.id = ${connIdExpr} LIMIT 1)`;
+export function buildRawSubscriptionPredicate(): string {
+  const provider = "LOWER(COALESCE(provider, ''))";
+  const connection = "COALESCE(connection_id, '')";
   return `(
-    ${providerExpr} IN (${ALWAYS_SUBSCRIPTION_SQL_LIST})
-    OR ${connAuthSubquery} IN ('oauth', 'cookie')
+    ${provider} IN (${ALWAYS_SUBSCRIPTION_SQL_LIST})
     OR (
-      (${connAuthSubquery} IS NULL OR ${connAuthSubquery} NOT IN ('apikey', 'api_key'))
-      AND ${providerExpr} IN (${CATALOG_SUBSCRIPTION_SQL_LIST})
+      ${provider} NOT IN (${PREPAID_CREDIT_SQL_LIST})
+      AND (
+        ${connection} IN ${connectionsSignedInWith("oauth", "cookie")}
+        OR (
+          ${provider} IN (${CATALOG_SUBSCRIPTION_SQL_LIST})
+          AND ${connection} NOT IN ${connectionsSignedInWith("apikey", "api_key")}
+        )
+      )
     )
   )`;
 }
@@ -55,12 +65,9 @@ export function buildAggregatedSubscriptionPredicate(): string {
 /**
  * Returns the raw-table WHERE condition for `billingFilter`, or `""` for `"all"`.
  */
-export function buildRawBillingFilterWhere(
-  billingFilter: AnalyticsBillingFilter,
-  tablePrefix?: string
-): string {
+export function buildRawBillingFilterWhere(billingFilter: AnalyticsBillingFilter): string {
   if (billingFilter === "all") return "";
-  const isSubscription = buildRawSubscriptionPredicate(tablePrefix);
+  const isSubscription = buildRawSubscriptionPredicate();
   return billingFilter === "subscription" ? isSubscription : `(NOT ${isSubscription})`;
 }
 

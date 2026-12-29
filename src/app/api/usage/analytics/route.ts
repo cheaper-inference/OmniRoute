@@ -177,15 +177,10 @@ async function computeAnalyticsResponse(
       conditions.push(apiKeyWhere);
     }
 
-    const rawBillingWhere = buildRawBillingFilterWhere(billingFilter, "usage_history");
-    const callLogBillingWhere = buildRawBillingFilterWhere(billingFilter, "call_logs");
-    const usageConditions = rawBillingWhere ? [...conditions, rawBillingWhere] : conditions;
-    const callLogConditions = callLogBillingWhere
-      ? [...conditions, callLogBillingWhere]
-      : conditions;
-    const whereClause = usageConditions.length > 0 ? `WHERE ${usageConditions.join(" AND ")}` : "";
-    const callLogWhereClause =
-      callLogConditions.length > 0 ? `WHERE ${callLogConditions.join(" AND ")}` : "";
+    const rawBillingWhere = buildRawBillingFilterWhere(billingFilter);
+    if (rawBillingWhere) conditions.push(rawBillingWhere);
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
     // The window over recent raw rows and older aggregated history. SQL is encapsulated in
     // usageAnalytics.ts — the route only supplies filter parameters.
@@ -323,11 +318,8 @@ async function computeAnalyticsResponse(
       weeklyPatternFromDailyUsage(dailyRows) ??
       getWeeklyPatternRows(rollupSource, rollupParams, timeZone);
 
-    const fallbackRow = getFallbackStats(callLogWhereClause, params) as unknown as Record<
-      string,
-      unknown
-    >;
-    const errorBreakdown = getErrorTypeBreakdown(callLogWhereClause, params);
+    const fallbackRow = getFallbackStats(whereClause, params) as unknown as Record<string, unknown>;
+    const errorBreakdown = getErrorTypeBreakdown(whereClause, params);
 
     const cachedInput = getCachedInputAnalytics(sourceOptions, normalizeModelName, rollup);
     const summary = {

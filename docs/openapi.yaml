@@ -16901,6 +16901,16 @@ paths:
       tags:
         - Usage
       summary: "GET usage › requests by provider date"
+      parameters:
+        - name: billingType
+          in: query
+          description: >-
+            Count all traffic (`all`, default), metered API-rate traffic only (`api`),
+            or subscription / OAuth / coding-plan traffic only (`subscription`).
+          schema:
+            type: string
+            enum: [all, api, subscription]
+            default: all
       responses:
         "200":
           description: OK

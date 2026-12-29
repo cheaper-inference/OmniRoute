@@ -190,7 +190,7 @@ export function buildRawRowsBeforeCutoff(
     conditions.push("timestamp <= @until");
     params.until = opts.untilIso;
   }
-  const billingWhere = buildRawBillingFilterWhere(opts.billingFilter ?? "all", "usage_history");
+  const billingWhere = buildRawBillingFilterWhere(opts.billingFilter ?? "all");
   if (billingWhere) conditions.push(billingWhere);
   return {
     unifiedSource: `(SELECT ${RAW_SELECT_COLUMNS}
@@ -234,7 +234,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
     rawConditions.push(apiKeyWhere);
     Object.assign(unifiedParams, apiKeyParams);
   }
-  const rawBillingWhere = buildRawBillingFilterWhere(billingFilter ?? "all", "usage_history");
+  const rawBillingWhere = buildRawBillingFilterWhere(billingFilter ?? "all");
   if (rawBillingWhere) rawConditions.push(rawBillingWhere);
   const rawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
 
@@ -322,7 +322,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
     rawConditions.push(apiKeyWhere);
     Object.assign(presetParams, apiKeyParams);
   }
-  const rawBillingWhere = buildRawBillingFilterWhere(billingFilter ?? "all", "usage_history");
+  const rawBillingWhere = buildRawBillingFilterWhere(billingFilter ?? "all");
   if (rawBillingWhere) rawConditions.push(rawBillingWhere);
   const presetRawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
 

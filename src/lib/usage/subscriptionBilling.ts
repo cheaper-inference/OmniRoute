@@ -19,8 +19,7 @@
 import { z } from "zod";
 import { OAUTH_PROVIDERS } from "@/shared/constants/providers/oauth";
 import { WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers/web-cookie";
-import { supportsDualAuthProvider } from "@/shared/constants/providers";
-import { FLAT_RATE_SUBSCRIPTION_PROVIDER_IDS, isFlatRateProvider } from "./flatRateProviders";
+import { FLAT_RATE_SUBSCRIPTION_PROVIDER_IDS } from "./flatRateProviders";
 
 export const BILLING_FILTER_VALUES = ["all", "api", "subscription"] as const;
 export type AnalyticsBillingFilter = (typeof BILLING_FILTER_VALUES)[number];
@@ -47,22 +46,39 @@ const EXTRA_SUBSCRIPTION_PROVIDER_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Plans that stay a subscription however the connection signs in: the flat-rate set, every
+ * web session, and ClinePass, whose fixed monthly plan also takes an API key.
+ */
+const ALWAYS_SUBSCRIPTION_PROVIDER_IDS: ReadonlySet<string> = new Set([
+  ...FLAT_RATE_SUBSCRIPTION_PROVIDER_IDS,
+  ...Object.keys(WEB_COOKIE_PROVIDERS).map((key) => key.toLowerCase()),
+  "clinepass",
+  "cp",
+]);
+
+/**
+ * Accounts that pay for each call from prepaid credits. Signing in and pasting an API key
+ * spend that same balance, so neither one is a subscription.
+ */
+const PREPAID_CREDIT_PROVIDER_IDS: ReadonlySet<string> = new Set(["cline", "cl", "kilocode", "kc"]);
+
+/**
  * Determine whether a usage row belongs to subscription billing rather than
  * metered API-rate billing.
  *
  * Precedence:
- * 1. Explicit flat-rate subscription / coding-plan / web-cookie providers
- *    (`isFlatRateProvider`) are always subscription-billed (even when an API
- *    key is used for a flat-rate plan such as `kimi-coding-apikey` or
- *    `opencode-go`).
- * 2. When a live `provider_connections.auth_type` is known for the row:
+ * 1. Plans in `ALWAYS_SUBSCRIPTION_PROVIDER_IDS` are subscription-billed, even
+ *    when they use an API key.
+ * 2. Accounts in `PREPAID_CREDIT_PROVIDER_IDS` are metered, even when they sign
+ *    in with OAuth.
+ * 3. When a live `provider_connections.auth_type` is known for the row:
  *    - `"oauth"` or `"cookie"` -> subscription-billed;
- *    - `"apikey"` -> metered API-rate billed (handles dual-auth providers like
- *      Cline / Kilo Code / RenderHour / Codex API-key connections cleanly).
- * 3. Otherwise (deleted connections, legacy rows, or archived rollups without a
+ *    - `"apikey"` -> metered API-rate billed (e.g. a Codex API-key connection).
+ * 4. Otherwise (deleted connections, legacy rows, or archived rollups without a
  *    connection_id), fall back to the provider catalog (`OAUTH_PROVIDERS` plus
- *    subscription CLI bridges, excluding dual-auth providers only when the
- *    auth type is explicitly `"apikey"`).
+ *    subscription CLI bridges).
+ *
+ * `billingFilterSql` applies the same order in SQL.
  */
 export function isSubscriptionBilledUsage(
   providerId: string | null | undefined,
@@ -72,9 +88,8 @@ export function isSubscriptionBilledUsage(
   const normalizedAuth =
     typeof connectionAuthType === "string" ? connectionAuthType.trim().toLowerCase() : "";
 
-  if (normalizedProvider && isFlatRateProvider(normalizedProvider)) {
-    return true;
-  }
+  if (ALWAYS_SUBSCRIPTION_PROVIDER_IDS.has(normalizedProvider)) return true;
+  if (PREPAID_CREDIT_PROVIDER_IDS.has(normalizedProvider)) return false;
 
   if (normalizedAuth === "oauth" || normalizedAuth === "cookie") {
     return true;
@@ -83,27 +98,11 @@ export function isSubscriptionBilledUsage(
     return false;
   }
 
-  if (!normalizedProvider) return false;
-  if (EXTRA_SUBSCRIPTION_PROVIDER_IDS.has(normalizedProvider)) return true;
-  if (OAUTH_PROVIDER_KEYS.has(normalizedProvider)) {
-    // Dual-auth providers without a live connection row default to subscription
-    // only when they carry an explicit OAuth catalog entry (e.g. codex, claude,
-    // github, cursor, antigravity, etc.); direct API-only providers stay metered.
-    return !supportsDualAuthProvider(normalizedProvider) || normalizedProvider in OAUTH_PROVIDERS;
-  }
-
-  return false;
+  return (
+    EXTRA_SUBSCRIPTION_PROVIDER_IDS.has(normalizedProvider) ||
+    OAUTH_PROVIDER_KEYS.has(normalizedProvider)
+  );
 }
-
-/**
- * Explicit flat-rate / coding-plan provider ids that must be classified as
- * subscription-billed regardless of `provider_connections.auth_type` (some
- * coding plans accept an API key). Kept aligned with `isFlatRateProvider`.
- */
-const ALWAYS_SUBSCRIPTION_PROVIDER_IDS: ReadonlySet<string> = new Set([
-  ...FLAT_RATE_SUBSCRIPTION_PROVIDER_IDS,
-  ...Object.keys(WEB_COOKIE_PROVIDERS).map((key) => key.toLowerCase()),
-]);
 
 /**
  * Provider ids/aliases that are always subscription-billed (even if connected
@@ -111,6 +110,11 @@ const ALWAYS_SUBSCRIPTION_PROVIDER_IDS: ReadonlySet<string> = new Set([
  */
 export function getAlwaysSubscriptionProviderIds(): string[] {
   return Array.from(ALWAYS_SUBSCRIPTION_PROVIDER_IDS).sort();
+}
+
+/** Provider ids/aliases that are metered whatever the connection's `auth_type` is. */
+export function getPrepaidCreditProviderIds(): string[] {
+  return Array.from(PREPAID_CREDIT_PROVIDER_IDS).sort();
 }
 
 /**

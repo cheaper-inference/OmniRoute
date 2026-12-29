@@ -2370,7 +2370,6 @@
     "billingFilterAll": "All Billing",
     "billingFilterApi": "API Billing",
     "billingFilterSubscription": "Subscriptions",
-    "billingCostHintAll": "Includes API-billed + subscription equivalents",
     "billingCostHintApi": "Metered API billing only (subscriptions excluded)",
     "billingCostHintSubscription": "API-equivalent value of subscription usage",
     "diversityScoreTitle": "Provider Diversity",

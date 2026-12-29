@@ -110,7 +110,8 @@ describe("UsageAnalytics billing-type filter toggle", () => {
     expect(requestedUrls.some((url) => url.includes("/api/usage/analytics?"))).toBe(true);
     expect(requestedUrls[0]).not.toContain("billingType=");
     expect(container.textContent).toContain("$237.50");
-    expect(container.textContent).toContain("Includes API-billed + subscription equivalents");
+    expect(container.textContent).not.toContain("subscriptions excluded");
+    expect(container.textContent).not.toContain("API-equivalent value");
 
     const apiRadio = Array.from(
       container.querySelectorAll<HTMLButtonElement>('[role="radio"]')
@@ -125,6 +126,9 @@ describe("UsageAnalytics billing-type filter toggle", () => {
     });
 
     expect(requestedUrls.some((url) => url.includes("billingType=api"))).toBe(true);
+    // This report has no shared daily rows, so the table by provider and date asks for its own.
+    const byDateUrls = requestedUrls.filter((url) => url.includes("requests-by-provider-date"));
+    expect(byDateUrls.at(-1)).toContain("billingType=api");
     expect(container.querySelector('[data-tooltip*="42.50"]')).not.toBeNull();
     expect(container.textContent).toContain("Metered API billing only (subscriptions excluded)");
     expect(localStorage.getItem("omniroute:analytics-billing-filter")).toBe("api");

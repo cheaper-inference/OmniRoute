@@ -95,8 +95,7 @@ function writeBillingFilter(mode: BillingFilterMode): void {
   for (const listener of billingFilterListeners) listener();
 }
 
-const BILLING_COST_HINT_KEYS: Record<BillingFilterMode, string> = {
-  all: "billingCostHintAll",
+const BILLING_COST_HINT_KEYS = {
   api: "billingCostHintApi",
   subscription: "billingCostHintSubscription",
 };
@@ -472,7 +471,10 @@ export default function UsageAnalytics() {
                   integer={false}
                 />
               }
-              subValue={[t(BILLING_COST_HINT_KEYS[billingFilter]), costSplit]
+              subValue={[
+                billingFilter !== "all" && t(BILLING_COST_HINT_KEYS[billingFilter]),
+                costSplit,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               tooltip={
@@ -645,6 +647,7 @@ export default function UsageAnalytics() {
             range={range}
             displayMode={tokenDisplayMode}
             sharedRows={providerDailyRows ?? (waitingForSharedRows ? [] : undefined)}
+            billingFilter={billingFilter}
           />
         </div>
       )}

@@ -239,14 +239,20 @@ noted.
 
 ### Usage & cost analytics
 
-| Method | Endpoint                 | Purpose                                                                                                                                                  |
-| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/usage/analytics`   | Full cost/usage analytics: summary, daily trend, by provider/model/API key/account/tier. Query: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`  | `/api/usage/utilization` | Per-provider quota utilization over time. Query: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                            |
-| `GET`  | `/api/usage/history`     | Raw usage history rows.                                                                                                                                  |
-| `GET`  | `/api/usage/call-logs`   | Per-request call logs (model, tokens, cost, latency, status).                                                                                            |
-| `GET`  | `/api/usage/quota`       | Provider quota status.                                                                                                                                   |
-| `GET`  | `/api/usage/proxy-logs`  | Proxy request logs.                                                                                                                                      |
+| Method | Endpoint                 | Purpose                                                                                                                                                                 |
+| ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/usage/analytics`   | Full cost/usage analytics: summary, daily trend, by provider/model/API key/account/tier. Query: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`  | `/api/usage/utilization` | Per-provider quota utilization over time. Query: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                           |
+| `GET`  | `/api/usage/history`     | Raw usage history rows.                                                                                                                                                 |
+| `GET`  | `/api/usage/call-logs`   | Per-request call logs (model, tokens, cost, latency, status).                                                                                                           |
+| `GET`  | `/api/usage/quota`       | Provider quota status.                                                                                                                                                  |
+| `GET`  | `/api/usage/proxy-logs`  | Proxy request logs.                                                                                                                                                     |
+
+`billingType` is `all` (default), `api` or `subscription`, and the Analytics page has the same
+choice. `subscription` covers flat-rate plans, web sessions, OAuth sign-ins and ClinePass. `api`
+covers everything else, including Cline and Kilo Code, which spend prepaid credits even after you
+sign in. Archived days keep no connection, so they are classified by provider alone: traffic from
+an API key on Codex counts as `api` until its day is archived, and as `subscription` after that.
 
 ### Budgets
 

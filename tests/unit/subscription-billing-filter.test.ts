@@ -35,8 +35,8 @@ test("isSubscriptionBilledUsage classifies direct API providers as metered API-b
 test("isSubscriptionBilledUsage honors connection auth_type for dual-auth providers", () => {
   assert.equal(isSubscriptionBilledUsage("codex", "oauth"), true);
   assert.equal(isSubscriptionBilledUsage("codex", "apikey"), false);
-  assert.equal(isSubscriptionBilledUsage("cline", "oauth"), true);
-  assert.equal(isSubscriptionBilledUsage("cline", "apikey"), false);
+  assert.equal(isSubscriptionBilledUsage("xai", "oauth"), true);
+  assert.equal(isSubscriptionBilledUsage("xai", "apikey"), false);
   assert.equal(isSubscriptionBilledUsage("openai", "oauth"), true);
   assert.equal(isSubscriptionBilledUsage("openai", "cookie"), true);
   assert.equal(isSubscriptionBilledUsage("openai", "apikey"), false);
