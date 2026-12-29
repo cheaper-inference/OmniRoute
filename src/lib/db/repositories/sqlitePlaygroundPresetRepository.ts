@@ -27,13 +27,15 @@ type PlaygroundPresetRow = {
   created_at: string;
 };
 
+function isPresetParams(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function rowToItem(row: PlaygroundPresetRow): PlaygroundPresetRecord {
   let params: Record<string, unknown> = {};
   try {
-    const parsed = JSON.parse(row.params_json);
-    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
-      params = parsed as Record<string, unknown>;
-    }
+    const parsed: unknown = JSON.parse(row.params_json);
+    if (isPresetParams(parsed)) params = parsed;
   } catch {
     params = {};
   }
@@ -65,7 +67,7 @@ function listPlaygroundPresets(options?: {
     sql += " LIMIT ? OFFSET ?";
     params.push(limit, offset);
   }
-  const rows = db.prepare(sql).all(...params) as PlaygroundPresetRow[];
+  const rows = db.prepare<PlaygroundPresetRow>(sql).all(...params);
   const totalRow = db.prepare("SELECT count(*) as cnt FROM playground_presets").get() as {
     cnt: number;
   };
@@ -77,8 +79,9 @@ function listPlaygroundPresets(options?: {
  */
 function getPlaygroundPreset(id: string): PlaygroundPresetRecord | null {
   const db = getDbInstance();
-  const row = db.prepare("SELECT * FROM playground_presets WHERE id = ? LIMIT 1").get(id) as
-    PlaygroundPresetRow | undefined;
+  const row = db
+    .prepare<PlaygroundPresetRow>("SELECT * FROM playground_presets WHERE id = ? LIMIT 1")
+    .get(id);
   if (!row) return null;
   return rowToItem(row);
 }
