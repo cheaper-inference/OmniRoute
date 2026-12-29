@@ -127,27 +127,25 @@ export async function maybeHandleMuseCodeModelDiscovery(
   ]);
 
   if (usable.status === "rejected") {
+    const reason: unknown = usable.reason;
     console.log("Error fetching models from provider", {
       provider: options.provider,
-      errorText: sanitizeErrorMessage(
-        usable.reason instanceof Error ? usable.reason.message : usable.reason
-      ),
+      errorText: sanitizeErrorMessage(reason instanceof Error ? reason.message : reason),
     });
-    const status = usable.reason instanceof MuseCodeListingError ? usable.reason.status : 502;
+    const status = reason instanceof MuseCodeListingError ? reason.status : 502;
     return (
       options.buildDiscoveryFallbackResponse({
         cacheWarning: "API unavailable — using cached catalog",
         localWarning: "API unavailable — using local catalog",
-        failure: toDiscoveryFailure(usable.reason),
+        failure: toDiscoveryFailure(reason),
       }) ?? NextResponse.json({ error: `Muse Code models API failed: ${status}` }, { status })
     );
   }
 
   if (catalog.status === "rejected") {
+    const reason: unknown = catalog.reason;
     console.log("Muse Code client catalog unavailable; listing models without metadata", {
-      errorText: sanitizeErrorMessage(
-        catalog.reason instanceof Error ? catalog.reason.message : catalog.reason
-      ),
+      errorText: sanitizeErrorMessage(reason instanceof Error ? reason.message : reason),
     });
   }
 

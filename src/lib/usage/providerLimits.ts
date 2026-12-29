@@ -1,8 +1,5 @@
 import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
-import {
-  releaseRecoveredAccountGate,
-  syncCodexQuotaObservation,
-} from "@/lib/db/providers/codexAccountRecovery";
+import { releaseRecoveredAccountGate } from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import {
@@ -106,8 +103,10 @@ import { hasArgonDecision, resolveArgonEligibility } from "./providerLimits/argo
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
 import { ARGON_EXCLUSION, dropLegacyGemini4Exclusion } from "./providerLimits/argonExclusions";
 import {
+  codexFenceBeforeRead,
   currentQuotaBatchEntries,
   refreshedCodexFence,
+  withCodexQuotaObservation,
   type FetchedLimitsCache,
   type PendingLimitsCacheEntry,
 } from "./providerLimits/codexQuotaFence";
@@ -123,6 +122,11 @@ import { usageUnavailableMessage } from "./providerLimits/usageUnavailableMessag
 export { usageUnavailableMessage };
 import { prepareAntigravityLockRecovery } from "./providerLimits/antigravityFamilyLockRecovery";
 export { clearRecoveredAntigravityFamilyLocks } from "./providerLimits/antigravityFamilyLockRecovery";
+import {
+  authorizeActiveCooldownRecovery,
+  invalidatePreflightQuotaCacheOnRecovery,
+} from "./providerLimits/quotaPreflightRecovery";
+import { readQuotaPreflightPolicySync } from "@/lib/db/settings/quotaPreflightPolicyRead";
 type JsonRecord = Record<string, unknown>;
 type SyncSource = "manual" | "scheduled";
 
@@ -663,22 +667,15 @@ export async function maybeClearRecoveredQuotaState(
   // test drops the stored verification link.
   if (readStoredVerificationUrl(connection.providerSpecificData)) return connection;
   let verifiedResetRecovery = false;
+  const isPreflightCooldown = connection.lastErrorSource === "quota_preflight";
   if (hasActiveCooldown(connection)) {
-    // A future rateLimitedUntil written from a real upstream signal is a hard
-    // statement no poller may overrule (#11277) — executor-sourced rate limits
-    // and extra-usage policy blocks included. Two independently evidenced
-    // exceptions exist: an outlived synthetic cooldown and a recorded Claude
-    // weekly reset observed after the 429 with fresh, usable windows.
-    const syntheticRecoveryOverride =
-      connection.lastErrorType === "quota_exhausted" &&
-      connection.lastErrorSource !== "extra_usage" &&
-      syntheticCooldownOutlivedByRealWindows(usage);
-    // #17043: unlike an ordinary quota poll, a persisted weekly reset event
-    // observed after the last refusal is independent positive evidence. It can
-    // release only a Claude quota-exhaustion lock with every live window open.
-    const observedResetOverride = canRecoverClaudeFromObservedReset(connection, usage);
-    if (!syntheticRecoveryOverride && !observedResetOverride) return connection;
-    verifiedResetRecovery = observedResetOverride;
+    const auth = authorizeActiveCooldownRecovery(connection, usage, {
+      readPolicy: readQuotaPreflightPolicySync,
+      syntheticOutlived: syntheticCooldownOutlivedByRealWindows,
+      observedReset: canRecoverClaudeFromObservedReset,
+    });
+    if (!auth.allowed) return connection;
+    verifiedResetRecovery = auth.verifiedResetRecovery;
   }
 
   const hasTransientState =
@@ -708,7 +705,8 @@ export async function maybeClearRecoveredQuotaState(
         testStatus: connection.testStatus ?? null,
         lastErrorAt: connection.lastErrorAt ?? null,
         rateLimitedUntil: connection.rateLimitedUntil ?? null,
-      }
+      },
+      { preserveCodexScopes: isPreflightCooldown }
     );
     cleared = result.applied;
   } catch (dbError) {
@@ -718,6 +716,9 @@ export async function maybeClearRecoveredQuotaState(
 
   // The quota 429 that wrote this state also blocked the in-memory account gate.
   if (cleared) releaseRecoveredAccountGate(connection);
+  if (cleared && isPreflightCooldown) {
+    invalidatePreflightQuotaCacheOnRecovery(connection.provider, connection.id);
+  }
 
   if (cleared && verifiedResetRecovery) {
     // Only quota-family locks belong to this reset. Preserve auth, capacity,
@@ -1138,7 +1139,7 @@ export async function getSanitizedCachedProviderLimitsMap(): Promise<
 
 async function apiKeyUnchangedSinceRead(connection: ProviderConnectionLike): Promise<boolean> {
   const stored = (await getProviderConnectionById(connection.id)) as { apiKey?: string } | null;
-  return stored?.apiKey === (connection as { apiKey?: string }).apiKey;
+  return stored !== null && stored.apiKey === (connection as { apiKey?: string }).apiKey;
 }
 
 async function addCodexResetCreditExpirations(
@@ -1224,6 +1225,7 @@ async function fetchLiveProviderLimitsWithOptions(
   options = antigravityLocks.options;
 
   if (connection.authType !== "oauth") {
+    const nonOauthCodexFence = codexFenceBeforeRead(connection);
     // L3: route the API-key usage/quota fetch through the connection's proxy context,
     // mirroring the OAuth branch below (proxyInfo?.proxy ?? null). Without this, API-key
     // usage egresses on the host IP, ignoring the connection's assigned proxy.
@@ -1240,9 +1242,15 @@ async function fetchLiveProviderLimitsWithOptions(
       await addCodexResetCreditExpirations(connection, usage, proxyConfig);
     }
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
-    // cache or write a snapshot for the new key. The write follows the check with no I/O between.
+    // cache, write a snapshot, or mutate cooldown/status state for the replacement key.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
-    if (keyUnchanged && isRecord(usage.quotas)) {
+    if (!keyUnchanged) return { connection, usage };
+    if (nonOauthCodexFence && !usage._stale && !usage.message) {
+      connection = await runWithCodexConnectionFence(nonOauthCodexFence, () =>
+        withCodexQuotaObservation(connection, usage, readStartedAt)
+      );
+    }
+    if (isRecord(usage.quotas)) {
       setQuotaCache(
         connectionId,
         connection.provider,
@@ -1260,10 +1268,7 @@ async function fetchLiveProviderLimitsWithOptions(
     return { connection, usage };
   }
 
-  let codexFence =
-    connection.provider === "codex"
-      ? captureCodexConnectionFence(connection as unknown as JsonRecord, connectionId)
-      : null;
+  let codexFence = codexFenceBeforeRead(connection);
   const proxyInfo = await resolveProxyForConnection(connectionId);
 
   const fetchUsageWithContext = async (proxyConfig: unknown) =>
@@ -1403,13 +1408,7 @@ async function fetchLiveProviderLimitsWithOptions(
   return runWithCodexConnectionFence(codexFence, async () => {
     assertCodexOperationCurrent(connectionId);
     if (connection.provider === "codex") {
-      const data = await syncCodexQuotaObservation(
-        connection.id,
-        result.usage,
-        connection.providerSpecificData,
-        readStartedAt
-      );
-      if (data) connection = { ...connection, providerSpecificData: data };
+      connection = await withCodexQuotaObservation(connection, result.usage, readStartedAt);
       connection = await syncCodexPlanFromUsage(connection, result.usage, (id, fields) => {
         assertCodexOperationCurrent(connectionId);
         return mergeConnectionProviderSpecificData(id, fields);

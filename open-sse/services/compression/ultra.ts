@@ -1,7 +1,7 @@
 import { pruneByScore } from "./ultraHeuristic.ts";
 import { extractPreservedBlocks } from "./preservation.ts";
 import { DEFAULT_ULTRA_CONFIG } from "./types.ts";
-import type { UltraConfig, CompressionStats, CompressionMode } from "./types.ts";
+import type { UltraConfig, CompressionStats } from "./types.ts";
 import { extractTextContent, mapTextContent, type ChatMessageLike } from "./messageContent.ts";
 import {
   slmAvailable,
@@ -126,7 +126,10 @@ async function slmOrHeuristic(prose: string, cfg: UltraConfig): Promise<ProseSlm
     });
     return { text, usedSlm: true };
   } catch {
-    return { text: pruneByScore(prose, cfg.compressionRate, cfg.minScoreThreshold), usedSlm: false };
+    return {
+      text: pruneByScore(prose, cfg.compressionRate, cfg.minScoreThreshold),
+      usedSlm: false,
+    };
   }
 }
 
@@ -139,6 +142,32 @@ type Message = ChatMessageLike;
 
 /** Tier the ultra resolver records on the stats. */
 export type UltraTier = "slm" | "heuristic-fallback" | "heuristic";
+
+function buildUltraStats(
+  originalChars: number,
+  compressedChars: number,
+  start: number,
+  tier: UltraTier,
+  usedSlm = false
+): CompressionStats {
+  const originalTokens = Math.ceil(originalChars / 4);
+  const compressedTokens = Math.ceil(compressedChars / 4);
+  const savingsPercent =
+    originalTokens > 0
+      ? Math.round(((originalTokens - compressedTokens) / originalTokens) * 100 * 10) / 10
+      : 0;
+
+  return {
+    originalTokens,
+    compressedTokens,
+    savingsPercent,
+    techniquesUsed: usedSlm ? ["ultra-slm"] : ["ultra-heuristic-pruning"],
+    mode: "ultra",
+    timestamp: Date.now(),
+    durationMs: Date.now() - start,
+    ultraTier: tier,
+  };
+}
 
 /**
  * Tier-A heuristic ultra (PURE, SYNCHRONOUS). Identical to the pre-B behaviour.
@@ -184,24 +213,7 @@ export function ultraCompressHeuristic(
     return next;
   });
 
-  const originalTokens = Math.ceil(originalChars / 4);
-  const compressedTokens = Math.ceil(compressedChars / 4);
-  const savingsPercent =
-    originalTokens > 0
-      ? Math.round(((originalTokens - compressedTokens) / originalTokens) * 100 * 10) / 10
-      : 0;
-
-  const stats: CompressionStats = {
-    originalTokens,
-    compressedTokens,
-    savingsPercent,
-    techniquesUsed: ["ultra-heuristic-pruning"],
-    mode: "ultra" as CompressionMode,
-    timestamp: Date.now(),
-    durationMs: Date.now() - start,
-    ultraTier: tier,
-  };
-
+  const stats = buildUltraStats(originalChars, compressedChars, start, tier);
   return { messages: compressed, stats };
 }
 
@@ -266,23 +278,13 @@ export async function ultraCompress(
       compressed.push(next);
     }
 
-    const originalTokens = Math.ceil(originalChars / 4);
-    const compressedTokens = Math.ceil(compressedChars / 4);
-    const savingsPercent =
-      originalTokens > 0
-        ? Math.round(((originalTokens - compressedTokens) / originalTokens) * 100 * 10) / 10
-        : 0;
-
-    const stats: CompressionStats = {
-      originalTokens,
-      compressedTokens,
-      savingsPercent,
-      techniquesUsed: anySlm ? ["ultra-slm"] : ["ultra-heuristic-pruning"],
-      mode: "ultra" as CompressionMode,
-      timestamp: Date.now(),
-      durationMs: Date.now() - start,
-      ultraTier: anySlm ? "slm" : "heuristic-fallback",
-    };
+    const stats = buildUltraStats(
+      originalChars,
+      compressedChars,
+      start,
+      anySlm ? "slm" : "heuristic-fallback",
+      anySlm
+    );
     return { messages: compressed, stats };
   } catch {
     // Any unexpected error in the SLM path → whole-request fail-open to Tier-A.

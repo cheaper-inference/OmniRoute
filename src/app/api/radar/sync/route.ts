@@ -11,11 +11,10 @@
 
 import { NextResponse } from "next/server";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { syncRadar } from "@/lib/radar/sync";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { radarSyncBodyError, validateRadarSyncBody } from "../syncRequest";
+import { radarRouteGate } from "../routeGate";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,19 +25,8 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
   // Flag gate — MUST run before auth (byte-identical flag-off inertia).
-  if (!isFeatureFlagEnabled("RADAR_ENABLED")) {
-    return NextResponse.json(buildErrorBody(404, "Not found"), {
-      status: 404,
-      headers: CORS_HEADERS,
-    });
-  }
-
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json(buildErrorBody(401, "Unauthorized"), {
-      status: 401,
-      headers: CORS_HEADERS,
-    });
-  }
+  const denied = await radarRouteGate(request);
+  if (denied) return denied;
 
   const bodyError = radarSyncBodyError(await validateRadarSyncBody(request));
   if (bodyError) {
