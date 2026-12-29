@@ -315,7 +315,13 @@ test("a failed reopen keeps writing to the current transport and reports on stde
 
 // ── Real logger, real worker transport, real process exit ───────────────────
 
-test("shared logger writes to the current file after rotation and flushes it on process exit", () => {
+for (const mode of ["production", "development"] as const) {
+  test(`shared logger rotates and flushes file output on exit in ${mode}`, () => {
+    checkRotationAndExit(mode);
+  });
+}
+
+function checkRotationAndExit(mode: "production" | "development") {
   const dir = tempDir("e2e");
   const logPath = join(dir, "logs", "app.log");
   const lines = 200;
@@ -323,7 +329,7 @@ test("shared logger writes to the current file after rotation and flushes it on 
     const { logger } = await import(${JSON.stringify(join(repoRoot, "src/shared/utils/logger.ts"))});
     const { rotateIfNeeded } = await import(${JSON.stringify(join(repoRoot, "src/lib/logRotation.ts"))});
     const { existsSync, readFileSync, readdirSync } = await import("node:fs");
-    const { dirname, join } = await import("node:path");
+    const { dirname } = await import("node:path");
     const path = ${JSON.stringify(logPath)};
     logger.info({ marker: "before-rotation" }, "before");
     const start = Date.now();
@@ -334,8 +340,6 @@ test("shared logger writes to the current file after rotation and flushes it on 
     rotateIfNeeded(path, 1);
     const rotatedName = readdirSync(dirname(path)).find((f) => f !== "app.log");
     if (existsSync(path) || !rotatedName) { console.error("no rotation"); process.exit(4); }
-    const rotated = join(dirname(path), rotatedName);
-    console.error("ROTATED=" + rotated);
     await new Promise((r) => setImmediate(r));
     for (let i = 0; i < ${lines}; i++) logger.info({ marker: "after-rotation-" + i }, "after");
     process.exit(0);
@@ -350,20 +354,27 @@ test("shared logger writes to the current file after rotation and flushes it on 
         timeout: 60_000,
         env: {
           ...process.env,
-          NODE_ENV: "production",
+          NODE_ENV: mode,
           DATA_DIR: dir,
           APP_LOG_TO_FILE: "true",
           APP_LOG_FILE_PATH: logPath,
           APP_LOG_LEVEL: "info",
           APP_LOG_ROTATION_CHECK_INTERVAL_MS: "600000",
         },
-        stdio: ["ignore", "ignore", "pipe"],
+        stdio: ["ignore", "pipe", "pipe"],
       }
     );
     assert.equal(result.status, 0, `child failed: ${result.stderr}`);
-    const rotatedPath = /ROTATED=(.+)/.exec(result.stderr)?.[1]?.trim();
-    assert.ok(rotatedPath && existsSync(rotatedPath), "rotated file exists");
-    const rotatedContents = readFileSync(rotatedPath as string, "utf8");
+    assert.match(result.stdout, /before/);
+    if (mode === "production") {
+      assert.match(result.stdout, /"msg":"before"/);
+    } else {
+      assert.match(result.stdout, /INFO/);
+      assert.doesNotMatch(result.stdout, /"msg":"before"/);
+    }
+    const rotatedFiles = readdirSync(dirname(logPath)).filter((name) => name !== "app.log");
+    assert.equal(rotatedFiles.length, 1, "exactly one rotated file exists");
+    const rotatedContents = readFileSync(join(dirname(logPath), rotatedFiles[0]), "utf8");
     assert.ok(rotatedContents.includes("before-rotation"), "pre-rotation line stays rotated");
     assert.ok(!rotatedContents.includes("after-rotation-"), "no post-rotation line leaks back");
     assert.ok(existsSync(logPath), "the current log file is recreated");
@@ -377,4 +388,4 @@ test("shared logger writes to the current file after rotation and flushes it on 
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
-});
+}

@@ -61,19 +61,8 @@ function formatEntry(
   message: string,
   meta?: Record<string, unknown>
 ) {
-  const entry: Record<string, unknown> = {
-    timestamp: new Date().toISOString(),
-    level,
-    component,
-    message,
-    ...meta,
-  };
-
-  // Add correlation ID if available
-  const correlationId = getCorrelationId() as string | undefined;
-  if (correlationId) {
-    entry.correlationId = correlationId;
-  }
+  // Only the request context supplies the development prefix, even if meta has an ID.
+  const { entry, correlationId } = buildEntry(level, component, message, meta);
 
   if (isProduction) {
     return JSON.stringify(entry);
@@ -102,7 +91,7 @@ function buildEntry(
   if (correlationId) {
     entry.correlationId = correlationId;
   }
-  return entry;
+  return { entry, correlationId };
 }
 
 // EPIPE-safe error deduplication + rate limiting (#1006)
@@ -205,21 +194,21 @@ export function createLogger(component: string) {
   return {
     debug(message: string, meta?: Record<string, unknown>) {
       if (currentLevel <= LOG_LEVELS.debug) {
-        const entry = buildEntry("debug", component, message, meta);
+        const { entry } = buildEntry("debug", component, message, meta);
         console.debug(formatEntry("debug", component, message, meta));
         writeToFile(entry);
       }
     },
     info(message: string, meta?: Record<string, unknown>) {
       if (currentLevel <= LOG_LEVELS.info) {
-        const entry = buildEntry("info", component, message, meta);
+        const { entry } = buildEntry("info", component, message, meta);
         console.info(formatEntry("info", component, message, meta));
         writeToFile(entry);
       }
     },
     warn(message: string, meta?: Record<string, unknown>) {
       if (currentLevel <= LOG_LEVELS.warn) {
-        const entry = buildEntry("warn", component, message, meta);
+        const { entry } = buildEntry("warn", component, message, meta);
         console.warn(formatEntry("warn", component, message, meta));
         writeToFile(entry);
       }
@@ -227,7 +216,7 @@ export function createLogger(component: string) {
     error(message: string, meta?: Record<string, unknown>) {
       if (currentLevel <= LOG_LEVELS.error) {
         if (shouldSuppressError(message)) return;
-        const entry = buildEntry("error", component, message, meta);
+        const { entry } = buildEntry("error", component, message, meta);
         // Use stderr.write to avoid Next.js console patching that triggers EPIPE loops.
         // Guarded: an unguarded write here is the ignition point of #8181.
         safeStderrWrite(formatEntry("error", component, message, meta) + "\n");
@@ -236,7 +225,7 @@ export function createLogger(component: string) {
     },
     fatal(message: string, meta?: Record<string, unknown>) {
       if (shouldSuppressError(message)) return;
-      const entry = buildEntry("fatal", component, message, meta);
+      const { entry } = buildEntry("fatal", component, message, meta);
       safeStderrWrite(formatEntry("fatal", component, message, meta) + "\n");
       writeToFile(entry);
     },
