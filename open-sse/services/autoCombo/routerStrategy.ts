@@ -385,14 +385,22 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
-        const best = candidates[0];
+        const ranked: ScoredProvider[] = scorePool(
+          candidates,
+          context.taskType,
+          context.weights,
+          getTaskFitness,
+          context.manifestHint
+        );
+        const best = ranked[0];
+        if (!best) throw new Error("[LKGPStrategy] No candidates to score");
         return {
           provider: best.provider,
           model: best.model,
           strategy: this.name,
-          reason: `LKGP: using last known good provider ${best.provider}`,
-          candidatesConsidered: 1,
-          finalScore: 1.0,
+          reason: `LKGP: using last known good provider ${best.provider} (score=${best.score.toFixed(3)})`,
+          candidatesConsidered: ranked.length,
+          finalScore: best.score,
           connectionId: best.connectionId,
         };
       }
