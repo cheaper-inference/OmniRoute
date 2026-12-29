@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-29T21:12:08Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T21:28:32.526Z",
     "attempts": 0,
     "bisect": null,
@@ -241,7 +241,8 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-29T20:58:06Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -328,36 +329,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T00:09:59.171Z",
-      "type": "checks-red",
-      "batchId": "b165",
-      "prs": [
-        24463
-      ],
-      "sha": "fc2b2d5126d72737ad7eb11e09f7a42e71854e3f",
-      "detail": "Gate / CI, Electron Package Smoke (ubuntu-latest), Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Electron Package Smoke (ubuntu-latest)",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52414461668"
-    },
     {
       "at": "2026-12-29T00:09:59.172Z",
       "type": "flaky-rerun",
@@ -4000,9 +3971,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52619168275"
+    },
+    {
+      "at": "2026-12-29T21:58:27.012Z",
+      "type": "checks-green",
+      "batchId": "b210",
+      "prs": [
+        24739,
+        24706,
+        24707,
+        24708,
+        24709,
+        24710,
+        24711,
+        24712,
+        24713,
+        24714,
+        24715,
+        24716
+      ],
+      "sha": "1a9cfafdce765c896eb54d157339a244abad2ab2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52622550165"
     }
   ],
-  "updatedAt": "2026-12-29T21:39:40.055Z",
+  "updatedAt": "2026-12-29T21:59:34.183Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T21:38:22.230Z",
   "stack": [
@@ -4328,5 +4320,9 @@
       "startedAt": "2026-12-29T21:39:33.254Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T21:59:34.183Z"
+  }
 }
