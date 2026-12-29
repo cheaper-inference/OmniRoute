@@ -35,7 +35,7 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
       return NextResponse.json(buildErrorBody(404, "Pool not found"), { status: 404 });
     }
     return NextResponse.json({ pool: withMemberBreakdown([pool])[0] });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to get pool";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
@@ -62,7 +62,7 @@ export async function PATCH(request: Request, { params }: RouteParams): Promise<
 
   try {
     const { id } = await params;
-    const body = await request.json().catch(() => null);
+    const body: unknown = await request.json().catch(() => null);
     const parsed = PoolUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(buildErrorBody(400, parsed.error.message), { status: 400 });
@@ -133,7 +133,7 @@ export async function PATCH(request: Request, { params }: RouteParams): Promise<
     });
 
     return NextResponse.json({ pool: withMemberBreakdown([pool])[0] });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to update pool";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
@@ -159,7 +159,7 @@ export async function DELETE(request: Request, { params }: RouteParams): Promise
     });
 
     return new Response(null, { status: 204 });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to delete pool";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }

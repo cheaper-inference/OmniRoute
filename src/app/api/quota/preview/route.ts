@@ -71,7 +71,7 @@ export async function GET(request: Request): Promise<Response> {
     });
 
     return NextResponse.json({ decision });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to preview quota enforcement";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
