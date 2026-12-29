@@ -38,10 +38,13 @@ test("generic runner-cli remains backward compatible with Docker and Compose cli
   const generic = stage("runner-cli");
 
   assert.match(generic, /FROM runner-cli-core AS runner-cli/);
-  // Join continuations so the assertion inspects the logical RUN instruction: the install
-  // may carry an optional guarded proxy export (the APK_PROXY build-arg, unset by default)
-  // before `apk add`; both packages must stay in that single RUN either way.
+  // Join continuations so the assertion inspects the logical RUN instruction. Only the guarded
+  // proxy export (the APK_PROXY build-arg, unset by default) may come before `apk add`; both
+  // packages must stay in that single RUN either way.
   const joined = generic.replace(/[ \t]*\\\r?\n[ \t]*/g, " ");
-  assert.match(joined, /^RUN (.* && )?apk add --no-cache docker-cli docker-compose$/m);
+  assert.match(
+    joined,
+    /^RUN (if \[ -n "\$\{APK_PROXY:-\}" \]; then export http_proxy="\$APK_PROXY" https_proxy="\$APK_PROXY"; fi && )?apk add --no-cache docker-cli docker-compose$/m
+  );
   assert.match(generic, /USER node/);
 });

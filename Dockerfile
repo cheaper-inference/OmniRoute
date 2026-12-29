@@ -291,8 +291,9 @@ WORKDIR /app
 # NOT named http_proxy: Docker's predeclared proxy build-args surface in every RUN — including
 # the Node-based npm install steps — where Node's fetch would pick the proxy up globally. With
 # a custom ARG, the proxy env is exported only inside the pure-apk RUNs that read it; left
-# unset, nothing changes. The same contract applies in runner-cli-core (which runner-cli
-# inherits).
+# unset, nothing changes. The same contract applies to the optional ffmpeg step in runner-base
+# and in runner-cli-core (which runner-cli inherits).
+# The value stays in the image history, so the address must not contain a user name or password.
 ARG APK_PROXY=
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
   && if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi \
@@ -313,8 +314,10 @@ RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
 FROM runtime-os AS runner-base
 
 # Optional for MediaRecorder WebM uploads to MiniMax ASR. Keep the default image lean.
+# Uses APK_PROXY as runtime-os does; this stage inherits the ARG from it.
 ARG OMNIROUTE_INSTALL_FFMPEG=0
 RUN if [ "$OMNIROUTE_INSTALL_FFMPEG" = "1" ]; then \
+      if [ -n "${APK_PROXY:-}" ]; then export http_proxy="$APK_PROXY" https_proxy="$APK_PROXY"; fi; \
       apk add --no-cache ffmpeg; \
     fi
 
