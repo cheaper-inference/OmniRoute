@@ -15,9 +15,7 @@ import {
 } from "../../src/shared/middleware/bodySizeGuard.ts";
 import { requestBodyLimitMbToBytes } from "../../src/shared/constants/bodySize.ts";
 
-async function readLimitError(response: Response | null) {
-  assert.ok(response);
-  assert.equal(response.status, 413);
+async function readLimitError(response: Response) {
   const body: unknown = await response.json();
   assert.ok(body !== null && typeof body === "object" && "error" in body);
   const { error } = body;
@@ -97,6 +95,8 @@ test("Video Bridge broker admission is exactly 50 MiB before policy and route ha
     }),
     getBodySizeLimit(pathname, { maxBodySizeMb: 100 })
   );
+  assert.ok(rejection);
+  assert.equal(rejection.status, 413);
   await readLimitError(rejection);
 });
 
@@ -152,6 +152,8 @@ test("checkBodySize reports the configured request limit in 413 responses", asyn
 
   const response = checkBodySize(request, limit);
 
+  assert.ok(response);
+  assert.equal(response.status, 413);
   assert.match(await readLimitError(response), /100 MB/);
 });
 
@@ -174,6 +176,8 @@ test("/api/v1/responses route guard rejects payloads above the LLM API floor", a
 
   const response = checkBodySize(request, getBodySizeLimit("/api/v1/responses"));
 
+  assert.ok(response);
+  assert.equal(response.status, 413);
   assert.match(await readLimitError(response), /50 MB/);
 });
 
@@ -201,6 +205,8 @@ test("/api/v1/files route guard rejects >512 MB file upload", async () => {
     headers: { "content-length": String(tooBig) },
   });
   const response = checkBodySize(request, getBodySizeLimit("/api/v1/files", { maxBodySizeMb: 10 }));
+  assert.ok(response);
+  assert.equal(response.status, 413);
   await readLimitError(response);
 });
 
