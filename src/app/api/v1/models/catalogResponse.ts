@@ -60,7 +60,7 @@ import {
   launchViewFromKeyMetadata,
   type CatalogLaunchView,
 } from "./catalogLaunchView";
-import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
+import { extractCatalogApiKey, wantsEmptyCodexModels } from "./catalogRequest";
 import {
   attachCatalogPricing,
   normalizeCatalogEntryPricing,
@@ -652,7 +652,8 @@ export async function finalizeCatalogResponse(
     responseBody.has_more = paged.hasMore;
     if (paged.lastId) responseBody.last_id = paged.lastId;
   }
-  if (isCodexModelCatalogClient(request) || isCodexShapedLaunchView(launchView)) {
+  // Codex 0.174+ without a ChatGPT login gets no key at all (wantsEmptyCodexModels).
+  if (wantsEmptyCodexModels(request) || isCodexShapedLaunchView(launchView)) {
     responseBody.models = [];
   }
 
