@@ -7,7 +7,7 @@
  */
 
 import { getDbInstance } from "./core";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 
 const NAMESPACE = "settings";
 const SETTINGS_KEY = "chatAdmissionSettings";

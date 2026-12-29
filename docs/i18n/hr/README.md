@@ -72,7 +72,7 @@ OmniRoute stavlja besplatne razine desetaka AI pružatelja iza jednog `/v1` API-
 <div align="center">
   <b>🌐 Na 67 jezika</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleski (en)" title="Engleski (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleski (en)" title="Engleski (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalski — Brazil (pt-BR)" title="Portugalski — Brazil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalski (pt)" title="Portugalski (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Španjolski (es)" title="Španjolski (es)"></a>
@@ -868,8 +868,8 @@ Prikupljeno 2026-12-23.
 | npm preuzimanja, posljednjih 30 dana        |   249,000+ | `omniroute`, 30 dana prije datuma prikupljanja                                                                    |
 | Docker povlačenja, obje slike               | 2,688,000+ | `diegosouzapw/omniroute` i `cheaperinference/omniroute`, od veljače 2026.                                         |
 | Sva preuzimanja datoteka iz GitHub izdanja  |   775,000+ | Instalacijski programi i manifesti ažuriranja, izvorne arhive, SBOM-ovi i neobavezni paketi                       |
-| Članovi Discorda                            |      2,572 | Članovi Discord poslužitelja projekta                                                                             |
-| Članovi Telegrama                           |      2,410 | Članovi Telegram grupe projekta                                                                                   |
+| Članovi Discorda                            |      2,578 | Članovi Discord poslužitelja projekta                                                                             |
+| Članovi Telegrama                           |      2,414 | Članovi Telegram grupe projekta                                                                                   |
 | Pratitelji na WhatsAppu                     |        379 | Pratitelji WhatsApp kanala projekta                                                                               |
 | npm preuzimanja od prve objave              | 1,450,000+ | `omniroute`, 14. veljače – 15. studenoga 2026.                                                                    |
 | Docker povlačenja, povijesna slika          |  2,167,893 | `diegosouzapw/omniroute`, veljača – 29. studenoga 2026.                                                           |
@@ -1428,12 +1428,12 @@ Naslovi i opisi kreatora njihovi su. Neki obećavaju više nego što OmniRoute j
 
 | <img width="2000" height="0" alt=""> Platforma | Videozapisi | Poznati pregledi |
 | ---------------------------------------------- | ----------: | ---------------: |
-| YouTube                                        |       2,528 |       17,527,377 |
-| Instagram                                      |         675 |       18,210,203 |
-| TikTok                                         |         825 |       13,668,846 |
-| **Ukupno**                                     |   **4,028** |   **49,406,426** |
+| YouTube                                        |       2,547 |       17,527,377 |
+| Instagram                                      |         680 |       18,210,203 |
+| TikTok                                         |         838 |       13,668,846 |
+| **Ukupno**                                     |   **4,065** |   **49,406,426** |
 
-Snimka stanja od 2026-12-23: **4,028 jedinstvenih videozapisa** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 poznatih pregleda**, **2,481 kanala i profila**. Duplikati se objedinjuju prema kanonskom URL-u, uz zadržavanje najvećeg broja; videozapisi za koje još nema podataka o broju pregleda ne ubrajaju se. Vremena prikupljanja razlikuju se ovisno o platformi.
+Snimka stanja od 2026-12-23: **4,065 jedinstvenih videozapisa** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 poznatih pregleda**, **2,505 kanala i profila**. Duplikati se objedinjuju prema kanonskom URL-u, uz zadržavanje najvećeg broja; videozapisi za koje još nema podataka o broju pregleda ne ubrajaju se. Vremena prikupljanja razlikuju se ovisno o platformi.
 
 ### Ako ste izradili videozapis
 
@@ -1484,7 +1484,7 @@ Na čemu je OmniRoute izgrađen, kako je navedeno u [`package.json`](../../../pa
   <tr><td nowrap><b>Izvršno okruženje</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2, a 24.x do 26.x). Bun 1.4.5 fiksiran je samo za pokretanje nekoliko skripti za izgradnju i put kompatibilnosti uz najbolji mogući trud; nije podržano izvršno okruženje</td></tr>
   <tr><td nowrap><b>Jezik</b></td><td>TypeScript 6 za aplikaciju i mehanizam za strujanje (<code>src/</code> i <code>open-sse/</code>); CLI <code>omniroute</code> u <code>bin/</code> je JavaScript u ES modulu</td></tr>
   <tr><td nowrap><b>Okvir</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, s uključenim Keak CI UI Kitom (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Baza podataka</b></td><td>SQLite s WAL zapisivanjem dnevnika putem better-sqlite3, s pričuvnim lancem upravljačkih programa — 178 modula u <code>src/lib/db/</code>, 281 migracija</td></tr>
+  <tr><td nowrap><b>Baza podataka</b></td><td>SQLite s WAL zapisivanjem dnevnika putem better-sqlite3, s pričuvnim lancem upravljačkih programa — 213 modula u <code>src/lib/db/</code>, 281 migracija</td></tr>
   <tr><td nowrap><b>Memorija</b></td><td>SQLite FTS5 pretraživanje cijelog teksta + vektorska ugradivanja kvantizirana na int8 s tipiziranim opadanjem; opcionalni Qdrant</td></tr>
   <tr><td nowrap><b>Sheme</b></td><td>Zod 4 — API ugovori i provjera ulaza/izlaza MCP alata</td></tr>
   <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 alata) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilnošću klijenta za A2A v1.0</td></tr>

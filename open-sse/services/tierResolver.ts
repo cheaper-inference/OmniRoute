@@ -7,6 +7,11 @@ import { mergeTierConfig, DEFAULT_TIER_CONFIG } from "./tierConfig";
 import { createRequire } from "node:module";
 import { PROVIDER_ID_TO_ALIAS } from "../config/providerModels.ts";
 import { getDefaultPricing } from "@/shared/constants/pricing";
+import {
+  getTierCatalogPricing,
+  getTierDbPricingFn,
+  registerTierCacheClearer,
+} from "./tierPricingBridge.ts";
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -20,6 +25,27 @@ let snapshotWarmed = false;
 
 function snapshotKey(provider: string, model: string): string {
   return `${provider.toLowerCase()}::${model.toLowerCase()}`;
+}
+
+function buildTierPricingSnapshot(
+  merged: Record<string, Record<string, unknown>>
+): Map<string, DbPrice> {
+  const next = new Map<string, DbPrice>();
+  for (const [provider, models] of Object.entries(merged)) {
+    for (const [model, raw] of Object.entries(models)) {
+      const price = raw as { input?: unknown; output?: unknown };
+      const input = Number(price?.input);
+      const output = Number(price?.output);
+      // Output defaults to input, mirroring classifyTierAsync below.
+      if (Number.isFinite(input) && input >= 0) {
+        next.set(snapshotKey(provider, model), {
+          input,
+          output: Number.isFinite(output) && output >= 0 ? output : input,
+        });
+      }
+    }
+  }
+  return next;
 }
 
 function refreshTierPricingSnapshot(): void {
@@ -47,34 +73,30 @@ function refreshTierPricingSnapshot(): void {
     const merged: Record<string, Record<string, unknown>> = {
       ...(getDefaultPricing() as Record<string, Record<string, unknown>>),
     };
-    // Layer order mirrors getPricingLayers: user rows win over synced layers.
+    // Layer order mirrors getPricingLayers: user rows win over the providers' own catalog
+    // prices, and those over the synced layers.
+    const catalog = getTierCatalogPricing();
     for (const ns of ["pricing_synced", "models_dev_pricing", "pricing"]) {
+      if (ns === "pricing") {
+        for (const [provider, models] of Object.entries(catalog)) {
+          merged[provider] = { ...(merged[provider] || {}), ...models };
+        }
+      }
       for (const row of db
         .prepare("SELECT key, value FROM key_value WHERE namespace = ?")
         .all(ns)) {
         try {
           const models = JSON.parse(row.value) as Record<string, unknown>;
-          merged[row.key] = { ...(merged[row.key] || {}), ...models };
+          // Catalog prices are kept by alias; a row saved by provider id belongs to the same table.
+          const alias = PROVIDER_ID_TO_ALIAS[row.key];
+          const key = alias && catalog[alias] ? alias : row.key;
+          merged[key] = { ...(merged[key] || {}), ...models };
         } catch {
           // Corrupted row: skip, lower layers survive.
         }
       }
     }
-    const next = new Map<string, DbPrice>();
-    for (const [provider, models] of Object.entries(merged)) {
-      for (const [model, raw] of Object.entries(models)) {
-        const price = raw as { input?: unknown; output?: unknown };
-        const input = Number(price?.input);
-        const output = Number(price?.output);
-        // Output defaults to input, mirroring classifyTierAsync below.
-        if (Number.isFinite(input) && input >= 0) {
-          next.set(snapshotKey(provider, model), {
-            input,
-            output: Number.isFinite(output) && (output as number) >= 0 ? (output as number) : input,
-          });
-        }
-      }
-    }
+    const next = buildTierPricingSnapshot(merged);
     tierPricingSnapshot.clear();
     for (const [k, v] of next) tierPricingSnapshot.set(k, v);
   } catch {
@@ -367,7 +389,13 @@ export async function classifyTierAsync(
     return classifyTier(provider, model, kind);
   }
   try {
-    const { getPricingForModel } = await import("@/lib/db/settings");
+    let getPricingForModel = getTierDbPricingFn();
+    if (!getPricingForModel) {
+      // Fallback for module graphs where db/settings/pricing.ts has not loaded
+      // and registered its bridge half yet (base behavior: read directly).
+      const loaded = await import("@/lib/db/settings");
+      getPricingForModel = loaded.getPricingForModel;
+    }
     const db = await getPricingForModel(provider, model);
     const input = Number((db as { input?: unknown } | null)?.input);
     const output = Number((db as { output?: unknown } | null)?.output);
@@ -399,3 +427,5 @@ export async function classifyTierAsync(
   tierAsyncFallbackTotal++;
   return classifyTier(provider, model, kind);
 }
+
+registerTierCacheClearer(clearTierCache);

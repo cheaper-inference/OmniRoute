@@ -5,7 +5,7 @@ import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databa
 import { setDbBackupMaxFiles } from "./backup";
 import { toBooleanSetting, toStrictBooleanSetting } from "./booleanSetting";
 import { DATA_DIR, SQLITE_FILE, applyDatabaseOptimizationSettings, getDbInstance } from "./core";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 import { getCallLogRetentionDays } from "../logEnv";
 import { registerDbStateResetter } from "./stateReset";
 import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";

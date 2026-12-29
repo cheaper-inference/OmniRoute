@@ -172,6 +172,8 @@ Divas izplatītas nepilnības:
 
 Skatiet [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) un [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) sākotnējo neskaidrību šajos dokumentos.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Kā tas darbojas (noturīgas automātiskās kombinācijas)
 
 Auto-Combo Engine dinamiski novērtē provider/model kandidātus, izmantojot** 16 deklarētie faktori** (definēts `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Noklusējuma svaru summa ir `1.0`; pielāgotie svari tiek renormalizēti ar `normalizeScoringWeights()`. Trīs faktoriem pēc noklusējuma ir nulle: `cacheAffinity`, `resetWindowAffinity` un `reliability`. Režīmu pakotnes dod `reliability` svaru `0.03` vai `0.04` `reliability-first`; `quality` satur `0.03` pēc noklusējuma un `quality-first`, un `0.02` pārējās pakotnēs. `cacheAffinity` nodrošina arī uzvednes kešatmiņas dedublikāciju ārpus svērtā rezultāta.
@@ -521,6 +523,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Automātiskā maršrutētāja stratēģijas
 

@@ -2472,6 +2472,45 @@
     "modelStatusError": "오류",
     "comboHealth": "콤보 건강 상태",
     "comboHealthDescription": "콤보 수준 할당량, 사용 분포 및 성능 메트릭",
+    "cacheHealth": "캐시 상태",
+    "cacheHealthTitle": "프롬프트 캐시 상태",
+    "cacheHealthIntro": "웜 루프는 접두사를 한 번 쓴 다음 델타만 지불합니다. 몇 가지 호출이 대부분의 쓰기를 수행하는 경우 일반적으로 클라이언트가 기록을 다시 작성하거나 두 요청 형태를 번갈아 사용하기 때문에 접두사가 — 다시 작성됩니다.",
+    "cacheHealthLoadError": "프롬프트 캐시 요약을 로드할 수 없습니다.",
+    "cacheHealthEmpty": "이 창에는 캐시 계산이 포함된 호출이 없습니다.",
+    "cacheHealthVerdict": {
+      "healthy": "건강한",
+      "degraded": "타락한",
+      "thrash": "뒹굴다",
+      "no-data": "데이터 없음"
+    },
+    "cacheHealthRatio": "쓰기 / 읽기",
+    "cacheHealthRatioHint": "0.20 미만은 웜 루프입니다.",
+    "cacheHealthRead": "읽은 토큰",
+    "cacheHealthWrite": "작성된 토큰",
+    "cacheHealthCalls": "통화",
+    "cacheHealthTruncated": "최신 5000개만",
+    "cacheHealthWarmCold": "{warm} 따뜻함 · {cold} 차가움",
+    "cacheHealthWriteTiers": "보고된 캐시 쓰기 계층",
+    "cacheHealthWrite5m": "500만 캐시 쓰기 토큰",
+    "cacheHealthWrite1h": "1시간 캐시 쓰기 토큰",
+    "cacheHealthWriteUnknown": "알 수 없는 계층 토큰",
+    "cacheHealthWriteEstimate": "API와 동등한 쓰기 추정치(알려진 계층)",
+    "cacheHealthPriceUnknown": "사용할 수 없음",
+    "cacheHealthWriteEstimateHint": "보고된 가격 책정 계층에 대한 추정 가격만 해당됩니다. 현금 지출이나 구독 할당량이 아닙니다. 알 수 없는 계층은 요청 TTL 에서 추론되지 않습니다. 통화가 기록되면 가격이 캡처됩니다.",
+    "cacheHealthWriteUnpriced": "가격이 책정되지 않은 쓰기 토큰",
+    "cacheHealthWriteUnreported": "쓰기 합계가 없는 통화",
+    "cacheHealthWriteInvalid": "유효하지 않거나 충돌하는 계층 호출",
+    "cacheHealthConcentration": "쓰기가 집중되는 곳",
+    "cacheHealthThreshold": "위의 이상치",
+    "cacheHealthTokens": "토큰",
+    "cacheHealthOfCalls": "통화 중",
+    "cacheHealthOfWrites": "모든 서면 토큰 중",
+    "cacheHealthCallsLower": "전화",
+    "cacheHealthByModel": "모델별(가장 나쁜 비율부터)",
+    "cacheHealthModel": "모델",
+    "cacheHealthReadColumn": "읽다",
+    "cacheHealthWriteColumn": "쓴",
+    "cacheHealthHeavy": "무거운",
     "compressionAnalyticsTitle": "압축 분석",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "컨텍스트 토큰 분석",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} 역할이 업데이트됩니다",
     "ompNoModels": "선택할 수 있는 활성 OmniRoute 모델이 없습니다. 먼저 공급자를 연결하세요.",
     "ompNotInstalled": "Oh My Pi 구성을 {path} 에서 찾을 수 없습니다.",
-    "ompSaveDescription": "omniroute 공급자를 ~/에 씁니다.omp/agent/models.yml 및 ~/의 OmniRoute 소유 modelRoles 값만 있습니다.omp/agent/config.yml (타임스탬프가 지정된 백업이 유지되며 구문 분석할 수 없는 파일은 덮어쓰지 않습니다). 다른 공급자를 가리키는 역할은 그대로 유지됩니다. 프로젝트 자체의 .omp/config.yml 여전히 해당 프로젝트 내에서 이를 대체합니다.",
+    "ompSaveDescription": "omniroute 공급자를 ~/.omp/agent/models.yml에 쓰고, ~/.omp/agent/config.yml에는 OmniRoute 소유의 modelRoles 값만 씁니다(타임스탬프가 지정된 백업이 유지되며 구문 분석할 수 없는 파일은 절대 덮어쓰지 않습니다). 다른 공급자를 가리키는 역할은 그대로 유지됩니다. 프로젝트 자체의 .omp/config.yml은 해당 프로젝트 내에서 여전히 이를 대체합니다.",
     "title": "CLI 도구",
     "classifierCompatTitle": "자동 권한 분류기 호환성",
     "classifierCompatDescription": "Claude Code의 <code>--permission-mode auto</code> 보안 분류기를 가상의 허용 응답으로 단락(short-circuit)시켜 대체 경로가 닫힌 상태로 실패하지 않도록 합니다. 기본값은 꺼짐입니다.",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck 다중 에이전트 오케스트레이터",
       "5dive": "5dive — 자체 호스팅 코딩 에이전트 플릿; 인증 프로필 하나로 전체를 OmniRoute로 연결",
       "whycodes": "OpenAI 호환 기본 URL을 사용하는 WhyCodes 자율 CLI 에이전트",
-      "mistral-vibe": "Mistral Vibe CLI 및 vibe-acp 코딩 에이전트 ~/를 통한 — 사용자 정의 공급자.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI 및 vibe-acp 코딩 에이전트 — ~/.vibe/config.toml을 통한 사용자 정의 제공자",
       "zed": "Zed 코드 편집기 — OpenAI 호환 공급자를 통한 내장 에이전트"
     },
     "guides": {
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "오마이파이 설치",
-            "desc": "컬을 통해 설치: 컬 -fsSL https://omp.sh/install | sh (또는 bun을 통해: bun install -g @oh-my-pi/pi-coding-agent)"
+            "desc": "컬을 통해 설치: curl -fsSL https://omp.sh/install | sh (또는 bun을 통해: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API 키"
           },
           "3": {
             "title": "OmniRoute 구성",
-            "desc": "실행: omniroute setup-omp — omniroute 공급자를 ~/에 기록합니다.omp/agent/models.yml 및 모델 역할을 ~/로 변환합니다.omp/agent/config.yml."
+            "desc": "실행: omniroute setup-omp — omniroute 공급자를 ~/.omp/agent/models.yml에, 모델 역할을 ~/.omp/agent/config.yml에 기록합니다."
           },
           "4": {
             "title": "모델 선택"
@@ -3846,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi는 ~/에서 맞춤형 OpenAI 호환 공급자를 읽습니다.omp/agent/models.yml. OmniRoute 자동 검색 — 모델이 omp의 /model 메뉴에 자동으로 표시되는 공급자로 자신을 추가합니다.",
+          "0": "Oh My Pi는 ~/.omp/agent/models.yml에서 맞춤형 OpenAI 호환 공급자를 읽습니다. OmniRoute는 자동 검색 기능이 있는 공급자로 자신을 추가합니다 — 모델이 omp의 /model 메뉴에 자동으로 표시됩니다.",
           "1": "구성 경로: ~/.omp/agent/models.yml (공급자) 및 ~/.omp/agent/config.yml (모델 역할).",
           "2": "omp의 /model 선택기는 OmniRoute 의 /v1/models를 일대일로 미러링합니다(콤보 및 image/free-tier 카탈로그 포함). `omp models find PATTERN` 로 범위를 좁히거나 `omniroute setup-omp --role ROLE=MODEL_ID` 로 역할을 고정하세요."
         }
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "크러쉬 설치",
-            "desc": "Brew install charmbracelet/tap/crush 또는 npm install -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush 또는 npm install -g @charmland/crush"
           },
           "2": {
             "title": "API 키",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "공급자를 작성하세요",
-            "desc": "omniroute setup-crush를 실행합니다. ~/에 omniroute라는 openai-compat 공급자를 추가합니다.config/crush/crush.json 실행하고 나머지 파일을 유지합니다. 그런 다음 크러시를 시작하고 OmniRoute 모델을 선택하세요."
+            "desc": "omniroute setup-crush를 실행합니다. ~/.config/crush/crush.json에 omniroute라는 openai-compat 공급자를 추가하고 파일의 나머지 부분은 유지합니다. 그런 다음 crush를 시작하고 OmniRoute 모델을 선택하세요."
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "켜짐",
     "emailVisibilityStateOff": "꺼짐",
     "reorderHandle": "드래그하여 순서 변경",
+    "reorderAll": "모두 재정렬",
+    "finishReorder": "재정렬 완료",
+    "reorderAllDescription": "모든 {count} 콤보를 재정렬합니다. 드래그 핸들이 활성화되었습니다.",
+    "paginationSummary": "{start} 표시 - {total, plural, one {# 콤보} other {# 콤보}} 의 {end}",
+    "paginationLabel": "콤보 페이지",
+    "previousPage": "이전 콤보 페이지",
+    "nextPage": "다음 콤보 페이지",
+    "paginationPage": "{totalPages} 의 페이지 {page}",
     "failedReorder": "모델 순서를 변경하지 못했습니다.",
     "builderFlowTitle": "콤보 빌더 흐름",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "결정",
     "supportedEndpointEmbeddings": "임베딩",
     "supportedEndpointImages": "이미지",
+    "supportedEndpointMusic": "음악",
     "supportedEndpointsLabel": "지원되는 엔드포인트",
     "endpointCapabilitiesEdit": "모델 엔드포인트 편집",
     "endpointCapabilitiesReset": "검색된 값으로 재설정",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "켬",
     "tokenExpiredBadge": "토큰 만료됨",
     "tokenExpiredTitle": "토큰 만료",
-    "tokenExpiresSoonTitle": "토큰이 곧 만료됨",
+    "tokenExpiresInMinutesTitle": "토큰은 {minutes, plural, one {#} other {#}} 에서 만료됩니다.",
     "tokenShort": "토큰",
     "totalKeysRotating": "{count, plural, one {키 1개 순환 중} other {키 #개 순환 중}}",
     "unhideModel": "모델 숨김 해제",
@@ -7972,7 +8020,7 @@
       "codex": "기존 OAuth 흐름으로 OpenAI Codex를 연결합니다.",
       "qwen": "기존 OAuth 흐름으로 Qwen Code를 연결합니다.",
       "github-models": "github.com/settings/tokens 에서 'models: read' 범위(scope)를 가진 GitHub PAT를 생성하세요.",
-      "mistral-vibe": "브라우저 PKCE 로그인을 통해 Mistral Vibe CLI 연결하고 로컬 ~/를 가져옵니다.vibe/.env 키를 입력하거나 Vibe API 키를 붙여넣으세요.",
+      "mistral-vibe": "브라우저 PKCE 로그인을 통해 Mistral Vibe CLI를 연결하거나, 로컬 ~/.vibe/.env 키를 가져오거나, Vibe API 키를 붙여넣으세요.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider}은 공급자 기본 모델 ID를 허용합니다. /models에서 가져오거나 라우팅을 위한 사용자 정의 ID를 추가하세요.",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev 동기화 활성화",
     "modelsDevEnabledDesc": "오픈 소스 models.dev 데이터베이스에서 모델 가격, 기능 및 사양을 가져옵니다",
     "modelsDevInterval": "동기화 간격",
+    "modelsDevSyncResult": "동기화된 {models, number} 가격 항목, {capabilities, number} 기능",
+    "modelsDevNetworkError": "네트워크 오류",
     "syncNow": "지금 동기화",
     "syncing": "동기화 중...",
     "lastSync": "마지막 동기화",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "비디오당 프레임 수",
     "modalityBridgeVideoMaxVideos": "요청당 최대 비디오 수",
     "modelRoutingDescriptionPlaceholder": "프론티어 콤보로 Opus 모델 라우팅",
-    "cliproxyapiFallbackCodes": "Cliproxyapi 대체 코드",
-    "cliproxyapiFallbackDescription": "Cliproxyapi 대체 설명",
     "cliproxyapiHealthLabel": "Cliproxyapi 상태 레이블",
-    "cliproxyapiImportFailed": "Cliproxyapi 가져오기 실패",
-    "cliproxyapiImportResult": "Cliproxyapi 가져오기 결과",
-    "cliproxyapiInvalidUrl": "Cliproxyapi 잘못된 URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi 수명 주기 공지 후",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi 수명 주기 알림 이전",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi 생애 주기 알림 링크",
+    "cliproxyapiImportSummary": "가져옴: {imported}. 건너뛰었습니다: {skipped}. 검사된 파일: {scanned}.",
     "cliproxyapiPortLabel": "클립록시API 포트 레이블",
-    "cliproxyapiStatusLabel": "Cliproxyapi 상태 레이블",
+    "cliproxyapiServicesNotice": "<link>임베디드 서비스</link> 페이지에서 CLIProxyAPI 설치, 시작 및 중지합니다.",
     "cliproxyapiVersionLabel": "Cliproxyapi 버전 레이블",
     "collection": "컬렉션",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "로드 중...",
     "showMoreQuotas": "{count}개 더 보기",
     "showLessQuotas": "간략히 보기",
+    "antigravityModelsAvailable": "사용 가능한 모델: {count}",
     "hideQuotaRow": "이 할당량 행 숨기기",
     "showQuotaRow": "이 할당량 행 표시",
     "hiddenQuotaRowsLabel": "숨김:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. 귀하의 권리",
     "privacySection7TextStart": "모든 데이터는 로컬에 저장되므로 모든 권한을 가질 수 있습니다. 언제든지 제거하여 데이터를 삭제할 수 있습니다.",
     "privacySection7TextEnd": "디렉터리를 사용하거나 대시보드의 데이터베이스 백업 및 복원 기능을 사용합니다.",
-    "privacyRadarStarForget": "Radar를 끄거나 <code>OmniRoute 레이더 스타 --forget</code> 실행하면 컴퓨터에서 사용자 이름, 패스 및 GitHub 인증이 삭제됩니다. GitHub 에 대한 인증도 취소하려면 애플리케이션 아래의 GitHub 설정에서 이를 제거하세요.",
+    "privacyRadarStarForget": "Radar를 끄거나 <code>omniroute radar star --forget</code> 실행하면 컴퓨터에서 사용자 이름, 패스 및 GitHub 인증이 삭제됩니다. GitHub 에 대한 인증도 취소하려면 애플리케이션 아래의 GitHub 설정에서 이를 제거하세요.",
     "termsSection1Title": "1. 개요",
     "termsSection1Text": "OmniRoute는 전적으로 사용자의 머신에서 작동하는 로컬 우선 AI API 프록시 라우터입니다. 로드 밸런싱, 장애 조치 및 사용량 추적을 통해 요청을 여러 AI 공급자에게 라우팅합니다.",
     "termsSection2Title": "2. 사용자의 책임",
@@ -13202,7 +13246,7 @@
     "tabPasteRefreshToken": "새로고침 토큰",
     "antigravityRefreshTokenDescription": "Antigravity 에 대한 Google OAuth 새로 고침 토큰을 붙여넣습니다. OmniRoute 저장하기 전에 이를 검증하고 교환합니다.",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "Mistral Vibe API 키(console.mistral.ai → 코드 → Vibe CLI 또는 ~vibe/.env 의 MISTRAL_API_KEY )를 붙여넣습니다. OmniRoute 저장하기 전에 Mistral 의 whoami 엔드포인트에 대해 이를 확인합니다.",
+    "mistralVibePasteDescription": "Mistral Vibe API 키(console.mistral.ai → 코드 → Vibe CLI, 또는 ~/.vibe/.env의 MISTRAL_API_KEY)를 붙여넣습니다. OmniRoute는 저장하기 전에 Mistral의 whoami 엔드포인트로 키를 확인합니다.",
     "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY 붙여넣기 ..."
   },
   "cursorAuthModal": {
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "Claude 코드",
     "onboardingTabShell": "껍데기",
     "onboardingTabDesktop": "Claude 데스크탑",
-    "onboardingSettingsHelp": "이 env 블록을 ~/에 추가하세요.claude/settings.json 다음 Claude Code를 다시 시작하세요.",
+    "onboardingSettingsHelp": "이 env 블록을 ~/.claude/settings.json에 추가한 다음 Claude Code를 다시 시작하세요.",
     "onboardingSettingsBlockLabel": "Claude 코드 설정",
     "onboardingShellHelp": "Bash 또는 zsh의 경우. Claude Code를 시작하기 전에 다음 줄을 실행하거나 파일에 저장하고 소스와 함께 로드하세요.",
     "onboardingProfilePublic": "공개 주소",
