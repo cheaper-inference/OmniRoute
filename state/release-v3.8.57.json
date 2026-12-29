@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b175",
+    "batchId": "b176",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b175-0781c4f6828f",
-    "candidateSha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
-    "baseSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-    "treeSha": "879ca24417300780509c00a662b88b4a089dd9a8",
+    "candidateRef": "omni-queue/release-v3.8.57/b176-69bea8c08ca5",
+    "candidateSha": "69bea8c08ca5e46dedcfeb88d2a62532def833ca",
+    "baseSha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
+    "treeSha": "a1c1e78c5635cba73c4ab7f1a353555e4f6c153b",
     "prs": [
+      {
+        "n": 24287,
+        "head": "066dfb355751aea7ae2d79930205940226b263b3",
+        "title": "fix(cli): save the Google AI choice of setup as gemini",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T03:44:58Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T03:48:52.158Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "475c8d1c20349ebcf92749975077ee9a82cd592b",
+    "chainPrs": [
       {
         "n": 24559,
         "head": "3853b089216eb88a39ffdf1ae4b5e752e843f7a8",
@@ -94,14 +108,16 @@
         "author": "abhisheksharma2411",
         "labeledAt": "2026-12-29T03:37:33Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T03:48:43.930Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
+      "ref": "omni-queue/release-v3.8.57/b175-0781c4f6828f",
+      "status": "green",
+      "startedAt": "2026-12-29T03:48:43.930Z",
+      "signatures": []
+    },
     {
       "baseSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
       "ref": "omni-queue/release-v3.8.57/b174-475c8d1c2034",
@@ -164,65 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-29T00:18:49.300Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
-      "ref": "omni-queue/release-v3.8.57/b150-7825a70efbe1",
-      "status": "green",
-      "startedAt": "2026-12-28T20:29:21.940Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 176,
-    "ciRuns": 179,
-    "landedPrs": 683,
-    "landedBatches": 138,
+    "batchSeq": 177,
+    "ciRuns": 180,
+    "landedPrs": 695,
+    "landedBatches": 139,
     "redBatches": 29,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T07:49:43.812Z",
-      "type": "land-blessed",
-      "batchId": "b126",
-      "prs": [
-        24116
-      ],
-      "sha": "e45d058edcb11be5ebbd2df11a1a09df74db9a59",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52251028737"
-    },
-    {
-      "at": "2026-12-28T07:49:47.309Z",
-      "type": "landed",
-      "batchId": "b126",
-      "prs": [
-        24116
-      ],
-      "sha": "e45d058edcb11be5ebbd2df11a1a09df74db9a59",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52251028737"
-    },
-    {
-      "at": "2026-12-28T09:12:41.997Z",
-      "type": "batch-started",
-      "batchId": "b127",
-      "prs": [
-        24351
-      ],
-      "sha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
-      "detail": "1 PR(s) on e45d058edcb1; window 9",
-      "labeledAt": {
-        "24351": "2026-12-28T09:11:40Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52263508748"
-    },
     {
       "at": "2026-12-28T09:39:44.714Z",
       "type": "checks-red",
@@ -4062,25 +4034,184 @@
       ],
       "sha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52447419086"
+    },
+    {
+      "at": "2026-12-29T04:17:38.613Z",
+      "type": "land-blessed",
+      "batchId": "b175",
+      "prs": [
+        24559,
+        23991,
+        24586,
+        24582,
+        24255,
+        24581,
+        24588,
+        24584,
+        24590,
+        24591,
+        22799,
+        23965
+      ],
+      "sha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52447419086"
+    },
+    {
+      "at": "2026-12-29T04:17:42.047Z",
+      "type": "landed",
+      "batchId": "b175",
+      "prs": [
+        24559,
+        23991,
+        24586,
+        24582,
+        24255,
+        24581,
+        24588,
+        24584,
+        24590,
+        24591,
+        22799,
+        23965
+      ],
+      "sha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52447419086"
+    },
+    {
+      "at": "2026-12-29T04:19:04.714Z",
+      "type": "batch-started",
+      "batchId": "b177",
+      "prs": [
+        24549,
+        22850,
+        24484,
+        24500,
+        24501,
+        24502,
+        24504,
+        24505,
+        24510,
+        24511,
+        24538,
+        20989
+      ],
+      "sha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
+      "detail": "12 PR(s) on 69bea8c08ca5; window 12; stacked on b176, compared with 475c8d1c2034",
+      "labeledAt": {
+        "20989": "2026-12-29T04:09:13Z",
+        "22850": "2026-12-29T04:06:07Z",
+        "24484": "2026-12-29T04:06:20Z",
+        "24500": "2026-12-29T04:06:26Z",
+        "24501": "2026-12-29T04:06:35Z",
+        "24502": "2026-12-29T04:06:43Z",
+        "24504": "2026-12-29T04:06:49Z",
+        "24505": "2026-12-29T04:06:58Z",
+        "24510": "2026-12-29T04:07:04Z",
+        "24511": "2026-12-29T04:07:12Z",
+        "24538": "2026-12-29T04:09:04Z",
+        "24549": "2026-12-29T04:05:58Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52447419086"
     }
   ],
-  "updatedAt": "2026-12-29T04:17:36.226Z",
+  "updatedAt": "2026-12-29T04:19:06.298Z",
   "batchWindow": 12,
+  "lastFullReadAt": "2026-12-29T04:18:12.798Z",
   "stack": [
     {
-      "batchId": "b176",
-      "candidateRef": "omni-queue/release-v3.8.57/b176-69bea8c08ca5",
-      "candidateSha": "69bea8c08ca5e46dedcfeb88d2a62532def833ca",
-      "baseSha": "0781c4f6828f1c444c9b1d50225ef936db53a13e",
+      "batchId": "b177",
+      "candidateRef": "omni-queue/release-v3.8.57/b177-48e68cb9007b",
+      "candidateSha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
+      "baseSha": "69bea8c08ca5e46dedcfeb88d2a62532def833ca",
       "compareSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-      "treeSha": "a1c1e78c5635cba73c4ab7f1a353555e4f6c153b",
+      "treeSha": "cdea0ede75242e3d6e70b24c3165587205d3e145",
       "prs": [
         {
-          "n": 24287,
-          "head": "066dfb355751aea7ae2d79930205940226b263b3",
-          "title": "fix(cli): save the Google AI choice of setup as gemini",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T03:44:58Z"
+          "n": 24549,
+          "head": "d75a44c6fd595caf2cbfb290caeda892e08bbc38",
+          "title": "deps: bump node from `733cc44` to `a74d637`",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-29T04:05:58Z"
+        },
+        {
+          "n": 22850,
+          "head": "66740ce7b57536081cb7d20128a72e1022817297",
+          "title": "feat(sse): add token details, combo and requested model to routing spans",
+          "author": "lanjak",
+          "labeledAt": "2026-12-29T04:06:07Z"
+        },
+        {
+          "n": 24484,
+          "head": "e3c38dd90547ecb57fef15b2d091b2a15274a7a5",
+          "title": "refactor: cover Cursor wire tags, image metadata and long input lines",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:06:20Z"
+        },
+        {
+          "n": 24500,
+          "head": "2a74e85999393ef39c930ee283f659b0dfb0fbac",
+          "title": "refactor: validate CodeBuddy catalog and turn payloads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:06:26Z"
+        },
+        {
+          "n": 24501,
+          "head": "b2f44f72c3609e45fa9ffa396e9fc8fa7048c68c",
+          "title": "refactor: narrow MuseCode tool values and endpoint normalization",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:06:35Z"
+        },
+        {
+          "n": 24502,
+          "head": "cfadc86cf747b989b656d1cc72bcab1e201b7401",
+          "title": "refactor: handle tool history and Devin input values",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:06:43Z"
+        },
+        {
+          "n": 24504,
+          "head": "fc30f71a394a55d6051390dd57133c823e05fa23",
+          "title": "refactor: cover Microsoft 365 tool selection and citation metadata",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:06:49Z"
+        },
+        {
+          "n": 24505,
+          "head": "b02076d30ef5b8335fac090c86dc8e28c34f8c1f",
+          "title": "refactor: cover MaxAI document and stream boundaries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:06:58Z"
+        },
+        {
+          "n": 24510,
+          "head": "ed7ad95dec7db9983e0b6670583c6764b90ffc9d",
+          "title": "refactor: validate Kiro schema branches and wrapper entries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:07:04Z"
+        },
+        {
+          "n": 24511,
+          "head": "6420b00deedf352b1ef68357eb67fc719edc0c30",
+          "title": "refactor: cover MiniMax gateway preflight and content handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T04:07:12Z"
+        },
+        {
+          "n": 24538,
+          "head": "9b8a92950babe05b716a9c2f6b722fc6450c0434",
+          "title": "fix(audio): keep retired provider prefixes out of custom audio nodes",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-29T04:09:04Z"
+        },
+        {
+          "n": 20989,
+          "head": "56c23003a7082bb7388b26f6051dc9bc91f1dcde",
+          "title": "feat(api): add a per-combo Logging toggle to the payload opt-out chain",
+          "author": "adivekar-utexas",
+          "labeledAt": "2026-12-29T04:09:13Z"
         }
       ],
       "chainPrs": [
@@ -4167,14 +4298,17 @@
           "title": "feat(dashboard): choose the API key for new and imported memories",
           "author": "abhisheksharma2411",
           "labeledAt": "2026-12-29T03:37:33Z"
+        },
+        {
+          "n": 24287,
+          "head": "066dfb355751aea7ae2d79930205940226b263b3",
+          "title": "fix(cli): save the Google AI choice of setup as gemini",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T03:44:58Z"
         }
       ],
-      "startedAt": "2026-12-29T03:48:52.158Z",
+      "startedAt": "2026-12-29T04:18:58.123Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T04:17:36.226Z"
-  }
+  ]
 }
