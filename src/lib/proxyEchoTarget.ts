@@ -82,12 +82,14 @@ export async function probeEchoTargets<T>(
     const url = urls[i];
     try {
       return { result: await run(url, budgets[i]), url };
-    } catch (error) {
+    } catch (error: unknown) {
       lastError = error;
     }
   }
   throw lastError;
 }
+
+type EchoOutcome<T> = PromiseFulfilledResult<T> | { status: "rejected"; reason: unknown };
 
 export interface EchoTargetAnswer<T> {
   url: string;
@@ -111,7 +113,7 @@ export async function probeEchoTargetsInParallel<T>(
   env?: Record<string, string | undefined>
 ): Promise<EchoTargetAnswer<T>[]> {
   const urls = resolveEgressEchoUrls(env);
-  const settled = await Promise.allSettled(urls.map((url) => run(url, totalMs)));
+  const settled: EchoOutcome<T>[] = await Promise.allSettled(urls.map((url) => run(url, totalMs)));
   const answers: EchoTargetAnswer<T>[] = [];
   let lastError: unknown = new Error("no echo target attempted");
 
