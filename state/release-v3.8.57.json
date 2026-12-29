@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 190,
-    "ciRuns": 193,
+    "batchSeq": 191,
+    "ciRuns": 194,
     "landedPrs": 733,
     "landedBatches": 153,
     "redBatches": 31,
@@ -108,26 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T17:44:57.001Z",
-      "type": "land-blessed",
-      "batchId": "b140",
-      "prs": [
-        19703,
-        19762,
-        20365,
-        21288,
-        23170,
-        24286,
-        21019,
-        21045,
-        21455,
-        21457
-      ],
-      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
-    },
     {
       "at": "2026-12-28T17:44:59.628Z",
       "type": "landed",
@@ -3955,8 +3935,73 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52549801939"
+    },
+    {
+      "at": "2026-12-29T15:22:19.845Z",
+      "type": "batch-started",
+      "batchId": "b191",
+      "prs": [
+        24656,
+        24393,
+        24372
+      ],
+      "sha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
+      "detail": "3 PR(s) on 671862aa35d2; window 12; stacked on b190, compared with 1dfd7663af34",
+      "labeledAt": {
+        "24372": "2026-12-29T15:21:22Z",
+        "24393": "2026-12-29T15:21:18Z",
+        "24656": "2026-12-29T15:18:08Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52551246680"
     }
   ],
-  "updatedAt": "2026-12-29T15:15:00.470Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-29T15:22:21.774Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-29T15:21:40.887Z",
+  "stack": [
+    {
+      "batchId": "b191",
+      "candidateRef": "omni-queue/release-v3.8.57/b191-6672f3c5999c",
+      "candidateSha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
+      "baseSha": "671862aa35d20507bf4223f4dc48063a41a025a1",
+      "compareSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
+      "treeSha": "2d61b25c77bcfcf466d6ebff928bdc058202a88e",
+      "prs": [
+        {
+          "n": 24656,
+          "head": "43420ecef8b03dff13c3d5fd77da7e5fdc143fb9",
+          "title": "fix(sse): give Chat clients one ending when a provider stream fails",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T15:18:08Z"
+        },
+        {
+          "n": 24393,
+          "head": "8f193ee8f10b4a4034c0d263cdeb4a48514aa08d",
+          "title": "test: cover quota window readings, reset hints and burn rates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:21:18Z"
+        },
+        {
+          "n": 24372,
+          "head": "6fcd14db437ab29c8e25fd32b1e1d3bb474661d7",
+          "title": "test(sse): cover quota window aliases, scope and reset handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T15:21:22Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24598,
+          "head": "820b44116b684b43377d1b2d911b415a5537e351",
+          "title": "feat(providers): add eight services that document their API",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T15:13:43Z"
+        }
+      ],
+      "startedAt": "2026-12-29T15:22:14.989Z",
+      "status": "testing"
+    }
+  ]
 }
