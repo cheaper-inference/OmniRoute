@@ -5,24 +5,48 @@ import { useTranslations } from "next-intl";
 import { Card, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 
+type SaveStatus = "" | "saved" | "loadError" | "saveError";
+
+function QuotaAlertsStatus({ status }: { status: SaveStatus }) {
+  const t = useTranslations("settings");
+  if (status === "") return null;
+  if (status === "saved") {
+    return (
+      <span role="status" className="text-xs font-medium text-success flex items-center gap-1">
+        <Icon name="check_circle" size={14} /> {t("saved")}
+      </span>
+    );
+  }
+  return (
+    <span role="alert" className="text-xs font-medium text-error flex items-center gap-1">
+      <Icon name="error" size={14} />{" "}
+      {t(status === "loadError" ? "codexQuotaAlertsLoadError" : "codexQuotaAlertsSaveError")}
+    </span>
+  );
+}
+
 export default function CodexQuotaAlertsTab() {
   const t = useTranslations("settings");
   const [enabled, setEnabled] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // Stays false when the read fails: an unknown setting is not shown as an editable "off".
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState<"" | "saved" | "error">("");
+  const [status, setStatus] = useState<SaveStatus>("");
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/settings")
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error("load failed");
+        return res.json();
+      })
       .then((data) => {
         if (cancelled) return;
         setEnabled(data?.codexQuotaAlerts?.enabled === true);
-        setLoading(false);
+        setLoaded(true);
       })
       .catch(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setStatus("loadError");
       });
     return () => {
       cancelled = true;
@@ -30,7 +54,7 @@ export default function CodexQuotaAlertsTab() {
   }, []);
 
   const save = async (next: boolean) => {
-    if (saving || loading) return;
+    if (saving || !loaded) return;
     const previous = enabled;
     setEnabled(next);
     setSaving(true);
@@ -45,7 +69,7 @@ export default function CodexQuotaAlertsTab() {
       setStatus("saved");
     } catch {
       setEnabled(previous);
-      setStatus("error");
+      setStatus("saveError");
     } finally {
       setSaving(false);
     }
@@ -58,23 +82,11 @@ export default function CodexQuotaAlertsTab() {
       subtitle={t("codexQuotaAlertsDesc")}
       action={
         <div className="flex items-center gap-3">
-          {status === "saved" && (
-            <span
-              role="status"
-              className="text-xs font-medium text-success flex items-center gap-1"
-            >
-              <Icon name="check_circle" size={14} /> {t("saved")}
-            </span>
-          )}
-          {status === "error" && (
-            <span role="alert" className="text-xs font-medium text-error flex items-center gap-1">
-              <Icon name="error" size={14} /> {t("codexQuotaAlertsSaveError")}
-            </span>
-          )}
+          <QuotaAlertsStatus status={status} />
           <Toggle
             checked={enabled}
             onChange={(value) => void save(value)}
-            disabled={loading || saving}
+            disabled={!loaded || saving}
             ariaLabel={t("codexQuotaAlertsTitle")}
           />
         </div>

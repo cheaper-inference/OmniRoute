@@ -47,6 +47,19 @@ it("turning it on writes exactly the opt-in setting", async () => {
   await screen.findByText("saved");
 });
 
+it("a failed read says so and keeps the toggle locked instead of showing an editable off", async () => {
+  const fetchMock = vi.fn(async () => new Response("{}", { status: 500 }));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<CodexQuotaAlertsTab />);
+
+  await screen.findByText("codexQuotaAlertsLoadError");
+  const toggle = screen.getByRole("switch", { name: "codexQuotaAlertsTitle" });
+  expect(toggle.hasAttribute("disabled")).toBe(true);
+
+  fireEvent.click(toggle);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 it("a failed save reverts the toggle and says so", async () => {
   stubSettings(true, 500);
   render(<CodexQuotaAlertsTab />);

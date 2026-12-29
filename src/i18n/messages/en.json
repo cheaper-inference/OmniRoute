@@ -10020,6 +10020,7 @@
     "codexQuotaAlertsTitle": "Quota alerts",
     "codexQuotaAlertsDesc": "Opt-in: a toast on the Usage page when a quota window drops below 35% or 15%, and when a Codex reset credit is within 24 hours of expiring.",
     "codexQuotaAlertsHint": "While this is on, the open Usage page lists the banked credits of each Codex account that has any, at most once an hour, to read their expiry dates. Listing consumes no quota and no credit.",
+    "codexQuotaAlertsLoadError": "Could not read the quota alerts setting. Reload the page to try again.",
     "codexQuotaAlertsSaveError": "Could not save the quota alerts setting",
     "codexAutoPingSaveError": "Failed to update Codex Auto-Ping setting",
     "codexAutoPingToggleAria": "Toggle Codex quota auto-ping for {connection}",
