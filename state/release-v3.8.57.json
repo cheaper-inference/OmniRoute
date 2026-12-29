@@ -3,79 +3,86 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b196",
+    "batchId": "b197",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b196-5576882d8fde",
-    "candidateSha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
-    "baseSha": "f980dd7f61fb1ff09a69c9dcd84d162377df8c85",
-    "treeSha": "2866adff36a794665c0860736e40afd002489802",
+    "candidateRef": "omni-queue/release-v3.8.57/b197-c35adc037ec9",
+    "candidateSha": "c35adc037ec9d6bded6e7bdb69f5325018dbcba7",
+    "baseSha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
+    "treeSha": "23c9e4fb4236db81386543f08e271ce9e5c7a138",
     "prs": [
       {
-        "n": 24068,
-        "head": "2f0b4e254a0cad98bf6457e7f874bd281170cbcb",
-        "title": "fix(chatcore): fail a non-stream call when the stream reports an error after text",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T16:18:45Z"
-      },
-      {
-        "n": 24622,
-        "head": "bfb85cac40af743df70c679aedd74b26b51e676c",
-        "title": "fix(bedrock): preserve cache points on tool results and system messages",
-        "author": "Musaab1103",
-        "labeledAt": "2026-12-29T16:19:28Z"
-      },
-      {
-        "n": 24626,
-        "head": "d5fa70305fe1098237d3846aefcef5bb62e825ed",
-        "title": "fix(models): preserve discovered image MIME input capabilities",
+        "n": 24603,
+        "head": "71b121ed47f99692ac4df18896c0c5e68f8169dd",
+        "title": "fix(dashboard): show configured combo route targets",
         "author": "fabioKoruja00",
-        "labeledAt": "2026-12-29T16:19:44Z"
+        "labeledAt": "2026-12-29T16:53:08Z"
       },
       {
-        "n": 24613,
-        "head": "ae4c0586f03257e43a722b109225f3a4ed2d2737",
-        "title": "fix(providers): settle muse-spark-web WS after final snapshot and deduplicate stream deltas",
-        "author": "yuearc",
-        "labeledAt": "2026-12-29T16:25:26Z"
+        "n": 24079,
+        "head": "0c69bbdecd2f13b6d0e98fb47772afd238ba7940",
+        "title": "fix(gemini): flatten nested unions recursively and inject object type before placeholders",
+        "author": "zhengqiuyang",
+        "labeledAt": "2026-12-29T16:59:24Z"
       },
       {
-        "n": 24143,
-        "head": "2956911362832ee68798b728cc6236db89ced093",
-        "title": "fix(api): show provider errors to Ollama clients",
+        "n": 24674,
+        "head": "3df3b0cbb271c68b7eea991100adbaa0abadfd73",
+        "title": "fix(providers): list image input and reasoning efforts for zai/glm-5.4",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:33:04Z"
+        "labeledAt": "2026-12-29T17:06:02Z"
       },
       {
-        "n": 23982,
-        "head": "f975a3a01eca75076fb1437e8f03c8a6acac1774",
-        "title": "fix(chatgpt-web): save the renewed login and report a signed-out account",
-        "author": "kundeng",
-        "labeledAt": "2026-12-29T16:35:27Z"
+        "n": 24081,
+        "head": "ed02c71d0635860c0947958eb4c816d483a4a95a",
+        "title": "fix(sse): a request restarted after a cooldown no longer repeats a 429 on the same URL",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T17:16:33Z"
       },
       {
-        "n": 20082,
-        "head": "76140708ea04dcf935cdefe22b4ce12c4eb47b56",
-        "title": "fix(arena): fall back to HF /rows when /filter is rate-limited",
-        "author": "kingiu",
-        "labeledAt": "2026-12-29T16:36:58Z"
+        "n": 24640,
+        "head": "b97531b533df7ae5c2edb341e46188c7f86553fa",
+        "title": "refactor: reuse Claude capability definitions within provider registries",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T17:21:10Z"
       },
       {
-        "n": 24669,
-        "head": "ad73093c907488394188074a123ea6fbace1f629",
-        "title": "fix(quota): keep the pool burn rate steady when the window rolls over",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:42:04Z"
+        "n": 24642,
+        "head": "4943d1030e2f56a9876f5ace69786f0321e9c508",
+        "title": "refactor: share combo stream frame checks and test first output detection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T17:21:32Z"
       },
       {
-        "n": 24599,
-        "head": "b5c41895e1a827d00c37917f9a615d93c31f9dff",
-        "title": "fix(providers): return the error Dola reports when it refuses a request",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T16:43:07Z"
+        "n": 24643,
+        "head": "1f9cd75b539fe4bbcb427e2af808d4d16bf4c1c9",
+        "title": "refactor: narrow response tool schemas and completed call snapshots",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T17:21:51Z"
+      },
+      {
+        "n": 24645,
+        "head": "b872d22ceff06770cea3f915958a14f3c2ea533c",
+        "title": "refactor: narrow buffered Gemini events and cover truncated responses",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T17:22:08Z"
+      },
+      {
+        "n": 24647,
+        "head": "d6095af73ab8119d89bed08954df57b98100103b",
+        "title": "refactor: simplify Radar referral loading and display",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T17:22:28Z"
+      },
+      {
+        "n": 24650,
+        "head": "e71f97faa9f841670d1c0a6bde944614fa5c37d1",
+        "title": "refactor: simplify DeepSeek image handling and cover citation parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T17:22:50Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T16:50:27.062Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T17:24:37.244Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "c9b3b949743e00c041a5e568489dd73531b4c279",
@@ -163,11 +170,80 @@
         "title": "fix(memory): clean-up keeps memories for the retention set on the memory page",
         "author": "serenity-X",
         "labeledAt": "2026-12-29T16:18:28Z"
+      },
+      {
+        "n": 24068,
+        "head": "2f0b4e254a0cad98bf6457e7f874bd281170cbcb",
+        "title": "fix(chatcore): fail a non-stream call when the stream reports an error after text",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T16:18:45Z"
+      },
+      {
+        "n": 24622,
+        "head": "bfb85cac40af743df70c679aedd74b26b51e676c",
+        "title": "fix(bedrock): preserve cache points on tool results and system messages",
+        "author": "Musaab1103",
+        "labeledAt": "2026-12-29T16:19:28Z"
+      },
+      {
+        "n": 24626,
+        "head": "d5fa70305fe1098237d3846aefcef5bb62e825ed",
+        "title": "fix(models): preserve discovered image MIME input capabilities",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-29T16:19:44Z"
+      },
+      {
+        "n": 24613,
+        "head": "ae4c0586f03257e43a722b109225f3a4ed2d2737",
+        "title": "fix(providers): settle muse-spark-web WS after final snapshot and deduplicate stream deltas",
+        "author": "yuearc",
+        "labeledAt": "2026-12-29T16:25:26Z"
+      },
+      {
+        "n": 24143,
+        "head": "2956911362832ee68798b728cc6236db89ced093",
+        "title": "fix(api): show provider errors to Ollama clients",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T16:33:04Z"
+      },
+      {
+        "n": 23982,
+        "head": "f975a3a01eca75076fb1437e8f03c8a6acac1774",
+        "title": "fix(chatgpt-web): save the renewed login and report a signed-out account",
+        "author": "kundeng",
+        "labeledAt": "2026-12-29T16:35:27Z"
+      },
+      {
+        "n": 20082,
+        "head": "76140708ea04dcf935cdefe22b4ce12c4eb47b56",
+        "title": "fix(arena): fall back to HF /rows when /filter is rate-limited",
+        "author": "kingiu",
+        "labeledAt": "2026-12-29T16:36:58Z"
+      },
+      {
+        "n": 24669,
+        "head": "ad73093c907488394188074a123ea6fbace1f629",
+        "title": "fix(quota): keep the pool burn rate steady when the window rolls over",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T16:42:04Z"
+      },
+      {
+        "n": 24599,
+        "head": "b5c41895e1a827d00c37917f9a615d93c31f9dff",
+        "title": "fix(providers): return the error Dola reports when it refuses a request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T16:43:07Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
+      "ref": "omni-queue/release-v3.8.57/b196-5576882d8fde",
+      "status": "green",
+      "startedAt": "2026-12-29T16:50:27.062Z",
+      "signatures": []
+    },
     {
       "baseSha": "f980dd7f61fb1ff09a69c9dcd84d162377df8c85",
       "ref": "omni-queue/release-v3.8.57/b195-f980dd7f61fb",
@@ -230,107 +306,21 @@
       "status": "green",
       "startedAt": "2026-12-29T07:37:38.385Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
-      "ref": "omni-queue/release-v3.8.57/b186-7d2ebbb9f112",
-      "status": "green",
-      "startedAt": "2026-12-29T06:40:22.310Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 197,
-    "ciRuns": 200,
-    "landedPrs": 785,
-    "landedBatches": 159,
+    "batchSeq": 198,
+    "ciRuns": 201,
+    "landedPrs": 794,
+    "landedBatches": 160,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T19:52:48.890Z",
-      "type": "batch-started",
-      "batchId": "b147",
-      "prs": [
-        24551,
-        24410,
-        24411,
-        24412,
-        24413,
-        24416,
-        24418,
-        24419,
-        24420,
-        24421,
-        24422,
-        24424
-      ],
-      "sha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
-      "detail": "12 PR(s) on 6937745d2833; window 12",
-      "labeledAt": {
-        "24410": "2026-12-28T19:31:16Z",
-        "24411": "2026-12-28T19:31:33Z",
-        "24412": "2026-12-28T19:31:48Z",
-        "24413": "2026-12-28T19:32:04Z",
-        "24416": "2026-12-28T19:32:24Z",
-        "24418": "2026-12-28T19:32:40Z",
-        "24419": "2026-12-28T19:32:59Z",
-        "24420": "2026-12-28T19:33:20Z",
-        "24421": "2026-12-28T19:33:40Z",
-        "24422": "2026-12-28T19:33:59Z",
-        "24424": "2026-12-28T19:34:18Z",
-        "24551": "2026-12-28T19:30:40Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
-    },
-    {
-      "at": "2026-12-28T19:52:55.201Z",
-      "type": "batch-started",
-      "batchId": "b148",
-      "prs": [
-        24546,
-        23328,
-        24554
-      ],
-      "sha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
-      "detail": "3 PR(s) on 9a1bd1dee368; window 12; stacked on b147, compared with 6937745d2833",
-      "labeledAt": {
-        "23328": "2026-12-28T19:36:38Z",
-        "24546": "2026-12-28T19:34:35Z",
-        "24554": "2026-12-28T19:49:38Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
-    },
-    {
-      "at": "2026-12-28T20:22:00.040Z",
-      "type": "checks-green",
-      "batchId": "b147",
-      "prs": [
-        24551,
-        24410,
-        24411,
-        24412,
-        24413,
-        24416,
-        24418,
-        24419,
-        24420,
-        24421,
-        24422,
-        24424
-      ],
-      "sha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52377978571"
-    },
     {
       "at": "2026-12-28T20:22:45.064Z",
       "type": "land-blessed",
@@ -4168,89 +4158,79 @@
       ],
       "sha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
+    },
+    {
+      "at": "2026-12-29T17:26:10.505Z",
+      "type": "land-blessed",
+      "batchId": "b196",
+      "prs": [
+        24068,
+        24622,
+        24626,
+        24613,
+        24143,
+        23982,
+        20082,
+        24669,
+        24599
+      ],
+      "sha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
+    },
+    {
+      "at": "2026-12-29T17:26:15.882Z",
+      "type": "landed",
+      "batchId": "b196",
+      "prs": [
+        24068,
+        24622,
+        24626,
+        24613,
+        24143,
+        23982,
+        20082,
+        24669,
+        24599
+      ],
+      "sha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
+    },
+    {
+      "at": "2026-12-29T17:27:51.376Z",
+      "type": "batch-started",
+      "batchId": "b198",
+      "prs": [
+        24651
+      ],
+      "sha": "903284b1f5636ecf70caf93c1472c7dd09b31a2f",
+      "detail": "1 PR(s) on c35adc037ec9; window 12; stacked on b197, compared with c9b3b949743e",
+      "labeledAt": {
+        "24651": "2026-12-29T17:23:28Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
     }
   ],
-  "updatedAt": "2026-12-29T17:26:07.872Z",
+  "updatedAt": "2026-12-29T17:27:53.115Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T17:23:30.496Z",
+  "lastFullReadAt": "2026-12-29T17:26:45.913Z",
   "stack": [
     {
-      "batchId": "b197",
-      "candidateRef": "omni-queue/release-v3.8.57/b197-c35adc037ec9",
-      "candidateSha": "c35adc037ec9d6bded6e7bdb69f5325018dbcba7",
-      "baseSha": "5576882d8fdebbdf6857bd42f1d299d723749aeb",
+      "batchId": "b198",
+      "candidateRef": "omni-queue/release-v3.8.57/b198-903284b1f563",
+      "candidateSha": "903284b1f5636ecf70caf93c1472c7dd09b31a2f",
+      "baseSha": "c35adc037ec9d6bded6e7bdb69f5325018dbcba7",
       "compareSha": "c9b3b949743e00c041a5e568489dd73531b4c279",
-      "treeSha": "23c9e4fb4236db81386543f08e271ce9e5c7a138",
+      "treeSha": "25e75bc0edcd163ac9709cee107599e6135de878",
       "prs": [
         {
-          "n": 24603,
-          "head": "71b121ed47f99692ac4df18896c0c5e68f8169dd",
-          "title": "fix(dashboard): show configured combo route targets",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-29T16:53:08Z"
-        },
-        {
-          "n": 24079,
-          "head": "0c69bbdecd2f13b6d0e98fb47772afd238ba7940",
-          "title": "fix(gemini): flatten nested unions recursively and inject object type before placeholders",
-          "author": "zhengqiuyang",
-          "labeledAt": "2026-12-29T16:59:24Z"
-        },
-        {
-          "n": 24674,
-          "head": "3df3b0cbb271c68b7eea991100adbaa0abadfd73",
-          "title": "fix(providers): list image input and reasoning efforts for zai/glm-5.4",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T17:06:02Z"
-        },
-        {
-          "n": 24081,
-          "head": "ed02c71d0635860c0947958eb4c816d483a4a95a",
-          "title": "fix(sse): a request restarted after a cooldown no longer repeats a 429 on the same URL",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-29T17:16:33Z"
-        },
-        {
-          "n": 24640,
-          "head": "b97531b533df7ae5c2edb341e46188c7f86553fa",
-          "title": "refactor: reuse Claude capability definitions within provider registries",
+          "n": 24651,
+          "head": "714774ba034098e271cfe52463fc3aa4c1f4ba82",
+          "title": "refactor: simplify gateway mirror selection and test settings precedence",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-29T17:21:10Z"
-        },
-        {
-          "n": 24642,
-          "head": "4943d1030e2f56a9876f5ace69786f0321e9c508",
-          "title": "refactor: share combo stream frame checks and test first output detection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T17:21:32Z"
-        },
-        {
-          "n": 24643,
-          "head": "1f9cd75b539fe4bbcb427e2af808d4d16bf4c1c9",
-          "title": "refactor: narrow response tool schemas and completed call snapshots",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T17:21:51Z"
-        },
-        {
-          "n": 24645,
-          "head": "b872d22ceff06770cea3f915958a14f3c2ea533c",
-          "title": "refactor: narrow buffered Gemini events and cover truncated responses",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T17:22:08Z"
-        },
-        {
-          "n": 24647,
-          "head": "d6095af73ab8119d89bed08954df57b98100103b",
-          "title": "refactor: simplify Radar referral loading and display",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T17:22:28Z"
-        },
-        {
-          "n": 24650,
-          "head": "e71f97faa9f841670d1c0a6bde944614fa5c37d1",
-          "title": "refactor: simplify DeepSeek image handling and cover citation parsing",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T17:22:50Z"
+          "labeledAt": "2026-12-29T17:23:28Z"
         }
       ],
       "chainPrs": [
@@ -4400,14 +4380,80 @@
           "title": "fix(providers): return the error Dola reports when it refuses a request",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-29T16:43:07Z"
+        },
+        {
+          "n": 24603,
+          "head": "71b121ed47f99692ac4df18896c0c5e68f8169dd",
+          "title": "fix(dashboard): show configured combo route targets",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-29T16:53:08Z"
+        },
+        {
+          "n": 24079,
+          "head": "0c69bbdecd2f13b6d0e98fb47772afd238ba7940",
+          "title": "fix(gemini): flatten nested unions recursively and inject object type before placeholders",
+          "author": "zhengqiuyang",
+          "labeledAt": "2026-12-29T16:59:24Z"
+        },
+        {
+          "n": 24674,
+          "head": "3df3b0cbb271c68b7eea991100adbaa0abadfd73",
+          "title": "fix(providers): list image input and reasoning efforts for zai/glm-5.4",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T17:06:02Z"
+        },
+        {
+          "n": 24081,
+          "head": "ed02c71d0635860c0947958eb4c816d483a4a95a",
+          "title": "fix(sse): a request restarted after a cooldown no longer repeats a 429 on the same URL",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T17:16:33Z"
+        },
+        {
+          "n": 24640,
+          "head": "b97531b533df7ae5c2edb341e46188c7f86553fa",
+          "title": "refactor: reuse Claude capability definitions within provider registries",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T17:21:10Z"
+        },
+        {
+          "n": 24642,
+          "head": "4943d1030e2f56a9876f5ace69786f0321e9c508",
+          "title": "refactor: share combo stream frame checks and test first output detection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T17:21:32Z"
+        },
+        {
+          "n": 24643,
+          "head": "1f9cd75b539fe4bbcb427e2af808d4d16bf4c1c9",
+          "title": "refactor: narrow response tool schemas and completed call snapshots",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T17:21:51Z"
+        },
+        {
+          "n": 24645,
+          "head": "b872d22ceff06770cea3f915958a14f3c2ea533c",
+          "title": "refactor: narrow buffered Gemini events and cover truncated responses",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T17:22:08Z"
+        },
+        {
+          "n": 24647,
+          "head": "d6095af73ab8119d89bed08954df57b98100103b",
+          "title": "refactor: simplify Radar referral loading and display",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T17:22:28Z"
+        },
+        {
+          "n": 24650,
+          "head": "e71f97faa9f841670d1c0a6bde944614fa5c37d1",
+          "title": "refactor: simplify DeepSeek image handling and cover citation parsing",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T17:22:50Z"
         }
       ],
-      "startedAt": "2026-12-29T17:24:37.244Z",
+      "startedAt": "2026-12-29T17:27:45.581Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T17:26:07.871Z"
-  }
+  ]
 }
