@@ -1102,33 +1102,36 @@ async function handleAdmittedChat(
 
   // Prompt-level combo tags (#20706): a leading `[tag]` on the newest user message
   // that carries one selects the routing combo. Explicit model ids win, and a tag can
-  // never widen the API key's allowed combos.
-  // An explicit reasoning rule is operator policy: it outranks a tag typed in the prompt,
-  // and both must not name different combos (dispatch and authorization would diverge).
-  const promptTagEligible = !reasoningDecision?.targetCombo;
-  let promptTagCombo: any = null;
-  if (promptTagEligible) {
-    const promptTag = applyPromptTagRouting(body, {
-      combos: (await getCombosCachedForChat()).map((candidate) => candidate.name),
-      allowedCombos: apiKeyInfo?.allowedCombos ?? null,
-      eligibleModel: admittedModelStr,
-    });
-    if (promptTag.combo) {
-      // Exact-name lookup, and the record itself is carried into dispatch: rebuilding the
-      // name as `combo/<name>` could select a different record when both spellings exist.
-      promptTagCombo = await getCombo(promptTag.combo);
-      if (promptTagCombo) {
-        log.info("PROMPT-TAG", `[${promptTag.tag}] -> combo "${promptTagCombo.name}"`);
-        body = { ...promptTag.body, model: promptTagCombo.name };
-        resolvedModelStr = promptTagCombo.name;
-      } else {
-        log.warn("PROMPT-TAG", `[${promptTag.tag}] resolved to missing combo "${promptTag.combo}"`);
+  // never widen the API key's allowed combos. The whole block is opt-in and off by
+  // default, so an install that has not enabled the flag behaves exactly as before.
+  if (isFeatureFlagEnabled("PROMPT_TAG_ROUTING_ENABLED")) {
+    // An explicit reasoning rule is operator policy: it outranks a tag typed in the prompt,
+    // and both must not name different combos (dispatch and authorization would diverge).
+    const promptTagEligible = !reasoningDecision?.targetCombo;
+    if (promptTagEligible) {
+      const promptTag = applyPromptTagRouting(body, {
+        combos: (await getCombosCachedForChat()).map((candidate) => candidate.name),
+        allowedCombos: apiKeyInfo?.allowedCombos ?? null,
+        eligibleModel: admittedModelStr,
+      });
+      if (promptTag.combo) {
+        // Resolve the canonical combo name. This exact name is then used for combo
+        // resolution, authorization, `body.model` and the PROMPT-TAG log.
+        const promptTagCombo = await getCombo(promptTag.combo);
+        if (promptTagCombo && typeof promptTagCombo.name === "string") {
+          const promptTagComboName = promptTagCombo.name;
+          log.info("PROMPT-TAG", `[${promptTag.tag}] -> combo "${promptTagComboName}"`);
+          body = { ...promptTag.body, model: promptTagComboName };
+          resolvedModelStr = promptTagComboName;
+        } else {
+          log.warn("PROMPT-TAG", `[${promptTag.tag}] resolved to missing combo "${promptTag.combo}"`);
+        }
+      } else if (promptTag.tag) {
+        log.debug("PROMPT-TAG", `[${promptTag.tag}] ignored (${promptTag.reason})`);
       }
-    } else if (promptTag.tag) {
-      log.debug("PROMPT-TAG", `[${promptTag.tag}] ignored (${promptTag.reason})`);
+    } else if (reasoningDecision?.targetCombo) {
+      log.debug("PROMPT-TAG", "tag not consulted: a reasoning rule already selected the combo");
     }
-  } else if (reasoningDecision?.targetCombo) {
-    log.debug("PROMPT-TAG", "tag not consulted: a reasoning rule already selected the combo");
   }
 
   const autoRouting = await resolveAutoRoutingState(resolvedModelStr);
@@ -1136,7 +1139,10 @@ async function handleAdmittedChat(
 
   // Check if model is a combo (has multiple models with fallback)
   telemetry.startPhase("resolve");
-  const comboRouting = await resolveChatCombo(request, apiKeyInfo, autoRouting, reasoningRouting);
+  const comboRouting = await resolveChatCombo(request, apiKeyInfo, autoRouting, {
+    modelStr: resolvedModelStr,
+    reasoningDecision,
+  });
   if (comboRouting instanceof Response) return comboRouting;
   let { combo } = comboRouting;
   if (combo) {
@@ -1164,7 +1170,7 @@ async function handleAdmittedChat(
     if (judgeRefusal) return judgeRefusal;
     log.info(
       "CHAT",
-      `Combo "${modelStr}" [${combo.strategy || "priority"}] with ${combo.models.length} models`
+      `Combo "${resolvedModelStr}" [${combo.strategy || "priority"}] with ${combo.models.length} models`
     );
 
     // Pre-check function used by combo routing. A live-test marker may skip

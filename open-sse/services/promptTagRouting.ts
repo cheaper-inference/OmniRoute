@@ -73,7 +73,9 @@ const LEADING_TAG = /^\s*\[([^[\]\n]{1,64})\]/;
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._/:-]*$/;
 
 /** Reads a leading `[tag]` from a message body. */
-export function readPromptTag(text: string | null | undefined): { tag: string; length: number } | null {
+export function readPromptTag(
+  text: string | null | undefined
+): { tag: string; length: number } | null {
   const match = LEADING_TAG.exec(String(text ?? ""));
   if (!match) return null;
   return { tag: match[1].trim(), length: match[0].length };
@@ -102,7 +104,11 @@ function slotOf(message: unknown): { slot: PromptTagSlot; partIndex: number | nu
   if (Array.isArray(content)) {
     for (let partIndex = 0; partIndex < content.length; partIndex += 1) {
       const part = content[partIndex];
-      if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
+      if (
+        part &&
+        typeof part === "object" &&
+        typeof (part as { text?: unknown }).text === "string"
+      ) {
         const holder = part as { text: string };
         return {
           partIndex,
@@ -129,7 +135,11 @@ function scanList(list: unknown, listName: "messages" | "input"): PromptTagHit |
     if (!located) continue;
     const tag = readPromptTag(located.slot.read());
     if (tag) {
-      return { ...tag, slot: located.slot, where: { list: listName, index, partIndex: located.partIndex } };
+      return {
+        ...tag,
+        slot: located.slot,
+        where: { list: listName, index, partIndex: located.partIndex },
+      };
     }
   }
   return null;
@@ -174,13 +184,16 @@ export function stripPromptTag(hit: PromptTagHit): string {
 /**
  * Returns a copy of the body whose tagged message no longer carries the tag.
  *
- * The caller's body is left untouched on purpose: handlers keep the same message objects
- * in the history persisted for `previous_response_id` continuations, and a continuation
- * that carries only a tool result has nothing else to read the tag from. Only the upstream
- * request may lose it.
+ * This function does not mutate the caller's body. The handler reassigns its local `body`
+ * to this stripped copy, so downstream dispatch sees the stripped request. A reference
+ * captured earlier from the original body (such as the `clientRawRequest.effectiveInput`
+ * continuation snapshot) can still carry the tag.
  */
 export function bodyWithoutPromptTag(body: PromptTagBody, hit: PromptTagHit): PromptTagBody {
-  const rest = hit.slot.read().slice(hit.length).replace(/^[ \t]+/, "");
+  const rest = hit.slot
+    .read()
+    .slice(hit.length)
+    .replace(/^[ \t]+/, "");
   if (hit.where.index < 0) return { ...body, input: rest };
 
   const rewrite = (list: unknown): unknown => {
@@ -263,7 +276,9 @@ export function resolvePromptTagCombo(
 
 /** True when the request already names a concrete model and must not be re-routed. */
 export function requestNamesExplicitModel(model: unknown, combos: readonly string[]): boolean {
-  const value = String(model ?? "").trim().toLowerCase();
+  const value = String(model ?? "")
+    .trim()
+    .toLowerCase();
   if (!value) return false;
   if (value.startsWith("combo/") || value.startsWith("auto/")) return false;
   return !(combos ?? []).some((combo) => combo.trim().toLowerCase() === value);
@@ -297,7 +312,11 @@ export function applyPromptTagRouting(
   if (!resolved.combo) {
     // resolvePromptTagCombo only reports "ok" together with a combo, so narrow explicitly
     // instead of widening the caller's verdict union with a reason it cannot produce.
-    return { combo: null, reason: resolved.reason === "forbidden" ? "forbidden" : "unknown", tag: hit.tag };
+    return {
+      combo: null,
+      reason: resolved.reason === "forbidden" ? "forbidden" : "unknown",
+      tag: hit.tag,
+    };
   }
 
   return { combo: resolved.combo, tag: hit.tag, body: bodyWithoutPromptTag(body, hit) };

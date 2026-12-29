@@ -71,10 +71,14 @@ test("a tag never widens API key permissions", () => {
     reason: "forbidden",
   });
   assert.equal(
-    resolvePromptTagCombo("audit-pro", { combos: COMBOS, allowedCombos: ["combo/audit-pro"] }).combo,
+    resolvePromptTagCombo("audit-pro", { combos: COMBOS, allowedCombos: ["combo/audit-pro"] })
+      .combo,
     "audit-pro"
   );
-  assert.equal(resolvePromptTagCombo("audit-pro", { combos: COMBOS, allowedCombos: ["*"] }).combo, "audit-pro");
+  assert.equal(
+    resolvePromptTagCombo("audit-pro", { combos: COMBOS, allowedCombos: ["*"] }).combo,
+    "audit-pro"
+  );
 });
 
 test("an explicit model in the request outranks the tag", () => {
@@ -83,7 +87,10 @@ test("an explicit model in the request outranks the tag", () => {
   assert.equal(requestNamesExplicitModel("coding-fast", COMBOS), false);
   assert.equal(requestNamesExplicitModel("auto/best-fast", COMBOS), false);
 
-  const body = { model: "ttc/claude-sonnet-5-5", messages: [{ role: "user", content: "[audit] привет" }] };
+  const body = {
+    model: "ttc/claude-sonnet-5-5",
+    messages: [{ role: "user", content: "[audit] привет" }],
+  };
   const verdict = applyPromptTagRouting(body, { combos: COMBOS });
   assert.equal(verdict.combo, null);
   assert.equal(verdict.combo === null && verdict.reason, "explicit-model");
@@ -91,26 +98,36 @@ test("an explicit model in the request outranks the tag", () => {
 });
 
 test("applies routing and strips the tag in the returned body only", () => {
-  const viaAlias = { model: "combo/coding-fast", messages: [{ role: "user", content: "[audit] привет" }] };
+  const viaAlias = {
+    model: "combo/coding-fast",
+    messages: [{ role: "user", content: "[audit] привет" }],
+  };
   const aliasVerdict = applyPromptTagRouting(viaAlias, {
     combos: COMBOS,
     aliases: { audit: "audit-pro" },
   });
   assert.equal(aliasVerdict.combo, "audit-pro");
   assert.ok(aliasVerdict.combo);
-  // The caller's body keeps the tag: it is the history persisted for continuation turns.
+  // The helper leaves the caller's body intact; the handler later dispatches the returned
+  // copy. A pre-strip continuation snapshot can therefore still carry the tag.
   assert.equal((viaAlias.messages[0] as { content: string }).content, "[audit] привет");
   const sent = (aliasVerdict.body.messages as Array<{ content: string }>)[0];
   assert.equal(sent.content, "привет");
   // ...and the original message object is not the one sent upstream.
   assert.notEqual(sent, viaAlias.messages[0]);
 
-  const exact = { model: "combo/coding-fast", messages: [{ role: "user", content: "[audit-pro] привет" }] };
+  const exact = {
+    model: "combo/coding-fast",
+    messages: [{ role: "user", content: "[audit-pro] привет" }],
+  };
   assert.equal(applyPromptTagRouting(exact, { combos: COMBOS }).combo, "audit-pro");
 });
 
 test("prose in brackets is not treated as a routing tag", () => {
-  const body = { model: "combo/coding-fast", messages: [{ role: "user", content: "[see the docs] как?" }] };
+  const body = {
+    model: "combo/coding-fast",
+    messages: [{ role: "user", content: "[see the docs] как?" }],
+  };
   const verdict = applyPromptTagRouting(body, { combos: COMBOS });
   assert.equal(verdict.combo, null);
   assert.equal(isIdentifierTag("see the docs"), false);
@@ -120,7 +137,10 @@ test("prose in brackets is not treated as a routing tag", () => {
 test("ambiguous case-insensitive combo names are not guessed", () => {
   const mixed = ["Audit", "audit", "coding-fast"];
   assert.equal(resolvePromptTagCombo("audit", { combos: mixed }).combo, "audit");
-  assert.deepEqual(resolvePromptTagCombo("AUDIT", { combos: mixed }), { combo: null, reason: "unknown" });
+  assert.deepEqual(resolvePromptTagCombo("AUDIT", { combos: mixed }), {
+    combo: null,
+    reason: "unknown",
+  });
 });
 
 test("eligibility is decided on the model the client admitted, not the rewritten one", () => {
@@ -144,6 +164,7 @@ test("strips the tag from content parts without touching the caller's parts", ()
   assert.ok(verdict.combo);
   const originalParts = body.messages[0].content as Array<{ text: string }>;
   assert.equal(originalParts[0].text, "[og] привет");
-  const sentParts = (verdict.body.messages as Array<{ content: Array<{ text: string }> }>)[0].content;
+  const sentParts = (verdict.body.messages as Array<{ content: Array<{ text: string }> }>)[0]
+    .content;
   assert.equal(sentParts[0].text, "привет");
 });
