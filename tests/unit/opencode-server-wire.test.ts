@@ -25,8 +25,9 @@ import {
 } from "../../open-sse/services/opencodeServerWire.ts";
 
 // Pure helpers extracted from open-sse/executors/opencodeServer.ts. The end-to-end
-// wire behaviour stays covered by tests/unit/opencode-server-executor.test.ts
-// against a fake `opencode serve`; these pin the branches one by one.
+// wire behaviour stays covered by tests/unit/opencode-server-executor.test.ts (v1)
+// and tests/unit/opencode-server-executor-v2.test.ts (v2) against a fake
+// `opencode serve`; these pin the branches one by one.
 
 const TOOLS = [{ name: "get_weather", description: "weather", parameters: {} }];
 
