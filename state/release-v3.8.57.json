@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 206,
-    "ciRuns": 209,
+    "batchSeq": 207,
+    "ciRuns": 210,
     "landedPrs": 843,
     "landedBatches": 169,
     "redBatches": 31,
@@ -108,42 +108,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T22:42:53.045Z",
-      "type": "batch-started",
-      "batchId": "b159",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
-      "detail": "bisect of b151: 11 PR(s) on 7825a70efbe1",
-      "labeledAt": {
-        "22532": "2026-12-28T20:27:47Z",
-        "22925": "2026-12-28T20:27:39Z",
-        "24442": "2026-12-28T20:35:51Z",
-        "24443": "2026-12-28T20:36:01Z",
-        "24444": "2026-12-28T20:36:13Z",
-        "24455": "2026-12-28T20:36:26Z",
-        "24457": "2026-12-28T20:36:40Z",
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z",
-        "24465": "2026-12-28T20:25:33Z",
-        "24529": "2026-12-28T20:25:43Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52401306984"
-    },
     {
       "at": "2026-12-28T23:10:43.550Z",
       "type": "checks-red",
@@ -3818,8 +3782,154 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52606856040"
+    },
+    {
+      "at": "2026-12-29T20:39:09.034Z",
+      "type": "batch-started",
+      "batchId": "b207",
+      "prs": [
+        20189,
+        24695,
+        24696,
+        24697,
+        24698,
+        24699,
+        24700,
+        24701,
+        24702,
+        24703,
+        24704,
+        24705
+      ],
+      "sha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+      "detail": "12 PR(s) on 53f808397829; window 12; stacked on b206, compared with e094a34ad774",
+      "labeledAt": {
+        "20189": "2026-12-29T20:29:06Z",
+        "24695": "2026-12-29T20:29:22Z",
+        "24696": "2026-12-29T20:29:37Z",
+        "24697": "2026-12-29T20:29:54Z",
+        "24698": "2026-12-29T20:30:10Z",
+        "24699": "2026-12-29T20:30:25Z",
+        "24700": "2026-12-29T20:30:42Z",
+        "24701": "2026-12-29T20:31:00Z",
+        "24702": "2026-12-29T20:31:16Z",
+        "24703": "2026-12-29T20:31:32Z",
+        "24704": "2026-12-29T20:31:49Z",
+        "24705": "2026-12-29T20:32:10Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52608861486"
     }
   ],
-  "updatedAt": "2026-12-29T20:28:41.103Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-29T20:39:10.907Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-29T20:38:06.612Z",
+  "stack": [
+    {
+      "batchId": "b207",
+      "candidateRef": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
+      "candidateSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+      "baseSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
+      "compareSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
+      "treeSha": "2cc3e8c2724ed02a3722f97319c98779184bf87c",
+      "prs": [
+        {
+          "n": 20189,
+          "head": "c4d87f04fdc3a7def4eb01500b1733d95dfae606",
+          "title": "fix(sse): normalize required counters in final Responses usage",
+          "author": "mauar82",
+          "labeledAt": "2026-12-29T20:29:06Z"
+        },
+        {
+          "n": 24695,
+          "head": "772ec4905fbd0c00ab13f909ff096b8613307db8",
+          "title": "refactor: simplify badge criteria checks and exercise threshold behavior",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:29:22Z"
+        },
+        {
+          "n": 24696,
+          "head": "74a80fdd2c3dfc60caa557ea743e607fe7c3b213",
+          "title": "refactor: narrow log export initialization errors and cover read-only operation and runner failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:29:37Z"
+        },
+        {
+          "n": 24697,
+          "head": "77f3a5aa31624f678a6bd39f689768956f23d377",
+          "title": "refactor: share Obsidian settings handling and test sync failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:29:54Z"
+        },
+        {
+          "n": 24698,
+          "head": "db01d92e1f6eec4c6e1de74041ce40b81cd50ae2",
+          "title": "test: exercise provider display values in call logs and usage analytics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:30:10Z"
+        },
+        {
+          "n": 24699,
+          "head": "588283b7ec8b7ecbb379b9db2b7b0fe8446e0a25",
+          "title": "refactor: narrow Zai stream termination reasons and cover network failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:30:25Z"
+        },
+        {
+          "n": 24700,
+          "head": "32dc54e5580dd341c7c6b86404f96c69a25fee14",
+          "title": "refactor: simplify output repair in the Devin executor",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:30:42Z"
+        },
+        {
+          "n": 24701,
+          "head": "f6da6a11e3b8acfe99f0ed763b762df635cd8d45",
+          "title": "test: cover chat admission settings and root layout metadata types",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:31:00Z"
+        },
+        {
+          "n": 24702,
+          "head": "eb1e18ca97628f94606b09f7c959de21d391ee2b",
+          "title": "refactor: narrow radar catalog entries and verify tool output",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:31:16Z"
+        },
+        {
+          "n": 24703,
+          "head": "15a0f8cebb48639240ebe12fcffa461db0704fdb",
+          "title": "test: exercise CLI setup previews and catalog and configuration serialization",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:31:32Z"
+        },
+        {
+          "n": 24704,
+          "head": "641ac4abbbfe199403367e45e68b2f48b557e5ba",
+          "title": "refactor: simplify memory engine status rows and type playground state",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:31:49Z"
+        },
+        {
+          "n": 24705,
+          "head": "1e1cb5c693a40b4206a0219692e49d3fab85c5f2",
+          "title": "test: type CLI backup manifests and packaging fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-29T20:32:10Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24606,
+          "head": "4eca244825b306104ecd96319f7e647b4ae30c91",
+          "title": "feat(search): add Epochal Search and Fetch provider",
+          "author": "drewbitt",
+          "labeledAt": "2026-12-29T20:26:19Z"
+        }
+      ],
+      "startedAt": "2026-12-29T20:39:03.523Z",
+      "status": "testing"
+    }
+  ]
 }
