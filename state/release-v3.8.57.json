@@ -3,13 +3,69 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b207",
+    "batchId": "b208",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
-    "candidateSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
-    "baseSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
-    "treeSha": "2cc3e8c2724ed02a3722f97319c98779184bf87c",
+    "candidateRef": "omni-queue/release-v3.8.57/b208-d9ef8db3e551",
+    "candidateSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
+    "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+    "treeSha": "31d90113b3974432e24eb75c09da40a905680de4",
     "prs": [
+      {
+        "n": 24726,
+        "head": "ef21663048f288ce71992bf8467d85da48bc5935",
+        "title": "refactor(sse): move the revoked-refresh and compression outcome blocks out of chatCore",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:39:41Z"
+      },
+      {
+        "n": 23780,
+        "head": "52d0c5fb3731a33b8292feb413d7b1b4943550d1",
+        "title": "fix(sse): auto-recover quota_preflight cooldowns across all providers and record window name",
+        "author": "insoln",
+        "labeledAt": "2026-12-29T20:39:58Z"
+      },
+      {
+        "n": 24612,
+        "head": "fdf424bc38a98dd22b899b7fa3df1fc995b555ab",
+        "title": "fix(combo): keep a conversation in progress on its model in auto combos",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:41:15Z"
+      },
+      {
+        "n": 24728,
+        "head": "2c0ec7fd8efacc2f52772a52d7f63f123bb435b4",
+        "title": "chore(models): derive the catalog permission digest through the shared helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:45:06Z"
+      },
+      {
+        "n": 24190,
+        "head": "91ff8e3b181d7a4cfe4d27345b254c091901596b",
+        "title": "feat(docker): add APK_PROXY build-arg for the apk install steps",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-29T20:46:04Z"
+      },
+      {
+        "n": 24731,
+        "head": "03389e02956a9f7a87691d10533e678c8c2a45f6",
+        "title": "fix(dashboard): show the quota pool status of its fullest window",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T20:52:49Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-29T20:58:08.836Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e094a34ad774b8dbddaa95135d756ecea799142b",
+    "chainPrs": [
+      {
+        "n": 24606,
+        "head": "4eca244825b306104ecd96319f7e647b4ae30c91",
+        "title": "feat(search): add Epochal Search and Fetch provider",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-29T20:26:19Z"
+      },
       {
         "n": 20189,
         "head": "c4d87f04fdc3a7def4eb01500b1733d95dfae606",
@@ -94,24 +150,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T20:32:10Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T20:39:03.523Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "e094a34ad774b8dbddaa95135d756ecea799142b",
-    "chainPrs": [
-      {
-        "n": 24606,
-        "head": "4eca244825b306104ecd96319f7e647b4ae30c91",
-        "title": "feat(search): add Epochal Search and Fetch provider",
-        "author": "drewbitt",
-        "labeledAt": "2026-12-29T20:26:19Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+      "ref": "omni-queue/release-v3.8.57/b207-568372b2eeb6",
+      "status": "green",
+      "startedAt": "2026-12-29T20:39:03.523Z",
+      "signatures": []
+    },
     {
       "baseSha": "53f8083978299b08c4c59c0fd73769b3eb313587",
       "ref": "omni-queue/release-v3.8.57/b206-53f808397829",
@@ -174,105 +222,21 @@
       "status": "green",
       "startedAt": "2026-12-29T17:27:45.581Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c35adc037ec9d6bded6e7bdb69f5325018dbcba7",
-      "ref": "omni-queue/release-v3.8.57/b197-c35adc037ec9",
-      "status": "green",
-      "startedAt": "2026-12-29T17:24:37.244Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 208,
-    "ciRuns": 211,
-    "landedPrs": 844,
-    "landedBatches": 170,
+    "batchSeq": 209,
+    "ciRuns": 212,
+    "landedPrs": 856,
+    "landedBatches": 171,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T23:24:05.626Z",
-      "type": "batch-started",
-      "batchId": "b161",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532
-      ],
-      "sha": "7ee8616d0aee639491668a46d43301eccf142910",
-      "detail": "bisect of b151: 6 PR(s) on 7825a70efbe1; prefix 6 of 11 (parallel round)",
-      "labeledAt": {
-        "22532": "2026-12-28T20:27:47Z",
-        "22925": "2026-12-28T20:27:39Z",
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z",
-        "24465": "2026-12-28T20:25:33Z",
-        "24529": "2026-12-28T20:25:43Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
-    },
-    {
-      "at": "2026-12-28T23:24:40.289Z",
-      "type": "batch-started",
-      "batchId": "b162",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443
-      ],
-      "sha": "eb2eb2de4db5dd4e0e2d4a3795fd31570368c99d",
-      "detail": "bisect of b151: 8 PR(s) on 7825a70efbe1; prefix 8 of 11 (parallel round)",
-      "labeledAt": {
-        "22532": "2026-12-28T20:27:47Z",
-        "22925": "2026-12-28T20:27:39Z",
-        "24442": "2026-12-28T20:35:51Z",
-        "24443": "2026-12-28T20:36:01Z",
-        "24463": "2026-12-28T20:25:14Z",
-        "24464": "2026-12-28T20:25:25Z",
-        "24465": "2026-12-28T20:25:33Z",
-        "24529": "2026-12-28T20:25:43Z"
-      },
-      "kind": "segment",
-      "root": "b151",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
-    },
-    {
-      "at": "2026-12-28T23:24:40.289Z",
-      "type": "bisect-split",
-      "batchId": "b160",
-      "prs": [
-        24463,
-        24464,
-        24465,
-        24529,
-        22925,
-        22532,
-        24442,
-        24443,
-        24444,
-        24455,
-        24457
-      ],
-      "sha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
-      "detail": "round of 3 prefixes of 11 PRs (3, 6, 8), all on 7825a70efbe1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
-    },
     {
       "at": "2026-12-28T23:31:35.179Z",
       "type": "checks-red",
@@ -3854,61 +3818,85 @@
       ],
       "sha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52613895512"
+    },
+    {
+      "at": "2026-12-29T21:07:51.281Z",
+      "type": "land-blessed",
+      "batchId": "b207",
+      "prs": [
+        20189,
+        24695,
+        24696,
+        24697,
+        24698,
+        24699,
+        24700,
+        24701,
+        24702,
+        24703,
+        24704,
+        24705
+      ],
+      "sha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52613895512"
+    },
+    {
+      "at": "2026-12-29T21:07:54.479Z",
+      "type": "landed",
+      "batchId": "b207",
+      "prs": [
+        20189,
+        24695,
+        24696,
+        24697,
+        24698,
+        24699,
+        24700,
+        24701,
+        24702,
+        24703,
+        24704,
+        24705
+      ],
+      "sha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52613895512"
+    },
+    {
+      "at": "2026-12-29T21:09:04.393Z",
+      "type": "batch-started",
+      "batchId": "b209",
+      "prs": [
+        24721
+      ],
+      "sha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+      "detail": "1 PR(s) on d9ef8db3e551; window 12; stacked on b208, compared with e094a34ad774",
+      "labeledAt": {
+        "24721": "2026-12-29T20:58:06Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52613895512"
     }
   ],
-  "updatedAt": "2026-12-29T21:07:48.977Z",
+  "updatedAt": "2026-12-29T21:09:05.715Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T20:57:09.314Z",
+  "lastFullReadAt": "2026-12-29T21:08:25.736Z",
   "stack": [
     {
-      "batchId": "b208",
-      "candidateRef": "omni-queue/release-v3.8.57/b208-d9ef8db3e551",
-      "candidateSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
-      "baseSha": "568372b2eeb634fa7989e3bc15845bc8086433c4",
+      "batchId": "b209",
+      "candidateRef": "omni-queue/release-v3.8.57/b209-241d1200c9c8",
+      "candidateSha": "241d1200c9c8f5c3753fe2c341ce3af4529ebeab",
+      "baseSha": "d9ef8db3e551ebf63abd0e96f709b4aba1082486",
       "compareSha": "e094a34ad774b8dbddaa95135d756ecea799142b",
-      "treeSha": "31d90113b3974432e24eb75c09da40a905680de4",
+      "treeSha": "cb716d4bfc3f54ba55698edf072fe8114db481d5",
       "prs": [
         {
-          "n": 24726,
-          "head": "ef21663048f288ce71992bf8467d85da48bc5935",
-          "title": "refactor(sse): move the revoked-refresh and compression outcome blocks out of chatCore",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T20:39:41Z"
-        },
-        {
-          "n": 23780,
-          "head": "52d0c5fb3731a33b8292feb413d7b1b4943550d1",
-          "title": "fix(sse): auto-recover quota_preflight cooldowns across all providers and record window name",
-          "author": "insoln",
-          "labeledAt": "2026-12-29T20:39:58Z"
-        },
-        {
-          "n": 24612,
-          "head": "fdf424bc38a98dd22b899b7fa3df1fc995b555ab",
-          "title": "fix(combo): keep a conversation in progress on its model in auto combos",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T20:41:15Z"
-        },
-        {
-          "n": 24728,
-          "head": "2c0ec7fd8efacc2f52772a52d7f63f123bb435b4",
-          "title": "chore(models): derive the catalog permission digest through the shared helper",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T20:45:06Z"
-        },
-        {
-          "n": 24190,
-          "head": "91ff8e3b181d7a4cfe4d27345b254c091901596b",
-          "title": "feat(docker): add APK_PROXY build-arg for the apk install steps",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-29T20:46:04Z"
-        },
-        {
-          "n": 24731,
-          "head": "03389e02956a9f7a87691d10533e678c8c2a45f6",
-          "title": "fix(dashboard): show the quota pool status of its fullest window",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T20:52:49Z"
+          "n": 24721,
+          "head": "996ed981737f70531ec554dd6b514e0468269324",
+          "title": "fix(sse): keep a Cline connection when one model is refused",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T20:58:06Z"
         }
       ],
       "chainPrs": [
@@ -4002,14 +3990,52 @@
           "title": "test: type CLI backup manifests and packaging fixtures",
           "author": "JxnLexn",
           "labeledAt": "2026-12-29T20:32:10Z"
+        },
+        {
+          "n": 24726,
+          "head": "ef21663048f288ce71992bf8467d85da48bc5935",
+          "title": "refactor(sse): move the revoked-refresh and compression outcome blocks out of chatCore",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:39:41Z"
+        },
+        {
+          "n": 23780,
+          "head": "52d0c5fb3731a33b8292feb413d7b1b4943550d1",
+          "title": "fix(sse): auto-recover quota_preflight cooldowns across all providers and record window name",
+          "author": "insoln",
+          "labeledAt": "2026-12-29T20:39:58Z"
+        },
+        {
+          "n": 24612,
+          "head": "fdf424bc38a98dd22b899b7fa3df1fc995b555ab",
+          "title": "fix(combo): keep a conversation in progress on its model in auto combos",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:41:15Z"
+        },
+        {
+          "n": 24728,
+          "head": "2c0ec7fd8efacc2f52772a52d7f63f123bb435b4",
+          "title": "chore(models): derive the catalog permission digest through the shared helper",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:45:06Z"
+        },
+        {
+          "n": 24190,
+          "head": "91ff8e3b181d7a4cfe4d27345b254c091901596b",
+          "title": "feat(docker): add APK_PROXY build-arg for the apk install steps",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-29T20:46:04Z"
+        },
+        {
+          "n": 24731,
+          "head": "03389e02956a9f7a87691d10533e678c8c2a45f6",
+          "title": "fix(dashboard): show the quota pool status of its fullest window",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T20:52:49Z"
         }
       ],
-      "startedAt": "2026-12-29T20:58:08.836Z",
+      "startedAt": "2026-12-29T21:09:00.824Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T21:07:48.977Z"
-  }
+  ]
 }
