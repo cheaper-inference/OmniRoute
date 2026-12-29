@@ -19,7 +19,6 @@ import {
 } from "../useApiKeyAccessForm";
 import TabErrorList from "./TabErrorList";
 import McpPermissionControls, {
-  type McpPermissionState,
   type McpToggleField,
 } from "../../../components/McpPermissionControls";
 
