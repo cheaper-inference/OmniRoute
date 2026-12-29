@@ -2,41 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b187",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b187-849b896df595",
-    "candidateSha": "849b896df59540c8f81f4e50052fb316c89a8c11",
-    "baseSha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
-    "treeSha": "a36e23cd1647b90be0d7e669beba8f2997998de4",
-    "prs": [
-      {
-        "n": 21372,
-        "head": "8ae6e40cabb69002d19c3eb2c9f4f8a24b15bb96",
-        "title": "deps: bump @opencode-ai/plugin from 1.15.7 to 1.19.6 in /@omniroute/opencode-plugin",
-        "author": "dependabot[bot]",
-        "labeledAt": "2026-12-29T07:36:41Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T07:37:38.385Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b187-849b896df595",
-      "requestedAt": "2026-12-29T08:05:43.434Z",
-      "afterMs": 1798531515000,
-      "runIds": [
-        52474383931
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Vitest (MCP / autoCombo / UI components)"
-      ]
-    },
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "849b896df59540c8f81f4e50052fb316c89a8c11",
+      "ref": "omni-queue/release-v3.8.57/b187-849b896df595",
+      "status": "green",
+      "startedAt": "2026-12-29T07:37:38.385Z",
+      "signatures": []
+    },
     {
       "baseSha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
       "ref": "omni-queue/release-v3.8.57/b186-7d2ebbb9f112",
@@ -99,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-29T04:35:10.596Z",
       "signatures": []
-    },
-    {
-      "baseSha": "48e68cb9007b097fba9f3f2a7cf6b6cb8438ca1c",
-      "ref": "omni-queue/release-v3.8.57/b177-48e68cb9007b",
-      "status": "green",
-      "startedAt": "2026-12-29T04:18:58.123Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -114,34 +81,13 @@
   "counters": {
     "batchSeq": 187,
     "ciRuns": 190,
-    "landedPrs": 730,
-    "landedBatches": 150,
+    "landedPrs": 731,
+    "landedBatches": 151,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T16:15:08.716Z",
-      "type": "checks-green",
-      "batchId": "b138",
-      "prs": [
-        24367
-      ],
-      "sha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52334478186"
-    },
-    {
-      "at": "2026-12-28T16:15:36.176Z",
-      "type": "land-blessed",
-      "batchId": "b138",
-      "prs": [
-        24367
-      ],
-      "sha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52334478186"
-    },
     {
       "at": "2026-12-28T16:15:39.421Z",
       "type": "landed",
@@ -4070,13 +4016,29 @@
         "Vitest (MCP / autoCombo / UI components)"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
+    },
+    {
+      "at": "2026-12-29T08:22:06.284Z",
+      "type": "land-blessed",
+      "batchId": "b187",
+      "prs": [
+        21372
+      ],
+      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
+    },
+    {
+      "at": "2026-12-29T08:22:09.525Z",
+      "type": "landed",
+      "batchId": "b187",
+      "prs": [
+        21372
+      ],
+      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52480707913"
     }
   ],
-  "updatedAt": "2026-12-29T08:22:03.245Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T08:15:38.974Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T08:22:03.244Z"
-  }
+  "updatedAt": "2026-12-29T08:22:16.877Z",
+  "batchWindow": 12
 }
