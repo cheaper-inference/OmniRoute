@@ -38,7 +38,7 @@ type WriteOpts = {
   log?: LoggerLike;
 };
 
-type RtkPointer = { id?: string | null; bytes?: number | null };
+type RtkPointers = NonNullable<CompressionStats["rtkRawOutputPointers"]>;
 
 type CalculateCost = typeof import("@/lib/usage/costCalculator").calculateCost;
 
@@ -46,7 +46,7 @@ type WriteDependencies = {
   calculateCost?: CalculateCost;
 };
 
-function buildRtkPointerFields(rtkPointers: RtkPointer[]) {
+function buildRtkPointerFields(rtkPointers: RtkPointers) {
   return {
     rtk_raw_output_pointer: rtkPointers[0]?.id ?? null,
     rtk_raw_output_bytes: rtkPointers[0]?.bytes ?? null,
@@ -74,7 +74,7 @@ function analyticsEngine(opts: WriteOpts): string {
 function buildAnalyticsRow(
   opts: WriteOpts,
   tokensSaved: number,
-  rtkPointers: RtkPointer[],
+  rtkPointers: RtkPointers,
   estimatedUsdSaved: number
 ) {
   const { stats } = opts;
@@ -138,7 +138,7 @@ export function writeCompressionSkip(opts: WriteOpts, skipReason: string): Promi
         request_id: opts.skillRequestId,
         skip_reason: skipReason,
       });
-    } catch (err) {
+    } catch (err: unknown) {
       opts.log?.warn?.(
         "COMPRESSION",
         "Compression skip-analytics write skipped: " +
@@ -158,7 +158,7 @@ export function writeCompressionAnalytics(
         await import("@/lib/db/compressionAnalytics");
       const { stats } = opts;
       const tokensSaved = Math.max(0, stats.originalTokens - stats.compressedTokens);
-      const rtkPointers = (stats.rtkRawOutputPointers ?? []) as RtkPointer[];
+      const rtkPointers = stats.rtkRawOutputPointers ?? [];
       let estimatedUsdSaved = 0;
       try {
         const calculateCost =
@@ -172,7 +172,7 @@ export function writeCompressionAnalytics(
           // (same opt-in as /api/usage/analytics, #5552).
           { serviceTier: opts.effectiveServiceTier, flatRateAsZero: true }
         );
-      } catch (err) {
+      } catch (err: unknown) {
         opts.log?.debug?.(
           "COMPRESSION",
           "Compression cost estimate skipped: " + (err instanceof Error ? err.message : String(err))
@@ -185,7 +185,7 @@ export function writeCompressionAnalytics(
       if (breakdownRows.length > 0) {
         insertCompressionEngineBreakdown(breakdownRows);
       }
-    } catch (err) {
+    } catch (err: unknown) {
       opts.log?.warn?.(
         "COMPRESSION",
         "Compression analytics write skipped: " + (err instanceof Error ? err.message : String(err))
