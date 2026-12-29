@@ -1,0 +1,1 @@
+- **fix(resilience):** An open TLS circuit now reports how long to wait. OmniRoute skips the blocked connection and stops retrying a POST that may already have reached the provider.

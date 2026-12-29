@@ -623,6 +623,17 @@ function resolveTlsFetchTimeoutMs(options: TlsFetchOptions): number {
   }).timeoutMs;
 }
 
+export class TlsCircuitOpenError extends Error {
+  readonly code = "TLS_CIRCUIT_OPEN";
+  readonly status = 503;
+  readonly retryAfterMs: number;
+
+  constructor(openUntil: number) {
+    super("TLS fingerprint circuit is open. No request was sent.");
+    this.retryAfterMs = Math.max(0, openUntil - Date.now());
+  }
+}
+
 export class TlsClient {
   private readonly createSessionFn: CreateSessionFn | null;
   private readonly sessions = new Map<string, WreqSession>();
@@ -968,10 +979,7 @@ export class TlsClient {
     const key = this.getSessionKey(resolvedProxy, options.sessionScope);
     if (!this.checkCircuit(key)) {
       const state = this.circuits.get(key);
-      const error = new Error("wreq-js circuit open — skipping TLS request") as Error & {
-        code?: string;
-      };
-      error.code = "TLS_CIRCUIT_OPEN";
+      const error = new TlsCircuitOpenError(state?.circuitOpenUntil ?? 0);
       if (state?.sessionHadCookies) {
         Object.defineProperty(error, "sessionHadCookies", {
           value: true,

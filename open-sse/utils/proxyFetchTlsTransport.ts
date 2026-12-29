@@ -1,4 +1,9 @@
-import { type TlsFetchOptions, guardTlsFirstByte } from "./tlsClient.ts";
+import { type TlsFetchOptions, TlsCircuitOpenError, guardTlsFirstByte } from "./tlsClient.ts";
+import {
+  markNoReplayResponse,
+  markNoSameConnectionReplayResponse,
+  markTransportReplayPolicy,
+} from "./noReplayResponse.ts";
 import { meterTrafficSend } from "./proxyTrafficTransport.ts";
 import { tlsFingerprintProviderAllowed } from "./tlsFingerprintExclusions.ts";
 import { sanitizeTransportError } from "./proxyTransportError.ts";
@@ -10,6 +15,7 @@ import {
   getEffectiveSignal,
   getResponseTimeoutOverrideMs,
   isAmbiguousFailureReplaySafe,
+  isPreSendConnectionError,
 } from "./proxyFetchTransportSupport.ts";
 import type { ProxyFetchDeps, TlsFingerprintStore } from "./proxyFetchTransport.ts";
 
@@ -76,13 +82,18 @@ export async function tryTlsSend(
       "sessionHadCookies" in error &&
       error.sessionHadCookies === true;
     if (!isAmbiguousFailureReplaySafe(input, options) || sessionHadCookies) {
-      throw sanitizeTransportError(
+      if (error instanceof TlsCircuitOpenError) {
+        throw markTransportReplayPolicy(error, markNoSameConnectionReplayResponse);
+      }
+      const failure = sanitizeTransportError(
         error,
         sessionHadCookies
           ? "TLS fingerprint request failed; stateful session cannot be replayed"
           : "TLS fingerprint request failed; request is not safe to replay",
         "TLS_FINGERPRINT_FAILED"
       );
+      if (isPreSendConnectionError(error)) throw failure;
+      throw markTransportReplayPolicy(failure, markNoReplayResponse);
     }
     console.warn(
       `[ProxyFetch] TLS fingerprint transport failed; using ${proxyUrl === null ? "direct" : "proxy"} dispatcher`

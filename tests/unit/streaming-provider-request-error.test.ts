@@ -20,6 +20,13 @@ const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/at
 const { runStreamingResponse } =
   await import("../../open-sse/handlers/chatCore/streamingResponse.ts");
 const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
+const { runNonStreamingProviderLeg } =
+  await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
+const { isNoReplayResponse, isNoSameConnectionReplayResponse } =
+  await import("../../open-sse/utils/noReplayResponse.ts");
+const { TlsClient } = await import("../../open-sse/utils/tlsClient.ts");
+const { setTlsClientForTest } = await import("../../open-sse/utils/proxyFetch.ts");
+const { tryTlsSend } = await import("../../open-sse/utils/proxyFetchTlsTransport.ts");
 
 before(() => coreDb.ensureDbInitialized());
 after(async () => {
@@ -185,6 +192,74 @@ function assertPersistedRequest(actual: unknown, captured: ReturnType<typeof req
   assert.deepEqual(actual, {
     ...captured,
     headers: { ...(captured.headers as Record<string, unknown>), authorization: "[REDACTED]" },
+  });
+}
+
+for (const stream of [true, false]) {
+  test(`TLS POST failure and open circuit have different retry policies (stream=${stream})`, async () => {
+    let sends = 0;
+    const client = new TlsClient(async () => ({
+      close() {},
+      getCookies: () => (stream ? {} : { session: "fixture" }),
+      fetch: async () => {
+        sends++;
+        if (sends === 1)
+          throw Object.assign(new Error("connection refused"), { code: "ECONNREFUSED" });
+        if (stream) throw new Error("transport failed");
+        throw Object.assign(new Error("socket closed"), { code: "ECONNRESET" });
+      },
+    }));
+    setTlsClientForTest(client);
+    const url = "https://upstream.example/v1";
+    const send = async () => {
+      await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+      assert.fail("unexpected fallback");
+    };
+    const run = async (): Promise<Response> => {
+      if (stream) {
+        const f = await fixture("codex");
+        try {
+          return (await f.run(send)).response.response;
+        } finally {
+          f.cleanup();
+        }
+      }
+      const leg = await runNonStreamingProviderLeg({
+        phase: "initial",
+        sourceBody: {},
+        provider: "codex",
+        allowAccountRotation: true,
+        allowModelFallback: false,
+        executeProviderRequest: send,
+        setRequestWireState() {},
+      });
+      assert.equal(leg.kind, "error");
+      return leg.result.response;
+    };
+    try {
+      const refused = await run();
+      assert.equal(isNoReplayResponse(refused), false);
+      assert.equal(isNoSameConnectionReplayResponse(refused), false);
+
+      await assert.rejects(send(), { code: stream ? "TLS_FINGERPRINT_FAILED" : "ECONNRESET" });
+      const failed = await run();
+      assert.equal(failed.status, 502);
+      assert.equal(isNoReplayResponse(failed), true);
+
+      const blocked = await run();
+      assert.equal(sends, 3);
+      assert.equal(blocked.status, 503);
+      assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+      const { error } = await blocked.json();
+      assert.equal(error.code, "TLS_CIRCUIT_OPEN");
+      assert.match(error.message, /circuit.*open/i);
+      assert.doesNotMatch(error.message, /replay/i);
+      assert.equal(isNoSameConnectionReplayResponse(blocked), true);
+      assert.equal(isNoReplayResponse(blocked), false);
+    } finally {
+      setTlsClientForTest(null);
+      await client.exit();
+    }
   });
 }
 
