@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json(
     {
-      entries: entries.map((e: any) => ({
+      entries: entries.map((e) => ({
         apiKeyId: e.apiKeyId,
         score: e.score,
       })),

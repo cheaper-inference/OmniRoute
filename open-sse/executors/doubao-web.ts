@@ -18,6 +18,12 @@ const DOLA_BOT_ID = "7339470689562525703";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
 
+/**
+ * How long a streaming request waits to learn whether Dola opens its reply with an error.
+ * After that the stream is handed over as is, and the readiness check keeps watching it.
+ */
+export const DOLA_EARLY_ERROR_WAIT_MS = 5_000;
+
 type JsonRecord = Record<string, unknown>;
 
 export interface DolaTextExtractionState {
@@ -412,12 +418,31 @@ export function extractDolaTextDeltas(data: unknown, state?: DolaTextExtractionS
 function extractDolaError(data: unknown): string {
   const root = asRecord(data);
   const payload = asRecord(root.data);
-  return (
+  const message =
     toString(root.message) ||
+    toString(root.error_msg) ||
     toString(payload.message) ||
     toString(payload.error_msg) ||
-    toString(payload.errorMessage)
-  );
+    toString(payload.errorMessage) ||
+    "Dola stream error";
+  const code = root.error_code ?? payload.error_code;
+  const hasCode = typeof code === "number" || toString(code) !== "";
+  return hasCode ? `${message} (code ${code})` : message;
+}
+
+/** Resolves with `promise`, or with null once `ms` have passed. */
+async function orNullAfter<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function isDolaBusyMessage(content: string): boolean {
@@ -448,6 +473,13 @@ function openAiCompletion(modelId: string, content: string): JsonRecord {
   };
 }
 
+/** Dola's "busy" text is a rate limit. Any other error it reports is an upstream failure. */
+function makeReplyErrorResult(message: string, body: unknown, url: string) {
+  return isDolaBusyMessage(message)
+    ? makeErrorResult(429, "Dola is temporarily busy. Please try again later.", body, url)
+    : makeErrorResult(502, `Dola error: ${message}`, body, url);
+}
+
 export class DoubaoWebExecutor extends BaseExecutor {
   constructor() {
     super("doubao-web", { id: "doubao-web", baseUrl: BASE_URL });
@@ -466,36 +498,53 @@ export class DoubaoWebExecutor extends BaseExecutor {
     return headers;
   }
 
-  private async collectText(upstream: Response, modelId: string): Promise<string> {
+  private async collectText(
+    upstream: Response,
+    modelId: string
+  ): Promise<{ text: string; error: string | null }> {
     const raw = await upstream.text();
     const state = createDolaTextExtractionState(modelId);
     const deltas: string[] = [];
+    let streamError: string | null = null;
 
     for (const block of raw.split(/\r?\n\r?\n/)) {
       const event = parseSseBlock(block);
-      if (event) deltas.push(...extractDolaTextDeltas(event.data, state));
+      if (!event) continue;
+      if (event.event === "STREAM_ERROR") streamError ??= extractDolaError(event.data);
+      else deltas.push(...extractDolaTextDeltas(event.data, state));
     }
     deltas.push(...flushDolaTextExtractionState(state));
 
-    return deltas.join("");
+    const text = deltas.join("");
+    if (isDolaBusyMessage(text)) return { text, error: text };
+    return { text, error: text ? null : streamError };
   }
 
+  /**
+   * `openingError` settles with Dola's message when the reply opens with an error, and with
+   * null as soon as text arrives or the stream ends.
+   */
   private createStream(upstream: Response, modelId: string, signal?: AbortSignal | null) {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
     const state = createDolaTextExtractionState(modelId);
     let sentDone = false;
+    let failure: unknown = null;
+    let settleOpening: (error: string | null) => void = () => {};
+    const openingError = new Promise<string | null>((resolve) => {
+      settleOpening = resolve;
+    });
 
-    return new ReadableStream({
+    const stream = new ReadableStream({
       async start(controller) {
         const reader = upstream.body?.getReader();
         if (!reader) {
+          settleOpening(null);
           controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
           return;
         }
         let buffer = "";
-        let errored = false;
         try {
           while (true) {
             const { done, value } = await reader.read();
@@ -508,16 +557,20 @@ export class DoubaoWebExecutor extends BaseExecutor {
               const event = parseSseBlock(block);
               if (!event) continue;
               if (event.event === "STREAM_ERROR") {
-                const message = extractDolaError(event.data) || "Dola stream error";
-                errored = true;
-                controller.error(new Error(message));
+                const message = extractDolaError(event.data);
+                failure = new Error(message);
+                settleOpening(message);
+                void reader.cancel().catch(() => {});
                 return;
               }
               for (const text of extractDolaTextDeltas(event.data, state)) {
                 controller.enqueue(
                   encoder.encode(`data: ${JSON.stringify(openAiChunk(modelId, text))}\n\n`)
                 );
+                settleOpening(null);
               }
+              // Reasoning text is held back until the answer starts, but it is already a reply.
+              if (state.bufferedDeltas.length > 0) settleOpening(null);
               if (event.event === "SSE_REPLY_END") {
                 sentDone = true;
                 controller.enqueue(encoder.encode("data: [DONE]\n\n"));
@@ -525,13 +578,11 @@ export class DoubaoWebExecutor extends BaseExecutor {
             }
           }
         } catch (err) {
-          if (!signal?.aborted) {
-            errored = true;
-            controller.error(err);
-          }
+          if (!signal?.aborted) failure = err;
           return;
         } finally {
-          if (errored) return;
+          settleOpening(null);
+          if (failure) return;
           for (const text of flushDolaTextExtractionState(state)) {
             controller.enqueue(
               encoder.encode(`data: ${JSON.stringify(openAiChunk(modelId, text))}\n\n`)
@@ -541,7 +592,44 @@ export class DoubaoWebExecutor extends BaseExecutor {
           controller.close();
         }
       },
+      // Runs once start() has ended and the queue is empty, so text already read from Dola
+      // reaches the client before the error does.
+      pull(controller) {
+        if (failure) controller.error(failure);
+      },
     });
+    return { stream, openingError };
+  }
+
+  /** Dola's reply as an OpenAI response, or the error it sent in place of one. */
+  private async readReply(
+    upstream: Response,
+    modelId: string,
+    wantStream: boolean | undefined,
+    signal?: AbortSignal | null
+  ): Promise<{ response: Response } | { error: string }> {
+    if (!wantStream) {
+      const { text, error } = await this.collectText(upstream, modelId);
+      if (error) return { error };
+      return {
+        response: new Response(JSON.stringify(openAiCompletion(modelId, text)), {
+          headers: { "Content-Type": "application/json" },
+        }),
+      };
+    }
+
+    const { stream, openingError } = this.createStream(upstream, modelId, signal);
+    const error = await orNullAfter(openingError, DOLA_EARLY_ERROR_WAIT_MS);
+    if (error) return { error };
+    return {
+      response: new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        },
+      }),
+    };
   }
 
   async execute(input: ExecuteInput) {
@@ -630,36 +718,14 @@ export class DoubaoWebExecutor extends BaseExecutor {
       };
     }
 
-    if (!wantStream) {
-      const content = await this.collectText(upstream, modelId);
-      if (isDolaBusyMessage(content)) {
-        return {
-          ...makeErrorResult(429, "Dola is temporarily busy. Please try again later.", body, url),
-          headers: reqHeaders,
-          transformedBody,
-        };
-      }
+    const reply = await this.readReply(upstream, modelId, wantStream, signal);
+    if ("error" in reply) {
       return {
-        response: new Response(JSON.stringify(openAiCompletion(modelId, content)), {
-          headers: { "Content-Type": "application/json" },
-        }),
-        url,
+        ...makeReplyErrorResult(reply.error, body, url),
         headers: reqHeaders,
         transformedBody,
       };
     }
-
-    return {
-      response: new Response(this.createStream(upstream, modelId, signal), {
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          Connection: "keep-alive",
-        },
-      }),
-      url,
-      headers: reqHeaders,
-      transformedBody,
-    };
+    return { response: reply.response, url, headers: reqHeaders, transformedBody };
   }
 }

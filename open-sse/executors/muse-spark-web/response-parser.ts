@@ -381,3 +381,277 @@ export function parseMetaAiResponseText(
     status: 200,
   };
 }
+
+// ─── WebSocket section extraction, entity sanitization, and delta reconciliation ───
+
+const META_INLINE_ENTITY_RUN_RE =
+  /([ \t]{0,4})(?:\{\{IE_\d{1,6}\}\}[^{}]{0,256}\{\{\/IE_\d{1,6}\}\}){1,32}/g;
+const META_STRAY_INLINE_ENTITY_TAG_RE = /\{\{\/?IE_\d{1,6}\}\}/g;
+const SECTION_TEXT_PATH_RE = /^\/sections\/(\d{1,3})\/view_model\/primitive\/text$/;
+const NO_SPACE_BEFORE_RE =
+  /[\s.,;:!?)\]}"'’”\u3001\u3002\uFF0C\uFF0E\uFF1B\uFF1A\uFF01\uFF1F\uFF09\u3011\u300B\u300D\u300F]/;
+const NON_ANSWER_TYPENAME_RE =
+  /spinner|loading|progress|status|thinking|reasoning|thought|disclaimer|feedback|citation|source|follow.?up|suggestion/i;
+
+const WIDGET_SCALAR_KEYS = [
+  "time",
+  "date",
+  "label",
+  "title",
+  "heading",
+  "subtitle",
+  "temperature",
+  "value",
+  "condition",
+  "description",
+  "summary",
+  "caption",
+  "markdown",
+  "text",
+  "body",
+] as const;
+
+const WIDGET_CONTAINER_KEYS = [
+  "view_model",
+  "primitive",
+  "primitives",
+  "children",
+  "sections",
+  "items",
+  "cards",
+  "entries",
+  "content",
+  "nested_responses",
+] as const;
+
+function isLineIndentPrefix(full: string, offset: number): boolean {
+  for (let i = offset - 1; i >= 0; i--) {
+    const ch = full[i];
+    if (ch === "\n" || ch === "\r") return true;
+    if (ch !== " " && ch !== "\t") return false;
+  }
+  return true;
+}
+
+/**
+ * Strip Meta AI internal inline-entity citation markers (`{{IE_n}}...{{/IE_n}}`)
+ * without mutating unrelated whitespace or markdown indentation.
+ */
+export function stripMetaInlineEntities(text: string): string {
+  if (!text.includes("{{IE_") && !text.includes("{{/IE_")) {
+    return text;
+  }
+
+  const stripped = text.replace(
+    META_INLINE_ENTITY_RUN_RE,
+    (match: string, leadingSpace: string, offset: number, full: string) => {
+      const before = offset > 0 ? full[offset - 1] : "";
+      const after = full[offset + match.length] ?? "";
+      if (isLineIndentPrefix(full, offset)) {
+        return after !== "" && after !== "\n" && after !== "\r" ? leadingSpace : "";
+      }
+      const needsSpace =
+        leadingSpace.length > 0 &&
+        before !== "" &&
+        !/\s/.test(before) &&
+        after !== "" &&
+        !NO_SPACE_BEFORE_RE.test(after);
+      return needsSpace ? " " : "";
+    }
+  );
+
+  return stripped.replace(META_STRAY_INLINE_ENTITY_TAG_RE, "");
+}
+
+function isNonAnswerNode(node: Record<string, unknown>): boolean {
+  return typeof node.__typename === "string" && NON_ANSWER_TYPENAME_RE.test(node.__typename);
+}
+
+function scalarToText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
+function cellToText(cell: unknown): string {
+  const direct = scalarToText(cell);
+  if (direct) return direct;
+  if (!isRecord(cell)) return "";
+  for (const key of ["text", "value", "label", "title"]) {
+    const text = scalarToText(cell[key]);
+    if (text) return text;
+  }
+  return "";
+}
+
+function formatTableRow(row: unknown): string | null {
+  const rawCells = Array.isArray(row)
+    ? row
+    : isRecord(row) && Array.isArray(row.cells)
+      ? row.cells
+      : null;
+  if (!rawCells) return null;
+  const cells = rawCells.map(cellToText);
+  return cells.some((cell) => cell.length > 0) ? cells.join(" | ") : null;
+}
+
+function formatWidgetTable(node: Record<string, unknown>): string[] {
+  const headerSource = Array.isArray(node.headers)
+    ? node.headers
+    : Array.isArray(node.columns)
+      ? node.columns
+      : null;
+  const rows = Array.isArray(node.rows) ? node.rows : null;
+  if (!headerSource && !rows) return [];
+
+  const lines: string[] = [];
+  if (headerSource) {
+    const headerLine = formatTableRow(headerSource);
+    if (headerLine) lines.push(headerLine);
+  }
+  for (const row of rows || []) {
+    const line = formatTableRow(row);
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+function formatStructuredWidgetObject(node: Record<string, unknown>): string | null {
+  let hasStringField = false;
+  const parts: string[] = [];
+  for (const key of WIDGET_SCALAR_KEYS) {
+    const val = node[key];
+    if (typeof val === "string" && val.trim()) {
+      hasStringField = true;
+      parts.push(val.trim());
+    } else if (
+      (key === "temperature" || key === "value") &&
+      typeof val === "number" &&
+      Number.isFinite(val)
+    ) {
+      parts.push(String(val));
+    }
+  }
+  return hasStringField && parts.length > 0 ? parts.join(" · ") : null;
+}
+
+function pushUniqueLine(lines: string[], seen: Set<string>, line: string): void {
+  const normalized = line.trim();
+  if (!normalized || seen.has(normalized)) return;
+  seen.add(normalized);
+  lines.push(normalized);
+}
+
+function collectWidgetLines(value: unknown, seen: Set<string>, depth = 0): string[] {
+  if (depth > 8 || value === null || value === undefined) return [];
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) => collectWidgetLines(entry, seen, depth + 1));
+  }
+  if (!isRecord(value) || isNonAnswerNode(value)) return [];
+
+  const lines: string[] = [];
+  const headerLine = formatStructuredWidgetObject(value);
+  if (headerLine) pushUniqueLine(lines, seen, headerLine);
+
+  for (const tableLine of formatWidgetTable(value)) {
+    const normalized = tableLine.trim();
+    if (normalized) lines.push(normalized);
+  }
+
+  for (const key of WIDGET_CONTAINER_KEYS) {
+    if (key in value) {
+      lines.push(...collectWidgetLines(value[key], seen, depth + 1));
+    }
+  }
+  return lines;
+}
+
+function readDirectPrimitiveText(viewModel: Record<string, unknown> | null): string | null {
+  if (!viewModel || isNonAnswerNode(viewModel)) return null;
+  if (Array.isArray(viewModel.primitives) && viewModel.primitives.length > 0) return null;
+  const primitive = isRecord(viewModel.primitive) ? viewModel.primitive : null;
+  if (!primitive || isNonAnswerNode(primitive)) return null;
+  return typeof primitive.text === "string" && primitive.text.length > 0 ? primitive.text : null;
+}
+
+function extractWsSectionText(section: unknown): string {
+  if (!isRecord(section) || isNonAnswerNode(section)) return "";
+  const viewModel = isRecord(section.view_model) ? section.view_model : null;
+  if (viewModel && isNonAnswerNode(viewModel)) return "";
+  const directText = readDirectPrimitiveText(viewModel);
+  if (directText !== null) return directText;
+  return collectWidgetLines(viewModel ?? section, new Set()).join("\n");
+}
+
+/**
+ * Extract per-section text preserving original section slot indices so subsequent
+ * JSON-patch paths (`/sections/<idx>/...`) align with the right slot.
+ */
+export function extractWsSectionsText(sections: readonly unknown[] | undefined): string[] {
+  if (!Array.isArray(sections)) return [];
+  return sections.map((section) => extractWsSectionText(section));
+}
+
+/**
+ * Apply Meta AI JSON-patch operations targeting section primitive text paths.
+ * Returns true if any section text was modified.
+ */
+export function applyWsPatchOperations(
+  rawSections: string[],
+  operations: ReadonlyArray<{ op?: string; path?: string; value?: unknown }> | undefined
+): boolean {
+  let changed = false;
+  for (const op of operations || []) {
+    if (typeof op.path !== "string" || typeof op.value !== "string") continue;
+    const match = SECTION_TEXT_PATH_RE.exec(op.path);
+    if (!match) continue;
+    const idx = Number(match[1]);
+    if (idx < 0 || idx >= 64) continue;
+    while (rawSections.length <= idx) rawSections.push("");
+
+    if (op.op === "delta") {
+      rawSections[idx] += op.value;
+      changed = true;
+    } else if (op.op === "replace" || op.op === "add") {
+      rawSections[idx] = op.value;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/**
+ * Reconcile buffered SSE `deltas` against a new canonical text value so that
+ * `deltas.join("") === nextText` always holds without duplicating or mid-slicing
+ * text across interleaved `patch` and `full` frames.
+ */
+export function reconcileStreamDeltas(
+  deltas: string[],
+  emittedText: string,
+  nextText: string
+): string {
+  if (nextText === emittedText) return emittedText;
+
+  if (nextText.startsWith(emittedText)) {
+    const suffix = nextText.slice(emittedText.length);
+    if (suffix) deltas.push(suffix);
+    return nextText;
+  }
+
+  let matched = 0;
+  let keepCount = 0;
+  while (keepCount < deltas.length) {
+    const chunk = deltas[keepCount];
+    if (nextText.startsWith(chunk, matched)) {
+      matched += chunk.length;
+      keepCount++;
+    } else {
+      break;
+    }
+  }
+
+  deltas.length = keepCount;
+  const remainder = nextText.slice(matched);
+  if (remainder) deltas.push(remainder);
+  return nextText;
+}

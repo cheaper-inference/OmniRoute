@@ -78,6 +78,7 @@ import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import { addJsonSchemaPrompt } from "../utils/jsonSchemaPrompt.ts";
 import {
   AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
   OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
@@ -514,13 +515,6 @@ export class DefaultExecutor extends BaseExecutor {
       case "gigachat":
         headers["Authorization"] = `Bearer ${credentials.accessToken || effectiveKey}`;
         break;
-      case "clarifai": {
-        const clarifaiToken = effectiveKey || credentials.accessToken;
-        if (clarifaiToken) {
-          headers["Authorization"] = `Key ${clarifaiToken}`;
-        }
-        break;
-      }
       case "azure-ai":
         if (effectiveKey || credentials.accessToken) {
           headers["api-key"] = effectiveKey || credentials.accessToken;
@@ -776,25 +770,7 @@ export class DefaultExecutor extends BaseExecutor {
     const schema = rf.type === "json_schema" ? rf.json_schema?.schema : undefined;
     if (rf.type === "json_schema" && !schema && !isDeepSeek) return body;
 
-    const schemaJson = schema ? JSON.stringify(schema, null, 2) : null;
-    const prompt =
-      schemaJson !== null
-        ? `You must respond with valid JSON that strictly follows this JSON schema:\n\`\`\`json\n${schemaJson}\n\`\`\`\nRespond ONLY with the JSON object, no other text and no markdown code fences.`
-        : "You must respond with valid JSON only (a single JSON object), no other text and no markdown code fences.";
-
-    const messages: Array<Record<string, unknown>> = Array.isArray(record.messages)
-      ? (record.messages as Array<Record<string, unknown>>).map((m) => ({ ...m }))
-      : [];
-    const sys = messages.find((m) => m.role === "system");
-    if (sys) {
-      if (typeof sys.content === "string") {
-        sys.content = `${sys.content}\n\n${prompt}`;
-      } else if (Array.isArray(sys.content)) {
-        sys.content = [...sys.content, { type: "text", text: `\n\n${prompt}` }];
-      }
-    } else {
-      messages.unshift({ role: "system", content: prompt });
-    }
+    const messages = addJsonSchemaPrompt(record.messages, schema);
 
     // kilocode's DeepSeek rejects ANY response_format (verified live 2026-08-15:
     // both json_schema AND json_object 400 with `param: response_format`) — strip
@@ -1026,12 +1002,13 @@ export class DefaultExecutor extends BaseExecutor {
         withDefaults = withoutStreamOptions;
       }
 
-      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models
+      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models, and for Moondream,
+      // which only documents the new name.
       if (targetFormat === "openai") {
-        const isRecentOpenAI = /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(
-          model
-        );
-        if (isRecentOpenAI && withDefaults && typeof withDefaults === "object") {
+        const usesNewLimitName =
+          this.provider === "moondream" ||
+          /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(model);
+        if (usesNewLimitName && withDefaults && typeof withDefaults === "object") {
           const defaultsRecord = withDefaults as Record<string, unknown>;
           if ("max_tokens" in defaultsRecord) {
             defaultsRecord.max_completion_tokens = defaultsRecord.max_tokens;

@@ -89,6 +89,7 @@ import {
 import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
+import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -401,6 +402,10 @@ export async function executeTargetAttempt(
       modelStr,
       dispatchTarget
     );
+    // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+    if (noteQuotaShareRefusal(result, target, (state.quotaShareRefusals ??= new Set()))) {
+      state.globalAttempts--;
+    }
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
       releaseRejectedQualityResponse(result, result);

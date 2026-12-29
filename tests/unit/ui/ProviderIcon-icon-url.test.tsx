@@ -19,6 +19,7 @@ vi.mock("next/image", () => ({
 }));
 
 const { default: ProviderIcon } = await import("@/shared/components/ProviderIcon");
+const { RUNTIME_RETIRED_PROVIDER_IDS } = await import("@/shared/constants/providerRetirement");
 
 // Prepare the real catalog during collection: cold Vite dependency evaluation
 // can exceed the per-test deadline under the full UI worker pool. The production
@@ -43,7 +44,6 @@ const PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE = [
   "byteplus",
   "cartesia",
   "cheaperinference",
-  "clarifai",
   "command-code",
   "digitalocean",
   "docker-model-runner",
@@ -66,7 +66,6 @@ const PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE = [
   "oci",
   "opencode",
   "openference",
-  "playht",
   "qianfan",
   "qiniu",
   "qwencloud",
@@ -277,8 +276,9 @@ describe("ProviderIcon — local SVG dimensions", () => {
 describe("ProviderIcon — unresolved local asset provenance", () => {
   it("covers the complete provider and alias inventory", () => {
     // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78.
-    expect(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE).toHaveLength(77);
-    expect(new Set(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE)).toHaveLength(77);
+    // Clarifai and PlayHT, retired after their shutdown, were two of the 77.
+    expect(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE).toHaveLength(75);
+    expect(new Set(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE)).toHaveLength(75);
   });
 
   it.each(PROVIDER_IDS_WITHOUT_LOCAL_ASSET_PROVENANCE)(
@@ -289,6 +289,19 @@ describe("ProviderIcon — unresolved local asset provenance", () => {
       expect(container.querySelector("img")).toBeNull();
       expect(container.querySelector('svg[data-provider-icon="generic"]')).not.toBeNull();
       expect(container.innerHTML).not.toContain("thesvg.org");
+    }
+  );
+});
+
+describe("ProviderIcon — retired providers", () => {
+  it.each([...RUNTIME_RETIRED_PROVIDER_IDS])(
+    "renders the internal generic icon for %s without contacting an icon CDN",
+    async (providerId) => {
+      const container = renderIcon({ providerId });
+      await settleIconImports();
+
+      expect(container.querySelector("img")).toBeNull();
+      expect(container.querySelector('svg[data-provider-icon="generic"]')).not.toBeNull();
     }
   );
 });

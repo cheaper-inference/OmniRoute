@@ -42,7 +42,7 @@ interface WizardSession {
 }
 
 async function deleteDraft(id: string): Promise<boolean> {
-  const res = await fetch(`/api/webhooks/${id}`, { method: "DELETE", keepalive: true }).catch(
+  const res = await fetch(`/api/webhooks/${id}`, { method: "DELETE", keepalive: true }).catch<null>(
     () => null
   );
   return res?.ok ?? false;
@@ -271,7 +271,7 @@ export function AddWebhookWizard({
         setCreatedId(id);
       }
       if (sessionRef.current === session) setStep(3);
-    } catch (err) {
+    } catch (err: unknown) {
       if (sessionRef.current === session) {
         setError(err instanceof Error ? err.message : t("saveFailed"));
       }
@@ -299,13 +299,13 @@ export function AddWebhookWizard({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(webhookErrorText(data.error, t("saveFailed")));
+        assertWebhookConfigSaved(res, data, t);
       }
       session.draftId = null;
       if (sessionRef.current !== session) return;
       onCreated();
       onClose();
-    } catch (err) {
+    } catch (err: unknown) {
       if (sessionRef.current === session) {
         setError(err instanceof Error ? err.message : t("saveFailed"));
       } else if (session.draftId) {

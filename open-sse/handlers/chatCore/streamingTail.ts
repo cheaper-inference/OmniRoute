@@ -7,6 +7,7 @@ import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
 } from "../../utils/droppedRequestFields.ts";
+import { MOVED_SCHEMA_FIELD } from "../../utils/jsonSchemaPrompt.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
@@ -33,6 +34,7 @@ import { FORMATS } from "../../translator/formats.ts";
 import { needsTranslation } from "../../translator/index.ts";
 import { runEmptyTurnRetryLoop } from "./emptyTurnRetryLoop.ts";
 import { requestFollowsToolCalls } from "../../utils/emptyTurnRetry.ts";
+import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import {
   createPassthroughStreamWithLogger,
@@ -41,6 +43,7 @@ import {
 } from "../../utils/stream.ts";
 import * as streamFailure from "../../utils/streamFailureFinalization.ts";
 import { isCustomJsonProviderData } from "../../utils/customJson.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
 import { resolveStreamReadinessTimeout } from "../../utils/streamReadinessPolicy.ts";
 import { maybeFallbackAfterReadiness } from "./streamReadinessFallback.ts";
@@ -142,6 +145,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     echoModel,
     effectiveModel,
     agentContext,
+    contentNoLog,
     endpointPath,
     executeProviderRequest,
     executor,
@@ -177,6 +181,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     reasoningReplayHistory,
     releaseTurnExecution,
     reqLogger,
+    routingLabels,
     requestToolIdentityMap,
     resolveReportedServiceTier,
     semanticCacheEnabled,
@@ -342,6 +347,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      ...routingLabels,
       latencyMs: Date.now() - startTime,
       status: failureResponse.status,
       connectionId: getCurrentConnectionId(),
@@ -391,15 +397,21 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // streaming path is untouched unless opted in).
   if (stream && providerResponse.ok && providerResponse.body) {
     let flushEmptyRetryArmed = false;
+    let otherAccountsOnly = false;
     try {
       // #20092: post-tool continuations arm the retry by default — an empty
       // continuation silently breaks an agentic loop, and the probe cost only
       // lands on turns that already carry submitted tool results.
       // A custom JSON business call may already have taken effect: an empty reply is final.
+      // So is the reply of a provider that marked the call as not to be repeated.
+      const operatorArmed = isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED");
       flushEmptyRetryArmed =
-        (isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") ||
-          requestFollowsToolCalls(body)) &&
-        !isCustomJsonProviderData(credentials?.providerSpecificData);
+        (operatorArmed || requestFollowsToolCalls(body)) &&
+        !isCustomJsonProviderData(credentials?.providerSpecificData) &&
+        !isNoSameConnectionReplayResponse(deps.providerResponse);
+      // A provider that bills per request is asked again on the same account only when the
+      // operator set the flag. Another account may still serve the turn.
+      otherAccountsOnly = !operatorArmed && getRegistryEntry(provider)?.billsPerRequest === true;
     } catch {
       flushEmptyRetryArmed = false;
     }
@@ -428,6 +440,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         getProviderCredentials,
         routing: { leased: Boolean(managedLease), forcedConnectionId, apiKey: apiKeyInfo },
         usedConnectionIds: deps.usedConnectionIds ?? null,
+        otherAccountsOnly,
         executeProviderRequest,
         onAccountSpent: (refused) =>
           runWithCodexResponseFence(refused, () =>
@@ -649,6 +662,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         streamStatus: normalizedStreamStatus,
         agentContext,
         apiKeyInfo,
+        noLog: contentNoLog,
       }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
@@ -664,6 +678,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model: billingModel,
       isCombo,
       comboStrategy,
+      ...routingLabels,
       startTime,
       ttft,
       streamItlMs,
@@ -758,7 +773,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
     // Semantic cache: store assembled streaming response for future cache hits
     storeStreamingSemanticCacheResponse({
-      enabled: semanticCacheEnabled,
+      // A schema moved into the prompt: the cache keeps no header to say so.
+      enabled:
+        semanticCacheEnabled &&
+        !getDroppedRequestFields(providerResponse).includes(MOVED_SCHEMA_FIELD),
       streamStatus,
       streamResponseBody,
       body: bodyForCacheWrite,

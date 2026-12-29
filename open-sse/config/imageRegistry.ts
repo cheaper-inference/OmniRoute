@@ -34,7 +34,7 @@ export {
 export function isGrokSubscriptionImagesEnabled(): boolean {
   try {
     return resolveRegisteredFeatureFlag("GROK_SUBSCRIPTION_IMAGES_ENABLED");
-  } catch (error) {
+  } catch (error: unknown) {
     console.error(
       "[imageRegistry] Failed to resolve GROK_SUBSCRIPTION_IMAGES_ENABLED, defaulting to disabled:",
       error instanceof Error ? error.message : error

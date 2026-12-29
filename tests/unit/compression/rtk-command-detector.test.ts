@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
+import { detectCommandFromText } from "../../../open-sse/services/compression/engines/rtk/commandDetector.ts";
 import {
   detectCommandOutput,
   detectCommandType,
@@ -114,5 +115,39 @@ describe("RTK command detector", () => {
     assert.equal(detection.type, "unknown");
     assert.ok(detection.confidence > 0);
     assert.deepEqual(detection.matchedPatterns, []);
+  });
+});
+
+describe("RTK command inference", () => {
+  it("counts blank lines toward the four-line window and rejects partial command names", () => {
+    const header = "gitlab report\r\n\r\nresults\r\n";
+    assert.equal(detectCommandFromText(header + "  $ git status  \r\n"), "git status");
+    assert.equal(detectCommandFromText(header + "\r\n$ git status"), null);
+  });
+
+  it("uses the last segment of the first command unless an explicit command is supplied", () => {
+    const output = "$ git status && git diff\n$ git branch";
+    const inferred = detectCommandType(output, "   ");
+    assert.equal(inferred.command, "git diff");
+    assert.equal(inferred.type, "git-diff");
+    const explicit = detectCommandType(output, " git log ");
+    assert.equal(explicit.command, "git log");
+    assert.equal(explicit.type, "git-log");
+  });
+
+  it("retains an unclassified command as stronger evidence than plain prose", () => {
+    const unknown = detectCommandType("ordinary output", "custom-runner");
+    assert.equal(unknown.type, "unknown");
+    assert.equal(unknown.command, "custom-runner");
+    assert.deepEqual(unknown.matchedPatterns, []);
+    assert.ok(unknown.confidence > detectCommandType("ordinary output").confidence);
+  });
+
+  it("caps confidence when the command and several output markers agree", () => {
+    const status = "On branch main\nChanges to be committed:\nUntracked files:";
+    const result = detectCommandType(status, "git status");
+    assert.equal(result.type, "git-status");
+    assert.equal(result.confidence, 1);
+    assert.ok(result.confidence > detectCommandType(status).confidence);
   });
 });
