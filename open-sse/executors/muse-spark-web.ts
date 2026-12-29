@@ -4,7 +4,11 @@ import WebSocket from "ws";
 
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
 import { getRotatingApiKey } from "../services/apiKeyRotator.ts";
-import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import {
+  prepareToolMessages,
+  buildToolAwareResult,
+  type OpenAIToolCall,
+} from "../translator/webTools.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
   normalizeSessionCookieHeader,
@@ -400,7 +404,8 @@ function buildStreamingResponse(
   reasoningDeltas: string[],
   model: string,
   id: string,
-  created: number
+  created: number,
+  toolCalls?: OpenAIToolCall[] | null
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
 
@@ -473,6 +478,28 @@ function buildStreamingResponse(
           );
         }
 
+        if (toolCalls) {
+          controller.enqueue(
+            encoder.encode(
+              sseChunk({
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                system_fingerprint: null,
+                choices: [
+                  {
+                    index: 0,
+                    delta: { tool_calls: toolCalls.map((call, index) => ({ index, ...call })) },
+                    finish_reason: null,
+                    logprobs: null,
+                  },
+                ],
+              })
+            )
+          );
+        }
+
         controller.enqueue(
           encoder.encode(
             sseChunk({
@@ -481,7 +508,14 @@ function buildStreamingResponse(
               created,
               model,
               system_fingerprint: null,
-              choices: [{ index: 0, delta: {}, finish_reason: "stop", logprobs: null }],
+              choices: [
+                {
+                  index: 0,
+                  delta: {},
+                  finish_reason: toolCalls ? "tool_calls" : "stop",
+                  logprobs: null,
+                },
+              ],
             })
           )
         );
@@ -1002,15 +1036,32 @@ async function buildSuccessResult(
   const created = Math.floor(Date.now() / 1000);
   const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
   const reasoningDeltas = parsed.reasoningDeltas;
+  // The WebSocket turn is already buffered. Parse the complete tool protocol
+  // before replaying SSE so an envelope split across deltas cannot leak as text.
+  const rawContent = parsed.content || deltas.join("");
+  const toolResult =
+    stream && hasTools ? buildToolAwareResult(rawContent, requestedTools, "muse") : null;
+  const streamDeltas =
+    toolResult && toolResult.content !== rawContent ? [toolResult.content] : deltas;
   let response = stream
-    ? new Response(buildStreamingResponse(deltas, reasoningDeltas, model, id, created), {
-        status: 200,
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          "X-Accel-Buffering": "no",
-        },
-      })
+    ? new Response(
+        buildStreamingResponse(
+          streamDeltas,
+          reasoningDeltas,
+          model,
+          id,
+          created,
+          toolResult?.toolCalls
+        ),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream",
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+          },
+        }
+      )
     : buildNonStreamingResponse(parsed.content, parsed.reasoningContent, model, id, created);
 
   if (hasTools && !stream) {

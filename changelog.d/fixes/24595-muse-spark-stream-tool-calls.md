@@ -1,0 +1,1 @@
+- **fix(providers):** Muse Spark Web streaming now returns parsed, indexed tool-call deltas instead of raw tool envelopes ([#24595](https://github.com/cheaper-inference/OmniRoute/issues/24595)) — thanks @hdmilhs for the report.
