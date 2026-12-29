@@ -114,6 +114,8 @@ export interface ProviderCandidate {
   circuitBreakerState: "CLOSED" | "HALF_OPEN" | "OPEN";
   costPer1MTokens: number;
   p95LatencyMs: number;
+  /** True when `p95LatencyMs` is a guess: this model has no measured latency yet. */
+  latencyAssumed?: boolean;
   /** Average time-to-first-token in ms, when stream telemetry is available. */
   avgTtftMs?: number;
   /** Average end-to-end request latency in ms, when usage telemetry is available. */
@@ -151,6 +153,7 @@ export interface ScoredProvider {
   score: number;
   factors: ScoringFactors;
   connectionId?: string;
+  latencyAssumed?: boolean;
 }
 
 /**
@@ -377,6 +380,7 @@ export function scorePool(
         score: calculateScore(factors, weights),
         factors,
         connectionId: candidate.connectionId,
+        latencyAssumed: candidate.latencyAssumed,
       };
     })
     .sort((a, b) => b.score - a.score);
@@ -403,20 +407,31 @@ export function findHeldScore(
 }
 
 /**
- * Pick for a conversation in progress: `held`, unless another candidate clearly wins. The lead does
- * not count what a rival gains from a lower price: a move costs the upstream prompt cache. A higher
- * price still counts against it.
+ * Pick for a conversation in progress: `held`, unless another candidate clearly wins. A move costs
+ * the upstream prompt cache, so a rival's lead does not count what it gains from a lower price, or
+ * from a faster latency when either of the two was guessed. Being dearer or slower still counts
+ * against it. Among the clear winners a lower price counts again, and a guess still does not.
  */
 export function keepHeldOrBest(
   ranked: ScoredProvider[],
   held: ScoredProvider,
   weights: ScoringWeights = DEFAULT_WEIGHTS
 ): ScoredProvider {
-  const winner = ranked.find((entry) => {
-    const cheaperBy = Math.max(0, entry.factors.costInv - held.factors.costInv);
-    return entry.score - held.score - weights.costInv * cheaperBy >= CLEAR_WINNER_THRESHOLD;
-  });
-  return winner ?? held;
+  const gain = (entry: ScoredProvider, factor: "costInv" | "latencyInv" | "stability") =>
+    weights[factor] * Math.max(0, entry.factors[factor] - held.factors[factor]);
+  let best = held;
+  let bestScore = -Infinity;
+  for (const entry of ranked) {
+    const guessed = entry.latencyAssumed || held.latencyAssumed;
+    const score =
+      entry.score - (guessed ? gain(entry, "latencyInv") + gain(entry, "stability") : 0);
+    const lead = score - held.score - gain(entry, "costInv");
+    if (lead >= CLEAR_WINNER_THRESHOLD && score > bestScore) {
+      best = entry;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /**

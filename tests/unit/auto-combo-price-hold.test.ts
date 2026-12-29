@@ -92,6 +92,7 @@ test.after(() => {
 type RunOptions = {
   routerStrategy?: string;
   modePack?: string;
+  weights?: Record<string, number>;
   seconds?: number;
   /** The only models whose account accepts the request; all of them when absent. */
   available?: string[];
@@ -111,6 +112,7 @@ async function turn(session: string, name: string, options: RunOptions = {}): Pr
         routerStrategy: options.routerStrategy ?? "rules",
         explorationRate: 0,
         ...(options.modePack ? { modePack: options.modePack } : {}),
+        ...(options.weights ? { weights: options.weights } : {}),
       },
       config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
     },
@@ -262,6 +264,18 @@ for (const state of ["CLOSED", "HALF_OPEN"]) {
   });
 }
 
+for (const routerStrategy of ["rules", "score"]) {
+  test(`auto (${routerStrategy}, hand-written weights): an assumed latency neither moves a conversation nor excludes a provider`, async () => {
+    const name = `hand-written-${routerStrategy}`;
+    const weights = { latencyInv: 0.6, costInv: 0.3, health: 0.1 };
+    const options = { routerStrategy, weights, seconds: 60 };
+    measure(name, MIDDLE, 60);
+    assert.equal(await turn("hand", name, { ...options, available: [MIDDLE] }), MIDDLE);
+    assert.equal(await turn("hand", name, options), MIDDLE);
+    assert.deepEqual(MODELS.filter(isExcluded), []);
+  });
+}
+
 const candidate = (provider: string, overrides: Record<string, unknown> = {}) => ({
   provider,
   model: `${provider}-model`,
@@ -330,6 +344,32 @@ test("a conversation that leaves its model goes to the best one, without a draw"
   const best = candidate("best", { p95LatencyMs: 2000, latencyStdDev: 200 });
   const close = candidate("close", { p95LatencyMs: 4000, latencyStdDev: 400 });
   assert.deepEqual(pickedFrom([held, close, best], { heldCandidate: held }), ["best"]);
+});
+
+test("a conversation that has to move does not choose by an assumed latency", () => {
+  const held = candidate("held", { quotaRemaining: 0, p95LatencyMs: 60_000, latencyStdDev: 6000 });
+  const guess = { p95LatencyMs: 100, latencyStdDev: 10 };
+  const other = candidate("other", guess);
+  const measured = candidate("measured", {
+    quotaRemaining: 90,
+    p95LatencyMs: 2000,
+    latencyStdDev: 200,
+  });
+  const config = { heldCandidate: held };
+  assert.deepEqual(pickedFrom([held, other, measured], config), ["other"]);
+  const guessed = candidate("other", { ...guess, latencyAssumed: true });
+  assert.deepEqual(pickedFrom([held, guessed, measured], config), ["measured"]);
+});
+
+test("a conversation that has to move takes the cheaper of two fast models", () => {
+  const held = candidate("held", { p95LatencyMs: 60_000, latencyStdDev: 6000 });
+  const faster = candidate("faster", { p95LatencyMs: 2000, latencyStdDev: 200 });
+  const cheaper = candidate("cheaper", {
+    costPer1MTokens: 0.1,
+    p95LatencyMs: 3000,
+    latencyStdDev: 300,
+  });
+  assert.deepEqual(pickedFrom([held, faster, cheaper], { heldCandidate: held }), ["cheaper"]);
 });
 
 test("with the cost-saver weights, speed alone does not move a conversation", () => {

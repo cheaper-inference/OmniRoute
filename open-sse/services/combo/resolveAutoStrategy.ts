@@ -302,51 +302,6 @@ async function findHeldCandidate(
 }
 
 /**
- * Whether the Rules engine will leave the model in use out of its choice. The engine picks among
- * the providers that self-healing has not excluded. With none left, it picks among the excluded
- * ones in HALF_OPEN, and with none of those either, among all of them.
- */
-function isDroppedBySelfHealing(
-  held: AutoProviderCandidate,
-  candidates: AutoProviderCandidate[]
-): boolean {
-  const healer = getSelfHealingManager();
-  return (
-    healer.isExcluded(held.provider) &&
-    candidates.some(
-      (candidate) =>
-        candidate.circuitBreakerState !== "OPEN" &&
-        (!healer.isExcluded(candidate.provider) ||
-          (candidate.circuitBreakerState === "HALF_OPEN" &&
-            held.circuitBreakerState !== "HALF_OPEN"))
-    )
-  );
-}
-
-/**
- * Keep a guessed latency from moving a conversation. When the held candidate or its rival has no
- * measured latency, the rival is scored as no faster than the held one. Only the routers that
- * honor a held candidate (`rules`, `score`) need this; new conversations are scored as they are.
- */
-function discountAssumedLatency(
-  candidates: AutoProviderCandidate[],
-  held: AutoProviderCandidate | null,
-  routingStrategy: string
-): AutoProviderCandidate[] {
-  if (!held || (routingStrategy !== "rules" && routingStrategy !== "score")) return candidates;
-  if (routingStrategy === "rules" && isDroppedBySelfHealing(held, candidates)) return candidates;
-  return candidates.map((candidate) =>
-    candidate !== held && (held.latencyAssumed || candidate.latencyAssumed)
-      ? {
-          ...candidate,
-          p95LatencyMs: Math.max(candidate.p95LatencyMs, held.p95LatencyMs),
-          latencyStdDev: Math.max(candidate.latencyStdDev, held.latencyStdDev),
-        }
-      : candidate
-  );
-}
-
-/**
  * Resolve target ordering for the `auto` combo strategy.
  *
  * Extracted verbatim from `handleComboChat`'s auto-strategy branch (now selected by the
@@ -675,11 +630,6 @@ export async function resolveAutoStrategyOrder(
     accountPreferences
   );
   const heldCandidate = await findHeldCandidate(deps, eligibleTargets, selectionCandidates);
-  const scoringCandidates = discountAssumedLatency(
-    selectionCandidates,
-    heldCandidate,
-    routingStrategy
-  );
   // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
   // The token names this execution's bucket: only this request can release it.
   const candidateToken = deps.candidateToken ?? nextExecutionCandidateToken();
@@ -694,7 +644,7 @@ export async function resolveAutoStrategyOrder(
     if (routingStrategy !== "rules") {
       try {
         const decision = await selectWithStrategyAsync(
-          scoringCandidates,
+          selectionCandidates,
           {
             taskType,
             requestHasTools,
@@ -754,7 +704,7 @@ export async function resolveAutoStrategyOrder(
             heldCandidate,
             manifestHint: autoManifestHint,
           },
-          scoringCandidates,
+          selectionCandidates,
           taskType
         );
       } catch (err) {
