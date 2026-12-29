@@ -120,3 +120,24 @@ test("mergeOpenCodeConfigText writes the v2 capabilities into an existing file",
   assert.equal("reasoning" in parsed.providers.omniroute.models[REASONER.id], false);
   assert.equal(parsed.provider.omniroute.models[REASONER.id].reasoning, true);
 });
+
+test("v2 preserves the model label and gives explicit attachment false precedence over vision", () => {
+  const id = "cx/text";
+  const config = buildOpenCodeConfigDocument({
+    ...BASE,
+    models: [id],
+    modelLabels: { [id]: "Text model" },
+    catalog: [
+      {
+        id,
+        capabilities: { attachment: false, vision: true, reasoning: false, tool_calling: false },
+      },
+    ],
+  });
+
+  assert.deepEqual(config.providers.omniroute.models[id], {
+    name: "Text model",
+    capabilities: { input: ["text"] },
+    limit: { context: 128_000, output: 8_192 },
+  });
+});
