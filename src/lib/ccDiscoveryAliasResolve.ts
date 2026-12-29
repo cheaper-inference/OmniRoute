@@ -23,8 +23,8 @@ import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts
 import { getProviderById, getProviderByAlias } from "@/shared/constants/providers";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
+  getKeptProviderNodePrefixes,
+  mapNodeIdsByPrefix,
   type CompatibleNodeLike,
 } from "@/lib/providerNodePrefixes";
 import { getComboByName } from "@/lib/db/combos";
@@ -212,11 +212,9 @@ export async function resolveCcDiscoveryAliasStrip(
       }
     }
     // The same winner rule catalog.ts uses, so both sides read the same node's toggle.
-    for (const prefix of customProviderPrefixes) {
-      if (isProviderNodePrefixReserved(prefix)) continue;
-      const winner = selectCompatibleNodeForPrefix(nodes, prefix);
-      if (winner?.id) providerNodeIdsByPrefix.set(prefix, winner.id);
-    }
+    const kept = await getKeptProviderNodePrefixes();
+    const nodeIds = mapNodeIdsByPrefix(nodes, customProviderPrefixes, kept);
+    for (const [prefix, id] of Object.entries(nodeIds)) providerNodeIdsByPrefix.set(prefix, id);
   } catch {
     // A node-fetch failure just means custom prefixes are unavailable this call;
     // built-in registry providers still resolve.

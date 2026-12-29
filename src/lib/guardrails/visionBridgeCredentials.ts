@@ -144,13 +144,19 @@ let prefixIndexCache: { at: number; index: Map<string, string> } | null = null;
 const PREFIX_INDEX_TTL_MS = 60_000;
 async function getPrefixToNode(): Promise<Map<string, string> | null> {
   try {
-    const { getProviderPrefixIndex } = await import("@/lib/providerNodePrefixes");
+    const { getProviderPrefixIndex, isProviderNodePrefixReserved } =
+      await import("@/lib/providerNodePrefixes");
     if (prefixIndexCache && Date.now() - prefixIndexCache.at < PREFIX_INDEX_TTL_MS) {
       return prefixIndexCache.index;
     }
-    const index = await getProviderPrefixIndex();
-    prefixIndexCache = { at: Date.now(), index: index.prefixToNode };
-    return index.prefixToNode;
+    const { prefixToNode } = await getProviderPrefixIndex();
+    // The bridges ask this about each built-in's own models, so a custom provider that keeps a
+    // built-in name must not answer: its account would receive media nobody sent to it.
+    const index = new Map(
+      [...prefixToNode].filter(([prefix]) => !isProviderNodePrefixReserved(prefix))
+    );
+    prefixIndexCache = { at: Date.now(), index };
+    return index;
   } catch {
     return null;
   }

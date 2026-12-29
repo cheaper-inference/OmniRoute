@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getKeptProviderNodePrefixes } from "@/lib/providerNodePrefixes";
 import { getCliConfigPaths } from "@/shared/services/cliRuntime";
 import { loadCodeModeModels } from "./codexCodeModeModels";
 import { buildCodexModelCatalog, readCatalogChatModels } from "./codexModelCatalog";
@@ -17,7 +18,8 @@ export async function codexDesktopCatalogResponse(response: Response, prioritize
   try {
     const codexDir = path.dirname(getCliConfigPaths("codex").config);
     const template = JSON.parse(await fs.readFile(getCodexDesktopTemplatePath(codexDir), "utf8"));
-    const models = readCatalogChatModels(await response.json(), prioritizeCustom);
+    const kept = await getKeptProviderNodePrefixes().catch(() => undefined);
+    const models = readCatalogChatModels(await response.json(), prioritizeCustom, kept);
     const catalog = buildCodexModelCatalog(template, models, undefined, await loadCodeModeModels());
     return Response.json(catalog, { headers });
   } catch {

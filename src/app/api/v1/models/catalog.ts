@@ -101,10 +101,7 @@ import {
   isModelsDevEffortTiersEnabled,
   isSystemOneGeminiBackendEnabled,
 } from "@/shared/utils/featureFlags";
-import {
-  isProviderNodePrefixReserved,
-  selectCompatibleNodeForPrefix,
-} from "@/lib/providerNodePrefixes";
+import { getKeptProviderNodePrefixes, mapNodeIdsByPrefix } from "@/lib/providerNodePrefixes";
 import {
   applyCatalogPostFilters,
   dropEffortTierRows,
@@ -164,7 +161,7 @@ import { getVisionCapabilityFields, getCustomVisionCapabilityFields } from "./ca
 import {
   buildAliasMaps,
   prefixRoutesToProvider,
-  resolveCanonicalProviderId as resolveCanonicalProviderIdFromMaps,
+  createCanonicalProviderResolver,
   getProviderPrefixes as getProviderPrefixesFromMaps,
   getComboTargetModelId as getComboTargetModelIdFromMaps,
 } from "./catalogProviderMaps";
@@ -523,8 +520,6 @@ async function prepareCatalogBuild(
   ): boolean =>
     leanCatalog && !includeAlias && isNoAuthProviderKey(canonicalProviderId, providerId, alias);
   const modelsDevEffortTiers = isModelsDevEffortTiersEnabled(); // #15944, default off
-  const resolveCanonicalProviderId = (aliasOrProviderId: string, fallbackProviderId?: string) =>
-    resolveCanonicalProviderIdFromMaps(aliasToProviderId, aliasOrProviderId, fallbackProviderId);
   const aliasMaps = { aliasToProviderId, providerIdToAlias };
   // Issue #96: Allow blocking specific providers from the models list
   const blockedProviders = normalizeBlockedProviderSet(settings.blockedProviders);
@@ -573,15 +568,16 @@ async function prepareCatalogBuild(
 
   // Get provider nodes (for compatible providers with custom prefixes)
   let providerNodes = [];
+  let keptPrefixes: ReadonlySet<string> = new Set();
   try {
     providerNodes = await getCachedProviderNodes();
+    keptPrefixes = await getKeptProviderNodePrefixes();
   } catch (e) {
     console.log("Could not fetch provider nodes");
   }
 
   // Build map of provider node ID to prefix and type for compatible providers
   const providerIdToPrefix: Record<string, string> = {};
-  const providerNodeIdByPrefix: Record<string, string> = {};
   const nodeIdToProviderType: Record<string, string> = {};
   const nodeApiTypes = indexNodeApiTypes(providerNodes);
   for (const node of providerNodes) {
@@ -595,11 +591,16 @@ async function prepareCatalogBuild(
       nodeIdToProviderType[node.id] = node.type;
     }
   }
-  for (const prefix of new Set(Object.values(providerIdToPrefix))) {
-    if (isProviderNodePrefixReserved(prefix)) continue;
-    const winner = selectCompatibleNodeForPrefix(providerNodes, prefix);
-    if (winner?.id) providerNodeIdByPrefix[prefix] = winner.id;
-  }
+  const providerNodeIdByPrefix = mapNodeIdsByPrefix(
+    providerNodes,
+    Object.values(providerIdToPrefix),
+    keptPrefixes
+  );
+  const resolveCanonicalProviderId = createCanonicalProviderResolver(
+    aliasMaps,
+    providerIdToPrefix,
+    keptPrefixes
+  );
 
   // #8327: `resolveCanonicalProviderId`/`canonicalProviderId` only know the static
   // AI_PROVIDERS/PROVIDER_MODELS alias maps, so a compatible-provider node (whose raw
@@ -2784,6 +2785,7 @@ async function applyCatalogKeyScope(
 
 function createDefaultContextFallback({
   aliasToProviderId,
+  providerNodeIdByPrefix,
   capabilityResolutionSnapshot,
 }: CatalogBuildContext) {
   return (model: Record<string, unknown>): number | undefined => {
@@ -2793,7 +2795,9 @@ function createDefaultContextFallback({
 
     const provider = typeof model.owned_by === "string" ? model.owned_by : null;
     if (!provider) return undefined;
-    const canonicalId = aliasToProviderId[provider] || provider;
+    // The name of a built-in may belong to a custom provider that had it first.
+    const builtinId = aliasToProviderId[provider];
+    const canonicalId = builtinId ? providerNodeIdByPrefix[provider] || builtinId : provider;
 
     // #20415: a passthrough provider's default is a placeholder, not a real window.
     const registry = REGISTRY[canonicalId];

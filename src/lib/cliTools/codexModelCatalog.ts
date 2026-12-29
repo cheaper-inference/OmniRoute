@@ -366,7 +366,7 @@ type CatalogListEntry = {
 };
 
 /** The catalog groups compatible nodes by their public owner prefix, not the internal node ID. */
-function isCustomCatalogRow(row: CatalogListEntry): boolean {
+function isCustomCatalogRow(row: CatalogListEntry, keptPrefixes?: ReadonlySet<string>): boolean {
   if (row.custom === true) return true;
   const owner = row.owned_by;
   return (
@@ -374,19 +374,22 @@ function isCustomCatalogRow(row: CatalogListEntry): boolean {
     owner !== "combo" &&
     typeof row.id === "string" &&
     row.id.startsWith(`${owner}/`) &&
-    getProviderByAlias(owner) === null &&
-    !isReservedProviderPrefix(owner)
+    (keptPrefixes?.has(owner) ||
+      (getProviderByAlias(owner) === null && !isReservedProviderPrefix(owner)))
   );
 }
 
 /** Combos stay first, as in the listing. Custom rows follow, then the built-in providers. */
-function orderForPickerCap(rows: CatalogListEntry[]): CatalogListEntry[] {
+function orderForPickerCap(
+  rows: CatalogListEntry[],
+  keptPrefixes?: ReadonlySet<string>
+): CatalogListEntry[] {
   const combos: CatalogListEntry[] = [];
   const custom: CatalogListEntry[] = [];
   const builtIn: CatalogListEntry[] = [];
   for (const row of rows) {
     if (row.owned_by === "combo") combos.push(row);
-    else if (isCustomCatalogRow(row)) custom.push(row);
+    else if (isCustomCatalogRow(row, keptPrefixes)) custom.push(row);
     else builtIn.push(row);
   }
   return [...combos, ...custom, ...builtIn];
@@ -394,7 +397,8 @@ function orderForPickerCap(rows: CatalogListEntry[]): CatalogListEntry[] {
 
 export function readCatalogChatModels(
   body: { data?: unknown },
-  prioritizeCustom = false
+  prioritizeCustom = false,
+  keptPrefixes?: ReadonlySet<string>
 ): CatalogModelInput[] {
   if (!Array.isArray(body?.data)) return [];
   const rows = (body.data as CatalogListEntry[]).filter(
@@ -403,7 +407,9 @@ export function readCatalogChatModels(
   // A long Desktop catalog otherwise exhausts the bounded picker on built-ins
   // before its custom-provider groups. Reorder only the already authorized rows.
   const ordered =
-    prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS ? orderForPickerCap(rows) : rows;
+    prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS
+      ? orderForPickerCap(rows, keptPrefixes)
+      : rows;
   return ordered.map((m) => {
     if (
       typeof m.id === "string" &&

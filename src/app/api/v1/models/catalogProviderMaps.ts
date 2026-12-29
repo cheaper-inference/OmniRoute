@@ -102,6 +102,18 @@ export function resolveCanonicalProviderId(
   );
 }
 
+/** A custom provider that keeps a built-in's name (#17278) owns its rows; that built-in does not. */
+export function createCanonicalProviderResolver(
+  { aliasToProviderId }: AliasMaps,
+  providerIdToPrefix: Record<string, string>,
+  keptPrefixes: ReadonlySet<string>
+) {
+  return (aliasOrProviderId: string, fallbackProviderId?: string): string =>
+    fallbackProviderId && keptPrefixes.has(providerIdToPrefix[fallbackProviderId])
+      ? fallbackProviderId
+      : resolveCanonicalProviderId(aliasToProviderId, aliasOrProviderId, fallbackProviderId);
+}
+
 /**
  * True when `${prefix}/__omniroute_probe__` parses back to the given
  * providerId EXACTLY. Kept strict on purpose: this is the anti-collision
@@ -208,6 +220,16 @@ function matchingProviderPrefix(
     : null;
 }
 
+/** A custom provider that keeps a built-in's name is in the node map; the alias table names the built-in. */
+function resolveTargetProviderId(
+  { aliasToProviderId }: AliasMaps,
+  rawProvider: string,
+  providerNodeIdByPrefix: Record<string, string>
+): string {
+  const keptNodeId = aliasToProviderId[rawProvider] && providerNodeIdByPrefix[rawProvider];
+  return keptNodeId || resolveCanonicalProviderId(aliasToProviderId, rawProvider);
+}
+
 /**
  * Strip a provider/alias prefix off a combo target's `modelStr` and resolve its
  * canonical providerId, so downstream registry/spec/synced-capability lookups
@@ -238,7 +260,7 @@ export function getComboTargetModelId(
   // Keep the model qualified so the existing resolver strips exactly one prefix.
   modelStr = normalizeProviderNodeModelPrefix(modelStr, rawProvider, providerNodeIdByPrefix);
 
-  const providerId = resolveCanonicalProviderId(maps.aliasToProviderId, rawProvider);
+  const providerId = resolveTargetProviderId(maps, rawProvider, providerNodeIdByPrefix);
   if (!providerId || providerId === "unknown") return null;
 
   let modelId = modelStr;

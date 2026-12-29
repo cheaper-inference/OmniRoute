@@ -1,0 +1,443 @@
+/**
+ * A custom provider created before a built-in provider took the same name keeps its prefix in chat
+ * while the built-in has no active connection (#17278). The model lists and the settings screens
+ * asked only whether the name is reserved, so the same provider vanished from them. Each test puts
+ * that provider beside one with an ordinary prefix and expects the same answer for both.
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test, { mock } from "node:test";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-kept-prefix-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+delete process.env.EXPOSE_CC_DISCOVERY_ALIASES;
+
+const core = await import("../../src/lib/db/core.ts");
+const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
+const { createProviderNode, getProviderNodeById } =
+  await import("../../src/lib/db/providers/nodes.ts");
+const { createProviderConnection, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
+const models = await import("../../src/lib/db/models.ts");
+const { createCombo } = await import("../../src/lib/db/combos.ts");
+const { updatePricing } = await import("../../src/lib/db/settings/pricing.ts");
+const { setCcAliasProviderSetting } = await import("../../src/lib/db/ccDiscoveryAliases.ts");
+const { setModelCapabilityOverride, listModelCapabilityOverrides } =
+  await import("../../src/lib/db/modelCapabilityOverrides.ts");
+const { cancelPendingPostSyncReconcile } =
+  await import("../../src/lib/db/models/syncedAvailableModelPersistence.ts");
+const { importManagedModels } = await import("../../src/lib/providerModels/managedModelImport.ts");
+const { getProviderPrefixIndex } = await import("../../src/lib/providerNodePrefixes.ts");
+const { getUnifiedModelsResponse } = await import("../../src/app/api/v1/models/catalog.ts");
+const v1betaRoute = await import("../../src/app/api/v1beta/models/route.ts");
+const overridesRoute = await import("../../src/app/api/model-capability-overrides/route.ts");
+const pricingModelsRoute = await import("../../src/app/api/pricing/models/route.ts");
+const combosRoute = await import("../../src/app/api/combos/route.ts");
+const nodeRoute = await import("../../src/app/api/provider-nodes/[id]/route.ts");
+const { loadCodeModeModels } = await import("../../src/lib/cliTools/codexCodeModeModels.ts");
+const { hasUsableCredentialsForModel } =
+  await import("../../src/lib/guardrails/visionBridgeCredentials.ts");
+const { getFallbackModels } = await import("../../src/lib/guardrails/visionBridgeRouter.ts");
+const { listTranscriptionModels, selectAudioBridgeModel } =
+  await import("../../src/lib/guardrails/audioBridgeHelpers.ts");
+const { readCatalogChatModels } = await import("../../src/lib/cliTools/codexModelCatalog.ts");
+const { resolveCcDiscoveryAliasStrip } = await import("../../src/lib/ccDiscoveryAliasResolve.ts");
+
+/** `telnyx` is a built-in provider with its own static models; `wb` is a built-in's alias. */
+const KEPT = {
+  prefix: "telnyx",
+  id: "openai-compatible-chat-02669115-2545-4896-b003-cb4dac09d441",
+};
+const ALIAS = { prefix: "wb", id: "openai-compatible-chat-3f2a9c1e-52c1-4f0a-8a55-0d7a4b6f1c02" };
+const PLAIN = { prefix: "mygw", id: "openai-compatible-chat-97e3ec34-3375-4447-8ece-b58607f2b6ed" };
+/** A built-in provider without models of its own. */
+const COZE = {
+  prefix: "coze-cn",
+  id: "openai-compatible-chat-7d2b1c60-8f3e-4a52-9c1d-6e0f4b8a2d13",
+};
+/** Two built-ins with vision models: the first is written by its alias, the second also transcribes. */
+const VISION_ALIAS = {
+  prefix: "lr",
+  id: "openai-compatible-chat-b1d5e7a2-0c94-4f6e-8a37-5e2c9d1f4b60",
+};
+const AUDIO = { prefix: "nan", id: "openai-compatible-chat-c86f2d31-9a57-4be0-b4f1-1d7e3a5c8b92" };
+type Node = typeof KEPT;
+const SHARED = [KEPT, COZE];
+type Row = Record<string, unknown> & { id: string };
+
+const SYNCED = [{ id: "own-synced", name: "Own Synced", inputTokenLimit: 54321 }];
+
+async function seedNode(node: Node, synced: unknown[] = SYNCED): Promise<string> {
+  await createProviderNode({
+    id: node.id,
+    type: "openai-compatible",
+    name: "Own gateway",
+    prefix: node.prefix,
+    apiType: "chat",
+    baseUrl: "https://gateway.invalid/v1",
+  });
+  const connection = await createProviderConnection({
+    provider: node.id,
+    name: "own account",
+    authType: "apikey",
+    apiKey: "synthetic-own-key",
+    isActive: true,
+    testStatus: "active",
+  });
+  await models.replaceSyncedAvailableModelsForConnection(
+    node.id,
+    String(connection.id),
+    synced as Parameters<typeof models.replaceSyncedAvailableModelsForConnection>[2]
+  );
+  await models.addCustomModel(node.id, "own-manual", "Own Manual");
+  // The sync write copies the window to an override 5 s later, in the middle of a slow test.
+  cancelPendingPostSyncReconcile();
+  return String(connection.id);
+}
+
+const connectBuiltin = (provider: string) =>
+  createProviderConnection({
+    provider,
+    name: "built-in account",
+    authType: "apikey",
+    apiKey: "synthetic-builtin-key",
+    isActive: true,
+    testStatus: "active",
+  });
+
+async function v1Rows(): Promise<Row[]> {
+  const response = await getUnifiedModelsResponse(new Request("http://localhost/v1/models"));
+  assert.equal(response.status, 200);
+  return ((await response.json()) as { data: Row[] }).data;
+}
+
+/** Rows of one node with its prefix replaced, so two nodes can be compared field by field. */
+const neutral = (rows: Row[], { prefix }: Node) =>
+  rows
+    .filter((row) => row.id.startsWith(`${prefix}/`))
+    .map((row) => JSON.parse(JSON.stringify(row).replaceAll(`"${prefix}/`, '"PREFIX/')))
+    .map((row) => ({ ...row, owned_by: row.owned_by === prefix ? "PREFIX" : row.owned_by }))
+    .map(({ created: _created, ...row }) => row)
+    .sort((left, right) => left.id.localeCompare(right.id));
+
+async function v1betaNames({ prefix }: Node): Promise<string[]> {
+  const response = await v1betaRoute.GET(new Request("http://localhost/v1beta/models"));
+  const body = (await response.json()) as { models: Array<{ name: string }> };
+  return body.models
+    .map((model) => model.name)
+    .filter((name) => name.startsWith(`models/${prefix}/`))
+    .map((name) => name.slice(`models/${prefix}/`.length))
+    .sort();
+}
+
+const OVERRIDES_URL = "http://localhost/api/model-capability-overrides";
+
+const patchOverride = (target: string) =>
+  overridesRoute.PATCH(
+    new Request(OVERRIDES_URL, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ target, key: "vision", value: true }),
+    })
+  );
+
+const saveNode = (node: Node, prefix: string, name: string) =>
+  nodeRoute.PUT(
+    new Request(`http://localhost/api/provider-nodes/${node.id}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name,
+        prefix,
+        apiType: "chat",
+        baseUrl: "https://gateway.invalid/v1",
+      }),
+    }),
+    { params: Promise.resolve({ id: node.id }) }
+  );
+
+// Nothing here may reach the network. Installed after the imports, which patch the global fetch.
+globalThis.fetch = (async () => {
+  throw new Error("no network in this test");
+}) as typeof fetch;
+
+/** Empties what a test seeds; rebuilding the database for each test costs seconds per test. */
+test.beforeEach(() => {
+  const db = core.getDbInstance();
+  for (const table of [
+    "provider_nodes",
+    "provider_connections",
+    "combos",
+    "key_value",
+    "model_capability_overrides",
+    "model_context_overrides",
+  ]) {
+    db.prepare(`DELETE FROM ${table}`).run();
+  }
+  invalidateDbCache();
+});
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+for (const node of [KEPT, ALIAS, COZE]) {
+  test(`/v1/models lists a "${node.prefix}" custom provider like any other`, async () => {
+    await seedNode(node);
+    await seedNode(PLAIN);
+    const rows = await v1Rows();
+    assert.deepEqual(
+      neutral(rows, node).map((row) => [row.id, row.context_length]),
+      [
+        ["PREFIX/own-manual", 128000],
+        ["PREFIX/own-synced", 54321],
+      ]
+    );
+    assert.deepEqual(neutral(rows, node), neutral(rows, PLAIN));
+  });
+}
+
+for (const node of SHARED) {
+  test(`/v1/models keeps the context length of models imported with the button (${node.prefix})`, async () => {
+    for (const imported of [node, PLAIN]) {
+      const connectionId = await seedNode(imported, []);
+      await importManagedModels({
+        providerId: imported.id,
+        connectionId,
+        mode: "sync",
+        fetchedModels: SYNCED,
+      });
+    }
+    cancelPendingPostSyncReconcile();
+    const rows = await v1Rows();
+    const lengthOf = ({ prefix }: Node) =>
+      rows.find((row) => row.id === `${prefix}/own-synced`)?.context_length;
+    assert.equal(lengthOf(PLAIN), 54321);
+    assert.equal(lengthOf(node), 54321);
+  });
+}
+
+for (const node of SHARED) {
+  test(`/v1beta/models lists the custom provider's models (${node.prefix})`, async () => {
+    await seedNode(node);
+    await seedNode(PLAIN);
+    assert.deepEqual(await v1betaNames(PLAIN), ["own-manual", "own-synced"]);
+    assert.deepEqual(await v1betaNames(node), ["own-manual", "own-synced"]);
+  });
+}
+
+for (const node of SHARED) {
+  test(`Model Overrides lists a saved override under the prefix (${node.prefix})`, async () => {
+    await seedNode(node);
+    assert.ok(setModelCapabilityOverride(`${node.id}/own-synced`, "vision", true));
+    const response = await overridesRoute.GET(new Request(OVERRIDES_URL));
+    const { overrides } = (await response.json()) as { overrides: Array<{ target: string }> };
+    assert.deepEqual(
+      overrides.map((override) => override.target),
+      [`${node.prefix}/own-synced`]
+    );
+  });
+}
+
+for (const node of SHARED) {
+  test(`Model Overrides stores a new override on the custom provider (${node.prefix})`, async () => {
+    await seedNode(node);
+    assert.equal((await patchOverride(`${node.prefix}/own-synced`)).status, 200);
+    assert.deepEqual(
+      listModelCapabilityOverrides().map((override) => override.target),
+      [`${node.id}/own-synced`]
+    );
+  });
+}
+
+for (const node of [ALIAS, COZE]) {
+  test(`pricing/models keeps one adjustable entry with the prefix (${node.prefix})`, async () => {
+    await seedNode(node);
+    await updatePricing({ [node.prefix]: { "own-synced": { input: 3, output: 5 } } });
+    const catalog = (await (await pricingModelsRoute.GET()).json()) as Record<
+      string,
+      {
+        displayPrefix?: string;
+        modelOverrideEligible?: boolean;
+        pricingKey?: string;
+        models: Row[];
+      }
+    >;
+    const entry = catalog[node.id];
+    assert.equal(entry.displayPrefix, node.prefix);
+    assert.equal(entry.modelOverrideEligible, true);
+    assert.equal(entry.pricingKey, node.prefix);
+    assert.deepEqual(entry.models.map((model) => model.id).sort(), ["own-manual", "own-synced"]);
+  });
+}
+
+for (const node of SHARED) {
+  test(`Codex Code Mode follows the override of the custom provider (${node.prefix})`, async () => {
+    await seedNode(node);
+    assert.ok(setModelCapabilityOverride(`${node.id}/own-synced`, "code_mode", true));
+    assert.equal((await loadCodeModeModels())(`${node.prefix}/own-synced`, false), true);
+  });
+}
+
+test("a long Codex list keeps the custom provider ahead of the built-in rows", () => {
+  const row = (id: string) => ({ id, type: "chat", owned_by: id.split("/")[0] });
+  const builtIn = Array.from({ length: 300 }, (_, index) => row(`openai/model-${index}`));
+  const data = [...builtIn, row("telnyx/own-synced")];
+  assert.equal(
+    readCatalogChatModels({ data }, true, new Set(["telnyx"]))[0].id,
+    "telnyx/own-synced"
+  );
+  assert.equal(readCatalogChatModels({ data }, true)[0].id, "openai/model-0");
+});
+
+test("the image and audio bridges never offer a built-in's models on the custom provider's account", async () => {
+  // One test for all: the bridges cache the prefix index for a minute.
+  const nodes = [KEPT, ALIAS, COZE, VISION_ALIAS, AUDIO];
+  for (const node of [...nodes, PLAIN]) await seedNode(node);
+  const sharesName = (model: string) => nodes.some(({ prefix }) => model.startsWith(`${prefix}/`));
+
+  assert.ok(listTranscriptionModels().some(sharesName), "a built-in in this test transcribes");
+  const candidates = await getFallbackModels("", { maxFallbackAttempts: 10_000 });
+  assert.deepEqual(
+    {
+      image: [...new Set(candidates.filter(sharesName).map((model) => model.split("/")[0]))],
+      audio: await selectAudioBridgeModel("auto"),
+    },
+    { image: [], audio: null }
+  );
+
+  // The bridges see only the name, so a custom provider's own model is not found under it either.
+  for (const { prefix } of nodes) {
+    assert.equal(await hasUsableCredentialsForModel(`${prefix}/own-synced`), false, prefix);
+  }
+  assert.equal(await hasUsableCredentialsForModel("mygw/own-synced"), true);
+});
+
+test("/api/combos and /v1/models count a seat written with the prefix", async () => {
+  await createProviderConnection({
+    provider: "glm",
+    authType: "apikey",
+    name: "glm account",
+    apiKey: "synthetic-glm-key",
+    isActive: true,
+    testStatus: "active",
+  });
+  for (const { prefix, id } of [PLAIN, KEPT, ALIAS, COZE]) {
+    await seedNode({ prefix, id });
+    // The smaller window is the custom provider's: without its seat the combo reports GLM's.
+    const models = [`${prefix}/gpt-4o-mini`, "glm/glm-5.2"];
+    await createCombo({ name: `seat-${prefix}`, strategy: "priority", models });
+  }
+  const listed = (await (
+    await combosRoute.GET(new Request("http://localhost/api/combos"))
+  ).json()) as { combos: Array<{ name: string; computed_context_length?: number }> };
+  const rows = await v1Rows();
+  const windows = (prefix: string) => ({
+    screen: listed.combos.find((combo) => combo.name === `seat-${prefix}`)?.computed_context_length,
+    list: rows.find((row) => row.id === `seat-${prefix}`)?.context_length,
+  });
+  const expected = windows("mygw");
+  assert.ok(expected.screen && expected.screen < 1000000, "the plain prefix bounds the window");
+  assert.equal(expected.list, expected.screen);
+  const shown = [KEPT, ALIAS, COZE].map(({ prefix }) => ({ prefix, ...windows(prefix) }));
+  assert.deepEqual(
+    shown,
+    shown.map(({ prefix }) => ({ prefix, ...expected }))
+  );
+});
+
+for (const node of SHARED) {
+  test(`the Claude Code alias follows the switch saved on the provider page (${node.prefix})`, async () => {
+    await seedNode(node);
+    setCcAliasProviderSetting(node.id, "on");
+    const resolved = await resolveCcDiscoveryAliasStrip(`claude/${node.prefix}/own-synced`);
+    assert.deepEqual([resolved.model, resolved.stripped], [`${node.prefix}/own-synced`, true]);
+  });
+}
+
+for (const node of SHARED) {
+  test(`saving the custom provider without changing its prefix is accepted (${node.prefix})`, async () => {
+    await seedNode(node);
+    assert.equal((await saveNode(node, node.prefix, "Renamed gateway")).status, 200);
+    const saved = await getProviderNodeById(node.id);
+    assert.deepEqual([saved?.name, saved?.prefix], ["Renamed gateway", node.prefix]);
+  });
+}
+
+test('"cx" belongs to the custom provider while Codex has no active connection', async () => {
+  const cx = { ...KEPT, prefix: "cx" };
+  await seedNode(cx);
+  assert.deepEqual(
+    neutral(await v1Rows(), cx).map((row) => row.id),
+    ["PREFIX/own-manual", "PREFIX/own-synced"]
+  );
+  const index = await getProviderPrefixIndex();
+  assert.equal(index.prefixToNode.get("cx"), cx.id);
+  assert.equal((await patchOverride("cx/own-synced")).status, 200);
+  assert.deepEqual(
+    listModelCapabilityOverrides().map((override) => override.target),
+    [`${cx.id}/own-synced`]
+  );
+});
+
+test("a custom provider still cannot move to a built-in name", async () => {
+  await seedNode(KEPT);
+  await seedNode(PLAIN);
+  assert.equal((await saveNode(PLAIN, "telnyx", "Taken")).status, 400);
+  assert.equal((await saveNode(KEPT, "wb", "Moved")).status, 400);
+  assert.equal((await getProviderNodeById(PLAIN.id))?.prefix, "mygw");
+});
+
+test("an active built-in connection takes the name back everywhere", async () => {
+  await seedNode(KEPT);
+  const builtin = await connectBuiltin("telnyx");
+  const taken = async () => {
+    const index = await getProviderPrefixIndex();
+    return [index.entries.get("telnyx")?.status, index.prefixToNode.has("telnyx")];
+  };
+  assert.deepEqual(await taken(), ["reserved", false]);
+  assert.deepEqual(await v1betaNames(KEPT).then((ids) => ids.includes("own-synced")), false);
+  assert.equal((await patchOverride("telnyx/own-synced")).status, 200);
+  assert.deepEqual(
+    listModelCapabilityOverrides().map((override) => override.target),
+    ["telnyx/own-synced"]
+  );
+  assert.equal((await saveNode(KEPT, "telnyx", "Renamed gateway")).status, 400);
+
+  await updateProviderConnection(String(builtin.id), { isActive: false });
+  assert.deepEqual(await taken(), ["unique", true]);
+});
+
+test("a retired name is never given back to a custom provider", async () => {
+  const retired = { ...KEPT, prefix: "felo-web" };
+  await seedNode(retired);
+  const index = await getProviderPrefixIndex();
+  assert.equal(index.entries.get("felo-web")?.status, "reserved");
+  assert.equal(index.eligibleNodeIds.has(KEPT.id), false);
+  assert.equal((await saveNode(retired, "felo-web", "Renamed gateway")).status, 400);
+});
+
+test("the check costs one count per shared name and none per model", async () => {
+  const countsPerBuild = async () => {
+    const db = core.getDbInstance() as unknown as { prepare: (sql: string) => unknown };
+    const prepare = mock.method(db, "prepare");
+    invalidateDbCache();
+    const rows = await v1Rows();
+    const counts = prepare.mock.calls.filter((call) =>
+      /count\(\*\)[\s\S]*from provider_connections/i.test(String(call.arguments[0]))
+    ).length;
+    prepare.mock.restore();
+    return { rows, counts };
+  };
+  await seedNode(PLAIN);
+  const without = await countsPerBuild();
+
+  const many = Array.from({ length: 200 }, (_, index) => ({ id: `own-${index}`, name: "Own" }));
+  await seedNode(KEPT, many);
+  const withShared = await countsPerBuild();
+  assert.equal(neutral(withShared.rows, KEPT).length, 201);
+  assert.equal(withShared.counts - without.counts, 1);
+});
