@@ -50,6 +50,18 @@ export function parseUpstreamTimeoutMs(errorText: string): number | null {
   return Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : null;
 }
 
+/**
+ * OmniRoute's own deadline, tagged by the request handler. It is not an upstream answer: it may lock
+ * one model, and it changes nothing else about the account or about other accounts.
+ */
+export function isTaggedUpstreamTimeout(
+  status: number,
+  provider: string | null | undefined,
+  errorType: string | null | undefined
+): boolean {
+  return status === 504 && provider !== "antigravity" && errorType === "upstream_timeout";
+}
+
 export function resolveUpstreamTimeoutLockPolicy(input: {
   status: number;
   provider?: string | null;
@@ -60,7 +72,7 @@ export function resolveUpstreamTimeoutLockPolicy(input: {
   maxCooldownMs: number;
 }): UpstreamTimeoutLockPolicy | null {
   if (input.status !== 504 || input.provider === "antigravity") return null;
-  const tagged = input.errorType === "upstream_timeout";
+  const tagged = isTaggedUpstreamTimeout(input.status, input.provider, input.errorType);
   if (!tagged && !isOwnTimeoutMessage(input.errorText)) return null;
 
   const timeoutMs = parseUpstreamTimeoutMs(input.errorText);

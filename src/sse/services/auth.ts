@@ -190,6 +190,7 @@ import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import {
   isRepeatedUpstreamTimeout,
+  isTaggedUpstreamTimeout,
   resolveUpstreamTimeoutLockPolicy,
 } from "@omniroute/open-sse/services/accountFallback/upstreamTimeoutLock.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
@@ -3732,8 +3733,10 @@ export async function markAccountUnavailable(
     // Opt-in cross-key model cooldown (off by default): count this connection's
     // qualifying transient server failure per (provider, model). Distinct
     // connection ids within the window cool the model across every key until
-    // the short cooldown expires; sibling models stay routable.
-    if (isCurrentApiKeyFailure(connectionId))
+    // the short cooldown expires; sibling models stay routable. OmniRoute's own tagged
+    // deadline is not a server failure and does not count (#23895).
+    const taggedTimeout = isTaggedUpstreamTimeout(status, provider, options.structuredError?.type);
+    if (!taggedTimeout && isCurrentApiKeyFailure(connectionId))
       recordCrossKeyModelFailure({ provider, connectionId, model, status });
 
     // Native M365 mixes model licences/budgets and per-account throttling. Honor
@@ -4242,6 +4245,8 @@ export async function markAccountUnavailable(
         cooldownMs: lockout.cooldownMs,
       };
     }
+    // The account lost its per-model scope while the request ran: record nothing (#23895).
+    if (taggedTimeout) return { shouldFallback: false, cooldownMs: 0 };
     const result = fallbackResult;
     if (isSharedWalletCredits402(provider, status, errorText)) {
       result.creditsExhausted = true;

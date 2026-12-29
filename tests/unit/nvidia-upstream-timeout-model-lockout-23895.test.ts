@@ -343,3 +343,50 @@ test("20s timeouts four minutes apart keep escalating up to the two-minute limit
     Date.now = originalNow;
   }
 });
+
+async function seedNvidia(name: string, passthroughModels?: boolean) {
+  const created = await providersDb.createProviderConnection({
+    provider: PROVIDER,
+    authType: "apikey",
+    name,
+    apiKey: crypto.randomUUID(),
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: passthroughModels === undefined ? {} : { passthroughModels },
+  });
+  return created.id as string;
+}
+
+const markTaggedTimeout = (connectionId: string) =>
+  auth.markAccountUnavailable(
+    connectionId,
+    504,
+    timeoutResult().error,
+    PROVIDER,
+    DEAD_MODEL,
+    null,
+    { structuredError: { type: timeoutResult().errorType } }
+  );
+
+test("one slow answer on each of two accounts does not trip the opt-in cross-key cooldown", async (t) => {
+  process.env.OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED = "true";
+  t.after(() => delete process.env.OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED);
+  const slow = [await seedNvidia("slow-1"), await seedNvidia("slow-2")];
+  const neverUsed = await seedNvidia("never-used");
+
+  for (const id of slow) await markTaggedTimeout(id);
+
+  assert.equal(fallback.isModelLocked(PROVIDER, neverUsed, DEAD_MODEL), false);
+  for (const id of slow) assert.equal(fallback.isModelLocked(PROVIDER, id, DEAD_MODEL), false);
+});
+
+test("a timeout records nothing when the account no longer has per-model scope", async () => {
+  // The request started before the operator turned passthroughModels off for this account.
+  const id = await seedNvidia("opted-out-meanwhile", false);
+
+  assert.deepEqual(await markTaggedTimeout(id), { shouldFallback: false, cooldownMs: 0 });
+
+  const connection = await providersDb.getProviderConnectionById(id);
+  assert.equal(connection?.testStatus, "active");
+  assert.equal(connection?.rateLimitedUntil ?? null, null, "sibling models stay available");
+});
