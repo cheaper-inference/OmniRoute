@@ -795,16 +795,20 @@ test("the protected Codex target advances from preflight only on confirmed quota
   const { result, calls } = await run(response(503, "unreachable"), {
     enabled: true,
     primary,
-    available: (modelStr) => modelStr === primary ? quota : true,
+    available: (modelStr) => (modelStr === primary ? quota : true),
   });
   assert.equal(result.status, 200);
   assert.deepEqual(calls, ["anthropic/backup"]);
 
-  const cooldown = { available: false, reason: "connection_cooldown", retryAfterMs: 60000 } as const;
+  const cooldown = {
+    available: false,
+    reason: "connection_cooldown",
+    retryAfterMs: 60000,
+  } as const;
   const blocked = await run(response(503, "unreachable"), {
     enabled: true,
     primary,
-    available: (modelStr) => modelStr === primary ? cooldown : true,
+    available: (modelStr) => (modelStr === primary ? cooldown : true),
   });
   assert.equal(blocked.result.status, 503);
   assert.deepEqual(blocked.calls, []);
@@ -862,3 +866,51 @@ test("priority combo retains timed quota_exhausted retryAfter when backup return
   assert.equal(result.status, 429);
   assert.ok(result.headers.get("retry-after"));
 });
+
+test("a protected target with a timed quota verdict keeps its deadline when the backup returns 402", async () => {
+  const combo = {
+    name: `protected-timed-quota-${Math.random()}`,
+    strategy: "priority",
+    models: [model("codex/primary", true), model("anthropic/backup")],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const result = await handleComboChat({
+    body: {},
+    combo,
+    allCombos: [combo],
+    settings: null,
+    log: log(),
+    isModelAvailable: async (modelStr) =>
+      modelStr === "codex/primary"
+        ? { available: false, reason: "quota_exhausted", retryAfterMs: 45_000 }
+        : true,
+    handleSingleModel: async () => response(402, "payment required"),
+  });
+  assert.equal(result.status, 429);
+  assert.ok(result.headers.get("retry-after"));
+});
+
+for (const [backup, backupAvailable, expectedCalls] of [
+  ["a usable backup is tried first", true, ["anthropic/backup"]],
+  ["no usable backup leaves one bounded attempt", false, ["codex/primary"]],
+] as const) {
+  test(`a protected target with a cached quota verdict: ${backup}`, async () => {
+    const primary = "codex/primary";
+    const { result, calls } = await run(ok(primary), {
+      enabled: true,
+      primary,
+      available: (modelStr, target) => {
+        if (modelStr !== primary) return backupAvailable;
+        if (target?.ignoreCachedQuotaExhaustion) return true;
+        return {
+          available: false,
+          reason: "quota_exhausted",
+          retryAfterMs: 60_000,
+          cachedQuotaExhausted: true,
+        };
+      },
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(calls, expectedCalls);
+  });
+}

@@ -400,6 +400,7 @@ export async function evaluateExecuteTargetGates(opts: {
       if (!recovery && typeof available === "object" && available.cachedQuotaExhausted === true) {
         (state.cachedQuotaFallbackCandidates ??= new Set()).add(i);
       }
+      recordSkippedConnectionCooldown(state, available);
       if (
         protectedPriorityTarget &&
         typeof available === "object" &&
@@ -417,7 +418,6 @@ export async function evaluateExecuteTargetGates(opts: {
           return { kind: "skip", result: null };
         }
       }
-      recordSkippedConnectionCooldown(state, available);
       deps.log.debug?.(
         "COMBO",
         skipReason === "model_not_in_catalog"

@@ -73,7 +73,24 @@ test("only a verified preflight quota verdict is marked exhausted", () => {
     { available: false, reason: "quota_exhausted", retryAfterMs: 5000 }
   );
   assert.deepEqual(
-    getComboCredentialAvailability({ allRateLimited: true, lastErrorCode: 429, retryAfter: FUTURE }, NOW),
+    getComboCredentialAvailability(
+      { allRateLimited: true, lastErrorCode: 429, retryAfter: FUTURE },
+      NOW
+    ),
     { available: false, reason: "connection_cooldown", retryAfterMs: 5000 }
   );
+});
+
+test("a confirmed quota verdict from a cached snapshot keeps its recovery flag", () => {
+  const exhausted = { allRateLimited: true, quotaExhausted: true, cachedQuotaExhausted: true };
+  assert.deepEqual(getComboCredentialAvailability({ ...exhausted, retryAfter: FUTURE }, NOW), {
+    available: false,
+    reason: "quota_exhausted",
+    retryAfterMs: 5000,
+    cachedQuotaExhausted: true,
+  });
+  assert.deepEqual(getComboCredentialAvailability(exhausted, NOW), {
+    available: false,
+    reason: "quota_exhausted",
+  });
 });

@@ -955,10 +955,7 @@ function buildQuotaPreflightRateLimitedResult(
     lastError: `All ${provider} accounts blocked by quota preflight`,
     lastErrorCode: 429,
   };
-  if (markQuotaExhausted) {
-    Object.defineProperty(result, "quotaExhausted", { value: true });
-  }
-  return result;
+  return markQuotaExhausted ? withQuotaExhaustedMark(result) : result;
 }
 
 // Provider-scoped mutexes prevent race conditions during account selection without
@@ -1081,6 +1078,40 @@ function quotaRecoveryBlocker(
       ),
   };
 }
+/** Filter statuses that keep a usable account waiting; the others exclude it or make it ineligible. */
+const HELD_ACCOUNT_STATUSES = new Set([
+  "rateLimited",
+  "codexScopeLimited",
+  "modelLocked",
+  "verificationRequired",
+  "peakHourProtected",
+]);
+
+/** A cooldown is a quota one when the quota preflight set it or the cached quota is used up. */
+function isQuotaCooldown(
+  connection: ProviderConnectionView,
+  status: string,
+  provider: string,
+  requestedModel?: string | null
+): boolean {
+  if (status === "codexScopeLimited") {
+    if (isCodexTextQuotaPreflightCooldown(connection, requestedModel)) return true;
+  } else if (status !== "rateLimited" || isTransportCooldownErrorCode(connection.errorCode)) {
+    return false;
+  } else if (
+    connection.lastErrorSource === "quota_preflight" &&
+    connection.lastErrorType === "quota_exhausted"
+  ) {
+    return true;
+  }
+  return isQuotaExhaustedForRequest(
+    connection.id,
+    provider,
+    requestedModel,
+    connection.providerSpecificData
+  );
+}
+
 function hasNonQuotaCooldownSibling(
   connections: ProviderConnectionView[],
   connectionFilterStatus: Map<string, string>,
@@ -1088,14 +1119,43 @@ function hasNonQuotaCooldownSibling(
   requestedModel?: string | null
 ): boolean {
   return connections.some((c) => {
-    const status = connectionFilterStatus.get(c.id);
-    if (status === "modelLocked" || status === "verificationRequired") return true;
-    if (status !== "rateLimited") return false;
+    const status = connectionFilterStatus.get(c.id) ?? "";
     return (
-      isTransportCooldownErrorCode(c.errorCode) ||
-      !isQuotaExhaustedForRequest(c.id, provider, requestedModel, c.providerSpecificData)
+      HELD_ACCOUNT_STATUSES.has(status) && !isQuotaCooldown(c, status, provider, requestedModel)
     );
   });
+}
+
+/** Non-enumerable so direct selection's enumerable rejection shape stays unchanged (#20407). */
+function withQuotaExhaustedMark<T extends object>(result: T): T {
+  return Object.defineProperty(result, "quotaExhausted", { value: true });
+}
+
+/** Mark an all-accounts-waiting rejection when quota cooldowns are the only thing they wait for. */
+function markPoolWaitingOnQuota<T extends { rejectReasons: Record<string, number> }>(
+  result: T,
+  ...pool: Parameters<typeof hasNonQuotaCooldownSibling>
+): T {
+  return hasHeldAccounts(result) && !hasNonQuotaCooldownSibling(...pool)
+    ? withQuotaExhaustedMark(result)
+    : result;
+}
+
+function hasHeldAccounts(result: { rejectReasons: Record<string, number> }): boolean {
+  return Object.keys(result.rejectReasons).some((status) => HELD_ACCOUNT_STATUSES.has(status));
+}
+
+/**
+ * After the live preflight refused accounts, is the rest of the pool out of quota too? Either the
+ * selection marked it, or nothing but excluded and ineligible accounts is left. A plain 429 proves
+ * nothing: an ordinary cooldown answers with it as well.
+ */
+function isRestOfPoolOutOfQuota(rejection: object): boolean {
+  if ("quotaExhausted" in rejection) return rejection.quotaExhausted === true;
+  return (
+    "rejectReasons" in rejection &&
+    !hasHeldAccounts(rejection as { rejectReasons: Record<string, number> })
+  );
 }
 
 function quotaRejection<T extends object>(
@@ -1110,11 +1170,7 @@ function quotaRejection<T extends object>(
   } else {
     invalidateManagedLease(options, "QUOTA_UNAVAILABLE");
   }
-  if (markQuotaExhausted) {
-    // Non-enumerable so direct selection's enumerable rejection shape stays unchanged (#20407).
-    Object.defineProperty(result, "quotaExhausted", { value: true });
-  }
-  return result;
+  return markQuotaExhausted ? withQuotaExhaustedMark(result) : result;
 }
 
 type DeferredLeaseSelection = {
@@ -2122,7 +2178,7 @@ export async function getProviderCredentials(
             getEarliestRateLimitedUntil(providerPool) ?? earliest
           );
         }
-        return {
+        const waiting = {
           allRateLimited: true,
           retryAfter: earliest,
           retryAfterHuman: formatRetryAfter(earliest),
@@ -2145,6 +2201,13 @@ export async function getProviderCredentials(
           connectionsCount: connections.length,
           rejectReasons,
         };
+        return markPoolWaitingOnQuota(
+          waiting,
+          connections,
+          connectionFilterStatus,
+          provider,
+          requestedModel
+        );
       }
       const syntheticFallback = await maybeSyntheticNoAuthFallback(
         resolvedId,
@@ -3002,16 +3065,8 @@ export async function getProviderCredentialsWithQuotaPreflight(
         credentials.allRateLimited &&
         blockedByPreflight.length > 0
       ) {
-        const credErrCode =
-          "lastErrorCode" in credentials
-            ? (credentials.lastErrorCode as number | null | undefined)
-            : null;
-        const poolBlockedByQuota =
-          "quotaExhausted" in credentials
-            ? credentials.quotaExhausted === true
-            : credErrCode == null || credErrCode === 429;
         const allPreflightConfirmed =
-          poolBlockedByQuota &&
+          isRestOfPoolOutOfQuota(credentials) &&
           blockedByPreflight.every((entry) => entry.confirmedQuotaExhausted !== false);
         return buildQuotaPreflightRateLimitedResult(
           provider,
