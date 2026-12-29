@@ -19,6 +19,17 @@ const { createPreparedRequestLogger, runWithCapture, captureCurrentProviderBody 
 const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/attemptLogging.ts");
 const { runStreamingResponse } =
   await import("../../open-sse/handlers/chatCore/streamingResponse.ts");
+const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
+const { runNonStreamingProviderLeg } =
+  await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
+const { isNoReplayResponse, isNoSameConnectionReplayResponse } =
+  await import("../../open-sse/utils/noReplayResponse.ts");
+const { isPreSendWreqError, TlsClient } =
+  await import("../../open-sse/utils/tlsClient.ts");
+const { setTlsClientForTest } = await import("../../open-sse/utils/proxyFetch.ts");
+const { tryTlsSend } = await import("../../open-sse/utils/proxyFetchTlsTransport.ts");
+const { isPreSendConnectionError } =
+  await import("../../open-sse/utils/proxyFetchTransportSupport.ts");
 
 before(() => coreDb.ensureDbInitialized());
 after(async () => {
@@ -32,6 +43,50 @@ function jsonResponse(status: number, message = "synthetic failure") {
     status,
     headers: { "content-type": "application/json", "x-response-only": "response-header" },
   });
+}
+
+class RequestError extends TypeError {
+  constructor(message: string) {
+    super(message);
+    this.name = "RequestError";
+  }
+}
+
+function wreqError(stage: "Connect" | "ProxyConnect" | "SendRequest") {
+  return new RequestError(`client error (${stage})`);
+}
+
+async function withStrictPostReplay<T>(enabled: boolean, fn: () => Promise<T>): Promise<T> {
+  const previous = process.env.PROXY_STRICT_POST_REPLAY_ENABLED;
+  process.env.PROXY_STRICT_POST_REPLAY_ENABLED = enabled ? "true" : "false";
+  try {
+    return await fn();
+  } finally {
+    if (previous === undefined) delete process.env.PROXY_STRICT_POST_REPLAY_ENABLED;
+    else process.env.PROXY_STRICT_POST_REPLAY_ENABLED = previous;
+  }
+}
+
+async function runTlsAttempt(stream: boolean, send: () => Promise<never>): Promise<Response> {
+  if (stream) {
+    const f = await fixture("codex");
+    try {
+      return (await f.run(send)).response.response;
+    } finally {
+      f.cleanup();
+    }
+  }
+  const leg = await runNonStreamingProviderLeg({
+    phase: "initial",
+    sourceBody: {},
+    provider: "codex",
+    allowAccountRotation: true,
+    allowModelFallback: false,
+    executeProviderRequest: send,
+    setRequestWireState() {},
+  });
+  assert.equal(leg.kind, "error");
+  return leg.result.response;
 }
 
 async function fixture(provider = "antigravity") {
@@ -76,9 +131,10 @@ async function fixture(provider = "antigravity") {
   };
   const capture = createPreparedRequestLogger(reqLogger, pendingScope);
   const credentials = { connectionId };
-  const ctx = {
+  const ctx: Parameters<typeof persistAttemptLogs>[1] = {
     traceId: id,
     correlationId: id,
+    skillRequestId: id,
     provider,
     model,
     requestedModel: model,
@@ -89,9 +145,16 @@ async function fixture(provider = "antigravity") {
     pendingRequestId: pending.id,
     startTime: Date.now(),
     body,
+    clientRawRequest: undefined,
     sourceFormat: "openai",
     targetFormat: "openai",
-  } as Parameters<typeof persistAttemptLogs>[1];
+    comboName: undefined,
+    comboStepId: undefined,
+    comboExecutionKey: undefined,
+    tokensCompressed: undefined,
+    apiKeyInfo: undefined,
+    noLogEnabled: undefined,
+  };
   const deps = {
     body,
     translatedBody: body,
@@ -179,6 +242,130 @@ function assertPersistedRequest(actual: unknown, captured: ReturnType<typeof req
   });
 }
 
+test("wreq-js RequestError stages distinguish pre-send from post-send by message", () => {
+  const connect = wreqError("Connect");
+  assert.equal("code" in connect, false, "wreq-js RequestError carries no code");
+  assert.equal(isPreSendWreqError(connect), true);
+  assert.equal(isPreSendWreqError(wreqError("ProxyConnect")), true);
+  assert.equal(isPreSendWreqError(wreqError("SendRequest")), false);
+  assert.equal(isPreSendConnectionError(connect), false);
+});
+
+for (const stream of [true, false]) {
+  test(`TLS POST pre-send failure, post-send failure and open circuit keep distinct replay policies (stream=${stream})`, async () => {
+    await withStrictPostReplay(true, async () => {
+      const failures = [wreqError("Connect"), wreqError("ProxyConnect"), wreqError("SendRequest")];
+      let sends = 0;
+      const client = new TlsClient(async () => ({
+        close() {},
+        getCookies: () => (stream ? {} : { session: "fixture" }),
+        fetch: async () => {
+          throw failures[sends++];
+        },
+      }));
+      setTlsClientForTest(client);
+      const url = "https://upstream.example/v1";
+      const send = async (): Promise<never> => {
+        await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+        assert.fail("unexpected fallback");
+      };
+      try {
+        for (const expectedPreSend of [true, true, false]) {
+          const response = await runTlsAttempt(stream, send);
+          assert.equal(response.status, 502);
+          assert.equal(isNoReplayResponse(response), !expectedPreSend);
+          assert.equal(isNoSameConnectionReplayResponse(response), false);
+        }
+        const blocked = await runTlsAttempt(stream, send);
+        assert.equal(sends, 3);
+        assert.equal(blocked.status, 503);
+        assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+        const { error } = await blocked.json();
+        assert.equal(error.code, "TLS_CIRCUIT_OPEN");
+        assert.match(error.message, /circuit.*open/i);
+        assert.doesNotMatch(error.message, /replay/i);
+        assert.equal(isNoSameConnectionReplayResponse(blocked), true);
+        assert.equal(isNoReplayResponse(blocked), false);
+      } finally {
+        setTlsClientForTest(null);
+        await client.exit();
+      }
+    });
+  });
+
+  test(`TLS POST post-send failure keeps failover when strict replay is off (stream=${stream})`, async () => {
+    await withStrictPostReplay(false, async () => {
+      const client = new TlsClient(async () => ({
+        close() {},
+        getCookies: () => (stream ? {} : { session: "fixture" }),
+        fetch: async () => {
+          throw wreqError("SendRequest");
+        },
+      }));
+      setTlsClientForTest(client);
+      const url = "https://upstream.example/v1";
+      const send = async (): Promise<never> => {
+        await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+        assert.fail("unexpected fallback");
+      };
+      try {
+        const response = await runTlsAttempt(stream, send);
+        assert.equal(response.status, 502);
+        assert.equal(isNoReplayResponse(response), false);
+        assert.equal(isNoSameConnectionReplayResponse(response), false);
+      } finally {
+        setTlsClientForTest(null);
+        await client.exit();
+      }
+    });
+  });
+
+  test(`TLS session creation failure is pre-send and never marked no-replay (stream=${stream})`, async () => {
+    await withStrictPostReplay(true, async () => {
+      const client = new TlsClient(async () => {
+        throw new RequestError("native transport setup failed");
+      });
+      setTlsClientForTest(client);
+      const url = "https://upstream.example/v1";
+      const send = async (): Promise<never> => {
+        await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+        assert.fail("unexpected fallback");
+      };
+      try {
+        const response = await runTlsAttempt(stream, send);
+        assert.equal(response.status, 502);
+        assert.equal(isNoReplayResponse(response), false);
+        assert.equal(isNoSameConnectionReplayResponse(response), false);
+      } finally {
+        setTlsClientForTest(null);
+        await client.exit();
+      }
+    });
+  });
+}
+
+test("a terminal streaming 422 logs only the shape of the captured outbound request", async () => {
+  const f = await fixture("openai");
+  try {
+    const out = await f.run(() =>
+      f.send("shape", jsonResponse(422), {
+        messages: [{ role: "user", content: "fixture-private-text" }],
+        tools: [{}, {}],
+      })
+    );
+    assert.equal(out.response.status, 422);
+    assert.equal(await callLogs.waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS), true);
+    const [row] = await callLogs.getCallLogs({ correlationId: f.id, limit: 1 });
+    assert.ok(row);
+    const full = await callLogs.getCallLogById(row.id, true);
+    assert.match(String(full?.error), /Outbound request shape: messages=1, tools=2/);
+    assert.doesNotMatch(String(full?.error), /fixture-private-text|translated-only/);
+    assert.doesNotMatch(String(row.error), /Outbound request shape:/);
+  } finally {
+    f.cleanup();
+  }
+});
+
 for (const thrown of [false, true]) {
   test(`terminal ${thrown ? "transport" : "HTTP"} failure preserves captured request and pending preview`, async () => {
     const f = await fixture();
@@ -254,6 +441,36 @@ test("success preserves the wire request through the existing success logging pa
   } finally {
     f.cleanup();
   }
+});
+
+test("failed retry after credential refresh preserves the retry destination and response", async () => {
+  const f = await fixture();
+  const out = await runStreamingResponse({
+    ...f.deps,
+    executeProviderRequest: () =>
+      runWithCapture(f.capture, () => f.send("expired", new Response(null, { status: 403 }))),
+    getExecutionCredentials: () => f.deps.credentials,
+    getExecutorClientHeaders: () => ({}),
+    buildUpstreamHeadersForExecute: () => ({}),
+    resilienceSettings: { tokenRefreshBreaker: { scope: "connection" } },
+    executor: {
+      refreshCredentials: async () => ({ accessToken: "refreshed-token" }),
+      execute: async ({ credentials }: { credentials: { accessToken: string } }) => {
+        assert.equal(credentials.accessToken, "refreshed-token");
+        return f.send("refreshed", jsonResponse(400, "retry rejected"));
+      },
+    },
+  });
+
+  assert.equal(out.response.status, 400);
+  assert.equal(out.response.response.status, 400);
+  assert.match(out.response.error, /retry rejected/);
+  const persisted = await persistedPipeline(f);
+  assert.equal(new URL(String(persisted?.providerRequest?.url)).pathname, "/refreshed");
+  assert.equal(f.targetLogs(), 2);
+  assert.equal(out.carry.providerUrl, "https://synthetic.invalid/refreshed?key=url-secret");
+  assert.equal(out.carry.providerHeaders.get("x-attempt"), "refreshed");
+  assert.deepEqual(out.carry.finalBody, { model: f.deps.model, request: "refreshed" });
 });
 
 for (const beforeSend of [false, true]) {
@@ -465,4 +682,54 @@ test("explicit and fetch captures dedupe equivalent header casing, order and whi
     globalThis.fetch = originalFetch;
     f.cleanup();
   }
+});
+
+// B12: with a status restatement (agentrouter 403 quota text -> 429) the provider ceiling must
+// still bound the INTERNAL wait when the restatement only preserves the upstream Retry-After.
+// Only the rule's synthetic delay may replace the internal wait, and only when no upstream
+// hint was preserved. The client-facing Retry-After is never capped.
+async function restatedWaits(opts: { retryAfter?: string; capMs: number }) {
+  const f = await fixture("agentrouter");
+  const classified: Array<{ statusCode: number; retryAfterMs?: number | null }> = [];
+  try {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (opts.retryAfter !== undefined) headers["retry-after"] = opts.retryAfter;
+    const quota403 = new Response(JSON.stringify({ error: { message: "用户额度不足" } }), {
+      status: 403,
+      headers,
+    });
+    const out = await runStreamingResponse({
+      ...f.deps,
+      resilienceSettings: resolveResilienceSettings(null),
+      retryAfterHeaderMaxMs: opts.capMs,
+      applyProviderFailureClassification: async (args: {
+        statusCode: number;
+        retryAfterMs?: number | null;
+      }) => {
+        classified.push({ statusCode: args.statusCode, retryAfterMs: args.retryAfterMs });
+      },
+      executeProviderRequest: () =>
+        runWithCapture(f.capture, async () => f.send("restate", quota403)),
+    });
+    assert.equal(classified.length, 1);
+    assert.equal(classified[0].statusCode, 429, "the rule restates 403 to 429");
+    return {
+      internalMs: classified[0].retryAfterMs,
+      clientHeader: out?.response?.response?.headers.get("retry-after") ?? null,
+    };
+  } finally {
+    f.cleanup();
+  }
+}
+
+test("restatement that preserves the upstream Retry-After keeps the capped internal wait", async () => {
+  const waits = await restatedWaits({ retryAfter: "3600", capMs: 60_000 });
+  assert.equal(waits.internalMs, 60_000, "internal wait stays at the ceiling");
+  assert.equal(waits.clientHeader, "3600", "client Retry-After is never capped");
+});
+
+test("restatement without an upstream Retry-After applies its synthetic delay internally", async () => {
+  const waits = await restatedWaits({ capMs: 30_000 });
+  assert.equal(waits.internalMs, 60_000, "the rule's synthetic delay replaces the internal wait");
+  assert.equal(waits.clientHeader, "60");
 });

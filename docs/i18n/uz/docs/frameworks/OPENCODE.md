@@ -4,31 +4,28 @@
 
 ---
 
-> **Holati:** Umumiy foydalanish uchun mavjud.
-> **Auditoriya:** OpenCode’ni OmniRoute o‘rnatmasiga ulayotgan operatorlar.
-> **Asosiy manba (konfiguratsiya sxemasi):** `src/shared/services/opencodeConfig.ts`
-> **Asosiy manba (npm paketi):** `@omniroute/opencode-provider/` (nashr qilish mumkin bo‘lgan ish maydoni)
+> **Holati:** Umuman mavjud.** Tomoshabinlar:** Operators wiring OpenCode to an OmniRoute deployment.** Source of truth (config schema):** `src/shared/services/opencodeConfig.ts`** Recommended npm packages:** `@omniroute/opencode-plugin/` (OpenCode v1, installed by `omniroute setup opencode`) and `@omniroute/opencode-plugin-v2/` (OpenCode v2). Eski `@omniroute/opencode-provider/` paketi** eskirgan** (2-yo'lga qarang).
 
-[OpenCode](https://opencode.ai) — agentli CLI/ish stoli AI mijozidir. U provayderlar katalogini `~/.config/opencode/opencode.json` (yoki `opencode.jsonc`) faylidan o‘qiydi va `https://opencode.ai/config.json` manzilidagi sxemaga amal qiladi. OmniRoute o‘zini OpenCode’ga shu provayderlardan biri sifatida taqdim etadi — har bir so‘rov OmniRoute’ning OpenAI bilan mos standart `/v1` interfeysi orqali o‘tadi, shuning uchun OpenCode avtomatik ravishda Auto-Combo marshrutlash, avtomatik o‘chirgichlar, kalit siyosatlari, kuzatuvchanlik va boshqa imkoniyatlardan foydalanadi.
+[OpenCode](https://opencode.ai) is an agentic CLI/desktop AI client. It reads its provider catalog from `~/.config/opencode/opencode.json` (or `opencode.jsonc`) and follows the schema at `https://opencode.ai/config.json`. OmniRoute o'zini OpenCode ga ta'sir qiladi, — har bir so'rov OmniRoute-ning standart OpenAI-mos keladigan `/v1` yuzasi orqali oqadi, shuning uchun OpenCode avtomatik ravishda Auto-Combo marshrutlash, avtomatik o'chirgichlar, asosiy siyosatlar, kuzatuvchanlik va hokazolardan foyda oladi.
 
-Qo‘llab-quvvatlanadigan **ikkita integratsiya yo‘li** mavjud. Ulardan birini tanlang — ikkalasi ham bir xil konfiguratsiyani yaratadi.
+This page documents the two static-config paths below; both generate the same config. Jonli katalogingizdan keyingi modellar roʻyxati uchun uning oʻrniga plagindan foydalaning: `omniroute setup opencode` `@omniroute/opencode-plugin` (OpenCode v1) ni oʻrnatadi va `@omniroute/opencode-plugin-v2` OpenCode v2 ni oʻrnatadi ( [CLI integratsiyalari](../guides/CLI-INTEGRATIONS.md) va [OpenCode v2 plagin qoʻllanmasiga](../guides/OPENCODE-V2-PLUGIN.md) qarang).
 
 ---
 
-## 1-yo‘l — CLI generatori (npm o‘rnatish shart emas)
+## 1-yo‘l — CLI generatori (npm o‘rnatilmagan)
 
-Yakuniy foydalanuvchilar uchun tavsiya etiladi. OmniRoute bilan birga taqdim etiladi. `opencode.json` faylini joyida yozadi.
+Yakuniy foydalanuvchilar uchun tavsiya etiladi. OmniRoute bilan jo'natiladi. `opencode.json` joyida yozadi.
 
 ```bash
-# OmniRoute o‘rnatilgandan keyin (npm i -g @omniroute/cli yoki mahalliy klon)
+# After installing OmniRoute (npm i -g omniroute or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-CLI ichki jarayonda `mergeOpenCodeConfigText()` funksiyasini (`src/shared/services/opencodeConfig.ts:104`) chaqiradi, shuning uchun mavjud `opencode.json` faylidagi boshqa provayderlar va izohlar saqlanib qoladi. OmniRoute yozuvi atomar tarzda qo‘shiladi yoki almashtiriladi.
+Sahna ortida CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) ni chaqiradi, shuning uchun mavjud `opencode.json` o'zining boshqa provayderlari va sharhlarini saqlaydi. OmniRoute yozuvi atomik jihatdan added/replaced.
 
-Hosil bo‘lgan fayl (standart modellar katalogi):
+Natija fayli (standart model katalogi):
 
 ```jsonc
 {
@@ -54,9 +51,11 @@ Hosil bo‘lgan fayl (standart modellar katalogi):
 
 ---
 
-## 2-yo‘l — npm paketi `@omniroute/opencode-provider`
+## 2-yoʻl — npm toʻplami `@omniroute/opencode-provider` (eskirgan)
 
-Konfiguratsiyani Node/TS orqali skript bilan yaratishda tavsiya etiladi (CI konveyerlari, monorepolar, maxsus o‘rnatish jarayonlari).
+> **Eskirgan.** To'plam sizning jonli OmniRoute katalogingiz orqasida siljiydigan statik modellar ro'yxatini yozadi. Uning README `@omniroute/opencode-plugin` (yoki OpenCode v2 da `@omniroute/opencode-plugin-v2` ) ga o'tishni tavsiya qiladi. Quyidagi API faqat mavjud skriptlar uchun saqlanadi.
+
+Node/TS dan konfiguratsiyani skriptlashda foydalaniladi (CI quvurlari, monoreposlar, maxsus o'rnatish oqimlari).
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -69,7 +68,7 @@ import { buildOmniRouteOpenCodeConfig } from "@omniroute/opencode-provider";
 const config = buildOmniRouteOpenCodeConfig({
   baseURL: "http://localhost:20128",
   apiKey: process.env.OMNIROUTE_API_KEY ?? "sk_omniroute",
-  // Ixtiyoriy: OpenCode’ga taqdim etiladigan modellar katalogini almashtirish
+  // Optional: override the model catalog exposed to OpenCode
   models: ["auto", "claude-opus-4-7", "gpt-5.5"],
   modelLabels: { auto: "Auto-Combo" },
 });
@@ -77,9 +76,9 @@ const config = buildOmniRouteOpenCodeConfig({
 writeFileSync("opencode.json", JSON.stringify(config, null, 2));
 ```
 
-Mavjud fayl bilan ma’lumotlarni yo‘qotmay birlashtirish uchun `opencodeConfig.ts` faylidagi `mergeOpenCodeConfigText()` funksiyasini takroran amalga oshiring yoki CLI generatorini chaqiring.
+Mavjud fayl bilan buzilmaydigan birlashtirish uchun `opencodeConfig.ts` dan `mergeOpenCodeConfigText()` takrorlang yoki CLI generatorini chaqiring.
 
-To‘liq API bilan tanishish uchun [paket README fayli](../../@omniroute/opencode-provider/README.md)ga qarang.
+To'liq API uchun [README to'plamiga](../../@omniroute/opencode-provider/README.md) qarang.
 
 ---
 
@@ -157,7 +156,9 @@ Bu takrorlanishni bartaraf etish eski konfiguratsiyalarda uchraydigan **eng keng
 
 ## Shuningdek qarang
 
-- [API ma’lumotnomasi](../reference/API_REFERENCE.md) — OmniRoute REST interfeysining to‘liq tavsifi
+- [API mos yozuvlar](../reference/API_REFERENCE.md) — to'liq OmniRoute REST sirt
 - [Auto-Combo](../routing/AUTO-COMBO.md) — `model: "auto"` nimani anglatadi
-- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md)
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md) (tavsiya etiladi)
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md) (eskirgan)
 - Manba: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`

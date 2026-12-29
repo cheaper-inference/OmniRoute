@@ -461,6 +461,12 @@ export function injectSystemPromptPreTranslation<T>(body: T, opts?: { targetForm
   return result as unknown as T;
 }
 
+// Empty custom prompt content must not introduce a leading blank line.
+function appendCustomPrompt(content: unknown, prompt: string): string | unknown[] {
+  if (Array.isArray(content)) return [...content, { type: "text", text: prompt }];
+  return content ? content + "\n\n" + prompt : prompt;
+}
+
 /**
  * Inject a per-request custom system prompt into the request body.
  *
@@ -480,41 +486,27 @@ export function injectCustomSystemPrompt(body: Record<string, unknown>, prompt: 
 
   const result = { ...body };
 
-  // OpenAI/Claude messages[] format
-  if (result.messages && Array.isArray(result.messages)) {
-    const sysIdx = (result.messages as Array<{ role: string; content: unknown }>).findIndex(
-      (m) => m.role === "system" || m.role === "developer"
-    );
-    result.messages = [...(result.messages as Array<{ role: string; content: unknown }>)];
-    if (sysIdx >= 0) {
-      const msg = { ...(result.messages as Array<{ role: string; content: unknown }>)[sysIdx] };
-      if (Array.isArray(msg.content)) {
-        msg.content = [...(msg.content as unknown[]), { type: "text", text: prompt }];
-      } else {
-        msg.content = (msg.content ? msg.content + "\n\n" : "") + prompt;
-      }
-      (result.messages as Array<{ role: string; content: unknown }>)[sysIdx] = msg;
+  if (Array.isArray(result.messages)) {
+    const messages = result.messages as Array<Record<string, unknown>>;
+    const index = messages.findIndex((m) => m.role === "system" || m.role === "developer");
+    const updated = [...messages];
+    if (index >= 0) {
+      const message = { ...updated[index] };
+      message.content = appendCustomPrompt(message.content, prompt);
+      updated[index] = message;
     } else if (result.system === undefined) {
-      // Anthropic-shaped bodies get the prompt via the top-level `system`
-      // branch below; a new system entry at messages[0] is rejected upstream
-      // ("messages.0: use the top-level 'system' parameter", #12584).
-      result.messages = [
-        { role: "system", content: prompt },
-        ...(result.messages as Array<{ role: string; content: unknown }>),
-      ];
+      // Anthropic rejects a new system message when the top-level field is present (#12584).
+      updated.unshift({ role: "system", content: prompt });
     }
+    result.messages = updated;
   }
 
-  // Claude direct system field
   if (result.system !== undefined) {
-    // #12584: a malformed non-string/non-array `system` (e.g. `null`) must not
-    // silently swallow the prompt — normalize before the format branch.
-    if (typeof result.system !== "string" && !Array.isArray(result.system)) result.system = "";
-    if (typeof result.system === "string") {
-      result.system = result.system ? result.system + "\n\n" + prompt : prompt;
-    } else if (Array.isArray(result.system)) {
-      result.system = [...(result.system as unknown[]), { type: "text", text: prompt }];
-    }
+    const system = result.system;
+    result.system = appendCustomPrompt(
+      typeof system === "string" || Array.isArray(system) ? system : "",
+      prompt
+    );
   }
 
   return result;

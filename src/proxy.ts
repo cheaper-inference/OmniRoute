@@ -1,6 +1,11 @@
 import type { NextRequest } from "next/server";
 import { runAuthzPipeline } from "./server/authz/pipeline";
 import { headlessGateResponse } from "./lib/system/headless";
+import { quotaPanelGateResponse } from "./server/selfService/panelRoute";
+import { AUTHZ_HEADER_AUTH_KIND, AUTHZ_HEADER_ROUTE_CLASS } from "./server/authz/headers";
+import { APP_CONFIG } from "./shared/constants/appConfig";
+import { OMNIROUTE_RESPONSE_HEADERS } from "./shared/constants/headers";
+import { isRequireApiKeyEnabled } from "./shared/utils/featureFlags";
 
 // #10627: the proxy runs in its own Next.js runtime and never executes
 // instrumentation-node.ts's startup warm-ups, so its FIRST request used to
@@ -21,13 +26,39 @@ void import("./lib/db/readCache")
     );
   });
 
+/**
+ * The answer to an admitted client API request names the build, also when the route never gets
+ * to set its own headers (a stream whose 200 opens before the handler settles). Refusals and
+ * preflights leave as the pipeline wrote them, and so does the answer to an anonymous caller
+ * while an API key is required (the WebSocket handshake is admitted that way).
+ */
+function answerNamesBuild(response: Response): boolean {
+  const { headers } = response;
+  // Set by NextResponse.next(): the request goes on to its route.
+  if (headers.get("x-middleware-next") !== "1") return false;
+  if (headers.get(AUTHZ_HEADER_ROUTE_CLASS) !== "CLIENT_API") return false;
+  // The subject the pipeline stamped on the request it forwards, never the one the caller sent.
+  const subjectKind = headers.get(`x-middleware-request-${AUTHZ_HEADER_AUTH_KIND}`);
+  const identified = subjectKind !== null && subjectKind !== "anonymous";
+  return identified || !isRequireApiKeyEnabled();
+}
+
 export async function proxy(request: NextRequest) {
   // Headless mode (R0.1, OMNIROUTE_HEADLESS=1): dashboard pages answer 404 JSON
   // before the pipeline runs; every other route is untouched. See
   // src/lib/system/headless.ts and docs/guides/HEADLESS.md.
   const headlessResponse = headlessGateResponse(request.nextUrl.pathname);
   if (headlessResponse) return headlessResponse;
-  return runAuthzPipeline(request, { enforce: true });
+  // Self-service quota page: while QUOTA_SELF_PANEL is off or the provider is unknown,
+  // /quota/<provider> is answered with a 404 here, before rendering starts, so the status is
+  // a real 404 (the root loading.tsx would otherwise stream a 200 first).
+  const panelGate = quotaPanelGateResponse(request);
+  if (panelGate) return panelGate;
+  const response = await runAuthzPipeline(request, { enforce: true });
+  if (answerNamesBuild(response)) {
+    response.headers.set(OMNIROUTE_RESPONSE_HEADERS.version, APP_CONFIG.version);
+  }
+  return response;
 }
 
 // Next compiles the middleware/proxy matcher from `regexp.source` only, dropping
@@ -59,9 +90,14 @@ export const config = {
     "/:a2aseg([aA]2[aA])",
     "/:connectseg([cC][oO][nN][nN][eE][cC][tT])/:path*",
     "/:connectseg([cC][oO][nN][nN][eE][cC][tT])",
+    "/:quotaseg([qQ][uU][oO][tT][aA])/:path*",
+    "/:quotaseg([qQ][uU][oO][tT][aA])",
     // CLIProxyAPI management compatibility (/v0/management/* → /api/v0/management/*).
     // Without this entry the rewrite would reach the handler with no authz pipeline run,
     // so the trusted x-omniroute-auth-* stamps would not be stripped from the request.
     "/:v0seg([vV]0)/:path*",
+    // Quota-tracker embed (/embed/quota, #4888): framed by allowlisted origins, so it needs the
+    // pipeline's session classification, Host/DNS-rebinding defense and local/remote stamp.
+    "/embed/:path*",
   ],
 };

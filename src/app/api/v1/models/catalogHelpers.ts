@@ -10,6 +10,7 @@ import {
 } from "@/shared/reasoning/effortStandardization";
 import { knownReasoningEffortTiers } from "@/lib/modelsDevSync/transform";
 import { isEffortSuffixedVariantOfListedId } from "@/shared/reasoning/effortSuffixedId";
+import { isAntigravityTierSuffixedModel } from "@/lib/modelMetadataRegistry";
 import { resolveModelDisplayName } from "@/shared/utils/modelDisplayName";
 
 export interface CustomModelEntry {
@@ -296,10 +297,13 @@ export function getThinkingCapabilityFields(
           modelId,
           extendCodexGpt56EffortValues(providerId, modelId, CANONICAL_EFFORT_VALUES)
         );
+  const antigravityTierSuffixed = isAntigravityTierSuffixedModel(providerId, modelId);
   const advertiseTiers =
     supportsThinking &&
     !declaredNone &&
-    (hasDeclaredTiers || syncedEfforts || !skipCanonicalEffortFallback);
+    (hasDeclaredTiers ||
+      Boolean(syncedEfforts) ||
+      (!skipCanonicalEffortFallback && !antigravityTierSuffixed));
   return {
     thinking: supportsThinking,
     supportsThinking,
@@ -337,6 +341,30 @@ export function mergeComboCapabilities(
     capabilities.effort_tiers = intersectStringArrays(effortTiers);
   }
   return capabilities;
+}
+
+/**
+ * Combo members with no synced modality row inherit the canonical list when it
+ * already names PDF. Otherwise a known vision verdict still means text + image.
+ */
+export function fallbackCatalogInputModalities(
+  syncedInput: readonly string[],
+  canonicalInput: readonly string[],
+  knownVision: boolean | undefined
+): string[] | undefined {
+  if (syncedInput.length > 0) {
+    // A provider-authored registry/spec video flag wins over a synced list that
+    // predates it; other extra modalities (e.g. PDF) keep the synced list
+    // authoritative so a narrower provider declaration stays restrictive.
+    return !syncedInput.includes("video") && canonicalInput.includes("video")
+      ? [...syncedInput, "video"]
+      : [...syncedInput];
+  }
+  if (canonicalInput.includes("pdf") || canonicalInput.includes("video")) {
+    return [...canonicalInput];
+  }
+  if (knownVision === true) return ["text", "image"];
+  return undefined;
 }
 
 /**

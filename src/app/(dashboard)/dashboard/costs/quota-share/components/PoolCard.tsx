@@ -10,7 +10,7 @@ import { maskEmailLikeValue } from "@/shared/utils/maskEmail";
 import type { QuotaPool } from "@/lib/quota/dimensions";
 import type { PoolUsageSnapshot } from "@/lib/quota/types";
 import DimensionBar from "./DimensionBar";
-import AllocationTable from "./AllocationTable";
+import AllocationTable, { type LendingAllocation } from "./AllocationTable";
 import BurnRateChart from "./BurnRateChart";
 import StackedAllocationBar from "./StackedAllocationBar";
 import AccountQuotaRow from "./AccountQuotaRow";
@@ -18,7 +18,7 @@ import PoolSchedulesCard from "./PoolSchedulesCard";
 import UsageLogCard from "./UsageLogCard";
 
 export interface PoolCardProps {
-  pool: QuotaPool;
+  pool: Omit<QuotaPool, "allocations"> & { allocations: LendingAllocation[] };
   usage: PoolUsageSnapshot | null;
   /** Map from apiKeyId to display name */
   keyLabels: Record<string, string>;
@@ -34,13 +34,24 @@ export interface PoolCardProps {
   onRemove: () => void;
 }
 
-function computeStatus(usage: PoolUsageSnapshot | null): "green" | "amber" | "red" {
-  const dims = usage?.dimensions ?? [];
-  if (dims.length === 0) return "green";
-  const utilizations = dims.map((d) => (d.limit > 0 ? (d.consumedTotal / d.limit) * 100 : 0));
-  const avg = utilizations.reduce((s, u) => s + u, 0) / utilizations.length;
-  if (avg > 80) return "red";
-  if (avg > 50) return "amber";
+/**
+ * Status of the fullest window: one window at its limit is enough for the quota gate to refuse
+ * requests, however empty the others are. A window without a configured limit never blocks, so it
+ * is skipped here as in enforceQuotaShare. The usage API multiplies each limit by the number of
+ * accounts, the unconfigured placeholder (Number.EPSILON) included.
+ */
+function computeStatus(
+  pool: PoolCardProps["pool"],
+  usage: PoolUsageSnapshot | null
+): "green" | "amber" | "red" {
+  const accountCount = pool.connectionIds?.length || 1;
+  let fullest = 0;
+  for (const { limit, consumedTotal } of usage?.dimensions ?? []) {
+    if (!(limit / accountCount > Number.EPSILON)) continue;
+    fullest = Math.max(fullest, (consumedTotal / limit) * 100);
+  }
+  if (fullest > 80) return "red";
+  if (fullest > 50) return "amber";
   return "green";
 }
 
@@ -63,7 +74,7 @@ export default function PoolCard({
 }: PoolCardProps) {
   const t = useTranslations("quotaShare");
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
-  const status = computeStatus(usage);
+  const status = computeStatus(pool, usage);
   const { icon: statusIcon, cls: statusCls } = STATUS_ICONS[status];
 
   const displayName = emailsVisible ? pool.name : maskEmailLikeValue(pool.name);
@@ -91,7 +102,7 @@ export default function PoolCard({
                 </div>
               ))}
               {providers.length > 3 && (
-                <span className="text-[10px] text-text-muted font-semibold ml-0.5">
+                <span className="text-3xs text-text-muted font-semibold ml-0.5">
                   +{providers.length - 3}
                 </span>
               )}
@@ -108,7 +119,7 @@ export default function PoolCard({
                 {displayName} · {displayConnectionLabel}
               </span>
             </div>
-            <div className="text-[11px] text-text-muted">
+            <div className="text-2xs text-text-muted">
               {t("allocationsCount", { count: pool.allocations.length })} · ID:{" "}
               {pool.id.slice(0, 12)}
             </div>
@@ -121,7 +132,7 @@ export default function PoolCard({
             onClick={onEdit}
             title={t("editAllocations")}
             aria-label={t("editAllocations")}
-            className="text-text-muted"
+            tone="muted"
           >
             <Icon name="edit" size={16} />
           </Button>
@@ -164,8 +175,15 @@ export default function PoolCard({
 
       {/* Allocation table */}
       <div className="mb-3">
-        <h4 className="text-[10px] uppercase text-text-muted mb-1.5">{t("allocationsHeading")}</h4>
-        <AllocationTable allocations={pool.allocations} usage={usage} keyLabels={keyLabels} />
+        <h4 className="ci-eyebrow mb-1.5" data-size="3xs" data-weight="medium">
+          {t("allocationsHeading")}
+        </h4>
+        <AllocationTable
+          allocations={pool.allocations}
+          usage={usage}
+          keyLabels={keyLabels}
+          consentMode={pool.borrowMode === "consent"}
+        />
       </div>
 
       {/* Account quota row — read-only upstream quota per connection */}

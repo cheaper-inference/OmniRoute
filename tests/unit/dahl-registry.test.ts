@@ -8,13 +8,11 @@ test("dahlProvider registry entry has correct configuration", () => {
   assert.equal(dahlProvider.alias, "dahl");
   assert.equal(dahlProvider.format, "openai");
   assert.equal(dahlProvider.executor, "openai-compatible");
-  assert.equal(
-    dahlProvider.baseUrl,
-    "https://inference.dahl.global/v1/chat/completions",
-  );
+  assert.equal(dahlProvider.baseUrl, "https://inference.dahl.global/v1/chat/completions");
   assert.equal(dahlProvider.authType, "apikey");
   assert.equal(dahlProvider.passthroughModels, false);
-  assert.equal(dahlProvider.models.length, 2);
+  assert.equal(dahlProvider.models.length, 3);
   assert.equal(dahlProvider.models[0].id, "MiniMaxAI/MiniMax-M2.7");
-  assert.equal(dahlProvider.models[1].id, "moonshotai/Kimi-K2.6");
+  assert.equal(dahlProvider.models[1].id, "deepseek-ai/DeepSeek-V4-Flash-0731");
+  assert.equal(dahlProvider.models[2].id, "zai-org/GLM-5.3-Flash");
 });

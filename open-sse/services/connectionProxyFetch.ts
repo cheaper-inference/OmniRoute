@@ -15,6 +15,8 @@
 // (not statically at the top level) so that bundling this module (e.g. the
 // MCP server bundle) does not initialize the proxy transport at load time.
 
+const loadProxySettings = () => import("@/lib/db/settings");
+
 type ProxyValue = unknown;
 
 export interface ProxyResolver {
@@ -33,7 +35,7 @@ async function defaultResolveProxyForConnection(
 ): Promise<{ proxy?: ProxyValue } | null> {
   const override = connectionProxyTestOverride.resolveProxyForConnection;
   if (override) return override(connectionId);
-  const { resolveProxyForConnection } = await import("@/lib/db/settings");
+  const { resolveProxyForConnection } = await loadProxySettings();
   return resolveProxyForConnection(connectionId);
 }
 
@@ -47,6 +49,22 @@ export const connectionProxyTestOverride: {
 } = { resolveProxyForConnection: null };
 
 /**
+ * The whole connection proxy decision (the proxy and, for a direct result, why), for callers
+ * that must tell "no proxy of its own" from "proxying turned off" (gemini-web, #20796).
+ */
+export async function resolveConnectionProxyDecision(
+  connectionId: string
+): Promise<{ proxy?: ProxyValue; directBy?: string } | null> {
+  const override = connectionProxyTestOverride.resolveProxyForConnection;
+  if (override) return override(connectionId);
+  const { resolveProxyForConnection } = await import("@/lib/db/settings");
+  return (await resolveProxyForConnection(connectionId)) as {
+    proxy?: ProxyValue;
+    directBy?: string;
+  } | null;
+}
+
+/**
  * Resolve the proxy assigned to a quota connection. Null means no proxy is
  * assigned and the fetch runs unchanged.
  */
@@ -57,6 +75,12 @@ export async function resolveConnectionProxy(
   const resolve = deps.resolveProxyForConnection ?? defaultResolveProxyForConnection;
   const resolved = await resolve(connectionId);
   return resolved?.proxy ?? null;
+}
+
+/** Resolve the proxy for a provider request that must fail closed on a dead assignment. */
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  const settings = await loadProxySettings();
+  return settings.resolveAssignedConnectionProxy(connectionId);
 }
 
 /**

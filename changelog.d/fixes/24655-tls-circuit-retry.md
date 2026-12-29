@@ -1,0 +1,1 @@
+- **fix(resilience):** An open TLS circuit now reports how long to wait. OmniRoute skips the blocked connection, and with strict POST replay enabled stops retrying a request that may already have reached the provider ([#24655](https://github.com/cheaper-inference/OmniRoute/pull/24655)) - thanks @kathir28

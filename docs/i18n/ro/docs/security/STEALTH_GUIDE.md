@@ -4,11 +4,9 @@
 
 ---
 
-> **Sursa adevărului:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Ultima actualizare:** 2026-09-02 — v3.8.51
-> **Public-țintă:** Ingineri care întrețin integrări invizibile specifice furnizorilor.
+> **Sursa adevărului:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Public:** Ingineri care mențin integrări ascunse specifice furnizorului.
 
-OmniRoute se integrează cu furnizori ale căror infrastructuri de margine identifică activ clienții neoficiali prin amprentare (TLS JA3/JA4, ordinea antetelor, structura corpului JSON, tokenuri de integritate). Această pagină documentează suprafețele de disimulare expuse de OmniRoute și locurile în care sunt implementate.
+OmniRoute se integrează cu furnizorii ale căror margini detectează activ clienții neoficiali (TLS JA3/JA4, comanda antet, forma corpului JSON, jetoane de integritate). Această pagină documentează suprafețele ascunse pe care le expune OmniRoute și unde sunt implementate.
 
 ## Notificare juridică și etică
 
@@ -73,65 +71,68 @@ de testele locale de contract. Validați modificările amprentei folosind un con
 
 ---
 
-## Pachetul Stealth Claude Code
+## Claude Code Stealth Bundle
 
-Când `cliCompatMode` este activat, OmniRoute remodelează cererile Claude trimise astfel încât acestea să nu poată fi deosebite de traficul `claude-cli`. Trei module colaborează:
+Când `cliCompatMode` este activat, OmniRoute remodelează solicitările Claude de ieșire, astfel încât acestea să nu se distingă de traficul `claude-cli`. Trei module colaborează:
 
 ### `claudeCodeFingerprint.ts`
 
-Calculează amprenta `cc_version` de 3 caractere încorporată în antetul de facturare:
+Calculează amprenta digitală `cc_version` de 3 caractere încorporată în antetul de facturare:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (codificat direct; corespunde clientului oficial)
-- Intrări: caracterele de la indicii 4, 7 și 20 din textul primului mesaj al utilizatorului + șirul versiunii
-- Ieșire: prefix hexazecimal de 3 caractere
+- `FINGERPRINT_SALT = "59cf53e54c78"` (codat; se potrivește cu clientul oficial)
+- Intrări: caractere la indexul 4, 7, 20 al primului text mesaj utilizator șir versiune +
+- Ieșire: prefix hexadecimal de 3 caractere
 
-### `claudeCodeCCH.ts` (Hashul conținutului clientului)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Verificare a integrității pe server, calculată de CLI-ul oficial Claude Code prin Bun/Zig. OmniRoute o reimplementează cu `xxhash-wasm`:
+Verificați integritatea serverului codul oficial Claude CLI calculează prin reimplementări Bun/Zig. OmniRoute cu `xxhash-wasm`:
 
-1. Serializează corpul cu substituentul `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Valoare hexazecimală cu litere mici, de 5 caractere, completată cu zerouri
-4. Înlocuiește `cch=00000;` cu tokenul calculat
+1. Serializați corpul cu substituent `cch=00000;`
+2. Construiți vizualizarea hash cu două înlocuiri de text simplu, în această ordine (`hashView()`):
+   - fiecare potrivire a lui `/"model":"[^"]*"/g` devine `"model":""` — potrivirea se oprește la primul `"`, deci o valoare cu un citat escape (`"model":"a\"b"`) este golită doar până la acel citat, așa cum face clientul
+   - fiecare potrivire de `/"max_tokens":\d+,|,?"max_tokens":\d+/g` este eliminată — numai valori numerice, la orice adâncime
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Hex minuscule de 5 caractere cu zero-căptușit
+5. Înlocuiți `cch=00000;` cu simbolul calculat
 
-Constante:
+constante:
 
-- Seed: `0x6e52736ac806831e`
-- Șablon: `/\bcch=([0-9a-f]{5});/`
+- Seed: `0x4d659218e32a3268` (se potrivește cu capturile loopback ale codului Claude 2.1.252 și 2.1.322)
+- Model: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Inserează un caracter Unicode **zero-width joiner** (`U+200D`) după primul caracter al numelor de clienți „sensibile”, astfel încât filtrele din amonte să nu le poată găsi prin grep. Lista implicită de cuvinte:
+Inserează un Unicode** tamplar cu latime zero** (`U+200D`) după primul caracter al numelor de clienți „sensibile”, astfel încât filtrele din amonte nu le pot grep. Lista de cuvinte implicită:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Se aplică pentru: blocurile `system`, întregul conținut `messages[].content` și `tools[].description` / `tools[].function.description`. Poate fi suprascris de operator prin `setSensitiveWords()`.
+Se aplică la: blocuri `system`, toate `messages[].content` și `tools[].description` / `tools[].function.description`. Operator poate fi anulat prin `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — furnizori `anthropic-compatible-cc-*`
+### furnizorii `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-Pentru relee Anthropic terțe care acceptă numai trafic „Claude Code autentic”:
+Pentru releele Anthropic terțe care acceptă numai trafic „cod Claude real”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` în mod implicit
-- Comutatorul per conexiune „Activează versiunea beta redact-thinking” adaugă `redact-thinking-2026-02-12` când un serviciu CC Compatible din amonte necesită în mod explicit fluxuri de raționament redactate
-- Comutatorul per conexiune „Activează afișarea raționamentului rezumat” stochează `providerSpecificData.requestDefaults.summarizeThinking` și adaugă `display: "summarized"` la cererile de raționament CC Compatible care nu au setat deja un mod de afișare
+- Comutatorul „Activați beta de gândire redactată” pe conexiune adaugă `redact-thinking-2026-02-12` atunci când un flux compatibil CC în amonte necesită în mod specific fluxuri de gândire redactate
+- Comutatorul „Activați afișarea de gândire rezumată” pe conexiune stochează `providerSpecificData.requestDefaults.summarizeThinking` și adaugă `display: "summarized"` la CC Solicitări de gândire compatibile care nu au setat deja un mod de afișare
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (familia Opus/Sonnet 4.x)
-- Cale implicită: `/v1/messages?beta=true`
+- Calea implicită: `/v1/messages?beta=true`
 
-Module asociate din același pachet:
+Module surori din același pachet:
 
-- `claudeCodeConstraints.ts` — reguli pentru temperatură + controlul memoriei cache
-- `claudeCodeToolRemapper.ts` — remaparea numelor instrumentelor
-- `claudeCodeExtraRemap.ts` — normalizarea suplimentară a sarcinii utile
+- `claudeCodeConstraints.ts` — temperature + reguli de control al memoriei cache
+- `claudeCodeToolRemapper.ts` — remaparea numelui instrumentului
+- `claudeCodeExtraRemap.ts` — normalizare suplimentară a sarcinii utile
 
 ---
 
@@ -152,7 +153,7 @@ Executarea în amonte este activată** partea lui Google** , nimic nu poate împ
 **De ce acest lucru atrage detectarea abuzurilor mai agresiv decât utilizarea exclusivă a nivelului gratuit:**
 
 - Cheltuielile automate susținute pentru un singur cont Google sunt semnate diferit față de accesările-cotă-și-opririle de nivel gratuit.
-- Depășirile de credit nu au un plafon de rată, așa că un client greșit configurat poate arde câteva sute USD în câteva minute și poate arăta ca revânzarea cheii API sau trafic bot.
+- Depășirile de credit nu au plafon de rată, așa că un client greșit configurat poate arde câteva sute USD în câteva minute și poate arăta ca revânzarea cheii API sau trafic bot.
 - Mai mulți utilizatori OmniRoute care obțin credite pentru depășire în paralel de la același IP extern compun semnalul.
 
 **Postura recomandata:**
@@ -191,7 +192,31 @@ Puncte de atingere:
 
 - `open-sse/executors/antigravity.ts` — citește `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — acreditare instalatii sanitare
-- Raportul original al incidentului: Discuție [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Raportul original al incidentului: Discuție [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Opțional Go TLS sidecar pentru profilul `cli`
+
+Indicatorul caracteristicii `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (implicit `false`) trimite cererile HTTP de ieșire ale profilului client `cli` al furnizorilor `antigravity` și `agy` printr-un ajutor Go mic, astfel încât TLS handshake și încadrarea HTTP/1.1 provin din biblioteca standard Go, așa cum fac pentru Antigravity CLI în sine. Alte profiluri de clienți și alți furnizori nu îl folosesc niciodată. A fost livrat în #21477 ca un transport opt-in (revizuire suport: #22565) și nu modifică notele de risc de cont de mai sus.
+
+**Medii suportate**
+
+- Ajutorul este un binar separat construit din `open-sse/native/antigravity-go-tls/` cu Go 1.22 sau mai nou, pentru platforma gazdei de compilare când aceasta este Linux, macOS sau Windows pe x64 sau arm64. `npm run build` îl construiește când `go` este pe PATH și îl copiază în pachetul independent; fără Go, build-ul înregistrează `Antigravity Go TLS sidecar skipped` și continuă. Într-un checkout sursă, `npm run build:native:antigravity-go-tls` îl construiește pe loc.
+- La pornire, OmniRoute caută `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` pe Windows) sub rădăcina aplicației: rădăcina proiectului setată în `next.config.mjs` sau directorul `server.js` în versiunea independentă.
+- Imaginile construite din depozitul `Dockerfile` nu conțin ajutorul, deoarece etapa de construire nu are un lanț de instrumente Go. Acolo steagul nu are efect.
+
+**Limitări cunoscute**
+
+- Ajutorul pornește numai când serverul pornește, deci activarea steagului necesită o repornire.
+- Dacă binarul lipsește, nu raportează gata în 5 secunde sau iese mai târziu, solicitările folosesc calea standard `fetch`. OmniRoute nu repornește ajutorul până când serverul nu repornește.
+- O solicitare folosește, de asemenea, calea `fetch` standard atunci când trece printr-un proxy releu sau un proxy a cărui schemă nu este `http`, `https`, `socks5` sau `socks5h`, când corpul său este un flux sau `FormData`, sau când are nevoie de un dispecer personalizat sau de fixare DNS.
+- O solicitare revine la calea standard `fetch` atunci când nu a ajuns niciodată la helper sau când helperul raportează o eroare care arată că nimic nu a fost trimis în amonte: conexiune refuzată, gazdă negăsită, un certificat TLS respins, o setare proxy inutilizabilă sau metadate de solicitare pe care nu le poate citi. O solicitare anulată de apelant, o destinație blocată de gardianul de ieșire și o redirecționare pe care cererea nu o permite eșuează. După orice altă eroare, inclusiv timeout-uri, numai cererile `GET`, `HEAD` și `OPTIONS` sunt reîncercate; orice altă solicitare, cum ar fi un chat `POST`, eșuează în loc să fie trimisă de două ori.
+- Asistentul ascultă numai pe `127.0.0.1`, pe un port pe care OS îl alocă și acceptă numai cereri care poartă simbolul pe care OmniRoute îi trece la pornire.
+
+Puncte de atingere:
+
+- `open-sse/utils/antigravityGoFetch.ts` — care solicită utilizarea ajutorului și regulile de rezervă
+- Căutare și pornire binară `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — versiunea opțională
 
 ---
 
@@ -264,14 +289,16 @@ Toate endpointurile MITM necesită autentificare de administrare (`requireCliToo
 
 | Variabilă           | Implicit                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(dezactivat; vezi nota de mai jos)_          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumat de `open-sse/executors/base.ts::buildHeaders()` prin căutare dinamică.** Bucurați-le atunci când furnizorii lansează noi versiuni CLI** șirurile — stale UA încep să fie respinse ca clienți învechiți.
+
+Kiro își construiește identitatea în `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId un hash al identificatorului de cont) și aplică `KIRO_USER_AGENT` în `open-sse/executors/kiro.ts` numai atunci când numește o versiune Kiro IDE mai nouă decât pinul. Pentru a urma o denivelare a versiunii Kiro, setați în schimb `KIRO_IDE_VERSION`.
 
 ## Comutatoare pentru modul de compatibilitate CLI (secțiunea 13 din `.env.example`)
 

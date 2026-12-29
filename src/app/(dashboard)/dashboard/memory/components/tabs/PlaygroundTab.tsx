@@ -3,14 +3,32 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
+import { Alert } from "@omniroute/ui-kit/alert";
 import { Card, Button, Input, Select } from "@/shared/components";
+import NumberInput from "@/shared/components/NumberInput";
 import RetrievePreview from "../RetrievePreview";
 import type { RetrievePreviewResult } from "@/shared/schemas/memory";
+
+type Strategy = "exact" | "semantic" | "hybrid";
+
+function requestPreview(query: string, strategy: Strategy, budget: string) {
+  return fetch("/api/memory/retrieve-preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query,
+      strategy,
+      maxTokens: parseInt(budget) || 2000,
+      limit: 20,
+    }),
+  });
+}
 
 export default function PlaygroundTab() {
   const t = useTranslations("memory");
   const [query, setQuery] = useState("");
-  const [strategy, setStrategy] = useState<"exact" | "semantic" | "hybrid">("hybrid");
+  const [strategy, setStrategy] = useState<Strategy>("hybrid");
   const [budget, setBudget] = useState("2000");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RetrievePreviewResult | null>(null);
@@ -23,21 +41,14 @@ export default function PlaygroundTab() {
     setError("");
     setResult(null);
     try {
-      const res = await fetch("/api/memory/retrieve-preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: q,
-          strategy,
-          maxTokens: parseInt(budget) || 2000,
-          limit: 20,
-        }),
-      });
+      const res = await requestPreview(q, strategy, budget);
       if (res.ok) {
         const data: RetrievePreviewResult = await res.json();
         setResult(data);
       } else {
-        const data = await res.json().catch(() => null);
+        const data: { error?: { message?: string | null } } | null = await res
+          .json()
+          .catch(() => null);
         setError(data?.error?.message ?? t("playground.errorFetch"));
       }
     } catch {
@@ -50,13 +61,13 @@ export default function PlaygroundTab() {
   return (
     <div className="space-y-6">
       {/* Info */}
-      <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/10 text-sm text-text-muted">
-        <Icon name="science" size={20} className="text-primary mt-0.5" />
-        <div>
-          <p className="font-medium text-text-main mb-0.5">{t("playground.infoTitle")}</p>
-          <p>{t("playground.infoDesc")}</p>
-        </div>
-      </div>
+      <Alert
+        variant="info"
+        dismissible={false}
+        icon={<Icon name="science" size={18} />}
+        title={t("playground.infoTitle")}
+        description={t("playground.infoDesc")}
+      />
 
       {/* Controls */}
       <Card>
@@ -80,7 +91,12 @@ export default function PlaygroundTab() {
               label={t("playground.strategyLabel")}
               data-testid="playground-strategy-select"
               value={strategy}
-              onChange={(e) => setStrategy(e.target.value as "exact" | "semantic" | "hybrid")}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value === "exact" || value === "semantic" || value === "hybrid") {
+                  setStrategy(value);
+                }
+              }}
               className="w-full"
             >
               <option value="exact">{t("playground.strategyExact")}</option>
@@ -88,15 +104,14 @@ export default function PlaygroundTab() {
               <option value="hybrid">{t("playground.strategyHybrid")}</option>
             </Select>
 
-            <Input
+            <NumberInput
               label={t("playground.budgetLabel")}
               data-testid="playground-budget-input"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-              type="number"
-              min="100"
-              max="16000"
-              step="100"
+              value={budget === "" ? null : Number(budget)}
+              onValueChange={(tokens) => setBudget(tokens === null ? "" : String(tokens))}
+              min={100}
+              max={16000}
+              step={100}
               className="w-full"
             />
 
@@ -116,17 +131,13 @@ export default function PlaygroundTab() {
       </Card>
 
       {/* Error */}
-      {error && (
-        <div className="p-3 rounded-lg bg-error/10 border border-error/20 text-xs text-error">
-          {error}
-        </div>
-      )}
+      {error && <Notice variant="critical">{error}</Notice>}
 
       {/* Results */}
       {result && (
         <Card>
           <div className="p-4">
-            <h3 className="text-sm text-text-main mb-4">
+            <h3 className="ci-heading mb-4" data-size="sm">
               {t("playground.resultsTitle", { count: result.memories.length })}
             </h3>
             <RetrievePreview result={result} />

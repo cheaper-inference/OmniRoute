@@ -48,11 +48,14 @@ function retryingCombo(t: TestContext, finalStatus = 200) {
     delay?: number,
     ...args: unknown[]
   ) => {
-    if (delay !== SAFETY_MS && delay !== RETRY_MS) {
+    // The safety timer is armed with what is left of comboTimeoutMs since comboStartTime, so it
+    // lands a few ms under SAFETY_MS rather than exactly on it.
+    const isSafety = delay !== undefined && delay <= SAFETY_MS && delay > SAFETY_MS - 5_000;
+    if (!isSafety && delay !== RETRY_MS) {
       return originalSetTimeout(callback, delay, ...args);
     }
     const handle = { unref() {} } as unknown as ReturnType<typeof setTimeout>;
-    timers.set(handle, { delay, fire: () => callback(...args) });
+    timers.set(handle, { delay: isSafety ? SAFETY_MS : delay, fire: () => callback(...args) });
     if (delay === RETRY_MS) retryScheduled.resolve();
     return handle;
   }) as typeof setTimeout;

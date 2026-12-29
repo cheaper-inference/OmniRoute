@@ -119,19 +119,22 @@ test("mapQoderModelToLevel maps static models to qodercli levels", () => {
   assert.equal(mapQoderModelToLevel(""), null);
 });
 
-test("getStaticQoderModels exposes the current nine-model Qoder catalog", () => {
+test("getStaticQoderModels exposes the current eleven-model Qoder catalog", () => {
   const models = getStaticQoderModels();
   const ids = models.map((model) => model.id);
   const freeCatalogIds = FREE_MODEL_BUDGETS.filter((model) => model.provider === "qoder").map(
     (model) => model.modelId
   );
 
-  assert.equal(models.length, 9);
+  assert.equal(models.length, 11);
   assert.deepEqual(
     ids,
     qoderProvider.models.map((model) => model.id)
   );
-  assert.deepEqual(freeCatalogIds, ids);
+  // https://docs.qoder.com/qoder/model-selector.md and https://docs.qoder.com/account/pricing.md
+  // (2026-11-27): the current selector confirms DeepSeek-V4-Pro for the tool trial.
+  assert.deepEqual(freeCatalogIds, ["deepseek-v4-pro"]);
+  assert.ok(ids.includes("deepseek-v4-pro"));
   assert.ok(ids.includes("qwen3.8-max-preview"));
   assert.ok(ids.includes("deepseek-v4-flash"));
   assert.ok(!ids.includes("qoder-rome-30ba3b"));

@@ -29,6 +29,7 @@ import { isManagedProviderConnectionId } from "@/lib/providers/catalog";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { validateProviderApiKey } from "@/lib/providers/validation";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import { getProxyForLevel } from "@/lib/db/settings";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
@@ -130,6 +131,10 @@ export async function POST(request: Request) {
 
   const created: Array<Record<string, unknown>> = [];
   const errors: Array<{ index: number; name: string; message: string }> = [];
+  // A key can pass validation and still be worth reading: the plan behind it may
+  // spend the wrong budget. Carry that per entry instead of dropping it with the
+  // rest of the probe result.
+  const warnings: Array<{ index: number; name: string; message: string }> = [];
 
   for (let i = 0; i < resolvedEntries.length; i++) {
     const entry = resolvedEntries[i];
@@ -144,6 +149,7 @@ export async function POST(request: Request) {
       const hasEntryPsd = Object.keys(entryProviderSpecificData).length > 0;
 
       let testStatus: "active" | "unknown" | "failed" = "unknown";
+      let entryWarning = "";
 
       if (validateKeys) {
         const probe = await runWithProxyContext(proxyToUse, () =>
@@ -156,6 +162,14 @@ export async function POST(request: Request) {
           })
         );
         testStatus = probe?.valid ? "active" : "failed";
+        if (
+          probe?.valid &&
+          typeof probe.warning === "string" &&
+          probe.warning.trim() &&
+          surfacesValidationWarning(provider)
+        ) {
+          entryWarning = sanitizeErrorMessage(probe.warning);
+        }
       }
 
       const newConnection = await createProviderConnection({
@@ -179,6 +193,9 @@ export async function POST(request: Request) {
         );
       }
       created.push(safe);
+      if (entryWarning) {
+        warnings.push({ index: i, name: entry.name, message: entryWarning });
+      }
 
       logAuditEvent({
         action: "provider.credentials.created",
@@ -229,6 +246,7 @@ export async function POST(request: Request) {
       total: entries.length,
       created,
       errors,
+      warnings,
     },
     { status: 200 }
   );

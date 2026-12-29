@@ -6,6 +6,11 @@ import { useTranslations } from "next-intl";
 import { Checkbox, Select } from "@/shared/components";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
 import type { ActiveTab } from "./SearchToolsTopBar";
+import {
+  comboSelectValue,
+  combosForCapabilityRoute,
+  type SearchToolsCombo,
+} from "../comboRoutingOptions";
 
 export interface ConfigState {
   provider: string;
@@ -21,6 +26,29 @@ interface SearchToolsConfigPaneProps {
   providers: SearchProviderCatalogItem[];
   activeTab: ActiveTab;
   rerankModels?: { value: string; label: string }[];
+  combos?: SearchToolsCombo[];
+}
+
+interface RoutingOption {
+  value: string;
+  label: string;
+}
+
+function buildRoutingOptions(
+  providers: SearchProviderCatalogItem[],
+  combos: SearchToolsCombo[] | undefined,
+  activeTab: ActiveTab,
+  labels: { auto: string; combo: (name: string) => string }
+): RoutingOption[] {
+  const fetchCombos = activeTab === "scrape" ? combosForCapabilityRoute(combos, "web-fetch") : [];
+  return [
+    { value: "auto", label: labels.auto },
+    ...providers.map((p) => ({ value: p.id, label: p.name })),
+    ...fetchCombos.map((c) => ({
+      value: comboSelectValue(c.name),
+      label: labels.combo(c.name),
+    })),
+  ];
 }
 
 export default function SearchToolsConfigPane({
@@ -29,6 +57,7 @@ export default function SearchToolsConfigPane({
   providers,
   activeTab,
   rerankModels = [],
+  combos,
 }: SearchToolsConfigPaneProps) {
   const t = useTranslations("search");
   const [historyExpanded, setHistoryExpanded] = useState(false);
@@ -36,6 +65,10 @@ export default function SearchToolsConfigPane({
   const searchProviders = providers.filter((p) => p.kind === "search" && p.status !== "missing");
   const fetchProviders = providers.filter((p) => p.kind === "fetch" && p.status !== "missing");
   const relevantProviders = activeTab === "scrape" ? fetchProviders : searchProviders;
+  const providerOptions = buildRoutingOptions(relevantProviders, combos, activeTab, {
+    auto: t("autoProvider"),
+    combo: (name) => t("comboOption", { name }),
+  });
 
   const selectedProvider = providers.find((p) => p.id === config.provider);
 
@@ -46,7 +79,7 @@ export default function SearchToolsConfigPane({
       aria-label={t("configurationPane")}
     >
       <div className="p-3 border-b border-border">
-        <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+        <span className="ci-eyebrow" data-size="3xs" data-weight="medium">
           {t("configuration")}
         </span>
       </div>
@@ -59,16 +92,13 @@ export default function SearchToolsConfigPane({
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
             onConfigChange({ provider: e.target.value })
           }
-          options={[
-            { value: "auto", label: t("autoProvider") },
-            ...relevantProviders.map((p) => ({ value: p.id, label: p.name })),
-          ]}
+          options={providerOptions}
           className="w-full"
         />
 
         {/* Provider metadata inline */}
         {selectedProvider && (
-          <div className="text-[10px] text-text-muted space-y-0.5">
+          <div className="text-3xs text-text-muted space-y-0.5">
             <div>
               {`${t("cost")}: `}
               <span className="text-text-main font-medium">
@@ -154,7 +184,7 @@ export default function SearchToolsConfigPane({
       {/* Compare tab options */}
       {activeTab === "compare" && (
         <div className="p-3 border-b border-border">
-          <div className="text-[10px] text-text-muted">{t("compareProviderHint")}</div>
+          <div className="text-xs text-text-muted">{t("compareProviderHint")}</div>
         </div>
       )}
 
@@ -177,11 +207,11 @@ export default function SearchToolsConfigPane({
       <div className="p-3 flex-1">
         <Disclosure open={historyExpanded} onOpenChange={setHistoryExpanded}>
           <DisclosureTrigger>
-            <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+            <span className="ci-eyebrow" data-size="3xs" data-weight="medium">
               {t("history")}
             </span>
           </DisclosureTrigger>
-          <DisclosureContent className="mt-2 text-[10px] text-text-muted">
+          <DisclosureContent className="mt-2 text-xs text-text-muted">
             {t("historyHint")}
           </DisclosureContent>
         </Disclosure>

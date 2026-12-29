@@ -84,16 +84,9 @@ Razdoblja obično uključuju **Ukupno**, **Auto + Composer** i **API**. Ako
 ograničenja izgledaju prazno, ponovno pokrenite **Prijavu putem Cursora** ili ponovno uvezite tokene (sam uvoz iz IDE-a
 više nije potreban).
 
-## Prazni odgovori / iskorištena kvota
+## Prazni zavoji / van upotrebe
 
-Kada Cursor prihvati pokretanje, ali ne vrati tekst asistenta (što je uobičajeno kada je premium
-kvota iscrpljena), OmniRoute prikazuje koristan odgovor **429** (naznake vezane uz kvotu) ili
-**502** sa smjernicama — umjesto same poruke „Pružatelj usluga vratio je prazan sadržaj”. Pogreške
-strujanja kao što je `not_found: AI Model Not Found` (iscrpljeno razdoblje upotrebe)
-klasificiraju se kao **prekoračenje Cursorova ograničenja brzine / upotrebe** i zadržavaju tu poruku
-kroz SSE cjevovod (zajednička zaštita od praznog toka ne prepisuje
-već emitiranu pogrešku). Provjerite Ograničenja pružatelja usluga, pokušajte s modelom **`auto`** ili povećajte
-ograničenja Cursorova plana.
+Kada Cursor prihvati Run, ali ne vrati tekst pomoćnika (često kada je premium korištenje iscrpljeno ili plan ne uključuje model), OmniRoute prikazuje akcijski** 429** (znakovi kvote) ili a** 404** uz smjernice — ne goli "Dobavljač vratio prazan sadržaj". 404 je obuhvaćen tom vezom i modelom (kratko zaključavanje modela), tako da drugi Cursor modeli nastavljaju usmjeravati i prekidač strujnog kruga dobavljača se ne aktivira. Neuspjesi strujanja kao što je `not_found: AI Model Not Found` (potrošen prozor upotrebe) klasificiraju se kao**Cursor ograničenje brzine / korištenje premašeno** i zadrži tu poruku kroz SSE cjevovod (dijeljeni zaštitnik praznog toka ne prepisuje već emitiranu pogrešku). Provjerite ograničenja pružatelja, isprobajte model**`auto`** , ili povećati ograničenja Cursor plana.
 
 ## Verzija klijenta (bez grafičkog sučelja)
 

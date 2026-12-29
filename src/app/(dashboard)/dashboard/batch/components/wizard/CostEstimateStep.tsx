@@ -4,10 +4,13 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
+import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import { estimateBatchCost } from "@/lib/batches/costEstimator";
 import type { CostEstimate } from "@/lib/batches/types";
 import type { SupportedBatchEndpoint } from "@/lib/batches/types";
+
+import WizardLoadingStatus from "./WizardLoadingStatus";
 
 interface CostEstimateStepProps {
   jsonl: string;
@@ -59,14 +62,7 @@ export default function CostEstimateStep({
     })();
   }, [jsonl, model, endpoint]);
 
-  if (loading) {
-    return (
-      <div role="status" className="flex flex-col items-center justify-center py-12 gap-3">
-        <Spinner decorative size="lg" className="text-accent" />
-        <span className="text-sm text-text-muted">{t("wizardCostEstimating")}</span>
-      </div>
-    );
-  }
+  if (loading) return <WizardLoadingStatus label={t("wizardCostEstimating")} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,9 +81,9 @@ export default function CostEstimateStep({
           <div className="flex items-center justify-between px-4 py-3">
             <span className="text-sm font-medium text-success">{t("wizardCostBatch")}</span>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-success/80 bg-success/10 rounded px-1.5 py-0.5">
+              <Badge size="sm" variant="success">
                 -50%
-              </span>
+              </Badge>
               <span className="text-sm font-semibold text-success">
                 ${estimate.batchCostUsd.toFixed(4)}
               </span>

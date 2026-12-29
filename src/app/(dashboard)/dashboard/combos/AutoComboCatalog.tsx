@@ -12,6 +12,7 @@ import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useNotificationStore } from "@/store/notificationStore";
 import { AUTO_COMBO_TEMPLATES, type AutoComboTemplate } from "@/domain/assessment/types";
 import AutoComboTosControl from "./AutoComboTosControl";
@@ -63,6 +64,15 @@ function templateItem(template: AutoComboTemplate): CatalogItem {
 
 const FALLBACK_ITEMS: CatalogItem[] = AUTO_COMBO_TEMPLATES.map(templateItem);
 
+type CatalogItemProps = {
+  item: CatalogItem;
+  testing: boolean;
+  duplicatingName: string | null;
+  onTestCombo?: (combo: { name: string }) => void;
+  onDuplicate: (item: CatalogItem) => void;
+  t: ReturnType<typeof useTranslations>;
+};
+
 function CatalogItemActions({
   item,
   testing,
@@ -70,14 +80,7 @@ function CatalogItemActions({
   onTestCombo,
   onDuplicate,
   t,
-}: {
-  item: CatalogItem;
-  testing: boolean;
-  duplicatingName: string | null;
-  onTestCombo?: (combo: { name: string }) => void;
-  onDuplicate: (item: CatalogItem) => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
+}: CatalogItemProps) {
   return (
     <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5">
       <Link
@@ -98,7 +101,8 @@ function CatalogItemActions({
           size="icon-sm"
           onClick={() => onTestCombo({ name: item.id })}
           disabled={testing}
-          className="text-text-muted hover:text-success"
+          className="hover:text-success"
+          tone="muted"
           title={t("testCombo")}
           aria-label={t("testCombo")}
         >
@@ -111,7 +115,7 @@ function CatalogItemActions({
           size="icon-sm"
           onClick={() => onDuplicate(item)}
           disabled={duplicatingName !== null}
-          className="text-text-muted hover:text-text-main"
+          tone="muted"
           title={t("duplicateAutoComboTitle", { name: item.id })}
           aria-label={t("duplicateAutoComboTitle", { name: item.id })}
         >
@@ -126,38 +130,18 @@ function CatalogItemActions({
   );
 }
 
-function CatalogItemCard({
-  item,
-  testing,
-  duplicatingName,
-  onTestCombo,
-  onDuplicate,
-  t,
-}: {
-  item: CatalogItem;
-  testing: boolean;
-  duplicatingName: string | null;
-  onTestCombo?: (combo: { name: string }) => void;
-  onDuplicate: (item: CatalogItem) => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
+function CatalogItemCard(props: CatalogItemProps) {
+  const { item, t } = props;
   return (
     <div className="relative rounded-lg border border-border bg-bg-subtle p-3 pb-7 text-xs">
-      <CatalogItemActions
-        item={item}
-        testing={testing}
-        duplicatingName={duplicatingName}
-        onTestCombo={onTestCombo}
-        onDuplicate={onDuplicate}
-        t={t}
-      />
+      <CatalogItemActions {...props} />
       <div className="flex items-center justify-between gap-2">
         <code className="font-mono text-sm text-text-main">{item.id}</code>
         <Badge size="sm" className="uppercase">
           {item.template?.strategy ?? t(KIND_LABEL_KEYS[item.kind])}
         </Badge>
       </div>
-      <p className="mt-1 text-[11px] font-semibold text-text-main">{item.displayName}</p>
+      <p className="mt-1 text-2xs font-semibold text-text-main">{item.displayName}</p>
       <div className="mt-2 flex flex-wrap gap-1">
         {item.template ? (
           <>
@@ -183,7 +167,7 @@ function CatalogItemCard({
         )}
       </div>
       {item.template?.systemMessage && (
-        <p className="mt-2 text-[10px] italic text-text-muted line-clamp-2">
+        <p className="mt-2 text-xs italic text-text-muted line-clamp-2">
           {item.template.systemMessage}
         </p>
       )}
@@ -286,7 +270,7 @@ export default function AutoComboCatalog({
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           notifyError(
-            `${t("duplicateAutoComboFailedPrefix")} ${data.error || t("duplicateAutoComboUnknownError")}`
+            `${t("duplicateAutoComboFailedPrefix")} ${extractApiErrorMessage(data, t("duplicateAutoComboUnknownError"))}`
           );
           return;
         }
@@ -319,7 +303,9 @@ export default function AutoComboCatalog({
           <span className="block min-w-0">
             <div className="flex items-center gap-2">
               <Icon name="auto_awesome" size={20} className="text-primary" />
-              <h2 className="text-base text-text-main">{t("autoCatalogTitle")}</h2>
+              <h2 className="ci-heading" data-size="md">
+                {t("autoCatalogTitle")}
+              </h2>
               <Badge size="sm" variant="primary" className="font-semibold">
                 {liveItems
                   ? t("autoCatalogComboCount", { count: liveItems.length })
