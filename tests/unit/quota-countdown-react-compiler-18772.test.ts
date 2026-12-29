@@ -3,8 +3,9 @@
 // `formatCountdown(q.resetAt)` on the dependency `q.resetAt` only, but formatCountdown reads
 // Date.now() internally (impure, invisible to the compiler). A refresh that returns the same
 // resetAt re-renders the row yet reuses the stale cached string until the component remounts
-// (full page reload). Fix: `now` is an explicit input (useQuotaClock, one tick per card) so the
-// compiler's cache key includes it.
+// (full page reload). Fix: `now` is an explicit input (one page-level useQuotaClock, threaded
+// down to every quota card) so the compiler's cache key includes it and a manual refresh can
+// advance it for all cards at once.
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -49,8 +50,10 @@ test("#18772 static: compiled QuotaDetailRow does not memoize formatCountdown(q.
   );
 });
 
-test("#18772 parent refresh actions update the clock used by inline quota summaries", () => {
+test("#18772 parent refresh actions update the page clock shared by the quota cards", () => {
   const src = fs.readFileSync(path.join(limitsDir, "index.tsx"), "utf8");
+  const grid = fs.readFileSync(path.join(limitsDir, "QuotaCardGrid.tsx"), "utf8");
+  const card = fs.readFileSync(path.join(limitsDir, "QuotaCard.tsx"), "utf8");
   const refreshProviderStart = src.indexOf("const refreshProvider = useCallback(");
   const refreshAllStart = src.indexOf("const refreshAll = useCallback(");
   const refreshingAllRefStart = src.indexOf("const refreshingAllRef =", refreshProviderStart);
@@ -59,8 +62,19 @@ test("#18772 parent refresh actions update the clock used by inline quota summar
   const refreshAll = src.slice(refreshAllStart, refreshAllEffectStart);
 
   assert.match(src, /formatCountdown\(q\.resetAt, clockNow\)/);
+  assert.ok(
+    /<QuotaCardGrid[\s\S]*?now=\{clockNow\}/.test(src),
+    "the page clock must reach the card grid so every card countdown uses the refreshed value"
+  );
   assert.ok(refreshProvider.includes("refreshClock()"), "single-provider refresh updates clock");
   assert.ok(refreshAll.includes("refreshClock()"), "refresh-all action updates clock");
+  assert.ok(grid.includes("now={now}"), "the grid must thread the page clock into each card");
+  assert.match(card, /now=\{now\}/, "the card must render its countdowns from the shared clock");
+  assert.doesNotMatch(
+    card,
+    /useQuotaClock/,
+    "the card must not keep a local clock that the refresh-all action cannot advance"
+  );
 });
 
 test("#18772 behavior: countdown row keeps showing the stale value after a refresh re-render", async () => {

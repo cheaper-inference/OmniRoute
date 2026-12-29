@@ -75,6 +75,8 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## npm install 警告（ERESOLVE / peer / deprecated）
 
 執行 `npm install -g omniroute` 時，您可能會看到大量警告，例如 `npm warn ERESOLVE`、對等依賴項通知及 `deprecated` 訊息。**這些都是預期中的情況，並且不會造成影響。** 如果輸出中出現 `added <N> packages`，即表示安裝成功。
@@ -141,6 +143,8 @@ npm run setup:dev
 預設情況下，簽出會阻止生命週期掛鉤。 `setup:dev`準備經過審查的開發工具，驗證本機依賴項，從`.env.example`同步`.env`並安裝 Git 掛鉤。
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web 與 Playwright Chromium
 

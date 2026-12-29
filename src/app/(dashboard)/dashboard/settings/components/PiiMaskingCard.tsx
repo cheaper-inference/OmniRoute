@@ -10,6 +10,8 @@ import {
   PII_CUSTOM_PATTERN_LIMITS,
   PII_REQUEST_TYPE_ALIASES,
   PII_TEMPLATES,
+  resolveInitialPiiSelection,
+  serializePiiSelectionForSave,
 } from "@/shared/constants/piiTypes";
 
 type PatternType = "regex" | "wildcard";
@@ -48,18 +50,22 @@ export default function PiiMaskingCard() {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
   const [data, setData] = useState<PiiSettingsPayload | null>(null);
-  const [selected, setSelected] = useState<string[]>([...PII_BUILTIN_TYPES]);
+  const [selected, setSelected] = useState<string[]>(() => resolveInitialPiiSelection(null));
   const [patterns, setPatterns] = useState<CustomPattern[]>([]);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [sample, setSample] = useState("");
-  const [testResult, setTestResult] = useState<{ count: number; preview: string } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    count: number;
+    preview: string;
+    masksInStream: boolean;
+  } | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const sampleId = useId();
 
   const apply = (payload: PiiSettingsPayload) => {
     setData(payload);
-    setSelected(payload.enabledTypes ?? [...PII_BUILTIN_TYPES]);
+    setSelected(resolveInitialPiiSelection(payload.enabledTypes));
     setPatterns(payload.customPatterns ?? []);
   };
 
@@ -85,12 +91,11 @@ export default function PiiMaskingCard() {
     setSaving(true);
     setStatus(null);
     try {
-      const allSelected = PII_BUILTIN_TYPES.every((type) => selected.includes(type));
       const res = await fetch("/api/settings/pii", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          enabledTypes: allSelected ? null : selected,
+          enabledTypes: serializePiiSelectionForSave(selected),
           customPatterns: patterns,
         }),
       });
@@ -120,8 +125,10 @@ export default function PiiMaskingCard() {
       body: JSON.stringify({ ...draft, sampleText: sample }),
     });
     const body = await res.json();
-    if (res.ok) setTestResult({ count: body.count, preview: body.preview });
-    else
+    if (res.ok) {
+      const { count, preview, masksInStream } = body;
+      setTestResult({ count, preview, masksInStream });
+    } else
       setStatus({
         ok: false,
         message: t("piiMasking.testFailed", { message: errorMessageOf(body) }),
@@ -291,6 +298,9 @@ export default function PiiMaskingCard() {
         <div className="text-sm mb-3">
           <p>{t("piiMasking.testMatches", { count: testResult.count })}</p>
           <pre className="whitespace-pre-wrap break-all text-text-muted">{testResult.preview}</pre>
+          {!testResult.masksInStream && (
+            <p className="text-warning">{t("piiMasking.notMaskedInStream")}</p>
+          )}
         </div>
       )}
 

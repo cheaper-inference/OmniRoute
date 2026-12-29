@@ -151,7 +151,7 @@ export function registerContexts(program) {
         process.stdout.write(`${name}\n`);
         return;
       }
-      const c = resolveActiveContext(name);
+      const c = resolveActiveContext();
       emit(
         {
           name,

@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import test, { type TestContext } from "node:test";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-combo-active-"));
 process.env.DATA_DIR = dataDir;
@@ -39,7 +40,7 @@ function serveCombos(t: TestContext) {
 test("combo list shows a combo that is switched off as disabled", async (t) => {
   // Server offline: the command reads the same records from the local database.
   t.mock.method(globalThis, "fetch", async () => {
-    throw new Error("server offline");
+    throw connectionRefused();
   });
   const lines: string[] = [];
   t.mock.method(console, "log", (line: unknown) => lines.push(String(line)));

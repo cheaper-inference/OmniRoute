@@ -294,7 +294,7 @@ omniroute combo create <name> \
   --models anthropic/claude-opus-4-7,openai/gpt-4o   # Create combo
 omniroute combo switch <name>                        # Activate a combo as default
 omniroute combo delete <name>                        # Delete a combo
-omniroute combo suggest --task "code review"         # Ask OmniRoute to recommend a combo
+omniroute combo suggest --task review                # Ask OmniRoute to recommend a combo
 ```
 
 For the full REST API for combos see [omni-combos-routing skill](https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main/skills/omni-combos-routing/SKILL.md).

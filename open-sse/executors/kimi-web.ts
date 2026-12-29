@@ -36,24 +36,14 @@ import {
   resolveKimiWebModelConfig,
   resolveKimiWebReasoningEffort,
 } from "../config/providers/registry/kimi/web/runtime.ts";
+import { getKimiWebBaseUrl } from "./kimiWebBaseUrl.ts";
 
 export { extractKimiAccessToken };
 
-export function getKimiWebBaseUrl(): string {
-  const envUrl = process.env.KIMI_WEB_BASE_URL?.trim();
-  if (envUrl) {
-    return envUrl.replace(/\/+$/, "");
-  }
-  return "https://www.kimi.ai";
-}
-
-export function getKimiWebChatUrl(): string {
-  const envChat = process.env.KIMI_WEB_CHAT_URL?.trim();
-  if (envChat) {
-    return envChat;
-  }
-  return `${getKimiWebBaseUrl()}/apiv2/kimi.gateway.chat.v1.ChatService/Chat`;
-}
+// Base/chat URL helpers live in ./kimiWebBaseUrl.ts (shared with
+// src/lib/kimi/tokenRefresh.ts, which must not import this executor).
+// Re-exported so existing importers keep working.
+export { getKimiWebBaseUrl, getKimiWebChatUrl } from "./kimiWebBaseUrl.ts";
 
 const BASE_URL = "https://www.kimi.ai";
 const CHAT_URL = `${BASE_URL}/apiv2/kimi.gateway.chat.v1.ChatService/Chat`;

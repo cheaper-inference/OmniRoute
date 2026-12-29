@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 请参阅[#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992)和[#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111)以了解此文档的原始混淆。
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## 它是如何工作的（持久自动组合）
 
 自动组合引擎使用以下方式动态对provider/model候选者进行评分**16 个声明因素**（在`open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`中定义）。默认权重总和为`1.0`；自定义权重由`normalizeScoringWeights()`重新规范化。默认情况下，三个因素的权重为零： `cacheAffinity`、 `resetWindowAffinity`和`reliability`。模式包为`reliability`赋予`0.03`权重，或`reliability-first`中的`0.04` ； `quality`默认情况下在`quality-first`中携带`0.03` ，在其他包中则携带`0.02` 。 `cacheAffinity`还在加权分数之外控制提示缓存重复数据删除。
@@ -541,6 +543,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### 自动布线策略
 

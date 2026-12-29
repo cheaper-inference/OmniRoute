@@ -72,7 +72,7 @@
 <div align="center">
   <b>🌐 بـ 67 لغة</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="الإنجليزية (en)" title="الإنجليزية (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="الإنجليزية (en)" title="الإنجليزية (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="البرتغالية — البرازيل (pt-BR)" title="البرتغالية — البرازيل (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="البرتغالية (pt)" title="البرتغالية (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="الإسبانية (es)" title="الإسبانية (es)"></a>
@@ -868,8 +868,8 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 | تنزيلات npm، آخر 30 يومًا            |   249,000+ | `omniroute`، الثلاثون يومًا السابقة لتاريخ الجمع                                                               |
 | عمليات سحب Docker، كلتا الصورتين    | 2,688,000+ | `diegosouzapw/omniroute` و`cheaperinference/omniroute`، منذ فبراير 2026                                       |
 | جميع تنزيلات أصول إصدارات GitHub    |   775,000+ | المثبّتات بالإضافة إلى بيانات تحديث المانيفست، وأرشيفات المصدر، وSBOMs والحزم الاختيارية                       |
-| أعضاء Discord                       |      2,572 | أعضاء خادم Discord الخاص بالمشروع                                                                             |
-| أعضاء Telegram                      |      2,410 | أعضاء مجموعة Telegram الخاصة بالمشروع                                                                         |
+| أعضاء Discord                       |      2,578 | أعضاء خادم Discord الخاص بالمشروع                                                                             |
+| أعضاء Telegram                      |      2,414 | أعضاء مجموعة Telegram الخاصة بالمشروع                                                                         |
 | متابعو WhatsApp                     |        379 | متابعو قناة WhatsApp الخاصة بالمشروع                                                                          |
 | تنزيلات npm منذ أول نشر             | 1,450,000+ | `omniroute`، 14 فبراير – 15 نوفمبر 2026                                                                       |
 | عمليات سحب Docker، الصورة التاريخية |  2,167,893 | `diegosouzapw/omniroute`، فبراير – 29 نوفمبر 2026                                                             |
@@ -1428,12 +1428,12 @@ Quadlet على Linux/systemd.
 
 | <img width="2000" height="0" alt=""> المنصة | الفيديوهات | المشاهدات المعروفة |
 | ------------------------------------------- | ---------: | -----------------: |
-| YouTube                                     |      2,528 |         17,527,377 |
-| Instagram                                   |        675 |         18,210,203 |
-| TikTok                                      |        825 |         13,668,846 |
-| **الإجمالي**                                |  **4,028** |     **49,406,426** |
+| YouTube                                     |      2,547 |         17,527,377 |
+| Instagram                                   |        680 |         18,210,203 |
+| TikTok                                      |        838 |         13,668,846 |
+| **الإجمالي**                                |  **4,065** |     **49,406,426** |
 
-لقطة بتاريخ 2026-12-23: **4,028 فيديو فريدًا** (YouTube 2,528 · TikTok 825 · Instagram 675)، و**49,406,426 مشاهدة معروفة**، و**2,481 قناة وملفًا شخصيًا**. تُدمج التكرارات حسب عنوان URL الأساسي، مع الاحتفاظ بأعلى عدد؛ ولا تُحتسب الفيديوهات التي لم يُسجَّل لها عدد مشاهدات بعد. تختلف أوقات الجمع حسب المنصة.
+لقطة بتاريخ 2026-12-23: **4,065 فيديو فريدًا** (YouTube 2,547 · TikTok 838 · Instagram 680)، و**49,406,426 مشاهدة معروفة**، و**2,505 قناة وملفًا شخصيًا**. تُدمج التكرارات حسب عنوان URL الأساسي، مع الاحتفاظ بأعلى عدد؛ ولا تُحتسب الفيديوهات التي لم يُسجَّل لها عدد مشاهدات بعد. تختلف أوقات الجمع حسب المنصة.
 
 ### إذا أنشأت فيديو
 
@@ -1484,7 +1484,7 @@ Quadlet على Linux/systemd.
   <tr><td nowrap><b>بيئة التشغيل</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (الإصدار 22.x بدءًا من 22.22.2، والإصدارات من 24.x إلى 26.x). تم تثبيت Bun 1.4.5 لتشغيل بعض نصوص البناء فقط ومسار توافق يُبذل فيه أفضل جهد؛ ولا تُعد بيئة تشغيل مدعومة</td></tr>
   <tr><td nowrap><b>اللغة</b></td><td>TypeScript 6 للتطبيق ومحرك البث (<code>src/</code> و<code>open-sse/</code>)؛ أما واجهة سطر الأوامر <code>omniroute</code> في <code>bin/</code> فهي JavaScript بوحدات ES</td></tr>
   <tr><td nowrap><b>إطار العمل</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، مع Keak CI UI Kit المضمّنة في المستودع (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>قاعدة البيانات</b></td><td>SQLite مع تسجيل WAL من خلال better-sqlite3، مع سلسلة احتياطية لبرامج التشغيل — 178 وحدة في <code>src/lib/db/</code>، و281 عملية ترحيل</td></tr>
+  <tr><td nowrap><b>قاعدة البيانات</b></td><td>SQLite مع تسجيل WAL من خلال better-sqlite3، مع سلسلة احتياطية لبرامج التشغيل — 213 وحدة في <code>src/lib/db/</code>، و281 عملية ترحيل</td></tr>
   <tr><td nowrap><b>الذاكرة</b></td><td>بحث كامل النصوص باستخدام SQLite FTS5 + تضمينات متجهية مكمّمة إلى int8 مع اضمحلال مُنمّط؛ وQdrant اختياري</td></tr>
   <tr><td nowrap><b>المخططات</b></td><td>Zod 4 — عقود API والتحقق من مدخلات/مخرجات أدوات MCP</td></tr>
   <tr><td nowrap><b>البروتوكولات</b></td><td>MCP (stdio / SSE / Streamable HTTP، ‏129 أدوات) + A2A v0.3 (JSON-RPC 2.0 + SSE) مع توافق عميل A2A v1.0</td></tr>

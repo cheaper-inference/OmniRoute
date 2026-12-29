@@ -1,5 +1,6 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactElement } from "react";
 import Card from "@/shared/components/Card";
 import type { Detail } from "./helpers";
 import { money } from "./helpers";
@@ -130,7 +131,7 @@ export default function TeamBudgetCard({ detail }: { detail: Detail }) {
   const t = useTranslations("teamCosts");
   const locale = useLocale();
   const status = detail.budgetStatus;
-  let body;
+  let body: ReactElement;
   if (detail.team.status === "archived") {
     body = <p className="text-text-muted">{t("archivedBudget")}</p>;
   } else if (!status) {

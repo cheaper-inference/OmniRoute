@@ -105,6 +105,15 @@ test("codex: returns 'not_configured' when TOML has OmniRoute URL but auth key i
   assert.equal(result, "not_configured");
 });
 
+test("codex: the key in OmniRoute's provider entry counts, without auth.json", async () => {
+  const entry = (value: string) =>
+    `[model_providers.omniroute]\nbase_url = "http://localhost:20128/v1"\nexperimental_bearer_token = "${value}"\n`;
+  const real = await writeTempFile("config.toml", entry("placeholder-gateway-value-0123"));
+  assert.equal(await checkToolConfigStatus("codex", real), "configured");
+  const masked = await writeTempFile("config.toml", entry("placehol****0123"));
+  assert.equal(await checkToolConfigStatus("codex", masked), "not_configured");
+});
+
 test("codex: returns 'not_configured' when TOML does not mention OmniRoute", async () => {
   const configPath = await writeCodexConfig({ hasOmniRoute: false });
   const result = await checkToolConfigStatus("codex", configPath);
@@ -147,6 +156,49 @@ test("whycodes: returns 'not_configured' without an omniroute provider", async (
   );
   const result = await checkToolConfigStatus("whycodes", configPath);
   assert.equal(result, "not_configured");
+});
+
+// ── AtomCode tests ────────────────────────────────────────────────────────
+
+const atomcodeAccount = (baseUrl: string) =>
+  `[provider_accounts.omniroute]\nprovider = "openai-compatible"\nbase_url = "${baseUrl}"\n`;
+
+test("atomcode: returns 'configured' for an omniroute account on this OmniRoute", async () => {
+  const configPath = await writeTempFile(
+    "atomcode.toml",
+    atomcodeAccount("http://localhost:20128/v1")
+  );
+  assert.equal(await checkToolConfigStatus("atomcode", configPath), "configured");
+});
+
+test("atomcode: also reads the older [providers.omniroute] table", async () => {
+  const configPath = await writeTempFile(
+    "atomcode.toml",
+    `[providers.omniroute]\ntype = "openai"\nmodel = "m"\nbase_url = "http://127.0.0.1:20128/v1"\n`
+  );
+  assert.equal(await checkToolConfigStatus("atomcode", configPath), "configured");
+});
+
+test("atomcode: returns 'other' when the omniroute account points elsewhere", async () => {
+  const configPath = await writeTempFile(
+    "atomcode.toml",
+    atomcodeAccount("https://gateway.example.com/v1")
+  );
+  assert.equal(await checkToolConfigStatus("atomcode", configPath), "other");
+});
+
+test("atomcode: returns 'not_configured' without an omniroute entry or with invalid TOML", async () => {
+  const other = await writeTempFile(
+    "atomcode.toml",
+    `# omniroute at http://localhost:20128/v1\n[provider_accounts.work]\nprovider = "openai-compatible"\nbase_url = "https://api.example.com/v1"\n`
+  );
+  assert.equal(await checkToolConfigStatus("atomcode", other), "not_configured");
+
+  const broken = await writeTempFile(
+    "atomcode-broken.toml",
+    `[provider_accounts.omniroute\nbase_url = "http://localhost:20128/v1"\n`
+  );
+  assert.equal(await checkToolConfigStatus("atomcode", broken), "not_configured");
 });
 
 // ── Oh My Pi (omp) tests ──────────────────────────────────────────────────

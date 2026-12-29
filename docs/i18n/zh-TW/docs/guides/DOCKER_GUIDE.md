@@ -326,6 +326,8 @@ Docker 中的記憶體行為：
 - Node 會使用重複出現的 `--max-old-space-size` 值中的最後一個，因此設定 `OMNIROUTE_MEMORY_MB` 會控制 Docker 實際採用的堆積限制。
 - 由於映像總是會設定此變數，啟動器本身依 RAM 校準的備援值在 Docker 下永遠不會生效。請針對工作負載明確提高其值（如下表）。對於 coding-agent `/v1/responses` 而言，`2048` 仍然太小。
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Coding agent 的執行階段 RAM
 
 1 GiB 的 Docker 預設值是儀表板／輕量聊天的最低配置，不是正式環境的大小。較長的 `POST /v1/responses` 本文（數百則訊息、數十個工具）會在壓縮期間保留多個記憶體內圖形。兩個重疊的約 3 MiB／約 750k token 請求，曾在 **12 GiB** old-space 下中止 V8（`FATAL ERROR: Reached heap limit`），也曾觸發 16 GiB cgroup OOM。請參閱 [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849)。
@@ -479,6 +481,8 @@ Docker 部署的儀表板支援在 `Dashboard → Endpoints` 上一鍵啟用 **C
 相同的影像發佈到三個儲存庫，具有相同的每個架構摘要： `cheaperinference/omniroute` （Docker Hub，廉價推理組織，從 3.8.53 開始）、 `ghcr.io/cheaper-inference/omniroute`和舊版`diegosouzapw/omniroute`，它保留其拉取歷史記錄並仍然接收每個版本。現有的`diegosouzapw/omniroute`部署不斷更新；切換映像名稱是可選的。下面的`:next` / `:next-web`預發布頻道僅發佈到`diegosouzapw/omniroute`和GHCR 。
 
 多平台清單： `linux/amd64` + `linux/arm64`本機（Apple Silicon、 AWS Graviton、Raspberry Pi）。 Docker自動選擇符合的架構；如果需要在ARM主機上強制進行AMD64模擬，請傳遞`--platform linux/amd64` 。
+
+<a id="release-channels"></a>
 
 ### 發布管道
 

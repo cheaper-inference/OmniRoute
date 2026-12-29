@@ -60,6 +60,48 @@ export function stripDataUrl(value: string): string {
   return match ? match[1] : value;
 }
 
+function buildCohereEmbeddingBody(
+  items: BedrockEmbeddingItem[],
+  options: BedrockEmbeddingRequestOptions
+): Record<string, unknown> {
+  const texts = items.filter((i) => i.text !== undefined).map((i) => i.text as string);
+  const images = items
+    .filter((i) => i.imageBase64 !== undefined)
+    .map((i) =>
+      i.imageBase64!.startsWith("data:") ? i.imageBase64! : `data:image/png;base64,${i.imageBase64}`
+    );
+  if (texts.length && images.length) {
+    throw new Error(
+      "Bedrock Cohere embeddings accept either texts or images in one request, not both"
+    );
+  }
+  const body: Record<string, unknown> = {
+    input_type: options.inputType ?? (images.length ? "image" : "search_document"),
+  };
+  if (images.length) body.images = images;
+  else body.texts = texts;
+  // Cohere names the dimension knob `output_dimension`, not OpenAI's `dimensions`.
+  if (options.dimensions !== undefined) body.output_dimension = options.dimensions;
+  return body;
+}
+
+function buildTitanMultimodalBody(
+  item: BedrockEmbeddingItem,
+  options: BedrockEmbeddingRequestOptions
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  if (item.text !== undefined) body.inputText = item.text;
+  if (item.imageBase64 !== undefined) body.inputImage = stripDataUrl(item.imageBase64);
+  if (body.inputText === undefined && body.inputImage === undefined) {
+    throw new Error("Titan multimodal embeddings require inputText or inputImage");
+  }
+  // Titan multimodal takes the dimension under embeddingConfig.
+  if (options.dimensions !== undefined) {
+    body.embeddingConfig = { outputEmbeddingLength: options.dimensions };
+  }
+  return body;
+}
+
 /**
  * Build the Bedrock `InvokeModel` body for one batch of items.
  * Titan families accept a single item; Cohere accepts the whole batch.
@@ -69,29 +111,7 @@ export function buildBedrockEmbeddingBody(
   items: BedrockEmbeddingItem[],
   options: BedrockEmbeddingRequestOptions = {}
 ): Record<string, unknown> {
-  if (family === "cohere") {
-    const texts = items.filter((i) => i.text !== undefined).map((i) => i.text as string);
-    const images = items
-      .filter((i) => i.imageBase64 !== undefined)
-      .map((i) =>
-        i.imageBase64!.startsWith("data:")
-          ? i.imageBase64!
-          : `data:image/png;base64,${i.imageBase64}`
-      );
-    if (texts.length && images.length) {
-      throw new Error(
-        "Bedrock Cohere embeddings accept either texts or images in one request, not both"
-      );
-    }
-    const body: Record<string, unknown> = {
-      input_type: options.inputType ?? (images.length ? "image" : "search_document"),
-    };
-    if (images.length) body.images = images;
-    else body.texts = texts;
-    // Cohere names the dimension knob `output_dimension`, not OpenAI's `dimensions`.
-    if (options.dimensions !== undefined) body.output_dimension = options.dimensions;
-    return body;
-  }
+  if (family === "cohere") return buildCohereEmbeddingBody(items, options);
 
   if (items.length !== 1) {
     throw new Error(
@@ -100,19 +120,7 @@ export function buildBedrockEmbeddingBody(
   }
   const item = items[0];
 
-  if (family === "titan-multimodal") {
-    const body: Record<string, unknown> = {};
-    if (item.text !== undefined) body.inputText = item.text;
-    if (item.imageBase64 !== undefined) body.inputImage = stripDataUrl(item.imageBase64);
-    if (body.inputText === undefined && body.inputImage === undefined) {
-      throw new Error("Titan multimodal embeddings require inputText or inputImage");
-    }
-    // Titan multimodal takes the dimension under embeddingConfig.
-    if (options.dimensions !== undefined) {
-      body.embeddingConfig = { outputEmbeddingLength: options.dimensions };
-    }
-    return body;
-  }
+  if (family === "titan-multimodal") return buildTitanMultimodalBody(item, options);
 
   // titan-text
   if (item.text === undefined) {
