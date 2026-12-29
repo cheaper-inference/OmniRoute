@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import type { FormatId, TranslatedRequest, TranslateMode, TranslateNarratedResult } from "../types";
 
 export interface UseTranslateSessionInput {
@@ -98,7 +99,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
               result?: Record<string, unknown>;
               error?: string;
             };
-            if (!step1Data.success) throw new Error(step1Data.error ?? "Translate step 1 failed");
+            if (!step1Data.success)
+              throw new Error(extractApiErrorMessage(step1Data, "Translate step 1 failed"));
             intermediateJson = JSON.stringify(step1Data.result, null, 2);
             // Step 2: openai → target
             const step2 = await fetch("/api/translator/translate", {
@@ -116,7 +118,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
               result?: Record<string, unknown>;
               error?: string;
             };
-            if (!step2Data.success) throw new Error(step2Data.error ?? "Translate step 2 failed");
+            if (!step2Data.success)
+              throw new Error(extractApiErrorMessage(step2Data, "Translate step 2 failed"));
             translatedResult = step2Data.result as Record<string, unknown>;
             translatedJson = JSON.stringify(step2Data.result, null, 2);
             pipelinePath = "hub-and-spoke";
@@ -136,7 +139,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
               result?: Record<string, unknown>;
               error?: string;
             };
-            if (!stepData.success) throw new Error(stepData.error ?? "Translate failed");
+            if (!stepData.success)
+              throw new Error(extractApiErrorMessage(stepData, "Translate failed"));
             translatedResult = stepData.result as Record<string, unknown>;
             translatedJson = JSON.stringify(stepData.result, null, 2);
             pipelinePath = "direct";
@@ -167,7 +171,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
             const errorBody = (await sendRes.json().catch(() => ({
               error: `HTTP ${sendRes.status}`,
             }))) as { error?: unknown };
-            throw new Error(typeof errorBody.error === "string" ? errorBody.error : "Send failed");
+            throw new Error(extractApiErrorMessage(errorBody, "Send failed"));
           }
           const reader = sendRes.body?.getReader();
           if (reader) {

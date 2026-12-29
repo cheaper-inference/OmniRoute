@@ -29,9 +29,8 @@ test("string types: enum, formats, and a plain default", () => {
 });
 
 test("string property-name heuristics produce realistic values", () => {
-  const s = (name: string) =>
-    generateExampleFromSchema({ type: "string" }, NO_COMPONENTS, 0, name);
-  assert.equal(s("model"), "openai/gpt-4o");
+  const s = (name: string) => generateExampleFromSchema({ type: "string" }, NO_COMPONENTS, 0, name);
+  assert.equal(s("model"), "openai/gpt-6-luna");
   assert.equal(s("prompt"), "Write a function to sort an array");
   assert.equal(s("system"), "You are a concise, helpful assistant.");
   assert.equal(s("query"), "What is the capital of France?");
@@ -65,21 +64,26 @@ test("objects include all required + only the first 3 optional properties", () =
     },
   };
   const out = generateExampleFromSchema(schema, NO_COMPONENTS) as Record<string, unknown>;
-  assert.equal(out.model, "openai/gpt-4o");
+  assert.equal(out.model, "openai/gpt-6-luna");
   assert.deepEqual(Object.keys(out).sort(), ["a", "b", "c", "model"]);
   assert.ok(!("d" in out), "the 4th optional property must be omitted");
 });
 
 test("resolves $ref against components and merges allOf", () => {
   const components = { Msg: { type: "object", properties: { role: { type: "string" } } } };
-  const refOut = generateExampleFromSchema({ $ref: "#/components/schemas/Msg" }, components) as Record<
-    string,
-    unknown
-  >;
+  const refOut = generateExampleFromSchema(
+    { $ref: "#/components/schemas/Msg" },
+    components
+  ) as Record<string, unknown>;
   assert.equal(refOut.role, "string");
 
   const allOfOut = generateExampleFromSchema(
-    { allOf: [{ type: "object", properties: { x: { type: "boolean" } } }, { $ref: "#/components/schemas/Msg" }] },
+    {
+      allOf: [
+        { type: "object", properties: { x: { type: "boolean" } } },
+        { $ref: "#/components/schemas/Msg" },
+      ],
+    },
     components
   ) as Record<string, unknown>;
   assert.equal(allOfOut.x, false);

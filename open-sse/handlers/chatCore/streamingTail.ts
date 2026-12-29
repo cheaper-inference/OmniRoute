@@ -138,9 +138,11 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     credentials,
     currentModel,
     customToolNames,
+    toolSearchToolNames,
     echoModel,
     effectiveModel,
     agentContext,
+    contentNoLog,
     endpointPath,
     executeProviderRequest,
     executor,
@@ -176,6 +178,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     reasoningReplayHistory,
     releaseTurnExecution,
     reqLogger,
+    routingLabels,
     requestToolIdentityMap,
     resolveReportedServiceTier,
     semanticCacheEnabled,
@@ -337,6 +340,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      ...routingLabels,
       latencyMs: Date.now() - startTime,
       status: failureResponse.status,
       connectionId: getCurrentConnectionId(),
@@ -644,6 +648,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         streamStatus: normalizedStreamStatus,
         agentContext,
         apiKeyInfo,
+        noLog: contentNoLog,
       }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
@@ -659,6 +664,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model: billingModel,
       isCombo,
       comboStrategy,
+      ...routingLabels,
       startTime,
       ttft,
       streamItlMs,
@@ -871,6 +877,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       requestToolIdentityMap,
       null,
       undefined,
+      // Responses → Chat clients receive standard tool definitions, so leave
+      // `toolSearchToolNames` to `createSSEStream` callers below instead of growing
+      // `createSSETransformStreamWithLogger` arity.
       pendingRequestOwner ?? pendingRequestId
     );
   } else if (needsTranslation(targetFormat, clientResponseFormat)) {
@@ -904,6 +913,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       }),
       requestedThinking,
       customToolNames,
+      toolSearchToolNames,
       requestToolIdentityMap,
       // The CLIENT's declared tools[]: an Anthropic-format client gets its own
       // tool-name casing back from any provider (OpenCode `read`, Claude Code `Read`).

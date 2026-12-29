@@ -740,6 +740,8 @@ Don cire haɗin abokin ciniki daga OmniRoute, bi [Maimaita tsarin abokin ciniki]
 
 Keɓewa ya tsallake tabbataccen manufa kuma har yanzu yana iya zaɓar wani haɗin kai ko haɗin kai. Idan babu makasudin da ya rage ya cancanci saboda tabbatar da rashi, taɗi kai tsaye zai dawo `404 model_not_found`. Ƙarshen ƙarshe ba zai taba samar da `Retry-After` mai fuskantar abokin ciniki ba. Ana gudanar da hangen nesa na katalogi da sanyi na yau da kullun daban.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Runtime state — agent mai sauri tunani
 
 > An matsar da kai tsaye daga `AGENTS.md` → "Jihar Runtime Resilience" (PR #12743) don haka jagorar wakili ya tsaya ƙarƙashin kasafin mahallin 40k. Yana da maƙarƙashiya, ra'ayin wakili na sassan da ke sama; sassan da aka ƙidaya sun kasance cikakken bayani.

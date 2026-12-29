@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useNotificationStore, type NotificationStore } from "@/store/notificationStore";
 import { canProviderRedeemResetCredit, getResetCreditEndpoint, parseQuotaData } from "./utils";
 import type { UsageTranslationValues } from "./i18nFallback";
@@ -139,7 +140,7 @@ function useOpenCodexResetCredits(
           { cache: "no-store" }
         );
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || response.statusText);
+        if (!response.ok) throw new Error(extractApiErrorMessage(data, response.statusText));
         const credits = Array.isArray(data.credits) ? data.credits : [];
         if (provider === "claude" && credits.length === 0) {
           setQuotaData((prev) =>
@@ -247,7 +248,7 @@ async function settleResetCreditResponse(
       notify.error(data.error || response.statusText);
       return;
     }
-    throw new Error(data.error || response.statusText);
+    throw new Error(extractApiErrorMessage(data, response.statusText));
   }
   state.onConfirmedChange?.(picker.connectionId);
   if (applySnapshot) applyConfirmedResetCredit(state, picker, data, refreshPending);

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { createChatPipelineHarness } from "../../integration/_chatPipelineHarness.ts";
 
 const h = await createChatPipelineHarness("kimi-quota-owner");
@@ -35,6 +35,10 @@ function rows(connectionId: string) {
     .getDbInstance()
     .prepare("SELECT * FROM provider_quota_state WHERE connection_id=? ORDER BY model")
     .all(connectionId);
+}
+/** Usage is counted per time window, so the writes and the reads of a case must share the same instant. */
+function freezeClock(t: TestContext) {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
 }
 function migrate() {
   const db = h.core.getDbInstance();
@@ -131,10 +135,11 @@ test("E unrelated and unowned conflicting wire windows survive migration while v
   );
 });
 
-test("E live ledger lookup/recording requires verified API ownership for alias equivalence", async () => {
+test("E live ledger lookup/recording requires verified API ownership for alias equivalence", async (t) => {
   await h.resetStorage();
   const foreign = await h.seedConnection("openrouter");
   const native = await h.seedConnection("kimi");
+  freezeClock(t);
   for (const owner of [foreign.id, "deleted-account"]) {
     quota.recordProviderQuotaUsage(owner, "moonshot/custom", 2, { tokenLimit: 20 });
     quota.recordProviderQuotaUsage(owner, "kimi/custom", 3, { tokenLimit: 30 });
@@ -148,9 +153,10 @@ test("E live ledger lookup/recording requires verified API ownership for alias e
   assert.equal(quota.getProviderQuota(native.id, "moonshot/custom")?.tokensUsed, 5);
 });
 
-test("E verified native API ownership retains migration and runtime alias normalization", async () => {
+test("E verified native API ownership retains migration and runtime alias normalization", async (t) => {
   await h.resetStorage();
   const connection = await h.seedConnection("moonshot");
+  freezeClock(t);
   const now = Date.now();
   for (const [model, used] of [
     ["moonshot/custom", 2],
@@ -169,9 +175,10 @@ test("E verified native API ownership retains migration and runtime alias normal
   assert.equal(quota.getProviderQuota(connection.id, "kimi/custom")?.tokensUsed, 7);
 });
 
-test("case-variant native quota model retains distinct recorded wire rows", async () => {
+test("case-variant native quota model retains distinct recorded wire rows", async (t) => {
   await h.resetStorage();
   const connection = await h.seedConnection("kimi");
+  freezeClock(t);
   quota.recordProviderQuotaUsage(connection.id, "MOONSHOT/custom", 7, { tokenLimit: 20 });
   quota.recordProviderQuotaUsage(connection.id, "moonshot/custom", 3, { tokenLimit: 20 });
   const before = rows(connection.id);

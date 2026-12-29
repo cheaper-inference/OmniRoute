@@ -74,9 +74,10 @@ async function resolveLegacyAlias(model: string, provider: string): Promise<stri
     const mappings = await getMitmAlias(provider);
     if (!mappings || typeof mappings !== "object") return model;
     const alias = (mappings as Record<string, unknown>)[model];
-    if (typeof alias !== "string" || !alias) return model;
     const prefix = `${provider}/`;
-    return alias.startsWith(prefix) ? alias.slice(prefix.length) : alias;
+    // Agent Bridge saves its mappings here too, and those can name another provider or a combo.
+    if (typeof alias !== "string" || !alias.startsWith(prefix)) return model;
+    return alias.slice(prefix.length);
   } catch {
     // Preserve the static fallback when the DB or stored MITM JSON is unavailable.
     return model;

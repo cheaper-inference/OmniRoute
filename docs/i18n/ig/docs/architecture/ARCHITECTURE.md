@@ -33,7 +33,7 @@ Ikike ndị bụ isi:
 - Nhicha nzaghachi maka ndakọrịta siri ike na OpenAI SDK
 - Nhazi ọrụ (developer→system, system→user) maka ndakọrịta n’etiti ndị na-eweta ọrụ
 - Ntughari mmepụta ahaziri ahazi (json_schema → Gemini responseSchema)
-- Nchekwa mpaghara maka ndị na-eweta ọrụ, igodo, aha nnọchi, ngwakọta, ntọala, ọnụahịa (122 modul DB)
+- Nchekwa mpaghara maka ndị na-eweta ọrụ, igodo, aha nnọchi, ngwakọta, ntọala, ọnụahịa (213 modul DB)
 - Nsochi ojiji/ọnụ ahịa na ndekọ arịrịọ
 - Mmekọrịta igwe ojii nhọrọ maka mmekọrịta ọtụtụ ngwaọrụ/ọnọdụ
 - Ndepụta IP ndị kwere/egbochiri maka njikwa ohere API

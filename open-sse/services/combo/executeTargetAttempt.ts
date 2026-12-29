@@ -53,7 +53,8 @@ import { fetchCodexQuota } from "../codexQuotaFetcher.ts";
 import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
-import { recordSuccessfulComboStickyBinding } from "./sessionStickiness.ts";
+import { recordSuccessfulComboStickyBinding, stepKeyOf } from "./sessionStickiness.ts";
+import { resolveTrackStreamReadinessForProvider } from "../comboConfig.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
 import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
@@ -85,7 +86,9 @@ import {
   applyComboTargetExhaustion,
   markChatGPTSubscriptionSharingQuotaExhaustion,
 } from "./targetExhaustion.ts";
+import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
+import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -398,6 +401,10 @@ export async function executeTargetAttempt(
       modelStr,
       dispatchTarget
     );
+    // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+    if (noteQuotaShareRefusal(result, target, (state.quotaShareRefusals ??= new Set()))) {
+      state.globalAttempts--;
+    }
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
       releaseRejectedQualityResponse(result, result);
@@ -470,7 +477,12 @@ export async function executeTargetAttempt(
         // #6692: a quality-rejected 200 never marks the connection row
         // unhealthy, so the sticky pin's lazy headroom recheck would never
         // catch it either — release it here, on the failing response.
-        deps.releaseStickyPinOnFailure(deps.sticky.messageHash, effectiveConnectionId);
+        deps.releaseStickyPinOnFailure(
+          deps.sticky.messageHash,
+          effectiveConnectionId,
+          modelStr,
+          stepKeyOf(target.executionKey, target.connectionId)
+        );
         // #919: a quality-rejected 200 leaves the same stale LKGP pin as a
         // classic failure — clear it so the next request re-resolves.
         deps.clearStaleLKGP(
@@ -519,7 +531,7 @@ export async function executeTargetAttempt(
           kind: qualityFailure.kind,
         });
         state.fallbackCount++;
-        state.requestScopedFailureSeen ||= qualityFailure.requestScoped;
+        state.requestScopedFailureSeen ||= quality.upstreamFailure?.requestScoped === true;
         if (qualityFailure.requestScoped)
           state.requestScopedRejectedModelKeys?.add(requestScopedReplayKey(modelStr));
         if (
@@ -840,7 +852,11 @@ export async function executeTargetAttempt(
         deps,
         target.connectionId,
         effectiveConnectionId,
-        modelStr
+        // The target's declared model, not the family sibling that answered a retry: the next
+        // turn looks this pin up by the same declared model, so recording the rewrite would
+        // never match and the binding would be dropped.
+        target.modelStr || modelStr,
+        stepKeyOf(target.executionKey, target.connectionId)
       );
       // LKGP (#919):
       if (provider) {
@@ -1119,7 +1135,12 @@ export async function executeTargetAttempt(
         (state.durableExhaustedProviders ??= new Set()).add(durableExhaustion.provider);
       }
     }
-    deps.releaseStickyPinOnFailure(deps.sticky.messageHash, targetWithConnection.connectionId);
+    deps.releaseStickyPinOnFailure(
+      deps.sticky.messageHash,
+      targetWithConnection.connectionId,
+      targetWithConnection.modelStr,
+      stepKeyOf(targetWithConnection.executionKey, targetWithConnection.connectionId)
+    );
     if (
       providerExhausted ||
       state.exhaustedConnections.has(`${provider}:${targetWithConnection.connectionId}`) ||
@@ -1264,6 +1285,12 @@ export async function executeTargetAttempt(
       shouldRecordProviderBreakerFailure({
         isStreamReadinessFailure,
         isStreamEarlyEof,
+        trackStreamReadinessInCircuitBreaker: resolveTrackStreamReadinessForProvider(
+          deps.combo,
+          deps.settings,
+          provider,
+          deps.config?.trackStreamReadinessInCircuitBreaker
+        ),
         status: result.status,
         sameProviderNext,
         skipProviderBreaker: fallbackResult.skipProviderBreaker,
@@ -1396,7 +1423,8 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          const lockout = recordModelLockoutFailure(
+          const lockout = recordTargetModelLockout(
+            result,
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1518,7 +1546,8 @@ export async function executeTargetAttempt(
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);
       if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-        recordModelLockoutFailure(
+        recordTargetModelLockout(
+          result,
           provider,
           targetWithConnection.connectionId || "",
           rawModel,

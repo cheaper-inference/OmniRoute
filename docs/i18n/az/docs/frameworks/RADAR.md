@@ -106,6 +106,8 @@ v3 faylı `news.json` ilə eyni ID-ləri və aktivləşdirmə vəziyyətini saxl
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Məlumat sinxronizasiyası ayrıca qoşulma seçimidir — məxfilik vədi
 
 Sinxronizasiyaya qoşulma seçimi `radar_settings.opt_in` daxilində saxlanılır (`src/lib/db/radar.ts`,

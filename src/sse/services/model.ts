@@ -151,6 +151,9 @@ type RuntimeModelMeta = {
 const SYNCED_EFFORT_SKIP_PROVIDER_PREFIXES = ["kimi"];
 
 function isSyncedEffortSkippedProvider(providerId: string): boolean {
+  // `kimi` is the canonical id of the former `moonshot` API provider: it has no `-{effort}`
+  // aliases of its own, unlike the Kimi Code variants (`kimi-coding*`) the prefix targets.
+  if (providerId === "kimi") return false;
   return SYNCED_EFFORT_SKIP_PROVIDER_PREFIXES.some((prefix) => providerId.startsWith(prefix));
 }
 

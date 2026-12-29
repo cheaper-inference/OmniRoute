@@ -51,6 +51,7 @@ import {
   applyCodexOriginalIdentityHeaders,
   type CodexClientIdentity,
   getCodexClientSessionId,
+  isCodexIdentityWithheld,
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
@@ -103,9 +104,17 @@ import { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 export { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
 import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
+import {
+  codexPlaintextCollaborationEnabled,
+  resolveCodexPlaintextCollaborationAlias,
+  rewriteCodexCollaborationPayload,
+  rewriteCodexCollaborationRequest,
+  rewriteCodexCollaborationResponse,
+} from "./codex/collaborationPlaintext.ts";
 import { CodexAppServerExecutor } from "./codex-app-server.ts";
 // Re-exported for external importers (tests + provider services).
 export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+export { codexPlaintextCollaborationEnabled };
 
 // ─── wreq-js lazy loader ───────────────────────────────────────────────────
 // wreq-js is a Rust-native module that requires platform-specific .node binaries.
@@ -760,7 +769,10 @@ export async function peekCodexSseTransientError(
   return { matched: null, message: null, replacementBody };
 }
 
-export function encodeResponseSseEvent(raw: string): { sse: string; terminal: boolean } {
+export function encodeResponseSseEvent(
+  raw: string,
+  collaborationAlias?: string | null
+): { sse: string; terminal: boolean } {
   let eventType = "message";
   let payload = raw;
   let terminal = false;
@@ -773,6 +785,11 @@ export function encodeResponseSseEvent(raw: string): { sse: string; terminal: bo
         const failed = toCodexResponseFailedEvent(parsed as Record<string, unknown>);
         payload = JSON.stringify(failed);
         eventType = "response.failed";
+      } else if (collaborationAlias) {
+        const rewritten = rewriteCodexCollaborationPayload(parsed, collaborationAlias);
+        if (rewritten.changed) {
+          payload = JSON.stringify(rewritten.payload);
+        }
       }
       terminal = RESPONSES_TERMINAL_EVENT_TYPES.has(eventType);
     }
@@ -985,6 +1002,11 @@ export class CodexExecutor extends BaseExecutor {
       };
     }
 
+    const collaborationAlias = resolveCodexPlaintextCollaborationAlias(
+      nextInput.body,
+      nextInput.credentials?.providerSpecificData
+    );
+
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(
         await super.execute(nextInput),
@@ -1054,6 +1076,16 @@ export class CodexExecutor extends BaseExecutor {
       ) {
         (httpResult as { response: Response }).response =
           terminateCodexHttpStreamOnTerminal(finalResp);
+      }
+      if (collaborationAlias) {
+        const respToRewrite = (httpResult as { response?: Response }).response;
+        if (respToRewrite?.ok) {
+          (httpResult as { response: Response }).response = rewriteCodexCollaborationResponse(
+            respToRewrite,
+            collaborationAlias,
+            input.stream === true
+          );
+        }
       }
       return httpResult;
     }
@@ -1210,7 +1242,7 @@ export class CodexExecutor extends BaseExecutor {
               typeof event.data === "string"
                 ? event.data
                 : Buffer.from(event.data as Buffer).toString("utf8");
-            const sseEvent = encodeResponseSseEvent(raw);
+            const sseEvent = encodeResponseSseEvent(raw, collaborationAlias);
             if (closed) return;
             // Filtered events (codex.* / empty payload) return an empty `sse` —
             // skip them so no empty frame reaches the client.
@@ -1359,6 +1391,7 @@ export class CodexExecutor extends BaseExecutor {
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
     // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
+    // It also replaces a session id that a client without an envelope must not send.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
@@ -1377,6 +1410,29 @@ export class CodexExecutor extends BaseExecutor {
       headers["x-codex-turn-state"] = turnStateEcho;
     }
 
+    return headers;
+  }
+
+  /**
+   * Headers for the Responses WebSocket bridge. A client that is not Codex gets no identity
+   * envelope there, so its session headers for the prompt cache are built as on HTTP.
+   */
+  buildBridgeHeaders(
+    credentials: ProviderCredentials,
+    client: { clientHeaders: Record<string, string>; body: unknown; transformedBody: unknown }
+  ): Record<string, string> {
+    if (!isCodexIdentityWithheld(credentials.providerSpecificData)) {
+      return this.buildHeaders(credentials, true);
+    }
+    const headers = this.buildHeaders(
+      credentials,
+      true,
+      client.clientHeaders,
+      undefined,
+      undefined,
+      client.body
+    );
+    applyCodexCacheSessionHeader(headers, client.transformedBody, credentials);
     return headers;
   }
 
@@ -1626,6 +1682,10 @@ export class CodexExecutor extends BaseExecutor {
       preserveWebSearchPreviewVersion: isCodexCompactionWebReplay(body),
       defaultFunctionStrict: nativeCodexPassthrough ? undefined : false,
     });
+
+    // #24229: opt-in plaintext collaboration rewrite so Codex multi_agent_v2
+    // sub-agents routed to non-Codex providers receive unencrypted tasks.
+    rewriteCodexCollaborationRequest(body, credentials?.providerSpecificData);
 
     // Issue #806: Even for native passthrough, some clients (purist completions) might indiscriminately inject
     // a `messages` or `prompt` array which the strict Codex Responses schema rejects.
