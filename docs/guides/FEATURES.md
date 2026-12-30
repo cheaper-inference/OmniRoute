@@ -32,7 +32,7 @@ The v3.7.x → v3.8.0 cycle added zero-config auto routing, new providers, OAuth
 - 📉 **DeepSeek quota and limit monitoring** — daily/monthly usage exposed via dashboard
 - 🔄 **Reset-aware routing strategy** — combos now prefer accounts whose quota window resets soonest
 - ⏱️ **`fallbackDelayMs`** and **dynamic tool limit detection** — finer fallback timing + per-provider tool-count limits
-- 🔧 **Background mode degradation (Responses API)** — falls back to synchronous mode with a structured warning when an upstream lacks background polling
+- 🔧 **Background mode degradation (Responses API)** — drops `background: true` and answers synchronously when the request goes through Chat Completions, and logs a warning
 - 🚦 **Per-provider 429 classification** + `useUpstream429BreakerHints` toggle — finer breaker behavior using upstream rate-limit hints
 - 🩺 **Model cooldowns dashboard** — observe per-model lockouts and manually re-enable from the UI
 - 🔒 **MITM dynamic Linux cert detection** — works across Debian/Ubuntu, Fedora/RHEL, Arch, and other distros

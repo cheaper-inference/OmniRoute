@@ -1,5 +1,5 @@
 import { FORMATS } from "./formats.ts";
-import { stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
+import { keepRuleEffort, stripRuleEffortFieldsForChat } from "./helpers/reasoningRuleFields.ts";
 import { mapChatResponseFormatToResponsesText } from "./request/openai-responses/toResponses.ts";
 import {
   ensureToolCallIds,
@@ -517,7 +517,8 @@ export function translateRequest(
     null,
     readsNativeGeminiLevel ? normalizedModel : undefined,
     normalizedProvider,
-    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+    sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE,
+    sourceFormat === FORMATS.GEMINI && !readsNativeGeminiLevel
   );
   // Explicit reasoning-routing policies are final. The marker is internal and is
   // consumed here before any provider translation can see it.
@@ -701,7 +702,8 @@ export function translateRequest(
                   ...(isGlmFamilyUpstream ? { _ensureUserTurn: true } : {}),
                 }
               : credentials;
-          result = toOpenAI(model, result, stream, step1Credentials);
+          const converted = toOpenAI(model, result, stream, step1Credentials);
+          result = keepRuleEffort(converted as Record<string, unknown>, result, sourceFormat, rule);
           // Responses creates messages after the initial role pass; normalize before
           // Gemini targets consume the pivot and discard unsupported developer turns.
           if (
