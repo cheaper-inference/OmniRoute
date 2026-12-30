@@ -302,3 +302,41 @@ test("hosted search tools and url sources keep the input count the provider repo
   )!;
   assert.ok((repaired.input_tokens as number) < 60_000);
 });
+
+test("a hosted search tool does not keep a reported 0 input count", () => {
+  const ask = [{ role: "user", content: "Search the web and compare the three newest releases." }];
+  const cases: [Record<string, unknown>, string][] = [
+    [
+      { messages: ask, tools: [{ type: "web_search_20250305", name: "web_search" }] },
+      FORMATS.CLAUDE,
+    ],
+    [{ input: ask, tools: [{ type: "web_search" }] }, FORMATS.OPENAI_RESPONSES],
+  ];
+  for (const [body, format] of cases) {
+    const repaired = sanitizeProviderUsageForRequest(
+      { input_tokens: 0, output_tokens: 3 },
+      body,
+      format
+    )!;
+    assert.ok((repaired.input_tokens as number) > 0, JSON.stringify(body));
+  }
+});
+
+test("tool arguments that only look like a url source do not keep an impossible count", () => {
+  const callWith = (input: unknown) => ({
+    messages: [
+      { role: "assistant", content: [{ type: "tool_use", id: "call_1", name: "save", input }] },
+    ],
+  });
+  for (const input of [
+    { source: { type: "url", url: "https://example.com/a" } },
+    { type: { toString: "data" } },
+  ]) {
+    const repaired = sanitizeProviderUsageForRequest(
+      { input_tokens: 60_000, output_tokens: 3 },
+      callWith(input),
+      FORMATS.CLAUDE
+    )!;
+    assert.ok((repaired.input_tokens as number) < 60_000, JSON.stringify(input));
+  }
+});
