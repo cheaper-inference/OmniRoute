@@ -842,6 +842,26 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["k3.1-pro", "kimi-k3.1-pro-highspeed", "k3.1-pro-highspeed"],
   },
 
+  // https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart.md
+  "kimi-k3.2-flash": {
+    maxOutputTokens: 1048576,
+    contextWindow: 1048576,
+    thinkingBudgetCap: 32768,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  // Fireworks spells Kimi K3.1 Pro as `kimi-k3p1-pro` and adds suffixes such as `-us`, so it is a
+  // key, not an alias. https://fireworks.ai/models/fireworks/kimi-k3p1-pro
+  "kimi-k3p1-pro": {
+    maxOutputTokens: 1048576,
+    contextWindow: 1048576,
+    thinkingBudgetCap: 32768,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+
   // ── Kimi K2.6 (Moonshot API — 262K native) ──────────────────────
   "kimi-k2.6": {
     maxOutputTokens: 262144,
