@@ -7,16 +7,26 @@ import Icon from "@/shared/components/Icon";
 import { useTranslations } from "next-intl";
 import IconChip from "@/shared/components/IconChip";
 
+type StickyLimit = { input: number | null; display: number };
 type RoutingSettings = {
-  fallbackStrategy?: string;
-  stickyRoundRobinLimit?: number | string;
-  comboStrategy?: string;
-  comboStickyRoundRobinLimit?: number | string;
+  accountRoundRobin: boolean;
+  stickyRoundRobinLimit: StickyLimit;
+  comboRoundRobin: boolean;
+  comboStickyRoundRobinLimit: StickyLimit;
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function routingFields(value: unknown): Record<string, unknown> {
+  if (value == null) throw new TypeError("Missing routing settings");
+  return isRecord(value) ? value : {};
+}
 
 type Translate = ReturnType<typeof useTranslations>;
 
-async function patchSettings(body: Record<string, unknown>) {
+async function patchSettings(body: Record<string, unknown>): Promise<unknown> {
   const res = await fetch("/api/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -35,9 +45,15 @@ async function patchComboDefaultsStrategy(strategy: string) {
   if (!res.ok) throw new Error("combo-defaults patch failed");
 }
 
-function numericLimit(value: number | string | undefined, fallback: number): number {
-  const n = typeof value === "number" ? value : parseInt(String(value), 10);
-  return Number.isFinite(n) ? n : fallback;
+function stickyLimit(value: unknown, fallback: number): StickyLimit {
+  return {
+    input: fieldNumber(value),
+    // Keep summary coercion in the render path, outside the settings request's catch.
+    get display() {
+      const n = typeof value === "number" ? value : parseInt(String(value), 10);
+      return Number.isFinite(n) ? n : fallback;
+    },
+  };
 }
 
 /** Loads/persists the routing-strategy settings and tracks loading/busy state.
@@ -45,10 +61,10 @@ function numericLimit(value: number | string | undefined, fallback: number): num
  * function under the complexity/size gate. */
 function useRoutingStrategySettings() {
   const [settings, setSettings] = useState<RoutingSettings>({
-    fallbackStrategy: "fill-first",
-    stickyRoundRobinLimit: 3,
-    comboStrategy: "fallback",
-    comboStickyRoundRobinLimit: 1,
+    accountRoundRobin: false,
+    stickyRoundRobinLimit: stickyLimit(3, 3),
+    comboRoundRobin: false,
+    comboStickyRoundRobinLimit: stickyLimit(1, 1),
   });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -59,15 +75,16 @@ function useRoutingStrategySettings() {
       try {
         const res = await fetch("/api/settings", { cache: "no-store" });
         if (!res.ok) return;
-        const data = await res.json();
+        const response: unknown = await res.json();
         if (cancelled) return;
+        const data = routingFields(response ?? {});
         setSettings({
-          fallbackStrategy: data?.fallbackStrategy || "fill-first",
-          stickyRoundRobinLimit: data?.stickyRoundRobinLimit ?? 3,
-          comboStrategy: data?.comboStrategy || "fallback",
-          comboStickyRoundRobinLimit: data?.comboStickyRoundRobinLimit ?? 1,
+          accountRoundRobin: data.fallbackStrategy === "round-robin",
+          stickyRoundRobinLimit: stickyLimit(data.stickyRoundRobinLimit ?? 3, 3),
+          comboRoundRobin: data.comboStrategy === "round-robin",
+          comboStickyRoundRobinLimit: stickyLimit(data.comboStickyRoundRobinLimit ?? 1, 1),
         });
-      } catch (e) {
+      } catch (e: unknown) {
         console.error(e);
       } finally {
         if (!cancelled) setLoading(false);
@@ -82,7 +99,7 @@ function useRoutingStrategySettings() {
     setBusy(true);
     try {
       await fn();
-    } catch (e) {
+    } catch (e: unknown) {
       console.error(e);
     } finally {
       setBusy(false);
@@ -101,7 +118,7 @@ type SectionProps = {
 };
 
 function AccountRoundRobinSection({ t, busy, settings, setSettings, run }: SectionProps) {
-  const accountRoundRobin = settings.fallbackStrategy === "round-robin";
+  const accountRoundRobin = settings.accountRoundRobin;
   return (
     <>
       <div className="flex items-start sm:items-center justify-between gap-4">
@@ -119,7 +136,8 @@ function AccountRoundRobinSection({ t, busy, settings, setSettings, run }: Secti
               const updated = await patchSettings({ fallbackStrategy: next });
               setSettings((prev) => ({
                 ...prev,
-                fallbackStrategy: updated.fallbackStrategy || next,
+                accountRoundRobin:
+                  (routingFields(updated).fallbackStrategy || next) === "round-robin",
               }));
             })
           }
@@ -138,9 +156,12 @@ function AccountRoundRobinSection({ t, busy, settings, setSettings, run }: Secti
             max={1000}
             disabled={busy}
             className="w-16 sm:w-20 text-center shrink-0"
-            value={fieldNumber(settings.stickyRoundRobinLimit ?? 3)}
+            value={settings.stickyRoundRobinLimit.input}
             onValueChange={(value) =>
-              setSettings((prev) => ({ ...prev, stickyRoundRobinLimit: fieldText(value) }))
+              setSettings((prev) => ({
+                ...prev,
+                stickyRoundRobinLimit: stickyLimit(fieldText(value), 3),
+              }))
             }
             onValueCommit={(value) =>
               run(async () => {
@@ -148,7 +169,10 @@ function AccountRoundRobinSection({ t, busy, settings, setSettings, run }: Secti
                 const updated = await patchSettings({ stickyRoundRobinLimit: limit });
                 setSettings((prev) => ({
                   ...prev,
-                  stickyRoundRobinLimit: updated.stickyRoundRobinLimit ?? limit,
+                  stickyRoundRobinLimit: stickyLimit(
+                    routingFields(updated).stickyRoundRobinLimit ?? limit,
+                    3
+                  ),
                 }));
               })
             }
@@ -160,7 +184,7 @@ function AccountRoundRobinSection({ t, busy, settings, setSettings, run }: Secti
 }
 
 function ComboRoundRobinSection({ t, busy, settings, setSettings, run }: SectionProps) {
-  const comboRoundRobin = settings.comboStrategy === "round-robin";
+  const comboRoundRobin = settings.comboRoundRobin;
   return (
     <>
       <div className="flex items-start sm:items-center justify-between gap-4 pt-4 border-t border-border/50">
@@ -178,7 +202,10 @@ function ComboRoundRobinSection({ t, busy, settings, setSettings, run }: Section
               const defaultComboStrategy = next === "round-robin" ? "round-robin" : "priority";
               await patchComboDefaultsStrategy(defaultComboStrategy);
               const updated = await patchSettings({ comboStrategy: next });
-              setSettings((prev) => ({ ...prev, comboStrategy: updated.comboStrategy || next }));
+              setSettings((prev) => ({
+                ...prev,
+                comboRoundRobin: (routingFields(updated).comboStrategy || next) === "round-robin",
+              }));
             })
           }
         />
@@ -196,9 +223,12 @@ function ComboRoundRobinSection({ t, busy, settings, setSettings, run }: Section
             max={1000}
             disabled={busy}
             className="w-20 text-center"
-            value={fieldNumber(settings.comboStickyRoundRobinLimit ?? 1)}
+            value={settings.comboStickyRoundRobinLimit.input}
             onValueChange={(value) =>
-              setSettings((prev) => ({ ...prev, comboStickyRoundRobinLimit: fieldText(value) }))
+              setSettings((prev) => ({
+                ...prev,
+                comboStickyRoundRobinLimit: stickyLimit(fieldText(value), 1),
+              }))
             }
             onValueCommit={(value) =>
               run(async () => {
@@ -206,7 +236,10 @@ function ComboRoundRobinSection({ t, busy, settings, setSettings, run }: Section
                 const updated = await patchSettings({ comboStickyRoundRobinLimit: limit });
                 setSettings((prev) => ({
                   ...prev,
-                  comboStickyRoundRobinLimit: updated.comboStickyRoundRobinLimit ?? limit,
+                  comboStickyRoundRobinLimit: stickyLimit(
+                    routingFields(updated).comboStickyRoundRobinLimit ?? limit,
+                    1
+                  ),
                 }));
               })
             }
@@ -251,10 +284,10 @@ export default function RoutingStrategyCard() {
   const tc = useTranslations("common");
   const { settings, setSettings, loading, busy, run } = useRoutingStrategySettings();
 
-  const accountRoundRobin = settings.fallbackStrategy === "round-robin";
-  const comboRoundRobin = settings.comboStrategy === "round-robin";
-  const accountStickyDisplay = numericLimit(settings.stickyRoundRobinLimit, 3);
-  const comboStickyDisplay = numericLimit(settings.comboStickyRoundRobinLimit, 1);
+  const accountRoundRobin = settings.accountRoundRobin;
+  const comboRoundRobin = settings.comboRoundRobin;
+  const accountStickyDisplay = settings.stickyRoundRobinLimit.display;
+  const comboStickyDisplay = settings.comboStickyRoundRobinLimit.display;
 
   return (
     <Card>
