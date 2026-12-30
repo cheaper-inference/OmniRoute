@@ -74,6 +74,9 @@ export const SEARCH_PROVIDERS = {
     textIcon: "EX",
     website: "https://exa.ai",
     hasFree: true,
+    // https://exa.ai/docs/admin/billing.md and https://exa.ai/docs/admin/pricing.md
+    freeNote:
+      "The Starter plan gives $10 in credits every month, which do not carry over, plus $10 once after onboarding. Only your first team gets them, and Exa may ask for a card to verify the account.",
     authHint: "API key from dashboard.exa.ai",
     serviceKinds: ["webSearch", "webFetch"],
   },
