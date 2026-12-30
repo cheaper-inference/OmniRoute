@@ -1281,11 +1281,13 @@ function storedRefreshTokenDiffers(
     }).refreshToken ?? null;
   if (wanted.every((token) => token === current)) return false;
   // A refresh that lost the race for a single-use token clears it and marks the row expired.
-  // That is not a newer login, so the winner's tokens must still be saved. Where a failed
-  // refresh keeps the token, an empty one is a newer sign-in that has none: still skip.
+  // That is not a newer login, so the winner's tokens must still be saved. Only the health check
+  // clears it, with source "oauth" and only for some providers. In any other case an empty token
+  // is a newer sign-in that has none, so the write is skipped.
   if (
     current === null &&
     existingCamel.testStatus === "expired" &&
+    existingCamel.lastErrorSource === "oauth" &&
     clearsRefreshTokenOnUnrecoverable(existingCamel.provider)
   )
     return false;
