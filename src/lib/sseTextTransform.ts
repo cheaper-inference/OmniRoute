@@ -1,7 +1,11 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
-import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
+import {
+  IN_PLACE_METADATA_KEYS,
+  isTelemetryMetadataPath,
+  shouldSkipSseMetering,
+} from "./sseMetadataKeys";
 import { createMetadataHold, type MetadataHold, type MetadataWindow } from "./sseMetadataHold";
 import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 import { createToolCallOrder } from "./sseToolCallOrder";
@@ -587,9 +591,9 @@ function descendAnswerChild(
 ): void {
   const metadata = IN_PLACE_METADATA_KEYS.has(key);
   const metering = isMetadataSubtree(key, location);
-  // Metering must never enter the answer lane. The optional credential window
-  // can redact supported metadata in place without changing the PII path.
-  if (metering && (!hasMetadataWindow || (!metadata && key !== "usage"))) return;
+  // Metering must never enter the answer lane. Root telemetry subtrees stay out of
+  // answer buffers too, while still being masked in place by both transforms.
+  if (shouldSkipSseMetering(metering, hasMetadataWindow, metadata, key)) return;
   descend(
     obj[key],
     choiceIdx,
@@ -753,11 +757,13 @@ export function createSseTextTransform(
     metadata: hold
       ? (holder, key, path) => {
           // Usage on a Responses lifecycle snapshot is a full value, not a delta.
+          // Root telemetry subtrees are standalone values per frame too.
           // Leave every other metadata path eligible for same-path continuation.
           const snapshotUsage = frame.responsesUsageSnapshot && path.startsWith("response/usage/");
+          const snapshotTelemetry = isTelemetryMetadataPath(path);
           hold.redact(holder, key, path, frame.json!, {
             ...frame,
-            snapshot: frame.snapshot || snapshotUsage,
+            snapshot: frame.snapshot || snapshotUsage || snapshotTelemetry,
           });
         }
       : undefined,
@@ -932,11 +938,13 @@ export function createSseTextTransform(
             } else if (hold) {
               // Claude owns message.usage on message_start. Its later metering updates
               // use the top-level usage path, so nothing can continue these values.
+              // Root telemetry subtrees are standalone per frame as well.
               const initialClaudeUsage =
                 json.type === "message_start" && childPath.startsWith("message/usage/");
+              const snapshotTelemetry = isTelemetryMetadataPath(childPath);
               hold.redact(holder, key, childPath, json, {
                 ...frame,
-                snapshot: frame.snapshot || initialClaudeUsage,
+                snapshot: frame.snapshot || initialClaudeUsage || snapshotTelemetry,
               });
             } else if (
               IN_PLACE_METADATA_KEYS.has(key) ||

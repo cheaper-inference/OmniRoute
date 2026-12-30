@@ -20,10 +20,10 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-24564-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const ORIGINAL_PII_SANITIZATION = process.env.PII_RESPONSE_SANITIZATION;
-const ORIGINAL_PII_MODE = process.env.PII_RESPONSE_MODE;
+const ORIGINAL_PII_MODE = process.env.PII_RESPONSE_SANITIZATION_MODE;
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.PII_RESPONSE_SANITIZATION = "true";
-process.env.PII_RESPONSE_MODE = "redact";
+process.env.PII_RESPONSE_SANITIZATION_MODE = "redact";
 
 const { createCredentialSseTransform } =
   await import("../../src/lib/streamingCredentialTransform.ts");
@@ -38,8 +38,8 @@ test.after(() => {
   else process.env.DATA_DIR = ORIGINAL_DATA_DIR;
   if (ORIGINAL_PII_SANITIZATION === undefined) delete process.env.PII_RESPONSE_SANITIZATION;
   else process.env.PII_RESPONSE_SANITIZATION = ORIGINAL_PII_SANITIZATION;
-  if (ORIGINAL_PII_MODE === undefined) delete process.env.PII_RESPONSE_MODE;
-  else process.env.PII_RESPONSE_MODE = ORIGINAL_PII_MODE;
+  if (ORIGINAL_PII_MODE === undefined) delete process.env.PII_RESPONSE_SANITIZATION_MODE;
+  else process.env.PII_RESPONSE_SANITIZATION_MODE = ORIGINAL_PII_MODE;
 });
 
 async function runStream(transform: TransformStream, chunks: string[]): Promise<string> {
@@ -316,4 +316,166 @@ test("#24564: credentials in nested tool_use.input.routing/latency_checkpoint an
     claudeOut.includes(`"latency_checkpoint":{"engine_ttft_ms":106,"stage":"decode"}`),
     "root latency_checkpoint on message_delta must stay intact"
   );
+});
+
+test("#24564: root routing with sample key and email is masked in place across chat, Responses, and Claude message_delta", async () => {
+  const sampleKey = ["sk", "R".repeat(48)].join("-");
+  const sampleEmail = ["ops.alert", "example.test"].join("@");
+  const routingPayload = {
+    serving_pipereplica: EXPECTED_ROUTING.serving_pipereplica,
+    token: sampleKey,
+    contact: sampleEmail,
+  };
+  const routingJson = JSON.stringify(routingPayload);
+
+  // 1. Chat Completions chunk (both mid-stream before finish and terminal usage chunk).
+  const chatStream = [
+    `data: {"id":"chatcmpl-24564-mask","object":"chat.completion.chunk","created":1796552193,"model":"gpt-5.4","choices":[{"index":0,"delta":{"role":"assistant","content":"Hello"},"finish_reason":null}],"routing":${routingJson},"latency_checkpoint":{"engine_ttft_ms":106,"stage":"decode"}}\n\n`,
+    `data: {"id":"chatcmpl-24564-mask","object":"chat.completion.chunk","created":1796552193,"model":"gpt-5.4","choices":[{"index":0,"delta":{"content":" world"},"finish_reason":null}]}\n\n`,
+    `data: {"id":"chatcmpl-24564-mask","object":"chat.completion.chunk","created":1796552193,"model":"gpt-5.4","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n`,
+    `data: {"id":"chatcmpl-24564-mask","object":"chat.completion.chunk","created":1796552193,"model":"gpt-5.4","choices":[],"routing":${routingJson},"latency_checkpoint":{"engine_ttft_ms":106,"stage":"decode"},"usage":{"prompt_tokens":10,"completion_tokens":2,"total_tokens":12}}\n\n`,
+    `data: [DONE]\n\n`,
+  ];
+
+  const chatCredOut = await runStream(createCredentialSseTransform(), chatStream);
+  const chatCredEvents = parseDataEvents<
+    AzureChatEvent & { routing?: AzureRouting & { token?: string; contact?: string } }
+  >(chatCredOut);
+  assert.equal(
+    chatCredEvents.map((e) => e.choices?.[0]?.delta?.content ?? "").join(""),
+    "Hello world",
+    "chat credential: routing fields must not leak into delta.content"
+  );
+  assert.ok(!chatCredOut.includes(sampleKey), "chat credential: sample key must be masked");
+  const chatCredRoutingEvents = chatCredEvents.filter((e) => e.routing !== undefined);
+  assert.equal(chatCredRoutingEvents.length, 2);
+  for (const event of chatCredRoutingEvents) {
+    assert.equal(event.routing?.token, "[REDACTED:openai]");
+    assert.equal(event.routing?.serving_pipereplica, EXPECTED_ROUTING.serving_pipereplica);
+    assert.deepEqual(event.latency_checkpoint, EXPECTED_LATENCY_CHECKPOINT);
+  }
+
+  const chatPiiOut = await runStream(createPiiSseTransform(), chatStream);
+  const chatPiiEvents = parseDataEvents<
+    AzureChatEvent & { routing?: AzureRouting & { token?: string; contact?: string } }
+  >(chatPiiOut);
+  assert.equal(
+    chatPiiEvents.map((e) => e.choices?.[0]?.delta?.content ?? "").join(""),
+    "Hello world",
+    "chat PII: routing fields must not leak into delta.content"
+  );
+  assert.ok(!chatPiiOut.includes(sampleKey), "chat PII: sample key must be masked");
+  assert.ok(!chatPiiOut.includes(sampleEmail), "chat PII: sample email must be masked");
+  const chatPiiRoutingEvents = chatPiiEvents.filter((e) => e.routing !== undefined);
+  assert.equal(chatPiiRoutingEvents.length, 2);
+  for (const event of chatPiiRoutingEvents) {
+    assert.equal(event.routing?.token, "[API_KEY_REDACTED]");
+    assert.equal(event.routing?.contact, "[EMAIL_REDACTED]");
+    assert.equal(event.routing?.serving_pipereplica, EXPECTED_ROUTING.serving_pipereplica);
+    assert.deepEqual(event.latency_checkpoint, EXPECTED_LATENCY_CHECKPOINT);
+  }
+
+  // 2. Responses API event (root routing on non-snapshot delta and completed event).
+  const responsesStream = [
+    `event: response.output_text.delta\ndata: {"type":"response.output_text.delta","item_id":"msg_24564","output_index":0,"content_index":0,"delta":"Done","routing":${routingJson},"latency_checkpoint":{"engine_ttft_ms":106,"stage":"decode"}}\n\n`,
+    `event: response.completed\ndata: {"type":"response.completed","response":{"id":"resp_24564","status":"completed","output":[{"id":"msg_24564","type":"message","role":"assistant","content":[{"type":"output_text","text":"Done"}]}]},"routing":${routingJson},"latency_checkpoint":{"engine_ttft_ms":106,"stage":"decode"}}\n\n`,
+  ];
+
+  type ResponsesEvent = {
+    type?: string;
+    delta?: string;
+    routing?: AzureRouting & { token?: string; contact?: string };
+    latency_checkpoint?: LatencyCheckpoint;
+  };
+
+  const respCredOut = await runStream(createCredentialSseTransform(), responsesStream);
+  const respCredEvents = parseDataEvents<ResponsesEvent>(respCredOut);
+  assert.equal(
+    respCredEvents
+      .filter((e) => e.type === "response.output_text.delta")
+      .map((e) => e.delta ?? "")
+      .join(""),
+    "Done",
+    "responses credential: routing fields must not leak into output_text.delta"
+  );
+  assert.ok(!respCredOut.includes(sampleKey), "responses credential: sample key must be masked");
+  const respCredRoutingEvents = respCredEvents.filter((e) => e.routing !== undefined);
+  assert.equal(respCredRoutingEvents.length, 2);
+  for (const event of respCredRoutingEvents) {
+    assert.equal(event.routing?.token, "[REDACTED:openai]");
+    assert.equal(event.routing?.serving_pipereplica, EXPECTED_ROUTING.serving_pipereplica);
+    assert.deepEqual(event.latency_checkpoint, EXPECTED_LATENCY_CHECKPOINT);
+  }
+
+  const respPiiOut = await runStream(createPiiSseTransform(), responsesStream);
+  const respPiiEvents = parseDataEvents<ResponsesEvent>(respPiiOut);
+  assert.equal(
+    respPiiEvents
+      .filter((e) => e.type === "response.output_text.delta")
+      .map((e) => e.delta ?? "")
+      .join(""),
+    "Done",
+    "responses PII: routing fields must not leak into output_text.delta"
+  );
+  assert.ok(!respPiiOut.includes(sampleKey), "responses PII: sample key must be masked");
+  assert.ok(!respPiiOut.includes(sampleEmail), "responses PII: sample email must be masked");
+  const respPiiRoutingEvents = respPiiEvents.filter((e) => e.routing !== undefined);
+  assert.equal(respPiiRoutingEvents.length, 2);
+  for (const event of respPiiRoutingEvents) {
+    assert.equal(event.routing?.token, "[API_KEY_REDACTED]");
+    assert.equal(event.routing?.contact, "[EMAIL_REDACTED]");
+    assert.equal(event.routing?.serving_pipereplica, EXPECTED_ROUTING.serving_pipereplica);
+    assert.deepEqual(event.latency_checkpoint, EXPECTED_LATENCY_CHECKPOINT);
+  }
+
+  // 3. Claude Messages message_delta event.
+  const claudeStream = [
+    `event: message_start\ndata: {"type":"message_start","message":{"id":"msg_24564_c","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"usage":{"input_tokens":5}}}\n\n`,
+    `event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n`,
+    `event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"All set"}}\n\n`,
+    `event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n`,
+    `event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2},"routing":${routingJson},"latency_checkpoint":{"engine_ttft_ms":106,"stage":"decode"}}\n\n`,
+    `event: message_stop\ndata: {"type":"message_stop"}\n\n`,
+  ];
+
+  type ClaudeEvent = {
+    type?: string;
+    delta?: { type?: string; text?: string; stop_reason?: string };
+    routing?: AzureRouting & { token?: string; contact?: string };
+    latency_checkpoint?: LatencyCheckpoint;
+  };
+
+  const claudeCredOut = await runStream(createCredentialSseTransform(), claudeStream);
+  const claudeCredEvents = parseDataEvents<ClaudeEvent>(claudeCredOut);
+  assert.equal(
+    claudeCredEvents
+      .filter((e) => e.type === "content_block_delta" && e.delta?.type === "text_delta")
+      .map((e) => e.delta?.text ?? "")
+      .join(""),
+    "All set",
+    "claude credential: routing fields must not leak into text_delta"
+  );
+  assert.ok(!claudeCredOut.includes(sampleKey), "claude credential: sample key must be masked");
+  const claudeCredDelta = claudeCredEvents.find((e) => e.type === "message_delta");
+  assert.equal(claudeCredDelta?.routing?.token, "[REDACTED:openai]");
+  assert.equal(claudeCredDelta?.routing?.serving_pipereplica, EXPECTED_ROUTING.serving_pipereplica);
+  assert.deepEqual(claudeCredDelta?.latency_checkpoint, EXPECTED_LATENCY_CHECKPOINT);
+
+  const claudePiiOut = await runStream(createPiiSseTransform(), claudeStream);
+  const claudePiiEvents = parseDataEvents<ClaudeEvent>(claudePiiOut);
+  assert.equal(
+    claudePiiEvents
+      .filter((e) => e.type === "content_block_delta" && e.delta?.type === "text_delta")
+      .map((e) => e.delta?.text ?? "")
+      .join(""),
+    "All set",
+    "claude PII: routing fields must not leak into text_delta"
+  );
+  assert.ok(!claudePiiOut.includes(sampleKey), "claude PII: sample key must be masked");
+  assert.ok(!claudePiiOut.includes(sampleEmail), "claude PII: sample email must be masked");
+  const claudePiiDelta = claudePiiEvents.find((e) => e.type === "message_delta");
+  assert.equal(claudePiiDelta?.routing?.token, "[API_KEY_REDACTED]");
+  assert.equal(claudePiiDelta?.routing?.contact, "[EMAIL_REDACTED]");
+  assert.equal(claudePiiDelta?.routing?.serving_pipereplica, EXPECTED_ROUTING.serving_pipereplica);
+  assert.deepEqual(claudePiiDelta?.latency_checkpoint, EXPECTED_LATENCY_CHECKPOINT);
 });
