@@ -122,12 +122,7 @@ import {
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
 import type { ClaudeQuotaScopeDecision } from "@/domain/quotaCacheClaudeScope";
-import {
-  resolveQuotaLimitPolicy,
-  evaluateQuotaLimitPolicy,
-  normalizeWindowName,
-  type QuotaLimitPolicy,
-} from "./quotaLimitPolicy";
+import { resolveQuotaLimitPolicy, evaluateQuotaLimitPolicy } from "./quotaLimitPolicy";
 import {
   shouldApplyQuotaCutoff,
   resolveMinRemainingPercent,
@@ -336,6 +331,13 @@ import {
 
 import { pickPreferredConnection } from "./connectionPreference";
 import { orderConnectionsForSelection } from "./connectionSelectionOrder.ts";
+import { getConnectionQuotaHeadroomPercent } from "./connectionQuotaHeadroom.ts";
+import { pickByLastUsed } from "./lastUsedOrder.ts";
+import {
+  SYNTHETIC_NOAUTH_CONNECTION_ID,
+  buildSyntheticNoAuthCredentials,
+  mergeNoAuthProviderSpecificData,
+} from "./noAuthSyntheticCredentials.ts";
 
 type JsonRecord = Record<string, unknown>;
 interface RecoverableConnectionState {
@@ -363,18 +365,6 @@ const NON_RETRYABLE_MODEL_LOCKOUT_REASONS = new Set(["not_found", "not_found_loc
 // this base. Real upstream Retry-After hints still win — they flow through
 // `exactCooldownMs` (usedUpstreamRetryHint), not this base. (#5222)
 const ANTIGRAVITY_FAMILY_INFERRED_BASE_COOLDOWN_MS = 30_000;
-function toStringOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
-}
-interface QuotaCacheView {
-  quotas?: Record<
-    string,
-    {
-      remainingPercentage?: number;
-      resetAt?: string | null;
-    }
-  >;
-}
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
@@ -498,76 +488,6 @@ function unavailableModelSelection(
     ? MODEL_UNAVAILABLE_SELECTION
     : null;
 }
-function pushClampedPercentage(percentages: number[], value: number): void {
-  if (Number.isFinite(value)) {
-    percentages.push(Math.max(0, Math.min(100, value)));
-  }
-}
-function isResetAtInPast(resetAt: string | null): boolean {
-  if (!resetAt) return false;
-  const resetMs = new Date(resetAt).getTime();
-  return Number.isFinite(resetMs) && resetMs <= Date.now();
-}
-function collectPolicyQuotaHeadroomPercentages(
-  provider: string,
-  connection: ProviderConnectionView,
-  policy: QuotaLimitPolicy,
-  requestedModel: string | null
-): number[] {
-  const percentages: number[] = [];
-  const seenWindows = new Set<string>();
-
-  for (const windowName of policy.windows) {
-    const scopedWindow =
-      provider === "codex" ? toCodexScopedQuotaWindowName(windowName, requestedModel) : windowName;
-    const normalizedWindow = normalizeWindowName(scopedWindow);
-    if (!normalizedWindow || seenWindows.has(normalizedWindow)) continue;
-    seenWindows.add(normalizedWindow);
-
-    const status = getQuotaWindowStatus(connection.id, normalizedWindow, policy.thresholdPercent);
-    if (status) pushClampedPercentage(percentages, status.remainingPercentage);
-  }
-
-  return percentages;
-}
-function collectCachedQuotaHeadroomPercentages(
-  provider: string,
-  connection: ProviderConnectionView,
-  requestedModel: string | null
-): number[] {
-  const quotaEntry = getQuotaCache(connection.id) as QuotaCacheView | null;
-  const rawQuotas = quotaEntry?.quotas || {};
-  const codexWindowFilter =
-    provider === "codex" ? getCodexQuotaWindowFilterForModel(requestedModel) : undefined;
-  const percentages: number[] = [];
-
-  for (const [quotaName, quota] of Object.entries(rawQuotas)) {
-    if (codexWindowFilter && !codexWindowFilter(quotaName)) continue;
-    if (!quota || isResetAtInPast(toStringOrNull(quota.resetAt))) continue;
-    pushClampedPercentage(percentages, toNumber(quota.remainingPercentage, Number.NaN));
-  }
-
-  return percentages;
-}
-function getConnectionQuotaHeadroomPercent(
-  provider: string,
-  connection: ProviderConnectionView,
-  requestedModel: string | null = null
-): number | null {
-  const policy = resolveQuotaLimitPolicy(provider, connection.providerSpecificData);
-  const policyPercentages = collectPolicyQuotaHeadroomPercentages(
-    provider,
-    connection,
-    policy,
-    requestedModel
-  );
-  const percentages =
-    policyPercentages.length > 0
-      ? policyPercentages
-      : collectCachedQuotaHeadroomPercentages(provider, connection, requestedModel);
-
-  return percentages.length > 0 ? Math.min(...percentages) : null;
-}
 function getP2CConnectionScore(
   provider: string,
   connection: ProviderConnectionView,
@@ -619,35 +539,6 @@ function getP2CConnectionScore(
   return { score, quotaHeadroomPercent };
 }
 /**
- * The connection `[...list].sort(order)[0]` would return, found in one pass with each
- * `lastUsedAt` parsed once. Oldest-first order: lower backoff, never-used, oldest, then priority
- * among never-used. `newestFirst` is the sticky-window order: most recent first, never-used last.
- * Ties keep the earlier list entry, like the stable sort did.
- */
-function pickByLastUsed<
-  T extends { backoffLevel?: number | null; lastUsedAt?: string | null; priority?: number | null },
->(list: T[], newestFirst = false): T {
-  const usedMs = (c: T) => (c.lastUsedAt ? new Date(c.lastUsedAt).getTime() : null);
-  const before = (a: T, aMs: number | null, b: T, bMs: number | null): boolean => {
-    if (!newestFirst && (a.backoffLevel || 0) !== (b.backoffLevel || 0)) {
-      return (a.backoffLevel || 0) < (b.backoffLevel || 0);
-    }
-    if (aMs === null && bMs === null) return (a.priority || 999) < (b.priority || 999);
-    if (aMs === null || bMs === null) return (aMs === null) !== newestFirst;
-    return newestFirst ? aMs > bMs : aMs < bMs;
-  };
-  let best = list[0];
-  let bestMs = usedMs(best);
-  for (let i = 1; i < list.length; i++) {
-    const ms = usedMs(list[i]);
-    if (before(list[i], ms, best, bestMs)) {
-      best = list[i];
-      bestMs = ms;
-    }
-  }
-  return best;
-}
-/**
  * Order two p2c candidates: negative when `a` should be picked, positive for `b`.
  *
  * @param provider - Provider id the candidates belong to.
@@ -694,77 +585,10 @@ function compareP2CConnections(
 
   return a.id.localeCompare(b.id);
 }
-/**
- * Sentinel connection id used for the synthetic credentials of no-auth /
- * keyless providers. It is NOT a real DB row, so it
- * cannot carry cooldown state — the account-fallback loop must be able to
- * exclude it (#3061), otherwise it gets re-selected forever.
- */
-const SYNTHETIC_NOAUTH_CONNECTION_ID = "noauth";
 type AnonymousFallbackProviderDefinition = {
   anonymousFallback?: boolean;
   noAuth?: boolean;
 };
-function buildSyntheticNoAuthCredentials(providerSpecificData: JsonRecord = {}): {
-  authType: "none";
-  apiKey: null;
-  accessToken: null;
-  refreshToken: null;
-  expiresAt: null;
-  projectId: null;
-  defaultModel: null;
-  copilotToken: null;
-  providerSpecificData: JsonRecord;
-  connectionId: typeof SYNTHETIC_NOAUTH_CONNECTION_ID;
-  testStatus: "active";
-  lastError: null;
-  lastErrorType: null;
-  lastErrorSource: null;
-  errorCode: null;
-  rateLimitedUntil: null;
-  maxConcurrent: null;
-  rateLimitMaxConcurrent: null;
-  allRateLimited?: never;
-  allExpired?: never;
-  retryAfter?: never;
-  retryAfterHuman?: never;
-} {
-  return {
-    authType: "none",
-    apiKey: null,
-    accessToken: null,
-    refreshToken: null,
-    expiresAt: null,
-    projectId: null,
-    defaultModel: null,
-    copilotToken: null,
-    providerSpecificData,
-    connectionId: SYNTHETIC_NOAUTH_CONNECTION_ID,
-    testStatus: "active",
-    lastError: null,
-    lastErrorType: null,
-    lastErrorSource: null,
-    errorCode: null,
-    rateLimitedUntil: null,
-    maxConcurrent: null,
-    rateLimitMaxConcurrent: null,
-  };
-}
-/** Merge one connection's fingerprints/accountProxies into `hydrated`, first-wins. */
-function mergeNoAuthProviderSpecificData(
-  hydrated: JsonRecord,
-  conn: { providerSpecificData?: unknown }
-): void {
-  const psd = conn.providerSpecificData;
-  if (!psd || typeof psd !== "object") return;
-  const record = psd as JsonRecord;
-  if (Array.isArray(record.fingerprints) && !Array.isArray(hydrated.fingerprints)) {
-    hydrated.fingerprints = record.fingerprints;
-  }
-  if (Array.isArray(record.accountProxies) && !Array.isArray(hydrated.accountProxies)) {
-    hydrated.accountProxies = record.accountProxies;
-  }
-}
 
 /**
  * #4954 / #5217 (Gap 1) — no-auth providers persist a connection row whose
