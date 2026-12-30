@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createDecipheriv, scryptSync } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +44,25 @@ test("encrypted sync bundle round-trips and leaves no plaintext", () => {
     const restored = join(dir, "restored.sqlite");
     decryptFile(enc, restored, "correct horse battery staple");
     assert.equal(readFileSync(restored).toString(), `provider_key=${secret}`);
+  });
+});
+
+// Every stored bundle depends on these numbers: another value would leave it unreadable.
+test("the key of a bundle comes from scrypt with N = 2^17", () => {
+  withTemp((dir) => {
+    const plain = join(dir, "plain");
+    writeFileSync(plain, "payload");
+    const enc = join(dir, "enc");
+    const password = "correct horse battery staple";
+    encryptFile(plain, enc, password);
+
+    const bytes = readFileSync(enc);
+    const cost = { N: 131072, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+    const key = scryptSync(password, bytes.subarray(8, 24), 32, cost);
+    const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(24, 36));
+    decipher.setAuthTag(bytes.subarray(36, 52));
+    const opened = Buffer.concat([decipher.update(bytes.subarray(52)), decipher.final()]);
+    assert.equal(opened.toString(), "payload");
   });
 });
 

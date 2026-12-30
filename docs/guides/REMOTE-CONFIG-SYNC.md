@@ -23,7 +23,8 @@ that can hold request data, such as `proxy_logs` and `semantic_cache`. The dashb
 export calls the same route without the flag and still downloads those two tables.
 
 Nothing is written to the remote in plaintext: the snapshot is encrypted locally with a password
-you choose, using scrypt for key derivation and AES-256-GCM for encryption.
+you choose, using scrypt (N = 131072, r = 8, p = 1) for key derivation and AES-256-GCM for
+encryption.
 
 ## Setup
 
@@ -40,7 +41,7 @@ omniroute sync remote configure --backend github --target owner/repo:omniroute/b
 # or any rclone remote
 omniroute sync remote configure --backend rclone --target mydrive:omniroute/bundle.json
 
-omniroute sync remote push          # prompts for the master password
+omniroute sync remote push          # asks twice for the master password
 ```
 
 On a new machine, install OmniRoute, give it
@@ -51,8 +52,9 @@ On a new machine, install OmniRoute, give it
 omniroute sync remote pull          # restores the backup
 ```
 
-The password is never stored. Pass it non-interactively with the
-`OMNIROUTE_REMOTE_SYNC_PASSWORD` environment variable if needed.
+The password needs at least 12 characters and is never stored: without it, the backup cannot be
+opened. Pass it non-interactively with the `OMNIROUTE_REMOTE_SYNC_PASSWORD` environment variable if
+needed. A shorter one is refused there too.
 
 ## The other machine needs the same encryption key
 
@@ -85,10 +87,13 @@ Copy the key over a private channel. Do not store it next to the bundle.
 
 ## Storage requirements
 
-- **github**: `gh auth login` must be done, with write access to a private repository. Each push is
-  a commit, so older encrypted bundles stay in the repository history. Changing the password does
-  not protect them.
-- **rclone**: `rclone` must be installed and configured (`rclone config`).
+- **github**: `gh auth login` must be done, with write access to a private repository (not
+  internal). The backup holds every stored credential, so `configure` and every `push` ask GitHub
+  about the repository first, and stop when it is not private or when the answer cannot be read.
+  Each push is a commit, so older encrypted bundles stay in the repository history. Changing the
+  password does not protect them, and making the repository public later exposes all of them.
+- **rclone**: `rclone` must be installed and configured (`rclone config`). OmniRoute cannot tell who
+  can read that remote, so check that only you can.
 
 Permissions: the local config file is written with owner-only mode (`0600`); the encrypted
 bundle contains only ciphertext.

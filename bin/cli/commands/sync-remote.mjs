@@ -10,6 +10,11 @@ import { runSyncExportSqlite, runSyncImport } from "./sync.mjs";
 const MAGIC = "ORPSYNC1";
 const CONFIG_NAME = "remote-sync.json";
 const SAFE_TARGET = /^[A-Za-z0-9._/:@-]+$/;
+const PRIVATE_ONLY = "The backup holds every stored credential. Use a private repository.";
+const MIN_PASSWORD_LENGTH = 12;
+// The bundle does not carry these numbers, so changing them needs a new MAGIC.
+const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+
 function configPath() {
   return join(resolveDataDir(), CONFIG_NAME);
 }
@@ -76,17 +81,36 @@ async function promptHidden(question) {
   });
 }
 
+function givenPassword(opts) {
+  return opts.password || process.env.OMNIROUTE_REMOTE_SYNC_PASSWORD;
+}
+
 async function passwordFrom(opts) {
-  const value = opts.password || process.env.OMNIROUTE_REMOTE_SYNC_PASSWORD;
-  if (value) return value;
-  return promptHidden("Remote sync password: ");
+  return givenPassword(opts) || promptHidden("Remote sync password: ");
+}
+
+/** The password of a new bundle. One typed wrong would lock the backup, so it is typed twice. */
+async function newPasswordFrom(opts) {
+  const password = await passwordFrom(opts);
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new Error(`the password needs at least ${MIN_PASSWORD_LENGTH} characters`);
+  }
+  const isTyped = !givenPassword(opts) && process.stdin.isTTY;
+  if (isTyped && (await promptHidden("Repeat the password: ")) !== password) {
+    throw new Error("the two passwords are not the same");
+  }
+  return password;
+}
+
+function deriveKey(passphrase, salt) {
+  return scryptSync(passphrase, salt, 32, SCRYPT);
 }
 
 /** AES-256-GCM with scrypt KDF. Header: MAGIC(8) + salt(16) + iv(12) + tag(16) + ciphertext. */
 export function encryptFile(srcPath, destPath, passphrase) {
   const salt = randomBytes(16);
   const iv = randomBytes(12);
-  const key = scryptSync(passphrase, salt, 32);
+  const key = deriveKey(passphrase, salt);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const input = readFileSync(srcPath);
   const ciphertext = Buffer.concat([cipher.update(input), cipher.final()]);
@@ -117,7 +141,7 @@ export function decryptFile(srcPath, destPath, passphrase) {
   offset += 12;
   const tag = raw.subarray(offset, offset + 16);
   offset += 16;
-  const key = scryptSync(passphrase, salt, 32);
+  const key = deriveKey(passphrase, salt);
   const decipher = createDecipheriv("aes-256-gcm", key, iv);
   decipher.setAuthTag(tag);
   let plaintext;
@@ -174,6 +198,24 @@ function githubBranch(config) {
 function githubContentsUrl(config) {
   const { repo, path } = splitTarget(config.target);
   return `repos/${repo}/contents/${path}?ref=${encodeURIComponent(githubBranch(config))}`;
+}
+
+/**
+ * Stops unless GitHub says that the repository is private: each push stays in its history for good,
+ * where its readers could try passwords on it. An internal repository is open to a whole company, so
+ * it does not count. An answer that cannot be read stops too.
+ */
+function assertPrivateRepository(config) {
+  if (config.backend === "rclone") return;
+  const { repo } = splitTarget(config.target);
+  let isPrivate;
+  try {
+    const found = JSON.parse(run("gh", ["api", "--method", "GET", `repos/${repo}`]));
+    isPrivate = found.private === true && found.visibility === "private";
+  } catch (err) {
+    throw new Error(`could not check that ${repo} is private (${err.message}). ${PRIVATE_ONLY}`);
+  }
+  if (!isPrivate) throw new Error(PRIVATE_ONLY);
 }
 
 function remoteSha(config) {
@@ -250,8 +292,8 @@ function buildEnvelope(sqlitePath, passphrase, stagingDir) {
 export async function runSyncRemotePush(options = {}) {
   const opts = options.opts || {};
   const config = readConfig();
-  const passphrase = await passwordFrom(opts);
-  if (!passphrase) throw new Error("a password is required");
+  assertPrivateRepository(config);
+  const passphrase = await newPasswordFrom(opts);
 
   const staging = mkdtempSync(join(tmpdir(), "omniroute-sync-"));
   try {
@@ -326,13 +368,15 @@ export function registerSyncRemote(program) {
         throw new Error("--backend must be github or rclone");
       }
       if (!opts.target || !SAFE_TARGET.test(opts.target)) throw new Error("invalid --target");
+      const config = {
+        backend: opts.backend,
+        target: opts.target,
+        branch: opts.branch,
+        updatedAt: new Date().toISOString(),
+      };
+      assertPrivateRepository(config);
       try {
-        writeConfig({
-          backend: opts.backend,
-          target: opts.target,
-          branch: opts.branch,
-          updatedAt: new Date().toISOString(),
-        });
+        writeConfig(config);
       } catch (err) {
         if (err.code === "EEXIST") {
           throw new Error("already configured; delete " + configPath() + " first");
