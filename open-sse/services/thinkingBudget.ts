@@ -506,7 +506,7 @@ function normalizeUnlessGeminiLevelIsRead(
   body: JsonRecord,
   cfg: Partial<ThinkingBudgetConfig>,
   model: string | undefined,
-  geminiToOpenAI: boolean
+  geminiToOpenAI: boolean | undefined
 ) {
   if (!operatorOverridesThinking(body, cfg)) {
     if (geminiToOpenAI) return body;
@@ -535,7 +535,7 @@ export function applyThinkingBudget(
   nativeGeminiModel?: string,
   routedProvider?: string,
   claudeToClaude = false,
-  geminiToOpenAI = false
+  geminiToOpenAI?: boolean
 ) {
   const cfg = config || getConfig();
   if (!body || typeof body !== "object") return body;
