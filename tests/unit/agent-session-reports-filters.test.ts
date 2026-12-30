@@ -17,6 +17,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const teamsDb = await import("../../src/lib/db/teams.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
@@ -91,7 +93,7 @@ function agentContext(
 }
 
 function reportRequest(pathAndQuery: string): Request {
-  return new Request(`http://localhost:20128${pathAndQuery}`);
+  return new Request(`http://localhost:20128${pathAndQuery}`, { headers: SESSION });
 }
 
 async function summary(query: string): Promise<Report> {
@@ -437,7 +439,7 @@ test("facets honor the time window", async () => {
 test("facets require management auth when login is enabled", async () => {
   process.env.INITIAL_PASSWORD = "reports-facets-password";
   try {
-    const res = await getFacets(reportRequest("/api/reports/facets"));
+    const res = await getFacets(new Request("http://localhost:20128/api/reports/facets"));
     assert.ok([401, 403].includes(res.status), `expected auth rejection, got ${res.status}`);
   } finally {
     delete process.env.INITIAL_PASSWORD;

@@ -14,6 +14,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
@@ -97,7 +99,7 @@ test("the self-service API, the report detail and the report rollups agree on th
   assert.deepEqual(session.tokens, EXPECTED);
 
   const detailRes = await getReportSession(
-    new Request(`http://localhost/api/reports/sessions/${session.id}`),
+    new Request(`http://localhost/api/reports/sessions/${session.id}`, { headers: SESSION }),
     { params: Promise.resolve({ id: session.id }) }
   );
   assert.equal(detailRes.status, 200);
@@ -182,9 +184,10 @@ test("a request recorded without its cache is shown as recorded in every view, n
   assert.deepEqual(session.tokens, expected);
 
   const detail = (await (
-    await getReportSession(new Request(`http://localhost/api/reports/sessions/${session.id}`), {
-      params: Promise.resolve({ id: session.id }),
-    })
+    await getReportSession(
+      new Request(`http://localhost/api/reports/sessions/${session.id}`, { headers: SESSION }),
+      { params: Promise.resolve({ id: session.id }) }
+    )
   ).json()) as {
     session: { tokens: typeof expected };
     recentRequests: Array<{ tokens: Record<string, number> }>;

@@ -13,6 +13,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const { GET: getSummary } = await import("../../src/app/api/reports/summary/route.ts");
@@ -115,7 +117,7 @@ function at(base: string, offsetMs: number): string {
 }
 
 function reportRequest(pathAndQuery: string): Request {
-  return new Request(`http://localhost:20128${pathAndQuery}`);
+  return new Request(`http://localhost:20128${pathAndQuery}`, { headers: SESSION });
 }
 
 async function totals(query: string): Promise<Kpis> {

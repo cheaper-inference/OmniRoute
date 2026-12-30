@@ -5149,6 +5149,8 @@ paths:
     get:
       tags: [Usage]
       summary: Team report of coding-agent usage
+      security:
+        - ManagementSessionAuth: []
       description: >
         Totals plus breakdowns by member, project, client, provider, model, account, day, git
         branch, error code, service tier and billing team, computed from requests attributed to
@@ -5227,6 +5229,8 @@ paths:
     get:
       tags: [Usage]
       summary: List agent sessions for the team report
+      security:
+        - ManagementSessionAuth: []
       description: >
         Sessions with at least one request matching the filters. Each row carries the totals of
         those matching requests only (inside from/to, through the provider, model or account
@@ -5283,6 +5287,8 @@ paths:
     get:
       tags: [Usage]
       summary: Agent session detail with a page of its requests
+      security:
+        - ManagementSessionAuth: []
       description: >
         `session` holds the stored session counters (cost priced at request time). `totals` holds
         the session's all-time request totals priced at read time, the same way as the sessions
@@ -5332,6 +5338,8 @@ paths:
     get:
       tags: [Usage]
       summary: Filter values for the team report dropdowns
+      security:
+        - ManagementSessionAuth: []
       description: >
         The values each filter can offer, with the number of matching requests, for the time window
         and the other active filters. Each dimension ignores its own filter, so a dimension keeps
@@ -5389,6 +5397,8 @@ paths:
     get:
       tags: [Usage]
       summary: Download a team report breakdown, the sessions, the matrix or a session's requests
+      security:
+        - ManagementSessionAuth: []
       description: >
         A breakdown type (members ... teams) exports the rows of that summary breakdown;
         `sessions` the sessions list rows in the sort and order given, capped at 10,000 rows;
@@ -5527,6 +5537,8 @@ paths:
     get:
       tags: [Usage]
       summary: Team report matrix crossing two dimensions
+      security:
+        - ManagementSessionAuth: []
       description: >
         The matching requests crossed by two dimensions (default members by projects), priced
         like /api/reports/summary. Rows keep the 25 values with the most cost and columns the 15
@@ -5578,6 +5590,8 @@ paths:
     get:
       tags: [Usage]
       summary: Team report trend per local day, stacked by a dimension
+      security:
+        - ManagementSessionAuth: []
       description: >
         One metric of the matching requests per local day (tzOffset), stacked by one dimension:
         the 8 values with the largest metric over the window (ties: key), then a series with
@@ -5640,6 +5654,8 @@ paths:
     get:
       tags: [Usage]
       summary: Team report requests and cost by local weekday and hour
+      security:
+        - ManagementSessionAuth: []
       description: >
         The matching requests and their cost (priced like /api/reports/summary) in a 7 x 24
         grid of local weekday and hour (tzOffset), with the largest cell of each grid for

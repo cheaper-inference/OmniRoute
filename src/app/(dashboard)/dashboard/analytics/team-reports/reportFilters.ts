@@ -122,6 +122,14 @@ export function presetWindow(preset: TimePreset, now = new Date()): { from: stri
   return { from: toLocalInputValue(from), to: "" };
 }
 
+/** Usage history is kept for 30 days by default; one more day leaves out the "30 days" preset. */
+const DEFAULT_RETENTION_MS = 31 * 24 * 3_600_000;
+
+/** True when the window starts before the oldest usage a default retention keeps. */
+export function startsBeforeRetention({ from }: { from: string }, now = Date.now()): boolean {
+  return !from || now - new Date(from).getTime() > DEFAULT_RETENTION_MS;
+}
+
 export function emptyFilters(preset: TimePreset): ReportFilterState {
   const empty = Object.fromEntries(FILTER_FIELDS.map((field) => [field, []]));
   return { ...presetWindow(preset), outcome: "", search: "", ...empty } as ReportFilterState;

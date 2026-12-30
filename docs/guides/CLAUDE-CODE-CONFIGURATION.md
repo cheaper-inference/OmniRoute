@@ -129,6 +129,8 @@ project, client, provider, model, account and day, plus the session list with it
 requests. Filters cover a from/to date-time window, member, project, client, provider and
 account, and every table can be sorted and exported as CSV.
 
+Team Reports requires sign-in, like Teams.
+
 The numbers come from the individual requests, so a session that fell back from one provider to
 another is split across both, and the window counts only the requests inside it. Cost is priced
 from the token counts with the current pricing table. The same data is available to management

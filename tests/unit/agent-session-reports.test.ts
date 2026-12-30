@@ -12,6 +12,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const { buildAgentSessionReport } = await import("../../src/lib/usage/agentSessionReports.ts");
@@ -56,7 +58,7 @@ function agentContext(clientSessionId: string, projectName = "acme") {
 }
 
 function reportRequest(pathAndQuery: string): Request {
-  return new Request(`http://localhost:20128${pathAndQuery}`);
+  return new Request(`http://localhost:20128${pathAndQuery}`, { headers: SESSION });
 }
 
 test.before(async () => {
@@ -284,11 +286,46 @@ test("CSV export neutralizes spreadsheet formulas in client-supplied names", asy
   assert.ok(rows[0].includes(",key-bob,Bob,claude-code,billing,"));
 });
 
+test("every report route requires a session", async () => {
+  const params = Promise.resolve({ id: "as_missing" });
+  for (const route of [
+    "summary",
+    "sessions",
+    "sessions/[id]",
+    "facets",
+    "export",
+    "matrix",
+    "trends",
+    "heatmap",
+  ]) {
+    const { GET } = await import(`../../src/app/api/reports/${route}/route.ts`);
+    const res: Response = await GET(new Request(`http://localhost:20128/api/reports/${route}`), {
+      params,
+    });
+    assert.equal(res.status, 401, route);
+  }
+});
+
+test("the CSV formula guard follows the same rule as the cost export", async () => {
+  const { breakdownToCsv } = await import("../../src/lib/usage/agentSessionReportExport.ts");
+  const { breakdowns } = await buildAgentSessionReport({});
+  const [row] = breakdowns.members;
+  const keys = ["=1+1", " =1+1", "\t=1+1", "acme - web"];
+  const csv = breakdownToCsv(keys.map((key) => ({ ...row, key })));
+  assert.deepEqual(
+    csv
+      .split("\n")
+      .slice(1)
+      .map((line) => line.split(",")[0]),
+    ["'=1+1", "' =1+1", "'\t=1+1", "acme - web"]
+  );
+});
+
 test("report routes require management auth when login is enabled", async () => {
   process.env.INITIAL_PASSWORD = "reports-test-password";
   try {
     for (const route of [getSummary, getSessions, getExport]) {
-      const res = await route(reportRequest("/api/reports/summary"));
+      const res = await route(new Request("http://localhost:20128/api/reports/summary"));
       assert.ok([401, 403].includes(res.status), `expected auth rejection, got ${res.status}`);
     }
   } finally {

@@ -7,7 +7,7 @@ import { matrixQuerySchema, searchParamsObject } from "../_lib";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
 
   const parsed = matrixQuerySchema.safeParse(searchParamsObject(request));

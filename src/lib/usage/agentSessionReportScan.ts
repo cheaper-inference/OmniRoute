@@ -34,7 +34,13 @@ export async function priceUsage(
     usage.provider || "",
     usage.model || "",
     usage.tokens,
-    { provider: usage.provider, model: usage.model, serviceTier: usage.serviceTier }
+    {
+      provider: usage.provider,
+      model: usage.model,
+      serviceTier: usage.serviceTier,
+      // The long-context price applies per request, and these tokens are a sum of requests.
+      aggregatedTokens: true,
+    }
   );
   return { costUsd, priced };
 }

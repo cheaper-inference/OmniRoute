@@ -17980,6 +17980,7 @@
     "refresh": "Refresh",
     "loading": "Loading…",
     "loadFailed": "Could not load the report. Try again.",
+    "retentionNote": "Usage history is deleted after the time set in Settings > Storage (30 days by default), so this range can be incomplete.",
     "noData": "No agent activity for these filters.",
     "timeRange": "Time range",
     "preset_24h": "24h",

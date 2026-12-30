@@ -18,6 +18,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const teamsDb = await import("../../src/lib/db/teams.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
@@ -116,7 +118,7 @@ function agentContext(
 }
 
 function reportRequest(pathAndQuery: string): Request {
-  return new Request(`http://localhost:20128${pathAndQuery}`);
+  return new Request(`http://localhost:20128${pathAndQuery}`, { headers: SESSION });
 }
 
 // The view routes are imported on first use, so each test reports its own failure.
@@ -697,7 +699,10 @@ test("the view routes require management auth when login is enabled", async () =
   process.env.INITIAL_PASSWORD = "reports-views-password";
   try {
     for (const route of ["matrix", "trends", "heatmap"]) {
-      const res = await callView(route, CORE);
+      const { GET } = await import(`../../src/app/api/reports/${route}/route.ts`);
+      const res: Response = await GET(
+        new Request(`http://localhost:20128/api/reports/${route}?${CORE}`)
+      );
       assert.ok([401, 403].includes(res.status), `${route}: got ${res.status}`);
     }
   } finally {

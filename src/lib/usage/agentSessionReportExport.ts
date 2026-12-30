@@ -188,9 +188,9 @@ export async function buildReportExport(
   };
 }
 
-// Leading =, +, -, @, tab or CR make spreadsheets evaluate a cell as a formula; project and
-// key names come from client headers, so they are untrusted.
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+// Leading =, +, -, @ (also after spaces), tab or CR make spreadsheets evaluate a cell as a
+// formula; project and key names come from client headers, so they are untrusted.
+const FORMULA_PREFIX = /^(?:[\t\r]|\s*[=+\-@])/;
 
 function csvCell(value: unknown): string {
   if (value === null || value === undefined) return "";

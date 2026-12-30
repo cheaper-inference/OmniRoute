@@ -17,6 +17,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const { REPORT_FILTER_NONE } = await import("../../src/lib/db/agentSessionReports.ts");
@@ -77,7 +79,7 @@ function agentContext(clientSessionId: string, projectName: string | null = "acm
 }
 
 function reportRequest(pathAndQuery: string): Request {
-  return new Request(`http://localhost:20128${pathAndQuery}`);
+  return new Request(`http://localhost:20128${pathAndQuery}`, { headers: SESSION });
 }
 
 async function summary(query: string): Promise<Report> {

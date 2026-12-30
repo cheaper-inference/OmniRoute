@@ -19,6 +19,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const { REPORT_BREAKDOWN_DIMENSIONS, buildAgentSessionReport } =
@@ -137,7 +139,7 @@ function agentContext(clientSessionId: string, projectName: string, gitBranch = 
 }
 
 function reportRequest(pathAndQuery: string): Request {
-  return new Request(`http://localhost:20128${pathAndQuery}`);
+  return new Request(`http://localhost:20128${pathAndQuery}`, { headers: SESSION });
 }
 
 function exportResponse(query: string): Promise<Response> {
@@ -733,7 +735,9 @@ test("the export requires management auth for every type and format", async () =
       "type=matrix",
       "type=sessionRequests&sessionId=abc",
     ]) {
-      const res = await exportResponse(query);
+      const res = await getExport(
+        new Request(`http://localhost:20128/api/reports/export?${query}`)
+      );
       assert.ok([401, 403].includes(res.status), `${query}: ${res.status}`);
     }
   } finally {

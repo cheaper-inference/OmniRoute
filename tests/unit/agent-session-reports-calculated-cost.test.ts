@@ -20,6 +20,8 @@ const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 delete process.env.INITIAL_PASSWORD;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createManagementSessionHeaders } = await import("../helpers/managementSession.ts");
+const SESSION = await createManagementSessionHeaders();
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const { GET: getSummary } = await import("../../src/app/api/reports/summary/route.ts");
 const { GET: getSessions } = await import("../../src/app/api/reports/sessions/route.ts");
@@ -71,14 +73,18 @@ async function recordOcr(apiKeyId: string, extra: Record<string, unknown>, times
 }
 
 async function summary(query: string): Promise<AgentSessionReport> {
-  const res = await getSummary(new Request(`http://localhost:20128/api/reports/summary?${query}`));
+  const res = await getSummary(
+    new Request(`http://localhost:20128/api/reports/summary?${query}`, { headers: SESSION })
+  );
   assert.equal(res.status, 200);
   return (await res.json()) as AgentSessionReport;
 }
 
 async function sessionRow(apiKeyId: string): Promise<AgentSessionReportRow> {
   const res = await getSessions(
-    new Request(`http://localhost:20128/api/reports/sessions?apiKeyId=${apiKeyId}`)
+    new Request(`http://localhost:20128/api/reports/sessions?apiKeyId=${apiKeyId}`, {
+      headers: SESSION,
+    })
   );
   assert.equal(res.status, 200);
   const body = (await res.json()) as { sessions: AgentSessionReportRow[] };
@@ -88,7 +94,7 @@ async function sessionRow(apiKeyId: string): Promise<AgentSessionReportRow> {
 
 async function sessionDetail(id: string): Promise<AgentSessionReportDetail> {
   const res = await getSessionDetail(
-    new Request(`http://localhost:20128/api/reports/sessions/${id}`),
+    new Request(`http://localhost:20128/api/reports/sessions/${id}`, { headers: SESSION }),
     { params: Promise.resolve({ id }) }
   );
   assert.equal(res.status, 200);
@@ -133,4 +139,24 @@ test("a provider-reported cost takes precedence over the calculated one", async 
   const row = await sessionRow("key-both");
   const detail = await sessionDetail(row.id);
   assert.equal(detail.recentRequests[0].costUsd, REPORTED_COST);
+});
+
+// The long-context price of a model applies to one large request, never to the sum of small ones.
+test("many small requests are not billed at the long-context price", async () => {
+  for (let i = 0; i < 40; i += 1) {
+    await usageHistory.saveRequestUsage({
+      ...member("key-small"),
+      provider: "anthropic",
+      model: "claude-haiku-5-5",
+      connectionId: "conn-anthropic-1",
+      tokens: { input: 5_000, output: 500 },
+      success: true,
+      latencyMs: 10,
+      timestamp: new Date(Date.UTC(2026, 9, 6, 10, i)).toISOString(),
+    });
+  }
+  const report = await summary("apiKeyId=key-small");
+  assert.equal(report.totals.requests, 40);
+  assert.equal(report.totals.costUsd, 0.03);
+  assert.equal((await sessionRow("key-small")).costUsd, 0.03);
 });

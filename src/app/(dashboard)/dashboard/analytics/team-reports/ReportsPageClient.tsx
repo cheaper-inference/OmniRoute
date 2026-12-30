@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 
 import type { AgentSessionReport } from "@/lib/usage/agentSessionReports";
+import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
 import { Button, Card, SegmentedControl, SegmentedPanel, SegmentedTabs } from "@/shared/components";
 
 import { BREAKDOWN_TABS, type DrillKind } from "./breakdownTabs";
@@ -25,6 +26,7 @@ import {
   parseReportView,
   presetWindow,
   serializeReportView,
+  startsBeforeRetention,
   withFilterValue,
   type PresetChoice,
   type ReportFilterState,
@@ -211,23 +213,40 @@ function ReportTabs({
   );
 }
 
-/** The load error, if any, and the KPI cards of the loaded report. */
-function ReportStatus({
-  failed,
-  report,
-}: {
+interface ReportStatusProps {
   failed: boolean;
+  signedOut: boolean;
+  /** The window can reach usage that retention already deleted. */
+  pastRetention: boolean;
   report: AgentSessionReport | null | undefined;
-}) {
+}
+
+/** The load error, if any, the KPI cards of the loaded report and what its figures leave out. */
+function ReportStatus({ failed, signedOut, pastRetention, report }: ReportStatusProps) {
   const t = useTranslations("reports");
+  const tCosts = useTranslations("costs");
+  const tTeams = useTranslations("teamCosts");
+  const hasFlatRate = report?.breakdowns.providers.some(
+    (row) => row.costUsd > 0 && isFlatRateProvider(row.key)
+  );
   return (
     <>
       {failed && (
         <p className="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">
-          {t("loadFailed")}
+          {signedOut ? tTeams("unauthorized") : t("loadFailed")}
         </p>
       )}
       {report && <KpiCards totals={report.totals} />}
+      {hasFlatRate && (
+        <p role="note" className="text-xs text-warning">
+          {tCosts("flatRateEstimateNotice")}
+        </p>
+      )}
+      {report && pastRetention && (
+        <p role="note" className="text-xs text-text-muted">
+          {t("retentionNote")}
+        </p>
+      )}
     </>
   );
 }
@@ -241,7 +260,7 @@ export default function ReportsPageClient() {
   const [matrix, setMatrix] = useState<MatrixSelection>(DEFAULT_MATRIX_SELECTION);
   const { note: exportNote, busy: exporting, run: runExport } = useReportExport();
   const [drill, setDrill] = useState<DrillTarget | null>(null);
-  const { query, loading, report, failed, facets } = useReportData(filters, refreshToken);
+  const { query, loading, report, facets, ...status } = useReportData(filters, refreshToken);
 
   const exportActiveTab = (format: ExportFormat) => {
     const params = tabExportParams(tab, format, query, sessionOrder, matrix);
@@ -275,7 +294,7 @@ export default function ReportsPageClient() {
         onClear={view.clearDimensionFilters}
       />
       <ExportNote note={exportNote} />
-      <ReportStatus failed={failed} report={report} />
+      <ReportStatus {...status} pastRetention={startsBeforeRetention(filters)} report={report} />
       <Card padding="md">
         <TrendsSection
           query={query}
