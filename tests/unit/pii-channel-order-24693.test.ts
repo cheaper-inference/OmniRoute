@@ -22,12 +22,14 @@ const { assembleStreamingPipeline } =
   await import("../../open-sse/handlers/chatCore/streamingPipeline.ts");
 const { createStreamController } = await import("../../open-sse/utils/streamHandler.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { setPiiSettings, clearPiiSettingsCache } = await import("../../src/lib/db/piiSettings.ts");
 
 test.after(() => {
   for (const [key, value] of Object.entries(savedEnv)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+  clearPiiSettingsCache();
   resetDbInstance();
   fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -35,6 +37,7 @@ test.after(() => {
 test.beforeEach(() => {
   process.env.PII_RESPONSE_SANITIZATION = "true";
   process.env.PII_RESPONSE_SANITIZATION_MODE = "redact";
+  setPiiSettings({ enabledTypes: null, customPatterns: [] });
 });
 
 interface ToolCallDelta {
@@ -441,12 +444,14 @@ test("block mode refuses stream on PII in drained reasoning_content tail before 
   })();
 
   const writePromise = (async () => {
-    // End the reasoning tail right on the email (no trailing punctuation/space) so the
-    // sliding window still holds it until the channel transition drains it with keep=0.
+    // Hold >200 chars in an open word so scanAt defers scanning the next short chunk until
+    // the channel transition drains the inactive reasoning channel before content emits.
     await writer.write(
-      encoder.encode(singleChoiceChunk({ reasoning_content: "Secret user alice@" }))
+      encoder.encode(singleChoiceChunk({ reasoning_content: `prefix ${"x".repeat(220)}` }))
     );
-    await writer.write(encoder.encode(singleChoiceChunk({ reasoning_content: "example.com" })));
+    await writer.write(
+      encoder.encode(singleChoiceChunk({ reasoning_content: " alice@example.com." }))
+    );
     await writer.write(
       encoder.encode(singleChoiceChunk({ content: `Should never emit ${"a".repeat(300)}` }))
     );
@@ -478,11 +483,11 @@ test("block mode refuses stream on PII in drained content tail before tool_calls
     }
   })();
 
-  // End the content tail right on the SSN so block mode holds it until the tool_calls
-  // transition drains the inactive content channel with keep=0.
+  // Hold >200 chars in an open word so scanAt defers scanning the closed SSN chunk until
+  // the tool_calls transition drains the inactive content channel.
   const writePromise = (async () => {
-    await writer.write(encoder.encode(singleChoiceChunk({ content: "Customer SSN 123-45-" })));
-    await writer.write(encoder.encode(singleChoiceChunk({ content: "6789" })));
+    await writer.write(encoder.encode(singleChoiceChunk({ content: `prefix ${"x".repeat(220)}` })));
+    await writer.write(encoder.encode(singleChoiceChunk({ content: " SSN 123-45-6789." })));
     await writer.write(
       encoder.encode(
         singleChoiceChunk({
@@ -666,17 +671,17 @@ test("reasoning_details summary drains with PII redacted before content starts (
 });
 
 test("reasoning_details drain accounts detail character budget so later details succeed (#24693)", async () => {
-  // Each summary holds an open api_key_generic token of ~8,006 chars (under MAX_HELD_PII_VALUE=8192).
-  // 25 lanes hold ~200,150 chars (under MAX_PII_DETAIL_CHARS=262,144).
+  // Each summary holds a closed api_key_generic token of ~8,007 chars (under MAX_HELD_PII_VALUE=8192).
+  // 25 lanes hold ~200,175 chars (under MAX_PII_DETAIL_CHARS=262,144).
   // Wave 2 uses 25 distinct detail lane indices (25..49), so total buffered detail chars across
-  // both waves (~400,300 > 262,144) only stay within budget if drainInactiveChannels calls
+  // both waves (~400,350 > 262,144) only stay within budget if drainInactiveChannels calls
   // budget.account(previousLength, buffers[field].length) when draining Wave 1 before content.
-  const tokenRun = "abcdefghjkmnpqrstuvwxyz23456789".repeat(260).slice(0, 8000);
+  const bodyRun = "a".repeat(8000);
   const makeDetails = (offset: number) =>
     Array.from({ length: 25 }, (_, i) => ({
       type: "reasoning.summary",
       index: offset + i,
-      summary: `token_${tokenRun}`,
+      summary: `token_${bodyRun}.`,
     }));
 
   const chunks = [
@@ -689,7 +694,7 @@ test("reasoning_details drain accounts detail character budget so later details 
   ];
 
   const output = await runStandalonePii(chunks);
-  assert.equal(output.includes(tokenRun), false, "API key tokens in details must be redacted");
+  assert.equal(output.includes(bodyRun), false, "API key tokens in details must be redacted");
   assert.ok(output.includes("[API_KEY_REDACTED]"), "redaction marker present");
   assert.ok(output.includes("Intermediate answer."), "first content emitted");
   assert.ok(output.includes(" Final answer."), "second content emitted");
@@ -739,6 +744,245 @@ test("an open API key or email prefix split across a channel reopen stays redact
   assert.equal(emailOutput.includes("alice@example.com"), false, "split email must not leak");
   assert.equal(emailOutput.includes("alice@exam"), false, "open email prefix must not leak");
   assert.ok(emailOutput.includes("[EMAIL_REDACTED]"), "email redaction marker present");
+});
+
+test("complete email ending a sentence drains before content and tool_calls while incomplete domain stays held (#24693)", async () => {
+  const reasoningBeforeContent = await runStandalonePii([
+    singleChoiceChunk({ reasoning_content: "Checking contact alice@example.com." }),
+    singleChoiceChunk({ content: "Final answer." }),
+    singleChoiceChunk({}, "stop"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.equal(reasoningBeforeContent.includes("alice@example.com"), false);
+  assertReasoningBeforeAnswer(
+    reasoningBeforeContent,
+    "Checking contact [EMAIL_REDACTED].",
+    "Final answer.",
+    "complete email with trailing period before content"
+  );
+
+  const toolArgs = JSON.stringify({ action: "verify" });
+  const contentBeforeTool = await runStandalonePii([
+    singleChoiceChunk({ content: "Checking contact alice@example.com." }),
+    singleChoiceChunk({
+      tool_calls: [
+        {
+          index: 0,
+          id: "call_email_dot",
+          type: "function",
+          function: { name: "verify", arguments: toolArgs },
+        },
+      ],
+    }),
+    singleChoiceChunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.equal(contentBeforeTool.includes("alice@example.com"), false);
+  assertAnswerBeforeToolCalls(
+    contentBeforeTool,
+    "Checking contact [EMAIL_REDACTED].",
+    toolArgs,
+    "complete email with trailing period before tool_calls"
+  );
+
+  const incompleteEmailDot = await runStandalonePii([
+    singleChoiceChunk({ reasoning_content: "Checking contact alice@example." }),
+    singleChoiceChunk({ content: "answer" }),
+    singleChoiceChunk({ reasoning_content: "com done." }),
+    singleChoiceChunk({}, "stop"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.equal(incompleteEmailDot.includes("alice@example.com"), false);
+  assert.equal(incompleteEmailDot.includes("alice@example."), false);
+  const incompleteReasoning = parseChatChunks(incompleteEmailDot)
+    .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+    .join("");
+  assert.equal(incompleteReasoning, "Checking contact [EMAIL_REDACTED] done.");
+});
+
+test("incomplete SSN split across a reopened reasoning channel stays masked (#24693)", async () => {
+  const output = await runStandalonePii([
+    singleChoiceChunk({ reasoning_content: "SSN 123-45-" }),
+    singleChoiceChunk({ content: "answer" }),
+    singleChoiceChunk({ reasoning_content: "6789." }),
+    singleChoiceChunk({}, "stop"),
+    "data: [DONE]\n\n",
+  ]);
+  assert.equal(output.includes("123-45-6789"), false, "full SSN must not leak");
+  assert.equal(output.includes("123-45-"), false, "SSN prefix must not leak");
+  const reasoning = parseChatChunks(output)
+    .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+    .join("");
+  assert.equal(reasoning, "SSN [SSN_REDACTED].");
+});
+
+test("reopened channel preserves masking strength at every split point across enabled built-in rules (#24693)", async () => {
+  const samples: Array<[string, string]> = [
+    ["ssn", "123-45-6789"],
+    ["email", ["alice", "example.com"].join("@")],
+    ["credit_card", ["4532", "0151", "1283", "0366"].join("-")],
+    ["phone_us", "(415) 555-0199"],
+    ["ip_address", "192.168.1.100"],
+    ["ipv6_address", "2001:db8::1"],
+    ["aws_key", "AK" + "IA" + "Q".repeat(16)],
+    ["api_key_generic", "sk-" + "A1b2".repeat(8)],
+    ["iban", "DE89" + "370400440532013000"],
+    ["cpf", "529.982.247-25"],
+    ["it_codice_fiscale", "RSSMRA85M01H501Q"],
+  ];
+
+  for (const [name, sample] of samples) {
+    const text = `the value (${sample}) is all.`;
+    const uninterrupted = await runStandalonePii([
+      singleChoiceChunk({ reasoning_content: text }),
+      singleChoiceChunk({}, "stop"),
+      "data: [DONE]\n\n",
+    ]);
+    const expectedReasoning = parseChatChunks(uninterrupted)
+      .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+      .join("");
+    assert.equal(
+      expectedReasoning.includes(sample),
+      false,
+      `${name}: baseline uninterrupted stream must redact sample`
+    );
+
+    for (let at = 1; at < text.length; at++) {
+      const output = await runStandalonePii([
+        singleChoiceChunk({ reasoning_content: text.slice(0, at) }),
+        singleChoiceChunk({ content: "meanwhile " }),
+        singleChoiceChunk({ reasoning_content: text.slice(at) }),
+        singleChoiceChunk({ content: "done" }),
+        singleChoiceChunk({}, "stop"),
+        "data: [DONE]\n\n",
+      ]);
+      const frames = parseChatChunks(output);
+      const reasoning = frames.map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "").join("");
+      const content = frames.map((f) => f.choices?.[0]?.delta?.content ?? "").join("");
+      assert.equal(
+        reasoning,
+        expectedReasoning,
+        `${name}: split after ${at} chars must match uninterrupted masking`
+      );
+      assert.equal(content, "meanwhile done");
+    }
+  }
+});
+
+test("reopened channel preserves masking strength for enabled custom regex and wildcard rules (#24693)", async () => {
+  setPiiSettings({
+    enabledTypes: null,
+    customPatterns: [
+      {
+        id: "cust-id",
+        name: "customer_id",
+        type: "regex",
+        pattern: "CUST-\\d{6}",
+        flags: "g",
+        enabled: true,
+      },
+      {
+        id: "proj-wild",
+        name: "project_code",
+        type: "wildcard",
+        pattern: "PROJ-*",
+        enabled: true,
+      },
+      {
+        id: "secret-phrase",
+        name: "secret_phrase",
+        type: "regex",
+        pattern: "secret project alpha",
+        flags: "gi",
+        enabled: true,
+      },
+    ],
+  });
+
+  const cases: Array<[string, string]> = [
+    ["custom regex", "the value (CUST-123456) is all."],
+    ["custom wildcard", "the value PROJ-omega99 is all."],
+    ["custom phrase", "Working on secret project alpha today."],
+  ];
+
+  for (const [label, text] of cases) {
+    const uninterrupted = await runStandalonePii([
+      singleChoiceChunk({ reasoning_content: text }),
+      singleChoiceChunk({}, "stop"),
+      "data: [DONE]\n\n",
+    ]);
+    const expectedReasoning = parseChatChunks(uninterrupted)
+      .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+      .join("");
+    assert.ok(
+      expectedReasoning.includes("[CUSTOM_REDACTED]"),
+      `${label}: baseline must redact with custom rule`
+    );
+
+    for (let at = 1; at < text.length; at++) {
+      const output = await runStandalonePii([
+        singleChoiceChunk({ reasoning_content: text.slice(0, at) }),
+        singleChoiceChunk({ content: "meanwhile " }),
+        singleChoiceChunk({ reasoning_content: text.slice(at) }),
+        singleChoiceChunk({ content: "done" }),
+        singleChoiceChunk({}, "stop"),
+        "data: [DONE]\n\n",
+      ]);
+      const frames = parseChatChunks(output);
+      const reasoning = frames.map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "").join("");
+      assert.equal(
+        reasoning,
+        expectedReasoning,
+        `${label}: split after ${at} chars must match uninterrupted masking`
+      );
+    }
+  }
+
+  // Ordinary prose ending in a period still drains before content when custom rules are enabled.
+  const { reasoningText, answerText, chunks } = buildReasoningThenAnswerInputs();
+  const proseOutput = await runStandalonePii(chunks);
+  assertReasoningBeforeAnswer(proseOutput, reasoningText, answerText, "prose with custom rules");
+});
+
+test("zero-width obfuscated SSN and unsupported custom regex syntax fail closed across channel reopen (#24693)", async () => {
+  const zwOutput = await runStandalonePii([
+    singleChoiceChunk({ reasoning_content: "SSN 123\u200B-45-" }),
+    singleChoiceChunk({ content: "answer" }),
+    singleChoiceChunk({ reasoning_content: "6789." }),
+    singleChoiceChunk({}, "stop"),
+    "data: [DONE]\n\n",
+  ]);
+  const zwReasoning = parseChatChunks(zwOutput)
+    .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+    .join("");
+  assert.equal(zwReasoning, "SSN [SSN_REDACTED].");
+
+  // Unicode property escape (\p{Lu}) is not compiled into the NFA, so the drain must fail closed
+  // and preserve the full streaming window across a channel reopen.
+  setPiiSettings({
+    enabledTypes: ["email"],
+    customPatterns: [
+      {
+        id: "unicode-prop",
+        name: "unicode_code",
+        type: "regex",
+        pattern: "\\p{Lu}{3}-\\d{4}",
+        flags: "gu",
+        enabled: true,
+      },
+    ],
+  });
+  const propOutput = await runStandalonePii([
+    singleChoiceChunk({ reasoning_content: "Code ABC-" }),
+    singleChoiceChunk({ content: "answer" }),
+    singleChoiceChunk({ reasoning_content: "9876." }),
+    singleChoiceChunk({}, "stop"),
+    "data: [DONE]\n\n",
+  ]);
+  const propReasoning = parseChatChunks(propOutput)
+    .map((f) => f.choices?.[0]?.delta?.reasoning_content ?? "")
+    .join("");
+  assert.equal(propReasoning, "Code [CUSTOM_REDACTED].");
 });
 
 // ── warn / off modes keep order without mutating ──

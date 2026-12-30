@@ -23,6 +23,7 @@ import {
   piiStreamWindow,
   streamWindowOf,
 } from "@/shared/utils/piiCustomPatterns";
+import { computePiiDrainKeep } from "./piiDrainBoundary";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
 
@@ -548,6 +549,34 @@ export function sanitizePiiStreamText(
 ): { text: string; rest: string; state: PiiStreamState } {
   const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
   const mode = getModeFor(options);
+  const { found, ...masked } = maskStreamText(state, pending, keep, patterns, mode);
+  handlePiiModeSideEffects(buildPiiDetections(found, patterns), mode, options);
+  return masked;
+}
+
+/**
+ * Drain an inactive channel on a channel transition: release all completed text immediately,
+ * while holding back any trailing prefix that an enabled built-in or custom rule can still
+ * complete if the channel later resumes (#24693).
+ */
+export function drainPiiStreamText(
+  state: PiiStreamState,
+  pending: string,
+  windowSize: number,
+  options: SanitizePiiOptions = {}
+): { text: string; rest: string; state: PiiStreamState } {
+  const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
+  const mode = getModeFor(options);
+  const { cleanText } = buildCleanTextMap(state.sent + pending);
+  const keep = computePiiDrainKeep(
+    cleanText,
+    pending,
+    state.sent.length,
+    state.read,
+    patterns,
+    windowSize,
+    MAX_HELD_PII_VALUE
+  );
   const { found, ...masked } = maskStreamText(state, pending, keep, patterns, mode);
   handlePiiModeSideEffects(buildPiiDetections(found, patterns), mode, options);
   return masked;

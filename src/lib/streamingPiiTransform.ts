@@ -11,6 +11,7 @@ import {
 import {
   sanitizePII,
   sanitizePiiStreamText,
+  drainPiiStreamText,
   getPiiResponseMode,
   nextPiiScanAt,
   type PiiStreamState,
@@ -113,32 +114,6 @@ const isDetailLane = (key: string) => key.includes(":detail:");
 const channelOf = (field: BufferedField): FieldCategory =>
   field === "reasoning_content" ? "reasoning" : field;
 
-// Bounded open-prefix patterns for channel-transition drains: hold back only an incomplete
-// sensitive prefix or trailing UTF-16 high surrogate that could complete if the lane reopens,
-// while releasing ordinary trailing words and complete PII values immediately.
-const OPEN_API_KEY_TAIL = /(?<=^|[^A-Za-z0-9])(?:sk|pk|api|key|token)[_-][A-Za-z0-9]{0,19}$/i;
-const OPEN_AWS_KEY_TAIL = /(?<=^|[^A-Za-z0-9])AKIA[0-9A-Z]{0,15}$/;
-const OPEN_EMAIL_TAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{0,253}$/;
-const COMPLETE_EMAIL_TAIL =
-  /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$/;
-
-function piiDrainKeep(text: string): number {
-  if (!text) return 0;
-  let cut = text.length;
-  if (/[\uD800-\uDBFF]$/.test(text)) {
-    cut = Math.min(cut, text.length - 1);
-  }
-  const apiMatch = OPEN_API_KEY_TAIL.exec(text);
-  if (apiMatch) cut = Math.min(cut, apiMatch.index);
-  const awsMatch = OPEN_AWS_KEY_TAIL.exec(text);
-  if (awsMatch) cut = Math.min(cut, awsMatch.index);
-  if (text.includes("@") && !COMPLETE_EMAIL_TAIL.test(text)) {
-    const emailMatch = OPEN_EMAIL_TAIL.exec(text);
-    if (emailMatch) cut = Math.min(cut, emailMatch.index);
-  }
-  return text.length - cut;
-}
-
 function emptyTextBuffers(): TextBuffers {
   return {
     content: "",
@@ -149,7 +124,12 @@ function emptyTextBuffers(): TextBuffers {
   };
 }
 
-function createDetailBudget(limit: number) {
+interface DetailBudget {
+  add(): void;
+  account(previous: number, next: number): void;
+}
+
+function createDetailBudget(limit: number): DetailBudget {
   let lanes = 0;
   let chars = 0;
   return {
@@ -162,6 +142,68 @@ function createDetailBudget(limit: number) {
       if (chars > MAX_PII_DETAIL_CHARS) throw new Error("[PII] Stream detail text limit exceeded");
     },
   };
+}
+
+interface ChannelDrainContext {
+  choiceBuffers: Map<string, TextBuffers>;
+  budget: DetailBudget;
+  drainField: (index: string, field: BufferedField) => string;
+}
+
+function getOrCreateTail(tails: Map<string, TextBuffers>, index: string | number): TextBuffers {
+  const key = String(index);
+  let buf = tails.get(key);
+  if (!buf) {
+    buf = emptyTextBuffers();
+    tails.set(key, buf);
+  }
+  return buf;
+}
+
+function drainLaneFields(
+  ctx: ChannelDrainContext,
+  key: string,
+  buffers: TextBuffers,
+  active: FieldCategory,
+  presentChannels: ReadonlySet<FieldCategory>,
+  held: Set<BufferedField>,
+  tails: Map<string, TextBuffers>
+): void {
+  for (const field of Object.keys(buffers) as BufferedField[]) {
+    const previousLength = buffers[field].length;
+    const channel = channelOf(field);
+    if (!previousLength || held.has(field) || channel === active || presentChannels.has(channel)) {
+      continue;
+    }
+    const text = ctx.drainField(key, field);
+    if (buffers[field].length > 0) held.add(field);
+    if (isDetailLane(key)) ctx.budget.account(previousLength, buffers[field].length);
+    if (text) getOrCreateTail(tails, key)[field] = text;
+  }
+}
+
+function drainInactiveChoiceChannels(
+  ctx: ChannelDrainContext,
+  choiceIndex: number,
+  active: FieldCategory,
+  presentChannels: ReadonlySet<FieldCategory>
+): Choice | null {
+  const tails = new Map<string, TextBuffers>();
+  const prefix = `${choiceIndex}_`;
+  // Numbered records leave in their order: one that holds a pending prefix holds later ones.
+  const held = new Set<BufferedField>();
+  for (const [key, buffers] of ctx.choiceBuffers) {
+    if (!key.startsWith(prefix)) continue;
+    drainLaneFields(ctx, key, buffers, active, presentChannels, held, tails);
+  }
+  if (tails.size === 0) return null;
+  return takeChoiceTails(
+    {
+      get: (index) => getOrCreateTail(tails, index),
+      takeAll: () => Array.from(tails.entries()),
+    },
+    choiceIndex
+  );
 }
 
 /** Sanitize streamed PII while preserving independent tails for each block or choice. */
@@ -402,55 +444,22 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     return finalJson;
   };
 
-  const drainInactiveChannels = (
-    choiceIndex: number,
-    active: FieldCategory,
-    presentChannels: ReadonlySet<FieldCategory>
-  ): Choice | null => {
-    const tails = new Map<string, TextBuffers>();
-    const getTail = (index: string | number): TextBuffers => {
-      const key = String(index);
-      let buf = tails.get(key);
-      if (!buf) {
-        buf = emptyTextBuffers();
-        tails.set(key, buf);
-      }
-      return buf;
-    };
-
-    // Numbered records leave in their order: one that holds a pending prefix holds later ones.
-    const held = new Set<BufferedField>();
-    for (const [key, buffers] of choiceBuffers) {
-      if (!key.startsWith(`${choiceIndex}_`)) continue;
-      for (const field of Object.keys(buffers) as BufferedField[]) {
-        const previousLength = buffers[field].length;
-        const channel = channelOf(field);
-        if (
-          !previousLength ||
-          held.has(field) ||
-          channel === active ||
-          presentChannels.has(channel)
-        ) {
-          continue;
-        }
-        const keep = piiDrainKeep(buffers[field]);
-        const text = release(key, field, keep);
-        if (buffers[field].length > 0) held.add(field);
-        if (isDetailLane(key)) budget.account(previousLength, buffers[field].length);
-        if (text) getTail(key)[field] = text;
-      }
-    }
-
-    if (tails.size === 0) return null;
-    return takeChoiceTails(
-      { get: getTail, takeAll: () => Array.from(tails.entries()) },
-      choiceIndex
-    );
+  const drainField = (index: string, field: BufferedField): string => {
+    const buffers = getBuffers(index);
+    const lane = `${index}:${field}`;
+    const state = lanes.get(lane)?.state ?? { sent: "", read: new Map() };
+    const next = drainPiiStreamText(state, buffers[field], W, RECORD_STATS);
+    buffers[field] = next.rest;
+    lanes.set(lane, { state: next.state, scanAt: nextPiiScanAt(next.rest.length) });
+    return next.text;
   };
+
+  const drainCtx: ChannelDrainContext = { choiceBuffers, budget, drainField };
 
   return createSseTextTransform(processor, onFlush, undefined, {
     finishPerChoice: true,
-    drainInactiveChannels,
+    drainInactiveChannels: (choiceIndex, active, presentChannels) =>
+      drainInactiveChoiceChannels(drainCtx, choiceIndex, active, presentChannels),
   });
 }
 
