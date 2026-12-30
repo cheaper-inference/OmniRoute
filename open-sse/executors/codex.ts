@@ -2,6 +2,7 @@ import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { copyCodexRequestForMutation } from "./codex/requestCopy.ts";
 import {
   parsePersistentModeIntent,
@@ -1008,7 +1009,11 @@ export class CodexExecutor extends BaseExecutor {
       nextInput.credentials?.providerSpecificData
     );
 
-    await prepareCodexInferenceVersion(nextInput.clientHeaders, nextInput.signal);
+    await prepareCodexInferenceVersion(
+      safeOutboundFetch,
+      nextInput.clientHeaders,
+      nextInput.signal
+    );
 
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(

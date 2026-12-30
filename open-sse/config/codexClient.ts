@@ -366,7 +366,10 @@ export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): P
 
 // Prepare only inference that would otherwise use the discovered/default identity.
 // The registry lookup is shared; cancellation of one request must not cancel peers.
+// The caller passes the fetch: the dashboard bundles this file too, so it must not import
+// server-only network code, not even through import().
 export async function prepareCodexInferenceVersion(
+  fetchImpl: CodexClientVersionFetch,
   clientHeaders?: Record<string, string> | null,
   signal?: AbortSignal | null
 ): Promise<void> {
@@ -387,10 +390,7 @@ export async function prepareCodexInferenceVersion(
   )
     return;
 
-  const refresh = refreshCodexClientVersion(async (url, options) => {
-    const { safeOutboundFetch } = await import("@/shared/network/safeOutboundFetch");
-    return safeOutboundFetch(url, options);
-  });
+  const refresh = refreshCodexClientVersion(fetchImpl);
   // Where the registry is unreachable, only the first request pays the wait: once a lookup has
   // failed, the next ones run in the background until one answers.
   if (codexVersionLookupFailed) return;

@@ -13,7 +13,10 @@ import {
   resetCodexClientVersionCacheForTests,
   seedCodexClientVersionCache,
 } from "../../open-sse/config/codexClient.ts";
-import { setSafeOutboundPinnedFetchTestOverride } from "../../src/shared/network/safeOutboundFetch.ts";
+import {
+  safeOutboundFetch,
+  setSafeOutboundPinnedFetchTestOverride,
+} from "../../src/shared/network/safeOutboundFetch.ts";
 import { setClientVersionLookupGate } from "../../src/shared/utils/backgroundRefresh.ts";
 
 const NEWER = `${Number(DEFAULT_CODEX_CLIENT_VERSION.split(".")[0]) + 1}.0.0`;
@@ -68,7 +71,7 @@ for (const [name, gate, expected] of [
   test(`the Store edition ${name} starts ${expected} lookups`, async () => {
     process.env.OMNIROUTE_STORE_EDITION = "1";
     setClientVersionLookupGate(gate);
-    await prepareCodexInferenceVersion();
+    await prepareCodexInferenceVersion(safeOutboundFetch);
     assert.equal(lookups, expected);
     assert.equal(peekCodexClientVersion(), expected ? NEWER : DEFAULT_CODEX_CLIENT_VERSION);
   });
@@ -77,7 +80,7 @@ for (const [name, gate, expected] of [
 for (const marker of ["NODE_TEST_CONTEXT", "VITEST"] as const) {
   test(`no lookup starts under a test runner (${marker})`, async () => {
     process.env[marker] = "true";
-    await prepareCodexInferenceVersion();
+    await prepareCodexInferenceVersion(safeOutboundFetch);
     assert.equal(lookups, 0);
   });
 }
@@ -86,7 +89,7 @@ test("after a failed lookup the next one runs without holding the request", asyn
   let now = realNow();
   Date.now = () => now;
   answer = async () => new Response(null, { status: 503 });
-  await prepareCodexInferenceVersion();
+  await prepareCodexInferenceVersion(safeOutboundFetch);
   assert.equal(lookups, 1);
 
   now += 10 * 60 * 1000;
@@ -94,7 +97,7 @@ test("after a failed lookup the next one runs without holding the request", asyn
   answer = () => new Promise<Response>((resolve) => (release = resolve));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const outcome = await Promise.race([
-    prepareCodexInferenceVersion().then(() => "dispatched"),
+    prepareCodexInferenceVersion(safeOutboundFetch).then(() => "dispatched"),
     new Promise<string>((resolve) => {
       timer = setTimeout(() => resolve("held"), 1_000);
     }),
