@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b231",
+    "batchId": "b232",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b231-66a3871bbb6d",
-    "candidateSha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
-    "baseSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-    "treeSha": "faea9cf7501380afed9c9b2cbf0ea9df8485ac45",
+    "candidateRef": "omni-queue/release-v3.8.57/b232-b1f7b59099ff",
+    "candidateSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
+    "baseSha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+    "treeSha": "26e73438f5ed6f2024f53cb4a032dfc5d25b8d90",
     "prs": [
+      {
+        "n": 22743,
+        "head": "f22e5c7197b56b301b5fdd92716494589a0293c6",
+        "title": "feat(cli): retain review drafts and check diff revisions",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-30T15:42:46Z"
+      },
+      {
+        "n": 21505,
+        "head": "a362a18eb8c1e15682479b0ea9df7583f7c63706",
+        "title": "feat(cli): opt-in merge of the default data dir .env in the standalone launcher",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T15:43:47Z"
+      },
+      {
+        "n": 21365,
+        "head": "1c0154f4c499661988c689cc01265aaf88f2741e",
+        "title": "fix(auto-combo): skip unavailable credentialed Devin CLI",
+        "author": "aldoeliacim",
+        "labeledAt": "2026-12-30T15:46:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T15:47:37.639Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "a538420529a5beffeca5cc050689ea021a5f8dfc",
+    "chainPrs": [
       {
         "n": 20654,
         "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
@@ -17,14 +45,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-30T15:40:34Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T15:41:47.911Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+      "ref": "omni-queue/release-v3.8.57/b231-66a3871bbb6d",
+      "status": "green",
+      "startedAt": "2026-12-30T15:41:47.911Z",
+      "signatures": []
+    },
     {
       "baseSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
       "ref": "omni-queue/release-v3.8.57/b230-a538420529a5",
@@ -87,77 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-30T01:06:42.864Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0971ac3ed9f780c94d4bfaab87facfc6df7c158e",
-      "ref": "omni-queue/release-v3.8.57/b221-0971ac3ed9f7",
-      "status": "green",
-      "startedAt": "2026-12-30T00:48:07.238Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 232,
-    "ciRuns": 235,
-    "landedPrs": 974,
-    "landedBatches": 194,
+    "batchSeq": 233,
+    "ciRuns": 236,
+    "landedPrs": 975,
+    "landedBatches": 195,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T06:08:24.387Z",
-      "type": "land-blessed",
-      "batchId": "b182",
-      "prs": [
-        24415,
-        24609,
-        24608,
-        24605,
-        24607,
-        24481
-      ],
-      "sha": "aec30323418ffba886b56ab453d51daf3f72b343",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52461729559"
-    },
-    {
-      "at": "2026-12-29T06:08:27.336Z",
-      "type": "landed",
-      "batchId": "b182",
-      "prs": [
-        24415,
-        24609,
-        24608,
-        24605,
-        24607,
-        24481
-      ],
-      "sha": "aec30323418ffba886b56ab453d51daf3f72b343",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52461729559"
-    },
-    {
-      "at": "2026-12-29T06:09:26.655Z",
-      "type": "batch-started",
-      "batchId": "b184",
-      "prs": [
-        24357,
-        24614
-      ],
-      "sha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
-      "detail": "2 PR(s) on 87a63718fb29; window 12; stacked on b183, compared with 475c8d1c2034",
-      "labeledAt": {
-        "24357": "2026-12-29T05:57:41Z",
-        "24614": "2026-12-29T06:05:49Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52461729559"
-    },
     {
       "at": "2026-12-29T06:18:40.965Z",
       "type": "checks-green",
@@ -3508,20 +3482,136 @@
       ],
       "sha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789298301"
+    },
+    {
+      "at": "2026-12-30T16:15:26.702Z",
+      "type": "land-blessed",
+      "batchId": "b231",
+      "prs": [
+        20654
+      ],
+      "sha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789298301"
+    },
+    {
+      "at": "2026-12-30T16:15:30.558Z",
+      "type": "landed",
+      "batchId": "b231",
+      "prs": [
+        20654
+      ],
+      "sha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789298301"
+    },
+    {
+      "at": "2026-12-30T16:16:32.035Z",
+      "type": "batch-started",
+      "batchId": "b233",
+      "prs": [
+        24256,
+        24783,
+        24782,
+        21819,
+        20653,
+        22739,
+        25047,
+        20984
+      ],
+      "sha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+      "detail": "8 PR(s) on b1f7b59099ff; window 12; stacked on b232, compared with a538420529a5",
+      "labeledAt": {
+        "20653": "2026-12-30T16:03:28Z",
+        "20984": "2026-12-30T16:13:49Z",
+        "21819": "2026-12-30T15:56:29Z",
+        "22739": "2026-12-30T16:09:10Z",
+        "24256": "2026-12-30T15:52:39Z",
+        "24782": "2026-12-30T15:55:59Z",
+        "24783": "2026-12-30T15:54:40Z",
+        "25047": "2026-12-30T16:11:07Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52789298301"
     }
   ],
-  "updatedAt": "2026-12-30T16:15:24.403Z",
+  "updatedAt": "2026-12-30T16:16:33.547Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T15:47:03.973Z",
+  "lastFullReadAt": "2026-12-30T16:15:36.247Z",
   "stack": [
     {
-      "batchId": "b232",
-      "candidateRef": "omni-queue/release-v3.8.57/b232-b1f7b59099ff",
-      "candidateSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
-      "baseSha": "66a3871bbb6d4bd7cf4e161f9e3bbf6392ce7439",
+      "batchId": "b233",
+      "candidateRef": "omni-queue/release-v3.8.57/b233-8b52a225d3d5",
+      "candidateSha": "8b52a225d3d5119992e0157edeff59a04fef1610",
+      "baseSha": "b1f7b59099ffe16fc734d1595bb8a5c364f17904",
       "compareSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "treeSha": "26e73438f5ed6f2024f53cb4a032dfc5d25b8d90",
+      "treeSha": "4fb1842f5675a7c9723579e08fbcfdd3ad899976",
       "prs": [
+        {
+          "n": 24256,
+          "head": "2d7f8719aa9d46c39dc95ff2bc1e9ed168b6789c",
+          "title": "feat(dashboard): display Umans AI wallet balance and custom node icons in Provider Limits",
+          "author": "b3nw",
+          "labeledAt": "2026-12-30T15:52:39Z"
+        },
+        {
+          "n": 24783,
+          "head": "3e9eed6e3789d322d6dfb70c5515651242bc23b4",
+          "title": "fix(codex): send the system prompt to the app-server as developer instructions",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T15:54:40Z"
+        },
+        {
+          "n": 24782,
+          "head": "26acee1001693b5f15ce3991734c56dcc22025a8",
+          "title": "fix(db): keep a refreshed login when another process cleared the stored token",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T15:55:59Z"
+        },
+        {
+          "n": 21819,
+          "head": "9f8ecbc2a630e3585fd59dd2a2511198b0f7e968",
+          "title": "feat(resilience): crash-storm breaker for self-inflicted failure storms",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-30T15:56:29Z"
+        },
+        {
+          "n": 20653,
+          "head": "b85a59c25a27e6d71ce859bf5906bf5cf9a7116f",
+          "title": "fix(dashboard): list decision endpoints and count matching catalog models",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-30T16:03:28Z"
+        },
+        {
+          "n": 22739,
+          "head": "a5e49e1104517a0d7ce928fef0630bf2537ffdf7",
+          "title": "feat(cli): fork local projects into isolated Claude Code worktrees",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-30T16:09:10Z"
+        },
+        {
+          "n": 25047,
+          "head": "d70beef554c701f2ba64d786727034f51e3b505d",
+          "title": "refactor(sse): move three helper groups out of auth.ts",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T16:11:07Z"
+        },
+        {
+          "n": 20984,
+          "head": "a03e2bad3bf7185e842d91340f9fe66d97895d7e",
+          "title": "feat(compression): expose an automatic Ultra threshold preset",
+          "author": "jktan0504",
+          "labeledAt": "2026-12-30T16:13:49Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20654,
+          "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
+          "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-30T15:40:34Z"
+        },
         {
           "n": 22743,
           "head": "f22e5c7197b56b301b5fdd92716494589a0293c6",
@@ -3544,21 +3634,8 @@
           "labeledAt": "2026-12-30T15:46:22Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 20654,
-          "head": "2df724410734c5da3cbe10e3fc67413723b143eb",
-          "title": "feat(dashboard): hide fixed reasoning variants on the OpenAI Codex provider",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-30T15:40:34Z"
-        }
-      ],
-      "startedAt": "2026-12-30T15:47:37.639Z",
+      "startedAt": "2026-12-30T16:16:23.829Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T16:15:24.402Z"
-  }
+  ]
 }
