@@ -4,6 +4,7 @@
  * Wire shape follows System One; live transport is deliberately not connected.
  */
 import { createHash } from "node:crypto";
+import type { z } from "zod";
 import {
   parseShadowInput,
   profileExclusion,
@@ -112,6 +113,52 @@ function select(record: ShadowRecommendation, profile: ShadowProfile, reason: Sh
   };
 }
 
+const abstainFrom =
+  (record: ShadowRecommendation) =>
+  (reason: ShadowReason): ShadowRecommendation => ({ ...record, reason });
+
+/** Second half of `recommendShadow`: judge a recording that matches the request. */
+function applyRecording(
+  record: ShadowRecommendation,
+  input: ShadowInput,
+  eligibleProfileIds: string[],
+  replay: z.infer<typeof shadowRecordingSchema>
+): ShadowRecommendation {
+  const abstain = abstainFrom(record);
+  record.evaluationSource = replay.source;
+  record.evaluationLatencyMs = replay.latencyMs;
+  record.evaluationCostUsd = replay.costUsd;
+  if (replay.costUsd > input.policy.maxEvaluationCostUsd) return abstain("evaluation_budget");
+  if (replay.error || replay.latencyMs > input.policy.maxEvaluationLatencyMs)
+    return abstain("evaluation_failed");
+  const eligible = input.profiles.filter((p) => !profileExclusion(input, p, replay.costUsd));
+  if (!eligible.length) return abstain("no_eligible_profiles");
+  const answer = shadowChoiceSchema.safeParse(replay.response);
+  if (!answer.success) return abstain("invalid_response");
+  const route = answer.data.answers.route;
+  const keys = Object.keys(route.probabilities);
+  const probabilities = Object.values(route.probabilities);
+  const sum = probabilities.reduce((total, p) => total + p, 0);
+  const selected = route.probabilities[route.choice];
+  const expectedConfidence =
+    keys.length === 1 ? 1 : (Math.max(...probabilities) - 1 / keys.length) / (1 - 1 / keys.length);
+  if (
+    keys.length !== eligibleProfileIds.length ||
+    keys.some((key) => !eligibleProfileIds.includes(key)) ||
+    !eligibleProfileIds.includes(route.choice) ||
+    Math.abs(sum - 1) > 0.001 ||
+    selected !== Math.max(...probabilities) ||
+    Math.abs(expectedConfidence - route.confidence) > 0.001
+  )
+    return abstain("invalid_response");
+  record.evaluatorModel = answer.data.model;
+  record.confidence = route.confidence;
+  if (route.confidence < input.policy.minConfidence) return abstain("low_confidence");
+  const profile = eligible.find((p) => p.id === route.choice);
+  if (!profile) return abstain("selected_profile_ineligible");
+  return select(record, profile, "recommended");
+}
+
 /** Consume an explicitly supplied fixture/recording. Never invokes an evaluator. */
 export function recommendShadow(value: unknown, recording: unknown): ShadowRecommendation {
   const input = parseShadowInput(value);
@@ -141,7 +188,7 @@ export function recommendShadow(value: unknown, recording: unknown): ShadowRecom
     routeChanged: false,
     agentLaunched: false,
   };
-  const abstain = (reason: ShadowReason): ShadowRecommendation => ({ ...record, reason });
+  const abstain = abstainFrom(record);
   if (!input.policy.approvedWorkspaceRefs.includes(input.task.handoff.workspaceRef))
     return abstain("workspace_denied");
   if (input.task.requiredPermissions.some((p) => !input.policy.allowedPermissions.includes(p)))
@@ -156,38 +203,7 @@ export function recommendShadow(value: unknown, recording: unknown): ShadowRecom
   if (!parsed.success) return abstain("invalid_recording");
   const replay = parsed.data;
   if (replay.requestSha256 !== request.requestSha256) return abstain("recording_mismatch");
-  record.evaluationSource = replay.source;
-  record.evaluationLatencyMs = replay.latencyMs;
-  record.evaluationCostUsd = replay.costUsd;
-  if (replay.costUsd > input.policy.maxEvaluationCostUsd) return abstain("evaluation_budget");
-  if (replay.error || replay.latencyMs > input.policy.maxEvaluationLatencyMs)
-    return abstain("evaluation_failed");
-  const eligible = input.profiles.filter((p) => !profileExclusion(input, p, replay.costUsd));
-  if (!eligible.length) return abstain("no_eligible_profiles");
-  const answer = shadowChoiceSchema.safeParse(replay.response);
-  if (!answer.success) return abstain("invalid_response");
-  const route = answer.data.answers.route;
-  const keys = Object.keys(route.probabilities);
-  const probabilities = Object.values(route.probabilities);
-  const sum = probabilities.reduce((total, p) => total + p, 0);
-  const selected = route.probabilities[route.choice];
-  const expectedConfidence =
-    keys.length === 1 ? 1 : (Math.max(...probabilities) - 1 / keys.length) / (1 - 1 / keys.length);
-  if (
-    keys.length !== request.eligibleProfileIds.length ||
-    keys.some((key) => !request.eligibleProfileIds.includes(key)) ||
-    !request.eligibleProfileIds.includes(route.choice) ||
-    Math.abs(sum - 1) > 0.001 ||
-    selected !== Math.max(...probabilities) ||
-    Math.abs(expectedConfidence - route.confidence) > 0.001
-  )
-    return abstain("invalid_response");
-  record.evaluatorModel = answer.data.model;
-  record.confidence = route.confidence;
-  if (route.confidence < input.policy.minConfidence) return abstain("low_confidence");
-  const profile = eligible.find((p) => p.id === route.choice);
-  if (!profile) return abstain("selected_profile_ineligible");
-  return select(record, profile, "recommended");
+  return applyRecording(record, input, request.eligibleProfileIds, replay);
 }
 
 /** Observations are caller-supplied evidence, not predictions of unexecuted work. */
