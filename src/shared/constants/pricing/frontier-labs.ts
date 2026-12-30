@@ -343,14 +343,7 @@ export const DEFAULT_PRICING_FRONTIER = {
     },
   },
   vertex: {
-    // Vertex has its own price list and no newer rate is recorded for it: unchanged.
-    "gemini-4-argon": {
-      input: 2.0,
-      output: 10.0,
-      cached: 0.1,
-      reasoning: 10.0,
-      cache_creation: 2.0,
-    },
+    "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
     "gemini-3.1-pro": {
       input: 2.0,
