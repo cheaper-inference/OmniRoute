@@ -138,6 +138,34 @@ function extractText(content: unknown): string {
   return content == null ? "" : String(content);
 }
 
+function appendAssistantTurn(
+  m: ChatMessage,
+  lines: string[],
+  callNameById: Map<string, string>
+): boolean {
+  let hasCalls = false;
+  const t = extractText(m.content).trim();
+  const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
+  const parts: string[] = [];
+  if (t) parts.push(t);
+  for (const c of calls) {
+    const name = typeof c?.function?.name === "string" ? c.function.name : "";
+    const rawArgs = c?.function?.arguments;
+    const args = typeof rawArgs === "string" && rawArgs ? rawArgs : JSON.stringify(rawArgs ?? {});
+    if (c?.id) callNameById.set(c.id, name);
+    parts.push(`<tool>{"name": ${JSON.stringify(name)}, "arguments": ${args}}</tool>`);
+    hasCalls = true;
+  }
+  if (parts.length) lines.push(`Assistant: ${parts.join("\n")}`);
+  return hasCalls;
+}
+
+function formatToolResult(m: ChatMessage, callNameById: ReadonlyMap<string, string>): string {
+  const text = extractText(m.content).trim();
+  const name = (m.tool_call_id && callNameById.get(m.tool_call_id)) || m.name || "tool";
+  return `Tool result (${name}): ${text || "(no output)"}`;
+}
+
 /**
  * Build the single `prompt` string for an agentic (tool-using) DeepSeek-web turn.
  *
@@ -160,35 +188,35 @@ export function buildToolConversationPrompt(
   let sawToolActivity = false;
 
   for (const m of messages) {
-    if (m.role === "system") {
-      const t = extractText(m.content).trim();
-      if (t) systemParts.push(t);
-    } else if (m.role === "user") {
-      const t = extractText(m.content).trim();
-      if (t) lines.push(`User: ${t}`);
-    } else if (m.role === "assistant") {
-      const t = extractText(m.content).trim();
-      const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
-      const parts: string[] = [];
-      if (t) parts.push(t);
-      for (const c of calls) {
-        const name = typeof c?.function?.name === "string" ? c.function.name : "";
-        const rawArgs = c?.function?.arguments;
-        const args =
-          typeof rawArgs === "string" && rawArgs ? rawArgs : JSON.stringify(rawArgs ?? {});
-        if (c?.id) callNameById.set(c.id, name);
-        parts.push(`<tool>{"name": ${JSON.stringify(name)}, "arguments": ${args}}</tool>`);
-        sawToolActivity = true;
+    switch (m.role) {
+      case "system": {
+        const text = extractText(m.content).trim();
+        if (text) systemParts.push(text);
+        break;
       }
-      if (parts.length) lines.push(`Assistant: ${parts.join("\n")}`);
-    } else if (m.role === "tool") {
-      const t = extractText(m.content).trim();
-      const name = (m.tool_call_id && callNameById.get(m.tool_call_id)) || m.name || "tool";
-      lines.push(`Tool result (${name}): ${t || "(no output)"}`);
-      sawToolActivity = true;
+      case "user": {
+        const text = extractText(m.content).trim();
+        if (text) lines.push(`User: ${text}`);
+        break;
+      }
+      case "assistant":
+        if (appendAssistantTurn(m, lines, callNameById)) sawToolActivity = true;
+        break;
+      case "tool":
+        lines.push(formatToolResult(m, callNameById));
+        sawToolActivity = true;
+        break;
     }
   }
 
+  return joinConversationPrompt(systemParts, lines, sawToolActivity);
+}
+
+function joinConversationPrompt(
+  systemParts: string[],
+  lines: string[],
+  sawToolActivity: boolean
+): string {
   const parts: string[] = [];
   if (systemParts.length) parts.push(systemParts.join("\n\n"));
   if (lines.length) parts.push(lines.join("\n\n"));

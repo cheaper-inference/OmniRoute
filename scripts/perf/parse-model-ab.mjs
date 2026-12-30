@@ -13,7 +13,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { writeFileSync, rmSync } from "node:fs";
 
 const here = dirname(fileURLToPath(import.meta.url));

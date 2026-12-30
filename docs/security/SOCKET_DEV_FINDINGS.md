@@ -82,7 +82,7 @@ it would break the agent-bridge feature set.
 **Trigger**: user clicks "Import from Zed" in the local dashboard Providers
 page. Endpoint is gated by `requireManagementAuth`. The Zed editor itself
 writes its provider API keys to the OS keychain under documented service
-names — see https://zed.dev/docs/ai/llm-providers.
+names — see <https://zed.dev/docs/ai/llm-providers>.
 
 **v3.8.5 behaviour (the one Socket.dev flagged)**:
 

@@ -14,6 +14,7 @@ import {
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import { checkCredentialGate, logCredentialSkip } from "../credentialGate.ts";
 import { stopProtectedPriorityTarget as stopPriorityTarget } from "./executeTargetClassify.ts";
+import { isRefusedByQuotaShare } from "./quotaShareRefusal.ts";
 import { errorResponse } from "../../utils/error.ts";
 import {
   getCircuitBreaker,
@@ -293,6 +294,19 @@ export async function evaluateExecuteTargetGates(opts: {
       kind: "skip",
       result: stopProtectedPriorityTarget(`Target ${modelStr} is unavailable`),
     };
+  }
+
+  // A protected target is still asked: its own refusal decides whether the combo may go on.
+  if (!protectedPriorityTarget && isRefusedByQuotaShare(target, state.quotaShareRefusals)) {
+    deps.log.info("COMBO", `Skipping ${modelStr}: Quota Share refused its connection`);
+    recordComboDecision(deps.traceInvocationId, {
+      step: target.executionKey,
+      target: modelStr,
+      decision: "skipped_before_dispatch",
+      reason: "request_exhaustion",
+    });
+    bumpFallback();
+    return { kind: "skip", result: null };
   }
 
   if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {

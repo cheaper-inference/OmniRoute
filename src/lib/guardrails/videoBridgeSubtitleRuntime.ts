@@ -26,6 +26,10 @@ export const VIDEO_SUBTITLE_CODEC_ALLOWLIST = ["mov_text", "subrip", "webvtt"] a
 export type VideoSubtitleCodec = (typeof VIDEO_SUBTITLE_CODEC_ALLOWLIST)[number];
 const SUBTITLE_CODEC_SET: ReadonlySet<string> = new Set(VIDEO_SUBTITLE_CODEC_ALLOWLIST);
 
+function isSubtitleCodec(name: string): name is VideoSubtitleCodec {
+  return SUBTITLE_CODEC_SET.has(name);
+}
+
 export const VIDEO_SUBTITLE_MAX_STREAMS = 2;
 export const VIDEO_SUBTITLE_MAX_OUTPUT_BYTES = 256 * 1024;
 /** Subtitle extraction never runs longer than this, regardless of the request deadline. */
@@ -83,10 +87,10 @@ export async function probeSubtitleStreams(
   for (const stream of streams) {
     if (stream.codec_type !== "subtitle") continue;
     const codecName = typeof stream.codec_name === "string" ? stream.codec_name : "";
-    if (!SUBTITLE_CODEC_SET.has(codecName)) continue;
+    if (!isSubtitleCodec(codecName)) continue;
     const streamIndex = Number(stream.index);
     if (!Number.isInteger(streamIndex) || streamIndex < 0) continue;
-    probes.push({ codecName: codecName as VideoSubtitleCodec, streamIndex });
+    probes.push({ codecName, streamIndex });
   }
   return probes
     .sort((left, right) => left.streamIndex - right.streamIndex)
@@ -206,7 +210,7 @@ export async function extractVideoSubtitlesFromBytes(
         });
         const webvtt = await readBoundedSubtitleOutput(outputPath);
         streams.push({ codecName: probe.codecName, streamIndex: probe.streamIndex, webvtt });
-      } catch (error) {
+      } catch (error: unknown) {
         if (options.signal?.aborted) throw new Error("Video subtitle extraction request aborted");
         if (error instanceof Error && error.message.includes("aborted")) throw error;
         // A single unusable stream (timeout, empty, oversized) must not block the next candidate.

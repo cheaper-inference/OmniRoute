@@ -1,0 +1,1 @@
+- **fix(api):** combos whose names contain `/` now run on the speech, transcription, translation, image, video, music, sound, rerank, OCR and embeddings endpoints, as they already did in chat. Until now such a name was read as `provider/model` and refused. ([#24328](https://github.com/cheaper-inference/OmniRoute/pull/24328)) — thanks @insoln

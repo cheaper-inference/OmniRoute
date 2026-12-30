@@ -205,6 +205,8 @@ export const updateSettingsSchema = z.object({
   credentialRedactionEnabled: z.boolean().optional(),
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
+  /** Name of the combo that `omniroute combo switch` picked. */
+  activeCombo: z.string().trim().min(1).max(100).optional(),
   requireLogin: z.boolean().optional(),
   /** Dashboard passkeys. Default off: password login is unchanged until an operator opts in. */
   passkeyMode: z.enum(["off", "on", "only"]).optional(),
@@ -745,6 +747,7 @@ export const updateSettingsSchema = z.object({
   // The floor matches the handler's minimum; the ceiling stops a typo from
   // holding a worker for hours.
   searchTimeoutMs: z.number().int().min(1_000).max(120_000).optional(),
+  searchProviderOrder: z.array(z.string().trim().min(1).max(60)).max(100).optional(),
   // Per-provider timeout overrides in ms, keyed by search provider id.
   searchProviderTimeoutsMs: z
     .record(z.string().max(60), z.number().int().min(1).max(120_000))

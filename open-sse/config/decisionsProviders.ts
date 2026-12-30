@@ -8,17 +8,21 @@
  * DefaultExecutor and post a chat body to the decisions endpoint.
  */
 import {
+  EVREN_DECISION_MODEL_IDS,
+  EVREN_SYSTEM_ONE_PROVIDER_ID,
+  FIXED_SYSTEMONE_PROVIDERS,
   GEMINI_DECISION_MODEL_IDS,
   GEMINI_SYSTEMONE_PROVIDER_ID,
+  LAYA_SYSTEMONE_PROVIDER_ID,
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
 } from "./systemOneRegistry.ts";
 import { SUBQ_SYSTEMONE_PROVIDER_ID } from "./providers/registry/subq/index.ts";
-import { NACE_SYSTEMONE_PROVIDER_ID } from "./providers/registry/nace/index.ts";
 
 export const DECISIONS_ONLY_PROVIDER_IDS: ReadonlySet<string> = new Set([
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
   SUBQ_SYSTEMONE_PROVIDER_ID,
-  NACE_SYSTEMONE_PROVIDER_ID,
+  ...FIXED_SYSTEMONE_PROVIDERS.map(({ provider }) => provider),
+  LAYA_SYSTEMONE_PROVIDER_ID,
 ]);
 
 export function isDecisionsOnlyProvider(provider: string | null | undefined): boolean {
@@ -41,6 +45,7 @@ export function isDecisionsOnlyModel(modelStr: string | null | undefined): boole
     const provider = trimmed.slice(0, slash);
     const id = trimmed.slice(slash + 1);
     if (DECISIONS_ONLY_PROVIDER_IDS.has(provider)) return true;
+    if (provider === EVREN_SYSTEM_ONE_PROVIDER_ID) return EVREN_DECISION_MODEL_IDS.has(id);
     if (provider === GEMINI_SYSTEMONE_PROVIDER_ID) return GEMINI_DECISION_MODEL_IDS.has(id);
     return false;
   }
