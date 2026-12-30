@@ -16,6 +16,7 @@ import { Spinner } from "@/shared/components/Loading";
 import { Card, Badge, Button, Input, Select, Modal } from "@/shared/components";
 import EmptyState from "@/shared/components/EmptyState";
 import { FileTrigger } from "@/shared/components/FileInput";
+import GuardedAction from "@/shared/components/GuardedAction";
 import InfoTooltip from "@/shared/components/InfoTooltip";
 import Pager from "@/shared/components/Pager";
 import EditMemoryModal from "../EditMemoryModal";
@@ -566,22 +567,22 @@ export default function MemoriesTab() {
                       <TableCell>
                         <div className="flex gap-1">
                           {!isMemoryInjectable(memory.apiKeyId, knownKeyIds) && (
-                            <Button
+                            <GuardedAction
                               variant="outline"
                               size="sm"
                               data-testid={`assign-memory-key-${memory.id}`}
-                              disabled={!apiKeys || apiKeys.length === 0}
-                              onClick={() => setAssignTarget(memory)}
-                              title={
+                              disabled={!apiKeys && !apiKeysFailed}
+                              reason={
                                 hasNoApiKeys
                                   ? t("noApiKeysHint")
                                   : apiKeysFailed
                                     ? t("apiKeysLoadError")
-                                    : t("assignApiKey")
+                                    : undefined
                               }
+                              onClick={() => setAssignTarget(memory)}
                             >
                               {t("assignApiKey")}
-                            </Button>
+                            </GuardedAction>
                           )}
                           <Button
                             variant="ghost"

@@ -560,36 +560,37 @@ describe("MemoriesTab API key ownership (#23114)", () => {
     );
   });
 
-  it("disables the assign action when there are no API keys or when loading keys fails", async () => {
+  it("explains why the assign action is blocked when there are no API keys or they fail to load", async () => {
+    const assignButton = (tab: HTMLElement) =>
+      tab.querySelector("[data-testid='assign-memory-key-mem-orphan']") as HTMLButtonElement;
+    const expectBlocked = async (tab: HTMLElement, reason: string) => {
+      const action = assignButton(tab);
+      expect(action.getAttribute("aria-disabled")).toBe("true");
+      // Still focusable, so the reason can be read: a `title` on a disabled button never shows.
+      expect(action.disabled).toBe(false);
+      const description = action.getAttribute("aria-describedby") ?? "";
+      expect(tab.ownerDocument.getElementById(description)?.textContent).toBe(reason);
+      await act(async () => {
+        action.click();
+      });
+      expect(tab.querySelector("[data-testid='modal']")).toBeNull();
+    };
+
     keys = [];
-    const emptyContainer = await renderTab();
-    const disabledEmpty = emptyContainer.querySelector(
-      "[data-testid='assign-memory-key-mem-orphan']"
-    ) as HTMLButtonElement | null;
-    expect(disabledEmpty).toBeTruthy();
-    expect(disabledEmpty?.disabled).toBe(true);
+    await expectBlocked(await renderTab(), "noApiKeysHint");
 
     keys = KEYS;
     keysRequest = "http-error";
-    const errContainer = await renderTab();
-    const disabledErr = errContainer.querySelector(
-      "[data-testid='assign-memory-key-mem-orphan']"
-    ) as HTMLButtonElement | null;
-    expect(disabledErr).toBeTruthy();
-    expect(disabledErr?.disabled).toBe(true);
+    const failedTab = await renderTab();
+    await expectBlocked(failedTab, "apiKeysLoadError");
 
-    // Once retrying /api/keys succeeds, the assign action becomes enabled again
+    // Once retrying /api/keys succeeds, the assign action becomes available again
     keysRequest = "ok";
     await act(async () => {
-      button(errContainer, "retry").click();
+      button(failedTab, "retry").click();
     });
-    expect(
-      (
-        errContainer.querySelector(
-          "[data-testid='assign-memory-key-mem-orphan']"
-        ) as HTMLButtonElement
-      ).disabled
-    ).toBe(false);
+    expect(assignButton(failedTab).getAttribute("aria-disabled")).toBeNull();
+    expect(assignButton(failedTab).getAttribute("aria-describedby")).toBeNull();
   });
 
   it("can reassign a memory whose previous API key was deleted, and shows non-409 errors", async () => {
