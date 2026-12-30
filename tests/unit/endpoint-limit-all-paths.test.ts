@@ -57,7 +57,7 @@ const PATHS: Record<string, string[]> = {
     "/CODEX/responses",
     "/Responses",
   ],
-  embeddings: ["/v1/providers/openai/embeddings"],
+  embeddings: ["/v1/providers/openai/embeddings", "/v1/classify", "/v1/segment"],
   images: ["/v1/providers/openai/images/generations"],
   search: ["/v1/alpha/search"],
 };

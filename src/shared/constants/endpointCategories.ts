@@ -33,14 +33,14 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
   {
     id: "search",
     label: "Web Search",
-    description: "Web search and search analytics",
+    description: "Web search, the web search of Codex and search analytics",
     prefixes: ["/v1/search"],
   },
   {
     id: "embeddings",
     label: "Embeddings",
-    description: "Text embeddings generation",
-    prefixes: ["/v1/embeddings", "/v1/multimodal-embeddings"],
+    description: "Text embeddings, classification and segmentation",
+    prefixes: ["/v1/embeddings", "/v1/multimodal-embeddings", "/v1/classify", "/v1/segment"],
   },
   {
     id: "images",
