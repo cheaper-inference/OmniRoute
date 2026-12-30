@@ -385,6 +385,30 @@ test("outcome correlation and duplicate accounting are validated", () => {
   assert.throws(() => summarizeShadow([compared, compared]), /Duplicate boundary/);
 });
 
+test("a late evaluation is an abstention, never a measured recommendation", () => {
+  const outcome = {
+    taskId: "task-1",
+    boundaryId: "phase-1",
+    source: "recorded",
+    actualProfileId: "review",
+    success: true,
+    testsPassed: true,
+    durationMs: 100,
+    costUsd: 0.1,
+  };
+  for (const [latencyMs, status, measured] of [
+    [8000, "recommended", 1],
+    [8001, "abstained", 0],
+  ] as const) {
+    const result = recommendShadow(input(), { ...recording(), source: "recorded", latencyMs });
+    assert.equal(result.status, status);
+    assert.equal(result.evaluationSource, "recorded");
+    const summary = summarizeShadow([compareShadowOutcome(result, outcome)]);
+    assert.equal(summary.measuredRecommendationComparisons, measured);
+    assert.equal(summary.abstentions, 1 - measured);
+  }
+});
+
 test("the offline evaluator cannot import networking or launcher machinery", () => {
   for (const path of ["shadow.ts", "shadowPolicy.ts"]) {
     const source = readFileSync(

@@ -231,7 +231,10 @@ export function summarizeShadow(comparisons: ShadowComparison[]) {
     testsPassedTasks: comparisons.filter((c) => c.outcome.testsPassed === true).length,
     testsFailedTasks: comparisons.filter((c) => c.outcome.testsPassed === false).length,
     measuredRecommendationComparisons: comparisons.filter(
-      (c) => c.recommendation.evaluationSource === "recorded" && c.outcome.source === "recorded"
+      (c) =>
+        c.recommendation.status === "recommended" &&
+        c.recommendation.evaluationSource === "recorded" &&
+        c.outcome.source === "recorded"
     ).length,
     abstentions: comparisons.filter((c) => c.recommendation.status === "abstained").length,
     totalObservedCostUsd: comparisons.reduce((sum, c) => sum + c.totalObservedCostUsd, 0),
