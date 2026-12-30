@@ -522,6 +522,7 @@
     "lockfile-lint": "^5.1.1",
     "markdownlint-cli2": "0.24.2",
     "opencode-ai": "1.19.6",
+    "pdfjs-dist": "5.4.296",
     "playwright-ctrf-json-reporter": "^0.4.0",
     "prettier": "^3.10.3",
     "promptfoo": "0.125.1",
