@@ -14,6 +14,7 @@ import {
   getGitHubCopilotRefreshHeaders,
 } from "../config/providerHeaderProfiles.ts";
 import { sanitizeResponsesInputItems } from "../services/responsesInputSanitizer.ts";
+import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
 import {
   isGithubTemperatureUnsupportedModel,
   stripUnsupportedParams,
@@ -56,6 +57,17 @@ export interface RefreshedCopilotCredentials {
 }
 
 type GithubExecutorConfig = ProviderConfig & Record<string, unknown>;
+
+/** The settings stored now: an edit saved while the token was renewed must stay. */
+async function storedSettings(
+  credentials: ProviderCredentials
+): Promise<Record<string, unknown> | null | undefined> {
+  const id = credentials.connectionId;
+  const store = id ? getRegisteredConnectionStore() : null;
+  const stored = (await store?.getProviderConnectionById(String(id)).catch(() => null)) as
+    { providerSpecificData?: Record<string, unknown> } | null | undefined;
+  return stored ? stored.providerSpecificData : credentials.providerSpecificData;
+}
 
 /** The refresh result replaces the stored object, so it carries the other settings too. */
 function withCopilotToken(
@@ -648,7 +660,10 @@ export class GithubExecutor extends BaseExecutor {
             ...githubTokens,
             copilotToken: copilotResult.token,
             copilotTokenExpiresAt: copilotResult.expiresAt,
-            providerSpecificData: withCopilotToken(credentials.providerSpecificData, copilotResult),
+            providerSpecificData: withCopilotToken(
+              await storedSettings(credentials),
+              copilotResult
+            ),
           };
         }
         return githubTokens;
@@ -661,7 +676,7 @@ export class GithubExecutor extends BaseExecutor {
         refreshToken: credentials.refreshToken,
         copilotToken: copilotResult.token,
         copilotTokenExpiresAt: copilotResult.expiresAt,
-        providerSpecificData: withCopilotToken(credentials.providerSpecificData, copilotResult),
+        providerSpecificData: withCopilotToken(await storedSettings(credentials), copilotResult),
       };
     }
 
