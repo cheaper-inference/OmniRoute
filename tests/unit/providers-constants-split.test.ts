@@ -116,7 +116,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Coze China (apikey/coverage-w12.ts) (404 → 405).
 // Fluence adds one API-key gateway (405 → 406).
 // Atlara adds one apikey/gateways entry (406 → 407).
-const APIKEY_PROVIDER_COUNT = 407;
+// Flatkey adds its own apikey/flatkey.ts (407 → 408).
+const APIKEY_PROVIDER_COUNT = 408;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -157,6 +158,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
+    ["flatkey", "APIKEY_PROVIDERS_FLATKEY"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],

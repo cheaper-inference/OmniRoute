@@ -190,6 +190,7 @@ export const PROVIDER_ENDPOINTS = {
   "coze-cn": "https://api.coze.cn/v3/chat",
   "fastgpt-cloud": "https://cloud.fastgpt.io/api/v2/chat/completions",
   iask: "https://api.iask.ai/v1/query",
+  flatkey: "https://router.flatkey.ai/v1/chat/completions",
   openai: "https://api.openai.com/v1/chat/completions",
   anthropic: "https://api.anthropic.com/v1/messages",
   gemini: "https://generativelanguage.googleapis.com/v1beta/models",

@@ -281,6 +281,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "modapi",
   "trustedrouter",
   "atlara",
+  "flatkey",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
