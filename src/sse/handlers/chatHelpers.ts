@@ -12,6 +12,7 @@ import {
   withModalityBridgeResponseHeaders,
   type ModalityBridgeResponseHeaders,
 } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
+import { isOpencodeGoPlanLimitExemptForModel } from "@omniroute/open-sse/config/opencodeGoFreeModels.ts";
 import {
   clearAccountError,
   markAccountUnavailable,
@@ -780,7 +781,15 @@ export async function executeChatWithBreaker({
         if (served.connectionId) {
           clearRequestRejectedStreak(served.connectionId, model);
         }
-        await clearAccountError(served.connectionId, served);
+        const servedRateLimitedUntil =
+          typeof served.rateLimitedUntil === "string" ? Date.parse(served.rateLimitedUntil) : NaN;
+        const preserveOpencodeGoPlanLimit =
+          Number.isFinite(servedRateLimitedUntil) &&
+          servedRateLimitedUntil > Date.now() &&
+          isOpencodeGoPlanLimitExemptForModel(served, provider, model);
+        if (!preserveOpencodeGoPlanLimit) {
+          await clearAccountError(served.connectionId, served);
+        }
         await clearAntigravityVerificationUrl(
           provider,
           served.connectionId,

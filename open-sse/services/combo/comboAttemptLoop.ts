@@ -271,10 +271,16 @@ export async function dispatchWithCooldownRetry(opts: {
         setTry === 0 ? new Set<string>() : (state.durableExhaustedProviders ?? new Set<string>());
       const durableConnections =
         setTry === 0 ? new Set<string>() : (state.durableExhaustedConnections ?? new Set<string>());
+      const durableOpencodeGoPlanLimited =
+        setTry === 0
+          ? new Set<string>()
+          : (state.durableOpencodeGoPlanLimitedConnections ?? new Set<string>());
       state.durableExhaustedProviders = durableProviders;
       state.durableExhaustedConnections = durableConnections;
+      state.durableOpencodeGoPlanLimitedConnections = durableOpencodeGoPlanLimited;
       state.exhaustedProviders = new Set<string>(durableProviders);
       state.exhaustedConnections = new Set<string>(durableConnections);
+      state.opencodeGoPlanLimitedConnections = new Set<string>(durableOpencodeGoPlanLimited);
       state.transientRateLimitedProviders = new Set<string>();
       state.skippedForCircuitOpen = false;
       state.earliestCircuitOpenRetryMs = 0;
@@ -783,7 +789,8 @@ export async function dispatchWithCooldownRetry(opts: {
               idx,
               state.orderedTargets,
               state.durableExhaustedProviders ?? new Set<string>(),
-              state.durableExhaustedConnections ?? new Set<string>()
+              state.durableExhaustedConnections ?? new Set<string>(),
+              state.durableOpencodeGoPlanLimitedConnections
             )
         );
       if (
