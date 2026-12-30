@@ -36,7 +36,7 @@ omniroute doctor
 
 **Flags:**
 
-- `-v, --verbose`
+- `--verbose`
 - `--json`
 - `--alerts-only`
 
@@ -80,7 +80,7 @@ Show OmniRoute status dashboard
 
 **Flags:**
 
-- `-v, --verbose`
+- `--verbose`
 
 **Example:**
 

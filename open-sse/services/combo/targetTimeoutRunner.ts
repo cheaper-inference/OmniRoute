@@ -10,8 +10,10 @@
  * See _tasks/superpowers/plans/2026-07-03-blocoJ-combo-hotpath-decomposition.md (Task 1).
  */
 import { buildErrorBody, errorResponse, sanitizeErrorMessage } from "../../utils/error.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
 import { DECLARED_FIRST_OUTPUT_WAIT_CAP_MS } from "../comboConfig.ts";
 import { requestMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
+import { isLocalExecutionFailureError } from "./comboPredicates.ts";
 import { parseModel } from "../model.ts";
 import {
   COMBO_HEDGE_CANCELLED_REASON,
@@ -207,6 +209,21 @@ function targetTimeoutResponse(
     }
   );
   return attachResolvedModel(response, resolvedModel);
+}
+
+/**
+ * The 502 a combo sees when its dispatch rejected. A thrown local execution error
+ * (missing CLI binary, broken pipe, executor contract violation) is ours, not the
+ * upstream's: brand the Response so the crash-storm breaker can tell it apart from an
+ * upstream 5xx that merely reads like one (utils/localExecutionFailureResponse.ts).
+ */
+function dispatchRejectionResponse(err: unknown): Response {
+  const message =
+    typeof err === "string" && err
+      ? err
+      : (err as { message?: string } | null | undefined)?.message;
+  const response = errorResponse(502, message ?? "Upstream model error");
+  return isLocalExecutionFailureError(err) ? markLocalExecutionFailureResponse(response) : response;
 }
 
 /**
@@ -453,9 +470,7 @@ export function buildTargetTimeoutRunner(deps: {
           `Reasoning holdback is not applied to ${modelStr}: it needs the per-model timeout to bound the hold and that timeout is disabled — reasoning streams to the client as it arrives`
         );
       }
-      return handleSingleModel(b, modelStr, target).catch((err) =>
-        errorResponse(502, err?.message ?? "Upstream model error")
-      );
+      return handleSingleModel(b, modelStr, target).catch((err) => dispatchRejectionResponse(err));
     }
 
     const startedAt = Date.now();
@@ -516,7 +531,7 @@ export function buildTargetTimeoutRunner(deps: {
             // already won the race; resolve cleanly without leaking err.message.
             return new Response(null, { status: 599 });
           }
-          return errorResponse(502, err?.message ?? "Upstream model error");
+          return dispatchRejectionResponse(err);
         }),
         timeoutPromise,
       ]).catch((raceErr) => {
