@@ -28,6 +28,7 @@ test("PR #3: buildQuery preserves system contract on follow-up requests", () => 
     currentMsg: "What about Python?",
   };
   const turn2Output = buildQuery(parsedTurn2, "abc-123");
+  assert.ok(turn2Output.includes(systemMsg), "Follow-up query should retain the full instruction");
 
   // Since we append systemMsg to currentMsg for follow-ups (Approach B)
   assert.ok(
