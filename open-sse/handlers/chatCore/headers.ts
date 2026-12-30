@@ -55,15 +55,13 @@ export function isNoLogRequested(
 }
 
 /**
- * Global no-log: the `noLogPayloads` settings key (default true = log payloads).
+ * Global no-log: the `loggingEnabled` settings key (default true = log payloads).
  * `false` = withhold request/response message content GLOBALLY. `true` or
  * absent = log payloads (today's behaviour). Pure; takes the settings record.
  */
 export function isGlobalNoLogEnabled(settings: unknown): boolean {
   if (!settings || typeof settings !== "object") return false;
-  const record = settings as Record<string, unknown>;
-  // Either alias false opts out globally. Default true (logging ON).
-  return record.noLogPayloads === false || record.loggingEnabled === false;
+  return (settings as Record<string, unknown>).loggingEnabled === false;
 }
 
 /**
@@ -78,8 +76,8 @@ export function isGlobalNoLogEnabled(settings: unknown): boolean {
  *      undefined = unset, falls through)
  *   4. per-connection `providerSpecificData.noLog` (true = withhold;
  *      false = allow logging unless another tier disables it)
- *   5. global `noLogPayloads` / `loggingEnabled` settings (default true = log
- *      payloads; false on either alias = withhold globally)
+ *   5. global `loggingEnabled` setting (default true = log payloads;
+ *      false = withhold globally)
  *
  * The first two originals are kept as a positional overload so existing
  * callers/tests are untouched; the new tiered call passes an options object.

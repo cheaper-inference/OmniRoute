@@ -23,7 +23,7 @@ export default function LoggingSettingsCard() {
         const res = await fetch("/api/settings", { cache: "no-store" });
         if (res.ok && mounted) {
           const data = await res.json();
-          const initial = data.loggingEnabled !== false && data.noLogPayloads !== false;
+          const initial = data.loggingEnabled !== false;
           setLoggingEnabled(initial);
           confirmedRef.current = initial;
         }
@@ -48,7 +48,7 @@ export default function LoggingSettingsCard() {
       const res = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ loggingEnabled: value, noLogPayloads: value }),
+        body: JSON.stringify({ loggingEnabled: value }),
       });
       if (!res.ok) {
         setLoggingEnabled(previousConfirmed);

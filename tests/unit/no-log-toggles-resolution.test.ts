@@ -6,10 +6,8 @@ import assert from "node:assert/strict";
 const { isGlobalNoLogEnabled, resolveNoLogEnabled } =
   await import("../../open-sse/handlers/chatCore/headers.ts");
 
-test("isGlobalNoLogEnabled: either alias false opts out globally", () => {
-  assert.equal(isGlobalNoLogEnabled({ noLogPayloads: false }), true);
+test("isGlobalNoLogEnabled: loggingEnabled false opts out globally", () => {
   assert.equal(isGlobalNoLogEnabled({ loggingEnabled: false }), true);
-  assert.equal(isGlobalNoLogEnabled({ noLogPayloads: true }), false);
   assert.equal(isGlobalNoLogEnabled({ loggingEnabled: true }), false);
   assert.equal(isGlobalNoLogEnabled({}), false);
   assert.equal(isGlobalNoLogEnabled(null), false);
@@ -52,8 +50,8 @@ test("positional overload still works (PR #20096 callers untouched)", () => {
   assert.equal(resolveNoLogEnabled(null, null), false);
 });
 
-test("noLogPayloads and loggingEnabled accept only strict booleans", () => {
-  assert.equal(isGlobalNoLogEnabled({ noLogPayloads: "false" }), false);
+test("loggingEnabled accepts only a strict boolean", () => {
+  assert.equal(isGlobalNoLogEnabled({ loggingEnabled: "false" }), false);
   assert.equal(isGlobalNoLogEnabled({ loggingEnabled: 0 }), false);
   assert.equal(resolveNoLogEnabled({ apiKeyInfo: null, headers: null, globalNoLog: true }), true);
   assert.equal(
