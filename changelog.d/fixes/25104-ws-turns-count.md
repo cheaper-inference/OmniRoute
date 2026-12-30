@@ -1,0 +1,1 @@
+- **API keys:** turns over the Responses WebSocket now count on the key's budget, token limits and quota, like HTTP turns. A turn that ends early counts when the provider reported its usage. ([#25104](https://github.com/cheaper-inference/OmniRoute/pull/25104))

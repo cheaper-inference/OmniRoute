@@ -1,1 +1,0 @@
-- **API keys:** turns over the Responses WebSocket now count on the key's budget, token limits and quota, like HTTP turns. A turn that ends early counts when the provider reported its usage.
