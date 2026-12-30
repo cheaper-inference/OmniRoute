@@ -38,6 +38,7 @@ import {
   restoreTranslatedSystemPrompt,
 } from "../../utils/responsesInstructionsAsDeveloper.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
+import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
 import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
@@ -607,12 +608,26 @@ function buildAdaptiveEffortContext(
   };
 }
 
-/** Only the Claude wire has output_config, and the effort header must still be able to set it. */
-function mayDeriveEffort({ targetFormat, clientRawRequest }: PrepareUpstreamBodyOptions): boolean {
+/**
+ * A budget stands for an effort only when it is the client's own level signal: the client sent the
+ * number and named no effort. This reads the request, because the translated body cannot tell. The
+ * translator fills in a missing budget and drops an effort sent next to a `thinking` object, and
+ * the route strips an effort suffix from the model id. Only the Claude wire has output_config, and
+ * the effort header must still be able to set it.
+ */
+function mayDeriveEffort(opts: PrepareUpstreamBodyOptions): boolean {
+  const { targetFormat, rawBody, clientRawRequest } = opts;
+  if (targetFormat !== FORMATS.CLAUDE || !rawBody) return false;
+  const sentBudget = Number((rawBody.thinking as Body | null | undefined)?.budget_tokens) > 0;
   const headers = clientRawRequest?.headers as Record<string, unknown> | Headers | undefined;
-  return (
-    targetFormat === FORMATS.CLAUDE && !getHeaderValueCaseInsensitive(headers, "x-omniroute-effort")
-  );
+  const namedEffort =
+    readBodyReasoningEffort(rawBody) ||
+    rawBody.thinkingLevel ||
+    rawBody.thinking_level ||
+    opts.resolvedThinkingEffort ||
+    splitClaudeEffortSuffix(opts.originModel).effort ||
+    getHeaderValueCaseInsensitive(headers, "x-omniroute-effort");
+  return sentBudget && !namedEffort;
 }
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {

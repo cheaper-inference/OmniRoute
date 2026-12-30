@@ -1421,6 +1421,7 @@ test("a manual budget becomes the effort only for a Claude target without an eff
   const prepare = (extra: Record<string, unknown>) =>
     prepareUpstreamBody({
       translatedBody: { max_tokens: 4096, thinking: { type: "enabled", budget_tokens: 1024 } },
+      rawBody: { thinking: { type: "enabled", budget_tokens: 1024 } },
       modelToCall: model,
       provider: "anthropic",
       targetFormat: FORMATS.CLAUDE,
