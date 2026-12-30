@@ -1,13 +1,31 @@
-import { isCreditsExhausted, MAX_PROVIDER_COOLDOWN_MS } from "../../services/accountFallback.ts";
-import { SUBSCRIPTION_QUOTA_COOLDOWN_MS } from "../../services/quotaTextCooldowns.ts";
+import {
+  isAccountSuspendedForBilling,
+  isCreditsExhausted,
+  MAX_PROVIDER_COOLDOWN_MS,
+} from "../../services/accountFallback.ts";
+import {
+  isClaudeMonthlySpendLimitText,
+  SUBSCRIPTION_QUOTA_COOLDOWN_MS,
+} from "../../services/quotaTextCooldowns.ts";
 
 /**
- * A 429 with no spent-credits text is a usage window. It renews by itself, so it must not be
- * stored as `credits_exhausted`, a state that waits for a person. The account cooldown that
- * follows the request parks the connection with a time.
+ * A 429 that is a usage window renews by itself, so it must not be stored as `credits_exhausted`,
+ * a state that waits for a person. The account cooldown that follows the request parks the
+ * connection with a time. A 429 that the release reads as spent money keeps that reading: spent
+ * credits, a billing suspension, and Claude's monthly spend limit (a billing month, not a window).
  */
-export function isRenewingWindow429(status: number, errorText: string): boolean {
-  return status === 429 && !isCreditsExhausted(errorText);
+export function isRenewingWindow429(
+  status: number,
+  errorText: string,
+  provider?: string | null
+): boolean {
+  const text = String(errorText || "");
+  return (
+    status === 429 &&
+    !isCreditsExhausted(text) &&
+    !isAccountSuspendedForBilling(text) &&
+    !isClaudeMonthlySpendLimitText(text.toLowerCase(), provider)
+  );
 }
 
 /**

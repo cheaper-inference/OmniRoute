@@ -3960,7 +3960,7 @@ async function handleChatCoreInner({
               console.warn(
                 `[provider] Node ${errorConnectionId} free quota exhausted (${statusCode}) for ${targetModel} -- ${lockNote}, connection stays active`
               );
-            } else if (isRenewingWindow429(statusCode, message)) {
+            } else if (isRenewingWindow429(statusCode, message, provider)) {
               await updateProviderConnection(errorConnectionId, {
                 lastErrorType: errorType,
                 lastError: persistentMessage,

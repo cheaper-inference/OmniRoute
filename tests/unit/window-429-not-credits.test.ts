@@ -9,6 +9,8 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const harness = await createChatPipelineHarness("window-429-not-credits");
 const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const { isRenewingWindow429 } =
+  await import("../../open-sse/handlers/chatCore/renewingWindow429.ts");
 const originalFetch = globalThis.fetch;
 
 test.beforeEach(async () => await harness.resetStorage());
@@ -72,4 +74,21 @@ test("a 429 that says the credits are spent still parks the account", async () =
   // Both readings are in one text: the spent-credits wording must win.
   const row = await kiroAnswers429("Usage limit reached: insufficient balance.", "60");
   assert.equal(row.testStatus, "credits_exhausted");
+});
+
+test("a 429 that the release reads as spent money is no renewing window", () => {
+  const monthly = "Your monthly spend limit has been reached";
+  const suspended =
+    "Account x is suspended, possibly due to reaching the monthly spending limit or failure to pay past invoices.";
+  assert.equal(isRenewingWindow429(429, monthly, "claude"), false);
+  assert.equal(isRenewingWindow429(429, `Usage limit reached. ${monthly}`, "claude"), false);
+  assert.equal(
+    isRenewingWindow429(429, `You have reached your usage limit. ${suspended}`, "kiro"),
+    false
+  );
+  assert.equal(isRenewingWindow429(429, "You have reached your usage limit.", "kiro"), true);
+  assert.equal(
+    isRenewingWindow429(429, "This request would exceed your account's rate limit.", "claude"),
+    true
+  );
 });
