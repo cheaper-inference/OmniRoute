@@ -16,6 +16,7 @@ const { createProviderConnection } = await import("../../src/lib/db/providers.ts
 const { buildAutoCandidates } = await import("../../open-sse/services/combo.ts");
 const { __setModelLifecycleClockForTests } =
   await import("../../open-sse/services/modelLifecycle.ts");
+const { setCustomAliases } = await import("../../open-sse/services/modelDeprecation.ts");
 
 const SHUT_DOWN = "o3-mini"; // OpenAI, 2026-10-23
 const RUNNING = "gpt-6.2-sol";
@@ -26,11 +27,13 @@ test.beforeEach(() => {
   resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true });
   fs.mkdirSync(dataDir, { recursive: true });
+  setCustomAliases({});
   at("2026-12-30");
 });
 
 test.after(() => {
   __setModelLifecycleClockForTests(null);
+  setCustomAliases({});
   resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
@@ -96,6 +99,21 @@ test("nor an account of the vendor that points to another server", async () => {
     RUNNING,
     SHUT_DOWN,
   ]);
+});
+
+test("nor a model the user points to a running one with an alias", async () => {
+  await seed("openai");
+  setCustomAliases({ [SHUT_DOWN]: RUNNING });
+  assert.deepEqual(await pool(target("openai", SHUT_DOWN), target("openai", RUNNING)), [
+    RUNNING,
+    SHUT_DOWN,
+  ]);
+});
+
+test("an alias to a shut down model leaves the pool with it", async () => {
+  await seed("openai");
+  setCustomAliases({ "my-model": SHUT_DOWN });
+  assert.deepEqual(await pool(target("openai", "my-model"), target("openai", RUNNING)), [RUNNING]);
 });
 
 test("a pool with only shut down models keeps them, so the client reads what to use instead", async () => {

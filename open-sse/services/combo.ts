@@ -46,6 +46,7 @@ import { resolveProviderId } from "../../src/shared/constants/providers.ts";
 import { getQuotaFetchScope } from "./antigravityQuotaFamily.ts";
 import { getCircuitBreaker } from "../../src/shared/utils/circuitBreaker";
 import { parseModel } from "./model.ts";
+import { resolveModelAlias } from "./modelDeprecation.ts";
 import { rejectRetiredAutoComboCandidates } from "./modelLifecycle.ts";
 import { createComboContext } from "./combo/context.ts";
 import { phaseComboSetup } from "./combo/comboSetup.ts";
@@ -687,7 +688,8 @@ export async function buildAutoCandidates(
         (connection) =>
           (connection.providerSpecificData as Record<string, unknown> | undefined)?.baseUrl
       );
-    }
+    },
+    (c) => resolveModelAlias(c.model, c.provider)
   );
 }
 
