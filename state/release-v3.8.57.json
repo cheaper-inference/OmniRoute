@@ -141,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 240,
-    "ciRuns": 243,
+    "batchSeq": 241,
+    "ciRuns": 244,
     "landedPrs": 1022,
     "landedBatches": 203,
     "redBatches": 32,
@@ -150,17 +150,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T15:45:08.667Z",
-      "type": "land-blessed",
-      "batchId": "b190",
-      "prs": [
-        24598
-      ],
-      "sha": "671862aa35d20507bf4223f4dc48063a41a025a1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52555578865"
-    },
     {
       "at": "2026-12-29T15:45:12.308Z",
       "type": "landed",
@@ -3715,8 +3704,97 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52812074530"
+    },
+    {
+      "at": "2026-12-30T18:35:31.201Z",
+      "type": "batch-started",
+      "batchId": "b241",
+      "prs": [
+        25066
+      ],
+      "sha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
+      "detail": "1 PR(s) on a6cdc6530f59; window 12; stacked on b240, compared with 167813ebcf5a",
+      "labeledAt": {
+        "25066": "2026-12-30T18:34:03Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52814183793"
     }
   ],
-  "updatedAt": "2026-12-30T18:25:47.489Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-30T18:35:32.804Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-30T18:34:44.118Z",
+  "stack": [
+    {
+      "batchId": "b241",
+      "candidateRef": "omni-queue/release-v3.8.57/b241-9d3900ae98fd",
+      "candidateSha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
+      "baseSha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
+      "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
+      "treeSha": "fecb140a3a6bb2bfa79949d8f221b6085a9442a3",
+      "prs": [
+        {
+          "n": 25066,
+          "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
+          "title": "fix(cli): export the whole audit log and read both logs in audit tail",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T18:34:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20425,
+          "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
+          "title": "feat(cli): free encrypted remote config sync via GitHub or rclone",
+          "author": "chirag127",
+          "labeledAt": "2026-12-30T17:52:56Z"
+        },
+        {
+          "n": 25062,
+          "head": "484bcdc992b2d6424f705eb25621aca70991f3cf",
+          "title": "fix(providers): mark both v0 providers as discontinued",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T17:53:29Z"
+        },
+        {
+          "n": 22245,
+          "head": "dbdcdf87186330ed62bdc1af426ecba7ac97f9a2",
+          "title": "feat(rate-limit): enforce per-connection rateLimitOverrides.rpd",
+          "author": "petal-minions",
+          "labeledAt": "2026-12-30T18:03:42Z"
+        },
+        {
+          "n": 25064,
+          "head": "060db7e009fe0c125e5f4984bbef6a9a67ad4b83",
+          "title": "feat(combos): show how many accounts a restricted step accepts",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T18:04:20Z"
+        },
+        {
+          "n": 24840,
+          "head": "9ef67f93784dd4f7c5308f2f59c88e1cde5e4575",
+          "title": "fix(api): the local token count includes tool definitions and images",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:08:42Z"
+        },
+        {
+          "n": 24848,
+          "head": "37057ba0ecb827f726d777a96980ea2b5243c2d5",
+          "title": "fix(compression): keep parallel tool calls and results when history is trimmed",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:09:13Z"
+        },
+        {
+          "n": 20235,
+          "head": "aa30944029000e6735292cae147899acc5e1707d",
+          "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:13:52Z"
+        }
+      ],
+      "startedAt": "2026-12-30T18:35:26.591Z",
+      "status": "testing"
+    }
+  ]
 }
