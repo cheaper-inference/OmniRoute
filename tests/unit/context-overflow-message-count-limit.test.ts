@@ -14,8 +14,12 @@ import { join } from "node:path";
 
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "context-overflow-message-count-limit-"));
 
-const { isContextOverflowText, checkFallbackError } =
-  await import("../../open-sse/services/accountFallback.ts");
+const {
+  isContextOverflowText,
+  checkFallbackError,
+  isMessageCountLimitText,
+  isMessageCountOnlyOverflowText,
+} = await import("../../open-sse/services/accountFallback.ts");
 const { isRequestScoped400 } =
   await import("../../open-sse/services/accountFallback/requestScoped400.ts");
 const { RateLimitReason } = await import("../../open-sse/config/constants.ts");
@@ -71,4 +75,24 @@ test("rate-limit wording that mentions list or items is not reclassified as over
 
 test("parameter-validation wording that mentions items is not reclassified as overflow", () => {
   assert.equal(isContextOverflowText("max_items parameter must be between 1 and 100"), false);
+});
+
+test("isMessageCountLimitText recognizes the Pydantic list-cap wording", () => {
+  assert.equal(isMessageCountLimitText(CANONICAL_TEXT), true);
+  assert.equal(
+    isMessageCountLimitText("This model's maximum context length is 4096 tokens"),
+    false
+  );
+});
+
+test("isMessageCountOnlyOverflowText is true only for message-count-only overflow texts", () => {
+  assert.equal(isMessageCountOnlyOverflowText(CANONICAL_TEXT), true);
+  assert.equal(
+    isMessageCountOnlyOverflowText("prompt is too long: 210724 tokens > 200000 maximum"),
+    false
+  );
+  assert.equal(
+    isMessageCountOnlyOverflowText("Rate limit reached for requests per minute: 60"),
+    false
+  );
 });

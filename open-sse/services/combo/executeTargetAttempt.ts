@@ -14,6 +14,7 @@ import {
   classifyLockoutScope,
   decayModelFailureCount,
   hasPerModelQuota,
+  isMessageCountOnlyOverflowText,
   isModelLocked,
   lockModelIfPerModelQuota,
   recordModelLockoutFailure,
@@ -1013,7 +1014,8 @@ export async function executeTargetAttempt(
     // prematurely abandoned.
     const hasRemainingLargerContextTarget =
       isOverflowFailure && !remainderHomogeneous && !hedgeActive
-        ? hasRemainingTargetWithLargerContext({
+        ? isMessageCountOnlyOverflowText(errorText) ||
+          hasRemainingTargetWithLargerContext({
             orderedTargets: state.orderedTargets,
             index: i,
             failedTarget: target,
