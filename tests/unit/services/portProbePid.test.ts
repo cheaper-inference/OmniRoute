@@ -71,6 +71,20 @@ test("parseNetstatPid reads macOS process:pid output", () => {
   assert.equal(parseNetstatPid(stdout, 20128), 596922);
 });
 
+test("parseNetstatPid continues past missing owners and keeps the first matching process", () => {
+  const stdout = [
+    "tcp 0 0 127.0.0.1:20128 0.0.0.0:* LISTEN -",
+    "tcp4 0 0 127.0.0.1.20128 *.* LISTEN 0 0 Example Service:42 other:43",
+    "tcp 0 0 127.0.0.1:20128 0.0.0.0:* LISTEN 44/node",
+  ].join("\n");
+  assert.equal(parseNetstatPid(stdout, 20128), 42);
+});
+
+test("parseNetstatPid prefers the numeric Linux column before scanning process suffixes", () => {
+  assert.equal(parseNetstatPid("tcp 0 0 :::20128 :::* LISTEN 0/node worker:42", 20128), 0);
+  assert.equal(parseNetstatPid("tcp 0 0 :::20128 :::* LISTEN - worker:42", 20128), 42);
+});
+
 test("parseNetstatPid ignores non-listening rows and unknown ports", () => {
   const stdout =
     "tcp        0      0 127.0.0.1:20128         1.2.3.4:5555            ESTABLISHED 596922/node\n";
