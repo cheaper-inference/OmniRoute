@@ -16,33 +16,36 @@ const SKILLS = [
 
 async function runList(output: string, response: unknown, status = 200) {
   const origFetch = globalThis.fetch;
-  const origWrite = process.stdout.write.bind(process.stdout);
-  const origErr = process.stderr.write.bind(process.stderr);
+  const origWrite = process.stdout.write;
+  const origErr = process.stderr.write;
   const origExit = process.exit;
   const out: string[] = [];
   const err: string[] = [];
   let exitCode: number | undefined;
-  globalThis.fetch = (() =>
-    Promise.resolve({
-      ok: status < 400,
-      status,
-      json: () => Promise.resolve(response),
-      text: () => Promise.resolve(JSON.stringify(response)),
-      headers: new Headers(),
-    })) as never;
-  process.stdout.write = ((c: string) => (out.push(String(c)), true)) as never;
-  process.stderr.write = ((c: string) => (err.push(String(c)), true)) as never;
-  process.exit = ((code?: number) => {
-    exitCode = code;
-    throw new Error("exit");
-  }) as never;
+  const exitSignal = new Error("exit");
+  globalThis.fetch = async () => Response.json(response, { status });
+  process.stdout.write = (chunk: string | Uint8Array) => {
+    out.push(String(chunk));
+    return true;
+  };
+  process.stderr.write = (chunk: string | Uint8Array) => {
+    err.push(String(chunk));
+    return true;
+  };
+  process.exit = (code) => {
+    exitCode = code === undefined ? undefined : Number(code);
+    throw exitSignal;
+  };
   try {
     const { runSkillsshList } = await import("../../bin/cli/commands/skills.mjs");
-    await runSkillsshList({}, {
-      optsWithGlobals: () => ({ output, quiet: output !== "table" }),
-    } as never);
-  } catch (e) {
-    if ((e as Error).message !== "exit") throw e;
+    await runSkillsshList(
+      {},
+      {
+        optsWithGlobals: () => ({ output, quiet: output !== "table" }),
+      }
+    );
+  } catch (error: unknown) {
+    if (error !== exitSignal) throw error;
   } finally {
     globalThis.fetch = origFetch;
     process.stdout.write = origWrite;
@@ -54,10 +57,8 @@ async function runList(output: string, response: unknown, status = 200) {
 
 test("skillssh list emits the skills array, not the response envelope", async () => {
   const { out } = await runList("json", { skills: SKILLS });
-  const parsed = JSON.parse(out);
-  assert.ok(Array.isArray(parsed), "expected an array of skills");
-  assert.equal(parsed.length, 2);
-  assert.equal(parsed[0].skillId, "supabase-postgres-best-practices");
+  const parsed: unknown = JSON.parse(out);
+  assert.deepEqual(parsed, SKILLS);
 });
 
 test("skillssh list table shows the skills.sh columns", async () => {
@@ -69,7 +70,8 @@ test("skillssh list table shows the skills.sh columns", async () => {
 
 test("skillssh list still accepts an { items } payload", async () => {
   const { out } = await runList("json", { items: SKILLS });
-  assert.equal(JSON.parse(out).length, 2);
+  const parsed: unknown = JSON.parse(out);
+  assert.deepEqual(parsed, SKILLS);
 });
 
 test("skillssh list surfaces the server error and exits 1", async () => {
