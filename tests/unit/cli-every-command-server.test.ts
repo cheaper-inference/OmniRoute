@@ -32,6 +32,7 @@ const NO_SERVER: Record<string, string> = {
   doctor: "checks this machine",
   env: "changes only this process",
   "fcc-claude": `starts a tool; ${OTHER_TEST}`,
+  fork: "manages local worktrees; launch and chat pass the address to Claude Code",
   gateway: "manages the local gateway",
   "keys list": "reads the local database",
   "keys remove": "edits the local database",
