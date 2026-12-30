@@ -1,1 +1,0 @@
-- **fix(streaming):** a Claude stream that is cut before its stop reason now reaches a Chat client as an upstream error. Before, the client got no `finish_reason` and then `[DONE]`, also with half of the tool arguments. The call log of that request keeps the error and the partial reply, with no finish reason.
