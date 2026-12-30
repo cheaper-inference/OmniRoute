@@ -1,1 +1,0 @@
-- **fix(usage):** A request with a hosted web search or fetch tool, or with an image or a document by URL, keeps the input token count that the provider reported. Before, a small local estimate could replace it, and cost and budgets were too low.
