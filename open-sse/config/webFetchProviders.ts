@@ -49,9 +49,6 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // Billed per call from the account balance; no free allowance.
   // https://api-docs.deepseek.com/guides/search/#billing
   "deepseek-search": { monthly: 0, unit: "requests" },
-  // 1 credit per page, drawn from the account's credit balance; no recurring allowance.
-  // https://docs.olostep.com/features/scrapes
-  "olostep-search": { monthly: 0, unit: "credits" },
   aimlapi: { monthly: 0, unit: "requests" },
   // 1 credit per page, drawn from the same 1,000 monthly credits as search.
   // https://outcrawl.ai/docs/billing/credits.md
@@ -62,6 +59,9 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // $10/mo trial credit is shared and dollar-denominated; fetches bill $1/1k from credit.
   // https://docs.epochal.com/docs/get-started/pricing
   "epochal-search": { monthly: 0, unit: "requests" },
+  // 1 credit per page, drawn from the account's credit balance; no recurring allowance.
+  // https://docs.olostep.com/features/scrapes
+  "olostep-search": { monthly: 0, unit: "credits" },
 };
 
 /** Monthly fetch allowances per unit. A balance shared with search is already counted there. */

@@ -566,7 +566,7 @@ test("auto-select never hands olostep-search a format it cannot return", async (
     const screenshot = await postWebFetch({ format: "screenshot" });
     assert.equal(screenshot.status, 429);
     assert.ok(screenshot.headers.get("Retry-After"));
-    assert.ok(!hosts.includes("api.olostep.com"));
+    assert.deepEqual(hosts, ["api.firecrawl.dev"]);
   } finally {
     globalThis.fetch = originalFetch;
   }

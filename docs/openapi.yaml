@@ -19053,11 +19053,11 @@ paths:
                       contextdev-search,
                       keenable-search,
                       deepseek-search,
-                      olostep-search,
                       aimlapi,
                       outcrawl,
                       fastcrw,
                       epochal-search,
+                      olostep-search,
                     ]
                 format:
                   type: string
