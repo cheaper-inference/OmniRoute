@@ -9,6 +9,7 @@ import ProviderParamFilterSection from "@/app/(dashboard)/dashboard/providers/[i
 import RelayPage from "@/app/(dashboard)/dashboard/relay/RelayProxyClient";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
+  type Handler,
   expectReason,
   fill,
   mountWithToasts,
@@ -24,6 +25,7 @@ vi.unmock("next-intl");
 
 const relayToken = await import("@/app/api/relay/tokens/[id]/route");
 const paramFilters = await import("@/app/api/providers/[id]/param-filters/route");
+const { getParamFilterConfig } = await import("@/lib/db/paramFilters");
 
 const requestsTo = (url: string, method = "GET") =>
   vi
@@ -94,7 +96,22 @@ it("a saved parameter filter says so and keeps what was typed", async () => {
 
   await expectReason(/^Param filter config saved$/);
   expect((await blocked()).value).toBe("thinking");
-  expect(requestsTo(FILTERS)).toHaveLength(1);
+  // Read when it opened and once more to save. The notice does not load the form again.
+  expect(requestsTo(FILTERS)).toHaveLength(2);
+});
+
+it("saving the filter of a provider keeps the filters of its models", async () => {
+  const config = { ...stored };
+  serve("PUT", FILTERS, (request) => paramFilters.PUT(request, params), config);
+  mountWithToasts(<ProviderParamFilterSection providerId="nvidia" />);
+  fill(await blocked(), "thinking");
+  // A refused request teaches one while the page is open.
+  const models = { "model-a": { block: ["top_k"] } };
+  Object.assign(config, { models });
+  press("Save Changes");
+
+  await expectReason(/^Param filter config saved$/);
+  expect(getParamFilterConfig("nvidia")).toEqual({ ...stored, block: ["thinking"], models });
 });
 
 it("a parameter filter the server refused to save says why", async () => {
@@ -122,6 +139,19 @@ it("a parameter filter that could not be read says why, once", async () => {
   await expectReason(/^Failed to load param filter config: Authentication required$/);
   await new Promise((done) => setTimeout(done, 50));
   expect(requestsTo(FILTERS)).toHaveLength(1);
+});
+
+// The form would open empty, and saving it would replace the stored filters with what is on it.
+it.each<[string, Handler, RegExp]>([
+  ["the server refused", sessionEnded, /: Authentication required$/],
+  ["nobody answered", () => Promise.reject(new TypeError("Failed to fetch")), /: Failed to fetch$/],
+])("a parameter filter that could not be read cannot be saved over: %s", async (_, answer, why) => {
+  serve("GET", FILTERS, answer);
+  mountWithToasts(<ProviderParamFilterSection providerId="nvidia" />);
+
+  await expectReason(why);
+  expect(screen.queryByLabelText("Blocked parameters")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Save Changes" })).toBeNull();
 });
 
 it("a notice from another part of the page does not undo what was typed in the filter", async () => {

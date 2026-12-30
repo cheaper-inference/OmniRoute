@@ -52,6 +52,7 @@ async function fetchParamFilterConfig(providerId: string): Promise<ParamFilterCo
   return {
     block: Array.isArray(data.block) ? data.block : [],
     allow: Array.isArray(data.allow) ? data.allow : [],
+    models: data.models,
     autoLearn: typeof data.autoLearn === "boolean" ? data.autoLearn : false,
   };
 }
@@ -115,8 +116,9 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
   // whenever `notify` changes, which would replace what the person typed.
   const notify = useNotificationStore((state) => state.addNotification);
   const [, setConfig] = useState<ParamFilterConfig>({ block: [], allow: [], autoLearn: false });
-  // Loading is derived: true until a load attempt for the CURRENT provider
-  // settles — this also re-shows the skeleton when providerId changes.
+  // Loading is derived: true until the filters of the CURRENT provider are read, which also
+  // re-shows the skeleton when providerId changes. After a failed read it stays, because saving
+  // an empty form would replace the stored filters.
   const [loadedProviderId, setLoadedProviderId] = useState<string | null>(null);
   const loading = loadedProviderId !== providerId;
   const [saving, setSaving] = useState(false);
@@ -140,10 +142,10 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
         setBlockTextState(formatCommaList(outcome.config.block));
         setAllowTextState(formatCommaList(outcome.config.allow));
         setAutoLearnState(outcome.config.autoLearn);
+        setLoadedProviderId(providerId);
       } else {
         notify({ type: "error", message: t("paramFiltersLoadError", { error: outcome.error }) });
       }
-      setLoadedProviderId(providerId);
     };
     void run();
   }, [providerId, notify, t]);
@@ -151,9 +153,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
   const handleSave = useCallback(async () => {
     setSaving(true);
     try {
+      // The filters of each model are not on this form, and the route replaces everything. They are
+      // read again because a refused request can teach one while the page is open.
+      const { models } = await fetchParamFilterConfig(providerId);
       const body: ParamFilterConfig = {
         block: parseCommaList(blockText),
         allow: parseCommaList(allowText),
+        models,
         autoLearn,
       };
       await putParamFilterConfig(providerId, body);
