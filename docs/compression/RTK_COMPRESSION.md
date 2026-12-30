@@ -558,7 +558,8 @@ outside those slices, and the `[rtk:truncated N lines]` marker is recounted afte
 so the number in the text always matches what is missing.
 
 When `maxLinesPerResult` is `1` or more and the scaled budget is too small for the full head and
-tail, the final cap shrinks both in proportion until they fit, marker line included. This line step
+tail, the final cap shrinks both in proportion until they fit, marker line included. Severity lines
+still come on top, so an output with many of them can be longer than the budget. This line step
 always leaves the first and the last line, so its smallest result is three lines; the character
 limit can still cut further. `0` keeps the full head and tail, and a filter's own `headLines` /
 `tailLines` are never shrunk.
