@@ -23,12 +23,36 @@ OmniRoute可以在平台事件上觸發HTTP webhook。使用它們與Slack、 Pa
 | `proxy.pool.exhausted`    | 代理池範圍的每個成員都被預留                                 |
 | `provider.reset_redeemed` | 自動應用銀行重置已兌換重置積分或Claude每週會話重置           |
 | `provider.exhausted`      | 提供者的每個帳戶正在冷卻（每個提供者每 10 分鐘最多冷卻一次） |
+| `connection.auth_failed`  | 1個帳戶認證失敗或需要重新認證（需要明確訂閱）                |
 | `token.refresh_failed`    | 提供者連線的OAuth令牌刷新失敗（需要明確訂閱）                |
 | `test.ping`               | 測試端點使用的綜合事件                                       |
 
 訂閱接受標準事件的`"*"` 。明確添加`"token.refresh_failed"`以接收OAuth刷新警報，包括使用`"*"`訂閱時。刷新警報帶有提供者、連接ID和固定`refresh_failed`分類。憑證和上游錯誤詳細資訊被排除在外。
 
 > 注意：調度程序API已連接，但某些非`test.ping`事件的生產呼叫站點仍在登陸。檢查`grep dispatchEvent`以查看目前在您的版本中哪些路徑呼叫調度程序。
+
+### `connection.auth_failed`
+
+命名未通過身份驗證的提供者池的一個帳戶（連接），以便操作員了解已撤銷的登錄，同時路由器繼續為其他帳戶的用戶端提供服務。有兩個來源發送它：
+
+- `stage: "request"`：即時請求獲得了該帳戶的401/403身份驗證判決，並且路由器繼續前進。每個帳戶每 10 分鐘最多一次。令牌及時刷新且重試成功的請求不發送任何內容。
+- `needsReauth: true`: the account's status moved to `expired` (a rejected refresh token, a missing refresh token, a revoked login). Sent once per episode, never deduped; `stage` is `"request"` when a live request parked the account and `"refresh"` for background refreshes and health checks. A retired provider is not reported.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account`是連接的顯示名稱或其屏蔽電子郵件。 `code`是一個短機器碼（上游錯誤代碼或OmniRoute的錯誤類別）；自由文字被刪除。有效負載從不攜帶令牌、刷新令牌或上游回應主體。
+
+與`token.refresh_failed`一樣， `*`訂閱不涵蓋此事件：Webhook 僅當其事件清單名稱為`connection.auth_failed`時才會接收該事件。
 
 ## 建築學
 
@@ -41,7 +65,7 @@ Caller (handler, service, monitor)
     -> schedule retry or record final result and update failure count
 ```
 
-工作線程從Node.js伺服器啟動，並在重新啟動後恢復掛起的交付。每個排隊的交付在所有嘗試中都攜帶相同的`X-Webhook-Id` 。在接收方接受請求之後、 SQLite記錄結果之前重新啟動可能會導致重複。接收方可以使用ID進行重複資料刪除。
+工作線程從Node.js伺服器啟動，並在重新啟動後恢復掛起的交付。每個排隊的交付在所有嘗試中都攜帶相同的`X-Webhook-Id` 。在接收方接受請求之後、 SQLite記錄結果之前重新啟動可能會導致重複。接收者可以使用ID進行重複資料刪除。
 
 ## HMAC 簽署
 

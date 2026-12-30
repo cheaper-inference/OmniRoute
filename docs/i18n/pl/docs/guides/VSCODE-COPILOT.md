@@ -12,7 +12,7 @@
 | **Zainstaluj (otwórz VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — wymaga kompatybilnego dostawcy modelu języka i czatu APIs |
 | **Źródło / problemy**       | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                              |
 | **Wymaga**                  | VS Code 1.104 + (1.122 +, aby używać go bez logowania GitHub lub planu Copilot )                                                |
-| **Aktualne wydanie**        | OmniCopilot v1.5.3 w obu sklepach (wydana 29.11.2026)                                                                           |
+| **Aktualne wydanie**        | OmniCopilot v1.5.5 w obu sklepach (wydana 13.12.2026)                                                                           |
 
 Zapisz migawkę włączoną** 2026-12-02 (13:25 UTC)** , aktualna wersja:** 54 469 instalacji z Marketplace** I** 23 856 pobrań Open VSX** . Są to różne wskaźniki sklepu, a nie łączna liczba użytkowników. Źródła: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) i [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

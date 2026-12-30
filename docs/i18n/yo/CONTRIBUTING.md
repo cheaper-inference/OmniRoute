@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Lo ibi isanwo pẹlu igi igbẹkẹle tirẹ fun fifi sori ẹrọ. Lati baramu ẹya CI's npm, lo pin ni [config/ci/toolchain.json](config/ci/toolchain.json).
+Lo ibi isanwo pẹlu igi igbẹkẹle tirẹ fun fifi sori ẹrọ. Lati baramu ẹya CI's npm, lo pin ni [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` ngbaradi iṣẹ ṣiṣe Bun ti o ni titiipa, ṣe idaniloju awọn akoko asiko ti a fi sori ẹrọ, `.env` muṣiṣẹpọ, ati fi awọn iwọkọ Husky sori ẹrọ. Ṣetan iṣẹ ṣiṣe OpenCode ṣaaju ṣiṣe suite iṣọpọ ni agbegbe.
 
@@ -46,15 +46,15 @@ npm run test:integration
 
 Ṣiṣe `npm run env:sync` lati ṣẹda `.env` lati inu awoṣe tabi ṣafikun awọn titẹ sii ti o padanu. O ṣe agbejade iyọ ID ẹrọ fun agbegbe tuntun ati tọju awọn iye to wa tẹlẹ. Olupin n pese awọn aṣiri bọtini JWT ati API ni ibẹrẹ akọkọ.
 
-Awọn oniyipada pataki fun idagbasoke:
+Awọn oniyipada bọtini fun idagbasoke:
 
-| Ayípadà                | Aiyipada idagbasoke      | Apejuwe              |
-| ---------------------- | ------------------------ | -------------------- |
-| `PORT`                 | `20128`                  | Ibudo olupin         |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Ipilẹ URL fun iwaju  |
-| `JWT_SECRET`           | (ti ipilẹṣẹ ni ibẹrẹ)    | JWT wíwọlé ìkọkọ     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Ọrọ igbaniwọle akọkọ |
-| `APP_LOG_LEVEL`        | `info`                   | Wọle ipele ọrọ sisọ  |
+| Ayípadà                | Aiyipada idagbasoke      | Apejuwe                                                                                                                              |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                  | Ibudo olupin                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Ipilẹ URL fun iwaju                                                                                                                  |
+| `JWT_SECRET`           | (ti ipilẹṣẹ ni ibẹrẹ)    | JWT wíwọlé ìkọkọ                                                                                                                     |
+| `INITIAL_PASSWORD`     | _(a ko ṣeto)_            | Iyan akọkọ-bata ọrọigbaniwọle; fi silẹ aiṣedeede fun oluṣeto lori wiwọ (àmi bootstrap-ọkan-ọkan ninu awọn iforukọsilẹ pipa-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Wọle ipele ọrọ sisọ                                                                                                                  |
 
 ### Awọn Eto Dasibodu
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Awọn akọsilẹ agbegbe:
 
 - `npm run test:coverage` ko `coverage/` kuro ṣaaju ṣiṣe `c8`. O ṣe iwọn agbegbe orisun fun suite idanwo ẹyọkan akọkọ, yọkuro `tests/**`, ati pẹlu `open-sse/**`.
-- Awọn ibeere fifa gbọdọ tọju ẹnu-ọna agbegbe ni** 60%+** statements/lines/functions/branches
+- Awọn asia `--check-coverage` rẹ fi agbara mu 60% statements/lines/functions/branches. Iyẹn ni ilẹ pipe ti Ofin Lile 9 ni [`AGENTS.md`](../../../AGENTS.md), kii ṣe igi ti o pinnu ibeere fa.
+- Pẹpẹ ìdènà ni ratchet agbegbe: awọn metiriki `coverage.*` ni [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), ṣe idajọ nipasẹ CI** Ibora** ṣayẹwo. Ka awọn iye lọwọlọwọ lati faili yẹn, kii ṣe lati doc kan: itusilẹ naa mu wọn pọ pẹlu `npm run quality:ratchet -- --update`. Ṣiṣe ti o kọja ilẹ 60% tun le kuna ratchet naa.
+- Lori ẹrọ idagbasoke aṣoju kan monolithic `npm run test:coverage` le ma pari. Gbogbo suite kọ awọn mewa ti gigabytes ti agbegbe V8 aise, ati `c8` ṣe agbo gbogbo rẹ ni ipari ṣiṣe. CI ko ṣiṣe ni ọna naa. Shard ọkọọkan ṣe agbo agbegbe ti ara rẹ, ati pe iṣẹ Ibora daapọ awọn abajade shard sinu ijabọ kan ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), awọn apakan “agbegbe Unit: merged per shard” ati “Rachet agbegbe n ṣiṣẹ ni `test-coverage`”).
+- Lati ka abajade ti o pinnu ibeere fifa, ṣii rẹ** Ibora** ṣayẹwo. Akopọ iṣẹ n gbe ijabọ agbegbe ati abajade ratchet, ati pe `coverage-report` artifact di `coverage-summary.json` ati `coverage-report.md`. Iṣẹ naa nṣiṣẹ nikan nigbati gbogbo apakan shard ran ati kọja. Lori ibeere iyaworan, lori ibeere fifa CI ṣe ipinlẹ bi ko ni iyipada koodu, tabi lẹhin shard pupa kan,** Ibora** fihan bi skipped, pẹlu ko si Lakotan tabi artifact. Lori ibeere ti kii ṣe iyasilẹ ti o yipada koodu ati ṣiṣi lati ẹka kan ti ibi ipamọ yii, awọn**PR Coverage Comment** ise posts iroyin bi a ọrọìwòye. Nigbati Ibo ko ṣiṣẹ, asọye yẹn sọ pe ohun-ọṣọ agbegbe ko si.
 - Ti PR ba yi koodu iṣelọpọ pada ni `src/`, `open-sse/`, `electron/`, tabi `bin/`, o gbọdọ ṣafikun tabi ṣe imudojuiwọn awọn idanwo adaṣe ni PR kanna
 - `npm run coverage:report` ṣe atẹjade ijabọ faili-nipasẹ-faili alaye lati ṣiṣe agbegbe tuntun
 - `npm run test:coverage:legacy` ṣe itọju metiriki agbalagba fun lafiwe itan
@@ -224,7 +227,7 @@ Awọn akọsilẹ agbegbe:
 
 ### Fa ibeere ibeere
 
-Ṣaaju ki o to ṣii PR kan, lo [Ọna goolu ti Idasi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) lati ṣiṣẹ lupu idojukọ fun ohun ti o yipada. Awọn ni kikun kuro suite (4 CI shards), Vitest, awọn** 60%+** ẹnu-bode agbegbe, ati iṣelọpọ iṣelọpọ jẹ ojuṣe CI's — ṣiṣe wọn ni agbegbe ko ṣe afikun ifihan agbara awọn sọwedowo PR kii yoo fun ọ tẹlẹ, ati lori awọn ẹrọ kekere o le saturate agbalejo (#8084):
+Ṣaaju ki o to ṣii PR kan, lo [Ọna goolu ti Idasi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) lati ṣiṣẹ lupu idojukọ fun ohun ti o yipada. Awọn ni kikun kuro suite (sharded ni CI, wo [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, awọn agbegbe pakà ati ratchet (wo "Ideri awọn akọsilẹ" loke), ati awọn gbóògì Kọ ni o wa CI's ojuse — nṣiṣẹ wọn tibile ko si ifihan agbara awọn PR sọwedowo yoo ko tẹlẹ fun o, ati lori kere ero o le saturate awọn ogun (#8084):
 
 - Ṣiṣe awọn faili idanwo ti o bo iyipada rẹ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Ṣiṣe `npm run lint`
@@ -237,7 +240,7 @@ Ipo idanwo lọwọlọwọ:** 122 kuro igbeyewo awọn faili** ibora:
 
 - Awọn onitumọ olupese ati iyipada ọna kika
 - Idiwọn oṣuwọn, fifọ Circuit, ati resilience
-- kaṣe atunmọ, idempotency, ipasẹ ilọsiwaju
+- Kaṣe atunmọ, arapotency, ipasẹ ilọsiwaju
 - Awọn iṣẹ ṣiṣe aaye data ati ero (awọn modulu DB 21)
 - OAuth óę ati ìfàṣẹsí
 - API afọwọsi ipari ipari (Zod v4)
@@ -425,7 +428,7 @@ Kọ àwọn unit test sínú `tests/unit/` tí yóò kéré tán bo:
 - [ ] Àwọn ìdáhùn àṣìṣe ń gba `buildErrorBody()` / `sanitizeErrorMessage()` kọjá — kò sí àwọn stack trace aise nínú ara ìdáhùn (wo [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Àwọn àṣẹ shell (`exec` / `spawn`) ń fi àwọn iye runtime ránṣẹ́ nípasẹ̀ `env`, kì í ṣe nípasẹ̀ ìṣọ̀kan ọ̀rọ̀
 - [ ] Gbogbo àwọn input ni a fìdí rẹ̀ múlẹ̀ pẹ̀lú àwọn schema Zod
-- [ ] A ti ṣàfikún **àjákù** changelog sí abẹ́ `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` fún àwọn ìyípadà tí àwọn aṣàmúlò lè rí (wo [`changelog.d/README.md`](./changelog.d/README.md)) — **má ṣe** ṣàtúnṣe `CHANGELOG.md` ní tààrà; a máa ń kó àwọn àjákù jọ ní àkókò ìtújáde, wọn kì í sì í forí gbárí láàárín àwọn PR
+- [ ] A ti ṣàfikún **àjákù** changelog sí abẹ́ `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` fún àwọn ìyípadà tí àwọn aṣàmúlò lè rí (wo [`changelog.d/README.md`](../../../changelog.d/README.md)) — **má ṣe** ṣàtúnṣe `CHANGELOG.md` ní tààrà; a máa ń kó àwọn àjákù jọ ní àkókò ìtújáde, wọn kì í sì í forí gbárí láàárín àwọn PR
 - [ ] A ti mú àwọn ìwé àlàyé dọ́gba (bí ó bá yẹ)
 - [ ] Kò sí ìkìlọ̀ CodeQL / Secret-Scanning tuntun tí a ṣí, tàbí a ti kọ ọ̀kọ̀ọ̀kan sílẹ̀ pẹ̀lú ìdáláre ìmọ̀ ẹ̀rọ tí ó tọ́ka sí ìwé `docs/security/` tó yẹ
 - [ ] Àwọn route tí ń dá child process sílẹ̀ (`/api/mcp/`, `/api/cli-tools/runtime/`) ni a pín sí `isLocalOnlyPath()` nínú `src/server/authz/routeGuard.ts` — wo [Òfin Líle #15](docs/security/ROUTE_GUARD_TIERS.md)

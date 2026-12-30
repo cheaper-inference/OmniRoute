@@ -1,10 +1,12 @@
 import { realpathSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
+import { rosebudTools, rosebudToolResult } from "./tools/rosebudTools.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { registerToolSearchTool } from "./toolSearch/register.ts";
+import { withToolAnnotations } from "./toolAnnotations.ts";
 import {
   MCP_TOOLS,
   getHealthInput,
@@ -38,7 +40,7 @@ import {
   oneproxyStatsInput,
 } from "./schemas/tools.ts";
 import { startMcpHeartbeat } from "./runtimeHeartbeat.ts";
-import { countUniqueMcpTools } from "./toolCount.ts";
+import { countUniqueMcpScopes, countUniqueMcpTools } from "./toolCount.ts";
 import { z } from "zod";
 import { closeAuditDb, logToolCall } from "./audit.ts";
 import {
@@ -95,7 +97,6 @@ import { skillTools } from "./tools/skillTools.ts";
 import { agentSkillTools } from "./tools/agentSkillTools.ts";
 import { githubSkillTools } from "./tools/githubSkillTools.ts";
 import { skillRegistry } from "../../src/lib/skills/registry.ts";
-import { skillExecutor } from "../../src/lib/skills/executor.ts";
 import { pluginTools } from "./tools/pluginTools.ts";
 import { compressionTools } from "./tools/compressionTools.ts";
 import { poolTools } from "./tools/poolTools.ts";
@@ -122,13 +123,21 @@ import { installScopeFilteredToolsList, recordToolScopes } from "./scopeToolsLis
 import type { TextToolResult } from "./toolResult.ts";
 export { getMcpModelsCatalog } from "./catalog.ts";
 
+let skillExecutorModulePromise: Promise<typeof import("../../src/lib/skills/executor.ts")> | null =
+  null;
+async function getSkillExecutor() {
+  const executorModule = await (skillExecutorModulePromise ??=
+    import("../../src/lib/skills/executor.ts"));
+  return executorModule.skillExecutor;
+}
+
 const MCP_ALLOWED_SCOPES = new Set(
   (process.env.OMNIROUTE_MCP_SCOPES || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
 );
-const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
+const MCP_TOOL_COLLECTIONS = {
   MCP_TOOLS,
   memoryTools,
   skillTools,
@@ -139,9 +148,17 @@ const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools({
   pluginTools,
   notionTools,
   obsidianTools,
+  rosebudTools,
   localCorpusTools,
   compressionTools,
-});
+};
+const TOTAL_MCP_TOOL_COUNT = countUniqueMcpTools(MCP_TOOL_COLLECTIONS);
+
+/** What this server offers, for the screens that tell the user about it. */
+export const MCP_INVENTORY = {
+  tools: TOTAL_MCP_TOOL_COUNT,
+  scopes: countUniqueMcpScopes(MCP_TOOL_COLLECTIONS),
+} as const;
 
 function readMcpDescriptionCompressionEnabled(): boolean {
   try {
@@ -263,7 +280,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   const toolProfile = readMcpToolProfileFromEnv(process.env);
   const registerTool = server.registerTool.bind(server);
   server.registerTool = ((name: string, config: Record<string, unknown>, handler: unknown) => {
-    const metadata = compressMcpRegistryMetadata(config, {
+    const metadata = compressMcpRegistryMetadata(withToolAnnotations(name, config), {
       enabled: mcpDescriptionCompressionEnabled,
     });
     const filteredHandler = mcpAccessibilityConfig.enabled
@@ -328,6 +345,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
     ...pluginTools.map((t) => t.name),
     ...gamificationTools.map((t) => t.name),
     ...obsidianTools.map((t) => t.name),
+    ...rosebudTools.map((t) => t.name),
     ...notionTools.map((t) => t.name),
     ...localCorpusTools.map((t) => t.name),
   ]);
@@ -961,6 +979,33 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
     );
   });
 
+  // ── Rosebud Asset Tools ─────────────
+  rosebudTools.forEach((tool) => {
+    server.registerTool(
+      tool.name,
+      { description: tool.description, inputSchema: tool.inputSchema },
+      withScopeEnforcement(
+        tool.name,
+        async (args) => {
+          try {
+            return rosebudToolResult(await tool.handler(args));
+          } catch (error) {
+            return {
+              isError: true,
+              content: [
+                {
+                  type: "text" as const,
+                  text: toSafeMcpErrorMessage(error, "Rosebud operation failed"),
+                },
+              ],
+            };
+          }
+        },
+        tool.scopes
+      )
+    );
+  });
+
   // ── Obsidian Context Source Tools ─────────────
   obsidianTools.forEach((toolDef) => {
     server.registerTool(
@@ -991,6 +1036,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   // ── Dynamic Skill Tools (from skills table) ──
   const skillToMcpToolName = (skill: { name: string }) =>
     `skill_${skill.name.replace(/[^a-z0-9_-]/gi, "_")}`;
+  // Tools are registered once for the server, but tools/list is answered per caller: a skill's
+  // name and description go only to its owner, and global skills go to everyone.
+  const skillToolOwners = new Map<string, string>();
   try {
     const enabledSkills = skillRegistry.list().filter((s) => s.enabled);
     for (const skill of enabledSkills) {
@@ -1010,11 +1058,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             async (args, extra) => {
               const apiKeyId = (await resolveMcpToolOwnerId(extra)) ?? "mcp";
               try {
-                const execution = await skillExecutor.execute(
-                  skill.name,
-                  (args ?? {}) as Record<string, unknown>,
-                  { apiKeyId }
-                );
+                const execution = await (
+                  await getSkillExecutor()
+                ).execute(skill.name, (args ?? {}) as Record<string, unknown>, { apiKeyId });
                 return {
                   content: [
                     { type: "text" as const, text: JSON.stringify(execution.output, null, 2) },
@@ -1031,6 +1077,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
             ["execute:skills"]
           )
         );
+        // Recorded only after the tool registered: a skipped duplicate keeps the first owner.
+        if (!skillRegistry.isGlobalOwner(skill.apiKeyId))
+          skillToolOwners.set(toolName, skill.apiKeyId);
       } catch (err) {
         console.error(
           `[MCP] Skipping skill tool ${toolName} (duplicate or invalid):`,
@@ -1041,9 +1090,33 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
   } catch {
     // Skills not loaded yet — skip dynamic registration until next reconnect
   }
+  if (skillToolOwners.size > 0) hideOtherOwnersSkillTools(server, skillToolOwners);
 
   installScopeFilteredToolsList(server, Array.from(MCP_ALLOWED_SCOPES));
   return server;
+}
+
+/** Wraps the SDK's tools/list so a caller never sees another owner's private skill tool. */
+function hideOtherOwnersSkillTools(server: McpServer, owners: Map<string, string>): void {
+  const handlers = (
+    server.server as unknown as {
+      _requestHandlers: Map<
+        string,
+        (request: unknown, extra: McpToolExtraLike) => Promise<unknown>
+      >;
+    }
+  )._requestHandlers;
+  const list = handlers.get("tools/list");
+  // Fail closed: if the SDK ever stops exposing its handler table, do not serve an unfiltered list.
+  if (!list) throw new Error("MCP SDK tools/list handler not found; cannot scope skill tools");
+  handlers.set("tools/list", async (request, extra) => {
+    const result = (await list(request, extra)) as { tools: Array<{ name: string }> };
+    const caller = await resolveMcpToolOwnerId(extra);
+    return {
+      ...result,
+      tools: result.tools.filter((t) => !owners.has(t.name) || owners.get(t.name) === caller),
+    };
+  });
 }
 
 // ============ Main Entry Point (stdio) ============

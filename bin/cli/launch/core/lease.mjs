@@ -18,23 +18,36 @@ import {
 export const LEASE_HEARTBEAT_MS = 15_000;
 export const LEASE_STALE_MS = 45_000;
 
-/** @returns {boolean} */
+/**
+ * @param {unknown} record
+ * @returns {boolean}
+ */
 export function isLeaseLive(record, { now = Date.now(), staleMs = LEASE_STALE_MS } = {}) {
   if (!record || typeof record !== "object") return false;
+  if (!("pid" in record) || typeof record.pid !== "number") return false;
   if (!Number.isInteger(record.pid) || record.pid <= 0) return false;
+  if (!("heartbeatAt" in record)) return false;
   const heartbeatAt = Number(record.heartbeatAt);
   if (!Number.isFinite(heartbeatAt) || now - heartbeatAt >= staleMs) return false;
   return isPidRunning(record.pid);
 }
 
-/** Live lease records. */
+/**
+ * Live lease records.
+ * @param {string} stateDir
+ * @param {{now?: number, staleMs?: number}} [options]
+ */
 export function liveLeases(stateDir, options = {}) {
   return listLeaseRecords(stateDir)
     .map((entry) => entry.record)
     .filter((record) => isLeaseLive(record, options));
 }
 
-/** Delete every lease file that is not live. Returns the number removed. */
+/**
+ * Delete every lease file that is not live. Returns the number removed.
+ * @param {string} stateDir
+ * @param {{now?: number, staleMs?: number}} [options]
+ */
 export function pruneLeases(stateDir, options = {}) {
   let removed = 0;
   for (const { file, record } of listLeaseRecords(stateDir)) {
@@ -48,6 +61,9 @@ export function pruneLeases(stateDir, options = {}) {
 /**
  * Write a new lease. Returns a handle whose `release()` is idempotent and signal-safe (sync
  * unlink, no lock needed: stopping is the reaper's job).
+ * @param {string} stateDir
+ * @param {{toolId?: string | null, generation?: string | null, owned?: boolean,
+ *   sessionId?: string | null, heartbeatMs?: number}} [options]
  */
 export function createLease(
   stateDir,

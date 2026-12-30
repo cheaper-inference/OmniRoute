@@ -12,6 +12,24 @@ const {
   resetStats,
 } = await import("../../open-sse/services/backgroundTaskDetector.ts");
 
+test("top-level system blocks supply a pattern only without a system or developer message", () => {
+  const request = {
+    system: [{ text: "GENERATE" }, null, { text: 42 }, { text: "A TITLE for this conversation" }],
+    messages: [{ role: "user", content: "Topic" }],
+  };
+  assert.equal(getBackgroundTaskReason(request), "system_prompt_pattern");
+
+  for (const content of ["Answer normally", [{ text: "Generate a title" }], ""]) {
+    assert.equal(
+      getBackgroundTaskReason({
+        ...request,
+        messages: [{ role: "developer", content }, ...request.messages],
+      }),
+      null
+    );
+  }
+});
+
 // ─── isBackgroundTask ───────────────────────────────────────────────────────
 
 test("isBackgroundTask: returns true for title generation pattern", () => {
@@ -105,6 +123,7 @@ test("getDegradedModel: returns cheaper model from map", () => {
   assert.equal(getDegradedModel("claude-opus-4-6"), "gemini-3-flash");
   assert.equal(getDegradedModel("gemini-2.5-pro"), "gemini-3-flash");
   assert.equal(getDegradedModel("gpt-4o"), "gpt-4o-mini");
+  assert.equal(getDegradedModel("gpt-5.1"), "gpt-5.4-mini");
 });
 
 test("getDegradedModel: returns original if no mapping exists", () => {

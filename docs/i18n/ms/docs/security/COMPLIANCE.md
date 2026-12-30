@@ -103,27 +103,20 @@ Indeks dicipta pada `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Pengekalan & Pembersihan
 
-Dua tempoh pengekalan berasingan dipatuhi:
+Dua tetingkap pengekalan yang berasingan diberi penghormatan:
 
-| Pemboleh ubah persekitaran  | Lalai    | Digunakan untuk                                                   |
+| Env var                     | Lalai    | Berlaku untuk                                                     |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Pemangkasan had baris untuk `call_logs`                           |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Pemangkasan had baris untuk `proxy_logs`                          |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Potongan penutup baris untuk `call_logs`                          |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Potongan penutup baris untuk `proxy_logs`                         |
 
-`cleanupExpiredLogs()` menjalankan proses pengekalan. Ia dipanggil semasa pelayan dimulakan
-daripada `src/instrumentation-node.ts`. Setiap pelaksanaan merekodkan peristiwa audit
-`compliance.cleanup` dengan bilangan pemadaman bagi setiap jadual. Pemangkasan log proksi/panggilan
-dilakukan secara kelompok (`BATCH_SIZE = 5000`) untuk mengelakkan kunci tulis yang berpanjangan.
+`cleanupExpiredLogs()` menjalankan pas pengekalan. Ia dijadualkan selepas permulaan pelayan dari `src/instrumentation-node.ts` tanpa menunggu, jadi permulaan tidak menunggu tunggakan `usage_history` tamat tempoh yang besar untuk digulung dan dipadamkan. Pas berjalan di latar belakang satu UTC hari setiap penyata dan menghasilkan antara hari (gulungan dan pemadaman setiap hari masih dilaksanakan serentak pada SQLite), dan pas pengekalan yang dijadualkan bersiri di belakangnya dan bukannya bertindih. Setiap larian merekodkan peristiwa audit `compliance.cleanup` dengan kiraan pemadaman setiap jadual, dan pas sejarah penggunaan merekodkan satu baris kemajuan setiap hari yang dipadamkan. Pemangkasan log proksi dikumpulkan (`BATCH_SIZE = 5000`) untuk mengelakkan kunci tulis panjang. Baris dan baris `call_logs` tamat tempoh melebihi had `call_logs` dipadamkan 500 pada satu masa. Pas menghasilkan gelung acara selepas setiap kelompok ini, jadi permintaan disampaikan di antara.
 
-Pembersihan sejarah permintaan secara manual adalah berasingan daripada pengekalan. Halaman Log Permintaan
-memanggil `POST /api/settings/purge-request-history`, yang memadamkan `call_logs`,
-`request_detail_logs` legasi, dan artifak permintaan setempat di bawah
-`${DATA_DIR}/call_logs/`.
+Pembersihan sejarah permintaan manual adalah berasingan daripada pengekalan. Halaman Log Permintaan memanggil `POST /api/settings/purge-request-history`, yang memadamkan `call_logs`, `request_detail_logs` warisan dan artifak permintaan tempatan di bawah `${DATA_DIR}/call_logs/`.
 
-Nilai lalai ditakrifkan dalam `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Lalai ditakrifkan dalam `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Pilih Keluar (setiap kunci API )
 

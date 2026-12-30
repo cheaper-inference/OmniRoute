@@ -5,7 +5,8 @@ import Icon from "@/shared/components/Icon";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Button, Input, Modal, Select, Toggle, Notice } from "@/shared/components";
+import { Badge, Button, Input, Modal, Select, Notice } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
 import {
@@ -350,7 +351,7 @@ export default function AddCompatibleProviderModal({
       const data = await res.json();
       setValidationResult({
         valid: !!data.valid,
-        error: data.error ?? null,
+        error: extractApiErrorMessage(data, "") || null,
         method: data.method ?? null,
       });
     } catch {
@@ -417,21 +418,8 @@ export default function AddCompatibleProviderModal({
           hint={iconUrlError ?? t("iconUrlHint")}
         />
 
-        <Toggle
-          label={t("newApiAggregatorToggleLabel")}
-          description={t("newApiAggregatorToggleHint")}
-          checked={formData.newApiAggregatorBalance}
-          onChange={(checked: boolean) =>
-            setFormData({ ...formData, newApiAggregatorBalance: checked })
-          }
-        />
         <NewApiAggregatorFields
-          enabled={formData.newApiAggregatorBalance}
-          values={{
-            consoleApiKey: formData.consoleApiKey,
-            newApiUserId: formData.newApiUserId,
-            quotaPerUnit: formData.quotaPerUnit,
-          }}
+          values={formData}
           onChange={(patch) => setFormData({ ...formData, ...patch })}
           t={t}
         />

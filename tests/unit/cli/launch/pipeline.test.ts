@@ -6,7 +6,12 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createPlan, defineAdapter, findTokenSites } from "../../../../bin/cli/launch/contract.mjs";
+import {
+  createPlan,
+  defineAdapter,
+  findTokenSites,
+  LaunchError,
+} from "../../../../bin/cli/launch/contract.mjs";
 import {
   runLaunch,
   composeModel,
@@ -493,4 +498,81 @@ test("--tag is sent to the gateway as sessionTag", async () => {
   } finally {
     await stub.close();
   }
+});
+
+async function offlinePreview(options: {
+  model?: string;
+  saved?: string;
+  last?: string;
+  doctor?: boolean;
+  failProbe?: boolean;
+}) {
+  const stdout = capture();
+  const stderr = capture();
+  const root = tempRoot("preview");
+  const outPath = join(root, "tool.json");
+  const outcome = await runLaunch(
+    "fake",
+    {
+      dryRun: !options.doctor,
+      doctor: !!options.doctor,
+      json: true,
+      start: false,
+      model: options.model,
+    },
+    {
+      registry: registryOf(fakeAdapter({ strategy: "inject", outPath })),
+      env: { PATH: "" },
+      stdout,
+      stderr,
+      isTTY: false,
+      dataDir: root,
+      probeHealth: async () => false,
+      resolveBinary: async () => ({ command: "fake-tool", shell: false }),
+      probeTool: async () => {
+        if (options.failProbe) throw new LaunchError("ToolVersionTooOld", "upgrade fake-tool");
+        return { version: "1.0.0", features: {}, warnings: [] };
+      },
+      loadPreferences: () => ({}),
+      readToolDefaults: () => (options.saved ? { model: options.saved } : undefined),
+      readLastLaunch: () => (options.last ? { model: options.last } : undefined),
+    }
+  );
+  assert.equal(readFakeToolDump(outPath), null);
+  return { outcome, stdout: stdout.text, stderr: stderr.text };
+}
+
+for (const [source, options, expected] of [
+  ["flag", { model: "p/flag", saved: "p/saved", last: "p/last" }, "p/flag"],
+  ["saved default", { saved: "p/saved", last: "p/last" }, "p/saved"],
+  ["last launch", { last: "p/last" }, "p/last"],
+  ["no selection", {}, null],
+] as const) {
+  test("--dry-run offline model precedence with " + source, async () => {
+    const run = await offlinePreview(options);
+    assert.equal(run.outcome.exitCode, 0, run.stderr);
+    const doc = JSON.parse(run.stdout);
+    assert.equal(doc.gateway.status, "not running (--no-start)");
+    assert.equal(doc.view.size, 0);
+    assert.equal(doc.model, expected);
+  });
+}
+
+test("--dry-run aborts on a version error while doctor reports a failed check", async () => {
+  const preview = await offlinePreview({ failProbe: true });
+  assert.equal(preview.outcome.exitCode, 69);
+  assert.equal(JSON.parse(preview.stdout).error.code, "ToolVersionTooOld");
+  assert.equal(preview.outcome.dryRun, undefined);
+
+  const diagnosis = await offlinePreview({ doctor: true, failProbe: true });
+  assert.equal(diagnosis.outcome.exitCode, 69);
+  const checks = JSON.parse(diagnosis.stdout).checks;
+  assert.deepEqual(
+    checks.find((check: { name: string }) => check.name === "version"),
+    {
+      name: "version",
+      status: "fail",
+      message: "upgrade fake-tool",
+    }
+  );
 });

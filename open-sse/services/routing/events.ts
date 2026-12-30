@@ -56,6 +56,10 @@ export interface RoutingEvent {
   model: string;
   /** Combo strategy (e.g. "auto") or "direct" when not routed through a combo. */
   strategy: string;
+  /** Combo that routed the request; null for a direct call. */
+  comboName?: string | null;
+  /** Model name the client sent: a combo, an alias or a model id. */
+  requestedModel?: string | null;
   latencyMs: number;
   /**
    * Time-to-first-forwarded-SSE-chunk in ms (NOT token-level TTFT), or null
@@ -69,6 +73,10 @@ export interface RoutingEvent {
   itlMs: number | null;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Part of `inputTokens` or `outputTokens`; null when the provider does not report it. */
+  cacheReadTokens?: number | null;
+  cacheWriteTokens?: number | null;
+  reasoningTokens?: number | null;
   cost: number | null;
   retries: number;
   fallbackUsed: boolean;
@@ -80,6 +88,8 @@ export interface RoutingEvent {
   connectionId: string | null;
   /** API key id that authorized this request (usage attribution). Never the raw key. */
   apiKeyId: string | null;
+  /** Client tool label: the launched tool, else derived from User-Agent (e.g. "codex"). See agentContext. */
+  client?: string | null;
   ts: number;
 }
 
@@ -182,11 +192,16 @@ export function createRoutingEvent(input: {
   provider: string;
   model: string;
   strategy?: string | null;
+  comboName?: string | null;
+  requestedModel?: string | null;
   latencyMs: number;
   ttftMs?: number | null;
   itlMs?: number | null;
   inputTokens?: number | null;
   outputTokens?: number | null;
+  cacheReadTokens?: number | null;
+  cacheWriteTokens?: number | null;
+  reasoningTokens?: number | null;
   cost?: number | null;
   retries?: number;
   fallbackUsed?: boolean;
@@ -195,6 +210,7 @@ export function createRoutingEvent(input: {
   finishReason?: string | null;
   connectionId?: string | null;
   apiKeyId?: string | null;
+  client?: string | null;
   ts?: number;
 }): RoutingEvent {
   return {
@@ -205,11 +221,16 @@ export function createRoutingEvent(input: {
     provider: input.provider || "unknown",
     model: input.model || "unknown",
     strategy: input.strategy ?? "direct",
+    comboName: input.comboName ?? null,
+    requestedModel: input.requestedModel ?? null,
     latencyMs: Math.max(0, input.latencyMs || 0),
     ttftMs: input.ttftMs ?? null,
     itlMs: input.itlMs ?? null,
     inputTokens: input.inputTokens ?? null,
     outputTokens: input.outputTokens ?? null,
+    cacheReadTokens: input.cacheReadTokens ?? null,
+    cacheWriteTokens: input.cacheWriteTokens ?? null,
+    reasoningTokens: input.reasoningTokens ?? null,
     cost: input.cost ?? null,
     retries: input.retries ?? 0,
     fallbackUsed: input.fallbackUsed ?? false,
@@ -218,6 +239,7 @@ export function createRoutingEvent(input: {
     finishReason: input.finishReason ?? null,
     connectionId: input.connectionId ?? null,
     apiKeyId: input.apiKeyId ?? null,
+    client: input.client ?? null,
     ts: input.ts ?? Date.now(),
   };
 }

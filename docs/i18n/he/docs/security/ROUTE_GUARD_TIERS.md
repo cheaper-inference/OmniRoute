@@ -6,36 +6,36 @@
 
 ## סקירה כללית
 
-כל נתיבי API הניהול של OmniRoute מסווגים לאחת משלוש רמות
-הגנה. הסיווג סטטי, מוגדר ב-`src/server/authz/routeGuard.ts`,
-ונבדק לפני הפעלת כל ענף אימות אחר.
+כל מסלולי OmniRoute ניהול API מסווגים לאחת משלוש שכבות הגנה. הסיווג הוא סטטי, מוגדר ב- `src/server/authz/routeGuard.ts` ומוערך לפני הפעלת ענף אישור אחר.
+
+במהדורת Microsoft Store, מדיניות הניהול מחילה `LOCAL_ONLY` תחילה, ולאחר מכן מחזירה `403 STORE_EDITION_DISABLED` עבור מסלולים מוגבלים. זה חוסם כל שיטה אצל מטפלי שירות משובצים תחת `/api/services`, כולל קריאות סטטוס ומודל, ובבדיקת העדכון של CLIProxyAPI תחת `/api/version-manager/check-update`. זה גם חוסם מוטציות תחת `/api/local` (משגרי שירותים מקומיים), `/api/vnc-session`, `/api/system/version` (עדכוני לוח מחוונים) ו- `/api/plugins/marketplace/install`, לצד פעולות מוגבלות MITM, בדיקת תעבורה, מנהרות בינאריות ופעולות מנהל גרסאות. צינור ההרשאות עונה ישירות על טיסות מוקדמות CORS. הכישורים המובנים `eval_code` ו- `execute_command` אוכפים את הגבלת המהדורה לפני הפעלת רץ ארגז החול.
 
 ## שכבות
 
 ### שכבה 1 — LOCAL_ONLY
 
-**נאכף על ידי:** `isLocalOnlyPath(path)` → בדיקת מארח הלולאה** לַעֲקוֹף:** אין כברירת מחדל. צר גזירה עבור נתיבים ב- `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` כאשר הבקשה נושאת מפתח API חוקי עם היקף `manage` (ראה [Manage-scope carve-out](#manage-scope-carve-out) ).
+**נאכף על ידי:** `isLocalOnlyPath(path)` → בדיקת לולאה מארח** לַעֲקוֹף:** אין כברירת מחדל. צר גזירה עבור נתיבים ב- `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` כאשר הבקשה נושאת מפתח API חוקי עם היקף `manage` (ראה [Manage-scope carve-out](#manage-scope-carve-out) ).
 
 מסלולים אלו מולידים תהליכי צאצא או מבצעים קוד זמן ריצה. חשיפתם לתעבורה שאינה חוזרת בלולאה תאפשר לתוקף שהשיג JWT חוקי (למשל, דרך מנהרה של Cloudflared/Ngrok ) להפעיל תהליך השראת — מחלקה CVE ידועה ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**מה זה GHSA-fhh6-4qxv-rpqj (שיעור ההתקפה):** שרת management/agent חושף נקודת קצה שמפעילה תת-תהליך (`npm install`, `node`, דפדפן, proxy, `git`, `tar`, ...). אם ניתן להגיע לנקודת הקצה הזו מ- — מחוץ למארח בגלל שהמפעיל שם OmniRoute מאחורי מנהרת nginx/Cloudflare/Tailscale ו- JWT דלף, או שה-autch הוגדר בצורה שגויה — התוקף הופך את "התקשר ל- API" ל"הפעל פקודה על המארח" (ביצוע קוד מרחוק). OmniRoute סוגרת זאת באכיפת א** בדיקת מארח loopback ללא תנאי, לפני כל בדיקת אישור** , בכל מסלול המסוגל להשריץ: אסימון דלף מעל מנהרה עדיין לא יכול להגיע להשריץ.
+**מה זה GHSA-fhh6-4qxv-rpqj (מעמד ההתקפה):** שרת management/agent חושף נקודת קצה שמפעילה תת-תהליך (`npm install`, `node`, דפדפן, proxy, `git`, `tar`, ...). אם ניתן להגיע לנקודת הקצה הזו מ- — מחוץ למארח בגלל שהמפעיל שם OmniRoute מאחורי מנהרת nginx/Cloudflare/Tailscale ו- JWT דלף, או שה-autch הוגדר בצורה שגויה — התוקף הופך את "התקשר ל- API" ל"הפעל פקודה על המארח" (ביצוע קוד מרחוק). OmniRoute סוגרת זאת באכיפת א** בדיקת מארח loopback ללא תנאי, לפני כל בדיקת אישור** , בכל מסלול המסוגל להשריץ: אסימון דלף מעל מנהרה עדיין לא יכול להגיע להשריץ.
 
 **סט LOCAL_ONLY המלא.** המקור הסמכותי הוא `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ב- `src/server/authz/routeGuard.ts`; הטבלה למטה משקפת את המצב הנוכחי. שער `check-route-guard-membership` מונה כל `route.ts` תחת הקידומות המסוגלות להשריץ ונכשל ב- CI אם בכלל לא מסווג מקומי בלבד.
 
 | קידומת / תבנית                                                                                           | למה זה מקומי בלבד                                                                        |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | שרת MCP — מייצר stdio bridges + SSE מטפלים                                               |
+| `/api/mcp/`                                                                                              | MCP — מייצר stdio bridges + SSE                                                          |
 | `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — מבצע קוד פלאגין שרירותי                                               |
 | `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | כותבי הגדרות לכלי שיכולים לגעת בכלי binaries/config במארח                                |
 | `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | אותו שרצת `getCliRuntimeStatus()` כמו ששת האחים למעלה (GHSA-35fw-cv32-2373)              |
 | `/api/cli-tools/{all-statuses,status,detect}`                                                            | בדיקות מלאי CLI — spawn `command -v` / `--version` לכל כלי (GHSA-35fw-cv32-2373)         |
 | `/api/cli-tools/antigravity-mitm`                                                                        | בקרת פרוקסי Antigravity MITM (פרוקסי מערכת spawns/points )                               |
-| `/api/modality-bridge/video/`                                                                            | בדיקה קפדנית של Video Bridge עם לולאה אמינה וגשר חילוץ פנימי                             |
+| `/api/modality-bridge/video/`                                                                            | בדיקה קפדנית של גשר וידאו עם לולאה מהימנה וגשר חילוץ פנימי                               |
 | `/api/services/`                                                                                         | שירותים משובצים (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn     |
 | `/dashboard/providers/services/`                                                                         | פרוקסי הפוך ל- UIs בשירות מוטבע                                                          |
 | `/api/tunnels/cloudflared`                                                                               | Installs/spawns הבינארי של ענן מתפרע                                                     |
 | `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled על המארח                                                    |
-| `/api/copilot/`                                                                                          | מנהל התקן LLM לא מאומת — CLI-בלבד כברירת מחדל                                            |
+| `/api/copilot/`                                                                                          | מנהל התקן LLM לא מאומת — CLI בלבד כברירת מחדל                                            |
 | `/api/tools/agent-bridge/`                                                                               | AgentBridge — מולידה MITM + DNS                                                          |
 | `/api/tools/traffic-inspector/`                                                                          | מפקח התנועה — http-proxy listener + מערכת פרוקסי                                         |
 | `/api/settings/mitm`                                                                                     | מאפשר יירוט MITM (מצב פרוקסי ברמת המערכת)                                                |
@@ -49,6 +49,7 @@
 | `/api/jobs`, `/api/jobs/`                                                                                | Job Runner control — מבצע עבודה מתוכננת בצד המארח                                        |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` לפני ייבוא קרדס                                          |
 | `/api/oauth/kiro/auto-import`                                                                            | קורא קבצי אישור Kiro CLI מהמארח                                                          |
+| `/api/oauth/cliproxy-import`                                                                             | קורא קבצי אישור CLIProxyAPI מהמארח ומייבא אותם כחיבורים                                  |
 | `/api/skills/collect/`                                                                                   | איסוף מיומנויות — detects/installs כלי עבודה מקומיים                                     |
 | `/api/skills/install`, `/api/skills/executions`                                                          | רישום מטפל במיומנויות + ביצוע — להגיע למיכל ארגז חול השרצים (GHSA-jx89)                  |
 | `/api/discovery/`                                                                                        | בדיקות מקומיות לגילוי network/provider                                                   |
@@ -73,24 +74,25 @@
 
 כמה נתיבים LOCAL_ONLY פטורים עבור `GET`/`HEAD`/`OPTIONS` בלבד, לפי נתיב מדויק (`LOCAL_ONLY_API_GET_EXEMPTIONS`): הקריאה לא מבצעת שרצים, שיטות הכתיבה כן. `GET /api/skills/executions` הוא אחד מהם — זה מפרט שורות ביצוע מאוחסנות (שתי SQLite קריאות) כך ש-Skills > Executions נטען על לוח מחוונים מרוחק, בעוד `POST /api/skills/executions`, שמפעיל מיומנות ומגיע ל-sawn של מיכל ארגז החול, נשאר ב-loopback בלבד. קריאה פטורה נופלת לדרגת MANAGEMENT.
 
-**#7895 — `mcp:connect` היקף צר:** ה- `/api/mcp/` carve-out ALSO מקבל מפתח נושא המחזיק את היקף `mcp:connect` הצר (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), מסומן באמצעות `hasMcpConnectOrManageScope()` ב- `src/server/authz/policies/management.ts`. זה נועד ל- `/api/mcp/` ONLY — `mcp:connect` אינו מעניק דבר בשום מסלול ניהול אחר (כולל כל קידומת עוקפת LOCAL_ONLY אחרת, אם אי פעם תתווסף), והוא אינו נכלל בכוונה ב- `MANAGEMENT_API_KEY_SCOPES`. מפתח שמחזיק `manage`/`admin` עדיין מעביר את ה-carve-out בדיוק כמו קודם; `mcp:connect` היא אלטרנטיבה בעלת הרשאות נמוכות יותר עבור מתקשרים מרוחקים ל-MCP בלבד שאינם צריכים גישה רחבה לניהול.
+**#7895 — `mcp:connect` היקף צר:** ה- `/api/mcp/` carve-out ALSO מקבל מפתח נושא המחזיק את היקף `mcp:connect` הצר (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), מסומן באמצעות `hasMcpConnectOrManageScope()` ב- `src/server/authz/policies/management.ts`. זה מוקף לנתיבי התחבורה MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` בפוליסה) — כל מסלול `/api/mcp/*` אחר, כולל `/api/mcp/restart`, צריך `manage`/`admin`. `mcp:connect` לא מעניק דבר בשום נתיב ניהול אחר (כולל כל קידומת עוקפת LOCAL_ONLY אחרת, אם אי פעם תתווסף), והוא אינו נכלל בכוונה ב- `MANAGEMENT_API_KEY_SCOPES`. מפתח המחזיק `manage`/`admin` עדיין מעביר את ה-carve-out בדיוק כמו קודם; `mcp:connect` היא אלטרנטיבה בעלת הרשאות נמוכות יותר עבור מתקשרים מרוחקים ל-MCP בלבד שאינם צריכים גישה רחבה לניהול.
 
-| בַּקָשָׁה                                       | נָתִיב                     | תוֹצָאָה        |
-| ----------------------------------------------- | -------------------------- | --------------- |
-| ללא לופ-בק, ללא Bearer                          | `/api/mcp/*`               | 403 LOCAL_ONLY  |
-| Non-loopback, Bearer עם היקף `manage`           | `/api/mcp/*`               | לְהַתִיר        |
-| Non-loopback, Bearer עם היקף `mcp:connect`      | `/api/mcp/*`               | לְהַתִיר        |
-| Non-loopback, Bearer ללא `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY  |
-| Non-loopback, Bearer עם היקף `mcp:connect`      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY  |
-| Non-loopback, Bearer עם היקף `manage`           | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY  |
-| לופבק, any/no נושא                              | כל LOCAL_ONLY              | אפשר (שער עובר) |
+| בַּקָשָׁה                                       | נָתִיב                               | תוֹצָאָה        |
+| ----------------------------------------------- | ------------------------------------ | --------------- |
+| ללא לופ-בק, ללא Bearer                          | `/api/mcp/*`                         | 403 LOCAL_ONLY  |
+| Non-loopback, Bearer עם היקף `manage`           | `/api/mcp/*`                         | לְהַתִיר        |
+| Non-loopback, Bearer עם היקף `mcp:connect`      | `/api/mcp/{stream,sse,status,tools}` | לְהַתִיר        |
+| Non-loopback, Bearer עם היקף `mcp:connect`      | `/api/mcp/*` אחרת (למשל `restart`)   | 403 LOCAL_ONLY  |
+| Non-loopback, Bearer ללא `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY  |
+| Non-loopback, Bearer עם היקף `mcp:connect`      | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY  |
+| Non-loopback, Bearer עם היקף `manage`           | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY  |
+| לופבק, any/no נושא                              | כל LOCAL_ONLY                        | אפשר (שער עובר) |
 
 #### הדרכה וביקורת מפעילים
 
 אם אתה מפעיל OmniRoute מאחורי פרוקסי הפוך או מנהרה (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), בדיקת הלולאהבק עדיין מגינה על המסלולים בעלי יכולת השרצים מעל — בקשה שכתובת הלקוח שלה אינה loopback נדחתה עם `403 LOCAL_ONLY`** לפני הפעלת האישור** , כך ש- JWT דלף לא יכול להגיע ל-sawn. נותרו שתי תחומי אחריות של המפעיל:
 
 - **אל "תתקן" 403 על ידי זיוף IP של הלקוח כ-loopback.** הגדרת `X-Forwarded-For: 127.0.0.1`, או פרוקסי המשכתב את כתובת המקור ל-loopback, פותחת מחדש בדיוק את מחלקת RCE שכבה זו נסגרת. חשוף את ה- dashboard/API דרך ה-proxy — לעולם לא את המסלולים בעלי יכולת השרצים.
-- **שמור על מעקף היקף הניהול מינימלי.** כברירת מחדל, רק `/api/mcp/` וה- `/api/resilience/connections` לקריאה בלבד ניתנים לעקיפה, ורק עם מפתח `manage` -scoped API או הפעלה של לוח מחוונים מאומת. לעולם לא ניתן להוסיף את ה- `SPAWN_CAPABLE_PREFIXES` לרשימת העקיפה — סכימת ה-zod דוחה אותם ו- `isLocalOnlyBypassableByManageScope` שוללת אותם בזמן ריצה (הגנה-בעומק), וזה מה שלוח המחוונים מתכוון ב-"לא ניתן לעקוף". אותה רשימת הכחשה מכילה גם כמה מסלולים LOCAL_ONLY שאינם מובילים, אך לעולם אסור להגיע אליהם מרחוק גם ב- — `/api/oauth/kiro/auto-import` (קורא קבצי אישור Kiro מקומיים של מארח), `/api/discovery/` ו- `/api/issue-agent/`. מטעין הצילום בזמן הריצה מפיל גם ערכים כאלה משורת הגדרות מאוחסנות, והייבוא JSON מדור קודם (`/api/settings/import-json`) לעולם לא כותב את מפתחות העקיפה. כל רשומת `LOCAL_ONLY_API_PREFIXES` חייבת להיות ברשימת הדחיה או להיבדק ככשירה לעקיפה (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). מסלולים בעלי יכולת השרצה דינמית ונתיבים סטטיים תחת `/api/providers/` (למשל `/login`, `/refresh-cursor`) מכוסים על ידי ה- `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion מבוסס regex ב- `src/shared/constants/spawnCapablePrefixes.ts`, לא על ידי מערך `SPAWN_CAPABLE_PREFIXES` השטוח — המערך השטוח יצטרך לכסות את כל הקידומת `/api/providers/` כדי לתפוס אותם, שימוש לגיטימי מרחוק של bbboard של לוח מחוונים CRUD.
+- **שמור על מעקף היקף הניהול מינימלי.** כברירת מחדל, רק `/api/mcp/` וה- `/api/resilience/connections` לקריאה בלבד ניתנים לעקיפה, ורק עם מפתח `manage` -scoped API או הפעלה של לוח מחוונים מאומת. לעולם לא ניתן להוסיף את ה- `SPAWN_CAPABLE_PREFIXES` לרשימת העקיפה — סכימת ה-zod דוחה אותם ו- `isLocalOnlyBypassableByManageScope` שוללת אותם בזמן ריצה (הגנה-בעומק), וזה מה שלוח המחוונים מתכוון ב-"לא ניתן לעקוף". אותה רשימת הכחשה מכילה גם כמה מסלולים LOCAL_ONLY שאינם מובילים אך אסור להגיע אליהם מרחוק גם — `/api/oauth/kiro/auto-import` (קורא קבצי אישור Kiro מקומיים של מארח), `/api/oauth/cliproxy-import` (קורא את ספריית CLIProxyAPI auth במארח), `/api/discovery/` ו- `/api/issue-agent/`. מטעין הצילום בזמן הריצה מפיל גם ערכים כאלה משורת הגדרות מאוחסנות, וייבוא JSON מדור קודם (`/api/settings/import-json`) לעולם לא כותב את מפתחות העקיפה. כל רשומת `LOCAL_ONLY_API_PREFIXES` חייבת להיות ברשימת הדחיה או להיבדק ככשירה לעקיפה (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). מסלולים בעלי יכולת השרצה דינמית ונתיבים סטטיים תחת `/api/providers/` (למשל `/login`, `/refresh-cursor`) מכוסים על ידי ה- `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion המבוסס על regex ב- `src/shared/constants/spawnCapablePrefixes.ts`, לא על ידי מערך `SPAWN_CAPABLE_PREFIXES` השטוח — המערך השטוח יצטרך לכסות את כל הקידומת `/api/providers/` כדי לתפוס אותם, להרחיב יתר על המידה של לוח עצים מרוחק של מסלול של CRUD.
 
 **גישה לביקורת** — כדי לוודא ששום דבר מחוץ למארח לא מגיע למסלולים הבאים:
 
@@ -105,6 +107,8 @@
 | מַסלוּל                                                          | בדיקה דילגה עבור מתקשרים מרוחקים                                   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | בדיקת זמן ריצה CLI (`allowLocalRuntimeProbe`) ו-CLI-fallback spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | גילוי קטלוג של Rosebud CLI ; מתקשר מרחוק מקבל 403                  |
+| `POST /api/v1/images/generations`                                | דור רוזבאד CLI ; מתקשר מרחוק מקבל 403 לפני כל עבודה                |
 | `GET /api/headroom/status`                                       | `which headroom` ו-python `--version` בדיקות                       |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
 | `GET /api/tunnels/cloudflared` (פטור מ-GET מ- LOCAL_ONLY)        | חיפוש `which cloudflared` PATH                                     |
@@ -147,7 +151,7 @@
 
 ### אתחול בהתקנה טריה הוא — עם loopback בלבד על ידי עמית אמיתי, לא `Host`
 
-ללא סיסמת ניהול מוגדרת (וללא `INITIAL_PASSWORD`), `isAuthRequired()` ב- `src/shared/utils/apiAuth.ts` שומר על רצועת האתחול האנונימית פתוחה** רק עבור עמיתים בלולאה** . Loopback נקבע על פי אותות עמיתים מהימנים, לפי הסדר: עמית TCP אמיתי עם חותמת אסימון (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, מה שהמדיניות רואה), פסק דין `AUTHZ_HEADER_PEER_LOCALITY` של הצינור עצמו (מה שמטפלי המסלול רואים, מהימן רק בזמן `OMNIROUTE_PEER_STAMP_TOKEN` מוגדר), או עמית שקע אמיתי עבור מתקשרים ישירים. `Host` / `nextUrl.hostname` אף פעם לא נועצים, וכתיבת הסיסמה הראשונה (`POST /api/settings/require-login`) נמצאת תחת אותו אילוץ ולא פתוחה לכל עמית לרשת (GHSA-7pq4-8pvv-rx7r). `managementPolicy` מוציא את פסק דין `peerContext` משלו במפורש, כך שהכותרות של בקשת ORIGINAL (pre-strip) לעולם לא מחליטות על זה.
+ללא סיסמת ניהול מוגדרת (וללא `INITIAL_PASSWORD`), `isAuthRequired()` ב- `src/shared/utils/apiAuth.ts` שומר על רצועת האתחול האנונימית פתוחה** רק עבור עמיתים בלולאה** . Loopback נקבע על פי אותות עמית מהימן, לפי הסדר: עמית TCP אמיתי עם חותמת אסימון (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, מה שהמדיניות רואה), פסק דין `AUTHZ_HEADER_PEER_LOCALITY` של הצינור עצמו (מה שמטפלי המסלול רואים, מהימן רק בזמן `OMNIROUTE_PEER_STAMP_TOKEN` מוגדר), או עמית שקע אמיתי עבור מתקשרים ישירים. `Host` / `nextUrl.hostname` אף פעם לא נועצים, וכתיבת הסיסמה הראשונה (`POST /api/settings/require-login`) נמצאת תחת אותו אילוץ ולא פתוחה לכל עמית לרשת (GHSA-7pq4-8pvv-rx7r). `managementPolicy` מוציא את פסק דין `peerContext` משלו במפורש, כך שהכותרות של בקשת ORIGINAL (pre-strip) לעולם לא מחליטות על זה.
 
 ### שכבה 3 — MANAGEMENT (ברירת מחדל)
 
@@ -207,34 +211,32 @@ LOCAL_ONLY; מצב הכשל של מנגנון האימות מחזיר 503 (ול�
 | `tests/unit/authz/routeGuard.test.ts`        | בדיקות יחידה לעוזרי הרמות    |
 | `tests/unit/authz/management-policy.test.ts` | בדיקות יחידה עבור evaluate() |
 
-## תיעוד רמות אבטחה ב-OpenAPI
+## תיעוד שכבות אבטחה ב- OpenAPI
 
-בעת הוספת נתיב חדש אל `docs/openapi.yaml`, החילו את הרחבת הספק המתאימה
-אם הנתיב מסווג על ידי `routeGuard.ts`:
+בעת הוספת מסלול חדש ל- `docs/openapi.yaml`, החל את הרחבת הספק המתאימה אם המסלול מסווג לפי `routeGuard.ts`:
 
-| סיווג ב-routeGuard.ts         | הערת YAML                  | אכיפה                                        |
-| ----------------------------- | -------------------------- | -------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`    | חסום תמיד עבור חיבורים שאינם loopback        |
-| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true` | נדרש אימות גם כאשר `requireLogin=false`      |
-| נתיב admin/debug פנימי        | `x-internal: true`         | מוסתר כברירת מחדל מ-/dashboard/api-endpoints |
-| ללא סיווג (אימות ציבורי/רגיל) | (אין צורך בהערה)           | גישה רגילה הנשלטת על ידי `requireLogin`      |
+| routeGuard.ts                   | ביאור YAML                 | אַכִיפָה                                                  |
+| ------------------------------- | -------------------------- | --------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | רובד יישוב חל אלא אם כן פטור                              |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | אף אחד על הפעולה הפטורה    | שיטות בטוחות (GET/HEAD/OPTIONS) נשארות נגישות בשבילים אלו |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | אישור נדרש אפילו עם `requireLogin=false`                  |
+| admin/debug פנימי               | `x-internal: true`         | מוסתר מ-/dashboard/api-endpoints כברירת מחדל              |
+| אין (אישור ציבורי/רגיל)         | (אין צורך בהערה)           | גישה רגילה `requireLogin` -controlled                     |
 
-### אימות
+### מַתַן תוֹקֵף
 
-שני סקריפטים אוכפים עקביות בין הערות ה-YAML לבין `routeGuard.ts`:
+שני סקריפטים אוכפים עקביות בין הערות YAML ו- `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — נכשל אם הכיסוי נמוך מ-99%
-- `scripts/check/check-openapi-security-tiers.mjs` — נכשל אם הערות `x-loopback-only` או
-  `x-always-protected` אינן תואמות לקבועים בזמן ההידור
+- `scripts/check/check-openapi-coverage.mjs` — נכשל אם כיסוי < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — נכשל אם הערות `x-loopback-only` או `x-always-protected` חורגות מקבועי זמן ההידור
 
-שני הסקריפטים מופעלים ב-pre-commit hook וב-CI.
+שני התסריטים פועלים ב-pre-commit hook וב- CI.
 
-### כלל לזיהוי חיובי שגוי
+### כלל חיובי כוזב
 
-אם `x-always-protected` או `x-loopback-only` מסומן בנתיב שאינו נמצא בקבוע של
-`routeGuard.ts`, סקריפט הכיסוי נכשל. התיקון הוא תמיד ליישר את ה-YAML עם מה
-ש-`routeGuard.ts` אוכף בפועל — ולא להוסיף נתיבים אל `routeGuard.ts`
-מבלי לממש גם את לוגיקת האכיפה.
+נתיב רשום ב- `LOCAL_ONLY_API_GET_EXEMPTIONS` לא חייב לשאת `x-loopback-only` על פעולותיו בשיטה הבטוחה: זמן הריצה שומר עליהם נגישים בכוונה (לוח מחוונים המשרת במנהרה סוקר אותם), כך שהביאור ידרוש יתר על המידה. הבודק אוכף גם את הכיוון הזה.
+
+אם `x-always-protected` או `x-loopback-only` מסומנים במסלול שהוא NOT בקבוע `routeGuard.ts`, סקריפט הכיסוי נכשל. התיקון הוא תמיד ליישר את ה- YAML למה ש- `routeGuard.ts` באמת אוכף — לא להוסיף מסלולים ל- `routeGuard.ts` מבלי ליישם גם את לוגיקה האכיפה.
 
 ---
 

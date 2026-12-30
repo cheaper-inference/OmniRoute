@@ -122,6 +122,12 @@ Establezca `"geminiSanitization": false` para desactivarlo.
 
 Las variables de entorno deben llegar al proceso del servidor de código abierto: cuando el host se ejecuta como un servicio, el shell que ejecuta `opencode models` y el entorno del servidor son diferentes, así que exporte la clave donde la lee el servidor.
 
+### Accesorios PDF en modelos Codex OAuth
+
+OpenCode v2 utiliza las modalidades de entrada anunciadas por su puerta de enlace OmniRoute. Una conexión OpenAI directa tiene su propio catálogo, por lo que el mismo nombre de modelo puede mostrar diferentes capacidades. El prefijo `cx/` selecciona el proveedor OAuth Codex OmniRoute, no el APIOpenAI directo.
+
+Si una entrada `cx/` en el `GET /v1/models` de su puerta de enlace enumera solo `text` y `image` en `input_modalities`, el complemento no anuncia la entrada PDF para esa entrada. Un indicador de imagen adjunta no implica compatibilidad con PDF. Si la puerta de enlace ya incluye `pdf` pero OpenCode no, permita que el complemento actualice su catálogo en caché y luego reinicie OpenCode si el selector aún está obsoleto. Un solo cambio en las modalidades de entrada puede actualizar el catálogo almacenado en caché sin provocar una recarga en el host en ejecución. Si la puerta de enlace no incluye `pdf`, ni una actualización ni un reinicio lo agregarán. Utilice una ruta que anuncie explícitamente la entrada PDF cuando necesite archivos adjuntos PDF.
+
 ## Véase también
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — todas las integraciones de CLI `setup-*`, incluida la

@@ -13,6 +13,7 @@ import {
   emitRoutingEvent,
   outcomeFromStatus,
 } from "../../services/routing/index.ts";
+import { routingUsageDetails } from "../../utils/usageTracking.ts";
 import { routingFinishReason } from "./routingFinishReason.ts";
 import type { RoutingTraceContext } from "./routingTraceContext.ts";
 
@@ -31,6 +32,8 @@ export type StreamingRoutingEventArgs = Partial<RoutingTraceContext> & {
   model: string | null | undefined;
   isCombo?: boolean;
   comboStrategy?: string | null;
+  comboName?: string | null;
+  requestedModel?: string | null;
   startTime: number;
   ttft?: number | null;
   streamItlMs?: number | null;
@@ -40,6 +43,7 @@ export type StreamingRoutingEventArgs = Partial<RoutingTraceContext> & {
   streamResponseBody?: unknown;
   connectionId?: string | null;
   apiKeyId?: string | null;
+  client?: string | null;
   serviceTier?: string;
   calculateCost: CostResolver;
   /** Test seam: receives the built event instead of the real emitter. */
@@ -73,11 +77,14 @@ function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
     provider: args.provider || "unknown",
     model: args.model || "unknown",
     strategy: args.isCombo ? (args.comboStrategy ?? "combo") : "direct",
+    comboName: args.comboName,
+    requestedModel: args.requestedModel,
     latencyMs: Date.now() - args.startTime,
     ttftMs: nonNegative(args.ttft),
     itlMs: nonNegative(args.streamItlMs),
     inputTokens: finiteTokens(args.streamUsage, "prompt_tokens"),
     outputTokens: finiteTokens(args.streamUsage, "completion_tokens"),
+    ...routingUsageDetails(args.streamUsage),
     cost,
     retries: 0,
     fallbackUsed: false, // combo-level fallback tracked by decisionTrace
@@ -86,6 +93,7 @@ function buildEvent(args: StreamingRoutingEventArgs, cost: number | null) {
     finishReason: routingFinishReason(args.streamResponseBody),
     connectionId: args.connectionId ?? null,
     apiKeyId: args.apiKeyId ?? null,
+    client: args.client,
   });
 }
 

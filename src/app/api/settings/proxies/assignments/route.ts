@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       ? assignments.filter((entry) => entry.scopeId === scopeId)
       : assignments;
     return Response.json({ items: filtered, total: filtered.length });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to load proxy assignments");
   }
 }

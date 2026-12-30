@@ -8,6 +8,7 @@
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isNextBuildPhase } from "@/lib/buildPhase";
 import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
@@ -287,32 +288,31 @@ export async function registerQuotaFetchers(): Promise<void> {
     { registerCodexQuotaFetcher },
     { registerBailianCodingPlanQuotaFetcher },
     { registerQwenTokenPlanQuotaFetcher },
-    { registerCrofUsageFetcher },
     { registerDeepseekQuotaFetcher },
     { registerMoonshotQuotaFetcher, registerMoonshotFetchersForNodes },
     { registerSensenovaQuotaFetcher, registerSensenovaFetchersForNodes },
     { registerOpenrouterQuotaFetcher },
     { registerOpencodeQuotaFetcher },
     { registerGrokWebQuotaFetcher },
+    { registerGoogleAiUltraQuotaFetcher },
     { registerGenericQuotaFetchers },
   ] = await Promise.all([
     import("@omniroute/open-sse/services/codexQuotaFetcher"),
     import("@omniroute/open-sse/services/bailianQuotaFetcher"),
     import("@omniroute/open-sse/services/qwenTokenPlanQuotaFetcher"),
-    import("@omniroute/open-sse/services/crofUsageFetcher"),
     import("@omniroute/open-sse/services/deepseekQuotaFetcher"),
     import("@omniroute/open-sse/services/moonshotQuotaFetcher"),
     import("@omniroute/open-sse/services/sensenovaQuotaFetcher"),
     import("@omniroute/open-sse/services/openrouterQuotaFetcher"),
     import("@omniroute/open-sse/services/opencodeQuotaFetcher"),
     import("@omniroute/open-sse/services/grokQuotaFetcher"),
+    import("@/lib/usage/googleAiUltraQuotaFetcher"),
     import("@omniroute/open-sse/services/genericQuotaFetcher"),
   ]);
 
   registerCodexQuotaFetcher();
   registerBailianCodingPlanQuotaFetcher();
   registerQwenTokenPlanQuotaFetcher();
-  registerCrofUsageFetcher();
   registerDeepseekQuotaFetcher();
   registerMoonshotQuotaFetcher();
   registerSensenovaQuotaFetcher();
@@ -332,6 +332,7 @@ export async function registerQuotaFetchers(): Promise<void> {
   registerOpenrouterQuotaFetcher();
   registerOpencodeQuotaFetcher();
   registerGrokWebQuotaFetcher();
+  registerGoogleAiUltraQuotaFetcher();
   registerGenericQuotaFetchers();
 
   console.log("[STARTUP] Quota fetchers registered");
@@ -545,6 +546,15 @@ export async function startOptionalBootSubsystems(
     .map((subsystem) => subsystem.name);
 }
 
+async function startAntigravityGoTls(): Promise<void> {
+  if (isNextBuildPhase()) return;
+  // Install the DB-backed resolver before startup reads the flag.
+  await import("@/shared/utils/featureFlags");
+  const { startAntigravityGoTlsAtBoot } =
+    await import("@omniroute/open-sse/utils/antigravityGoTlsStartup.ts");
+  await startAntigravityGoTlsAtBoot();
+}
+
 export async function registerNodejs(): Promise<void> {
   markServerStarting();
 
@@ -563,8 +573,9 @@ export async function registerNodejs(): Promise<void> {
   // in the boot graph (requestDedup never imports healthzLag — 0d proof).
   try {
     const { startEventLoopStallRecorder } = await import("@/lib/healthzLag");
-    const { getInflightCount } = await import("@omniroute/open-sse/services/requestDedup.ts");
-    startEventLoopStallRecorder({ sampler: () => getInflightCount() });
+    // Sample real in-flight requests (pendingById), not the dedup map.
+    const { getInflightRequestCount } = await import("@/lib/usage/usageHistory");
+    startEventLoopStallRecorder({ sampler: () => getInflightRequestCount() });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Event loop stall recorder failed to start (non-fatal):", msg);
@@ -632,6 +643,7 @@ export async function registerNodejs(): Promise<void> {
   }
 
   await ensureSecrets();
+  await startAntigravityGoTls();
   await Promise.all([
     import("@/lib/env/runtimeEnv").then(({ enforceWebRuntimeEnv }) => enforceWebRuntimeEnv()),
     // Warn loudly at boot if STORAGE_ENCRYPTION_KEY is missing in production.
@@ -657,11 +669,18 @@ export async function registerNodejs(): Promise<void> {
   // Terminal states (banned / expired / credits_exhausted) are intentionally kept.
   // See: https://github.com/cheaper-inference/OmniRoute/issues/3625 (Part A)
   try {
-    const { clearStaleCrashCooldowns } = await import("@/lib/db/providers");
+    const { clearStaleCrashCooldowns, clearCoolingForOptedOutConnections } =
+      await import("@/lib/db/providers");
     const { cleared } = clearStaleCrashCooldowns();
     if (cleared > 0) {
       console.log(
         `[STARTUP] Cleared ${cleared} stale transient connection cooldown(s) from prior crash (#3625)`
+      );
+    }
+    const optedOut = clearCoolingForOptedOutConnections().cleared;
+    if (optedOut > 0) {
+      console.log(
+        `[STARTUP] Cleared transient cooling on ${optedOut} disableCooling connection(s)`
       );
     }
   } catch (err: unknown) {
@@ -698,6 +717,13 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not scan provider-prefix collisions (non-fatal).");
   }
   await warmAdaptiveVirtualLanesIntoRuntime();
+  try {
+    const { warnResilienceEnvOverridesAtBoot } =
+      await import("@/lib/resilience/envOverrideWarning");
+    await warnResilienceEnvOverridesAtBoot();
+  } catch {
+    console.warn("[STARTUP] Could not check resilience env overrides (non-fatal).");
+  }
 
   const [
     { initGracefulShutdown },
@@ -714,6 +740,7 @@ export async function registerNodejs(): Promise<void> {
     { ensurePersistentManagementPasswordHash },
     { skillExecutor },
     { registerBuiltinSkills },
+    { initPreRequestRegistry },
   ] = await Promise.all([
     import("@/lib/gracefulShutdown"),
     import("@/lib/apiBridgeServer"),
@@ -729,6 +756,7 @@ export async function registerNodejs(): Promise<void> {
     import("@/lib/auth/managementPassword"),
     import("@/lib/skills/executor"),
     import("@/lib/skills/builtins"),
+    import("@/lib/middleware/registry"),
   ]);
 
   // Proxy health scheduler (auto-removes dead proxies on interval)
@@ -745,9 +773,11 @@ export async function registerNodejs(): Promise<void> {
   startSpendBatchWriter();
   registerDefaultGuardrails();
   registerBuiltinSkills(skillExecutor);
+  initPreRequestRegistry();
   console.log("[STARTUP] Spend batch writer started");
   console.log("[STARTUP] Guardrail registry initialized");
   console.log("[STARTUP] Builtin skill handlers registered");
+  console.log("[STARTUP] Pre-request middleware registry initialized");
   // Request-path gate (not a background service): with "auto-apply banked resets" off it
   // defers to the per-account autoLimitReset toggle, so behavior is unchanged.
   const { registerClaudeSessionResetPolicy } = await import("@/lib/usage/claudeSessionResetPolicy");
@@ -917,22 +947,12 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not start credential health scheduler:", msg);
   }
 
+  let scheduleBootLogCleanup: (() => void) | null = null;
   try {
-    const { initAuditLog, cleanupExpiredLogs } = await import("@/lib/compliance/index");
-    initAuditLog();
+    const compliance = await import("@/lib/compliance/index");
+    compliance.initAuditLog();
+    scheduleBootLogCleanup = compliance.scheduleBootLogCleanup;
     console.log("[COMPLIANCE] Audit log table initialized");
-
-    const cleanup = await cleanupExpiredLogs();
-    if (
-      cleanup.deletedUsage ||
-      cleanup.deletedCallLogs ||
-      cleanup.deletedProxyLogs ||
-      cleanup.deletedRequestDetailLogs ||
-      cleanup.deletedAuditLogs ||
-      cleanup.deletedMcpAuditLogs
-    ) {
-      console.log("[COMPLIANCE] Expired log cleanup:", cleanup);
-    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[COMPLIANCE] Could not initialize audit log:", msg);
@@ -1030,6 +1050,15 @@ export async function registerNodejs(): Promise<void> {
           console.warn("[STARTUP] backup schedule job failed to start (non-fatal):", msg);
         }),
 
+      // Opt-in repeated-400 advisory (OMNIROUTE_REPEATED_400_ADVISORY, default off): a 5-minute
+      // read-only scan that writes one audit row per account and error. Self-gated: no-op when off.
+      import("@/lib/jobs/repeated400Advisory")
+        .then((m) => m.startRepeated400AdvisoryJob())
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn("[STARTUP] repeated-400 advisory failed to start (non-fatal):", msg);
+        }),
+
       // Optional subsystems (dashboard, catalog enrichment, embedded
       // services…): skipped entirely in headless mode — see OPTIONAL_BOOT_SUBSYSTEMS.
       startOptionalBootSubsystems(),
@@ -1045,4 +1074,18 @@ export async function registerNodejs(): Promise<void> {
     .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
   markServerReady();
+
+  // The retention pass can spend minutes clearing a large expired
+  // usage_history backlog, and it yields one UTC day at a time. Schedule it
+  // only after all startup awaits and readiness, so its timer cannot fire
+  // before startup completes (#23792); registerNodejs() never awaits the pass,
+  // and the scheduled cleanup waits for it to finish instead of overlapping.
+  if (scheduleBootLogCleanup) {
+    try {
+      scheduleBootLogCleanup();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[COMPLIANCE] Could not schedule expired log cleanup:", msg);
+    }
+  }
 }

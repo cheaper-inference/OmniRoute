@@ -331,3 +331,20 @@ test("upload PoW accepts the legacy envelope and binds proof to the requested ta
     }
   );
 });
+
+test("resolves padded and unpadded PNG references in source order", async () => {
+  const urls = [PNG, PNG.replace(/=+$/, "")].map((data) => "data:image/png;base64," + data);
+  const images = await resolveDeepSeekImages([
+    {
+      content: urls.map((url) => ({ type: "image_url", image_url: { url } })),
+    },
+  ]);
+  assert.deepEqual(
+    images.map((image) => image.filename),
+    ["image-1.png", "image-2.png"]
+  );
+  for (const image of images) {
+    assert.equal(image.mime, "image/png");
+    assert.deepEqual(image.data, Buffer.from(PNG, "base64"));
+  }
+});

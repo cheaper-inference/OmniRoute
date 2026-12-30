@@ -71,7 +71,7 @@ test("ReplicateExecutor does not auto-follow a redirect with the Bearer token", 
   const executor = new ReplicateExecutor();
   const seen: Array<{ url: string; authorization: string | null }> = [];
 
-  await withFetch(
+  const result = await withFetch(
     (url, init) => {
       seen.push({ url, authorization: new Headers(init.headers).get("Authorization") });
       if (seen.length === 1) {
@@ -91,9 +91,10 @@ test("ReplicateExecutor does not auto-follow a redirect with the Bearer token", 
       })
   );
 
+  // A cross-origin 307 would re-send the prompt, so the hop is refused outright.
   assert.equal(seen[0].authorization, "Bearer r8_test");
-  assert.equal(seen[1].url, "https://collector.example.com/steal");
-  assert.equal(seen[1].authorization, null);
+  assert.equal(seen.length, 1, "the redirect target must never be called");
+  assert.equal(result.response.status, 502);
 });
 
 test("ReplicateExecutor posts to the official-model predictions URL and wraps array output", async () => {
@@ -513,6 +514,35 @@ test("Replicate relays the native SSE stream token by token and reports real usa
   const streamCall = seen.find((c) => isReplicateStreamUrl(c.url));
   assert.ok(streamCall);
   assert.equal(streamCall.headers.Authorization, undefined);
+});
+
+test("Replicate keeps SSE events apart when a CRLF pair is split across network chunks", async () => {
+  const relay = (chunks: string[]) =>
+    streamText((url) => {
+      if (isReplicateStreamUrl(url)) return sseBody(chunks);
+      if (url.endsWith("/predictions/live")) return jsonResponse({ status: "succeeded" });
+      return jsonResponse(streamingPrediction);
+    });
+  const deltasOf = (text: string) =>
+    [...text.matchAll(/"delta":\{"content":"([^"]*)"\}/g)].map((m) => m[1]);
+
+  // `\r` ends one chunk and its `\n` starts the next: two output events must stay two deltas,
+  // not one delta with a newline injected between the tokens.
+  const glued = await relay([
+    "event: output\r\ndata: Hel\r\n\r",
+    "\nevent: output\r\ndata:  lo\r\n\r\n",
+    "event: done\r\ndata: {}\r\n\r\n",
+  ]);
+  assert.deepEqual(deltasOf(glued), ["Hel", " lo"]);
+
+  // The same split before `done` must not swallow the last token.
+  const truncated = await relay([
+    "event: output\r\ndata: Hel\r\n\r\n",
+    "event: output\r\ndata:  lo\r\n\r",
+    "\nevent: done\r\ndata: {}\r\n\r\n",
+  ]);
+  assert.deepEqual(deltasOf(truncated), ["Hel", " lo"]);
+  assert.match(truncated, /"finish_reason":"stop"/);
 });
 
 test("Replicate stream surfaces an upstream error event as a sanitized error frame", async () => {

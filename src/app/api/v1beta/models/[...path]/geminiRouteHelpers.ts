@@ -6,11 +6,14 @@ import { countTextTokens, type TokenizerContext } from "@/shared/utils/tiktokenC
 
 export type GeminiAction = "generateContent" | "streamGenerateContent" | "countTokens";
 
-const GEMINI_ACTIONS: ReadonlySet<string> = new Set([
+/** The Gemini methods the POST route serves; the model list advertises exactly these. */
+export const GEMINI_SERVED_METHODS: readonly GeminiAction[] = [
   "generateContent",
   "streamGenerateContent",
   "countTokens",
-]);
+];
+
+const GEMINI_ACTIONS: ReadonlySet<string> = new Set(GEMINI_SERVED_METHODS);
 
 export interface ParsedGeminiModelPath {
   model: string;

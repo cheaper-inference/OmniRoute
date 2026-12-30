@@ -6,125 +6,111 @@
 
 ## `claude-web`
 
-`claude-web`, ದೃಢೀಕರಿಸಿದ `claude.ai` ಬ್ರೌಸರ್ ಸೆಷನ್ ಮೂಲಕ OpenAI-ಸ್ವರೂಪದ ಚಾಟ್ ವಿನಂತಿಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ. ಎಕ್ಸಿಕ್ಯೂಟರ್ ಒದಗಿಸಲಾದ ಕುಕಿಯನ್ನು ಸಾಮಾನ್ಯೀಕರಿಸುತ್ತದೆ, ದೃಢೀಕರಿಸಿದ ಒಂದು ಸಂಸ್ಥೆಯನ್ನು ನಿರ್ಧರಿಸುತ್ತದೆ, ಸಂಭಾಷಣೆಯ ಸ್ಥಿತಿಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತದೆ, ನೇರ ಅಥವಾ ಬ್ರೌಸರ್ ಟ್ರಾನ್ಸ್ಪೋರ್ಟ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ ಮತ್ತು ಅಪ್ಸ್ಟ್ರೀಮ್ SSE ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಕಟ್ಟುನಿಟ್ಟಾಗಿ ಪರಿವರ್ತಿಸುತ್ತದೆ. ಆರ್ಕೆಸ್ಟ್ರೇಶನ್ `open-sse/executors/claude-web.ts:320` ನಲ್ಲಿದೆ.
+`claude-web` ದೃಢೀಕೃತ `claude.ai` ಬ್ರೌಸರ್ ಸೆಷನ್ ಮೂಲಕ OpenAI- ಫಾರ್ಮ್ಯಾಟ್ ಚಾಟ್ ವಿನಂತಿಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ. ಎಕ್ಸಿಕ್ಯೂಟರ್ ಸರಬರಾಜು ಮಾಡಿದ ಕುಕೀಯನ್ನು ಸಾಮಾನ್ಯಗೊಳಿಸುತ್ತಾನೆ, ಒಂದು ದೃಢೀಕೃತ ಸಂಸ್ಥೆಯನ್ನು ಪರಿಹರಿಸುತ್ತಾನೆ, ಸಂಭಾಷಣೆಯ ಸ್ಥಿತಿಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಾನೆ, ನೇರ ಅಥವಾ ಬ್ರೌಸರ್ ಸಾರಿಗೆಯನ್ನು ಆಯ್ಕೆಮಾಡುತ್ತಾನೆ ಮತ್ತು ಅಪ್ಸ್ಟ್ರೀಮ್ SSE ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಕಟ್ಟುನಿಟ್ಟಾಗಿ ಭಾಷಾಂತರಿಸುತ್ತಾನೆ. ಆರ್ಕೆಸ್ಟ್ರೇಶನ್ `open-sse/executors/claude-web.ts:320` ನಲ್ಲಿದೆ.
 
-> **Web Cookie ಪೂರೈಕೆದಾರರಿಗೆ ಹೊಸಬರೇ?**
+> **ವೆಬ್ ಕುಕಿ ಪೂರೈಕೆದಾರರಿಗೆ ಹೊಸಬರೇ?**
 >
-> ಈ ಪೂರೈಕೆದಾರ-ನಿರ್ದಿಷ್ಟ ಮಾರ್ಗದರ್ಶಿಯನ್ನು ಅನುಸರಿಸುವ ಮೊದಲು ಸಾಮಾನ್ಯ ಸೆಟಪ್ ಪ್ರಕ್ರಿಯೆ, ದೃಢೀಕರಣ ಮಾರ್ಗದರ್ಶನ, ಮಿತಿಗಳು ಮತ್ತು ದೋಷನಿವಾರಣೆಗಾಗಿ **`docs/getting-started/WEB-COOKIE-GUIDE.md`** ಓದಿ.
+> ಓದು**`docs/getting-started/WEB-COOKIE-GUIDE.md`** ಈ ಪೂರೈಕೆದಾರ-ನಿರ್ದಿಷ್ಟ ಮಾರ್ಗದರ್ಶಿಯನ್ನು ಅನುಸರಿಸುವ ಮೊದಲು ಸಾಮಾನ್ಯ ಸೆಟಪ್ ಪ್ರಕ್ರಿಯೆ, ದೃಢೀಕರಣ ಮಾರ್ಗದರ್ಶನ, ಮಿತಿಗಳು ಮತ್ತು ದೋಷನಿವಾರಣೆಗಾಗಿ.
 
 ### ಮಾದರಿ ಕ್ಯಾಟಲಾಗ್
 
-ಪೂರೈಕೆದಾರರ ರಿಜಿಸ್ಟ್ರಿಯು ಪ್ರಸ್ತುತ ನಿಖರವಾಗಿ ಈ ಏಳು ಸ್ಥಿರ ಮಾದರಿ IDಗಳನ್ನು ಬಹಿರಂಗಪಡಿಸುತ್ತದೆ
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+ಪೂರೈಕೆದಾರರ ನೋಂದಾವಣೆ ನಿಖರವಾಗಿ ಈ ನಾಲ್ಕು ಸ್ಥಿರ ಮಾದರಿ IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) ಅನ್ನು ಬಹಿರಂಗಪಡಿಸುತ್ತದೆ:
 
-| ಮಾದರಿ ID                    | ಪ್ರದರ್ಶನ ಹೆಸರು           |
-| --------------------------- | ------------------------ |
-| `claude-fable-5`            | Claude Fable 5 (ವೆಬ್)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (ವೆಬ್)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (ವೆಬ್)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (ವೆಬ್)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (ವೆಬ್)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (ವೆಬ್)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (ವೆಬ್) |
+| ಮಾದರಿ ID                 | ಪ್ರದರ್ಶನ ಹೆಸರು           |
+| ------------------------ | ------------------------ |
+| `claude-sonnet-5-5`      | Claude ಸಾನೆಟ್ 5.5 (ವೆಬ್) |
+| `claude-haiku-5-5`       | Claude ಹೈಕು 5.5 (ವೆಬ್)   |
+| `claude-sonnet-5`        | Claude ಸಾನೆಟ್ 5 (ವೆಬ್)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (ವೆಬ್)     |
 
-ಈ ಪೂರೈಕೆದಾರರಿಗೆ ಡೈನಾಮಿಕ್ ಮಾದರಿ ಅನ್ವೇಷಣೆಯನ್ನು ಅಳವಡಿಸಲಾಗಿಲ್ಲ. ಮೇಲಿನ ಪಟ್ಟಿಯೇ ರನ್ಟೈಮ್ ಕ್ಯಾಟಲಾಗ್ ಆಗಿದೆ.
+`claude.ai` ಗೆ ಯಾವುದನ್ನಾದರೂ ಕಳುಹಿಸುವ ಮೊದಲು ಯಾವುದೇ ಇತರ ಮಾದರಿ ID 400 ನೊಂದಿಗೆ ನಿರಾಕರಿಸಲಾಗುತ್ತದೆ.
 
-### ರುಜುವಾತುಗಳು ಮತ್ತು ಸಂಸ್ಥೆಯ ನಿರ್ಧಾರ
+> **ನಿವೃತ್ತ ಮಾದರಿ:** `claude-sonnet-4-6` ಇನ್ನು ಮುಂದೆ ಉಚಿತ claude.ai ಪಿಕರ್ನಿಂದ ನೀಡಲಾಗುವುದಿಲ್ಲ (ಇದು 2026-12-07 ಕ್ಯಾಪ್ಚರ್ನಲ್ಲಿ ನಿವೃತ್ತಿಯಾಗುತ್ತಿದೆ ಎಂದು ಪಟ್ಟಿಮಾಡಲಾಗಿದೆ ಮತ್ತು 2026-12-15 ರ ಹೊತ್ತಿಗೆ ತೆಗೆದುಹಾಕಲಾಗಿದೆ), ಆದ್ದರಿಂದ ಇದು ನೋಂದಾವಣೆಯಲ್ಲಿಲ್ಲ. `cw/claude-sonnet-4-6` ಗೆ ಪಿನ್ ಮಾಡಲಾದ ವಿನಂತಿಗಳು ಈಗ 400 ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ; ಬದಲಿಗೆ ಪಟ್ಟಿ ಮಾಡಲಾದ ಮಾದರಿಯನ್ನು ಬಳಸಿ (`claude-haiku-5-5` ಡೀಫಾಲ್ಟ್ ಆಗಿದೆ).
 
-ಪೂರ್ಣ `claude.ai` Cookie ಹೆಡರ್ ಅಥವಾ ಕೇವಲ ಸೆಷನ್ ಮೌಲ್ಯವನ್ನು ಒದಗಿಸಿ. ಕೇವಲ ಮೌಲ್ಯಗಳನ್ನು `sessionKey` ಆಗಿ ಸಾಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ; ಇತರ ಕುಕಿಗಳನ್ನು ಒದಗಿಸಿದ್ದರೆ ಅವುಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ. ಎಕ್ಸಿಕ್ಯೂಟರ್ ಕುಕಿಯನ್ನು `cookie` ಅಥವಾ `apiKey` ಮೂಲಕ ಸ್ವೀಕರಿಸುತ್ತದೆ ಮತ್ತು ಸಂಪರ್ಕ ಡೇಟಾದಿಂದ ಐಚ್ಛಿಕ `deviceId` ಮತ್ತು `orgId` ಮೌಲ್ಯಗಳನ್ನು ಓದುತ್ತದೆ
-(`open-sse/executors/claude-web.ts:72`).
+ಈ ಪೂರೈಕೆದಾರರಿಗೆ ಡೈನಾಮಿಕ್ ಮಾಡೆಲ್ ಅನ್ವೇಷಣೆಯನ್ನು ಅಳವಡಿಸಲಾಗಿಲ್ಲ. ಮೇಲಿನ ಪಟ್ಟಿಯು ರನ್ಟೈಮ್ ಕ್ಯಾಟಲಾಗ್ ಆಗಿದೆ.
 
-`orgId` ಇಲ್ಲದಿದ್ದರೆ, ಎಕ್ಸಿಕ್ಯೂಟರ್ `GET https://claude.ai/api/organizations` ಅನ್ನು ಕರೆದು, ದೃಢೀಕರಿಸಿದ Claude Web ಸೆಷನ್ ಹಿಂದಿರುಗಿಸುವ ಮೊದಲ ಸಂಸ್ಥೆಯನ್ನು ಬಳಸುತ್ತದೆ
-(`open-sse/executors/claude-web.ts:141`). ಯಾವುದೇ ಮಾನ್ಯ ಸಂಸ್ಥೆ ಹಿಂದಿರುಗದಿದ್ದಾಗ ಅದು ಮುಚ್ಚಿದ ಸ್ಥಿತಿಯಲ್ಲಿ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ, ತಿರಸ್ಕರಿಸಲಾದ ಸೆಷನ್ ದೃಢೀಕರಣವನ್ನು 401 ಎಂದು ವರದಿ ಮಾಡುತ್ತದೆ ಮತ್ತು Cloudflare ಸವಾಲನ್ನು ದೃಢೀಕರಣ ವೈಫಲ್ಯದಿಂದ ಪ್ರತ್ಯೇಕಿಸುತ್ತದೆ.
+> [!WARNING]
+> **Claude ವೆಬ್ ಉಚಿತ claude.ai ಬಳಕೆದಾರರಿಗೆ Claude ತಲುಪಲು ಒಂದು ಮಾರ್ಗವಾಗಿದೆ, ಪಾವತಿಸಿದ ಬಳಕೆದಾರರಿಗೆ ಒಂದು ಮಾರ್ಗವಲ್ಲ.** ಸೇವಾ ನಿಯಮಗಳನ್ನು ಉಲ್ಲಂಘಿಸಿದ್ದಕ್ಕಾಗಿ ಅದನ್ನು ಬಳಸುವ ಪಾವತಿಸಿದ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ನಿಷೇಧಿಸುವ ಸಾಧ್ಯತೆಯಿದೆ. ಆ ಕಾರಣಕ್ಕಾಗಿ ಈ ಪೂರೈಕೆದಾರರ ಮಾದರಿ ಪಟ್ಟಿಯು ಉಚಿತ ಖಾತೆಯು ಬಳಸಬಹುದಾದ ಮಾದರಿಗಳನ್ನು ಮಾತ್ರ ಹೊಂದಿದೆ, ಜೊತೆಗೆ ಓಪಸ್ 3, ಇದು Claude ಕೋಡ್ ನೀಡುವುದಿಲ್ಲ.** ಪಾವತಿಸಿದ ಬಳಕೆದಾರರು Claude ಕೋಡ್ ಅಥವಾ Anthropic API ಬಳಸಲು ಬಲವಾಗಿ ಸಲಹೆ ನೀಡುತ್ತಾರೆ** , ಅವರಿಗೆ ಓಪಸ್ 3 ಅಗತ್ಯವಿಲ್ಲದಿದ್ದರೆ.
 
-### ಸಂಭಾಷಣೆ ಕಾರ್ಯಾಚರಣೆಗಳು
+### ರುಜುವಾತುಗಳು ಮತ್ತು ಸಂಸ್ಥೆಯ ನಿರ್ಣಯ
 
-ಐಚ್ಛಿಕ ಉನ್ನತ-ಮಟ್ಟದ `claude_web` ಆಬ್ಜೆಕ್ಟ್ ಕಟ್ಟುನಿಟ್ಟಾಗಿದೆ. ಅಜ್ಞಾತ ಫೀಲ್ಡ್ಗಳನ್ನು ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ. ಅದು ಸ್ವೀಕರಿಸುವ ಫೀಲ್ಡ್ಗಳನ್ನು `open-sse/executors/claude-web/session.ts:50` ನಲ್ಲಿ ವ್ಯಾಖ್ಯಾನಿಸಲಾಗಿದೆ:
+ಪೂರ್ಣ `claude.ai` ಕುಕಿ ಹೆಡರ್ ಅಥವಾ ಬೇರ್ ಸೆಷನ್ ಮೌಲ್ಯವನ್ನು ಒದಗಿಸಿ. ಬೇರ್ ಮೌಲ್ಯಗಳನ್ನು `sessionKey` ಗೆ ಸಾಮಾನ್ಯಗೊಳಿಸಲಾಗಿದೆ; ಇತರ ಕುಕೀಗಳನ್ನು ಸರಬರಾಜು ಮಾಡಿದರೆ ಸಂರಕ್ಷಿಸಲಾಗಿದೆ. ಕಾರ್ಯನಿರ್ವಾಹಕರು `cookie` ಅಥವಾ `apiKey` ಮೂಲಕ ಕುಕೀಯನ್ನು ಸ್ವೀಕರಿಸುತ್ತಾರೆ ಮತ್ತು ಸಂಪರ್ಕ ಡೇಟಾದಿಂದ (`open-sse/executors/claude-web.ts:72`) ಐಚ್ಛಿಕ `deviceId` ಮತ್ತು `orgId` ಮೌಲ್ಯಗಳನ್ನು ಓದುತ್ತಾರೆ.
 
-| ಫೀಲ್ಡ್                | ಅರ್ಥ                                                             |
-| --------------------- | ---------------------------------------------------------------- |
-| `operation`           | ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ `completion`; ಮರುಪ್ರಯತ್ನದ ಸರದಿಗಾಗಿ `retry` ಬಳಸಿ |
-| `conversation_id`     | ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಸಂಭಾಷಣೆಗೆ ಸ್ಪಷ್ಟ UUID                           |
-| `parent_message_uuid` | ಮೂಲ ಸಹಾಯಕ ಸಂದೇಶಕ್ಕೆ ಸ್ಪಷ್ಟ UUID                                  |
-| `timezone`            | ಮಾನ್ಯ IANA ಸಮಯ-ವಲಯದ ಹೆಸರು                                        |
-| `locale`              | ರಚನಾತ್ಮಕವಾಗಿ ಮಾನ್ಯವಾದ ಲೊಕೇಲ್                                     |
-| `tool_states`         | ಐಚ್ಛಿಕ ಖಾತೆ ಟೂಲ್-ಸ್ಥಿತಿ ಅರೇ, 128 ನಮೂದುಗಳಿಗೆ ಸೀಮಿತವಾಗಿದೆ          |
+`orgId` ಇಲ್ಲದಿದ್ದಲ್ಲಿ, ನಿರ್ವಾಹಕರು `GET https://claude.ai/api/organizations` ಕರೆ ಮಾಡುತ್ತಾರೆ ಮತ್ತು ದೃಢೀಕರಿಸಿದ Claude ವೆಬ್ ಸೆಷನ್ (`open-sse/executors/claude-web.ts:141`) ಮೂಲಕ ಹಿಂತಿರುಗಿಸಿದ ಮೊದಲ ಸಂಸ್ಥೆಯನ್ನು ಬಳಸುತ್ತಾರೆ. ಯಾವುದೇ ಮಾನ್ಯವಾದ ಸಂಸ್ಥೆಯನ್ನು ಹಿಂತಿರುಗಿಸದಿದ್ದಾಗ ಅದು ವಿಫಲಗೊಳ್ಳುತ್ತದೆ, 401 ಎಂದು ತಿರಸ್ಕರಿಸಿದ ಅಧಿವೇಶನದ ದೃಢೀಕರಣವನ್ನು ವರದಿ ಮಾಡುತ್ತದೆ ಮತ್ತು ದೃಢೀಕರಣ ವೈಫಲ್ಯದಿಂದ Cloudflare ಸವಾಲನ್ನು ಪ್ರತ್ಯೇಕಿಸುತ್ತದೆ.
 
-ಸಿದ್ಧಪಡಿಸಿದ ವಿನಂತಿಗಳು ಎರಡು ಅಪ್ಸ್ಟ್ರೀಮ್ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳಲ್ಲಿ ಒಂದನ್ನು ಬಳಸುತ್ತವೆ
-(`open-sse/executors/claude-web.ts:203`):
+### ಸಂವಾದ ಕಾರ್ಯಾಚರಣೆಗಳು
 
-- ಹೊಸ ಅಥವಾ ಫಾಲೋ-ಅಪ್ ಸರದಿಯನ್ನು
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` ಗೆ ಪೋಸ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ.
-- ಮರುಪ್ರಯತ್ನವನ್ನು
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` ಗೆ ಪೋಸ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ.
+ಐಚ್ಛಿಕ ಉನ್ನತ ಮಟ್ಟದ `claude_web` ವಸ್ತುವು ಕಟ್ಟುನಿಟ್ಟಾಗಿದೆ. ಅಜ್ಞಾತ ಕ್ಷೇತ್ರಗಳನ್ನು ತಿರಸ್ಕರಿಸಲಾಗಿದೆ. ಅದರ ಸ್ವೀಕೃತ ಕ್ಷೇತ್ರಗಳನ್ನು `open-sse/executors/claude-web/session.ts:50` ನಲ್ಲಿ ವ್ಯಾಖ್ಯಾನಿಸಲಾಗಿದೆ:
 
-ಹೊಸ ಸರದಿಯು `create_conversation_params` ಅನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ. ಕ್ಯಾಶ್ ಮಾಡಿದ ಅಥವಾ ಸ್ಪಷ್ಟವಾಗಿ ಲಿಂಕ್ ಮಾಡಿದ ಫಾಲೋ-ಅಪ್ `parent_message_uuid` ಅನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ ಮತ್ತು `create_conversation_params` ಅನ್ನು ಬಿಟ್ಟುಬಿಡುತ್ತದೆ. ಮರುಪ್ರಯತ್ನಕ್ಕೆ ಸಂಭಾಷಣೆ ಮತ್ತು ಮೂಲ-ಸಂದೇಶ ಸ್ಥಿತಿ ಎರಡೂ ಅಗತ್ಯವಿದ್ದು, ಯಾವುದೇ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ
-(`open-sse/executors/claude-web/session.ts:254`). ಹೊಸ ಸಂಭಾಷಣೆಗಳು ದೃಢೀಕರಿಸಿದ UI ಅನ್ನು `/new` ನಲ್ಲಿ ತೆರೆಯುತ್ತವೆ; ಕ್ಯಾಶ್ ಮಾಡಿದ ಅಥವಾ ಸ್ಪಷ್ಟವಾಗಿ ಲಿಂಕ್ ಮಾಡಿದ ಫಾಲೋ-ಅಪ್ಗಳು ನಿಖರವಾದ ಸಂಭಾಷಣೆ ಪುಟವನ್ನು ತೆರೆಯುತ್ತವೆ
-(`open-sse/executors/claude-web/session.ts:324`).
+| ಕ್ಷೇತ್ರ               | ಅರ್ಥ                                                       |
+| --------------------- | ---------------------------------------------------------- |
+| `operation`           | ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ`completion` ; ಮರುಪ್ರಯತ್ನಕ್ಕೆ `retry` ಬಳಸಿ |
+| `conversation_id`     | ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಸಂಭಾಷಣೆಗಾಗಿ ಸ್ಪಷ್ಟವಾದ UUID                |
+| `parent_message_uuid` | ಪೋಷಕ ಸಹಾಯಕ ಸಂದೇಶಕ್ಕಾಗಿ ಸ್ಪಷ್ಟವಾದ UUID                      |
+| `timezone`            | ಮಾನ್ಯವಾದ IANA ಸಮಯ-ವಲಯ ಹೆಸರು                                |
+| `locale`              | ರಚನಾತ್ಮಕವಾಗಿ ಮಾನ್ಯವಾದ ಸ್ಥಳ                                 |
+| `tool_states`         | ಐಚ್ಛಿಕ ಖಾತೆ ಟೂಲ್-ಸ್ಟೇಟ್ ಅರೇ, 128 ನಮೂದುಗಳಿಗೆ ಸೀಮಿತವಾಗಿದೆ    |
 
-ಸಂಭಾಷಣೆ ಸ್ಥಿತಿಯು SHA-256 ಖಾತೆ ವ್ಯಾಪ್ತಿ ಮತ್ತು ಕಾಲರ್ನ ಕ್ಯಾನಾನಿಕಲ್ ಟ್ರಾನ್ಸ್ಕ್ರಿಪ್ಟ್ ಮೂಲಕ ಕೀ ಮಾಡಲಾದ ಇನ್-ಮೆಮೊರಿ ಕ್ಯಾಶ್ ಆಗಿದೆ. ನಮೂದುಗಳು 30 ನಿಮಿಷಗಳ ನಂತರ ಅವಧಿ ಮೀರುತ್ತವೆ ಮತ್ತು ಕ್ಯಾಶ್ ಅನ್ನು 5,000 ನಮೂದುಗಳಿಗೆ ಮಿತಿಗೊಳಿಸಲಾಗಿದೆ
-(`open-sse/executors/claude-web/session.ts:12`). ಕಟ್ಟುನಿಟ್ಟಾದ ಸ್ಟ್ರೀಮ್ ಪಾರ್ಸರ್ `message_stop` ಅನ್ನು ಗಮನಿಸಿದ ನಂತರವೇ ಸ್ಥಿತಿಯನ್ನು ಕಮಿಟ್ ಮಾಡಲಾಗುತ್ತದೆ; ಪ್ರಕ್ರಿಯೆಯ ಮರುಪ್ರಾರಂಭಗಳು ಅದನ್ನು ತ್ಯಜಿಸುತ್ತವೆ. ಕ್ಯಾಶ್ ಮಿಸ್ ಆದಾಗ, ಹಿಂದಿನ ಸಂದೇಶಗಳನ್ನು ಮೌನವಾಗಿ ಕೈಬಿಡುವ ಬದಲು ಬಹು-ಸಂದೇಶದ ವಿನಂತಿಯನ್ನು ಒಂದೇ ಮರುಪಡೆಯುವಿಕೆ ಪ್ರಾಂಪ್ಟ್ ಆಗಿ ಸೀರಿಯಲೈಸ್ ಮಾಡಲಾಗುತ್ತದೆ.
+ಸಿದ್ಧಪಡಿಸಿದ ವಿನಂತಿಗಳು ಎರಡು ಅಪ್ಸ್ಟ್ರೀಮ್ ಎಂಡ್ ಪಾಯಿಂಟ್ಗಳಲ್ಲಿ ಒಂದನ್ನು ಬಳಸುತ್ತವೆ (`open-sse/executors/claude-web.ts:203`):
 
-ಲೊಕೇಲ್ ಮತ್ತು ಸಮಯ ವಲಯವು ಈ ಆದ್ಯತೆಯನ್ನು ಬಳಸುತ್ತವೆ: ವಿನಂತಿಯ `claude_web` ಮೌಲ್ಯ, ಸಂಪರ್ಕ ಮೌಲ್ಯ, ರನ್ಟೈಮ್ ಮೌಲ್ಯ, ನಂತರ ಲೊಕೇಲ್ಗಾಗಿ `en-US` ಅಥವಾ ಸಮಯ ವಲಯಕ್ಕಾಗಿ `UTC`
-(`open-sse/executors/claude-web/session.ts:218`).
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` ಗೆ ಹೊಸ ಅಥವಾ ಫಾಲೋ-ಅಪ್ ಟರ್ನ್ ಪೋಸ್ಟ್ಗಳು.
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` ಗೆ ಪೋಸ್ಟ್ಗಳನ್ನು ಮರುಪ್ರಯತ್ನಿಸಿ.
 
-### ಟೂಲ್ಗಳು ಮತ್ತು ವಿನಂತಿ ಪೇಲೋಡ್ಗಳು
+ಹೊಸ ತಿರುವು `create_conversation_params` ಒಳಗೊಂಡಿದೆ. ಕ್ಯಾಶ್ ಮಾಡಿದ ಅಥವಾ ಸ್ಪಷ್ಟವಾಗಿ ಲಿಂಕ್ ಮಾಡಲಾದ ಅನುಸರಣೆಯು `parent_message_uuid` ಒಳಗೊಂಡಿರುತ್ತದೆ ಮತ್ತು `create_conversation_params` ಬಿಟ್ಟುಬಿಡುತ್ತದೆ. ಮರುಪ್ರಯತ್ನಕ್ಕೆ ಸಂಭಾಷಣೆ ಮತ್ತು ಪೋಷಕ-ಸಂದೇಶದ ಸ್ಥಿತಿಯ ಅಗತ್ಯವಿರುತ್ತದೆ ಮತ್ತು ಯಾವುದೇ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ (`open-sse/executors/claude-web/session.ts:254`). ಹೊಸ ಸಂಭಾಷಣೆಗಳು `/new` ನಲ್ಲಿ ದೃಢೀಕೃತ UI ತೆರೆಯುತ್ತವೆ; ಕ್ಯಾಶ್ ಮಾಡಿದ ಅಥವಾ ಸ್ಪಷ್ಟವಾಗಿ ಲಿಂಕ್ ಮಾಡಲಾದ ಅನುಸರಣೆಗಳು ನಿಖರವಾದ ಸಂವಾದ ಪುಟವನ್ನು ತೆರೆಯುತ್ತವೆ (`open-sse/executors/claude-web/session.ts:324`).
 
-ನೇರ ವಿನಂತಿಗಳು ಕಾಲರ್ ಒದಗಿಸಿದ ರಚನಾತ್ಮಕವಾಗಿ ಮಾನ್ಯವಾದ OpenAI ಫಂಕ್ಷನ್ ಟೂಲ್ಗಳನ್ನು ಮಾತ್ರ ಪರಿವರ್ತಿಸುತ್ತವೆ. ಕೃತಕವಾಗಿ ರಚಿಸಲಾದ ಸ್ಥಿರ ಪೂರ್ವನಿಯೋಜಿತ ಟೂಲ್ ಪಟ್ಟಿ ಇರುವುದಿಲ್ಲ
-(`open-sse/executors/claude-web/payload.ts:102`).
+ಸಂಭಾಷಣೆಯ ಸ್ಥಿತಿಯು SHA-256 ಖಾತೆಯ ವ್ಯಾಪ್ತಿ ಮತ್ತು ಕ್ಯಾನೊನಿಕಲ್ ಕಾಲರ್ ಪ್ರತಿಲೇಖನದಿಂದ ಕೀಲಿಸಲಾದ ಇನ್-ಮೆಮೊರಿ ಸಂಗ್ರಹವಾಗಿದೆ. ನಮೂದುಗಳು 30 ನಿಮಿಷಗಳ ನಂತರ ಮುಕ್ತಾಯಗೊಳ್ಳುತ್ತವೆ ಮತ್ತು ಸಂಗ್ರಹವನ್ನು 5,000 ನಮೂದುಗಳಿಗೆ (`open-sse/executors/claude-web/session.ts:12`) ಮುಚ್ಚಲಾಗುತ್ತದೆ. ಕಟ್ಟುನಿಟ್ಟಾದ ಸ್ಟ್ರೀಮ್ ಪಾರ್ಸರ್ `message_stop` ಅನ್ನು ಗಮನಿಸಿದ ನಂತರವೇ ರಾಜ್ಯವು ಬದ್ಧವಾಗಿದೆ; ಪ್ರಕ್ರಿಯೆ ಪುನರಾರಂಭಗಳು ಅದನ್ನು ತ್ಯಜಿಸಿ. ಕ್ಯಾಶ್ ಮಿಸ್ನಲ್ಲಿ, ಹಿಂದಿನ ಸಂದೇಶಗಳನ್ನು ಮೌನವಾಗಿ ಬಿಡುವ ಬದಲು ಬಹು-ಸಂದೇಶ ವಿನಂತಿಯನ್ನು ಒಂದು ಮರುಪ್ರಾಪ್ತಿ ಪ್ರಾಂಪ್ಟ್ಗೆ ಧಾರಾವಾಹಿ ಮಾಡಲಾಗುತ್ತದೆ.
 
-ಇದಕ್ಕೆ ಬದಲಾಗಿ ಬ್ರೌಸರ್ ವಿನಂತಿಗಳು ದೃಢೀಕರಿಸಿದ UI ವಿನಂತಿಯನ್ನು ಸೆರೆಹಿಡಿದು, ಅದರ ಖಾತೆ ಟೂಲ್ಗಳು, ಟೂಲ್ ಸ್ಥಿತಿಗಳು ಮತ್ತು ವೈಯಕ್ತೀಕರಿಸಿದ ಶೈಲಿಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಸಿದ್ಧಪಡಿಸಿದ ಸಂಭಾಷಣೆ, ಮಾದರಿ, ತಾರ್ಕಿಕತೆ, ಪ್ರಾಂಪ್ಟ್ ಮತ್ತು ಸಂದೇಶ UUID ಫೀಲ್ಡ್ಗಳು ಸೆರೆಹಿಡಿದ ವಿನಂತಿಯನ್ನು ಇನ್ನೂ ಅತಿಕ್ರಮಿಸುತ್ತವೆ
-(`open-sse/executors/claude-web/browserTransport.ts:175`). ಬ್ರೌಸರ್ ಟೆಂಪ್ಲೇಟ್ಗಳನ್ನು ಖಾತೆ, ಸಂಸ್ಥೆ, ಕುಕಿ, ಲೊಕೇಲ್ ಮತ್ತು ಸಮಯ ವಲಯದ ಹ್ಯಾಶ್ ಮೂಲಕ ವ್ಯಾಪ್ತಿಗೊಳಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಅವು 30 ನಿಮಿಷಗಳ ನಂತರ ಅವಧಿ ಮೀರುತ್ತವೆ
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). ನೇರ ವಿನಂತಿಯಲ್ಲಿ ಕಾಲರ್ ಟೂಲ್ಗಳು ಇಲ್ಲದಿದ್ದಾಗ, ಅದು ಆ ವ್ಯಾಪ್ತಿಗೊಳಿಸಿದ ಟೆಂಪ್ಲೇಟ್ ಅನ್ನು ಮರುಬಳಕೆ ಮಾಡಬಹುದು; ಸ್ಪಷ್ಟ ಕಾಲರ್ ಟೂಲ್ಗಳಿಗೆ ಆದ್ಯತೆ ಇರುತ್ತದೆ
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+ಲೊಕೇಲ್ ಮತ್ತು ಸಮಯ ವಲಯವು ಈ ಪ್ರಾಶಸ್ತ್ಯವನ್ನು ಬಳಸುತ್ತದೆ: `claude_web` ಮೌಲ್ಯ, ಸಂಪರ್ಕ ಮೌಲ್ಯ, ರನ್ಟೈಮ್ ಮೌಲ್ಯವನ್ನು ವಿನಂತಿಸಿ, ನಂತರ ಲೊಕೇಲ್ಗಾಗಿ `en-US` ಅಥವಾ ಸಮಯ ವಲಯಕ್ಕಾಗಿ `UTC` (`open-sse/executors/claude-web/session.ts:218`).
 
-### ಟ್ರಾನ್ಸ್ಪೋರ್ಟ್ ಆಯ್ಕೆ
+### ಪರಿಕರಗಳು ಮತ್ತು ವಿನಂತಿಯ ಪೇಲೋಡ್ಗಳು
 
-ಪೂರ್ವನಿಯೋಜಿತ ಮಾರ್ಗವು `sendClaudeWebDirect()` ಆಗಿದ್ದು, ಇದು ಕಾನ್ಫಿಗರ್ ಮಾಡಿದ Chrome 146 ಪ್ರೊಫೈಲ್ ಮತ್ತು ಒದಗಿಸಲಾದ ಕುಕಿಯೊಂದಿಗೆ `tlsFetchClaude()` ಅನ್ನು ಕರೆಯುತ್ತದೆ (`open-sse/services/claudeTlsClient.ts:23`). ಇದು ಸಾಲ್ವರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸುವುದಿಲ್ಲ ಅಥವಾ ಬದಲಿ ಕುಕಿಯನ್ನು ರಚಿಸುವುದಿಲ್ಲ.
+ನೇರ ವಿನಂತಿಗಳು ಕಾಲರ್ ಒದಗಿಸಿದ ರಚನಾತ್ಮಕವಾಗಿ ಮಾನ್ಯವಾದ OpenAI ಕಾರ್ಯ ಸಾಧನಗಳನ್ನು ಮಾತ್ರ ಪರಿವರ್ತಿಸುತ್ತವೆ. ಯಾವುದೇ ಫ್ಯಾಬ್ರಿಕೇಟೆಡ್ ಸ್ಟ್ಯಾಟಿಕ್ ಡೀಫಾಲ್ಟ್ ಟೂಲ್ ಪಟ್ಟಿ ಇಲ್ಲ (`open-sse/executors/claude-web/payload.ts:102`).
 
-ಖಾತೆ-ವ್ಯಾಪ್ತಿಯ browser adapter ಅನ್ನು ಪ್ರಾಥಮಿಕ transport ಆಗಿಸಲು `WEB_COOKIE_USE_BROWSER` ಅನ್ನು `1`, `true`, ಅಥವಾ `on` ಗೆ ಹೊಂದಿಸಿ. ಗುರುತಿಸಲಾದ Cloudflare 403 challenge ಸಂದರ್ಭದಲ್ಲಿ direct transport ನಿಂದ browser adapter ಗೆ fallback ಮಾಡಲು ಅನುಮತಿಸಲು `OMNIROUTE_BROWSER_POOL` ಅನ್ನು ಇದೇ ಮೌಲ್ಯಗಳಲ್ಲಿ ಒಂದಕ್ಕೆ ಹೊಂದಿಸಿ (`open-sse/executors/claude-web.ts:195`). ಇತರ HTTP ವೈಫಲ್ಯಗಳು ಆ fallback ಅನ್ನು ಪ್ರಚೋದಿಸುವುದಿಲ್ಲ.
+ಬದಲಿಗೆ ಬ್ರೌಸರ್ ವಿನಂತಿಗಳು ದೃಢೀಕರಿಸಿದ UI ವಿನಂತಿಯನ್ನು ಸೆರೆಹಿಡಿಯುತ್ತವೆ ಮತ್ತು ಅದರ ಖಾತೆ ಪರಿಕರಗಳು, ಉಪಕರಣ ಸ್ಥಿತಿಗಳು ಮತ್ತು ವೈಯಕ್ತಿಕಗೊಳಿಸಿದ ಶೈಲಿಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಸಿದ್ಧಪಡಿಸಿದ ಸಂಭಾಷಣೆ, ಮಾದರಿ, ತಾರ್ಕಿಕತೆ, ಪ್ರಾಂಪ್ಟ್ ಮತ್ತು ಸಂದೇಶ UUID ಕ್ಷೇತ್ರಗಳು ಇನ್ನೂ ಸೆರೆಹಿಡಿಯಲಾದ ವಿನಂತಿಯನ್ನು ಅತಿಕ್ರಮಿಸುತ್ತವೆ (`open-sse/executors/claude-web/browserTransport.ts:175`). ಬ್ರೌಸರ್ ಟೆಂಪ್ಲೇಟ್ಗಳನ್ನು ಖಾತೆ, ಸಂಸ್ಥೆ, ಕುಕೀ, ಲೊಕೇಲ್ ಮತ್ತು ಸಮಯ ವಲಯದ ಹ್ಯಾಶ್ನಿಂದ ಸ್ಕೋಪ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು 30 ನಿಮಿಷಗಳ ನಂತರ ಅವಧಿ ಮುಗಿಯುತ್ತದೆ (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). ನೇರ ವಿನಂತಿಯು ಯಾವುದೇ ಕಾಲರ್ ಪರಿಕರಗಳನ್ನು ಹೊಂದಿಲ್ಲದಿದ್ದರೆ, ಅದು ಸ್ಕೋಪ್ಡ್ ಟೆಂಪ್ಲೇಟ್ ಅನ್ನು ಮರುಬಳಕೆ ಮಾಡಬಹುದು; ಸ್ಪಷ್ಟ ಕಾಲರ್ ಉಪಕರಣಗಳು ಆದ್ಯತೆಯನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-browser adapter ಅದೇ pooled Playwright context ಒಳಗೆ cookies ಅನ್ನು ಇರಿಸುತ್ತದೆ, ಮೇಲೆ ವಿವರಿಸಿದ scoped hashed key ಅನ್ನು ಬಳಸುತ್ತದೆ ಮತ್ತು ಆ context ನಿಂದ completion ಅನ್ನು ಕಳುಹಿಸುತ್ತದೆ (`open-sse/executors/claude-web/browserTransport.ts:444`). browser ಮೂಲಕ ಪರಿಹರಿಸಲಾದ cookie ಅನ್ನು ಅದು ಎಂದಿಗೂ direct TLS client ಗೆ export ಮಾಡುವುದಿಲ್ಲ. browser retries ಗಾಗಿ ಅದೇ ನೈಜ Playwright context ಗೆ ಬದ್ಧವಾಗಿರುವ, ಅವಧಿ ಮುಗಿಯದ UI template ಅಗತ್ಯವಿದೆ (`open-sse/executors/claude-web/browserTransport.ts:467`). browser response reads ದೃಢೀಕರಿಸಲಾದ page ನಲ್ಲಿ ಹಂತಹಂತವಾಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ, request cancellation ಅನ್ನು ಗೌರವಿಸುತ್ತವೆ ಮತ್ತು ಗಾತ್ರವು 16 MiB ಮೀರಿದ ಕೂಡಲೇ upstream body ಅನ್ನು cancel ಮಾಡುತ್ತವೆ (`open-sse/executors/claude-web/browserTransport.ts:259`).
+### ಸಾರಿಗೆ ಆಯ್ಕೆ
 
-executor ಹಂಚಿಕೊಂಡ request logger ಗೆ ತಿದ್ದುಪಡಿ ಮಾಡಿದ audit projection ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ: organization, conversation ಮತ್ತು message UUIDs, prompt text, tool definitions, cookies ಮತ್ತು device identifiers ಅನ್ನು ಹೊರಗಿಡಲಾಗುತ್ತದೆ (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Transport exceptions ಸಹ ಎಸೆಯಲ್ಪಟ್ಟ message ಬದಲಿಗೆ ಸಾಮಾನ್ಯ connection error ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ.
+ಡೀಫಾಲ್ಟ್ ಮಾರ್ಗವು `sendClaudeWebDirect()` ಆಗಿದೆ, ಇದು ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾದ Chrome 146 ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸರಬರಾಜು ಮಾಡಿದ ಕುಕೀ (`open-sse/services/claudeTlsClient.ts:23`) ನೊಂದಿಗೆ `tlsFetchClaude()` ಕರೆಯುತ್ತದೆ. ಇದು ಪರಿಹಾರಕವನ್ನು ಪ್ರಾರಂಭಿಸುವುದಿಲ್ಲ ಅಥವಾ ಬದಲಿ ಕುಕೀಯನ್ನು ತಯಾರಿಸುವುದಿಲ್ಲ.
+
+ಖಾತೆ-ವ್ಯಾಪ್ತಿಯ ಬ್ರೌಸರ್ ಅಡಾಪ್ಟರ್ ಅನ್ನು ಪ್ರಾಥಮಿಕ ಸಾರಿಗೆಯನ್ನಾಗಿ ಮಾಡಲು `WEB_COOKIE_USE_BROWSER` `1`, `true`, ಅಥವಾ `on` ಗೆ ಹೊಂದಿಸಿ. ಮಾನ್ಯತೆ ಪಡೆದ Cloudflare 403 ಸವಾಲನ್ನು ಬ್ರೌಸರ್ ಅಡಾಪ್ಟರ್ (`open-sse/executors/claude-web.ts:195`) ಗೆ ನೇರ ಸಾರಿಗೆಯಿಂದ ಹಿಂತಿರುಗಲು ಅನುಮತಿಸಲು `OMNIROUTE_BROWSER_POOL` ಅದೇ ಮೌಲ್ಯಗಳಲ್ಲಿ ಒಂದಕ್ಕೆ ಹೊಂದಿಸಿ. ಇತರ HTTP ವೈಫಲ್ಯಗಳು ಆ ಫಾಲ್ಬ್ಯಾಕ್ ಅನ್ನು ಪ್ರಚೋದಿಸುವುದಿಲ್ಲ.
+
+ಬ್ರೌಸರ್ ಅಡಾಪ್ಟರ್ ಕುಕೀಗಳನ್ನು ಅದೇ ಪೂಲ್ ಮಾಡಲಾದ Playwright ಸನ್ನಿವೇಶದಲ್ಲಿ ಇರಿಸುತ್ತದೆ, ಮೇಲೆ ವಿವರಿಸಿದ ಸ್ಕೋಪ್ಡ್ ಹ್ಯಾಶ್ಡ್ ಕೀಯನ್ನು ಬಳಸುತ್ತದೆ ಮತ್ತು ಆ ಸಂದರ್ಭದಿಂದ ಪೂರ್ಣಗೊಳಿಸುವಿಕೆಯನ್ನು ಕಳುಹಿಸುತ್ತದೆ (`open-sse/executors/claude-web/browserTransport.ts:444`). ನೇರ TLS ಕ್ಲೈಂಟ್ಗೆ ಬ್ರೌಸರ್ ಪರಿಹರಿಸಿದ ಕುಕೀಯನ್ನು ಇದು ಎಂದಿಗೂ ರಫ್ತು ಮಾಡುವುದಿಲ್ಲ. ಬ್ರೌಸರ್ ಮರುಪ್ರಯತ್ನಗಳಿಗೆ ಅದೇ ನಿಜವಾದ Playwright ಸಂದರ್ಭಕ್ಕೆ (`open-sse/executors/claude-web/browserTransport.ts:467`) ಬದ್ಧವಾಗಿರುವ ಅವಧಿ ಮೀರದ UI ಟೆಂಪ್ಲೇಟ್ ಅಗತ್ಯವಿರುತ್ತದೆ. ಬ್ರೌಸರ್ ಪ್ರತಿಕ್ರಿಯೆ ಓದುವಿಕೆಗಳು ದೃಢೀಕೃತ ಪುಟದಲ್ಲಿ ಹೆಚ್ಚೆಚ್ಚು ರನ್ ಆಗುತ್ತವೆ, ಗೌರವ ವಿನಂತಿ ರದ್ದತಿ, ಮತ್ತು 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) ಅನ್ನು ಮೀರಿದ ತಕ್ಷಣ ಅಪ್ಸ್ಟ್ರೀಮ್ ದೇಹವನ್ನು ರದ್ದುಗೊಳಿಸಿ.
+
+ನಿರ್ವಾಹಕರು ಹಂಚಿದ ವಿನಂತಿ ಲಾಗರ್ಗೆ ಪರಿಷ್ಕರಿಸಿದ ಆಡಿಟ್ ಪ್ರೊಜೆಕ್ಷನ್ ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತಾರೆ: ಸಂಸ್ಥೆ, ಸಂಭಾಷಣೆ ಮತ್ತು ಸಂದೇಶ UUIDs, ಪ್ರಾಂಪ್ಟ್ ಪಠ್ಯ, ಉಪಕರಣದ ವ್ಯಾಖ್ಯಾನಗಳು, ಕುಕೀಸ್ ಮತ್ತು ಸಾಧನ ಗುರುತಿಸುವಿಕೆಗಳನ್ನು ಹೊರತುಪಡಿಸಲಾಗಿದೆ (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). ಸಾರಿಗೆ ವಿನಾಯಿತಿಗಳು ಎಸೆದ ಸಂದೇಶಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿ ಸಾಮಾನ್ಯ ಸಂಪರ್ಕ ದೋಷವನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತವೆ.
 
 ### SSE ನಡವಳಿಕೆ
 
-`createClaudeWebResponse()` LF ಅಥವಾ CRLF framing ಹಾಗೂ ಬಹುಸಾಲಿನ `data:` fields ಅನ್ನು ನಿರ್ವಹಿಸುತ್ತದೆ. ಇದು text deltas ಅನ್ನು `content` ಗೆ, thinking deltas ಅನ್ನು `reasoning_content` ಗೆ ಮತ್ತು ತಿಳಿದಿರುವ metadata events ಅನ್ನು `claude_web` response extension ಗೆ map ಮಾಡುತ್ತದೆ. ಪ್ರತಿ metadata event ಅನ್ನು ಅದರದೇ field allowlist ಮೂಲಕ project ಮಾಡಲಾಗುತ್ತದೆ (`open-sse/executors/claude-web/stream.ts:37`). conversation, parent-message, assistant-message ಮತ್ತು operation metadata ಅನ್ನು `X-OmniRoute-Claude-Web-*` headers ನಲ್ಲಿಯೂ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` LF ಅಥವಾ CRLF ಫ್ರೇಮಿಂಗ್ ಮತ್ತು ಮಲ್ಟಿಲೈನ್ `data:` ಕ್ಷೇತ್ರಗಳನ್ನು ನಿಭಾಯಿಸುತ್ತದೆ. ಇದು ಪಠ್ಯ ಡೆಲ್ಟಾಗಳನ್ನು `content` ಗೆ, ಥಿಂಕಿಂಗ್ ಡೆಲ್ಟಾಗಳನ್ನು `reasoning_content` ಗೆ ಮತ್ತು `claude_web` ಪ್ರತಿಕ್ರಿಯೆ ವಿಸ್ತರಣೆಗೆ ತಿಳಿದಿರುವ ಮೆಟಾಡೇಟಾ ಘಟನೆಗಳನ್ನು ನಕ್ಷೆ ಮಾಡುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಮೆಟಾಡೇಟಾ ಈವೆಂಟ್ ಅನ್ನು ತನ್ನದೇ ಆದ ಕ್ಷೇತ್ರ ಅನುಮತಿ ಪಟ್ಟಿಯ ಮೂಲಕ ಯೋಜಿಸಲಾಗಿದೆ (`open-sse/executors/claude-web/stream.ts:37`). ಸಂಭಾಷಣೆ, ಪೋಷಕ-ಸಂದೇಶ, ಸಹಾಯಕ-ಸಂದೇಶ ಮತ್ತು ಕಾರ್ಯಾಚರಣೆ ಮೆಟಾಡೇಟಾವನ್ನು ಸಹ `X-OmniRoute-Claude-Web-*` ಹೆಡರ್ಗಳಲ್ಲಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ (`open-sse/executors/claude-web/stream.ts:364`).
 
-ದೋಷಪೂರಿತ JSON, upstream `error` events, ತಿಳಿದಿಲ್ಲದ event types, ಅಮಾನ್ಯ ordering, content-block mismatches ಅಥವಾ `message_stop` ಗಿಂತ ಮೊದಲು EOF ಎದುರಾದರೆ parser ಮುಚ್ಚಿದ ಸ್ಥಿತಿಯಲ್ಲಿ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ. Streaming output ಒಂದು finish chunk ಮತ್ತು ಒಂದು `[DONE]` ಅನ್ನು emit ಮಾಡುತ್ತದೆ; buffered output ಅದೇ parser ಅನ್ನು ಬಳಸುತ್ತದೆ. parser `message_stop` ಅನ್ನು ತಕ್ಷಣವೇ terminal ಎಂದು ಪರಿಗಣಿಸುತ್ತದೆ, ನಂತರ ಬರುವ upstream data ಅನ್ನು cancel ಮಾಡುತ್ತದೆ ಮತ್ತು downstream cancellation ಅನ್ನು upstream reader ಗೆ propagate ಮಾಡುತ್ತದೆ (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). ಅಂತ್ಯಗೊಳಿಸದ SSE lines ಮತ್ತು ಸಂಗ್ರಹಿಸಲಾದ events ಅನ್ನು 1 MiB ಗೆ ಮಿತಿಗೊಳಿಸಲಾಗಿದೆ (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+ಅಸಮರ್ಪಕವಾದ JSON, ಅಪ್ಸ್ಟ್ರೀಮ್ `error` ಈವೆಂಟ್ಗಳು, ಅಜ್ಞಾತ ಈವೆಂಟ್ ಪ್ರಕಾರಗಳು, ಅಮಾನ್ಯ ಆರ್ಡರ್ ಮಾಡುವಿಕೆ, ಕಂಟೆಂಟ್-ಬ್ಲಾಕ್ ಅಸಾಮರಸ್ಯಗಳು ಅಥವಾ EOF ಗಿಂತ ಮೊದಲು `message_stop` ನಲ್ಲಿ ಪಾರ್ಸರ್ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ. ಸ್ಟ್ರೀಮಿಂಗ್ ಔಟ್ಪುಟ್ ಒಂದು ಫಿನಿಶ್ ಚಂಕ್ ಮತ್ತು ಒಂದು `[DONE]` ಅನ್ನು ಹೊರಸೂಸುತ್ತದೆ; ಬಫರ್ಡ್ ಔಟ್ಪುಟ್ ಅದೇ ಪಾರ್ಸರ್ ಅನ್ನು ಬಳಸುತ್ತದೆ. ಪಾರ್ಸರ್ `message_stop` ತಕ್ಷಣವೇ ಟರ್ಮಿನಲ್ ಎಂದು ಪರಿಗಣಿಸುತ್ತದೆ, ಟ್ರೇಲಿಂಗ್ ಅಪ್ಸ್ಟ್ರೀಮ್ ಡೇಟಾವನ್ನು ರದ್ದುಗೊಳಿಸುತ್ತದೆ ಮತ್ತು ಅಪ್ಸ್ಟ್ರೀಮ್ ರೀಡರ್ಗೆ (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`) ಡೌನ್ಸ್ಟ್ರೀಮ್ ರದ್ದತಿಯನ್ನು ಪ್ರಚಾರ ಮಾಡುತ್ತದೆ. ಅಂತ್ಯಗೊಳ್ಳದ SSE ಸಾಲುಗಳು ಮತ್ತು ಸಂಚಿತ ಈವೆಂಟ್ಗಳನ್ನು 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) ನಲ್ಲಿ ಮುಚ್ಚಲಾಗಿದೆ.
 
 ### ಫೈಲ್ಗಳು
 
-| ಫೈಲ್                                                     | ಉದ್ದೇಶ                            |
-| -------------------------------------------------------- | --------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | ಸ್ಥಿರ provider model registry     |
-| `open-sse/executors/claude-web.ts`                       | Executor orchestration            |
-| `open-sse/executors/claude-web/payload.ts`               | Payload ಮತ್ತು tool transformation |
-| `open-sse/executors/claude-web/session.ts`               | Turn state ಮತ್ತು transcript cache |
-| `open-sse/executors/claude-web/transport.ts`             | Direct transport adapter          |
-| `open-sse/executors/claude-web/browserTransport.ts`      | ಖಾತೆ-ವ್ಯಾಪ್ತಿಯ browser adapter    |
-| `open-sse/executors/claude-web/stream.ts`                | ಕಟ್ಟುನಿಟ್ಟಾದ SSE translation      |
-| `open-sse/services/claudeTlsClient.ts`                   | Native TLS transport              |
-| `open-sse/services/browserPool.ts`                       | Pooled Playwright contexts        |
+| ಫೈಲ್                                                     | ಉದ್ದೇಶ                                      |
+| -------------------------------------------------------- | ------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | ಸ್ಥಿರ ಪೂರೈಕೆದಾರರ ಮಾದರಿ ನೋಂದಾವಣೆ             |
+| `open-sse/executors/claude-web.ts`                       | ಎಕ್ಸಿಕ್ಯೂಟರ್ ಆರ್ಕೆಸ್ಟ್ರೇಶನ್                 |
+| `open-sse/executors/claude-web/payload.ts`               | ಪೇಲೋಡ್ ಮತ್ತು ಉಪಕರಣ ರೂಪಾಂತರ                  |
+| `open-sse/executors/claude-web/session.ts`               | ಸ್ಥಿತಿ ಮತ್ತು ಪ್ರತಿಲೇಖನ ಸಂಗ್ರಹವನ್ನು ತಿರುಗಿಸಿ |
+| `open-sse/executors/claude-web/transport.ts`             | ನೇರ ಸಾರಿಗೆ ಅಡಾಪ್ಟರ್                         |
+| `open-sse/executors/claude-web/browserTransport.ts`      | ಖಾತೆ-ವ್ಯಾಪ್ತಿಯ ಬ್ರೌಸರ್ ಅಡಾಪ್ಟರ್             |
+| `open-sse/executors/claude-web/stream.ts`                | ಕಟ್ಟುನಿಟ್ಟಾದ SSE ಅನುವಾದ                     |
+| `open-sse/services/claudeTlsClient.ts`                   | ಸ್ಥಳೀಯ TLS ಸಾರಿಗೆ                           |
+| `open-sse/services/browserPool.ts`                       | ಪೂಲ್ ಮಾಡಿದ Playwright ಸಂದರ್ಭಗಳು             |
 
 ### ಪರೀಕ್ಷೆ
 
-ನೈಜ credentials ಇಲ್ಲದೆ deterministic Claude Web suite ಅನ್ನು ಚಲಾಯಿಸಿ:
+ನಿಜವಾದ ರುಜುವಾತುಗಳಿಲ್ಲದೆ ನಿರ್ಣಾಯಕ Claude ವೆಬ್ ಸೂಟ್ ಅನ್ನು ರನ್ ಮಾಡಿ:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-`tests/unit/claude-web-auto-refresh.test.ts` ನಲ್ಲಿರುವ Playwright-ಅವಲಂಬಿತ cases ಅನ್ನು ಸ್ಪಷ್ಟವಾಗಿ skip ಮಾಡಲಾಗಿದೆ. ಈ repository ಪ್ರಸ್ತುತ credential ಹೊಂದಿರುವ Claude Web live-test script ಅನ್ನು ವ್ಯಾಖ್ಯಾನಿಸುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ skip ಮಾಡಲಾದ ಆ cases runtime proof ಆಗಿರುವುದಿಲ್ಲ.
+`tests/unit/claude-web-auto-refresh.test.ts` ನಲ್ಲಿನ ನಾಟಕಕಾರ-ಅವಲಂಬಿತ ಪ್ರಕರಣಗಳನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಈ ರೆಪೊಸಿಟರಿಯು ಪ್ರಸ್ತುತ ರುಜುವಾತುಪಡಿಸಿದ Claude ವೆಬ್ ಲೈವ್-ಟೆಸ್ಟ್ ಸ್ಕ್ರಿಪ್ಟ್ ಅನ್ನು ವ್ಯಾಖ್ಯಾನಿಸುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಆ ಬಿಟ್ಟುಬಿಡಲಾದ ಪ್ರಕರಣಗಳು ರನ್ಟೈಮ್ ಪುರಾವೆಯಾಗಿರುವುದಿಲ್ಲ.
 
 ### ಸೆಟಪ್
 
-1. `npm run dev` ಅಥವಾ build ಮಾಡಿದ installation ಮೂಲಕ OmniRoute ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ.
-2. Dashboard → Providers → Add Provider ತೆರೆಯಿರಿ.
-3. Web Cookie category ಮತ್ತು Claude Web ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ.
-4. ದೃಢೀಕರಿಸಲಾದ `claude.ai` request ನಿಂದ ನಕಲಿಸಿದ ಸಂಪೂರ್ಣ Cookie header ಅನ್ನು paste ಮಾಡಿ.
+1. OmniRoute `npm run dev` ಅಥವಾ ಬಿಲ್ಟ್ ಇನ್ಸ್ಟಾಲೇಶನ್ನೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.
+2. ಡ್ಯಾಶ್ಬೋರ್ಡ್ ತೆರೆಯಿರಿ → ಪೂರೈಕೆದಾರರು → ಪೂರೈಕೆದಾರರನ್ನು ಸೇರಿಸಿ.
+3. ವೆಬ್ ಕುಕಿ ವರ್ಗ ಮತ್ತು Claude ವೆಬ್ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ.
+4. ದೃಢೀಕರಿಸಿದ `claude.ai` ವಿನಂತಿಯಿಂದ ನಕಲಿಸಲಾದ ಪೂರ್ಣ ಕುಕಿ ಹೆಡರ್ ಅನ್ನು ಅಂಟಿಸಿ.
