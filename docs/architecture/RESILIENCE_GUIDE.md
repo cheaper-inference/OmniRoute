@@ -631,6 +631,9 @@ blank field means no cap:
 
 - **Reset:** `rolling` (default) counts the last 24 hours; `fixed` starts a new day at
   `rpdResetTime` (UTC, default `00:00`).
+- **Window:** `rpdWindowHours` (1–24, default 24) shortens the period the cap covers. Rolling
+  counts that many hours back. Fixed counts windows of that length from `rpdResetTime` and
+  starts over there every day: `5` from `00:00` resets at 05, 10, 15, 20 and 00 h.
 - **What counts:** every chat attempt handed to the provider, failed ones and dashboard model
   tests included. A request the local queue refuses gives its slot back.
 - **At the cap:** the connection gets `rate_limited_until` = its next reset, and the request

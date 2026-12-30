@@ -2,8 +2,10 @@
  * rateLimitManager/rpdLimiter — per-connection daily request (RPD) counting.
  *
  * Two reset modes read the same history, so switching between them keeps the count:
- * - "rolling" (default): the last 24 hours.
- * - "fixed": the UTC day that starts at `rpdResetTime` ("HH:MM", default "00:00").
+ * - "rolling" (default): the last `rpdWindowHours` (1-24, default 24).
+ * - "fixed": UTC windows of `rpdWindowHours` counted from `rpdResetTime` ("HH:MM",
+ *   default "00:00"). The count restarts there every day, so when the hours do not divide
+ *   a day the last window of the day is shorter.
  *
  * Requests are kept as one count per minute: at most 1,440 entries per connection
  * whatever the cap is, small enough to store and bring back after a restart. In
@@ -16,8 +18,11 @@
 
 import type { RpdUsageSnapshot } from "./rpdStore";
 
-export const RPD_WINDOW_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_HOURS = 24;
+/** The longest window, and so how long the history is kept. */
+export const RPD_WINDOW_MS = DAY_HOURS * HOUR_MS;
 const RESET_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export type RpdResetMode = "rolling" | "fixed";
@@ -27,9 +32,10 @@ export interface RpdOverrides {
   rpd?: number;
   rpdResetMode?: RpdResetMode;
   rpdResetTime?: string;
+  rpdWindowHours?: number;
 }
 
-export interface DailyUtcWindow {
+export interface UtcWindow {
   periodStartAt: number;
   nextResetAt: number;
 }
@@ -70,7 +76,7 @@ interface ConnectionUsage {
  * Compute the active UTC daily window `[periodStartAt, nextResetAt)` for a
  * given `"HH:MM"` reset time (defaults to `"00:00"` UTC).
  */
-export function getDailyUtcWindow(resetTime = "00:00", now = Date.now()): DailyUtcWindow {
+export function getDailyUtcWindow(resetTime = "00:00", now = Date.now()): UtcWindow {
   const match = RESET_TIME_PATTERN.exec(resetTime.trim());
   const hours = match ? Number(match[1]) : 0;
   const minutes = match ? Number(match[2]) : 0;
@@ -80,6 +86,27 @@ export function getDailyUtcWindow(resetTime = "00:00", now = Date.now()): DailyU
     return { periodStartAt: candidate, nextResetAt: candidate + RPD_WINDOW_MS };
   }
   return { periodStartAt: candidate - RPD_WINDOW_MS, nextResetAt: candidate };
+}
+
+/** The active window of `windowHours` counted from the daily `resetTime`. */
+export function getFixedUtcWindow(
+  resetTime = "00:00",
+  windowHours = DAY_HOURS,
+  now = Date.now()
+): UtcWindow {
+  const daily = getDailyUtcWindow(resetTime, now);
+  const windowMs = windowHours * HOUR_MS;
+  const slot = Math.floor((now - daily.periodStartAt) / windowMs);
+  const periodStartAt = daily.periodStartAt + slot * windowMs;
+  return {
+    periodStartAt,
+    nextResetAt: Math.min(periodStartAt + windowMs, daily.nextResetAt),
+  };
+}
+
+function readWindowHours(value: unknown): number {
+  const valid = Number.isInteger(value) && (value as number) >= 1 && (value as number) <= DAY_HOURS;
+  return valid ? (value as number) : DAY_HOURS;
 }
 
 function totalOf(minutes: MinuteCount[]): number {
@@ -145,16 +172,19 @@ export class ConnectionRpdLimiter {
 
     const now = this.now();
     const mode: RpdResetMode = overrides?.rpdResetMode === "fixed" ? "fixed" : "rolling";
-    const fixedWindow = mode === "fixed" ? getDailyUtcWindow(overrides?.rpdResetTime, now) : null;
+    const windowHours = readWindowHours(overrides?.rpdWindowHours);
+    const windowMs = windowHours * HOUR_MS;
+    const fixedWindow =
+      mode === "fixed" ? getFixedUtcWindow(overrides?.rpdResetTime, windowHours, now) : null;
     const usage = this.usageOf(connectionId, now);
-    const counted = fixedWindow
-      ? usage.minutes.filter((minute) => minute.at >= fixedWindow.periodStartAt)
-      : usage.minutes;
+    const counted = usage.minutes.filter((minute) =>
+      fixedWindow ? minute.at >= fixedWindow.periodStartAt : minute.at > now - windowMs
+    );
     const used = totalOf(counted);
 
     if (used >= limit) {
       const resetAt =
-        fixedWindow?.nextResetAt ?? rollingResetAt(counted, used - limit + 1, RPD_WINDOW_MS);
+        fixedWindow?.nextResetAt ?? rollingResetAt(counted, used - limit + 1, windowMs);
       return { allowed: false, mode, limit, remaining: 0, untilMs: Math.max(now + 1000, resetAt) };
     }
 
