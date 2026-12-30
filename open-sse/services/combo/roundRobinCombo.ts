@@ -700,6 +700,7 @@ export async function handleRoundRobinCombo({
   // provider are skipped to avoid the cascade through N same-provider targets.
   const exhaustedProviders = new Set<string>();
   const exhaustedConnections = new Set<string>();
+  const opencodeGoPlanLimitedConnections = new Set<string>();
   const transientRateLimitedProviders = new Set<string>();
   const quotaShareRefusals = new Set<string>();
   const rejectedModelKeys = new Set<string>(); // same-model targets after a request-scoped refusal
@@ -809,7 +810,8 @@ export async function handleRoundRobinCombo({
       const exhaustedSkip = getExhaustedTargetSkipReason(
         target,
         exhaustedProviders,
-        exhaustedConnections
+        exhaustedConnections,
+        opencodeGoPlanLimitedConnections
       );
       if (exhaustedSkip) {
         trace.skip(target, modelStr, "request_exhaustion");
@@ -1422,7 +1424,12 @@ export async function handleRoundRobinCombo({
             isTokenLimitBreach,
             allAccountsRateLimited: isAllAccountsRateLimited,
             requestScopedFailure: scopedFailure,
-            sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
+            sets: {
+              exhaustedProviders,
+              exhaustedConnections,
+              transientRateLimitedProviders,
+              opencodeGoPlanLimitedConnections,
+            },
             log,
             tag: "COMBO-RR",
             exhaustedLogLevel: "debug",

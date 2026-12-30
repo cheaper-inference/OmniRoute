@@ -5,6 +5,21 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
+import { z } from "zod";
+
+const localStateResponse = z.looseObject({
+  states: z.array(
+    z.object({
+      displayName: z.string().nullable(),
+      enabled: z.boolean().nullable(),
+      tombstoned: z.boolean(),
+    })
+  ),
+});
+
+async function readLocalState(response: Response) {
+  return localStateResponse.parse(await response.json());
+}
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-radar-state-api-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -90,7 +105,7 @@ test("authenticated CRUD persists overrides and tombstones without conflating th
     )
   );
   assert.equal(patch.status, 200);
-  const patched = await patch.json();
+  const patched = await readLocalState(patch);
   assert.equal(patched.states[0].displayName, "My local Groq");
   assert.equal(patched.states[0].enabled, false);
   assert.equal(patched.states[0].tombstoned, false);
@@ -103,14 +118,14 @@ test("authenticated CRUD persists overrides and tombstones without conflating th
     )
   );
   assert.equal(hide.status, 200);
-  assert.equal((await hide.json()).states[0].tombstoned, true);
+  assert.equal((await readLocalState(hide)).states[0].tombstoned, true);
 
   const removeOverrideUrl = new URL("http://localhost:20128/api/radar/local-model-state");
   removeOverrideUrl.searchParams.set("provider", "groq");
   removeOverrideUrl.searchParams.set("modelId", "llama-3.3-70b-versatile");
   const remove = await route.DELETE(new Request(removeOverrideUrl, { method: "DELETE", headers }));
   assert.equal(remove.status, 200);
-  const removed = await remove.json();
+  const removed = await readLocalState(remove);
   assert.equal(removed.states[0].displayName, null);
   assert.equal(removed.states[0].enabled, null);
   assert.equal(removed.states[0].tombstoned, true, "clearing overrides must not restore a model");
@@ -123,7 +138,7 @@ test("authenticated CRUD persists overrides and tombstones without conflating th
     )
   );
   assert.equal(restore.status, 200);
-  assert.deepEqual((await restore.json()).states, []);
+  assert.deepEqual((await readLocalState(restore)).states, []);
 });
 
 test("strict schemas reject arbitrary fields, empty patches, and control characters", async () => {
@@ -176,5 +191,5 @@ test("GET returns no-store local state for restore controls", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await response.json(), { states: [] });
+  assert.deepEqual(await readLocalState(response), { states: [] });
 });

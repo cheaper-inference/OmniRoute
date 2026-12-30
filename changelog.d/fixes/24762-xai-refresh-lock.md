@@ -1,0 +1,1 @@
+- xAI OAuth: parallel requests on an expired token now refresh the login once. Before, each request sent the single-use refresh token, most failed, and a burst of failures could block every xAI OAuth connection for 30 minutes. ([#24762](https://github.com/cheaper-inference/OmniRoute/pull/24762) — thanks @serenity-X)

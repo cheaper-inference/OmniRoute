@@ -80,6 +80,19 @@ describe("connection test must not clear an active cooldown", () => {
     assert.equal(shouldClearErrorStateOnValidProbe(conn, true, NOW), true);
   });
 
+  it("ends the pause of a refused Command Code plan, and only that one", () => {
+    const paused = { rateLimitedUntil: `${NOW + 20 * HOUR_MS}.0` };
+    const goPlan = "Your Go plan doesn't include API access. Upgrade to Provider or higher.";
+    const usageLimit = "usage limit reached on your Go plan";
+    const clears = (provider: string, lastError: string, valid = true) =>
+      shouldClearErrorStateOnValidProbe({ ...paused, provider, lastError }, valid, NOW);
+
+    assert.equal(clears("command-code", goPlan), true);
+    assert.equal(clears("command-code", goPlan, false), false);
+    assert.equal(clears("command-code", usageLimit), false);
+    assert.equal(clears("openai", goPlan), false);
+  });
+
   it("honours a numeric-epoch timestamp (the chat path writes epoch ms)", () => {
     const conn = { rateLimitedUntil: String(NOW + 146 * HOUR_MS) };
     assert.equal(shouldClearErrorStateOnValidProbe(conn, true, NOW), false);

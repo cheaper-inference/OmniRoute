@@ -1,0 +1,1 @@
+- **feat(dashboard):** the request log detail shows the size of the stored log artifact of the request (B, KB, MB or GB) when the log has one ([#19306](https://github.com/cheaper-inference/OmniRoute/pull/19306)) — thanks @bufftop25

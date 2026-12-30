@@ -40,6 +40,8 @@ export type AttemptLoopState = {
   deadlineFailures: number;
   recordedAttempts: number;
   comboErrors: ComboErrorEntry[];
+  /** Equal request-shape refusals in a row end the combo; false while hedging. */
+  stopsOnEqualRefusals?: boolean;
   lastError: string | null;
   lastStatus: number | null;
   earliestRetryAfter: ComboRetryAfter | null;
@@ -48,11 +50,14 @@ export type AttemptLoopState = {
   comboExpired: boolean;
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
+  opencodeGoPlanLimitedConnections?: Set<string>;
   transientRateLimitedProviders: Set<string>;
   /** Durable exhaustion carried across set retries (quota, credits, auth). */
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** OpenCode Go connections whose paid plan limit was reached (free models stay eligible). */
+  durableOpencodeGoPlanLimitedConnections?: Set<string>;
   /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
   quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;

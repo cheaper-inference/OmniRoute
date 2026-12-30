@@ -1,0 +1,1 @@
+- **fix(antigravity):** a tool call cut off by the token limit is no longer sent to Antigravity and detected Gemini clients as a complete call with empty arguments. It is dropped and the turn ends with `MALFORMED_FUNCTION_CALL`, as on `/v1beta` ([#24925](https://github.com/cheaper-inference/OmniRoute/pull/24925)) — thanks @Kelpy2004

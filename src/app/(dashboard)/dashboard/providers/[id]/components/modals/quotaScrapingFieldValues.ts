@@ -22,6 +22,9 @@ export const VOLCENGINE_PLAN_PROVIDERS = new Set([
 /** Providers whose Token Plan quota lives behind the Xiaomi MiMo console (#15753). */
 export const XIAOMI_MIMO_PROVIDERS = new Set(["xiaomi-mimo", "xiaomi-mimo-token-plan"]);
 
+/** Providers whose quota lives behind the Muse Code console (dev.meta.ai). */
+export const MUSE_CODE_PROVIDERS = new Set(["muse-code"]);
+
 export type QuotaScrapingFieldValues = {
   ollamaCloudUsageCookie: string;
   alibabaConsoleCookie: string;
@@ -30,6 +33,8 @@ export type QuotaScrapingFieldValues = {
   qwenCloudSecToken: string;
   volcConsoleCookie: string;
   xiaomiMimoConsoleCookie: string;
+  museConsoleSession: string;
+  museTeamId: string;
   billingPortalUrl: string;
   allowPaidCredits?: boolean;
 };
@@ -42,9 +47,22 @@ export const EMPTY_QUOTA_SCRAPING_FIELDS: QuotaScrapingFieldValues = {
   qwenCloudSecToken: "",
   volcConsoleCookie: "",
   xiaomiMimoConsoleCookie: "",
+  museConsoleSession: "",
+  museTeamId: "",
   billingPortalUrl: "",
   allowPaidCredits: false,
 };
+
+/**
+ * Starting values of the edit form. Credentials are stripped from API responses, so they start
+ * blank and blank keeps them. The Muse team id is not a secret: the form shows the stored one.
+ */
+export function storedQuotaScrapingFields(
+  providerSpecificData?: Record<string, unknown>
+): QuotaScrapingFieldValues {
+  const teamId = providerSpecificData?.museTeamId;
+  return { ...EMPTY_QUOTA_SCRAPING_FIELDS, museTeamId: typeof teamId === "string" ? teamId : "" };
+}
 
 export function assignQuotaScrapingProviderData(
   provider: string | undefined,
@@ -55,11 +73,37 @@ export function assignQuotaScrapingProviderData(
     assignZedHostedBillingPortalUrl(values, target);
     return;
   }
+  if (MUSE_CODE_PROVIDERS.has(provider ?? "")) {
+    assignMuseConsoleSession(values, target);
+    return;
+  }
   if (MISTRAL_PROVIDERS.has(provider ?? "")) {
     target.allowPaidCredits = values.allowPaidCredits === true;
     return;
   }
   assignConsoleSessionProviderData(provider, values, target);
+}
+
+function assignMuseConsoleSession(
+  values: QuotaScrapingFieldValues,
+  target: Record<string, unknown>
+) {
+  // Optional access: callers may pass a partial form object without the newer
+  // fields. The team id is independent of the session, so editing one alone
+  // still saves. An empty session leaves the stored one alone, like every
+  // credential the API response strips.
+  if (values.museConsoleSession?.trim()) {
+    target.museConsoleSession = values.museConsoleSession.trim();
+  }
+  const teamId = values.museTeamId?.trim();
+  if (teamId) {
+    target.museTeamId = teamId;
+  } else if (teamId === "" && target.museTeamId) {
+    // The form shows the stored id, so emptying it is a request to remove it.
+    // Explicit `null`: the PUT route merges { ...existing, ...incoming }, so
+    // leaving the key out would keep the old id.
+    target.museTeamId = null;
+  }
 }
 
 function assignZedHostedBillingPortalUrl(

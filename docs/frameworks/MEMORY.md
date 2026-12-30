@@ -475,14 +475,14 @@ All endpoints require management auth (`requireManagementAuth`).
 
 ### Core memory endpoints (existing + updated)
 
-| Method   | Path                 | Description                                                                                                                                                                      |
-| -------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Paginated list with filters: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Response includes `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` |
-| `POST`   | `/api/memory`        | Create entry (Zod-validated: `content`, `key`, optional `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Calls `createMemory()` which upserts on `(apiKeyId, key)`     |
-| `GET`    | `/api/memory/[id]`   | Fetch a single entry by UUID                                                                                                                                                     |
-| `PUT`    | `/api/memory/[id]`   | Update entry fields (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Also syncs vector if embedding source available.                                      |
-| `DELETE` | `/api/memory/[id]`   | Delete an entry; also deletes from `vec_memories` (D15) and Qdrant best-effort. Returns 404 when missing.                                                                        |
-| `GET`    | `/api/memory/health` | Runs `verifyExtractionPipeline("health-check")` — round-trip create→list→delete. Returns `{working, latencyMs, error?}`                                                          |
+| Method   | Path                 | Description                                                                                                                                                                                                                                                                                |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/memory`        | Paginated list with filters: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Response includes `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                           |
+| `POST`   | `/api/memory`        | Create entry (Zod-validated: `content`, `key`, optional `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Calls `createMemory()` which upserts on `(apiKeyId, key)`                                                                                                               |
+| `GET`    | `/api/memory/[id]`   | Fetch a single entry by UUID                                                                                                                                                                                                                                                               |
+| `PUT`    | `/api/memory/[id]`   | Update entry fields (`type`, `key`, `content`, `metadata`, `apiKeyId`). Body: `MemoryUpdatePutSchema`. Also syncs vector if embedding source available. Returns 400 when `apiKeyId` is not an existing key, and 409 when a new `apiKeyId` or `key` matches another memory of the same key. |
+| `DELETE` | `/api/memory/[id]`   | Delete an entry; also deletes from `vec_memories` (D15) and Qdrant best-effort. Returns 404 when missing.                                                                                                                                                                                  |
+| `GET`    | `/api/memory/health` | Runs `verifyExtractionPipeline("health-check")` — round-trip create→list→delete. Returns `{working, latencyMs, error?}`                                                                                                                                                                    |
 
 ### New memory engine endpoints (plan 21)
 
@@ -540,6 +540,7 @@ See [MCP-SERVER.md](./MCP-SERVER.md) for transport and scope details.
 - Type filter (`factual` / `episodic` / `procedural` / `semantic` / all).
 - Add-memory modal (key, content, type).
 - Inline edit (pencil button → `PUT /api/memory/[id]`).
+- "Assign key" button on memories that no existing API key owns (`PUT /api/memory/[id]` with `apiKeyId`).
 - Delete per row (with confirmation dialog).
 - JSON export of the current page; JSON import via file picker.
 - Stat cards: `totalEntries`, `tokensUsed`, `hitRate`.

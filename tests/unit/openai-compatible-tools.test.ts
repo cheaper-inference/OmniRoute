@@ -71,3 +71,47 @@ test("#13789 every other provider (including openai) is untouched", () => {
     assert.equal(shouldNormalizeFunctionToolsOnly(provider, FORMATS.OPENAI), false);
   }
 });
+
+test("mixed Chat tools preserve existing definitions and count only unusable hosted entries", () => {
+  const bare = { name: "lookup" };
+  const declared = { type: "function", function: { name: "read" } };
+  const result = normalizeOpenAICompatibleTools(
+    [bare, { type: "web_search" }, declared, { type: "custom", name: "edit" }],
+    FORMATS.OPENAI
+  );
+  assert.deepEqual(result, {
+    tools: [bare, declared, { type: "function", function: { name: "edit" } }],
+    dropped: 1,
+  });
+});
+
+test("converted tools preserve explicit strictness and prefer parameters over input_schema", () => {
+  const parameters = { type: "object", required: ["path"] };
+  const input_schema = { type: "object", required: ["query"] };
+  const result = normalizeOpenAICompatibleTools(
+    [
+      {
+        type: "custom",
+        name: "read",
+        description: "Read a file",
+        strict: false,
+        parameters,
+        input_schema,
+      },
+      { type: "custom", name: "find", parameters: null, input_schema },
+      { type: "custom", name: "list", input_schema: null },
+    ],
+    FORMATS.CLAUDE
+  );
+  assert.deepEqual(result, {
+    tools: [
+      {
+        type: "function",
+        function: { name: "read", description: "Read a file", strict: false, parameters },
+      },
+      { type: "function", function: { name: "find", parameters: input_schema } },
+      { type: "function", function: { name: "list", parameters: {} } },
+    ],
+    dropped: 0,
+  });
+});

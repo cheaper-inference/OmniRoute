@@ -10,8 +10,10 @@
  * See _tasks/superpowers/plans/2026-07-03-blocoJ-combo-hotpath-decomposition.md (Task 1).
  */
 import { buildErrorBody, errorResponse, sanitizeErrorMessage } from "../../utils/error.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
 import { DECLARED_FIRST_OUTPUT_WAIT_CAP_MS } from "../comboConfig.ts";
 import { requestMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
+import { isLocalExecutionFailureError } from "./comboPredicates.ts";
 import { parseModel } from "../model.ts";
 import {
   COMBO_HEDGE_CANCELLED_REASON,
@@ -210,6 +212,21 @@ function targetTimeoutResponse(
 }
 
 /**
+ * The 502 a combo sees when its dispatch rejected. A thrown local execution error
+ * (missing CLI binary, broken pipe, executor contract violation) is ours, not the
+ * upstream's: brand the Response so the crash-storm breaker can tell it apart from an
+ * upstream 5xx that merely reads like one (utils/localExecutionFailureResponse.ts).
+ */
+function dispatchRejectionResponse(err: unknown): Response {
+  const message =
+    typeof err === "string" && err
+      ? err
+      : (err as { message?: string } | null | undefined)?.message;
+  const response = errorResponse(502, message ?? "Upstream model error");
+  return isLocalExecutionFailureError(err) ? markLocalExecutionFailureResponse(response) : response;
+}
+
+/**
  * A declared budget may lengthen the first-output wait, up to DECLARED_FIRST_OUTPUT_WAIT_CAP_MS;
  * it never shortens it, and the cap never lowers a floor that is already longer.
  */
@@ -369,13 +386,17 @@ function incompatibleMediaResponse(
 ): Response | null {
   const media = requestMediaRequirements(b);
   if (Object.values(media).some(Boolean)) {
+    // Use the resolved target's own identity when it has one: the combo filter already
+    // matched declarations against it, and re-parsing `modelStr` alone loses the node id
+    // of custom providers (their bare model ids carry no provider prefix).
+    const resolved = target && "providerId" in target ? target : null;
     const parsed = parseModel(modelStr);
     const failures = nonImageMediaFailures(
       {
-        modelStr,
-        provider: parsed.provider ?? "unknown",
-        providerId: parsed.provider,
-        connectionId: target && "connectionId" in target ? target.connectionId : null,
+        modelStr: resolved?.modelStr ?? modelStr,
+        provider: resolved?.provider ?? parsed.provider ?? "unknown",
+        providerId: resolved?.providerId ?? parsed.provider,
+        connectionId: resolved?.connectionId ?? null,
       },
       media
     );
@@ -453,9 +474,7 @@ export function buildTargetTimeoutRunner(deps: {
           `Reasoning holdback is not applied to ${modelStr}: it needs the per-model timeout to bound the hold and that timeout is disabled — reasoning streams to the client as it arrives`
         );
       }
-      return handleSingleModel(b, modelStr, target).catch((err) =>
-        errorResponse(502, err?.message ?? "Upstream model error")
-      );
+      return handleSingleModel(b, modelStr, target).catch((err) => dispatchRejectionResponse(err));
     }
 
     const startedAt = Date.now();
@@ -516,7 +535,7 @@ export function buildTargetTimeoutRunner(deps: {
             // already won the race; resolve cleanly without leaking err.message.
             return new Response(null, { status: 599 });
           }
-          return errorResponse(502, err?.message ?? "Upstream model error");
+          return dispatchRejectionResponse(err);
         }),
         timeoutPromise,
       ]).catch((raceErr) => {

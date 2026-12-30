@@ -145,6 +145,25 @@ describe("Analytics token cards", () => {
     expect(count("Total Tokens", "11,000")).toBeTruthy();
   });
 
+  it("describes the exact unclassified subtotal without changing visible token buckets", () => {
+    renderCards(
+      {
+        ...summary,
+        cachedInputTokensComplete: false,
+        knownFreshInputTokens: 1000,
+        unclassifiedInputTokens: 2500,
+      },
+      "compact"
+    );
+    const group = screen.getByRole("group", { name: "Input Tokens" });
+    const dd = group.querySelector("dd")!;
+    expect(document.getElementById(dd.getAttribute("aria-describedby")!)?.textContent).toContain(
+      "2,500 input tokens could not be split"
+    );
+    expect(count("Input Tokens", "1,000+ (Partial)")).toBeTruthy();
+    expect(count("Cached Input Tokens", "6,000+ (Partial)")).toBeTruthy();
+  });
+
   it("labels the exact known fresh-input subtotal as partial", () => {
     renderCards({ ...summary, cachedInputTokensComplete: false, knownFreshInputTokens: 550 });
     expect(count("Input Tokens", "550+ (Partial)").textContent).toBe("550+ (Partial)");

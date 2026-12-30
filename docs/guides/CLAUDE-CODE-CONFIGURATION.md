@@ -8,6 +8,7 @@ lastUpdated: 2026-11-18
 
 Point the **Claude Code** CLI (`claude`) at OmniRoute — local or a remote VPS —
 with per-model profiles, mirroring the Codex setup.
+See [Fork a chat or start a separate Git worktree](./CLAUDE-WORKTREES.md) for local previews, selected changes and recovery.
 
 ---
 
@@ -121,6 +122,22 @@ The `sed` expression strips any credentials, query string and fragment embedded 
 and headers already in `ANTHROPIC_CUSTOM_HEADERS` are kept. IDE extensions launch
 Claude Code without your shell, so their sessions fall back to the working directory.
 
+### Team reports
+
+**Analytics → Team Reports** (`/dashboard/analytics/team-reports`) rolls these sessions up for
+whoever manages the team's API keys: cost, tokens, requests and errors per member (API key),
+project, client, provider, model, account and day, plus the session list with its latest
+requests. Filters cover a from/to date-time window, member, project, client, provider and
+account, and every table can be sorted and exported as CSV.
+
+Team Reports requires sign-in, like Teams.
+
+The numbers come from the individual requests, so a session that fell back from one provider to
+another is split across both, and the window counts only the requests inside it. Cost is priced
+from the token counts with the current pricing table. The same data is available to management
+callers at `GET /api/reports/summary`, `GET /api/reports/sessions`,
+`GET /api/reports/sessions/{id}` and `GET /api/reports/export?type=…`.
+
 ---
 
 ## Discovery aliases — surface non-Claude models in the `/model` picker
@@ -171,12 +188,16 @@ only Kimi's models.
 > 1M context window for any id it doesn't recognize. Older versions assumed 200K. If
 > the model's real window is smaller, the conversation can outgrow it before
 > auto-compaction starts. Set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to the real window
-> (e.g. `128000`). When OmniRoute knows it, `/v1/models` lists it as
+> (e.g. `128000`) in the `env` block of `settings.json`: `omniroute launch` drops a
+> value exported in the shell. When OmniRoute knows the window, `/v1/models` lists it as
 > `context_length`. For ids that start with `claude-`, this needs v2.1.324 or later.
 > For ids that contain `[1m]`, this variable alone is not enough: see
 > [which ids it applies to](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to).
-> The profiles that `omniroute setup-claude` writes already set it for models under
-> 200K, and compact at 190,000 tokens for the others.
+> The profiles that `omniroute setup-claude` writes take the window from the catalog or,
+> if it lists none, from a built-in list of a few models. They set this variable when that
+> window is under 200K. In any other case they compact at 190,000 tokens and leave it unset,
+> so set it yourself if the model's window is smaller than that. Generating the profiles
+> again, with the command or through auto-sync, rewrites the file and drops a value you added.
 
 ---
 
@@ -344,7 +365,9 @@ v2.1.219+ and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` /
 **`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — a notice from
 Claude Code, not an error from OmniRoute. It appears for combos and other ids that Claude
 Code does not know, and the request is still sent with that id. If the model's real window
-is smaller than 1M, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to it, and the notice goes away.
+is smaller than 1M, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to it in the `env` block of
+`settings.json`, and the notice goes away. Ids that start with `claude-` or contain `[1m]`
+have extra conditions: see the **Window mismatch** warning above.
 
 **`400 Ambiguous model 'claude-…'`** — Claude Code always sends **unprefixed**
 model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and

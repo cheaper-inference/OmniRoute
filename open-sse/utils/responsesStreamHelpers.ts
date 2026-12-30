@@ -37,8 +37,9 @@ function normalizeNestedResponseIds(response: JsonRecord): JsonRecord {
     changed = true;
   }
   if (Array.isArray(response.output)) {
-    const output = response.output.map(normalizeResponsesOutputItemIds);
-    if (output.some((item, index) => item !== response.output[index])) {
+    const originalOutput: unknown[] = response.output;
+    const output = originalOutput.map(normalizeResponsesOutputItemIds);
+    if (output.some((item, index) => item !== originalOutput[index])) {
       normalized.output = output;
       changed = true;
     }

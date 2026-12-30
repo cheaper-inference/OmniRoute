@@ -21,6 +21,7 @@ type Refusal = {
   status: number;
   /** What a request needs to be refused this way. */
   arrange?: () => Promise<unknown>;
+  url?: string;
   body?: Record<string, unknown>;
   key?: Key;
 };
@@ -30,6 +31,12 @@ const REFUSALS: Refusal[] = [
   { why: "it names no model", status: 400, body: { model: undefined } },
   { why: "the key may not use the model", status: 403, key: { allowedModels: ["groq/*"] } },
   { why: "the provider has no account", status: 401 },
+  {
+    why: "the previous response is not stored",
+    status: 400,
+    url: "http://localhost/v1/responses",
+    body: { messages: undefined, input: PROMPT, previous_response_id: "resp_not_stored" },
+  },
   {
     why: "the combo has no target left",
     status: 503,
@@ -48,7 +55,7 @@ const REFUSALS: Refusal[] = [
 
 /** Sends a request that is refused, and returns the row it left in the log. */
 async function refuse(
-  { status, arrange, body, key }: Refusal,
+  { status, arrange, url, body, key }: Refusal,
   options: { key?: Key | null; headers?: Record<string, string> } = {}
 ) {
   await arrange?.();
@@ -56,6 +63,7 @@ async function refuse(
     options.key === null ? null : (await h.seedApiKey({ ...key, ...options.key })).key;
   const messages = [{ role: "user", content: PROMPT }];
   const request = h.buildRequest({
+    url,
     body: { model: "openai/gpt-4o", stream: false, messages, ...body },
     authKey,
     headers: options.headers,

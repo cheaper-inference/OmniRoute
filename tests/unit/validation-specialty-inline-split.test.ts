@@ -39,13 +39,13 @@ test("buildGitlawbValidators returns one entry per config id", () => {
   const map = M.buildGitlawbValidators(
     [
       ["gitlawb", "https://opengateway.gitlawb.com/v1/xiaomi-mimo", "mimo-v2.5-pro"],
-      ["gitlawb-gmi", "https://opengateway.gitlawb.com/v1/gmi-cloud", "XiaomiMiMo/MiMo-V2.5-Pro"],
+      ["gitlawb-mirror", "https://gateway.example.com/v1", "mimo-v2.5-pro"],
     ],
     false
   );
-  assert.deepEqual(Object.keys(map).sort(), ["gitlawb", "gitlawb-gmi"]);
+  assert.deepEqual(Object.keys(map).sort(), ["gitlawb", "gitlawb-mirror"]);
   assert.equal(typeof map.gitlawb, "function");
-  assert.equal(typeof map["gitlawb-gmi"], "function");
+  assert.equal(typeof map["gitlawb-mirror"], "function");
 });
 
 test("validateVertexProvider: Express-mode key is accepted without JWT mint", async () => {
