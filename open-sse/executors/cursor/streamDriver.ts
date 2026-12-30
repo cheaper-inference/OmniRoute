@@ -298,6 +298,15 @@ export function driveCursorH2(
       failFrame(`cursor-agent frame decode failed (flag=${flag}, size=${size})`);
     };
 
+    // After a scan: rescan when a full frame arrived meanwhile, else honour a held `end`.
+    const afterScan = () => {
+      if (!settled && hasCompleteFrame()) {
+        void tryScan();
+      } else if (endPending) {
+        settleOnEnd();
+      }
+    };
+
     const tryScan = async () => {
       if (scanning || settled) return;
       scanning = true;
@@ -320,11 +329,7 @@ export function driveCursorH2(
         scanning = false;
       }
 
-      if (!settled && hasCompleteFrame()) {
-        void tryScan();
-      } else if (endPending) {
-        settleOnEnd();
-      }
+      afterScan();
     };
 
     h2.req.on("data", onData);
