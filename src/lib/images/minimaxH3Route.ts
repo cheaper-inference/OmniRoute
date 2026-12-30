@@ -144,7 +144,7 @@ async function selectAccount(input: RouteInput) {
 async function submit(input: RouteInput, account: z.infer<typeof selectedAccount>) {
   const { provider, model, operation, body, files, request, scope } = input;
   const proxyInfo = account.connectionId
-    ? await resolveProxyForConnection(account.connectionId)
+    ? await resolveProxyForConnection(account.connectionId, scope.policy.apiKeyInfo?.id)
     : null;
   return runCommittedWithProxyContext(proxyInfo?.proxy ?? null, () =>
     requestMinimaxH3({

@@ -693,6 +693,55 @@ test("H3 cannot dispatch through a retryable image combo", async () => {
   assert.equal(result.outcome, "terminal");
 });
 
+test("native H3 claims commit at FULL or higher and restore the connection level", async (t) => {
+  const { tryOpenSync } = await import("../../src/lib/db/adapters/driverFactory.ts");
+  const { claimImageSubmission } = await import("../../src/lib/db/imageSubmission.ts");
+  const db = tryOpenSync(join(h.TEST_DATA_DIR, "h3-native.sqlite"));
+  if (!db) return t.skip("requires a native SQLite driver");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA journal_mode = MEMORY;
+    CREATE TABLE key_value (namespace TEXT, key TEXT, value TEXT, PRIMARY KEY (namespace, key));
+  `);
+  const headers = new Headers({ "x-request-id": randomUUID() });
+  const claim = (caller: string) => claimImageSubmission(caller, headers, db);
+  assert.throws(() => claim("caller"), /durable journal/);
+
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL");
+  assert.equal(db.pragma("journal_mode", { simple: true }), "wal");
+  const sync = db.prepare<{ synchronous: number }>("SELECT synchronous FROM pragma_synchronous");
+  const levels: number[] = [];
+  const immediate = db.immediate.bind(db);
+  t.mock.method(db, "immediate", (fn: () => void) => {
+    immediate(() => {
+      levels.push(sync.get()!.synchronous);
+      fn();
+    });
+  });
+
+  const unknown = { ...db, inTransaction: undefined };
+  assert.throws(() => claimImageSubmission("caller", headers, unknown), /durable transaction/);
+  const ignored = { ...db, exec: () => undefined };
+  assert.throws(() => claimImageSubmission("caller", headers, ignored), /synchronous level/);
+  assert.equal(db.prepare("SELECT 1 FROM key_value").get(), undefined);
+  assert.equal(claim("caller"), true);
+  assert.equal(sync.get()?.synchronous, 1);
+  assert.equal(claim("caller"), false);
+  assert.equal(sync.get()?.synchronous, 1);
+
+  db.exec("PRAGMA synchronous = EXTRA");
+  assert.equal(claim("other"), true);
+  assert.equal(sync.get()?.synchronous, 3);
+  db.exec("PRAGMA journal_mode = DELETE; PRAGMA synchronous = FULL");
+  assert.equal(claim("rollback-journal"), true);
+  assert.equal(sync.get()?.synchronous, 2);
+  db.exec("PRAGMA journal_mode = WAL");
+  db.exec("PRAGMA synchronous = OFF; DROP TABLE key_value");
+  assert.throws(() => claim("failed"), /no such table/);
+  assert.equal(sync.get()?.synchronous, 0);
+  assert.deepEqual(levels, [2, 2, 3, 3, 2]);
+});
+
 test("a sql.js reservation requires a supported directory sync and a durable write", async () => {
   const { createSqlJsAdapter } = await import("../../src/lib/db/adapters/sqljsAdapter.ts");
   const { claimImageSubmission } = await import("../../src/lib/db/imageSubmission.ts");
@@ -931,4 +980,32 @@ test("a stored edit combo takes precedence over an H3 model for JSON and multipa
     assert.equal(new URL(request.url).hostname, "openrouter.ai");
     assert.ok((await request.text()).includes(png.toString("base64")));
   }
+});
+
+test("H3 generation and editing resolve the caller's proxy on a shared connection", async (t) => {
+  const { createProxy } = await import("../../src/lib/db/proxies.ts");
+  const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { resolveProxyForRequest } = await import("../../open-sse/utils/proxyFetch.ts");
+  await h.settingsDb.updateSettings({ perKeyProxyEnabled: true });
+  await updateProviderConnection(cnId, { proxyEnabled: true, perKeyProxyEnabled: true });
+  t.after(async () => {
+    await updateProviderConnection(cnId, { perKeyProxyEnabled: false });
+    await h.settingsDb.updateSettings({ perKeyProxyEnabled: false });
+  });
+  const seen: Array<string | null> = [];
+  respond = (request) => {
+    seen.push(resolveProxyForRequest(request.url).proxyUrl);
+    return success();
+  };
+  for (const operation of ["generations", "edits"]) {
+    const host = `${operation}-relay.test`;
+    const proxy = await createProxy({ name: host, type: "vercel", host, port: 443 });
+    assert.ok(proxy);
+    const caller = await h.seedApiKey({ allowedConnections: [cnId] });
+    await h.apiKeysDb.updateApiKeyPermissions(caller.id, { proxyId: proxy.id });
+    const body =
+      operation === "edits" ? { model: cn, prompt, image: reference } : { model: cn, prompt };
+    assert.equal((await post(body, `images/${operation}`, caller.key)).status, 200);
+  }
+  assert.deepEqual(seen, ["https://generations-relay.test", "https://edits-relay.test"]);
 });

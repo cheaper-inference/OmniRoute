@@ -5,6 +5,41 @@ import { getDbInstance } from "./core";
 const namespace = "minimax-h3-submission";
 const retentionMs = 24 * 60 * 60 * 1000;
 
+function claimNative(db: SqliteAdapter, claim: () => boolean) {
+  const journal = db.pragma("journal_mode", { simple: true });
+  if (typeof journal !== "string" || !["wal", "delete", "truncate", "persist"].includes(journal)) {
+    throw new Error("H3 idempotency requires a durable journal");
+  }
+
+  // SQLite evaluates bare PRAGMA synchronous at prepare time. Use the table-valued
+  // form for live reads and exec for writes, since bun:sqlite caches queries.
+  const sync = db.prepare<{ synchronous: number }>("SELECT synchronous FROM pragma_synchronous");
+  const previous = sync.get()?.synchronous;
+  if (typeof previous !== "number" || ![0, 1, 2, 3].includes(previous)) {
+    throw new Error("Cannot read SQLite synchronous level for H3");
+  }
+  function setSync(level: number) {
+    db.exec(`PRAGMA synchronous = ${level}`);
+    if (sync.get()?.synchronous !== level) {
+      throw new Error("Cannot set SQLite synchronous level for H3");
+    }
+  }
+
+  // WAL needs FULL for a sync on each commit. EXTRA also syncs the parent
+  // directory when SQLite deletes a rollback journal. Never yield here.
+  const required = journal === "wal" ? 2 : 3;
+  let claimed = false;
+  try {
+    if (previous < required) setSync(required);
+    db.immediate(() => {
+      claimed = claim();
+    });
+    return claimed;
+  } finally {
+    if (previous < required) setSync(previous);
+  }
+}
+
 function claimSqlJs(db: SqliteAdapter, claim: () => boolean) {
   // sql.js skips the directory sync on Windows. Refuse the claim before
   // writing anything when the rename cannot be made durable.
@@ -45,7 +80,9 @@ export function claimImageSubmission(
   if (keys.length === 0) return true;
 
   const db = database ?? getDbInstance();
-  if (!db.name || db.name === ":memory:" || db.inTransaction) {
+  // Native immediate() can nest a savepoint. sql.js checks with BEGIN itself.
+  const canBegin = db.driver === "sql.js" ? !db.inTransaction : db.inTransaction === false;
+  if (!db.name || db.name === ":memory:" || !canBegin) {
     throw new Error("H3 idempotency requires a durable transaction");
   }
   const claim = () => {
@@ -60,10 +97,5 @@ export function claimImageSubmission(
     for (const key of keys) insert.run(namespace, key, String(now + retentionMs));
     return true;
   };
-  if (db.driver === "sql.js") return claimSqlJs(db, claim);
-  let claimed = false;
-  db.immediate(() => {
-    claimed = claim();
-  });
-  return claimed;
+  return db.driver === "sql.js" ? claimSqlJs(db, claim) : claimNative(db, claim);
 }
