@@ -401,6 +401,23 @@ export async function evaluateExecuteTargetGates(opts: {
         (state.cachedQuotaFallbackCandidates ??= new Set()).add(i);
       }
       recordSkippedConnectionCooldown(state, available);
+      if (
+        protectedPriorityTarget &&
+        typeof available === "object" &&
+        available.reason === "quota_exhausted"
+      ) {
+        state.observeFailure(true, target.executionKey);
+        if (state.targetFailureTrust.get(target.executionKey)?.allObservedFailuresQuota) {
+          recordComboDecision(deps.traceInvocationId, {
+            step: target.executionKey,
+            target: modelStr,
+            decision: "skipped_before_dispatch",
+            reason: "quota_cutoff",
+          });
+          bumpFallback();
+          return { kind: "skip", result: null };
+        }
+      }
       deps.log.debug?.(
         "COMBO",
         skipReason === "model_not_in_catalog"

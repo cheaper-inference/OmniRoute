@@ -105,9 +105,7 @@ omniroute audit get <id>
 - `--filter <level>`
 - `--lines <n>`
 - `--timeout <ms>`
-- `--base-url <url>`
 - `--request-id <id>`
-- `--api-key <key>`
 - `--combo <name>`
 - `--status <code>`
 - `--duration-min <ms>`
@@ -130,74 +128,10 @@ omniroute policy
 
 ### `policy list`
 
-**Flags:**
-
-- `--kind <k>`
-- `--scope <s>`
-
 **Example:**
 
 ```bash
 omniroute policy list
-```
-
-### `policy get <id>`
-
-**Example:**
-
-```bash
-omniroute policy get <id>
-```
-
-### `policy create`
-
-**Flags:**
-
-- `--file <path>`
-
-**Example:**
-
-```bash
-omniroute policy create
-```
-
-### `policy update <id>`
-
-**Flags:**
-
-- `--file <path>`
-
-**Example:**
-
-```bash
-omniroute policy update <id>
-```
-
-### `policy delete <id>`
-
-**Flags:**
-
-- `--yes`
-
-**Example:**
-
-```bash
-omniroute policy delete <id>
-```
-
-### `policy evaluate`
-
-**Flags:**
-
-- `--api-key <k>`
-- `--action <a>`
-- `--resource <r>`
-- `--context <json>`
-
-**Example:**
-
-```bash
-omniroute policy evaluate
 ```
 
 ### `policy export <file>`
@@ -206,18 +140,6 @@ omniroute policy evaluate
 
 ```bash
 omniroute policy export <file>
-```
-
-### `policy import <file>`
-
-**Flags:**
-
-- `--overwrite`
-
-**Example:**
-
-```bash
-omniroute policy import <file>
 ```
 
 ### `telemetry`

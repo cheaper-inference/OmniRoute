@@ -76,6 +76,10 @@ const CACHE_COUNTER_SUMS = [
   "cost_tokens_cache_read",
 ];
 
+// NULL marks a row that cannot prove its value. SUM would skip it and make the group look
+// proven, so the group keeps the NULL.
+const PROVEN_SUMS = ["unclassified_input_tokens"];
+
 const COLUMNS = [
   "in_unified",
   "display_date",
@@ -85,6 +89,7 @@ const COLUMNS = [
   "label_rank_key",
   ...SUMS,
   ...CACHE_COUNTER_SUMS,
+  ...PROVEN_SUMS,
 ];
 
 // The raw readers revalidate tokens_cache_read as a SQLite INTEGER. Bound and
@@ -128,7 +133,8 @@ function groupRows(
         MAX(timestamp) as timestamp,
         MAX(CASE WHEN ${LEGACY_LABEL_ROW} THEN label_rank_key END) as label_rank_key,
         ${SUMS.map((column) => `SUM(${column}) as ${column}`).join(",\n        ")},
-        ${CACHE_COUNTER_SUMS.map((column) => `SUM(CAST(${column} AS REAL)) as ${column}`).join(",\n        ")}
+        ${CACHE_COUNTER_SUMS.map((column) => `SUM(CAST(${column} AS REAL)) as ${column}`).join(",\n        ")},
+        ${PROVEN_SUMS.map((column) => `CASE WHEN COUNT(${column}) = COUNT(*) THEN SUM(CAST(${column} AS REAL)) END as ${column}`).join(",\n        ")}
       ${from}
       GROUP BY ${date}, ${KEYS.map(([, expression]) => expression).join(", ")}
     `

@@ -67,6 +67,8 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
+  /** Stop on a potentially billed job, regardless of HTTP status. */
+  stopFallback?: boolean;
   /** Set not-submitted only for a verified rejection before an image upload or edit submission. */
   submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
 }
@@ -146,6 +148,10 @@ function isQuotaOnlyFallbackTerminal(
   if (classification === "blocked") return true;
   return !localRejection && classification !== "quota";
 }
+/** A multi-image job that may have been submitted: another target could be billed twice. */
+function isAmbiguousImageBatch(result: ImageComboDispatchResult, requested = 1): boolean {
+  return result.submissionState === "ambiguous" && requested > 1;
+}
 /** Preserve ordinary fallback while disallowing unsafe transitions into or out of Agnes. */
 function classifyImageComboFailure<T extends ImageComboTarget>(
   result: ImageComboDispatchResult,
@@ -156,6 +162,7 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   opts: RunImageComboTargetsOptions<T>,
   agnesBlocked: boolean
 ): { terminal: boolean; agnesBlocked: boolean } {
+  if (result.stopFallback) return { terminal: true, agnesBlocked };
   let remaining = laterTargets.map((candidate) => ({
     target: candidate,
     provider: opts.resolveProvider(candidate).provider,
@@ -174,7 +181,7 @@ function classifyImageComboFailure<T extends ImageComboTarget>(
   const localRejection = agnesStep && isLocalImageRejection(result);
   const status = result.status || 500;
   const terminal =
-    (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
+    isAmbiguousImageBatch(result, opts.requestedImageCount) ||
     isTerminalMediaFailure({
       // A proven local proxy rejection is account-specific.
       status: status === 503 && localRejection ? 400 : status,
