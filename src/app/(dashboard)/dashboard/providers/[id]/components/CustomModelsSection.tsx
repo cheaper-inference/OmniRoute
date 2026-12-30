@@ -327,7 +327,10 @@ export default function CustomModelsSection({
       typeof model.maxOutputTokenOverride === "number" ? String(model.maxOutputTokenOverride) : ""
     );
     setEditingSupportsVision(model.supportsVision === true);
-    setEditingSupportsThinking(model.supportsThinking === true);
+    // The box is the operator's mark: a value that came from discovery does not tick it.
+    setEditingSupportsThinking(
+      model.supportsThinking === true && model.thinkingCapabilitySource === "operator"
+    );
     setEditingIsFree(model.isFree === true);
   };
 

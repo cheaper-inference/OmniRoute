@@ -48,7 +48,7 @@ const containers: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElemen
 const sent: Array<{ method: string; body: Record<string, unknown> }> = [];
 const originalFetch = globalThis.fetch;
 
-function stubFetch(storedThinking: boolean) {
+function stubFetch(storedThinking: false | "operator" | "discovery") {
   globalThis.fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
     if (init?.method === "PUT" || init?.method === "POST") {
       sent.push({ method: init.method, body: JSON.parse(String(init.body)) });
@@ -64,6 +64,7 @@ function stubFetch(storedThinking: boolean) {
             apiFormat: "chat-completions",
             supportedEndpoints: ["chat"],
             ...(storedThinking ? { supportsThinking: true } : {}),
+            ...(storedThinking === "operator" ? { thinkingCapabilitySource: "operator" } : {}),
           },
         ],
         modelCompatOverrides: [],
@@ -129,7 +130,7 @@ describe("custom model Thinking capable checkbox", () => {
   });
 
   it("edit form: starts from the stored flag and saves true, or null to clear", async () => {
-    stubFetch(true);
+    stubFetch("operator");
     const el = await mount();
     await click([...el.querySelectorAll("button")].find((b) => b.getAttribute("title") === "edit"));
 
@@ -143,5 +144,15 @@ describe("custom model Thinking capable checkbox", () => {
     await click(thinkingBoxes(el)[1]);
     await click(buttonByText(el, "save"));
     expect(sent[1].body.supportsThinking).toBeNull();
+  });
+
+  it("edit form: a value that came from discovery does not tick the box", async () => {
+    stubFetch("discovery");
+    const el = await mount();
+    await click([...el.querySelectorAll("button")].find((b) => b.getAttribute("title") === "edit"));
+
+    expect(thinkingBoxes(el)[1].checked).toBe(false);
+    await click(buttonByText(el, "save"));
+    expect(sent[0].body.supportsThinking).toBeNull();
   });
 });

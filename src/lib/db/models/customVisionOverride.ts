@@ -211,8 +211,32 @@ export function readCustomModelsByProvider(
 }
 
 /**
+ * True when a stored row carries the operator's own "Thinking capable" mark. Model discovery writes
+ * `supportsThinking` on imported rows too, so the value alone does not say who set it.
+ */
+export function hasOperatorThinkingMark(row: unknown): boolean {
+  const { supportsThinking, thinkingCapabilitySource } = (row ?? {}) as Record<string, unknown>;
+  return supportsThinking === true && thinkingCapabilitySource === "operator";
+}
+
+/** The mark of a stored row, to keep across an import that rebuilds the row. */
+export function operatorThinkingMark(marked: boolean): Record<string, unknown> {
+  return marked ? { supportsThinking: true, thinkingCapabilitySource: "operator" } : {};
+}
+
+/** Set the mark, or take it back; a value that came from discovery is left alone. */
+export function applyOperatorThinkingMark(row: Record<string, unknown>, marked: boolean): void {
+  if (marked) {
+    Object.assign(row, operatorThinkingMark(true));
+  } else if (hasOperatorThinkingMark(row)) {
+    delete row.supportsThinking;
+    delete row.thinkingCapabilitySource;
+  }
+}
+
+/**
  * Explicit custom-model "Thinking capable" flag, opt-in: true only when this provider's own
- * `customModels` row for the id (case-insensitive) carries `supportsThinking: true`. Reads the
+ * `customModels` row for the id (case-insensitive) carries the operator's mark. Reads the
  * snapshot's rows when given, else one key_value read, like the vision override above.
  */
 export function getCustomModelThinkingFlag(
@@ -236,7 +260,7 @@ export function getCustomModelThinkingFlag(
       Array.isArray(stored) &&
       stored.some(
         (row) =>
-          typeof row?.id === "string" && idsEqual(row.id, modelId) && row.supportsThinking === true
+          typeof row?.id === "string" && idsEqual(row.id, modelId) && hasOperatorThinkingMark(row)
       )
     );
   } catch {

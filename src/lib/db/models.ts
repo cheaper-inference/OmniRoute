@@ -23,6 +23,11 @@ import { getModelAliases } from "./models/aliases";
 import { type JsonRecord, getKeyValue } from "./models/shared";
 import { createCatalogRowMemo } from "./models/catalogRowMemo";
 import {
+  applyOperatorThinkingMark,
+  hasOperatorThinkingMark,
+  operatorThinkingMark,
+} from "./models/customVisionOverride";
+import {
   normalizeSyncedAvailableModels,
   type SyncedAvailableModel,
   type SyncedAvailableModelInput,
@@ -279,7 +284,7 @@ export async function addCustomModel(
       ? { supportedInputTypes: extraMeta.supportedInputTypes }
       : {}),
     ...(typeof extraMeta?.modelType === "string" ? { modelType: extraMeta.modelType } : {}),
-    ...(extraMeta?.supportsThinking === true ? { supportsThinking: true } : {}),
+    ...operatorThinkingMark(extraMeta?.supportsThinking === true),
   };
   models.push(model);
   db.prepare(
@@ -389,6 +394,8 @@ export async function replaceCustomModels(
         : (prev as any)?.supportsThinking != null
           ? { supportsThinking: (prev as any).supportsThinking }
           : {}),
+      // The operator's own mark outlives an import that says otherwise.
+      ...operatorThinkingMark(hasOperatorThinkingMark(prev)),
       // Preserve existing compat flags
       ...(prev && (prev as any).normalizeToolCallId !== undefined
         ? { normalizeToolCallId: (prev as any).normalizeToolCallId }
@@ -1067,10 +1074,9 @@ export async function updateCustomModel(
   // #1904: manual vision-capability override — `null` clears back to the
   // id-based heuristic in getCustomVisionCapabilityFields().
   applyTriStateBooleanOverride(next, updates, "supportsVision");
-  // Opt-in flag: only `true` is stored; `false` and `null` both clear the key (never an inert false).
+  // Opt-in mark: only `true` is stored; `false` and `null` both take it back (never an inert false).
   if (Object.prototype.hasOwnProperty.call(updates, "supportsThinking")) {
-    if (updates.supportsThinking === true) next.supportsThinking = true;
-    else delete next.supportsThinking;
+    applyOperatorThinkingMark(next, updates.supportsThinking === true);
   }
   applyTriStateBooleanOverride(next, updates, "isFree");
   if (updates.supportedEndpoints !== undefined) {

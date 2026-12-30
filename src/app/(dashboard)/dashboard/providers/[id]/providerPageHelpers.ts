@@ -105,6 +105,8 @@ export type CompatModelRow = {
   supportsVision?: boolean;
   /** Opt-in manual thinking-capable flag for custom models (self-hosted reasoning backends). */
   supportsThinking?: boolean;
+  /** "operator" when the flag above was set by hand; discovery stores the flag without it. */
+  thinkingCapabilitySource?: string;
   isFree?: boolean;
 };
 

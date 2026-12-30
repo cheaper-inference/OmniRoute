@@ -1097,6 +1097,23 @@ function resolveSyncedEffortTierFallback(
   return isModelsDevEffortTiersEnabled() ? knownReasoningEffortTiers(syncedEfforts) : null;
 }
 
+/**
+ * The operator's "Thinking capable" mark on a custom model. Rows are stored under the node id, while
+ * a prefix-addressed lookup arrives with the node's prefix: map it back after the direct match, as
+ * getBooleanCapabilityOverride() does.
+ */
+function hasCustomThinkingMark(
+  resolved: { provider: string | null; model: string | null },
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean {
+  const { provider, model } = resolved;
+  if (!provider || !model) return false;
+  const rows = snapshot?.customModelsByProvider;
+  if (getCustomModelThinkingFlag(provider, model, rows)) return true;
+  const nodeId = getProviderNodeIdByPrefixSync(provider);
+  return !!nodeId && nodeId !== provider && getCustomModelThinkingFlag(nodeId, model, rows);
+}
+
 /** Resolve model capabilities with executor transport limits ahead of advertised catalog claims. */
 export function getResolvedModelCapabilities(
   input: CapabilityInput,
@@ -1187,15 +1204,7 @@ export function getResolvedModelCapabilities(
   // the name heuristic; the override-free view (reconciliation) never sees it.
   const supportsThinking =
     reasoningEffortsOverride ||
-    (usePersistedOverrides &&
-      catalogThinking !== true &&
-      resolved.provider &&
-      resolved.model &&
-      getCustomModelThinkingFlag(
-        resolved.provider,
-        resolved.model,
-        snapshot?.customModelsByProvider
-      ))
+    (usePersistedOverrides && catalogThinking !== true && hasCustomThinkingMark(resolved, snapshot))
       ? true
       : catalogThinking;
 
