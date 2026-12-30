@@ -1,1 +1,0 @@
-- **fix(github):** A GitHub Copilot token refresh keeps the connection settings, such as tags, excluded models and the login name. Before, one rejected request could replace them with the two token fields.
