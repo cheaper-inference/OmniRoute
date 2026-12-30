@@ -37,7 +37,7 @@ export async function GET(request: Request): Promise<Response> {
       let apiKey: string;
       try {
         apiKey = await getOrCreateApiKey(TOOL);
-      } catch (err) {
+      } catch (err: unknown) {
         const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
         return createErrorResponse({ status: 500, message: `Failed to resolve API key: ${msg}` });
       }
@@ -47,7 +47,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const models = getServiceModels(TOOL);
     return Response.json({ data: models });
-  } catch (err) {
+  } catch (err: unknown) {
     const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
     return createErrorResponse({ status: 500, message: msg });
   }

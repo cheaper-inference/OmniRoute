@@ -39,7 +39,7 @@ export async function readCodexPeekChunk(
   try {
     const { done, value } = await readStreamChunkWithTimeout(reader, timeoutMs);
     return { done, value, timedOut: false };
-  } catch (err) {
+  } catch (err: unknown) {
     if (isBodyTimeoutError(err)) {
       await cancelReaderSafely(reader);
       return { done: true, timedOut: true };
@@ -72,12 +72,12 @@ export function buildCodexTimeoutSafePassthroughBody(
         }
         if (!value) return;
         controller.enqueue(value);
-      } catch (err) {
+      } catch (err: unknown) {
         await cancelReaderSafely(upstreamReader);
         controller.error(err);
       }
     },
-    cancel(reason) {
+    cancel(reason: unknown) {
       try {
         upstreamReader.cancel(reason).catch(() => {});
       } catch {

@@ -1,6 +1,9 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
-import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
+import {
+  classifyChoicelessErrorFrame,
+  projectStreamFailureEvent,
+} from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
@@ -72,9 +75,13 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
 
     // A chunk with content (choices) is not an error-only chunk — defer to the
     // normal content parsers so the valid-SSE path is never short-circuited.
-    if (Array.isArray(record.choices)) continue;
+    // An empty list has no content: such a chunk can be an error frame.
+    const { choices } = record;
+    if (Array.isArray(choices) && (choices.length > 0 || !projectStreamFailureEvent(record)))
+      continue;
 
-    const err = record.error;
+    // Antigravity wraps its frames: `{"response":{"error":{...}}}`.
+    const err = record.error ?? (record.response as Record<string, unknown> | null)?.error;
     if (err == null) {
       // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
       const frame = classifyChoicelessErrorFrame(record);
@@ -88,7 +95,7 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
       message = err;
     } else if (typeof err === "object" && !Array.isArray(err)) {
       const errRecord = err as Record<string, unknown>;
-      if (typeof errRecord.message === "string") {
+      if (typeof errRecord.message === "string" && errRecord.message.trim()) {
         message = errRecord.message;
       } else {
         message = JSON.stringify(err);
@@ -285,7 +292,7 @@ function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: str
   if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
     existing.index = tc.index;
   }
-  if (tc?.function?.name && !existing.function?.name) {
+  if (typeof tc?.function?.name === "string" && tc.function.name && !existing.function?.name) {
     existing.function.name = tc.function.name;
   }
   existing.function.arguments = appendToolCallArgumentDelta(existing.function.arguments, deltaArgs);
@@ -302,7 +309,7 @@ function accumulateToolCall(acc: ChoiceAcc, tc) {
     index: Number.isInteger(tc?.index) ? tc.index : acc.toolCalls.size,
     type: tc?.type || "function",
     function: {
-      name: tc?.function?.name || "unknown",
+      name: typeof tc?.function?.name === "string" ? tc.function.name : "",
       arguments: deltaArgs,
     },
   });
@@ -351,11 +358,20 @@ function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
   let finishReason = streamCut ? TRUNCATED_STREAM_FINISH_REASON : acc.finishReason;
   const message = buildChoiceMessage(acc);
 
-  const sortedToolCalls = [...acc.toolCalls.values()].filter(Boolean).sort((a, b) => {
-    const ai = Number.isInteger(a?.index) ? a.index : 0;
-    const bi = Number.isInteger(b?.index) ? b.index : 0;
-    return ai - bi;
-  });
+  const sortedToolCalls = [...acc.toolCalls.values()]
+    .filter(Boolean)
+    .sort((a, b) => {
+      const ai = Number.isInteger(a?.index) ? a.index : 0;
+      const bi = Number.isInteger(b?.index) ? b.index : 0;
+      return ai - bi;
+    })
+    .map((tc) => ({
+      ...tc,
+      function: {
+        ...tc.function,
+        name: tc.function?.name || "unknown",
+      },
+    }));
   // #18460 follow-up — a cut stream must not present a half-written call as executable.
   const finalToolCalls = withholdCutToolCalls(streamCut, sortedToolCalls, (toolCall) =>
     isCompleteToolCallArguments(toolCall.function?.arguments)
@@ -443,6 +459,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   let role = "assistant";
   let stopReason = "end_turn";
   let stopSequence = null;
+  let safeguardResults: unknown = null;
   let sawClaudeEvent = false;
   let sawClaudeTerminal = false;
   const closedBlockIndexes = new Set<number>();
@@ -587,6 +604,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stopReason = toString(delta.stop_reason, stopReason);
       stopSequence =
         typeof delta.stop_sequence === "string" ? String(delta.stop_sequence) : stopSequence;
+      safeguardResults = delta.safeguard_results ?? safeguardResults;
       mergeUsage(payload.usage);
       continue;
     }
@@ -671,6 +689,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       content: finalContent,
       stop_reason: stopReason,
       ...(stopSequence ? { stop_sequence: stopSequence } : {}),
+      ...(safeguardResults != null ? { safeguard_results: safeguardResults } : {}),
       ...(Object.keys(usage).length > 0 ? { usage } : {}),
     },
     streamCut

@@ -11,11 +11,11 @@
  * client-observable status code, error message, or accepted/rejected shape.
  */
 import { z } from "zod";
-import type { ProxySubscriptionPayload } from "./subscriptionService";
+import type { ProxySubscriptionPayload } from "./subscriptionTypes";
 import { coerceMirrorUrls } from "./mirrorUrls";
 import { isCoreConfigPathAllowed } from "./coreConfig/pathGuard";
 import { isSelectorControlUrlAllowed } from "./selectorGuard";
-import { clampSelectorGapSeconds } from "./selectorTrigger";
+import { clampSelectorGapSeconds } from "./selectorGap";
 
 function readRuleProviders(b: Record<string, unknown>): string[] | null {
   if (!Array.isArray(b.ruleProviders)) return null;

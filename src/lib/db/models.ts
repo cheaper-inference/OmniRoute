@@ -14,6 +14,7 @@ import {
 } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 
 import { getDbInstance } from "./core";
+import { getQuotaProviderSync } from "@/lib/quota/quotaComboBridge";
 import { withCodexConnectionWrite, StaleCodexOperationError } from "./codexConnectionFences";
 import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
@@ -73,6 +74,13 @@ export {
   markManagedModelAlias,
   unmarkManagedModelAlias,
 } from "./models/aliases";
+export {
+  getRoutingAliasInventory,
+  isAliasTargetOrphaned,
+  collectLiveProviderSegments,
+  type RoutingAliasRow,
+  type RoutingAliasSource,
+} from "./models/aliasInventory";
 export { getMitmAlias, setMitmAliasAll } from "./models/mitmAlias";
 export type { SyncedAvailableModel } from "./models/synced";
 export {
@@ -118,7 +126,11 @@ export {
 function notifyQuotaCombosForProvider(providerId: string): void {
   void (async () => {
     try {
-      const { syncQuotaCombosForProvider } = await import("./quotaPools");
+      let syncQuotaCombosForProvider = getQuotaProviderSync();
+      if (!syncQuotaCombosForProvider) {
+        const loaded = await import("./quotaPools");
+        syncQuotaCombosForProvider = loaded.syncQuotaCombosForProvider;
+      }
       await syncQuotaCombosForProvider(providerId);
     } catch {
       // Non-fatal: quota combo sync errors should not break model operations
@@ -780,7 +792,7 @@ export async function removeSyncedAvailableModel(
 
   removeModel();
   if (removedAny) {
-    finishSyncedAvailableModelsWrite();
+    finishSyncedAvailableModelsWrite(providerId);
     notifyQuotaCombosForProvider(providerId);
   }
   return removedAny;
@@ -796,7 +808,7 @@ export async function deleteSyncedAvailableModelsForConnection(
     .prepare("DELETE FROM key_value WHERE namespace = 'syncedAvailableModels' AND key = ?")
     .run(key);
   if (result.changes > 0) {
-    finishSyncedAvailableModelsWrite();
+    finishSyncedAvailableModelsWrite(providerId);
     notifyQuotaCombosForProvider(providerId);
   }
   return getSyncedAvailableModels(providerId);
@@ -850,7 +862,7 @@ export async function pruneStaleSyncedAvailableModelsForProvider(
     .run(`${keyPrefix}%`, ...allowedKeys);
   const changes = Number(result.changes || 0);
   if (changes > 0) {
-    finishSyncedAvailableModelsWrite();
+    finishSyncedAvailableModelsWrite(providerId);
     notifyQuotaCombosForProvider(providerId);
   }
   return changes;

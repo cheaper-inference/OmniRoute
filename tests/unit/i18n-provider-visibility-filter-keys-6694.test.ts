@@ -35,9 +35,12 @@ const FILTER_KEYS = [
 ] as const;
 
 function localeFiles(): string[] {
-  return readdirSync(MESSAGES_DIR)
-    .filter((f) => f.endsWith(".json"))
-    .sort();
+  const filenames: string[] = readdirSync(MESSAGES_DIR);
+  return filenames.filter((f) => f.endsWith(".json")).sort();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 test("every shipped locale has real (non-__MISSING__) providers visibility filter labels (#6694)", () => {
@@ -45,8 +48,10 @@ test("every shipped locale has real (non-__MISSING__) providers visibility filte
 
   for (const file of localeFiles()) {
     const locale = file.replace(/\.json$/, "");
-    const json = JSON.parse(readFileSync(path.join(MESSAGES_DIR, file), "utf8"));
+    const json: unknown = JSON.parse(readFileSync(path.join(MESSAGES_DIR, file), "utf8"));
+    assert.ok(isRecord(json), file);
     const providers = json.providers ?? {};
+    assert.ok(isRecord(providers), `${file}: expected a providers object`);
 
     for (const key of FILTER_KEYS) {
       const value = providers[key];

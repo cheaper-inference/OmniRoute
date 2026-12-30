@@ -124,14 +124,14 @@ describe("conversation transcript request ownership", () => {
     await complete(firstPage, "First transcript", true);
     expect(dialogText()).toContain("Second transcript");
     expect(dialogText()).not.toContain("First transcript");
-    expect(dialogText()).not.toContain("Load more");
+    expect(dialogText()).not.toContain("loadMore");
   });
 
   it("does not clear the selected conversation's spinner when an old request finishes", async () => {
     await openFirstAndNavigateToSecond();
     await complete(firstPage, "First transcript");
 
-    expect(dialogText()).toContain("Loading…");
+    expect(dialogText()).toContain("loading");
     expect(dialogText()).not.toContain("First transcript");
     await complete(secondPage, "Second transcript");
     expect(dialogText()).toContain("Second transcript");
@@ -141,7 +141,7 @@ describe("conversation transcript request ownership", () => {
     await click(container.querySelector("tbody tr")!);
     await complete(firstPage, "First transcript", true);
     const loadMore = Array.from(document.querySelectorAll("button")).find(
-      (button) => button.textContent === "Load more"
+      (button) => button.textContent === "loadMore"
     );
     await click(loadMore!);
     await click(
@@ -154,7 +154,7 @@ describe("conversation transcript request ownership", () => {
     );
     expect(dialogText()).toContain("Second transcript");
     expect(dialogText()).not.toContain("Older first turn");
-    expect(dialogText()).toContain("Load more");
+    expect(dialogText()).toContain("loadMore");
   });
 
   it("keeps the newest opening of a row and polls that transcript for new turns", async () => {

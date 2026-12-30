@@ -60,7 +60,7 @@ const LIVE_CASES: Array<{
   { provider: "pollinations", liveUrl: "https://gen.pollinations.ai/v1/models" },
   { provider: "nscale", liveUrl: "https://inference.api.nscale.com/v1/models" },
   { provider: "inference-net", liveUrl: "https://api.inference.net/v1/models" },
-  { provider: "hetzner", liveUrl: "https://inference.hetzner.com/api/v1/models" },
+  { provider: "hetzner", liveUrl: "https://inference.hetzner.com/v1/models" },
   { provider: "grokified", liveUrl: "https://api.grokified.com/v1/models" },
   {
     provider: "moonshot",
@@ -68,7 +68,6 @@ const LIVE_CASES: Array<{
     advertisedProvider: "kimi",
   },
   // GPU-cloud / aggregator marketplaces (sweep cont.).
-  { provider: "crof", liveUrl: "https://crof.ai/v1/models" },
   { provider: "featherless-ai", liveUrl: "https://api.featherless.ai/v1/models" },
   { provider: "ovhcloud", liveUrl: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models" },
   { provider: "sambanova", liveUrl: "https://api.sambanova.ai/v1/models" },

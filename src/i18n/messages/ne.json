@@ -2472,6 +2472,45 @@
     "modelStatusError": "त्रुटि",
     "comboHealth": "कम्बोको अवस्था",
     "comboHealthDescription": "कम्बो-स्तरीय कोटा, उपयोग वितरण र कार्यसम्पादन मेट्रिक्स",
+    "cacheHealth": "क्यास स्वास्थ्य",
+    "cacheHealthTitle": "तत्काल क्यास स्वास्थ्य",
+    "cacheHealthIntro": "न्यानो लुपले एक पटक उपसर्ग लेख्छ र त्यसपछि मात्र डेल्टा भुक्तान गर्दछ। जब केहि कलहरूले धेरै जसो लेखहरू बोक्छन्, उपसर्गलाई — पुन: निर्माण गरिँदैछ किनभने ग्राहकले यसको इतिहास पुन: लेखेको छ वा दुई अनुरोध आकारहरू बीच वैकल्पिक।",
+    "cacheHealthLoadError": "प्रम्प्ट-क्यास सारांश लोड गर्न सकिएन।",
+    "cacheHealthEmpty": "यस विन्डोमा क्यास खाताको साथ कुनै कलहरू छैनन्।",
+    "cacheHealthVerdict": {
+      "healthy": "स्वस्थ",
+      "degraded": "अपमानित",
+      "thrash": "कुटपिट",
+      "no-data": "कुनै डाटा छैन"
+    },
+    "cacheHealthRatio": "लेख्नुहोस् / पढ्नुहोस्",
+    "cacheHealthRatioHint": "0.20 तल एक न्यानो लूप हो",
+    "cacheHealthRead": "टोकनहरू पढे",
+    "cacheHealthWrite": "टोकन लेखिएको छ",
+    "cacheHealthCalls": "कलहरू",
+    "cacheHealthTruncated": "नयाँ 5000 मात्र",
+    "cacheHealthWarmCold": "{warm} तातो · {cold} चिसो",
+    "cacheHealthWriteTiers": "रिपोर्ट गरिएको क्यास-लेखन स्तरहरू",
+    "cacheHealthWrite5m": "5m क्यास-लेखन टोकनहरू",
+    "cacheHealthWrite1h": "1h क्यास-लेखन टोकनहरू",
+    "cacheHealthWriteUnknown": "अज्ञात-स्तरीय टोकनहरू",
+    "cacheHealthWriteEstimate": "API-समान लेखन अनुमान (ज्ञात स्तरहरू)",
+    "cacheHealthPriceUnknown": "उपलब्ध छैन",
+    "cacheHealthWriteEstimateHint": "रिपोर्ट गरिएको, मूल्य निर्धारण गरिएका तहहरूका लागि मूल्य अनुमान; नगद खर्च वा सदस्यता कोटा। अज्ञात तहहरू अनुरोध TTL बाट कहिल्यै अनुमान गरिएको छैन। कल लग गर्दा मूल्यहरू कब्जा गरिन्छ।",
+    "cacheHealthWriteUnpriced": "अमूल्य लेख्ने टोकनहरू",
+    "cacheHealthWriteUnreported": "कुल लेखन बिना कलहरू",
+    "cacheHealthWriteInvalid": "अमान्य वा विवादित टियर कलहरू",
+    "cacheHealthConcentration": "जहाँ लेखन केन्द्रित छ",
+    "cacheHealthThreshold": "माथिको बाहिरी",
+    "cacheHealthTokens": "टोकनहरू",
+    "cacheHealthOfCalls": "कलहरू बोक्छन्",
+    "cacheHealthOfWrites": "सबै लिखित टोकनहरूको",
+    "cacheHealthCallsLower": "कल गर्दछ",
+    "cacheHealthByModel": "मोडेल द्वारा (पहिलो सबैभन्दा खराब अनुपात)",
+    "cacheHealthModel": "मोडेल",
+    "cacheHealthReadColumn": "पढ्नुहोस्",
+    "cacheHealthWriteColumn": "लिखित",
+    "cacheHealthHeavy": "भारी",
     "compressionAnalyticsTitle": "कम्प्रेसन विश्लेषण",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "सन्दर्भ टोकन ब्रेकडाउन",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} भूमिका(हरू) अद्यावधिक हुनेछ",
     "ompNoModels": "कुनै सक्रिय OmniRoute मोडेलहरू छनौट गर्न छैन। पहिले प्रदायक जडान गर्नुहोस्।",
     "ompNotInstalled": "Oh My Pi कन्फिगरेसन {path} मा फेला परेन।",
-    "ompSaveDescription": "~/ लाई omniroute प्रदायक लेख्छ।omp/agent/models.yml र ~/ मा OmniRoute-स्वामित्व भएको modelRoles मानहरू मात्र।omp/agent/config.yml (टाइमस्ट्याम्प गरिएको ब्याकअपहरू राखिन्छन्; एक अस्पष्ट फाइल कहिल्यै अधिलेखन हुँदैन)। अन्य प्रदायकहरूलाई देखाउने भूमिकाहरू अछुतो रहन्छन्। परियोजनाको आफ्नै .omp/config.yml अझै पनि त्यो परियोजना भित्र ओभरराइड गर्दछ।",
+    "ompSaveDescription": "omniroute प्रदायकलाई ~/.omp/agent/models.yml मा र ~/.omp/agent/config.yml मा OmniRoute-स्वामित्व भएका modelRoles मानहरू मात्र लेख्छ (टाइमस्ट्याम्प गरिएका ब्याकअपहरू राखिन्छन्; पार्स गर्न नसकिने फाइल कहिल्यै अधिलेखन हुँदैन)। अन्य प्रदायकहरूलाई देखाउने भूमिकाहरू अछुतो रहन्छन्। परियोजनाको आफ्नै .omp/config.yml ले त्यो परियोजना भित्र अझै पनि यिनलाई ओभरराइड गर्दछ।",
     "title": "CLI उपकरणहरू",
     "classifierCompatTitle": "स्वचालित अनुमति वर्गीकारकसँगको अनुकूलता",
     "classifierCompatDescription": "कृत्रिम अनुमति प्रतिक्रियामार्फत Claude Code को <code>--permission-mode auto</code> सुरक्षा वर्गीकारकलाई सर्ट-सर्किट गर्नुहोस्, ताकि फलब्याक रुटहरू असफल हुँदा अनुरोध अस्वीकार नगरून्। पूर्वनिर्धारित रूपमा बन्द छ।",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck बहु-एजेन्ट संयोजक",
       "5dive": "5dive — स्व-होस्ट गरिएको कोडिङ एजेन्टहरूको समूह; एउटै प्रमाणीकरण प्रोफाइलले ती सबैलाई OmniRoute तर्फ निर्देशित गर्छ",
       "whycodes": "OpenAI-अनुकूल base URL सहितको WhyCodes स्वायत्त CLI एजेन्ट",
-      "mistral-vibe": "Mistral Vibe CLI र vibe-acp कोडिङ एजेन्ट — कस्टम प्रदायक ~ मार्फत /।vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI र vibe-acp कोडिङ एजेन्ट — ~/.vibe/config.toml मार्फत कस्टम प्रदायक",
       "zed": "Zed कोड सम्पादक — OpenAI-अनुकूल प्रदायक मार्फत बिल्ट-इन एजेन्ट"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode स्थापना गर्नुहोस्",
-            "desc": "npm मार्फत स्थापना गर्नुहोस्: npm -g @opencode/cli@latest स्थापना गर्नुहोस्"
+            "desc": "npm मार्फत स्थापना गर्नुहोस्: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API कुञ्जी"
@@ -3832,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute कन्फिगर गर्नुहोस्",
-            "desc": "चलाउनुहोस्: omniroute सेटअप-omp — ले omniroute प्रदायकलाई ~/ मा लेख्छ। ~/ माomp/agent/models.yml र मोडेल भूमिकाहरू।omp/agent/config.yml."
+            "desc": "चलाउनुहोस्: omniroute setup-omp — omniroute प्रदायकलाई ~/.omp/agent/models.yml मा र मोडेल भूमिकाहरूलाई ~/.omp/agent/config.yml मा लेख्छ।"
           },
           "4": {
             "title": "मोडेल चयन गर्नुहोस्"
@@ -3846,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ले ~/ बाट अनुकूलन OpenAI- संगत प्रदायकहरू पढ्छ।omp/agent/models.yml. OmniRoute ले स्वत:-डिस्कवरी — मोडेलहरू ओएमपीको /मोडल मेनुमा स्वतः देखा पर्ने प्रदायकको रूपमा थप्छ।",
-          "1": "कन्फिग मार्गहरू: ~/।omp/agent/models.yml (प्रदायकहरू) र ~/।omp/agent/config.yml (मोडेल भूमिकाहरू)।",
+          "0": "Oh My Pi ले ~/.omp/agent/models.yml बाट अनुकूलन OpenAI-संगत प्रदायकहरू पढ्छ। OmniRoute ले स्वत:-डिस्कवरीसहित आफूलाई प्रदायकको रूपमा थप्छ — मोडेलहरू omp को /model मेनुमा स्वतः देखा पर्छन्।",
+          "1": "कन्फिग मार्गहरू: ~/.omp/agent/models.yml (प्रदायकहरू) र ~/.omp/agent/config.yml (मोडेल भूमिकाहरू)।",
           "2": "omp's /model picker ले OmniRoute's /v1/models लाई एक-देखि-वन (कम्बो र image/free-tier क्याटलगहरू समावेश गर्दछ) मिरर गर्दछ। यसलाई `omp models find PATTERN` वा पिन रोलहरू `omniroute setup-omp --role ROLE=MODEL_ID` सँग संकुचित गर्नुहोस्।"
         }
       },
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "प्रदायक लेख्नुहोस्",
-            "desc": "omniroute सेटअप-क्रश चलाउनुहोस्। यसले ~/ मा omniroute नामको Openai-compat प्रदायक थप्छ।config/crush/crush.json र बाँकी फाइल राख्छ। त्यसपछि क्रश सुरु गर्नुहोस् र OmniRoute मोडेल छान्नुहोस्।"
+            "desc": "omniroute setup-crush चलाउनुहोस्। यसले ~/.config/crush/crush.json मा omniroute नामको openai-compat प्रदायक थप्छ र बाँकी फाइल जस्ताको तस्तै राख्छ। त्यसपछि crush सुरु गर्नुहोस् र OmniRoute मोडेल छान्नुहोस्।"
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "चालु",
     "emailVisibilityStateOff": "बन्द",
     "reorderHandle": "क्रम बदल्न तान्नुहोस्",
+    "reorderAll": "सबै पुन: क्रमबद्ध गर्नुहोस्",
+    "finishReorder": "पुन: क्रमबद्ध गरियो",
+    "reorderAllDescription": "सबै {count} कम्बोहरू पुन: क्रमबद्ध गर्दै। ड्र्याग ह्यान्डलहरू सक्षम छन्।",
+    "paginationSummary": "{start}- {total, plural, one {# कम्बो} other {# कम्बोज}} को{end} देखाउँदै",
+    "paginationLabel": "कम्बो पृष्ठहरू",
+    "previousPage": "अघिल्लो कम्बो पृष्ठ",
+    "nextPage": "अर्को कम्बो पृष्ठ",
+    "paginationPage": "{totalPages} को पृष्ठ {page}",
     "failedReorder": "मोडेलहरूको क्रम बदल्न असफल भयो",
     "builderFlowTitle": "कम्बो बिल्डर प्रवाह",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "निर्णयहरू",
     "supportedEndpointEmbeddings": "एम्बेडिङहरू",
     "supportedEndpointImages": "तस्बिरहरू",
+    "supportedEndpointMusic": "संगीत",
     "supportedEndpointsLabel": "समर्थित एन्डपोइन्टहरू",
     "endpointCapabilitiesEdit": "मोडेल एन्डपोइन्टहरू सम्पादन गर्नुहोस्",
     "endpointCapabilitiesReset": "पत्ता लगाइएको अवस्थामा रिसेट गर्नुहोस्",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "चालु",
     "tokenExpiredBadge": "म्याद सकिएको टोकनको ब्याज",
     "tokenExpiredTitle": "म्याद सकिएको टोकनको शीर्षक",
-    "tokenExpiresSoonTitle": "चाँडै म्याद सकिने टोकनको शीर्षक",
+    "tokenExpiresInMinutesTitle": "टोकनको म्याद {minutes, plural, one {# मिनेट} other {# मिनेट}} मा समाप्त हुन्छ।",
     "tokenShort": "टोकनको छोटकरी",
     "totalKeysRotating": "{count, plural, one {1 कुञ्जी रोटेट हुँदैछ} other {# कुञ्जीहरू रोटेट हुँदैछन्}}",
     "unhideModel": "मोडेल पुनः देखाउनुहोस्",
@@ -7782,7 +7830,7 @@
       "ant-ling": "Ant Ling API कन्सोल (https://chat.ant-ling.com/open) मा दर्ता गरी API key सिर्जना गर्नुहोस्, त्यसपछि यसलाई यहाँ टाँस्नुहोस्। OmniRoute ले च्याट ट्राफिकलाई https://api.ant-ling.com/v1/chat/completions मा रुट गर्छ; प्रदायक OpenAI-सँग मिल्दो छ र Anthropic-सँग मिल्दो इन्टरफेस पनि उपलब्ध गराउँछ।",
       "api-airforce": "https://panel.api.airforce बाट आफ्नो API key प्राप्त गर्नुहोस् — OpenAI-सँग मिल्दो endpoint: https://api.airforce/v1",
       "arcee-ai": "arcee.ai मा API key प्राप्त गर्नुहोस्",
-      "ashna": "https://app.ashna.ai (खाता → API) मा API कुञ्जी सिर्जना गर्नुहोस्, त्यसपछि यसलाई यहाँ टाँस्नुहोस्। OmniRoute मार्गहरू च्याट ट्राफिक https://api.ashna.ai/v1/api/chat/completions; मा होस्टले एन्थ्रोपिक सन्देशहरू र OpenAI प्रतिक्रियाहरू पनि बोल्छ, र लाइभ / मोडेल क्याटलग (~ 88 ids) अपस्ट्रीमबाट पत्ता लगाइएको छ।",
+      "ashna": "https://app.ashna.ai (खाता → API) मा API कुञ्जी सिर्जना गर्नुहोस्, त्यसपछि यसलाई यहाँ टाँस्नुहोस्। OmniRoute मार्गहरू च्याट ट्राफिक https://api.ashna.ai/v1/api/chat/completions; मा होस्टले एन्थ्रोपिक सन्देशहरू र OpenAI प्रतिक्रियाहरू पनि बोल्छ, र लाइभ /models क्याटलग (~ 88 ids) अपस्ट्रीमबाट पत्ता लगाइएको छ।",
       "gapgpt": "https://gapgpt.app मा API कुञ्जी किन्नुहोस् (फारसी स्टोरफ्रन्ट; मिनेटमा कुञ्जीहरू), त्यसपछि यसलाई यहाँ टाँस्नुहोस्। OmniRoute मार्गहरू च्याट ट्राफिक https://api.gapgpt.app/v1/chat/completions; मा ~ 129-id लाइभ क्याटलग अपस्ट्रीमबाट पत्ता लगाइएको छ। इरानी-होस्ट गरिएको रिले — इरानबाट प्रयोगयोग्य छ जहाँ प्रत्यक्ष OpenAI/Anthropic पहुँच अवरुद्ध छ।",
       "hooshyar": "ईरानी-होस्ट गरिएको OpenAI-संगत गेटवे। कुञ्जीहरू सेवा अपरेटरद्वारा जारी गरिन्छ (लेखेको समयमा कुनै सार्वजनिक स्व https://wqai.morvism.ir/v1/chat/completions; सेवा साइनअप कागजात गरिएको छैन) र जारी गरिएको टोकनहरूको म्याद समाप्त हुन्छ, त्यसैले कलहरू 402 फर्काउँदा नवीकरण गर्नुहोस् OmniRoute",
       "azure-ai": "Foundry ले deployment names लाई models का रूपमा प्रयोग गर्दै OpenAI v1 इन्टरफेस प्रयोग गर्छ। OmniRoute ले root resource URLs लाई v1 chat र /models endpoints मा मानकीकरण गर्छ।",
@@ -7972,7 +8020,7 @@
       "codex": "विद्यमान OAuth प्रवाहमार्फत OpenAI Codex जडान गर्नुहोस्।",
       "qwen": "विद्यमान OAuth प्रवाहमार्फत Qwen Code जडान गर्नुहोस्।",
       "github-models": "github.com/settings/tokens मा 'models: read' स्कोपसहित GitHub PAT सिर्जना गर्नुहोस्",
-      "mistral-vibe": "ब्राउजर PKCE साइन-इन मार्फत Mistral Vibe CLI जडान गर्नुहोस्, तपाईंको स्थानीय ~/ आयात गर्नुहोस्।vibe/.env कुञ्जी, वा Vibe API कुञ्जी टाँस्नुहोस्।",
+      "mistral-vibe": "ब्राउजर PKCE साइन-इन मार्फत Mistral Vibe CLI जडान गर्नुहोस्, तपाईंको स्थानीय ~/.vibe/.env कुञ्जी आयात गर्नुहोस्, वा Vibe API कुञ्जी टाँस्नुहोस्।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ले प्रदायक-मूल मोडेल ID हरू स्वीकार गर्छ। /models बाट आयात गर्नुहोस् वा राउटिङका लागि अनुकूलन ID हरू थप्नुहोस्।",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev सिंक सक्षम गर्नुहोस्",
     "modelsDevEnabledDesc": "खुला-स्रोत models.dev डेटाबेसबाट मोडेलको मूल्य निर्धारण, क्षमताहरू र विशिष्टताहरू प्राप्त गर्नुहोस्",
     "modelsDevInterval": "सिंक अन्तराल",
+    "modelsDevSyncResult": "सिंक गरिएको {models, number} मूल्य निर्धारण प्रविष्टिहरू, {capabilities, number} क्षमताहरू",
+    "modelsDevNetworkError": "नेटवर्क त्रुटि",
     "syncNow": "अहिले सिंक गर्नुहोस्",
     "syncing": "सिंक हुँदैछ...",
     "lastSync": "पछिल्लो सिंक",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "प्रति भिडियो फ्रेमहरू",
     "modalityBridgeVideoMaxVideos": "प्रति अनुरोध भिडियोहरूको अधिकतम सङ्ख्या",
     "modelRoutingDescriptionPlaceholder": "Opus मोडेलहरूलाई frontier combo मा रुट गर्नुहोस्",
-    "cliproxyapiFallbackCodes": "Cliproxyapi फलब्याक कोडहरू",
-    "cliproxyapiFallbackDescription": "Cliproxyapi फलब्याक विवरण",
     "cliproxyapiHealthLabel": "Cliproxyapi स्वास्थ्य लेबल",
-    "cliproxyapiImportFailed": "Cliproxyapi आयात असफल भयो",
-    "cliproxyapiImportResult": "Cliproxyapi आयात परिणाम",
-    "cliproxyapiInvalidUrl": "Cliproxyapi अमान्य URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi जीवनचक्र सूचनापछि",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi जीवनचक्र सूचनाअघि",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi जीवनचक्र सूचना लिङ्क",
+    "cliproxyapiImportSummary": "आयातित: {imported}। छोडियो: {skipped}। फाइलहरू स्क्यान गरियो: {scanned}।",
     "cliproxyapiPortLabel": "Cliproxyapi पोर्ट लेबल",
-    "cliproxyapiStatusLabel": "Cliproxyapi स्थिति लेबल",
+    "cliproxyapiServicesNotice": "<link>इम्बेडेड सेवाहरू</link> पृष्ठबाट CLIProxyAPI स्थापना गर्नुहोस्, सुरु गर्नुहोस् र रोक्नुहोस्।",
     "cliproxyapiVersionLabel": "Cliproxyapi संस्करण लेबल",
     "collection": "सङ्कलन",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "लोड हुँदैछ...",
     "showMoreQuotas": "थप {count} देखाउनुहोस्",
     "showLessQuotas": "कम देखाउनुहोस्",
+    "antigravityModelsAvailable": "उपलब्ध मोडेलहरू: {count}",
     "hideQuotaRow": "यो कोटा पङ्क्ति लुकाउनुहोस्",
     "showQuotaRow": "यो कोटा पङ्क्ति देखाउनुहोस्",
     "hiddenQuotaRowsLabel": "लुकाइएको:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "७. तपाईंका अधिकारहरू",
     "privacySection7TextStart": "सबै डेटा स्थानीय रूपमा भण्डारण हुने भएकाले, यसमाथि तपाईंको पूर्ण नियन्त्रण हुन्छ। तपाईंले कुनै पनि समयमा उक्त",
     "privacySection7TextEnd": "डाइरेक्टरी हटाएर वा ड्यासबोर्डमा रहेका डेटाबेस ब्याकअप तथा पुनर्स्थापना सुविधाहरू प्रयोग गरेर आफ्नो डेटा मेटाउन सक्नुहुन्छ।",
-    "privacyRadarStarForget": "रडार बन्द गर्दा, वा <code>omniroute रडार तारा --forget</code> चलाउँदा, तपाईंको मेसिनबाट प्रयोगकर्ता नाम, पास र GitHub प्राधिकरण मेटिन्छ। GitHub मा पनि प्राधिकरण रद्द गर्न, अनुप्रयोगहरू अन्तर्गत तपाईंको GitHub सेटिङहरूमा यसलाई हटाउनुहोस्।",
+    "privacyRadarStarForget": "रडार बन्द गर्दा, वा <code>omniroute radar star --forget</code> चलाउँदा, तपाईंको मेसिनबाट प्रयोगकर्ता नाम, पास र GitHub प्राधिकरण मेटिन्छ। GitHub मा पनि प्राधिकरण रद्द गर्न, अनुप्रयोगहरू अन्तर्गत तपाईंको GitHub सेटिङहरूमा यसलाई हटाउनुहोस्।",
     "termsSection1Title": "१. अवलोकन",
     "termsSection1Text": "OmniRoute तपाईंको मेसिनमा पूर्ण रूपमा सञ्चालन हुने स्थानीयतालाई प्राथमिकता दिने AI API प्रोक्सी राउटर हो। यसले लोड ब्यालेन्सिङ, फेलओभर र प्रयोग ट्र्याकिङसहित अनुरोधहरूलाई धेरै AI प्रदायकहरूतर्फ रुट गर्छ।",
     "termsSection2Title": "२. प्रयोगकर्ताका जिम्मेवारीहरू",
@@ -13202,7 +13246,7 @@
     "tabPasteRefreshToken": "टोकन रिफ्रेस गर्नुहोस्",
     "antigravityRefreshTokenDescription": "Antigravity को लागी तपाईको Google OAuth रिफ्रेस टोकन टाँस्नुहोस्। OmniRoute बचत गर्नु अघि यसलाई प्रमाणित र विनिमय गर्दछ।",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "आफ्नो Mistral Vibe API कुञ्जी टाँस्नुहोस् (console.mistral.ai → कोड → Vibe CLI, वा MISTRAL_API_KEY /. ~ माvibe/.env)। OmniRoute बचत गर्नु अघि Mistral को whoami endpoint विरुद्ध प्रमाणित गर्दछ।",
+    "mistralVibePasteDescription": "आफ्नो Mistral Vibe API कुञ्जी टाँस्नुहोस् (console.mistral.ai → Code → Vibe CLI बाट, वा ~/.vibe/.env मा रहेको MISTRAL_API_KEY)। OmniRoute ले बचत गर्नु अघि यसलाई Mistral को whoami endpoint मार्फत प्रमाणित गर्दछ।",
     "mistralVibeTokenPlaceholder": "टाँस्नुहोस् MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "क्लाउड कोड",
     "onboardingTabShell": "खोल",
     "onboardingTabDesktop": "क्लाउड डेस्कटप",
-    "onboardingSettingsHelp": "यो env ब्लक ~ मा थप्नुहोस् /।claude/settings.json, त्यसपछि क्लाउड कोड पुन: सुरु गर्नुहोस्।",
+    "onboardingSettingsHelp": "यो env ब्लक ~/.claude/settings.json मा थप्नुहोस्, त्यसपछि Claude Code पुन: सुरु गर्नुहोस्।",
     "onboardingSettingsBlockLabel": "क्लाउड कोड सेटिङहरू",
     "onboardingShellHelp": "bash वा zsh को लागी। तपाईंले क्लाउड कोड सुरु गर्नु अघि यी लाइनहरू चलाउनुहोस्, वा फाइलमा बचत गर्नुहोस् र स्रोतसँग लोड गर्नुहोस्।",
     "onboardingProfilePublic": "सार्वजनिक ठेगाना",
@@ -16235,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "गैर-स्ट्रिमिङ सन्देशहरूमा एन्थ्रोपिक खाता हेडरहरू",
-        "description": "साथै स्ट्रिमिङ (फर्वार्ड, अटो वा स्ट्रिप) जस्तै प्रति-कुञ्जी नीति अन्तर्गत गैर-स्ट्रिमिङ /v1/सन्देश प्रतिक्रियाहरूमा अपस्ट्रिम एन्थ्रोपिक-रेटलिमिट-* र एन्थ्रोपिक-संगठन-आईडी हेडरहरू फर्वार्ड गर्नुहोस्। पूर्वनिर्धारित रूपमा बन्द: गैर-स्ट्रिमिङ प्रतिक्रियाहरूमा पहिले जस्तै कुनै अपस्ट्रीम एन्थ्रोपिक खाता हेडरहरू छैनन्।"
+        "description": "साथै स्ट्रिमिङ (फर्वार्ड, अटो वा स्ट्रिप) जस्तै प्रति-कुञ्जी नीति अन्तर्गत गैर-स्ट्रिमिङ /v1/messages प्रतिक्रियाहरूमा अपस्ट्रिम एन्थ्रोपिक-रेटलिमिट-* र एन्थ्रोपिक-संगठन-आईडी हेडरहरू फर्वार्ड गर्नुहोस्। पूर्वनिर्धारित रूपमा बन्द: गैर-स्ट्रिमिङ प्रतिक्रियाहरूमा पहिले जस्तै कुनै अपस्ट्रीम एन्थ्रोपिक खाता हेडरहरू छैनन्।"
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "API-कुञ्जी कोटा रिफ्रेस र Kimi थ्रेसहोल्ड इनहेरिटेन्स",
@@ -16581,7 +16625,7 @@
       "sourceOldUnknown": "पछिल्लो अपडेट मिति अज्ञात छ। अन्तिम हस्ताक्षरित प्रतिलिपि देखाउँदै।",
       "sourceReleaseNewer": "यो संस्करणको क्याटलग पछिल्लो राडार अपडेट भन्दा नयाँ छ, त्यसैले यसको सट्टा देखाइएको छ।",
       "refreshNow": "अहिले अपडेट गर्नुहोस्",
-      "decideNote": "रूटिङ, /v1/मोडेलहरू र स्वत: प्रयोग मात्र यो संस्करणको साथ पठाइएको क्याटलग। राडार अपडेटहरूले यो पृष्ठले देखाउने कुराहरू परिवर्तन गर्छ, कुन OmniRoute मार्गहरू होइन।",
+      "decideNote": "रूटिङ, /v1/models र स्वत: प्रयोग मात्र यो संस्करणको साथ पठाइएको क्याटलग। राडार अपडेटहरूले यो पृष्ठले देखाउने कुराहरू परिवर्तन गर्छ, कुन OmniRoute मार्गहरू होइन।",
       "promosTitle": "सक्रिय पदोन्नति (समय-सीमित)",
       "promosExtra": "+{tokens} यस महिना तिनीहरू अन्तिम हुँदा ({count, plural, one {# पदोन्नति} other {# पदोन्नतिहरू}})। समय-सीमित र आधिकारिक तथ्याङ्कको अंश होइन।",
       "promosOnBig": "सक्रिय पदोन्नतिहरूमा+{promo} · सक्रिय पदोन्नतिहरूको साथ {bigTotal}",
@@ -17799,7 +17843,7 @@
     "dismissAriaLabel": "बन्द गर्नुहोस्"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "/v1/models क्याटलगमा सोचाइ स्तरका भेरियन्टहरू (जस्तै -low, -medium, -high) उत्पन्न गर्ने सुविधा निष्क्रिय गर्नुहोस्।",
-  "featureFlagAgentSessionMessagesEnabledDescription": "कोडिङ-एजेन्ट सत्रहरूको लागि सरल कुराकानी मोडहरू (प्रयोगकर्ता प्रम्प्ट, सहायक प्रतिक्रिया, भनिन्छ उपकरणहरू) क्याप्चर गर्नुहोस् र सत्र मालिकलाई GET /v1/me/sessions/{id}/ सन्देशहरू मार्फत खुलासा गर्नुहोस्। पूर्वनिर्धारित रूपमा बन्द: यो झण्डा सक्षम नभएसम्म पालोहरू क्याप्चर हुँदैनन्। noLog API कुञ्जीहरूको लागि कहिल्यै क्याप्चर गरिएको छैन।",
+  "featureFlagAgentSessionMessagesEnabledDescription": "कोडिङ-एजेन्ट सत्रहरूको लागि सरल कुराकानी मोडहरू (प्रयोगकर्ता प्रम्प्ट, सहायक प्रतिक्रिया, भनिन्छ उपकरणहरू) क्याप्चर गर्नुहोस् र सत्र मालिकलाई GET /v1/me/sessions/{id}/messages मार्फत खुलासा गर्नुहोस्। पूर्वनिर्धारित रूपमा बन्द: यो झण्डा सक्षम नभएसम्म पालोहरू क्याप्चर हुँदैनन्। noLog API कुञ्जीहरूको लागि कहिल्यै क्याप्चर गरिएको छैन।",
   "featureFlagStreamLengthContinuationEnabledDescription": "जब एकल-छनौट च्याट कम्प्लीसन स्ट्रिम जुन पहिले नै डेलिभर गरिएको पाठ लम्बाइको अपस्ट्रीम finish_reason संग समाप्त हुन्छ, त्यो टर्मिनल होल्ड गर्नुहोस् र ONE उही प्रदायक जडानमा थप अनुरोध गर्नुहोस्, डेलिभर गरिएको पाठसँग पूर्व भरिएको छ, ताकि जवाफ जारी रहन सक्छ। अतिरिक्त अनुरोध बाउन्ड गरिएको छ: अधिकतम 2048 अतिरिक्त आउटपुट टोकन, 30 सेकेन्ड र 64 KiB राखिएको फ्रेमहरू। ग्राहकले अझै पनि एकल टर्मिनल र एकल [DONE] प्राप्त गर्दछ, र यसले प्राप्त गरेको प्रयोगले दुबै कार्यान्वयनहरू थप्छ (अतिरिक्तले पुन: पूर्ण प्रम्प्ट खर्च गर्दछ)। क्लाइन्टले आफैं सेट गरेको सीमा (max_tokens, max_completion_tokens, max_output_tokens) कहिल्यै विस्तार हुँदैन: जब यो खपत भयो, वा यसको बाँकी अज्ञात छ, त्यहाँ कुनै अतिरिक्त अनुरोध छैन। उपकरण कलहरू, अस्वीकारहरू, धेरै विकल्पहरू, अडियो वा लिङ्क गरिएको सत्रहरू कहिल्यै जारी राख्दैनन्। यदि विस्तार असफल भयो, स्टल भयो, वा डेलिभर गरिएको पाठको अन्त्य प्रतिध्वनि गर्दैन भने, मूल लम्बाइ टर्मिनल अपरिवर्तित डेलिभर हुन्छ। पूर्वनिर्धारित रूपमा बन्द: झण्डा बन्द स्ट्रिम फ्रेमहरू बाइट-फर-बाइट अपरिवर्तित छन् र कुनै अतिरिक्त अनुरोध गरिएको छैन।",
   "featureFlagComboReasoningHoldbackEnabledDescription": "क्रमिक कम्बोले स्ट्रिमिङ च्याट पूरा गर्ने लक्ष्यको तर्कलाई त्यसको पहिलो जवाफ टोकन नआउन्जेल स्ट्रिम गर्ने क्षणको तर्क सुरु हुने क्षणमा समाहित गर्न दिनुहोस्। आफ्नै कन्फिगरेसनमा `retainReasoningBeforeAnswer: true` सँग अप्ट इन गर्ने कम्बोहरू मात्र प्रभावित हुन्छन्; विश्वव्यापी कम्बो पूर्वनिर्धारितहरूले यसलाई कहिल्यै प्रदान गर्दैन। होल्ड गर्दा, बढीमा 64 KiB राखिएको छ र लक्ष्यको बाँकी पहिलो-आउटपुट बजेट अझै लागू हुन्छ। यदि तर्कको समयमा लक्ष्य काटियो वा समय सकियो भने, कम्बो आफ्नो अर्को लक्ष्यमा सर्छ। राखिएको तर्क पाठ त्यो लक्ष्यमा फर्वार्ड गरिन्छ, एक अग्रणी प्रणाली सन्देशमा अविश्वसनीय डेटाको रूपमा उद्धृत गरिन्छ, जब लक्ष्यको प्रदायक कम्बोको `reasoningCheckpointProviders` मा सूचीबद्ध हुन्छ; अन्यथा अर्को लक्ष्यले मूल अनुरोध प्राप्त गर्दछ। हस्ताक्षर गरिएको, इन्क्रिप्टेड वा लुकेको तर्क कहिल्यै फर्वार्ड गरिएको छैन। एकल-छनौट अनुरोधहरू बिना उपकरणहरू, उपकरण इतिहास वा एक बाध्य सत्र मात्र। पूर्वनिर्धारित रूपमा बन्द: फ्ल्याग अफको साथ, वा कम्बो अप्ट-इन बिना, तर्क ग्राहकमा पुग्ने क्षणमा पुग्छ।",
   "featureFlagComboStreamCheckpointEnabledDescription": "आउटपुट पहिले नै क्लाइन्टमा पुगिसकेपछि स्ट्रिम काटिएपछि स्ट्रिम असफल भएपछि स्ट्रिम अन्त्य गर्नुको सट्टा क्रमिक कम्बोले आफ्नो अर्को लक्ष्यमा स्ट्रिमिङ च्याट कम्प्लीसनको जवाफ पुन: सुरु गर्न दिनुहोस्। केवल आफ्नो कन्फिगमा `resumeStreamFromCheckpoint: true` सँग अप्ट इन गर्ने कम्बोहरू प्रभावित हुन्छन्, र कम्बोको `reasoningCheckpointProviders` मा सूचीबद्ध प्रदायकहरूले मात्र लिन सक्छन्; विश्वव्यापी कम्बो पूर्वनिर्धारितहरूले पनि कहिल्यै अनुदान दिँदैन। पाठ र सादा तर्क पहिले नै डेलिभर गरिएको छ (अधिकतम 64 KiB) लाई प्रतिस्थापनमा अविश्वसनीय डाटाको रूपमा उद्धृत गरिएको छ र ठ्याक्कै एंकरले यसलाई प्रतिध्वनित गर्नुपर्छ; ग्राहकले एङ्करलाई पछ्याउने कुरा मात्र प्राप्त गर्दछ, उही स्ट्रिम पहिचानमा, र प्रतिस्थापन पूरै पढिन्छ (अधिकतम 64 KiB, 30 s) र कुनै पनि पठाउनु अघि जाँच गरिन्छ। यदि कुनै सूचीबद्ध लक्ष्य छैन भने, प्रतिध्वनि मेल खाँदैन, प्रतिस्थापन असफल भयो वा चेकपोइन्ट अपूर्ण छ, ग्राहकले पहिले नै प्राप्त गरेको कुरा राख्छ र मूल विफलता प्राप्त गर्दछ। एकल-छनौट अनुरोधहरू बिना उपकरणहरू, उपकरण इतिहास वा एक बाध्य सत्र मात्र। जब यो अनुरोधमा लागू हुन्छ, कटौती पछि उही-लक्ष्य निरन्तरताले यसलाई प्राप्त गर्दछ। पूर्वनिर्धारित रूपमा बन्द: झण्डा बन्द संग, वा कम्बो अप्ट-इन बिना, एक कट पहिले जस्तै स्ट्रिम समाप्त हुन्छ।",

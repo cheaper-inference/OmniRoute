@@ -1,0 +1,1 @@
+- **fix(sse):** with session affinity on, `expiry-first` in `deadline` order now pins a new session to the account whose quota resets first. It used to start on the least recently used account, so the deadline order had no effect on requests that carry a session id ([#24262](https://github.com/cheaper-inference/OmniRoute/pull/24262)) — thanks @FabioHX3

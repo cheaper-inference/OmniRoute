@@ -119,6 +119,18 @@ describe("retained console history and pause", () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
+  it.each([
+    ['{"error":{"message":"History unavailable"}}', "History unavailable"],
+    ['{"error":{"message":7}}', "HTTP 503"],
+    ['{"error":null}', "HTTP 503"],
+    ["null", "HTTP 503"],
+    ["not json", "HTTP 503"],
+  ])("shows the console error or status for %s", async (body, expected) => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(body, { status: 503 }));
+    await renderViewer();
+    expect(container.textContent).toContain(expected);
+  });
+
   for (const failure of ["expired", "network"]) {
     it(`failed older-page ${failure} requests do not freeze live polling`, async () => {
       await renderViewer();

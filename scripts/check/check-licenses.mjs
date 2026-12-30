@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // scripts/check/check-licenses.mjs
-// Gate de license compliance — PLANO-QUALITY-GATES-FASE7.md, Task 20.
+// License compliance gate — PLANO-QUALITY-GATES-FASE7.md, Task 20.
 //
-// Política: OmniRoute é MIT. Dependências de PRODUÇÃO com licença fora da allowlist SPDX
-// e sem exceção registrada em .license-allowlist.json => FALHA (policy violation).
-// devDependencies com licença não-padrão => advisory (impressas, não falham).
+// Policy: OmniRoute is MIT. PRODUCTION dependencies whose license is outside the SPDX allowlist
+// and has no exception recorded in .license-allowlist.json => FAIL (policy violation).
+// devDependencies with a non-standard license => advisory (printed, do not fail).
 //
-// Ferramenta: license-checker-rseidelsohn v4+ (node_modules/.bin/license-checker-rseidelsohn).
+// Tool: license-checker-rseidelsohn v4+ (node_modules/.bin/license-checker-rseidelsohn).
 //
-// Uso:
-//   node scripts/check/check-licenses.mjs            # modo normal
-//   node scripts/check/check-licenses.mjs --verbose  # lista todos os pacotes classificados
-//   node scripts/check/check-licenses.mjs --json     # emite o raw JSON do license-checker
+// Usage:
+//   node scripts/check/check-licenses.mjs            # normal mode
+//   node scripts/check/check-licenses.mjs --verbose  # list every classified package
+//   node scripts/check/check-licenses.mjs --json     # print the raw license-checker JSON
 //
-// Sair com código 0 = tudo OK (ou apenas advisory).
-// Sair com código 1 = violação de política em dep de produção.
+// Exit code 0 = all OK (or advisory only).
+// Exit code 1 = policy violation in a production dependency.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -149,7 +149,7 @@ function main() {
   try {
     licenseData = runLicenseChecker();
   } catch (err) {
-    console.error("[check-licenses] Falha ao rodar license-checker-rseidelsohn:");
+    console.error("[check-licenses] Failed to run license-checker-rseidelsohn:");
     console.error(err.message ?? err);
     process.exitCode = 1;
     return;
@@ -194,16 +194,14 @@ function main() {
   const total = Object.keys(licenseData).length;
 
   // Print summary
-  console.log(`[check-licenses] Escaneados ${total} pacotes de produção.`);
-  console.log(`  Permitidos: ${allowedCount}`);
-  console.log(`  Exceções registradas: ${exceptions.length}`);
-  console.log(`  Violações de política: ${violations.length}`);
+  console.log(`[check-licenses] Scanned ${total} production packages.`);
+  console.log(`  Allowed: ${allowedCount}`);
+  console.log(`  Recorded exceptions: ${exceptions.length}`);
+  console.log(`  Policy violations: ${violations.length}`);
 
   // Print exceptions (informational)
   if (exceptions.length > 0) {
-    console.log(
-      "\n[check-licenses] Exceções registradas (não bloqueantes, revisar periodicamente):"
-    );
+    console.log("\n[check-licenses] Recorded exceptions (non-blocking, review periodically):");
     for (const { pkgKey, license } of exceptions) {
       const baseName = stripVersion(pkgKey);
       const exc = allowlist.exceptions[baseName];
@@ -217,7 +215,7 @@ function main() {
 
   // Print advisory (devDep non-standard — empty here since we run --production)
   if (advisory.length > 0) {
-    console.log("\n[check-licenses] Advisory (devDeps com licença não-padrão):");
+    console.log("\n[check-licenses] Advisory (devDeps with a non-standard license):");
     for (const { pkgKey, license } of advisory) {
       console.log(`  ℹ  ${pkgKey}: ${license}`);
     }
@@ -226,24 +224,22 @@ function main() {
   // Print violations and fail
   if (violations.length > 0) {
     console.error(
-      "\n[check-licenses] ❌ VIOLAÇÕES DE POLÍTICA — deps de produção com licença não permitida:"
+      "\n[check-licenses] ❌ POLICY VIOLATIONS — production deps with a license that is not allowed:"
     );
     for (const { pkgKey, license, reason } of violations) {
       console.error(`  ✗ ${pkgKey}: ${license}`);
       console.error(`    → ${reason}`);
     }
     console.error(
-      "\nAdicione a licença à allowlist 'allowed' em .license-allowlist.json (se SPDX-permissiva)\n" +
-        "ou registre uma exceção por-pacote em 'exceptions' com justificativa e 'reviewAt'.\n" +
-        "NÃO mascare copyleft forte sem registrar a justificativa. Ver PLANO-QUALITY-GATES-FASE7.md § Task 20."
+      "\nAdd the license to the 'allowed' list in .license-allowlist.json (if it is a permissive SPDX license)\n" +
+        "or record a per-package exception in 'exceptions' with a justification and 'reviewAt'.\n" +
+        "Do NOT hide strong copyleft without recording the justification. See PLANO-QUALITY-GATES-FASE7.md § Task 20."
     );
     process.exitCode = 1;
     return;
   }
 
-  console.log(
-    "\n[check-licenses] ✅ Todos os pacotes de produção estão em conformidade com a política de licenças."
-  );
+  console.log("\n[check-licenses] ✅ All production packages comply with the license policy.");
 }
 
 // Run only when invoked directly (not when imported by tests)

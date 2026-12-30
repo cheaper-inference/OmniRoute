@@ -16,6 +16,7 @@ import {
   Textarea,
 } from "@/shared/components";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { isNeedsCoreNode } from "@/lib/proxySubscription/needsCore";
 import { parseLocalCoreEndpoints } from "@/lib/proxySubscription/coreEndpoint";
 import { parseSelectorTag } from "@/lib/proxySubscription/selectorEndpoint";
@@ -189,7 +190,7 @@ async function fetchSubscriptionsResult(
       items: Array.isArray(data.items) ? data.items : [],
       earlyReasons: data.earlyReasons ?? undefined,
     };
-  } catch (e) {
+  } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -418,12 +419,12 @@ export default function SubscriptionTab() {
             body: JSON.stringify(payload),
           });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || t("proxySubscription.saveFailed"));
+        const data: unknown = await res.json().catch(() => ({}));
+        throw new Error(extractApiErrorMessage(data, t("proxySubscription.saveFailed")));
       }
       resetForm();
       await load();
-    } catch (e) {
+    } catch (e: unknown) {
       setFormError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
@@ -440,7 +441,7 @@ export default function SubscriptionTab() {
       });
       if (!res.ok) throw new Error(t("proxySubscription.toggleFailed"));
       await load();
-    } catch (e) {
+    } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusyId(null);
@@ -455,7 +456,7 @@ export default function SubscriptionTab() {
       });
       if (!res.ok) throw new Error(t("proxySubscription.refreshFailed"));
       await load();
-    } catch (e) {
+    } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusyId(null);
@@ -471,7 +472,7 @@ export default function SubscriptionTab() {
       });
       if (!res.ok) throw new Error(t("proxySubscription.deleteFailed"));
       await load();
-    } catch (e) {
+    } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusyId(null);

@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../src/i18n/messages/en.json";
+import ProviderModelPermissionList from "../../src/app/(dashboard)/dashboard/api-manager/components/ProviderModelPermissionList";
 import ProviderConnectionPermissionList, {
   type ProviderConnection,
 } from "../../src/app/(dashboard)/dashboard/api-manager/components/ProviderConnectionPermissionList";
@@ -143,4 +144,34 @@ describe("ProviderConnectionPermissionList", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "openai connection access" }));
     expect(selection.sort()).toEqual(["conn-openai-1", "conn-openai-2"]);
   });
+});
+
+it("shows partial model access and selects the provider wildcard from the group checkbox", () => {
+  const models = [
+    { id: "openai/one", owned_by: "openai" },
+    { id: "openai/two", owned_by: "openai" },
+  ];
+  let selection: string[] = [];
+  render(
+    withProviders(
+      <ProviderModelPermissionList
+        modelsByProvider={[["openai", models]]}
+        allModels={models}
+        selectedModels={[models[0].id]}
+        expandedProviders={new Set()}
+        searchModel=""
+        onSearchChange={() => {}}
+        onToggleExpand={() => {}}
+        onSelectionChange={(next) => {
+          selection = next;
+        }}
+        getModelDisplayName={(id) => id}
+      />
+    )
+  );
+  const group = screen.getByRole<HTMLInputElement>("checkbox", { name: "openai model access" });
+  expect(group.indeterminate).toBe(true);
+  expect(group.checked).toBe(false);
+  fireEvent.click(group);
+  expect(selection).toEqual(["openai/*"]);
 });

@@ -394,3 +394,55 @@ describe("connectionId carry-over", () => {
     assert.equal(target?.data.connectionId, "conn-1");
   });
 });
+
+describe("combo outcomes received before the first attempt", () => {
+  it("keeps a failed target visible when the next attempt supplies the strategy", () => {
+    const failure = { ...mkFailed(2, "429 rate limited"), connectionId: "account-a" };
+    const partial = reduceComboEvent(null, failure);
+    assert.equal(partial.outcome, "running");
+    assert.equal(partial.finishedAt, undefined);
+    assert.equal(partial.strategy, "");
+    assert.deepEqual(partial.targets, [
+      {
+        targetIndex: 2,
+        provider: failure.provider,
+        model: failure.model,
+        state: "failed",
+        latencyMs: failure.latencyMs,
+        error: failure.error,
+        failKind: "rate-limit",
+        connectionId: "account-a",
+      },
+    ]);
+    const next = reduceComboEvent(partial, { ...mkAttempt(3), timestamp: failure.timestamp + 1 });
+    assert.equal(next.strategy, "priority");
+    assert.equal(next.startedAt, failure.timestamp);
+    assert.deepEqual(
+      next.targets.map((target) => target.state),
+      ["failed", "attempting"]
+    );
+    assert.equal(partial.targets.length, 1);
+  });
+
+  it("a late attempt cannot reopen a run first seen at success", () => {
+    const success = mkSucceeded(1);
+    const closed = reduceComboEvent(null, success);
+    assert.equal(closed.outcome, "succeeded");
+    assert.equal(closed.startedAt, success.timestamp);
+    assert.equal(closed.finishedAt, success.timestamp);
+    assert.deepEqual(closed.targets, [
+      {
+        targetIndex: 1,
+        provider: success.provider,
+        model: success.model,
+        state: "succeeded",
+        latencyMs: success.latencyMs,
+        connectionId: null,
+      },
+    ]);
+    const late = reduceComboEvent(closed, mkAttempt(0));
+    assert.equal(late.outcome, "succeeded");
+    assert.equal(late.finishedAt, success.timestamp);
+    assert.deepEqual(late.targets[1], closed.targets[0]);
+  });
+});

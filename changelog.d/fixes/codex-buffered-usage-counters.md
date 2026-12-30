@@ -1,0 +1,1 @@
+- **fix(sse):** Reuse required usage-counter normalization during final non-streaming Responses sanitization to prevent Codex completion parsing failures, retries, and duplicate output. Preserve reported cache reads, cache creation, and reasoning usage. ([#20189](https://github.com/cheaper-inference/OmniRoute/pull/20189)) — thanks @mauar82

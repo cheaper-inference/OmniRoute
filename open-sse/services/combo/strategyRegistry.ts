@@ -60,6 +60,11 @@ export interface StrategyTraits {
   honorsFallbackOnlyTargets: boolean;
   /** Session stickiness must not reorder the operator-declared failover order (#15241). */
   stickinessRespectsDeclaredOrder: boolean;
+  /**
+   * The strategy promises that consecutive requests use different models (a deck). A session pin
+   * must not undo that promise, so it may only reorder accounts inside the model the deck chose.
+   */
+  stickinessRespectsModelDeck: boolean;
   /** Parallel provider-profile / availability pre-screen before the attempt loop. */
   preScreensTargets: boolean;
   /** Prompt-cache affinity scope: `model` preserves operator model order (#8370). */
@@ -97,6 +102,7 @@ export const DEFAULT_STRATEGY_TRAITS: Readonly<StrategyTraits> = Object.freeze({
   unitExecutionOrder: "declared",
   honorsFallbackOnlyTargets: false,
   stickinessRespectsDeclaredOrder: false,
+  stickinessRespectsModelDeck: false,
   preScreensTargets: false,
   promptCacheAffinityScope: "global",
   protectsFirstTargetFromAffinity: false,
@@ -145,13 +151,17 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
   "fill-first": {
     ordering: "fill-first",
     runtimeUnitOrder: "declared",
+    stickinessRespectsDeclaredOrder: true,
     promptCacheAffinityScope: "model",
     protectsFirstTargetFromAffinity: true,
   },
   p2c: { ordering: "p2c" },
   random: { ordering: "random", runtimeUnitOrder: "shuffle", unitExecutionOrder: "shuffle" },
   "least-used": { ordering: "least-used" },
-  "cost-optimized": { ordering: "cost-optimized" },
+  "cost-optimized": {
+    ordering: "cost-optimized",
+    stickinessRespectsDeclaredOrder: true,
+  },
   // Quota-scored orderings are the operator's fallback ladder: prompt-cache affinity
   // may only reorder accounts inside a model, never lift a fallback model ahead of a
   // quota-backed one.
@@ -169,9 +179,14 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
     protectsFirstTargetFromAffinity: true,
     inflightReservation: "quota-weighted",
   },
-  "strict-random": { ordering: "strict-random", runtimeUnitOrder: "deck" },
+  "strict-random": {
+    ordering: "strict-random",
+    runtimeUnitOrder: "deck",
+    stickinessRespectsModelDeck: true,
+  },
   auto: {
     ordering: "auto",
+    stickinessRespectsModelDeck: true,
     protectsFirstTargetFromAffinity: true,
     smartPipeline: true,
     autoWeightsCacheAffinity: true,

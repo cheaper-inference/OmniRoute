@@ -10,7 +10,7 @@ OmniRoute integrates with three categories of CLI tools spread across three dedi
 
 | Page           | Route                   | Concept                                                                   | Count        |
 | -------------- | ----------------------- | ------------------------------------------------------------------------- | ------------ |
-| **CLI Code's** | `/dashboard/cli-code`   | Coding tools you point at OmniRoute (Client → CLI → OmniRoute → Provider) | 26           |
+| **CLI Code's** | `/dashboard/cli-code`   | Coding tools you point at OmniRoute (Client → CLI → OmniRoute → Provider) | 25           |
 | **CLI Agents** | `/dashboard/cli-agents` | Autonomous agents you point at OmniRoute (same flow, broader scope)       | 11           |
 | **ACP Agents** | `/dashboard/acp-agents` | CLIs that OmniRoute spawns as backend via stdio/ACP (reverse flow)        | see registry |
 
@@ -146,7 +146,7 @@ one surface without the others fails the suite instead of drifting silently.
 
 ---
 
-## 1. CLI Code's Catalog (28 tools)
+## 1. CLI Code's Catalog (30 tools)
 
 All tools that appear in `/dashboard/cli-code`. Those with `baseUrlSupport: none` are wired through MITM or a manual guide instead of a custom base URL:
 
@@ -174,6 +174,8 @@ All tools that appear in `/dashboard/cli-code`. Those with `baseUrlSupport: none
 | crush        | Crush                   | OSS (Charm)         | full           | custom         | false        |
 | qwen         | Qwen Code               | Alibaba             | full           | guide          | true         |
 | openclaude   | OpenClaude              | Gitlawb (OSS)       | full           | guide          | false        |
+| atomcode     | AtomCode                | AtomGit (OSS)       | full           | guide          | false        |
+| mistral-vibe | Mistral Vibe CLI        | Mistral AI          | full           | custom         | true         |
 | zed          | Zed                     | Zed Industries      | full           | guide          | false        |
 | cursor       | Cursor                  | Anysphere           | none           | guide          | false        |
 | antigravity  | Antigravity             | Google              | none           | mitm           | false        |
@@ -182,6 +184,7 @@ All tools that appear in `/dashboard/cli-code`. Those with `baseUrlSupport: none
 | custom       | Custom CLI              | —                   | full           | custom-builder | false        |
 
 Tools with `baseUrlSupport: "partial"` show a badge "⚠ Base URL parcial" in the dashboard card.
+
 ---
 
 ## 2. CLI Agents Catalog (11 tools)
@@ -818,8 +821,9 @@ omniroute providers remove <id|name> --yes
 the active local or remote context. Credential input should use
 `--credential-stdin` or `--credential-env`; `--dry-run --json` reports only
 redacted presence/shape. `providers available` reads the OmniRoute catalog;
-`providers list/test/test-all/validate` retain their local SQLite behavior and
-do not require the server to be running.
+`providers list/test/test-all/validate` read this machine's database and do not
+require the server to be running. For a remote server, see
+[Commands that stay on your machine](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 For a custom OpenAI-compatible or Anthropic-compatible node, attach credentials to
 the node ID returned by `omniroute nodes add`, using `omniroute keys add "$NODE_ID" --stdin`.

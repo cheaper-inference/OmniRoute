@@ -1,5 +1,9 @@
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
+import {
+  astraClientVersionRefusal,
+  selectedAstraCatalog,
+  refreshAstraCatalog,
+} from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -37,6 +41,7 @@ import {
   isRequestScopedMisalignmentRefusal,
 } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
+import { usesMuseOAuthOwnership } from "./museSessionOwnership.ts";
 import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import {
   buildAllExpiredCredentials,
@@ -116,6 +121,7 @@ import {
   getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
+import type { ClaudeQuotaScopeDecision } from "@/domain/quotaCacheClaudeScope";
 import {
   resolveQuotaLimitPolicy,
   evaluateQuotaLimitPolicy,
@@ -176,6 +182,7 @@ import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFa
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
+import { kimiRefusalScope } from "@omniroute/open-sse/services/kimiRefusal.ts";
 import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
@@ -1111,6 +1118,8 @@ async function materializeConnection(
     requestedModel?: string | null;
     selectedByApiKeyPreference?: boolean;
     preferredFallbackAvailable?: boolean;
+    /** Chosen by an availability check: a dispatch must choose again to record the use. */
+    useNotRecorded?: boolean;
   } = {}
 ) {
   const providerSpecificData = await hydrateConnectionProviderSpecificData(connection);
@@ -1144,6 +1153,7 @@ async function materializeConnection(
     connectionId: connection.id,
     testStatus: connection.testStatus,
     lastError: connection.lastError,
+    lastErrorAt: connection.lastErrorAt,
     lastErrorType: connection.lastErrorType,
     lastErrorSource: connection.lastErrorSource,
     errorCode: connection.errorCode,
@@ -1960,6 +1970,19 @@ export async function getProviderCredentials(
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([reason, count]) => `${reason}=${count}`)
         .join(", ");
+      // Before the cooldown hint: waiting does not help a client version that every account refuses.
+      if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
+        const clientVersionRefusal = await astraClientVersionRefusal(
+          connections,
+          inventoryPoolConnections,
+          requestedModel,
+          options.codexClientVersion
+        );
+        if (clientVersionRefusal) {
+          invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
+          return { ...MODEL_UNAVAILABLE_SELECTION, clientVersionRefusal };
+        }
+      }
       // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
       const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
       const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
@@ -2464,6 +2487,18 @@ export async function getProviderCredentials(
       : undefined;
     let selectedByApiKeyPreference = false;
     let preferredFallbackAvailable = false;
+    // A conversation's own account outranks the API key's preference list: the combo's session
+    // stickiness already served this session on it. Eligibility gates have run above, so an
+    // unavailable pin simply falls through to the preference list and the normal strategy.
+    const stickyPreferredConnectionId = options.stickyPreferredConnectionId;
+    let selectedBySessionPin = false;
+    if (!connection && stickyPreferredConnectionId) {
+      connection = pickPreferredConnection(allOrderedConnections, [stickyPreferredConnectionId]);
+      if (connection) {
+        selectedBySessionPin = true;
+        log.debug("AUTH", `${provider} session pin selected ${connection.id.slice(0, 8)}...`);
+      }
+    }
     if (!connection && options.preferredConnectionIds?.length) {
       const preferred = pickPreferredConnection(
         allOrderedConnections,
@@ -2482,10 +2517,23 @@ export async function getProviderCredentials(
     const providerDefaultConcurrency =
       resolveResilienceSettings(settings).providerQuotaOverrides[resolvedId]
         ?.defaultConnectionConcurrency;
+    // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
+    const expiryFirstSettings = { ...settings, ...providerOverride };
+    const pickExpiryFirst = (pool: ProviderConnectionView[]) =>
+      pickExpiryFirstConnection(pool, expiryFirstSettings, {
+        provider: resolvedId,
+        requestedModel,
+        planWeights: providerOverride.planWeights,
+      });
+    // In deadline order the account to spend is chosen on purpose, and OAuth spreading below
+    // leaves it alone, so a new session is pinned to that account too.
+    const keepDeadlinePick =
+      strategy === "expiry-first" && isExpiryFirstDeadlineOrder(expiryFirstSettings);
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
     const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
       const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
+      if (keepDeadlinePick) return pickExpiryFirst(open);
       if (startsNewSessionsOnLru(strategy)) return [...open].sort(compareLruConnections)[0];
       return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
     };
@@ -2541,6 +2589,24 @@ export async function getProviderCredentials(
       providerDefaultConcurrency
     );
 
+    // A use counts when the dispatch chooses the account. A lease records it on commit, and a
+    // combo that only asks whether a target can run records nothing. In two cases the check
+    // records the use too. One is Muse with OAuth accounts, where the session's owner is claimed
+    // from the account the check chose. The other is the trial of a switched-off account, because
+    // the dispatch sends with the credentials the check returned. With pinned-session admission
+    // the dispatch chooses again, so that account still counts twice.
+    const checkOnly =
+      options.affinityReadOnly === true &&
+      !options.lease &&
+      explicitProbeKind !== "probe" &&
+      !(provider === "muse-code" && usesMuseOAuthOwnership(activeInventoryConnections));
+    let useNotRecorded = false;
+    const recordUse = async (commit: () => Promise<void> | void) => {
+      if (options.lease) commitSelectionSideEffects = commit;
+      else if (checkOnly) useNotRecorded = true;
+      else await commit();
+    };
+
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
     } else if (strategy === "round-robin") {
@@ -2568,9 +2634,7 @@ export async function getProviderCredentials(
           );
           // Update lastUsedAt and increment count (await to ensure persistence)
           const nextCount = (connection.consecutiveUseCount || 0) + 1;
-          const commit = planLastUsedCommit(connection, connectionsRaw, nextCount);
-          if (options.lease) commitSelectionSideEffects = commit;
-          else await commit();
+          await recordUse(planLastUsedCommit(connection, connectionsRaw, nextCount));
         } else {
           // Pick the least recently used (excluding current if possible)
           // Also penalize accounts with high backoffLevel (previously rate-limited)
@@ -2582,9 +2646,7 @@ export async function getProviderCredentials(
           );
 
           // Update lastUsedAt and reset count to 1 (await to ensure persistence)
-          const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-          if (options.lease) commitSelectionSideEffects = commit;
-          else await commit();
+          await recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
         }
       } else {
         // Fallback scenario: excluded an account due to failure
@@ -2597,9 +2659,7 @@ export async function getProviderCredentials(
         );
 
         // Update lastUsedAt and reset count to 1 (await to ensure persistence)
-        const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-        if (options.lease) commitSelectionSideEffects = commit;
-        else await commit();
+        await recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
       }
     } else if (strategy === "p2c") {
       const candidatePool = orderedConnections;
@@ -2654,26 +2714,14 @@ export async function getProviderCredentials(
       // for one request before the next call settled on a healthy account.
       connection = pickByLastUsed(orderedConnections);
       // expiry-first (#14533) ranks by the quota closest to being lost; see its leaf module.
-      if (strategy === "expiry-first")
-        // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
-        connection = pickExpiryFirstConnection(
-          orderedConnections,
-          { ...settings, ...providerOverride },
-          {
-            provider: resolvedId,
-            requestedModel,
-            planWeights: providerOverride.planWeights,
-          }
-        );
+      if (strategy === "expiry-first") connection = pickExpiryFirst(orderedConnections);
       // Record the use (#10945). This strategy sorts on the very field it was
       // not writing, so on a pool where every lastUsedAt is null the tie-break
       // fell through to `priority` and returned the SAME connection on every
       // call, forever — the opposite of the documented behaviour, and silent.
       // round-robin is the only other strategy that reads lastUsedAt and it has
       // always committed here; least-used now does the same.
-      const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-      if (options.lease) commitSelectionSideEffects = commit;
-      else await commit();
+      await recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
     } else if (strategy === "cost-optimized") {
       // Cost Optimized: sort by priority ascending (lower = cheaper/preferred)
       // Future: can be enhanced with actual cost data per provider
@@ -2681,11 +2729,11 @@ export async function getProviderCredentials(
     } else if (strategy === "strict-random") {
       // Strict Random: shuffle deck — uses each account once before reshuffling
       const ids = orderedConnections.map((c) => c.id);
-      if (options.lease) {
+      if (options.lease || checkOnly) {
         const plan = planNextFromDeckSync(`conn:${provider}`, ids);
         connection =
           orderedConnections.find((c) => c.id === plan.selectedId) || orderedConnections[0];
-        commitSelectionSideEffects = plan.commit;
+        await recordUse(plan.commit);
       } else {
         const selectedId = getNextFromDeckSync(`conn:${provider}`, ids);
         connection = orderedConnections.find((c) => c.id === selectedId) || orderedConnections[0];
@@ -2698,13 +2746,11 @@ export async function getProviderCredentials(
     // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
     // deadline order: there the account to spend is chosen on purpose, and spreading moved
     // every parallel conversation onto the account with the later deadline.
-    const keepDeadlinePick =
-      strategy === "expiry-first" &&
-      isExpiryFirstDeadlineOrder({ ...(settings as object), ...providerOverride });
     if (
       options.reserveOAuthSession === true &&
       connection?.authType === "oauth" &&
       !selectedByApiKeyPreference &&
+      !selectedBySessionPin &&
       !keepDeadlinePick
     ) {
       const selectedPriority = connection.priority || 999;
@@ -2813,6 +2859,7 @@ export async function getProviderCredentials(
       requestedModel,
       selectedByApiKeyPreference,
       preferredFallbackAvailable,
+      ...(useNotRecorded ? { useNotRecorded } : {}),
     });
   } finally {
     selectionLock?.release();
@@ -3248,6 +3295,8 @@ export async function markAccountUnavailable(
     upstreamErrorBody?: unknown;
     /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
     callerHeaders?: Record<string, string> | null;
+    /** A Claude refusal that a spent account window confirms: pauses the login until its reset. */
+    spentClaudeAccount?: ClaudeQuotaScopeDecision | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3743,6 +3792,12 @@ export async function markAccountUnavailable(
       }
     }
 
+    // Kimi: the request asked for more context than the plan allows. The account and the model
+    // serve a smaller one, so move to the next account and leave no lock behind.
+    if (kimiRefusalScope(provider, status, errorText) === "context") {
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
+
     // #16824: a verified ModelScope model-access refusal does not invalidate
     // the credential. Probe isolation above takes precedence; real requests
     // lock only the rejected model and leave sibling models routable.
@@ -3789,14 +3844,16 @@ export async function markAccountUnavailable(
     // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
     // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
-    const claudeQuotaScope = readClaudeScope({
-      connectionId,
-      provider,
-      status,
-      errorText,
-      model,
-      headers: options.quotaScopeHeaders ?? options.headers,
-    });
+    const claudeQuotaScope =
+      options.spentClaudeAccount ??
+      readClaudeScope({
+        connectionId,
+        provider,
+        status,
+        errorText,
+        model,
+        headers: options.quotaScopeHeaders ?? options.headers,
+      });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
     // #18296: headroom-scoped decisions carry no cached reset, so they use the 429's own hint
     // under the operator's maxCooldownMs instead of an uncapped "upstream reset".
@@ -4033,6 +4090,7 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
+      !options.spentClaudeAccount &&
       (hasPerModelFailureScope(
         provider,
         model,
@@ -4588,7 +4646,7 @@ export async function clearAccountError(
 
   if (!hasError) return; // Skip if already clean
 
-  await updateProviderConnection(connectionId, {
+  const cleared = {
     testStatus: "active",
     lastError: null,
     lastErrorAt: null,
@@ -4597,7 +4655,8 @@ export async function clearAccountError(
     errorCode: null,
     rateLimitedUntil: null,
     backoffLevel: 0,
-  });
+  };
+  await updateProviderConnection(connectionId, cleared, { keepRefusal: true });
   log.info("AUTH", `Account ${connectionId.slice(0, 8)} error cleared`);
 }
 
@@ -4613,13 +4672,18 @@ export interface RecoveredStateExpectation {
 }
 export async function clearRecoveredProviderState(
   credentials: unknown,
-  expectedState?: RecoveredStateExpectation
+  expectedState?: RecoveredStateExpectation,
+  options?: { preserveCodexScopes?: boolean }
 ): Promise<{ applied: boolean }> {
   const recoverable = credentials as Partial<RecoverableConnectionState> | null;
   if (typeof recoverable?.connectionId !== "string" || !recoverable.connectionId)
     return { applied: false };
   if (expectedState) {
-    const applied = await clearConnectionErrorIfUnchanged(recoverable.connectionId, expectedState);
+    const applied = await clearConnectionErrorIfUnchanged(
+      recoverable.connectionId,
+      expectedState,
+      options
+    );
     if (!applied) {
       log.info(
         "AUTH",

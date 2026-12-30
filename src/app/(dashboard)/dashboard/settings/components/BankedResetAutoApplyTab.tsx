@@ -92,6 +92,11 @@ const TIMING_FIELDS: Array<{ key: BankedResetNumberKey; label: string; hint: str
     hint: "bankedResetAutoApplyExpiringHoursHint",
   },
   {
+    key: "expiringCreditMinutes",
+    label: "bankedResetAutoApplyExpiringMinutesLabel",
+    hint: "bankedResetAutoApplyExpiringMinutesHint",
+  },
+  {
     key: "expiringCreditMinUsedPercent",
     label: "bankedResetAutoApplyExpiringUsedLabel",
     hint: "bankedResetAutoApplyExpiringUsedHint",
