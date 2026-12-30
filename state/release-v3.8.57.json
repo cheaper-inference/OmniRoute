@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b240",
+    "batchId": "b241",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b240-a6cdc6530f59",
-    "candidateSha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
-    "baseSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-    "treeSha": "ec0fccd4f2e89856ac4fae4826b982ec59f37a00",
+    "candidateRef": "omni-queue/release-v3.8.57/b241-9d3900ae98fd",
+    "candidateSha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
+    "baseSha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
+    "treeSha": "fecb140a3a6bb2bfa79949d8f221b6085a9442a3",
     "prs": [
+      {
+        "n": 25066,
+        "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
+        "title": "fix(cli): export the whole audit log and read both logs in audit tail",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T18:34:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-30T18:35:26.591Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
+    "chainPrs": [
       {
         "n": 20425,
         "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
@@ -59,14 +73,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-30T18:13:52Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T18:25:10.751Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
+      "ref": "omni-queue/release-v3.8.57/b240-a6cdc6530f59",
+      "status": "green",
+      "startedAt": "2026-12-30T18:25:10.751Z",
+      "signatures": []
+    },
     {
       "baseSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
       "ref": "omni-queue/release-v3.8.57/b239-167813ebcf5a",
@@ -129,91 +145,21 @@
       "status": "green",
       "startedAt": "2026-12-30T15:41:47.911Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "ref": "omni-queue/release-v3.8.57/b230-a538420529a5",
-      "status": "green",
-      "startedAt": "2026-12-30T14:55:17.056Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 241,
-    "ciRuns": 244,
-    "landedPrs": 1022,
-    "landedBatches": 203,
+    "batchSeq": 242,
+    "ciRuns": 245,
+    "landedPrs": 1029,
+    "landedBatches": 204,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T15:46:58.603Z",
-      "type": "batch-started",
-      "batchId": "b192",
-      "prs": [
-        24408,
-        24434,
-        19714,
-        24385,
-        24387,
-        20807,
-        23400,
-        23549,
-        21022,
-        24627,
-        24628,
-        24629
-      ],
-      "sha": "94dcc59531dd1d25adafbc66d73792c094a7b5e1",
-      "detail": "12 PR(s) on 6672f3c5999c; window 12; stacked on b191, compared with 1dfd7663af34",
-      "labeledAt": {
-        "19714": "2026-12-29T15:21:35Z",
-        "20807": "2026-12-29T15:23:59Z",
-        "21022": "2026-12-29T15:25:52Z",
-        "23400": "2026-12-29T15:24:21Z",
-        "23549": "2026-12-29T15:24:40Z",
-        "24385": "2026-12-29T15:22:28Z",
-        "24387": "2026-12-29T15:22:42Z",
-        "24408": "2026-12-29T15:21:27Z",
-        "24434": "2026-12-29T15:21:31Z",
-        "24627": "2026-12-29T15:25:55Z",
-        "24628": "2026-12-29T15:25:58Z",
-        "24629": "2026-12-29T15:26:01Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52555578865"
-    },
-    {
-      "at": "2026-12-29T15:50:42.973Z",
-      "type": "checks-green",
-      "batchId": "b191",
-      "prs": [
-        24656,
-        24393,
-        24372
-      ],
-      "sha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52556714362"
-    },
-    {
-      "at": "2026-12-29T15:51:09.375Z",
-      "type": "land-blessed",
-      "batchId": "b191",
-      "prs": [
-        24656,
-        24393,
-        24372
-      ],
-      "sha": "6672f3c5999cf1e54c7622cc1d4ce03f8738439e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52556714362"
-    },
     {
       "at": "2026-12-29T15:51:12.732Z",
       "type": "landed",
@@ -3727,26 +3673,75 @@
       ],
       "sha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52817918180"
+    },
+    {
+      "at": "2026-12-30T18:56:40.868Z",
+      "type": "land-blessed",
+      "batchId": "b240",
+      "prs": [
+        20425,
+        25062,
+        22245,
+        25064,
+        24840,
+        24848,
+        20235
+      ],
+      "sha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52817918180"
+    },
+    {
+      "at": "2026-12-30T18:56:44.801Z",
+      "type": "landed",
+      "batchId": "b240",
+      "prs": [
+        20425,
+        25062,
+        22245,
+        25064,
+        24840,
+        24848,
+        20235
+      ],
+      "sha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52817918180"
+    },
+    {
+      "at": "2026-12-30T18:57:58.433Z",
+      "type": "batch-started",
+      "batchId": "b242",
+      "prs": [
+        20100
+      ],
+      "sha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+      "detail": "1 PR(s) on 9d3900ae98fd; window 12; stacked on b241, compared with 167813ebcf5a",
+      "labeledAt": {
+        "20100": "2026-12-30T18:51:42Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52817918180"
     }
   ],
-  "updatedAt": "2026-12-30T18:56:38.718Z",
+  "updatedAt": "2026-12-30T18:57:59.816Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T18:34:44.118Z",
+  "lastFullReadAt": "2026-12-30T18:57:02.655Z",
   "stack": [
     {
-      "batchId": "b241",
-      "candidateRef": "omni-queue/release-v3.8.57/b241-9d3900ae98fd",
-      "candidateSha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
-      "baseSha": "a6cdc6530f597d25eaaca0fdb5c33c16b6a4e8eb",
+      "batchId": "b242",
+      "candidateRef": "omni-queue/release-v3.8.57/b242-f25a2a333d2c",
+      "candidateSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
+      "baseSha": "9d3900ae98fd31b663cc83a427894d57f003c60c",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "fecb140a3a6bb2bfa79949d8f221b6085a9442a3",
+      "treeSha": "522a4b549b92414173c304330f2800c3dd8f83b9",
       "prs": [
         {
-          "n": 25066,
-          "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
-          "title": "fix(cli): export the whole audit log and read both logs in audit tail",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T18:34:03Z"
+          "n": 20100,
+          "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
+          "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:51:42Z"
         }
       ],
       "chainPrs": [
@@ -3798,14 +3793,17 @@
           "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
           "author": "serenity-X",
           "labeledAt": "2026-12-30T18:13:52Z"
+        },
+        {
+          "n": 25066,
+          "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
+          "title": "fix(cli): export the whole audit log and read both logs in audit tail",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T18:34:03Z"
         }
       ],
-      "startedAt": "2026-12-30T18:35:26.591Z",
+      "startedAt": "2026-12-30T18:57:51.864Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T18:56:38.718Z"
-  }
+  ]
 }
