@@ -6,6 +6,10 @@ import { SELF_SERVICE_FIXTURE } from "./fixtures/apiKeySelfServiceView.ts";
 const quota = await import("../../src/app/(dashboard)/dashboard/api-manager/selfServiceQuota.ts");
 const details =
   await import("../../src/app/(dashboard)/dashboard/api-manager/[id]/apiKeyDetailsData.ts");
+const editor =
+  await import("../../src/app/(dashboard)/dashboard/api-manager/[id]/components/tokenLimitsEditorTypes.ts");
+const { validateTokenLimitDraft } =
+  await import("../../src/app/(dashboard)/dashboard/api-manager/[id]/components/validateTokenLimitDraft.ts");
 
 test("readSelfServiceQuota keeps null (all), [] (none) and subsets distinct", () => {
   assert.deepEqual(quota.readSelfServiceQuota({}), {
@@ -118,6 +122,49 @@ test("token-limit API reset timestamps retain scheduled epoch-ms resets", () => 
     });
     assert.equal(rows[0].nextResetAt, expected);
   }
+});
+
+test("budget rules and directional token limits keep their label and metric", () => {
+  const view = details.parseSelfServiceView({
+    status: {
+      limits: [
+        {
+          id: "budget_rule:pool:g1:total",
+          source: "budget_rule",
+          window: "total",
+          label: "Team A",
+        },
+        { id: "token_limit:in", source: "token_limit", tokenMetric: "input" },
+        { id: "token_limit:all", source: "token_limit", tokenMetric: "bogus" },
+      ],
+    },
+  });
+  assert.deepEqual(
+    view?.limits.map((limit) => [limit.label, limit.tokenMetric]),
+    [
+      ["Team A", undefined],
+      [undefined, "input"],
+      [undefined, undefined],
+    ]
+  );
+
+  const rows = details.parseTokenLimits({
+    limits: [{ id: "in", metric: "input" }, { id: "out", metric: "output" }, { id: "all" }],
+  });
+  assert.deepEqual(
+    rows.map((row) => row.metric),
+    ["input", "output", undefined]
+  );
+});
+
+test("a token limit of zero is valid only for input or output tokens", () => {
+  const draft = { ...editor.NEW_TOKEN_LIMIT_DRAFT, tokenLimit: "0" };
+  assert.deepEqual(validateTokenLimitDraft(draft), { ok: false, errorKey: "tokenLimitInvalid" });
+  assert.deepEqual(validateTokenLimitDraft({ ...draft, metric: "input" }), {
+    ok: true,
+    value: { tokenLimit: 0, scopeValue: "" },
+  });
+  assert.equal(validateTokenLimitDraft({ ...draft, metric: "output", tokenLimit: "-1" }).ok, false);
 });
 
 test("limit inputs: blank = unlimited, invalid = undefined", () => {

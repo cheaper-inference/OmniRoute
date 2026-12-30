@@ -154,7 +154,8 @@ describe("API key details page", () => {
   function routeDetails(
     selfService: unknown,
     selfServiceStatus = 200,
-    keyBody: Record<string, unknown> = {}
+    keyBody: Record<string, unknown> = {},
+    tokenLimits: unknown[] = []
   ) {
     return stubFetch((url, method) => {
       if (url === "/api/keys/key-1/self-service") {
@@ -174,7 +175,7 @@ describe("API key details page", () => {
           },
         };
       }
-      if (url.startsWith("/api/usage/token-limits")) return { body: { limits: [] } };
+      if (url.startsWith("/api/usage/token-limits")) return { body: { limits: tokenLimits } };
       if (url.startsWith("/api/usage/key-quota")) {
         return {
           body: {
@@ -210,6 +211,77 @@ describe("API key details page", () => {
     expect(within(quotas).getByText(/Preview only/)).toBeTruthy();
 
     expect(screen.getByText("No token limits yet.")).toBeTruthy();
+  });
+
+  it("names budget rules and tells input from output token limits", async () => {
+    const base = SELF_SERVICE_FIXTURE.status.limits[1];
+    const tokenLimit = {
+      scopeType: "global",
+      scopeValue: "",
+      resetInterval: "daily",
+      resetTime: "00:00",
+      enabled: true,
+      tokensUsed: 0,
+      nextResetAt: null,
+    };
+    const calls = routeDetails(
+      {
+        ...SELF_SERVICE_FIXTURE,
+        status: {
+          ...SELF_SERVICE_FIXTURE.status,
+          limits: [
+            {
+              ...base,
+              id: "budget_rule:pool:g1:total",
+              source: "budget_rule",
+              metric: "usd",
+              window: "total",
+              scope: { type: "global", value: null },
+              label: "Team A",
+            },
+            { ...base, id: "token_limit:in", tokenMetric: "input" },
+            { ...base, id: "token_limit:out", tokenMetric: "output" },
+          ],
+        },
+      },
+      200,
+      {},
+      [
+        { ...tokenLimit, id: "in", metric: "input", tokenLimit: 0 },
+        { ...tokenLimit, id: "out", metric: "output", tokenLimit: 500 },
+      ]
+    );
+    render(<ApiKeyDetailsPageClient keyId="key-1" />);
+
+    const limits = await screen.findByRole("region", { name: "Limits" });
+    expect(within(limits).getByText("Budget rule")).toBeTruthy();
+    expect(within(limits).getByText("Total")).toBeTruthy();
+    expect(within(limits).getByText("Team A")).toBeTruthy();
+    expect(within(limits).getByText("Input tokens")).toBeTruthy();
+    expect(within(limits).getByText("Output tokens")).toBeTruthy();
+
+    const editor = screen.getByRole("region", { name: "Token limits" });
+    expect(within(editor).getByText("Input tokens")).toBeTruthy();
+    expect(within(editor).getByText("Output tokens")).toBeTruthy();
+    fireEvent.click(
+      within(editor).getByRole("button", {
+        name: "Edit token limit All requests (Input tokens)",
+      })
+    );
+    fireEvent.click(within(editor).getByRole("button", { name: /Save/ }));
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      id: "in",
+      metric: "input",
+      tokenLimit: 0,
+    });
+  });
+
+  it("links to the page that edits the key's permissions", async () => {
+    routeDetails(SELF_SERVICE_FIXTURE);
+    render(<ApiKeyDetailsPageClient keyId="key-1" />);
+    const link = await screen.findByRole("link", { name: "Edit permissions" });
+    expect(link.getAttribute("href")).toBe("/dashboard/api-manager/key-1/access");
   });
 
   it("shows empty states when the key has no limits or shared quota", async () => {

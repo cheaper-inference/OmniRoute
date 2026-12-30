@@ -53,7 +53,7 @@ export function TokenLimitFormFields({
       <Input
         label={t("tokenLimitAmount")}
         type="number"
-        min={1}
+        min={draft.metric ? 0 : 1}
         step="1"
         inputMode="numeric"
         required

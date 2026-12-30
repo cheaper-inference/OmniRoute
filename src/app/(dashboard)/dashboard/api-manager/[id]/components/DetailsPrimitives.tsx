@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 import { Badge, EmptyState, Progress } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { formatUsdCost } from "../../apiManagerPageUtils";
+import type { DirectionalTokenMetric } from "../apiKeyDetailsData";
+
+export const TOKEN_METRIC_KEYS: Record<DirectionalTokenMetric, string> = {
+  input: "metricInputTokens",
+  output: "metricOutputTokens",
+};
 
 export function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(

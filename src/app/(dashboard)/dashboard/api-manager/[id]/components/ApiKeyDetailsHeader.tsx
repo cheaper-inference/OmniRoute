@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { buttonVariants } from "@omniroute/ui-kit/button";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Button } from "@/shared/components";
 import type { SelfServiceView } from "../apiKeyDetailsData";
@@ -27,6 +28,7 @@ export function ApiKeyDetailsHeader({
 }) {
   const t = useTranslations("apiKeyDetails");
   const tc = useTranslations("common");
+  const tm = useTranslations("apiManager");
 
   return (
     <div className="space-y-3">
@@ -40,15 +42,23 @@ export function ApiKeyDetailsHeader({
         description={<span className="break-all font-mono">{t("keyIdLabel", { id: keyId })}</span>}
         actions={
           hasData ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="refresh"
-              loading={refreshing}
-              onClick={onReload}
-            >
-              {tc("refresh")}
-            </Button>
+            <>
+              <Link
+                href={`/dashboard/api-manager/${encodeURIComponent(keyId)}/access`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                {tm("editPermissions")}
+              </Link>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="refresh"
+                loading={refreshing}
+                onClick={onReload}
+              >
+                {tc("refresh")}
+              </Button>
+            </>
           ) : undefined
         }
       />

@@ -5,6 +5,8 @@ export type ResetInterval = TokenLimitRow["resetInterval"];
 
 export interface TokenLimitDraft {
   id?: string;
+  /** Kept from the saved limit and sent back: the route accepts a zero limit only with it. */
+  metric?: TokenLimitRow["metric"];
   scopeType: ScopeType;
   scopeValue: string;
   tokenLimit: string;
@@ -40,6 +42,7 @@ export const INTERVAL_KEYS: Record<ResetInterval, string> = {
 export function toTokenLimitDraft(row: TokenLimitRow): TokenLimitDraft {
   return {
     id: row.id,
+    metric: row.metric,
     scopeType: row.scopeType,
     scopeValue: row.scopeValue,
     tokenLimit: String(row.tokenLimit),

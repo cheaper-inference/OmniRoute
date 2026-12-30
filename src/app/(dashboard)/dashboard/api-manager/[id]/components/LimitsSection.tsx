@@ -6,6 +6,7 @@ import {
   DetailsSection,
   EmptyNote,
   StatusBadge,
+  TOKEN_METRIC_KEYS,
   UtilizationBar,
   formatDateTime,
   formatMetricValue,
@@ -16,6 +17,7 @@ const SOURCE_KEYS: Record<string, string> = {
   budget: "sourceBudget",
   token_limit: "sourceTokenLimit",
   key_quota: "sourceKeyQuota",
+  budget_rule: "sourceBudgetRule",
 };
 const METRIC_KEYS: Record<string, string> = {
   usd: "metricUsd",
@@ -27,7 +29,18 @@ const WINDOW_KEYS: Record<string, string> = {
   daily: "windowDaily",
   weekly: "windowWeekly",
   monthly: "windowMonthly",
+  total: "windowTotal",
 };
+
+function scopeLabel(
+  scope: StatusLimit["scope"],
+  t: ReturnType<typeof useTranslations<"apiKeyDetails">>
+): string {
+  if (scope.type === "global" || !scope.value) return t("scopeGlobal");
+  return t(scope.type === "provider" ? "scopeProviderValue" : "scopeModelValue", {
+    value: scope.value,
+  });
+}
 
 function LimitRow({ limit }: { limit: StatusLimit }) {
   const t = useTranslations("apiKeyDetails");
@@ -35,12 +48,10 @@ function LimitRow({ limit }: { limit: StatusLimit }) {
   const label = (map: Record<string, string>, value: string) =>
     map[value] ? t(map[value]) : value;
   const source = label(SOURCE_KEYS, limit.source);
-  const scope =
-    limit.scope.type === "global" || !limit.scope.value
-      ? t("scopeGlobal")
-      : t(limit.scope.type === "provider" ? "scopeProviderValue" : "scopeModelValue", {
-          value: limit.scope.value,
-        });
+  const metric = limit.tokenMetric
+    ? t(TOKEN_METRIC_KEYS[limit.tokenMetric])
+    : label(METRIC_KEYS, limit.metric);
+  const scope = limit.label ?? scopeLabel(limit.scope, t);
   const used = formatMetricValue(limit.used, limit.metric, locale);
   const max = formatMetricValue(limit.limit, limit.metric, locale);
   const resetAt = formatDateTime(limit.resetAt, locale);
@@ -51,7 +62,7 @@ function LimitRow({ limit }: { limit: StatusLimit }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="text-sm font-medium text-text-main">{source}</span>
-          <StatusBadge>{label(METRIC_KEYS, limit.metric)}</StatusBadge>
+          <StatusBadge>{metric}</StatusBadge>
           <StatusBadge>{label(WINDOW_KEYS, limit.window)}</StatusBadge>
           <span className="text-xs text-text-muted">{scope}</span>
         </div>

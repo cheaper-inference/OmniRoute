@@ -51,6 +51,7 @@ export function useTokenLimitsEditor({
     const ok = await run(() =>
       sendJson("/api/usage/token-limits", "POST", {
         ...(draft.id && { id: draft.id }),
+        ...(draft.metric && { metric: draft.metric }),
         apiKeyId: keyId,
         scopeType: draft.scopeType,
         scopeValue,

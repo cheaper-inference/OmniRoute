@@ -36,11 +36,17 @@ export interface UsagePeriod {
   tokens: UsageTokens;
 }
 
+/** Set only when a token limit counts input or output alone; without it, it counts all tokens. */
+export type DirectionalTokenMetric = "input" | "output";
+
 export interface StatusLimit {
   id: string;
   source: string;
   metric: string;
+  tokenMetric?: DirectionalTokenMetric;
   window: string;
+  /** Name of a budget rule. */
+  label?: string;
   scope: { type: string; value: string | null };
   limit: number;
   used: number;
@@ -93,6 +99,7 @@ export interface KeyConfig {
 
 export interface TokenLimitRow {
   id: string;
+  metric?: DirectionalTokenMetric;
   scopeType: "global" | "provider" | "model";
   scopeValue: string;
   tokenLimit: number;
@@ -171,6 +178,10 @@ function parseUsagePeriod(value: unknown): UsagePeriod | null {
   };
 }
 
+function asDirectionalMetric(value: unknown): DirectionalTokenMetric | undefined {
+  return value === "input" || value === "output" ? value : undefined;
+}
+
 function parseLimit(value: unknown, index: number): StatusLimit | null {
   const record = asRecord(value);
   if (!record) return null;
@@ -182,7 +193,9 @@ function parseLimit(value: unknown, index: number): StatusLimit | null {
     id: asString(record.id) || `limit-${index}`,
     source: asString(record.source, "unknown"),
     metric: asString(record.metric, "tokens"),
+    tokenMetric: asDirectionalMetric(record.tokenMetric),
     window: asString(record.window, "monthly"),
+    label: asString(record.label) || undefined,
     scope: {
       type: asString(scope.type, "global"),
       value: typeof scope.value === "string" && scope.value ? scope.value : null,
@@ -296,6 +309,7 @@ export function parseTokenLimits(body: unknown): TokenLimitRow[] {
       const resetInterval = asString(record.resetInterval);
       return {
         id: record.id,
+        metric: asDirectionalMetric(record.metric),
         scopeType: (SCOPE_TYPES.has(scopeType)
           ? scopeType
           : "global") as TokenLimitRow["scopeType"],

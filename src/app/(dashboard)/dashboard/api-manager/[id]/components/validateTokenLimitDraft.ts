@@ -16,7 +16,9 @@ export type TokenLimitDraftValidationResult =
 export function validateTokenLimitDraft(draft: TokenLimitDraft): TokenLimitDraftValidationResult {
   const tokenLimit = Number(draft.tokenLimit);
   const scopeValue = draft.scopeType === "global" ? "" : draft.scopeValue.trim();
-  if (!Number.isInteger(tokenLimit) || tokenLimit <= 0) {
+  // The route accepts zero for input or output tokens only.
+  const minimum = draft.metric ? 0 : 1;
+  if (!draft.tokenLimit.trim() || !Number.isInteger(tokenLimit) || tokenLimit < minimum) {
     return { ok: false, errorKey: "tokenLimitInvalid" };
   }
   if (draft.scopeType !== "global" && !scopeValue) {
