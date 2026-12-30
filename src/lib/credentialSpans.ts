@@ -1,11 +1,19 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { IMAGE_DATA } from "./credentialStreamBoundary";
+import { EXACT_VALUE_PLACEHOLDER, exactValueRanges } from "@/shared/utils/credentialExactValues";
 
 /**
  * A stretch of a text that the credential catalog masks. `mask` is where the masked part starts:
- * it differs from `start` when the pattern keeps a label in front of the value.
+ * it differs from `start` when the pattern keeps a label in front of the value. `name` is the
+ * catalog pattern that found it, or `exact_value`.
  */
-export type CredentialSpan = { start: number; mask: number; end: number; label: string };
+export type CredentialSpan = {
+  start: number;
+  mask: number;
+  end: number;
+  label: string;
+  name?: string;
+};
 
 /**
  * What is known of the values held as one text: the spans found so far, apart from each other,
@@ -24,15 +32,26 @@ const PREFIXED_VALUES = 8;
 // As long as the text it stands for. No pattern reads into it, as with `[REDACTED:…]`.
 const blank = (length: number): string => "[" + ":".repeat(length - 2) + "]";
 
-/**
- * Where the catalog masks `text`. The patterns run in catalog order, each on what the earlier
- * ones left, as in `redactCredentials`, so masking these spans gives the same text. Image data
- * URLs are left out.
- */
-export function credentialSpans(text: string): CredentialSpan[] {
+/** `text` with the masked part of each span blanked, so that nothing reads into it. */
+function withoutSpans(text: string, spans: CredentialSpan[]): string {
+  let rest = "";
+  let read = 0;
+  for (const { mask, end } of mergeSpans(spans)) {
+    rest += text.slice(read, mask) + blank(end - mask);
+    read = end;
+  }
+  return rest + text.slice(read);
+}
+
+/** Whether a catalog pattern, by name, reads the text. */
+type ReadsPattern = (name: string) => boolean;
+
+/** Where the catalog masks `text`: the patterns run in order, each on what the earlier ones left. */
+function catalogSpans(text: string, reads?: ReadsPattern): CredentialSpan[] {
   const spans: CredentialSpan[] = [];
-  let rest = text.replace(IMAGE_DATA, (url) => blank(url.length));
-  for (const { regex, replacement } of CREDENTIAL_PATTERNS) {
+  let rest = text;
+  for (const { name, regex, replacement } of CREDENTIAL_PATTERNS) {
+    if (reads && !reads(name)) continue;
     const keepsLabel = replacement.startsWith("$1");
     rest = rest.replace(regex, (match: string, ...args: unknown[]) => {
       const start = Number(args[args.length - 2]);
@@ -42,11 +61,44 @@ export function credentialSpans(text: string): CredentialSpan[] {
         mask: start + kept.length,
         end: start + match.length,
         label: keepsLabel ? replacement.slice(2) : replacement,
+        name,
       });
       return kept + blank(match.length - kept.length);
     });
   }
   return spans;
+}
+
+/**
+ * Where the operator's exact values, at `ranges`, and the catalog mask `text`. The catalog reads
+ * the text as it came: a value that covers only part of a credential must not hide it, or the rest
+ * of the credential stays in clear. It reads once more with the values out of the way, for a
+ * credential that only shows next to one.
+ */
+export function exactAndCatalogSpans(
+  text: string,
+  ranges: Array<[number, number]>,
+  reads?: ReadsPattern
+): CredentialSpan[] {
+  const exact = ranges.map(([start, end]) => ({
+    start,
+    mask: start,
+    end,
+    label: EXACT_VALUE_PLACEHOLDER,
+    name: "exact_value",
+  }));
+  const found = catalogSpans(text, reads);
+  if (!exact.length) return found;
+  return [...exact, ...found, ...catalogSpans(withoutSpans(text, exact), reads)];
+}
+
+/**
+ * Where `text` is masked: the operator's exact values and the catalog, as in `redactCredentials`,
+ * so masking these spans gives the same text. The catalog leaves image data URLs out.
+ */
+export function credentialSpans(text: string): CredentialSpan[] {
+  const read = text.replace(IMAGE_DATA, (url) => blank(url.length));
+  return exactAndCatalogSpans(read, exactValueRanges(text));
 }
 
 /**
@@ -56,13 +108,7 @@ export function credentialSpans(text: string): CredentialSpan[] {
  */
 export function joinedSpans(text: string, own: CredentialSpan[]): CredentialSpan[] {
   if (!own.length) return credentialSpans(text);
-  let rest = "";
-  let read = 0;
-  for (const { mask, end } of mergeSpans(own)) {
-    rest += text.slice(read, mask) + blank(end - mask);
-    read = end;
-  }
-  return [...credentialSpans(text), ...own, ...credentialSpans(rest + text.slice(read))];
+  return [...credentialSpans(text), ...own, ...credentialSpans(withoutSpans(text, own))];
 }
 
 /**
@@ -116,7 +162,7 @@ function shiftSpans(spans: CredentialSpan[], by: number): CredentialSpan[] {
 }
 
 /** Put spans in order, with the ones that cross as one under the first label. */
-function mergeSpans(spans: CredentialSpan[]): CredentialSpan[] {
+export function mergeSpans(spans: CredentialSpan[]): CredentialSpan[] {
   const merged: CredentialSpan[] = [];
   for (const span of [...spans].sort((a, b) => a.mask - b.mask || b.end - a.end)) {
     const last = merged[merged.length - 1];
