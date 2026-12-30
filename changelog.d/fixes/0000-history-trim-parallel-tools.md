@@ -1,1 +1,0 @@
-- **fix(compression):** history trimming keeps every call and result of a parallel tool batch in OpenAI format, instead of only the first one.
