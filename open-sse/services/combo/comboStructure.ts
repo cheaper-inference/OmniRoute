@@ -711,6 +711,14 @@ export function hasHardCapabilityFailure(reasons: string[]): boolean {
   return reasons.some((reason) => HARD_COMPAT_REASONS.has(reason));
 }
 
+/** Name of each non-image media input in the exhaustion message below. */
+const MEDIA_INPUT_LABELS: Record<string, string> = {
+  audio: "audio",
+  video: "video",
+  pdf: "PDF",
+  file: "file",
+};
+
 /**
  * Summarize a capability-filter exhaustion for a 400-class combo error (#8488).
  * Returns null when the empty pool is not attributable to hard requirements.
@@ -758,6 +766,9 @@ export function describeCapabilityFilterExhaustion(
     message =
       `No target in combo ${name} can produce the requested max_tokens=${requirements.requestedOutputTokens}; ` +
       `the highest known output limit in the pool is ${ceiling}`;
+  } else if (MEDIA_INPUT_LABELS[primary]) {
+    // Media shortfalls used to fall through to the structured-output message below.
+    message = `No target in combo ${name} accepts ${MEDIA_INPUT_LABELS[primary]} input for this request`;
   } else {
     message = `No target in combo ${name} supports structured output for this request`;
   }

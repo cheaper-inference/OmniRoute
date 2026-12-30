@@ -94,6 +94,7 @@ import {
   isAnthropicCreditProvider,
   isAnthropicUsageLimitWithReset,
 } from "./accountFallback/anthropicAccountCredit.ts";
+import { isHtmlPage, saysUnquoted } from "./accountFallback/ownVerdictText.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
 import {
@@ -617,10 +618,13 @@ function isGoogleCloudCodeTosViolation(lowerText: string): boolean {
  */
 export function isAccountDeactivated(errorText: string): boolean {
   const lower = String(errorText || "").toLowerCase();
-  if (isGoogleCloudCodeTosViolation(lower)) {
-    return true;
-  }
-  return getMergedBannedSignals().some((sig) => lower.includes(sig));
+  // The operator's own keywords match anywhere in the body (docs/security/BAN_DETECTION.md).
+  if (_customBannedSignals.some((sig) => lower.includes(sig))) return true;
+  return (
+    !isHtmlPage(lower) &&
+    (isGoogleCloudCodeTosViolation(lower) ||
+      saysUnquoted(lower, capErrorText(lower), getMergedBannedSignals()))
+  );
 }
 
 /**
