@@ -630,6 +630,16 @@ function mayDeriveEffort(opts: PrepareUpstreamBodyOptions): boolean {
   return sentBudget && !namedEffort;
 }
 
+/**
+ * The budget as the client sent it. The translator shrinks it to fit under max_tokens, and the
+ * smaller number would pick a lower effort. A budget the operator set is left alone.
+ */
+function clientThinkingBudget(rawBody: PrepareUpstreamBodyOptions["rawBody"]): number | undefined {
+  if (getThinkingBudgetConfig().mode !== ThinkingMode.PASSTHROUGH) return undefined;
+  if (rawBody?._omnirouteReasoningRule) return undefined;
+  return Number((rawBody?.thinking as Body | null | undefined)?.budget_tokens) || undefined;
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
   const modifiedBody = applyAttemptModelModifiers(opts);
@@ -669,7 +679,12 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
   bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
-  bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall, mayDeriveEffort(opts));
+  bodyToSend = normalizeClaudeAdaptiveThinking(
+    bodyToSend,
+    modelToCall,
+    mayDeriveEffort(opts),
+    clientThinkingBudget(opts.rawBody)
+  );
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
   bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);

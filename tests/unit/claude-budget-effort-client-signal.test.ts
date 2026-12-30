@@ -16,6 +16,8 @@ const { applyClaudeEffortVariant } =
   await import("../../open-sse/handlers/chatCore/claudeEffortVariant.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
+const { setThinkingBudgetConfig, DEFAULT_THINKING_CONFIG } =
+  await import("../../open-sse/services/thinkingBudget.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 before(async () => {
@@ -32,9 +34,9 @@ async function effortSent(
   sourceFormat: string,
   model: string,
   clientFields: Record<string, unknown>,
-  resolvedThinkingEffort?: string
+  resolvedThinkingEffort?: string,
+  provider = "anthropic"
 ): Promise<unknown> {
-  const provider = "anthropic";
   const body: Record<string, unknown> = {
     model,
     max_tokens: 64000,
@@ -100,4 +102,20 @@ test("a budget does not replace the effort named in the model id", async () => {
   assert.equal(await effortSent(FORMATS.CLAUDE, "claude-opus-5-6-low", budget(32000)), undefined);
   // The catalog can split the suffix earlier and pass the level on separately.
   assert.equal(await effortSent(FORMATS.CLAUDE, "claude-opus-5", budget(2048), "high"), undefined);
+});
+
+test("a budget shrunk to fit under max_tokens keeps the level the client asked for", async () => {
+  // 128000 is the output cap: 120000 for the answer leaves 8000 of the 32000 asked for.
+  const fields = { ...budget(32000), max_tokens: 120000 };
+  const effort = await effortSent(FORMATS.OPENAI, "claude-opus-5", fields, undefined, "claude");
+  assert.equal(effort, "high");
+});
+
+test("a budget the operator set wins over the number the client sent", async () => {
+  setThinkingBudgetConfig({ ...DEFAULT_THINKING_CONFIG, mode: "custom", customBudget: 2048 });
+  try {
+    assert.equal(await effortSent(FORMATS.OPENAI, "claude-opus-5", budget(32000)), "medium");
+  } finally {
+    setThinkingBudgetConfig(DEFAULT_THINKING_CONFIG);
+  }
 });

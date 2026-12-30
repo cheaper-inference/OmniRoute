@@ -17,8 +17,13 @@ function asRecord(value: unknown): JsonRecord | null {
  * already names an effort. Stops at "high": a number must not turn into xhigh or max, which some
  * models reject.
  */
-function effortFromBudget(record: JsonRecord, thinking: JsonRecord, model: string): JsonRecord {
-  const budget = Number(thinking.budget_tokens);
+function effortFromBudget(
+  record: JsonRecord,
+  thinking: JsonRecord,
+  model: string,
+  clientBudget?: number
+): JsonRecord {
+  const budget = clientBudget ?? Number(thinking.budget_tokens);
   if (thinking.type !== "enabled" || !(budget > 0) || !/claude/i.test(model)) return {};
   const outputConfig = asRecord(record.output_config);
   const named =
@@ -50,6 +55,7 @@ function effortFromBudget(record: JsonRecord, thinking: JsonRecord, model: strin
  *
  * A manual budget on a Claude model is the client's only level signal: unless the body already
  * names an effort, it becomes `output_config.effort` (`deriveEffort: false` turns this off).
+ * `clientBudget` is the number to read when the one in the body was shrunk on the way here.
  *
  * No-op (returns the same reference) when the model is not adaptive-only, when there is no
  * thinking object, or when the thinking object already carries no manual-budget signal —
@@ -58,7 +64,8 @@ function effortFromBudget(record: JsonRecord, thinking: JsonRecord, model: strin
 export function normalizeClaudeAdaptiveThinking<T extends Record<string, unknown>>(
   body: T,
   model: string | null | undefined,
-  deriveEffort = true
+  deriveEffort = true,
+  clientBudget?: number
 ): T {
   if (!isAdaptiveThinkingOnly(model)) return body;
   const record = asRecord(body);
@@ -76,7 +83,7 @@ export function normalizeClaudeAdaptiveThinking<T extends Record<string, unknown
   delete nextThinking.budget_tokens;
   delete nextThinking.max_tokens;
 
-  const derived = deriveEffort && effortFromBudget(record, thinking, String(model));
+  const derived = deriveEffort && effortFromBudget(record, thinking, String(model), clientBudget);
   return { ...body, ...derived, thinking: nextThinking };
 }
 
