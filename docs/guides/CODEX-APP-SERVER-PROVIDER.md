@@ -93,8 +93,8 @@ turn run for up to 24 hours. The app-server must run Codex CLI 0.178.0 or newer,
 list `persistent` among the model's supported efforts. Otherwise the request fails with a
 `persistent_*` error code before the turn starts.
 
-On a non-streaming request, add `background: true` to get a response id back while the turn keeps
-running. Use that id to read the status, cancel the turn or steer it. See
+Send the request with `stream: true`. A non-streaming request with `background: true` fails with 502
+while the turn keeps running, and a running turn cannot be read, cancelled or steered by id yet. See
 [Background and Persistent responses](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Deployment scenarios

@@ -1010,7 +1010,7 @@ POST /v1/responses {
   "model": "openai/<model>",
   "input": "...",
   "persistent_mode": true,
-  "background": true
+  "stream": true
 }
 ```
 
@@ -1021,11 +1021,15 @@ deadline. `reasoning.effort: "persistent"` works only on the Codex app-server. A
 `reasoning.effort`, `truncation` or `conversation` in the same request returns 400, and so does a
 provider that does not support the mode.
 
-To follow a response by its id, create it with `background: true` and without streaming. On the Codex
-app-server this also requires Persistent mode. Streamed responses are not tracked, so these routes
-return 404 for them. On OpenAI, use a connection with the default base URL and a catalog model that
-supports the Responses API: a request that OmniRoute has to send through Chat Completions loses
-`background` and completes in the original call.
+Keep the request streaming. Without streaming, `background: true` fails with 502 on an OpenAI
+connection, on a custom Responses endpoint and on a Persistent turn of the Codex app-server, because
+OmniRoute rejects the unfinished response the provider returns. The provider keeps working on it, so a
+retry can start, and bill, a second task. Codex OAuth connections and requests that OmniRoute sends
+through Chat Completions ignore `background` and complete in the original call.
+
+The routes below follow a running response by its id. No request gives you that id in time yet: a
+non-streaming background request fails as described above, and streamed responses are not tracked, so
+their ids return 404.
 
 - `GET /v1/responses/{id}` returns its current status. The output of a Codex app-server turn is
   available only while the OmniRoute process that started it still holds the turn, for up to 24 hours
