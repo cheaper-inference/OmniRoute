@@ -5,20 +5,29 @@ import {
 } from "@/app/api/v1/_shared/fishAudioProxy";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import {
+  enforceClientApiMutationAuth,
+  enforceClientApiRouteAuth,
+} from "@/shared/utils/clientApiRouteAuth";
 
 export async function OPTIONS() {
   return fishAudioOptionsResponse();
 }
 
-async function validateProviderAndAuth(request: Request, rawProvider: string): Promise<Response | null> {
+async function validateProviderAndAuth(
+  request: Request,
+  rawProvider: string,
+  requireMutationAuth = false
+): Promise<Response | null> {
   if (!isFishAudioVoiceProvider(rawProvider)) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
       `Voice-model management is not supported for provider: ${rawProvider}`
     );
   }
-  return enforceClientApiRouteAuth(request);
+  return requireMutationAuth
+    ? enforceClientApiMutationAuth(request)
+    : enforceClientApiRouteAuth(request);
 }
 
 /** GET /v1/providers/fishaudio/voices — proxy Fish Audio voice-model listing. */
@@ -34,9 +43,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
  * Send Fish's native multipart/form-data fields (`type=tts`, `title`,
  * `train_mode=fast`, one or more `voices` files, optional `texts`, etc.).
  */
-export async function POST(request: Request, { params }: { params: Promise<{ provider: string }> }) {
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ provider: string }> }
+) {
   const { provider } = await params;
-  const rejection = await validateProviderAndAuth(request, provider);
+  const rejection = await validateProviderAndAuth(request, provider, true);
   if (rejection) return rejection;
 
   const contentType = request.headers.get("content-type") || "";

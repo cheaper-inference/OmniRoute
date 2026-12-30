@@ -22,15 +22,15 @@ test("Docker-client-free CLI target retains every supported AI CLI", () => {
   const clientless = stage("runner-cli-no-docker", "runner-cli");
 
   assert.match(clientless, /FROM runner-cli-core AS runner-cli-no-docker/);
-  assert.doesNotMatch(core, /docker\.io|docker-compose/);
-  assert.doesNotMatch(clientless, /docker\.io|docker-compose/);
+  assert.doesNotMatch(core, /docker-cli|docker-compose|docker\.io/);
+  assert.doesNotMatch(clientless, /docker-cli|docker-compose|docker\.io/);
   for (const cli of ["@openai/codex@", "@anthropic-ai/claude-code@", "droid@", "openclaw@"]) {
     assert.match(core, new RegExp(cli.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
-  assert.doesNotMatch(
-    core,
-    /--ignore-scripts/,
-    "native CLI lifecycle scripts must run so Claude Code and OpenClaw are runnable"
+  assert.match(
+    core.replace(/[ \t]*\\\r?\n[ \t]*/g, " "),
+    /^RUN --network=none codex --version && claude --version && droid --version && openclaw --version && qodercli --version$/m,
+    "the common CLI layer must execute every installed launcher offline"
   );
 });
 
@@ -38,6 +38,13 @@ test("generic runner-cli remains backward compatible with Docker and Compose cli
   const generic = stage("runner-cli");
 
   assert.match(generic, /FROM runner-cli-core AS runner-cli/);
-  assert.match(generic, /apt-get install -y --no-install-recommends docker\.io docker-compose/);
+  // Join continuations so the assertion inspects the logical RUN instruction. Only the guarded
+  // proxy export (the APK_PROXY build-arg, unset by default) may come before `apk add`; both
+  // packages must stay in that single RUN either way.
+  const joined = generic.replace(/[ \t]*\\\r?\n[ \t]*/g, " ");
+  assert.match(
+    joined,
+    /^RUN (if \[ -n "\$\{APK_PROXY:-\}" \]; then export http_proxy="\$APK_PROXY" https_proxy="\$APK_PROXY"; fi && )?apk add --no-cache docker-cli docker-compose$/m
+  );
   assert.match(generic, /USER node/);
 });

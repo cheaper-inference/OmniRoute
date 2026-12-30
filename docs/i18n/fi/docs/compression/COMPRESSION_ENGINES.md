@@ -37,176 +37,120 @@ Tässä koodikannassa mitattuna: `coding-safe` ja `balanced` nostavat `minCompre
 
 Paketti ratkaisee oman mallin laajuutensa ja profiilinsa ympäristökonfiguraatiostaan. OmniRoute ei koskaan delegoi päätöstä: sovitin kiinnittää malliportin paketin rajoittavimpaan laajuuteen, joten isäntäympäristön asetukset voivat vain kaventaa sallittujen luetteloa, eivät koskaan laajentaa sitä OmniRouten mitattujen kuittien ohi.
 
-## Moottorirekisteri
+## Moottorin rekisteri
 
-Rekisteri sijaitsee tiedostossa `open-sse/services/compression/engines/registry.ts`. Moottorit toteuttavat yhteisen
-sopimuksen:
+Rekisteri sijaitsee `open-sse/services/compression/engines/registry.ts`. Moottorit paljastavat yhteisen sopimuksen:
 
-- `id`: vakaa moottoritunniste, kuten `caveman` tai `rtk`
-- `apply(text, config)`: pinotuissa käsittelyketjuissa käytetty vanha suorituspolku
-- `compress(input, config)`: ensisijainen suorituspolku, joka palauttaa tekstin ja tilastot
-- `getConfigSchema()`: palauttaa kelvollisen konfiguraation JSON-Schema-tyyppisen rakenteen
-- `validateConfig(config)`: palauttaa arvon `{ valid, errors[] }`
+- `id`: vakaa moottorin tunnus, kuten `caveman` tai `rtk`
+- `apply(text, config)`: pinottujen putkien käyttämä vanha suorituspolku
+- `compress(input, config)`: ensisijainen suorituspolku, joka palauttaa tekstin + -tilastot
+- `getConfigSchema()`: palauttaa kelvollisen konfiguraation JSON-skeeman kaltaisen muodon
+- `validateConfig(config)`: palauttaa `{ valid, errors[] }`
 
-Rekisteröinti käyttää funktiota `registerCompressionEngine(engine)` (tai edistyneissä tapauksissa funktiota `registerEngine`),
-joka kutsuu funktioita `assertValidEngine()` ja `validateConfig(defaultConfig)` ennen hyväksymistä.
-Poista moottori ajon aikana funktiolla `unregisterCompressionEngine(id)`.
+Rekisteröinnissa käytetään `registerCompressionEngine(engine)` (tai `registerEngine` edistyneissä tapauksissa), joka kutsuu `assertValidEngine()` ja `validateConfig(defaultConfig)` ennen hyväksymistä. Käytä `unregisterCompressionEngine(id)` moottorin poistamiseen käytön aikana.
 
-`strategySelector.ts` rekisteröi sisäänrakennetut moottorit ennen pakkauksen suorittamista. Näin esikatselu,
-ajonaikainen pakkaus, pinottu tila, testit ja tulevat moottorit voivat käyttää samaa suorituspolkua.
+`strategySelector.ts` rekisteröi sisäänrakennetut moottorit ennen puristusajoa. Näin esikatselu, ajonaikainen pakkaus, pinottu tila, testit ja tulevat moottorit voivat käyttää samaa suorituspolkua.
 
-### MCP-kuvausten pakkaus (liittyvä)
+### MCP -kuvauksen pakkaus (liittyy)
 
-Erillinen rekisteri pakkaa MCP-työkalujen kuvausmetadataa rekisteritasolla — katso
-`open-sse/mcp-server/descriptionCompressor.ts` ja [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Se käyttää uudelleen
-Caveman-sääntöjä, mutta käsittelee työkalumetadataa eikä pyyntöjen hyötykuormia.
+Erillinen rekisteri pakkaa MCP -työkalun kuvausmetatiedot rekisteritasolla — katso `open-sse/mcp-server/descriptionCompressor.ts` ja [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Se käyttää uudelleen Caveman-sääntöjä, mutta toimii työkalun metatiedoilla, ei pyydä hyötykuormia.
 
-### Muut sisäänrakennetut moottorit
+### Sisäänrakennetut lisämoottorit
 
-Cavemanin, RTK:n ja LLMLingua-2:n lisäksi rekisteri sisältää useita erikoistuneita häviöttömiä /
-rakenteellisia moottoreita (joita käytetään pinotuissa käsittelyketjuissa, kokeiluympäristössä ja testeissä):
+Cavemanin, RTK ja LLMLingua-2:n lisäksi rekisteri toimittaa useita erikoistuneita häviöttömiä / rakenteellisia moottoreita (käytetään pinottuissa putkissa, leikkikentällä ja testeissä):
 
-| Moottori      | Tunniste        | Toiminta                                                                                                                                                                                   |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): korvaa suuret yhtenäiset tekstilohkot sisältöosoitteisilla viittauksilla, jolloin toistuvat/suuret lohkot lähetetään kerran ja niihin viitataan myöhemmin. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): pakkaa homogeeniset JSON-taulukkohyötykuormat häviöttömästi sarakepohjaiseen `[N rows]`-muotoon.                                                                   |
-| ionizer       | `ionizer`       | Ottaa erittäin suurista homogeenisista lohkoista otoksen alun, keskiosan ja lopun riveistä sekä tallentaa pois jätetyn keskiosan CCR:n sisältöosoitteisena viittauksena.                   |
-| session-dedup | `session-dedup` | Sisältöosoitteinen keskusteluvuorojen välinen deduplikointi (TokenMizerin innoittama): jättää pois tekstin, joka on jo esiintynyt saman istunnon aiemmissa vuoroissa.                      |
+| Moottori       | Id               | Mitä se tekee                                                                                                                                                                                                          |
+| -------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR            | `ccr`            | Content-Compress-Retrieve (H4): korvaa suuret vierekkäiset tekstilohkot sisältöosoitteellisilla viittauksilla, joten repeated/large -lohkot lähetetään kerran ja viitataan sen jälkeen.                                |
+| päätilaa       | `headroom`       | SmartCrusher (H3 + N5): homogeenisten JSON-matriisin hyötykuormien häviötön taulukkopakkaus pylväsmäiseen `[N rows]` muotoon.                                                                                          |
+| ionisaattori   | `ionizer`        | Head/middle/tail -rivien näytteenotto erittäin suurille homogeenisille lohkoille, tallentamalla elided keskikohdan CCR -sisältökohdistukseksi.                                                                         |
+| session-dedup  | `session-dedup`  | Sisältökohtainen käännösten päällekkäisyyden poistaminen (TokenMizer-vaikutteinen): eliminoi tekstin, joka on jo nähty saman istunnon aikaisemmissa käännöksissä.                                                      |
+| luku-elinkaari | `read-lifecycle` | Ota käyttöön, oletuksena pois päältä. Tiivistää lukutyökalun tuloksen lyhyeksi tynkäksi, kun tiukasti myöhempi Read/Write koskettaa samaa polkua. Hämärä ja semanttinen: se kirjoittaa uudelleen jo lähetetyn viestin. |
 
-**CCR:n noutoprotokollan ohje (#8033):** kun CCR korvaa pyynnössä ensimmäisen kerran ≥1 lohkon,
-moottori lisää alkuun yhden idempotentin `system`-viestin (jonka alussa on
-`[CCR protocol]`-vartioarvo) ja opettaa kutsujalle merkinnän ja työkalun välisen sopimuksen: mitä
-`[CCR retrieve hash=<24hex> chars=N]`-merkintä tarkoittaa, että tiiviste on kopioitava sanatarkasti
-(kaikki 24 heksadesimaalimerkkiä — väärin kopioidut tiivisteet ovat todennäköinen syy "lohkoa ei löydy"
--virheisiin) ja että `[dedup:ref sha=...]`-merkintä tarkoittaa "katso taaksepäin historiasta", ei "kutsu
-työkalua". Huomautus lisätään **vain, kun kutsujan ilmoittama `tools[]` osoittaa, että se todella voi
-käyttää `omniroute_ccr_retrieve`-työkalua** (`callerSupportsCcrRetrieve()` tiedostossa
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavallinen
-OpenAI-yhteensopiva kutsuja, jolla ei ole kyseistä työkalua, ei koskaan saa ohjetta kutsua kohdetta,
-jota se ei voi käyttää. Idempotenssi varmistetaan etsimällä vartioarvo viestihistoriasta
-ennen lisäämistä, joten monen vuoron pyynnöt (jotka toistavat aiemmat viestit) eivät kasaa
-huomautusta kerran jokaisella vuorolla.
+**CCR retrieve-protocol -ohje (#8033):** Ensimmäistä kertaa CCR korvaa pyynnön ≥ 1 -lohkon, moottori lisää yhden idempotentin `system` -sanoman (jossa on `[CCR protocol]` sentinel), joka opettaa soittajalle merkin → työkalun sopimus: mitä `[CCR retrieve hash=<24hex> chars=N]` -merkki tarkoittaa, että hash on kopioitava sanatarkasti (kaikki 24 hex-merkkiä ovat todennäköisiä — -merkkiä) ei löydy" puuttuu), ja että `[dedup:ref sha=...]` -merkki tarkoittaa "katsoa taaksepäin historiassa", ei "soita työkalulle". Setti ruiskutetaan** vain kun soittajan mainostama `tools[]` osoittaa, että se voi todella saavuttaa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavallinen OpenAI-yhteensopiva soittaja ilman tätä työkalua ei saa koskaan käskyä soittaa johonkin, jota se ei voi tavoittaa. Idempotenssi vahvistetaan skannaamalla vartijan viestihistoria ennen pistämistä, joten usean kierroksen pyynnöt (jotka toistavat aiempia viestejä) eivät pinoa nuottia kerran vuorossa.
 
-## Caveman
+### Relevanssi
 
-Caveman-tila keskittyy tavallisen proosan semanttiseen tiivistämiseen:
+`compressToolResults` -askelasetus on oletuksena pois päältä. Tämä häviöllinen osallistuminen saa aikaan vähintään 1 000 merkin pituiset OpenAI -chat- ja Anthropic -työkalutulokset viimeisimmän käyttäjän tekstin kanssa. Se pitää tulokset merkittyinä virheinä ja lähdekoodilta näyttävän tulosteen ennallaan. Tyhjät rivit, Markdown-otsikot, rivikoodi, aidatut koodilohkot ja rivit, joissa on numeroita, polkuja, URLs, virheetuliiteitä, pinokehyksiä tai `key=value` pareja, säilytetään merkkibudjetin ulkopuolella.
 
-- säilyttää koodilohkot, URL-osoitteet, JSON-datan, polut ja rakenteisen datan
-- poistaa täytesanat, varaukset, toistetun kontekstin ja monisanaiset yhdysilmaukset
-- tukee kielikohtaisia tiedostosääntöpaketteja hakemistossa `open-sse/services/compression/rules/`
-- on edelleen käytettävissä vanhojen `standard`-, `aggressive`- ja `ultra`-tilojen kautta
+## Luolaihminen
 
-Hallintapaneelin sijainti on `Dashboard -> Context & Cache -> Caveman`.
+Caveman-tila keskittyy normaalin proosan semanttiseen tiivistymiseen:
 
-Cavemanin upstream-versio ilmoittaa tuottavansa `~75%` vähemmän tulostetokeneita ja saavuttavansa vertailutesteissä keskimäärin `65%`:n tulossäästön vaihteluvälillä `22-87%` sekä tarjoavansa `~46%`:n syötteenpakkaustyökalun. OmniRoute käyttää Cavemanin syötepuolen lukua dokumentoidessaan ketjutettuja kehote- ja kontekstisäästöjä; Cavemanin tulostila on edelleen erillinen vastauksen toimintaa ohjaava ominaisuus.
+- säilyttää aidatut koodilohkot, URLs, JSON, polut ja strukturoidut tiedot; rajaamaton monirivinen koodi on suojattu vain, kun suurin osa sen riveistä näyttää koodilta (`caveman.ts:241`)
+- poistaa täyteaineen, suojauksen, toistuvan kontekstin ja monisanaisen yhdistävän ilmaisun
+- tukee kielitietoisia tiedostosääntöpaketteja `open-sse/services/compression/rules/`:ssa
+- on edelleen käytettävissä vanhojen `standard`, `aggressive` ja `ultra` -tilojen kautta
+
+Kojelaudan pinta on `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream raportoi `~75%` vähemmän lähtötunnisteita, `65%` keskimääräisiä tuotossäästöjä `22-87%` -alueen vertailuarvoissa ja `~46%` -syötteen pakkaustyökalun. OmniRoute käyttää Caveman-syötepuolen numeroa dokumentoidessaan pinottuja prompt/context säästöjä; Luolamiesten ulostulotila on edelleen erillinen vaste-käyttäytymisominaisuus.
 
 ## RTK
 
-RTK-tila keskittyy komentojen ja työkalujen tulosteisiin:
+RTK -tila keskittyy komentojen ja työkalujen ulostuloon:
 
-- tunnistaa tulosteluokkia, kuten `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go-testit, TypeScript/Vite/Webpack-koontiversiot, ESLint, npm-tarkastukset/asennukset, Docker-lokit,
-  komentotulkin `find`/`grep`, pinon jäljitykset ja yleiset lokit
-- käyttää 49:ää JSON-suodatinta hakemistosta `open-sse/services/compression/engines/rtk/filters/`
-- tukee RTK-tyylistä deklaratiivista käsittelyketjua: ANSI-koodien poisto, korvaus, match-output-oikotie,
-  rivien poisto/säilytys, rivikohtainen katkaisu, alku-/loppu-/enimmäisrivikatkaisu ja varatoiminto tyhjälle tulokselle
-- tukee luottamukseen perustuvia projektisuodattimia tiedostossa `.rtk/filters.json` ja yleisiä suodattimia tiedostossa
-  `DATA_DIR/rtk/filters.json`
-- poistaa ANSI-sekvenssit, edistymisilmoitusten kohinan, toistuvat rivit ja hyödyttömät vakiotekstit
-- säilyttää toimenpiteitä edellyttävät virheet, varoitukset, yhteenvedot, muuttuneet tiedostot ja loppuosan kontekstin
-- voi valinnaisesti säilyttää peitetyn raakatuotteen palautusta ja virheenkorjausta varten todennettujen hallintareittien
-  kautta
+- havaitsee tulosluokat, kuten `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go -testit, TypeScript/Vite/Webpack koontiversiot, ESLint, npm audit/installs, Docker -lokit, komentotulkki `find`/`grep`, pinojäljet ja yleiset lokit
+- käyttää sisäänrakennettuja JSON -suodattimia `open-sse/services/compression/engines/rtk/filters/` :stä (suorita `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` laskeaksesi)
+- tukee RTK-tyylistä deklaratiivista liukuhihnaa: ANSI kuoppaus, korvaaminen, sovitusulostulon oikosulku, strip/keep rivit, rivikohtainen katkaisu, head/tail/max-line lyhennys ja tyhjennyksen palautus.
+- tukee `.rtk/filters.json` ssa luotettavia projektisuodattimia ja `DATA_DIR/rtk/filters.json`:n globaaleja suodattimia
+- poistaa ANSI sekvenssejä, edistymiskohinaa, toistuvia rivejä ja hyödytöntä kattilalevyä
+- säilyttää toimintakelpoiset viat, varoitukset, yhteenvedot, muuttuneet tiedostot ja loppukontekstit
+- säilyttää ajon tulosrivit (`VET_OK`, `exit code 0`, `SUCCESS`, omat `[rtk:...]` -merkit) rivivaiheiden läpi: vain `error`/`fail` -tyyliset diagnostiikka oli suojattu aiemmin, joten yhtä `warning:` riviä vastaava sisällytyslista poisti ainoat todisteet ajon läpäisystä
+- suorittaa suodattimen rivinpoistovaiheet (`includePatterns` / `dropPatterns` / `collapsePatterns`) vain, kun komento vahvistetaan (ilmaisimen luottamus `>= 0.5` tai suodattimen oma komentokuvio osui), koska suodattimen valinta palaa myös sisällön regexeihin ja yksi sisältöosuma on luottamus `0.25`: `cat README.md` oli tulossa takaisin kahtena rivinä, jotka vastasivat `* bullet` `git-branch` suodatinta.
+- eliminoi työkalutuloksen, joka ketjuttaa useita tiedostoja tiedostoa kohden (`--- path ---`, `=== path ===`, `<file path=...>`), joten keskellä olevat tiedostot säilyttävät otsikon ja sisällön sen sijaan, että ne katoaisivat yhden kokonaisen blobin head/tail -leikkauksen taakse
+- voi valinnaisesti säilyttää redigoidun raakatulosteen recovery/debugging todennettujen hallintareittien kautta
 
-Hallintapaneelin sijainti on `Dashboard -> Context & Cache -> RTK`.
+Kojelaudan pinta on `Dashboard -> Context & Cache -> RTK`.
 
-Mukautettujen suodattimien, luottamuksen, varmennuksen ja raakatuotteen palautuksen operatiiviset tiedot ovat tiedostossa
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Mukautettujen suodattimien, luottamuksen, varmistuksen ja raakatulosteen palautuksen toiminnalliset tiedot näkyvät [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK:n upstream-versio ilmoittaa komentotulosteiden pakkauksen säästöksi `60-90%`. Sen README-esimerkissä
-30 minuutin Claude Code -istunnon tokenimäärä pienenee `~118,000` tokenista `~23,900` tokeniin eli säästö on `79.7%`.
+RTK upstream raportoi `60-90%` säästöjä komento-lähtöpakkauksessa. Sen README esimerkki näyttää 30 minuutin Claude -koodiistunnon, joka siirtyy `~118,000` tokeneista `~23,900` tai `79.7%` tallennettuun tilaan.
 
-## LLMLingua-2 (semanttinen karsinta)
+## LLMLingua-2 (semanttinen karsiminen)
 
-LLMLingua-2-tila suorittaa proosalle **semanttisen tokenien karsinnan** käyttäen pientä ONNX-tokeniluokittelijaa ja täydentää sääntöpohjaisia Caveman- ja RTK-moottoreita:
+LLMLingua-2 -tila toimii** semanttinen merkkien karsiminen** proosaa käyttäen pientä ONNX -merkkiluokittajaa, joka täydentää sääntöpohjaisia Caveman- ja RTK -moottoreita:
 
-- pakkaa proosaa vain muissa kuin järjestelmäviesteissä; aidatut koodilohkot ja muut säilytettävät
-  rakenteet pysyvät aina muuttumattomina
-- suorittaa `@atjsh/llmlingua-2`-taustajärjestelmän (ONNX `@huggingface/transformers`-paketin kautta)
-  työtekijäsäikeessä, joten mallin päättely ei koskaan estä pyynnön tapahtumasilmukkaa
-- on **ketjutettavissa** (`stackPriority` 35): ketjutetussa käsittelyketjussa se suoritetaan rakenteellisten
-  moottoreiden (CCR, session-dedup, headroom, Caveman) jälkeen mutta ennen `ultra`-tilaa, koska
-  semanttinen karsinta on tehokkainta jo rakenteellisesti pakatulle tekstille — esimerkiksi
-  `rtk -> caveman -> llmlingua`
-- **palautuu virhetilanteessa aina alkuperäiseen toimintaan** (puuttuvat valinnaiset riippuvuudet, työtekijän käynnistys, mallin lataus, päättely
-  tai aikakatkaisu) → alkuperäinen teksti palautetaan muuttumattomana, ei koskaan virhettä
+- pakkaa proosaa vain ei-järjestelmäviesteissä; aidattuja koodilohkoja ja muita säilytettyjä rakenteita ei koskaan muuteta
+- suorittaa `@atjsh/llmlingua-2` taustaohjelman (ONNX kautta `@huggingface/transformers`) työsäikeessä, joten mallin päättely ei koskaan estä pyyntötapahtumasilmukkaa
+- on** pinottava** (`stackPriority` 35): pinotussa liukuhihnassa se kulkee rakennemoottoreiden (CCR, session-dedup, headroom, Caveman) jälkeen, mutta ennen `ultra`, koska semanttinen karsiminen on tehokkainta jo rakenteellisesti pakatuissa tekstissä — esim. `rtk -> caveman -> llmlingua`
+- **vika-avautuu mistä tahansa virheestä** (puuttuu valinnainen deps, worker spawn, mallin lataus, päättely tai aikakatkaisu) → alkuperäinen teksti palautetaan muuttumattomana, ei koskaan virhettä
 
-Moottorin sijainti: `open-sse/services/compression/engines/llmlingua/`. Hallintapaneelin sijainti
-on `Dashboard -> Context & Cache -> LLMLingua`.
+Moottorin sijainti: `open-sse/services/compression/engines/llmlingua/`. Kojelaudan pinta on `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Mallit
 
-Oletusmalli on **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-nopea). Tarkempi **BERT-base**-malli (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) on käytettävissä moottorin määrityksen `model`-kentän kautta. `@huggingface/transformers`
-lataa valitun mallin tarvittaessa HuggingFace Hubista hakemistoon
-`${DATA_DIR}/models/llmlingua` ensimmäisellä kutsulla (`modelStore.ts`); `modelPath`-määrityksen
-ohitus ohjaa sen sen sijaan paikalliseen kopioon (offline-ympäristöt / verkosta eristetyt asennukset).
+Oletusmalli on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, nopea). Korkeampi tarkkuus** BERT-tukikohta** malli (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) on saatavilla moottorin konfigurointi `model` -kentän kautta. `@huggingface/transformers` lataa valitun mallin laiskasti HuggingFace Hubista `${DATA_DIR}/models/llmlingua` :hen ensimmäisessä kutsussa (`modelStore.ts`); `modelPath` -asetusten ohitus osoittaa sen sijaan paikalliseen kopioon (offline-asennukset / ilmaväliset asennukset).
 
-### Valinnaiset riippuvuudet ja asennus tarvittaessa
+### Valinnaiset riippuvuudet ja tilausasennukset
 
-Karsittavissa oleva LLMLingua-ajonaikainen vertaisriippuvuuspino on **valinnainen**. Kaksi pakettia on määritetty
-`optionalDependencies`-riippuvuuksiksi tiedostossa `package.json`, ja tuotantokoonti pitää ne **ulkoisina**
-(`scripts/build/prepublish.ts` ei sisällytä niitä):
+Karsittava LLMLingua runtime peer-pino on** valinnainen** . Kaksi pakkausta ilmoitetaan `optionalDependencies` nä `package.json` ssä ja säilytetään** ulkoinen** tuotantokoon mukaan (`scripts/build/prepublish.ts` ei niputa niitä):
 
-| Paketti              | Versio (kiinnitetty) | Huomautukset                                          |
-| -------------------- | -------------------- | ----------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`              | Aloituspaketti; määrittää muut vertaisriippuvuuksiksi |
-| `js-tiktoken`        | `^1.0.20`            | Tokenisoija                                           |
+| Paketti              | Versio (pin) | Huomautuksia                                   |
+| -------------------- | ------------ | ---------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`      | Sisäänpääsy paketti; julistaa muut vertaisiksi |
+| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                      |
 
-`@huggingface/transformers` on kiinnitetty versioon `^4.2.0` (jaettu paikallisen upotuspolun kanssa ja
-jäljitetään myös erilliseen pakettiin); `@atjsh/llmlingua-2@2.0.5` määrittää sen vertaisriippuvuudeksi ehdolla
-`"^3.5.2 || ^4.0.0"`, joten sekä Transformers.js v3 että v4 ovat tuettuja. Versiosta 2.0.4 alkaen
-`@atjsh/llmlingua-2` ei enää vaadi `@tensorflow/tfjs`-pakettia, mikä poisti suurimman yksittäisen
-osan (TensorFlow.js) SLM-pinosta. Vain edellä mainitut kaksi pakettia ovat karsittavia SLM-
-vertaisriippuvuuksia. Tavallinen `npm install` (kehitysympäristössä) asentaa valinnaisen pinon automaattisesti, ellei valinnaisia
-riippuvuuksia jätetä pois.
+`@huggingface/transformers` on kiinnitetty `^4.2.0` hen (jaettu paikallisen upotuspolun kanssa ja jäljitetty myös itsenäiseen nippuun); `@atjsh/llmlingua-2@2.0.5` vertailee sitä `"^3.5.2 || ^4.0.0"` kanssa, joten sekä Transformers.js v3 että v4 ovat tuettuja. Vuodesta 2.0.4 lähtien `@atjsh/llmlingua-2` ei enää vaadi `@tensorflow/tfjs`, mikä poisti suurimman yksittäisen tekijän (TensorFlow.js) SLM pinosta. Vain kaksi yllä olevaa pakettia ovat karsittavia SLM vertaisia. Tavallinen `npm install` (dev) asentaa valinnaisen pinon automaattisesti, ellei valinnaisia riippuvuuksia jätetä pois.
 
-**Miksi tarvittaessa:** npm:ssä julkaistu paketti, erillinen paketti ja Docker-levykuva
-toimitetaan **ilman** näitä riippuvuuksia, jotta ne pysyvät pieninä. Kun riippuvuudet puuttuvat, työtekijän riippuvuustarkistus
-(`@atjsh/llmlingua-2`-ratkaisutesti tiedostossa `worker.ts`) epäonnistuu ja moottori
-**palautuu hiljaisesti alkuperäiseen toimintaan** — LLMLinguan valitseminen ei tee mitään (teksti palautetaan muuttumattomana eikä
-virhettä kirjata). Aktivoi se karsitussa ympäristössä asentamalla valinnainen pino:
+**Miksi on-demand:** npm:n julkaisema paketti, erillinen paketti ja Docker kuvatoimitus** ilman** nämä deps pysyä hoikkana. Kun he ovat poissa, työntekijän riippuvuusportti ( `@atjsh/llmlingua-2` -selvitysanturi `worker.ts`:ssä) epäonnistuu ja moottori** epäonnistuu-avautuu hiljaa** — LLMLingua valinnasta tulee no-op (teksti palautetaan muuttumattomana, virhettä ei kirjata). Aktivoidaksesi sen karsitussa ympäristössä, asenna valinnainen pino:
 
 ```bash
-# kiinnitä package.json-tiedoston optionalDependencies-kohdassa määritettyihin versioihin
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs`-paketin poistaminen (2.0.4+) poistaa aiemmin hallitsevan ~800 MB:n
-osan — jäljelle jäävä tilantarve koostuu transformers.js- ja onnxruntime-node-ajoympäristöistä
-sekä ensimmäisellä käyttökerralla ladattavasta TinyBERT-mallista (~57 MB), jota ei ladata npm:n kautta.
+`@tensorflow/tfjs` poisto (2.0.4 +) eliminoi aiemmin hallitsevan ~ 800 MB -avustajan — jäljellä oleva jalanjälki on transformers.js + onnxruntime-node runtimes sekä TinyBERT malli (~ 57 MB), joka on ladattu ensimmäisellä käyttökerralla (ei np:n kautta).
 
-Ympäristöittäin:
+Ympäristöä kohden:
 
-- **Kehitys / `npm install`** — asennetaan automaattisesti, ellet antanut valitsinta `--omit=optional`
-  (tai `--no-optional`). Toimenpiteitä ei tarvita.
-- **Globaali npm (`npm i -g omniroute`) / itsenäinen asennus** — suorita yllä oleva asennuskomento
-  asennetun paketin hakemistossa tai asenna uudelleen jättämättä valinnaisia riippuvuuksia pois.
-- **Docker** — lisää asennuskomento johdetun levykuvan tasoon; julkaistu levykuva
-  toimitetaan tarkoituksella suppeana.
-- **VPS (PM2)** — asenna sovelluksen `node_modules`-hakemistoon ja käynnistä sitten prosessi uudelleen, jotta
-  worker tarkistaa portin uudelleen.
-- **Raaka Next-itsenäisversio (`npm run build` → `.build/next/standalone/server.js`)** — itsenäisversion
-  jäljitys ei sisällä workeria EIKÄ valinnaisia riippuvuuksia, joten moottori epäonnistuu hiljaisesti avoimeen tilaan.
-  `scripts/build/colocate-standalone.mjs` lisää molemmat uudelleen (workerin esbuild +
-  valinnaisten riippuvuuksien sulkeuma itsenäisversion hakemistopuuhun); se suoritetaan automaattisesti
-  `postbuild`-npm-koukun kautta jokaisen koonnin jälkeen. Idempotentti ja epäonnistuu hallitusti, jos riippuvuuksia ei ole.
+- **Kehittäjä / `npm install`** — asennetaan automaattisesti, ellet läpäissyt `--omit=optional` (tai `--no-optional`). Toimia ei tarvita.
+- **Globaali npm (`npm i -g omniroute`) / erillinen** — suorita yllä oleva asennuskomento asennetun paketin hakemistossa tai asenna uudelleen jättämättä pois valinnaisia depsiä.
+- **Docker** — lisää asennuskomento johdettuun kuvakerrokseen; julkaistu kuva on suunnittelultaan ohut.
+- **VPS (PM2)** — asenna sovelluksen `node_modules`:hen ja käynnistä prosessi sitten uudelleen, jotta työntekijä tutkii portin uudelleen.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komento tarkistaa alkuperäiset riippuvuudet, rakentaa Next.js ja suorittaa sitten `scripts/build/colocate-standalone.mjs`, kun koonti on onnistunut. Kolokaatiokomentosarja niputtaa työntekijän esbuildin kanssa ja kopioi sen valinnaiset riippuvuudet itsenäiseen puuhun, koska Next.js jäljitys jättää ne pois. Kolokaatio on idempotenttia, ja moottori epäonnistuu, kun sen riippuvuudet puuttuvat.
 
-**Varmista, että se on aktiivinen:** kun LLMLingua on valittuna, varsinainen proosateksti todella lyhenee (moottori
-ei enää epäonnistu avoimeen tilaan), ja ensimmäinen pyyntö käynnistää mallin lataamisen hakemistoon
-`${DATA_DIR}/models/llmlingua`. Portti tarkistaa tarkoituksella vain paketin `@atjsh/llmlingua-2` —
-muut vertaisriippuvuudet ovat vain ESM-muodossa, ja `require.resolve` aiheuttaa niiden kohdalla poikkeuksen, vaikka ne olisivat asennettuina — joten
-worker epäonnistuu silti avoimeen tilaan, jos jokin vertaisriippuvuus todella puuttuu `import()`-kutsun aikana.
+**Varmista, että se on aktiivinen:** kun LLMLingua on valittuna, todellinen proosa itse asiassa kutistuu (moottori lakkaa avautumasta), ja ensimmäinen pyyntö käynnistää mallin latauksen `${DATA_DIR}/models/llmlingua` hen. Portti tutkii tarkoituksella vain `@atjsh/llmlingua-2` — muut vertaiset ovat vain ESM:iä ja `require.resolve` heittää niitä jopa silloin, kun — on läsnä, joten työntekijä silti avautuu, jos joku vertaishenkilö todella puuttuu `import()` ajalla.
 
 ## Pinotut käsittelyketjut
 

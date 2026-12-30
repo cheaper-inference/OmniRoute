@@ -1,12 +1,17 @@
+import type { ByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
+
 /**
  * Body for POST /api/providers/validate, shared by the add and edit connection modals
  * (their "Check" button and their save-time re-validation sent the same object four times).
  */
 type ValidateFormFields = {
   validationModelId?: string;
+  endpointMode?: ByteplusEndpointMode;
   customUserAgent: string;
   baseUrl: string;
   region: string;
+  vertexProjectId?: string;
+  jamaibaseProjectId?: string;
   awsAccessKeyId: string;
   awsSessionToken: string;
   cx: string;
@@ -55,9 +60,16 @@ export function buildProviderValidateRequestBody(options: {
     provider,
     apiKey,
     validationModelId: formData.validationModelId || undefined,
+    endpointMode: provider === "byteplus" ? formData.endpointMode : undefined,
     customUserAgent: trimmedOrUndefined(formData.customUserAgent),
     baseUrl: trimmedOrUndefined(formData.baseUrl),
     region: validateRegion(formData, isAwsPolly, showsRegion, defaultRegion),
+    projectId:
+      provider === "jamaibase"
+        ? formData.jamaibaseProjectId?.trim() || undefined
+        : provider === "vertex" || provider === "vertex-partner"
+          ? formData.vertexProjectId?.trim() || undefined
+          : undefined,
     accessKeyId: family.accessKeyId,
     sessionToken: family.sessionToken,
     cx: trimmedOrUndefined(formData.cx),

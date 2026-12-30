@@ -4,11 +4,21 @@
 
 ---
 
-Releele (Vercel, Deno, Cloudflare) încheie conexiunea din amonte într-un
-backend serverless, astfel încât OmniRoute să poată efectua traficul de ieșire dintr-o regiune stabilă, păstrând
-cheia API a furnizorului pe server. Acest document descrie cele două moduri de defectare
-întâlnite de operatori în producție și procedurile de recuperare incluse în OmniRoute pentru
-fiecare dintre ele.
+Releele (Vercel, Deno, Cloudflare) termină conexiunea în amonte pe un backend fără server, astfel încât OmniRoute să poată ieși dintr-o regiune stabilă, păstrând în același timp cheia API pe server. Acest document acoperă verificarea acreditărilor locale, diagnosticarea directă a provocării Cloudflare și căile de recuperare.
+
+## Verificați mai întâi rândul selectat
+
+În** Setări → Proxy Pool** , găsiți punctul final folosit de sarcina dvs. și faceți clic** Test** (`POST /api/settings/proxy/test` cu `proxyId`). Când este furnizat `proxyId`, sonda rezolvă gazda salvată, tipul și acreditările de pe partea serverului împreună din baza de date, în loc să lase câmpurile furnizate de apelant să suprascrie destinația.
+
+| Găsind                                 | Înțeles / `authStatus`                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autentificare lipsă sau mascată        | Valoarea goală sau redactată (`***`) — `authStatus: "missing"` înainte de a contacta releul.                                                   |
+| Nu se poate decripta local             | `relayAuthEnc` stocat nu poate fi decriptat cu `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` înainte de a contacta releul.          |
+| Relay și-a respins acreditările        | Cloudflare Worker a respins provocarea directă, fără țintă (`x-omniroute-relay-check`) cu `401` — `authStatus: "rejected"`.                    |
+| Relay și-a acceptat acreditările       | Cloudflare Worker a trecut de provocarea directă (`204`) — `authStatus: "accepted"` (401/403 a venit din politica de găzduire sau din amonte). |
+| Origine necunoscută a unui 401 sau 403 | Nu s-a returnat nicio dovadă de provocare (de exemplu, lucrător mai în vârstă, Deno, Vercel) — `authStatus: "unknown"`.                        |
+
+Cloudflare actualizat Lucrătorii leagă secretul releului prin `secret_text` de legare `OMNIROUTE_RELAY_AUTH` de lucru în loc să încorporeze jetonul în corpul scriptului încărcat și răspund la o sondă `GET` fără țintă directă care poartă `x-omniroute-relay-check`.
 
 ## Cum este stocată autentificarea releului
 
@@ -23,45 +33,29 @@ al proxy-ului:
 În momentul solicitării, `extractRelayAuth(notes)` returnează oricare dintre formele prezente,
 astfel încât releul continuă să funcționeze după reporniri.
 
-## Modul de defectare 1 — token care nu poate fi decriptat după rotirea cheii
+## Modul de eșec 1 — jeton necriptabil după rotația cheii
 
-**Simptom:** releele care funcționau anterior returnează acum erori `401`/de autentificare
-din amonte după o rotire a variabilei de mediu sau în managerul de secrete pentru
-`STORAGE_ENCRYPTION_KEY`. Obiectul binar `relayAuthEnc` stocat nu mai poate fi
-decriptat, astfel încât `extractRelayAuth` returnează șirul gol, iar releul nu trimite
-date de autentificare.
+**Simptom:** Releele care funcționau anterior returnează acum erori `401`/auth în amonte după o rotație a `STORAGE_ENCRYPTION_KEY` de mediu sau de secret-manager. Blobul `relayAuthEnc` stocat nu mai poate fi decriptat, așa că `extractRelayAuth` returnează șirul gol și releul nu trimite nicio autentificare.
 
-**Recuperare — remediere pe loc (fără reimplementare):**
+**Recuperare — reparație în loc (fără redistribuire):**
 
-1. Deschideți **Setări → Grup de proxy-uri**.
-2. Rândurile releelor pentru care lipsește autentificarea afișează o insignă galbenă `autentificare lipsă` și un
-   buton **Remediați**.
-3. Faceți clic pe **Remediați**. OmniRoute apelează
-   `POST /api/settings/proxies/[id]/repair-relay`, care:
-   - decriptează `relayAuthEnc` folosind cheia **curentă**,
-   - scrie datele `relayAuth` în text simplu înapoi în `notes`,
-   - returnează `{ repaired: true, mode: "recovered" }`.
+1. Deschide** Setări → Proxy Pool** .
+2. Rândurile de ștafetă a căror autorizare lipsește arată o insignă galbenă `auth missing` și a** Repara** buton.
+3. Clic** Repara** . OmniRoute apelează `POST /api/settings/proxies/[id]/repair-relay` pentru a verifica lizibilitatea locală:
+   - dacă există un text simplu lizibil sau o acreditări criptate, acesta returnează `200 { repaired: false, mode: "noop" }` fără a modifica notele stocate;
+   - dacă acreditările lipsesc sau nu pot fi criptate ( nepotrivire sau pierdere `STORAGE_ENCRYPTION_KEY` ), returnează `409` cu `error.details.mode: "redeploy"` și `error.details.authState`, astfel încât recuperarea să poată redistribui în mod explicit.
 
-Releul reia procesarea fără a fi necesară reintroducerea datelor de autentificare pentru implementare.
+Acest lucru funcționează numai dacă actualul `STORAGE_ENCRYPTION_KEY` poate încă decripta blob-ul. Dacă ai rotit cheia** fără** o migrare, blob-ul este irecuperabil.
 
-Această metodă funcționează numai dacă valoarea curentă a `STORAGE_ENCRYPTION_KEY` poate încă decripta
-obiectul binar. Dacă ați rotit cheia **fără** o migrare, obiectul binar nu poate fi
-recuperat.
+## Mod de eroare 2 — jeton irecuperabil (cheie rotită în afară)
 
-## Modul de defectare 2 — token nerecuperabil (cheia a fost înlocuită prin rotire)
+**Simptom:** ai dat clic** Repara** și am primit `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-**Simptom:** ați făcut clic pe **Remediați** și ați primit
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+**Recuperare — redistribuire:**
 
-**Recuperare — reimplementare:**
+Tokenul stocat nu poate fi recuperat cu cheia curentă. Reinstalați releul din același mod pe care l-ați folosit inițial (** Implementați releu** meniu → Vercel / Deno / Cloudflare). Fluxul de implementare scrie un token nou (criptat cu cheia curentă) și insigna `auth missing` a rândului se șterge.
 
-Tokenul stocat nu poate fi recuperat folosind cheia curentă. Reimplementați releul
-din aceeași fereastră modală pe care ați folosit-o inițial (meniul **Implementare releu** → Vercel / Deno
-/ Cloudflare). Fluxul de implementare scrie un token nou (criptat cu cheia curentă),
-iar insigna `autentificare lipsă` a rândului dispare.
-
-În interfața cu utilizatorul, butonul **Remediați** deschide automat fereastra modală de reimplementare atunci când
-tokenul nu poate fi recuperat, astfel încât nu trebuie să o căutați manual.
+În UI,** Repara** butonul însuși declanșează redistribuirea modului atunci când jetonul este irecuperabil, astfel încât nu trebuie să-l căutați manual.
 
 ## Modul de defectare 3 — releul este accesibil, dar nu funcționează corect
 
@@ -81,12 +75,10 @@ O rată ridicată pentru `x-relay-fallback`, împreună cu o valoare scăzută p
 sidecar nu funcționează corect și trebuie fie să îl remediați, fie să schimbați strategia backendului releului
 la `ts` (consultați `RELAY_BACKEND_STRATEGY.md`).
 
-## Referință API
+## referință API
 
-| Metodă | Cale                                      | Corp                    | Succes                                                                                                                                  | Eșec                                                                                           |
-| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` la rederivare; `200 { repaired: false, mode: "noop" }` când textul simplu este deja prezent | `409 { mode: "redeploy" }` nerecuperabil; `400` nu este un tip de releu; `404` nu a fost găsit |
+| Metodă | Cale                                      | Corp                    | Succes                                                                                                     | Eșec                                                                                                                  |
+| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` când textul simplu sau autentificarea criptată pot fi citite local | `409 { mode: "redeploy", details: { authState } }` irecuperabil; `400` nu este un tip de releu; `404` nu a fost găsit |
 
-Ruta de listare `GET /api/settings/proxies` atașează fiecărui element un obiect fără secrete
-`relayInfo: { isRelay, authMissing, repairMode }`, astfel încât tabloul de bord
-să poată afișa opțiunea de remediere fără a expune vreodată tokenul.
+Ruta listă `GET /api/settings/proxies` atașează un `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` fără secrete fiecărui element, astfel încât tabloul de bord să poată reda mijloacele de reparare și să editeze notele utilizatorului fără a expune niciodată simbolul.

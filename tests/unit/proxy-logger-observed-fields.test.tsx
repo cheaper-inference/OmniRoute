@@ -16,6 +16,8 @@ beforeAll(() => {
 });
 
 vi.mock("next-intl", () => ({
+  // ProxyLogger formats the Time column with the dashboard locale (KEA-9522).
+  useLocale: () => "en",
   // The family label is a single parameterized key ("IPv{version}"): the mock
   // renders the key and its argument so the assertion can pin both.
   useTranslations: () => (key: string, args?: Record<string, unknown>) =>
@@ -202,6 +204,82 @@ describe("ProxyLogger observed fields", () => {
     await clickButton(container, "filterTraffic");
     rows = container.querySelectorAll("tbody tr");
     expect(rows.length).toBe(2);
+    container.remove();
+  }, 15000);
+
+  it("uses the served attempt total when visible and omits it when filtered out", async () => {
+    const ATTEMPTS = [
+      {
+        ...TRAFFIC,
+        id: "attempt-1",
+        status: "error",
+        attemptNumber: 1,
+        attemptIssue: "abandoned",
+        error: "upstream refused",
+      },
+      {
+        ...TRAFFIC,
+        id: "attempt-2",
+        status: "error",
+        attemptNumber: 2,
+        attemptIssue: "abandoned",
+        error: "upstream refused",
+      },
+      {
+        ...TRAFFIC,
+        id: "attempt-3",
+        status: "success",
+        attemptNumber: 3,
+        attemptIssue: "served",
+        error: null,
+      },
+    ];
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("/api/provider-nodes")) {
+        return { ok: true, json: async () => ({ nodes: [] }) } as Response;
+      }
+      const parsed = new URL(String(url), "http://localhost");
+      // The server-side status filter hides the served row, so only the
+      // abandoned attempts of the correlation group come back.
+      const rows = parsed.searchParams.get("status") === "error" ? ATTEMPTS.slice(0, 2) : ATTEMPTS;
+      return { ok: true, json: async () => rows } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const attemptValue = () => {
+      const label = Array.from(document.body.querySelectorAll("div")).find(
+        (element) =>
+          element.textContent === "attemptNumber" && element.className.includes("uppercase")
+      );
+      return (label?.nextElementSibling as HTMLElement | null)?.textContent ?? "";
+    };
+
+    const container = makeContainer();
+    await renderLogger(container);
+    let rows = container.querySelectorAll("tbody tr");
+    expect(rows.length).toBe(3);
+    await act(async () => {
+      fireEvent.click(rows[0]);
+    });
+    // The served row is in the list: its attempt number is the journal total.
+    expect(attemptValue()).toBe("1/3 · attemptIssueabandoned");
+
+    const dialog = screen.getByRole("dialog");
+    await act(async () => {
+      fireEvent.keyDown(dialog, { key: "Escape" });
+    });
+    await clickButton(container, "filterErrors");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    rows = container.querySelectorAll("tbody tr");
+    expect(rows.length).toBe(2);
+    await act(async () => {
+      fireEvent.click(rows[0]);
+    });
+    // The served row is filtered out: the visible count (2) is not the total.
+    expect(attemptValue()).toBe("1 · attemptIssueabandoned");
+    expect(attemptValue()).not.toContain("1/2");
     container.remove();
   }, 15000);
 

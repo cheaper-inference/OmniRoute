@@ -5,17 +5,16 @@
 ---
 
 > **Bron van waarheid:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Laatst bijgewerkt:** 2026-06-28 — v3.8.40
 
-OmniRoute wordt geleverd met een generiek evaluatieframework waarmee je routeringsconfiguraties, afzonderlijke providers/modellen of de meegeleverde 'golden set'-suites kunt benchmarken. Gebruik het om routeringswijzigingen te verifiëren, nieuwe providers te valideren en releases te blokkeren of goed te keuren voordat je ze naar productieverkeer promoveert.
+OmniRoute levert een generiek evaluatieframework dat u kunt gebruiken om routeringsconfiguraties, enkele providers/models of de gebundelde "golden set" -suites te benchmarken. Gebruik het om routeringswijzigingen te verifiëren, nieuwe providers te valideren en releases te valideren voordat u ze promoveert naar productieverkeer.
 
-Het framework is als volgt geïmplementeerd:
+Het raamwerk wordt geïmplementeerd als:
 
-- Een zelfstandige runner (`src/lib/evals/evalRunner.ts`) die ingebouwde suites in het geheugen registreert, uitvoer aan de hand van verwachte criteria evalueert en scorekaarten samenvoegt.
-- Een persistentielaag (`src/lib/db/evals.ts`) voor aangepaste (door gebruikers gedefinieerde) suites en historische uitvoeringen in SQLite.
-- Een orkestratielaag (`src/lib/evals/runtime.ts`) die elke case uitvoert door echte aanroepen naar `POST /v1/chat/completions` te sturen, latentie en uitvoer vastlegt en de uitvoering opslaat.
-- REST-endpoints onder `/api/evals/*` (alleen met beheerdersauthenticatie).
-- Een dashboardweergave onder `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Een pure runner (`src/lib/evals/evalRunner.ts`) die ingebouwde suites in het geheugen registreert, de uitvoer evalueert op basis van verwachte criteria en scorekaarten samenvoegt.
+- Een persistentielaag (`src/lib/db/evals.ts`) voor aangepaste (door de gebruiker gedefinieerde) suites en historische runs in SQLite.
+- Een orkestratielaag (`src/lib/evals/runtime.ts`) die elke case uitvoert door echte oproepen naar `POST /v1/chat/completions` te verzenden, latentie en uitvoer vastlegt en de uitvoering voortzet.
+- REST eindpunten onder `/api/evals/*` (alleen management-auth).
+- Een dashboardoppervlak op `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Concepten
 
@@ -174,17 +173,13 @@ Cases worden **sequentieel** uitgevoerd. Er is momenteel geen concurrency-flag.
 
 ## Dashboard
 
-De UI bevindt zich onder `Dashboard → Gebruik → Evals`
-(`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Van daaruit kun
-je:
+De UI woont in `Dashboard → Usage → Evals` (`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Van daaruit kunt u:
 
-- Ingebouwde en aangepaste suites bekijken met een preview per case.
-- Aangepaste suites maken/bewerken/verwijderen met de casebuilder.
-- Een target kiezen (standaardwaarden van de suite / model / combo), optioneel een tweede
-  `compareTarget`, optioneel een API-sleutel, en vervolgens op aanvraag uitvoeren.
-- De uitvoeringsgeschiedenis, geslaagd/mislukt per case, latentie en vastgelegde uitvoer bekijken.
-- De voortschrijdende scorekaart bekijken, geaggregeerd over de meest recente uitvoering per
-  `(suite, target)`-scope.
+- Blader door ingebouwde en aangepaste suites met een voorbeeld per geval.
+- Create/edit/delete maatwerkpakketten met de casebuilder.
+- Kies een doel (standaardinstellingen / model / combo), eventueel een tweede `compareTarget`, eventueel een API sleutel, en voer het vervolgens op aanvraag uit.
+- Inspecteer de uitvoeringsgeschiedenis, pass/fail per geval, latentie en vastgelegde uitvoer.
+- Bekijk de voortschrijdende scorekaart voor de laatste run per `(suite, target)` scope.
 
 ## Relatie met de Auto-Assessment-RFC
 

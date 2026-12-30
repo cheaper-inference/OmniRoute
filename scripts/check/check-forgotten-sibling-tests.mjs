@@ -5,7 +5,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
 
-import { readTestImpactMap, resolveImport } from "../quality/build-test-impact-map.mjs";
+import {
+  defaultTestImpactMapPath,
+  readTestImpactMap,
+  resolveImport,
+} from "../quality/build-test-impact-map.mjs";
+import { realpathSync } from "node:fs";
+import { resolvePullRequestComparison } from "./pullRequestComparison.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCE_ROOTS = ["src/", "open-sse/", "bin/"];
@@ -105,24 +111,44 @@ export function validateAllowlist(value) {
   });
 }
 
+/** Counts every row and keeps the first `limit`: `make` runs only for a row that is kept. */
+function boundedRows(limit) {
+  const rows = [];
+  let total = 0;
+  return {
+    rows,
+    add(make) {
+      total++;
+      if (rows.length < limit) rows.push(make());
+    },
+    total: () => total,
+  };
+}
+
+/**
+ * Every changed module × consumer × candidate test is one row, and a release pull request has tens
+ * of millions of them: building them all ran the job out of heap. `itemLimit` bounds the rows of
+ * each section, in order, while `totals` keeps the exact counts.
+ */
 export function analyzeForgottenSiblingTests({
   root = DEFAULT_ROOT,
   changedEntries,
   impactMap,
   allowlist,
-  changedSymbolsByFile = {},
+  changedSymbolsFor = () => [],
   addedTestLines = [],
+  itemLimit = Infinity,
 }) {
   const changed = new Map(changedEntries.map((entry) => [normalize(entry.file), entry.status]));
-  const changedModules = [...changed.keys()].filter(isProduction).sort();
+  const changedModules = new Set([...changed.keys()].filter(isProduction));
   const maskingAdded = addedTestLines.some((line) => TEST_MASK_RE.test(line));
   const allow = new Map(
     allowlist.map((entry) => [`${entry.consumer}\0${entry.candidateTest}`, entry])
   );
-  const findings = [];
-  const diagnostics = [];
-  const suppressed = [];
-  const maskingRisks = [];
+  const findings = boundedRows(itemLimit);
+  const diagnostics = boundedRows(itemLimit);
+  const suppressed = boundedRows(itemLimit);
+  const maskingRisks = boundedRows(itemLimit);
 
   // #16068: path-literal edges are direct file -> test edges (the changed file is its own
   // "consumer"), so they get the same diff / masking / allowlist semantics as static edges.
@@ -130,9 +156,7 @@ export function analyzeForgottenSiblingTests({
     .sort()
     .filter((file) => impactMap.artifacts?.[file]?.length)
     .map((file) => ({ module: file, consumer: file, kind: "static", direct: true }));
-  const importOnlyChanged = importEdges(root).filter((edge) =>
-    changedModules.includes(edge.module)
-  );
+  const importOnlyChanged = importEdges(root).filter((edge) => changedModules.has(edge.module));
   for (const edge of [...importOnlyChanged, ...artifactEdges]) {
     const tests = [
       ...new Set(
@@ -140,19 +164,19 @@ export function analyzeForgottenSiblingTests({
       ),
     ].sort();
     if (edge.kind !== "static") {
-      diagnostics.push({
+      diagnostics.add(() => ({
         changedModule: edge.module,
         consumer: edge.consumer,
         kind: edge.kind,
         message: `${edge.kind} resolution is advisory and never blocks`,
-      });
+      }));
       continue;
     }
     for (const candidateTest of tests) {
       const status = changed.get(candidateTest);
       const masking = status === "D" || (status && maskingAdded);
       if (masking) {
-        maskingRisks.push({
+        maskingRisks.add(() => ({
           changedModule: edge.module,
           consumer: edge.consumer,
           candidateTest,
@@ -160,23 +184,35 @@ export function analyzeForgottenSiblingTests({
             status === "D"
               ? "candidate sibling test was deleted"
               : "candidate sibling test adds skip/todo masking",
-        });
+        }));
         continue;
       }
       if (status) continue;
-      const finding = {
+      const finding = () => ({
         changedModule: edge.module,
-        changedSymbols: [...(changedSymbolsByFile[edge.module] || [])].sort(),
+        changedSymbols: [...changedSymbolsFor(edge.module)].sort(),
         consumer: edge.consumer,
         candidateTest,
         reason: "candidate sibling test is absent from the PR diff",
-      };
+      });
       const exception = allow.get(`${edge.consumer}\0${candidateTest}`);
-      if (exception) suppressed.push({ ...finding, exception });
-      else findings.push(finding);
+      if (exception) suppressed.add(() => ({ ...finding(), exception }));
+      else findings.add(finding);
     }
   }
-  return { mode: "advisory", findings, diagnostics, suppressed, maskingRisks };
+  return {
+    mode: "advisory",
+    findings: findings.rows,
+    diagnostics: diagnostics.rows,
+    suppressed: suppressed.rows,
+    maskingRisks: maskingRisks.rows,
+    totals: {
+      findings: findings.total(),
+      diagnostics: diagnostics.total(),
+      suppressed: suppressed.total(),
+      maskingRisks: maskingRisks.total(),
+    },
+  };
 }
 
 function arg(name, fallback = "") {
@@ -188,7 +224,29 @@ function git(root, args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
-function changedEntries(root, base) {
+/**
+ * On a pull_request run HEAD is GitHub's merge of the PR onto the CURRENT base tip, while
+ * GITHUB_BASE_SHA (event base.sha) is the base recorded at the branch's last push. For an old
+ * PR `${base}...HEAD` then lists everything the base branch changed since, and the impact-map
+ * cross-product ran this step out of heap (#21340: 11 519 files). When the given base is the
+ * event's own base and the checkout is a verified merge of the event head, compare against the
+ * merge's first parent instead. Anything else keeps the given base, as before.
+ */
+export function resolveDiffBase({ root, base, env = process.env }) {
+  if (env.GITHUB_EVENT_NAME !== "pull_request" || !env.GITHUB_EVENT_PATH) return base;
+  try {
+    const pr = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, "utf8")).pull_request;
+    if (pr?.base?.sha !== base) return base;
+    return resolvePullRequestComparison({ pr, cwd: root, env }).baseSha;
+  } catch (error) {
+    console.error(
+      `forgotten-sibling-tests: keeping base ${base} (${error instanceof Error ? error.message : String(error)})`
+    );
+    return base;
+  }
+}
+
+export function changedEntries(root, base) {
   return git(root, ["diff", "--name-status", "--diff-filter=ACMRD", `${base}...HEAD`])
     .trim()
     .split(/\r?\n/)
@@ -199,22 +257,31 @@ function changedEntries(root, base) {
     });
 }
 
-function changedSymbols(root, base, entries) {
-  const result = {};
+/**
+ * The declarations a production file's diff adds; other files list none. One git diff per file,
+ * so it is read only when asked, and once.
+ */
+export function changedSymbolsReader(root, base) {
+  const known = new Map();
   const declaration =
     /^\+\s*(?:export\s+)?(?:async\s+)?(?:function|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
-  for (const entry of entries.filter(({ file }) => isProduction(file))) {
-    const diff = git(root, ["diff", "--unified=0", `${base}...HEAD`, "--", entry.file]);
-    result[entry.file] = [
-      ...new Set(
-        diff
-          .split(/\r?\n/)
-          .map((line) => line.match(declaration)?.[1])
-          .filter(Boolean)
-      ),
-    ];
-  }
-  return result;
+  return (file) => {
+    if (!isProduction(file)) return [];
+    let symbols = known.get(file);
+    if (!symbols) {
+      const diff = git(root, ["diff", "--unified=0", `${base}...HEAD`, "--", file]);
+      symbols = [
+        ...new Set(
+          diff
+            .split(/\r?\n/)
+            .map((line) => line.match(declaration)?.[1])
+            .filter(Boolean)
+        ),
+      ];
+      known.set(file, symbols);
+    }
+    return symbols;
+  };
 }
 
 // A changed hub module (providerRegistry.ts, providers.ts, …) is imported by thousands of
@@ -226,44 +293,46 @@ function changedSymbols(root, base, entries) {
 const RENDER_LIMIT = 200;
 const JSON_ITEM_LIMIT = 5000;
 
-/** First `limit` items plus a one-line note naming how many were withheld. */
-function renderBounded(lines, items, format, limit = RENDER_LIMIT) {
+/** First `limit` items plus a one-line note naming how many of the `total` were withheld. */
+function renderBounded(lines, items, total, format, limit = RENDER_LIMIT) {
   for (const item of items.slice(0, limit)) lines.push(format(item));
-  if (items.length > limit) {
+  if (total > limit) {
     lines.push(
-      `- _… and ${items.length - limit} more not listed (report bounded at ${limit} rows per section; the counts above are exact)._`
+      `- _… and ${total - limit} more not listed (report bounded at ${limit} rows per section; the counts above are exact)._`
     );
   }
 }
 
 export function markdown(result, base) {
+  const { totals } = result;
   const lines = [
     "## Forgotten sibling tests (advisory)",
     "",
     `Base: \`${base}\``,
-    `Unallowlisted findings: ${result.findings.length}`,
-    `Reviewed exceptions: ${result.suppressed.length}`,
-    `Resolution diagnostics: ${result.diagnostics.length}`,
-    `Masking/deletion risks (owned by blocking sibling gates): ${result.maskingRisks.length}`,
+    `Unallowlisted findings: ${totals.findings}`,
+    `Reviewed exceptions: ${totals.suppressed}`,
+    `Resolution diagnostics: ${totals.diagnostics}`,
+    `Masking/deletion risks (owned by blocking sibling gates): ${totals.maskingRisks}`,
     "",
   ];
   if (result.findings.length) {
     lines.push("### Candidate tests absent from this diff", "");
-    renderBounded(lines, result.findings, (item) => {
+    renderBounded(lines, result.findings, totals.findings, (item) => {
       const symbol = item.changedSymbols.length ? ` (${item.changedSymbols.join(", ")})` : "";
       return `- \`${item.changedModule}\`${symbol} -> \`${item.consumer}\` -> \`${item.candidateTest}\``;
     });
     lines.push("", "> Report-only calibration: these findings do not fail the job.", "");
   }
-  for (const [heading, items] of [
-    ["Resolution diagnostics", result.diagnostics],
-    ["Test masking/deletion risks", result.maskingRisks],
+  for (const [heading, items, total] of [
+    ["Resolution diagnostics", result.diagnostics, totals.diagnostics],
+    ["Test masking/deletion risks", result.maskingRisks, totals.maskingRisks],
   ]) {
     if (!items.length) continue;
     lines.push(`### ${heading}`, "");
     renderBounded(
       lines,
       items,
+      total,
       (item) =>
         `- \`${item.changedModule}\` -> \`${item.consumer}\`${item.candidateTest ? ` -> \`${item.candidateTest}\`` : ""}: ${item.reason || item.message}`
     );
@@ -274,12 +343,15 @@ export function markdown(result, base) {
 
 function main() {
   const root = DEFAULT_ROOT;
-  const base = arg(
-    "--base",
-    process.env.GITHUB_BASE_SHA ||
-      (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1")
-  );
-  const mapPath = arg("--impact-map", path.join(root, "config/quality/test-impact-map.json"));
+  const base = resolveDiffBase({
+    root,
+    base: arg(
+      "--base",
+      process.env.GITHUB_BASE_SHA ||
+        (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1")
+    ),
+  });
+  const mapPath = arg("--impact-map", defaultTestImpactMapPath(root));
   const allowlistPath = arg(
     "--allowlist",
     path.join(root, "config/quality/forgotten-sibling-allowlist.json")
@@ -297,28 +369,16 @@ function main() {
     changedEntries: entries,
     impactMap,
     allowlist,
-    changedSymbolsByFile: changedSymbols(root, base, entries),
+    changedSymbolsFor: changedSymbolsReader(root, base),
     addedTestLines,
+    itemLimit: JSON_ITEM_LIMIT,
   });
   const report = markdown(result, base);
   process.stdout.write(report);
-  // The JSON artifact is bounded for the same reason the markdown is: a hub-module diff
-  // produces millions of rows and `JSON.stringify` would throw the same "Invalid string
-  // length". `totals` keeps every count exact, so tooling can still see the real numbers.
-  const jsonResult = {
-    ...result,
-    totals: {
-      findings: result.findings.length,
-      diagnostics: result.diagnostics.length,
-      suppressed: result.suppressed.length,
-      maskingRisks: result.maskingRisks.length,
-    },
-    itemLimit: JSON_ITEM_LIMIT,
-    findings: result.findings.slice(0, JSON_ITEM_LIMIT),
-    diagnostics: result.diagnostics.slice(0, JSON_ITEM_LIMIT),
-    suppressed: result.suppressed.slice(0, JSON_ITEM_LIMIT),
-    maskingRisks: result.maskingRisks.slice(0, JSON_ITEM_LIMIT),
-  };
+  // The rows were bounded while they were built: a hub-module diff produces millions of them, and
+  // `JSON.stringify` would throw the same "Invalid string length". `totals` keeps every count
+  // exact, so tooling can still see the real numbers.
+  const jsonResult = { ...result, itemLimit: JSON_ITEM_LIMIT };
   for (const [target, contents] of [
     [summaryPath, report],
     [jsonPath, `${JSON.stringify(jsonResult, null, 2)}\n`],
@@ -329,7 +389,7 @@ function main() {
   }
 }
 
-if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || "")) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     main();
   } catch (error) {

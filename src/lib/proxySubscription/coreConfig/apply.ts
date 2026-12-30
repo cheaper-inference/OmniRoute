@@ -90,8 +90,14 @@ function warn(subscriptionId: string, message: string): void {
   console.warn(`[ProxySubscription] core apply ${subscriptionId}: ${message}`);
 }
 
-function checkOutput(error: { stderr?: unknown; stdout?: unknown }): string {
-  return [error.stderr, error.stdout].filter((part) => typeof part === "string" && part).join("\n");
+function errorMessage(error: unknown): unknown {
+  return error !== null && typeof error === "object" && "message" in error
+    ? error.message
+    : undefined;
+}
+
+function checkOutput(stderr: unknown, stdout: unknown): string {
+  return [stderr, stdout].filter((part) => typeof part === "string" && part).join("\n");
 }
 
 function stderrHead(stderr: unknown): string {
@@ -125,7 +131,7 @@ export async function applyRendered(opts: ApplyRenderedOptions): Promise<ApplyOu
   }
   try {
     const checked = await runNativeCheck(opts, opts.binaryPath, candidate, deps);
-    if (!checked.ok) return (checked as { ok: false; outcome: ApplyOutcome }).outcome;
+    if (checked.ok === false) return checked.outcome;
     return swapCandidate(opts, candidate, current, deps);
   } finally {
     try {
@@ -153,8 +159,8 @@ function writeCandidate(opts: ApplyRenderedOptions, candidate: string): boolean 
   try {
     writePrivateConfigFile(candidate, opts.renderedText);
     return true;
-  } catch (error) {
-    warn(opts.subscriptionId, `cannot write candidate (${(error as Error).message})`);
+  } catch (error: unknown) {
+    warn(opts.subscriptionId, `cannot write candidate (${errorMessage(error)})`);
     return false;
   }
 }
@@ -176,11 +182,11 @@ function readAdopted(opts: ApplyRenderedOptions): AdoptedState {
       mode = null;
     }
     return { text, mode, failed: false };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+  } catch (error: unknown) {
+    if (error !== null && typeof error === "object" && "code" in error && error.code === "ENOENT") {
       return { text: null, mode: null, failed: false };
     }
-    warn(opts.subscriptionId, `cannot read adopted file (${(error as Error).message})`);
+    warn(opts.subscriptionId, `cannot read adopted file (${errorMessage(error)})`);
     return { text: null, mode: null, failed: true };
   }
 }
@@ -217,15 +223,15 @@ async function runNativeCheck(
       timeoutMs: deps.timeoutMs,
       maxBuffer: DEFAULT_MAX_BUFFER,
     });
-  } catch (error) {
+  } catch (error: unknown) {
+    const failure = error !== null && typeof error === "object" ? error : {};
+    const stderr = "stderr" in failure ? failure.stderr : undefined;
+    const stdout = "stdout" in failure ? failure.stdout : undefined;
     // Server log only: the UI shows the reason enum, never raw output.
-    warn(
-      opts.subscriptionId,
-      `native check failed (${stderrHead((error as { stderr?: unknown }).stderr) || (error as Error).message})`
-    );
+    warn(opts.subscriptionId, `native check failed (${stderrHead(stderr) || errorMessage(error)})`);
     // sing-box reports on stderr, Mihomo logs its errors on stdout: the
     // resolver reads both.
-    const raw = checkOutput(error as { stderr?: unknown; stdout?: unknown });
+    const raw = checkOutput(stderr, stdout);
     const mark = opts.offending && raw ? opts.offending.resolve(raw, opts.offending.table) : null;
     if (mark) {
       return {
@@ -264,8 +270,8 @@ function swapCandidate(
     if (current.text !== null && current.mode !== null) {
       try {
         deps.chmodSync(candidate, current.mode);
-      } catch (error) {
-        warn(opts.subscriptionId, `cannot align candidate mode (${(error as Error).message})`);
+      } catch (error: unknown) {
+        warn(opts.subscriptionId, `cannot align candidate mode (${errorMessage(error)})`);
         return { status: "beside", beside: "write_failed" };
       }
     }
@@ -273,9 +279,9 @@ function swapCandidate(
       deps.renameSync(opts.adoptedPath, previous);
     }
     deps.renameSync(candidate, opts.adoptedPath);
-  } catch (error) {
+  } catch (error: unknown) {
     restoreBackup(opts, current.text !== null, previous, deps.renameSync);
-    warn(opts.subscriptionId, `replace failed (${(error as Error).message})`);
+    warn(opts.subscriptionId, `replace failed (${errorMessage(error)})`);
     return { status: "beside", beside: "write_failed" };
   }
   // The beside copy from earlier runs is stale once replaced.
@@ -326,10 +332,7 @@ function restoreBackup(
   if (!hadAdopted) return;
   try {
     renameSync(previous, opts.adoptedPath);
-  } catch (restoreError) {
-    warn(
-      opts.subscriptionId,
-      `replace failed and restore failed (${(restoreError as Error).message})`
-    );
+  } catch (restoreError: unknown) {
+    warn(opts.subscriptionId, `replace failed and restore failed (${errorMessage(restoreError)})`);
   }
 }

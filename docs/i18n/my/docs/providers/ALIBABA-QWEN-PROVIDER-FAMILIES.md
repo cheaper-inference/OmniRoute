@@ -4,8 +4,7 @@
 
 ---
 
-ဤစာတမ်းတွင်
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) အတွက် အကောင်အထည်ဖော်မှုဆိုင်ရာ ဆုံးဖြတ်ချက်ကို မှတ်တမ်းတင်ထားသည်။ အများသုံးထုတ်ကုန်များကို ပံ့ပိုးသူအုပ်စု လေးခုအဖြစ် ကိုယ်စားပြုထားသည်။ ဒေသသည် ချိတ်ဆက်မှုဒေတာဖြစ်ပြီး သီးခြားထုတ်ကုန်တစ်ခု မဟုတ်ပါ။
+ဤစာတမ်းသည် [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) အတွက် အကောင်အထည်ဖော်မှုဆုံးဖြတ်ချက်ကို မှတ်တမ်းတင်ထားသည်။ အများသူငှာ ထုတ်ကုန်များကို ပံ့ပိုးပေးသည့် မိသားစုလေးခုအဖြစ် ကိုယ်စားပြုပါသည်။ ဒေသသည် ချိတ်ဆက်ဒေတာ၊ သီးခြားထုတ်ကုန်တစ်ခုမဟုတ်ပါ။
 
 ## ဆုံးဖြတ်ချက်
 
@@ -20,16 +19,16 @@
 
 Qwen Cloud ၏ အသုံးပြုသလောက် ပေးချေမှုနှင့် Alibaba Cloud Model Studio တို့သည် လက်ရှိတွင် DashScope နှင့် သဟဇာတဖြစ်သော runtime host များကို အတူတူအသုံးပြုသော်လည်း၊ အသုံးပြုသူများသည် မတူညီသော ထုတ်ကုန်မျက်နှာပြင်များမှတစ်ဆင့် key များရယူပြီး account များကို စီမံခန့်ခွဲသောကြောင့် ၎င်းတို့ကို သီးခြားပံ့ပိုးသူ အမှတ်သညာများအဖြစ် ဆက်လက်ထားရှိသည်။ Alibaba နှင့် Qwen Cloud Token Plan ထုတ်ကုန်များသည် မတူညီသော endpoint အုပ်စုများကို အသုံးပြုသောကြောင့် ထုတ်ကုန်လေးခုလုံးကို သီးခြား provider ID များအဖြစ် ဆက်လက်ထားရှိသည်။
 
-## Endpoint ဇယား
+## အဆုံးမှတ်မက်ထရစ်
 
-| ပံ့ပိုးသူအုပ်စု         | `global-sg`                                                              | `china-beijing`                                                      | Wire format |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| ပံ့ပိုးသူမိသားစု        | `global-sg`                                                              | `china-beijing`                                                      | ကြိုးပုံစံ |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-API key နှင့် endpoint တို့သည် ထုတ်ကုန်နှင့် ဒေသတူညီရမည်။ ဒေသတစ်ခုကို ရွေးချယ်ခြင်းဖြင့် အတည်ပြုစစ်ဆေးမှုနှင့် ပုံမှန် request များတွင် အသုံးပြုသည့် ကြိုတင်သတ်မှတ် endpoint ကို ပြောင်းလဲစေသည်။
+API သော့နှင့် အဆုံးမှတ်သည် တူညီသောထုတ်ကုန်နှင့် ဒေသနှင့်သက်ဆိုင်သည်။ ဒေသတစ်ခုကို ရွေးချယ်ခြင်းသည် တရားဝင်မှုနှင့် ပုံမှန်တောင်းဆိုမှုများဖြင့် အသုံးပြုသည့် ကြိုတင်သတ်မှတ်မှတ်ကို ပြောင်းလဲစေသည်။
 
 ## ချိတ်ဆက်မှုဆိုင်ရာ သတ်မှတ်ချက်
 

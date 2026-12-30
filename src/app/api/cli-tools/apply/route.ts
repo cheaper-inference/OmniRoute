@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,6 +7,7 @@ import { generateConfig, redactGeneratedConfig } from "@/lib/cli-helper/config-g
 import { readPrivateConfigFile, writePrivateConfigFile } from "@/lib/cli-helper/privateConfigFile";
 import { guardCliConfigWrite } from "@/lib/api/cliConfigWriteGuard";
 import { getCliPrimaryConfigPath, normalizeCliToolId } from "@/shared/services/cliRuntime";
+import { recordClaudeGatewayUrlFromSettings } from "@/shared/services/claudeGatewayUrls";
 import {
   configRequestSchema,
   configError,
@@ -13,8 +15,12 @@ import {
   privateConfigResponse,
 } from "@/lib/cli-helper/configRequest";
 
+const PLAN_FINGERPRINT_PATTERN = /^p1:[0-9a-f]{32}$/;
+
 const applySchema = configRequestSchema.extend({
   dryRun: z.boolean().optional(),
+  /** `planFingerprint` from a dry run. When set, apply refuses if the plan has moved. */
+  planFingerprint: z.string().regex(PLAN_FINGERPRINT_PATTERN).optional(),
 });
 
 /** The host-side command that does the same job when OmniRoute is containerised. */
@@ -37,6 +43,61 @@ function ensureBackup(configPath: string): string | null {
   return backupPath;
 }
 
+/**
+ * Token for "what this apply would do now": the tool, the target path, the current file
+ * bytes and the redacted config it would write (which carries the merged contribution and
+ * the model roster). Secret-free; an optimistic check, never authorization.
+ */
+function computePlanFingerprint(
+  toolId: string,
+  configPathOrNull: string | null | undefined,
+  safeContent: string
+): string {
+  const configPath = configPathOrNull || "";
+  let current: string;
+  try {
+    current = `file:${readPrivateConfigFile(configPath)}`;
+  } catch (error) {
+    current = (error as NodeJS.ErrnoException).code === "ENOENT" ? "absent" : "unreadable";
+  }
+  return `p1:${opaqueTokenFingerprint(JSON.stringify([toolId, configPath, current, safeContent]), { length: 32 })}`;
+}
+
+/**
+ * The plan the caller confirmed no longer matches the file or the request: refuse and answer
+ * with the current plan. Null when no fingerprint was sent or it still matches.
+ */
+function stalePlanRefusal(
+  planFingerprint: string | undefined,
+  currentFingerprint: string,
+  configPath: string,
+  safeContent: string
+): Response | null {
+  if (!planFingerprint || planFingerprint === currentFingerprint) return null;
+  return privateConfigResponse(
+    {
+      error: "The config changed since the preview. Review the current plan and apply again.",
+      configPath,
+      content: safeContent,
+      planFingerprint: currentFingerprint,
+    },
+    409
+  );
+}
+
+/**
+ * Lets every reader recognize the Claude Code base URL just written as OmniRoute's (#22815).
+ * The file is already written: a failure here costs only that recognition, not the apply.
+ */
+function recordClaudeGatewayAfterApply(toolId: string, content: string): void {
+  if (toolId !== "claude") return;
+  try {
+    recordClaudeGatewayUrlFromSettings(content);
+  } catch (error) {
+    console.warn("Could not record the Claude gateway URL:", error);
+  }
+}
+
 // POST /api/cli-tools/apply - Apply config for a specific tool
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
@@ -57,7 +118,7 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return configError(400, "Invalid config request");
     }
-    const { toolId, baseUrl, apiKey, model, dryRun } = parsed.data;
+    const { toolId, baseUrl, apiKey, model, dryRun, planFingerprint } = parsed.data;
     const canonicalToolId = normalizeCliToolId(toolId);
 
     const result = await generateConfig(canonicalToolId, {
@@ -73,17 +134,20 @@ export async function POST(request: Request) {
       );
     }
     const safeContent = redactGeneratedConfig(result.content || "", [apiKey]);
+    const configPath = result.configPath || getCliPrimaryConfigPath(canonicalToolId);
+    const currentFingerprint = computePlanFingerprint(canonicalToolId, configPath, safeContent);
+    const migration = result.migration ? { migration: result.migration } : {};
 
     if (dryRun) {
       return privateConfigResponse({
         dryRun: true,
         configPath: result.configPath,
         content: safeContent,
-        ...(result.migration ? { migration: result.migration } : {}),
+        planFingerprint: currentFingerprint,
+        ...migration,
       });
     }
 
-    const configPath = result.configPath || getCliPrimaryConfigPath(canonicalToolId);
     if (!configPath) {
       return configError(400, "Unknown CLI tool");
     }
@@ -99,16 +163,21 @@ export async function POST(request: Request) {
       return refusal;
     }
 
+    // Nothing awaits between this check and the write below.
+    const stale = stalePlanRefusal(planFingerprint, currentFingerprint, configPath, safeContent);
+    if (stale) return stale;
+
     const backupPath = ensureBackup(configPath);
 
     writePrivateConfigFile(configPath, result.content!);
+    recordClaudeGatewayAfterApply(canonicalToolId, result.content!);
 
     return privateConfigResponse({
       success: true,
       configPath,
       backupPath,
       content: safeContent,
-      ...(result.migration ? { migration: result.migration } : {}),
+      ...migration,
     });
   } catch {
     return configError(500, "Failed to apply config");

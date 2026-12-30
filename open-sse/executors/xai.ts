@@ -1,10 +1,16 @@
 import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
+import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
+import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
+import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
+import { flattenXaiRootUnions, sanitizeXaiToolSchemas } from "../services/toolSchemaSanitizer.ts";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -179,13 +185,14 @@ function toXaiCustomFunctionTool(tool: JsonRecord): JsonRecord | null {
 function normalizeXaiResponsesBodyShape(out: JsonRecord): void {
   if (Array.isArray(out.tools)) {
     const tools = normalizeXaiResponsesTools(out.tools) ?? [];
-    if (tools.length > 0) out.tools = tools;
+    if (tools.length > 0) out.tools = sanitizeXaiToolSchemas(tools);
     else delete out.tools;
   }
   if (!Array.isArray(out.tools) || out.tools.length === 0) {
     delete out.tool_choice;
     delete out.parallel_tool_calls;
   }
+  delete out.stream_options;
   if (Array.isArray(out.input)) out.input = normalizeXaiResponsesInput(out.input);
 }
 
@@ -275,6 +282,28 @@ export class XaiExecutor extends BaseExecutor {
     return this.config.baseUrl;
   }
 
+  // xAI routes a request to the server that holds the conversation's cached prefix by the
+  // `x-grok-conv-id` header (same effect as `prompt_cache_key`, on Chat and Responses). One id per
+  // conversation and account; a request with no conversation identity sends none.
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string,
+    health?: Record<string, KeyHealth>,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    const convId = stableSessionUuid(
+      `${this.provider}:${credentials.connectionId ?? ""}`,
+      body,
+      clientHeaders,
+      { leaveToolsOut: true }
+    );
+    if (convId) headers["x-grok-conv-id"] = convId;
+    return headers;
+  }
+
   async refreshCredentials(
     credentials: ProviderCredentials,
     log?: ExecutorLog | null
@@ -362,10 +391,12 @@ export class XaiExecutor extends BaseExecutor {
         }
       }
       normalizeXaiResponsesBodyShape(out);
+      // xAI cannot decrypt reasoning another provider encrypted (e.g. a codex combo turn): 400.
+      if (Array.isArray(out.input)) out.input = stripForeignGrokBuildReasoning(out.input);
       // Keep model id from the routed request when the translator left it empty.
       if (out.model == null && model) out.model = model;
       // After chat→Responses expansion, `input` is what xAI counts toward 800.
-      return capXaiRequestHistory(out);
+      return capXaiRequestHistory(replaceUnsupportedImages(out, "xai"));
     }
 
     let modelId = typeof out.model === "string" ? out.model : model;
@@ -393,7 +424,16 @@ export class XaiExecutor extends BaseExecutor {
       if (effort) out.reasoning_effort = effort;
     }
 
-    return capXaiRequestHistory(out);
+    if (Array.isArray(out.tools)) out.tools = flattenXaiRootUnions(out.tools);
+    // xAI only streams a usage chunk when asked (#8).
+    const bodyDisablesStream = out.stream !== undefined && out.stream !== true;
+    const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;
+    const effectiveStream = stream && !bodyDisablesStream;
+    let withUsage = applyStreamUsageOptions(out, effectiveStream, disableStreamOptions);
+    if (effectiveStream && !disableStreamOptions) {
+      withUsage = { ...withUsage, stream: true };
+    }
+    return capXaiRequestHistory(replaceUnsupportedImages(withUsage, "xai"));
   }
 }
 

@@ -4,52 +4,34 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, at
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, at `src/app/(dashboard)/dashboard/plugins/`
 
-Kasama sa OmniRoute ang isang plugin system na tulad ng sa WordPress. Ang mga plugin ay mga nagsasariling
-directory — bawat isa ay may `plugin.json` manifest at isang entry file — na kumokonekta
-sa request pipeline (`onRequest` / `onResponse` / `onError`) at sa
-mga lifecycle event (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+Nagpapadala OmniRoute ng isang WordPress-style na plugin system. Ang mga plugin ay mga self-contained na direktoryo — bawat isa ay may `plugin.json` manifest at isang entry file na — na nakakabit sa pipeline ng kahilingan (`onRequest` / `onResponse` / `onError`) at sa mga kaganapan sa lifecycle (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-Ang **Plugin Marketplace** ang discovery layer sa ibabaw ng sistemang iyon. Nagbibigay ito
-ng catalog ng mga mai-install na plugin na maaaring i-browse. Bilang default, ang catalog ay isang
-maliit na built-in na seed registry; maaari itong ituro ng isang operator sa isang pasadyang remote
-registry URL, kung saan pinatitibay ang pag-fetch gamit ang DNS-resolving na SSRF guard
-(tingnan ang [Seguridad](#security)).
+Ang** Marketplace ng Plugin** ay ang discovery layer sa ibabaw ng system na iyon. Naglalantad ito ng naba-browse na catalog ng mga mai-install na plugin. Bilang default, ang catalog ay isang maliit na built-in na seed registry; maaaring ituro ito ng isang operator sa isang custom na remote registry URL, kung saan ang pagkuha ay pinatigas ng isang DNS-resolving SSRF guard (tingnan [ang Security](#security) ).
 
-Ang bawat ruta ng plugin ay **loopback-only** (Tier 1 — `LOCAL_ONLY`): naglo-load
-at nagpapatakbo ng code ang mga plugin sa mga child process, kaya hindi maaabot ang mga ruta mula sa
-isang non-loopback origin anuman ang auth. Tingnan ang
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Ang bawat ruta ng plugin ay** loopback-lamang** (Tier 1 — `LOCAL_ONLY`): ang mga plugin ay naglo-load at nagpapatupad ng code sa mga proseso ng bata, kaya ang mga ruta ay hindi maabot mula sa isang hindi loopback na pinagmulan anuman ang auth. Tingnan [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
-## Paano Ito Magkakaugnay
+## Paano Ito Nababagay Together
 
 ```
 Dashboard (/dashboard/plugins)
-  ├─ Tab na "Naka-install" → GET /api/plugins            (listPlugins)
-  │                          POST /api/plugins/scan      (pluginManager.scan)
-  │                          POST /api/plugins/{name}/activate|deactivate
-  │                          DELETE /api/plugins/{name}   (i-uninstall)
-  └─ Tab na "Marketplace"  → GET /api/plugins/marketplace
-                               → listMarketplacePlugins()
-                                 ├─ walang pasadyang URL → built-in na SEED_REGISTRY
-                                 └─ pasadyang URL → isSafeMarketplaceUrl() SSRF guard
-                                                   → safeOutboundFetch(guard:"public-only")
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
+                          → listMarketplacePlugins()
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Registry layer** — `src/lib/plugins/marketplace.ts`: inililista / hinahanap ang
-  catalog, at bumabalik sa seed registry kapag may anumang pagkabigo.
-- **Lifecycle layer** — `src/lib/plugins/manager.ts` (`pluginManager` singleton):
-  pag-install, pag-upgrade, pag-activate, pag-deactivate, pag-uninstall, pag-scan, pag-load sa startup.
-- **Manifest layer** — `src/lib/plugins/manifest.ts`: Zod schema + mga default para sa
-  `plugin.json`.
-- **Scanner** — `src/lib/plugins/scanner.ts`: tumutuklas ng mga plugin sa disk sa ilalim ng
-  directory ng plugin.
-- **Loader** — `src/lib/plugins/loader.ts`: sinisimulan ang bawat plugin sa isang nakahiwalay na
-  child process at namamagitan sa mga hook call sa pamamagitan ng IPC.
+- **Layer ng rehistro** — `src/lib/plugins/marketplace.ts`: naglilista / naghahanap sa catalog, bumabalik sa seed registry sa anumang pagkabigo.
+- **Layer ng lifecycle** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): i-install, i-upgrade, i-activate, i-deactivate, i-uninstall, i-scan, startup load.
+- **Manifest na layer** — `src/lib/plugins/manifest.ts`: Zod schema + default para sa `plugin.json`.
+- **Scanner** — `src/lib/plugins/scanner.ts`: natutuklasan ang mga plugin sa disk sa ilalim ng direktoryo ng plugin.
+- **Loader** — `src/lib/plugins/loader.ts`: nagpapalabas ng bawat plugin sa isang hiwalay Node.js child na proseso at ang mga broker ay nag-hook ng mga tawag sa IPC. Ang bata ay hindi isang sandbox (tingnan ang "Paghihiwalay ng pagpapatupad ng plugin" sa ibaba).
 
 ## Catalog ng Marketplace
 
@@ -85,34 +67,32 @@ body, nagla-log ng babala ang `listMarketplacePlugins()` at bumabalik sa seed li
 
 ## REST API
 
-Ang lahat ng endpoint ay nangangailangan ng management auth (`requireManagementAuth`) **at**
-loopback-only — nakalista ang `/api/plugins` at `/api/plugins/` sa
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
+Ang lahat ng endpoint ay nangangailangan ng management auth (`requireManagementAuth`)** at** ay loopback-only — `/api/plugins` at `/api/plugins/` ay nakalista sa `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Endpoint                         | Paraan | Paglalarawan                                                                         |
-| -------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `/api/plugins`                   | GET    | Ilista ang mga naka-install na plugin (opsyonal na `?status=` filter)                |
-| `/api/plugins`                   | POST   | Mag-install ng plugin mula sa absolute na lokal na path                              |
-| `/api/plugins/scan`              | POST   | I-scan ang direktoryo ng plugin at irehistro ang mga bagong plugin                   |
-| `/api/plugins/marketplace`       | GET    | Ilista ang mga entry sa catalog ng marketplace                                       |
-| `/api/plugins/[name]`            | GET    | Kunin ang mga detalye ng naka-install na plugin                                      |
-| `/api/plugins/[name]`            | DELETE | Mag-uninstall ng plugin                                                              |
-| `/api/plugins/[name]/activate`   | POST   | I-activate (i-load + irehistro ang mga hook)                                         |
-| `/api/plugins/[name]/deactivate` | POST   | I-deactivate (patakbuhin ang `onDeactivate`, alisin sa pagkakarehistro ang mga hook) |
-| `/api/plugins/[name]/config`     | GET    | Kunin ang config ng plugin + config schema                                           |
-| `/api/plugins/[name]/config`     | PUT    | I-update ang config ng plugin (bine-validate laban sa schema)                        |
+| Endpoint                           | Pamamaraan | Paglalarawan                                                               |
+| ---------------------------------- | ---------- | -------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET        | Maglista ng mga naka-install na plugin (opsyonal `?status=` filter)        |
+| `/api/plugins`                     | POST       | Mag-install ng plugin mula sa direktoryo ng mga pinagmumulan ng plugin     |
+| `/api/plugins/scan`                | POST       | I-scan ang direktoryo ng plugin at magrehistro ng mga bagong plugin        |
+| `/api/plugins/marketplace`         | GET        | Maglista ng mga entry sa catalog ng marketplace                            |
+| `/api/plugins/marketplace/install` | POST       | Mag-install ng marketplace plugin ayon sa pangalan (+ bersyon)             |
+| `/api/plugins/[name]`              | GET        | Kunin ang mga detalye ng naka-install na plugin                            |
+| `/api/plugins/[name]`              | DELETE     | Mag-uninstall ng plugin                                                    |
+| `/api/plugins/[name]/activate`     | POST       | I-activate (i-load + register hook)                                        |
+| `/api/plugins/[name]/deactivate`   | POST       | I-deactivate (fire `onDeactivate`, alisin sa pagkakarehistro ang mga hook) |
+| `/api/plugins/[name]/config`       | GET        | Kunin ang plugin config + config schema                                    |
+| `/api/plugins/[name]/config`       | PUT        | I-update ang config ng plugin (na-validate laban sa schema)                |
 
-Tumatanggap ang `status` filter ng `GET /api/plugins` ng isa sa
-`installed` / `active` / `inactive` / `error`. Nagbabalik ng `400` ang di-wastong value.
+Ang `GET /api/plugins` `status` filter ay tumatanggap ng isa sa `installed` / `active` / `inactive` / `error`. Ang isang di-wastong halaga ay nagbabalik `400`.
 
-### Ilista ang mga naka-install na plugin
+### Maglista ng mga naka-install na plugin
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Mag-install mula sa lokal na path
+### I-install mula sa isang lokal na landas
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -121,10 +101,9 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-Dapat ay **absolute** ang `path` at hindi ito maaaring maglaman ng mga `..` traversal segment o
-null byte (ipinatutupad ng Zod). Dapat maglaman ang source directory ng wastong
-`plugin.json` (o maging parent ng isa). Kapag matagumpay, ang response ay `201` kasama ang
-row ng naka-install na plugin.
+Ang `path` ay dapat na isang** ganap** landas patungo sa isang direktoryo** sa loob ng direktoryo ng mga mapagkukunan ng plugin** : `plugin-sources` sa tabi ng ugat ng plugin, kaya `~/.omniroute/plugin-sources/` bilang default, o `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` kapag nakatakda ang variable na iyon (`getPluginSourcesDir()` sa `src/lib/plugins/installSource.ts`). Kopyahin o i-clone muna ang plugin doon. Ang pag-install ay tinanggihan ng `400` kapag ang path ay naglalaman ng `..` o isang null byte, nasa labas ng direktoryo na iyon, nalutas sa labas nito sa pamamagitan ng isang symlink, naglalaman ng isang symlink na ang target ay nasa labas nito, o kapag ang direktoryo ay wala. Ang direktoryo ng pinagmulan ay dapat maglaman ng wastong `plugin.json` (o maging magulang ng isa). Sa tagumpay ang tugon ay `201` na may naka-install na hilera ng plugin.
+
+Hindi tulad ng iba pang mga ruta ng plugin, ang isang ito ay nangangailangan ng kredensyal ng pamamahala (isang sesyon ng dashboard o isang API key na nasasakupan ng pamamahala) kahit na hindi pinagana ang pag-log in (`requireLogin=false`): ang pag-install ng code ay hindi kailanman isang hindi kilalang aksyon. Ang parehong naaangkop sa `POST /api/plugins/marketplace/install` (body `{ "name": "<plugin>" }`).
 
 ### Mag-browse sa marketplace
 
@@ -132,6 +111,41 @@ row ng naka-install na plugin.
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Naka-sign na pag-install (opt-in)
+
+Sa likod ng `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` feature flag (naka-off bilang default), `POST /api/plugins/marketplace/install` ay nag-i-install lamang mula sa** opisyal na nilagdaang index** . Kapag na-flag off, walang nalalapat sa ibaba at ang orihinal na kontrata (kabilang ang isang custom na registry URL) ay hindi nagbabago.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Kinakailangan ang `version` sa mode na ito. Mga hakbang, lahat sa `src/lib/plugins/`:
+
+1. Kunin ang index at ang nakahiwalay na lagda nito (`marketplace.ts`, sa pamamagitan ng `safeOutboundFetch` na may `public-only` guard, mga timeout at mga takip ng laki).
+2. sinusuri ng `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) ang Ed25519 signature sa ibabaw ng** eksaktong byte** natanggap, na may anumang kasalukuyang pinagkakatiwalaang key, at pagkatapos lamang ay i-parse ang mga ito ng isang saradong Zod schema: HTTPS download URL, mandatoryong SHA-256 bawat package, natatanging pangalan na bersyon +, at isang `issuedAt` / `expiresAt` na window na dapat maglaman ng kasalukuyang oras.
+3. Hanapin ang eksaktong `name` + `version` sa na-verify na index.
+4. I-download ang package at ikinukumpara `verifyMarketplaceArchive()` ang SHA-256 nito sa digest ng mga nilagdaang listahan ng index.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) ay nag-unpack ng parehong mga byte sa isang pribadong direktoryo ng pagtatanghal. Nagsusulat lamang ito ng mga regular na file at direktoryo, at tumatanggi sa mga link, absolute o `..` path, backslashes, NUL byte, duplicate na path, higit sa 2000 entry at higit sa 50 MiB na na-unpack. Ang archive ay dapat na may eksaktong isang `plugin.json`, sa ugat o isang direktoryo pababa, na ang `name` at `version` ay katumbas ng nilagdaang entry.
+6. Pagkatapos lamang ay tinawag `pluginManager.install()`, kasama ang na-extract na direktoryo. Kabilang dito ang upgrade path ng isang naka-install na plugin.
+
+Ang isang pagkabigo sa isang hakbang sa pag-verify ay nagtataas ng isang `MarketplaceIntegrityError` bago maabot ang manager, kaya ang isang naka-install na plugin at ang nakarehistrong bersyon nito ay mananatiling tulad ng dati. Ang isang error na itinaas ng `pluginManager.install()` ay sumusunod sa kasalukuyang gawi ng manager at maaaring iwanang nakarehistro ang plugin. Ang tugon para sa pagkabigo sa pag-verify ay isang nakapirming mensahe (`400` verification failure, `404` unknown name + version, `502` index o package na hindi maabot, `503` not configured) na may nabigong hakbang sa `error.reason`; Ang mga upstream host, path at stack traces ay hindi na ibinalik.** Ang isang pagkabigo ng signed mode ay hindi kailanman nagbibigay-daan sa isang unsigned install** : hindi binabasa ng mode na ito ang setting `pluginMarketplaceUrl`.
+
+#### Ang ibinibigay ng may-ari bago buksan ang bandila
+
+Ang trust anchor ay `OFFICIAL_MARKETPLACE_TRUST` sa `src/lib/plugins/marketplaceIntegrity.ts`. Nagpapadala ito** walang laman** :
+
+- `keys`: ang opisyal na Ed25519 (mga) pampublikong key, base64 SPKI-DER o PEM. Para sa isang pag-ikot, idagdag ang bagong key at bigyan ang luma ng `notAfter` para sa overlap na window; nilaktawan ang mga retired at malformed key. Ang mga pampublikong susi lamang ang nabibilang sa repositoryo.
+- `indexUrl` at `signatureUrl`: HTTPS URLs ng index JSON at ng nakahiwalay na lagda nito (base64 Ed25519 sa mga eksaktong index byte).
+
+Bagama't walang laman ang alinman sa mga ito, ang pagpapagana sa flag ay ginagawang mabigo ang bawat pag-install gamit ang `503` ("not configured"): ang flag ay hindi maaaring gamitin upang i-bypass ang anuman.
+
+#### Mga custom na rehistro (hakbang sa hinaharap)
+
+Sinasaklaw ng nilagdaang pag-verify ang opisyal na index lamang. Ang isang custom na registry na nilagdaan gamit ang isang key na pinili ng operator ay isang hiwalay, sa susunod na hakbang: magdaragdag ito ng pangalawang `MarketplaceTrustSource` (index URL, signature URL, mga key) na pinili ng isang tahasang field ng kahilingan sa pag-install. Ang extension point ay nakadokumento sa `marketplaceIntegrity.ts`; hindi ito ipinatupad, at ang setting `pluginMarketplaceUrl` ay hindi kailanman itinuturing bilang pinagmumulan ng pinagkakatiwalaan.
 
 ### I-update ang config ng plugin
 
@@ -142,10 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-Bine-validate ng `PUT .../config` ang bawat ibinigay na value laban sa
-`configSchema` ng plugin (idineklara sa manifest): sinusunod ng mga `number` field ang `min`/`max`,
-at dapat tumugma ang mga `select` field sa idineklarang `enum`. Pinapayagan ang mga key na wala
-sa schema.
+pinapatunayan ng `PUT .../config` ang katawan laban sa `configSchema` ng plugin (ipinahayag sa manifest) na may `validatePluginConfig()` mula sa `src/lib/plugins/manifest.ts`: dapat ideklara ang bawat key sa schema, dapat tumugma ang mga value sa ipinahayag na uri, parangalan ng `number` field `min`/`max`, at dapat tumugma ang mga field `select` sa ipinahayag na `enum`. Ang anumang paglabag ay nagbabalik `400` at walang nakaimbak. Ang isang plugin na nagdedeklara ng walang `configSchema` ay walang mga susi na maaaring i-configure, kaya tinanggihan ang kahilingan gamit ang `400` ("Hindi nagdedeklara ang plugin ng anumang mga susi na maaaring i-configure").
 
 ## Configuration
 
@@ -203,83 +214,58 @@ Nagbibigay ang tab na "Marketplace" ng dashboard ng field para sa URL na ito (mu
 
 ## Seguridad
 
-### Antas ng ruta — loopback lamang
+### Route tier — loopback lang
 
-Nagpapatakbo ang mga plugin ng code sa mga inilulunsad na child process, kaya ang buong surface ng `/api/plugins`
-ay inuuri bilang `LOCAL_ONLY` (Tier 1). Walang kondisyong ipinapatupad ang loopback
-**bago** ang anumang pagsusuri sa auth, kaya kahit makarating sa
-machine sa pamamagitan ng tunnel ang isang na-leak na management token, hindi pa rin ito makakapag-install,
-makakapag-activate, o makakapag-uninstall ng plugin.
-Tingnan ang [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) at
-Mahihigpit na Panuntunan #15 / #17.
+Ang mga plugin ay nagpapatupad ng code sa mga spawned child na proseso, kaya ang buong `/api/plugins` surface ay nauuri `LOCAL_ONLY` (Tier 1). Ang pagpapatupad ng loopback ay tumatakbo nang walang kondisyon** dati** anumang auth check, kaya hindi pa rin makapag-install, makapag-activate, o makapag-uninstall ng plugin ang isang leaked na token ng pamamahala na umaabot sa kahon sa ibabaw ng tunnel. Tingnan ang [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) at Hard Rules #15 / #17.
 
-### SSRF guard ng marketplace registry
+### Marketplace registry SSRF guard
 
-Ang isang custom na registry URL ay configuration na maaaring maimpluwensiyahan ng attacker, kaya bago
-ito i-fetch, pinapatakbo ito ng `listMarketplacePlugins()` sa dalawang layer:
+Ang custom na registry URL ay maimpluwensyang configuration ng attacker, kaya bago ito kunin, pinapatakbo ito ng `listMarketplacePlugins()` sa dalawang layer:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - Tinatanggihan ang anumang hindi `http:` / `https:`.
-   - Tinatanggihan ang mga literal na private/loopback/link-local/ULA host (IPv4 **at** IPv6,
-     kabilang ang IPv4-mapped) sa pamamagitan ng canonical na `isPrivateHost`
-     (`src/shared/network/outboundUrlGuard.ts`).
-   - Nire-resolve ang **parehong** `A` at `AAAA` record at tinatanggihan kung **alinman** sa mga na-resolve na
-     address ay private — isinasara nito ang public-hostname → private-IP bypass.
-   - **Fails closed**: tinatanggihan ang URL kapag nabigo ang DNS resolution.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): muling inilalapat ang public-only na URL
-   guard sa oras ng pag-fetch at **hinaharang ang mga redirect** (walang public → private na `30x`
-   pivot).
+   - Tinatanggihan ang anumang bagay na hindi `http:` / `https:`.
+   - Tinatanggihan ang mga literal na private/loopback/link-local/ULA host (IPv4** at** IPv6, kabilang ang IPv4-mapped) sa pamamagitan ng canonical `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`).
+   - Resolve** pareho** `A` at `AAAA` record at tinatanggihan kung** anuman** Ang nalutas na address ay pribadong — na isinasara ang public-hostname → private-IP bypass.
+   - **Nabigo sarado** : tinatanggihan ng pagkabigo DNS resolution ang URL.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): muling inilalapat ang pampublikong-lamang URL guard sa oras ng pagkuha at** hinaharangan ang mga pag-redirect** (walang pampublikong → pribadong `30x` pivot).
 
-Ang URL na bumagsak sa alinmang layer ay hindi nagpapatigil sa request — tahimik na
-bumabalik ang marketplace sa built-in na seed registry at nagla-log ng babala.
+Ang isang URL na nabigo sa alinmang layer ay hindi naa-abort ang kahilingan — ang marketplace ay tahimik na bumabalik sa built-in na seed registry at nag-log ng isang babala.
 
-> Pinatibay ang guard na ito sa PR #3774 partikular upang i-resolve ang A + AAAA at gamitin
-> ang canonical na `isPrivateHost` sa halip na pagsusuring IPv4-only.
+> Ang guard na ito ay pinatigas sa PR #3774 partikular na upang malutas ang A + AAAA at gamitin ang canonical `isPrivateHost` sa halip na isang IPv4-only check.
 
-### Isolation ng pagpapatakbo ng plugin
+### Paghihiwalay ng pagpapatupad ng plugin
 
-- **Process isolation** — naglulunsad ang `loadPlugin()` (`src/lib/plugins/loader.ts`) ng
-  bawat plugin sa hiwalay na Node.js child process at nakikipag-ugnayan sa pamamagitan ng IPC.
-  May timeout ang mga hook call na may `SIGTERM` → `SIGKILL` escalation.
-- **Env allowlist** — tumatanggap lamang ang child ng naka-allowlist na hanay ng mga environment
-  variable; ibinibigay lamang ang mas malawak na hanay kapag hinihiling ng manifest ang
-  `env` permission.
-- **Path containment** — tinitiyak ng install/upgrade/uninstall na ang plugin
-  directory at `manifest.main` ay nare-resolve **sa loob** ng pinamamahalaang plugin root
-  bago ang anumang pagkopya o recursive delete (bilang proteksiyon laban sa mga binagong DB path at
-  `../` traversal sa `manifest.main`). Nire-resolve ng activation ang mga symlink sa pamamagitan ng
-  `realpath` at tumatangging mag-load ng entry point na lumalabas sa plugin
-  directory.
-- **Opsyonal na integrity pin** — maaaring magdeklara ang manifest ng `integrity`
-  (`sha256-<base64>`, SRI format) field. Kapag naroon, bine-verify ng loader ang
-  hash ng entry file sa oras ng pag-load at tumatangging mag-activate kapag hindi ito tugma. Isa itong
-  opt-in na pagtukoy sa pagbabago, **hindi** isang security boundary — ang loopback-only na routing
-  at permission model ang mga tunay na boundary.
+> **Ang mga plugin ay hindi naka-sandbox bilang default.** Ang bata ay isang ordinaryong proseso Node.js na tumatakbo bilang gumagamit ng OmniRoute, na walang konteksto VM at walang mga flag ng pahintulot ng Node.js, kaya maaaring basahin at isulat ng plugin code ang anumang file na magagawa ng user, magpatakbo ng mga programa at maabot ang network. `requires.permissions` ay nagpapasya lamang kung aling mga variable ng kapaligiran ang matatanggap ng bata; ang iba pang mga pahintulot ay hindi ipinapatupad. Ang opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` feature flag (naka-off bilang default) ay nagpapatakbo ng bawat plugin sa ilalim ng Node.js permission model na binuo mula sa mga pahintulot na iyon, maliban sa `network`, na hindi maaaring paghigpitan ng Node.js (tingnan [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Mag-install lamang ng mga plugin na pinagkakatiwalaan mo. Ang hangganan ng proseso sa ibaba ay naglalaman ng mga pag-crash at hang; hindi ito hangganan ng seguridad.
+
+- **Pagbubukod ng proseso** — `loadPlugin()` (`src/lib/plugins/loader.ts`) ay naglalabas ng bawat plugin sa isang hiwalay Node.js child na proseso at nakikipag-ugnayan sa IPC. Ang mga hook call ay may timeout na may `SIGTERM` → `SIGKILL` escalation.
+- **Env allowlist** — ang bata ay tumatanggap lamang ng isang pinapahintulutang hanay ng mga variable ng kapaligiran; ang mas malawak na hanay ay ibinibigay lamang kapag ang manifest ay humiling ng pahintulot ng `env`.
+- **I-install ang source containment** — `POST /api/plugins` ay nagbabasa lamang mula sa direktoryo ng mga pinagmumulan ng plugin (tingnan ang "I-install mula sa isang lokal na landas"): ang landas ay na-canonicalize sa `realpath`, dapat na mahigpit na manatili sa loob ng direktoryo na iyon, at ang isang punong pinagmumulan na may dalang symlink na lumalabas dito ay tinanggihan bago makopya ang anuman.
+- **Pagpigil sa landas** iginiit — install/upgrade/uninstall na ang direktoryo ng plugin at `manifest.main` ay nalutas** sa loob** ang pinamamahalaang ugat ng plugin bago ang anumang kopya o recursive na tanggalin (nagbabantay laban sa mga tampered DB path at `../` traversal sa `manifest.main`). Niresolba ng activation ang mga symlink sa pamamagitan ng `realpath` at tumatangging mag-load ng entry point na lumalabas sa direktoryo ng plugin.
+- **Opsyonal na pin ng integridad** — a manifest ay maaaring magdeklara ng `integrity` (`sha256-<base64>`, SRI format) na field. Kapag naroroon, ibe-verify ng loader ang entry file hash sa oras ng pag-load at tumangging mag-activate sa mismatch. Ito ay opt-in tamper-detection,** hindi** isang hangganan ng seguridad: hindi nito nililimitahan kung ano ang magagawa ng isang na-load na plugin.
+- **Walang mga kredensyal ng kliyente sa mga kawit** — ang konteksto na ipinasa sa `onRequest`, `onResponse` at `onError` ay may mga `authorization`, `x-api-key`, `proxy-authorization` at `cookie` na mga header na inalis, at ang API key record ay hindi nagdadala ng key value (`redactPluginContext()` sa `src/lib/plugins/hooks.ts`).
 
 ## Manifest (`plugin.json`)
 
-Bine-validate ng `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
+Napatunayan ni `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
 
-| Field              | Uri       | Mga Tala                                                               |
-| ------------------ | --------- | ---------------------------------------------------------------------- |
-| `name`             | string    | Kinakailangan; kebab-case (`^[a-z0-9-]+$`), 1–100 character            |
-| `version`          | string    | Kinakailangan; semver (`MAJOR.MINOR.PATCH`)                            |
-| `description`      | string?   | ≤ 500 character                                                        |
-| `author`           | string?   | ≤ 200 character                                                        |
-| `license`          | string?   | Default ay `MIT`                                                       |
-| `main`             | string?   | Entry file; default ay `index.js`                                      |
-| `source`           | enum?     | `local` \| `marketplace` (default ay `local`)                          |
-| `tags`             | string[]? | Mga tag sa paghahanap                                                  |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                                        |
-| `hooks`            | object?   | Mga boolean na nagdedeklara kung aling hook ang ipinapatupad ng plugin |
-| `skills`           | object[]? | Mga opsyonal na depinisyon ng skill                                    |
-| `enabledByDefault` | boolean?  | Awtomatikong i-activate kapag na-install                               |
-| `configSchema`     | object?   | Map ng mga config field (`string`/`number`/`boolean`/`select`)         |
-| `integrity`        | string?   | Opsyonal na `sha256-<base64>` entry-file pin                           |
+| Patlang            | Uri        | Mga Tala                                                                       |
+| ------------------ | ---------- | ------------------------------------------------------------------------------ |
+| `name`             | string     | Kinakailangan; kebab-case (`^[a-z0-9-]+$`), 1–100 character                    |
+| `version`          | string     | Kinakailangan; semver (`MAJOR.MINOR.PATCH`)                                    |
+| `description`      | string?    | ≤ 500 character                                                                |
+| `author`           | string?    | ≤ 200 character                                                                |
+| `license`          | string?    | Default sa `MIT`                                                               |
+| `main`             | string?    | Entry file; default sa `index.js`                                              |
+| `source`           | enum?      | `local` \| `marketplace` (mga default sa `local`)                              |
+| `tags`             | string []? | Maghanap ng mga tag                                                            |
+| `requires`         | object?    | `{ omniroute?, permissions[] }`                                                |
+| `hooks`            | object?    | Ang mga Boolean ay nagdedeklara kung aling mga hook ang ipinapatupad ng plugin |
+| `skills`           | bagay[]?   | Opsyonal na mga kahulugan ng kasanayan                                         |
+| `enabledByDefault` | boolean?   | Awtomatikong i-activate sa pag-install                                         |
+| `configSchema`     | object?    | Mapa ng config fields (`string`/`number`/`boolean`/`select`)                   |
+| `integrity`        | string?    | Opsyonal `sha256-<base64>` entry-file pin                                      |
 
-Ang mga permission ay nagmumula sa enum na
-`network` / `file-read` / `file-write` / `env` / `exec`.
+Ang mga pahintulot ay nakuha mula sa enum `network` / `file-read` / `file-write` / `env` / `exec`. Ang `env` lang ang may runtime effect (isang bahagyang mas malaking environment-variable allowlist para sa bata); ang iba ay mga deklarasyon at hindi ipinapatupad.
 
 ## Daloy ng Lifecycle
 
@@ -339,17 +325,14 @@ Sinusubaybayan ang mga metric/analytics ng plugin sa mga karagdagang talahanayan
 
 ## Dashboard
 
-Ang dashboard page sa `/dashboard/plugins`
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) ay nagbibigay ng dalawang tab:
+Ang pahina ng dashboard sa `/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) ay nagbibigay ng dalawang tab:
 
-- **Naka-install** — naglilista ng mga naka-install na plugin kasama ang kanilang mga idineklarang hook, isang
-  activate/deactivate toggle, isang uninstall button, at isang pagkilos na "Mag-scan para sa mga plugin"
-  (`POST /api/plugins/scan`).
-- **Marketplace** — ipinapakita ang catalog mula sa `GET /api/plugins/marketplace` na may isang
-  field para itakda ang custom na registry URL.
+- **Naka-install** — ay naglilista ng mga naka-install na plugin gamit ang kanilang mga ipinahayag na hook, isang activate/deactivate toggle, isang uninstall button, at isang "I-scan para sa mga plugin" na aksyon (`POST /api/plugins/scan`).
+- **Marketplace** Ipinapakita ng — ang catalog mula sa `GET /api/plugins/marketplace` na may field para itakda ang custom na registry URL.
 
-Makikita ang config page ng bawat plugin sa `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
+Palaging nagpapakita ang page ng babala na tumatakbo ang mga plugin na may ganap na mga pribilehiyo ng proseso ng OmniRoute.
+
+Ang isang per-plugin config page ay nakatira sa `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
 
 ## Tingnan Din
 

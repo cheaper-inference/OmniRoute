@@ -32,12 +32,12 @@ async function validateCatalogApiKey(apiKey: string): Promise<boolean> {
  * install exposed on the network — public IP, LAN, or a Docker bridge gateway,
  * which is deliberately NOT loopback (#14296) — keeps requiring a credential.
  */
-async function hasNoCredentialSurface(settings: Record<string, any>): Promise<boolean> {
+async function hasNoCredentialSurface(settings: Record<string, unknown>): Promise<boolean> {
   if (hasConfiguredPassword(settings) || hasConfiguredOidc(settings)) return false;
   if (process.env.INITIAL_PASSWORD) return false;
   try {
-    const { getApiKeysCount } = await import("@/lib/db/apiKeys");
-    return getApiKeysCount() === 0;
+    const { getPresentableApiKeysCount } = await import("@/lib/db/apiKeys");
+    return getPresentableApiKeysCount() === 0;
   } catch {
     // Fail closed: on a DB hiccup, assume keys exist and keep requiring auth.
     return false;
@@ -46,7 +46,7 @@ async function hasNoCredentialSurface(settings: Record<string, any>): Promise<bo
 
 export async function getModelCatalogAuthRejection(
   request: Request,
-  settings: Record<string, any>,
+  settings: Record<string, unknown>,
   headers: Record<string, string>
 ): Promise<Response | null> {
   const authRequired = await isAuthRequired(request);
@@ -92,6 +92,26 @@ export async function getModelCatalogAuthRejection(
 }
 
 /**
+ * The key that SCOPES a `/v1/models` listing: its cache bucket and per-key filters.
+ *
+ * `extractApiKey` reads `x-api-key` only next to `anthropic-version` or a Claude
+ * user agent, so a client that discovers models with a bare `x-api-key` used to be
+ * listed as anonymous. Scoping never rejects (an unknown key resolves to no
+ * metadata and the listing is returned unfiltered), so the bare header is accepted
+ * here, but only when the regular extraction found nothing, so it never overrides a
+ * key the regular extraction found.
+ *
+ * Never use this to accept or reject a request; `getModelCatalogAuthRejection`
+ * keeps the stricter `extractApiKey`.
+ */
+export function extractCatalogApiKey(request: Request): string | null {
+  const apiKey = extractApiKey(request);
+  if (apiKey) return apiKey;
+  const bare = request.headers.get("x-api-key")?.trim();
+  return bare ? bare : null;
+}
+
+/**
  * Detect the Codex CLI's model-catalog refresh client. Codex sends an `originator` header
  * of `codex_exec` (codex exec) / `codex_cli_rs` (interactive TUI) — see openai/codex
  * login/src/auth/default_client.rs DEFAULT_ORIGINATOR — and a matching `codex_*`
@@ -105,6 +125,19 @@ export function isCodexModelCatalogClient(request: Request): boolean {
   if (originator.startsWith("codex")) return true;
   const userAgent = headers.get("user-agent")?.toLowerCase() ?? "";
   return userAgent.startsWith("codex");
+}
+
+/**
+ * Whether the Codex catalog refresh gets the empty `models` array. Codex 0.174+ takes a decodable
+ * `models` array from a custom provider as its whole catalog, so an empty one leaves it without
+ * model metadata; without the key it keeps its bundled list. A ChatGPT login still needs the array.
+ */
+export function wantsEmptyCodexModels(request: Request): boolean {
+  if (!isCodexModelCatalogClient(request)) return false;
+  if (request.headers.has("chatgpt-account-id")) return true;
+  const version = new URL(request.url).searchParams.get("client_version") ?? "";
+  const [major, minor] = version.split(".").map(Number);
+  return !(major > 0 || minor >= 174);
 }
 
 /**

@@ -411,6 +411,23 @@ describe("ProxyConfigModal test connection (saved proxy)", () => {
     vi.restoreAllMocks();
   });
 
+  it("uses fresh reads and retires the entire load when the picker closes", async () => {
+    const reads: RequestInit[] = [];
+    installFetchMock((url, init) => {
+      if (init) reads.push(init);
+      return defaultProxyConfigResponses(url) || { body: {} };
+    });
+    const { root } = await renderProxyConfigModal();
+    expect(reads.length).toBeGreaterThanOrEqual(3);
+    expect(
+      reads.every((read) => read.cache === "no-store" && read.signal && !read.signal.aborted)
+    ).toBe(true);
+    await act(async () => {
+      root.render(null);
+    });
+    expect(reads.every((read) => read.signal?.aborted)).toBe(true);
+  });
+
   it("includes proxyId when testing a saved SOCKS5 registry proxy so the server can load its stored credentials", async () => {
     installFetchMock((url, init) => {
       const method = String(init?.method || "GET").toUpperCase();
@@ -457,5 +474,125 @@ describe("ProxyConfigModal test connection (saved proxy)", () => {
     );
     expect(testCall).toBeTruthy();
     expect(testCall?.body?.proxyId).toBe("socks5-1");
+  }, 20000);
+});
+
+describe("ProxyConfigModal with credentials the server answers as ***", () => {
+  beforeEach(() => {
+    (
+      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    fetchCalls = [];
+  });
+
+  afterEach(() => {
+    while (cleanupCallbacks.length > 0) {
+      cleanupCallbacks.pop()?.();
+    }
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const redactedLevelProxy = {
+    body: {
+      level: "provider",
+      id: "claude",
+      proxy: { type: "http", host: "legacy.local", port: "8080", username: "***", password: "***" },
+    },
+  };
+
+  function legacyOnlyResponses(url: string): MockResponse {
+    if (url.startsWith("/api/settings/proxy?level=provider")) return redactedLevelProxy;
+    return defaultProxyConfigResponses(url) || { status: 404, body: {} };
+  }
+
+  it("asks for the credentials again instead of saving a new proxy without them", async () => {
+    installFetchMock((url) => legacyOnlyResponses(url));
+    const { container } = await renderProxyConfigModal();
+
+    await clickButton(container, "save");
+    for (let i = 0; i < 5; i++) await flushEffects();
+
+    expect(
+      fetchCalls.some(
+        (call) =>
+          (call.method === "POST" || call.method === "PATCH") &&
+          call.url === "/api/settings/proxies"
+      )
+    ).toBe(false);
+    expect(container.textContent).toContain("errorRedactedCredentials");
+  });
+
+  it("does not test with *** as the password when no stored proxy can supply it", async () => {
+    installFetchMock((url) => legacyOnlyResponses(url));
+    const { container } = await renderProxyConfigModal();
+
+    await clickButton(container, "testConnection");
+    for (let i = 0; i < 5; i++) await flushEffects();
+
+    expect(fetchCalls.some((call) => call.url === "/api/settings/proxy/test")).toBe(false);
+    expect(container.textContent).toContain("errorRedactedCredentials");
+  });
+
+  it("tests the scope's own registry proxy by id so the server uses its stored credentials", async () => {
+    installFetchMock((url, init) => {
+      const method = String(init?.method || "GET").toUpperCase();
+      if (method === "GET" && url === "/api/settings/proxies") {
+        return {
+          body: {
+            items: [
+              {
+                id: "custom-proxy-1",
+                name: "Custom Provider Proxy (Claude)",
+                type: "http",
+                host: "own.local",
+                port: 8080,
+                username: "***",
+                password: "***",
+                source: "dashboard-custom",
+              },
+            ],
+            total: 1,
+          },
+        };
+      }
+      if (url.startsWith("/api/settings/proxies/assignments?") && url.includes("scope=provider")) {
+        return {
+          body: {
+            items: [{ proxyId: "custom-proxy-1", scope: "provider", scopeId: "claude" }],
+            total: 1,
+          },
+        };
+      }
+      if (url.startsWith("/api/settings/proxy?level=provider")) {
+        return {
+          body: {
+            level: "provider",
+            id: "claude",
+            proxy: {
+              type: "http",
+              host: "own.local",
+              port: 8080,
+              username: "***",
+              password: "***",
+            },
+          },
+        };
+      }
+      if (method === "POST" && url === "/api/settings/proxy/test") {
+        return { body: { success: true, publicIp: "203.0.113.9", latencyMs: 120 } };
+      }
+      return defaultProxyConfigResponses(url) || { status: 404, body: {} };
+    });
+    const { container } = await renderProxyConfigModal();
+
+    await clickButton(container, "testConnection");
+    await waitForCall((call) => call.method === "POST" && call.url === "/api/settings/proxy/test");
+
+    const testCall = fetchCalls.find(
+      (call) => call.method === "POST" && call.url === "/api/settings/proxy/test"
+    );
+    expect(testCall?.body?.proxyId).toBe("custom-proxy-1");
   }, 20000);
 });

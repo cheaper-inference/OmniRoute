@@ -123,23 +123,10 @@ cha 1 cha #9654 ("mlipuko wa kipindi kimoja hausababishi kipindi kingine kupata 
 kinatekelezwa na mfumo wa 1 bila masharti na na mfumo wa 2 mara tu chaguo la kujiunga
 linapowashwa.
 
-## 4. `/v1/responses` ndefu katika mchakato mmoja (nafasi-salama)
+## 4. `/v1/responses` ndefu ya mchakato mmoja (chumba cha kichwa chenye afya)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) iliongeza
-`tryAcquireHealthyHeadroom` ili ombi la pili lenye muundo mzito likubaliwe
-wakati heap iko chini ya `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Mkondo wa
-BYTE unaotumiwa na `admitChatRequest` (body zenye ukubwa ≥
-`OMNIROUTE_CHAT_LARGE_BODY_BYTES`, chaguo-msingi 256 KiB, ikijumuisha
-`POST /v1/responses`) hutumia **nafasi ileile**.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) imeongezwa `tryAcquireHealthyHeadroom` kwa hivyo ombi la pili lenye uzito wa kimuundo linakubaliwa wakati lundo liko chini ya `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Njia BYTE inayotumiwa na `admitChatRequest` ( miili ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, chaguo-msingi 256 KiB, pamoja na `POST /v1/responses`) hutumia** sawa** kutoroka.
 
-Huu ndio utaratibu unaotumika rasmi wa **mchakato mmoja** kwa zaidi ya miunganisho miwili
-ya SSE `/v1/responses` inayotumika kwa wakati mmoja: ongeza kiwango cha msingi + nafasi-salama
-tu kadiri heap na bajeti ya baiti zinazoendelea kuchakatwa katika mchakato mzima
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) zinavyoruhusu. Makumi ya viteja vya SSE vya
-muda mrefu (40–50) ni suala la bajeti hiyo ya kumbukumbu, si kikomo kisichobadilika cha
-bidhaa cha “upeo wa 2”. Heap iliyo chini ya shinikizo bado hukataa maombi kwa kutumia
-`503` inayoweza kujaribiwa tena ili #7849 isijirudie.
+Hii ndiyo inayoungwa mkono** mchakato mmoja** kichocheo cha zaidi ya SSE `/v1/responses` mbili ndefu zinazofanana : pandisha chumba cha msingi + kiafya kadri tu lundo na bajeti ya mchakato mzima wa inflight-byte (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) inavyoruhusu. Makumi ya wateja wa muda mrefu SSE (40-50) ni swali la bajeti ya kumbukumbu, sio kikomo cha bidhaa "max 2". Lundo lililoshinikizwa bado linamwaga na `503` inayoweza kujaribu tena ili #7849 isirudi.
 
-Ili **kuzidisha heap**, endesha `DATA_DIR` N zinazojitegemea (#11024). Kamwe usitumie
-`replicas > 1` kwenye faili moja ya SQLite (#10350). Sehemu hii haifungui upya
-utaratibu wa kuongeza ukubwa kupitia DATA_DIR.
+Kwa** kuzidisha chungu** , endesha N huru `DATA_DIR` s (#11024). Usiwahi `replicas > 1` kwenye faili moja SQLite (#10350). Sehemu hii si funguo tena la kichocheo DATA_DIR cha kuongeza kiwango.

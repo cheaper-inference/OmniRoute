@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import os from "node:os";
+import { z } from "zod";
+import { errorResponse } from "@omniroute/open-sse/utils/error";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +82,27 @@ function updateCpuMetrics() {
   return cachedMetrics;
 }
 
-export async function GET() {
+const keyUsageLimitsQuery = z.literal("1");
+
+export async function GET(request?: Request) {
+  let keyUsageLimits:
+    | Awaited<ReturnType<typeof import("@/lib/usage/apiKeyUsageLimits").getApiKeyUsageLimitMetrics>>
+    | undefined;
+  if (
+    request &&
+    keyUsageLimitsQuery.safeParse(new URL(request.url).searchParams.get("keyUsageLimits")).success
+  ) {
+    const { requireManagementAuth } = await import("@/lib/api/requireManagementAuth");
+    const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+    if (authError) return authError;
+    try {
+      const { getApiKeyUsageLimitMetrics } = await import("@/lib/usage/apiKeyUsageLimits");
+      keyUsageLimits = await getApiKeyUsageLimitMetrics();
+    } catch {
+      return errorResponse(503, "API key usage limit metrics unavailable");
+    }
+  }
+
   const { hostCpuPercent, processCpuPercent } = updateCpuMetrics();
 
   const totalMem = os.totalmem();
@@ -113,6 +135,7 @@ export async function GET() {
         uptimeSeconds: Math.round(process.uptime()),
         pid: process.pid,
       },
+      ...(keyUsageLimits && { keyUsageLimits }),
     },
     {
       headers: {

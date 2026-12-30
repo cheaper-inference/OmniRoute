@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Dee Ntọala
 
-The prod dere (`docker-compose.prod.yml`) na-eji `redis:8.6.2-alpine`. Tinye:
+The prod dere (`docker-compose.prod.yml`) na-eji `redis:8.8.5-alpine`. Tinye:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ Merik isi ihe ị ga-elele:
 
 ### 6. Redis-Dakọtara Sava
 
-Ihe nkesa ọ bụla a na-eji ebe a ga-emerịrị edemede Lua: njedebe ọnụego bụ otu `EVAL`. Na ihe nkesa na-enweghị Lua, `checkRateLimit()` na-edekọ `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` wee gụọ usoro ọ bụla, yabụ oyiri ọ bụla na-amanye oke n'onwe ya. Ụlọ ahịa nwekọrịta nnọkọ-mmekọrịta (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) na-agụkwa ma na-eji `EVAL` na-emelite atụdo; na-enweghị Lua ọ na-edekọ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` na oyiri ọ bụla na-edobe ntụtụ nke ya. Ọrụ ndị ọzọ na-eji iwu dị larịị (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes na setịpụ), na azụ azụ Redis cache semantic anaghị ezipụ iwu `FT.*`.
+Ihe nkesa ọ bụla a na-eji ebe a ga-emerịrị edemede Lua: njedebe ọnụego bụ otu `EVAL`. Na ihe nkesa na-enweghị Lua, `checkRateLimit()` na-edekọ `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` wee gụọ usoro ọ bụla, yabụ oyiri ọ bụla na-amanye oke n'onwe ya. Ụlọ ahịa nwekọrịta nnọkọ-mmekọrịta (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) na-agụkwa ma na-eji `EVAL` na-emelite atụdo; na-enweghị Lua ọ na-edekọ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` na oyiri ọ bụla na-edobe ntụtụ nke ya. Ọrụ ndị ọzọ na-eji iwu doro anya (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes na setịpụ), na azụ azụ Redis cache nke semantic anaghị eziga iwu `FT.*`.
 
 A nwalere ya na OmniRoute 3.8.52: KiviDB 1.2.0 jiri onyonyo Lua ya (`kividb/kividb:v1.2.0-lua`). Ihe njedebe ọnụego (gụnyere usoro nke abụọ na-ekekọrịta ọnụ ọgụgụ), cache auth, ụlọ ahịa oke, igwe ọkụ sekit, ụlọ ahịa cache semantic, na arịrịọ `/v1/chat/completions` site n'aka onye na-ahụ maka nkata gafere 18 n'ime nlele 19 na-agafe na Redis 8.10.3. Nke dị iche: `INCRBYFLOAT` na-echekwa `0.1 + 0.2` dị ka `0.30000000000000004` ebe Redis na-echekwa `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Ụlọ ahịa oke na-atụgharị ma na `parseFloat`, ma ọnụọgụ abụọ ahụ dị iche na ọnụọgụ ikpeazụ, ya mere ntụnyere nke dabara kpọmkwem na oke oke nwere ike ịpụta dị iche iche. Ụlọ ahịa mmekọ ọnụ abụghị akụkụ nke ọsọ ahụ. ( [ntọlite](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [nsonaazụ](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | cache nyocha — Redis→SQLite ọdịda azụ                                   |
 | `src/lib/quota/redisQuotaStore.ts` | Kewapụ onye ahịa Redis maka ụlọ ahịa oke nhọrọ                          |
 | `src/lib/quota/storeFactory.ts`    | Ọ na-agbanwe n'etiti ndị ọkwọ ụgbọ ala `sqlite` na `redis`              |
-| `docker-compose.prod.yml`          | Prod Redis akpa (onyinyo `redis:8.6.2-alpine`)                          |
+| `docker-compose.prod.yml`          | Prod Redis akpa (onyinyo `redis:8.8.5-alpine`)                          |
 | `.env.example`                     | Redis env vars akwụkwọ                                                  |
 | `src/app/api/local/redis/`         | API ụzọ maka dev container orchestration                                |
 | `bin/cli/commands/redis.mjs`       | CLI iwu maka dev container orchestration                                |

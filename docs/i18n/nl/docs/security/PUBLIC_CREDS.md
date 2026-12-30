@@ -4,28 +4,24 @@
 
 ---
 
-> **Bron van waarheid:** `open-sse/utils/publicCreds.ts`
-> **Tests:** `tests/unit/publicCreds.test.ts`
-> **Laatst bijgewerkt:** 2026-08-07 — v3.8.50
-> **Doelgroep:** Engineers die providers integreren die openbare OAuth client_id / client_secret / Firebase Web API-sleutels in hun openbare CLI's meeleveren.
-> **Status:** **VERPLICHT** voor alle nieuwe code waarin upstream-identificatoren worden ingesloten.
+> **Bron van waarheid:** `open-sse/utils/publicCreds.ts`** Testen:** `tests/unit/publicCreds.test.ts`** Publiek:** Ingenieurs die providers integreren die openbare OAuth client_id/client_secret/Firebase Web API sleutels verzenden in hun openbare CLIs.** Status:****MANDATORY** voor alle nieuwe code die upstream-identifiers insluit.
 
 ## Waarom dit bestaat
 
-- [OAuth 2.0 voor native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret voor geïnstalleerde apps zijn openbaar; PKCE biedt de daadwerkelijke beveiliging.
-- [Firebase API-sleutels](https://firebase.google.com/docs/projects/api-keys) — Webclient-identificatoren zijn bewust openbaar.
+- [OAuth 2.0 voor native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret voor geïnstalleerde apps zijn openbaar; PKCE zorgt voor de daadwerkelijke beveiliging.
+- [Firebase API sleutels](https://firebase.google.com/docs/projects/api-keys) — Webclient-ID's zijn openbaar.
 
-OmniRoute moet deze waarden insluiten, zodat gebruikers die geen `.env` configureren toch direct een werkende OAuth-flow krijgen. Zonder een ingesloten terugvalwaarde werken de Gemini-/Antigravity-providers niet meer voor gebruikers die het pad "gewoon klonen en uitvoeren" volgen.
+OmniRoute moet deze waarden insluiten, zodat gebruikers die `.env` niet configureren nog steeds een werkende OAuth -stroom uit de doos krijgen. Zonder een ingebedde fallback werken de Gemini / Antigravity -providers niet meer voor elke gebruiker die het pad "gewoon klonen en uitvoeren" volgt.
 
-Letterlijke waarden zoals `AIzaSy…`, `GOCSPX-…` en `…apps.googleusercontent.com` worden echter gedetecteerd door **GitHub Secret Scanning**, **Semgrep** en vergelijkbare patroonscanners. Elke release wordt een rumoerige stroom fout-positieven, pushbeveiliging blokkeert legitieme commits en beheerders verliezen het vertrouwen in de meldingenstroom.
+Letterlijke waarden zoals `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` worden echter geëvenaard door**GitHub Geheim scannen** ,** Semgrep** en soortgelijke patroonscanners. Elke release wordt een luidruchtige stroom valse positieven, push-beveiliging blokkeert legitieme commits en operators vertrouwen de waarschuwingsfeed niet meer.
 
-De helper `open-sse/utils/publicCreds.ts` lost beide beperkingen tegelijk op:
+De `open-sse/utils/publicCreds.ts` helper lost beide beperkingen tegelijk op:
 
-- Sluit de openbare identificator in als een **met XOR gemaskeerde bytereeks** (geen scannerpatroon in de broncode).
+- Sluit de openbare ID in als een** XOR-gemaskeerde bytereeks** (geen scannerpatroon in bron).
 - Decodeert tijdens runtime via `decodePublicCred` / `resolvePublicCred`.
-- Detecteert onbewerkte waarden die al bekende voorvoegsels volgen (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) en geeft deze ongewijzigd door, zodat bestaande `.env`-bestanden van gebruikers met onbewerkte waarden blijven werken met **nul migratie**.
+- Detecteert onbewerkte waarden die al bekende voorvoegsels volgen (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) en geeft deze onveranderd door, zodat gebruikers met onbewerkte waarden in hun bestaande `.env` ermee kunnen blijven werken** nul migratie** .
 
-Dit is **obfuscatie, geen versleuteling.** Iedereen die de broncode leest, kan de waarde achterhalen — en dat is prima, omdat de waarde bewust openbaar is. Het enige doel is om overeenkomsten met regexen van scanners te vermijden.
+Dit is** verduistering, geen encryptie.** Iedereen die de broncode leest, kan de waarde — herstellen, wat prima is omdat de waarde openbaar is. Het enige doel is om scannerregex-matches te vermijden.
 
 ## Het verplichte patroon
 

@@ -226,12 +226,19 @@ describe("v1-vs-v2 catalog parity", () => {
         providerId: "omniroute",
         baseURL: TEST_OPTS.baseURL,
       });
+      const expectedPayload = JSON.parse(
+        JSON.stringify({ ...(expected as object), providerID: undefined, name: undefined })
+      );
+      // v1 and v2 both publish `limit.output: 0` when the gateway omits
+      // `max_output_tokens`: OpenCode's model schema requires the field (#22449).
+      if (typeof entry.max_output_tokens !== "number") {
+        assert.equal(expectedPayload.limit.output, 0, `v1 records a zero output for ${entry.id}`);
+        assert.equal(viaShared.limit.output, 0, `v2 records a zero output for ${entry.id}`);
+      }
 
       assert.deepEqual(
         JSON.parse(JSON.stringify({ ...viaShared, providerID: undefined, name: undefined })),
-        JSON.parse(
-          JSON.stringify({ ...(expected as object), providerID: undefined, name: undefined })
-        ),
+        expectedPayload,
         `model mapper parity for ${entry.id}`
       );
     }

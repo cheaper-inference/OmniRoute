@@ -24,6 +24,7 @@ import { getProviderConnections } from "@/lib/db/providers";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { setCredentialHealth, initCredentialCache } from "@/lib/credentialHealth/cache";
 import { runAutoDisabledRevalidation } from "@/lib/credentialHealth/autoDisabledRevalidation";
+import { runDailyQuotaRevalidation } from "@/lib/credentialHealth/quotaDailyRevalidationRunner";
 import {
   DEFAULT_SWEEP_INTERVAL_MS,
   isCredentialProbeInconclusive,
@@ -40,6 +41,7 @@ import { SEARCH_VALIDATOR_CONFIGS } from "@/lib/providers/validation/searchProvi
 const BACKOFF_SCHEDULE = [300_000, 600_000, 1_800_000, 7_200_000]; // 5min, 10min, 30min, 2h
 const INITIAL_DELAY_MS = 30_000; // Wait for server boot
 const CONCURRENCY_LIMIT = 5; // Max simultaneous connection tests
+const MAX_TIMER_DELAY_MS = 2_147_483_647; // Node setTimeout max; larger delays overflow to 1ms
 const LOG_PREFIX = "[CredentialHealth]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
 
@@ -160,7 +162,11 @@ export function getConnIntervalMs(
   globalIntervalMs = DEFAULT_SWEEP_INTERVAL_MS
 ): number | null {
   const minutes = conn.healthCheckInterval;
-  if (minutes === null || minutes === undefined) return globalIntervalMs;
+  if (minutes === null || minutes === undefined) {
+    // Global 0 explicitly disables the sweep for connections without their
+    // own override; never treat it as an always-due interval.
+    return Number.isFinite(globalIntervalMs) && globalIntervalMs > 0 ? globalIntervalMs : null;
+  }
   if (minutes <= 0) return null;
   return minutes * 60_000;
 }
@@ -194,11 +200,13 @@ async function testConnection(
 
     // Deliberate skips never rewrite credential health or failure state.
     // Unsupported validation capability is stable enough to honor the
-    // connection's configured interval; an exclusive-lease skip intentionally
-    // remains due on the next global sweep so recovery is not delayed.
+    // connection's configured interval, and so is a Kimi probe the provider
+    // received and declined (provider_busy): it already spent an upstream
+    // attempt. An exclusive-lease skip intentionally remains due on the next
+    // global sweep so recovery is not delayed.
     if (result.skipped === true) {
       const diagnosis = result.diagnosis as { code?: string } | undefined;
-      if (diagnosis?.code === "unsupported") {
+      if (diagnosis?.code === "unsupported" || diagnosis?.code === "provider_busy") {
         getSchedulerState().perConnTiming.set(connectionId, {
           lastAttemptAt: startTime,
           nextAttemptAt: startTime + intervalMs,
@@ -298,7 +306,7 @@ async function testConnection(
       nextAttemptAt: Date.now() + nextBackoff,
     });
 
-    setCredentialHealth(connectionId, provider, "error", message);
+    setCredentialHealth(connectionId, provider, "error", message, "runtime_error", "scheduler");
 
     if (currentFailures <= 2) {
       console.log(
@@ -326,6 +334,34 @@ export async function sweep(): Promise<void> {
       globalIntervalMs = resolveCredentialHealthSweepInterval(settings);
     } catch {
       globalIntervalMs = resolveCredentialHealthSweepInterval(null);
+    }
+    // Remember the cadence this cycle ran at even when the sweep exits early
+    // (0 = disabled, no due connections): scheduleSweep must not re-arm at 0
+    // and a later operator settings change must take effect on the next cycle.
+    lastGlobalIntervalMs = globalIntervalMs;
+
+    // #20343: a quota lock that outlives a day gets one probe a day (opt-in), so
+    // an early upstream reset — or a lock derived from a bad parse — stops parking
+    // the model until the announced window ends. Runs before the active pass so a
+    // recovered model is already unlocked when that pass builds its candidate list.
+    try {
+      const quotaRevalidation = await runDailyQuotaRevalidation({
+        sweepIntervalMs: globalIntervalMs,
+      });
+      if (quotaRevalidation.recovered > 0) {
+        console.log(
+          LOG_PREFIX,
+          `♻️ Quota revalidation cleared ${quotaRevalidation.recovered} lock(s) that recovered early`
+        );
+      }
+    } catch (error) {
+      // Never let this pass break the sweep: the locks simply stay as they were.
+      console.warn(
+        LOG_PREFIX,
+        `Quota revalidation skipped (non-fatal): ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
 
     // #16190: connections the gateway switched off by itself get a slow, capped
@@ -431,9 +467,6 @@ export async function sweep(): Promise<void> {
         )
       );
     }
-    // Remember the cadence this cycle ran at so scheduleSweep can re-arm with
-    // the operator's configured interval instead of the built-in default.
-    lastGlobalIntervalMs = globalIntervalMs;
   } finally {
     state.sweepInProgress = false;
     scheduleSweep();
@@ -455,8 +488,15 @@ function scheduleSweep(): void {
   // Use a stable sweep interval — per-connection retry timing is now managed
   // independently via perConnTiming, so one failed connection should not delay
   // the global sweep for all connections. Prefer the operator-configured
-  // cadence observed during the last sweep; fall back to env/default.
-  const interval = lastGlobalIntervalMs ?? getSweepInterval();
+  // cadence observed during the last sweep; fall back to env/default when it
+  // is disabled (0) so per-connection overrides and later settings changes
+  // keep waking up instead of arming a 0ms tight loop.
+  const configured = lastGlobalIntervalMs;
+  const requestedInterval =
+    typeof configured === "number" && Number.isFinite(configured) && configured > 0
+      ? configured
+      : getSweepInterval();
+  const interval = Math.min(requestedInterval, MAX_TIMER_DELAY_MS);
 
   state.sweepTimer = setTimeout(sweep, interval);
 }

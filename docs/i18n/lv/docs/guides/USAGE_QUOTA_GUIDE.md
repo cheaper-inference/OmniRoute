@@ -152,107 +152,138 @@ Modeļiem, kuriem nav cenu datu, OmniRoute izmaksas **aprēķina aptuveni**, izm
 
 ---
 
-## Datumu diapazonu apkopošana
+## Datumu diapazona apkopošana
 
-Modulis `usageAnalytics.ts` aprēķina informācijas paneļa logrīkus no neapstrādātiem lietojuma datiem. Tas atbalsta 7 laika diapazonus:
+`usageAnalytics.ts` modulis aprēķina informācijas paneļa logrīkus no neapstrādātiem lietošanas datiem. Tā atbalsta 7 laika diapazonus:
 
-| Diapazons | Periods                          | Lietojums                             |
-| --------- | -------------------------------- | ------------------------------------- |
-| `1d`      | Pēdējās 24 stundas               | Izmaksu lēcienu noteikšana pa stundām |
-| `7d`      | Pēdējās 7 dienas                 | Iknedēļas pārskats                    |
-| `30d`     | Pēdējās 30 dienas                | Ikmēneša norēķini                     |
-| `90d`     | Pēdējās 90 dienas                | Ceturkšņa analīze                     |
-| `ytd`     | Kopš šā gada 1. janvāra          | Gada budžeta uzraudzība               |
-| `all`     | Viss laiks                       | Statistika par visu laiku             |
-| `custom`  | Lietotāja noteikts sākums/beigas | Auditi, vienreizēji vaicājumi         |
+| Diapazons | Logs                         | Lietošanas gadījums                |
+| --------- | ---------------------------- | ---------------------------------- |
+| `1d`      | Pēdējās 24 stundas           | Stundas izmaksu smailes noteikšana |
+| `7d`      | Pēdējās 7 dienas             | Iknedēļas apskats                  |
+| `30d`     | Pēdējās 30 dienas            | Ikmēneša norēķini                  |
+| `90d`     | Pēdējās 90 dienas            | Ceturkšņa analīze                  |
+| `ytd`     | Kopš kārtējā gada 1. janvāra | Gada budžeta izsekošana            |
+| `all`     | Visu laiku                   | Mūža statistika                    |
+| `custom`  | Lietotāja definēts start/end | Auditi, ad-hoc vaicājumi           |
 
-### Aprēķinātie informācijas paneļa logrīki
+### Informācijas paneļa logrīki ir aprēķināti
 
-Jebkuram datumu diapazonam analītikas slānis aprēķina:
+Jebkuram datumu diapazonam analīzes slānis aprēķina:
 
-| Logrīks                                   | Apraksts                                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Kopsavilkuma kartītes**                 | Kopējais pieprasījumu skaits, kopējās izmaksas, kopējais tokenu skaits, sekmīgo pieprasījumu īpatsvars |
-| **Dienas tendenču diagramma**             | Izmaksas + tokeni dienā, sakrauti pa modeļiem                                                          |
-| **Aktivitātes siltumkarte**               | Diennakts stundas × nedēļas dienas režģis, krāsa = pieprasījumu skaits                                 |
-| **Sadalījums pa modeļiem**                | Izmaksu sektoru diagramma pa modeļiem                                                                  |
-| **Sadalījums pa pakalpojumu sniedzējiem** | Pieprasījumu joslu diagramma pa pakalpojumu sniedzējiem                                                |
-| **Galvenās API atslēgas**                 | Tabula ar 10 atslēgām ar lielākajām izmaksām                                                           |
-| **Kļūdu analīze**                         | Kļūdu īpatsvars laika gaitā, biežākās kļūdu klases                                                     |
+| Logrīks                              | Apraksts                                                                           |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| **Kopsavilkuma kartītes**            | Kopējais pieprasījumu skaits, kopējās izmaksas, kopējie marķieri, panākumu līmenis |
+| **Dienas tendenču diagramma**        | Maksa + žetoniem dienā, sakārtoti pēc modeļa                                       |
+| **Aktivitātes siltuma karte**        | Dienas stundu × nedēļas dienu režģis, krāsu = pieprasījumu skaits                  |
+| **Modeļa sadalījums**                | Izmaksu sektoru diagramma pēc modeļa                                               |
+| **Pakalpojumu sniedzēja sadalījums** | Pieprasījumu joslu diagramma pēc pakalpojumu sniedzēja                             |
+| **Top API taustiņi**                 | 10 populārāko atslēgu tabula pēc izmaksām                                          |
+| **Kļūdu analīze**                    | Kļūdu līmenis laika gaitā, labākās kļūdu klases                                    |
 
-### Programmatiska piekļuve
+### Programmatiskā piekļuve
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // lietojuma vēstures ieraksti
-  "7d",                 // laika diapazons: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // pakalpojumu sniedzēju savienojumu karte (connectionId → konta nosaukums)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // neobligāti: diapazonam "custom"
-    endDate: "2025-06-01",   // neobligāti: diapazonam "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centi)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kvotu ievērošanas nodrošināšana
+## Quota Enforcement
 
-Katras API atslēgas kvota tiek kontrolēta divās vietās:
+Per-API-key quota is enforced in two places:
 
-1. **Brīdinājuma ierobežojums** (`quotaWarnAt`): brīdinājums informācijas panelī, kad lietojums pārsniedz slieksni
-2. **Stingrais ierobežojums** (`quotaLimit`): pārsniedzot ierobežojumu, pieprasījums tiek noraidīts ar HTTP 429
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfigurācija
+### Configuration
 
 ```ts
-// Katrai API atslēgai
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — parādīt brīdinājumu
-  quotaLimit: 10_00,    // $10.00 — stingri bloķēt
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Ierobežojumu piemērošanas plūsma
+### Izpildes plūsma
 
 ```
-Pieprasījums ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Ierobežojuma ietvaros?  ──▶ atļaut
+              ├── Within limit?  ──▶ allow
               │
-              └── Ierobežojums pārsniegts?  ──▶ 429 Too Many Requests
-                                   ar Retry-After galveni
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Kvotu momentuzņēmumi
+### Kvotas momentuzņēmumi
 
-Tabulā `quotaSnapshots` tiek glabāts **vēsturiskais kvotas stāvoklis** tendenču analīzei:
+`quotaSnapshots` galdu veikali** vēsturiskais kvotas stāvoklis** tendenču analīzei:
 
 | Lauks | Apraksts |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Uzraugāmā atslēga |
-| `window` | "day" | "week" | "month" |
-| `used` | Šajā periodā izmantotās izmaksas (centos) |
-| `limit` | Ierobežojums (centos) |
-| `resetAt` | Kad periods tiek atiestatīts |
-| `createdAt` | Kad tika izveidots momentuzņēmums |
+| `apiKeyId` | Atslēga tiek izsekota |
+| `window` | "diena" | "nedēļa" | "mēnesis" |
+| `used` | Šajā logā izmantotās izmaksas (centos) |
+| `limit` | Ierobežojums (centi) |
+| `resetAt` | Kad logs tiek atiestatīts |
+| `createdAt` | Kad tika uzņemts momentuzņēmums |
 
-Momentuzņēmumi tiek veidoti **katram pieprasījumam**, kura izmaksas ir > 0, un tiek izmantoti, lai:
+Tiek uzņemti momentuzņēmumi** pēc katra pieprasījuma** kas izmanto > 0 izmaksas un izmanto, lai:
 
-- Attēlotu kvotas progresa joslu informācijas panelī
-- Parādītu 30 dienu kvotas tendenču diagrammas
-- Aktivizētu brīdinājumus, kad lietojums tuvojas ierobežojumam
+- Informācijas panelī renderējiet kvotas norises joslu
+- Rādīt 30 dienu kvotu tendenču diagrammas
+- Aktivizēt brīdinājumus, kad lietojums tuvojas ierobežojumam
+
+---
+
+## SenseNova Token Plan kvota
+
+SenseNova Token Plan atlikumu atklāj tikai SenseNova konsole, kas noraida secinājumu API atslēgu. Lai to izlasītu, OmniRoute ir nepieciešams atsvaidzināšanas marķieris no savienojumā saglabātā konsoles pieteikšanās (`signin.sensecore.cn`). Bez tās savienojuma kvota netiek rādīta.
+
+**Kādi savienojumi:** iebūvētais `sensenova` nodrošinātājs un ar OpenAI vai Anthropic saderīgi pielāgoti savienojumi, kuru `providerSpecificData.baseUrl` resursdators ir `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Tokena glabāšana:** tam nav informācijas paneļa lauka. Ierakstiet to, izmantojot pakalpojumu sniedzēja savienojumu API, kam nepieciešama pārvaldības autentifikācija ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) un kas apvieno `providerSpecificData` ar jau saglabātajām atslēgām:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` un `sensenovaAccessToken` ir uzskaitīti `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), tāpēc tie tiek šifrēti miera stāvoklī un tiek noņemti no pakalpojumu sniedzēja API atbildēm.
+
+**Kas notiek tālāk** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kvotas lasītājs apmaina atsvaidzināšanas pilnvaru `https://signin.sensecore.cn/oauth2/token` pret konsoles piekļuves pilnvaru (apmēram 3 stundas vai `expires_in`, ko konsole atgriež) un ieraksta pagriezto `sensenovaRefreshToken`, `sensenovaAccessToken` un `sensenovaAccessTokenExpiresAt` atpakaļ savienojumā.
+- Konsole pagriež atsvaidzināšanas pilnvaru katrā apmaiņā un anulē iepriekšējo marķieri, tāpēc neuzglabājiet vienu un to pašu pilnvaru divos savienojumos vai divos OmniRoute gadījumos.
+- Līdzsvars nāk no `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; konta noklusējuma kopums tiek ziņots kā divi logi: `5h` un `7d`.
+
+---
+
+## OpenAdapter plāna kvota
+
+OpenAdapter savienojumi parāda viņu plāna kvotu** Lietošanas → nodrošinātāja ierobežojumi** , lasīt no `https://api.openadapter.in/v1/usage` ar to pašu API taustiņu kā tērzēšana (`open-sse/services/usage/openadapter.ts`). OpenAdapter ziņo par procentiem, nevis pieprasījumu skaitu, četriem logiem: 5 stundu, dienas, nedēļas un mēneša. Ikdienas logs tiek rādīts tikai un nekad netiek ņemts vērā no maršrutēšanas. Savienojums ar pielāgotu bāzi URL citā resursdatorā nerāda kvotu, jo tā atslēga nekad netiek nosūtīta uz OpenAdapter.
 
 ---
 
 ## REST API
 
-### Lietojuma ierakstu saraksts
+### Uzskaitiet lietojuma ierakstus
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -284,7 +315,7 @@ Atbilde:
 }
 ```
 
-### Analītikas kopsavilkuma iegūšana
+### Iegūstiet Analytics kopsavilkumu
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -312,26 +343,26 @@ Atbilde:
 }
 ```
 
-### Lietojuma analītikas vaicājumi
+### Vaicājumu lietojuma analīze
 
-Lietojuma datiem var piekļūt, izmantojot informācijas paneli vai MCP rīkus, nevis tiešus REST eksporta galapunktus. Pieejamā analītika:
+Lietojuma datiem var piekļūt, izmantojot informācijas paneli vai MCP rīkus, nevis tiešus REST eksporta galapunktus. Pieejamā analīze:
 
-- **`/api/usage/analytics`** — apkopoti lietojuma rādītāji (grupēti pēc modeļa, pakalpojumu sniedzēja, atslēgas)
-- **`/api/usage/quota`** — katras API atslēgas pašreizējais kvotas statuss
+- **`/api/usage/analytics`** — apkopotā lietojuma metrika (grupēt pēc modeļa, nodrošinātāja, atslēgas)
+- **`/api/usage/quota`** — pašreizējais kvotas statuss katrai API atslēgai
 - **`/api/usage/history`** — pieprasījumu vēstures žurnāli
 
 ---
 
 ## MCP rīki
 
-Divi MCP rīki nodrošina aģentiem piekļuvi lietojuma datiem (skatiet `open-sse/mcp-server/tools/`):
+Divi MCP rīki parāda izmantošanas datus aģentiem (skatiet `open-sse/mcp-server/tools/`):
 
 | Rīks                    | Apraksts                                                     |
 | ----------------------- | ------------------------------------------------------------ |
-| `omniroute_cost_report` | Ģenerē izmaksu pārskatu par noteiktu periodu katrai atslēgai |
-| `omniroute_check_quota` | Atgriež API atslēgas pašreizējo kvotas statusu               |
+| `omniroute_cost_report` | Ģenerē izmaksu pārskatu par katru atslēgu konkrētam periodam |
+| `omniroute_check_quota` | Atgriež pašreizējo kvotas statusu API atslēgai               |
 
-Aģenta izsaukuma piemērs:
+Aģenta izsaukšanas piemērs:
 
 ```json
 {
@@ -342,67 +373,70 @@ Aģenta izsaukuma piemērs:
 
 ---
 
-## Glabāšana un tīrīšana
+## Saglabāšana un tīrīšana
 
-Lietojuma datu apjoms pieaug par ~1-10KB ar katru pieprasījumu. Lielā mērogā tas var būt ievērojams.
+Lietojuma dati pieaug ~ 1–10 KB vienam pieprasījumam. Mērogā tas var būt nozīmīgs.
 
-### Glabāšanas iestatījumi
+### Saglabāšanas iestatījumi
 
-Lietojuma vēstures glabāšanu konfigurē lietotāja saskarnes datubāzes iestatījumos vai izmantojot `/api/settings/database`.
+Lietošanas vēstures saglabāšana tiek konfigurēta, izmantojot datu bāzes iestatījumus UI vai `/api/settings/database`.
 
-Pēc noklusējuma lietojuma vēsture tiek glabāta **90 dienas**.
+Pēc noklusējuma lietošanas vēsture tiek saglabāta** 90 dienas** .
+
+Pakalpojumu sniedzēja kvotu momentuzņēmumi tiek tīrīti atsevišķi ar iebūvētu 90 dienu ierobežojumu. Saglabātā vērtība to aizstāj:** Kvotas momentuzņēmumi (dienas)** Datu bāzes iestatījumos akceptē vērtību no 1 līdz 365, un `retention.quotaSnapshots` API akceptē no 1 līdz 3650. Jebkurš saglabājums šajā informācijas paneļa lapā saglabā arī laukā parādīto vērtību.
 
 ### Tīrīšana
 
 Vecos ierakstus iztīra `src/lib/db/cleanup.ts`:
 
-- To aktivizē fona cron process
-- Dzēš no `usage_history` ierakstus, kas ir vecāki par konfigurētajā `usageHistory` glabāšanas iestatījumā norādīto periodu
+- Iedarbina fona cron process
+- Dzēš ierakstus no `usage_history` kas ir vecāki par konfigurēto `usageHistory` saglabāšanas iestatījumu
+- Uztur rindas uz katras atslēgas iknedēļas USD limitu vai input/output pilnvaru ierobežojumu joprojām tiek skaitītas pat tad, ja saglabāšanas iestatījums ir īsāks par šī ierobežojuma logu
 
-### Krātuves apjoma aprēķins
+### Krātuves novērtējums
 
-| Pieprasījumu biežums | Glabāšana 30 dienas | Glabāšana 90 dienas |
-| -------------------- | ------------------- | ------------------- |
-| 100 piepr./dienā     | ~3MB                | ~9MB                |
-| 1,000 piepr./dienā   | ~30MB               | ~90MB               |
-| 10,000 piepr./dienā  | ~300MB              | ~900MB              |
-| 100,000 piepr./dienā | ~3GB                | ~9GB                |
+| Pieprasījuma likme | 30 dienu uzglabāšana | 90 dienu uzglabāšana |
+| ------------------ | -------------------- | -------------------- |
+| 100 req/day        | ~ 3MB                | ~ 9MB                |
+| 1,000 req/day      | ~ 30 MB              | ~ 90 MB              |
+| 10,000 req/day     | ~ 300 MB             | ~ 900 MB             |
+| 100,000 req/day    | ~ 3GB                | ~ 9GB                |
 
-Ja pieprasījumu apjoms ir ļoti liels, apsveriet iespēju:
+Ja satiksme ir ļoti liela, ņemiet vērā:
 
-- Samazināt glabāšanas periodu datubāzes iestatījumos
-- Izmantot `aggregated_metrics` neapstrādātu ierakstu vietā (tikai analītikai)
+- Saglabāšanas perioda samazināšana, izmantojot datu bāzes iestatījumus
+- `aggregated_metrics` izmantošana neapstrādātu ierakstu vietā (tikai analīzei)
 
 ---
 
 ## Izmaksu optimizācijas padomi
 
-### 1. Izmantojiet piemērotāko modeli
+### 1. Izmantojiet pareizo modeli
 
 ```bash
-# Ātra atbilde — izmantojiet lētu un ātru modeli
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Sarežģīts uzdevums — izvēlieties kvalitāti
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Iespējojiet kešošanu
+### 2. Iespējot kešatmiņu
 
-Anthropic uzvedņu kešošana ietaupa **90% atkārtota konteksta izmaksu**:
+Anthropic tūlītēja kešatmiņas saglabāšana** 90% atkārtotā kontekstā** :
 
 ```ts
-// Kešošana notiek automātiski — vienkārši iekļaujiet to pašu apjomīgo sistēmas uzvedni
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Tiks automātiski kešota
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Izmantojiet saspiešanu
+### 3. Izmantojiet kompresiju
 
-RTK + Caveman saspiešana ietaupa **15-95% izmaksu sesijās ar intensīvu rīku izmantošanu**:
+RTK + Caveman kompresijas saglabā** 15–95% sesijās, kurās ir daudz rīku** :
 
 ```ts
 const config = {
@@ -413,17 +447,17 @@ const config = {
 };
 ```
 
-### 4. Iestatiet kvotas katrai atslēgai
+### 4. Iestatiet Per-Key kvotas
 
-Vienmēr iestatiet `quotaLimit`, lai novērstu nekontrolētu izmaksu pieaugumu:
+Vienmēr iestatiet `quotaLimit`, lai novērstu pārmērīgas izmaksas:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Ierobežojums: $10 mēnesī
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Pārbaudiet lielākos patērētājus
+### 5. Revidējiet labākos patērētājus
 
-Izmantojiet informācijas paneli vai **`/api/usage/analytics`**, lai grupētu pēc API atslēgas un kārtotu pēc izmaksām:
+Izmantojiet informācijas paneli vai**`/api/usage/analytics`** grupēt pēc API atslēgas un kārtot pēc izmaksām:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -433,30 +467,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Problēmu novēršana
 
-### "Izmaksas ir lielākas, nekā gaidīts"
+### "Izmaksas ir augstākas nekā gaidīts"
 
-1. Pārbaudiet **`/api/usage/analytics?groupBy=model`** — atrodiet dārgo modeli
-2. Pārbaudiet **`/api/usage/analytics?groupBy=apiKey`** — atrodiet lielo patērētāju
-3. Pārliecinieties, ka cenu dati ir aktuāli: `POST /api/pricing/sync`
+1. Pārbaudiet**`/api/usage/analytics?groupBy=model`** — atrast dārgo modeli
+2. Pārbaudiet**`/api/usage/analytics?groupBy=apiKey`** — atrast smago patērētāju
+3. Pārbaudiet, vai cenu dati ir atjaunināti: `POST /api/pricing/sync`
 
 ### "Trūkst ierakstu"
 
-- Pārbaudiet datubāzes datu glabāšanas iestatījumus sadaļā Informācijas panelis → Datubāze → Tīrīšana — vecos ierakstus dzēš periodiskais tīrīšanas uzdevums (`src/lib/db/cleanup.ts`)
-- Pārbaudiet kļūdas failos `src/lib/db/usage*.ts` — datubāzes rakstīšanas kļūmes tiek reģistrētas žurnālā, bet netiek parādītas
-- Pārliecinieties, ka pieprasījums tiešām sasniedza `chatCore` — pārbaudiet kombināciju maršrutēšanu
+- Pārbaudiet DB saglabāšanas iestatījumus sadaļā Dashboard → Database → Cleanup — vecos ierakstus dzēš periodiskās tīrīšanas uzdevums (`src/lib/db/cleanup.ts`)
+- Pārbaudiet, vai nav kļūdu `src/lib/db/usage*.ts` — DB rakstīšanas kļūmes tiek reģistrētas, bet netiek atklātas
+- Pārbaudiet, vai pieprasījums patiešām sasniedza `chatCore` — check combo routing
 
-### "Kvota netiek piemērota"
+### "Kvota netiek izpildīta"
 
 - Pārbaudiet atslēgas `quotaLimit` iestatījumu
-- Pārliecinieties, ka `quotaWindow` ir iestatīts pareizi
-- Meklējiet `quotaSnapshots` ierakstus — tiem jābūt izveidotiem katram pieprasījumam
+- Pārbaudiet, vai `quotaWindow` ir iestatīts pareizi
+- Meklējiet `quotaSnapshots` ierakstus — tie ir jāizveido pēc katra pieprasījuma
 
 ---
 
-## Skatiet arī
+## Skatīt arī
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Lietojuma tabulu shēma
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — cenu sinhronizācijas vides mainīgie
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kā `auto/fast`, `auto/cheap` samazina izmaksas
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Pilna `/api/usage/*` uzziņa
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Shēma lietojuma tabulām
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kā `auto/fast`, `auto/cheap` samazināt izmaksas
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Pilna `/api/usage/*` atsauce
 - Avots: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

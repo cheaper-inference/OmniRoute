@@ -55,6 +55,22 @@ Both providers share the **same Google backend** — identical OAuth client, tok
 
 Google Antigravity uses a **dual-layer quota** based on "Work Done" (computational weight), not message count.
 
+### Google One AI Credits
+
+In **Dashboard → Settings → Routing → Antigravity Google One AI Credits**, choose when OmniRoute
+uses credits for Antigravity and Antigravity CLI:
+
+- **Disabled (default)** (`off`): do not use Google One AI credits.
+- **Retry on quota exhaustion** (`retry`): try normal quota first, then retry with credits only
+  after an eligible quota-exhausted HTTP 429.
+- **Always (credits first)** (`always`): request credits on the first request. This can consume
+  paid credits immediately, including during credit-balance checks. Review Google's terms and
+  the risk of account enforcement before enabling credit use.
+
+A saved choice, including **Disabled**, applies without restarting and overrides
+`ANTIGRAVITY_CREDITS`. Before you save a choice, the dashboard shows the effective value inherited
+from that environment variable, or **Disabled** if the variable is missing or invalid.
+
 ### The Two Layers
 
 | Layer              | What it is                    | Refresh cycle                                                      |
@@ -174,10 +190,12 @@ Google rejects redirect URIs that:
 
 - Set `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` in your environment
 - Provide your own Google OAuth credentials:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
+
 - Register `https://your-domain.com/callback` as an authorized redirect URI in Google Cloud Console
 
 **Option C: Use agy CLI for initial login**
@@ -272,7 +290,3 @@ Account not working?
 | Check projectId in DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
 | Check logs            | `podman logs omniroute 2>&1 \| grep projectId`                                          |
 | Refresh token         | Dashboard → Providers → agy → Click refresh icon                                        |
-
----
-
-_Last updated: 2026-07-31. Based on OmniRoute v3.8.50._

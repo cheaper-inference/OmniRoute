@@ -54,6 +54,7 @@ function insertCallLog(row: Record<string, unknown>) {
     has_pipeline_details: 0,
     request_summary: null,
     request_type: null,
+    cost_usd: null,
     ...row,
     id: row.id ?? `log-3500-${++_idSeq}`,
     timestamp: row.timestamp ?? new Date().toISOString(),
@@ -64,13 +65,15 @@ function insertCallLog(row: Record<string, unknown>) {
       connection_id, duration, tokens_in, tokens_out, cache_source, source_format, target_format,
       api_key_id, api_key_name, combo_name, combo_step_id, combo_execution_key,
       error_summary, detail_state, artifact_relpath, artifact_size_bytes, artifact_sha256,
-      has_request_body, has_response_body, has_pipeline_details, request_summary, request_type
+      has_request_body, has_response_body, has_pipeline_details, request_summary, request_type,
+      cost_usd
     ) VALUES (
       @id, @timestamp, @method, @path, @status, @model, @requested_model, @provider, @account,
       @connection_id, @duration, @tokens_in, @tokens_out, @cache_source, @source_format, @target_format,
       @api_key_id, @api_key_name, @combo_name, @combo_step_id, @combo_execution_key,
       @error_summary, @detail_state, @artifact_relpath, @artifact_size_bytes, @artifact_sha256,
-      @has_request_body, @has_response_body, @has_pipeline_details, @request_summary, @request_type
+      @has_request_body, @has_response_body, @has_pipeline_details, @request_summary, @request_type,
+      @cost_usd
     )`
   ).run(full);
 }
@@ -107,7 +110,7 @@ test.after(() => {
 // getProviderMetrics
 // ---------------------------------------------------------------------------
 
-test("#3500 getProviderMetrics — aggregates totals and latency per provider", () => {
+test("#3500 getProviderMetrics — aggregates totals and latency per provider", async () => {
   // #10714: getProviderMetrics() only surfaces providers with a live
   // provider_connections row — seed openai/anthropic connections so their
   // call_logs rows are not filtered out as ghost/deleted providers.
@@ -149,7 +152,7 @@ test("#3500 getProviderMetrics — aggregates totals and latency per provider", 
     )
     .run(`log-3500-null-${++_idSeq}`, new Date().toISOString());
 
-  const rows = mod.getProviderMetrics();
+  const rows = await mod.getProviderMetrics();
 
   // '-' and null providers must not appear
   assert.ok(!rows.some((r) => r.provider === "-"), "provider '-' excluded");
@@ -178,10 +181,22 @@ test("#3500 getProviderMetrics — aggregates totals and latency per provider", 
 // getSearchProviderStats
 // ---------------------------------------------------------------------------
 
-test("#3500 getSearchProviderStats — aggregates search requests per provider", () => {
-  insertCallLog({ provider: "brave", status: 200, duration: 50, request_type: "search" });
+test("#3500 getSearchProviderStats — aggregates requests, recorded cost and legacy rows", () => {
+  insertCallLog({
+    provider: "brave",
+    status: 200,
+    duration: 50,
+    request_type: "search",
+    cost_usd: 0.005,
+  });
   insertCallLog({ provider: "brave", status: 200, duration: 150, request_type: "search" });
-  insertCallLog({ provider: "serper", status: 200, duration: 80, request_type: "search" });
+  insertCallLog({
+    provider: "serper",
+    status: 200,
+    duration: 80,
+    request_type: "search",
+    cost_usd: 0.0125,
+  });
   // non-search row — must NOT appear
   insertCallLog({ provider: "openai", status: 200, duration: 100, request_type: null });
 
@@ -194,10 +209,15 @@ test("#3500 getSearchProviderStats — aggregates search requests per provider",
   assert.ok(brave, "brave row present");
   assert.equal(brave.requests, 2);
   assert.equal(brave.avg_latency_ms, 100); // CAST(AVG(50,150) AS INTEGER) = 100
+  // Recorded cost sums billable rows; the NULL-cost row is priced from the registry.
+  assert.ok(Math.abs(brave.recorded_cost_usd - 0.005) < 1e-9);
+  assert.equal(brave.legacy_billable_count, 1);
 
   const serper = rows.find((r) => r.provider === "serper");
   assert.ok(serper, "serper row present");
   assert.equal(serper.requests, 1);
+  assert.ok(Math.abs(serper.recorded_cost_usd - 0.0125) < 1e-9);
+  assert.equal(serper.legacy_billable_count, 0);
 });
 
 // ---------------------------------------------------------------------------

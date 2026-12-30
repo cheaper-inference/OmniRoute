@@ -74,6 +74,15 @@ export const ORCH_STATES = [
   "cancelled",
 ] as const satisfies readonly OrchState[];
 
+export const ORCH_STATE_KEY = {
+  queued: "stateQueued",
+  running: "stateRunning",
+  waiting_approval: "stateWaitingApproval",
+  succeeded: "stateSucceeded",
+  failed: "stateFailed",
+  cancelled: "stateCancelled",
+} as const satisfies Record<OrchState, string>;
+
 // Theme-aware CSS custom properties (light values in `:root`, dark values in `.dark`
 // of src/app/globals.css) — replaces the previous fixed STATUS_HEX lookup so the
 // canvas status colors adapt to the active theme instead of always rendering dark-mode hex.
@@ -90,9 +99,40 @@ export function orchStateColor(state: OrchState): string {
   return STATE_VAR[state];
 }
 
-/** Fundo de badge com alpha — hex+"20" não funciona com var(); color-mix sim. */
+/** Badge background with alpha — hex+"20" does not work with var(); color-mix does. */
 export function orchStateBadgeBg(state: OrchState): string {
   return `color-mix(in srgb, ${STATE_VAR[state]} 13%, transparent)`;
+}
+
+/**
+ * Kit status tone of a state: the `FlowNode` frame and state line, and the `Badge` of a count.
+ * `waiting_approval` is the accent tone (it is a pending decision, not a warning).
+ */
+const STATE_TONE = {
+  queued: "neutral",
+  running: "warning",
+  waiting_approval: "accent",
+  succeeded: "success",
+  failed: "danger",
+  cancelled: "neutral",
+} as const satisfies Record<OrchState, string>;
+
+export function orchStateTone(state: OrchState): (typeof STATE_TONE)[OrchState] {
+  return STATE_TONE[state];
+}
+
+/** The same tone in the Badge adapter's variant vocabulary. */
+const STATE_BADGE_VARIANT = {
+  queued: "default",
+  running: "warning",
+  waiting_approval: "primary",
+  succeeded: "success",
+  failed: "error",
+  cancelled: "default",
+} as const satisfies Record<OrchState, string>;
+
+export function orchStateBadgeVariant(state: OrchState): (typeof STATE_BADGE_VARIANT)[OrchState] {
+  return STATE_BADGE_VARIANT[state];
 }
 
 export const STALE_COMPLETED_MS = 600_000; // completed >10 min ago drop out of the live view

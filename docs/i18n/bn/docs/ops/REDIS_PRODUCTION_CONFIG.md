@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker রচনা সেটিংস
 
-প্রোড কম্পোজ (`docker-compose.prod.yml`) `redis:8.6.2-alpine` ব্যবহার করে। যোগ করুন:
+প্রোড কম্পোজ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ব্যবহার করে। যোগ করুন:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | ক্যাশে — Redis→SQLite ফলব্যাক                                          |
 | `src/lib/quota/redisQuotaStore.ts` | ঐচ্ছিক কোটা স্টোরের জন্য আলাদা Redis ক্লায়েন্ট                        |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` এবং `redis` কোটা ড্রাইভারের মধ্যে স্যুইচ করে                  |
-| `docker-compose.prod.yml`          | Prod Redis ধারক (ছবি `redis:8.6.2-alpine`)                             |
+| `docker-compose.prod.yml`          | Prod Redis ধারক (ছবি `redis:8.8.5-alpine`)                             |
 | `.env.example`                     | Redis env vars ডকুমেন্টেশন                                             |
 | `src/app/api/local/redis/`         | দেব কন্টেইনার অর্কেস্ট্রেশনের জন্য API রুট                             |
 | `bin/cli/commands/redis.mjs`       | ডেভ কন্টেইনার অর্কেস্ট্রেশনের জন্য CLI কমান্ড                          |
