@@ -2,12 +2,21 @@ import { restoreOpenAIToolNames } from "../translator/helpers/toolCallHelper.ts"
 
 type JsonRecord = Record<string, unknown>;
 
-function normalizeDeltaToolCallIds(choice: JsonRecord | null | undefined): boolean {
-  const delta = choice?.delta as JsonRecord | undefined;
-  if (!Array.isArray(delta?.tool_calls)) return false;
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function normalizeDeltaToolCallIds(choice: unknown): boolean {
+  if (!isRecord(choice)) return false;
+  const { delta } = choice;
+  if (!isRecord(delta) || !isList(delta.tool_calls)) return false;
   let changed = false;
-  for (const toolCall of delta.tool_calls as JsonRecord[]) {
-    if (toolCall?.id != null && typeof toolCall.id !== "string") {
+  for (const toolCall of delta.tool_calls) {
+    if (isRecord(toolCall) && toolCall.id != null && typeof toolCall.id !== "string") {
       toolCall.id = String(toolCall.id);
       changed = true;
     }
@@ -25,15 +34,12 @@ export function normalizeFinalOpenAIStreamChunk(
     changed = true;
   }
 
-  if (Array.isArray(parsed.choices)) {
-    for (const choice of parsed.choices as JsonRecord[]) {
-      changed = normalizeDeltaToolCallIds(choice) || changed;
-    }
+  const choices: readonly unknown[] = isList(parsed.choices) ? parsed.choices : [];
+  for (const choice of choices) {
+    changed = normalizeDeltaToolCallIds(choice) || changed;
   }
 
   changed = restoreOpenAIToolNames(parsed, toolNameMap) || changed;
-  const firstChoice = Array.isArray(parsed.choices)
-    ? (parsed.choices[0] as JsonRecord | undefined)
-    : undefined;
-  return { changed, hasFinishReason: Boolean(firstChoice?.finish_reason) };
+  const firstChoice = choices[0];
+  return { changed, hasFinishReason: isRecord(firstChoice) && Boolean(firstChoice.finish_reason) };
 }

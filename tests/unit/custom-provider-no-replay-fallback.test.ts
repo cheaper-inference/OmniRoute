@@ -763,6 +763,16 @@ test("combo: a streamed 504 with an error page stays final", async () => {
   assert.equal(result.status, 504, result.text);
 });
 
+test("combo: a custom target 504 whose message matches a wreq pre-send stage is not resent", async () => {
+  const result = await runCombo(json(504, { error: { message: "client error (Connect)" } }));
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a"],
+    `an upstream timeout message must not be treated as pre-send: ${result.posts}`
+  );
+  assert.equal(result.status, 504, result.text);
+});
+
 test("combo: a malformed 2xx from a custom target is not resent to the next target", async () => {
   const result = await runCombo(malformed2xx);
   assert.deepEqual(result.posts, ["sk-target-a"], `one uncertain dispatch only: ${result.posts}`);
