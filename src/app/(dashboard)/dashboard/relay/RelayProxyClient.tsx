@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { z } from "zod";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
@@ -13,27 +14,27 @@ import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useDisplayBaseUrl } from "@/shared/hooks";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
-interface RelayToken {
-  id: string;
-  name: string;
-  tokenPrefix: string;
-  description: string;
-  comboId: string | null;
-  allowedModels: string;
-  maxRequestsPerMinute: number;
-  maxRequestsPerDay: number;
-  enabled: boolean;
-  createdAt: number;
-  lastUsedAt: number | null;
-}
+const relayTokens = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    tokenPrefix: z.string(),
+    description: z.string().nullable(),
+    maxRequestsPerMinute: z.number().nullable(),
+    maxRequestsPerDay: z.number().nullable(),
+    enabled: z.boolean(),
+  })
+);
+
+const createdToken = z.object({ rawToken: z.string(), name: z.string() });
 
 export default function RelayProxyClient() {
   const t = useTranslations("relay");
   const displayBaseUrl = useDisplayBaseUrl();
-  const [tokens, setTokens] = useState<RelayToken[]>([]);
+  const [tokens, setTokens] = useState<z.infer<typeof relayTokens>>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
-  const [newTokenData, setNewTokenData] = useState<{ rawToken: string; name: string } | null>(null);
+  const [newTokenData, setNewTokenData] = useState<z.infer<typeof createdToken> | null>(null);
   const [form, setForm] = useState({ name: "", description: "", maxRpm: "60", maxRpd: "10000" });
   const addNotification = useNotificationStore((s) => s.addNotification);
   const { requestConfirm, confirmDialog } = useConfirmDialog();
@@ -42,8 +43,8 @@ export default function RelayProxyClient() {
     setLoading(true);
     try {
       const res = await fetch("/api/relay/tokens");
-      const data = await res.json();
-      setTokens(Array.isArray(data) ? data : []);
+      const data: unknown = await res.json();
+      setTokens(relayTokens.parse(data));
     } catch {
       setTokens([]);
     } finally {
@@ -70,9 +71,9 @@ export default function RelayProxyClient() {
           maxRequestsPerDay: Number(form.maxRpd),
         }),
       });
-      const data = await res.json();
+      const data: unknown = await res.json();
       if (res.ok) {
-        setNewTokenData({ rawToken: data.rawToken, name: data.name });
+        setNewTokenData(createdToken.parse(data));
         setForm({ name: "", description: "", maxRpm: "60", maxRpd: "10000" });
         setShowCreate(false);
         addNotification({ type: "success", message: t("created") });
