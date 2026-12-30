@@ -18979,6 +18979,7 @@ paths:
                       context7,
                       nimble-search,
                       parallel-search,
+                      contextdev-search,
                       keenable-search,
                       deepseek-search,
                       aimlapi,
