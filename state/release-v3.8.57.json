@@ -3,86 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b235",
+    "batchId": "b236",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b235-515255d6f7cd",
-    "candidateSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
-    "baseSha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
-    "treeSha": "dc3e4866b62adc8713dd3bde12d74f153ad4ab31",
+    "candidateRef": "omni-queue/release-v3.8.57/b236-2331ae46696a",
+    "candidateSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
+    "baseSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+    "treeSha": "cdb8722473846864c0e299f13d836830f54060e0",
     "prs": [
       {
-        "n": 25050,
-        "head": "29fbdfce90d1fab57c3fe218fa4aea2d64efb083",
-        "title": "docs(agentbridge): say that the proxy port is always 443",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T16:18:16Z"
-      },
-      {
-        "n": 19981,
-        "head": "c80bc68a1dafba8adcd2300a035d8ee63a5b72c5",
-        "title": "fix(cli): write OpenCode reasoning variants and expose supported_reasoning_levels in /v1/models",
-        "author": "krzemienski",
-        "labeledAt": "2026-12-30T16:22:27Z"
-      },
-      {
-        "n": 25052,
-        "head": "653f6fb056dc806210e34c5de2718e450848c3ed",
-        "title": "fix(dashboard): keep the session-ended notice right while checks overlap",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-30T16:28:58Z"
-      },
-      {
-        "n": 20680,
-        "head": "da1438c92220418a29c263fa4fa7ea12fc8ef9ac",
-        "title": "feat(search): add TinyFish web and news search, used only when a request names it",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T16:36:02Z"
-      },
-      {
-        "n": 20673,
-        "head": "6d18355e8c3341103492794720494e8b1e9fb16b",
-        "title": "feat(providers): opt-in Claude refusal explanation as assistant text",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T16:40:05Z"
-      },
-      {
-        "n": 20104,
-        "head": "ca4a5557015265182d17fe7336af9847e0a61381",
-        "title": "feat(routing): opt-in request shaping for Claude clients and streaming (6 features)",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T16:42:56Z"
-      },
-      {
-        "n": 20228,
-        "head": "7c9a3679f254f2a44e00afae719eba7c397f080a",
-        "title": "feat(monitoring): report degraded guardrail and config state in the health response",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-30T16:44:44Z"
-      },
-      {
-        "n": 24620,
-        "head": "e1eb207c7c22a786b02f66de94cc6a3bd885f5bd",
-        "title": "fix(sse): treat root routing and latency_checkpoint as metadata subtrees",
-        "author": "wucm667",
-        "labeledAt": "2026-12-30T16:45:40Z"
-      },
-      {
-        "n": 23770,
-        "head": "a0d12a680ef0979371bf2aba28b160b64d02b62b",
-        "title": "fix(types): clear 54 strict core errors in request, cache and quota helpers",
-        "author": "blovett80",
-        "labeledAt": "2026-12-30T16:46:54Z"
-      },
-      {
-        "n": 21816,
-        "head": "35417d059f36604b862f5182f375f8bd8ddb227f",
-        "title": "feat(chat): optionally convert client stream=false to stream=true for immediate first bytes",
-        "author": "jjxyxsjr",
-        "labeledAt": "2026-12-30T16:47:15Z"
+        "n": 24099,
+        "head": "d041dede9200e2b7847c03e942271a70cc095e7f",
+        "title": "feat(api): transcribe files with gemini-transcribe-1",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-30T16:50:11Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T16:49:26.009Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T16:51:43.340Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "a538420529a5beffeca5cc050689ea021a5f8dfc",
@@ -177,11 +114,87 @@
         "title": "feat(dashboard): show the observed exit IP when testing proxies",
         "author": "KiaroSama",
         "labeledAt": "2026-12-30T16:16:36Z"
+      },
+      {
+        "n": 25050,
+        "head": "29fbdfce90d1fab57c3fe218fa4aea2d64efb083",
+        "title": "docs(agentbridge): say that the proxy port is always 443",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T16:18:16Z"
+      },
+      {
+        "n": 19981,
+        "head": "c80bc68a1dafba8adcd2300a035d8ee63a5b72c5",
+        "title": "fix(cli): write OpenCode reasoning variants and expose supported_reasoning_levels in /v1/models",
+        "author": "krzemienski",
+        "labeledAt": "2026-12-30T16:22:27Z"
+      },
+      {
+        "n": 25052,
+        "head": "653f6fb056dc806210e34c5de2718e450848c3ed",
+        "title": "fix(dashboard): keep the session-ended notice right while checks overlap",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T16:28:58Z"
+      },
+      {
+        "n": 20680,
+        "head": "da1438c92220418a29c263fa4fa7ea12fc8ef9ac",
+        "title": "feat(search): add TinyFish web and news search, used only when a request names it",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T16:36:02Z"
+      },
+      {
+        "n": 20673,
+        "head": "6d18355e8c3341103492794720494e8b1e9fb16b",
+        "title": "feat(providers): opt-in Claude refusal explanation as assistant text",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T16:40:05Z"
+      },
+      {
+        "n": 20104,
+        "head": "ca4a5557015265182d17fe7336af9847e0a61381",
+        "title": "feat(routing): opt-in request shaping for Claude clients and streaming (6 features)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T16:42:56Z"
+      },
+      {
+        "n": 20228,
+        "head": "7c9a3679f254f2a44e00afae719eba7c397f080a",
+        "title": "feat(monitoring): report degraded guardrail and config state in the health response",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T16:44:44Z"
+      },
+      {
+        "n": 24620,
+        "head": "e1eb207c7c22a786b02f66de94cc6a3bd885f5bd",
+        "title": "fix(sse): treat root routing and latency_checkpoint as metadata subtrees",
+        "author": "wucm667",
+        "labeledAt": "2026-12-30T16:45:40Z"
+      },
+      {
+        "n": 23770,
+        "head": "a0d12a680ef0979371bf2aba28b160b64d02b62b",
+        "title": "fix(types): clear 54 strict core errors in request, cache and quota helpers",
+        "author": "blovett80",
+        "labeledAt": "2026-12-30T16:46:54Z"
+      },
+      {
+        "n": 21816,
+        "head": "35417d059f36604b862f5182f375f8bd8ddb227f",
+        "title": "feat(chat): optionally convert client stream=false to stream=true for immediate first bytes",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-30T16:47:15Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "ref": "omni-queue/release-v3.8.57/b235-515255d6f7cd",
+      "status": "green",
+      "startedAt": "2026-12-30T16:49:26.009Z",
+      "signatures": []
+    },
     {
       "baseSha": "fc2b81bd8c997f0e99f437c2e4d956b4d9b67045",
       "ref": "omni-queue/release-v3.8.57/b234-fc2b81bd8c99",
@@ -244,76 +257,21 @@
       "status": "green",
       "startedAt": "2026-12-30T13:27:33.542Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d34528147657224643408a0d99e123e577ee1ece",
-      "ref": "omni-queue/release-v3.8.57/b225-d34528147657",
-      "status": "green",
-      "startedAt": "2026-12-30T13:27:21.266Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 236,
-    "ciRuns": 239,
-    "landedPrs": 987,
-    "landedBatches": 198,
+    "batchSeq": 237,
+    "ciRuns": 240,
+    "landedPrs": 997,
+    "landedBatches": 199,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T07:09:47.126Z",
-      "type": "landed",
-      "batchId": "b186",
-      "prs": [
-        23889
-      ],
-      "sha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52470213496"
-    },
-    {
-      "at": "2026-12-29T07:37:41.106Z",
-      "type": "batch-started",
-      "batchId": "b187",
-      "prs": [
-        21372
-      ],
-      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
-      "detail": "1 PR(s) on 7d2ebbb9f112; window 12",
-      "labeledAt": {
-        "21372": "2026-12-29T07:36:41Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52474264840"
-    },
-    {
-      "at": "2026-12-29T08:05:43.434Z",
-      "type": "checks-red",
-      "batchId": "b187",
-      "prs": [
-        21372
-      ],
-      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
-      "detail": "Gate / CI, Vitest (MCP / autoCombo / UI components)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Vitest (MCP / autoCombo / UI components)",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52478304575"
-    },
     {
       "at": "2026-12-29T08:05:43.434Z",
       "type": "flaky-rerun",
@@ -3723,26 +3681,187 @@
       ],
       "sha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52800919472"
+    },
+    {
+      "at": "2026-12-30T17:20:19.973Z",
+      "type": "land-blessed",
+      "batchId": "b235",
+      "prs": [
+        25050,
+        19981,
+        25052,
+        20680,
+        20673,
+        20104,
+        20228,
+        24620,
+        23770,
+        21816
+      ],
+      "sha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52800919472"
+    },
+    {
+      "at": "2026-12-30T17:20:23.513Z",
+      "type": "landed",
+      "batchId": "b235",
+      "prs": [
+        25050,
+        19981,
+        25052,
+        20680,
+        20673,
+        20104,
+        20228,
+        24620,
+        23770,
+        21816
+      ],
+      "sha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52800919472"
+    },
+    {
+      "at": "2026-12-30T17:22:15.708Z",
+      "type": "batch-started",
+      "batchId": "b237",
+      "prs": [
+        24943,
+        20107,
+        22700,
+        19964,
+        25054,
+        22851,
+        24803,
+        21877,
+        24831,
+        23763,
+        24819,
+        20309
+      ],
+      "sha": "374720389b66e29b99384b789c92fa37491b382a",
+      "detail": "12 PR(s) on 2331ae46696a; window 12; stacked on b236, compared with a538420529a5",
+      "labeledAt": {
+        "19964": "2026-12-30T17:02:38Z",
+        "20107": "2026-12-30T16:56:57Z",
+        "20309": "2026-12-30T17:18:08Z",
+        "21877": "2026-12-30T17:11:13Z",
+        "22700": "2026-12-30T17:02:00Z",
+        "22851": "2026-12-30T17:09:29Z",
+        "23763": "2026-12-30T17:12:16Z",
+        "24803": "2026-12-30T17:10:09Z",
+        "24819": "2026-12-30T17:14:21Z",
+        "24831": "2026-12-30T17:11:42Z",
+        "24943": "2026-12-30T16:55:00Z",
+        "25054": "2026-12-30T17:08:20Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52800919472"
     }
   ],
-  "updatedAt": "2026-12-30T17:20:17.823Z",
+  "updatedAt": "2026-12-30T17:22:17.227Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T16:50:46.119Z",
+  "lastFullReadAt": "2026-12-30T17:20:49.623Z",
+  "conflictChecked": {
+    "20235": {
+      "head": "1120385ea6c00682600154d3d70acebf056554b1",
+      "tip": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "result": "conflict"
+    }
+  },
   "stack": [
     {
-      "batchId": "b236",
-      "candidateRef": "omni-queue/release-v3.8.57/b236-2331ae46696a",
-      "candidateSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
-      "baseSha": "515255d6f7cdfe95e513cb193642218ed9a40d8e",
+      "batchId": "b237",
+      "candidateRef": "omni-queue/release-v3.8.57/b237-374720389b66",
+      "candidateSha": "374720389b66e29b99384b789c92fa37491b382a",
+      "baseSha": "2331ae46696a2148d5bcac7ccbb5e7fb83b68d6e",
       "compareSha": "a538420529a5beffeca5cc050689ea021a5f8dfc",
-      "treeSha": "cdb8722473846864c0e299f13d836830f54060e0",
+      "treeSha": "99a0de3645711abee6ecb5b8e370fee614fffb2f",
       "prs": [
         {
-          "n": 24099,
-          "head": "d041dede9200e2b7847c03e942271a70cc095e7f",
-          "title": "feat(api): transcribe files with gemini-transcribe-1",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-30T16:50:11Z"
+          "n": 24943,
+          "head": "431989a28c2af93835441893e681aa55dc95f8aa",
+          "title": "fix(combo): keep trying targets after a shared message-count cap",
+          "author": "alnpokrovsky",
+          "labeledAt": "2026-12-30T16:55:00Z"
+        },
+        {
+          "n": 20107,
+          "head": "18a45bca6ad9c8d135a097dec977617f8214bb16",
+          "title": "feat(observability): export breaker, provider stats, budget time zone (6 features)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T16:56:57Z"
+        },
+        {
+          "n": 22700,
+          "head": "a2714371933dd3aa3f4b13c1cc4c31fbda090c3b",
+          "title": "feat(analytics): add API vs subscription billing filter toggle",
+          "author": "yugui923",
+          "labeledAt": "2026-12-30T17:02:00Z"
+        },
+        {
+          "n": 19964,
+          "head": "a090f16ecb608965bea714335e41a54022e685a2",
+          "title": "feat(providers): query Muse Code console quota windows",
+          "author": "wray-lee",
+          "labeledAt": "2026-12-30T17:02:38Z"
+        },
+        {
+          "n": 25054,
+          "head": "2d6df6307b393ed7fdbbe3f4b8f6768384814a3e",
+          "title": "fix(compliance): include the whole last day when an audit end date has no time",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T17:08:20Z"
+        },
+        {
+          "n": 22851,
+          "head": "c4eebb8654baf138397cb08ed58de8724e5e1336",
+          "title": "feat(sse): name the client tool on routing spans",
+          "author": "lanjak",
+          "labeledAt": "2026-12-30T17:09:29Z"
+        },
+        {
+          "n": 24803,
+          "head": "74a53621cf9a050b06faed86037837f1b7d17383",
+          "title": "fix(sse): keep the indent and the final newline of a non-stream reply",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T17:10:09Z"
+        },
+        {
+          "n": 21877,
+          "head": "9b3739516bc8b54b7c949350660b6c8d06a2e719",
+          "title": "fix(codex): refresh client version before cold inference",
+          "author": "aldoeliacim",
+          "labeledAt": "2026-12-30T17:11:13Z"
+        },
+        {
+          "n": 24831,
+          "head": "c27cdf0ead579f24bbc364398970d5341df54a04",
+          "title": "fix(usage): keep the reported input count for hosted tools and url sources",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T17:11:42Z"
+        },
+        {
+          "n": 23763,
+          "head": "e0d365e5f2ab08aa8dd1a7a33674bad886e7ccea",
+          "title": "feat(providers): add ImagineArt image and video generation provider",
+          "author": "sx4im",
+          "labeledAt": "2026-12-30T17:12:16Z"
+        },
+        {
+          "n": 24819,
+          "head": "0a64e5dd251456120221b90145a849b16f111492",
+          "title": "fix(sse): keep the source lists of search-grounded replies",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T17:14:21Z"
+        },
+        {
+          "n": 20309,
+          "head": "e23a2e5160456f8cdbd340d338a2a68ee93c2b0a",
+          "title": "feat(dashboard): hide Antigravity quota groups per account",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-30T17:18:08Z"
         }
       ],
       "chainPrs": [
@@ -3906,14 +4025,17 @@
           "title": "feat(chat): optionally convert client stream=false to stream=true for immediate first bytes",
           "author": "jjxyxsjr",
           "labeledAt": "2026-12-30T16:47:15Z"
+        },
+        {
+          "n": 24099,
+          "head": "d041dede9200e2b7847c03e942271a70cc095e7f",
+          "title": "feat(api): transcribe files with gemini-transcribe-1",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-30T16:50:11Z"
         }
       ],
-      "startedAt": "2026-12-30T16:51:43.340Z",
+      "startedAt": "2026-12-30T17:22:06.740Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T17:20:17.822Z"
-  }
+  ]
 }
