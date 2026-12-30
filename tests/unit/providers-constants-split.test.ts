@@ -118,7 +118,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Atlara adds one apikey/gateways entry (406 → 407).
 // Hengpan AI Gateway, Hopscotch, Flatkey and Pixel Router add one entry each (407 → 411).
 // ImagineArt adds one apikey/specialty-media entry (411 → 412).
-const APIKEY_PROVIDER_COUNT = 412;
+// Ainestra Cloud adds one apikey/gateways entry (412 → 413).
+const APIKEY_PROVIDER_COUNT = 413;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

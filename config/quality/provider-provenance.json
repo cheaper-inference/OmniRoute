@@ -2366,6 +2366,19 @@
         "url": "https://open.scenepond.ai/en/user-agreement",
         "checkedAt": "2026-12-29"
       }
+    },
+    {
+      "providerId": "ainestra",
+      "addedOn": "2026-12-27",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+      "checkedAt": "2026-12-27",
+      "checkedExcerpt": "call GET https://api.ainestracloud.com/v1/models with your key to inspect your real-time model allowlist",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://ainestracloud.com/terms/",
+        "checkedAt": "2026-12-27"
+      }
     }
   ],
   "contributorPending": [
@@ -14502,6 +14515,107 @@
           "source": "listing-api",
           "sourceUrl": "https://open.scenepond.ai/api/pricing",
           "checkedAt": "2026-12-26"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "ainestra": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://ainestracloud.com/terms/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.ainestracloud.com/en/getting-started/overview/",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-terra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "kimi-k3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.ainestracloud.com/api/v1/pricing/public",
+          "checkedAt": "2026-12-27"
         }
       ],
       "historicalGaps": []

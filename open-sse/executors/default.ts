@@ -266,6 +266,7 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "ainestra":
       case "digitalocean":
       case "mistral":
       case "openai": {
@@ -288,7 +289,9 @@ export class DefaultExecutor extends BaseExecutor {
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
           return (
-            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            ((this.provider === "digitalocean" || this.provider === "ainestra") &&
+              !customBaseUrl &&
+              this.config.responsesBaseUrl) ||
             chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
           );
         }

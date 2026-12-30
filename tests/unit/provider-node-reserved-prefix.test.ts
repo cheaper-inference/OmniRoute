@@ -325,9 +325,11 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 617 → 618).
   // Atlara reserves its id "atlara" and alias "atl" (618 → 620).
   // Flatkey, Hengpan AI Gateway and Hopscotch register id == alias (620 → 623).
-  assert.equal(RESERVED_PREFIX_COUNT, 623);
+  // Ainestra Cloud uses the same provider ID and alias (623 → 624).
+  assert.equal(RESERVED_PREFIX_COUNT, 624);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("flatkey"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainestra"), true);
   for (const id of [
     "clarifai",
     "lambda-ai",
