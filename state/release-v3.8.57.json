@@ -3,23 +3,93 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b243",
+    "batchId": "b244",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b243-c619abb8ae2f",
-    "candidateSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
-    "baseSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
-    "treeSha": "a7466ef9ac823e4b700298a6280ab16b62d2b314",
+    "candidateRef": "omni-queue/release-v3.8.57/b244-e671d45aade5",
+    "candidateSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
+    "baseSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
+    "treeSha": "4dba4d265b3ada2e3ca9cd016b6efb9254ad8c42",
     "prs": [
       {
-        "n": 22247,
-        "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
-        "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
-        "author": "petal-minions",
-        "labeledAt": "2026-12-30T19:01:06Z"
+        "n": 25051,
+        "head": "2735eedc4a98c23eac85c68c8f9d8eaa38d16a5a",
+        "title": "fix(dashboard): report a refused relay token change and show the param filter notices",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T19:13:19Z"
+      },
+      {
+        "n": 24894,
+        "head": "be3df4fe1838db45f33ca16873877d87c1595857",
+        "title": "feat(memory): allow assigning an API key to unassigned memories",
+        "author": "starry-cpu",
+        "labeledAt": "2026-12-30T19:13:38Z"
+      },
+      {
+        "n": 25053,
+        "head": "249bcfd5061795c0eea97e9ae935de19b0d71ae8",
+        "title": "fix(oauth): keep the newer stored login when a late refresh hits the cache",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-30T19:14:29Z"
+      },
+      {
+        "n": 24903,
+        "head": "2965a83bd4af0f74f7fb1aef36e620f01ab8c766",
+        "title": "fix(kiro): deliver every frame of a large network read",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:15:40Z"
+      },
+      {
+        "n": 24909,
+        "head": "4a850b92b7d5ec851714d5d1dacc9dc9670f9ecf",
+        "title": "fix(dashboard): the provider wizard says when nothing was saved and keeps the form",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:16:00Z"
+      },
+      {
+        "n": 24923,
+        "head": "8d47031bc03bf2c94d8c566ca2a4771f87b62ce9",
+        "title": "fix(ollama): report the finish reason and token counts at the end of a stream",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-30T19:16:42Z"
+      },
+      {
+        "n": 24914,
+        "head": "07c251e7962db711c4f5bab347ba972ca538dbf8",
+        "title": "fix(onboarding): the setup wizard tests the provider that was just added",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:17:54Z"
+      },
+      {
+        "n": 24892,
+        "head": "8b4db660f16bcb4a3f708df6898d310d59eefb7b",
+        "title": "fix(resilience): keep the provider breaker closed when a proxy is dead",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:22:00Z"
+      },
+      {
+        "n": 24867,
+        "head": "b2010cefecaeedfa9d0f8153bf0f1cb32f9c7b4b",
+        "title": "fix(antigravity): send a refused model once",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-30T19:22:21Z"
+      },
+      {
+        "n": 24928,
+        "head": "902d0b681bdb030783f4fdd45c1ff11e3b7c41ae",
+        "title": "fix(batches): stop a cancelled batch that is waiting to retry",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-30T19:25:22Z"
+      },
+      {
+        "n": 24930,
+        "head": "5aa19ceb7a9ef1b99f8285369628dd227e225913",
+        "title": "fix(batches): count the output tokens of Responses batches",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-30T19:26:27Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-30T19:06:02.712Z",
+    "stage": "testing",
+    "startedAt": "2026-12-30T19:28:32.751Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "167813ebcf5ab3c3db1575743e779fc62332f71b",
@@ -86,11 +156,24 @@
         "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
         "author": "serenity-X",
         "labeledAt": "2026-12-30T18:51:42Z"
+      },
+      {
+        "n": 22247,
+        "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
+        "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
+        "author": "petal-minions",
+        "labeledAt": "2026-12-30T19:01:06Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
+      "ref": "omni-queue/release-v3.8.57/b243-c619abb8ae2f",
+      "status": "green",
+      "startedAt": "2026-12-30T19:06:02.712Z",
+      "signatures": []
+    },
     {
       "baseSha": "f25a2a333d2cb73692a0e8c301a7733574490988",
       "ref": "omni-queue/release-v3.8.57/b242-f25a2a333d2c",
@@ -153,92 +236,21 @@
       "status": "green",
       "startedAt": "2026-12-30T16:18:26.668Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8b52a225d3d5119992e0157edeff59a04fef1610",
-      "ref": "omni-queue/release-v3.8.57/b233-8b52a225d3d5",
-      "status": "green",
-      "startedAt": "2026-12-30T16:16:23.829Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 244,
-    "ciRuns": 247,
-    "landedPrs": 1031,
-    "landedBatches": 206,
+    "batchSeq": 245,
+    "ciRuns": 248,
+    "landedPrs": 1032,
+    "landedBatches": 207,
     "redBatches": 32,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T16:46:57.584Z",
-      "type": "checks-green",
-      "batchId": "b194",
-      "prs": [
-        24646,
-        24648,
-        24649,
-        23442,
-        23454,
-        23960,
-        23488,
-        20945,
-        23568,
-        24658,
-        23419,
-        24417
-      ],
-      "sha": "c9b3b949743e00c041a5e568489dd73531b4c279",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52567277133"
-    },
-    {
-      "at": "2026-12-29T16:48:46.831Z",
-      "type": "land-blessed",
-      "batchId": "b194",
-      "prs": [
-        24646,
-        24648,
-        24649,
-        23442,
-        23454,
-        23960,
-        23488,
-        20945,
-        23568,
-        24658,
-        23419,
-        24417
-      ],
-      "sha": "c9b3b949743e00c041a5e568489dd73531b4c279",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52567277133"
-    },
-    {
-      "at": "2026-12-29T16:48:49.668Z",
-      "type": "landed",
-      "batchId": "b194",
-      "prs": [
-        24646,
-        24648,
-        24649,
-        23442,
-        23454,
-        23960,
-        23488,
-        20945,
-        23568,
-        24658,
-        23419,
-        24417
-      ],
-      "sha": "c9b3b949743e00c041a5e568489dd73531b4c279",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52567277133"
-    },
     {
       "at": "2026-12-29T16:50:20.087Z",
       "type": "batch-started",
@@ -3645,20 +3657,145 @@
       ],
       "sha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52824683214"
+    },
+    {
+      "at": "2026-12-30T19:35:49.361Z",
+      "type": "land-blessed",
+      "batchId": "b243",
+      "prs": [
+        22247
+      ],
+      "sha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52824683214"
+    },
+    {
+      "at": "2026-12-30T19:35:53.770Z",
+      "type": "landed",
+      "batchId": "b243",
+      "prs": [
+        22247
+      ],
+      "sha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52824683214"
+    },
+    {
+      "at": "2026-12-30T19:37:12.257Z",
+      "type": "batch-started",
+      "batchId": "b245",
+      "prs": [
+        24925,
+        24939
+      ],
+      "sha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+      "detail": "2 PR(s) on e671d45aade5; window 12; stacked on b244, compared with 167813ebcf5a",
+      "labeledAt": {
+        "24925": "2026-12-30T19:31:22Z",
+        "24939": "2026-12-30T19:32:05Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52824683214"
     }
   ],
-  "updatedAt": "2026-12-30T19:35:46.683Z",
+  "updatedAt": "2026-12-30T19:37:13.764Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-30T19:27:29.911Z",
+  "lastFullReadAt": "2026-12-30T19:35:59.765Z",
   "stack": [
     {
-      "batchId": "b244",
-      "candidateRef": "omni-queue/release-v3.8.57/b244-e671d45aade5",
-      "candidateSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
-      "baseSha": "c619abb8ae2f370658a8c2f8c46ca7c6ea802e48",
+      "batchId": "b245",
+      "candidateRef": "omni-queue/release-v3.8.57/b245-cbd332a2294a",
+      "candidateSha": "cbd332a2294a2e5c0f4ec869619650f52992221c",
+      "baseSha": "e671d45aade55eebbbb7914c88b7689802d6c4db",
       "compareSha": "167813ebcf5ab3c3db1575743e779fc62332f71b",
-      "treeSha": "4dba4d265b3ada2e3ca9cd016b6efb9254ad8c42",
+      "treeSha": "573e52bce9c8491cbc225ac49e14586b28ddfb32",
       "prs": [
+        {
+          "n": 24925,
+          "head": "5016ac01103b2ce17525aa10666f23f0e78295fe",
+          "title": "fix(antigravity): do not run a tool call whose arguments were cut off",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-30T19:31:22Z"
+        },
+        {
+          "n": 24939,
+          "head": "0379c729d4e75713d3a8cf1cf51c4c255e947095",
+          "title": "fix(api-keys): the web_fetch skill keeps to the connections of the key",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T19:32:05Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20425,
+          "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
+          "title": "feat(cli): free encrypted remote config sync via GitHub or rclone",
+          "author": "chirag127",
+          "labeledAt": "2026-12-30T17:52:56Z"
+        },
+        {
+          "n": 25062,
+          "head": "484bcdc992b2d6424f705eb25621aca70991f3cf",
+          "title": "fix(providers): mark both v0 providers as discontinued",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T17:53:29Z"
+        },
+        {
+          "n": 22245,
+          "head": "dbdcdf87186330ed62bdc1af426ecba7ac97f9a2",
+          "title": "feat(rate-limit): enforce per-connection rateLimitOverrides.rpd",
+          "author": "petal-minions",
+          "labeledAt": "2026-12-30T18:03:42Z"
+        },
+        {
+          "n": 25064,
+          "head": "060db7e009fe0c125e5f4984bbef6a9a67ad4b83",
+          "title": "feat(combos): show how many accounts a restricted step accepts",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T18:04:20Z"
+        },
+        {
+          "n": 24840,
+          "head": "9ef67f93784dd4f7c5308f2f59c88e1cde5e4575",
+          "title": "fix(api): the local token count includes tool definitions and images",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:08:42Z"
+        },
+        {
+          "n": 24848,
+          "head": "37057ba0ecb827f726d777a96980ea2b5243c2d5",
+          "title": "fix(compression): keep parallel tool calls and results when history is trimmed",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:09:13Z"
+        },
+        {
+          "n": 20235,
+          "head": "aa30944029000e6735292cae147899acc5e1707d",
+          "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:13:52Z"
+        },
+        {
+          "n": 25066,
+          "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
+          "title": "fix(cli): export the whole audit log and read both logs in audit tail",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-30T18:34:03Z"
+        },
+        {
+          "n": 20100,
+          "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
+          "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-30T18:51:42Z"
+        },
+        {
+          "n": 22247,
+          "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
+          "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
+          "author": "petal-minions",
+          "labeledAt": "2026-12-30T19:01:06Z"
+        },
         {
           "n": 25051,
           "head": "2735eedc4a98c23eac85c68c8f9d8eaa38d16a5a",
@@ -3737,84 +3874,8 @@
           "labeledAt": "2026-12-30T19:26:27Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 20425,
-          "head": "cde7cf10acce2d2e2ecf77018e8502fed07d1988",
-          "title": "feat(cli): free encrypted remote config sync via GitHub or rclone",
-          "author": "chirag127",
-          "labeledAt": "2026-12-30T17:52:56Z"
-        },
-        {
-          "n": 25062,
-          "head": "484bcdc992b2d6424f705eb25621aca70991f3cf",
-          "title": "fix(providers): mark both v0 providers as discontinued",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T17:53:29Z"
-        },
-        {
-          "n": 22245,
-          "head": "dbdcdf87186330ed62bdc1af426ecba7ac97f9a2",
-          "title": "feat(rate-limit): enforce per-connection rateLimitOverrides.rpd",
-          "author": "petal-minions",
-          "labeledAt": "2026-12-30T18:03:42Z"
-        },
-        {
-          "n": 25064,
-          "head": "060db7e009fe0c125e5f4984bbef6a9a67ad4b83",
-          "title": "feat(combos): show how many accounts a restricted step accepts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T18:04:20Z"
-        },
-        {
-          "n": 24840,
-          "head": "9ef67f93784dd4f7c5308f2f59c88e1cde5e4575",
-          "title": "fix(api): the local token count includes tool definitions and images",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:08:42Z"
-        },
-        {
-          "n": 24848,
-          "head": "37057ba0ecb827f726d777a96980ea2b5243c2d5",
-          "title": "fix(compression): keep parallel tool calls and results when history is trimmed",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:09:13Z"
-        },
-        {
-          "n": 20235,
-          "head": "aa30944029000e6735292cae147899acc5e1707d",
-          "title": "feat(guardrails): opt-in response sanitizer, exact-value denylist, classifier and 1 more",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:13:52Z"
-        },
-        {
-          "n": 25066,
-          "head": "9917a488098582bfb4a32cc0dc9ef51dafb38d5d",
-          "title": "fix(cli): export the whole audit log and read both logs in audit tail",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-30T18:34:03Z"
-        },
-        {
-          "n": 20100,
-          "head": "a2c007012ccff9213ce14fd855ce14759d5b7c8f",
-          "title": "feat(accounts): opt-in account selection, quota and rate-limit controls (8 features)",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-30T18:51:42Z"
-        },
-        {
-          "n": 22247,
-          "head": "cd31ea5736b1a0469e2384868756839a53878fe0",
-          "title": "feat(rate-limit): add configurable rpdWindowHours (1-24h) for RPD limits",
-          "author": "petal-minions",
-          "labeledAt": "2026-12-30T19:01:06Z"
-        }
-      ],
-      "startedAt": "2026-12-30T19:28:32.751Z",
+      "startedAt": "2026-12-30T19:37:06.298Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-30T19:35:46.683Z"
-  }
+  ]
 }
