@@ -3,8 +3,9 @@
  * Free models on the same Go connection remain usable when the paid plan
  * allowance is exhausted.
  *
- * The `-free` suffix alone is not reliable: `beam-contributor` is also free
- * on Go (`cost = 0`, `go.monthly_usage: null` on `/zen/go/v1/models`).
+ * The `-free` suffix marks a free model, but not every free model has it:
+ * `beam-contributor` is also free on Go (`cost = 0`, `go.monthly_usage: null`
+ * on `/zen/go/v1/models`), so those are listed here.
  */
 export const OPENCODE_GO_PLAN_LIMIT_LAST_ERROR = "Account quota exhausted (opencode-go)";
 
@@ -26,7 +27,8 @@ export function isOpencodeGoFreeModel(
 ): boolean {
   if (!provider || !modelId) return false;
   if (provider.trim().toLowerCase() !== "opencode-go") return false;
-  return OPENCODE_GO_FREE_MODEL_IDS.has(stripOpencodeGoPrefix(modelId));
+  const id = stripOpencodeGoPrefix(modelId);
+  return id.endsWith("-free") || OPENCODE_GO_FREE_MODEL_IDS.has(id);
 }
 
 export function isOpencodeGoPlanLimitCooldown(
