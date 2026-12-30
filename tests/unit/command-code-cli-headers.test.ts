@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 // module load, so clear it before this file's (per-process) import.
 delete process.env.COMMAND_CODE_VERSION;
 
-const { COMMAND_CODE_VERSION, buildCommandCodeCliHeaders } =
+const { COMMAND_CODE_VERSION, buildCommandCodeCliHeaders, isCommandCodeCliFallbackEnabled } =
   await import("../../open-sse/executors/commandCode.ts");
 
 // The /alpha/generate fallback and the API-key probe mimic the official Command
@@ -30,4 +30,38 @@ test("CLI fallback headers announce production, the cli surface and no taste lea
   assert.equal(headers["x-session-id"], "session-1");
   assert.equal(headers.Authorization, `Bearer ${key}`);
   assert.equal(headers["Content-Type"], "application/json");
+});
+
+test("the CLI identity User-Agent is opt-in: absent by default, sent when enabled", () => {
+  const key = ["sk", "commandcode", "probe"].join("-");
+  const plain = buildCommandCodeCliHeaders(key, "session-1");
+  assert.equal(plain["User-Agent"], undefined, "default must not present the CLI identity");
+
+  const opted = buildCommandCodeCliHeaders(key, "session-1", { cliFallback: true });
+  assert.equal(opted["User-Agent"], "cli");
+  // everything else stays the shipped wire format
+  assert.equal(opted["x-command-code-version"], COMMAND_CODE_VERSION);
+  assert.equal(opted["x-cli-environment"], "production");
+  assert.equal(opted["x-cli-surface"], "cli");
+  assert.equal(opted.Authorization, `Bearer ${key}`);
+});
+
+test("isCommandCodeCliFallbackEnabled: off by default, env opts in, per-connection boolean wins", () => {
+  delete process.env.COMMAND_CODE_CLI_FALLBACK;
+  assert.equal(isCommandCodeCliFallbackEnabled(undefined), false);
+  assert.equal(isCommandCodeCliFallbackEnabled({}), false);
+
+  process.env.COMMAND_CODE_CLI_FALLBACK = "1";
+  try {
+    assert.equal(isCommandCodeCliFallbackEnabled(undefined), true);
+    assert.equal(isCommandCodeCliFallbackEnabled({}), true);
+    assert.equal(
+      isCommandCodeCliFallbackEnabled({ cliFallback: false }),
+      false,
+      "an explicit per-connection false must beat the env var"
+    );
+    assert.equal(isCommandCodeCliFallbackEnabled({ cliFallback: true }), true);
+  } finally {
+    delete process.env.COMMAND_CODE_CLI_FALLBACK;
+  }
 });

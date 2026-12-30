@@ -1104,3 +1104,86 @@ test("Command Code executor surfaces fallback error when both /provider/v1 and /
   assert.equal(result.response.status, 400);
   assert.equal(await result.response.text(), "insufficient credits on fallback");
 });
+
+const GO_PLAN_HARNESS_MSG =
+  "This method is not allowed. The $1 Go plan can only be used in the Command Code harness: the Command Code CLI, the desktop app and the VS Code extension.";
+
+test("opt-in CLI fallback: a plan-gated 403 posts to /v1/generate with the CLI identity", async () => {
+  process.env.COMMAND_CODE_CLI_FALLBACK = "1";
+  try {
+    const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const urlStr = String(url);
+      calls.push({ url: urlStr, headers: (init.headers || {}) as Record<string, string> });
+      if (urlStr.includes("/provider/v1/chat/completions")) {
+        return new Response(
+          JSON.stringify({
+            error: { message: GO_PLAN_HARNESS_MSG, type: "permission_error", code: "forbidden" },
+          }),
+          { status: 403, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      const cliSse =
+        'data: {"type":"text-delta","text":"Hello from CLI fallback"}\n\n' +
+        'data: {"type":"finish","finishReason":"stop","usage":{"inputTokens":5,"outputTokens":4,"totalTokens":9}}\n\n';
+      return new Response(cliSse, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    };
+
+    const { response, url } = await (
+      await getExecutor("command-code")
+    ).execute({
+      model: "deepseek/deepseek-v4-flash",
+      stream: true,
+      credentials: { apiKey: "cc_go_plan_key" },
+      body: { messages: [{ role: "user", content: "Hi" }] },
+    });
+
+    assert.equal(calls.length, 2, "provider first, then the opted-in CLI endpoint");
+    assert.ok(calls[0].url.includes("/provider/v1/chat/completions"));
+    assert.ok(calls[1].url.includes("/v1/generate"), `expected /v1/generate, got ${calls[1].url}`);
+    assert.ok(!calls[1].url.includes("/alpha/generate"));
+    assert.equal(calls[1].headers["User-Agent"], "cli");
+    assert.equal(calls[1].headers["x-command-code-version"], "1.96.2");
+    assert.equal(calls[1].headers["x-cli-environment"], "production");
+    assert.ok(url.includes("/v1/generate"));
+    const text = await response.text();
+    assert.ok(text.includes("Hello from CLI fallback"));
+  } finally {
+    delete process.env.COMMAND_CODE_CLI_FALLBACK;
+  }
+});
+
+test("default: a plan-harness 403 is final — no CLI fallback without the opt-in", async () => {
+  delete process.env.COMMAND_CODE_CLI_FALLBACK;
+  const calls: string[] = [];
+  globalThis.fetch = async (url) => {
+    const urlStr = String(url);
+    calls.push(urlStr);
+    if (urlStr.includes("/provider/v1/chat/completions")) {
+      return new Response(
+        JSON.stringify({ error: { message: GO_PLAN_HARNESS_MSG, type: "permission_error" } }),
+        { status: 403, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response("Not found", { status: 404 });
+  };
+
+  const { response } = await (
+    await getExecutor("command-code")
+  ).execute({
+    model: "deepseek/deepseek-v4-flash",
+    stream: true,
+    credentials: { apiKey: "cc_go_plan_key" },
+    body: { messages: [{ role: "user", content: "Hi" }] },
+  });
+
+  assert.equal(
+    calls.length,
+    1,
+    "the shipped default must not call the CLI endpoint for a plan-gated 403"
+  );
+  assert.equal(response.status, 403);
+});

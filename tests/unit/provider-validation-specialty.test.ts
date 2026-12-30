@@ -2240,6 +2240,66 @@ test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v
   assert.equal(calls[1].body.config.environment, "external");
 });
 
+test("opt-in CLI fallback probes /v1/generate with the CLI identity and the full envelope", async () => {
+  process.env.COMMAND_CODE_CLI_FALLBACK = "1";
+  try {
+    const calls: Array<{
+      url: string;
+      headers: Record<string, string>;
+      body: Record<string, unknown>;
+    }> = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const urlStr = String(url);
+      calls.push({
+        url: urlStr,
+        headers: (init.headers || {}) as Record<string, string>,
+        body: JSON.parse(String(init.body)) as Record<string, unknown>,
+      });
+
+      if (urlStr.includes("/provider/v1/chat/completions")) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              message:
+                "This method is not allowed. The $1 Go plan can only be used in the Command Code harness: the Command Code CLI, the desktop app and the VS Code extension.",
+              type: "permission_error",
+              code: "forbidden",
+            },
+          }),
+          { status: 403, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      if (urlStr.includes("/v1/generate")) {
+        return new Response("ok", { status: 200 });
+      }
+
+      return new Response("Not found", { status: 404 });
+    };
+
+    const result = await validateCommandCodeProvider({ apiKey: "cc_go_plan_key" });
+
+    assert.equal(result.valid, true);
+    assert.equal(result.error, null);
+    assert.equal(calls.length, 2);
+    assert.ok(calls[0].url.includes("/provider/v1/chat/completions"));
+    assert.ok(calls[1].url.includes("/v1/generate"));
+    assert.equal(calls[1].headers["User-Agent"], "cli");
+    assert.equal(calls[1].headers["x-cli-environment"], "production");
+    assert.equal(calls[1].headers["x-command-code-version"], "1.96.2");
+    // /v1/generate validates the complete config envelope.
+    const config = calls[1].body.config as Record<string, unknown>;
+    assert.equal(typeof config.workingDir, "string");
+    assert.equal(typeof config.date, "string");
+    assert.ok(Array.isArray(config.structure));
+    assert.equal(typeof config.isGitRepo, "boolean");
+    assert.equal(typeof calls[1].body.threadId, "string");
+    assert.equal(calls[1].body.permissionMode, "standard");
+  } finally {
+    delete process.env.COMMAND_CODE_CLI_FALLBACK;
+  }
+});
+
 // ─── claude-web validator ────────────────────────────────────────────────────
 
 const { __setTlsFetchOverrideForTesting: __setClaudeTlsFetchOverride } =

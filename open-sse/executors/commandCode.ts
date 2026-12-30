@@ -30,6 +30,8 @@ import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts"
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
 import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { peekCommandCodeCliStream } from "./commandCode/cliEmbeddedError.ts";
+import { isCommandCodeCliFallbackEnabled } from "./commandCode/cliFallback.ts";
+export { isCommandCodeCliFallbackEnabled };
 import { commandCodeSessionId, providerConversationParams } from "./commandCode/sessionId.ts";
 import { MalformedToolCallArgumentsError } from "../handlers/chatCore/malformedToolCallArguments.ts";
 
@@ -55,9 +57,10 @@ export function normalizeCommandCodeApiKey(apiKey: unknown): string {
  */
 export function buildCommandCodeCliHeaders(
   apiKey: string,
-  sessionId: string
+  sessionId: string,
+  options: { cliFallback?: boolean } = {}
 ): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${normalizeCommandCodeApiKey(apiKey)}`,
     "x-command-code-version": COMMAND_CODE_VERSION,
@@ -68,6 +71,8 @@ export function buildCommandCodeCliHeaders(
     "x-co-flag": "false",
     "x-session-id": sessionId,
   };
+  if (options.cliFallback) headers["User-Agent"] = "cli";
+  return headers;
 }
 
 const encoder = new TextEncoder();
@@ -954,9 +959,17 @@ async function createJsonResponse(
  * plan is refused there too, as reported in #22914, so its 403 is final; the body is read
  * from a clone because the caller still returns it.
  */
-async function canTryCliEndpoint(upstream: Response, signal?: AbortSignal): Promise<boolean> {
+async function canTryCliEndpoint(
+  upstream: Response,
+  signal?: AbortSignal,
+  cliFallback = false
+): Promise<boolean> {
   if (upstream.status === 404) return true;
   if (upstream.status !== 403) return false;
+  // Opt-in CLI fallback (#23187): with the operator's consent the plan-gated 403 is
+  // precisely the case the CLI endpoint exists for, so try it instead of treating the
+  // provider refusal as final. The default keeps the shipped behavior.
+  if (cliFallback) return true;
   return !hasPlanHarnessEvidence(await readRefusalText(upstream.clone(), signal));
 }
 
@@ -1011,15 +1024,20 @@ export class CommandCodeExecutor extends BaseExecutor {
     return `${baseUrl}/provider/v1/responses`;
   }
 
-  buildCliUrl() {
+  buildCliUrl(cliFallback = false) {
     const baseUrl = (this.config.baseUrl || "https://api.commandcode.ai").replace(/\/$/, "");
-    return `${baseUrl}/alpha/generate`;
+    // The vendor retired the legacy endpoints (2026-12-15): /v1/generate is the CLI
+    // endpoint that still answers the official wire format. The legacy path stays the
+    // default so an operator who did not opt in sees no behavior change.
+    return `${baseUrl}${cliFallback ? "/v1/generate" : "/alpha/generate"}`;
   }
 
   /**
    * Fallback path when the flat provider endpoint rejects with 403/404 (e.g. a plan
    * without Provider API access, or a model only served on the CLI endpoint).
-   * Rebuilds the body in Command Code's CLI shape and posts to /alpha/generate.
+   * Rebuilds the body in Command Code's CLI shape and posts to the CLI endpoint —
+   * /alpha/generate by default, /v1/generate with the CLI identity when the operator
+   * enabled the opt-in CLI fallback (isCommandCodeCliFallbackEnabled).
    */
   private async executeCliFallback(input: {
     model: string;
@@ -1033,7 +1051,8 @@ export class CommandCodeExecutor extends BaseExecutor {
     providerSpecificData?: unknown;
   }) {
     const { model, sanitizedBody, stream, apiKey, signal, upstreamExtraHeaders } = input;
-    const cliUrl = this.buildCliUrl();
+    const cliFallback = isCommandCodeCliFallbackEnabled(input.providerSpecificData);
+    const cliUrl = this.buildCliUrl(cliFallback);
     let builtCliBody: JsonRecord;
     let toolNameMap: Map<string, string>;
     try {
@@ -1053,7 +1072,7 @@ export class CommandCodeExecutor extends BaseExecutor {
       clientHeaders: input.clientHeaders,
       tenantKey: input.connectionId || apiKey,
     });
-    const cliHeaders = buildCommandCodeCliHeaders(apiKey, sessionId);
+    const cliHeaders = buildCommandCodeCliHeaders(apiKey, sessionId, { cliFallback });
     mergeUpstreamExtraHeaders(cliHeaders, upstreamExtraHeaders);
     applyCommandCodeZdrHeader(cliHeaders, input.providerSpecificData);
 
@@ -1250,7 +1269,13 @@ export class CommandCodeExecutor extends BaseExecutor {
 
     // Fallback: If /provider/v1/chat/completions returns 403 (e.g. a plan without Provider
     // API access, except the Go plan) or 404, fallback to /alpha/generate (CLI endpoint).
-    if (await canTryCliEndpoint(upstream, abortSignal)) {
+    if (
+      await canTryCliEndpoint(
+        upstream,
+        abortSignal,
+        isCommandCodeCliFallbackEnabled(providerSpecificData)
+      )
+    ) {
       // /alpha/generate is Chat-shaped, so a Responses request must be projected
       // onto `messages` first. When it has no faithful CLI form, skip the fallback
       // and surface the upstream error rather than replaying a mangled body.

@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
   buildCommandCodeCliHeaders,
+  isCommandCodeCliFallbackEnabled,
   normalizeCommandCodeApiKey,
 } from "@omniroute/open-sse/executors/commandCode.ts";
 import {
@@ -245,30 +246,62 @@ export async function validateCommandCodeProvider({ apiKey, providerSpecificData
     explainForbidden: explainGoPlanRefusal,
   });
 
-  // The Go plan is refused on /alpha/generate too, so its refusal is final.
-  if (result.valid || result.error === COMMAND_CODE_GO_PLAN_MESSAGE) {
+  const cliFallback = isCommandCodeCliFallbackEnabled(providerSpecificData);
+  // The Go plan is refused on /alpha/generate too, so its refusal is final — unless
+  // the opt-in CLI fallback is enabled, whose probe uses the /v1/generate identity the
+  // gateway accepts (#23187).
+  if (result.valid || (!cliFallback && result.error === COMMAND_CODE_GO_PLAN_MESSAGE)) {
     return result;
   }
 
   // Fallback: other plans without Provider API access receive 403 on
-  // /provider/v1/chat/completions. Fallback to probing /alpha/generate.
+  // /provider/v1/chat/completions. Fallback to probing the CLI endpoint — the
+  // legacy /alpha/generate by default, /v1/generate with the CLI identity when
+  // the opt-in CLI fallback is enabled (the vendor retired the legacy endpoints
+  // and refuses the Go plan there too, as reported in #22914).
   try {
-    const alphaUrl = `${baseUrl}/alpha/generate`;
-    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID());
+    const alphaUrl = `${baseUrl}${cliFallback ? "/v1/generate" : "/alpha/generate"}`;
+    const alphaHeaders = buildCommandCodeCliHeaders(cleanKey, randomUUID(), { cliFallback });
     applyCustomUserAgent(alphaHeaders, providerSpecificData);
     applyCommandCodeZdrHeader(alphaHeaders, providerSpecificData);
 
-    const alphaBody = {
-      config: { environment: "external" },
-      permissionMode: "standard",
-      skills: "",
-      params: {
-        model: validationModelId,
-        stream: true,
-        max_tokens: 1,
-        messages: [{ role: "user", content: "test" }],
-      },
-    };
+    // /v1/generate validates the complete config envelope; a partial config is a 400.
+    const alphaBody = cliFallback
+      ? {
+          config: {
+            workingDir: "/workspace",
+            date: new Date().toISOString().slice(0, 10),
+            environment: "external",
+            structure: [],
+            isGitRepo: false,
+            currentBranch: "",
+            mainBranch: "",
+            gitStatus: "",
+            recentCommits: [],
+          },
+          memory: "",
+          taste: "",
+          skills: "",
+          permissionMode: "standard",
+          threadId: randomUUID(),
+          params: {
+            model: validationModelId,
+            stream: true,
+            max_tokens: 1,
+            messages: [{ role: "user", content: "test" }],
+          },
+        }
+      : {
+          config: { environment: "external" },
+          permissionMode: "standard",
+          skills: "",
+          params: {
+            model: validationModelId,
+            stream: true,
+            max_tokens: 1,
+            messages: [{ role: "user", content: "test" }],
+          },
+        };
 
     const alphaRes = await validationWrite(alphaUrl, {
       method: "POST",
