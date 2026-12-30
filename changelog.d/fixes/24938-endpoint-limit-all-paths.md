@@ -1,0 +1,1 @@
+- **API keys:** the endpoint limit of a key now also applies to the Gemini, Ollama, Antigravity, VS Code and `/v1/providers/<provider>/…` paths and to paths in upper case. Before, a key without the chat category could still chat there. ([#24938](https://github.com/cheaper-inference/OmniRoute/pull/24938))
