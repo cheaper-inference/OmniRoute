@@ -2375,7 +2375,9 @@
     "wavespeed",
     "mistral-vibe",
     "deepseek-search",
-    "epochal-search"
+    "epochal-search",
+    "fluence",
+    "atlara"
   ],
   "factsByProvider": {
     "nutrient": {

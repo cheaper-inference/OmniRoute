@@ -28,7 +28,7 @@ import {
 const HASH = "f386a448524c7e9d";
 const TMP_ROOT = () => fs.mkdtempSync(path.join(os.tmpdir(), "hashed-alias-"));
 
-const writePkg = (dir, name) => {
+const writePkg = (dir: string, name: string) => {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, main: "index.js" }));
   fs.writeFileSync(path.join(dir, "index.js"), `module.exports = ${JSON.stringify(name)};`);

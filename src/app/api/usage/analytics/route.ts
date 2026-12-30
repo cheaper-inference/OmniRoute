@@ -36,6 +36,8 @@ import {
 } from "@/lib/db/usageAnalytics";
 import { analyticsBillingFilterSchema } from "@/lib/usage/subscriptionBilling";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
+import { getComboForecastUsageRows } from "@/lib/db/comboForecast";
+import { buildComboUsage } from "@/lib/usage/analyticsCombos";
 import { buildByProviderRows } from "@/lib/usage/providerDisplayNames";
 import {
   toStringValue,
@@ -221,6 +223,26 @@ async function computeAnalyticsResponse(
       ...(misses ? { misses } : {}),
     };
 
+    const rowCost = (row: object) =>
+      computeUsageRowCost(
+        row,
+        pricingByProvider,
+        PROVIDER_ID_TO_ALIAS,
+        normalizeModelName,
+        computeCostFromPricing,
+        !includeFlatRateEstimates,
+        pricingContext
+      );
+    if (searchParams.get("view") === "combos") {
+      // Usage history does not keep the combo name, so these totals come from the call log.
+      const comboRows = getComboForecastUsageRows({
+        since: sinceIso ?? "",
+        until: untilIso ?? undefined,
+        apiKeys: apiKeyIds,
+      });
+      return NextResponse.json({ byCombo: buildComboUsage(comboRows, rowCost) });
+    }
+
     const apiKeyWhereClause = appendWhereCondition(
       whereClause,
       "(api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')"
@@ -229,16 +251,7 @@ async function computeAnalyticsResponse(
       const byApiKey = buildApiKeyTotals(
         getApiKeyTotalsRows(apiKeyWhereClause, params),
         apiKeys,
-        (row) =>
-          computeUsageRowCost(
-            row as unknown as Record<string, unknown>,
-            pricingByProvider,
-            PROVIDER_ID_TO_ALIAS,
-            normalizeModelName,
-            computeCostFromPricing,
-            !includeFlatRateEstimates,
-            pricingContext
-          )
+        rowCost
       );
       return NextResponse.json({ byApiKey });
     }

@@ -5,6 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 
+import { translateStringsWithGoogle } from "../../scripts/i18n/lib/google-translate.mjs";
+import {
+  translateBatch as realTranslateBatch,
+  translateString as realTranslateString,
+} from "../../scripts/i18n/lib/translate-backend.mjs";
 import { syncUiKeys } from "../../scripts/i18n/sync-ui-keys.mjs";
 
 const AZ = "src/i18n/messages/az.json";
@@ -219,4 +224,65 @@ test("the next sync translates the key dropped by the first run", async (t) => {
   assert.equal(result.failed, 0);
   assert.equal(result.dropped, 0);
   assert.deepEqual(JSON.parse(read(AZ)), { value: "Recovered: Fails" });
+});
+
+/** The real batch and one-by-one paths over a Google engine whose answers are scripted. */
+function googleFns(answer: (text: string, batchSize: number) => string) {
+  const fetchImpl = async (_url: string, init: { body: string }) => {
+    const q = new URLSearchParams(init.body).getAll("q");
+    return { ok: true, status: 200, json: async () => q.map((text) => answer(text, q.length)) };
+  };
+  const backend = {
+    engine: "google",
+    googleStrings: (texts: string[], code: string, options: object) =>
+      translateStringsWithGoogle(texts, code, { ...options, fetchImpl, backoffMs: 1 }),
+  };
+  type Entry = { id: string; text: string };
+  type Locale = { code: string };
+  return {
+    translateBatch: (entries: Entry[], locale: Locale) =>
+      realTranslateBatch(entries, locale, backend),
+    translateString: (text: string, locale: Locale) => realTranslateString(text, locale, backend),
+  };
+}
+
+test("a blank answer is retried on its own and does not cost the rest of the batch", async (t) => {
+  const { root, read } = fixture(t, { first: "Blank in a batch", second: "Save", third: "Mute" });
+  const result = await syncUiKeys({
+    root,
+    translate: true,
+    locales: ["az"],
+    batchSize: 40,
+    translateFns: googleFns((text, batchSize) =>
+      text === "Mute" || (text === "Blank in a batch" && batchSize > 1) ? "" : `T:${text}`
+    ),
+    dropFailed: true,
+    log: quiet,
+  });
+
+  assert.deepEqual(JSON.parse(read(AZ)), { first: "T:Blank in a batch", second: "T:Save" });
+  assert.equal(result.translated, 2);
+  assert.equal(result.failed, 1);
+  assert.deepEqual(result.locales[0].dropped, ["third"]);
+});
+
+test("a stored blank is translated again, and stays when it fails again", async (t) => {
+  const { root, read } = fixture(
+    t,
+    { first: "Save", second: "Mute", third: "Title" },
+    { first: "", second: "", third: "Başlıq" }
+  );
+  const result = await syncUiKeys({
+    root,
+    translate: true,
+    locales: ["az"],
+    translateFns: googleFns((text) => (text === "Mute" ? "" : `T:${text}`)),
+    dropFailed: true,
+    log: quiet,
+  });
+
+  // Removing the key would read as a lost translation in check-key-completeness.
+  assert.deepEqual(JSON.parse(read(AZ)), { first: "T:Save", second: "", third: "Başlıq" });
+  assert.deepEqual(result.locales[0].dropped, []);
+  assert.deepEqual(result.locales[0].restored, ["second"]);
 });

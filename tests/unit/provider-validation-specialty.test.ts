@@ -2194,7 +2194,7 @@ test("validateCommandCodeProvider rejects auth failures and provider outages", a
   });
 });
 
-test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v1 returns 403 (Go plan)", async () => {
+test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v1 returns 403 (plan without API access)", async () => {
   const calls: Array<{
     url: string;
     headers: Record<string, string>;
@@ -2212,7 +2212,7 @@ test("validateCommandCodeProvider falls back to /alpha/generate when /provider/v
       return new Response(
         JSON.stringify({
           error: {
-            message: "Your Go plan doesn't include API access.",
+            message: "Your plan doesn't include API access.",
             type: "permission_error",
             code: "upgrade_required",
           },
