@@ -1,17 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 
 const ORIGINAL_FETCH = globalThis.fetch;
 
-function makeResponse(data: unknown, status = 200) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    headers: new Headers({ "content-type": "application/json" }),
-    json: async () => data,
-    text: async () => JSON.stringify(data),
-  } as unknown as Response;
-}
+const modelList = z.array(z.object({ id: z.string(), provider: z.string() }));
 
 async function withModelsFetch(mockFetch: typeof fetch, fn: () => Promise<void>) {
   globalThis.fetch = mockFetch;
@@ -25,12 +18,12 @@ async function withModelsFetch(mockFetch: typeof fetch, fn: () => Promise<void>)
 async function captureStdout(fn: () => Promise<number>) {
   let output = "";
   const originalWrite = process.stdout.write;
-  process.stdout.write = ((chunk: unknown, encoding?: unknown, callback?: unknown) => {
+  process.stdout.write = (chunk: unknown, encoding?: unknown, callback?: unknown) => {
     output += String(chunk);
     const cb = typeof encoding === "function" ? encoding : callback;
     if (typeof cb === "function") cb();
     return true;
-  }) as typeof process.stdout.write;
+  };
 
   try {
     const result = await fn();
@@ -42,16 +35,19 @@ async function captureStdout(fn: () => Promise<number>) {
 
 test("models returns 1 when server is offline", async () => {
   await withModelsFetch(
-    (async () => {
+    async () => {
       throw new Error("connection refused");
-    }) as typeof fetch,
+    },
     async () => {
       const { runModelsCommand } = await import("../../bin/cli/commands/models.mjs");
       const originalError = console.error;
       console.error = () => {};
-      const result = await runModelsCommand(undefined, {});
-      console.error = originalError;
-      assert.equal(result, 1);
+      try {
+        const result: unknown = await runModelsCommand(undefined, {});
+        assert.equal(result, 1);
+      } finally {
+        console.error = originalError;
+      }
     }
   );
 });
@@ -62,15 +58,16 @@ test("models --json returns 0 and prints JSON when server responds", async () =>
     { id: "claude-3-5-sonnet", provider: "anthropic", name: "Claude 3.5 Sonnet" },
   ];
 
-  const mockFetch = (async (url: string) => {
-    if (String(url).includes("/api/health")) {
-      return makeResponse({ status: "ok" });
+  const mockFetch: typeof fetch = async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.includes("/api/health")) {
+      return Response.json({ status: "ok" });
     }
-    if (String(url).includes("/api/v1/models")) {
-      return makeResponse(mockModels);
+    if (url.includes("/api/v1/models")) {
+      return Response.json(mockModels);
     }
     throw new Error("unexpected URL: " + url);
-  }) as typeof fetch;
+  };
 
   await withModelsFetch(mockFetch, async () => {
     const { runModelsCommand } = await import("../../bin/cli/commands/models.mjs");
@@ -80,9 +77,11 @@ test("models --json returns 0 and prints JSON when server responds", async () =>
     );
 
     assert.equal(result, 0);
-    const parsed = JSON.parse(output);
-    assert.ok(Array.isArray(parsed));
-    assert.equal(parsed.length, 2);
+    const parsed = modelList.parse(JSON.parse(output));
+    assert.deepEqual(
+      parsed,
+      mockModels.map(({ id, provider }) => ({ id, provider }))
+    );
   });
 });
 
@@ -92,12 +91,13 @@ test("models filters by provider argument", async () => {
     { id: "claude-3-5-sonnet", provider: "anthropic" },
   ];
 
-  const mockFetch = (async (url: string) => {
-    if (String(url).includes("/api/health")) {
-      return makeResponse({ status: "ok" });
+  const mockFetch: typeof fetch = async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.includes("/api/health")) {
+      return Response.json({ status: "ok" });
     }
-    return makeResponse(mockModels);
-  }) as typeof fetch;
+    return Response.json(mockModels);
+  };
 
   await withModelsFetch(mockFetch, async () => {
     const { runModelsCommand } = await import("../../bin/cli/commands/models.mjs");
@@ -107,7 +107,7 @@ test("models filters by provider argument", async () => {
     );
 
     assert.equal(result, 0);
-    const parsed = JSON.parse(output);
+    const parsed = modelList.parse(JSON.parse(output));
     assert.equal(parsed.length, 1);
     assert.equal(parsed[0].provider, "openai");
   });
