@@ -99,6 +99,8 @@ interface GeminiThinkingConfig {
   thinking_level?: unknown;
   thinkingBudget?: unknown;
   thinking_budget?: unknown;
+  includeThoughts?: unknown;
+  include_thoughts?: unknown;
 }
 
 type InternalContentPart =
@@ -140,6 +142,7 @@ export interface InternalChatBody {
   _omnirouteSafetySettings?: unknown[];
   tool_choice?: "none" | "auto" | "required" | { type: "function"; function: { name: string } };
   reasoning_effort?: string;
+  includeThoughts?: boolean;
 }
 
 function convertResponseSchema(schema: GeminiResponseSchema): Record<string, unknown> {
@@ -180,6 +183,9 @@ function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerat
     effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
     effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
   if (effort) result.reasoning_effort = effort;
+  if ((config.includeThoughts ?? config.include_thoughts) === false) {
+    result.includeThoughts = false;
+  }
 }
 
 /**

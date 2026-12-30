@@ -1,15 +1,9 @@
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
-import { ANTIGRAVITY_DEFAULT_SYSTEM } from "../../config/constants.ts";
 import {
   buildGeminiThoughtSignatureKey,
   resolveGeminiThoughtSignature,
 } from "../../services/geminiThoughtSignatureStore.ts";
-import {
-  generateAntigravityRequestId,
-  getAntigravityEnvelopeUserAgent,
-  getAntigravityConversationSessionId,
-} from "../../services/antigravityIdentity.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import {
   capMaxOutputTokens,
@@ -57,7 +51,6 @@ import {
   buildChangedToolNameMap,
   extractClientThoughtSignature,
   deepCleanUndefined,
-  applyAntigravityGenerationDefaults,
   stringifyHistoricalToolArguments,
   buildInertHistoricalToolCallText,
   buildInertHistoricalToolResponseText,
@@ -72,38 +65,22 @@ import {
   sanitizeFunctionResponseData,
   jsonModeBlockedByFunctionTools,
 } from "./openai-to-gemini/helpers.ts";
+import {
+  GEMINI_BUILTIN_TOOL_NAMES,
+  type GeminiFunctionDeclaration,
+  type GeminiFunctionCallingConfig,
+  dropBuiltinNamedDeclarations,
+  wrapInCloudCodeEnvelope,
+  getAntigravityClaudeOutputTokens,
+  isAntigravitySignatureBypassAllowed,
+  isAntigravityThinkingGemini,
+} from "./openai-to-gemini/cloudCodeEnvelope.ts";
 
 export {
   mergeConsecutiveSameRoleContents,
   ensureHistoryDoesNotOpenWithFunctionCall,
   type GeminiContent,
   type GeminiPart,
-};
-
-// Observed Antigravity wrapper output cap, not an underlying model capability.
-// Keep this bridge-local: Antigravity currently caps visible output around 16K.
-// See: https://github.com/keisksw/antigravity-output-analysis
-const ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS = 16_384;
-
-// Gemini built-in tool names that Antigravity's v1internal endpoint rejects with a
-// 400 when they are mixed with functionDeclarations in the same request. These must
-// be stripped from the Cloud Code envelope's functionDeclarations.
-const GEMINI_BUILTIN_TOOL_NAMES = new Set<string>([
-  "google_search",
-  "web_search",
-  "search_web",
-  "googleSearch",
-]);
-
-type GeminiFunctionDeclaration = {
-  name: string;
-  description: string;
-  parameters: unknown;
-};
-
-type GeminiFunctionCallingConfig = {
-  mode: string;
-  allowedFunctionNames?: string[];
 };
 
 type GeminiRequest = {
@@ -166,33 +143,6 @@ function joinToolTextParts(content: unknown): unknown {
   }
   return texts.join("\n");
 }
-
-type CloudCodeEnvelope = {
-  project: string;
-  model?: string;
-  user_prompt_id?: string;
-  userAgent?: string;
-  requestId?: string;
-  requestType?: string;
-  enabledCreditTypes?: string[];
-  request: {
-    session_id?: string;
-    sessionId?: string;
-    contents?: GeminiContent[];
-    [key: string]: unknown;
-    systemInstruction?: GeminiContent;
-    generationConfig: GeminiGenerationConfig;
-    tools?: Array<{
-      functionDeclarations?: GeminiFunctionDeclaration[];
-      googleSearch?: Record<string, unknown>;
-    }>;
-    safetySettings?: unknown;
-    toolConfig?: {
-      functionCallingConfig: { mode: string };
-    };
-  };
-  _toolNameMap?: Map<string, string>;
-};
 
 type GeminiToolNameOptions = {
   stripNamespace?: boolean;
@@ -1033,173 +983,20 @@ export function openaiToCloudCodeGeminiRequest(
   return request;
 }
 
-/**
- * Prepend client system parts to the first user message so they still guide the model's
- * behavior early in the conversation (#9030). A history that opens with a model turn gets a new
- * user turn instead: a system text there would read as a model utterance.
- */
-function prependClientSystemParts(
-  request: CloudCodeEnvelope["request"],
-  clientParts: GeminiPart[]
-) {
-  if (clientParts.length === 0) return;
-  const first = request.contents?.[0];
-  if (first && first.role === "user") {
-    first.parts.unshift(...clientParts);
-  } else if (first) {
-    request.contents.unshift({ role: "user", parts: [...clientParts] });
-  } else {
-    request.contents = [{ role: "user", parts: [...clientParts] }];
-  }
-}
-
-// Strip Gemini built-in tool *names* out of functionDeclarations — but only while
-// a native grounding entry (e.g. `{ googleSearch: {} }`) is actually present.
-// The v1internal 400 fires on the *mix* of native grounding and
-// functionDeclarations, not on the declaration name: a plain declaration named
-// google_search that coexists with other callable functions is accepted upstream
-// and lets the model issue an ordinary functionCall the client executes. Stripping
-// unconditionally would silently delete the client's search tool from every
-// mixed-tools request. When grounding IS present, the builtin-named duplicate is
-// redundant and is removed; a declarations entry that becomes empty is dropped.
-function dropBuiltinNamedDeclarations(
-  tools: NonNullable<GeminiRequest["tools"]> | undefined
-): NonNullable<GeminiRequest["tools"]> | undefined {
-  if (!tools || tools.length === 0) return tools;
-  const hasNativeGrounding = tools.some(
-    (tool) => (tool as { googleSearch?: unknown }).googleSearch !== undefined
-  );
-  const cleanedTools = hasNativeGrounding
-    ? tools
-        .map((tool) => {
-          if (!Array.isArray(tool.functionDeclarations)) {
-            return tool;
-          }
-          const customDecls = tool.functionDeclarations.filter(
-            (fn) => !GEMINI_BUILTIN_TOOL_NAMES.has(fn.name)
-          );
-          return { ...tool, functionDeclarations: customDecls };
-        })
-        .filter(
-          (tool) =>
-            !Array.isArray(tool.functionDeclarations) || tool.functionDeclarations.length > 0
-        )
-    : tools;
-  return cleanedTools.length > 0 ? cleanedTools : undefined;
-}
-
-function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
-  // Fall back to providerSpecificData.projectId — some connections (and post-refresh
-  // credentials) store it there rather than at the top level, which otherwise produced a
-  // spurious 422 "Missing Google projectId" on the Antigravity /v1beta path (#2480).
-  const providerSpecificProjectId = (
-    credentials?.providerSpecificData as { projectId?: unknown } | undefined
-  )?.projectId;
-  let projectId =
-    credentials?.projectId ||
-    (typeof providerSpecificProjectId === "string" ? providerSpecificProjectId : "");
-
-  if (!projectId) {
-    console.warn(
-      `[OmniRoute] Antigravity account is missing projectId. ` +
-        `Attempting request with empty project — reconnect OAuth to resolve.`
-    );
-    projectId = "";
-  }
-
-  const cleanModel = model.includes("/") ? model.split("/").pop()! : model;
-
-  const envelope: CloudCodeEnvelope = {
-    project: projectId,
-    requestId: generateAntigravityRequestId(),
-    request: {
-      sessionId: getAntigravityConversationSessionId(
-        credentials,
-        (credentials as { _antigravitySessionKey?: string } | null)?._antigravitySessionKey
-      ),
-      contents: cloudCodeRequest.contents,
-      systemInstruction: cloudCodeRequest.systemInstruction,
-      generationConfig: applyAntigravityGenerationDefaults(cloudCodeRequest.generationConfig),
-      tools: cloudCodeRequest.tools,
-      safetySettings: cloudCodeRequest.safetySettings,
-    },
-    model: cleanModel,
-    userAgent: getAntigravityEnvelopeUserAgent(credentials),
-    requestType: "agent",
-  };
-  if (cloudCodeRequest._toolNameMap instanceof Map && cloudCodeRequest._toolNameMap.size > 0) {
-    envelope._toolNameMap = cloudCodeRequest._toolNameMap;
-  }
-
-  // #9030 — Client system content must NOT be combined with default in systemInstruction
-  //
-  // The upstream Antigravity / Cloud Code endpoint rejects oversized systemInstruction
-  // with 429 RESOURCE_EXHAUSTED. Keep only the lightweight ANTIGRAVITY_DEFAULT_SYSTEM
-  // in systemInstruction and relocate any client system content (which can be very
-  // large — Hermes ~125k tokens) to the first user message.
-  const defaultPart: GeminiPart = { text: ANTIGRAVITY_DEFAULT_SYSTEM };
-  const clientParts = envelope.request.systemInstruction?.parts?.slice() ?? [];
-  envelope.request.systemInstruction = { role: "system", parts: [defaultPart] };
-  prependClientSystemParts(envelope.request, clientParts);
-
-  envelope.request.tools = dropBuiltinNamedDeclarations(envelope.request.tools);
-
-  const hasCustomTools = envelope.request.tools?.some(
-    (tool) => (tool.functionDeclarations?.length ?? 0) > 0
-  );
-  if (hasCustomTools) {
-    // Reuse the toolConfig openaiToGeminiBase already computed from the caller's
-    // tool_choice (cloudCodeRequest is that function's return value) instead of
-    // re-deriving a hardcoded default here — see convertOpenAIToolChoiceToGemini.
-    // A rejecting model keeps its omitted toolConfig; the historical VALIDATED
-    // fallback applies only to models that accept it.
-    if (cloudCodeRequest.toolConfig) {
-      envelope.request.toolConfig = cloudCodeRequest.toolConfig;
-    } else if (!modelRejectsForcedToolChoice(model)) {
-      envelope.request.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
-    }
-  }
-
-  return envelope;
-}
-
-function getAntigravityClaudeOutputTokens(model: string, body: Record<string, unknown>): number {
-  const resolvedModel = resolveAntigravityModelId(model);
-  const catalogCap = capMaxOutputTokens({ provider: "antigravity", model: resolvedModel });
-  const ceiling =
-    typeof catalogCap === "number" && Number.isFinite(catalogCap) && catalogCap > 0
-      ? catalogCap
-      : ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS;
-  const requested = body.max_tokens ?? body.max_completion_tokens;
-  if (typeof requested === "number" && Number.isFinite(requested) && requested >= 1) {
-    return Math.min(Math.floor(requested), ceiling);
-  }
-  return ceiling;
-}
-
 // OpenAI -> Antigravity (Sandbox Cloud Code with wrapper)
 export function openaiToAntigravityRequest(model, body, stream, credentials = null) {
   const isClaude = model.toLowerCase().includes("claude");
-  // All modern Gemini models (2.5+, 3.x, pro-agent, etc.) use thinking by default
+  // All modern Gemini models (2.5+, 3.x, 4+, Helium, pro-agent, etc.) use thinking by default
   // and require thought_signature for multi-turn tool calls.
   // Safe default: all non-Claude models via Antigravity are thinking Gemini.
-  const modelLower = model.toLowerCase();
-  const isThinkingGemini =
-    !isClaude &&
-    (modelLower.includes("thinking") ||
-      modelLower.includes("gemini-4") ||
-      modelLower.includes("gemini-3") ||
-      modelLower.includes("gemini-2.5") ||
-      modelLower.includes("gemini-pro"));
+  const isThinkingGemini = isAntigravityThinkingGemini(model, isGeminiThinkingLevelModel(model));
   const signatureNamespace =
     credentials &&
     typeof credentials === "object" &&
     typeof (credentials as Record<string, unknown>)._signatureNamespace === "string"
       ? ((credentials as Record<string, unknown>)._signatureNamespace as string)
       : null;
-  const allowSignatureBypass =
-    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS === "1" ||
-    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS?.toLowerCase() === "true";
+  const allowSignatureBypass = isAntigravitySignatureBypassAllowed();
   const cloudCodeRequest = openaiToCloudCodeGeminiRequest(model, body, stream, {
     signatureNamespace,
     signaturelessToolCallMode: isThinkingGemini ? "context" : "native",
@@ -1207,9 +1004,11 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
   });
 
   if (isClaude) {
+    const resolvedModel = resolveAntigravityModelId(model);
+    const catalogCap = capMaxOutputTokens({ provider: "antigravity", model: resolvedModel });
     cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(
-      model,
-      body
+      body,
+      catalogCap
     );
   } else {
     // openaiToGeminiBase capped the budget with the provider-neutral spec. Antigravity serves
@@ -1223,7 +1022,9 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
     if (antigravityCap !== null) cloudCodeRequest.generationConfig.maxOutputTokens = antigravityCap;
   }
 
-  const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials);
+  const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials, {
+    rejectsForcedToolChoice: modelRejectsForcedToolChoice(model),
+  });
 
   // Requests without an explicit limit use the native upstream default.
   const clientRequestedMaxTokens = body.max_tokens ?? body.max_completion_tokens;
