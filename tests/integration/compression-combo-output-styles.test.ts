@@ -43,13 +43,11 @@ test("a compression combo's own output styles reach the upstream body and the ca
     pipeline: [{ engine: "lite" }],
     outputStyles: [{ id: "less-code", level: "full" }],
   });
-  assert.equal(
-    compressionCombosDb.assignRoutingCombo(compressionCombo.id, routingCombo.id as string),
-    true
-  );
+  assert.ok(typeof routingCombo.id === "string");
+  assert.equal(compressionCombosDb.assignRoutingCombo(compressionCombo.id, routingCombo.id), true);
 
   const upstreamBodies: unknown[] = [];
-  globalThis.fetch = async (_url, init = {}) => {
+  globalThis.fetch = async (_url: RequestInfo | URL, init: RequestInit = {}) => {
     if (init?.body) upstreamBodies.push(JSON.parse(String(init.body)));
     return buildOpenAIResponse("styled reply");
   };
@@ -74,14 +72,15 @@ test("a compression combo's own output styles reach the upstream body and the ca
   assert.match(upstreamText, STYLE_LEVEL_TEXT);
 
   // Acceptance criterion: the injected system prompt is visible in the persisted request log.
-  const row = await waitFor(async () => {
+  const row: unknown = await waitFor(async () => {
     const rows = await callLogs.getCallLogs({ limit: 5 });
     const match = rows.find((entry) => entry.comboName === "style-combo");
     if (!match) return null;
     const detail = await callLogs.getCallLogById(match.id);
-    return (detail as { detailState?: string } | null)?.detailState === "ready" ? detail : null;
+    return detail && "detailState" in detail && detail.detailState === "ready" ? detail : null;
   }, CALL_LOG_SETTLE_TIMEOUT_MS);
   assert.ok(row, "the combo call-log row's detail artifact becomes ready");
+  assert.ok(typeof row === "object" && "requestBody" in row);
   const logged = JSON.stringify(row.requestBody ?? null);
   assert.ok(
     logged.includes(OUTPUT_STYLE_MARKER),

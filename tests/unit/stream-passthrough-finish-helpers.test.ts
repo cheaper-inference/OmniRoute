@@ -40,3 +40,19 @@ test("readPassthroughChatId keeps string ids, stringifies numeric ids, rejects t
   assert.equal(readPassthroughChatId({}), null);
   assert.equal(readPassthroughChatId(undefined), null);
 });
+
+test("nativeFinishFailure never promotes a later failure over an invalid first choice", () => {
+  const failure = { native_finish_reason: "timeout" };
+  for (const first of [
+    null,
+    undefined,
+    "error",
+    false,
+    1,
+    [],
+    { native_finish_reason: ["error"] },
+  ]) {
+    assert.equal(nativeFinishFailure({ choices: [first, failure] }), null);
+  }
+  assert.equal(nativeFinishFailure({ choices: [failure, null] })?.status, 502);
+});

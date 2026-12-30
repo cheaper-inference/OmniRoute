@@ -810,21 +810,6 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
-  playht: {
-    id: "playht",
-    // POST https://api.play.ht/api/v2/tts/stream
-    // Auth: X-USER-ID + Authorization: Bearer <api-key>
-    // Response: audio stream (mp3/wav)
-    baseUrl: "https://api.play.ht/api/v2/tts/stream",
-    authType: "apikey",
-    authHeader: "playht",
-    format: "playht",
-    models: [
-      { id: "PlayDialog", name: "PlayDialog" },
-      { id: "Play3.0-mini", name: "Play3.0 Mini" },
-    ],
-  },
-
   kie: {
     id: "kie",
     baseUrl: "https://api.kie.ai",
@@ -1169,6 +1154,22 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     // The voice picks the model, and WaveNet has the largest free quota.
     defaultVoice: "en-US-Wavenet-D",
     models: [{ id: "cloud-text-to-speech", name: "Cloud Text-to-Speech" }],
+  },
+  "tts-ai": {
+    id: "tts-ai",
+    baseUrl: "https://api.tts.ai/v1/tts/",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "tts-ai-tts",
+    supportedFormats: ["mp3", "wav", "flac", "ogg"],
+    // A Kokoro voice. The other models have voices of their own.
+    defaultVoice: "af_bella",
+    models: [
+      { id: "kokoro", name: "Kokoro" },
+      { id: "piper", name: "Piper" },
+      { id: "vits", name: "VITS" },
+      { id: "melotts", name: "MeloTTS" },
+    ],
   },
 };
 

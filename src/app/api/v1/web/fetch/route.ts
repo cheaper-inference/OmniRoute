@@ -120,6 +120,7 @@ async function resolveCredentials(
 /** A request-time upstream status that means "try the next provider" instead of giving up. */
 function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: number): boolean {
   if (status === HTTP_STATUS.RATE_LIMITED) return true;
+  if (providerId === "epochal-search" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (providerId === "deepseek-search" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (providerId === "jina-reader" && status === HTTP_STATUS.PAYMENT_REQUIRED) return true;
   if (status === HTTP_STATUS.PAYMENT_REQUIRED || status === HTTP_STATUS.FORBIDDEN) {
@@ -128,9 +129,11 @@ function isRetryableWebFetchStatus(providerId: WebFetchProviderId, status?: numb
   return false;
 }
 
-/** DeepSeek Fetch only returns markdown, so the pool never sends it another format. */
+/** Markdown-only providers; the pool never sends them another format. */
 function supportsWebFetchFormat(providerId: WebFetchProviderId, format: WebFetchFormat): boolean {
-  return providerId !== "deepseek-search" || format === "markdown";
+  return (
+    (providerId !== "deepseek-search" && providerId !== "epochal-search") || format === "markdown"
+  );
 }
 
 /** Find the next untried, non-rate-limited, credentialed provider in pool order. */

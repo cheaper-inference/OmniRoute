@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { SignJWT } from "jose";
 import { Agent, MockAgent } from "undici";
-import type { Webhook } from "../../src/lib/db/webhooks.ts";
+import { z } from "zod";
 
 const dataDir = mkdtempSync(join(tmpdir(), "omniroute-webhook-draft-"));
 const sessionSecret = "test-webhook-draft-session-secret";
@@ -54,10 +54,14 @@ function request(path: string, body?: Record<string, unknown>) {
   });
 }
 
-async function createWebhook(body: Record<string, unknown>): Promise<Webhook> {
+const createdWebhookResponse = z.object({
+  webhook: z.object({ id: z.string(), enabled: z.boolean() }),
+});
+
+async function createWebhook(body: Record<string, unknown>) {
   const response = await create(request("", body));
   assert.equal(response.status, 201);
-  return (await response.json()).webhook;
+  return createdWebhookResponse.parse(await response.json()).webhook;
 }
 
 function mockFetchTransport(t: test.TestContext) {
@@ -116,9 +120,9 @@ test("the manual test endpoint delivers test.ping to a disabled webhook", async 
   });
 
   assert.equal(response.status, 200);
-  const result = await response.json();
-  assert.equal(result.delivered, true);
-  assert.equal(result.payloadSent.event, "test.ping");
+  const result: unknown = await response.json();
+  assert.partialDeepStrictEqual(result, { delivered: true });
+  assert.partialDeepStrictEqual(result, { payloadSent: { event: "test.ping" } });
   assert.deepEqual(requests, ["/draft"]);
   assert.equal(getWebhook(draft.id)?.enabled, false);
 });

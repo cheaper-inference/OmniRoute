@@ -113,3 +113,16 @@ export async function readResponseTextWithinCap(
   }
   return text + decoder.decode();
 }
+
+/** A refusal is one short sentence; one that takes longer than this is treated as unread. */
+const REFUSAL_READ_TIMEOUT_MS = 2_000;
+
+/**
+ * The text of a refusal, for a caller that has another endpoint to try. It is "" when the body
+ * is over the cap, cannot be read or does not end in time, so that attempt is never held back.
+ */
+export async function readRefusalText(response: Response, signal?: AbortSignal): Promise<string> {
+  const deadline = AbortSignal.timeout(REFUSAL_READ_TIMEOUT_MS);
+  const limit = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  return readResponseTextWithinCap(response, undefined, limit).catch(() => "");
+}
