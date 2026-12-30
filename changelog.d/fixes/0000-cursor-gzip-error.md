@@ -1,1 +1,0 @@
-- Cursor: a compressed (gzip) reply frame or error that arrives just before the stream ends is no longer lost. A quota error now reaches you as a 429, and the last part of an answer is kept.
