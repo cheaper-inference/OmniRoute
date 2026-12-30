@@ -4,16 +4,20 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { createHmac } from "node:crypto";
 import { once } from "node:events";
+import { text } from "node:stream/consumers";
+import { z } from "zod";
+import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerprint.ts";
 import { getLogExportDestinationType } from "../../src/lib/logExport/registry.ts";
 import type { LogExportRecord } from "../../src/lib/logExport/types.ts";
 import { nativeCoverageArgs } from "../_helpers/nativeCoverageArgs.ts";
 import { createManagementSessionToken } from "../helpers/managementSession.ts";
 
-const packageVersion: string = JSON.parse(
-  fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")
-).version;
+const packageVersion = z
+  .object({ version: z.string() })
+  .parse(
+    JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8"))
+  ).version;
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "otlp-"));
 process.env.DATA_DIR = dir;
@@ -98,8 +102,34 @@ function config(overrides: Record<string, unknown> = {}) {
 function spans(payload: Payload): Span[] {
   return payload.resourceSpans.flatMap((r) => r.scopeSpans.flatMap((s) => s.spans));
 }
-function attributes(span: Span) {
-  return Object.fromEntries(span.attributes.map((a) => [a.key, a.value]));
+function storedDestination(id: string) {
+  const destination = dbDest.getLogExportDestination(id);
+  assert.ok(destination, "expected a persisted export destination");
+  return destination;
+}
+
+const wireSpan = z.object({
+  name: z.string(),
+  spanId: z.string(),
+  attributes: z.array(z.object({ key: z.string(), value: z.record(z.string(), z.unknown()) })),
+});
+const wirePayload = z.object({
+  resourceSpans: z.array(
+    z.object({
+      scopeSpans: z.array(z.object({ spans: z.array(wireSpan) })),
+    })
+  ),
+});
+
+function readSpans(body: string) {
+  const raw: unknown = JSON.parse(body);
+  return wirePayload.parse(raw).resourceSpans.flatMap((r) => r.scopeSpans.flatMap((s) => s.spans));
+}
+
+function attributes(span: {
+  attributes: { key: string; value: unknown }[];
+}): Record<string, unknown> {
+  return Object.fromEntries(span.attributes.map((a) => [a.key, a.value] as const));
 }
 const str = (stringValue: string) => ({ stringValue });
 const int = (value: number) => ({ intValue: String(value) });
@@ -119,7 +149,8 @@ test.after(() => {
 });
 
 test("registry form descriptors preserve opt-in defaults and render identity/paths", () => {
-  const type = getLogExportDestinationType("otlp-http")!;
+  const type = getLogExportDestinationType("otlp-http");
+  assert.ok(type);
   assert.equal(type, otlp.otlpHttpDestination);
   assert.deepEqual(type.secretFields, ["headers", "identitySalt"]);
   assert.equal(type.fields.find((f) => f.key === "langfuseMapping")?.defaultValue, false);
@@ -215,14 +246,15 @@ test("error status sanitized; bodies are JSON strings or clipped raw text with t
     )
   )[0];
   assert.equal(span.status.code, 2);
-  assert.equal(span.status.message?.includes("synthetic-sensitive-value"), false);
+  assert.ok(typeof span.status.message === "string");
+  assert.equal(span.status.message.includes("synthetic-sensitive-value"), false);
   const attrs = attributes(span);
   assert.equal(attrs["gen_ai.input.messages"], undefined);
   assert.equal(attrs["gen_ai.output.messages"], undefined);
   assert.deepEqual(attrs["omniroute.bodies_truncated"], { boolValue: true });
   assert.deepEqual(attrs["langfuse.observation.input"], str('{"messages":[]}'));
   assert.deepEqual(attrs["langfuse.observation.output"], str("clipped…[truncated]"));
-  assert.deepEqual(attrs["langfuse.observation.status_message"], str(span.status.message!));
+  assert.deepEqual(attrs["langfuse.observation.status_message"], str(span.status.message));
   assert.deepEqual(attrs["langfuse.observation.level"], str("ERROR"));
 });
 
@@ -271,9 +303,10 @@ test("Langfuse mapping on/off, usage, metadata, identity modes and ttft bounds",
   );
   for (const key of ["provider", "requested_model", "path", "combo", "cache_source", "status"])
     assert.ok(attrs[`langfuse.observation.metadata.${key}`]);
+  assert.ok(typeof record.apiKeyId === "string" && typeof record.apiKeyName === "string");
   for (const identity of ["pseudonymous", "keyName", "none"] as const) {
     const payload = otlp.buildOtlpPayload([record], config({ langfuseMapping: true, identity }));
-    assert.equal(JSON.stringify(payload).includes(record.apiKeyId!), false);
+    assert.equal(JSON.stringify(payload).includes(record.apiKeyId), false);
     const user = attributes(spans(payload)[0])["langfuse.user.id"];
     assert.deepEqual(
       user,
@@ -281,10 +314,10 @@ test("Langfuse mapping on/off, usage, metadata, identity modes and ttft bounds",
         ? undefined
         : str(
             identity === "keyName"
-              ? record.apiKeyName!
-              : createHmac("sha256", Buffer.from("a".repeat(64), "hex"))
-                  .update(record.apiKeyId!)
-                  .digest("hex")
+              ? record.apiKeyName
+              : opaqueTokenFingerprint(record.apiKeyId, {
+                  key: Buffer.from("a".repeat(64), "hex"),
+                })
           )
     );
   }
@@ -308,9 +341,7 @@ async function server(
 ) {
   const calls: { headers: http.IncomingHttpHeaders; body: string }[] = [];
   const srv = http.createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const c of req) chunks.push(Buffer.from(c));
-    const body = Buffer.concat(chunks).toString();
+    const body = await text(req);
     calls.push({ headers: req.headers, body });
     handler(req, res, body, calls.length);
   });
@@ -460,6 +491,7 @@ async function assertCredentialEchoContained(
       config({ endpoint: s.endpoint, headers: { Authorization: `Basic ${token}` } })
     );
     const probe = await client.test();
+    assert.ok(typeof probe.detail === "string");
     assert.deepEqual(probe, {
       ok: false,
       detail: "OTLP/HTTP permanent status 400 (1 attempt, 0 spans not acknowledged)",
@@ -471,7 +503,7 @@ async function assertCredentialEchoContained(
       return true;
     });
     for (const [surface, text] of Object.entries({
-      "test detail": probe.detail!,
+      "test detail": probe.detail,
       "send error": message,
     })) {
       await t.test(surface, () => {
@@ -513,7 +545,11 @@ for (const [label, username, password, echoed, invalid, uppercase] of [
     // Valid JSON mirrors ASCII-safe encoders; invalid JSON simulates a clipped response.
     const body = `{"error":"rejected ${asciiJson(secret, uppercase)}${invalid ? "" : '"}'}`;
     if (invalid) assert.throws(() => JSON.parse(body));
-    else assert.equal(JSON.parse(body).error, `rejected ${secret}`);
+    else
+      assert.equal(
+        z.object({ error: z.string() }).parse(JSON.parse(body)).error,
+        `rejected ${secret}`
+      );
     await assertCredentialEchoContained(t, username, password, body);
   });
 }
@@ -525,7 +561,10 @@ test("Unicode-escaped JSON Basic credential echoes: every UTF-16 code unit escap
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`
   );
   const body = `{"error":"rejected ${escaped}"}`;
-  assert.equal(JSON.parse(body).error, `rejected ${password}`);
+  assert.equal(
+    z.object({ error: z.string() }).parse(JSON.parse(body)).error,
+    `rejected ${password}`
+  );
   await assertCredentialEchoContained(t, "synthetic-user", password, body);
 });
 
@@ -623,7 +662,7 @@ test(
   "OTLP request timeouts are classified and retried three times",
   { timeout: 10_000 },
   async (t) => {
-    const nativeTimeout = AbortSignal.timeout.bind(AbortSignal);
+    const nativeTimeout: typeof AbortSignal.timeout = AbortSignal.timeout.bind(AbortSignal);
     const pending: AbortController[] = [];
     const ms = 30;
     const timeoutCalls = t.mock.method(AbortSignal, "timeout", (duration: number) => {
@@ -673,13 +712,13 @@ test("chunk requests obey byte and row caps; a single oversize span fails withou
     for (const call of s.calls)
       assert.ok(Buffer.byteLength(call.body) <= otlp.OTLP_MAX_REQUEST_BYTES);
     assert.equal(
-      s.calls.reduce((n, c) => n + spans(JSON.parse(c.body) as Payload).length, 0),
+      s.calls.reduce((n, c) => n + readSpans(c.body).length, 0),
       11
     );
     s.calls.length = 0;
     await client.send(Array.from({ length: 501 }, (_, i) => ({ ...record, id: `small-${i}` })));
     assert.deepEqual(
-      s.calls.map((c) => spans(JSON.parse(c.body) as Payload).length),
+      s.calls.map((c) => readSpans(c.body).length),
       [500, 1]
     );
     s.calls.length = 0;
@@ -706,7 +745,7 @@ test("preflight rejects a late oversize span before sending any accepted prefix"
     assert.equal(s.calls.length, 0, "no accepted prefix may be sent before validation completes");
     await client.send(rows.slice(0, 2));
     assert.deepEqual(
-      s.calls.map((c) => spans(JSON.parse(c.body) as Payload).length),
+      s.calls.map((c) => readSpans(c.body).length),
       [1, 1]
     );
     for (const call of s.calls)
@@ -728,8 +767,9 @@ test("body attributes occur exactly once on the wire in either mapping mode", as
       await otlp.otlpHttpDestination
         .createClient(config({ endpoint: s.endpoint, langfuseMapping }))
         .send([row]);
-      const call = s.calls.at(-1)!;
-      const attrs = attributes(spans(JSON.parse(call.body) as Payload)[0]);
+      const call = s.calls.at(-1);
+      assert.ok(call);
+      const attrs = attributes(readSpans(call.body)[0]);
       const keys = langfuseMapping
         ? ["langfuse.observation.input", "langfuse.observation.output"]
         : ["gen_ai.input.messages", "gen_ai.output.messages"];
@@ -798,10 +838,10 @@ test("child runner end-to-end: cursor advances filtered rows, ttft mapped, secre
     assert.equal(result.exported, 2);
     assert.equal(result.cursorRowId, 2);
     assert.equal(dbDest.getLogExportDestination(dest.id)?.cursorRowId, 2);
-    assert.equal(spans(JSON.parse(s.calls[0].body) as Payload).length, 1);
+    assert.equal(readSpans(s.calls[0].body).length, 1);
     fail = true;
     dbDest.resetLogExportCursor(dest.id);
-    const failed = await runner.runDestinationExport(dbDest.getLogExportDestination(dest.id)!);
+    const failed = await runner.runDestinationExport(storedDestination(dest.id));
     assert.equal(failed.success, false);
     assert.equal(failed.cursorRowId, 0);
     assert.equal(
@@ -841,7 +881,7 @@ test("child runner end-to-end: cursor advances filtered rows, ttft mapped, secre
       assert.equal(partial.exported, 502, "processed count includes filtered rows");
       assert.equal(partial.batches, 1);
       assert.equal(partial.cursorRowId, 502);
-      const saved = dbDest.getLogExportDestination(windowDest.id)!;
+      const saved = storedDestination(windowDest.id);
       assert.equal(saved.cursorRowId, 502);
       assert.equal(saved.exportedTotal, 502);
       const retried = await runner.runDestinationExport(saved);
@@ -850,12 +890,12 @@ test("child runner end-to-end: cursor advances filtered rows, ttft mapped, secre
       assert.equal(retried.cursorRowId, 1004);
       assert.equal(dbDest.getLogExportDestination(windowDest.id)?.exportedTotal, 1004);
       assert.deepEqual(
-        chunks.calls.map((c) => spans(JSON.parse(c.body) as Payload).length),
+        chunks.calls.map((c) => readSpans(c.body).length),
         [1, 500, 1, 500, 1]
       );
       assert.equal(chunks.calls[1].body, chunks.calls[3].body);
       assert.equal(chunks.calls[2].body, chunks.calls[4].body);
-      assert.equal(spans(JSON.parse(chunks.calls[0].body) as Payload)[0].name, record.path);
+      assert.equal(readSpans(chunks.calls[0].body)[0].name, record.path);
     } finally {
       await chunks.close();
     }
@@ -914,7 +954,7 @@ test("real runner marks failure, retains pending rows and resends identical span
         const probe = await otlp.otlpHttpDestination.createClient(cfg).test();
         assert.deepEqual(probe, { ok: false, detail: expected.replace("2 spans", "0 spans") });
         const failed = await runner.runDestinationExport(dest);
-        const saved = dbDest.getLogExportDestination(dest.id)!;
+        const saved = storedDestination(dest.id);
         assert.equal(spawned, 1, "must use the real child");
         assert.equal(s.calls.length, 2, "one probe and one send; no in-run resend");
         assert.equal(failed.success, false);
@@ -927,9 +967,9 @@ test("real runner marks failure, retains pending rows and resends identical span
         assert.equal(failed.exported, 0);
         assert.ok(output.includes(`[LogExport] failure-retry failed: ${expected}`));
         for (const surface of [
-          probe.detail!,
+          probe.detail,
           JSON.stringify(failed),
-          saved.lastError!,
+          saved.lastError,
           output.join("\n"),
         ]) {
           for (const value of [
@@ -960,16 +1000,16 @@ test("real runner marks failure, retains pending rows and resends identical span
           )
         ).map((span) => span.spanId);
         assert.deepEqual(
-          spans(JSON.parse(s.calls[1].body) as Payload).map((span) => span.spanId),
+          readSpans(s.calls[1].body).map((span) => span.spanId),
           expectedIds
         );
         recovered = true;
         const retried = await runner.runDestinationExport(saved);
-        const success = dbDest.getLogExportDestination(dest.id)!;
+        const success = storedDestination(dest.id);
         assert.equal(spawned, 2);
         assert.equal(s.calls.length, 3);
         assert.deepEqual(
-          spans(JSON.parse(s.calls[2].body) as Payload).map((span) => span.spanId),
+          readSpans(s.calls[2].body).map((span) => span.spanId),
           expectedIds
         );
         assert.equal(retried.success, true, retried.error ?? "");
@@ -1021,13 +1061,16 @@ test("child hydration sends capped bodies only when includeBodies is enabled", a
       });
       const result = await runner.runDestinationExport(dest);
       assert.equal(result.success, true, result.error ?? "");
-      const attrs = attributes(spans(JSON.parse(s.calls.at(-1)!.body) as Payload)[0]);
+      const call = s.calls.at(-1);
+      assert.ok(call);
+      const attrs = attributes(readSpans(call.body)[0]);
       if (!includeBodies) {
         assert.equal(attrs["gen_ai.input.messages"], undefined);
         assert.equal(attrs["langfuse.observation.input"], undefined);
       } else {
         assert.match(
-          (attrs["langfuse.observation.input"] as { stringValue: string }).stringValue,
+          z.object({ stringValue: z.string() }).parse(attrs["langfuse.observation.input"])
+            .stringValue,
           /truncated/
         );
         assert.deepEqual(attrs["omniroute.bodies_truncated"], { boolValue: true });
@@ -1062,12 +1105,14 @@ async function create(overrides: Record<string, unknown> = {}) {
 test("routes encrypt/redact headers and generated salt; updates retain salt and validate decrypted headers", async () => {
   const res = await create();
   assert.equal(res.status, 201);
-  const body = (await res.json()) as {
-    destination: { id: string; config: Record<string, unknown> };
-  };
+  const responseSchema = z.object({
+    destination: z.object({ id: z.string(), config: z.record(z.string(), z.unknown()) }),
+  });
+  const raw: unknown = await res.json();
+  const body = responseSchema.parse(raw);
   assert.equal(body.destination.config.headers, "__stored__");
   assert.equal(body.destination.config.identitySalt, "__stored__");
-  const stored = dbDest.getLogExportDestination(body.destination.id)!;
+  const stored = storedDestination(body.destination.id);
   assert.match(String(stored.config.headers), /^enc:v1:/);
   assert.match(String(stored.config.identitySalt), /^enc:v1:/);
   const plain = secrets.decryptDestinationConfig("otlp-http", stored.config);
@@ -1078,7 +1123,8 @@ test("routes encrypt/redact headers and generated salt; updates retain salt and 
   const getText = await get.text();
   const listed = await route.GET(authed("http://localhost/api/log-export/destinations"));
   const listText = await listed.text();
-  for (const text of [JSON.stringify(body), getText, listText]) {
+  // The schema drops unlisted fields, so scan the response as it was sent.
+  for (const text of [JSON.stringify(raw), getText, listText]) {
     assert.equal(text.includes("synthetic-route-value"), false);
     assert.equal(text.includes(String(plain.identitySalt)), false);
     assert.equal(text.includes(String(stored.config.headers)), false);
@@ -1093,17 +1139,14 @@ test("routes encrypt/redact headers and generated salt; updates retain salt and 
   );
   assert.equal(put.status, 200);
   assert.equal(
-    secrets.decryptDestinationConfig("otlp-http", dbDest.getLogExportDestination(stored.id)!.config)
-      .identitySalt,
+    secrets.decryptDestinationConfig("otlp-http", storedDestination(stored.id).config).identitySalt,
     plain.identitySalt
   );
   const second = await create();
-  const next = (await second.json()) as typeof body;
+  const next = responseSchema.parse(await second.json());
   assert.notEqual(
-    secrets.decryptDestinationConfig(
-      "otlp-http",
-      dbDest.getLogExportDestination(next.destination.id)!.config
-    ).identitySalt,
+    secrets.decryptDestinationConfig("otlp-http", storedDestination(next.destination.id).config)
+      .identitySalt,
     plain.identitySalt
   );
 });
@@ -1119,19 +1162,19 @@ test("create startFromCurrentPosition uses max rowid; default remains zero", asy
         config: { endpoint: s.endpoint },
       });
       assert.equal(res.status, 201);
-      const body = (await res.json()) as { destination: { id: string; cursorRowId: number } };
+      const body = z
+        .object({ destination: z.object({ id: z.string(), cursorRowId: z.number() }) })
+        .parse(await res.json());
       assert.equal(body.destination.cursorRowId, flag ? source.getMaxCallLogRowId() : 0);
       core
         .getDbInstance()
         .prepare("INSERT INTO call_logs (id,timestamp,path,status) VALUES (?,?,?,?)")
         .run("after-create", record.timestamp, record.path, 200);
-      const result = await runner.runDestinationExport(
-        dbDest.getLogExportDestination(body.destination.id)!
-      );
+      const result = await runner.runDestinationExport(storedDestination(body.destination.id));
       assert.equal(result.success, true, result.error ?? "");
       assert.equal(result.exported, flag ? 1 : 3);
       assert.equal(result.cursorRowId, 3);
-      const sent = spans(JSON.parse(s.calls[0].body) as Payload);
+      const sent = readSpans(s.calls[0].body);
       assert.equal(sent.length, flag ? 1 : 2);
       assert.equal(
         sent.at(-1)?.spanId,

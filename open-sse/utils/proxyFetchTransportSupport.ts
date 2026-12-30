@@ -373,7 +373,12 @@ const PRE_SEND_ERROR_CODES = new Set([
 export function isPreSendConnectionError(error: unknown): boolean {
   let current = error;
   for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
-    const { code, cause } = current as { code?: unknown; cause?: unknown };
+    const { code, cause, preSend } = current as {
+      code?: unknown;
+      cause?: unknown;
+      preSend?: unknown;
+    };
+    if (preSend === true) return true;
     if (typeof code === "string" && PRE_SEND_ERROR_CODES.has(code)) return true;
     current = cause;
   }

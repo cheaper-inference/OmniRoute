@@ -90,8 +90,29 @@ const isCodexProviderModel = (id: string) => {
   return slash > 0 && resolveProviderId(id.slice(0, slash)) === "codex";
 };
 
+// Input modalities Codex's own picker uses; anything else in a routed model's list is ignored.
+const CODEX_MODALITIES = ["text", "image"];
+
+const knownModalities = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? [
+        ...new Set(
+          value.filter((v): v is string => typeof v === "string" && CODEX_MODALITIES.includes(v))
+        ),
+      ]
+    : [];
+
+const isCatalogMetadataEnabled = () =>
+  /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_CATALOG_METADATA?.trim() ?? "");
+
+/** Replace the inherited input modalities with the routed model's own (opt-in). */
+const applyRoutedModalities = (entry: CodexCatalogEntry, modalities: string[]) => {
+  if (!isCatalogMetadataEnabled() || modalities.length === 0) return;
+  if (Array.isArray(entry.input_modalities)) entry.input_modalities = modalities;
+};
+
 const normalizeModel = (model: CatalogModelInput) => {
-  if (typeof model === "string") return { id: model.trim(), contextLength: null };
+  if (typeof model === "string") return { id: model.trim(), contextLength: null, modalities: [] };
   if (model && typeof model === "object" && typeof model.id === "string") {
     const contextLength =
       typeof model.context_length === "number" &&
@@ -99,7 +120,11 @@ const normalizeModel = (model: CatalogModelInput) => {
       model.context_length > 0
         ? model.context_length
         : null;
-    return { id: model.id.trim(), contextLength };
+    return {
+      id: model.id.trim(),
+      contextLength,
+      modalities: knownModalities(model.input_modalities),
+    };
   }
   return null;
 };
@@ -119,12 +144,13 @@ function catalogTemplate(
 
 function applyCatalogProfile(
   choice: NonNullable<ReturnType<typeof catalogTemplate>>,
-  model: { id: string; contextLength: number | null },
+  model: { id: string; contextLength: number | null; modalities: string[] },
   raw: CatalogModelInput,
   override?: CodexContextWindowOverride
 ) {
   const { entry, matched, isAstra } = choice;
   const source = typeof raw === "object" ? raw : null;
+  if (!matched) applyRoutedModalities(entry, model.modalities);
   if (!isAstra)
     return applyModelCapabilities(entry, matched, model.contextLength, source, override);
   applyAstraEfforts(entry, source);
@@ -361,6 +387,8 @@ type CatalogListEntry = {
   context_window?: unknown;
   max_context_window?: unknown;
   capabilities?: { effort_tiers?: unknown };
+  /** Optional metadata, applied only with OMNIROUTE_CODEX_CATALOG_METADATA on. */
+  input_modalities?: unknown;
   additional_speed_tiers?: unknown;
   service_tiers?: unknown;
 };
@@ -417,6 +445,7 @@ export function readCatalogChatModels(
     if (Array.isArray(m.capabilities?.effort_tiers)) {
       base.capabilities = { effort_tiers: m.capabilities.effort_tiers };
     }
+    if (Array.isArray(m.input_modalities)) base.input_modalities = m.input_modalities;
     return base;
   });
 }

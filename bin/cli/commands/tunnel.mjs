@@ -29,6 +29,15 @@ function switchTunnel(type, action) {
     : fetchTunnel(route, { method: "POST", body: { action }, timeout: 0 });
 }
 
+/** What is left to know after a Tailscale Funnel closed, by the `funnel` and `daemon` answers. */
+const STOP_NOTES = {
+  open_elsewhere: "tunnel.openElsewhere",
+  closed_port: "tunnel.closedPort",
+  needs_password: "tunnel.daemonNeedsPassword",
+  unverified: "tunnel.daemonUnverified",
+  kept_in_use: "tunnel.daemonKeptInUse",
+};
+
 /** What the commands show of a status. Tailscale keeps its last URL while it is closed. */
 function summarize(type, status) {
   const url = status.publicUrl ?? status.tunnelUrl ?? null;
@@ -176,6 +185,7 @@ export async function runTunnelStopCommand(type, opts = {}) {
   }
 
   if (!opts.yes) {
+    if (type === "tailscale") console.log(t("tunnel.tailscaleStopWarning"));
     const readline = await import("node:readline");
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     const answer = await new Promise((resolve) =>
@@ -195,9 +205,12 @@ export async function runTunnelStopCommand(type, opts = {}) {
   }
 
   try {
-    const { status } = await switchTunnel(type, "disable");
+    const { status, funnel, daemon } = await switchTunnel(type, "disable");
     if (status.running) throw new Error(t("tunnel.stillOpen"));
     console.log(t("tunnel.stopped"));
+    for (const note of [STOP_NOTES[funnel], STOP_NOTES[daemon]]) {
+      if (note) console.log(t(note));
+    }
     return 0;
   } catch (err) {
     console.error(t("common.error", { message: err instanceof Error ? err.message : String(err) }));

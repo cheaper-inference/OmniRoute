@@ -253,6 +253,22 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/video_generation",
+    statusUrl: "https://api.minimax.cn/v1/query/video_generation",
+    authType: "apikey",
+    authHeader: "bearer",
+    filesUrl: "https://api.minimax.cn/v1/files/retrieve",
+    format: "minimax-video",
+    models: [
+      { id: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3" },
+      { id: "MiniMax-Hailuo-02", name: "Hailuo 02" },
+      { id: "T2V-01-Director", name: "T2V 01 Director" },
+      { id: "T2V-01", name: "T2V 01" },
+    ],
+  },
+
   together: {
     id: "together",
     baseUrl: "https://api.together.xyz/videos",
@@ -420,6 +436,19 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "MiniMaxH3_33B_Turbo_INT8", name: "MiniMax H3 Turbo (deAPI)" },
       { id: "Ltx2_3_22B_Dist_INT8", name: "LTX-2.3 22B (deAPI)" },
       { id: "Ltxv_13B_0_9_8_Distilled_FP8", name: "LTX-Video 13B Distilled (deAPI)" },
+    ],
+  },
+
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-video",
+    models: [
+      { id: "auto-video", name: "Auto Video (Pixel Router)" },
+      { id: "alibaba/wan-3-0-video", name: "WAN 3.0 (Pixel Router)" },
+      { id: "bytedance/seedance-2-5", name: "Seedance 2.5 (Pixel Router)" },
     ],
   },
 
@@ -595,6 +624,14 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "x-ai/grok-imagine-video-1.5", name: "Grok Imagine Video 1.5" },
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
+  },
+  gemini: {
+    id: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "gemini-omni",
+    models: [{ id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" }],
   },
   // https://platform.vidu.com/docs. viduq3-pro-fast only animates an image.
   vidu: {
