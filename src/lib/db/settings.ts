@@ -40,6 +40,7 @@ import {
   requestBodyLimitMbFromEnv,
 } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
+import { resolveUnsavedRetrySettings } from "@/lib/resilience/settings/cooldownWaitEnv";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
@@ -217,8 +218,7 @@ export async function getSettings() {
     // #13917: operator-configurable ceiling for POST /api/settings/proxies/bulk-import.
     // Resolved through resolveProxyBulkImportLimit at both enforcement points.
     proxyBulkImportLimit: PROXY_BULK_IMPORT_LIMIT_DEFAULT,
-    requestRetry: 3,
-    maxRetryIntervalSec: 30,
+    ...resolveUnsavedRetrySettings(), // requestRetry, maxRetryIntervalSec
     antigravitySignatureCacheMode: "enabled",
     // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
     antigravityCreditsMode: null,
@@ -329,6 +329,9 @@ export async function getSettings() {
     // (`:free` suffix, zero-price pricing, or FREE_MODEL_BUDGETS membership). Default
     // false preserves prior behaviour; opt-in only.
     hidePaidModels: false,
+    // Opt-in, default off: leave the Codex models with a fixed reasoning level
+    // (`<model>-high`) out of the lists when the model without the level is listed too.
+    codexHideForcedReasoningModels: false,
     // Opt-in, default off: same shape as hidePaidModels above, but requires a
     // live hard-stop-guaranteed quota check for non-keyless free candidates.
     // See open-sse/services/autoCombo/strictZeroCostFilter.ts.
@@ -386,6 +389,10 @@ export async function getSettings() {
     },
     // #8848: opt-in per-connection Claude proactive warmup (empty = off for everyone).
     claudeWarmup: { connections: {} },
+    // Opt-in dashboard toasts for low quota windows and reset credits about to expire.
+    // Consumes nothing: while on, the Usage page lists a Codex account's banked credits
+    // hourly (a read) for their expiry. Off by default so nobody gets paged until they ask.
+    codexQuotaAlerts: { enabled: false },
     // Operator-set CLI client-version overrides for the Claude Code / Codex
     // identity presets (open-sse/config/cliVersions.ts). Empty record = no
     // override: resolution falls back to the env var, then the captured pin.
@@ -1225,6 +1232,7 @@ export {
   type PricingSourceMap,
   getPricing,
   getPricingWithSources,
+  getUpstreamPricing,
   getPricingForModel,
   updatePricing,
   resetPricing,

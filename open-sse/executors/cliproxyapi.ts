@@ -26,6 +26,7 @@ import { getProviderPluginManifestHeader } from "../config/providerPluginManifes
 import { rememberCpaAuthIndex } from "../handlers/chatCore/cpaTraceAuthIndex.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
+import { recordDroppedRequestFields } from "../utils/droppedRequestFields.ts";
 import { readBodyReasoningEffort, writeBodyReasoningEffort } from "./base/reasoningEffort.ts";
 import {
   clampToLearned,
@@ -486,11 +487,11 @@ export class CliproxyapiExecutor extends BaseExecutor {
       serializeBody: serializeWire,
       log: input.log,
     });
-    response = recovery.response;
     preserveToolMetadata(transformedBody, recovery.body);
     transformedBody = recovery.body;
+    const strippedFields = new Set<string>();
     response = await applyFieldDowngradeRecovery({
-      response,
+      response: recovery.response,
       url,
       provider: this.provider,
       model: input.model,
@@ -499,9 +500,10 @@ export class CliproxyapiExecutor extends BaseExecutor {
       fetchFn: (fetchUrl, fetchOpts) =>
         this.dispatchRequest(fetchUrl, fetchOpts, input.credentials),
       serializeBody: serializeWire,
-      strippedFields: new Set(),
+      strippedFields,
       log: input.log,
     });
+    recordDroppedRequestFields(response, strippedFields);
     // #11725: capture X-CPA-TRACE-ID before any later header rebuild. A missing
     // or unknown shape stays unattributed and does not fail the request.
     rememberCpaAuthIndex(response);

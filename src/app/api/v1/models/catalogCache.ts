@@ -33,7 +33,11 @@ import {
   launchCatalogCacheIdentity,
   type LaunchCatalogCacheIdentity,
 } from "./catalogLaunchView";
-import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
+import {
+  extractCatalogApiKey,
+  isCodexModelCatalogClient,
+  wantsEmptyCodexModels,
+} from "./catalogRequest";
 
 /** Fingerprint an API key for the catalog memo Map. Never store the raw secret. */
 export function fingerprintCatalogAuthKey(apiKey: string): string {
@@ -383,7 +387,8 @@ function buildCatalogCacheKey(
   const url = new URL(request.url);
   const prefix = url.searchParams.get("prefix") || "";
   const apiKey = extractCatalogApiKey(request) || "";
-  const isCodex = isCodexModelCatalogClient(request) ? "1" : "0";
+  // Two bits: Codex client, and whether its body carries the `models` key.
+  const isCodex = `${Number(isCodexModelCatalogClient(request))}${Number(wantsEmptyCodexModels(request))}`;
   const configuredOnly = url.searchParams.get("configuredOnly") === "true" ? "1" : "0";
   const hideAuto = catalogSettings?.hideAutoCombos ? "1" : "0";
   const hideNoThink = catalogSettings?.hideNoThinkVariants ? "1" : "0";

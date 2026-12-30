@@ -7,6 +7,7 @@
  */
 
 import { isMarkedLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
+import { isMarkedLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
 import {
   EXECUTOR_CONTRACT_VIOLATION_CODE,
   LOCAL_CONFIGURATION_ERROR_CODES,
@@ -456,18 +457,40 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // earlier in the same request. The blocked account was never dialed, so it is not a
   // connection, model or provider health signal; in a combo it only skips this target.
   revoked_credential_failover_blocked: true,
-  // The caller key's connection scope emptied the provider's pool
-  // (getProviderCredentials sentinel → handleNoCredentials /
-  // keyScopeBlockedResponse 403). Decided locally before any upstream call, so
-  // it is not upstream evidence at all: a bare 403 is in
-  // modelLockoutSettings.errorCodes and used to ratchet the process-global
-  // (provider, connection, model) lockout plus the provider cooldown — one
-  // restricted key then parked the lane for every unrestricted key during a
-  // quota-wall window. Request-scoped: the combo only skips this one target.
-  blocked_by_key_policy: true,
+  // `blocked_by_key_policy` (#24162) is left out on purpose: a provider can send that public
+  // code too. Our own refusal carries the local marker (isLocalModelPolicyResponse) instead.
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
+
+/**
+ * Whether a THROWN value is a local host execution error (missing binary, broken pipe,
+ * child process exit) or our own executor-result contract violation — read off the thrown
+ * object, never off response text. The request path brands the 5xx it builds from such a
+ * throw with markLocalExecutionFailureResponse; that brand, not this predicate, is what
+ * the combo trusts (an upstream body can mimic the text, never the WeakSet identity).
+ */
+export function isLocalExecutionFailureError(error: unknown): boolean {
+  if (!error) return false;
+  if (
+    typeof error === "object" &&
+    (error as { code?: unknown }).code === EXECUTOR_CONTRACT_VIOLATION_CODE
+  ) {
+    return true;
+  }
+  return isLocalExecutionError(error);
+}
+
+/**
+ * Failures only OUR side can have caused: a 5xx this process built from a thrown local
+ * host execution error or from our own executor-result contract violation. The Response
+ * brand is the provenance (utils/localExecutionFailureResponse.ts); the text is never
+ * consulted, so a genuine upstream 5xx that merely reads like a local error stays with
+ * the provider breaker. Feeds the crash-storm breaker.
+ */
+export function isSelfInflictedComboFailure(response: Response): boolean {
+  return isMarkedLocalExecutionFailureResponse(response);
+}
 
 /** Request/model-specific failures must not poison provider-wide resilience state. */
 export function classifyQualityFailure(quality: ResponseQualityResult): {

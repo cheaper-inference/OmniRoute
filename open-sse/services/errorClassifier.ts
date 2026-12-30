@@ -9,6 +9,7 @@ import {
 } from "./accountFallback.ts";
 import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
 import { kimiRefusalScope } from "./kimiRefusal.ts";
+import { hasPlanHarnessEvidence } from "./planHarnessRefusal.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
@@ -417,18 +418,8 @@ function hasClientAllowlistEvidence(bodyStr: string): boolean {
 // harness"). Unlike the relay allowlist above, the verdict does not depend on
 // which client called, so the chatCore leaf parks the connection for 24h only
 // for this wording (projectRouteFailure.ts).
-const PLAN_HARNESS_REFUSAL_PATTERNS = [
-  /\bcan only be used in the\b[^\n]{0,80}\bharness\b/i,
-  /\bgo plan can only be used\b/i,
-];
-
-function hasPlanHarnessEvidence(bodyStr: string): boolean {
-  const text = normaliseBody(bodyStr);
-  return PLAN_HARNESS_REFUSAL_PATTERNS.some((pattern) => pattern.test(text));
-}
-
 export function isPlanHarnessRefusal(bodyStr: string): boolean {
-  return hasPlanHarnessEvidence(bodyStr) && !hasAccountPenalty(bodyStr);
+  return hasPlanHarnessEvidence(normaliseBody(bodyStr)) && !hasAccountPenalty(bodyStr);
 }
 
 function isClientAllowlistRefusal(bodyStr: string): boolean {

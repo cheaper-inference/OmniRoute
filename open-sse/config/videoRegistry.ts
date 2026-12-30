@@ -439,6 +439,19 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-video",
+    models: [
+      { id: "auto-video", name: "Auto Video (Pixel Router)" },
+      { id: "alibaba/wan-3-0-video", name: "WAN 3.0 (Pixel Router)" },
+      { id: "bytedance/seedance-2-5", name: "Seedance 2.5 (Pixel Router)" },
+    ],
+  },
+
   // WaveSpeedAI async prediction API, handled by the "wavespeed-video-job" preset: the model id
   // is the submit path (POST /api/v3/<model id>) and the request body is the model's own input
   // (prompt, duration, aspect_ratio, resolution, ...).
@@ -611,6 +624,14 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "x-ai/grok-imagine-video-1.5", name: "Grok Imagine Video 1.5" },
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
+  },
+  gemini: {
+    id: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "gemini-omni",
+    models: [{ id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" }],
   },
   // https://platform.vidu.com/docs. viduq3-pro-fast only animates an image.
   vidu: {
