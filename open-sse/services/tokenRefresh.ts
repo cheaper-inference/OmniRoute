@@ -69,7 +69,6 @@ import { refreshCodexToken } from "./tokenRefresh/providers/codex.ts";
 import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
-import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
@@ -89,7 +88,6 @@ export {
   refreshCodexToken,
   refreshCursorToken,
   refreshOpenferenceToken,
-  refreshRenderhourToken,
   refreshKiroToken,
   refreshQoderToken,
   refreshGitHubToken,
@@ -490,8 +488,6 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "openference":
       return await refreshOpenferenceToken(credentials.refreshToken, log, proxyConfig);
-    case "renderhour":
-      return await refreshRenderhourToken(credentials.refreshToken, log, proxyConfig);
 
     case "qwenwork":
     case "qwenwork-enterprise":
@@ -572,7 +568,6 @@ export function supportsTokenRefresh(provider) {
     "claude",
     "codex",
     "openference",
-    "renderhour",
     "qoder",
     "qwenwork",
     "qwenwork-enterprise",
@@ -858,8 +853,9 @@ function skipRejectedRefresh(key: string, provider: string, log) {
 function rememberRejectedRefresh(key: string, provider: string, result) {
   const reason = result?.code ?? result?.error;
   if (!isUnrecoverableRefreshError(result) || !REJECTED_TOKEN_CODES.has(reason)) return;
-  // Claude and Kimi Coding keep the token on purpose: their invalid_grant can be a race or a
-  // provider mistake, and the health check retries it within a bounded budget.
+  // Claude, Kimi Coding and Google AI Ultra keep the token on purpose: their error can be a
+  // race, a provider mistake or our own client settings, and the health check retries it
+  // within a bounded budget.
   if (preservesRefreshTokenOnUnrecoverable(provider)) return;
   rejectedRefreshTokens.delete(key);
   if (rejectedRefreshTokens.size >= REJECTED_REFRESH_MAX) {

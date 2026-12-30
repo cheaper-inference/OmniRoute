@@ -20,6 +20,7 @@ import {
   getUnpricedUsageBudgetPolicy,
   type UnpricedUsageBudgetPolicy,
 } from "@/shared/utils/featureFlags";
+import { isDisplayOnlyQuota } from "@omniroute/open-sse/services/usage/quota.ts";
 
 const FORTALEZA_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -101,7 +102,6 @@ interface WeeklyResetCandidate {
   connectionId: string;
   provider: string;
   resetAtIso: string;
-  observedWindowStartIso: string | null;
 }
 
 interface QuotaSnapshotRow {
@@ -236,7 +236,7 @@ function findWeeklyQuotaResetAt(quotas: unknown, nowMs: number): string | null {
     if (quotaMap) {
       for (const [name, value] of Object.entries(quotaMap)) {
         const quota = asRecord(value);
-        if (quota) quotaEntries.push([name, quota]);
+        if (quota && !isDisplayOnlyQuota(quota)) quotaEntries.push([name, quota]);
       }
     }
   }
@@ -382,7 +382,6 @@ async function getProviderWeeklyWindow(
           connectionId: connection.id,
           provider: connection.provider,
           resetAtIso: resetAt,
-          observedWindowStartIso: getWeeklyWindowStartIso(connection.id, resetAt, nowMs),
         });
       }
     }
@@ -398,7 +397,6 @@ async function getProviderWeeklyWindow(
           connectionId: connection.id,
           provider: connection.provider,
           resetAtIso: resetAt,
-          observedWindowStartIso: getWeeklyWindowStartIso(connection.id, resetAt, nowMs),
         });
       }
     }
@@ -415,9 +413,12 @@ async function getProviderWeeklyWindow(
     candidates
       .sort((left, right) => Date.parse(left.resetAtIso) - Date.parse(right.resetAtIso))
       .at(0) ?? null;
+  // The window start costs 2-3 SQL statements, so resolve it for the selected connection only.
   return {
     resetAtIso: selected?.resetAtIso ?? null,
-    windowStartIso: selected?.observedWindowStartIso ?? null,
+    windowStartIso: selected
+      ? getWeeklyWindowStartIso(selected.connectionId, selected.resetAtIso, nowMs)
+      : null,
   };
 }
 

@@ -1,1 +1,0 @@
-- **test(usage):** the Codex App Server credit-polling test delivers mocked quota polls to every mounted tab, removing a race with the 1 s clock re-renders that made it fail intermittently under load ([#22871](https://github.com/cheaper-inference/OmniRoute/pull/22871))

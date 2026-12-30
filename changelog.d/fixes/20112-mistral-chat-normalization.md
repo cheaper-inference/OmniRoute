@@ -1,1 +1,0 @@
-- **fix(sse):** Mistral chat requests are normalized before they are sent: unsupported OpenAI-only fields are dropped, `service_tier` is mapped to Mistral's values and temperature is capped at Mistral's maximum. Split from [#20112](https://github.com/cheaper-inference/OmniRoute/pull/20112) — thanks @RayJW

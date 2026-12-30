@@ -54,9 +54,13 @@ for (const file of ["Dockerfile", "Dockerfile.bun"]) {
     );
     assert.ok(upgrade > unpin, "apk upgrade must run after the pins are dropped");
     assert.ok(firstAdd > upgrade, "apk upgrade must run before the first apk add");
+    // The pinned shape may carry one optional proxy export right before the retry loop: a
+    // build-arg like APK_PROXY (unset by default) exported behind a `[ -n … ]` guard, so a
+    // proxied build changes nothing about the unpin-first / upgrade-before-add / bounded-retry
+    // contract. Stages without the export match without the group.
     assert.match(
       body,
-      /^RUN sed -i '[^']+' \/etc\/apk\/world && for attempt in 1 2 3; do apk upgrade --no-cache && apk add --no-cache [^;&|]+ && break; if \[ "\$attempt" = 3 \]; then exit 1; fi; echo "[^"]*" >&2; sleep \d+; done && /m
+      /^RUN sed -i '[^']+' \/etc\/apk\/world( && if \[ -n "\$\{[A-Z][A-Z_]*:-\}" \]; then export https?_proxy="\$\{?[A-Z][A-Z_]*\}?" https_proxy="\$\{?[A-Z][A-Z_]*\}?"; fi)? && for attempt in 1 2 3; do apk upgrade --no-cache && apk add --no-cache [^;&|]+ && break; if \[ "\$attempt" = 3 \]; then exit 1; fi; echo "[^"]*" >&2; sleep \d+; done && /m
     );
   });
 

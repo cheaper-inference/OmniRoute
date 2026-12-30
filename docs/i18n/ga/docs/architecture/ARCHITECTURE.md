@@ -33,7 +33,7 @@ Príomhchumais:
 - Sláintíocht freagraí le haghaidh comhoiriúnacht dhian le SDK OpenAI
 - Normalú róil (developer→system, system→user) le haghaidh comhoiriúnacht idir soláthraithe
 - Tiontú aschuir struchtúrtha (json_schema → Gemini responseSchema)
-- Stóráil áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (122 modúl DB)
+- Stóráil áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (213 modúl DB)
 - Rianú úsáide/costais agus logáil iarratas
 - Sioncronú roghnach scamall le haghaidh sioncronú ilfheistí/stáit
 - Liosta ceadaithe/liosta blocáilte IP le haghaidh rialú rochtana API

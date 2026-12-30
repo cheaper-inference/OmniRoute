@@ -68,3 +68,23 @@ describe("RTK smart truncate", () => {
     assert.ok(result.droppedLines > 100, `claims ${result.droppedLines} dropped lines`);
   });
 });
+
+it("reserves character space for a rarer diagnostic before repeated warnings", () => {
+  const lines = [
+    "a".repeat(90),
+    "b".repeat(90),
+    "WARN 1234567890",
+    "WARN 0987654321",
+    "FATAL",
+    "c".repeat(90),
+    "d".repeat(90),
+    "e".repeat(90),
+  ];
+  const result = smartTruncate(lines.join("\n"), {
+    maxChars: 60,
+    priorityPatterns: [/WARN/, /FATAL/],
+  });
+  assert.match(result.text, /\nFATAL\n/);
+  assert.doesNotMatch(result.text, /WARN/);
+  assert.ok(result.text.length <= 60);
+});

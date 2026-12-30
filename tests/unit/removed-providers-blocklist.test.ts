@@ -79,6 +79,29 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     domains: ["aistudio.tencent.ai"],
     removalPr: 23599,
   },
+  {
+    // Web provider retired by owner decision (#23000): its upstream moved to a new request
+    // signing scheme and rejects every request the executor sent.
+    id: "tinycms-web",
+    alias: "tcw",
+    domains: ["gov.freegpt.win", "site.tinycms.xyz"],
+    removalPr: 23716,
+  },
+  {
+    // Device-code/API-key provider removed at its operator's request: the operator closed
+    // the model API the provider called.
+    id: "megabrain",
+    alias: "mb",
+    domains: ["api.getmegabrain.com"],
+    removalPr: 24301,
+  },
+  {
+    // Image, video and speech provider removed at its operator's request. It had no alias.
+    id: "renderhour",
+    alias: "renderhour",
+    domains: ["renderhour.com"],
+    removalPr: 24313,
+  },
 ];
 
 // Source trees where a reintroduction would land. Scanned for ids, aliases and domains.

@@ -553,6 +553,7 @@ export async function buildProviderHealthMatrix(
 
     const requests = providerStats.reduce((sum, row) => sum + row.requests, 0);
     const successes = providerStats.reduce((sum, row) => sum + row.successes, 0);
+    const successRate = computeSuccessRate(requests, successes);
     const weightedLatency = providerStats.reduce(
       (sum, row) => sum + (row.avgLatencyMs ?? 0) * row.requests,
       0
@@ -578,10 +579,13 @@ export async function buildProviderHealthMatrix(
       Math.min(0.2, modelLockoutCount * 0.05) +
       Math.min(0.15, accounts.filter((account) => account.state === "down").length * 0.05);
 
+    // A provider with calls in the window never scores above the success rate shown next to it.
+    const maxScore = (successRate ?? 100) / 100;
+
     const providerRow: ProviderHealthMatrixProvider = {
       provider,
       state,
-      score: Number(Math.max(0, Math.min(1, 1 - scorePenalty)).toFixed(2)),
+      score: Number(Math.max(0, Math.min(maxScore, 1 - scorePenalty)).toFixed(2)),
       circuitBreaker,
       connections: {
         total: totalConnections,
@@ -594,7 +598,7 @@ export async function buildProviderHealthMatrix(
       },
       modelLockoutCount,
       requests,
-      successRate: computeSuccessRate(requests, successes),
+      successRate,
       avgLatencyMs: requests > 0 ? Math.round(weightedLatency / requests) : null,
       lastRequestAt: providerStats.reduce<string | null>(
         (latest, row) => maxIso(latest, row.lastRequestAt),

@@ -23,16 +23,15 @@ OmniRoute **samler** konfigurerte tilkoblinger i ett endepunkt. Du må fortsatt 
 
 ### Tilbakevendende, nøkkelfri eller ubegrenset tilgang
 
-Disse leverandørene har en gjentakende, nøkkelfri eller ubegrenset bane for fri tilgang i den reviderte katalogen. "Uncapped" betyr ingen publisert token cap; rate-, samtidighets-, konto-, regionale og policygrenser kan fortsatt gjelde:
+Disse leverandørene har en gjentakende, nøkkelfri eller ubegrenset bane for fri tilgang i den reviderte katalogen. "Uncapped" betyr ingen publisert token cap; rate-, samtidighets-, konto-, regionale- og policygrenser kan fortsatt gjelde:
 
-| Leverandør        | Modeller                                                                              | Kvote                                                                                                                                | Hvordan koble til                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                                  | Revidert katalog anslår en delt månedlig pool på 25 000 token                                                                        | OAuth/account flyt; ToS flagget `avoid` i katalogen                                              |
-| **Pollineringer** | Nåværende nøkkelfri modellsett; noen tidligere modeller er utgått eller krever nøkkel | Nøkkelløs; ingen publisert token cap                                                                                                 | Ingen leverandørlegitimasjon for de nøkkelløse modellene                                         |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, og mer                   | Gratis API nøkkel (ingen takstgrenser, ingen kort);** hver forespørsel blir logget** for forskning (velg bort på logfare.ai/consent) | Øyeblikkelig nøkkel på logfare.ai/register; ToS/privacy ved logfare.ai/tos og logfare.ai/privacy |
-| **Cloudflare AI** | Arbeidere AI katalog                                                                  | Revidert pool anslår ~ 23M tokens/month fra publiserte bruksenheter (katalog revidert 2026-11-23)                                    | Cloudflare konto og API -legitimasjon                                                            |
-| **Gemini**        | Gemini Flash-familien                                                                 | Variable project/model -hastighetsgrenser; ingen fast månedlig symbolsk bevilgning er inkludert i overskriften                       | Google AI Studio API nøkkel; sjekk prosjektets aktive grenser                                    |
-| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                       | Revidert pool anslår ~ 24M tokens/month (4 per-modell caps, katalog revidert 2026-11-23)                                             | Groq API nøkkel; takstgrenser gjelder                                                            |
+| Leverandør        | Modeller                                                                              | Kvote                                                                                                    | Hvordan koble til                                             |
+| ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                                  | Revidert katalog anslår en delt månedlig pool på 25 000 token                                            | OAuth/account flyt; ToS flagget `avoid` i katalogen           |
+| **Pollineringer** | Nåværende nøkkelfri modellsett; noen tidligere modeller er utgått eller krever nøkkel | Nøkkelløs; ingen publisert token cap                                                                     | Ingen leverandørlegitimasjon for de nøkkelløse modellene      |
+| **Cloudflare AI** | Arbeidere AI katalog                                                                  | Revidert pool anslår ~ 23M tokens/month fra publiserte bruksenheter (katalog revidert 2026-11-23)        | Cloudflare konto og API -legitimasjon                         |
+| **Gemini**        | Gemini Flash-familien                                                                 | Variable project/model rate grenser; ingen fast månedlig symbolsk bevilgning er inkludert i overskriften | Google AI Studio API nøkkel; sjekk prosjektets aktive grenser |
+| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                       | Revidert pool anslår ~ 24M tokens/month (4 per-modell caps, katalog revidert 2026-11-23)                 | Groq API nøkkel; takstgrenser gjelder                         |
 
 ### Registreringsstipend og leverandørspesifikke kreditter
 
@@ -159,8 +158,8 @@ Den levende, pool-dedupliserte katalogen rapporterer for øyeblikket:
 
 | Metrisk                               |       Gjeldende revidert verdi | Tolkning                                                                  |
 | ------------------------------------- | -----------------------------: | ------------------------------------------------------------------------- |
-| Gjentakende kvantifisert tilskudd     | **~ 111M gratis tokens/month** | Delte bassenger telles én gang; ekskluderer tilbydere uten tak fra summen |
-| Første måned med registreringsstipend |  **~ 111M den første måneden** | Gjentakende total pluss engangs- og gjentakende studiepoeng               |
+| Gjentakende kvantifisert tilskudd     | **~ 135M gratis tokens/month** | Delte bassenger telles én gang; ekskluderer tilbydere uten tak fra summen |
+| Første måned med registreringsstipend |  **~ 266M den første måneden** | Gjentakende total pluss engangs- og gjentakende studiepoeng               |
 
 Dette er katalogomfattende estimater på tvers av separate kvalifiserte kontoer, ikke en kvote levert av OmniRoute eller en prediksjon for en ny installasjon. Din brukbare kapasitet avhenger av leverandørene du kobler til og deres nåværende forhold. Verdiene er beregnet fra `open-sse/config/freeModelCatalog.ts`; se [Free Tiers Reference](../reference/FREE_TIERS.md) for pool-deduplisering, ToS flagg, avsluttede oppføringer og registrerings-kredittmetodikk.
 

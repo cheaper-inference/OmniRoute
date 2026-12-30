@@ -8,7 +8,7 @@
 // produces duplicate Chat `tool.function.name` entries, which every
 // strict-name-uniqueness upstream (DeepSeek, etc.) rejects with a 400. Folding
 // the namespace into the wire name makes collisions structurally impossible.
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../../../utils/opaqueTokenFingerprint.ts";
 
 // Chat Completions function names must match ^[a-zA-Z0-9_-]+$ and are commonly
 // capped at 64 chars by OpenAI-family providers.
@@ -61,7 +61,7 @@ export function flattenNamespaceToolName(
   const prefix = nsName.endsWith("__") ? nsName : `${nsName}__`;
   const qualified = `${prefix}${leaf}`;
   if (qualified.length <= MAX_TOOL_NAME_LEN) return qualified;
-  const hash = createHash("sha256").update(qualified).digest("hex").slice(0, 7);
+  const hash = opaqueTokenFingerprint(qualified, { length: 7 });
   return `${qualified.slice(0, MAX_TOOL_NAME_LEN - 8)}_${hash}`;
 }
 

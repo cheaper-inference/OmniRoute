@@ -1191,3 +1191,85 @@ test("Grok image route rejects invalid options before contacting upstream", asyn
   const body = (await response.json()) as ErrorResponseBody;
   assert.doesNotMatch(body.error.message, /4k-secret|at \//);
 });
+
+test("v1 image edit POST rotates to the next Codex account after an upstream 401", async () => {
+  await seedConnection("codex", { apiKey: "expired-edit-key", priority: 1 });
+  await seedConnection("codex", { apiKey: "healthy-edit-key", priority: 2 });
+  const authorizationHeaders: string[] = [];
+  globalThis.fetch = async (url, options: RequestInit = {}) => {
+    assert.equal(String(url), "https://chatgpt.com/backend-api/codex/images/edits");
+    const authorization = new Headers(options.headers).get("authorization") ?? "";
+    authorizationHeaders.push(authorization);
+    if (authorization === "Bearer expired-edit-key") {
+      return Response.json({ error: { message: "expired access token" } }, { status: 401 });
+    }
+    assert.equal(authorization, "Bearer healthy-edit-key");
+    return Response.json({
+      created: 1,
+      data: [{ b64_json: "ZWRpdGVk" }],
+      usage: { input_tokens: 10, output_tokens: 20, total_tokens: 30 },
+    });
+  };
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      body: createCodexEditForm("make the cup blue", { model: "codex/gpt-image-2" }),
+    })
+  );
+  const body = (await response.json()) as ImageResponseBody;
+
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.deepEqual(authorizationHeaders, ["Bearer expired-edit-key", "Bearer healthy-edit-key"]);
+  assert.equal(body.data[0].b64_json, "ZWRpdGVk");
+});
+
+test("v1 image edit POST refreshes an expired Codex OAuth token before dispatch", async () => {
+  const connection = await seedConnection("codex", {
+    authType: "oauth",
+    accessToken: "expired-edit-access-token",
+    refreshToken: "edit-refresh-token",
+    expiresAt: new Date(Date.now() - 60000).toISOString(),
+    providerSpecificData: { workspacePlanType: "plus", workspaceId: "ws-edit-refresh" },
+  });
+  const calls: Array<{ url: string; authorization: string }> = [];
+  globalThis.fetch = async (url, options: RequestInit = {}) => {
+    const stringUrl = String(url);
+    const authorization = new Headers(options.headers).get("authorization") ?? "";
+    calls.push({ url: stringUrl, authorization });
+    if (stringUrl === "https://auth.openai.com/oauth/token") {
+      assert.equal(
+        new URLSearchParams(String(options.body)).get("refresh_token"),
+        "edit-refresh-token"
+      );
+      return Response.json({
+        access_token: "fresh-edit-access-token",
+        refresh_token: "rotated-edit-refresh-token",
+        expires_in: 3600,
+      });
+    }
+    assert.equal(stringUrl, "https://chatgpt.com/backend-api/codex/images/edits");
+    assert.equal(authorization, "Bearer fresh-edit-access-token");
+    return Response.json({
+      created: 1,
+      data: [{ b64_json: "cmVmcmVzaGVk" }],
+      usage: { input_tokens: 10, output_tokens: 20, total_tokens: 30 },
+    });
+  };
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      body: createCodexEditForm("make the cup blue", { model: "codex/gpt-image-2" }),
+    })
+  );
+  const body = (await response.json()) as ImageResponseBody;
+
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ["https://auth.openai.com/oauth/token", "https://chatgpt.com/backend-api/codex/images/edits"]
+  );
+  assert.equal(body.data[0].b64_json, "cmVmcmVzaGVk");
+  const stored = await providersDb.getProviderConnectionById(connection.id);
+  assert.equal(stored?.accessToken, "fresh-edit-access-token");
+  assert.equal(stored?.refreshToken, "rotated-edit-refresh-token");
+});

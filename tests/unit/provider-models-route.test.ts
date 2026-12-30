@@ -1407,48 +1407,6 @@ test("provider models route discovers active DataRobot gateway models from the c
   ]);
 });
 
-test("provider models route discovers Clarifai OpenAI-compatible models with Key auth", async () => {
-  const connection = await seedConnection("clarifai", {
-    providerSpecificData: { autoFetchModels: true },
-    apiKey: "clarifai-pat",
-  });
-
-  globalThis.fetch = async (url, init = {}) => {
-    assert.equal(String(url), "https://api.clarifai.com/v2/ext/openai/v1/models");
-    assert.equal(init.method, "GET");
-    assert.equal(init.headers.Authorization, "Key clarifai-pat");
-
-    return Response.json({
-      data: [
-        {
-          id: "openai/chat-completion/models/gpt-oss-120b",
-          display_name: "GPT-OSS 120B",
-        },
-        { id: "anthropic/completion/models/claude-sonnet-4" },
-      ],
-    });
-  };
-
-  const response = await callRoute(connection.id);
-  const body = (await response.json()) as any;
-
-  assert.equal(response.status, 200);
-  assert.equal(body.provider, "clarifai");
-  assert.equal(body.source, "api");
-  assert.deepEqual(body.models, [
-    {
-      id: "openai/chat-completion/models/gpt-oss-120b",
-      name: "GPT-OSS 120B",
-      owned_by: "clarifai",
-    },
-    {
-      id: "anthropic/completion/models/claude-sonnet-4",
-      name: "anthropic/completion/models/claude-sonnet-4",
-      owned_by: "clarifai",
-    },
-  ]);
-});
-
 test("provider models route discovers Azure AI Foundry deployments through the v1 models endpoint", async () => {
   const connection = await seedConnection("azure-ai", {
     apiKey: "azure-ai-key",

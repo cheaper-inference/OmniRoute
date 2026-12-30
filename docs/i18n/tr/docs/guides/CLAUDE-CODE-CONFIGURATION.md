@@ -157,35 +157,35 @@ Kimi sağlayıcısı açık ise yalnızca Kimi'nin modelleri gösterilir.
 
 ---
 
-## Kontrol panelindeki ilk kullanım bloğu
+## Kontrol panelindeki katılım bloğu
 
-Claude araç kartı (**Kontrol Paneli → CLI Code**), bu örneğe ait tam `settings.json` parçasını keşif takma adı bilgi düğmesinin yanında bir kopyalama düğmesiyle birlikte görüntüler:
+Claude araç kartı (** Kontrol Paneli → CLI Kodu** ), bu örnek için tam `settings.json` parçasını, keşif takma adı bilgisi düğmesinin yanında bir kopyala düğmesiyle oluşturur:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<OmniRoute adresiniz>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<OmniRoute API anahtarınız>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Temel URL, kart tarafından çözümlenen URL'dir (yazdığınız özel geçersiz kılma değeri dâhil) ve önceden normalleştirilmiştir — `/v1` son eki ve sonda eğik çizgi yoktur. **Anahtar hiçbir zaman görüntülenmez**: blok bir yer tutucuyla sunulur; böylece ekran görüntüsü veya yapıştırılan bir kod parçası anahtarı sızdıramaz. Yer tutucunun üzerine anahtarınızı yapıştırın.
+Temel URL kart tarafından çözümlenendir (yazdığınız özel geçersiz kılma dahil), zaten normalleştirilmiş — `/v1` son eki yok, sonunda eğik çizgi yok.** Anahtar hiçbir zaman işlenmez** : Blok bir yer tutucu gönderir, böylece bir ekran görüntüsü veya yapıştırılan bir parça sızdırılamaz. Anahtarınızı üzerine yapıştırın.
 
-Gerçek bağlam penceresi 200K olmayan tüm modeller için aynı `env` bloğunun altına `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ekleyin — Claude Code, tanımadığı her kimlik için 200K varsayar; dolayısıyla aksi hâlde otomatik sıkıştırma yanlış noktada tetiklenir (önceki bölümdeki uyarıya bakın). Kod parçası oluşturucu da bu değeri kabul eder; böylece hedef modelin bağlam penceresini bilen bir çağıran, bu değeri doğrudan üretebilir.
+Gerçek bağlam penceresi 200K olmayan herhangi bir model için aynı `env` bloğunun altına `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ekleyin — Claude Kod, tanımadığı her kimlik için 200K olduğunu varsayar, dolayısıyla otomatik sıkıştırma aksi takdirde yanlış noktada tetiklenir (önceki bölümdeki uyarıya bakın). Bloğun sizin için yazmasını sağlamak için doldurun** Otomatik sıkıştırma penceresi (belirteçler, isteğe bağlı)** 0'ın üzerinde bir tam sayı ile; kopyalanan kod parçası daha sonra değişkeni içerir. Alan boş başlar ve yalnızca rakam alır; 0 işaretlenir ve snippet'in dışında bırakılır.
 
-Kaynak: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (saf oluşturucu, birim testli); `ClaudeGatewayOnboardingBlock` tarafından görüntülenir.
+Kaynak: `ClaudeGatewayOnboardingBlock` tarafından oluşturulan `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (saf oluşturucu, birim testli).
 
-### Tek bir hesabı sabitleme (isteğe bağlı)
+### Bir hesabı sabitleyin (isteğe bağlı)
 
-Her Claude Code isteğini belirli bir sağlayıcı hesabı üzerinden göndermek için aynı `env` bloğunda `ANTHROPIC_CUSTOM_HEADERS` aracılığıyla `x-omniroute-connection` üstbilgisini ekleyin:
+Her Claude Code isteğini belirli bir sağlayıcı hesabı aracılığıyla göndermek için `x-omniroute-connection` başlığını aynı `env` bloğundaki `ANTHROPIC_CUSTOM_HEADERS` aracılığıyla ekleyin:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kimliği, sağlayıcı sayfasındaki bağlantı satırında bulunan `xxxxxxxx…` çipinden kopyalayın. Sabitleme yalnızca tek modelli kimlikler (`provider/model`) için geçerlidir, kombinasyonlar için geçerli değildir. Tam geri dönüş davranışı için [İstek başına hesap sabitleme](../reference/API_REFERENCE.md#account-pinning-per-request) bölümüne bakın.
+Sağlayıcı sayfasının bağlantı satırındaki `xxxxxxxx…` çipindeki kimliği kopyalayın. Pin yalnızca tek model kimlikler (`provider/model`) için geçerlidir, kombinasyonlar için geçerli değildir. Tam geri dönüş davranışı için [İstek başına hesap sabitleme konusuna](../reference/API_REFERENCE.md#account-pinning-per-request) bakın.
 
 ---
 
@@ -280,11 +280,17 @@ bayrak gerekmez. Her çağrı için `--remote` / `--api-key` ile geçersiz kıla
 
 ## Sorun giderme
 
+### Ertelenen araç tanımları Anthropic tarafından reddedildi
+
+Tam bir araç tanımı taşıyan bir konuşma ortası `tool_addition` Anthropic `inline-tools-2026-09-15` beta sürümünü gerektirir. OmniRoute bu bloğu resmi Anthropic Mesajlar uç noktasına gönderdiğinde, bir operatör diğer beta belirteçlerini yapılandırdığında bile son istekte gerekli betayı tutar. Bu aynı zamanda doğrudan Anthropic resmi uç noktasına işaret eden uyumlu bağlantılar için de geçerlidir. İstekte önceden bildirilen bir araca yapılan referans, bunun yerine, OmniRoute yalnızca resmi Anthropic Mesajları uç noktasına ilettiği müşteri tarafından anlaşılan `mid-conversation-tool-changes-2026-07-01` beta sürümünü koruyabilir.
+
+Üçüncü taraf Antropik uyumlu uç noktalar için OmniRoute, `mid-conversation-tool-changes-2026-07-01` dışında desteklenen müşteri tarafından anlaşılan betaları iletir ve istekten satır içi araç desteği sonucunu çıkarmaz. Kullanılabilirlik ve desteklenen formatlar için [Anthropic konuşma ortası araç değişiklikleri kılavuzuna](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) bakın.
+
 **Claude Kodu ağ geçidini yok sayar** — `ANTHROPIC_BASE_URL` sahip olduğunu doğruladı** hayır `/v1`** ve `claude` yeniden başlatın (env başlangıçta bir kez okunur). `omniroute launch` bunu sizin için halleder.
 
 **`/model` seçici boş / ağ geçidi modelleri eksik** — Claude Code v2.1.219 + ve `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` ihtiyacı var. Seçicide yalnızca `claude*` / `anthropic*` modeli IDs görünür; `ANTHROPIC_MODEL=<id>` ile başka herhangi bir modeli zorlayın (profillerin yaptığı budur).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kodu her zaman gönderir** öneksiz** IDs modeli (örn. `claude-opus-4-8`), yani hem Claude Kodu (`cc/…`) hem de Claude (`claude/…`) sağlayıcıları bağlandığında, çıplak kimlik iki yolla eşleşir ve OmniRoute tahmin etmeyi reddeder. Her iki şekilde de düzeltin: ön ekli bir kimliği `ANTHROPIC_MODEL=cc/claude-opus-4-8` ile sabitleyin veya etkinleştirin** Öneksiz Claude modelleri için Claude Kodunu tercih edin** Claude sağlayıcı sayfasındaki geçiş — veya bunun yerine çıplak `claude-*` IDs Claude Koduna yönlendiren `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (varsayılan olarak kapalı; bkz. [Environment](../reference/ENVIRONMENT.md) ) —. Açık sağlayıcı önekleri her zaman kazanır.
+**`400 Ambiguous model 'claude-…'`** — Claude Kodu her zaman gönderir** öneksiz** IDs modeli (örn. `claude-opus-4-8`), yani hem Claude Kodu (`cc/…`) hem de Claude (`claude/…`) sağlayıcıları bağlandığında çıplak kimlik iki yolla eşleşir ve OmniRoute tahmin etmeyi reddeder. Her iki şekilde de düzeltin: ön ekli bir kimliği `ANTHROPIC_MODEL=cc/claude-opus-4-8` ile sabitleyin veya açın**Claude Kodu varsayılanı** Claude Code sağlayıcı sayfasındaki geçiş — veya bunun yerine çıplak `claude-*` IDs Claude Code'a yönlendiren `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (varsayılan olarak kapalı; bkz. [Environment](../reference/ENVIRONMENT.md) ) —. Açık sağlayıcı önekleri her zaman kazanır. Her ikisi de bağlı olmadığında, `claude-sonnet-4-6` gibi tireli bir kimlik, diğer sağlayıcıların noktalı listesiyle de (`claude-sonnet-4.6`) eşleşir: ona hizmet veren aktif bir sağlayıcı, isteği alır. Birkaç kişi bunu yaptığında, Anthropic bunlardan biriyse bunu alır, aksi halde ilk bağladığınız sağlayıcı alır, diğerleri yük devretme hedefleri olarak alır ( [çıplak bir model kimliğinin sağlayıcısını nasıl seçtiği](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Aynı milisaniyede oluşturulan bağlantılar katalog sırasını korur.
 
 **"otomatik mod… bu oturum uygun değil" (sınıflandırıcı istekleri faturalandırılır)** — otomatik modda Claude Code, sunucudan kendi model istekleri ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) içindeki eylemleri incelemesini ister. Bu, bir çift olarak Anthropic ulaşmak için `anthropic-beta` değeri `dangerous-tool-use-2026-09-03` ve `safeguards` gövde alanına ve değişmeden geri dönmek için `safeguard_results` artı yukarı akış araç kullanımı IDs ihtiyaç duyar. OmniRoute bunu, istek yerel `claude` sağlayıcısına veya akışlı olsun ya da olmasın bir `anthropic-compatible-*` düğümüne yönlendirildiğinde yapar (regresyon koruması: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Diğer hedefler incelemeyi geri gönderemez, bu nedenle Claude Code kendi sınıflandırıcı isteklerine geri döner ve şu bildirimi gösterir:
 

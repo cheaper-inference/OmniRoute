@@ -15,10 +15,7 @@ import { getComboByName, getCombos } from "@/lib/db/combos";
 import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import { parseSpeechModel, getSpeechProvider } from "@omniroute/open-sse/config/audioRegistry.ts";
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
-import {
-  getProviderCredentialsWithQuotaPreflight,
-  clearRecoveredProviderState,
-} from "@/sse/services/auth";
+import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
 import {
   comboTargetsNotAllowedResponse,
@@ -40,6 +37,7 @@ import {
 } from "./mediaComboFallback.ts";
 import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
+import { clearErrorAfterMediaSuccess } from "./mediaRecovery.ts";
 
 /**
  * Execute a full combo strategy for a text-to-speech request.
@@ -203,7 +201,7 @@ export async function executeSpeechCombo(
     });
 
     if (response?.ok) {
-      await clearRecoveredProviderState(credentials);
+      await clearErrorAfterMediaSuccess(credentials, "AUDIO");
       return accountSpeechResponse(response, {
         provider: targetProvider,
         model: resolvedModel || target.modelStr,

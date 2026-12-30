@@ -33,8 +33,8 @@ Varsayılanlara sahip bir Eklenti nesnesi oluşturan fabrika işlevi.
 
 **Parametreler:**
 
-- `name` (string, gerekli) — Kebab durumunda eklenti adı
-- `priority` (sayı, isteğe bağlı, varsayılan: 100) — Önce alt çalıştırma
+- `name` (string, gerekli) — kebab durumunda eklenti adı
+- `priority` (sayı, isteğe bağlı, varsayılan: 100) — Önce alt çalışır
 - `enabled` (boolean, isteğe bağlı, varsayılan: doğru) — Başlatma etkin mi?
 - `onRequest` (işlev, isteğe bağlı) — Sohbet işleyicisinden önce çalışır
 - `onResponse` (işlev, isteğe bağlı) — Sohbet işleyicisinden sonra çalışır
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Kanca sonucu, sabit kapsamı olan bir yamadır. `stream` her zaman isteğin kabul edildiği değeri korur, dolayısıyla bir kanca bir çağrıyı akışlı ve akışsız arasında değiştiremez. `model` değiştiren bir kanca, API anahtarının model kurallarına göre tekrar kontrol edilir: anahtarın kullanabileceği bir model uygulanır ve anahtarın kullanamayacağı bir model, 403 `plugin_block` etiketli isteği engeller ( `plugin_body_patch_denied` günlük satırı bunu kaydeder). API anahtarı olmayan bir istek veya model kuralı olmayan bir anahtar kısıtlanmaz. Mesajlar ve örnekleme alanları hâlâ değiştirilebilir.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -166,7 +168,7 @@ Kendi dizinleri dışındaki dosyaları okuyan (örneğin `node_modules` üst ö
 
 ## Yapılandırma Şeması
 
-Yapılandırılabilir ayarları `configSchema` içinde tanımlayın:
+`configSchema` yapılandırılabilir ayarları tanımlayın:
 
 ```json
 {
@@ -183,7 +185,11 @@ Alan türleri: `string`, `number`, `boolean`, `select`
 
 Alan seçenekleri: `default`, `min`, `max`, `enum`, `description`
 
-Yapılandırma değerleri veritabanında kalıcı olarak saklanır ve kontrol panelindeki yapılandırma sayfası üzerinden erişilebilir.
+Yapılandırma değerleri veritabanında kalıcıdır ve kontrol paneli yapılandırma sayfasından erişilebilir.
+
+Diske yüklenen bir eklenti, her kancada `ctx.config` olarak kendi yapılandırmasını alır: `configSchema` varsayılanları, çağrı sırasında okunan kayıtlı değerler tarafından geçersiz kılınır. `onResponse` `(ctx, response)` olarak ve `onError`, `(ctx, error)` olarak adlandırılır; `error` `{ name, message }` indirgenir; her iki değer de `ctx.response` ve `ctx.error` olarak mevcuttur.
+
+`onRequest` `ctx.metadata` yazdığı, geri dönsün veya dönmesin, `onRequest` atlayan bir yük devretme girişimi de dahil olmak üzere aynı istemci isteğinin `onResponse` ve `onError` tarafından görülebilir. Akış tamamlama olayı hiçbir meta veri taşımaz: bunu `requestId` ile ilişkilendirin.
 
 ## Yerleşik Olaylar
 

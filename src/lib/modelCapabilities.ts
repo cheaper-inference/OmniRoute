@@ -42,6 +42,7 @@ import {
   getProviderNodePrefixSync,
 } from "@/lib/db/providers/nodePrefix";
 import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
+import { getCompatibleVisionCatalog } from "@/lib/db/models/syncedAvailableModelVision";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
 import { resolveAdvertisedModalities } from "@/lib/claudeDocumentPdf";
@@ -100,7 +101,8 @@ export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
-import { getInputModalities } from "@/lib/db/models/inputModalities";
+import { getCompatibleVisionEvidence, scopeNodeModel } from "@/lib/compatibleModelVision";
+import { getInputModalities, hasCodexInlineAudio } from "@/lib/db/models/inputModalities";
 
 export { getInputModalities, isTextOnlyChatTransport, isVisionModelId };
 import { getUnsupportedParams } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -199,6 +201,8 @@ type SyncedCapabilities = ReturnType<typeof getSyncedCapability>;
  */
 export interface ResolveModelCapabilitiesOptions {
   persistedOverrides?: boolean;
+  /** Restrict live Codex audio evidence to a pinned combo connection. */
+  connectionId?: string | null;
   /** Diagnostic collector: when passed, filled with each limit's provenance. */
   limitSources?: Partial<ModelLimitSources>;
 }
@@ -973,21 +977,77 @@ function getCompatVisionOverride(
   return null;
 }
 
-function getResolvedSyncedModelVision(
-  provider: string | null,
-  model: string | null,
-  snapshot?: ModelCapabilityResolutionSnapshot | null
+/** Node-scoped proof, without the generic cross-provider or name-based fallbacks. */
+export function getCompatibleModelVision(
+  node: string,
+  model: string,
+  snapshot?: ModelCapabilityResolutionSnapshot | null,
+  persisted = true
 ): boolean | null {
-  if (!provider || !model) return null;
-  const bulk = snapshot?.syncedAvailableModelVision;
-  const direct = getSyncedAvailableModelVision(provider, model, bulk);
-  if (direct !== null || !isOpenAICompatibleProvider(provider)) return direct;
+  const evidence = getCompatibleVisionEvidence(node, model, snapshot, persisted);
+  if (typeof evidence?.override === "boolean") return evidence.override;
+  if (isKnownTextOnlyDespiteSync(evidence?.model ?? model)) return false;
+  return evidence?.synced ?? null;
+}
 
-  // Some upstream catalogs already qualify IDs with the node's public prefix.
-  const prefix = getProviderNodePrefixSync(provider);
-  return prefix && !model.startsWith(`${prefix}/`)
-    ? getSyncedAvailableModelVision(provider, `${prefix}/${model}`, bulk)
-    : null;
+/** #22750: true only when this node's own catalog lists the model's effort-free base. */
+function nodeCatalogHasEffortBase(
+  node: string,
+  model: string,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean {
+  const base = stripKnownEffortSuffix(scopeNodeModel(node, model).scoped);
+  if (!base) return false;
+  const catalog = getCompatibleVisionCatalog(node, snapshot?.syncedAvailableModelVision);
+  for (const id of catalog?.keys() ?? []) {
+    if (scopeNodeModel(node, id).scoped === base) return true;
+  }
+  return false;
+}
+
+function resolveVisionSources(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  lookupKey: string,
+  persisted: boolean,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): Partial<Record<"owned" | "custom" | "compat" | "synced" | "capability", boolean | null>> {
+  const { provider, model, rawModel } = resolved;
+  const node = isOpenAICompatibleProvider(provider)
+    ? provider
+    : provider && getProviderNodeIdByPrefixSync(provider);
+  if (isOpenAICompatibleProvider(node) && model) {
+    const owned = getCompatibleModelVision(node, rawModel ?? model, snapshot, persisted);
+    // Keep ordinary catalog inference, but never let a generic effort stem
+    // or a foreign custom row turn an unverified variant into a vision model.
+    // A suffix marks a variant only when this node's catalog lists its base (#22750).
+    const known = owned !== null || nodeCatalogHasEffortBase(node, rawModel ?? model, snapshot);
+    return { owned: known ? owned : undefined };
+  }
+  return standardVisionSources(resolved, lookupKey, persisted, snapshot);
+}
+
+// Other providers retain the advertised path-shaped custom model aliases.
+function standardVisionSources(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  lookupKey: string,
+  persisted: boolean,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+) {
+  const { provider, model, rawModel } = resolved;
+  return {
+    custom:
+      provider && model
+        ? getCustomModelVisionOverride(provider, model, snapshot?.customVisionOverrides, {
+            lookupKey: resolved.lookupKey ?? rawModel ?? lookupKey,
+          })
+        : null,
+    compat: persisted ? getCompatVisionOverride(resolved, snapshot) : null,
+    synced:
+      provider && model
+        ? getSyncedAvailableModelVision(provider, model, snapshot?.syncedAvailableModelVision)
+        : null,
+    capability: persisted ? getBooleanCapabilityOverride(resolved, "vision", snapshot) : null,
+  };
 }
 
 export function getExplicitModelOutputCap(
@@ -1188,54 +1248,29 @@ export function getResolvedModelCapabilities(
   // fields keep using the non-leaf `spec` from getStaticSpec() above.
   const visionSpec = getVisionStaticSpec(resolved.model, resolved.rawModel);
 
-  // #9195 / #12758: keep the original provider&&model short-circuit. All
-  // three advertised id forms still parse to both halves; the matcher
-  // recovers the stored connection-id row via lookupKey / path leftover.
-  const customVisionOverride =
-    resolved.provider && resolved.model
-      ? getCustomModelVisionOverride(
-          resolved.provider,
-          resolved.model,
-          snapshot?.customVisionOverrides,
-          { lookupKey: resolved.lookupKey ?? resolved.rawModel ?? lookupKey }
-        )
-      : null;
-
-  const compatVisionOverride = usePersistedOverrides
-    ? getCompatVisionOverride(resolved, snapshot)
-    : null;
-
-  const syncedAvailableModelVision = getResolvedSyncedModelVision(
-    resolved.provider,
-    resolved.model,
-    snapshot
-  );
+  const vision = resolveVisionSources(resolved, lookupKey, usePersistedOverrides, snapshot);
 
   // Executor transport limits outrank model-family, synced and operator metadata:
   // enabling a model's vision flag cannot teach a text-only wire format images.
   const textOnlyTransport = isTextOnlyChatTransport(resolved.provider);
-  const inputDeclarations = getInputModalities(
-    resolved.provider,
-    resolved.model,
-    snapshot ? (snapshot.inputModalities ?? new Map()) : undefined
-  );
-  const capabilityVisionOverride = usePersistedOverrides
-    ? getBooleanCapabilityOverride(resolved, "vision", snapshot)
-    : null;
+  const inputIndex = snapshot ? (snapshot.inputModalities ?? new Map()) : undefined;
+  const inputDeclarations = getInputModalities(resolved.provider, resolved.model, inputIndex);
   const supportsVision = textOnlyTransport
     ? false
-    : resolveVisionCapability(
-        visionSpec,
-        registryModel,
-        synced,
-        modalitiesInput,
-        modalitiesOutput,
-        lookupKey,
-        customVisionOverride,
-        compatVisionOverride,
-        syncedAvailableModelVision,
-        capabilityVisionOverride
-      );
+    : vision.owned !== undefined
+      ? vision.owned
+      : resolveVisionCapability(
+          visionSpec,
+          registryModel,
+          synced,
+          modalitiesInput,
+          modalitiesOutput,
+          lookupKey,
+          vision.custom,
+          vision.compat,
+          vision.synced,
+          vision.capability
+        );
   // #17289: WorkBuddy's DeepSeek Flash endpoint was observed to accept image_url
   // (unlike other gateways serving the same upstream id). Provider-scoped, not a
   // global DeepSeek name heuristic, and only applied while the verdict is still
@@ -1252,7 +1287,10 @@ export function getResolvedModelCapabilities(
       ? false
       : inputDeclarations
         ? inputDeclarations.includes("audio")
-        : resolveAudioCapability(spec, registryModel, modalitiesInput);
+        : resolved.provider === "codex" &&
+            hasCodexInlineAudio(resolved.model, options?.connectionId, inputIndex)
+          ? true
+          : resolveAudioCapability(spec, registryModel, modalitiesInput);
   const supportsVideo =
     textOnlyTransport ||
     !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "video")

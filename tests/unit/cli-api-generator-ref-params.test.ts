@@ -181,5 +181,5 @@ test("real generated combo-test command accepts and forwards its required reques
   const testBlock = testBlockMatch[0];
 
   assert.match(testBlock, /\.requiredOption\("--body <jsonOrPath>"/);
-  assert.match(testBlock, /const res = await apiFetch\(url, \{\s*method: "POST",\s*body,/);
+  assert.match(testBlock, /await runApiCommand\(url, \{\s*method: "POST", body \}, gOpts, emit\);/);
 });

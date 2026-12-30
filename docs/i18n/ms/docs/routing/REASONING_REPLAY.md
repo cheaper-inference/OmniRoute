@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Tangkapan berlaku dalam `open-sse/handlers/chatCore.ts` (dua tapak, di dua tapak panggilan `cacheReasoningFromAssistantMessage` ). Main semula berlaku dalam `open-sse/translator/index.ts` selepas paksaan skema tetapi sebelum penghantaran.
 
-Entri panggilan alat disimpan di bawah `buildToolCallCacheKey()`, ringkasan skop permintaan dan id panggilan alat, jadi id yang sama yang digunakan oleh kunci atau sesi API lain tidak memilih masukan. Skop datang daripada `buildReasoningCacheScope()`: id kunci API, ditambah dengan kunci sesi apabila permintaan mempunyai satu. Oleh itu, lajur `tool_call_id` dan papan pemuka menunjukkan ringkasan ini untuk entri tersebut.
+Entri panggilan alat disimpan di bawah `buildToolCallCacheKey()`, ringkasan skop permintaan, pembekal dan model serta id panggilan alat, jadi id yang sama yang digunakan oleh kunci, sesi atau sasaran API lain tidak memilih atau menulis ganti entri. Skop datang daripada `buildReasoningCacheScope()`: id kunci API, ditambah dengan kunci sesi apabila permintaan mempunyai satu. Oleh itu, lajur `tool_call_id` dan papan pemuka menunjukkan ringkasan ini untuk entri tersebut. Tangkap dan main semula kedua-duanya menggunakan identiti provider/model yang diminta, sebelum alias kitaran hayat atau normalisasi varian usaha menukar model huluan, jadi kedua-dua belah kunci dan sahkan masukan yang sama.
 
-Pusingan pembantu biasa (bukan panggilan alat) dikunci secara berbeza: `buildAssistantMessageCacheKey()` mencerna skop sesi serta transkrip format OpenAI yang dinormalkan sehingga pusingan itu, kerana DeepSeek memerlukan alasan _setiap_ pusingan sebelumnya setelah `tools` hadir. Untuk sasaran Respons-API (contohnya `opencode-go/deepseek-v4-flash`, dihalakan ke `/responses`) badan huluan membawa `input`, bukan `messages`, jadi `translateRequest()` (`open-sse/translator/index.ts`) melaporkan transkrip pangsi yang dihadamnya melalui pilihan panggil balik dan tapak tangkapan mencerna transkrip yang sama. Pas main semula Respons berjalan pada pangsi OpenAI untuk setiap format sumber, jadi pelanggan Mesej Anthropic (Claude → OpenAI → Responses) dimainkan semula juga.
+Pusingan pembantu biasa (bukan panggilan alat) dikunci secara berbeza: `buildAssistantMessageCacheKey()` mencerna skop sesi, pembekal dan model, serta transkrip format OpenAI yang dinormalkan sehingga pusingan itu, kerana DeepSeek memerlukan alasan _every_ giliran sebelumnya setelah `tools` hadir. Untuk sasaran Respons-API (contohnya `opencode-go/deepseek-v4-flash`, dihalakan ke `/responses`) badan huluan membawa `input`, bukan `messages`, jadi `translateRequest()` (`open-sse/translator/index.ts`) melaporkan transkrip pangsi yang dihadamnya melalui pilihan panggil balik dan tapak tangkapan mencerna transkrip yang sama. Pas main semula Respons berjalan pada pangsi OpenAI untuk setiap format sumber, jadi pelanggan Mesej Anthropic (Claude → OpenAI → Responses) dimainkan semula juga.
 
 ## Storan — Memori Hibrid + SQLite
 
@@ -158,9 +158,10 @@ Cache mendedahkan dua titik akhir di bawah `src/app/api/cache/reasoning/route.ts
 
 - **Pembersihan:** `cleanupReasoningCache()` membersihkan entri memori yang telah tamat tempoh dan menjalankan `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Pekerja pemeriksaan kesihatan memanggil ini secara berkala.
 - **Pemulihan ranap sistem:** Selepas dimulakan semula, memori kosong tetapi DB masih menyimpan entri yang belum tamat tempoh. Carian pertama untuk `tool_call_id` yang diberikan ialah hit DB ; carian seterusnya adalah hits memori.
+- **Nota naik taraf:** entri berterusan sebelum perubahan ruang nama provider/model menggunakan ringkasan sebelumnya dan tidak lagi sepadan; ia kekal dalam SQLite sehingga 2 h TTL mereka luput dan kemudian dibersihkan.
 - **Tiada alasan, tiada cache:** `cacheReasoningFromAssistantMessage` mengembalikan `0` apabila mesej pembantu tidak mempunyai medan `reasoning_content` / `reasoning`, jadi respons tidak berfikir tidak memerlukan sebarang bayaran.
 - **Tulis juga berpagar:** kedua-dua tapak panggilan dalam `chatCore.ts` (bukan penstriman dan penstriman) hanya memanggil `cacheReasoningFromAssistantMessage()` apabila `requiresReasoningReplay(provider, model)` ialah `true` — predikat yang sama cek sisi baca. Pemasangan yang tidak pernah menyentuh penyedia main semula berhenti membayar untuk penulisan, kemas kini indeks dan try/catch pada setiap respons yang membawa alasan.
-- **Pembekal yang tidak ketat:** Apabila `requiresReasoningReplay` ialah `false` dan format sasaran ialah OpenAI, penterjemah** jalur** sebarang medan `reasoning_content` daripada mesej keluar — OpenAI Chat Completions tidak menerimanya.
+- **Pembekal yang tidak ketat:** Apabila `requiresReasoningReplay` ialah `false` dan format sasaran ialah OpenAI, penterjemah** jalur** mana-mana medan `reasoning_content` daripada mesej keluar — OpenAI Chat Completions tidak menerimanya.
 
 ## Muse Opaque-Reasoning Pemilikan
 

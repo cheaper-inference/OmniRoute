@@ -1,1 +1,0 @@
-- **fix(dashboard):** Turning Semantic Cache off in Settings → Cache can be saved again: the Save button stays on the card when the toggle is off and saves only the disabled flag ([#23243](https://github.com/cheaper-inference/OmniRoute/pull/23243), thanks @gaurav0107).

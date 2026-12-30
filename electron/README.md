@@ -203,12 +203,12 @@ Place your icons in `assets/`:
 
 ### Invoke (Renderer → Main, async)
 
-| Channel          | Returns       | Description                                               |
-| ---------------- | ------------- | --------------------------------------------------------- |
-| `get-app-info`   | `AppInfo`     | App name, version, platform, isDev, port, remoteServerUrl |
-| `open-external`  | `void`        | Open URL in default browser (http/https only)             |
-| `get-data-dir`   | `string`      | Get userData directory path                               |
-| `restart-server` | `{ success }` | Stop + restart server (5s timeout + SIGKILL)              |
+| Channel          | Returns          | Description                                                    |
+| ---------------- | ---------------- | -------------------------------------------------------------- |
+| `get-app-info`   | `AppInfo`        | App name, version, platform, isDev, port, remoteServerUrl      |
+| `open-external`  | `void`           | Open URL in default browser (http/https only)                  |
+| `get-data-dir`   | `string \| null` | Data folder of the embedded server; null in Remote Server Mode |
+| `restart-server` | `{ success }`    | Stop + restart server (5s timeout + SIGKILL)                   |
 
 ### Send (Renderer → Main, fire-and-forget)
 
@@ -244,7 +244,7 @@ Place your icons in `assets/`:
 | ---------------------- | ------------------------------- | ------------------------------------------------ |
 | `useIsElectron()`      | `boolean`                       | Zero-render detection via `useSyncExternalStore` |
 | `useElectronAppInfo()` | `{ appInfo, loading, error }`   | App info from main process                       |
-| `useDataDir()`         | `{ dataDir, loading, error }`   | User data directory                              |
+| `useDataDir()`         | `{ dataDir, loading, error }`   | Data folder of the embedded server, if any       |
 | `useWindowControls()`  | `{ minimize, maximize, close }` | Window control actions                           |
 | `useOpenExternal()`    | `{ openExternal }`              | Open URLs in browser                             |
 | `useServerControls()`  | `{ restart, restarting }`       | Server restart control                           |

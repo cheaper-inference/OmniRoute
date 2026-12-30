@@ -21,6 +21,19 @@ async function resolveObsidianCaller(extra?: CallerExtra): Promise<string | unde
   return resolveMcpCallerApiKeyId();
 }
 
+/** Sync permits global fallback. Vault callers must resolve their identity first. */
+export function requireObsidianConfig(apiKeyId: string | undefined) {
+  const config = getObsidianConfigForApiKey(apiKeyId);
+  if (!config.token) {
+    throw new Error(
+      "Obsidian API token not configured. Set it in Settings > Context Sources" +
+        (apiKeyId ? " or in your API key's context source settings" : "") +
+        "."
+    );
+  }
+  return { token: config.token, baseUrl: config.baseUrl };
+}
+
 /** Non-sync vault access requires a resolved caller before reading credentials. */
 export async function getObsidianCallerClient(extra?: CallerExtra) {
   const id = await resolveObsidianCaller(extra).catch(() => undefined);
@@ -29,11 +42,6 @@ export async function getObsidianCallerClient(extra?: CallerExtra) {
       "Obsidian API token not configured. Authenticate with an API key to access Obsidian."
     );
   }
-  const config = getObsidianConfigForApiKey(id);
-  if (!config.token) {
-    throw new Error(
-      "Obsidian API token not configured. Set it in Settings > Context Sources or in your API key's context source settings."
-    );
-  }
+  const config = requireObsidianConfig(id);
   return createObsidianClient(config.token, config.baseUrl);
 }

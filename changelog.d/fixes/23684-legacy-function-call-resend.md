@@ -1,0 +1,1 @@
+- **fix(sse):** stream recovery now treats a legacy chat `choices[].delta.function_call` as a tool call, so a reasoning-only re-send or a mid-stream continuation never appends answer text after a call the client already received ([#23684](https://github.com/cheaper-inference/OmniRoute/pull/23684))
